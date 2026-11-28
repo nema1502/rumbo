@@ -34,6 +34,7 @@ import {
 } from "@/lib/escaner-api.ts";
 import { canjeSinEntrada } from "@/lib/escaner-canje-pendiente.ts";
 import { readRefreshGate } from "@/lib/escaner-refresco.ts";
+import { falloDeRedAlSincronizar } from "@/lib/escaner-timeout.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
 import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 import { clockOffset } from "@/lib/qr-live.ts";
@@ -300,8 +301,8 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
           }
         }
         setFallaRed(false);
-      } catch {
-        setFallaRed(true);
+      } catch (error) {
+        setFallaRed(await falloDeRedAlSincronizar(error));
       } finally {
         sincronizandoRef.current = false;
         setSincronizando(false);

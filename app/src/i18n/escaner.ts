@@ -91,6 +91,7 @@ export const escaner = {
     "escaner.agregar.error.sold_out": "No quedan lugares.",
     "escaner.agregar.error.too_many": "Demasiados pedidos seguidos. Esperá unos minutos.",
     "escaner.agregar.error.failed": "No se pudo agregar. Probá de nuevo.",
+    "escaner.agregar.error.preparando": "La inscripción se está preparando. Buscá a la persona por nombre en un minuto.",
   },
   en: {
     "escaner.titulo": "Scanner",
@@ -180,5 +181,6 @@ export const escaner = {
     "escaner.agregar.error.sold_out": "No spots left.",
     "escaner.agregar.error.too_many": "Too many requests in a row. Wait a few minutes.",
     "escaner.agregar.error.failed": "Could not add them. Try again.",
+    "escaner.agregar.error.preparando": "The registration is being processed. Search for the person by name in a minute.",
   },
 } satisfies AreaDictionary;

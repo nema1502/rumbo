@@ -9,6 +9,7 @@ import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate } from "@/i18n/index.ts";
 import { isSearchable, searchSnapshotByName } from "@/lib/busqueda.ts";
 import type { DoorAddError, DoorAddResponse, DoorMatch, DoorSearchResponse, LocalUsage, ScanSnapshot } from "@/lib/escaner-api.ts";
+import { errorAlAgregarEnPuerta } from "@/lib/escaner-timeout.ts";
 import { OPEN_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 
 interface Props {
@@ -101,8 +102,8 @@ export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver }: 
       // Un 401, 403, 429 o 400 llega sin "kind" (o sin cuerpo): es un error, nunca un éxito sin persona.
       const error: DoorAddError = data && data.kind === "error" ? data.error : status === 429 ? "too_many" : "failed";
       setErrorAgregar(t(`escaner.agregar.error.${error}`));
-    } catch {
-      setErrorAgregar(t("escaner.agregar.error.failed"));
+    } catch (error) {
+      setErrorAgregar(t(errorAlAgregarEnPuerta(error)));
     } finally {
       setEnviando(false);
     }
