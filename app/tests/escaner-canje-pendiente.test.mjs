@@ -7,6 +7,7 @@ import * as colaLib from "../src/lib/cola.ts";
 import * as api from "../src/lib/escaner-api.ts";
 import * as pendiente from "../src/lib/escaner-canje-pendiente.ts";
 import * as refresco from "../src/lib/escaner-refresco.ts";
+import * as relectura from "../src/lib/escaner-relectura.ts";
 import { escaner } from "../src/i18n/escaner.ts";
 
 // Ejecuta los componentes reales con hooks y dispositivos controlados, sin cámara, red ni reloj real.
@@ -64,6 +65,7 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
     "@/lib/escaner-api.ts": api,
     "@/lib/escaner-canje-pendiente.ts": pendiente,
     "@/lib/escaner-refresco.ts": refresco,
+    "@/lib/escaner-relectura.ts": relectura,
     "@/lib/http.ts": { postJson: (url, body) => track(async () => { requests.push({ url, body }); if (transport) return transport(url, body); if (url.endsWith("open")) { if (fresh instanceof Error) throw fresh; return { status: 200, data: fresh }; } return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } }; }) },
     "@/lib/qr-live.ts": { clockOffset: () => 0 },
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
@@ -82,6 +84,15 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
       await settle();
       // Con una base de verdad, entre una operación seguida y la siguiente pasa más de una vuelta del event loop y
       // settle() puede volver con la lista vacía un instante antes del pedido que sigue: se espera hasta el veredicto.
+      for (let i = 0; i < 200 && !this.verdict(); i++) { await new Promise((resolve) => setTimeout(resolve, 25)); await settle(); }
+      return this.verdict();
+    },
+    /** Una lectura escrita a mano, por el formulario del escáner. */
+    async typed(qr) {
+      nodes(render()).find((n) => n.type === "Boton" && n.props.children === escaner.es["escaner.escribir"]).props.onClick();
+      nodes(render()).find((n) => n.type === "Campo" && n.props.id === "esc-credencial").props.onChange({ target: { value: qr } });
+      nodes(render()).find((n) => n.type === "form" && n.props.className === "esc-texto").props.onSubmit({ preventDefault() {} });
+      await settle();
       for (let i = 0; i < 200 && !this.verdict(); i++) { await new Promise((resolve) => setTimeout(resolve, 25)); await settle(); }
       return this.verdict();
     },
@@ -135,7 +146,11 @@ for (const [label, options] of [["online", {}], ["offline", { online: false }], 
       assert.deepEqual(s.verified, ["EXACT-VERIFIED-QR"], "no vuelve a leer/verificar otro QR al confirmar");
       assert.equal(s.verdict().veredicto.kind, "ok");
       s.verdict().onCerrar();
-      const repeated = await s.scan("ANOTHER-QR-SAME-PASS");
+      // #24: tras el verde confirmado, la cámara ignora en silencio el mismo pase aunque el QR haya rotado.
+      assert.equal(await s.scan("ROTATED-QR-SAME-PASS"), undefined);
+      assert.equal(s.verified.at(-1), "ROTATED-QR-SAME-PASS");
+      // Escrito a mano no hay filtro: el canje confirmado ya cuenta como entregado.
+      const repeated = await s.typed("ANOTHER-QR-SAME-PASS");
       assert.equal(repeated.veredicto.kind, "already");
       assert.equal(repeated.onEntregar, undefined);
       assert.equal((await s.queue.list("event")).length, 1);

@@ -34,6 +34,7 @@ import {
 } from "@/lib/escaner-api.ts";
 import { canjeSinEntrada } from "@/lib/escaner-canje-pendiente.ts";
 import { readRefreshGate } from "@/lib/escaner-refresco.ts";
+import { crearFiltroDeRelecturas } from "@/lib/escaner-relectura.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
 import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 import { clockOffset } from "@/lib/qr-live.ts";
@@ -52,8 +53,6 @@ const SYNC_EVERY_MS = 5000;
 const REFRESH_EVERY_MS = 60000;
 /** En un stand se mira más seguido, para enterarse enseguida de quién aceptó compartir su contacto. */
 const STAND_REFRESH_EVERY_MS = 10000;
-/** Dos lecturas iguales de la cámara dentro de este tiempo son la misma credencial frente al lente. */
-const SAME_READ_MS = 4000;
 
 type Fase = "cargando" | "elegir" | "escanear";
 
@@ -147,8 +146,8 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   const sincronizandoRef = useRef(false);
   const procesandoRef = useRef(false);
   // Conserva el QR y la hora que se verificaron, no lo que la cámara vea al confirmar.
-  const canjePendienteRef = useRef<{ verification: QrVerification; qr: string; at: number; eventId: string; stationId: string } | null>(null);
-  const ultimaLecturaRef = useRef<{ texto: string; at: number } | null>(null);
+  const canjePendienteRef = useRef<{ verification: QrVerification; qr: string; at: number; eventId: string; stationId: string; desdeCamara: boolean } | null>(null);
+  const relecturasRef = useRef<ReturnType<typeof crearFiltroDeRelecturas> | null>(null);
   const ultimoRefreshRef = useRef(0);
   /** La foto fresca que pide una lectura: una sola en vuelo por puesto y no más de una cada pocos segundos. */
   const frenoRefrescoRef = useRef(readRefreshGate());
@@ -395,6 +394,7 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
     await colaRef.current?.clearSession();
     sesionRef.current = null;
     claveRef.current = null;
+    relecturasRef.current = null;
     detenidoRef.current = false;
     setSesion(null);
     canjePendienteRef.current = null;
@@ -438,15 +438,14 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       const key = claveRef.current;
       const limpio = texto.trim();
       if (!s || !c || !key || !limpio || procesandoRef.current || canjePendienteRef.current) return;
-      const ahora = Date.now();
-      const ultima = ultimaLecturaRef.current;
-      if (desdeCamara && ultima && ultima.texto === limpio && ahora - ultima.at < SAME_READ_MS) return;
-      ultimaLecturaRef.current = { texto: limpio, at: ahora };
+      const relecturas = (relecturasRef.current ??= crearFiltroDeRelecturas());
       procesandoRef.current = true;
       try {
         // La hora del servidor, si este celular tiene la suya desfasada: el QR que rota vale por su ventana de tiempo.
         const at = Date.now() + (s.clockOffsetMs ?? 0);
         const verification = await verifyQrPayloadInBrowser(limpio, key, at);
+        // El mismo pase recién visto en verde o amarillo, aunque el QR haya rotado: la cámara lo ignora en silencio.
+        if (verification.ok && relecturas.ignorar(verification.passId, desdeCamara, performance.now())) return;
         let snapshot = s.snapshot;
         // El pase de quien es el QR; también el de uno vencido, para decir de quién es.
         const deQuien = verification.ok || verification.reason === "expired" ? verification.passId : null;
@@ -482,7 +481,7 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
         let resultado = decideVerdict(verification, station, pass, local);
         const pendiente = canjeSinEntrada(verification, snapshot, local);
         if (pendiente?.kind === "already") resultado = pendiente;
-        else if (pendiente?.kind === "ok") canjePendienteRef.current = { verification, qr: limpio, at, eventId: snapshot.event.id, stationId: station.id };
+        else if (pendiente?.kind === "ok") canjePendienteRef.current = { verification, qr: limpio, at, eventId: snapshot.event.id, stationId: station.id, desdeCamara };
         // Un beneficio con tope (150 poleras): quedan las que el servidor contaba al abrir menos las que este
         // escáner ya entregó sin subir. Si no queda ninguna, no corresponde, y no se anota nada.
         if (resultado.kind === "ok" && station.kind === "benefit" && snapshot.stock) {
@@ -496,6 +495,10 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
               : { ...resultado, left: quedan - 1 };
         }
         if (resultado.kind === "ok") await registrarLectura({ ...s, snapshot }, resultado, limpio, at);
+        // Solo verde o amarillo; el "No corresponde" con "Entregar igual" se anota recién si se confirma.
+        if (resultado.kind !== "no") {
+          relecturas.registrar(resultado.passId, resultado.kind, desdeCamara, performance.now());
+        }
         vibrar(resultado.kind);
         setVeredicto(resultado);
       } finally {
@@ -526,6 +529,9 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       const resultado = canjeSinEntrada(lectura.verification, s.snapshot, local) ?? decideVerdict(lectura.verification, s.snapshot.station, pass, local);
       if (resultado.kind === "ok") await registrarLectura(s, resultado, lectura.qr, lectura.at);
       canjePendienteRef.current = null;
+      if (resultado.kind !== "no") {
+        (relecturasRef.current ??= crearFiltroDeRelecturas()).registrar(resultado.passId, resultado.kind, lectura.desdeCamara, performance.now());
+      }
       vibrar(resultado.kind);
       setVeredicto(resultado);
     } finally {
