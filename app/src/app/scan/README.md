@@ -41,6 +41,16 @@ Si no hay nada pendiente, cada minuto pide igual la foto fresca, para enterarse 
 
 Todos los pedidos tienen tiempo límite (`src/lib/http.ts`), porque un wifi que el navegador cree conectado y no tiene salida (el del evento, un portal cautivo) deja un pedido colgado: la foto fresca que se pide en medio de una lectura espera cuatro segundos y, si no llega, el escáner decide con lo que sabe; abrir un puesto espera quince; una sincronización, dos minutos (un lote son varias transacciones). Si se corta, la cola sigue intacta y el próximo intento no duplica nada. Con `/scan?demo=1` aparece el interruptor "Simular sin conexión", que frena todo eso sin tocar la red: sirve para mostrar el escáner y para probarlo. Sin `demo=1` el voluntario no lo ve, así no lo activa sin querer y deja de sincronizar.
 
+## Recuperar pendientes ya guardados en el servidor
+
+Desde `app/`, la operación local `node scripts/sincronizar-pendientes.mjs --evento SLUG` hace una sola pasada por las entradas y los canjes sin sincronizar y no dobles de **ese evento explícito**. No es una ruta pública ni cambia el acceso de los puestos. No recupera lo que todavía esté solo en la cola de un celular.
+
+Usa la base y Stellar configurados en el entorno del proceso (no carga archivos `.env`); con credenciales configuradas **puede enviar transacciones reales a testnet**. Confirmar la base y el slug antes de ejecutarlo. Con SQLite hay que detener otros procesos que sincronicen esa base: sus turnos son locales al proceso. Postgres comparte los turnos con el servidor.
+
+Primero entradas, después canjes, cada grupo por hora de lectura, de a uno y con el `clientId` original. Reutiliza `syncCheckIn` y `syncRedeem`, incluidos los hashes de intentos anteriores y su plazo de espera: un `NOT_FOUND` transitorio no dispara otro envío. No cambia la hora, el puesto ni la vía de la lectura. No crea entradas para arreglar un `NotCheckedIn`, no fuerza rechazos, no manda premios de ruta al contrato ni inventa un `clientId` si falta. Los rechazos permanentes ya guardados se listan sin enviarse otra vez.
+
+La salida es JSON con `eventId`, `event` y `results`: id de fila, `clientId`, acción, estado, hash y error; no incluye nombres ni correos. Salida **0** si no queda nada pendiente, **1** si hay registros para revisar (incluidos rechazos y canjes sin entrada), **2** ante argumentos inválidos, evento inexistente o fallo operativo. No hay opción para forzar. `--help` no abre la base ni usa la red. La prueba sin red está en `tests/escaner-reenviar.test.mjs`, con base temporal y cadena falsa.
+
 ## El código del puesto
 
 Los emite el panel de quien organiza (`src/server/panel.ts`, tabla `station_codes`): uno para la puerta y uno por cada beneficio, de doce letras y números (sesenta bits), que se muestran como `ABCD-EFGH-JKLM` y se aceptan en minúsculas y sin guiones. El código dice a qué evento y a qué puesto abre, así que el servidor solo acepta de un código de puerta entradas, y de un código de mesa canjes de su beneficio. Los códigos de ocho letras de antes se borraron (migración `005-codigos-largos.sql`) y el panel crea los nuevos al abrirse.

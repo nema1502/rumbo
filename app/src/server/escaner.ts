@@ -424,7 +424,44 @@ function rememberSent(mark: (id: string, m: SyncMark) => Promise<unknown>, id: s
   };
 }
 
-async function syncCheckIn(repo: Repo, event: EventRecord, item: ScanItem, view: PassView, contractId: string, chain: ScanChain, read: VerifiedRead): Promise<ScanItemResult> {
+/**
+ * Solo para la recuperación local: vuelve a leer una fila persistida del evento, bajo el mismo turno
+ * que /sync. No acepta lecturas nuevas ni inventa QR, horas o entradas. La autenticidad ya se comprobó
+ * al guardar la fila; el cliente público sigue pasando por verifiedRead y los permisos del puesto.
+ */
+export async function syncPersistedScan(repo: Repo, event: EventRecord, source: CheckIn, action: "checkin" | "redeem", chain: ScanChain): Promise<ScanItemResult> {
+  const result = (status: ScanItemStatus, error: string | null, txHash: string | null = null): ScanItemResult => ({ clientId: source.clientId ?? "", status, txHash, error });
+  if (source.eventId !== event.id) return result("rejected", "registro de otro evento");
+  if (!source.clientId) return result("rejected", "registro sin clientId");
+  try {
+    const outcome = await tryExclusive(`scan:${source.clientId}`, async () => {
+      const rows = action === "checkin" ? await repo.listCheckInsForPass(source.passId) : await repo.listRedemptionsForPass(source.passId);
+      const row = rows.find((r) => r.id === source.id && r.eventId === event.id && r.clientId === source.clientId);
+      if (!row) return result("rejected", "registro inexistente en el evento");
+      if (row.synced) return result("synced", null, row.txHash);
+      if (row.duplicate) return result("duplicate", row.error, row.txHash);
+      if (row.error && PERMANENT_ERRORS.has(row.error)) return result("rejected", row.error, row.txHash);
+      const view = await repo.getPassView(row.passId);
+      if (!view || view.event.id !== event.id || view.pass.status === "pending" || !view.pass.account) return result("rejected", UNKNOWN_PASS);
+      if (!view.contractId) return result("rejected", "evento sin contrato");
+      const benefitId = "benefitId" in row ? String(row.benefitId) : null;
+      // Los premios de ruta no se mandan al contrato: esta herramienta no los fuerza ni los convierte.
+      if (benefitId && await isRoutePrize(event.id, benefitId)) return result("rejected", "premio de ruta: revisar en el panel");
+      const item: ScanItem = { clientId: source.clientId as string, action, passId: row.passId, benefitId, scannedAt: row.scannedAt, scannerId: row.scannerId ?? "" };
+      return action === "checkin"
+        ? syncCheckIn(repo, event, item, view, view.contractId, chain, row)
+        : syncRedeem(repo, event, item, view, view.contractId, chain, row);
+    });
+    return outcome === BUSY ? result("retry", "en curso") : outcome;
+  } catch (error) {
+    if (error instanceof LeaseLost) return result("retry", "en curso");
+    if (error instanceof ClientIdTaken) return result("rejected", "clientId de otro registro");
+    if (error instanceof InvalidScannedAt) return result("rejected", "hora de la lectura fuera de rango");
+    return result("retry", describe(error));
+  }
+}
+
+async function syncCheckIn(repo: Repo, event: EventRecord, item: ScanItem, view: PassView, contractId: string, chain: ScanChain, read: Pick<CheckIn, "via" | "scannerId">): Promise<ScanItemResult> {
   const account = view.pass.account as string;
   const row = await repo.recordCheckIn({ clientId: item.clientId, eventId: event.id, passId: view.pass.id, scannerId: read.scannerId, scannedAt: item.scannedAt, via: read.via });
   if (row.synced) return { clientId: item.clientId, status: "synced", txHash: row.txHash, error: null };
@@ -464,7 +501,7 @@ async function syncCheckIn(repo: Repo, event: EventRecord, item: ScanItem, view:
   }
 }
 
-async function syncRedeem(repo: Repo, event: EventRecord, item: ScanItem, view: PassView, contractId: string, chain: ScanChain, read: VerifiedRead): Promise<ScanItemResult> {
+async function syncRedeem(repo: Repo, event: EventRecord, item: ScanItem, view: PassView, contractId: string, chain: ScanChain, read: Pick<CheckIn, "via" | "scannerId">): Promise<ScanItemResult> {
   const account = view.pass.account as string;
   const benefit = item.benefitId ? view.benefits.find((b) => b.id === item.benefitId) : undefined;
   if (!item.benefitId || !benefit) return { clientId: item.clientId, status: "rejected", txHash: null, error: "la entrada no incluye ese beneficio" };

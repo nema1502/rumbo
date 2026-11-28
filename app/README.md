@@ -284,6 +284,12 @@ Lo que conviene saber:
 - **La clave del evento nuevo** la devuelve `create_event_draft`; el asistente la usa en las llamadas que siguen, y después la podés dejar en `RUMBO_ORGANIZER_KEY` para no pasarla cada vez.
 - `pnpm e2e:mcp` (`scripts/prueba-mcp.mjs`) corre el flujo entero contra la red de prueba con su propio servidor: por HTTP arma y publica un Build with AI, y por el puente de stdio importa el CSV de ejemplo, reenvía los enlaces, hace entrar a dos personas por la puerta y lee el estado, la lista del sorteo, el informe y el resumen para el capítulo. Deja la transcripción con los ids reales en [demo/mcp.txt](demo/mcp.txt).
 
+## Recuperar pendientes del escáner (operación local)
+
+Desde `app/`: `node scripts/sincronizar-pendientes.mjs --evento SLUG`. Seleccionar el evento explícitamente y comprobar la configuración del entorno: usa la base y la cadena habituales, sin cargar `.env`, y **puede enviar a testnet**. Con SQLite, detener antes otros procesos que sincronicen esa base. `--help` no abre datos ni usa red.
+
+Reenvía solo filas ya persistidas, entradas antes que canjes, de a una y con su `clientId` original. Consulta los hashes anteriores y usa la sincronización normal; lista rechazos sin forzarlos ni inventar check-ins. Devuelve JSON por fila y salida 0 si no queda nada, 1 si quedan registros para revisar, 2 ante uso inválido o fallo operativo. No agrega rutas públicas ni recupera colas que solo estén en celulares. [Detalle y precauciones](src/app/scan/README.md#recuperar-pendientes-ya-guardados-en-el-servidor). Prueba sin red: `node --test tests/escaner-reenviar.test.mjs`.
+
 ## Probarlo
 
 ```bash
