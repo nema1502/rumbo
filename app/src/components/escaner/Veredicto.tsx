@@ -1,7 +1,7 @@
 "use client";
 // El veredicto de una lectura, a pantalla entera: verde (entró, canjeado), amarillo (ya entró, ya
 // canjeado, con la hora) o neutro (no corresponde, con el motivo). Siempre palabra y color. Se cierra
-// solo a los pocos segundos, o al tocar.
+// solo a los pocos segundos, o al tocar; con Entregar igual espera una decisión explícita.
 import { useEffect } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate, sameDay } from "@/i18n/index.ts";
@@ -13,6 +13,7 @@ interface Props {
   puesto: ScanStation;
   timezone: string;
   onCerrar: () => void;
+  onEntregar?: () => void;
 }
 
 /** Cuánto queda en pantalla: lo que no corresponde, un poco más, para leer el motivo. */
@@ -44,14 +45,15 @@ function Icono({ kind }: { kind: Verdict["kind"] }) {
   );
 }
 
-export function Veredicto({ veredicto, puesto, timezone, onCerrar }: Props) {
+export function Veredicto({ veredicto, puesto, timezone, onCerrar, onEntregar }: Props) {
   const t = useT();
   const lang = useLang();
 
   useEffect(() => {
+    if (onEntregar) return;
     const id = setTimeout(onCerrar, DISMISS_MS[veredicto.kind]);
     return () => clearTimeout(id);
-  }, [veredicto, onCerrar]);
+  }, [veredicto, onCerrar, onEntregar]);
 
   const titulo =
     veredicto.kind === "ok"
@@ -91,7 +93,20 @@ export function Veredicto({ veredicto, puesto, timezone, onCerrar }: Props) {
   const quedan = veredicto.kind === "ok" && veredicto.left !== undefined && veredicto.left !== null ? veredicto.left : null;
 
   return (
-    <div className={`esc-veredicto esc-veredicto-${veredicto.kind}`} role="dialog" aria-modal="true" aria-live="assertive" onClick={onCerrar}>
+    <div
+      className={`esc-veredicto esc-veredicto-${veredicto.kind}`} role="dialog" aria-modal="true" aria-label={titulo} aria-live="assertive"
+      style={onEntregar ? { overflowY: "auto", gridTemplateRows: "1fr auto auto" } : undefined}
+      onClick={onEntregar ? undefined : onCerrar}
+      onKeyDown={(event) => {
+        if (!onEntregar) return;
+        if (event.key === "Escape") { event.stopPropagation(); onCerrar(); }
+        if (event.key !== "Tab") return;
+        const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button");
+        const first = buttons[0], last = buttons[buttons.length - 1];
+        if (event.shiftKey && event.target === first) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && event.target === last) { event.preventDefault(); first?.focus(); }
+      }}
+    >
       <div className="esc-veredicto-panel">
         <Icono kind={veredicto.kind} />
         <h2 className="esc-veredicto-titulo">{titulo}</h2>
@@ -103,6 +118,7 @@ export function Veredicto({ veredicto, puesto, timezone, onCerrar }: Props) {
           </p>
         )}
         {detalle && <p className="esc-veredicto-detalle">{detalle}</p>}
+        {onEntregar && <p className="esc-veredicto-detalle">{t("escaner.entregarIgualAyuda")}</p>}
         {via && <p className="esc-veredicto-via">{via}</p>}
         {veredicto.kind === "ok" && veredicto.diet && (
           <p className="esc-veredicto-dieta">
@@ -111,6 +127,11 @@ export function Veredicto({ veredicto, puesto, timezone, onCerrar }: Props) {
         )}
         {quedan !== null && <p className="esc-veredicto-detalle">{quedan === 0 ? t("kit.escaner.ultima") : t("kit.escaner.quedan", { n: quedan })}</p>}
       </div>
+      {onEntregar && (
+        <button type="button" className="esc-veredicto-boton" autoFocus onClick={(event) => { event.stopPropagation(); onEntregar(); }}>
+          {t("escaner.entregarIgual")}
+        </button>
+      )}
       <button type="button" className="esc-veredicto-boton" onClick={onCerrar}>
         {t("escaner.siguiente")}
       </button>
