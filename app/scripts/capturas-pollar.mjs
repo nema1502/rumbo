@@ -1,23 +1,25 @@
 // Capturas de la inscripción con la cuenta propia (Pollar) con Chrome sin interfaz, en 1440x900 y 390x844, en
 // castellano y en inglés: entrar con Google o con el correo, el código, la pestaña de Google abierta, la cuenta que
 // se está creando, el formulario ya escrito, y cada paso de la inscripción mientras pasa (la prueba de la cuenta,
-// preparar, el USDC de prueba de la entrada paga, autorizar, anotarse) hasta la confirmación. Cada captura mide
+// preparar, el USDC de prueba de la entrada paga, autorizar, anotarse), y entrar/salir del panel de organizador.
+// Se captura y se pulsa cada permiso explícito, también cancelar y reintentar. Cada captura mide
 // que no haya scroll horizontal y que la acción principal quede a la vista; las medidas quedan en medidas.txt.
 //
 //   node scripts/capturas-pollar.mjs [--salida data/capturas-pollar] [--app-port 4319] [--port 9532]
 //
 // NO toca la red de prueba de Stellar: levanta la app adentro de este proceso, con una base propia y vacía, y le
-// pone la red de la cuenta propia, las cuentas y el correo de mentira (los ganchos de las pruebas). La primera
-// pantalla carga el SDK de Pollar de verdad, con la clave publicable de .env.local, sin entrar. Las demás usan un
-// cliente de Pollar de mentira en la página (window.__rumboPollarFalso, que la app mira solo en desarrollo): lo que
-// firmaría Pollar lo firma acá una llave local, por un puente de DevTools, así el formulario hace el recorrido entero.
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+// pone la red de la cuenta propia, las cuentas y el correo de mentira (los ganchos de las pruebas). Todas las
+// pantallas usan el SDK falso (window.__rumboPollarFalso, solo en desarrollo), sin cuentas ni clave publicable reales.
+// Una llave efímera firma por DevTools después de pulsar Autorizar. Esto no prueba Google ni el servicio de Pollar.
+// Ejecutar solo en un entorno de capturas autorizado: Next aún prepara la app desde APP_DIR y carga su entorno.
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APP_DIR } from "./lib/env.mjs";
 import { launch, sleep } from "./lib/browser.mjs";
+import { POLLAR_FALSO, resolverConfirmacion } from "./lib/pollar-capturas-mock.mjs";
 
 process.chdir(APP_DIR);
 
@@ -34,16 +36,7 @@ mkdirSync(SALIDA, { recursive: true });
 
 // ---------- Un entorno propio, sin llaves de Stellar y sin red ----------
 
-/** Solo la clave publicable de Pollar, de .env.local: no es secreta (va al navegador) y nada más se lee de ahí. */
-function clavePublicable() {
-  try {
-    const linea = readFileSync(join(APP_DIR, ".env.local"), "utf8").split(/\r?\n/).find((l) => l.startsWith("NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY="));
-    return linea ? linea.slice(linea.indexOf("=") + 1).trim() : "";
-  } catch {
-    return "";
-  }
-}
-const CLAVE = clavePublicable() || "pk_capturas";
+const CLAVE = "pk_capturas";
 const datos = mkdtempSync(join(tmpdir(), "rumbo-capturas-pollar-"));
 Object.assign(process.env, {
   RUMBO_DATA_DIR: datos,
@@ -84,12 +77,8 @@ let numero = 0;
 const conLinea = new Set();
 globalThis.__rumboOwnAccountChain = {
   ensureAccount: async () => false,
-  // La primera vez, la cuenta de la entrada paga no acepta el USDC de prueba; después de setTrustline, sí.
-  hasTestTrustline: async (cuenta) => {
-    if (conLinea.has(cuenta)) return true;
-    conLinea.add(cuenta);
-    return false;
-  },
+  // Solo contestar un pedido de línea autorizado la habilita; cancelar no cambia la cadena falsa.
+  hasTestTrustline: async (cuenta) => conLinea.has(cuenta),
   topUpTestUsdc: async () => undefined,
   prepare: async (_contrato, fn, cuenta) => {
     await sleep(DEMORA_MS);
@@ -184,55 +173,17 @@ async function contestar(pedido, llave) {
   } else if (pedido.tipo === "autorizacion") {
     const firmada = await authorizeEntry(xdr.SorobanAuthorizationEntry.fromXdr(pedido.entryXdr, "base64"), llave, pedido.validUntilLedger, Networks.TESTNET);
     valor = { status: "signed", signedAuthEntry: firmada.toXdr("base64") };
-  } else {
+  } else if (pedido.tipo === "linea" && pedido.address === llave.publicKey()) {
+    conLinea.add(pedido.address);
     valor = { status: "success" };
+  } else {
+    throw new Error(`Pedido de firma inesperado: ${pedido.tipo}`);
   }
   await cdp.eval(`window.__pollarRespuesta(${pedido.id}, ${JSON.stringify(valor)})`);
 }
 
-// El cliente de Pollar de mentira: los mismos métodos que usa la app, con el estado que pone la corrida.
-const FALSO = `(() => {
-  const subs = { auth: new Set(), wallet: new Set() };
-  const s = { auth: { step: "idle" }, wallet: null, provisioning: null, profile: null };
-  const pendientes = new Map();
-  let n = 0;
-  const pedir = (tipo, datos) => new Promise((resolve) => {
-    const id = ++n;
-    pendientes.set(id, resolve);
-    window.rumboFirmar(JSON.stringify({ id, tipo, ...datos }));
-  });
-  window.__pollarRespuesta = (id, valor) => { const r = pendientes.get(id); pendientes.delete(id); if (r) r(valor); };
-  window.__rumboPollarFalso = {
-    ready: async () => undefined,
-    getAuthState: () => s.auth,
-    onAuthStateChange: (cb) => { subs.auth.add(cb); cb(s.auth); return () => subs.auth.delete(cb); },
-    onWalletStateChange: (cb) => { subs.wallet.add(cb); if (s.provisioning) cb(s.provisioning); return () => subs.wallet.delete(cb); },
-    getWallet: () => s.wallet,
-    getUserProfile: () => s.profile,
-    login: () => undefined,
-    verifyEmailCode: () => undefined,
-    cancelLogin: () => undefined,
-    logout: async () => window.__pollarFalso.set({ auth: { step: "idle" }, wallet: null, profile: null }),
-    setTrustline: () => pedir("linea", {}),
-    signAuthEntry: (entryXdr, opciones) => pedir("autorizacion", { entryXdr, validUntilLedger: opciones.validUntilLedger }),
-    stellar: { sep53: { signMessage: (message) => pedir("sep53", { message }) }, sep10: { sign: async () => ({ status: "error" }) } },
-  };
-  window.__pollarFalso = {
-    set(patch) {
-      Object.assign(s, patch);
-      if ("provisioning" in patch) for (const cb of subs.wallet) cb(s.provisioning);
-      for (const cb of subs.auth) cb(s.auth);
-    },
-  };
-})()`;
-let falso = null;
-async function conFalso(si) {
-  if (si && !falso) falso = (await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: FALSO })).identifier;
-  if (!si && falso) {
-    await cdp.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: falso });
-    falso = null;
-  }
-}
+// Un único falso, también en las recargas y en /admin; probado sin Chrome en pollar-capturas.test.mjs.
+await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: POLLAR_FALSO });
 const poner = (estado) => cdp.eval(`window.__pollarFalso.set(${JSON.stringify(estado)})`);
 
 let actual = { w: 1440, h: 900 };
@@ -250,10 +201,10 @@ async function ir(url) {
 const clickTexto = (texto) =>
   cdp.eval(`(() => {
   const el = [...document.querySelectorAll("button, a")].find((e) => e.textContent.trim() === ${JSON.stringify(texto)});
-  if (!el) return false;
+  if (!el || el.disabled) return false;
   el.click();
   return true;
-})()`);
+})()`).then((ok) => { if (!ok) throw new Error(`No se pudo pulsar: ${texto}`); });
 
 async function medir(nombre, selectorAccion) {
   const m = await cdp.eval(`(() => {
@@ -275,11 +226,18 @@ async function capturar(nombre, accion = ".pantalla-accion .boton-primario") {
   await cdp.screenshot(join(SALIDA, `${nombre}.png`));
   await medir(nombre, accion);
 }
-const textoVisible = (texto) => cdp.waitFor(`document.body.innerText.includes(${JSON.stringify(texto)})`, 30_000);
+const textoVisible = async (texto) => {
+  if (!(await cdp.waitFor(`document.body.innerText.includes(${JSON.stringify(texto)})`, 30_000)).ok) throw new Error(`No apareció: ${texto}`);
+};
+const sinPedidos = () => { if (pedidos.length || esperando) throw new Error("Llegó un pedido de firma antes del permiso"); };
+const confirmar = (nombre, t, tipo, llave, aceptar = true) => resolverConfirmacion(
+  { cdp, capturar, sinPedidos, proximoPedido, contestar },
+  { nombre, autorizar: t.autorizar, cancelar: t.cancelar, tipo, llave, aceptar },
+);
 
 const TEXTOS = {
-  es: { google: "Entrar con Google", correo: "Entrar con mi correo", confirmar: "Confirmar inscripción", pagar: "Pagar 10 USDC de prueba", entraste: "Entraste como", listo: "Inscripción lista" },
-  en: { google: "Sign in with Google", correo: "Sign in with my email", confirmar: "Confirm registration", pagar: "Pay 10 test USDC", entraste: "Signed in as", listo: "You are registered" },
+  es: { google: "Entrar con Google", correo: "Entrar con mi correo", confirmar: "Confirmar inscripción", pagar: "Pagar 10 USDC de prueba", entraste: "Entraste como", listo: "Inscripción lista", autorizar: "Autorizar", cancelar: "Cancelar", cancelada: "Cancelaste el permiso", entrarPanel: "Entrar al panel", misEventos: "Mis eventos", salir: "Cerrar sesión" },
+  en: { google: "Sign in with Google", correo: "Sign in with my email", confirmar: "Confirm registration", pagar: "Pay 10 test USDC", entraste: "Signed in as", listo: "You are registered", autorizar: "Authorize", cancelar: "Cancel", cancelada: "You cancelled the permission", entrarPanel: "Open my panel", misEventos: "My events", salir: "Sign out" },
 };
 const PERSONAS = { es: { name: "Lucía Fernández", email: "lucia.fernandez" }, en: { name: "Lucy Fernandez", email: "lucy.fernandez" } };
 const conectada = (llave, perfil, provisioning = "READY") => ({
@@ -297,18 +255,16 @@ try {
       const url = (ticket) => `${BASE}/e/${event.slug}/inscripcion?entrada=${ticket.id}&lang=${lang}`;
       await tamano(w, h);
 
-      paso(`${sufijo}: el SDK de Pollar de verdad, sin entrar`);
-      await conFalso(false);
+      paso(`${sufijo}: ingreso con el SDK falso, sin cuentas reales`);
       await ir(url(gratis));
       const listo = await cdp.waitFor(`[...document.querySelectorAll(".pantalla-accion button")].length >= 2 && [...document.querySelectorAll(".pantalla-accion button")].every((b) => !b.disabled)`, 60_000);
-      if (!listo.ok) problemas.push(`${sufijo}: el SDK de Pollar no quedó listo (los botones siguen apagados)`);
+      if (!listo.ok) throw new Error(`${sufijo}: el SDK falso no quedó listo (los botones siguen apagados)`);
       await capturar(`01-entrar-${sufijo}`);
       await clickTexto(t.correo);
       await sleep(400);
       await capturar(`02-correo-${sufijo}`, ".cuenta-correo .boton-primario");
 
       paso(`${sufijo}: los estados de Pollar, con el cliente de mentira`);
-      await conFalso(true);
       await ir(url(gratis));
       await poner({ auth: { step: "opening_oauth", provider: "google" } });
       await sleep(300);
@@ -332,16 +288,13 @@ try {
 
       paso(`${sufijo}: la inscripción gratis, paso por paso`);
       await clickTexto(t.confirmar);
-      const p1 = await proximoPedido();
-      await sleep(300);
-      await capturar(`08-paso-prueba-${sufijo}`, ".pantalla-accion button[type=submit]");
-      await contestar(p1, llave);
+      await confirmar(`08a-prueba-cancelar-${sufijo}`, t, "sep53", llave, false);
+      await textoVisible(t.cancelada);
+      await clickTexto(t.confirmar);
+      await confirmar(`08-paso-prueba-${sufijo}`, t, "sep53", llave);
       await sleep(900);
       await capturar(`09-paso-preparando-${sufijo}`, ".pantalla-accion button[type=submit]");
-      const p2 = await proximoPedido();
-      await sleep(300);
-      await capturar(`10-paso-autorizando-${sufijo}`, ".pantalla-accion button[type=submit]");
-      await contestar(p2, llave);
+      await confirmar(`10-paso-autorizando-${sufijo}`, t, "autorizacion", llave);
       await sleep(900);
       await capturar(`11-paso-anotando-${sufijo}`, ".pantalla-accion button[type=submit]");
       const llego = await cdp.waitFor(`location.pathname.endsWith("/listo")`, 30_000);
@@ -356,17 +309,42 @@ try {
       await poner(conectada(llave, { ...perfil, mail: `pago.${perfil.mail}` }));
       await textoVisible(t.entraste);
       await clickTexto(t.pagar);
-      await contestar(await proximoPedido(), llave);
-      const linea = await proximoPedido();
-      await sleep(300);
-      await capturar(`13-paso-usdc-${sufijo}`, ".pantalla-accion button[type=submit]");
-      await contestar(linea, llave);
-      await contestar(await proximoPedido(), llave);
-      await contestar(await proximoPedido(), llave);
+      await confirmar(`13a-prueba-pago-${sufijo}`, t, "sep53", llave);
+      await confirmar(`13b-usdc-cancelar-${sufijo}`, t, "linea", llave, false);
+      await textoVisible(t.cancelada);
+      if (conLinea.has(llave.publicKey())) throw new Error("Cancelar habilitó el USDC");
+      await clickTexto(t.pagar);
+      await confirmar(`13c-prueba-reintento-${sufijo}`, t, "sep53", llave);
+      await confirmar(`13-paso-usdc-${sufijo}`, t, "linea", llave);
+      await confirmar(`13d-prueba-con-usdc-${sufijo}`, t, "sep53", llave);
+      await confirmar(`13e-autorizacion-pago-${sufijo}`, t, "autorizacion", llave);
       const pagado = await cdp.waitFor(`location.pathname.endsWith("/listo")`, 30_000);
       if (!pagado.ok) problemas.push(`${sufijo}: la entrada paga no llegó a la confirmación`);
       await sleep(600);
       await capturar(`14-pago-listo-${sufijo}`, null);
+
+      paso(`${sufijo}: organizador, cancelar, autorizar y cerrar sesión`);
+      llave = Keypair.random();
+      await ir(`${BASE}/admin?lang=${lang}`);
+      await poner(conectada(llave, perfil));
+      await textoVisible(t.entrarPanel);
+      await clickTexto(t.entrarPanel);
+      await confirmar(`15-organizador-cancelar-${sufijo}`, t, "sep53", llave, false);
+      await textoVisible(t.cancelada);
+      if (await repo.getOrganizerByAccount(llave.publicKey())) throw new Error("Cancelar abrió la cuenta de organizador");
+      await clickTexto(t.entrarPanel);
+      await confirmar(`16-organizador-autorizar-${sufijo}`, t, "sep53", llave);
+      await textoVisible(t.misEventos);
+      await capturar(`17-organizador-listo-${sufijo}`);
+      await clickTexto(t.salir);
+      if (!(await cdp.waitFor(`!!document.querySelector(".cuenta-organizador .cuenta-acciones")`, 30_000)).ok) {
+        throw new Error("Cerrar sesión no volvió al ingreso de organizador");
+      }
+      // La salida vuelve a /admin sin idioma; reabrir con el de esta combinación.
+      await ir(`${BASE}/admin?lang=${lang}`);
+      await textoVisible(t.google);
+      await capturar(`18-organizador-salir-${sufijo}`, ".cuenta-acciones .boton-primario");
+      sinPedidos();
     }
   }
 } catch (error) {
