@@ -40,6 +40,8 @@ import { clockOffset } from "@/lib/qr-live.ts";
 import { measureClockOffset } from "@/lib/reloj.ts";
 import { importEventKey, verifyQrPayloadInBrowser } from "@/lib/qr-verify.ts";
 import { STATION_CODE_LENGTH, normalizeStationCode } from "@/lib/station-code.ts";
+import { consumirCodigoFragmento, mantenerPantalla, mientrasVisible, urlsRecursosSeguros } from "@/lib/escaner-dispositivo.ts";
+import { prepararRespaldoEd25519 } from "@/lib/ed25519.ts";
 import { Camara, type CameraProblem } from "./Camara.tsx";
 import { Manual } from "./Manual.tsx";
 import { ResumenStand } from "./ResumenStand.tsx";
@@ -101,14 +103,14 @@ function registrarServiceWorker(): void {
   navigator.serviceWorker
     .register("/sw.js", { scope: "/scan" })
     .then(async (registration) => {
-      await navigator.serviceWorker.ready;
+      const lista = await navigator.serviceWorker.ready;
       const urls = new Set<string>([location.pathname + location.search, "/scan", "/scan/manifest.webmanifest", "/scan/icono-192.png"]);
       for (const entry of performance.getEntriesByType("resource")) {
         if (!entry.name.includes("/api/")) urls.add(entry.name);
       }
       document.querySelectorAll<HTMLScriptElement>("script[src]").forEach((s) => urls.add(s.src));
       document.querySelectorAll<HTMLLinkElement>("link[rel=stylesheet][href]").forEach((l) => urls.add(l.href));
-      (registration.active ?? navigator.serviceWorker.controller)?.postMessage({ type: "warm", urls: [...urls] });
+      (registration.active ?? lista.active ?? navigator.serviceWorker.controller)?.postMessage({ type: "warm", urls: urlsRecursosSeguros(urls, location.origin) });
     })
     .catch(() => {
       /* sin service worker la página funciona igual, pero no abre sin red */
@@ -140,6 +142,10 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   /** El servidor avisó que con lo que esta mesa (u otra) entregó se pasó el tope del beneficio. */
   const [topePasado, setTopePasado] = useState(false);
 
+  const camaraRef = useRef(camara);
+  camaraRef.current = camara;
+  const codigoEnlaceRef = useRef<string | null | undefined>(undefined);
+  const abriendoRef = useRef(false);
   const colaRef = useRef<ColaLocal | null>(null);
   const sesionRef = useRef<ScanSession | null>(null);
   const claveRef = useRef<Uint8Array | null>(null);
@@ -176,6 +182,9 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       } catch {
         return false;
       }
+      // Incluso en Chrome con Ed25519 nativo: bajar el respaldo mientras todavía hay señal.
+      await prepararRespaldoEd25519();
+      registrarServiceWorker();
       claveRef.current = clave;
       sesionRef.current = nueva;
       setSesion(nueva);
@@ -314,6 +323,7 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   // Al cargar: la cola, y la sesión guardada si la hay (así abre sin red).
   useEffect(() => {
     let activo = true;
+    if (codigoEnlaceRef.current === undefined) codigoEnlaceRef.current = consumirCodigoFragmento(location, history);
     registrarServiceWorker();
     void (async () => {
       const c = await abrirCola();
@@ -321,7 +331,10 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       colaRef.current = c;
       setCola(c);
       const guardada = await c.getSession();
+      if (!activo) return;
       if (guardada && (await adoptarSesion(guardada))) {
+        if (!activo) return;
+        codigoEnlaceRef.current = null; // Un enlace no reemplaza el puesto que ya estaba abierto.
         setFase("escanear");
       } else {
         if (guardada) await c.clearSession();
@@ -352,9 +365,19 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
     return () => clearInterval(id);
   }, [fase, puedeSincronizar, sincronizar]);
 
-  async function abrirPuesto(event: FormEvent) {
-    event.preventDefault();
-    if (abriendo || !codigo.trim()) return;
+  useEffect(() => {
+    if (fase !== "escanear") return;
+    const soltar = mantenerPantalla();
+    const dejarDeRecuperar = mientrasVisible(() => {
+      // No pisar un error nuevo del efecto de Camara (por ejemplo, API no disponible).
+      if (camaraRef.current !== "ok") setCamara("ok");
+    });
+    return () => { soltar(); dejarDeRecuperar(); };
+  }, [fase]);
+
+  const abrirCodigo = useCallback(async (codigo: string) => {
+    if (abriendoRef.current || !codigo.trim()) return;
+    abriendoRef.current = true;
     setAbriendo(true);
     setErrorAbrir(null);
     try {
@@ -382,8 +405,22 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
     } catch {
       setErrorAbrir(t("escaner.errorRed"));
     } finally {
+      abriendoRef.current = false;
       setAbriendo(false);
     }
+  }, [adoptarSesion, t]);
+
+  useEffect(() => {
+    if (fase !== "elegir" || !codigoEnlaceRef.current) return;
+    const code = codigoEnlaceRef.current;
+    codigoEnlaceRef.current = null;
+    setCodigo(code);
+    void abrirCodigo(code);
+  }, [fase, abrirCodigo]);
+
+  function abrirPuesto(event: FormEvent) {
+    event.preventDefault();
+    void abrirCodigo(codigo);
   }
 
   async function cerrarPuesto() {
@@ -715,6 +752,11 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
           {puesto.kind === "gate" && (
             <Boton variante="secundario" onClick={() => void abrirManual()}>
               {t("escaner.puerta.abrir")}
+            </Boton>
+          )}
+          {sinCamara && (
+            <Boton variante="secundario" onClick={() => { setCamara("ok"); setModoTexto(false); }}>
+              {t("escaner.reintentarCamara")}
             </Boton>
           )}
           {!sinCamara && (

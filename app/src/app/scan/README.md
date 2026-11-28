@@ -15,6 +15,12 @@ Al abrir el puesto, con red, el escáner baja la foto del evento (`POST /api/sca
 
 La regla está en `decideVerdict`, en `src/lib/escaner-api.ts`, sin dependencias, para poder probarla sola.
 
+## La cámara y la pantalla del celular
+
+Mientras hay un puesto abierto y la página está visible se pide `navigator.wakeLock` para mantener la pantalla encendida. Se libera al ocultar la página o cerrar el puesto y se vuelve a pedir al regresar; si el celular no lo admite, lo rechaza o lo libera por batería baja, el puesto sigue funcionando (puede ser necesario tocar la pantalla). La cámara también se libera al salir de la página y se vuelve a pedir al regresar, sin cambiar la sesión ni el veredicto. Los pedidos de permiso que llegan tarde se cierran sin dejar la cámara encendida.
+
+Si falla, **Probar la cámara de nuevo** vuelve a pedirla. Permití la cámara en los ajustes del sitio, cerrá otras apps que la usen y abrí la página con HTTPS en el navegador del celular (no dentro de otra app). Mientras tanto sigue disponible pegar el código de la credencial; abrir el respaldo manual o elegir escribir no fuerza la cámara al regresar.
+
 ## El respaldo manual de la puerta
 
 Solo en el puesto Puerta (con el código de un puesto de mesa, el botón no aparece y el servidor contesta 403). El botón "Buscar o agregar a alguien" abre dos cosas, en `src/components/escaner/Manual.tsx`:
@@ -51,9 +57,15 @@ Contra quien prueba códigos a la fuerza (`src/server/limites.ts`): los equivoca
 
 Ese freno es solo para abrir el puesto. Al abrirlo, el escáner recibe con la foto una **ficha de sesión** (`session.token`, `src/server/sesion-escaner.ts`): la firma el servidor con una clave derivada de la raíz secreta del evento, dice el evento, el código, el id del celular y hasta cuándo vale (treinta y seis horas), y desde ahí sincronizar, buscar y agregar viajan con ella en vez del código, sin pasar por el freno. Así el wifi del evento, donde todos los celulares salen con la misma IP, no se frena entero porque un colega se equivocó ocho veces o un celular quedó con un código muerto. La ficha va atada al código: si quien organiza lo cambia, el servidor contesta 401 `wrong_code`; si venció, 401 `session_expired`; y ante cualquiera de los dos el escáner deja de reintentar solo, avisa ("este código ya no vale") y guarda lo pendiente en el celular, que sale la próxima vez que se abra ese mismo puesto con su código: también con el código nuevo, si se cambió, porque la cola agrupa lo pendiente por evento y puesto, no por el código con que se registró (`agruparParaSincronizar` en `src/lib/cola.ts`), y el servidor vuelve a comprobar el QR de cada lectura. Lo que se registró con un código que ya no existe y viaja con otro puesto abierto se rechaza ("puesto cerrado") y queda a la vista para revisar; el aviso del escáner y el del panel al cambiar un código lo dicen. Una sesión guardada sin ficha (de una versión anterior) se descarta y se vuelve a pedir el código; la cola de una versión anterior, que viaja con el código, sigue entrando por el camino de antes, con el freno.
 
+Un enlace `/scan#ABCD-EFGH-JKLM` permite abrir sin escribir: el escáner retira el fragmento de la dirección y usa `normalizeStationCode`; solo envía automáticamente si quedan doce caracteres. Hace un único intento por carga mediante el mismo POST, con los mismos errores y límites que el formulario. Si falla, deja el código para reintentar a mano, no insiste solo. Una sesión guardada válida tiene prioridad: el enlace no cambia el puesto ni reaparece al cerrarlo. Un fragmento de longitud inválida no se envía. Esto no agrega un parser de enlaces pegados ni cambia los enlaces del panel.
+
+El fragmento no viaja en la URL de un pedido, ni se registra en logs o telemetría ni se pasa como recurso al service worker: el código solo entra en el cuerpo del POST existente. El calentamiento excluye URLs con fragmentos, las APIs y los orígenes ajenos a la app y sus fuentes.
+
 ## Sin red, de verdad
 
 `public/sw.js` es el service worker, registrado solo desde `/scan` y con ese alcance. Va a la red primero y guarda lo que pasa (el HTML, los scripts, los estilos, las fuentes); sin red sirve lo guardado. Al cargar, la página le pasa la lista de todo lo que ya usó (la lista de recursos del navegador), para que la primera visita también quede guardada. Lo de `/api` no pasa por él: de eso se encarga la cola. `public/scan/manifest.webmanifest` hace la página instalable.
+
+Al adoptar un puesto, también se descarga `@noble/ed25519` aunque WebCrypto sepa Ed25519, y su SHA-512 cuando haga falta. Después se vuelve a enviar al service worker la lista de recursos cargados para incluir esos chunks en el caché de la primera visita. Si no hay service worker, el respaldo queda cargado para esa página pero no se promete una recarga sin conexión. Si la descarga falla, no bloquea recuperar una sesión guardada; hace falta volver con señal para preparar lo que falte.
 
 ## Las rutas
 
@@ -75,6 +87,10 @@ node scripts/prueba-escaner.mjs --base http://localhost:3000
 ```
 
 Crea cinco pases en la red de prueba (una inscripción gratis, una entrada con almuerzo, una persona que ya entró en el contrato sin pasar por la app, una que entra sin red y una que se marca a mano), abre `/scan` en Chrome sin interfaz con el código de la puerta, escribe a mano los QR (el del celular, armado en el momento con lo que recibe la credencial, y el de la credencial impresa, con su etiqueta; uno de hace un minuto, que da "venció"), corta la red (también la del service worker), vuelve a abrir la página sin red, la restablece, abre la mesa del almuerzo con su código y comprueba en la cadena con `status()` que la entrada y el canje quedaron, y en la base que el doble quedó marcado. Prueba también el respaldo de la puerta: el buscador (con tres letras, en mayúsculas, con el correo tapado, sin red), la entrada marcada a mano y la persona agregada en el momento, y que en la mesa del almuerzo el buscador no aparece. Deja capturas de las tres pantallas en 1440x900, 973x700 y 390x844.
+
+### Pruebas físicas pendientes
+
+En Chrome, forzar `usarRespaldo(true)` en una compilación de prueba, abrir un puesto con señal, esperar la descarga y el calentamiento del service worker, cortar la conexión real y leer una credencial válida: tiene que dar verde. Repetir recargando sin conexión. Probar también en Android/iOS: cambiar de app y volver, bloquear/desbloquear el celular, denegar permiso y luego habilitarlo con el botón de reintento, cámara ocupada, navegador sin wake lock y batería baja. Verificar que cerrar el puesto apaga la cámara y libera el wake lock. Son pruebas físicas, no las sustituye `node --test`.
 
 ## Lo que falta
 

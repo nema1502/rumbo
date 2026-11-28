@@ -52,6 +52,16 @@ async function respaldo(): Promise<typeof import("@noble/ed25519")> {
   return noble;
 }
 
+/** Descarga anticipada al abrir un puesto; no cambia cómo se verifican las firmas ni exige red al restaurar. */
+export async function prepararRespaldoEd25519(): Promise<boolean> {
+  try {
+    await respaldo();
+    return true;
+  } catch {
+    return false; // Sin conexión todavía se puede usar WebCrypto o el respaldo ya cargado.
+  }
+}
+
 /** Si la firma es de esa clave pública sobre ese mensaje. Cualquier problema con las llaves da false. */
 export async function ed25519Verify(publicKey: Uint8Array, message: Uint8Array, signature: Uint8Array): Promise<boolean> {
   try {

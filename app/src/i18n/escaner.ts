@@ -21,8 +21,9 @@ export const escaner = {
     "escaner.volverAAbrir": "Volver a abrir el puesto",
 
     "escaner.apunta": "Apuntá la cámara al QR de la credencial",
-    "escaner.camaraNo": "Acá no hay cámara. Tocá Copiar el código en la credencial y pegalo acá.",
-    "escaner.camaraPermiso": "Para escanear hace falta permitir la cámara. Mientras, tocá Copiar el código en la credencial y pegalo acá.",
+    "escaner.camaraNo": "No se pudo abrir la cámara. Cerrá otras apps que la usen y abrí esta página con HTTPS en el navegador del celular. Probá de nuevo o tocá Copiar el código en la credencial y pegalo acá.",
+    "escaner.camaraPermiso": "Permití la cámara en los ajustes de este sitio en el navegador del celular y probá de nuevo. Mientras, tocá Copiar el código en la credencial y pegalo acá.",
+    "escaner.reintentarCamara": "Probar la cámara de nuevo",
     "escaner.escribir": "Escribir el código",
     "escaner.usarCamara": "Usar la cámara",
     "escaner.codigoCredencial": "Código de la credencial",
@@ -110,8 +111,9 @@ export const escaner = {
     "escaner.volverAAbrir": "Open the station again",
 
     "escaner.apunta": "Point the camera at the QR code on the pass",
-    "escaner.camaraNo": "There is no camera here. Tap Copy the code on the pass and paste it here.",
-    "escaner.camaraPermiso": "To scan, allow the camera. Meanwhile, tap Copy the code on the pass and paste it here.",
+    "escaner.camaraNo": "Could not open the camera. Close other apps using it and open this page over HTTPS in your phone browser. Try again or tap Copy the code on the pass and paste it here.",
+    "escaner.camaraPermiso": "Allow the camera in your phone browser’s settings for this site and try again. Meanwhile, tap Copy the code on the pass and paste it here.",
+    "escaner.reintentarCamara": "Try the camera again",
     "escaner.escribir": "Type the code",
     "escaner.usarCamara": "Use the camera",
     "escaner.codigoCredencial": "Code on the pass",
