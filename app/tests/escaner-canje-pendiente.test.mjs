@@ -12,7 +12,7 @@ import { escaner } from "../src/i18n/escaner.ts";
 const require = createRequire(import.meta.url);
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 function componente(path, imports, initial = []) {
-  const slots = [...initial], effects = [], timers = [];
+  const slots = [...initial], effects = [], timers = [], intervals = [];
   let index = 0;
   const react = {
     useState(value) { const i = index++; if (!(i in slots)) slots[i] = value; return [slots[i], (v) => { slots[i] = typeof v === "function" ? v(slots[i]) : v; }]; },
@@ -26,9 +26,9 @@ function componente(path, imports, initial = []) {
   const timer = (fn, ms) => { const t = { fn, ms, active: true }; timers.push(t); return t; };
   new Function("require", "exports", "setTimeout", "clearTimeout", "setInterval", "clearInterval", source)(
     (name) => name === "react" ? react : name === "react/jsx-runtime" ? { jsx, jsxs: jsx } : name in imports ? imports[name] : require(name),
-    exports, timer, (t) => { t.active = false; }, () => 0, () => {},
+    exports, timer, (t) => { t.active = false; }, (fn, ms) => { const t = { fn, ms, active: true }; intervals.push(t); return t; }, (t) => { t.active = false; },
   );
-  return { timers, render(name, props = {}) { index = 0; const tree = exports[name](props); while (effects.length) effects.shift()(); return tree; } };
+  return { timers, intervals, dispose() { for (const slot of slots) slot?.cleanup?.(); }, render(name, props = {}) { index = 0; const tree = exports[name](props); while (effects.length) effects.shift()(); return tree; } };
 }
 const i18n = { useT: () => (key) => escaner.es[key] ?? key, useLang: () => "es" };
 function nodes(tree) {
@@ -38,10 +38,20 @@ function nodes(tree) {
 const station = { id: "breakfast", kind: "benefit", name: "Desayuno", place: null };
 const pass = { id: "AAAAAAAA", name: "Ana Prueba", benefits: [station.id], checkedInAt: null, redeemed: {} };
 const snapshot = (extra = {}) => ({ event: { id: "event", timezone: "UTC" }, station, passes: [structuredClone(pass)], publicKey: "test", generatedAt: new Date().toISOString(), stock: null, ...extra });
-async function scanner({ photo = snapshot(), fresh = photo, online = true, verification = { ok: true, passId: pass.id, via: "printed" } } = {}) {
+async function scanner({ photo = snapshot(), fresh = photo, online = true, verification = { ok: true, passId: pass.id, via: "printed" }, code = "MESAMESAMESA", token = "session", transport, qrVerifier } = {}) {
   const queue = await colaLib.abrirCola();
-  await queue.saveSession({ code: "MESAMESAMESA", token: "session", scannerId: "phone", snapshot: photo, savedAt: photo.generatedAt, clockOffsetMs: 0 });
-  const requests = [], verified = [];
+  await queue.saveSession({ code, token, scannerId: "phone", snapshot: photo, savedAt: photo.generatedAt, clockOffsetMs: 0 });
+  const requests = [], verified = [], inflight = new Set();
+  // Espera las operaciones reales de las rutas/firmas, no un número supuesto de vueltas del event loop.
+  const track = (operation) => {
+    const promise = Promise.resolve().then(operation);
+    inflight.add(promise);
+    return promise.finally(() => inflight.delete(promise));
+  };
+  const settle = async () => {
+    do { await tick(); await Promise.all([...inflight]); } while (inflight.size);
+    await tick();
+  };
   const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   const oldWindow = globalThis.window;
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: online } });
@@ -52,21 +62,22 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
     "@/lib/cola.ts": { ...colaLib, abrirCola: async () => queue },
     "@/lib/escaner-api.ts": api,
     "@/lib/escaner-canje-pendiente.ts": pendiente,
-    "@/lib/http.ts": { postJson: async (url, body) => { requests.push({ url, body }); if (url.endsWith("open")) { if (fresh instanceof Error) throw fresh; return { status: 200, data: fresh }; } return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } }; } },
+    "@/lib/http.ts": { postJson: (url, body) => track(async () => { requests.push({ url, body }); if (transport) return transport(url, body); if (url.endsWith("open")) { if (fresh instanceof Error) throw fresh; return { status: 200, data: fresh }; } return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } }; }) },
     "@/lib/qr-live.ts": { clockOffset: () => 0 },
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
-    "@/lib/qr-verify.ts": { importEventKey: () => new Uint8Array(), verifyQrPayloadInBrowser: async (text) => { verified.push(text); return verification; } },
+    "@/lib/qr-verify.ts": { importEventKey: qrVerifier?.importEventKey ?? (() => new Uint8Array()), verifyQrPayloadInBrowser: (text, key, at) => track(async () => { verified.push(text); return qrVerifier ? qrVerifier.verifyQrPayloadInBrowser(text, key, at) : verification; }) },
     "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s },
     "./Camara.tsx": { Camara: "Camara" }, "./Manual.tsx": { Manual: "Manual" },
     "./ResumenStand.tsx": { ResumenStand: "ResumenStand" }, "./Veredicto.tsx": { Veredicto: "Veredicto" },
   });
   const render = () => view.render("Escaner");
-  render(); await tick(); render(); await tick();
+  render(); await settle(); render(); await settle();
   return {
-    queue, requests, verified,
+    queue, requests, verified, timers: view.timers, intervals: view.intervals,
     verdict: () => nodes(render()).find((n) => n.type === "Veredicto")?.props,
-    async scan(qr = "EXACT-VERIFIED-QR") { nodes(render()).find((n) => n.type === "Camara").props.onLectura(qr); await tick(); await tick(); return this.verdict(); },
-    close() { if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; },
+    async scan(qr = "EXACT-VERIFIED-QR") { nodes(render()).find((n) => n.type === "Camara").props.onLectura(qr); await settle(); return this.verdict(); },
+    async fire(timer) { assert.ok(timer?.active, "el componente programó la sincronización"); timer.fn(); await settle(); render(); await settle(); },
+    close() { view.dispose(); if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; },
   };
 }
 
@@ -155,6 +166,125 @@ test("Siguiente descarta la autorización y otro QR no reemplaza el que espera c
     await first.onEntregar();
     assert.equal((await s.queue.list("event")).length, 0);
     assert.equal(s.verdict(), undefined);
+  } finally { s.close(); }
+});
+
+test("Entregar igual conserva el mismo canje en la cola real hasta que la puerta permite sincronizarlo una sola vez", async (t) => {
+  const { entornoDePrueba, eventoDePrueba, paseDePrueba, qrImpreso } = await import("./lib/entorno.mjs");
+  entornoDePrueba(); // SQLite aislado en tmpdir; el helper lo elimina al salir.
+  const { getRepo } = await import("../src/server/repo.ts");
+  const { ensureStationCodes } = await import("../src/server/panel.ts");
+  const { networkChain } = await import("../src/server/escaner.ts");
+  const { ContractError } = await import("../src/server/stellar.ts");
+  const qrVerifier = await import("../src/lib/qr-verify.ts");
+  const routes = {
+    "/api/scan/open": (await import("../src/app/api/scan/open/route.ts")).POST,
+    "/api/scan/sync": (await import("../src/app/api/scan/sync/route.ts")).POST,
+  };
+  const responses = [];
+  const transport = async (url, body) => {
+    assert.ok(routes[url], `ruta inesperada: ${url}`);
+    const response = await routes[url](new Request(`http://localhost${url}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }));
+    const reply = { status: response.status, data: await response.json() };
+    responses.push(reply);
+    assert.equal(reply.status, 200);
+    return reply;
+  };
+  const repo = getRepo();
+  const data = await eventoDePrueba(repo);
+  const { pass: attendee } = await paseDePrueba(repo, data);
+  const codes = await ensureStationCodes(data.event, repo);
+  const code = codes.find((c) => c.kind === "benefit").code;
+  const gateCode = codes.find((c) => c.kind === "gate").code;
+  const qr = await qrImpreso(data.event.id, attendee.id);
+  const opened = await transport("/api/scan/open", { code, scannerId: "phone" });
+  assert.equal(opened.data.stock, null);
+  assert.equal(opened.data.passes[0].checkedInAt, null);
+
+  const admitted = new Set(), redeemed = new Set();
+  let attempts = 0, successfulRedemptions = 0;
+  t.mock.method(networkChain, "checkIn", async (_contract, account, hooks) => {
+    await hooks.onSubmitted?.("gate-tx");
+    admitted.add(account);
+    return { hash: "gate-tx" };
+  });
+  t.mock.method(networkChain, "redeem", async (_contract, account, benefit, hooks) => {
+    attempts++;
+    if (!admitted.has(account)) throw new ContractError("Falta la entrada", 5);
+    const key = `${account}:${benefit}`;
+    if (redeemed.has(key)) throw new ContractError("Ya canjeado", 6);
+    await hooks.onSubmitted?.("redeem-tx");
+    redeemed.add(key);
+    successfulRedemptions++;
+    return { hash: "redeem-tx" };
+  });
+  t.mock.method(networkChain, "outcome", async () => { throw new Error("No hay transacciones inciertas en esta prueba"); });
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const s = await scanner({ photo: opened.data, code, token: opened.data.session.token, transport, qrVerifier });
+  try {
+    // Es la implementación real de respaldo, no una cola inventada. No prueba IndexedDB ni recarga del navegador.
+    assert.equal(s.queue.persistent, false);
+    const verdict = await s.scan(qr);
+    assert.equal(verdict.veredicto.reason, "not_checked_in");
+    assert.equal(s.requests.filter((r) => r.url.endsWith("open")).length, 1);
+    assert.deepEqual(await s.queue.list(data.event.id), []);
+    await verdict.onEntregar();
+    assert.equal(s.verdict().veredicto.kind, "ok");
+    const [queued] = await s.queue.list(data.event.id);
+    assert.ok(queued.clientId);
+    assert.deepEqual([queued.action, queued.passId, queued.benefitId, queued.qr, queued.status, queued.attempts], ["redeem", attendee.id, data.lunch.id, qr, "pending", 0]);
+    const sent = () => s.requests.filter((r) => r.url.endsWith("sync")).flatMap((r) => r.body.items);
+    const retry = async (count) => {
+      assert.deepEqual(await s.queue.counts(data.event.id), { pending: 1, synced: 0, duplicate: 0, rejected: 0 });
+      const entries = await s.queue.listPendingAll();
+      assert.equal(entries.length, 1);
+      assert.deepEqual([entries[0].clientId, entries[0].attempts, entries[0].lastError, entries[0].txHash], [queued.clientId, count, "NotCheckedIn", null]);
+      assert.equal((await s.queue.usage(data.event.id)).get(attendee.id).checkedInAt, null);
+      assert.equal((await repo.listCheckInsForPass(attendee.id)).length, 0);
+      const rows = await repo.listRedemptionsForPass(attendee.id);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].clientId, queued.clientId);
+      assert.ok(!rows[0].synced && !rows[0].duplicate);
+      assert.equal(successfulRedemptions, 0);
+      assert.equal(attempts, count);
+      assert.deepEqual(sent().map((item) => item.clientId), Array(count).fill(queued.clientId));
+    };
+    await s.fire(s.timers.find((timer) => timer.active));
+    await retry(1);
+    const periodic = s.intervals.find((timer) => timer.active);
+    // Una vuelta prematura no manda otra lectura ni modifica el registro.
+    const waiting = await s.queue.list(data.event.id);
+    await s.fire(periodic);
+    assert.deepEqual(await s.queue.list(data.event.id), waiting);
+    assert.equal(sent().length, 1);
+    t.mock.timers.tick(10_000);
+    await s.fire(periodic);
+    await retry(2);
+
+    // La entrada llega por la ruta pública de otro puesto, no cambiando a mano el pase o la cola.
+    const gate = await transport("/api/scan/sync", { code: gateCode, snapshot: false, items: [{ clientId: "gate-after-delivery", action: "checkin", passId: attendee.id, benefitId: null, scannedAt: new Date().toISOString(), scannerId: "gate-phone", qr }] });
+    assert.equal(gate.data.results[0].status, "synced");
+    t.mock.timers.tick(20_000);
+    await s.fire(periodic);
+    assert.deepEqual(await s.queue.counts(data.event.id), { pending: 0, synced: 1, duplicate: 0, rejected: 0 });
+    assert.deepEqual(await s.queue.listPendingAll(), []);
+    const [synced] = await s.queue.list(data.event.id);
+    assert.deepEqual([synced.clientId, synced.attempts, synced.txHash, synced.lastError], [queued.clientId, 2, "redeem-tx", null]);
+    assert.equal(sent().length, 3);
+    assert.ok(sent().every((item) => JSON.stringify(item) === JSON.stringify(sent()[0])), "todos los reintentos llevan la misma lectura, no solo el mismo id");
+    // La siguiente vuelta no reenvía lo sincronizado; repetir una petición tampoco duplica el canje.
+    t.mock.timers.tick(20_000);
+    await s.fire(periodic);
+    assert.equal(sent().length, 3);
+    const replay = await transport("/api/scan/sync", { token: synced.token, snapshot: false, items: [sent()[0]] });
+    assert.deepEqual(replay.data.results, [{ clientId: queued.clientId, status: "synced", txHash: "redeem-tx", error: null }]);
+    assert.equal(attempts, 3);
+    assert.equal(successfulRedemptions, 1);
+    const rows = await repo.listRedemptionsForPass(attendee.id);
+    assert.equal(rows.length, 1);
+    assert.ok(rows[0].synced && !rows[0].duplicate);
+    assert.equal(rows[0].clientId, queued.clientId);
+    assert.ok(responses.every((reply) => reply.status === 200));
   } finally { s.close(); }
 });
 
