@@ -39,7 +39,7 @@ import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } f
 import { clockOffset } from "@/lib/qr-live.ts";
 import { measureClockOffset } from "@/lib/reloj.ts";
 import { importEventKey, verifyQrPayloadInBrowser } from "@/lib/qr-verify.ts";
-import { STATION_CODE_LENGTH, normalizeStationCode } from "@/lib/station-code.ts";
+import { STATION_CODE_LENGTH, parseStationCodeInput } from "@/lib/station-code.ts";
 import { Camara, type CameraProblem } from "./Camara.tsx";
 import { Manual } from "./Manual.tsx";
 import { ResumenStand } from "./ResumenStand.tsx";
@@ -354,11 +354,11 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
 
   async function abrirPuesto(event: FormEvent) {
     event.preventDefault();
-    if (abriendo || !codigo.trim()) return;
+    const code = parseStationCodeInput(codigo);
+    if (abriendo || !code) return;
     setAbriendo(true);
     setErrorAbrir(null);
     try {
-      const code = normalizeStationCode(codigo);
       const scannerId = deviceId();
       const { status, data } = await postJson<ScanSnapshot & { error?: string }>("/api/scan/open", { code, scannerId }, OPEN_TIMEOUT_MS);
       if (status === 401) return setErrorAbrir(t(data?.error === "expired" ? "escaner.codigoVencido" : "escaner.codigoMal"));
@@ -609,13 +609,14 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   }
 
   if (fase === "elegir" || !sesion) {
+    const codigoListo = parseStationCodeInput(codigo) !== null;
     return (
       <form onSubmit={abrirPuesto}>
         <Pantalla
           titulo={t("escaner.titulo")}
           bajada={t("escaner.bajada")}
           accion={
-            <Boton type="submit" grande disabled={abriendo || !codigo.trim()}>
+            <Boton type="submit" grande disabled={abriendo || !codigoListo}>
               {abriendo ? t("escaner.abriendo") : t("escaner.abrir")}
             </Boton>
           }
@@ -626,6 +627,7 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
             id="esc-codigo"
             className="esc-campo-codigo"
             etiqueta={t("escaner.codigo")}
+            ayuda={codigo.trim() && !codigoListo ? t("escaner.codigoIncompleto") : undefined}
             error={errorAbrir ?? undefined}
             value={codigo}
             onChange={(e) => setCodigo(e.target.value.toUpperCase())}
