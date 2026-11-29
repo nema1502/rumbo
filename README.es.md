@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/img/banner.png" alt="Rumbo: todo un evento desde un QR. Tres pantallas de celular: la credencial con su QR, el escáner que dice que entró y el escáner que dice que ya estaba canjeado." width="100%">
+
 # Rumbo
 
 ### Eventos de comunidad sobre Solana. Inscripción gratis o entradas pagas, y todo el evento operado desde un QR.
@@ -9,7 +11,7 @@
 [![Red: devnet](https://img.shields.io/badge/red-devnet-ffc629?style=flat-square)](#evidencia-en-devnet)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Demo en vivo](https://rumbo-solana.vercel.app)** | [Video de la demo](https://youtu.be/5msUKPw5pb4) | [English](README.md) | [Probalo](#probalo-vos) | [Para quién es](#hecho-para-los-eventos-de-la-comunidad-de-solana) | [Qué resuelve](#qué-resuelve) | [Lo hecho en la hackatón](#lo-hecho-en-la-hackatón-y-lo-que-existía-antes) | [Cómo funciona en Solana](#cómo-funciona-en-solana) | [Evidencia en devnet](#evidencia-en-devnet) | [Cómo correrlo](#cómo-correrlo) | [Pruebas y CI](#pruebas-y-ci) | [Quiénes](#quiénes)
+**[Demo en vivo](https://rumbo-solana.vercel.app)** | [Video de la demo](https://youtu.be/5msUKPw5pb4) | [English](README.md) | [Probalo](#probalo-vos) | [Para quién es](#hecho-para-los-eventos-de-la-comunidad-de-solana) | [Qué resuelve](#qué-resuelve) | [Lo hecho en la hackatón](#lo-hecho-en-la-hackatón-y-lo-que-existía-antes) | [Cómo funciona en Solana](#cómo-funciona-en-solana) | [Evidencia en devnet](#evidencia-en-devnet) | [Cómo correrlo](#cómo-correrlo) | [Pruebas y CI](#pruebas-y-ci) | [Usalo](#usalo-en-tu-próximo-evento) | [Quiénes](#quiénes)
 
 </div>
 
@@ -19,11 +21,19 @@ Un evento de comunidad hoy son seis herramientas y una planilla. La inscripción
 
 **Rumbo pone todo el evento en un solo lugar.** Inscribirse es gratis, y lo pago (entrada, merch, taller) es opcional. Cada asistente recibe una credencial con un QR. El voluntariado lo escanea para marcar la entrada y para entregar lo que le corresponde a cada persona: el almuerzo, una polera, un premio. Cada entrada y cada canje ocurre una sola vez, y quien auspicia ve exactamente qué se entregó.
 
-Rumbo corre en Solana. Su capa de Solana la construimos para la hackatón global de Dev3pack. **No hay programa propio.** Rumbo llama a los programas nativos de Solana (System, Memo y SPL Token) desde TypeScript, y la propia red rechaza la segunda inscripción, la segunda entrada y el segundo canje.
+Rumbo corre en Solana. Su capa de Solana la construimos para la hackatón global de Dev3pack. **No hay programa propio.** Rumbo llama a los programas nativos de Solana (System, Memo y SPL Token) desde TypeScript, y aunque el servidor se equivoque o dos voluntarios escaneen a la vez, la propia red rechaza la segunda inscripción, la segunda entrada y el segundo canje.
+
+<p align="center">
+  <img src="docs/img/credential-and-scanner.png" alt="Tres pantallas de celular: la credencial con su QR, el escáner en la puerta que dice que entró, y el escáner que dice que ya estaba canjeado en el segundo intento" width="100%">
+</p>
+<p align="center">
+  <img src="docs/img/organizer-panel.png" alt="El panel de quien organiza con los números en vivo del evento de demostración" width="49%">
+  <img src="docs/img/explorer-history.png" alt="El explorador de Solana con la lista de transacciones de un tipo de credencial, cada una con su memo" width="49%">
+</p>
 
 ## Probalo vos
 
-El evento de demostración está andando en devnet y su puerta está abierta para cualquiera:
+Probá el día del evento en unos tres minutos: hacés de asistente y de voluntario. El evento de demostración está andando en devnet, la red de práctica de Solana, y su puerta está abierta para cualquiera:
 
 1. Abrí el [evento de demostración](https://rumbo-solana.vercel.app/e/rumbo-demo-day) e inscribite como participante. Es gratis y pide un nombre y un correo. La demo no manda correos, así que sirve una dirección `@example.com`.
 2. Recibís tu credencial con su QR, que cambia cada 20 segundos.
@@ -36,17 +46,18 @@ El evento de demostración está andando en devnet y su puerta está abierta par
 Rumbo es para quienes organizan los eventos donde una comunidad se encuentra de verdad: meetups, hacker houses, talleres, clubes universitarios y hackatones, como los que arman los capítulos de Superteam y las comunidades locales de Solana en todo el mundo.
 
 - **Una persona que organiza, un puñado de voluntarios, cien personas.** Para ese evento está hecho Rumbo. Se publica en minutos y la puerta funciona desde cualquier celular, aunque se caiga el Wi-Fi del lugar.
-- **Gratis para asistir, como los propios eventos.** Nadie necesita una billetera para entrar. Quien ingresa con Google o con su correo recibe una cuenta de Solana propia, y la credencial queda a su nombre.
+- **Gratis para asistir, como los propios eventos.** Nadie necesita instalar una billetera ni tener plata para entrar. Si alguien ingresa con Google o con su correo, se le crea por detrás una cuenta de Solana y la credencial queda a su nombre.
 - **Todo lo que se entrega queda contado.** El almuerzo, las poleras, el merch y los premios se canjean una vez por persona, así que quien auspicia ve qué se entregó y a cuánta gente.
-- **Entradas pagas donde las tarjetas no funcionan.** En muchos países una comunidad no puede cobrar con tarjeta. Una entrada pagada en USDC le llega a quien organiza en una sola transacción (hoy, USDC de prueba en devnet).
+- **Entradas pagas donde las tarjetas no funcionan.** En muchos países una comunidad no puede cobrar con tarjeta. Una entrada pagada en USDC (un dólar digital) le llega a quien organiza en una sola transacción, con una comisión de la plataforma de 2,5 por ciento que se reparte en el mismo paso. Hoy corre en devnet, la red de práctica de Solana, con USDC de prueba, así que todavía no se mueve plata real. Las entradas pagas no pasan por el ingreso con Google.
 - **En el idioma de la comunidad.** Toda la app está en castellano y en inglés desde el primer día.
-- **Abierto a herramientas y agentes.** Quien organiza tiene una API y un servidor MCP, gratis para sus propios eventos.
+- **¿Ya tenés tu lista en otro lado?** Importá la lista de asistentes desde Luma y seguí.
+- **Conectalo con tus propias herramientas.** Rumbo tiene una API y un servidor MCP (una forma de que los asistentes de IA trabajen con tu evento), gratis para tus propios eventos. Si no programás, podés ignorarlo.
 
 ## Qué resuelve
 
 - **Una herramienta para todo el evento:** inscripción, credencial, entrada, canjes, premios, equipos e informe para quien auspicia.
-- **Entradas pagas sin pasarela de pagos:** quien compra le paga a quien organiza y la comisión va a la tesorería en una sola transacción. Si algo falla, no se cobra nada.
-- **Una "sola vez" que nadie puede editar:** cada entrada y cada canje es una cuenta en la cadena. Una fila de base de datos la cambia cualquiera que tenga acceso. Una cuenta no se puede crear dos veces.
+- **Entradas pagas sin pasarela de pagos:** el precio va a quien organiza y la comisión de la plataforma a la tesorería, en una sola transacción. Si algo falla, no se cobra nada. En devnet, la cuenta de quien compra es una cuenta de prueba cuya llave guarda el servidor, y el servidor le acuña el USDC de prueba que le falta, así que la demo puede comprar con saldo cero.
+- **Por qué una cadena y no una restricción única:** una base de datos también puede rechazar un segundo canje. Lo que no puede es probárselo a alguien de afuera. Quien auspició 100 almuerzos puede contar los canjes en el explorador, donde cada uno es una transacción pública que nadie puede borrar, en vez de confiar en una planilla de quien organiza.
 - **Nada que instalar para quien asiste:** sin billetera y sin saldo. El servidor paga las comisiones y la renta.
 - **Nada personal en la cadena:** los nombres y los correos quedan en la base. La cadena ve una cuenta por persona.
 
@@ -72,10 +83,10 @@ Cada registro es una cuenta de 1 byte derivada de la llave del servidor, armada 
 | Un tipo de credencial nuevo | El registro del tipo, una cuenta derivada. Su configuración (precio, cupo, 64 lugares para canjes, comisión, quién organiza, tesorería) va en el memo de la transacción que lo crea | La dirección del registro es el tipo | La configuración |
 | Inscripción gratis | Una cuenta derivada por credencial. El número de credencial queda en sus lamports | La segunda inscripción de la misma persona falla: la cuenta ya existe | `rumbo\|pass` |
 | Entrada paga | La misma cuenta de credencial, más las transferencias de tokens en la misma transacción: su parte a quien organiza y la comisión a la tesorería, o una sola si no hay comisión o no hay quien organiza aparte (USDC de prueba, un mint SPL de 6 decimales) | Atómico: si falla el pago o la cuenta, no se cobra nada | `rumbo\|buy` |
-| Entrada al evento | Una cuenta derivada por entrada. Las entradas se cuentan en un contador aparte, un mint SPL que solo acuña el servidor, creado junto con el registro | La segunda entrada falla: la cuenta ya existe | `rumbo\|in` |
+| Entrada al evento | Una cuenta derivada por entrada. Las entradas se cuentan en un contador aparte, un mint SPL que solo acuña el servidor, creado justo después del registro | La segunda entrada falla: la cuenta ya existe | `rumbo\|in` |
 | Canje | Una cuenta derivada por credencial y beneficio | El segundo canje del mismo beneficio falla: la cuenta ya existe | `rumbo\|rd` |
 
-Cada transacción lleva un memo legible y toca el registro del tipo, así que toda la historia de un tipo se lista desde el explorador, en la dirección del registro.
+Cada transacción que registra algo lleva un memo legible y toca el registro del tipo, así que toda la historia de un tipo se lista en el explorador, en la dirección del registro. Justo después del registro, una segunda transacción crea sus dos contadores, con el memo `rumbo|count`. La única transacción sin memo es la de preparación de una compra, que abre las cuentas de token que falten y no toca el registro.
 
 ```
 celular de quien asiste     servidor                        Solana devnet
@@ -146,6 +157,10 @@ pnpm build
 ```
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre estos pasos, después de `pnpm install --frozen-lockfile`, con Node 24 en cada push a `main` y en cada pull request. No usa secretos, corre con el evento `pull_request` y cancela las corridas viejas de la misma rama.
+
+## Usalo en tu próximo evento
+
+Si organizás un meetup, una hacker house, un taller o una hackatón y querés probar Rumbo en el próximo, [abrí un issue](https://github.com/nema1502/rumbo/issues/new) y contanos tres cosas: qué tipo de evento es, más o menos cuánta gente va, y qué parte del día te duele más (la inscripción, la puerta, el almuerzo, los auspiciantes). Te respondemos y te ayudamos a armarlo.
 
 ## Quiénes
 
