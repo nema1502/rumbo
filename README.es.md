@@ -9,7 +9,7 @@
 [![Red: devnet](https://img.shields.io/badge/red-devnet-ffc629?style=flat-square)](#evidencia-en-devnet)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Demo en vivo](https://rumbo-solana.vercel.app)** | [English](README.md) | [Qué resuelve](#qué-resuelve) | [Lo hecho en la hackatón](#lo-hecho-en-la-hackatón-y-lo-que-existía-antes) | [Cómo funciona en Solana](#cómo-funciona-en-solana) | [Evidencia en devnet](#evidencia-en-devnet) | [Cómo correrlo](#cómo-correrlo) | [Pruebas y CI](#pruebas-y-ci) | [Quiénes](#quiénes)
+**[Demo en vivo](https://rumbo-solana.vercel.app)** | [English](README.md) | [Para quién es](#hecho-para-los-eventos-de-la-comunidad-de-solana) | [Qué resuelve](#qué-resuelve) | [Lo hecho en la hackatón](#lo-hecho-en-la-hackatón-y-lo-que-existía-antes) | [Cómo funciona en Solana](#cómo-funciona-en-solana) | [Evidencia en devnet](#evidencia-en-devnet) | [Cómo correrlo](#cómo-correrlo) | [Pruebas y CI](#pruebas-y-ci) | [Quiénes](#quiénes)
 
 </div>
 
@@ -20,6 +20,17 @@ Un evento de comunidad hoy son seis herramientas y una planilla. La inscripción
 **Rumbo pone todo el evento en un solo lugar.** Inscribirse es gratis, y lo pago (entrada, merch, taller) es opcional. Cada asistente recibe una credencial con un QR. El voluntariado lo escanea para marcar la entrada y para entregar lo que le corresponde a cada persona: el almuerzo, una polera, un premio. Cada entrada y cada canje ocurre una sola vez, y quien auspicia ve exactamente qué se entregó.
 
 Rumbo corre en Solana. Su capa de Solana la construimos para la hackatón global de Dev3pack. **No hay programa propio.** Rumbo llama a los programas nativos de Solana (System, Memo y SPL Token) desde TypeScript, y la propia red rechaza la segunda inscripción, la segunda entrada y el segundo canje.
+
+## Hecho para los eventos de la comunidad de Solana
+
+Rumbo es para quienes organizan los eventos donde una comunidad se encuentra de verdad: meetups, hacker houses, talleres, clubes universitarios y hackatones, como los que arman los capítulos de Superteam y las comunidades locales de Solana en todo el mundo.
+
+- **Una persona que organiza, un puñado de voluntarios, cien personas.** Para ese evento está hecho Rumbo. Se publica en minutos y la puerta funciona desde cualquier celular, aunque se caiga el Wi-Fi del lugar.
+- **Gratis para asistir, como los propios eventos.** Nadie necesita una billetera para entrar. Quien ingresa con Google o con su correo recibe una cuenta de Solana propia, y la credencial queda a su nombre.
+- **Todo lo que se entrega queda contado.** El almuerzo, las poleras, el merch y los premios se canjean una vez por persona, así que quien auspicia ve qué se entregó y a cuánta gente.
+- **Entradas pagas donde las tarjetas no funcionan.** En muchos países una comunidad no puede cobrar con tarjeta. Una entrada pagada en USDC le llega a quien organiza en una sola transacción (hoy, USDC de prueba en devnet).
+- **En el idioma de la comunidad.** Toda la app está en castellano y en inglés desde el primer día.
+- **Abierto a herramientas y agentes.** Quien organiza tiene una API y un servidor MCP, gratis para sus propios eventos.
 
 ## Qué resuelve
 

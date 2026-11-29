@@ -77,7 +77,14 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
   return {
     queue, requests, verified, timers: view.timers, intervals: view.intervals,
     verdict: () => nodes(render()).find((n) => n.type === "Veredicto")?.props,
-    async scan(qr = "EXACT-VERIFIED-QR") { nodes(render()).find((n) => n.type === "Camara").props.onLectura(qr); await settle(); return this.verdict(); },
+    async scan(qr = "EXACT-VERIFIED-QR") {
+      nodes(render()).find((n) => n.type === "Camara").props.onLectura(qr);
+      await settle();
+      // Con una base de verdad, entre una operación seguida y la siguiente pasa más de una vuelta del event loop y
+      // settle() puede volver con la lista vacía un instante antes del pedido que sigue: se espera hasta el veredicto.
+      for (let i = 0; i < 200 && !this.verdict(); i++) { await new Promise((resolve) => setTimeout(resolve, 25)); await settle(); }
+      return this.verdict();
+    },
     async fire(timer) { assert.ok(timer?.active, "el componente programó la sincronización"); timer.fn(); await settle(); render(); await settle(); },
     close() { view.dispose(); if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; },
   };

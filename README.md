@@ -9,7 +9,7 @@
 [![Network: devnet](https://img.shields.io/badge/network-devnet-ffc629?style=flat-square)](#evidence-on-devnet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Live demo](https://rumbo-solana.vercel.app)** | [Español](README.es.md) | [What it solves](#what-it-solves) | [Built in the hackathon](#built-in-the-hackathon-and-what-existed-before) | [How it works on Solana](#how-it-works-on-solana) | [Evidence on devnet](#evidence-on-devnet) | [Run it](#run-it) | [Tests and CI](#tests-and-ci) | [Team](#who)
+**[Live demo](https://rumbo-solana.vercel.app)** | [Español](README.es.md) | [Who it is for](#made-for-solana-community-events) | [What it solves](#what-it-solves) | [Built in the hackathon](#built-in-the-hackathon-and-what-existed-before) | [How it works on Solana](#how-it-works-on-solana) | [Evidence on devnet](#evidence-on-devnet) | [Run it](#run-it) | [Tests and CI](#tests-and-ci) | [Team](#who)
 
 </div>
 
@@ -20,6 +20,17 @@ A community event today is six tools and a spreadsheet. Registration lives in on
 **Rumbo puts the whole event in one place.** Sign-up is free, and anything paid (ticket, merch, workshop) is optional. Each attendee gets a credential with a QR code. Volunteers scan it to check people in and to hand out what each person is entitled to: lunch, a t-shirt, a prize. Every entry and every redemption happens once, and the sponsor sees exactly what was delivered.
 
 Rumbo runs on Solana. We built its Solana layer for the Dev3pack global hackathon. **There is no custom program.** Rumbo calls Solana's native programs (System, Memo and SPL Token) from TypeScript, and the network itself refuses the second sign-up, the second entry and the second redemption.
+
+## Made for Solana community events
+
+Rumbo is for the people who run the events where a community actually meets: meetups, hacker houses, workshops, university clubs and hackathons, the kind of events that Superteam chapters and local Solana communities organize all over the world.
+
+- **One organizer, a few volunteers, a hundred people.** That is the event Rumbo is built for. It takes minutes to publish, and the door runs from any phone, even when the venue Wi-Fi drops.
+- **Free to attend, like the events themselves.** Nobody needs a wallet to get in. People who sign in with Google or email get a Solana wallet of their own, and the credential is issued to it.
+- **Everything that gets handed out is counted.** Lunch, t-shirts, swag and prizes are redeemed once per person, so a sponsor can see what was delivered and to how many people.
+- **Paid tickets where cards do not work.** In many countries a community cannot charge by card. A ticket paid in USDC reaches the organizer in one transaction (test USDC on devnet today).
+- **In the community's language.** The whole app is in English and Spanish from day one.
+- **Open to tools and agents.** Organizers get an API and an MCP server, free for their own events.
 
 ## What it solves
 
