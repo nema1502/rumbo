@@ -22,7 +22,7 @@ test("cada ruta privada manda sin referente, sin indexar, sin adivinar el tipo y
   // la credencial solo carga imágenes propias
   assert.equal(de("/p/:path*")["Content-Security-Policy"], "img-src 'self' data:");
   // lo que ya estaba sigue
-  assert.deepEqual(config.serverExternalPackages, ["@stellar/stellar-sdk", "postgres"]);
+  assert.deepEqual(config.serverExternalPackages, ["@stellar/stellar-sdk", "postgres", "@solana/web3.js", "@solana/spl-token"]);
   assert.deepEqual(config.outputFileTracingIncludes, { "/**": ["./deploy/testnet.json"] });
   assert.equal(config.poweredByHeader, false);
 });
