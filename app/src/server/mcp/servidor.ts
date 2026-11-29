@@ -8,6 +8,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { DEFAULT_LANG, LANGS } from "../../i18n/index.ts";
+import { chainName } from "../../lib/cadena.ts";
 import { RESEND_MAX_BATCH_SIZE } from "../evento/recordatorio.ts";
 import { GUEST_STATUSES, MAX_BATCH_SIZE, type GuestStatus } from "../kit/importar.ts";
 import { MAX_CAPACITY, TEMPLATE_IDS } from "../kit/plantillas.ts";
@@ -149,7 +150,7 @@ export function createRumboMcpServer(options: RumboMcpOptions = {}): McpServer {
     {
       title: "Publish the event",
       description:
-        "Publishes a draft: deploys one rumbo-pass contract per credential type on the Stellar test network (price, capacity and number of redemptions are fixed per contract) and makes the public page live, so people can register. Ask the organizer before calling it. Needs the event's organizer key. Publishing again does nothing. If a deployment fails, the draft stays as it was and the next call continues from the contracts already created.",
+        `Publishes a draft: deploys one rumbo-pass contract per credential type on the ${chainName()} test network (price, capacity and number of redemptions are fixed per contract) and makes the public page live, so people can register. Ask the organizer before calling it. Needs the event's organizer key. Publishing again does nothing. If a deployment fails, the draft stays as it was and the next call continues from the contracts already created.`,
       inputSchema: { event: eventSlug, organizer_key: organizerKey },
       annotations: writes(true),
     },
@@ -291,7 +292,7 @@ export function describeYourEvent(description?: string): string {
 1. Gather the basics, asking only for what is missing: the event's name, date and start time (local), city and venue, who organizes (the community or chapter), and how many people are expected. Do not invent any of these.
 2. Call list_templates and choose the closest template (DevFest, Build with AI, Women's Day, hackathon, meetup or workshop). Say in one line why. If none fits, pick the closest by duration and size and say what the organizer may want to change.
 3. Call create_event_draft with the template and the basics (if this server asks for a house key, ask the organizer for it). Then show, in plain words: the credential types the draft includes and what each one gets (lunch, snack, swag, dinner), the redemption stations, the capacity, and the review link, where they can rename things, turn credential types on or off and set stock. Remind them that registration is free by default and the paid ticket is optional and off. Keep the organizer_key the tool returned: every other tool about this event needs it.
-4. Stop and ask for approval. Publishing is a real step: it deploys one contract per credential type on the Stellar test network and opens the public page. Call publish_event only after an explicit yes.
+4. Stop and ask for approval. Publishing is a real step: it deploys one contract per credential type on the ${chainName()} test network and opens the public page. Call publish_event only after an explicit yes.
 5. After publishing, offer the next steps: import the list from Luma or Bevy (import_guest_list previews first; confirm only after they agree with the mapping; then continue_import until nothing is pending), share the station codes with the volunteers (event_status), resend the links before the event (resend_links), and after the event read event_status, sponsor_report, draw_list and chapter_package_summary.
 
 Never ask for or repeat attendee names or emails beyond what the organizer pastes to import; the tools return numbers and codes, not people.`;

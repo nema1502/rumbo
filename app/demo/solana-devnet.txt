@@ -1,0 +1,83 @@
+Rumbo en Solana (devnet), con programas nativos: System, Memo y SPL Token. 2026-11-29T05:28:23.041Z
+RPC: https://api.devnet.solana.com
+Servidor (paga las comisiones, base de las cuentas derivadas y autoridad del USDC de prueba): 44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr
+  https://explorer.solana.com/address/44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr?cluster=devnet
+Saldo del servidor: 4.987910 SOL
+
+> Tipo de credencial gratis: cupo 5, 64 canjes, comisión 250 (2,5 por ciento)
+  registro del tipo 2LgVctouTTtkJtUD9xiXmjTNqdBoi5BM8FM18TF7oFaa
+  https://explorer.solana.com/address/2LgVctouTTtkJtUD9xiXmjTNqdBoi5BM8FM18TF7oFaa?cluster=devnet
+
+> Inscripción gratis de A (GCWLZ7VZNAZ3UOTF6GQRVCZC3KNJT5MTUXSL3SY7SQJ6AF3KBJXNWG6L, en Solana CdJGnZnxksFy1gupR87ZxAGKYH5QKbdw6HqD1pYKEkCA)
+  firma 4dDdYwtLrGH4KV6FKEdkpHxodkDX8tiWu58SQuzAwmbzHfaKpoaiC3M4Ld4MdjyzdVxPE4RaoE7Pj3JzAfMtzxb6, credencial número 1
+  https://explorer.solana.com/tx/4dDdYwtLrGH4KV6FKEdkpHxodkDX8tiWu58SQuzAwmbzHfaKpoaiC3M4Ld4MdjyzdVxPE4RaoE7Pj3JzAfMtzxb6?cluster=devnet
+
+> Inscripción gratis de B (GC6OROVVR7VFEAKLJW6GMRZRB3OMBBZXHVJGDJMVPCNJ35STRNXDWBWF)
+  firma 4zZy95zBAJwb6YRCjCwTxuMrCLJRmPMc3gSRGNwwkfQ8sA5aBF1cMP8ho5KynEWeymgL41M9ArPJomA9pB5GiCxo, credencial número 2
+  https://explorer.solana.com/tx/4zZy95zBAJwb6YRCjCwTxuMrCLJRmPMc3gSRGNwwkfQ8sA5aBF1cMP8ho5KynEWeymgL41M9ArPJomA9pB5GiCxo?cluster=devnet
+
+> A se quiere inscribir otra vez
+  rechazada como se esperaba: GCWLZ7VZNAZ3UOTF6GQRVCZC3KNJT5MTUXSL3SY7SQJ6AF3KBJXNWG6L ya tiene credencial en 2LgVctouTTtkJtUD9xiXmjTNqdBoi5BM8FM18TF7oFaa. [AlreadyHasPass]
+
+> Entrada de A por la puerta
+  firma 5oLMaw6b22911XCHXHDt47BByzK4746Szh1vZ7YLN84SuzTH9qTi25B166L22t9kpxdiPQvhk22ZCxczhwvN2D6a, llegó en el lugar 1
+  https://explorer.solana.com/tx/5oLMaw6b22911XCHXHDt47BByzK4746Szh1vZ7YLN84SuzTH9qTi25B166L22t9kpxdiPQvhk22ZCxczhwvN2D6a?cluster=devnet
+
+> A quiere entrar otra vez
+  rechazada como se esperaba: GCWLZ7VZNAZ3UOTF6GQRVCZC3KNJT5MTUXSL3SY7SQJ6AF3KBJXNWG6L ya entró. [AlreadyCheckedIn]
+
+> A canjea el beneficio 0
+  firma 568WeojdsCKKeZZg2G1Q1g2qVZEuop3AAp2rFQksUNC2642e9p8iazQcFbzVccf3PnNxyx1hpPWhAf85XaPy5Av
+  https://explorer.solana.com/tx/568WeojdsCKKeZZg2G1Q1g2qVZEuop3AAp2rFQksUNC2642e9p8iazQcFbzVccf3PnNxyx1hpPWhAf85XaPy5Av?cluster=devnet
+
+> A canjea el beneficio 63
+  firma 2EByU5RL6DTV19otipkXpoq29UnccVoAzHi6ifZD5yqJpin9d6A9W87Ss5Le2Yh6pCxurQjkWWRT6LsWHHqtYcA6
+  https://explorer.solana.com/tx/2EByU5RL6DTV19otipkXpoq29UnccVoAzHi6ifZD5yqJpin9d6A9W87Ss5Le2Yh6pCxurQjkWWRT6LsWHHqtYcA6?cluster=devnet
+
+> A quiere canjear el 63 otra vez
+  rechazada como se esperaba: GCWLZ7VZNAZ3UOTF6GQRVCZC3KNJT5MTUXSL3SY7SQJ6AF3KBJXNWG6L ya canjeó 63. [AlreadyRedeemed]
+
+> B quiere canjear el 0 sin haber entrado
+  rechazada como se esperaba: GC6OROVVR7VFEAKLJW6GMRZRB3OMBBZXHVJGDJMVPCNJ35STRNXDWBWF todavía no entró. [NotCheckedIn]
+
+> status de A
+  {"has_pass":true,"number":1,"checked_in":true,"redeemed":[0,63]}
+
+> status de B
+  {"has_pass":true,"number":2,"checked_in":false,"redeemed":[]}
+
+> info del tipo
+  {"organizer":"44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr","treasury":"44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr","gate":"44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr","asset":"9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe","price":"0","fee_bps":250,"capacity":5,"benefits":64,"issued":2,"checked_in":1}
+
+> attendees (en orden de llegada)
+  ["GCWLZ7VZNAZ3UOTF6GQRVCZC3KNJT5MTUXSL3SY7SQJ6AF3KBJXNWG6L"]
+
+> Cómo terminó la entrada de A, por su firma
+  success
+
+> Tipo pago: 10 USDC de prueba, cupo 5, comisión 250, organiza GDOYORPLIST2VPI76FRSSJGDLIKBH44FSOPEJAHSVUUTSXYQ4YZT5BAO
+  registro del tipo CSzjA88gdWLqce7C4fZomKSK7AgBPrmXqmx26ARU7FhT
+  https://explorer.solana.com/address/CSzjA88gdWLqce7C4fZomKSK7AgBPrmXqmx26ARU7FhT?cluster=devnet
+
+> Inscripción gratis en el tipo pago
+  rechazada como se esperaba: CSzjA88gdWLqce7C4fZomKSK7AgBPrmXqmx26ARU7FhT es pago: la inscripción gratis no corre. [NotFree]
+
+> Compra de GD7PB2SETA7MWZWMLZEQWMIEGQLKZWKPF5L2IHX6NSZN43GNKQ7FURCF (firma con su llave: es la misma ed25519 en Solana)
+  firma 64QxmqXbno3BAnzZ5oYyEhXTGxtLvyxQf6p6fFZvbTSyhTt7iGmkiAR1gFqLpn13DEV8DWp7j4grTZ4jUQ1HGnEm, credencial número 1
+  https://explorer.solana.com/tx/64QxmqXbno3BAnzZ5oYyEhXTGxtLvyxQf6p6fFZvbTSyhTt7iGmkiAR1gFqLpn13DEV8DWp7j4grTZ4jUQ1HGnEm?cluster=devnet
+  USDC de prueba (mint, 6 decimales): 9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe
+  https://explorer.solana.com/address/9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe?cluster=devnet
+
+> Saldos del reparto
+  quien organiza (FukjmkGKnrxwjykDwNuBAi3ncSfJq3g6rpAs1akRiS45): 9.75 USDC
+  tesorería (44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr): 0.5 USDC
+  quien compró (JABd4eoZ8PmLo2o6JtVVVFMVvUTAdGqt1ns3kQXXgYzV): sin cuenta de token
+
+> info del tipo pago
+  {"organizer":"FukjmkGKnrxwjykDwNuBAi3ncSfJq3g6rpAs1akRiS45","treasury":"44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr","gate":"44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr","asset":"9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe","price":"100000000","fee_bps":250,"capacity":5,"benefits":64,"issued":1,"checked_in":0}
+
+> Saldo del servidor al terminar
+  4.969608 SOL
+
+Todo el recorrido pasó.
+Transcripción en demo/solana-devnet.txt

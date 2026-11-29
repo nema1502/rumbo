@@ -18,6 +18,7 @@ import { BUSY, tryExclusive } from "../compartido.ts";
 import { allowEventContractInPollar, type AllowOutcome } from "../pollar-politica.ts";
 import { MAX_DISCARDED, countEventContracts, noteEventContract } from "./contratos-del-evento.ts";
 import type { EventRecord, Repo, TicketType } from "../repo.ts";
+import { getSolanaPass, solanaEnabled } from "../solana/index.ts";
 import { NETWORK_PASSPHRASE, TX_TIMEOUT_SECONDS, getRpc, getSponsor, getTestAsset, readDeployInfo, submitSponsored, toStroops, withSponsorLock } from "../stellar.ts";
 
 /** Lo que fija el contrato de una entrada al crearse. */
@@ -264,8 +265,25 @@ export function constructorArgs(spec: ContractSpec, accounts: { organizer: strin
  * Crea un contrato nuevo desde el WASM que subió el despliegue de muestra (su hash está en
  * contracts/rumbo-pass/deploy/testnet.json), con las cuentas y el activo del mismo despliegue.
  */
+/** La comisión de la tesorería en Solana, donde no hay un despliegue de muestra que la fije: 2,5 por ciento. */
+export const DEFAULT_FEE_BPS = 250;
+
+/**
+ * En Solana, el "contrato" de un tipo de credencial es su registro (src/server/solana): una cuenta con el precio, el
+ * cupo y los canjes en el memo de su creación. No hay despliegue de muestra ni Pollar.
+ */
+async function deployOnSolana(spec: ContractSpec): Promise<string> {
+  return getSolanaPass().deploy({ price: spec.price, capacity: spec.capacity, benefits: spec.benefits, feeBps: DEFAULT_FEE_BPS, organizer: spec.organizerAccount });
+}
+
 export const networkProvisioner: ContractProvisioner = {
+  async allow(contractId, label) {
+    // Pollar firma solo en Stellar: en Solana no hay a quién avisarle.
+    if (solanaEnabled()) return { ok: false, reason: "not_configured", detail: null };
+    return allowEventContractInPollar(contractId, label);
+  },
   async deploy(spec) {
+    if (solanaEnabled()) return deployOnSolana(spec);
     const info = readDeployInfo();
     const wasmHash = typeof info?.raw.wasmHash === "string" ? info.raw.wasmHash : null;
     const organizer = spec.organizerAccount ?? info?.accounts.organizer ?? null;
@@ -273,7 +291,7 @@ export const networkProvisioner: ContractProvisioner = {
     if (!info || !wasmHash || !organizer || !treasury || !gate) {
       throw new Error("Falta el despliegue de muestra (contracts/rumbo-pass/deploy/testnet.json) para crear el contrato del evento.");
     }
-    const feeBps = Object.values(info.events)[0]?.feeBps ?? 250;
+    const feeBps = Object.values(info.events)[0]?.feeBps ?? DEFAULT_FEE_BPS;
     const args = constructorArgs(spec, { organizer, treasury, gate, asset: getTestAsset().contract }, feeBps);
     return withSponsorLock(async () => {
       const sponsor = getSponsor();

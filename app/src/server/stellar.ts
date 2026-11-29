@@ -33,6 +33,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { serialized } from "./compartido.ts";
 import { assertTestnet, friendbotUrl, getEnv, horizonUrl, repoRoot, requireEnv, rpcUrl } from "./env.ts";
+import { getSolanaPass, isSolanaSignature, solanaEnabled } from "./solana/index.ts";
 
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
 
@@ -166,6 +167,8 @@ const SPONSOR_TURN = { ttlMs: 30_000, renewMs: 10_000, waitMs: 120_000 };
  * de la base (src/server/compartido.ts). Con SQLite hay un solo proceso y alcanza con la fila.
  */
 export function withSponsorLock<T>(fn: () => Promise<T>): Promise<T> {
+  // En Solana no hay número de secuencia que compartir: cada transacción lleva su propio blockhash.
+  if (solanaEnabled()) return fn();
   const turn = () => serialized("sponsor", fn, SPONSOR_TURN);
   const previous = globalThis.__rumboSponsorQueue ?? Promise.resolve();
   const run = previous.then(turn, turn);
@@ -311,12 +314,15 @@ export function requireContractId(contractId: string | null | undefined): string
 /** Quien firma, por una cuenta, las autorizaciones que pide el contrato. */
 export interface AuthSigner {
   readonly address: string;
+  /** La semilla de 32 bytes de la cuenta (solo las cuentas de prueba que guarda el servidor): en Solana firma la compra. */
+  readonly secretSeed?: Uint8Array;
   signAuthEntry(entry: xdr.SorobanAuthorizationEntry, validUntilLedger: number): Promise<xdr.SorobanAuthorizationEntry>;
 }
 
 export function keypairSigner(keypair: Keypair): AuthSigner {
   return {
     address: keypair.publicKey(),
+    secretSeed: keypair.rawSecretKey(),
     signAuthEntry: (entry, validUntilLedger) => authorizeEntry(entry, keypair, validUntilLedger, NETWORK_PASSPHRASE),
   };
 }
@@ -540,6 +546,8 @@ export async function sendAndWait(
 export type TxOutcome = "success" | "failed" | "missing";
 
 export async function transactionOutcome(hash: string): Promise<TxOutcome> {
+  // Una firma de Solana se pregunta siempre allá, aunque este servidor ya haya vuelto a la otra red.
+  if (isSolanaSignature(hash)) return getSolanaPass().outcome(hash);
   const tx = await getRpc().getTransaction(hash);
   if (tx.status === rpc.Api.GetTransactionStatus.SUCCESS) return "success";
   if (tx.status === rpc.Api.GetTransactionStatus.FAILED) return "failed";
@@ -688,6 +696,8 @@ export const walletChain = {
    * patrocinadora. Devuelve true si la creó acá.
    */
   async ensureAccount(address: string): Promise<boolean> {
+    // En Solana la cuenta de la persona no necesita existir: paga todo el servidor.
+    if (solanaEnabled()) return false;
     if (await accountExists(address)) return false;
     try {
       await submitClassic([Operation.createAccount({ destination: address, startingBalance: NEW_ACCOUNT_XLM })]);
@@ -699,6 +709,7 @@ export const walletChain = {
   },
   /** Si la cuenta ya acepta el USDC de prueba. La línea de confianza la agrega la persona (con Pollar, setTrustline). */
   hasTestTrustline(address: string): Promise<boolean> {
+    if (solanaEnabled()) return Promise.resolve(true);
     return hasTrustline(address, getTestAsset().asset);
   },
   /**
@@ -707,6 +718,8 @@ export const walletChain = {
    * llave del emisor no hace nada, y el contrato después dice que no se pudo cobrar.
    */
   async topUpTestUsdc(address: string, minimum: number): Promise<void> {
+    // En Solana la compra misma acuña el saldo de prueba que le falta a quien compra.
+    if (solanaEnabled()) return;
     assertTestnet();
     const test = getTestAsset();
     const balance = Number((await getBalance(address, test.asset)) ?? 0);
@@ -728,6 +741,9 @@ export const walletChain = {
 
 // ---------- El contrato rumbo-pass ----------
 
+/** En Solana no hay cuenta propia que firme en su dispositivo: inscribe y cobra el servidor con la cuenta de prueba. */
+const SOLANA_NO_OWN_ACCOUNT = "En Solana no hay cuenta propia que firme en su dispositivo: la inscripción la firma el servidor (RUMBO_CHAIN=solana).";
+
 const addressArg = (address: string): xdr.ScVal => new Address(address).toScVal();
 const u32Arg = (value: number): xdr.ScVal => nativeToScVal(value, { type: "u32" });
 
@@ -743,11 +759,19 @@ function gateSigners(): AuthSigner[] {
 export const rumboPass = {
   /** Inscripción gratis. Firma la persona. Devuelve el número de pase. */
   async register(contractId: string, attendee: string, signer: AuthSigner): Promise<TxResult & { number: number }> {
+    // En Solana la inscripción gratis la firma solo el servidor: la persona no firma nada.
+    // El número y el cupo se leen antes de mandar: entre instancias, un turno por tipo en la base.
+    if (solanaEnabled()) return serialized(`solana-type:${contractId}`, () => getSolanaPass().register(contractId, attendee), SPONSOR_TURN);
     const result = await invoke(contractId, CONTRACT_FN.register, [addressArg(attendee)], [signer]);
     return { ...result, number: Number(result.returnValue) };
   },
   /** Entrada paga: cobra en USDC de prueba y reparte en la misma operación. Firma quien compra. Devuelve el número de pase. */
   async buy(contractId: string, buyer: string, signer: AuthSigner): Promise<TxResult & { number: number }> {
+    if (solanaEnabled()) {
+      const seed = signer.secretSeed;
+      if (!seed) throw new Error(`En Solana la compra la firma quien compra: falta la semilla de la cuenta ${buyer}`);
+      return serialized(`solana-type:${contractId}`, () => getSolanaPass().buy(contractId, buyer, seed), SPONSOR_TURN);
+    }
     const result = await invoke(contractId, CONTRACT_FN.buy, [addressArg(buyer)], [signer]);
     return { ...result, number: Number(result.returnValue) };
   },
@@ -756,20 +780,24 @@ export const rumboPass = {
    * firmar. Si el contrato no lo va a aceptar (sin lugares, ya tiene pase, sin saldo), falla acá, como register.
    */
   prepare(contractId: string, fn: "register" | "buy", account: string): Promise<PreparedAuth> {
+    if (solanaEnabled()) return Promise.reject(new Error(SOLANA_NO_OWN_ACCOUNT));
     return prepareExternalAuth(contractId, CONTRACT_FN[fn], [addressArg(account)], account);
   },
   /** Paso 2: con la autorización ya firmada por la persona, la patrocinadora arma, paga y manda. Devuelve el número de pase. */
   async submitSigned(contractId: string, fn: "register" | "buy", account: string, entry: xdr.SorobanAuthorizationEntry): Promise<TxResult & { number: number }> {
+    if (solanaEnabled()) throw new Error(SOLANA_NO_OWN_ACCOUNT);
     const result = await invokePresigned(contractId, CONTRACT_FN[fn], [addressArg(account)], [entry]);
     return { ...result, number: Number(result.returnValue) };
   },
   /** La entrada, una sola vez. La marca la puerta. Devuelve en qué lugar entró (el primero es 1). */
   async checkIn(contractId: string, attendee: string, hooks: SubmitHooks = {}): Promise<TxResult & { arrival: number }> {
+    if (solanaEnabled()) return getSolanaPass().checkIn(contractId, attendee, hooks);
     const result = await invoke(contractId, CONTRACT_FN.checkIn, [addressArg(attendee), addressArg(getGate().publicKey())], gateSigners(), hooks);
     return { ...result, arrival: Number(result.returnValue) };
   },
   /** Un canje, una sola vez por pase y beneficio. Firma la puerta. Hay que haber entrado antes. */
   redeem(contractId: string, attendee: string, benefit: number, hooks: SubmitHooks = {}): Promise<TxResult> {
+    if (solanaEnabled()) return getSolanaPass().redeem(contractId, attendee, benefit, hooks);
     return invoke(contractId, CONTRACT_FN.redeem, [addressArg(attendee), u32Arg(benefit)], gateSigners(), hooks);
   },
   /**
@@ -778,10 +806,13 @@ export const rumboPass = {
    * de un evento que abrió la inscripción con más de 120 días de anticipación. Devuelve cuántos pases extendió.
    */
   async extendTtl(contractId: string, holders: string[]): Promise<TxResult & { extended: number }> {
+    // En Solana las cuentas exentas de renta no vencen: no hay nada que extender.
+    if (solanaEnabled()) return { hash: "", ledger: 0, returnValue: 0, extended: 0 };
     const result = await invoke(contractId, CONTRACT_FN.extendTtl, [xdr.ScVal.scvVec(holders.map(addressArg))]);
     return { ...result, extended: Number(result.returnValue) };
   },
   async status(contractId: string, who: string): Promise<PassStatusOnChain> {
+    if (solanaEnabled()) return getSolanaPass().status(contractId, who);
     const value = (await readContract(contractId, CONTRACT_FN.status, [addressArg(who)])) as Partial<PassStatusOnChain> | undefined;
     return {
       has_pass: Boolean(value?.has_pass),
@@ -792,9 +823,11 @@ export const rumboPass = {
   },
   /** Quienes entraron, en orden de llegada: la lista que se sortea. */
   async attendees(contractId: string): Promise<string[]> {
+    if (solanaEnabled()) return getSolanaPass().attendees(contractId);
     return ((await readContract(contractId, CONTRACT_FN.attendees)) ?? []) as string[];
   },
   async info(contractId: string): Promise<EventInfoOnChain> {
+    if (solanaEnabled()) return getSolanaPass().info(contractId);
     const value = (await readContract(contractId, CONTRACT_FN.info)) as Record<string, unknown>;
     return {
       organizer: String(value.organizer),

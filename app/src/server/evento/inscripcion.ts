@@ -20,6 +20,7 @@ import { getMailer } from "../mailer.ts";
 import { getRepo, normalizeEmail, type EventRecord, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
 import { ensureTicketTypeContract } from "../kit/publicar.ts";
 import { NETWORK_PASSPHRASE, getTestAsset, isContractError, rumboPass, walletChain } from "../stellar.ts";
+import { solanaEnabled } from "../solana/index.ts";
 import { getOrCreateAccessKey } from "./acceso.ts";
 import { buildPassEmail } from "./correo.ts";
 import { listOnlyEventAt } from "./por-lista.ts";
@@ -313,6 +314,9 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
 
   // La cuenta propia, primero: la prueba gasta su desafío salga bien o mal, y sin ella no se toca nada más.
   let own: string | null = null;
+  // En Solana no hay cuenta propia que firme: se corta antes de gastar el desafío y de ligar la cuenta a un correo,
+  // que después dejaría a esa persona sin poder inscribirse (el wallet_required de más abajo).
+  if (input.wallet && solanaEnabled()) return failed("wallet_invalid", "en Solana no hay cuenta propia");
   if (input.wallet) {
     const proof = await verifyWalletProof(repo, input.wallet);
     if (!proof.ok) return failed("wallet_invalid", `la prueba de la cuenta no vale (${proof.why})`);

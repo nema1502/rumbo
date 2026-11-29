@@ -1,0 +1,9 @@
+allowBuilds:
+  bigint-buffer: false
+  bufferutil: false
+  utf-8-validate: false
+
+# rpc-websockets (lo trae @solana/web3.js) pide un uuid que ya no trae CommonJS, y su build CommonJS lo carga con
+# require: en un servidor que no acepta require de un módulo ESM eso rompe el arranque. Se fija la última con las dos formas.
+overrides:
+  rpc-websockets>uuid: 11.1.0

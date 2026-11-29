@@ -6,6 +6,8 @@
 //   --contratos-propios  despliega contratos nuevos solo para este evento, en vez de usar los compartidos del
 //                        despliegue: así cada base (la de quien evalúa, la de producción) tiene los suyos
 //   --contratos-nuevos   lo mismo (el nombre que usa el e2e)
+// Con RUMBO_CHAIN=solana no hay despliegue compartido: cada entrada crea siempre su propio registro en Solana (como
+// con --contratos-propios), y la persona de ejemplo se inscribe ahí. Si la cuenta del servidor no tiene saldo, lo dice.
 import { APP_DIR, loadEnv } from "./lib/env.mjs";
 
 process.chdir(APP_DIR);
@@ -14,12 +16,15 @@ loadEnv();
 const { Keypair } = await import("@stellar/stellar-sdk");
 const { getRepo } = await import("../src/server/repo.ts");
 const { readDeployInfo } = await import("../src/server/stellar.ts");
+const { isSolanaAddress, solanaEnabled } = await import("../src/server/solana/index.ts");
 
 const repo = getRepo();
-const deploy = readDeployInfo();
-const freeContract = deploy?.events.free?.contract ?? process.env.RUMBO_CONTRACT_ID ?? null;
-const paidContract = deploy?.events.paid?.contract ?? null;
-const organizerAccount = deploy?.accounts.organizer ?? (process.env.STELLAR_ORGANIZER_SECRET ? Keypair.fromSecret(process.env.STELLAR_ORGANIZER_SECRET).publicKey() : null);
+const solana = solanaEnabled();
+const deploy = solana ? null : readDeployInfo();
+const freeContract = solana ? null : (deploy?.events.free?.contract ?? process.env.RUMBO_CONTRACT_ID ?? null);
+const paidContract = solana ? null : (deploy?.events.paid?.contract ?? null);
+// En Solana, sin cuenta de quien organiza: la venta y la comisión van a la tesorería (SOLANA_TREASURY).
+const organizerAccount = solana ? null : (deploy?.accounts.organizer ?? (process.env.STELLAR_ORGANIZER_SECRET ? Keypair.fromSecret(process.env.STELLAR_ORGANIZER_SECRET).publicKey() : null));
 const refresh = process.argv.includes("--refresh");
 const SLUG = "hackaton-comunidad";
 
@@ -91,22 +96,40 @@ if (benefits.length === 0) {
 // Contratos propios: los crea networkProvisioner (el mismo camino que usa el kit al publicar un evento), con el
 // WASM del despliegue de muestra y el cupo del evento. Se despliegan una sola vez: si una entrada ya apunta a un
 // contrato que no es de los compartidos, se deja; con --refresh además, se renuevan. Son dos transacciones.
-if (process.argv.includes("--contratos-propios") || process.argv.includes("--contratos-nuevos")) {
+if (solana || process.argv.includes("--contratos-propios") || process.argv.includes("--contratos-nuevos")) {
   const { networkProvisioner } = await import("../src/server/kit/publicar.ts");
   const shared = new Set([freeContract, paidContract].filter(Boolean));
   for (const ticket of [freeTicket, paidTicket]) {
     if (!ticket) continue;
-    if (ticket.contractId && !shared.has(ticket.contractId) && !refresh) {
-      console.log(`La entrada "${ticket.name}" ya tiene su propio contrato: ${ticket.contractId}`);
+    // En Solana vale solo un registro de Solana: un contrato de Stellar que quedó en la base se reemplaza.
+    const own = solana ? isSolanaAddress(ticket.contractId) : Boolean(ticket.contractId && !shared.has(ticket.contractId));
+    if (own && !refresh) {
+      console.log(`La entrada "${ticket.name}" ya tiene su propio ${solana ? "registro en Solana" : "contrato"}: ${ticket.contractId}`);
       continue;
     }
     // Cuántos canjes tiene el contrato: los beneficios enlazados a la entrada (0 el almuerzo, 1 la polera).
     const benefitsCount = (await repo.listTicketTypeBenefits(ticket.id)).length;
-    console.log(`Desplegando el contrato propio de "${ticket.name}" en la red de prueba...`);
-    const contractId = await networkProvisioner.deploy({ price: ticket.priceUsdc, capacity: event.capacity ?? 200, benefits: benefitsCount, organizerAccount: event.organizerAccount });
+    console.log(solana ? `Creando el registro de "${ticket.name}" en Solana...` : `Desplegando el contrato propio de "${ticket.name}" en la red de prueba...`);
+    let contractId;
+    try {
+      contractId = await networkProvisioner.deploy({ price: ticket.priceUsdc, capacity: event.capacity ?? 200, benefits: benefitsCount, organizerAccount: event.organizerAccount });
+    } catch (error) {
+      if (!solana) throw error;
+      const detail = error instanceof Error ? error.message : String(error);
+      const saldo = /insufficient|lamports|balance|saldo|no record of a prior credit/i.test(detail);
+      console.error(
+        saldo
+          ? `No se pudo crear el registro en Solana: la cuenta del servidor (SOLANA_SECRET_KEY) no tiene SOL para pagar la transacción. Cargale SOL de devnet (https://faucet.solana.com) y volvé a correr pnpm seed.
+  ${detail}`
+          : `No se pudo crear el registro en Solana: ${detail}`,
+      );
+      process.exitCode = 1;
+      break;
+    }
     await repo.updateTicketType(ticket.id, { contractId });
     if (ticket.priceUsdc === 0) event = await repo.updateEvent(event.id, { contractId });
-    console.log(`La entrada "${ticket.name}" apunta ahora a su propio contrato ${contractId}`);
+    console.log(`La entrada "${ticket.name}" apunta ahora a su propio ${solana ? "registro" : "contrato"} ${contractId}`);
+    if (solana) continue;
     // Con la clave secreta de Pollar, su firmante conoce el contrato nuevo (si no, la inscripción con Google falla).
     const { allowEventContractInPollar } = await import("../src/server/pollar-politica.ts");
     const aviso = await allowEventContractInPollar(contractId, `${event.name}: ${ticket.name}`);
@@ -115,7 +138,7 @@ if (process.argv.includes("--contratos-propios") || process.argv.includes("--con
   tickets = await repo.listTicketTypes(event.id);
 }
 
-if (process.argv.includes("--demo")) {
+if (process.argv.includes("--demo") && process.exitCode !== 1) {
   const { getAccountProvider } = await import("../src/server/accounts.ts");
   const { buildPrintedPayload } = await import("../src/server/qr.ts");
   const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
@@ -128,10 +151,11 @@ if (process.argv.includes("--demo")) {
     await repo.grantTicketBenefits(pass.id);
   }
   const accounts = getAccountProvider(repo);
-  console.log("Creando la cuenta de prueba de la persona de ejemplo (friendbot, línea de confianza y saldo)...");
+  console.log(solana ? "Creando la cuenta de prueba de la persona de ejemplo (en Solana paga el servidor)..." : "Creando la cuenta de prueba de la persona de ejemplo (friendbot, línea de confianza y saldo)...");
   const account = await accounts.getOrCreateForPerson(person.id);
   if (pass.status === "pending") {
-    const contract = freeTicket.contractId ?? event.contractId;
+    // Se vuelve a leer: los contratos propios (o los registros de Solana) se crearon arriba.
+    const contract = (await repo.getTicketType(freeTicket.id))?.contractId ?? event.contractId;
     let txHash = null;
     let chainNumber = null;
     if (contract) {

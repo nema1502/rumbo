@@ -4,6 +4,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { DEFAULT_LANG, type Lang, type Messages } from "./types.ts";
 import { dictionaries, fill, type T, type Vars } from "./index.ts";
+import { chainText } from "../lib/cadena.ts";
 
 interface I18nValue {
   lang: Lang;
@@ -22,5 +23,6 @@ export function useLang(): Lang {
 
 export function useT(): T {
   const { messages } = useContext(I18nContext);
-  return (key: string, vars?: Vars) => fill(messages[key] ?? dictionaries[DEFAULT_LANG][key] ?? key, vars);
+  // NEXT_PUBLIC_RUMBO_CHAIN=solana: lo visible nombra a Solana, como en el servidor.
+  return (key: string, vars?: Vars) => fill(chainText(messages[key] ?? dictionaries[DEFAULT_LANG][key] ?? key), vars);
 }

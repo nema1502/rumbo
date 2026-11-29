@@ -4,6 +4,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { INFORMES_DIR, TexData, compileTemplate, tex } from "./latex.mjs";
+import { chainIsSolana, solanaText } from "../../src/lib/cadena.ts";
+import { explorerUrl } from "../../src/server/explorador.ts";
 
 const TEXTOS = JSON.parse(readFileSync(join(INFORMES_DIR, "textos.json"), "utf8"));
 const LOCALES = { es: "es-BO", en: "en-US" };
@@ -14,12 +16,16 @@ export { FOOD_CAP_USD, MIN_ATTENDEES, MIN_STELLAR_MINUTES };
 
 const NBSP = "\u00A0";
 
-/** Los textos de app/informes/textos.json en un idioma, con sus huecos {nombre} rellenos. */
-export function textos(lang) {
+/**
+ * Los textos de app/informes/textos.json en un idioma, con sus huecos {nombre} rellenos. Con `solana` (por omisión,
+ * RUMBO_CHAIN=solana) nombran a Solana en lugar de Stellar (src/lib/cadena.ts).
+ */
+export function textos(lang, { solana = chainIsSolana() } = {}) {
   const dict = TEXTOS[lang] ?? TEXTOS.es;
   return (key, vars = {}) => {
-    const raw = dict[key] ?? TEXTOS.es[key];
-    if (raw === undefined) throw new Error(`Falta el texto "${key}" en app/informes/textos.json`);
+    const found = dict[key] ?? TEXTOS.es[key];
+    if (found === undefined) throw new Error(`Falta el texto "${key}" en app/informes/textos.json`);
+    const raw = solana ? solanaText(found) : found;
     return raw.replace(/\{(\w+)\}/g, (hole, name) => (name in vars ? String(vars[name]) : hole));
   };
 }
@@ -49,7 +55,8 @@ export function formatos(lang, timeZone = "America/La_Paz") {
 const mayuscula = (s) => (s ? s[0].toLocaleUpperCase() + s.slice(1) : s);
 /** Un hash largo, corto para leer: los primeros diez y los últimos seis caracteres. */
 export const shortHash = (hash) => (hash.length > 20 ? `${hash.slice(0, 10)}\u2026${hash.slice(-6)}` : hash);
-const explorer = (network, kind, id) => `https://stellar.expert/explorer/${network === "public" ? "public" : "testnet"}/${kind}/${encodeURIComponent(id)}`;
+/** El enlace del explorador: stellar.expert, o el de Solana con la red "solana" o un identificador con forma de Solana. */
+const explorer = (network, kind, id) => explorerUrl(network, kind, id);
 
 /** Un nombre para comparar: sin tildes, sin mayúsculas, sin espacios de más. */
 const fold = (text) => String(text ?? "").normalize("NFD").replace(/\p{M}+/gu, "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
@@ -96,7 +103,8 @@ export function validateReportData(data) {
 /** Arma datos.tex para app/informes/informe.tex. */
 export function buildInformeTex(data, lang, { now = new Date().toISOString() } = {}) {
   validateReportData(data);
-  const t = textos(lang);
+  const network = data.network === "public" ? "public" : data.network === "solana" ? "solana" : "testnet";
+  const t = textos(lang, { solana: network === "solana" });
   const ev = data.event;
   const f = formatos(lang, ev.timezone || "America/La_Paz");
   const d = new TexData();
@@ -106,7 +114,6 @@ export function buildInformeTex(data, lang, { now = new Date().toISOString() } =
   const issued = data.issued;
   const checkedIn = data.checkedIn;
   const benefits = data.benefits ?? [];
-  const network = data.network === "public" ? "public" : "testnet";
   const red = t(`red.${network}`);
 
   d.text("babel", lang === "en" ? "english" : "spanish");

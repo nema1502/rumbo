@@ -10,7 +10,10 @@ const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const origen = join(appDir, "..", "contracts", "rumbo-pass", "deploy", "testnet.json");
 const destino = join(appDir, "deploy", "testnet.json");
 
-if (existsSync(origen)) {
+if ((process.env.RUMBO_CHAIN ?? "").trim().toLowerCase() === "solana") {
+  // En Solana no hay contrato desplegado: cada tipo de credencial crea su registro al publicar (src/server/solana).
+  console.log("deploy/testnet.json: no hace falta con RUMBO_CHAIN=solana");
+} else if (existsSync(origen)) {
   mkdirSync(dirname(destino), { recursive: true });
   copyFileSync(origen, destino);
   console.log("deploy/testnet.json copiado del contrato");

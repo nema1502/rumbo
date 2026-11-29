@@ -9,6 +9,7 @@ import { stands } from "./stands.ts";
 import { vivo } from "./vivo.ts";
 import { verificacion } from "./verificacion.ts";
 import { DEFAULT_LANG, type Lang, type Messages } from "./types.ts";
+import { chainText } from "../lib/cadena.ts";
 
 export { LANGS, DEFAULT_LANG, LANG_COOKIE, LANG_HEADER, LANG_QUERY, isLang } from "./types.ts";
 export type { Lang, Messages, AreaDictionary } from "./types.ts";
@@ -28,9 +29,12 @@ export function fill(raw: string, vars?: Vars): string {
   return raw.replace(/\{(\w+)\}/g, (hole, name: string) => (name in vars ? String(vars[name]) : hole));
 }
 
-/** Traduce una clave. Si falta en el idioma pedido cae al castellano, y si falta ahí devuelve la clave. */
+/**
+ * Traduce una clave. Si falta en el idioma pedido cae al castellano, y si falta ahí devuelve la clave. Con la
+ * cadena en Solana, la plantilla nombra a Solana (src/lib/cadena.ts) antes de rellenar los huecos.
+ */
 export function translate(lang: Lang, key: string, vars?: Vars): string {
-  return fill(dictionaries[lang][key] ?? dictionaries[DEFAULT_LANG][key] ?? key, vars);
+  return fill(chainText(dictionaries[lang][key] ?? dictionaries[DEFAULT_LANG][key] ?? key), vars);
 }
 
 export function makeT(lang: Lang): T {

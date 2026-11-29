@@ -5,6 +5,7 @@
 import { Keypair, Operation, type Transaction } from "@stellar/stellar-sdk";
 import { assertTestnet, getEnv } from "./env.ts";
 import { getRepo, type Repo } from "./repo.ts";
+import { solanaEnabled } from "./solana/index.ts";
 import { fundWithFriendbot, getIssuer, getTestAsset, keypairSigner, submitClassic, submitSponsored, type AuthSigner, type TxResult } from "./stellar.ts";
 
 export type AccountProviderKind = "dev" | "pollar" | "passkey";
@@ -52,7 +53,9 @@ export class DevAccountProvider implements AccountProvider {
       // Se guarda antes de tocar la red: si algo falla a mitad de camino, el próximo intento sigue desde acá.
       account = await this.repo.saveDevAccount({ personId, publicKey: keypair.publicKey(), secretKey: keypair.secret(), funded: false });
     }
-    if (!account.funded) {
+    // En Solana la cuenta de la persona no se fondea ni acepta nada: el servidor paga cada transacción y la
+    // compra acuña su saldo de prueba. La llave sigue haciendo falta para firmar la compra.
+    if (!account.funded && !solanaEnabled()) {
       await this.setUpOnChain(Keypair.fromSecret(account.secretKey));
       await this.repo.markDevAccountFunded(personId);
     }
@@ -84,6 +87,7 @@ export class DevAccountProvider implements AccountProvider {
   }
 
   async signAndSubmit(personId: string, tx: Transaction): Promise<TxResult> {
+    if (solanaEnabled()) throw new Error("En Solana no se mandan transacciones de Stellar: la capa de Solana firma y manda (src/server/solana).");
     return submitSponsored(tx, [await this.authSigner(personId)]);
   }
 }
@@ -98,6 +102,8 @@ export class SignsOnDevice extends Error {
 
 /** Pollar está prendido: RUMBO_ACCOUNTS=pollar y la clave publicable de la app de Pollar. Sin las dos, el modo de prueba. */
 export function pollarEnabled(): boolean {
+  // En Solana el modo de cuentas es siempre el de prueba: Pollar custodia cuentas de Stellar.
+  if (solanaEnabled()) return false;
   return getEnv("RUMBO_ACCOUNTS") === "pollar" && Boolean(getEnv("NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY"));
 }
 
@@ -166,7 +172,7 @@ export function getAccountProvider(repo: Repo = getRepo()): AccountProvider {
   if (globalThis.__rumboAccounts) return globalThis.__rumboAccounts;
   const kind = getEnv("RUMBO_ACCOUNTS", "dev");
   // Sin la clave publicable, Pollar no puede andar en el navegador: queda el modo de prueba.
-  const provider: AccountProvider = pollarEnabled() ? new PollarAccountProvider(repo) : kind === "passkey" ? new PasskeyAccountProvider() : new DevAccountProvider(repo);
+  const provider: AccountProvider = solanaEnabled() ? new DevAccountProvider(repo) : pollarEnabled() ? new PollarAccountProvider(repo) : kind === "passkey" ? new PasskeyAccountProvider() : new DevAccountProvider(repo);
   globalThis.__rumboAccounts = provider;
   return provider;
 }

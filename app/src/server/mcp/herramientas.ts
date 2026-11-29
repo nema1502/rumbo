@@ -60,6 +60,7 @@ import { ensureStationCodes, getOrCreateOrganizerKey, getPanelState, getSponsorR
 import type { EventRecord, Repo } from "../repo.ts";
 import { getEventStandsReport, getStand, getStandReport } from "../stands.ts";
 import { readDeployInfo } from "../stellar.ts";
+import { solanaEnabled } from "../solana/index.ts";
 import { getRaffleList } from "../vivo.ts";
 
 // ---------- El contexto y los errores ----------
@@ -246,7 +247,8 @@ export async function createEventDraft(ctx: McpContext, args: CreateDraftArgs) {
   // En la red de prueba, los pagos van a la cuenta de quien organiza del despliegue de muestra, como en el formulario.
   let organizerAccount: string | null = null;
   try {
-    organizerAccount = readDeployInfo()?.accounts.organizer ?? null;
+    // En Solana no hay despliegue de muestra: cobra la tesorería (SOLANA_TREASURY).
+    organizerAccount = solanaEnabled() ? null : (readDeployInfo()?.accounts.organizer ?? null);
   } catch {
     organizerAccount = null;
   }
