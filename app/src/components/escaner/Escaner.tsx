@@ -33,6 +33,7 @@ import {
   type Verdict,
 } from "@/lib/escaner-api.ts";
 import { canjeSinEntrada } from "@/lib/escaner-canje-pendiente.ts";
+import { readRefreshGate } from "@/lib/escaner-refresco.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
 import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 import { clockOffset } from "@/lib/qr-live.ts";
@@ -149,6 +150,8 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   const canjePendienteRef = useRef<{ verification: QrVerification; qr: string; at: number; eventId: string; stationId: string } | null>(null);
   const ultimaLecturaRef = useRef<{ texto: string; at: number } | null>(null);
   const ultimoRefreshRef = useRef(0);
+  /** La foto fresca que pide una lectura: una sola en vuelo por puesto y no más de una cada pocos segundos. */
+  const frenoRefrescoRef = useRef(readRefreshGate());
   /** Tras un "ya no vale" del servidor no se vuelve a intentar solo: reintentar cada cinco segundos con una sesión muerta no sirve de nada. */
   const detenidoRef = useRef(false);
 
@@ -455,10 +458,14 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
         const faltaAlgo = !pass || (snapshot.station.kind === "benefit" && (!pass.benefits.includes(snapshot.station.id) || !(pass.checkedInAt ?? previo?.checkedInAt)));
         if (verification.ok && faltaAlgo && snapshot.station.kind !== "stand" && enLineaRef.current) {
           // Un pase que no estaba al abrir el puesto: con red, se pide la foto fresca una vez, con poco
-          // tiempo de espera. Si no llega, se decide con lo que hay (en la puerta alcanza la firma).
+          // tiempo de espera. Si no llega, se decide con lo que hay (en la puerta alcanza la firma). Con el freno,
+          // una fila de lecturas seguidas no dispara un pedido por QR: la que no lo pide decide con la foto de hace un momento.
           try {
-            const { status, data } = await postJson<ScanSnapshot>("/api/scan/open", { token: s.token, scannerId: s.scannerId }, READ_REFRESH_TIMEOUT_MS);
-            if (status === 200 && data) {
+            const fresca = await frenoRefrescoRef.current.run(`${snapshot.event.id}:${snapshot.station.id}`, () =>
+              postJson<ScanSnapshot>("/api/scan/open", { token: s.token, scannerId: s.scannerId }, READ_REFRESH_TIMEOUT_MS),
+            );
+            if (fresca?.status === 200 && fresca.data) {
+              const data = fresca.data;
               await actualizarSnapshot(data);
               ultimoRefreshRef.current = Date.now();
               snapshot = data;
@@ -500,13 +507,15 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
 
   const entregarIgual = useCallback(async () => {
     const lectura = canjePendienteRef.current;
-    const s = sesionRef.current;
+    let s = sesionRef.current;
     const c = colaRef.current;
     if (!lectura || !s || !c || procesandoRef.current) return;
     procesandoRef.current = true;
     try {
       const local = (await c.usage(lectura.eventId)).get(lectura.verification.ok ? lectura.verification.passId : "");
-      if (canjePendienteRef.current !== lectura || sesionRef.current !== s || s.snapshot.event.id !== lectura.eventId || s.snapshot.station.id !== lectura.stationId) return;
+      // Si la foto se renovó mientras tanto, se revalida con la de ahora en vez de ignorar el toque.
+      s = sesionRef.current;
+      if (canjePendienteRef.current !== lectura || !s || s.snapshot.event.id !== lectura.eventId || s.snapshot.station.id !== lectura.stationId) return;
       // Revalida inclusión, cupo y uso con la foto actual; nunca confirma un beneficio ahora limitado.
       if (s.snapshot.station.kind !== "benefit" || s.snapshot.stock !== null) {
         canjePendienteRef.current = null;
