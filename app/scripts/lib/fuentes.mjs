@@ -3,7 +3,7 @@
 // nombre en cirílico, griego, árabe o chino saldría en blanco. Antes de compilar se mira letra por letra.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { join } from "node:path";
 
 /** Lo que cubre una fuente: `has(códigoDeLetra)` y las letras de un texto que le faltan. */
 export function readFontCoverage(file) {
@@ -169,12 +169,18 @@ export function chooseNameFonts(attendees, { ownCoverage, fallback, fallbackCove
 /** La línea de fontspec que declara la fuente de respaldo como \rumboNombreRespaldo: por archivo si se sabe, si no por nombre. */
 export function fallbackFontLine(font) {
   const safeName = (text) => /^[A-Za-z0-9 ._\-]+$/.test(text);
+  // La ruta se parte a mano, con las dos barras: una ruta de Windows se lee igual en cualquier sistema.
+  const split = (path) => {
+    const slashed = path.replace(/\\/g, "/");
+    const cut = slashed.lastIndexOf("/");
+    return { dir: cut >= 0 ? slashed.slice(0, cut) : ".", base: slashed.slice(cut + 1) };
+  };
   if (font.file) {
-    const dir = dirname(font.file).replace(/\\/g, "/");
-    const file = basename(font.file);
+    const { dir, base: file } = split(font.file);
     if (!safeName(file) || /[{}%#\\~^]/.test(dir)) throw new Error(`La ruta de la fuente de respaldo no se puede escribir en LaTeX: ${font.file}`);
-    const sameDir = font.bold && dirname(font.bold) === dirname(font.file) && safeName(basename(font.bold));
-    const bold = sameDir ? `, BoldFont={${basename(font.bold)}}` : "";
+    const boldParts = font.bold ? split(font.bold) : null;
+    const sameDir = boldParts && boldParts.dir === dir && safeName(boldParts.base);
+    const bold = sameDir ? `, BoldFont={${boldParts.base}}` : "";
     return `\\newfontfamily\\rumboNombreRespaldo[Path={${dir}/}${bold}]{${file}}`;
   }
   if (!safeName(font.name)) throw new Error(`El nombre de la fuente de respaldo no se puede escribir en LaTeX: ${font.name}`);
