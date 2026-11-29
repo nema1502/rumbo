@@ -9,7 +9,7 @@
 [![Red: devnet](https://img.shields.io/badge/red-devnet-ffc629?style=flat-square)](#evidencia-en-devnet)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Demo en vivo](https://rumbo-solana.vercel.app)** | [English](README.md) | [Para quién es](#hecho-para-los-eventos-de-la-comunidad-de-solana) | [Qué resuelve](#qué-resuelve) | [Lo hecho en la hackatón](#lo-hecho-en-la-hackatón-y-lo-que-existía-antes) | [Cómo funciona en Solana](#cómo-funciona-en-solana) | [Evidencia en devnet](#evidencia-en-devnet) | [Cómo correrlo](#cómo-correrlo) | [Pruebas y CI](#pruebas-y-ci) | [Quiénes](#quiénes)
+**[Demo en vivo](https://rumbo-solana.vercel.app)** | [English](README.md) | [Probalo](#probalo-vos) | [Para quién es](#hecho-para-los-eventos-de-la-comunidad-de-solana) | [Qué resuelve](#qué-resuelve) | [Lo hecho en la hackatón](#lo-hecho-en-la-hackatón-y-lo-que-existía-antes) | [Cómo funciona en Solana](#cómo-funciona-en-solana) | [Evidencia en devnet](#evidencia-en-devnet) | [Cómo correrlo](#cómo-correrlo) | [Pruebas y CI](#pruebas-y-ci) | [Quiénes](#quiénes)
 
 </div>
 
@@ -20,6 +20,16 @@ Un evento de comunidad hoy son seis herramientas y una planilla. La inscripción
 **Rumbo pone todo el evento en un solo lugar.** Inscribirse es gratis, y lo pago (entrada, merch, taller) es opcional. Cada asistente recibe una credencial con un QR. El voluntariado lo escanea para marcar la entrada y para entregar lo que le corresponde a cada persona: el almuerzo, una polera, un premio. Cada entrada y cada canje ocurre una sola vez, y quien auspicia ve exactamente qué se entregó.
 
 Rumbo corre en Solana. Su capa de Solana la construimos para la hackatón global de Dev3pack. **No hay programa propio.** Rumbo llama a los programas nativos de Solana (System, Memo y SPL Token) desde TypeScript, y la propia red rechaza la segunda inscripción, la segunda entrada y el segundo canje.
+
+## Probalo vos
+
+El evento de demostración está andando en devnet y su puerta está abierta para cualquiera:
+
+1. Abrí el [evento de demostración](https://rumbo-solana.vercel.app/e/rumbo-demo-day) e inscribite como participante. Es gratis y pide un nombre y un correo. La demo no manda correos, así que sirve una dirección `@example.com`.
+2. Recibís tu credencial con su QR, que cambia cada 20 segundos.
+3. En otro dispositivo abrí [el escáner](https://rumbo-solana.vercel.app/scan) y poné el código de la puerta `ZZ3PAXPREA3Y`. Escaneá tu QR y quedás adentro. Escanealo otra vez y la segunda entrada se rechaza. Con un solo dispositivo, tocá "Copiar el código" en la credencial y usá "Escribir el código" en el escáner.
+4. Abrí el escáner de nuevo con el código de la mesa del café `VR3WD5OBFTAK` y escaneá: la primera vez se canjea y la segunda se rechaza.
+5. Cada uno de esos pasos es una transacción con su memo en la [historia de ese tipo de credencial](https://explorer.solana.com/address/HMuiXMVPsSoF2BtBrZTQLajcCpYKxRjoJP5xTSRpjyC4?cluster=devnet).
 
 ## Hecho para los eventos de la comunidad de Solana
 

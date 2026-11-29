@@ -9,7 +9,7 @@
 [![Network: devnet](https://img.shields.io/badge/network-devnet-ffc629?style=flat-square)](#evidence-on-devnet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Live demo](https://rumbo-solana.vercel.app)** | [Español](README.es.md) | [Who it is for](#made-for-solana-community-events) | [What it solves](#what-it-solves) | [Built in the hackathon](#built-in-the-hackathon-and-what-existed-before) | [How it works on Solana](#how-it-works-on-solana) | [Evidence on devnet](#evidence-on-devnet) | [Run it](#run-it) | [Tests and CI](#tests-and-ci) | [Team](#who)
+**[Live demo](https://rumbo-solana.vercel.app)** | [Español](README.es.md) | [Try it](#try-it-yourself) | [Who it is for](#made-for-solana-community-events) | [What it solves](#what-it-solves) | [Built in the hackathon](#built-in-the-hackathon-and-what-existed-before) | [How it works on Solana](#how-it-works-on-solana) | [Evidence on devnet](#evidence-on-devnet) | [Run it](#run-it) | [Tests and CI](#tests-and-ci) | [Team](#who)
 
 </div>
 
@@ -20,6 +20,16 @@ A community event today is six tools and a spreadsheet. Registration lives in on
 **Rumbo puts the whole event in one place.** Sign-up is free, and anything paid (ticket, merch, workshop) is optional. Each attendee gets a credential with a QR code. Volunteers scan it to check people in and to hand out what each person is entitled to: lunch, a t-shirt, a prize. Every entry and every redemption happens once, and the sponsor sees exactly what was delivered.
 
 Rumbo runs on Solana. We built its Solana layer for the Dev3pack global hackathon. **There is no custom program.** Rumbo calls Solana's native programs (System, Memo and SPL Token) from TypeScript, and the network itself refuses the second sign-up, the second entry and the second redemption.
+
+## Try it yourself
+
+The demo event is live on devnet and its door is open to anyone:
+
+1. Open the [demo event](https://rumbo-solana.vercel.app/e/rumbo-demo-day) and sign up as a participant. It is free and asks for a name and an email. The demo sends no email, so an `@example.com` address is fine.
+2. You get your credential with its QR, which changes every 20 seconds.
+3. On a second device open [the scanner](https://rumbo-solana.vercel.app/scan) and enter the gate code `ZZ3PAXPREA3Y`. Scan your QR and you are checked in. Scan it again and the second entry is refused. With one device, tap "Copy the code" on the credential and use "Type the code" in the scanner.
+4. Open the scanner again with the coffee table code `VR3WD5OBFTAK` and scan: redeemed the first time, refused the second.
+5. Each of those steps is a transaction with its memo in the [history of that credential type](https://explorer.solana.com/address/HMuiXMVPsSoF2BtBrZTQLajcCpYKxRjoJP5xTSRpjyC4?cluster=devnet).
 
 ## Made for Solana community events
 
