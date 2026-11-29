@@ -13,6 +13,8 @@ import { formatEventWhen, joinList } from "@/server/evento/fecha.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { getRepo } from "@/server/repo.ts";
 import { registerAction } from "./actions.ts";
+import { PollarSolana } from "@/components/evento/PollarSolana.tsx";
+import { solanaPollarKey } from "@/server/solana/pollar.ts";
 
 export const dynamic = "force-dynamic";
 // La acción de inscribir crea la cuenta en la red de prueba y manda una transacción: tarda. Con Fluid en Vercel el tope por omisión alcanza; se declara igual.
@@ -46,6 +48,7 @@ export default async function RegistrationPage({ params, searchParams }: { param
   const monto = formatAmount(lang, ticket.priceUsdc);
 
   return (
+    <>
     <FormularioInscripcion
       action={registerAction}
       slug={slug}
@@ -62,5 +65,8 @@ export default async function RegistrationPage({ params, searchParams }: { param
         includes: benefits.length > 0 ? t("evento.entrada.incluye", { lista: joinList(lang, benefits.map((b) => b.name)) }) : null,
       }}
     />
+    {/* Solo en Solana con Pollar configurado: entrar con la cuenta propia. Sin eso no dibuja nada. */}
+    <PollarSolana pollarKey={solanaPollarKey()} slug={slug} ticketId={ticket.id} paid={paid} />
+    </>
   );
 }
