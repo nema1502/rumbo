@@ -11,6 +11,8 @@ Al abrir el puesto, con red, el escáner baja la foto del evento (`POST /api/sca
 3. En la puerta: si ya entró, amarillo; si no, verde y a la cola. Una credencial auténtica de un pase que no estaba en la foto entra igual: la firma (con el certificado del pase) prueba que es del evento y el servidor la revisa al sincronizar.
 4. En una mesa de canje: si la entrada no incluye el beneficio, o la persona todavía no pasó por la puerta, no corresponde; si ya lo canjeó, amarillo; si no, verde y a la cola. Un pase que no está en la foto no se canjea sin red (no se sabe qué trae); con red, el escáner pide la foto fresca y vuelve a decidir.
 
+   Si falta la entrada y hay conexión, el escáner pide una lista fresca una vez. Si sigue faltando y el beneficio no tiene cupo, «Entregar igual» anota el canje con la credencial leída y lo deja pendiente hasta que se marque la entrada en Puerta. Con cupo no aparece esa opción.
+
 La regla está en `decideVerdict`, en `src/lib/escaner-api.ts`, sin dependencias, para poder probarla sola.
 
 ## El respaldo manual de la puerta

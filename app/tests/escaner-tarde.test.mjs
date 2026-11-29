@@ -152,6 +152,36 @@ test("la misma entrada desde otro puesto sí es doble, como antes", async () => 
   assert.equal(filas.filter((f) => f.synced).length, 1);
 });
 
+test("NotCheckedIn conserva el canje pendiente: reintenta con el mismo id hasta que llega la puerta, sin admitirlo antes", async () => {
+  const { event, pass, lunch } = await preparar();
+  const red = redDeMentira();
+  const redeem = red.chain.redeem;
+  let intentos = 0;
+  red.chain.redeem = async (contract, account, benefit, hooks) => {
+    intentos++;
+    if (!red.adentro.has(account)) throw new ContractError("Falta la entrada", 5);
+    return redeem(contract, account, benefit, hooks);
+  };
+  const mesa = { id: lunch.id, kind: "benefit", name: lunch.name, place: lunch.station };
+  const item = canje("antes-de-puerta", pass.id, lunch.id);
+  for (let i = 0; i < 2; i++) {
+    assert.deepEqual(await processScanItems(repo, event, mesa, [item], red.chain), [{ clientId: item.clientId, status: "retry", txHash: null, error: "NotCheckedIn" }]);
+    assert.equal(red.canjes.size, 0);
+    assert.equal((await repo.listCheckInsForPass(pass.id)).length, 0);
+    const rows = await repo.listRedemptionsForPass(pass.id);
+    assert.equal(rows.length, 1);
+    assert.ok(!rows[0].synced && !rows[0].duplicate);
+  }
+  assert.equal(intentos, 2);
+  await processScanItems(repo, event, GATE_STATION, [entrada("puerta-despues", pass.id)], red.chain);
+  const expected = [{ clientId: item.clientId, status: "synced", txHash: "tx-2", error: null }];
+  assert.deepEqual(await processScanItems(repo, event, mesa, [item], red.chain), expected);
+  assert.deepEqual(await processScanItems(repo, event, mesa, [item], red.chain), expected);
+  assert.equal(intentos, 3, "la repetición sincronizada no vuelve a canjear");
+  assert.equal(red.canjes.size, 1);
+  assert.equal((await repo.listRedemptionsForPass(pass.id)).length, 1);
+});
+
 test("un canje que se confirmó tarde tampoco queda como doble", async () => {
   const { event, pass, lunch } = await preparar();
   const red = redDeMentira();
