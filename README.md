@@ -9,7 +9,7 @@
 [![Network: devnet](https://img.shields.io/badge/network-devnet-ffc629?style=flat-square)](#evidence-on-devnet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Live demo](https://rumbo-solana.vercel.app)** | [Español](README.es.md) | [Try it](#try-it-yourself) | [Who it is for](#made-for-solana-community-events) | [What it solves](#what-it-solves) | [Built in the hackathon](#built-in-the-hackathon-and-what-existed-before) | [How it works on Solana](#how-it-works-on-solana) | [Evidence on devnet](#evidence-on-devnet) | [Run it](#run-it) | [Tests and CI](#tests-and-ci) | [Team](#who)
+**[Live demo](https://rumbo-solana.vercel.app)** | [Demo video](https://youtu.be/5msUKPw5pb4) | [Español](README.es.md) | [Try it](#try-it-yourself) | [Who it is for](#made-for-solana-community-events) | [What it solves](#what-it-solves) | [Built in the hackathon](#built-in-the-hackathon-and-what-existed-before) | [How it works on Solana](#how-it-works-on-solana) | [Evidence on devnet](#evidence-on-devnet) | [Run it](#run-it) | [Tests and CI](#tests-and-ci) | [Team](#who)
 
 </div>
 
