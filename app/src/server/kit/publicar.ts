@@ -265,7 +265,7 @@ export function constructorArgs(spec: ContractSpec, accounts: { organizer: strin
  * Crea un contrato nuevo desde el WASM que subió el despliegue de muestra (su hash está en
  * contracts/rumbo-pass/deploy/testnet.json), con las cuentas y el activo del mismo despliegue.
  */
-/** La comisión de la tesorería cuando no hay despliegue de muestra que la diga (Solana): 2,5 por ciento. */
+/** La comisión de la tesorería en Solana, donde no hay un despliegue de muestra que la fije: 2,5 por ciento. */
 export const DEFAULT_FEE_BPS = 250;
 
 /**

@@ -121,20 +121,20 @@ test("prendido solo con Solana y las dos claves de Pollar", () => {
 test("la credencial queda a nombre de la cuenta de Pollar, con el correo que tiene Pollar", async () => {
   const { event, gratis } = await eventoPublicado();
   const cuenta = direccion();
-  duenos.set(cuenta, { userId: "u1", email: "Ana@Ejemplo.org", name: "Ana de Pollar" });
+  duenos.set(cuenta, { userId: "u1", email: "Ana@Example.org", name: "Ana de Pollar" });
   // El navegador no elige el correo: aunque mande otro, vale el de Pollar.
-  const res = await llamar(event.slug, { ticketTypeId: gratis.id, address: cuenta, name: "Ana", email: "otra@ejemplo.org" });
+  const res = await llamar(event.slug, { ticketTypeId: gratis.id, address: cuenta, name: "Ana", email: "otra@example.org" });
   assert.equal(res.status, 201);
   const body = await res.json();
   assert.equal(body.status, "created");
   assert.equal(body.number, 1);
   assert.match(body.url, /\/p\/.+\?k=/);
   assert.deepEqual(llamadas.at(-1).slice(2), [cuenta]);
-  const pase = await repo.findPass(event.id, (await repo.getPersonByEmail("ana@ejemplo.org")).id);
+  const pase = await repo.findPass(event.id, (await repo.getPersonByEmail("ana@example.org")).id);
   assert.equal(pase.account, cuenta);
   assert.equal(pase.status, "active");
-  assert.equal(await repo.getPersonByEmail("otra@ejemplo.org"), null);
-  assert.ok(correos.includes("ana@ejemplo.org"));
+  assert.equal(await repo.getPersonByEmail("otra@example.org"), null);
+  assert.ok(correos.includes("ana@example.org"));
 
   // La segunda vez no muestra el enlace: va de nuevo al correo.
   const otra = await llamar(event.slug, { ticketTypeId: gratis.id, address: cuenta, name: "Ana" });
@@ -158,7 +158,7 @@ test("la entrada paga no se cobra por acá todavía, y el evento que no existe e
   const { event } = await eventoPublicado();
   const paga = await repo.createTicketType({ eventId: event.id, name: "Con cena", priceUsdc: 10, credentialKind: "attendee" });
   const cuenta = direccion();
-  duenos.set(cuenta, { userId: "u2", email: "beto@ejemplo.org", name: "Beto" });
+  duenos.set(cuenta, { userId: "u2", email: "beto@example.org", name: "Beto" });
   const res = await llamar(event.slug, { ticketTypeId: paga.id, address: cuenta, name: "Beto" });
   assert.equal(res.status, 409);
   assert.equal((await res.json()).error, "paid_unsupported");
@@ -169,13 +169,13 @@ test("la entrada paga no se cobra por acá todavía, y el evento que no existe e
 test("un evento que entra solo por lista no acepta la inscripción directa", async () => {
   const { event, gratis } = await eventoPublicado();
   const cuenta = direccion();
-  duenos.set(cuenta, { userId: "u3", email: "cata@ejemplo.org", name: "Cata" });
+  duenos.set(cuenta, { userId: "u3", email: "cata@example.org", name: "Cata" });
   process.env.RUMBO_LIST_ONLY_EVENTS = event.slug;
   try {
     const res = await llamar(event.slug, { ticketTypeId: gratis.id, address: cuenta, name: "Cata" });
     assert.equal(res.status, 403);
     assert.equal((await res.json()).error, "list_only");
-    assert.equal(await repo.getPersonByEmail("cata@ejemplo.org"), null);
+    assert.equal(await repo.getPersonByEmail("cata@example.org"), null);
   } finally {
     delete process.env.RUMBO_LIST_ONLY_EVENTS;
   }
