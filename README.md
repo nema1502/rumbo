@@ -31,7 +31,7 @@ Rumbo runs on Solana. We built its Solana layer for the Dev3pack global hackatho
 
 ## Built in the hackathon, and what existed before
 
-**Before the hackathon.** The events app: the public event page, sign-up, the credential with a rotating QR, the scanner that works offline, the organizer dashboard, sponsor booths, teams, prizes, the LinkedIn badge, the Luma list import, the API and the MCP server. It ran on another network (the Stellar test network) and was used at a real event of 136 people on 21 November 2026. That contract stays in [contracts/rumbo-pass](contracts/rumbo-pass/README.md), and without `RUMBO_CHAIN` the app still runs on that network. On Solana it is not used.
+**Before the hackathon.** The events app: the public event page, sign-up, the credential with a rotating QR, the scanner that works offline, the organizer dashboard, sponsor booths, teams, prizes, the LinkedIn badge, the Luma list import, the API and the MCP server. It ran on another network (the Stellar test network) and issued the 136 credentials of a real event on 21 November 2026. That contract stays in [contracts/rumbo-pass](contracts/rumbo-pass/README.md), and without `RUMBO_CHAIN` the app still runs on that network. On Solana it is not used.
 
 **During the hackathon.** Everything that makes it run on Solana:
 

@@ -31,7 +31,7 @@ Rumbo corre en Solana. Su capa de Solana la construimos para la hackatón global
 
 ## Lo hecho en la hackatón, y lo que existía antes
 
-**Antes de la hackatón.** La app de eventos: la página pública del evento, la inscripción, la credencial con un QR que rota, el escáner que funciona sin conexión, el panel de quien organiza, los stands de quien auspicia, los equipos, los premios, la insignia para LinkedIn, la importación de la lista de Luma, la API y el servidor MCP. Corría en otra red (la red de prueba de Stellar) y se usó en un evento real de 136 personas el 21 de noviembre de 2026. Ese contrato sigue en [contracts/rumbo-pass](contracts/rumbo-pass/README.md), y sin `RUMBO_CHAIN` la app sigue corriendo en esa red. En Solana no se usa.
+**Antes de la hackatón.** La app de eventos: la página pública del evento, la inscripción, la credencial con un QR que rota, el escáner que funciona sin conexión, el panel de quien organiza, los stands de quien auspicia, los equipos, los premios, la insignia para LinkedIn, la importación de la lista de Luma, la API y el servidor MCP. Corría en otra red (la red de prueba de Stellar) y emitió las 136 credenciales de un evento real el 21 de noviembre de 2026. Ese contrato sigue en [contracts/rumbo-pass](contracts/rumbo-pass/README.md), y sin `RUMBO_CHAIN` la app sigue corriendo en esa red. En Solana no se usa.
 
 **Durante la hackatón.** Todo lo que hace que corra en Solana:
 
