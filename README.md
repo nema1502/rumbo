@@ -38,19 +38,20 @@ Rumbo runs on Solana. We built its Solana layer for the Dev3pack global hackatho
 - The whole Solana layer, in `app/src/server/solana/`: type registries, credentials, entries, redemptions, the paid purchase with its fee split, status and attendee listing.
 - Its wiring into the app, selected with `RUMBO_CHAIN=solana`, with explorer links for addresses and signatures.
 - Its tests, which run without a network, and the CI that runs them on every push and pull request.
+- Sign-in with Pollar on Solana, with Google or email: the free credential is issued to the Solana wallet that Pollar creates for the person, and the server checks with Pollar whose wallet it is.
 - The devnet walkthrough script, `app/scripts/solana-recorrido.mjs`.
 - This documentation.
 
 ## How it works on Solana
 
-Every record is an account derived from the server key with `createAccountWithSeed`. The System Program cannot create the same account twice, and that is the guarantee.
+Every record is a 1-byte account derived from the server key, set up with `allocateWithSeed`, which needs the server's signature. The System Program refuses to allocate the same account twice, and that is the guarantee. Counts (credentials issued, entries) are the balance of two SPL mints per ticket type that only the server can mint, never lamports, which anyone can send to any account.
 
 | Step | What is created | What the network enforces | Memo |
 |---|---|---|---|
 | New credential type | The type registry, a derived account. Its config (price, capacity, 64 redemption slots, fee, organizer, treasury) goes in the memo of the transaction that creates it | The registry address is the type | The config |
 | Free sign-up | One derived account per credential. The credential number lives in its lamports | A second sign-up for the same person fails: the account already exists | `rumbo\|pass` |
-| Paid ticket | The same credential account, plus two token transfers in the same transaction: the price to the organizer and the fee to the treasury (test USDC, a 6-decimal SPL mint) | Atomic: if the payment or the account fails, nothing is charged | `rumbo\|buy` |
-| Check-in | One derived account per entry. Entries are counted in the registry's lamports | A second entry fails: the account already exists | `rumbo\|in` |
+| Paid ticket | The same credential account, plus the token transfers in the same transaction: the organizer's share and the treasury fee, or a single transfer when there is no fee or no separate organizer (test USDC, a 6-decimal SPL mint) | Atomic: if the payment or the account fails, nothing is charged | `rumbo\|buy` |
+| Check-in | One derived account per entry. Entries are counted in a separate counter, an SPL mint that only the server can mint, created together with the registry | A second entry fails: the account already exists | `rumbo\|in` |
 | Redemption | One derived account per credential and benefit | A second redemption of the same benefit fails: the account already exists | `rumbo\|rd` |
 
 Every transaction carries a readable memo and touches the type registry, so the whole history of a type is listed in the explorer, on the registry address.
@@ -58,13 +59,13 @@ Every transaction carries a readable memo and touches the type registry, so the 
 ```
 attendee phone              server                          Solana devnet
 ---------------        ---------------------        --------------------------------------
- QR credential  ---->  checks capacity, order  --->  createAccountWithSeed + memo
+ QR credential  ---->  checks capacity, order  --->  allocateWithSeed + memo
  volunteer scan        pays fees and rent            System Program: "already in use"
                        signs as the server           = the second attempt is refused
                                                      SPL Token: organizer + treasury, one tx
 ```
 
-Two honest limits. The server checks the capacity and the rule "check in before redeeming" before it sends the transaction. The network enforces the "once", not those two rules. And there is no custom program yet: it is the next step, and it would move those two rules on-chain. The details are in [docs/solana.md](docs/solana.md).
+Two honest limits. The server checks the capacity and the rule "check in before redeeming" before it sends the transaction. The network enforces the "once", not those two rules. And there is no custom program yet: it is the next step, and it would move those two rules on-chain. After that comes the attendance badge as a token that cannot be transferred, issued to the person's wallet at check-in. The details are in [docs/solana.md](docs/solana.md).
 
 ## Evidence on devnet
 
@@ -76,12 +77,12 @@ Transactions from the walkthrough (free sign-up, paid ticket, check-in, redempti
 
 | Step | On the explorer |
 |---|---|
-| Registry of a free credential type (capacity 5, 64 redemption slots) | [`6dP4YEWRupYrKdfk5pjNYqXZTfmhqCJUhznwV8hLZPK6`](https://explorer.solana.com/address/6dP4YEWRupYrKdfk5pjNYqXZTfmhqCJUhznwV8hLZPK6?cluster=devnet) |
-| Free sign-up, credential number 1 | [`5KV8RnZYqF...`](https://explorer.solana.com/tx/5KV8RnZYqFYCY9D8D5Ns9kVENErdYm7dyCVXH3mVdFRH14HedvYy3beWZxxWXyVE4vy7c24RWyoPRwCEANz7ptDE?cluster=devnet) |
-| Check-in at the door | [`2oFBRE3Nem...`](https://explorer.solana.com/tx/2oFBRE3NemAMyPT4P1fTLrjpuuDChZjKvhhJzTRUxhWPAT8nZMmNGvyz31b4kYbZdXxqTVAHoeRemUxZ3YiqwBWy?cluster=devnet) |
-| Redemption of benefit 0 | [`3qbiFiBjr3...`](https://explorer.solana.com/tx/3qbiFiBjr3zhJbyhznxynYZm4bkQyYeirfn4Rtah1cMiPfFGnX8a8FxAUkFDjVd9i74HYTMyywtqt1CLxRkqdgRb?cluster=devnet) |
-| Registry of a paid type (10 test USDC, 2.5 percent fee) | [`AmfLwd3XeUvfeAP2WJugUMM4Yx8QQGVh19KGhNJoCQ45`](https://explorer.solana.com/address/AmfLwd3XeUvfeAP2WJugUMM4Yx8QQGVh19KGhNJoCQ45?cluster=devnet) |
-| Paid ticket: 9.75 to the organizer and 0.25 to the treasury, in one transaction | [`V2ta76ECis...`](https://explorer.solana.com/tx/V2ta76ECisQwd69dDP32k5ajMGUkV2QoJvuBiM7mRm4PQfoAkJueJFgtcjujjSdSyVfebkyVujnb8hj5zJdYt9S?cluster=devnet) |
+| Registry of a free credential type (capacity 5, 64 redemption slots) | [`2LgVctouTTtkJtUD9xiXmjTNqdBoi5BM8FM18TF7oFaa`](https://explorer.solana.com/address/2LgVctouTTtkJtUD9xiXmjTNqdBoi5BM8FM18TF7oFaa?cluster=devnet) |
+| Free sign-up, credential number 1 | [`4dDdYwtLrG...`](https://explorer.solana.com/tx/4dDdYwtLrGH4KV6FKEdkpHxodkDX8tiWu58SQuzAwmbzHfaKpoaiC3M4Ld4MdjyzdVxPE4RaoE7Pj3JzAfMtzxb6?cluster=devnet) |
+| Check-in at the door | [`5oLMaw6b22...`](https://explorer.solana.com/tx/5oLMaw6b22911XCHXHDt47BByzK4746Szh1vZ7YLN84SuzTH9qTi25B166L22t9kpxdiPQvhk22ZCxczhwvN2D6a?cluster=devnet) |
+| Redemption of benefit 0 | [`568WeojdsC...`](https://explorer.solana.com/tx/568WeojdsCKKeZZg2G1Q1g2qVZEuop3AAp2rFQksUNC2642e9p8iazQcFbzVccf3PnNxyx1hpPWhAf85XaPy5Av?cluster=devnet) |
+| Registry of a paid type (10 test USDC, 2.5 percent fee) | [`CSzjA88gdWLqce7C4fZomKSK7AgBPrmXqmx26ARU7FhT`](https://explorer.solana.com/address/CSzjA88gdWLqce7C4fZomKSK7AgBPrmXqmx26ARU7FhT?cluster=devnet) |
+| Paid ticket: 9.75 to the organizer and 0.25 to the treasury, in one transaction | [`64QxmqXbno...`](https://explorer.solana.com/tx/64QxmqXbno3BAnzZ5oYyEhXTGxtLvyxQf6p6fFZvbTSyhTt7iGmkiAR1gFqLpn13DEV8DWp7j4grTZ4jUQ1HGnEm?cluster=devnet) |
 | Test USDC mint | [`9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe`](https://explorer.solana.com/address/9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe?cluster=devnet) |
 
 In the same run, the second sign-up, the second entry, the second redemption and a redemption before check-in were all refused. The full transcript is in [app/demo/solana-devnet.txt](app/demo/solana-devnet.txt).
@@ -102,7 +103,7 @@ Set these variables in `app/.env.local`:
 | Variable | What it does |
 |---|---|
 | `RUMBO_CHAIN=solana` | The server uses the Solana layer |
-| `NEXT_PUBLIC_RUMBO_CHAIN=solana` | The pages show Solana addresses and explorer links |
+| `NEXT_PUBLIC_RUMBO_CHAIN=solana` | The pages name Solana and show its addresses and explorer links; if unset, it is taken from `RUMBO_CHAIN` at build time (set it before the build) |
 | `SOLANA_RPC_URL` | The RPC endpoint (a devnet URL) |
 | `SOLANA_SECRET_KEY` | The server key. It signs and pays. Never commit it |
 

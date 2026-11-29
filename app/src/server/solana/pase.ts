@@ -1,11 +1,15 @@
 // La credencial de Rumbo en Solana, con programas nativos (System, Memo y SPL Token). Ver el contrato en index.ts.
 //
 // Todas las cuentas son derivadas del servidor con createAccountWithSeed:
-//   el registro del tipo   seed al azar; sus lamports por encima del mínimo cuentan las credenciales emitidas.
-//   el contador de entrada seed de sha256(registro|door); sus lamports por encima del mínimo cuentan las entradas.
-//   las marcas             "pass", "in" y "rd" (0 bytes): si la cuenta existe, eso pasó. La de "pass" guarda el
-//                          número de credencial en sus lamports (mínimo + número).
-// Como una cuenta no se puede crear dos veces, el System Program rechaza la segunda inscripción, entrada o canje.
+//   el registro del tipo   seed al azar. Su historia es la historia del tipo.
+//   el contador de entrada seed de sha256(registro|door). En los tipos de antes, sus lamports contaban las entradas.
+//   los contadores         un mint por tipo para las emitidas y otro para las entradas, con el servidor como única
+//                          autoridad: el saldo de su cuenta de token es el conteo. Los lamports no sirven para contar:
+//                          cualquiera le puede mandar lamports a cualquier cuenta.
+//   las marcas             "pass", "in" y "rd" (1 byte, que solo el servidor puede asignar con allocateWithSeed): si la
+//                          cuenta tiene ese byte, eso pasó. Una cuenta que alguien fondeó desde afuera no cuenta. La de
+//                          "pass" guarda el número de credencial en sus lamports (mínimo de 1 byte + número).
+// Como allocateWithSeed falla si la cuenta ya tiene datos, la red rechaza la segunda inscripción, entrada o canje.
 // Cada transacción toca el registro del tipo, así su historia (getSignaturesForAddress) es la historia del tipo.
 import { StrKey } from "@stellar/stellar-sdk";
 import { Keypair, PublicKey, SystemProgram, TransactionInstruction, type AccountInfo, type Signer } from "@solana/web3.js";
@@ -13,6 +17,7 @@ import {
   MINT_SIZE,
   TOKEN_PROGRAM_ID,
   createAssociatedTokenAccountIdempotentInstruction,
+  createCloseAccountInstruction,
   createInitializeMint2Instruction,
   createMintToInstruction,
   createTransferCheckedInstruction,
@@ -28,6 +33,7 @@ import {
   isNetworkError,
   isOutOfFunds,
   isTestCluster,
+  lastConfirmedSlot,
   randomSeed,
   rentExempt,
   seedFrom,
@@ -103,6 +109,22 @@ export function doorAddress(typeAddress: string): PublicKey {
   return deriveWithSeed(serverKeypair().publicKey, doorSeed(typeAddress), SystemProgram.programId);
 }
 
+type CounterKind = "issued" | "door";
+
+function counterSeed(typeAddress: string, kind: CounterKind): string {
+  return seedFrom(`${typeAddress}|count|${kind}`);
+}
+
+/** Un mint por contador, con el servidor como autoridad: solo el servidor puede acuñar, así que nadie lo infla desde afuera (los lamports sí). */
+export function counterMint(typeAddress: string, kind: CounterKind): PublicKey {
+  return deriveWithSeed(serverKeypair().publicKey, counterSeed(typeAddress, kind), TOKEN_PROGRAM_ID);
+}
+
+/** La cuenta de token del servidor en ese mint: su saldo es el conteo. */
+export function counterAta(typeAddress: string, kind: CounterKind): PublicKey {
+  return getAssociatedTokenAddressSync(counterMint(typeAddress, kind), serverKeypair().publicKey, true);
+}
+
 /** El mint del USDC de prueba: derivado del servidor, con el servidor como autoridad. */
 export function usdcMint(): PublicKey {
   return deriveWithSeed(serverKeypair().publicKey, USDC_SEED, TOKEN_PROGRAM_ID);
@@ -124,6 +146,27 @@ function createMark(seed: string, address: PublicKey, lamports: number, space = 
   return SystemProgram.createAccountWithSeed({ fromPubkey: server, newAccountPubkey: address, basePubkey: server, seed, lamports, space, programId: owner });
 }
 
+/** Una marca válida tiene 1 byte: allocateWithSeed pide la firma del servidor y falla si ya tiene datos, así que nadie más la puede hacer. */
+function isMark(info: AccountInfo<Buffer> | null): info is AccountInfo<Buffer> {
+  return info !== null && info.data.length === 1;
+}
+
+/**
+ * Crea una cuenta derivada aunque alguien le haya mandado lamports antes (createAccountWithSeed fallaría): fondea lo
+ * que falta y le asigna el espacio y el dueño con la firma del servidor.
+ */
+function place(seed: string, address: PublicKey, target: number, prior: number, space: number, owner: PublicKey = SystemProgram.programId): TransactionInstruction[] {
+  const server = serverKeypair().publicKey;
+  const out: TransactionInstruction[] = [];
+  if (target > prior) out.push(SystemProgram.transfer({ fromPubkey: server, toPubkey: address, lamports: target - prior }));
+  out.push(SystemProgram.allocate({ accountPubkey: address, basePubkey: server, seed, space, programId: owner }));
+  return out;
+}
+
+function placeMark(seed: string, address: PublicKey, target: number, prior: AccountInfo<Buffer> | null): TransactionInstruction[] {
+  return place(seed, address, target, prior?.lamports ?? 0, 1);
+}
+
 function markSeed(typeAddress: string, kind: MarkKind, account: string, extra = ""): string {
   return seedFrom(`${typeAddress}|${kind}|${toSolanaAddress(account)}|${extra}`);
 }
@@ -134,11 +177,29 @@ function bump(to: PublicKey, lamports: number): TransactionInstruction {
 
 // ---------- Lecturas ----------
 
+/** Lee por lo menos desde el slot de la última transacción confirmada: un nodo atrasado del RPC no da una lectura vieja. */
 async function accounts(keys: PublicKey[]): Promise<(AccountInfo<Buffer> | null)[]> {
   const conn = getSolanaConnection();
   const out: (AccountInfo<Buffer> | null)[] = [];
-  for (let i = 0; i < keys.length; i += 100) out.push(...(await conn.getMultipleAccountsInfo(keys.slice(i, i + 100), COMMITMENT)));
+  for (let i = 0; i < keys.length; i += 100) {
+    const slice = keys.slice(i, i + 100);
+    for (let attempt = 0; ; attempt++) {
+      const minContextSlot = lastConfirmedSlot();
+      try {
+        out.push(...(await conn.getMultipleAccountsInfo(slice, minContextSlot > 0 ? { commitment: COMMITMENT, minContextSlot } : COMMITMENT)));
+        break;
+      } catch (error) {
+        if (attempt >= 3 || !/Minimum context slot/i.test(error instanceof Error ? error.message : String(error))) throw error;
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      }
+    }
+  }
   return out;
+}
+
+/** El saldo de una cuenta de token leído de sus datos (el monto va en los bytes 64 a 72). */
+function tokenAmount(info: AccountInfo<Buffer> | null): number {
+  return info && info.data.length >= 72 ? Number(info.data.readBigUInt64LE(64)) : 0;
 }
 
 /** La historia de una dirección, de la transacción más vieja a la más nueva (solo las que entraron bien). */
@@ -206,7 +267,7 @@ async function explain(error: unknown, mark: PublicKey | null, already: { messag
   if (error instanceof ContractError) throw error;
   if (mark && already) {
     const [info] = await accounts([mark]).catch(() => [null]);
-    if (info) throw new ContractError(already.message, already.code);
+    if (isMark(info)) throw new ContractError(already.message, already.code);
   }
   if (isNetworkError(error)) throw error;
   const logs = errorLogs(error);
@@ -275,26 +336,55 @@ interface IssueOptions {
   signers: Signer[];
 }
 
-async function precheckIssue(typeAddress: string, account: string, config: SolanaTypeConfig): Promise<{ pass: PublicKey; number: number }> {
+/** Las instrucciones que crean un contador (con `legacy` ya acuñado, para un tipo creado antes de los contadores). */
+async function counterInstructions(typeAddress: string, kind: CounterKind, prior: AccountInfo<Buffer> | null, legacy: number): Promise<TransactionInstruction[]> {
+  const server = serverKeypair().publicKey;
+  const mint = counterMint(typeAddress, kind);
+  const ata = counterAta(typeAddress, kind);
+  const ix = [
+    ...place(counterSeed(typeAddress, kind), mint, await rentExempt(MINT_SIZE), prior?.lamports ?? 0, MINT_SIZE, TOKEN_PROGRAM_ID),
+    createInitializeMint2Instruction(mint, 0, server, null),
+    createAssociatedTokenAccountIdempotentInstruction(server, ata, server, mint),
+  ];
+  if (legacy > 0) ix.push(createMintToInstruction(mint, ata, server, BigInt(legacy)));
+  return ix;
+}
+
+/** Crea el contador de un tipo de antes, que no lo tiene, arrancando desde lo que dicen hoy sus lamports. */
+async function ensureCounter(typeAddress: string, kind: CounterKind, legacy: number): Promise<void> {
+  const [info] = await accounts([counterMint(typeAddress, kind)]);
+  if (info && info.data.length > 0) return;
+  const ix = await counterInstructions(typeAddress, kind, info, Math.max(0, legacy));
+  await send([...ix, bump(typeKey(typeAddress), 0)], [serverKeypair()], undefined, null, null);
+}
+
+function countUp(typeAddress: string, kind: CounterKind): TransactionInstruction {
+  return createMintToInstruction(counterMint(typeAddress, kind), counterAta(typeAddress, kind), serverKeypair().publicKey, 1n);
+}
+
+async function precheckIssue(typeAddress: string, account: string, config: SolanaTypeConfig): Promise<{ pass: PublicKey; number: number; passInfo: AccountInfo<Buffer> | null }> {
   const registry = typeKey(typeAddress);
   const pass = markAddress(typeAddress, "pass", account);
-  const rent = await rentExempt(0);
-  const [regInfo, passInfo] = await accounts([registry, pass]);
+  const [regInfo, passInfo, countInfo] = await accounts([registry, pass, counterAta(typeAddress, "issued")]);
   if (!regInfo) throw new ContractError(`El registro ${typeAddress} no existe en Solana.`, 15);
-  if (passInfo) throw new ContractError(`${account} ya tiene credencial en ${typeAddress}.`, 2);
-  const issued = regInfo.lamports - rent;
+  if (isMark(passInfo)) throw new ContractError(`${account} ya tiene credencial en ${typeAddress}.`, 2);
+  let issued = tokenAmount(countInfo);
+  if (!countInfo) {
+    issued = Math.max(0, regInfo.lamports - (await rentExempt(0)));
+    await ensureCounter(typeAddress, "issued", issued);
+  }
   if (issued >= config.capacity) throw new ContractError(`No quedan lugares en ${typeAddress} (${issued} de ${config.capacity}).`, 3);
-  return { pass, number: issued + 1 };
+  return { pass, number: issued + 1, passInfo };
 }
 
 async function issue(options: IssueOptions): Promise<TxResult & { number: number }> {
   const { typeAddress, account, config, memoKind } = options;
-  const { pass, number } = await precheckIssue(typeAddress, account, config);
-  const rent = await rentExempt(0);
+  const { pass, number, passInfo } = await precheckIssue(typeAddress, account, config);
   const instructions = [
     ...options.before,
-    createMark(markSeed(typeAddress, "pass", account), pass, rent + number),
+    ...placeMark(markSeed(typeAddress, "pass", account), pass, (await rentExempt(1)) + number, passInfo),
     bump(typeKey(typeAddress), 1),
+    countUp(typeAddress, "issued"),
     memo(`rumbo|${memoKind}|${typeAddress}|${account}|${number}`),
   ];
   const sent = await send(instructions, options.signers, undefined, pass, { message: `${account} ya tiene credencial en ${typeAddress}.`, code: 2 });
@@ -308,17 +398,17 @@ export async function ensureUsdcMint(): Promise<PublicKey> {
   const mint = usdcMint();
   if (mintReady === mint.toBase58()) return mint;
   const [info] = await accounts([mint]);
-  if (!info) {
+  if (!info || info.data.length === 0) {
     const server = serverKeypair();
     const instructions = [
-      createMark(USDC_SEED, mint, await rentExempt(MINT_SIZE), MINT_SIZE, TOKEN_PROGRAM_ID),
+      ...place(USDC_SEED, mint, await rentExempt(MINT_SIZE), info?.lamports ?? 0, MINT_SIZE, TOKEN_PROGRAM_ID),
       createInitializeMint2Instruction(mint, USDC_DECIMALS, server.publicKey, null),
     ];
     try {
       await sendInstructions(instructions, [server]);
     } catch (error) {
       const [again] = await accounts([mint]).catch(() => [null]);
-      if (!again) await explain(error, null, null);
+      if (!again || again.data.length === 0) await explain(error, null, null);
     }
   }
   mintReady = mint.toBase58();
@@ -355,6 +445,9 @@ export function createSolanaPass(): SolanaPass {
       const rent = await rentExempt(0);
       const instructions = [createMark(seed, registry, rent), createMark(doorSeed(typeAddress), door, rent), memo(`rumbo|type|${JSON.stringify(config)}`)];
       await send(instructions, [server], undefined, null, null);
+      // Los contadores, pegados al registro (en otra transacción: juntas no entran en un paquete).
+      const counters = [...(await counterInstructions(typeAddress, "issued", null, 0)), ...(await counterInstructions(typeAddress, "door", null, 0))];
+      await send([...counters, bump(registry, 0), memo(`rumbo|count|${typeAddress}`)], [server], undefined, null, null);
       configs.set(typeAddress, config);
       return typeAddress;
     },
@@ -408,6 +501,11 @@ export function createSolanaPass(): SolanaPass {
           if (toOrganizer > 0n) payment.push(createTransferCheckedInstruction(buyerAta, mint, organizerAta, buyerKey, toOrganizer, USDC_DECIMALS));
           if (fee > 0n) payment.push(createTransferCheckedInstruction(buyerAta, mint, treasuryAta, buyerKey, fee, USDC_DECIMALS));
         }
+        // El ATA que el servidor abrió para esta compra queda en cero: se cierra en la misma transacción y el alquiler vuelve al servidor.
+        // Solo si lo abrió esta compra y quien compra no recibe parte del pago (si no, no queda en cero y el cierre tumbaría la compra).
+        if (!existing[0] && !buyerKey.equals(organizer) && !buyerKey.equals(treasury)) {
+          payment.push(createCloseAccountInstruction(buyerAta, server.publicKey, buyerKey));
+        }
         return issue({ typeAddress, account: buyer, config, memoKind: "buy", before: payment, signers: [server, buyerKeypair] });
       });
     },
@@ -418,14 +516,20 @@ export function createSolanaPass(): SolanaPass {
       const entry = markAddress(typeAddress, "in", attendee);
       const door = doorAddress(typeAddress);
       const rent = await rentExempt(0);
-      const [regInfo, passInfo, inInfo, doorInfo] = await accounts([registry, pass, entry, door]);
+      const [regInfo, passInfo, inInfo, doorInfo, countInfo] = await accounts([registry, pass, entry, door, counterAta(typeAddress, "door")]);
       if (!regInfo || !doorInfo) throw new ContractError(`El registro ${typeAddress} no existe en Solana.`, 15);
-      if (!passInfo) throw new ContractError(`${attendee} no tiene credencial en ${typeAddress}.`, 1);
-      if (inInfo) throw new ContractError(`${attendee} ya entró.`, 4);
-      const arrival = doorInfo.lamports - rent + 1;
+      if (!isMark(passInfo)) throw new ContractError(`${attendee} no tiene credencial en ${typeAddress}.`, 1);
+      if (isMark(inInfo)) throw new ContractError(`${attendee} ya entró.`, 4);
+      let count = tokenAmount(countInfo);
+      if (!countInfo) {
+        count = Math.max(0, doorInfo.lamports - rent);
+        await ensureCounter(typeAddress, "door", count);
+      }
+      const arrival = count + 1;
       const instructions = [
-        createMark(markSeed(typeAddress, "in", attendee), entry, rent),
+        ...placeMark(markSeed(typeAddress, "in", attendee), entry, await rentExempt(1), inInfo),
         bump(door, 1),
+        countUp(typeAddress, "door"),
         bump(registry, 0),
         memo(`rumbo|in|${typeAddress}|${attendee}|${arrival}`),
       ];
@@ -441,11 +545,11 @@ export function createSolanaPass(): SolanaPass {
       const entry = markAddress(typeAddress, "in", attendee);
       const mark = markAddress(typeAddress, "rd", attendee, String(benefit));
       const [passInfo, inInfo, rdInfo] = await accounts([pass, entry, mark]);
-      if (!passInfo) throw new ContractError(`${attendee} no tiene credencial en ${typeAddress}.`, 1);
-      if (!inInfo) throw new ContractError(`${attendee} todavía no entró.`, 5);
-      if (rdInfo) throw new ContractError(`${attendee} ya canjeó ${benefit}.`, 6);
+      if (!isMark(passInfo)) throw new ContractError(`${attendee} no tiene credencial en ${typeAddress}.`, 1);
+      if (!isMark(inInfo)) throw new ContractError(`${attendee} todavía no entró.`, 5);
+      if (isMark(rdInfo)) throw new ContractError(`${attendee} ya canjeó ${benefit}.`, 6);
       const instructions = [
-        createMark(markSeed(typeAddress, "rd", attendee, String(benefit)), mark, await rentExempt(0)),
+        ...placeMark(markSeed(typeAddress, "rd", attendee, String(benefit)), mark, await rentExempt(1), rdInfo),
         bump(registry, 0),
         memo(`rumbo|rd|${typeAddress}|${attendee}|${benefit}`),
       ];
@@ -455,15 +559,15 @@ export function createSolanaPass(): SolanaPass {
 
     async status(typeAddress, who) {
       const config = await typeConfig(typeAddress);
-      const rent = await rentExempt(0);
+      const rent1 = await rentExempt(1);
       const marks = [markAddress(typeAddress, "pass", who), markAddress(typeAddress, "in", who)];
       for (let i = 0; i < config.benefits; i++) marks.push(markAddress(typeAddress, "rd", who, String(i)));
       const [passInfo, inInfo, ...rd] = await accounts(marks);
       const status: PassStatusOnChain = {
-        has_pass: Boolean(passInfo),
-        number: passInfo ? passInfo.lamports - rent : 0,
-        checked_in: Boolean(inInfo),
-        redeemed: rd.flatMap((info, i) => (info ? [i] : [])),
+        has_pass: isMark(passInfo),
+        number: isMark(passInfo) ? Math.max(0, passInfo.lamports - rent1) : 0,
+        checked_in: isMark(inInfo),
+        redeemed: rd.flatMap((info, i) => (isMark(info) ? [i] : [])),
       };
       return status;
     },
@@ -482,7 +586,7 @@ export function createSolanaPass(): SolanaPass {
     async info(typeAddress) {
       const config = await typeConfig(typeAddress);
       const rent = await rentExempt(0);
-      const [regInfo, doorInfo] = await accounts([typeKey(typeAddress), doorAddress(typeAddress)]);
+      const [regInfo, doorInfo, issuedInfo, doorCount] = await accounts([typeKey(typeAddress), doorAddress(typeAddress), counterAta(typeAddress, "issued"), counterAta(typeAddress, "door")]);
       const info: EventInfoOnChain = {
         organizer: config.organizer ?? config.treasury,
         treasury: config.treasury,
@@ -492,8 +596,9 @@ export function createSolanaPass(): SolanaPass {
         fee_bps: config.feeBps,
         capacity: config.capacity,
         benefits: config.benefits,
-        issued: regInfo ? regInfo.lamports - rent : 0,
-        checked_in: doorInfo ? doorInfo.lamports - rent : 0,
+        // Un tipo de antes de los contadores todavía no los tiene: se lee como antes, sin crearlos en una lectura.
+        issued: issuedInfo ? tokenAmount(issuedInfo) : regInfo ? Math.max(0, regInfo.lamports - rent) : 0,
+        checked_in: doorCount ? tokenAmount(doorCount) : doorInfo ? Math.max(0, doorInfo.lamports - rent) : 0,
       };
       return info;
     },

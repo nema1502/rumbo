@@ -140,12 +140,12 @@ export class SolanaTxError extends Error {
   }
 }
 
-const NETWORK_RE = /fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket|network|timed? ?out|429|Too Many Requests|502|503|504|Bad Gateway|Service Unavailable|block ?height exceeded|Blockhash not found|was not confirmed in/i;
+const NETWORK_RE = /fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket|network|timed? ?out|429|Too Many Requests|502|503|504|Bad Gateway|Service Unavailable|block ?height exceeded|Blockhash not found|was not confirmed in|Minimum context slot/i;
 
 /** Si el error es de la red (vale reintentar con blockhash nuevo) y no de la transacción. */
 export function isNetworkError(error: unknown): boolean {
   if (error instanceof SolanaTxError) return false;
-  if (error instanceof SendTransactionError) return /Blockhash not found/i.test(error.message);
+  if (error instanceof SendTransactionError) return /Blockhash not found|Minimum context slot/i.test(error.message);
   const name = (error as { name?: string } | null)?.name ?? "";
   if (/TransactionExpired/.test(name)) return true;
   const message = error instanceof Error ? error.message : String(error);
@@ -173,6 +173,16 @@ export interface Sent {
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** El slot más alto que este proceso vio confirmado: las lecturas y los preflight no van a un nodo más atrasado. */
+let lastSlot = 0;
+export function lastConfirmedSlot(): number {
+  return lastSlot;
+}
+function seen(sent: Sent): Sent {
+  if (sent.slot > lastSlot) lastSlot = sent.slot;
+  return sent;
+}
 
 /** De las firmas que ya se mandaron, la primera que entró (confirmada), si alguna. */
 async function landed(signatures: string[]): Promise<Sent | null> {
@@ -203,7 +213,7 @@ export async function sendInstructions(instructions: TransactionInstruction[], s
   for (let attempt = 0; ; attempt++) {
     if (attempt > 0) {
       const prior = await landed(attempts);
-      if (prior) return prior;
+      if (prior) return seen(prior);
     }
     try {
       const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash(COMMITMENT);
@@ -213,10 +223,10 @@ export async function sendInstructions(instructions: TransactionInstruction[], s
       const signature = encodeBase58(tx.signature!);
       attempts.push(signature);
       await hooks.onSubmitted?.(signature);
-      await conn.sendRawTransaction(raw, { preflightCommitment: COMMITMENT, maxRetries: 5 });
+      await conn.sendRawTransaction(raw, { preflightCommitment: COMMITMENT, maxRetries: 5, ...(lastSlot > 0 ? { minContextSlot: lastSlot } : {}) });
       const confirmation = await conn.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, COMMITMENT);
       if (confirmation.value.err) throw new SolanaTxError(`La transacción ${signature} falló en la cadena: ${JSON.stringify(confirmation.value.err)}`);
-      return { signature, slot: confirmation.context.slot };
+      return seen({ signature, slot: confirmation.context.slot });
     } catch (error) {
       if (isNetworkError(error) && attempt < SOLANA_RETRY_DELAYS_MS.length) {
         await sleep(SOLANA_RETRY_DELAYS_MS[attempt] ?? 0);
@@ -224,7 +234,7 @@ export async function sendInstructions(instructions: TransactionInstruction[], s
       }
       if (attempts.length > 1 || isNetworkError(error)) {
         const prior = await landed(attempts.slice(0, isNetworkError(error) ? attempts.length : -1));
-        if (prior) return prior;
+        if (prior) return seen(prior);
       }
       throw error;
     }

@@ -38,19 +38,20 @@ Rumbo corre en Solana. Su capa de Solana la construimos para la hackatón global
 - Toda la capa de Solana, en `app/src/server/solana/`: los registros de cada tipo, las credenciales, las entradas, los canjes, la compra paga con su reparto, el estado y la lista de quienes entraron.
 - Su cableado en la app, que se elige con `RUMBO_CHAIN=solana`, con enlaces al explorador para direcciones y firmas.
 - Sus pruebas, que corren sin red, y el CI que las corre en cada push y en cada pull request.
+- El ingreso con Pollar en Solana, con Google o con el correo: la credencial gratis queda a nombre de la cuenta de Solana que Pollar le crea a la persona, y el servidor comprueba con Pollar de quién es esa cuenta.
 - El script del recorrido en devnet, `app/scripts/solana-recorrido.mjs`.
 - Esta documentación.
 
 ## Cómo funciona en Solana
 
-Cada registro es una cuenta derivada de la llave del servidor con `createAccountWithSeed`. El System Program no puede crear dos veces la misma cuenta, y esa es la garantía.
+Cada registro es una cuenta de 1 byte derivada de la llave del servidor, armada con `allocateWithSeed`, que pide la firma del servidor. El System Program no asigna dos veces la misma cuenta, y esa es la garantía. Los conteos (credenciales emitidas, entradas) son el saldo de dos mints SPL por tipo que solo acuña el servidor, nunca lamports, que cualquiera le puede mandar a cualquier cuenta.
 
 | Paso | Qué se crea | Qué hace cumplir la red | Memo |
 |---|---|---|---|
 | Un tipo de credencial nuevo | El registro del tipo, una cuenta derivada. Su configuración (precio, cupo, 64 lugares para canjes, comisión, quién organiza, tesorería) va en el memo de la transacción que lo crea | La dirección del registro es el tipo | La configuración |
 | Inscripción gratis | Una cuenta derivada por credencial. El número de credencial queda en sus lamports | La segunda inscripción de la misma persona falla: la cuenta ya existe | `rumbo\|pass` |
-| Entrada paga | La misma cuenta de credencial, más dos transferencias de tokens en la misma transacción: el precio a quien organiza y la comisión a la tesorería (USDC de prueba, un mint SPL de 6 decimales) | Atómico: si falla el pago o la cuenta, no se cobra nada | `rumbo\|buy` |
-| Entrada al evento | Una cuenta derivada por entrada. Las entradas se cuentan en los lamports del registro | La segunda entrada falla: la cuenta ya existe | `rumbo\|in` |
+| Entrada paga | La misma cuenta de credencial, más las transferencias de tokens en la misma transacción: su parte a quien organiza y la comisión a la tesorería, o una sola si no hay comisión o no hay quien organiza aparte (USDC de prueba, un mint SPL de 6 decimales) | Atómico: si falla el pago o la cuenta, no se cobra nada | `rumbo\|buy` |
+| Entrada al evento | Una cuenta derivada por entrada. Las entradas se cuentan en un contador aparte, un mint SPL que solo acuña el servidor, creado junto con el registro | La segunda entrada falla: la cuenta ya existe | `rumbo\|in` |
 | Canje | Una cuenta derivada por credencial y beneficio | El segundo canje del mismo beneficio falla: la cuenta ya existe | `rumbo\|rd` |
 
 Cada transacción lleva un memo legible y toca el registro del tipo, así que toda la historia de un tipo se lista desde el explorador, en la dirección del registro.
@@ -58,13 +59,13 @@ Cada transacción lleva un memo legible y toca el registro del tipo, así que to
 ```
 celular de quien asiste     servidor                        Solana devnet
 -----------------------  ---------------------------  --------------------------------------
- credencial con QR  ---->  revisa cupo y orden     --->  createAccountWithSeed + memo
+ credencial con QR  ---->  revisa cupo y orden     --->  allocateWithSeed + memo
  escaneo del voluntario    paga comisiones y renta       System Program: "ya está en uso"
                            firma como el servidor        = el segundo intento se rechaza
                                                          SPL Token: quien organiza + tesorería, una tx
 ```
 
-Dos límites, dichos sin vueltas. El servidor revisa el cupo y la regla "entrar antes de canjear" antes de mandar la transacción. La red hace cumplir el "una sola vez", no esas dos reglas. Y todavía no hay programa propio: es el siguiente paso, y pasaría esas dos reglas a la cadena. El detalle está en [docs/solana.md](docs/solana.md).
+Dos límites, dichos sin vueltas. El servidor revisa el cupo y la regla "entrar antes de canjear" antes de mandar la transacción. La red hace cumplir el "una sola vez", no esas dos reglas. Y todavía no hay programa propio: es el siguiente paso, y pasaría esas dos reglas a la cadena. Después viene la insignia de asistencia como un token que no se puede transferir, emitido a la cuenta de la persona al entrar. El detalle está en [docs/solana.md](docs/solana.md).
 
 ## Evidencia en devnet
 
@@ -76,12 +77,12 @@ Las transacciones del recorrido (inscripción gratis, entrada paga, entrada al e
 
 | Paso | En el explorador |
 |---|---|
-| Registro de un tipo de credencial gratis (cupo 5, 64 lugares para canjes) | [`6dP4YEWRupYrKdfk5pjNYqXZTfmhqCJUhznwV8hLZPK6`](https://explorer.solana.com/address/6dP4YEWRupYrKdfk5pjNYqXZTfmhqCJUhznwV8hLZPK6?cluster=devnet) |
-| Inscripción gratis, credencial número 1 | [`5KV8RnZYqF...`](https://explorer.solana.com/tx/5KV8RnZYqFYCY9D8D5Ns9kVENErdYm7dyCVXH3mVdFRH14HedvYy3beWZxxWXyVE4vy7c24RWyoPRwCEANz7ptDE?cluster=devnet) |
-| Entrada por la puerta | [`2oFBRE3Nem...`](https://explorer.solana.com/tx/2oFBRE3NemAMyPT4P1fTLrjpuuDChZjKvhhJzTRUxhWPAT8nZMmNGvyz31b4kYbZdXxqTVAHoeRemUxZ3YiqwBWy?cluster=devnet) |
-| Canje del beneficio 0 | [`3qbiFiBjr3...`](https://explorer.solana.com/tx/3qbiFiBjr3zhJbyhznxynYZm4bkQyYeirfn4Rtah1cMiPfFGnX8a8FxAUkFDjVd9i74HYTMyywtqt1CLxRkqdgRb?cluster=devnet) |
-| Registro de un tipo pago (10 USDC de prueba, comisión de 2,5 por ciento) | [`AmfLwd3XeUvfeAP2WJugUMM4Yx8QQGVh19KGhNJoCQ45`](https://explorer.solana.com/address/AmfLwd3XeUvfeAP2WJugUMM4Yx8QQGVh19KGhNJoCQ45?cluster=devnet) |
-| Entrada paga: 9,75 a quien organiza y 0,25 a la tesorería, en una sola transacción | [`V2ta76ECis...`](https://explorer.solana.com/tx/V2ta76ECisQwd69dDP32k5ajMGUkV2QoJvuBiM7mRm4PQfoAkJueJFgtcjujjSdSyVfebkyVujnb8hj5zJdYt9S?cluster=devnet) |
+| Registro de un tipo de credencial gratis (cupo 5, 64 lugares para canjes) | [`2LgVctouTTtkJtUD9xiXmjTNqdBoi5BM8FM18TF7oFaa`](https://explorer.solana.com/address/2LgVctouTTtkJtUD9xiXmjTNqdBoi5BM8FM18TF7oFaa?cluster=devnet) |
+| Inscripción gratis, credencial número 1 | [`4dDdYwtLrG...`](https://explorer.solana.com/tx/4dDdYwtLrGH4KV6FKEdkpHxodkDX8tiWu58SQuzAwmbzHfaKpoaiC3M4Ld4MdjyzdVxPE4RaoE7Pj3JzAfMtzxb6?cluster=devnet) |
+| Entrada por la puerta | [`5oLMaw6b22...`](https://explorer.solana.com/tx/5oLMaw6b22911XCHXHDt47BByzK4746Szh1vZ7YLN84SuzTH9qTi25B166L22t9kpxdiPQvhk22ZCxczhwvN2D6a?cluster=devnet) |
+| Canje del beneficio 0 | [`568WeojdsC...`](https://explorer.solana.com/tx/568WeojdsCKKeZZg2G1Q1g2qVZEuop3AAp2rFQksUNC2642e9p8iazQcFbzVccf3PnNxyx1hpPWhAf85XaPy5Av?cluster=devnet) |
+| Registro de un tipo pago (10 USDC de prueba, comisión de 2,5 por ciento) | [`CSzjA88gdWLqce7C4fZomKSK7AgBPrmXqmx26ARU7FhT`](https://explorer.solana.com/address/CSzjA88gdWLqce7C4fZomKSK7AgBPrmXqmx26ARU7FhT?cluster=devnet) |
+| Entrada paga: 9,75 a quien organiza y 0,25 a la tesorería, en una sola transacción | [`64QxmqXbno...`](https://explorer.solana.com/tx/64QxmqXbno3BAnzZ5oYyEhXTGxtLvyxQf6p6fFZvbTSyhTt7iGmkiAR1gFqLpn13DEV8DWp7j4grTZ4jUQ1HGnEm?cluster=devnet) |
 | Mint del USDC de prueba | [`9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe`](https://explorer.solana.com/address/9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe?cluster=devnet) |
 
 En la misma corrida se rechazaron la segunda inscripción, la segunda entrada, el segundo canje y un canje antes de entrar. La transcripción entera está en [app/demo/solana-devnet.txt](app/demo/solana-devnet.txt).
@@ -102,7 +103,7 @@ Poné estas variables en `app/.env.local`:
 | Variable | Qué hace |
 |---|---|
 | `RUMBO_CHAIN=solana` | El servidor usa la capa de Solana |
-| `NEXT_PUBLIC_RUMBO_CHAIN=solana` | Las páginas muestran direcciones de Solana y enlaces al explorador |
+| `NEXT_PUBLIC_RUMBO_CHAIN=solana` | Las páginas nombran a Solana y muestran sus direcciones y enlaces al explorador; si falta, se toma de `RUMBO_CHAIN` al compilar (hay que definirla antes del build) |
 | `SOLANA_RPC_URL` | El endpoint RPC (una URL de devnet) |
 | `SOLANA_SECRET_KEY` | La llave del servidor. Firma y paga. Nunca se sube al repositorio |
 

@@ -9,7 +9,7 @@
 //
 //   node scripts/solana-recorrido.mjs [--pago] [--salida demo/solana-devnet.txt]
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { APP_DIR, loadEnv } from "./lib/env.mjs";
 
 process.chdir(APP_DIR);
@@ -75,7 +75,7 @@ if (saldo === 0 || saldo < NECESITA) {
   log(saldo === 0 ? "La llave del servidor no tiene SOL en devnet: no se manda nada." : `El saldo no alcanza para el recorrido (hace falta cerca de ${sol(NECESITA)}): no se manda nada.`);
   log(`Para fondearla: https://faucet.solana.com (devnet) con la dirección ${server.toBase58()}, o solana airdrop 1 ${server.toBase58()} --url devnet.`);
   guardar();
-  log(`\nTranscripción en ${SALIDA}`);
+  log(`\nTranscripción en ${relative(APP_DIR, SALIDA).replaceAll("\\", "/")}`);
   process.exit(0);
 }
 
@@ -153,5 +153,5 @@ paso("Saldo del servidor al terminar");
 log(`  ${sol(await conn.getBalance(server, red.COMMITMENT))}`);
 log("\nTodo el recorrido pasó.");
 guardar();
-log(`Transcripción en ${SALIDA}`);
+log(`Transcripción en ${relative(APP_DIR, SALIDA).replaceAll("\\", "/")}`);
 process.exit(0);

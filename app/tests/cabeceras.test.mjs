@@ -23,7 +23,7 @@ test("cada ruta privada manda sin referente, sin indexar, sin adivinar el tipo y
   assert.equal(de("/p/:path*")["Content-Security-Policy"], "img-src 'self' data:");
   // lo que ya estaba sigue
   assert.deepEqual(config.serverExternalPackages, ["@stellar/stellar-sdk", "postgres", "@solana/web3.js", "@solana/spl-token"]);
-  assert.deepEqual(config.outputFileTracingIncludes, { "/**": ["./deploy/testnet.json"] });
+  assert.deepEqual(config.outputFileTracingIncludes, { "/**": ["./deploy/testnet.json", "./certs/*.crt"] });
   assert.equal(config.poweredByHeader, false);
 });
 

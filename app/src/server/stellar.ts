@@ -760,15 +760,17 @@ export const rumboPass = {
   /** Inscripción gratis. Firma la persona. Devuelve el número de pase. */
   async register(contractId: string, attendee: string, signer: AuthSigner): Promise<TxResult & { number: number }> {
     // En Solana la inscripción gratis la firma solo el servidor: la persona no firma nada.
-    if (solanaEnabled()) return getSolanaPass().register(contractId, attendee);
+    // El número y el cupo se leen antes de mandar: entre instancias, un turno por tipo en la base.
+    if (solanaEnabled()) return serialized(`solana-type:${contractId}`, () => getSolanaPass().register(contractId, attendee), SPONSOR_TURN);
     const result = await invoke(contractId, CONTRACT_FN.register, [addressArg(attendee)], [signer]);
     return { ...result, number: Number(result.returnValue) };
   },
   /** Entrada paga: cobra en USDC de prueba y reparte en la misma operación. Firma quien compra. Devuelve el número de pase. */
   async buy(contractId: string, buyer: string, signer: AuthSigner): Promise<TxResult & { number: number }> {
     if (solanaEnabled()) {
-      if (!signer.secretSeed) throw new Error(`En Solana la compra la firma quien compra: falta la semilla de la cuenta ${buyer}`);
-      return getSolanaPass().buy(contractId, buyer, signer.secretSeed);
+      const seed = signer.secretSeed;
+      if (!seed) throw new Error(`En Solana la compra la firma quien compra: falta la semilla de la cuenta ${buyer}`);
+      return serialized(`solana-type:${contractId}`, () => getSolanaPass().buy(contractId, buyer, seed), SPONSOR_TURN);
     }
     const result = await invoke(contractId, CONTRACT_FN.buy, [addressArg(buyer)], [signer]);
     return { ...result, number: Number(result.returnValue) };

@@ -38,7 +38,13 @@ function redDeMentira() {
   const enviadas = [];
 
   const get = (k) => accounts.get(k.toBase58 ? k.toBase58() : k);
-  const info = (a) => (a ? { lamports: a.lamports, owner: new PublicKey(a.owner), data: Buffer.alloc(a.space), executable: false, rentEpoch: 0 } : null);
+  const info = (a) => {
+    if (!a) return null;
+    const data = Buffer.alloc(a.space);
+    // Una cuenta de token lleva su saldo en los bytes 64 a 72, como en el SPL Token Program.
+    if (a.token) data.writeBigUInt64LE(BigInt(a.token.amount), 64);
+    return { lamports: a.lamports, owner: new PublicKey(a.owner), data, executable: false, rentEpoch: 0 };
+  };
 
   function aplicar(tx) {
     const state = new Map([...accounts].map(([k, v]) => [k, structuredClone(v)]));
@@ -76,6 +82,16 @@ function redDeMentira() {
           const lamports = Number(p.lamports);
           if (lamports > 0) debit(p.fromPubkey.toBase58(), lamports);
           credit(p.toPubkey.toBase58(), lamports);
+        } else if (type === "AllocateWithSeed") {
+          const p = SystemInstruction.decodeAllocateWithSeed(ix);
+          assert.equal(p.accountPubkey.toBase58(), deriveSync(p.basePubkey, p.seed, p.programId), "la dirección derivada no coincide con base, seed y dueño");
+          assert.ok(signers.has(p.basePubkey.toBase58()), "la base firma");
+          const k = p.accountPubkey.toBase58();
+          const a = state.get(k) ?? { lamports: 0, owner: SystemProgram.programId.toBase58(), space: 0 };
+          if (a.space > 0 || a.owner !== SystemProgram.programId.toBase58()) throw new Error(`Transaction simulation failed: Allocate: account Address { address: ${k}, base: Some(${p.basePubkey.toBase58()}) } already in use`);
+          a.space = Number(p.space);
+          a.owner = p.programId.toBase58();
+          state.set(k, a);
         } else throw new Error(`instrucción de System no esperada: ${type}`);
       } else if (program === MEMO) {
         for (const key of ix.keys) assert.ok(signers.has(key.pubkey.toBase58()), "Memo exige que firmen sus cuentas");
@@ -116,6 +132,13 @@ function redDeMentira() {
           if (BigInt(src.token.amount) < d.data.amount) throw new Error("Transaction simulation failed: custom program error: 0x1 (insufficient funds)");
           src.token.amount = String(BigInt(src.token.amount) - d.data.amount);
           dst.token.amount = String(BigInt(dst.token.amount) + d.data.amount);
+        } else if (tag === 9) {
+          const [account, destination, owner] = ix.keys.map((k) => k.pubkey.toBase58());
+          const a = state.get(account);
+          assert.ok(signers.has(owner) && a?.token?.owner === owner, "firma la dueña de la cuenta que se cierra");
+          if (BigInt(a.token.amount) !== 0n) throw new Error("Transaction simulation failed: custom program error: 0xb (non-native account can only be closed if its balance is zero)");
+          credit(destination, a.lamports);
+          state.delete(account);
         } else throw new Error(`instrucción de Token no esperada: ${tag}`);
       } else throw new Error(`programa no esperado: ${program}`);
     }
@@ -256,7 +279,8 @@ test("deploy crea el registro y su contador con el memo de la config, e info la 
   assert.equal(reg.space, 0);
   assert.equal(reg.owner, SystemProgram.programId.toBase58());
   assert.equal(conn.cuenta(pase.doorAddress(tipo)).lamports, rentFor(0));
-  const [creacion] = conn.enviadas;
+  const [creacion, contadores] = conn.enviadas;
+  assert.ok(contadores.bytes <= 1232, `los contadores entran en un paquete (${contadores.bytes} bytes)`);
   assert.equal(creacion.memos.length, 1);
   assert.match(creacion.memos[0], /^rumbo\|type\|\{/);
   const config = JSON.parse(creacion.memos[0].slice("rumbo|type|".length));
@@ -312,7 +336,8 @@ test("register: numera, rechaza la repetida, el cupo lleno y el tipo pago", asyn
   assert.ok(r1.ledger > 0);
   const ultima = conn.enviadas.at(-1);
   assert.deepEqual(ultima.memos, [`rumbo|pass|${tipo}|${a}|1`]);
-  assert.equal(conn.cuenta(pase.markAddress(tipo, "pass", a)).lamports, rentFor(0) + 1, "el número queda en los lamports de la marca");
+  assert.equal(conn.cuenta(pase.markAddress(tipo, "pass", a)).lamports, rentFor(1) + 1, "el número queda en los lamports de la marca");
+  assert.equal(conn.cuenta(pase.markAddress(tipo, "pass", a)).space, 1, "la marca tiene el byte que solo pone el servidor");
   assert.equal((await pass.register(tipo, b)).number, 2);
   await rechaza(pass.register(tipo, a), 2);
   assert.equal((await pass.register(tipo, c)).number, 3);
@@ -338,7 +363,7 @@ test("cada transacción toca el registro del tipo: su historia es la historia de
   await pass.checkIn(tipo, a);
   await pass.redeem(tipo, a, 0);
   const historia = await conn.getSignaturesForAddress(new PublicKey(tipo), {});
-  assert.equal(historia.length, 4);
+  assert.equal(historia.length, 5, "el registro, los contadores, la inscripción, la entrada y el canje");
   assert.deepEqual(new Set(historia.map((h) => h.signature)), new Set(conn.enviadas.map((e) => e.signature)));
 });
 
@@ -450,7 +475,8 @@ test("buy: cobra en USDC de prueba y reparte 97,5 y 2,5 en la misma transacción
   assert.equal(r.number, 1);
   const mint = pase.usdcMint();
   const saldo = async (owner) => BigInt((await conn.getTokenAccountBalance(getAssociatedTokenAddressSync(mint, new PublicKey(solana.toSolanaAddress(owner)), true))).value.amount);
-  assert.equal(await saldo(compradora.publicKey()), 0n, "le acuñó justo lo que faltaba y lo pagó todo");
+  const ataCompradora = getAssociatedTokenAddressSync(mint, new PublicKey(solana.toSolanaAddress(compradora.publicKey())), true);
+  assert.equal(conn.cuenta(ataCompradora), undefined, "le acuñó justo lo que faltaba, lo pagó todo y su cuenta de token se cerró");
   assert.equal(await saldo(organizerKp.publicKey()), 97_500_000n);
   assert.equal(await saldo(tesoreria.publicKey.toBase58()), 2_500_000n);
 
@@ -506,6 +532,49 @@ test("reintentos: una inscripción que entró pero cuya respuesta se cortó no s
   conn.fallas.push("antes", "antes", "antes", "antes");
   await assert.rejects(pass.checkIn(tipo, b), (err) => err instanceof TypeError && /fetch failed/.test(err.message));
   conn.fallas.length = 0;
+});
+
+test("lamports de afuera: no traban el cupo, la inscripción, la entrada ni el canje", async () => {
+  const { conn, pass } = nuevaRed();
+  const tipo = await pass.deploy(gratis);
+  const [a, b] = [persona(), persona()];
+  // Alguien llena el registro y la puerta con lamports, y fondea las marcas de otras personas.
+  conn.fondear(new PublicKey(tipo), 5000);
+  conn.fondear(pase.doorAddress(tipo), 5000);
+  conn.fondear(pase.markAddress(tipo, "pass", b), rentFor(0));
+  assert.deepEqual(await pass.status(tipo, b), { has_pass: false, number: 0, checked_in: false, redeemed: [] });
+  assert.equal((await pass.register(tipo, a)).number, 1);
+  assert.equal((await pass.register(tipo, b)).number, 2, "la marca fondeada desde afuera no cuenta como credencial");
+  conn.fondear(pase.markAddress(tipo, "in", a), rentFor(0));
+  conn.fondear(pase.markAddress(tipo, "rd", a, "0"), rentFor(0));
+  assert.equal((await pass.status(tipo, a)).checked_in, false);
+  assert.equal((await pass.checkIn(tipo, a)).arrival, 1);
+  await pass.redeem(tipo, a, 0);
+  await rechaza(pass.redeem(tipo, a, 0), 6);
+  await rechaza(pass.checkIn(tipo, a), 4);
+  const info = await pass.info(tipo);
+  assert.equal(info.issued, 2);
+  assert.equal(info.checked_in, 1);
+  assert.deepEqual(await pass.status(tipo, a), { has_pass: true, number: 1, checked_in: true, redeemed: [0] });
+});
+
+test("un tipo de antes de los contadores los crea desde sus lamports y sigue numerando", async () => {
+  const { conn, server } = nuevaRed();
+  const seed = red.randomSeed();
+  const registry = red.deriveWithSeed(server.publicKey, seed, SystemProgram.programId);
+  const tipo = registry.toBase58();
+  const config = { price: 0, capacity: 5, benefits: 4, feeBps: 0, organizer: null, treasury: server.publicKey.toBase58(), gate: server.publicKey.toBase58() };
+  const { TransactionInstruction } = await import("@solana/web3.js");
+  await red.sendInstructions([
+    SystemProgram.createAccountWithSeed({ fromPubkey: server.publicKey, newAccountPubkey: registry, basePubkey: server.publicKey, seed, lamports: rentFor(0) + 2, space: 0, programId: SystemProgram.programId }),
+    SystemProgram.createAccountWithSeed({ fromPubkey: server.publicKey, newAccountPubkey: pase.doorAddress(tipo), basePubkey: server.publicKey, seed: pase.doorSeed(tipo), lamports: rentFor(0), space: 0, programId: SystemProgram.programId }),
+    new TransactionInstruction({ programId: new PublicKey(MEMO), keys: [], data: Buffer.from(`rumbo|type|${JSON.stringify(config)}`) }),
+  ], [server]);
+  const pass = solana.getSolanaPass();
+  assert.equal((await pass.info(tipo)).issued, 2, "sin contador se lee de los lamports, sin mandar nada");
+  assert.equal(conn.enviadas.length, 1);
+  assert.equal((await pass.register(tipo, persona())).number, 3);
+  assert.equal((await pass.info(tipo)).issued, 3);
 });
 
 test("sin SOL en el servidor: un ContractError que lo dice", async () => {

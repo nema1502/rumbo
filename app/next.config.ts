@@ -17,6 +17,9 @@ const PRIVATE_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // La cadena para el navegador sale de la del servidor si no se la define aparte: así nunca difieren y la
+  // credencial no da error de hidratación (useT pasa los textos por chainText en los dos lados).
+  env: { NEXT_PUBLIC_RUMBO_CHAIN: process.env.NEXT_PUBLIC_RUMBO_CHAIN || process.env.RUMBO_CHAIN || "" },
   // El SDK de Stellar trae una versión ESM y otra CommonJS. Si el empaquetador mete las dos en el bundle del
   // servidor, los tipos XDR quedan duplicados y firmar una autorización falla ("expected string, Uint8Array,
   // or XdrString"). Fuera del bundle, Node lo carga una sola vez, como en los scripts.
@@ -24,7 +27,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@stellar/stellar-sdk", "postgres", "@solana/web3.js", "@solana/spl-token"],
   // Lo público del despliegue del contrato (la copia que arma scripts/copiar-despliegue.mjs en pnpm build) viaja
   // con cada función: en Vercel la app lo lee con RUMBO_DEPLOY_JSON=./deploy/testnet.json para publicar eventos nuevos.
-  outputFileTracingIncludes: { "/**": ["./deploy/testnet.json"] },
+  // El certificado de la autoridad de la base viaja igual: RUMBO_PG_CA puede ser la ruta a ese archivo.
+  outputFileTracingIncludes: { "/**": ["./deploy/testnet.json", "./certs/*.crt"] },
   async headers() {
     return [
       ...PRIVATE_PATHS.map((source) => ({ source, headers: PRIVATE_HEADERS })),
