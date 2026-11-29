@@ -33,6 +33,8 @@
     "@noble/ed25519": "3.2.0",
     "@noble/hashes": "2.4.0",
     "@pollar/core": "0.11.5",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
     "@stellar/stellar-sdk": "17.4.0",
     "jsqr": "1.4.0",
     "next": "15.5.28",

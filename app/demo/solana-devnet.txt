@@ -1,0 +1,83 @@
+Rumbo en Solana (devnet), con programas nativos: System, Memo y SPL Token. 2026-11-29T04:56:24.440Z
+RPC: https://api.devnet.solana.com
+Servidor (paga las comisiones, base de las cuentas derivadas y autoridad del USDC de prueba): 44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr
+  https://explorer.solana.com/address/44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr?cluster=devnet
+Saldo del servidor: 5.000000 SOL
+
+> Tipo de credencial gratis: cupo 5, 64 canjes, comisión 250 (2,5 por ciento)
+  registro del tipo 6dP4YEWRupYrKdfk5pjNYqXZTfmhqCJUhznwV8hLZPK6
+  https://explorer.solana.com/address/6dP4YEWRupYrKdfk5pjNYqXZTfmhqCJUhznwV8hLZPK6?cluster=devnet
+
+> Inscripción gratis de A (GBSAG5CN4MYEUZS4RLDJFUU77XZLEX2QIDPNKFXHGLZZB5L2BDN72H2K, en Solana 7jQpqb8PjNT5QSe6rw6nNsQ3ZPydyb2dtexSi5SYsyw2)
+  firma 5KV8RnZYqFYCY9D8D5Ns9kVENErdYm7dyCVXH3mVdFRH14HedvYy3beWZxxWXyVE4vy7c24RWyoPRwCEANz7ptDE, credencial número 1
+  https://explorer.solana.com/tx/5KV8RnZYqFYCY9D8D5Ns9kVENErdYm7dyCVXH3mVdFRH14HedvYy3beWZxxWXyVE4vy7c24RWyoPRwCEANz7ptDE?cluster=devnet
+
+> Inscripción gratis de B (GBGXDQQ65DS73TP7TXRYS2YF2KD73FJPF7HCWFCTNJ3DYJ6CL4TSVBHJ)
+  firma 3d1cyTFj3wjQE39XnvZGttmV8uoS9qydeasFwxSQ5fhAswVTXmmDFSJzKsZ9mKQ5oh4dNrPD1MpEvaRVzaWfeGXH, credencial número 2
+  https://explorer.solana.com/tx/3d1cyTFj3wjQE39XnvZGttmV8uoS9qydeasFwxSQ5fhAswVTXmmDFSJzKsZ9mKQ5oh4dNrPD1MpEvaRVzaWfeGXH?cluster=devnet
+
+> A se quiere inscribir otra vez
+  rechazada como se esperaba: GBSAG5CN4MYEUZS4RLDJFUU77XZLEX2QIDPNKFXHGLZZB5L2BDN72H2K ya tiene credencial en 6dP4YEWRupYrKdfk5pjNYqXZTfmhqCJUhznwV8hLZPK6. [AlreadyHasPass]
+
+> Entrada de A por la puerta
+  firma 2oFBRE3NemAMyPT4P1fTLrjpuuDChZjKvhhJzTRUxhWPAT8nZMmNGvyz31b4kYbZdXxqTVAHoeRemUxZ3YiqwBWy, llegó en el lugar 1
+  https://explorer.solana.com/tx/2oFBRE3NemAMyPT4P1fTLrjpuuDChZjKvhhJzTRUxhWPAT8nZMmNGvyz31b4kYbZdXxqTVAHoeRemUxZ3YiqwBWy?cluster=devnet
+
+> A quiere entrar otra vez
+  rechazada como se esperaba: GBSAG5CN4MYEUZS4RLDJFUU77XZLEX2QIDPNKFXHGLZZB5L2BDN72H2K ya entró. [AlreadyCheckedIn]
+
+> A canjea el beneficio 0
+  firma 3qbiFiBjr3zhJbyhznxynYZm4bkQyYeirfn4Rtah1cMiPfFGnX8a8FxAUkFDjVd9i74HYTMyywtqt1CLxRkqdgRb
+  https://explorer.solana.com/tx/3qbiFiBjr3zhJbyhznxynYZm4bkQyYeirfn4Rtah1cMiPfFGnX8a8FxAUkFDjVd9i74HYTMyywtqt1CLxRkqdgRb?cluster=devnet
+
+> A canjea el beneficio 63
+  firma NvHSj3neyRZvuWS2httLV91sgP5kC8DrmbkZkpDhbfoYEeN4Y1Q1BLECwJ1k7CKUWrKc5dCjreYv6mN2hWVo9ZJ
+  https://explorer.solana.com/tx/NvHSj3neyRZvuWS2httLV91sgP5kC8DrmbkZkpDhbfoYEeN4Y1Q1BLECwJ1k7CKUWrKc5dCjreYv6mN2hWVo9ZJ?cluster=devnet
+
+> A quiere canjear el 63 otra vez
+  rechazada como se esperaba: GBSAG5CN4MYEUZS4RLDJFUU77XZLEX2QIDPNKFXHGLZZB5L2BDN72H2K ya canjeó 63. [AlreadyRedeemed]
+
+> B quiere canjear el 0 sin haber entrado
+  rechazada como se esperaba: GBGXDQQ65DS73TP7TXRYS2YF2KD73FJPF7HCWFCTNJ3DYJ6CL4TSVBHJ todavía no entró. [NotCheckedIn]
+
+> status de A
+  {"has_pass":true,"number":1,"checked_in":true,"redeemed":[0,63]}
+
+> status de B
+  {"has_pass":true,"number":2,"checked_in":false,"redeemed":[]}
+
+> info del tipo
+  {"organizer":"44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr","treasury":"44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr","gate":"44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr","asset":"9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe","price":"0","fee_bps":250,"capacity":5,"benefits":64,"issued":2,"checked_in":1}
+
+> attendees (en orden de llegada)
+  ["GBSAG5CN4MYEUZS4RLDJFUU77XZLEX2QIDPNKFXHGLZZB5L2BDN72H2K"]
+
+> Cómo terminó la entrada de A, por su firma
+  success
+
+> Tipo pago: 10 USDC de prueba, cupo 5, comisión 250, organiza GCAH4JVV6HI25ASP67KNXIA53BOABNGLG5CFC6H2O7GJWZPRFWAMV5NZ
+  registro del tipo AmfLwd3XeUvfeAP2WJugUMM4Yx8QQGVh19KGhNJoCQ45
+  https://explorer.solana.com/address/AmfLwd3XeUvfeAP2WJugUMM4Yx8QQGVh19KGhNJoCQ45?cluster=devnet
+
+> Inscripción gratis en el tipo pago
+  rechazada como se esperaba: AmfLwd3XeUvfeAP2WJugUMM4Yx8QQGVh19KGhNJoCQ45 es pago: la inscripción gratis no corre. [NotFree]
+
+> Compra de GCPA7ZOFHCL4VHAZHR4VGCHUS3ZZUJ76O6JUODSXSAEJEKEPYFHNGLDH (firma con su llave: es la misma ed25519 en Solana)
+  firma V2ta76ECisQwd69dDP32k5ajMGUkV2QoJvuBiM7mRm4PQfoAkJueJFgtcjujjSdSyVfebkyVujnb8hj5zJdYt9S, credencial número 1
+  https://explorer.solana.com/tx/V2ta76ECisQwd69dDP32k5ajMGUkV2QoJvuBiM7mRm4PQfoAkJueJFgtcjujjSdSyVfebkyVujnb8hj5zJdYt9S?cluster=devnet
+  USDC de prueba (mint, 6 decimales): 9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe
+  https://explorer.solana.com/address/9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe?cluster=devnet
+
+> Saldos del reparto
+  quien organiza (9eakjkJeQm9NPZ2eWv5uov14kjHNA3uLFFTtkHVPcQth): 9.75 USDC
+  tesorería (44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr): 0.25 USDC
+  quien compró (Be1Uce83EkHgyK2t9gLVXBb2oBr7Le4BBxXcMRs6EW1g): 0 USDC
+
+> info del tipo pago
+  {"organizer":"9eakjkJeQm9NPZ2eWv5uov14kjHNA3uLFFTtkHVPcQth","treasury":"44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr","gate":"44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr","asset":"9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe","price":"100000000","fee_bps":250,"capacity":5,"benefits":64,"issued":1,"checked_in":0}
+
+> Saldo del servidor al terminar
+  4.987910 SOL
+
+Todo el recorrido pasó.
+Transcripción en C:\Nicolas\Rumbo\.claude\worktrees\solana\app\demo\solana-devnet.txt

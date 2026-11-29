@@ -20,7 +20,8 @@ const nextConfig: NextConfig = {
   // El SDK de Stellar trae una versión ESM y otra CommonJS. Si el empaquetador mete las dos en el bundle del
   // servidor, los tipos XDR quedan duplicados y firmar una autorización falla ("expected string, Uint8Array,
   // or XdrString"). Fuera del bundle, Node lo carga una sola vez, como en los scripts.
-  serverExternalPackages: ["@stellar/stellar-sdk", "postgres"],
+  // Los de Solana (src/server/solana) también: traen ESM y CommonJS, y bigint-buffer carga un binario nativo.
+  serverExternalPackages: ["@stellar/stellar-sdk", "postgres", "@solana/web3.js", "@solana/spl-token"],
   // Lo público del despliegue del contrato (la copia que arma scripts/copiar-despliegue.mjs en pnpm build) viaja
   // con cada función: en Vercel la app lo lee con RUMBO_DEPLOY_JSON=./deploy/testnet.json para publicar eventos nuevos.
   outputFileTracingIncludes: { "/**": ["./deploy/testnet.json"] },
