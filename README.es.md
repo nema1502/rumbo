@@ -99,7 +99,7 @@ celular de quien asiste     servidor                        Solana devnet
                                                          SPL Token: quien organiza + tesorería, una tx
 ```
 
-Dos límites, dichos sin vueltas. El servidor revisa el cupo y la regla "entrar antes de canjear" antes de mandar la transacción. La red hace cumplir el "una sola vez", no esas dos reglas. Y todavía no hay programa propio: es el siguiente paso, y pasaría esas dos reglas a la cadena. Después viene la insignia de asistencia como un token que no se puede transferir, emitido a la cuenta de la persona al entrar. El detalle está en [docs/solana.md](docs/solana.md).
+Dos límites, dichos sin vueltas. El servidor revisa el cupo y la regla "entrar antes de canjear" antes de mandar la transacción. La red hace cumplir el "una sola vez", no esas dos reglas. Y todavía no hay programa propio: es el siguiente paso ([#85](https://github.com/nema1502/rumbo/issues/85)), y pasaría esas dos reglas a la cadena. Después viene la insignia de asistencia como un token que no se puede transferir, emitido a la cuenta de la persona al entrar ([#86](https://github.com/nema1502/rumbo/issues/86)). El detalle está en [docs/solana.md](docs/solana.md).
 
 **¿Y si el servidor miente?** Tiene la única llave, así que podría anotar una entrada que no pasó, igual que quien organiza puede mentir en su propia base. Lo que no puede es cambiar el registro después sin que se note. La dirección de cada registro se deriva del tipo de credencial, del paso y de la cuenta de la persona, así que cualquiera puede recalcularla y buscarla, y la transacción que la creó queda en la historia pública.
 

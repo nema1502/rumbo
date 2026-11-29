@@ -99,7 +99,7 @@ attendee phone              server                          Solana devnet
                                                      SPL Token: organizer + treasury, one tx
 ```
 
-Two honest limits. The server checks the capacity and the rule "check in before redeeming" before it sends the transaction. The network enforces the "once", not those two rules. And there is no custom program yet: it is the next step, and it would move those two rules on-chain. After that comes the attendance badge as a token that cannot be transferred, issued to the person's wallet at check-in. The details are in [docs/solana.md](docs/solana.md).
+Two honest limits. The server checks the capacity and the rule "check in before redeeming" before it sends the transaction. The network enforces the "once", not those two rules. And there is no custom program yet: it is the next step ([#85](https://github.com/nema1502/rumbo/issues/85)), and it would move those two rules on-chain. After that comes the attendance badge as a token that cannot be transferred, issued to the person's wallet at check-in ([#86](https://github.com/nema1502/rumbo/issues/86)). The details are in [docs/solana.md](docs/solana.md).
 
 **What if the server misbehaves?** It holds the only key, so it could record an entry that never happened, the same way any organizer could lie in their own database. What it cannot do is change the record quietly afterwards. The address of every record is derived from the credential type, the step and the person's account, so anyone can recompute it and look it up, and the transaction that created it stays in the public history.
 
