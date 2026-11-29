@@ -51,7 +51,7 @@ Rumbo es para quienes organizan los eventos donde una comunidad se encuentra de 
 - **Entradas pagas donde las tarjetas no funcionan.** En muchos países una comunidad no puede cobrar con tarjeta. Una entrada pagada en USDC (un dólar digital) le llega a quien organiza en una sola transacción, con una comisión de la plataforma de 2,5 por ciento que se reparte en el mismo paso. Hoy corre en devnet, la red de práctica de Solana, con USDC de prueba, así que todavía no se mueve plata real. Las entradas pagas no pasan por el ingreso con Google.
 - **En el idioma de la comunidad.** Toda la app está en castellano y en inglés desde el primer día.
 - **¿Ya tenés tu lista en otro lado?** Importá la lista de asistentes desde Luma y seguí.
-- **Conectalo con tus propias herramientas.** Rumbo tiene una API y un servidor MCP (una forma de que los asistentes de IA trabajen con tu evento), gratis para tus propios eventos. Si no programás, podés ignorarlo.
+- **Conectalo con tus propias herramientas.** Rumbo tiene una API y un servidor MCP (una forma de que asistentes y agentes de software trabajen con tu evento), gratis para tus propios eventos. Si no programás, podés ignorarlo.
 
 ## Qué resuelve
 
@@ -88,6 +88,8 @@ Cada registro es una cuenta de 1 byte derivada de la llave del servidor, armada 
 
 Cada transacción que registra algo lleva un memo legible y toca el registro del tipo, así que toda la historia de un tipo se lista en el explorador, en la dirección del registro. Justo después del registro, una segunda transacción crea sus dos contadores, con el memo `rumbo|count`. La única transacción sin memo es la de preparación de una compra, que abre las cuentas de token que falten y no toca el registro.
 
+**Cuánto cuesta.** Medido en devnet: una inscripción gratis es una transacción con 5 instrucciones, una entrada lleva 6 y un canje 4. Cada una le cuesta al servidor unos 0,00066 SOL, que es la renta de una cuenta de 1 byte (655.320 lamports) más la comisión de 5.000 lamports. Un evento de 100 personas que se inscriben, entran y canjean dos veces sale unos 0,26 SOL. Esa renta queda inmovilizada: sin un programa no hay forma de cerrar esas cuentas.
+
 ```
 celular de quien asiste     servidor                        Solana devnet
 -----------------------  ---------------------------  --------------------------------------
@@ -98,6 +100,8 @@ celular de quien asiste     servidor                        Solana devnet
 ```
 
 Dos límites, dichos sin vueltas. El servidor revisa el cupo y la regla "entrar antes de canjear" antes de mandar la transacción. La red hace cumplir el "una sola vez", no esas dos reglas. Y todavía no hay programa propio: es el siguiente paso, y pasaría esas dos reglas a la cadena. Después viene la insignia de asistencia como un token que no se puede transferir, emitido a la cuenta de la persona al entrar. El detalle está en [docs/solana.md](docs/solana.md).
+
+**¿Y si el servidor miente?** Tiene la única llave, así que podría anotar una entrada que no pasó, igual que quien organiza puede mentir en su propia base. Lo que no puede es cambiar el registro después sin que se note. La dirección de cada registro se deriva del tipo de credencial, del paso y de la cuenta de la persona, así que cualquiera puede recalcularla y buscarla, y la transacción que la creó queda en la historia pública.
 
 ## Evidencia en devnet
 

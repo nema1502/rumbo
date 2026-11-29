@@ -51,7 +51,7 @@ Rumbo is for the people who run the events where a community actually meets: mee
 - **Paid tickets where cards do not work.** In many countries a community cannot charge by card. A ticket paid in USDC (a digital dollar) reaches the organizer in one transaction, with a 2.5 percent platform fee split in the same step. Today this runs on devnet, Solana's practice network, with test USDC, so no real money moves yet. Paid tickets do not go through the Google sign-in.
 - **In the community's language.** The whole app is in English and Spanish from day one.
 - **Already have your list somewhere else?** Import your attendee list from Luma and keep going.
-- **Connect it to your own tools.** Rumbo has an API and an MCP server (a way for AI assistants to work with your event), free for your own events. If you do not code, you can ignore it.
+- **Connect it to your own tools.** Rumbo has an API and an MCP server (a way for software assistants and agents to work with your event), free for your own events. If you do not code, you can ignore it.
 
 ## What it solves
 
@@ -88,6 +88,8 @@ Every record is a 1-byte account derived from the server key, set up with `alloc
 
 Every transaction that records something carries a readable memo and touches the type registry, so the whole history of a type is listed in the explorer, on the registry address. Right after the registry, a second transaction creates its two counters, with the memo `rumbo|count`. The only transaction without a memo is the setup before a purchase, which opens the token accounts that are missing and does not touch the registry.
 
+**What it costs.** Measured on devnet: a free sign-up is one transaction with 5 instructions, an entry has 6 and a redemption has 4. Each one costs the server about 0.00066 SOL, which is the rent of a 1-byte account (655,320 lamports) plus the 5,000-lamport fee. An event of 100 people who sign up, check in and redeem twice comes to about 0.26 SOL. That rent stays locked: without a program there is no way to close those accounts.
+
 ```
 attendee phone              server                          Solana devnet
 ---------------        ---------------------        --------------------------------------
@@ -98,6 +100,8 @@ attendee phone              server                          Solana devnet
 ```
 
 Two honest limits. The server checks the capacity and the rule "check in before redeeming" before it sends the transaction. The network enforces the "once", not those two rules. And there is no custom program yet: it is the next step, and it would move those two rules on-chain. After that comes the attendance badge as a token that cannot be transferred, issued to the person's wallet at check-in. The details are in [docs/solana.md](docs/solana.md).
+
+**What if the server misbehaves?** It holds the only key, so it could record an entry that never happened, the same way any organizer could lie in their own database. What it cannot do is change the record quietly afterwards. The address of every record is derived from the credential type, the step and the person's account, so anyone can recompute it and look it up, and the transaction that created it stays in the public history.
 
 ## Evidence on devnet
 
