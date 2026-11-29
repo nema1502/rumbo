@@ -14,6 +14,7 @@ import { getOrCreateOrganizerKey } from "@/server/panel.ts";
 import { rememberPanelKey } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
 import { readDeployInfo } from "@/server/stellar.ts";
+import { solanaEnabled } from "@/server/solana/index.ts";
 
 const FIELDS = ["nombre", "cuando", "ciudad", "lugar", "organiza", "cupo"] as const;
 
@@ -44,7 +45,8 @@ export async function crearBorrador(formData: FormData): Promise<void> {
     // En la red de prueba, los pagos van a la cuenta de quien organiza del despliegue de muestra.
     let organizerAccount: string | null = null;
     try {
-      organizerAccount = readDeployInfo()?.accounts.organizer ?? null;
+      // En Solana no hay despliegue de muestra: cobra la tesorería (SOLANA_TREASURY).
+      organizerAccount = solanaEnabled() ? null : (readDeployInfo()?.accounts.organizer ?? null);
     } catch {
       organizerAccount = null;
     }
