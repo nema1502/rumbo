@@ -24,6 +24,7 @@ import {
   STOCK_EXCEEDED,
   SYNC_BATCH_SIZE,
   decideVerdict,
+  estacionDeOpcion,
   whoIs,
   type DoorMatch,
   type LocalUsage,
@@ -46,6 +47,8 @@ import { ResumenStand } from "./ResumenStand.tsx";
 import { Veredicto } from "./Veredicto.tsx";
 
 const SCANNER_ID_KEY = "rumbo.escaner";
+/** Qué canje se eligió entregar la última vez en cada mesa de cada evento, para al volver a abrir quedar en el elegido. */
+const MESA_CLAVE = "rumbo.escaner.mesa";
 /** Cada cuánto se intenta vaciar la cola cuando hay red. */
 const SYNC_EVERY_MS = 5000;
 /** Cada cuánto se vuelve a pedir la foto del evento aunque no haya nada pendiente (lo que registraron otros puestos). */
@@ -89,6 +92,25 @@ function vibrar(kind: Verdict["kind"]): void {
     navigator.vibrate(kind === "ok" ? 80 : kind === "already" ? [60, 60, 60] : [40, 40, 40, 40, 40]);
   } catch {
     /* sin vibración */
+  }
+}
+
+/** El canje elegido la última vez en esa mesa de ese evento, para al volver a abrir el puesto quedar en él. */
+function leerOpcion(eventId: string, mesaId: string): string | null {
+  try {
+    const todo = JSON.parse(localStorage.getItem(MESA_CLAVE) ?? "{}") as Record<string, Record<string, string>>;
+    return todo[eventId]?.[mesaId] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarOpcion(eventId: string, mesaId: string, opcionId: string): void {
+  try {
+    const todo = JSON.parse(localStorage.getItem(MESA_CLAVE) ?? "{}") as Record<string, Record<string, string>>;
+    localStorage.setItem(MESA_CLAVE, JSON.stringify({ ...todo, [eventId]: { ...(todo[eventId] ?? {}), [mesaId]: opcionId } }));
+  } catch {
+    /* sin localStorage, la próxima vez arranca con la primera */
   }
 }
 
@@ -147,13 +169,16 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   const sincronizandoRef = useRef(false);
   const procesandoRef = useRef(false);
   // Conserva el QR y la hora que se verificaron, no lo que la cámara vea al confirmar.
-  const canjePendienteRef = useRef<{ verification: QrVerification; qr: string; at: number; eventId: string; stationId: string } | null>(null);
+  const canjePendienteRef = useRef<{ verification: QrVerification; qr: string; at: number; eventId: string; stationId: string; opcionId: string | null } | null>(null);
   const ultimaLecturaRef = useRef<{ texto: string; at: number } | null>(null);
   const ultimoRefreshRef = useRef(0);
   /** La foto fresca que pide una lectura: una sola en vuelo por puesto y no más de una cada pocos segundos. */
   const frenoRefrescoRef = useRef(readRefreshGate());
   /** Tras un "ya no vale" del servidor no se vuelve a intentar solo: reintentar cada cinco segundos con una sesión muerta no sirve de nada. */
   const detenidoRef = useRef(false);
+  /** Qué canje de la mesa se entrega ahora (el selector). Las lecturas leen eleccionRef, no el estado, para no quedar viejas dentro de su callback. */
+  const [eleccion, setEleccion] = useState<string | null>(null);
+  const eleccionRef = useRef<string | null>(null);
 
   const puedeSincronizar = online && !simularOffline;
   enLineaRef.current = puedeSincronizar;
@@ -179,6 +204,16 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       claveRef.current = clave;
       sesionRef.current = nueva;
       setSesion(nueva);
+      if (nueva.snapshot.station.kind === "mesa") {
+        const mesa = nueva.snapshot.station;
+        const guardada = leerOpcion(nueva.snapshot.event.id, mesa.id);
+        const opcionId = mesa.options?.some((o) => o.id === guardada) ? guardada : mesa.options?.[0]?.id ?? null;
+        eleccionRef.current = opcionId;
+        setEleccion(opcionId);
+      } else {
+        eleccionRef.current = null;
+        setEleccion(null);
+      }
       await refrescarLocal();
       return true;
     },
@@ -407,13 +442,13 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
     setFase("elegir");
   }
 
-  /** Una sola vía de escritura para el canje normal y el confirmado antes de la entrada. */
-  const registrarLectura = useCallback(async (s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }>, qr: string, at: number) => {
+  /** Una sola vía de escritura para el canje normal y el confirmado antes de la entrada. `stationId` es el id del puesto con que se registró en la cola: la mesa, no el canje elegido de ella. */
+  const registrarLectura = useCallback(async (s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }>, qr: string, at: number, stationId: string = s.snapshot.station.id) => {
     const c = colaRef.current;
     if (!c) return;
     await c.add(nuevaEntrada({
       eventId: s.snapshot.event.id,
-      stationId: s.snapshot.station.id,
+      stationId,
       code: s.code,
       token: s.token,
       action: resultado.action,
@@ -455,7 +490,9 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
         // En una mesa de canje, un pase que no trae el beneficio puede haberlo ganado hace un rato (el premio
         // de la ruta), o su entrada puede estar llegando desde la puerta: se mira una sola vez antes del aviso.
         const previo = verification.ok ? (await c.usage(snapshot.event.id)).get(verification.passId) : undefined;
-        const faltaAlgo = !pass || (snapshot.station.kind === "benefit" && (!pass.benefits.includes(snapshot.station.id) || !(pass.checkedInAt ?? previo?.checkedInAt)));
+        // En una mesa entera, cualquiera de sus canjes: el selector elige cuál se entrega.
+        const canjeIds = snapshot.station.kind === "mesa" ? (snapshot.station.options ?? []).map((o) => o.id) : snapshot.station.kind === "benefit" ? [snapshot.station.id] : [];
+        const faltaAlgo = !pass || (canjeIds.length > 0 && (!canjeIds.some((id) => pass?.benefits.includes(id)) || !(pass.checkedInAt ?? previo?.checkedInAt)));
         if (verification.ok && faltaAlgo && snapshot.station.kind !== "stand" && enLineaRef.current) {
           // Un pase que no estaba al abrir el puesto: con red, se pide la foto fresca una vez, con poco
           // tiempo de espera. Si no llega, se decide con lo que hay (en la puerta alcanza la firma). Con el freno,
@@ -477,25 +514,33 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
         }
         // Si se cerró o cambió el puesto durante la lectura, no se registra en otra sesión.
         if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
-        const station = snapshot.station;
+        // Con la elección actual: en una mesa entera, el puesto de canje del canje que se está entregando (su
+        // nombre en grande arriba); en la puerta y en un puesto de canje, el mismo de la foto. El veredicto y el
+        // registro se deciden igual que siempre; en la cola el puesto es la mesa, porque su código abre juntos
+        // los canjes de ella, y el canje viaja con el id del beneficio elegido.
+        const cruda = snapshot.station;
+        const station = cruda.kind === "mesa" ? estacionDeOpcion(cruda, eleccionRef.current) : cruda;
+        if (!station) return;
+        const opcionDeMesa = cruda.kind === "mesa" ? (cruda.options ?? []).find((o) => o.id === station.id)?.stock ?? null : undefined;
+        const foto = station === cruda ? snapshot : { ...snapshot, station, stock: opcionDeMesa };
         const local = verification.ok ? (await c.usage(snapshot.event.id)).get(verification.passId) : undefined;
         let resultado = decideVerdict(verification, station, pass, local);
-        const pendiente = canjeSinEntrada(verification, snapshot, local);
+        const pendiente = canjeSinEntrada(verification, foto, local);
         if (pendiente?.kind === "already") resultado = pendiente;
-        else if (pendiente?.kind === "ok") canjePendienteRef.current = { verification, qr: limpio, at, eventId: snapshot.event.id, stationId: station.id };
+        else if (pendiente?.kind === "ok") canjePendienteRef.current = { verification, qr: limpio, at, eventId: snapshot.event.id, stationId: cruda.id, opcionId: station.id };
         // Un beneficio con tope (150 poleras): quedan las que el servidor contaba al abrir menos las que este
         // escáner ya entregó sin subir. Si no queda ninguna, no corresponde, y no se anota nada.
-        if (resultado.kind === "ok" && station.kind === "benefit" && snapshot.stock) {
-          const usos = await c.usage(snapshot.event.id);
+        if (resultado.kind === "ok" && station.kind === "benefit" && foto.stock) {
+          const usos = await c.usage(foto.event.id);
           let propios = 0;
-          for (const [id, uso] of usos) if (uso.redeemed[station.id] && !snapshot.passes.find((p) => p.id === id)?.redeemed[station.id]) propios++;
-          const quedan = Math.max(0, snapshot.stock.left - propios);
+          for (const [id, uso] of usos) if (uso.redeemed[station.id] && !foto.passes.find((p) => p.id === id)?.redeemed[station.id]) propios++;
+          const quedan = Math.max(0, foto.stock.left - propios);
           resultado =
             quedan === 0
               ? { kind: "no", reason: "sold_out", passId: resultado.passId, name: resultado.name, credential: resultado.credential, team: resultado.team, diet: null }
               : { ...resultado, left: quedan - 1 };
         }
-        if (resultado.kind === "ok") await registrarLectura({ ...s, snapshot }, resultado, limpio, at);
+        if (resultado.kind === "ok") await registrarLectura({ ...s, snapshot: foto }, resultado, limpio, at, cruda.id);
         vibrar(resultado.kind);
         setVeredicto(resultado);
       } finally {
@@ -516,15 +561,25 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       // Si la foto se renovó mientras tanto, se revalida con la de ahora en vez de ignorar el toque.
       s = sesionRef.current;
       if (canjePendienteRef.current !== lectura || !s || s.snapshot.event.id !== lectura.eventId || s.snapshot.station.id !== lectura.stationId) return;
-      // Revalida inclusión, cupo y uso con la foto actual; nunca confirma un beneficio ahora limitado.
-      if (s.snapshot.station.kind !== "benefit" || s.snapshot.stock !== null) {
+      // Revalida inclusión, tope y uso con la foto actual y la opción de la lectura (incluso si el selector cambió
+      // mientras tanto); nunca confirma un canje ahora limitado.
+      const crudaConfirmar = s.snapshot.station;
+      const stationConfirmar = crudaConfirmar.kind === "mesa" ? estacionDeOpcion(crudaConfirmar, lectura.opcionId) : crudaConfirmar.kind === "benefit" ? crudaConfirmar : null;
+      if (!stationConfirmar) {
         canjePendienteRef.current = null;
         setVeredicto(null);
         return;
       }
-      const pass = s.snapshot.passes.find((p) => lectura.verification.ok && p.id === lectura.verification.passId);
-      const resultado = canjeSinEntrada(lectura.verification, s.snapshot, local) ?? decideVerdict(lectura.verification, s.snapshot.station, pass, local);
-      if (resultado.kind === "ok") await registrarLectura(s, resultado, lectura.qr, lectura.at);
+      const stockConfirmar = crudaConfirmar.kind === "mesa" ? (crudaConfirmar.options ?? []).find((o) => o.id === stationConfirmar.id)?.stock ?? null : s.snapshot.stock ?? null;
+      const fotoConfirmar = stationConfirmar === crudaConfirmar ? s.snapshot : { ...s.snapshot, station: stationConfirmar, stock: stockConfirmar };
+      if (stationConfirmar.kind !== "benefit" || fotoConfirmar.stock !== null) {
+        canjePendienteRef.current = null;
+        setVeredicto(null);
+        return;
+      }
+      const pass = fotoConfirmar.passes.find((p) => lectura.verification.ok && p.id === lectura.verification.passId);
+      const resultado = canjeSinEntrada(lectura.verification, fotoConfirmar, local) ?? decideVerdict(lectura.verification, stationConfirmar, pass, local);
+      if (resultado.kind === "ok") await registrarLectura({ ...s, snapshot: fotoConfirmar }, resultado, lectura.qr, lectura.at, s.snapshot.station.id);
       canjePendienteRef.current = null;
       vibrar(resultado.kind);
       setVeredicto(resultado);
@@ -643,10 +698,14 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   }
 
   const { snapshot } = sesion;
-  const puesto = snapshot.station;
+  // En una mesa entera, el puesto en pantalla es el del canje elegido en el selector (su nombre en grande:
+  // lo que se está entregando ahora). La mesa queda como el lugar, debajo.
+  const mesaCruda = snapshot.station.kind === "mesa" ? snapshot.station : null;
+  const puesto = (mesaCruda && estacionDeOpcion(mesaCruda, eleccion)) ?? snapshot.station;
   const sinCamara = camara !== "ok";
   const escribiendo = modoTexto || sinCamara;
-  const sobreTope = puesto.kind === "benefit" && (topePasado || (snapshot.stock?.over ?? 0) > 0);
+  const stockElegida = mesaCruda ? (mesaCruda.options ?? []).find((o) => o.id === puesto.id)?.stock ?? null : (snapshot.stock ?? null);
+  const sobreTope = puesto.kind === "benefit" && (topePasado || (stockElegida?.over ?? 0) > 0);
 
   return (
     <section className="pantalla esc-pantalla">
@@ -677,6 +736,25 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
           </Aviso>
         )}
         {sobreTope && <Aviso tono="alerta">{t("kit.escaner.topePasado", { beneficio: puesto.name })}</Aviso>}
+        {mesaCruda && (
+          <Campo id="esc-mesa-opcion" etiqueta={t("escaner.mesaEntrega")} className="esc-campo-mesa">
+            <select
+              id="esc-mesa-opcion"
+              value={eleccion ?? ""}
+              onChange={(e) => {
+                eleccionRef.current = e.target.value;
+                setEleccion(e.target.value);
+                guardarOpcion(sesionRef.current?.snapshot.event.id ?? snapshot.event.id, mesaCruda.id, e.target.value);
+              }}
+            >
+              {(mesaCruda.options ?? []).map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+          </Campo>
+        )}
         {puertaManual && puesto.kind === "gate" ? (
           <Manual
             token={sesion.token ?? ""}

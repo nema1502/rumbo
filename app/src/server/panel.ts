@@ -77,27 +77,29 @@ export async function verifyOrganizerKey(eventId: string, key: string | null | u
 // los pasa a cada voluntario; el escáner abre el puesto con el suyo (src/server/escaner.ts usa
 // resolveStationCode) y recibe la clave pública del evento para verificar las credenciales sin red.
 
-export type StationKind = "gate" | "benefit" | "stand";
+export type StationKind = "gate" | "benefit" | "stand" | "mesa";
 
 export interface StationCode {
   /** Doce letras y números, sin guiones. La interfaz lo muestra como "ABCD-EFGH-JKLM" (src/lib/station-code.ts). */
   code: string;
   eventId: string;
   kind: StationKind;
-  /** El beneficio que se canjea en el puesto, o null si es la puerta o un stand. */
+  /** El beneficio que se canjea en el puesto, o null si es la puerta, un stand o una mesa entera. */
   benefitId: string | null;
   /** El stand de quien auspicia, si el puesto es un stand (src/server/stands.ts). */
   standId: string | null;
+  /** La mesa que comparten los canjes, si el código abre una mesa entera (un código para los que tienen la misma mesa). */
+  mesa: string | null;
   createdAt: string;
 }
 
 /** Un código de puesto con cómo se llama y dónde está, para mostrarlo. */
 export interface PanelStation extends StationCode {
-  /** El nombre del beneficio; null para la puerta (la interfaz pone "Puerta") y para un stand. */
+  /** El nombre del beneficio; null para la puerta (la interfaz pone "Puerta") y para un stand. En una mesa entera, los nombres de los canjes que abre. */
   benefitName: string | null;
   /** El nombre de quien auspicia, si el puesto es un stand. */
   standName: string | null;
-  /** Dónde se canjea, si el beneficio lo dice ("Mesa del almuerzo"). */
+  /** Dónde se canjea: la mesa que el beneficio dijo, o la mesa entera si el código abre sus canjes juntos. */
   station: string | null;
 }
 
@@ -115,6 +117,8 @@ export interface StationAccess {
   benefit: Benefit | null;
   /** El stand, si el código es de un stand; si no, null. */
   stand: StationStand | null;
+  /** Los canjes que abre el código de una mesa entera (los que tienen la misma mesa); vacío en los demás códigos. */
+  mesaBenefits: Benefit[];
   /** El catálogo entero del evento, para que el escáner sepa qué puede ver en una credencial. */
   benefits: Benefit[];
   /** La clave pública del evento en base64url: con ella el escáner verifica los QR sin red (la privada no sale del servidor). */
@@ -127,6 +131,7 @@ const rowToStation = (row: Record<string, unknown>): StationCode => ({
   kind: String(row.kind) as StationKind,
   benefitId: row.benefit_id === null || row.benefit_id === undefined ? null : String(row.benefit_id),
   standId: row.stand_id === null || row.stand_id === undefined ? null : String(row.stand_id),
+  mesa: row.mesa === null || row.mesa === undefined ? null : String(row.mesa),
   createdAt: String(row.created_at),
 });
 
@@ -143,28 +148,37 @@ export async function listStationCodes(eventId: string): Promise<StationCode[]> 
   return rows.map(rowToStation);
 }
 
-/** Los códigos de puesto del evento, uno para la puerta, uno por beneficio y uno por stand. Crea los que falten. */
+/** Los códigos de puesto del evento: uno para la puerta, uno por canje, uno por stand y uno por mesa compartida. Crea los que falten. */
 export async function ensureStationCodes(event: EventRecord, repo: Repo = getRepo()): Promise<StationCode[]> {
   const db = getDb();
   const existing = await listStationCodes(event.id);
   // ON CONFLICT: si dos pedidos abren el panel a la vez, el segundo no choca con el código que ya creó el primero.
-  const insert = async (kind: StationKind, benefitId: string | null, standId: string | null) =>
-    db.run("INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", [
+  const insert = async (kind: StationKind, benefitId: string | null, standId: string | null, mesa: string | null = null) =>
+    db.run("INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", [
       await newStationCode(db),
       event.id,
       kind,
       benefitId,
       standId,
+      mesa,
       now(),
     ]);
   if (!existing.some((c) => c.kind === "gate")) await insert("gate", null, null);
-  for (const benefit of await repo.listBenefits(event.id)) {
+  const benefits = await repo.listBenefits(event.id);
+  for (const benefit of benefits) {
     if (!existing.some((c) => c.kind === "benefit" && c.benefitId === benefit.id)) await insert("benefit", benefit.id, null);
   }
   // Los stands (src/server/stands.ts) viven en su propia tabla: acá solo se lee el id.
   const stands = await db.all("SELECT id FROM stands WHERE event_id = ? ORDER BY sort_order, created_at", [event.id]);
   for (const stand of stands) {
     if (!existing.some((c) => c.kind === "stand" && c.standId === stand.id)) await insert("stand", null, String(stand.id));
+  }
+  // Una mesa que comparten dos o más canjes abre con un solo código, y el escáner elige qué se entrega. Los
+  // códigos por canje quedan: los que ya repartieron las fichas con el de antes siguen valiendo.
+  const mesas = [...new Set(benefits.map((b) => b.station).filter((m): m is string => Boolean(m)))];
+  for (const mesa of mesas) {
+    if (benefits.filter((b) => b.station === mesa).length < 2) continue;
+    if (!existing.some((c) => c.kind === "mesa" && c.mesa === mesa)) await insert("mesa", null, null, mesa);
   }
   return listStationCodes(event.id);
 }
@@ -183,7 +197,7 @@ export async function regenerateStationCode(event: EventRecord, input: string, r
   const old = rowToStation(row);
   await db.run("DELETE FROM station_codes WHERE code = ? AND event_id = ?", [code, event.id]);
   const fresh = await ensureStationCodes(event, repo);
-  return fresh.find((c) => c.kind === old.kind && c.benefitId === old.benefitId && c.standId === old.standId) ?? null;
+  return fresh.find((c) => c.kind === old.kind && c.benefitId === old.benefitId && c.standId === old.standId && c.mesa === old.mesa) ?? null;
 }
 
 /** Para el escáner: a qué evento y puesto corresponde lo que escribió el voluntario, o null. */
@@ -206,7 +220,10 @@ export async function resolveStationCode(input: string, repo: Repo = getRepo()):
     if (!standRow) return null;
     stand = { id: String(standRow.id), name: String(standRow.name), logoUrl: localLogoOrNull(standRow.logo_url) };
   }
-  return { event, kind: station.kind, benefit, stand, benefits, publicKey: bytesToBase64url(await getEventPublicKey(event.id)) };
+  // Una mesa entera abre sus canjes juntos: si ya no queda ninguno con esa mesa, el código se cierra.
+  const mesaBenefits = station.kind === "mesa" ? benefits.filter((b) => b.station === station.mesa) : [];
+  if (station.kind === "mesa" && mesaBenefits.length === 0) return null;
+  return { event, kind: station.kind, benefit, stand, mesaBenefits, benefits, publicKey: bytesToBase64url(await getEventPublicKey(event.id)) };
 }
 
 // ---------- El estado del panel ----------
@@ -461,7 +478,9 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   const standNames = new Map((await getDb().all("SELECT id, name FROM stands WHERE event_id = ?", [event.id])).map((s) => [String(s.id), String(s.name)]));
   const stations: PanelStation[] = (await listStationCodes(event.id)).map((c) => {
     const benefit = c.benefitId ? benefitById.get(c.benefitId) : undefined;
-    return { ...c, benefitName: benefit?.name ?? null, standName: c.standId ? (standNames.get(c.standId) ?? null) : null, station: benefit?.station ?? null };
+    // En una mesa entera, el panel le pone los nombres de los canjes que abre al código (y la mesa como dónde).
+    const nombresDeMesa = c.kind === "mesa" ? benefits.filter((b) => b.station === c.mesa).map((b) => b.name).join(", ") : null;
+    return { ...c, benefitName: c.kind === "mesa" ? nombresDeMesa : (benefit?.name ?? null), standName: c.standId ? (standNames.get(c.standId) ?? null) : null, station: c.kind === "mesa" ? (c.mesa ?? null) : (benefit?.station ?? null) };
   });
 
   // "de 200 lugares": el cupo de la base, o el del contrato si es menor (se recuerda un minuto, no se lee en cada pedido).
