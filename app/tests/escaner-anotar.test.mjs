@@ -189,7 +189,8 @@ test("anotar rechaza lo mismo que el sync y no escribe nada: otro puesto, un can
     ["la puerta no anota canjes", d.tokenPuerta, { ...base, action: "redeem", benefitId: d.lunch.id }, "fuera del puesto"],
     ["sin QR y sin marcar a mano", d.tokenPuerta, { ...base, qr: undefined }, UNVERIFIED_READ],
     ["el QR de otro pase", d.tokenPuerta, { ...base, qr: await qrImpreso(d.event.id, otro.id) }, UNVERIFIED_READ],
-    ["un QR que no cierra", d.tokenPuerta, { ...base, qr: `${qr.slice(0, -2)}AA` }, UNVERIFIED_READ],
+    // Cambia un carácter de la firma por otro distinto: con "AA" al final, el QR a veces quedaba igual al real.
+    ["un QR que no cierra", d.tokenPuerta, { ...base, qr: (() => { const i = qr.length - 20; return qr.slice(0, i) + (qr[i] === "A" ? "B" : "A") + qr.slice(i + 1); })() }, UNVERIFIED_READ],
     ["a mano, un pase sin activar", d.tokenPuerta, { ...base, passId: pendiente.id, qr: undefined, via: "manual" }, UNKNOWN_PASS],
     ["a mano, un pase de otro evento", d.tokenPuerta, { ...base, passId: deOtroEvento.id, qr: undefined, via: "manual" }, UNKNOWN_PASS],
     ["una hora de hace una semana", d.tokenPuerta, { ...base, scannedAt: new Date(Date.now() - 7 * 86400_000).toISOString() }, "hora de la lectura fuera de rango"],
@@ -240,6 +241,101 @@ test("anotar pide lo mismo que el sync para entrar: un cuerpo mal armado es 400,
   assert.deepEqual((await llamar("anotar", { code: d.puerta, item }, "181.1.1.1")).cuerpo, { clientId: "f-1", status: "noted", error: null });
   assert.equal((await repo.listCheckIns(d.event.id)).length, 1);
 });
+
+/** Lo guardado de varios eventos (entradas y canjes), para comparar antes y después. */
+async function loGuardado(eventIds) {
+  return {
+    entradas: await Promise.all(eventIds.map((id) => repo.listCheckIns(id))),
+    canjes: await Promise.all(eventIds.map((id) => repo.listRedemptions(id))),
+  };
+}
+
+test("anotar rechaza con el mismo error que el sync: pase sin cuenta, evento sin contrato, pase desconocido, ficha de otro evento, entrada a mano desde la mesa, visita en la puerta; nada escrito y nada a la cadena", async (t) => {
+  const red = await enCadena(t, "stellar");
+  const d = await evento(red.contrato);
+  const ajeno = await evento(red.contrato);
+  const sinContrato = await evento(null);
+  const { pass } = await paseDePrueba(repo, d, { name: "Ana" });
+  const sinCuenta = await repo.updatePass((await paseDePrueba(repo, d, { name: "Sin cuenta" })).pass.id, { account: null });
+  const { pass: deSinContrato } = await paseDePrueba(repo, sinContrato, { name: "Sin contrato" });
+  const base = { action: "checkin", passId: pass.id, benefitId: null, scannedAt: ahora(), scannerId: "celu-puerta", via: "manual" };
+
+  const casos = [
+    ["un pase sin cuenta", d.tokenPuerta, { ...base, passId: sinCuenta.id }],
+    ["un evento sin contrato", sinContrato.tokenPuerta, { ...base, passId: deSinContrato.id }],
+    ["a mano, un pase que no existe", d.tokenPuerta, { ...base, passId: "ZZZZZZZZ" }],
+    ["a mano, con la ficha de otro evento", ajeno.tokenPuerta, base],
+    ["con la ficha de otro evento y el QR de este", ajeno.tokenPuerta, { ...base, via: undefined, qr: await qrImpreso(d.event.id, pass.id) }],
+    ["una entrada a mano desde la mesa", d.tokenMesa, base],
+    ["una visita en la puerta", d.tokenPuerta, { ...base, action: "visit" }],
+  ].map(([motivo, token, item], i) => [motivo, token, { ...item, clientId: `paridad-${i}` }]);
+
+  const eventos = [d.event.id, ajeno.event.id, sinContrato.event.id];
+  const antes = await loGuardado(eventos);
+  for (const [motivo, token, item] of casos) {
+    const anotada = await llamar("anotar", { token, item });
+    assert.equal(anotada.status, 200, motivo);
+    assert.equal(anotada.cuerpo.status, "rejected", motivo);
+    const sync = await llamar("sync", { token, snapshot: false, items: [item] });
+    assert.equal(sync.status, 200, motivo);
+    const [r] = sync.cuerpo.results;
+    assert.equal(r.status, "rejected", motivo);
+    assert.ok(anotada.cuerpo.error, motivo);
+    assert.deepEqual(anotada.cuerpo, { clientId: item.clientId, status: "rejected", error: r.error }, `${motivo}: el mismo error que el sync`);
+  }
+  assert.deepEqual(await loGuardado(eventos), antes, "ninguna entrada ni canje nuevo o tocado");
+  assert.equal((await repo.getPass(pass.id)).status, "active");
+  assert.equal(red.capa.llamadas.length, 0, "nada fue a la cadena");
+});
+
+test("un clientId ya anotado no se puede reusar en otro evento ni para otro pase: clientId de otro registro, y la fila original queda igual", async (t) => {
+  const red = await enCadena(t, "stellar");
+  const d = await evento(red.contrato);
+  const ajeno = await evento(red.contrato);
+  const { pass } = await paseDePrueba(repo, d, { name: "Ana" });
+  const { pass: otro } = await paseDePrueba(repo, d, { name: "Beto" });
+  const { pass: deOtroEvento } = await paseDePrueba(repo, ajeno, { name: "Ajena" });
+  const item = { clientId: "compartido", action: "checkin", passId: pass.id, benefitId: null, scannedAt: ahora(), scannerId: "celu-puerta", via: "manual" };
+  assert.equal((await llamar("anotar", { token: d.tokenPuerta, item })).cuerpo.status, "noted");
+  const antes = await loGuardado([d.event.id, ajeno.event.id]);
+  assert.equal(antes.entradas[0].length, 1);
+
+  const casos = [
+    ["en otro evento", ajeno.tokenPuerta, { ...item, passId: deOtroEvento.id }],
+    ["para otro pase del mismo evento", d.tokenPuerta, { ...item, passId: otro.id }],
+  ];
+  for (const [motivo, token, reusado] of casos) {
+    assert.deepEqual(await llamar("anotar", { token, item: reusado }), { status: 200, cuerpo: { clientId: "compartido", status: "rejected", error: "clientId de otro registro" } }, motivo);
+  }
+  assert.deepEqual(await loGuardado([d.event.id, ajeno.event.id]), antes, "la fila original, idéntica");
+  assert.deepEqual(await repo.listCheckInsForPass(otro.id), []);
+  assert.deepEqual(await repo.listCheckInsForPass(deOtroEvento.id), []);
+  assert.equal(red.capa.llamadas.length, 0);
+});
+
+for (const cadena of ["stellar", "solana"]) {
+  test(`${cadena}: anotar con la ficha, anotar con el código y el sync, a la vez y con el mismo clientId, dejan una sola fila sincronizada y una sola llamada a la cadena (diez veces)`, async (t) => {
+    const red = await enCadena(t, cadena);
+    const d = await evento(red.contrato);
+    for (let i = 0; i < 10; i++) {
+      const { pass } = await paseDePrueba(repo, d, { name: `Persona ${i}` });
+      const item = { clientId: `a-la-vez-${cadena}-${i}`, action: "checkin", passId: pass.id, benefitId: null, scannedAt: ahora(), scannerId: "celu-puerta", qr: await qrImpreso(d.event.id, pass.id) };
+      const llamadasAntes = red.capa.llamadas.length;
+      const [conFicha, sync, conCodigo] = await Promise.all([
+        llamar("anotar", { token: d.tokenPuerta, item }),
+        llamar("sync", { token: d.tokenPuerta, snapshot: false, items: [item] }),
+        llamar("anotar", { code: d.puerta, item }, "181.2.2.2"),
+      ]);
+      assert.deepEqual(conFicha.cuerpo, { clientId: item.clientId, status: "noted", error: null }, `vuelta ${i}`);
+      assert.deepEqual(conCodigo.cuerpo, { clientId: item.clientId, status: "noted", error: null }, `vuelta ${i}`);
+      assert.deepEqual([sync.cuerpo.results[0].status, sync.cuerpo.results[0].error], ["synced", null], `vuelta ${i}`);
+      const filas = await repo.listCheckInsForPass(pass.id);
+      assert.equal(filas.length, 1, `vuelta ${i}: una sola fila`);
+      assert.deepEqual([filas[0].clientId, filas[0].synced, filas[0].duplicate, filas[0].txHash], [item.clientId, true, false, sync.cuerpo.results[0].txHash], `vuelta ${i}`);
+      assert.equal(red.capa.llamadas.length - llamadasAntes, 1, `vuelta ${i}: una sola llamada a la cadena`);
+    }
+  });
+}
 
 process.on("exit", () => {
   if (chainAntes === undefined) delete process.env.RUMBO_CHAIN;
