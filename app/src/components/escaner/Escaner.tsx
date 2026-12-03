@@ -55,6 +55,8 @@ const REFRESH_EVERY_MS = 60000;
 /** En un stand se mira más seguido, para enterarse enseguida de quién aceptó compartir su contacto. */
 const STAND_REFRESH_EVERY_MS = 10000;
 /** Dos lecturas iguales de la cámara dentro de este tiempo son la misma credencial frente al lente. */
+/** Cuánto espera abrir un puesto a que baje la librería de respaldo de firmas antes de seguir sin ella. */
+const RESPALDO_ESPERA_MS = 5000;
 const SAME_READ_MS = 4000;
 
 type Fase = "cargando" | "elegir" | "escanear";
@@ -182,8 +184,9 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       } catch {
         return false;
       }
-      // Incluso en Chrome con Ed25519 nativo: bajar el respaldo mientras todavía hay señal.
-      await prepararRespaldoEd25519();
+      // Incluso en Chrome con Ed25519 nativo: bajar el respaldo mientras todavía hay señal. Con señal mala la
+      // descarga puede tardar: se espera hasta RESPALDO_ESPERA_MS y el puesto abre igual, mientras sigue bajando.
+      await prepararRespaldoEd25519(RESPALDO_ESPERA_MS);
       registrarServiceWorker();
       claveRef.current = clave;
       sesionRef.current = nueva;

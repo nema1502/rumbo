@@ -110,6 +110,7 @@ test("warm: excluye APIs, credenciales en fragmentos y orígenes ajenos; conserv
 
 test("al abrir prepara el respaldo antes de escanear y vuelve a calentar sus chunks", async () => {
   const codigo = await fuente("Escaner");
-  assert.match(codigo, /await prepararRespaldoEd25519\(\);\s*registrarServiceWorker\(\)/);
+  assert.match(codigo, /await prepararRespaldoEd25519\(RESPALDO_ESPERA_MS\);\s*registrarServiceWorker\(\)/);
+  assert.match(codigo, /const RESPALDO_ESPERA_MS = 5000;/);
   assert.match(codigo, /mantenerPantalla\(\)/);
 });

@@ -53,12 +53,19 @@ async function respaldo(): Promise<typeof import("@noble/ed25519")> {
 }
 
 /** Descarga anticipada al abrir un puesto; no cambia cómo se verifican las firmas ni exige red al restaurar. */
-export async function prepararRespaldoEd25519(): Promise<boolean> {
+export async function prepararRespaldoEd25519(esperaMs = Number.POSITIVE_INFINITY): Promise<boolean> {
+  const descarga = respaldo().then(
+    () => true,
+    () => false, // Sin conexión todavía se puede usar WebCrypto o el respaldo ya cargado.
+  );
+  if (!Number.isFinite(esperaMs)) return descarga;
+  // Con señal mala no frena más de esperaMs; la descarga sigue y la próxima lectura la reusa.
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const tope = new Promise<boolean>((listo) => { reloj = setTimeout(() => listo(false), esperaMs); });
   try {
-    await respaldo();
-    return true;
-  } catch {
-    return false; // Sin conexión todavía se puede usar WebCrypto o el respaldo ya cargado.
+    return await Promise.race([descarga, tope]);
+  } finally {
+    clearTimeout(reloj);
   }
 }
 

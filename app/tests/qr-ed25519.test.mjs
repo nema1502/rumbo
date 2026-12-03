@@ -33,6 +33,8 @@ const verificar = (payload, now = T0, key = keys.publicKey) => verifyQrPayloadIn
 test("prepara el respaldo al abrir y verifica sin pedidos de red, sin cambiar el veredicto", async () => {
   assert.equal(typeof prepararRespaldoEd25519, "function");
   assert.equal(await prepararRespaldoEd25519(), true);
+  // Con tope de espera y la librería a mano, también contesta que quedó lista (y no deja el reloj colgado).
+  assert.equal(await prepararRespaldoEd25519(5000), true);
   const fetchOriginal = globalThis.fetch;
   let pedidos = 0;
   globalThis.fetch = async () => { pedidos++; throw new Error("sin red"); };
