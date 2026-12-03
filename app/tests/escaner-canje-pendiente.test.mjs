@@ -8,6 +8,7 @@ import * as api from "../src/lib/escaner-api.ts";
 import * as pendiente from "../src/lib/escaner-canje-pendiente.ts";
 import * as refresco from "../src/lib/escaner-refresco.ts";
 import { escaner } from "../src/i18n/escaner.ts";
+import * as stationCode from "../src/lib/station-code.ts";
 
 // Ejecuta los componentes reales con hooks y dispositivos controlados, sin cámara, red ni reloj real.
 const require = createRequire(import.meta.url);
@@ -68,7 +69,7 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
     "@/lib/qr-live.ts": { clockOffset: () => 0 },
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
     "@/lib/qr-verify.ts": { importEventKey: qrVerifier?.importEventKey ?? (() => new Uint8Array()), verifyQrPayloadInBrowser: (text, key, at) => track(async () => { verified.push(text); return qrVerifier ? qrVerifier.verifyQrPayloadInBrowser(text, key, at) : verification; }) },
-    "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s },
+    "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s, stationCodesExpired: stationCode.stationCodesExpired },
     "./Camara.tsx": { Camara: "Camara" }, "./Manual.tsx": { Manual: "Manual" },
     "./ResumenStand.tsx": { ResumenStand: "ResumenStand" }, "./Veredicto.tsx": { Veredicto: "Veredicto" },
   });
