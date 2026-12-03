@@ -3,7 +3,7 @@
 // (la clave pública del evento, su puesto y los pases con lo que traen y lo que ya usaron) y la
 // sincronización de la cola: cada entrada y cada canje al contrato, firmados por la cuenta de
 // puerta, con su espejo en la base. Lo usan las rutas de /api/scan.
-import type { ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
+import type { ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanMesaOption, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
 import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, manualScannerId } from "../lib/escaner-api.ts";
 import { earliestIso, isRealIsoDate } from "../lib/fecha-iso.ts";
 import { isValidPassId } from "../lib/qr-codec.ts";
@@ -31,8 +31,9 @@ import {
 // ---------- El puesto y lo que baja el escáner ----------
 
 /**
- * El puesto que abre un código: la puerta, la mesa de su beneficio o el stand de quien auspicia. Un código de mesa
- * o de stand cuyo beneficio o stand no está no cae a la puerta: falla cerrado (resolveStationCode ya lo da por
+ * El puesto que abre un código: la puerta, la mesa de su beneficio o el stand de quien auspicia, o la mesa
+ * entera con sus opciones (los canjes que en el panel tienen la misma mesa). Un código de mesa, de canje o de
+ * stand cuyo beneficio, mesa o stand no está no cae a la puerta: falla cerrado (resolveStationCode ya lo da por
  * inexistente; esto es la última puerta, por si llega igual).
  */
 export function stationOf(access: StationAccess): ScanStation {
@@ -40,11 +41,28 @@ export function stationOf(access: StationAccess): ScanStation {
     if (!access.stand) throw new Error("El código es de un stand que ya no existe");
     return { id: access.stand.id, kind: "stand", name: access.stand.name, place: null };
   }
+  if (access.kind === "mesa") {
+    if (access.mesaBenefits.length === 0) throw new Error("El código es de una mesa sin beneficios");
+    return mesaDeEstacion(access.mesaBenefits);
+  }
   if (access.kind === "benefit") {
     if (!access.benefit) throw new Error("El código es de una mesa cuyo beneficio ya no existe");
     return { id: access.benefit.id, kind: "benefit", name: access.benefit.name, place: access.benefit.station, food: isFoodBenefit(access.benefit) };
   }
   return GATE_STATION;
+}
+
+/** La mesa entera de unos canjes: el selector del escáner elige entre ellos cuál va a entregar. */
+function mesaDeEstacion(benefits: StationAccess["mesaBenefits"]): ScanStation {
+  const mesa = String(benefits[0].station);
+  return {
+    id: mesa,
+    kind: "mesa",
+    name: mesa,
+    place: mesa,
+    food: benefits.some(isFoodBenefit),
+    options: benefits.map((b) => ({ id: b.id, name: b.name, ...(isFoodBenefit(b) ? { food: true } : {}) })),
+  };
 }
 
 // Un puesto de comida (almuerzo, refrigerio, cena: isFoodBenefit, en kit/plantillas.ts) es el único que recibe la
@@ -84,6 +102,7 @@ function toScanEvent(event: EventRecord, stations: ScanStation[]): ScanEvent {
 export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<ScanSnapshot> {
   const event = access.event;
   if (access.kind === "stand" && access.stand) return await buildStandSnapshot(access);
+  if (access.kind === "mesa") return await buildMesaSnapshot(repo, access);
   // Todo por lote: con trescientos pases son las mismas ocho consultas que con diez.
   const [stations, passes, benefitsOf, checkIns, redemptions] = await Promise.all([
     scanStations(repo, event.id),
@@ -144,6 +163,79 @@ export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<
   }
 
   return { event: toScanEvent(event, stations), station, publicKey: access.publicKey, passes: infos, generatedAt: new Date().toISOString(), stock };
+}
+
+/**
+ * La foto de una mesa entera (un código para los canjes que en el panel tienen la misma mesa): baja solo los
+ * canjes de esa mesa — de cada pase, si trae alguno y si ya los canjeó — y la dieta de quien trae un canje de
+ * comida de la mesa (isFoodBenefit), nada de las otras mesas. El escáner elige qué se entrega ahora con el
+ * selector: cada opción (station.options) lleva el tope de su canje, si lo tiene.
+ */
+async function buildMesaSnapshot(repo: Repo, access: StationAccess, ): Promise<ScanSnapshot> {
+  const mesaBenefits = access.mesaBenefits;
+  if (mesaBenefits.length === 0) throw new Error("El código es de una mesa sin beneficios");
+  const event = access.event;
+  // Todo por lote: con trescientos pases son las mismas siete consultas que con diez.
+  const [stations, passes, benefitsOf, checkIns, redemptions] = await Promise.all([
+    scanStations(repo, event.id),
+    repo.listPassesWithPerson(event.id),
+    repo.listPassBenefitsByEvent(event.id),
+    repo.listCheckIns(event.id),
+    repo.listRedemptions(event.id),
+  ]);
+
+  const checkedIn = new Map<string, string>();
+  for (const checkIn of checkIns) {
+    const previous = checkedIn.get(checkIn.passId);
+    if (!previous || checkIn.scannedAt < previous) checkedIn.set(checkIn.passId, checkIn.scannedAt);
+  }
+  const redeemed = new Map<string, Record<string, string>>();
+  for (const redemption of redemptions) {
+    const byBenefit = redeemed.get(redemption.passId) ?? {};
+    const previous = byBenefit[redemption.benefitId];
+    if (!previous || redemption.scannedAt < previous) byBenefit[redemption.benefitId] = redemption.scannedAt;
+    redeemed.set(redemption.passId, byBenefit);
+  }
+
+  const deLaMesa = new Set(mesaBenefits.map((b) => b.id));
+  const deComida = new Set(mesaBenefits.filter(isFoodBenefit).map((b) => b.id));
+  const [types, teams] = await Promise.all([repo.listTicketTypes(event.id), repo.listPassTeams(event.id)]);
+  const kindOfType = new Map(types.map((t) => [t.id, t.credentialKind] as const));
+  const teamOf = new Map(teams.map((t) => [t.passId, t.team.name] as const));
+
+  // De cada pase solo lo que esta mesa necesita: si trae uno de sus canjes y si ya lo canjeó. La dieta solo
+  // baja de quien trae un canje de comida de esta mesa.
+  const infos: ScanPassInfo[] = [];
+  for (const { pass, person } of passes) {
+    if (pass.status === "pending") continue;
+    const trae = (benefitsOf.get(pass.id) ?? []).filter((b) => deLaMesa.has(b.id));
+    const redeemedAll = redeemed.get(pass.id) ?? {};
+    const redeemedHere: Record<string, string> = {};
+    for (const b of trae) if (redeemedAll[b.id]) redeemedHere[b.id] = redeemedAll[b.id];
+    infos.push({
+      id: pass.id,
+      name: person.name,
+      benefits: trae.map((b) => b.id),
+      checkedInAt: pass.checkedInAt ?? checkedIn.get(pass.id) ?? null,
+      redeemed: redeemedHere,
+      credential: kindOfType.get(pass.ticketTypeId) ?? "attendee",
+      team: teamOf.get(pass.id) ?? null,
+      diet: trae.some((b) => deComida.has(b.id)) ? pass.diet : null,
+    });
+  }
+
+  // Cada opción lleva su propio tope (150 poleras): cuántas quedan, según lo que algún escáner ya subió, y
+  // por cuántas se pasó si dos mesas sin red entregaron de más (el tope no se recorta a cero en silencio).
+  const options = mesaBenefits.map((b): ScanMesaOption => {
+    let stock: ScanMesaOption["stock"] = null;
+    if (b.stock != null) {
+      const used = new Set(redemptions.filter((r) => r.benefitId === b.id && !r.duplicate).map((r) => r.passId));
+      stock = { total: b.stock, left: Math.max(0, b.stock - used.size), over: Math.max(0, used.size - b.stock) };
+    }
+    return { id: b.id, name: b.name, ...(isFoodBenefit(b) ? { food: true } : {}), stock };
+  });
+  const station: ScanStation = { ...mesaDeEstacion(mesaBenefits), options };
+  return { event: toScanEvent(event, stations), station, publicKey: access.publicKey, passes: infos, generatedAt: new Date().toISOString(), stock: null };
 }
 
 /**
@@ -233,8 +325,8 @@ async function previousAttempt(row: CheckIn, chain: ScanChain): Promise<"none" |
  * Lleva al contrato lo que el escáner registró, en orden: primero las entradas, después los canjes,
  * cada grupo por hora de lectura. Cada registro es una transacción firmada por la puerta y pagada
  * por la patrocinadora; su espejo queda en la base con el clientId, así reintentar no duplica.
- * Un código de puerta solo registra entradas y el de una mesa solo canjes de su beneficio: lo demás
- * se rechaza.
+ * Un código de puerta solo registra entradas y el de una mesa canjes de su beneficio (o de cualquiera de
+ * sus opciones, si abre una mesa entera): lo demás se rechaza.
  */
 export async function processScanItems(
   repo: Repo,
@@ -256,6 +348,8 @@ export async function processScanItems(
 function belongsToStation(station: ScanStation, item: ScanItem): boolean {
   if (station.kind === "gate") return item.action === "checkin";
   if (station.kind === "stand") return item.action === "visit";
+  // En una mesa entera vale un canje de cualquiera de sus opciones (el escáner elige cuál entrega); nada más.
+  if (station.kind === "mesa") return item.action === "redeem" && item.benefitId !== null && (station.options ?? []).some((o) => o.id === item.benefitId);
   return item.action === "redeem" && item.benefitId === station.id;
 }
 

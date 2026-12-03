@@ -7,6 +7,8 @@ export const escaner = {
     "escaner.titulo": "Escáner",
     "escaner.bajada": "Escribí el código de tu puesto. Te lo da quien organiza, y es uno por puesto.",
     "escaner.puerta": "Puerta",
+    // El selector de una mesa entera: qué canje se entrega ahora.
+    "escaner.mesaEntrega": "Se entrega ahora",
     "escaner.codigo": "Código del puesto",
     "escaner.codigoAyuda": "Doce letras y números, como ABCD-EFGH-JKLM. Quien organiza lo ve en su panel.",
     "escaner.codigoMal": "Ese código no es de ningún puesto.",
@@ -96,6 +98,7 @@ export const escaner = {
     "escaner.titulo": "Scanner",
     "escaner.bajada": "Type the code of your station. The organizer gives you one per station.",
     "escaner.puerta": "Gate",
+    "escaner.mesaEntrega": "Now serving",
     "escaner.codigo": "Station code",
     "escaner.codigoAyuda": "Twelve letters and numbers, like ABCD-EFGH-JKLM. The organizer sees it in their panel.",
     "escaner.codigoMal": "That code does not match any station.",

@@ -9,19 +9,33 @@
 import type { CredentialKind } from "./credential-kinds.ts";
 import type { QrVerification } from "./qr-codec.ts";
 
-export type StationKind = "gate" | "benefit" | "stand";
+export type StationKind = "gate" | "benefit" | "stand" | "mesa";
 
-/** Un puesto: la puerta (check-in), la mesa de un beneficio (canje) o el stand de quien auspicia (visita). */
+/** Un canje que se puede entregar en una mesa, tal como lo muestra el selector del escáner. */
+export interface ScanMesaOption {
+  /** El id del beneficio: el canje que el escáner registra va con este id (items.benefitId). */
+  id: string;
+  /** El nombre del canje: en grande en el escáner mientras es el que se entrega. */
+  name: string;
+  /** Si es comida (isFoodBenefit): desde esa opción se ve la dieta de quien la trae. */
+  food?: boolean;
+  /** El tope del canje (150 poleras): cuántos quedan según el servidor y, si se pasó, por cuántos. Null si no tiene tope. */
+  stock?: { total: number; left: number; over?: number } | null;
+}
+
+/** Un puesto: la puerta (check-in), la mesa de un beneficio (canje), el stand de quien auspicia (visita) o una mesa entera (un código para los canjes que comparten mesa). */
 export interface ScanStation {
-  /** "gate" para la puerta; el id del beneficio para un puesto de canje; el id del stand para un stand. */
+  /** "gate" para la puerta; el id del beneficio para un puesto de canje; el id del stand para un stand; la mesa para una mesa entera. */
   id: string;
   kind: StationKind;
-  /** El nombre del beneficio o de quien auspicia. Para la puerta va vacío: el escáner lo traduce. */
+  /** El nombre del beneficio, de quien auspicia o de la mesa. Para la puerta va vacío: el escáner lo traduce. */
   name: string;
-  /** Dónde está el puesto ("Mesa del almuerzo"), si quien organiza lo dijo. */
+  /** Dónde está el puesto ("Mesa del almuerzo"), si quien organizó lo dijo. */
   place: string | null;
   /** Si es un puesto de comida (almuerzo, refrigerio, cena): ahí se muestra la dieta de cada persona, en grande. */
   food?: boolean;
+  /** Solo en una mesa entera: lo que se puede entregar ahí. El escáner elige con el selector qué se entrega ahora. */
+  options?: ScanMesaOption[];
 }
 
 export const GATE_STATION: ScanStation = { id: "gate", kind: "gate", name: "", place: null };
@@ -257,6 +271,20 @@ export type Verdict =
   | ({ kind: "no"; reason: NoReason; passId: string | null; name: string | null } & VerdictWho);
 
 const NOBODY: VerdictWho = { credential: null, team: null, diet: null };
+
+/**
+ * En una mesa entera (kind "mesa", un código para los canjes que comparten mesa), el puesto de canje que abre
+ * la opción elegida: un puesto de canje normal con el nombre del canje elegido, la mesa como dónde y la
+ * comida (o no) de esa opción. Así el veredicto, la dieta y el tope se deciden igual que siempre, con lo que
+ * el voluntario eligió entregar. Sin elección, la primera. Null si no es una mesa, si no trae opciones o si
+ * la elección no es de esa mesa.
+ */
+export function estacionDeOpcion(mesa: ScanStation, opcionId: string | null | undefined): ScanStation | null {
+  if (mesa.kind !== "mesa" || !mesa.options?.length) return null;
+  const opcion = opcionId === undefined || opcionId === null ? mesa.options[0] : mesa.options.find((o) => o.id === opcionId);
+  if (!opcion) return null;
+  return { id: opcion.id, kind: "benefit", name: opcion.name, place: mesa.place ?? mesa.name, ...(opcion.food ? { food: true } : {}) };
+}
 
 /** Quién es la persona para el veredicto: su credencial, su equipo y, solo en un puesto de comida, su dieta. */
 export function whoIs(pass: ScanPassInfo | undefined, station: ScanStation): VerdictWho {
