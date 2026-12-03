@@ -354,6 +354,9 @@ export function PanelCliente({
             <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/enlaces`} download>
               {t("panel.pases.todosLosEnlaces")}
             </a>
+            <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/credenciales`} target="_blank" rel="noopener">
+              {t("panel.pases.imprimirCredenciales")}
+            </a>
             <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/asistencia`} download>
               {t("kit.panel.asistencia")}
             </a>
