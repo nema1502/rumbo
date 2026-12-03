@@ -129,8 +129,8 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   const [online, setOnline] = useState(true);
   const [simularOffline, setSimularOffline] = useState(false);
   const [fallaRed, setFallaRed] = useState(false);
-  /** El servidor ya no acepta la sesión: el código se cambió o no existe ("cerrado"), o la ficha venció ("vencida"). */
-  const [sesionInvalida, setSesionInvalida] = useState<"cerrado" | "vencida" | null>(null);
+  /** El servidor ya no acepta la sesión: el código se cambió o no existe ("cerrado"), la ficha venció ("vencida") o quien organizó sacó a este celular del puesto ("sacado"). */
+  const [sesionInvalida, setSesionInvalida] = useState<"cerrado" | "vencida" | "sacado" | null>(null);
   const [sincronizando, setSincronizando] = useState(false);
   const [modoTexto, setModoTexto] = useState(false);
   const [textoCredencial, setTextoCredencial] = useState("");
@@ -228,9 +228,10 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       /**
        * Manda un lote con la ficha de sesión de su puesto (o con su código, si es de una versión anterior), y pide la
        * foto si `conFoto`. "cerrado": ese código ya no es de ningún puesto (se cambió, o no existe). "vencida": la
-       * ficha venció y hay que volver a abrir ese puesto con su código; lo suyo espera.
+       * ficha venció y hay que volver a abrir ese puesto con su código; lo suyo espera. "sacado": quien organizó sacó
+       * a este celular del puesto (los demás siguen): acá se borra la foto guardada, sin tocar lo pendiente.
        */
-      const enviar = async (grupo: Pick<GrupoParaSincronizar, "code" | "token">, lote: QueueEntry[], conFoto: boolean): Promise<"ok" | "cerrado" | "vencida"> => {
+      const enviar = async (grupo: Pick<GrupoParaSincronizar, "code" | "token">, lote: QueueEntry[], conFoto: boolean): Promise<"ok" | "cerrado" | "vencida" | "sacado"> => {
         const { status, data } = await postJson<SyncResponse & { error?: string }>(
           "/api/scan/sync",
           {
@@ -240,6 +241,7 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
           },
           SYNC_TIMEOUT_MS,
         );
+        if (status === 401 && data?.error === "session_revoked") return "sacado";
         if (status === 401 && data?.error === "session_expired") return "vencida";
         if (status === 401 || status === 404) return "cerrado";
         if (!data || status !== 200) throw new Error(`HTTP ${status}`);
@@ -272,6 +274,9 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
             // Este puesto ya no se puede sincronizar: se avisa y no se insiste solo. Lo pendiente queda en este
             // celular y sale la próxima vez que se abra este mismo puesto con su código (el nuevo, si se cambió:
             // agruparParaSincronizar lo manda con la sesión del mismo evento y puesto).
+            // Sacado: se borra la foto del evento guardada (que ya no es de fiar), y con ella la ficha;
+            // los registros pendientes de la cola siguen acá y van a salir al abrir el puesto de nuevo.
+            if (estado === "sacado") await c.clearSession();
             setSesionInvalida(estado);
             detenidoRef.current = true;
             break;
@@ -294,8 +299,8 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
               for (const e of grupo.entries) await c.update(e.clientId, { status: "rejected", lastError: "puesto cerrado" });
               break;
             }
-            // La ficha de ese puesto venció: lo suyo espera a que se vuelva a abrir ese puesto.
-            if (estado === "vencida") break;
+            // La ficha de ese puesto venció (o lo sacaron): lo suyo espera a que se vuelva a abrir ese puesto.
+            if (estado === "vencida" || estado === "sacado") break;
             pendientes = (await listos()).find((g) => g.code === grupo.code)?.entries ?? [];
           }
         }
@@ -670,7 +675,7 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       <div className={`pantalla-cuerpo esc-cuerpo${puesto.kind === "stand" ? " esc-cuerpo-stand" : ""}`}>
         {sesionInvalida && (
           <Aviso tono="alerta">
-            {t(sesionInvalida === "vencida" ? "escaner.sesionVencida" : "escaner.puestoCerrado")}{" "}
+            {t(sesionInvalida === "vencida" ? "escaner.sesionVencida" : sesionInvalida === "sacado" ? "escaner.sacadoDelPuesto" : "escaner.puestoCerrado")}{" "}
             <button type="button" className="enlace" onClick={() => void cerrarPuesto()}>
               {t("escaner.volverAAbrir")}
             </button>

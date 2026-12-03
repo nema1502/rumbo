@@ -18,6 +18,7 @@ export const escaner = {
     "escaner.codigoVencido": "Este código venció: el evento terminó hace más de un día.",
     "escaner.puestoCerrado": "Este código ya no vale. Lo que registraste queda guardado acá: volvé a abrir este mismo puesto con su código nuevo y se manda solo. Si abrís otro puesto antes, queda sin registrar.",
     "escaner.sesionVencida": "La sesión de este puesto venció: volvé a abrirlo con su código. Lo que registraste queda guardado acá.",
+    "escaner.sacadoDelPuesto": "Te sacaron de este puesto. Lo que registraste queda guardado acá y sale cuando vuelvas a abrirlo con el código.",
     "escaner.volverAAbrir": "Volver a abrir el puesto",
 
     "escaner.apunta": "Apuntá la cámara al QR de la credencial",
@@ -107,6 +108,7 @@ export const escaner = {
     "escaner.codigoVencido": "This code has expired: the event ended more than a day ago.",
     "escaner.puestoCerrado": "This code is no longer valid. What you recorded stays saved here: open this same station again with its new code and it goes out on its own. If you open another station first, it stays unrecorded.",
     "escaner.sesionVencida": "This station's session has expired: open it again with its code. What you recorded stays saved here.",
+    "escaner.sacadoDelPuesto": "You were removed from this station. What you recorded stays saved here and goes out when you open it again with its code.",
     "escaner.volverAAbrir": "Open the station again",
 
     "escaner.apunta": "Point the camera at the QR code on the pass",

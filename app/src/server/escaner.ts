@@ -14,7 +14,7 @@ import { clientKey, stationCodeAttempts } from "./limites.ts";
 import { describeForLog } from "./log.ts";
 import { resolveStationCode, type StationAccess } from "./panel.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
-import { issueScanSession, readScanSession, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
+import { issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
 import { normalizeStationCode, stationCodesExpired } from "../lib/station-code.ts";
 import { ClientIdTaken, InvalidScannedAt, type CheckIn, type EventRecord, type PassBenefit, type PassView, type Repo, type SyncMark } from "./repo.ts";
 import { claimRoutePrize, isRoutePrize, recordVisit, StandsError, standScanVisits } from "./stands.ts";
@@ -574,6 +574,10 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
     // El código se cambió desde el panel: la sesión que lo llevaba se cierra con él.
     if (!access || access.event.id !== session.eventId) return unauthorized("wrong_code");
     if (stationCodesExpired(access.event)) return unauthorized("expired");
+    // Un celular que sacó quien organiza (panel.ts revoca su ficha por id, sesion-escaner.ts) contesta session_revoked:
+    // distinto de una ficha vencida y de un código cambiado, así el celular sabe que le sacaron sin cambiar el código
+    // a los demás. Con cada trabajo con la ficha queda anotada la última vista; la de un sacado no se toca.
+    if (session.scannerId && !(await markScannerSeen(session.eventId, session.code, session.scannerId))) return unauthorized("session_revoked");
     return { ok: true, access, body, session, principal: sessionFingerprint(session.code) };
   }
 
@@ -595,6 +599,10 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
   }
   // Los códigos vencen un día después del evento: el código es bueno, así que no cuenta como intento, pero no abre.
   if (stationCodesExpired(access.event)) return unauthorized("expired");
+  // Abrir el puesto con el código anota el celular (y le borra una baja anterior: quien formaliza con el
+  // código vuelve a entrar). Con eso lista el panel quienes están en cada puesto, y les puede sacar de a uno.
+  const scannerId = typeof body.scannerId === "string" ? clean(body.scannerId).slice(0, 64) : "";
+  if (scannerId) await reopenScanner(access.event.id, normalizeStationCode(code), scannerId);
   return { ok: true, access, body, session: null, principal: sessionFingerprint(normalizeStationCode(code)) };
 }
 
