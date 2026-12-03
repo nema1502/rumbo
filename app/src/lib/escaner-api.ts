@@ -178,6 +178,24 @@ export interface SyncResponse {
   snapshot: ScanSnapshot | null;
 }
 
+/**
+ * Lo que la puerta manda a `POST /api/scan/anotar` apenas muestra "Entró", sin esperar la respuesta: una entrada
+ * (leída con el QR o marcada a mano), para que el servidor la anote en el espejo sin ir a la cadena y la mesa la vea
+ * enseguida. El registro sigue en la cola y el sync lo lleva al contrato después, con el mismo clientId.
+ */
+export interface NoteRequest extends OpenRequest {
+  item: ScanItem;
+}
+
+/** noted: quedó anotada (o ya lo estaba); rejected: el sync tampoco la registraría; retry: falló el servidor, la lleva el sync. */
+export type NoteStatus = "noted" | "rejected" | "retry";
+
+export interface NoteResult {
+  clientId: string;
+  status: NoteStatus;
+  error: string | null;
+}
+
 /** Cuántos registros manda el escáner por vez. Cada uno es una transacción en la red de prueba. */
 export const SYNC_BATCH_SIZE = 5;
 

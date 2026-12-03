@@ -39,6 +39,10 @@ Una transacción que se mandó y cuya confirmación no llegó a tiempo (o cuya r
 
 Si no hay nada pendiente, cada minuto pide igual la foto fresca, para enterarse de lo que registraron los otros puestos.
 
+### La entrada llega enseguida a la mesa
+
+Cada entrada de la puerta, la leída con el QR y la marcada a mano, además de ir a la cola se avisa en segundo plano a `POST /api/scan/anotar` apenas la pantalla dice "Entró", sin esperar la respuesta (`src/lib/escaner-anotar.ts`). El servidor hace las mismas comprobaciones que el sync (que el puesto sea la Puerta, la hora de la lectura, el QR verificado o la marca a mano, que el pase sea del evento, esté activo y tenga cuenta y contrato) y escribe solo la fila de la entrada en el espejo, sin ir a la cadena. Desde ahí la mesa la ve como entrada en su próxima foto, aunque la puerta todavía no la haya llevado al contrato: un canje de esa persona sale verde, sin pasar por "Entregar igual". El sync de siempre encuentra después esa fila por su `clientId` y la lleva al contrato; queda una sola. Si el aviso no llega (sin red, con "Simular sin conexión", o con el puesto detenido no se manda), no pasa nada: la entrada sigue en la cola. Lo que el sync rechazaría, anotar tampoco lo escribe, y la ruta pide la misma ficha de sesión que el sync (con el código, el mismo freno). Solo anota entradas: un canje o una visita contestan `rejected` ("solo entradas").
+
 Todos los pedidos tienen tiempo límite (`src/lib/http.ts`), porque un wifi que el navegador cree conectado y no tiene salida (el del evento, un portal cautivo) deja un pedido colgado: la foto fresca que se pide en medio de una lectura espera cuatro segundos y, si no llega, el escáner decide con lo que sabe; abrir un puesto espera quince; una sincronización, dos minutos (un lote son varias transacciones). Si se corta, la cola sigue intacta y el próximo intento no duplica nada. Con `/scan?demo=1` aparece el interruptor "Simular sin conexión", que frena todo eso sin tocar la red: sirve para mostrar el escáner y para probarlo. Sin `demo=1` el voluntario no lo ve, así no lo activa sin querer y deja de sincronizar.
 
 ## El código del puesto
@@ -61,6 +65,7 @@ Ese freno es solo para abrir el puesto. Al abrirlo, el escáner recibe con la fo
 |---|---|---|
 | `POST /api/scan/open` | `{ code, scannerId? }` (o `{ token }`, para la foto fresca) | La foto del evento (`ScanSnapshot`, con el puesto) y la ficha de sesión (`session.token`), o 401 si el código no es de ningún puesto |
 | `POST /api/scan/sync` | `{ token, items: ScanItem[] }` (hasta 20; `code` en vez de `token`, con el freno) | `{ results: ScanItemResult[], snapshot }` |
+| `POST /api/scan/anotar` | `{ token, item: ScanItem }`, una entrada de la Puerta (`code` en vez de `token`, con el freno) | `{ clientId, status: "noted" \| "rejected" \| "retry", error }`; anota la fila del espejo sin ir a la cadena |
 | `POST /api/scan/buscar` | `{ token, query }`, solo con la sesión (o el código) de la Puerta | `{ matches: DoorMatch[] }` (hasta 8), o 403 |
 | `POST /api/scan/agregar` | `{ token, name, email }`, solo con la sesión (o el código) de la Puerta | `{ kind: "added" \| "existing", match }`, o `{ kind: "error", error }` |
 

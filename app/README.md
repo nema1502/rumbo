@@ -126,6 +126,7 @@ Cada parte tiene su guía: [la inscripción y la credencial](src/server/evento/R
 | `POST /api/evento/<evento>/inscripcion` | Inscribe o cobra, igual que el formulario |
 | `GET /api/pase/<pase>?k=<clave>` y `/svg` | La credencial como datos, y para imprimir |
 | `POST /api/scan/open` y `/api/scan/sync` | El escáner: abrir el puesto con su código (recibe la foto del evento y una ficha de sesión de treinta y seis horas, atada al código), y subir la cola con esa ficha. Los códigos vencen un día después del evento |
+| `POST /api/scan/anotar` | La puerta avisa cada entrada apenas dice "Entró", sin esperar: el servidor la comprueba como el sync y la anota en el espejo sin ir a la cadena, así la mesa ya la ve; el sync la lleva al contrato después, con el mismo `clientId` |
 | `POST /api/scan/buscar` y `/api/scan/agregar` | El respaldo de la puerta (solo con la sesión del puesto Puerta): buscar por nombre o por el correo entero, e inscribir gratis a quien llegó sin credencial |
 | `GET /api/hora` | La hora del servidor, para que una credencial con el reloj desfasado arme el QR de la ventana que corresponde |
 | `GET /api/admin/<evento>` y `/csv`, `POST .../cadena`, `.../entrar`, `.../salir`, `.../puestos` | El panel: el estado en JSON, la lista en CSV, el contraste con la cadena (de a uno por evento: con otro en curso contesta 409 `busy`), la sesión y un código de puesto nuevo en lugar de uno que se filtró |
