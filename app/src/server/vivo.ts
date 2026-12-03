@@ -1,5 +1,5 @@
-// La pantalla en vivo para proyectar en el evento: los números que sube a la sala (quienes entraron, los
-// almuerzos y la merch entregados, el ranking de la ruta de stands) y la lista de quienes participan en el
+// La pantalla en vivo para proyectar en el evento: los números que sube a la sala (quienes entraron, cada canje
+// que no es premio con sus entregados y su tope, el ranking de la ruta de stands) y la lista de quienes participan en el
 // sorteo. Todo sale de la base, sin la red de Stellar, y nunca lleva correos: el ranking usa el nombre de pila
 // o el alias que cada persona eligió (src/server/stands.ts).
 //
@@ -10,13 +10,24 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { base32Encode } from "../lib/qr-codec.ts";
 import { getDb, jsonParam, readJson } from "./base/index.ts";
-import type { EventRecord } from "./repo.ts";
+import type { BenefitKind, EventRecord } from "./repo.ts";
 import { effectiveTarget, getRouteGoal, listStands, routeRanking, LIVE_RANKING_SIZE, type RankingRow } from "./stands.ts";
 
 export interface LiveTally {
   /** Entregados hasta ahora. */
   delivered: number;
   /** Cuántos corresponden a las credenciales emitidas. */
+  granted: number;
+}
+
+/** Un canje del evento (que no sea premio), con su cuenta para la pantalla. */
+export interface LiveBenefit {
+  id: string;
+  name: string;
+  kind: Exclude<BenefitKind, "prize">;
+  /** Entregados hasta ahora: cuántas personas distintas lo canjearon. */
+  delivered: number;
+  /** Tope: cuántos corresponden a las credenciales emitidas (el pase pendiente de pago todavía no cuenta). */
   granted: number;
 }
 
@@ -39,8 +50,12 @@ export interface LiveState {
   capacity: number | null;
   /** Personas que entraron. */
   entered: number;
+  /** El resumen de los almuerzos: entregados y tope, sumando cada canje de ese tipo. */
   lunch: LiveTally;
+  /** El resumen de la merch: igual, entre todos los canjes de ese tipo. */
   merch: LiveTally;
+  /** Cada canje que no es premio, en el orden de la base: la pantalla dibuja una cifra por canje. */
+  benefits: LiveBenefit[];
   route: {
     enabled: boolean;
     /** La meta efectiva ("4"), o null si no hay meta. */
@@ -60,21 +75,42 @@ export interface LiveState {
 
 const n = (value: unknown): number => Number(value ?? 0);
 
-async function tally(eventId: string, kind: "lunch" | "merch"): Promise<LiveTally> {
+/**
+ * La cuenta por canje del evento: para cada uno, cuántas personas distintas lo canjearon (entregados) y cuántos
+ * lo tienen asignado entre las credenciales emitidas (el tope: un pase pendiente de pago todavía no lo tiene).
+ */
+async function tallies(eventId: string): Promise<LiveBenefit[]> {
   const db = getDb();
-  const granted = await db.one(
-    `SELECT COUNT(*) AS n FROM pass_benefits pb
-     JOIN benefits b ON b.id = pb.benefit_id JOIN passes p ON p.id = pb.pass_id
-     WHERE b.event_id = ? AND b.kind = ? AND p.status != 'pending'`,
-    [eventId, kind],
-  );
-  const delivered = await db.one(
-    `SELECT COUNT(*) AS n FROM (
-       SELECT DISTINCT r.pass_id, r.benefit_id FROM redemptions r JOIN benefits b ON b.id = r.benefit_id
-       WHERE r.event_id = ? AND b.kind = ? AND r.duplicate = FALSE) AS delivered`,
-    [eventId, kind],
-  );
-  return { delivered: n(delivered?.n), granted: n(granted?.n) };
+  const [benefits, granted, delivered] = await Promise.all([
+    db.all("SELECT id, name, kind FROM benefits WHERE event_id = ? AND kind != 'prize' ORDER BY sort_order, name", [eventId]),
+    db.all(
+      `SELECT b.id AS id, COUNT(*) AS n FROM pass_benefits pb
+       JOIN benefits b ON b.id = pb.benefit_id JOIN passes p ON p.id = pb.pass_id
+       WHERE b.event_id = ? AND p.status != 'pending' GROUP BY b.id`,
+      [eventId],
+    ),
+    db.all(
+      `SELECT b.id AS id, COUNT(DISTINCT r.pass_id) AS n FROM redemptions r JOIN benefits b ON b.id = r.benefit_id
+       WHERE r.event_id = ? AND r.duplicate = FALSE GROUP BY b.id`,
+      [eventId],
+    ),
+  ]);
+  const entregados = new Map(granted.map((r) => [String(r.id), n(r.n)]));
+  const canjeados = new Map(delivered.map((r) => [String(r.id), n(r.n)]));
+  return benefits.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    kind: r.kind === "lunch" || r.kind === "merch" ? r.kind : "other",
+    delivered: canjeados.get(String(r.id)) ?? 0,
+    granted: entregados.get(String(r.id)) ?? 0,
+  }));
+}
+
+/** El resumen por tipo (lunch, merch), sumando lo de cada canje: el mismo número que se contaba a mano por tipo. */
+function porTipo(tallies: LiveBenefit[], kind: "lunch" | "merch"): LiveTally {
+  return tallies
+    .filter((b) => b.kind === kind)
+    .reduce((a, b) => ({ delivered: a.delivered + b.delivered, granted: a.granted + b.granted }), { delivered: 0, granted: 0 });
 }
 
 /** Todo lo que muestra la pantalla en vivo. Se pide cada tres segundos: son pocas consultas, todas de conteo. */
@@ -93,6 +129,7 @@ export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKIN
       ? 0
       : n((await db.one("SELECT COUNT(*) AS n FROM (SELECT pass_id FROM stand_visits WHERE event_id = ? GROUP BY pass_id HAVING COUNT(*) >= ?) AS done", [event.id, target]))?.n);
   const entered = n(counts?.entered);
+  const canjes = await tallies(event.id);
   const frozen = await getFrozenRaffleList(event);
   return {
     generatedAt: new Date().toISOString(),
@@ -100,8 +137,9 @@ export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKIN
     issued: n(counts?.issued),
     capacity: event.capacity,
     entered,
-    lunch: await tally(event.id, "lunch"),
-    merch: await tally(event.id, "merch"),
+    lunch: porTipo(canjes, "lunch"),
+    merch: porTipo(canjes, "merch"),
+    benefits: canjes,
     route: { enabled: stands.length > 0, target, standCount: stands.length, completed, ranking: await routeRanking(event.id, rankingSize) },
     raffle: {
       eligible: await countRaffleParticipants(event.id, "attendees"),
