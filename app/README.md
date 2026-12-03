@@ -286,9 +286,9 @@ Lo que conviene saber:
 
 ## Recuperar pendientes del escáner (operación local)
 
-Desde `app/`: `node scripts/sincronizar-pendientes.mjs --evento SLUG`. Seleccionar el evento explícitamente y comprobar la configuración del entorno: usa la base y la cadena habituales, sin cargar `.env`, y **puede enviar a testnet**. Con SQLite, detener antes otros procesos que sincronicen esa base. `--help` no abre datos ni usa red.
+Desde `app/`: `node scripts/sincronizar-pendientes.mjs --evento SLUG`. Seleccionar el evento explícitamente y comprobar la configuración del entorno: usa la base y la cadena habituales (Solana con `RUMBO_CHAIN=solana`, Stellar sin ella), sin cargar `.env`, y **puede enviar a la red de prueba**. Con SQLite, detener antes otros procesos que sincronicen esa base. `--help` no abre datos ni usa red.
 
-Reenvía solo filas ya persistidas, entradas antes que canjes, de a una y con su `clientId` original. Consulta los hashes anteriores y usa la sincronización normal; lista rechazos sin forzarlos ni inventar check-ins. Devuelve JSON por fila y salida 0 si no queda nada, 1 si quedan registros para revisar, 2 ante uso inválido o fallo operativo. No agrega rutas públicas ni recupera colas que solo estén en celulares. [Detalle y precauciones](src/app/scan/README.md#recuperar-pendientes-ya-guardados-en-el-servidor). Prueba sin red: `node --test tests/escaner-reenviar.test.mjs`.
+Reenvía solo filas ya persistidas, entradas antes que canjes, de a una y con su `clientId` original. Consulta los hashes anteriores y usa la sincronización normal; lista rechazos sin forzarlos ni inventar check-ins. Devuelve JSON por fila y salida 0 si no queda nada, 1 si quedan registros para revisar, 2 ante uso inválido o fallo operativo. No agrega rutas públicas ni recupera colas que solo estén en celulares. [Detalle y precauciones](src/app/scan/README.md#recuperar-pendientes-ya-guardados-en-el-servidor). Pruebas sin red: `node --test tests/escaner-reenviar.test.mjs tests/escaner-reenviar-solana.test.mjs`.
 
 ## Probarlo
 
