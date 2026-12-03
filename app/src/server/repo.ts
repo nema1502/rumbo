@@ -276,10 +276,14 @@ export interface NewRedemption extends NewCheckIn {
   benefitId: string;
 }
 
-/** accepted también devuelve un reintento del mismo clientId, con su estado actual, sin crear otra fila. */
+/**
+ * accepted también devuelve un reintento del mismo clientId, con su estado actual, sin crear otra fila. duplicate
+ * trae la hora de lectura del canje no doble que ya tenía ese pase y ese beneficio ("ya canjeado a las...").
+ */
 export type RedemptionAdmission =
   | { status: "accepted"; redemption: Redemption }
-  | { status: "duplicate" | "exhausted" | "invalid" };
+  | { status: "duplicate"; at: string }
+  | { status: "exhausted" | "invalid" };
 
 /**
  * El clientId ya está en un registro de otro pase, de otro evento o de otro beneficio. Con el mismo
@@ -1238,10 +1242,10 @@ export class SqlRepo implements Repo {
       const raced = await replay();
       if (raced) return raced;
       const duplicate = await tx.one(
-        "SELECT id FROM redemptions WHERE pass_id = ? AND benefit_id = ? AND duplicate = FALSE LIMIT 1",
+        "SELECT * FROM redemptions WHERE pass_id = ? AND benefit_id = ? AND duplicate = FALSE ORDER BY scanned_at LIMIT 1",
         [input.passId, input.benefitId],
       );
-      return { status: duplicate ? "duplicate" : "exhausted" };
+      return duplicate ? { status: "duplicate", at: rowToRedemption(duplicate).scannedAt } : { status: "exhausted" };
     });
   }
 

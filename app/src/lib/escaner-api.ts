@@ -179,21 +179,28 @@ export interface SyncResponse {
 }
 
 /**
- * Lo que la puerta manda a `POST /api/scan/anotar` apenas muestra "Entró", sin esperar la respuesta: una entrada
+ * Lo que se manda a `POST /api/scan/anotar`. La puerta, apenas muestra "Entró" y sin esperar la respuesta: una entrada
  * (leída con el QR o marcada a mano), para que el servidor la anote en el espejo sin ir a la cadena y la mesa la vea
- * enseguida. El registro sigue en la cola y el sync lo lleva al contrato después, con el mismo clientId.
+ * enseguida. Una mesa, con señal, antes de mostrar "Canjeado": el canje, para que el servidor lo admita de una sola
+ * vez (que nadie más haya canjeado ese beneficio con ese pase y que queden unidades). El registro va a la cola y el
+ * sync lo lleva al contrato después, con el mismo clientId.
  */
 export interface NoteRequest extends OpenRequest {
   item: ScanItem;
 }
 
-/** noted: quedó anotada (o ya lo estaba); rejected: el sync tampoco la registraría; retry: falló el servidor, la lleva el sync. */
-export type NoteStatus = "noted" | "rejected" | "retry";
+/**
+ * noted: quedó anotada (o ya lo estaba); rejected: el sync tampoco la registraría; retry: falló el servidor, la lleva
+ * el sync. Solo para un canje: already, ese pase ya canjeó ese beneficio (con la hora, en `at`); sold_out, no quedan.
+ */
+export type NoteStatus = "noted" | "rejected" | "retry" | "already" | "sold_out";
 
 export interface NoteResult {
   clientId: string;
   status: NoteStatus;
   error: string | null;
+  /** Con `already`: la hora de lectura del canje que ya estaba. */
+  at?: string;
 }
 
 /** Cuántos registros manda el escáner por vez. Cada uno es una transacción en la red de prueba. */

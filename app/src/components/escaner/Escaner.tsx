@@ -5,7 +5,8 @@
 // el servidor sabía y lo que este mismo escáner registró. En el puesto Puerta, además, tiene el
 // respaldo manual (Manual.tsx): buscar a alguien y marcarle la entrada, o agregarlo. Cada entrada o canje va a la cola local
 // (src/lib/cola.ts) y, cuando hay red, a /api/scan/sync, que lo lleva al contrato. Cada entrada de la puerta, además,
-// se avisa enseguida a /api/scan/anotar (src/lib/escaner-anotar.ts), sin esperar, para que la mesa ya la vea.
+// se avisa enseguida a /api/scan/anotar (src/lib/escaner-anotar.ts), sin esperar, para que la mesa ya la vea. Una mesa,
+// con señal, pregunta ahí antes de decir "Canjeado", para que dos celulares no canjeen lo mismo ni se pasen del tope.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Aviso, Boton, Campo, Chip, Pantalla } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
@@ -33,7 +34,7 @@ import {
   type SyncResponse,
   type Verdict,
 } from "@/lib/escaner-api.ts";
-import { anotarEntrada } from "@/lib/escaner-anotar.ts";
+import { anotarEntrada, consultaDeCanje } from "@/lib/escaner-anotar.ts";
 import { canjeSinEntrada } from "@/lib/escaner-canje-pendiente.ts";
 import { readRefreshGate } from "@/lib/escaner-refresco.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
@@ -117,6 +118,22 @@ function registrarServiceWorker(): void {
     });
 }
 
+/** El registro de una lectura, armado antes de guardarlo: el mismo clientId va a la pregunta de la mesa y a la cola. */
+function armarLectura(s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }>, qr: string, at: number): QueueEntry {
+  return nuevaEntrada({
+    eventId: s.snapshot.event.id,
+    stationId: s.snapshot.station.id,
+    code: s.code,
+    token: s.token,
+    action: resultado.action,
+    passId: resultado.passId,
+    benefitId: s.snapshot.station.kind === "benefit" ? s.snapshot.station.id : null,
+    scannerId: s.scannerId,
+    qr,
+    at,
+  });
+}
+
 /** `demo`: muestra el interruptor para simular que se va la conexión (/scan?demo=1). */
 export function Escaner({ demo = false }: { demo?: boolean }) {
   const t = useT();
@@ -154,6 +171,8 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   const ultimoRefreshRef = useRef(0);
   /** La foto fresca que pide una lectura: una sola en vuelo por puesto y no más de una cada pocos segundos. */
   const frenoRefrescoRef = useRef(readRefreshGate());
+  /** La pregunta al servidor antes de "Canjeado", con su tiempo límite y su silencio tras un pedido sin respuesta. */
+  const consultaCanjeRef = useRef(consultaDeCanje());
   /** Tras un "ya no vale" del servidor no se vuelve a intentar solo: reintentar cada cinco segundos con una sesión muerta no sirve de nada. */
   const detenidoRef = useRef(false);
 
@@ -420,26 +439,19 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   }, []);
 
   /** Una sola vía de escritura para el canje normal y el confirmado antes de la entrada. */
-  const registrarLectura = useCallback(async (s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }>, qr: string, at: number) => {
+  const guardarLectura = useCallback(async (entrada: QueueEntry) => {
     const c = colaRef.current;
     if (!c) return;
-    const entrada = nuevaEntrada({
-      eventId: s.snapshot.event.id,
-      stationId: s.snapshot.station.id,
-      code: s.code,
-      token: s.token,
-      action: resultado.action,
-      passId: resultado.passId,
-      benefitId: s.snapshot.station.kind === "benefit" ? s.snapshot.station.id : null,
-      scannerId: s.scannerId,
-      qr,
-      at,
-    });
     await c.add(entrada);
     avisarEntrada(entrada);
     await refrescarLocal();
     setTimeout(() => void sincronizar(), 250);
   }, [avisarEntrada, refrescarLocal, sincronizar]);
+
+  const registrarLectura = useCallback(
+    async (s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }>, qr: string, at: number) => guardarLectura(armarLectura(s, resultado, qr, at)),
+    [guardarLectura],
+  );
 
   /**
    * Una lectura, de la cámara o escrita: se verifica, se decide y, si corresponde, se encola.
@@ -509,14 +521,28 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
               ? { kind: "no", reason: "sold_out", passId: resultado.passId, name: resultado.name, credential: resultado.credential, team: resultado.team, diet: null }
               : { ...resultado, left: quedan - 1 };
         }
-        if (resultado.kind === "ok") await registrarLectura({ ...s, snapshot }, resultado, limpio, at);
+        if (resultado.kind === "ok") {
+          const entrada = armarLectura({ ...s, snapshot }, resultado, limpio, at);
+          // Con señal, un canje en verde se pregunta al servidor antes de mostrarlo, con el registro ya armado. Si no
+          // contesta a tiempo (o no decide), sigue como sin red: verde, a la cola, y el sync decide después.
+          const servidor = resultado.action === "redeem" && enLineaRef.current && !detenidoRef.current ? await consultaCanjeRef.current.preguntar(entrada, postJson) : { kind: "seguir" as const };
+          if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
+          if (servidor.kind === "already") {
+            const { kind: _ok, left: _left, ...resto } = resultado;
+            resultado = { ...resto, kind: "already", at: servidor.at };
+          } else if (servidor.kind === "sold_out") {
+            resultado = { kind: "no", reason: "sold_out", passId: resultado.passId, name: resultado.name, credential: resultado.credential, team: resultado.team, diet: null };
+          } else {
+            await guardarLectura(entrada);
+          }
+        }
         vibrar(resultado.kind);
         setVeredicto(resultado);
       } finally {
         procesandoRef.current = false;
       }
     },
-    [actualizarSnapshot, registrarLectura],
+    [actualizarSnapshot, guardarLectura],
   );
 
   const entregarIgual = useCallback(async () => {

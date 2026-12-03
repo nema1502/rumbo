@@ -40,12 +40,12 @@ for (const concurrente of [false, true]) {
       ? await Promise.all([first, repo.admitRedemption(s.input())])
       : [await first, await repo.admitRedemption(s.input())];
     assert.deepEqual(results.map(r => r.status).sort(), ["accepted", "duplicate"]);
-    assert.deepEqual(results.find(r => r.status === "duplicate"), { status: "duplicate" });
     const accepted = results.find(r => r.status === "accepted").redemption;
+    assert.deepEqual(results.find(r => r.status === "duplicate"), { status: "duplicate", at: accepted.scannedAt });
     assert.deepEqual(await repo.listRedemptions(s.event.id), [accepted]);
     assert.equal(await repo.countRedeemed(s.lunch.id), 1);
     const before = await estado(s);
-    assert.deepEqual(await repo.admitRedemption(s.input()), { status: "duplicate" });
+    assert.deepEqual(await repo.admitRedemption(s.input()), { status: "duplicate", at: accepted.scannedAt });
     assert.deepEqual(await estado(s), before, "rechazar no cambia registros, contadores ni la puerta");
   });
 
