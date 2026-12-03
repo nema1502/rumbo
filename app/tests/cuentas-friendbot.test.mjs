@@ -1,0 +1,178 @@
+// El fondeo de una cuenta nueva de la red de prueba: friendbot primero, con un tiempo límite propio
+// (STELLAR_FRIENDBOT_TIMEOUT_MS); si friendbot no contesta o falla, la cuenta que paga las comisiones crea
+// la cuenta al principio de la misma transacción clásica que arma setUpOnChain. Sin red: friendbot, el RPC
+// y Horizon son de mentira (se parchean acá, junto con fetch).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Account, Horizon, Keypair, rpc } from "@stellar/stellar-sdk";
+import { entornoDePrueba } from "./lib/entorno.mjs";
+
+entornoDePrueba();
+
+// Llaves y direcciones de mentira: friendbot apunta a una dirección que no existe (como pide el issue).
+const SPONSOR = Keypair.random();
+const ISSUER = Keypair.random();
+process.env.STELLAR_SPONSOR_SECRET = SPONSOR.secret();
+process.env.STELLAR_ISSUER_SECRET = ISSUER.secret();
+process.env.STELLAR_ASSET_ISSUER = ISSUER.publicKey();
+process.env.RUMBO_DEPLOY_JSON = "/dirección-de-mentira/despliegue.json";
+process.env.STELLAR_FRIENDBOT_URL = "http://friendbot-de-mentira.invalido";
+process.env.STELLAR_FRIENDBOT_TIMEOUT_MS = "150";
+
+const stellar = await import("../src/server/stellar.ts");
+const { getRepo } = await import("../src/server/repo.ts");
+const { DevAccountProvider } = await import("../src/server/accounts.ts");
+
+/** Una persona guardada: dev_accounts le pertenece (llave foránea). */
+const crearPersona = (name) => getRepo().upsertPerson({ name, email: `${name.toLowerCase()}-${Date.now().toString(36)}@example.com` });
+
+/** Las cuentas que la red de mentira ya conoce, más un modo "todas existen" para el caso de ya existía. */
+const conocidas = new Set();
+let todoExiste = false;
+/** Las transacciones clásicas que Horizon de mentira recibió. */
+const mandadas = [];
+/** Los pedidos a friendbot { url, signal }. */
+const pedidosFriendbot = [];
+
+const getAccountOriginal = rpc.Server.prototype.getAccount;
+rpc.Server.prototype.getAccount = async function (address) {
+  if (todoExiste || address === SPONSOR.publicKey() || conocidas.has(address)) return new Account(address, "100");
+  throw new Error(`${address} no existe en la red (de mentira)`);
+};
+const submitOriginal = Horizon.Server.prototype.submitTransaction;
+Horizon.Server.prototype.submitTransaction = async function (tx) {
+  mandadas.push(tx);
+  return { hash: `h${mandadas.length}`, successful: true, ledger: 7 };
+};
+
+const fetchOriginal = globalThis.fetch;
+const usarFetch = (stub) => {
+  globalThis.fetch = stub;
+};
+/** Un friendbot que no responde nunca, pero que corta cuando le dan tiempo límite. */
+const fetchCallado = (url, init) =>
+  new Promise((_resolve, reject) => {
+    pedidosFriendbot.push({ url: String(url), signal: init?.signal });
+    init.signal.addEventListener("abort", () => {
+      const error = new TypeError("se cortó por el tiempo límite (de mentira)");
+      error.name = "TimeoutError";
+      reject(error);
+    });
+  });
+
+test("si friendbot no contesta, la cuenta que paga las comisiones crea la cuenta al principio de la transacción y la cuenta queda lista", async () => {
+  const repo = getRepo();
+  const provider = new DevAccountProvider(repo);
+  const person = await crearPersona("Con respaldo");
+  const pedidosAntes = pedidosFriendbot.length;
+  const mandadasAntes = mandadas.length;
+
+  usarFetch(async (url) => {
+    pedidosFriendbot.push({ url: String(url), signal: undefined });
+    throw new TypeError("conexión cortada (de mentira)");
+  });
+  try {
+    const cuenta = await provider.getOrCreateForPerson(person.id);
+    const guardada = await repo.getDevAccount(person.id);
+    assert.equal(guardada.funded, true, "la cuenta quedó marcada como fondeada");
+
+    assert.equal(pedidosFriendbot.length - pedidosAntes, 1, "se le pidió a friendbot una vez");
+    assert.match(pedidosFriendbot.at(-1).url, /addr=/);
+
+    assert.equal(mandadas.length - mandadasAntes, 1, "una sola transacción clásica");
+    const ops = mandadas.at(-1).operations;
+    assert.deepEqual(ops.map((o) => o.type), ["createAccount", "changeTrust", "payment"], "createAccount va primero");
+    assert.equal(ops[0].destination, cuenta);
+    assert.equal(String(ops[0].source), SPONSOR.publicKey(), "la fuente es la cuenta que paga las comisiones");
+    assert.equal(Number(ops[0].startingBalance), Number(stellar.NEW_ACCOUNT_XLM));
+    assert.equal(ops[1].line.getIssuer(), ISSUER.publicKey(), "la línea de confianza sigue al USDC de prueba");
+    assert.equal(ops[1].source, cuenta);
+    assert.equal(ops[2].source, ISSUER.publicKey(), "y el pago sigue del emisor");
+    assert.equal(mandadas.at(-1).signatures.length, 3, "firma la patrocinadora, la cuenta y el emisor");
+  } finally {
+    usarFetch(fetchOriginal);
+  }
+});
+
+test("el pedido a friendbot se corta solo al vencer su tiempo límite, y con eso el respaldo entra igual", async () => {
+  const repo = getRepo();
+  const provider = new DevAccountProvider(repo);
+  const person = await crearPersona("Con tiempo límite");
+
+  const antes = mandadas.length;
+  usarFetch(fetchCallado);
+  try {
+    const t0 = Date.now();
+    const cuenta = await provider.getOrCreateForPerson(person.id);
+    assert.ok(Date.now() - t0 < 10_000, `no se esperó de más (tardó ${Date.now() - t0} ms)`);
+    assert.ok(pedidosFriendbot.at(-1).signal instanceof AbortSignal, "el pedido salió con señal de corte");
+    const ops = mandadas.at(-1).operations;
+    assert.equal(ops[0].type, "createAccount");
+    assert.equal(ops[0].destination, cuenta);
+    assert.equal(String(ops[0].source), SPONSOR.publicKey());
+    assert.ok(mandadas.length > antes);
+  } finally {
+    usarFetch(fetchOriginal);
+  }
+});
+
+test("fundWithFriendbot corta el pedido y da un error del friendbot cuando se queda callado", async () => {
+  usarFetch(fetchCallado);
+  try {
+    const t0 = Date.now();
+    await assert.rejects(stellar.fundWithFriendbot(Keypair.random().publicKey()), (error) => {
+      assert.match(error.message, /Friendbot/);
+      return true;
+    });
+    assert.ok(Date.now() - t0 < 10_000, `cortó en ${Date.now() - t0} ms, no de más`);
+  } finally {
+    usarFetch(fetchOriginal);
+  }
+});
+
+test("si friendbot contesta, nada cambia: la cuenta no se crea otra vez", async () => {
+  const pedidosAntes = pedidosFriendbot.length;
+  usarFetch(async (url) => {
+    pedidosFriendbot.push({ url: String(url), signal: undefined });
+    return { ok: true, text: async () => "" };
+  });
+  try {
+    const fondeada = await stellar.fundWithFriendbot(Keypair.random().publicKey());
+    assert.equal(fondeada, true, "fundWithFriendbot sigue contando lo que ella misma fondeó");
+
+    const antes = mandadas.length;
+    const repo = getRepo();
+    const provider = new DevAccountProvider(repo);
+    const person = await crearPersona("Friendbot contesta");
+    const cuenta = await provider.getOrCreateForPerson(person.id);
+    const ops = mandadas.at(-1).operations;
+    assert.deepEqual(ops.map((o) => o.type), ["changeTrust", "payment"], "sin createAccount de más");
+    assert.equal(ops[0].source, cuenta);
+    assert.ok(mandadas.length > antes);
+    assert.equal(pedidosFriendbot.length - pedidosAntes, 2, "una para fundWithFriendbot sola y una del proveedor");
+  } finally {
+    usarFetch(fetchOriginal);
+  }
+});
+
+test("si la cuenta ya existe en la red, no se le crea otra y sigue la línea de confianza igual", async () => {
+  const pedidosAntes = pedidosFriendbot.length;
+  todoExiste = true;
+  try {
+    const fondeada = await stellar.fundWithFriendbot(Keypair.random().publicKey());
+    assert.equal(fondeada, false, "fundWithFriendbot sigue contando que ya estaba");
+    assert.equal(pedidosFriendbot.length, pedidosAntes, "friendbot ni se consulta");
+
+    const antes = mandadas.length;
+    const repo = getRepo();
+    const provider = new DevAccountProvider(repo);
+    const person = await crearPersona("Ya existía");
+    await provider.getOrCreateForPerson(person.id);
+    const ops = mandadas.at(-1).operations;
+    assert.deepEqual(ops.map((o) => o.type), ["changeTrust", "payment"], "la cuenta ya existe: nada que crear");
+    assert.ok(mandadas.length > antes);
+  } finally {
+    todoExiste = false;
+    usarFetch(fetchOriginal);
+  }
+});
