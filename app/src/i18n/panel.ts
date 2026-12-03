@@ -331,7 +331,7 @@ export const panel = {
     "panel.puestos.sacar": "Remove",
     "panel.puestos.sacando": "Removing",
     "panel.puestos.sacarAria": "Remove phone {celular} from {puesto}",
-    "panel.puestos.confirmarSacar": "Remove phone {celular} from {puesto}? Its session token stops working right away and the other phones at the station keep going. If that phone opens the station again with the code, it is allowed back in.",
+    "panel.puestos.confirmarSacar": "Remove phone {celular} from {puesto}? Their session stops working right away and the other phones at the station keep going. If that phone opens the station again with the code, it is allowed back in.",
     "panel.puestos.sacado": "Removed",
     "panel.puestos.errorSacar": "Could not remove them. Try again.",
 
