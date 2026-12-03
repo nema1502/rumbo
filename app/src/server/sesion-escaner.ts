@@ -7,6 +7,7 @@
 // voluntarios de al lado. La ficha va atada al código: si quien organiza lo cambia, la ficha deja de valer.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { EventQrKeys } from "./qr.ts";
+import { getDb } from "./base/index.ts";
 import { findEventQrKeys, getEventQrKeys } from "./qr-keys.ts";
 
 /** Lo que dura la sesión desde que se abre el puesto. Pasado eso, el escáner vuelve a pedir el código. */
@@ -78,4 +79,84 @@ export async function readScanSession(token: string, now: number = Date.now()): 
  */
 export function sessionFingerprint(secret: string): string {
   return createHmac("sha256", "rumbo:huella-de-sesion").update(secret, "utf8").digest("base64url").slice(0, 16);
+}
+
+// ---------- Quién está en cada puesto ----------
+
+// La ficha firmada no vive en ningún lado: si quien organiza saca a un celular del puesto, hay que tenerlo anotado en
+// la base (migrations/021-sesiones-escaneres.sql) para que su ficha — que vale hasta seis horas — deje de servir sin
+// cambiar el código a todo el puesto. Cada fila es un celular en un puesto: la primera y la última vez que habló con
+// el servidor, y la hora en que lo sacaron (revoked_at). Volver a abrir el puesto con el código lo vuelve a dejar
+// entrar (el upsert de reabrir borra la baja); su ficha, en cambio, contesta 401, así que el celular sabe que le
+// sacaron en el momento y borra la foto del evento que tenía guardada (src/components/escaner/Escaner.tsx).
+
+/** Un celular anotado en un puesto: para listarlos en el panel y para decidir si su ficha sigue valiendo. */
+export interface ScannerSessionRow {
+  scannerId: string;
+  /** El código del puesto con que se anotó (el de la ficha). */
+  code: string;
+  firstSeenAt: string;
+  /** La última vez que este celular habló con el servidor con la ficha de este puesto. */
+  lastSeenAt: string;
+  /** Cuándo lo sacó quien organiza, o null si sigue dentro. */
+  revokedAt: string | null;
+}
+
+const iso = (n: number): string => new Date(n).toISOString();
+
+/**
+ * Anota que un celular sigue conectado con su ficha (lo que llega a sync, buscar, agregar y a pedir la foto con la
+ * ficha). Si lo sacaron, no lo toca y devuelve false: la conexión de un celular sacado no convalida la baja ni mueve su
+ * última vista. Si nunca lo anotaron (una base renovada, una ficha de antes), lo deja anotado y vuelve "true".
+ */
+export async function markScannerSeen(eventId: string, code: string, scannerId: string, now: number = Date.now()): Promise<boolean> {
+  const db = getDb();
+  const row = await db.one("SELECT revoked_at FROM scanner_sessions WHERE event_id = ? AND code = ? AND scanner_id = ?", [eventId, code, scannerId]);
+  if (!row) return await reopenScanner(eventId, code, scannerId, now);
+  if (row.revoked_at) return false;
+  await db.run("UPDATE scanner_sessions SET last_seen_at = ? WHERE event_id = ? AND code = ? AND scanner_id = ?", [iso(now), eventId, code, scannerId]);
+  return true;
+}
+
+/**
+ * Un celular que abre el puesto de nuevo con el código: queda anotado (o vuelve a estar) sin baja, con la vista puesta
+ * en ahora. Es el único camino que borra una baja: quien tiene el código formal vuelve a entrar, su ficha vieja no.
+ */
+export async function reopenScanner(eventId: string, code: string, scannerId: string, now: number = Date.now()): Promise<boolean> {
+  const at = iso(now);
+  const changed = await getDb().run(
+    `INSERT INTO scanner_sessions (event_id, code, scanner_id, first_seen_at, last_seen_at, revoked_at) VALUES (?, ?, ?, ?, ?, NULL)
+     ON CONFLICT (event_id, code, scanner_id) DO UPDATE SET last_seen_at = excluded.last_seen_at, revoked_at = NULL`,
+    [eventId, code, scannerId, at, at],
+  );
+  return changed > 0;
+}
+
+/**
+ * Saca a un celular de un puesto: su ficha deja de valer al toque (`session_revoked`) y los demás siguen. Solo si
+ * estaba anotado y no le habían sacado ya (sacar dos veces es lo mismo que una y no lo mueve otra vez).
+ */
+export async function revokeScanner(eventId: string, code: string, scannerId: string, now: number = Date.now()): Promise<boolean> {
+  const changed = await getDb().run(
+    "UPDATE scanner_sessions SET revoked_at = ? WHERE event_id = ? AND code = ? AND scanner_id = ? AND revoked_at IS NULL",
+    [iso(now), eventId, code, scannerId],
+  );
+  return changed > 0;
+}
+
+/** Los celulares de un evento, por puesto, del más reciente al más viejo; los sacados al final, por la hora de su baja. */
+export async function scannerSessionsByEvent(eventId: string): Promise<ScannerSessionRow[]> {
+  const rows = await getDb().all(
+    "SELECT code, scanner_id, first_seen_at, last_seen_at, revoked_at FROM scanner_sessions WHERE event_id = ? ORDER BY last_seen_at DESC",
+    [eventId],
+  );
+  const rowsMapped = rows.map((row) => ({
+    code: String(row.code),
+    scannerId: String(row.scanner_id),
+    firstSeenAt: String(row.first_seen_at),
+    lastSeenAt: String(row.last_seen_at),
+    revokedAt: row.revoked_at == null ? null : String(row.revoked_at),
+  }));
+  rowsMapped.sort((a, b) => Number(a.revokedAt !== null) - Number(b.revokedAt !== null) || b.lastSeenAt.localeCompare(a.lastSeenAt));
+  return rowsMapped;
 }

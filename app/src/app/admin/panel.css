@@ -58,6 +58,11 @@
 }
 .puesto-nombre { font-weight: 600; display: block; }
 .puesto-donde { color: var(--apagado); font-size: 0.85rem; display: block; }
+/* Los celulares anotados en el puesto, para sacar a alguno sin cambiar el código a los demás */
+.puesto-celulares { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--linea); }
+.puesto-celulares ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.puesto-celular { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 6px 0; }
+.puesto-celular-id { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-weight: 600; }
 .boton-chico { min-height: 40px; padding: 0 14px; font-size: 0.9rem; }
 /* En el celular, ningún botón por debajo de los 44 px que pide un dedo */
 @media (max-width: 560px) { .boton-chico { min-height: 44px; } }
