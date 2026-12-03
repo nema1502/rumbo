@@ -55,6 +55,10 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
   };
   const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   const oldWindow = globalThis.window;
+  const oldLocation = globalThis.location, oldHistory = globalThis.history;
+  // Sin enlace con código: el puesto sale de la sesión guardada, como antes de #20.
+  globalThis.location = { hash: "", pathname: "/scan", search: "" };
+  globalThis.history = { state: null, replaceState() {} };
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: online } });
   globalThis.window = { addEventListener() {}, removeEventListener() {} };
   const view = componente("../src/components/escaner/Escaner.tsx", {
@@ -69,6 +73,9 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
     "@/lib/qr-verify.ts": { importEventKey: qrVerifier?.importEventKey ?? (() => new Uint8Array()), verifyQrPayloadInBrowser: (text, key, at) => track(async () => { verified.push(text); return qrVerifier ? qrVerifier.verifyQrPayloadInBrowser(text, key, at) : verification; }) },
     "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s },
+    // Pantalla, visibilidad y enlace del puesto (#20) tienen sus propias pruebas en escaner-dispositivo.test.mjs.
+    "@/lib/escaner-dispositivo.ts": { consumirCodigoFragmento: () => null, mantenerPantalla: () => () => {}, mientrasVisible: () => () => {}, urlsRecursosSeguros: (urls) => [...urls] },
+    "@/lib/ed25519.ts": { prepararRespaldoEd25519: async () => true },
     "./Camara.tsx": { Camara: "Camara" }, "./Manual.tsx": { Manual: "Manual" },
     "./ResumenStand.tsx": { ResumenStand: "ResumenStand" }, "./Veredicto.tsx": { Veredicto: "Veredicto" },
   });
@@ -86,7 +93,7 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
       return this.verdict();
     },
     async fire(timer) { assert.ok(timer?.active, "el componente programó la sincronización"); timer.fn(); await settle(); render(); await settle(); },
-    close() { view.dispose(); if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; },
+    close() { view.dispose(); if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; globalThis.location = oldLocation; globalThis.history = oldHistory; },
   };
 }
 
