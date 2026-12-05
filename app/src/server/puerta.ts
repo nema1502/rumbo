@@ -24,15 +24,14 @@ export function requireGate(access: StationAccess): Response | null {
 
 /**
  * Las búsquedas se cuentan por evento, puesto (su código, venga en la ficha o suelto) e IP: un voluntario escribe
- * de a una por vez, y ciento veinte en diez minutos alcanzan de sobra; si alguien recorre la lista con búsquedas de
- * tres letras, se frena él, no la Puerta de al lado. No se cuenta por ficha: abrir el puesto da una ficha nueva sin
- * contar nada, y con eso el cupo se renovaba en segundos. Se cuenta y se decide de un solo golpe (Limiter.take):
- * una ráfaga de cuatrocientas búsquedas a la vez no pasa entera antes de que el freno se entere.
+ * de a una por vez, con un cupo compartido de seiscientas búsquedas en diez minutos. No se cuenta por ficha:
+ * abrir el puesto da una ficha nueva, pero no renueva el cupo. Se cuenta y se decide de un solo golpe (Limiter.take),
+ * para que una ráfaga que supera el cupo tampoco pase entera.
  */
 export function doorSearchAttempts(): Limiter {
   return limiter("door-search", {
     windowMs: 10 * 60 * 1000,
-    perKey: 120,
+    perKey: 600,
     global: Number.MAX_SAFE_INTEGER,
     lockMs: 10 * 60 * 1000,
     maxLockMs: 60 * 60 * 1000,
