@@ -19,6 +19,8 @@ import { useT } from "@/i18n/client.tsx";
 import type { ResumenEntrada } from "./FormularioInscripcion.tsx";
 import { AccionesIngreso, FormulariosCorreo, useIngresoPollar } from "./IngresoPollar.tsx";
 import { usePollar } from "./usePollar.ts";
+import { ConfirmacionPollar } from "./ConfirmacionPollar.tsx";
+import { FirmaPollarCancelada } from "@/lib/pollar-confirmacion.ts";
 
 type Paso = "prueba" | "preparando" | "usdc" | "autorizando" | "anotando";
 
@@ -90,7 +92,7 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
     setPaso("prueba");
     const desafio = await walletChallengeAction(address);
     if ("error" in desafio) return { error: desafio.error };
-    const prueba = await c.stellar.sep53.signMessage(desafio.message);
+    const prueba = await pollar.confirmar({ tipo: "prueba", address }, () => c.stellar.sep53.signMessage(desafio.message));
     if (prueba.status !== "signed" || prueba.signerAddress !== address) {
       console.warn("[pollar] La cuenta no firmó el desafío", prueba.status === "error" ? (prueba.details ?? prueba.code) : "otra cuenta");
       return { error: t("evento.cuenta.error.prueba") };
@@ -120,8 +122,10 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
       for (let intento = 0; r?.needsTrustline && intento < INTENTOS_USDC; intento++) {
         setPaso("usdc");
         if (intento === 0) {
-          const linea = await client.setTrustline({ code: r.needsTrustline.code, issuer: r.needsTrustline.issuer });
+          const asset = { code: r.needsTrustline.code, issuer: r.needsTrustline.issuer };
+          const linea = await pollar.confirmar({ tipo: "usdc", address: wallet.address, ...asset }, () => client.setTrustline(asset));
           if (linea.status === "error") {
+            if (linea.code === "SDK_CONFIRMATION_DECLINED") throw new FirmaPollarCancelada();
             console.warn("[pollar] No se pudo agregar la línea de confianza", linea.details);
             setEstado({ error: t("evento.cuenta.error.usdc"), values });
             return;
@@ -137,7 +141,8 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
       }
       if (r?.needsSignature) {
         setPaso("autorizando");
-        const firmada = await client.signAuthEntry(r.needsSignature.authEntry, { validUntilLedger: r.needsSignature.validUntilLedger });
+        const { authEntry, validUntilLedger } = r.needsSignature;
+        const firmada = await pollar.confirmar({ tipo: "autorizacion", address: wallet.address }, () => client.signAuthEntry(authEntry, { validUntilLedger }));
         if (firmada.status !== "signed") {
           console.warn("[pollar] La cuenta no autorizó la inscripción", firmada.details ?? firmada.code);
           setEstado({ error: t("evento.cuenta.error.autorizar"), values });
@@ -158,7 +163,7 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
         throw error;
       }
       console.warn("[pollar] La inscripción se cortó", error);
-      setEstado({ error: t("evento.error.red"), values });
+      setEstado({ error: t(error instanceof FirmaPollarCancelada ? "evento.cuenta.confirmacion.cancelada" : "evento.error.red"), values });
     } finally {
       if (!navegando) setPaso(null);
     }
@@ -253,18 +258,24 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
       </div>
       <div className="pantalla-accion">
         {/* Cada paso, junto al botón: siempre a la vista, también en el celular. */}
-        <div aria-live="polite" className="cuenta-estado">
-          {paso ? (
-            <Aviso>{t(`evento.cuenta.paso.${paso}`)}</Aviso>
-          ) : estado.error ? (
-            <Aviso tono="alerta">{estado.error}</Aviso>
-          ) : creandoCuenta ? (
-            <Aviso>{t("evento.cuenta.creandoCuenta")}</Aviso>
-          ) : null}
-        </div>
-        <Boton type="submit" grande disabled={ocupado || creandoCuenta} aria-busy={ocupado || undefined}>
-          {ocupado ? t("evento.form.enviando") : paid ? t("evento.form.confirmarPago", { monto }) : t("evento.form.confirmarGratis")}
-        </Boton>
+        {pollar.confirmacion ? (
+          <ConfirmacionPollar pedido={pollar.confirmacion} />
+        ) : (
+          <>
+            <div aria-live="polite" className="cuenta-estado">
+              {paso ? (
+                <Aviso>{t(`evento.cuenta.paso.${paso}`)}</Aviso>
+              ) : estado.error ? (
+                <Aviso tono="alerta">{estado.error}</Aviso>
+              ) : creandoCuenta ? (
+                <Aviso>{t("evento.cuenta.creandoCuenta")}</Aviso>
+              ) : null}
+            </div>
+            <Boton type="submit" grande disabled={ocupado || creandoCuenta} aria-busy={ocupado || undefined}>
+              {ocupado ? t("evento.form.enviando") : paid ? t("evento.form.confirmarPago", { monto }) : t("evento.form.confirmarGratis")}
+            </Boton>
+          </>
+        )}
         <p className="nota">{t("evento.cuenta.custodia")}</p>
       </div>
     </form>
