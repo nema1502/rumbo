@@ -1,7 +1,8 @@
-// POST /api/scan/anotar: la puerta avisa una entrada apenas la da por buena, sin esperar la respuesta. Cuerpo:
-// { token, item } (o code en vez de token, con el freno de códigos, como el sync). El servidor hace las mismas
-// comprobaciones que el sync y escribe solo la fila del espejo, sin ir a la cadena: así la mesa ya la ve como
-// entrada. El sync de siempre la lleva al contrato después, con el mismo clientId, y deja una sola fila.
+// POST /api/scan/anotar: la puerta avisa una entrada apenas la da por buena, sin esperar la respuesta; una mesa, con
+// señal, pregunta por un canje antes de decir "Canjeado". Cuerpo: { token, item } (o code en vez de token, con el
+// freno de códigos, como el sync). El servidor hace las mismas comprobaciones que el sync y escribe solo la fila del
+// espejo, sin ir a la cadena: la entrada, para que la mesa ya la vea; el canje, admitido de una sola vez (ok, "ya
+// canjeado" con su hora, o "no quedan"). El sync de siempre lo lleva al contrato después, con el mismo clientId.
 import type { NoteResult } from "@/lib/escaner-api.ts";
 import { authorizeScanRequest, noteScanItem, parseScanItems, stationOf } from "@/server/escaner.ts";
 import { getRepo } from "@/server/repo.ts";

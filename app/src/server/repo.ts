@@ -277,6 +277,15 @@ export interface NewRedemption extends NewCheckIn {
 }
 
 /**
+ * accepted también devuelve un reintento del mismo clientId, con su estado actual, sin crear otra fila. duplicate
+ * trae la hora de lectura del canje no doble que ya tenía ese pase y ese beneficio ("ya canjeado a las...").
+ */
+export type RedemptionAdmission =
+  | { status: "accepted"; redemption: Redemption }
+  | { status: "duplicate"; at: string }
+  | { status: "exhausted" | "invalid" };
+
+/**
  * El clientId ya está en un registro de otro pase, de otro evento o de otro beneficio. Con el mismo
  * clientId se reintenta lo mismo, nunca otra cosa: quien lo manda no recibe el registro ajeno.
  */
@@ -457,6 +466,14 @@ export interface Repo {
   // Canjes (espejo de la cadena)
   /** Registra el canje, o devuelve el que ya tenía ese clientId. Si el clientId es de otro pase, evento o beneficio, lanza ClientIdTaken. */
   recordRedemption(input: NewRedemption): Promise<Redemption>;
+  /**
+   * Reserva un canje pendiente de forma atómica: mismo pase/beneficio no doble, o sin stock, no insertan.
+   * Pase y beneficio deben ser del evento (invalid si no). Cuenta personas, como countRedeemed; null no tiene tope.
+   * Reintentar el mismo clientId devuelve su fila, incluso doble o sincronizada; uno ajeno lanza ClientIdTaken.
+   * No autoriza el puesto, el QR ni el derecho al beneficio: eso le toca a quien llama. No cambia la puerta.
+   * El espejo offline sigue usando recordRedemption: una entrega ya hecha no se rechaza por el tope.
+   */
+  admitRedemption(input: NewRedemption): Promise<RedemptionAdmission>;
   listRedemptions(eventId: string): Promise<Redemption[]>;
   listRedemptionsForPass(passId: string): Promise<Redemption[]>;
   markRedemption(id: string, mark: SyncMark): Promise<Redemption>;
@@ -1176,13 +1193,60 @@ export class SqlRepo implements Repo {
       const existing = await this.db.one("SELECT * FROM redemptions WHERE client_id = ?", [input.clientId]);
       if (existing) return this.sameRedemption(existing, input);
     }
-    const at = now();
-    const inserted = await this.db.one(
-      "INSERT INTO redemptions (id, client_id, event_id, pass_id, benefit_id, scanner_id, scanned_at, received_at, via, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (client_id) DO NOTHING RETURNING *",
-      [randomUUID(), input.clientId ?? null, input.eventId, input.passId, input.benefitId, input.scannerId ?? null, scannedAt, at, input.via ?? null, at],
-    );
+    const inserted = await this.insertRedemption(input, scannedAt);
     if (inserted) return rowToRedemption(inserted);
     return this.sameRedemption((await this.db.one("SELECT * FROM redemptions WHERE client_id = ?", [input.clientId as string]))!, input);
+  }
+
+  /** Un solo escritor conserva ids, fechas, metadatos e idempotencia para el espejo y la admisión. */
+  private async insertRedemption(input: NewRedemption, scannedAt: string, admission = false): Promise<Row | null> {
+    const at = now();
+    const guard = admission ? `
+      FROM benefits b WHERE b.id = ? AND b.event_id = ?
+      AND EXISTS (SELECT 1 FROM passes p WHERE p.id = ? AND p.event_id = b.event_id)
+      AND NOT EXISTS (SELECT 1 FROM redemptions r WHERE r.pass_id = ? AND r.benefit_id = b.id AND r.duplicate = FALSE)
+      AND (b.stock IS NULL OR (SELECT COUNT(DISTINCT r.pass_id) FROM redemptions r
+                              WHERE r.benefit_id = b.id AND r.duplicate = FALSE) < b.stock)` : "";
+    return this.db.one(
+      `INSERT INTO redemptions (id, client_id, event_id, pass_id, benefit_id, scanner_id, scanned_at, received_at, via, created_at)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? ${guard} ON CONFLICT (client_id) DO NOTHING RETURNING *`,
+      [randomUUID(), input.clientId ?? null, input.eventId, input.passId, input.benefitId, input.scannerId ?? null, scannedAt, at, input.via ?? null, at,
+        ...(admission ? [input.benefitId, input.eventId, input.passId, input.passId] : [])],
+    );
+  }
+
+  async admitRedemption(input: NewRedemption): Promise<RedemptionAdmission> {
+    const scannedAt = checkedScannedAt(input.scannedAt);
+    return this.db.transaction(async (tx) => {
+      const repo = new SqlRepo(tx);
+      // En Postgres el candado vive hasta el commit y es otra sentencia: el INSERT ve lo que confirmó
+      // quien tenía la fila antes (READ COMMITTED). También sin tope: dos lecturas del mismo pase no entran.
+      // SQLite ya toma el turno de escritura con BEGIN IMMEDIATE en la capa de base.
+      const benefit = await tx.one(
+        `SELECT id FROM benefits WHERE id = ? AND event_id = ?${tx.dialect === "postgres" ? " FOR UPDATE" : ""}`,
+        [input.benefitId, input.eventId],
+      );
+      const replay = async (): Promise<RedemptionAdmission | null> => {
+        if (input.clientId == null) return null;
+        const existing = await tx.one("SELECT * FROM redemptions WHERE client_id = ?", [input.clientId]);
+        return existing ? { status: "accepted", redemption: repo.sameRedemption(existing, input) } : null;
+      };
+      const existing = await replay();
+      if (existing) return existing;
+      if (!benefit || !await tx.one("SELECT id FROM passes WHERE id = ? AND event_id = ?", [input.passId, input.eventId])) {
+        return { status: "invalid" };
+      }
+      const inserted = await repo.insertRedemption(input, scannedAt, true);
+      if (inserted) return { status: "accepted", redemption: rowToRedemption(inserted) };
+      // Otro beneficio pudo usar el mismo clientId mientras esperábamos: nunca devolver una fila ajena.
+      const raced = await replay();
+      if (raced) return raced;
+      const duplicate = await tx.one(
+        "SELECT * FROM redemptions WHERE pass_id = ? AND benefit_id = ? AND duplicate = FALSE ORDER BY scanned_at LIMIT 1",
+        [input.passId, input.benefitId],
+      );
+      return duplicate ? { status: "duplicate", at: rowToRedemption(duplicate).scannedAt } : { status: "exhausted" };
+    });
   }
 
   async listRedemptions(eventId: string): Promise<Redemption[]> {

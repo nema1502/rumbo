@@ -558,28 +558,36 @@ async function syncRedeem(repo: Repo, event: EventRecord, item: ScanItem, view: 
   }
 }
 
-// ---------- Anotar la entrada, sin ir a la cadena ----------
+// ---------- Anotar la entrada o admitir el canje, sin ir a la cadena ----------
 
-/** Lo que contesta anotar a un registro que no es una entrada (un canje, una visita): solo se anotan entradas. */
-export const ONLY_CHECKINS = "solo entradas";
+/** Lo que contesta anotar a un registro que no es una entrada ni un canje (una visita a un stand). */
+export const ONLY_CHECKINS = "solo entradas y canjes";
 
 /**
- * Anota en el espejo la entrada que la puerta acaba de dar por buena, sin ir a la cadena (POST /api/scan/anotar):
- * así la mesa la ve en su foto antes de que el sync la lleve al contrato. Hace las mismas comprobaciones que el
- * sync (el puesto, la hora, la lectura verificada, el pase del evento, activo, con cuenta y contrato) y escribe la
- * misma fila, con el mismo clientId: el sync de después la encuentra y la lleva al contrato. Lo que el sync
- * rechazaría, acá tampoco se escribe. Anotar dos veces lo mismo deja una sola fila.
+ * POST /api/scan/anotar, sin ir a la cadena, con las mismas comprobaciones que el sync (el puesto, la hora, la
+ * lectura verificada, el pase del evento, activo, con cuenta y contrato). Lo que el sync rechazaría, acá tampoco se
+ * escribe, y el sync de después encuentra la fila por su clientId y la lleva al contrato.
+ *
+ * Una entrada de la puerta: escribe su fila del espejo, así la mesa la ve en su foto antes del sync. Anotar dos
+ * veces lo mismo deja una sola fila. La puerta no pregunta nada más: entrar dos veces no da nada.
+ *
+ * Un canje de una mesa, que pregunta antes de mostrar "Canjeado": lo admite de una sola vez (repo.admitRedemption,
+ * una sola sentencia, con la fila del beneficio tomada en Postgres), solo si ese pase no tiene otro canje no doble de
+ * ese beneficio y si los canjes no dobles están por debajo del tope. Contesta noted (ok), already con la hora del que
+ * ya estaba, o sold_out. Repetir el mismo clientId vuelve a dar ok, sin otra fila.
  */
 export async function noteScanItem(repo: Repo, event: EventRecord, station: ScanStation, item: ScanItem): Promise<NoteResult> {
   const result = (status: NoteStatus, error: string | null = null): NoteResult => ({ clientId: item.clientId, status, error });
   if (!belongsToStation(station, item)) return result("rejected", "fuera del puesto");
-  if (item.action !== "checkin") return result("rejected", ONLY_CHECKINS);
+  if (item.action !== "checkin" && item.action !== "redeem") return result("rejected", ONLY_CHECKINS);
   if (!isScannedAtInRange(item.scannedAt, event)) return result("rejected", "hora de la lectura fuera de rango");
   try {
     const read = await verifiedRead(event, station, item);
     if (!read) return result("rejected", UNVERIFIED_READ);
     const view = await repo.getPassView(item.passId);
-    if (!view || view.event.id !== event.id || view.pass.status === "pending" || !view.pass.account) return result("rejected", UNKNOWN_PASS);
+    if (!view || view.event.id !== event.id || view.pass.status === "pending") return result("rejected", UNKNOWN_PASS);
+    if (item.action === "redeem") return await admitRedeem(repo, event, item, view, read);
+    if (!view.pass.account) return result("rejected", UNKNOWN_PASS);
     if (!view.contractId) return result("rejected", "evento sin contrato");
     await recordCheckInRow(repo, event, item, view, read);
     return result("noted");
@@ -588,6 +596,32 @@ export async function noteScanItem(repo: Repo, event: EventRecord, station: Scan
     if (error instanceof InvalidScannedAt) return result("rejected", "hora de la lectura fuera de rango");
     return result("retry", describe(error));
   }
+}
+
+/** La admisión del canje que pregunta una mesa: las comprobaciones de syncRedeem (o del premio de la ruta) y una sola sentencia. */
+async function admitRedeem(repo: Repo, event: EventRecord, item: ScanItem, view: PassView, read: VerifiedRead): Promise<NoteResult> {
+  const result = (status: NoteStatus, error: string | null = null): NoteResult => ({ clientId: item.clientId, status, error });
+  const benefitId = item.benefitId as string;
+  // El premio de la ruta vive en la base: no pide cuenta, contrato ni lugar en el contrato, pero sí haberlo ganado.
+  const routePrize = await isRoutePrize(event.id, benefitId);
+  if (!routePrize && !view.pass.account) return result("rejected", UNKNOWN_PASS);
+  if (!routePrize && !view.contractId) return result("rejected", "evento sin contrato");
+  const benefit = view.benefits.find((b) => b.id === benefitId);
+  if (!benefit) return result("rejected", routePrize ? "la credencial todavía no ganó este premio" : "la entrada no incluye ese beneficio");
+  if (!routePrize && benefit.chainIndex === null) return result("rejected", "beneficio sin lugar en el contrato");
+  const admission = await repo.admitRedemption({
+    clientId: item.clientId,
+    eventId: event.id,
+    passId: view.pass.id,
+    benefitId,
+    scannerId: read.scannerId,
+    scannedAt: item.scannedAt,
+    via: read.via,
+  });
+  if (admission.status === "accepted") return result("noted");
+  if (admission.status === "duplicate") return { ...result("already"), at: admission.at };
+  if (admission.status === "exhausted") return result("sold_out");
+  return result("rejected", UNKNOWN_PASS);
 }
 
 /**

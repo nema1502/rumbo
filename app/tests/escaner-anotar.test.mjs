@@ -46,6 +46,18 @@ function cadenaDeMentira(firmar) {
   const entraron = new Set();
   const llamadas = [];
   const firmas = new Map();
+  const canjeados = new Set();
+  const canjes = [];
+  const redeem = async (contrato, cuenta, indice, hooks) => {
+    canjes.push([contrato, cuenta, indice]);
+    const clave = `${contrato}:${cuenta}:${indice}`;
+    if (canjeados.has(clave)) throw new stellar.ContractError("Ya canjeado", 6);
+    const hash = firmar();
+    await hooks?.onSubmitted?.(hash);
+    canjeados.add(clave);
+    firmas.set(hash, "success");
+    return { hash, ledger: 1, returnValue: undefined };
+  };
   const checkIn = async (contrato, cuenta, hooks) => {
     llamadas.push([contrato, cuenta]);
     const clave = `${contrato}:${cuenta}`;
@@ -56,7 +68,7 @@ function cadenaDeMentira(firmar) {
     firmas.set(hash, "success");
     return { hash, ledger: 1, returnValue: entraron.size, arrival: entraron.size };
   };
-  return { llamadas, checkIn, outcome: async (hash) => firmas.get(hash) ?? "missing" };
+  return { llamadas, canjes, checkIn, redeem, outcome: async (hash) => firmas.get(hash) ?? "missing" };
 }
 
 /** Pone la cadena pedida para una prueba y la saca al terminar. */
@@ -68,7 +80,7 @@ async function enCadena(t, cadena) {
     globalThis.__rumboSolanaPass = {
       checkIn: capa.checkIn,
       outcome: capa.outcome,
-      redeem: async () => assert.fail("la puerta no canjea"),
+      redeem: capa.redeem,
     };
     t.after(() => {
       delete process.env.RUMBO_CHAIN;
@@ -78,7 +90,7 @@ async function enCadena(t, cadena) {
   }
   const capa = cadenaDeMentira(() => randomBytes(32).toString("hex"));
   t.mock.method(stellar.rumboPass, "checkIn", capa.checkIn);
-  t.mock.method(stellar.rumboPass, "redeem", async () => assert.fail("la puerta no canjea"));
+  t.mock.method(stellar.rumboPass, "redeem", capa.redeem);
   return { capa, contrato: `C${base58(55).toUpperCase()}`, esFirma: (h) => /^[0-9a-f]{64}$/.test(h) };
 }
 
@@ -185,7 +197,7 @@ test("anotar rechaza lo mismo que el sync y no escribe nada: otro puesto, un can
 
   const casos = [
     ["la mesa no anota entradas", d.tokenMesa, base, "fuera del puesto"],
-    ["la mesa no anota canjes", d.tokenMesa, { ...base, action: "redeem", benefitId: d.lunch.id }, "solo entradas"],
+    ["la mesa no anota canjes de otro beneficio", d.tokenMesa, { ...base, action: "redeem", benefitId: "otro-beneficio" }, "fuera del puesto"],
     ["la puerta no anota canjes", d.tokenPuerta, { ...base, action: "redeem", benefitId: d.lunch.id }, "fuera del puesto"],
     ["sin QR y sin marcar a mano", d.tokenPuerta, { ...base, qr: undefined }, UNVERIFIED_READ],
     ["el QR de otro pase", d.tokenPuerta, { ...base, qr: await qrImpreso(d.event.id, otro.id) }, UNVERIFIED_READ],
@@ -207,6 +219,7 @@ test("anotar rechaza lo mismo que el sync y no escribe nada: otro puesto, un can
   assert.deepEqual(await repo.listRedemptions(d.event.id), []);
   assert.equal((await repo.getPass(pass.id)).status, "active");
   assert.equal(red.capa.llamadas.length, 0, "nada fue a la cadena");
+  assert.equal(red.capa.canjes.length, 0, "ningún canje fue a la cadena");
 });
 
 test("anotar pide lo mismo que el sync para entrar: un cuerpo mal armado es 400, una ficha inventada 401, y con el código pasa por el freno de códigos equivocados", async (t) => {
@@ -336,6 +349,144 @@ for (const cadena of ["stellar", "solana"]) {
     }
   });
 }
+
+// ---------- #2: la mesa pregunta antes de decir "Canjeado" ----------
+// Con señal, el escáner de una mesa manda el canje a anotar antes de mostrarlo: el servidor lo admite con una sola
+// sentencia (repo.admitRedemption) y contesta ok ("noted"), "ya canjeado" con su hora ("already") o "no quedan"
+// ("sold_out"). Solo escribe la fila del espejo, sin ir a la cadena; el sync la lleva después con el mismo clientId.
+
+const canje = async (d, pass, clientId, extra = {}) => ({
+  clientId,
+  action: "redeem",
+  passId: pass.id,
+  benefitId: d.lunch.id,
+  scannedAt: ahora(),
+  scannerId: "celu-mesa",
+  qr: await qrImpreso(d.event.id, pass.id),
+  ...extra,
+});
+const anotarCanje = async (d, item) => {
+  const r = await llamar("anotar", { token: d.tokenMesa, item });
+  assert.equal(r.status, 200);
+  return r.cuerpo;
+};
+
+for (const cadena of ["stellar", "solana"]) {
+  for (const aLaVez of [false, true]) {
+    test(`${cadena}, mismo pase y beneficio con dos clientId ${aLaVez ? "a la vez" : "uno detrás del otro"}: un ok y un "ya canjeado" con su hora, sin ir a la cadena`, async (t) => {
+      const red = await enCadena(t, cadena);
+      const d = await evento(red.contrato);
+      const { pass } = await paseDePrueba(repo, d, { name: "Ana Mesa" });
+      const a = await canje(d, pass, `mesa-a-${cadena}-${aLaVez}`);
+      const b = await canje(d, pass, `mesa-b-${cadena}-${aLaVez}`, { scannerId: "celu-mesa-2" });
+      const respuestas = aLaVez ? await Promise.all([anotarCanje(d, a), anotarCanje(d, b)]) : [await anotarCanje(d, a), await anotarCanje(d, b)];
+      assert.deepEqual(respuestas.map((r) => r.status).sort(), ["already", "noted"]);
+      const ok = respuestas.find((r) => r.status === "noted");
+      const ganador = ok.clientId === a.clientId ? a : b;
+      const otro = ganador === a ? b : a;
+      assert.deepEqual(ok, { clientId: ganador.clientId, status: "noted", error: null });
+      assert.deepEqual(respuestas.find((r) => r.status === "already"), { clientId: otro.clientId, status: "already", error: null, at: ganador.scannedAt });
+
+      let filas = await repo.listRedemptionsForPass(pass.id);
+      assert.equal(filas.length, 1);
+      assert.deepEqual(
+        [filas[0].clientId, filas[0].benefitId, filas[0].scannedAt, filas[0].synced, filas[0].duplicate, filas[0].txHash, filas[0].via],
+        [ganador.clientId, d.lunch.id, ganador.scannedAt, false, false, null, "printed"],
+      );
+      assert.equal(red.capa.canjes.length, 0, "nada fue a la cadena");
+      assert.deepEqual(await repo.listCheckIns(d.event.id), [], "la puerta no cambia");
+
+      // Repetir cualquiera de los dos no cambia nada: el mismo ok, el mismo "ya canjeado".
+      assert.deepEqual(await anotarCanje(d, ganador), ok);
+      assert.deepEqual(await anotarCanje(d, otro), { clientId: otro.clientId, status: "already", error: null, at: ganador.scannedAt });
+      assert.equal((await repo.listRedemptionsForPass(pass.id)).length, 1);
+
+      // El sync de siempre, con el mismo clientId, lo lleva al contrato y deja una sola fila.
+      await llamar("sync", { token: d.tokenPuerta, snapshot: false, items: [{ clientId: `entrada-${cadena}-${aLaVez}`, action: "checkin", passId: pass.id, benefitId: null, scannedAt: ahora(), scannerId: "celu-puerta", qr: await qrImpreso(d.event.id, pass.id) }] });
+      const sync = await llamar("sync", { token: d.tokenMesa, snapshot: false, items: [ganador] });
+      const [r] = sync.cuerpo.results;
+      assert.deepEqual([r.clientId, r.status, r.error], [ganador.clientId, "synced", null]);
+      assert.ok(red.esFirma(r.txHash), r.txHash);
+      assert.equal(red.capa.canjes.length, 1);
+      filas = await repo.listRedemptionsForPass(pass.id);
+      assert.equal(filas.length, 1);
+      assert.deepEqual([filas[0].clientId, filas[0].synced, filas[0].duplicate, filas[0].txHash], [ganador.clientId, true, false, r.txHash]);
+    });
+  }
+
+  for (const aLaVez of [false, true]) {
+    test(`${cadena}, una sola unidad y dos personas distintas ${aLaVez ? "a la vez" : "una detrás de la otra"}: un ok y un "no quedan"`, async (t) => {
+      const red = await enCadena(t, cadena);
+      const d = await evento(red.contrato);
+      await repo.updateBenefit(d.lunch.id, { stock: 1 });
+      const { pass: ana } = await paseDePrueba(repo, d, { name: "Ana" });
+      const { pass: beto } = await paseDePrueba(repo, d, { name: "Beto" });
+      const a = await canje(d, ana, `ultima-a-${cadena}-${aLaVez}`);
+      const b = await canje(d, beto, `ultima-b-${cadena}-${aLaVez}`, { scannerId: "celu-mesa-2" });
+      const respuestas = aLaVez ? await Promise.all([anotarCanje(d, a), anotarCanje(d, b)]) : [await anotarCanje(d, a), await anotarCanje(d, b)];
+      assert.deepEqual(respuestas.map((r) => r.status).sort(), ["noted", "sold_out"]);
+      const ok = respuestas.find((r) => r.status === "noted");
+      const ganador = ok.clientId === a.clientId ? a : b;
+      const otro = ganador === a ? b : a;
+      assert.deepEqual(respuestas.find((r) => r.status === "sold_out"), { clientId: otro.clientId, status: "sold_out", error: null });
+      const filas = await repo.listRedemptions(d.event.id);
+      assert.deepEqual(filas.map((f) => [f.clientId, f.passId, f.duplicate]), [[ganador.clientId, ganador.passId, false]]);
+      assert.equal(await repo.countRedeemed(d.lunch.id), 1);
+      // Otra vez: el que entró sigue entrando (mismo clientId), el otro sigue sin unidad. Nada nuevo.
+      assert.deepEqual(await anotarCanje(d, ganador), ok);
+      assert.deepEqual(await anotarCanje(d, otro), { clientId: otro.clientId, status: "sold_out", error: null });
+      assert.deepEqual(await repo.listRedemptions(d.event.id), filas);
+      assert.equal(red.capa.canjes.length, 0);
+    });
+  }
+}
+
+test("anotar un canje rechaza lo mismo que el sync y no escribe nada: sin QR, el QR de otro pase, un pase de otro evento, un beneficio que la entrada no trae, una hora imposible, un clientId de otro registro", async (t) => {
+  const red = await enCadena(t, "stellar");
+  const d = await evento(red.contrato);
+  const { pass } = await paseDePrueba(repo, d, { name: "Ana" });
+  const { pass: otro } = await paseDePrueba(repo, d, { name: "Beto" });
+  const sinAlmuerzo = await repo.createTicketType({ eventId: d.event.id, name: "Solo charla", priceUsdc: 0, contractId: red.contrato });
+  const { pass: sinBeneficio } = await paseDePrueba(repo, { event: d.event, ticket: sinAlmuerzo }, { name: "Caro" });
+  const ajeno = await evento(red.contrato);
+  const { pass: deOtroEvento } = await paseDePrueba(repo, ajeno, { name: "Ajena" });
+  const base = await canje(d, pass, "c-1");
+  // Un canje que ya ocupa un clientId, para probar que otro pase no lo puede reusar.
+  assert.equal((await anotarCanje(d, await canje(d, otro, "ocupado-canje"))).status, "noted");
+  const canjes = await repo.listRedemptions(d.event.id);
+  assert.equal(canjes.length, 1);
+
+  const casos = [
+    ["sin QR", { ...base, qr: undefined }, UNVERIFIED_READ],
+    ["sin QR y marcado a mano", { ...base, qr: undefined, via: "manual" }, UNVERIFIED_READ],
+    ["el QR de otro pase", { ...base, qr: await qrImpreso(d.event.id, otro.id) }, UNVERIFIED_READ],
+    ["un pase de otro evento", { ...base, passId: deOtroEvento.id, qr: await qrImpreso(ajeno.event.id, deOtroEvento.id) }, UNVERIFIED_READ],
+    ["una entrada sin el almuerzo", { ...base, passId: sinBeneficio.id, qr: await qrImpreso(d.event.id, sinBeneficio.id) }, "la entrada no incluye ese beneficio"],
+    ["una hora de hace una semana", { ...base, scannedAt: new Date(Date.now() - 7 * 86400_000).toISOString() }, "hora de la lectura fuera de rango"],
+    ["el clientId de otro registro", { ...base, clientId: "ocupado-canje" }, "clientId de otro registro"],
+  ];
+  for (const [motivo, item, error] of casos) {
+    assert.deepEqual(await llamar("anotar", { token: d.tokenMesa, item }), { status: 200, cuerpo: { clientId: item.clientId, status: "rejected", error } }, motivo);
+  }
+  assert.deepEqual(await repo.listRedemptions(d.event.id), canjes, "ninguna fila nueva ni tocada");
+  assert.deepEqual(await repo.listRedemptions(ajeno.event.id), []);
+  assert.deepEqual(await repo.listCheckIns(d.event.id), []);
+  assert.equal(red.capa.canjes.length, 0);
+});
+
+test("la puerta queda como está: dos entradas del mismo pase con distinto clientId se anotan las dos, sin preguntar nada más", async (t) => {
+  const red = await enCadena(t, "stellar");
+  const d = await evento(red.contrato);
+  const { pass } = await paseDePrueba(repo, d, { name: "Ana" });
+  const qr = await qrImpreso(d.event.id, pass.id);
+  const item = (clientId) => ({ clientId, action: "checkin", passId: pass.id, benefitId: null, scannedAt: ahora(), scannerId: "celu-puerta", qr });
+  const respuestas = await Promise.all([llamar("anotar", { token: d.tokenPuerta, item: item("p-1") }), llamar("anotar", { token: d.tokenPuerta, item: item("p-2") })]);
+  assert.deepEqual(respuestas.map((r) => r.cuerpo).sort((x, y) => x.clientId.localeCompare(y.clientId)), [
+    { clientId: "p-1", status: "noted", error: null },
+    { clientId: "p-2", status: "noted", error: null },
+  ]);
+  assert.deepEqual(await repo.listRedemptions(d.event.id), []);
+});
 
 process.on("exit", () => {
   if (chainAntes === undefined) delete process.env.RUMBO_CHAIN;
