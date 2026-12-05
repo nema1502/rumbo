@@ -131,24 +131,25 @@ La app está en `app/`. Hace falta Node 24 y pnpm.
 git clone https://github.com/nema1502/rumbo
 cd rumbo/app
 pnpm install
-cp .env.example .env.local
+pnpm setup:dev   # crea tu .env.local con cuentas propias; no copies uno de otra máquina
 ```
 
-Poné estas variables en `app/.env.local`:
+Poné estas variables en `app/.env.local` (no lo pises con `cp .env.example .env.local` si ya existe):
 
 | Variable | Qué hace |
 |---|---|
 | `RUMBO_CHAIN=solana` | El servidor usa la capa de Solana |
 | `NEXT_PUBLIC_RUMBO_CHAIN=solana` | Las páginas nombran a Solana y muestran sus direcciones y enlaces al explorador; si falta, se toma de `RUMBO_CHAIN` al compilar (hay que definirla antes del build) |
 | `SOLANA_RPC_URL` | El endpoint RPC (una URL de devnet) |
-| `SOLANA_SECRET_KEY` | La llave del servidor. Firma y paga. Nunca se sube al repositorio |
+| `SOLANA_SECRET_KEY` | La llave del servidor: el JSON con los 64 bytes (el formato de la CLI de Solana). Firma y paga. Nunca se sube al repositorio |
 
 ```bash
+pnpm seed                           # el evento de muestra, con sus registros en Solana
 pnpm dev                            # la app en http://localhost:3000
 node scripts/solana-recorrido.mjs   # el recorrido en devnet, imprime cada firma
 ```
 
-La cuenta del servidor necesita SOL de devnet para las comisiones y la renta. El USDC de prueba es un mint SPL de 6 decimales en devnet.
+La cuenta del servidor necesita SOL de devnet para las comisiones y la renta (https://faucet.solana.com); sin eso, `pnpm seed` no crea los registros. El USDC de prueba es un mint SPL de 6 decimales en devnet.
 
 ## Pruebas y CI
 

@@ -4,6 +4,14 @@ import type { AreaDictionary } from "./types.ts";
 
 export const evento = {
   es: {
+    "evento.cuenta.confirmacion.titulo": "Confirmar autorización",
+    "evento.cuenta.confirmacion.prueba": "Confirmá que esta cuenta es tuya para continuar la inscripción. Este permiso no hace un pago.",
+    "evento.cuenta.confirmacion.organizador": "Confirmá que esta cuenta es tuya para entrar al panel. Este permiso no hace un pago.",
+    "evento.cuenta.confirmacion.autorizacion": "Autorizá la inscripción que elegiste arriba. Si la entrada es paga, incluye el pago indicado en USDC de prueba.",
+    "evento.cuenta.confirmacion.usdc": "Permití que tu cuenta reciba el USDC de prueba para esta entrada. Todavía no pagás la entrada.",
+    "evento.cuenta.confirmacion.aceptar": "Autorizar",
+    "evento.cuenta.confirmacion.cancelar": "Cancelar",
+    "evento.cuenta.confirmacion.cancelada": "Cancelaste el permiso. Podés volver a intentarlo.",
     // El afiche
     "evento.organiza": "Organiza {nombre}",
     "evento.horario": "{desde} a {hasta}",
@@ -201,6 +209,14 @@ export const evento = {
     "evento.credencial.copiarCodigoAria": "Copiar el texto del QR, para escribirlo en un escáner sin cámara",
   },
   en: {
+    "evento.cuenta.confirmacion.titulo": "Confirm authorization",
+    "evento.cuenta.confirmacion.prueba": "Confirm this account is yours to continue registration. This permission does not make a payment.",
+    "evento.cuenta.confirmacion.organizador": "Confirm this account is yours to enter the panel. This permission does not make a payment.",
+    "evento.cuenta.confirmacion.autorizacion": "Authorize the registration you chose above. For a paid ticket, this includes the stated payment in test USDC.",
+    "evento.cuenta.confirmacion.usdc": "Allow your account to receive test USDC for this ticket. This does not pay for the ticket yet.",
+    "evento.cuenta.confirmacion.aceptar": "Authorize",
+    "evento.cuenta.confirmacion.cancelar": "Cancel",
+    "evento.cuenta.confirmacion.cancelada": "You cancelled the permission. You can try again.",
     "evento.organiza": "Organized by {nombre}",
     "evento.horario": "{desde} to {hasta}",
     "evento.incluye": "What is included",
