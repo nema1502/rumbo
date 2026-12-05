@@ -10,7 +10,7 @@ import { isValidPassId } from "../lib/qr-codec.ts";
 import { verifyQrSignature } from "../lib/qr-verify.ts";
 import { BUSY, LeaseLost, tryExclusive } from "./compartido.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
-import { clientKey, stationCodeAttempts } from "./limites.ts";
+import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { describeForLog } from "./log.ts";
 import { resolveStationCode, type StationAccess } from "./panel.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
@@ -591,7 +591,7 @@ const unauthorized = (error: string): ScanAuth => ({ ok: false, response: Respon
  * (`token`, src/server/sesion-escaner.ts) no pasa por ningún freno: la ficha la firmó el servidor y va atada
  * al código, así que si el código se cambió la ficha deja de valer. Con el código (`code`, lo que manda open,
  * y la cola de una versión anterior) los equivocados se cuentan por la IP que pone la plataforma (no la que
- * dice x-forwarded-for) y en total, con una espera que crece: ver stationCodeAttempts en limites.ts.
+ * dice x-forwarded-for) y en total, con una espera que crece: ver scannerStationCodeAttempts en limites.ts.
  */
 export async function authorizeScanRequest(repo: Repo, request: Request): Promise<ScanAuth> {
   let body: Record<string, unknown>;
@@ -614,7 +614,7 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
     return { ok: true, access, body, session, principal: sessionFingerprint(session.code) };
   }
 
-  const attempts = stationCodeAttempts();
+  const attempts = scannerStationCodeAttempts();
   const key = clientKey(request.headers);
   const wait = await attempts.blockedFor(key);
   if (wait > 0) {
@@ -627,7 +627,7 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
   if (!code) return badRequest();
   const access = await resolveStationCode(code, repo);
   if (!access) {
-    await attempts.note(key);
+    await noteStationGateFailure(key, "scanner");
     return unauthorized("wrong_code");
   }
   // Los códigos vencen un día después del evento: el código es bueno, así que no cuenta como intento, pero no abre.

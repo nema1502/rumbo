@@ -9,7 +9,7 @@ export const READ_REFRESH_TIMEOUT_MS = 4_000;
 export const OPEN_TIMEOUT_MS = 15_000;
 /**
  * Lo que espera una sincronización. Cada registro es una transacción de la red de prueba, de a una, y un
- * lote son cinco: unos segundos cada una, más si la red está lenta. Si se corta, el servidor termina lo
+ * lote son dos: unos segundos cada una, más si la red está lenta. Si se corta, el servidor termina lo
  * suyo igual y el próximo intento (con los mismos clientId) no duplica nada.
  */
 export const SYNC_TIMEOUT_MS = 120_000;
