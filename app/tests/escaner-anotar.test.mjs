@@ -230,7 +230,7 @@ test("anotar pide lo mismo que el sync para entrar: un cuerpo mal armado es 400,
 
   // Con el código, como el sync: los equivocados cuentan por IP y frenan, también al código bueno.
   const ip = "190.9.9.9";
-  for (let i = 0; i < 8; i++) assert.deepEqual(await llamar("anotar", { code: "ZZZZZZZZZZZZ", item }, ip), { status: 401, cuerpo: { error: "wrong_code" } });
+  for (let i = 0; i < 24; i++) assert.deepEqual(await llamar("anotar", { code: "ZZZZZZZZZZZZ", item }, ip), { status: 401, cuerpo: { error: "wrong_code" } });
   const frenado = await llamar("anotar", { code: d.puerta, item }, ip);
   assert.deepEqual(frenado, { status: 429, cuerpo: { error: "too_many_attempts" } });
   assert.equal((await llamar("sync", { code: d.puerta, items: [] }, ip)).status, 429, "es el mismo freno del sync");
