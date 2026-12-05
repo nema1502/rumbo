@@ -7,6 +7,7 @@ import * as colaLib from "../src/lib/cola.ts";
 import * as api from "../src/lib/escaner-api.ts";
 import * as pendiente from "../src/lib/escaner-canje-pendiente.ts";
 import * as refresco from "../src/lib/escaner-refresco.ts";
+import * as escanerTimeout from "../src/lib/escaner-timeout.ts";
 import * as syncEstado from "../src/lib/escaner-sync-estado.ts";
 import { escaner } from "../src/i18n/escaner.ts";
 
@@ -65,6 +66,7 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
     "@/lib/escaner-api.ts": api,
     "@/lib/escaner-canje-pendiente.ts": pendiente,
     "@/lib/escaner-refresco.ts": refresco,
+    "@/lib/escaner-timeout.ts": escanerTimeout,
     "@/lib/escaner-sync-estado.ts": syncEstado,
     "@/lib/http.ts": { postJson: (url, body) => track(async () => { requests.push({ url, body }); if (transport) return transport(url, body); if (url.endsWith("open")) { if (fresh instanceof Error) throw fresh; return { status: 200, data: fresh }; } return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } }; }) },
     "@/lib/qr-live.ts": { clockOffset: () => 0 },

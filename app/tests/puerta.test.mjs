@@ -12,7 +12,7 @@ const { ensureStationCodes } = await import("../src/server/panel.ts");
 const { processScanItems } = await import("../src/server/escaner.ts");
 const { doorSearchAttempts, maskEmail, searchDoor } = await import("../src/server/puerta.ts");
 const { registrationAttempts } = await import("../src/server/limites.ts");
-const { normalizeSearch, searchSnapshotByName } = await import("../src/lib/busqueda.ts");
+const { normalizeSearch, resolverBusquedaDePuerta, searchSnapshotByName } = await import("../src/lib/busqueda.ts");
 const { GATE_STATION, isManualScannerId, manualScannerId } = await import("../src/lib/escaner-api.ts");
 const { POST: buscar } = await import("../src/app/api/scan/buscar/route.ts");
 const { POST: agregar } = await import("../src/app/api/scan/agregar/route.ts");
@@ -159,18 +159,18 @@ test("solo el código de la puerta abre el buscador y el agregar; el de una mesa
   assert.equal((await llamar("buscar", buscar, { query: "jose" })).status, 400, "sin código");
 });
 
-test("la búsqueda tiene freno: ciento veinte por puesto e IP en diez minutos, contadas de un solo golpe, y la Puerta de al lado sigue buscando", async () => {
-  for (let i = 0; i < 120; i++) assert.equal((await llamar("buscar", buscar, { code: datos.puerta, query: "jose" })).status, 200, `búsqueda ${i}`);
+test("la búsqueda tiene freno: seiscientas por puesto e IP en diez minutos, contadas de un solo golpe, y la Puerta de al lado sigue buscando", async () => {
+  for (let i = 0; i < 600; i++) assert.equal((await llamar("buscar", buscar, { code: datos.puerta, query: "jose" })).status, 200, `búsqueda ${i}`);
   const frenada = await llamar("buscar", buscar, { code: datos.puerta, query: "jose" });
   assert.equal(frenada.status, 429);
   assert.deepEqual(frenada.cuerpo, { error: "too_many_attempts" });
   // El cupo no es del evento: otro celular con el mismo código, desde otra IP, sigue buscando.
   assert.equal((await llamar("buscar", buscar, { code: datos.puerta, query: "jose" }, "200.1.1.2")).status, 200);
-  // Una ráfaga: cuatrocientas a la vez desde una IP nueva, y pasan exactamente ciento veinte.
+  // Una ráfaga: ochocientas a la vez desde una IP nueva, y pasan exactamente seiscientas.
   await doorSearchAttempts().clear();
-  const rafaga = await Promise.all(Array.from({ length: 400 }, (_, i) => llamar("buscar", buscar, { code: datos.puerta, query: `persona ${i % 5}` }, "200.1.1.3")));
-  assert.equal(rafaga.filter((r) => r.status === 200).length, 120);
-  assert.equal(rafaga.filter((r) => r.status === 429).length, 280);
+  const rafaga = await Promise.all(Array.from({ length: 800 }, (_, i) => llamar("buscar", buscar, { code: datos.puerta, query: `persona ${i % 5}` }, "200.1.1.3")));
+  assert.equal(rafaga.filter((r) => r.status === 200).length, 600);
+  assert.equal(rafaga.filter((r) => r.status === 429).length, 200);
 });
 
 test("pedir una ficha nueva no renueva el cupo: el freno cuenta por puesto e IP, venga la búsqueda con la ficha o con el código", async () => {
@@ -181,7 +181,7 @@ test("pedir una ficha nueva no renueva el cupo: el freno cuenta por puesto e IP,
     return r.cuerpo.session.token;
   };
   let token = await abrirPuerta({ code: datos.puerta });
-  for (let i = 0; i < 120; i++) assert.equal((await llamar("buscar", buscar, { token, query: "jose" }, ip)).status, 200, `búsqueda ${i}`);
+  for (let i = 0; i < 600; i++) assert.equal((await llamar("buscar", buscar, { token, query: "jose" }, ip)).status, 200, `búsqueda ${i}`);
   assert.equal((await llamar("buscar", buscar, { token, query: "jose" }, ip)).status, 429);
   // Abrir el puesto (con la ficha o con el código) da una ficha nueva sin contar nada: cinco veces, y el cupo sigue agotado.
   for (let i = 0; i < 5; i++) {
@@ -193,6 +193,15 @@ test("pedir una ficha nueva no renueva el cupo: el freno cuenta por puesto e IP,
   assert.equal((await llamar("buscar", buscar, { token, query: "jose" }, "200.1.1.5")).status, 200);
   const otro = await evento();
   assert.equal((await llamar("buscar", buscar, { code: otro.puerta, query: "jose" }, ip)).status, 200);
+});
+
+test("la búsqueda limitada usa la lista local y deja un aviso sin perder las coincidencias", () => {
+  const local = () => searchSnapshotByName([{ id: "pase", name: "José Pérez", checkedInAt: null }], "jose", () => "hora-local");
+  const esperado = [{ passId: "pase", name: "José Pérez", emailHint: "", checkedInAt: "hora-local", ticket: "" }];
+  assert.deepEqual(resolverBusquedaDePuerta(429, null, local), { matches: esperado, aviso: "escaner.buscar.demasiadas" });
+  const noBuscar = () => assert.fail("solo el 429 usa la lista local");
+  assert.deepEqual(resolverBusquedaDePuerta(200, { matches: esperado }, noBuscar), { matches: esperado, aviso: null });
+  assert.deepEqual(resolverBusquedaDePuerta(503, null, noBuscar), { matches: null, aviso: "escaner.buscar.error" });
 });
 
 // ---------- Agregar en la puerta ----------
