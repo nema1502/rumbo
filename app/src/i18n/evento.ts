@@ -177,7 +177,7 @@ export const evento = {
     "evento.credencial.sinBeneficios": "Esta entrada no trae canjes.",
     "evento.credencial.qr": "El QR de tu credencial",
     "evento.credencial.noAbre.titulo": "Esta credencial no se puede abrir",
-    "evento.credencial.noAbre.texto": "El enlace está incompleto o cambió. Buscá en tu correo el que te mandamos y abrilo desde ahí.",
+    "evento.credencial.noAbre.texto": "El enlace está incompleto o cambió. Pedile el enlace a quien organiza el evento.",
 
     // Los estados de cada beneficio
     "evento.beneficio.pendiente": "Pendiente",
@@ -375,7 +375,7 @@ export const evento = {
     "evento.credencial.sinBeneficios": "This ticket has nothing to redeem.",
     "evento.credencial.qr": "Your pass QR code",
     "evento.credencial.noAbre.titulo": "This pass cannot be opened",
-    "evento.credencial.noAbre.texto": "The link is incomplete or has changed. Look for the one we emailed you and open it from there.",
+    "evento.credencial.noAbre.texto": "The link is incomplete or has changed. Ask the event organizer for the link.",
 
     "evento.beneficio.pendiente": "Pending",
     "evento.beneficio.canjeado": "Redeemed",

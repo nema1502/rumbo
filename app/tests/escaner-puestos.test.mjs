@@ -11,7 +11,7 @@ process.env.RUMBO_TRUSTED_IP_HEADER = "x-real-ip";
 const { getRepo } = await import("../src/server/repo.ts");
 const { getDb } = await import("../src/server/base/index.ts");
 const { ensureStationCodes, resolveStationCode, regenerateStationCode, getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
-const { stationCodeAttempts } = await import("../src/server/limites.ts");
+const { scannerStationCodeAttempts } = await import("../src/server/limites.ts");
 const { STATION_CODE_GRACE_MS, STATION_CODE_NO_END_MS, stationCodesExpireAt, stationCodesExpired } = await import("../src/lib/station-code.ts");
 const { createStand, authorizeStandCode } = await import("../src/server/stands.ts");
 const rutas = {
@@ -29,7 +29,7 @@ const llamar = async (ruta, body, ip = "200.1.1.1") => {
 const HORA = 3_600_000;
 
 beforeEach(async () => {
-  await stationCodeAttempts().clear();
+  await scannerStationCodeAttempts().clear();
 });
 
 test("los códigos vencen un día después del final del evento, o un día y medio después del inicio si no tiene final", () => {
@@ -63,7 +63,7 @@ test("un código de un evento que terminó hace un mes no abre el escáner ni si
   const conSesion = await llamar("sync", { token, items: [{ clientId: "tarde-1", action: "checkin", passId: nunca.pass.id, benefitId: null, scannedAt: hace(24 * 31 + 2), scannerId: "celu", qr: await qrImpreso(d.event.id, nunca.pass.id) }] });
   assert.deepEqual([conSesion.status, conSesion.cuerpo], [401, { error: "expired" }]);
   assert.equal((await repo.listCheckInsForPass(nunca.pass.id)).length, 0, "no queda constancia de una entrada que no pasó");
-  assert.equal(await stationCodeAttempts().blockedFor("200.1.1.1"), 0, "los intentos con el código bueno no cuentan");
+  assert.equal(await scannerStationCodeAttempts().blockedFor("200.1.1.1"), 0, "los intentos con el código bueno no cuentan");
   // Un día antes de vencer, todavía abre: la cola que subió tarde entra.
   await getDb().run("UPDATE events SET starts_at = ?, ends_at = ? WHERE id = ?", [hace(30), hace(20), d.event.id]);
   assert.equal((await llamar("open", { code: puerta, scannerId: "celu" })).status, 200);
