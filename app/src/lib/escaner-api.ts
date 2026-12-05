@@ -204,7 +204,7 @@ export interface NoteResult {
 }
 
 /** Cuántos registros manda el escáner por vez. Cada uno es una transacción en la red de prueba. */
-export const SYNC_BATCH_SIZE = 5;
+export const SYNC_BATCH_SIZE = 2;
 
 // ---------- La puerta, a mano ----------
 // Solo el código del puesto Puerta abre estas dos rutas (src/server/puerta.ts). Lo que se marca a mano va por
