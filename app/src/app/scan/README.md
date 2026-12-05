@@ -2,6 +2,8 @@
 
 La página `/scan`: el voluntario escribe el código de su puesto (la puerta, la mesa del almuerzo, el stand de la polera; quien organiza se lo manda desde el panel) y desde ahí lee credenciales con la cámara del celular. Cada lectura da uno de tres veredictos a pantalla entera: verde (entró, canjeado), amarillo (ya entró, ya canjeado, con la hora) y neutro (no corresponde, con el motivo). Funciona sin red una vez que el puesto se abrió con conexión, y se puede instalar en la pantalla de inicio.
 
+Después de un veredicto verde o amarillo, la cámara ignora el mismo pase durante 15 segundos, aunque el QR haya rotado. «No corresponde» y la lectura escrita no activan ese filtro; tras «Entregar igual», el filtro corre desde el verde confirmado.
+
 ## Cómo decide sin red
 
 Al abrir el puesto, con red, el escáner baja la foto del evento (`POST /api/scan/open`): su puesto, la clave pública del evento (la privada no sale del servidor) y cada pase activo con lo que ese puesto necesita para decidir: el nombre, quién es (jurado, mentoría...), si ya entró y, en una mesa, si trae el beneficio de esa mesa y si ya lo canjeó. La puerta no recibe beneficios ni canjes (ni quién ganó un sorteo), una mesa no recibe los canjes de las otras, y la dieta baja solo a una mesa de comida y solo de quien come ahí. Con eso decide solo:
@@ -44,6 +46,7 @@ Cada entrada, canje o visita va a IndexedDB (`src/lib/cola.ts`) con un `clientId
 Una transacción que se mandó y cuya confirmación no llegó a tiempo (o cuya respuesta se cortó) no se pierde ni se vuelve un doble falso: el hash queda en el espejo apenas se manda (`tx_hash` y `tx_sent_at`, sin `synced`), y el próximo intento del mismo registro le pregunta a la red cómo terminó antes de mandar otra. Si entró, el registro queda `synced` con ese hash; si todavía puede entrar (la transacción vale 60 segundos), espera; si no entró y ya venció, manda otra. Y si el contrato contesta que ya estaba hecho, primero se mira si lo hecho era la transacción anterior de ese mismo registro: solo si no lo era, es un doble.
 
 Si no hay nada pendiente, cada minuto pide igual la foto fresca, para enterarse de lo que registraron los otros puestos.
+
 
 ### La entrada llega enseguida a la mesa
 
