@@ -20,7 +20,7 @@ const { isFoodBenefit } = await import("../src/server/kit/plantillas.ts");
 const { isLocalLogoPath } = await import("../src/lib/logo.ts");
 const { getDb } = await import("../src/server/base/index.ts");
 const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
-const { stationCodeAttempts } = await import("../src/server/limites.ts");
+const { scannerStationCodeAttempts } = await import("../src/server/limites.ts");
 const { getLiveState } = await import("../src/server/vivo.ts");
 const rutas = {
   adminStands: await import("../src/app/api/admin/[slug]/stands/route.ts"),
@@ -176,7 +176,7 @@ test("la respuesta de la sincronización no cuenta qué pases existen: un mismo 
 
 test("por la ruta /api/scan/sync la visita viaja con su QR, y parseScanItems acepta el campo", async () => {
   const d = await evento({ meta: 0 });
-  await stationCodeAttempts().clear();
+  await scannerStationCodeAttempts().clear();
   const ana = await paseDePrueba(repo, d, { name: "Ana Quiroga", email: "ana@example.com" });
   const { impreso } = await qrDe(d.event.id, ana.pass.id);
   const code = d.codigoDe(d.stands[0]);
@@ -274,7 +274,7 @@ test("quien organiza saca a alguien de la pantalla: queda como anónimo, su alia
 
 test("cambiar el código de un stand: el nuevo abre, el viejo deja de abrir el escáner y el panel", async () => {
   const d = await evento({ meta: 0 });
-  await stationCodeAttempts().clear();
+  await scannerStationCodeAttempts().clear();
   const viejo = d.codigoDe(d.stands[0]);
   const orgKey = await getOrCreateOrganizerKey(d.event.id);
   const res = await rutas.adminStands.POST(await pedido(`http://localhost/api/admin/${d.event.slug}/stands?k=${orgKey}`, { body: { action: "regenerate", standId: d.stands[0].id } }), ctx({ slug: d.event.slug }));
@@ -352,7 +352,7 @@ test("el logo de un stand es una ruta de esta app: nunca un enlace a otro servid
 
 test("un cuerpo JSON que es null o una lista contesta 400 en la ruta de la credencial, la del stand y la de quien organiza", async () => {
   const d = await evento({ meta: 0 });
-  await stationCodeAttempts().clear();
+  await scannerStationCodeAttempts().clear();
   const ana = await paseDePrueba(repo, d, { name: "Ana Quiroga", email: "ana@example.com" });
   const kAna = await getOrCreateAccessKey(ana.pass.id);
   const orgKey = await getOrCreateOrganizerKey(d.event.id);

@@ -7,8 +7,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Aviso, Boton, Campo, Chip } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate } from "@/i18n/index.ts";
-import { isSearchable, searchSnapshotByName } from "@/lib/busqueda.ts";
+import { isSearchable, resolverBusquedaDePuerta, searchSnapshotByName, type AvisoBusquedaPuerta } from "@/lib/busqueda.ts";
 import type { DoorAddError, DoorAddResponse, DoorMatch, DoorSearchResponse, LocalUsage, ScanSnapshot } from "@/lib/escaner-api.ts";
+import { errorAlAgregarEnPuerta } from "@/lib/escaner-timeout.ts";
 import { OPEN_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 
 interface Props {
@@ -30,13 +31,11 @@ export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver }: 
   const [consulta, setConsulta] = useState("");
   const [resultados, setResultados] = useState<DoorMatch[] | null>(null);
   const [buscando, setBuscando] = useState(false);
-  const [errorBusqueda, setErrorBusqueda] = useState<string | null>(null);
+  const [avisoBusqueda, setAvisoBusqueda] = useState<AvisoBusquedaPuerta | null>(null);
   const secuencia = useRef(0);
-  // Lo que cambia solo (la foto del evento cada vez que sincroniza, el idioma) no tiene que repetir la búsqueda.
-  const tRef = useRef(t);
+  // La foto del evento cambia cada vez que sincroniza, sin tener que repetir la búsqueda.
   const snapshotRef = useRef(snapshot);
   const localRef = useRef(local);
-  tRef.current = t;
   snapshotRef.current = snapshot;
   localRef.current = local;
 
@@ -52,7 +51,7 @@ export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver }: 
   useEffect(() => {
     if (!isSearchable(consulta)) {
       setResultados(null);
-      setErrorBusqueda(null);
+      setAvisoBusqueda(null);
       setBuscando(false);
       return;
     }
@@ -61,24 +60,21 @@ export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver }: 
     const id = setTimeout(async () => {
       if (!enLinea) {
         setResultados(buscarAca());
-        setErrorBusqueda(null);
+        setAvisoBusqueda(null);
         return;
       }
       setBuscando(true);
       try {
         const { status, data } = await postJson<DoorSearchResponse>("/api/scan/buscar", { token, query: consulta }, OPEN_TIMEOUT_MS);
         if (mia !== secuencia.current) return;
-        if (status === 429) setErrorBusqueda(tRef.current("escaner.buscar.demasiadas"));
-        else if (status !== 200 || !data) setErrorBusqueda(tRef.current("escaner.buscar.error"));
-        else {
-          setResultados(data.matches);
-          setErrorBusqueda(null);
-        }
+        const { matches, aviso } = resolverBusquedaDePuerta(status, data, buscarAca);
+        if (matches !== null) setResultados(matches);
+        setAvisoBusqueda(aviso);
       } catch {
         // Si la red no contestó, se busca por nombre con lo que ya hay: la puerta no se queda sin respaldo.
         if (mia !== secuencia.current) return;
         setResultados(buscarAca());
-        setErrorBusqueda(null);
+        setAvisoBusqueda(null);
       } finally {
         if (mia === secuencia.current) setBuscando(false);
       }
@@ -101,8 +97,8 @@ export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver }: 
       // Un 401, 403, 429 o 400 llega sin "kind" (o sin cuerpo): es un error, nunca un éxito sin persona.
       const error: DoorAddError = data && data.kind === "error" ? data.error : status === 429 ? "too_many" : "failed";
       setErrorAgregar(t(`escaner.agregar.error.${error}`));
-    } catch {
-      setErrorAgregar(t("escaner.agregar.error.failed"));
+    } catch (error) {
+      setErrorAgregar(t(errorAlAgregarEnPuerta(error)));
     } finally {
       setEnviando(false);
     }
@@ -126,7 +122,8 @@ export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver }: 
           maxLength={80}
         />
         {!enLinea && <Aviso>{t("escaner.buscar.sinConexion")}</Aviso>}
-        {errorBusqueda && <Aviso tono="alerta">{errorBusqueda}</Aviso>}
+        {avisoBusqueda === "escaner.buscar.demasiadas" && <Aviso>{t(avisoBusqueda)}</Aviso>}
+        {avisoBusqueda === "escaner.buscar.error" && <Aviso tono="alerta">{t(avisoBusqueda)}</Aviso>}
         {buscando && <p className="apagado chico">{t("escaner.buscar.buscando")}</p>}
         {resultados && resultados.length === 0 && !buscando && <p className="apagado">{t("escaner.buscar.ninguno")}</p>}
         {resultados && resultados.length > 0 && (
