@@ -13,7 +13,7 @@ const { getEventQrKeys, getEventPublicKey } = await import("../src/server/qr-key
 const codec = await import("../src/lib/qr-codec.ts");
 const { verifyQrPayloadInBrowser, importEventKey } = await import("../src/lib/qr-verify.ts");
 const { buildLivePayload, clockOffset } = await import("../src/lib/qr-live.ts");
-const { ed25519Sign, ed25519Verify, usarRespaldo } = await import("../src/lib/ed25519.ts");
+const { ed25519Sign, ed25519Verify, usarRespaldo, prepararRespaldoEd25519 } = await import("../src/lib/ed25519.ts");
 const { renderQrMatrix } = await import("../src/lib/qr-svg.ts");
 const { decideVerdict, GATE_STATION } = await import("../src/lib/escaner-api.ts");
 
@@ -29,6 +29,27 @@ const passB = qr.newPassId();
 const grantA = qr.buildLiveGrant(passA, keys);
 const grantB = qr.buildLiveGrant(passB, keys);
 const verificar = (payload, now = T0, key = keys.publicKey) => verifyQrPayloadInBrowser(payload, key, now);
+
+test("prepara el respaldo al abrir y verifica sin pedidos de red, sin cambiar el veredicto", async () => {
+  assert.equal(typeof prepararRespaldoEd25519, "function");
+  assert.equal(await prepararRespaldoEd25519(), true);
+  // Con tope de espera y la librería a mano, también contesta que quedó lista (y no deja el reloj colgado).
+  assert.equal(await prepararRespaldoEd25519(5000), true);
+  const fetchOriginal = globalThis.fetch;
+  let pedidos = 0;
+  globalThis.fetch = async () => { pedidos++; throw new Error("sin red"); };
+  try {
+    usarRespaldo(true);
+    const verification = await verificar(qr.buildPrintedPayload(passA, keys));
+    assert.deepEqual(verification, { ok: true, passId: passA, via: "printed" });
+    assert.equal(decideVerdict(verification, GATE_STATION, undefined, undefined).kind, "ok");
+    assert.equal((await verificar(qr.buildPrintedPayload(passA, otherKeys))).ok, false);
+    assert.equal(pedidos, 0);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+    usarRespaldo(false);
+  }
+});
 
 // ---------- La credencial impresa ----------
 

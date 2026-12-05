@@ -38,12 +38,15 @@ import { anotarEntrada, consultaDeCanje } from "@/lib/escaner-anotar.ts";
 import { canjeSinEntrada } from "@/lib/escaner-canje-pendiente.ts";
 import { readRefreshGate } from "@/lib/escaner-refresco.ts";
 import { falloDeRedAlSincronizar } from "@/lib/escaner-timeout.ts";
+import { avisoDeSincronizacion, estadoDeSincronizacion, type SesionInvalida } from "@/lib/escaner-sync-estado.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
 import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 import { clockOffset } from "@/lib/qr-live.ts";
 import { measureClockOffset } from "@/lib/reloj.ts";
 import { importEventKey, verifyQrPayloadInBrowser } from "@/lib/qr-verify.ts";
-import { STATION_CODE_LENGTH, parseStationCodeInput } from "@/lib/station-code.ts";
+import { STATION_CODE_LENGTH, normalizeStationCode, parseStationCodeInput } from "@/lib/station-code.ts";
+import { consumirCodigoFragmento, mantenerPantalla, mientrasVisible, urlsRecursosSeguros } from "@/lib/escaner-dispositivo.ts";
+import { prepararRespaldoEd25519 } from "@/lib/ed25519.ts";
 import { Camara, type CameraProblem } from "./Camara.tsx";
 import { Manual } from "./Manual.tsx";
 import { ResumenStand } from "./ResumenStand.tsx";
@@ -57,6 +60,8 @@ const REFRESH_EVERY_MS = 60000;
 /** En un stand se mira más seguido, para enterarse enseguida de quién aceptó compartir su contacto. */
 const STAND_REFRESH_EVERY_MS = 10000;
 /** Dos lecturas iguales de la cámara dentro de este tiempo son la misma credencial frente al lente. */
+/** Cuánto espera abrir un puesto a que baje la librería de respaldo de firmas antes de seguir sin ella. */
+const RESPALDO_ESPERA_MS = 5000;
 const SAME_READ_MS = 4000;
 
 type Fase = "cargando" | "elegir" | "escanear";
@@ -105,14 +110,14 @@ function registrarServiceWorker(): void {
   navigator.serviceWorker
     .register("/sw.js", { scope: "/scan" })
     .then(async (registration) => {
-      await navigator.serviceWorker.ready;
+      const lista = await navigator.serviceWorker.ready;
       const urls = new Set<string>([location.pathname + location.search, "/scan", "/scan/manifest.webmanifest", "/scan/icono-192.png"]);
       for (const entry of performance.getEntriesByType("resource")) {
         if (!entry.name.includes("/api/")) urls.add(entry.name);
       }
       document.querySelectorAll<HTMLScriptElement>("script[src]").forEach((s) => urls.add(s.src));
       document.querySelectorAll<HTMLLinkElement>("link[rel=stylesheet][href]").forEach((l) => urls.add(l.href));
-      (registration.active ?? navigator.serviceWorker.controller)?.postMessage({ type: "warm", urls: [...urls] });
+      (registration.active ?? lista.active ?? navigator.serviceWorker.controller)?.postMessage({ type: "warm", urls: urlsRecursosSeguros(urls, location.origin) });
     })
     .catch(() => {
       /* sin service worker la página funciona igual, pero no abre sin red */
@@ -149,8 +154,7 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   const [online, setOnline] = useState(true);
   const [simularOffline, setSimularOffline] = useState(false);
   const [fallaRed, setFallaRed] = useState(false);
-  /** El servidor ya no acepta la sesión: el código se cambió o no existe ("cerrado"), o la ficha venció ("vencida"). */
-  const [sesionInvalida, setSesionInvalida] = useState<"cerrado" | "vencida" | null>(null);
+  const [sesionInvalida, setSesionInvalida] = useState<SesionInvalida | null>(null);
   const [sincronizando, setSincronizando] = useState(false);
   const [modoTexto, setModoTexto] = useState(false);
   const [textoCredencial, setTextoCredencial] = useState("");
@@ -160,6 +164,10 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   /** El servidor avisó que con lo que esta mesa (u otra) entregó se pasó el tope del beneficio. */
   const [topePasado, setTopePasado] = useState(false);
 
+  const camaraRef = useRef(camara);
+  camaraRef.current = camara;
+  const codigoEnlaceRef = useRef<string | null | undefined>(undefined);
+  const abriendoRef = useRef(false);
   const colaRef = useRef<ColaLocal | null>(null);
   const sesionRef = useRef<ScanSession | null>(null);
   const claveRef = useRef<Uint8Array | null>(null);
@@ -198,6 +206,10 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       } catch {
         return false;
       }
+      // Incluso en Chrome con Ed25519 nativo: bajar el respaldo mientras todavía hay señal. Con señal mala la
+      // descarga puede tardar: se espera hasta RESPALDO_ESPERA_MS y el puesto abre igual, mientras sigue bajando.
+      await prepararRespaldoEd25519(RESPALDO_ESPERA_MS);
+      registrarServiceWorker();
       claveRef.current = clave;
       sesionRef.current = nueva;
       setSesion(nueva);
@@ -239,6 +251,12 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
           (await c.listPendingAll()).filter((e) => !hechos.has(e.clientId) && listoParaReintentar(e)),
           sesionActual,
         );
+      const rechazarVencidos = async (esDelGrupo: (grupo: GrupoParaSincronizar) => boolean) => {
+        const grupo = agruparParaSincronizar(await c.listPendingAll(), sesionActual).find(esDelGrupo);
+        for (const e of grupo?.entries ?? []) {
+          await c.update(e.clientId, { status: "rejected", lastError: avisoDeSincronizacion.eventoVencido.motivoRechazo });
+        }
+      };
       const grupos = await listos();
       const esStand = s.snapshot.station.kind === "stand";
       const cadaCuanto = esStand ? STAND_REFRESH_EVERY_MS : REFRESH_EVERY_MS;
@@ -250,9 +268,10 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       /**
        * Manda un lote con la ficha de sesión de su puesto (o con su código, si es de una versión anterior), y pide la
        * foto si `conFoto`. "cerrado": ese código ya no es de ningún puesto (se cambió, o no existe). "vencida": la
-       * ficha venció y hay que volver a abrir ese puesto con su código; lo suyo espera.
+       * ficha venció y hay que volver a abrir ese puesto con su código; lo suyo espera. "eventoVencido": el
+       * evento terminó y ya no se puede abrir ningún puesto con ese código.
        */
-      const enviar = async (grupo: Pick<GrupoParaSincronizar, "code" | "token">, lote: QueueEntry[], conFoto: boolean): Promise<"ok" | "cerrado" | "vencida"> => {
+      const enviar = async (grupo: Pick<GrupoParaSincronizar, "code" | "token">, lote: QueueEntry[], conFoto: boolean): Promise<"ok" | SesionInvalida> => {
         const { status, data } = await postJson<SyncResponse & { error?: string }>(
           "/api/scan/sync",
           {
@@ -262,8 +281,8 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
           },
           SYNC_TIMEOUT_MS,
         );
-        if (status === 401 && data?.error === "session_expired") return "vencida";
-        if (status === 401 || status === 404) return "cerrado";
+        const invalida = estadoDeSincronizacion(status, data?.error);
+        if (invalida) return invalida;
         if (!data || status !== 200) throw new Error(`HTTP ${status}`);
         for (const result of data.results) {
           hechos.add(result.clientId);
@@ -291,11 +310,11 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
         do {
           const estado = await enviar(sesionActual, lote.slice(0, SYNC_BATCH_SIZE), conFoto);
           if (estado !== "ok") {
-            // Este puesto ya no se puede sincronizar: se avisa y no se insiste solo. Lo pendiente queda en este
-            // celular y sale la próxima vez que se abra este mismo puesto con su código (el nuevo, si se cambió:
-            // agruparParaSincronizar lo manda con la sesión del mismo evento y puesto).
+            // Si vence el evento, lo pendiente queda para revisar. Si solo cambió el código o venció la ficha,
+            // puede salir cuando se vuelva a abrir este puesto.
             setSesionInvalida(estado);
             detenidoRef.current = true;
+            if (estado === "eventoVencido") await rechazarVencidos((g) => g.actual);
             break;
           }
           conFoto = esStand;
@@ -309,6 +328,10 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
           let pendientes = grupo.entries;
           while (pendientes.length > 0 && enLineaRef.current) {
             const estado = await enviar(grupo, pendientes.slice(0, SYNC_BATCH_SIZE), false);
+            if (estado === "eventoVencido") {
+              await rechazarVencidos((g) => !g.actual && g.code === grupo.code);
+              break;
+            }
             if (estado === "cerrado") {
               // Ese código ya no es de ningún puesto (se cambió, o el puesto no existe) y este celular tiene abierto
               // otro: con ese código lo suyo no va a entrar nunca, y queda a la vista para revisar. Si el puesto
@@ -336,6 +359,7 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   // Al cargar: la cola, y la sesión guardada si la hay (así abre sin red).
   useEffect(() => {
     let activo = true;
+    if (codigoEnlaceRef.current === undefined) codigoEnlaceRef.current = consumirCodigoFragmento(location, history);
     registrarServiceWorker();
     void (async () => {
       const c = await abrirCola();
@@ -343,7 +367,10 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       colaRef.current = c;
       setCola(c);
       const guardada = await c.getSession();
+      if (!activo) return;
       if (guardada && (await adoptarSesion(guardada))) {
+        if (!activo) return;
+        codigoEnlaceRef.current = null; // Un enlace no reemplaza el puesto que ya estaba abierto.
         setFase("escanear");
       } else {
         if (guardada) await c.clearSession();
@@ -374,13 +401,23 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
     return () => clearInterval(id);
   }, [fase, puedeSincronizar, sincronizar]);
 
-  async function abrirPuesto(event: FormEvent) {
-    event.preventDefault();
-    const code = parseStationCodeInput(codigo);
-    if (abriendo || !code) return;
+  useEffect(() => {
+    if (fase !== "escanear") return;
+    const soltar = mantenerPantalla();
+    const dejarDeRecuperar = mientrasVisible(() => {
+      // No pisar un error nuevo del efecto de Camara (por ejemplo, API no disponible).
+      if (camaraRef.current !== "ok") setCamara("ok");
+    });
+    return () => { soltar(); dejarDeRecuperar(); };
+  }, [fase]);
+
+  const abrirCodigo = useCallback(async (codigo: string) => {
+    if (abriendoRef.current || !codigo.trim()) return;
+    abriendoRef.current = true;
     setAbriendo(true);
     setErrorAbrir(null);
     try {
+      const code = normalizeStationCode(codigo);
       const scannerId = deviceId();
       const { status, data } = await postJson<ScanSnapshot & { error?: string }>("/api/scan/open", { code, scannerId }, OPEN_TIMEOUT_MS);
       if (status === 401) return setErrorAbrir(t(data?.error === "expired" ? "escaner.codigoVencido" : "escaner.codigoMal"));
@@ -404,8 +441,22 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
     } catch {
       setErrorAbrir(t("escaner.errorRed"));
     } finally {
+      abriendoRef.current = false;
       setAbriendo(false);
     }
+  }, [adoptarSesion, t]);
+
+  useEffect(() => {
+    if (fase !== "elegir" || !codigoEnlaceRef.current) return;
+    const code = codigoEnlaceRef.current;
+    codigoEnlaceRef.current = null;
+    setCodigo(code);
+    void abrirCodigo(code);
+  }, [fase, abrirCodigo]);
+
+  function abrirPuesto(event: FormEvent) {
+    event.preventDefault();
+    void abrirCodigo(codigo);
   }
 
   async function cerrarPuesto() {
@@ -713,10 +764,12 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       <div className={`pantalla-cuerpo esc-cuerpo${puesto.kind === "stand" ? " esc-cuerpo-stand" : ""}`}>
         {sesionInvalida && (
           <Aviso tono="alerta">
-            {t(sesionInvalida === "vencida" ? "escaner.sesionVencida" : "escaner.puestoCerrado")}{" "}
-            <button type="button" className="enlace" onClick={() => void cerrarPuesto()}>
-              {t("escaner.volverAAbrir")}
-            </button>
+            {t(avisoDeSincronizacion[sesionInvalida].texto)}{" "}
+            {avisoDeSincronizacion[sesionInvalida].reabrir && (
+              <button type="button" className="enlace" onClick={() => void cerrarPuesto()}>
+                {t("escaner.volverAAbrir")}
+              </button>
+            )}
           </Aviso>
         )}
         {sobreTope && <Aviso tono="alerta">{t("kit.escaner.topePasado", { beneficio: puesto.name })}</Aviso>}
@@ -758,6 +811,11 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
           {puesto.kind === "gate" && (
             <Boton variante="secundario" onClick={() => void abrirManual()}>
               {t("escaner.puerta.abrir")}
+            </Boton>
+          )}
+          {sinCamara && (
+            <Boton variante="secundario" onClick={() => { setCamara("ok"); setModoTexto(false); }}>
+              {t("escaner.reintentarCamara")}
             </Boton>
           )}
           {!sinCamara && (

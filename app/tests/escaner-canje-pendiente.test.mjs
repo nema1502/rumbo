@@ -9,6 +9,7 @@ import * as anotar from "../src/lib/escaner-anotar.ts";
 import * as pendiente from "../src/lib/escaner-canje-pendiente.ts";
 import * as refresco from "../src/lib/escaner-refresco.ts";
 import * as escanerTimeout from "../src/lib/escaner-timeout.ts";
+import * as syncEstado from "../src/lib/escaner-sync-estado.ts";
 import { escaner } from "../src/i18n/escaner.ts";
 
 // Ejecuta los componentes reales con hooks y dispositivos controlados, sin cámara, red ni reloj real.
@@ -59,6 +60,10 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
   };
   const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   const oldWindow = globalThis.window;
+  const oldLocation = globalThis.location, oldHistory = globalThis.history;
+  // Sin enlace con código: el puesto sale de la sesión guardada, como antes de #20.
+  globalThis.location = { hash: "", pathname: "/scan", search: "" };
+  globalThis.history = { state: null, replaceState() {} };
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: online } });
   globalThis.window = { addEventListener() {}, removeEventListener() {} };
   const view = componente("../src/components/escaner/Escaner.tsx", {
@@ -70,19 +75,22 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
     "@/lib/escaner-canje-pendiente.ts": pendiente,
     "@/lib/escaner-refresco.ts": refresco,
     "@/lib/escaner-timeout.ts": escanerTimeout,
+    "@/lib/escaner-sync-estado.ts": syncEstado,
     "@/lib/http.ts": { postJson: (url, body, ms) => url.endsWith("anotar") ? (requests.push({ url, body, ms }), noteReply(url, body, queue)) : track(async () => { requests.push({ url, body }); if (transport) return transport(url, body); if (url.endsWith("open")) { if (fresh instanceof Error) throw fresh; return { status: 200, data: fresh }; } return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } }; }) },
     "@/lib/qr-live.ts": { clockOffset: () => 0 },
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
     "@/lib/qr-verify.ts": { importEventKey: qrVerifier?.importEventKey ?? (() => new Uint8Array()), verifyQrPayloadInBrowser: (text, key, at) => track(async () => { verified.push(text); return qrVerifier ? qrVerifier.verifyQrPayloadInBrowser(text, key, at) : verification; }) },
     "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s },
+    // Pantalla, visibilidad y enlace del puesto (#20) tienen sus propias pruebas en escaner-dispositivo.test.mjs.
+    "@/lib/escaner-dispositivo.ts": { consumirCodigoFragmento: () => null, mantenerPantalla: () => () => {}, mientrasVisible: () => () => {}, urlsRecursosSeguros: (urls) => [...urls] },
+    "@/lib/ed25519.ts": { prepararRespaldoEd25519: async () => true },
     "./Camara.tsx": { Camara: "Camara" }, "./Manual.tsx": { Manual: "Manual" },
     "./ResumenStand.tsx": { ResumenStand: "ResumenStand" }, "./Veredicto.tsx": { Veredicto: "Veredicto" },
   });
   const render = () => view.render("Escaner");
   render(); await settle(); render(); await settle();
   return {
-    queue, requests, verified, timers: view.timers, intervals: view.intervals,
-    render,
+    queue, requests, verified, timers: view.timers, intervals: view.intervals, render,
     verdict: () => nodes(render()).find((n) => n.type === "Veredicto")?.props,
     async scan(qr = "EXACT-VERIFIED-QR") {
       nodes(render()).find((n) => n.type === "Camara").props.onLectura(qr);
@@ -93,7 +101,7 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
       return this.verdict();
     },
     async fire(timer) { assert.ok(timer?.active, "el componente programó la sincronización"); timer.fn(); await settle(); render(); await settle(); },
-    close() { view.dispose(); if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; },
+    close() { view.dispose(); if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; globalThis.location = oldLocation; globalThis.history = oldHistory; },
   };
 }
 
@@ -201,6 +209,38 @@ test("Siguiente descarta la autorización y otro QR no reemplaza el que espera c
     assert.equal(s.verdict(), undefined);
   } finally { s.close(); }
 });
+
+// #28: el evento vencido no ofrece reabrir y deja lo pendiente para revisar; la ficha vencida sigue esperando.
+for (const [error, aviso, reabre, estado, motivo] of [
+  ["expired", "escaner.codigoVencido", false, "rejected", "evento vencido"],
+  ["session_expired", "escaner.sesionVencida", true, "pending", null],
+]) {
+  test(`un canje pendiente ante 401 ${error}: aviso ${aviso}, ${reabre ? "con" : "sin"} volver a abrir, queda ${estado}`, async () => {
+    let rechaza = false;
+    const transport = async (url, body) => {
+      if (url.endsWith("open")) return { status: 200, data: snapshot() };
+      if (rechaza) return { status: 401, data: { error } };
+      return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } };
+    };
+    const s = await scanner({ transport });
+    try {
+      const v = await s.scan();
+      await v.onEntregar();
+      assert.deepEqual(await s.queue.counts("event"), { pending: 1, synced: 0, duplicate: 0, rejected: 0 });
+      rechaza = true;
+      await s.fire(s.timers.find((timer) => timer.active));
+      const [entry, ...rest] = await s.queue.list("event");
+      assert.equal(rest.length, 0);
+      assert.deepEqual([entry.status, entry.lastError], [estado, motivo]);
+      const avisos = nodes(s.render()).filter((n) => n.type === "Aviso");
+      const delVencimiento = avisos.find((n) => [n.props.children].flat(Infinity).includes(escaner.es[aviso]));
+      assert.ok(delVencimiento, `se ve ${aviso}`);
+      const boton = nodes(delVencimiento).find((n) => n.type === "button");
+      assert.equal(Boolean(boton), reabre);
+      if (boton) assert.equal([boton.props.children].flat().join(""), escaner.es["escaner.volverAAbrir"]);
+    } finally { s.close(); }
+  });
+}
 
 test("Entregar igual conserva el mismo canje en la cola real hasta que la puerta permite sincronizarlo una sola vez", async (t) => {
   const { entornoDePrueba, eventoDePrueba, paseDePrueba, qrImpreso } = await import("./lib/entorno.mjs");

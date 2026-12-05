@@ -131,24 +131,25 @@ The app lives in `app/`. You need Node 24 and pnpm.
 git clone https://github.com/nema1502/rumbo
 cd rumbo/app
 pnpm install
-cp .env.example .env.local
+pnpm setup:dev   # creates your own .env.local with your own accounts; do not copy one from another machine
 ```
 
-Set these variables in `app/.env.local`:
+Set these variables in `app/.env.local` (do not overwrite it with `cp .env.example .env.local` if it exists):
 
 | Variable | What it does |
 |---|---|
 | `RUMBO_CHAIN=solana` | The server uses the Solana layer |
 | `NEXT_PUBLIC_RUMBO_CHAIN=solana` | The pages name Solana and show its addresses and explorer links; if unset, it is taken from `RUMBO_CHAIN` at build time (set it before the build) |
 | `SOLANA_RPC_URL` | The RPC endpoint (a devnet URL) |
-| `SOLANA_SECRET_KEY` | The server key. It signs and pays. Never commit it |
+| `SOLANA_SECRET_KEY` | The server key: the JSON with its 64 bytes (the Solana CLI format). It signs and pays. Never commit it |
 
 ```bash
+pnpm seed                           # the sample event, with its registries on Solana
 pnpm dev                            # the app on http://localhost:3000
 node scripts/solana-recorrido.mjs   # the walkthrough on devnet, prints each signature
 ```
 
-The server account needs devnet SOL for fees and rent. The test USDC is a 6-decimal SPL mint on devnet.
+The server account needs devnet SOL for fees and rent (https://faucet.solana.com); without it, `pnpm seed` cannot create the registries. The test USDC is a 6-decimal SPL mint on devnet.
 
 ## Tests and CI
 
