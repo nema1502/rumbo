@@ -35,6 +35,7 @@ import {
 import { canjeSinEntrada } from "@/lib/escaner-canje-pendiente.ts";
 import { readRefreshGate } from "@/lib/escaner-refresco.ts";
 import { falloDeRedAlSincronizar } from "@/lib/escaner-timeout.ts";
+import { avisoDeSincronizacion, estadoDeSincronizacion, type SesionInvalida } from "@/lib/escaner-sync-estado.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
 import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 import { clockOffset } from "@/lib/qr-live.ts";
@@ -130,8 +131,7 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
   const [online, setOnline] = useState(true);
   const [simularOffline, setSimularOffline] = useState(false);
   const [fallaRed, setFallaRed] = useState(false);
-  /** El servidor ya no acepta la sesión: el código se cambió o no existe ("cerrado"), o la ficha venció ("vencida"). */
-  const [sesionInvalida, setSesionInvalida] = useState<"cerrado" | "vencida" | null>(null);
+  const [sesionInvalida, setSesionInvalida] = useState<SesionInvalida | null>(null);
   const [sincronizando, setSincronizando] = useState(false);
   const [modoTexto, setModoTexto] = useState(false);
   const [textoCredencial, setTextoCredencial] = useState("");
@@ -218,6 +218,12 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
           (await c.listPendingAll()).filter((e) => !hechos.has(e.clientId) && listoParaReintentar(e)),
           sesionActual,
         );
+      const rechazarVencidos = async (esDelGrupo: (grupo: GrupoParaSincronizar) => boolean) => {
+        const grupo = agruparParaSincronizar(await c.listPendingAll(), sesionActual).find(esDelGrupo);
+        for (const e of grupo?.entries ?? []) {
+          await c.update(e.clientId, { status: "rejected", lastError: avisoDeSincronizacion.eventoVencido.motivoRechazo });
+        }
+      };
       const grupos = await listos();
       const esStand = s.snapshot.station.kind === "stand";
       const cadaCuanto = esStand ? STAND_REFRESH_EVERY_MS : REFRESH_EVERY_MS;
@@ -229,9 +235,10 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       /**
        * Manda un lote con la ficha de sesión de su puesto (o con su código, si es de una versión anterior), y pide la
        * foto si `conFoto`. "cerrado": ese código ya no es de ningún puesto (se cambió, o no existe). "vencida": la
-       * ficha venció y hay que volver a abrir ese puesto con su código; lo suyo espera.
+       * ficha venció y hay que volver a abrir ese puesto con su código; lo suyo espera. "eventoVencido": el
+       * evento terminó y ya no se puede abrir ningún puesto con ese código.
        */
-      const enviar = async (grupo: Pick<GrupoParaSincronizar, "code" | "token">, lote: QueueEntry[], conFoto: boolean): Promise<"ok" | "cerrado" | "vencida"> => {
+      const enviar = async (grupo: Pick<GrupoParaSincronizar, "code" | "token">, lote: QueueEntry[], conFoto: boolean): Promise<"ok" | SesionInvalida> => {
         const { status, data } = await postJson<SyncResponse & { error?: string }>(
           "/api/scan/sync",
           {
@@ -241,8 +248,8 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
           },
           SYNC_TIMEOUT_MS,
         );
-        if (status === 401 && data?.error === "session_expired") return "vencida";
-        if (status === 401 || status === 404) return "cerrado";
+        const invalida = estadoDeSincronizacion(status, data?.error);
+        if (invalida) return invalida;
         if (!data || status !== 200) throw new Error(`HTTP ${status}`);
         for (const result of data.results) {
           hechos.add(result.clientId);
@@ -270,11 +277,11 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
         do {
           const estado = await enviar(sesionActual, lote.slice(0, SYNC_BATCH_SIZE), conFoto);
           if (estado !== "ok") {
-            // Este puesto ya no se puede sincronizar: se avisa y no se insiste solo. Lo pendiente queda en este
-            // celular y sale la próxima vez que se abra este mismo puesto con su código (el nuevo, si se cambió:
-            // agruparParaSincronizar lo manda con la sesión del mismo evento y puesto).
+            // Si vence el evento, lo pendiente queda para revisar. Si solo cambió el código o venció la ficha,
+            // puede salir cuando se vuelva a abrir este puesto.
             setSesionInvalida(estado);
             detenidoRef.current = true;
+            if (estado === "eventoVencido") await rechazarVencidos((g) => g.actual);
             break;
           }
           conFoto = esStand;
@@ -288,6 +295,10 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
           let pendientes = grupo.entries;
           while (pendientes.length > 0 && enLineaRef.current) {
             const estado = await enviar(grupo, pendientes.slice(0, SYNC_BATCH_SIZE), false);
+            if (estado === "eventoVencido") {
+              await rechazarVencidos((g) => !g.actual && g.code === grupo.code);
+              break;
+            }
             if (estado === "cerrado") {
               // Ese código ya no es de ningún puesto (se cambió, o el puesto no existe) y este celular tiene abierto
               // otro: con ese código lo suyo no va a entrar nunca, y queda a la vista para revisar. Si el puesto
@@ -673,10 +684,12 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       <div className={`pantalla-cuerpo esc-cuerpo${puesto.kind === "stand" ? " esc-cuerpo-stand" : ""}`}>
         {sesionInvalida && (
           <Aviso tono="alerta">
-            {t(sesionInvalida === "vencida" ? "escaner.sesionVencida" : "escaner.puestoCerrado")}{" "}
-            <button type="button" className="enlace" onClick={() => void cerrarPuesto()}>
-              {t("escaner.volverAAbrir")}
-            </button>
+            {t(avisoDeSincronizacion[sesionInvalida].texto)}{" "}
+            {avisoDeSincronizacion[sesionInvalida].reabrir && (
+              <button type="button" className="enlace" onClick={() => void cerrarPuesto()}>
+                {t("escaner.volverAAbrir")}
+              </button>
+            )}
           </Aviso>
         )}
         {sobreTope && <Aviso tono="alerta">{t("kit.escaner.topePasado", { beneficio: puesto.name })}</Aviso>}
