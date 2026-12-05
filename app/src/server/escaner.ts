@@ -3,7 +3,7 @@
 // (la clave pública del evento, su puesto y los pases con lo que traen y lo que ya usaron) y la
 // sincronización de la cola: cada entrada y cada canje al contrato, firmados por la cuenta de
 // puerta, con su espejo en la base. Lo usan las rutas de /api/scan.
-import type { ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
+import type { NoteResult, NoteStatus, ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
 import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, manualScannerId } from "../lib/escaner-api.ts";
 import { earliestIso, isRealIsoDate } from "../lib/fecha-iso.ts";
 import { isValidPassId } from "../lib/qr-codec.ts";
@@ -424,6 +424,11 @@ function rememberSent(mark: (id: string, m: SyncMark) => Promise<unknown>, id: s
   };
 }
 
+/** La fila de una entrada en el espejo: la misma desde anotar y desde el sync, así el sync encuentra la que anotó la puerta. */
+function recordCheckInRow(repo: Repo, event: EventRecord, item: ScanItem, view: PassView, read: Pick<CheckIn, "via" | "scannerId">): Promise<CheckIn> {
+  return repo.recordCheckIn({ clientId: item.clientId, eventId: event.id, passId: view.pass.id, scannerId: read.scannerId, scannedAt: item.scannedAt, via: read.via });
+}
+
 /**
  * Solo para la recuperación local: vuelve a leer una fila persistida del evento, bajo el mismo turno
  * que /sync. No acepta lecturas nuevas ni inventa QR, horas o entradas. La autenticidad ya se comprobó
@@ -463,7 +468,7 @@ export async function syncPersistedScan(repo: Repo, event: EventRecord, source: 
 
 async function syncCheckIn(repo: Repo, event: EventRecord, item: ScanItem, view: PassView, contractId: string, chain: ScanChain, read: Pick<CheckIn, "via" | "scannerId">): Promise<ScanItemResult> {
   const account = view.pass.account as string;
-  const row = await repo.recordCheckIn({ clientId: item.clientId, eventId: event.id, passId: view.pass.id, scannerId: read.scannerId, scannedAt: item.scannedAt, via: read.via });
+  const row = await recordCheckInRow(repo, event, item, view, read);
   if (row.synced) return { clientId: item.clientId, status: "synced", txHash: row.txHash, error: null };
   if (row.duplicate) return { clientId: item.clientId, status: "duplicate", txHash: row.txHash, error: row.error };
 
@@ -550,6 +555,38 @@ async function syncRedeem(repo: Repo, event: EventRecord, item: ScanItem, view: 
     const text = describe(error);
     await repo.markRedemption(row.id, { error: text });
     return { clientId: item.clientId, status: "retry", txHash: null, error: text };
+  }
+}
+
+// ---------- Anotar la entrada, sin ir a la cadena ----------
+
+/** Lo que contesta anotar a un registro que no es una entrada (un canje, una visita): solo se anotan entradas. */
+export const ONLY_CHECKINS = "solo entradas";
+
+/**
+ * Anota en el espejo la entrada que la puerta acaba de dar por buena, sin ir a la cadena (POST /api/scan/anotar):
+ * así la mesa la ve en su foto antes de que el sync la lleve al contrato. Hace las mismas comprobaciones que el
+ * sync (el puesto, la hora, la lectura verificada, el pase del evento, activo, con cuenta y contrato) y escribe la
+ * misma fila, con el mismo clientId: el sync de después la encuentra y la lleva al contrato. Lo que el sync
+ * rechazaría, acá tampoco se escribe. Anotar dos veces lo mismo deja una sola fila.
+ */
+export async function noteScanItem(repo: Repo, event: EventRecord, station: ScanStation, item: ScanItem): Promise<NoteResult> {
+  const result = (status: NoteStatus, error: string | null = null): NoteResult => ({ clientId: item.clientId, status, error });
+  if (!belongsToStation(station, item)) return result("rejected", "fuera del puesto");
+  if (item.action !== "checkin") return result("rejected", ONLY_CHECKINS);
+  if (!isScannedAtInRange(item.scannedAt, event)) return result("rejected", "hora de la lectura fuera de rango");
+  try {
+    const read = await verifiedRead(event, station, item);
+    if (!read) return result("rejected", UNVERIFIED_READ);
+    const view = await repo.getPassView(item.passId);
+    if (!view || view.event.id !== event.id || view.pass.status === "pending" || !view.pass.account) return result("rejected", UNKNOWN_PASS);
+    if (!view.contractId) return result("rejected", "evento sin contrato");
+    await recordCheckInRow(repo, event, item, view, read);
+    return result("noted");
+  } catch (error) {
+    if (error instanceof ClientIdTaken) return result("rejected", "clientId de otro registro");
+    if (error instanceof InvalidScannedAt) return result("rejected", "hora de la lectura fuera de rango");
+    return result("retry", describe(error));
   }
 }
 

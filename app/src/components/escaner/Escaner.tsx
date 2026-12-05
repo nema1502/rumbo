@@ -4,7 +4,8 @@
 // la cámara o a mano y decide en el momento, sin red: verifica la firma con WebCrypto y mira lo que
 // el servidor sabía y lo que este mismo escáner registró. En el puesto Puerta, además, tiene el
 // respaldo manual (Manual.tsx): buscar a alguien y marcarle la entrada, o agregarlo. Cada entrada o canje va a la cola local
-// (src/lib/cola.ts) y, cuando hay red, a /api/scan/sync, que lo lleva al contrato.
+// (src/lib/cola.ts) y, cuando hay red, a /api/scan/sync, que lo lleva al contrato. Cada entrada de la puerta, además,
+// se avisa enseguida a /api/scan/anotar (src/lib/escaner-anotar.ts), sin esperar, para que la mesa ya la vea.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Aviso, Boton, Campo, Chip, Pantalla } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
@@ -32,6 +33,7 @@ import {
   type SyncResponse,
   type Verdict,
 } from "@/lib/escaner-api.ts";
+import { anotarEntrada } from "@/lib/escaner-anotar.ts";
 import { canjeSinEntrada } from "@/lib/escaner-canje-pendiente.ts";
 import { readRefreshGate } from "@/lib/escaner-refresco.ts";
 import { falloDeRedAlSincronizar } from "@/lib/escaner-timeout.ts";
@@ -459,11 +461,21 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
     setFase("elegir");
   }
 
+  /**
+   * Una entrada de la puerta, ya en la cola, se avisa al servidor en segundo plano (POST /api/scan/anotar) para que
+   * la mesa la vea enseguida. No se espera: el veredicto sale igual. Sin red (o simulándola) o con la sesión
+   * detenida no se manda nada; la cola la sube después.
+   */
+  const avisarEntrada = useCallback((entrada: QueueEntry) => {
+    if (!enLineaRef.current || detenidoRef.current) return;
+    anotarEntrada(entrada, postJson);
+  }, []);
+
   /** Una sola vía de escritura para el canje normal y el confirmado antes de la entrada. */
   const registrarLectura = useCallback(async (s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }>, qr: string, at: number) => {
     const c = colaRef.current;
     if (!c) return;
-    await c.add(nuevaEntrada({
+    const entrada = nuevaEntrada({
       eventId: s.snapshot.event.id,
       stationId: s.snapshot.station.id,
       code: s.code,
@@ -474,10 +486,12 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
       scannerId: s.scannerId,
       qr,
       at,
-    }));
+    });
+    await c.add(entrada);
+    avisarEntrada(entrada);
     await refrescarLocal();
     setTimeout(() => void sincronizar(), 250);
-  }, [refrescarLocal, sincronizar]);
+  }, [avisarEntrada, refrescarLocal, sincronizar]);
 
   /**
    * Una lectura, de la cámara o escrita: se verifica, se decide y, si corresponde, se encola.
@@ -626,26 +640,26 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
         setVeredicto({ kind: "already", action: "checkin", passId: match.passId, name, at: entro, ...who });
         return;
       }
-      await c.add(
-        nuevaEntrada({
-          eventId: snapshot.event.id,
-          stationId: snapshot.station.id,
-          code: s.code,
-          token: s.token,
-          action: "checkin",
-          passId: match.passId,
-          benefitId: null,
-          scannerId: s.scannerId,
-          via: "manual",
-          at: Date.now() + (s.clockOffsetMs ?? 0),
-        }),
-      );
+      const entrada = nuevaEntrada({
+        eventId: snapshot.event.id,
+        stationId: snapshot.station.id,
+        code: s.code,
+        token: s.token,
+        action: "checkin",
+        passId: match.passId,
+        benefitId: null,
+        scannerId: s.scannerId,
+        via: "manual",
+        at: Date.now() + (s.clockOffsetMs ?? 0),
+      });
+      await c.add(entrada);
+      avisarEntrada(entrada);
       await refrescarLocal();
       setTimeout(() => void sincronizar(), 250);
       vibrar("ok");
       setVeredicto({ kind: "ok", action: "checkin", passId: match.passId, name, via: "manual", ...who });
     },
-    [refrescarLocal, sincronizar],
+    [avisarEntrada, refrescarLocal, sincronizar],
   );
 
   function enviarTexto(event: FormEvent) {
