@@ -290,13 +290,36 @@ export function limiter(name: string, limits: AttemptLimits): Limiter {
   return found;
 }
 
-/**
- * Los códigos de puesto equivocados: ocho por IP en diez minutos, y después una espera que crece (diez
- * minutos, veinte, cuarenta, hasta un día). Cincuenta equivocados en total en diez minutos encienden la
- * alarma global. Con códigos de sesenta bits, ni a ese ritmo ni desde muchas IP se adivina uno.
- */
+/** 24 códigos equivocados por IP o 150 en total en diez minutos; espera de 10, 20 y hasta 30 minutos. */
+export const STATION_CODE_ATTEMPT_LIMITS = {
+  windowMs: 10 * MINUTE,
+  perKey: 24,
+  global: 150,
+  lockMs: 10 * MINUTE,
+  maxLockMs: 30 * MINUTE,
+  forgetMs: 24 * HOUR,
+} as const;
+
+/** Conserva el freno original de la clave de creación, incluidos los bloqueos ya guardados. */
 export function stationCodeAttempts(): Limiter {
   return limiter("station-code", { windowMs: 10 * MINUTE, perKey: 8, global: 50, lockMs: 10 * MINUTE, maxLockMs: 24 * HOUR, forgetMs: 24 * HOUR });
+}
+
+export function scannerStationCodeAttempts(): Limiter {
+  return limiter("scanner-station-code", STATION_CODE_ATTEMPT_LIMITS);
+}
+
+/** Los dos tipos de intento siguen contando, sin extender el bloqueo del otro por un intento que ya no admitiría. */
+export async function noteStationGateFailure(key: string, source: "scanner" | "create-key"): Promise<void> {
+  const scanner = scannerStationCodeAttempts();
+  const creation = stationCodeAttempts();
+  if (source === "scanner") {
+    await creation.take(key);
+    await scanner.note(key);
+  } else {
+    await creation.note(key);
+    await scanner.take(key);
+  }
 }
 
 /**
