@@ -13,7 +13,7 @@ const { getRepo } = await import("../src/server/repo.ts");
 const { getDb } = await import("../src/server/base/index.ts");
 const stellar = await import("../src/server/stellar.ts");
 const { ensureStationCodes, resolveStationCode } = await import("../src/server/panel.ts");
-const { stationCodeAttempts, registrationAttempts } = await import("../src/server/limites.ts");
+const { scannerStationCodeAttempts, registrationAttempts } = await import("../src/server/limites.ts");
 const { doorSearchAttempts } = await import("../src/server/puerta.ts");
 const { SCAN_SESSION_TTL_MS, issueScanSession, readScanSession } = await import("../src/server/sesion-escaner.ts");
 const { regenerateStandCode, createStand } = await import("../src/server/stands.ts");
@@ -46,7 +46,7 @@ const llamar = async (ruta, body, ip = "200.1.1.1") => {
 const abrir = (code, ip, scannerId = "celu-1") => llamar("open", { code, scannerId }, ip);
 
 beforeEach(async () => {
-  await stationCodeAttempts().clear();
+  await scannerStationCodeAttempts().clear();
   await doorSearchAttempts().clear();
   await registrationAttempts().clear();
 });
@@ -89,7 +89,7 @@ test("con la ficha, sincronizar, buscar y agregar no pasan por el freno de códi
   const { cuerpo } = await abrir(d.puerta, wifi);
   const token = cuerpo.session.token;
   // Un colega (o alguien cualquiera) se equivoca ocho veces desde el mismo wifi: la IP queda frenada para abrir.
-  for (let i = 0; i < 8; i++) assert.equal((await abrir("ZZZZZZZZZZZZ", wifi)).status, 401);
+  for (let i = 0; i < 24; i++) assert.equal((await abrir("ZZZZZZZZZZZZ", wifi)).status, 401);
   assert.equal((await abrir(d.puerta, wifi)).status, 429, "abrir con el código correcto desde esa IP, frenado");
   // Pero la sesión que ya estaba abierta sigue: sincroniza, busca y agrega.
   const item = { clientId: "s-1", action: "checkin", passId: ana.pass.id, benefitId: null, scannedAt: new Date().toISOString(), scannerId: "celu-1", qr: await qrImpreso(d.event.id, ana.pass.id) };
