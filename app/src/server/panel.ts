@@ -275,8 +275,12 @@ export interface Tally {
 export interface PanelCounters {
   /** Credenciales emitidas: pases activos o que ya entraron. */
   issued: number;
-  /** Pases que todavía no se activaron (el pago no terminó). */
+  /** Pases que todavía no se activaron: la suma de los dos de abajo. */
   pending: number;
+  /** De esos, los de entradas pagas: el pago no terminó. */
+  pendingPayment: number;
+  /** De esos, los de entradas gratis: nadie debe nada, falta prepararles la cuenta y anotarlos (una importación a medio mandar). */
+  pendingSetup: number;
   capacity: number | null;
   checkedIn: number;
   lunch: Tally;
@@ -493,6 +497,8 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     counters: {
       issued: issuedPasses.length,
       pending: panelPasses.length - issuedPasses.length,
+      pendingPayment: ticketTypeRows.filter((t) => t.priceUsdc > 0).reduce((n, t) => n + t.pending, 0),
+      pendingSetup: ticketTypeRows.filter((t) => t.priceUsdc <= 0).reduce((n, t) => n + t.pending, 0),
       capacity,
       checkedIn: panelPasses.filter((p) => p.status === "checked_in").length,
       lunch: tally("lunch"),
