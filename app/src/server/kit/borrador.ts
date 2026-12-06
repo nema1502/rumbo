@@ -13,6 +13,7 @@ import {
   SLOT_KIND,
   benefitDef,
   getTemplate,
+  localToIso,
   slotName,
   type Slot,
   type TemplateSpec,
@@ -38,9 +39,11 @@ export interface DraftInput {
   teamSignup: boolean;
   slots: Partial<Record<Slot, DraftSlotInput>>;
   benefits: Record<string, DraftBenefitInput>;
+  /** Cuándo termina ("2026-11-28T18:00", en la zona del evento). Si falta, el final queda como está. */
+  endsAtLocal?: string;
 }
 
-export type DraftErrorCode = "published" | "template" | "price" | "stock" | "name" | "preparadas";
+export type DraftErrorCode = "published" | "template" | "price" | "stock" | "name" | "preparadas" | "ends" | "endsTooLate";
 
 export class DraftError extends Error {
   readonly code: DraftErrorCode;
@@ -56,6 +59,25 @@ export class DraftError extends Error {
 export const NAME_MAX = 60;
 export const PRICE_MAX = 1000;
 export const STOCK_MAX = 100_000;
+/** Lo más lejos del inicio que puede terminar un evento. */
+export const MAX_DURATION_MS = 7 * 24 * 3600 * 1000;
+
+/** Un instante como lo muestra un campo datetime-local en la zona del evento: "2026-11-28T18:00". */
+export function isoToLocal(iso: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(iso));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
+
+/** El final elegido, como instante ISO: después del inicio y a no más de una semana. */
+function checkEnd(event: EventRecord, local: string): string {
+  const endsAt = localToIso(local, event.timezone);
+  const end = endsAt ? Date.parse(endsAt) : Number.NaN;
+  const start = Date.parse(event.startsAt);
+  if (!Number.isFinite(end) || end <= start) throw new DraftError("ends");
+  if (end - start > MAX_DURATION_MS) throw new DraftError("endsTooLate");
+  return endsAt as string;
+}
 
 /** Lo que la plantilla propone, listo para guardar. */
 export function defaultDraft(spec: TemplateSpec, lang: Lang): DraftInput {
@@ -86,6 +108,8 @@ export async function saveDraft(repo: Repo, event: EventRecord, input: DraftInpu
   const spec = getTemplate(event.template);
   if (!spec) throw new DraftError("template");
   const defaults = defaultDraft(spec, lang);
+  // El final se revisa antes de escribir nada.
+  const endsAt = input.endsAtLocal ? checkEnd(event, input.endsAtLocal) : null;
 
   // Los tipos de credencial que quedan, en el orden de la plantilla.
   const wanted: Array<{ slot: Slot; name: string; price: number; benefits: string[] }> = [];
@@ -163,6 +187,7 @@ export async function saveDraft(repo: Repo, event: EventRecord, input: DraftInpu
   for (const [key, benefit] of existingBenefits) if (!needed.has(key)) await repo.deleteBenefit(benefit.id);
 
   if (event.teamSignup !== input.teamSignup) await repo.updateEvent(event.id, { teamSignup: input.teamSignup });
+  if (endsAt && (!event.endsAt || Date.parse(event.endsAt) !== Date.parse(endsAt))) await repo.updateEvent(event.id, { endsAt });
 }
 
 // ---------- Lo que muestra la pantalla ----------
@@ -190,6 +215,8 @@ export interface DraftBenefitView {
 export interface DraftView {
   template: TemplateSpec;
   teamSignup: boolean;
+  /** Cuándo termina, para el campo datetime-local ("" si no tiene final). */
+  endsAtLocal: string;
   slots: DraftSlotView[];
   benefits: DraftBenefitView[];
 }
@@ -235,7 +262,8 @@ export async function readDraft(repo: Repo, event: EventRecord, lang: Lang): Pro
       perCredential: key !== "prize",
     });
   }
-  return { template: spec, teamSignup: event.teamSignup, slots, benefits: benefitViews };
+  const endsAtLocal = event.endsAt ? isoToLocal(event.endsAt, event.timezone) : "";
+  return { template: spec, teamSignup: event.teamSignup, endsAtLocal, slots, benefits: benefitViews };
 }
 
 /**
@@ -255,7 +283,8 @@ export async function draftVersion(repo: Repo, event: EventRecord): Promise<stri
     .filter((b) => b.templateKey)
     .sort((a, b) => String(a.templateKey).localeCompare(String(b.templateKey)))
     .map((b) => [b.templateKey, b.name, b.station, b.stock]);
-  const snapshot = { slug: event.slug, teamSignup: event.teamSignup, types: typeRows, benefits: benefitRows };
+  const endsAt = event.endsAt ? Date.parse(event.endsAt) : null;
+  const snapshot = { slug: event.slug, teamSignup: event.teamSignup, endsAt, types: typeRows, benefits: benefitRows };
   return createHash("sha256").update(JSON.stringify(snapshot), "utf8").digest("hex").slice(0, 32);
 }
 
@@ -280,7 +309,7 @@ function parseNumber(text: string): number | null {
 /**
  * Lee el formulario de /admin/<evento>/armar. Los campos se llaman `tipo.<lugar>` (la casilla de incluir),
  * `nombre.<lugar>`, `precio.<lugar>`, `trae.<lugar>.<beneficio>`, `bnombre.<beneficio>`, `blugar.<beneficio>`,
- * `bstock.<beneficio>` y `equipos`. Un stock que no es un entero positivo se pasa tal cual (NaN) para que
+ * `bstock.<beneficio>`, `equipos` y `termina`. Un stock que no es un entero positivo se pasa tal cual (NaN) para que
  * saveDraft lo rechace.
  */
 export function parseDraftForm(form: FormLike, spec: TemplateSpec): DraftInput {
@@ -299,5 +328,6 @@ export function parseDraftForm(form: FormLike, spec: TemplateSpec): DraftInput {
     if (form.get(`bnombre.${key}`) === null) continue;
     benefits[key] = { name: field(form, `bnombre.${key}`), place: field(form, `blugar.${key}`), stock: parseNumber(field(form, `bstock.${key}`)) };
   }
-  return { teamSignup: field(form, "equipos") === "on", slots, benefits };
+  const endsAtLocal = field(form, "termina").trim();
+  return { teamSignup: field(form, "equipos") === "on", slots, benefits, ...(endsAtLocal ? { endsAtLocal } : {}) };
 }
