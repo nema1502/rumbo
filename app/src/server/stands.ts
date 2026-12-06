@@ -17,7 +17,7 @@ import type { ConsentState, ScanStandVisit, ScanVia } from "../lib/escaner-api.t
 import { isLocalLogoPath, localLogoOrNull } from "../lib/logo.ts";
 import { getDb, type Row, type SqlValue } from "./base/index.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
-import { clientKey, stationCodeAttempts } from "./limites.ts";
+import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { csvCell, ensureStationCodes, resolveStationCode, type StationAccess, type StationStand } from "./panel.ts";
 import { ClientIdTaken, checkedScannedAt, getRepo, type EventRecord, type Repo } from "./repo.ts";
 import { isReadableDate } from "../lib/fecha-iso.ts";
@@ -675,17 +675,17 @@ export type StandAuth = { ok: true; access: StationAccess; stand: StationStand }
 
 /**
  * Abre el panel de un stand con su código de puesto. Los códigos equivocados se cuentan por quién pide, con el
- * mismo freno que el escáner (stationCodeAttempts): probar a la fuerza no sirve. El código de la puerta o de una
+ * mismo freno que el escáner (scannerStationCodeAttempts): probar a la fuerza no sirve. El código de la puerta o de una
  * mesa de canje no abre un stand.
  */
 export async function authorizeStandCode(code: string, headers: { get(name: string): string | null }, repo: Repo = getRepo()): Promise<StandAuth> {
-  const attempts = stationCodeAttempts();
+  const attempts = scannerStationCodeAttempts();
   const key = clientKey(headers);
   const wait = await attempts.blockedFor(key);
   if (wait > 0) return { ok: false, reason: "blocked", retryAfterSeconds: Math.ceil(wait / 1000) };
   const access = await resolveStationCode(code, repo);
   if (!access || access.kind !== "stand" || !access.stand) {
-    await attempts.note(key);
+    await noteStationGateFailure(key, "scanner");
     return { ok: false, reason: "wrong", retryAfterSeconds: 0 };
   }
   return { ok: true, access, stand: access.stand };

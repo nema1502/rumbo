@@ -5,8 +5,12 @@ import { test } from "node:test";
 import ts from "typescript";
 import * as colaLib from "../src/lib/cola.ts";
 import * as api from "../src/lib/escaner-api.ts";
+import * as anotar from "../src/lib/escaner-anotar.ts";
 import * as pendiente from "../src/lib/escaner-canje-pendiente.ts";
 import * as refresco from "../src/lib/escaner-refresco.ts";
+import * as escanerTimeout from "../src/lib/escaner-timeout.ts";
+import * as relectura from "../src/lib/escaner-relectura.ts";
+import * as syncEstado from "../src/lib/escaner-sync-estado.ts";
 import { escaner } from "../src/i18n/escaner.ts";
 
 // Ejecuta los componentes reales con hooks y dispositivos controlados, sin cámara, red ni reloj real.
@@ -39,7 +43,9 @@ function nodes(tree) {
 const station = { id: "breakfast", kind: "benefit", name: "Desayuno", place: null };
 const pass = { id: "AAAAAAAA", name: "Ana Prueba", benefits: [station.id], checkedInAt: null, redeemed: {} };
 const snapshot = (extra = {}) => ({ event: { id: "event", timezone: "UTC" }, station, passes: [structuredClone(pass)], publicKey: "test", generatedAt: new Date().toISOString(), stock: null, ...extra });
-async function scanner({ photo = snapshot(), fresh = photo, online = true, verification = { ok: true, passId: pass.id, via: "printed" }, code = "MESAMESAMESA", token = "session", transport, qrVerifier } = {}) {
+// Por defecto, el aviso de una entrada no contesta nunca (nadie lo espera) y la pregunta de un canje contesta ok.
+const noted = (url, body) => body.item.action === "redeem" ? Promise.resolve({ status: 200, data: { clientId: body.item.clientId, status: "noted", error: null } }) : new Promise(() => {});
+async function scanner({ photo = snapshot(), fresh = photo, online = true, verification = { ok: true, passId: pass.id, via: "printed" }, code = "MESAMESAMESA", token = "session", transport, qrVerifier, noteReply = noted, anotarLib = anotar } = {}) {
   const queue = await colaLib.abrirCola();
   await queue.saveSession({ code, token, scannerId: "phone", snapshot: photo, savedAt: photo.generatedAt, clockOffsetMs: 0 });
   const requests = [], verified = [], inflight = new Set();
@@ -55,6 +61,10 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
   };
   const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   const oldWindow = globalThis.window;
+  const oldLocation = globalThis.location, oldHistory = globalThis.history;
+  // Sin enlace con código: el puesto sale de la sesión guardada, como antes de #20.
+  globalThis.location = { hash: "", pathname: "/scan", search: "" };
+  globalThis.history = { state: null, replaceState() {} };
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: online } });
   globalThis.window = { addEventListener() {}, removeEventListener() {} };
   const view = componente("../src/components/escaner/Escaner.tsx", {
@@ -62,20 +72,28 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
     "@/i18n/client.tsx": i18n,
     "@/lib/cola.ts": { ...colaLib, abrirCola: async () => queue },
     "@/lib/escaner-api.ts": api,
+    "@/lib/escaner-anotar.ts": anotarLib,
     "@/lib/escaner-canje-pendiente.ts": pendiente,
     "@/lib/escaner-refresco.ts": refresco,
-    "@/lib/http.ts": { postJson: (url, body) => track(async () => { requests.push({ url, body }); if (transport) return transport(url, body); if (url.endsWith("open")) { if (fresh instanceof Error) throw fresh; return { status: 200, data: fresh }; } return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } }; }) },
+    "@/lib/escaner-timeout.ts": escanerTimeout,
+    "@/lib/escaner-relectura.ts": relectura,
+    "@/lib/escaner-sync-estado.ts": syncEstado,
+    "@/lib/http.ts": { postJson: (url, body, ms) => url.endsWith("anotar") ? (requests.push({ url, body, ms }), noteReply(url, body, queue)) : track(async () => { requests.push({ url, body }); if (transport) return transport(url, body); if (url.endsWith("open")) { if (fresh instanceof Error) throw fresh; return { status: 200, data: fresh }; } return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } }; }) },
+
     "@/lib/qr-live.ts": { clockOffset: () => 0 },
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
     "@/lib/qr-verify.ts": { importEventKey: qrVerifier?.importEventKey ?? (() => new Uint8Array()), verifyQrPayloadInBrowser: (text, key, at) => track(async () => { verified.push(text); return qrVerifier ? qrVerifier.verifyQrPayloadInBrowser(text, key, at) : verification; }) },
     "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s },
+    // Pantalla, visibilidad y enlace del puesto (#20) tienen sus propias pruebas en escaner-dispositivo.test.mjs.
+    "@/lib/escaner-dispositivo.ts": { consumirCodigoFragmento: () => null, mantenerPantalla: () => () => {}, mientrasVisible: () => () => {}, urlsRecursosSeguros: (urls) => [...urls] },
+    "@/lib/ed25519.ts": { prepararRespaldoEd25519: async () => true },
     "./Camara.tsx": { Camara: "Camara" }, "./Manual.tsx": { Manual: "Manual" },
     "./ResumenStand.tsx": { ResumenStand: "ResumenStand" }, "./Veredicto.tsx": { Veredicto: "Veredicto" },
   });
   const render = () => view.render("Escaner");
   render(); await settle(); render(); await settle();
   return {
-    queue, requests, verified, timers: view.timers, intervals: view.intervals,
+    queue, requests, verified, timers: view.timers, intervals: view.intervals, render,
     verdict: () => nodes(render()).find((n) => n.type === "Veredicto")?.props,
     async scan(qr = "EXACT-VERIFIED-QR") {
       nodes(render()).find((n) => n.type === "Camara").props.onLectura(qr);
@@ -85,8 +103,17 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
       for (let i = 0; i < 200 && !this.verdict(); i++) { await new Promise((resolve) => setTimeout(resolve, 25)); await settle(); }
       return this.verdict();
     },
+    /** Una lectura escrita a mano, por el formulario del escáner. */
+    async typed(qr) {
+      nodes(render()).find((n) => n.type === "Boton" && n.props.children === escaner.es["escaner.escribir"]).props.onClick();
+      nodes(render()).find((n) => n.type === "Campo" && n.props.id === "esc-credencial").props.onChange({ target: { value: qr } });
+      nodes(render()).find((n) => n.type === "form" && n.props.className === "esc-texto").props.onSubmit({ preventDefault() {} });
+      await settle();
+      for (let i = 0; i < 200 && !this.verdict(); i++) { await new Promise((resolve) => setTimeout(resolve, 25)); await settle(); }
+      return this.verdict();
+    },
     async fire(timer) { assert.ok(timer?.active, "el componente programó la sincronización"); timer.fn(); await settle(); render(); await settle(); },
-    close() { view.dispose(); if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; },
+    close() { view.dispose(); if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; globalThis.location = oldLocation; globalThis.history = oldHistory; },
   };
 }
 
@@ -134,8 +161,13 @@ for (const [label, options] of [["online", {}], ["offline", { online: false }], 
       assert.equal((await s.queue.usage("event")).get(pass.id).checkedInAt, null);
       assert.deepEqual(s.verified, ["EXACT-VERIFIED-QR"], "no vuelve a leer/verificar otro QR al confirmar");
       assert.equal(s.verdict().veredicto.kind, "ok");
+      assert.equal(s.requests.filter((r) => r.url.endsWith("anotar")).length, 0, "Entregar igual no pregunta: la puerta no lo marcó y queda como en #15");
       s.verdict().onCerrar();
-      const repeated = await s.scan("ANOTHER-QR-SAME-PASS");
+      // #24: tras el verde confirmado, la cámara ignora en silencio el mismo pase aunque el QR haya rotado.
+      assert.equal(await s.scan("ROTATED-QR-SAME-PASS"), undefined);
+      assert.equal(s.verified.at(-1), "ROTATED-QR-SAME-PASS");
+      // Escrito a mano no hay filtro: el canje confirmado ya cuenta como entregado.
+      const repeated = await s.typed("ANOTHER-QR-SAME-PASS");
       assert.equal(repeated.veredicto.kind, "already");
       assert.equal(repeated.onEntregar, undefined);
       assert.equal((await s.queue.list("event")).length, 1);
@@ -193,6 +225,38 @@ test("Siguiente descarta la autorización y otro QR no reemplaza el que espera c
     assert.equal(s.verdict(), undefined);
   } finally { s.close(); }
 });
+
+// #28: el evento vencido no ofrece reabrir y deja lo pendiente para revisar; la ficha vencida sigue esperando.
+for (const [error, aviso, reabre, estado, motivo] of [
+  ["expired", "escaner.codigoVencido", false, "rejected", "evento vencido"],
+  ["session_expired", "escaner.sesionVencida", true, "pending", null],
+]) {
+  test(`un canje pendiente ante 401 ${error}: aviso ${aviso}, ${reabre ? "con" : "sin"} volver a abrir, queda ${estado}`, async () => {
+    let rechaza = false;
+    const transport = async (url, body) => {
+      if (url.endsWith("open")) return { status: 200, data: snapshot() };
+      if (rechaza) return { status: 401, data: { error } };
+      return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } };
+    };
+    const s = await scanner({ transport });
+    try {
+      const v = await s.scan();
+      await v.onEntregar();
+      assert.deepEqual(await s.queue.counts("event"), { pending: 1, synced: 0, duplicate: 0, rejected: 0 });
+      rechaza = true;
+      await s.fire(s.timers.find((timer) => timer.active));
+      const [entry, ...rest] = await s.queue.list("event");
+      assert.equal(rest.length, 0);
+      assert.deepEqual([entry.status, entry.lastError], [estado, motivo]);
+      const avisos = nodes(s.render()).filter((n) => n.type === "Aviso");
+      const delVencimiento = avisos.find((n) => [n.props.children].flat(Infinity).includes(escaner.es[aviso]));
+      assert.ok(delVencimiento, `se ve ${aviso}`);
+      const boton = nodes(delVencimiento).find((n) => n.type === "button");
+      assert.equal(Boolean(boton), reabre);
+      if (boton) assert.equal([boton.props.children].flat().join(""), escaner.es["escaner.volverAAbrir"]);
+    } finally { s.close(); }
+  });
+}
 
 test("Entregar igual conserva el mismo canje en la cola real hasta que la puerta permite sincronizarlo una sola vez", async (t) => {
   const { entornoDePrueba, eventoDePrueba, paseDePrueba, qrImpreso } = await import("./lib/entorno.mjs");
@@ -337,4 +401,191 @@ test("el aviso accionable conserva el nombre, no vence y el botón no propaga el
   assert.equal(prevented, 2);
   view.render("Veredicto", { ...props, onEntregar: undefined });
   assert.equal(view.timers.filter((t) => t.active).length, 1, "el aviso normal todavía se cierra solo");
+});
+
+// #19: la puerta avisa cada entrada a /api/scan/anotar apenas dice "Entró", sin esperar la respuesta. La cola y el
+// sync siguen igual, con el mismo clientId (la ruta y el sync de verdad: tests/escaner-anotar.test.mjs).
+const gate = () => snapshot({ station: api.GATE_STATION });
+const notes = (s) => s.requests.filter((r) => r.url === "/api/scan/anotar");
+const until = async (s, ok) => { for (let i = 0; i < 200 && !ok(); i++) { await new Promise((resolve) => setTimeout(resolve, 5)); s.render(); } };
+
+test("la puerta, al leer un QR, muestra Entró sin esperar el aviso a anotar, que lleva la misma lectura que la cola", async () => {
+  const s = await scanner({ photo: gate() });
+  try {
+    const v = await s.scan();
+    assert.deepEqual([v.veredicto.kind, v.veredicto.action], ["ok", "checkin"], "el aviso sigue sin contestar y el veredicto ya salió");
+    const [entry, ...rest] = await s.queue.list("event");
+    assert.equal(rest.length, 0);
+    assert.equal(entry.status, "pending");
+    assert.deepEqual(notes(s).map((r) => [r.body, r.ms]), [[
+      { token: "session", item: { clientId: entry.clientId, action: "checkin", passId: pass.id, benefitId: null, scannedAt: entry.scannedAt, scannerId: "phone", qr: "EXACT-VERIFIED-QR" } },
+      anotar.NOTE_TIMEOUT_MS,
+    ]]);
+    // El sync de siempre sube la misma entrada, con el mismo clientId.
+    await s.fire(s.timers.find((timer) => timer.active));
+    assert.deepEqual(s.requests.filter((r) => r.url.endsWith("sync")).flatMap((r) => r.body.items).map((i) => i.clientId), [entry.clientId]);
+    assert.equal(notes(s).length, 1, "el sync no vuelve a anotar");
+  } finally { s.close(); }
+});
+
+test("la puerta, al marcar a mano, también avisa a anotar sin esperar, sin QR y marcada como manual", async () => {
+  const s = await scanner({ photo: gate() });
+  try {
+    nodes(s.render()).find((n) => n.type === "Boton" && n.props.children === escaner.es["escaner.puerta.abrir"]).props.onClick();
+    await until(s, () => nodes(s.render()).some((n) => n.type === "Manual"));
+    nodes(s.render()).find((n) => n.type === "Manual").props.onMarcar({ passId: pass.id, name: pass.name, emailHint: "a***@e***.com", checkedInAt: null, ticket: "General" });
+    await until(s, () => s.verdict());
+    assert.deepEqual([s.verdict().veredicto.kind, s.verdict().veredicto.via], ["ok", "manual"]);
+    const [entry, ...rest] = await s.queue.list("event");
+    assert.equal(rest.length, 0);
+    assert.deepEqual(notes(s).map((r) => r.body), [
+      { token: "session", item: { clientId: entry.clientId, action: "checkin", passId: pass.id, benefitId: null, scannedAt: entry.scannedAt, scannerId: "phone", via: "manual" } },
+    ]);
+  } finally { s.close(); }
+});
+
+test("si el aviso a anotar falla, la entrada sigue en la cola y el veredicto no cambia", async () => {
+  const s = await scanner({ photo: gate(), noteReply: async () => { throw new Error("sin red"); } });
+  try {
+    const v = await s.scan();
+    assert.equal(v.veredicto.kind, "ok");
+    assert.equal(notes(s).length, 1);
+    assert.deepEqual(await s.queue.counts("event"), { pending: 1, synced: 0, duplicate: 0, rejected: 0 });
+  } finally { s.close(); }
+});
+
+for (const [label, options] of [
+  ["la puerta sin red", { photo: gate(), online: false }],
+  ["una visita al stand", { photo: snapshot({ station: { ...station, kind: "stand" } }) }],
+]) {
+  test(`no avisa a anotar: ${label}, y la lectura queda en la cola como siempre`, async () => {
+    const s = await scanner(options);
+    try {
+      assert.equal((await s.scan()).veredicto.kind, "ok");
+      assert.equal(notes(s).length, 0);
+      assert.equal((await s.queue.list("event")).length, 1);
+    } finally { s.close(); }
+  });
+}
+
+// #2: con señal, cuando el veredicto de una mesa es verde, el escáner pregunta a /api/scan/anotar antes de decir
+// "Canjeado", con el registro ya armado (el mismo clientId que va a la cola). Ok: sigue; "ya canjeado": amarillo con la
+// hora; "no quedan": no corresponde. Sin respuesta en ADMIT_TIMEOUT_MS sigue como hoy y no vuelve a preguntar por
+// ADMIT_QUIET_MS. Los tiempos viven en src/lib/escaner-anotar.ts, no en el componente.
+const entro = "2026-01-01T09:00:00Z";
+const mesa = (passes = [{ ...pass, checkedInAt: entro }], extra = {}) => snapshot({ passes, ...extra });
+const asks = (s) => notes(s).filter((r) => r.body.item.action === "redeem");
+const porTexto = { importEventKey: () => new Uint8Array(), verifyQrPayloadInBrowser: async (text) => ({ ok: true, passId: text, via: "printed" }) };
+const varios = ["AAAAAAAA", "BBBBBBBB", "CCCCCCCC"].map((id, i) => ({ ...pass, id, name: `Persona ${i}`, checkedInAt: entro }));
+
+test("la mesa con señal pregunta antes de decir Canjeado, con el registro ya armado: ok, y a la cola con el mismo clientId", async () => {
+  let enColaAlPreguntar = null;
+  const s = await scanner({
+    photo: mesa(),
+    noteReply: async (url, body, queue) => { enColaAlPreguntar = (await queue.list("event")).length; return { status: 200, data: { clientId: body.item.clientId, status: "noted", error: null } }; },
+  });
+  try {
+    const v = await s.scan();
+    assert.deepEqual([v.veredicto.kind, v.veredicto.action], ["ok", "redeem"]);
+    assert.equal(enColaAlPreguntar, 0, "pregunta antes de guardar");
+    const [entry, ...rest] = await s.queue.list("event");
+    assert.equal(rest.length, 0);
+    assert.deepEqual(asks(s).map((r) => [r.body, r.ms]), [[
+      { token: "session", item: { clientId: entry.clientId, action: "redeem", passId: pass.id, benefitId: station.id, scannedAt: entry.scannedAt, scannerId: "phone", qr: "EXACT-VERIFIED-QR" } },
+      anotar.ADMIT_TIMEOUT_MS,
+    ]]);
+    assert.ok(anotar.ADMIT_TIMEOUT_MS >= 2000 && anotar.ADMIT_TIMEOUT_MS <= 3000, "dos o tres segundos");
+    assert.ok(anotar.ADMIT_QUIET_MS >= 15_000 && anotar.ADMIT_QUIET_MS <= 25_000, "unos 20 segundos");
+    // El sync de siempre sube esa misma lectura, sin volver a preguntar.
+    await s.fire(s.timers.find((timer) => timer.active));
+    assert.deepEqual(s.requests.filter((r) => r.url.endsWith("sync")).flatMap((r) => r.body.items).map((i) => i.clientId), [entry.clientId]);
+    assert.equal(asks(s).length, 1);
+  } finally { s.close(); }
+});
+
+test("si el servidor contesta \"ya canjeado\", muestra Ya canjeado con su hora y no guarda nada", async () => {
+  const at = "2026-01-01T12:34:00.000Z";
+  const s = await scanner({ photo: mesa(), noteReply: async (url, body) => ({ status: 200, data: { clientId: body.item.clientId, status: "already", error: null, at } }) });
+  try {
+    const v = await s.scan();
+    assert.deepEqual([v.veredicto.kind, v.veredicto.action, v.veredicto.at, v.veredicto.passId, v.veredicto.name, v.veredicto.via], ["already", "redeem", at, pass.id, pass.name, "printed"]);
+    assert.equal(v.onEntregar, undefined);
+    assert.equal(asks(s).length, 1);
+    assert.deepEqual(await s.queue.counts("event"), { pending: 0, synced: 0, duplicate: 0, rejected: 0 });
+  } finally { s.close(); }
+});
+
+test("si el servidor contesta \"no quedan\", no corresponde y no guarda nada", async () => {
+  const s = await scanner({ photo: mesa(undefined, { stock: { total: 5, left: 3 } }), noteReply: async (url, body) => ({ status: 200, data: { clientId: body.item.clientId, status: "sold_out", error: null } }) });
+  try {
+    const v = await s.scan();
+    assert.deepEqual([v.veredicto.kind, v.veredicto.reason, v.veredicto.passId, v.veredicto.name], ["no", "sold_out", pass.id, pass.name]);
+    assert.equal(asks(s).length, 1);
+    assert.deepEqual(await s.queue.counts("event"), { pending: 0, synced: 0, duplicate: 0, rejected: 0 });
+  } finally { s.close(); }
+});
+
+for (const [label, noteReply] of [
+  ["sin respuesta a tiempo", () => new Promise(() => {})],
+  ["un error de red", async () => { throw new Error("sin red"); }],
+]) {
+  test(`con ${label}, sigue como hoy (Canjeado y a la cola) y no vuelve a preguntar por unos 20 segundos`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    const s = await scanner({ photo: mesa(varios), qrVerifier: porTexto, noteReply, anotarLib: { ...anotar, consultaDeCanje: () => anotar.consultaDeCanje({ timeoutMs: 30 }) } });
+    try {
+      const first = await s.scan("AAAAAAAA");
+      assert.equal(first.veredicto.kind, "ok");
+      first.onCerrar();
+      assert.equal(asks(s).length, 1);
+      t.mock.timers.tick(anotar.ADMIT_QUIET_MS - 1000);
+      const second = await s.scan("BBBBBBBB");
+      assert.equal(second.veredicto.kind, "ok");
+      second.onCerrar();
+      assert.equal(asks(s).length, 1, "no vuelve a preguntar mientras dura el silencio");
+      t.mock.timers.tick(1000);
+      const third = await s.scan("CCCCCCCC");
+      assert.equal(third.veredicto.kind, "ok");
+      assert.equal(asks(s).length, 2, "pasados unos 20 segundos, pregunta de nuevo");
+      assert.deepEqual((await s.queue.list("event")).map((e) => [e.passId, e.action, e.status]).sort(), [["AAAAAAAA", "redeem", "pending"], ["BBBBBBBB", "redeem", "pending"], ["CCCCCCCC", "redeem", "pending"]]);
+      assert.deepEqual(asks(s).map((r) => r.body.item.passId), ["AAAAAAAA", "CCCCCCCC"]);
+    } finally { s.close(); }
+  });
+}
+
+test("una respuesta que no decide (rechazado, reintentar, otro estado HTTP) sigue como hoy y no frena la próxima pregunta", async () => {
+  const replies = [
+    (body) => ({ status: 200, data: { clientId: body.item.clientId, status: "rejected", error: "x" } }),
+    (body) => ({ status: 200, data: { clientId: body.item.clientId, status: "retry", error: "x" } }),
+    () => ({ status: 401, data: { error: "session_expired" } }),
+  ];
+  const s = await scanner({ photo: mesa(varios), qrVerifier: porTexto, noteReply: async (url, body) => replies.shift()(body) });
+  try {
+    for (const id of ["AAAAAAAA", "BBBBBBBB", "CCCCCCCC"]) {
+      const v = await s.scan(id);
+      assert.equal(v.veredicto.kind, "ok", id);
+      v.onCerrar();
+    }
+    assert.equal(asks(s).length, 3);
+    assert.equal((await s.queue.list("event")).length, 3);
+  } finally { s.close(); }
+});
+
+test("sin señal la mesa no pregunta: Canjeado y a la cola, como hoy", async () => {
+  const s = await scanner({ photo: mesa(), online: false });
+  try {
+    assert.equal((await s.scan()).veredicto.kind, "ok");
+    assert.equal(notes(s).length, 0);
+    assert.equal((await s.queue.list("event")).length, 1);
+  } finally { s.close(); }
+});
+
+test("un veredicto que no es verde en la mesa no pregunta: ya canjeado por este celular, o sin la entrada", async () => {
+  const s = await scanner({ photo: mesa() });
+  try {
+    (await s.scan()).onCerrar();
+    assert.equal(asks(s).length, 1);
+    const again = await s.typed("ANOTHER-QR-SAME-PASS");
+    assert.equal(again.veredicto.kind, "already");
+    assert.equal(asks(s).length, 1);
+  } finally { s.close(); }
 });

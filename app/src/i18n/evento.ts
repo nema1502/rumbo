@@ -4,6 +4,14 @@ import type { AreaDictionary } from "./types.ts";
 
 export const evento = {
   es: {
+    "evento.cuenta.confirmacion.titulo": "Confirmar autorización",
+    "evento.cuenta.confirmacion.prueba": "Confirmá que esta cuenta es tuya para continuar la inscripción. Este permiso no hace un pago.",
+    "evento.cuenta.confirmacion.organizador": "Confirmá que esta cuenta es tuya para entrar al panel. Este permiso no hace un pago.",
+    "evento.cuenta.confirmacion.autorizacion": "Autorizá la inscripción que elegiste arriba. Si la entrada es paga, incluye el pago indicado en USDC de prueba.",
+    "evento.cuenta.confirmacion.usdc": "Permití que tu cuenta reciba el USDC de prueba para esta entrada. Todavía no pagás la entrada.",
+    "evento.cuenta.confirmacion.aceptar": "Autorizar",
+    "evento.cuenta.confirmacion.cancelar": "Cancelar",
+    "evento.cuenta.confirmacion.cancelada": "Cancelaste el permiso. Podés volver a intentarlo.",
     // El afiche
     "evento.organiza": "Organiza {nombre}",
     "evento.horario": "{desde} a {hasta}",
@@ -169,7 +177,7 @@ export const evento = {
     "evento.credencial.sinBeneficios": "Esta entrada no trae canjes.",
     "evento.credencial.qr": "El QR de tu credencial",
     "evento.credencial.noAbre.titulo": "Esta credencial no se puede abrir",
-    "evento.credencial.noAbre.texto": "El enlace está incompleto o cambió. Buscá en tu correo el que te mandamos y abrilo desde ahí.",
+    "evento.credencial.noAbre.texto": "El enlace está incompleto o cambió. Pedile el enlace a quien organiza el evento.",
 
     // Los estados de cada beneficio
     "evento.beneficio.pendiente": "Pendiente",
@@ -201,6 +209,14 @@ export const evento = {
     "evento.credencial.copiarCodigoAria": "Copiar el texto del QR, para escribirlo en un escáner sin cámara",
   },
   en: {
+    "evento.cuenta.confirmacion.titulo": "Confirm authorization",
+    "evento.cuenta.confirmacion.prueba": "Confirm this account is yours to continue registration. This permission does not make a payment.",
+    "evento.cuenta.confirmacion.organizador": "Confirm this account is yours to enter the panel. This permission does not make a payment.",
+    "evento.cuenta.confirmacion.autorizacion": "Authorize the registration you chose above. For a paid ticket, this includes the stated payment in test USDC.",
+    "evento.cuenta.confirmacion.usdc": "Allow your account to receive test USDC for this ticket. This does not pay for the ticket yet.",
+    "evento.cuenta.confirmacion.aceptar": "Authorize",
+    "evento.cuenta.confirmacion.cancelar": "Cancel",
+    "evento.cuenta.confirmacion.cancelada": "You cancelled the permission. You can try again.",
     "evento.organiza": "Organized by {nombre}",
     "evento.horario": "{desde} to {hasta}",
     "evento.incluye": "What is included",
@@ -359,7 +375,7 @@ export const evento = {
     "evento.credencial.sinBeneficios": "This ticket has nothing to redeem.",
     "evento.credencial.qr": "Your pass QR code",
     "evento.credencial.noAbre.titulo": "This pass cannot be opened",
-    "evento.credencial.noAbre.texto": "The link is incomplete or has changed. Look for the one we emailed you and open it from there.",
+    "evento.credencial.noAbre.texto": "The link is incomplete or has changed. Ask the event organizer for the link.",
 
     "evento.beneficio.pendiente": "Pending",
     "evento.beneficio.canjeado": "Redeemed",
