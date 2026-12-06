@@ -68,7 +68,7 @@ export interface EventReportData {
    * organiza por la línea de comandos.
    */
   sponsor: { name: string; benefit: string | null; contactsShared: number | null; visits?: number | null } | null;
-  /** El sorteo comprobable: el enlace a su comprobante, si quien organiza lo pasa. */
+  /** El sorteo comprobable: el enlace a su comprobante, el que quien organiza anotó con el ganador en el panel. */
   raffle: { proofUrl: string | null } | null;
   /** Los stands de quienes auspician (src/server/stands.ts: getEventStandsReport), solo números. Vacío si el evento no tiene. */
   stands?: ReportStand[];
@@ -157,6 +157,10 @@ export async function buildEventReportData(event: EventRecord, repo: Repo = getR
         }
       : null;
 
+  // El comprobante del sorteo: el que anotó quien organiza con el último ganador (src/server/sorteo.ts).
+  const proofUrl = state.raffle?.winners.at(-1)?.proofUrl ?? null;
+  const raffle = proofUrl || state.benefits.some((b) => b.kind === "prize" && b.granted > 0) ? { proofUrl } : null;
+
   const e = state.event;
   return {
     version: REPORT_VERSION,
@@ -181,7 +185,7 @@ export async function buildEventReportData(event: EventRecord, repo: Repo = getR
     stellarMinutes: null,
     foodSpendUsd: null,
     sponsor: null,
-    raffle: state.benefits.some((b) => b.kind === "prize" && b.granted > 0) ? { proofUrl: null } : null,
+    raffle,
     stands,
     route,
   };

@@ -12,7 +12,7 @@ import { normalizeSearch } from "@/lib/busqueda.ts";
 import { isManualScannerId } from "@/lib/escaner-api.ts";
 import { formatStationCode, stationCodesExpired } from "@/lib/station-code.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
-import type { ChainSyncSummary, PanelBenefitRow, PanelDuplicate, PanelPass, PanelState, PanelTicketTypeRow } from "@/server/panel.ts";
+import type { ChainSyncSummary, PanelBenefitRow, PanelDuplicate, PanelPass, PanelRaffle, PanelState, PanelTicketTypeRow } from "@/server/panel.ts";
 import type { EventTeam } from "@/server/coorganizar.ts";
 import type { PanelVia } from "@/server/panel-sesion.ts";
 import { BotonCopiar } from "./BotonCopiar.tsx";
@@ -273,6 +273,8 @@ export function PanelCliente({
       )}
 
       {(state.teams?.length ?? 0) > 0 && <EquiposPanel state={state} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
+
+      {state.raffle && <SorteoPanel raffle={state.raffle} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
 
       <div className="panel-columnas">
         <Tarjeta>
@@ -830,6 +832,89 @@ function EquiposPanel({ state, slug, onGuardado, onVencida }: { state: PanelStat
           );
         })}
       </ol>
+    </Tarjeta>
+  );
+}
+
+/** "Anotar ganador": el código de la credencial que salió en el sorteo y el enlace al comprobante (src/server/sorteo.ts). */
+function SorteoPanel({ raffle, slug, onGuardado, onVencida }: { raffle: PanelRaffle; slug: string; onGuardado: (state: PanelState) => void; onVencida: () => void }) {
+  const t = useT();
+  const [codigo, setCodigo] = useState("");
+  const [comprobante, setComprobante] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const completo = raffle.winners.length >= (raffle.prize.stock ?? 1);
+
+  async function anotar(e: FormEvent) {
+    e.preventDefault();
+    if (!codigo.trim()) return setError(t("panel.sorteo.errorCodigo"));
+    if (!window.confirm(t("panel.sorteo.confirmar", { codigo: codigo.trim().toUpperCase(), premio: raffle.prize.name }))) return;
+    setGuardando(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/${slug}/sorteo`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: codigo, proofUrl: comprobante }) });
+      if (res.status === 401) return onVencida();
+      if (!res.ok) {
+        const cuerpo = (await res.json().catch(() => ({}))) as { error?: string };
+        const mensajes: Record<string, string> = {
+          code: t("panel.sorteo.errorCodigo"),
+          proof: t("panel.sorteo.errorComprobante"),
+          not_in_list: t("panel.sorteo.errorFueraDeLista"),
+          not_frozen: t("panel.sorteo.sinLista"),
+          no_prize: t("panel.sorteo.errorSinPremio"),
+          already: t("panel.sorteo.errorYaGano"),
+          sold_out: t("panel.sorteo.errorAgotado"),
+          full: t("panel.sorteo.errorSinLugar"),
+          busy: t("panel.sorteo.errorOcupado"),
+        };
+        return setError(mensajes[cuerpo.error ?? ""] ?? t("panel.sorteo.error"));
+      }
+      onGuardado(((await res.json()) as { state: PanelState }).state);
+      setCodigo("");
+      setComprobante("");
+    } catch {
+      setError(t("panel.sorteo.error"));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <Tarjeta className="panel-sorteo">
+      <h2>{t("panel.sorteo.titulo", { premio: raffle.prize.name })}</h2>
+      <p className="chico">{t("panel.sorteo.ayuda")}</p>
+      {raffle.winners.length > 0 && (
+        <>
+          <h3>{t("panel.sorteo.ganadores")}</h3>
+          <ul className="panel-equipo-integrantes">
+            {raffle.winners.map((w) => (
+              <li key={w.passId}>
+                <span>
+                  {w.name} <span className="apagado chico">{w.passId}</span>
+                </span>
+                <Chip estado={w.redeemed ? "listo" : "ganado"}>{w.redeemed ? t("panel.sorteo.retirado") : t("panel.sorteo.porRetirar")}</Chip>
+                <a href={w.proofUrl} target="_blank" rel="noopener noreferrer" className="chico">
+                  {t("panel.sorteo.verComprobante")}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!raffle.frozen ? (
+        <Aviso tono="alerta">{t("panel.sorteo.sinLista")}</Aviso>
+      ) : completo ? (
+        <p className="chico">{t("panel.sorteo.completo")}</p>
+      ) : (
+        <form className="panel-franja-editar" onSubmit={(e) => void anotar(e)}>
+          <Campo id="sorteo-codigo" etiqueta={t("panel.sorteo.codigo")} value={codigo} onChange={(e) => setCodigo(e.target.value)} maxLength={40} autoComplete="off" spellCheck={false} required />
+          <Campo id="sorteo-comprobante" etiqueta={t("panel.sorteo.comprobante")} type="url" inputMode="url" value={comprobante} onChange={(e) => setComprobante(e.target.value)} maxLength={500} placeholder="https://" required />
+          {error && <Aviso tono="alerta">{error}</Aviso>}
+          <Boton type="submit" disabled={guardando}>
+            {guardando ? t("panel.sorteo.anotando") : t("panel.sorteo.anotar")}
+          </Boton>
+        </form>
+      )}
     </Tarjeta>
   );
 }
