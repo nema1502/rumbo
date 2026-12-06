@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rumbo: los números de cada evento</title>
+  <meta name="description" content="Lo que pasó en cada evento hecho con Rumbo: credenciales, entradas y canjes, cada número con sus transacciones en Stellar. Solo los eventos cuya comunidad aceptó mostrarlos.">
+  <meta name="theme-color" content="#0f1c2e">
+  <link rel="canonical" href="https://rumbo-eventos.vercel.app/numeros">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Rumbo: los números de cada evento">
+  <meta property="og:description" content="Credenciales, entradas y canjes de cada evento, con sus transacciones en Stellar.">
+  <meta property="og:url" content="https://rumbo-eventos.vercel.app/numeros">
+  <meta property="og:site_name" content="Rumbo">
+  <meta property="og:image" content="https://rumbo-eventos.vercel.app/assets/og.png">
+  <meta property="og:locale" content="es_BO">
+  <meta property="og:locale:alternate" content="en_US">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="numeros.css">
+  <script>
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search).get("theme");
+        var t = q || localStorage.getItem("rumbo.theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+      } catch (e) {}
+    })();
+  </script>
+  <script src="numeros.js" defer></script>
+</head>
+<body>
+
+<header class="cabecera">
+  <div class="contenedor">
+    <a class="marca" href="/" aria-label="Rumbo, inicio" data-i18n-aria="aria.inicio">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/><g transform="rotate(35 32 32)"><path d="M32 4 L41 32 L32 28 L23 32 Z" fill="#E8541E"/><path d="M32 60 L23 32 L32 36 L41 32 Z" fill="currentColor" opacity=".85"/></g><circle cx="32" cy="32" r="4" fill="currentColor"/></svg>
+      Rumbo
+    </a>
+    <div class="acciones">
+      <button class="boton-icono" id="idioma" type="button" aria-label="Switch to English">EN</button>
+      <button class="boton-icono" id="tema" type="button" aria-label="Cambiar el tema" data-i18n-aria="aria.tema">
+        <svg class="solo-dia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="solo-noche" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="numeros contenedor">
+  <section class="numeros-portada">
+    <h1 data-i18n="titulo">Lo que pasó en cada evento</h1>
+    <p class="bajada" data-i18n="bajada">Credenciales, entradas y canjes de los eventos hechos con Rumbo. Cada número trae algunas de sus transacciones: abrilas en stellar.expert y contalas vos. Están solo los eventos cuya comunidad aceptó mostrarlos.</p>
+    <dl class="numeros-totales" id="totales" hidden>
+      <div><dt data-i18n="total.eventos">Eventos</dt><dd data-total="events">0</dd></div>
+      <div><dt data-i18n="total.credenciales">Credenciales</dt><dd data-total="issued">0</dd></div>
+      <div><dt data-i18n="total.entradas">Entradas</dt><dd data-total="checkedIn">0</dd></div>
+      <div><dt data-i18n="total.canjes">Canjes</dt><dd data-total="redeemed">0</dd></div>
+    </dl>
+  </section>
+
+  <p class="numeros-estado" id="estado" data-i18n="cargando">Cargando los números…</p>
+  <noscript><p class="numeros-estado">Para ver los números hace falta JavaScript. / JavaScript is needed to show the numbers.</p></noscript>
+
+  <div class="numeros-eventos" id="eventos"></div>
+
+  <p class="numeros-nota" id="nota-prueba" data-i18n="nota.prueba" hidden>Estos eventos corrieron en la red de prueba de Stellar. Cuando esa red se reinicia, sus enlaces dejan de abrir en stellar.expert; los números quedan acá y en el informe de cada evento.</p>
+  <p class="numeros-nota" id="corte" hidden></p>
+</main>
+
+<footer class="pie">
+  <div class="contenedor">
+    <div class="pie-marca">
+      <p class="sello-stellar">
+        <span data-i18n="sello.hecho">Hecho con</span>
+        <img class="logo-claro" src="assets/stellar-logo-negro.svg" alt="Stellar" width="70" height="25" loading="lazy">
+        <img class="logo-oscuro" src="assets/stellar-logo-blanco.svg" alt="Stellar" width="70" height="25" loading="lazy">
+      </p>
+      <span data-i18n="pie.hecho">Desde Bolivia. Código abierto, con licencia MIT.</span>
+    </div>
+    <nav aria-label="Enlaces" data-i18n-aria="aria.enlaces">
+      <a href="/" data-i18n="pie.inicio">Qué es Rumbo</a>
+      <a href="https://github.com/nema1502/rumbo" rel="noopener" data-i18n="pie.codigo">Código</a>
+      <a href="?lang=en" id="pie-idioma" data-i18n="pie.idioma">English</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- Un evento: lo llena numeros.js con los datos de datos/numeros.json, siempre como texto. -->
+<template id="plantilla-evento">
+  <article class="numeros-evento">
+    <figure class="numeros-medio" hidden></figure>
+    <div class="numeros-cuerpo">
+      <p class="numeros-comunidad"></p>
+      <h2 class="numeros-nombre"></h2>
+      <p class="numeros-cuando"></p>
+      <ul class="numeros-cifras"></ul>
+      <p class="numeros-contratos"></p>
+    </div>
+  </article>
+</template>
+
+</body>
+</html>
