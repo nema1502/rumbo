@@ -226,6 +226,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   position: sticky; bottom: 0; display: grid; gap: 10px; padding: 10px 0 14px;
   background: linear-gradient(to top, var(--papel) 55%, transparent);
 }
+/* Con un aviso adentro la franja crece hacia arriba: con fondo pleno lo que queda detrás del formulario
+   queda cubierto por la zona, no encimado con el aviso. La cubre la CSS con :has, no cada formulario. */
+.pantalla-accion:has(.aviso) {
+  background: var(--papel);
+  border-top: 1px solid var(--linea);
+}
 .pantalla-accion .boton { width: 100%; }
 .pantalla-accion .nota { text-align: center; color: var(--apagado); font-size: 0.9rem; }
 
