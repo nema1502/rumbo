@@ -232,7 +232,16 @@ export function PanelCliente({
           valor={counters.issued}
           total={counters.capacity}
           detalle={counters.capacity ? t("panel.contador.deCupo", { total: counters.capacity }) : t("panel.contador.sinCupo")}
-          extra={counters.pending > 0 ? t("panel.contador.pendientesDePago", { n: counters.pending }) : undefined}
+          extra={
+            counters.pendingPayment > 0 || counters.pendingSetup > 0 ? (
+              <>
+                {/* Una entrada gratis no debe nada: lo suyo es que falta preparar la cuenta, no el pago. */}
+                {counters.pendingPayment > 0 && t("panel.contador.pendientesDePago", { n: counters.pendingPayment })}
+                {counters.pendingPayment > 0 && counters.pendingSetup > 0 && <br />}
+                {counters.pendingSetup > 0 && t("panel.contador.sinTerminarDePreparar", { n: counters.pendingSetup })}
+              </>
+            ) : undefined
+          }
         />
         <Contador
           etiqueta={t("panel.contador.entraron")}

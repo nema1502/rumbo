@@ -1,0 +1,36 @@
+// "Pendientes de pago" solo para las entradas pagas: una credencial de entrada gratis que todavía no se terminó de
+// preparar (una importación a medio mandar) no debe nada, y el panel la cuenta aparte. Sin red: la cadena es de mentira.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { entornoDePrueba, eventoDePrueba } from "./lib/entorno.mjs";
+
+entornoDePrueba();
+const { getRepo } = await import("../src/server/repo.ts");
+const { getPanelState } = await import("../src/server/panel.ts");
+
+const repo = getRepo();
+
+/** Un pase que quedó pendiente: sin cuenta y sin anotar en el contrato. */
+async function pendiente(event, ticket, name) {
+  const person = await repo.upsertPerson({ name, email: `${Math.random().toString(36).slice(2)}@example.com` });
+  return repo.createPass({ eventId: event.id, personId: person.id, ticketTypeId: ticket.id, status: "pending" });
+}
+
+test("un pase pendiente de una entrada gratis no cae en la cuenta de pago: se cuenta como sin terminar de preparar", async () => {
+  const d = await eventoDePrueba(repo);
+  await pendiente(d.event, d.ticket, "Importada Gratis");
+  const { counters } = await getPanelState(d.event, repo);
+  assert.equal(counters.pendingPayment, 0);
+  assert.equal(counters.pendingSetup, 1);
+  assert.equal(counters.pending, 1, "el total de pendientes sigue igual");
+});
+
+test("con una entrada paga y una gratis, cada pendiente va a su cuenta", async () => {
+  const d = await eventoDePrueba(repo, { precio: 5 });
+  const gratis = await repo.createTicketType({ eventId: d.event.id, name: "Gratis", priceUsdc: 0, contractId: "CPRUEBA" });
+  await pendiente(d.event, d.ticket, "Debe Pagar");
+  await pendiente(d.event, d.ticket, "Debe Pagar Dos");
+  await pendiente(d.event, gratis, "Sin Preparar");
+  const { counters } = await getPanelState(d.event, repo);
+  assert.deepEqual([counters.pendingPayment, counters.pendingSetup, counters.pending], [2, 1, 3]);
+});
