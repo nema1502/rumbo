@@ -17,7 +17,7 @@ import { isPublicKind } from "../../lib/credential-kinds.ts";
 import { BUSY, tryExclusive } from "../compartido.ts";
 import { allowEventContractInPollar, type AllowOutcome } from "../pollar-politica.ts";
 import { MAX_DISCARDED, countEventContracts, noteEventContract } from "./contratos-del-evento.ts";
-import type { EventRecord, Repo, TicketType } from "../repo.ts";
+import type { EventRecord, PollarNotice, Repo, TicketType } from "../repo.ts";
 import { getSolanaPass, solanaEnabled } from "../solana/index.ts";
 import { NETWORK_PASSPHRASE, TX_TIMEOUT_SECONDS, getRpc, getSponsor, getTestAsset, readDeployInfo, submitSponsored, toStroops, withSponsorLock } from "../stellar.ts";
 
@@ -120,13 +120,45 @@ async function deployFor(repo: Repo, event: EventRecord, type: TicketType, provi
   // Solo si la entrada sigue sin contrato: el que ya tiene (con inscriptos, quizás) no se pisa nunca.
   if (await repo.setTicketTypeContractIfEmpty(type.id, contractId)) {
     // Con cuentas de Pollar, su firmante tiene que conocer el contrato; si el aviso falla, publicar sigue y
-    // queda en el registro: la inscripción con Google diría "no autorizó" hasta cargar la fila a mano.
-    await (provisioner.allow ?? allowEventContractInPollar)(contractId, `${event.name}: ${type.name}`);
+    // queda anotado: el panel lo muestra y lo reintenta (retryPollarNotices).
+    await noticePollar(repo, event, { ...type, contractId }, provisioner);
     return { contractId, created: true };
   }
   console.warn(`[publicar] La entrada ${type.id} ya tenía contrato: el recién creado (${contractId}) queda sin usar`);
   const current = await repo.getTicketType(type.id);
   return { contractId: current?.contractId ?? contractId, created: false };
+}
+
+/** Le avisa a Pollar del contrato del tipo y anota cómo salió. Nunca lanza: un aviso que falla no frena a quien publica. */
+async function noticePollar(repo: Repo, event: EventRecord, type: TicketType & { contractId: string }, provisioner: ContractProvisioner): Promise<PollarNotice> {
+  let notice: PollarNotice;
+  try {
+    const outcome = await (provisioner.allow ?? allowEventContractInPollar)(type.contractId, `${event.name}: ${type.name}`);
+    notice = outcome.ok ? "ok" : outcome.reason === "not_configured" ? "not_configured" : "failed";
+  } catch (error) {
+    console.warn(`[publicar] El aviso a Pollar del contrato ${type.contractId} falló: ${error instanceof Error ? error.message : String(error)}`);
+    notice = "failed";
+  }
+  try {
+    await repo.setTicketTypePollarNotice(type.id, type.contractId, notice);
+  } catch (error) {
+    console.warn(`[publicar] No se pudo anotar el aviso a Pollar de ${type.id}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return notice;
+}
+
+/** Los tipos del evento cuyo contrato Pollar no aceptó: el panel los lista con "Reintentar". */
+export function pollarRejected(types: readonly TicketType[]): TicketType[] {
+  return types.filter((t) => t.contractId && t.pollarNotice === "failed");
+}
+
+/** Vuelve a avisarle a Pollar de los contratos que no aceptó. Devuelve cuántos siguen sin aceptar. */
+export async function retryPollarNotices(repo: Repo, event: EventRecord, provisioner: ContractProvisioner = currentProvisioner()): Promise<number> {
+  let left = 0;
+  for (const type of pollarRejected(await repo.listTicketTypes(event.id))) {
+    if ((await noticePollar(repo, event, { ...type, contractId: type.contractId as string }, provisioner)) === "failed") left++;
+  }
+  return left;
 }
 
 /** Un paso, con el turno ya tomado. Se vuelve a leer todo: lo que leyó quien llamó puede ser de antes de otro paso. */

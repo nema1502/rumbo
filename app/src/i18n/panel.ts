@@ -28,6 +28,11 @@ export const panel = {
     "panel.equipos.elegirPremio": "Premio para {equipo}",
     "panel.equipos.darPremioConfirmar": "¿Dar {premio} a {equipo}? Cada integrante lo va a ver en su credencial y lo retira en la mesa.",
     "panel.porLista": "Este evento entra solo por lista: nadie se inscribe por su cuenta y no sale en el inicio. La inscripción la llevás vos, importando la lista o agregando en la puerta.",
+    "panel.cuentas.noAceptadas": "Quien entra con Google o con su correo todavía no puede inscribirse en: {tipos}.",
+    "panel.cuentas.reintentar": "Reintentar",
+    "panel.cuentas.reintentando": "Reintentando",
+    "panel.cuentas.sigue": "Todavía no se pudo: probá de nuevo en un rato.",
+    "panel.cuentas.error": "No se pudo reintentar. Probá de nuevo en un momento.",
 
     "panel.contador.credenciales": "Credenciales",
     "panel.contador.entraron": "Entraron",
@@ -276,6 +281,11 @@ export const panel = {
     "panel.equipos.elegirPremio": "Prize for {equipo}",
     "panel.equipos.darPremioConfirmar": "Give {premio} to {equipo}? Each member will see it on their pass and pick it up at the table.",
     "panel.porLista": "This event is list-only: nobody can sign up on their own and it is not shown on the home page. You handle registration, by importing the list or adding people at the door.",
+    "panel.cuentas.noAceptadas": "People who sign in with Google or their email cannot sign up yet for: {tipos}.",
+    "panel.cuentas.reintentar": "Try again",
+    "panel.cuentas.reintentando": "Trying again",
+    "panel.cuentas.sigue": "It did not work yet: try again in a while.",
+    "panel.cuentas.error": "Could not try again. Try again in a moment.",
 
     "panel.contador.credenciales": "Passes",
     "panel.contador.entraron": "Checked in",
