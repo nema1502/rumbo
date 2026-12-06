@@ -423,3 +423,45 @@ test("lo que no se puede importar: un borrador, un tipo de pago o un tipo que no
   assert.equal(await codigo(evento.event, opciones(evento, { mapping: { general: pago.id } })), null, "un mapa sin esa entrada no molesta");
   assert.equal((await repo.listPasses(evento.event.id)).length, 1, "lo anterior no creó nada, salvo la última, que sí era válida");
 });
+
+test("quien ya entró a Rumbo con su cuenta propia queda informado como tal, y las demás se activan", async () => {
+  const evento = await eventoPublicado("Cuenta propia");
+  // Rosa entró a Rumbo con su cuenta propia y viene primera en la lista con ese mismo correo: el servidor no firma por ella.
+  const rosa = await repo.upsertPerson({ name: "Rosa Propia", email: "rosa.propia@example.com" });
+  assert.equal(await repo.linkWallet({ personId: rosa.id, provider: "pollar", publicKey: `G${"R".repeat(55)}` }), true);
+  const lista = imp.parseGuests("name,email\nRosa Propia,rosa.propia@example.com\nAna Uno,p1@example.com\nBeto Dos,p2@example.com");
+  const { run } = await imp.prepareImport(repo, evento.event, lista, opciones(evento));
+  const { deps, registros } = dependencias();
+
+  // De a una: la primera tanda falla con Rosa, y todavía quedan dos sin intentar, así que la pantalla sigue.
+  const primera = await imp.activateBatch(repo, evento.event, run.id, 1, deps);
+  assert.deepEqual([primera.activated, primera.failed, primera.remaining, primera.untried], [0, 1, 3, 2]);
+  const resto = await imp.activateBatch(repo, evento.event, run.id, 5, deps);
+  assert.deepEqual([resto.activated, resto.failed, resto.remaining, resto.untried], [2, 1, 1, 0]);
+  assert.equal(registros.length, 2, "a la cuenta de Rosa no se la anota con otra firma");
+
+  const { summary, remaining } = await imp.importStatus(repo, run.id);
+  assert.equal(remaining, 1);
+  assert.equal(summary.activated, 2);
+  assert.deepEqual(summary.failures, [{ name: "Rosa Propia", email: "rosa.propia@example.com", reason: "own_account" }]);
+  assert.equal(summary.failedWhy, undefined, "la cocina de las tandas no sale");
+});
+
+test("una falla de la red queda con su motivo, y deja de figurar cuando la persona se activa", async () => {
+  const evento = await eventoPublicado("Motivos");
+  const lista = imp.parseGuests("name,email\nAna Uno,m1@example.com");
+  const { run } = await imp.prepareImport(repo, evento.event, lista, opciones(evento));
+  await imp.activateBatch(repo, evento.event, run.id, 5, dependencias({ falla: () => true }).deps);
+  assert.deepEqual((await imp.importStatus(repo, run.id)).summary.failures, [{ name: "Ana Uno", email: "m1@example.com", reason: "error" }]);
+  await imp.activateBatch(repo, evento.event, run.id, 5, dependencias().deps);
+  assert.deepEqual((await imp.importStatus(repo, run.id)).summary.failures, []);
+});
+
+test("cada motivo de falla tiene su texto en castellano y en inglés", async () => {
+  const { kit } = await import("../src/i18n/kit.ts");
+  for (const reason of ["own_account", "sold_out", "no_contract", "error"]) {
+    for (const lang of ["es", "en"]) assert.ok(kit[lang][`kit.importar.falla.${reason}`], `${lang} ${reason}`);
+  }
+  assert.match(kit.es["kit.importar.falla.own_account"], /otro correo/);
+  assert.match(kit.en["kit.importar.falla.own_account"], /another email/);
+});
