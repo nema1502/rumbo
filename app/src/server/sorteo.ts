@@ -3,7 +3,8 @@
 // salió y el enlace al comprobante: si ese código está en la lista congelada, la credencial recibe el premio del
 // sorteo con origen "raffle" y el enlace queda guardado para el informe (tabla raffle_winners, migración 025).
 // Desde ahí la mesa de premios lo entrega una sola vez, como cualquier canje: el premio toma un lugar libre en el
-// contrato del tipo de credencial que ganó (como un premio sumado desde el panel, src/server/kit/canjes.ts).
+// contrato del tipo de credencial que ganó (como un premio sumado desde el panel, src/server/kit/canjes.ts). Ese
+// enlace no lo vuelve parte de la entrada: lo que se promete con cada entrada lo filtra src/server/evento/incluye.ts.
 import { getDb } from "./base/index.ts";
 import { rumboPass } from "./stellar.ts";
 import { isRafflePrize } from "./panel.ts";
@@ -29,13 +30,14 @@ export function normalizeRaffleCode(code: string): string {
   return code.replace(/[\s-]+/g, "").toUpperCase();
 }
 
-/** El enlace al comprobante, si es https y de un largo razonable; si no, null. */
+/** El enlace al comprobante, si es https, sin usuario ni clave y de un largo razonable; si no, null. */
 export function cleanProofUrl(value: string): string | null {
   const text = value.trim();
   if (!text || text.length > PROOF_URL_MAX) return null;
   try {
     const url = new URL(text);
-    return url.protocol === "https:" && url.hostname ? url.href : null;
+    // Sin usuario ni clave en el enlace (https://usuario:clave@...): el informe lo muestra tal cual.
+    return url.protocol === "https:" && url.hostname && !url.username && !url.password ? url.href : null;
   } catch {
     return null;
   }

@@ -144,3 +144,45 @@ test("pide el acceso del panel (401) y solo desde la propia app (403)", async ()
   assert.equal(ajeno.status, 403);
   assert.equal((await repo.listPassBenefits(ana.id)).some((b) => b.id === d.prize.id), false, "ninguno de los dos dio el premio");
 });
+
+test("anotar al ganador no promete el premio a los demás de su tipo (página pública y API)", async () => {
+  const { GET } = await import("../src/app/api/evento/[slug]/route.ts");
+  const d = await evento();
+  const ana = await entro(d, "Ana Gana");
+  await freezeRaffleList(d.event);
+  assert.equal((await ganador(d, { code: ana.id, proofUrl: PRUEBA })).status, 200);
+  const res = await GET(await pedido(`http://localhost/api/evento/${d.event.slug}`, { method: "GET" }), ruta(d));
+  const tipo = (await res.json()).tickets.find((t) => t.id === d.ticket.id);
+  assert.ok(!tipo.benefits.some((b) => b.id === d.prize.id), "la entrada no trae el premio del sorteo");
+  const bea = await entro(d, "Bea Después");
+  assert.ok(!(await repo.listPassBenefits(bea.id)).some((b) => b.id === d.prize.id));
+});
+
+test("después de anotar al ganador, la página del evento sigue diciendo que el premio se sortea", async () => {
+  const { eventIncludes, ticketIncludes } = await import("../src/server/evento/incluye.ts");
+  const d = await evento();
+  const ana = await entro(d, "Ana Gana");
+  await freezeRaffleList(d.event);
+  const pagina = async () => {
+    const catalog = await repo.listBenefits(d.event.id);
+    const tickets = [d.ticket];
+    const porEntrada = new Map([[d.ticket.id, ticketIncludes(await repo.listTicketTypeBenefits(d.ticket.id))]]);
+    return { incluye: eventIncludes(catalog, tickets, porEntrada).map(({ benefit, detail }) => [benefit.id, detail?.kind ?? null]), entrada: porEntrada.get(d.ticket.id).map((b) => b.id) };
+  };
+  const antes = await pagina();
+  assert.deepEqual(antes.incluye, [[d.lunch.id, null], [d.prize.id, "sorteo"]]);
+  assert.deepEqual(antes.entrada, [d.lunch.id]);
+  assert.equal((await ganador(d, { code: ana.id, proofUrl: PRUEBA })).status, 200);
+  assert.deepEqual(await pagina(), antes, "lo que incluye cada entrada no cambia al anotar al ganador");
+  assert.equal((await loadCredentialUnchecked(ana.id)).benefits.find((b) => b.id === d.prize.id).state, "ganado", "la credencial del ganador sí lo muestra");
+});
+
+test("rechaza un enlace al comprobante con usuario y clave", async () => {
+  const d = await evento();
+  const ana = await entro(d, "Ana Gana");
+  await freezeRaffleList(d.event);
+  for (const proofUrl of ["https://usuario:clave@sorteo.example/comprobante", "https://usuario@sorteo.example/comprobante", "https://:clave@sorteo.example/x"]) {
+    assert.deepEqual(await ganador(d, { code: ana.id, proofUrl }), { status: 400, cuerpo: { error: "proof" } }, proofUrl);
+  }
+  assert.equal((await repo.listPassBenefits(ana.id)).some((b) => b.id === d.prize.id), false);
+});
