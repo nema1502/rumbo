@@ -17,6 +17,7 @@ Con Pollar prendido hay además la cuenta de organizador: en `/admin` se entra c
 - **Códigos de puesto:** uno para la puerta y uno por beneficio, de doce letras y números (`ABCD-EFGH-JKLM`). Con el suyo, cada voluntario abre el escáner (`/scan`), que lo resuelve con `resolveStationCode` y recibe la llave del evento. El botón copia las instrucciones listas para mandar.
 - **Pases:** nombre, entrada, estado (pendiente, con credencial, entró) y los canjes de cada uno, con buscador.
 - **Dobles, revisar:** las entradas y canjes que un escáner registró y ya estaban hechos.
+- **Sorteo, anotar ganador** (`POST /api/admin/<evento>/sorteo`, `src/server/sorteo.ts`): si el evento tiene premio del sorteo, después de sortear sobre la lista que congeló la pantalla en vivo se anota el código de la credencial que salió y el enlace (https) al comprobante. Si el código está en la lista congelada, esa credencial recibe el premio con origen `raffle` (toma un lugar libre en el contrato de su tipo, como un premio sumado desde el panel) y la mesa de premios lo entrega una sola vez, como cualquier canje. El enlace queda en `raffle_winners` (migración 025) y el informe lo lleva como comprobante. No se anotan más ganadores que el stock del premio (uno, si no tiene).
 - **Exportar CSV** (`GET /api/admin/<evento>/csv`): pase, nombre, correo, entrada, estado y canjes, en el idioma de la cookie o de `?lang=`.
 
 ## El informe
