@@ -46,8 +46,13 @@ test("el idioma y el tema están en la pantalla de abrir el puesto, y no con el 
   const fin = escaner.indexOf("const { snapshot } = sesion;");
   assert.ok(inicio > 0 && fin > inicio);
   const abrir = escaner.slice(inicio, fin);
-  assert.match(abrir, /<SelectorIdioma \/>/);
-  assert.match(abrir, /<BotonTema \/>/);
+  assert.match(abrir, /\{ajustes && <div className="fila esc-ajustes">\{ajustes\}<\/div>\}/);
   const abierto = escaner.slice(fin);
-  assert.doesNotMatch(abierto, /<SelectorIdioma|<BotonTema|href=/);
+  assert.doesNotMatch(abierto, /ajustes|<SelectorIdioma|<BotonTema|href=/);
+  // la página arma los ajustes y se los pasa al escáner; Escaner.tsx no los importa
+  const pagina = await fuente("app/scan/page.tsx");
+  assert.match(pagina, /<SelectorIdioma \/>/);
+  assert.match(pagina, /<BotonTema \/>/);
+  assert.match(pagina, /<Escaner demo=\{demo === "1"\} ajustes=\{ajustes\} \/>/);
+  assert.doesNotMatch(escaner, /SelectorIdioma|BotonTema/);
 });

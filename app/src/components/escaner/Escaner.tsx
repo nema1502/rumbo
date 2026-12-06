@@ -7,9 +7,7 @@
 // (src/lib/cola.ts) y, cuando hay red, a /api/scan/sync, que lo lleva al contrato. Cada entrada de la puerta, además,
 // se avisa enseguida a /api/scan/anotar (src/lib/escaner-anotar.ts), sin esperar, para que la mesa ya la vea. Una mesa,
 // con señal, pregunta ahí antes de decir "Canjeado", para que dos celulares no canjeen lo mismo ni se pasen del tope.
-import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { SelectorIdioma } from "@/components/SelectorIdioma.tsx";
-import { BotonTema } from "@/components/Tema.tsx";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Aviso, Boton, Campo, Chip, Pantalla } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import {
@@ -141,8 +139,11 @@ function armarLectura(s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }
   });
 }
 
-/** `demo`: muestra el interruptor para simular que se va la conexión (/scan?demo=1). */
-export function Escaner({ demo = false }: { demo?: boolean }) {
+/**
+ * `demo`: muestra el interruptor para simular que se va la conexión (/scan?demo=1). `ajustes`: el idioma y el tema,
+ * que van solo en la pantalla de abrir el puesto (los arma scan/page.tsx).
+ */
+export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: ReactNode }) {
   const t = useT();
   const [fase, setFase] = useState<Fase>("cargando");
   const [cola, setCola] = useState<ColaLocal | null>(null);
@@ -740,12 +741,7 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
             required
           />
           {/* El idioma y el tema van acá y no en la cabecera: recargan la página, y con el puesto abierto no se tocan. */}
-          <div className="fila esc-ajustes">
-            <Suspense fallback={null}>
-              <SelectorIdioma />
-            </Suspense>
-            <BotonTema />
-          </div>
+          {ajustes && <div className="fila esc-ajustes">{ajustes}</div>}
         </Pantalla>
       </form>
     );
