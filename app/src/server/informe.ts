@@ -1,7 +1,8 @@
 // Los datos del informe del evento que se imprime (app/informes): los números del panel, la llegada por
-// hora, los contratos y una muestra de las transacciones de entrada. Números y identificadores públicos,
-// nunca personas: nada de nombres ni de correos. Lo usan scripts/informe.mjs y
-// scripts/paquete-embajadores.mjs; el JSON que devuelve es el mismo que acepta `--datos`.
+// hora, los contratos y una muestra de las transacciones de las credenciales, de entrada y de los canjes.
+// Números y identificadores públicos, nunca personas: nada de nombres ni de correos. Lo usan
+// scripts/informe.mjs, scripts/paquete-embajadores.mjs y, sumado entre eventos, scripts/pagina-publica.mjs;
+// el JSON que devuelve es el mismo que acepta `--datos`.
 import { reportNetwork, type ReportNetwork } from "./explorador.ts";
 import { getLastChainSync, getPanelState } from "./panel.ts";
 import { getRepo, type BenefitKind, type EventRecord, type Repo } from "./repo.ts";
@@ -56,6 +57,10 @@ export interface EventReportData {
   contracts: Array<{ id: string; label: string }>;
   /** Las transacciones de entrada que el espejo guarda: cuántas hay y una muestra, en orden de llegada. */
   checkInTxs: { recorded: number; sample: Array<{ hash: string; at: string }> };
+  /** Lo mismo con las transacciones que inscribieron cada credencial (register o buy). Los informes viejos no lo traen. */
+  issueTxs?: { recorded: number; sample: Array<{ hash: string; at: string }> };
+  /** Lo mismo con las transacciones de los canjes que llegaron al contrato, sin los dobles. Los informes viejos no lo traen. */
+  redemptionTxs?: { recorded: number; sample: Array<{ hash: string; at: string }> };
   /** El último contraste del panel con la cadena: cuántas entradas contó el contrato, si se pudo leer entero. */
   chainCheck: { at: string; checkedIn: number } | null;
   /** Lo que informa quien organiza: los minutos de contenido de Stellar de la agenda. */
@@ -108,7 +113,13 @@ export function arrivalsByHour(times: string[], timeZone: string, maxHours = REP
 
 /** Los datos del informe de un evento, leídos del espejo con el mismo código que usa el panel. */
 export async function buildEventReportData(event: EventRecord, repo: Repo = getRepo()): Promise<EventReportData> {
-  const [state, ticketTypes, checkIns] = await Promise.all([getPanelState(event, repo), repo.listTicketTypes(event.id), repo.listCheckIns(event.id)]);
+  const [state, ticketTypes, checkIns, passes, redemptions] = await Promise.all([
+    getPanelState(event, repo),
+    repo.listTicketTypes(event.id),
+    repo.listCheckIns(event.id),
+    repo.listPasses(event.id),
+    repo.listRedemptions(event.id),
+  ]);
   const network = reportNetwork();
 
   // La primera entrada de cada pase que entró (las dobles no cuentan).
@@ -124,6 +135,15 @@ export async function buildEventReportData(event: EventRecord, repo: Repo = getR
     .map((p) => firstEntry.get(p.id)?.at ?? p.checkedInAt)
     .filter((t): t is string => Boolean(t));
   const withTx = [...firstEntry.values()].filter((e) => e.synced && e.hash).sort((a, b) => a.at.localeCompare(b.at));
+  // Las credenciales que la cadena inscribió (las pendientes no cuentan) y los canjes que llegaron al contrato.
+  const issueTxs = passes
+    .filter((p) => p.status !== "pending" && p.txHash)
+    .map((p) => ({ hash: p.txHash as string, at: p.activatedAt ?? p.createdAt }))
+    .sort((a, b) => a.at.localeCompare(b.at));
+  const redemptionTxs = redemptions
+    .filter((r) => r.synced && !r.duplicate && r.txHash)
+    .map((r) => ({ hash: r.txHash as string, at: r.scannedAt }))
+    .sort((a, b) => a.at.localeCompare(b.at));
 
   const contractIds = [...new Set([...ticketTypes.map((t) => t.contractId ?? event.contractId), event.contractId].filter((c): c is string => Boolean(c)))];
   const contracts = contractIds.map((id) => ({
@@ -177,6 +197,8 @@ export async function buildEventReportData(event: EventRecord, repo: Repo = getR
     arrivals: arrivalsByHour(times, event.timezone),
     contracts,
     checkInTxs: { recorded: withTx.length, sample: withTx.slice(0, REPORT_TX_SAMPLE).map((e) => ({ hash: e.hash as string, at: e.at })) },
+    issueTxs: { recorded: issueTxs.length, sample: issueTxs.slice(0, REPORT_TX_SAMPLE) },
+    redemptionTxs: { recorded: redemptionTxs.length, sample: redemptionTxs.slice(0, REPORT_TX_SAMPLE) },
     chainCheck,
     stellarMinutes: null,
     foodSpendUsd: null,
