@@ -7,7 +7,9 @@
 // (src/lib/cola.ts) y, cuando hay red, a /api/scan/sync, que lo lleva al contrato. Cada entrada de la puerta, además,
 // se avisa enseguida a /api/scan/anotar (src/lib/escaner-anotar.ts), sin esperar, para que la mesa ya la vea. Una mesa,
 // con señal, pregunta ahí antes de decir "Canjeado", para que dos celulares no canjeen lo mismo ni se pasen del tope.
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { SelectorIdioma } from "@/components/SelectorIdioma.tsx";
+import { BotonTema } from "@/components/Tema.tsx";
 import { Aviso, Boton, Campo, Chip, Pantalla } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import {
@@ -737,6 +739,13 @@ export function Escaner({ demo = false }: { demo?: boolean }) {
             maxLength={STATION_CODE_LENGTH + 4}
             required
           />
+          {/* El idioma y el tema van acá y no en la cabecera: recargan la página, y con el puesto abierto no se tocan. */}
+          <div className="fila esc-ajustes">
+            <Suspense fallback={null}>
+              <SelectorIdioma />
+            </Suspense>
+            <BotonTema />
+          </div>
         </Pantalla>
       </form>
     );
