@@ -277,11 +277,14 @@ export function slotName(spec: TemplateSpec, slot: Slot, lang: Lang): string {
   return own ? translate(lang, own) : translate(lang, `kit.tipo.${SLOT_KIND[slot]}`);
 }
 
-/** Los puestos del escáner que la plantilla arma, con su lugar: la puerta y uno por cada beneficio de las credenciales encendidas. */
-export function templateStations(spec: TemplateSpec, lang: Lang): Array<{ name: string; place: string | null }> {
+/**
+ * Los puestos del escáner que la plantilla arma, con su lugar: la puerta, uno por cada beneficio de las credenciales
+ * encendidas y, si hay sorteo, el de los premios.
+ */
+export function templateStations(spec: TemplateSpec, lang: Lang, raffle = true): Array<{ name: string; place: string | null }> {
   const keys = new Set<string>();
   for (const slot of SLOTS) if (spec.slots[slot].included) for (const key of spec.slots[slot].benefits) keys.add(key);
-  keys.add("prize");
+  if (raffle) keys.add("prize");
   const stations: Array<{ name: string; place: string | null }> = [{ name: translate(lang, "kit.puesto.puerta"), place: null }];
   for (const key of spec.benefitOrder) {
     if (!keys.has(key)) continue;
