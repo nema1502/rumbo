@@ -391,6 +391,7 @@ function Vista({
   const repetidasArchivo = suma("duplicatesInFile");
   const yaTienen = suma("alreadyHere");
   const retoman = suma("resumable");
+  const otroCorreo = suma("sameNameOtherEmail");
   const conEntradas = useMemo(() => preview.tickets.some((e) => e.label), [preview.tickets]);
 
   const alternar = (estado: GuestStatus) => {
@@ -470,6 +471,7 @@ function Vista({
         {invalidos > 0 && <Aviso>{t("kit.importar.avisoInvalidos", { n: invalidos })}</Aviso>}
         {repetidasArchivo > 0 && <Aviso>{t("kit.importar.avisoRepetidasArchivo", { n: repetidasArchivo })}</Aviso>}
         {yaTienen > 0 && <Aviso>{t("kit.importar.avisoYaTienen", { n: yaTienen })}</Aviso>}
+        {otroCorreo > 0 && <Aviso>{t("kit.importar.avisoNombreOtroCorreo", { n: otroCorreo })}</Aviso>}
         {retoman > 0 && <Aviso>{t("kit.importar.avisoRetomar", { n: retoman })}</Aviso>}
       </div>
       <div className="pantalla-accion">

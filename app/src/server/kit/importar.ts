@@ -236,6 +236,8 @@ export function suggestType(label: string | null | undefined, types: TicketType[
 interface Known {
   personOf: Map<string, Person>;
   passOf: Map<string, Pass>;
+  /** Los correos (emailKey) de quienes ya tienen credencial en el evento, por su nombre (nameKey). */
+  emailsOfName: Map<string, string[]>;
 }
 
 async function lookupKnown(repo: Repo, event: EventRecord, parsed: ParsedGuests): Promise<Known> {
@@ -244,8 +246,17 @@ async function lookupKnown(repo: Repo, event: EventRecord, parsed: ParsedGuests)
     personOf.set(emailKey(person.email), person);
   }
   const passOf = new Map<string, Pass>();
-  for (const { pass } of await repo.listPassesWithPerson(event.id)) passOf.set(pass.personId, pass);
-  return { personOf, passOf };
+  const emailsOfName = new Map<string, string[]>();
+  for (const { pass, person } of await repo.listPassesWithPerson(event.id)) {
+    passOf.set(pass.personId, pass);
+    // Otra persona de este evento puede tener el mismo nombre: se anotan todos sus correos.
+    const name = nameKey(person.name);
+    const holderEmailKey = emailKey(person.email);
+    const holders = emailsOfName.get(name) ?? [];
+    if (!holders.includes(holderEmailKey)) holders.push(holderEmailKey);
+    emailsOfName.set(name, holders);
+  }
+  return { personOf, passOf, emailsOfName };
 }
 
 /** Un pase pendiente que dejó una importación que se cortó: nadie lo va a activar salvo que otra importación lo retome. */
@@ -261,6 +272,8 @@ export interface StatusBucket {
   alreadyHere: number;
   /** De las válidas, las que quedaron pendientes de una importación anterior que se cortó: se retoman. */
   resumable: number;
+  /** De las válidas, las que comparten nombre con una credencial de este evento que tiene otro correo. */
+  sameNameOtherEmail: number;
 }
 
 export interface GuestPreview {
@@ -295,7 +308,7 @@ export async function previewGuests(repo: Repo, event: EventRecord, parsed: Pars
   const seen = new Set<string>();
   const tickets = new Map<string, { label: string; count: number }>();
   for (const row of parsed.rows) {
-    const bucket = (buckets[row.status] ??= { valid: 0, invalidEmail: 0, duplicatesInFile: 0, alreadyHere: 0, resumable: 0 });
+    const bucket = (buckets[row.status] ??= { valid: 0, invalidEmail: 0, duplicatesInFile: 0, alreadyHere: 0, resumable: 0, sameNameOtherEmail: 0 });
     const email = normalizeEmail(row.email);
     if (!isValidEmail(email)) {
       bucket.invalidEmail++;
@@ -315,6 +328,10 @@ export async function previewGuests(repo: Repo, event: EventRecord, parsed: Pars
     }
     bucket.valid++;
     if (pass) bucket.resumable++;
+    // La credencial nueva se reconoce por el correo: si su nombre ya tiene una con otro correo, puede quedarse
+    // con dos. La que es la misma persona y el mismo correo no se avisa (o ya está, o se retoma).
+    const holders = known.emailsOfName.get(nameKey(row.name));
+    if (holders && !holders.includes(key)) bucket.sameNameOtherEmail++;
     const label = labelKey(row.ticketLabel);
     const entry = tickets.get(label) ?? { label: row.ticketLabel ?? "", count: 0 };
     entry.count++;
