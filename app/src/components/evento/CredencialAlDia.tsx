@@ -1,0 +1,101 @@
+"use client";
+// La credencial abierta se pone al día sola: mientras la pantalla está a la vista pide la credencial cada minuto
+// y al volver a la pestaña, y actualiza solo el estado y los chips de los canjes. Quien la deja abierta toda la
+// mañana ve que ya entró y que el desayuno ya está canjeado. Pide con fuente=base: lee solo la base, nunca la
+// cadena. Sin señal queda lo último que mostró, sin avisos.
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { mergeCredentialStatus, type CredentialStatus } from "@/components/credencial/al-dia.ts";
+import { Chip, type EstadoChip } from "@/components/ui.tsx";
+import { useT } from "@/i18n/client.tsx";
+import type { BenefitState } from "@/server/evento/credencial.ts";
+
+const POLL_MS = 60_000;
+
+const CHIP: Record<BenefitState, EstadoChip> = {
+  pendiente: "pendiente",
+  canjeado: "listo",
+  pagada: "listo",
+  paraRetirar: "pendiente",
+  sorteo: "neutro",
+  ganado: "ganado",
+  entregado: "listo",
+};
+
+const AlDia = createContext<CredentialStatus>({ checkedIn: false, benefits: [] });
+
+function Check() {
+  return (
+    <svg className="check" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+/** Guarda el estado de la credencial y lo pide de nuevo; sin clave (accessKey vacía) no pide nada. */
+export function CredencialAlDia({ passId, accessKey, initial, children }: { passId: string; accessKey: string; initial: CredentialStatus; children: ReactNode }) {
+  const [estado, setEstado] = useState<CredentialStatus>(initial);
+  const ocupado = useRef(false);
+
+  const traer = useCallback(async () => {
+    if (!accessKey || ocupado.current) return;
+    ocupado.current = true;
+    try {
+      const res = await fetch(`/api/pase/${encodeURIComponent(passId)}?k=${encodeURIComponent(accessKey)}&fuente=base`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as CredentialStatus;
+      if (Array.isArray(data.benefits)) setEstado((antes) => mergeCredentialStatus(antes, data));
+    } catch {
+      /* sin conexión: queda lo último, y se reintenta en el próximo ciclo */
+    } finally {
+      ocupado.current = false;
+    }
+  }, [passId, accessKey]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden) void traer();
+    }, POLL_MS);
+    const alVolver = () => {
+      if (!document.hidden) void traer();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", alVolver);
+    };
+  }, [traer]);
+
+  return <AlDia.Provider value={estado}>{children}</AlDia.Provider>;
+}
+
+/** El chip del estado: entró, o la inscripción (paga o gratis). */
+export function EstadoCredencial({ paid }: { paid: boolean }) {
+  const t = useT();
+  const { checkedIn } = useContext(AlDia);
+  return (
+    <Chip estado="listo">
+      {checkedIn && <Check />}
+      {checkedIn ? t("estado.entro") : paid ? t("evento.credencial.paga") : t("evento.credencial.inscripta")}
+    </Chip>
+  );
+}
+
+/** Lo que le toca a la persona, con el chip de cada canje (siempre palabra y color). */
+export function BeneficiosCredencial() {
+  const t = useT();
+  const { benefits } = useContext(AlDia);
+  if (benefits.length === 0) return <p className="apagado chico">{t("evento.credencial.sinBeneficios")}</p>;
+  return (
+    <ul className="credencial-beneficios">
+      {benefits.map((benefit) => (
+        <li key={benefit.id}>
+          <span>{benefit.name}</span>
+          <Chip estado={CHIP[benefit.state]}>
+            {benefit.redeemed && <Check />}
+            {t(`evento.beneficio.${benefit.state}`)}
+          </Chip>
+        </li>
+      ))}
+    </ul>
+  );
+}
