@@ -17,6 +17,7 @@ Con Pollar prendido hay además la cuenta de organizador: en `/admin` se entra c
 - **Códigos de puesto:** uno para la puerta y uno por beneficio, de doce letras y números (`ABCD-EFGH-JKLM`). Con el suyo, cada voluntario abre el escáner (`/scan`), que lo resuelve con `resolveStationCode` y recibe la llave del evento. El botón copia las instrucciones listas para mandar.
 - **Pases:** nombre, entrada, estado (pendiente, con credencial, entró) y los canjes de cada uno, con buscador.
 - **Dobles, revisar:** las entradas y canjes que un escáner registró y ya estaban hechos.
+- **Lo que se hizo:** las últimas treinta acciones del panel (pedir un código de puesto nuevo, importar la lista, sumar, cambiar o borrar un stand, cambiar la clave del panel), con quién (la cuenta de organizador, o "con la clave", que es también como entra el servidor MCP) y cuándo. Las anota el servidor después de que la acción sale bien (`recordPanelAction` en `src/server/panel.ts`, tabla `event_actions` de `024-registro-evento.sql`), sin nombres ni correos de quienes asisten. Llega con el estado del panel, así que pide la misma entrada.
 - **Exportar CSV** (`GET /api/admin/<evento>/csv`): pase, nombre, correo, entrada, estado y canjes, en el idioma de la cookie o de `?lang=`.
 
 ## El informe

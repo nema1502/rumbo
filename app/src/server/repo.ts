@@ -381,6 +381,27 @@ export interface OrganizerSession {
   lastSeenAt: string;
 }
 
+/** Lo que se anota de cada evento (024-registro-evento.sql). Ni nombres ni correos de quienes asisten. */
+export type EventActionKind = "station_code" | "import" | "stand_created" | "stand_changed" | "stand_deleted" | "panel_key";
+
+/** Cómo se entró al panel para hacerlo: con la cuenta de organizador, o con la clave del evento. */
+export type EventActionVia = "organizer" | "key";
+
+export interface NewEventAction {
+  eventId: string;
+  action: EventActionKind;
+  via: EventActionVia;
+  /** La cuenta de organizador, cuando se entró con ella. Con la clave, null. */
+  organizerId: string | null;
+}
+
+export interface EventAction extends NewEventAction {
+  id: string;
+  /** El nombre de la cuenta de organizador (o null con la clave, o si la cuenta ya no está). */
+  organizerName: string | null;
+  createdAt: string;
+}
+
 export interface EventStats {
   passes: number;
   active: number;
@@ -537,6 +558,11 @@ export interface Repo {
   updateImportRun(id: string, summary: Record<string, unknown>): Promise<ImportRun>;
   listPassesByImportRun(runId: string): Promise<Pass[]>;
 
+  // Lo que se hizo en cada evento
+  recordEventAction(input: NewEventAction): Promise<void>;
+  /** Las últimas acciones del evento, de la más nueva a la más vieja. */
+  listEventActions(eventId: string, limit?: number): Promise<EventAction[]>;
+
   // El informe
   getEventStats(eventId: string): Promise<EventStats>;
 }
@@ -645,6 +671,18 @@ function rowToImportRun(row: Row): ImportRun {
     eventId: str(row.event_id),
     source: str(row.source),
     summary: readJson<Record<string, unknown>>(row.summary),
+    createdAt: str(row.created_at),
+  };
+}
+
+function rowToEventAction(row: Row): EventAction {
+  return {
+    id: str(row.id),
+    eventId: str(row.event_id),
+    action: str(row.action) as EventActionKind,
+    via: row.via === "organizer" ? "organizer" : "key",
+    organizerId: strOrNull(row.organizer_id),
+    organizerName: strOrNull(row.organizer_name),
     createdAt: str(row.created_at),
   };
 }
@@ -1524,6 +1562,26 @@ export class SqlRepo implements Repo {
     const run = await this.getImportRun(id);
     if (!run) throw new Error(`No existe la importación ${id}`);
     return run;
+  }
+
+  // Lo que se hizo en cada evento
+
+  async recordEventAction(input: NewEventAction): Promise<void> {
+    await this.db.run("INSERT INTO event_actions (event_id, action, via, organizer_id, created_at) VALUES (?, ?, ?, ?, ?)", [
+      input.eventId,
+      input.action,
+      input.via,
+      input.via === "organizer" ? input.organizerId : null,
+      now(),
+    ]);
+  }
+
+  async listEventActions(eventId: string, limit = 50): Promise<EventAction[]> {
+    const rows = await this.db.all(
+      "SELECT a.*, o.name AS organizer_name FROM event_actions a LEFT JOIN organizers o ON o.id = a.organizer_id WHERE a.event_id = ? ORDER BY a.id DESC LIMIT ?",
+      [eventId, limit],
+    );
+    return rows.map(rowToEventAction);
   }
 
   async listPassesByImportRun(runId: string): Promise<Pass[]> {

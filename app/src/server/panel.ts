@@ -20,6 +20,8 @@ import {
   getRepo,
   type Benefit,
   type BenefitKind,
+  type EventActionKind,
+  type EventActionVia,
   type EventRecord,
   type GrantSource,
   type Pass,
@@ -70,6 +72,30 @@ export async function verifyOrganizerKey(eventId: string, key: string | null | u
   const expected = Buffer.from(await getOrCreateOrganizerKey(eventId), "utf8");
   const given = Buffer.from(key.trim().toUpperCase(), "utf8");
   return expected.length === given.length && timingSafeEqual(expected, given);
+}
+
+// ---------- Lo que se hizo en cada evento ----------
+
+/** Cuántas acciones muestra el panel. */
+const PANEL_ACTIONS = 30;
+
+/** Quién hizo algo en el panel: con la cuenta de organizador, o con la clave (organizer null). Es la forma de PanelAccess. */
+export interface PanelActor {
+  via: EventActionVia;
+  organizer: { id: string } | null;
+}
+
+/**
+ * Anota lo que se acaba de hacer en el panel (event_actions, 024-registro-evento.sql). Se llama después de que la acción salió bien.
+ * Si anotarlo falla, la acción ya está hecha: queda dicho en el registro del servidor y no se contesta con un error.
+ */
+export async function recordPanelAction(event: EventRecord, actor: PanelActor, action: EventActionKind, repo: Repo = getRepo()): Promise<void> {
+  const organizerId = actor.via === "organizer" ? (actor.organizer?.id ?? null) : null;
+  try {
+    await repo.recordEventAction({ eventId: event.id, action, via: organizerId ? "organizer" : "key", organizerId });
+  } catch (error) {
+    console.error(`[panel] No se pudo anotar ${action} del evento ${event.id}: ${describeForLog(error)}`);
+  }
 }
 
 // ---------- Los códigos de puesto ----------
@@ -326,6 +352,17 @@ export interface PanelState {
   dynamics: PanelDynamic[];
   /** Los equipos de la hackatón, de más dinámicas canjeadas a menos. */
   teams: PanelTeamRow[];
+  /** Lo que se hizo en el panel (un código nuevo, una importación, un stand, la clave), lo último primero. */
+  actions: PanelAction[];
+}
+
+export interface PanelAction {
+  id: string;
+  action: EventActionKind;
+  via: EventActionVia;
+  /** El nombre de la cuenta de organizador; null si se hizo con la clave (o la cuenta ya no está). */
+  by: string | null;
+  at: string;
 }
 
 export interface PanelDynamic {
@@ -509,6 +546,13 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     listOnly: isListOnly(event),
     dynamics,
     teams,
+    actions: (await repo.listEventActions(event.id, PANEL_ACTIONS)).map((a) => ({
+      id: a.id,
+      action: a.action,
+      via: a.via,
+      by: a.via === "organizer" ? a.organizerName : null,
+      at: a.createdAt,
+    })),
   };
   return { state, emails };
 }
