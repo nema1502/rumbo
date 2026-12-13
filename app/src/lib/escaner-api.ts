@@ -245,7 +245,7 @@ export interface DoorAddRequest extends OpenRequest {
   email: string;
 }
 
-export type DoorAddError = "invalid_name" | "invalid_email" | "no_free_ticket" | "sold_out" | "too_many" | "failed";
+export type DoorAddError = "invalid_name" | "invalid_email" | "no_free_ticket" | "sold_out" | "too_many" | "wallet_required" | "failed";
 
 export type DoorAddResponse = { kind: "added" | "existing"; match: DoorMatch } | { kind: "error"; error: DoorAddError };
 

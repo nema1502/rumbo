@@ -5,7 +5,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
 import { PanelCliente } from "@/components/panel/PanelCliente.tsx";
-import { getT } from "@/i18n/server.ts";
+import { admin } from "@/i18n/admin.ts";
+import { getLang, getT } from "@/i18n/server.ts";
 import { pollarEnabled, pollarPublishableKey } from "@/server/accounts.ts";
 import { listTeam } from "@/server/coorganizar.ts";
 import { ensureStationCodes, getPanelState } from "@/server/panel.ts";
@@ -41,16 +42,24 @@ export default async function AdminPage({ params, searchParams }: { params: Para
   await ensureStationCodes(event, repo);
   // Si se cerró la pestaña de publicar con credenciales del equipo por preparar, el panel lo dice (con sus nombres) y la retoma.
   const pending = event.contractId ? [] : (await repo.listTicketTypes(event.id)).filter((type) => !type.contractId).map((type) => type.name);
+  const guia = admin[await getLang()];
   return (
-    <PanelCliente
-      slug={slug}
-      initial={await getPanelState(event, repo)}
-      publicado={query.publicado === "1"}
-      porPreparar={pending}
-      recienSumado={query.equipo === "1"}
-      via={access.via}
-      pollarKey={access.via === "organizer" ? pollarPublishableKey() : null}
-      equipo={access.role === "owner" ? await listTeam(event) : null}
-    />
+    <>
+      <PanelCliente
+        slug={slug}
+        initial={await getPanelState(event, repo)}
+        publicado={query.publicado === "1"}
+        porPreparar={pending}
+        recienSumado={query.equipo === "1"}
+        via={access.via}
+        pollarKey={access.via === "organizer" ? pollarPublishableKey() : null}
+        equipo={access.role === "owner" ? await listTeam(event) : null}
+      />
+      <p>
+        <a className="enlace" href={guia["admin.guia.url"]} rel="noopener">
+          {guia["admin.guia"]}
+        </a>
+      </p>
+    </>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import "./globals.css";
 import { Marca } from "@/components/Marca.tsx";
+import { FueraDelEscaner } from "@/components/escaner/FueraDelEscaner.tsx";
 import { SelectorIdioma } from "@/components/SelectorIdioma.tsx";
 import { BotonTema } from "@/components/Tema.tsx";
 import { I18nProvider } from "@/i18n/client.tsx";
@@ -48,23 +49,28 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <header className="cabecera">
             <div className="contenedor">
               <Marca etiqueta={t("nav.inicio")} />
-              <div className="acciones">
-                <Suspense fallback={null}>
-                  <SelectorIdioma />
-                </Suspense>
-                <BotonTema />
-              </div>
+              <FueraDelEscaner>
+                <div className="acciones">
+                  <Suspense fallback={null}>
+                    <SelectorIdioma />
+                  </Suspense>
+                  <BotonTema />
+                </div>
+              </FueraDelEscaner>
             </div>
           </header>
           <main className="contenedor principal">{children}</main>
-          <footer className="pie">
-            <div className="contenedor">
-              <span>{t("pie.hecho")}</span>
-              <a className="enlace" href="https://github.com/nema1502/rumbo" rel="noopener">
-                {t("pie.codigo")}
-              </a>
-            </div>
-          </footer>
+          {/* En el escáner no va el pie ni lo de la cabecera que saca de la página (FueraDelEscaner.tsx). */}
+          <FueraDelEscaner>
+            <footer className="pie">
+              <div className="contenedor">
+                <span>{t("pie.hecho")}</span>
+                <a className="enlace" href="https://github.com/nema1502/rumbo" rel="noopener">
+                  {t("pie.codigo")}
+                </a>
+              </div>
+            </footer>
+          </FueraDelEscaner>
         </I18nProvider>
       </body>
     </html>

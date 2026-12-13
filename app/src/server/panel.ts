@@ -30,6 +30,7 @@ import {
 } from "./repo.ts";
 import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
 import { isListOnly } from "./evento/por-lista.ts";
+import { pollarRejected } from "./kit/publicar.ts";
 import { isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
 
 // ---------- La base ----------
@@ -301,8 +302,12 @@ export interface Tally {
 export interface PanelCounters {
   /** Credenciales emitidas: pases activos o que ya entraron. */
   issued: number;
-  /** Pases que todavía no se activaron (el pago no terminó). */
+  /** Pases que todavía no se activaron: la suma de los dos de abajo. */
   pending: number;
+  /** De esos, los de entradas pagas: el pago no terminó. */
+  pendingPayment: number;
+  /** De esos, los de entradas gratis: nadie debe nada, falta prepararles la cuenta y anotarlos (una importación a medio mandar). */
+  pendingSetup: number;
   capacity: number | null;
   checkedIn: number;
   lunch: Tally;
@@ -354,6 +359,11 @@ export interface PanelState {
   teams: PanelTeamRow[];
   /** Lo que se hizo en el panel (un código nuevo, una importación, un stand, la clave), lo último primero. */
   actions: PanelAction[];
+  /**
+   * Los tipos de credencial cuyo contrato Pollar no aceptó (kit/publicar.ts): quien se inscribe con Google ahí ve
+   * "Tu cuenta no autorizó la inscripción". El panel los lista con "Reintentar" (POST /api/admin/<evento>/pollar).
+   */
+  pollarRejected: PanelPollarRejected[];
 }
 
 export interface PanelAction {
@@ -363,6 +373,11 @@ export interface PanelAction {
   /** El nombre de la cuenta de organizador; null si se hizo con la clave (o la cuenta ya no está). */
   by: string | null;
   at: string;
+}
+
+export interface PanelPollarRejected {
+  id: string;
+  name: string;
 }
 
 export interface PanelDynamic {
@@ -530,6 +545,8 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     counters: {
       issued: issuedPasses.length,
       pending: panelPasses.length - issuedPasses.length,
+      pendingPayment: ticketTypeRows.filter((t) => t.priceUsdc > 0).reduce((n, t) => n + t.pending, 0),
+      pendingSetup: ticketTypeRows.filter((t) => t.priceUsdc <= 0).reduce((n, t) => n + t.pending, 0),
       capacity,
       checkedIn: panelPasses.filter((p) => p.status === "checked_in").length,
       lunch: tally("lunch"),
@@ -553,6 +570,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
       by: a.via === "organizer" ? a.organizerName : null,
       at: a.createdAt,
     })),
+    pollarRejected: pollarRejected(ticketTypes).map((t) => ({ id: t.id, name: t.name })),
   };
   return { state, emails };
 }
@@ -625,6 +643,43 @@ export async function buildPassesCsv(event: EventRecord, lang: Lang, repo: Repo 
     `${b.name}: ${b.redeemed ? t("panel.csv.canjeado") : b.source === "raffle" ? t("panel.csv.ganado") : t("panel.csv.pendiente")}`;
   const header = ["pase", "nombre", "correo", "entrada", "estado", "canjes"].map((k) => t(`panel.csv.${k}`));
   const rows = state.passes.map((p) => [p.id, p.name, emails.get(p.id) ?? "", p.ticketTypeName, statusLabel[p.status], p.benefits.map(benefitLabel).join("; ")]);
+  return `﻿${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
+}
+
+/** La hora de una lectura en la zona del evento, como la lee una hoja de cálculo: 2026-12-05 12:31:04. */
+function localTime(iso: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")}:${part("second")}`;
+}
+
+/**
+ * Los canjes, uno por fila y en el orden en que se leyeron: canje, credencial, nombre, correo, hora en la zona
+ * del evento, mesa del beneficio, cómo se leyó y transacción. Los dobles no entran. Con marca de orden para Excel.
+ */
+export async function buildRedemptionsCsv(event: EventRecord, lang: Lang, repo: Repo = getRepo()): Promise<string> {
+  const [benefits, withPerson, redemptions] = await Promise.all([repo.listBenefits(event.id), repo.listPassesWithPerson(event.id), repo.listRedemptions(event.id)]);
+  const benefitById = new Map(benefits.map((b) => [b.id, b]));
+  const personOf = new Map(withPerson.map((w) => [w.pass.id, w.person] as const));
+  const t = (key: string) => translate(lang, key);
+  const header = ["canje", "pase", "nombre", "correo", "hora", "mesa", "via", "transaccion"].map((k) => t(`panel.csv.${k}`));
+  const rows = redemptions
+    .filter((r) => !r.duplicate)
+    .sort((a, b) => a.scannedAt.localeCompare(b.scannedAt))
+    .map((r) => {
+      const benefit = benefitById.get(r.benefitId);
+      const person = personOf.get(r.passId);
+      return [
+        benefit?.name ?? "",
+        r.passId,
+        person?.name ?? "",
+        person?.email ?? "",
+        localTime(r.scannedAt, event.timezone),
+        benefit?.station ?? "",
+        r.via ? t(`panel.csv.via.${r.via}`) : "",
+        r.txHash ?? "",
+      ];
+    });
   return `﻿${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }
 

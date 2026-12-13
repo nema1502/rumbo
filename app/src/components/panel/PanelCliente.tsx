@@ -79,6 +79,8 @@ export function PanelCliente({
   /** El código de puesto que se está cambiando, y si el último cambio falló. */
   const [cambiando, setCambiando] = useState<string | null>(null);
   const [errorPuesto, setErrorPuesto] = useState(false);
+  /** "Reintentar" el aviso de las credenciales que todavía no aceptan cuentas con Google o con el correo. */
+  const [reintento, setReintento] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -133,6 +135,24 @@ export function PanelCliente({
       setCadena({ busy: false, result: data.sync, error: null });
     } catch {
       setCadena((actual) => ({ ...actual, busy: false, error: t("panel.cadena.error") }));
+    }
+  }
+
+  async function reintentarCuentas() {
+    setReintento({ busy: true, error: null });
+    try {
+      const res = await fetch(`/api/admin/${slug}/pollar`, { method: "POST" });
+      if (res.status === 401) {
+        setConexion("vencida");
+        setReintento({ busy: false, error: null });
+        return;
+      }
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as { state: PanelState };
+      setState(data.state);
+      setReintento({ busy: false, error: (data.state.pollarRejected?.length ?? 0) > 0 ? t("panel.cuentas.sigue") : null });
+    } catch {
+      setReintento({ busy: false, error: t("panel.cuentas.error") });
     }
   }
 
@@ -215,6 +235,17 @@ export function PanelCliente({
           </BotonEnlace>
         </div>
       )}
+      {(state.pollarRejected?.length ?? 0) > 0 && (
+        <div className="aviso aviso-alerta panel-por-preparar" role="status">
+          <span>
+            {t("panel.cuentas.noAceptadas", { tipos: state.pollarRejected.map((r) => r.name).join(", ") })}
+            {reintento.error && ` ${reintento.error}`}
+          </span>
+          <Boton onClick={reintentarCuentas} disabled={reintento.busy} aria-busy={reintento.busy} variante="secundario" className="boton-chico">
+            {reintento.busy ? t("panel.cuentas.reintentando") : t("panel.cuentas.reintentar")}
+          </Boton>
+        </div>
+      )}
       {conexion === "vencida" && (
         <Aviso tono="alerta">
           {via === "organizer" ? t("panel.sesionVencidaCuenta") : t("panel.sesionVencida")}{" "}
@@ -232,7 +263,16 @@ export function PanelCliente({
           valor={counters.issued}
           total={counters.capacity}
           detalle={counters.capacity ? t("panel.contador.deCupo", { total: counters.capacity }) : t("panel.contador.sinCupo")}
-          extra={counters.pending > 0 ? t("panel.contador.pendientesDePago", { n: counters.pending }) : undefined}
+          extra={
+            counters.pendingPayment > 0 || counters.pendingSetup > 0 ? (
+              <>
+                {/* Una entrada gratis no debe nada: lo suyo es que falta preparar la cuenta, no el pago. */}
+                {counters.pendingPayment > 0 && t("panel.contador.pendientesDePago", { n: counters.pendingPayment })}
+                {counters.pendingPayment > 0 && counters.pendingSetup > 0 && <br />}
+                {counters.pendingSetup > 0 && t("panel.contador.sinTerminarDePreparar", { n: counters.pendingSetup })}
+              </>
+            ) : undefined
+          }
         />
         <Contador
           etiqueta={t("panel.contador.entraron")}
@@ -352,6 +392,9 @@ export function PanelCliente({
           <div className="fila">
             <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/csv`} download>
               {t("panel.pases.exportar")}
+            </a>
+            <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/canjes-csv`} download>
+              {t("panel.pases.exportarCanjes")}
             </a>
             <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/enlaces`} download>
               {t("panel.pases.todosLosEnlaces")}

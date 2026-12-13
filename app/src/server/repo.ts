@@ -83,7 +83,13 @@ export interface TicketType {
   credentialKind: CredentialKind;
   /** El lugar que ocupa en la plantilla del evento, si salió de una. */
   templateSlot: string | null;
+  /** Cómo salió el aviso a Pollar de su contrato (pollar-politica.ts). Null: sin contrato, o de antes de anotarlo. */
+  pollarNotice: PollarNotice | null;
 }
+
+/** El aviso a Pollar de un contrato: aceptado, no aceptado (el panel lo reintenta) o sin a quién avisar. */
+export type PollarNotice = "ok" | "failed" | "not_configured";
+const POLLAR_NOTICES: readonly string[] = ["ok", "failed", "not_configured"] satisfies PollarNotice[];
 
 export interface NewTicketType {
   eventId: string;
@@ -431,6 +437,8 @@ export interface Repo {
   updateTicketType(id: string, patch: TicketTypePatch): Promise<TicketType>;
   /** Le pone el contrato a una entrada que todavía no tiene. Devuelve false si otro ya se lo puso: ese no se pisa. */
   setTicketTypeContractIfEmpty(id: string, contractId: string): Promise<boolean>;
+  /** Anota cómo salió el aviso a Pollar, solo si la entrada sigue con ese contrato. */
+  setTicketTypePollarNotice(id: string, contractId: string, notice: PollarNotice): Promise<void>;
   /** Borra un tipo de entrada sin credenciales (el borrador de un evento). Con credenciales falla. */
   deleteTicketType(id: string): Promise<void>;
 
@@ -645,6 +653,7 @@ function rowToTicketType(row: Row): TicketType {
     sortOrder: num(row.sort_order),
     credentialKind: isCredentialKind(row.credential_kind) ? row.credential_kind : "attendee",
     templateSlot: strOrNull(row.template_slot),
+    pollarNotice: POLLAR_NOTICES.includes(String(row.pollar_notice)) ? (row.pollar_notice as PollarNotice) : null,
   };
 }
 
@@ -898,7 +907,11 @@ export class SqlRepo implements Repo {
     const columns: Record<string, SqlValue> = {};
     if (patch.name !== undefined) columns.name = patch.name;
     if (patch.priceUsdc !== undefined) columns.price_usdc = patch.priceUsdc;
-    if (patch.contractId !== undefined) columns.contract_id = patch.contractId;
+    // El aviso a Pollar era del contrato de antes: con otro (o ninguno), no vale.
+    if (patch.contractId !== undefined) {
+      columns.contract_id = patch.contractId;
+      columns.pollar_notice = null;
+    }
     if (patch.sortOrder !== undefined) columns.sort_order = patch.sortOrder;
     if (patch.credentialKind !== undefined) columns.credential_kind = patch.credentialKind;
     await this.update("ticket_types", id, columns);
@@ -909,6 +922,10 @@ export class SqlRepo implements Repo {
 
   async setTicketTypeContractIfEmpty(id: string, contractId: string): Promise<boolean> {
     return (await this.db.run("UPDATE ticket_types SET contract_id = ? WHERE id = ? AND contract_id IS NULL", [contractId, id])) === 1;
+  }
+
+  async setTicketTypePollarNotice(id: string, contractId: string, notice: PollarNotice): Promise<void> {
+    await this.db.run("UPDATE ticket_types SET pollar_notice = ? WHERE id = ? AND contract_id = ?", [notice, id, contractId]);
   }
 
   async deleteTicketType(id: string): Promise<void> {

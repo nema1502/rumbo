@@ -301,6 +301,19 @@ Reenvía solo filas ya persistidas, entradas antes que canjes, de a una y con su
 
 ## Probarlo
 
+**Batería completa desde la raíz del repo:** `bash scripts/check.sh`. Hace falta
+Node 24, el pnpm de `app/package.json` y Rust con Cargo, rustfmt y Clippy.
+Antes, instalá las dependencias con `(cd app && pnpm install --frozen-lockfile)`.
+Cerrá `pnpm dev` y corré una sola batería a la vez.
+
+Comprueba el formato y el lint de los contratos, corre las pruebas del workspace
+de Rust, revisa la sintaxis de los scripts, el service worker y la landing y
+corre los cuatro pasos de CI de la app. Se detiene al primer error; solo el
+código 0 indica que pasó todo. No necesita llaves ni usa la red de prueba.
+Los recorridos contra testnet y las capturas se hacen aparte.
+
+Comandos individuales desde `app/`:
+
 ```bash
 pnpm typecheck                     # TypeScript estricto, sin errores
 pnpm test                          # las pruebas sin red (tests/*.test.mjs, con node --test): cada una con su base propia y vacía
