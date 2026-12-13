@@ -1,7 +1,10 @@
+"use client";
 // La marca: la brújula junto al nombre (docs/marca.md). El anillo y la aguja de atrás toman el
 // color del texto; la punta siempre es naranja.
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { SVGProps } from "react";
+import { esEscaner } from "@/components/escaner/ruta.ts";
 
 export function LogoRumbo(props: SVGProps<SVGSVGElement>) {
   return (
@@ -16,8 +19,16 @@ export function LogoRumbo(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-/** El enlace de la cabecera: la brújula y "Rumbo", de vuelta al inicio. */
+/** El enlace de la cabecera: la brújula y "Rumbo", de vuelta al inicio. En el escáner va sola, sin enlace. */
 export function Marca({ etiqueta }: { etiqueta: string }) {
+  if (esEscaner(usePathname())) {
+    return (
+      <span className="marca">
+        <LogoRumbo />
+        Rumbo
+      </span>
+    );
+  }
   return (
     <Link className="marca" href="/" aria-label={etiqueta}>
       <LogoRumbo />
