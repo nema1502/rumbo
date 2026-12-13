@@ -119,7 +119,7 @@ export async function POST(request: NextRequest, { params }: Context) {
   const defaultTypeId = form.get("tipoPorDefecto");
   if (statuses.length === 0 || typeof defaultTypeId !== "string") return fail("bad_request", 400);
   try {
-    const { run, summary } = await prepareImport(repo, event, parsed, { statuses, mapping, defaultTypeId });
+    const { run, summary } = await prepareImport(repo, event, parsed, { statuses, mapping, defaultTypeId, actor: auth });
     return NextResponse.json({ ok: true, runId: run.id, summary, pending: summary.created }, { headers: NO_STORE });
   } catch (error) {
     if (error instanceof ImportOptionsError) return fail(error.code, error.code === "draft" ? 409 : 400);

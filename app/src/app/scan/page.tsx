@@ -1,6 +1,9 @@
 // El escáner del voluntario: una página instalable, con cola local, que funciona sin red una vez
 // que se abrió el puesto con conexión. Todo lo que hace está en src/components/escaner.
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { SelectorIdioma } from "@/components/SelectorIdioma.tsx";
+import { BotonTema } from "@/components/Tema.tsx";
 import { Escaner } from "@/components/escaner/Escaner.tsx";
 import { getT } from "@/i18n/server.ts";
 import "./scan.css";
@@ -22,5 +25,14 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
  */
 export default async function ScanPage({ searchParams }: Props) {
   const { demo } = await searchParams;
-  return <Escaner demo={demo === "1"} />;
+  // El idioma y el tema: el escáner los muestra solo en la pantalla de abrir el puesto.
+  const ajustes = (
+    <>
+      <Suspense fallback={null}>
+        <SelectorIdioma />
+      </Suspense>
+      <BotonTema />
+    </>
+  );
+  return <Escaner demo={demo === "1"} ajustes={ajustes} />;
 }

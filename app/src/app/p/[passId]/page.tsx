@@ -60,7 +60,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
         </p>
       </header>
       <div className="pantalla-cuerpo">
-        <Credencial view={view} t={t} qr={<QrRotante grant={view.live} />} />
+        <Credencial view={view} t={t} qr={<QrRotante grant={view.live} />} accessKey={key} />
         <p className="apagado chico credencial-ayuda">{t("evento.credencial.mostra")}</p>
         {allies && <AliadosEvento grupos={allies} etiqueta={t("evento.aliados.titulo")} />}
         {route && <RutaCredencial passId={view.pass.id} accessKey={key} initial={route} />}

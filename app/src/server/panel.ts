@@ -11,7 +11,9 @@ import type { ScanVia } from "../lib/escaner-api.ts";
 import { localLogoOrNull } from "../lib/logo.ts";
 import { base32Encode, bytesToBase64url } from "../lib/qr-codec.ts";
 import { STATION_CODE_LENGTH, isValidStationCode, normalizeStationCode } from "../lib/station-code.ts";
+import { isRafflePrize } from "./evento/incluye.ts";
 import { getDb, jsonParam, readJson, type Db } from "./base/index.ts";
+import { shortAccount } from "./coorganizar.ts";
 import { BUSY, tryExclusive } from "./compartido.ts";
 import { describeForLog } from "./log.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
@@ -20,6 +22,8 @@ import {
   getRepo,
   type Benefit,
   type BenefitKind,
+  type EventActionKind,
+  type EventActionVia,
   type EventRecord,
   type GrantSource,
   type Pass,
@@ -28,6 +32,7 @@ import {
 } from "./repo.ts";
 import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
 import { isListOnly } from "./evento/por-lista.ts";
+import { pollarRejected } from "./kit/publicar.ts";
 import { isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
 
 // ---------- La base ----------
@@ -70,6 +75,30 @@ export async function verifyOrganizerKey(eventId: string, key: string | null | u
   const expected = Buffer.from(await getOrCreateOrganizerKey(eventId), "utf8");
   const given = Buffer.from(key.trim().toUpperCase(), "utf8");
   return expected.length === given.length && timingSafeEqual(expected, given);
+}
+
+// ---------- Lo que se hizo en cada evento ----------
+
+/** Cuántas acciones muestra el panel. */
+const PANEL_ACTIONS = 30;
+
+/** Quién hizo algo en el panel: con la cuenta de organizador, o con la clave (organizer null). Es la forma de PanelAccess. */
+export interface PanelActor {
+  via: EventActionVia;
+  organizer: { id: string } | null;
+}
+
+/**
+ * Anota lo que se acaba de hacer en el panel (event_actions, 024-registro-evento.sql). Se llama después de que la acción salió bien.
+ * Si anotarlo falla, la acción ya está hecha: queda dicho en el registro del servidor y no se contesta con un error.
+ */
+export async function recordPanelAction(event: EventRecord, actor: PanelActor, action: EventActionKind, repo: Repo = getRepo()): Promise<void> {
+  const organizerId = actor.via === "organizer" ? (actor.organizer?.id ?? null) : null;
+  try {
+    await repo.recordEventAction({ eventId: event.id, action, via: organizerId ? "organizer" : "key", organizerId });
+  } catch (error) {
+    console.error(`[panel] No se pudo anotar ${action} del evento ${event.id}: ${describeForLog(error)}`);
+  }
 }
 
 // ---------- Los códigos de puesto ----------
@@ -174,16 +203,17 @@ export async function ensureStationCodes(event: EventRecord, repo: Repo = getRep
  * escáner en el acto (y con él, la sesión de cualquier celular que lo tuviera abierto), y el puesto queda con uno
  * nuevo. Solo un código de este evento. Devuelve el código nuevo, o null si el dado no era de este evento.
  */
-export async function regenerateStationCode(event: EventRecord, input: string, repo: Repo = getRepo()): Promise<StationCode | null> {
+export async function regenerateStationCode(event: EventRecord, input: string, _repo?: Repo): Promise<StationCode | null> {
   const code = normalizeStationCode(input);
   if (!isValidStationCode(code)) return null;
   const db = getDb();
   const row = await db.one("SELECT * FROM station_codes WHERE code = ? AND event_id = ?", [code, event.id]);
   if (!row) return null;
-  const old = rowToStation(row);
-  await db.run("DELETE FROM station_codes WHERE code = ? AND event_id = ?", [code, event.id]);
-  const fresh = await ensureStationCodes(event, repo);
-  return fresh.find((c) => c.kind === old.kind && c.benefitId === old.benefitId && c.standId === old.standId) ?? null;
+  // Una sola escritura: si falla el reemplazo sigue el anterior. Si otro pedido ya lo cambió, no pisamos el nuevo.
+  const fresh = await newStationCode(db);
+  const createdAt = now();
+  const changed = await db.run("UPDATE station_codes SET code = ?, created_at = ? WHERE code = ? AND event_id = ?", [fresh, createdAt, code, event.id]);
+  return changed ? { ...rowToStation(row), code: fresh, createdAt } : null;
 }
 
 /** Para el escáner: a qué evento y puesto corresponde lo que escribió el voluntario, o null. */
@@ -275,8 +305,12 @@ export interface Tally {
 export interface PanelCounters {
   /** Credenciales emitidas: pases activos o que ya entraron. */
   issued: number;
-  /** Pases que todavía no se activaron (el pago no terminó). */
+  /** Pases que todavía no se activaron: la suma de los dos de abajo. */
   pending: number;
+  /** De esos, los de entradas pagas: el pago no terminó. */
+  pendingPayment: number;
+  /** De esos, los de entradas gratis: nadie debe nada, falta prepararles la cuenta y anotarlos (una importación a medio mandar). */
+  pendingSetup: number;
   capacity: number | null;
   checkedIn: number;
   lunch: Tally;
@@ -328,6 +362,27 @@ export interface PanelState {
   teams: PanelTeamRow[];
   /** El sorteo, si el evento tiene premio del sorteo: si la lista está congelada y quién ganó (src/server/sorteo.ts). */
   raffle: PanelRaffle | null;
+  /** Lo que se hizo en el panel (un código nuevo, una importación, un stand, la clave), lo último primero. */
+  actions: PanelAction[];
+  /**
+   * Los tipos de credencial cuyo contrato Pollar no aceptó (kit/publicar.ts): quien se inscribe con Google ahí ve
+   * "Tu cuenta no autorizó la inscripción". El panel los lista con "Reintentar" (POST /api/admin/<evento>/pollar).
+   */
+  pollarRejected: PanelPollarRejected[];
+}
+
+export interface PanelAction {
+  id: string;
+  action: EventActionKind;
+  via: EventActionVia;
+  /** La cuenta de organizador abreviada; null si se hizo con la clave (o la cuenta ya no está). */
+  by: string | null;
+  at: string;
+}
+
+export interface PanelPollarRejected {
+  id: string;
+  name: string;
 }
 
 export interface PanelRaffle {
@@ -345,9 +400,6 @@ export interface PanelRaffleWinner {
   /** Si ya retiró el premio en la mesa. */
   redeemed: boolean;
 }
-
-/** El premio del sorteo: el que vino con la plantilla. Los premios sumados desde el panel (para equipos) y el de la ruta de stands no tienen plantilla. */
-export const isRafflePrize = (benefit: Pick<Benefit, "kind" | "templateKey">): boolean => benefit.kind === "prize" && benefit.templateKey !== null;
 
 export interface PanelDynamic {
   id: string;
@@ -534,6 +586,8 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     counters: {
       issued: issuedPasses.length,
       pending: panelPasses.length - issuedPasses.length,
+      pendingPayment: ticketTypeRows.filter((t) => t.priceUsdc > 0).reduce((n, t) => n + t.pending, 0),
+      pendingSetup: ticketTypeRows.filter((t) => t.priceUsdc <= 0).reduce((n, t) => n + t.pending, 0),
       capacity,
       checkedIn: panelPasses.filter((p) => p.status === "checked_in").length,
       lunch: tally("lunch"),
@@ -551,6 +605,14 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     dynamics,
     teams,
     raffle,
+    actions: (await repo.listEventActions(event.id, PANEL_ACTIONS)).map((a) => ({
+      id: a.id,
+      action: a.action,
+      via: a.via,
+      by: a.via === "organizer" && a.organizerPublicKey ? shortAccount(a.organizerPublicKey) : null,
+      at: a.createdAt,
+    })),
+    pollarRejected: pollarRejected(ticketTypes).map((t) => ({ id: t.id, name: t.name })),
   };
   return { state, emails };
 }
@@ -623,6 +685,43 @@ export async function buildPassesCsv(event: EventRecord, lang: Lang, repo: Repo 
     `${b.name}: ${b.redeemed ? t("panel.csv.canjeado") : b.source === "raffle" ? t("panel.csv.ganado") : t("panel.csv.pendiente")}`;
   const header = ["pase", "nombre", "correo", "entrada", "estado", "canjes"].map((k) => t(`panel.csv.${k}`));
   const rows = state.passes.map((p) => [p.id, p.name, emails.get(p.id) ?? "", p.ticketTypeName, statusLabel[p.status], p.benefits.map(benefitLabel).join("; ")]);
+  return `﻿${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
+}
+
+/** La hora de una lectura en la zona del evento, como la lee una hoja de cálculo: 2026-12-05 12:31:04. */
+function localTime(iso: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")}:${part("second")}`;
+}
+
+/**
+ * Los canjes, uno por fila y en el orden en que se leyeron: canje, credencial, nombre, correo, hora en la zona
+ * del evento, mesa del beneficio, cómo se leyó y transacción. Los dobles no entran. Con marca de orden para Excel.
+ */
+export async function buildRedemptionsCsv(event: EventRecord, lang: Lang, repo: Repo = getRepo()): Promise<string> {
+  const [benefits, withPerson, redemptions] = await Promise.all([repo.listBenefits(event.id), repo.listPassesWithPerson(event.id), repo.listRedemptions(event.id)]);
+  const benefitById = new Map(benefits.map((b) => [b.id, b]));
+  const personOf = new Map(withPerson.map((w) => [w.pass.id, w.person] as const));
+  const t = (key: string) => translate(lang, key);
+  const header = ["canje", "pase", "nombre", "correo", "hora", "mesa", "via", "transaccion"].map((k) => t(`panel.csv.${k}`));
+  const rows = redemptions
+    .filter((r) => !r.duplicate)
+    .sort((a, b) => a.scannedAt.localeCompare(b.scannedAt))
+    .map((r) => {
+      const benefit = benefitById.get(r.benefitId);
+      const person = personOf.get(r.passId);
+      return [
+        benefit?.name ?? "",
+        r.passId,
+        person?.name ?? "",
+        person?.email ?? "",
+        localTime(r.scannedAt, event.timezone),
+        benefit?.station ?? "",
+        r.via ? t(`panel.csv.via.${r.via}`) : "",
+        r.txHash ?? "",
+      ];
+    });
   return `﻿${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }
 

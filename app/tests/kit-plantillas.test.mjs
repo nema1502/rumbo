@@ -281,6 +281,49 @@ test("un evento de varios días dice cuándo termina; uno de un día, solo la ho
   assert.equal(formatEventWhen("es", meetup).time, "09:00 a 12:00");
 });
 
+test("al armar se elige cuándo termina: el mismo día se lee como un solo día; antes del inicio o muy lejos, no", async () => {
+  const { formatEventWhen } = await import("../src/server/evento/fecha.ts");
+  const event = await createEventFromTemplate(repo, datos("hackaton", { name: "Hackatón de un sábado" }));
+  assert.match(formatEventWhen("es", event).time, /hasta el domingo/, "la plantilla propone dos días");
+
+  // Desde el formulario: el campo "termina", en la hora de la zona del evento.
+  const form = new FormData();
+  form.set("tipo.attendee", "on");
+  form.set("termina", "2026-12-05T21:00");
+  const input = parseDraftForm(form, TEMPLATES.hackaton);
+  assert.equal(input.endsAtLocal, "2026-12-05T21:00");
+  await saveDraft(repo, event, input, "es");
+  const guardado = await repo.getEventById(event.id);
+  assert.equal(Date.parse(guardado.endsAt), Date.parse("2026-12-05T21:00:00-04:00"));
+  assert.equal(formatEventWhen("es", guardado).time, "09:00 a 21:00");
+  assert.equal((await readDraft(repo, guardado, "es")).endsAtLocal, "2026-12-05T21:00", "el campo vuelve con lo guardado");
+
+  // Sin el campo, el final queda como estaba.
+  await saveDraft(repo, guardado, defaultDraft(TEMPLATES.hackaton, "es"), "es");
+  assert.equal(Date.parse((await repo.getEventById(event.id)).endsAt), Date.parse("2026-12-05T21:00:00-04:00"));
+
+  for (const [termina, code] of [["2026-12-05T08:59", "ends"], ["2026-12-05T09:00", "ends"], ["2026-12-12T09:01", "endsTooLate"], ["mañana", "ends"]]) {
+    const malo = { ...defaultDraft(TEMPLATES.hackaton, "es"), endsAtLocal: termina };
+    await assert.rejects(() => saveDraft(repo, guardado, malo, "es"), (e) => e instanceof DraftError && e.code === code, termina);
+  }
+  // Una semana justa todavía vale.
+  await saveDraft(repo, guardado, { ...defaultDraft(TEMPLATES.hackaton, "es"), endsAtLocal: "2026-12-12T09:00" }, "es");
+  assert.equal(Date.parse((await repo.getEventById(event.id)).endsAt), Date.parse("2026-12-12T09:00:00-04:00"));
+});
+
+test("un final con fecha imposible se rechaza sin cambiar el borrador", async () => {
+  const event = await createEventFromTemplate(repo, datos("hackaton", { name: "Hackatón de febrero", startsAtLocal: "2027-02-28T09:00" }));
+  const antes = await readDraft(repo, event, "es");
+  assert.equal(antes.teamSignup, true);
+  // Date.parse normaliza el 30 de febrero al 2 de marzo, dentro de la semana permitida.
+  const input = { ...defaultDraft(TEMPLATES.hackaton, "es"), teamSignup: false, endsAtLocal: "2027-02-30T12:00" };
+  await assert.rejects(() => saveDraft(repo, event, input, "es"), (e) => e instanceof DraftError && e.code === "ends");
+  const guardado = await repo.getEventById(event.id);
+  assert.equal(guardado.teamSignup, true);
+  assert.equal(guardado.endsAt, event.endsAt);
+  assert.deepEqual(await readDraft(repo, guardado, "es"), antes);
+});
+
 test("el lugar con el que nace cada contrato es el máximo que acepta el contrato, ni uno más ni uno menos", async () => {
   // CONTRACT_BENEFIT_SLOTS (lo que pide la app al publicar) y MAX_BENEFITS (lo que acepta el contrato) se escriben en
   // dos lugares. Si el del contrato baja, el constructor rechaza todos los contratos nuevos y publicar falla recién
@@ -301,4 +344,50 @@ test("el lugar con el que nace cada contrato es el máximo que acepta el contrat
   const event = await createEventFromTemplate(repo, datos("meetup", { name: "Meetup con lugar de sobra" }));
   assert.equal((await publishEvent(repo, event, { deploy: async (spec) => (pedidos.push(spec.benefits), `CLUGAR${pedidos.length}`) })).ok, true);
   assert.ok(pedidos.length > 0 && pedidos.every((n) => n === CONTRACT_BENEFIT_SLOTS), JSON.stringify(pedidos));
+});
+
+test("sin sorteo: el borrador saca el premio, la credencial no promete uno y su mesa no tiene código de puesto", async () => {
+  const { loadCredentialUnchecked } = await import("../src/server/evento/credencial.ts");
+  const { ensureStationCodes } = await import("../src/server/panel.ts");
+  const { draftVersion } = await import("../src/server/kit/borrador.ts");
+  const event = await createEventFromTemplate(repo, datos("meetup", { name: "Meetup sin sorteo" }));
+  // Tildada por defecto: el evento que ya existe guarda su sorteo, y su mesa recibe un código.
+  assert.equal((await readDraft(repo, event, "es")).raffle, true);
+  const conSorteo = defaultDraft(TEMPLATES.meetup, "es");
+  assert.equal(conSorteo.raffle, true);
+  await saveDraft(repo, event, conSorteo, "es");
+  assert.ok((await repo.listBenefits(event.id)).some((b) => b.templateKey === "prize"));
+  const premioViejo = (await repo.listBenefits(event.id)).find((b) => b.templateKey === "prize");
+  assert.ok((await ensureStationCodes(event, repo)).some((c) => c.benefitId === premioViejo.id));
+  const antes = await draftVersion(repo, event);
+
+  // Destildada en el formulario: el premio de antes se borra.
+  const form = new FormData();
+  form.set("tipo.attendee", "on");
+  for (const key of conSorteo.slots.attendee.benefits) form.set(`trae.attendee.${key}`, "on");
+  assert.equal(parseDraftForm(form, TEMPLATES.meetup).raffle, false);
+  form.set("sorteo", "on");
+  assert.equal(parseDraftForm(form, TEMPLATES.meetup).raffle, true);
+  await saveDraft(repo, event, { ...conSorteo, raffle: false }, "es");
+  assert.ok(!(await repo.listBenefits(event.id)).some((b) => b.kind === "prize"), "no queda ningún premio");
+  assert.equal((await readDraft(repo, event, "es")).raffle, false);
+  assert.notEqual(await draftVersion(repo, event), antes, "la casilla entra en la huella");
+  assert.ok(!templateStations(TEMPLATES.meetup, "es", false).some((s) => s.name === "Premio del sorteo"));
+  assert.ok(templateStations(TEMPLATES.meetup, "es").some((s) => s.name === "Premio del sorteo"));
+
+  assert.equal((await publishEvent(repo, event, { deploy: async () => "CSINSORTEO" })).ok, true);
+  const publicado = await repo.getEventById(event.id);
+  assert.ok(!(await repo.listBenefits(event.id)).some((b) => b.kind === "prize"));
+  const asistente = (await repo.listTicketTypes(event.id)).find((t) => t.templateSlot === "attendee");
+  const persona = await repo.upsertPerson({ name: "Sara Sinsorteo", email: "sin-sorteo@example.com" });
+  let pass = await repo.createPass({ eventId: event.id, personId: persona.id, ticketTypeId: asistente.id, status: "pending", diet: null });
+  pass = await repo.updatePass(pass.id, { account: `G${pass.id.padEnd(55, "A")}`, status: "active" });
+  await repo.grantTicketBenefits(pass.id);
+  const vista = await loadCredentialUnchecked(pass.id);
+  assert.ok(vista.benefits.length > 0);
+  assert.ok(!vista.benefits.some((b) => b.state === "sorteo" || b.inDraw), "la credencial no dice En el sorteo");
+
+  const codigos = await ensureStationCodes(publicado, repo);
+  assert.ok(!codigos.some((c) => c.benefitId === premioViejo.id), "la mesa del premio no tiene código de puesto");
+  assert.equal(codigos.filter((c) => c.kind === "benefit").length, (await repo.listBenefits(event.id)).length, "solo las mesas que quedan tienen código");
 });

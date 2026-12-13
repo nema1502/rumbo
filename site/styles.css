@@ -367,6 +367,8 @@ p { margin: 0; }
 .pie nav { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .pie a { color: var(--tinta-2); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
 .pie a:hover { text-decoration: underline; }
+/* La guía para quien organiza tiene un archivo por idioma: se ve el enlace del idioma de la página. */
+html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: none; }
 
 /* Pantallas */
 @media (max-width: 1000px) {

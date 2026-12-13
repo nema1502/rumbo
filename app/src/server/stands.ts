@@ -18,7 +18,7 @@ import { isLocalLogoPath, localLogoOrNull } from "../lib/logo.ts";
 import { getDb, type Row, type SqlValue } from "./base/index.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
-import { csvCell, ensureStationCodes, resolveStationCode, type StationAccess, type StationStand } from "./panel.ts";
+import { csvCell, ensureStationCodes, regenerateStationCode, resolveStationCode, type StationAccess, type StationStand } from "./panel.ts";
 import { ClientIdTaken, checkedScannedAt, getRepo, type EventRecord, type Repo } from "./repo.ts";
 import { isReadableDate } from "../lib/fecha-iso.ts";
 
@@ -218,8 +218,10 @@ export async function deleteStand(standId: string): Promise<void> {
 export async function regenerateStandCode(event: EventRecord, standId: string, repo: Repo = getRepo()): Promise<string> {
   const stand = await getStand(standId);
   if (!stand || stand.eventId !== event.id) throw new StandsError("not_found");
-  await run("DELETE FROM station_codes WHERE kind = 'stand' AND stand_id = ?", standId);
-  const code = (await ensureStationCodes(event, repo)).find((c) => c.kind === "stand" && c.standId === standId)?.code;
+  const old = await one("SELECT code FROM station_codes WHERE kind = 'stand' AND stand_id = ? AND event_id = ?", standId, event.id);
+  const code = old
+    ? (await regenerateStationCode(event, str(old.code), repo))?.code
+    : (await ensureStationCodes(event, repo)).find((c) => c.kind === "stand" && c.standId === standId)?.code;
   if (!code) throw new StandsError("not_found");
   return code;
 }

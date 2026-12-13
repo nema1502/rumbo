@@ -12,7 +12,7 @@ import { normalizeSearch } from "@/lib/busqueda.ts";
 import { isManualScannerId } from "@/lib/escaner-api.ts";
 import { formatStationCode, stationCodesExpired } from "@/lib/station-code.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
-import type { ChainSyncSummary, PanelBenefitRow, PanelDuplicate, PanelPass, PanelRaffle, PanelState, PanelTicketTypeRow } from "@/server/panel.ts";
+import type { ChainSyncSummary, PanelAction, PanelBenefitRow, PanelDuplicate, PanelPass, PanelRaffle, PanelState, PanelTicketTypeRow } from "@/server/panel.ts";
 import type { EventTeam } from "@/server/coorganizar.ts";
 import type { PanelVia } from "@/server/panel-sesion.ts";
 import { BotonCopiar } from "./BotonCopiar.tsx";
@@ -79,6 +79,8 @@ export function PanelCliente({
   /** El código de puesto que se está cambiando, y si el último cambio falló. */
   const [cambiando, setCambiando] = useState<string | null>(null);
   const [errorPuesto, setErrorPuesto] = useState(false);
+  /** "Reintentar" el aviso de las credenciales que todavía no aceptan cuentas con Google o con el correo. */
+  const [reintento, setReintento] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -133,6 +135,24 @@ export function PanelCliente({
       setCadena({ busy: false, result: data.sync, error: null });
     } catch {
       setCadena((actual) => ({ ...actual, busy: false, error: t("panel.cadena.error") }));
+    }
+  }
+
+  async function reintentarCuentas() {
+    setReintento({ busy: true, error: null });
+    try {
+      const res = await fetch(`/api/admin/${slug}/pollar`, { method: "POST" });
+      if (res.status === 401) {
+        setConexion("vencida");
+        setReintento({ busy: false, error: null });
+        return;
+      }
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as { state: PanelState };
+      setState(data.state);
+      setReintento({ busy: false, error: (data.state.pollarRejected?.length ?? 0) > 0 ? t("panel.cuentas.sigue") : null });
+    } catch {
+      setReintento({ busy: false, error: t("panel.cuentas.error") });
     }
   }
 
@@ -215,6 +235,17 @@ export function PanelCliente({
           </BotonEnlace>
         </div>
       )}
+      {(state.pollarRejected?.length ?? 0) > 0 && (
+        <div className="aviso aviso-alerta panel-por-preparar" role="status">
+          <span>
+            {t("panel.cuentas.noAceptadas", { tipos: state.pollarRejected.map((r) => r.name).join(", ") })}
+            {reintento.error && ` ${reintento.error}`}
+          </span>
+          <Boton onClick={reintentarCuentas} disabled={reintento.busy} aria-busy={reintento.busy} variante="secundario" className="boton-chico">
+            {reintento.busy ? t("panel.cuentas.reintentando") : t("panel.cuentas.reintentar")}
+          </Boton>
+        </div>
+      )}
       {conexion === "vencida" && (
         <Aviso tono="alerta">
           {via === "organizer" ? t("panel.sesionVencidaCuenta") : t("panel.sesionVencida")}{" "}
@@ -232,7 +263,16 @@ export function PanelCliente({
           valor={counters.issued}
           total={counters.capacity}
           detalle={counters.capacity ? t("panel.contador.deCupo", { total: counters.capacity }) : t("panel.contador.sinCupo")}
-          extra={counters.pending > 0 ? t("panel.contador.pendientesDePago", { n: counters.pending }) : undefined}
+          extra={
+            counters.pendingPayment > 0 || counters.pendingSetup > 0 ? (
+              <>
+                {/* Una entrada gratis no debe nada: lo suyo es que falta preparar la cuenta, no el pago. */}
+                {counters.pendingPayment > 0 && t("panel.contador.pendientesDePago", { n: counters.pendingPayment })}
+                {counters.pendingPayment > 0 && counters.pendingSetup > 0 && <br />}
+                {counters.pendingSetup > 0 && t("panel.contador.sinTerminarDePreparar", { n: counters.pendingSetup })}
+              </>
+            ) : undefined
+          }
         />
         <Contador
           etiqueta={t("panel.contador.entraron")}
@@ -334,6 +374,8 @@ export function PanelCliente({
         </Tarjeta>
       </div>
 
+      <LoQueSeHizo acciones={state.actions ?? []} timezone={state.event.timezone} />
+
       {/* Sumar o sacar personas es de la dueña: quien coorganiza o entró con la clave no ve esto. */}
       {equipo && <TuEquipo slug={slug} initial={equipo} />}
       {equipo && <CompartirPanel slug={slug} />}
@@ -352,6 +394,9 @@ export function PanelCliente({
           <div className="fila">
             <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/csv`} download>
               {t("panel.pases.exportar")}
+            </a>
+            <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/canjes-csv`} download>
+              {t("panel.pases.exportarCanjes")}
             </a>
             <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/enlaces`} download>
               {t("panel.pases.todosLosEnlaces")}
@@ -748,7 +793,7 @@ function EquiposPanel({ state, slug, onGuardado, onVencida }: { state: PanelStat
   const [error, setError] = useState(false);
   const [premioDe, setPremioDe] = useState<Record<string, string>>({});
   const nombreDinamica = new Map(state.dynamics.map((d) => [d.id, d.name] as const));
-  const premios = state.benefits.filter((b) => b.kind === "prize");
+  const premios = state.benefits.filter((b) => b.kind === "prize" && b.id !== state.raffle?.prize.id);
 
   async function darPremio(teamId: string, equipo: string) {
     const benefitId = premioDe[teamId] ?? premios[0]?.id;
@@ -914,6 +959,34 @@ function SorteoPanel({ raffle, slug, onGuardado, onVencida }: { raffle: PanelRaf
             {guardando ? t("panel.sorteo.anotando") : t("panel.sorteo.anotar")}
           </Boton>
         </form>
+      )}
+    </Tarjeta>
+  );
+}
+
+/** Lo que se hizo en el panel: qué, quién (la cuenta, o "con la clave") y cuándo. Nunca nombra a quien asiste. */
+function LoQueSeHizo({ acciones, timezone }: { acciones: PanelAction[]; timezone: string }) {
+  const t = useT();
+  const lang = useLang();
+  const quien = (a: PanelAction) => (a.via === "key" ? t("panel.actividad.conClave") : (a.by || t("panel.actividad.cuentaSinNombre")));
+  return (
+    <Tarjeta>
+      <h2>{t("panel.actividad.titulo")}</h2>
+      <p className="chico">{t("panel.actividad.bajada")}</p>
+      {acciones.length === 0 ? (
+        <p className="apagado chico">{t("panel.actividad.vacio")}</p>
+      ) : (
+        <ul className="dobles">
+          {acciones.map((a) => (
+            <li key={a.id} className="doble">
+              <span className="doble-que">{t(`panel.actividad.${a.action}`)}</span>
+              <span className="doble-quien">{quien(a)}</span>
+              <span className="apagado chico" suppressHydrationWarning>
+                {fechaHora(lang, timezone, a.at)}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </Tarjeta>
   );

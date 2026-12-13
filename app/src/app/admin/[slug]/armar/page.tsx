@@ -16,7 +16,7 @@ import { getLang, getT } from "@/i18n/server.ts";
 import { kindLabelKey } from "@/lib/credential-kinds.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { listTeam } from "@/server/coorganizar.ts";
-import { draftVersion, readDraft, type DraftSlotView } from "@/server/kit/borrador.ts";
+import { MAX_DURATION_MS, draftVersion, isoToLocal, readDraft, type DraftSlotView } from "@/server/kit/borrador.ts";
 import { SLUG_MAX, SLUG_MIN } from "@/server/kit/direccion.ts";
 import { templateStations } from "@/server/kit/plantillas.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
@@ -45,6 +45,8 @@ const ERRORS: Record<string, string> = {
   general: "kit.armar.errorGeneral",
   cambiado: "kit.armar.errorCambiado",
   preparadas: "kit.armar.errorPreparadas",
+  ends: "kit.armar.errorTermina",
+  endsTooLate: "kit.armar.errorTerminaLejos",
   name: "kit.armar.errorGeneral",
   "direccion-formato": "kit.armar.direccionFormato",
   "direccion-reservada": "kit.armar.direccionReservada",
@@ -81,7 +83,7 @@ export default async function DraftPage({ params, searchParams }: { params: Para
 
   const benefitName = (benefitKey: string) => draft.benefits.find((b) => b.key === benefitKey)?.name ?? benefitKey;
   const used = new Set(draft.slots.filter((s) => s.included).flatMap((s) => s.benefits));
-  const stations = templateStations(draft.template, lang);
+  const stations = templateStations(draft.template, lang, draft.raffle);
   const errorKey = typeof query.error === "string" ? ERRORS[query.error] : undefined;
   const slugError = typeof query.error === "string" && query.error.startsWith("direccion-") ? errorKey : undefined;
   // Con un problema de la dirección, el campo vuelve con lo que se probó (y el aviso lo nombra), no con la de antes.
@@ -167,6 +169,20 @@ export default async function DraftPage({ params, searchParams }: { params: Para
           </div>
         </section>
 
+        <section className="armar-seccion" aria-labelledby="armar-termina">
+          <h2 id="armar-termina">{t("kit.armar.termina")}</h2>
+          <Campo
+            id="termina"
+            name="termina"
+            type="datetime-local"
+            etiqueta={t("kit.armar.terminaEtiqueta")}
+            ayuda={t("kit.armar.terminaAyuda")}
+            defaultValue={draft.endsAtLocal}
+            min={isoToLocal(event.startsAt, event.timezone)}
+            max={isoToLocal(new Date(Date.parse(event.startsAt) + MAX_DURATION_MS).toISOString(), event.timezone)}
+          />
+        </section>
+
         <section className="armar-seccion" aria-labelledby="armar-credenciales">
           <h2 id="armar-credenciales">{t("kit.armar.credenciales")}</h2>
           <p>{t("kit.armar.credencialesAyuda")}</p>
@@ -184,6 +200,16 @@ export default async function DraftPage({ params, searchParams }: { params: Para
             .filter((b) => used.has(b.key) || !b.perCredential)
             .map((b) => (
               <div className="armar-canje" key={b.key}>
+                {/* Tildada por defecto: el premio queda. Destildada, guardar lo saca y nadie queda "En el sorteo". */}
+                {!b.perCredential && (
+                  <label className="kit-casilla">
+                    <input type="checkbox" name="sorteo" defaultChecked={draft.raffle} />
+                    <span>
+                      <strong>{t("kit.armar.sorteo")}</strong>
+                      <span className="apagado chico"> {t("kit.armar.sorteoAyuda")}</span>
+                    </span>
+                  </label>
+                )}
                 <div className="armar-canje-campos">
                   <Campo id={`bnombre-${b.key}`} name={`bnombre.${b.key}`} etiqueta={t("kit.armar.benNombre")} defaultValue={b.name} maxLength={60} />
                   <Campo id={`blugar-${b.key}`} name={`blugar.${b.key}`} etiqueta={t("kit.armar.benPuesto")} defaultValue={b.place} maxLength={60} />

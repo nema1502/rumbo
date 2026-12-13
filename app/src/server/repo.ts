@@ -83,7 +83,13 @@ export interface TicketType {
   credentialKind: CredentialKind;
   /** El lugar que ocupa en la plantilla del evento, si salió de una. */
   templateSlot: string | null;
+  /** Cómo salió el aviso a Pollar de su contrato (pollar-politica.ts). Null: sin contrato, o de antes de anotarlo. */
+  pollarNotice: PollarNotice | null;
 }
+
+/** El aviso a Pollar de un contrato: aceptado, no aceptado (el panel lo reintenta) o sin a quién avisar. */
+export type PollarNotice = "ok" | "failed" | "not_configured";
+const POLLAR_NOTICES: readonly string[] = ["ok", "failed", "not_configured"] satisfies PollarNotice[];
 
 export interface NewTicketType {
   eventId: string;
@@ -381,6 +387,27 @@ export interface OrganizerSession {
   lastSeenAt: string;
 }
 
+/** Lo que se anota de cada evento (024-registro-evento.sql). Ni nombres ni correos de quienes asisten. */
+export type EventActionKind = "station_code" | "import" | "stand_created" | "stand_changed" | "stand_deleted" | "panel_key";
+
+/** Cómo se entró al panel para hacerlo: con la cuenta de organizador, o con la clave del evento. */
+export type EventActionVia = "organizer" | "key";
+
+export interface NewEventAction {
+  eventId: string;
+  action: EventActionKind;
+  via: EventActionVia;
+  /** La cuenta de organizador, cuando se entró con ella. Con la clave, null. */
+  organizerId: string | null;
+}
+
+export interface EventAction extends NewEventAction {
+  id: string;
+  /** La cuenta de organizador (o null con la clave, o si la cuenta ya no está). */
+  organizerPublicKey: string | null;
+  createdAt: string;
+}
+
 export interface EventStats {
   passes: number;
   active: number;
@@ -410,6 +437,8 @@ export interface Repo {
   updateTicketType(id: string, patch: TicketTypePatch): Promise<TicketType>;
   /** Le pone el contrato a una entrada que todavía no tiene. Devuelve false si otro ya se lo puso: ese no se pisa. */
   setTicketTypeContractIfEmpty(id: string, contractId: string): Promise<boolean>;
+  /** Anota cómo salió el aviso a Pollar, solo si la entrada sigue con ese contrato. */
+  setTicketTypePollarNotice(id: string, contractId: string, notice: PollarNotice): Promise<void>;
   /** Borra un tipo de entrada sin credenciales (el borrador de un evento). Con credenciales falla. */
   deleteTicketType(id: string): Promise<void>;
 
@@ -537,6 +566,11 @@ export interface Repo {
   updateImportRun(id: string, summary: Record<string, unknown>): Promise<ImportRun>;
   listPassesByImportRun(runId: string): Promise<Pass[]>;
 
+  // Lo que se hizo en cada evento
+  recordEventAction(input: NewEventAction): Promise<void>;
+  /** Las últimas acciones del evento, de la más nueva a la más vieja. */
+  listEventActions(eventId: string, limit?: number): Promise<EventAction[]>;
+
   // El informe
   getEventStats(eventId: string): Promise<EventStats>;
 }
@@ -619,6 +653,7 @@ function rowToTicketType(row: Row): TicketType {
     sortOrder: num(row.sort_order),
     credentialKind: isCredentialKind(row.credential_kind) ? row.credential_kind : "attendee",
     templateSlot: strOrNull(row.template_slot),
+    pollarNotice: POLLAR_NOTICES.includes(String(row.pollar_notice)) ? (row.pollar_notice as PollarNotice) : null,
   };
 }
 
@@ -645,6 +680,18 @@ function rowToImportRun(row: Row): ImportRun {
     eventId: str(row.event_id),
     source: str(row.source),
     summary: readJson<Record<string, unknown>>(row.summary),
+    createdAt: str(row.created_at),
+  };
+}
+
+function rowToEventAction(row: Row): EventAction {
+  return {
+    id: str(row.id),
+    eventId: str(row.event_id),
+    action: str(row.action) as EventActionKind,
+    via: row.via === "organizer" ? "organizer" : "key",
+    organizerId: strOrNull(row.organizer_id),
+    organizerPublicKey: strOrNull(row.organizer_public_key),
     createdAt: str(row.created_at),
   };
 }
@@ -860,7 +907,11 @@ export class SqlRepo implements Repo {
     const columns: Record<string, SqlValue> = {};
     if (patch.name !== undefined) columns.name = patch.name;
     if (patch.priceUsdc !== undefined) columns.price_usdc = patch.priceUsdc;
-    if (patch.contractId !== undefined) columns.contract_id = patch.contractId;
+    // El aviso a Pollar era del contrato de antes: con otro (o ninguno), no vale.
+    if (patch.contractId !== undefined) {
+      columns.contract_id = patch.contractId;
+      columns.pollar_notice = null;
+    }
     if (patch.sortOrder !== undefined) columns.sort_order = patch.sortOrder;
     if (patch.credentialKind !== undefined) columns.credential_kind = patch.credentialKind;
     await this.update("ticket_types", id, columns);
@@ -871,6 +922,10 @@ export class SqlRepo implements Repo {
 
   async setTicketTypeContractIfEmpty(id: string, contractId: string): Promise<boolean> {
     return (await this.db.run("UPDATE ticket_types SET contract_id = ? WHERE id = ? AND contract_id IS NULL", [contractId, id])) === 1;
+  }
+
+  async setTicketTypePollarNotice(id: string, contractId: string, notice: PollarNotice): Promise<void> {
+    await this.db.run("UPDATE ticket_types SET pollar_notice = ? WHERE id = ? AND contract_id = ?", [notice, id, contractId]);
   }
 
   async deleteTicketType(id: string): Promise<void> {
@@ -1524,6 +1579,26 @@ export class SqlRepo implements Repo {
     const run = await this.getImportRun(id);
     if (!run) throw new Error(`No existe la importación ${id}`);
     return run;
+  }
+
+  // Lo que se hizo en cada evento
+
+  async recordEventAction(input: NewEventAction): Promise<void> {
+    await this.db.run("INSERT INTO event_actions (event_id, action, via, organizer_id, created_at) VALUES (?, ?, ?, ?, ?)", [
+      input.eventId,
+      input.action,
+      input.via,
+      input.via === "organizer" ? input.organizerId : null,
+      now(),
+    ]);
+  }
+
+  async listEventActions(eventId: string, limit = 50): Promise<EventAction[]> {
+    const rows = await this.db.all(
+      "SELECT a.*, o.public_key AS organizer_public_key FROM event_actions a LEFT JOIN organizers o ON o.id = a.organizer_id WHERE a.event_id = ? ORDER BY a.id DESC LIMIT ?",
+      [eventId, limit],
+    );
+    return rows.map(rowToEventAction);
   }
 
   async listPassesByImportRun(runId: string): Promise<Pass[]> {

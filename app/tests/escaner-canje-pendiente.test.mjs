@@ -117,6 +117,26 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
   };
 }
 
+test("el stand abierto conserva el resumen sin señal pero no el enlace a contactos", async () => {
+  const resumen = componente("../src/components/escaner/ResumenStand.tsx", {
+    "@/components/ui.tsx": { Chip: "Chip" },
+    "@/i18n/client.tsx": i18n,
+    "@/i18n/index.ts": {},
+    "@/lib/station-code.ts": { formatStationCode: (code) => code },
+  });
+  for (const online of [false, true]) {
+    const s = await scanner({ online, photo: snapshot({ station: { ...station, kind: "stand" } }) });
+    try {
+      const stand = nodes(s.render()).find((n) => n.type === "ResumenStand");
+      assert.ok(stand);
+      const tree = resumen.render("ResumenStand", stand.props);
+      assert.equal(nodes(tree).some((n) => n.props?.href), online);
+    } finally {
+      s.close();
+    }
+  }
+});
+
 test("la mesa pide una foto fresca una vez antes del aviso; una entrada recién llegada permite el canje normal", async () => {
   const s = await scanner({ fresh: snapshot({ passes: [{ ...pass, checkedInAt: "2026-01-01T09:00:00Z" }] }) });
   try {
