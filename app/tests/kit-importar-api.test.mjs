@@ -14,6 +14,7 @@ const { publishEvent } = await import("../src/server/kit/publicar.ts");
 const { getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
 const { POST: importar } = await import("../src/app/api/admin/[slug]/importar/route.ts");
 const { GET: asistencia } = await import("../src/app/api/admin/[slug]/asistencia/route.ts");
+const { GET: canjesCsv } = await import("../src/app/api/admin/[slug]/canjes-csv/route.ts");
 const { GET: enlaces } = await import("../src/app/api/admin/[slug]/enlaces/route.ts");
 const { POST: enlace } = await import("../src/app/api/admin/[slug]/enlace/route.ts");
 const stellar = await import("../src/server/stellar.ts");
@@ -149,6 +150,20 @@ test("la asistencia pide la clave y baja el CSV con su nombre de archivo", async
   assert.match(con.headers.get("content-type"), /text\/csv/);
   assert.match(con.headers.get("content-disposition"), new RegExp(`filename="${event.slug}-asistencia-\\d{4}-\\d{2}-\\d{2}\\.csv"`));
   assert.match(await con.text(), /First Name,Last Name,Email,Ticket Type,Attended/);
+});
+
+test("los canjes en CSV piden acceso al panel y bajan con su nombre de archivo", async () => {
+  const event = await evento("API canjes");
+  const clave = await getOrCreateOrganizerKey(event.id);
+  const sin = await canjesCsv(new NextRequest(`http://localhost/api/admin/${event.slug}/canjes-csv`), { params: Promise.resolve({ slug: event.slug }) });
+  assert.equal(sin.status, 401);
+  const mala = await canjesCsv(new NextRequest(`http://localhost/api/admin/${event.slug}/canjes-csv?k=otra`), { params: Promise.resolve({ slug: event.slug }) });
+  assert.equal(mala.status, 401);
+  const con = await canjesCsv(new NextRequest(`http://localhost/api/admin/${event.slug}/canjes-csv?k=${clave}&lang=en`), { params: Promise.resolve({ slug: event.slug }) });
+  assert.equal(con.status, 200);
+  assert.match(con.headers.get("content-type"), /text\/csv/);
+  assert.match(con.headers.get("content-disposition"), new RegExp(`filename="${event.slug}-canjes-\\d{4}-\\d{2}-\\d{2}\\.csv"`));
+  assert.match(await con.text(), /^\uFEFF?redemption,pass,name,email,time,table,how it was read,transaction\r\n$/);
 });
 
 test("todos los enlaces: una fila por credencial emitida, de cada importación, de la página y de la puerta, sin las pendientes", async () => {
