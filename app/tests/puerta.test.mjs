@@ -245,6 +245,19 @@ test("nombre o correo inválidos, y un evento sin entrada gratis, se dicen con s
   assert.equal(await repo.getPersonByEmail("pedro2@example.com"), null);
 });
 
+test("quien ya tiene su cuenta propia con ese correo no se agrega en la puerta, y se dice por qué", async () => {
+  const propia = await repo.upsertPerson({ name: "Rosa Propia", email: "rosa.puerta@example.com" });
+  assert.equal(await repo.linkWallet({ personId: propia.id, provider: "pollar", publicKey: `G${"P".repeat(55)}` }), true);
+  const { status, cuerpo } = await llamar("agregar", agregar, { code: datos.puerta, name: "Rosa Propia", email: "rosa.puerta@example.com" });
+  assert.deepEqual([status, cuerpo], [409, { kind: "error", error: "wallet_required" }]);
+  assert.notEqual((await repo.findPass(datos.event.id, propia.id))?.status, "active", "no se le preparó credencial con otra cuenta");
+  const { escaner } = await import("../src/i18n/escaner.ts");
+  for (const lang of ["es", "en"]) {
+    const texto = escaner[lang]["escaner.agregar.error.wallet_required"];
+    assert.ok(texto && texto !== escaner[lang]["escaner.agregar.error.failed"], lang);
+  }
+});
+
 test("el freno de inscripciones también vale en la puerta", async () => {
   for (let i = 0; i < 60; i++) await registrationAttempts().note("200.9.9.9");
   const frenado = await llamar("agregar", agregar, { code: datos.puerta, name: "Pedro Tarde", email: "tarde@example.com" }, "200.9.9.9");

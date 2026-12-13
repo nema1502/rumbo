@@ -15,6 +15,8 @@ export const maxDuration = 300;
 const FAILURE: Record<string, { error: DoorAddError; status: number }> = {
   sold_out: { error: "sold_out", status: 409 },
   too_many: { error: "too_many", status: 429 },
+  // Esa persona ya entró a Rumbo con su cuenta propia y ese correo: el servidor no firma por ella. Se inscribe ella, o se la agrega con otro correo.
+  wallet_required: { error: "wallet_required", status: 409 },
 };
 
 export async function POST(request: Request): Promise<Response> {
