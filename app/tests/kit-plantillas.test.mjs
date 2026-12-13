@@ -281,6 +281,49 @@ test("un evento de varios días dice cuándo termina; uno de un día, solo la ho
   assert.equal(formatEventWhen("es", meetup).time, "09:00 a 12:00");
 });
 
+test("al armar se elige cuándo termina: el mismo día se lee como un solo día; antes del inicio o muy lejos, no", async () => {
+  const { formatEventWhen } = await import("../src/server/evento/fecha.ts");
+  const event = await createEventFromTemplate(repo, datos("hackaton", { name: "Hackatón de un sábado" }));
+  assert.match(formatEventWhen("es", event).time, /hasta el domingo/, "la plantilla propone dos días");
+
+  // Desde el formulario: el campo "termina", en la hora de la zona del evento.
+  const form = new FormData();
+  form.set("tipo.attendee", "on");
+  form.set("termina", "2026-12-05T21:00");
+  const input = parseDraftForm(form, TEMPLATES.hackaton);
+  assert.equal(input.endsAtLocal, "2026-12-05T21:00");
+  await saveDraft(repo, event, input, "es");
+  const guardado = await repo.getEventById(event.id);
+  assert.equal(Date.parse(guardado.endsAt), Date.parse("2026-12-05T21:00:00-04:00"));
+  assert.equal(formatEventWhen("es", guardado).time, "09:00 a 21:00");
+  assert.equal((await readDraft(repo, guardado, "es")).endsAtLocal, "2026-12-05T21:00", "el campo vuelve con lo guardado");
+
+  // Sin el campo, el final queda como estaba.
+  await saveDraft(repo, guardado, defaultDraft(TEMPLATES.hackaton, "es"), "es");
+  assert.equal(Date.parse((await repo.getEventById(event.id)).endsAt), Date.parse("2026-12-05T21:00:00-04:00"));
+
+  for (const [termina, code] of [["2026-12-05T08:59", "ends"], ["2026-12-05T09:00", "ends"], ["2026-12-12T09:01", "endsTooLate"], ["mañana", "ends"]]) {
+    const malo = { ...defaultDraft(TEMPLATES.hackaton, "es"), endsAtLocal: termina };
+    await assert.rejects(() => saveDraft(repo, guardado, malo, "es"), (e) => e instanceof DraftError && e.code === code, termina);
+  }
+  // Una semana justa todavía vale.
+  await saveDraft(repo, guardado, { ...defaultDraft(TEMPLATES.hackaton, "es"), endsAtLocal: "2026-12-12T09:00" }, "es");
+  assert.equal(Date.parse((await repo.getEventById(event.id)).endsAt), Date.parse("2026-12-12T09:00:00-04:00"));
+});
+
+test("un final con fecha imposible se rechaza sin cambiar el borrador", async () => {
+  const event = await createEventFromTemplate(repo, datos("hackaton", { name: "Hackatón de febrero", startsAtLocal: "2027-02-28T09:00" }));
+  const antes = await readDraft(repo, event, "es");
+  assert.equal(antes.teamSignup, true);
+  // Date.parse normaliza el 30 de febrero al 2 de marzo, dentro de la semana permitida.
+  const input = { ...defaultDraft(TEMPLATES.hackaton, "es"), teamSignup: false, endsAtLocal: "2027-02-30T12:00" };
+  await assert.rejects(() => saveDraft(repo, event, input, "es"), (e) => e instanceof DraftError && e.code === "ends");
+  const guardado = await repo.getEventById(event.id);
+  assert.equal(guardado.teamSignup, true);
+  assert.equal(guardado.endsAt, event.endsAt);
+  assert.deepEqual(await readDraft(repo, guardado, "es"), antes);
+});
+
 test("el lugar con el que nace cada contrato es el máximo que acepta el contrato, ni uno más ni uno menos", async () => {
   // CONTRACT_BENEFIT_SLOTS (lo que pide la app al publicar) y MAX_BENEFITS (lo que acepta el contrato) se escriben en
   // dos lugares. Si el del contrato baja, el constructor rechaza todos los contratos nuevos y publicar falla recién
