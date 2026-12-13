@@ -20,7 +20,7 @@ import { BUSY, tryExclusive } from "../compartido.ts";
 import { getOrCreateAccessKey } from "../evento/acceso.ts";
 import { describeForLog } from "../log.ts";
 import { getMailer, type Mailer } from "../mailer.ts";
-import { csvCell } from "../panel.ts";
+import { csvCell, recordPanelAction, type PanelActor } from "../panel.ts";
 import { emailKey, normalizeEmail, type EventRecord, type ImportRun, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
 import { isContractError, rumboPass } from "../stellar.ts";
 import { buildImportedEmail } from "./correo.ts";
@@ -344,6 +344,8 @@ export interface ImportOptions {
   mapping: Record<string, string>;
   /** El tipo para quienes no traen entrada o traen una que no está en `mapping`. */
   defaultTypeId: string;
+  /** Quién importa, para lo que se hizo en el evento. Sin decirlo (el servidor MCP, que entra con la clave), con la clave. */
+  actor?: PanelActor;
 }
 
 export type ImportOptionsCode = "draft" | "no_type" | "bad_type" | "paid_type" | "no_contract";
@@ -497,7 +499,9 @@ export async function prepareImport(repo: Repo, event: EventRecord, parsed: Pars
     count(type);
   }
   summary.duplicates = summary.duplicatesInFile + summary.alreadyHere;
-  return { run: await repo.updateImportRun(run.id, { ...summary }), summary };
+  const saved = await repo.updateImportRun(run.id, { ...summary });
+  await recordPanelAction(event, options.actor ?? { via: "key", organizer: null }, "import", repo);
+  return { run: saved, summary };
 }
 
 // ---------- Mandar las credenciales en tandas ----------
