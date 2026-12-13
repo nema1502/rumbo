@@ -36,6 +36,8 @@ export interface DraftBenefitInput {
 
 export interface DraftInput {
   teamSignup: boolean;
+  /** Si hay sorteo: sin él, el evento no tiene premio y nadie queda "En el sorteo". */
+  raffle: boolean;
   slots: Partial<Record<Slot, DraftSlotInput>>;
   benefits: Record<string, DraftBenefitInput>;
 }
@@ -69,7 +71,7 @@ export function defaultDraft(spec: TemplateSpec, lang: Lang): DraftInput {
     const def = benefitDef(key, lang, spec.id);
     if (def) benefits[key] = { name: def.name, place: def.place, stock: null };
   }
-  return { teamSignup: spec.teamSignup, slots, benefits };
+  return { teamSignup: spec.teamSignup, raffle: true, slots, benefits };
 }
 
 export function cleanText(text: string | undefined, fallback: string): string {
@@ -119,8 +121,8 @@ export async function saveDraft(repo: Repo, event: EventRecord, input: DraftInpu
   }
   if (discarding > 0 && (await countDiscardedContracts(event.id)) + discarding > MAX_DISCARDED) throw new DraftError("preparadas");
 
-  // Los beneficios que hacen falta: los que trae algún tipo, y el premio del sorteo.
-  const needed = new Set<string>(["prize"]);
+  // Los beneficios que hacen falta: los que trae algún tipo, y el premio si hay sorteo.
+  const needed = new Set<string>(input.raffle ? ["prize"] : []);
   for (const w of wanted) for (const key of w.benefits) needed.add(key);
 
   const existingBenefits = new Map((await repo.listBenefits(event.id)).filter((b) => b.templateKey).map((b) => [b.templateKey as string, b] as const));
@@ -190,6 +192,8 @@ export interface DraftBenefitView {
 export interface DraftView {
   template: TemplateSpec;
   teamSignup: boolean;
+  /** Si hay sorteo: si el premio está guardado. */
+  raffle: boolean;
   slots: DraftSlotView[];
   benefits: DraftBenefitView[];
 }
@@ -235,7 +239,8 @@ export async function readDraft(repo: Repo, event: EventRecord, lang: Lang): Pro
       perCredential: key !== "prize",
     });
   }
-  return { template: spec, teamSignup: event.teamSignup, slots, benefits: benefitViews };
+  const raffle = benefitByKey.has("prize");
+  return { template: spec, teamSignup: event.teamSignup, raffle, slots, benefits: benefitViews };
 }
 
 /**
@@ -255,7 +260,8 @@ export async function draftVersion(repo: Repo, event: EventRecord): Promise<stri
     .filter((b) => b.templateKey)
     .sort((a, b) => String(a.templateKey).localeCompare(String(b.templateKey)))
     .map((b) => [b.templateKey, b.name, b.station, b.stock]);
-  const snapshot = { slug: event.slug, teamSignup: event.teamSignup, types: typeRows, benefits: benefitRows };
+  const raffle = benefits.some((b) => b.templateKey === "prize");
+  const snapshot = { slug: event.slug, teamSignup: event.teamSignup, raffle, types: typeRows, benefits: benefitRows };
   return createHash("sha256").update(JSON.stringify(snapshot), "utf8").digest("hex").slice(0, 32);
 }
 
@@ -280,7 +286,7 @@ function parseNumber(text: string): number | null {
 /**
  * Lee el formulario de /admin/<evento>/armar. Los campos se llaman `tipo.<lugar>` (la casilla de incluir),
  * `nombre.<lugar>`, `precio.<lugar>`, `trae.<lugar>.<beneficio>`, `bnombre.<beneficio>`, `blugar.<beneficio>`,
- * `bstock.<beneficio>` y `equipos`. Un stock que no es un entero positivo se pasa tal cual (NaN) para que
+ * `bstock.<beneficio>`, `equipos` y `sorteo`. Un stock que no es un entero positivo se pasa tal cual (NaN) para que
  * saveDraft lo rechace.
  */
 export function parseDraftForm(form: FormLike, spec: TemplateSpec): DraftInput {
@@ -299,5 +305,5 @@ export function parseDraftForm(form: FormLike, spec: TemplateSpec): DraftInput {
     if (form.get(`bnombre.${key}`) === null) continue;
     benefits[key] = { name: field(form, `bnombre.${key}`), place: field(form, `blugar.${key}`), stock: parseNumber(field(form, `bstock.${key}`)) };
   }
-  return { teamSignup: field(form, "equipos") === "on", slots, benefits };
+  return { teamSignup: field(form, "equipos") === "on", raffle: field(form, "sorteo") === "on", slots, benefits };
 }

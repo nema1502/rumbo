@@ -19,6 +19,7 @@ Con Pollar prendido hay además la cuenta de organizador: en `/admin` se entra c
 - **Pases:** nombre, entrada, estado (pendiente, con credencial, entró) y los canjes de cada uno, con buscador.
 - **Dobles, revisar:** las entradas y canjes que un escáner registró y ya estaban hechos.
 - **Exportar CSV** (`GET /api/admin/<evento>/csv`): pase, nombre, correo, entrada, estado y canjes, en el idioma de la cookie o de `?lang=`.
+- **Exportar canjes** (`GET /api/admin/<evento>/canjes-csv`): una fila por canje que no sea doble, con canje, credencial, nombre, correo, hora en la zona del evento, mesa, cómo se leyó y transacción.
 
 ## El informe
 

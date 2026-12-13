@@ -602,6 +602,43 @@ export async function buildPassesCsv(event: EventRecord, lang: Lang, repo: Repo 
   return `﻿${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }
 
+/** La hora de una lectura en la zona del evento, como la lee una hoja de cálculo: 2026-12-05 12:31:04. */
+function localTime(iso: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")}:${part("second")}`;
+}
+
+/**
+ * Los canjes, uno por fila y en el orden en que se leyeron: canje, credencial, nombre, correo, hora en la zona
+ * del evento, mesa del beneficio, cómo se leyó y transacción. Los dobles no entran. Con marca de orden para Excel.
+ */
+export async function buildRedemptionsCsv(event: EventRecord, lang: Lang, repo: Repo = getRepo()): Promise<string> {
+  const [benefits, withPerson, redemptions] = await Promise.all([repo.listBenefits(event.id), repo.listPassesWithPerson(event.id), repo.listRedemptions(event.id)]);
+  const benefitById = new Map(benefits.map((b) => [b.id, b]));
+  const personOf = new Map(withPerson.map((w) => [w.pass.id, w.person] as const));
+  const t = (key: string) => translate(lang, key);
+  const header = ["canje", "pase", "nombre", "correo", "hora", "mesa", "via", "transaccion"].map((k) => t(`panel.csv.${k}`));
+  const rows = redemptions
+    .filter((r) => !r.duplicate)
+    .sort((a, b) => a.scannedAt.localeCompare(b.scannedAt))
+    .map((r) => {
+      const benefit = benefitById.get(r.benefitId);
+      const person = personOf.get(r.passId);
+      return [
+        benefit?.name ?? "",
+        r.passId,
+        person?.name ?? "",
+        person?.email ?? "",
+        localTime(r.scannedAt, event.timezone),
+        benefit?.station ?? "",
+        r.via ? t(`panel.csv.via.${r.via}`) : "",
+        r.txHash ?? "",
+      ];
+    });
+  return `﻿${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
+}
+
 /**
  * Quienes aceptaron que la comunidad que organiza les escriba (la casilla opcional de la inscripción),
  * con su correo. Solo las credenciales emitidas: una inscripción que no terminó no cuenta. Lo usa el
