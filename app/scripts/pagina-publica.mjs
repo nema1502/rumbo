@@ -23,8 +23,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { APP_DIR } from "./lib/env.mjs";
-import { reportFromDb, reportFromFile } from "./lib/informe-datos.mjs";
-import { validateReportData } from "./lib/informe-pdf.mjs";
+import { validateUniqueEventSlugs } from "../src/server/informe/consentimiento.ts";
 
 const { values } = parseArgs({
   options: {
@@ -39,10 +38,13 @@ try {
   // Las rutas relativas se leen desde donde se corrió el comando, antes de que abrir la base cambie a app/.
   const lista = resolve(values.eventos);
   const salida = values.salida ? resolve(values.salida) : join(APP_DIR, "..", "site", "datos", "numeros.json");
-  const { buildPublicPageData, isPublicOptIn } = await import("../src/server/informe/publico.ts");
-
   const config = JSON.parse(readFileSync(lista, "utf8"));
   if (!Array.isArray(config?.events)) throw new Error(`${values.eventos} tiene que traer "events": una lista.`);
+  validateUniqueEventSlugs(config.events);
+
+  const { buildPublicPageData, isPublicOptIn } = await import("../src/server/informe/publico.ts");
+  const { reportFromDb, reportFromFile } = await import("./lib/informe-datos.mjs");
+  const { validateReportData } = await import("./lib/informe-pdf.mjs");
   const optIns = config.events.filter(isPublicOptIn);
 
   const reports = [];

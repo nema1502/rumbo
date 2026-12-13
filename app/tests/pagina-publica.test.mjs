@@ -1,7 +1,7 @@
 // La página pública con los números de cada evento (site/numeros.html): suma varios eventos, entran solo los
 // que su comunidad aceptó mostrar, y no lleva lo que quien organiza carga a mano ni lo de quien auspicia.
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -105,6 +105,32 @@ test("sin una respuesta explícita, el evento no entra", () => {
     assert.equal(isPublicOptIn(no), false, JSON.stringify(no));
   }
 });
+
+for (const respuestas of [[true, false], [false, true]]) {
+  const slug = "pp-conflicto";
+  const events = respuestas.map((optIn) => ({ slug, optIn, datos: "inexistente.json" }));
+  const mensaje = `El evento ${slug} aparece más de una vez en la lista.`;
+
+  test(`la página rechaza el consentimiento contradictorio (${respuestas})`, async () => {
+    const data = await evento(getRepo(), `${slug}-${respuestas[0]}`, { gente: 1, entran: 0, canjean: 0 });
+    const report = { ...data, event: { ...data.event, slug } };
+    assert.throws(() => buildPublicPageData([report], events), { message: mensaje });
+  });
+
+  test(`el script rechaza el consentimiento contradictorio antes de leer informes y conserva la salida (${respuestas})`, () => {
+    const dir = mkdtempSync(join(tmpdir(), "rumbo-consentimiento-"));
+    const lista = join(dir, "eventos.json");
+    const salida = join(dir, "datos.json");
+    const anterior = '{"events":[]}\n';
+    writeFileSync(lista, JSON.stringify({ events }));
+    writeFileSync(salida, anterior);
+    const result = spawnSync(process.execPath, ["scripts/pagina-publica.mjs", "--eventos", lista, "--salida", salida], { encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, `${mensaje}\n`);
+    assert.equal(readFileSync(salida, "utf8"), anterior);
+  });
+}
 
 test("no publica ejemplos ni fotos con enlaces raros", async () => {
   const data = await evento(getRepo(), "pp-raro", { gente: 1, entran: 0, canjean: 0 });

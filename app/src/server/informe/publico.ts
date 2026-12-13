@@ -6,6 +6,7 @@
 // scripts/pagina-publica.mjs.
 import { explorerUrl, type ReportNetwork } from "../explorador.ts";
 import type { EventReportData } from "../informe.ts";
+import { validateUniqueEventSlugs } from "./consentimiento.ts";
 
 export const PUBLIC_PAGE_VERSION = 1;
 /** Cuántas transacciones acompañan cada número en la página. */
@@ -113,8 +114,9 @@ function publicEvent(data: EventReportData, optIn: PublicEventOptIn): PublicEven
  * algunas transacciones, y la suma de todos. El resto de los informes no deja rastro.
  */
 export function buildPublicPageData(reports: EventReportData[], optIns: PublicEventOptIn[], { generatedAt = new Date().toISOString() } = {}): PublicPageData {
+  validateUniqueEventSlugs(optIns);
   const accepted = new Map<string, PublicEventOptIn>();
-  for (const entry of optIns) if (isPublicOptIn(entry) && !accepted.has(entry.slug)) accepted.set(entry.slug, entry);
+  for (const entry of optIns) if (isPublicOptIn(entry)) accepted.set(entry.slug, entry);
 
   const seen = new Set<string>();
   const events: PublicEvent[] = [];
