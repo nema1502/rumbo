@@ -24,6 +24,8 @@ interface Tanda {
   processed: number;
   activated: number;
   remaining: number;
+  /** De las que faltan, las que todavía no se intentaron. */
+  untried?: number;
   busy: boolean;
 }
 
@@ -142,7 +144,11 @@ export function Importador({ slug, volverA }: { slug: string; volverA: string })
     }
   }
 
-  /** Pide tandas hasta que no queda ninguna pendiente. Si dos seguidas no activan a nadie, se detiene y lo dice. */
+  /**
+   * Pide tandas hasta que no queda ninguna pendiente. Mientras queden personas sin intentar, sigue aunque las tandas
+   * no activen a nadie (las que fallan pasan al final de la fila). Cuando ya se intentó a todas y dos tandas seguidas
+   * no activan a nadie, se detiene y dice quiénes quedaron y por qué.
+   */
   async function mandar(runId: string, summary: ImportSummary, total: number, pendientes: number) {
     if (enCurso.current) return;
     enCurso.current = true;
@@ -166,7 +172,7 @@ export function Importador({ slug, volverA }: { slug: string; volverA: string })
           continue;
         }
         sinAvance = tanda.activated === 0 ? sinAvance + 1 : 0;
-        if (sinAvance >= 2) break;
+        if (sinAvance >= 2 && (tanda.untried ?? 0) === 0) break;
         // De a poco: una pausa corta entre tandas, para no apurar al servicio de correo.
         await dormir(300);
       }
@@ -317,6 +323,7 @@ export function Importador({ slug, volverA }: { slug: string; volverA: string })
 
   const { summary, faltan, runId } = estado;
   const sinCorreo = summary.linkOnly ?? 0;
+  const fallas = faltan > 0 ? (summary.failures ?? []) : [];
   const enlacesCsv = `/api/admin/${slug}/importar?importacion=${encodeURIComponent(runId)}&formato=csv`;
   return (
     <section className="pantalla importar">
@@ -334,6 +341,19 @@ export function Importador({ slug, volverA }: { slug: string; volverA: string })
         {sinCorreo > 0 && <Aviso tono="alerta">{t("kit.importar.sinCorreo", { n: sinCorreo })}</Aviso>}
         {summary.emailsFailed > 0 && <Aviso>{t("kit.importar.correosFallaron", { n: summary.emailsFailed })}</Aviso>}
         {faltan > 0 && <Aviso tono="alerta">{t("kit.importar.faltan", { n: faltan })}</Aviso>}
+        {fallas.length > 0 && (
+          <Tarjeta className="importar-bloque">
+            <h2>{t("kit.importar.fallas")}</h2>
+            <ul className="importar-muestra">
+              {fallas.map((falla) => (
+                <li key={falla.email}>
+                  <span>{falla.name}</span> <span className="apagado chico">{falla.email}</span>
+                  <span className="chico">{t(`kit.importar.falla.${falla.reason}`)}</span>
+                </li>
+              ))}
+            </ul>
+          </Tarjeta>
+        )}
         {summary.activated > 0 && (
           <p>
             <a className="boton boton-secundario boton-chico" href={enlacesCsv} download>
