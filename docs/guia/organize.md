@@ -85,7 +85,7 @@ Codes stop working one day after the event ends.
 3. The whole screen tells you what to do:
    - **Checked in**, in green: go ahead.
    - **Already checked in**, with the time: that pass already went through the gate. It's almost always the same person scanned twice.
-   - **Not valid here**, with the reason: for example, the pass is from another event or the QR code expired. The QR code changes on its own, so a screenshot doesn't work: ask them to open their pass again.
+   - **Not valid here**, with the reason: for example, the pass is from another event or the QR code expired. The QR code changes on its own, so an old screenshot won't work: ask them to open their pass again.
 4. Tap **Next** and move on to the next person.
 
 A printed pass works too: the scanner reads it the same way and notes it.

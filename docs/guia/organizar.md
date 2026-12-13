@@ -85,7 +85,7 @@ Los códigos dejan de servir un día después de que termina el evento.
 3. La pantalla entera dice qué hacer:
    - **Entró**, en verde: adelante.
    - **Ya entró**, con la hora: esa credencial ya pasó por la puerta. Casi siempre es la misma persona escaneada dos veces.
-   - **No corresponde**, con el motivo: por ejemplo, que la credencial no es de este evento o que el QR venció. El QR cambia solo, así que una captura de pantalla no sirve: pedile que abra de nuevo su credencial.
+   - **No corresponde**, con el motivo: por ejemplo, que la credencial no es de este evento o que el QR venció. El QR cambia solo, así que una captura de pantalla vieja no sirve: pedile que abra de nuevo su credencial.
 4. Tocá **Siguiente** y pasá a la próxima persona.
 
 La credencial impresa también sirve: el escáner la lee igual y lo anota.
