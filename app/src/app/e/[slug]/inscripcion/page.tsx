@@ -10,6 +10,7 @@ import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
 import { pollarPublishableKey } from "@/server/accounts.ts";
 import { formatEventWhen, joinList } from "@/server/evento/fecha.ts";
+import { ticketIncludes } from "@/server/evento/incluye.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { getRepo } from "@/server/repo.ts";
 import { registerAction } from "./actions.ts";
@@ -42,7 +43,7 @@ export default async function RegistrationPage({ params, searchParams }: { param
 
   const lang = await getLang();
   const t = await getT();
-  const benefits = await repo.listTicketTypeBenefits(ticket.id);
+  const benefits = ticketIncludes(await repo.listTicketTypeBenefits(ticket.id));
   const when = formatEventWhen(lang, event);
   const paid = ticket.priceUsdc > 0;
   const monto = formatAmount(lang, ticket.priceUsdc);

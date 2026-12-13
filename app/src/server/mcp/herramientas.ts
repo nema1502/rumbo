@@ -11,6 +11,7 @@ import { isPublicKind } from "../../lib/credential-kinds.ts";
 import { formatStationCode } from "../../lib/station-code.ts";
 import { chapterSummary } from "../embajadores.ts";
 import { baseUrl } from "../env.ts";
+import { ticketIncludes } from "../evento/incluye.ts";
 import { isListOnly } from "../evento/por-lista.ts";
 import { RESEND_BATCH_SIZE, resendCredentialLinks } from "../evento/recordatorio.ts";
 import { explorerUrl, reportNetwork } from "../explorador.ts";
@@ -353,7 +354,7 @@ export async function getEvent(ctx: McpContext, args: EventArgs & { lang?: Lang 
         free: t.priceUsdc === 0,
         publicRegistration: isPublicKind(t.credentialKind) && !isListOnly(event),
         ...(organizer ? { contractId: t.contractId ?? event.contractId } : {}),
-        benefits: (await ctx.repo.listTicketTypeBenefits(t.id)).map((b) => ({ id: b.id, name: b.name, kind: b.kind })),
+        benefits: ticketIncludes(await ctx.repo.listTicketTypeBenefits(t.id)).map((b) => ({ id: b.id, name: b.name, kind: b.kind })),
       })),
   );
   const spec = getTemplate(event.template);

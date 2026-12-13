@@ -11,6 +11,7 @@ import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
 import { isSoldOut, readContractCapacity } from "@/server/evento/cupo.ts";
 import { formatEventWhen, formatEventWhere, joinList } from "@/server/evento/fecha.ts";
+import { eventIncludes, ticketIncludes } from "@/server/evento/incluye.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { panelAccess } from "@/server/panel-sesion.ts";
 import { getRepo, type TicketTypeBenefit } from "@/server/repo.ts";
@@ -60,7 +61,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
   // Solo el asistente se inscribe desde la página; oradores, jurado y demás reciben su credencial por invitación.
   const tickets = allTickets.filter((ticket) => isPublicKind(ticket.credentialKind));
   const benefitsByTicket = new Map<string, TicketTypeBenefit[]>();
-  for (const ticket of tickets) benefitsByTicket.set(ticket.id, await repo.listTicketTypeBenefits(ticket.id));
+  for (const ticket of tickets) benefitsByTicket.set(ticket.id, ticketIncludes(await repo.listTicketTypeBenefits(ticket.id)));
 
   const when = formatEventWhen(lang, event);
   const hasFree = tickets.some((ticket) => ticket.priceUsdc === 0);
@@ -69,16 +70,11 @@ export default async function EventPage({ params, searchParams }: { params: Para
   // Si el contrato de una entrada ya no emite más, la tarjeta dice "Agotada" (se lee una vez por minuto, no en cada carga).
   const cupos = listOnly ? [] : await Promise.all(tickets.map((ticket) => readContractCapacity(ticket.contractId ?? event.contractId)));
 
-  // Qué incluye el evento y con qué entrada viene cada cosa (si no viene con todas). Lo que solo trae una credencial
-  // del equipo (la polera del voluntariado) no se promete a quien se inscribe; el premio del sorteo, sí.
-  const included = catalog.flatMap((benefit) => {
-    const withTickets = tickets.filter((ticket) => benefitsByTicket.get(ticket.id)?.some((b) => b.id === benefit.id));
-    let detail: string | null = null;
-    if (withTickets.length === 0) detail = benefit.kind === "prize" ? t("evento.incluye.sorteo") : null;
-    else if (withTickets.length < tickets.length) detail = t("evento.incluye.con", { entrada: joinList(lang, withTickets.map((ticket) => ticket.name)) });
-    if (withTickets.length === 0 && benefit.kind !== "prize") return [];
-    return [{ benefit, detail }];
-  });
+  // Qué incluye el evento y con qué entrada viene cada cosa (src/server/evento/incluye.ts).
+  const included = eventIncludes(catalog, tickets, benefitsByTicket).map(({ benefit, detail }) => ({
+    benefit,
+    detail: detail === null ? null : detail.kind === "sorteo" ? t("evento.incluye.sorteo") : t("evento.incluye.con", { entrada: joinList(lang, detail.tickets.map((ticket) => ticket.name)) }),
+  }));
 
   const visibles = included.length > INCLUIDOS_ENTEROS ? INCLUIDOS_A_LA_VISTA : included.length;
 

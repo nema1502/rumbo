@@ -11,6 +11,7 @@ import type { ScanVia } from "../lib/escaner-api.ts";
 import { localLogoOrNull } from "../lib/logo.ts";
 import { base32Encode, bytesToBase64url } from "../lib/qr-codec.ts";
 import { STATION_CODE_LENGTH, isValidStationCode, normalizeStationCode } from "../lib/station-code.ts";
+import { isRafflePrize } from "./evento/incluye.ts";
 import { getDb, jsonParam, readJson, type Db } from "./base/index.ts";
 import { shortAccount } from "./coorganizar.ts";
 import { BUSY, tryExclusive } from "./compartido.ts";
@@ -359,6 +360,8 @@ export interface PanelState {
   dynamics: PanelDynamic[];
   /** Los equipos de la hackatón, de más dinámicas canjeadas a menos. */
   teams: PanelTeamRow[];
+  /** El sorteo, si el evento tiene premio del sorteo: si la lista está congelada y quién ganó (src/server/sorteo.ts). */
+  raffle: PanelRaffle | null;
   /** Lo que se hizo en el panel (un código nuevo, una importación, un stand, la clave), lo último primero. */
   actions: PanelAction[];
   /**
@@ -380,6 +383,22 @@ export interface PanelAction {
 export interface PanelPollarRejected {
   id: string;
   name: string;
+}
+
+export interface PanelRaffle {
+  prize: { id: string; name: string; stock: number | null };
+  /** Si la pantalla en vivo ya congeló la lista: sin eso no se anota a nadie. */
+  frozen: boolean;
+  winners: PanelRaffleWinner[];
+}
+
+export interface PanelRaffleWinner {
+  passId: string;
+  name: string;
+  proofUrl: string;
+  at: string;
+  /** Si ya retiró el premio en la mesa. */
+  redeemed: boolean;
 }
 
 export interface PanelDynamic {
@@ -541,6 +560,26 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   const teams = [...teamsById.values()].sort((a, b) => b.dynamicsWon - a.dynamicsWon || a.name.localeCompare(b.name, "es"));
   for (const team of teams) team.members.sort((a, b) => a.name.localeCompare(b.name, "es"));
 
+  // El sorteo: las tablas de la lista congelada (014) y de quién ganó (025) se leen acá, sin importar vivo.ts ni sorteo.ts.
+  const rafflePrize = benefits.find(isRafflePrize);
+  let raffle: PanelRaffle | null = null;
+  if (rafflePrize) {
+    const db = getDb();
+    const frozen = (await db.one("SELECT 1 AS yes FROM raffle_lists WHERE event_id = ? LIMIT 1", [event.id])) !== null;
+    const rows = await db.all("SELECT pass_id, proof_url, created_at FROM raffle_winners WHERE benefit_id = ? ORDER BY created_at", [rafflePrize.id]);
+    const winners = rows.map((w) => {
+      const pass = passById.get(String(w.pass_id));
+      return {
+        passId: String(w.pass_id),
+        name: pass?.name ?? String(w.pass_id),
+        proofUrl: String(w.proof_url),
+        at: String(w.created_at),
+        redeemed: pass?.benefits.some((b) => b.benefitId === rafflePrize.id && b.redeemed) ?? false,
+      };
+    });
+    raffle = { prize: { id: rafflePrize.id, name: rafflePrize.name, stock: rafflePrize.stock }, frozen, winners };
+  }
+
   const state: PanelState = {
     generatedAt: now(),
     event: toPanelEvent(event),
@@ -565,6 +604,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     listOnly: isListOnly(event),
     dynamics,
     teams,
+    raffle,
     actions: (await repo.listEventActions(event.id, PANEL_ACTIONS)).map((a) => ({
       id: a.id,
       action: a.action,

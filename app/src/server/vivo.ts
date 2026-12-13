@@ -9,7 +9,7 @@
 // aunque alguien entre después.
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { base32Encode } from "../lib/qr-codec.ts";
-import { getDb, jsonParam, readJson } from "./base/index.ts";
+import { getDb, jsonParam, readJson, type Db } from "./base/index.ts";
 import type { EventRecord } from "./repo.ts";
 import { effectiveTarget, getRouteGoal, listStands, routeRanking, LIVE_RANKING_SIZE, type RankingRow } from "./stands.ts";
 
@@ -176,34 +176,47 @@ export async function buildRaffleList(event: EventRecord, scope: RaffleScope = "
   };
 }
 
+/** Congelar, descongelar y anotar ganador comparten el candado del evento incluso sin lista.
+ * SQLite ya serializa las transacciones; en Postgres la fila del evento existe aunque cambie la lista. */
+export function withRaffleTransaction<T>(event: EventRecord, fn: (tx: Db) => Promise<T>): Promise<T> {
+  return getDb().transaction(async (tx) => {
+    if (tx.dialect === "postgres") await tx.one("SELECT id FROM events WHERE id = ? FOR UPDATE", [event.id]);
+    return fn(tx);
+  });
+}
+
 /**
  * Congela la lista: la de este momento queda guardada con su hora y su huella, y desde ahora es la que se
  * proyecta y la que se exporta, aunque alguien entre después. Congelar de nuevo la reemplaza (la anterior queda
  * guardada, pero ya no se muestra).
  */
 export async function freezeRaffleList(event: EventRecord, scope: RaffleScope = "attendees"): Promise<RaffleList> {
-  const db = getDb();
   const list = await buildRaffleList(event, scope);
-  await db.run(`INSERT INTO raffle_lists (id, event_id, frozen_at, scope, total, participants, sha256) VALUES (?, ?, ?, ?, ?, ${jsonParam(db)}, ?)`, [
-    randomUUID(),
-    event.id,
-    list.generatedAt,
-    scope,
-    list.total,
-    JSON.stringify(list.participants),
-    list.sha256,
-  ]);
-  return { ...list, frozenAt: list.generatedAt };
+  return withRaffleTransaction(event, async (tx) => {
+    // La última congelada debe ganar incluso si las dos llegaron en el mismo milisegundo.
+    const previous = await tx.one("SELECT frozen_at FROM raffle_lists WHERE event_id = ? ORDER BY frozen_at DESC LIMIT 1", [event.id]);
+    const frozenAt = new Date(Math.max(Date.now(), previous ? Date.parse(String(previous.frozen_at)) + 1 : 0)).toISOString();
+    await tx.run(`INSERT INTO raffle_lists (id, event_id, frozen_at, scope, total, participants, sha256) VALUES (?, ?, ?, ?, ?, ${jsonParam(tx)}, ?)`, [
+      randomUUID(),
+      event.id,
+      frozenAt,
+      scope,
+      list.total,
+      JSON.stringify(list.participants),
+      list.sha256,
+    ]);
+    return { ...list, generatedAt: frozenAt, frozenAt };
+  });
 }
 
 /** Vuelve a la lista viva: se borran las congeladas del evento. Para cuando se congeló antes de tiempo. */
 export async function thawRaffleList(event: EventRecord): Promise<void> {
-  await getDb().run("DELETE FROM raffle_lists WHERE event_id = ?", [event.id]);
+  await withRaffleTransaction(event, (tx) => tx.run("DELETE FROM raffle_lists WHERE event_id = ?", [event.id]));
 }
 
 /** La última lista congelada del evento, o null si no hay ninguna. */
-export async function getFrozenRaffleList(event: EventRecord): Promise<RaffleList | null> {
-  const row = await getDb().one("SELECT * FROM raffle_lists WHERE event_id = ? ORDER BY frozen_at DESC LIMIT 1", [event.id]);
+export async function getFrozenRaffleList(event: EventRecord, db: Db = getDb()): Promise<RaffleList | null> {
+  const row = await db.one("SELECT * FROM raffle_lists WHERE event_id = ? ORDER BY frozen_at DESC LIMIT 1", [event.id]);
   if (!row) return null;
   const at = String(row.frozen_at);
   return {
