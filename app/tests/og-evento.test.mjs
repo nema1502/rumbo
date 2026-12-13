@@ -21,7 +21,7 @@ test("la tarjeta dice el nombre, la fecha en la zona del evento, el lugar y qui√
   assert.deepEqual(ogEventCard(evento), {
     name: "Stellar Day La Paz",
     date: "Domingo, 22 de noviembre",
-    time: "CI-38: fallo deliberado del borrador",
+    time: "09:00 a 19:00",
     where: "Centro Cultural, La Paz",
     organizer: "Organiza Comunidad Stellar Bolivia",
   });
