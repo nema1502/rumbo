@@ -72,11 +72,13 @@ export function isoToLocal(iso: string, timeZone: string): string {
 /** El final elegido, como instante ISO: después del inicio y a no más de una semana. */
 function checkEnd(event: EventRecord, local: string): string {
   const endsAt = localToIso(local, event.timezone);
-  const end = endsAt ? Date.parse(endsAt) : Number.NaN;
+  if (!endsAt) throw new DraftError("ends");
+  const end = Date.parse(endsAt);
   const start = Date.parse(event.startsAt);
-  if (!Number.isFinite(end) || end <= start) throw new DraftError("ends");
+  // Date.parse puede convertir una fecha imposible, como el 30 de febrero, en otra válida.
+  if (!Number.isFinite(end) || isoToLocal(endsAt, event.timezone) !== local.trim() || end <= start) throw new DraftError("ends");
   if (end - start > MAX_DURATION_MS) throw new DraftError("endsTooLate");
-  return endsAt as string;
+  return endsAt;
 }
 
 /** Lo que la plantilla propone, listo para guardar. */

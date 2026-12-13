@@ -311,6 +311,19 @@ test("al armar se elige cuándo termina: el mismo día se lee como un solo día;
   assert.equal(Date.parse((await repo.getEventById(event.id)).endsAt), Date.parse("2026-12-12T09:00:00-04:00"));
 });
 
+test("un final con fecha imposible se rechaza sin cambiar el borrador", async () => {
+  const event = await createEventFromTemplate(repo, datos("hackaton", { name: "Hackatón de febrero", startsAtLocal: "2027-02-28T09:00" }));
+  const antes = await readDraft(repo, event, "es");
+  assert.equal(antes.teamSignup, true);
+  // Date.parse normaliza el 30 de febrero al 2 de marzo, dentro de la semana permitida.
+  const input = { ...defaultDraft(TEMPLATES.hackaton, "es"), teamSignup: false, endsAtLocal: "2027-02-30T12:00" };
+  await assert.rejects(() => saveDraft(repo, event, input, "es"), (e) => e instanceof DraftError && e.code === "ends");
+  const guardado = await repo.getEventById(event.id);
+  assert.equal(guardado.teamSignup, true);
+  assert.equal(guardado.endsAt, event.endsAt);
+  assert.deepEqual(await readDraft(repo, guardado, "es"), antes);
+});
+
 test("el lugar con el que nace cada contrato es el máximo que acepta el contrato, ni uno más ni uno menos", async () => {
   // CONTRACT_BENEFIT_SLOTS (lo que pide la app al publicar) y MAX_BENEFITS (lo que acepta el contrato) se escriben en
   // dos lugares. Si el del contrato baja, el constructor rechaza todos los contratos nuevos y publicar falla recién
