@@ -843,7 +843,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           )}
         </div>
 
-        {puesto.kind === "stand" && sesion && <ResumenStand snapshot={snapshot} code={sesion.code} />}
+        {puesto.kind === "stand" && sesion && <ResumenStand snapshot={snapshot} code={desconectado ? null : sesion.code} />}
 
         {cola && !cola.persistent && <Aviso>{t("escaner.sinPersistencia")}</Aviso>}
 
