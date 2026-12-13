@@ -5,13 +5,12 @@
 // Desde ahí la mesa de premios lo entrega una sola vez, como cualquier canje: el premio toma un lugar libre en el
 // contrato del tipo de credencial que ganó (como un premio sumado desde el panel, src/server/kit/canjes.ts). Ese
 // enlace no lo vuelve parte de la entrada: lo que se promete con cada entrada lo filtra src/server/evento/incluye.ts.
-import { getDb } from "./base/index.ts";
 import { rumboPass } from "./stellar.ts";
 import { isRafflePrize } from "./evento/incluye.ts";
 import { BUSY } from "./compartido.ts";
 import { CONTRACT_BENEFIT_SLOTS, withPublishTurn } from "./kit/publicar.ts";
 import { SqlRepo, type Benefit, type EventRecord, type Repo } from "./repo.ts";
-import { getFrozenRaffleList } from "./vivo.ts";
+import { getFrozenRaffleList, withRaffleTransaction } from "./vivo.ts";
 
 /** El enlace al comprobante no puede ser más largo que esto. */
 export const PROOF_URL_MAX = 500;
@@ -74,7 +73,12 @@ export async function recordRaffleWinner(repo: Repo, event: EventRecord, input: 
 
     // Comprobar el stock bajo candado incluso si el turno venció mientras contestaba la red.
     // El lugar, el premio y su comprobante se guardan juntos o no se guarda ninguno.
-    return getDb().transaction(async (tx): Promise<RaffleWinnerResult> => {
+    return withRaffleTransaction(event, async (tx): Promise<RaffleWinnerResult> => {
+      // Mientras contestaba el contrato pudieron descongelar o reemplazar la lista.
+      const frozen = await getFrozenRaffleList(event, tx);
+      if (!frozen) return { ok: false, error: "not_frozen" };
+      if (!frozen.participants.includes(code)) return { ok: false, error: "not_in_list" };
+
       const dbRepo = new SqlRepo(tx);
       const row = await tx.one(`SELECT stock FROM benefits WHERE id = ?${tx.dialect === "postgres" ? " FOR UPDATE" : ""}`, [prize.id]);
       if (!row) return { ok: false, error: "no_prize" };

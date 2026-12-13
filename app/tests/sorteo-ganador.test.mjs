@@ -14,7 +14,7 @@ delete process.env.RUMBO_CHAIN;
 const { getRepo } = await import("../src/server/repo.ts");
 const stellar = await import("../src/server/stellar.ts");
 const { ensureStationCodes, getOrCreateOrganizerKey, getPanelState } = await import("../src/server/panel.ts");
-const { freezeRaffleList } = await import("../src/server/vivo.ts");
+const { freezeRaffleList, thawRaffleList } = await import("../src/server/vivo.ts");
 const { loadCredentialUnchecked } = await import("../src/server/evento/credencial.ts");
 const { buildEventReportData } = await import("../src/server/informe.ts");
 const { POST: anotarGanador } = await import("../src/app/api/admin/[slug]/sorteo/route.ts");
@@ -176,6 +176,31 @@ test("después de anotar al ganador, la página del evento sigue diciendo que el
   assert.deepEqual(await pagina(), antes, "lo que incluye cada entrada no cambia al anotar al ganador");
   assert.equal((await loadCredentialUnchecked(ana.id)).benefits.find((b) => b.id === d.prize.id).state, "ganado", "la credencial del ganador sí lo muestra");
 });
+
+for (const cambio of ["reemplaza", "descongela"]) {
+  test(`si se ${cambio} la lista durante la consulta al contrato, no se reserva lugar ni se entrega el premio`, async (t) => {
+    const { recordRaffleWinner } = await import("../src/server/sorteo.ts");
+    const d = await evento();
+    const ticket = await repo.createTicketType({ eventId: d.event.id, name: "Oradores", priceUsdc: 0, contractId: "CPRUEBA", credentialKind: "speaker" });
+    const speaker = await entro({ ...d, ticket }, "Oradora");
+    t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    assert.deepEqual((await freezeRaffleList(d.event, "all")).participants, [speaker.id]);
+    const input = { code: speaker.id, proofUrl: PRUEBA };
+    const result = await recordRaffleWinner(repo, d.event, input, async () => {
+      // Incluso si la lista nueva se congela en el mismo milisegundo.
+      if (cambio === "reemplaza") assert.deepEqual((await freezeRaffleList(d.event)).participants, []);
+      else await thawRaffleList(d.event);
+      return 64;
+    });
+    assert.deepEqual(result, { ok: false, error: cambio === "reemplaza" ? "not_in_list" : "not_frozen" });
+    assert.deepEqual((await getPanelState(d.event, repo)).raffle.winners, []);
+    assert.deepEqual(await repo.listPassBenefits(speaker.id), []);
+    assert.deepEqual(await repo.listTicketTypeBenefits(ticket.id), []);
+    t.mock.timers.tick(1000);
+    await freezeRaffleList(d.event, "all");
+    assert.equal((await recordRaffleWinner(repo, d.event, input)).ok, true, "la única unidad sigue disponible");
+  });
+}
 
 test("dos reclamos simultáneos por la última unidad dejan un solo ganador, sin reparto por equipo", async () => {
   const { recordRaffleWinner } = await import("../src/server/sorteo.ts");
