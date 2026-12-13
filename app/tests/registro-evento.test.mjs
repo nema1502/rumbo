@@ -138,6 +138,20 @@ test("cada cambio de un stand deja su fila, con la cuenta de quien lo hizo", asy
   );
 });
 
+test("si falla el código, el stand ya creado queda en el registro", async (t) => {
+  const dueña = await cuenta("Dueña Stand");
+  const event = await eventoDe(dueña);
+  const db = getDb();
+  const run = db.run.bind(db);
+  t.mock.method(db, "run", async (sql, args) => {
+    if (sql.startsWith("INSERT INTO station_codes")) throw new Error("falló el código");
+    return run(sql, args);
+  });
+  const request = await pedido(`http://localhost/api/admin/${event.slug}/stands`, { body: { action: "create", name: "Acme" }, headers: conCookie(dueña) });
+  await assert.rejects(standsPost(request, enRuta(event.slug)), /falló el código/);
+  assert.deepEqual((await filas(event)).map((r) => r.action), ["stand_created"]);
+});
+
 test("cambiar la clave del panel queda a nombre de la dueña", async () => {
   const dueña = await cuenta("Dueña Clave");
   const event = await eventoDe(dueña);

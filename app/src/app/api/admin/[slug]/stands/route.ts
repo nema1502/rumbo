@@ -60,8 +60,8 @@ export async function POST(request: NextRequest, { params }: Context) {
     switch (body.action) {
       case "create":
         await createStand(event, { name: body.name, logoUrl: body.logoUrl, benefitId: body.benefitId });
-        await ensureStationCodes(event);
         done = "stand_created";
+        await ensureStationCodes(event);
         break;
       case "update":
         if (!(await own())) return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest, { params }: Context) {
     if (error instanceof StandsError) return NextResponse.json({ error: error.code }, { status: error.code === "not_found" ? 404 : 400 });
     throw error;
   } finally {
-    // Lo que ya se hizo se anota aunque lo que sigue (dar los premios) falle.
+    // Lo que ya se hizo se anota aunque lo que sigue (crear el código o dar los premios) falle.
     if (done) await recordPanelAction(event, auth, done);
   }
   return NextResponse.json(await getAdminStands(event), { headers: NO_STORE });
