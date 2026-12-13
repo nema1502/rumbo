@@ -7,10 +7,10 @@
 // enlace no lo vuelve parte de la entrada: lo que se promete con cada entrada lo filtra src/server/evento/incluye.ts.
 import { getDb } from "./base/index.ts";
 import { rumboPass } from "./stellar.ts";
-import { isRafflePrize } from "./panel.ts";
+import { isRafflePrize } from "./evento/incluye.ts";
 import { BUSY } from "./compartido.ts";
 import { CONTRACT_BENEFIT_SLOTS, withPublishTurn } from "./kit/publicar.ts";
-import type { Benefit, EventRecord, Repo } from "./repo.ts";
+import { SqlRepo, type Benefit, type EventRecord, type Repo } from "./repo.ts";
 import { getFrozenRaffleList } from "./vivo.ts";
 
 /** El enlace al comprobante no puede ser más largo que esto. */
@@ -63,30 +63,35 @@ export async function recordRaffleWinner(repo: Repo, event: EventRecord, input: 
   if (!pass || pass.eventId !== event.id) return { ok: false, error: "not_in_list" };
 
   const result = await withPublishTurn(event.id, async (): Promise<RaffleWinnerResult> => {
-    const db = getDb();
-    const winners = await db.all("SELECT pass_id FROM raffle_winners WHERE benefit_id = ?", [prize.id]);
-    if (winners.some((w) => String(w.pass_id) === pass.id) || (await repo.listPassBenefits(pass.id)).some((b) => b.id === prize.id)) return { ok: false, error: "already" };
-    if (winners.length >= (prize.stock ?? 1)) return { ok: false, error: "sold_out" };
-
-    // El lugar del premio en el contrato de su tipo de credencial: el que ya tiene, o el siguiente libre.
+    // La consulta a la red no debe ocupar una transacción.
     const linked = await repo.listTicketTypeBenefits(pass.ticketTypeId);
+    let slots = CONTRACT_BENEFIT_SLOTS;
     if (!linked.some((b) => b.id === prize.id)) {
       const type = await repo.getTicketType(pass.ticketTypeId);
       const contractId = type?.contractId ?? event.contractId;
-      const index = linked.reduce((max, b) => Math.max(max, b.chainIndex), -1) + 1;
-      const slots = contractId ? await readSlots(contractId) : CONTRACT_BENEFIT_SLOTS;
-      if (index >= slots) return { ok: false, error: "full" };
-      await repo.linkBenefit(pass.ticketTypeId, prize.id, index);
+      if (contractId) slots = await readSlots(contractId);
     }
-    await repo.grantBenefit(pass.id, prize.id, "raffle");
-    await db.run("INSERT INTO raffle_winners (benefit_id, pass_id, event_id, proof_url, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", [
-      prize.id,
-      pass.id,
-      event.id,
-      proofUrl,
-      new Date().toISOString(),
-    ]);
-    return { ok: true, passId: pass.id, benefit: prize };
+
+    // Comprobar el stock bajo candado incluso si el turno venció mientras contestaba la red.
+    // El lugar, el premio y su comprobante se guardan juntos o no se guarda ninguno.
+    return getDb().transaction(async (tx): Promise<RaffleWinnerResult> => {
+      const dbRepo = new SqlRepo(tx);
+      const row = await tx.one(`SELECT stock FROM benefits WHERE id = ?${tx.dialect === "postgres" ? " FOR UPDATE" : ""}`, [prize.id]);
+      if (!row) return { ok: false, error: "no_prize" };
+      const winners = await tx.all("SELECT pass_id FROM raffle_winners WHERE benefit_id = ?", [prize.id]);
+      if (winners.some((w) => w.pass_id === pass.id) || (await dbRepo.listPassBenefits(pass.id)).some((b) => b.id === prize.id)) return { ok: false, error: "already" };
+      if (winners.length >= Number(row.stock ?? 1)) return { ok: false, error: "sold_out" };
+
+      const current = await dbRepo.listTicketTypeBenefits(pass.ticketTypeId);
+      if (!current.some((b) => b.id === prize.id)) {
+        const index = current.reduce((max, b) => Math.max(max, b.chainIndex), -1) + 1;
+        if (index >= slots) return { ok: false, error: "full" };
+        await dbRepo.linkBenefit(pass.ticketTypeId, prize.id, index);
+      }
+      await dbRepo.grantBenefit(pass.id, prize.id, "raffle");
+      await tx.run("INSERT INTO raffle_winners (benefit_id, pass_id, event_id, proof_url, created_at) VALUES (?, ?, ?, ?, ?)", [prize.id, pass.id, event.id, proofUrl, new Date().toISOString()]);
+      return { ok: true, passId: pass.id, benefit: prize };
+    });
   });
   return result === BUSY ? { ok: false, error: "busy" } : result;
 }

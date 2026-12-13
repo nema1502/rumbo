@@ -4,8 +4,8 @@
 // para que la mesa lo canjee en su contrato; eso no cambia lo que se promete a los demás de ese tipo.
 import type { Benefit, TicketType } from "../repo.ts";
 
-/** El premio del sorteo: un premio que vino con la plantilla (como isRafflePrize de src/server/panel.ts). */
-const isRafflePrize = (benefit: Pick<Benefit, "kind" | "templateKey">): boolean => benefit.kind === "prize" && benefit.templateKey !== null;
+/** El premio del sorteo: un premio que vino con la plantilla. */
+export const isRafflePrize = (benefit: Pick<Benefit, "kind" | "templateKey">): boolean => benefit.kind === "prize" && benefit.templateKey !== null;
 
 /** Lo que incluye una entrada: sus beneficios enlazados, sin el premio del sorteo. */
 export function ticketIncludes<B extends Pick<Benefit, "kind" | "templateKey">>(benefits: readonly B[]): B[] {

@@ -177,6 +177,41 @@ test("después de anotar al ganador, la página del evento sigue diciendo que el
   assert.equal((await loadCredentialUnchecked(ana.id)).benefits.find((b) => b.id === d.prize.id).state, "ganado", "la credencial del ganador sí lo muestra");
 });
 
+test("dos reclamos simultáneos por la última unidad dejan un solo ganador, sin reparto por equipo", async () => {
+  const { recordRaffleWinner } = await import("../src/server/sorteo.ts");
+  const { grantPrizeToTeam } = await import("../src/server/evento/equipo.ts");
+  const d = await evento({ stock: null });
+  const participantes = [await entro(d, "Uno"), await entro(d, "Dos")];
+  await freezeRaffleList(d.event);
+  const resultados = await Promise.all(participantes.map(({ id }) => recordRaffleWinner(repo, d.event, { code: id, proofUrl: PRUEBA })));
+  assert.equal(resultados.filter((r) => r.ok).length, 1);
+  assert.ok(["busy", "sold_out"].includes(resultados.find((r) => !r.ok).error));
+  const { raffle } = await getPanelState(d.event, repo);
+  assert.equal(raffle.winners.length, 1);
+  const otro = participantes.find((p) => p.id !== raffle.winners[0].passId);
+  const { team } = await repo.createTeam(d.event.id, "Equipo");
+  await repo.setPassTeam(otro.id, team.id);
+  assert.deepEqual(await grantPrizeToTeam(repo, d.event, team.id, d.prize.id), { ok: false, error: "not_prize" });
+  assert.ok(!(await repo.listPassBenefits(otro.id)).some((b) => b.id === d.prize.id));
+});
+
+test("si se interrumpe la anotación, no queda un premio sin comprobante y se puede reintentar", async (t) => {
+  const { recordRaffleWinner } = await import("../src/server/sorteo.ts");
+  const { SqlRepo } = await import("../src/server/repo.ts");
+  const d = await evento();
+  const ana = await entro(d, "Ana");
+  await freezeRaffleList(d.event);
+  const anotar = () => recordRaffleWinner(repo, d.event, { code: ana.id, proofUrl: PRUEBA });
+  const grant = SqlRepo.prototype.grantBenefit;
+  t.mock.method(SqlRepo.prototype, "grantBenefit", async function (...args) {
+    await grant.apply(this, args);
+    throw new Error("interrumpido");
+  }, { times: 1 });
+  await assert.rejects(anotar, /interrumpido/);
+  assert.ok(!(await repo.listPassBenefits(ana.id)).some((b) => b.id === d.prize.id));
+  assert.equal((await anotar()).ok, true);
+});
+
 test("rechaza un enlace al comprobante con usuario y clave", async () => {
   const d = await evento();
   const ana = await entro(d, "Ana Gana");
