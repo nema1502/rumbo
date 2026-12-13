@@ -210,7 +210,16 @@ impl RumboPass {
         }
         env.storage().instance().set(
             &DataKey::Config,
-            &Config { organizer, treasury, gate, asset, price, fee_bps, capacity, benefits },
+            &Config {
+                organizer,
+                treasury,
+                gate,
+                asset,
+                price,
+                fee_bps,
+                capacity,
+                benefits,
+            },
         );
         env.storage().instance().set(&DataKey::Issued, &0u32);
     }
@@ -226,7 +235,13 @@ impl RumboPass {
         }
         let number = next_pass_number(&env, &cfg, &attendee)?;
         write_pass(&env, &attendee, number);
-        PassIssued { attendee, number, paid: 0, fee: 0 }.publish(&env);
+        PassIssued {
+            attendee,
+            number,
+            paid: 0,
+            fee: 0,
+        }
+        .publish(&env);
         Ok(number)
     }
 
@@ -251,7 +266,13 @@ impl RumboPass {
         pay(&token, &buyer, &cfg.treasury, fee)?;
 
         write_pass(&env, &buyer, number);
-        PassIssued { attendee: buyer, number, paid: cfg.price, fee }.publish(&env);
+        PassIssued {
+            attendee: buyer,
+            number,
+            paid: cfg.price,
+            fee,
+        }
+        .publish(&env);
         Ok(number)
     }
 
@@ -275,7 +296,9 @@ impl RumboPass {
         }
         pass.checked_in = true;
         env.storage().persistent().set(&key, &pass);
-        env.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
 
         let mut list = attendees(&env);
         list.push_back(attendee.clone());
@@ -283,7 +306,9 @@ impl RumboPass {
         env.storage()
             .persistent()
             .extend_ttl(&DataKey::Attendees, TTL_THRESHOLD, TTL_EXTEND_TO);
-        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+        env.storage()
+            .instance()
+            .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 
         let arrival = list.len();
         CheckedIn { attendee, arrival }.publish(&env);
@@ -309,8 +334,12 @@ impl RumboPass {
         }
         pass.redeemed.push_back(benefit);
         env.storage().persistent().set(&key, &pass);
-        env.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
-        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+        env.storage()
+            .instance()
+            .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 
         Redeemed { attendee, benefit }.publish(&env);
         Ok(())
@@ -324,7 +353,9 @@ impl RumboPass {
     /// cuando pasan meses sin ventas, entradas ni canjes: sin esto, un pase
     /// quedaría archivado el día de la puerta. Devuelve cuántos pases extendió.
     pub fn extend_ttl(env: Env, holders: Vec<Address>) -> u32 {
-        env.storage().instance().extend_ttl(TTL_EXTEND_TO, TTL_EXTEND_TO);
+        env.storage()
+            .instance()
+            .extend_ttl(TTL_EXTEND_TO, TTL_EXTEND_TO);
         let persistent = env.storage().persistent();
         if persistent.has(&DataKey::Attendees) {
             persistent.extend_ttl(&DataKey::Attendees, TTL_EXTEND_TO, TTL_EXTEND_TO);
@@ -342,7 +373,11 @@ impl RumboPass {
 
     /// Lo que se sabe de una cuenta: si tiene pase, si entró y qué canjeó.
     pub fn status(env: Env, who: Address) -> PassStatus {
-        match env.storage().persistent().get::<_, Pass>(&DataKey::Pass(who)) {
+        match env
+            .storage()
+            .persistent()
+            .get::<_, Pass>(&DataKey::Pass(who))
+        {
             Some(pass) => PassStatus {
                 has_pass: true,
                 number: pass.number,
@@ -417,11 +452,19 @@ fn write_pass(env: &Env, who: &Address, number: u32) {
     let key = DataKey::Pass(who.clone());
     env.storage().persistent().set(
         &key,
-        &Pass { number, checked_in: false, redeemed: Vec::new(env) },
+        &Pass {
+            number,
+            checked_in: false,
+            redeemed: Vec::new(env),
+        },
     );
-    env.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
     env.storage().instance().set(&DataKey::Issued, &number);
-    env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+    env.storage()
+        .instance()
+        .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
 /// Mueve `amount` del activo de `from` a `to`. Si el activo no se puede mover
