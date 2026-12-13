@@ -424,7 +424,7 @@ test("lo que no se puede importar: un borrador, un tipo de pago o un tipo que no
   assert.equal((await repo.listPasses(evento.event.id)).length, 1, "lo anterior no creó nada, salvo la última, que sí era válida");
 });
 
-test("quien ya entró a Rumbo con su cuenta propia queda informado como tal, y las demás se activan", async () => {
+test("quien ya entró a Rumbo con su cuenta propia queda informado como tal, y las demás se activan", async (t) => {
   const evento = await eventoPublicado("Cuenta propia");
   // Rosa entró a Rumbo con su cuenta propia y viene primera en la lista con ese mismo correo: el servidor no firma por ella.
   const rosa = await repo.upsertPerson({ name: "Rosa Propia", email: "rosa.propia@example.com" });
@@ -432,6 +432,13 @@ test("quien ya entró a Rumbo con su cuenta propia queda informado como tal, y l
   const lista = imp.parseGuests("name,email\nRosa Propia,rosa.propia@example.com\nAna Uno,p1@example.com\nBeto Dos,p2@example.com");
   const { run } = await imp.prepareImport(repo, evento.event, lista, opciones(evento));
   const { deps, registros } = dependencias();
+
+  // Si dos pases nacen en el mismo milisegundo, la base desempata por id al azar. Para esta prueba Rosa va primera.
+  const listar = repo.listPassesByImportRun.bind(repo);
+  t.mock.method(repo, "listPassesByImportRun", async (id) => {
+    const pases = await listar(id);
+    return pases.sort((a, b) => Number(b.personId === rosa.id) - Number(a.personId === rosa.id));
+  });
 
   // De a una: la primera tanda falla con Rosa, y todavía quedan dos sin intentar, así que la pantalla sigue.
   const primera = await imp.activateBatch(repo, evento.event, run.id, 1, deps);
