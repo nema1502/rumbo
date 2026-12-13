@@ -12,7 +12,7 @@ import { normalizeSearch } from "@/lib/busqueda.ts";
 import { isManualScannerId } from "@/lib/escaner-api.ts";
 import { formatStationCode, stationCodesExpired } from "@/lib/station-code.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
-import type { ChainSyncSummary, PanelBenefitRow, PanelDuplicate, PanelPass, PanelState, PanelTicketTypeRow } from "@/server/panel.ts";
+import type { ChainSyncSummary, PanelAction, PanelBenefitRow, PanelDuplicate, PanelPass, PanelState, PanelTicketTypeRow } from "@/server/panel.ts";
 import type { EventTeam } from "@/server/coorganizar.ts";
 import type { PanelVia } from "@/server/panel-sesion.ts";
 import { BotonCopiar } from "./BotonCopiar.tsx";
@@ -371,6 +371,8 @@ export function PanelCliente({
           )}
         </Tarjeta>
       </div>
+
+      <LoQueSeHizo acciones={state.actions ?? []} timezone={state.event.timezone} />
 
       {/* Sumar o sacar personas es de la dueña: quien coorganiza o entró con la clave no ve esto. */}
       {equipo && <TuEquipo slug={slug} initial={equipo} />}
@@ -873,6 +875,34 @@ function EquiposPanel({ state, slug, onGuardado, onVencida }: { state: PanelStat
           );
         })}
       </ol>
+    </Tarjeta>
+  );
+}
+
+/** Lo que se hizo en el panel: qué, quién (la cuenta, o "con la clave") y cuándo. Nunca nombra a quien asiste. */
+function LoQueSeHizo({ acciones, timezone }: { acciones: PanelAction[]; timezone: string }) {
+  const t = useT();
+  const lang = useLang();
+  const quien = (a: PanelAction) => (a.via === "key" ? t("panel.actividad.conClave") : (a.by || t("panel.actividad.cuentaSinNombre")));
+  return (
+    <Tarjeta>
+      <h2>{t("panel.actividad.titulo")}</h2>
+      <p className="chico">{t("panel.actividad.bajada")}</p>
+      {acciones.length === 0 ? (
+        <p className="apagado chico">{t("panel.actividad.vacio")}</p>
+      ) : (
+        <ul className="dobles">
+          {acciones.map((a) => (
+            <li key={a.id} className="doble">
+              <span className="doble-que">{t(`panel.actividad.${a.action}`)}</span>
+              <span className="doble-quien">{quien(a)}</span>
+              <span className="apagado chico" suppressHydrationWarning>
+                {fechaHora(lang, timezone, a.at)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Tarjeta>
   );
 }
