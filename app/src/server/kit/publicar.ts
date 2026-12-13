@@ -139,6 +139,8 @@ async function noticePollar(repo: Repo, event: EventRecord, type: TicketType & {
     console.warn(`[publicar] El aviso a Pollar del contrato ${type.contractId} falló: ${error instanceof Error ? error.message : String(error)}`);
     notice = "failed";
   }
+  // Sin clave no se envió nada: solo una aceptación puede levantar un rechazo anterior.
+  if (type.pollarNotice === "failed" && notice !== "ok") return "failed";
   try {
     await repo.setTicketTypePollarNotice(type.id, type.contractId, notice);
   } catch (error) {

@@ -117,6 +117,17 @@ test("POST /api/admin/<evento>/pollar: sin acceso 401; con la clave reintenta, y
   assert.deepEqual((await getPanelState(event, repo)).pollarRejected, []);
 });
 
+test("si falta la clave al reintentar, el panel conserva los rechazos hasta que Pollar acepte", async () => {
+  pollar.acepta = false;
+  const event = await publicado();
+  const antes = (await getPanelState(event, repo)).pollarRejected;
+  assert.ok(antes.length > 0);
+  const sinClave = { ...desplegador, allow: async () => ({ ok: false, reason: "not_configured", detail: null }) };
+  const pendientes = await pub.retryPollarNotices(repo, event, sinClave);
+  assert.deepEqual((await getPanelState(event, repo)).pollarRejected, antes);
+  assert.equal(pendientes, antes.length);
+});
+
 test("un contrato que cambia (el borrador lo descarta) deja de figurar como no aceptado", async () => {
   pollar.acepta = false;
   const event = await publicado();
