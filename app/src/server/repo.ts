@@ -403,8 +403,8 @@ export interface NewEventAction {
 
 export interface EventAction extends NewEventAction {
   id: string;
-  /** El nombre de la cuenta de organizador (o null con la clave, o si la cuenta ya no está). */
-  organizerName: string | null;
+  /** La cuenta de organizador (o null con la clave, o si la cuenta ya no está). */
+  organizerPublicKey: string | null;
   createdAt: string;
 }
 
@@ -691,7 +691,7 @@ function rowToEventAction(row: Row): EventAction {
     action: str(row.action) as EventActionKind,
     via: row.via === "organizer" ? "organizer" : "key",
     organizerId: strOrNull(row.organizer_id),
-    organizerName: strOrNull(row.organizer_name),
+    organizerPublicKey: strOrNull(row.organizer_public_key),
     createdAt: str(row.created_at),
   };
 }
@@ -1595,7 +1595,7 @@ export class SqlRepo implements Repo {
 
   async listEventActions(eventId: string, limit = 50): Promise<EventAction[]> {
     const rows = await this.db.all(
-      "SELECT a.*, o.name AS organizer_name FROM event_actions a LEFT JOIN organizers o ON o.id = a.organizer_id WHERE a.event_id = ? ORDER BY a.id DESC LIMIT ?",
+      "SELECT a.*, o.public_key AS organizer_public_key FROM event_actions a LEFT JOIN organizers o ON o.id = a.organizer_id WHERE a.event_id = ? ORDER BY a.id DESC LIMIT ?",
       [eventId, limit],
     );
     return rows.map(rowToEventAction);

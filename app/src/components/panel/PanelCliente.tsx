@@ -883,7 +883,7 @@ function EquiposPanel({ state, slug, onGuardado, onVencida }: { state: PanelStat
 function LoQueSeHizo({ acciones, timezone }: { acciones: PanelAction[]; timezone: string }) {
   const t = useT();
   const lang = useLang();
-  const quien = (a: PanelAction) => (a.via === "key" ? t("panel.actividad.conClave") : (a.by ?? t("panel.actividad.cuentaSinNombre")));
+  const quien = (a: PanelAction) => (a.via === "key" ? t("panel.actividad.conClave") : (a.by || t("panel.actividad.cuentaSinNombre")));
   return (
     <Tarjeta>
       <h2>{t("panel.actividad.titulo")}</h2>

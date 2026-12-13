@@ -21,7 +21,7 @@ const org = await import("../src/server/organizador.ts");
 const co = await import("../src/server/coorganizar.ts");
 const { eventCreateAttempts } = await import("../src/server/limites.ts");
 const { publishEvent } = await import("../src/server/kit/publicar.ts");
-const { ensureStationCodes, getOrCreateOrganizerKey, getPanelState } = await import("../src/server/panel.ts");
+const { ensureStationCodes, getOrCreateOrganizerKey, getPanelState, listStationCodes } = await import("../src/server/panel.ts");
 const stellar = await import("../src/server/stellar.ts");
 const { panel } = await import("../src/i18n/panel.ts");
 const { GET: panelGet } = await import("../src/app/api/admin/[slug]/route.ts");
@@ -125,18 +125,48 @@ test("cada cambio de un stand deja su fila, con la cuenta de quien lo hizo", asy
     ["station_code", "organizer", ana.organizer.id],
     ["stand_deleted", "organizer", dueña.organizer.id],
   ]);
-  // En el panel, el nombre de la cuenta; lo último primero.
+  // En el panel, la cuenta abreviada, aunque cambie el nombre; lo último primero.
+  const titular = co.shortAccount(dueña.organizer.publicKey);
+  const invitada = co.shortAccount(ana.organizer.publicKey);
+  await repo.upsertOrganizer({ publicKey: ana.organizer.publicKey, provider: "pollar", name: "Otro nombre" });
   const acciones = (await getPanelState(event)).actions;
   assert.deepEqual(
     acciones.map((a) => [a.action, a.via, a.by]),
     [
-      ["stand_deleted", "organizer", "Dueña Stands"],
-      ["station_code", "organizer", "Ana Coorganiza"],
-      ["stand_changed", "organizer", "Ana Coorganiza"],
-      ["stand_created", "organizer", "Dueña Stands"],
+      ["stand_deleted", "organizer", titular],
+      ["station_code", "organizer", invitada],
+      ["stand_changed", "organizer", invitada],
+      ["stand_created", "organizer", titular],
     ],
   );
 });
+
+for (const ruta of ["puestos", "stands"]) {
+  test(`${ruta}: si falla el reemplazo, siguen el código anterior y el mismo registro`, async (t) => {
+    const dueña = await cuenta("Dueña Código");
+    const event = await eventoDe(dueña);
+    const headers = conCookie(dueña);
+    const url = `http://localhost/api/admin/${event.slug}/${ruta}`;
+    if (ruta === "stands") {
+      const crear = await pedido(url, { body: { action: "create", name: "Acme" }, headers });
+      assert.equal((await standsPost(crear, enRuta(event.slug))).status, 200);
+    }
+    const antes = await ensureStationCodes(event);
+    const puesto = antes.find((c) => c.kind === (ruta === "stands" ? "stand" : "gate"));
+    const historial = await filas(event);
+    const db = getDb();
+    const run = db.run.bind(db);
+    t.mock.method(db, "run", async (sql, args) => {
+      if (/^(INSERT INTO|UPDATE) station_codes/.test(sql)) throw new Error("falló el reemplazo");
+      return run(sql, args);
+    });
+    const body = ruta === "stands" ? { action: "regenerate", standId: puesto.standId } : { code: puesto.code };
+    const post = ruta === "stands" ? standsPost : puestos;
+    await assert.rejects(post(await pedido(url, { body, headers }), enRuta(event.slug)), /falló el reemplazo/);
+    assert.deepEqual(await listStationCodes(event.id), antes);
+    assert.deepEqual(await filas(event), historial);
+  });
+}
 
 test("si falla el código, el stand ya creado queda en el registro", async (t) => {
   const dueña = await cuenta("Dueña Stand");
@@ -199,7 +229,7 @@ test("importar la lista deja una fila, sin nombres ni correos de quienes asisten
 });
 
 test("la lista solo se ve con entrada al panel: sin la clave ni la cuenta, 401", async () => {
-  const dueña = await cuenta("Dueña Lista");
+  const dueña = await cuenta(""); // Una cuenta sin nombre también tiene que identificarse.
   const otra = await cuenta("Otra Cuenta");
   const event = await eventoDe(dueña);
   const [puerta] = await ensureStationCodes(event);
@@ -216,6 +246,6 @@ test("la lista solo se ve con entrada al panel: sin la clave ni la cuenta, 401",
   assert.equal(con.status, 200);
   assert.deepEqual(
     (await con.json()).actions.map((a) => [a.action, a.via, a.by]),
-    [["station_code", "organizer", "Dueña Lista"]],
+    [["station_code", "organizer", co.shortAccount(dueña.organizer.publicKey)]],
   );
 });

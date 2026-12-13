@@ -12,6 +12,7 @@ import { localLogoOrNull } from "../lib/logo.ts";
 import { base32Encode, bytesToBase64url } from "../lib/qr-codec.ts";
 import { STATION_CODE_LENGTH, isValidStationCode, normalizeStationCode } from "../lib/station-code.ts";
 import { getDb, jsonParam, readJson, type Db } from "./base/index.ts";
+import { shortAccount } from "./coorganizar.ts";
 import { BUSY, tryExclusive } from "./compartido.ts";
 import { describeForLog } from "./log.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
@@ -201,16 +202,17 @@ export async function ensureStationCodes(event: EventRecord, repo: Repo = getRep
  * escáner en el acto (y con él, la sesión de cualquier celular que lo tuviera abierto), y el puesto queda con uno
  * nuevo. Solo un código de este evento. Devuelve el código nuevo, o null si el dado no era de este evento.
  */
-export async function regenerateStationCode(event: EventRecord, input: string, repo: Repo = getRepo()): Promise<StationCode | null> {
+export async function regenerateStationCode(event: EventRecord, input: string, _repo?: Repo): Promise<StationCode | null> {
   const code = normalizeStationCode(input);
   if (!isValidStationCode(code)) return null;
   const db = getDb();
   const row = await db.one("SELECT * FROM station_codes WHERE code = ? AND event_id = ?", [code, event.id]);
   if (!row) return null;
-  const old = rowToStation(row);
-  await db.run("DELETE FROM station_codes WHERE code = ? AND event_id = ?", [code, event.id]);
-  const fresh = await ensureStationCodes(event, repo);
-  return fresh.find((c) => c.kind === old.kind && c.benefitId === old.benefitId && c.standId === old.standId) ?? null;
+  // Una sola escritura: si falla el reemplazo sigue el anterior. Si otro pedido ya lo cambió, no pisamos el nuevo.
+  const fresh = await newStationCode(db);
+  const createdAt = now();
+  const changed = await db.run("UPDATE station_codes SET code = ?, created_at = ? WHERE code = ? AND event_id = ?", [fresh, createdAt, code, event.id]);
+  return changed ? { ...rowToStation(row), code: fresh, createdAt } : null;
 }
 
 /** Para el escáner: a qué evento y puesto corresponde lo que escribió el voluntario, o null. */
@@ -370,7 +372,7 @@ export interface PanelAction {
   id: string;
   action: EventActionKind;
   via: EventActionVia;
-  /** El nombre de la cuenta de organizador; null si se hizo con la clave (o la cuenta ya no está). */
+  /** La cuenta de organizador abreviada; null si se hizo con la clave (o la cuenta ya no está). */
   by: string | null;
   at: string;
 }
@@ -567,7 +569,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
       id: a.id,
       action: a.action,
       via: a.via,
-      by: a.via === "organizer" ? a.organizerName : null,
+      by: a.via === "organizer" && a.organizerPublicKey ? shortAccount(a.organizerPublicKey) : null,
       at: a.createdAt,
     })),
     pollarRejected: pollarRejected(ticketTypes).map((t) => ({ id: t.id, name: t.name })),
