@@ -37,6 +37,7 @@ export const panel = {
     "panel.contador.de": "de {total}",
     "panel.contador.sinCupo": "sin cupo fijado",
     "panel.contador.pendientesDePago": "Pendientes de pago: {n}",
+    "panel.contador.sinTerminarDePreparar": "Sin terminar de preparar: {n}",
     "panel.contador.ninguno": "Todavía ninguno",
 
     "panel.cadena.boton": "Verificar el registro del evento",
@@ -285,6 +286,7 @@ export const panel = {
     "panel.contador.de": "of {total}",
     "panel.contador.sinCupo": "no cap set",
     "panel.contador.pendientesDePago": "Payment pending: {n}",
+    "panel.contador.sinTerminarDePreparar": "Still being set up: {n}",
     "panel.contador.ninguno": "None yet",
 
     "panel.cadena.boton": "Verify the event record",

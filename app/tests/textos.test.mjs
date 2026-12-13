@@ -22,6 +22,13 @@ test("cada área tiene las mismas claves en castellano y en inglés", () => {
   }
 });
 
+test("el panel separa lo que falta pagar de lo que falta preparar, en los dos idiomas", () => {
+  assert.equal(panel.es["panel.contador.pendientesDePago"], "Pendientes de pago: {n}");
+  assert.equal(panel.en["panel.contador.pendientesDePago"], "Payment pending: {n}");
+  assert.equal(panel.es["panel.contador.sinTerminarDePreparar"], "Sin terminar de preparar: {n}");
+  assert.equal(panel.en["panel.contador.sinTerminarDePreparar"], "Still being set up: {n}");
+});
+
 test("el panel no habla de la cadena: dice el registro del evento", () => {
   assert.deepEqual(conPalabra("es", /\b(cadena|blockchain)\b/i), []);
   assert.deepEqual(conPalabra("en", /\b(chain|blockchain)\b/i), []);

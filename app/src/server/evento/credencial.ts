@@ -1,6 +1,7 @@
 // La credencial, armada: el pase con su persona, su evento, su número, su estado y lo que le toca.
 // El estado sale del espejo de la base y, cuando la base dice que algo todavía no pasó, se confirma
-// con status() en la cadena (con un tope de tiempo: si la red no contesta, vale el espejo).
+// con status() en la cadena (con un tope de tiempo: si la red no contesta, vale el espejo). La credencial abierta
+// se pone al día sola cada minuto con { chain: false }: esa consulta repetida lee solo la base, nunca la red.
 import type { CredentialKind } from "../../lib/credential-kinds.ts";
 import { buildLiveGrant, buildPrintedPayload, type LiveGrant } from "../qr.ts";
 import { getEventQrKeys } from "../qr-keys.ts";
@@ -84,14 +85,22 @@ async function passNumber(repo: Repo, pass: Pass, event: EventRecord, contractId
   return { number, total: smallestCapacity(event.capacity, cupo) ?? Math.max(issued, number ?? 0, 1) };
 }
 
+export interface LoadCredentialOptions {
+  /**
+   * Si se confirma con la cadena lo que la base todavía no tiene (status() y el cupo del contrato). Por omisión sí;
+   * false para la consulta que la credencial abierta repite cada minuto: solo la base.
+   */
+  chain?: boolean;
+}
+
 /** La credencial, si la clave de acceso es la del pase. Si no, null: no se dice si el pase existe. */
-export async function loadCredential(passId: string, key: unknown): Promise<CredentialView | null> {
+export async function loadCredential(passId: string, key: unknown, options: LoadCredentialOptions = {}): Promise<CredentialView | null> {
   if (!(await verifyAccessKey(passId, key))) return null;
-  return loadCredentialUnchecked(passId);
+  return loadCredentialUnchecked(passId, options);
 }
 
 /** La credencial sin comprobar la clave: para el servidor, después de inscribir. */
-export async function loadCredentialUnchecked(passId: string): Promise<CredentialView | null> {
+export async function loadCredentialUnchecked(passId: string, { chain: askChain = true }: LoadCredentialOptions = {}): Promise<CredentialView | null> {
   const repo = getRepo();
   const view = await repo.getPassView(passId);
   if (!view || view.pass.status === "pending") return null;
@@ -100,7 +109,7 @@ export async function loadCredentialUnchecked(passId: string): Promise<Credentia
     repo.listCheckInsForPass(passId),
     repo.listRedemptionsForPass(passId),
     repo.listBenefits(view.event.id),
-    passNumber(repo, view.pass, view.event, view.contractId),
+    passNumber(repo, view.pass, view.event, askChain ? view.contractId : null),
     repo.getPassTeam(passId),
   ]);
 
@@ -112,7 +121,7 @@ export async function loadCredentialUnchecked(passId: string): Promise<Credentia
 
   const unresolved = view.benefits.filter((b) => b.chainIndex !== null && !redeemedIds.has(b.id));
   let chain: PassStatusOnChain | null = null;
-  if (!checkedIn || unresolved.length > 0) chain = await readChainStatus(view.contractId, view.pass.account);
+  if (askChain && (!checkedIn || unresolved.length > 0)) chain = await readChainStatus(view.contractId, view.pass.account);
   if (chain) {
     checkedIn = checkedIn || chain.checked_in;
     for (const benefit of unresolved) {

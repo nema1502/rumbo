@@ -1,5 +1,6 @@
 // GET /api/pase/<id>?k=<clave>: la credencial como datos (el estado, lo que le toca y el contenido de los QR).
-// Sin la clave correcta, 404, sin decir si el pase existe.
+// Sin la clave correcta, 404, sin decir si el pase existe. Con fuente=base (la consulta que la credencial abierta
+// repite cada minuto) lee solo la base, sin preguntarle nada a la cadena.
 import { NextResponse, type NextRequest } from "next/server";
 import { loadCredential } from "@/server/evento/credencial.ts";
 
@@ -9,7 +10,8 @@ type Params = Promise<{ passId: string }>;
 
 export async function GET(request: NextRequest, { params }: { params: Params }) {
   const { passId } = await params;
-  const view = await loadCredential(passId, request.nextUrl.searchParams.get("k"));
+  const { searchParams } = request.nextUrl;
+  const view = await loadCredential(passId, searchParams.get("k"), { chain: searchParams.get("fuente") !== "base" });
   if (!view) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   return NextResponse.json(
