@@ -28,6 +28,7 @@ import {
 } from "./repo.ts";
 import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
 import { isListOnly } from "./evento/por-lista.ts";
+import { pollarRejected } from "./kit/publicar.ts";
 import { isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
 
 // ---------- La base ----------
@@ -330,6 +331,16 @@ export interface PanelState {
   dynamics: PanelDynamic[];
   /** Los equipos de la hackatón, de más dinámicas canjeadas a menos. */
   teams: PanelTeamRow[];
+  /**
+   * Los tipos de credencial cuyo contrato Pollar no aceptó (kit/publicar.ts): quien se inscribe con Google ahí ve
+   * "Tu cuenta no autorizó la inscripción". El panel los lista con "Reintentar" (POST /api/admin/<evento>/pollar).
+   */
+  pollarRejected: PanelPollarRejected[];
+}
+
+export interface PanelPollarRejected {
+  id: string;
+  name: string;
 }
 
 export interface PanelDynamic {
@@ -515,6 +526,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     listOnly: isListOnly(event),
     dynamics,
     teams,
+    pollarRejected: pollarRejected(ticketTypes).map((t) => ({ id: t.id, name: t.name })),
   };
   return { state, emails };
 }

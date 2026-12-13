@@ -4,7 +4,9 @@
 // inscripción": pasó el 4-nov-2026 en la primera prueba real. Como cada evento tiene su propio contrato, al
 // publicar se le avisa a Pollar con una fila (register y buy). El USDC de prueba (transfer, adentro de buy) y los
 // contratos del evento de muestra se cargaron a mano ese día. Hace falta la clave secreta de la app
-// (POLLAR_SECRET_KEY, solo en el servidor); sin ella no se hace nada y publicar sigue igual.
+// (POLLAR_SECRET_KEY, solo en el servidor); sin ella no se hace nada y publicar sigue igual. Cómo salió el aviso
+// queda en el tipo de credencial (ticket_types.pollar_notice, kit/publicar.ts): el panel lista los contratos que
+// Pollar no aceptó y los reintenta (POST /api/admin/<evento>/pollar).
 import { getEnv } from "./env.ts";
 import { describeForLog } from "./log.ts";
 

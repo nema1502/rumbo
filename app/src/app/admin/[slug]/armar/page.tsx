@@ -16,7 +16,7 @@ import { getLang, getT } from "@/i18n/server.ts";
 import { kindLabelKey } from "@/lib/credential-kinds.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { listTeam } from "@/server/coorganizar.ts";
-import { draftVersion, readDraft, type DraftSlotView } from "@/server/kit/borrador.ts";
+import { MAX_DURATION_MS, draftVersion, isoToLocal, readDraft, type DraftSlotView } from "@/server/kit/borrador.ts";
 import { SLUG_MAX, SLUG_MIN } from "@/server/kit/direccion.ts";
 import { templateStations } from "@/server/kit/plantillas.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
@@ -45,6 +45,8 @@ const ERRORS: Record<string, string> = {
   general: "kit.armar.errorGeneral",
   cambiado: "kit.armar.errorCambiado",
   preparadas: "kit.armar.errorPreparadas",
+  ends: "kit.armar.errorTermina",
+  endsTooLate: "kit.armar.errorTerminaLejos",
   name: "kit.armar.errorGeneral",
   "direccion-formato": "kit.armar.direccionFormato",
   "direccion-reservada": "kit.armar.direccionReservada",
@@ -165,6 +167,20 @@ export default async function DraftPage({ params, searchParams }: { params: Para
             </Boton>
             <span className="chico apagado">{t("kit.armar.verComoQuedaAyuda")}</span>
           </div>
+        </section>
+
+        <section className="armar-seccion" aria-labelledby="armar-termina">
+          <h2 id="armar-termina">{t("kit.armar.termina")}</h2>
+          <Campo
+            id="termina"
+            name="termina"
+            type="datetime-local"
+            etiqueta={t("kit.armar.terminaEtiqueta")}
+            ayuda={t("kit.armar.terminaAyuda")}
+            defaultValue={draft.endsAtLocal}
+            min={isoToLocal(event.startsAt, event.timezone)}
+            max={isoToLocal(new Date(Date.parse(event.startsAt) + MAX_DURATION_MS).toISOString(), event.timezone)}
+          />
         </section>
 
         <section className="armar-seccion" aria-labelledby="armar-credenciales">
