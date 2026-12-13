@@ -155,7 +155,7 @@ async function describeDraft(ctx: McpContext, event: EventRecord, lang: Lang) {
       benefits: s.benefits.map(name),
     })),
     benefits: draft.benefits.map((b) => ({ key: b.key, name: b.name, place: b.place, stock: b.stock, perCredential: b.perCredential })),
-    stations: templateStations(draft.template, lang),
+    stations: templateStations(draft.template, lang, draft.raffle),
   };
 }
 
