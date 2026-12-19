@@ -18,6 +18,7 @@ export interface CredentialBenefit {
   id: string;
   name: string;
   kind: BenefitKind;
+  station: string | null;
   state: BenefitState;
   redeemed: boolean;
   /** Está en el catálogo del evento pero no en este pase: un premio que todavía se sortea. */
@@ -131,7 +132,7 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
 
   const benefits: CredentialBenefit[] = view.benefits.map((b) => {
     const redeemed = redeemedIds.has(b.id);
-    return { id: b.id, name: b.name, kind: b.kind, state: benefitState(b, redeemed, paid), redeemed, inDraw: false };
+    return { id: b.id, name: b.name, kind: b.kind, station: b.station, state: benefitState(b, redeemed, paid), redeemed, inDraw: false };
   });
   // Los premios del catálogo que este pase no tiene todavía: están en el sorteo. El de la ruta de stands no:
   // ese se gana visitando stands y la credencial lo cuenta aparte, en su ruta.
@@ -139,7 +140,7 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
   const routePrize = (await getRouteGoal(view.event.id))?.prizeBenefitId;
   for (const b of catalog) {
     // Solo el premio que vino con la plantilla (el del sorteo): un premio sumado para los equipos aparece cuando se gana.
-    if (b.kind === "prize" && b.templateKey !== null && b.id !== routePrize && !granted.has(b.id)) benefits.push({ id: b.id, name: b.name, kind: b.kind, state: "sorteo", redeemed: false, inDraw: true });
+    if (b.kind === "prize" && b.templateKey !== null && b.id !== routePrize && !granted.has(b.id)) benefits.push({ id: b.id, name: b.name, kind: b.kind, station: b.station, state: "sorteo", redeemed: false, inDraw: true });
   }
 
   return {

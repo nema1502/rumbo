@@ -24,7 +24,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
       total: view.total,
       paid: view.paid,
       checkedIn: view.checkedIn,
-      benefits: view.benefits.map((b) => ({ id: b.id, name: b.name, kind: b.kind, state: b.state, redeemed: b.redeemed, inDraw: b.inDraw })),
+      benefits: view.benefits.map((b) => ({ id: b.id, name: b.name, station: b.station, kind: b.kind, state: b.state, redeemed: b.redeemed, inDraw: b.inDraw })),
       // El QR fijo de la credencial impresa, y lo que el celular necesita para armar el que rota cada 20 segundos.
       qr: view.qrPayload,
       live: view.live,

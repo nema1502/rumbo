@@ -89,7 +89,10 @@ export function BeneficiosCredencial() {
     <ul className="credencial-beneficios">
       {benefits.map((benefit) => (
         <li key={benefit.id}>
-          <span>{benefit.name}</span>
+          <span>
+            {benefit.name}
+            <small className="credencial-mesa">{benefit.station?.trim() || t("evento.credencial.sinMesa")}</small>
+          </span>
           <Chip estado={CHIP[benefit.state]}>
             {benefit.redeemed && <Check />}
             {t(`evento.beneficio.${benefit.state}`)}
