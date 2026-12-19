@@ -40,6 +40,8 @@ export async function POST(request: Request): Promise<Response> {
   switch (result.kind) {
     case "invalid":
       return fail(result.errors.name !== undefined ? "invalid_name" : "invalid_email", 400);
+    case "revoked":
+      return fail("revoked", 409);
     case "no_free_ticket":
       return fail("no_free_ticket", 409);
     case "failed": {

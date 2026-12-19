@@ -50,7 +50,7 @@ export async function resendCredentialLinks(event: EventRecord, size: number = R
   // Sin servicio de correo nada sale: al primer "not_configured" el resto cuenta como no mandado, sin más vueltas.
   let sinServicio = false;
   for (const pass of await repo.listPasses(event.id)) {
-    if (pass.status !== "active") continue;
+    if (pass.status !== "active" || pass.revokedAt) continue;
     result.eligible++;
     const key = `${event.id}:${pass.personId}`;
     if ((await resend.blockedFor(key)) > 0) {

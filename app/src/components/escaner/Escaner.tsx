@@ -26,6 +26,7 @@ import {
   STOCK_EXCEEDED,
   SYNC_BATCH_SIZE,
   decideVerdict,
+  isRevoked,
   whoIs,
   type DoorMatch,
   type LocalUsage,
@@ -568,7 +569,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         if (resultado.kind === "ok" && station.kind === "benefit" && snapshot.stock) {
           const usos = await c.usage(snapshot.event.id);
           let propios = 0;
-          for (const [id, uso] of usos) if (uso.redeemed[station.id] && !snapshot.passes.find((p) => p.id === id)?.redeemed[station.id]) propios++;
+          for (const [id, uso] of usos) if (uso.redeemed[station.id] && !isRevoked(station, id) && !snapshot.passes.find((p) => p.id === id)?.redeemed[station.id]) propios++;
           const quedan = Math.max(0, snapshot.stock.left - propios);
           resultado =
             quedan === 0
@@ -581,7 +582,9 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           // contesta a tiempo (o no decide), sigue como sin red: verde, a la cola, y el sync decide después.
           const servidor = resultado.action === "redeem" && enLineaRef.current && !detenidoRef.current ? await consultaCanjeRef.current.preguntar(entrada, postJson) : { kind: "seguir" as const };
           if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
-          if (servidor.kind === "already") {
+          if (servidor.kind === "revoked") {
+            resultado = { kind: "no", reason: "revoked", passId: resultado.passId, name: null, credential: null, team: null, diet: null };
+          } else if (servidor.kind === "already") {
             const { kind: _ok, left: _left, ...resto } = resultado;
             resultado = { ...resto, kind: "already", at: servidor.at };
           } else if (servidor.kind === "sold_out") {
@@ -664,6 +667,11 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       const name = match.name || pass?.name || null;
       const who = whoIs(pass, snapshot.station);
       setPuertaManual(false);
+      if (isRevoked(snapshot.station, match.passId)) {
+        vibrar("no");
+        setVeredicto({ kind: "no", reason: "revoked", passId: match.passId, name: null, ...who });
+        return;
+      }
       if (entro) {
         vibrar("already");
         setVeredicto({ kind: "already", action: "checkin", passId: match.passId, name, at: entro, ...who });

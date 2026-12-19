@@ -73,7 +73,7 @@ export async function searchDoor(repo: Repo, event: EventRecord, query: string):
 
   const matches: DoorMatch[] = [];
   for (const { pass, person } of passes) {
-    if (pass.status === "pending") continue;
+    if (pass.status === "pending" || pass.revokedAt) continue;
     const byName = normalizeSearch(person.name).includes(needle);
     const byEmail = wantedEmail !== null && emailKey(person.email) === wantedEmail;
     if (!byName && !byEmail) continue;
@@ -95,6 +95,7 @@ export type DoorAddResult =
   | { kind: "added" | "existing"; match: DoorMatch }
   | { kind: "invalid"; errors: FieldErrors }
   | { kind: "no_free_ticket" }
+  | { kind: "revoked" }
   | { kind: "failed"; reason: FailureReason };
 
 export interface DoorAddInput {
@@ -144,5 +145,7 @@ export async function addAtDoor(repo: Repo, event: EventRecord, input: DoorAddIn
     return { kind: "failed", reason: "misconfigured" };
   }
   if (result.kind === "failed") return { kind: "failed", reason: result.reason };
-  return { kind: result.kind === "created" ? "added" : "existing", match: toMatch(result.pass, result.person.name, result.person.email, result.ticketType.name) };
+  const current = await repo.getPass(result.pass.id);
+  if (!current || current.revokedAt) return { kind: "revoked" };
+  return { kind: result.kind === "created" ? "added" : "existing", match: toMatch(current, result.person.name, result.person.email, result.ticketType.name) };
 }

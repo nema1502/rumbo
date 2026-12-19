@@ -177,6 +177,8 @@ export interface Pass {
   /** La cuenta de Stellar de la persona (clave pública), o null si todavía no se creó. */
   account: string | null;
   status: PassStatus;
+  /** Baja local: no altera lo emitido ni la asistencia en la cadena. */
+  revokedAt?: string | null; // Ausente solo antes de la migración 026.
   /** La transacción de register o buy. */
   txHash: string | null;
   /** El número de pase que devolvió el contrato. */
@@ -282,6 +284,20 @@ export interface NewRedemption extends NewCheckIn {
   benefitId: string;
 }
 
+export class RevokedPass extends Error {}
+
+/** Dentro de la transacción de lectura: la baja y el alta de la fila se ordenan por el mismo pase.
+ * En SQLite BEGIN IMMEDIATE ya tomó el turno. El turno termina antes de hablar con la red. */
+export async function lockPassForScan(tx: Db, passId: string, eventId?: string): Promise<"allowed" | "invalid" | "revoked"> {
+  const pass = await tx.one(
+    // La fila completa distingue el esquema 025 sin consultar el catálogo por cada lectura.
+    `SELECT * FROM passes WHERE id = ?${tx.dialect === "postgres" ? " FOR UPDATE" : ""}`,
+    [passId],
+  );
+  if (!pass || (eventId !== undefined && pass.event_id !== eventId)) return "invalid";
+  return !Object.hasOwn(pass, "revoked_at") || pass.revoked_at === null ? "allowed" : "revoked";
+}
+
 /**
  * accepted también devuelve un reintento del mismo clientId, con su estado actual, sin crear otra fila. duplicate
  * trae la hora de lectura del canje no doble que ya tenía ese pase y ese beneficio ("ya canjeado a las...").
@@ -289,7 +305,7 @@ export interface NewRedemption extends NewCheckIn {
 export type RedemptionAdmission =
   | { status: "accepted"; redemption: Redemption }
   | { status: "duplicate"; at: string }
-  | { status: "exhausted" | "invalid" };
+  | { status: "exhausted" | "invalid" | "revoked" };
 
 /**
  * El clientId ya está en un registro de otro pase, de otro evento o de otro beneficio. Con el mismo
@@ -473,6 +489,9 @@ export interface Repo {
   findPass(eventId: string, personId: string): Promise<Pass | null>;
   findPassByAccount(eventId: string, account: string): Promise<Pass | null>;
   listPasses(eventId: string): Promise<Pass[]>;
+  listRevokedPassIds(eventId: string): Promise<string[]>;
+  /** null: la base todavía no tiene la migración 026. */
+  revokePass(eventId: string, passId: string): Promise<boolean | null>;
   /** Los pases del evento con su persona, en una sola consulta (el escáner, la puerta, el panel y los CSV). */
   listPassesWithPerson(eventId: string): Promise<Array<{ pass: Pass; person: Person }>>;
   updatePass(id: string, patch: PassPatch): Promise<Pass>;
@@ -487,14 +506,14 @@ export interface Repo {
 
   // Check-ins (espejo de la cadena)
   /** Registra la entrada, o devuelve la que ya tenía ese clientId. Si el clientId es de otro pase u otro evento, lanza ClientIdTaken. */
-  recordCheckIn(input: NewCheckIn): Promise<CheckIn>;
+  recordCheckIn(input: NewCheckIn, source?: "scan" | "chain"): Promise<CheckIn>;
   listCheckIns(eventId: string): Promise<CheckIn[]>;
   listCheckInsForPass(passId: string): Promise<CheckIn[]>;
   markCheckIn(id: string, mark: SyncMark): Promise<CheckIn>;
 
   // Canjes (espejo de la cadena)
   /** Registra el canje, o devuelve el que ya tenía ese clientId. Si el clientId es de otro pase, evento o beneficio, lanza ClientIdTaken. */
-  recordRedemption(input: NewRedemption): Promise<Redemption>;
+  recordRedemption(input: NewRedemption, source?: "scan" | "chain"): Promise<Redemption>;
   /**
    * Reserva un canje pendiente de forma atómica: mismo pase/beneficio no doble, o sin stock, no insertan.
    * Pase y beneficio deben ser del evento (invalid si no). Cuenta personas, como countRedeemed; null no tiene tope.
@@ -716,6 +735,7 @@ function rowToPass(row: Row): Pass {
     chainNumber: numOrNull(row.chain_number),
     createdAt: str(row.created_at),
     activatedAt: strOrNull(row.activated_at),
+    revokedAt: Object.hasOwn(row, "revoked_at") ? strOrNull(row.revoked_at) : undefined,
     // La hora de entrada la pone la lectura de la puerta: si no se puede leer, vale la de activación.
     checkedInAt: row.checked_in_at === null || row.checked_in_at === undefined ? null : readableOr(row.checked_in_at, row.activated_at ?? row.created_at),
     contactConsent: bool(row.contact_consent),
@@ -1093,6 +1113,28 @@ export class SqlRepo implements Repo {
     return row ? rowToPass(row) : null;
   }
 
+  /** Postgres se migra aparte del despliegue. Consultar la tabla real, sin cachear la ausencia
+   * ni confundir errores de conexión o permisos con un esquema anterior. SQLite migra al abrir. */
+  private async supportsRevocation(): Promise<boolean> {
+    if (this.db.dialect !== "postgres") return true;
+    return Boolean(await this.db.one(
+      "SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid = 'passes'::regclass AND attname = 'revoked_at' AND NOT attisdropped",
+    ));
+  }
+
+  async listRevokedPassIds(eventId: string): Promise<string[]> {
+    if (!await this.supportsRevocation()) return [];
+    return (await this.db.all("SELECT id FROM passes WHERE event_id = ? AND revoked_at IS NOT NULL", [eventId])).map((r) => str(r.id));
+  }
+
+  async revokePass(eventId: string, passId: string): Promise<boolean | null> {
+    if (!await this.supportsRevocation()) return null;
+    return Boolean(await this.db.one(
+      "UPDATE passes SET revoked_at = COALESCE(revoked_at, ?) WHERE event_id = ? AND id = ? AND status != 'pending' RETURNING id",
+      [now(), eventId, passId],
+    ));
+  }
+
   async listPasses(eventId: string): Promise<Pass[]> {
     return (await this.db.all("SELECT * FROM passes WHERE event_id = ? ORDER BY created_at", [eventId])).map(rowToPass);
   }
@@ -1203,12 +1245,22 @@ export class SqlRepo implements Repo {
     return rowToCheckIn(existing);
   }
 
-  async recordCheckIn(input: NewCheckIn): Promise<CheckIn> {
+  async recordCheckIn(input: NewCheckIn, source: "scan" | "chain" = "scan"): Promise<CheckIn> {
+    // El contraste con la cadena recupera historia, no admite una lectura nueva.
+    if (source === "chain") return this.saveCheckIn(input, true);
+    return this.db.transaction(async (tx) => {
+      const access = await lockPassForScan(tx, input.passId);
+      return new SqlRepo(tx).saveCheckIn(input, access === "allowed");
+    });
+  }
+
+  private async saveCheckIn(input: NewCheckIn, allowed: boolean): Promise<CheckIn> {
     const scannedAt = checkedScannedAt(input.scannedAt);
     if (input.clientId) {
       const existing = await this.db.one("SELECT * FROM checkins WHERE client_id = ?", [input.clientId]);
       if (existing) return this.sameCheckIn(existing, input);
     }
+    if (!allowed) throw new RevokedPass();
     const at = now();
     const inserted = await this.db.one(
       "INSERT INTO checkins (id, client_id, event_id, pass_id, scanner_id, scanned_at, received_at, via, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (client_id) DO NOTHING RETURNING *",
@@ -1242,12 +1294,22 @@ export class SqlRepo implements Repo {
     return rowToRedemption(existing);
   }
 
-  async recordRedemption(input: NewRedemption): Promise<Redemption> {
+  async recordRedemption(input: NewRedemption, source: "scan" | "chain" = "scan"): Promise<Redemption> {
+    // El contraste con la cadena recupera historia, no admite una lectura nueva.
+    if (source === "chain") return this.saveRedemption(input, true);
+    return this.db.transaction(async (tx) => {
+      const access = await lockPassForScan(tx, input.passId);
+      return new SqlRepo(tx).saveRedemption(input, access === "allowed");
+    });
+  }
+
+  private async saveRedemption(input: NewRedemption, allowed: boolean): Promise<Redemption> {
     const scannedAt = checkedScannedAt(input.scannedAt);
     if (input.clientId) {
       const existing = await this.db.one("SELECT * FROM redemptions WHERE client_id = ?", [input.clientId]);
       if (existing) return this.sameRedemption(existing, input);
     }
+    if (!allowed) throw new RevokedPass();
     const inserted = await this.insertRedemption(input, scannedAt);
     if (inserted) return rowToRedemption(inserted);
     return this.sameRedemption((await this.db.one("SELECT * FROM redemptions WHERE client_id = ?", [input.clientId as string]))!, input);
@@ -1274,6 +1336,8 @@ export class SqlRepo implements Repo {
     const scannedAt = checkedScannedAt(input.scannedAt);
     return this.db.transaction(async (tx) => {
       const repo = new SqlRepo(tx);
+      // Siempre pase antes que beneficio, como al sincronizar el canje con sus claves foráneas.
+      const access = await lockPassForScan(tx, input.passId, input.eventId);
       // En Postgres el candado vive hasta el commit y es otra sentencia: el INSERT ve lo que confirmó
       // quien tenía la fila antes (READ COMMITTED). También sin tope: dos lecturas del mismo pase no entran.
       // SQLite ya toma el turno de escritura con BEGIN IMMEDIATE en la capa de base.
@@ -1288,9 +1352,8 @@ export class SqlRepo implements Repo {
       };
       const existing = await replay();
       if (existing) return existing;
-      if (!benefit || !await tx.one("SELECT id FROM passes WHERE id = ? AND event_id = ?", [input.passId, input.eventId])) {
-        return { status: "invalid" };
-      }
+      if (!benefit) return { status: "invalid" };
+      if (access !== "allowed") return { status: access };
       const inserted = await repo.insertRedemption(input, scannedAt, true);
       if (inserted) return { status: "accepted", redemption: rowToRedemption(inserted) };
       // Otro beneficio pudo usar el mismo clientId mientras esperábamos: nunca devolver una fila ajena.

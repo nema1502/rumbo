@@ -48,7 +48,7 @@ export const ADMIT_QUIET_MS = 20_000;
  * (`at`, la hora); no se guarda. sold_out: no quedan; no se guarda. seguir: no preguntó o no decidió (sin respuesta,
  * rechazado, un error): como hoy, verde y a la cola, y el sync decide.
  */
-export type RespuestaCanje = { kind: "ok" } | { kind: "already"; at: string } | { kind: "sold_out" } | { kind: "seguir" };
+export type RespuestaCanje = { kind: "revoked" } | { kind: "ok" } | { kind: "already"; at: string } | { kind: "sold_out" } | { kind: "seguir" };
 
 export interface ConsultaDeCanje {
   /** Pregunta por un canje ya armado (el mismo registro que después va a la cola). Nunca rechaza. */
@@ -77,6 +77,7 @@ export function consultaDeCanje({ timeoutMs = ADMIT_TIMEOUT_MS, quietMs = ADMIT_
         }
         const data = reply.status === 200 ? reply.data : null;
         if (!data || data.clientId !== entry.clientId) return { kind: "seguir" };
+        if (data.status === "rejected" && data.revoked) return { kind: "revoked" };
         if (data.status === "noted") return { kind: "ok" };
         if (data.status === "already" && typeof data.at === "string") return { kind: "already", at: data.at };
         if (data.status === "sold_out") return { kind: "sold_out" };

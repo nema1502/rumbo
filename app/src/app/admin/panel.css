@@ -87,7 +87,7 @@
 .pase-entrada { grid-area: entrada; color: var(--tinta-2); font-size: 0.95rem; }
 .pase-estado { grid-area: estado; }
 .pase-canjes { grid-area: canjes; display: flex; flex-wrap: wrap; gap: 6px; }
-.pase-accion { grid-area: accion; }
+.pase-accion { grid-area: accion; display: grid; gap: 6px; max-width: 180px; }
 
 /* La acción principal abajo, fija, con un degradado corto que no tapa el contenido (el informe: Imprimir) */
 .panel-accion {

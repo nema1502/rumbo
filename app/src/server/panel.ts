@@ -275,6 +275,7 @@ export interface PanelPass {
   /** El equipo, si el evento se inscribe por equipos. */
   team: string | null;
   status: PassStatus;
+  revokedAt?: string | null;
   /** Si el pase tiene cuenta en la cadena (y por eso se puede contrastar). */
   onChain: boolean;
   createdAt: string;
@@ -467,6 +468,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
       kind: ticketTypeById.get(pass.ticketTypeId)?.credentialKind ?? "attendee",
       team: teamOf.get(pass.id) ?? null,
       status: pass.status,
+      revokedAt: pass.revokedAt,
       onChain: Boolean(pass.account),
       createdAt: pass.createdAt,
       checkedInAt: pass.checkedInAt,
@@ -919,7 +921,7 @@ async function reconcilePass(pass: Pass, status: PassStatusOnChain, repo: Repo, 
     const real = checkIns.filter((c) => !c.duplicate);
     if (real.length === 0) {
       try {
-        const added = await repo.recordCheckIn({ clientId: `chain:${pass.id}:checkin`, eventId: pass.eventId, passId: pass.id, scannerId: CHAIN_SCANNER_ID });
+        const added = await repo.recordCheckIn({ clientId: `chain:${pass.id}:checkin`, eventId: pass.eventId, passId: pass.id, scannerId: CHAIN_SCANNER_ID }, "chain");
         await repo.markCheckIn(added.id, { synced: true });
         summary.checkInsAdded++;
       } catch (error) {
@@ -952,7 +954,7 @@ async function reconcilePass(pass: Pass, status: PassStatusOnChain, repo: Repo, 
           passId: pass.id,
           benefitId: benefit.id,
           scannerId: CHAIN_SCANNER_ID,
-        });
+        }, "chain");
         await repo.markRedemption(added.id, { synced: true });
         summary.redemptionsAdded++;
       } catch (error) {

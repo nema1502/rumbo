@@ -657,9 +657,27 @@ function SumarCanje({ slug, tipos, onGuardado, onVencida }: { slug: string; tipo
 
 function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; onVencida: () => void }) {
   const t = useT();
+  const [baja, setBaja] = useState<"lista" | "enviando" | "hecha" | "error">("lista");
+
+  async function darDeBaja() {
+    if (!window.confirm(t("panel.pase.confirmarBaja", { nombre: pass.name, codigo: pass.id }))) return;
+    setBaja("enviando");
+    try {
+      const res = await fetch(`/api/admin/${slug}/baja`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ passId: pass.id }),
+      });
+      if (res.status === 401) onVencida();
+      setBaja(res.ok ? "hecha" : "error");
+    } catch {
+      setBaja("error");
+    }
+  }
+
   return (
     <li className="pase-fila">
-      <span className="pase-nombre">{pass.name}</span>
+      <span className="pase-nombre">{pass.name} <small className="apagado">{pass.id}</small></span>
       <span className="pase-entrada">
         {pass.kind === "attendee" ? pass.ticketTypeName : t(kindLabelKey(pass.kind))}
         {pass.team && <span className="apagado chico"> {t("kit.panel.equipo", { nombre: pass.team })}</span>}
@@ -685,8 +703,20 @@ function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; on
         })}
       </span>
       {pass.status !== "pending" && (
-        <span className="pase-accion">
-          <CopiarEnlace passId={pass.id} nombre={pass.name} slug={slug} onVencida={onVencida} />
+        <span className="pase-accion" aria-live="polite">
+          {pass.revokedAt || baja === "hecha" ? (
+            <Chip estado="pendiente">{t("panel.pase.baja")}</Chip>
+          ) : (
+            <>
+              <CopiarEnlace passId={pass.id} nombre={pass.name} slug={slug} onVencida={onVencida} />
+              {pass.revokedAt === null && (
+                <Boton variante="secundario" className="boton-chico" disabled={baja === "enviando"} onClick={() => void darDeBaja()}>
+                  {t("panel.pase.darBaja")}
+                </Boton>
+              )}
+              {baja === "error" && <span role="alert">{t("panel.pase.errorBaja")}</span>}
+            </>
+          )}
         </span>
       )}
     </li>
