@@ -20,6 +20,28 @@ test("la consulta periódica conserva la mesa, solo con la clave correcta", asyn
   assert.equal((await res.json()).benefits[0].station, evento.lunch.station);
 });
 
+test("dos pestañas: liberar la consulta vieja después del canje no deshace la entrada, la entrega ni el cambio de mesa", async () => {
+  const { abrir, guardar, copiaActual } = await import("../src/lib/credencial-local.ts");
+  const datos = new Map();
+  const db = { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, v) };
+  const clave = "c".repeat(22);
+  const local = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  const dispositivo = async () => local;
+  const base = { live: { passId: "AAAAAAAA" }, view: { pass: { id: "AAAAAAAA" } } };
+  const almuerzo = { id: "a", station: "Mesa A", redeemed: false, state: "pendiente" };
+  const b = copiaActual(base, { consulta: 10, checkedIn: false, benefits: [almuerzo] });
+  const entregado = { ...almuerzo, station: "Mesa B", redeemed: true, state: "canjeado" };
+  const a = copiaActual(base, { consulta: 20, checkedIn: true, benefits: [entregado] });
+  const id = await guardar(db, a, clave, dispositivo);
+  await guardar(db, b, clave, dispositivo);
+  const leer = async () => (await abrir(db, new URL(`https://rumbo.test/p/guardada#${id}`), dispositivo)).view;
+  assert.deepEqual(await leer(), a.view);
+  // Una consulta más nueva de la base puede corregir la mesa aunque aún no refleje lo confirmado en la cadena.
+  const c = copiaActual(base, { consulta: 30, checkedIn: false, benefits: [{ ...almuerzo, station: "Mesa C" }] });
+  await guardar(db, c, clave, dispositivo);
+  assert.deepEqual(await leer(), { ...a.view, benefits: [{ ...entregado, station: "Mesa C" }] });
+});
+
 test("una escritura inicial lenta no pisa la mesa y el canje de la última consulta", async () => {
   const { abrir, guardar, copiaActual } = await import("../src/lib/credencial-local.ts");
   const datos = new Map();
@@ -52,8 +74,8 @@ test("la copia se abre por pase y clave exactos o por su acceso local, nunca por
   const datos = new Map();
   const db = { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, v) };
   const key = "a".repeat(22);
-  const ana = { live: { passId: "AAAAAAAA" }, name: "Ana" };
-  const beto = { live: { passId: "BBBBBBBB" }, name: "Beto" };
+  const ana = { live: { passId: "AAAAAAAA" }, view: { name: "Ana", checkedIn: false, benefits: [] } };
+  const beto = { live: { passId: "BBBBBBBB" }, view: { name: "Beto", checkedIn: false, benefits: [] } };
   const generar = () => crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   const local = await generar();
   const dispositivo = async () => local;

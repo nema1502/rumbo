@@ -4,7 +4,8 @@
 // mañana ve que ya entró y que el desayuno ya está canjeado. Pide con fuente=base: lee solo la base, nunca la
 // cadena. Sin señal queda lo último que mostró, sin avisos.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { mergeCredentialStatus, type CredentialStatus } from "@/components/credencial/al-dia.ts";
+import type { CredentialStatus } from "@/components/credencial/al-dia.ts";
+import { combinarEstado, type EstadoConsultado } from "@/lib/credencial-local.ts";
 import { Chip, type EstadoChip } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { BenefitState } from "@/server/evento/credencial.ts";
@@ -21,7 +22,7 @@ const CHIP: Record<BenefitState, EstadoChip> = {
   entregado: "listo",
 };
 
-const AlDia = createContext<CredentialStatus>({ checkedIn: false, benefits: [] });
+const AlDia = createContext<EstadoConsultado>({ checkedIn: false, benefits: [] });
 
 export function useEstadoCredencial() {
   return useContext(AlDia);
@@ -37,26 +38,20 @@ function Check() {
 
 /** Guarda el estado de la credencial y lo pide de nuevo; sin clave (accessKey vacía) no pide nada. */
 export function CredencialAlDia({ passId, accessKey, initial, children }: { passId: string; accessKey: string; initial: CredentialStatus; children: ReactNode }) {
-  const [estado, setEstado] = useState<CredentialStatus>(initial);
+  const [estado, setEstado] = useState<EstadoConsultado>(() => ({ ...initial, consulta: performance.timeOrigin }));
   const ocupado = useRef(false);
 
   const traer = useCallback(async () => {
     if (!accessKey || ocupado.current) return;
     ocupado.current = true;
     try {
+      // El inicio del pedido, comparable entre pestañas, no el momento en que terminó la descarga.
+      const consulta = performance.timeOrigin + performance.now();
       const res = await fetch(`/api/pase/${encodeURIComponent(passId)}?k=${encodeURIComponent(accessKey)}&fuente=base`, { cache: "no-store" });
       if (!res.ok) return;
       const data = (await res.json()) as CredentialStatus;
       if (Array.isArray(data.benefits)) {
-        setEstado((antes) => {
-          const junto = mergeCredentialStatus(antes, data);
-          // La cadena puede haber confirmado el canje antes que la base, pero la mesa sí puede cambiar.
-          const benefits = junto.benefits.map((b, i) => {
-            const nuevo = data.benefits[i];
-            return nuevo && nuevo.station !== b.station ? { ...b, station: nuevo.station } : b;
-          });
-          return { ...junto, benefits };
-        });
+        setEstado((antes) => ({ ...combinarEstado(antes, data), consulta }));
       }
     } catch {
       /* sin conexión: queda lo último, y se reintenta en el próximo ciclo */

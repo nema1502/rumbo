@@ -1,3 +1,4 @@
+import { mergeCredentialStatus, type CredentialStatus } from "../components/credencial/al-dia.ts";
 import type { Lang } from "../i18n/types.ts";
 import type { CredentialView } from "../server/evento/credencial.ts";
 import { base64urlToBytes, bytesToBase64url, isValidPassId } from "./qr-codec.ts";
@@ -10,7 +11,10 @@ export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" |
   team?: string | null;
 };
 
+export type EstadoConsultado = CredentialStatus & { consulta?: number };
+
 export interface Copia {
+  consulta?: number;
   live: CredentialView["live"];
   view: DatosCredencial;
   evento: string;
@@ -46,23 +50,51 @@ async function claveLocal(): Promise<CryptoKey> {
   });
 }
 
+// Una entrada o entrega confirmada no se deshace. Los demás datos (mesa, nombre,
+// lista de beneficios) sí pueden cambiar: se toman de la consulta más reciente.
+export function combinarEstado(antes: CredentialStatus, nuevo: CredentialStatus): CredentialStatus {
+  const junto = mergeCredentialStatus(antes, nuevo);
+  const benefits = junto.benefits.map((b, i) => {
+    const actual = nuevo.benefits[i];
+    return actual && actual !== b ? { ...actual, redeemed: b.redeemed, state: b.state } : b;
+  });
+  return { ...junto, benefits };
+}
+
 // El mismo estado combinado que se ve en la tarjeta, nunca la respuesta completa de la API.
-export function copiaActual(copia: Copia, { benefits, checkedIn }: Pick<DatosCredencial, "benefits" | "checkedIn">): Copia {
-  return { ...copia, view: { ...copia.view, benefits, checkedIn } };
+export function copiaActual(copia: Copia, { benefits, checkedIn, consulta }: EstadoConsultado): Copia {
+  return { ...copia, consulta, view: { ...copia.view, benefits, checkedIn } };
+}
+
+function combinarCopias(previa: Copia, entrante: Copia): Copia {
+  if (previa.live.passId !== entrante.live.passId) throw new Error("pass");
+  const [antes, nueva] = (previa.consulta ?? 0) > (entrante.consulta ?? 0) ? [entrante, previa] : [previa, entrante];
+  const estado = combinarEstado(antes.view, nueva.view);
+  return copiaActual(nueva, { ...estado, consulta: nueva.consulta });
 }
 
 export async function guardar(db: Almacen, copia: Copia, key: string, dispositivo = claveLocal, vigente = () => true) {
   const entrada = await indice(copia.live.passId, key);
-  const id = db.getItem(entrada) ?? crypto.randomUUID();
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const algoritmo = { name: "AES-GCM", iv, additionalData: new TextEncoder().encode(id) };
-  const datos = new TextEncoder().encode(JSON.stringify(copia));
-  const cifrado = await crypto.subtle.encrypt(algoritmo, await dispositivo(), datos);
-  // La consulta siguiente puede haber llegado mientras IndexedDB y el cifrado estaban en curso.
-  if (!vigente()) return;
-  db.setItem(PREFIJO + id, JSON.stringify({ iv: bytesToBase64url(iv), datos: bytesToBase64url(new Uint8Array(cifrado)) }));
-  db.setItem(entrada, id);
-  return id;
+  const clave = await dispositivo();
+  while (vigente()) {
+    const existente = db.getItem(entrada);
+    const id = existente ?? crypto.randomUUID();
+    const registro = db.getItem(PREFIJO + id);
+    // Leer dentro del mismo turno de escritura: la respuesta de otra pestaña puede haber llegado antes.
+    // Si el navegador perdió la clave de IndexedDB, regenerar desde la vista autenticada.
+    const previa = registro ? await descifrar(registro, id, clave).catch(() => null) : null;
+    const actual = previa ? combinarCopias(previa, copia) : copia;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const algoritmo = { name: "AES-GCM", iv, additionalData: new TextEncoder().encode(id) };
+    const datos = new TextEncoder().encode(JSON.stringify(actual));
+    const cifrado = await crypto.subtle.encrypt(algoritmo, clave, datos);
+    if (!vigente()) return;
+    // Sin Web Locks, volver a combinar si otra pestaña escribió durante el cifrado.
+    if (db.getItem(entrada) !== existente || db.getItem(PREFIJO + id) !== registro) continue;
+    db.setItem(PREFIJO + id, JSON.stringify({ iv: bytesToBase64url(iv), datos: bytesToBase64url(new Uint8Array(cifrado)) }));
+    db.setItem(entrada, id);
+    return id;
+  }
 }
 
 export async function abrir(db: Almacen, url: URL, dispositivo = claveLocal): Promise<Copia | null> {
@@ -79,10 +111,14 @@ export async function abrir(db: Almacen, url: URL, dispositivo = claveLocal): Pr
   if (!id || !ID.test(id)) return null;
   const registro = db.getItem(PREFIJO + id);
   if (!registro) return null;
-  const { iv, datos } = JSON.parse(registro);
-  const algoritmo = { name: "AES-GCM", iv: base64urlToBytes(iv).slice(), additionalData: new TextEncoder().encode(id) };
-  const claro = await crypto.subtle.decrypt(algoritmo, await dispositivo(), base64urlToBytes(datos).slice());
-  const copia = JSON.parse(new TextDecoder().decode(claro)) as Copia;
+  const copia = await descifrar(registro, id, await dispositivo());
   if (!copia || (passId !== "guardada" && copia.live.passId !== passId)) return null;
   return copia;
+}
+
+async function descifrar(registro: string, id: string, clave: CryptoKey): Promise<Copia> {
+  const { iv, datos } = JSON.parse(registro);
+  const algoritmo = { name: "AES-GCM", iv: base64urlToBytes(iv).slice(), additionalData: new TextEncoder().encode(id) };
+  const claro = await crypto.subtle.decrypt(algoritmo, clave, base64urlToBytes(datos).slice());
+  return JSON.parse(new TextDecoder().decode(claro));
 }
