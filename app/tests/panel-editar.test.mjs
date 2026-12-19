@@ -1,7 +1,7 @@
 // El panel edita un evento publicado sin tocar el contrato ni salir a la red.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { entornoDePrueba } from "./lib/entorno.mjs";
+import { entornoDePrueba, MOTOR } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 const { NextRequest } = await import("next/server");
@@ -10,6 +10,11 @@ const { getOrCreateOrganizerKey, getPanelState } = await import("../src/server/p
 const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
 const { PATCH } = await import("../src/app/api/admin/[slug]/route.ts");
 const repo = getRepo();
+
+// SQLite conserva el texto con desfase. En ambos motores Postgres, timestamptz vuelve en UTC.
+function storedTime(iso) {
+  return MOTOR === "sqlite" ? iso : new Date(iso).toISOString();
+}
 
 async function setup(name, endsAt = null) {
   const draft = await createEventFromTemplate(repo, { name, template: "meetup", lang: "es", startsAtLocal: "2027-02-01T09:00", place: "Sucre", organizerName: "GDG" });
@@ -48,14 +53,20 @@ test("avisa antes de mover el vencimiento y solo acepta el que se mostró", asyn
   assert.equal((await save({ ...changes, confirmExpiry })).status, 200);
   assert.equal((await save({ name: "Pestaña vieja" })).status, 409);
   const updated = await repo.getEventById(event.id);
-  assert.deepEqual(updated, { ...event, name: "Otro", description: "Nueva", place: "La Paz", venue: "Aula 1", startsAt: "2027-02-02T10:00:00-04:00", endsAt: "2027-02-02T17:00:00-04:00" });
+  assert.deepEqual(updated, {
+    ...event, name: "Otro", description: "Nueva", place: "La Paz", venue: "Aula 1",
+    startsAt: storedTime("2027-02-02T10:00:00-04:00"), endsAt: storedTime("2027-02-02T17:00:00-04:00"),
+  });
+  const { edit: reopened } = await getPanelState(updated);
+  assert.equal(reopened.startsAtLocal, changes.startsAtLocal);
+  assert.equal(reopened.endsAtLocal, changes.endsAtLocal);
   assert.deepEqual(await repo.listTicketTypes(event.id), types);
 });
 
 test("mover solo el inicio conserva el final exacto y no pide confirmar si el vencimiento es el mismo", async () => {
   const { event, save } = await setup("Cambio de inicio", "2027-02-01T17:00:30-04:00");
   assert.equal((await save({ startsAtLocal: "2027-02-01T10:00" })).status, 200);
-  assert.deepEqual(await repo.getEventById(event.id), { ...event, startsAt: "2027-02-01T10:00:00-04:00" });
+  assert.deepEqual(await repo.getEventById(event.id), { ...event, startsAt: storedTime("2027-02-01T10:00:00-04:00") });
 });
 
 test("sin cambio de vencimiento guarda sin aviso", async () => {
