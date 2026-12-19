@@ -18,6 +18,7 @@ import type { PanelVia } from "@/server/panel-sesion.ts";
 import { BotonCopiar } from "./BotonCopiar.tsx";
 import { CerrarSesion } from "./CerrarSesion.tsx";
 import { CompartirPanel } from "./CompartirPanel.tsx";
+import { EditarEvento } from "./EditarEvento.tsx";
 import { EnlaceDelEvento } from "./EnlaceDelEvento.tsx";
 import { Contador } from "./Contador.tsx";
 import { TuEquipo } from "./TuEquipo.tsx";
@@ -222,6 +223,7 @@ export function PanelCliente({
 
       {/* El enlace para compartir, siempre a mano: para la dueña, quien coorganiza y quien entra con la clave. */}
       <EnlaceDelEvento slug={slug} className="panel-enlace-evento" />
+      <EditarEvento state={state} refetch={refetch} />
 
       {/* "Ya recibe inscripciones" no vale para un evento que entra solo por lista: ese lleva su propia línea. */}
       {publicado && !state.listOnly && <Aviso tono="listo">{t("kit.armar.publicado")}</Aviso>}

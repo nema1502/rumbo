@@ -257,6 +257,11 @@ test("si un contrato falla al publicar, lo ya creado queda guardado y el siguien
   assert.equal(segundo.deployed, (await repo.listTicketTypes(event.id)).length - 2);
 });
 
+test("si faltan los datos de quien organiza y la fecha es inválida, se pide primero quién organiza", () => {
+  const input = datos("meetup", { organizerName: "  ", startsAtLocal: "mañana" });
+  assert.throws(() => plantillas.checkTemplateInput(input), { name: "TemplateInputError", field: "organizer" });
+});
+
 test("los datos del formulario se validan y la hora se arma con el desfase de la zona", async () => {
   for (const [campo, malo] of [["name", { name: "ab" }], ["place", { place: "  " }], ["organizer", { organizerName: "" }], ["date", { startsAtLocal: "mañana" }], ["capacity", { capacity: 5000 }]]) {
     await assert.rejects(() => createEventFromTemplate(repo, datos("meetup", malo)), (e) => e.name === "TemplateInputError" && e.field === campo, campo);

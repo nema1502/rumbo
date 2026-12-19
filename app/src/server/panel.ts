@@ -3,6 +3,7 @@
 // que salen del espejo en la base y el contraste con la cadena (status, attendees e info del contrato).
 // No importa nada de Next, así los scripts también lo pueden usar; lo que depende del pedido HTTP
 // (la cookie, las respuestas) está en panel-sesion.ts. Las tablas propias están en migrations/003-panel.sql.
+import { eventEditForm } from "./editar-evento.ts";
 import { teamCode } from "./evento/equipo.ts";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { translate, type Lang } from "../i18n/index.ts";
@@ -342,6 +343,7 @@ export interface PanelTicketTypeRow {
 }
 
 export interface PanelState {
+  edit: ReturnType<typeof eventEditForm>;
   generatedAt: string;
   event: PanelEvent;
   counters: PanelCounters;
@@ -583,6 +585,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   const state: PanelState = {
     generatedAt: now(),
     event: toPanelEvent(event),
+    edit: eventEditForm(event),
     counters: {
       issued: issuedPasses.length,
       pending: panelPasses.length - issuedPasses.length,

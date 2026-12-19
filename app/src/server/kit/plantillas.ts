@@ -437,10 +437,7 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
   const spec = TEMPLATES[input.template];
   const lang = input.lang;
   const timezone = input.timezone ?? "America/La_Paz";
-  const name = (input.name ?? "").trim() || translate(lang, spec.nameKey);
-  if (name.length < 3 || name.length > 80) throw new TemplateInputError("name");
-  const place = input.place.trim();
-  if (!place || place.length > 80) throw new TemplateInputError("place");
+  const { name, place } = checkEventBasics(input.name?.trim() || translate(lang, spec.nameKey), input.place);
   const organizerName = input.organizerName.trim();
   if (!organizerName || organizerName.length > 80) throw new TemplateInputError("organizer");
   const startsAt = localToIso(input.startsAtLocal, timezone);
@@ -452,6 +449,15 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
   const endLocal = addHours(input.startsAtLocal, (spec.days - 1) * 24 + spec.hours);
   const endsAt = localToIso(endLocal, timezone);
   return { spec, lang, timezone, name, place, organizerName, startsAt, endsAt, capacity };
+}
+
+/** Datos comunes a la creación con plantilla y a la edición desde el panel. */
+export function checkEventBasics(rawName: string, rawPlace: string) {
+  const name = rawName.trim();
+  if (name.length < 3 || name.length > 80) throw new TemplateInputError("name");
+  const place = rawPlace.trim();
+  if (!place || place.length > 80) throw new TemplateInputError("place");
+  return { name, place };
 }
 
 function addHours(local: string, hours: number): string {

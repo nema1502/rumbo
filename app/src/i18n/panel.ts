@@ -5,6 +5,12 @@ import type { AreaDictionary } from "./types.ts";
 export const panel = {
   es: {
     "panel.titulo": "Panel de quien organiza",
+    "panel.editar": "Editar el evento",
+    "panel.editar.descripcion": "Descripción",
+    "panel.editar.zona": "Horarios en la zona del evento: {zona}.",
+    "panel.editar.vence": "Si guardás este cambio, los códigos de puesto vencerán el {fecha} ({zona}).",
+    "panel.editar.confirmar": "Confirmar y guardar",
+    "panel.editar.cambiado": "Alguien cambió el evento. Cancelá y volvé a abrir el formulario para revisar los cambios.",
     "panel.bajada": "Los números se actualizan solos cada cinco segundos.",
     "panel.enVivo": "En vivo",
     "panel.actualizado": "Actualizado a las {hora}",
@@ -301,6 +307,12 @@ export const panel = {
   },
   en: {
     "panel.titulo": "Organizer panel",
+    "panel.editar": "Edit the event",
+    "panel.editar.descripcion": "Description",
+    "panel.editar.zona": "Times are in the event’s time zone: {zona}.",
+    "panel.editar.vence": "If you save this change, station codes will expire on {fecha} ({zona}).",
+    "panel.editar.confirmar": "Confirm and save",
+    "panel.editar.cambiado": "Someone changed the event. Cancel and reopen the form to review the changes.",
     "panel.bajada": "The numbers refresh on their own every five seconds.",
     "panel.enVivo": "Live",
     "panel.actualizado": "Updated at {hora}",
