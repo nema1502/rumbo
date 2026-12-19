@@ -3,19 +3,14 @@
    notebook de 1440x900. Tapa la cabecera y el pie de la app para ocupar toda la pantalla. Prefijo viv-. */
 
 .vivo {
-  --papel: #0b1626; --tarjeta: #13223a; --tinta: #f4efe6; --tinta-2: #c9c2b5; --apagado: #98a2b3;
-  --linea: rgba(244, 239, 230, 0.14); --acento: #ff7a45; --verde: #2fbfa6; --amarillo: #f5c451; --alerta: #ff8a7a;
   --viv-gap: clamp(12px, 2.6vh, 36px);
   position: fixed; inset: 0; z-index: 100; overflow-y: auto; overflow-x: hidden;
   display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: var(--viv-gap);
   padding: clamp(14px, 3.2vh, 44px) clamp(16px, 3vw, 64px);
   color: var(--tinta); color-scheme: dark;
-  background:
-    radial-gradient(1100px 600px at 90% -10%, rgba(255, 122, 69, 0.18), transparent 60%),
-    radial-gradient(900px 520px at -10% 40%, rgba(47, 191, 166, 0.12), transparent 60%),
-    var(--papel);
+  background: var(--papel);
 }
-.vivo :focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; border-radius: 8px; }
+.vivo :focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; border-radius: 8px; }
 
 /* La cabecera: la marca, el evento y el estado */
 .viv-cabecera { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: clamp(12px, 2vw, 40px); align-items: center; }
@@ -26,9 +21,9 @@
 .viv-estado { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 16px; }
 
 .viv-chip { display: inline-flex; align-items: center; gap: 10px; padding: 0.35em 0.9em; border-radius: 999px; font-weight: 700; font-size: clamp(0.95rem, 2.2vh, 1.5rem); line-height: 1.2; white-space: nowrap; text-decoration: none; }
-.viv-chip-vivo { background: rgba(47, 191, 166, 0.16); color: var(--verde); }
-.viv-chip-alerta { background: rgba(255, 138, 122, 0.16); color: var(--alerta); }
-.viv-chip-ganado { background: rgba(245, 196, 81, 0.22); color: var(--amarillo); }
+.viv-chip-vivo { background: var(--verde-suave); color: var(--verde); }
+.viv-chip-alerta { background: var(--alerta-suave); color: var(--alerta); }
+.viv-chip-ganado { background: var(--amarillo-suave); color: var(--amarillo); }
 .viv-punto { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--verde); animation: viv-late 1.6s ease-in-out infinite; }
 @keyframes viv-late { 50% { opacity: 0.35; transform: scale(0.8); } }
 .viv-enlace { color: var(--tinta-2); font-weight: 600; text-decoration: none; font-size: clamp(0.95rem, 2vh, 1.3rem); padding: 8px 6px; min-height: 44px; display: inline-flex; align-items: center; }
@@ -63,7 +58,7 @@
 .viv-ranking li { box-sizing: border-box; height: var(--viv-fila); display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: clamp(10px, 1.4vw, 28px); border-top: 1px solid var(--linea); font-size: clamp(1.1rem, 2.9vh, 2.3rem); }
 .viv-ranking li:first-child { border-top: 0; }
 .viv-puesto { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--linea); font-family: var(--display); font-weight: 800; font-size: 0.8em; font-variant-numeric: tabular-nums; }
-.viv-ranking li:first-child .viv-puesto { background: var(--amarillo); color: #0f1c2e; }
+.viv-ranking li:first-child .viv-puesto { background: var(--amarillo); color: var(--sobre-color); }
 .viv-nombre { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viv-completo .viv-nombre { color: var(--amarillo); }
 .viv-avance { display: inline-flex; gap: 0.28em; }
@@ -80,9 +75,9 @@
 .viv-sorteo-texto { font-size: clamp(1.15rem, 2.8vh, 2.1rem); font-weight: 600; line-height: 1.2; }
 .viv-boton {
   display: inline-flex; align-items: center; justify-content: center; min-height: clamp(52px, 6.4vh, 76px); padding: 0 clamp(20px, 2vw, 40px); border-radius: 999px;
-  background: var(--acento); color: #0f1c2e; font-weight: 700; font-size: clamp(1rem, 2.4vh, 1.5rem); text-decoration: none;
+  background: var(--acento); color: var(--sobre-color); font-weight: 700; font-size: clamp(1rem, 2.4vh, 1.5rem); text-decoration: none;
 }
-.viv-boton:hover { filter: brightness(1.06); }
+.viv-boton:hover { background: var(--acento-hover); }
 
 .viv-actualiza { text-align: center; color: var(--apagado); font-size: clamp(0.85rem, 1.8vh, 1.2rem); }
 
@@ -109,7 +104,7 @@
 
 /* El sorteo: la opción de incluir a todas las credenciales, la lista congelada con su huella, y el botón que congela */
 button.viv-boton { border: 0; cursor: pointer; font-family: inherit; }
-.viv-boton:disabled, .viv-enlace-boton:disabled { opacity: 0.6; cursor: wait; }
+.viv-boton:disabled, .viv-enlace-boton:disabled { background: var(--linea); color: var(--tinta-2); cursor: wait; }
 .viv-enlace-boton { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
 .viv-opcion { display: inline-flex; align-items: center; gap: 10px; font-size: clamp(0.95rem, 2vh, 1.3rem); color: var(--tinta-2); cursor: pointer; }
 .viv-opcion input { width: 1.2em; height: 1.2em; accent-color: var(--acento); }
@@ -121,8 +116,8 @@ button.viv-boton { border: 0; cursor: pointer; font-family: inherit; }
 
 /* El enlace del proyector, solo para quien organiza: un diálogo sobre la pantalla, que no mueve la grilla ni queda a la vista */
 .viv-dialogo { border: 1px solid var(--linea); border-radius: 24px; padding: 0; background: var(--tarjeta); color: var(--tinta); max-width: min(92vw, 56rem); }
-.viv-dialogo::backdrop { background: rgba(5, 12, 24, 0.72); }
+.viv-dialogo::backdrop { background: var(--proyector-velo); }
 .viv-dialogo-caja { display: grid; gap: 14px; padding: clamp(18px, 3vh, 32px) clamp(20px, 3vw, 40px); font-size: clamp(0.95rem, 2vh, 1.25rem); color: var(--tinta-2); }
 .viv-dialogo-caja h2 { font-size: clamp(1.3rem, 3.2vh, 2rem); color: var(--tinta); }
-.viv-proyector-enlace { overflow-wrap: anywhere; padding: 10px 14px; border-radius: 12px; background: rgba(244, 239, 230, 0.06); }
+.viv-proyector-enlace { overflow-wrap: anywhere; padding: 10px 14px; border-radius: 12px; background: var(--proyector-enlace); }
 .viv-proyector-enlace code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--tinta); }

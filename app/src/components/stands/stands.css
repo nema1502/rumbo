@@ -3,7 +3,7 @@
    estados siempre con palabra y color. Las clases llevan los prefijos ruta-, stand-, contacto- y admin-. */
 
 /* El logo del auspiciante, o su inicial */
-.stand-logo { width: 36px; height: 36px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid var(--linea); flex: none; }
+.stand-logo { width: 36px; height: 36px; border-radius: 10px; object-fit: contain; background: var(--fondo-logo); border: 1px solid var(--linea); flex: none; }
 .stand-logo-inicial {
   display: inline-grid; place-items: center; border: 0; background: var(--acento-suave); color: var(--acento-chip);
   font-family: var(--display); font-weight: 800; font-size: 1.1rem;
@@ -39,7 +39,7 @@
   position: fixed; z-index: 30; left: 50%; bottom: 0; transform: translateX(-50%); width: min(560px, 100%);
   display: grid; gap: 12px; padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
   background: var(--tarjeta); border: 1px solid var(--linea); border-bottom: 0; border-radius: 24px 24px 0 0;
-  box-shadow: 0 -18px 50px -20px rgba(15, 28, 46, 0.6); animation: ruta-sube 0.25s var(--suave);
+  box-shadow: var(--sombra-ruta); animation: ruta-sube 0.25s var(--suave);
 }
 .ruta-pregunta h2 { font-size: clamp(1.25rem, 4.6vw, 1.6rem); }
 .ruta-pregunta p { color: var(--tinta-2); }

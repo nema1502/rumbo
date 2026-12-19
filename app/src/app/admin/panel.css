@@ -173,11 +173,7 @@
 
 /* Impreso: en blanco y negro, sin la cabecera ni los botones, con el pie de Rumbo */
 @media print {
-  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
-    --papel: #fff; --tarjeta: #fff; --tinta: #000; --tinta-2: #222; --apagado: #444; --linea: #bbb;
-    --verde: #1a5c50; --acento: #333; --amarillo: #777;
-    color-scheme: light;
-  }
+  .barra > span { background: var(--tinta-2); }
   body { font-size: 12pt; }
   body::before, .cabecera, .pie, .no-imprimir { display: none !important; }
   .principal { padding: 0; }

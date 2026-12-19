@@ -9,12 +9,12 @@ import { esEscaner } from "@/components/escaner/ruta.ts";
 export function LogoRumbo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true" {...props}>
-      <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" strokeWidth="3" opacity=".5" />
+      <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" strokeWidth="4" opacity=".75" />
       <g transform="rotate(35 32 32)">
-        <path d="M32 4 L41 32 L32 28 L23 32 Z" fill="#E8541E" />
+        <path d="M32 4 L41 32 L32 28 L23 32 Z" fill="var(--marca-punta)" />
         <path d="M32 60 L23 32 L32 36 L41 32 Z" fill="currentColor" opacity=".85" />
       </g>
-      <circle cx="32" cy="32" r="4" fill="currentColor" />
+      <circle cx="32" cy="32" r="4" fill="none" stroke="currentColor" strokeWidth="3" />
     </svg>
   );
 }

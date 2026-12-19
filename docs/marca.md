@@ -16,56 +16,60 @@ Una brújula: un anillo fino, una aguja con la punta naranja girada 35 grados y 
 
 No se estira, no se gira a otro ángulo, no cambia el naranja de la punta y no se le agregan sombras.
 
-## La paleta
+La punta usa `--marca-punta` (#E8541E) incluso de noche. El anillo de 4 unidades en 64 y el eje hueco separan las dos mitades a 32 px. `app/src/components/Marca.tsx` dibuja el símbolo y deja el nombre como texto; el ícono reducido de `app/src/app/icon.svg` coincide con `site/assets/mark.svg`.
 
-Dos temas, con los contrastes medidos. Los pares que se usan para texto cumplen 4,5 a 1 o más; el naranja del acento se usa como fondo de botón con texto de tinta, o como texto en su versión oscura.
+## La paleta de la app
 
-### Tema día
+La fuente es `app/src/app/globals.css`. Usá `var(--nombre)` en cada pantalla. El tema sigue al sistema salvo elección manual. Los fondos son sólidos: el contraste de una etiqueta no depende de dónde se apoye. Se reservan transparencias para sombras y velos.
 
-| Uso | Nombre | Valor | Contraste sobre papel |
-|---|---|---|---|
-| Fondo | papel | `#F7F2E8` | |
-| Tarjeta | tarjeta | `#FFFFFF` | |
-| Texto | tinta | `#0F1C2E` | 15,3 |
-| Texto secundario | tinta 2 | `#3D4B5F` | 7,9 |
-| Texto terciario | apagado | `#5B6675` | 5,2 |
-| Acento (fondos de botón, aguja, detalles) | naranja | `#E8541E` | 3,3 (solo para texto grande o fondos) |
-| Acento como texto | naranja oscuro | `#C2410C` | 4,6 |
-| Acento en chips y etiquetas (texto chico sobre naranja suave) | naranja chip | `#B43A0A` | 4,6 sobre el naranja suave, 5,1 sobre blanco |
-| Canjeado, listo | verde | `#0B7A68` | 4,7 |
-| Verde en chips y etiquetas (texto chico sobre verde suave) | verde chip | `#0A7060` | 4,6 sobre el verde suave, 5,1 sobre blanco |
-| Resalte | amarillo | `#F5C451` | 10,5 con tinta encima |
+Contraste WCAG en sRGB: (luminancia más alta + 0,05) / (más baja + 0,05), redondeado acá a dos decimales. Desde `app`, `node --test tests/marca.test.mjs` comprueba sin redondear los mínimos de 4,5:1 para texto y 3:1 para bordes de control y foco. La línea de separación es decorativa, no identifica campos.
 
-### Tema noche
+| Superficie | Día | Noche |
+|---|---|---|
+| `papel` | #F7F2E8 | #0B1626 |
+| `tarjeta` | #FFFFFF | #13223A |
+| `linea` | #DCE1E6 | #33435A |
 
-| Uso | Nombre | Valor | Contraste sobre fondo |
-|---|---|---|---|
-| Fondo | noche | `#0B1626` | |
-| Tarjeta | tarjeta | `#13223A` | |
-| Texto | crema | `#F4EFE6` | 15,9 |
-| Texto secundario | crema 2 | `#C9C2B5` | 10,3 |
-| Texto terciario | apagado | `#98A2B3` | 7,1 |
-| Acento, también como texto | naranja claro | `#FF7A45` | 7,0 |
-| Canjeado, listo | verde claro | `#2FBFA6` | 7,9 |
-| Resalte | amarillo | `#F5C451` | |
+| Uso | Día | Sobre papel / tarjeta | Noche | Sobre papel / tarjeta |
+|---|---|---|---|---|
+| `tinta` | #0F1C2E | 15,35 / 17,13 | #F4EFE6 | 15,85 / 13,92 |
+| `tinta-2` | #35455A | 8,75 / 9,77 | #C9C2B5 | 10,26 / 9,01 |
+| `apagado` | #505E71 | 5,92 / 6,60 | #ACB8C9 | 9,04 / 7,93 |
+| `acento-texto` | #AC390B | 5,63 / 6,28 | #FF9567 | 8,42 / 7,40 |
+| `verde` | #086958 | 5,93 / 6,62 | #48D4B9 | 9,85 / 8,65 |
+| `alerta` | #A51D17 | 6,75 / 7,53 | #FF9A8C | 8,86 / 7,78 |
+| `control` | #69788B | 4,04 / 4,51 | #8496AF | 6,02 / 5,28 |
+| `foco` | #A23609 | 6,13 / 6,85 | #FFAB83 | 9,86 / 8,66 |
 
-### La regla del texto sobre color
+### Texto sobre color
 
-| Fondo | Texto |
-|---|---|
-| Naranja (botón principal) | Tinta `#0F1C2E`, en los dos temas (4,7 y 6,6) |
-| Verde | Nunca texto encima: el verde es texto o punto, sobre papel o noche |
-| Amarillo | Tinta `#0F1C2E` |
-| Tinta (bloque oscuro en tema día) | Papel `#F7F2E8`, y el naranja `#E8541E` para la frase fuerte (4,7) |
+`--sobre-color` es tinta fija #0F1C2E, no el texto claro nocturno. El verde de la interfaz es texto o punto, no fondo para texto corriente. Los estados siempre llevan palabra y color.
 
-## Los estados
+| Texto / fondo | Día | Noche |
+|---|---|---|
+| `sobre-color` / `acento` | #E8541E de fondo · 4,66 | #FF7A45 de fondo · 6,63 |
+| `sobre-color` / `acento-hover` | #F36B34 de fondo · 5,68 | #FF9265 de fondo · 7,79 |
+| `sobre-color` / `amarillo` | #F5C451 de fondo · 10,52 | Igual |
+| Pendiente: `acento-chip` / `acento-suave` | #923009 / #FFE5D7 · 6,58 | #FFAB83 / #492C29 · 6,81 |
+| Listo o canjeado: `verde-chip` / `verde-suave` | #075C50 / #D8F2E9 · 6,70 | #68E3C8 / #103B3C · 7,83 |
+| Ganado: `tinta` / `amarillo-suave` | #FFEDBD de fondo · 14,77 | #44371F de fondo · 10,12 |
+| Error: `alerta` / `alerta-suave` | #FFE5E1 de fondo · 6,29 | #48232E de fondo · 6,59 |
+| Neutro o deshabilitado: `tinta-2` / `linea` | 7,42 | 5,67 |
 
-Tres chips, siempre con palabra y color, nunca solo color: **pendiente** (naranja suave), **listo o canjeado** (verde suave) y **ganado** (amarillo suave). En el escáner, el estado ocupa la pantalla entera y se lee de un vistazo con sol.
+### Puerta, proyección y papel
+
+- Escáner: el veredicto ocupa la pantalla, con ícono de 72 a 120 px y palabra de 2,6 a 5,5 rem en peso 800. No se atenúan el nombre ni las aclaraciones. En ambos temas, **entró** usa `puerta-listo` #065549 sobre `puerta-papel` #F7F2E8 (7,83) e invierte el par para el botón. **Ya entró** usa `puerta-tinta` #0F1C2E sobre `puerta-repetido` #F5C451 (10,52); **no corresponde**, papel sobre tinta (15,35). Equipo: tinta sobre naranja fijo (4,66).
+- Proyección: `.vivo` siempre toma la paleta noche. El premio usa amarillo sobre amarillo suave (7,12). Las cifras son tabulares.
+- Informe impreso: blanco y escala de grises, aun desde noche; tinta negra (21), secundaria #222222 (15,91) y ayuda #444444 (9,74). El panel conserva el pie del informe y quita navegación y botones. El QR y los logos de aliados siempre se apoyan en blanco, incluso en pantalla.
+
+## Componentes
+
+En `app/src/components/ui.tsx`, `Boton` y `BotonEnlace` comparten alto mínimo de 52 px (60 grande). El secundario usa tarjeta y borde de control. El foco común mide 3 px con 2 px de separación. `Tarjeta` usa radio de 20 px y sombra solo al elevarse. `Campo` usa el mismo alto mínimo, etiqueta visible y ayuda; el error del input se anuncia y se escribe debajo. `Aviso` distingue nota, listo y alerta con punto y texto; el último se anuncia. Campos y avisos usan radio de 14 px.
 
 ## Tipografía
 
-- **Títulos:** Bricolage Grotesque, pesos 700 y 800, con el interletrado un poco cerrado (-0,02 em).
-- **Texto:** Inter, pesos 400, 500 y 600. Cuerpo de 17 px en escritorio y 16 px en celular, interlineado 1,55.
+- **Títulos:** Bricolage Grotesque, pesos 700 y 800, con el interletrado un poco cerrado (-0,02 em). En la app, interlineado 1,12; título de 2 a 3 rem y sección de 1,5 a 2,1 rem.
+- **Texto:** Inter, pesos 400, 500 y 600; 700 para destacar estados en la app. Cuerpo de 17 px en escritorio y 16 px en celular, interlineado 1,55.
 - Si las fuentes no cargan, el sistema las reemplaza por su sans serif y la página se sigue leyendo igual.
 - En las credenciales impresas, el nombre de la persona se lee a dos metros, y el QR tiene margen blanco de al menos dos módulos alrededor.
 
