@@ -33,9 +33,9 @@
 }
 .contador-detalle, .contador-extra { color: var(--apagado); font-size: 0.9rem; }
 .barra { height: 8px; border-radius: 999px; background: var(--linea); overflow: hidden; margin-top: 6px; }
-.barra > span { display: block; height: 100%; border-radius: 999px; background: var(--acento); transition: width 0.4s var(--suave); }
+.barra > span { display: block; height: 100%; border-radius: 999px; background: var(--acento-texto); transition: width 0.4s var(--suave); }
 .barra-verde > span { background: var(--verde); }
-.barra-amarillo > span { background: var(--amarillo); }
+.barra-amarillo > span { background: var(--amarillo-barra); }
 
 /* Lo que trajo el último contraste con la cadena */
 .cadena-detalle { display: grid; gap: 6px; }

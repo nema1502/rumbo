@@ -46,6 +46,16 @@ for (const [nombre, tema] of Object.entries({ dia, noche, impresion })) {
     medir("alerta", "alerta-suave");
     medir("tinta", "amarillo-suave");
     medir("tinta-2", "linea");
+    if (nombre !== "impresion") {
+      const panel = readFileSync(new URL("../src/app/admin/panel.css", import.meta.url), "utf8").split("@media print")[0];
+      function fondoBarra(selector) {
+        const bloque = panel.split(`${selector} {`)[1]?.split("}")[0];
+        return bloque?.match(/background: var\(--([\w-]+)\)/)?.[1];
+      }
+      for (const barra of [".barra", ".barra-verde", ".barra-amarillo"]) {
+        medir(fondoBarra(`${barra} > span`), fondoBarra(".barra"), 3);
+      }
+    }
     medir("sobre-color", "acento");
     medir("sobre-color", "acento-hover");
     medir("sobre-color", "amarillo");
@@ -58,6 +68,35 @@ for (const [nombre, tema] of Object.entries({ dia, noche, impresion })) {
     medir("puerta-tinta", "puerta-papel", 7);
     medir("puerta-tinta", "puerta-repetido", 7);
     medir("puerta-tinta", "marca-punta");
+  });
+}
+
+function archivo(ruta) {
+  return readFileSync(new URL(ruta, import.meta.url), "utf8");
+}
+
+test("los íconos de la app y el escáner coinciden con la marca reducida", () => {
+  const marca = archivo("../../site/assets/mark.svg").trim();
+  for (const ruta of ["../src/app/icon.svg", "../public/scan/icono.svg"]) assert.equal(archivo(ruta).trim(), marca, ruta);
+});
+
+// Comparar el dibujo sin el contenedor, normalizando los atributos JSX y la tinta de cada soporte.
+function brujulas(ruta) {
+  const dibujos = archivo(ruta).match(/<circle cx="32" cy="32" r="29"[^>]*>[\s\S]*?<circle cx="32" cy="32" r="4"[^>]*>/g) ?? [];
+  return dibujos.map((svg) => svg.replaceAll("strokeWidth", "stroke-width")
+    .replaceAll("{OG_COLORS.texto}", '"currentColor"').replaceAll("${color}", "currentColor")
+    .replaceAll("${COLOR.acento}", "#E8541E").replaceAll("var(--marca-punta)", "#E8541E")
+    .replace(/>\s+</g, "><").replaceAll(" />", "/>").replaceAll('opacity="0.', 'opacity=".'));
+}
+
+for (const [ruta, cantidad] of [
+  ["../../site/index.html", 2], ["../../site/numeros.html", 1], ["../../site/og.html", 1],
+  ["../src/components/Marca.tsx", 1], ["../src/app/e/[slug]/opengraph-image.tsx", 1],
+  ["../src/server/evento/credencial-svg.ts", 1], ["../scripts/grabar-recorrido.mjs", 1],
+]) {
+  test(`brújula con eje hueco y punta fija: ${ruta}`, () => {
+    const [logo] = brujulas("../../site/assets/logo.svg");
+    assert.deepEqual(brujulas(ruta), Array(cantidad).fill(logo));
   });
 }
 

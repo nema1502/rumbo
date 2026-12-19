@@ -90,12 +90,12 @@ function qrPath(payload: string, x: number, y: number, size: number, quiet = 2):
 function compass(x: number, y: number, size: number, color: string): string {
   const s = size / 64;
   return `<g transform="translate(${x} ${y}) scale(${s.toFixed(4)})" aria-hidden="true">
-    <circle cx="32" cy="32" r="29" fill="none" stroke="${color}" stroke-width="3" opacity="0.5"/>
+    <circle cx="32" cy="32" r="29" fill="none" stroke="${color}" stroke-width="4" opacity="0.75"/>
     <g transform="rotate(35 32 32)">
       <path d="M32 4 L41 32 L32 28 L23 32 Z" fill="${COLOR.acento}"/>
       <path d="M32 60 L23 32 L32 36 L41 32 Z" fill="${color}" opacity="0.85"/>
     </g>
-    <circle cx="32" cy="32" r="4" fill="${color}"/>
+    <circle cx="32" cy="32" r="4" fill="none" stroke="${color}" stroke-width="3"/>
   </g>`;
 }
 

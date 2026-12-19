@@ -12,7 +12,7 @@ Rumbo es la dirección: hacia dónde va la gente esta noche, y hacia dónde va l
 
 ## El logo
 
-Una brújula: un anillo fino, una aguja con la punta naranja girada 35 grados y un punto en el centro. En el ícono de la aplicación va sobre un cuadrado redondeado de tinta (`site/assets/mark.svg`); junto al nombre va sin fondo, en el color del texto, con la punta siempre naranja (`site/assets/logo.svg`). El nombre, al lado del símbolo, en la tipografía de los títulos con peso 800.
+Una brújula: un anillo, una aguja con la punta naranja girada 35 grados y un eje hueco en el centro. En el ícono de la aplicación va sobre un cuadrado redondeado de tinta (`site/assets/mark.svg`); junto al nombre va sin fondo, en el color del texto, con la punta siempre naranja (`site/assets/logo.svg`). El nombre, al lado del símbolo, en la tipografía de los títulos con peso 800.
 
 No se estira, no se gira a otro ángulo, no cambia el naranja de la punta y no se le agregan sombras.
 
@@ -60,6 +60,7 @@ Contraste WCAG en sRGB: (luminancia más alta + 0,05) / (más baja + 0,05), redo
 
 - Escáner: el veredicto ocupa la pantalla, con ícono de 72 a 120 px y palabra de 2,6 a 5,5 rem en peso 800. No se atenúan el nombre ni las aclaraciones. En ambos temas, **entró** usa `puerta-listo` #065549 sobre `puerta-papel` #F7F2E8 (7,83) e invierte el par para el botón. **Ya entró** usa `puerta-tinta` #0F1C2E sobre `puerta-repetido` #F5C451 (10,52); **no corresponde**, papel sobre tinta (15,35). Equipo: tinta sobre naranja fijo (4,66).
 - Proyección: `.vivo` siempre toma la paleta noche. El premio usa amarillo sobre amarillo suave (7,12). Las cifras son tabulares.
+- Barras del panel sobre `linea` (mínimo 3:1, día/noche): `acento-texto` 4,77/4,66, `verde` 5,03/5,45 y `amarillo-barra` (#926400/#F5C451) 3,94/6,17.
 - Informe impreso: blanco y escala de grises, aun desde noche; tinta negra (21), secundaria #222222 (15,91) y ayuda #444444 (9,74). El panel conserva el pie del informe y quita navegación y botones. El QR y los logos de aliados siempre se apoyan en blanco, incluso en pantalla.
 
 ## Componentes
