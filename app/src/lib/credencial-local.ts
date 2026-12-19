@@ -46,13 +46,20 @@ async function claveLocal(): Promise<CryptoKey> {
   });
 }
 
-export async function guardar(db: Almacen, copia: Copia, key: string, dispositivo = claveLocal) {
+// El mismo estado combinado que se ve en la tarjeta, nunca la respuesta completa de la API.
+export function copiaActual(copia: Copia, { benefits, checkedIn }: Pick<DatosCredencial, "benefits" | "checkedIn">): Copia {
+  return { ...copia, view: { ...copia.view, benefits, checkedIn } };
+}
+
+export async function guardar(db: Almacen, copia: Copia, key: string, dispositivo = claveLocal, vigente = () => true) {
   const entrada = await indice(copia.live.passId, key);
   const id = db.getItem(entrada) ?? crypto.randomUUID();
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const algoritmo = { name: "AES-GCM", iv, additionalData: new TextEncoder().encode(id) };
   const datos = new TextEncoder().encode(JSON.stringify(copia));
   const cifrado = await crypto.subtle.encrypt(algoritmo, await dispositivo(), datos);
+  // La consulta siguiente puede haber llegado mientras IndexedDB y el cifrado estaban en curso.
+  if (!vigente()) return;
   db.setItem(PREFIJO + id, JSON.stringify({ iv: bytesToBase64url(iv), datos: bytesToBase64url(new Uint8Array(cifrado)) }));
   db.setItem(entrada, id);
   return id;

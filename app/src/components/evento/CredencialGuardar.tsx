@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client.tsx";
-import { guardar, type Copia } from "@/lib/credencial-local.ts";
+import { copiaActual, guardar, type Copia } from "@/lib/credencial-local.ts";
+import { useEstadoCredencial } from "./CredencialAlDia.tsx";
 
 async function preparar() {
   const registro = await navigator.serviceWorker.register("/credencial-sw.js", { scope: "/p/" });
@@ -22,14 +23,19 @@ async function preparar() {
 
 export function CredencialGuardar({ copia, clave }: { copia: Copia; clave: string }) {
   const t = useT();
+  const estado = useEstadoCredencial();
+  const preparado = useRef<Promise<void> | null>(null);
   const [id, setId] = useState<string | null>();
   useEffect(() => {
     let vivo = true;
     async function iniciar() {
       try {
-        await preparar();
+        preparado.current ??= preparar();
+        await preparado.current;
         if (!vivo) return;
-        const local = await guardar(localStorage, copia, clave);
+        // Dos pestañas abiertas deben reutilizar el mismo acceso de inicio, incluso en el primer guardado.
+        const escribir = () => guardar(localStorage, copiaActual(copia, estado), clave, undefined, () => vivo);
+        const local = await (navigator.locks ? navigator.locks.request("rumbo.credencial.guardar", escribir) : escribir());
         if (vivo) setId(local);
       } catch {
         if (vivo) setId(null);
@@ -37,7 +43,7 @@ export function CredencialGuardar({ copia, clave }: { copia: Copia; clave: strin
     }
     void iniciar();
     return () => { vivo = false; };
-  }, [copia, clave]);
+  }, [copia, clave, estado]);
 
   return (
     <aside className="tarjeta credencial-guardar chico">

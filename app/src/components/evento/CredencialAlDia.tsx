@@ -23,6 +23,10 @@ const CHIP: Record<BenefitState, EstadoChip> = {
 
 const AlDia = createContext<CredentialStatus>({ checkedIn: false, benefits: [] });
 
+export function useEstadoCredencial() {
+  return useContext(AlDia);
+}
+
 function Check() {
   return (
     <svg className="check" viewBox="0 0 24 24" aria-hidden="true">
@@ -43,7 +47,17 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
       const res = await fetch(`/api/pase/${encodeURIComponent(passId)}?k=${encodeURIComponent(accessKey)}&fuente=base`, { cache: "no-store" });
       if (!res.ok) return;
       const data = (await res.json()) as CredentialStatus;
-      if (Array.isArray(data.benefits)) setEstado((antes) => mergeCredentialStatus(antes, data));
+      if (Array.isArray(data.benefits)) {
+        setEstado((antes) => {
+          const junto = mergeCredentialStatus(antes, data);
+          // La cadena puede haber confirmado el canje antes que la base, pero la mesa sí puede cambiar.
+          const benefits = junto.benefits.map((b, i) => {
+            const nuevo = data.benefits[i];
+            return nuevo && nuevo.station !== b.station ? { ...b, station: nuevo.station } : b;
+          });
+          return { ...junto, benefits };
+        });
+      }
     } catch {
       /* sin conexión: queda lo último, y se reintenta en el próximo ciclo */
     } finally {

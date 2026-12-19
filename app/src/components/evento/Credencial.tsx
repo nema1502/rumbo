@@ -15,13 +15,14 @@ interface Props {
   t: T;
   qr: ReactNode;
   accessKey?: string;
+  children?: ReactNode;
 }
 
-export function Credencial({ view, evento, detalle, t, qr, accessKey = "" }: Props) {
+export function Credencial({ view, evento, detalle, t, qr, accessKey = "", children }: Props) {
   // Quien no es asistente lleva su tipo en grande (Jurado, Mentora o mentor...): es lo primero que mira quien atiende una mesa.
   const staff = isStaffKind(view.kind);
   return (
-    <CredencialAlDia passId={view.pass.id} accessKey={accessKey} initial={{ checkedIn: view.checkedIn, benefits: view.benefits }}>
+    <CredencialAlDia key={view.pass.id} passId={view.pass.id} accessKey={accessKey} initial={{ checkedIn: view.checkedIn, benefits: view.benefits }}>
       <article className={`tarjeta tarjeta-alzada credencial${staff ? " credencial-staff" : ""}`} data-tipo={view.kind} aria-label={t("evento.credencial.titulo")}>
         <header className="pantalla-cabecera credencial-titulo">
           <p className="credencial-ante">{t("evento.credencial.titulo")}</p>
@@ -46,6 +47,7 @@ export function Credencial({ view, evento, detalle, t, qr, accessKey = "" }: Pro
           </div>
         </div>
       </article>
+      {children}
     </CredencialAlDia>
   );
 }

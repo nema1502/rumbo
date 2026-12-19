@@ -20,6 +20,33 @@ test("la consulta periódica conserva la mesa, solo con la clave correcta", asyn
   assert.equal((await res.json()).benefits[0].station, evento.lunch.station);
 });
 
+test("una escritura inicial lenta no pisa la mesa y el canje de la última consulta", async () => {
+  const { abrir, guardar, copiaActual } = await import("../src/lib/credencial-local.ts");
+  const datos = new Map();
+  const db = { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, v) };
+  const clave = "b".repeat(22);
+  const local = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  const dispositivo = async () => local;
+  const almuerzo = { id: "a", station: "Mesa A", redeemed: false, state: "pendiente" };
+  const inicial = { live: { passId: "AAAAAAAA" }, view: { checkedIn: false, benefits: [almuerzo] } };
+  const demora = Promise.withResolvers();
+  const cifrando = Promise.withResolvers();
+  let vigente = true;
+  const primera = guardar(db, inicial, clave, () => { cifrando.resolve(); return demora.promise; }, () => vigente);
+  await cifrando.promise;
+  vigente = false;
+  const canje = { ...almuerzo, station: "Mesa B", redeemed: true, state: "canjeado" };
+  const estado = { checkedIn: true, benefits: [canje] };
+  const actual = copiaActual(inicial, { ...estado, qr: "no guardar", live: "no reemplazar" });
+  const id = await guardar(db, actual, clave, dispositivo);
+  demora.resolve(local);
+  await primera;
+  for (const ruta of [`/p/AAAAAAAA?k=${clave}`, `/p/guardada#${id}`]) {
+    assert.deepEqual(await abrir(db, new URL(ruta, "https://rumbo.test"), dispositivo), { ...inicial, view: estado });
+  }
+  assert.equal(datos.size, 2, "sin copias huérfanas");
+});
+
 test("la copia se abre por pase y clave exactos o por su acceso local, nunca por el último pase visto", async () => {
   const { guardar, abrir } = await import("../src/lib/credencial-local.ts");
   const datos = new Map();
