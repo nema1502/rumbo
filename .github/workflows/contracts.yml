@@ -39,3 +39,49 @@ jobs:
 
       - name: Tests
         run: cargo test --workspace --locked
+
+  wasm:
+    needs: cargo
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'nema1502/rumbo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compilar con Stellar CLI 28.1.0
+        run: |
+          rustup target add wasm32v1-none
+          curl -fsSL https://github.com/stellar/stellar-cli/releases/download/v28.1.0/stellar-cli-28.1.0-x86_64-unknown-linux-gnu.tar.gz -o cli.tar.gz
+          echo 'c1680deee94301d33ada7a17f98411e642a4248c727afbd2e43050d345746462  cli.tar.gz' | sha256sum -c -
+          tar xzf cli.tar.gz stellar
+          ./stellar contract build --locked
+          sha256sum target/wasm32v1-none/release/rumbo_pass.wasm >> "$GITHUB_STEP_SUMMARY"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rumbo-pass
+          path: target/wasm32v1-none/release/rumbo_pass.wasm
+          if-no-files-found: error
+          overwrite: true
+
+  # Solo este job puede firmar. No ejecuta código del repositorio ni del artefacto.
+  provenance:
+    needs: wasm
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.wasm.outputs.artifact }}
+          merge-multiple: true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: rumbo_pass.wasm
+          create-storage-record: false

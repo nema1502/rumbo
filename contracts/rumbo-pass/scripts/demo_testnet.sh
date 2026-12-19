@@ -39,19 +39,18 @@
 # tal cual. Los datos públicos del despliegue quedan en deploy/testnet.json.
 # Nunca se imprime una llave secreta.
 #
-# Uso (Git Bash, desde contracts/rumbo-pass, con el WASM ya compilado con
-# `stellar contract build` desde la raíz del repositorio):
-#
-#   scripts/demo_testnet.sh
-#   STELLAR=/ruta/a/stellar.exe scripts/demo_testnet.sh   # si no está en el PATH
+# Uso (Git Bash, desde contracts/rumbo-pass, con gh autenticado):
+#   bash scripts/demo_testnet.sh ID_DE_CORRIDA_DE_CONTRACTS
+# Si stellar no está en el PATH, definir STELLAR=/ruta/a/stellar.exe.
 
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 ST="${STELLAR:-stellar}"
 RED="testnet"
 LOG="demo/transcripcion.txt"
-WASM="../../target/wasm32v1-none/release/rumbo_pass.wasm"
+REPO=nema1502/rumbo
+RUN=${1:-}
 
 # El evento pago: 10 USDC de prueba el pase (siete decimales), 2,5 por ciento
 # de comisión, cupo de 50, dos beneficios (0 el almuerzo, 1 la polera).
@@ -64,10 +63,21 @@ BENEFICIOS=2
 # Lo que recibe cada persona para la corrida: 100 USDC de prueba.
 SALDO_INICIAL=1000000000
 
-if [ ! -f "$WASM" ]; then
-  echo "No está $WASM. Compilá primero, desde la raíz del repositorio: stellar contract build" >&2
+# Verificar antes de tocar la red, las cuentas o la transcripción anterior.
+if [[ ! $RUN =~ ^[0-9]+$ ]]; then
+  echo 'Falta el ID numérico de la corrida de Contracts en main.' >&2
   exit 1
 fi
+DIR=$(mktemp -d) || exit 1
+WASM="$DIR/rumbo_pass.wasm"
+trap 'rm -f "$WASM"; rmdir "$DIR"' EXIT
+COMMIT=$(gh run view "$RUN" -R "$REPO" --json headSha --jq .headSha) || exit 1
+gh run download "$RUN" -R "$REPO" -n rumbo-pass -D "$DIR" || exit 1
+gh attestation verify "$WASM" -R "$REPO" --deny-self-hosted-runners \
+  --signer-workflow "$REPO/.github/workflows/contracts.yml" \
+  --source-ref refs/heads/main --source-digest "$COMMIT" || exit 1
+HASH=$(sha256sum "$WASM") || exit 1
+HASH=${HASH%% *}
 
 mkdir -p demo deploy
 : > "$LOG"
@@ -162,8 +172,13 @@ for n in rb-ana rb-beto rb-caro; do
 done
 
 nota "El WASM del contrato sube una sola vez; cada evento se despliega desde su hash"
-correr contract upload --wasm "$WASM" --source rb-sponsor --network "$RED"
-HASH=$(sha256sum "$WASM" | cut -d' ' -f1)
+nota "https://github.com/$REPO/actions/runs/$RUN (commit $COMMIT)"
+nota 'stellar contract upload --wasm rumbo_pass.wasm --source rb-sponsor --network testnet'
+SUBIDO=$("$ST" contract upload --wasm "$WASM" --source rb-sponsor --network "$RED" 2> >(tee -a "$LOG" >&2)) || exit 1
+if [[ $SUBIDO != "$HASH" ]]; then
+  echo 'El hash de Stellar no coincide con el WASM atestado.' | tee -a "$LOG" >&2
+  exit 1
+fi
 printf 'WASM HASH  %s\n' "$HASH" | tee -a "$LOG"
 
 nota "Los saldos en USDC de prueba antes del evento: quien organiza y Rumbo"
@@ -264,6 +279,8 @@ cat > deploy/testnet.json <<EOF
   "friendbotUrl": "https://friendbot.stellar.org",
   "deployedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "wasmHash": "$HASH",
+  "wasmCommit": "$COMMIT",
+  "wasmRun": "$RUN",
   "wasmBytes": $(stat -c %s "$WASM"),
   "asset": {
     "code": "USDC",
