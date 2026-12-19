@@ -274,7 +274,7 @@ export interface PanelPass {
   /** El equipo, si el evento se inscribe por equipos. */
   team: string | null;
   status: PassStatus;
-  revokedAt: string | null;
+  revokedAt?: string | null;
   /** Si el pase tiene cuenta en la cadena (y por eso se puede contrastar). */
   onChain: boolean;
   createdAt: string;

@@ -550,7 +550,7 @@ export async function standScanVisits(standId: string): Promise<ScanStandVisit[]
     await all(
     `SELECT v.pass_id, v.scanned_at, v.created_at, v.consent, per.name
      FROM stand_visits v JOIN passes p ON p.id = v.pass_id JOIN persons per ON per.id = p.person_id
-     WHERE v.stand_id = ? AND p.revoked_at IS NULL ORDER BY v.scanned_at DESC`,
+     WHERE v.stand_id = ? ORDER BY v.scanned_at DESC`,
       standId,
     )
   ).map((r) => ({

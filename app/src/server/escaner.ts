@@ -160,7 +160,9 @@ async function buildStandSnapshot(repo: Repo, access: StationAccess): Promise<Sc
   const station = stationOf(access);
   const priorVisits = await standScanVisits(stand.id);
   const revoked = await repo.listRevokedPassIds(access.event.id);
-  const visits = priorVisits.filter((v) => !revoked.includes(v.passId));
+  // La consulta de bajas se hace después de leer las visitas: también cubre una baja entre ambas.
+  const excluded = new Set(revoked);
+  const visits = priorVisits.filter((v) => !excluded.has(v.passId));
   if (revoked.length) station.revoked = revoked.map((id) => revocationTag(station.id, id));
   const passes: ScanPassInfo[] = visits.map((v) => ({
     id: v.passId,

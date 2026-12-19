@@ -707,9 +707,11 @@ function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; on
           ) : (
             <>
               <CopiarEnlace passId={pass.id} nombre={pass.name} slug={slug} onVencida={onVencida} />
-              <Boton variante="secundario" className="boton-chico" disabled={baja === "enviando"} onClick={() => void darDeBaja()}>
-                {t("panel.pase.darBaja")}
-              </Boton>
+              {pass.revokedAt === null && (
+                <Boton variante="secundario" className="boton-chico" disabled={baja === "enviando"} onClick={() => void darDeBaja()}>
+                  {t("panel.pase.darBaja")}
+                </Boton>
+              )}
               {baja === "error" && <span role="alert">{t("panel.pase.errorBaja")}</span>}
             </>
           )}

@@ -178,7 +178,7 @@ export interface Pass {
   account: string | null;
   status: PassStatus;
   /** Baja local: no altera lo emitido ni la asistencia en la cadena. */
-  revokedAt: string | null;
+  revokedAt?: string | null; // Ausente solo antes de la migración 026.
   /** La transacción de register o buy. */
   txHash: string | null;
   /** El número de pase que devolvió el contrato. */
@@ -290,11 +290,12 @@ export class RevokedPass extends Error {}
  * En SQLite BEGIN IMMEDIATE ya tomó el turno. El turno termina antes de hablar con la red. */
 export async function lockPassForScan(tx: Db, passId: string, eventId?: string): Promise<"allowed" | "invalid" | "revoked"> {
   const pass = await tx.one(
-    `SELECT event_id, revoked_at FROM passes WHERE id = ?${tx.dialect === "postgres" ? " FOR UPDATE" : ""}`,
+    // La fila completa distingue el esquema 025 sin consultar el catálogo por cada lectura.
+    `SELECT * FROM passes WHERE id = ?${tx.dialect === "postgres" ? " FOR UPDATE" : ""}`,
     [passId],
   );
   if (!pass || (eventId !== undefined && pass.event_id !== eventId)) return "invalid";
-  return pass.revoked_at === null ? "allowed" : "revoked";
+  return !Object.hasOwn(pass, "revoked_at") || pass.revoked_at === null ? "allowed" : "revoked";
 }
 
 /**
@@ -489,7 +490,8 @@ export interface Repo {
   findPassByAccount(eventId: string, account: string): Promise<Pass | null>;
   listPasses(eventId: string): Promise<Pass[]>;
   listRevokedPassIds(eventId: string): Promise<string[]>;
-  revokePass(eventId: string, passId: string): Promise<boolean>;
+  /** null: la base todavía no tiene la migración 026. */
+  revokePass(eventId: string, passId: string): Promise<boolean | null>;
   /** Los pases del evento con su persona, en una sola consulta (el escáner, la puerta, el panel y los CSV). */
   listPassesWithPerson(eventId: string): Promise<Array<{ pass: Pass; person: Person }>>;
   updatePass(id: string, patch: PassPatch): Promise<Pass>;
@@ -733,7 +735,7 @@ function rowToPass(row: Row): Pass {
     chainNumber: numOrNull(row.chain_number),
     createdAt: str(row.created_at),
     activatedAt: strOrNull(row.activated_at),
-    revokedAt: strOrNull(row.revoked_at),
+    revokedAt: Object.hasOwn(row, "revoked_at") ? strOrNull(row.revoked_at) : undefined,
     // La hora de entrada la pone la lectura de la puerta: si no se puede leer, vale la de activación.
     checkedInAt: row.checked_in_at === null || row.checked_in_at === undefined ? null : readableOr(row.checked_in_at, row.activated_at ?? row.created_at),
     contactConsent: bool(row.contact_consent),
@@ -1111,11 +1113,22 @@ export class SqlRepo implements Repo {
     return row ? rowToPass(row) : null;
   }
 
+  /** Postgres se migra aparte del despliegue. Consultar la tabla real, sin cachear la ausencia
+   * ni confundir errores de conexión o permisos con un esquema anterior. SQLite migra al abrir. */
+  private async supportsRevocation(): Promise<boolean> {
+    if (this.db.dialect !== "postgres") return true;
+    return Boolean(await this.db.one(
+      "SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid = 'passes'::regclass AND attname = 'revoked_at' AND NOT attisdropped",
+    ));
+  }
+
   async listRevokedPassIds(eventId: string): Promise<string[]> {
+    if (!await this.supportsRevocation()) return [];
     return (await this.db.all("SELECT id FROM passes WHERE event_id = ? AND revoked_at IS NOT NULL", [eventId])).map((r) => str(r.id));
   }
 
-  async revokePass(eventId: string, passId: string): Promise<boolean> {
+  async revokePass(eventId: string, passId: string): Promise<boolean | null> {
+    if (!await this.supportsRevocation()) return null;
     return Boolean(await this.db.one(
       "UPDATE passes SET revoked_at = COALESCE(revoked_at, ?) WHERE event_id = ? AND id = ? AND status != 'pending' RETURNING id",
       [now(), eventId, passId],
