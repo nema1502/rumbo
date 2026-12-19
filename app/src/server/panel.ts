@@ -3,6 +3,7 @@
 // que salen del espejo en la base y el contraste con la cadena (status, attendees e info del contrato).
 // No importa nada de Next, así los scripts también lo pueden usar; lo que depende del pedido HTTP
 // (la cookie, las respuestas) está en panel-sesion.ts. Las tablas propias están en migrations/003-panel.sql.
+import { eventEditForm } from "./editar-evento.ts";
 import { teamCode } from "./evento/equipo.ts";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { translate, type Lang } from "../i18n/index.ts";
@@ -274,6 +275,7 @@ export interface PanelPass {
   /** El equipo, si el evento se inscribe por equipos. */
   team: string | null;
   status: PassStatus;
+  revokedAt?: string | null;
   /** Si el pase tiene cuenta en la cadena (y por eso se puede contrastar). */
   onChain: boolean;
   createdAt: string;
@@ -342,6 +344,7 @@ export interface PanelTicketTypeRow {
 }
 
 export interface PanelState {
+  edit: ReturnType<typeof eventEditForm>;
   generatedAt: string;
   event: PanelEvent;
   counters: PanelCounters;
@@ -465,6 +468,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
       kind: ticketTypeById.get(pass.ticketTypeId)?.credentialKind ?? "attendee",
       team: teamOf.get(pass.id) ?? null,
       status: pass.status,
+      revokedAt: pass.revokedAt,
       onChain: Boolean(pass.account),
       createdAt: pass.createdAt,
       checkedInAt: pass.checkedInAt,
@@ -583,6 +587,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   const state: PanelState = {
     generatedAt: now(),
     event: toPanelEvent(event),
+    edit: eventEditForm(event),
     counters: {
       issued: issuedPasses.length,
       pending: panelPasses.length - issuedPasses.length,
@@ -916,7 +921,7 @@ async function reconcilePass(pass: Pass, status: PassStatusOnChain, repo: Repo, 
     const real = checkIns.filter((c) => !c.duplicate);
     if (real.length === 0) {
       try {
-        const added = await repo.recordCheckIn({ clientId: `chain:${pass.id}:checkin`, eventId: pass.eventId, passId: pass.id, scannerId: CHAIN_SCANNER_ID });
+        const added = await repo.recordCheckIn({ clientId: `chain:${pass.id}:checkin`, eventId: pass.eventId, passId: pass.id, scannerId: CHAIN_SCANNER_ID }, "chain");
         await repo.markCheckIn(added.id, { synced: true });
         summary.checkInsAdded++;
       } catch (error) {
@@ -949,7 +954,7 @@ async function reconcilePass(pass: Pass, status: PassStatusOnChain, repo: Repo, 
           passId: pass.id,
           benefitId: benefit.id,
           scannerId: CHAIN_SCANNER_ID,
-        });
+        }, "chain");
         await repo.markRedemption(added.id, { synced: true });
         summary.redemptionsAdded++;
       } catch (error) {

@@ -4,7 +4,7 @@
 // sincronización de la cola: cada entrada y cada canje al contrato, firmados por la cuenta de
 // puerta, con su espejo en la base. Lo usan las rutas de /api/scan.
 import type { NoteResult, NoteStatus, ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
-import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, manualScannerId } from "../lib/escaner-api.ts";
+import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, manualScannerId, revocationTag } from "../lib/escaner-api.ts";
 import { earliestIso, isRealIsoDate } from "../lib/fecha-iso.ts";
 import { isValidPassId } from "../lib/qr-codec.ts";
 import { verifyQrSignature } from "../lib/qr-verify.ts";
@@ -16,7 +16,7 @@ import { resolveStationCode, type StationAccess } from "./panel.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import { issueScanSession, readScanSession, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
 import { normalizeStationCode, stationCodesExpired } from "../lib/station-code.ts";
-import { ClientIdTaken, InvalidScannedAt, type CheckIn, type EventRecord, type PassBenefit, type PassView, type Repo, type SyncMark } from "./repo.ts";
+import { ClientIdTaken, RevokedPass, InvalidScannedAt, type CheckIn, type EventRecord, type PassBenefit, type PassView, type Repo, type SyncMark } from "./repo.ts";
 import { claimRoutePrize, isRoutePrize, recordVisit, StandsError, standScanVisits } from "./stands.ts";
 import {
   PERMANENT_CONTRACT_ERRORS,
@@ -44,7 +44,7 @@ export function stationOf(access: StationAccess): ScanStation {
     if (!access.benefit) throw new Error("El código es de una mesa cuyo beneficio ya no existe");
     return { id: access.benefit.id, kind: "benefit", name: access.benefit.name, place: access.benefit.station, food: isFoodBenefit(access.benefit) };
   }
-  return GATE_STATION;
+  return { ...GATE_STATION };
 }
 
 // Un puesto de comida (almuerzo, refrigerio, cena: isFoodBenefit, en kit/plantillas.ts) es el único que recibe la
@@ -83,7 +83,7 @@ function toScanEvent(event: EventRecord, stations: ScanStation[]): ScanEvent {
  */
 export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<ScanSnapshot> {
   const event = access.event;
-  if (access.kind === "stand" && access.stand) return await buildStandSnapshot(access);
+  if (access.kind === "stand" && access.stand) return await buildStandSnapshot(repo, access);
   // Todo por lote: con trescientos pases son las mismas ocho consultas que con diez.
   const [stations, passes, benefitsOf, checkIns, redemptions] = await Promise.all([
     scanStations(repo, event.id),
@@ -117,6 +117,10 @@ export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<
   const mesa = station.kind === "benefit" ? station.id : null;
   const infos: ScanPassInfo[] = [];
   for (const { pass, person } of passes) {
+    if (pass.revokedAt) {
+      (station.revoked ??= []).push(revocationTag(station.id, pass.id));
+      continue;
+    }
     if (pass.status === "pending") continue;
     const granted = (benefitsOf.get(pass.id) ?? []).map((b) => b.id);
     const benefits = mesa ? granted.filter((id) => id === mesa) : [];
@@ -151,10 +155,15 @@ export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<
  * solo le llegan las personas que ya pasaron por su stand, y su nombre únicamente si aceptaron compartir su
  * contacto. Así un auspiciante no se lleva el listado entero del evento en el celular.
  */
-async function buildStandSnapshot(access: StationAccess): Promise<ScanSnapshot> {
+async function buildStandSnapshot(repo: Repo, access: StationAccess): Promise<ScanSnapshot> {
   const stand = access.stand as NonNullable<StationAccess["stand"]>;
   const station = stationOf(access);
-  const visits = await standScanVisits(stand.id);
+  const priorVisits = await standScanVisits(stand.id);
+  const revoked = await repo.listRevokedPassIds(access.event.id);
+  // La consulta de bajas se hace después de leer las visitas: también cubre una baja entre ambas.
+  const excluded = new Set(revoked);
+  const visits = priorVisits.filter((v) => !excluded.has(v.passId));
+  if (revoked.length) station.revoked = revoked.map((id) => revocationTag(station.id, id));
   const passes: ScanPassInfo[] = visits.map((v) => ({
     id: v.passId,
     name: v.name ?? "",
@@ -323,6 +332,7 @@ async function syncItem(repo: Repo, event: EventRecord, station: ScanStation, it
       ? await syncCheckIn(repo, event, item, view, view.contractId, chain, read)
       : await syncRedeem(repo, event, item, view, view.contractId, chain, read);
   } catch (error) {
+    if (error instanceof RevokedPass) return result("rejected", null, UNKNOWN_PASS);
     // Un clientId de otro registro no se reintenta: con el mismo id el servidor no daría nunca otra cosa.
     if (error instanceof ClientIdTaken) return result("rejected", null, "clientId de otro registro");
     // La capa de datos vuelve a mirar la hora antes de escribir: una que no existe tampoco se reintenta.
@@ -592,6 +602,7 @@ export async function noteScanItem(repo: Repo, event: EventRecord, station: Scan
     await recordCheckInRow(repo, event, item, view, read);
     return result("noted");
   } catch (error) {
+    if (error instanceof RevokedPass) return result("rejected", UNKNOWN_PASS);
     if (error instanceof ClientIdTaken) return result("rejected", "clientId de otro registro");
     if (error instanceof InvalidScannedAt) return result("rejected", "hora de la lectura fuera de rango");
     return result("retry", describe(error));
@@ -618,6 +629,7 @@ async function admitRedeem(repo: Repo, event: EventRecord, item: ScanItem, view:
     scannedAt: item.scannedAt,
     via: read.via,
   });
+  if (admission.status === "revoked") return { ...result("rejected", UNKNOWN_PASS), revoked: true };
   if (admission.status === "accepted") return result("noted");
   if (admission.status === "duplicate") return { ...result("already"), at: admission.at };
   if (admission.status === "exhausted") return result("sold_out");

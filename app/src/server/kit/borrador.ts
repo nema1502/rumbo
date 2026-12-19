@@ -72,8 +72,8 @@ export function isoToLocal(iso: string, timeZone: string): string {
 }
 
 /** El final elegido, como instante ISO: después del inicio y a no más de una semana. */
-function checkEnd(event: EventRecord, local: string): string {
-  const endsAt = localToIso(local, event.timezone);
+export function checkEnd(event: EventRecord, local: string, unchangedEnd?: string | null): string {
+  const endsAt = unchangedEnd ?? localToIso(local, event.timezone);
   if (!endsAt) throw new DraftError("ends");
   const end = Date.parse(endsAt);
   const start = Date.parse(event.startsAt);

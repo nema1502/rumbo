@@ -19,7 +19,7 @@ import { getDb, type Row, type SqlValue } from "./base/index.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { csvCell, ensureStationCodes, regenerateStationCode, resolveStationCode, type StationAccess, type StationStand } from "./panel.ts";
-import { ClientIdTaken, checkedScannedAt, getRepo, type EventRecord, type Repo } from "./repo.ts";
+import { ClientIdTaken, checkedScannedAt, lockPassForScan, getRepo, type EventRecord, type Repo } from "./repo.ts";
 import { isReadableDate } from "../lib/fecha-iso.ts";
 
 // ---------- La base ----------
@@ -391,26 +391,24 @@ export async function recordVisit(
   const pass = await repo.getPass(input.passId);
   if (!pass || pass.eventId !== stand.eventId || pass.status === "pending") throw new StandsError("not_found");
 
-  if (input.clientId) {
-    const prior = await one("SELECT * FROM stand_visits WHERE client_id = ?", input.clientId);
-    if (prior && (str(prior.stand_id) !== stand.id || str(prior.pass_id) !== pass.id)) throw new ClientIdTaken(input.clientId);
-  }
   const before = await visitCount(pass.id);
-  const at = now();
-  await run(
-    `INSERT INTO stand_visits (id, client_id, stand_id, event_id, pass_id, scanner_id, scanned_at, received_at, via, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-    randomUUID(),
-    input.clientId ?? null,
-    stand.id,
-    stand.eventId,
-    pass.id,
-    input.scannerId ?? null,
-    scannedAt,
-    at,
-    input.via ?? null,
-    at,
-  );
+  await getDb().transaction(async (tx) => {
+    const access = await lockPassForScan(tx, pass.id, stand.eventId);
+    if (input.clientId) {
+      const prior = await tx.one("SELECT * FROM stand_visits WHERE client_id = ?", [input.clientId]);
+      if (prior) {
+        if (str(prior.stand_id) !== stand.id || str(prior.pass_id) !== pass.id) throw new ClientIdTaken(input.clientId);
+        return;
+      }
+    }
+    if (access !== "allowed") throw new StandsError("not_found");
+    const at = now();
+    await tx.run(
+      `INSERT INTO stand_visits (id, client_id, stand_id, event_id, pass_id, scanner_id, scanned_at, received_at, via, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+      [randomUUID(), input.clientId ?? null, stand.id, stand.eventId, pass.id, input.scannerId ?? null, scannedAt, at, input.via ?? null, at],
+    );
+  });
   const visit = rowToVisit((await one("SELECT * FROM stand_visits WHERE stand_id = ? AND pass_id = ?", stand.id, pass.id)) as Row);
   const visited = await visitCount(pass.id);
   const goal = await getRouteGoal(stand.eventId);
