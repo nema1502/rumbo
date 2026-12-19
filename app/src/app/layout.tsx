@@ -9,12 +9,16 @@ import { I18nProvider } from "@/i18n/client.tsx";
 import { dictionaries, makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
 
+// El navegador pide colores literales antes de cargar el CSS: reflejan --papel.
+const papelDia = "#f7f2e8";
+const papelNoche = "#0b1626";
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f2e8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1626" },
+    { media: "(prefers-color-scheme: light)", color: papelDia },
+    { media: "(prefers-color-scheme: dark)", color: papelNoche },
   ],
 };
 
@@ -39,7 +43,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

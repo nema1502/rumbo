@@ -33,9 +33,9 @@
 }
 .contador-detalle, .contador-extra { color: var(--apagado); font-size: 0.9rem; }
 .barra { height: 8px; border-radius: 999px; background: var(--linea); overflow: hidden; margin-top: 6px; }
-.barra > span { display: block; height: 100%; border-radius: 999px; background: var(--acento); transition: width 0.4s var(--suave); }
+.barra > span { display: block; height: 100%; border-radius: 999px; background: var(--acento-texto); transition: width 0.4s var(--suave); }
 .barra-verde > span { background: var(--verde); }
-.barra-amarillo > span { background: var(--amarillo); }
+.barra-amarillo > span { background: var(--amarillo-barra); }
 
 /* Lo que trajo el último contraste con la cadena */
 .cadena-detalle { display: grid; gap: 6px; }
@@ -173,11 +173,7 @@
 
 /* Impreso: en blanco y negro, sin la cabecera ni los botones, con el pie de Rumbo */
 @media print {
-  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
-    --papel: #fff; --tarjeta: #fff; --tinta: #000; --tinta-2: #222; --apagado: #444; --linea: #bbb;
-    --verde: #1a5c50; --acento: #333; --amarillo: #777;
-    color-scheme: light;
-  }
+  .barra > span { background: var(--tinta-2); }
   body { font-size: 12pt; }
   body::before, .cabecera, .pie, .no-imprimir { display: none !important; }
   .principal { padding: 0; }
