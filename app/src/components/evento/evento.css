@@ -2,14 +2,14 @@
    los prefijos evento-, entrada-, form- y credencial- para no pisar a nadie. */
 
 /* El afiche y las entradas, lado a lado en pantallas anchas: los dos botones a la vista sin scroll */
-.evento { display: grid; gap: 28px; align-items: start; }
+.evento { display: grid; overflow-wrap: anywhere; gap: 28px; align-items: start; }
 @media (min-width: 880px) {
   .evento { grid-template-columns: minmax(0, 1.1fr) minmax(320px, 440px); gap: 48px; }
 }
 .evento-afiche { display: grid; gap: 14px; justify-items: start; }
 .evento-afiche h1 { font-size: clamp(2rem, 4.2vw, 2.9rem); }
 .evento-cuando { display: grid; gap: 2px; color: var(--tinta-2); font-size: 1.05rem; }
-.evento-cuando strong { color: var(--tinta); font-weight: 600; }
+.evento-cuando strong { color: var(--acento-texto); font-weight: 700; }
 .evento-descripcion { color: var(--tinta-2); font-size: 1.05rem; max-width: 54ch; }
 .evento-organiza { color: var(--apagado); font-size: 0.95rem; }
 .evento-subtitulo {
@@ -25,10 +25,10 @@
 
 /* Cada entrada es un bloque con su única acción */
 .entrada { display: grid; gap: 10px; }
-.entrada-cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.entrada-cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
 .entrada-nombre { font-family: var(--display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; margin: 0; }
 .entrada-precio { font-weight: 700; white-space: nowrap; font-size: 1.05rem; }
-.entrada-precio-gratis { color: var(--verde-chip); }
+.entrada-precio-gratis { color: var(--verde-chip); background: var(--verde-suave); padding: 2px 10px; border-radius: 999px; font-size: 0.95rem; }
 .tarjeta .entrada-incluye { color: var(--tinta-2); font-size: 0.95rem; margin: 0; }
 .entrada .boton { width: 100%; margin-top: 4px; }
 .entrada-banco {
@@ -44,7 +44,23 @@
 .entrada-agotada .entrada-nombre { color: var(--tinta-2); }
 .entrada-agotada .chip { margin: 0; }
 
+/* En una columna, dejar lugar para elegir la entrada sin achicar la acción. */
+@media (max-width: 879px) {
+  .evento { gap: 14px; }
+  .evento-afiche, .evento-entradas { gap: 8px; }
+  .evento-descripcion, .evento-cuando { font-size: 1rem; line-height: 1.4; }
+  .evento-incluye-bloque, .evento-incluye { gap: 3px; }
+  .evento .entrada { gap: 6px; padding: 14px 16px; }
+}
+
 /* El formulario: nombre, correo y una sola acción */
+.form-inscripcion { gap: 14px; }
+.form-inscripcion .pantalla-cabecera .bajada { font-size: 1rem; line-height: 1.4; }
+.form-inscripcion .form-resumen { overflow-wrap: anywhere; border-inline-start: 4px solid var(--acento); }
+.form-inscripcion .form-resumen h2 { font-size: 1.35rem; }
+.form-inscripcion .form-resumen p { line-height: 1.4; }
+.form-inscripcion .pantalla-accion { background: var(--papel); border-top: 1px solid var(--linea); }
+.form-inscripcion .pantalla-cuerpo :is(input, button, a) { scroll-margin-bottom: 12rem; }
 .form-inscripcion fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 16px; }
 .form-inscripcion fieldset[disabled] { opacity: 0.7; }
 /* La casilla opcional de contacto: desmarcada, con la ayuda debajo del texto */

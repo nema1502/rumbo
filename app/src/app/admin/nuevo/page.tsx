@@ -94,7 +94,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: Sea
   const chosen = one("plantilla");
   if (!isTemplateId(chosen)) {
     return (
-      <form className="pantalla" method="get" action="/admin/nuevo">
+      <form className="pantalla nuevo" method="get" action="/admin/nuevo">
         <header className="pantalla-cabecera">
           <h1>{t("kit.nuevo.titulo")}</h1>
           <p className="bajada">{t("kit.nuevo.bajada")}</p>
@@ -137,7 +137,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: Sea
   const stations = templateStations(spec, lang);
   const kinds = Object.keys(spec.slots).filter((slot) => spec.slots[slot as keyof typeof spec.slots].included);
   return (
-    <form className="pantalla" action={crearBorrador}>
+    <form className="pantalla nuevo" action={crearBorrador}>
       <header className="pantalla-cabecera">
         <h1>{t("kit.datos.titulo")}</h1>
         <p className="bajada">{t("kit.datos.bajada", { plantilla: t(spec.nameKey) })}</p>
