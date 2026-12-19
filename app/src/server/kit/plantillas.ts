@@ -437,9 +437,11 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
   const spec = TEMPLATES[input.template];
   const lang = input.lang;
   const timezone = input.timezone ?? "America/La_Paz";
-  const { name, place, startsAt } = checkEventBasics(input.name?.trim() || translate(lang, spec.nameKey), input.place, input.startsAtLocal, timezone);
+  const { name, place } = checkEventBasics(input.name?.trim() || translate(lang, spec.nameKey), input.place);
   const organizerName = input.organizerName.trim();
   if (!organizerName || organizerName.length > 80) throw new TemplateInputError("organizer");
+  const startsAt = localToIso(input.startsAtLocal, timezone);
+  if (!startsAt) throw new TemplateInputError("date");
   const capacity = input.capacity ?? spec.capacity;
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > MAX_CAPACITY) throw new TemplateInputError("capacity");
 
@@ -450,14 +452,12 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
 }
 
 /** Datos comunes a la creación con plantilla y a la edición desde el panel. */
-export function checkEventBasics(rawName: string, rawPlace: string, local: string, timezone: string) {
+export function checkEventBasics(rawName: string, rawPlace: string) {
   const name = rawName.trim();
   if (name.length < 3 || name.length > 80) throw new TemplateInputError("name");
   const place = rawPlace.trim();
   if (!place || place.length > 80) throw new TemplateInputError("place");
-  const startsAt = localToIso(local, timezone);
-  if (!startsAt) throw new TemplateInputError("date");
-  return { name, place, startsAt };
+  return { name, place };
 }
 
 function addHours(local: string, hours: number): string {

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { stationCodesExpireAt } from "../lib/station-code.ts";
 import { checkEnd, DraftError, isoToLocal } from "./kit/borrador.ts";
-import { checkEventBasics, TemplateInputError } from "./kit/plantillas.ts";
+import { checkEventBasics, localToIso, TemplateInputError } from "./kit/plantillas.ts";
 import type { EventRecord, Repo } from "./repo.ts";
 
 /** Lo que vio quien abrió el formulario, sin los datos del contrato ni los de la cuenta. */
@@ -23,10 +23,10 @@ export async function editEvent(repo: Repo, event: EventRecord, input: Edit) {
   if (input.version !== shown.version) return { error: "changed" };
   if (input.venue.trim().length > 80) return { error: "venue" };
   try {
-    const basics = checkEventBasics(input.name, input.place, input.startsAtLocal, event.timezone);
+    const basics = checkEventBasics(input.name, input.place);
     // El campo muestra minutos: no redondear instantes ya guardados al editar solo el texto.
-    const startsAt = input.startsAtLocal === shown.startsAtLocal ? event.startsAt : basics.startsAt;
-    if (!Number.isFinite(Date.parse(startsAt)) || isoToLocal(startsAt, event.timezone) !== input.startsAtLocal.trim()) return { error: "date" };
+    const startsAt = input.startsAtLocal === shown.startsAtLocal ? event.startsAt : localToIso(input.startsAtLocal, event.timezone);
+    if (!startsAt || !Number.isFinite(Date.parse(startsAt)) || isoToLocal(startsAt, event.timezone) !== input.startsAtLocal.trim()) return { error: "date" };
     let endsAt = event.endsAt;
     if (startsAt !== event.startsAt || input.endsAtLocal !== shown.endsAtLocal) {
       const unchangedEnd = input.endsAtLocal === shown.endsAtLocal ? event.endsAt : null;
