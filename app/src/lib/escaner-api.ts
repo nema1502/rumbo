@@ -6,6 +6,8 @@
 // clave pública del evento (para verificar las credenciales), su puesto y la lista de pases con lo que trae
 // cada uno y lo que ya se usó. Después decide solo. Lo que registra va a una cola local
 // (src/lib/cola.ts) y, cuando hay red, a /api/scan/sync, que lo lleva al contrato con la cuenta de puerta.
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import type { CredentialKind } from "./credential-kinds.ts";
 import type { QrVerification } from "./qr-codec.ts";
 
@@ -13,6 +15,8 @@ export type StationKind = "gate" | "benefit" | "stand";
 
 /** Un puesto: la puerta (check-in), la mesa de un beneficio (canje) o el stand de quien auspicia (visita). */
 export interface ScanStation {
+  /** Solo en la foto del puesto: huellas de bajas, nunca los ids o datos personales. */
+  revoked?: string[];
   /** "gate" para la puerta; el id del beneficio para un puesto de canje; el id del stand para un stand. */
   id: string;
   kind: StationKind;
@@ -198,6 +202,8 @@ export type NoteStatus = "noted" | "rejected" | "retry" | "already" | "sold_out"
 export interface NoteResult {
   clientId: string;
   status: NoteStatus;
+  /** Rechazo definitivo para una mesa que aún tiene la foto anterior. */
+  revoked?: boolean;
   error: string | null;
   /** Con `already`: la hora de lectura del canje que ya estaba. */
   at?: string;
@@ -245,7 +251,7 @@ export interface DoorAddRequest extends OpenRequest {
   email: string;
 }
 
-export type DoorAddError = "invalid_name" | "invalid_email" | "no_free_ticket" | "sold_out" | "too_many" | "wallet_required" | "failed";
+export type DoorAddError = "revoked" | "invalid_name" | "invalid_email" | "no_free_ticket" | "sold_out" | "too_many" | "wallet_required" | "failed";
 
 export type DoorAddResponse = { kind: "added" | "existing"; match: DoorMatch } | { kind: "error"; error: DoorAddError };
 
@@ -259,7 +265,17 @@ export interface LocalUsage {
   visited?: Record<string, string>;
 }
 
-export type NoReason = "invalid" | "expired" | "unknown" | "not_included" | "not_checked_in" | "sold_out";
+// Puerta y stands aceptan firmas válidas incluso sin ficha local. Para distinguir una baja
+// de un alta reciente, llevan huellas por puesto (sin revelar el listado a los stands).
+export function revocationTag(stationId: string, passId: string): string {
+  return bytesToHex(sha256(new TextEncoder().encode(`rumbo.baja:${stationId}:${passId}`)));
+}
+
+export function isRevoked(station: ScanStation, passId: string): boolean {
+  return station.revoked?.includes(revocationTag(station.id, passId)) ?? false;
+}
+
+export type NoReason = "revoked" | "invalid" | "expired" | "unknown" | "not_included" | "not_checked_in" | "sold_out";
 
 /**
  * Cómo se leyó la credencial, cuando no es la lectura de siempre del QR del celular: la impresa (el QR fijo,
@@ -313,6 +329,7 @@ export function decideVerdict(
     return { kind: "no", reason: "invalid", passId: null, name: null, ...NOBODY };
   }
   const passId = verification.passId;
+  if (isRevoked(station, passId)) return { kind: "no", reason: "revoked", passId, name: null, ...NOBODY };
   const name = pass?.name ?? null;
   const checkedInAt = pass?.checkedInAt ?? local?.checkedInAt ?? null;
   const via: { via?: ReadVia } = verification.via === "printed" ? { via: "printed" } : {};

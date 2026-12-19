@@ -241,7 +241,7 @@ async function resendExisting(repo: Repo, args: { event: EventRecord; person: Pe
   const ticketType = (await repo.getTicketType(args.pass.ticketTypeId)) ?? args.ticketType;
   const resend = linkResendAttempts();
   const resendKey = `${args.event.id}:${args.person.id}`;
-  if ((await resend.blockedFor(resendKey)) === 0) {
+  if (!args.pass.revokedAt && (await resend.blockedFor(resendKey)) === 0) {
     await resend.note(resendKey);
     await sendPassEmail({ ...args, ticketType });
   }
