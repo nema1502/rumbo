@@ -2,8 +2,8 @@
    Los tokens son los de globals.css; las clases llevan el prefijo esc-. */
 
 .esc-pantalla { gap: 14px; }
-.esc-cabecera { display: grid; gap: 4px; }
-.esc-evento-nombre { margin: 0; }
+.esc-cabecera { display: grid; gap: 6px; overflow-wrap: anywhere; }
+.esc-evento-nombre { margin: 0; color: var(--acento-texto); font-weight: 600; }
 .esc-puesto-titulo { font-size: clamp(1.6rem, 4vw, 2.2rem); }
 .esc-puesto-lugar { color: var(--tinta-2); }
 .esc-chips { gap: 8px; min-height: 28px; margin-top: 6px; }
@@ -41,7 +41,9 @@
 .esc-switch input:focus-visible + .esc-switch-pista { outline: 3px solid var(--foco); outline-offset: 2px; }
 
 /* El campo del código del puesto */
-.esc-campo-codigo input { font-family: var(--display); font-size: 1.6rem; letter-spacing: 0.2em; text-transform: uppercase; text-align: center; }
+.esc-campo-codigo { padding: 16px; border: 1px solid var(--linea); background: var(--tarjeta); border-radius: var(--radio); }
+.esc-campo-codigo label { color: var(--acento-texto); }
+.esc-campo-codigo input { min-height: 60px; padding-inline: 6px; font-family: var(--display); font-size: clamp(1rem, 5vw, 1.5rem); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
 
 .esc-pie { justify-content: space-between; }
 .esc-pie .enlace { background: none; border: 0; cursor: pointer; font-size: 0.95rem; }

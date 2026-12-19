@@ -4,20 +4,23 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   min-height: calc(100dvh - var(--alto-cabecera) - 72px);
 }
 .panel-cabecera { display: grid; gap: 8px; }
 .panel-sobre {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0;
-  color: var(--tinta-2); font-weight: 600; font-size: 0.95rem;
+  color: var(--acento-texto); font-weight: 700; font-size: 0.95rem;
 }
 /* Con la cuenta: la vuelta a Mis eventos, arriba del nombre del evento (con el blanco de toque entero) */
 .panel-mis-eventos { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0 -6px; font-weight: 600; }
 .panel-mis-eventos::before { content: "←"; margin-right: 6px; }
-.panel-cabecera h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); }
-.panel-cabecera .bajada { color: var(--tinta-2); }
-.panel h2 { font-size: 1.25rem; }
+.panel-cabecera h1 { font-size: var(--titulo); overflow-wrap: anywhere; }
+.panel-cabecera .bajada { color: var(--tinta-2); line-height: 1.4; }
+.panel-enlace-evento { border-top: 1px solid var(--linea); padding-top: 12px; }
+.panel-enlace-evento .enlace-evento-url { background: var(--tarjeta); word-break: normal; }
+.panel-enlace-evento .enlace-evento-acciones { gap: 8px 12px; }
+.panel h2 { font-size: 1.5rem; }
 .tarjeta > .chico { margin-bottom: 12px; }
 
 /* Los cuatro contadores, cada uno con su barra */
@@ -155,7 +158,9 @@
   }
 }
 @media (max-width: 560px) {
-  .contador { padding: 14px 16px; }
+  .contadores { gap: 10px; }
+  .contador { padding: 12px; overflow-wrap: anywhere; }
+  .contador-etiqueta { line-height: 1.25; }
   .contador-valor { font-size: 2rem; }
   .panel-accion .boton { width: 100%; }
   .panel-accion-estado { display: none; }
