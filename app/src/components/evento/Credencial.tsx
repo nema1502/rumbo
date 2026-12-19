@@ -5,15 +5,30 @@ import type { ReactNode } from "react";
 import { Chip } from "@/components/ui.tsx";
 import type { T } from "@/i18n/index.ts";
 import { isStaffKind, kindLabelKey } from "@/lib/credential-kinds.ts";
-import type { CredentialView } from "@/server/evento/credencial.ts";
+import type { DatosCredencial } from "@/lib/credencial-local.ts";
 import { BeneficiosCredencial, CredencialAlDia, EstadoCredencial } from "./CredencialAlDia.tsx";
 
-export function Credencial({ view, t, qr, accessKey = "" }: { view: CredentialView; t: T; qr: ReactNode; accessKey?: string }) {
+interface Props {
+  view: DatosCredencial;
+  evento: string;
+  detalle: string;
+  t: T;
+  qr: ReactNode;
+  accessKey?: string;
+  children?: ReactNode;
+}
+
+export function Credencial({ view, evento, detalle, t, qr, accessKey = "", children }: Props) {
   // Quien no es asistente lleva su tipo en grande (Jurado, Mentora o mentor...): es lo primero que mira quien atiende una mesa.
   const staff = isStaffKind(view.kind);
   return (
-    <CredencialAlDia passId={view.pass.id} accessKey={accessKey} initial={{ checkedIn: view.checkedIn, benefits: view.benefits }}>
+    <CredencialAlDia key={view.pass.id} passId={view.pass.id} accessKey={accessKey} initial={{ checkedIn: view.checkedIn, benefits: view.benefits }}>
       <article className={`tarjeta tarjeta-alzada credencial${staff ? " credencial-staff" : ""}`} data-tipo={view.kind} aria-label={t("evento.credencial.titulo")}>
+        <header className="pantalla-cabecera credencial-titulo">
+          <p className="credencial-ante">{t("evento.credencial.titulo")}</p>
+          <h1>{evento}</h1>
+          <p className="bajada">{detalle}</p>
+        </header>
         <div className="credencial-cabecera">
           <span className="credencial-tipo">{staff ? t(kindLabelKey(view.kind)) : view.ticketType.name}</span>
           <span>{view.number !== null ? t("evento.credencial.numero", { n: view.number, total: view.total }) : t("evento.credencial.sinNumero")}</span>
@@ -32,6 +47,7 @@ export function Credencial({ view, t, qr, accessKey = "" }: { view: CredentialVi
           </div>
         </div>
       </article>
+      {children}
     </CredencialAlDia>
   );
 }

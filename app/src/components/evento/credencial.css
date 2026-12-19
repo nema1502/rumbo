@@ -1,0 +1,26 @@
+/* La descarga forma parte del documento: nunca flota sobre el QR. */
+.credencial-pantalla { overflow-wrap: anywhere; gap: 16px; }
+.credencial-pantalla .pantalla-accion { position: static; }
+.credencial-pantalla .credencial { border-top: 5px solid var(--acento); }
+.credencial-pantalla .credencial-cabecera { border-bottom: 1px dashed var(--linea); padding-bottom: 10px; }
+.credencial-pantalla .credencial-qr-vacio {
+  display: grid; place-items: center; text-align: center; font-weight: 700;
+  color: var(--tinta); background: var(--papel); border-radius: var(--radio-chico);
+}
+.credencial-mesa { display: block; font-weight: 400; color: var(--tinta-2); font-size: var(--auxiliar); }
+.credencial-guardar { display: grid; gap: 8px; }
+.credencial-guardar strong { color: var(--acento-texto); }
+/* El selector global recarga sin el fragmento local; la copia conserva el idioma en que se guardó. */
+body:has(.credencial-local) .cabecera a[hreflang] { display: none; }
+
+@media (max-width: 719px) {
+  .credencial-pantalla { gap: 10px; }
+  .credencial-pantalla .credencial-titulo { gap: 3px; }
+  .credencial-pantalla .credencial-titulo h1 { line-height: 1.1; }
+  .credencial-pantalla .credencial-titulo .bajada { font-size: .95rem; }
+  .credencial-pantalla .credencial { padding: 12px; gap: 10px; }
+  /* En pantallas angostas el QR va primero, incluso con nombres y sedes de varias líneas. */
+  .credencial-pantalla .credencial-cuerpo { display: contents; }
+  .credencial-pantalla .credencial-qr-bloque { order: -1; width: min(100%, 300px, 64svh); }
+  .credencial-pantalla .credencial-beneficios li { flex-wrap: wrap; }
+}

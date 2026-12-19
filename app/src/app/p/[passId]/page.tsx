@@ -1,8 +1,10 @@
 // La credencial: el evento, el nombre, "Credencial N de M", el estado, el QR grande y lo que le toca a
-// la persona. Se abre con el enlace personal (/p/<pase>?k=<clave>); la única acción es descargarla en SVG.
+// la persona. Se abre con el enlace personal (/p/<pase>?k=<clave>).
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "@/components/evento/evento.css";
+import "@/components/evento/credencial.css";
+import { CredencialGuardar } from "@/components/evento/CredencialGuardar.tsx";
 import { Credencial } from "@/components/evento/Credencial.tsx";
 import { RutaCredencial } from "@/components/stands/RutaCredencial.tsx";
 import "@/components/stands/stands.css";
@@ -38,6 +40,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const lang = await getLang();
   const t = await getT();
   const when = formatEventWhen(lang, view.event);
+  const detalle = `${when.date}, ${when.time}. ${formatEventWhere(view.event)}.`;
   const download = `/api/pase/${encodeURIComponent(view.pass.id)}/svg?k=${encodeURIComponent(key)}&lang=${lang}`;
   // La ruta de stands, si el evento tiene stands: la credencial recibe ahí la pregunta de permiso de cada uno.
   const route = await getPassRoute(view.pass.id);
@@ -52,16 +55,20 @@ export default async function PassPage({ params, searchParams }: { params: Param
 
   return (
     <section className="pantalla credencial-pantalla">
-      <header className="pantalla-cabecera credencial-titulo">
-        <p className="credencial-ante">{t("evento.credencial.titulo")}</p>
-        <h1>{view.event.name}</h1>
-        <p className="bajada">
-          {when.date}, {when.time}. {formatEventWhere(view.event)}.
-        </p>
-      </header>
       <div className="pantalla-cuerpo">
-        <Credencial view={view} t={t} qr={<QrRotante grant={view.live} />} accessKey={key} />
-        <p className="apagado chico credencial-ayuda">{t("evento.credencial.mostra")}</p>
+        <Credencial view={view} evento={view.event.name} detalle={detalle} t={t} qr={<QrRotante grant={view.live} />} accessKey={key}>
+          <p className="apagado chico credencial-ayuda">{t("evento.credencial.mostra")}</p>
+          <CredencialGuardar
+            clave={key}
+            copia={{
+              lang, evento: view.event.name, detalle, live: view.live,
+              view: {
+                pass: { id: view.pass.id }, person: { name: view.person.name }, ticketType: { name: view.ticketType.name },
+                kind: view.kind, number: view.number, total: view.total, paid: view.paid, checkedIn: view.checkedIn, benefits: view.benefits,
+              },
+            }}
+          />
+        </Credencial>
         {allies && <AliadosEvento grupos={allies} etiqueta={t("evento.aliados.titulo")} />}
         {route && <RutaCredencial passId={view.pass.id} accessKey={key} initial={route} />}
         {team?.allowed && <EquipoCredencial passId={view.pass.id} accessKey={key} initial={team} />}

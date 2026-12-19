@@ -11,6 +11,7 @@ import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { WINDOW_SECONDS, msUntilNextWindow, windowOf } from "@/lib/qr-codec.ts";
 import { buildLivePayload, type LiveGrant } from "@/lib/qr-live.ts";
+import { mantenerPantalla } from "@/lib/escaner-dispositivo.ts";
 import { renderQrSvg } from "@/lib/qr-svg.ts";
 import { CLOCK_REMEASURE_MS, clockJumpSince, clockMark, measureClockOffset } from "@/lib/reloj.ts";
 
@@ -28,6 +29,24 @@ export function QrRotante({ grant }: { grant: LiveGrant }) {
   const actual = useRef(-1);
   /** El texto del QR que está en pantalla: lo que copia "Copiar el código". */
   const contenido = useRef("");
+
+  const bloque = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!bloque.current || !("IntersectionObserver" in window)) return mantenerPantalla();
+    let soltar: (() => void) | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) soltar ??= mantenerPantalla();
+      else {
+        soltar?.();
+        soltar = undefined;
+      }
+    });
+    observer.observe(bloque.current);
+    return () => {
+      observer.disconnect();
+      soltar?.();
+    };
+  }, []);
 
   useEffect(() => {
     let vivo = true;
@@ -90,8 +109,8 @@ export function QrRotante({ grant }: { grant: LiveGrant }) {
 
   return (
     <div className="credencial-qr-bloque">
-      <div className="credencial-qr" role="img" aria-label={t("evento.credencial.qr")}>
-        {svg ? <div dangerouslySetInnerHTML={{ __html: svg }} /> : <div className="credencial-qr-vacio" />}
+      <div ref={bloque} className="credencial-qr" role="img" aria-label={t(svg ? "evento.credencial.qr" : "evento.credencial.preparando")}>
+        {svg ? <div dangerouslySetInnerHTML={{ __html: svg }} /> : <div className="credencial-qr-vacio">{t("evento.credencial.preparando")}</div>}
       </div>
       {fallo ? (
         <p className="credencial-qr-aviso chico" role="alert">

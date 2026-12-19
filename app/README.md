@@ -299,6 +299,28 @@ Desde `app/`: `node scripts/sincronizar-pendientes.mjs --evento SLUG`. Seleccion
 
 Reenvía solo filas ya persistidas, entradas antes que canjes, de a una y con su `clientId` original. Consulta los hashes anteriores y usa la sincronización normal; lista rechazos sin forzarlos ni inventar check-ins. Devuelve JSON por fila y salida 0 si no queda nada, 1 si quedan registros para revisar, 2 ante uso inválido o fallo operativo. No agrega rutas públicas ni recupera colas que solo estén en celulares. [Detalle y precauciones](src/app/scan/README.md#recuperar-pendientes-ya-guardados-en-el-servidor). Pruebas sin red: `node --test tests/escaner-reenviar.test.mjs tests/escaner-reenviar-solana.test.mjs`.
 
+## Mantener vivos los contratos publicados (Stellar Testnet)
+
+Desde `app/`, con Node 24 y la configuración habitual de la base y del RPC en el entorno del proceso (no carga `.env`):
+
+```sh
+node scripts/extender-ttl.mjs --help
+node scripts/extender-ttl.mjs            # informe sin firmar ni enviar
+node scripts/extender-ttl.mjs --execute  # paga la patrocinadora de prueba
+```
+
+Revisá primero el informe. La consulta no necesita `STELLAR_SPONSOR_SECRET`; el envío sí. Usá una base ya preparada: al abrir SQLite la app aplica sus migraciones habituales. Con SQLite, detené antes de enviar los demás procesos que usen la patrocinadora. No se admite Solana ni la red principal.
+
+Recorre los eventos publicados, incluso sin ventas. Agrupa por contrato (el del tipo de entrada o, en su defecto, el del evento), sin repetir cuentas activas o con entrada y sin las bajas. Consulta el vencimiento de instancia, WASM, lista de entradas y cada pase por separado. Con menos de 518 400 ledgers de margen (unos 30 días), `extend_ttl` lleva a unos 120 días las claves que toca. Manda hasta 25 cuentas por vez; si solo vence el contrato o la lista, manda una tanda vacía. Una operación también cubre el código compartido.
+
+El JSON informa contratos, motivos (`due`), pases por extender (`holdersDue`), tandas y transacciones confirmadas. Salida 0: recorrido completo (sin `--execute` es solo un plan). 1: revisar `issues`; `Pass#N` indica posición en las cuentas únicas del contrato. `missing` significa que el RPC omitió la clave, no prueba que nunca haya existido; `archived` indica TTL vencido y `expires-now` que ya no llega al próximo ledger. Comprobá el despliegue y la base; si hay archivo, restaurá por separado antes de reintentar. La lista puede faltar hasta la primera entrada. 2: uso incorrecto o fallo operativo; el recorrido se detiene. Si figura `sending`, verificá en la red el resultado de esa tanda y repetí primero la consulta sin envío.
+
+Ejemplo semanal de cron **no instalado**, solo para un entorno con las variables ya inyectadas. Evitá ejecuciones simultáneas y alertá ante cualquier salida distinta de cero:
+
+```cron
+15 4 * * 1 cd /ruta/rumbo/app && node scripts/extender-ttl.mjs --execute
+```
+
 ## Probarlo
 
 **Batería completa desde la raíz del repo:** `bash scripts/check.sh`. Hace falta
@@ -411,6 +433,12 @@ El QR va firmado con una llave pública (Ed25519): cada evento tiene su par de l
 - Navegador (el escáner, sin red): `importEventKey(clavePública)` y `verifyQrPayloadInBrowser(payload, clave, ahora)` con WebCrypto. Si el navegador no sabe Ed25519 (antes de Chrome 137, Firefox 129 o Safari 17), `src/lib/ed25519.ts` cae a `@noble/ed25519`, que se carga recién cuando hace falta.
 - `src/lib/qr-svg.ts`: `renderQrSvg(payload)` dibuja el QR como SVG, para la credencial y su exportación.
 - Los QR viejos, con firma HMAC y llave compartida, dejan de valer (migración 006).
+
+### La credencial sin señal
+
+Abrí el enlace personal con conexión en el navegador del celular y esperá la confirmación de guardado. Desde su menú o Compartir, elegí «Agregar a pantalla de inicio». Probá el acceso en modo avión antes del evento: algunos navegadores integrados (WhatsApp, Instagram, Gmail), modos privados y apps instaladas aíslan o descartan los datos. Si no funciona, volvé al enlace en el mismo navegador donde se guardó o descargá el SVG con conexión. No uses un equipo compartido; borrar los datos del sitio elimina las copias locales.
+
+`public/credencial-sw.js` solo controla `/p/`. Guarda la página genérica `/p/guardada` y sus JS y CSS locales, nunca la página personal, la API ni el enlace. Si falla la red, busca la copia por una huella del pase y la clave; el acceso de inicio usa un identificador local al azar. Ninguno abre la credencial en otro navegador. `src/lib/credencial-local.ts` cifra en localStorage los datos de pantalla y la autorización para rotar el QR con una clave no exportable de IndexedDB. No protege de quien ya tenga acceso al navegador o ejecute código en ese origen. Mientras la credencial está abierta, cada consulta exitosa (al volver y cada minuto visible) actualiza la copia cifrada con la entrada, los canjes y las mesas que muestra la pantalla. Sin señal queda la última actualización guardada; no confirma la vigencia: manda el escáner y su lista de pases.
 
 ### El respaldo manual de la puerta: `src/server/puerta.ts`
 
