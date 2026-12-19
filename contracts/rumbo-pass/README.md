@@ -82,15 +82,47 @@ stellar contract build     # target/wasm32v1-none/release/rumbo_pass.wasm, 11,2 
 
 Las pruebas (`src/test.rs`) cubren cada función y cada error (también `NotConfigured`, borrando la configuración a mano, porque en la red el constructor siempre configura), el reparto exacto de la comisión con el activo de prueba del SDK (incluido el redondeo, la comisión cero, la comisión entera y el precio más alto), que si la segunda transferencia falla la primera se deshace (con un activo de prueba que se niega a pagarle la comisión a Rumbo: quien organiza no se queda con su parte y no hay pase), el cupo, el doble canje, la lista completa con mil cuentas y la entrada número mil con el presupuesto real, y quién tiene que firmar cada cosa: la compra solo la firma quien compra y cubre las dos transferencias; la entrada y el canje, solo la puerta (la persona no se marca a sí misma, ni con su firma). También que `extend_ttl` deja en 120 días la vida del pase, de la lista y de la instancia sin pedir firma, midiendo lo que le queda a cada entrada después de cien días sin movimiento.
 
+## De GitHub a la red: cómo comprobar el WASM
+
+La compilación local sirve para desarrollar, no para publicar. Dos compilaciones del mismo código pueden dar hashes distintos. En cada push a `main` que activa [Contracts](../../.github/workflows/contracts.yml), después de las pruebas, GitHub compila con `stellar contract build --locked`, guarda el artefacto `rumbo-pass` y firma una atestación de procedencia del **archivo `rumbo_pass.wasm`**, no del ZIP. Una PR solo corre las pruebas. GitHub no tiene las llaves de Stellar ni despliega nada.
+
+Desde el redespliegue posterior al reinicio del 16 de diciembre, `deploy/testnet.json` registra la corrida (`wasmRun`), el commit (`wasmCommit`) y el SHA-256 (`wasmHash`). Los despliegues anteriores no tienen atestación. Para comprobar ambos eventos sin confiar en el ZIP, desde `contracts/rumbo-pass` con `jq`, Stellar CLI 28 y `gh` actualizado y autenticado:
+
+```bash
+(
+  set -eu
+  repo=nema1502/rumbo
+  datos=deploy/testnet.json
+  commit=$(jq -er .wasmCommit "$datos")
+  hash=$(jq -er .wasmHash "$datos")
+  dir=$(mktemp -d)
+  for evento in paid free; do
+    id=$(jq -er ".events.$evento.contract" "$datos")
+    archivo="$dir/$evento.wasm"
+    stellar contract fetch --network testnet --id "$id" --out-file "$archivo"
+    echo "$hash  $archivo" | sha256sum -c -
+    gh attestation verify "$archivo" -R "$repo" --deny-self-hosted-runners \
+      --signer-workflow "$repo/.github/workflows/contracts.yml" \
+      --source-ref refs/heads/main --source-digest "$commit"
+  done
+)
+```
+
+Los dos hashes deben coincidir y las dos verificaciones deben pasar. Revisá el código de ese commit y la corrida `https://github.com/nema1502/rumbo/actions/runs/<wasmRun>`. La verificación usa los bytes de la red incluso si el artefacto de GitHub ya caducó. Para otra red, usá su nombre, el ID del contrato y los datos publicados de esa compilación.
+
 ## La corrida en la red de prueba
 
 `scripts/demo_testnet.sh` hace todo de punta a punta y deja lo que respondió la red, tal cual, en [`demo/transcripcion.txt`](demo/transcripcion.txt). Los datos públicos del despliegue quedan en [`deploy/testnet.json`](deploy/testnet.json). Nunca imprime una llave secreta.
 
+Elegí una corrida verde del commit revisado de `main`. Con `gh` autenticado, desde la raíz:
+
 ```bash
-stellar contract build                                  # desde la raíz
 cd contracts/rumbo-pass
-scripts/demo_testnet.sh                                 # o STELLAR=/ruta/a/stellar.exe scripts/demo_testnet.sh
+gh run list -R nema1502/rumbo -w contracts.yml -b main --event push --status success
+bash scripts/demo_testnet.sh ID_NUMERICO_DE_LA_CORRIDA
 ```
+
+El script descarga `rumbo-pass` de esa corrida y verifica la atestación antes de tocar Stellar. Si caducó, repetí la corrida en GitHub; no lo reemplaces por una compilación local. Si Stellar no devuelve el mismo hash, el script se detiene antes de desplegar los eventos. Antes de publicar el JSON y la transcripción, comprobá los dos contratos como se indica arriba. Si el CLI no está en el PATH, definí `STELLAR=/ruta/a/stellar.exe`.
 
 Qué hace:
 
@@ -122,7 +154,7 @@ Es el mismo contrato de antes (la entrada la marca solo la puerta, el precio tie
 - Cada evento nuevo se despliega desde el hash del WASM con su propia configuración; el contrato no se modifica después.
 - El escáner manda `check_in(attendee, by = gate)` y `redeem(attendee, benefit)` firmados por la cuenta de puerta, con la comisión de red pagada por la cuenta patrocinadora. Si al sincronizar una cola llega un canje antes que la entrada de esa persona, la red responde `NotCheckedIn` (#5): se reintenta después de la entrada.
 - Una cuenta nueva necesita existir en la red y tener la línea de confianza al USDC de prueba antes de comprar; en la corrida lo hace friendbot y `change-trust`, en la app lo hace el servidor al crear la cuenta.
-- La red de prueba se reinicia el 16 de diciembre de 2026 y borra contratos y cuentas: ese día se vuelve a correr `scripts/demo_testnet.sh` y se actualiza `deploy/testnet.json`.
+- La red de prueba se reinicia el 16 de diciembre de 2026 y borra contratos y cuentas: ese día se vuelve a correr `bash scripts/demo_testnet.sh ID_NUMERICO_DE_LA_CORRIDA` y se actualiza `deploy/testnet.json`.
 - Después de cada despliegue nuevo, una base de la app que ya tenía el evento de muestra sigue apuntando a los contratos anteriores hasta correr `pnpm seed -- --refresh` (una base nueva, como la de `pnpm e2e`, toma los nuevos sola).
 
 ## Lo que falta
