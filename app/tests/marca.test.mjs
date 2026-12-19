@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
-function colores(selector) {
-  assert.ok(css.includes(selector), selector);
-  const bloque = css.split(selector)[1]?.split("}")[0] ?? "";
+function colores(selector, fuente = css) {
+  assert.ok(fuente.includes(selector), selector);
+  const bloque = fuente.split(selector)[1]?.split("}")[0] ?? "";
   return Object.fromEntries([...bloque.matchAll(/--([\w-]+):\s*(#[\da-f]{6});/gi)].map(([, nombre, valor]) => [nombre, valor]));
 }
 
@@ -25,6 +25,17 @@ const impresion = colores("@media print");
 test("la noche automática coincide con la elegida y la proyección", () => {
   assert.ok(noche.papel);
   assert.deepEqual(colores(':root:not([data-theme="light"]) {'), noche);
+});
+
+test("la portada usa los mismos pares de contraste que la app", () => {
+  const sitio = archivo("../../site/styles.css");
+  const claro = colores(":root, .pb-pantalla {", sitio);
+  const oscuro = colores(':root[data-theme="dark"], .seccion-demo {', sitio);
+  for (const [app, portada] of [[dia, claro], [{ ...dia, ...noche }, { ...claro, ...oscuro }]]) {
+    for (const nombre of ["papel", "tarjeta", "tinta", "tinta-2", "apagado", "linea", "control", "foco", "sobre-color", "acento", "acento-hover", "acento-texto", "acento-chip", "acento-suave", "verde", "verde-chip", "verde-suave", "amarillo", "amarillo-suave"]) {
+      assert.equal(portada[nombre], app[nombre], nombre);
+    }
+  }
 });
 
 for (const [nombre, tema] of Object.entries({ dia, noche, impresion })) {
@@ -101,7 +112,7 @@ for (const [ruta, cantidad] of [
 }
 
 test("las pantallas usan colores de la paleta compartida", () => {
-  for (const ruta of ["app/admin/panel", "app/scan/scan", "components/vivo/vivo", "components/evento/evento", "components/stands/stands"]) {
+  for (const ruta of ["app/admin/panel", "app/scan/scan", "components/kit/kit", "components/vivo/vivo", "components/evento/evento", "components/stands/stands"]) {
     const pantalla = readFileSync(new URL(`../src/${ruta}.css`, import.meta.url), "utf8");
     assert.doesNotMatch(pantalla, /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i, ruta);
   }
