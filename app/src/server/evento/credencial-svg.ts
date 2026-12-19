@@ -164,13 +164,14 @@ export function renderCredentialSvg(view: CredentialView, lang: Lang): string {
     .map((b, i) => {
       const y = rowStart + i * rowH;
       const label = t(`evento.beneficio.${b.state}`);
+      const nombre = b.station ? `${wrapText(b.name, 17, 1)[0]} · ${b.station}` : b.name;
       const pill =
         b.state === "ganado"
           ? `<rect x="${right - label.length * 6.4 - 14}" y="${y - 12}" width="${label.length * 6.4 + 14}" height="17" rx="8.5" fill="${COLOR.amarillo}"/>`
           : "";
       return (
         `${pill}\n  ` +
-        text(left, y, wrapText(b.name, 34, 1)[0] ?? "", `font-family="${FONT_TEXT}" font-weight="500" font-size="12" fill="${COLOR.tinta}"`) +
+        text(left, y, wrapText(nombre, 34, 1)[0] ?? "", `font-family="${FONT_TEXT}" font-weight="500" font-size="12" fill="${COLOR.tinta}"`) +
         "\n  " +
         text(right - (b.state === "ganado" ? 7 : 0), y, label, `font-family="${FONT_TEXT}" font-weight="700" font-size="11" text-anchor="end" fill="${STATE_COLOR[b.state]}"`)
       );

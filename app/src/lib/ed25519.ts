@@ -1,6 +1,6 @@
 // Firmar y comprobar con Ed25519 en el navegador (y en Node, que trae el mismo WebCrypto). Usa WebCrypto
 // si el navegador sabe Ed25519 (Chrome 137, Firefox 129, Safari 17 en adelante) y, si no, @noble/ed25519,
-// una librería chica y auditada que se carga recién cuando hace falta. Sin https (la app abierta por la IP de
+// una librería chica y auditada incluida en el paquete para poder firmar sin red. Sin https (la app abierta por la IP de
 // la red local, al probarla desde un celular) el navegador no da crypto.subtle, y el respaldo calcula el
 // SHA-512 con @noble/hashes en vez de pedírselo.
 //
@@ -43,7 +43,8 @@ async function conWebCrypto(): Promise<boolean> {
 
 /** La librería de respaldo, con su SHA-512 propio si el navegador no tiene crypto.subtle. */
 async function respaldo(): Promise<typeof import("@noble/ed25519")> {
-  const noble = await import("@noble/ed25519");
+  // Al reabrir la credencial sin señal solo están disponibles los scripts de la página inicial.
+  const noble = await import(/* webpackMode: "eager" */ "@noble/ed25519");
   if (!globalThis.crypto?.subtle) {
     const { sha512 } = await import("@noble/hashes/sha2.js");
     noble.hashes.sha512 = sha512;

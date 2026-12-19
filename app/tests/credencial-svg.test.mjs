@@ -37,6 +37,12 @@ function pie(svg) {
   return Number(m[1]);
 }
 
+test("el canje impreso lleva la mesa como texto", () => {
+  const datos = vista("Ana", ["Almuerzo"]);
+  datos.benefits[0].station = "Mesa <2>";
+  assert.match(renderCredentialSvg(datos, "es"), /Almuerzo · Mesa &lt;2&gt;/);
+});
+
 test("con un nombre de dos líneas y tres canjes, las tres filas entran arriba del pie", () => {
   const svg = renderCredentialSvg(vista("Jorge Luis Rodriguez Pena", ["Almuerzo", "Polera talle M", "Premio del sorteo"]), "es");
   const ys = filas(svg);
