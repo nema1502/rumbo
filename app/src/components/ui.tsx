@@ -16,10 +16,14 @@ interface BotonBase {
   children: ReactNode;
 }
 
+function clasesBoton(variante: Variante, grande?: boolean, className?: string) {
+  return clases("boton", `boton-${variante}`, grande && "boton-grande", className);
+}
+
 /** Un botón. Por defecto es la acción principal (naranja con tinta encima). */
 export function Boton({ variante = "primario", grande, className, children, type = "button", ...rest }: BotonBase & ComponentPropsWithoutRef<"button">) {
   return (
-    <button type={type} className={clases("boton", `boton-${variante}`, grande && "boton-grande", className)} {...rest}>
+    <button type={type} className={clasesBoton(variante, grande, className)} {...rest}>
       {children}
     </button>
   );
@@ -28,7 +32,7 @@ export function Boton({ variante = "primario", grande, className, children, type
 /** Un enlace que se ve como botón. */
 export function BotonEnlace({ variante = "primario", grande, className, children, ...rest }: BotonBase & ComponentPropsWithoutRef<typeof Link>) {
   return (
-    <Link className={clases("boton", `boton-${variante}`, grande && "boton-grande", className)} {...rest}>
+    <Link className={clasesBoton(variante, grande, className)} {...rest}>
       {children}
     </Link>
   );

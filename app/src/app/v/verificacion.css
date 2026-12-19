@@ -5,5 +5,5 @@
 .verificacion-tarjeta .chip { margin-bottom: 14px; }
 .verificacion-como { margin-top: 4px; }
 .verificacion-como summary { cursor: pointer; font-weight: 600; color: var(--tinta-2); padding: 10px 0; min-height: 44px; }
-.verificacion-como summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 6px; }
+.verificacion-como summary:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; border-radius: 6px; }
 .verificacion-como p { margin: 0 0 8px; }

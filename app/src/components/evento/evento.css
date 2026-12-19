@@ -50,7 +50,7 @@
 /* La casilla opcional de contacto: desmarcada, con la ayuda debajo del texto */
 .casilla { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; cursor: pointer; font-size: 0.95rem; }
 .casilla input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--acento); cursor: pointer; }
-.casilla input:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.casilla input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .casilla-ayuda { display: block; margin-top: 4px; color: var(--apagado); font-size: 0.88rem; }
 .form-resumen { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; }
 .form-resumen h2 { font-size: 1.2rem; margin: 0; }
@@ -85,7 +85,7 @@
 .evento-incluye-mas summary { cursor: pointer; font-weight: 600; color: var(--tinta-2); min-height: 44px; display: flex; align-items: center; }
 .evento-incluye-mas[open] summary { margin-bottom: 4px; }
 .credencial-tipo { font-family: var(--display); font-weight: 800; font-size: 1.15rem; color: var(--tinta); letter-spacing: -0.01em; }
-.credencial-staff .credencial-tipo { background: var(--acento); color: #0f1c2e; padding: 4px 16px; border-radius: 999px; }
+.credencial-staff .credencial-tipo { background: var(--acento); color: var(--sobre-color); padding: 4px 16px; border-radius: 999px; }
 .credencial-staff { border-top: 6px solid var(--acento); }
 .credencial-chips { gap: 8px; }
 .credencial-cuerpo { display: grid; gap: 18px; }
@@ -95,7 +95,7 @@
 /* El QR va siempre sobre blanco, también de noche: así lo lee cualquier cámara */
 .credencial-qr-bloque { display: grid; gap: 8px; justify-items: center; width: min(100%, 300px); margin-inline: auto; }
 .credencial-qr {
-  background: #fff; border-radius: var(--radio-chico); padding: 10px; border: 1px solid var(--linea);
+  background: var(--fondo-qr); border-radius: var(--radio-chico); padding: 10px; border: 1px solid var(--linea);
   width: 100%;
 }
 .credencial-qr svg { width: 100%; height: auto; display: block; }
@@ -148,11 +148,11 @@
 .equipo-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 
 /* Los aliados del evento: tarjeta blanca también de noche, así cada logo va en su versión para fondo claro */
-.aliados-evento { margin-top: 1rem; background: #ffffff; color: #1f2937; border-radius: 16px; padding: 16px; display: grid; gap: 20px; }
-.aliados-rol { margin: 0 0 8px; font-size: 0.85rem; color: #4b5563; }
+.aliados-evento { margin-top: 1rem; background: var(--fondo-logo); color: var(--aliados-tinta); border-radius: 16px; padding: 16px; display: grid; gap: 20px; }
+.aliados-rol { margin: 0 0 8px; font-size: 0.85rem; color: var(--aliados-rol); }
 .aliados-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .aliados-logos img { height: 40px; width: auto; max-width: 100%; }
 
 /* Para compartir en LinkedIn */
 .insignia-linkedin { margin-top: 1rem; display: grid; gap: 0.75rem; }
-.insignia-texto { margin: 0; padding: 0.6rem 0.75rem; border-radius: 10px; background: var(--superficie-2, rgba(127, 127, 127, 0.1)); }
+.insignia-texto { margin: 0; padding: 0.6rem 0.75rem; border-radius: 10px; background: var(--linea); }
