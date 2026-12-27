@@ -15,7 +15,7 @@ import { isPublicKind } from "@/lib/credential-kinds.ts";
 import { SAMPLE_NAMES } from "@/lib/nombres-muestra.ts";
 import { formatStationCode } from "@/lib/station-code.ts";
 import { guestSignupEnabled, pollarEnabled } from "@/server/accounts.ts";
-import { isSoldOut, readContractCapacity } from "@/server/evento/cupo.ts";
+import { soldOutTickets } from "@/server/evento/cupo.ts";
 import { formatEventWhen, formatEventWhere, joinList } from "@/server/evento/fecha.ts";
 import { eventIncludes, ticketIncludes } from "@/server/evento/incluye.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
@@ -77,11 +77,11 @@ export default async function EventPage({ params, searchParams }: { params: Para
   const hasFree = tickets.some((ticket) => ticket.priceUsdc === 0);
   // La inscripción la lleva quien organiza: la página no ofrece ninguna entrada, ni la inscripción por equipos.
   const listOnly = isListOnly(event);
-  // Si el contrato de una entrada ya no emite más, la tarjeta dice "Agotada" (se lee una vez por minuto, no en cada carga).
-  const cupos = listOnly ? [] : await Promise.all(tickets.map((ticket) => readContractCapacity(ticket.contractId ?? event.contractId)));
+  // Si se llenó el evento, o el contrato de una entrada ya no emite más, la tarjeta dice "Agotada".
+  const soldOut = listOnly ? new Set<string>() : await soldOutTickets(repo, event, tickets);
 
   // En el evento de muestra se entra desde acá, sin formulario. Con las cuentas de Pollar, solo con la entrada que no la pide.
-  const oneTap = sample ? tickets.filter((ticket, i) => !isSoldOut(cupos[i] ?? null) && (!pollarEnabled() || (ticket.priceUsdc === 0 && guestSignupEnabled()))) : [];
+  const oneTap = sample ? tickets.filter((ticket) => !soldOut.has(ticket.id) && (!pollarEnabled() || (ticket.priceUsdc === 0 && guestSignupEnabled()))) : [];
 
   // Qué incluye el evento y con qué entrada viene cada cosa (src/server/evento/incluye.ts).
   const included = eventIncludes(catalog, tickets, benefitsByTicket).map(({ benefit, detail }) => ({
@@ -160,7 +160,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
         ) : tickets.length === 0 ? (
           <Aviso>{t("evento.sinEntradas")}</Aviso>
         ) : (
-          tickets.map((ticket, i) => oneTap.includes(ticket) ? null : (
+          tickets.map((ticket) => oneTap.includes(ticket) ? null : (
             <FilaEntrada
               key={ticket.id}
               ticket={ticket}
@@ -168,7 +168,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
               href={`/e/${encodeURIComponent(slug)}/inscripcion?entrada=${encodeURIComponent(ticket.id)}`}
               lang={lang}
               t={t}
-              soldOut={isSoldOut(cupos[i] ?? null)}
+              soldOut={soldOut.has(ticket.id)}
               secondary={ticket.priceUsdc > 0 && hasFree}
               preview={preview}
             />

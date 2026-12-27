@@ -11,6 +11,7 @@
 // esto aparece. Por ahora, solo la entrada gratis: la paga sigue por el formulario de siempre.
 import type { Lang } from "../../i18n/types.ts";
 import { isPublicKind } from "../../lib/credential-kinds.ts";
+import { serialized } from "../compartido.ts";
 import { getEnv } from "../env.ts";
 import { linkResendAttempts, registrationAttempts } from "../limites.ts";
 import { describeForLog } from "../log.ts";
@@ -18,6 +19,7 @@ import { getMailer } from "../mailer.ts";
 import { getRepo, normalizeEmail, type EventRecord, type Pass, type Person, type TicketType } from "../repo.ts";
 import { ensureTicketTypeContract } from "../kit/publicar.ts";
 import { isContractError } from "../stellar.ts";
+import { EventFull, findStartedPass, issuePass, noSeatsLeft } from "../evento/emitir.ts";
 import { getOrCreateAccessKey } from "../evento/acceso.ts";
 import { buildPassEmail } from "../evento/correo.ts";
 import { RegistrationNotFound, cleanDiet, hasErrors, passUrl, validateFields } from "../evento/inscripcion.ts";
@@ -161,7 +163,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
   if (hasErrors(validateFields({ name, email }))) return failed("invalid_fields", "falta el nombre o el correo de Pollar no sirve");
 
   const known = await repo.getPersonByEmail(email);
-  const existingPass = known ? await repo.findPass(event.id, known.id) : null;
+  const existingPass = known ? await findStartedPass(repo, event.id, known.id, ticketType.id) : null;
   if (known && existingPass && existingPass.status !== "pending") {
     // Ya tenía su credencial: el enlace va de nuevo a su correo, una vez cada diez minutos, y la pantalla no lo muestra.
     const resend = linkResendAttempts();
@@ -174,6 +176,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
     return { kind: "existing", email };
   }
 
+  if (!existingPass?.issuing && !existingPass?.importRunId && await noSeatsLeft(repo, event)) return failed("sold_out", "No quedan lugares en el evento");
   const person = await repo.upsertPerson({ name, email });
   let pass = existingPass ?? (await repo.findPass(event.id, person.id));
   if (!pass) {
@@ -186,6 +189,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
   }
   if (pass.ticketTypeId !== ticketType.id) {
     pass = await repo.updatePass(pass.id, { ticketTypeId: ticketType.id });
+    if (pass.issuing && !pass.importRunId) return failed("ticket_mismatch", "la credencial ya se está emitiendo con otra entrada");
     if (pass.ticketTypeId !== ticketType.id) {
       // Una credencial importada conserva su entrada: si es paga, no se la inscribe gratis.
       const own = await repo.getTicketType(pass.ticketTypeId);
@@ -204,25 +208,18 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
   }
 
   const solana = getSolanaPass();
-  let txHash: string | null = null;
-  let chainNumber: number | null = null;
   try {
-    const result = await solana.register(typeAddress, address);
-    txHash = result.hash;
-    chainNumber = result.number;
+    pass = await issuePass(repo, pass, {
+      account: address, contract: typeAddress, contactConsent: input.contactConsent === true,
+      // El número se lee antes de mandar: el mismo turno por tipo que la inscripción del formulario (rumboPass.register).
+      send: (hooks) => serialized(`solana-type:${typeAddress}`, () => solana.register(typeAddress, address, hooks)),
+      status: (who) => solana.status(typeAddress, who),
+    });
   } catch (error) {
-    if (isContractError(error, "SoldOut")) return failed("sold_out", describe(error));
-    if (!isContractError(error, "AlreadyHasPass")) return failed("network", describe(error));
-    // Una inscripción anterior llegó a la red y no a la base: el número sale de la red.
-    try {
-      chainNumber = (await solana.status(typeAddress, address)).number;
-    } catch (statusError) {
-      return failed("network", describe(statusError));
-    }
+    if (error instanceof EventFull || isContractError(error, "SoldOut")) return failed("sold_out", describe(error));
+    return failed("network", describe(error));
   }
-
-  pass = await repo.updatePass(pass.id, { account: address, status: "active", txHash, chainNumber, contactConsent: input.contactConsent === true });
-  await repo.grantTicketBenefits(pass.id);
+  const { txHash, chainNumber } = pass;
   const url = await sendPassEmail({ event, person, pass, ticketType, lang: input.lang, origin: input.origin });
   return { kind: "created", pass, person, event, ticketType, url, txHash, chainNumber };
 }

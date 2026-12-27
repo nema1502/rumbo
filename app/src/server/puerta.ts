@@ -9,7 +9,7 @@ import type { DoorMatch } from "../lib/escaner-api.ts";
 import type { Lang } from "../i18n/types.ts";
 import { registerForEvent, validateFields, type FailureReason, type FieldErrors } from "./evento/inscripcion.ts";
 import { limiter, type Limiter } from "./limites.ts";
-import { describeForLog } from "./log.ts";
+import { describeForLog, withoutEmails } from "./log.ts";
 import type { StationAccess } from "./panel.ts";
 import { emailKey, type EventRecord, type Pass, type Repo } from "./repo.ts";
 
@@ -144,7 +144,11 @@ export async function addAtDoor(repo: Repo, event: EventRecord, input: DoorAddIn
     console.warn(`[puerta] No se pudo agregar a una persona en el evento ${event.slug}: ${describeForLog(error)}`);
     return { kind: "failed", reason: "misconfigured" };
   }
-  if (result.kind === "failed") return { kind: "failed", reason: result.reason };
+  if (result.kind === "failed") {
+    // El voluntario ve un texto corto: el motivo entero queda acá.
+    console.warn(`[puerta] No se pudo agregar a una persona en el evento ${event.slug}: ${result.reason}: ${withoutEmails(result.detail)}`);
+    return { kind: "failed", reason: result.reason };
+  }
   const current = await repo.getPass(result.pass.id);
   if (!current || current.revokedAt) return { kind: "revoked" };
   return { kind: result.kind === "created" ? "added" : "existing", match: toMatch(current, result.person.name, result.person.email, result.ticketType.name) };

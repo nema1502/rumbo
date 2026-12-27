@@ -330,3 +330,117 @@ test("con Pollar prendido, quien se inscribe sola tiene que traer su cuenta; con
     }
   }
 });
+
+test("la firma no reserva lugar: al completarla se controla el cupo antes de mandar", async () => {
+  const d = await eventoDePrueba(repo);
+  await repo.updateEvent(d.event.id, { capacity: 1 });
+  const iniciar = async (email) => {
+    const llave = Keypair.random();
+    const r = await inscripcion({ ...d, email }, d.ticket, await probar(llave));
+    assert.equal(r.status, 202);
+    const firmada = await firmarAutorizacion(r.cuerpo.authEntry, llave);
+    return () => firma(d.event.slug, r.cuerpo.requestId, firmada);
+  };
+  const a = await iniciar("firma-a@example.org");
+  const b = await iniciar("firma-b@example.org");
+  const antes = cadena.mandadas.length;
+  assert.equal((await b()).status, 201);
+  const rechazo = await a();
+  assert.deepEqual([rechazo.status, rechazo.cuerpo.error], [409, "sold_out"]);
+  assert.equal(cadena.mandadas.length, antes + 1);
+});
+
+
+/** Lo firmado salió hacia la red, y no se supo más. */
+async function mandadaYPerdida(_contrato, _fn, _cuenta, _entrada, hooks) {
+  await hooks.onSubmitted("h-perdida");
+  throw new Error("timeout");
+}
+
+test("si se perdió la respuesta a la firma, se recupera el pase sin volver a firmar", async (t) => {
+  const d = await eventoDePrueba(repo);
+  await repo.updateEvent(d.event.id, { capacity: 1 });
+  const llave = Keypair.random();
+  const datos = { ...d, email: "firma-timeout@example.org" };
+  const iniciar = async () => inscripcion(datos, d.ticket, await probar(llave));
+  const r = await iniciar();
+  const firmada = await firmarAutorizacion(r.cuerpo.authEntry, llave);
+  const submit = t.mock.method(stellar.rumboPass, "submitSigned", mandadaYPerdida);
+  t.mock.method(stellar.rumboPass, "neverLanded", async () => false);
+  const perdido = await firma(d.event.slug, r.cuerpo.requestId, firmada);
+  assert.equal(perdido.cuerpo.error, "network");
+  const preparadas = cadena.preparadas.length;
+  t.mock.method(stellar.rumboPass, "status", async () => ({ has_pass: false, number: 0 }), { times: 1 });
+  assert.equal((await iniciar()).cuerpo.error, "network");
+  assert.equal(cadena.preparadas.length, preparadas, "no pide otra firma mientras espera");
+  const recuperado = await iniciar();
+  assert.equal(recuperado.cuerpo.status, "created");
+  assert.equal(submit.mock.callCount(), 1);
+});
+
+for (const precio of [0, 10]) test(`cuando la red asegura que lo firmado no entró se pide otra firma, con la entrada ${precio ? "paga" : "gratis"}`, async (t) => {
+  const d = await eventoDePrueba(repo, { precio });
+  await repo.updateEvent(d.event.id, { capacity: 1 });
+  const llave = Keypair.random();
+  cadena.conLinea.add(llave.publicKey());
+  const iniciar = async () => inscripcion({ ...d, email: `firma-vencida-${precio}@example.org` }, d.ticket, await probar(llave));
+  const firmarYMandar = async (r) => firma(d.event.slug, r.cuerpo.requestId, await firmarAutorizacion(r.cuerpo.authEntry, llave));
+  t.mock.method(stellar.rumboPass, "status", async () => ({ has_pass: false, number: 0 }));
+  t.mock.method(stellar.rumboPass, "submitSigned", mandadaYPerdida, { times: 1 });
+  let segura = false;
+  t.mock.method(stellar.rumboPass, "neverLanded", async () => segura);
+
+  assert.equal((await firmarYMandar(await iniciar())).cuerpo.error, "network");
+  const antes = cadena.mandadas.length;
+  assert.equal((await iniciar()).cuerpo.error, "network", "todavía puede entrar: no se pide otra firma");
+  segura = true;
+  const otra = await iniciar();
+  assert.deepEqual([otra.status, otra.cuerpo.status, otra.cuerpo.fn], [202, "needs_signature", precio ? "buy" : "register"]);
+  assert.equal((await firmarYMandar(otra)).status, 201);
+  assert.equal(cadena.mandadas.length, antes + 1, "una sola llegó a la red");
+});
+
+test("quien se inscribió sin cuenta y perdió el envío puede seguir con la suya cuando es seguro que aquel no entró, también si pagaba", async (t) => {
+  const enLaRed = new Set();
+  const consultas = [];
+  t.mock.method(stellar.rumboPass, "status", async (_contrato, cuenta) => (consultas.push(cuenta), { has_pass: enLaRed.has(cuenta), number: 9 }));
+  const cortado = async (_contrato, cuenta, _firma, hooks) => {
+    cortado.cuenta = cuenta;
+    await hooks.onSubmitted("h-perdida");
+    throw new Error("el servidor se cortó");
+  };
+  let segura = false;
+  t.mock.method(stellar.rumboPass, "neverLanded", async () => segura);
+  t.mock.method(stellar.rumboPass, "register", cortado);
+  t.mock.method(stellar.rumboPass, "buy", cortado);
+  /** Se inscribe sin cuenta, se pierde el envío, y vuelve con la suya. */
+  const volverConLaSuya = async (precio, email, { entro = false } = {}) => {
+    const d = await eventoDePrueba(repo, { precio });
+    const llave = Keypair.random();
+    cadena.conLinea.add(llave.publicKey());
+    const conLaSuya = async () => inscripcion({ ...d, email }, d.ticket, await probar(llave));
+    segura = false;
+    assert.equal((await inscripcion({ ...d, email }, d.ticket, undefined)).cuerpo.error, "network");
+    assert.equal((await conLaSuya()).cuerpo.error, "network", "todavía puede entrar con la otra");
+    if (entro) enLaRed.add(cortado.cuenta);
+    segura = true;
+    const r = await conLaSuya();
+    const firmar = async () => firma(d.event.slug, r.cuerpo.requestId, await firmarAutorizacion(r.cuerpo.authEntry, llave));
+    return { r, llave, firmar, otra: cortado.cuenta };
+  };
+
+  const gratis = await volverConLaSuya(0, "cambia-de-cuenta@example.org");
+  assert.equal(gratis.r.cuerpo.status, "needs_signature");
+  assert.equal(consultas.at(-1), gratis.otra, "antes se preguntó por la cuenta con la que se había mandado");
+  assert.equal((await gratis.firmar()).status, 201);
+  assert.equal((await repo.getPass(gratis.r.cuerpo.passId)).account, gratis.llave.publicKey());
+
+  const yaEstaba = await volverConLaSuya(0, "ya-estaba@example.org", { entro: true });
+  assert.equal(yaEstaba.r.status, 201, "había entrado: es esa, y no otra más");
+  assert.equal((await repo.getPass(yaEstaba.r.cuerpo.passId)).account, yaEstaba.otra);
+
+  const antes = cadena.mandadas.length;
+  const paga = await volverConLaSuya(10, "paga-con-otra@example.org");
+  assert.equal((await paga.firmar()).status, 201);
+  assert.equal(cadena.mandadas.length, antes + 1, "a la primera cuenta no se le cobró nada: paga una sola vez, desde la suya");
+});
