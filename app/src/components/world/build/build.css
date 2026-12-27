@@ -55,7 +55,7 @@ body:has(.build) .marca {
 .build-title { display: flex; align-items: flex-start; gap: 8px; }
 .build-name {
   flex: 1; min-width: 0; display: grid; border-radius: 22px; background: var(--tarjeta); box-shadow: var(--panel-shadow);
-  font: 800 1.42rem/1.12 var(--display); letter-spacing: -0.02em;
+  font: 800 1.3rem/1.15 var(--display); letter-spacing: -0.025em;
 }
 .build-name[data-long] { font-size: clamp(1.16rem, 1.6vw, 1.5rem); line-height: 1.18; }
 /* El texto va dos veces en la misma celda: la copia no se ve y le da el alto al campo. */

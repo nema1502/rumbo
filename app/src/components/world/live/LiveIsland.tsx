@@ -65,7 +65,7 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
     // Con el final a la vista ya está todo dicho.
     if (isOver) return;
     if (news.kind === "raffleWinner") setWinner(news.pass);
-    say(lineFor(news, { t, lang, template: island.template, registered: world.registered, sponsor: world.sponsor }));
+    say(lineFor(news, { t, lang, template: island.template, registered: world.registered, sponsor: world.sponsor, isReplay: kind === "day" }));
   };
   useSignalBack(isStill, () => say({ text: t("mundo.vivo.cinta.volvio"), weight: "big" }));
 

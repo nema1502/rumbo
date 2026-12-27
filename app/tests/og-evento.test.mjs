@@ -70,6 +70,11 @@ test("la de armar muestra las seis islas, enteras", () => {
   for (const [left, top, width, height] of islas) assert.ok(left >= 0 && top >= 0 && left + width <= SHARE_SIZE.width && top + height <= SHARE_SIZE.height + 6, `${left} ${top}`);
 });
 
+test("quien arma la vista previa de un enlace puede abrir la página de armar, aunque el resto del panel no", () => {
+  const robots = readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8").split(/\r?\n/);
+  assert.ok(robots.includes("Disallow: /admin") && robots.includes("Allow: /admin/nuevo"));
+});
+
 test("va con las letras de la marca, y el despliegue las lleva", async () => {
   assert.deepEqual((await ogFonts()).map(({ name, weight }) => [name, weight]), [[OG_FONTS.display, 800], [OG_FONTS.text, 600]]);
   const { default: config } = await import("../next.config.ts");
