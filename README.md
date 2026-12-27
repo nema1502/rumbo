@@ -27,6 +27,8 @@ and the sponsor pays for each person who came.
 3. **Go back to your pass.** The sun comes up, you cross the bridge, and the sponsor has just paid 1 test USDC for your visit.
 4. **Take your T-shirt, vote in secret**, and open the report that the sponsor gets: numbers, and no names.
 
+**[Watch a whole day in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en).** 150 made-up people arrive, eat, vote and leave. Each entry, lunch and vote was a real transaction on testnet, sent on 27 December over three hours.
+
 In this event any phone can open the gate, and our server keeps the sponsor's test account. So it shows how it works, not the full guarantee. That one is [`pnpm presence`](docs/presence.md), where each side keeps its own keys.
 
 ## Why
@@ -84,8 +86,9 @@ Then check what we say. Each command runs against Stellar testnet, prints its tr
 | `pnpm door` | The same, at the door of the app. Eight attempts to cheat | 2 min 30 s |
 | `pnpm crowd` | Twenty people sign up at the same moment, and one phone reads them all | 1 min |
 | `pnpm replay` | A real workshop, again: 49 confirmed, 35 checked in, 35 USDC paid. Invented names | 5 min |
+| `pnpm day --people 12 --minutes 6` | A whole hackathon with made-up people, to watch on the wall. With no options, 150 people in three hours | 8 min |
 
-GitHub runs all of them on a [clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml), whenever the demo changes and once a day.
+GitHub runs all but the last one on a [clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml), whenever the demo changes and once a day.
 
 ## Evidence on testnet
 
@@ -119,7 +122,7 @@ flowchart LR
 - **Attendees never need XLM.** The server pays every fee, about 0.05 XLM per person on testnet.
 - **What the chain proves is "once", and who counted.** It does not prove by itself that someone was in the room: [who you still have to trust](docs/threat-model.md).
 
-[The architecture](docs/architecture.md) links every claim to its file.
+[The architecture](docs/architecture.md) links every claim to its file. [Counting at the door](docs/paper/rumbo.pdf) is the technical paper, in nine pages: what each phone signs, why the sponsor's money always adds up, and how many people a secret vote needs. And [two animations](docs/animations) explain the same in half a minute each.
 
 ## Built during Full Orbit (Dec 14 to 29, 2026)
 
@@ -129,6 +132,9 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 |---|---|---|
 | Your event is an island: build it by tapping, watch it live, and play the day again | Dec 27 | [[ISLA]] |
 | The day as scenes: the pass at night, the sunrise when you walk in, the gate, the vote and the report. And a new logo | Dec 27 | [[AURA]], [#207](https://github.com/nema1502/rumbo/pull/207) |
+| A front page that you travel instead of reading | Dec 27 | [[PORTADA]] |
+| A whole day of a sample hackathon, with 150 made-up people | Dec 27 | [[DIA]] |
+| The technical paper and its animations | Dec 27 | [[PAPEL]] |
 | The secret vote: circuit, contract and screens | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 | Presence signed by two phones and the pool that pays for it: two contracts, and the door of the app | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | One website, one sign-in, and a sample event that you can play | Dec 26 and 27 | [#173](https://github.com/nema1502/rumbo/pull/173), [#200](https://github.com/nema1502/rumbo/pull/200) |
