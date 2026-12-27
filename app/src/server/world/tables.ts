@@ -101,7 +101,8 @@ export async function saveWorld(eventId: string, { look, booths, topic, perPerso
     if (logo === "keep") return;
     await tx.run("DELETE FROM event_logos WHERE event_id = ?", [eventId]);
     if (logo === "remove") return;
-    await tx.run("INSERT INTO event_logos (event_id, id, type, bytes, created_at) VALUES (?, ?, ?, ?, ?)", [eventId, logoId(eventId, logo), logo.type, logo.bytes, now]);
+    const row = [eventId, logoId(eventId, logo), logo.type, logo.bytes, now];
+    await tx.run("INSERT INTO event_logos (event_id, id, type, bytes, created_at) VALUES (?, ?, ?, ?, ?)", row);
   });
   return true;
 }
@@ -113,7 +114,10 @@ export async function saveWorld(eventId: string, { look, booths, topic, perPerso
 export async function createBoothsOnce(eventId: string, create: (tx: Db, count: number) => Promise<void>): Promise<boolean> {
   if (!(await tablesReady())) return false;
   return getDb().transaction(async (tx) => {
-    const row = await tx.one("UPDATE event_worlds SET booths_created_at = ? WHERE event_id = ? AND booths IS NOT NULL AND booths_created_at IS NULL RETURNING booths", [new Date().toISOString(), eventId]);
+    const row = await tx.one(
+      "UPDATE event_worlds SET booths_created_at = ? WHERE event_id = ? AND booths IS NOT NULL AND booths_created_at IS NULL RETURNING booths",
+      [new Date().toISOString(), eventId],
+    );
     if (!row) return false;
     await create(tx, Number(row.booths));
     return true;
