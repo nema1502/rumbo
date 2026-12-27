@@ -43,6 +43,7 @@
     "qrcode-generator": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "snarkjs": "0.8.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
