@@ -9,8 +9,17 @@ Hace falta Node 24 (la versión que fija `package.json`; trae `node:sqlite`) y p
 ```bash
 cd app
 pnpm install
+pnpm demo          # prepara lo que falte, levanta la app y muestra los enlaces y los códigos para probarla (--port 3001 para otro puerto)
+pnpm verify        # en otra terminal: el recorrido entero contra esa app, con cada comprobación y cada transacción de testnet
+```
+
+`pnpm demo` no pide ninguna llave: crea las suyas en la red de prueba, y si falla (sin internet, friendbot caído, el puerto ocupado) dice qué pasó y qué hacer. Correrlo de nuevo sigue desde lo que ya está. Mientras corre, el registro de la app queda en `data/demo.log`. `pnpm verify` usa la app de este clon si está levantada, y si no, la levanta y la baja; deja la transcripción en `data/verify.txt`. La salida de los dos es en inglés.
+
+Lo mismo, paso por paso:
+
+```bash
 pnpm setup:dev     # las llaves del servidor en .env.local, fondeadas con friendbot; el USDC de prueba y su contrato; las líneas de confianza; y un despliegue propio para esas llaves
-pnpm seed          # el evento de muestra, "Hackatón de la comunidad", con sus entradas y beneficios
+pnpm seed          # el evento de muestra, "Hackatón de la comunidad", con sus entradas y beneficios (con --lang en, en inglés: así lo crea pnpm demo)
 pnpm dev           # http://localhost:3000
 ```
 
@@ -341,7 +350,8 @@ pnpm typecheck                     # TypeScript estricto, sin errores
 pnpm test                          # las pruebas sin red (tests/*.test.mjs, con node --test): cada una con su base propia y vacía
 pnpm test:pg                       # las mismas, con la base en Postgres: en PGlite (Postgres en WASM, dentro del proceso) y con el driver de producción por la red
 pnpm build                         # la app entera compila
-pnpm e2e                           # el flujo entero contra la red de prueba, con su propio servidor (abajo)
+pnpm verify                        # el flujo entero contra la red de prueba, con la app levantada o levantándola
+pnpm e2e                           # lo mismo, siempre con su propio servidor, y reescribe demo/e2e-testnet.txt (abajo)
 pnpm e2e -- --motor postgres       # lo mismo, con la base en Postgres
 pnpm e2e:mcp                       # el flujo entero por el servidor MCP (HTTP y stdio) contra la red de prueba, con su propio servidor; deja demo/mcp.txt
 node scripts/inscribir-prueba.mjs [--pago] [--api http://localhost:3000]   # una inscripción, con todas sus comprobaciones
@@ -376,7 +386,7 @@ src/i18n/           los diccionarios por área (comun, evento, escaner, panel) y
 src/server/         lo que corre solo en el servidor: base/ (la base de datos, con SQLite y Postgres), repo, compartido (los turnos entre instancias), accounts, stellar, mailer, qr, qr-keys, env, pedido, evento/, escaner, puerta, panel, stands, informe, embajadores, verificacion, kit/ (plantillas, borrador, publicar, importar, csv, equipos, asistencia), mcp/ (las herramientas y el servidor MCP)
 src/lib/            lo que comparten servidor y navegador: la forma del QR, Ed25519 y la verificación, el QR que rota, el veredicto del escáner, la cola local, la búsqueda, los códigos de puesto, los tipos de credencial
 public/             el service worker del escáner (sw.js) y su manifiesto
-scripts/            setup-dev, seed, e2e-testnet, mcp (el puente por stdio), prueba-mcp, capturas, informe, certificados, paquete-embajadores, las pruebas de cada área y lib/ (env, browser, latex)
+scripts/            demo, setup-dev, seed, e2e-testnet, mcp (el puente por stdio), prueba-mcp, capturas, informe, certificados, paquete-embajadores, las pruebas de cada área y lib/ (env, requirements, browser, latex)
 informes/           las plantillas de XeLaTeX del informe y del certificado, sus textos, las fuentes, la marca y los ejemplos
 tests/              las pruebas sin red (pnpm test): el CSV, los frenos, el escáner y su cola, la firma del QR y su ventana de tiempo, el respaldo de la puerta, el envío de transacciones, los stands, el informe, los errores, los textos, las del kit (kit-*.test.mjs, con los CSV de ejemplo en fixtures/), las del servidor MCP (mcp.test.mjs) y las de Postgres (base-postgres.test.mjs); lib/ arma una base vacía por archivo, con el motor que diga RUMBO_TEST_ENGINE
 demo/               las transcripciones del flujo entero en la red de prueba: por la API (e2e-testnet.txt) y por el servidor MCP (mcp.txt)
