@@ -1,22 +1,15 @@
 "use client";
 // La gente por la que paga un auspicio: cada persona, parada en su moneda. Las monedas sin nadie son la plata que todavía espera
-// a alguien; cuando el auspicio cierra se van, y quedan los lugares, punteados. No se parecen a quienes vinieron, a propósito: son
-// un conteo, y el elenco es siempre el mismo.
+// a alguien; cuando el auspicio cierra se van, y quedan los lugares, punteados.
 import { useState } from "react";
-import { Figure, PAPER } from "@/components/aura/person/Figure.tsx";
-import { lookOf } from "@/components/aura/person/look.ts";
-import "@/components/aura/person/person.css";
 import { round } from "@/world/flat/view.ts";
-import { seatPeople, type Seat } from "./crowd-seats.ts";
+import { Cast, CastMember, standAt } from "./Cast.tsx";
+import { seatPeople } from "./crowd-seats.ts";
 import { coinState, type CoinState, type DrawnCrowd } from "./pool-view.ts";
 import "./crowd.css";
 
 /** El lugar de la foto, en píxeles de un celular de 390. En una pantalla más ancha crece entera. */
 const ROOM = { width: 350, height: 296, most: 78 };
-/** Las semillas del elenco (person/look.ts): elegidas para que haya de todo, y que dos seguidas no se parezcan. */
-const CAST = "Kanti Bruno Jorge Teo Walter Olga Kiara Víctor Quique Raúl Ivo Vilma Duna Abi Orlando Flor Zara Yola Dino Memo Uma Illari Emi Vera".split(" ");
-/** Lo que ocupa una persona de brazo a brazo en su papel: en la foto, eso mide un lugar. */
-const SHOULDERS = 158;
 /** La moneda, en anchos de un lugar. El canto es más alto en la fila de adelante: ahí va escrito cuánto vale. */
 const COIN = { rx: 0.47, ry: 0.17, edge: 0.12, frontEdge: 0.22 };
 /** En un lugar más chico que este, el monto escrito en el canto no se lee. */
@@ -71,40 +64,11 @@ export function PaidCrowd({ crowd, amount, isClosed }: PaidCrowdProps) {
             ) : (
               <Coin size={seat.size} price={price} state={coin} />
             )}
-            {seat.index < people && <Standing seat={seat} isNew={seat.index >= atFirst.people} />}
+            {seat.index < people && <CastMember seat={seat} drop={seat.size * COIN.ry * 0.35} className="crowd-person" isNew={seat.index >= atFirst.people} />}
           </g>
         ))}
       </svg>
     </div>
-  );
-}
-
-/** Con estilo y no con un atributo: así, cuando se llena una fila, las monedas de atrás se corren en vez de saltar. */
-const standAt = ({ x, y }: Seat) => ({ transform: `translate(${round(x)}px, ${round(y)}px)` });
-
-/** Cada persona del elenco, una sola vez: las de la foto son copias, y así cien pesan casi lo mismo que veinte. */
-const Cast = ({ people }: { people: number }) => (
-  <defs>
-    {CAST.slice(0, people).map((seed, i) => (
-      <symbol key={seed} id={`crowd-${i}`} viewBox={`0 ${-PAPER.above} ${PAPER.width} ${PAPER.height}`}>
-        <Figure look={lookOf(seed)} />
-      </symbol>
-    ))}
-  </defs>
-);
-
-function Standing({ seat: { index, size }, isNew }: { seat: Seat; isNew: boolean }) {
-  const scale = size / SHOULDERS;
-  return (
-    <use
-      href={`#crowd-${index % CAST.length}`}
-      className="crowd-person"
-      data-lands={isNew || undefined}
-      x={round((-PAPER.width / 2) * scale)}
-      y={round(size * COIN.ry * 0.35 - (PAPER.feet + PAPER.above) * scale)}
-      width={round(PAPER.width * scale)}
-      height={round(PAPER.height * scale)}
-    />
   );
 }
 

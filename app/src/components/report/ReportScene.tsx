@@ -1,16 +1,17 @@
-// El informe que recibe quien auspicia, en una imagen: es de noche, y hay una luz prendida por cada persona que vino. Debajo, tres
-// cosas con su número. Ningún nombre. Lo demás sigue al deslizar (ReportSections.tsx). Sin hooks.
+// El informe que recibe quien auspicia, en una imagen: es de noche, y cada persona que vino levanta su luz. Debajo, tres cosas con su
+// número. Ningún nombre. Lo demás sigue al deslizar (ReportSections.tsx). Sin hooks.
 import type { ReactNode } from "react";
 import { Scene } from "@/components/aura/Scene.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { BotonImprimir } from "@/components/panel/BotonImprimir.tsx";
 import { Ground } from "@/components/sponsor/Ground.tsx";
 import { Truth } from "@/components/sponsor/Truth.tsx";
+import { figuresFor } from "@/components/sponsor/crowd-seats.ts";
 import "@/components/sponsor/sponsor-scene.css";
 import { formatDate, type Lang, type T } from "@/i18n/index.ts";
+import { replayedEvent } from "@/lib/replayed-event.ts";
 import type { SponsorReportData } from "@/server/informe/auspicio.ts";
 import { ReportPicture } from "./ReportPicture.tsx";
-import { peoplePerLight } from "./report-view.ts";
 
 interface ReportSceneProps {
   t: T;
@@ -21,11 +22,12 @@ interface ReportSceneProps {
 }
 
 export function ReportScene({ t, lang, report, back }: ReportSceneProps) {
-  const { event, look, generatedAt, signedUp, pool } = report;
+  const { event, look, generatedAt, signedUp, cameIn, pool } = report;
   const day = formatDate(lang, generatedAt, event.timezone, { day: "numeric", month: "short" });
-  const each = peoplePerLight(signedUp);
+  const { each } = figuresFor(cameIn, signedUp);
+  const replayed = replayedEvent(event.name);
   const truths = [
-    ...(pool ? [t(pool.sample ? "pozo.verdad.sample" : "pozo.verdad.event")] : []),
+    ...(replayed ? [t("pozo.verdad.replay")] : pool ? [t(pool.sample ? "pozo.verdad.sample" : "pozo.verdad.event")] : []),
     ...(each > 1 ? [t("informe.luz", { n: each })] : []),
   ];
   const check = (
@@ -45,7 +47,7 @@ export function ReportScene({ t, lang, report, back }: ReportSceneProps) {
   );
   return (
     <Scene tone="night" look={look} className="sponsor-scene report" action={action}>
-      <SceneBar event={event.name} aside={<time data-dato dateTime={generatedAt}>{day}</time>} />
+      <SceneBar event={replayed ?? event.name} aside={<time data-dato dateTime={generatedAt}>{day}</time>} />
       <h1 className="oculto-visual">
         {t("panel.informe.titulo")}, {event.name}
       </h1>

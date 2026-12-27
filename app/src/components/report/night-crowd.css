@@ -1,0 +1,24 @@
+/* La gente del informe, de noche, con su credencial encendida en la mano (NightCrowd.tsx) */
+
+/* La gente se apaga hacia el color del piso, para que manden las luces */
+.night-crowd .crowd-picture { opacity: 0.62; }
+.crowd-lights { z-index: 1; }
+/* El brazo, estirado hasta arriba de la cabeza */
+.crowd-raises .person-arm-r { transform: rotate(-139deg) scaleY(1.7); }
+/* Quien no vino: el contorno, y adentro el mismo piso */
+.crowd-nobody { fill: #c3d0df; stroke: #c3d0df; }
+.crowd-nobody[data-inside] { fill: #101d32; stroke: #101d32; }
+
+.light-far { fill: #f0a030; }
+.light-near { fill: #ffd874; }
+.light-pass { fill: #fffaf0; }
+.light-ring { fill: none; stroke: #0f1c2e; stroke-width: 3; }
+.light-needle { fill: #e8541e; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Primero está oscuro. Las credenciales se encienden de adelante hacia atrás, y la gente se ve con ellas. */
+  .night-crowd .crowd-picture { animation: crowd-dark 900ms linear 260ms backwards; }
+  .crowd-lights-row { animation: crowd-lit 260ms linear calc(var(--row) * 110ms + 260ms) backwards; }
+}
+@keyframes crowd-dark { from { opacity: 0.12; } }
+@keyframes crowd-lit { from { opacity: 0; } }

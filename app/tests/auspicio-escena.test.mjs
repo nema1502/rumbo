@@ -1,10 +1,10 @@
 // La página de un auspicio, por dentro: cómo se para la gente con tres personas o con mil, en qué estado está el auspicio y qué
-// hay que avisar antes de creerle. Sin red y sin dibujar nada.
+// hay que avisar antes de creerle. La misma foto, de noche, es la del informe. Sin red y sin dibujar nada.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { TALL, rowSizes, seatPeople } = await import("../src/components/sponsor/crowd-seats.ts");
-const { MOST_DRAWN, coinState, drawnCrowd, poolState, poolWarnings, whoCounted } = await import("../src/components/sponsor/pool-view.ts");
+const { MOST_DRAWN, TALL, figuresFor, rowSizes, seatPeople } = await import("../src/components/sponsor/crowd-seats.ts");
+const { coinState, drawnCrowd, isMadeUp, poolState, poolWarnings, whoCounted } = await import("../src/components/sponsor/pool-view.ts");
 
 const LUGAR = { width: 350, height: 296, most: 78 };
 const suma = (filas) => filas.reduce((total, n) => total + n, 0);
@@ -51,6 +51,27 @@ test("los lugares que quedaron libres se ven: ninguna cabeza los tapa", () => {
     const cabezas = ultima.y - ultima.size * TALL;
     for (const [lugar] of libres) assert.ok(lugar.y <= cabezas + ultima.size * 0.25, `${gente} de ${lugares}: ${lugar.y} contra ${cabezas}`);
   }
+});
+
+test("en el informe, quien no vino también ocupa el lugar de una persona, y la foto entra igual", () => {
+  const sala = { width: 350, height: 300, most: 78 };
+  for (let inscriptas = 1; inscriptas <= MOST_DRAWN; inscriptas++) {
+    const { rows, height } = seatPeople(inscriptas, inscriptas, sala);
+    assert.equal(rows.flat().length, inscriptas);
+    assert.ok(height <= sala.height, `${inscriptas}: ${height}`);
+  }
+});
+
+test("la foto del informe cuenta lo mismo que el número: tantas con luz, y el resto en contorno", () => {
+  assert.deepEqual(figuresFor(35, 49), { places: 49, people: 35, each: 1 });
+  assert.deepEqual([figuresFor(0, 49).people, figuresFor(49, 49).people], [0, 49]);
+  const miles = (vinieron) => figuresFor(vinieron, 5000);
+  assert.deepEqual([0, 1, 4999, 5000].map((n) => miles(n).people), [0, 1, 199, 200], "con miles no miente en las puntas");
+  assert.equal(miles(1).each, 25);
+});
+
+test("si a la gente la hizo un programa, se dice", () => {
+  assert.deepEqual(["scripted", "replay", "sample", "event"].filter(isMadeUp), ["scripted", "replay"]);
 });
 
 const ahora = Date.parse("2026-12-27T12:00:00Z");

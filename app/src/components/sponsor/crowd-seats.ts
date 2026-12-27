@@ -1,6 +1,29 @@
-// Dónde se para cada persona por la que paga un auspicio, y dónde esperan las monedas que todavía no son de nadie. Es una foto
-// de grupo: la fila de adelante es la más grande, y cada una de las que siguen tiene un lugar más y se ve más lejos. Con tres
-// personas o con cien ocupa casi lo mismo; lo que cambia es cuántas filas hay. Acá no se dibuja nada (PaidCrowd.tsx).
+// Dónde se para cada persona en las fotos de grupo de quien auspicia: la de la gente que se pagó (PaidCrowd.tsx), donde atrás esperan
+// las monedas que todavía no son de nadie, y la del informe (report/NightCrowd.tsx). La fila de adelante es la más grande, y cada una
+// de las que siguen tiene un lugar más y se ve más lejos. Con tres personas o con cien ocupa casi lo mismo; lo que cambia es cuántas
+// filas hay. Acá no se dibuja nada.
+
+// ---------- A cuánta gente se dibuja ----------
+
+/** Con más lugares que estos, cada figura vale por varias personas: más chicas ya no se ven como gente, y al celular le cuesta pintarlas. */
+export const MOST_DRAWN = 200;
+
+export interface Figures {
+  places: number;
+  people: number;
+  /** Cuántas personas vale cada figura. Casi siempre, una. */
+  each: number;
+}
+
+export function figuresFor(people: number, places: number): Figures {
+  const each = Math.max(1, Math.ceil(places / MOST_DRAWN));
+  const drawnPlaces = Math.max(1, Math.ceil(places / each));
+  // Redondeado, pero sin mentir en las puntas: si vino alguien se ve a alguien, y si queda un lugar se ve libre.
+  const near = Math.min(drawnPlaces - 1, Math.max(1, Math.round(people / each)));
+  return { places: drawnPlaces, people: people <= 0 ? 0 : people >= places ? drawnPlaces : near, each };
+}
+
+// ---------- Dónde se para cada quien ----------
 
 export interface Seat {
   /** Su número en la foto: los primeros son los de adelante, que se llenan antes. */

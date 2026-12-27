@@ -10,6 +10,7 @@ import { PoolOffline } from "@/components/sponsor/PoolOffline.tsx";
 import { PoolScene } from "@/components/sponsor/PoolScene.tsx";
 import { poolState, poolWarnings, whoCounted, type PoolCrowd } from "@/components/sponsor/pool-view.ts";
 import { getLang, getT } from "@/i18n/server.ts";
+import { replayedEvent } from "@/lib/replayed-event.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { eventCover } from "@/server/evento/tapa.ts";
 import { describeForLog } from "@/server/log.ts";
@@ -61,7 +62,8 @@ export default async function PoolPage({ params }: { params: Params }) {
   const eventPath = shown ? `/e/${encodeURIComponent(shown.slug)}` : undefined;
 
   const state = poolState(pool, Date.now());
-  const crowd: PoolCrowd = pool.published && id === SCRIPTED_POOL_ID ? "scripted" : own?.autoAuthorize ? "sample" : "event";
+  const replayed = shown && replayedEvent(shown.name);
+  const crowd: PoolCrowd = pool.published && id === SCRIPTED_POOL_ID ? "scripted" : replayed ? "replay" : own?.autoAuthorize ? "sample" : "event";
   const warnings = poolWarnings(pool, { known, event }).map((warning) => ({
     id: warning,
     text: t(`pozo.aviso.${warning}`),
@@ -74,7 +76,7 @@ export default async function PoolPage({ params }: { params: Params }) {
   return (
     <>
       {(state === "open" || state === "full") && <Refrescar cadaMs={isMoving ? MOVING_MS : REFRESH_MS} />}
-      <PoolScene t={t} lang={lang} look={look} event={shown?.name} pool={pool} state={state} crowd={crowd} warnings={warnings} back={back} />
+      <PoolScene t={t} lang={lang} look={look} event={replayed ?? shown?.name} pool={pool} state={state} crowd={crowd} warnings={warnings} back={back} />
       <PoolCheck t={t} lang={lang} pool={pool} state={state} crowd={crowd} counted={whoCounted(pool.countedBy, own)} paidTx={own?.paidTx ?? null} eventPath={eventPath} />
     </>
   );

@@ -11,6 +11,7 @@ import { Ground } from "./Ground.tsx";
 import { PaidCrowd } from "./PaidCrowd.tsx";
 import { drawnCrowd, type PoolCrowd, type PoolState } from "./pool-view.ts";
 import { Truth } from "./Truth.tsx";
+import { Usdc } from "./Usdc.tsx";
 import "./sponsor-scene.css";
 import "./pool.css";
 
@@ -87,8 +88,7 @@ function Money({ t, lang, pool: { released, pending, refund, closed } }: { t: T;
           <div key={kind} data-part={kind}>
             <dt>{t(label)}</dt>
             <dd>
-              <b aria-hidden="true">{formatAmount(lang, amount)}</b>
-              <span className="oculto-visual">{t("pozo.monto", { n: formatAmount(lang, amount) })}</span>
+              <Usdc amount={formatAmount(lang, amount)} />
             </dd>
           </div>
         ))}

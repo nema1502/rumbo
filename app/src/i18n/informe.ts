@@ -11,7 +11,7 @@ export const informe = {
     "informe.dato.de": "de {n}",
     "informe.dato.parte": "{n} %",
     "informe.dato.paid": "pagó el auspicio",
-    "informe.dato.returned": "volvieron",
+    "informe.dato.returned": "le volvieron",
     "informe.dato.stands": "visitas a los stands",
     "informe.dato.repeats": "repeticiones frenadas",
     "informe.dato.repeat": "repetición frenada",
