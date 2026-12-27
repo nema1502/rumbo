@@ -1,5 +1,5 @@
 // Crea el evento de muestra completo, para que quien llega haga los dos lados sin leer nada: inscripción gratis y entrada paga con
-// almuerzo, polera para todos, la puerta de dos firmas con su auspicio abierto (1 USDC de prueba por persona, hasta 100), catorce
+// almuerzo, polera para todos, la puerta de dos firmas con su auspicio abierto (1 USDC de prueba por persona, hasta 400), catorce
 // personas inventadas (casi todas entraron, votaron y retiraron su polera, con transacciones de verdad), una votación abierta, y el
 // informe compartido. Cualquier celular que abra su puerta cuenta sin que nadie lo autorice, y los códigos de sus puestos están a la
 // vista: eso solo lo prende este guion, y las pantallas dicen que es de muestra.
@@ -92,7 +92,8 @@ const SAMPLE = {
 };
 const CAPACITY = 500;
 const LUNCH_PRICE = 10;
-const POOL = { perPerson: "1", maxPeople: 100, advance: "0" };
+/** Cada visita ocupa un lugar del auspicio, y el evento de muestra publicado lo prueba mucha gente. */
+const PLACES = args["from-demo"] ? 100 : 400;
 /** Cuántas entraron: con su voto, el de quien prueba el evento ya es secreto. */
 const INSIDE = MINIMO_ANOTADOS.desde;
 /** Hasta dónde llegó cada una: las últimas todavía no fueron. Quien pagó, almorzó. */
@@ -264,7 +265,7 @@ async function main() {
   const report = reportPath(await shareReport(event.id));
 
   console.log("Opening the pool: a test sponsor buys the USDC, opens its station and deposits...");
-  const opened = await openEventPool(event, POOL);
+  const opened = await openEventPool(event, { perPerson: "1", maxPeople: PLACES, advance: "0" }, { mostUsdc: PLACES });
   if (!opened.ok) throw new Error(`the pool could not be opened (${opened.error}). Run this again: it continues from where it was`);
   console.log("Opened    The sponsorship: 1 test USDC per person");
   // Con dos anotadas, quien llega ya puede votar: es la tercera.
