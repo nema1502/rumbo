@@ -8,6 +8,7 @@ const { pathOf } = await import("../src/components/world/path/stops.ts");
 const { guideSteps } = await import("../src/lib/guia-muestra.ts");
 const { nameOnPlate } = await import("../src/components/pass/glow/layout.ts");
 const { lettersOn, lightOf, skyAt } = await import("../src/components/pass/glow/sky.ts");
+const { toneAt } = await import("../src/components/aura/hour.ts");
 const { isNightCookie, lightCookie } = await import("../src/lib/luz-credencial.ts");
 const { ACCENTS } = await import("../src/world/flat/palette.ts");
 
@@ -89,7 +90,7 @@ const light = (hex) => {
 const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
 
 test("a cualquier hora se lee lo que va sobre el cielo, y con cualquier color, lo que va sobre el arcoíris", () => {
-  for (const hour of [0, 5.9, 6, 9, 12, 16.9, 17, 19.4, 19.5, 23.9]) {
+  for (const hour of [0, 5.4, 5.5, 8.5, 12, 16.9, 17, 18.9, 19, 23.9]) {
     const ink = lightOf(hour) === "night" ? "#fff7ec" : "#0f1c2e";
     assert.ok(contrast(ink, skyAt(hour)[0]) >= 4.5, `a las ${hour}`);
   }
@@ -97,6 +98,13 @@ test("a cualquier hora se lee lo que va sobre el cielo, y con cualquier color, l
     const { ink, edge } = lettersOn(accent);
     assert.ok(contrast(ink, edge) >= 7, accent);
   }
+});
+
+test("el final tiene la luz de las escenas: amanece y anochece cuando ellas", () => {
+  const byHour = (light) => Array.from({ length: 48 }, (_, i) => i / 2).filter((hour) => lightOf(hour) === light);
+  assert.deepEqual(byHour("night"), Array.from({ length: 48 }, (_, i) => i / 2).filter((hour) => toneAt(hour) === "night"));
+  assert.deepEqual(byHour("dusk"), [17, 17.5, 18, 18.5]);
+  assert.equal(new Set([7, 10, 14, 18, 22].map((hour) => skyAt(hour)[0])).size, 5, "cada parte del día, su cielo");
 });
 
 test("un nombre largo va en dos renglones parejos, sin perder una letra, y uno corto en uno", () => {

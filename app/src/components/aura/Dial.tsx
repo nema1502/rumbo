@@ -7,7 +7,7 @@ import "./dial.css";
 export type DialLight = "off" | "next" | "on";
 
 interface DialProps {
-  /** Una luz por paso, desde la punta y hacia la derecha. Sin luces, el aro lleva sus doce marcas. */
+  /** Una luz por paso, desde arriba y hacia la derecha. Sin luces, el aro lleva sus doce marcas. */
   lights?: readonly DialLight[];
   /**
    * "search": la aguja busca, mientras se espera. "renew": la punta queda arriba, como en la mira de la puerta, y el aro da una vuelta
@@ -34,11 +34,14 @@ function at(degrees: number, radius: number): string {
 }
 const marks = (all: readonly number[], from: number, to: number): string => all.map((degrees) => `M${at(degrees, from)}L${at(degrees, to)}`).join("");
 
-/** Dónde se ve una luz, de arriba hacia abajo por un costado: en el medio la tapa una esquina del QR, y al lado termina la pantalla. */
+/** A cuántos grados va cada luz: parejas, desde arriba. */
+const evenly = (count: number): number[] => Array.from({ length: count }, (_, i) => (i * 360) / count);
+
+/** Dónde se ve una luz con el QR adentro, de arriba hacia abajo por un costado: en el medio la tapa una esquina, y al lado termina la pantalla. */
 const IN_SIGHT = [[0, 30], [60, 64], [116, 120], [150, 180]] as const;
 
-/** A cuántos grados va cada luz: a medio paso, porque arriba está la punta, y corrida hasta donde se la ve. */
-export function bearingsOf(count: number): number[] {
+/** Con el QR adentro, a medio paso, porque arriba está la punta, y corridas hasta donde se las ve. */
+export function aroundQr(count: number): number[] {
   return Array.from({ length: count }, (_, i) => {
     const even = ((i + 0.5) * 360) / count;
     const fromTop = Math.min(even, 360 - even);
@@ -89,7 +92,7 @@ function Lights({ lights, steps }: { lights: readonly DialLight[]; steps: readon
 }
 
 export function Dial({ lights = [], needle = "rest", secondsLeft, className = "", children }: DialProps) {
-  const steps = bearingsOf(lights.length);
+  const steps = needle === "renew" ? aroundQr(lights.length) : evenly(lights.length);
   const start = secondsLeft === undefined ? {} : ({ "--dial-start": `${(secondsLeft - TURN_SECONDS).toFixed(1)}s` } as CSSProperties);
   return (
     <div className={`dial ${className}`} data-needle={needle} data-closed={(lights.length > 0 && lights.every((light) => light === "on")) || undefined} style={start}>

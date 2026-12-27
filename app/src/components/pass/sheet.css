@@ -13,7 +13,7 @@ body:has(.pass-sheet) > .pie { display: none; }
 .thing-islet { display: block; width: 100%; height: auto; overflow: visible; }
 .things strong { font: 800 1.5rem/0.95 var(--display); letter-spacing: -0.04em; overflow-wrap: anywhere; text-wrap: balance; }
 .things li:only-child strong { font-size: 2.9rem; }
-.things li > :is(b, span:not(.thing-stamp)) { color: var(--tinta-2); font-weight: 600; }
+.things li > span:not(.thing-stamp) { color: var(--tinta-2); font-weight: 600; }
 .things li > b { color: var(--amarillo); }
 /* El sello: ya la retiró, y se entrega una sola vez */
 .thing-stamp {
