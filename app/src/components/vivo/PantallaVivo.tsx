@@ -9,7 +9,7 @@
 // maneja el sorteo; el proyector, con ese enlace, solo mira: sin botones ni enlaces al panel.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { LogoRumbo } from "@/components/Marca.tsx";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
@@ -140,6 +140,8 @@ export function PantallaVivo({ slug, initial, acceso }: { slug: string; initial:
   const congelada = raffle.frozen;
   const participan = congelada ? congelada.total : raffle.eligible;
   const todos = congelada ? "" : incluirTodos ? "?todos=1" : "";
+  const cifras = vivo.benefits.slice(0, MAX_CIFRAS);
+  const canjesDeMas = vivo.benefits.length - cifras.length;
 
   return (
     <div className="vivo" data-tema="noche">
@@ -186,7 +188,8 @@ export function PantallaVivo({ slug, initial, acceso }: { slug: string; initial:
         </div>
       </header>
 
-      <section className="viv-cifras" aria-label={t("vivo.titulo")}>
+      {/* Todas en una sola fila: con dos, el ranking y el sorteo se salen del proyector. Con más de tres, más chicas. */}
+      <section className={cifras.length > 2 ? "viv-cifras viv-cifras-muchas" : "viv-cifras"} style={{ "--viv-n": cifras.length + 1 } as CSSProperties} aria-label={t("vivo.titulo")}>
         <Cifra
           etiqueta={t("vivo.entraron")}
           valor={vivo.entered}
@@ -195,7 +198,7 @@ export function PantallaVivo({ slug, initial, acceso }: { slug: string; initial:
           total={vivo.capacity ?? vivo.issued}
         />
         {/* Una cifra por cada canje que no es premio, con su nombre y su tope; la fila acepta hasta seis. */}
-        {vivo.benefits.slice(0, MAX_CIFRAS).map((canje) => (
+        {cifras.map((canje) => (
           <Entregas key={canje.id} etiqueta={canje.name} tally={canje} tono={canje.kind === "merch" ? "amarillo" : "verde"} />
         ))}
       </section>
@@ -283,7 +286,10 @@ export function PantallaVivo({ slug, initial, acceso }: { slug: string; initial:
         </section>
       </div>
 
-      <p className="viv-actualiza">{conexion === "sinConexion" ? t("vivo.sinConexion") : t("vivo.actualiza")}</p>
+      <p className="viv-actualiza">
+        {conexion === "sinConexion" ? t("vivo.sinConexion") : t("vivo.actualiza")}
+        {canjesDeMas > 0 && ` ${t("vivo.canjesDeMas", { n: canjesDeMas })}`}
+      </p>
 
       {/* El enlace para el proyector, solo para quien organiza: en un diálogo, para que no quede a la vista si esta pantalla se proyecta */}
       {acceso.kind === "organizer" && (

@@ -150,4 +150,8 @@ test("la pantalla muestra hasta seis canjes y sigue dibujando la ruta cuando hay
   const etiquetas = nodes(tree).filter((n) => n.props?.className === "viv-cifra-etiqueta").map((n) => textoDe(n));
   assert.deepEqual(etiquetas, ["Entraron", ...beneficios.slice(0, 6).map((b) => b.name)]);
   assert.ok(nodes(tree).some((n) => typeof n.props?.className === "string" && n.props.className.includes("viv-ranking")), "con stands vuelve el ranking");
+  // El séptimo no se calla: la pantalla dice que hay más, y cuántas columnas necesita la fila.
+  assert.ok(textoDe(tree).includes(t("vivo.canjesDeMas")));
+  const fila = nodes(tree).find((n) => n.props?.className === "viv-cifras viv-cifras-muchas");
+  assert.equal(fila?.props.style["--viv-n"], 7);
 });
