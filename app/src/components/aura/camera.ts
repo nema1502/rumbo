@@ -58,7 +58,7 @@ function ripple(from: Element): Record<string, string> {
 /** La ola: cambia la luz de toda la pantalla, desde `from` hacia afuera. Así amanece: del centro de la brújula. */
 export const wave = (change: () => void, from: Element): Promise<void> => run("ola", ripple(from), () => flushSync(change));
 
-/** Lo mismo, y además la persona, su nombre y su brújula viajan a su lugar nuevo (.me, .my-name y .dial, en motion.css). */
+/** Lo mismo, y además la persona salta de donde estaba a su lugar nuevo (.me, en motion.css). */
 export const jump = (change: () => void, from: Element | null): Promise<void> => run("salto", from ? ripple(from) : {}, () => flushSync(change));
 
 /** Un golpecito en la mano, donde el celular lo permite. El iPhone no vibra desde la web. */

@@ -15,8 +15,9 @@ body:has(.scene) > .cabecera, body:has(.scene):not(:has(.scene-more)) > .pie { d
   background: var(--papel); color: var(--tinta);
 }
 /* Si hay más para mirar, al pie asoma la hoja que sigue: 26 px a la vista, y 34 de esquinas redondas encima de la escena. La
-   escena puede ir adentro de un formulario. */
-.scene:has(+ .scene-more), :has(+ .scene-more) > .scene { min-height: calc(100dvh + 8px); padding-bottom: 34px; }
+   escena puede ir adentro de un formulario. Mide lo que se ve con las barras del navegador puestas (svh): si midiera lo de cada
+   momento, al deslizar daría un salto cuando se esconden. */
+.scene:has(+ .scene-more), :has(+ .scene-more) > .scene { min-height: calc(100svh + 8px); padding-bottom: 34px; }
 /* Lo que se abre en la escena va encima de todo, también de esa hoja */
 .scene:has(.pop[open]) { z-index: 2; }
 .scene :is(h1, h2) { letter-spacing: -0.04em; }

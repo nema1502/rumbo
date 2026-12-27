@@ -105,6 +105,8 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
 
 .signup-go { position: relative; }
 .signup-go .price-sticker { top: -40px; right: 0; }
+/* Con un aviso arriba, la etiqueta baja: no le tapa la letra */
+.aviso + .signup-go .price-sticker { top: -16px; }
 .scene-note .enlace { min-height: 32px; padding: 0 6px; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
 
 /* ---------- La espera ---------- */
@@ -129,10 +131,11 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
 /* ---------- Lo que sigue al deslizar ---------- */
 
 .included { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 22px 12px; }
-.included li { display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
+.included li { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
 .place-drawing { width: 96px; height: 70px; }
 .included strong { font: 800 1.12rem/1.1 var(--display); letter-spacing: -0.02em; }
-.included b { display: inline-grid; margin-left: 0.3em; place-content: center; min-width: 1.7em; height: 1.7em; border-radius: 1em; background: var(--tinta); color: var(--papel); font-size: 0.8em; }
+/* Cuántas veces: pegado al dibujo */
+.included b { position: absolute; left: calc(50% + 22px); top: 0; display: grid; place-content: center; min-width: 28px; height: 28px; border-radius: 14px; background: var(--tinta); color: var(--papel); font: 800 1rem/1 var(--display); }
 .included li > span { font-size: 0.88rem; line-height: 1.25; color: var(--apagado); }
 
 .tickets { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
@@ -172,8 +175,14 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
   [data-rolled] { animation: dice-roll 520ms var(--c-asiento); }
   .dice:active svg { transform: scale(var(--hunde-chico)); }
   .price-sticker { animation-delay: 500ms; }
-  /* La isla llega con la página, apenas más tarde que las palabras */
+  /* La isla llega con la página, apenas más tarde que las palabras; en la espera, asoma desde el horizonte */
   :is(.event-scene .scene-isle, .stage-isle) > svg { animation: isle-comes 760ms var(--c-asiento) 60ms backwards; }
+  .waiting .scene-isle > svg { animation: isle-rises 900ms var(--c-asiento) backwards; }
+
+  /* El salto: la brújula que pisaba se levanta y queda de frente. Lo de adentro se empieza a mover recién cuando la persona cayó. */
+  .waiting .dial > svg { animation: dial-stands 660ms var(--c-asiento) backwards; }
+  .waiting :is(.busca, .person-moves, [class^="person-leg"], [class^="person-arm"]) { animation-delay: 720ms; }
+  .waiting :is(.my-name, .waiting-status) { animation: llega var(--t-llega) var(--c-asiento) 120ms backwards; }
 }
 /* Con cada letra se pinta una pieza: la persona da un saltito y queda */
 @media (prefers-reduced-motion: no-preference) {
@@ -181,5 +190,14 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
   .ask { animation: llega var(--t-llega) var(--c-asiento) backwards; }
 }
 @keyframes painted { from { transform: scale(1.05, 0.94); } }
+/* Al deslizar, la isla se queda un poco atrás de las palabras: hay aire entre una y otras. Lo mueve la placa de video. */
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    :is(.event-scene .scene-isle, .sample-scene .stage-isle) { animation: isle-lags linear both; animation-timeline: scroll(); animation-range: 0 700px; }
+  }
+}
+@keyframes isle-lags { to { translate: 0 84px; } }
 @keyframes dice-roll { from { transform: rotate(-300deg); } 45% { transform: translateY(-22px) rotate(-110deg); } }
+@keyframes dial-stands { from { transform: translateY(38dvh) scale(0.52, 0.17); } }
+@keyframes isle-rises { from { transform: translateY(60%); } }
 @keyframes isle-comes { from { transform: translateY(26px) scale(0.965); } }

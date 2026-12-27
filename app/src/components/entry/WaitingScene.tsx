@@ -1,8 +1,9 @@
 "use client";
 // Los segundos que tarda el servidor en anotar a alguien: de noche, la aguja busca y la persona camina adentro de su brújula, que se
 // puede hacer girar con el dedo. Queda en el mismo lugar que la credencial: cuando llega, lo único que cambia es que hay un QR.
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BigName } from "@/components/aura/BigName.tsx";
+import { isStill } from "@/components/aura/camera.ts";
 import { Dial } from "@/components/aura/Dial.tsx";
 import { Person } from "@/components/aura/Person.tsx";
 import { Scene } from "@/components/aura/Scene.tsx";
@@ -26,15 +27,24 @@ interface WaitingSceneProps {
   children?: ReactNode;
 }
 
+/** La isla se dibuja cuando la persona ya cayó: así el salto no comparte el cuadro con cientos de trazos, y en un celular barato no se corta. */
+const ISLE_AFTER_MS = 760;
+
 export function WaitingScene({ look, event, name, seed = name, isle, status, children }: WaitingSceneProps) {
   const t = useT();
   const line = useRef<HTMLParagraphElement>(null);
   const wheel = useRef<HTMLDivElement>(null);
   useWheel(wheel);
+  const [hasIsle, setIsle] = useState(false);
+  useEffect(() => {
+    // Sin startTransition: quedaría esperando a la inscripción, que también es una, y la isla no asomaría nunca.
+    const timer = setTimeout(() => setIsle(true), isStill() ? 0 : ISLE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
   // El botón que se tocó ya no está: el foco pasa a lo que dice qué se espera.
   useEffect(() => line.current?.focus({ preventScroll: true }), []);
   return (
-    <Scene className="waiting" tone="night" look={look} isle={isle} action={children}>
+    <Scene className="waiting" tone="night" look={look} isle={hasIsle && isle} action={children}>
       <SceneBar event={event} />
       <div className="waiting-wheel" ref={wheel}>
         <Dial needle="search">
