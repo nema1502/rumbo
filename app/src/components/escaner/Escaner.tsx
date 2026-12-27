@@ -10,7 +10,6 @@
 // (src/lib/cola.ts) y, cuando hay red, a /api/scan/sync, que lo lleva al contrato. Cada entrada de la puerta, además,
 // se avisa enseguida a /api/scan/anotar (src/lib/escaner-anotar.ts), sin esperar, para que la mesa ya la vea. Una mesa,
 // con señal, pregunta ahí antes de decir "Canjeado", para que dos celulares no canjeen lo mismo ni se pasen del tope.
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import "@/components/aura/scene.css";
 import { Why } from "@/components/aura/Why.tsx";
@@ -72,6 +71,7 @@ import { consumirCodigoFragmento, mantenerPantalla, mientrasVisible, urlsRecurso
 import { prepararRespaldoEd25519 } from "@/lib/ed25519.ts";
 import { Camara, type CameraProblem } from "./Camara.tsx";
 import { Manual } from "./Manual.tsx";
+import { Opening } from "./Opening.tsx";
 import { OpenStation, type ClosedNotice } from "./OpenStation.tsx";
 import { ResumenStand } from "./ResumenStand.tsx";
 import type { SampleMoveProps } from "./SampleMove.tsx";
@@ -79,9 +79,8 @@ import { ScanTop } from "./ScanTop.tsx";
 import { Tally } from "./Tally.tsx";
 import { Veredicto } from "./Veredicto.tsx";
 
-// Solo para el evento de muestra: en los demás ni se bajan.
-const SampleScan = dynamic(() => import("./SampleScan.tsx").then((m) => m.SampleScan), { ssr: false });
-const SampleMove = dynamic(() => import("./SampleMove.tsx").then((m) => m.SampleMove), { ssr: false });
+/** Lo del evento de muestra: en los demás ni se baja. Sin señal y sin tenerlo guardado, el puesto anda igual, con la cámara. */
+const loadSample = () => import("./SampleScan.tsx").catch(() => null);
 
 const SCANNER_ID_KEY = "rumbo.escaner";
 /** Cada cuánto se intenta vaciar la cola cuando hay red. */
@@ -95,7 +94,8 @@ const WAITING_REFRESH_EVERY_MS = 10000;
 /** Cuánto espera abrir un puesto a que baje la librería de respaldo de firmas antes de seguir sin ella. */
 const RESPALDO_ESPERA_MS = 5000;
 
-type Fase = "cargando" | "elegir" | "escanear";
+/** "cargando": se mira qué hay guardado en este celular. "abriendo": el puesto cuyo código vino en el enlace. */
+type Fase = "cargando" | "abriendo" | "elegir" | "escanear";
 
 const EMPTY_COUNTS: QueueCounts = { pending: 0, synced: 0, duplicate: 0, rejected: 0 };
 
@@ -118,8 +118,8 @@ function deviceId(): string {
  * vuelta a /api/hora cada vez que llega una foto (hay red). Un 0 medido vale (el reloj está bien). Si la medida no
  * sale (null), vale la hora de la foto, que llegó recién, sin compensar el viaje: mejor que nada.
  */
-async function medirDesfase(generatedAt: string): Promise<number> {
-  const medida = await measureClockOffset();
+async function medirDesfase(generatedAt: string, midiendo = measureClockOffset()): Promise<number> {
+  const medida = await midiendo;
   return medida ?? clockOffset(Date.parse(generatedAt), Date.now());
 }
 
@@ -172,8 +172,8 @@ function armarLectura(s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }
 }
 
 /**
- * `demo`: muestra el interruptor para simular que se va la conexión (/scan?demo=1). `ajustes`: el idioma y el tema,
- * que van solo en la pantalla de abrir el puesto (los arma scan/page.tsx).
+ * `demo`: muestra el interruptor para simular que se va la conexión (/scan?demo=1). `ajustes`: el idioma, que va solo en
+ * la pantalla de abrir el puesto (lo arma scan/page.tsx).
  */
 export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: ReactNode }) {
   const t = useT();
@@ -198,6 +198,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   /** Solo en el evento de muestra: si en este navegador hay una credencial abierta, la cámara se prende recién si la piden. */
   const [hayAbierta, setHayAbierta] = useState(true);
   const [conCamara, setConCamara] = useState(false);
+  /** Lo del evento de muestra, ya bajado. En los demás queda en null. */
+  const [sample, setSample] = useState<Awaited<ReturnType<typeof loadSample>>>(null);
   const [ultima, setUltima] = useState<{ puesto: string; kind: Verdict["kind"] } | null>(null);
   const [puertaManual, setPuertaManual] = useState(false);
   /** La búsqueda se abrió sola porque la persona mostró el QR que le mandó Luma. */
@@ -260,7 +262,10 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       // descarga puede tardar: se espera hasta RESPALDO_ESPERA_MS y el puesto abre igual, mientras sigue bajando.
       await prepararRespaldoEd25519(RESPALDO_ESPERA_MS);
       registrarServiceWorker();
-      llaveRef.current = await scannerKeyFor(nueva.snapshot);
+      // La pantalla de la muestra se baja antes de mostrarla: la mira aparece entera, sin un vacío en el medio.
+      const [llave, muestra] = await Promise.all([scannerKeyFor(nueva.snapshot), nueva.snapshot.sampleStations ? loadSample() : null]);
+      setSample(muestra);
+      llaveRef.current = llave;
       claveRef.current = clave;
       sesionRef.current = nueva;
       // En un puesto recién abierto no se leyó nada: el veredicto del anterior (en el evento de muestra) se va con él.
@@ -292,7 +297,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     setTopePasado(false);
     setCodigo("");
     setAvisoCierre(aviso);
-    setFase("elegir");
+    setFase(codigoEnlaceRef.current ? "abriendo" : "elegir");
     await colaRef.current?.clearSession();
   }, []);
 
@@ -497,18 +502,18 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       // el puesto. Este celular solo no alcanza: puede tener mal la fecha, o no saber que quien organiza la corrió, y
       // sin señal no podría volver a abrir.
       const evento = guardada?.snapshot.event;
-      // En el evento de muestra la misma persona va de un puesto a otro: ahí el enlace manda sobre el que estaba abierto.
-      const otroDeMuestra = guardada?.code !== codigoEnlaceRef.current && guardada?.snapshot.sampleStations?.some((s) => s.code === codigoEnlaceRef.current);
+      // Un enlace no reemplaza el puesto que ya estaba abierto, salvo que sea de un evento de muestra: ahí la misma persona va de un
+      // puesto a otro, de un evento de muestra a otro, y después al suyo.
+      const cedeAlEnlace = Boolean(codigoEnlaceRef.current) && guardada?.code !== codigoEnlaceRef.current && guardada?.snapshot.sampleStations !== undefined;
       const pareceTerminado = evento?.endsAt !== undefined && stationCodesExpired({ startsAt: evento.startsAt, endsAt: evento.endsAt }, Date.now() + (guardada?.clockOffsetMs ?? 0));
-      if (guardada && !otroDeMuestra && (await adoptarSesion(guardada))) {
+      if (guardada && !cedeAlEnlace && (await adoptarSesion(guardada))) {
         if (!activo) return;
-        // Un enlace no reemplaza el puesto que ya estaba abierto. Si ese parece de un evento que terminó, el enlace
-        // espera a que se cierre.
+        // Si ese puesto parece de un evento que terminó, el enlace espera a que se cierre.
         if (!pareceTerminado) codigoEnlaceRef.current = null;
         setFase("escanear");
       } else {
         if (guardada) await c.clearSession();
-        setFase("elegir");
+        setFase(codigoEnlaceRef.current ? "abriendo" : "elegir");
       }
     })();
     return () => {
@@ -553,6 +558,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     try {
       const code = normalizeStationCode(codigo);
       const scannerId = deviceId();
+      // La hora se pide a la vez que el puesto: así se espera un solo viaje.
+      const midiendo = measureClockOffset();
       const { status, data } = await postJson<ScanSnapshot & { error?: string }>("/api/scan/open", { code, scannerId }, OPEN_TIMEOUT_MS);
       if (status === 401) return setErrorAbrir(t(data?.error === "expired" ? "escaner.codigoVencido" : "escaner.codigoMal"));
       if (status === 429) return setErrorAbrir(t("escaner.demasiadosIntentos"));
@@ -564,7 +571,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         scannerId,
         snapshot: foto,
         savedAt: new Date().toISOString(),
-        clockOffsetMs: await medirDesfase(data.generatedAt),
+        clockOffsetMs: await medirDesfase(data.generatedAt, midiendo),
       };
       await colaRef.current?.saveSession(nueva);
       if (!(await adoptarSesion(nueva))) return setErrorAbrir(t("escaner.errorRed"));
@@ -581,12 +588,13 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     }
   }, [adoptarSesion, t]);
 
+  // El código del enlace se abre solo. La pantalla para escribirlo aparece recién si no se pudo, con el código puesto y el motivo.
   useEffect(() => {
-    if (fase !== "elegir" || !codigoEnlaceRef.current) return;
     const code = codigoEnlaceRef.current;
+    if (fase !== "abriendo" || !code) return;
     codigoEnlaceRef.current = null;
     setCodigo(code);
-    void abrirCodigo(code);
+    void abrirCodigo(code).then(() => setFase((ahora) => (ahora === "abriendo" ? "elegir" : ahora)));
   }, [fase, abrirCodigo]);
 
   /** Al puesto que sigue, en el evento de muestra. Lo que falte mandar del anterior sale igual: va con su propia ficha. */
@@ -880,15 +888,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const nombrePuesto = (station: ScanStation) =>
     station.kind === "gate" ? t("escaner.puerta") : station.kind === "stand" ? t("stands.escaner.titulo", { nombre: station.name }) : station.name;
 
-  if (fase === "cargando") {
-    return (
-      <section className="esc-pantalla" data-light="night">
-        <p className="oculto-visual" role="status">
-          {t("estado.cargando")}
-        </p>
-      </section>
-    );
-  }
+  if (fase === "cargando" || fase === "abriendo") return <Opening />;
 
   if (fase === "elegir" || !sesion) {
     return (
@@ -908,8 +908,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const { snapshot } = sesion;
   const puesto = snapshot.station;
   const buscando = puertaManual && puesto.kind === "gate";
-  const esMuestra = snapshot.sampleStations !== undefined;
-  const sinPrender = esMuestra && hayAbierta && !conCamara;
+  const sinPrender = sample !== null && hayAbierta && !conCamara;
   /** Un solo aparato: por la mira se ve la credencial abierta en este navegador, y la cámara queda guardada en el menú. */
   const soloAbierta = sinPrender && !modoTexto && !buscando;
   const sinCamara = camara !== "ok" && !soloAbierta;
@@ -925,115 +924,131 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     clockOffsetMs: sesion.clockOffsetMs ?? 0,
     onRead: (qr) => void procesarLectura(qr),
     onStation: ({ code }) => void pasarAPuesto(code),
+    // El puesto de muestra se suelta: el próximo que se abra acá puede ser el de su propio evento.
+    onLeave: () => colaRef.current?.clearSession(),
   };
+  const paso = sample && soloAbierta ? <sample.SampleMove {...pasoDeMuestra} /> : undefined;
+  const onEntregar = canjePendienteRef.current && !soloAbierta ? entregarIgual : undefined;
 
   return (
-    <section className="esc-pantalla" data-light="night" data-puesto={puesto.kind}>
-      {!escribiendo && !buscando && !soloAbierta && (
-        <Camara activa={!veredicto} etiqueta={t("escaner.apunta")} onLectura={(texto) => void procesarLectura(texto, true)} onError={setCamara} />
-      )}
-      <ScanTop event={snapshot.event.name} station={nombrePuesto(puesto)} place={puesto.place} counts={conteo} isOffline={desconectado} isSyncing={sincronizando} letters={letras}>
-        {soloAbierta && (
-          <Boton variante="secundario" onClick={() => setConCamara(true)}>
-            {t("escaner.usarCamara")}
-          </Boton>
+    <>
+      {/* Mientras el veredicto espera una decisión, lo de atrás no se toca ni se lee. */}
+      <section className="esc-pantalla" data-light="night" data-puesto={puesto.kind} inert={Boolean(veredicto && (paso || onEntregar))}>
+        {!escribiendo && !buscando && !soloAbierta && (
+          <Camara activa={!veredicto} etiqueta={t("escaner.apunta")} onLectura={(texto) => void procesarLectura(texto, true)} onError={setCamara} />
         )}
-        {!sinCamara && !soloAbierta && !buscando && (
-          <Boton variante="secundario" onClick={() => { if (modoTexto) setConCamara(true); setModoTexto(!modoTexto); }}>
-            {modoTexto ? t("escaner.usarCamara") : t("escaner.escribir")}
-          </Boton>
-        )}
-        {demo && (
-          <label className="esc-switch">
-            <input type="checkbox" role="switch" checked={simularOffline} onChange={(e) => setSimularOffline(e.target.checked)} />
-            <span className="esc-switch-pista" aria-hidden="true" />
-            <span>{t("escaner.simular")}</span>
-          </label>
-        )}
-        {!sinPrender && (
-          <Boton variante="secundario" onClick={() => void cerrarPuesto()}>
-            {t("escaner.salir")}
-          </Boton>
-        )}
-      </ScanTop>
-
-      <div className="esc-cuerpo">
-        {sesionInvalida && (
-          <Aviso tono="alerta">
-            {t(avisoDeSincronizacion[sesionInvalida].texto)}{" "}
-            {avisoDeSincronizacion[sesionInvalida].reabrir && (
-              <button type="button" className="enlace" onClick={() => void cerrarPuesto()}>
-                {t("escaner.volverAAbrir")}
-              </button>
-            )}
-          </Aviso>
-        )}
-        {sobreTope && <Aviso tono="alerta">{t("kit.escaner.topePasado", { beneficio: puesto.name })}</Aviso>}
-        {cola && !cola.persistent && <Aviso>{t("escaner.sinPersistencia")}</Aviso>}
-        {errorAbrir && <Aviso tono="alerta">{errorAbrir}</Aviso>}
-
-        {buscando && (
-          <Manual
-            token={sesion.token ?? ""}
-            enLinea={puedeSincronizar && !fallaRed}
-            snapshot={snapshot}
-            local={usoLocal}
-            conQrDeLuma={conQrDeLuma}
-            onMarcar={(match) => void marcarAMano(match)}
-            onVolver={() => setPuertaManual(false)}
-            onSacado={() => void cortarPorSacado()}
-          />
-        )}
-        {escribiendo && (
-          <form className="esc-texto" onSubmit={enviarTexto}>
-            {sinCamara && (
-              <div className="esc-sin-camara" role="alert">
-                {t("escaner.sinCamara")}
-                <Why title={t("escaner.sinCamara")}>{t(camara === "permiso" ? "escaner.camaraPermiso" : "escaner.camaraNo")}</Why>
-              </div>
-            )}
-            <Campo
-              id="esc-credencial"
-              etiqueta={t("escaner.codigoCredencial")}
-              value={textoCredencial}
-              onChange={(e) => setTextoCredencial(e.target.value)}
-              autoFocus
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-            />
-            <Boton type="submit" grande disabled={!textoCredencial.trim()}>
-              {t("escaner.verificar")}
-            </Boton>
-            {sinCamara && (
-              <Boton variante="secundario" onClick={() => { setCamara("ok"); setModoTexto(false); }}>
-                {t("escaner.reintentarCamara")}
-              </Boton>
-            )}
-          </form>
-        )}
-        {esMuestra && !buscando && !conCamara && !modoTexto && (
-          <SampleScan key={puesto.id} snapshot={snapshot} clockOffsetMs={sesion.clockOffsetMs ?? 0} onLent={setHayAbierta}>
-            <Tally count={cuenta} />
-            <div className="esc-accion">
-              <SampleMove {...pasoDeMuestra} />
-            </div>
-          </SampleScan>
-        )}
-      </div>
-
-      {!buscando && !soloAbierta && (
-        <footer className="esc-pie">
-          <Tally count={cuenta} />
-          {puesto.kind === "gate" && (
-            <Boton variante="secundario" onClick={() => void abrirManual()}>
-              {t("escaner.puerta.abrir")}
+        <ScanTop
+          event={snapshot.event.name}
+          station={nombrePuesto(puesto)}
+          isStationSaid={soloAbierta}
+          place={puesto.place}
+          counts={conteo}
+          isOffline={desconectado}
+          isSyncing={sincronizando}
+          letters={letras}
+        >
+          {soloAbierta && (
+            <Boton variante="secundario" onClick={() => setConCamara(true)}>
+              {t("escaner.usarCamara")}
             </Boton>
           )}
-        </footer>
-      )}
+          {!sinCamara && !soloAbierta && !buscando && (
+            <Boton variante="secundario" onClick={() => { if (modoTexto) setConCamara(true); setModoTexto(!modoTexto); }}>
+              {modoTexto ? t("escaner.usarCamara") : t("escaner.escribir")}
+            </Boton>
+          )}
+          {demo && (
+            <label className="esc-switch">
+              <input type="checkbox" role="switch" checked={simularOffline} onChange={(e) => setSimularOffline(e.target.checked)} />
+              <span className="esc-switch-pista" aria-hidden="true" />
+              <span>{t("escaner.simular")}</span>
+            </label>
+          )}
+          {!sinPrender && (
+            <Boton variante="secundario" onClick={() => void cerrarPuesto()}>
+              {t("escaner.salir")}
+            </Boton>
+          )}
+        </ScanTop>
 
-      {puesto.kind === "stand" && <ResumenStand snapshot={snapshot} code={desconectado ? null : sesion.code} />}
+        <div className="esc-cuerpo">
+          {sesionInvalida && (
+            <Aviso tono="alerta">
+              {t(avisoDeSincronizacion[sesionInvalida].texto)}{" "}
+              {avisoDeSincronizacion[sesionInvalida].reabrir && (
+                <button type="button" className="enlace" onClick={() => void cerrarPuesto()}>
+                  {t("escaner.volverAAbrir")}
+                </button>
+              )}
+            </Aviso>
+          )}
+          {sobreTope && <Aviso tono="alerta">{t("kit.escaner.topePasado", { beneficio: puesto.name })}</Aviso>}
+          {cola && !cola.persistent && <Aviso>{t("escaner.sinPersistencia")}</Aviso>}
+          {errorAbrir && <Aviso tono="alerta">{errorAbrir}</Aviso>}
+
+          {buscando && (
+            <Manual
+              token={sesion.token ?? ""}
+              enLinea={puedeSincronizar && !fallaRed}
+              snapshot={snapshot}
+              local={usoLocal}
+              conQrDeLuma={conQrDeLuma}
+              onMarcar={(match) => void marcarAMano(match)}
+              onVolver={() => setPuertaManual(false)}
+              onSacado={() => void cortarPorSacado()}
+            />
+          )}
+          {escribiendo && (
+            <form className="esc-texto" onSubmit={enviarTexto}>
+              {sinCamara && (
+                <div className="esc-sin-camara" role="alert">
+                  {t("escaner.sinCamara")}
+                  <Why title={t("escaner.sinCamara")}>{t(camara === "permiso" ? "escaner.camaraPermiso" : "escaner.camaraNo")}</Why>
+                </div>
+              )}
+              <Campo
+                id="esc-credencial"
+                etiqueta={t("escaner.codigoCredencial")}
+                value={textoCredencial}
+                onChange={(e) => setTextoCredencial(e.target.value)}
+                autoFocus
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <Boton type="submit" grande disabled={!textoCredencial.trim()}>
+                {t("escaner.verificar")}
+              </Boton>
+              {sinCamara && (
+                <Boton variante="secundario" onClick={() => { setCamara("ok"); setModoTexto(false); }}>
+                  {t("escaner.reintentarCamara")}
+                </Boton>
+              )}
+            </form>
+          )}
+          {sample && !buscando && !conCamara && !modoTexto && (
+            <sample.SampleScan key={puesto.id} snapshot={snapshot} clockOffsetMs={sesion.clockOffsetMs ?? 0} onLent={setHayAbierta}>
+              <Tally count={cuenta} />
+              <div className="esc-accion">
+                <sample.SampleMove {...pasoDeMuestra} />
+              </div>
+            </sample.SampleScan>
+          )}
+        </div>
+
+        {!buscando && !soloAbierta && (
+          <footer className="esc-pie">
+            <Tally count={cuenta} />
+            {puesto.kind === "gate" && (
+              <Boton variante="secundario" onClick={() => void abrirManual()}>
+                {t("escaner.puerta.abrir")}
+              </Boton>
+            )}
+          </footer>
+        )}
+
+        {puesto.kind === "stand" && <ResumenStand snapshot={snapshot} code={desconectado ? null : sesion.code} />}
+      </section>
 
       {veredicto && (
         <Veredicto
@@ -1043,10 +1058,10 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           auspicio={auspicio}
           count={cuenta}
           onCerrar={cerrarVeredicto}
-          onEntregar={canjePendienteRef.current && !soloAbierta ? entregarIgual : undefined}
-          step={soloAbierta ? <SampleMove {...pasoDeMuestra} /> : undefined}
+          onEntregar={onEntregar}
+          step={paso}
         />
       )}
-    </section>
+    </>
   );
 }

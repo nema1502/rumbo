@@ -39,9 +39,10 @@ export const muestra = {
 
     // El escáner
     "muestra.escaner.puerta": "Ahora atendés vos",
-    "muestra.escaner.mesa": "Ahora, la mesa",
     "muestra.escaner.leer": "Leer la credencial",
-    "muestra.escaner.otraVez": "Leer otra vez",
+    "muestra.escaner.colarse": "Intentá colarte",
+    "muestra.escaner.pedirOtra": "Pedir otra vez",
+    "muestra.escaner.sigue": "Sigue: {puesto}",
     "muestra.escaner.volver": "Volver a tu credencial",
     "muestra.escaner.anotando": "Anotando",
     "muestra.escaner.ninguna": "Acá no hay ninguna credencial abierta",
@@ -79,9 +80,10 @@ export const muestra = {
     "muestra.informe.hecho": "You opened the sponsor’s report",
 
     "muestra.escaner.puerta": "Your turn at the gate",
-    "muestra.escaner.mesa": "Now, the table",
     "muestra.escaner.leer": "Scan the pass",
-    "muestra.escaner.otraVez": "Scan again",
+    "muestra.escaner.colarse": "Try to sneak in",
+    "muestra.escaner.pedirOtra": "Ask for another",
+    "muestra.escaner.sigue": "Next: {puesto}",
     "muestra.escaner.volver": "Back to your pass",
     "muestra.escaner.anotando": "Saving",
     "muestra.escaner.ninguna": "No pass is open here",
