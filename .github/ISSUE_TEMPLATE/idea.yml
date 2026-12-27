@@ -1,0 +1,17 @@
+name: Idea
+description: Something Rumbo could do better / Algo que Rumbo podría hacer mejor
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is hard today? / ¿Qué cuesta hoy?
+      description: At a real event, if you can. / En un evento de verdad, si podés.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help? / ¿Qué ayudaría?
+    validations:
+      required: true

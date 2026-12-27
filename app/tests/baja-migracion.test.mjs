@@ -24,6 +24,7 @@ const { getRepo } = await import("../src/server/repo.ts");
 const { getOrCreateOrganizerKey, getPanelState } = await import("../src/server/panel.ts");
 const { panelCookieName } = await import("../src/server/panel-sesion.ts");
 const { buildSnapshot, processScanItems, noteScanItem } = await import("../src/server/escaner.ts");
+const { markScannerSeen, reopenScanner, revokeScanner, scannerSessionsByEvent } = await import("../src/server/sesion-escaner.ts");
 const { createStand } = await import("../src/server/stands.ts");
 const { POST } = await import("../src/app/api/admin/[slug]/baja/route.ts");
 
@@ -62,8 +63,18 @@ test("025 mantiene el escáner y el panel sin bajas; 026 habilita la baja sin re
   assert.equal((await repo.listCheckIns(event.id)).length, 1);
   assert.equal((await repo.listRedemptions(event.id)).length, 1);
 
+  // Sin la tabla de celulares (028), el escáner abre y sincroniza igual, y el panel no lista ninguno.
+  assert.equal(await reopenScanner(event.id, "PUERTA", "telefono"), true);
+  assert.equal(await markScannerSeen(event.id, "PUERTA", "telefono"), true);
+  assert.equal(await revokeScanner(event.id, "PUERTA", "telefono"), false);
+  assert.deepEqual(await scannerSessionsByEvent(event.id), []);
+
   const report = await migratePostgres(db, migrations);
   assert.ok(report.applied.includes("026-baja.sql"));
+  assert.ok(report.applied.includes("028-sesiones-escaneres.sql"));
+  await reopenScanner(event.id, "PUERTA", "telefono");
+  assert.equal(await revokeScanner(event.id, "PUERTA", "telefono"), true);
+  assert.equal(await markScannerSeen(event.id, "PUERTA", "telefono"), false);
   assert.equal((await panelPass()).revokedAt, null);
   assert.equal((await revoke()).status, 200);
   assert.ok((await panelPass()).revokedAt);

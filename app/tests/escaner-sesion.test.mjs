@@ -213,3 +213,17 @@ test("un cuerpo JSON que es null, una lista o un texto contesta 400 en las cuatr
   }
   assert.equal((await abrir(d.puerta, "10.0.0.3")).status, 200, "y después sigue andando: los cuerpos malos no contaron como intentos");
 });
+
+test("una ficha vencida de un evento que ya terminó contesta \"expired\" y no \"session_expired\": ese puesto no se puede volver a abrir", async () => {
+  const d = await evento();
+  const vieja = await issueScanSession({ eventId: d.event.id, code: d.puerta, scannerId: "celu-1" }, Date.now() - SCAN_SESSION_TTL_MS - 1000);
+  const enCurso = await llamar("sync", { token: vieja.token, items: [] }, "10.0.0.9");
+  assert.deepEqual([enCurso.status, enCurso.cuerpo], [401, { error: "session_expired" }], "con el evento en curso, se vuelve a abrir");
+  const dia = 24 * 60 * 60 * 1000;
+  await repo.updateEvent(d.event.id, { startsAt: new Date(Date.now() - 3 * dia).toISOString(), endsAt: new Date(Date.now() - 2 * dia).toISOString() });
+  const terminado = await llamar("sync", { token: vieja.token, items: [] }, "10.0.0.9");
+  assert.deepEqual([terminado.status, terminado.cuerpo], [401, { error: "expired" }]);
+  // Con la firma tocada no se dice nada del evento.
+  const tocada = await llamar("sync", { token: `${vieja.token.slice(0, -2)}xx`, items: [] }, "10.0.0.9");
+  assert.deepEqual([tocada.status, tocada.cuerpo], [401, { error: "session_expired" }]);
+});

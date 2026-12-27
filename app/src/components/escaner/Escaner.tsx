@@ -40,13 +40,13 @@ import { canjeSinEntrada } from "@/lib/escaner-canje-pendiente.ts";
 import { readRefreshGate } from "@/lib/escaner-refresco.ts";
 import { falloDeRedAlSincronizar } from "@/lib/escaner-timeout.ts";
 import { crearFiltroDeRelecturas } from "@/lib/escaner-relectura.ts";
-import { avisoDeSincronizacion, estadoDeSincronizacion, type SesionInvalida } from "@/lib/escaner-sync-estado.ts";
+import { avisoDeSincronizacion, estadoDeSincronizacion, fueSacado, type SesionInvalida } from "@/lib/escaner-sync-estado.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
 import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 import { clockOffset } from "@/lib/qr-live.ts";
 import { measureClockOffset } from "@/lib/reloj.ts";
 import { importEventKey, verifyQrPayloadInBrowser } from "@/lib/qr-verify.ts";
-import { STATION_CODE_LENGTH, normalizeStationCode, parseStationCodeInput } from "@/lib/station-code.ts";
+import { STATION_CODE_LENGTH, normalizeStationCode, parseStationCodeInput, stationCodesExpired } from "@/lib/station-code.ts";
 import { consumirCodigoFragmento, mantenerPantalla, mientrasVisible, urlsRecursosSeguros } from "@/lib/escaner-dispositivo.ts";
 import { prepararRespaldoEd25519 } from "@/lib/ed25519.ts";
 import { Camara, type CameraProblem } from "./Camara.tsx";
@@ -166,6 +166,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const [usoLocal, setUsoLocal] = useState<Map<string, LocalUsage>>(new Map());
   /** El servidor avisó que con lo que esta mesa (u otra) entregó se pasó el tope del beneficio. */
   const [topePasado, setTopePasado] = useState(false);
+  /** Por qué se cerró solo el puesto (la clave del texto), para decirlo en la pantalla del código. */
+  const [avisoCierre, setAvisoCierre] = useState<{ texto: "escaner.eventoTerminado" | "escaner.sacadoDelPuesto"; sinMandar: number } | null>(null);
 
   const camaraRef = useRef(camara);
   camaraRef.current = camara;
@@ -222,13 +224,61 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     [refrescarLocal],
   );
 
-  const actualizarSnapshot = useCallback(async (snapshot: ScanSnapshot) => {
+  /**
+   * Suelta el puesto de este celular: borra la sesión guardada, que lleva la lista de personas, y vuelve a la
+   * pantalla del código. La cola no se toca: lo que no se mandó sigue acá.
+   */
+  const soltarPuesto = useCallback(async (aviso: typeof avisoCierre = null) => {
+    sesionRef.current = null;
+    claveRef.current = null;
+    relecturasRef.current = null;
+    canjePendienteRef.current = null;
+    detenidoRef.current = false;
+    setSesion(null);
+    setConteo(EMPTY_COUNTS);
+    setVeredicto(null);
+    setPuertaManual(false);
+    setSesionInvalida(null);
+    setTopePasado(false);
+    setCodigo("");
+    setAvisoCierre(aviso);
+    setFase("elegir");
+    await colaRef.current?.clearSession();
+  }, []);
+
+  /**
+   * Quien organiza sacó a este celular: se corta en el acto. Sin puesto no hay cámara, ni veredicto, ni canje que
+   * confirmar, y una lectura a medio decidir no se registra. Lo que ya estaba en la cola sigue acá y sale si vuelve a
+   * abrir el puesto; se dice cuánto es.
+   */
+  const cortarPorSacado = useCallback(async () => {
+    const evento = sesionRef.current?.snapshot.event.id;
+    if (!evento) return;
+    await soltarPuesto({ texto: "escaner.sacadoDelPuesto", sinMandar: 0 });
+    const sinMandar = (await colaRef.current?.counts(evento))?.pending ?? 0;
+    if (sinMandar > 0) setAvisoCierre((aviso) => aviso && { ...aviso, sinMandar });
+  }, [soltarPuesto]);
+
+  /** Con el evento terminado, los nombres y las dietas se borran ya; el puesto y la cola quedan, por lo que falte mandar o revisar. */
+  const vaciarLista = useCallback(async () => {
     const s = sesionRef.current;
     if (!s) return;
+    const nueva: ScanSession = { ...s, snapshot: { ...s.snapshot, passes: [], ...(s.snapshot.stand ? { stand: { visits: [] } } : {}) } };
+    sesionRef.current = nueva;
+    setSesion(nueva);
+    await colaRef.current?.saveSession(nueva);
+  }, []);
+
+  const actualizarSnapshot = useCallback(async (snapshot: ScanSnapshot) => {
+    if (!sesionRef.current) return;
     // La foto acaba de llegar del servidor: hay red, y es el momento de volver a medir el reloj. Si vino de abrir
     // el puesto, trae una ficha de sesión nueva (vale otras treinta y seis horas); si no, queda la de antes.
     const { session, ...foto } = snapshot;
-    const nueva: ScanSession = { ...s, snapshot: foto, token: session?.token ?? s.token, savedAt: new Date().toISOString(), clockOffsetMs: await medirDesfase(snapshot.generatedAt) };
+    const clockOffsetMs = await medirDesfase(snapshot.generatedAt);
+    // Mientras se medía, el puesto se pudo cerrar o cambiar: esa foto ya no es de nadie.
+    const s = sesionRef.current;
+    if (!s || s.snapshot.event.id !== foto.event.id || s.snapshot.station.id !== foto.station.id) return;
+    const nueva: ScanSession = { ...s, snapshot: foto, token: session?.token ?? s.token, savedAt: new Date().toISOString(), clockOffsetMs };
     sesionRef.current = nueva;
     setSesion(nueva);
     await colaRef.current?.saveSession(nueva);
@@ -272,7 +322,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
        * Manda un lote con la ficha de sesión de su puesto (o con su código, si es de una versión anterior), y pide la
        * foto si `conFoto`. "cerrado": ese código ya no es de ningún puesto (se cambió, o no existe). "vencida": la
        * ficha venció y hay que volver a abrir ese puesto con su código; lo suyo espera. "eventoVencido": el
-       * evento terminó y ya no se puede abrir ningún puesto con ese código.
+       * evento terminó y ya no se puede abrir ningún puesto con ese código. "sacado": quien organiza
+       * sacó a este celular del puesto (los demás siguen); lo suyo espera a que lo vuelva a abrir.
        */
       const enviar = async (grupo: Pick<GrupoParaSincronizar, "code" | "token">, lote: QueueEntry[], conFoto: boolean): Promise<"ok" | SesionInvalida> => {
         const { status, data } = await postJson<SyncResponse & { error?: string }>(
@@ -310,14 +361,24 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         // El puesto abierto, aunque no tenga nada pendiente si toca pedir la foto fresca.
         let lote = grupos.find((g) => g.actual)?.entries ?? [];
         let conFoto = necesitaRefresh || esStand;
+        let terminado = false;
         do {
           const estado = await enviar(sesionActual, lote.slice(0, SYNC_BATCH_SIZE), conFoto);
           if (estado !== "ok") {
             // Si vence el evento, lo pendiente queda para revisar. Si solo cambió el código o venció la ficha,
             // puede salir cuando se vuelva a abrir este puesto.
+            if (estado === "sacado") {
+              // Solo si sigue con esa ficha: mientras viajaba el pedido pudo volver a abrir. Si no, lo dice la próxima vuelta.
+              if (sesionRef.current?.token === s.token) await cortarPorSacado();
+              break;
+            }
             setSesionInvalida(estado);
             detenidoRef.current = true;
-            if (estado === "eventoVencido") await rechazarVencidos((g) => g.actual);
+            if (estado === "eventoVencido") {
+              await rechazarVencidos((g) => g.actual);
+              await vaciarLista();
+              terminado = true;
+            }
             break;
           }
           conFoto = esStand;
@@ -342,10 +403,15 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
               for (const e of grupo.entries) await c.update(e.clientId, { status: "rejected", lastError: "puesto cerrado" });
               break;
             }
-            // La ficha de ese puesto venció: lo suyo espera a que se vuelva a abrir ese puesto.
-            if (estado === "vencida") break;
+            // La ficha de ese puesto venció (o lo sacaron): lo suyo espera a que se vuelva a abrir ese puesto.
+            if (estado === "vencida" || estado === "sacado") break;
             pendientes = (await listos()).find((g) => g.code === grupo.code)?.entries ?? [];
           }
+        }
+        // El evento terminó: si en este celular no queda nada por mandar ni por revisar, el puesto se cierra solo. Con
+        // algo pendiente de otro puesto o sin registrar, sigue a la vista (ya sin la lista) para que no se pierda.
+        if (terminado && sesionRef.current?.code === s.code && (await c.counts(sesionActual.eventId)).rejected === 0 && (await c.listPendingAll()).length === 0) {
+          await soltarPuesto({ texto: "escaner.eventoTerminado", sinMandar: 0 });
         }
         setFallaRed(false);
       } catch (error) {
@@ -356,7 +422,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         await refrescarLocal();
       }
     },
-    [actualizarSnapshot, refrescarLocal],
+    [actualizarSnapshot, cortarPorSacado, refrescarLocal, soltarPuesto, vaciarLista],
   );
 
   // Al cargar: la cola, y la sesión guardada si la hay (así abre sin red).
@@ -371,9 +437,16 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       setCola(c);
       const guardada = await c.getSession();
       if (!activo) return;
+      // Si el evento ya terminó lo dice el servidor, en la primera sincronización: ahí se borra la lista y se cierra
+      // el puesto. Este celular solo no alcanza: puede tener mal la fecha, o no saber que quien organiza la corrió, y
+      // sin señal no podría volver a abrir.
+      const evento = guardada?.snapshot.event;
+      const pareceTerminado = evento?.endsAt !== undefined && stationCodesExpired({ startsAt: evento.startsAt, endsAt: evento.endsAt }, Date.now() + (guardada?.clockOffsetMs ?? 0));
       if (guardada && (await adoptarSesion(guardada))) {
         if (!activo) return;
-        codigoEnlaceRef.current = null; // Un enlace no reemplaza el puesto que ya estaba abierto.
+        // Un enlace no reemplaza el puesto que ya estaba abierto. Si ese parece de un evento que terminó, el enlace
+        // espera a que se cierre.
+        if (!pareceTerminado) codigoEnlaceRef.current = null;
         setFase("escanear");
       } else {
         if (guardada) await c.clearSession();
@@ -440,6 +513,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       ultimoRefreshRef.current = Date.now();
       detenidoRef.current = false;
       setSesionInvalida(null);
+      setAvisoCierre(null);
       setFase("escanear");
     } catch {
       setErrorAbrir(t("escaner.errorRed"));
@@ -468,20 +542,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     if (conteo.pending > 0 && enLineaRef.current) await sincronizar();
     const quedan = sesionRef.current && colaRef.current ? (await colaRef.current.counts(sesionRef.current.snapshot.event.id)).pending : 0;
     if (quedan > 0 && !window.confirm(t("escaner.salirConPendientes", { n: quedan }))) return;
-    await colaRef.current?.clearSession();
-    sesionRef.current = null;
-    claveRef.current = null;
-    relecturasRef.current = null;
-    detenidoRef.current = false;
-    setSesion(null);
-    canjePendienteRef.current = null;
-    setConteo(EMPTY_COUNTS);
-    setVeredicto(null);
-    setPuertaManual(false);
-    setSesionInvalida(null);
-    setTopePasado(false);
-    setCodigo("");
-    setFase("elegir");
+    await soltarPuesto();
   }
 
   /**
@@ -545,6 +606,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
             const fresca = await frenoRefrescoRef.current.run(`${snapshot.event.id}:${snapshot.station.id}`, () =>
               postJson<ScanSnapshot>("/api/scan/open", { token: s.token, scannerId: s.scannerId }, READ_REFRESH_TIMEOUT_MS),
             );
+            if (fresca && fueSacado(fresca.status, fresca.data)) return await cortarPorSacado();
             if (fresca?.status === 200 && fresca.data) {
               const data = fresca.data;
               await actualizarSnapshot(data);
@@ -582,6 +644,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           // contesta a tiempo (o no decide), sigue como sin red: verde, a la cola, y el sync decide después.
           const servidor = resultado.action === "redeem" && enLineaRef.current && !detenidoRef.current ? await consultaCanjeRef.current.preguntar(entrada, postJson) : { kind: "seguir" as const };
           if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
+          if (servidor.kind === "sacado") return await cortarPorSacado();
           if (servidor.kind === "revoked") {
             resultado = { kind: "no", reason: "revoked", passId: resultado.passId, name: null, credential: null, team: null, diet: null };
           } else if (servidor.kind === "already") {
@@ -603,7 +666,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         procesandoRef.current = false;
       }
     },
-    [actualizarSnapshot, guardarLectura],
+    [actualizarSnapshot, cortarPorSacado, guardarLectura],
   );
 
   const entregarIgual = useCallback(async () => {
@@ -732,6 +795,12 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           nota={t("escaner.codigoAyuda")}
         >
           {!online && <Aviso tono="alerta">{t("escaner.sinRedParaAbrir")}</Aviso>}
+          {avisoCierre && (
+            <Aviso tono={avisoCierre.texto === "escaner.sacadoDelPuesto" ? "alerta" : undefined}>
+              {t(avisoCierre.texto)}
+              {avisoCierre.sinMandar > 0 && ` ${t("escaner.quedanSinMandar", { n: avisoCierre.sinMandar })}`}
+            </Aviso>
+          )}
           <Campo
             id="esc-codigo"
             className="esc-campo-codigo"
@@ -800,6 +869,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
             local={usoLocal}
             onMarcar={(match) => void marcarAMano(match)}
             onVolver={() => setPuertaManual(false)}
+            onSacado={() => void cortarPorSacado()}
           />
         ) : escribiendo ? (
           <form className="esc-texto" onSubmit={enviarTexto}>
