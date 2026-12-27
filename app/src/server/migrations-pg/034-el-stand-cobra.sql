@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS stand_charges (
   created_at timestamptz NOT NULL,
   expires_at timestamptz NOT NULL,
   seen_at timestamptz,
-  payer_pass_id text REFERENCES passes(id) ON DELETE SET NULL,
+  payer_mark text,
   tx_hash text UNIQUE,
   tx_xdr text,
   tx_built_at timestamptz,

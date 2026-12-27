@@ -10,6 +10,7 @@
 //      cómo terminó (settle). Entró: está pago. No entró y ya no puede entrar: la cuenta vuelve a esperar.
 //
 // Quien paga se presenta con una firma de su credencial (lib/cobros/firma.ts), que dice qué cuenta y cuánto.
+import { createHmac } from "node:crypto";
 import { ed25519Verify } from "../../lib/ed25519.ts";
 import { lookMessage, payMessage, type PassProof } from "../../lib/cobros/firma.ts";
 import { isSettled, phaseOf, type ChargeItem, type ChargePhase } from "../../lib/cobros/reglas.ts";
@@ -89,8 +90,17 @@ export async function waitForChange(code: string, from: ChargePhase | null, ms: 
 
 // ---------- Quién paga ----------
 
-/** La credencial de ese evento que firmó el mensaje, o null. No dice por qué no: a quien prueba no se le explica. */
-async function provenPass(eventId: string, proof: PassProof, message: Uint8Array): Promise<Pass | null> {
+interface Buyer {
+  pass: Pass;
+  /**
+   * Lo que queda anotado en la cuenta si la paga: con esto esa credencial, y ninguna otra, vuelve a abrir su comprobante. En
+   * la base no se guarda cuál fue: sin el secreto del evento, de la marca no se llega a la credencial.
+   */
+  mark: string;
+}
+
+/** Quien firmó el mensaje con una credencial de ese evento, o null. No dice por qué no: a quien prueba no se le explica. */
+async function provenBuyer({ code, eventId }: Charge, proof: PassProof, message: Uint8Array): Promise<Buyer | null> {
   if (!isValidPassId(proof.passId)) return null;
   let signature: Uint8Array;
   try {
@@ -101,8 +111,9 @@ async function provenPass(eventId: string, proof: PassProof, message: Uint8Array
   if (signature.length !== ED25519_SIGNATURE_BYTES) return null;
   const pass = await getRepo().getPass(proof.passId);
   if (!pass || pass.eventId !== eventId || pass.status === "pending" || pass.revokedAt) return null;
-  const key = publicKeyFromSeed(credentialSeed(pass.id, await getEventQrKeys(eventId)));
-  return (await ed25519Verify(key, message, signature)) ? pass : null;
+  const keys = await getEventQrKeys(eventId);
+  if (!(await ed25519Verify(publicKeyFromSeed(credentialSeed(pass.id, keys)), message, signature))) return null;
+  return { pass, mark: createHmac("sha256", keys.credentialRoot).update(`rumbo.cobro.${code}.${pass.id}`, "utf8").digest("base64url") };
 }
 
 const centsIn = (stroops: bigint): number => Number(stroops / STROOPS_PER_CENT);
@@ -121,8 +132,8 @@ export interface Receipt {
   balance: number | null;
 }
 
-async function receiptFor(charge: Charge, pass: Pass): Promise<Receipt | null> {
-  if (charge.status !== "paid" || charge.payerPassId !== pass.id || !charge.txHash) return null;
+async function receiptFor(charge: Charge, { pass, mark }: Buyer): Promise<Receipt | null> {
+  if (charge.status !== "paid" || charge.payerMark !== mark || !charge.txHash) return null;
   const [stand, event, balance] = await Promise.all([getStand(charge.standId), getRepo().getEventById(charge.eventId), buyerBalance(pass).catch(() => null)]);
   if (!stand || !event) return null;
   return {
@@ -160,18 +171,18 @@ export async function lookAtCharge(code: string, proofs: readonly PassProof[]): 
   const charge = await currentCharge(code);
   if (!charge) return null;
   const nobody: Look = { phase: phaseOf(charge), passId: null, choose: [], mine: false, balance: null, topUp: 0, receipt: null };
-  const proven = await Promise.all(proofs.slice(0, MAX_PROOFS).map((proof) => provenPass(charge.eventId, proof, lookMessage(code, proof.passId))));
+  const proven = await Promise.all(proofs.slice(0, MAX_PROOFS).map((proof) => provenBuyer(charge, proof, lookMessage(code, proof.passId))));
   // Una misma credencial puede estar guardada dos veces: se cuenta una.
-  const here = [...new Map(proven.flatMap((pass) => (pass ? [[pass.id, pass] as const] : []))).values()];
+  const here = [...new Map(proven.flatMap((buyer) => (buyer ? [[buyer.pass.id, buyer] as const] : []))).values()];
   if (here.length > 0 && nobody.phase === "open") await markSeen(code, true);
   // En un mismo celular puede haber dos credenciales del evento: si una de ellas la pagó, es esa la que se muestra.
-  const pass = here.find(({ id }) => id === charge.payerPassId) ?? (here.length === 1 ? here[0] : undefined);
-  if (!pass) return { ...nobody, choose: here.map(({ id }) => id) };
-  const look: Look = { ...nobody, passId: pass.id, mine: charge.payerPassId === pass.id };
-  const receipt = await receiptFor(charge, pass);
+  const buyer = here.find(({ mark }) => mark === charge.payerMark) ?? (here.length === 1 ? here[0] : undefined);
+  if (!buyer) return { ...nobody, choose: here.map(({ pass }) => pass.id) };
+  const look: Look = { ...nobody, passId: buyer.pass.id, mine: charge.payerMark === buyer.mark };
+  const receipt = await receiptFor(charge, buyer);
   if (receipt) return { ...look, balance: receipt.balance, receipt };
   try {
-    const balance = centsIn((await buyerBalance(pass)) ?? 0n);
+    const balance = centsIn((await buyerBalance(buyer.pass)) ?? 0n);
     const missing = charge.cents - balance;
     return { ...look, balance, topUp: missing > 0 ? Math.max(missing, Math.round(initialTestUsdc() * 100)) : 0 };
   } catch {
@@ -182,7 +193,7 @@ export async function lookAtCharge(code: string, proofs: readonly PassProof[]): 
 /** Quien la miraba dijo que no: el stand deja de esperar a esa persona, y el QR sirve para otra. */
 export async function declineCharge(code: string, proof: PassProof): Promise<void> {
   const charge = await getCharge(code);
-  if (charge && (await provenPass(charge.eventId, proof, lookMessage(code, proof.passId)))) await markSeen(code, false);
+  if (charge && (await provenBuyer(charge, proof, lookMessage(code, proof.passId)))) await markSeen(code, false);
 }
 
 // ---------- Pagar ----------
@@ -206,8 +217,8 @@ const no = (error: PayError): PayResult => ({ ok: false, error });
 export async function payCharge(code: string, proof: PassProof): Promise<PayResult> {
   const first = await currentCharge(code);
   if (!first) return no("not_found");
-  const pass = await provenPass(first.eventId, proof, payMessage(code, first.cents, proof.passId));
-  if (!pass) return no("no_pass");
+  const buyer = await provenBuyer(first, proof, payMessage(code, first.cents, proof.passId));
+  if (!buyer) return no("no_pass");
 
   let sends = 0;
   for (;;) {
@@ -216,9 +227,9 @@ export async function payCharge(code: string, proof: PassProof): Promise<PayResu
     const phase = phaseOf(charge);
     if (phase === "cancelled" || phase === "expired") return no(phase);
     if (phase === "paid" || phase === "paying") {
-      if (charge.payerPassId !== pass.id) return no("taken");
+      if (charge.payerMark !== buyer.mark) return no("taken");
       if (phase === "paid") {
-        const receipt = await receiptFor(charge, pass);
+        const receipt = await receiptFor(charge, buyer);
         return receipt ? { ok: true, receipt } : no("not_found");
       }
       // Otro toque, u otra pestaña, ya lo mandó: se espera ese.
@@ -226,20 +237,20 @@ export async function payCharge(code: string, proof: PassProof): Promise<PayResu
       continue;
     }
     if (sends++ >= ATTEMPTS) return no("network");
-    if ((await payAttempts().take(pass.id)) > 0) return no("blocked");
-    const failure = await send(charge, pass);
+    if ((await payAttempts().take(buyer.pass.id)) > 0) return no("blocked");
+    const failure = await send(charge, buyer);
     if (failure) return no(failure);
   }
 }
 
 /** Arma el pago, toma la cuenta y lo manda. Devuelve un error, o null para volver a mirar en qué quedó la cuenta. */
-async function send(charge: Charge, pass: Pass): Promise<PayError | null> {
+async function send(charge: Charge, { pass, mark }: Buyer): Promise<PayError | null> {
   let hash: string | null = null;
   try {
     const [payer, destination] = await Promise.all([buyerKey(pass), readyStandAccount(charge.standId)]);
     const entered = await chargeNetwork.pay({ payer, destination, cents: charge.cents }, (tx) => {
       ({ hash } = tx);
-      return claimCharge(charge.code, pass.id, tx);
+      return claimCharge(charge.code, mark, tx);
     });
     if (entered && hash) await markPaid(charge.code, hash, new Date().toISOString());
     return null;
@@ -252,7 +263,7 @@ async function send(charge: Charge, pass: Pass): Promise<PayError | null> {
     } catch {
       return "pending"; // Ni la base ni la red contestan: no se puede decir que no se cobró.
     }
-    if (after?.pending) return after.payerPassId === pass.id ? "pending" : null;
+    if (after?.pending) return after.payerMark === mark ? "pending" : null;
     // Sigue esperando, y con esa transacción ya no pasa nada: se arma otra. Si no se llegó a armar, el motivo es otro.
     if (after?.status !== "open" || hash) return null;
     return error instanceof UsdcUnavailable && error.reason !== "network" ? "no_usdc" : "network";

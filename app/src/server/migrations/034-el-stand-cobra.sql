@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS stand_products (
 );
 CREATE INDEX IF NOT EXISTS stand_products_stand ON stand_products(stand_id, sort_order);
 
--- Un cobro por fila. No se guarda el nombre de quien compra ni se muestra en ningún lado: payer_pass_id está solo para
+-- Un cobro por fila. No se guarda quién compró: payer_mark es una marca que solo esa credencial puede volver a hacer, para
 -- que esa persona, y nadie más, pueda volver a abrir su comprobante.
 CREATE TABLE IF NOT EXISTS stand_charges (
   -- Lo que va en el QR (/pagar/<código>).
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS stand_charges (
   created_at TEXT NOT NULL,
   expires_at TEXT NOT NULL,
   seen_at TEXT,
-  payer_pass_id TEXT REFERENCES passes(id) ON DELETE SET NULL,
+  payer_mark TEXT,
   -- La transacción ya firmada, anotada ANTES de mandarla: mientras no se sepa cómo terminó, nadie arma otra.
   tx_hash TEXT UNIQUE,
   tx_xdr TEXT,

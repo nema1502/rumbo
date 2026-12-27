@@ -376,7 +376,19 @@ test("la cuenta con la que se compra es siempre la misma para esa credencial, y 
   assert.notEqual(ana.pass.account, ana.cuenta.publicKey(), "no es la que está en el contrato, que quien organiza conoce");
   await pagar(await cobrar(d), ana);
   assert.equal(await repo.getDevAccount(ana.person.id), null, "ni es la de su persona");
-  assert.ok(!JSON.stringify(await getDb().all("SELECT * FROM stand_charges")).includes(ana.cuenta.secret()));
+});
+
+test("una copia de la base tampoco dice quién compró qué, y quien pagó igual vuelve a abrir su comprobante", async () => {
+  const d = await feria();
+  const [ana, beto] = [await persona(d, "Ana Privada"), await persona(d, "Beto")];
+  const cobros = [await cobrar(d), await cobrar(d)];
+  for (const cobro of cobros) await pagar(cobro, ana);
+  const tablas = JSON.stringify([await getDb().all("SELECT * FROM stand_charges WHERE event_id = ?", [d.event.id]), await getDb().all("SELECT stand_id, public_key FROM stand_accounts")]);
+  for (const dato of [ana.pass.id, ana.person.id, ana.person.name, ana.cuenta.publicKey(), ana.cuenta.secret()]) assert.ok(!tablas.includes(dato), dato);
+  const [una, otra] = await Promise.all(cobros.map((c) => getCharge(c.code)));
+  assert.notEqual(una.payerMark, otra.payerMark, "ni que las dos son de la misma persona");
+  assert.equal((await mirar(cobros[0], ana)).receipt.cents, 1000);
+  assert.equal((await mirar(cobros[0], beto)).receipt, null);
 });
 
 test("al leer el QR se elige la credencial de este evento entre las del celular, y el stand se entera", async () => {

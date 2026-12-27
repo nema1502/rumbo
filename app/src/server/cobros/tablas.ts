@@ -113,7 +113,8 @@ export interface Charge {
   createdAt: string;
   expiresAt: string;
   seenAt: string | null;
-  payerPassId: string | null;
+  /** La marca de quien la paga o la pagó (pagar.ts, Buyer). No dice qué credencial es. */
+  payerMark: string | null;
   txHash: string | null;
   /** La transacción que todavía no se sabe cómo terminó. */
   pending: SignedPayment | null;
@@ -133,7 +134,7 @@ function rowToCharge(r: Row): Charge {
     createdAt: text(r.created_at),
     expiresAt: text(r.expires_at),
     seenAt: textOrNull(r.seen_at),
-    payerPassId: textOrNull(r.payer_pass_id),
+    payerMark: textOrNull(r.payer_mark),
     txHash: hash,
     pending,
     paidAt: textOrNull(r.paid_at),
@@ -193,14 +194,14 @@ export async function cancelCharge(code: string, standId: string): Promise<boole
 }
 
 /**
- * Toma el cobro para una persona y deja anotada su transacción, ya firmada y todavía sin mandar. Es el único paso que
+ * Toma el cobro para quien hace esa marca y deja anotada su transacción, ya firmada y todavía sin mandar. Es el único paso que
  * habilita a mandar algo: si devuelve false, otro pedido llegó antes (o venció, o el stand lo anuló) y no se manda nada.
  */
-export async function claimCharge(code: string, passId: string, tx: SignedPayment): Promise<boolean> {
+export async function claimCharge(code: string, payerMark: string, tx: SignedPayment): Promise<boolean> {
   const changed = await getDb().run(
-    `UPDATE stand_charges SET status = 'paying', payer_pass_id = ?, tx_hash = ?, tx_xdr = ?, tx_built_at = ?, tx_expires_at = ?
+    `UPDATE stand_charges SET status = 'paying', payer_mark = ?, tx_hash = ?, tx_xdr = ?, tx_built_at = ?, tx_expires_at = ?
      WHERE code = ? AND status = 'open' AND expires_at > ?`,
-    [passId, tx.hash, tx.xdr, tx.builtAt, tx.expiresAt, code, now()],
+    [payerMark, tx.hash, tx.xdr, tx.builtAt, tx.expiresAt, code, now()],
   );
   return changed === 1;
 }
@@ -213,7 +214,7 @@ export async function markPaid(code: string, hash: string, paidAt: string): Prom
 /** Esa transacción no entró ni va a entrar: el cobro vuelve a esperar. Solo con el hash que está anotado. */
 export async function reopenCharge(code: string, hash: string): Promise<boolean> {
   const changed = await getDb().run(
-    `UPDATE stand_charges SET status = 'open', payer_pass_id = NULL, tx_hash = NULL, tx_xdr = NULL, tx_built_at = NULL, tx_expires_at = NULL
+    `UPDATE stand_charges SET status = 'open', payer_mark = NULL, tx_hash = NULL, tx_xdr = NULL, tx_built_at = NULL, tx_expires_at = NULL
      WHERE code = ? AND tx_hash = ? AND status = 'paying'`,
     [code, hash],
   );
