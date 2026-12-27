@@ -5,15 +5,15 @@ import { base64urlToBytes, bytesToBase64url, isValidPassId } from "./qr-codec.ts
 import type { LiveGate } from "./qr-live.ts";
 
 // Lista explícita: no guardar la clave del enlace, el QR impreso ni el objeto completo del servidor.
-export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" | "paid" | "checkedIn" | "benefits"> & {
+export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" | "paid" | "checkedIn" | "benefits" | "visit"> & {
   pass: { id: string; diet?: string | null };
   person: { name: string };
   ticketType: { name: string };
   team?: string | null;
 };
 
-/** `gate`: la puerta del evento, si tiene. Llega con cada consulta porque el pozo se puede abrir con la credencial en pantalla. */
-export type EstadoConsultado = CredentialStatus & { consulta?: number; gate?: LiveGate };
+/** `gate`: la puerta del evento, si tiene. Llega con cada consulta porque el pozo se puede abrir con la credencial en pantalla. `visit`: si ya contó. */
+export type EstadoConsultado = CredentialStatus & Pick<CredentialView, "visit"> & { consulta?: number; gate?: LiveGate };
 
 export interface Copia {
   consulta?: number;

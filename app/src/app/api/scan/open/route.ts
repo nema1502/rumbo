@@ -15,7 +15,7 @@ export async function POST(request: Request): Promise<Response> {
   const repo = getRepo();
   const auth = await authorizeScanRequest(repo, request);
   if (!auth.ok) return auth.response;
-  const counts = await noteScanner(auth);
+  const counts = await noteScanner(auth, request.headers);
   const [snapshot, session] = await Promise.all([buildSnapshot(repo, auth.access, auth.body.scannerKey), openScanSession(auth)]);
   if (counts && snapshot.gate) countAfterReply(auth.access.event.id);
   return Response.json({ ...snapshot, session });

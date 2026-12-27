@@ -23,13 +23,15 @@ const { getEventPublicKey } = await import("../src/server/qr-keys.ts");
 const { ensurePoolContract, gateClosesAt, presenceArgs } = await import("../src/server/presencia/contrato.ts");
 const T = await import("../src/server/presencia/tablas.ts");
 const { certifyPhone, liveGate, registerScanner, scanGate } = await import("../src/server/presencia/puerta.ts");
-const { authorizeScanner, countPeople, noteReading, retireScanner } = await import("../src/server/presencia/contar.ts");
+const { authorizeScanner, countPeople, discardScanner, noteReading, retireScanner } = await import("../src/server/presencia/contar.ts");
+const { sampleDoor } = await import("../src/server/presencia/muestra.ts");
 const { ed25519Sign } = await import("../src/lib/ed25519.ts");
 const { deviceLetters, proveReading } = await import("../src/lib/presencia-lectura.ts");
 const codec = await import("../src/lib/qr-codec.ts");
 const { buildLivePayload, buildSignedPayload } = await import("../src/lib/qr-live.ts");
 const { verifyQrPayloadInBrowser, verifyQrSignature } = await import("../src/lib/qr-verify.ts");
 const { GATE_STATION, accountTag, decideVerdict } = await import("../src/lib/escaner-api.ts");
+const { claimsAnotherPass } = await import("../src/lib/escaner-presencia.ts");
 const { renderQrMatrix } = await import("../src/lib/qr-svg.ts");
 
 const repo = getRepo();
@@ -76,7 +78,7 @@ globalThis.__rumboPresenceChain = {
       red.contratos++;
       return contrato();
     },
-    settle: async (pool, id) => void red.cobros.push([pool, id]),
+    settle: async (pool, id) => (red.cobros.push([pool, id]), { hash: "pago" }),
   },
 };
 
@@ -234,10 +236,11 @@ test("un QR firmado con otra puerta, otra cuenta, otra llave, otro puesto u otro
   // El pase no va firmado: con el número de otra persona las firmas cierran, y lo frena la cuenta que trae la foto.
   const ajeno = await verifyQrPayloadInBrowser(con(0, beto.pass.id), d.clave, Date.now(), gate);
   assert.equal(ajeno.ok, true);
-  const { passes } = await foto(d.event, "gate");
-  const deLaFoto = (id) => passes.find((p) => p.id === id);
-  assert.deepEqual([decideVerdict(ajeno, GATE_STATION, deLaFoto(beto.pass.id)).kind, decideVerdict(ajeno, GATE_STATION, deLaFoto(beto.pass.id)).reason], ["no", "invalid"]);
+  const laFoto = await foto(d.event, "gate");
+  const deLaFoto = (id) => laFoto.passes.find((p) => p.id === id);
+  assert.equal(claimsAnotherPass(ajeno, laFoto, []), true);
   const propio = await verifyQrPayloadInBrowser(qr, d.clave, Date.now(), gate);
+  assert.equal(claimsAnotherPass(propio, laFoto, []), false);
   assert.equal(decideVerdict(propio, GATE_STATION, deLaFoto(ana.pass.id)).name, "Ana");
   assert.equal(decideVerdict(propio, GATE_STATION, undefined).kind, "ok", "una inscripción más nueva que la foto entra, como siempre");
   assert.equal(accountTag(ana.pass.account).length, 12);
@@ -275,6 +278,7 @@ test("lo leído por un celular sin autorizar espera; al autorizarlo cuenta, y el
   assert.deepEqual([red.tandas, red.cobros.length, red.cobros[0][1]], [[2], 1, 7], "las dos en una tanda, y un cobro");
   assert.deepEqual(await T.presenceCounts(d.event.id), { counted: 2, waiting: 0 });
   assert.match((await fila(una)).tx_hash, /^[0-9a-f]{64}$/);
+  assert.equal((await T.ownPool(d.puerta, d.auspicia.publicKey())).paidTx, "pago", "para enlazar el último pago");
 
   // Otra lectura de Ana: ya contó, no paga de nuevo y no queda dando vueltas.
   const otra = await leer(d, ana, escaner);
@@ -339,10 +343,12 @@ test("con la red caída no se pierde nada: se guarda, no lanza y cuenta en la pr
   red.caida = false;
   const clave = red.claves.get(escaner.clave);
   red.claves.clear();
-  await countPeople(d.event.id);
+  await countPeople(d.event.id, { ledgerMs: 0 });
   assert.equal((await fila(id)).status, "waiting");
-  red.claves.set(escaner.clave, clave);
-  await countPeople(d.event.id);
+  // Y si se entera un ledger después, cuenta sin que nadie vuelva a pedirlo.
+  const contando = countPeople(d.event.id, { ledgerMs: 60 });
+  setTimeout(() => red.claves.set(escaner.clave, clave), 20);
+  await contando;
   assert.equal((await fila(id)).status, "counted");
 });
 
@@ -372,6 +378,76 @@ test("autorizar pide un pozo abierto y un celular que se haya anotado, y en espe
   const lista = await T.listScannerKeys(d.event.id);
   assert.equal(lista.length, T.MAX_WAITING_SCANNERS);
   assert.match(deviceLetters(lista[0].key), /^[A-Z2-7]{6}$/);
+  // El mismo celular con otra llave toma su propio lugar.
+  const nueva = celular().clave;
+  await registerScanner(d.event.id, nueva, lista[0].scannerId);
+  const llaves = (await T.listScannerKeys(d.event.id)).map((s) => s.key);
+  assert.deepEqual([llaves.length, llaves.includes(nueva), llaves.includes(lista[0].key)], [20, true, false]);
+});
+
+test("una sola conexión no llena la espera, y quien organiza descarta a quien no reconoce", async () => {
+  const d = await conPuerta({ pozo: true });
+  const [escaner, extrano] = [celular(), celular()];
+  for (let i = 0; i < 40; i++) await registerScanner(d.event.id, celular().clave, `raro-${i}`, "200.1.1.1");
+  assert.ok((await T.listScannerKeys(d.event.id)).length < T.MAX_WAITING_SCANNERS);
+  await registerScanner(d.event.id, escaner.clave, "cel-1", "200.2.2.2");
+  assert.equal((await T.getScannerKey(d.event.id, escaner.clave)).status, "waiting");
+
+  await registerScanner(d.event.id, extrano.clave, "cel-2", "200.3.3.3");
+  const suya = await leer(d, await d.persona("Ana"), extrano, { cambio: { scannerId: "cel-2" } });
+  await registerScanner(d.event.id, celular().clave, "cel-2", "200.3.3.3");
+  assert.ok(await T.getScannerKey(d.event.id, extrano.clave), "una llave que ya leyó a alguien no la reemplaza otra");
+  assert.deepEqual(await discardScanner(d.event.id, extrano.clave), { ok: true });
+  assert.deepEqual(await discardScanner(d.event.id, extrano.clave), { ok: false, error: "not_found" });
+  assert.deepEqual([(await fila(suya)).status, await T.presenceCounts(d.event.id)], ["invalid", { counted: 0, waiting: 0 }]);
+  await authorizeScanner(d.event.id, escaner.clave);
+  assert.deepEqual(await discardScanner(d.event.id, escaner.clave), { ok: false, error: "not_found" }, "uno autorizado se retira, no se descarta");
+});
+
+test("en el evento de muestra, abrir la puerta no cuesta nada: se autoriza al que lee, uno por credencial", async () => {
+  const d = await conPuerta({ pozo: true, auto: true });
+  for (let i = 0; i < 30; i++) await registerScanner(d.event.id, celular().clave, `cel-${i}`);
+  await countPeople(d.event.id);
+  assert.deepEqual([await T.listScannerKeys(d.event.id), red.claves.size], [[], 0]);
+  const escaner = celular();
+  assert.equal((await foto(d.event, "gate", escaner.clave)).gate.key, "active", "al que abre no se le dice que espere nada");
+  const ana = await d.persona("Ana");
+  const una = await leer(d, ana, escaner);
+  for (let i = 0; i < 4; i++) await leer(d, ana, celular());
+  await countPeople(d.event.id, { ledgerMs: 0 });
+  assert.deepEqual([red.claves.size, (await fila(una)).status], [1, "counted"]);
+  await retireScanner(d.event.id, escaner.clave);
+  assert.equal((await foto(d.event, "gate", escaner.clave)).gate.key, "retired");
+});
+
+test("quien ya contó lo ve en su credencial, y con el tope alcanzado el escáner lo sabe", async () => {
+  const d = await conPuerta({ pozo: true, auto: true });
+  await getDb().run("UPDATE event_pools SET max_people = 2 WHERE event_id = ?", [d.event.id]);
+  const [ana, beto, caro] = [await d.persona("Ana"), await d.persona("Beto"), await d.persona("Caro")];
+  const suya = async (view) => (await loadCredentialUnchecked(view.pass.id, { chain: false })).visit;
+  const escaner = celular();
+  await leer(d, ana, escaner);
+  assert.equal(await suya(ana), undefined);
+  await countPeople(d.event.id);
+  assert.deepEqual(await suya(ana), { perPerson: 5, maxPeople: 2, path: `/pozo/${(await T.getEventGate(d.event.id)).poolContract}/7` });
+  assert.equal("full" in (await foto(d.event, "gate")).gate, false);
+  await leer(d, beto, escaner);
+  await countPeople(d.event.id);
+  assert.equal((await foto(d.event, "gate")).gate.full, true);
+  assert.equal(await suya(caro), undefined);
+});
+
+test("el código de la puerta se muestra solo en el evento de muestra, y con el auspicio abierto", async () => {
+  const muestra = await conPuerta({ pozo: true, auto: true });
+  const { code } = (await ensureStationCodes(muestra.event, repo)).find((c) => c.kind === "gate");
+  const visto = await sampleDoor(muestra.event);
+  assert.deepEqual([visto.code.replaceAll("-", ""), visto.path.endsWith("/7")], [code, true]);
+  for (const opciones of [{ pozo: true }, { auto: true }, {}]) {
+    const d = await conPuerta(opciones);
+    await ensureStationCodes(d.event, repo);
+    assert.equal(await sampleDoor(d.event), null, JSON.stringify(opciones));
+  }
+  assert.equal(await sampleDoor((await eventoDePrueba(repo)).event), null);
 });
 
 // ---------- Los contratos ----------

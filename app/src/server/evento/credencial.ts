@@ -5,7 +5,7 @@
 import type { CredentialKind } from "../../lib/credential-kinds.ts";
 import { buildLiveGrant, buildPrintedPayload, type LiveGrant } from "../qr.ts";
 import { getEventQrKeys } from "../qr-keys.ts";
-import { liveGate } from "../presencia/puerta.ts";
+import { countedVisit, liveGate, type CountedVisit } from "../presencia/puerta.ts";
 import { getRepo, type BenefitKind, type EventRecord, type Pass, type PassBenefit, type Person, type Repo, type TicketType } from "../repo.ts";
 import { rumboPass, type PassStatusOnChain } from "../stellar.ts";
 import { getRouteGoal } from "../stands.ts";
@@ -48,6 +48,8 @@ export interface CredentialView {
   qrPayload: string;
   /** Lo que recibe el celular de la persona para armar el QR que rota cada 20 segundos, sin red. Es secreto de este pase. */
   live: LiveGrant;
+  /** Solo si el evento tiene un auspicio que paga por persona y esta ya contó. */
+  visit?: CountedVisit;
   /** Si la cadena contestó. Si no, lo que se ve es solo el espejo. */
   chainChecked: boolean;
 }
@@ -116,6 +118,7 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
     liveGate(view),
   ]);
 
+  const visit = gate && gate.station !== null ? await countedVisit(view) : null;
   const qrKeys = await getEventQrKeys(view.event.id);
   const paid = view.ticketType.priceUsdc > 0;
   // Un canje registrado cuenta aunque el contrato lo haya marcado doble: doble quiere decir que ya estaba hecho.
@@ -159,6 +162,7 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
     benefits,
     qrPayload: buildPrintedPayload(passId, qrKeys),
     live: { ...buildLiveGrant(passId, qrKeys), ...(gate ? { gate } : {}) },
+    ...(visit ? { visit } : {}),
     chainChecked: chain !== null,
   };
 }

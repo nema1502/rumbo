@@ -17,7 +17,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!auth.ok) return auth.response;
   const items = parseScanItems(auth.body.items ?? []);
   if (!items) return Response.json({ error: "bad_items" }, { status: 400 });
-  const counts = await noteScanner(auth, items);
+  const counts = await noteScanner(auth, request.headers, items);
   const results = await processScanItems(repo, auth.access.event, stationOf(auth.access), items);
   const wantsSnapshot = auth.body.snapshot !== false;
   const response: SyncResponse = { results, snapshot: wantsSnapshot ? await buildSnapshot(repo, auth.access, auth.body.scannerKey) : null };

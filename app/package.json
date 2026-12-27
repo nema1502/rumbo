@@ -26,6 +26,7 @@
     "vote": "node scripts/votacion-testnet.mjs",
     "presence": "node scripts/presence.mjs",
     "door": "node scripts/puerta-testnet.mjs",
+    "demo:sponsor": "node scripts/evento-auspicio.mjs",
     "race": "node scripts/dos-mesas.mjs",
     "crowd": "node scripts/multitud.mjs",
     "e2e:mcp": "node scripts/prueba-mcp.mjs",

@@ -38,6 +38,7 @@ const abrir = await import("../src/app/api/scan/open/route.ts");
 const sincronizar = await import("../src/app/api/scan/sync/route.ts");
 const llave = await import("../src/app/api/pase/[passId]/llave/route.ts");
 const auspicio = await import("../src/app/api/admin/[slug]/auspicio/route.ts");
+const escaneres = await import("../src/app/api/admin/[slug]/escaneres/route.ts");
 
 const repo = getRepo();
 const contrato = () => StrKey.encodeContract(randomBytes(32));
@@ -371,6 +372,22 @@ test("de la puerta a la cuenta: el celular se anota al abrir, la gente entra igu
   assert.deepEqual(await T.presenceCounts(d.event.id), { counted: 2, waiting: 0 });
 });
 
+test("sacar un celular de la puerta también lo retira del auspicio; el de una mesa, no", async () => {
+  const d = await conPuerta({ pozo: true });
+  const escaner = celular();
+  await enviar(abrir, { code: d.codigo, scannerKey: escaner.clave });
+  await T.setScannerTerm(d.event.id, escaner.clave, { from: new Date().toISOString(), until: "2030-01-01T00:00:00.000Z", txHash: "x" });
+  const mesa = (await ensureStationCodes(d.event, repo)).find((s) => s.kind === "benefit").code;
+  await enviar(abrir, { code: mesa });
+  const sacar = async (code) => (await escaneres.POST(await pedido(`http://localhost/api/admin/${d.event.slug}/escaneres`, { body: { code, scannerId: "cel-1" }, headers: { cookie: d.cookie } }), { params: Promise.resolve({ slug: d.event.slug }) })).status;
+  assert.equal(await sacar(mesa), 200);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal((await T.getScannerKey(d.event.id, escaner.clave)).status, "active");
+  assert.equal(await sacar(d.codigo), 200);
+  await esperar(async () => (await T.getScannerKey(d.event.id, escaner.clave)).status === "retired");
+  assert.deepEqual([(await T.getScannerKey(d.event.id, escaner.clave)).status, red.pedidos], ["retired", [["set_key", escaner.clave]]]);
+});
+
 test("el QR de una persona con el número de otra se rechaza en la puerta, en la mesa y en un stand", async () => {
   const d = await conPuerta({ pozo: true, auto: true });
   const [ana, beto] = [await d.persona("Ana"), await d.persona("Beto")];
@@ -472,7 +489,7 @@ test("abrir el pozo: la cuenta con su plata, su puesto y el depósito, una sola 
   assert.equal((await scanGate(d.event.id, {})).station, 1);
   assert.deepEqual(await openEventPool(d.event, MONTOS), { ok: true });
   assert.equal(red.pedidos.length, 3, "volver a pedirlo no hace nada");
-  assert.deepEqual(await T.ownPool(d.puerta, sponsor), { autoAuthorize: false });
+  assert.deepEqual(await T.ownPool(d.puerta, sponsor), { eventId: d.event.id, autoAuthorize: false, paidTx: null });
   assert.equal(await T.ownPool(d.puerta, cuenta()), null, "un pozo que abrió otra persona en la misma puerta");
 });
 
@@ -564,6 +581,20 @@ test("el panel muestra lo que dice la red, y si quedó algo sin cobrar lo cobra"
   assert.equal((await ver()).state.numbers.pending, 1);
   await esperar(() => pasos().includes("settle"));
   assert.deepEqual(red.pedidos, [["settle", 7]]);
+
+  // Contar se cortó y nadie más leyó: lo retoma quien mira el panel. Lo que espera autorización se dice aparte.
+  const [escaner, otro] = [celular(), celular()];
+  const [una, dos] = [await lectura(d, await d.persona("Ana"), escaner), await lectura(d, await d.persona("Beto"), otro)];
+  await processScanItems(repo, d.event, puesto, [una, dos]);
+  await T.setScannerTerm(d.event.id, escaner.clave, { from: new Date().toISOString(), until: "2030-01-01T00:00:00.000Z", txHash: "x" });
+  red.claves.add(escaner.clave);
+  red.falla.record_many = caida();
+  await capturarConsola(() => countPeople(d.event.id));
+  pozoEnLaRed(d, { gente: 4, pagado: 4 });
+  const cortada = (await ver()).state;
+  assert.deepEqual([cortada.counting, cortada.waiting], [1, 1]);
+  await esperar(async () => (await presencia(una.clientId)).status === "counted");
+  assert.deepEqual([(await presencia(una.clientId)).status, (await presencia(dos.clientId)).status], ["counted", "waiting"]);
 
   red.sinRed = true;
   const { resultado } = await capturarConsola(() => eventPoolNumbers(d.event.id));

@@ -73,10 +73,12 @@ export const escaner = {
     "escaner.via.manual": "Marcada a mano",
 
     // La puerta de un evento con un auspicio que paga por persona
-    "escaner.esperaAutorizacion": "Este celular espera autorización: {letras}. La gente entra igual.",
+    "escaner.esperaAutorizacion": "Mandale estas letras a quien organiza, para que autorice este celular: {letras}. Mientras tanto la gente entra igual.",
     "escaner.auspicio.cuenta": "Cuenta para el auspicio",
-    "escaner.auspicio.noCuentaPersona": "Entra, pero no cuenta para el auspicio. Cuenta quien muestra la credencial abierta en su celular.",
-    "escaner.auspicio.noCuentaEscaner": "Entra, pero este celular no cuenta para el auspicio.",
+    "escaner.auspicio.cuentaAlAutorizar": "Va a contar para el auspicio cuando autoricen este celular",
+    "escaner.auspicio.completo": "El auspicio ya llegó a su tope de personas",
+    "escaner.auspicio.noCuentaPersona": "No cuenta para el auspicio, y leerla de nuevo no lo cambia. A la próxima persona pedile que abra la credencial en su celular.",
+    "escaner.auspicio.noCuentaEscaner": "Lo que lee este celular no cuenta para el auspicio.",
 
     // El respaldo manual de la puerta
     "escaner.puerta.abrir": "Buscar o agregar a alguien",
@@ -181,10 +183,12 @@ export const escaner = {
     "escaner.via.manual": "Marked by hand",
 
     // The gate of an event with a sponsor that pays per person
-    "escaner.esperaAutorizacion": "This phone is waiting for approval: {letras}. People still get in.",
+    "escaner.esperaAutorizacion": "Send these letters to the organizer, to authorize this phone: {letras}. Meanwhile, people still get in.",
     "escaner.auspicio.cuenta": "Counts for the sponsor",
-    "escaner.auspicio.noCuentaPersona": "They get in, but do not count for the sponsor. To count, people show the pass open on their own phone.",
-    "escaner.auspicio.noCuentaEscaner": "They get in, but this phone does not count for the sponsor.",
+    "escaner.auspicio.cuentaAlAutorizar": "It will count for the sponsor once this phone is authorized",
+    "escaner.auspicio.completo": "The sponsorship already reached its limit of people",
+    "escaner.auspicio.noCuentaPersona": "It does not count for the sponsor, and checking it again does not change that. Ask the next person to open the pass on their phone.",
+    "escaner.auspicio.noCuentaEscaner": "What this phone reads does not count for the sponsor.",
 
     // The manual backup at the gate
     "escaner.puerta.abrir": "Find or add someone",

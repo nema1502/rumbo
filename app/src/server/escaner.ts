@@ -131,6 +131,8 @@ export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKe
   for (const { pass, person } of passes) {
     if (pass.revokedAt) {
       (station.revoked ??= []).push(revocationTag(station.id, pass.id));
+      // Y de la cuenta: el QR que firma el celular trae el número de pase sin firmar, y con otro número no se la reconocería.
+      if (pass.account && gated.has(pass.ticketTypeId)) station.revoked.push(revocationTag(station.id, accountTag(pass.account)));
       continue;
     }
     if (pass.status === "pending") continue;
@@ -780,12 +782,12 @@ export async function openScanSession(auth: Extract<ScanAuth, { ok: true }>): Pr
 
 /**
  * En la puerta de un evento de dos firmas: anota la llave que manda el celular, para que quien organiza lo autorice.
- * Devuelve si, después de contestar, hay que contar lo que se pueda.
+ * Devuelve si, después de contestar, hay que contar lo que se pueda. `headers`, los del pedido, para el freno por conexión.
  */
-export async function noteScanner({ access, body, session }: Extract<ScanAuth, { ok: true }>, items: readonly ScanItem[] = []): Promise<boolean> {
+export async function noteScanner({ access, body, session }: Extract<ScanAuth, { ok: true }>, headers: Headers, items: readonly ScanItem[] = []): Promise<boolean> {
   if (access.kind !== "gate") return false;
   const scannerId = session?.scannerId ?? (typeof body.scannerId === "string" ? clean(body.scannerId).slice(0, 64) : "");
-  await registerScanner(access.event.id, body.scannerKey, scannerId);
+  await registerScanner(access.event.id, body.scannerKey, scannerId, clientKey(headers));
   return body.scannerKey !== undefined || items.some((item) => item.proof);
 }
 

@@ -19,6 +19,7 @@ import {
   getEventGate,
   getEventPool,
   isOpen,
+  listReadyPresences,
   listScannerKeys,
   markEventPool,
   presenceCounts,
@@ -171,7 +172,9 @@ export interface SponsorshipState {
   numbers: Pick<PoolView, "people" | "maxPeople" | "released" | "pending" | "refund" | "closed"> | null;
   /** Personas leídas que esperan que se autorice el celular que las leyó. */
   waiting: number;
-  scanners: Array<Pick<ScannerKey, "key" | "scannerId" | "firstSeenAt" | "status"> & { letters: string }>;
+  /** Personas que ya se están contando, o que se van a volver a probar porque la red no contestó. */
+  counting: number;
+  scanners: Array<Pick<ScannerKey, "key" | "status"> & { letters: string }>;
 }
 
 export interface EventPoolNumbers {
@@ -195,8 +198,10 @@ export async function eventPoolNumbers(eventId: string): Promise<EventPoolNumber
 export async function sponsorshipState(eventId: string, { chain = true } = {}): Promise<SponsorshipState | null> {
   const gate = await getEventGate(eventId);
   if (!gate?.contractId || !gate.closesAt) return null;
-  const [pool, scanners, { waiting }, read] = await Promise.all([getEventPool(eventId), listScannerKeys(eventId), presenceCounts(eventId), chain ? eventPoolNumbers(eventId) : null]);
+  const [pool, scanners, { waiting }, ready, read] = await Promise.all([getEventPool(eventId), listScannerKeys(eventId), presenceCounts(eventId), listReadyPresences(eventId), chain ? eventPoolNumbers(eventId) : null]);
   const open = isOpen(pool);
+  // En el evento de muestra nadie tiene que autorizar nada: todo lo que falta se está contando.
+  const counting = gate.autoAuthorize ? waiting : Math.min(waiting, new Set(ready.map((p) => p.passId)).size);
   const view = read?.view;
   return {
     status: open ? "open" : pool ? "opening" : "none",
@@ -205,7 +210,8 @@ export async function sponsorshipState(eventId: string, { chain = true } = {}): 
     terms: pool && { perPerson: fromStroops(pool.perPerson), maxPeople: pool.maxPeople, advance: fromStroops(pool.advance) },
     path: open ? `/pozo/${gate.poolContract}/${pool.poolId}` : null,
     numbers: view ? { people: view.people, maxPeople: view.maxPeople, released: view.released, pending: view.pending, refund: view.refund, closed: view.closed } : null,
-    waiting,
-    scanners: scanners.map(({ key, scannerId, firstSeenAt, status }) => ({ key, scannerId, firstSeenAt, status, letters: deviceLetters(key) })),
+    waiting: waiting - counting,
+    counting,
+    scanners: scanners.map(({ key, status }) => ({ key, status, letters: deviceLetters(key) })),
   };
 }

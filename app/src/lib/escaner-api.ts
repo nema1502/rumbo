@@ -68,7 +68,7 @@ export interface ScanPassInfo {
    * entera de qué otros stands visitó la persona. Las fotos viejas, guardadas antes de los stands, no lo traen.
    */
   visited?: Record<string, string>;
-  /** Solo en un evento con puerta: el final de la cuenta de esta entrada, para compararla con la del QR que firma el celular. */
+  /** Solo en un evento con puerta: el final de la cuenta de esta entrada. El QR que firma el celular tiene que ser de esa (claimsAnotherPass). */
   accountTag?: string;
 }
 
@@ -88,6 +88,8 @@ export interface ScanGate extends QrGate {
    * "active": sus lecturas cuentan; "retired": ya no cuentan. Con cualquiera de las cuatro, la gente entra igual.
    */
   key: "none" | "waiting" | "active" | "retired";
+  /** Si el auspicio ya llegó a su tope de personas: desde ahí la gente entra igual y no se paga por ella. */
+  full?: boolean;
 }
 
 /** Cómo contestó una persona a "¿querés compartir tu contacto con este stand?". */
@@ -363,10 +365,6 @@ export function decideVerdict(
     return { kind: "no", reason: verification.reason === "malformed" ? "not_a_code" : "invalid", passId: null, name: null, ...NOBODY };
   }
   const passId = verification.passId;
-  // El QR firmado por el celular no firma el pase: con la cuenta de otra persona, no es de quien dice.
-  if (verification.signed && pass?.accountTag && accountTag(verification.signed.account) !== pass.accountTag) {
-    return { kind: "no", reason: "invalid", passId: null, name: null, ...NOBODY };
-  }
   if (isRevoked(station, passId)) return { kind: "no", reason: "revoked", passId, name: null, ...NOBODY };
   const name = pass?.name ?? null;
   const checkedInAt = pass?.checkedInAt ?? local?.checkedInAt ?? null;

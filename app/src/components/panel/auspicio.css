@@ -11,7 +11,7 @@
 .auspicio-celulares { list-style: none; padding: 0; }
 .auspicio-celulares li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0; border-top: 1px solid var(--linea); }
 .auspicio-celulares .chip { margin: 0; }
-.auspicio-celulares .boton { margin-left: auto; }
+.auspicio-celulares .chip + .boton { margin-left: auto; }
 .auspicio-form { display: grid; gap: 14px; }
 .auspicio-form > .boton { justify-self: start; }
 .auspicio-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }

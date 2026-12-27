@@ -1,17 +1,26 @@
 // Un pozo de auspicio, público y de solo lectura: /pozo/<contrato>/<id>. Los números salen de la red en el momento
 // (src/server/pozo.ts), y dice quién cuenta a la gente, porque de eso depende cuánto se le puede creer. Contesta 404
-// si no existe, si el código de ese contrato no es el del pozo o si la app corre en la edición de Solana.
+// si no existe, si el código de ese contrato no es el del pozo o si la app corre en la edición de Solana. Si lo abrió este
+// servidor, dice además de qué evento es y enlaza el último pago.
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import "../../pozo.css";
+import { Refrescar } from "@/components/Refrescar.tsx";
 import { Aviso, Chip, Pantalla, Tarjeta } from "@/components/ui.tsx";
 import { formatAmount, formatDate } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
+import { isListOnly } from "@/server/evento/por-lista.ts";
 import { describeForLog } from "@/server/log.ts";
 import { readPool } from "@/server/pozo.ts";
+import { resumeCounting } from "@/server/presencia/despues.ts";
 import { isOwnPoolContract, ownPool } from "@/server/presencia/tablas.ts";
+import { getRepo } from "@/server/repo.ts";
 
 export const dynamic = "force-dynamic";
+// La página contesta enseguida. Lo que puede quedar después es retomar una cuenta o un pago que se cortó.
+export const maxDuration = 300;
+const REFRESH_MS = 12_000;
 
 type Params = Promise<{ contract: string; id: string }>;
 
@@ -20,11 +29,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("pozo.titulo") };
 }
 
-/** Con la zona horaria escrita: quien financia puede estar en otro país. */
+/** Con la zona horaria escrita: quien auspicia puede estar en otro país. */
 const CLOSING_TIME: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" };
 
 /** Los dos contratos están solo en la red de prueba. */
-const explorer = (kind: "contract" | "account", id: string) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
+const explorer = (kind: "contract" | "account" | "tx", id: string) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
 
 export default async function PoolPage({ params }: { params: Params }) {
   const { contract, id } = await params;
@@ -37,10 +46,13 @@ export default async function PoolPage({ params }: { params: Params }) {
   if (pool === null) notFound();
   if (pool === "offline") return <Pantalla titulo={t("pozo.sinConexion.titulo")} bajada={t("pozo.sinConexion.texto")} />;
 
-  // Lo que se sabe por haberlo abierto acá: de qué contrato es, y de quién es de verdad la cuenta que financia.
+  // Lo que se sabe por haberlo abierto acá: de qué contrato es, y de quién es de verdad la cuenta que auspicia.
   const [known, own] = await Promise.all([pool.published || isOwnPoolContract(contract), ownPool(pool.gate, pool.sponsor)]);
+  if (own) await resumeCounting(own.eventId, pool);
+  const event = own && (await getRepo().getEventById(own.eventId));
   const amount = (value: number) => formatAmount(lang, value);
   const state = pool.closed ? "cerrado" : Date.parse(pool.closesAt) < Date.now() ? "vencido" : "abierto";
+  const full = state === "abierto" && pool.people >= pool.maxPeople;
   const money: Array<[string, number]> = [
     ["pozo.deposito", pool.deposited],
     ["pozo.pagado", pool.released],
@@ -64,11 +76,20 @@ export default async function PoolPage({ params }: { params: Params }) {
         </a>
       }
     >
+      {state === "abierto" && <Refrescar cadaMs={REFRESH_MS} />}
+      {event && !isListOnly(event) && (
+        <p>
+          {t("pozo.evento")}{" "}
+          <Link className="enlace" href={`/e/${encodeURIComponent(event.slug)}`}>
+            {event.name}
+          </Link>
+        </p>
+      )}
       {!known && <Aviso>{t("pozo.otroContrato")}</Aviso>}
       {!pool.circle && <Aviso>{t("pozo.otraMoneda")}</Aviso>}
       <Tarjeta>
         <div className="pozo-gente">
-          <Chip estado={pool.closed ? "listo" : "pendiente"}>{t(`pozo.estado.${state}`)}</Chip>
+          <Chip estado={pool.closed || full ? "listo" : "pendiente"}>{t(`pozo.estado.${full ? "completo" : state}`)}</Chip>
           <span className="secundario">{t("pozo.gente.titulo")}</span>
           <strong>{t("pozo.gente", { n: pool.people, maximo: pool.maxPeople })}</strong>
         </div>
@@ -76,10 +97,16 @@ export default async function PoolPage({ params }: { params: Params }) {
           {money.map(([label, value]) => (
             <div key={label}>
               <dt>{t(label)}</dt>
-              <dd>{amount(value)}</dd>
+              <dd>{t("pozo.monto", { n: amount(value) })}</dd>
             </div>
           ))}
         </dl>
+        {own && pool.pending > 0 && !pool.closed && <p className="chico">{t("pozo.pagando")}</p>}
+        {own?.paidTx && (
+          <a className="enlace" href={explorer("tx", own.paidTx)} target="_blank" rel="noopener noreferrer">
+            {t("pozo.ultimoPago")}
+          </a>
+        )}
         {pool.advance > 0 && <p className="chico">{t("pozo.anticipo", { monto: amount(pool.advance) })}</p>}
       </Tarjeta>
       <Tarjeta className="pozo-dato">

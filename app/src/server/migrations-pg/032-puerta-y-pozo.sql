@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS event_pools (
   station bigint,
   open_tx text,
   pool_id bigint,
+  paid_tx text,
   created_at timestamptz NOT NULL
 );
 

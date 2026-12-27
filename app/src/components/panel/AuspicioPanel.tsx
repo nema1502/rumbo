@@ -13,7 +13,7 @@ import "./auspicio.css";
 const REFRESCO_MS = 15_000;
 const ERRORES = new Set(["amounts", "closed", "organizer", "usdc", "busy", "blocked"]);
 
-type Pedido = { action: "open"; perPerson: string; maxPeople: number; advance: string } | { action: "authorize" | "retire"; key: string };
+type Pedido = { action: "open"; perPerson: string; maxPeople: number; advance: string } | { action: "authorize" | "retire" | "discard"; key: string };
 
 interface Props {
   slug: string;
@@ -21,10 +21,12 @@ interface Props {
   timezone: string;
   /** El cupo del evento, para proponer hasta cuánta gente paga. */
   capacity: number | null;
+  /** Cuánta gente entró, cuente o no. */
+  entered: number;
   onVencida: () => void;
 }
 
-export function AuspicioPanel({ slug, initial, timezone, capacity, onVencida }: Props) {
+export function AuspicioPanel({ slug, initial, timezone, capacity, entered, onVencida }: Props) {
   const t = useT();
   const lang = useLang();
   const [state, setState] = useState(initial);
@@ -73,14 +75,16 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, onVencida }: 
   const monto = (valor: number) => t("panel.auspicio.monto", { n: formatAmount(lang, valor) });
   const cierra = formatDate(lang, state.closesAt, timezone, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const vencido = Date.parse(state.closesAt) <= Date.now();
+  const estado = vencido || numbers?.closed ? "terminado" : numbers && numbers.people >= numbers.maxPeople ? "completo" : "abierto";
 
   return (
     <Tarjeta className="auspicio">
       <div className="auspicio-cabeza">
         <h2>{t("panel.auspicio.titulo")}</h2>
-        {state.status === "open" && <Chip estado={vencido || numbers?.closed ? "neutro" : "listo"}>{t(vencido || numbers?.closed ? "panel.auspicio.terminado" : "panel.auspicio.abierto")}</Chip>}
+        {state.status === "open" && <Chip estado={estado === "abierto" ? "listo" : "neutro"}>{t(`panel.auspicio.${estado}`)}</Chip>}
       </div>
       <p className="chico">{t("panel.auspicio.bajada")}</p>
+      <p className="chico">{t("panel.auspicio.prueba")}</p>
       {state.status !== "open" ? (
         <FormularioAuspicio key={state.status} state={state} capacity={capacity} abriendo={enCurso === "open"} onAbrir={(terms) => void pedir({ action: "open", ...terms })} />
       ) : (
@@ -103,6 +107,8 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, onVencida }: 
           ) : (
             <p className="apagado chico">{t("panel.auspicio.leyendo")}</p>
           )}
+          {numbers && entered > numbers.people && <p className="chico">{t("panel.auspicio.entraron", { n: entered })}</p>}
+          {state.counting > 0 && <p className="chico">{t("panel.auspicio.contando", { n: state.counting })}</p>}
           {state.waiting > 0 && <Aviso>{t(state.waiting === 1 ? "panel.auspicio.esperaUna" : "panel.auspicio.esperan", { n: state.waiting })}</Aviso>}
           <h3>{t("panel.auspicio.celulares")}</h3>
           <p className="chico">{t(state.autoAuthorize ? "panel.auspicio.solos" : "panel.auspicio.celularesAyuda")}</p>
@@ -110,10 +116,9 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, onVencida }: 
             <p className="apagado chico">{t("panel.auspicio.sinCelulares")}</p>
           ) : (
             <ul className="auspicio-celulares">
-              {scanners.map(({ key, letters, scannerId, status }) => (
+              {scanners.map(({ key, letters, status }) => (
                 <li key={key}>
                   <strong className="codigo">{letters}</strong>
-                  <span className="apagado chico">{scannerId}</span>
                   <Chip estado={status === "active" ? "listo" : status === "waiting" ? "pendiente" : "neutro"}>{t(`panel.auspicio.celular.${status}`)}</Chip>
                   {!vencido && (
                     <Boton
@@ -130,6 +135,17 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, onVencida }: 
                       {t(enCurso === key ? "panel.auspicio.guardando" : status === "active" ? "panel.auspicio.retirar" : "panel.auspicio.autorizar")}
                     </Boton>
                   )}
+                  {status === "waiting" && (
+                    <Boton
+                      variante="secundario"
+                      className="boton-chico"
+                      disabled={enCurso !== null}
+                      aria-label={t("panel.auspicio.descartarAria", { letras: letters })}
+                      onClick={() => window.confirm(t("panel.auspicio.confirmarDescartar", { letras: letters })) && void pedir({ action: "discard", key })}
+                    >
+                      {t("panel.auspicio.descartar")}
+                    </Boton>
+                  )}
                 </li>
               ))}
             </ul>
@@ -140,19 +156,19 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, onVencida }: 
         </>
       )}
       {error && <Aviso tono="alerta">{error}</Aviso>}
-      <p className="apagado chico">
-        {t("panel.auspicio.cierra", { fecha: cierra })} {t("panel.auspicio.prueba")}
-      </p>
+      <p className="apagado chico">{t("panel.auspicio.cierra", { fecha: cierra })}</p>
     </Tarjeta>
   );
 }
 
 function FormularioAuspicio({ state, capacity, abriendo, onAbrir }: { state: SponsorshipState; capacity: number | null; abriendo: boolean; onAbrir: (terms: { perPerson: string; maxPeople: number; advance: string }) => void }) {
   const t = useT();
+  const lang = useLang();
   const empezado = state.status === "opening";
   const [porPersona, setPorPersona] = useState(String(state.terms?.perPerson ?? 1));
   const [maximo, setMaximo] = useState(String(state.terms?.maxPeople ?? Math.min(capacity ?? 50, 50)));
   const [anticipo, setAnticipo] = useState(String(state.terms?.advance ?? 0));
+  const total = Number(porPersona.trim().replace(",", ".")) * Number(maximo);
 
   function abrir(e: FormEvent) {
     e.preventDefault();
@@ -167,6 +183,7 @@ function FormularioAuspicio({ state, capacity, abriendo, onAbrir }: { state: Spo
         <Campo id="auspicio-maximo" etiqueta={t("panel.auspicio.maximo")} type="number" inputMode="numeric" min={1} max={1000} required value={maximo} onChange={(e) => setMaximo(e.target.value)} disabled={abriendo} />
         <Campo id="auspicio-anticipo" etiqueta={t("panel.auspicio.anticipo")} ayuda={t("panel.auspicio.anticipoAyuda")} inputMode="decimal" required value={anticipo} onChange={(e) => setAnticipo(e.target.value)} disabled={abriendo} />
       </div>
+      {Number.isFinite(total) && <p className="chico">{t("panel.auspicio.total", { n: formatAmount(lang, total) })}</p>}
       <Boton type="submit" disabled={abriendo} aria-busy={abriendo}>
         {t(abriendo ? "panel.auspicio.abriendo" : empezado ? "panel.auspicio.seguir" : "panel.auspicio.abrir")}
       </Boton>

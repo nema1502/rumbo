@@ -112,6 +112,8 @@ async function main() {
   // This address goes into the links that the app writes. Set here, it wins over the one in .env.local.
   const base = `http://localhost:${port}`;
   process.env.NEXT_PUBLIC_BASE_URL = base;
+  // Everything there is to try is on the screen: this offers a sponsor that pays per person when an event is created.
+  process.env.RUMBO_PRESENCE ??= "1";
 
   // 2 and 3. Accounts, contracts and the sample event: each script skips what is already done
   const envBefore = readEnvFile();
@@ -194,6 +196,7 @@ To run the whole journey by itself and see every transaction: pnpm verify, in an
 To see the secret vote for the people who checked in, and what its contract refuses: pnpm vote (a minute and a half).
 To see a sponsor pay per person, and six attempts to cheat refused: pnpm presence (about three minutes).
 To see the same through the app, from publishing the event to the payment: pnpm door (about two and a half minutes).
+To walk through that door yourself and get a sponsor to pay for you: pnpm demo:sponsor makes the event and prints its link (a minute).
 The app's log is in app/${logFile}. Ctrl+C stops everything.`);
 
   // While you read that: the pages and routes of the next steps, so that the first click does not wait for them to

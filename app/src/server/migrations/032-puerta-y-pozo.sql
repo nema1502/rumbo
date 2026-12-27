@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS event_pools (
   station INTEGER,
   open_tx TEXT,
   pool_id INTEGER,
+  -- El último pago a quien organiza que mandó este servidor, para enlazarlo.
+  paid_tx TEXT,
   created_at TEXT NOT NULL
 );
 

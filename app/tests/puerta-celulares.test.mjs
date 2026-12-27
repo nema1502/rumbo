@@ -9,6 +9,7 @@ import { entornoDePrueba, eventoDePrueba, paseDePrueba, pedido, qrImpreso } from
 
 entornoDePrueba();
 process.env.STELLAR_GATE_SECRET = Keypair.random().secret();
+const { getDb } = await import("../src/server/base/index.ts");
 const { getRepo } = await import("../src/server/repo.ts");
 const stellar = await import("../src/server/stellar.ts");
 const { UNVERIFIED_READ, noteScanItem, processScanItems, stationOf } = await import("../src/server/escaner.ts");
@@ -23,7 +24,7 @@ const rutas = { open: (await import("../src/app/api/scan/open/route.ts")).POST, 
 const { nuevaEntrada } = await import("../src/lib/cola.ts");
 const { copiaActual } = await import("../src/lib/credencial-local.ts");
 const { decideVerdict } = await import("../src/lib/escaner-api.ts");
-const { needsNewerGate, scannerKeyField, scannerKeyFor, sponsorNote, waitingLetters, withProof } = await import("../src/lib/escaner-presencia.ts");
+const { claimsAnotherPass, needsNewerGate, scannerKeyField, scannerKeyFor, sponsorNote, waitingLetters, withProof } = await import("../src/lib/escaner-presencia.ts");
 const { deviceKey } = await import("../src/lib/llave-dispositivo.ts");
 const { deviceLetters } = await import("../src/lib/presencia-lectura.ts");
 const { certifiedPhone, currentPayload } = await import("../src/lib/qr-celular.ts");
@@ -144,9 +145,10 @@ async function celularDe(pass, live, perfil = navegador()) {
   const phone = live.gate ? await en(perfil, () => certifiedPhone(pass.id, live.gate.account, clave, servidor)) : null;
   return { perfil, phone, qr: (ahora = Date.now()) => currentPayload(live, live.gate, phone, ahora) };
 }
-/** Lo que hace Escaner.tsx con una lectura, sin pantalla. */
-async function leer(foto, qr, device, ahora = Date.now()) {
-  const v = await verifyQrPayloadInBrowser(qr, importEventKey(foto.publicKey), ahora, foto.gate);
+/** Lo que hace Escaner.tsx con una lectura, sin pantalla. `cola`: lo que ese celular ya leyó. */
+async function leer(foto, qr, device, { ahora = Date.now(), cola = [] } = {}) {
+  let v = await verifyQrPayloadInBrowser(qr, importEventKey(foto.publicKey), ahora, foto.gate);
+  if (claimsAnotherPass(v, foto, cola)) v = { ok: false, reason: "bad_signature" };
   const veredicto = decideVerdict(v, foto.station, foto.passes.find((p) => p.id === v.passId), undefined);
   if (veredicto.kind !== "ok") return { veredicto };
   const { station, event } = foto;
@@ -347,6 +349,38 @@ test("con el número de otra persona no se entra, ni se canjea, ni se visita un 
   assert.deepEqual(red.puerta.map(([que]) => que), ["admit", "redeem"], "la entrada y el canje de Ana, por la puerta");
 });
 
+test("con un número inventado delante, una credencial no hace entrar a nadie más, tampoco sin señal", async () => {
+  const d = await evento();
+  await abrirPozo(d);
+  const [ana, beto, caro] = [await d.persona("Ana"), await d.persona("Beto"), await d.persona("Caro")];
+  await repo.updateTicketType(d.ticket.id, { contractId: d.pase });
+  const jurado = await repo.createTicketType({ eventId: d.event.id, name: "Jurado", priceUsdc: 0, sortOrder: 9, contractId: contrato(), credentialKind: "judge" });
+  const jueza = (await paseDePrueba(repo, { ...d, ticket: jurado }, { name: "Jueza", account: Keypair.random().publicKey() })).pass;
+  const qrs = [];
+  for (const pass of [ana, beto, caro]) qrs.push(await (await celularDe(pass, await credencial(pass))).qr());
+  await getDb().run("UPDATE passes SET revoked_at = ? WHERE id = ?", [new Date().toISOString(), caro.id]);
+  const foto = await llamar("open", { code: d.codigo("gate") });
+  const con = (numero, qr) => [numero, ...qr.split(".").slice(1)].join(".");
+  const dice = async (f, qr, cola) => {
+    const { kind, reason } = (await leer(f, qr, null, { cola })).veredicto;
+    return reason ?? kind;
+  };
+
+  assert.deepEqual([await dice(foto, qrs[0]), await dice(foto, qrs[2])], ["ok", "revoked"]);
+  for (const numero of ["AAAAAAAA", "BBBBBBBB", jueza.id]) assert.equal(await dice(foto, con(numero, qrs[0])), "invalid", numero);
+  assert.equal(await dice(foto, con("AAAAAAAA", qrs[2])), "invalid", "una dada de baja, con otro número");
+  // Quien se inscribió después de la foto entra una vez: la segunda, con otro número, la delata la cola de este celular.
+  const vieja = { ...foto, passes: foto.passes.filter((p) => p.id !== beto.id) };
+  const primera = await leer(vieja, qrs[1], null);
+  assert.equal(primera.veredicto.kind, "ok");
+  assert.equal(await dice(vieja, con("AAAAAAAA", qrs[1]), [primera.entrada]), "invalid");
+  assert.equal(await dice(vieja, qrs[0], [primera.entrada]), "ok", "y a las demás no les cambia nada");
+  // En la mesa, igual. La foto de un stand no dice de quién es cada cuenta: ahí lo rechaza el servidor.
+  const mesa = await llamar("open", { code: d.codigo("benefit") });
+  assert.equal(await dice(mesa, con(beto.id, qrs[0])), "invalid");
+  assert.ok(!JSON.stringify(foto.station.revoked).includes(caro.account.slice(-12)), "de una baja viaja la huella, no la cuenta");
+});
+
 test("quien ya entró por otra puerta es un doble, como siempre, y cuenta una sola vez", async () => {
   const d = await evento();
   await abrirPozo(d);
@@ -369,14 +403,16 @@ test("la línea de arriba y la de abajo salen solo si hay un pozo abierto", asyn
   const device = await en(navegador(), () => deviceKey("puesto:x"));
   const gate = (station, key) => ({ contract: "C", networkPassphrase: "", passes: [], station, key });
   assert.equal(waitingLetters(gate(1, "waiting"), device), deviceLetters(scannerKeyField(device).scannerKey));
-  for (const g of [undefined, gate(null, "waiting"), gate(1, "active"), gate(1, "none"), gate(1, "retired")]) assert.equal(waitingLetters(g, device), null);
+  assert.equal(waitingLetters(gate(1, "none"), device), deviceLetters(scannerKeyField(device).scannerKey), "con la foto de antes de mandar su llave, también");
+  for (const g of [undefined, gate(null, "waiting"), gate(1, "active"), gate(1, "retired")]) assert.equal(waitingLetters(g, device), null);
   assert.equal(waitingLetters(gate(1, "waiting"), null), null);
   const proof = { key: "k", signature: "s" };
   const nota = (g, station, entry = { proof }) => sponsorNote(g, station === undefined ? undefined : { station }, entry);
   assert.deepEqual([nota(undefined, 1), nota(gate(null, "active"), 1)], [null, null]);
-  assert.deepEqual([nota(gate(1, "active"), 1), nota(gate(1, "waiting"), 1)], ["cuenta", "cuenta"]);
+  assert.deepEqual([nota(gate(1, "active"), 1), nota(gate(1, "waiting"), 1), nota(gate(1, "none"), 1)], ["cuenta", "cuentaAlAutorizar", "cuentaAlAutorizar"]);
+  assert.deepEqual([nota({ ...gate(1, "active"), full: true }, 1), nota({ ...gate(1, "active"), full: true }, undefined)], ["completo", "completo"]);
   assert.deepEqual([nota(gate(1, "active"), undefined), nota(gate(1, "active"), 2)], ["noCuentaPersona", "noCuentaPersona"]);
-  assert.deepEqual([nota(gate(1, "retired"), 1), nota(gate(1, "none"), 1), nota(gate(1, "active"), 1, {})], Array(3).fill("noCuentaEscaner"));
+  assert.deepEqual([nota(gate(1, "retired"), 1), nota(gate(1, "active"), 1, {})], Array(2).fill("noCuentaEscaner"));
 });
 
 // ---------- Sin puerta ----------

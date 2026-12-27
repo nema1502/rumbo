@@ -49,7 +49,7 @@ export type QrSignatureVerification =
  * hace una hora): la ventana venció, pero la credencial era auténtica y de ese pase.
  *
  * En el QR firmado por el celular el pase no va firmado: falta que `signed.account` sea la cuenta de ese pase.
- * decideVerdict lo mira con lo que trae la foto, y el servidor con la cuenta y el contrato enteros.
+ * claimsAnotherPass (escaner-presencia.ts) lo mira con lo que trae la foto, y el servidor con la cuenta y el contrato enteros.
  */
 export async function verifyQrSignature(payload: string, eventKey: Uint8Array, gate?: QrGate): Promise<QrSignatureVerification> {
   const parsed = parseQrPayload(payload);

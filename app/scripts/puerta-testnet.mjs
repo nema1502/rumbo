@@ -15,7 +15,7 @@ import { spawn } from "node:child_process";
 import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { APP_DIR, loadEnv, readEnvFile } from "./lib/env.mjs";
+import { APP_DIR, demoBase, loadEnv, readEnvFile } from "./lib/env.mjs";
 import { nextFreePort, nodeProblem, requireDependencies, requireTestnet, stopTree } from "./lib/requirements.mjs";
 
 const problem = nodeProblem();
@@ -58,9 +58,9 @@ let log = null;
 
 /** La app de pnpm demo de este clon, o null. */
 async function runningDemo() {
+  const base = demoBase();
   try {
-    const { base } = JSON.parse(readFileSync(join("data", "demo.json"), "utf8"));
-    return (await http(`${base}/eventos`, { signal: AbortSignal.timeout(60_000) })).ok ? base : null;
+    return base && (await http(`${base}/eventos`, { signal: AbortSignal.timeout(60_000) })).ok ? base : null;
   } catch {
     return null;
   }
@@ -113,7 +113,7 @@ async function main() {
   const { readDeployInfo } = await import("../src/server/stellar.ts");
   const { nuevaEntrada } = await import("../src/lib/cola.ts");
   const { decideVerdict } = await import("../src/lib/escaner-api.ts");
-  const { scannerKeyField, sponsorNote, waitingLetters, withProof } = await import("../src/lib/escaner-presencia.ts");
+  const { claimsAnotherPass, scannerKeyField, sponsorNote, waitingLetters, withProof } = await import("../src/lib/escaner-presencia.ts");
   const { gateCertificateMessage } = await import("../src/lib/presencia-mensajes.ts");
   const { currentPayload } = await import("../src/lib/qr-celular.ts");
   const { base32Encode, bytesToBase64url } = await import("../src/lib/qr-codec.ts");
@@ -223,14 +223,18 @@ async function main() {
 
   title("5. At the door, without a connection");
   const eventKey = importEventKey(opened.publicKey);
+  /** Lo que ya leyó, como lo recuerda su cola. */
+  const queue = [];
   /** Lo que hace el celular de la puerta con un QR: mirar la firma, decidir y anotar la lectura con la suya. */
   async function read(qr, device = reader) {
     const at = Date.now();
-    const verification = await verifyQrPayloadInBrowser(qr, eventKey, at, snapshot.gate);
+    let verification = await verifyQrPayloadInBrowser(qr, eventKey, at, snapshot.gate);
+    if (claimsAnotherPass(verification, snapshot, queue)) verification = { ok: false, reason: "bad_signature" };
     const verdict = decideVerdict(verification, snapshot.station, verification.ok ? snapshot.passes.find((p) => p.id === verification.passId) : undefined, undefined);
     if (verdict.kind !== "ok") return { verdict };
     const plain = nuevaEntrada({ eventId: event.id, stationId: snapshot.station.id, code: door, action: "checkin", passId: verdict.passId, benefitId: null, scannerId: "door-phone", qr, at });
     const item = await withProof(plain, snapshot.gate, verification.signed, device);
+    queue.push(item);
     return { verdict, item, note: sponsorNote(snapshot.gate, verification.signed, item) };
   }
   const shows = (person, at = Date.now()) => currentPayload(person.live, person.live.gate, person.phone, at);
@@ -239,11 +243,11 @@ async function main() {
     throw new Error("this step has to work without a connection");
   };
   const items = [];
-  for (const [person, qr, wanted] of [[ana, () => shows(ana), "cuenta"], [beto, () => shows(beto), "cuenta"], [caro, async () => caro.qr, "noCuentaPersona"]]) {
+  for (const [person, qr, wanted] of [[ana, () => shows(ana), "cuentaAlAutorizar"], [beto, () => shows(beto), "cuentaAlAutorizar"], [caro, async () => caro.qr, "noCuentaPersona"]]) {
     const done = await read(await qr());
     expect(`the screen for ${person.name}`, `${done.verdict.kind} ${done.note}`, `ok ${wanted}`);
     items.push(done.item);
-    say(`${person.name}: green. ${wanted === "cuenta" ? "Two signatures, so the screen says that it counts for the sponsor" : "The printed pass has no phone to sign. She gets in, and the screen says that it does not count"}`);
+    say(`${person.name}: green. ${wanted === "cuentaAlAutorizar" ? "Two signatures, so the screen says that it will count once this phone is authorized" : "The printed pass has no phone to sign. She gets in, and the screen says that it does not count"}`);
   }
   globalThis.fetch = online;
 
@@ -292,6 +296,16 @@ async function main() {
       const { results: [result] } = await scan([{ ...items[1], clientId: crypto.randomUUID(), passId: caro.passId, qr }]);
       expect("the server", result.status, "rejected");
       return "the scanner says no by itself, and so does the server";
+    }],
+    ["Beto's code with an invented pass number in front, with a list from before he registered", async () => {
+      const qr = ["AAAAAAAA", ...(await shows(beto)).split(".").slice(1)].join(".");
+      expect("the scanner", (await read(qr)).verdict.kind, "no");
+      // Sin Beto en la lista, lo único que lo delata es que este mismo celular ya leyó su cuenta.
+      const list = snapshot;
+      snapshot = { ...list, passes: list.passes.filter((p) => p.id !== beto.passId) };
+      expect("the scanner with the old list", (await read(qr)).verdict.kind, "no");
+      snapshot = list;
+      return "the scanner says no by itself: that account belongs to another pass, or it already read it";
     }],
     ["A phone certified with the key of another event", async () => {
       const phone = newPhone();

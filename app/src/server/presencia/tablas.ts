@@ -6,7 +6,7 @@
 // filas, sin las tablas o en Solana, todas las lecturas de acá contestan "no hay" y la app sigue como siempre.
 import { getDb, jsonParam, readJson, type Row } from "../base/index.ts";
 import { getEnv } from "../env.ts";
-import { newScannerKeys } from "../limites.ts";
+import { newScannerKeys, newScannerKeysFrom } from "../limites.ts";
 import { solanaEnabled } from "../solana/index.ts";
 import type { SignedReading } from "../../lib/presencia-lectura.ts";
 
@@ -132,6 +132,8 @@ export interface EventPool {
   openTx: string | null;
   /** El número del pozo en su contrato. Con número, está abierto. */
   poolId: number | null;
+  /** La transacción del último pago a quien organiza que mandó este servidor. */
+  paidTx: string | null;
   createdAt: string;
 }
 
@@ -151,6 +153,7 @@ function rowToPool(row: Row): EventPool {
     station: number(row.station),
     openTx: text(row.open_tx),
     poolId: number(row.pool_id),
+    paidTx: text(row.paid_tx),
     createdAt: String(row.created_at),
   };
 }
@@ -193,15 +196,15 @@ export async function changePoolTerms(eventId: string, terms: Pick<EventPool, "p
  * Si a ese pozo lo abrió este servidor, con una cuenta de prueba suya: entonces los celulares los autoriza el panel, o
  * nadie en el evento de muestra. Null si lo abrió otra persona por su cuenta.
  */
-export async function ownPool(gate: string, sponsor: string): Promise<{ autoAuthorize: boolean } | null> {
+export async function ownPool(gate: string, sponsor: string): Promise<{ eventId: string; autoAuthorize: boolean; paidTx: string | null } | null> {
   if (!(await tablesReady())) return null;
-  const row = await getDb().one("SELECT g.auto_authorize FROM event_pools p JOIN event_gates g ON g.event_id = p.event_id WHERE p.sponsor_account = ? AND g.contract_id = ?", [sponsor, gate]);
-  return row ? { autoAuthorize: Boolean(row.auto_authorize) } : null;
+  const row = await getDb().one("SELECT p.event_id, p.paid_tx, g.auto_authorize FROM event_pools p JOIN event_gates g ON g.event_id = p.event_id WHERE p.sponsor_account = ? AND g.contract_id = ?", [sponsor, gate]);
+  return row ? { eventId: String(row.event_id), autoAuthorize: Boolean(row.auto_authorize), paidTx: text(row.paid_tx) } : null;
 }
 
-/** Lo que la red fue contestando al abrirlo. */
-export async function markEventPool(eventId: string, mark: { station?: number; openTx?: string | null; poolId?: number }): Promise<void> {
-  const columns = { station: mark.station, open_tx: mark.openTx, pool_id: mark.poolId };
+/** Lo que la red fue contestando al abrirlo y al pagar. */
+export async function markEventPool(eventId: string, mark: { station?: number; openTx?: string | null; poolId?: number; paidTx?: string }): Promise<void> {
+  const columns = { station: mark.station, open_tx: mark.openTx, pool_id: mark.poolId, paid_tx: mark.paidTx };
   const set = Object.entries(columns).filter((entry): entry is [string, string | number | null] => entry[1] !== undefined);
   if (set.length > 0) await getDb().run(`UPDATE event_pools SET ${set.map(([name]) => `${name} = ?`).join(", ")} WHERE event_id = ?`, [...set.map(([, value]) => value), eventId]);
 }
@@ -234,13 +237,20 @@ function rowToScanner(row: Row): ScannerKey {
   };
 }
 
-/** Anota la llave de un celular de la puerta, si no estaba. Con demasiados en espera no la anota, y devuelve null. */
-export async function noteScannerKey(eventId: string, key: string, scannerId: string): Promise<ScannerKey | null> {
+/**
+ * Anota la llave de un celular de la puerta, si no estaba. Con demasiados en espera no la anota, y devuelve null. Si el mismo
+ * celular esperaba con otra que no leyó a nadie (se borraron los datos del navegador), la nueva toma su lugar. `from`: la
+ * conexión de quien pide, para que una sola no llene la espera.
+ */
+export async function noteScannerKey(eventId: string, key: string, scannerId: string, from?: string): Promise<ScannerKey | null> {
   const known = await getScannerKey(eventId, key);
   if (known) return known;
-  const waiting = await getDb().one("SELECT COUNT(*) AS n FROM scanner_keys WHERE event_id = ? AND valid_from IS NULL", [eventId]);
+  const db = getDb();
+  if (from && (await newScannerKeysFrom().take(`${eventId}:${from}`)) > 0) return null;
+  if (scannerId) await db.run("DELETE FROM scanner_keys WHERE event_id = ? AND scanner_id = ? AND valid_from IS NULL AND public_key NOT IN (SELECT scanner_key FROM presences WHERE event_id = ?)", [eventId, scannerId, eventId]);
+  const waiting = await db.one("SELECT COUNT(*) AS n FROM scanner_keys WHERE event_id = ? AND valid_from IS NULL", [eventId]);
   if (Number(waiting?.n ?? 0) >= MAX_WAITING_SCANNERS || (await newScannerKeys().take(eventId)) > 0) return null;
-  await getDb().run("INSERT INTO scanner_keys (event_id, public_key, scanner_id, first_seen_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", [eventId, key, scannerId, now()]);
+  await db.run("INSERT INTO scanner_keys (event_id, public_key, scanner_id, first_seen_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", [eventId, key, scannerId, now()]);
   return getScannerKey(eventId, key);
 }
 
@@ -253,6 +263,15 @@ export async function getScannerKey(eventId: string, key: string): Promise<Scann
 export async function listScannerKeys(eventId: string): Promise<ScannerKey[]> {
   if (!(await tablesReady())) return [];
   return (await getDb().all("SELECT * FROM scanner_keys WHERE event_id = ? ORDER BY first_seen_at, public_key", [eventId])).map(rowToScanner);
+}
+
+/** Saca de la espera a un celular que nadie va a autorizar. Lo que leyó no cuenta. False si no estaba o ya se había autorizado. */
+export async function discardScannerKey(eventId: string, key: string): Promise<boolean> {
+  return getDb().transaction(async (tx) => {
+    if ((await tx.run("DELETE FROM scanner_keys WHERE event_id = ? AND public_key = ? AND valid_from IS NULL", [eventId, key])) === 0) return false;
+    await tx.run("UPDATE presences SET status = 'invalid' WHERE event_id = ? AND scanner_key = ? AND status = 'waiting'", [eventId, key]);
+    return true;
+  });
 }
 
 /** Desde y hasta cuándo cuenta lo que lee. */
@@ -303,6 +322,11 @@ export async function savePresence(eventId: string, p: Presence): Promise<void> 
   ]);
 }
 
+/** Si ya se guardó alguna lectura de esa credencial, cuente o no. */
+export async function hasReading(eventId: string, passId: string): Promise<boolean> {
+  return (await getDb().one("SELECT 1 AS yes FROM presences WHERE event_id = ? AND pass_id = ?", [eventId, passId])) !== null;
+}
+
 /** Las que se pueden mandar: esperan, y su celular ya está autorizado (o lo estuvo: lo leído antes de retirarlo vale). */
 export async function listReadyPresences(eventId: string): Promise<ReadyPresence[]> {
   const rows = await getDb().all(
@@ -322,7 +346,7 @@ export async function hasCounted(eventId: string, passId: string): Promise<boole
   return (await getDb().one("SELECT 1 AS yes FROM presences WHERE event_id = ? AND pass_id = ? AND status = 'counted'", [eventId, passId])) !== null;
 }
 
-/** Cuántas personas contaron, y cuántas esperan que se autorice el celular que las leyó. Una persona leída dos veces es una. */
+/** Cuántas personas contaron, y cuántas se leyeron y todavía no. Una persona leída dos veces es una. */
 export async function presenceCounts(eventId: string): Promise<{ counted: number; waiting: number }> {
   if (!(await tablesReady())) return { counted: 0, waiting: 0 };
   const row = await getDb().one(

@@ -40,6 +40,7 @@ import {
 } from "@/lib/escaner-api.ts";
 import {
   anotarEntrada,
+  claimsAnotherPass,
   consultaDeCanje,
   needsNewerGate,
   scannerKeyField,
@@ -684,6 +685,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         // Si se cerró o cambió el puesto durante la lectura, no se registra en otra sesión.
         if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
         const station = snapshot.station;
+        // Con el QR que firma el celular, falta que el pase sea de esa cuenta: el número va sin firmar.
+        if (verification.ok && verification.signed && claimsAnotherPass(verification, snapshot, await c.list(snapshot.event.id))) verification = { ok: false, reason: "bad_signature" };
         const local = verification.ok ? (await c.usage(snapshot.event.id)).get(verification.passId) : undefined;
         let resultado = decideVerdict(verification, station, pass, local);
         const pendiente = canjeSinEntrada(verification, snapshot, local);
