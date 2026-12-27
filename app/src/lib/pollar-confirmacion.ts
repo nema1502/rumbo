@@ -2,7 +2,7 @@ import type { PendingConfirmation, PollarClient } from "@pollar/core";
 import { Asset, Networks, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 
 export type IntencionPollar = { address: string } & (
-  | { tipo: "prueba" | "organizador" | "autorizacion" }
+  | { tipo: "prueba" | "ingreso" | "organizador" | "autorizacion" }
   | { tipo: "usdc"; code: string; issuer: string }
 );
 export type Confirmacion = IntencionPollar & { confirmar: () => void; cancelar: () => void };

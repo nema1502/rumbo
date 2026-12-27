@@ -1,0 +1,55 @@
+// Las credenciales de quien entró, cada una con su enlace. Si Pollar no pudo confirmar el correo se dice arriba: las
+// que faltan no se perdieron, solo no se pueden mostrar sin saber de quién son.
+import { Aviso, BotonEnlace, Chip, Tarjeta } from "@/components/ui.tsx";
+import { getLang, getT } from "@/i18n/server.ts";
+import type { MyCredential } from "@/server/cuenta.ts";
+import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
+import type { PollarPerson } from "@/server/pollar-persona.ts";
+
+export async function MisCredenciales({ credenciales, persona }: { credenciales: MyCredential[]; persona: PollarPerson["kind"] }) {
+  const lang = await getLang();
+  const t = await getT();
+  return (
+    <>
+      {persona === "unavailable" && <Aviso>{t("cuenta.credenciales.sinRespuesta")}</Aviso>}
+      {persona === "no_email" && <Aviso>{t("cuenta.credenciales.sinCorreo")}</Aviso>}
+      {credenciales.length === 0 ? (
+        <>
+          {persona === "confirmed" && <p className="secundario">{t("cuenta.credenciales.vacio")}</p>}
+          <p>
+            <BotonEnlace href="/eventos" variante="secundario">
+              {t("cuenta.sin.eventos")}
+            </BotonEnlace>
+          </p>
+        </>
+      ) : (
+        <ul className="lista">
+          {credenciales.map(({ passId, event, ticketName, holder, checkedIn, href }) => {
+            const when = formatEventWhen(lang, event);
+            return (
+              <li key={passId}>
+                <Tarjeta>
+                  <p className="fila">
+                    <Chip estado="listo">{checkedIn ? t("estado.entro") : t("cuenta.credenciales.lista")}</Chip>
+                    <Chip>{ticketName}</Chip>
+                  </p>
+                  <h3>{event.name}</h3>
+                  <p>
+                    {when.date}, {when.time}
+                  </p>
+                  <p>{formatEventWhere(event)}</p>
+                  <p>{t("cuenta.credenciales.aNombre", { nombre: holder })}</p>
+                  <div className="fila tarjeta-pie">
+                    <BotonEnlace href={href} variante="secundario" prefetch={false}>
+                      {t("cuenta.credenciales.ver")}
+                    </BotonEnlace>
+                  </div>
+                </Tarjeta>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}

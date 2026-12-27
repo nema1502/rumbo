@@ -8,16 +8,17 @@ import Link from "next/link";
 import "@/components/evento/evento.css";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { CerrarSesion } from "@/components/panel/CerrarSesion.tsx";
-import { CopiarEnlaceDelEvento } from "@/components/panel/EnlaceDelEvento.tsx";
 import { EntrarOrganizador } from "@/components/panel/EntrarOrganizador.tsx";
-import { BotonEnlace, Chip, Pantalla, Tarjeta, Aviso } from "@/components/ui.tsx";
-import { getLang, getT } from "@/i18n/server.ts";
+import { MisEventos } from "@/components/panel/MisEventos.tsx";
+import { AvisarSesion } from "@/components/cuenta/AvisarSesion.tsx";
+import { BotonEnlace, Chip, Pantalla, Tarjeta } from "@/components/ui.tsx";
+import { getT } from "@/i18n/server.ts";
 import { pollarPublishableKey } from "@/server/accounts.ts";
-import { claimAccountGrants, listCoorganizedEventIds, shortAccount } from "@/server/coorganizar.ts";
-import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
+import { shortAccount } from "@/server/coorganizar.ts";
+import { myEvents } from "@/server/cuenta.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 import { safeReturnPath } from "@/server/panel-sesion.ts";
-import { getRepo, type EventRecord } from "@/server/repo.ts";
+import { getRepo } from "@/server/repo.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -31,13 +32,19 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OrganizerHomePage({ searchParams }: { searchParams: Search }) {
   const query = await searchParams;
   const t = await getT();
-  const lang = await getLang();
   const repo = getRepo();
   const organizer = await organizerFromCookies(repo);
 
   if (!organizer) {
     const pollarKey = pollarPublishableKey();
-    if (pollarKey) return <EntrarOrganizador pollarKey={pollarKey} volver={safeReturnPath(query.volver)} />;
+    if (pollarKey) {
+      return (
+        <>
+          <AvisarSesion abierta={false} />
+          <EntrarOrganizador pollarKey={pollarKey} volver={safeReturnPath(query.volver)} />
+        </>
+      );
+    }
     const events = (await repo.listEvents()).filter((event) => event.published);
     return (
       <Pantalla titulo={t("panel.cuenta.paneles")} accion={<BotonEnlace href="/">{t("noEncontrado.volver")}</BotonEnlace>}>
@@ -55,13 +62,10 @@ export default async function OrganizerHomePage({ searchParams }: { searchParams
     );
   }
 
-  // Si alguna dueña autorizó esta cuenta desde que entró, ese evento aparece ya.
-  await claimAccountGrants(organizer);
-  const own = await repo.listEventsByOrganizer(organizer.id);
-  const shared = (await Promise.all((await listCoorganizedEventIds(organizer.id)).map((id) => repo.getEventById(id)))).filter((e): e is EventRecord => e !== null);
-  const events = [...own.map((event) => ({ event, coorganizo: false })), ...shared.map((event) => ({ event, coorganizo: true }))].sort((a, b) => b.event.createdAt.localeCompare(a.event.createdAt));
+  const events = await myEvents(repo, organizer);
   return (
     <section className="pantalla pantalla-ancha mis-eventos">
+      <AvisarSesion abierta />
       <header className="pantalla-cabecera">
         <p className="panel-sobre">{organizer.name ? t("panel.cuenta.quien", { nombre: organizer.name }) : t("panel.cuenta.quienSinNombre")}</p>
         <h1>{t("panel.cuenta.misEventos")}</h1>
@@ -75,39 +79,7 @@ export default async function OrganizerHomePage({ searchParams }: { searchParams
           <BotonCopiar texto={organizer.publicKey} etiqueta={t("panel.cuenta.copiarCuenta")} listo={t("panel.puestos.copiado")} />
           <span className="chico apagado">{t("panel.cuenta.copiarCuentaAyuda")}</span>
         </div>
-        {events.length === 0 ? (
-          <Aviso>{t("panel.cuenta.vacio")}</Aviso>
-        ) : (
-          <ul className="lista">
-            {events.map(({ event, coorganizo }) => {
-              const when = formatEventWhen(lang, event);
-              const panel = `/admin/${encodeURIComponent(event.slug)}`;
-              return (
-                <li key={event.id}>
-                  <Tarjeta>
-                    <p className="fila">
-                      <Chip estado={event.published ? "listo" : "pendiente"}>{event.published ? t("panel.cuenta.publicado") : t("panel.cuenta.borrador")}</Chip>
-                      {coorganizo && <Chip estado="neutro">{t("panel.cuenta.coorganizas")}</Chip>}
-                    </p>
-                    <h2>{event.name}</h2>
-                    <p>
-                      {when.date}, {when.time}
-                    </p>
-                    <p>{formatEventWhere(event)}</p>
-                    {/* Una sola acción principal en la pantalla ("Crear evento"): el panel de cada uno es secundario. */}
-                    <div className="fila tarjeta-pie">
-                      <BotonEnlace href={event.published ? panel : `${panel}/armar`} variante="secundario">
-                        {event.published ? t("panel.cuenta.abrirPanel") : t("panel.cuenta.seguirArmando")}
-                      </BotonEnlace>
-                      {/* El enlace para compartir, sin tener que abrir el panel ni acordarse de la dirección. */}
-                      {event.published && <CopiarEnlaceDelEvento slug={event.slug} nombre={event.name} />}
-                    </div>
-                  </Tarjeta>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        <MisEventos eventos={events} />
         {/* Lo que viene para los capítulos de Stellar, dicho como promesa: todavía no existe. */}
         <Tarjeta className="proximamente">
           <Chip estado="neutro">{t("panel.cuenta.proximamente")}</Chip>

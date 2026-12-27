@@ -15,7 +15,8 @@
 import { translate, type Lang } from "../../i18n/index.ts";
 import { isPublicKind, type CredentialKind } from "../../lib/credential-kinds.ts";
 import { getAccountProvider, type AccountProvider } from "../accounts.ts";
-import { EMAIL_MAX, EMAIL_RE, NAME_MAX, passUrl } from "../evento/inscripcion.ts";
+import { NAME_MAX, passUrl } from "../evento/inscripcion.ts";
+import { EMAIL_MAX, isEmailShaped } from "../../lib/correo.ts";
 import { BUSY, tryExclusive } from "../compartido.ts";
 import { getOrCreateAccessKey } from "../evento/acceso.ts";
 import { describeForLog } from "../log.ts";
@@ -299,7 +300,7 @@ export interface GuestPreview {
 export const PREVIEW_SAMPLE = 3;
 
 function isValidEmail(email: string): boolean {
-  return email.length <= EMAIL_MAX && EMAIL_RE.test(email);
+  return isEmailShaped(email);
 }
 
 /** Qué pasaría con cada fila: sin crear nada. Es lo que se muestra antes de importar. */

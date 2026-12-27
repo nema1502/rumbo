@@ -332,7 +332,11 @@ test("la pantalla de crear sabe cuándo se libera el tope de la cuenta", async (
 });
 
 test("entrar como organizador también tiene su freno por IP, aunque las pruebas salgan bien: cuentas nuevas en serie no", async () => {
-  for (let i = 0; i < 20; i++) assert.equal((await entrarCon(Keypair.random(), { ip: "190.0.0.60" })).status, 200, `entrada ${i + 1}`);
+  for (let i = 0; i < 200; i++) {
+    // Los desafíos tienen su propio freno, que acá no se prueba.
+    if (i % 50 === 0) await walletChallengeAttempts().clear();
+    assert.equal((await entrarCon(Keypair.random(), { ip: "190.0.0.60" })).status, 200, `entrada ${i + 1}`);
+  }
   const frenada = await entrarCon(Keypair.random(), { ip: "190.0.0.60" });
   assert.deepEqual([frenada.status, frenada.cuerpo, frenada.token], [429, { error: "too_many" }, null]);
   assert.equal((await entrarCon(Keypair.random(), { ip: "190.0.0.61" })).status, 200, "otra IP sigue");

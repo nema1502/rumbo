@@ -1,4 +1,5 @@
-// POST /api/organizador/entrar: entrar como organizador con la cuenta propia (Pollar). Cuerpo:
+// POST /api/organizador/entrar: el ingreso a Rumbo con la cuenta propia (Pollar), el mismo para quien organiza y para
+// quien asiste. Cuerpo:
 // { wallet: { provider, publicKey, challengeId, signature }, name?, lang? }, la misma prueba que lleva la inscripción
 // con cuenta propia (el desafío de /api/cuenta/desafio, firmado según SEP-53). Contesta 200 con la cookie de la
 // sesión, 401 { error: "wallet" } si la prueba no vale, 403 si el pedido viene de otro sitio (un formulario ajeno
@@ -28,8 +29,10 @@ export async function POST(request: NextRequest) {
   const attempts = organizerLoginAttempts();
   const requester = clientKey(request.headers);
   if ((await attempts.blockedFor(requester)) > 0) return NextResponse.json({ error: "too_many" }, { status: 429 });
-  // Las que salen bien también cuentan: cada llave que firma es una cuenta nueva, con su propio tope de eventos.
-  if ((await organizerSessionAttempts().take(requester)) > 0) return NextResponse.json({ error: "too_many" }, { status: 429 });
+  // Las que salen bien tienen su propio tope: cada llave que firma es una cuenta nueva. Se mira antes y se anota
+  // después, para que las que fallan (que ya cuentan aparte) no le gasten el lugar a la gente del mismo wifi.
+  const sessions = organizerSessionAttempts();
+  if ((await sessions.blockedFor(requester)) > 0) return NextResponse.json({ error: "too_many" }, { status: 429 });
 
   const proof = readWalletProof(body.wallet);
   // El nombre llega como lo mande el navegador: loginOrganizer lo limpia (y lo descarta si es un correo).
@@ -38,6 +41,7 @@ export async function POST(request: NextRequest) {
     await attempts.note(requester);
     return NextResponse.json({ error: "wallet" }, { status: 401 });
   }
+  await sessions.note(requester);
   const response = NextResponse.json({ ok: true, organizer: { id: result.organizer.id, name: result.organizer.name } });
   setOrganizerCookie(response, request, result.token);
   return response;
