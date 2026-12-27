@@ -139,6 +139,7 @@ En `app/src/components/ui.tsx`, `Boton` y `BotonEnlace` comparten alto mínimo d
 
 - **Títulos:** Bricolage Grotesque, pesos 700 y 800, con el interletrado un poco cerrado (-0,02 em). En la app, interlineado 1,12; título de 2 a 3 rem y sección de 1,5 a 2,1 rem.
 - **Texto:** Inter, pesos 400, 500 y 600; 700 para destacar estados en la app. Cuerpo de 17 px en escritorio y 16 px en celular, interlineado 1,55.
+- Las dos las sirve Rumbo, con su licencia al lado (`app/public/letras/`): ninguna pantalla le pide nada a otro servidor para dibujarse.
 - Si las fuentes no cargan, el sistema las reemplaza por su sans serif y la página se sigue leyendo igual.
 - En las credenciales impresas, el nombre de la persona se lee a dos metros, y el QR tiene margen blanco de al menos dos módulos alrededor.
 

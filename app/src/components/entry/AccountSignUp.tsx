@@ -51,9 +51,9 @@ export function AccountSignUp({ pollarKey, session, allowsGuest, ...signUp }: Ac
     );
   }
 
-  const go = (given: Answers, from: HTMLElement | null) => {
+  const go = (given: Answers, form: HTMLElement | null) => {
     setAnswers(given);
-    leave(from, () => setGone(true));
+    leave(form, () => setGone(true));
     void account.signUp({ name: given.name, email: given.email, contact: given.contact, diet: dietText(t, given) });
   };
   const why = [

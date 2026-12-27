@@ -4,18 +4,18 @@
 // organiza.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { EventMore, StationCodes, type OtherTicket } from "@/components/entry/EventMore.tsx";
+import { EventMore, StationCodes, type OfferedTicket } from "@/components/entry/EventMore.tsx";
 import { EventScene } from "@/components/entry/EventScene.tsx";
-import { drawIncluded } from "@/components/entry/included.ts";
+import { drawIncluded, isInItsRow } from "@/components/entry/included.ts";
 import { JoinButton } from "@/components/entry/JoinButton.tsx";
 import { SampleScene } from "@/components/entry/SampleScene.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
-import { SAMPLE_NAMES } from "@/lib/nombres-muestra.ts";
+import { CHARACTERS } from "@/lib/nombres-muestra.ts";
 import { guestSignupEnabled, pollarEnabled } from "@/server/accounts.ts";
 import { isSoldOut, readContractCapacity } from "@/server/evento/cupo.ts";
-import { formatEventHeadline, joinList } from "@/server/evento/fecha.ts";
+import { formatEventHeadline, formatEventWhen, joinList } from "@/server/evento/fecha.ts";
 import { eventIncludes, ticketIncludes, type IncludedDetail } from "@/server/evento/incluye.ts";
 import { eventPlace } from "@/server/evento/lugar.tsx";
 import { isListOnly } from "@/server/evento/por-lista.ts";
@@ -88,11 +88,12 @@ export default async function EventPage({ params, searchParams }: { params: Para
   ]);
 
   const path = `/e/${encodeURIComponent(slug)}`;
+  const priceOf = ({ priceUsdc }: TicketType) => (priceUsdc === 0 ? t("pago.gratis") : t("pago.precio", { monto: formatAmount(lang, priceUsdc) }));
   /** Lo que se necesita de una entrada para ofrecerla. */
-  const shown = ({ ticket: { id, name, priceUsdc }, isSoldOut }: Offer): OtherTicket => ({
+  const shown = ({ ticket, ticket: { id, name, priceUsdc }, isSoldOut }: Offer): OfferedTicket => ({
     id,
     name,
-    price: priceUsdc === 0 ? t("pago.gratis") : t("pago.precio", { monto: formatAmount(lang, priceUsdc) }),
+    price: priceOf(ticket),
     isFree: priceUsdc === 0,
     isSoldOut,
     href: preview ? null : `${path}/inscripcion?entrada=${encodeURIComponent(id)}`,
@@ -102,13 +103,18 @@ export default async function EventPage({ params, searchParams }: { params: Para
   const main = mainOffer(offers);
   const others = offers.filter((offer) => (oneTap.length > 0 ? !oneTap.includes(offer) : offer !== main));
 
-  // Qué incluye el evento y con qué entrada viene cada cosa (src/server/evento/incluye.ts).
+  // Qué incluye el evento (src/server/evento/incluye.ts). Lo que viene solo con una entrada de abajo se dibuja en su renglón; si esa
+  // entrada se ofrece arriba, lleva escrito lo que cuesta.
   const sayDetail = (detail: IncludedDetail | null): string | null => {
     if (detail === null) return null;
     if (detail.kind === "sorteo") return t("evento.incluye.sorteo");
-    return t("evento.incluye.con", { entrada: joinList(lang, detail.tickets.map(({ name }) => name)) });
+    return joinList(lang, detail.tickets.map((ticket) => (ticket.priceUsdc === 0 ? ticket.name : priceOf(ticket))));
   };
-  const included = drawIncluded(t, eventIncludes(catalog, tickets, benefits).map(({ benefit, detail }) => ({ benefit, detail: sayDetail(detail) })));
+  const things = eventIncludes(catalog, tickets, benefits);
+  const rows = new Set(others.map(({ ticket }) => ticket.id));
+  const included = drawIncluded(t, things.filter(({ detail }) => !isInItsRow(detail, rows)).map(({ benefit, detail }) => ({ benefit, detail: sayDetail(detail) })));
+  const extrasOf = (id: string) =>
+    drawIncluded(t, things.filter(({ benefit, detail }) => isInItsRow(detail, rows) && benefits.get(id)?.some((own) => own.id === benefit.id)).map(({ benefit }) => ({ benefit, detail: null })));
 
   return (
     <>
@@ -128,7 +134,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
           asleep={asleep}
           eventId={event.id}
           slug={slug}
-          start={Math.floor(Math.random() * SAMPLE_NAMES)}
+          start={Math.floor(Math.random() * CHARACTERS.length)}
           tickets={oneTap.map(shown)}
           action={registerAction}
         />
@@ -142,8 +148,10 @@ export default async function EventPage({ params, searchParams }: { params: Para
       <EventMore
         t={t}
         look={place.look}
+        when={formatEventWhen(lang, event)}
+        where={headline.where}
         included={included}
-        tickets={others.map(shown)}
+        tickets={others.map((offer) => ({ ...shown(offer), extras: extrasOf(offer.ticket.id) }))}
         team={event.teamSignup && offers.length > 0 ? { href: preview ? null : `${path}/equipo` } : null}
         description={event.description}
         organizer={event.organizerName}

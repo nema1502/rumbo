@@ -8,12 +8,12 @@ export const NOTHING_YET: Answers = { name: "", email: "", avoids: [], avoidsToo
 
 export const eventPath = (slug: string): string => `/e/${encodeURIComponent(slug)}`;
 
-/** La noche sale del botón, y la persona salta a su brújula. */
-export function leave(from: HTMLElement | null, change: () => void): void {
+/** La noche sale del botón del formulario, y la persona salta a su brújula. */
+export function leave(form: HTMLElement | null, change: () => void): void {
   void jump(() => {
     change();
     scrollTo(0, 0);
-  }, from);
+  }, form?.querySelector(".boton-primario") ?? null);
 }
 
 /** Qué dato no aceptó el servidor, si fue uno; si no, lo que falló en general. */

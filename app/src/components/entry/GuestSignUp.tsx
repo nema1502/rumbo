@@ -31,12 +31,12 @@ export function GuestSignUp({ action, slug, tone, look, event, isle, asleep, tic
   if (state.existing && !isPending) return <AlreadyIn {...place} name={answers.name} pass={state.existing} hasAccounts={Boolean(signIn)} />;
   if (isGone) return <WaitingScene look={look} event={event} name={answers.name} isle={asleep} />;
 
-  const go = (given: Answers, from: HTMLElement | null) => {
+  const go = (given: Answers, asked: HTMLElement | null) => {
     const form = new FormData();
     const fields = { evento: slug, entrada: ticket.id, nombre: given.name, correo: given.email, dieta: dietText(t, given), ...(given.contact ? { contacto: "si" } : {}) };
     for (const [name, value] of Object.entries(fields)) form.set(name, value);
     setAnswers(given);
-    leave(from, () => setGone(true));
+    leave(asked, () => setGone(true));
     startTransition(() => register(form));
   };
   const why = [

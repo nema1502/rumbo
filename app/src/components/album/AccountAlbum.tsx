@@ -48,6 +48,7 @@ export function AccountAlbum({ t, lang, now, name, credentials, events, islands,
     <IslandTile key={credential.passId} href={credential.href} name={credential.event.name} line={lineOf(credential)} island={islands.get(credential.event.id)} hour={hourOf(credential)} />
   );
   const rows = [
+    { title: t("album.tambien"), tiles: mine.also.map(pass) },
     { title: t("album.despues"), tiles: mine.later.map(pass) },
     { title: t("album.antes"), tiles: mine.past.filter((credential) => credential !== cover).map(pass) },
     { title: t(running.length > 0 ? "album.organizas" : "album.mas"), tiles: [...running, <BuildTile key="build" t={t} />] },

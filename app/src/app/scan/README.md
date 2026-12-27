@@ -90,7 +90,7 @@ El escáner y el panel del stand comparten este freno de códigos; la clave de c
 
 Un enlace `/scan#ABCD-EFGH-JKLM` permite abrir sin escribir: el escáner retira el fragmento de la dirección y usa `normalizeStationCode`; solo envía automáticamente si quedan doce caracteres. Mientras el servidor contesta se ve la aguja buscando (`Opening.tsx`), en el lugar en el que va a estar la mira, y el código no aparece. Hace un único intento por carga mediante el mismo POST, con los mismos errores y límites que el formulario. Si falla, recién ahí muestra el formulario, con el código puesto para reintentar a mano; no insiste solo. Una sesión guardada válida tiene prioridad: el enlace no cambia el puesto ni reaparece al cerrarlo. La excepción es el evento de muestra: la misma persona va de un puesto a otro, así que ahí manda el enlace, y al volver a la credencial el puesto se suelta. Un fragmento de longitud inválida no se envía. Esto no agrega un parser de enlaces pegados ni cambia los enlaces del panel.
 
-El fragmento no viaja en la URL de un pedido, ni se registra en logs o telemetría ni se pasa como recurso al service worker: el código solo entra en el cuerpo del POST existente. El calentamiento excluye URLs con fragmentos, las APIs y los orígenes ajenos a la app y sus fuentes.
+El fragmento no viaja en la URL de un pedido, ni se registra en logs o telemetría ni se pasa como recurso al service worker: el código solo entra en el cuerpo del POST existente. El calentamiento excluye URLs con fragmentos, las APIs y los orígenes ajenos a la app.
 
 ## Sin red, de verdad
 

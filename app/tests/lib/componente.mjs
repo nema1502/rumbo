@@ -17,7 +17,8 @@ export function componente(path, imports = {}) {
   let index = 0;
   const changed = (old, deps) => !old || deps.some((dep, i) => dep !== old.deps[i]);
   const react = {
-    useState(value) { const i = index++; if (!(i in slots)) slots[i] = value; return [slots[i], (next) => { slots[i] = typeof next === "function" ? next(slots[i]) : next; }]; },
+    useActionState(action, initial) { const i = index++; slots[i] ??= { state: initial }; return [slots[i].state, async (data) => { slots[i].state = await action(slots[i].state, data); }]; },
+    useState(value) { const i = index++; if (!(i in slots)) slots[i] = typeof value === "function" ? value() : value; return [slots[i], (next) => { slots[i] = typeof next === "function" ? next(slots[i]) : next; }]; },
     useRef(value) { const i = index++; return slots[i] ??= { current: value }; },
     useCallback(fn, deps) { const i = index++; if (changed(slots[i], deps)) slots[i] = { deps, fn }; return slots[i].fn; },
     useMemo(make, deps) { const i = index++; if (changed(slots[i], deps)) slots[i] = { deps, made: make() }; return slots[i].made; },

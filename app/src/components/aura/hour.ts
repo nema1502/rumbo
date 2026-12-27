@@ -1,14 +1,21 @@
-// La luz de la hora: la escena de un evento amanece, se hace de día y anochece con la ciudad donde es.
-import type { SceneTone } from "./Scene.tsx";
+// La luz de cada hora, una sola tabla para toda la app: la usan las escenas, el cielo de cada isla del álbum y el de la credencial. Cada
+// quien le pone sus colores. Las horas son las mismas con las que el motor mueve su luz (world/engine/view/daylight.ts).
+import { hourIn as clockHour } from "../../world/clock.ts";
 
-/** Hasta qué hora vale cada luz, de 0 a 24. Al amanecer y al atardecer es la misma: el cielo en aros tibios. */
-const LIGHTS: readonly (readonly [until: number, tone: SceneTone])[] = [[5.5, "night"], [8.5, "dawn"], [17, "day"], [19, "dawn"], [24, "night"]];
+export type DayPart = "dawn" | "day" | "dusk" | "night";
 
-export const toneAt = (hour: number): SceneTone => LIGHTS.find(([until]) => hour < until)?.[1] ?? "night";
+/** A qué hora asoma el sol y a cuál se va, de 0 a 24: el resto es de la luna. */
+export const [SUNRISE, SUNSET] = [5.5, 19.5] as const;
 
-/** La hora de un lugar, de 0 a 24: las 9 y media son 9,5. */
-export function hourIn(timeZone: string, now = new Date()): number {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
-  const read = (type: "hour" | "minute") => Number(parts.find((part) => part.type === type)?.value ?? 0);
-  return read("hour") + read("minute") / 60;
-}
+const PARTS: readonly (readonly [until: number, part: DayPart])[] = [
+  [SUNRISE, "night"],
+  [8, "dawn"],
+  [17, "day"],
+  [SUNSET, "dusk"],
+  [24, "night"],
+];
+
+/** Lo usa el final de la credencial (pass/PassFinale.tsx). En lo demás, la hora de un lugar sale de world/clock.ts. */
+export const hourIn = (timeZone: string, now: Date): number => clockHour(now.getTime(), timeZone);
+
+export const partOf = (hour: number): DayPart => PARTS.find(([until]) => hour < until)?.[1] ?? "night";

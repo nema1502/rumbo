@@ -1,36 +1,7 @@
-/* El evento y la inscripción. Los tokens vienen de globals.css; las clases llevan los prefijos evento-, entrada- y form- para no
-   pisar a nadie. La credencial tiene los suyos en components/pass. */
-
-.evento-subtitulo {
-  font-family: var(--texto); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--apagado); margin: 0;
-}
-/* Una pantalla con una sola acción */
-.form-inscripcion { gap: 14px; }
-.form-inscripcion .pantalla-cabecera .bajada { font-size: 1rem; line-height: 1.4; }
-.form-inscripcion .pantalla-accion { background: var(--papel); border-top: 1px solid var(--linea); }
-.form-inscripcion .pantalla-cuerpo :is(input, button, a) { scroll-margin-bottom: 12rem; }
-.form-inscripcion fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 16px; }
-.form-inscripcion fieldset[disabled] { opacity: 0.7; }
-/* Entrar con la cuenta propia: el correo y el código, quién entró con su "Salir" al lado, y lo que está pasando
-   junto a los botones (en la franja fija de abajo, a la vista también en el celular) */
+/* Entrar con la cuenta propia (IngresoPollar.tsx): el correo y el código. Los colores vienen de globals.css. */
 .cuenta-correo { display: grid; gap: 12px; }
 .cuenta-correo .boton { width: 100%; }
 .cuenta-correo .fila .boton { width: auto; flex: 1 1 160px; }
-.form-inscripcion button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
-.form-inscripcion button.enlace:disabled { cursor: default; opacity: 0.6; }
-.cuenta-entro { align-items: center; }
-.cuenta-entro::before { margin-top: 0; }
-.cuenta-entro > span { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
-.cuenta-entro > span > span { min-width: 0; overflow-wrap: anywhere; }
-/* Compacto a la vista, pero con el blanco de toque de 44 px */
-.cuenta-entro .enlace { min-height: 44px; margin: -12px 0; }
-/* La zona está siempre en la página para que el lector de pantalla diga lo que aparece en ella: vacía, no ocupa lugar */
+/* Lo que está pasando. La zona está siempre en la página, para que el lector de pantalla diga lo que aparece en ella: vacía, no ocupa lugar. */
 .cuenta-estado:empty { position: absolute; }
-.cuenta-acciones { display: grid; gap: 10px; }
-.cuenta-acciones .boton { width: 100%; }
 .cuenta-estado .aviso { background: var(--tarjeta); }
-
-/* La vista previa de un borrador: el aviso de arriba */
-.vista-previa { grid-column: 1 / -1; border-radius: var(--radio-chico, 12px); position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 16px; background: var(--amarillo-suave, var(--acento-suave)); color: var(--tinta); border-bottom: 1px solid var(--linea); font-weight: 600; }
-.vista-previa a { font-weight: 700; }

@@ -6,7 +6,8 @@ import type { AreaDictionary } from "./types.ts";
 export const muestra = {
   es: {
     // La página del evento
-    "muestra.evento.nombre": "Es un nombre inventado, a propósito: el código de la puerta es público y cualquiera puede ver los nombres.",
+    "muestra.evento.titulo": "Hackatón de muestra",
+    "muestra.evento.nombre": "Acá cualquiera atiende la puerta y ve los nombres: por eso nadie usa el suyo.",
     "muestra.evento.plata": "Los USDC de prueba los ponemos nosotros: no te cuesta nada.",
     "muestra.probalo": "Probalo en el evento",
     "muestra.evento.codigos": "Los códigos de los puestos",
@@ -37,7 +38,8 @@ export const muestra = {
     "muestra.escaner.inscribirme": "Inscribirme",
   },
   en: {
-    "muestra.evento.nombre": "It is a made-up name, on purpose: the code of the gate is public and anyone can see the names.",
+    "muestra.evento.titulo": "Sample hackathon",
+    "muestra.evento.nombre": "Here anyone can run the door and see the names, so nobody uses their own.",
     "muestra.evento.plata": "We put in the test USDC: it costs you nothing.",
     "muestra.probalo": "Try it in the event",
     "muestra.evento.codigos": "The codes of the stations",

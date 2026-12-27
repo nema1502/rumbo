@@ -1,30 +1,12 @@
-// La luz de una hora, para el cielo de cada isla del álbum: a qué parte del día se parece, de qué color es y por dónde anda el
-// sol. Las horas son las mismas con las que el motor mueve su luz (world/engine/view/daylight.ts).
+// El cielo de cada isla del álbum: de qué color es a cada hora, y por dónde anda el sol.
 import { hourIn } from "../../world/clock.ts";
 import type { AccentId, WorldLook } from "../../world/types.ts";
+import { partOf, SUNRISE, SUNSET, type DayPart } from "../aura/hour.ts";
 import { isOn, type EventClock } from "./shelf.ts";
 
 /** La hora que alumbra a un evento, en su lugar: la de ahora si está pasando, y si no, la de su comienzo. */
 export function eventHour(event: EventClock, now: number): number {
   return hourIn(isOn(event, now) ? now : Date.parse(event.startsAt), event.timezone);
-}
-
-// ---------- La parte del día ----------
-
-export type DayPart = "dawn" | "day" | "dusk" | "night";
-
-/** A qué hora asoma el sol y a cuál se va: el resto es de la luna. */
-const [SUNRISE, SUNSET] = [5.5, 19.5];
-const PARTS: readonly (readonly [until: number, part: DayPart])[] = [
-  [SUNRISE, "night"],
-  [8, "dawn"],
-  [17, "day"],
-  [SUNSET, "dusk"],
-  [24, "night"],
-];
-
-export function partOf(hour: number): DayPart {
-  return PARTS.find(([until]) => hour < until)?.[1] ?? "night";
 }
 
 /** Si a esa hora la isla tiene las luces prendidas: desde el atardecer. */

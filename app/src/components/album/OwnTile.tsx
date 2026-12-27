@@ -15,8 +15,8 @@ export function panelOf({ slug, published }: MyEvent["event"]): string {
 
 /** El que sigue, los que vienen y los que pasaron, en una sola fila. */
 export function inOrder(events: readonly MyEvent[], now: number): MyEvent[] {
-  const { next, later, past } = shelve(events, ({ event }) => event, now);
-  return [...(next ? [next] : []), ...later, ...past];
+  const { next, also, later, past } = shelve(events, ({ event }) => event, now);
+  return [...(next ? [next] : []), ...also, ...later, ...past];
 }
 
 interface OwnTileProps extends MyEvent {

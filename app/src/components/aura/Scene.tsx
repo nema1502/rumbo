@@ -6,14 +6,15 @@ import { FlatSky } from "@/world/FlatMap.tsx";
 import type { WorldLook } from "@/world/types.ts";
 import { BrowserTint } from "./BrowserTint.tsx";
 import { eventColors, skyColors } from "./event-colors.ts";
+import type { DayPart } from "./hour.ts";
 import { SceneBar } from "./SceneBar.tsx";
 import "./scene.css";
 
 /**
- * La luz de la escena. "night" (duerme), "dawn" (acaba de amanecer) y "accent" (el color del evento, a pleno) son siempre la misma.
- * "day" sigue al tema de la página: si la persona eligió la noche, es de noche.
+ * La luz de la escena: una parte del día. "day" sigue al tema de la página: si la persona eligió la noche, es de noche. Las otras son
+ * siempre la misma.
  */
-export type SceneTone = "night" | "dawn" | "day" | "accent";
+export type SceneTone = DayPart;
 
 interface SceneProps {
   tone: SceneTone;
@@ -32,15 +33,15 @@ interface SceneProps {
   children?: ReactNode;
 }
 
-/** Con qué tinta se escribe: la del día, la de la noche, o la que diga el tema. En órbita el cielo siempre es oscuro. */
+/** Con qué tinta se escribe: la del día, la de la noche, o la que diga el tema. En órbita, de día, el cielo igual es oscuro. */
 function inkFor(tone: SceneTone, { theme }: WorldLook): "day" | "night" | undefined {
-  if (tone === "night" || (tone === "day" && theme === "orbit")) return "night";
-  return tone === "day" ? undefined : "day";
+  if (tone === "dawn") return "day";
+  return tone === "day" && theme !== "orbit" ? undefined : "night";
 }
 
 export function Scene({ tone, look, isle, action, menu = false, sky, label, className = "", children }: SceneProps) {
-  // El cielo que amanece y el del color del evento son aros de luz, y los dibuja la hoja de estilos.
-  const hasRings = tone === "dawn" || tone === "accent";
+  // El cielo que amanece y el que atardece son aros de luz, y los dibuja la hoja de estilos.
+  const hasRings = tone === "dawn" || tone === "dusk";
   return (
     <section className={`scene ${className}`} data-tone={tone} data-light={inkFor(tone, look)} style={eventColors(look) as CSSProperties} aria-label={label}>
       <BrowserTint {...(sky ? { day: sky, night: sky } : skyColors(tone, look))} />

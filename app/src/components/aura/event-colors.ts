@@ -15,13 +15,12 @@ function mix(from: string, to: string, share: number): string {
   return `#${[1, 3, 5].map((at) => Math.round(channel(from, at) + (channel(to, at) - channel(from, at)) * share).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** Lo de arriba del cielo que amanece: el aro más lejano (--ring-5, en scene.css). */
-export const DAWN_SKY = "#fbc9a6";
+/** Lo de arriba del cielo que amanece y del que atardece: el aro más lejano (--ring-5, en scene.css). */
+export const RING_SKIES = { dawn: "#fbc9a6", dusk: "#231f4c" } as const;
 
 /** El color de arriba de la escena, con el sistema en claro y en oscuro: es el mismo que dibujan FlatSky y los aros. */
 export function skyColors(tone: SceneTone, look: Pick<WorldLook, "theme" | "accent">): { day: string; night: string } {
-  if (tone === "dawn") return { day: DAWN_SKY, night: DAWN_SKY };
-  if (tone === "accent") return { day: eventColors(look)["--event-far"], night: eventColors(look)["--event-far"] };
+  if (tone === "dawn" || tone === "dusk") return { day: RING_SKIES[tone], night: RING_SKIES[tone] };
   const [day, night] = shadesOf(look)[look.theme === "orbit" ? "deep" : "tint"];
   return tone === "night" ? { day: night, night } : { day, night };
 }
@@ -30,12 +29,9 @@ export interface EventColors {
   "--event": string;
   "--event-dark": string;
   "--event-light": string;
-  /** El cielo de una escena del color del evento: al lado de la isla y lejos de ella. Sobre los dos se lee lo que se escribe. */
-  "--event-near": string;
+  /** El color, corrido lo justo para que se lea lo que se escribe encima. */
   "--event-far": string;
-  /** Lo que se escribe sobre el color, y lo que se escribe sobre eso. */
   "--on-event": string;
-  "--over-event": string;
 }
 
 export function eventColors({ accent }: { accent: AccentId }): EventColors {
@@ -46,9 +42,7 @@ export function eventColors({ accent }: { accent: AccentId }): EventColors {
     "--event": full,
     "--event-dark": dark,
     "--event-light": light,
-    "--event-near": isInk ? mix(base, light, 0.5) : base,
     "--event-far": isInk ? base : mix(base, dark, 0.6),
     "--on-event": isInk ? INK : CREAM,
-    "--over-event": isInk ? CREAM : INK,
   };
 }

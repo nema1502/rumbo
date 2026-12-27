@@ -1,6 +1,7 @@
 // Lo que solo existe en el evento de muestra, el único con auto_authorize en event_gates: los códigos de sus puestos, que son
 // públicos, y por dónde va cada credencial en la guía (src/lib/guia-muestra.ts). En cualquier otro evento contesta null con
 // la misma consulta que ya se hacía.
+import type { T } from "../../i18n/index.ts";
 import type { GuideState, SampleStation } from "../../lib/guia-muestra.ts";
 import { formatStationCode, stationCodesExpired } from "../../lib/station-code.ts";
 import { reportPath, reportToken } from "../informe/compartido.ts";
@@ -40,11 +41,27 @@ export async function sampleEvent(event: EventRecord): Promise<SampleEvent | nul
   return { stations, sponsor: gate.poolContract && isOpen(pool) ? { path: `/pozo/${gate.poolContract}/${pool.poolId}`, pool } : null };
 }
 
-/** La página del evento de muestra que esté abierto, para invitar a probarlo. Sin ninguno, la lista de eventos. */
-export async function samplePath(): Promise<string> {
+/** El evento que crea pnpm seed. También es para probar, pero sin la guía: donde hay uno guiado, sobra. */
+const SEED_SLUG = "hackaton-comunidad";
+
+/** El evento de muestra para quien mira en este idioma: el que lleva el nombre que le pone scripts/evento-auspicio.mjs. Si no está, otro. */
+function sampleFor(t: T, samples: readonly EventRecord[]): EventRecord | undefined {
+  const open = samples.filter((event) => event.published && !stationCodesExpired(event));
+  return open.find(({ name }) => name === t("muestra.evento.titulo")) ?? open[0];
+}
+
+/** Los mismos eventos, con uno solo de los de muestra: el del idioma de quien mira. Los otros siguen abriendo con su enlace. */
+export async function withOneSample(t: T, events: readonly EventRecord[]): Promise<EventRecord[]> {
+  const ids = new Set(await sampleEventIds());
+  const sample = sampleFor(t, events.filter(({ id }) => ids.has(id)));
+  return events.filter((event) => event === sample || !(ids.has(event.id) || (sample && event.slug === SEED_SLUG)));
+}
+
+/** La página del evento de muestra, para invitar a probarlo. Sin ninguno abierto, la lista de eventos. */
+export async function samplePath(t: T): Promise<string> {
   const events = await Promise.all((await sampleEventIds()).map((id) => getRepo().getEventById(id)));
-  const open = events.find((event) => event?.published && !stationCodesExpired(event));
-  return open ? `/e/${open.slug}` : "/eventos";
+  const sample = sampleFor(t, events.filter((event) => event !== null));
+  return sample ? `/e/${sample.slug}` : "/eventos";
 }
 
 /** La puerta y la página del auspicio, con el auspicio ya abierto: lo que anuncia quien publica el evento de muestra. */
