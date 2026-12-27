@@ -3,12 +3,11 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Caja } from "@/components/cobros/Caja.tsx";
-import "@/components/cobros/caja.css";
-import "@/components/cobros/cobro.css";
-import { BotonEnlace, Pantalla } from "@/components/ui.tsx";
+import { ClosedBooth } from "@/components/cobros/ClosedBooth.tsx";
 import { getT } from "@/i18n/server.ts";
 import { chargesEnabled, tillOf } from "@/server/cobros/caja.ts";
 import { tillTicket } from "@/server/cobros/pedido.ts";
+import { fairPlace } from "@/server/cobros/vista.ts";
 import { authorizeStandCode, getStand } from "@/server/stands.ts";
 
 export const dynamic = "force-dynamic";
@@ -26,22 +25,10 @@ export default async function TillPage({ params }: { params: Params }) {
   if (!(await chargesEnabled())) notFound();
   const { codigo } = await params;
   const code = decodeURIComponent(codigo);
-  const t = await getT();
   const auth = await authorizeStandCode(code, await headers());
   const stand = auth.ok ? await getStand(auth.stand.id) : null;
-  if (!auth.ok || !stand) {
-    return (
-      <Pantalla
-        titulo={t("cobros.caja.titulo")}
-        bajada={!auth.ok && auth.reason === "blocked" ? t("stands.panel.demasiados") : t("stands.panel.codigoMal")}
-        accion={
-          <BotonEnlace href="/scan" grande>
-            {t("stands.panel.volver")}
-          </BotonEnlace>
-        }
-      />
-    );
-  }
+  if (!auth.ok || !stand) return <ClosedBooth isBlocked={!auth.ok && auth.reason === "blocked"} />;
   const { event } = auth.access;
-  return <Caja codigo={code} ficha={await tillTicket(event.id, code)} initial={await tillOf(stand, event)} />;
+  const [ficha, till, place] = await Promise.all([tillTicket(event.id, code), tillOf(stand, event), fairPlace(event)]);
+  return <Caja codigo={code} ficha={ficha} initial={till} place={place} />;
 }

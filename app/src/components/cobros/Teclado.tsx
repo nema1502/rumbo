@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { decimalMark, press, type Key } from "@/lib/cobros/monto.ts";
+import { Icon } from "@/world/icons.tsx";
 
 const KEYS: readonly Key[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"];
 
@@ -38,16 +39,8 @@ export function Teclado({ escrito, alEscribir, max, alConfirmar }: Props) {
   return (
     <div ref={teclas} className="teclado">
       {KEYS.map((key) => (
-        <button key={key} type="button" className="tecla" aria-label={key === "back" ? t("cobros.tecla.borrar") : key === "." ? t("cobros.tecla.coma") : undefined} onClick={() => alEscribir(press(escrito, key, max))}>
-          {key === "back" ? (
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12.5 9.5l5 5m0-5l-5 5" />
-            </svg>
-          ) : key === "." ? (
-            decimalMark(lang)
-          ) : (
-            key
-          )}
+        <button key={key} type="button" className="tecla toca" aria-label={key === "back" ? t("cobros.tecla.borrar") : key === "." ? t("cobros.tecla.coma") : undefined} onClick={() => alEscribir(press(escrito, key, max))}>
+          {key === "back" ? <Icon name="erase" /> : key === "." ? decimalMark(lang) : key}
         </button>
       ))}
     </div>

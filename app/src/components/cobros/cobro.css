@@ -1,72 +1,85 @@
-/* El QR en la pantalla del stand (CobroEnPantalla.tsx) y las hojas que suben desde abajo. El fondo es siempre la noche de la
-   marca: el papel blanco del ticket se ve de lejos, de día y de noche. */
-.cobro[open] {
-  position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; outline: none; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 18px; align-items: center;
-  padding: calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); background: var(--mostrador); color: var(--mostrador-tinta); animation: aparece 0.16s ease-out; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+/* El QR que muestra el stand (CobroEnPantalla.tsx) y el verde de cuando entra el pago. */
+.bill { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: hidden auto; outline: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.bill .scene { min-height: 100%; }
+
+/* ---------- El QR, de noche ---------- */
+
+/* --plate es la tarjeta blanca y --ring, la brújula que la rodea. Cuanto más grande el QR, de más lejos se lee: manda él. */
+.bill { --plate: min(312px, 82vw, 44dvh); --ring: calc(var(--plate) * 1.32); }
+.bill .scene-stage { padding-top: calc(60px + env(safe-area-inset-top)); align-items: center; }
+.bill .scene-bar .marca { cursor: default; }
+.bill-price { --room: min(100vw, 560px) - 150px; --most: min(8.4rem, 16dvh); align-self: flex-start; margin-top: 6px; }
+.bill-things { align-self: flex-start; max-width: 100%; margin: 12px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.02rem/1.25 var(--texto); color: var(--tinta-2); }
+.bill .dial { --dial: var(--ring); --dial-face: var(--aro-de-noche); margin-top: 10px; }
+.bill .dial-inside { inset: calc((100% - var(--plate)) / 2); }
+.bill-qr { width: 100%; padding: 2.4%; border-radius: 22px; background: var(--fondo-qr); }
+.bill-qr svg { display: block; width: 100%; height: auto; }
+.bill-spin { --coin: calc(var(--plate) * 0.34); }
+.bill-status { display: flex; align-items: center; gap: 10px; margin: 4px 0 0; text-align: center; font: 800 clamp(1.5rem, 7vw, 2rem)/1.02 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
+.bill-status svg { flex: none; width: 30px; height: 30px; }
+[data-long] .bill-status { max-width: 21em; font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.02em; }
+.bill-left { margin: 6px 0 0; font: 600 1rem/1.3 var(--texto); color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+[data-phase="expired"] .bill-qr { opacity: 0.09; }
+
+/* El stand, al pie, prendido. Su nombre ya está arriba: acá va el toldo y lo que entre. */
+.bill .scene-isle { width: min(330px, 84vw); transform: translateX(-50%); bottom: auto; top: calc(60px + env(safe-area-inset-top) + min(8.4rem, 16dvh) + var(--ring) + 100px); }
+.bill .scene .booth-sign { display: none; }
+/* Si no entra, o si abajo hay un botón, no va */
+.bill .scene:has(> .scene-action) .scene-isle { display: none; }
+@media (max-height: 759px) { .bill .scene-isle { display: none; } }
+.bill-jar { position: relative; display: grid; justify-items: center; width: 16cqw; }
+.bill-jar .jar { --jar: 16cqw; }
+.bill-jar b { position: relative; z-index: 1; margin: -6cqw 0 1cqw; padding: 1.2cqw 2.2cqw; border-radius: 1.6cqw; background: var(--ticket); color: var(--ticket-tinta); font: 800 4.6cqw/1 var(--display); letter-spacing: -0.03em; white-space: nowrap; }
+
+/* ---------- Pagado ---------- */
+
+.paid { --gap: 20px; position: relative; display: flex; flex-direction: column; min-height: 100%; padding: calc(26px + env(safe-area-inset-top)) var(--gap) 0; background: var(--puerta-listo); color: var(--puerta-tinta); cursor: pointer; overflow: hidden; }
+.paid-price { --room: min(100vw, 1100px) - 46px; --most: 36dvh; margin: 5dvh 0 0; }
+.paid .booth { --booth: min(330px, 84vw, 40dvh); margin: auto auto 0; }
+.paid .bill-jar { width: 28cqw; margin-left: auto; }
+.paid .bill-jar .jar { --jar: 28cqw; }
+.paid .bill-jar b { font-size: 6.4cqw; }
+.bill-coin { --coin: 13cqw; position: absolute; left: 50%; top: 2cqw; margin-left: -6.5cqw; opacity: 0; }
+.paid .scene-action { padding: 0 0 calc(20px + env(safe-area-inset-bottom)); margin-top: -4cqw; }
+.paid-go { background: var(--puerta-tinta); color: var(--puerta-listo); }
+.paid-go:focus-visible { outline: 4px solid currentColor; outline-offset: 3px; outline-color: var(--puerta-tinta); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* La noche sale del botón de cobrar y llega hasta arriba */
+  .bill[open]:not([data-phase="paid"]) { animation: bill-night 460ms var(--c-viaja) both; }
+  .bill-spin { animation: coin-spin 1.5s linear infinite; }
+  /* El tramo que falta avanza lo que suele tardar un pago, y espera antes del final: si el aro se cierra, es porque entró */
+  [data-phase="paying"] .dial-arc[data-going] { opacity: 1; animation: bill-goes 6.5s cubic-bezier(0.15, 0.6, 0.3, 1) both; }
+  /* La moneda cae desde arriba de todo, da vueltas y entra en el frasco. Lo verde y el monto no esperan a nadie. */
+  .bill-coin { animation: coin-falls 620ms cubic-bezier(0.5, 0, 0.9, 0.6); }
+  .paid .jar { transform-origin: 50% 100%; animation: jar-takes 420ms 600ms var(--c-asiento) backwards; }
 }
-@keyframes aparece { from { opacity: 0; } }
-.cobro-paid { cursor: pointer; }
-.cobro-ticket { position: relative; z-index: 1; width: min(100%, 420px, calc(100dvh - 300px)); min-width: 250px; justify-self: center; align-self: center; animation: sale 0.3s cubic-bezier(0.2, 0.85, 0.3, 1.05); }
-@keyframes sale { from { transform: translateY(60px); } }
-.cobro .ticket { padding: 20px 18px calc(12px + var(--diente)); --monto: clamp(3.4rem, 17vw, 5rem); }
-.cobro-cuenta { display: flex; justify-content: space-between; gap: 14px; }
-.cobro-lineas { list-style: none; margin: 0; padding: 4px 0 0; min-width: 0; text-align: right; font: 600 0.95rem/1.35 var(--texto); color: var(--ticket-tinta-2); }
-.cobro-lineas li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cobro-qr { margin: 10px -8px 0; transition: opacity 0.2s; }
-.cobro-qr svg { width: 100%; height: auto; }
-.cobro-paying .cobro-qr { opacity: 0.16; }
-.cobro-paid .cobro-qr { opacity: 0.07; }
-.cobro-expired .cobro-qr { opacity: 0.1; }
-.cobro .sello { top: 62%; }
+@keyframes bill-night { from { clip-path: circle(0 at 60% 92%); } to { clip-path: circle(120vmax at 60% 92%); } }
+@keyframes bill-goes { to { stroke-dashoffset: 0.08; } }
+@keyframes coin-spin { to { transform: rotateY(360deg); } }
+@keyframes coin-falls { from { opacity: 1; transform: translateY(-78dvh) scale(1.9) rotateY(0); } 92% { opacity: 1; } to { opacity: 0; transform: translateY(6cqw) scale(0.8) rotateY(1080deg); } }
+@keyframes jar-takes { from { transform: scale(1.12, 0.86); } }
 
-.cobro-pie { position: relative; z-index: 1; display: grid; gap: 8px; justify-items: center; text-align: center; min-height: 138px; align-content: end; }
-.cobro-estado { font: 700 1.3rem/1.2 var(--display); letter-spacing: -0.01em; }
-/* La está mirando: la franja amarilla llama a quien tiene la mano ocupada */
-.cobro-seen .cobro-estado { background: var(--puerta-repetido); color: var(--ticket-tinta); padding: 12px 20px; border-radius: 999px; animation: prende 0.24s cubic-bezier(0.25, 0.9, 0.3, 1.25); }
-.cobro-paying .cobro-estado { position: relative; width: min(100%, 420px); overflow: hidden; background: var(--mostrador-alto); border-radius: 999px; padding: 14px 20px; }
-.cobro-avance { position: absolute; inset: 0; z-index: -1; background: var(--marca-punta); transform-origin: left; animation: avanza 6.5s cubic-bezier(0.15, 0.6, 0.3, 1) both; }
-.cobro-paying .cobro-estado { isolation: isolate; }
-@keyframes avanza { from { transform: scaleX(0.02); } to { transform: scaleX(0.94); } }
-.cobro-paid .cobro-estado { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.cobro-vence, .cobro-aviso { color: var(--mostrador-tinta-2); font-size: 1rem; line-height: 1.4; max-width: 34ch; }
-.cobro-aviso { color: var(--mostrador-alerta); }
-.cobro-hoy { font: 700 1.15rem/1.25 var(--display); font-variant-numeric: tabular-nums; }
-.cobro-anular { border: 0; background: none; cursor: pointer; color: var(--mostrador-tinta-2); font-size: 1.05rem; min-height: 52px; padding: 0 24px; }
-.cobro-anular:hover { color: var(--ticket); }
-.cobro-seguir { width: min(420px, 100%); min-width: min(420px, calc(100vw - 36px)); min-height: 72px; border-radius: 24px; font: 800 1.35rem/1 var(--display); }
-.cobro-paid .cobro-seguir { background: var(--puerta-papel); color: var(--puerta-listo); }
+/* ---------- En una computadora ---------- */
 
-/* Las hojas: suben desde abajo, a la altura del pulgar */
-.hoja { position: fixed; inset: auto 0 0; width: min(620px, 100%); max-width: none; max-height: 94dvh; margin: 0 auto; padding: 0; border: 0; background: none; color: var(--tinta); overflow: visible; outline: none; }
-.hoja::backdrop { background: var(--mostrador-velo); }
-.hoja[open] { animation: sale 0.24s cubic-bezier(0.2, 0.85, 0.3, 1); }
-.hoja-papel { position: relative; display: grid; gap: 14px; max-height: 94dvh; overflow-y: auto; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); background: var(--papel); border-radius: 28px 28px 0 0; }
-.hoja-cerrar { position: absolute; right: 10px; top: 10px; z-index: 1; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 999px; background: none; color: var(--tinta); cursor: pointer; }
-.hoja-cerrar svg { width: 24px; height: 24px; }
-.hoja .caja-cobrar { width: 100%; }
-.hoja .caja-cobrar[disabled] { background: var(--linea); color: var(--tinta-2); justify-content: center; }
-.hoja-producto .teclado { height: auto; max-height: none; }
-.hoja-producto .tecla { min-height: 58px; }
-.hoja-sacar { border: 0; background: none; cursor: pointer; justify-self: center; color: var(--alerta); }
-.pegatina-grande { width: min(250px, 72vw); min-height: 148px; justify-self: center; margin: 14px 0 8px; padding: 14px 16px 12px; cursor: text; --giro: -2deg; }
-.pegatina-grande.pegatina:nth-child(n) { --giro: -2deg; }
-.pegatina-escribir { width: 100%; border: 0; border-bottom: 2px dashed currentColor; border-radius: 0; background: none; color: inherit; padding: 4px 0; font: 700 1.35rem/1.15 var(--display); letter-spacing: -0.01em; }
-.pegatina-escribir::placeholder { color: inherit; opacity: 0.72; }
-.pegatina-escribir:focus-visible { outline: none; border-bottom-style: solid; }
-.pegatina-grande .pegatina-precio { font-size: 2.6rem; }
-.pegatina-grande small { font: 600 0.9rem/1.2 var(--texto); letter-spacing: 0; display: block; }
+@media (min-width: 900px) {
+  .bill { --edge: max(48px, 50vw - 560px); --plate: min(460px, 58dvh); }
+  .bill .scene { display: grid; grid-template: 1fr auto auto auto auto auto 1fr / minmax(0, 1fr) auto; column-gap: 60px; padding-inline: var(--edge) calc(var(--edge) + 20px); }
+  .bill .scene-bar { padding-inline: var(--edge); }
+  .bill .scene-stage { display: contents; }
+  .bill .dial { grid-area: 1 / 2 / -1; align-self: center; margin: 0; }
+  .bill .price-line { grid-area: 2 / 1; margin: 0; }
+  .bill-price { --room: 40vw; --most: min(15rem, 30dvh); }
+  .bill-things { grid-area: 3 / 1; }
+  .bill-status { grid-area: 4 / 1; margin-top: 26px; justify-self: start; text-align: left; font-size: 2.6rem; }
+  .bill-left { grid-area: 5 / 1; }
+  .bill .scene-action { grid-area: 6 / 1; width: min(360px, 100%); margin: 0; padding: 22px 0 0; }
+  .bill .scene-isle { display: none; }
 
-.hoja-ventas h2 { font-size: 1.2rem; }
-.hoja-ventas .monto-moneda, .hoja-cuantas, .hoja-nota, .hoja-vacia { color: var(--tinta-2); }
-.hoja-nota { font-size: 0.95rem; }
-.hoja-nota a { color: var(--acento-texto); font-weight: 600; }
-.ventas { list-style: none; margin: 0 -18px; padding: 0; border-top: 1px solid var(--linea); }
-.ventas a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: baseline; min-height: 56px; padding: 14px 18px; border-bottom: 1px solid var(--linea); text-decoration: none; }
-.ventas a:hover { background: var(--tarjeta); }
-.ventas time { color: var(--apagado); font-variant-numeric: tabular-nums; }
-.ventas strong { font: 800 1.25rem/1 var(--display); font-variant-numeric: tabular-nums; }
-.ventas-que { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) {
-  .cobro[open], .cobro-ticket, .hoja[open], .cobro-seen .cobro-estado { animation: none; }
-  .cobro-avance { animation: none; transform: scaleX(0.5); }
+  .paid { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) min(480px, 40vw); column-gap: 40px; padding: 40px max(48px, 50vw - 620px) 0; }
+  .paid-title { font-size: 4rem; }
+  .paid .price-line { grid-area: 2 / 1; align-self: center; }
+  .paid-price { --room: min(56vw, 760px); --most: 52dvh; margin: 0; }
+  .paid .booth { --booth: 100%; grid-area: 1 / 2 / -1; align-self: end; margin: 0; }
+  .paid .scene-action { grid-area: 3 / 1; width: min(380px, 100%); margin: 0; padding-bottom: 44px; }
 }

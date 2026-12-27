@@ -1,73 +1,92 @@
 "use client";
-// La mesa del stand: cada cosa que vende es una pegatina, y tocarla la suma a la cuenta. La primera vez hay pegatinas para
-// elegir, sin precio: se tocan y se les pone. Con menos cosas las pegatinas son más grandes.
+// Los estantes del stand: cada cosa que vende, dibujada, con su cartelito. Tocarla la manda a la bolsa. La primera vez están de madera,
+// sin pintar: se toca la que se vende y se le pone precio.
 import type { CSSProperties } from "react";
-import { useT, useLang } from "@/i18n/client.tsx";
+import { useLang, useT } from "@/i18n/client.tsx";
 import { moneyText } from "@/lib/cobros/monto.ts";
 import { MAX_PRODUCTS, nextTone, type Product } from "@/lib/cobros/reglas.ts";
 import { qtyOf, type Bill } from "@/lib/cobros/cuenta.ts";
-import { CaraPegatina, montoEscrito } from "./Papel.tsx";
+import { Icon } from "@/world/icons.tsx";
+import { Good } from "./goods/Good.tsx";
+import { thingOf } from "./goods/things.ts";
+import { spokenMoney } from "./words.ts";
 
 interface Props {
   productos: readonly Product[];
   cuenta: Bill;
   cambiando: boolean;
-  alSumar: (id: string) => void;
-  /** Abre la hoja de una pegatina: la de ese producto, o una nueva con ese nombre. */
+  /** El dibujo que se tocó sale volando a la bolsa. */
+  alSumar: (id: string, good: Element | null) => void;
+  /** Abre la hoja de una cosa: la de ese producto, o una nueva con ese nombre. */
   alAbrir: (producto: Partial<Product> & { tone: number }) => void;
 }
 
-/** Cuántas ideas se muestran la primera vez, y hasta cuántas pegatinas se sigue invitando a sumar otra. */
+/** Cuántas ideas hay la primera vez, y hasta cuántos lugares se sigue invitando a llenar. */
 const IDEAS = 8;
-const POCAS = 4;
+const FEW = 4;
+
+const columnsFor = (spots: number): number => (spots <= 4 ? 2 : spots <= 9 ? 3 : 4);
 
 export function Mesa({ productos, cuenta, cambiando, alSumar, alAbrir }: Props) {
   const t = useT();
   const lang = useLang();
-  const vacia = productos.length === 0;
-  const usadas = new Set(productos.map((p) => p.name.toLowerCase()));
-  // Cada hueco toma el color que le tocaría si se pegaran en orden: el que se toca queda de ese color.
-  const huecos: { nombre: string; tono: number }[] = [];
-  const tonos = productos.map((p) => p.tone);
-  const proximo = () => (tonos.push(nextTone(tonos)), tonos.at(-1)!);
-  const ideas = t("cobros.mesa.ideas").split(", ").filter((idea) => !usadas.has(idea.toLowerCase()));
-  for (const nombre of ideas.slice(0, vacia ? IDEAS - 1 : Math.max(0, POCAS + 1 - productos.length))) huecos.push({ nombre, tono: proximo() });
-  const conOtra = (productos.length < POCAS || cambiando) && productos.length < MAX_PRODUCTS;
-  const columnas = productos.length > 6 ? 3 : 2;
+  const taken = new Set(productos.map((p) => p.name.toLowerCase()));
+  // Cada lugar libre toma el color que le tocaría si se llenaran en orden: el que se toca queda de ese color.
+  const tones = productos.map((p) => p.tone);
+  const nextPaint = () => (tones.push(nextTone(tones)), tones.at(-1)!);
+  const wanted = productos.length === 0 ? IDEAS : productos.length < FEW ? FEW - productos.length : 0;
+  const ideas = t("cobros.mesa.ideas")
+    .split(", ")
+    .filter((idea) => !taken.has(idea.toLowerCase()))
+    .slice(0, wanted)
+    .map((name) => ({ name, tone: nextPaint() }));
+  const hasOther = (ideas.length > 0 || cambiando) && productos.length < MAX_PRODUCTS;
+  const spots = productos.length + ideas.length + (hasOther ? 1 : 0);
+  const columns = columnsFor(spots);
 
   return (
-    <div className={`mesa${vacia ? " mesa-vacia" : ""}${columnas === 3 ? " mesa-llena" : ""}${cambiando ? " mesa-cambiando" : ""}`}>
-      <div className="mesa-pegatinas" style={{ "--filas": Math.ceil((productos.length + huecos.length + (conOtra ? 1 : 0)) / columnas) } as CSSProperties}>
-        {productos.map((producto) => {
-          const van = cambiando ? 0 : qtyOf(cuenta, producto.id);
-          const precio = montoEscrito(t, lang, producto.cents);
-          return (
+    <ul className="shelves" data-tight={columns > 3 || undefined} style={{ "--columns": columns, "--rows": Math.ceil(spots / columns) } as CSSProperties}>
+      {productos.map((product) => {
+        const inBag = cambiando ? 0 : qtyOf(cuenta, product.id);
+        const spoken = t("cobros.caja.sumar", { nombre: product.name, monto: spokenMoney(t, lang, product.cents) });
+        return (
+          <li key={product.id}>
             <button
-              key={producto.id}
               type="button"
-              className={`pegatina pegatina-boton${van > 0 ? " pegatina-va" : ""}`}
-              data-tono={producto.tone}
-              aria-label={cambiando ? t("cobros.mesa.cambiarUna", { nombre: producto.name }) : `${t("cobros.caja.sumar", { nombre: producto.name, monto: precio })}${van > 0 ? `. ${t("cobros.caja.van", { n: van })}` : ""}`}
-              onClick={() => (cambiando ? alAbrir(producto) : alSumar(producto.id))}
+              aria-label={cambiando ? t("cobros.mesa.cambiarUna", { nombre: product.name }) : `${spoken}${inBag > 0 ? `. ${t("cobros.caja.van", { n: inBag })}` : ""}`}
+              onClick={(event) => (cambiando ? alAbrir(product) : alSumar(product.id, event.currentTarget.querySelector(".good")))}
             >
-              <CaraPegatina nombre={producto.name} precio={moneyText(lang, producto.cents)} van={van} />
+              <Good thing={thingOf(product.name)} paint={product.tone} />
+              {cambiando && <Icon className="shelf-pencil" name="pencil" />}
+              {inBag > 0 && (
+                <span key={inBag} className="shelf-count" aria-hidden="true">
+                  {inBag}
+                </span>
+              )}
+              <span className="shelf-tag" data-dato>
+                <span>{product.name}</span>
+                <b>{moneyText(lang, product.cents)}</b>
+              </span>
             </button>
-          );
-        })}
-        {huecos.map(({ nombre, tono }) => (
-          <button key={nombre} type="button" className="pegatina pegatina-boton pegatina-hueco" data-tono={tono} onClick={() => alAbrir({ name: nombre, tone: tono })}>
-            <span className="pegatina-nombre">{nombre}</span>
+          </li>
+        );
+      })}
+      {ideas.map(({ name, tone }) => (
+        <li key={name} data-free>
+          <button type="button" onClick={() => alAbrir({ name, tone })}>
+            <Good thing={thingOf(name)} paint={tone} />
+            <span className="shelf-tag">{name}</span>
           </button>
-        ))}
-        {conOtra && (
-          <button type="button" className="pegatina pegatina-boton pegatina-hueco" data-tono={nextTone(tonos)} onClick={() => alAbrir({ tone: nextTone(tonos) })}>
-            <span className="pegatina-nombre">{t("cobros.mesa.otra")}</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+        </li>
+      ))}
+      {hasOther && (
+        <li data-free>
+          <button type="button" onClick={() => alAbrir({ tone: nextTone(tones) })}>
+            <Icon className="shelf-other" name="plus" />
+            <span className="shelf-tag">{t("cobros.mesa.otra")}</span>
           </button>
-        )}
-      </div>
-    </div>
+        </li>
+      )}
+    </ul>
   );
 }
