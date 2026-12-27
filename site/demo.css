@@ -6,8 +6,6 @@
 /* La app real, grabada: una línea y dos botones que van juntos */
 .pb-real { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 40px; }
 .pb-real p { flex-basis: 100%; margin: 0; font-weight: 600; text-wrap: balance; }
-.pb-real-video { flex-basis: 100%; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--radio); border: 1px solid var(--linea); background: #0b1626; }
-.pb-real [hidden] { display: none; }
 .pb { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
 .pb > .encabezado { margin-bottom: 0; }
 /* El escenario reserva su alto antes de que demo.js lo arme, para que la página no salte: las pestañas, el

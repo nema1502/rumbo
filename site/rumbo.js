@@ -21,7 +21,6 @@ const EN = {
   "nav.probar": "Try it",
   "nav.informe": "Reports",
   "nav.hace": "What it does",
-  "nav.viene": "What's next",
   "nav.idioma": "ES",
   "nav.github": "GitHub",
   "nav.entrar": "Sign in",
@@ -42,21 +41,17 @@ const EN = {
 
   "sello.hecho": "Built on",
   "etiqueta.anda": "Live now",
-  "etiqueta.nuevo": "New",
-  "etiqueta.prueba": "On testnet",
-  "etiqueta.parte": "Partly live",
-  "etiqueta.pronto": "Coming soon",
-  "etiqueta.diciembre": "Coming later",
+  "etiqueta.prueba": "Works on testnet today",
   "cta.crear": "Create your event",
-  "cta.probar": "Register for the sample event",
+  "cta.probar": "Try it in two minutes",
 
   "ver.mas": "See more",
-  "ver.ruta": "See the full roadmap",
+  "ver.ruta": "What works and what is missing",
 
-  "portada.titulo": "Your whole event <em>in one QR&nbsp;code</em>.",
-  "portada.bajada": "The door, the food, the vote and the sponsor report of your community event, from one QR code. Keep inviting on the platform you already use.",
-  "portada.ver": "See how it works",
-  "portada.confianza": "Signing up is free. It runs on Stellar, on the test network today.",
+  "portada.titulo": "Keep Luma for the&nbsp;invitation.<br><em>Rumbo runs the&nbsp;day.</em>",
+  "portada.bajada": "One scan at the door opens the lunch, the T-shirt and a secret vote, and the sponsor pays for each person who came.",
+  "portada.confianza": "Free to attend. It runs on Stellar, on the test network today.",
+  "portada.otra": "Not on Luma? Bring your list from anywhere, or sign people up here for free.",
 
   "cred.evento": "Community hackathon",
   "cred.tipo": "General admission",
@@ -71,9 +66,12 @@ const EN = {
   "cred.b2": "T-shirt, size M",
   "cred.b2e": "paid, pick up",
   "cred.b2c": "picked up",
-  "cred.b3": "Booth-route prize",
-  "cred.b3s": "5 of 6 booths",
-  "cred.b3e": "won",
+  "cred.b3": "Secret vote",
+  "cred.b3s": "ready to vote",
+  "cred.b3e": "counted",
+  "cred.b4": "The sponsor",
+  "cred.b4s": "pays at check-in",
+  "cred.b4e": "paid 1 test USDC",
 
   "ver.ante": "How it looks",
   "ver.titulo": "From the QR to the door, for real.",
@@ -84,47 +82,24 @@ const EN = {
   "ver.p3": "No signal, it keeps going.",
   "ver.p4": "The dashboard, live.",
   "ver.completo": "Watch the full video",
-  "ver.probalo": "Try it yourself, right here",
   "demo.p1": "Sign-up is free; if they pay, the money arrives already split.",
   "demo.p2": "The QR pass lands on the phone, with everything they get.",
   "demo.p3": "The volunteer redeems, and a second try shows in big letters.",
   "demo.p4": "The dashboard counts everything, and the sponsor report writes itself.",
   "demo.nota": "A hand-made animation of the idea: not a recording.",
 
-  "sumar.ante": "With what you already use",
-  "sumar.titulo": "You do not have to switch platforms.",
-  "sumar.linea": "Bring your list, or register people for free here.",
-  "sumar.lista": "Your guest list",
-  "sumar.o": "or",
-  "sumar.gratis": "Free sign-up on Rumbo",
-  "sumar.s1": "QR pass",
-  "sumar.s2": "Door",
-  "sumar.s3": "Redemptions",
-  "sumar.s4": "Reports",
-  "eventos.ante": "For community events",
-  "eventos.titulo": "One pass for every kind of event.",
-  "eventos.linea": "The same pass, the same door.",
+  "eventos.titulo": "For free community events.",
+  "eventos.linea": "About 50 to 500 people, with a sponsor.",
   "eventos.e1": "Hackathons",
   "eventos.e1c": "Saturday lunch",
-  "eventos.e2": "Meetups and chapters",
-  "eventos.e2c": "Verified attendance",
-  "eventos.e3": "Conferences",
-  "eventos.e3c": "Workshop kit",
-  "eventos.e4": "Fairs",
-  "eventos.e4c": "Booth route",
-  "eventos.e5": "Festivals",
-  "eventos.e5c": "Welcome drink",
-  "eventos.e6": "Theater, film and culture",
-  "eventos.e6c": "Free entry",
-  "sumar.lector": "Bring your guest list or register people for free on Rumbo; Rumbo builds the QR pass, the door, the redemptions and the reports.",
+  "eventos.e2": "Meetups",
+  "eventos.e2c": "Sponsor's coffee",
+  "eventos.e3": "Community chapters",
+  "eventos.e3c": "Attendance anyone can check",
 
-  "informe.ante": "Reports",
   "informe.titulo": "The report builds itself.",
-  "informe.linea": "When you report, it is already counted.",
-  "informe.a.t": "For sponsors",
-  "informe.a.p": "How many checked in and used their benefit, with no names.",
-  "informe.b.t": "For Stellar ambassadors",
-  "informe.b.p": "Today: the minimum of twenty verified, from your assistant. In the dashboard, coming soon.",
+  "informe.linea": "The sponsor gets how many people checked in and what was handed out, with no names.",
+  "informe.mas": "If you run a Stellar chapter",
   "inf.titulo": "Event report",
   "inf.evento": "Chapter meetup",
   "inf.f1": "Registered",
@@ -133,7 +108,7 @@ const EN = {
   "inf.f4": "Sponsor's coffee",
   "inf.s1": "Twenty or more verified attendees",
   "inf.s2": "No names or emails",
-  "capitulos.bajada": "The Stellar Ambassador Program counts an event when it has at least twenty verified attendees. Rumbo gets that count ready, and anyone can check it.",
+  "capitulos.bajada": "The Stellar Ambassador Program counts an event when it has at least twenty verified attendees. Rumbo gets that count ready, and anyone can check it. Today your assistant gives it to you, through the MCP server; the dashboard comes later.",
   "capitulos.a.t": "Twenty, verified",
   "capitulos.a.p": "Every entry is recorded on Stellar, and the count adds itself up: attendees only, no speakers or organizers.",
   "capitulos.b.t": "Food, accounted for",
@@ -142,14 +117,24 @@ const EN = {
   "capitulos.c.p": "Attendance, redemptions and the link to the draw, if the organizer adds it, in one report for the monthly update, with no names on chain.",
   "capitulos.fuente": "What the ambassador program asks for",
 
-  "hace.ante": "What it does",
-  "hace.titulo": "Event day, sorted.",
-  "hace.c1": "A QR code that changes: a screenshot will not work.",
-  "hace.c2": "The door, from a phone and with no signal.",
-  "hace.c3": "Each redemption, only once.",
-  "hace.c4": "The dashboard, live.",
-  "hace.voto.t": "A secret vote for people who checked in.",
-  "hace.voto.p": "You open it from the dashboard. Only people who came through the door can vote, once each. The vote carries no name and no pass, and anyone can check the count on Stellar. With few voters, someone could still guess.",
+  "hace.titulo": "What counts is who came.",
+  "hace.a.t": "The sponsor pays for each person who came.",
+  "hace.a.p": "Their money waits in a contract. Each person counted at the door releases a share, and what is left goes back.",
+  "hace.puerta": "At the door",
+  "hace.auspicio": "The sponsorship page",
+  "hace.a.n": "Here, the sponsor is a test account that our server keeps. <a href=\"https://github.com/nema1502/rumbo/blob/main/docs/presence.md\" rel=\"noopener\">What it proves and what it does not</a>.",
+  "hace.b.t": "The people who checked in vote in secret.",
+  "hace.b.p": "The door is the voter list: only people who checked in can vote, once. The vote does not say whose it is, and anyone can count the result.",
+  "hace.votar": "Choosing, once",
+  "hace.resultado": "The result, no names",
+  "hace.b.n": "With few voters, someone could still guess. <a href=\"https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.md\" rel=\"noopener\">How the vote works</a>.",
+  "hace.vez": "Two tables, one lunch, the same instant: the contract accepts one and refuses the other.",
+  "hace.vez.si": "The one that passed",
+  "hace.vez.no": "The one it refused",
+  "alt.puerta": "The phone at the door, in green: Checked in, Ana Rojas, counts for the sponsor",
+  "alt.auspicio": "The sponsorship page: how many people were counted, what the sponsor put in, what the organizer received and what goes back",
+  "alt.votar": "The vote on the phone of someone who checked in: three projects to choose from and the Vote button",
+  "alt.resultado": "The result, open to anyone: the votes for each project and no names",
   "hace.mas": "See what it does for each person and each event",
   "como.bajada": "Today a community event takes six tools and a spreadsheet, and in many countries you cannot charge for tickets.",
   "problema.h1": "Registration",
@@ -165,7 +150,7 @@ const EN = {
   "problema.h6": "Sponsor report",
   "problema.h6b": "assembled from memory",
   "problema.remate.p": "In much of the world charging for tickets by card is not possible: payment gateways do not pay out in that country. Bolivia is one of them.",
-  "como.para": "Rumbo is made for free community events of about 50 to 500 people with a sponsor: hackathons, chapter meetups, conferences, fairs, festivals and theater or film nights.",
+  "como.para": "Rumbo is made for free community events of about 50 to 500 people with a sponsor: hackathons, meetups and community chapters.",
   "casos.bajada": "What you do today with a form, a group chat and a spreadsheet, in one place, with what gets handed out under control.",
   "como.r1.n": "If you organize",
   "como.r1.l": "Build the page, get paid and follow it all live.",
@@ -190,25 +175,20 @@ const EN = {
   "como.r4.a": "Offer a benefit, like a coffee for every attendee, and see how many were redeemed.",
   "como.r4.b": "Keep the contact of the people who agree to share it at your booth.",
   "como.r4.c": "Get the report with what was actually delivered.",
-  "como.r4.d": "Coming next: pay only for the people who came. Your money waits in a contract and what is left comes back. It already runs on the test network.",
+  "como.r4.d": "Pay for the people who came: your money waits in a contract and what is left comes back. Today it runs on the test network, with a test account.",
   "casos.titulo": "For a meetup of fifty people or a hackathon of three hundred.",
   "casos.c1.t": "A hackathon",
   "casos.c1.p": "Team sign-up, and each day's breakfasts, lunches and dinners with their own redemption. Passes for mentors and judges. A draw among the people who checked in, with a list anyone can check and the prize on the winner's pass, and a vote for the audience award.",
   "casos.c2.t": "A meetup",
   "casos.c2.p": "A meetup or a DevFest: a free list, confirmation on screen and check-in at the door. Snacks and merch redeemed once, and a verifiable list of the people who actually showed up, for the draw.",
-  "casos.c3.t": "A conference",
-  "casos.c3.p": "A conference or a congress: several ticket types, free or paid, redemptions with a cap (40 workshop kits), booths that collect contacts with each person's permission, and a report for every sponsor.",
   "casos.c4.t": "A community",
   "casos.c4.p": "Today there is <a href=\"/eventos\">a page with the published events</a>. Later, a community with a calendar: every event of a GDG, a chapter or a university on one page, with the people who already came and their attendance history.",
 
-  "pagos.ante": "How people pay",
   "pagos.titulo": "Signing up is free. Charging, if you want.",
   "pagos.g.t": "Free means free",
   "pagos.g.p": "If your event is free, so is Rumbo.",
   "pagos.c.t": "If you charge",
   "pagos.c.p": "In USDC, and it arrives already split.",
-  "pagos.m.t": "With your bank's QR code",
-  "pagos.m.p": "Pay in bolivianos.",
   "paga.ver": "See who pays and how",
   "pagos.m1.t": "With your bank's QR code, in bolivianos (coming soon)",
   "pagos.m1.p": "People will pay the way they pay for everything: by scanning their bank's QR code. A licensed ramp converts the bolivianos and the organizer receives USDC on the spot. Bolivia first, then each country with its own ramp.",
@@ -248,11 +228,7 @@ const EN = {
   "llamado.p": "Organizing an event in 2027? We want to build it with you.",
   "llamado.boton": "Tell us on GitHub",
 
-  "viene.ante": "What's next",
-  "viene.titulo": "The roadmap, out in the open.",
   "viene.v1.t": "The event wrap-up, in Word",
-  "viene.v2.t": "Your bank's QR code",
-  "viene.v3.t": "The pass, by&nbsp;email",
   "viene.v4.t": "Big doors, no queue",
   "viene.v5.t": "Payments with real money",
   "viene.v6.t": "Booths that sell with the same QR&nbsp;code",
@@ -271,6 +247,7 @@ const EN = {
   "crece.e1.e": "Organizer dashboard and sponsor report",
   "crece.e1.f": "An MCP server: the event is set up from your assistant, in plain words",
   "crece.e1.g": "A secret vote for the people who checked in",
+  "crece.e1.h": "A sponsorship that pays for each person who came",
   "crece.e2.a": "Protected payment with automatic refund",
   "crece.e2.b": "The pass by email, then webhooks and Telegram notices",
   "crece.e2.d": "Sign-in with a passkey (your phone's fingerprint)",
@@ -383,9 +360,8 @@ const EN = {
   "principios.p6.t": "Close what it opened.",
   "principios.p6.p": "The redemption contract, the scanner and the event template are open source under MIT. The hosted service is what Rumbo will charge for.",
 
-  "final.lema": "Set your event's course.",
-  "final.titulo": "Your next event, <em>in one QR&nbsp;code</em>.",
-  "final.linea": "Signing up is free. You start from a template.",
+  "final.titulo": "Set your event's course.",
+  "final.linea": "Free to attend. You build your event from a template.",
   "final.entrar": "Already have an event?",
   "final.entrarLink": "Sign in as an organizer",
 
@@ -437,11 +413,20 @@ function aplicarIdioma(lang) {
     a.setAttribute("href", lang === "en" ? a.dataset.hrefEn : a.dataset.hrefEs);
   }
   document.documentElement.lang = lang;
-  document.title = lang === "en" ? "Rumbo: your whole event in one QR code" : "Rumbo: tu evento entero en un QR";
+  document.title = lang === "en" ? "Keep Luma for the invitation. Rumbo runs the day." : "Seguí invitando con Luma. Rumbo maneja el día.";
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.setAttribute("content", lang === "en"
-    ? "The door, the food, the vote and the sponsor report of your community event, from one QR code. Signing up is free. It runs on Stellar, on the test network today."
-    : "La puerta, la comida, el voto y el informe para quien auspicia tu evento de comunidad, desde un QR. Inscribirse es gratis. Corre en Stellar, hoy en la red de prueba.");
+    ? "One scan at the door opens the lunch, the T-shirt and a secret vote, and the sponsor pays for each person who came. Free to attend. It runs on Stellar, on the test network today."
+    : "Una sola lectura en la puerta abre el almuerzo, la polera y un voto secreto, y quien auspicia paga por cada persona que fue. Asistir es gratis. Corre en Stellar, hoy en la red de prueba.");
+
+  // Las capturas de la app: cada una en su idioma, con su descripción
+  for (const img of document.querySelectorAll("img[data-captura]")) {
+    const nombre = img.dataset.captura;
+    const archivo = `assets/captura-${nombre}-${lang}.webp`;
+    img.dataset.altEs ??= img.alt;
+    img.alt = lang === "en" ? EN["alt." + nombre] : img.dataset.altEs;
+    if (img.getAttribute("src") !== archivo) img.setAttribute("src", archivo);
+  }
 
   ajustarVideos(lang);
 
@@ -499,17 +484,6 @@ function ajustarVideos(lang) {
     if (idea.dataset.activo) {
       const cambio = ponerFuente(idea, `assets/flujo-${lang}${v}.mp4`, `assets/flujo-${lang}${v}.jpg`);
       if (cambio && !reducirMovimiento) reproducir(idea);
-    }
-  }
-  for (const c of document.querySelectorAll("video[data-clip]")) {
-    const nombre = c.dataset.clip;
-    c.setAttribute("poster", `assets/clip-${nombre}-${lang}.jpg`);
-    if (c.dataset.cargado) {
-      const archivo = `assets/clip-${nombre}-${lang}.mp4`;
-      if (c.getAttribute("src") !== archivo) {
-        c.setAttribute("src", archivo);
-        if (c.dataset.enPantalla && !reducirMovimiento) c.play().catch(() => { /* sin autoplay */ });
-      }
     }
   }
 }
@@ -594,7 +568,7 @@ function animar() {
     () => corteVivo(quieto),
     () => pasosDe(document.getElementById("demo-video"), document.querySelector(".idea-pasos"), PASOS_DEMO, FIN_DEMO),
     () => pasosDe(document.getElementById("corte-video"), document.querySelector(".corte-pasos"), PASOS_CORTE, Infinity),
-    () => clipsVivos(quieto),
+    abrirPlegado,
     () => informeVivo(quieto),
     () => huellaViva(quieto),
     barraMovil,
@@ -629,7 +603,8 @@ function partirPalabras(h1) {
   const grupos = [[]];
   (function recorrer(nodo, formato) {
     for (const n of nodo.childNodes) {
-      if (n.nodeType === 1) recorrer(n, [...formato, n]);
+      if (n.nodeName === "BR") grupos.push(n, []);
+      else if (n.nodeType === 1) recorrer(n, [...formato, n]);
       else if (n.nodeType === 3) {
         for (const t of n.data.split(/([ \t\n\r]+)/)) {
           if (/^[ \t\n\r]+$/.test(t)) grupos.push([]);
@@ -639,7 +614,8 @@ function partirPalabras(h1) {
     }
   })(h1, []);
   h1.textContent = "";
-  grupos.filter((g) => g.length).forEach((g, i) => {
+  grupos.filter((g) => g.nodeName || g.length).forEach((g, i) => {
+    if (g.nodeName) return h1.append(g); // el salto de línea queda donde estaba
     const palabra = document.createElement("span");
     palabra.className = "palabra";
     palabra.style.setProperty("--i", i);
@@ -652,14 +628,14 @@ function partirPalabras(h1) {
       }
       palabra.append(nodo);
     }
-    if (i) h1.append(" ");
+    if (i && h1.lastChild.nodeName !== "BR") h1.append(" ");
     h1.append(palabra);
   });
 }
 
 // Los bloques entran al recorrer la página, una sola vez y de a uno dentro de cada tanda.
 // La lista es la misma que en styles.css.
-const REVELAR = ".encabezado, .tarjeta, .herramienta, .remate, .arquitectura-lista li, .demo, .sumar-flujo, .informe-vivo, .franja-final .contenedor";
+const REVELAR = ".encabezado, .tarjeta, .herramienta, .remate, .arquitectura-lista li, .demo, .informe-vivo, .franja-final .contenedor";
 function revelarAlRecorrer() {
   const bloques = document.querySelectorAll(REVELAR);
   const ver = (el, i) => {
@@ -680,8 +656,8 @@ function revelarAlRecorrer() {
   bloques.forEach((el) => io.observe(el));
 }
 
-// La credencial de la portada cuenta su historia: Ana entra, almuerza, retira la polera y
-// gana el premio; se sostiene y vuelve a empezar. Cada parte que cambia lleva en data-paso
+// La credencial de la portada cuenta su historia: Ana entra y el auspicio paga por ella, almuerza,
+// retira la polera y vota; se sostiene y vuelve a empezar. Cada parte que cambia lleva en data-paso
 // el paso en que cambia. Se pausa fuera de la pantalla y con la pestaña oculta.
 function credencialViva(quieto) {
   const tarjeta = document.querySelector(".credencial");
@@ -948,21 +924,16 @@ function pasosDe(video, lista, pasos, fin) {
   for (const ev of ["timeupdate", "playing", "seeked", "emptied"]) video.addEventListener(ev, marcar);
 }
 
-// Los clips de "Qué hace": cargan recién cuando la tarjeta entra en pantalla y se pausan al salir.
-// Con movimiento reducido se queda el cartel quieto.
-function clipsVivos(quieto) {
-  for (const c of document.querySelectorAll("video[data-clip]")) {
-    observar(c, (si) => {
-      if (si) c.dataset.enPantalla = "1"; else delete c.dataset.enPantalla;
-      if (quieto.matches) return;
-      if (si && !c.dataset.cargado) {
-        c.dataset.cargado = "1";
-        c.setAttribute("src", `assets/clip-${c.dataset.clip}-${document.documentElement.lang === "en" ? "en" : "es"}.mp4`);
-      }
-      if (si) c.play().catch(() => { /* sin autoplay */ });
-      else if (!c.paused) c.pause();
-    }, 0.4);
-  }
+// Un enlace a algo plegado (la hoja de ruta, desde el pie) lo abre al llegar.
+function abrirPlegado() {
+  const abrir = () => {
+    const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (el && el.matches("details")) el.open = true;
+  };
+  addEventListener("hashchange", abrir);
+  // Con la misma dirección ya puesta, tocar el enlace otra vez no avisa con hashchange
+  document.addEventListener("click", (e) => { if (e.target.closest?.('a[href^="#"]')) setTimeout(abrir); });
+  abrir();
 }
 
 // El informe de ejemplo se arma cuando entra en pantalla: las filas, los números que suben,
@@ -1007,7 +978,7 @@ function huellaViva(quieto) {
   }, 0.45);
 }
 
-// En el celular, una barra fija con "Creá tu evento" aparece después de la portada y se esconde
+// En el celular, una barra fija con "Probalo en dos minutos" aparece después de la portada y se esconde
 // cuando se ve la franja final. También se corre mientras el teléfono de Probalo está en pantalla:
 // ahí la guía va pegada arriba y el teléfono necesita todo el alto que queda. Y mientras se ve el botón
 // principal de una sección, para no mostrar el mismo botón dos veces o dos naranjas llenos que compiten.

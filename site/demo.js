@@ -9,8 +9,7 @@ const es = {
   ante: "Probalo", titulo: "Hacé de cuenta que estás en el evento.",
   bajada: "Recorré un evento entero: te inscribís gratis, entrás, canjeás y el panel se entera.",
   maqueta: "Es una maqueta: no guarda nada.",
-  real: "Y esto ya anda: la app de verdad, grabada con un evento de muestra.", realVer: "Ver el video", realProbar: "Probala de verdad",
-  realAria: "La app de Rumbo andando, de la inscripción al panel",
+  real: "Eso fue una maqueta. La app de verdad se juega en dos minutos, con un evento de muestra.", realProbar: "Probala de verdad",
   rolesL: "Elegí un rol", asiste: "Quien asiste", voluntario: "Voluntario", organiza: "Quien organiza",
   evento: "Hackatón de la comunidad", fecha: "Un sábado, de 9:00 a 19:00", nombreL: "Tu nombre", eventoL: "Tu evento", opcional: "si querés",
   entrada: "Entrada general", gratis: "Gratis", inscribirme: "Inscribirme", lista: "Inscripción lista",
@@ -80,8 +79,7 @@ const en = {
   ante: "Try it", titulo: "Pretend you are at the event.",
   bajada: "Tap through a whole event: sign up for free, check in, redeem, and the dashboard knows.",
   maqueta: "It is a mock-up: nothing is saved.",
-  real: "And this already works: the real app, recorded with a sample event.", realVer: "Watch the video", realProbar: "Try the real thing",
-  realAria: "Rumbo's app at work, from sign-up to the dashboard",
+  real: "That was a mock-up. The real app takes two minutes, with a sample event.", realProbar: "Try the real thing",
   rolesL: "Choose a role", asiste: "Attendee", voluntario: "Volunteer", organiza: "Organizer",
   evento: "Community hackathon", fecha: "A Saturday, 9 am to 7 pm", nombreL: "Your name", eventoL: "Your event", opcional: "optional",
   entrada: "General ticket", gratis: "Free", inscribirme: "Sign up", lista: "Signed up",
@@ -688,39 +686,11 @@ addEventListener("resize", medirCabecera, { passive: true });
 if (cabecera && "ResizeObserver" in window) new ResizeObserver(medirCabecera).observe(cabecera);
 medirCabecera();
 
-// El video de la app real: no tiene archivo hasta que se pide (ni siquiera el cartel), así que no baja nada
-// antes. El botón le pone el del idioma y lo reproduce; en el celular, a pantalla completa, donde se lee.
-// Sin JavaScript, el enlace abre el archivo.
-const mvp = document.getElementById("mvp-video"), mvpAbrir = document.getElementById("mvp-abrir");
-const mvpPoner = () => {
-  const archivo = `assets/mvp-${lang}.mp4`;
-  if (mvp.getAttribute("src") === archivo) return;
-  mvp.setAttribute("poster", `assets/mvp-${lang}.jpg`);
-  mvp.setAttribute("src", archivo);
-};
-const mvpIdioma = () => {
-  if (!mvp || !mvpAbrir) return;
-  mvpAbrir.setAttribute("href", `assets/mvp-${lang}.mp4`);
-  mvp.setAttribute("aria-label", t("realAria"));
-  if (!mvp.hidden) mvpPoner();
-};
-mvpAbrir?.addEventListener("click", (ev) => {
-  if (!mvp) return;
-  ev.preventDefault();
-  mvpPoner();
-  mvp.hidden = false;
-  mvpAbrir.hidden = true;
-  mvp.focus();
-  mvp.play().catch(() => { /* sin reproducción automática: quedan los controles */ });
-  if (matchMedia("(max-width: 560px)").matches) (mvp.requestFullscreen?.() || mvp.webkitEnterFullscreen?.())?.catch?.(() => {});
-});
-
 // El idioma cambia sin perder el estado.
 const idioma = () => {
   lang = document.documentElement.lang === "en" ? "en" : "es";
   document.querySelectorAll("[data-pb]").forEach((el) => (el.textContent = t(el.dataset.pb)));
   roles.setAttribute("aria-label", t("rolesL"));
-  mvpIdioma();
   pintar();
 };
 new MutationObserver(idioma).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });

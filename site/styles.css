@@ -133,11 +133,11 @@ p { margin: 0; }
 .boton-icono:hover { background: var(--acento-suave); }
 .boton-icono svg { width: 18px; height: 18px; }
 /* Entrar a la app: con contorno del acento, siempre a la vista; la única acción llena de la primera pantalla
-   es "Creá tu evento" */
+   es "Probalo en dos minutos" */
 .boton-entrar { border: 1.5px solid var(--acento-texto); color: var(--acento-texto); padding: 0 14px 0 12px; font-weight: 700; }
 .boton-entrar:hover { background: var(--acento-suave); }
 .boton-entrar svg { width: 18px; height: 18px; }
-/* En la computadora, después de la portada, "Creá tu evento" queda a mano en la cabecera (en el celular lo trae
+/* En la computadora, después de la portada, "Probalo en dos minutos" queda a mano en la cabecera (en el celular lo trae
    la barra de abajo). Se esconde mientras se ve otro botón principal, igual que la barra. */
 .acciones .boton-cabecera { display: none; min-height: 44px; padding: 0 16px; font-size: 0.9rem; }
 @media (min-width: 1001px) { .con-crear .acciones .boton-cabecera { display: inline-flex; } }
@@ -200,11 +200,11 @@ p { margin: 0; }
 .estado a { color: var(--tinta-2); }
 
 /* Portada */
-.portada { padding: clamp(28px, 5vw, 96px) 0 clamp(40px, 6vw, 80px); overflow-x: clip; }
+.portada { padding: clamp(28px, 4.4vw, 80px) 0 clamp(32px, 3.6vw, 52px); overflow-x: clip; }
 .portada .contenedor { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
 .antetitulo { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; color: var(--acento-texto); margin-bottom: 20px; }
 .antetitulo::before { content: ""; width: 28px; height: 2px; background: var(--acento); border-radius: 2px; }
-.portada h1 { margin-bottom: 22px; }
+.portada h1 { margin-bottom: 22px; font-size: clamp(2.3rem, 4.7vw, 4.1rem); }
 .portada h1 em { font-style: normal; color: var(--acento-texto); }
 .bajada { font-size: clamp(1.1rem, 1.6vw, 1.3rem); color: var(--tinta-2); max-width: 36rem; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
@@ -325,26 +325,6 @@ p { margin: 0; }
 .arquitectura-lista { display: none; margin: 0; padding-left: 20px; color: var(--tinta-2); }
 .arquitectura-lista li + li { margin-top: 8px; }
 
-/* Cómo crece */
-.etapas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; position: relative; }
-.etapa { position: relative; padding-top: 30px; display: flex; flex-direction: column; gap: 10px; }
-.etapa h3 { margin-bottom: 0; }
-.etapa .etiqueta { align-self: flex-start; }
-.etapa-num {
-  position: absolute; z-index: 2; top: -18px; left: 24px; width: 40px; height: 40px; border-radius: 50%;
-  background: var(--acento); color: var(--sobre-color); font: 800 1.1rem var(--display); display: grid; place-items: center;
-  box-shadow: 0 0 0 6px var(--papel);
-}
-/* Una línea une los tres números, por tramos: cada tarjeta dibuja el suyo, debajo de su número */
-@media (min-width: 1001px) {
-  .etapa::before {
-    content: ""; position: absolute; z-index: 1; top: 1px; left: -1px; width: calc(100% + 18px); height: 2px;
-    background: var(--acento); transform-origin: left center;
-  }
-  .etapa:first-child::before { left: 44px; width: calc(100% - 27px); }
-  .etapa:last-child::before { width: 45px; }
-}
-
 /* Al pasar el mouse: la tarjeta sube y el ícono toma el acento */
 @media (hover: hover) {
   .tarjeta:hover { box-shadow: var(--sombra-alzada); }
@@ -375,7 +355,6 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
 /* Pantallas */
 @media (max-width: 1000px) {
   .rejilla-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .etapas { grid-template-columns: 1fr; gap: 28px; }
   .demo-pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
@@ -428,19 +407,20 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
 
 @media screen and (prefers-reduced-motion: no-preference) {
   /* La portada entra una sola vez, al cargar */
-  .js .portada:not(.entra) :is(.sello-portada, h1, .cta, .ver-video, .confianza) { opacity: 0; }
+  .js .portada:not(.entra) :is(.sello-portada, h1, .cta, .confianza) { opacity: 0; }
   .portada.entra .sello-portada { animation: subir 0.6s var(--suave) backwards; }
   .portada.entra .palabra { display: inline-block; animation: palabra 0.7s var(--suave) backwards; animation-delay: calc(80ms + var(--i) * 70ms); }
   /* La bajada no se oculta nunca: es lo primero grande que se pinta, y solo se acerca */
   .portada.entra .bajada { animation: acercar 0.6s var(--suave) 0.1s backwards; }
   .portada.entra .cta { animation: subir 0.6s var(--suave) 0.47s backwards; }
-  .portada.entra :is(.ver-video, .confianza) { animation: aparecer 0.6s ease 0.7s backwards; }
+  .portada.entra .confianza { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 6px; color: var(--tinta-2); font-size: 0.95rem; max-width: 36rem; }
+.confianza li { display: flex; align-items: flex-start; gap: 8px; }
   .js .credencial:not(.entra) { opacity: 0; animation: none; }
   .js .credencial.entra { animation: entrar-cred 0.9s var(--suave) 0.25s backwards, flotar 7s ease-in-out 1.15s infinite; }
 
   /* Al recorrer la página. La misma lista que revelarAlRecorrer, en rumbo.js */
-  .js :is(.encabezado, .tarjeta, .herramienta, .remate, .arquitectura-lista li, .demo, .sumar-flujo, .informe-vivo, .franja-final .contenedor):not(.visto) { opacity: 0; }
-  .visto:is(.encabezado, .tarjeta, .herramienta, .remate, .arquitectura-lista li, .demo, .sumar-flujo, .informe-vivo, .franja-final .contenedor) { animation: subir 0.6s var(--suave) backwards; }
+  .js :is(.encabezado, .tarjeta, .herramienta, .remate, .arquitectura-lista li, .demo, .informe-vivo, .franja-final .contenedor):not(.visto) { opacity: 0; }
+  .visto:is(.encabezado, .tarjeta, .herramienta, .remate, .arquitectura-lista li, .demo, .informe-vivo, .franja-final .contenedor) { animation: subir 0.6s var(--suave) backwards; }
 
   /* La credencial: el estado nuevo sube y el viejo se va, el check crece, el punto late */
   .cambia > * { transition: opacity 0.35s ease, transform 0.35s var(--suave), visibility 0s linear 0.35s; }
@@ -459,13 +439,13 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
   }
   .credencial-estado.fx::after { animation: pulso 0.9s ease-out; }
   .beneficios .cambia { transition: opacity 0.5s ease; }
-  .beneficios .sorteo { position: relative; overflow: hidden; isolation: isolate; }
-  .beneficios .sorteo::after {
+  .beneficios .auspicio { position: relative; overflow: hidden; isolation: isolate; }
+  .beneficios .auspicio::after {
     content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-101%);
     background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--amarillo) 55%, transparent) 50%, transparent 70%);
   }
-  .beneficios .sorteo.fx { animation: tinte 1.6s ease; }
-  .beneficios .sorteo.fx::after { animation: brillo 1.1s ease-in-out 0.1s; }
+  .beneficios .auspicio.fx { animation: tinte 1.6s ease; }
+  .beneficios .auspicio.fx::after { animation: brillo 1.1s ease-in-out 0.1s; }
   /* Vuelta al inicio: se apaga, cambia sin transición y se vuelve a prender */
   .credencial.reinicio :is(.beneficios .cambia, .credencial-estado) { opacity: 0; }
   .credencial.reinicio .credencial-estado { transition: opacity 0.5s ease; }
@@ -479,13 +459,6 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
   .js .arquitectura-svg:not(.visto) :is(.arq-nodo, .arq-etiquetas) { opacity: 0; }
   .arquitectura-svg.visto .arq-nodo { animation: subir 0.5s var(--suave) backwards; }
   .arquitectura-svg.visto .arq-etiquetas { animation: aparecer 0.4s ease 0.75s backwards; }
-
-  /* Cómo crece: la línea avanza a velocidad pareja y cada número aparece cuando llega */
-  .js .etapa:not(.visto)::before { transform: scaleX(0); }
-  .etapa.visto::before { transition: transform 0.5s linear 0.74s; }
-  .etapa.visto:first-child::before { transition-duration: 0.44s; transition-delay: 0.3s; }
-  .etapa.visto:last-child::before { transition-duration: 0.06s; transition-delay: 1.24s; }
-  .etapa.visto .etapa-num { animation: pop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) 0.3s backwards; }
 
   /* "Así se ve" */
   .demo-pasos > span, .demo-pasos b { transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease; }
@@ -502,13 +475,9 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
 @media screen and (prefers-reduced-motion: no-preference) and (max-width: 860px) {
   .js .credencial.entra { --desde-x: 28px; --desde-giro: 2deg; --giro: 0deg; animation: entrar-cred 0.7s var(--suave) 0.1s backwards; }
 }
-@media screen and (prefers-reduced-motion: no-preference) and (min-width: 1001px) {
-  .etapa.visto:nth-child(2) .etapa-num { animation-delay: 0.8s; }
-  .etapa.visto:nth-child(3) .etapa-num { animation-delay: 1.3s; }
-}
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .tarjeta { transition: transform 0.2s var(--suave), box-shadow 0.2s ease; }
-  .tarjeta:not(.etapa):hover { transform: translateY(-2px); }
+  .tarjeta:hover { transform: translateY(-2px); }
   .motivo .icono { transition: background-color 0.2s ease, color 0.2s ease; }
   .nav a::after { transition: transform 0.25s var(--suave); }
   .cta .boton::after { transition: transform 0.2s var(--suave); }
@@ -557,12 +526,11 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
 }
 
 /* En celular la credencial va justo debajo de los botones y de la línea que dice que es gratis y que corre en la red
-   de prueba, para que asome en la primera pantalla; "Ver cómo funciona" pasa debajo de ella. */
+   de prueba, para que asome apenas se baja. */
 @media (max-width: 560px) {
   .portada .contenedor { row-gap: 0; }
   .portada-texto { display: contents; }
   .portada .credencial { order: 1; margin: 26px 0 6px; }
-  .portada .ver-video { order: 2; margin-top: 14px; }
   /* El sello queda de su tamaño: estirado a todo el ancho parecía un campo de texto */
   .sello-portada { justify-self: start; }
 }
@@ -645,7 +613,7 @@ div.plegado > p { max-width: 52rem; }
 
 /* Por qué Stellar: tres motivos de una línea; los otros tres, plegados */
 .motivos .motivo p strong { color: var(--tinta); }
-.motivos + .plegable, .principios + .plegable, .etapas + .plegable { margin-top: 8px; }
+.motivos + .plegable, .principios + .plegable { margin-top: 8px; }
 
 /* Cómo está hecho: el diagrama y una línea */
 /* El diagrama ya trae aire arriba */
@@ -699,13 +667,6 @@ div.plegado > p { max-width: 52rem; }
   .tarjeta.motivo { padding: 14px 16px; gap: 12px; grid-template-columns: 36px 1fr; }
   .motivo .icono { width: 36px; height: 36px; border-radius: 10px; }
   .motivo .icono svg { width: 19px; height: 19px; }
-  .etapas { gap: 0; }
-  .etapa { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; row-gap: 4px; padding: 5px 0 22px 50px; background: none; border: 0; border-radius: 0; }
-  .etapa:last-child { padding-bottom: 6px; }
-  .etapa p { grid-column: 1 / -1; }
-  .etapa-num { top: 0; left: 0; width: 34px; height: 34px; font-size: 1rem; box-shadow: 0 0 0 4px var(--papel); }
-  .etapa::after { content: ""; position: absolute; left: 16px; top: 40px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--linea); }
-  .etapa:last-child::after { content: none; }
   .remate { padding: 16px 18px; gap: 6px; }
   .remate strong { font-size: 1.25rem; }
   .llamado { margin-top: 22px; padding: 18px; }
@@ -726,11 +687,9 @@ div.plegado > p { max-width: 52rem; }
 .sello-grande { font-size: 1.05rem; }
 .sello-grande img { height: 46px; }
 
-/* Portada: el enlace chico al video y la línea de confianza */
-.ver-video { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 10px; color: var(--acento-texto); font-weight: 600; text-decoration: none; }
-.ver-video svg { width: 26px; height: 26px; padding: 6px; border-radius: 50%; background: var(--acento-suave); flex: none; }
-.ver-video:hover span { text-decoration: underline; text-underline-offset: 4px; }
-.confianza { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; color: var(--tinta-2); font-size: 0.95rem; max-width: 34rem; }
+/* Portada: lo que hay que saber antes de probar, en dos renglones */
+.confianza { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 6px; color: var(--tinta-2); font-size: 0.95rem; max-width: 36rem; }
+.confianza li { display: flex; align-items: flex-start; gap: 8px; }
 .confianza svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--verde-chip); }
 
 /* Llamadas al pie de cada sección */
@@ -772,51 +731,8 @@ div.plegado > p { max-width: 52rem; }
   .corte-pasos > span { font-size: 0.88rem; }
 }
 
-/* No tenés que cambiar de plataforma: dos entradas que llegan a Rumbo, y lo que Rumbo resuelve */
-.sumar { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px 56px; align-items: center; }
-.sumar .encabezado { margin-bottom: 0; }
-.sumar-flujo { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); align-items: center; gap: 10px; }
-.sumar-entradas { display: grid; gap: 8px; justify-items: stretch; }
-.sumar-pieza { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 16px; background: var(--tarjeta); border: 1px solid var(--linea); font-weight: 600; line-height: 1.3; }
-.sumar-pieza svg { width: 22px; height: 22px; flex: none; color: var(--acento-texto); }
-.sumar-o { justify-self: center; color: var(--apagado); font-size: 0.9rem; font-weight: 600; }
-.sumar-linea { width: 100%; height: 40px; overflow: visible; }
-.sumar-linea path { fill: none; stroke: var(--acento); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.sumar-linea path:first-child { stroke-dasharray: 6 8; }
-/* La flecha acostada va entre las columnas; en una columna va otra parada, dibujada así (girar la acostada la
-   deformaba, porque se estira sin guardar la proporción) */
-.sumar-linea-v { display: none; }
-.sumar-rumbo { padding: 18px; border-radius: var(--radio); background: var(--tarjeta); border: 2px solid var(--acento); box-shadow: var(--sombra-alzada); }
-.sumar-marca { display: flex; align-items: center; gap: 8px; font: 800 1.25rem var(--display); letter-spacing: -0.02em; margin-bottom: 12px; }
-.sumar-marca svg { width: 28px; height: 28px; }
-.sumar-salidas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.sumar-salidas li { padding: 8px 10px; border-radius: 12px; background: var(--acento-suave); color: var(--tinta); font-weight: 600; font-size: 0.92rem; text-align: center; line-height: 1.25; }
-.sumar-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@keyframes correr-linea { to { stroke-dashoffset: -28; } }
-@keyframes prender { 0%, 100% { background: var(--acento-suave); } 12%, 30% { background: color-mix(in srgb, var(--acento) 34%, var(--tarjeta)); } }
-@media screen and (prefers-reduced-motion: no-preference) {
-  .sumar-flujo.visto .sumar-linea path:first-child { animation: correr-linea 0.9s linear infinite; }
-  .sumar-flujo.visto .sumar-salidas li { animation: prender 4.8s ease-in-out infinite; }
-  .sumar-flujo.visto .sumar-salidas li:nth-child(2) { animation-delay: 1.2s; }
-  .sumar-flujo.visto .sumar-salidas li:nth-child(3) { animation-delay: 2.4s; }
-  .sumar-flujo.visto .sumar-salidas li:nth-child(4) { animation-delay: 3.6s; }
-  .pausado .sumar-flujo * { animation-play-state: paused !important; }
-}
-@media (max-width: 860px) {
-  .sumar { grid-template-columns: minmax(0, 1fr); }
-  .sumar-flujo { grid-template-columns: minmax(0, 1fr); justify-items: stretch; max-width: 460px; }
-  .sumar-linea-h { display: none; }
-  .sumar-linea-v { display: block; width: 40px; height: 56px; justify-self: center; }
-}
-
 /* El informe se arma solo */
 .informe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr); gap: 32px 56px; align-items: center; }
-.informe-tarjetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.informe-tarjeta { padding: 18px 20px; display: grid; gap: 6px; align-content: start; }
-.informe-tarjeta h3 { margin: 4px 0 0; font-size: 1.1rem; }
-.informe-tarjeta .etiqueta { justify-self: start; }
-.pronto { margin-top: 14px; color: var(--tinta-2); }
-.pronto .etiqueta { margin-right: 4px; }
 .informe-texto .plegable { margin-top: 6px; }
 .informe-vivo { margin: 0; }
 .inf-hoja { position: relative; max-width: 440px; margin-inline: auto; padding: 22px; border-radius: 22px; background: var(--tarjeta); border: 1px solid var(--linea); box-shadow: var(--sombra); transform: rotate(1.5deg); }
@@ -846,57 +762,37 @@ div.plegado > p { max-width: 52rem; }
   .inf-hoja { transform: none; }
 }
 @media (max-width: 560px) {
-  .informe-tarjetas { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .inf-hoja { padding: 18px; }
 }
 
-/* Etiquetas: lo que viene pronto, y en amarillo lo que corre en la red de prueba o viene más adelante */
-.etiqueta-pronto { background: var(--acento-suave); color: var(--acento-chip); }
+/* Etiqueta en amarillo: lo que corre en la red de prueba */
 .etiqueta-diciembre { background: var(--amarillo-suave); color: var(--tinta); }
 
-/* Qué hace: cuatro tarjetas con su clip */
-.clips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.clip { padding: 10px 10px 16px; display: grid; gap: 12px; align-content: start; }
-.clip-marco { border-radius: 14px; overflow: hidden; background: #0b1626; aspect-ratio: 4 / 5; }
-.clip-marco video { display: block; width: 100%; height: 100%; object-fit: cover; }
-.clip h3 { margin: 0 6px; font-size: 1.05rem; line-height: 1.25; text-wrap: balance; }
-/* La votación va aparte, a lo ancho y sin clip: todavía no tiene su grabación */
-.voto { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; padding: 20px 22px; }
-.voto-icono { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--acento-suave); color: var(--acento-texto); }
-.voto-icono svg { width: 26px; height: 26px; }
-.voto h3 { margin: 6px 0 4px; font-size: 1.15rem; line-height: 1.25; }
-.voto p { margin: 0; max-width: 62rem; color: var(--tinta-2); }
+/* Qué hace: las dos cosas que dependen de haber ido, cada una con dos pantallas de la app, y debajo el canje repetido */
+.cosa { padding: 24px 24px 20px; display: flex; flex-direction: column; align-items: flex-start; }
+.cosa h3 { margin: 12px 0 8px; font-size: clamp(1.3rem, 2.1vw, 1.55rem); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.cels { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: auto 0 0; padding-top: 20px; }
+.cel { margin: 0; }
+.cel img { width: 100%; height: auto; border-radius: 22px; border: 5px solid #24344b; background: #24344b; }
+.cel figcaption { margin-top: 8px; text-align: center; font-size: 0.9rem; font-weight: 600; line-height: 1.3; color: var(--tinta); }
+.cosa .cosa-nota { margin-top: 14px; font-size: 0.9rem; color: var(--apagado); }
+.cosa-nota a { color: var(--acento-texto); font-weight: 600; }
+.una-vez { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 28px; margin-top: 16px; padding: 18px 24px; border-radius: var(--radio); background: var(--amarillo); color: var(--sobre-color); }
+.una-vez > p:first-child { flex: 1 1 24rem; font: 700 1.2rem/1.3 var(--display); letter-spacing: -0.01em; text-wrap: balance; }
+.una-vez-enlaces { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.una-vez .enlace { display: inline-flex; align-items: center; min-height: 44px; color: var(--sobre-color); text-underline-offset: 4px; }
+.una-vez .enlace:focus-visible { outline-color: var(--sobre-color); }
 @media (max-width: 560px) {
-  .voto { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 16px; }
-  .voto-icono { width: 40px; height: 40px; border-radius: 12px; }
-  .voto-icono svg { width: 22px; height: 22px; }
-}
-#hace .plegable { margin-top: 14px; }
-@media (max-width: 1000px) { .clips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) {
-  .clips { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 74%; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -16px; padding: 2px 16px 8px; scroll-padding-inline: 16px; }
-  .clips::-webkit-scrollbar { display: none; }
-  .clip { scroll-snap-align: start; }
+  .cosa { padding: 18px 16px 16px; }
+  .cels { gap: 10px; }
+  .cel img { border-width: 4px; border-radius: 18px; }
+  .una-vez { padding: 16px 16px 8px; }
+  .una-vez > p:first-child { font-size: 1.1rem; flex-basis: 100%; }
 }
 
 /* Cómo se paga: la etiqueta arriba del título */
 .cobros .motivo .etiqueta { margin-bottom: 6px; }
 .plegado-titulo { font-size: 1.15rem; }
-
-/* Lo que viene: siete promesas con su etiqueta; los pagos con plata de verdad, más anchos */
-.viene { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.viene-item { padding: 18px; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px 12px; align-content: start; align-items: center; }
-.viene-icono { grid-row: span 2; align-self: start; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--acento-suave); color: var(--acento-texto); }
-.viene-icono svg { width: 20px; height: 20px; }
-.viene-item .etiqueta { justify-self: start; }
-.viene-item h3 { margin: 0; font-size: 1.05rem; line-height: 1.2; }
-.viene-item p { grid-column: 2; margin: 0; font-size: 0.95rem; }
-.viene-destacado { grid-column: span 2; background: color-mix(in srgb, var(--amarillo) 14%, var(--tarjeta)); border-color: color-mix(in srgb, var(--amarillo) 70%, transparent); }
-:root[data-theme="dark"] .viene-destacado { background: color-mix(in srgb, var(--amarillo) 6%, var(--tarjeta)); }
-.viene-destacado .viene-icono { background: color-mix(in srgb, var(--amarillo) 40%, transparent); color: var(--tinta); }
-#viene .plegable { margin-top: 10px; }
-@media (max-width: 1140px) { .viene { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .viene { grid-template-columns: minmax(0, 1fr); } .viene-destacado { grid-column: auto; } }
 
 /* Hecho con Stellar: arriba lo que gana cada quien y la huella que se anota; abajo, lo técnico plegado */
 .seccion-stellar .contenedor { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 28px 56px; align-items: center; }
@@ -941,8 +837,9 @@ div.plegado > p { max-width: 52rem; }
 }
 @media (max-width: 700px) { .stellar-pliegues { grid-template-columns: minmax(0, 1fr); } }
 
-/* Para cualquier evento: seis tipos, cada uno con algo que se canjea */
+/* Para quién: tres tipos de evento, cada uno con algo que se entrega o se cuenta */
 #eventos .encabezado-centro p { margin-inline: auto; }
+#eventos .plegable { margin-top: 14px; }
 .eventos { list-style: none; margin: 0 auto; padding: 0; max-width: 960px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .evento { padding: 16px 18px; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 6px 14px; align-items: center; }
 .evento h3 { margin: 0; font-size: 1.05rem; line-height: 1.25; align-self: end; }
@@ -970,15 +867,15 @@ div.plegado > p { max-width: 52rem; }
 .franja-final { padding: clamp(48px, 7vw, 96px) 0; background: var(--acento-suave); border-top: 1px solid var(--linea); text-align: center; }
 .franja-final .contenedor { display: grid; justify-items: center; gap: 14px; }
 .franja-final h2 { font-size: clamp(2rem, 5vw, 3.6rem); }
-.final-lema { margin: 0; font: 800 clamp(1.2rem, 2vw, 1.3rem) var(--display); letter-spacing: -0.01em; color: var(--acento-texto); }
 .franja-final h2 em { font-style: normal; color: var(--acento-texto); }
-.franja-final .contenedor > p:not(.sello-stellar):not(.final-entrar):not(.final-lema) { color: var(--tinta-2); font-size: 1.1rem; }
+.franja-final .contenedor > p:not(.sello-stellar):not(.final-entrar) { color: var(--tinta-2); font-size: 1.1rem; }
 .franja-final .cta { margin-top: 8px; }
 .final-entrar { color: var(--tinta-2); }
 .final-entrar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--tinta); font-weight: 700; text-decoration-color: var(--acento-texto); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
 /* El pie, con el sello */
-.pie-marca { display: grid; gap: 10px; }
+.pie-marca { display: grid; gap: 10px; justify-items: start; }
+.pie-marca .marca { color: var(--tinta); }
 .pie .sello-stellar img { height: 26px; }
 
 /* La barra fija del celular: aparece después de la portada y se va al llegar a la franja final */
@@ -1012,24 +909,20 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 /* El equipo, compacto: el avatar al lado del nombre */
 .persona { grid-template-columns: 48px 1fr; column-gap: 14px; row-gap: 0; align-items: center; padding: 16px 20px; }
 .persona .avatar { grid-row: span 2; width: 48px; height: 48px; margin-bottom: 0; }
-.sumar-salidas li { display: flex; align-items: center; justify-content: center; min-height: 52px; }
 /* En una columna, el informe que se arma va justo debajo del título: primero se ve, después se lee */
 @media (max-width: 1000px) {
   .informe { row-gap: 18px; }
   .informe-texto { display: contents; }
   .informe .encabezado { order: 0; margin-bottom: 0; }
   .informe-vivo { order: 1; }
-  .informe-tarjetas { order: 2; }
-  .informe .pronto { order: 3; margin-top: 0; }
-  .informe-texto .plegable { order: 4; margin-top: -10px; }
+  .informe-texto .plegable { order: 2; margin-top: -10px; }
 }
-@media (max-width: 860px) { .sumar-flujo { justify-self: center; width: 100%; } }
 @media (max-height: 460px) {
   .nav { display: none; }
   .sello-portada { margin-bottom: 8px; }
   .portada h1 { margin-bottom: 10px; }
 }
-/* Al 200 % de zoom en una laptop (720x450, 640x360, 683x317) el botón "Creá tu evento" quedaba cortado abajo */
+/* Al 200 % de zoom en una laptop (720x450, 640x360, 683x317) el botón principal quedaba cortado abajo */
 @media (max-height: 460px) and (min-width: 561px) {
   .portada h1 { font-size: clamp(1.8rem, 3.4vw, 2.4rem); }
   .portada .bajada { margin-bottom: 14px; }
