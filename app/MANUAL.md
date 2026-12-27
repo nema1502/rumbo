@@ -601,7 +601,7 @@ La app corre en Vercel y la base es Postgres en Supabase, por el pooler en modo 
 `vercel.json` fija la región `pdx1` (Oregón), la misma de la base en Supabase (`us-west-2`), y el preset de Next.
 
 1. **El proyecto.** Crear el proyecto en Supabase y copiar la cadena del pooler en modo transacción (Connect, Transaction pooler) y el certificado de su autoridad (`RUMBO_PG_CA`). Generar la llave con `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"` y guardarla también en un gestor de contraseñas: si se pierde, las llaves de los QR y las cuentas guardadas no se recuperan.
-2. **Migrar.** Desde `app/`: `DATABASE_URL=<la cadena> RUMBO_PG_CA=<el .crt> pnpm db:migrate`. Aplica lo que falte, en orden, y se puede correr las veces que haga falta. Deja el acceso por fila prendido en todas las tablas y cerradas las funciones y las secuencias (las de hoy y las que vengan) para las llaves de la API: por la API pública de Supabase no se ve ni se ejecuta nada, y la app entra como dueña de las tablas. Antes de desplegar un cambio que trae una migración nueva, se migra primero.
+2. **Migrar.** Antes, una copia (abajo, "Copias de la base"). Desde `app/`: `DATABASE_URL=<la cadena> RUMBO_PG_CA=<el .crt> pnpm db:migrate`. Aplica lo que falte, en orden, y se puede correr las veces que haga falta. Deja el acceso por fila prendido en todas las tablas y cerradas las funciones y las secuencias (las de hoy y las que vengan) para las llaves de la API: por la API pública de Supabase no se ve ni se ejecuta nada, y la app entra como dueña de las tablas. Antes de desplegar un cambio que trae una migración nueva, se migra primero.
 3. **Desplegar.** En el proyecto de Vercel de la app, con la carpeta raíz en `app`, cargar las variables para producción y desplegar; o desde esta carpeta, con `pnpm dlx vercel deploy --prod` después de `pnpm build` (`.vercelignore` dice qué no viaja: la base local, los correos y `.env.local`; y deja viajar `deploy/testnet.json`). Como `package.json` fija la versión de pnpm en `packageManager`, la variable `ENABLE_EXPERIMENTAL_COREPACK=1` en Vercel hace que instale esa misma versión. Al levantar, cada instancia comprueba `DATABASE_URL` y `RUMBO_DATA_KEY` (`src/instrumentation.ts`): si falta algo, no arranca y el registro dice qué.
 
 **Cupo por evento (#135).** Con dos lugares, una entrada pública gratis y una paga pueden ocupar uno cada una; la tercera inscripción recibe `sold_out` (409). Cada contrato conserva además su tope. Las credenciales de equipo (oradores, voluntarios y demás tipos no públicos) van aparte. Las entradas públicas de quienes se inscriben en grupo sí cuentan. Cuentan las activas y las que ya pasaron por la puerta, incluso después de una baja. Una fila importada sin enviar, una firma pendiente y un rechazo definitivo no bloquean lugares. Una firma puede volver cuando ya se llenó el evento.
@@ -625,6 +625,29 @@ Sin cupo definido sigue valiendo el límite de cada contrato. Las pruebas aislad
 **Un límite conocido:** la clave del panel de cada evento (`organizer_keys.key`), los códigos de puesto (`station_codes.code`) y la clave de acceso de cada credencial (`pass_access.access_key`) se guardan en claro en la base (las sesiones de organizador, no: solo su huella). Quien lea la base (una copia de seguridad, la consola de Supabase) tiene con qué abrir cualquier panel, puesto o credencial. Guardarlas como huella (y comparar la huella) es un rediseño de esas tres tablas y de cómo se muestran las claves a quien organiza; queda anotado, no hecho.
 
 Para probar el motor de producción en esta máquina, sin Supabase: `pnpm db:local` levanta un Postgres local (PGlite servido por la red) y dice su `DATABASE_URL`; después, `pnpm db:migrate` y `pnpm dev` con `RUMBO_REPO=postgres`, esa `DATABASE_URL` y una `RUMBO_DATA_KEY`.
+
+### Copias de la base
+
+Una copia antes de cada migración y otra al cerrar cada evento. Si algo borra de más, la red no alcanza para rearmarlo: quién es cada persona y las claves de cada credencial viven solo en la base.
+
+`pnpm db:copia <archivo>` guarda los datos de las tablas de Rumbo, de una sola foto, en un archivo cifrado (AES-256-GCM). `pnpm db:restaurar <archivo>` comprueba que sirve: la carga en un Postgres vacío de tu máquina, al que le arma las tablas con las mismas migraciones. No acepta una base de afuera ni una con datos, y si algo falla no queda nada a medias. Los dos dicen cuántas filas son, y tiene que ser el mismo número. Ninguno escribe datos sin cifrar en el disco.
+
+La llave de las copias (`RUMBO_BACKUP_KEY`) es otra que la de la app: 32 bytes al azar en base64, que se generan una vez, como los de `RUMBO_DATA_KEY`, y se guardan en el gestor de contraseñas, lejos de los archivos. No va en `.env.local`. Con `read -rs` se la escribe a ciegas: no se ve ni queda en el historial (en Windows, en Git Bash).
+
+```bash
+read -rs RUMBO_BACKUP_KEY && export RUMBO_BACKUP_KEY
+read -rs DATABASE_URL && export DATABASE_URL    # la cadena de producción
+export RUMBO_PG_CA=./certs/supabase-root-2021.crt
+mkdir -p "$HOME/copias-rumbo" && chmod 700 "$HOME/copias-rumbo"
+pnpm db:copia "$HOME/copias-rumbo/2026-12-29.rumbo"
+unset DATABASE_URL
+
+# Para comprobarla, en otra terminal: pnpm db:local --datos memoria (al cerrarlo no queda nada). Y en esta:
+export RUMBO_RESTORE_URL=postgres://postgres@127.0.0.1:5433/postgres
+pnpm db:restaurar "$HOME/copias-rumbo/2026-12-29.rumbo"
+```
+
+La carpeta es una solo de tu usuario, fuera del repositorio y de lo que se sincroniza con la nube: el comando se fija y, si no, dice por qué. Aunque vaya cifrada, una copia lleva datos de personas: no se manda ni se adjunta. Lo que la app ya guardaba cifrado sigue cifrado con `RUMBO_DATA_KEY`, así que sin esa llave las cuentas y los QR de una copia no se recuperan.
 
 ## Lo que falta
 
