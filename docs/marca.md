@@ -56,6 +56,19 @@ Contraste WCAG en sRGB: (luminancia más alta + 0,05) / (más baja + 0,05), redo
 | Error: `alerta` / `alerta-suave` | #FFE5E1 de fondo (6,29) | #48232E de fondo (6,59) |
 | Neutro o deshabilitado: `tinta-2` / `linea` | 7,42 | 5,67 |
 
+### El color de cada evento
+
+Cada evento es una isla adentro de la brújula, y quien organiza le elige el color: techos, toldos y bandera. Son seis, y en `app/src/world/flat/palette.ts` están con su sombra, su luz y el fondo de la tapa. La punta de la aguja sigue siempre naranja. Ese color es adorno: qué es cada lugar lo dicen su dibujo y su nombre.
+
+| Color | Día | Noche |
+|---|---|---|
+| Naranja | #E8541E | #D6521F |
+| Verde | #12806C | #11786A |
+| Azul | #2D6CD2 | #2F69C4 |
+| Violeta | #7750D0 | #7450C4 |
+| Rosado | #D9467F | #CB4479 |
+| Amarillo | #F5C451 | #EAB63F |
+
 ### Puerta, proyección y papel
 
 - Escáner: el veredicto ocupa la pantalla, con ícono de 72 a 120 px y palabra de 2,6 a 5,5 rem en peso 800. No se atenúan el nombre ni las aclaraciones. En ambos temas, **entró** usa `puerta-listo` #065549 sobre `puerta-papel` #F7F2E8 (7,83) e invierte el par para el botón. **Ya entró** usa `puerta-tinta` #0F1C2E sobre `puerta-repetido` #F5C451 (10,52); **no corresponde**, papel sobre tinta (15,35). Equipo: tinta sobre naranja fijo (4,66).
