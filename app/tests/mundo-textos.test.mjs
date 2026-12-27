@@ -118,12 +118,12 @@ const LLENO = {
 };
 const CERRADA = { ...LLENO.vote, status: "closed", results: [{ label: "Agua clara", votes: 50 }, { label: "Sin filas", votes: 35 }] };
 
-function pared(lang, world, { template = "hackaton", idle = null } = {}) {
+function pared(lang, world, { template = "hackaton", idle = null, isFinished = world.ended } = {}) {
   const event = { slug: "x", name: "Hackatón Santa Cruz", startsAt: HOY, endsAt: null, timezone: "America/La_Paz", place: "Santa Cruz", venue: null };
   const enVivo = dictionaries[lang]["mundo.vivo.enVivo"];
-  const scene = { kind: "live", now: { world, served: [] }, clock: Date.parse(HOY), time: "14:17", intro: "", idle, status: world.ended ? null : enVivo, notice: null, controls: null };
+  const scene = { kind: "live", isFinished, now: { world, served: [] }, clock: Date.parse(HOY), time: "14:17", intro: "", idle, status: world.ended ? null : enVivo, notice: null, controls: null };
   const island = { template, look: defaultLook(template), places: TEMPLATE_WORLDS[template].places, options: DEFAULT_OPTIONS };
-  return loQueSeVe(dibujar(LiveIsland, { event, capacity: 200, island, scene, isWall: true, invite: null, onSettled: nada }, lang), world.ended);
+  return loQueSeVe(dibujar(LiveIsland, { event, capacity: 200, island, scene, isWall: true, invite: null, onSettled: nada }, lang), isFinished);
 }
 
 /** Lo que guardan las hojas de estilo: un cartel sin número, el nombre del de la fuente y, al terminar, los nombres de todos. */
@@ -157,6 +157,10 @@ test("al terminar se dice cuánta gente vino, cuánto pagó el auspicio y quién
   assert.match(dice, /pagó el auspicio.*ganó.*ganó el sorteo/);
   const solo = pared("es", { ...final, sponsor: null, vote: null, raffle: null });
   assert.doesNotMatch(solo, /auspicio|sorteo|ganó/);
+  // El día repetido de un evento que sigue andando también cierra con su foto, sin decir que terminó.
+  const sigue = aLaVista(pared("es", { ...LLENO, vote: CERRADA }, { isFinished: true })).join(" ");
+  assert.match(sigue, /150 adentro.*pagó el auspicio/);
+  assert.doesNotMatch(sigue, /vinieron|terminó/);
 });
 
 test("el resultado de una votación lleva un código para comprobarlo desde el celular", () => {

@@ -19,10 +19,11 @@ body:has(.publish) .cabecera { background: none; border: 0; }
   background: radial-gradient(closest-side, color-mix(in srgb, var(--papel) 82%, transparent) 40%, transparent);
 }
 .publish header p { font-weight: 650; font-size: 1.1rem; }
+.publish header .marca-viva { margin-bottom: 16px; }
 .publish header p + h1 { margin-top: 6px; }
 .publish h1 { font-size: clamp(2.7rem, 7.2vw, 6.4rem); line-height: 0.98; letter-spacing: -0.045em; text-wrap: balance; }
 .publish h1:focus { outline: none; }
-.publish h1 + p { margin-top: 12px; color: var(--tinta-2); }
+.publish h1 + p { margin-top: 12px; }
 
 .publish footer { gap: 14px; width: min(420px, 100%); }
 .publish-go {
@@ -64,7 +65,7 @@ body:has(.publish) .cabecera { background: none; border: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .publish h1 { animation: publish-land 0.7s var(--spring); }
-  .publish-lights [data-state="ahora"] svg { animation: publish-beat 0.8s ease-in-out infinite alternate; }
+  .publish[data-open] .publish-lights [data-state="ahora"] svg { animation: publish-beat 0.8s ease-in-out infinite alternate; }
   .publish-lights [data-state="lista"] { animation: publish-lit 0.5s var(--spring); }
   .publish[data-open] .publish-go { animation: publish-land 0.6s 0.5s var(--spring) backwards; }
 }

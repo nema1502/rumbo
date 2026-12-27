@@ -61,6 +61,7 @@ export function useLiveNow({ slug, live: { state, connection }, manages, languag
 
   return {
     kind: "live",
+    isFinished: world.ended,
     now,
     clock: Date.parse(generatedAt),
     time,

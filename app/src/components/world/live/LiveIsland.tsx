@@ -43,7 +43,7 @@ interface LiveIslandProps {
 export function LiveIsland({ event, capacity, island, scene, isWall, invite, onSettled }: LiveIslandProps) {
   const t = useT();
   const lang = useLang();
-  const { kind, now, clock, time, intro, idle, status, notice, controls } = scene;
+  const { kind, isFinished, now, clock, time, intro, idle, status, notice, controls } = scene;
   const { world, served } = now;
   /** Lo que la isla ya mostró: los números de al lado esperan a la persona que los hace subir. */
   const [shown, setShown] = useState(world);
@@ -55,7 +55,7 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
   const names = useMemo(() => (meal ? { food: meal } : undefined), [meal]);
 
   const isStill = Boolean(notice);
-  const isOver = world.ended && !isStill;
+  const isOver = isFinished && !isStill;
   const { tape, say } = useTape(intro);
   const [closeUp, setCloseUp] = useState<PlaceId | null>(null);
   const [winner, setWinner] = useForAWhile<number>(WINNER_MS);
@@ -63,7 +63,7 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
   const winnerNow = winner !== null && world.raffle?.winner === winner ? winner : null;
   const tell = (news: WorldNews) => {
     // Con el final a la vista ya está todo dicho.
-    if (world.ended) return;
+    if (isOver) return;
     if (news.kind === "raffleWinner") setWinner(news.pass);
     say(lineFor(news, { t, lang, template: island.template, registered: world.registered, sponsor: world.sponsor }));
   };

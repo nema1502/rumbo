@@ -4,6 +4,7 @@
 // siguen preparando mientras tanto, sin frenar nada. Cómo se piden los pasos está en usePublicar.ts.
 import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
+import { DancingMark } from "@/components/marca/DancingMark.tsx";
 import { useFreeFrame } from "@/components/world/build/useFreeFrame.ts";
 import { useT } from "@/i18n/client.tsx";
 import type { PublishProgress } from "@/server/kit/publicar.ts";
@@ -60,6 +61,8 @@ export function Publicando({ slug, initial, autoStart, event }: PublicandoProps)
   return (
     <section className="publish" data-light={light} data-page-light={light} data-open={published || undefined}>
       <header>
+        {/* Baila mientras se prepara la inscripción, y se planta cuando abre (docs/marca.md). */}
+        {empezado && !(problema && !published) && <DancingMark dancing={!published && corriendo} size={60} />}
         <p data-dato>{name}</p>
         <h1 ref={titulo} tabIndex={-1}>
           {t(`kit.publicando.${estado}`)}

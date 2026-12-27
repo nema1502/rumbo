@@ -44,6 +44,7 @@ export function useReplayedDay({ replay, isOn, isReady, timezone, theme, isRunni
   const time = formatDate(lang, new Date(clock).toISOString(), timezone, isOneDay ? HOUR : { weekday: "short", ...HOUR });
   return {
     kind: "day",
+    isFinished: player.isOver || now.world.ended,
     now,
     clock,
     time,

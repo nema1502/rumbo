@@ -65,7 +65,7 @@ export function ChooseEvent({ title, kept, without, onChoose }: ChooseEventProps
   );
 }
 
-/** El aro y su aguja, que es la marca de Rumbo. Hacia dónde apunta lo dice la hoja de estilos, según qué isla se señala. */
+/** La brújula. Hacia dónde apunta la aguja lo dice la hoja de estilos, según qué isla se señala. */
 function Needle() {
   return (
     <svg className="choose-compass" viewBox="-100 -100 200 200" aria-hidden="true">

@@ -6,6 +6,8 @@ import type { ReplayFrame } from "@/world/replay.ts";
 
 export interface Scene {
   kind: "live" | "day";
+  /** Ya está todo contado: el evento terminó, o la línea del día llegó al final. Ahí va cómo salió. */
+  isFinished: boolean;
   /** Los totales y los canjes de ese momento. */
   now: ReplayFrame;
   /** Qué hora era, en milisegundos: mueve la luz del día. */
