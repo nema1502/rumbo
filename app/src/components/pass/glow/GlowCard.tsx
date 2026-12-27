@@ -4,7 +4,7 @@
 // carga lo que hace falta para eso.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Person } from "@/components/aura/Person.tsx";
-import { eventColors } from "@/components/aura/Scene.tsx";
+import { eventColors } from "@/components/aura/event-colors.ts";
 import { useT } from "@/i18n/client.tsx";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import type { OptionalPlaceId, WorldLook } from "@/world/types.ts";

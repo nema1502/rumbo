@@ -9,7 +9,7 @@ const SKY = { x: -900, y: -700, width: 1800, height: 1400 };
 /** El resplandor, en aros, como la espuma alrededor de la isla. */
 const HALOS = [150, 96, 54] as const;
 /** De noche y en el espacio. Siempre las mismas, y ninguna abajo, que es donde se escribe. */
-const STARS = "M-96-160h.1M-40-176h.1M36-158h.1M92-174h.1M214-92h.1M-214-92h.1M-216 84h.1M214 96h.1M-128-200h.1M12-202h.1";
+const STARS = "M-96-160h.1M-40-176h.1M36-158h.1M92-174h.1M214-92h.1M-214-92h.1M-216 84h.1M214 96h.1M12-202h.1";
 
 export function HourSky({ look, hour }: { look: WorldLook; hour: number }) {
   const { x, y, isMoon } = starAt(hour);

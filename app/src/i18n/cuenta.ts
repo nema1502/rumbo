@@ -79,7 +79,6 @@ export const cuenta = {
     "perdido.cuenta": "Buscarla en mi cuenta",
     "perdido.sinSenal": "Sin señal",
 
-    "cuenta.credenciales.ver": "Ver mi credencial",
     "cuenta.faltan": "Puede faltar alguno",
     "cuenta.credenciales.sinRespuesta": "Ahora no pudimos confirmar tu correo. Por eso ves solo las credenciales que sacaste con esta cuenta. Recargá la página en un rato.",
     "cuenta.credenciales.sinCorreo": "Tu cuenta no tiene un correo confirmado. Por eso ves solo las credenciales que sacaste con ella. Para ver las de tu correo, entrá con Google o con ese correo.",
@@ -173,7 +172,6 @@ export const cuenta = {
     "perdido.cuenta": "Find it in my account",
     "perdido.sinSenal": "No signal",
 
-    "cuenta.credenciales.ver": "See my pass",
     "cuenta.faltan": "Some may be missing",
     "cuenta.credenciales.sinRespuesta": "We could not confirm your email right now, so you only see the passes you got with this account. Reload the page in a while.",
     "cuenta.credenciales.sinCorreo": "Your account has no confirmed email, so you only see the passes you got with it. To see the ones for your email, sign in with Google or with that email.",

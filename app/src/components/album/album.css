@@ -33,7 +33,7 @@
 .hour-sky[data-world="orbit"] .hour-stars { opacity: 0.85; }
 .hour-sky[data-world="orbit"]:is([data-part="day"], [data-part="dawn"]) { --sky: #1b2f63; --halo-1: #26407f; --halo-2: #3a5aa3; --halo-3: #6c8ed0; --star: #fff3cf; }
 .hour-sky[data-world="orbit"][data-part="dusk"] { --sky: #2c2253; --halo-1: #4d2f69; --halo-2: #8a4068; --halo-3: #d8694f; }
-.hour-sky[data-world="orbit"][data-part="night"] { --sky: #0a1428; --halo-1: #101f3f; --halo-2: #172a54; --halo-3: #22386a; }
+.hour-sky[data-world="orbit"][data-part="night"] { --sky: #111f45; --halo-1: #162852; --halo-2: #1d3363; --halo-3: #294279; }
 
 /* ---------- La tapa ---------- */
 
