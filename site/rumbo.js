@@ -1,5 +1,6 @@
 // Idioma y tema de la página. El castellano vive en el HTML; acá está el inglés.
 // Elegir: ?lang=en o ?lang=es, ?theme=dark o ?theme=light; lo elegido se recuerda en el navegador.
+// El idioma va además en una cookie, para que la app abra en el mismo.
 
 // Los pasos de "La idea en 30 segundos" se resaltan siguiendo la animación: cada uno desde su segundo,
 // y ninguno antes de PASOS_DEMO[0] ni después de FIN_DEMO. Si el video cambia, se ajusta acá.
@@ -23,6 +24,7 @@ const EN = {
   "nav.idioma": "ES",
   "nav.github": "GitHub",
   "nav.entrar": "Sign in",
+  "nav.cuenta": "My account",
 
   "aria.inicio": "Rumbo, home",
   "aria.tema": "Switch theme",
@@ -39,6 +41,8 @@ const EN = {
 
   "sello.hecho": "Built on",
   "etiqueta.anda": "Live now",
+  "etiqueta.nuevo": "New",
+  "etiqueta.prueba": "On testnet",
   "etiqueta.parte": "Partly live",
   "etiqueta.pronto": "Coming soon",
   "etiqueta.diciembre": "Coming later",
@@ -49,9 +53,9 @@ const EN = {
   "ver.ruta": "See the full roadmap",
 
   "portada.titulo": "Your whole event <em>in one QR&nbsp;code</em>.",
-  "portada.bajada": "Register people for free or bring your guest list. Event day and the report, sorted.",
+  "portada.bajada": "Rumbo runs the door, the redemptions and the report for community events someone else pays for. Keep inviting on the platform you already use.",
   "portada.ver": "See how it works",
-  "portada.confianza": "Signing up is free. The first version already works, in test mode.",
+  "portada.confianza": "Signing up is free. It runs on Stellar, on the test network today.",
 
   "cred.evento": "Community hackathon",
   "cred.tipo": "General admission",
@@ -88,7 +92,7 @@ const EN = {
 
   "sumar.ante": "With what you already use",
   "sumar.titulo": "You do not have to switch platforms.",
-  "sumar.linea": "Stay on your platform and bring your list, or register people for free here.",
+  "sumar.linea": "Bring your list, or register people for free here.",
   "sumar.lista": "Your guest list",
   "sumar.o": "or",
   "sumar.gratis": "Free sign-up on Rumbo",
@@ -98,7 +102,7 @@ const EN = {
   "sumar.s4": "Reports",
   "eventos.ante": "For any event",
   "eventos.titulo": "Set your event's course.",
-  "eventos.linea": "A hackathon, a fair or a festival: the same pass, the same door.",
+  "eventos.linea": "The same pass, the same door.",
   "eventos.e1": "Hackathons",
   "eventos.e1c": "Saturday lunch",
   "eventos.e2": "Meetups and chapters",
@@ -115,20 +119,19 @@ const EN = {
 
   "informe.ante": "Reports",
   "informe.titulo": "The report builds itself.",
-  "informe.linea": "Picture having to report on your event: it is already counted.",
+  "informe.linea": "When you report, it is already counted.",
   "informe.a.t": "For sponsors",
   "informe.a.p": "How many checked in and used their benefit, with no names.",
   "informe.b.t": "For Stellar ambassadors",
-  "informe.b.p": "Today: the verified count and the minimum of twenty, from your assistant. The report in the dashboard, coming soon.",
-  "informe.pronto": "The event wrap-up, in Word to edit and send.",
+  "informe.b.p": "Today: the minimum of twenty verified, from your assistant. In the dashboard, coming soon.",
   "inf.titulo": "Event report",
-  "inf.evento": "Chapter meetup, November",
+  "inf.evento": "Chapter meetup",
   "inf.f1": "Registered",
   "inf.f2": "Checked in, verified",
   "inf.f3": "Lunches redeemed",
   "inf.f4": "Sponsor's coffee",
   "inf.s1": "Twenty or more verified attendees",
-  "inf.s2": "Row ready for the chapter spreadsheet",
+  "inf.s2": "No names or emails",
   "capitulos.bajada": "The Stellar Ambassador Program counts an event when it has at least twenty verified attendees. Rumbo gets that count ready, and anyone can check it.",
   "capitulos.a.t": "Twenty, verified",
   "capitulos.a.p": "Every entry is recorded on Stellar, and the count adds itself up: attendees only, no speakers or organizers.",
@@ -144,6 +147,8 @@ const EN = {
   "hace.c2": "The door, from a phone and with no signal.",
   "hace.c3": "Each redemption, only once.",
   "hace.c4": "The dashboard, live.",
+  "hace.voto.t": "A secret vote for people who checked in.",
+  "hace.voto.p": "You open it from the dashboard. Only people who came through the door can vote, once each. Nobody can tell who voted for what, not even Rumbo, and anyone can check the count on Stellar. With few people, anonymity is weaker.",
   "hace.mas": "See what it does for each person and each event",
   "como.bajada": "Today a community event takes six tools and a spreadsheet, and in many countries you cannot charge for tickets.",
   "problema.h1": "Registration",
@@ -166,7 +171,7 @@ const EN = {
   "como.r1.a": "Create the event and publish the page, with free or paid registration.",
   "como.r1.b": "Get paid in digital dollars (USDC); the bank QR code comes next. The money arrives already split (on testnet, to a sample organizer account).",
   "como.r1.c": "Print the passes (as SVG) or leave them on each phone.",
-  "como.r1.d": "Watch the live dashboard and send each sponsor their report.",
+  "como.r1.d": "Watch the live dashboard, open a vote and send each sponsor their report.",
   "como.r1.e": "If your event is free, Rumbo is free. If you charge, the fee is written into your event's contract, for anyone to read, and stays the same to the end.",
   "como.r2.n": "If you attend",
   "como.r2.l": "No new password, and your pass on your phone.",
@@ -186,20 +191,20 @@ const EN = {
   "como.r4.c": "Get the report with what was actually delivered.",
   "casos.titulo": "For a meetup of twenty or a hackathon of three hundred.",
   "casos.c1.t": "A hackathon",
-  "casos.c1.p": "Team sign-up, and each day's breakfasts, lunches and dinners with their own redemption. Passes for mentors and judges. A draw among the people who checked in, with a list anyone can check; the prize will land on the winner's pass.",
+  "casos.c1.p": "Team sign-up, and each day's breakfasts, lunches and dinners with their own redemption. Passes for mentors and judges. A draw among the people who checked in, with a list anyone can check and the prize on the winner's pass, and a vote for the audience award.",
   "casos.c2.t": "A meetup",
   "casos.c2.p": "A meetup or a DevFest: a free list, confirmation on screen and check-in at the door. Snacks and merch redeemed once, and a verifiable list of the people who actually showed up, for the draw.",
   "casos.c3.t": "A conference",
   "casos.c3.p": "A conference or a congress: several ticket types, free or paid, redemptions with a cap (40 workshop kits), booths that collect contacts with each person's permission, and a report for every sponsor.",
   "casos.c4.t": "A community",
-  "casos.c4.p": "Today the home page lists the events. Later, a community with a calendar: every event of a GDG, a chapter or a university on one page, with the people who already came and their attendance history.",
+  "casos.c4.p": "Today there is <a href=\"/eventos\">a page with the published events</a>. Later, a community with a calendar: every event of a GDG, a chapter or a university on one page, with the people who already came and their attendance history.",
 
   "pagos.ante": "How people pay",
   "pagos.titulo": "Signing up is free. Charging, if you want.",
   "pagos.g.t": "Free means free",
   "pagos.g.p": "If your event is free, so is Rumbo.",
   "pagos.c.t": "If you charge",
-  "pagos.c.p": "The money arrives already split.",
+  "pagos.c.p": "In USDC, and it arrives already split.",
   "pagos.m.t": "With your bank's QR code",
   "pagos.m.p": "Pay in bolivianos.",
   "paga.ver": "See who pays and how",
@@ -220,7 +225,7 @@ const EN = {
   "paga.f6": "Community networks",
   "paga.f7": "Apps, per use",
   "paga.f8": "Small communities, free",
-  "paga.bajada": "Free events are free, and that is how people arrive. The fee appears when money changes hands, and sponsors pay to know what happened with what they put in.",
+  "paga.bajada": "Free events are free, and that is how people arrive. The fee appears when money changes hands, and the plan is for sponsors to pay to know what happened with what they put in.",
   "paga.c1.t": "If you sell tickets",
   "paga.c1.p": "A fee per paid ticket, written into the event's contract. It is charged in the same operation: nobody holds the money in between.",
   "paga.c8.t": "If you sell merch or workshops",
@@ -237,7 +242,7 @@ const EN = {
   "paga.c5.p": "Per use, later on, when they create events at volume through the API, paying cents in USDC. For your own events, the API and the MCP server are free.",
   "paga.c6.t": "Small communities",
   "paga.c6.p": "Free, with a cap on people per event that is set with the first communities. That is how every community starts, and how the word gets around.",
-  "paga.nota": "Prices are set with the first communities that use it, not before.",
+  "paga.nota": "Nobody pays anything today: it all runs on the test network. Prices will be set with the first communities that use it.",
   "llamado.p": "Organizing an event in 2027? We want to build it with you.",
   "llamado.boton": "Tell us on GitHub",
 
@@ -245,15 +250,14 @@ const EN = {
   "viene.titulo": "The roadmap, out in the open.",
   "viene.v1.t": "The event wrap-up, in Word",
   "viene.v2.t": "Your bank's QR code",
-  "viene.v3.t": "Social media challenges, checked by&nbsp;QR",
+  "viene.v3.t": "The pass, by&nbsp;email",
   "viene.v4.t": "Big doors, no queue",
   "viene.v5.t": "Payments with real money",
-  "viene.v5.p": "Get paid from any country, with the money already split.",
   "viene.v6.t": "Booths that sell with the same QR&nbsp;code",
   "viene.v7.t": "Gifts, each with its own QR code",
   "crece.porque": "Communities bring sponsors, paid events bring networks, and networks bring the platforms that want to build on top.",
-  "crece.e1.tag": "First",
-  "crece.e1.t": "One community",
+  "crece.e1.tag": "Live now",
+  "crece.e1.t": "What one community uses",
   "crece.e2.tag": "Then",
   "crece.e2.t": "Events that charge",
   "crece.e3.tag": "Later",
@@ -264,9 +268,9 @@ const EN = {
   "crece.e1.d": "Check-in and redemptions with an offline scanner",
   "crece.e1.e": "Organizer dashboard and sponsor report",
   "crece.e1.f": "An MCP server: the event is set up from your assistant, in plain words",
+  "crece.e1.g": "A secret vote for the people who checked in",
   "crece.e2.a": "Protected payment with automatic refund",
   "crece.e2.b": "The pass by email, then webhooks and Telegram notices",
-  "crece.e2.c": "The prize from a draw landing on the winner's pass",
   "crece.e2.d": "Sign-in with a passkey (your phone's fingerprint)",
   "crece.e2.e": "Passes in Apple and Google Wallet",
   "crece.e3.a": "Bank QR payments in bolivianos",
@@ -274,15 +278,15 @@ const EN = {
   "crece.e3.c": "Pay-per-use API",
   "crece.e3.d": "Payments to speakers",
   "crece.e3.e": "Licenses for community networks",
-  "crece.alojado": "Developers at a GDG or a WTM chapter learn Stellar by adapting their own event's system. The hosted service will be the convenient part: event setup, emails, real time, payments and reports.",
+  "crece.alojado": "Developers can learn Stellar by adapting their own event's system. The hosted service will be the convenient part: event setup, emails, real time, payments and reports.",
   "crece.remate.t": "Open core, hosted service.",
   "crece.remate.p": "People learn Stellar by adapting the code, and Rumbo will charge for the hosted service.",
 
   "stellar.titulo": "Every ticket leaves its mark.",
-  "stellar.linea": "Every ticket, redemption and sale is recorded on Stellar: nobody can erase it or count it twice.",
+  "stellar.linea": "Every ticket, redemption and sale goes on Stellar once, for anyone to check.",
   "stellar.g1": "Sponsors see what was really handed out.",
   "stellar.g2": "Attendees sign in with Google or their email.",
-  "stellar.g3": "Organizers will get paid from any country.",
+  "stellar.g3": "Organizers get paid in USDC, already split.",
   "huella.titulo": "Recorded on Stellar",
   "huella.f1": "Ticket 37",
   "huella.e1": "checked in",
@@ -292,20 +296,20 @@ const EN = {
   "huella.e3": "sold",
   "huella.f4": "Lunch, again",
   "huella.e4": "already redeemed",
-  "huella.pie": "No names or emails, just the number. Each one, for a fraction of a cent.",
-  "stellar.estado": "First version, in test mode. The code is open.",
+  "huella.pie": "No names or emails.",
+  "stellar.estado": "On the test network today.",
   "stellar.ver": "Why Stellar",
   "stellar.bajada": "For counting lunches a spreadsheet would do. This is what Stellar adds.",
-  "stellar.v1": "<strong>Get paid from any country,</strong> with the fee split off in the same operation.",
-  "stellar.v2": "<strong>Single-use vouchers,</strong> with each pass redemption recorded on the ledger, not in a spreadsheet.",
-  "stellar.v3": "<strong>An account that lasts</strong> for the next event, no XLM needed.",
-  "stellar.m2.t": "Protected payments, coming next",
-  "stellar.m2.p": "The ticket will stay in a contract until the event happens. If it is cancelled, refunds go out on their own.",
-  "stellar.m5.t": "Payments to speakers and volunteers, later",
-  "stellar.m5.p": "They will go out to any country, in one click. No bank accounts in between and no wire fees.",
-  "stellar.m6.t": "An API other apps will pay per use",
-  "stellar.m6.p": "Later on, other platforms and agents will create events, passes and vouchers at volume, paying cents in USDC through x402. For your own events, the API and the MCP server are free.",
-  "stellar.nota": "On the test network the voucher is not money, but the lunch is real. The booth-route prize is the exception: that redemption lives in the database, not on the ledger.",
+  "stellar.v1": "<strong>Each event has its own contracts,</strong> one per ticket type, with the price, the capacity and the fee fixed from the start.",
+  "stellar.v2": "<strong>Tickets in USDC, split in the same operation:</strong> the organizer's share and the fee. The contract never keeps the money.",
+  "stellar.v3": "<strong>Check in and redeem, only once:</strong> the contract rejects the second try, even if two people scan at the same time.",
+  "stellar.m2.t": "Anyone can check it",
+  "stellar.m2.p": "Check-ins and redemptions can be read on the network, with accounts and no names. There is no need to ask Rumbo for anything.",
+  "stellar.m5.t": "A secret vote",
+  "stellar.m5.p": "Each vote travels with a zero-knowledge proof. The contract checks that it comes from someone who checked in and has not voted yet, without knowing who.",
+  "stellar.m6.t": "An account that lasts",
+  "stellar.m6.p": "It is created when you sign in with Google or your email, and it works for the next event. Rumbo pays the network fees.",
+  "stellar.nota": "Today it runs on the test network, with test USDC. The booth-route prize is the exception: that redemption lives in the database, not on the ledger.",
 
   "hecho.ver": "How it is built",
   "arq.n1": "The person",
@@ -329,14 +333,14 @@ const EN = {
   "arq.l2": "The app builds the event page, the pass and the dashboard, in Spanish and English.",
   "arq.l3": "The contract on Stellar charges and splits in one operation, and marks the check-in and each redemption once. There are no names or emails inside.",
   "arq.l4": "The volunteer's scanner validates the QR offline and syncs later. The organizer receives the money right away (on testnet, to a sample organizer account) and the sponsor sees the redemptions.",
-  "hecho.linea": "A Soroban contract and a Next.js app on Supabase. <a href=\"https://github.com/nema1502/rumbo/blob/main/docs/stack.md\" rel=\"noopener\">The stack, piece by piece</a> (in Spanish).",
-  "hecho.bajada": "What guarantees that a voucher is used once and that the money arrives split lives in a contract on Stellar. Everything else is an app anyone opens from their phone.",
+  "hecho.linea": "Soroban contracts and a Next.js app on Supabase. <a href=\"https://github.com/nema1502/rumbo/blob/main/docs/stack.md\" rel=\"noopener\">The stack, piece by piece</a> (in Spanish).",
+  "hecho.bajada": "Contracts on Stellar guarantee that a voucher is used once, that the money arrives split and that a vote counts without saying whose it is. Everything else is an app anyone opens from their phone.",
   "hecho.d1.t": "What it is made of",
-  "hecho.d1.p": "A Soroban contract, a Next.js app with Supabase underneath, accounts of your own when you sign in with Google or email, with sponsored fees, and a scanner that works offline.",
+  "hecho.d1.p": "Soroban contracts, a Next.js app with Supabase underneath, accounts of your own when you sign in with Google or email, and a scanner that works offline.",
   "hecho.d2.t": "Nobody needs XLM",
   "hecho.d2.p": "Rumbo sponsors the network fees. People sign in with Google or with their email and never see anything technical.",
-  "hecho.d3.t": "There is already a seed",
-  "hecho.d3.p": "The contract starts from an event pass written in September 2026 for Stellar Elite Bolivia, with nine tests and a run on the test network.",
+  "hecho.d3.t": "The vote, in two steps",
+  "hecho.d3.p": "First you sign up with your account, and the voting contract checks that you came in. Then your phone builds a zero-knowledge proof (Groth16) and the vote goes out without your account and without your name.",
 
   "abierto.ver": "Open and connected",
   "abierto.c1": "API",
@@ -347,7 +351,7 @@ const EN = {
   "abierto.c6": "Open source",
   "abierto.linea": "Connecting is free for your own events, and the data is yours.",
   "abierto.m1.t": "API, and webhooks next",
-  "abierto.m1.p": "Sign people up and read check-ins and redemptions from your own system; to create events, the MCP server. Free for your own events; platforms that create events at volume will pay per use.",
+  "abierto.m1.p": "Load your list and read check-ins and redemptions from your own system, with your event's key; to create events, the MCP server. Free for your own events; platforms that create events at volume will pay per use.",
   "abierto.m2.t": "An MCP server",
   "abierto.m2.p": "The assistant you already use sets up the event, loads the list and reads you the numbers and the report, with the same tools the app uses.",
   "abierto.m3.t": "Import and export",
@@ -355,9 +359,9 @@ const EN = {
   "abierto.m4.t": "Notices where people are",
   "abierto.m4.p": "The pass, the reminders and last-minute changes will arrive by email, in the calendar and on Telegram; today the link stays on screen and, when a list is imported, comes down as a CSV.",
   "abierto.m5.t": "A verifiable list for the draw",
-  "abierto.m5.p": "The list of the people who actually came is frozen with a fingerprint anyone can recompute, and the draw runs over it; the prize will land on the winner's pass.",
+  "abierto.m5.p": "The list of the people who actually came is frozen with a fingerprint anyone can recompute. The draw runs elsewhere, over that list, and the prize lands on the winner's pass.",
   "abierto.m6.t": "Open source under MIT",
-  "abierto.m6.p": "The contract, the scanner and the event template are on GitHub. Any community can run them, adapt them and learn Stellar with its own event.",
+  "abierto.m6.p": "The contracts, the scanner and the event template are on GitHub. Any community can run them, adapt them and learn Stellar with its own event.",
 
   "equipo.titulo": "The team",
   "equipo.n1.rol": "Product and smart contracts",
@@ -379,11 +383,12 @@ const EN = {
 
   "final.lema": "Set your event's course.",
   "final.titulo": "Your next event, <em>in one QR&nbsp;code</em>.",
-  "final.linea": "Signing up is free. Set up in two minutes.",
+  "final.linea": "Signing up is free. You start from a template.",
   "final.entrar": "Already have an event?",
   "final.entrarLink": "Sign in as an organizer",
 
   "pie.hecho": "From Bolivia. Open source, under the MIT license.",
+  "pie.eventos": "Events",
   "pie.stellar": "Why Stellar",
   "pie.ruta": "Roadmap",
   "pie.codigo": "Code",
@@ -392,9 +397,18 @@ const EN = {
   "pie.idioma": "Español",
 };
 
-const ES = {};
+// Lo que no está escrito en el HTML: el botón de entrar cuando la persona ya tiene la sesión abierta.
+const ES = { "nav.cuenta": "Mi cuenta" };
 const ES_ARIA = {};
-const APP = "https://rumbo-eventos-app.vercel.app";
+
+// Una cookie por su nombre, o null. La página y la app viven en el mismo dominio y comparten dos: rumbo.lang (el
+// idioma) y, en la portada, rumbo.cuenta (vale 1 con la sesión abierta; no dice de quién es ni da acceso a nada).
+function cookie(nombre) {
+  try {
+    const par = document.cookie.split("; ").find((c) => c.startsWith(nombre + "="));
+    return par ? par.slice(nombre.length + 1) : null;
+  } catch { return null; }
+}
 
 function guardarCastellano() {
   for (const el of document.querySelectorAll("[data-i18n]")) ES[el.getAttribute("data-i18n")] = el.innerHTML;
@@ -419,17 +433,8 @@ function aplicarIdioma(lang) {
   document.title = lang === "en" ? "Rumbo: your whole event in one QR code" : "Rumbo: tu evento entero en un QR";
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.setAttribute("content", lang === "en"
-    ? "For any community event: register people for free or bring your guest list. The QR pass, the door, redemptions and the report, sorted. Built on Stellar."
-    : "Para cualquier evento de comunidad: inscribí gratis o traé tu lista de inscriptos. La credencial con QR, la puerta, los canjes y el informe, resueltos. Hecho con Stellar.");
-
-  // Quien llega a la app desde la landing en inglés, la ve en inglés.
-  for (const a of document.querySelectorAll(`a[href^="${APP}"]`)) {
-    try {
-      const u = new URL(a.href);
-      u.searchParams.set("lang", lang);
-      a.href = u.toString();
-    } catch { /* enlace raro: queda como está */ }
-  }
+    ? "Rumbo runs the door, the redemptions and the report for community events that someone else pays for. Signing up is free. It runs on Stellar, on the test network today."
+    : "Rumbo maneja la puerta, los canjes y el informe de los eventos de comunidad que otro financia. Inscribirse es gratis. Corre en Stellar, hoy en la red de prueba.");
 
   ajustarVideos(lang);
 
@@ -440,6 +445,8 @@ function aplicarIdioma(lang) {
   }
   const pie = document.getElementById("pie-idioma");
   if (pie) pie.setAttribute("href", lang === "en" ? "?lang=es" : "?lang=en");
+  // Siempre, también en la primera carga: así la app abre en el mismo idioma que se estaba leyendo.
+  try { document.cookie = `rumbo.lang=${lang}; path=/; max-age=31536000; samesite=lax`; } catch { /* sin cookies */ }
   try { localStorage.setItem("rumbo.lang", lang); } catch { /* sin almacenamiento */ }
 }
 
@@ -513,13 +520,41 @@ function leer(nombre, guardado, porDefecto) {
   return porDefecto();
 }
 
+// El idioma, en orden: ?lang, la cookie que comparte con la app, lo guardado en este navegador y el del navegador.
+// Lo que no sea es o en se saltea.
+function idiomaInicial() {
+  const valido = (v) => (v === "es" || v === "en" ? v : null);
+  let guardado = null;
+  try { guardado = localStorage.getItem("rumbo.lang"); } catch { /* sin almacenamiento */ }
+  return valido(new URLSearchParams(location.search).get("lang"))
+    || valido(cookie("rumbo.lang"))
+    || valido(guardado)
+    || ((navigator.language || "es").toLowerCase().startsWith("es") ? "es" : "en");
+}
+
+// "Entrar" lleva al ingreso; con la sesión abierta dice "Mi cuenta" y lleva ahí. El texto lo pone aplicarIdioma.
+function ponerCuenta() {
+  const abierta = cookie("rumbo.cuenta") === "1";
+  for (const a of document.querySelectorAll("a[data-cuenta]")) {
+    a.setAttribute("href", abierta ? "/cuenta" : "/entrar");
+    (a.matches("[data-i18n]") ? a : a.querySelector("[data-i18n]")).setAttribute("data-i18n", abierta ? "nav.cuenta" : "nav.entrar");
+  }
+}
+
 guardarCastellano();
+ponerCuenta();
 
 const temaInicial = leer("theme", "rumbo.theme", () => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
 aplicarTema(temaInicial === "dark" ? "dark" : "light");
 
-const idiomaInicial = leer("lang", "rumbo.lang", () => ((navigator.language || "es").toLowerCase().startsWith("es") ? "es" : "en"));
-aplicarIdioma(idiomaInicial === "en" ? "en" : "es");
+aplicarIdioma(idiomaInicial());
+
+// Al volver con "Atrás" el navegador puede mostrar la página tal como quedó: se mira de nuevo la sesión y el idioma.
+addEventListener("pageshow", (e) => {
+  if (!e.persisted) return;
+  ponerCuenta();
+  aplicarIdioma((cookie("rumbo.lang") || document.documentElement.lang) === "en" ? "en" : "es");
+});
 
 document.getElementById("idioma")?.addEventListener("click", () => {
   aplicarIdioma(document.documentElement.lang === "en" ? "es" : "en");

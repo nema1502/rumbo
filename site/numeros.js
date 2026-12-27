@@ -26,7 +26,7 @@ const EN = {
 // Lo que dibuja el script, en los dos idiomas.
 const T = {
   es: {
-    vacio: "Todavía no hay eventos publicados. Cuando una comunidad acepte mostrar los suyos, van a aparecer acá.",
+    vacio: "Rumbo todavía no operó ningún evento real. Cuando una comunidad haga el suyo y acepte mostrarlo, va a aparecer acá.",
     error: "No se pudieron cargar los números. Probá de nuevo en un rato.",
     credenciales: "Credenciales",
     entradas: "Entradas",
@@ -38,7 +38,7 @@ const T = {
     titulo: "Rumbo: los números de cada evento",
   },
   en: {
-    vacio: "No events published yet. When a community agrees to show theirs, they will show up here.",
+    vacio: "Rumbo has not run a real event yet. When a community holds one and agrees to show it, it will appear here.",
     error: "The numbers could not be loaded. Try again in a while.",
     credenciales: "Passes",
     entradas: "Check-ins",
@@ -50,6 +50,15 @@ const T = {
     titulo: "Rumbo: the numbers of each event",
   },
 };
+
+// Una cookie por su nombre, o null. La página y la app viven en el mismo dominio y comparten el idioma
+// en rumbo.lang.
+function cookie(nombre) {
+  try {
+    const par = document.cookie.split("; ").find((c) => c.startsWith(nombre + "="));
+    return par ? par.slice(nombre.length + 1) : null;
+  } catch { return null; }
+}
 
 const ES = {};
 const ES_ARIA = {};
@@ -82,6 +91,8 @@ function aplicarIdioma(lang) {
   boton.textContent = lang === "en" ? "ES" : "EN";
   boton.setAttribute("aria-label", lang === "en" ? "Cambiar a castellano" : "Switch to English");
   document.getElementById("pie-idioma").setAttribute("href", lang === "en" ? "?lang=es" : "?lang=en");
+  // Siempre, también en la primera carga: así la app abre en el mismo idioma que se estaba leyendo.
+  try { document.cookie = `rumbo.lang=${lang}; path=/; max-age=31536000; samesite=lax`; } catch { /* sin cookies */ }
   try { localStorage.setItem("rumbo.lang", lang); } catch { /* sin almacenamiento */ }
   dibujar();
 }
@@ -96,6 +107,18 @@ function leer(nombre, guardado, porDefecto) {
   if (q) return q;
   try { const v = localStorage.getItem(guardado); if (v) return v; } catch { /* sin almacenamiento */ }
   return porDefecto();
+}
+
+// El idioma, en orden: ?lang, la cookie que comparte con la app, lo guardado en este navegador y el del navegador.
+// Lo que no sea es o en se saltea.
+function idiomaInicial() {
+  const valido = (v) => (v === "es" || v === "en" ? v : null);
+  let guardado = null;
+  try { guardado = localStorage.getItem("rumbo.lang"); } catch { /* sin almacenamiento */ }
+  return valido(new URLSearchParams(location.search).get("lang"))
+    || valido(cookie("rumbo.lang"))
+    || valido(guardado)
+    || ((navigator.language || "es").toLowerCase().startsWith("es") ? "es" : "en");
 }
 
 const numero = (n) => new Intl.NumberFormat(idioma() === "en" ? "en-US" : "es-BO").format(n);
@@ -203,7 +226,7 @@ function dibujar() {
     medio(nodo.querySelector(".numeros-medio"), ev.media);
     nodo.querySelector(".numeros-comunidad").textContent = ev.community || "";
     nodo.querySelector(".numeros-nombre").textContent = ev.name || ev.slug || "";
-    nodo.querySelector(".numeros-cuando").textContent = [fecha(ev.startsAt, ev.timezone), ev.place].filter(Boolean).join(" · ");
+    nodo.querySelector(".numeros-cuando").textContent = [fecha(ev.startsAt, ev.timezone), ev.place].filter(Boolean).join(", ");
     nodo.querySelector(".numeros-cifras").append(cifra(t.credenciales, ev.issued), cifra(t.entradas, ev.checkedIn), cifra(t.canjes, ev.redeemed));
     const contratos = nodo.querySelector(".numeros-contratos");
     const cs = Array.isArray(ev.contracts) ? ev.contracts : [];
@@ -226,7 +249,7 @@ function dibujar() {
 
 guardarCastellano();
 aplicarTema(leer("theme", "rumbo.theme", () => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark" ? "dark" : "light");
-aplicarIdioma(leer("lang", "rumbo.lang", () => ((navigator.language || "es").toLowerCase().startsWith("es") ? "es" : "en")) === "en" ? "en" : "es");
+aplicarIdioma(idiomaInicial());
 
 document.getElementById("idioma").addEventListener("click", () => aplicarIdioma(idioma() === "en" ? "es" : "en"));
 document.getElementById("pie-idioma").addEventListener("click", (e) => {
