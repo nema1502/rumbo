@@ -16,10 +16,12 @@ const STEP_SECONDS = 0.5;
 
 interface ReplayedDayProps extends Pick<LiveIslandProps, "event" | "capacity" | "island" | "wall"> {
   replay: Replay;
+  /** El evento sigue andando. */
+  isRunning: boolean;
   onLeave(): void;
 }
 
-export function ReplayedDay({ replay, onLeave, ...screen }: ReplayedDayProps) {
+export function ReplayedDay({ replay, isRunning, onLeave, ...screen }: ReplayedDayProps) {
   const t = useT();
   const lang = useLang();
   const player = usePlayer(replay.seconds, useStill());
@@ -50,7 +52,7 @@ export function ReplayedDay({ replay, onLeave, ...screen }: ReplayedDayProps) {
         </span>
       }
     >
-      <DayPlayer replay={replay} player={player} time={time} onLeave={onLeave} />
+      <DayPlayer replay={replay} player={player} time={time} isRunning={isRunning} onLeave={onLeave} />
     </LiveIsland>
   );
 }

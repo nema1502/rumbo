@@ -68,7 +68,7 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
     if (await day.load()) setView("day");
   };
 
-  const { event, capacity, issued } = live.state;
+  const { event, capacity, issued, world } = live.state;
   return (
     <>
       {view === "numbers" && (
@@ -84,6 +84,7 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
       {view === "day" && day.replay && (
         <ReplayedDay
           replay={day.replay}
+          isRunning={!world.ended}
           event={event}
           capacity={capacity ?? issued}
           island={island}

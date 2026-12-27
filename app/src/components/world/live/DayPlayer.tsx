@@ -10,13 +10,15 @@ interface DayPlayerProps {
   player: Player;
   /** La hora que era en el segundo de ahora, ya escrita. */
   time: string;
+  /** El evento sigue: al salir se vuelve a lo que está pasando. */
+  isRunning: boolean;
   onLeave(): void;
 }
 
 /** Un momento es el de ahora desde un poco antes: se salta ahí para verlo pasar. */
 const ALMOST_SECONDS = 1.5;
 
-export function DayPlayer({ replay: { seconds, moments }, player, time, onLeave }: DayPlayerProps) {
+export function DayPlayer({ replay: { seconds, moments }, player, time, isRunning, onLeave }: DayPlayerProps) {
   const t = useT();
   const { second, playing, over, toggle, seek, jump } = player;
   const current = moments.findLast((moment) => moment.second - ALMOST_SECONDS <= second)?.id;
@@ -57,7 +59,7 @@ export function DayPlayer({ replay: { seconds, moments }, player, time, onLeave 
       </div>
       <button type="button" className="live-leave" onClick={onLeave}>
         <Icon name="close" />
-        <span>{t("mundo.vivo.dia.salir")}</span>
+        <span>{t(isRunning ? "mundo.vivo.dia.salir" : "mundo.vivo.cerrar")}</span>
       </button>
     </section>
   );
