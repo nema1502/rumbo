@@ -105,7 +105,7 @@ export const evento = {
     "evento.error.correoSinConfirmar": "Ese correo ya está en Rumbo con otro nombre. Si es tuyo, entrá con Google o con ese correo y seguí desde ahí.",
     "evento.error.autorizacion": "No pudimos confirmar la autorización de tu cuenta. Probá de nuevo.",
     "evento.error.autorizacionVencida": "Pasó demasiado tiempo para autorizar. Probá de nuevo.",
-    "evento.error.entradaPropia": "Ya tenés una credencial reservada para este evento con una entrada paga. Volvé a la página del evento y elegí esa entrada.",
+    "evento.error.entradaPropia": "Ya tenés una credencial reservada para este evento con otra entrada. Volvé a la página del evento y elegí esa.",
 
     // Entrar con la cuenta propia (Google o el correo, con Pollar)
     "evento.cuenta.bajadaGratis": "Inscribirte es gratis. Entrá con Google o con tu correo y tu credencial queda en tu propia cuenta de Stellar.",
@@ -322,7 +322,7 @@ export const evento = {
     "evento.error.correoSinConfirmar": "That email is already in Rumbo with another name. If it is yours, sign in with Google or with that email and continue from there.",
     "evento.error.autorizacion": "We could not confirm your account's approval. Try again.",
     "evento.error.autorizacionVencida": "Too much time passed to approve. Try again.",
-    "evento.error.entradaPropia": "You already have a pass reserved for this event with a paid ticket. Go back to the event page and choose that ticket.",
+    "evento.error.entradaPropia": "You already have a pass reserved for this event with another ticket. Go back to the event page and choose that one.",
 
     "evento.cuenta.bajadaGratis": "Registering is free. Sign in with Google or with your email and your pass stays in your own Stellar account.",
     "evento.cuenta.bajadaPago": "Sign in with Google or with your email: you pay from your own Stellar account and your pass stays there.",
