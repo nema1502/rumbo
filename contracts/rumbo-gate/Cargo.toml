@@ -1,0 +1,20 @@
+[package]
+name = "rumbo-gate"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "La puerta de un evento de Rumbo: una presencia cuenta solo con la firma del celular de quien asiste y la del que lo leyó."
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+# El 30 trae la clave cruda de una cuenta (`to_payload`) y el código de un contrato (`executable`). Va acá y no en el
+# workspace: rumbo-pass sigue con el suyo, y su WASM es el que ya está desplegado.
+soroban-sdk = { version = "30.1.0", features = ["hazmat-address"] }
+
+[dev-dependencies]
+soroban-sdk = { version = "30.1.0", features = ["testutils"] }
+ed25519-dalek = "=2.2.0"
