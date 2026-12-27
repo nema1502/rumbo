@@ -9,4 +9,4 @@ overrides:
   rpc-websockets>uuid: 11.1.0
 
 patchedDependencies:
-  bigint-buffer@1.1.5: patches/bigint-buffer@1.1.5.patch
+  bigint-buffer@1.1.5: patches/bigint-buffer-1.1.5.patch
