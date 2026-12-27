@@ -6,6 +6,7 @@ import { useState, type CSSProperties } from "react";
 import { Figure, PAPER } from "@/components/aura/person/Figure.tsx";
 import { lookOf } from "@/components/aura/person/look.ts";
 import "@/components/aura/person/person.css";
+import { round } from "@/world/flat/view.ts";
 import { seatPeople, type Seat } from "./crowd-seats.ts";
 import { coinState, type CoinState, type DrawnCrowd } from "./pool-view.ts";
 import "./crowd.css";
@@ -40,8 +41,8 @@ export function PaidCrowd({ crowd, amount, isClosed }: PaidCrowdProps) {
     const coin = coinState(seat.index, crowd, { isClosed, wasClosed: atFirst.isClosed });
     const isEmpty = coin === "leaves" || coin === "back";
     return (
-      <g key={seat.index} className="crowd-seat" style={{ transform: `translate(${seat.x.toFixed(1)}px, ${seat.y.toFixed(1)}px)` }}>
-        {isEmpty && <ellipse className="crowd-empty" rx={seat.size * COIN.rx} ry={seat.size * COIN.ry} />}
+      <g key={seat.index} className="crowd-seat" style={{ transform: `translate(${round(seat.x)}px, ${round(seat.y)}px)` }}>
+        {isEmpty && <ellipse className="crowd-empty" rx={round(seat.size * COIN.rx)} ry={round(seat.size * COIN.ry)} />}
         {coin !== "back" && <Coin size={seat.size} amount={isFront ? amount : null} state={coin} />}
         {seat.index < people && <Standing seat={seat} isNew={seat.index >= atFirst.people} />}
       </g>
@@ -81,25 +82,25 @@ function Standing({ seat: { index, size }, isNew }: { seat: Seat; isNew: boolean
       href={`#crowd-${index % CAST.length}`}
       className="crowd-person"
       data-lands={isNew || undefined}
-      x={(-PAPER.width / 2) * scale}
-      y={size * COIN.ry * 0.35 - (PAPER.feet + PAPER.above) * scale}
-      width={PAPER.width * scale}
-      height={PAPER.height * scale}
+      x={round((-PAPER.width / 2) * scale)}
+      y={round(size * COIN.ry * 0.35 - (PAPER.feet + PAPER.above) * scale)}
+      width={round(PAPER.width * scale)}
+      height={round(PAPER.height * scale)}
     />
   );
 }
 
 /** `amount` va solo en la fila de adelante: en las otras el canto casi no se ve. */
 function Coin({ size, amount, state }: { size: number; amount: string | null; state: CoinState }) {
-  const [rx, ry] = [size * COIN.rx, size * COIN.ry];
-  const edge = size * (amount === null ? COIN.edge : COIN.frontEdge);
+  const [rx, ry] = [round(size * COIN.rx), round(size * COIN.ry)];
+  const edge = round(size * (amount === null ? COIN.edge : COIN.frontEdge));
   return (
     <g className="crowd-coin" data-state={state}>
       <path className="crowd-edge" d={`M${-rx} 0V${edge}A${rx} ${ry} 0 0 0 ${rx} ${edge}V0Z`} />
       <ellipse className="crowd-face" rx={rx} ry={ry} />
-      <ellipse className="crowd-rim" rx={rx * 0.8} ry={ry * 0.77} strokeWidth={Math.max(0.6, size * 0.022)} />
+      <ellipse className="crowd-rim" rx={round(rx * 0.8)} ry={round(ry * 0.77)} strokeWidth={Math.max(0.6, round(size * 0.022))} />
       {amount !== null && size >= READABLE && (
-        <text className="crowd-amount" y={ry + edge * 0.6} fontSize={edge * 0.98}>
+        <text className="crowd-amount" y={round(ry + edge * 0.6)} fontSize={round(edge * 0.98)}>
           {amount}
         </text>
       )}

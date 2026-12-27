@@ -15,7 +15,7 @@ import { eventCover } from "@/server/evento/tapa.ts";
 import { describeForLog } from "@/server/log.ts";
 import { SCRIPTED_POOL_ID, readPool } from "@/server/pozo.ts";
 import { resumeCounting } from "@/server/presencia/despues.ts";
-import { isOwnPoolContract, ownPool } from "@/server/presencia/tablas.ts";
+import { isOwnPoolContract, ownPool, presenceCounts } from "@/server/presencia/tablas.ts";
 import { getRepo } from "@/server/repo.ts";
 import { defaultLook } from "@/world/templates.ts";
 
@@ -23,8 +23,8 @@ export const dynamic = "force-dynamic";
 // La página contesta enseguida. Lo que puede quedar después es retomar una cuenta o un pago que se cortó.
 export const maxDuration = 300;
 const REFRESH_MS = 12_000;
-/** En el evento de muestra, mientras se está pagando: es lo que se vino a ver. */
-const PAYING_MS = 4_000;
+/** En el evento de muestra, mientras se cuenta a alguien o se le está pagando: es lo que se vino a ver. */
+const MOVING_MS = 4_000;
 
 type Params = Promise<{ contract: string; id: string }>;
 
@@ -67,11 +67,13 @@ export default async function PoolPage({ params }: { params: Params }) {
     text: t(`pozo.aviso.${warning}`),
     why: t(`pozo.aviso.${warning}.porque`, { fecha: closingTime(lang, pool) }),
   }));
-  const back = crowd === "sample" && event ? <BackToSample t={t} event={event} /> : undefined;
+  const sample = crowd === "sample" ? event : null;
+  const isMoving = sample !== null && (pool.pending > 0 || (await presenceCounts(sample.id)).waiting > 0);
+  const back = sample ? <BackToSample t={t} event={sample} /> : undefined;
 
   return (
     <>
-      {(state === "open" || state === "full") && <Refrescar cadaMs={crowd === "sample" && pool.pending > 0 ? PAYING_MS : REFRESH_MS} />}
+      {(state === "open" || state === "full") && <Refrescar cadaMs={isMoving ? MOVING_MS : REFRESH_MS} />}
       <PoolScene t={t} lang={lang} look={look} event={shown?.name} pool={pool} state={state} crowd={crowd} warnings={warnings} back={back} />
       <PoolCheck t={t} lang={lang} pool={pool} state={state} crowd={crowd} counted={whoCounted(pool.countedBy, own)} paidTx={own?.paidTx ?? null} eventPath={eventPath} />
     </>
