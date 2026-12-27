@@ -13,7 +13,8 @@
 //      una entrada que quedó pendiente en la puerta llega con el código de la puerta aunque se haya abierto la mesa,
 //   6. el respaldo manual de la puerta: buscar (con tres letras, con el correo tapado, también sin red), marcar la
 //      entrada a mano y agregar a alguien en el momento; en la mesa el buscador no aparece,
-//   7. comprueba en la cadena con status() que la entrada y el canje quedaron, y en la base el espejo,
+//   7. comprueba en la cadena con status() que la entrada y el canje quedaron, y en la base el espejo. La entrada que la app no vio,
+//      la trae el botón del panel que compara con la cadena,
 //   8. mide las tres pantallas en 1440x900, 973x700 y 390x844 (sin scroll horizontal, acción a la vista).
 // Tarda unos dos minutos y medio (cada registro es una transacción). Deja capturas en --capturas (por defecto data/capturas-escaner).
 //   node scripts/prueba-escaner.mjs [--base http://localhost:3000] [--capturas carpeta]
@@ -51,7 +52,7 @@ const stellar = await import("../src/server/stellar.ts");
 const { buildPrintedPayload, buildLiveGrant, newEventQrKeys } = await import("../src/server/qr.ts");
 const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
 const { buildLivePayload } = await import("../src/lib/qr-live.ts");
-const { ensureStationCodes } = await import("../src/server/panel.ts");
+const { ensureStationCodes, refreshFromChainInTurn } = await import("../src/server/panel.ts");
 const { formatStationCode } = await import("../src/lib/station-code.ts");
 
 const fallas = [];
@@ -659,6 +660,11 @@ try {
   check(sync.ok, `al apagarlo vuelve a sincronizar: ${sync.chips.join(" | ")}`);
 
   // ---------- 7. Las tres pantallas ----------
+  // Así la base queda igual a la cadena, y pnpm verify se puede correr después contra la misma demo.
+  paso("El contraste del panel trae la entrada que la app no vio");
+  await refreshFromChainInTurn(event, repo);
+  check((await repo.listCheckInsForPass(doble.pass.id)).some((c) => c.synced && !c.duplicate), `el espejo ya tiene la entrada de ${doble.nombre}`);
+
   paso("Las medidas: sin scroll horizontal y la acción a la vista en 1440x900, 973x700 y 390x844");
   const TAMANOS = [
     [1440, 900],
