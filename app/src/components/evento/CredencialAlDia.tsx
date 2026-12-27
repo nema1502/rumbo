@@ -43,6 +43,8 @@ function Check() {
 export function CredencialAlDia({ passId, accessKey, initial, children }: { passId: string; accessKey: string; initial: EstadoConsultado; children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoConsultado>(() => ({ ...initial, consulta: performance.timeOrigin }));
   const ocupado = useRef(false);
+  const [baja, setBaja] = useState(false);
+  const t = useT();
 
   const traer = useCallback(async () => {
     if (!accessKey || ocupado.current) return;
@@ -51,6 +53,7 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
       // El inicio del pedido, comparable entre pestañas, no el momento en que terminó la descarga.
       const consulta = performance.timeOrigin + performance.now();
       const res = await fetch(`/api/pase/${encodeURIComponent(passId)}?k=${encodeURIComponent(accessKey)}&fuente=base`, { cache: "no-store" });
+      if (res.status === 403 && (await res.json()).error === "revoked") setBaja(true);
       if (!res.ok) return;
       const data = (await res.json()) as EstadoConsultado & { live?: { gate?: LiveGate } };
       if (Array.isArray(data.benefits)) {
@@ -80,6 +83,7 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
     };
   }, [traer, falta]);
 
+  if (baja) return <p role="alert">{t("cuenta.existente.baja")}</p>;
   return <AlDia.Provider value={estado}>{children}</AlDia.Provider>;
 }
 

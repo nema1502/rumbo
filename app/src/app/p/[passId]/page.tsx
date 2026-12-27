@@ -1,6 +1,7 @@
 // La credencial: el evento, el nombre, "Credencial N de M", el estado, el QR grande y lo que le toca a
 // la persona. Se abre con el enlace personal (/p/<pase>?k=<clave>).
 import type { Metadata } from "next";
+import { YaTenias } from "@/components/evento/YaTenias.tsx";
 import { notFound } from "next/navigation";
 import "@/components/evento/evento.css";
 import "@/components/evento/credencial.css";
@@ -42,6 +43,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const key = typeof k === "string" ? k : "";
   const view = await loadCredential(passId, key);
   if (!view) notFound();
+  if ("revoked" in view) return <YaTenias slug={view.slug} credencial={{ revoked: true }} conCuenta={false} />;
 
   const lang = await getLang();
   const t = await getT();

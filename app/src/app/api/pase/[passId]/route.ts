@@ -4,6 +4,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { loadCredential } from "@/server/evento/credencial.ts";
 
+import { revoked } from "./revoked.ts";
+
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ passId: string }>;
@@ -13,6 +15,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
   const { searchParams } = request.nextUrl;
   const view = await loadCredential(passId, searchParams.get("k"), { chain: searchParams.get("fuente") !== "base" });
   if (!view) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if ("revoked" in view) return revoked();
 
   return NextResponse.json(
     {
