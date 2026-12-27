@@ -40,7 +40,8 @@ import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
 import { settleInterrupted } from "./evento/emitir.ts";
 import { isListOnly } from "./evento/por-lista.ts";
 import { pollarRejected } from "./kit/publicar.ts";
-import { isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
+import { getEventGate, listGatePasses } from "./presencia/tablas.ts";
+import { getGate, isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
 import { forgetScanners, scannerSessionsByEvent } from "./sesion-escaner.ts";
 
 // ---------- La base ----------
@@ -940,15 +941,27 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
     errors: [],
   };
 
+  const network = reportNetwork();
+  const eventGate = network === "solana" ? null : await getEventGate(event.id);
+  const gatePasses = new Set(eventGate?.contractId ? await listGatePasses(event.id) : []);
   for (const contractId of contractIds) {
     const own = ticketTypes.filter((t) => (t.contractId ?? event.contractId) === contractId);
     const label = own.map((t) => t.name).join(", ") || event.name;
-    const url = explorerUrl(reportNetwork(), "contract", contractId);
+    const url = explorerUrl(network, "contract", contractId);
     try {
       const [info, attendees] = await Promise.all([rumboPass.info(contractId), rumboPass.attendees(contractId)]);
       const known = attendees.filter((a) => accounts.has(a)).length;
       const benefits = await contractBenefits(own, repo);
-      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error: null, url, benefits });
+      // Solo los contratos sumados a la puerta de dos firmas la usan; los demás los firma el servidor.
+      let error = null;
+      if (network !== "solana" && info.gate) {
+        const expected = gatePasses.has(contractId) ? eventGate?.contractId : getGate().publicKey();
+        if (info.gate !== expected) {
+          error = "gate_mismatch";
+          summary.errors.push(`${label}: ${error}`);
+        }
+      }
+      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error, url, benefits });
       summary.unknownOnChain += attendees.length - known;
     } catch (error) {
       logChainError(`contrato ${contractId}`, error);
