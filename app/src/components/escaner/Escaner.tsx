@@ -45,7 +45,7 @@ import { falloDeRedAlSincronizar } from "@/lib/escaner-timeout.ts";
 import { crearFiltroDeRelecturas } from "@/lib/escaner-relectura.ts";
 import { avisoDeSincronizacion, estadoDeSincronizacion, fueSacado, type SesionInvalida } from "@/lib/escaner-sync-estado.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
-import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
+import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, RequestTimeout, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 import { clockOffset } from "@/lib/qr-live.ts";
 import { measureClockOffset } from "@/lib/reloj.ts";
 import { isLumaCode } from "@/lib/qr-luma.ts";
@@ -425,8 +425,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         setFallaRed(false);
       } catch (error) {
         setFallaRed(await falloDeRedAlSincronizar(error));
-        // Con la red mala, un pedido grande puede no terminar nunca a tiempo: se vuelve a empezar de a pocos.
-        porLoteRef.current = SYNC_BATCH_SIZE;
+        // No terminó a tiempo: con la red lenta, uno grande puede no terminar nunca. Se vuelve a empezar de a pocos.
+        if (error instanceof RequestTimeout) porLoteRef.current = SYNC_BATCH_SIZE;
       } finally {
         sincronizandoRef.current = false;
         setSincronizando(false);
