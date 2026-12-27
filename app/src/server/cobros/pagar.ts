@@ -1,0 +1,246 @@
+// In English: paying a booth's bill, once. The bill is taken in the database together with the hash of its signed payment,
+// before anything is sent. While nobody knows how that payment ended, nobody builds another one.
+//
+// Pagar la cuenta de un stand, una sola vez. El orden es lo que cuida la plata:
+//
+//   1. Se arma y se firma el pago, sin mandarlo.
+//   2. Se toma la cuenta en la base con el hash de ese pago, de un solo golpe (claimCharge). De dos toques, dos pestañas o
+//      dos personas, uno la toma y los demás no mandan nada.
+//   3. Recién ahí se manda. Si se corta en cualquier punto, el hash está anotado: quien mire después le pregunta a la red
+//      cómo terminó (settle). Entró: está pago. No entró y ya no puede entrar: la cuenta vuelve a esperar.
+//
+// Quien paga se presenta con una firma de su credencial (lib/cobros/firma.ts), que dice qué cuenta y cuánto.
+import { ed25519Verify } from "../../lib/ed25519.ts";
+import { lookMessage, payMessage, type PassProof } from "../../lib/cobros/firma.ts";
+import { isSettled, phaseOf, type ChargeItem, type ChargePhase } from "../../lib/cobros/reglas.ts";
+import { ED25519_SIGNATURE_BYTES, base64urlToBytes, isValidPassId } from "../../lib/qr-codec.ts";
+import { explorerUrl, reportNetwork } from "../explorador.ts";
+import { describeForLog } from "../log.ts";
+import { credentialSeed, publicKeyFromSeed } from "../qr.ts";
+import { getEventQrKeys } from "../qr-keys.ts";
+import { getRepo, type EventRecord, type Pass } from "../repo.ts";
+import { UsdcUnavailable, initialTestUsdc } from "../stellar.ts";
+import { getStand, type Stand } from "../stands.ts";
+import { buyerBalance, buyerKey, readyStandAccount } from "./cuentas.ts";
+import { payAttempts } from "./frenos.ts";
+import { STROOPS_PER_CENT, chargeNetwork } from "./red.ts";
+import { claimCharge, getCharge, markPaid, markSeen, reopenCharge, type Charge, type SignedPayment } from "./tablas.ts";
+
+// ---------- En qué quedó ----------
+
+/** Un pago tarda unos cinco segundos. Si pasó más que esto, quien lo mandó puede haberse caído: se le pregunta a la red. */
+const STUCK_MS = 12_000;
+/** Y se le pregunta cada tanto, aunque sean varios los que esperan esa respuesta. */
+const ASK_EVERY_MS = 3_000;
+const LOOK_EVERY_MS = 600;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Le pregunta a la red cómo terminó el pago de esa cuenta y lo anota. Si todavía puede entrar, la deja como está. */
+export async function settle(charge: Charge): Promise<Charge | null> {
+  if (!charge.pending) return charge;
+  const outcome = await chargeNetwork.outcome(charge.pending);
+  if (outcome.state === "pending") return charge;
+  if (outcome.state === "paid") await markPaid(charge.code, charge.pending.hash, outcome.at);
+  else await reopenCharge(charge.code, charge.pending.hash);
+  return getCharge(charge.code);
+}
+
+/** Cuándo se le preguntó por última vez a la red por cada pago a medias. */
+const asked = new Map<string, number>();
+
+/** La cuenta al día. Si su pago quedó a medias, averigua cómo terminó, y si no llegó a la red manda otra vez el mismo. */
+export async function currentCharge(code: string, now = Date.now()): Promise<Charge | null> {
+  const charge = await getCharge(code);
+  if (!charge?.pending || now - Date.parse(charge.pending.builtAt) < STUCK_MS) {
+    asked.delete(code);
+    return charge;
+  }
+  if (now - (asked.get(code) ?? -Infinity) < ASK_EVERY_MS) return charge;
+  asked.set(code, now);
+  try {
+    const settled = await settle(charge);
+    if (settled?.pending?.hash === charge.pending.hash) await chargeNetwork.resend(charge.pending);
+    return settled;
+  } catch (error) {
+    // La red no contestó: no se sabe nada nuevo, y la cuenta sigue tomada.
+    console.warn(`[cobros] No se pudo averiguar cómo terminó ${charge.pending.hash}: ${describeForLog(error)}`);
+    return charge;
+  }
+}
+
+/** Espera a que la cuenta cambie de fase, hasta `ms`. Un pedido que espera reemplaza a veinte que preguntan. Null: no existe. */
+export async function waitForChange(code: string, from: ChargePhase | null, ms: number): Promise<{ phase: ChargePhase; expiresAt: string } | null> {
+  for (const until = Date.now() + ms; ; await sleep(LOOK_EVERY_MS)) {
+    const charge = await currentCharge(code);
+    if (!charge) return null;
+    const phase = phaseOf(charge);
+    if (phase !== from || isSettled(phase) || Date.now() >= until) return { phase, expiresAt: charge.expiresAt };
+  }
+}
+
+// ---------- Quién paga ----------
+
+/** La credencial de ese evento que firmó el mensaje, o null. No dice por qué no: a quien prueba no se le explica. */
+async function provenPass(eventId: string, proof: PassProof, message: Uint8Array): Promise<Pass | null> {
+  if (!isValidPassId(proof.passId)) return null;
+  let signature: Uint8Array;
+  try {
+    signature = base64urlToBytes(proof.signature);
+  } catch {
+    return null;
+  }
+  if (signature.length !== ED25519_SIGNATURE_BYTES) return null;
+  const pass = await getRepo().getPass(proof.passId);
+  if (!pass || pass.eventId !== eventId || pass.status === "pending" || pass.revokedAt) return null;
+  const key = publicKeyFromSeed(credentialSeed(pass.id, await getEventQrKeys(eventId)));
+  return (await ed25519Verify(key, message, signature)) ? pass : null;
+}
+
+const centsIn = (stroops: bigint): number => Number(stroops / STROOPS_PER_CENT);
+
+/** El comprobante. Lo recibe solo quien pagó: a los demás se les dice que la cuenta está paga, y nada más. */
+export interface Receipt {
+  code: string;
+  stand: Pick<Stand, "name" | "logoUrl">;
+  event: Pick<EventRecord, "name" | "timezone">;
+  items: ChargeItem[];
+  cents: number;
+  paidAt: string;
+  /** La transferencia, en el explorador público. */
+  url: string;
+  /** Lo que le queda, en centavos. Null si la red no contestó. */
+  balance: number | null;
+}
+
+async function receiptFor(charge: Charge, pass: Pass): Promise<Receipt | null> {
+  if (charge.status !== "paid" || charge.payerPassId !== pass.id || !charge.txHash) return null;
+  const [stand, event, balance] = await Promise.all([getStand(charge.standId), getRepo().getEventById(charge.eventId), buyerBalance(pass.personId).catch(() => null)]);
+  if (!stand || !event) return null;
+  return {
+    code: charge.code,
+    stand: { name: stand.name, logoUrl: stand.logoUrl },
+    event: { name: event.name, timezone: event.timezone },
+    items: charge.items,
+    cents: charge.cents,
+    paidAt: charge.paidAt ?? charge.createdAt,
+    url: explorerUrl(reportNetwork(), "tx", charge.txHash),
+    balance: balance === null ? null : centsIn(balance),
+  };
+}
+
+export interface Look {
+  phase: ChargePhase;
+  /** Cuál de las credenciales de este celular es de este evento. Null: ninguna, hay que inscribirse. */
+  passId: string | null;
+  /** Lo que tiene su cuenta de prueba, en centavos. Null: la red no contestó. */
+  balance: number | null;
+  /** Lo que se le carga con el mismo toque para que le alcance, en centavos. */
+  topUp: number;
+  receipt: Receipt | null;
+}
+
+/** Cuántas credenciales se prueban de una vez: un celular con más que estas en el mismo navegador no es de una persona. */
+const MAX_PROOFS = 12;
+
+/** Lo que ve quien leyó el QR: si puede pagar desde este celular y cuánto tiene. Le avisa al stand que la están mirando. */
+export async function lookAtCharge(code: string, proofs: readonly PassProof[]): Promise<Look | null> {
+  const charge = await currentCharge(code);
+  if (!charge) return null;
+  const nobody: Look = { phase: phaseOf(charge), passId: null, balance: null, topUp: 0, receipt: null };
+  for (const proof of proofs.slice(0, MAX_PROOFS)) {
+    const pass = await provenPass(charge.eventId, proof, lookMessage(code, proof.passId));
+    if (!pass) continue;
+    if (nobody.phase === "open") await markSeen(code, true);
+    const receipt = await receiptFor(charge, pass);
+    if (receipt) return { ...nobody, passId: pass.id, balance: receipt.balance, receipt };
+    try {
+      const balance = centsIn((await buyerBalance(pass.personId)) ?? 0n);
+      const missing = charge.cents - balance;
+      return { ...nobody, passId: pass.id, balance, topUp: missing > 0 ? Math.max(missing, Math.round(initialTestUsdc() * 100)) : 0 };
+    } catch {
+      // Que no se pueda leer el saldo no frena a nadie: al pagar se vuelve a mirar.
+      return { ...nobody, passId: pass.id };
+    }
+  }
+  return nobody;
+}
+
+/** Quien la miraba dijo que no: el stand deja de esperar a esa persona, y el QR sirve para otra. */
+export async function declineCharge(code: string, proof: PassProof): Promise<void> {
+  const charge = await getCharge(code);
+  if (charge && (await provenPass(charge.eventId, proof, lookMessage(code, proof.passId)))) await markSeen(code, false);
+}
+
+// ---------- Pagar ----------
+
+/**
+ * no_pass: la firma no es de una credencial de este evento.   taken: la pagó, o la está pagando, otra persona.
+ * pending: salió y todavía no se sabe cómo terminó: se vuelve a preguntar, nunca se manda otra.
+ * network, no_usdc: no se cobró nada.   blocked: demasiados intentos seguidos.
+ */
+export type PayError = "not_found" | "no_pass" | "taken" | "expired" | "cancelled" | "pending" | "network" | "no_usdc" | "blocked";
+export type PayResult = { ok: true; receipt: Receipt } | { ok: false; error: PayError };
+
+/** Un pago que la red rechazó de verdad (el precio se movió, dos compras a la vez) se arma de nuevo, hasta estas veces. */
+const ATTEMPTS = 3;
+/** Lo que se espera a un pago que ya mandó otro pedido de la misma persona: lo que vale una transacción, y algo más. */
+const FOLLOW_MS = 75_000;
+
+const no = (error: PayError): PayResult => ({ ok: false, error });
+
+/** Paga la cuenta con la cuenta de prueba de esa persona. Se puede pedir las veces que haga falta: se cobra una sola. */
+export async function payCharge(code: string, proof: PassProof): Promise<PayResult> {
+  const first = await currentCharge(code);
+  if (!first) return no("not_found");
+  const pass = await provenPass(first.eventId, proof, payMessage(code, first.cents, proof.passId));
+  if (!pass) return no("no_pass");
+
+  let sends = 0;
+  for (;;) {
+    const charge = await currentCharge(code);
+    if (!charge) return no("not_found");
+    const phase = phaseOf(charge);
+    if (phase === "cancelled" || phase === "expired") return no(phase);
+    if (phase === "paid" || phase === "paying") {
+      if (charge.payerPassId !== pass.id) return no("taken");
+      if (phase === "paid") {
+        const receipt = await receiptFor(charge, pass);
+        return receipt ? { ok: true, receipt } : no("not_found");
+      }
+      // Otro toque, u otra pestaña, ya lo mandó: se espera ese.
+      if ((await waitForChange(code, "paying", FOLLOW_MS))?.phase === "paying") return no("pending");
+      continue;
+    }
+    if (sends++ >= ATTEMPTS) return no("network");
+    if ((await payAttempts().take(pass.id)) > 0) return no("blocked");
+    const failure = await send(charge, pass);
+    if (failure) return no(failure);
+  }
+}
+
+/** Arma el pago, toma la cuenta y lo manda. Devuelve un error, o null para volver a mirar en qué quedó la cuenta. */
+async function send(charge: Charge, pass: Pass): Promise<PayError | null> {
+  let hash: string | null = null;
+  try {
+    const [payer, destination] = await Promise.all([buyerKey(pass.personId), readyStandAccount(charge.standId)]);
+    const entered = await chargeNetwork.pay({ payer, destination, cents: charge.cents }, (tx) => {
+      ({ hash } = tx);
+      return claimCharge(charge.code, pass.id, tx);
+    });
+    if (entered && hash) await markPaid(charge.code, hash, new Date().toISOString());
+    return null;
+  } catch (error) {
+    console.warn(`[cobros] El pago de ${charge.code} no terminó bien: ${describeForLog(error)}`);
+    let after: Charge | null;
+    try {
+      after = await getCharge(charge.code);
+      after = after && (await settle(after));
+    } catch {
+      return "pending"; // Ni la base ni la red contestan: no se puede decir que no se cobró.
+    }
+    if (after?.pending) return after.payerPassId === pass.id ? "pending" : null;
+    // Sigue esperando, y con esa transacción ya no pasa nada: se arma otra. Si no se llegó a armar, el motivo es otro.
+    if (after?.status !== "open" || hash) return null;
+    return error instanceof UsdcUnavailable && error.reason !== "network" ? "no_usdc" : "network";
+  }
+}

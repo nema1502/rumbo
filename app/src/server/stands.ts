@@ -16,6 +16,7 @@ import { translate, type Lang } from "../i18n/index.ts";
 import type { ConsentState, ScanStandVisit, ScanVia } from "../lib/escaner-api.ts";
 import { isLocalLogoPath, localLogoOrNull } from "../lib/logo.ts";
 import { getDb, type Row, type SqlValue } from "./base/index.ts";
+import { hasSales } from "./cobros/tablas.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { csvCell, ensureStationCodes, regenerateStationCode, resolveStationCode, type StationAccess, type StationStand } from "./panel.ts";
@@ -49,7 +50,8 @@ export type StandsErrorCode =
   | "invalid_alias"
   | "invalid_rating"
   | "invalid_note"
-  | "no_consent";
+  | "no_consent"
+  | "has_sales";
 
 /** Un pedido que no se puede cumplir. `code` es estable, para que la API conteste con él. */
 export class StandsError extends Error {
@@ -204,9 +206,10 @@ export async function updateStand(
   return (await getStand(standId)) as Stand;
 }
 
-/** Saca un stand: se van con él sus sellos y sus contactos. */
+/** Saca un stand: se van con él sus sellos y sus contactos. Uno que ya vendió no se saca: su plata quedaría sin dueño. */
 export async function deleteStand(standId: string): Promise<void> {
   if (!(await getStand(standId))) throw new StandsError("not_found");
+  if (await hasSales(standId)) throw new StandsError("has_sales");
   await run("DELETE FROM stands WHERE id = ?", standId);
 }
 

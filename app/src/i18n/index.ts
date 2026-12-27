@@ -1,5 +1,6 @@
 // Une los diccionarios de las áreas y da el helper t(clave) a partir de un idioma.
 // En el servidor se usa getT() de ./server.ts; en el cliente, useT() de ./client.tsx.
+import { cobros } from "./cobros.ts";
 import { comun } from "./comun.ts";
 import { cuenta } from "./cuenta.ts";
 import { evento } from "./evento.ts";
@@ -18,8 +19,8 @@ export { LANGS, DEFAULT_LANG, LANG_COOKIE, LANG_HEADER, LANG_QUERY, isLang, lang
 export type { Lang, Messages, AreaDictionary } from "./types.ts";
 
 export const dictionaries: Record<Lang, Messages> = {
-  es: { ...comun.es, ...cuenta.es, ...evento.es, ...escaner.es, ...panel.es, ...stands.es, ...vivo.es, ...verificacion.es, ...kit.es, ...voto.es, ...pozo.es },
-  en: { ...comun.en, ...cuenta.en, ...evento.en, ...escaner.en, ...panel.en, ...stands.en, ...vivo.en, ...verificacion.en, ...kit.en, ...voto.en, ...pozo.en },
+  es: { ...comun.es, ...cuenta.es, ...evento.es, ...escaner.es, ...panel.es, ...stands.es, ...vivo.es, ...verificacion.es, ...kit.es, ...voto.es, ...pozo.es, ...cobros.es },
+  en: { ...comun.en, ...cuenta.en, ...evento.en, ...escaner.en, ...panel.en, ...stands.en, ...vivo.en, ...verificacion.en, ...kit.en, ...voto.en, ...pozo.en, ...cobros.en },
 };
 
 /** Variables para los textos con huecos: "{monto} USDC de prueba" con { monto: 10 }. */
