@@ -9,11 +9,10 @@ export const voto = {
     "voto.tarjeta.votar": "Votar",
     "voto.tarjeta.mandarDeNuevo": "Mandar de nuevo",
     "voto.tarjeta.reintentar": "Probar de nuevo",
-    "voto.tarjeta.resultado": "Ver el resultado",
     "voto.tarjeta.comoVa": "Ver cómo va",
+    "voto.tarjeta.resultado": "Ver el resultado",
     "voto.tarjeta.listo": "Ya subió.",
     "voto.tarjeta.listoNadie": "Nadie sabe cuál es el tuyo.",
-    "voto.tarjeta.alEntrar": "Se abre cuando entrás",
     "voto.tarjeta.otro": "Te anotaste en otro celular",
     "voto.tarjeta.cerrada": "Ya cerró",
     "voto.tarjeta.sinConexion": "No se pudo abrir",
@@ -35,7 +34,6 @@ export const voto = {
 
     // El "?": lo que hay que saber para confiar, entero
     "voto.tarjeta.secreto": "Tu voto es secreto",
-    "voto.tarjeta.soloQuienes": "Votan solo quienes estuvieron: se abre cuando la puerta lee tu credencial.",
     "voto.tarjeta.porque": "Son dos pasos para que nadie pueda unir tu voto con vos: primero te anotás con tu credencial y después votás sin ella.",
     "voto.tarjeta.celular": "Los dos se hacen en este celular y en este navegador. Lo que hace falta para votar queda guardado solo acá.",
     "voto.tarjeta.listoTexto": "Se cuenta sin tu nombre y sin tu credencial. En este celular tampoco queda anotado qué elegiste.",
@@ -174,11 +172,10 @@ export const voto = {
     "voto.tarjeta.votar": "Vote",
     "voto.tarjeta.mandarDeNuevo": "Send again",
     "voto.tarjeta.reintentar": "Try again",
-    "voto.tarjeta.resultado": "See the result",
     "voto.tarjeta.comoVa": "See how it’s going",
+    "voto.tarjeta.resultado": "See the result",
     "voto.tarjeta.listo": "Up it goes.",
     "voto.tarjeta.listoNadie": "Nobody knows which one is yours.",
-    "voto.tarjeta.alEntrar": "It opens once you’re in",
     "voto.tarjeta.otro": "You signed up on another phone",
     "voto.tarjeta.cerrada": "It’s closed",
     "voto.tarjeta.sinConexion": "It didn’t open",
@@ -200,7 +197,6 @@ export const voto = {
 
     // The "?": what you need to know to trust it, in full
     "voto.tarjeta.secreto": "Your vote is secret",
-    "voto.tarjeta.soloQuienes": "Only people who were there can vote: it opens when the gate checks your pass in.",
     "voto.tarjeta.porque": "There are two steps so nobody can link your vote to you: first you sign up with your pass, then you vote without it.",
     "voto.tarjeta.celular": "Both happen on this phone and in this browser. What you need to vote is saved only here.",
     "voto.tarjeta.listoTexto": "It is counted without your name and without your pass. This phone does not keep what you chose either.",

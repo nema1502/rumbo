@@ -1,6 +1,7 @@
 "use client";
 // Ya cerró: quién ganó, tan grande como entre, bajo la luz del faro. Las demás van abajo con lo suyo, sin barras: con el número al
 // lado del nombre alcanza.
+import type { Ref } from "react";
 import { BigName } from "@/components/aura/BigName.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
@@ -17,13 +18,20 @@ function votesKey(votes: number, isTie: boolean): string {
 /** El lugar de quien ganó, en un celular de 390. Si empatan, se lo reparten. */
 const ROOM = { width: 350, height: 236, most: 112 };
 
-export function VoteWon({ ballot: { event, question, options, voted, checkedIn } }: { ballot: BallotView }) {
+interface VoteWonProps {
+  ballot: BallotView;
+  /** Adentro de la credencial, que ya tiene su título: para llevar ahí a quien usa el teclado, si cerró mientras votaba. */
+  title?: Ref<HTMLHeadingElement>;
+}
+
+export function VoteWon({ ballot: { event, question, options, voted, checkedIn }, title }: VoteWonProps) {
   const t = useT();
   const lang = useLang();
   const number = (n: number) => formatAmount(lang, n);
   const won = winners(options);
   const rest = byVotes(options).filter((option) => !won.includes(option));
   const votes = won[0] ? votesOf(won[0]) : 0;
+  const Title = title ? "h2" : "h1";
   return (
     <>
       <SceneBar event={event.name} aside={won.length > 1 && t("voto.publica.empate")} />
@@ -31,15 +39,17 @@ export function VoteWon({ ballot: { event, question, options, voted, checkedIn }
       <div className="result-won">
         <p className="result-question">{question}</p>
         {won.length === 0 ? (
-          <h1 className="result-none">{t("voto.publica.sinVotos")}</h1>
+          <Title ref={title} tabIndex={-1} className="result-none a-la-vista">
+            {t("voto.publica.sinVotos")}
+          </Title>
         ) : (
-          <h1>
+          <Title ref={title} tabIndex={-1} className="a-la-vista">
             {won.map(({ label }) => (
               <BigName key={label} as="strong" {...ROOM} height={ROOM.height / won.length}>
                 {label}
               </BigName>
             ))}
-          </h1>
+          </Title>
         )}
         {votes > 0 && (
           <p className="result-votes">

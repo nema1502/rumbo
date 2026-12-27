@@ -25,9 +25,11 @@
 /* La luz del faro, que cae sobre el nombre */
 .result-beam { position: absolute; inset: 0; z-index: -2; background: var(--puerta-lente); opacity: 0.75; clip-path: polygon(29% 80%, 116% 2%, 116% 58%, 31% 82%); transform-origin: 30% 81%; }
 .result-won { display: flex; flex-direction: column; flex: 1; padding: 18px 0 200px; }
+/* Adentro de la credencial, abajo va el botón */
+.result .scene-stage:has(+ .scene-action) .result-won { padding-bottom: 110px; }
 .result-question { max-width: 22em; color: var(--tinta-2); font: 600 1.1rem/1.25 var(--texto); text-wrap: balance; }
-.result-won h1 { display: grid; gap: 14px; margin-top: 30px; color: var(--puerta-repetido); }
-.result-won h1 strong { display: block; line-height: 0.84; }
+.result-won :is(h1, h2) { display: grid; gap: 14px; margin-top: 30px; color: var(--puerta-repetido); }
+.result-won :is(h1, h2) strong { display: block; line-height: 0.84; }
 .result-won .result-none { color: var(--tinta); font-size: min(5rem, 19vw); line-height: 0.88; }
 .result-votes { display: flex; align-items: baseline; gap: 10px; margin-top: 22px; font: 700 1.5rem/1 var(--texto); }
 .result-votes b { font: 800 3.4rem/0.8 var(--display); letter-spacing: -0.05em; }
@@ -48,14 +50,14 @@
   .result-numbers .big-label { font-size: 1.4rem; }
   .result-won { padding: 34px 0 230px; }
   .result-question { font-size: 1.5rem; }
-  .result-won h1 strong { font-size: min(9.5rem, 12vw) !important; }
+  .result-won :is(h1, h2) strong { font-size: min(9.5rem, 12vw) !important; }
   .result-rest { width: min(100%, 560px); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .result .vote-far { animation: result-rise 2600ms cubic-bezier(0.3, 0, 0.2, 1) backwards; transition: left 1600ms var(--c-viaja), top 1600ms var(--c-viaja); }
   .result-beam { animation: result-beam 1400ms var(--c-asiento) backwards; }
-  .result-won h1 strong { animation: result-name 760ms var(--c-aguja) 420ms backwards; }
+  .result-won :is(h1, h2) strong { animation: result-name 760ms var(--c-aguja) 420ms backwards; }
   .result-votes { animation: llega var(--t-llega) var(--c-asiento) 700ms backwards; }
 }
 @keyframes result-rise { from { opacity: 0; transform: translateY(44dvh) scale(0.4); } }

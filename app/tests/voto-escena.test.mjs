@@ -7,7 +7,7 @@ const { countdown, lightOf, shortErrorKey, voteView } = await import("../src/lib
 const { lanternAt, lanternSky } = await import("../src/components/voto/lantern-sky.ts");
 const { voto } = await import("../src/i18n/voto.ts");
 
-const moment = (more = {}) => ({ fase: "votar", busy: null, needsPeople: false, isMixed: true, isUncertain: false, isSample: false, ...more });
+const moment = (more = {}) => ({ fase: "votar", busy: null, needsPeople: false, isMixed: true, isUncertain: false, isSample: false, isClosed: false, ...more });
 const view = (more) => voteView(moment(more));
 
 test("en el evento de muestra, elegir y votar es un solo gesto: ni la lista ni la espera se ven", () => {
@@ -30,7 +30,10 @@ test("lo que pasó con el voto manda sobre lo demás", () => {
   for (const busy of ["downloading", "building", "sending", "confirming"]) assert.equal(view({ busy }), "lantern", busy);
   assert.equal(view({ isUncertain: true }), "retry", "si pudo haber llegado, no se elige otra vez");
   assert.equal(view({ fase: "listo" }), "up");
-  for (const fase of ["antes", "otro", "cerrada", "sinConexion"]) assert.equal(view({ fase }), "notice", fase);
+  assert.deepEqual([view({ fase: "cerrada", isClosed: true }), view({ fase: "listo", isClosed: true })], ["won", "won"], "cerrada se ve quién ganó, haya votado o no");
+  assert.equal(view({ fase: "cerrada" }), "notice", "cerró recién y el resultado todavía no llegó: no se inventa un ganador");
+  for (const fase of ["otro", "sinConexion"]) assert.equal(view({ fase }), "notice", fase);
+  for (const fase of ["nada", "antes"]) assert.equal(view({ fase }), "none", "antes de entrar no hay nada que tocar");
   assert.deepEqual([view({ fase: "cargando" }), view({ fase: "cuenta" })], ["loading", "account"]);
 });
 

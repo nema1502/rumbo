@@ -25,19 +25,25 @@ export interface VoteMoment {
   isUncertain: boolean;
   /** El evento de muestra: anotarse y votar son un solo gesto, sin la espera del medio. */
   isSample: boolean;
+  /** Ya llegó el resultado: a quien votó también le interesa eso, y no su farol. */
+  isClosed: boolean;
 }
 
 /**
  * "choose": las banderas y un botón. "join": la lista, que en un evento de verdad va antes y aparte. "people": falta gente.
  * "countdown": la espera corta. "lantern": el voto se está sellando y mandando. "retry": no se sabe si llegó. "up": ya cuenta.
- * "notice": una frase, y a lo sumo a dónde ir.
+ * "won": cerró, y se ve quién ganó. "notice": una frase, y a lo sumo a dónde ir. "none": nada que mostrar todavía.
  */
-export type VoteView = "loading" | "notice" | "join" | "account" | "people" | "countdown" | "choose" | "lantern" | "retry" | "up";
+export type VoteView = "none" | "loading" | "notice" | "join" | "account" | "people" | "countdown" | "choose" | "lantern" | "retry" | "up" | "won";
 
-export function voteView({ fase, busy, needsPeople, isMixed, isUncertain, isSample }: VoteMoment): VoteView {
+export function voteView({ fase, busy, needsPeople, isMixed, isUncertain, isSample, isClosed }: VoteMoment): VoteView {
   // En un evento de verdad, anotarse no es votar: se ve en su botón, y el farol espera.
   if (busy !== null && (busy !== "enrolling" || isSample)) return "lantern";
   switch (fase) {
+    // Quien todavía no entró no tiene nada que hacer acá: aparece cuando la puerta lee su credencial.
+    case "nada":
+    case "antes":
+      return "none";
     case "cargando":
       return "loading";
     case "anotarse":
@@ -49,7 +55,9 @@ export function voteView({ fase, busy, needsPeople, isMixed, isUncertain, isSamp
       if (needsPeople) return "people";
       return isMixed || isSample ? "choose" : "countdown";
     case "listo":
-      return "up";
+      return isClosed ? "won" : "up";
+    case "cerrada":
+      return isClosed ? "won" : "notice";
     default:
       return "notice";
   }

@@ -19,6 +19,7 @@ import { insideAnotherApp } from "@/lib/voto/navegador.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import { PLAIN_ISLAND } from "./plain-island.ts";
 import { useVoto } from "./useVoto.ts";
+import "./result.css";
 import "./vote.css";
 import { VoteAction } from "./VoteAction.tsx";
 import { VoteClock } from "./VoteClock.tsx";
@@ -26,6 +27,7 @@ import { VoteFlags } from "./VoteFlags.tsx";
 import { VoteJoin } from "./VoteJoin.tsx";
 import { VoteSky } from "./VoteSky.tsx";
 import { VoteTrust } from "./VoteTrust.tsx";
+import { VoteWon } from "./VoteWon.tsx";
 
 // Solo para quien tiene la credencial a nombre de su propia cuenta: trae el ingreso con Google, que pesa.
 const AnotarConCuenta = dynamic(() => import("./AnotarConCuenta.tsx").then((m) => m.AnotarConCuenta), { ssr: false });
@@ -34,13 +36,10 @@ const AnotarConCuenta = dynamic(() => import("./AnotarConCuenta.tsx").then((m) =
 const QUESTION_ROOM = { width: 350, height: 132, most: 46 };
 
 /** Lo que se dice cuando no hay nada que tocar. */
-const NOTICES: Partial<Record<Fase, string>> = {
-  antes: "voto.tarjeta.alEntrar", otro: "voto.tarjeta.otro", cerrada: "voto.tarjeta.cerrada", sinConexion: "voto.tarjeta.sinConexion",
-};
+const NOTICES: Partial<Record<Fase, string>> = { otro: "voto.tarjeta.otro", cerrada: "voto.tarjeta.cerrada", sinConexion: "voto.tarjeta.sinConexion" };
 /** Y lo que explica cada momento, al principio del "?". */
 const REASONS: Partial<Record<Fase | VoteView, readonly string[]>> = {
-  antes: ["voto.tarjeta.soloQuienes"], otro: ["voto.tarjeta.otroTexto"], people: ["voto.tarjeta.porqueGente"],
-  countdown: ["voto.tarjeta.mezclando", "voto.tarjeta.mezclandoNota"],
+  otro: ["voto.tarjeta.otroTexto"], people: ["voto.tarjeta.porqueGente"], countdown: ["voto.tarjeta.mezclando", "voto.tarjeta.mezclandoNota"],
 };
 
 interface Props {
@@ -75,7 +74,8 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
     onPaso: () => requestAnimationFrame(() => title.current?.focus({ preventScroll: true })),
   });
   const { fase, ballot, busy, error } = vote;
-  const view = voteView({ fase, busy, isSample, needsPeople: vote.needsPeople, isMixed: vote.isMixed, isUncertain: vote.isUncertain });
+  const isClosed = ballot?.status === "closed";
+  const view = voteView({ fase, busy, isSample, isClosed, needsPeople: vote.needsPeople, isMixed: vote.isMixed, isUncertain: vote.isUncertain });
   useEffect(() => {
     // En este celular no queda qué eligió, ni en la memoria de la página.
     if (view !== "up") return;
@@ -83,8 +83,7 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
     setPaper((before) => before && { option: 0, label: "" });
   }, [view]);
 
-  if (fase === "nada") return null;
-  const isClosed = status === "closed" || ballot?.status === "closed";
+  if (view === "none") return null;
   const asked = ballot?.question ?? question;
   const options = ballot?.options ?? [];
   const result = `/votacion/${encodeURIComponent(vote.contrato ?? ballotId)}`;
@@ -100,14 +99,20 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
   const reasons = [...(error ? [`voto.error.${error}`] : []), ...(vote.hadAnother ? ["voto.tarjeta.yaHabia"] : []), ...(REASONS[view === "notice" ? fase : view] ?? [])];
   const missing = ballot ? ballot.minEnrolled - ballot.enrolled : 0;
   const hasSky = view === "lantern" || view === "retry" || view === "up";
+  const isle = <FlatMap look={island.look} places={island.places} inside={island.entered} waiting={waitingOf(island)} open />;
+  const action = <VoteAction view={view} vote={vote} isSample={isSample} hasChoice={option !== null} result={result} onCast={() => void cast()} />;
+  if (view === "won" && ballot) {
+    return (
+      <section id={`voto-${ballotId}`} className="vote result" data-view="closed" aria-label={asked}>
+        <Scene tone="night" look={island.look} isle={isle} action={action}>
+          <VoteWon ballot={ballot} title={title} />
+        </Scene>
+      </section>
+    );
+  }
   return (
     <section id={`voto-${ballotId}`} className="vote" data-view={view} aria-labelledby={`${id}-titulo`} aria-busy={busy !== null}>
-      <Scene
-        tone="night"
-        look={island.look}
-        isle={<FlatMap look={island.look} places={island.places} inside={island.entered} waiting={waitingOf(island)} open />}
-        action={<VoteAction view={view} vote={vote} isSample={isSample} hasChoice={option !== null} isClosed={isClosed} result={result} onCast={() => void cast()} />}
-      >
+      <Scene tone="night" look={island.look} isle={isle} action={action}>
         <SceneBar
           event={ballot?.event.name}
           aside={<VoteTrust first={reasons.map((key) => t(key, { min: ballot?.minEnrolled ?? 0 }))} contract={vote.contrato} href={result} />}

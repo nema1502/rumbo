@@ -181,6 +181,9 @@ export function useVoto({ ballotId, question, status, passId, accessKey, checked
 
   /** Cerró mientras esta persona se anotaba o votaba. `seguro`: ya lo dijo la red, y no solo el servidor. */
   async function cerrar(contractId: string, seguro: boolean) {
+    // Desde ahora lo que se mira es el resultado.
+    const conResultado = await fetchBallot(contractId).catch(() => null);
+    if (conResultado) setBallot(conResultado);
     const local = leer(ballotId, passId);
     if (!local || local.voted) return pasarA("cerrada");
     const estado = await enLaRed(ballotId, passId, contractId, local, true);

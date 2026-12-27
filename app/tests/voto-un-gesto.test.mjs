@@ -10,7 +10,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
 const settle = async () => { for (let i = 0; i < 12; i++) await tick(); };
 
 /** Una persona frente a la votación. `answers`: lo que dice la red con cada voto, en orden. */
-async function voter({ isSample, enrollAnswer = { ok: true }, answers = ["ok"], ballot = {} }) {
+async function voter({ isSample, enrollAnswer = { ok: true }, answers = ["ok"], afterVote = {} }) {
   const calls = [];
   const saved = new Map();
   const oldWindow = globalThis.window, oldDocument = globalThis.document;
@@ -21,7 +21,7 @@ async function voter({ isSample, enrollAnswer = { ok: true }, answers = ["ok"], 
     "@/lib/voto/correr-prueba.ts": { proveInWorker: () => {} },
     "@/lib/voto/pedidos.ts": {
       ...(await import("../src/lib/voto/pedidos.ts")),
-      fetchBallot: async () => ({ id: "b1", question: "¿Cuál?", options: [{ label: "A" }, { label: "B" }, { label: "C" }], enrolled: 5, minEnrolled: 3, voted: 2, status: "open", contractId: CONTRACT, event: { name: "x" }, ...ballot }),
+      fetchBallot: async () => ({ id: "b1", question: "¿Cuál?", options: [{ label: "A" }, { label: "B" }, { label: "C" }], enrolled: 5, minEnrolled: 3, voted: 2, status: "open", contractId: CONTRACT, event: { name: "x" }, ...(calls.some((call) => call.startsWith("votar")) && afterVote) }),
       enroll: async () => (calls.push("anotar"), enrollAnswer),
       peopleAfter: async () => ({ after: 0 }),
       castVote: async ({ choice, onStep }) => {
@@ -70,6 +70,14 @@ test("si no se pudo anotar, no se vota, y se dice qué pasó", async () => {
     const after = await v.vote(0);
     assert.deepEqual(without(v.calls, "bajar"), ["anotar"]);
     assert.deepEqual([after.fase, after.error, after.busy], ["anotarse", "not_checked_in", null]);
+  } finally { v.close(); }
+});
+
+test("si cierra justo mientras vota, se pasa al resultado y no queda nada por mandar", async () => {
+  const v = await voter({ isSample: true, answers: ["closed"], afterVote: { status: "closed" } });
+  try {
+    const after = await v.vote(1);
+    assert.deepEqual([after.fase, after.ballot.status, after.busy, after.isUncertain], ["cerrada", "closed", null, false]);
   } finally { v.close(); }
 });
 

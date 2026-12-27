@@ -10,7 +10,6 @@ interface VoteActionProps {
   vote: Voto;
   isSample: boolean;
   hasChoice: boolean;
-  isClosed: boolean;
   /** La página pública de esta votación. */
   result: string;
   onCast: () => void;
@@ -19,12 +18,12 @@ interface VoteActionProps {
 /** En el evento de muestra, después de votar se vuelve a la credencial, que está más arriba en esta misma página. */
 const backToPass = () => document.getElementById("guia")?.scrollIntoView({ behavior: "smooth" });
 
-export function VoteAction({ view, vote, isSample, hasChoice, isClosed, result, onCast }: VoteActionProps) {
+export function VoteAction({ view, vote, isSample, hasChoice, result, onCast }: VoteActionProps) {
   const t = useT();
   const { fase, busy } = vote;
-  const seeResult = (
+  const toPublicPage = (label: string) => (
     <BotonEnlace href={result} prefetch={false}>
-      {t(isClosed ? "voto.tarjeta.resultado" : "voto.tarjeta.comoVa")}
+      {t(label)}
     </BotonEnlace>
   );
   switch (view) {
@@ -51,9 +50,11 @@ export function VoteAction({ view, vote, isSample, hasChoice, isClosed, result, 
       );
     case "notice":
       if (fase === "sinConexion") return <Boton onClick={vote.retry}>{t("voto.tarjeta.reintentar")}</Boton>;
-      return fase === "cerrada" ? seeResult : null;
+      return fase === "cerrada" ? toPublicPage("voto.tarjeta.resultado") : null;
+    case "won":
+      return toPublicPage("voto.publica.como");
     case "up":
-      return isSample ? <Boton onClick={backToPass}>{t("muestra.escaner.volver")}</Boton> : seeResult;
+      return isSample ? <Boton onClick={backToPass}>{t("muestra.escaner.volver")}</Boton> : toPublicPage("voto.tarjeta.comoVa");
     default:
       return null;
   }
