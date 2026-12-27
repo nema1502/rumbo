@@ -312,7 +312,7 @@ try {
 
   // 1. El evento de muestra
   paso("The sample event (pnpm seed)");
-  const seed = spawnSync(process.execPath, [join(APP_DIR, "scripts", "seed.mjs")], { cwd: APP_DIR, env: { ...process.env, RUMBO_DATA_DIR: DATOS }, encoding: "utf8" });
+  const seed = spawnSync(process.execPath, [join(APP_DIR, "scripts", "seed.mjs"), "--from-demo", "--lang", "en"], { cwd: APP_DIR, env: { ...process.env, RUMBO_DATA_DIR: DATOS }, encoding: "utf8" });
   for (const linea of `${seed.stdout}${seed.stderr}`.split(/\r?\n/).filter((l) => l.trim())) log(`  ${linea}`);
   check(seed.status === 0, "the seed finished well");
   const repo = getRepo();
@@ -338,7 +338,7 @@ try {
   check(evento.status === 200 && Array.isArray(evento.cuerpo.tickets), `GET /api/evento/${SLUG} returns the event "${evento.cuerpo.event?.name}"`);
   const entradaGratis = evento.cuerpo.tickets.find((t) => t.free);
   const entradaPaga = evento.cuerpo.tickets.find((t) => !t.free);
-  check(Boolean(entradaGratis && entradaPaga), `there is a free ticket ("${entradaGratis?.name}") and a paid one ("${entradaPaga?.name}", with lunch, ${entradaPaga?.priceUsdc} test USDC)`);
+  check(Boolean(entradaGratis && entradaPaga), `there is a free ticket ("${entradaGratis?.name}") and a paid one ("${entradaPaga?.name}", ${entradaPaga?.priceUsdc} test USDC)`);
   const tickets = await repo.listTicketTypes(event.id);
   const contratoGratis = tickets.find((t) => t.id === entradaGratis.id)?.contractId ?? event.contractId;
   const contratoPago = tickets.find((t) => t.id === entradaPaga.id)?.contractId ?? event.contractId;
@@ -399,7 +399,7 @@ try {
   check(c1.status === 200 && c1.cuerpo.person?.name === gratis.nombre && c1.cuerpo.paid === false && c1.cuerpo.checkedIn === false, `GET /api/pase/${paseGratis.id}: "${c1.cuerpo.person?.name}", pass ${c1.cuerpo.number} of ${c1.cuerpo.total}, registered`);
   check(c1.cuerpo.number === paseGratis.chainNumber && c1.cuerpo.number > 0, `the number on the pass is the one the contract gave (${paseGratis.chainNumber}): it can be checked, and it does not change`);
   const c2 = await pedir(`/api/pase/${pasePago.id}?k=${encodeURIComponent(clavePago)}`);
-  check(c2.status === 200 && c2.cuerpo.paid === true && c2.cuerpo.benefits.some((b) => b.id === lunch.id && b.state === "pendiente"), `GET /api/pase/${pasePago.id}: paid ticket, with ${c2.cuerpo.benefits.length} benefits: ${c2.cuerpo.benefits.map((b) => b.name).join(", ")}; lunch still to be redeemed`);
+  check(c2.status === 200 && c2.cuerpo.paid === true && c2.cuerpo.benefits.some((b) => b.id === lunch.id && b.state === "pendiente"), `GET /api/pase/${pasePago.id}: paid ticket, with ${c2.cuerpo.benefits.length} benefits: ${c2.cuerpo.benefits.map((b) => b.name).join("; ")}. Lunch still to be redeemed`);
   // Quien se inscribió gratis muestra el QR que rota (lo arma su celular con lo que le dio la credencial); quien pagó, la credencial impresa.
   const qrGratis = () => buildLivePayload(c1.cuerpo.live, Date.now());
   const qrPago = c2.cuerpo.qr;
@@ -641,7 +641,9 @@ try {
   if (entro?.txHash) tx(`check-in of ${propia.nombre} (check_in, signed by the door)`, entro.txHash);
   check((await rumboPass.status(contratoGratis, propia.llave.publicKey())).checked_in, "status() says that their own account is checked in");
 } catch (error) {
-  fallas.push(`the run was cut short: ${error instanceof Error ? error.message : String(error)}`);
+  // "fetch failed" solo no dice nada: la causa trae el código de red (ECONNREFUSED si la app se cerró en el medio).
+  const causa = error?.cause?.code ? ` (${error.cause.code}${error.message === "fetch failed" ? `: is the app still running at ${BASE}?` : ""})` : "";
+  fallas.push(`the run was cut short: ${error instanceof Error ? error.message : String(error)}${causa}`);
   log(`\nThe run was cut short: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
 } finally {
   apagarServidor();

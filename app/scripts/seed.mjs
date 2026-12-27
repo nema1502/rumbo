@@ -1,6 +1,7 @@
 // Crea el evento de muestra, "Hackatón de la comunidad", con sus dos entradas (inscripción gratis y
 // "Con almuerzo" a 10 USDC de prueba) y sus tres beneficios, apuntando a los contratos del despliegue
 // (contracts/rumbo-pass/deploy/testnet.json: el gratis y el pago). Se puede correr las veces que haga falta.
+//   --lang en            los nombres del evento de muestra en inglés (los usan pnpm demo y pnpm e2e); si ya existe, no cambia
 //   --demo               agrega a una persona de ejemplo con su pase, su cuenta de prueba y su inscripción en el contrato
 //   --refresh            vuelve a apuntar las entradas a los contratos del despliegue actual (si se volvió a desplegar)
 //   --contratos-propios  despliega contratos nuevos solo para este evento, en vez de usar los compartidos del
@@ -27,6 +28,30 @@ const paidContract = solana ? null : (deploy?.events.paid?.contract ?? null);
 const organizerAccount = solana ? null : (deploy?.accounts.organizer ?? (process.env.STELLAR_ORGANIZER_SECRET ? Keypair.fromSecret(process.env.STELLAR_ORGANIZER_SECRET).publicKey() : null));
 const refresh = process.argv.includes("--refresh");
 const SLUG = "hackaton-comunidad";
+// Lo que se lee del evento de muestra es contenido, no interfaz: no se traduce solo con el idioma de quien mira.
+const SAMPLE = {
+  es: {
+    name: "Hackatón de la comunidad",
+    description: "Un día entero para construir en equipo. Inscribite gratis, o sumá el almuerzo.",
+    organizer: "La comunidad",
+    free: "Inscripción",
+    paid: "Con almuerzo",
+    lunch: ["Almuerzo", "Mesa del almuerzo"],
+    shirt: ["Polera talle M", "Stand de la comunidad"],
+    prize: ["Premio del sorteo", "Escenario"],
+  },
+  en: {
+    name: "Community hackathon",
+    description: "A whole day to build as a team. Register for free, or add lunch.",
+    organizer: "The community",
+    free: "Registration",
+    paid: "With lunch",
+    lunch: ["Lunch", "Lunch table"],
+    shirt: ["T-shirt, size M", "Community stand"],
+    prize: ["Raffle prize", "Stage"],
+  },
+};
+const sample = SAMPLE[process.argv[process.argv.indexOf("--lang") + 1]] ?? SAMPLE.es;
 
 const manana = new Date(Date.now() - 4 * 60 * 60 * 1000 + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const startsAt = `${manana}T09:00:00-04:00`;
@@ -36,14 +61,14 @@ let event = await repo.getEventBySlug(SLUG);
 if (!event) {
   event = await repo.createEvent({
     slug: SLUG,
-    name: "Hackatón de la comunidad",
-    description: "Un día entero para construir en equipo. Inscribite gratis, o sumá el almuerzo.",
+    name: sample.name,
+    description: sample.description,
     startsAt,
     endsAt,
     timezone: "America/La_Paz",
     place: "Santa Cruz de la Sierra",
     venue: null,
-    organizerName: "La comunidad",
+    organizerName: sample.organizer,
     organizerAccount,
     contractId: freeContract,
     capacity: 200,
@@ -60,10 +85,10 @@ if (!event) {
 
 let tickets = await repo.listTicketTypes(event.id);
 if (tickets.length === 0) {
-  await repo.createTicketType({ eventId: event.id, name: "Inscripción", priceUsdc: 0, contractId: freeContract, sortOrder: 0 });
-  await repo.createTicketType({ eventId: event.id, name: "Con almuerzo", priceUsdc: 10, contractId: paidContract, sortOrder: 1 });
+  await repo.createTicketType({ eventId: event.id, name: sample.free, priceUsdc: 0, contractId: freeContract, sortOrder: 0 });
+  await repo.createTicketType({ eventId: event.id, name: sample.paid, priceUsdc: 10, contractId: paidContract, sortOrder: 1 });
   tickets = await repo.listTicketTypes(event.id);
-  console.log("Created   Its tickets: Inscripción (free registration) and Con almuerzo (with lunch, 10 test USDC)");
+  console.log(`Created   Its tickets: ${sample.free} (free) and ${sample.paid} (10 test USDC)`);
 }
 const freeTicket = tickets.find((t) => t.priceUsdc === 0) ?? tickets[0];
 const paidTicket = tickets.find((t) => t.priceUsdc > 0) ?? null;
@@ -77,9 +102,9 @@ for (const [ticket, contract] of [[freeTicket, freeContract], [paidTicket, paidC
 let benefits = await repo.listBenefits(event.id);
 if (benefits.length === 0) {
   // El almuerzo sin día; la polera con tope, así el panel muestra "Quedan N".
-  await repo.createBenefit({ eventId: event.id, name: "Almuerzo", kind: "lunch", station: "Mesa del almuerzo", sortOrder: 0 });
-  await repo.createBenefit({ eventId: event.id, name: "Polera talle M", kind: "merch", station: "Stand de la comunidad", sortOrder: 1, stock: 25 });
-  await repo.createBenefit({ eventId: event.id, name: "Premio del sorteo", kind: "prize", station: "Escenario", sortOrder: 2 });
+  await repo.createBenefit({ eventId: event.id, name: sample.lunch[0], kind: "lunch", station: sample.lunch[1], sortOrder: 0 });
+  await repo.createBenefit({ eventId: event.id, name: sample.shirt[0], kind: "merch", station: sample.shirt[1], sortOrder: 1, stock: 25 });
+  await repo.createBenefit({ eventId: event.id, name: sample.prize[0], kind: "prize", station: sample.prize[1], sortOrder: 2 });
   benefits = await repo.listBenefits(event.id);
   const lunch = benefits.find((b) => b.kind === "lunch");
   const shirt = benefits.find((b) => b.kind === "merch");
@@ -90,7 +115,7 @@ if (benefits.length === 0) {
     await repo.linkBenefit(paidTicket.id, shirt.id, 1);
   }
   await repo.linkBenefit(freeTicket.id, shirt.id, 0);
-  console.log("Created   Its benefits: lunch (with the paid ticket), a T-shirt (everyone, 25 in all) and the raffle prize (awarded later)");
+  console.log(`Created   Its benefits: ${sample.lunch[0]} (with the paid ticket), ${sample.shirt[0]} (everyone, 25 in all) and ${sample.prize[0]} (awarded later)`);
 }
 
 // Contratos propios: los crea networkProvisioner (el mismo camino que usa el kit al publicar un evento), con el

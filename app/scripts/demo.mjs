@@ -121,7 +121,7 @@ async function main() {
   console.log(`Rumbo on the Stellar testnet: preparing this clone${contractsBefore ? "" : " (about a minute the first time)"}\n`);
   run("setup-dev.mjs", ["--from-demo"]);
   const redeployed = JSON.stringify(contractsBefore) !== JSON.stringify(deployedContracts(deployFile));
-  run("seed.mjs", ["--from-demo", ...(hadEvent && redeployed ? ["--refresh"] : [])]);
+  run("seed.mjs", ["--from-demo", "--lang", "en", ...(hadEvent && redeployed ? ["--refresh"] : [])]);
 
   // The organizer's key and the station codes live in this clone's database. The server is not running yet.
   process.loadEnvFile(join(APP_DIR, ".env.local"));
@@ -145,7 +145,7 @@ async function main() {
   mkdirSync(join(APP_DIR, "data"), { recursive: true });
   const logFile = "data/demo.log";
   const log = openSync(join(APP_DIR, logFile), "w");
-  console.log(`\nStarting the app on port ${port}...`);
+  console.log(`\nStarting the app on port ${port} and compiling its pages (usually under a minute)...`);
   server = spawn(process.execPath, [nextCli, "dev", "-p", String(port)], { cwd: APP_DIR, env: process.env, stdio: ["ignore", log, log], windowsHide: true });
   closeSync(log);
   stateFile = join(APP_DIR, "data", "demo.json");
@@ -168,7 +168,7 @@ Rumbo is running, ready in ${seconds()}. Open these:
 
   Event page          ${links.event}
   Scanner             ${links.scanner}
-      Door            ${codeOf("gate")}
+      Gate            ${codeOf("gate")}
       Lunch table     ${codeOf("lunch")}
       T-shirt stand   ${codeOf("merch")}
   Organizer's panel   ${links.panel}
@@ -179,7 +179,7 @@ ${contracts.map(([name, id]) => `      ${name}\n      https://stellar.expert/exp
 Try it:
   1. On the event page, register for free with any name and email, or buy the ticket with lunch: a test account
      is created and paid for you. It takes 15 to 40 seconds, because it is a real testnet transaction.
-  2. On the pass, press "Copy the code". Open the scanner in another tab with the Door code, choose "Type the code"
+  2. On the pass, press "Copy the code". Open the scanner in another tab with the Gate code, choose "Type the code"
      if it opened the camera, paste it and press "Check". Do it again: it says they are already in.
   3. Open the T-shirt stand and check the same pass (the QR changes, so copy it again). A second time is refused.
   4. The panel shows it all, and compares it with what the contract says.
