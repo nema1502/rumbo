@@ -1,0 +1,60 @@
+{
+  "sponsor-dollar": {
+    "en": {
+      "captions": {
+        "question": ["Where does", "*each sponsor", "*dollar go?"],
+        "deposit": ["A sponsor puts", "in $49: one for", "each seat."],
+        "sign": ["Two phones sign:", "the guest’s and", "the door’s."],
+        "pay": ["Only then, the", "*organizer gets", "*one dollar."],
+        "again": ["Same person,", "again? It does", "*not count."],
+        "people": ["35 people,", "*35 dollars."],
+        "back": ["When it ends,", "*$14 go back to", "*the sponsor."]
+      },
+      "organizer": "Organizer",
+      "sponsor": "Sponsor",
+      "note": ["It counts tickets, not faces.", "The headcount is from a real workshop; the rest is a test on Stellar."]
+    },
+    "es": {
+      "captions": {
+        "question": ["¿A dónde va", "*cada dólar", "*del auspicio?"],
+        "deposit": ["Quien auspicia", "pone $49: uno", "por cada lugar."],
+        "sign": ["Llega alguien.", "Firman su celular", "y el de la puerta."],
+        "pay": ["Recién ahí cobra", "*un dólar", "*quien organiza."],
+        "again": ["¿Otra vez la", "misma persona?", "*No cuenta."],
+        "people": ["35 personas,", "*35 dólares."],
+        "back": ["Al terminar,", "*$14 vuelven a", "*quien auspicia."]
+      },
+      "organizer": "Organiza",
+      "sponsor": "Auspicia",
+      "note": ["Cuenta entradas, no caras.", "El conteo es de un taller real; lo demás, de prueba en Stellar."]
+    }
+  },
+  "secret-vote": {
+    "en": {
+      "captions": {
+        "question": ["A secret vote", "*that anyone", "*can count?"],
+        "door": ["Only people", "who came in", "can vote."],
+        "seal": ["Each phone", "keeps a secret,", "leaves a seal."],
+        "proof": ["A vote proves it", "is from one", "of these 16."],
+        "whose": ["*Neither the vote", "*nor the number", "*says which one."],
+        "again": ["Same person,", "same number:", "*refused."],
+        "count": ["Count them all:", "*no vote says", "*whose it is."]
+      },
+      "team": "Team",
+      "note": ["With few voters, a vote can still be guessed."]
+    },
+    "es": {
+      "captions": {
+        "question": ["¿Un voto secreto", "*que cualquiera", "*puede contar?"],
+        "door": ["Vota solo", "quien entró", "por la puerta."],
+        "seal": ["Tu celular guarda", "un secreto y deja", "su sello."],
+        "proof": ["Un voto prueba", "que es de alguna", "de estas 16."],
+        "whose": ["*Ni el voto", "*ni ese número", "*dicen de cuál."],
+        "again": ["Misma persona,", "mismo número:", "*no pasa."],
+        "count": ["Contalos vos:", "*ningún voto dice", "*de quién es."]
+      },
+      "team": "Equipo",
+      "note": ["Con pocos votantes, un voto se puede adivinar."]
+    }
+  }
+}

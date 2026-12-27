@@ -39,6 +39,7 @@ import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { APP_DIR, loadEnv, readEnvFile } from "./lib/env.mjs";
+import { pageText } from "./lib/page-text.mjs";
 import { RequirementError, nextFreePort, portInUse, requireDependencies, requireNode, requireTestnet } from "./lib/requirements.mjs";
 
 process.chdir(APP_DIR);
@@ -586,11 +587,9 @@ try {
   const cookie = entrar.headers.get("set-cookie")?.split(";")[0] ?? "";
   check(entrar.status === 303 && cookie.startsWith(`rumbo.panel.${SLUG}=`), "entering with the key leaves the cookie of the panel and goes on to the report");
   const informe = await pedir(`/admin/${SLUG}/informe?lang=en`, { headers: { cookie } });
-  // Lo que se lee en la página, sin las etiquetas. Los textos de la app viajan en cada página, con su correo de ejemplo: se buscan
-  // los datos de estas personas, no cualquier correo.
-  const leido = informe.cuerpo.split(/<[^>]*>/).map((texto) => texto.trim()).filter(Boolean).join(" ");
   const renglon = `${lunch.name} ${c.lunch.redeemed} of ${c.lunch.granted}`;
-  check(informe.status === 200 && leido.includes(renglon), `the report says "${renglon}"`);
+  check(informe.status === 200 && pageText(informe.cuerpo).includes(renglon), `the report says "${renglon}"`);
+  // Los textos de la app viajan en cada página, con su correo de ejemplo: se buscan los datos de estas personas, no cualquier correo.
   const datos = [gratis, almuerzo].flatMap((persona) => [persona.nombre, persona.correo]);
   check(datos.every((dato) => !informe.cuerpo.includes(dato)), "the report has no names and no emails");
   const csv = await pedir(`/api/admin/${SLUG}/csv`, { headers: { cookie: `${cookie}; rumbo.lang=en` } });
