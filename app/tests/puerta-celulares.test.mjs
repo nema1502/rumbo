@@ -432,7 +432,7 @@ test("sin puerta todo es lo de hoy: lo que se guarda, lo que se manda, lo que se
   assert.equal(entrada, cruda, "el mismo registro, sin tocar");
   assert.equal(nota, null);
   const respuesta = await llamar("sync", { token: foto.session.token, items: [entrada] });
-  assert.deepEqual(Object.keys(respuesta), ["results", "snapshot"]);
+  assert.deepEqual(Object.keys(respuesta), ["results", "batch", "snapshot"]);
   assert.deepEqual(Object.keys(respuesta.results[0]), ["clientId", "status", "txHash", "error"]);
   const [canje] = await processScanItems(repo, d.event, await d.puesto("benefit"), [{ clientId: "canje", action: "redeem", passId: ana.id, benefitId: d.lunch.id, scannedAt: new Date().toISOString(), scannerId: "cel", qr: await qrImpreso(d.event.id, ana.id) }]);
   assert.equal(canje.status, "synced");
