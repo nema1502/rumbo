@@ -122,7 +122,7 @@ flowchart LR
 - **Quien asiste nunca necesita XLM.** El servidor paga cada comisión, unos 0,05 XLM por persona en la red de prueba.
 - **Lo que prueba la cadena es "una sola vez", y quién contó.** No prueba por sí sola que alguien estuvo en el lugar: [a quién hay que creerle todavía](docs/threat-model.md).
 
-[La arquitectura](docs/architecture.md), en inglés, enlaza cada afirmación con su archivo. [El documento técnico](docs/paper/rumbo.es.pdf) cuenta en nueve páginas qué firma cada celular, por qué la plata de quien auspicia siempre cierra y cuánta gente necesita un voto secreto. Y [dos animaciones](docs/animations) lo muestran en medio minuto cada una.
+[La arquitectura](docs/architecture.md), en inglés, enlaza cada afirmación con su archivo. [El documento técnico](docs/paper/rumbo.es.pdf) cuenta en ocho páginas qué firma cada celular, por qué la plata de quien auspicia siempre cierra y cuánta gente necesita un voto secreto. Y [dos animaciones](docs/animations) lo muestran en medio minuto cada una.
 
 ## Hecho durante Full Orbit (14 al 29 de diciembre de 2026)
 

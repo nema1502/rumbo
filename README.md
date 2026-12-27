@@ -122,7 +122,7 @@ flowchart LR
 - **Attendees never need XLM.** The server pays every fee, about 0.05 XLM per person on testnet.
 - **What the chain proves is "once", and who counted.** It does not prove by itself that someone was in the room: [who you still have to trust](docs/threat-model.md).
 
-[The architecture](docs/architecture.md) links every claim to its file. [Counting at the door](docs/paper/rumbo.pdf) is the technical paper, in nine pages: what each phone signs, why the sponsor's money always adds up, and how many people a secret vote needs. And [two animations](docs/animations) explain the same in half a minute each.
+[The architecture](docs/architecture.md) links every claim to its file. [Counting at the door](docs/paper/rumbo.pdf) is the technical paper, in eight pages: what each phone signs, why the sponsor's money always adds up, and how many people a secret vote needs. And [two animations](docs/animations) explain the same in half a minute each.
 
 ## Built during Full Orbit (Dec 14 to 29, 2026)
 
