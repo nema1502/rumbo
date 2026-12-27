@@ -16,6 +16,9 @@ export type OptionalPlaceId = Exclude<PlaceId, "gate">;
 export const TABLE_IDS = ["food", "coffee", "shirts"] as const;
 export type TableId = (typeof TABLE_IDS)[number];
 
+/** Lo que se puede mirar de cerca: un lugar o, mientras se viste la isla, su bandera. */
+export type Sight = PlaceId | "flag";
+
 // ---------- Cómo se ve ----------
 
 /** Los mundos: la isla con playa, y la que flota en el espacio. */
@@ -63,6 +66,8 @@ export interface WorldPlan {
   name: string;
   /** "AAAA-MM-DDTHH:mm", en la hora del lugar del evento. */
   startsAtLocal: string;
+  /** La zona de esa hora: "America/La_Paz". */
+  timezone: string;
   city: string;
   venue: string;
   organizer: string;
@@ -101,6 +106,10 @@ export interface WorldSponsor {
 }
 
 export interface WorldVote {
+  /** Con esto se abre su página: /votacion/<id>. */
+  id: string;
+  /** Lo que se pregunta, como lo escribió quien organiza. */
+  question: string;
   status: "ready" | "open" | "closed";
   /** Cuántas personas votaron. Con la votación abierta sube de a varias, para que nadie sepa de quién fue el último. */
   voted: number;
@@ -130,6 +139,8 @@ export interface WorldProps {
   /** Armándolo (la gente espera sin pintar y se ve lo que falta) o en vivo (se mueve solo lo que pasó). */
   mode: "build" | "live";
   name: string;
+  /** De qué plantilla salió, o null: en un taller, donde irían las poleras van los kits. */
+  template: TemplateId | null;
   /** La ciudad, para el horizonte que se ve atrás. */
   city: string;
   look: WorldLook;
@@ -138,19 +149,30 @@ export interface WorldProps {
   hour: number;
   places: readonly OptionalPlaceId[];
   options: PlaceOptions;
+  /** Un lugar que hoy se llama de otra manera: la comida, mientras se sirve el almuerzo. */
+  names?: Partial<Record<PlaceId, string>>;
   /** Los totales de ahora. Solo en vivo. */
   state?: WorldState;
   /** El hueco que dejan los paneles: ahí se encuadra la isla. Si falta, la pantalla entera. */
   frame?: Rect;
-  selected?: PlaceId | null;
+  /** Los paneles que hay encima: un cartel que cae atrás de uno se apaga antes de que lo corten. */
+  panels?: readonly Rect[];
+  /** Lo que se mira de cerca. */
+  selected?: Sight | null;
   /** La inscripción ya abrió: la puerta se abre y la gente se pinta. */
   open?: boolean;
   /** Todo quieto, como está: la pantalla en vivo se quedó sin señal. Con movimiento reducido ya es así. */
   still?: boolean;
+  /** Mientras es verdad, se festeja: papelitos, y toda la gente salta. */
+  party?: boolean;
   /** Lo que dice el lector de pantalla del dibujo entero. */
   label: string;
   onPlace?(id: PlaceId): void;
   onNews?(news: WorldNews): void;
   /** Los totales que la isla ya mostró: un número espera a la persona que lo hace subir. Los paneles muestran estos. */
   onShown?(shown: WorldState): void;
+  /** Ya se ve como se va a ver: con el motor o, si este equipo no puede con él, con el dibujo. */
+  onSettled?(): void;
+  /** La cámara se acercó sola a un lugar, o al resultado de la votación. Con null, volvió a la isla entera. */
+  onCloseUp?(place: PlaceId | null): void;
 }

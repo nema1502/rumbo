@@ -17,10 +17,16 @@ const START = {
 };
 const later = (changes) => ({ ...START, ...changes });
 
-test("el cartel de cada lugar lleva su total, y la votación recién cuando abre", () => {
-  assert.deepEqual(placeCounts(START), { gate: 10, food: 4, coffee: 0 });
+test("el cartel de cada lugar lleva su total, la fuente dice cuánto pagó, y un cero no se escribe", () => {
+  assert.deepEqual(placeCounts(START), { food: 4, fountain: 4 });
   const open = later({ stamps: 3, vote: { status: "open", voted: 5, results: null } });
-  assert.deepEqual(placeCounts(open), { gate: 10, food: 4, coffee: 0, booths: 3, vote: 5 });
+  assert.deepEqual(placeCounts(open), { food: 4, fountain: 4, booths: 3, vote: 5 });
+  // Cuántos participan del sorteo se dice cuando la lista se cierra: antes es el mismo número que el de la puerta.
+  assert.equal(placeCounts(later({ raffle: { eligible: 10, frozen: true, winner: null } })).raffle, 10);
+});
+
+test("cuánta gente entró lo dice el número grande de la pantalla, y la puerta no lo repite", () => {
+  assert.equal("gate" in placeCounts(START), false);
 });
 
 test("sin cambios no hay noticias, y un total que baja no se anuncia", () => {
@@ -60,7 +66,7 @@ test("el sorteo, el auspicio y el final se anuncian una sola vez", () => {
 
 test("un evento sin auspicio, sin votación y sin sorteo cuenta lo que tiene", () => {
   const bare = { ...START, sponsor: null, vote: null, raffle: null, handed: {} };
-  assert.deepEqual(placeCounts(bare), { gate: 10 });
+  assert.deepEqual(placeCounts(bare), {});
   assert.deepEqual(newsBetween(bare, { ...bare, entered: 11, stamps: 1 }), [{ kind: "entered", total: 11 }, { kind: "stamp", total: 1 }]);
 });
 

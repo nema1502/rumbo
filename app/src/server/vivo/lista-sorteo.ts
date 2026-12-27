@@ -116,6 +116,21 @@ export async function thawRaffleList(event: EventRecord): Promise<void> {
   await withRaffleTransaction(event, (tx) => tx.run("DELETE FROM raffle_lists WHERE event_id = ?", [event.id]));
 }
 
+/** La lista congelada, como la ve la pantalla: cuándo, cuántos y la huella. Sin los códigos. */
+export interface FrozenRaffle {
+  at: string;
+  scope: RaffleScope;
+  total: number;
+  sha256: string;
+}
+
+/** Lo mismo que getFrozenRaffleList sin traer los códigos: la pantalla lo pide cada tres segundos, y de la lista muestra esto. */
+export async function getFrozenRaffle(eventId: string): Promise<FrozenRaffle | null> {
+  const row = await getDb().one("SELECT frozen_at, scope, total, sha256 FROM raffle_lists WHERE event_id = ? ORDER BY frozen_at DESC LIMIT 1", [eventId]);
+  return row ? { at: String(row.frozen_at), scope: scopeOf(row.scope), total: Number(row.total), sha256: String(row.sha256) } : null;
+}
+const scopeOf = (saved: unknown): RaffleScope => (saved === "all" ? "all" : "attendees");
+
 /** La última lista congelada del evento, o null si no hay ninguna. */
 export async function getFrozenRaffleList(event: EventRecord, db: Db = getDb()): Promise<RaffleList | null> {
   const row = await db.one("SELECT * FROM raffle_lists WHERE event_id = ? ORDER BY frozen_at DESC LIMIT 1", [event.id]);
@@ -125,7 +140,7 @@ export async function getFrozenRaffleList(event: EventRecord, db: Db = getDb()):
     event: event.slug,
     generatedAt: at,
     frozenAt: at,
-    scope: row.scope === "all" ? "all" : "attendees",
+    scope: scopeOf(row.scope),
     total: Number(row.total),
     participants: readJson<string[]>(row.participants),
     sha256: String(row.sha256),

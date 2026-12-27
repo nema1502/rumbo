@@ -4,7 +4,7 @@
 // deciden a dónde se sigue: src/app/admin/nuevo/actions.ts y src/app/admin/[slug]/armar/actions.ts.
 import { createHash } from "node:crypto";
 import type { Lang } from "../../i18n/index.ts";
-import { draftForm, extrasOf, newEventInput, planFromDraft } from "../../world/plan.ts";
+import { draftForm, endOf, extrasOf, newEventInput, planFromDraft } from "../../world/plan.ts";
 import type { SaveError } from "../../world/saving.ts";
 import type { OptionalPlaceId, WorldPlan } from "../../world/types.ts";
 import { BUSY } from "../compartido.ts";
@@ -12,7 +12,7 @@ import { draftVersion, isoToLocal, readDraft, type DraftErrorCode, type DraftVie
 import { releaseContracts } from "../kit/contratos-del-evento.ts";
 import { createEventAs, type CreateRefusal, type Creator } from "../kit/crear-evento.ts";
 import { writeDraft } from "../kit/guardar-borrador.ts";
-import { TemplateInputError, checkTemplateInput } from "../kit/plantillas.ts";
+import { TemplateInputError, checkTemplateInput, cleanText, localToIso, type NewEventFromTemplate, type TemplateError } from "../kit/plantillas.ts";
 import { withPublishTurn } from "../kit/publicar.ts";
 import { presenceOffered } from "../presencia/tablas.ts";
 import type { EventRecord, Organizer, Repo } from "../repo.ts";
@@ -74,16 +74,34 @@ async function readIsland(repo: Repo, event: EventRecord, lang: Lang): Promise<{
 /** El evento creado. Con `problem`, existe pero no quedó todo lo que se eligió: se sigue desde su borrador, sin crear otro. */
 export type CreatedIsland = { ok: true; event: EventRecord; problem: SaveError | null } | CreateRefusal | Refusal;
 
-/** Crea el evento con todo lo que se ve en la isla. Lo que no sirve se dice antes de crear nada ni gastar un turno del tope. */
-export async function createFromPlan(repo: Repo, creator: Creator, raw: unknown, lang: Lang): Promise<CreatedIsland> {
+/**
+ * Crea el evento con todo lo que se ve en la isla. Lo que no sirve se dice antes de crear nada ni gastar un turno del tope. Con
+ * `publishing` sigue derecho a publicarse: ahí tampoco sirve una fecha que ya pasó.
+ */
+export async function createFromPlan(repo: Repo, creator: Creator, raw: unknown, lang: Lang, publishing = false): Promise<CreatedIsland> {
   const parsed = parsePlan(raw);
   if (!parsed.ok) return parsed;
   const plan = without(parsed.plan, missingPlaces());
-  const organizer = plan.organizer.trim() || (await usualAnswers(repo, creator.organizer)).organizer;
-  const created = await createEventAs(repo, creator, { ...newEventInput({ ...plan, organizer }), lang });
+  const organizer = cleanText(plan.organizer) || (await usualAnswers(repo, creator.organizer)).organizer;
+  const input = { ...newEventInput({ ...plan, organizer }), lang };
+  if (publishing && isOver(checked(input))) return refuse("date");
+  const created = await createEventAs(repo, creator, input);
   if (!created.ok) return created;
   return { ...created, problem: await fillNewEvent(repo, created.event, plan, parsed.logo, lang) };
 }
+
+/** Los datos del evento, revisados como al crearlo. Si algo no sirve, cuál. */
+function checked(input: NewEventFromTemplate): ReturnType<typeof checkTemplateInput> | TemplateError {
+  try {
+    return checkTemplateInput(input);
+  } catch (error) {
+    if (error instanceof TemplateInputError) return error.field;
+    throw error;
+  }
+}
+
+/** Si ya habría terminado. De lo que no sirve se ocupa quien lo crea, que sabe decir qué es. */
+const isOver = (event: ReturnType<typeof checked>): boolean => typeof event !== "string" && Date.parse(event.endsAt ?? event.startsAt) <= Date.now();
 
 /** El evento recién creado trae lo que propone su plantilla: acá pasa a tener lo de la isla. */
 async function fillNewEvent(repo: Repo, event: EventRecord, plan: WorldPlan, logo: LogoChange, lang: Lang): Promise<SaveError | null> {
@@ -105,10 +123,30 @@ async function fillNewEvent(repo: Repo, event: EventRecord, plan: WorldPlan, log
 export type SavedIsland = { ok: true; island: OpenedIsland } | Refusal;
 type AlreadyPublished = { ok: false; error: "yaPublicado" };
 
+/** Lo que se espera a que otra persona termine de guardar el mismo borrador. Publicar tarda más, y ahí se contesta que está ocupado. */
+const TURN_PATIENCE_MS = 2500;
+const TURN_RETRY_MS = 120;
+
+async function withTurnSoon<T>(eventId: string, work: () => Promise<T>): Promise<T | typeof BUSY> {
+  const started = Date.now();
+  for (;;) {
+    const outcome = await withPublishTurn(eventId, work);
+    if (outcome !== BUSY || Date.now() - started > TURN_PATIENCE_MS) return outcome;
+    await new Promise((resolve) => setTimeout(resolve, TURN_RETRY_MS));
+  }
+}
+
+/** Qué se quiere guardar: el plan que llegó, la huella con la que se abrió, y si sigue derecho a publicarse. */
+interface SaveRequest {
+  raw: unknown;
+  version: string;
+  publishing: boolean;
+}
+
 /** Guarda la isla de un borrador, si sigue como se la mostró (`version`). */
-export async function saveIsland(repo: Repo, event: EventRecord, raw: unknown, version: string, lang: Lang): Promise<SavedIsland | AlreadyPublished> {
+export async function saveIsland(repo: Repo, event: EventRecord, { raw, version, publishing }: SaveRequest, lang: Lang): Promise<SavedIsland | AlreadyPublished> {
   // Con el turno de publicar: mientras un paso crea un contrato, el evento no cambia debajo de él.
-  const saved = await withPublishTurn(event.id, async () => {
+  const saved = await withTurnSoon(event.id, async () => {
     const fresh = (await repo.getEventById(event.id)) ?? event;
     if (fresh.published) return { ok: false, error: "yaPublicado" } as const;
     const opened = await readIsland(repo, fresh, lang);
@@ -120,6 +158,7 @@ export async function saveIsland(repo: Repo, event: EventRecord, raw: unknown, v
     if (!parsed.ok) return parsed;
     const plan = without(parsed.plan, island.missing);
     if (plan.template !== draft.template.id || island.fixed.some((id) => !plan.places.includes(id))) return refuse("general");
+    if (publishing && hasPassed(fresh, plan, draft, island.plan)) return refuse("date");
     const problem = await writeIsland(repo, fresh, draft, { plan, logo: parsed.logo, before: island.plan }, lang);
     if (problem) return refuse(problem);
 
@@ -129,6 +168,12 @@ export async function saveIsland(repo: Repo, event: EventRecord, raw: unknown, v
   return saved === BUSY ? refuse("publicando") : saved;
 }
 
+/** Si el borrador, con esa fecha, ya terminó. Se mira antes de guardar: así la pantalla sigue con la huella que tiene. */
+function hasPassed(event: EventRecord, plan: WorldPlan, draft: DraftView, before: WorldPlan): boolean {
+  const ends = localToIso(endOf(plan, draft, before) || plan.startsAtLocal, event.timezone);
+  return ends !== null && Date.parse(ends) <= Date.now();
+}
+
 interface IslandChange {
   plan: WorldPlan;
   logo: LogoChange;
@@ -136,7 +181,7 @@ interface IslandChange {
 }
 
 async function writeIsland(repo: Repo, event: EventRecord, draft: DraftView, { plan, logo, before }: IslandChange, lang: Lang): Promise<SaveError | null> {
-  const basics = checkBasics(event, plan, before, lang);
+  const basics = basicsOf(event, plan, before, lang);
   if (typeof basics === "string") return basics;
   // El cupo es fijo en cada contrato: los que dejó preparados un publicar a medias ya no sirven.
   if (basics.capacity !== event.capacity && !(await releaseContracts(repo, event))) return "preparadas";
@@ -148,16 +193,13 @@ async function writeIsland(repo: Repo, event: EventRecord, draft: DraftView, { p
   return null;
 }
 
-/** Los datos del evento, revisados como al crearlo. Si algo no sirve, cuál. */
-function checkBasics(event: EventRecord, plan: WorldPlan, before: WorldPlan, lang: Lang) {
-  try {
-    const { name, place, organizerName, startsAt, capacity } = checkTemplateInput({ ...newEventInput(plan), lang, timezone: event.timezone });
-    const moved = plan.startsAtLocal !== before.startsAtLocal;
-    return { name, place, venue: plan.venue.trim() || null, organizerName, capacity, startsAt: moved ? startsAt : event.startsAt };
-  } catch (error) {
-    if (error instanceof TemplateInputError) return error.field;
-    throw error;
-  }
+/** Lo que se le cambia al evento, o qué dato no sirve. La zona horaria quedó fija al crearlo. */
+function basicsOf(event: EventRecord, plan: WorldPlan, before: WorldPlan, lang: Lang) {
+  const data = checked({ ...newEventInput(plan), lang, timezone: event.timezone });
+  if (typeof data === "string") return data;
+  const { name, place, organizerName, startsAt, capacity } = data;
+  const moved = plan.startsAtLocal !== before.startsAtLocal;
+  return { name, place, venue: cleanText(plan.venue) || null, organizerName, capacity, startsAt: moved ? startsAt : event.startsAt };
 }
 
 async function keepWorld(event: EventRecord, plan: WorldPlan, logo: LogoChange): Promise<void> {

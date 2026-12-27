@@ -1,141 +1,71 @@
-/* La pantalla en vivo, para proyectar. Siempre en tema noche (con los colores de docs/marca.md), con letra
-   enorme: las medidas salen del alto de la pantalla, así lo mismo se lee en un proyector de 1920x1080 que en una
-   notebook de 1440x900. Tapa la cabecera y el pie de la app para ocupar toda la pantalla. Prefijo viv-. */
+/* Lo que mira y maneja quien organiza sobre la pantalla en vivo: las cifras, el sorteo y el enlace del proyector. Cada cosa en
+   su diálogo (Dialogo.tsx), siempre de noche. La pantalla en sí es live.css. Prefijo viv-. */
 
-.vivo {
-  --viv-gap: clamp(12px, 2.6vh, 36px);
-  position: fixed; inset: 0; z-index: 100; overflow-y: auto; overflow-x: hidden;
-  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: var(--viv-gap);
-  padding: clamp(14px, 3.2vh, 44px) clamp(16px, 3vw, 64px);
-  color: var(--tinta); color-scheme: dark;
+.viv-dialogo {
+  width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 28px; background: var(--tarjeta);
+  color: var(--tinta); box-shadow: var(--sombra); overscroll-behavior: contain; scrollbar-width: thin;
+}
+.viv-dialogo::backdrop { background: var(--proyector-velo); }
+.viv-dialogo-caja { display: grid; gap: 16px; padding: 16px 22px 24px; }
+.viv-dialogo-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.viv-dialogo-cabeza h2 { font-size: 1.7rem; }
+.viv-dialogo-cabeza button {
+  flex: none; display: grid; place-items: center; width: 46px; height: 46px; margin-right: -8px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--tinta-2); cursor: pointer;
+}
+.viv-dialogo-cabeza svg { width: 25px; height: 25px; }
+.viv-dialogo [role="alert"] { color: var(--alerta); font-weight: 600; }
+
+/* Las cifras */
+.viv-cifras { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.viv-cifra {
+  display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 6px; padding: 12px 14px 14px; border-radius: 18px;
   background: var(--papel);
 }
-.vivo :focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; border-radius: 8px; }
-/* Quedan tapados: sin esto, con el teclado se llegaba a enlaces que nadie ve. Vale también para la isla (live.css). */
-body:has(.vivo, .live) > :is(.cabecera, .pie) { display: none; }
+.viv-cifra-nombre { grid-column: 1 / -1; overflow: hidden; color: var(--tinta-2); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.viv-cifra b { font: 800 2.3rem/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.viv-cifra small { color: var(--apagado); font-size: 1rem; }
+.viv-barra { grid-column: 1 / -1; height: 9px; margin-top: 8px; border-radius: 999px; background: var(--linea); overflow: hidden; }
+.viv-barra i { display: block; height: 100%; border-radius: 999px; background: var(--verde); transition: width 0.6s var(--suave); }
 
-/* La cabecera: la marca, el evento y el estado */
-.viv-cabecera { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: clamp(12px, 2vw, 40px); align-items: center; }
-.viv-marca { display: flex; align-items: center; gap: 3px; font-family: var(--display); font-weight: 800; font-size: clamp(1.3rem, 3.2vh, 2.2rem); letter-spacing: -0.02em; }
-.viv-marca svg { width: clamp(34px, 5vh, 58px); height: clamp(34px, 5vh, 58px); margin: 0 0 0.4vh -4px; color: var(--tinta); }
-.viv-evento h1 { font-size: clamp(1.7rem, 5.2vh, 4rem); line-height: 1.04; overflow-wrap: anywhere; }
-.viv-evento p { margin-top: 4px; color: var(--tinta-2); font-size: clamp(1rem, 2.4vh, 1.7rem); }
-.viv-estado { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 16px; }
-
-.viv-chip { display: inline-flex; align-items: center; gap: 10px; padding: 0.35em 0.9em; border-radius: 999px; font-weight: 700; font-size: clamp(0.95rem, 2.2vh, 1.5rem); line-height: 1.2; white-space: nowrap; text-decoration: none; }
-.viv-chip-vivo { background: var(--verde-suave); color: var(--verde); }
-.viv-chip-alerta { background: var(--alerta-suave); color: var(--alerta); }
-.viv-chip-ganado { background: var(--amarillo-suave); color: var(--amarillo); }
-.viv-punto { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--verde); animation: viv-late 1.6s ease-in-out infinite; }
-@keyframes viv-late { 50% { opacity: 0.35; transform: scale(0.8); } }
-.viv-enlace { color: var(--tinta-2); font-weight: 600; text-decoration: none; font-size: clamp(0.95rem, 2vh, 1.3rem); padding: 8px 6px; min-height: 44px; display: inline-flex; align-items: center; }
-.viv-enlace:hover { color: var(--tinta); text-decoration: underline; }
-.viv-enlace-chico { font-size: clamp(0.9rem, 1.8vh, 1.15rem); }
-
-/* Las cifras: quienes entraron y una por canje, siempre en una sola fila (--viv-n sale de PantallaVivo.tsx) */
-.viv-cifras { display: grid; grid-template-columns: repeat(var(--viv-n, 3), minmax(0, 1fr)); gap: var(--viv-gap); }
-.viv-cifra { display: grid; gap: clamp(2px, 0.5vh, 8px); align-content: start; padding: clamp(12px, 2.1vh, 32px) clamp(16px, 1.8vw, 36px); background: var(--tarjeta); border: 1px solid var(--linea); border-radius: clamp(18px, 2.4vh, 32px); }
-.viv-cifra-etiqueta { color: var(--tinta-2); font-weight: 600; font-size: clamp(1.05rem, 2.5vh, 2rem); }
-.viv-cifra-valor { font-family: var(--display); font-weight: 800; font-size: clamp(3.4rem, 12.5vh, 11rem); line-height: 0.95; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; animation: viv-sube 0.6s ease-out; }
-.viv-cifra-verde .viv-cifra-valor { color: var(--verde); }
-.viv-cifra-amarillo .viv-cifra-valor { color: var(--amarillo); }
-.viv-cifra-detalle { color: var(--apagado); font-size: clamp(0.95rem, 2.1vh, 1.6rem); }
-.viv-barra { height: clamp(8px, 1vh, 14px); border-radius: 999px; background: var(--linea); overflow: hidden; margin-top: clamp(4px, 1vh, 14px); }
-.viv-barra > span { display: block; height: 100%; border-radius: 999px; background: var(--verde); transition: width 0.6s ease-out; }
-.viv-cifra-amarillo .viv-barra > span { background: var(--amarillo); }
-/* Con más de tres, el número se achica con el ancho y el nombre del canje tiene dos líneas ("Almuerzo del sábado" y
-   "Almuerzo del domingo" se distinguen por el final) */
-.viv-cifras-muchas { gap: clamp(10px, 1.2vw, 24px); }
-.viv-cifras-muchas .viv-cifra { padding-inline: clamp(12px, 1.1vw, 24px); }
-.viv-cifras-muchas .viv-cifra-etiqueta { font-size: clamp(0.95rem, 2vh, 1.5rem); line-height: 1.2; min-height: 2.4em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.viv-cifras-muchas .viv-cifra-valor { font-size: clamp(2.2rem, min(9vh, 4.2vw), 6rem); }
-.viv-cifras-muchas .viv-cifra-detalle { font-size: clamp(0.85rem, 1.8vh, 1.3rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@keyframes viv-sube { from { transform: translateY(0.12em); opacity: 0.4; } }
-
-/* Dos columnas: la ruta de stands y el sorteo */
-.viv-columnas { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--viv-gap); align-items: stretch; min-height: 0; }
-.viv-columnas:not(:has(.viv-ruta)) { grid-template-columns: minmax(0, 1fr); }
-.viv-tarjeta { display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 20px); padding: clamp(14px, 2.2vh, 34px) clamp(18px, 2vw, 40px); background: var(--tarjeta); border: 1px solid var(--linea); border-radius: clamp(18px, 2.4vh, 32px); min-width: 0; min-height: 0; }
-.viv-tarjeta-cabecera { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; }
-.viv-tarjeta-cabecera h2 { font-size: clamp(1.4rem, 3.8vh, 2.8rem); }
-.viv-tarjeta-cabecera p { color: var(--tinta-2); font-size: clamp(1rem, 2.4vh, 1.8rem); font-weight: 600; }
-.viv-vacio { color: var(--tinta-2); font-size: clamp(1.1rem, 2.8vh, 2rem); padding: clamp(8px, 2vh, 28px) 0; }
-.viv-pie { color: var(--apagado); font-size: clamp(0.9rem, 1.9vh, 1.3rem); margin-top: auto; }
-
-/* El ranking: cada fila mide lo mismo, y la pantalla muestra las que entran en el alto que sobra (PantallaVivo.tsx) */
-.viv-ranking-caja { flex: 1; min-height: 0; overflow: hidden; }
-.viv-ranking { --viv-fila: clamp(48px, 6vh, 92px); list-style: none; margin: 0; padding: 0; display: grid; }
-.viv-ranking li { box-sizing: border-box; height: var(--viv-fila); display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: clamp(10px, 1.4vw, 28px); border-top: 1px solid var(--linea); font-size: clamp(1.1rem, 2.9vh, 2.3rem); }
+/* La ruta de stands */
+.viv-ruta h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 1.2rem; }
+.viv-ruta h3 small { color: var(--tinta-2); font: 600 0.95rem/1.2 var(--texto); letter-spacing: 0; }
+.viv-ranking { margin: 8px 0 0; padding: 0; list-style: none; }
+.viv-ranking li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 42px; border-top: 1px dashed var(--linea); font-weight: 600; }
 .viv-ranking li:first-child { border-top: 0; }
-.viv-puesto { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--linea); font-family: var(--display); font-weight: 800; font-size: 0.8em; font-variant-numeric: tabular-nums; }
-.viv-ranking li:first-child .viv-puesto { background: var(--amarillo); color: var(--sobre-color); }
-.viv-nombre { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.viv-completo .viv-nombre { color: var(--amarillo); }
-.viv-avance { display: inline-flex; gap: 0.28em; }
-.viv-hito { width: 0.55em; height: 0.55em; border-radius: 50%; border: 2px solid var(--apagado); }
-.viv-hito-lleno { background: var(--verde); border-color: var(--verde); }
-.viv-cuenta { color: var(--tinta-2); font-size: 0.7em; font-weight: 600; white-space: nowrap; min-width: 3.4em; text-align: right; }
-.viv-ranking .viv-chip { font-size: 0.6em; }
+.viv-ranking b { font: 800 1.1rem/1 var(--display); color: var(--apagado); }
+.viv-ranking span:not(.viv-avance) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viv-ranking [data-completa] :is(b, span) { color: var(--amarillo); }
+.viv-avance { display: inline-flex; gap: 5px; }
+.viv-avance i { width: 11px; height: 11px; border: 2px solid var(--control); border-radius: 50%; }
+.viv-avance [data-visto] { border-color: var(--verde); background: var(--verde); }
 
-/* El sorteo: el número y lo que dice, en una fila, y abajo la acción */
-.viv-sorteo { align-items: flex-start; }
-.viv-sorteo-fila { display: flex; align-items: center; gap: clamp(12px, 1.6vw, 28px); }
-.viv-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
-.viv-sorteo-cifra { font-family: var(--display); font-weight: 800; font-size: clamp(3.4rem, 11.5vh, 9rem); line-height: 0.95; letter-spacing: -0.04em; color: var(--acento); font-variant-numeric: tabular-nums; animation: viv-sube 0.6s ease-out; }
-.viv-sorteo-texto { font-size: clamp(1.15rem, 2.8vh, 2.1rem); font-weight: 600; line-height: 1.2; }
+/* El sorteo y el enlace */
+.viv-sorteo { display: grid; justify-items: start; gap: 16px; }
+.viv-sorteo-cifra { font-weight: 600; font-size: 1.2rem; }
+.viv-sorteo-cifra strong { display: inline-block; font: 800 5rem/0.9 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.viv-sorteo-cifra small { margin-left: 6px; padding: 4px 12px; border-radius: 999px; background: var(--verde-suave); color: var(--verde-chip); font-weight: 700; font-size: 0.95rem; }
+.viv-opcion { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.viv-opcion input { width: 24px; height: 24px; accent-color: var(--acento); }
+.viv-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
 .viv-boton {
-  display: inline-flex; align-items: center; justify-content: center; min-height: clamp(52px, 6.4vh, 76px); padding: 0 clamp(20px, 2vw, 40px); border-radius: 999px;
-  background: var(--acento); color: var(--sobre-color); font-weight: 700; font-size: clamp(1rem, 2.4vh, 1.5rem); text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 28px; border: 0; border-radius: 999px;
+  background: var(--acento); color: var(--sobre-color); font: 700 1.1rem/1 var(--texto); text-decoration: none; cursor: pointer;
 }
 .viv-boton:hover { background: var(--acento-hover); }
-
-.viv-actualiza { text-align: center; color: var(--apagado); font-size: clamp(0.85rem, 1.8vh, 1.2rem); }
-/* La vuelta a la isla, en la misma línea: agranda lo que se toca sin mover lo demás. */
-.viv-ver-isla { margin: -14px 0; padding: 14px 6px; border: 0; background: none; color: var(--tinta-2); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.viv-ver-isla:hover { color: var(--tinta); }
-
-/* Pantallas más angostas: la cabecera y las columnas se apilan, y la página se desplaza */
-@media (max-width: 1000px) {
-  .vivo { grid-template-rows: none; }
-  .viv-ranking-caja { flex: none; overflow: visible; }
-  .viv-cifras { grid-template-columns: 1fr; }
-  .viv-cifra-valor { font-size: clamp(3.6rem, 16vw, 7rem); }
-  .viv-cifras-muchas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .viv-cifras-muchas .viv-cifra-valor { font-size: clamp(2.4rem, 11vw, 5rem); }
-  .viv-columnas { grid-template-columns: 1fr; }
-  .viv-columnas, .viv-tarjeta { min-height: auto; }
-  .viv-sorteo-cifra { font-size: clamp(3.4rem, 15vw, 6rem); }
+.viv-enlace {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--tinta-2);
+  font: 600 1rem/1.2 var(--texto); text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
 }
-@media (max-width: 700px) {
-  .viv-cabecera { grid-template-columns: auto minmax(0, 1fr); }
-  .viv-evento { grid-column: 1 / -1; order: 3; }
-  .viv-estado { justify-content: flex-end; }
-  .viv-ranking li { grid-template-columns: auto minmax(0, 1fr) auto; font-size: 1.15rem; }
-  .viv-avance { display: none; }
-  .viv-ranking .viv-chip { font-size: 0.75em; }
+.viv-enlace:hover { color: var(--tinta); }
+.viv-boton:disabled, .viv-enlace:disabled { cursor: progress; opacity: 0.6; }
+.viv-sorteo summary {
+  display: flex; align-items: center; min-height: 44px; color: var(--tinta-2); font-weight: 600; text-decoration: underline;
+  text-underline-offset: 4px; cursor: pointer;
 }
-@media (prefers-reduced-motion: reduce) {
-  .viv-punto, .viv-cifra-valor, .viv-sorteo-cifra { animation: none; }
-}
-
-/* El sorteo: la opción de incluir a todas las credenciales, la lista congelada con su huella, y el botón que congela */
-button.viv-boton { border: 0; cursor: pointer; font-family: inherit; }
-.viv-boton:disabled, .viv-enlace-boton:disabled { background: var(--linea); color: var(--tinta-2); cursor: wait; }
-.viv-enlace-boton { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
-.viv-opcion { display: inline-flex; align-items: center; gap: 10px; font-size: clamp(0.95rem, 2vh, 1.3rem); color: var(--tinta-2); cursor: pointer; }
-.viv-opcion input { width: 1.2em; height: 1.2em; accent-color: var(--acento); }
-.viv-congelada { display: grid; gap: 6px; }
-.viv-congelada-texto { font-size: clamp(1.05rem, 2.4vh, 1.7rem); font-weight: 600; }
-.viv-huella { font-size: clamp(0.85rem, 1.8vh, 1.15rem); color: var(--tinta-2); overflow-wrap: anywhere; }
-.viv-huella code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.02em; }
-.viv-huella-etiqueta { color: var(--apagado); }
-
-/* El enlace del proyector, solo para quien organiza: un diálogo sobre la pantalla, que no mueve la grilla ni queda a la vista */
-.viv-dialogo { border: 1px solid var(--linea); border-radius: 24px; padding: 0; background: var(--tarjeta); color: var(--tinta); max-width: min(92vw, 56rem); }
-.viv-dialogo::backdrop { background: var(--proyector-velo); }
-.viv-dialogo-caja { display: grid; gap: 14px; padding: clamp(18px, 3vh, 32px) clamp(20px, 3vw, 40px); font-size: clamp(0.95rem, 2vh, 1.25rem); color: var(--tinta-2); }
-.viv-dialogo-caja h2 { font-size: clamp(1.3rem, 3.2vh, 2rem); color: var(--tinta); }
-/* La tarjeta del sorteo, adentro del diálogo: el borde ya lo pone él. */
-.viv-dialogo .viv-tarjeta { padding: 0; border: 0; }
-.viv-proyector-enlace { overflow-wrap: anywhere; padding: 10px 14px; border-radius: 12px; background: var(--proyector-enlace); }
-.viv-proyector-enlace code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--tinta); }
+.viv-sorteo details p { color: var(--tinta-2); line-height: 1.45; }
+.viv-sorteo details p + p { margin-top: 10px; }
+.viv-huella code, .viv-proyector-enlace code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.9em; }
+.viv-huella { overflow-wrap: anywhere; }
+.viv-proyector-enlace { overflow-wrap: anywhere; padding: 12px 16px; border-radius: 16px; background: var(--proyector-enlace); }

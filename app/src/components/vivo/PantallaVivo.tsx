@@ -1,24 +1,26 @@
 "use client";
-// La pantalla en vivo de un evento, para proyectar y para mirar desde el celular. Tiene tres vistas: la isla con lo que está
-// pasando, las cifras grandes de siempre y "El día otra vez". Pide los números cada tres segundos. La abren dos personas
-// distintas (src/lib/pantalla.ts): quien organiza, con su panel, ve además el enlace para el proyector y maneja el sorteo; el
-// proyector, con ese enlace, solo mira.
+// La pantalla en vivo de un evento, para proyectar y para mirar desde el celular. Es una sola isla que muestra lo que está
+// pasando o "El día otra vez": al pasar de una cosa a la otra no se vuelve a armar. Pide los números cada tres segundos. La
+// abren personas distintas (src/lib/pantalla.ts): quien organiza, con su panel, ve además las cifras y el enlace para el
+// proyector, y maneja el sorteo; el proyector y quien entra a un evento de muestra solo miran.
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { LiveNow } from "@/components/world/live/LiveNow.tsx";
-import { ReplayedDay } from "@/components/world/live/ReplayedDay.tsx";
+import { LiveIsland } from "@/components/world/live/LiveIsland.tsx";
+import { useLiveNow } from "@/components/world/live/useLiveNow.tsx";
+import { useReplayedDay } from "@/components/world/live/useReplayedDay.tsx";
+import { WallQr } from "@/components/world/live/WallQr.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { LANG_QUERY, otherLang } from "@/i18n/index.ts";
 import { SCREEN_KEY_QUERY, VIEW_QUERY, type ScreenAccess, type ScreenView } from "@/lib/pantalla.ts";
 import type { LiveState } from "@/server/vivo.ts";
 import type { EventWorld } from "@/server/world/event-world.ts";
 import type { DayLog } from "@/world/replay.ts";
+import { Cifras } from "./Cifras.tsx";
 import { Dialogo } from "./Dialogo.tsx";
 import { EnlaceProyector } from "./EnlaceProyector.tsx";
 import { TarjetaSorteo } from "./TarjetaSorteo.tsx";
 import { useDay } from "./useDay.ts";
 import { useLive } from "./useLive.ts";
-import { VistaCifras } from "./VistaCifras.tsx";
 
 interface PantallaVivoProps {
   slug: string;
@@ -46,6 +48,8 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
   const live = useLive(withKey(`/api/vivo/${slug}`), initial);
   const day = useDay(withKey(`/api/vivo/${slug}/dia`), dayLog);
   const [view, setView] = useState(firstView);
+  const [isSettled, setSettled] = useState(false);
+  const numbers = useRef<HTMLDialogElement>(null);
   const projector = useRef<HTMLDialogElement>(null);
   const raffle = useRef<HTMLDialogElement>(null);
   /** Lo que tarda en estar listo o no salió, dicho para todos. */
@@ -55,73 +59,77 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
   const here = withKey(pathname, VIEW_QUERY[view]);
   useEffect(() => window.history.replaceState(null, "", here), [here]);
   const languageHref = withKey(pathname, { ...VIEW_QUERY[view], [LANG_QUERY]: otherLang(lang) });
-
-  // Al cambiar de vista desaparece el botón que se tocó: el foco pasa al que la vista nueva marca con data-arrive.
-  const shownView = useRef(view);
   useEffect(() => {
-    if (shownView.current === view) return;
-    shownView.current = view;
-    document.querySelector<HTMLElement>("[data-arrive]")?.focus();
+    if (view === "numbers" && !numbers.current?.open) numbers.current?.showModal();
   }, [view]);
+  useFocusOnView(view);
 
   const openDay = async () => {
     if (await day.load()) setView("day");
   };
 
   const { event, capacity, issued, world } = live.state;
+  /** La pared de un evento de muestra la abre cualquiera: desde su celular puede entrar, y verse entrar. */
+  const joinHref = acceso.kind === "sample" && !world.ended ? `/e/${encodeURIComponent(slug)}` : null;
+  const liveNow = useLiveNow({
+    slug,
+    live,
+    manages,
+    languageHref,
+    joinHref,
+    onDay: () => void openDay(),
+    onNumbers: () => setView("numbers"),
+    onRaffle: () => raffle.current?.showModal(),
+    onProjector: () => projector.current?.showModal(),
+  });
+  const replayedDay = useReplayedDay({
+    replay: day.replay,
+    isOn: view === "day",
+    isReady: isSettled,
+    timezone: event.timezone,
+    theme: island.look.theme,
+    isRunning: !world.ended,
+    onLeave: () => setView("island"),
+  });
+
   return (
     <>
-      {view === "numbers" && (
-        <VistaCifras
-          slug={slug}
-          live={live}
-          manages={manages}
-          languageHref={languageHref}
-          onIsland={() => setView("island")}
-          onProjector={() => projector.current?.showModal()}
-        />
-      )}
-      {view === "day" && day.replay && (
-        <ReplayedDay
-          replay={day.replay}
-          isRunning={!world.ended}
-          event={event}
-          capacity={capacity ?? issued}
-          island={island}
-          wall={!manages}
-          onLeave={() => setView("island")}
-        />
-      )}
-      {view === "island" && (
-        <LiveNow
-          slug={slug}
-          live={live}
-          island={island}
-          manages={manages}
-          languageHref={languageHref}
-          onDay={() => void openDay()}
-          onNumbers={() => setView("numbers")}
-          onRaffle={() => raffle.current?.showModal()}
-          onProjector={() => projector.current?.showModal()}
-        />
-      )}
+      <LiveIsland
+        event={event}
+        capacity={capacity ?? issued}
+        island={island}
+        scene={(view === "day" && replayedDay) || liveNow}
+        isWall={!manages}
+        invite={joinHref && view !== "day" && <WallQr href={joinHref} label={t("mundo.vivo.cruza")} />}
+        onSettled={() => setSettled(true)}
+      />
       {dayProblem && (
         <p className="live-toast" role="status">
           {dayProblem}
         </p>
       )}
-
+      <Dialogo ref={numbers} titulo={t("mundo.vivo.cifras")} onClose={() => setView("island")}>
+        <Cifras state={live.state} />
+      </Dialogo>
       {acceso.kind === "organizer" && (
         <>
           <EnlaceProyector ref={projector} slug={slug} screenKey={acceso.screenKey} onExpired={live.expire} />
-          <Dialogo ref={raffle}>
-            <TarjetaSorteo slug={slug} raffle={live.state.raffle} timezone={event.timezone} manages onChange={live.refresh} onExpired={live.expire} />
-            <button type="button" className="viv-enlace viv-enlace-boton" onClick={() => raffle.current?.close()}>
-              {t("mundo.vivo.cerrar")}
-            </button>
+          <Dialogo ref={raffle} titulo={t("mundo.vivo.sorteo")}>
+            <TarjetaSorteo slug={slug} raffle={live.state.raffle} timezone={event.timezone} onChange={live.refresh} onExpired={live.expire} />
           </Dialogo>
         </>
       )}
     </>
   );
+}
+
+/** Al pasar del vivo al día, o al revés, se va el botón que se tocó: el foco pasa al que lleva data-arrive. */
+function useFocusOnView(view: ScreenView): void {
+  const isDay = view === "day";
+  const was = useRef(isDay);
+  useEffect(() => {
+    if (was.current === isDay) return;
+    was.current = isDay;
+    document.querySelector<HTMLElement>("[data-arrive]")?.focus();
+  }, [isDay]);
 }

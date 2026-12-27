@@ -119,15 +119,6 @@
   .importar-tipos li { grid-template-columns: 1fr; }
 }
 
-/* Publicar: el avance de a una credencial, y el enlace para compartir apenas abre */
-.publicando { width: min(620px, 100%); }
-.publicando-avance { display: grid; gap: 10px; }
-.publicando-cifra { font-family: var(--display); font-weight: 800; font-size: clamp(1.3rem, 3vw, 1.7rem); line-height: 1.2; text-wrap: balance; font-variant-numeric: tabular-nums; }
-.publicando-enlace input { font-size: 0.95rem; }
-.publicando-equipo { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--linea); }
-.publicando-equipo p { margin: 0; }
-.publicando-equipo .boton { margin-left: 8px; }
-
 /* El borrador: la dirección del evento, con el comienzo fijo y el final editable */
 .direccion-campo { display: flex; align-items: stretch; width: 100%; border: 1px solid var(--control); border-radius: var(--radio-chico); background: var(--tarjeta); overflow: hidden; }
 .direccion-campo:focus-within { outline: 3px solid var(--foco); outline-offset: 2px; }

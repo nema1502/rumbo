@@ -134,18 +134,23 @@ export function writeName(pen: Pen, { name, role }: StoryWords): void {
   pen.fillText(role, SPOT.x, top + height - 12);
 }
 
-/** El logo: su lado, y dónde va el renglón del pie. */
-const [LOGO, FOOT] = [30, 652];
+/** El logo del pie, con el lugar que lo separa de la dirección, y a qué altura va ese renglón. */
+const [LOGO, GAP, FOOT] = [30, 6, 652];
+/** El tamaño de la dirección, y el lugar que tiene: una larga va más chica, y entera. */
+const [ADDRESS, ADDRESS_ROOM] = [16, WIDE - 60 - LOGO - GAP];
 
 /** De dónde salió, para quien la recibe: la marca y la dirección, abajo de todo. */
 export function writeSource(pen: Pen, sky: readonly string[], light: SkyLight): void {
   const ink = light === "night" ? PAPER : INK;
-  [pen.font, pen.textAlign, pen.lineJoin] = [`700 16px ${TEXT}`, "left", "round"];
-  const left = SPOT.x - (LOGO + 6 + pen.measureText(location.host).width) / 2;
+  [pen.font, pen.textAlign, pen.lineJoin] = [`700 ${ADDRESS}px ${TEXT}`, "left", "round"];
+  const wide = pen.measureText(location.host).width;
+  const scale = Math.min(1, ADDRESS_ROOM / wide);
+  pen.font = `700 ${ADDRESS * scale}px ${TEXT}`;
+  const left = SPOT.x - (LOGO + GAP + wide * scale) / 2;
   // Atrás pasan los rayos del aura: las letras los apartan con el color del cielo
   [pen.strokeStyle, pen.lineWidth, pen.fillStyle] = [sky[0]!, 6, ink];
-  pen.strokeText(location.host, left + LOGO + 6, FOOT);
-  pen.fillText(location.host, left + LOGO + 6, FOOT);
+  pen.strokeText(location.host, left + LOGO + GAP, FOOT);
+  pen.fillText(location.host, left + LOGO + GAP, FOOT);
   const mark = draw(ARO);
   pen.save();
   pen.translate(left, FOOT - 21);

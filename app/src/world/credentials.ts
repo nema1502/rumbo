@@ -2,7 +2,7 @@
 // ya guardadas. Los tipos de credencial y sus beneficios son los de las plantillas (lib/plantillas.ts).
 import { SLOTS, parseMeal, type Slot } from "../lib/plantillas.ts";
 import { CREW_IDS, MEAL_IDS } from "./places.ts";
-import type { CrewId, OptionalPlaceId, PlaceOptions, WorldPlan } from "./types.ts";
+import type { CrewId, OptionalPlaceId, PlaceOptions, TableId, WorldPlan } from "./types.ts";
 
 /** Quienes ayudan: todo el escenario menos quien auspicia, que viene como invitado. */
 const HELPERS: readonly Slot[] = CREW_IDS.filter((role) => role !== "sponsor");
@@ -10,7 +10,7 @@ const HELPERS: readonly Slot[] = CREW_IDS.filter((role) => role !== "sponsor");
 const STAFF: readonly Slot[] = ["volunteer", "organizer"];
 
 /** Dónde se entrega cada beneficio. El premio no está: se gana en el sorteo, no viene con la credencial. */
-const PLACE_OF: Readonly<Partial<Record<string, OptionalPlaceId>>> = {
+const PLACE_OF: Readonly<Partial<Record<string, TableId>>> = {
   breakfast: "food",
   lunch: "food",
   snack: "food",
@@ -25,7 +25,7 @@ export function itemOf(benefitKey: string): string {
   return parseMeal(benefitKey)?.base ?? benefitKey;
 }
 
-export function placeOf(item: string): OptionalPlaceId | undefined {
+export function placeOf(item: string): TableId | undefined {
   return PLACE_OF[item];
 }
 

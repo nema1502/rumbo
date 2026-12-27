@@ -6,6 +6,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useT } from "@/i18n/client.tsx";
 import { Icon } from "@/world/icons.tsx";
+import { hourOf, nextDateLike } from "@/world/plan.ts";
 import type { SaveError } from "@/world/saving.ts";
 import type { WorldPlan } from "@/world/types.ts";
 import { BuildStage, type BuildSettings } from "./BuildStage.tsx";
@@ -25,6 +26,8 @@ interface EditEventProps {
   /** La huella del borrador como se abrió. */
   version: string;
   plan: WorldPlan;
+  /** Su fecha ya pasó: así no se puede publicar, y se propone la que sigue. */
+  isPast: boolean;
   greeting: Notice | null;
   /** Lo que no se pudo guardar al crearlo: el evento está, y se sigue desde acá. */
   error: SaveError | null;
@@ -36,12 +39,22 @@ interface EditEventProps {
   keep: KeepIsland;
 }
 
-export function EditEvent({ eventId, version: opened, plan, greeting, error, settings, formHref, listHref, keep }: EditEventProps) {
+export function EditEvent(props: EditEventProps) {
+  return useIsAwake() ? <DraftIsland {...props} /> : <WakingStage plan={{ look: props.plan.look, hour: hourOf(props.plan) }} formHref={props.formHref} />;
+}
+
+function DraftIsland({ eventId, version: opened, plan, isPast, greeting, error, settings, formHref, listHref, keep }: EditEventProps) {
   const t = useT();
-  const isAwake = useIsAwake();
   const [version, setVersion] = useState(opened);
   const remember = useCallback((now: WorldPlan) => rememberPlan({ event: eventId, base: version }, now), [eventId, version]);
-  if (!isAwake) return <WakingStage look={plan.look} formHref={formHref} />;
+  // Se decide al abrir: lo que se guarda después es de esta misma isla.
+  const [start] = useState((): { plan: WorldPlan; greeting: Notice | null; isKept: boolean } => {
+    const kept = recallPlan({ event: eventId, base: opened });
+    if (kept) return { plan: kept, greeting: { kind: "restored" }, isKept: true };
+    if (!isPast) return { plan, greeting, isKept: false };
+    const startsAtLocal = nextDateLike(plan.startsAtLocal, new Date(settings.today));
+    return { plan: { ...plan, startsAtLocal }, greeting: { kind: "missing", field: "date" }, isKept: false };
+  });
 
   const save: SaveIsland = async (now, next) => {
     try {
@@ -58,14 +71,15 @@ export function EditEvent({ eventId, version: opened, plan, greeting, error, set
     }
   };
 
-  const kept = recallPlan({ event: eventId, base: opened });
   return (
     <BuildStage
-      initial={kept ?? plan}
-      greeting={kept ? { kind: "restored" } : greeting}
+      initial={start.plan}
+      greeting={start.greeting}
       firstProblem={error && problemOf(t, { error })}
-      isShow={!kept}
+      isShow={!start.isKept}
       settings={settings}
+      // La zona de un evento guardado ya no cambia.
+      zoneFor={null}
       back={
         listHref && (
           <Link className="build-round" href={listHref} aria-label={t("panel.cuenta.misEventos")} title={t("panel.cuenta.misEventos")}>

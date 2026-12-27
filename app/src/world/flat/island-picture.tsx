@@ -2,15 +2,23 @@
 // están adentro de un <svg>: hay que darle el dibujo ya abierto, hasta que queden solo etiquetas. Tampoco escribe letras
 // ahí adentro, así que los números de cada lugar no van.
 import { Fragment, cloneElement, isValidElement, type ReactNode, type SVGProps } from "react";
+import type { WorldLook } from "../types.ts";
 import { FlatMap, type FlatMapProps } from "./Island.tsx";
-import type { FlatLight } from "./palette.ts";
+import { paintFor, type FlatLight } from "./palette.ts";
+import { Sky } from "./Surroundings.tsx";
 import { VIEW, flagLogoBox } from "./view.ts";
+
+/** Una imagen no tiene tema: la luz va fija. */
+type FixedLight = Exclude<FlatLight, "auto">;
 
 /** Todo lo que dibuja la isla es una función sin hooks: se la puede llamar fuera de React. */
 const isComponent = (type: unknown): type is (props: object) => ReactNode => typeof type === "function";
 
+/** Ya abiertos, los hijos quedan en listas, y React pide una clave en cada uno. */
+const withKey = (node: ReactNode, key: number): ReactNode => (isValidElement(node) && node.key === null ? cloneElement(node, { key }) : node);
+
 function unwrap(node: ReactNode): ReactNode {
-  if (Array.isArray(node)) return node.map(unwrap);
+  if (Array.isArray(node)) return node.map((child, i) => withKey(unwrap(child), i));
   if (!isValidElement<{ children?: ReactNode }>(node)) return node;
   if (isComponent(node.type)) return unwrap(node.type(node.props));
   const children = unwrap(node.props.children);
@@ -20,8 +28,16 @@ function unwrap(node: ReactNode): ReactNode {
 interface IslandPictureProps extends Omit<FlatMapProps, "light" | "counts" | "mini"> {
   /** En píxeles. El alto sale del papel (VIEW). */
   width: number;
-  /** Una imagen no tiene tema: la luz va fija. */
-  light?: Exclude<FlatLight, "auto">;
+  light?: FixedLight;
+}
+
+/** El cielo de un mundo, para el fondo de la imagen entera. Va con la isla encima, así que es el de una tapa, no el de una pantalla. */
+export function skyPicture({ width, height, look, light }: { width: number; height: number; look: WorldLook; light: FixedLight }): ReactNode {
+  return (
+    <svg width={width} height={height} viewBox={`${width / -2} ${height / -2} ${width} ${height}`}>
+      {unwrap(<Sky theme={look.theme} c={paintFor(look, light)} mini={false} />)}
+    </svg>
+  );
 }
 
 /**

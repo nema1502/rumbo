@@ -1,5 +1,7 @@
 // Los carteles que van pegados a la isla ("Puerta 149"). Son texto de la página, no del dibujo: se leen nítidos, siguen el
-// tema y los alcanza un lector de pantalla. Acá solo se los mueve, y si dos se pisan, el de atrás sube.
+// tema y los alcanza un lector de pantalla. Acá solo se los mueve: si dos se pisan, el de atrás sube, y el que cae atrás de un
+// panel se apaga antes de que lo corten.
+import type { Rect } from "../../types.ts";
 
 /** Un punto de la pantalla, en píxeles. El cartel se apoya ahí con su borde de abajo. */
 export interface Anchor {
@@ -22,6 +24,12 @@ const CATCH_UP = 0.35;
 
 export class Labels {
   private readonly labels = new Map<string, Label>();
+  private panels: readonly Rect[] = [];
+
+  /** Lo que hay encima de la isla. */
+  setPanels(panels: readonly Rect[]): void {
+    this.panels = panels;
+  }
 
   /** Pega un elemento a un punto que se mueve. Con null lo suelta. */
   pin(key: string, element: HTMLElement | null, anchor: () => Anchor, below = false): void {
@@ -46,12 +54,22 @@ export class Labels {
       height: label.element.offsetHeight,
     }));
     spread(placed.filter(({ label, visible }) => visible && !label.below));
-    for (const { label, x, y, visible } of placed) {
+    stagger(placed.filter(({ label, visible }) => visible && label.below));
+    for (const { label, visible, ...box } of placed) {
+      const { x, y } = box;
       label.shownY = label.shownY === null || still ? y : label.shownY + (y - label.shownY) * CATCH_UP;
-      label.element.style.opacity = visible ? "1" : "0";
+      label.element.style.opacity = visible && !this.isCovered(box, label.below) ? "1" : "0";
       const lift = label.below ? "0" : "-100%";
       label.element.style.transform = `translate(${x.toFixed(1)}px, ${label.shownY.toFixed(1)}px) translate(-50%, ${lift})`;
     }
+  }
+
+  private isCovered({ x, y, width, height }: Omit<Box, "visible">, below: boolean): boolean {
+    const top = below ? y : y - height;
+    return this.panels.some((panel) => {
+      const sideways = x + width / 2 > panel.x && x - width / 2 < panel.x + panel.width;
+      return sideways && top + height > panel.y && top < panel.y + panel.height;
+    });
   }
 }
 
@@ -69,6 +87,17 @@ function spread(boxes: Box[]): void {
     for (let tries = 0; tries < 3; tries++) {
       for (const other of inFront) if (overlap(box, other)) box.y = other.y - other.height - GAP;
     }
+  });
+}
+
+/** Los de las columnas van en fila. Si no entran uno al lado del otro, uno sí y uno no bajan un renglón. */
+function stagger(boxes: Box[]): void {
+  boxes.sort((a, b) => a.x - b.x);
+  const isTight = boxes.some((box, i) => i > 0 && box.x - boxes[i - 1]!.x < (box.width + boxes[i - 1]!.width) / 2 + GAP);
+  if (!isTight) return;
+  const drop = Math.max(...boxes.map(({ height }) => height)) + GAP;
+  boxes.forEach((box, i) => {
+    if (i % 2 === 1) box.y += drop;
   });
 }
 

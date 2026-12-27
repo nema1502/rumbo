@@ -1,96 +1,105 @@
-// La cinta de la pantalla en vivo: lo último que pasó, dicho en una frase. Acá se decide qué se dice y cuánto queda a la
-// vista. Con cien personas entrando no se puede leer todo: gana lo que pesa más y, a igual peso, lo más nuevo.
+// La cinta de la pantalla en vivo. La isla ya cuenta casi todo con sus números: acá sale lo que pasa una sola vez, y muy de vez
+// en cuando lo que un número no explica. El resto del tiempo no está. Quien usa un lector de pantalla se entera de todo.
 import { formatAmount, type Lang, type T } from "../../../i18n/index.ts";
-import type { Served } from "../../../world/tables.ts";
+import type { TemplateId } from "../../../lib/plantillas.ts";
+import { formatDollars } from "../../../world/money.ts";
+import { placeText } from "../../../world/place-text.ts";
 import type { WorldNews, WorldSponsor } from "../../../world/types.ts";
-import { formatDollars } from "./format.ts";
-import { tableName } from "./rows.ts";
 
-export type Weight = "small" | "medium" | "big";
+/** "heard" se dice en voz alta y no se escribe; "small" sale si la cinta estuvo callada un rato; "big", siempre. */
+export type Weight = "heard" | "small" | "big";
 
 export interface TapeLine {
   text: string;
   weight: Weight;
   /** Es sobre plata: lleva la moneda adelante. */
-  coin?: boolean;
+  isMoney?: boolean;
 }
 
 /** Lo que hace falta para decir una noticia con las palabras del evento. */
 export interface TapeContext {
   t: T;
   lang: Lang;
-  served: readonly Served[];
+  template: TemplateId | null;
+  registered: number;
   sponsor: WorldSponsor | null;
 }
 
+/** Cada cuántas personas se festeja. La isla hace lo suyo en el mismo número (engine/day/day.ts). */
+const MILESTONE = 50;
+
 /** Una noticia de la isla, en una frase. */
-export function lineFor(news: WorldNews, { t, lang, served, sponsor }: TapeContext): TapeLine {
+export function lineFor(news: WorldNews, { t, lang, template, registered, sponsor }: TapeContext): TapeLine {
   const count = (n: number) => formatAmount(lang, n);
   const say = (key: string, vars?: Record<string, string>) => t(`mundo.vivo.cinta.${key}`, vars);
-  /** Un dólar no se dice "1 dólares". */
-  const sayMoney = (key: string, amount: number, vars?: Record<string, string>) =>
-    say(amount === 1 ? `${key}1` : key, { monto: formatDollars(lang, amount), ...vars });
   switch (news.kind) {
     case "entered":
-      return { text: say("entered", { n: count(news.total) }), weight: "small" };
+      if (news.total % MILESTONE === 0) return { text: say("hito", { n: count(news.total) }), weight: "big" };
+      return { text: say("adentro", { n: count(news.total), total: count(registered) }), weight: "heard" };
     case "counted":
-      return { text: sayMoney("counted", sponsor?.perPerson ?? 0, { n: count(news.total) }), weight: "small", coin: true };
+      return { text: say("counted", { monto: formatDollars(lang, sponsor?.perPerson ?? 0) }), weight: "small", isMoney: true };
     case "food":
     case "coffee":
     case "shirts":
-      return { text: say("handed", { nombre: tableName(t, served, news.kind), n: count(news.total) }), weight: "small" };
+      return { text: say("handed", { nombre: placeText(t, template, news.kind, "corto"), n: count(news.total) }), weight: "heard" };
     case "stamp":
-      return { text: say("stamp", { n: count(news.total) }), weight: "small" };
     case "voted":
-      return { text: say("voted", { n: count(news.total) }), weight: "medium" };
+      return { text: say(news.kind, { n: count(news.total) }), weight: "heard" };
     case "raffleLocked":
       return { text: say("raffleLocked", { n: count(news.eligible) }), weight: "big" };
+    // Quién ganó lo dice la pantalla entera, y cómo terminó, también.
     case "raffleWinner":
-      return { text: say("raffleWinner", { n: String(news.pass) }), weight: "big" };
+      return { text: say("raffleWinner", { n: String(news.pass) }), weight: "heard" };
+    case "ended":
+      return { text: "", weight: "heard" };
     case "sponsorClosed":
-      return { text: sayMoney("sponsorClosed", news.returned), weight: "big", coin: true };
+      return { text: say("sponsorClosed", { monto: formatDollars(lang, news.returned) }), weight: "big", isMoney: true };
     case "voteOpened":
     case "voteClosed":
-    case "ended":
       return { text: say(news.kind), weight: "big" };
   }
 }
 
-/** Cuánto queda a la vista cada línea antes de dejarle el lugar a otra, en milisegundos. */
-const STAYS_MS: Record<Weight, number> = { small: 2000, medium: 3200, big: 6000 };
-const RANK: Record<Weight, number> = { small: 0, medium: 1, big: 2 };
+/** Cuánto queda a la vista cada línea, en milisegundos. */
+const STAYS_MS = { small: 4500, big: 6000 };
+/** Cuánto calla después de cada una antes de decir algo chico. */
+const QUIET_MS = 15_000;
 /** Al lector de pantalla no se le lee cada entrada: lo que pasa una vez se dice enseguida, y lo demás, cada tanto. */
 const SPEAK_EVERY_MS = 20_000;
 
 export interface Tape {
-  line: TapeLine;
-  /** Hasta cuándo no la saca otra. */
+  /** Lo que se ve, o null si no hay nada que decir. */
+  line: TapeLine | null;
+  /** Hasta cuándo queda. */
   until: number;
-  /** La que espera su lugar. */
+  /** Lo que espera su lugar. */
   next: TapeLine | null;
   spoken: string;
   spokenAt: number;
 }
 
-/** Con qué frase empieza. La saca la primera cosa que pase. */
-export function startTape(headline: string): Tape {
-  return { line: { text: headline, weight: "small" }, until: 0, next: null, spoken: headline, spokenAt: 0 };
-}
+/** Empieza callada. `intro` es lo primero que se dice en voz alta. */
+export const startTape = (intro: string): Tape => ({ line: null, until: -Infinity, next: null, spoken: intro, spokenAt: 0 });
 
 function show(tape: Tape, line: TapeLine, now: number): Tape {
-  const shown = { ...tape, line, until: now + STAYS_MS[line.weight], next: null };
-  const speaks = line.weight === "big" || now - tape.spokenAt >= SPEAK_EVERY_MS;
-  return speaks ? { ...shown, spoken: line.text, spokenAt: now } : shown;
+  return { ...tape, line, next: null, until: now + STAYS_MS[line.weight === "big" ? "big" : "small"] };
 }
 
-/** Llega una línea: sale ya, si no hay otra que se esté leyendo o si pesa más; si no, espera. */
-export function hear(tape: Tape, line: TapeLine, now: number): Tape {
-  if (now >= tape.until || RANK[line.weight] > RANK[tape.line.weight]) return show(tape, line, now);
-  const waits = tape.next === null || RANK[line.weight] >= RANK[tape.next.weight];
-  return waits ? { ...tape, next: line } : tape;
+function speak(tape: Tape, { text, weight }: TapeLine, now: number): Tape {
+  const isDue = text !== "" && (weight === "big" || now - tape.spokenAt >= SPEAK_EVERY_MS);
+  return isDue ? { ...tape, spoken: text, spokenAt: now } : tape;
 }
 
-/** Pasó el tiempo de la que estaba: sale la que esperaba. */
+/** Llega una línea. Lo que pasa una sola vez no se pierde: si hay otra igual de importante, espera su turno. */
+export function hear(before: Tape, line: TapeLine, now: number): Tape {
+  const tape = speak(before, line, now);
+  if (line.weight === "heard") return tape;
+  if (line.weight === "small") return now >= tape.until + QUIET_MS ? show(tape, line, now) : tape;
+  return tape.line?.weight === "big" && now < tape.until ? { ...tape, next: line } : show(tape, line, now);
+}
+
+/** Pasó el tiempo de la que estaba: sale la que esperaba, o ninguna. */
 export function turn(tape: Tape, now: number): Tape {
-  return tape.next && now >= tape.until ? show(tape, tape.next, now) : tape;
+  if (!tape.line || now < tape.until) return tape;
+  return tape.next ? show(tape, tape.next, now) : { ...tape, line: null };
 }

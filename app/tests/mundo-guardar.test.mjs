@@ -43,7 +43,8 @@ beforeEach(async () => {
   delete process.env.RUMBO_CREATE_KEY;
 });
 
-const proponer = (plantilla, extra = {}) => ({ ...proposePlan(plantilla, { t, city: "La Paz", organizer: "Comunidad de prueba", today: new Date("2026-12-27T22:00:00Z") }), ...extra });
+/** La fecha que propone va siempre por delante de hoy: la de un evento que ya pasó no se publica. */
+const proponer = (plantilla, extra = {}) => ({ ...proposePlan(plantilla, { t, city: "La Paz", organizer: "Comunidad de prueba", today: new Date() }), ...extra });
 
 /** Una cuenta de organizador con la sesión abierta en su navegador. */
 async function conCuenta(nombre = "Ana", ip = `10.1.${Math.floor(Math.random() * 250)}.7`) {
@@ -180,6 +181,44 @@ test("lo que alguien puede escribir mal se dice con su nombre, y no gasta un tur
   assert.match((await ana.pide(publicarMundo, proponer("meetup"), "publish")).va, /publicando$/, "su único turno del día sigue ahí");
 });
 
+test("un nombre que no se ve no es un nombre: lo invisible y los saltos de línea se van, los emojis quedan", async () => {
+  const ana = await conCuenta();
+  const nada = ["\u200b\u200b\u200b\u200b", "\u3164\u3164\u3164", "\u0007\n\t ", "...", "\u202e\u202e\u202e\u202e"];
+  for (const [error, campo] of [["name", "name"], ["place", "city"]]) {
+    for (const vacio of nada) assert.deepEqual(await ana.pide(publicarMundo, proponer("meetup", { [campo]: vacio }), "publish"), { ok: false, error }, `${campo} ${JSON.stringify(vacio)}`);
+  }
+  assert.deepEqual(await suyos(ana), []);
+  const event = await crear(ana, proponer("meetup", { name: "  Meetup\n de \u200bdatos 👩‍💻 ", organizer: "Las\tdel sur", venue: "\u200b" }));
+  assert.deepEqual([event.name, event.organizerName, event.venue], ["Meetup de datos 👩‍💻", "Las del sur", null]);
+});
+
+test("la hora es la de la ciudad del evento: la zona viaja con el plan, y una que no existe no se cree", async () => {
+  const ana = await conCuenta();
+  const madrid = await crear(ana, proponer("meetup", { city: "Madrid", timezone: "Europe/Madrid", startsAtLocal: "2027-01-21T19:00" }));
+  assert.deepEqual([madrid.timezone, madrid.startsAt], ["Europe/Madrid", "2027-01-21T19:00:00+01:00"]);
+  const { plan, version } = await abrir(madrid);
+  assert.deepEqual([plan.timezone, plan.startsAtLocal], ["Europe/Madrid", "2027-01-21T19:00"]);
+  // Con el evento ya guardado, la zona es la suya aunque el plan diga otra.
+  const { island } = await ana.pide(guardarMundo, madrid.id, version, { ...plan, timezone: "Asia/Tokyo", startsAtLocal: "2027-01-22T19:00" }, false);
+  assert.deepEqual([island.plan.timezone, (await repo.getEventById(madrid.id)).startsAt], ["Europe/Madrid", "2027-01-22T19:00:00+01:00"]);
+  for (const timezone of ["Marte/Olimpo", "x".repeat(65), 7, null]) {
+    const event = await crear(ana, proponer("meetup", { timezone, startsAtLocal: "2027-01-21T19:00" }));
+    assert.equal(event.startsAt, "2027-01-21T19:00:00-04:00", `${timezone}`);
+  }
+});
+
+test("un evento que ya terminó no se publica: se guarda, y se pide otra fecha", async () => {
+  const ana = await conCuenta();
+  const vieja = proponer("meetup", { startsAtLocal: "2026-11-05T19:00" });
+  assert.deepEqual(await ana.pide(publicarMundo, vieja, "publish"), { ok: false, error: "date" });
+  assert.deepEqual(await suyos(ana), []);
+  const event = await crear(ana, vieja);
+  const { plan, version } = await abrir(event);
+  assert.deepEqual(await ana.pide(guardarMundo, event.id, version, plan, true), { ok: false, error: "date" });
+  // La huella sigue siendo la misma: se cambia la fecha ahí mismo y se publica.
+  assert.deepEqual(await ana.pide(guardarMundo, event.id, version, { ...plan, startsAtLocal: proponer("meetup").startsAtLocal }, true), { va: `/admin/${event.slug}/publicando` });
+});
+
 test("un plan que no salió de la pantalla no crea nada", async () => {
   const inventados = [
     con({ template: "boda" }),
@@ -253,7 +292,8 @@ test("cambiar todo en la isla lo cambia todo en el evento, y la pantalla sigue c
   assert.equal(otra.island.plan.look.logoUrl, island.plan.look.logoUrl);
   const sinLogo = await ana.pide(guardarMundo, event.id, otra.island.version, conLogo(null)(otra.island.plan), false);
   assert.equal(sinLogo.island.plan.look.logoUrl, null);
-  assert.deepEqual(await ana.pide(guardarMundo, event.id, sinLogo.island.version, sinLogo.island.plan, true), { va: `/admin/${event.slug}/publicando` });
+  const conFecha = { ...sinLogo.island.plan, startsAtLocal: proponer("devfest").startsAtLocal };
+  assert.deepEqual(await ana.pide(guardarMundo, event.id, sinLogo.island.version, conFecha, true), { va: `/admin/${event.slug}/publicando` });
 });
 
 test("nadie toca la isla de un evento ajeno, ni con su propia cuenta ni con la clave de otro evento", async () => {
@@ -292,6 +332,15 @@ test("si alguien del equipo guardó en el medio, desde la isla o desde los detal
   // Mientras se prepara para publicar, el borrador no cambia debajo.
   const { plan, version } = await abrir(event);
   await withPublishTurn(event.id, async () => assert.deepEqual(await ana.pide(guardarMundo, event.id, version, plan, false), { ok: false, error: "publicando" }));
+});
+
+test("si dos personas guardan en el mismo instante, a la segunda se le dice la verdad: alguien guardó en el medio", async () => {
+  const ana = await conCuenta();
+  const event = await crear(ana, proponer("meetup"));
+  const { plan, version } = await abrir(event);
+  const salidas = await Promise.all(["De Ana", "De Beto"].map((name) => ana.pide(guardarMundo, event.id, version, { ...plan, name }, false)));
+  assert.deepEqual(salidas.map(({ ok, error }) => (ok ? "guardado" : error)).sort(), ["cambiado", "guardado"]);
+  assert.equal((await repo.getEventById(event.id)).name, salidas.find(({ ok }) => ok).island.plan.name);
 });
 
 test("un evento ya publicado no se vuelve a armar: se sigue en su panel", async () => {
@@ -438,7 +487,8 @@ test("cambiar cuándo termina en los detalles prepara otra puerta, y el auspicio
   };
   await guardar({ "nombre.judge": "Jurado invitado" });
   assert.deepEqual([(await getEventGate(event.id)).contractId, await listo.contrato()], [listo.puerta, listo.pase], "sin cambiar la fecha no se toca nada");
-  await guardar({ termina: "2027-01-18T20:00" });
+  const { endsAtLocal } = await readDraft(repo, await repo.getEventById(event.id), "es");
+  await guardar({ termina: new Date(Date.parse(`${endsAtLocal}Z`) + 26 * 3_600_000).toISOString().slice(0, 16) });
   assert.deepEqual([(await getEventGate(event.id)).contractId, await listo.contrato()], [null, null]);
   assert.ok((await abrir(event)).plan.places.includes("fountain"));
 });

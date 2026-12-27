@@ -81,7 +81,7 @@ Los códigos dejan de servir un día después de que termina el evento.
 ## La puerta con el escáner
 
 1. En el celular, abrí la página que llegó en el mensaje, escribí el código del puesto y tocá **Abrir el puesto**. La primera vez hace falta conexión.
-2. Apuntá la cámara al QR de la credencial. Abajo está cuántas personas hay adentro. Si la cámara no abre, pegá ahí mismo el código que la persona copia desde su credencial; también está en el botón de los tres puntos, en **Escribir el código**.
+2. Apuntá la cámara al QR de la credencial. Abajo está cuántas personas hay adentro. Si la cámara no abre, pegá ahí mismo el código que la persona copia desde su credencial; también está en el botón redondo de arriba, en **Escribir el código**.
 3. La pantalla entera dice qué hacer:
    - **Entró**, en verde: adelante.
    - **Ya entró**, en amarillo y con la hora: esa credencial ya pasó por la puerta. Casi siempre es la misma persona escaneada dos veces.
@@ -113,10 +113,10 @@ Con señal, la mesa pregunta antes de decir **Canjeado**, así dos celulares no 
 
 Una vez abierto el puesto, el escáner sigue funcionando aunque se quede sin conexión: decide en el momento, con la lista que bajó al abrirlo.
 
-- Arriba, al lado de los tres puntos, aparece que no hay señal y cuántos registros faltan mandar. Tocalo para leerlo con palabras.
+- Arriba, en el botón redondo, aparece que no hay señal y cuántos registros faltan mandar. Tocalo para leerlo con palabras.
 - Cuando vuelve la señal, se mandan solos. Sin ningún número ahí, ya llegaron todos.
 - Sin conexión, en la puerta se busca solo por nombre, en la lista guardada en ese celular. Agregar a alguien nuevo necesita conexión.
-- Antes de **Cerrar el puesto**, que está en los tres puntos, esperá a que ahí diga **Todo sincronizado**. Si cerrás igual, lo que falta queda guardado en ese celular y se manda la próxima vez que se abra un puesto ahí.
+- Antes de **Cerrar el puesto**, que está en ese mismo botón, esperá a que ahí diga **Todo sincronizado**. Si cerrás igual, lo que falta queda guardado en ese celular y se manda la próxima vez que se abra un puesto ahí.
 
 Si dos celulares sin señal registran lo mismo, el panel lo muestra en **Dobles, revisar** cuando vuelven a tener conexión.
 

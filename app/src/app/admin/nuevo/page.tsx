@@ -1,5 +1,6 @@
 // Armar un evento nuevo. Se abre y se juega sin haber entrado: primero qué tipo de evento, y después su isla (NewEvent.tsx).
-// Con ?detalle=1 va el formulario de siempre, y también cuando vuelve con algo para corregir.
+// Con ?detalle=1 va el formulario de siempre, y también cuando vuelve con algo para corregir. Con ?clave=1, quien opera el
+// servidor puede publicar con la clave de la casa en vez de una cuenta; donde no hay cuentas se la pide siempre.
 import type { Metadata } from "next";
 import { NewEvent } from "@/components/world/build/NewEvent.tsx";
 import { DETAILS_QUERY } from "@/components/world/build/address.ts";
@@ -40,7 +41,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: Sea
         qr: sampleQr(),
         without: missingPlaces(),
         hasAccounts: pollarEnabled(),
-        takesKey: createGate().needsKey,
+        takesKey: createGate().needsKey && (query.clave === "1" || !pollarEnabled()),
       }}
       create={publicarMundo}
     />

@@ -4,11 +4,11 @@ Lo que pasa entre la página pública del evento y la credencial con QR. Las pan
 
 ## El recorrido
 
-1. `/e/<evento>` es la isla del evento de borde a borde, con la gente que ya se inscribió y la luz de la hora, y un solo botón: el de la entrada gratis, si hay. Al deslizar: lo que incluye, en dibujos, y las otras entradas (las pagas dicen que pagar con el QR del banco llega pronto).
+1. `/e/<evento>` es la isla del evento de borde a borde, con la gente que ya se inscribió y la luz de la hora, y un solo botón: el de la entrada gratis, si hay. Al deslizar: hasta cuándo es, lo que incluye, en dibujos, y las otras entradas, cada una con lo que trae solo ella.
 2. `/e/<evento>/inscripcion?entrada=<id>` hace una pregunta por pantalla (`components/entry/questions.ts` dice cuáles): quién va, su correo y, si el evento da de comer, qué no come. Mientras la red confirma, la aguja busca y dice "Preparando tu lugar".
 3. La acción del formulario (`inscripcion/actions.ts`) llama a `publicRegistration` (`inscripcion.ts`), la puerta pública: mira si el evento entra solo por lista (abajo) y, si no, sigue con `registerForEvent`, que crea o busca a la persona, le pide su cuenta al `AccountProvider`, llama a `register` (gratis) o a `buy` (paga: la plata sale de la cuenta de la persona y el servidor paga la comisión de red), guarda el pase, le da los beneficios de su entrada, crea la clave de acceso y prepara el correo con el enlace personal (sale cuando el servicio de correo exista).
 4. De ahí se va derecho a la credencial. `/e/<evento>/listo`, que antes era una pantalla en el medio, queda para quien guardó ese enlace.
-5. `/p/<id>?k=<clave>` es la credencial: de noche, el QR adentro de la brújula y el nombre. El QR se renueva solo cada 20 segundos (lo arma el celular, sin red, con lo que la credencial recibe al abrirse: `QrRotante.tsx`). Cuando la puerta lo lee, amanece ([abajo](#la-llegada)). Al deslizar está lo demás: su camino por los lugares del evento, lo que le toca con su chip, los stands, el equipo, la insignia, guardarla en el celular y comprobarla. "Descargar en SVG" baja la versión para imprimir (100 por 150 milímetros), con un QR fijo marcado como "Credencial impresa".
+5. `/p/<id>?k=<clave>` es la credencial: de noche, el QR adentro de la brújula y el nombre. El QR se renueva solo cada 20 segundos (lo arma el celular, sin red, con lo que la credencial recibe al abrirse: `QrRotante.tsx`). Cuando la puerta lo lee, amanece ([abajo](#la-llegada)). Al deslizar está lo demás, también de noche: su camino por los lugares del evento, lo que le toca, en dibujos y con su sello cuando lo retiró, los stands, el equipo, la insignia, guardarla en el celular y comprobarla. "Imprimir" baja un SVG (100 por 150 milímetros) con un QR fijo marcado como "Credencial impresa".
 
 ## La clave de acceso
 
@@ -20,13 +20,13 @@ El enlace personal lleva `k=<clave>`: un secreto al azar por pase (dieciséis by
 
 ## La llegada
 
-La credencial está de noche hasta que el servidor dice que la puerta la leyó. Entonces sale el día desde la brújula, el QR cae y es el puente por el que cruza la persona, y el número dice cuántas son con ella. El QR vuelve a estar arriba con un toque, porque adentro sirve en las mesas.
+La credencial está de noche hasta que el servidor dice que la puerta la leyó. Entonces sale el día desde la brújula, el QR cae y es el puente por el que cruza la persona, y el número dice cuántas son con ella. A los cuatro segundos el QR vuelve solo a su lugar, porque adentro sirve en las mesas; un toque lo levanta o lo baja antes. En el evento de muestra se queda de puente, y se sigue con el botón.
 
-- **El número** es cuántas credenciales del evento habían entrado hasta la suya, por la hora de `checked_in_at` (`llegada.ts`, `tests/credencial-llegada.test.mjs`). Sale de la lista de pases que la vista ya leía. Si una puerta sin señal sube tarde una lectura anterior, el de quien entró después sube uno.
+- **El número** es cuántas credenciales del evento habían entrado hasta la suya, por la hora de `checked_in_at` (`llegada.ts`, `tests/credencial-llegada.test.mjs`). Sale de la lista de pases que la vista ya leía. Entre que la puerta la leyó y que la red lo confirma pasan unos segundos: ahí sale de la hora de la lectura, que es la que queda. Si una puerta sin señal sube tarde una lectura anterior, el de quien entró después sube uno.
 - **Pasa una sola vez.** Al volver a abrir ya es de día. Si la puerta la leyó con la página cerrada, amanece igual al abrirla: con qué luz quedó lo guarda una cookie de esa credencial (`src/lib/luz-credencial.ts`), así la página sale del servidor con la luz que corresponde.
 - **Sin conexión no se adelanta:** la noche se queda hasta que el servidor lo confirme.
 - **Las luces del aro** son lo que ya pasó: los cinco pasos en el evento de muestra, y los lugares que le tocan a esa entrada en los demás. Qué luz va prendida y cuál es el único botón lo decide `src/components/pass/day.ts`, sin dibujar nada (`tests/credencial-escena.test.mjs`); el orden de la llegada está en `useArrival.ts`, y el movimiento, en `pass.css`.
-- **El final** (`src/components/pass/glow`) es la credencial encendida, y la imagen para compartir se arma en el celular, sin el QR ni nada que sirva para entrar. Lo que usa la placa de video se baja recién ahí. Si el celular no puede, sale la misma credencial, quieta y completa.
+- **El final** (`src/components/pass/glow`) es la credencial encendida. Espera a que la persona la mire: el último paso se hace en otra pestaña. La historia para compartir se arma en el celular, sin el QR ni nada que sirva para entrar: primero una imagen y, si el navegador sabe hacerlo, un video de seis segundos (`film.ts` hace los cuadros, `moments.ts` dice qué pasa en cada uno y `mp4.ts` los guarda). Lo que usa la placa de video se baja recién ahí. Si el celular no puede, sale la misma credencial, quieta y completa.
 
 ## El camino y las tapas
 

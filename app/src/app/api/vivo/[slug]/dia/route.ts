@@ -3,12 +3,12 @@
 // credencial, ni la hora de ningún voto (src/server/vivo/dia.ts).
 import { NextResponse, type NextRequest } from "next/server";
 import { authorizeScreenRequest } from "@/server/vivo/acceso.ts";
-import { readDay } from "@/server/vivo/dia.ts";
+import { dayFor } from "@/server/vivo/compartida.ts";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const auth = await authorizeScreenRequest(request, (await params).slug);
   if (auth.response) return auth.response;
-  return NextResponse.json(await readDay(auth.event), { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(await dayFor(auth.viewer, auth.event), { headers: { "Cache-Control": "no-store" } });
 }

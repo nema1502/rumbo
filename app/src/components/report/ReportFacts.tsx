@@ -15,7 +15,7 @@ export function ReportFacts({ t, lang, facts }: { t: T; lang: Lang; facts: reado
         <li key={fact.kind === "benefit" ? fact.id : fact.kind}>
           {isMoney(fact) ? <Usdc amount={formatAmount(lang, fact.value)} /> : <b>{formatAmount(lang, fact.value)}</b>}
           <span>
-            {fact.kind === "benefit" ? <span data-dato>{fact.name}</span> : t(fact.kind === "repeats" && fact.value === 1 ? "informe.dato.repeat" : `informe.dato.${fact.kind}`)}
+            {fact.kind === "benefit" ? <span data-dato>{fact.name}</span> : t(fact.kind === "repeats" && fact.value === 1 ? "informe.dato.repeat" : `informe.dato.${fact.kind}`)}{" "}
             {fact.kind === "benefit" && <small>{t("informe.dato.parte", { n: Math.round((fact.value / fact.of) * 100) })}</small>}
           </span>
         </li>

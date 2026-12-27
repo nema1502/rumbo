@@ -1,26 +1,35 @@
 "use client";
-// La pantalla de publicar: pide los pasos a /api/admin/<evento>/publicar uno tras otro (cada uno prepara una
-// credencial) y dice cómo va, con palabras y una barra. Apenas el evento abre, lo dice y da el enlace para compartir;
-// las credenciales del equipo se siguen preparando debajo, en una línea chica, sin frenar nada. Si un paso falla,
-// reintenta solo un par de veces y después ofrece "Reintentar". Si otro paso está corriendo (otra pestaña), espera.
-// Arriba va la isla del evento (IslaPublicando.tsx): cada credencial lista prende su luz, y al abrir se abre la puerta.
-// Un borrador arranca solo únicamente con autoStart (se llegó desde "Publicar el evento", publicar-pedido.ts); si
-// no, la pantalla pide tocar "Publicar el evento": un enlace de otro sitio no publica nada.
-import { useCallback, useEffect, useRef, useState } from "react";
-import { EnlaceDelEvento } from "@/components/panel/EnlaceDelEvento.tsx";
-import { Aviso, Boton, BotonEnlace, Chip } from "@/components/ui.tsx";
+// La pantalla de publicar: el mundo que se acaba de armar, con la puerta cerrada. Cada credencial que queda lista prende su luz y,
+// apenas están las de quienes se inscriben, la puerta se abre, hay papelitos y queda un solo botón: compartir. Las del equipo se
+// siguen preparando mientras tanto, sin frenar nada. Cómo se piden los pasos está en usePublicar.ts.
+import Link from "next/link";
+import { useEffect, useRef, type ReactNode } from "react";
+import { DancingMark } from "@/components/marca/DancingMark.tsx";
+import { useFreeFrame } from "@/components/world/build/useFreeFrame.ts";
 import { useT } from "@/i18n/client.tsx";
 import type { PublishProgress } from "@/server/kit/publicar.ts";
-import { IslaPublicando, type PublishedWorld } from "./IslaPublicando.tsx";
-import "@/components/marca/marca.css";
+import type { EventWorld } from "@/server/world/event-world.ts";
+import { Icon } from "@/world/icons.tsx";
+import type { PlaceId } from "@/world/types.ts";
+import { World, skyLight } from "@/world/World.tsx";
+import { CompartirEvento } from "./CompartirEvento.tsx";
+import { usePublicar, type Problema } from "./usePublicar.ts";
+import "./publicando.css";
 
-/** Cuántas veces seguidas se reintenta solo un paso que falló antes de ofrecer "Reintentar". */
-const AUTO_RETRIES = 2;
 /** Lo que tarda de verdad preparar una credencial en la red de prueba (medido: la inscripción de un meetup abre a los 15 s). */
 const SEGUNDOS_POR_CREDENCIAL = 15;
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-type Problema = null | "fallo" | "borrador" | "tope" | "fecha" | "sesion";
+/** El evento que se publica, como lo dibuja la isla. */
+interface PublishedWorld {
+  name: string;
+  city: string;
+  capacity: number;
+  /** A qué hora empieza, de 0 a 24: con esa luz se la ve. */
+  hour: number;
+  world: EventWorld;
+  /** Las credenciales, en el orden en que se preparan. */
+  credentials: string[];
+}
 
 interface PublicandoProps {
   slug: string;
@@ -31,190 +40,154 @@ interface PublicandoProps {
 
 export function Publicando({ slug, initial, autoStart, event }: PublicandoProps) {
   const t = useT();
-  const [avance, setAvance] = useState<PublishProgress>(initial);
-  const [problema, setProblema] = useState<Problema>(null);
-  const [corriendo, setCorriendo] = useState(false);
-  /** Si ya se pidió algún paso: sin autoStart, la pantalla espera el botón. */
-  const [empezado, setEmpezado] = useState(autoStart);
-  const vivo = useRef(true);
-  const enCurso = useRef(false);
+  const { avance, problema, corriendo, empezado, seguir } = usePublicar(slug, initial, autoStart);
+  const { name, city, capacity, hour, world, credentials } = event;
+  const { published } = avance;
+  const [hueco, frame] = useFreeFrame();
+  const light = skyLight(world.look.theme, hour, "build");
+  const borrador = `/admin/${encodeURIComponent(slug)}/armar`;
 
-  const pendiente = (p: PublishProgress) => !p.published || p.done < p.total;
-
-  const seguir = useCallback(async () => {
-    if (enCurso.current) return;
-    enCurso.current = true;
-    setEmpezado(true);
-    setCorriendo(true);
-    setProblema(null);
-    let fallos = 0;
-    let actual = initial;
-    try {
-      for (;;) {
-        if (!vivo.current) return;
-        let res: Response | null = null;
-        try {
-          res = await fetch(`/api/admin/${encodeURIComponent(slug)}/publicar`, { method: "POST", cache: "no-store" });
-        } catch {
-          res = null;
-        }
-        if (res?.ok) {
-          fallos = 0;
-          actual = (await res.json()) as PublishProgress;
-          if (vivo.current) setAvance(actual);
-          if (!pendiente(actual)) return;
-          continue;
-        }
-        // Otro paso de este evento está corriendo (otra pestaña, o el anterior que todavía no soltó el turno): se espera.
-        if (res?.status === 409) {
-          await sleep(1500);
-          continue;
-        }
-        if (res?.status === 401) return setProblema("sesion");
-        if (res?.status === 422) {
-          const motivo = ((await res.json().catch(() => null)) as { error?: string } | null)?.error;
-          return setProblema(motivo === "too_many_contracts" ? "tope" : motivo === "gate_date" ? "fecha" : "borrador");
-        }
-        if (++fallos > AUTO_RETRIES) return setProblema("fallo");
-        await sleep(2000 * fallos);
-      }
-    } finally {
-      enCurso.current = false;
-      if (vivo.current) setCorriendo(false);
-    }
-  }, [initial, slug]);
-
-  // Se llega desde "Publicar el evento", al pie de un borrador largo, y la navegación conserva ese scroll: arriba,
-  // donde está el título. Y cuando el evento abre, la pantalla cambia entera: arriba otra vez, con el foco en el
-  // título para que el lector de pantalla diga que ya está publicado.
+  // Cuando abre, la pantalla cambia entera: el foco va al título, para que el lector de pantalla diga que ya está.
   const titulo = useRef<HTMLHeadingElement>(null);
   const abierto = useRef(initial.published);
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-  useEffect(() => {
-    if (!avance.published || abierto.current) return;
+    if (!published || abierto.current) return;
     abierto.current = true;
-    window.scrollTo(0, 0);
     titulo.current?.focus({ preventScroll: true });
-  }, [avance.published]);
+  }, [published]);
 
-  useEffect(() => {
-    vivo.current = true;
-    if (autoStart && pendiente(initial)) void seguir();
-    return () => {
-      vivo.current = false;
-    };
-    // Una sola vez al abrir: después lo maneja "Reintentar".
-  }, []);
-
-  const equipoTotal = avance.total - avance.publicTotal;
-  const equipoHechos = avance.done - avance.publicDone;
-  const porcentajeAbrir = avance.publicTotal > 0 ? Math.round((avance.publicDone / avance.publicTotal) * 100) : 0;
-
-  const reintentar = problema === "fallo" && (
-    <Boton onClick={() => void seguir()} disabled={corriendo} variante={avance.published ? "secundario" : "primario"} className={avance.published ? "boton-chico" : undefined}>
-      {t("kit.publicando.reintentar")}
-    </Boton>
-  );
-
-  // Va primera en las dos pantallas, la de antes de abrir y la de después: así es la misma isla, y se ve abrir la puerta.
-  const isla = <IslaPublicando event={event} progress={avance} working={corriendo} />;
-
-  if (!avance.published) {
-    return (
-      <section className="pantalla publicando publicando-mundo">
-        {isla}
-        <header className="pantalla-cabecera">
-          <p className="panel-sobre">
-            <Chip estado="pendiente">{t("kit.armar.borrador")}</Chip>
-            <span>{event.name}</span>
-          </p>
-          <h1>{empezado ? t("kit.publicando.titulo") : t("kit.publicando.confirmarTitulo")}</h1>
-          <p className="bajada">{empezado ? t("kit.publicando.bajada") : t("kit.publicando.confirmar")}</p>
-        </header>
-        <div className="pantalla-cuerpo">
-          {/* Antes de abrir cuenta solo lo que falta para abrir: las credenciales de quien se inscribe. Mientras un paso
-              corre se mueve la isla: cada uno tarda varios segundos y no tiene avance propio que mostrar en la barra. */}
-          <div className="publicando-avance espera-zona" aria-live="polite">
-            {empezado && (
-              <>
-                <p className="publicando-cifra">{t("kit.publicando.abriendo", { hechos: avance.publicDone, total: avance.publicTotal })}</p>
-                <div
-                  className="importar-barra"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={avance.publicTotal}
-                  aria-valuenow={avance.publicDone}
-                  aria-label={t("kit.publicando.abriendo", { hechos: avance.publicDone, total: avance.publicTotal })}
-                >
-                  <span style={{ width: `${porcentajeAbrir}%` }} />
-                </div>
-                <p className="chico apagado">{t("kit.publicando.cuanto", { segundos: SEGUNDOS_POR_CREDENCIAL * Math.max(1, avance.publicTotal - avance.publicDone) })}</p>
-              </>
-            )}
-          </div>
-          {problema === "fallo" && <Aviso tono="alerta">{t("kit.publicando.error")}</Aviso>}
-          {problema === "borrador" && <Aviso tono="alerta">{t("kit.publicando.errorBorrador")}</Aviso>}
-          {problema === "tope" && <Aviso tono="alerta">{t("kit.publicando.errorTope")}</Aviso>}
-          {problema === "fecha" && <Aviso tono="alerta">{t("kit.publicando.errorFecha")}</Aviso>}
-          {problema === "sesion" && <Aviso tono="alerta">{t("kit.publicando.errorSesion")}</Aviso>}
-        </div>
-        <div className="pantalla-accion">
-          {!empezado && (
-            <Boton onClick={() => void seguir()} grande>
-              {t("kit.armar.publicar")}
-            </Boton>
-          )}
-          {reintentar || (
-            <BotonEnlace href={`/admin/${encodeURIComponent(slug)}/armar`} variante="secundario">
-              {t("kit.publicando.volverBorrador")}
-            </BotonEnlace>
-          )}
-        </div>
-      </section>
-    );
-  }
-
+  const faltan = Math.max(1, avance.publicTotal - avance.publicDone);
+  const estado = published ? "listo" : problema ? "todaviaNo" : empezado ? "titulo" : "confirmarTitulo";
   return (
-    <section className="pantalla publicando publicando-mundo">
-      {isla}
-      <header className="pantalla-cabecera">
-        <p className="panel-sobre">
-          <Chip estado="listo">{t("panel.cuenta.publicado")}</Chip>
-          <span>{event.name}</span>
-        </p>
-        <h1 ref={titulo} tabIndex={-1} className="a-la-vista">
-          {t("kit.publicando.listo")}
+    <section className="publish" data-light={light} data-page-light={light} data-open={published || undefined}>
+      {/* Lo que va pasando se anuncia solo, y la zona está desde antes de tocar Publicar. */}
+      <header aria-live="polite">
+        {/* Baila mientras se prepara la inscripción, y se planta cuando abre (docs/marca.md). */}
+        {empezado && !(problema && !published) && <DancingMark dancing={!published && corriendo} size={60} />}
+        <p data-dato>{name}</p>
+        <h1 ref={titulo} tabIndex={-1}>
+          {t(`kit.publicando.${estado}`)}
         </h1>
-        <p className="bajada">{t("kit.publicando.listoBajada")}</p>
+        {!published && !problema && <p>{empezado ? t("kit.publicando.cuanto", { segundos: SEGUNDOS_POR_CREDENCIAL * faltan }) : t("kit.publicando.confirmar")}</p>}
       </header>
-      <div className="pantalla-cuerpo">
-        {/* Lo que se vino a hacer: compartir. El enlace entero a la vista y Copiar como la acción principal. */}
-        <EnlaceDelEvento slug={slug} principal />
-        {equipoTotal > 0 && (
-          <div className="publicando-equipo" aria-live="polite">
-            <p className="chico apagado">
-              {equipoHechos < equipoTotal ? t("kit.publicando.equipo", { hechos: equipoHechos, total: equipoTotal }) : t("kit.publicando.equipoListo")}
-            </p>
-            {equipoHechos < equipoTotal && (
-              <div className="barra" role="progressbar" aria-valuemin={0} aria-valuemax={equipoTotal} aria-valuenow={equipoHechos} aria-label={t("kit.publicando.equipo", { hechos: equipoHechos, total: equipoTotal })}>
-                <span style={{ width: `${Math.max(Math.round((equipoHechos / equipoTotal) * 100), corriendo ? 4 : 0)}%` }} />
-              </div>
-            )}
-            {problema === "fallo" && (
-              <p className="chico">
-                {t("kit.publicando.errorEquipo")} {reintentar}
-              </p>
-            )}
-          </div>
+      <div className="publish-hole" ref={hueco} />
+
+      <footer>
+        {empezado && <Luces credentials={credentials} avance={avance} corriendo={corriendo} />}
+        {problema && <Tropiezo problema={problema} yaAbrio={published} borrador={borrador} onSeguir={() => void seguir()} />}
+        {!empezado && (
+          <button type="button" className="publish-go" onClick={() => void seguir()}>
+            {t("kit.publicando.publicar")}
+          </button>
         )}
-      </div>
-      <div className="pantalla-accion">
-        <BotonEnlace href={`/admin/${encodeURIComponent(slug)}`} variante="secundario">
-          {t("kit.publicando.irPanel")}
-        </BotonEnlace>
-      </div>
+        {published ? (
+          <>
+            <CompartirEvento slug={slug} name={name} />
+            <nav>
+              <Link href={`/e/${encodeURIComponent(slug)}`} target="_blank" rel="noopener">
+                {t("kit.publicando.verPagina")}
+              </Link>
+              <Link href={`/admin/${encodeURIComponent(slug)}`}>{t("kit.publicando.irPanel")}</Link>
+            </nav>
+          </>
+        ) : (
+          !corriendo && !problema && <Link href={borrador}>{t("kit.publicando.volverBorrador")}</Link>
+        )}
+      </footer>
+
+      <World
+        mode="build"
+        name={name}
+        template={world.template}
+        city={city}
+        look={world.look}
+        capacity={capacity}
+        hour={hour}
+        places={world.places}
+        options={world.options}
+        frame={frame}
+        open={published}
+        selected={aLaVista(world.places, avance, corriendo)}
+        party={published && !initial.published}
+        label={t(published ? "mundo.vivo.publicar.abierta" : "mundo.vivo.publicar.cerrada", { evento: name })}
+      />
     </section>
   );
+}
+
+/** Una luz por credencial: la que se está preparando late, y las listas quedan prendidas. */
+function Luces({ credentials, avance, corriendo }: { credentials: readonly string[]; avance: PublishProgress; corriendo: boolean }) {
+  const t = useT();
+  const { published, done, total, publicDone, publicTotal } = avance;
+  const equipo = { hechos: done - publicDone, total: total - publicTotal };
+  const dicho = published
+    ? t(equipo.hechos < equipo.total ? "kit.publicando.equipo" : "kit.publicando.equipoListo", equipo)
+    : t("kit.publicando.avance", { hechos: publicDone, total: publicTotal });
+  return (
+    <>
+      <p className="oculto-visual" role="status">
+        {dicho}
+      </p>
+      {done < total && (
+        <ol className="publish-lights">
+          {credentials.map((credential, i) => {
+            const estado = i < done ? "lista" : i === done && corriendo ? "ahora" : "falta";
+            const texto = t(`mundo.vivo.publicar.${estado}`, { nombre: credential });
+            return (
+              <li key={i} data-state={estado} title={texto}>
+                <Icon name={estado === "lista" ? "check" : "pass"} />
+                <span className="oculto-visual">{texto}</span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </>
+  );
+}
+
+interface TropiezoProps {
+  problema: Problema;
+  /** La inscripción ya está abierta: lo que falta es del equipo, y nada se frena. */
+  yaAbrio: boolean;
+  borrador: string;
+  onSeguir(): void;
+}
+
+/** Qué pasó, y la única cosa para hacer. */
+function Tropiezo({ problema, yaAbrio, borrador, onSeguir }: TropiezoProps) {
+  const t = useT();
+  const boton = (texto: string, onClick: () => void) => (
+    <button type="button" className={yaAbrio ? "publish-quiet" : "publish-go"} onClick={onClick}>
+      {t(texto)}
+    </button>
+  );
+  const volver = (texto: string) => (
+    <Link className="publish-go" href={borrador}>
+      {t(texto)}
+    </Link>
+  );
+  const salidas: Record<Problema, [texto: string, salida: ReactNode]> = {
+    fallo: [yaAbrio ? "kit.publicando.errorEquipo" : "kit.publicando.error", boton("kit.publicando.reintentar", onSeguir)],
+    // Al recargar, la página pide entrar de nuevo y después sigue desde donde quedó.
+    sesion: ["kit.publicando.errorSesion", boton("kit.publicando.entrar", () => location.reload())],
+    pasada: ["kit.publicando.errorPasada", volver("kit.publicando.otraFecha")],
+    fecha: ["kit.publicando.errorFecha", volver("kit.publicando.volverBorrador")],
+    borrador: ["kit.publicando.errorBorrador", volver("kit.publicando.volverBorrador")],
+    tope: ["kit.publicando.errorTope", volver("kit.publicando.volverBorrador")],
+  };
+  const [texto, salida] = salidas[problema];
+  return (
+    <div className="publish-problem">
+      <p role="alert">{t(texto)}</p>
+      {salida}
+    </div>
+  );
+}
+
+/** Qué se mira de cerca: la puerta hasta que abre y, mientras se terminan las del equipo, un lugar distinto con cada una. */
+function aLaVista(places: readonly PlaceId[], { published, done, publicDone, total }: PublishProgress, corriendo: boolean): PlaceId | null {
+  if (!published) return corriendo ? "gate" : null;
+  const listas = done - publicDone;
+  return listas > 1 && done < total && places.length > 0 ? places[(listas - 1) % places.length]! : null;
 }

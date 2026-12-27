@@ -6,8 +6,8 @@
 /* ---------- Abierta ---------- */
 
 .result .scene-stage { padding-top: 64px; }
-/* Los faroles tienen la mitad de arriba; las palabras y los números, lo que sigue */
-.result { --sky: 0.68; }
+/* Los faroles tienen el tercio de arriba; las palabras y los números, lo que sigue */
+.result { --sky-height: min(26dvh, 97dvh - 500px); }
 /* Acá las palabras van en tinta, sobre la parte clara del cielo: el sol está más alto que en la credencial. */
 .result .vote-dusk { background: radial-gradient(circle at 50% 78%, #ffd79a 0 36vmin, #ffb871 36.2vmin 58vmin, #f68f62 58.2vmin 88vmin, #cf5d6b 88.2vmin 116vmin, #80407c 116.2vmin 146vmin, #43306e 146.2vmin 180vmin, #231f4c 180.2vmin); }
 .result-open { display: grid; gap: 24px; margin-top: auto; padding: 0 0 228px; color: #0f1c2e; }
@@ -42,7 +42,7 @@
 @media (min-width: 900px) {
   .result .scene-stage { width: min(100% - 80px, 1200px); padding-inline: 0; }
   /* Los faroles, a la derecha */
-  .result { --sky: 0.95; --from: 50%; --across: 0.48%; }
+  .result { --sky-height: 40dvh; --from: 50%; --across: 0.48%; }
   .result-open { padding-bottom: 300px; }
   .result-open h1 { max-width: 14em; font-size: 4rem; }
   .result-numbers { width: min(100%, 900px); }

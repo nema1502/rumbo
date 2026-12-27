@@ -271,14 +271,14 @@ try {
   for (const lang of ["es", "en"]) {
     const persona = lang === "es" ? personaEs : personaEn;
     paso(`Las pantallas en ${lang === "es" ? "castellano" : "inglés"}`);
-    await pantalla("inicio", "/eventos", lang, { accion: ".tarjeta .boton" });
+    await pantalla("inicio", "/eventos", lang, { accion: ".scene-action .boton" });
     await pantalla("evento", `/e/${SLUG}`, lang, { accion: ".scene-action .boton" });
     await pantalla("formulario-gratis", `/e/${SLUG}/inscripcion?entrada=${freeTicket.id}`, lang, { accion: ".scene-action .boton" });
     if (paidTicket) await pantalla("formulario-pago", `/e/${SLUG}/inscripcion?entrada=${paidTicket.id}`, lang, { accion: ".scene-action .boton" });
     if (persona) {
       await pantalla("credencial", `/p/${persona.pass.id}?k=${encodeURIComponent(persona.key)}`, lang, { accion: ".credencial-qr" });
       if (conCanjes) await pantalla("credencial-con-canjes", `/p/${conCanjes.pass.id}?k=${encodeURIComponent(conCanjes.key)}`, lang, { accion: ".credencial-qr" });
-      await pantalla("credencial-no-abre", `/p/${persona.pass.id}`, lang, { accion: ".pantalla-accion .boton" });
+      await pantalla("credencial-no-abre", `/p/${persona.pass.id}`, lang, { accion: ".scene-action .boton" });
     }
 
     if (persona && quiero("escaner")) {

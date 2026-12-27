@@ -29,7 +29,7 @@ const t = makeT("es");
 const desplegador = { deploy: async () => `C${randomUUID()}`, allow: async () => ({ ok: true }) };
 globalThis.__rumboProvisioner = desplegador;
 
-const PEDIDO = { t, city: "La Paz", organizer: "La comunidad", today: new Date("2026-12-27T22:00:00Z") };
+const PEDIDO = { t, city: "La Paz", organizer: "La comunidad", today: new Date() };
 const proponer = (plantilla) => proposePlan(plantilla, { ...PEDIDO, without: ["fountain"] });
 const conStands = (plan, count) => ({ ...plan, places: [...new Set([...plan.places, "booths"])], options: { ...plan.options, booths: { count } } });
 
@@ -151,4 +151,12 @@ test("agrandar el evento en la isla deja el auspicio en un monto que alcanza par
   } finally {
     delete process.env.RUMBO_PRESENCE;
   }
+});
+
+test("un borrador que se retoma después de su día no abre la inscripción de algo que ya terminó", async () => {
+  const { event } = await crear({ ...proponer("meetup"), name: "Meetup de noviembre" });
+  await repo.updateEvent(event.id, { startsAt: "2026-11-05T19:00:00-04:00", endsAt: "2026-11-05T22:00:00-04:00" });
+  assert.deepEqual(await paso(event), { status: 422, error: "past_date" });
+  const despues = await repo.getEventById(event.id);
+  assert.deepEqual([despues.published, (await repo.listTicketTypes(event.id)).some((type) => type.contractId)], [false, false]);
 });

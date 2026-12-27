@@ -3,12 +3,12 @@
 import { useState, type ChangeEvent } from "react";
 import { useT } from "@/i18n/client.tsx";
 import { Icon } from "@/world/icons.tsx";
-import { shrinkLogo } from "../logo-file.ts";
+import { readLogo, type ReadyLogo } from "../logo-file.ts";
 
 interface LogoUploadProps {
   /** Si ya hay uno: entonces es para cambiarlo, y alcanza con el dibujo. */
   isChange: boolean;
-  onLogo(logoUrl: string): void;
+  onLogo(logo: ReadyLogo): void;
 }
 
 export function LogoUpload({ isChange, onLogo }: LogoUploadProps) {
@@ -21,7 +21,7 @@ export function LogoUpload({ isChange, onLogo }: LogoUploadProps) {
     target.value = "";
     if (!file) return;
     setStatus("working");
-    const logo = await shrinkLogo(file);
+    const logo = await readLogo(file);
     setStatus(logo ? "idle" : "failed");
     if (logo) onLogo(logo);
   };

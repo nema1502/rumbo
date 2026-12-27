@@ -1,6 +1,6 @@
 // El motor de una isla en pantalla: junta la isla con la cámara, las manos de quien mira y el reloj. Lo que se le puede
 // pedir y lo que avisa está contado en index.ts.
-import type { OptionalPlaceId, PlaceId, PlaceOptions, Rect, WorldLook, WorldState } from "../types.ts";
+import type { OptionalPlaceId, PlaceId, PlaceOptions, Rect, Sight, WorldLook, WorldNews, WorldState } from "../types.ts";
 import { Builder } from "./builder.ts";
 import { IslandStage } from "./day-stage.ts";
 import { MAX_FIGURES } from "./day/cast.ts";
@@ -55,7 +55,7 @@ export class Engine implements WorldEngine {
     this.island = new Island(theme, this.momentAt(setup.hour), (id) => this.landed(id));
     this.island.still = setup.still;
     this.builder = new Builder(this.island, setup.offering);
-    this.director = new Director(this.rig, setup.mode);
+    this.director = new Director(this.rig, setup.mode, (place) => emit({ kind: "closeUp", place }));
     this.stage = new IslandStage(this.island, {
       onResults: (plan) => {
         this.director.showResults(plan !== null);
@@ -139,21 +139,33 @@ export class Engine implements WorldEngine {
     } else {
       this.stage.survey();
       this.day = new Day(this.stage, state, {
-        onNews: (news) => this.emit({ kind: "news", news }),
+        onNews: (news) => this.tell(news),
         onShown: (shown) => this.emit({ kind: "shown", state: shown }),
       });
     }
     this.refresh();
   }
 
-  select(place: PlaceId | null): void {
-    this.director.select(place);
-    this.island.compass.point(place === null || place === "fountain" ? null : angleOf(this.island.site(place).point));
+  select(sight: Sight | null): void {
+    this.director.select(sight);
+    // La bandera está plantada en el rumbo de la marca, y la fuente en el centro: la aguja queda como en el logo.
+    const isAside = sight !== null && sight !== "flag" && sight !== "fountain";
+    this.island.compass.point(isAside ? angleOf(this.island.site(sight).point) : null);
     this.refresh();
   }
 
   setFrame(frame: Rect | null): void {
     this.director.setFree(frame);
+    this.refresh();
+  }
+
+  setPanels(panels: readonly Rect[]): void {
+    this.labels.setPanels(panels);
+    this.refresh(false);
+  }
+
+  celebrate(): void {
+    this.stage.party();
     this.refresh();
   }
 
@@ -263,7 +275,13 @@ export class Engine implements WorldEngine {
     this.refresh();
   }
 
-  /** Lo del principio. En vivo, o con todo quieto, en el primer cuadro ya está cada cosa en su lugar. */
+  /** Lo que pasó y ya se vio. Al premio se lo mira de cerca: pasa una sola vez. */
+  private tell(news: WorldNews): void {
+    if (news.kind === "raffleWinner") this.director.visit("raffle");
+    this.emit({ kind: "news", news });
+  }
+
+  /** Lo del principio: en el primer cuadro ya está cada cosa en su lugar. Lo que se sume después, cae. */
   private furnish(setup: WorldSetup): void {
     this.setOptions(setup.options);
     this.repaintCloth();
@@ -275,7 +293,7 @@ export class Engine implements WorldEngine {
       this.island.bridge.lay(true);
     }
     if (setup.open) this.open();
-    if (!this.building || setup.still) this.settle();
+    this.settle();
     if (setup.state) this.receive(setup.state);
   }
 

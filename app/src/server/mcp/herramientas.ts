@@ -9,6 +9,7 @@
 import { translate, type Lang } from "../../i18n/index.ts";
 import { isPublicKind } from "../../lib/credential-kinds.ts";
 import { formatStationCode } from "../../lib/station-code.ts";
+import { isTimeZone } from "../../lib/zona.ts";
 import { chapterSummary } from "../embajadores.ts";
 import { baseUrl } from "../env.ts";
 import { ticketIncludes } from "../evento/incluye.ts";
@@ -222,15 +223,6 @@ const FIELD_MESSAGES: Record<TemplateError, string> = {
   date: "starts_at must look like 2026-11-28T09:00 (the event's local time).",
   capacity: `capacity must be a whole number between 1 and ${MAX_CAPACITY}.`,
 };
-
-function isTimeZone(name: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: name });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export async function createEventDraft(ctx: McpContext, args: CreateDraftArgs) {
   const lang = args.lang ?? ctx.lang;

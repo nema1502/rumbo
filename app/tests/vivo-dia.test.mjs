@@ -62,7 +62,7 @@ test("el día repetido termina en los totales de la pantalla, y un instante ante
     handed: { food: 6 },
     stamps: 3,
     sponsor: { perPerson: 1, deposited: 12, paid: 7, returned: 5, counted: 7, closed: false },
-    vote: { status: "closed", voted: 6, results: [{ label: "Agua clara", votes: 4 }, { label: "Mapa de ferias", votes: 2 }] },
+    vote: { id: world.vote.id, question: "¿Cuál te gustó más?", status: "closed", voted: 6, results: [{ label: "Agua clara", votes: 4 }, { label: "Mapa de ferias", votes: 2 }] },
     raffle: { eligible: 8, frozen: true, winner: 5 },
     ended: true,
   });
@@ -93,7 +93,8 @@ test("ni los totales ni las horas llevan un nombre, un correo, el código de una
   for (const { id, account } of pases) assert.ok(!text.includes(id) && !text.includes(account), "ninguna credencial ni cuenta");
   // De la votación se sabe cuándo abrió, cuándo cerró y el resultado. Seis votos, y ninguna lista de seis horas nueva.
   assert.deepEqual(Object.keys(day).sort(), ["counted", "ended", "entered", "final", "raffleDrawn", "raffleLocked", "raffled", "served", "stamps", "startedAt", "voteClosed", "voteOpened"]);
-  assert.deepEqual(Object.keys(day.final.vote).sort(), ["results", "status", "voted"]);
+  // Su número y su pregunta son públicos: están en la página donde cualquiera comprueba el resultado.
+  assert.deepEqual(Object.keys(day.final.vote).sort(), ["id", "question", "results", "status", "voted"]);
 });
 
 test("lo que se abrió antes de que llegara alguien ya estaba al empezar el día, y una hora ilegible no lo rompe", async () => {

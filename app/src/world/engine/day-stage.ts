@@ -11,6 +11,7 @@ import type { BubbleLook } from "./effects/bubbles.ts";
 import type { Island } from "./island.ts";
 import { angleOf, type Point, type Point3 } from "./kit/math.ts";
 import { CONFETTI, INK, MINT, WHITE, YELLOW } from "./kit/palette.ts";
+import { between } from "./kit/random.ts";
 import type { Timeline } from "./kit/timeline.ts";
 import { GROUND_HEIGHT } from "./layout.ts";
 import { COIN_SOURCE, COIN_TARGET } from "./places/fountain.ts";
@@ -28,6 +29,8 @@ const COINS_BACK = 14;
 const SAFE_SHORE = 0.95;
 /** Cuánto se queda el resultado a la vista, en segundos. */
 const RESULTS_SECONDS = 17;
+/** Los papelitos del festejo: tres tandas sobre la plaza. */
+const PARTY = { bursts: 3, every: 0.7, papers: 90 };
 
 export interface StageListener {
   /** Hay un resultado a la vista, o dejó de estarlo. */
@@ -166,6 +169,19 @@ export class IslandStage implements DayStage {
 
   milestone(): void {
     this.island.visitor.appear(angleOf(this.island.vessel.hold));
+  }
+
+  /** Terminó el día, o se terminó de contarlo. */
+  party(): void {
+    if (this.still) return;
+    for (let i = 0; i < PARTY.bursts; i++) {
+      this.timeline.after(i * PARTY.every, () => {
+        this.island.sparks.burst({ x: 0, y: 6, z: 0 }, { colors: CONFETTI, count: PARTY.papers, force: 6.5, spread: 1.5, paper: true, lasting: 4, gravity: 7 });
+      });
+    }
+    for (const person of this.crowd.only("inside")) {
+      for (let i = 0; i < PARTY.bursts; i++) this.timeline.after(i * PARTY.every + between(0, 0.6), () => hop(person, between(3, 4.6)));
+    }
   }
 }
 

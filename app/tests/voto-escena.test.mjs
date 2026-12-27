@@ -78,6 +78,8 @@ test("hay un farol por cada voto contado, siempre en el mismo sitio y adentro de
   assert.equal(lanternSky(9).length, 9);
   assert.ok(lanternSky(5000).length < 200, "un cielo lleno no necesita más");
   assert.deepEqual(lanternSky(9), lanternSky(9));
-  for (const { x, y } of lanternSky(100)) assert.ok(x >= 7 && x <= 93 && y >= 9 && y <= 50, `${x} ${y}`);
+  for (const { x, y } of lanternSky(100)) assert.ok(x >= 7 && x <= 93 && y >= 0 && y <= 100, `${x} ${y}`);
+  const widest = (votes) => Math.max(...lanternSky(votes).map(({ scale }) => scale));
+  assert.ok(widest(80) < widest(20) * 0.6, "con muchos, cada uno es más chico, y se siguen viendo de a uno");
   assert.deepEqual(lanternAt(8, 9), lanternSky(9)[8], "el que sube va al sitio que le toca entre los demás");
 });

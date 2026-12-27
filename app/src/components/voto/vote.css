@@ -69,9 +69,10 @@
 /* ---------- El farol ---------- */
 
 .vote-sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-/* --sky: cuánto cielo tienen, para que ninguno quede atrás de las palabras */
-.vote { --sky: 0.86; }
-.vote-far { position: absolute; left: calc(var(--from, 0%) + var(--x) * var(--across, 1%)); top: calc(var(--y) * var(--sky) * 1dvh); width: calc(46px * var(--far)); translate: -50% -50%; opacity: 0; }
+/* El cielo que tienen: desde abajo de la barra hasta arriba de las palabras, que en una pantalla baja empiezan antes. --at: a qué altura va cada uno */
+.vote { --sky-top: max(66px, 7.7dvh); --sky-height: min(35dvh, 76dvh - 322px); }
+:is(.vote-far, .vote-own) { --at: calc(var(--sky-top) + var(--y) / 100 * var(--sky-height)); }
+.vote-far { position: absolute; left: calc(var(--from, 0%) + var(--x) * var(--across, 1%)); top: var(--at); width: calc(46px * var(--far)); translate: -50% -50%; opacity: 0; }
 .vote:is([data-view="lantern"], [data-view="retry"]) .vote-far { opacity: 0.75; }
 .vote[data-view="up"] .vote-far { opacity: 1; }
 .lantern, .vote-far svg { overflow: visible; }
@@ -95,7 +96,7 @@
 /* El de esta persona: nace en el medio de la pantalla y, ya contado, va a su sitio entre los otros, del mismo tamaño. */
 .vote-own { --size: min(250px, 58cqw); --landed: 0.305; position: absolute; left: 50%; top: 42dvh; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); perspective: 900px; }
 .vote-own .lantern { width: 100%; height: 100%; }
-.vote-own[data-up] { transform: translate(calc((var(--x) - 50) * 1cqw), calc((var(--y) * var(--sky) - 42) * 1dvh)) scale(calc(var(--landed) * var(--far))); }
+.vote-own[data-up] { transform: translate(calc((var(--x) - 50) * 1cqw), calc(var(--at) - 42dvh)) scale(calc(var(--landed) * var(--far))); }
 /* Y al llegar es igual a los otros: sin llama, sin costuras y con el mismo brillo. Cuál es cuál ya no se sabe. */
 .vote-own[data-up] .lantern :is(.lantern-flame, .lantern-ribs, .lantern-rim, .lantern-warm, .lantern-halo :first-child) { opacity: 0; }
 .vote-own[data-up] .lantern .lantern-halo { opacity: 0.16; }
@@ -161,6 +162,7 @@
 @media (min-width: 900px) {
   /* A lo ancho el cielo es más bajo: los aros se juntan, para que arriba siga siendo de noche y la pregunta se lea */
   .vote-dusk { background: radial-gradient(circle at 50% 94%, #ffd79a 0 28vmin, #ffb871 28.2vmin 41vmin, #f68f62 41.2vmin 55vmin, #cf5d6b 55.2vmin 72vmin, #80407c 72.2vmin 94vmin, #43306e 94.2vmin 126vmin, #231f4c 126.2vmin); }
-  .vote-up { padding-bottom: 250px; text-align: center; }
+  .vote { --sky-height: min(33dvh, 73dvh - 350px); }
+  .vote-up { padding-bottom: min(250px, 27dvh); text-align: center; }
   .vote-flags { gap: 20px; }
 }

@@ -81,7 +81,7 @@ Codes stop working one day after the event ends.
 ## The gate with the scanner
 
 1. On the phone, open the page from the message, type the station code and tap **Open the station**. The first time it needs a connection.
-2. Point the camera at the QR code on the pass. At the bottom is how many people are inside. If the camera doesn't open, paste right there the code the person copies from their pass; it's also under the three dots, in **Type the code**.
+2. Point the camera at the QR code on the pass. At the bottom is how many people are inside. If the camera doesn't open, paste right there the code the person copies from their pass; it's also in the round button at the top, under **Type the code**.
 3. The whole screen tells you what to do:
    - **Checked in**, in green: go ahead.
    - **Already in**, in yellow and with the time: that pass already went through the gate. It's almost always the same person scanned twice.
@@ -113,10 +113,10 @@ With signal, the table checks before saying **Redeemed**, so two phones don't ha
 
 Once the station is open, the scanner keeps working even with no connection: it decides on the spot, with the list it downloaded when it opened.
 
-- At the top, next to the three dots, you see that there's no signal and how many records are still to be sent. Tap it to read it in words.
+- At the top, in the round button, you see that there's no signal and how many records are still to be sent. Tap it to read it in words.
 - When the signal is back, they go out on their own. With no number there, they all arrived.
 - With no connection, the gate searches by name only, in the list saved on that phone. Adding someone new needs a connection.
-- Before you **Close the station**, which is under the three dots, wait until it says **All synced** there. If you close anyway, what's missing stays saved on that phone and goes out the next time a station is opened there.
+- Before you **Close the station**, which is in that same button, wait until it says **All synced** there. If you close anyway, what's missing stays saved on that phone and goes out the next time a station is opened there.
 
 If two phones with no signal record the same thing, the panel shows it under **Duplicates, review** once they're back online.
 
