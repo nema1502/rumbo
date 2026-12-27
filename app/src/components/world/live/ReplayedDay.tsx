@@ -3,7 +3,7 @@
 // quien no estuvo, quien auspicia y quien quiere saber cómo fue.
 import { useMemo } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
-import { formatAmount, formatDate } from "@/i18n/index.ts";
+import { formatAmount, formatDate, sameDay } from "@/i18n/index.ts";
 import { Icon } from "@/world/icons.tsx";
 import type { Replay } from "@/world/replay.ts";
 import { useStill } from "@/world/useWorldEngine.ts";
@@ -26,6 +26,10 @@ export function ReplayedDay({ replay, onLeave, ...screen }: ReplayedDayProps) {
   const step = player.over ? replay.seconds : Math.floor(player.second / STEP_SECONDS) * STEP_SECONDS;
   const now = useMemo(() => replay.at(step), [replay, step]);
   const clock = replay.clockAt(player.second);
+  const { timezone } = screen.event;
+  // En una hackatón de dos días, la hora sola no dice de cuál es.
+  const oneDay = sameDay(replay.clockAt(0), replay.clockAt(replay.seconds), timezone);
+  const time = formatDate(lang, new Date(clock).toISOString(), timezone, { ...(oneDay ? {} : { weekday: "short" }), hour: "2-digit", minute: "2-digit" });
   const count = (n: number) => formatAmount(lang, n);
 
   return (
@@ -33,6 +37,7 @@ export function ReplayedDay({ replay, onLeave, ...screen }: ReplayedDayProps) {
       {...screen}
       now={now}
       clock={clock}
+      time={time}
       headline={player.over ? t("mundo.vivo.dia.asiQuedo", { n: count(now.world.entered), total: count(now.world.registered) }) : t("mundo.vivo.dia.empieza")}
       status={
         <span className="live-chip" data-tone="day">
@@ -41,12 +46,7 @@ export function ReplayedDay({ replay, onLeave, ...screen }: ReplayedDayProps) {
         </span>
       }
     >
-      <DayPlayer
-        replay={replay}
-        player={player}
-        time={formatDate(lang, new Date(clock).toISOString(), screen.event.timezone, { hour: "2-digit", minute: "2-digit" })}
-        onLeave={onLeave}
-      />
+      <DayPlayer replay={replay} player={player} time={time} onLeave={onLeave} />
     </LiveIsland>
   );
 }

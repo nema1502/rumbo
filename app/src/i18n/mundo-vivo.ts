@@ -82,7 +82,7 @@ export const mundoVivo = {
     "mundo.vivo.dia.seguir": "Seguir",
     "mundo.vivo.dia.pausar": "Pausar",
     "mundo.vivo.dia.deNuevo": "Verlo otra vez",
-    "mundo.vivo.dia.salir": "Volver a en vivo",
+    "mundo.vivo.dia.salir": "Volver al vivo",
     "mundo.vivo.dia.doors": "Puertas",
     "mundo.vivo.dia.food": "Comida",
     "mundo.vivo.dia.vote": "Votación",

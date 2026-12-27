@@ -62,6 +62,7 @@ export function LiveNow({ slug, live: { state, connection }, island, manages, la
       island={island}
       now={now}
       clock={Date.parse(generatedAt)}
+      time={time}
       headline={headline}
       status={<Status connection={connection} ended={world.ended} />}
       notice={connection === "ok" ? undefined : <Notice connection={connection} slug={slug} manages={manages} time={time} />}

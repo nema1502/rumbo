@@ -278,7 +278,9 @@ await pantalla("panel-auspiciante", `/stand/${codigoDe(acme)}`, { esperar: `docu
 // Entra quien organiza: la clave deja la cookie del panel
 await ir(`${BASE}/admin/${SLUG}?k=${claveOrganizador}`);
 await pantalla("organiza-stands-y-ruta", `/admin/${SLUG}/stands`, { esperar: `document.querySelector(".admin-stand")`, entera: true });
-await pantalla("pantalla-en-vivo", `/vivo/${SLUG}`, { tamanos: [...TAMANOS, [1920, 1080]], esperar: `document.querySelector(".viv-ranking")` });
+const PROYECTADAS = [...TAMANOS, [1920, 1080]];
+await pantalla("pantalla-en-vivo", `/vivo/${SLUG}?vista=cifras`, { tamanos: PROYECTADAS, esperar: `document.querySelector(".viv-ranking")` });
+await pantalla("isla-en-vivo", `/vivo/${SLUG}`, { tamanos: PROYECTADAS, esperar: `document.querySelector(".live-world[data-framed]")` });
 
 // El escáner del stand de Código Abierto, con la cámara de mentira: se abre el puesto con su código, se ve el
 // resumen y se lee la credencial de Hugo (que todavía no pasó por ahí) para ver la visita registrada.

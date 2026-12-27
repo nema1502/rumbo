@@ -167,6 +167,21 @@ function frameWhen(log: DayLog, at: number): ReplayFrame {
   return { world, served };
 }
 
+/** Cuándo empezó cada momento. Falta el que ese evento no tuvo. */
+function momentsOf(log: DayLog): Map<MomentId, number> {
+  const meals = log.served.filter((benefit) => tableOf(benefit) === "food").flatMap(({ at }) => at);
+  const found: [MomentId, number | null | undefined][] = [
+    ["doors", log.entered[0]],
+    ["food", meals.length > 0 ? Math.min(...meals) : null],
+    ["vote", log.final.vote && log.voteOpened],
+    ["raffle", log.raffleLocked ?? log.raffleDrawn],
+    ["end", log.ended],
+  ];
+  const moments = new Map<MomentId, number>();
+  for (const [id, at] of found) if (at !== null && at !== undefined) moments.set(id, at);
+  return moments;
+}
+
 /** Prepara un día para repetirlo. */
 export function replayOf(log: DayLog): Replay {
   const beats = beatsOf(log);
@@ -184,20 +199,11 @@ export function replayOf(log: DayLog): Replay {
   };
   const secondOf = (at: number): number => knots.find((knot) => knot.at >= at)?.second ?? last.second;
 
-  const firstMeal = Math.min(...log.served.filter((benefit) => tableOf(benefit) === "food").flatMap(({ at }) => at));
-  const found: [MomentId, number | null | undefined][] = [
-    ["doors", log.entered[0]],
-    ["food", Number.isFinite(firstMeal) ? firstMeal : null],
-    ["vote", log.voteOpened],
-    ["raffle", log.raffleLocked ?? log.raffleDrawn],
-    ["end", log.ended],
-  ];
-  const moments = found.flatMap(([id, at]) => (at === null || at === undefined ? [] : [{ id, second: secondOf(at) }]));
-
+  const moments = [...momentsOf(log)].map(([id, at]) => ({ id, second: secondOf(at) })).sort((x, y) => x.second - y.second);
   return {
     seconds,
     at: (second) => (second >= last.second ? end : frameWhen(log, timeAt(second))),
     clockAt: (second) => Date.parse(log.startedAt) + timeAt(second) * 1000,
-    moments: moments.sort((a, b) => a.second - b.second),
+    moments,
   };
 }

@@ -56,6 +56,14 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
   useEffect(() => window.history.replaceState(null, "", here), [here]);
   const languageHref = withKey(pathname, { ...VIEW_QUERY[view], [LANG_QUERY]: otherLang(lang) });
 
+  // Al cambiar de vista desaparece el botón que se tocó: el foco pasa al que la vista nueva marca con data-arrive.
+  const shownView = useRef(view);
+  useEffect(() => {
+    if (shownView.current === view) return;
+    shownView.current = view;
+    document.querySelector<HTMLElement>("[data-arrive]")?.focus();
+  }, [view]);
+
   const openDay = async () => {
     if (await day.load()) setView("day");
   };

@@ -56,7 +56,7 @@ export function VistaCifras({ slug, live, manages, languageHref, onIsland, onPro
           <a className="viv-enlace" href={languageHref} hrefLang={otherLang(lang)} aria-label={t("nav.idiomaAria")}>
             {t("nav.idioma")}
           </a>
-          <button type="button" className="viv-enlace viv-enlace-boton" onClick={onIsland}>
+          <button type="button" className="viv-enlace viv-enlace-boton" onClick={onIsland} data-arrive>
             {t("mundo.vivo.verIsla")}
           </button>
           {manages && (

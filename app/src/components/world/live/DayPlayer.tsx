@@ -24,7 +24,7 @@ export function DayPlayer({ replay: { seconds, moments }, player, time, onLeave 
   const share = (at: number) => `${(at / seconds) * 100}%`;
   return (
     <section className="live-player" aria-label={t("mundo.vivo.dia")}>
-      <button type="button" className="live-play" onClick={toggle}>
+      <button type="button" className="live-play" onClick={toggle} data-arrive>
         <Icon name={over ? "replay" : playing ? "pause" : "play"} />
         <span>{t(`mundo.vivo.dia.${action}`)}</span>
       </button>

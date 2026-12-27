@@ -127,8 +127,8 @@
 .live-toast { position: fixed; z-index: 120; top: 18px; left: 50%; translate: -50% 0; padding: 12px 22px; border-radius: 999px; background: var(--tinta); color: var(--papel); font-weight: 600; box-shadow: var(--sombra); }
 
 @media (hover: hover) and (min-width: 861px) {
-  .live-dock[data-hidden]:not(:focus-within) { opacity: 0; }
-  .live:has(.live-dock[data-hidden]:not(:focus-within)) { cursor: none; }
+  .live-dock[data-hidden]:not(:has(:focus-visible)) { opacity: 0; }
+  .live:has(.live-dock[data-hidden]:not(:has(:focus-visible))) { cursor: none; }
 }
 
 /* En el celular: una sola columna, la isla en el medio y los botones al alcance del pulgar */

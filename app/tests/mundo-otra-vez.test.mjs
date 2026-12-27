@@ -150,6 +150,10 @@ test("se puede saltar a lo que el evento tuvo, y a nada más", () => {
   assert.equal(at("vote").vote.status, "open");
   assert.equal(at("raffle").raffle.frozen, true);
   assert.equal(at("end").ended, true);
+  // La red no contestó cómo fue la votación: no hay nada que ver ahí.
+  const silent = hackathon();
+  silent.final.vote = null;
+  assert.ok(!replayOf(silent).moments.some(({ id }) => id === "vote"));
 });
 
 test("con poca gente dura menos, y con nadie no se rompe", () => {

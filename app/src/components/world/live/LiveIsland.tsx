@@ -4,7 +4,6 @@
 // recibe los totales de un momento y su hora, y no sabe de dónde salen.
 import { useState, type ReactNode } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
-import { formatDate } from "@/i18n/index.ts";
 import type { EventWorld } from "@/server/world/event-world.ts";
 import type { LiveState } from "@/server/vivo.ts";
 import { hourIn } from "@/world/clock.ts";
@@ -29,8 +28,10 @@ export interface LiveIslandProps {
   island: EventWorld;
   /** Lo que se ve: los totales y los canjes de ese momento. */
   now: ReplayFrame;
-  /** Qué hora era, en milisegundos. */
+  /** Qué hora era, en milisegundos: mueve la luz del día. */
   clock: number;
+  /** La misma hora, como se lee. */
+  time: string;
   /** Con qué frase empieza la cinta. Al cambiar, la cinta empieza de nuevo. */
   headline: string;
   /** Si se está en vivo, sin señal o repitiendo el día, al lado de la hora. */
@@ -43,7 +44,7 @@ export interface LiveIslandProps {
   children: ReactNode;
 }
 
-export function LiveIsland({ event, capacity, island, now, clock, headline, status, notice, wall, children }: LiveIslandProps) {
+export function LiveIsland({ event, capacity, island, now, clock, time, headline, status, notice, wall, children }: LiveIslandProps) {
   const t = useT();
   const lang = useLang();
   const { world, served } = now;
@@ -94,7 +95,7 @@ export function LiveIsland({ event, capacity, island, now, clock, headline, stat
             name={event.name}
             entered={shown.entered}
             registered={shown.registered}
-            time={formatDate(lang, new Date(clock).toISOString(), event.timezone, { hour: "2-digit", minute: "2-digit" })}
+            time={time}
             status={status}
           />
           <HandedOut rows={liveRows(t, served, shown)} />
