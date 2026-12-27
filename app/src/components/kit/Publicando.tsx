@@ -3,6 +3,7 @@
 // credencial) y dice cómo va, con palabras y una barra. Apenas el evento abre, lo dice y da el enlace para compartir;
 // las credenciales del equipo se siguen preparando debajo, en una línea chica, sin frenar nada. Si un paso falla,
 // reintenta solo un par de veces y después ofrece "Reintentar". Si otro paso está corriendo (otra pestaña), espera.
+// Arriba va la isla del evento (IslaPublicando.tsx): cada credencial lista prende su luz, y al abrir se abre la puerta.
 // Un borrador arranca solo únicamente con autoStart (se llegó desde "Publicar el evento", publicar-pedido.ts); si
 // no, la pantalla pide tocar "Publicar el evento": un enlace de otro sitio no publica nada.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,6 +11,7 @@ import { EnlaceDelEvento } from "@/components/panel/EnlaceDelEvento.tsx";
 import { Aviso, Boton, BotonEnlace, Chip } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { PublishProgress } from "@/server/kit/publicar.ts";
+import { IslaPublicando, type PublishedWorld } from "./IslaPublicando.tsx";
 
 /** Cuántas veces seguidas se reintenta solo un paso que falló antes de ofrecer "Reintentar". */
 const AUTO_RETRIES = 2;
@@ -19,7 +21,14 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 type Problema = null | "fallo" | "borrador" | "tope" | "fecha" | "sesion";
 
-export function Publicando({ slug, eventName, initial, autoStart }: { slug: string; eventName: string; initial: PublishProgress; autoStart: boolean }) {
+interface PublicandoProps {
+  slug: string;
+  initial: PublishProgress;
+  autoStart: boolean;
+  event: PublishedWorld;
+}
+
+export function Publicando({ slug, initial, autoStart, event }: PublicandoProps) {
   const t = useT();
   const [avance, setAvance] = useState<PublishProgress>(initial);
   const [problema, setProblema] = useState<Problema>(null);
@@ -108,13 +117,17 @@ export function Publicando({ slug, eventName, initial, autoStart }: { slug: stri
     </Boton>
   );
 
+  // Va primera en las dos pantallas, la de antes de abrir y la de después: así es la misma isla, y se ve abrir la puerta.
+  const isla = <IslaPublicando event={event} progress={avance} working={corriendo} />;
+
   if (!avance.published) {
     return (
-      <section className="pantalla publicando">
+      <section className="pantalla publicando publicando-mundo">
+        {isla}
         <header className="pantalla-cabecera">
           <p className="panel-sobre">
             <Chip estado="pendiente">{t("kit.armar.borrador")}</Chip>
-            <span>{eventName}</span>
+            <span>{event.name}</span>
           </p>
           <h1>{empezado ? t("kit.publicando.titulo") : t("kit.publicando.confirmarTitulo")}</h1>
           <p className="bajada">{empezado ? t("kit.publicando.bajada") : t("kit.publicando.confirmar")}</p>
@@ -162,11 +175,12 @@ export function Publicando({ slug, eventName, initial, autoStart }: { slug: stri
   }
 
   return (
-    <section className="pantalla publicando">
+    <section className="pantalla publicando publicando-mundo">
+      {isla}
       <header className="pantalla-cabecera">
         <p className="panel-sobre">
           <Chip estado="listo">{t("panel.cuenta.publicado")}</Chip>
-          <span>{eventName}</span>
+          <span>{event.name}</span>
         </p>
         <h1 ref={titulo} tabIndex={-1} className="a-la-vista">
           {t("kit.publicando.listo")}

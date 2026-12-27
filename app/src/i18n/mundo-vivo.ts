@@ -90,6 +90,13 @@ export const mundoVivo = {
     "mundo.vivo.dia.end": "Cierre",
     "mundo.vivo.dia.empieza": "Así fue el día. Ya vienen llegando.",
     "mundo.vivo.dia.asiQuedo": "Así quedó el día: entraron {n} de {total}.",
+
+    // La isla mientras se publica
+    "mundo.vivo.publicar.cerrada": "La isla de {evento}, con la puerta cerrada hasta que abra la inscripción.",
+    "mundo.vivo.publicar.abierta": "La isla de {evento}, con la puerta abierta: ya se pueden inscribir.",
+    "mundo.vivo.publicar.lista": "{nombre}: lista",
+    "mundo.vivo.publicar.ahora": "{nombre}: se está preparando",
+    "mundo.vivo.publicar.falta": "{nombre}: falta",
   },
   en: {
     "mundo.vivo.isla": "The island of {evento}. Each figure is one person: inside, those who came in, and on the rim, those who haven't arrived yet.",
@@ -171,5 +178,11 @@ export const mundoVivo = {
     "mundo.vivo.dia.end": "Close",
     "mundo.vivo.dia.empieza": "This is how the day went. Here they come.",
     "mundo.vivo.dia.asiQuedo": "How the day turned out: {n} of {total} came in.",
+
+    "mundo.vivo.publicar.cerrada": "The island of {evento}, with its gate closed until sign-ups open.",
+    "mundo.vivo.publicar.abierta": "The island of {evento}, with its gate open: people can sign up.",
+    "mundo.vivo.publicar.lista": "{nombre}: ready",
+    "mundo.vivo.publicar.ahora": "{nombre}: being set up",
+    "mundo.vivo.publicar.falta": "{nombre}: to do",
   },
 } satisfies AreaDictionary;
