@@ -6,8 +6,6 @@ export const evento = {
   es: {
     "evento.cuenta.confirmacion.titulo": "Confirmar autorización",
     "evento.cuenta.confirmacion.prueba": "Confirmá que esta cuenta es tuya para continuar la inscripción. Este permiso no hace un pago.",
-    "evento.cuenta.confirmacion.organizador": "Confirmá que esta cuenta es tuya para entrar al panel. Este permiso no hace un pago.",
-    "evento.cuenta.confirmacion.ingreso": "Confirmá que esta cuenta es tuya para entrar. Este permiso no hace un pago.",
     "evento.cuenta.confirmacion.autorizacion": "Autorizá tu inscripción. Es gratis: no se hace ningún pago.",
     "evento.cuenta.confirmacion.autorizacionPaga": "Autorizá la inscripción y el pago de {monto} USDC de prueba.",
     "evento.cuenta.confirmacion.usdc": "Permití que tu cuenta reciba el USDC de prueba para esta entrada. Todavía no pagás la entrada.",
@@ -208,8 +206,6 @@ export const evento = {
   en: {
     "evento.cuenta.confirmacion.titulo": "Confirm authorization",
     "evento.cuenta.confirmacion.prueba": "Confirm this account is yours to continue registration. This permission does not make a payment.",
-    "evento.cuenta.confirmacion.organizador": "Confirm this account is yours to enter the panel. This permission does not make a payment.",
-    "evento.cuenta.confirmacion.ingreso": "Confirm this account is yours to sign in. This permission does not make a payment.",
     "evento.cuenta.confirmacion.autorizacion": "Authorize your registration. It is free: no payment is made.",
     "evento.cuenta.confirmacion.autorizacionPaga": "Authorize the registration and the payment of {monto} test USDC.",
     "evento.cuenta.confirmacion.usdc": "Allow your account to receive test USDC for this ticket. This does not pay for the ticket yet.",
