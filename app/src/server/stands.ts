@@ -617,14 +617,15 @@ export async function getStandPanel(standId: string, repo: Repo = getRepo()): Pr
   if (!stand) throw new StandsError("not_found");
   const event = await repo.getEventById(stand.eventId);
   if (!event) throw new StandsError("not_found");
-  const contacts = (
-    await all(
+  const rows = await all(
     `SELECT v.pass_id, v.scanned_at, v.created_at, v.consent_at, v.rating, v.note, per.name, per.email
      FROM stand_visits v JOIN passes p ON p.id = v.pass_id JOIN persons per ON per.id = p.person_id
      WHERE v.stand_id = ? AND v.consent = 'granted' ORDER BY v.scanned_at DESC`,
-      standId,
-    )
-  ).map(
+    standId,
+  );
+  // Una baja conserva la visita histórica, pero deja de compartir el contacto en el panel y su CSV.
+  const revoked = new Set(await repo.listRevokedPassIds(stand.eventId));
+  const contacts = rows.filter((r) => !revoked.has(str(r.pass_id))).map(
     (r): StandContact => ({
       passId: str(r.pass_id),
       name: str(r.name),
@@ -651,23 +652,26 @@ export async function getStandPanel(standId: string, repo: Repo = getRepo()): Pr
  * si la persona lo retiró entre que se leyó la fila y se guardó la nota, no se guarda nada.
  */
 export async function saveContactNote(standId: string, passId: string, input: { rating?: unknown; note?: unknown }): Promise<StandContact["rating"]> {
-  const row = await one("SELECT * FROM stand_visits WHERE stand_id = ? AND pass_id = ?", standId, passId);
-  if (!row) throw new StandsError("no_visit");
-  if (str(row.consent) !== "granted") throw new StandsError("no_consent");
-  let rating = row.rating === null || row.rating === undefined ? null : num(row.rating);
-  let note = strOrNull(row.note) ?? "";
-  if (input.rating !== undefined) {
-    if (input.rating === null) rating = null;
-    else if (typeof input.rating === "number" && Number.isInteger(input.rating) && input.rating >= 1 && input.rating <= 5) rating = input.rating;
-    else throw new StandsError("invalid_rating");
-  }
-  if (input.note !== undefined) {
-    if (typeof input.note !== "string") throw new StandsError("invalid_note");
-    note = cleanLine(input.note, NOTE_MAX);
-  }
-  const changed = await run("UPDATE stand_visits SET rating = ?, note = ? WHERE id = ? AND consent = 'granted'", rating, note || null, str(row.id));
-  if (changed !== 1) throw new StandsError("no_consent");
-  return rating;
+  return getDb().transaction(async (tx) => {
+    const access = await lockPassForScan(tx, passId);
+    const row = await tx.one("SELECT * FROM stand_visits WHERE stand_id = ? AND pass_id = ?", [standId, passId]);
+    if (!row) throw new StandsError("no_visit");
+    if (access !== "allowed" || str(row.consent) !== "granted") throw new StandsError("no_consent");
+    let rating = row.rating === null || row.rating === undefined ? null : num(row.rating);
+    let note = strOrNull(row.note) ?? "";
+    if (input.rating !== undefined) {
+      if (input.rating === null) rating = null;
+      else if (typeof input.rating === "number" && Number.isInteger(input.rating) && input.rating >= 1 && input.rating <= 5) rating = input.rating;
+      else throw new StandsError("invalid_rating");
+    }
+    if (input.note !== undefined) {
+      if (typeof input.note !== "string") throw new StandsError("invalid_note");
+      note = cleanLine(input.note, NOTE_MAX);
+    }
+    const changed = await tx.run("UPDATE stand_visits SET rating = ?, note = ? WHERE id = ? AND consent = 'granted'", [rating, note || null, str(row.id)]);
+    if (changed !== 1) throw new StandsError("no_consent");
+    return rating;
+  });
 }
 
 /** El CSV de contactos del auspiciante: solo quienes aceptaron, con la misma neutralización de fórmulas que el CSV de quien organiza. */
