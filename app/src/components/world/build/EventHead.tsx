@@ -6,6 +6,7 @@ import { EVENT_TEXT_MAX } from "@/lib/plantillas.ts";
 import { Icon, type IconName } from "@/world/icons.tsx";
 import type { WorldPlan } from "@/world/types.ts";
 import { DICE_ID, openerId, type BuildAction, type CardId } from "./state.ts";
+import { focusOn } from "./useFocusCare.ts";
 import { clock, dayOf, shortDay, timeOf } from "./when.ts";
 
 interface EventHeadProps {
@@ -26,11 +27,13 @@ export function EventHead({ plan, card, back, isNameAsked, dispatch }: EventHead
     setRolls(rolls + 1);
     dispatch({ type: "rollName" });
   };
-  // Un nombre va en un renglón solo, aunque se vea en dos: Enter termina de escribirlo.
+  // Un nombre va en un renglón solo, aunque se vea en dos: Enter termina de escribirlo, guarda el teclado del celular y sigue
+  // en lo que viene después.
   const finishOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
     event.currentTarget.blur();
+    focusOn(openerId("people"));
   };
   const basic = (id: CardId, icon: IconName, text: ReactNode, label?: string) => (
     <button
