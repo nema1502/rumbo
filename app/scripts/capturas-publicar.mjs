@@ -63,7 +63,7 @@ for (const name of ["STELLAR_SPONSOR_SECRET", "STELLAR_GATE_SECRET", "STELLAR_IS
 const { Keypair } = await import("@stellar/stellar-sdk");
 const { sep53Digest } = await import("../src/server/cuenta-propia.ts");
 const { getRepo } = await import("../src/server/repo.ts");
-const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
+const { createEventFromTemplate, suggestedStart } = await import("../src/server/kit/plantillas.ts");
 const repo = getRepo();
 
 // ---------- La app, adentro de este proceso ----------
@@ -124,9 +124,10 @@ async function ir(url) {
   await cdp.eval(`document.fonts ? document.fonts.ready.then(() => true) : true`);
   await sleep(500);
 }
-const clickTexto = (texto) =>
+/** Toca el botón que dice eso. `donde` lo busca adentro de una parte: el "Entrar" de la cabecera no es el de la escena. */
+const clickTexto = (texto, donde = "") =>
   cdp.eval(`(() => {
-  const el = [...document.querySelectorAll("button, a")].find((e) => e.textContent.trim() === ${JSON.stringify(texto)});
+  const el = [...document.querySelectorAll("${donde} :is(button, a)")].find((e) => e.textContent.trim() === ${JSON.stringify(texto)});
   if (!el) return false;
   el.click();
   return true;
@@ -192,7 +193,8 @@ const plantillaDe = (lang, nombre, organizerId) => ({
   template: "meetup",
   lang,
   name: nombre,
-  startsAtLocal: "2026-12-05T19:00",
+  // Una fecha que todavía no pasó: con una vieja, publicar pide otra. A las siete de la tarde, como casi todo meetup.
+  startsAtLocal: suggestedStart().replace(/T.*/, "T19:00"),
   place: "Santa Cruz de la Sierra",
   venue: lang === "es" ? "Casa de la comunidad" : "Community house",
   organizerName: lang === "es" ? "La comunidad" : "The community",
@@ -211,7 +213,7 @@ async function entrarCon(t, perfil) {
   await sleep(200);
   // Si el primer clic llega antes de que la página termine de cargar, se vuelve a tocar.
   for (let intento = 0; intento < 3; intento++) {
-    await clickTexto(t.pasar);
+    await clickTexto(t.pasar, ".scene-action");
     if (!(await cdp.waitFor(`document.body.innerText.includes(${JSON.stringify(t.esMia)})`, 15_000)).ok) continue;
     await clickTexto(t.esMia);
     for (let i = 0; i < 20; i++) {
