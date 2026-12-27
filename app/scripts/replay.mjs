@@ -19,13 +19,14 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { appClient, appLog, http, ownApp, runningDemo, stopApp, until } from "./lib/app-for-run.mjs";
 import { APP_DIR, loadEnv } from "./lib/env.mjs";
+import { REPLAY_TEXT } from "./lib/replay-text.mjs";
 import { nodeProblem, requireDependencies, requireTestnet } from "./lib/requirements.mjs";
 
 const DEFAULT_SLUG = "workshop-replay";
 const USAGE = `Usage: pnpm replay [--live | --speed 60] [--slug ${DEFAULT_SLUG}] [--lang en] [--base https://...]
   --live    at the real pace: 96 minutes from the first entry to the last one
   --speed   how many minutes of that day fit in one of ours, from 1 to 240
-  --slug    the address of the event. With one that was cut halfway, it continues
+  --slug    the address of the event. With pnpm demo running or --base, one that was cut halfway continues
   --lang    en or es, for the text of the event
   --base    a published app. This terminal needs the same database and keys as that app`;
 
@@ -69,18 +70,7 @@ const day = JSON.parse(readFileSync("scripts/data/workshop-2026-08-22.json", "ut
 const PER_PERSON = "1";
 /** Nuestra app publicada: su página muestra cualquier pozo de la red de prueba. */
 const PUBLISHED = "https://rumbo-eventos.vercel.app";
-const TEXT = {
-  en: {
-    name: "A Saturday workshop, replayed",
-    description: "This is a replay with invented names. The counts and the minutes are the ones of a free workshop in Santa Cruz on Saturday 22 August 2026, before Rumbo existed. Nobody is here today, and nobody sponsored that workshop: the pool shows what would have happened if someone had paid per person, with test money.",
-    ticket: "Registration",
-  },
-  es: {
-    name: "Un taller de sábado, repetido",
-    description: "Esto es una repetición con nombres inventados. Las cuentas y los minutos son los de un taller gratis en Santa Cruz, el sábado 22 de agosto de 2026, antes de que Rumbo existiera. Hoy no hay nadie acá, y nadie auspició aquel taller: el pozo muestra lo que habría pasado si alguien pagaba por persona, con plata de prueba.",
-    ticket: "Inscripción",
-  },
-}[args.lang];
+const TEXT = REPLAY_TEXT[args.lang];
 
 const startedAt = Date.now();
 const elapsed = () => Math.round((Date.now() - startedAt) / 1000);
@@ -144,8 +134,8 @@ let ownServer = false;
 let close = async () => undefined;
 
 async function main() {
-  console.log(`Rumbo: a real Saturday, again. On ${new Date(`${day.event.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })} a free workshop in Santa Cruz, Bolivia, had ${day.confirmed} confirmed seats and ${day.entered} recorded entries.
-The counts and the minutes are real. The people are invented, and so is the sponsor. Stellar testnet, test money.`);
+  console.log(`Rumbo: a replay, with invented people, of a real workshop that did not use Rumbo. On ${new Date(`${day.event.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })} a free workshop in Santa Cruz, Bolivia, had ${day.confirmed} confirmed seats and ${day.entered} recorded entries.
+The counts and the minutes are real. The people are invented, and so is the sponsor: nobody paid per person that day. Stellar testnet, test money.`);
   await requireTestnet();
 
   title("1. The app");
@@ -216,7 +206,7 @@ The counts and the minutes are real. The people are invented, and so is the spon
   else {
     const now = Date.now();
     const length = (minuteOf(day.event.ends) - minuteOf(day.event.starts)) * 60_000;
-    event = await repo.createEvent({ slug, name: TEXT.name, description: TEXT.description, startsAt: new Date(now).toISOString(), endsAt: new Date(now + length).toISOString(), place: day.event.city, organizerName: "Rumbo", organizerAccount: organizer.publicKey(), capacity: day.confirmed, published: false });
+    event = await repo.createEvent({ slug, name: TEXT.name, description: TEXT.description, startsAt: new Date(now).toISOString(), endsAt: new Date(now + length).toISOString(), place: TEXT.place, organizerName: "Rumbo", organizerAccount: organizer.publicKey(), capacity: day.confirmed, published: false });
   }
   if (!event.published) {
     await chooseGate(event.id);
@@ -312,7 +302,7 @@ The counts and the minutes are real. The people are invented, and so is the spon
 
     // ---------- 5. El día ----------
 
-    title(`5. The day, ${args.speed === 1 ? "at the real pace" : `${args.speed} times faster`}. The hours are the ones of that Saturday`);
+    title(`5. The day, ${args.speed === 1 ? "at the real pace" : `${args.speed} times faster`}. Each hour is when an entry was recorded that Saturday, not when the person arrived`);
     let entered = arrivals.length - due.length;
     if (entered > 0) note(`${people(entered)} got in before the cut. It continues from ${due[0].minute}`);
     const queue = [];
@@ -328,7 +318,7 @@ The counts and the minutes are real. The people are invented, and so is the spon
         const group = list.filter((guest) => guest.minute === minute);
         const at = start + ((minuteOf(minute) - from) * 60_000) / speed;
         const quiet = i > 0 ? minuteOf(minute) - minuteOf(minutes[i - 1]) : 0;
-        if (quiet > 5 && at - Date.now() > 3000) console.log(`         no entries for ${quiet} minutes${speed === 1 ? "" : ` (${Math.round((at - Date.now()) / 1000)} s here)`}`);
+        if (quiet > 5 && at - Date.now() > 3000) console.log(`         no entries recorded for ${quiet} minutes${speed === 1 ? "" : ` (${Math.round((at - Date.now()) / 1000)} s here)`}`);
         for (const [n, guest] of group.entries()) {
           await sleep(Math.max(0, at + (n * 60_000) / speed / group.length - Date.now()));
           const show = async (again) => atTheDoor.read(await shows(phones.get(guest.email)), { again });
@@ -345,7 +335,7 @@ The counts and the minutes are real. The people are invented, and so is the spon
           shownAsIn.add(guest.email);
         }
         entered = shownAsIn.size;
-        console.log(`  ${minute}  ${`${group.length} ${i === 0 && entered === group.length ? "" : "more "}${group.length === 1 ? "gets" : "get"} in, ${entered} so far`.padEnd(28)}${"#".repeat(entered)}${".".repeat(day.confirmed - entered)}`);
+        console.log(`  ${minute}  ${`${group.length} ${i === 0 && entered === group.length ? "" : "more "}${group.length === 1 ? "entry" : "entries"}, ${entered} so far`.padEnd(28)}${"#".repeat(entered)}${".".repeat(day.confirmed - entered)}`);
       }
       doorOpen = false;
     }
@@ -382,7 +372,7 @@ The counts and the minutes are real. The people are invented, and so is the spon
         if (!numbers || numbers.released === paid) continue;
         paid = numbers.released;
         lastChange = Date.now();
-        console.log(`         the pool has paid ${paid} USDC, for ${people(numbers.people)}`);
+        console.log(`         the pool has paid ${paid} USDC. The door has counted ${people(numbers.people)}`);
       }
     }
 
@@ -454,8 +444,8 @@ To copy:
 
 | What | How many | On the network |
 |---|---|---|
-| Passes | ${day.confirmed} | ${contract(ticket.contractId)} |
-| People in. The link is the first entry | ${day.entered} | ${tx(entry.txHash)} |
+| Passes, for invented guests | ${day.confirmed} | ${contract(ticket.contractId)} |
+| Entries repeated. The link is the first one | ${day.entered} | ${tx(entry.txHash)} |
 | Counted by two phones | ${day.entered} | ${contract(gate)} |
 | Deposited in the pool, ${PER_PERSON} USDC per person | ${day.confirmed} USDC | ${contract(pool.contract)} |
 | Paid to the organizer, in ${payments.length} ${payments.length === 1 ? "payment" : "payments"}. The link is the biggest one, for ${people(Number(biggest.amount / UNIT))} | ${day.entered} USDC | ${tx(biggest.hash)} |
@@ -491,11 +481,13 @@ async function poolMoves(pool) {
   return moves;
 }
 
-process.on("SIGINT", () => {
-  stopApp();
-  if (canContinue && !finished) console.error("\nCut. Run the same command again, and it continues from here.");
-  process.exit(finished ? 0 : 130);
-});
+// SIGHUP es cerrar la ventana de la terminal: sin esto, la app propia quedaba corriendo sola.
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"])
+  process.on(signal, () => {
+    stopApp();
+    if (canContinue && !finished) console.error("\nCut. Run the same command again, and it continues from here.");
+    process.exit(finished ? 0 : 130);
+  });
 
 let finished = false;
 try {

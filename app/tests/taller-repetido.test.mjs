@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { REPLAY_TEXT } from "../scripts/lib/replay-text.mjs";
+import { NAME_MAX } from "../src/server/kit/borrador.ts";
 
 const text = readFileSync(new URL("../scripts/data/workshop-2026-08-22.json", import.meta.url), "utf8");
 const day = JSON.parse(text);
@@ -36,4 +38,23 @@ test("no hay nada que parezca un nombre, un correo ni un teléfono", () => {
   // Una palabra con mayúscula que no empieza una frase puede ser un nombre: solo estas.
   const words = [day.about, ...Object.values(day.event)].flatMap((value) => value.replace(/(^|[.:] )\p{Lu}/gu, "$1").match(/\p{Lu}\p{L}*/gu) ?? []);
   assert.deepEqual(words.filter((word) => !["Luma", "Cruz", "Sierra"].includes(word)), []);
+});
+
+test("el nombre y el lugar del evento ya dicen que es una repetición: son lo único que muestran la lista y el informe", () => {
+  assert.match(REPLAY_TEXT.en.name, /^Replay with invented names/);
+  assert.match(REPLAY_TEXT.es.name, /^Repetición con nombres inventados/);
+  for (const { name, place, description } of Object.values(REPLAY_TEXT)) {
+    assert.ok(name.length <= NAME_MAX);
+    assert.doesNotMatch(place, /Santa Cruz/);
+    assert.match(description, /nobody sponsored that workshop|nadie auspició aquel taller/);
+  }
+});
+
+test("docs/replay.md dice en el primer párrafo que Rumbo no operó ese evento, y sus cuentas son las de los datos", () => {
+  const doc = readFileSync(new URL("../../docs/replay.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const [title, first] = doc.split("\n\n");
+  assert.match(title, /replay.*invented names/);
+  assert.match(first, /^\*\*This is not an event that Rumbo ran\./);
+  const rows = { "Asked for a seat": day.asked, Confirmed: day.confirmed, "Never approved": day.notApproved, "Not accepted": day.declined, "Confirmed, with an entry recorded": day.entered, "Confirmed, without one": day.confirmed - day.entered };
+  for (const [what, count] of Object.entries(rows)) assert.ok(doc.includes(`| ${what} | ${count} |`), what);
 });
