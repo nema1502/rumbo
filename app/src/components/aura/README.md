@@ -1,6 +1,6 @@
 # Las escenas
 
-Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de borde a borde, con su luz, lo que pasa en el medio y un solo botón donde llega el pulgar. Acá están las piezas que comparten; cada parte de la app arma las suyas (`entry` es la entrada a un evento, `pass` la credencial, `album` los eventos y la cuenta, `login` el ingreso, `lost` lo que no está).
+Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de borde a borde, con su luz, lo que pasa en el medio y un solo botón donde llega el pulgar. Acá están las piezas que comparten; cada parte de la app arma las suyas (`entry` es la entrada a un evento, `pass` la credencial, `cobros` el stand que cobra, `album` los eventos y la cuenta, `login` el ingreso, `lost` lo que no está).
 
 ## Las reglas
 
@@ -19,8 +19,8 @@ Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de bor
 | `Scene` | La pantalla entera: el cielo, la isla al pie y el botón. `tone` es la luz: `night`, `dawn` y `dusk` son siempre la misma, y `day` sigue al tema de la página. Si dibuja su propio cielo (`album`), `sky` es su color, para la barra del celular |
 | `SceneBar` | Arriba: la marca, el nombre del evento y el menú (idioma, tema e ingreso). Reemplaza a la cabecera. El dibujo del botón es `MenuIcon`, el mismo en todas |
 | `SceneMore` | La hoja que asoma al pie cuando hay algo más para mirar |
-| `Dial` | El aro de la brújula. Adentro va el QR, o la aguja que busca. `lights` es el avance: una luz por paso, y con todas el aro se cierra. Con el QR la punta queda quieta arriba, como en la mira de la puerta, y gira el aro |
-| `Big` | El número gigante. Cuando cambia, ruedan solo las cifras que cambiaron |
+| `Dial` | El aro de la brújula. Adentro va el QR, o la aguja que busca. `lights` es el avance: una luz por paso, y con todas el aro se cierra. Con el QR la punta queda quieta arriba, como en la mira de la puerta, y gira el aro. Si el QR espera a que alguien lo lea (`seek`), la punta busca a esa persona |
+| `Big` | El número gigante. Cuando cambia, ruedan solo las cifras que cambiaron. `Rolling` es eso mismo para un número que va en otro lado, como un precio |
 | `BigName` | Un nombre, tan grande como entre. `big-name.ts` calcula el tamaño con lo que mide cada letra (`lib/em-width.ts`) |
 | `Person` | Una persona de cuerpo entero. La semilla es su nombre: la misma da siempre la misma persona, en todas las pantallas |
 | `Why` | El "?" redondo, para lo que hay que explicar |

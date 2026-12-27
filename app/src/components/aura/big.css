@@ -7,9 +7,10 @@
 .big-number { display: block; margin-left: -0.035em; font-size: var(--big-size); line-height: 0.79; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
 .rolling { display: flex; }
 /* Cada cifra tiene su ventana, con un poco de aire: al llegar se pasa apenas, y no se tiene que cortar. */
-.big-digit { display: grid; overflow: hidden; overflow: clip; height: 0.86em; padding-top: 0.06em; margin-right: -0.05em; padding-right: 0.05em; }
+.big-digit { position: relative; display: grid; overflow: hidden; overflow: clip; height: 0.86em; padding-top: 0.06em; margin-right: -0.05em; padding-right: 0.05em; }
 .big-digit i { grid-area: 1 / 1; font-style: normal; }
-.big-old { transform: translateY(-130%); }
+/* La que se va no ocupa lugar: si no, un 1 que era un 8 quedaría con un hueco al lado */
+.big-old { position: absolute; left: 0; transform: translateY(-130%); }
 
 .big-name {
   margin: 0; font-family: var(--display); font-size: calc(var(--name-size) * var(--name-scale, 1)); font-weight: 800; line-height: 0.9;
