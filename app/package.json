@@ -14,7 +14,7 @@
     "build": "node scripts/copiar-despliegue.mjs && node scripts/copiar-sitio.mjs && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test --test-concurrency=4 tests/*.test.mjs",
     "test:pg": "node scripts/test-pg.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:local": "node scripts/postgres-local.mjs",
