@@ -19,8 +19,6 @@ pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same te
 
 You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). No keys and no wallet: `pnpm demo` writes a `.env.local` with test accounts of your own.
 
-With `RUMBO_CHAIN=solana`, the server checks the genesis hash from `SOLANA_RPC_URL` (default: `https://api.devnet.solana.com`) at startup. It refuses to start unless the RPC confirms devnet or testnet. Explorer links use the detected network; `SOLANA_CLUSTER` is ignored.
-
 ## Where to start reading
 
 | To follow | Start here | Then |

@@ -57,16 +57,31 @@ export function solanaRpcUrl(): string {
   return (process.env.SOLANA_RPC_URL ?? "").trim() || DEFAULT_SOLANA_RPC_URL;
 }
 
-async function verifyGenesis(network: Network): Promise<void> {
-  let hash: string;
+/** El nodo contestó, y es de otra red: ahí no se opera. Que no conteste es distinto, porque pasa. */
+export class OtherSolanaNetwork extends Error {}
+
+/** Lo que se espera al nodo. La respuesta es una sola para todos los pedidos: sin tope, uno colgado los frenaba a todos. */
+const GENESIS_TIMEOUT_MS = 5000;
+
+async function readGenesis(connection: SolanaRpc): Promise<string> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("el nodo no contestó")), GENESIS_TIMEOUT_MS);
+  });
   try {
-    hash = await network.connection.getGenesisHash();
+    return await Promise.race([connection.getGenesisHash(), late]);
   } catch {
     throw new Error("Solana: no se pudo comprobar el bloque génesis del RPC.");
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+async function verifyGenesis(network: Network): Promise<void> {
+  const hash = await readGenesis(network.connection);
   if (hash === "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG") network.cluster = "devnet";
   else if (hash === "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY") network.cluster = "testnet";
-  else throw new Error("Solana: el bloque génesis del RPC no corresponde a devnet ni a testnet. Revisá SOLANA_RPC_URL.");
+  else throw new OtherSolanaNetwork("Solana: el bloque génesis del RPC no corresponde a devnet ni a testnet. Revisá SOLANA_RPC_URL.");
 }
 
 /** Una comprobación por conexión, compartida entre pedidos simultáneos. */

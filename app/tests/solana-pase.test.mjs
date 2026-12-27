@@ -28,7 +28,7 @@ const MEMO = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
 const FEE = 5000;
 const DEVNET = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
 const TESTNET = "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY";
-const MAINNET = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2d1";
+const MAINNET = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 const rentFor = (space) => (128 + space) * 6960;
 
 /** Una red de Solana en memoria. */
@@ -311,22 +311,43 @@ test("getSolanaPass: comparte cada intento de verificar el génesis y conserva s
   assert.equal(consultas, 2);
 });
 
-test("el servidor de Solana no arranca con mainnet ni si falla el RPC", async () => {
-  const { register } = await import("../src/instrumentation.ts");
-  const anterior = process.env;
-  process.env = { ...anterior, NEXT_RUNTIME: "nodejs", NEXT_PHASE: "phase-production-server", RUMBO_CHAIN: "solana" };
-  try {
-    red.setSolanaConnection({ async getGenesisHash() { return MAINNET; } });
-    await assert.rejects(register(), /Solana.*devnet.*testnet/);
-    red.setSolanaConnection({ async getGenesisHash() { throw new Error("sin conexión"); } });
-    await assert.rejects(register(), /Solana.*génesis/);
-    assert.throws(() => red.getSolanaConnection(), /Solana/);
-    process.env.RUMBO_CHAIN = "stellar";
-    await register();
-  } finally {
-    process.env = anterior;
-  }
+test("el servidor de Solana no arranca en otra red, y en Stellar no se le pregunta nada", async (t) => {
+  const register = await arranque(t);
+  red.setSolanaConnection({ async getGenesisHash() { return MAINNET; } });
+  await assert.rejects(register(), /Solana.*devnet.*testnet/);
+  process.env.RUMBO_CHAIN = "stellar";
+  await register();
 });
+
+test("con el nodo caído o colgado el servidor arranca igual, y no opera hasta comprobar la red", async (t) => {
+  const register = await arranque(t);
+  const avisos = t.mock.method(console, "warn", () => undefined);
+  let contesta = false;
+  red.setSolanaConnection({ async getGenesisHash() { if (contesta) return DEVNET; throw new Error("sin conexión"); } });
+  await register();
+  assert.match(avisos.mock.calls[0].arguments[0], /Solana.*génesis/);
+  await assert.rejects(solana.getSolanaPass(), /Solana.*génesis/);
+  assert.throws(() => red.getSolanaConnection(), /Solana/);
+  contesta = true;
+  await solana.getSolanaPass();
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const pregunta = Promise.withResolvers();
+  red.setSolanaConnection({ getGenesisHash: () => (pregunta.resolve(), new Promise(() => {})) });
+  const listo = register();
+  await pregunta.promise;
+  t.mock.timers.tick(5000);
+  await listo;
+  assert.throws(() => red.getSolanaConnection(), /Solana/);
+});
+
+/** Lo que corre Next al levantar el servidor, con la cadena en Solana. */
+async function arranque(t) {
+  const anterior = process.env;
+  t.after(() => { process.env = anterior; });
+  process.env = { ...anterior, NEXT_RUNTIME: "nodejs", NEXT_PHASE: "phase-production-server", RUMBO_CHAIN: "solana" };
+  return (await import("../src/instrumentation.ts")).register;
+}
 
 test("getSolanaPass: la de mentira si hay una puesta, la de verdad si no", async () => {
   const falsa = { deploy: async () => "x" };
