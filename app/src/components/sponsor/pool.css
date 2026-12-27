@@ -23,13 +23,16 @@
 .pool-warning { margin-top: 10px; border-radius: 18px; background: var(--amarillo); color: var(--sobre-color); font-size: 0.98rem; }
 .pool-warning summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 16px; font-weight: 700; cursor: pointer; list-style: none; }
 .pool-warning summary::-webkit-details-marker { display: none; }
-.pool-warning summary::after { content: "?"; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--sobre-color); color: var(--amarillo); font: 800 0.95rem/1 var(--display); }
+.pool-warning summary::after {
+  content: "?"; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--sobre-color); color: var(--amarillo); font: 800 0.95rem/1 var(--display);
+}
 .pool-warning p { padding: 0 16px 14px; line-height: 1.4; }
 
 /* Es solo para el lector de pantalla: el número se acomoda como si no estuviera. */
 .pool-count { display: contents; }
 
-@media (min-width: 900px) {
+@media screen and (min-width: 900px) {
   .pool .sponsor-floor { padding-top: max(110px, 16dvh); }
   .pool .crowd { max-height: calc(100dvh - 340px); }
   .pool-sums dd { font-size: 4.4rem; }
@@ -40,6 +43,13 @@
   /* Cuando entra alguien, una moneda pasa de un bloque al otro. */
   .pool-bar i { transition: flex-grow var(--t-llega) var(--c-asiento); }
   .pool-bar [data-part="paying"] { animation: crowd-beats 1.4s ease-in-out infinite alternate; }
+}
+
+/* En papel: con tinta y sin el cielo ni los botones, aunque en la pantalla sea de noche. */
+@media print {
+  .scene.pool { --papel: #ffffff; --tinta: #000000; --tinta-2: #222222; --control: #666666; min-height: 0; background: none; color-scheme: light; }
+  .pool :is(.scene-bar, .scene-action, .flat-sky, .ground) { display: none; }
+  .pool-bar i { print-color-adjust: exact; }
 }
 
 /* Stellar no contestó (PoolOffline.tsx) */

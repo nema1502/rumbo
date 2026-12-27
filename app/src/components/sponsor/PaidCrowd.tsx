@@ -50,7 +50,7 @@ export function PaidCrowd({ crowd, amount, isClosed }: PaidCrowdProps) {
 
   return (
     <svg className="crowd" viewBox={`0 ${-Math.ceil(height)} ${ROOM.width} ${Math.ceil(height + bottom)}`} aria-hidden="true">
-      <Cast />
+      <Cast people={people} />
       {/* De atrás para adelante: cada fila tapa los pies de la que tiene detrás. */}
       {rows
         .map((row, at) => (
@@ -63,10 +63,10 @@ export function PaidCrowd({ crowd, amount, isClosed }: PaidCrowdProps) {
   );
 }
 
-/** El elenco, una sola vez: cada persona de la foto es una copia, y así cien pesan casi lo mismo que veinte. */
-const Cast = () => (
+/** Cada persona del elenco, una sola vez: las de la foto son copias, y así cien pesan casi lo mismo que veinte. */
+const Cast = ({ people }: { people: number }) => (
   <defs>
-    {CAST.map((seed, i) => (
+    {CAST.slice(0, people).map((seed, i) => (
       <symbol key={seed} id={`crowd-${i}`} viewBox={`0 ${-PAPER.above} ${PAPER.width} ${PAPER.height}`}>
         <Figure look={lookOf(seed)} />
       </symbol>

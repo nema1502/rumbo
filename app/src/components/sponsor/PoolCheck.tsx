@@ -9,6 +9,9 @@ import type { PoolCrowd, PoolState, WhoCounted } from "./pool-view.ts";
 
 /** Los contratos de puerta y de pozo están solo en la red de prueba. */
 const explorer = (kind: "contract" | "account" | "tx", id: string) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
+/** Pregunta cuánta gente contó la puerta, con la terminal de Stellar. No manda nada: cualquiera lo puede correr. */
+const askStellar = ({ gate, sponsor, station }: PoolView) =>
+  `stellar contract invoke --network testnet --send no --id ${gate} --source-account ${sponsor} -- station --id ${station}`;
 /** Con la zona horaria escrita: quien auspicia puede estar en otro país. */
 const CLOSING_TIME: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" };
 
@@ -30,8 +33,13 @@ interface PoolCheckProps {
 export function PoolCheck({ t, lang, pool, state, crowd, counted, paidTx, eventPath }: PoolCheckProps) {
   const amount = (value: number) => formatAmount(lang, value);
   // Que quien auspicia cuente con sus celulares es lo que hace fuerte a la cuenta. Con cualquier otra persona contando, es su límite.
-  const proves = ["pozo.prueba.firmas", ...(counted === "sponsor" ? ["pozo.cuenta.sponsor"] : []), "pozo.prueba.plata", "pozo.prueba.nombres"];
-  const provesNot = [...(crowd === "scripted" ? ["pozo.cuenta.scripted"] : []), ...(counted === "sponsor" ? [] : [`pozo.cuenta.${counted}`]), "pozo.noPrueba.celulares"];
+  const isSponsorCounting = counted === "sponsor";
+  const proves = ["pozo.prueba.firmas", ...(isSponsorCounting ? ["pozo.cuenta.sponsor"] : []), "pozo.prueba.plata", "pozo.prueba.nombres"];
+  const provesNot = [
+    ...(crowd === "scripted" ? ["pozo.cuenta.scripted"] : []),
+    ...(isSponsorCounting ? [] : [`pozo.cuenta.${counted}`]),
+    "pozo.noPrueba.celulares",
+  ];
   const pieces: Array<[string, string]> = [
     ["pozo.parte.auspicio", explorer("contract", pool.contract)],
     ...(paidTx ? [["pozo.parte.pago", explorer("tx", paidTx)] as [string, string]] : []),
@@ -51,7 +59,7 @@ export function PoolCheck({ t, lang, pool, state, crowd, counted, paidTx, eventP
           {t("pozo.contar.boton")}
         </OutLink>
         <p>{t("pozo.contar.comando")}</p>
-        <Command t={t} text={`stellar contract invoke --network testnet --send no --id ${pool.gate} --source-account ${pool.sponsor} -- station --id ${pool.station}`} />
+        <Command t={t} text={askStellar(pool)} />
       </section>
 
       <Proofs title={t("pozo.prueba.titulo")} items={proves.map((key) => t(key))} areTrue />

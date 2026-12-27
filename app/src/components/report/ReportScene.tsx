@@ -24,7 +24,10 @@ export function ReportScene({ t, lang, report, back }: ReportSceneProps) {
   const { event, look, generatedAt, signedUp, pool } = report;
   const day = formatDate(lang, generatedAt, event.timezone, { day: "numeric", month: "short" });
   const each = peoplePerLight(signedUp);
-  const truths = [pool?.sample ? t("pozo.verdad.sample") : pool ? t("pozo.verdad.event") : "", each > 1 ? t("informe.luz", { n: each }) : ""].filter(Boolean);
+  const truths = [
+    ...(pool ? [t(pool.sample ? "pozo.verdad.sample" : "pozo.verdad.event")] : []),
+    ...(each > 1 ? [t("informe.luz", { n: each })] : []),
+  ];
   const check = (
     <a className="boton boton-primario" href="#comprobar">
       {t("pozo.comprobalo")}
