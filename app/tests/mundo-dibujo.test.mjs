@@ -35,6 +35,11 @@ test("world.css y la paleta dicen los mismos colores, de día y de noche", () =>
   }
 });
 
+test("docs/marca.md publica los colores que se pueden elegir", () => {
+  const brand = readFileSync(new URL("../../docs/marca.md", import.meta.url), "utf8");
+  for (const id of ACCENT_IDS) assert.ok(brand.includes(ACCENTS[id].accent.map((color) => color.toUpperCase()).join(" | ")), id);
+});
+
 test("con la luz de la página los colores son variables; con la luz fija van escritos", () => {
   const look = { theme: "island", accent: "green" };
   assert.equal(paintFor(look, "auto")("creamShade"), "var(--w-cream-shade)");
