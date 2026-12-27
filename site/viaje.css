@@ -454,6 +454,8 @@ html:not(.js) .banderas { display: none; }
 
 /* ---------- En una pantalla ancha: un titular de lado a lado, y el dibujo parado en el medio ---------- */
 @media (min-width: 900px) and (orientation: landscape) {
+  /* De la escena que sigue asoma el aro, y todavía no su título */
+  .portada { min-height: min(100svh + 30 * var(--u), 75vw); }
   .escena { --alto: clamp(800 * var(--u), 100svh + 30 * var(--u), 1000 * var(--u)); }
   .escena h2, .auspicio h2, .voto h2 { font-size: calc(122 * var(--u)); letter-spacing: -0.05em; }
   .escena-texto > p { margin-top: calc(16 * var(--u)); font-size: max(1.1rem, 26 * var(--u)); }
