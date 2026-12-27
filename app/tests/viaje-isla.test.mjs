@@ -50,7 +50,7 @@ test("la plaza de una isla se encuentra donde esté y del tamaño que esté", ()
 test("la cámara se mete en la isla que se tocó y sale en la misma, en grande", async () => {
   const nav = navegador();
   assert.equal(travelToPage(cajaCon(CHICA), nav.push), true);
-  assert.equal(nav.estilos.get("--travel-sky"), "#6d3f73", "en los bordes sigue el cielo de esa isla");
+  assert.deepEqual([nav.estilos.get("--travel-sky"), nav.raiz.dataset.travelSky], ["#6d3f73", ""], "en los bordes sigue el cielo de esa isla");
   await nav.viaje.termino;
   assert.deepEqual(nav.pedidos, ["push"]);
   assert.equal(Number(nav.estilos.get("--sale-s")).toFixed(3), "3.000", "de 0,4 a 1,2");
@@ -58,7 +58,7 @@ test("la cámara se mete en la isla que se tocó y sale en la misma, en grande",
   const [escala, x, y] = ["--sale-s", "--sale-x", "--sale-y"].map((name) => parseFloat(nav.estilos.get(name)));
   assert.deepEqual([Math.round(100 * escala + x), Math.round(500 * escala + y)], [195, 600]);
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual([nav.estilos.has("--travel-sky"), nav.raiz.dataset.viaja], [false, undefined], "al terminar no queda nada puesto");
+  assert.deepEqual([nav.estilos.has("--travel-sky"), nav.raiz.dataset], [false, {}], "al terminar no queda nada puesto");
 });
 
 test("si la página no llegó a tiempo no se mueve nada, y el navegador queda libre", async (t) => {
@@ -69,6 +69,7 @@ test("si la página no llegó a tiempo no se mueve nada, y el navegador queda li
   await nav.viaje.termino;
   assert.equal(nav.estilos.get("--sale-s"), "1");
   assert.deepEqual([nav.estilos.get("--sale-x"), nav.estilos.get("--sale-y")], ["0px", "0px"]);
+  assert.equal(nav.raiz.dataset.travelSky, undefined, "la lista sigue ahí: no se apaga");
 });
 
 test("sin View Transitions, con menos movimiento o sin una isla, no viaja: el enlace abre como cualquiera", () => {

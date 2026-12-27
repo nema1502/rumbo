@@ -103,7 +103,9 @@
     .island-cover .island-view { animation: isle-lags linear both; animation-timeline: scroll(); animation-range: 0 640px; }
   }
 }
-/* Lo que se ve en los bordes mientras la cámara viaja (travel.ts) */
-:root[data-viaja]::view-transition { background: var(--travel-sky, transparent); }
+/* Mientras la cámara viaja desde una isla (travel.ts), atrás está su cielo, y la lista se apaga hacia él: si no, por los bordes del
+   evento que llega asoma un pedazo de la lista agrandada. */
+:root[data-travel-sky]::view-transition { background: var(--travel-sky); }
+:root[data-travel-sky][data-viaja="acerca"]::view-transition-old(root) { animation: camara-sale var(--t-viaja) var(--c-camara) both, vt-sale 150ms 90ms linear both; }
 @keyframes isle-arrives { from { transform: translate(-50%, 34px) scale(0.965); } }
 @keyframes isle-lags { to { transform: translateY(70px) scale(0.94); } }

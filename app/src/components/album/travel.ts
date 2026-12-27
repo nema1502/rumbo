@@ -41,10 +41,24 @@ export function travelToPage(card: Element, push: () => void): boolean {
       setTimeout(done, LIMIT_MS);
       push();
     });
-  // Al moverse las dos fotos queda un borde libre: ahí sigue el cielo de la isla que se tocó, y no el papel de la página.
-  const { style } = document.documentElement;
-  style.setProperty("--travel-sky", card.querySelector(".hour-sky rect")?.getAttribute("fill") ?? "transparent");
+  // Al moverse las dos fotos queda un borde libre: ahí sigue el cielo de la isla que se tocó (album.css), y no la lista agrandada.
+  const { style, dataset } = document.documentElement;
+  const sky = card.querySelector(".hour-sky rect")?.getAttribute("fill");
+  if (sky) {
+    style.setProperty("--travel-sky", sky);
+    dataset.travelSky = "";
+  }
+  const forgetSky = () => {
+    style.removeProperty("--travel-sky");
+    delete dataset.travelSky;
+  };
+  const to = () => {
+    if (isThere) return plazaIn(document.querySelector("main"));
+    // Sigue puesta la lista: no tiene por qué apagarse.
+    forgetSky();
+    return null;
+  };
   tick();
-  void travel(change, from, () => (isThere ? plazaIn(document.querySelector("main")) : null)).finally(() => style.removeProperty("--travel-sky"));
+  void travel(change, from, to).finally(forgetSky);
   return true;
 }
