@@ -426,6 +426,23 @@ test("con algo ya preparado, cambiar el aspecto no lo toca; otro cupo prepara de
   assert.ok((await abrir(event)).plan.places.includes("fountain"), "el auspicio sigue elegido");
 });
 
+test("cambiar cuándo termina en los detalles prepara otra puerta, y el auspicio sigue elegido aunque su casilla no viaje", async () => {
+  const ana = await conCuenta();
+  const event = await crear(ana, proponer("hackaton"));
+  const listo = await aMedias(await repo.getEventById(event.id));
+  const guardar = async (cambios) => {
+    const form = await formularioDe(event, cambios);
+    // Con la puerta ya creada, la pantalla apaga la casilla: el navegador no la manda.
+    form.delete("auspicio");
+    assert.match((await ana.pide(guardarBorrador, form)).va, /guardado=1/);
+  };
+  await guardar({ "nombre.judge": "Jurado invitado" });
+  assert.deepEqual([(await getEventGate(event.id)).contractId, await listo.contrato()], [listo.puerta, listo.pase], "sin cambiar la fecha no se toca nada");
+  await guardar({ termina: "2027-01-18T20:00" });
+  assert.deepEqual([(await getEventGate(event.id)).contractId, await listo.contrato()], [null, null]);
+  assert.ok((await abrir(event)).plan.places.includes("fountain"));
+});
+
 test("un borrador no suelta credenciales preparadas sin fin: después de tres, el cupo queda como está", async () => {
   const ana = await conCuenta();
   const event = await crear(ana, proponer("meetup"));
