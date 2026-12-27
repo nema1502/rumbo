@@ -3,6 +3,7 @@
 // actualiza sola cada tres segundos. La abre quien organiza con su clave (la misma del panel) y desde ahí copia el enlace
 // para el proyector (?pantalla=...), que muestra la pantalla y nada más: esa computadora no lleva la clave del panel. La de un
 // evento de muestra se abre sin clave.
+import { Contar } from "@/components/Contar.tsx";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
@@ -65,5 +66,10 @@ async function Screen({ event, acceso, query }: { event: EventRecord; acceso: Sc
   const [initial, island, day] = await Promise.all([liveStateFor(viewer, event), eventWorld(event), wanted === "day" ? dayFor(viewer, event) : null]);
   // Sin nadie adentro todavía no hay un día para repetir.
   const view = day?.entered.length === 0 ? "island" : wanted;
-  return <PantallaVivo slug={event.slug} initial={initial} acceso={acceso} island={island} day={day} view={view} />;
+  return (
+    <>
+      <Contar page="/vivo/[slug]" slug={event.slug} />
+      <PantallaVivo slug={event.slug} initial={initial} acceso={acceso} island={island} day={day} view={view} />
+    </>
+  );
 }

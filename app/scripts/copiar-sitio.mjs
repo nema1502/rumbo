@@ -9,7 +9,7 @@
 //
 // A build uploaded to Vercel from app/ has no ../site: it uses the copy that travelled with it. With neither the
 // original nor a whole copy it fails, because the alternative is a site whose front page is a 404.
-import { cpSync, existsSync, mkdirSync, realpathSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -62,6 +62,10 @@ export function copySite({ from = join(APP_DIR, "..", "site"), to = join(APP_DIR
     rmSync(join(to, name), { recursive: true, force: true, maxRetries: 3 });
     cpSync(join(from, name), join(to, name), { recursive: true });
   }
+  // Only the same-origin copy counts visits. The separate site/ deployment stays untouched.
+  const index = join(to, "index.html");
+  const html = readFileSync(index, "utf8");
+  writeFileSync(index, html.replace("</body>", '<script type="module" src="/contar-portada.js" referrerpolicy="no-referrer"></script>\n</body>'));
   return "copied";
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import { registrationDone } from "../../../public/contar.js";
 // Entrar con Pollar en la edición de Solana: la persona entra con Google o con su correo, Pollar le da su cuenta de
 // Solana (la custodia Pollar, sin frase semilla) y la credencial queda a nombre de esa cuenta. Inscribir lo firma el
 // servidor (POST /api/evento/<slug>/inscripcion/pollar), así que la persona no necesita saldo ni firmar nada.
@@ -148,8 +149,10 @@ function IngresoSolana({ pollarKey, slug, ticketId }: { pollarKey: string; slug:
         body: JSON.stringify({ ticketTypeId: ticketId, address: estado.address, name: nombre.trim(), lang }),
       });
       const body = (await res.json().catch(() => ({}))) as { status?: string; url?: string; error?: string };
-      if (body.status === "created" && body.url) setResultado({ kind: "created", url: body.url });
-      else if (body.status === "existing") setResultado({ kind: "existing" });
+      if (body.status === "created" && body.url) {
+        registrationDone(slug);
+        setResultado({ kind: "created", url: body.url });
+      } else if (body.status === "existing") setResultado({ kind: "existing" });
       else setResultado({ kind: "error", key: ERRORES[body.error ?? ""] ?? "evento.pollarSolana.error.red" });
     } catch {
       setResultado({ kind: "error", key: "evento.pollarSolana.error.red" });

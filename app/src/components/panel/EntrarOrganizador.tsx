@@ -4,6 +4,7 @@
 // /api/organizador/entrar. Con la cookie puesta va a `volver` (ya revisada en el servidor) o se vuelve a pedir la misma página,
 // que en /admin muestra Mis eventos. Lo usan /admin y las invitaciones, que hablan del panel, y /entrar, que es para todos
 // (general). Acá está lo que pasa; lo que se ve, un paso a la vez, está en components/login.
+import { skipCounts } from "../../../public/contar.js";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useIngresoPollar } from "@/components/evento/IngresoPollar.tsx";
@@ -62,6 +63,7 @@ export function EntrarOrganizador({ pollarKey, volver = null, titulo, motivo, ge
       const sesion = await post("/api/organizador/entrar", {
         wallet: { provider: "pollar", publicKey: wallet.address, challengeId, signature: prueba.signature },
         name: profile?.name ?? "",
+        noContar: skipCounts(),
         lang,
       });
       if (sesion.status === 429) return setError(t("panel.cuenta.error.demasiados"));
