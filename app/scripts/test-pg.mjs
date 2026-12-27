@@ -5,6 +5,7 @@
 //
 //   pnpm test:pg                 las dos
 //   pnpm test:pg -- pglite       una sola (pglite o postgres)
+//   pnpm test:pg -- pglite --shard=1/3   una parte de los archivos, para repartirlos entre máquinas (así corre el CI)
 import { spawnSync } from "node:child_process";
 import { APP_DIR } from "./lib/env.mjs";
 
@@ -14,12 +15,13 @@ const RUNS = {
 };
 const pedidas = process.argv.slice(2).filter((a) => a in RUNS);
 const motores = pedidas.length > 0 ? pedidas : Object.keys(RUNS);
+const shard = process.argv.find((a) => a.startsWith("--shard="));
 
 const fallaron = [];
 for (const motor of motores) {
   console.log(`\n== Las pruebas con RUMBO_TEST_ENGINE=${motor}\n`);
   // --test-force-exit: el pool de Postgres y el servidor local no dejan terminar solo al proceso de cada archivo.
-  const run = spawnSync(process.execPath, [...RUNS[motor], "--test", "--test-force-exit", "tests/*.test.mjs"], {
+  const run = spawnSync(process.execPath, [...RUNS[motor], "--test", "--test-force-exit", ...(shard ? [`--test-${shard.slice(2)}`] : []), "tests/*.test.mjs"], {
     cwd: APP_DIR,
     env: { ...process.env, RUMBO_TEST_ENGINE: motor },
     stdio: "inherit",
