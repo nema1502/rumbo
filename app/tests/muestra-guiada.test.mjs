@@ -84,7 +84,9 @@ test("saber que un evento no es el de muestra cuesta una sola consulta", async (
   for (const d of [await eventoDePrueba(repo), await conPuerta({ auto: false })]) {
     let consultas = 0;
     const originales = { one: db.one, all: db.all };
-    for (const k of Object.keys(originales)) db[k] = (...args) => (consultas++, originales[k].apply(db, args));
+    // Con Postgres, one pide por all: se le pasa la base sin contar, para no contar dos veces la misma.
+    const deVerdad = Object.assign(Object.create(db), originales);
+    for (const k of Object.keys(originales)) db[k] = (...args) => (consultas++, originales[k].apply(deVerdad, args));
     try {
       await sampleEvent(d.event);
     } finally {
