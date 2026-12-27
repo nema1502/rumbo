@@ -18,7 +18,7 @@ else setTimeout(animar);
 const EN = {
   "nav.eventos": "Events",
   "nav.ver": "See it",
-  "nav.probar": "Try it",
+  "nav.probar": "Mock-up",
   "nav.informe": "Reports",
   "nav.hace": "What it does",
   "nav.idioma": "ES",
@@ -37,13 +37,12 @@ const EN = {
   "aria.informe": "A sample report that builds itself",
   "aria.arquitectura": "How the pieces connect",
   "aria.enlaces": "Links",
-  "aria.huella": "What gets recorded on Stellar during a sample event",
 
   "sello.hecho": "Built on",
   "etiqueta.anda": "Live now",
   "etiqueta.prueba": "Works on testnet today",
   "cta.crear": "Create your event",
-  "cta.probar": "Try it in two minutes",
+  "cta.probar": "Try it now",
 
   "ver.mas": "See more",
   "ver.ruta": "What works and what is missing",
@@ -51,7 +50,7 @@ const EN = {
   "portada.titulo": "Keep Luma for the&nbsp;invitation.<br><em>Rumbo runs the&nbsp;day.</em>",
   "portada.bajada": "One scan at the door opens the lunch, the T-shirt and a secret vote, and the sponsor pays for each person who came.",
   "portada.confianza": "Free to attend. It runs on Stellar, on the test network today.",
-  "portada.otra": "Not on Luma? Bring your list from anywhere, or sign people up here for free.",
+  "portada.otra": "Upload your Luma list. For now, you send each pass yourself.",
 
   "cred.evento": "Community hackathon",
   "cred.tipo": "General admission",
@@ -60,11 +59,13 @@ const EN = {
   "cred.nombre": "Ana R.",
   "cred.estado0": "Registered",
   "cred.estado": "Checked in",
+  "cred.espera": "at the door",
   "cred.b1": "Lunch",
   "cred.b1e": "pending",
   "cred.b1c": "redeemed",
+  "cred.b1r": "again? already redeemed",
   "cred.b2": "T-shirt, size M",
-  "cred.b2e": "paid, pick up",
+  "cred.b2e": "to pick up",
   "cred.b2c": "picked up",
   "cred.b3": "Secret vote",
   "cred.b3s": "ready to vote",
@@ -89,7 +90,7 @@ const EN = {
   "demo.nota": "A hand-made animation of the idea: not a recording.",
 
   "eventos.titulo": "For free community events.",
-  "eventos.linea": "About 50 to 500 people, with a sponsor.",
+  "eventos.linea": "About 50 to 500 people, with a sponsor.<br>Not on Luma? People sign up here, for free.",
   "eventos.e1": "Hackathons",
   "eventos.e1c": "Saturday lunch",
   "eventos.e2": "Meetups",
@@ -119,15 +120,15 @@ const EN = {
 
   "hace.titulo": "What counts is who came.",
   "hace.a.t": "The sponsor pays for each person who came.",
-  "hace.a.p": "Their money waits in a contract. Each person counted at the door releases a share, and what is left goes back.",
-  "hace.puerta": "At the door",
-  "hace.auspicio": "The sponsorship page",
-  "hace.a.n": "Here, the sponsor is a test account that our server keeps. <a href=\"https://github.com/nema1502/rumbo/blob/main/docs/presence.md\" rel=\"noopener\">What it proves and what it does not</a>.",
+  "hace.a.p": "Their money waits in a contract. For each person who checks in, confirmed by their phone and the one at the door, the organizer gets a share. What is left goes back to the sponsor.",
+  "hace.puerta": "In, and it counts for the sponsor",
+  "hace.auspicio": "24 people, 24 test USDC",
+  "hace.a.n": "Here, the sponsor is a test account that our server keeps. <a href=\"/pozo/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B/1\">Open a sample sponsorship</a>, or read <a href=\"https://github.com/nema1502/rumbo/blob/main/docs/presence.md\" rel=\"noopener\">what it proves and what it does not</a>.",
   "hace.b.t": "The people who checked in vote in secret.",
   "hace.b.p": "The door is the voter list: only people who checked in can vote, once. The vote does not say whose it is, and anyone can count the result.",
   "hace.votar": "Choosing, once",
   "hace.resultado": "The result, no names",
-  "hace.b.n": "With few voters, someone could still guess. <a href=\"https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.md\" rel=\"noopener\">How the vote works</a>.",
+  "hace.b.n": "With few voters, someone could still guess. <a href=\"/votacion/c088025f-8254-4ae7-aecc-bee9894bb128\">Open a sample vote</a>, or read <a href=\"https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.md\" rel=\"noopener\">how the vote works</a>.",
   "hace.vez": "Two tables, one lunch, the same instant: the contract accepts one and refuses the other.",
   "hace.vez.si": "The one that passed",
   "hace.vez.no": "The one it refused",
@@ -168,6 +169,7 @@ const EN = {
   "como.r3.n": "If you volunteer",
   "como.r3.l": "Scan and see what each person gets, no training needed.",
   "como.r3.a": "Scan the QR code and see what this person gets.",
+  "como.r3.d": "If someone brings only the QR code from Luma, find them by name.",
   "como.r3.b": "Mark it as redeemed. If it was already redeemed, the scanner says so in big letters and the line keeps moving.",
   "como.r3.c": "No account, no training. It works offline and syncs later.",
   "como.r4.n": "If you sponsor",
@@ -226,7 +228,8 @@ const EN = {
   "paga.c6.p": "Free. That is how every community starts, and how the word gets around.",
   "paga.nota": "Nobody pays anything today: it all runs on the test network. Prices will be set with the first communities that use it.",
   "llamado.p": "Organizing an event in 2027? We want to build it with you.",
-  "llamado.boton": "Tell us on GitHub",
+  "llamado.boton": "Message us on Instagram",
+  "llamado.github": "Or tell us on GitHub",
 
   "viene.v1.t": "The event wrap-up, in Word",
   "viene.v4.t": "Big doors, no queue",
@@ -266,16 +269,6 @@ const EN = {
   "stellar.g1": "Sponsors see a count nobody can change afterwards.",
   "stellar.g2": "Attendees need no wallet: an email is enough.",
   "stellar.g3": "Organizers get paid in USDC, already split.",
-  "huella.titulo": "Recorded on Stellar",
-  "huella.f1": "Ticket 37",
-  "huella.e1": "checked in",
-  "huella.f2": "Lunch",
-  "huella.e2": "redeemed",
-  "huella.f3": "T-shirt, size M",
-  "huella.e3": "sold",
-  "huella.f4": "Lunch, again",
-  "huella.e4": "already redeemed",
-  "huella.pie": "No names or emails.",
   "stellar.estado": "On the test network today.",
   "stellar.ver": "Why Stellar",
   "stellar.bajada": "For counting lunches a spreadsheet would do. This is what Stellar adds.",
@@ -570,7 +563,6 @@ function animar() {
     () => pasosDe(document.getElementById("corte-video"), document.querySelector(".corte-pasos"), PASOS_CORTE, Infinity),
     abrirPlegado,
     () => informeVivo(quieto),
-    () => huellaViva(quieto),
     barraMovil,
     cabeceraCompacta,
   ]) {
@@ -656,17 +648,20 @@ function revelarAlRecorrer() {
   bloques.forEach((el) => io.observe(el));
 }
 
-// La credencial de la portada cuenta su historia: Ana entra y el auspicio paga por ella, almuerza,
-// retira la polera y vota; se sostiene y vuelve a empezar. Cada parte que cambia lleva en data-paso
-// el paso en que cambia. Se pausa fuera de la pantalla y con la pestaña oculta.
+// La credencial de la portada cuenta su historia: Ana entra y el auspicio paga por ella, y con eso
+// se abre lo suyo; almuerza, en la mesa le dicen que no a un segundo almuerzo, retira la polera y vota; se
+// sostiene y vuelve a empezar. Cada parte lleva en data-paso el paso en que cambia, y cada estado, en data-en,
+// los pasos en que se ve: sin este script queda el del final (la clase ve del HTML). Se pausa fuera de la pantalla y con la pestaña oculta.
 function credencialViva(quieto) {
   const tarjeta = document.querySelector(".credencial");
   if (!tarjeta) return;
   const partes = tarjeta.querySelectorAll("[data-paso]");
+  const estados = [...tarjeta.querySelectorAll("[data-en]")].map((el) => [el, el.dataset.en.split(",").map(Number)]);
   const boton = tarjeta.querySelector(".credencial-pausa");
-  // Cuánto dura cada paso, en ms: el inicial incluye el fundido de entrada; con la vuelta, 12 s.
-  const ESPERAS = [2500, 2000, 2000, 2000, 3000];
-  let paso = 4;
+  // Cuánto dura cada paso, en ms: el inicial incluye el fundido de entrada; con la vuelta, 13 s.
+  const ESPERAS = [2200, 2300, 1600, 2200, 1500, 2700];
+  const FIN = ESPERAS.length - 1;
+  let paso = FIN;
   let reloj = 0;
   let enPantalla = false;
   let pausado = false;
@@ -679,6 +674,11 @@ function credencialViva(quieto) {
     for (const p of partes) {
       p.classList.toggle("espera", +p.dataset.paso > n);
       p.classList.toggle("fx", efecto && +p.dataset.paso === n);
+    }
+    for (const [el, pasos] of estados) {
+      const si = pasos.includes(n);
+      el.classList.toggle("ve", si);
+      el.classList.toggle("fue", !si && pasos[0] < n);
     }
   };
   const detener = () => {
@@ -701,7 +701,7 @@ function credencialViva(quieto) {
   };
   const avanzar = () => {
     reloj = 0;
-    if (paso < 4) {
+    if (paso < FIN) {
       poner(paso + 1, true);
       return seguir();
     }
@@ -718,7 +718,7 @@ function credencialViva(quieto) {
   if (!quieto.matches) poner(0, false);
   quieto.addEventListener("change", () => {
     detener();
-    poner(quieto.matches ? 4 : 0, false);
+    poner(quieto.matches ? FIN : 0, false);
     if (boton) boton.hidden = quieto.matches;
     seguir();
   });
@@ -963,23 +963,8 @@ function informeVivo(quieto) {
   }, 0.45);
 }
 
-// La huella en Stellar se anota cuando entra en pantalla: la entrada, el canje, la venta y el
-// canje repetido que se frena. Una sola vez; con movimiento reducido ya está anotada.
-function huellaViva(quieto) {
-  const fig = document.querySelector(".huella");
-  if (!fig || quieto.matches) return;
-  fig.classList.add("espera");
-  let hecho = false;
-  observar(fig, (si) => {
-    if (!si || hecho) return;
-    hecho = true;
-    fig.classList.remove("espera");
-    fig.classList.add("arma");
-  }, 0.45);
-}
-
-// En el celular, una barra fija con "Probalo en dos minutos" aparece después de la portada y se esconde
-// cuando se ve la franja final. También se corre mientras el teléfono de Probalo está en pantalla:
+// En el celular, una barra fija con "Probalo ahora" aparece después de la portada y se esconde
+// cuando se ve la franja final. También se corre mientras el teléfono de la maqueta está en pantalla:
 // ahí la guía va pegada arriba y el teléfono necesita todo el alto que queda. Y mientras se ve el botón
 // principal de una sección, para no mostrar el mismo botón dos veces o dos naranjas llenos que compiten.
 function barraMovil() {

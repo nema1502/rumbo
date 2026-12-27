@@ -133,11 +133,11 @@ p { margin: 0; }
 .boton-icono:hover { background: var(--acento-suave); }
 .boton-icono svg { width: 18px; height: 18px; }
 /* Entrar a la app: con contorno del acento, siempre a la vista; la única acción llena de la primera pantalla
-   es "Probalo en dos minutos" */
+   es "Probalo ahora" */
 .boton-entrar { border: 1.5px solid var(--acento-texto); color: var(--acento-texto); padding: 0 14px 0 12px; font-weight: 700; }
 .boton-entrar:hover { background: var(--acento-suave); }
 .boton-entrar svg { width: 18px; height: 18px; }
-/* En la computadora, después de la portada, "Probalo en dos minutos" queda a mano en la cabecera (en el celular lo trae
+/* En la computadora, después de la portada, "Probalo ahora" queda a mano en la cabecera (en el celular lo trae
    la barra de abajo). Se esconde mientras se ve otro botón principal, igual que la barra. */
 .acciones .boton-cabecera { display: none; min-height: 44px; padding: 0 16px; font-size: 0.9rem; }
 @media (min-width: 1001px) { .con-crear .acciones .boton-cabecera { display: inline-flex; } }
@@ -246,13 +246,14 @@ p { margin: 0; }
 .credencial-estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); }
 .beneficios { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 8px; }
 .beneficios li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--papel); font-size: 0.95rem; }
-/* Lo que cambia en la credencial: las dos versiones de cada estado ocupan el mismo lugar,
-   así el cambio no mueve nada. Sin la clase espera se ve el estado final. */
+/* Lo que cambia en la credencial: las versiones de cada estado ocupan el mismo lugar, así el cambio no mueve
+   nada. Se ve la que tiene la clase ve; en el HTML la trae el estado final. */
 .cambia { display: inline-grid; justify-items: end; align-items: center; flex: none; }
 .cambia > * { grid-area: 1 / 1; }
 .credencial-estado .cambia { justify-items: start; }
-.credencial [data-paso]:not(.espera) .antes, .credencial .espera .despues { opacity: 0; visibility: hidden; }
-.chip.despues { display: inline-flex; align-items: center; gap: 4px; }
+.credencial [data-en]:not(.ve) { opacity: 0; visibility: hidden; }
+.credencial .chip[data-en] { display: inline-flex; align-items: center; gap: 4px; }
+.chip-repetido { background: var(--amarillo); color: var(--sobre-color); }
 .check { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .credencial-estado.espera { color: var(--apagado); }
 .credencial-estado.espera::before { background: var(--apagado); }
@@ -413,8 +414,7 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
   /* La bajada no se oculta nunca: es lo primero grande que se pinta, y solo se acerca */
   .portada.entra .bajada { animation: acercar 0.6s var(--suave) 0.1s backwards; }
   .portada.entra .cta { animation: subir 0.6s var(--suave) 0.47s backwards; }
-  .portada.entra .confianza { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 6px; color: var(--tinta-2); font-size: 0.95rem; max-width: 36rem; }
-.confianza li { display: flex; align-items: flex-start; gap: 8px; }
+  .portada.entra .confianza { animation: aparecer 0.6s ease 0.7s backwards; }
   .js .credencial:not(.entra) { opacity: 0; animation: none; }
   .js .credencial.entra { animation: entrar-cred 0.9s var(--suave) 0.25s backwards, flotar 7s ease-in-out 1.15s infinite; }
 
@@ -423,14 +423,13 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
   .visto:is(.encabezado, .tarjeta, .herramienta, .remate, .arquitectura-lista li, .demo, .informe-vivo, .franja-final .contenedor) { animation: subir 0.6s var(--suave) backwards; }
 
   /* La credencial: el estado nuevo sube y el viejo se va, el check crece, el punto late */
-  .cambia > * { transition: opacity 0.35s ease, transform 0.35s var(--suave), visibility 0s linear 0.35s; }
-  .credencial .espera .antes { transition-delay: 0s; }
-  .credencial .espera .despues { transform: translateY(7px); }
   /* El estado viejo se va rápido y el nuevo entra apenas después, sin encimarse */
-  .credencial [data-paso]:not(.espera) .antes { transform: translateY(-7px); transition-duration: 0.18s, 0.18s, 0s; transition-delay: 0s, 0s, 0.18s; }
-  .credencial [data-paso]:not(.espera) .despues { transition-delay: 0.14s, 0.14s, 0s; }
+  .cambia > * { transform: translateY(7px); transition: opacity 0.18s ease, transform 0.18s var(--suave), visibility 0s linear 0.18s; }
+  .cambia > .fue { transform: translateY(-7px); }
+  .cambia > .ve { transform: none; transition-duration: 0.35s, 0.35s, 0s; transition-delay: 0.14s, 0.14s, 0s; }
+  .cambia > .chip-repetido.ve { animation: negar 0.45s ease-in-out 0.3s; }
   .check { transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 0.32s; }
-  .credencial .espera .check { transform: scale(0); }
+  .cambia > :not(.ve) > .check { transform: scale(0); }
   .credencial-estado { position: relative; transition: color 0.4s ease, opacity 0.5s ease; }
   .credencial-estado::before { transition: background-color 0.4s ease; }
   .credencial-estado::after {
@@ -449,7 +448,7 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
   /* Vuelta al inicio: se apaga, cambia sin transición y se vuelve a prender */
   .credencial.reinicio :is(.beneficios .cambia, .credencial-estado) { opacity: 0; }
   .credencial.reinicio .credencial-estado { transition: opacity 0.5s ease; }
-  .credencial.reinicio :is(.cambia > *, .check), .credencial.reinicio .credencial-estado::before { transition: none; }
+  .credencial.reinicio .cambia > *, .credencial.reinicio .check, .credencial.reinicio .credencial-estado::before { transition: none; }
 
   /* El diagrama: las piezas de izquierda a derecha y las flechas que se dibujan */
   .js .arquitectura-svg .arq-flechas path { stroke-dasharray: var(--largo, 200); }
@@ -488,6 +487,8 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
 
 /* El cierre con salida: la invitación a contar el evento, en "Quién paga" y en "El equipo". */
 .llamado { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 22px 24px; border-radius: var(--radio); background: var(--acento-suave); border: 1px solid var(--linea); }
+.llamado-vias { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.llamado-vias .enlace { display: inline-flex; align-items: center; min-height: 44px; }
 .llamado p { margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.25rem; letter-spacing: -0.01em; color: var(--tinta); max-width: 32ch; text-wrap: balance; }
 
 /* Los saltos del menú y del botón de la portada dejan la sección debajo de la cabecera, no tapada. */
@@ -779,13 +780,15 @@ div.plegado > p { max-width: 52rem; }
 .cosa .cosa-nota { margin-top: 14px; font-size: 0.9rem; color: var(--apagado); }
 .cosa-nota a { color: var(--acento-texto); font-weight: 600; }
 .dos { row-gap: 16px; }
-.una-vez { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 28px; margin-top: 16px; padding: 18px 24px; border-radius: var(--radio); background: var(--amarillo); color: var(--sobre-color); }
+.una-vez { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 28px; margin-bottom: 16px; padding: 14px 24px; border-radius: var(--radio); background: var(--amarillo); color: var(--sobre-color); }
 .una-vez > p:first-child { flex: 1 1 24rem; font: 700 1.2rem/1.3 var(--display); letter-spacing: -0.01em; text-wrap: balance; }
 .una-vez-enlaces { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .una-vez .enlace { display: inline-flex; align-items: center; min-height: 44px; color: var(--sobre-color); text-underline-offset: 4px; }
 .una-vez .enlace:focus-visible { outline-color: var(--sobre-color); }
-/* Una al lado de la otra, las dos tarjetas comparten renglones: los celulares quedan a la misma altura */
+/* Una al lado de la otra, las dos tarjetas comparten renglones: los celulares quedan a la misma altura, y los dos
+   títulos ocupan dos líneas */
 @media (min-width: 861px) {
+  .cosa h3 { max-width: 15em; }
   .cosa { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; justify-items: start; align-content: start; }
   .cels { justify-self: center; }
 }
@@ -793,7 +796,7 @@ div.plegado > p { max-width: 52rem; }
   .cosa { padding: 18px 16px 16px; }
   .cels { gap: 10px; }
   .cel img { border-width: 4px; border-radius: 18px; }
-  .una-vez { padding: 16px 16px 8px; }
+  .una-vez { padding: 14px 16px 4px; }
   .una-vez > p:first-child { font-size: 1.1rem; flex-basis: 100%; }
 }
 
@@ -801,30 +804,14 @@ div.plegado > p { max-width: 52rem; }
 .cobros .motivo .etiqueta { margin-bottom: 6px; }
 .plegado-titulo { font-size: 1.15rem; }
 
-/* Hecho con Stellar: arriba lo que gana cada quien y la huella que se anota; abajo, lo técnico plegado */
+/* Hecho con Stellar: arriba qué queda anotado y lo que gana cada quien; abajo, lo técnico plegado */
 .seccion-stellar .contenedor { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 28px 56px; align-items: center; }
 .stellar-cabeza h2 { margin-top: 18px; }
 .stellar-cabeza > p:not(.sello-stellar):not(.estado) { margin-top: 10px; color: var(--tinta-2); font-size: 1.05rem; max-width: 40rem; }
-.stellar-gana { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
+.stellar-gana { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .stellar-gana li { display: flex; align-items: flex-start; gap: 10px; font-weight: 600; color: var(--tinta); line-height: 1.4; }
 .stellar-gana svg { width: 22px; height: 22px; flex: none; padding: 4px; border-radius: 50%; background: var(--verde-suave); fill: none; stroke: var(--verde-chip); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-.huella { margin: 0; }
-.huella-hoja { max-width: 420px; margin-inline: auto; padding: 22px; border-radius: 22px; background: var(--tarjeta); border: 1px solid var(--linea); box-shadow: var(--sombra); transform: rotate(-1.2deg); }
-.huella-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--linea); }
-.huella-titulo { font: 800 1.15rem var(--display); letter-spacing: -0.02em; }
-.huella-filas { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
-.huella-filas li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--papel); color: var(--tinta); font-weight: 600; font-size: 0.95rem; line-height: 1.3; }
-.huella-filas .chip { display: inline-flex; align-items: center; gap: 4px; }
-.huella-repetido { outline: 1.5px dashed color-mix(in srgb, var(--acento) 55%, transparent); outline-offset: -1.5px; }
-.huella-pie { margin: 12px 0 0; color: var(--apagado); font-size: 0.9rem; text-align: center; }
-@keyframes anotar { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
 @keyframes negar { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
-@media screen and (prefers-reduced-motion: no-preference) {
-  .huella.espera .huella-filas li, .huella.espera .huella-pie { opacity: 0; }
-  .huella.arma .huella-filas li { animation: anotar 0.5s var(--suave) backwards; animation-delay: calc(200ms + var(--n) * 520ms); }
-  .huella.arma .huella-repetido { animation: anotar 0.5s var(--suave) 1.76s backwards, negar 0.45s ease-in-out 2.3s; }
-  .huella.arma .huella-pie { animation: anotar 0.5s var(--suave) 2.9s backwards; }
-}
 /* Lo técnico, plegado y en una fila; lo que se abre ocupa todo el ancho para que se lea */
 .stellar-pliegues { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; }
 .stellar-pliegues > .plegable { padding: 4px 14px; border-radius: 16px; background: var(--tarjeta); border: 1px solid var(--linea); }
@@ -840,7 +827,6 @@ div.plegado > p { max-width: 52rem; }
 }
 @media (max-width: 1000px) {
   .seccion-stellar .contenedor { grid-template-columns: minmax(0, 1fr); }
-  .huella-hoja { transform: none; }
 }
 @media (max-width: 700px) { .stellar-pliegues { grid-template-columns: minmax(0, 1fr); } }
 

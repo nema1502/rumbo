@@ -18,7 +18,7 @@
   <meta property="og:image" content="https://rumbo-eventos.vercel.app/assets/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Seguí invitando con Luma. Rumbo maneja el día.">
+  <meta property="og:image:alt" content="Keep Luma for the invitation. Rumbo runs the day. En castellano: seguí invitando con Luma, Rumbo maneja el día.">
   <meta property="og:locale" content="es_BO">
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
@@ -64,12 +64,12 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
         <span data-i18n="nav.entrar">Entrar</span>
       </a>
-      <a class="boton boton-primario boton-cabecera" href="/e/hackaton-comunidad" data-i18n="cta.probar">Probalo en dos minutos</a>
+      <a class="boton boton-primario boton-cabecera" href="/e/hackaton-comunidad" data-i18n="cta.probar">Probalo ahora</a>
     </div>
     <nav class="nav" aria-label="Secciones" data-i18n-aria="aria.secciones">
       <a href="#hace" data-i18n="nav.hace">Qué hace</a>
       <a href="#ver" data-i18n="nav.ver">Cómo se ve</a>
-      <a href="#probar" data-i18n="nav.probar">Probalo</a>
+      <a href="#probar" data-i18n="nav.probar">Maqueta</a>
       <a href="#informe" data-i18n="nav.informe">Informes</a>
       <a href="/eventos" data-i18n="nav.eventos">Eventos</a>
     </nav>
@@ -88,12 +88,12 @@
         <h1 data-i18n="portada.titulo">Seguí invitando con&nbsp;Luma.<br><em>Rumbo maneja el&nbsp;día.</em></h1>
         <p class="bajada" data-i18n="portada.bajada">Una sola lectura en la puerta abre el almuerzo, la polera y un voto secreto, y quien auspicia paga por cada persona que fue.</p>
         <div class="cta">
-          <a class="boton boton-primario" href="/e/hackaton-comunidad" data-i18n="cta.probar">Probalo en dos minutos</a>
+          <a class="boton boton-primario" href="/e/hackaton-comunidad" data-i18n="cta.probar">Probalo ahora</a>
           <a class="boton boton-secundario" href="/admin/nuevo" data-i18n="cta.crear">Creá tu evento</a>
         </div>
         <ul class="confianza">
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="portada.confianza">Asistir es gratis. Corre en Stellar, hoy en la red de prueba.</span></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="portada.otra">¿No usás Luma? Traé tu lista de donde la tengas, o inscribí gratis acá.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="portada.otra">Subís tu lista de Luma. Por ahora, cada credencial la mandás vos.</span></li>
         </ul>
       </div>
       <div class="credencial" aria-label="Una credencial de muestra" data-i18n-aria="aria.credencial">
@@ -115,14 +115,14 @@
           <div class="credencial-qr"><img src="assets/qr.svg" alt="" width="112" height="112"></div>
           <div>
             <div class="credencial-nombre" data-i18n="cred.nombre">Ana R.</div>
-            <div class="credencial-estado" data-paso="1"><span class="cambia"><span class="antes" data-i18n="cred.estado0" aria-hidden="true">Inscripta</span><span class="despues" data-i18n="cred.estado">Entró</span></span></div>
+            <div class="credencial-estado" data-paso="1"><span class="cambia"><span data-en="0" data-i18n="cred.estado0" aria-hidden="true">Inscripta</span><span class="ve" data-en="1,2,3,4,5" data-i18n="cred.estado">Entró</span></span></div>
           </div>
         </div>
         <ul class="beneficios">
-          <li data-paso="2"><span data-i18n="cred.b1">Almuerzo</span><span class="cambia"><span class="chip chip-pendiente antes" data-i18n="cred.b1e" aria-hidden="true">pendiente</span><span class="chip chip-listo despues"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="cred.b1c">canjeado</span></span></span></li>
-          <li data-paso="3"><span data-i18n="cred.b2">Polera, talle M</span><span class="cambia"><span class="chip chip-listo antes" data-i18n="cred.b2e" aria-hidden="true">pagada, para retirar</span><span class="chip chip-listo despues"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="cred.b2c">retirada</span></span></span></li>
-          <li data-paso="4"><span data-i18n="cred.b3">Voto secreto</span><span class="cambia"><span class="chip chip-pendiente antes" data-i18n="cred.b3s" aria-hidden="true">para votar</span><span class="chip chip-listo despues"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="cred.b3e">contado</span></span></span></li>
-          <li class="auspicio" data-paso="1"><span data-i18n="cred.b4">Quien auspicia</span><span class="cambia"><span class="chip chip-sorteo antes" data-i18n="cred.b4s" aria-hidden="true">paga cuando entre</span><span class="chip chip-premio despues" data-i18n="cred.b4e">pagó 1 USDC de prueba</span></span></li>
+          <li data-paso="2"><span data-i18n="cred.b1">Almuerzo</span><span class="cambia"><span class="chip chip-sorteo" data-en="0" data-i18n="cred.espera" aria-hidden="true">al entrar</span><span class="chip chip-pendiente" data-en="1" data-i18n="cred.b1e" aria-hidden="true">pendiente</span><span class="chip chip-repetido" data-en="3" data-i18n="cred.b1r" aria-hidden="true">¿otra vez? ya canjeado</span><span class="chip chip-listo ve" data-en="2,4,5"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="cred.b1c">canjeado</span></span></span></li>
+          <li data-paso="4"><span data-i18n="cred.b2">Polera, talle M</span><span class="cambia"><span class="chip chip-sorteo" data-en="0" data-i18n="cred.espera" aria-hidden="true">al entrar</span><span class="chip chip-pendiente" data-en="1,2,3" data-i18n="cred.b2e" aria-hidden="true">para retirar</span><span class="chip chip-listo ve" data-en="4,5"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="cred.b2c">retirada</span></span></span></li>
+          <li data-paso="5"><span data-i18n="cred.b3">Voto secreto</span><span class="cambia"><span class="chip chip-sorteo" data-en="0" data-i18n="cred.espera" aria-hidden="true">al entrar</span><span class="chip chip-pendiente" data-en="1,2,3,4" data-i18n="cred.b3s" aria-hidden="true">para votar</span><span class="chip chip-listo ve" data-en="5"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="cred.b3e">contado</span></span></span></li>
+          <li class="auspicio" data-paso="1"><span data-i18n="cred.b4">Quien auspicia</span><span class="cambia"><span class="chip chip-sorteo" data-en="0" data-i18n="cred.b4s" aria-hidden="true">paga cuando entre</span><span class="chip chip-premio ve" data-en="1,2,3,4,5" data-i18n="cred.b4e">pagó 1 USDC de prueba</span></span></li>
         </ul>
       </div>
     </div>
@@ -133,31 +133,31 @@
       <div class="encabezado">
         <h2 data-i18n="hace.titulo">Lo que cuenta es quién fue.</h2>
       </div>
+      <div class="una-vez">
+        <p data-i18n="hace.vez">Dos mesas, un almuerzo, el mismo instante: el contrato acepta una y rechaza la otra.</p>
+        <p class="una-vez-enlaces"><a class="enlace" href="https://stellar.expert/explorer/testnet/tx/cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14" rel="noopener" data-i18n="hace.vez.si">La que pasó</a> <a class="enlace" href="https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2" rel="noopener" data-i18n="hace.vez.no">La rechazada</a></p>
+      </div>
       <div class="rejilla rejilla-2 dos">
         <article class="tarjeta cosa">
           <span class="etiqueta etiqueta-diciembre" data-i18n="etiqueta.prueba">Ya anda en la red de prueba</span>
           <h3 data-i18n="hace.a.t">Quien auspicia paga por cada persona que fue.</h3>
-          <p data-i18n="hace.a.p">Su aporte espera en un contrato. Cada persona contada en la puerta libera una parte, y lo que sobra vuelve.</p>
+          <p data-i18n="hace.a.p">Su aporte espera en un contrato. Por cada persona que entra, confirmada por su celular y el de la puerta, cobra una parte quien organiza. Lo que sobra vuelve a quien auspicia.</p>
           <div class="cels">
-            <figure class="cel"><img src="assets/captura-puerta-es.webp" width="390" height="600" alt="El celular de la puerta, en verde: Entró, Ana Rojas, cuenta para el auspicio" data-captura="puerta" loading="lazy" decoding="async"><figcaption data-i18n="hace.puerta">En la puerta</figcaption></figure>
-            <figure class="cel"><img src="assets/captura-auspicio-es.webp" width="390" height="600" alt="La página del auspicio: cuántas personas se contaron, cuánto puso quien auspicia, cuánto cobró quien organiza y cuánto vuelve" data-captura="auspicio" loading="lazy" decoding="async"><figcaption data-i18n="hace.auspicio">La página del auspicio</figcaption></figure>
+            <figure class="cel"><img src="assets/captura-puerta-es.webp" width="325" height="500" alt="El celular de la puerta, en verde: Entró, Ana Rojas, cuenta para el auspicio" data-captura="puerta" loading="lazy" decoding="async"><figcaption data-i18n="hace.puerta">Entró, y cuenta para el auspicio</figcaption></figure>
+            <figure class="cel"><img src="assets/captura-auspicio-es.webp" width="325" height="500" alt="La página del auspicio: cuántas personas se contaron, cuánto puso quien auspicia, cuánto cobró quien organiza y cuánto vuelve" data-captura="auspicio" loading="lazy" decoding="async"><figcaption data-i18n="hace.auspicio">24 personas, 24 USDC de prueba</figcaption></figure>
           </div>
-          <p class="cosa-nota" data-i18n="hace.a.n">Acá, quien auspicia es una cuenta de prueba que guarda nuestro servidor. <a href="https://github.com/nema1502/rumbo/blob/main/docs/presence.md" rel="noopener">Qué prueba y qué no</a>, en inglés.</p>
+          <p class="cosa-nota" data-i18n="hace.a.n">Acá, quien auspicia es una cuenta de prueba que guarda nuestro servidor. <a href="/pozo/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B/1">Abrí un auspicio de muestra</a>, o leé <a href="https://github.com/nema1502/rumbo/blob/main/docs/presence.md" rel="noopener">qué prueba y qué no</a>, en inglés.</p>
         </article>
         <article class="tarjeta cosa">
           <span class="etiqueta etiqueta-diciembre" data-i18n="etiqueta.prueba">Ya anda en la red de prueba</span>
           <h3 data-i18n="hace.b.t">Quienes entraron votan en secreto.</h3>
           <p data-i18n="hace.b.p">La puerta es el padrón: vota quien entró, una sola vez. El voto no dice de quién es, y cualquiera puede contar el resultado.</p>
           <div class="cels">
-            <figure class="cel"><img src="assets/captura-votar-es.webp" width="390" height="600" alt="La votación en el celular de quien entró: tres proyectos para elegir y el botón Votar" data-captura="votar" loading="lazy" decoding="async"><figcaption data-i18n="hace.votar">Quien entró elige</figcaption></figure>
-            <figure class="cel"><img src="assets/captura-resultado-es.webp" width="390" height="600" alt="El resultado, que abre cualquiera: los votos de cada proyecto y ningún nombre" data-captura="resultado" loading="lazy" decoding="async"><figcaption data-i18n="hace.resultado">El resultado, sin nombres</figcaption></figure>
+            <figure class="cel"><img src="assets/captura-votar-es.webp" width="325" height="500" alt="La votación en el celular de quien entró: tres proyectos para elegir y el botón Votar" data-captura="votar" loading="lazy" decoding="async"><figcaption data-i18n="hace.votar">Quien entró elige</figcaption></figure>
+            <figure class="cel"><img src="assets/captura-resultado-es.webp" width="325" height="500" alt="El resultado, que abre cualquiera: los votos de cada proyecto y ningún nombre" data-captura="resultado" loading="lazy" decoding="async"><figcaption data-i18n="hace.resultado">El resultado, sin nombres</figcaption></figure>
           </div>
-          <p class="cosa-nota" data-i18n="hace.b.n">Con pocos votantes, alguien todavía puede adivinar. <a href="https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.es.md" rel="noopener">Cómo funciona el voto</a>.</p>
+          <p class="cosa-nota" data-i18n="hace.b.n">Con pocos votantes, alguien todavía puede adivinar. <a href="/votacion/c088025f-8254-4ae7-aecc-bee9894bb128">Abrí una votación de muestra</a>, o leé <a href="https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.es.md" rel="noopener">cómo funciona el voto</a>.</p>
         </article>
-      </div>
-      <div class="una-vez">
-        <p data-i18n="hace.vez">Dos mesas, un almuerzo, el mismo instante: el contrato acepta una y rechaza la otra.</p>
-        <p class="una-vez-enlaces"><a class="enlace" href="https://stellar.expert/explorer/testnet/tx/cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14" rel="noopener" data-i18n="hace.vez.si">La que pasó</a> <a class="enlace" href="https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2" rel="noopener" data-i18n="hace.vez.no">La rechazada</a></p>
       </div>
     </div>
   </section>
@@ -206,7 +206,7 @@
   <section class="seccion" id="probar">
     <div class="contenedor pb">
       <div class="encabezado">
-        <p class="antetitulo" data-pb="ante">Probalo</p>
+        <p class="antetitulo" data-pb="ante">La maqueta</p>
         <h2 data-pb="titulo">Hacé de cuenta que estás en el evento.</h2>
         <p data-pb="bajada">Recorré un evento entero: te inscribís gratis, entrás, canjeás y el panel se entera.</p>
       </div>
@@ -214,7 +214,7 @@
       <div class="pb-escenario demo" id="pb-escenario"></div>
     </div>
     <div class="contenedor pb-real" id="mvp">
-      <p data-pb="real">Eso fue una maqueta. La app de verdad se juega en dos minutos, con un evento de muestra.</p>
+      <p data-pb="real">Eso fue una maqueta. La app de verdad tiene un evento de muestra.</p>
       <a class="boton boton-primario" href="/e/hackaton-comunidad" data-pb="realProbar">Probala de verdad</a>
     </div>
   </section>
@@ -223,7 +223,7 @@
     <div class="contenedor">
       <div class="encabezado encabezado-centro">
         <h2 data-i18n="eventos.titulo">Para eventos gratis de comunidad.</h2>
-        <p data-i18n="eventos.linea">De unas 50 a 500 personas, con alguien que auspicia.</p>
+        <p data-i18n="eventos.linea">De unas 50 a 500 personas, con alguien que auspicia.<br>Si no usás Luma, la gente se inscribe acá, gratis.</p>
       </div>
       <ul class="eventos">
         <li class="tarjeta evento" style="--n:0">
@@ -290,6 +290,7 @@
               </summary>
               <ul class="plegado">
                 <li data-i18n="como.r3.a">Escaneás el QR y ves qué le toca a esa persona.</li>
+                <li data-i18n="como.r3.d">A quien llega solo con el QR que le mandó Luma, lo buscás por su nombre.</li>
                 <li data-i18n="como.r3.b">Marcás el canje. Si ya se canjeó, el escáner lo dice en grande y la fila sigue.</li>
                 <li data-i18n="como.r3.c">Sin cuenta y sin entrenamiento. Funciona sin conexión y sincroniza después.</li>
               </ul>
@@ -425,7 +426,10 @@
       </details>
       <div class="llamado">
         <p data-i18n="llamado.p">¿Organizás un evento en 2027? Queremos armarlo con vos.</p>
-        <a class="boton boton-primario" href="https://github.com/nema1502/rumbo/issues/new?title=Mi%20evento%20de%202027&body=Comunidad%3A%20%0AFecha%20y%20ciudad%3A%20%0ACu%C3%A1ntas%20personas%3A%20%0AQu%C3%A9%20se%20entrega%20(almuerzo%2C%20merch%2C%20premios)%3A%20" data-href-en="https://github.com/nema1502/rumbo/issues/new?title=My%202027%20event&body=Community%3A%20%0ADate%20and%20city%3A%20%0AHow%20many%20people%3A%20%0AWhat%20you%20hand%20out%20(lunch%2C%20merch%2C%20prizes)%3A%20" rel="noopener" data-i18n="llamado.boton">Contanos en GitHub</a>
+        <div class="llamado-vias">
+          <a class="boton boton-primario" href="https://www.instagram.com/rumbo_xyz" rel="noopener" data-i18n="llamado.boton">Escribinos por Instagram</a>
+          <a class="enlace" href="https://github.com/nema1502/rumbo/issues/new?title=Mi%20evento%20de%202027&body=Comunidad%3A%20%0AFecha%20y%20ciudad%3A%20%0ACu%C3%A1ntas%20personas%3A%20%0AQu%C3%A9%20se%20entrega%20(almuerzo%2C%20merch%2C%20premios)%3A%20" data-href-en="https://github.com/nema1502/rumbo/issues/new?title=My%202027%20event&body=Community%3A%20%0ADate%20and%20city%3A%20%0AHow%20many%20people%3A%20%0AWhat%20you%20hand%20out%20(lunch%2C%20merch%2C%20prizes)%3A%20" rel="noopener" data-i18n="llamado.github">O contanos en GitHub</a>
+        </div>
       </div>
     </div>
   </section>
@@ -440,28 +444,13 @@
         </p>
         <h2 data-i18n="stellar.titulo">Cada entrada deja su huella.</h2>
         <p data-i18n="stellar.linea">Cada entrada, canje y venta queda en Stellar una sola vez, y cualquiera lo comprueba.</p>
-        <ul class="stellar-gana">
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="stellar.g1">Quien auspicia ve una cuenta que nadie puede cambiar después.</span></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="stellar.g2">Quien asiste no necesita billetera: alcanza con su correo.</span></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="stellar.g3">Quien organiza cobra en USDC, ya repartido.</span></li>
-        </ul>
         <p class="estado" data-i18n="stellar.estado">Hoy, en la red de prueba.</p>
       </div>
-      <figure class="huella" aria-label="Lo que queda anotado en Stellar durante un evento de ejemplo" data-i18n-aria="aria.huella">
-        <div class="huella-hoja">
-          <div class="huella-cabeza">
-            <span class="huella-titulo" data-i18n="huella.titulo">Anotado en Stellar</span>
-            <span class="chip chip-ejemplo" data-i18n="cred.ejemplo">Ejemplo</span>
-          </div>
-          <ol class="huella-filas">
-            <li style="--n:0"><span class="huella-que" data-i18n="huella.f1">Entrada 37</span><span class="chip chip-listo"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="huella.e1">entró</span></span></li>
-            <li style="--n:1"><span class="huella-que" data-i18n="huella.f2">Almuerzo</span><span class="chip chip-listo"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="huella.e2">canjeado</span></span></li>
-            <li style="--n:2"><span class="huella-que" data-i18n="huella.f3">Polera, talle M</span><span class="chip chip-listo"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="huella.e3">vendida</span></span></li>
-            <li class="huella-repetido" style="--n:3"><span class="huella-que" data-i18n="huella.f4">Almuerzo, otra vez</span><span class="chip chip-pendiente" data-i18n="huella.e4">ya se canjeó</span></li>
-          </ol>
-          <p class="huella-pie" data-i18n="huella.pie">Sin nombres ni correos.</p>
-        </div>
-      </figure>
+      <ul class="stellar-gana">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="stellar.g1">Quien auspicia ve una cuenta que nadie puede cambiar después.</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="stellar.g2">Quien asiste no necesita billetera: alcanza con su correo.</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="stellar.g3">Quien organiza cobra en USDC, ya repartido.</span></li>
+      </ul>
       <div class="stellar-pliegues">
         <details class="plegable">
           <summary data-i18n="stellar.ver">Por qué Stellar</summary>
@@ -676,7 +665,7 @@
       <h2 data-i18n="final.titulo">Sé el rumbo de&nbsp;tu&nbsp;evento.</h2>
       <p data-i18n="final.linea">Asistir es gratis. Tu evento se arma desde una plantilla.</p>
       <div class="cta cta-centro">
-        <a class="boton boton-primario" href="/e/hackaton-comunidad" data-i18n="cta.probar">Probalo en dos minutos</a>
+        <a class="boton boton-primario" href="/e/hackaton-comunidad" data-i18n="cta.probar">Probalo ahora</a>
         <a class="boton boton-secundario" href="/admin/nuevo" data-i18n="cta.crear">Creá tu evento</a>
       </div>
       <p class="final-entrar"><span data-i18n="final.entrar">¿Ya tenés un evento?</span> <a href="/admin" data-i18n="final.entrarLink">Entrá como organizador</a></p>
@@ -712,7 +701,7 @@
 </footer>
 
 <div class="barra-movil" id="barra-movil" aria-hidden="true">
-  <a class="boton boton-primario" href="/e/hackaton-comunidad" tabindex="-1" data-i18n="cta.probar">Probalo en dos minutos</a>
+  <a class="boton boton-primario" href="/e/hackaton-comunidad" tabindex="-1" data-i18n="cta.probar">Probalo ahora</a>
 </div>
 
 <script src="rumbo.js" onerror="document.documentElement.classList.remove('js')"></script>

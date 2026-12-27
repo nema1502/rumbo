@@ -6,10 +6,10 @@ const raiz = document.getElementById("probar"), guia = document.getElementById("
 if (!raiz || !guia || !escenario) return;
 
 const es = {
-  ante: "Probalo", titulo: "Hacé de cuenta que estás en el evento.",
+  ante: "La maqueta", titulo: "Hacé de cuenta que estás en el evento.",
   bajada: "Recorré un evento entero: te inscribís gratis, entrás, canjeás y el panel se entera.",
   maqueta: "Es una maqueta: no guarda nada.",
-  real: "Eso fue una maqueta. La app de verdad se juega en dos minutos, con un evento de muestra.", realProbar: "Probala de verdad",
+  real: "Eso fue una maqueta. La app de verdad tiene un evento de muestra.", realProbar: "Probala de verdad",
   rolesL: "Elegí un rol", asiste: "Quien asiste", voluntario: "Voluntario", organiza: "Quien organiza",
   evento: "Hackatón de la comunidad", fecha: "Un sábado, de 9:00 a 19:00", nombreL: "Tu nombre", eventoL: "Tu evento", opcional: "si querés",
   entrada: "Entrada general", gratis: "Gratis", inscribirme: "Inscribirme", lista: "Inscripción lista",
@@ -76,10 +76,10 @@ const es = {
 };
 
 const en = {
-  ante: "Try it", titulo: "Pretend you are at the event.",
+  ante: "The mock-up", titulo: "Pretend you are at the event.",
   bajada: "Tap through a whole event: sign up for free, check in, redeem, and the dashboard knows.",
   maqueta: "It is a mock-up: nothing is saved.",
-  real: "That was a mock-up. The real app takes two minutes, with a sample event.", realProbar: "Try the real thing",
+  real: "That was a mock-up. The real app has a sample event.", realProbar: "Try the real thing",
   rolesL: "Choose a role", asiste: "Attendee", voluntario: "Volunteer", organiza: "Organizer",
   evento: "Community hackathon", fecha: "A Saturday, 9 am to 7 pm", nombreL: "Your name", eventoL: "Your event", opcional: "optional",
   entrada: "General ticket", gratis: "Free", inscribirme: "Sign up", lista: "Signed up",
