@@ -161,6 +161,8 @@ stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRI
 gh attestation verify rumbo_pass.wasm -R nema1502/rumbo
 ```
 
+Sirve igual para todos los contratos de Rumbo de la tabla de arriba, también la votación, el pozo y la puerta: cambiá la dirección.
+
 **Contá los almuerzos sin nosotros.** Solo con la [CLI de Stellar](https://developers.stellar.org/docs/tools/cli), preguntale al contrato pago de esa corrida quiénes entraron y qué canjeó cada persona. Lee la red, no nuestro servidor, y no firma nada. La dirección larga es la cuenta de la puerta de ese evento, porque la CLI pide una:
 
 ```bash
@@ -228,11 +230,12 @@ flowchart LR
 ```
 
 - **Un contrato de Soroban por tipo de entrada**, con el precio, el cupo y la comisión fijos desde que se crea. No tiene dueño ni función para actualizarlo.
+- **Un contrato por votación**, que le pregunta al de la entrada quién vino. **Y dos para quien auspicia**, la puerta y el pozo, que la puerta de la app todavía no usa.
 - **Dos firmas que importan.** Quien asiste autoriza `register` o `buy`. La cuenta de la puerta autoriza `check_in` y `redeem`. El servidor paga las dos cosas.
 - **Los nombres y los correos nunca van a la cadena**, ni siquiera como huella. El contrato ve una cuenta por persona.
 - **Unos 0,05 XLM por persona** en comisiones de red, por una inscripción, una entrada y dos canjes. Medido en testnet. La primera persona de cada contrato cuesta más, unos 0,12 XLM solo la inscripción, porque además renueva el contrato ([las cifras, en inglés](docs/architecture.md#8-measured-costs-and-times)).
 
-El detalle, con cada afirmación enlazada a su archivo, está en **[docs/architecture.md](docs/architecture.md)** (en inglés). El contrato está en [contracts/rumbo-pass](contracts/rumbo-pass/README.es.md).
+El detalle, con cada afirmación enlazada a su archivo, está en **[docs/architecture.md](docs/architecture.md)** (en inglés). Los cuatro contratos están en [`contracts`](contracts), cada uno con su propia página.
 
 ## También en Solana
 
@@ -243,7 +246,7 @@ Stellar es la red principal de Rumbo. También hay una edición en Solana, en de
 ```bash
 cd app
 pnpm typecheck
-pnpm test           # más de 650 pruebas sobre SQLite, sin red
+pnpm test           # más de 900 pruebas sobre SQLite, sin red
 pnpm test:pg        # las mismas pruebas sobre Postgres, con dos motores
 pnpm build
 
