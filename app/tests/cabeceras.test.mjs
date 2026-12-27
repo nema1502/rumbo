@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import nextTesting from "next/experimental/testing/server.js";
 import { APP_DIR } from "./lib/entorno.mjs";
 
 const { default: config } = await import("../next.config.ts");
@@ -11,9 +12,41 @@ const PRIVADAS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/a
 // Las que tienen formularios que se pueden mandar antes de que cargue la página
 const CON_FORMULARIO = ["/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/e/:slug/inscripcion"];
 
+// Next aplica las reglas en orden, también antes de reescribir la portada.
+for (const [ruta, referente, camara = "camera=()"] of [
+  ["/", "strict-origin-when-cross-origin"],
+  ["/e/feria", "strict-origin-when-cross-origin"],
+  ["/e/feria/inscripcion", "same-origin"],
+  ["/e/feria?vista=1", "no-referrer"],
+  ["/scan", "no-referrer", "camera=(self)"],
+  ["/scan/puerta", "no-referrer", "camera=(self)"],
+]) {
+  test(`protección efectiva de ${ruta}`, async () => {
+    const { headers } = await nextTesting.unstable_getResponseFromNextConfig({ url: `https://example.com${ruta}`, nextConfig: config });
+    assert.equal(headers.get("X-Content-Type-Options"), "nosniff");
+    assert.equal(headers.get("X-Frame-Options"), "DENY");
+    assert.equal(headers.get("Referrer-Policy"), referente);
+    assert.equal(headers.get("Permissions-Policy"), camara);
+    assert.equal(headers.get("X-Robots-Tag"), referente === "strict-origin-when-cross-origin" ? null : "noindex, nofollow");
+    assert.equal(headers.get("Content-Security-Policy"), null);
+  });
+}
+
+// Permissions-Policy dura todo el documento: Link de Next no lo reemplaza al cambiar de página.
+for (const [archivo, enlace] of [
+  ["components/album/EventsAlbum.tsx", '<a className="toca" href="/scan">'],
+  ["app/stand/[codigo]/page.tsx", '<a className="boton boton-primario boton-grande" href="/scan">'],
+  ["components/escaner/SampleScan.tsx", '<a className="boton boton-secundario" href={pass ? passHref(pass) : `/e/${encodeURIComponent(event.slug)}`}>'],
+]) {
+  test(`el enlace de ${archivo} cambia de documento para aplicar el permiso de cámara`, () => {
+    const fuente = readFileSync(`${APP_DIR}/src/${archivo}`, "utf8");
+    assert.ok(fuente.includes(enlace), enlace);
+  });
+}
+
 test("cada ruta privada manda sin referente, sin indexar, sin adivinar el tipo y sin marco", async () => {
   const reglas = await config.headers();
-  const de = (source) => Object.fromEntries(reglas.filter((r) => r.source === source).flatMap((r) => r.headers).map((h) => [h.key, h.value]));
+  const de = (source) => Object.fromEntries(reglas.filter((r) => r.source === "/:path*" || r.source === source).flatMap((r) => r.headers).map((h) => [h.key, h.value]));
   for (const source of PRIVADAS) {
     const h = de(source);
     assert.equal(h["Referrer-Policy"], CON_FORMULARIO.includes(source) ? "same-origin" : "no-referrer", source);

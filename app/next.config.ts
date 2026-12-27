@@ -10,8 +10,6 @@ const SAME_ORIGIN_PATHS = ["/admin/:path*", "/entrar", "/entrar/:path*", "/cuent
 const PRIVATE_HEADERS = [
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
 ];
 
 // La base (src/server/base): node:sqlite se carga en tiempo de ejecución con process.getBuiltinModule, así que
@@ -55,6 +53,17 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Primero la protección común; las rutas privadas ajustan el referente más abajo.
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=()" },
+        ],
+      },
+      { source: "/scan/:path*", headers: [{ key: "Permissions-Policy", value: "camera=(self)" }] },
       // Los videos y las imágenes de la landing cambian poco: un día en el navegador, como cuando iba aparte.
       { source: "/assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
       // Las letras llevan su versión en el nombre: se bajan una vez.
