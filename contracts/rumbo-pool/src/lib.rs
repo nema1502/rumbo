@@ -1,10 +1,10 @@
 #![no_std]
-//! El pozo de auspicio: quien financia deposita y el contrato paga por cada persona que contó un puesto.
-//!
-//! Un contrato para todos los pozos, sin dueño, sin comisión y sin forma de actualizarlo. Nadie le pasa una lista
-//! de gente: lee el contador del puesto en la puerta del evento, que despliega él mismo para que nazca vacía. Cobra siempre quien organiza esa puerta, y lo que
-//! sobra vuelve siempre a quien financió. La fecha de corte es la de la puerta: pasada esa hora el contador ya no
-//! se mueve, así que da igual cuándo se cobre o se cierre.
+//! The sponsorship pool: a sponsor deposits, and the contract pays for each person that a station counted. One contract for
+//! all the pools, with no owner, no fee and no way to upgrade it. Nobody hands it a list of people: it reads the counter of a
+//! station at the event's door, which it deploys itself so that it starts empty. Whoever organizes that door is always the
+//! one who gets paid, and what is left always goes back to the sponsor. The cut-off is the door's: after that time the
+//! counter does not move, so it does not matter when the pool is settled or closed.
+//! The `///` comments are in Spanish on purpose: they travel inside the deployed WASM, and changing them would change its hash. README.md says the same in English.
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
     token::TokenClient, Address, BytesN, ContractExecutable, Env, IntoVal, Val,
@@ -13,7 +13,7 @@ use soroban_sdk::{
 #[cfg(test)]
 mod test;
 
-/// El puesto de la puerta, que administra quien organiza.
+/// The station at the door, run by the organizer.
 pub const DOOR: u32 = 0;
 const DAY_LEDGERS: u32 = 17_280;
 const TTL_THRESHOLD: u32 = 30 * DAY_LEDGERS;
@@ -190,7 +190,7 @@ impl RumboPool {
         if per_person <= 0 || max_people == 0 || advance < 0 || advance > total {
             return Err(Error::InvalidTerms);
         }
-        // A una ajena no se le pregunta nada: contestaría cualquier cosa.
+        // A foreign one is never asked anything: it would answer whatever it wants.
         if !env.storage().persistent().has(&DataKey::Gate(gate.clone())) {
             return Err(Error::UnknownGate);
         }
@@ -304,7 +304,7 @@ fn keep<V: IntoVal<Env, Val>>(env: &Env, entry: &DataKey, value: &V) {
         .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
-/// La cuenta del puesto, hasta el máximo. Un pozo cerrado conserva la que tenía.
+/// The count of the station, up to the maximum. A closed pool keeps the one it had.
 fn count_people(env: &Env, pool: &mut Pool) {
     if !pool.closed {
         let station = GateClient::new(env, &pool.gate).station(&pool.station);
@@ -316,7 +316,7 @@ fn earned(pool: &Pool) -> i128 {
     (pool.per_person * i128::from(pool.people)).max(pool.advance)
 }
 
-/// Le paga a quien organiza lo ganado menos lo ya pagado.
+/// Pays the organizer what was earned, minus what was already paid.
 fn release(env: &Env, cfg: &Config, id: u32, pool: &mut Pool) -> Result<i128, Error> {
     let amount = earned(pool) - pool.released;
     if amount == 0 {
@@ -338,8 +338,8 @@ fn release(env: &Env, cfg: &Config, id: u32, pool: &mut Pool) -> Result<i128, Er
     Ok(amount)
 }
 
-/// Congela la cuenta, devuelve lo que sobra y paga lo pendiente. Si quien organiza no puede recibir, la
-/// devolución sale igual y lo suyo queda para otro `settle`.
+/// Freezes the count, returns what is left and pays what is due. If the organizer cannot receive, the refund goes out
+/// all the same, and their part stays for another `settle`.
 fn finish(env: &Env, id: u32, mut pool: Pool) -> Result<i128, Error> {
     if pool.closed {
         return Err(Error::AlreadyClosed);

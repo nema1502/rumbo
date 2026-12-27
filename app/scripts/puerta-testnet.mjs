@@ -11,12 +11,9 @@
 // Con pnpm demo corriendo usa esa app. Si no, levanta una con cuentas nuevas y una base temporal, y la baja al terminar:
 // no lee .env.local ni toca data/. Tarda unos tres minutos. Sale con error si algo no dio lo esperado. La salida va en
 // inglés, como la de pnpm verify.
-import { spawn } from "node:child_process";
-import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { APP_DIR, demoBase, loadEnv, readEnvFile } from "./lib/env.mjs";
-import { nextFreePort, nodeProblem, requireDependencies, requireTestnet, stopTree } from "./lib/requirements.mjs";
+import { appClient, appLog, ownApp, runningDemo, stopApp, until } from "./lib/app-for-run.mjs";
+import { APP_DIR, loadEnv } from "./lib/env.mjs";
+import { nodeProblem, requireDependencies, requireTestnet } from "./lib/requirements.mjs";
 
 const problem = nodeProblem();
 if (problem) {
@@ -25,11 +22,10 @@ if (problem) {
 }
 process.chdir(APP_DIR);
 const next = requireDependencies();
-// presence-network.mjs repite los pedidos que tardan: sirve para la red, no para la app, que se tomaría un reintento como otro pedido.
-const http = globalThis.fetch;
-const { Asset, Keypair, scValToNative } = await import("@stellar/stellar-sdk");
+const { Keypair, scValToNative } = await import("@stellar/stellar-sdk");
 const net = await import("./lib/presence-network.mjs");
-const { UNIT, usdc, explorer, sleep } = net;
+const { doorPhone, phoneKey: newPhone, shows } = await import("./lib/door-phones.mjs");
+const { UNIT, usdc, explorer } = net;
 
 const POOL = { perPerson: "1", maxPeople: 5, advance: "1" };
 const startedAt = Date.now();
@@ -41,58 +37,6 @@ function expect(what, got, wanted) {
   if (String(got) !== String(wanted)) throw new Error(`${what}: expected ${wanted} and got ${got}`);
 }
 
-/** Pregunta hasta que `ready` diga que sí: contar y cobrar pasan después de contestar. */
-async function until(what, ask, ready, seconds = 120) {
-  for (const limit = Date.now() + seconds * 1000; ; await sleep(2000)) {
-    const value = await ask();
-    if (ready(value)) return value;
-    if (Date.now() > limit) throw new Error(`${what} did not happen in ${seconds} seconds. The last answer: ${JSON.stringify(value)}`);
-  }
-}
-
-// ---------- La app ----------
-
-let server = null;
-let folder = null;
-let log = null;
-
-/** La app de pnpm demo de este clon, o null. */
-async function runningDemo() {
-  const base = demoBase();
-  try {
-    return base && (await http(`${base}/eventos`, { signal: AbortSignal.timeout(60_000) })).ok ? base : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Una app para esta corrida. Next lee .env.local, y lo que ya está en el entorno le gana, también si está vacío. */
-async function ownApp() {
-  folder = mkdtempSync(join(tmpdir(), "rumbo-puerta-"));
-  const rumbo = Keypair.random();
-  const organizer = Keypair.random();
-  await Promise.all([rumbo, organizer].map((k) => net.fund(k.publicKey())));
-  const { wasmHash, asset } = JSON.parse(readFileSync("../contracts/rumbo-pass/deploy/testnet.json", "utf8"));
-  await net.acceptAsset(organizer, new Asset(asset.code, asset.issuer));
-  const account = rumbo.publicKey();
-  const deployFile = join(folder, "despliegue.json");
-  writeFileSync(deployFile, JSON.stringify({ wasmHash, asset, accounts: { organizer: organizer.publicKey(), treasury: account, gate: account, sponsor: account }, events: {} }));
-  const port = await nextFreePort(4419);
-  const base = `http://localhost:${port}`;
-  for (const name of [...Object.keys(process.env).filter((n) => /^(RUMBO|STELLAR|SOLANA|POLLAR|NEXT_PUBLIC|DATABASE)_/.test(n)), ...Object.keys(readEnvFile())]) process.env[name] = "";
-  Object.assign(process.env, { RUMBO_REPO: "sqlite", RUMBO_DATA_DIR: folder, RUMBO_DEPLOY_JSON: deployFile, RUMBO_MAILER: "dev", RUMBO_PRESENCE: "1", STELLAR_NETWORK: "testnet", STELLAR_SPONSOR_SECRET: rumbo.secret(), NEXT_PUBLIC_BASE_URL: base });
-  say("Three new accounts are enough: Rumbo's server, the organizer and, later, the sponsor. Starting the app with them");
-  log = join(folder, "app.log");
-  const out = openSync(log, "w");
-  server = spawn(process.execPath, [next, "dev", "-p", String(port)], { stdio: ["ignore", out, out], windowsHide: true });
-  closeSync(out);
-  await until("the app", () => server.exitCode ?? http(`${base}/eventos`, { signal: AbortSignal.timeout(60_000) }).then((r) => r.ok, () => false), (answer) => {
-    if (typeof answer === "number") throw new Error(`the app stopped while starting (code ${answer})`);
-    return answer;
-  }, 180);
-  return base;
-}
-
 async function main() {
   console.log("Rumbo: a sponsor pays for each person two phones signed for, through the app. Stellar testnet, test money.");
   await requireTestnet();
@@ -101,7 +45,7 @@ async function main() {
   if (demo) loadEnv();
   // La opción se elige acá, con el código del servidor: la app que ya está corriendo no necesita la variable.
   process.env.RUMBO_PRESENCE = "1";
-  const base = demo ?? (await ownApp());
+  const base = demo ?? (await ownApp(next, "puerta", () => say("Three new accounts are enough: Rumbo's server, the organizer and, later, the sponsor. Starting the app with them")));
   say(demo ? `Using the one pnpm demo is running, at ${base}` : `It answers at ${base}`);
 
   const { getRepo } = await import("../src/server/repo.ts");
@@ -111,28 +55,14 @@ async function main() {
   const { defaultDraft, saveDraft } = await import("../src/server/kit/borrador.ts");
   const { ensureStationCodes, getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
   const { readDeployInfo } = await import("../src/server/stellar.ts");
-  const { nuevaEntrada } = await import("../src/lib/cola.ts");
-  const { decideVerdict } = await import("../src/lib/escaner-api.ts");
-  const { claimsAnotherPass, scannerKeyField, sponsorNote, waitingLetters, withProof } = await import("../src/lib/escaner-presencia.ts");
+  const { scannerKeyField, waitingLetters, withProof } = await import("../src/lib/escaner-presencia.ts");
   const { gateCertificateMessage } = await import("../src/lib/presencia-mensajes.ts");
-  const { currentPayload } = await import("../src/lib/qr-celular.ts");
   const { base32Encode, bytesToBase64url } = await import("../src/lib/qr-codec.ts");
-  const { importEventKey, verifyQrPayloadInBrowser, verifyQrSignature } = await import("../src/lib/qr-verify.ts");
+  const { verifyQrSignature } = await import("../src/lib/qr-verify.ts");
 
   const code = { gate: net.loadContract("gate"), pool: net.loadContract("pool"), pass: net.loadContract("pass") };
 
-  async function ask(path, body) {
-    const res = await http(`${base}${path}`, {
-      ...(body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
-      signal: AbortSignal.timeout(180_000),
-    });
-    return { status: res.status, data: res.headers.get("content-type")?.includes("json") ? await res.json() : await res.text() };
-  }
-  async function good(what, path, body) {
-    const { status, data } = await ask(path, body);
-    if (status >= 300) throw new Error(`${what}: the app answered ${status} ${typeof data === "string" ? "" : JSON.stringify(data)}`);
-    return data;
-  }
+  const { ask, good } = appClient(base);
 
   // ---------- 2. Publicar ----------
 
@@ -199,10 +129,6 @@ async function main() {
     say(`${name} registers`);
   }
   const { Ana: ana, Beto: beto, Caro: caro } = people;
-  const newPhone = () => {
-    const keypair = Keypair.random();
-    return { publicKey: new Uint8Array(keypair.rawPublicKey()), sign: async (message) => new Uint8Array(keypair.sign(Buffer.from(message))) };
-  };
   const certify = (person, phone) => ask(`/api/pase/${person.passId}/llave`, { k: person.k, publicKey: bytesToBase64url(phone.publicKey) });
   for (const person of [ana, beto]) {
     const phone = newPhone();
@@ -214,30 +140,16 @@ async function main() {
 
   const reader = newPhone();
   const scan = (items = [], device = reader) => good("syncing the door", "/api/scan/sync", { token: opened.session.token, items, ...scannerKeyField(device) });
-  let { snapshot } = await scan();
-  const letters = waitingLetters(snapshot.gate, reader);
-  expect("the phone at the door", snapshot.gate.key, "waiting");
+  const atTheDoor = doorPhone(opened, { eventId: event.id, code: door, device: reader });
+  const { eventKey, read } = atTheDoor;
+  atTheDoor.snapshot = (await scan()).snapshot;
+  const letters = waitingLetters(atTheDoor.snapshot.gate, reader);
+  expect("the phone at the door", atTheDoor.snapshot.gate.key, "waiting");
   say(`The phone at the door opens its station. It says that it waits for approval, with these letters: ${letters}`);
 
   // ---------- 5. Sin red ----------
 
   title("5. At the door, without a connection");
-  const eventKey = importEventKey(opened.publicKey);
-  /** Lo que ya leyó, como lo recuerda su cola. */
-  const queue = [];
-  /** Lo que hace el celular de la puerta con un QR: mirar la firma, decidir y anotar la lectura con la suya. */
-  async function read(qr, device = reader) {
-    const at = Date.now();
-    let verification = await verifyQrPayloadInBrowser(qr, eventKey, at, snapshot.gate);
-    if (claimsAnotherPass(verification, snapshot, queue)) verification = { ok: false, reason: "bad_signature" };
-    const verdict = decideVerdict(verification, snapshot.station, verification.ok ? snapshot.passes.find((p) => p.id === verification.passId) : undefined, undefined);
-    if (verdict.kind !== "ok") return { verdict };
-    const plain = nuevaEntrada({ eventId: event.id, stationId: snapshot.station.id, code: door, action: "checkin", passId: verdict.passId, benefitId: null, scannerId: "door-phone", qr, at });
-    const item = await withProof(plain, snapshot.gate, verification.signed, device);
-    queue.push(item);
-    return { verdict, item, note: sponsorNote(snapshot.gate, verification.signed, item) };
-  }
-  const shows = (person, at = Date.now()) => currentPayload(person.live, person.live.gate, person.phone, at);
   const online = globalThis.fetch;
   globalThis.fetch = () => {
     throw new Error("this step has to work without a connection");
@@ -283,8 +195,8 @@ async function main() {
   const page = await good("the public page", `${open.path}?lang=en`);
   if (!page.includes("2 of 5")) throw new Error("the public page of the pool does not say 2 of 5");
   say("The public page of the pool says 2 of 5 too");
-  ({ snapshot } = await scan());
-  expect("the phone at the door", snapshot.gate.key, "active");
+  atTheDoor.snapshot = (await scan()).snapshot;
+  expect("the phone at the door", atTheDoor.snapshot.gate.key, "active");
 
   // ---------- 8. Trampas ----------
 
@@ -301,10 +213,10 @@ async function main() {
       const qr = ["AAAAAAAA", ...(await shows(beto)).split(".").slice(1)].join(".");
       expect("the scanner", (await read(qr)).verdict.kind, "no");
       // Sin Beto en la lista, lo único que lo delata es que este mismo celular ya leyó su cuenta.
-      const list = snapshot;
-      snapshot = { ...list, passes: list.passes.filter((p) => p.id !== beto.passId) };
+      const list = atTheDoor.snapshot;
+      atTheDoor.snapshot = { ...list, passes: list.passes.filter((p) => p.id !== beto.passId) };
       expect("the scanner with the old list", (await read(qr)).verdict.kind, "no");
-      snapshot = list;
+      atTheDoor.snapshot = list;
       return "the scanner says no by itself: that account belongs to another pass, or it already read it";
     }],
     ["A phone certified with the key of another event", async () => {
@@ -325,8 +237,8 @@ async function main() {
       const { verdict } = await read(qr);
       expect("the scanner", `${verdict.kind} ${verdict.reason}`, "no expired");
       // Un escáner alterado la manda igual, como leída ahora.
-      const { signed } = await verifyQrSignature(qr, eventKey, snapshot.gate);
-      const item = await withProof({ ...items[2], clientId: crypto.randomUUID(), scannedAt: new Date().toISOString(), qr }, snapshot.gate, signed, reader);
+      const { signed } = await verifyQrSignature(qr, eventKey, atTheDoor.snapshot.gate);
+      const item = await withProof({ ...items[2], clientId: crypto.randomUUID(), scannedAt: new Date().toISOString(), qr }, atTheDoor.snapshot.gate, signed, reader);
       await scan([item]);
       const answer = await until("the contract's answer", () => getDb().one("SELECT status, code FROM presences WHERE client_id = ?", [item.clientId]), (row) => row && row.status !== "waiting", 60);
       expect("the contract", `${answer.status} ${answer.code}`, "invalid 106");
@@ -373,16 +285,8 @@ async function main() {
 }
 
 let close = async () => undefined;
-function stop() {
-  stopTree(server);
-  try {
-    if (folder) rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
-  } catch {
-    // En Windows la base puede quedar tomada un momento más: es una carpeta temporal sin nada de nadie.
-  }
-}
 process.on("SIGINT", () => {
-  stop();
+  stopApp();
   process.exit(130);
 });
 
@@ -394,8 +298,8 @@ try {
   failed = true;
   const cause = net.connectionProblem()?.message;
   console.error(cause ? `\nThe Stellar testnet is not answering: ${cause}\nCheck the connection and https://status.stellar.org, and run it again.` : `\nIt did not work. ${error?.message ?? error}`);
-  if (log) console.error(`The end of the app's log:\n${readFileSync(log, "utf8").trimEnd().split(/\r?\n/).slice(-15).map((line) => `  ${line.replace(/([?&]k=)[^&\s]+/g, "$1...")}`).join("\n")}`);
+  if (appLog()) console.error(`The end of the app's log:\n${appLog()}`);
 }
 await close().catch(() => undefined);
-stop();
+stopApp();
 process.exit(failed ? 1 : 0);
