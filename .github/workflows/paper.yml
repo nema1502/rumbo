@@ -1,0 +1,57 @@
+name: Paper
+
+# Compila el documento de docs/paper con el LaTeX de Ubuntu, que es software libre, cuando cambia algo de esa carpeta, y deja
+# el PDF para bajarlo. Falla si no compila, si quedó una referencia sin resolver o si falta una letra. El PDF que está en el
+# repositorio se actualiza a mano, en el mismo commit que el texto.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/paper/**"
+      - ".github/workflows/paper.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/paper/**"
+      - ".github/workflows/paper.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paper-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pdf:
+    name: PDF
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: docs/paper
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Los mismos paquetes que dice docs/paper/README.md
+      - name: Install LaTeX
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends latexmk texlive-latex-extra texlive-pictures texlive-fonts-extra
+      - name: Compile
+        run: latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=build rumbo.tex
+      - name: Nothing is missing
+        run: |
+          if grep -E "^LaTeX Warning: (Reference|Citation)|^Missing character" build/rumbo.log; then
+            echo "::error::A reference or a letter is missing"
+            exit 1
+          fi
+      - name: The calculation of Section 5
+        run: node how-many.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rumbo-paper
+          path: docs/paper/build/rumbo.pdf
+          if-no-files-found: error

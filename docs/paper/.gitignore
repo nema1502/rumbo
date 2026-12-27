@@ -1,0 +1,8 @@
+# Lo que deja LaTeX al compilar. El PDF sí se versiona.
+build/
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz

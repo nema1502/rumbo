@@ -1,0 +1,60 @@
+\begin{tikzpicture}[font=\figfont]
+  \useasboundingbox (0,0.05) rectangle (14.73,4.5);
+  % one byte is 0.0578 cm wide, so the longest message, 194 bytes, is 11.2 cm
+  \def\B{0.0578}
+  \def\X{2.86}
+  % \field{y}{first byte}{length}{fill}{text}
+  \newcommand{\field}[5]{%
+    \fill[#4, draw=white, line width=0.9pt] ({\X+#2*\B},#1) rectangle ++({#3*\B},0.84);
+    \node[align=center, inner sep=0] at ({\X+(#2+#3/2)*\B},{#1+0.42}) {#5};}
+  % a field too short for its name, which goes below: {y}{first byte}{length}{shift of the name}{text}
+  \newcommand{\tick}[5]{%
+    \draw[steel, line width=0.4pt] ({\X+(#2+#3/2)*\B},{#1-0.04}) -- ({\X+(#2+#3/2)*\B+#4},{#1-0.2});
+    \node[note, anchor=north, inner sep=1pt] at ({\X+(#2+#3/2)*\B+#4},{#1-0.2}) {#5};}
+  \newcommand{\head}[1]{%
+    \field{#1}{0}{18}{line}{\say{bytes.label}\\[-1pt]\figsmall 18}
+    \field{#1}{18}{32}{line}{\say{bytes.network}\\[-1pt]\figsmall 32}
+    \field{#1}{50}{32}{line}{\say{bytes.gate}\\[-1pt]\figsmall 32}}
+  % {y}{color}{what it says}{who signs}{label}
+  \newcommand{\who}[5]{%
+    \fill[#2] (0.1,{#1+0.67}) circle (0.095);
+    \node[anchor=west, inner sep=0] at (0.3,{#1+0.67}) {\textbf{#3}};
+    \node[anchor=west, inner sep=0] at (0.3,{#1+0.35}) {#4};
+    \node[anchor=west, inner sep=0, text=steel] at (0.3,{#1+0.05}) {\fontsize{6.2}{7}\selectfont\ttfamily #5};}
+  % {first byte}{last byte}{text}
+  \newcommand{\cover}[3]{%
+    \draw[steel, line width=0.4pt] ({\X+#1*\B+0.04},4.12) -- ++(0,0.1) -- ({\X+#2*\B-0.04},4.22) -- ++(0,-0.1);
+    \node[note, anchor=south, inner sep=2pt] at ({\X+(#1+#2)/2*\B},4.22) {#3};}
+  \cover{0}{18}{\say{bytes.what}}
+  \cover{18}{82}{\say{bytes.where}}
+  \cover{82}{178}{\say{bytes.says}}
+
+  \who{3.12}{steel}{\say{bytes.1}}{\say{bytes.1 by}}{rumbo.gate.cert.v1}
+  \head{3.12}
+  \field{3.12}{82}{32}{emberSoft}{\say{bytes.account}\\[-1pt]\figsmall 32}
+  \field{3.12}{114}{32}{sunSoft}{\say{bytes.ticket}\\[-1pt]\figsmall 32}
+  \field{3.12}{146}{32}{emberSoft}{\say{bytes.phone}\\[-1pt]\figsmall 32}
+  \node[anchor=west, inner sep=3pt] at ({\X+178*\B},3.54) {\textbf{178}};
+
+  \who{1.9}{ember}{\say{bytes.2}}{\say{bytes.2 by}}{rumbo.gate.here.v1}
+  \head{1.9}
+  \field{1.9}{82}{32}{emberSoft}{\say{bytes.account}\\[-1pt]\figsmall 32}
+  \field{1.9}{114}{4}{leafSoft}{}
+  \field{1.9}{118}{4}{leafSoft}{}
+  \tick{1.9}{114}{4}{-0.38}{\say{bytes.station}}
+  \tick{1.9}{118}{4}{0.45}{\say{bytes.window}}
+  \node[anchor=west, inner sep=3pt] at ({\X+122*\B},2.32) {\textbf{122}};
+
+  \who{0.5}{leaf}{\say{bytes.3}}{\say{bytes.3 by}}{rumbo.gate.read.v1}
+  \head{0.5}
+  \field{0.5}{82}{4}{leafSoft}{}
+  \field{0.5}{86}{32}{emberSoft}{\say{bytes.account}\\[-1pt]\figsmall 32}
+  \field{0.5}{118}{32}{sunSoft}{\say{bytes.ticket}\\[-1pt]\figsmall 32}
+  \field{0.5}{150}{32}{emberSoft}{\say{bytes.phone}\\[-1pt]\figsmall 32}
+  \field{0.5}{182}{4}{leafSoft}{}
+  \field{0.5}{186}{8}{leafSoft}{}
+  \tick{0.5}{82}{4}{0}{\say{bytes.station}}
+  \tick{0.5}{182}{4}{-0.42}{\say{bytes.window}}
+  \tick{0.5}{186}{8}{0.3}{\say{bytes.time}}
+  \node[anchor=west, inner sep=3pt] at ({\X+194*\B},0.92) {\textbf{194}};
+\end{tikzpicture}
