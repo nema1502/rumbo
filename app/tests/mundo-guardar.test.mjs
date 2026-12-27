@@ -173,7 +173,8 @@ test("lo que alguien puede escribir mal se dice con su nombre, y no gasta un tur
     for (const cambio of cambios) assert.deepEqual(await ana.pide(publicarMundo, cambio(proponer("meetup")), "publish"), { ok: false, error }, `${error}: ${cambio(proponer("meetup")).name}`);
   }
   assert.deepEqual(await suyos(ana), []);
-  assert.equal(await eventCreateAttempts().blockedFor("10.1.1.7"), 0);
+  process.env.RUMBO_EVENTS_PER_DAY = "1";
+  assert.match((await ana.pide(publicarMundo, proponer("meetup"), "publish")).va, /publicando$/, "su único turno del día sigue ahí");
 });
 
 test("un plan que no salió de la pantalla no crea nada", async () => {
