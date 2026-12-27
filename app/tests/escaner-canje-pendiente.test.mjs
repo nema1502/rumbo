@@ -12,6 +12,7 @@ import * as escanerTimeout from "../src/lib/escaner-timeout.ts";
 import * as relectura from "../src/lib/escaner-relectura.ts";
 import * as syncEstado from "../src/lib/escaner-sync-estado.ts";
 import { escaner } from "../src/i18n/escaner.ts";
+import * as stationCode from "../src/lib/station-code.ts";
 
 // Ejecuta los componentes reales con hooks y dispositivos controlados, sin cámara, red ni reloj real.
 const require = createRequire(import.meta.url);
@@ -83,7 +84,7 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
     "@/lib/qr-live.ts": { clockOffset: () => 0 },
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
     "@/lib/qr-verify.ts": { importEventKey: qrVerifier?.importEventKey ?? (() => new Uint8Array()), verifyQrPayloadInBrowser: (text, key, at) => track(async () => { verified.push(text); return qrVerifier ? qrVerifier.verifyQrPayloadInBrowser(text, key, at) : verification; }) },
-    "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s },
+    "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s, stationCodesExpired: stationCode.stationCodesExpired },
     // Pantalla, visibilidad y enlace del puesto (#20) tienen sus propias pruebas en escaner-dispositivo.test.mjs.
     "@/lib/escaner-dispositivo.ts": { consumirCodigoFragmento: () => null, mantenerPantalla: () => () => {}, mientrasVisible: () => () => {}, urlsRecursosSeguros: (urls) => [...urls] },
     "@/lib/ed25519.ts": { prepararRespaldoEd25519: async () => true },

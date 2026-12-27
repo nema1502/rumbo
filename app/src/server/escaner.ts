@@ -70,6 +70,7 @@ function toScanEvent(event: EventRecord, stations: ScanStation[]): ScanEvent {
     slug: event.slug,
     name: event.name,
     startsAt: event.startsAt,
+    endsAt: event.endsAt,
     timezone: event.timezone,
     place: event.venue ? `${event.venue}, ${event.place}` : event.place,
     stations,

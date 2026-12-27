@@ -46,7 +46,7 @@ import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } f
 import { clockOffset } from "@/lib/qr-live.ts";
 import { measureClockOffset } from "@/lib/reloj.ts";
 import { importEventKey, verifyQrPayloadInBrowser } from "@/lib/qr-verify.ts";
-import { STATION_CODE_LENGTH, normalizeStationCode, parseStationCodeInput } from "@/lib/station-code.ts";
+import { STATION_CODE_LENGTH, normalizeStationCode, parseStationCodeInput, stationCodesExpired } from "@/lib/station-code.ts";
 import { consumirCodigoFragmento, mantenerPantalla, mientrasVisible, urlsRecursosSeguros } from "@/lib/escaner-dispositivo.ts";
 import { prepararRespaldoEd25519 } from "@/lib/ed25519.ts";
 import { Camara, type CameraProblem } from "./Camara.tsx";
@@ -166,6 +166,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const [usoLocal, setUsoLocal] = useState<Map<string, LocalUsage>>(new Map());
   /** El servidor avisó que con lo que esta mesa (u otra) entregó se pasó el tope del beneficio. */
   const [topePasado, setTopePasado] = useState(false);
+  /** Al cargar había una sesión de un evento que ya terminó y nada pendiente: se borró y se avisa. */
+  const [eventoTerminado, setEventoTerminado] = useState(false);
 
   const camaraRef = useRef(camara);
   camaraRef.current = camara;
@@ -371,6 +373,21 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       setCola(c);
       const guardada = await c.getSession();
       if (!activo) return;
+      // El evento ya terminó (sus códigos de puesto vencieron) y no quedó nada pendiente por subir: se
+      // borra la sesión en vez de adoptarla — la foto guarda los nombres y las dietas de todos — y se
+      // avisa. Con algo pendiente se conserva hasta que se sincronice. Una foto vieja sin el final se
+      // toma como sin final: vence un día y medio después del inicio, como los códigos.
+      if (
+        guardada &&
+        stationCodesExpired({ startsAt: guardada.snapshot.event.startsAt, endsAt: guardada.snapshot.event.endsAt ?? null }) &&
+        (await c.listPending(guardada.snapshot.event.id)).length === 0
+      ) {
+        await c.clearSession();
+        if (!activo) return;
+        setEventoTerminado(true);
+        setFase("elegir");
+        return;
+      }
       if (guardada && (await adoptarSesion(guardada))) {
         if (!activo) return;
         codigoEnlaceRef.current = null; // Un enlace no reemplaza el puesto que ya estaba abierto.
@@ -732,6 +749,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           nota={t("escaner.codigoAyuda")}
         >
           {!online && <Aviso tono="alerta">{t("escaner.sinRedParaAbrir")}</Aviso>}
+          {eventoTerminado && <Aviso>{t("escaner.eventoTerminado")}</Aviso>}
           <Campo
             id="esc-codigo"
             className="esc-campo-codigo"
