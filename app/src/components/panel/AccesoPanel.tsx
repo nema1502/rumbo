@@ -9,6 +9,7 @@ import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { Why } from "@/components/aura/Why.tsx";
 import "@/components/entry/entry.css";
 import { LoginIsland } from "@/components/login/LoginIsland.tsx";
+import { LoginKey } from "@/components/login/LoginKey.tsx";
 import "@/components/login/login.css";
 import { Boton, BotonEnlace } from "@/components/ui.tsx";
 import type { T } from "@/i18n/index.ts";
@@ -28,7 +29,7 @@ interface AccesoPanelProps {
 /** Las páginas de /admin/<evento> a las que /admin puede volver después de entrar. La pantalla en vivo vuelve al panel. */
 const VOLVER: Record<string, string> = { armar: "/armar", informe: "/informe", importar: "/importar", stands: "/stands" };
 
-export function AccesoPanel({ slug, eventName, t, error, next, conCuenta }: AccesoPanelProps) {
+export function AccesoPanel({ slug, eventName, t, error = false, next, conCuenta = false }: AccesoPanelProps) {
   const volver = `/admin/${slug}${(next && VOLVER[next]) ?? ""}`;
   return (
     <Scene
@@ -43,11 +44,7 @@ export function AccesoPanel({ slug, eventName, t, error, next, conCuenta }: Acce
               {t("cuenta.llave.cuenta")}
             </BotonEnlace>
           )}
-          <details className="login-key" open={error || undefined}>
-            <summary className={`boton ${conCuenta ? "boton-secundario" : "boton-primario boton-grande"}`}>
-              <span>{t("cuenta.llave.tengo")}</span>
-              <span>{t("evento.cuenta.volver")}</span>
-            </summary>
+          <LoginKey isOpen={error} isOnlyWay={!conCuenta}>
             <form className="login-form" method="post" action={`/api/admin/${slug}/entrar`}>
               <label className="oculto-visual" htmlFor="k">
                 {t("panel.acceso.clave")}
@@ -61,6 +58,7 @@ export function AccesoPanel({ slug, eventName, t, error, next, conCuenta }: Acce
                 autoCapitalize="characters"
                 spellCheck={false}
                 required
+                autoFocus={error}
                 aria-invalid={error || undefined}
                 aria-describedby={error ? "k-error" : undefined}
               />
@@ -74,7 +72,7 @@ export function AccesoPanel({ slug, eventName, t, error, next, conCuenta }: Acce
                 {t("panel.acceso.entrar")}
               </Boton>
             </form>
-          </details>
+          </LoginKey>
         </>
       }
     >

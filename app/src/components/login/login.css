@@ -45,13 +45,27 @@
 .login-other:hover { text-decoration: underline; text-underline-offset: 5px; }
 .login-problem { padding: 14px 16px; border-radius: 18px; background: var(--alerta-suave); font: 700 1rem/1.35 var(--texto); color: var(--alerta); }
 
-/* La clave del panel, detrás de un toque. Abierta, queda sola: el botón de la cuenta se va, y el que la abrió sirve para volver. */
+/* La clave del panel (LoginKey.tsx), detrás de un toque. Abierta queda sola, y se ve igual que el paso del correo: la flecha para
+   volver, el título en un renglón, y el campo. La flecha es el mismo botón que la abrió. */
+.login-key { position: relative; }
 .login-key > summary { list-style: none; }
 .login-key > summary::-webkit-details-marker { display: none; }
-.login-key:not([open]) > summary span + span, .login-key[open] > summary span:first-child { display: none; }
-.scene-action:has(.login-key[open]) > .boton { display: none; }
-.scene-action .login-key[open] > summary { width: auto; min-height: 44px; justify-content: flex-start; padding: 0; border: 0; background: none; color: inherit; font: 700 1.02rem/1 var(--texto); letter-spacing: 0; }
+.login-key:not([open]) .login-key-back, .login-key[open] .login-key-ask { display: none; }
 .login-key .ask-field { font-size: 2.1rem; }
+.login:has(.login-key[open]) { --near: 1.12; }
+.login:has(.login-key[open]) .login-head { display: flex; align-items: center; min-height: 48px; padding: 0 48px 0 36px; }
+.login:has(.login-key[open]) .login-head .why { bottom: 2px; }
+.login:has(.login-key[open]) .login-title { white-space: normal; font-size: 1.45rem; line-height: 1.1; letter-spacing: -0.03em; }
+.login:has(.login-key[open]) > .scene-action { padding-top: 0; }
+.login:has(.login-key[open]) > .scene-action > .boton { display: none; }
+.scene-action .login-key[open] > summary { position: absolute; left: -12px; top: -46px; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; }
+.login-key-back svg { display: block; stroke-width: 2.8; }
+@media (max-width: 899px) {
+  .login:has(.login-key[open]) { --gate-y: calc(330px + var(--isle) * 0.48 * var(--near)); }
+  .login:has(.login-key[open]) .scene-stage { flex: none; }
+  .login:has(.login-key[open]) .login-step { padding-top: 22px; }
+  .login:has(.login-key[open]) > .scene-action { margin-bottom: auto; }
+}
 
 @media (min-width: 900px) {
   .login.login { --isle: min(62vw, 118dvh, 1000px); --isle-top: max(20px, 48dvh - var(--isle) * 0.42); --gate-y: calc(var(--isle-top) + var(--isle) * 0.581); }

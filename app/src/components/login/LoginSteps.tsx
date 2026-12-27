@@ -1,6 +1,6 @@
 "use client";
 // Los pasos del ingreso, uno por pantalla: un título, a lo sumo un dato, y qué se puede hacer. Cuál toca lo dice step.ts.
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { BigName } from "@/components/aura/BigName.tsx";
 import { Why } from "@/components/aura/Why.tsx";
 import { AskHead } from "@/components/entry/AskHead.tsx";
@@ -142,6 +142,13 @@ function Email({ ingreso, error }: LoginStepProps) {
 
 function Code({ ingreso }: LoginStepProps) {
   const t = useT();
+  const field = useRef<HTMLInputElement>(null);
+  // Si el código no era, queda marcado: el que sigue se escribe encima.
+  useEffect(() => {
+    if (!ingreso.codigoMal) return;
+    field.current?.focus();
+    field.current?.select();
+  }, [ingreso.codigoMal]);
   return (
     <form
       className="login-form"
@@ -157,6 +164,7 @@ function Code({ ingreso }: LoginStepProps) {
       <p className="login-line">{t("cuenta.entrar.codigoFue", { correo: ingreso.correoCodigo })}</p>
       <BigField
         id="codigo"
+        field={field}
         inputMode="numeric"
         autoComplete="one-time-code"
         enterKeyHint="go"
