@@ -1,0 +1,107 @@
+// Los carteles que van pegados a la isla ("Puerta 149"). Son texto de la página, no del dibujo: se leen nítidos, siguen el
+// tema y los alcanza un lector de pantalla. Acá solo se los mueve: si dos se pisan, el de atrás sube, y el que cae atrás de un
+// panel se apaga antes de que lo corten.
+import type { Rect } from "../../types.ts";
+
+/** Un punto de la pantalla, en píxeles. El cartel se apoya ahí con su borde de abajo. */
+export interface Anchor {
+  x: number;
+  y: number;
+  visible: boolean;
+}
+
+interface Label {
+  element: HTMLElement;
+  anchor: () => Anchor;
+  /** Hacia dónde va creciendo: los de arriba de un lugar, hacia arriba; los de una columna, hacia abajo. */
+  below: boolean;
+  /** La altura que se ve. Va detrás de la que le toca, para que no pegue saltos. */
+  shownY: number | null;
+}
+
+const GAP = 5;
+const CATCH_UP = 0.35;
+
+export class Labels {
+  private readonly labels = new Map<string, Label>();
+  private panels: readonly Rect[] = [];
+
+  /** Lo que hay encima de la isla. */
+  setPanels(panels: readonly Rect[]): void {
+    this.panels = panels;
+  }
+
+  /** Pega un elemento a un punto que se mueve. Con null lo suelta. */
+  pin(key: string, element: HTMLElement | null, anchor: () => Anchor, below = false): void {
+    if (element) this.labels.set(key, { element, anchor, below, shownY: null });
+    else this.release(key);
+  }
+
+  /** Lo devuelve como estaba: si el motor se va, el cartel vuelve a su caja en el dibujo. */
+  private release(key: string): void {
+    const label = this.labels.get(key);
+    if (!label) return;
+    label.element.style.removeProperty("transform");
+    label.element.style.removeProperty("opacity");
+    this.labels.delete(key);
+  }
+
+  step(still: boolean): void {
+    const placed = [...this.labels.values()].map((label) => ({
+      label,
+      ...label.anchor(),
+      width: label.element.offsetWidth,
+      height: label.element.offsetHeight,
+    }));
+    spread(placed.filter(({ label, visible }) => visible && !label.below));
+    stagger(placed.filter(({ label, visible }) => visible && label.below));
+    for (const { label, visible, ...box } of placed) {
+      const { x, y } = box;
+      label.shownY = label.shownY === null || still ? y : label.shownY + (y - label.shownY) * CATCH_UP;
+      label.element.style.opacity = visible && !this.isCovered(box, label.below) ? "1" : "0";
+      const lift = label.below ? "0" : "-100%";
+      label.element.style.transform = `translate(${x.toFixed(1)}px, ${label.shownY.toFixed(1)}px) translate(-50%, ${lift})`;
+    }
+  }
+
+  private isCovered({ x, y, width, height }: Omit<Box, "visible">, below: boolean): boolean {
+    const top = below ? y : y - height;
+    return this.panels.some((panel) => {
+      const sideways = x + width / 2 > panel.x && x - width / 2 < panel.x + panel.width;
+      return sideways && top + height > panel.y && top < panel.y + panel.height;
+    });
+  }
+}
+
+interface Box extends Anchor {
+  width: number;
+  height: number;
+}
+
+/** Empieza por el de más adelante, que está más abajo en la pantalla: los demás suben hasta que entran. */
+function spread(boxes: Box[]): void {
+  boxes.sort((a, b) => b.y - a.y);
+  boxes.forEach((box, i) => {
+    const inFront = boxes.slice(0, i);
+    // Al correrse puede pisar a otro: se vuelve a mirar unas veces.
+    for (let tries = 0; tries < 3; tries++) {
+      for (const other of inFront) if (overlap(box, other)) box.y = other.y - other.height - GAP;
+    }
+  });
+}
+
+/** Los de las columnas van en fila. Si no entran uno al lado del otro, uno sí y uno no bajan un renglón. */
+function stagger(boxes: Box[]): void {
+  boxes.sort((a, b) => a.x - b.x);
+  const isTight = boxes.some((box, i) => i > 0 && box.x - boxes[i - 1]!.x < (box.width + boxes[i - 1]!.width) / 2 + GAP);
+  if (!isTight) return;
+  const drop = Math.max(...boxes.map(({ height }) => height)) + GAP;
+  boxes.forEach((box, i) => {
+    if (i % 2 === 1) box.y += drop;
+  });
+}
+
+function overlap(a: Box, b: Box): boolean {
+  const sideways = Math.abs(a.x - b.x) < (a.width + b.width) / 2 + GAP;
+  return sideways && a.y > b.y - b.height - GAP && a.y - a.height < b.y + GAP;
+}

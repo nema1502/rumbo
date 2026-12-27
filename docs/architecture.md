@@ -66,11 +66,22 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 | Pass that opens offline with its last known state | Works, tested in Chromium. The test on real phones is open ([#45](https://github.com/nema1502/rumbo/issues/45)) | [`credencial-local.ts`](../app/src/lib/credencial-local.ts) |
 | Panel, sponsor report, CSV exports, guest list import from Luma or Bevy | Works | [`panel.ts`](../app/src/server/panel.ts), [`importar.ts`](../app/src/server/kit/importar.ts) |
 | Booth visits, contact consent, live screen, teams | Works, off the chain | [`stands.ts`](../app/src/server/stands.ts), [`vivo.ts`](../app/src/server/vivo.ts) |
-| Raffle: freezes the list of who checked in, with its SHA-256, and records the winner | Works. Rumbo does not draw: the draw happens elsewhere | [`vivo.ts`](../app/src/server/vivo.ts), [`sorteo.ts`](../app/src/server/sorteo.ts) |
+| An island per event: you make the event by touching it, and on the day it shows who comes in | Works, off the chain. [How](#every-event-is-an-island) | [`src/world`](../app/src/world), [`server/world`](../app/src/server/world) |
+| Raffle: freezes the list of who checked in, with its SHA-256, and records the winner | Works. Rumbo does not draw: the draw happens elsewhere | [`vivo/lista-sorteo.ts`](../app/src/server/vivo/lista-sorteo.ts), [`sorteo.ts`](../app/src/server/sorteo.ts) |
 | API and MCP server (a way for software assistants to work with an event) | Works | [`app/src/server/mcp/`](../app/src/server/mcp) |
 | Google or email sign-in, with an account whose key our server never sees | Implemented. Depends on [Pollar](https://pollar.xyz). `pnpm verify` runs the same path with a local key in place of the wallet | [`cuenta-propia.ts`](../app/src/server/cuenta-propia.ts) |
-| Email with the link to the pass | Delivery disabled. Confirmation and atomic daily limits are in place. The link is shown on screen, and the organizer can download all of them as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) | [`mailer.ts`](../app/src/server/mailer.ts) |
+| Email with the link to the pass | Delivery disabled. Confirmation and atomic daily limits are in place. Pass holders can copy their personal link from the pass, and the organizer can download all links as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) | [`mailer.ts`](../app/src/server/mailer.ts) |
 | Mainnet, real money, refunds, payment in local currency | Missing. The server refuses to run on any other network | `assertTestnet` in [`env.ts`](../app/src/server/env.ts) |
+
+### Every event is an island
+
+An organizer does not fill in a form. They tap "Hackathon" and an island drops into place; each building is a part of the event, and touching it is how you change it. The same island goes on the wall on the day.
+
+- **It is not a second copy of the event.** A building is there because the event has that credential, that redemption or that pool. `event_worlds` keeps only what a draft does not know: the look, how many booths, what is voted, how much the sponsor pays per person.
+- **The wall gets totals, never people.** Every three seconds it asks for one set of numbers ([`WorldState`](../app/src/world/types.ts)): how many came in, how much each table handed out, how much the sponsor paid. The island splits the difference into facts and finds a figure to act out each one, so nobody is handed anything before they have crossed the bridge. There is a figure per person, up to three hundred, and none of them is anyone in particular.
+- **"Replay the day" is a list of times.** When each thing happened, without saying who. [`replay.ts`](../app/src/world/replay.ts) fits them in a minute, cuts the empty stretches and gives back the totals of any second, so live and replay are the same screen.
+- **Drawn twice.** An SVG of a few kilobytes arrives with the page and is all you see without a graphics card. The 3D engine ([`world/engine`](../app/src/world/engine), on [three.js](https://threejs.org)) downloads apart, and only on the screens that use it: making, publishing and the wall.
+- **What it says is counted.** [A test](../app/tests/mundo-textos.test.mjs) draws each screen in both languages and fails if it goes over twenty words.
 
 ## 3. The Stellar pieces, and why each one
 
@@ -157,7 +168,7 @@ sequenceDiagram
 | Who joined a vote, and each vote with its option, but not whose it is | The question of the vote and the names of its options | The secrets of each voter, until their vote is seen on the chain |
 | Pass number, checked in or not, order of arrival | Which person each account belongs to | The snapshot of the station, with the names it needs |
 | Which benefit numbers were redeemed | What each benefit is called | A copy of the pass, encrypted, to reopen it offline |
-| Price, fee, capacity, organizer, treasury, door | Station codes, panel keys, QR keys | |
+| Price, fee, capacity, organizer, treasury, door | Station codes, panel keys, QR keys | The picture and the video of your day, until you share them. They never carry your QR |
 | Every payment and its split | Booth visits, raffle lists, action log | |
 
 No name, email or hash of them is ever sent to the network. An account is still a pseudonym: anyone who learns which account is yours can see which events it went to. Each test account belongs to one person across all the events of a server, and so does a wallet account.

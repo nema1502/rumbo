@@ -149,9 +149,11 @@ test("sin la clave de la casa no se crea nada; con la clave queda el borrador, s
 
   // Como un servidor que recibió la clave de la casa en la cabecera, sin pasarla en cada llamada.
   const conCasa = await cliente({ createKey: CLAVE_CASA });
-  const otro = await conCasa.llamar("create_event_draft", { ...BASICOS, name: "Segundo borrador" });
+  const otro = await conCasa.llamar("create_event_draft", { ...BASICOS, name: "Segundo borrador", template: "meetup" });
   assert.equal(otro.error, false);
   assert.equal(otro.datos.event.slug, "segundo-borrador");
+  // El meetup podría dar desayuno, almuerzo y cena, pero no los propone: el agente no los tiene que contar como puestos.
+  assert.deepEqual(otro.datos.draft.benefits.map((b) => b.key), ["snack", "merch", "staffMerch", "sponsorCoffee", "prize"]);
   await conCasa.cerrar();
   await cerrar();
 });
@@ -178,6 +180,8 @@ test("get_event: un borrador solo se ve con su clave; publicar pide la clave y c
   assert.equal(visto.datos.event.published, false);
   assert.equal(visto.datos.tickets.length, 6, "con la clave se ven también las credenciales por invitación");
   assert.ok(visto.datos.links.review.includes(`?k=${key}`));
+  // Los puestos son los de lo que se entrega en este evento, tal como quedó guardado: la puerta y uno por canje.
+  assert.deepEqual(visto.datos.stations.map((s) => s.name), ["Puerta", ...visto.datos.benefits.map((b) => b.name)]);
 
   // Publicar: sin clave no, con otra clave no, con la clave sí.
   const sinClave = await anonimo.llamar("publish_event", { event: slug });

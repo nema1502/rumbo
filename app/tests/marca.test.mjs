@@ -19,6 +19,12 @@ function luminancia(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** El contraste entre dos colores, de 1 a 21. */
+function contraste(uno, otro) {
+  const [a, b] = [uno, otro].map(luminancia);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
 const dia = colores(":root {");
 const noche = colores(':root[data-theme="dark"], .vivo {');
 const impresion = colores("@media print");
@@ -45,8 +51,7 @@ for (const [nombre, tema] of Object.entries({ dia, noche, impresion })) {
     const paleta = { ...dia, ...tema };
     function medir(texto, fondo, minimo = 4.5) {
       assert.ok(paleta[texto] && paleta[fondo], `${texto} / ${fondo}`);
-      const [a, b] = [paleta[texto], paleta[fondo]].map(luminancia);
-      const razon = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      const razon = contraste(paleta[texto], paleta[fondo]);
       assert.ok(razon >= minimo, `${texto} / ${fondo}: ${razon} < ${minimo}`);
     }
     for (const fondo of ["papel", "tarjeta"]) {
@@ -76,22 +81,35 @@ for (const [nombre, tema] of Object.entries({ dia, noche, impresion })) {
       medir("verde", "verde-suave");
       medir("tinta", "proyector-enlace");
     }
-    medir("puerta-listo", "puerta-papel", 7);
+    medir("puerta-tinta", "puerta-listo", 7);
     medir("puerta-tinta", "puerta-papel", 7);
     medir("puerta-tinta", "puerta-repetido", 7);
+    medir("puerta-no", "puerta-papel", 7);
+    medir("puerta-noche", "puerta-papel", 7);
     medir("puerta-tinta", "marca-punta");
   });
 }
+
+test("desde el fondo de la fila, el verde es el veredicto que más se ve: el que más contrasta con la noche del escáner", () => {
+  const [entro, yaEntro, no] = ["listo", "repetido", "no"].map((nombre) => contraste(dia[`puerta-${nombre}`], dia["puerta-noche"]));
+  assert.ok(entro > yaEntro && yaEntro > no, `${entro}, ${yaEntro}, ${no}`);
+});
 
 function archivo(ruta) {
   return readFileSync(new URL(ruta, import.meta.url), "utf8");
 }
 
 test("las pantallas usan colores de la paleta compartida", () => {
-  for (const ruta of ["app/admin/panel", "app/scan/scan", "components/kit/kit", "components/vivo/vivo", "components/evento/evento", "components/stands/stands"]) {
+  for (const ruta of ["app/admin/panel", "app/scan/scan", "components/kit/kit", "components/vivo/vivo", "components/evento/ingreso-pollar", "components/stands/stands"]) {
     const pantalla = readFileSync(new URL(`../src/${ruta}.css`, import.meta.url), "utf8");
     assert.doesNotMatch(pantalla, /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i, ruta);
   }
+});
+
+test("la noche del escáner llega hasta la barra del navegador y a la pantalla con la que abre si está instalado", () => {
+  const { background_color, theme_color } = JSON.parse(archivo("../public/scan/manifest.webmanifest"));
+  const barra = archivo("../src/app/scan/page.tsx").match(/themeColor: "(#\w+)"/)?.[1];
+  assert.deepEqual([barra, background_color, theme_color], Array(3).fill(dia["puerta-noche"]));
 });
 
 test("la tinta y la punta que van sueltas son las del tema, y la insignia para LinkedIn lleva los colores de la noche", () => {

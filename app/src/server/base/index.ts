@@ -20,7 +20,7 @@ import { openPglite } from "./pglite.ts";
 import { openPostgres } from "./postgres.ts";
 import { openSqlite } from "./sqlite.ts";
 
-export { jsonParam, readJson, type Db, type Dialect, type Engine, type Row, type SqlValue } from "./comun.ts";
+export { jsonParam, marks, readJson, type Db, type Dialect, type Engine, type Row, type SqlValue } from "./comun.ts";
 
 export class DataConfigError extends Error {
   constructor(message: string) {

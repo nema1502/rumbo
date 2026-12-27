@@ -1,0 +1,216 @@
+/* La isla de un evento: los colores del dibujo (FlatMap.tsx) y el lugar donde vive el motor (World.tsx). */
+
+/*
+  Cada color va una sola vez, con su día y su noche al lado: var(--w-day, el del día) var(--w-night, el de la noche).
+  De las dos variables, una siempre está vacía y no aporta nada, y la otra no existe y deja pasar su color. Así la noche no
+  es una segunda lista que se desactualiza. Los mismos valores están en flat/palette.ts, y la prueba cuida que coincidan.
+*/
+.flat { --w-day: initial; --w-night: var(--w-nothing,); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .flat { --w-day: var(--w-nothing,); --w-night: initial; }
+}
+:root[data-theme="dark"] .flat, .vivo .flat { --w-day: var(--w-nothing,); --w-night: initial; }
+/* Lo que va con la luz del mundo y no con el tema de la página (data-light, en globals.css) */
+:root [data-light="night"] .flat { --w-day: var(--w-nothing,); --w-night: initial; }
+:root [data-light="day"] .flat { --w-day: initial; --w-night: var(--w-nothing,); }
+
+/* Lo que es igual en los dos mundos */
+.flat {
+  --w-ink: var(--w-day, #1c3252) var(--w-night, #0d1b30);
+  --w-cream: var(--w-day, #fbf6ec) var(--w-night, #cfc8bb);
+  --w-cream-shade: var(--w-day, #e2d5bd) var(--w-night, #a49c8d);
+  --w-wood: var(--w-day, #c98e5c) var(--w-night, #96694a);
+  --w-wood-dark: var(--w-day, #8f5b3a) var(--w-night, #603f2e);
+  --w-metal: var(--w-day, #c9d0d6) var(--w-night, #8b98a8);
+  --w-metal-dark: var(--w-day, #94a2b0) var(--w-night, #5f6f83);
+  --w-gold: #f5c451;
+  --w-gold-dark: var(--w-day, #d49a25) var(--w-night, #c98f22);
+  --w-coffee: var(--w-day, #6b3f2a) var(--w-night, #4a2b1e);
+  --w-water: var(--w-day, #5ec3cc) var(--w-night, #3a8ca0);
+  --w-water-light: var(--w-day, #d9f5f2) var(--w-night, #9fd6de);
+  --w-window: var(--w-day, #35455a) var(--w-night, #ffd98a);
+  --w-leaf: var(--w-day, #1f8b70) var(--w-night, #175f52);
+  --w-leaf-light: var(--w-day, #3baa86) var(--w-night, #237a66);
+  --w-bloom: var(--w-day, #f4a4ac) var(--w-night, #b57183);
+  --w-bloom-light: var(--w-day, #fbccca) var(--w-night, #d194a0);
+  --w-teal: var(--w-day, #0f7d6a) var(--w-night, #0d5f54);
+  --w-sky: var(--w-day, #3e7ca6) var(--w-night, #2f5f86);
+  --w-skin: var(--w-day, #f0c39c) var(--w-night, #c0987a);
+  --w-bulb: var(--w-day, #fff3d2) var(--w-night, #ffe9ae);
+  --w-cloud: var(--w-day, #ffffff) var(--w-night, #24375a);
+  --w-blank: var(--w-day, #d9b981) var(--w-night, #8d7b5e);
+  --w-blank-light: var(--w-day, #f0dcb4) var(--w-night, #b5a27f);
+  --w-tick: var(--w-day, #fbf6ec) var(--w-night, #c9d3df);
+  --w-point: var(--w-day, #e8541e) var(--w-night, #ff7a45);
+  --w-plaza: var(--w-day, #f6ecd6) var(--w-night, #cbbd9d);
+  --w-plaza-line: #1c3252;
+  --w-shadow: var(--w-day, #0f1c2e) var(--w-night, #030812);
+  --w-glow: var(--w-day, 0) var(--w-night, 1);
+}
+
+/* La isla con playa y la que flota en el espacio */
+.flat[data-world="island"] {
+  --w-ring: var(--w-day, #1c3252) var(--w-night, #2b4468);
+  --w-ring-side: var(--w-day, #0f1c2e) var(--w-night, #16273f);
+  --w-deep: var(--w-day, #25788f) var(--w-night, #12304f);
+  --w-deep-light: var(--w-day, #3492a8) var(--w-night, #1a4266);
+  --w-shallow: var(--w-day, #7ed0cb) var(--w-night, #2a6b80);
+  --w-shallow-light: var(--w-day, #a9e2da) var(--w-night, #3f8497);
+  --w-foam: var(--w-day, #ffffff) var(--w-night, #a9cbd8);
+  --w-shore: var(--w-day, #efdcb0) var(--w-night, #a99a7c);
+  --w-shore-dark: var(--w-day, #cfae78) var(--w-night, #7d6f58);
+  --w-ground: var(--w-day, #74bd8b) var(--w-night, #2f6f5e);
+  --w-ground-light: var(--w-day, #8dcd9c) var(--w-night, #3a806b);
+  --w-ground-dark: var(--w-day, #4f9c72) var(--w-night, #205248);
+  --w-path: var(--w-day, #f0dfb8) var(--w-night, #9c8f73);
+}
+.flat[data-world="orbit"] {
+  --w-ring: var(--w-day, #3c5c99) var(--w-night, #2c4778);
+  --w-ring-side: var(--w-day, #22396b) var(--w-night, #182b52);
+  --w-deep: var(--w-day, #16264a) var(--w-night, #0a1428);
+  --w-deep-light: var(--w-day, #22386a) var(--w-night, #12213f);
+  --w-shallow: var(--w-day, #4b76c4) var(--w-night, #2c4c86);
+  --w-shallow-light: var(--w-day, #8fb8f0) var(--w-night, #5480bd);
+  --w-foam: var(--w-day, #ffffff) var(--w-night, #dfe8f5);
+  --w-shore: var(--w-day, #c9c0dc) var(--w-night, #857fa3);
+  --w-shore-dark: var(--w-day, #8d83ad) var(--w-night, #565078);
+  --w-ground: var(--w-day, #5fb6a0) var(--w-night, #2b6c66);
+  --w-ground-light: var(--w-day, #7ccab2) var(--w-night, #38807a);
+  --w-ground-dark: var(--w-day, #3d8f80) var(--w-night, #1d504e);
+  --w-path: var(--w-day, #e9e2ee) var(--w-night, #99929f);
+}
+
+/* El color del evento */
+.flat[data-accent="orange"] {
+  --w-accent: var(--w-day, #e8541e) var(--w-night, #d6521f);
+  --w-accent-dark: var(--w-day, #b93e12) var(--w-night, #97340f);
+  --w-accent-light: var(--w-day, #ff9265) var(--w-night, #ef8659);
+  --w-on-accent: var(--w-day, #fff7ec) var(--w-night, #fff1e0);
+  --w-tint: var(--w-day, #ffe5d7) var(--w-night, #222741);
+}
+.flat[data-accent="green"] {
+  --w-accent: var(--w-day, #12806c) var(--w-night, #11786a);
+  --w-accent-dark: var(--w-day, #075c50) var(--w-night, #07493f);
+  --w-accent-light: var(--w-day, #48d4b9) var(--w-night, #3bbfa6);
+  --w-on-accent: var(--w-day, #fff7ec) var(--w-night, #fff1e0);
+  --w-tint: var(--w-day, #d8f2e9) var(--w-night, #163345);
+}
+.flat[data-accent="blue"] {
+  --w-accent: var(--w-day, #2d6cd2) var(--w-night, #2f69c4);
+  --w-accent-dark: var(--w-day, #1d4d9f) var(--w-night, #173d7e);
+  --w-accent-light: var(--w-day, #84b3f7) var(--w-night, #6f9fe4);
+  --w-on-accent: var(--w-day, #fff7ec) var(--w-night, #fff1e0);
+  --w-tint: var(--w-day, #dbe9fb) var(--w-night, #162949);
+}
+.flat[data-accent="violet"] {
+  --w-accent: var(--w-day, #7750d0) var(--w-night, #7450c4);
+  --w-accent-dark: var(--w-day, #5636a4) var(--w-night, #432a83);
+  --w-accent-light: var(--w-day, #b79bf3) var(--w-night, #a186e0);
+  --w-on-accent: var(--w-day, #fff7ec) var(--w-night, #fff1e0);
+  --w-tint: var(--w-day, #e8e0fa) var(--w-night, #1f2749);
+}
+.flat[data-accent="pink"] {
+  --w-accent: var(--w-day, #d9467f) var(--w-night, #cb4479);
+  --w-accent-dark: var(--w-day, #a82d5d) var(--w-night, #87244b);
+  --w-accent-light: var(--w-day, #f7a0c1) var(--w-night, #e48bae);
+  --w-on-accent: var(--w-day, #fff7ec) var(--w-night, #fff1e0);
+  --w-tint: var(--w-day, #fce0ea) var(--w-night, #282645);
+}
+.flat[data-accent="yellow"] {
+  --w-accent: var(--w-day, #f5c451) var(--w-night, #eab63f);
+  --w-accent-dark: var(--w-day, #cf951c) var(--w-night, #ab7a17);
+  --w-accent-light: var(--w-day, #ffe3a0) var(--w-night, #f7d58a);
+  --w-on-accent: #0f1c2e;
+  --w-tint: var(--w-day, #ffedbd) var(--w-night, #262e42);
+}
+
+.flat { display: block; width: 100%; height: auto; }
+
+/* ---------- La isla en la pantalla ---------- */
+
+.world { position: relative; overflow: hidden; isolation: isolate; width: 100%; height: 100%; min-height: 240px; container-type: inline-size; }
+.flat-sky { position: absolute; inset: 0; height: 100%; }
+/* El hueco que dejan los paneles. Se mide a sí mismo para que el papel entre entero, sea alto o ancho. */
+.world-frame { position: absolute; inset: 0; display: grid; place-content: center; container-type: size; }
+.world-paper { position: relative; width: min(100cqw, 100cqh * 444 / 338); aspect-ratio: 444 / 338; }
+
+/* Los carteles. Cada caja cubre su edificio, y de su borde de arriba cuelga el cartel. */
+.world-signs { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; pointer-events: none; }
+.world-signs li { position: absolute; }
+.world-signs li:hover, .world-signs li:focus-within { z-index: 1; }
+.world-place { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 16px; background: none; }
+button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.world-sign {
+  position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, 4px); width: max-content;
+  display: flex; align-items: center; gap: 0.4em; padding: 0.35em 0.8em; border-radius: 999px; white-space: nowrap;
+  background: var(--tarjeta); color: var(--tinta); box-shadow: 0 0 0 1px var(--linea), var(--sombra-fina);
+  /* Crece con la isla: en la pared se lee desde el fondo de la sala. */
+  font: 600 clamp(0.92rem, 1.2cqw, 1.7rem)/1.3 var(--texto);
+}
+.world-sign svg { flex: none; width: 1.25em; height: 1.25em; color: var(--acento-texto); }
+.world-sign b { font: 800 1em/1.2 var(--display); font-variant-numeric: tabular-nums; }
+
+/* Un cartel sin número se ve cuando hace falta: al pasar, con el foco o si es el elegido. */
+:where(.world-signs li:not([data-counted])) .world-sign { opacity: 0; transition: opacity 0.18s var(--suave); }
+.world-signs li:hover .world-sign, .world-signs [data-hovered] .world-sign, .world-place:focus-visible .world-sign, .world-place[aria-pressed="true"] .world-sign { opacity: 1; }
+
+/* En un celular el dibujo ya dice qué lugar es: queda el número. Y el papel se sale un poco por los costados, para que la
+   isla se vea más grande: se corta el aro y nada más. */
+@container (max-width: 640px) {
+  .world-paper { width: min(120cqw, 100cqh * 444 / 338); }
+  .world-sign { padding: 0.25em 0.7em; font-size: 0.82rem; }
+  [data-counted] .world-sign-name { display: none; }
+}
+
+/* ---------- El motor, encima del dibujo ---------- */
+
+/*
+  El motor se abre en un círculo desde el medio de la brújula, y el dibujo se va por donde entra: nunca se ven dos islas. Los
+  dos lados usan la misma medida. Donde el navegador no la sabe animar, uno pasa a ser el otro y listo.
+*/
+@property --world-opens { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.world { --world-x: 50%; --world-y: 50%; }
+.world[data-engine] { --world-opens: 150vmax; }
+.world-canvas canvas { clip-path: circle(var(--world-opens, 0px) at var(--world-x) var(--world-y)); }
+.world[data-engine="arriving"] .world-frame {
+  mask: radial-gradient(circle var(--world-opens, 0px) at 50% 50%, transparent 99%, #000);
+}
+.world[data-engine="on"] .world-canvas canvas { clip-path: none; }
+
+/* El dedo que va de costado gira la isla; el que va para arriba o para abajo sigue deslizando la página. */
+.world-canvas { position: absolute; inset: 0; pointer-events: none; }
+.world-canvas canvas { display: block; width: 100%; height: 100%; pointer-events: auto; touch-action: pan-y; cursor: grab; }
+.world-canvas canvas:active { cursor: grabbing; }
+.world-canvas canvas:focus-visible { outline: 3px solid var(--foco); outline-offset: -6px; }
+
+/* Ya se abrió: el papel deja de existir y los carteles pasan a medirse contra la pantalla. A cada uno lo mueve el
+   motor, y el toque le llega al lienzo, que sabe si fue en el lugar o en una persona. Con el teclado siguen siendo botones. */
+.world[data-engine="on"] :is(.world-frame, .world-paper) { display: contents; container-type: normal; }
+.world[data-engine="on"] .world-signs { z-index: 1; }
+.world[data-engine="on"] .world-signs li { left: 0; top: 0; }
+.world[data-engine="on"] .world-place { width: auto; height: auto; pointer-events: none; }
+.world[data-engine="on"] .world-place:focus-visible { outline-offset: 2px; border-radius: 999px; }
+.world[data-engine="on"] .world-sign { position: static; transform: none; }
+
+/* El resultado de la votación: un cartel al pie de cada columna de faroles. */
+.world-columns { position: absolute; inset: 0; z-index: 1; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.world-columns li {
+  position: absolute; left: 0; top: 0; max-width: 12em; padding: 7px 16px; border-radius: 18px; text-align: center;
+  background: var(--tarjeta); color: var(--tinta); box-shadow: 0 0 0 1px var(--linea), var(--sombra-fina); font: 600 0.95rem/1.25 var(--texto);
+}
+.world-columns b { display: block; font: 800 1.7em/1.05 var(--display); font-variant-numeric: tabular-nums; }
+.world-columns [data-winning] { background: var(--amarillo); color: var(--sobre-color); }
+/* En un celular entran las cinco, una al lado de la otra. */
+@container (max-width: 640px) {
+  .world-columns li { max-width: 18cqw; padding: 4px 6px; border-radius: 12px; font-size: 0.68rem; line-height: 1.1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .world[data-engine="arriving"] { transition: --world-opens 0.7s cubic-bezier(0.55, 0, 0.25, 1); }
+  .flat-viewer { animation: flat-hop 1.6s var(--suave) infinite alternate; }
+  .flat-next { animation: flat-glow 1.4s ease-in-out infinite alternate; }
+  .world .flat-traveller { animation: flat-drift 7s ease-in-out infinite alternate; }
+}
+@keyframes flat-hop { to { transform: translateY(-5px); } }
+@keyframes flat-glow { from { opacity: 0.55; } }
+@keyframes flat-drift { from { transform: translate(-5px, 1px); } to { transform: translate(6px, -2px); } }

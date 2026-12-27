@@ -265,12 +265,14 @@ async function pantalla(nombre, ruta, { tamanos = TAMANOS, esperar = null, despu
   }
 }
 
+/** Lo de los stands está en la hoja, en una ficha cerrada. */
+const RUTA = { esperar: `document.querySelector("#ruta-titulo")`, despues: () => cdp.eval(`document.querySelector("#ruta-titulo").closest("details").open = true`), entera: true };
 // La credencial de Camila: lleva 3 de 4 stands y el de Código Abierto le pregunta si comparte su contacto
 await pantalla("credencial-pregunta", await urlCredencial("camila"), { esperar: `document.querySelector(".ruta-pregunta")` });
 // La de Mateo: completó la ruta, ganó el premio y ya lo canjeó
-await pantalla("credencial-ruta-completa", await urlCredencial("mateo"), { esperar: `document.querySelector(".ruta")`, entera: true });
+await pantalla("credencial-ruta-completa", await urlCredencial("mateo"), RUTA);
 // La de Lucía: completó la ruta y el premio espera en Premios
-await pantalla("credencial-premio-listo", await urlCredencial("lucia"), { esperar: `document.querySelector(".ruta")`, entera: true });
+await pantalla("credencial-premio-listo", await urlCredencial("lucia"), RUTA);
 
 // El panel del auspiciante (con su código)
 await pantalla("panel-auspiciante", `/stand/${codigoDe(acme)}`, { esperar: `document.querySelector(".contacto")`, entera: true });
@@ -278,7 +280,9 @@ await pantalla("panel-auspiciante", `/stand/${codigoDe(acme)}`, { esperar: `docu
 // Entra quien organiza: la clave deja la cookie del panel
 await ir(`${BASE}/admin/${SLUG}?k=${claveOrganizador}`);
 await pantalla("organiza-stands-y-ruta", `/admin/${SLUG}/stands`, { esperar: `document.querySelector(".admin-stand")`, entera: true });
-await pantalla("pantalla-en-vivo", `/vivo/${SLUG}`, { tamanos: [...TAMANOS, [1920, 1080]], esperar: `document.querySelector(".viv-ranking")` });
+const PROYECTADAS = [...TAMANOS, [1920, 1080]];
+await pantalla("pantalla-en-vivo", `/vivo/${SLUG}?vista=cifras`, { tamanos: PROYECTADAS, esperar: `document.querySelector(".viv-ranking")` });
+await pantalla("isla-en-vivo", `/vivo/${SLUG}`, { tamanos: PROYECTADAS, esperar: `document.querySelector(".live-world[data-framed]")` });
 
 // El escáner del stand de Código Abierto, con la cámara de mentira: se abre el puesto con su código, se ve el
 // resumen y se lee la credencial de Hugo (que todavía no pasó por ahí) para ver la visita registrada.

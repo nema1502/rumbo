@@ -1,81 +1,20 @@
-// La confirmación: "Inscripción lista" o "Entrada paga", con el enlace a la credencial. Llega con
-// ?pase=<id>&k=<clave>: sin la clave correcta no se muestra nada. Siempre se puede copiar el enlace.
-// A quien se inscribió con su cuenta le dice además que la encuentra en Mi cuenta.
-import type { Metadata } from "next";
-import { YaTenias } from "@/components/evento/YaTenias.tsx";
-import { notFound } from "next/navigation";
-import "@/components/evento/evento.css";
-import { AlInicio } from "@/components/AlInicio.tsx";
-import { BotonCopiarEnlace } from "@/components/evento/BotonCopiarEnlace.tsx";
-import { DancingMark } from "@/components/marca/DancingMark.tsx";
-import { BotonEnlace, Chip, Pantalla, Tarjeta } from "@/components/ui.tsx";
-import { formatAmount } from "@/i18n/index.ts";
-import { getLang, getT } from "@/i18n/server.ts";
+// Antes, al inscribirse se pasaba por acá. Ahora se va derecho a la credencial: quien guardó este enlace llega a la misma.
+import { notFound, redirect } from "next/navigation";
+import { credentialHref } from "@/server/cuenta.ts";
 import { loadCredential } from "@/server/evento/credencial.ts";
-import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
-import { organizerFromCookies } from "@/server/organizador.ts";
 
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ slug: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
-  const t = await getT();
-  const { pase, k } = await searchParams;
-  const view = typeof pase === "string" ? await loadCredential(pase, k, { chain: false }) : null;
-  if (view && "revoked" in view) return { title: t("cuenta.existente.bajaTitulo"), robots: { index: false } };
-  return { title: view?.paid ? t("evento.listo.tituloPago") : t("evento.listo.tituloGratis"), robots: { index: false } };
-}
-
 export default async function DonePage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { slug } = await params;
   const { pase, k } = await searchParams;
   const passId = typeof pase === "string" ? pase : "";
   const key = typeof k === "string" ? k : "";
-  const view = await loadCredential(passId, key);
+  // Sin la clave correcta no se dice ni que existe. Si la dieron de baja, lo cuenta la credencial.
+  const view = await loadCredential(passId, key, { chain: false });
   if (!view || ("revoked" in view ? view.slug : view.event.slug) !== slug) notFound();
-  if ("revoked" in view) return <YaTenias slug={view.slug} credencial={{ revoked: true }} conCuenta={false} />;
-
-  const lang = await getLang();
-  const t = await getT();
-  const when = formatEventWhen(lang, view.event);
-  const href = `/p/${encodeURIComponent(view.pass.id)}?k=${encodeURIComponent(key)}`;
-  const enMiCuenta = view.pass.account !== null && (await organizerFromCookies())?.publicKey === view.pass.account;
-
-  return (
-    <Pantalla
-      titulo={
-        <>
-          {view.paid ? t("evento.listo.tituloPago") : t("evento.listo.tituloGratis")}
-          <DancingMark dancing={false} size={64} />
-        </>
-      }
-      bajada={enMiCuenta ? t("evento.listo.textoCuenta") : t("evento.listo.texto")}
-      accion={
-        <>
-          <BotonEnlace href={href} grande>
-            {t("evento.listo.ver")}
-          </BotonEnlace>
-          <BotonCopiarEnlace href={href} etiqueta={t("evento.listo.copiar")} listo={t("evento.listo.copiado")} />
-        </>
-      }
-      nota={view.paid ? t("evento.listo.pago", { monto: formatAmount(lang, view.ticketType.priceUsdc) }) : t("evento.credencial.mostra")}
-    >
-      <AlInicio />
-      <Tarjeta>
-        <Chip estado="listo">{view.number !== null ? t("evento.credencial.numero", { n: view.number, total: view.total }) : t("evento.credencial.sinNumero")}</Chip>
-        <h2>{view.event.name}</h2>
-        <p>
-          {when.date}, {when.time}
-        </p>
-        <p>{formatEventWhere(view.event)}</p>
-        <p className="tarjeta-pie">
-          <strong>{view.person.name}</strong>
-          <br />
-          {view.ticketType.name}
-        </p>
-      </Tarjeta>
-    </Pantalla>
-  );
+  redirect(credentialHref(passId, key));
 }

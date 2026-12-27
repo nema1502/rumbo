@@ -9,6 +9,7 @@
 import { translate, type Lang } from "../../i18n/index.ts";
 import { isPublicKind } from "../../lib/credential-kinds.ts";
 import { formatStationCode } from "../../lib/station-code.ts";
+import { isTimeZone } from "../../lib/zona.ts";
 import { chapterSummary } from "../embajadores.ts";
 import { baseUrl } from "../env.ts";
 import { ticketIncludes } from "../evento/incluye.ts";
@@ -17,7 +18,7 @@ import { RESEND_BATCH_SIZE, resendCredentialLinks } from "../evento/recordatorio
 import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { buildEventReportData } from "../informe.ts";
 import { createGate, verifyCreateKey } from "../kit/acceso.ts";
-import { readDraft } from "../kit/borrador.ts";
+import { benefitsInUse, draftStations, readDraft } from "../kit/borrador.ts";
 import { findEventBySlug } from "../kit/direccion.ts";
 import {
   BATCH_SIZE,
@@ -48,7 +49,6 @@ import {
   TemplateInputError,
   benefitDef,
   createEventFromTemplate,
-  getTemplate,
   slotName,
   templateStations,
   type TemplateError,
@@ -63,6 +63,7 @@ import { getEventStandsReport, getStand, getStandReport } from "../stands.ts";
 import { readDeployInfo } from "../stellar.ts";
 import { solanaEnabled } from "../solana/index.ts";
 import { getRaffleList } from "../vivo.ts";
+import { openBooths } from "../world/after-publish.ts";
 
 // ---------- El contexto y los errores ----------
 
@@ -155,8 +156,9 @@ async function describeDraft(ctx: McpContext, event: EventRecord, lang: Lang) {
       priceUsdc: s.slot === "attendeePaid" ? s.price : 0,
       benefits: s.benefits.map(name),
     })),
-    benefits: draft.benefits.map((b) => ({ key: b.key, name: b.name, place: b.place, stock: b.stock, perCredential: b.perCredential })),
-    stations: templateStations(draft.template, lang, draft.raffle),
+    // Sin lo que se podría sumar y nadie recibe, como el desayuno de un meetup: el agente lo contaría como puesto.
+    benefits: benefitsInUse(draft).map((b) => ({ key: b.key, name: b.name, place: b.place, stock: b.stock, perCredential: b.perCredential })),
+    stations: draftStations(draft, lang),
   };
 }
 
@@ -221,15 +223,6 @@ const FIELD_MESSAGES: Record<TemplateError, string> = {
   date: "starts_at must look like 2026-11-28T09:00 (the event's local time).",
   capacity: `capacity must be a whole number between 1 and ${MAX_CAPACITY}.`,
 };
-
-function isTimeZone(name: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: name });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export async function createEventDraft(ctx: McpContext, args: CreateDraftArgs) {
   const lang = args.lang ?? ctx.lang;
@@ -318,6 +311,7 @@ export async function publishDraft(ctx: McpContext, args: EventArgs) {
     throw new McpToolError("publish_failed", `${PUBLISH_MESSAGES[result.reason]}${result.detail ? `: ${result.detail}` : ""}. The event is still a draft; the contracts already created are kept for the next attempt.`);
   }
   const published = (await ctx.repo.getEventById(event.id)) ?? event;
+  await openBooths(published, ctx.lang);
   return {
     ok: true,
     alreadyPublished: false,
@@ -358,10 +352,7 @@ export async function getEvent(ctx: McpContext, args: EventArgs & { lang?: Lang 
         benefits: ticketIncludes(await ctx.repo.listTicketTypeBenefits(t.id)).map((b) => ({ id: b.id, name: b.name, kind: b.kind })),
       })),
   );
-  const spec = getTemplate(event.template);
-  const stations = spec
-    ? templateStations(spec, lang)
-    : [{ name: translate(lang, "kit.puesto.puerta"), place: null as string | null }, ...benefits.map((b) => ({ name: b.name, place: b.station }))];
+  const stations = [{ name: translate(lang, "kit.puesto.puerta"), place: null as string | null }, ...benefits.map((b) => ({ name: b.name, place: b.station }))];
   return {
     event: eventSummary(event),
     tickets,

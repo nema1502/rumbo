@@ -1,7 +1,7 @@
 // Las votaciones guardadas (tabla ballots, 030-votacion.sql). Solo lo que escribió quien organiza y en qué contrato
 // se vota: quién se anotó y qué se votó no pasa nunca por la base.
 import { randomUUID } from "node:crypto";
-import { getDb, jsonParam, readJson, type Row } from "../base/index.ts";
+import { getDb, jsonParam, marks, readJson, type Row } from "../base/index.ts";
 
 export interface Ballot {
   id: string;
@@ -48,6 +48,12 @@ export async function ballotsReady(): Promise<boolean> {
 export async function listBallots(eventId: string): Promise<Ballot[]> {
   if (!(await ballotsReady())) return [];
   return (await getDb().all("SELECT * FROM ballots WHERE event_id = ? ORDER BY created_at DESC, id", [eventId])).map(rowToBallot);
+}
+
+/** De estos eventos, cuáles tienen alguna votación, abierta o cerrada. */
+export async function eventsWithBallot(eventIds: readonly string[]): Promise<Set<string>> {
+  if (eventIds.length === 0 || !(await ballotsReady())) return new Set();
+  return new Set((await getDb().all(`SELECT DISTINCT event_id FROM ballots WHERE event_id IN (${marks(eventIds)})`, eventIds)).map((row) => String(row.event_id)));
 }
 
 /** Por su id o por la dirección de su contrato, que es como la pide el celular de quien vota (src/lib/voto/pedidos.ts). */

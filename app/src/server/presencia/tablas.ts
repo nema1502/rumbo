@@ -4,7 +4,7 @@
 // Lo que se guarda de la puerta de dos firmas y del pozo de quien auspicia (032-puerta-y-pozo.sql). Lo que decide si
 // un evento tiene puerta es su fila en event_gates, y si un contrato pasa por ella, la suya en gate_passes. Sin esas
 // filas, sin las tablas o en Solana, todas las lecturas de acá contestan "no hay" y la app sigue como siempre.
-import { getDb, jsonParam, readJson, type Row } from "../base/index.ts";
+import { getDb, jsonParam, marks, readJson, type Row } from "../base/index.ts";
 import { getEnv } from "../env.ts";
 import { newScannerKeys, newScannerKeysFrom } from "../limites.ts";
 import { solanaEnabled } from "../solana/index.ts";
@@ -83,6 +83,18 @@ export async function getEventGate(eventId: string): Promise<EventGate | null> {
   return { eventId, contractId: text(row.contract_id), poolContract: text(row.pool_contract), closesAt: text(row.closes_at), autoAuthorize: Boolean(row.auto_authorize) };
 }
 
+/** De estos eventos, cuáles eligieron la puerta. */
+export async function eventsWithGate(eventIds: readonly string[]): Promise<Set<string>> {
+  if (eventIds.length === 0 || !(await tablesReady())) return new Set();
+  return new Set((await getDb().all(`SELECT event_id FROM event_gates WHERE event_id IN (${marks(eventIds)})`, eventIds)).map((row) => String(row.event_id)));
+}
+
+/** Los eventos de muestra de este servidor: los que autorizan solos a cualquier celular. */
+export async function sampleEventIds(): Promise<string[]> {
+  if (!(await tablesReady())) return [];
+  return (await getDb().all("SELECT event_id FROM event_gates WHERE auto_authorize = ?", [true])).map((row) => String(row.event_id));
+}
+
 /** Quien organiza elige la puerta, antes de publicar. `autoAuthorize`, solo desde el guion que crea el evento de muestra. */
 export async function chooseGate(eventId: string, { autoAuthorize = false }: { autoAuthorize?: boolean } = {}): Promise<void> {
   if (!(await tablesReady())) throw new Error("Falta correr la migración 032 para elegir la puerta");
@@ -92,6 +104,14 @@ export async function chooseGate(eventId: string, { autoAuthorize = false }: { a
 /** Se arrepiente. Con el contrato creado ya no hace nada, y devuelve false. */
 export async function unchooseGate(eventId: string): Promise<boolean> {
   return (await tablesReady()) && (await getDb().run("DELETE FROM event_gates WHERE event_id = ? AND contract_id IS NULL", [eventId])) > 0;
+}
+
+/** La puerta de un borrador vuelve a quedar elegida y sin crear. Las credenciales que pasaban por ella se sueltan aparte. */
+export async function forgetGateContract(eventId: string): Promise<void> {
+  await getDb().transaction(async (tx) => {
+    await tx.run("DELETE FROM gate_passes WHERE event_id = ?", [eventId]);
+    await tx.run("UPDATE event_gates SET contract_id = NULL, pool_contract = NULL, closes_at = NULL WHERE event_id = ?", [eventId]);
+  });
 }
 
 export async function setGateContract(eventId: string, gate: { contractId: string; poolContract: string; closesAt: string }): Promise<void> {
@@ -327,11 +347,14 @@ export async function hasReading(eventId: string, passId: string): Promise<boole
   return (await getDb().one("SELECT 1 AS yes FROM presences WHERE event_id = ? AND pass_id = ?", [eventId, passId])) !== null;
 }
 
-/** Las que se pueden mandar: esperan, y su celular ya está autorizado (o lo estuvo: lo leído antes de retirarlo vale). */
-export async function listReadyPresences(eventId: string): Promise<ReadyPresence[]> {
+/**
+ * Las que se pueden mandar: esperan, y su celular ya está autorizado (o lo estuvo: lo leído antes de retirarlo vale). Con
+ * `anyScanner`, también las de un celular que todavía espera: en el evento de muestra se autoriza solo.
+ */
+export async function listReadyPresences(eventId: string, { anyScanner = false } = {}): Promise<ReadyPresence[]> {
   const rows = await getDb().all(
     `SELECT r.*, k.valid_until FROM presences r JOIN scanner_keys k ON k.event_id = r.event_id AND k.public_key = r.scanner_key
-     WHERE r.event_id = ? AND r.status = 'waiting' AND k.valid_from IS NOT NULL ORDER BY r.created_at, r.client_id`,
+     WHERE r.event_id = ? AND r.status = 'waiting' ${anyScanner ? "" : "AND k.valid_from IS NOT NULL "}ORDER BY r.created_at, r.client_id`,
     [eventId],
   );
   return rows.map((row) => ({ clientId: String(row.client_id), passId: String(row.pass_id), scannerKey: String(row.scanner_key), reading: readJson<SignedReading>(row.reading_json), validUntil: text(row.valid_until) }));

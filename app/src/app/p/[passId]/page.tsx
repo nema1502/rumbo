@@ -1,30 +1,42 @@
-// La credencial: el evento, el nombre, "Credencial N de M", el estado, el QR grande y lo que le toca a
-// la persona. Se abre con el enlace personal (/p/<pase>?k=<clave>).
+// La credencial. Se abre con el enlace personal (/p/<pase>?k=<clave>). Primero la escena, con el QR; y al deslizar, la votación y una
+// hoja con lo demás: el camino por la isla, lo que le toca, los stands, el equipo, guardarla, imprimirla y comprobarla. En el evento de
+// muestra no va el camino: ahí la guía es el aro, con una luz por paso.
 import type { Metadata } from "next";
-import { YaTenias } from "@/components/evento/YaTenias.tsx";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import "@/components/evento/evento.css";
-import "@/components/evento/credencial.css";
-import { CredencialGuardar } from "@/components/evento/CredencialGuardar.tsx";
-import { Credencial } from "@/components/evento/Credencial.tsx";
-import { Comprobar } from "@/components/Comprobar.tsx";
-import { RutaCredencial } from "@/components/stands/RutaCredencial.tsx";
 import "@/components/stands/stands.css";
-import { getLang, getT } from "@/i18n/server.ts";
-import { QrRotante } from "@/components/evento/QrRotante.tsx";
-import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
-import { GuiaMuestra } from "@/components/evento/GuiaMuestra.tsx";
+import { AlreadyIn } from "@/components/entry/AlreadyIn.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
+import { BotonCopiarEnlace } from "@/components/evento/BotonCopiarEnlace.tsx";
+import { Credencial } from "@/components/evento/Credencial.tsx";
+import { CredencialGuardar } from "@/components/evento/CredencialGuardar.tsx";
+import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
 import { InsigniaLinkedIn } from "@/components/evento/InsigniaLinkedIn.tsx";
+import { CopyCode } from "@/components/pass/CopyCode.tsx";
+import { Fold } from "@/components/pass/Fold.tsx";
+import { MyThings } from "@/components/pass/MyThings.tsx";
+import { PassSheet } from "@/components/pass/PassSheet.tsx";
+import { PassStub } from "@/components/pass/PassStub.tsx";
+import { ToolFace } from "@/components/pass/ToolFace.tsx";
+import { RutaCredencial } from "@/components/stands/RutaCredencial.tsx";
 import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
+import { PassPath } from "@/components/world/path/PassPath.tsx";
+import { getLang, getT } from "@/i18n/server.ts";
+import { LIGHT_COOKIE, isNightCookie } from "@/lib/luz-credencial.ts";
+import { credentialHref } from "@/server/cuenta.ts";
 import { eventAllies } from "@/server/evento/aliados.ts";
+import { passPath } from "@/server/evento/camino.ts";
+import { loadCredential, shownPass } from "@/server/evento/credencial.ts";
 import { passTeamState, type PassTeamState } from "@/server/evento/equipo.ts";
-import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
-import { getRepo } from "@/server/repo.ts";
-import { loadCredential } from "@/server/evento/credencial.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
+import { eventPlace } from "@/server/evento/lugar.tsx";
+import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
+import { organizerFromCookies } from "@/server/organizador.ts";
 import { sampleGuide } from "@/server/presencia/muestra.ts";
+import { getRepo } from "@/server/repo.ts";
 import { getPassRoute } from "@/server/stands.ts";
+import { Icon } from "@/world/icons.tsx";
+import { defaultLook } from "@/world/templates.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -43,68 +55,84 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const key = typeof k === "string" ? k : "";
   const view = await loadCredential(passId, key);
   if (!view) notFound();
-  if ("revoked" in view) return <YaTenias slug={view.slug} credencial={{ revoked: true }} conCuenta={false} />;
+  if ("revoked" in view) return <RevokedPass slug={view.slug} />;
 
   const lang = await getLang();
   const t = await getT();
-  const when = formatEventWhen(lang, view.event);
-  const detalle = `${when.date}, ${when.time}. ${formatEventWhere(view.event)}.`;
-  const download = `/api/pase/${encodeURIComponent(view.pass.id)}/svg?k=${encodeURIComponent(key)}&lang=${lang}`;
+  const { event, live, pass, person, ticketType } = view;
+  const enMiCuenta = pass.account !== null && (await organizerFromCookies())?.publicKey === pass.account;
+  const when = formatEventWhen(lang, event);
+  const where = formatEventWhere(event);
+  const detalle = `${when.date}, ${when.time}. ${where}.`;
+  const download = `/api/pase/${encodeURIComponent(pass.id)}/svg?k=${encodeURIComponent(key)}&lang=${lang}`;
   // La ruta de stands, si el evento tiene stands: la credencial recibe ahí la pregunta de permiso de cada uno.
-  const route = await getPassRoute(view.pass.id);
+  const route = await getPassRoute(pass.id);
   // Solo en el evento de muestra: el recorrido por los dos lados, que se tilda solo.
   const guide = view.live.gate ? await sampleGuide(view) : null;
-  // El equipo de la hackatón, si el evento lo trae. Si algo falla al leerlo, la credencial sale igual, sin la tarjeta.
-  const allies = eventAllies(view.event);
+  // El equipo de la hackatón, si el evento lo trae. Si algo falla al leerlo, la credencial sale igual, sin la ficha.
+  const allies = eventAllies(event);
   let team: PassTeamState | null = null;
   try {
-    team = await passTeamState(getRepo(), view.event, view.pass);
+    team = await passTeamState(getRepo(), event, pass);
   } catch (error) {
     console.warn("[equipo] No se pudo leer el equipo de la credencial:", error instanceof Error ? error.message : error);
   }
+  view.path = await passPath(event, route, team);
+  const look = view.path?.look ?? defaultLook(null);
+  const shown = shownPass(view);
+  // Si la puerta la leyó con la página cerrada, se abre como quedó, de noche, y amanece ahí.
+  const deNoche = view.checkedIn && isNightCookie((await cookies()).get(LIGHT_COOKIE)?.value);
 
   return (
-    <section className="pantalla credencial-pantalla">
-      <div className="pantalla-cuerpo">
-        <VotacionesCredencial eventId={view.event.id} passId={view.pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})}>
-          <Credencial view={view} evento={view.event.name} detalle={detalle} t={t} qr={<QrRotante grant={view.live} accessKey={key} />} accessKey={key} {...(guide ? { guide, guia: <GuiaMuestra eventId={view.event.id} name={view.person.name} grant={view.live} accessKey={key} /> } : {})}>
-            <p className="apagado chico credencial-ayuda">{t("evento.credencial.mostra")}</p>
-            <CredencialGuardar
-              clave={key}
-              copia={{
-                lang, evento: view.event.name, detalle, live: view.live,
-                view: {
-                  pass: { id: view.pass.id }, person: { name: view.person.name }, ticketType: { name: view.ticketType.name },
-                  kind: view.kind, number: view.number, total: view.total, paid: view.paid, checkedIn: view.checkedIn, benefits: view.benefits,
-                },
-              }}
-            />
-          </Credencial>
-        </VotacionesCredencial>
-        {allies && <AliadosEvento grupos={allies} etiqueta={t("evento.aliados.titulo")} />}
-        {route && <RutaCredencial passId={view.pass.id} accessKey={key} initial={route} />}
-        {team?.allowed && <EquipoCredencial passId={view.pass.id} accessKey={key} initial={team} />}
+    <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} {...(guide ? { guide } : {})}>
+      <VotacionesCredencial eventId={event.id} passId={pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})} />
+      <PassSheet look={look}>
+        {view.path && !guide && <PassPath {...view.path} />}
+        <MyThings look={look} />
+        <PassStub when={detalle} ticket={ticketType.name} number={view.number} total={view.total} team={view.team} diet={pass.diet} />
+        {route && <RutaCredencial passId={pass.id} accessKey={key} initial={route} />}
+        {team?.allowed && <EquipoCredencial passId={pass.id} accessKey={key} initial={team} />}
         {allies && (
           <InsigniaLinkedIn
-            passId={view.pass.id}
+            passId={pass.id}
             accessKey={key}
-            evento={view.event.name}
+            evento={event.name}
             fecha={when.date}
-            lugar={formatEventWhere(view.event)}
-            persona={view.person.name}
-            tipo={view.ticketType.name}
-            logos={allies.flatMap((g) => g.logos)}
+            lugar={where}
+            persona={person.name}
+            tipo={ticketType.name}
+            logos={allies.flatMap((group) => group.logos)}
             conEquipos={Boolean(team?.allowed)}
           />
         )}
-        {view.pass.txHash && <Comprobar t={t} texto={t("comprobar.credencial")} enlaces={[{ url: explorerUrl(reportNetwork(), "tx", view.pass.txHash), etiqueta: t("comprobar.abrirInscripcion") }]} />}
-      </div>
-      <div className="pantalla-accion">
-        <a className="boton boton-primario boton-grande" href={download} download={`credencial-${view.pass.id}.svg`}>
-          {t("evento.credencial.descargar")}
-        </a>
-        <p className="nota">{t("evento.credencial.imprimir")}</p>
-      </div>
-    </section>
+        <div className="tools">
+          <CredencialGuardar clave={key} copia={{ lang, evento: event.name, detalle, live, view: shown }} />
+          <a className="tool" href={download} download={`credencial-${pass.id}.svg`} title={t("evento.credencial.descargar")}>
+            <ToolFace icon={<Icon name="paper" />}>{t("pase.hoja.imprimir")}</ToolFace>
+          </a>
+          <CopyCode />
+        </div>
+        <div>
+          <p>{t(enMiCuenta ? "evento.listo.textoCuenta" : "evento.listo.texto")}</p>
+          <BotonCopiarEnlace href={credentialHref(pass.id, key)} etiqueta={t("evento.listo.copiar")} listo={t("evento.listo.copiado")} />
+        </div>
+        {pass.txHash && (
+          <Fold icon="check" title={t("pase.hoja.comprobar")} titleId="comprobar">
+            <p>{t("comprobar.credencial")}</p>
+            <a className="enlace" href={explorerUrl(reportNetwork(), "tx", pass.txHash)} target="_blank" rel="noopener noreferrer">
+              {t("comprobar.abrirInscripcion")}
+            </a>
+          </Fold>
+        )}
+        {allies && <AliadosEvento grupos={allies} etiqueta={t("evento.aliados.titulo")} />}
+      </PassSheet>
+    </Credencial>
   );
+}
+
+/** El enlace es bueno, pero quien organiza dio de baja esa credencial: se dice, delante de la isla del evento y sin el QR. */
+async function RevokedPass({ slug }: { slug: string }) {
+  const event = await getRepo().getEventBySlug(slug);
+  if (!event) notFound();
+  return <AlreadyIn {...(await eventPlace(event))} event={event.name} name="" pass={{ revoked: true }} hasAccounts={false} back={`/e/${encodeURIComponent(slug)}`} />;
 }

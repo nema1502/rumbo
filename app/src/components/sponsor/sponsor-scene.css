@@ -1,0 +1,34 @@
+/* Las dos escenas de quien auspicia: la gente que se pagó (PoolScene.tsx) y el informe (ReportScene.tsx). Arriba el número, en el cielo;
+   abajo, sobre el aro, lo que ese número quiere decir. */
+
+/* El número se achica con cada cifra para que lo que cuenta entre siempre al lado, y nunca abajo, donde está el dibujo. */
+.sponsor-scene .big { --big: min(11.5rem, 42svh - 170px, (100vw - 156px) / (var(--big-digits) * 0.52)); padding-top: 14px; }
+.sponsor-scene .big-line { flex-wrap: nowrap; }
+.sponsor-scene .big-label { max-width: 4.4em; }
+
+/* Un monto y su moneda (Usdc.tsx) */
+.usdc { white-space: nowrap; }
+.usdc small { font: 700 max(0.32em, 0.82rem)/1 var(--texto); letter-spacing: 0; }
+
+.sponsor-floor { --ground-top: 4px; position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+
+.truth { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; }
+.sponsor-scene .scene-note { text-align: left; text-shadow: none; text-wrap: balance; }
+.truth-check { flex: none; min-height: 44px; padding: 10px 0; font-weight: 700; color: var(--tinta); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+/* En una computadora: el número y el botón a la izquierda, en el cielo; lo demás a la derecha, parado en el aro. */
+@media screen and (min-width: 900px) {
+  .scene.sponsor-scene {
+    display: grid; grid-template-columns: minmax(0, 1fr) min(560px, 46vw); grid-template-rows: auto 1fr auto auto; column-gap: 72px;
+    padding-inline: max(48px, 50vw - 600px);
+  }
+  .sponsor-scene .scene-bar { padding-left: max(48px, 50vw - 600px); padding-right: max(48px, 50vw - 600px); }
+  .sponsor-scene .scene-stage { display: contents; }
+  .sponsor-scene .big { --big: min(21rem, 52svh, 28vw / (var(--big-digits) * 0.52)); grid-area: 1 / 1; padding-top: 13vh; }
+  .sponsor-scene .big-line { flex-wrap: wrap; gap: 14px; }
+  .sponsor-scene .big-label { flex-basis: 100%; max-width: none; font-size: 2.2rem; }
+  .sponsor-floor { --ground: 1120px; --ground-top: max(76px, 12svh); grid-area: 1 / 2 / 5; padding: max(110px, 16svh) 0 34px; }
+  .truth { grid-area: 3 / 1; width: min(320px, 100%); }
+  .sponsor-scene .scene-note { font-size: 1.05rem; }
+  .sponsor-scene .scene-action { grid-area: 4 / 1; width: min(320px, 100%); margin: 0; padding: 14px 0 34px; }
+}

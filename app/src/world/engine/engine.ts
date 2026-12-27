@@ -1,0 +1,316 @@
+// El motor de una isla en pantalla: junta la isla con la cámara, las manos de quien mira y el reloj. Lo que se le puede
+// pedir y lo que avisa está contado en index.ts.
+import type { OptionalPlaceId, PlaceId, PlaceOptions, Rect, Sight, WorldLook, WorldNews, WorldState } from "../types.ts";
+import { Builder } from "./builder.ts";
+import { IslandStage } from "./day-stage.ts";
+import { MAX_FIGURES } from "./day/cast.ts";
+import { Day } from "./day/day.ts";
+import type { WorldEngine, WorldEvent, WorldSetup } from "./index.ts";
+import { Island } from "./island.ts";
+import { signFontReady } from "./kit/board.ts";
+import { dressFor, Logos } from "./kit/dress.ts";
+import { angleOf } from "./kit/math.ts";
+import type { WorldTheme } from "./themes/theme.ts";
+import { CameraRig } from "./view/camera.ts";
+import { momentAt, roughMomentAt } from "./view/daylight.ts";
+import { Director } from "./view/director.ts";
+import { Labels } from "./view/labels.ts";
+import { QualityWatch } from "./view/quality.ts";
+import { Screen } from "./view/screen.ts";
+import { Touch } from "./view/touch.ts";
+
+/** Un cuadro más largo que esto cuenta como si durara esto: con pasos más grandes, los resortes se descontrolan. */
+const MAX_STEP = 0.05;
+/** Lo que se adelanta el reloj para que todo quede en su lugar: cinco segundos, más de lo que tarda cualquier caída. */
+const SETTLE_STEPS = 100;
+
+export class Engine implements WorldEngine {
+  private readonly emit: (event: WorldEvent) => void;
+  private readonly building: boolean;
+  private readonly island: Island;
+  private readonly stage: IslandStage;
+  private readonly builder: Builder;
+  private readonly rig = new CameraRig();
+  private readonly director: Director;
+  private readonly screen: Screen;
+  private readonly touch: Touch;
+  private readonly labels = new Labels();
+  private readonly watch: QualityWatch;
+  private readonly logos = new Logos(() => this.repaintCloth());
+  private worn: { name: string; look: WorldLook };
+  private day: Day | null = null;
+  private opened = false;
+  private closed = false;
+  /** El reloj de los vaivenes. */
+  private time = 0;
+  private frames = 0;
+  /** Con todo quieto: el cuadro que se pidió, y si hace falta adelantar el reloj antes de dibujarlo. */
+  private refreshing = 0;
+  private unsettled = false;
+
+  constructor(canvas: HTMLCanvasElement, theme: WorldTheme, setup: WorldSetup, emit: (event: WorldEvent) => void) {
+    this.emit = emit;
+    this.building = setup.mode === "build";
+    this.worn = { name: setup.name, look: setup.look };
+    this.island = new Island(theme, this.momentAt(setup.hour), (id) => this.landed(id));
+    this.island.still = setup.still;
+    this.builder = new Builder(this.island, setup.offering);
+    this.director = new Director(this.rig, setup.mode, (place) => emit({ kind: "closeUp", place }));
+    this.stage = new IslandStage(this.island, {
+      onResults: (plan) => {
+        this.director.showResults(plan !== null);
+        emit({ kind: "results", options: plan?.options ?? null });
+      },
+      viewTurn: () => this.rig.turn,
+    });
+    this.screen = new Screen(canvas, (elapsed) => this.frame(elapsed), () => this.giveUp());
+    this.touch = new Touch(canvas, this.island, this.rig, {
+      onPlace: (id) => this.touchedPlace(id),
+      onGround: () => this.touchedGround(),
+      onHover: (id) => emit({ kind: "hover", id }),
+      onCamera: () => this.refresh(false),
+    });
+    // En un celular se empieza un escalón más abajo: subir después se notaría.
+    const phone = matchMedia("(pointer: coarse)").matches && this.screen.size.width < 900;
+    this.watch = new QualityWatch(phone ? 1 : 0);
+    this.furnish(setup);
+    void signFontReady().then(() => this.repaintCloth());
+  }
+
+  /** Prepara la placa y dibuja el primer cuadro. */
+  async start(): Promise<void> {
+    this.applyQuality();
+    this.resize();
+    this.rig.step(0, false);
+    await this.screen.warmUp(this.island.scene, this.rig.camera);
+    if (this.closed) return;
+    this.draw();
+    if (!this.island.still) this.screen.start();
+  }
+
+  // ---------- Lo que se le pide ----------
+
+  setPlaces(places: readonly OptionalPlaceId[]): void {
+    this.builder.setPlaces(places);
+    // Con el día en marcha, la gente tiene que saber dónde ya no se puede parar.
+    if (this.day) this.stage.survey();
+    this.refresh();
+  }
+
+  setOptions(options: PlaceOptions): void {
+    this.island.arrange(options);
+    this.refresh();
+  }
+
+  dress(name: string, look: WorldLook): void {
+    this.worn = { name, look };
+    this.repaintCloth();
+  }
+
+  setCity(city: string): void {
+    this.island.horizon.show(city);
+    this.refresh();
+  }
+
+  setCapacity(capacity: number): void {
+    if (!this.building) return;
+    this.island.rim.fill(Math.min(capacity, MAX_FIGURES), this.opened);
+    this.refresh();
+  }
+
+  setHour(hour: number): void {
+    this.island.lighting.set(this.momentAt(hour));
+    this.refresh();
+  }
+
+  open(): void {
+    // En vivo ya abrió: la puerta y el puente están puestos desde el primer cuadro.
+    if (this.opened || !this.building) return;
+    this.opened = true;
+    this.builder.open();
+    this.rig.shake(0.5);
+    this.director.open();
+    this.refresh();
+  }
+
+  receive(state: WorldState): void {
+    if (this.day) {
+      this.day.receive(state);
+    } else {
+      this.stage.survey();
+      this.day = new Day(this.stage, state, {
+        onNews: (news) => this.tell(news),
+        onShown: (shown) => this.emit({ kind: "shown", state: shown }),
+      });
+    }
+    this.refresh();
+  }
+
+  select(sight: Sight | null): void {
+    this.director.select(sight);
+    // La bandera está plantada en el rumbo de la marca, y la fuente en el centro: la aguja queda como en el logo.
+    const isAside = sight !== null && sight !== "flag" && sight !== "fountain";
+    this.island.compass.point(isAside ? angleOf(this.island.site(sight).point) : null);
+    this.refresh();
+  }
+
+  setFrame(frame: Rect | null): void {
+    this.director.setFree(frame);
+    this.refresh();
+  }
+
+  setPanels(panels: readonly Rect[]): void {
+    this.labels.setPanels(panels);
+    this.refresh(false);
+  }
+
+  celebrate(): void {
+    this.stage.party();
+    this.refresh();
+  }
+
+  pin(target: PlaceId | number, element: HTMLElement | null): void {
+    const { island, rig, labels } = this;
+    if (typeof target === "number") {
+      labels.pin(`column-${target}`, element, () => ({ ...rig.project(island.lanterns.columnFoot(target)), visible: true }), true);
+    } else {
+      labels.pin(target, element, () => ({ ...rig.project(island.topOf(target)), visible: island.isShown(target) }));
+    }
+    this.refresh();
+  }
+
+  setStill(still: boolean): void {
+    if (still === this.island.still) return;
+    this.island.still = still;
+    if (still) this.screen.stop();
+    else this.screen.start();
+    this.refresh();
+  }
+
+  resize(): void {
+    this.screen.fit();
+    const { width, height } = this.screen.size;
+    this.director.resize(width, height);
+    this.island.bubbles.scale = this.director.isNarrow ? 1.35 : 1.1;
+    this.refresh();
+  }
+
+  close(): void {
+    this.closed = true;
+    cancelAnimationFrame(this.refreshing);
+    this.touch.stop();
+    this.island.timeline.clear();
+    this.island.dispose();
+    this.screen.close(this.island.scene);
+  }
+
+  // ---------- El reloj ----------
+
+  private frame(elapsed: number): void {
+    this.advance(Math.min(MAX_STEP, elapsed), elapsed);
+    this.draw();
+    const verdict = this.watch.sample(elapsed);
+    if (verdict === "lower") this.applyQuality();
+    if (verdict === "giveUp") this.giveUp();
+  }
+
+  private advance(dt: number, elapsed: number): void {
+    const { still, lighting } = this.island;
+    if (!still) this.time += dt;
+    this.day?.step(dt, elapsed);
+    this.island.step({ dt, time: this.time, night: lighting.night, still }, this.rig.viewpoint);
+    this.director.step(dt, still, (id) => this.island.site(id).placed);
+    this.rig.step(dt, still);
+  }
+
+  private draw(): void {
+    this.frames++;
+    this.island.upload(this.time, this.island.still || this.frames % this.watch.quality.terrainEvery === 0);
+    this.labels.step(this.island.still);
+    this.screen.render(this.island.scene, this.rig.camera);
+  }
+
+  /** Adelanta el reloj sin dibujar, hasta que lo que caía, crecía o giraba quede en su lugar. */
+  private settle(): void {
+    for (let i = 0; i < SETTLE_STEPS; i++) this.advance(MAX_STEP, MAX_STEP);
+  }
+
+  /** Con todo quieto el reloj no corre: los cambios se juntan y se dibujan una sola vez, ya terminados. */
+  private refresh(changed = true): void {
+    if (!this.island.still || this.closed) return;
+    this.unsettled ||= changed;
+    if (this.refreshing !== 0) return;
+    this.refreshing = requestAnimationFrame(() => {
+      this.refreshing = 0;
+      if (this.unsettled) this.settle();
+      this.unsettled = false;
+      this.rig.step(0, true);
+      this.draw();
+    });
+  }
+
+  private applyQuality(): void {
+    const { quality } = this.watch;
+    this.screen.setQuality(quality);
+    this.island.lighting.setShadowSize(quality.shadowSize);
+  }
+
+  private giveUp(): void {
+    this.screen.stop();
+    this.emit({ kind: "gaveUp" });
+  }
+
+  // ---------- Por dentro ----------
+
+  private touchedPlace(id: PlaceId): void {
+    // En la pared nadie elige nada: tocar un lugar es mirarlo de cerca un rato.
+    if (!this.building) this.director.visit(id);
+    this.emit({ kind: "place", id });
+    this.refresh();
+  }
+
+  private touchedGround(): void {
+    if (!this.building) this.director.leave();
+    this.emit({ kind: "ground" });
+    this.refresh();
+  }
+
+  /** Lo que pasó y ya se vio. Al premio se lo mira de cerca: pasa una sola vez. */
+  private tell(news: WorldNews): void {
+    if (news.kind === "raffleWinner") this.director.visit("raffle");
+    this.emit({ kind: "news", news });
+  }
+
+  /** Lo del principio: en el primer cuadro ya está cada cosa en su lugar. Lo que se sume después, cae. */
+  private furnish(setup: WorldSetup): void {
+    this.setOptions(setup.options);
+    this.repaintCloth();
+    this.setCity(setup.city);
+    this.setCapacity(setup.capacity);
+    this.setPlaces(setup.places);
+    if (!this.building) {
+      this.island.places.gate.open(true);
+      this.island.bridge.lay(true);
+    }
+    if (setup.open) this.open();
+    this.settle();
+    if (setup.state) this.receive(setup.state);
+  }
+
+  /** El nombre, el color y la bandera: cuando cambian, y otra vez cuando llegan la tipografía o el logo. */
+  private repaintCloth(): void {
+    if (this.closed) return;
+    const { name, look } = this.worn;
+    this.island.dress(dressFor(name, look, this.logos.get(look.logoUrl)));
+    this.refresh();
+  }
+
+  private momentAt(hour: number): number {
+    return this.building ? roughMomentAt(hour) : momentAt(hour);
+  }
+
+  private landed(id: PlaceId): void {
+    this.rig.shake(0.55);
+    if (this.building) this.builder.landed(id);
+  }
+}

@@ -263,7 +263,6 @@ The app's log is in app/${logFile}. Ctrl+C stops everything.`);
   const next = [
     `/e/${SLUG}/inscripcion?entrada=${tickets[0].id}&lang=en`,
     `/api/evento/${SLUG}/inscripcion`,
-    `/e/${SLUG}/listo?lang=en`,
     "/p/none?lang=en",
     "/api/pase/none",
     "/api/scan/open",

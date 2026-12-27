@@ -1,14 +1,14 @@
 "use client";
 // Copia un texto al portapapeles y lo dice durante un momento.
-import { useEffect, useRef, useState, type ComponentPropsWithoutRef } from "react";
+import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Boton } from "@/components/ui.tsx";
 
 interface BotonCopiarProps extends Omit<ComponentPropsWithoutRef<"button">, "onClick" | "children"> {
   /** Lo que se copia: el texto, o una función que lo arma al tocar (el QR vigente, un enlace con el origen de la página). */
   texto: string | (() => string);
-  etiqueta: string;
+  etiqueta: ReactNode;
   /** Lo que dice el botón apenas copió. */
-  listo: string;
+  listo: ReactNode;
   /** Cuánto dura la marca de copiado, en milisegundos. */
   duracionMs?: number;
   /** Por defecto es un botón chico (el del panel). Con false, del tamaño de los demás. */
