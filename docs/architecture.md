@@ -28,25 +28,21 @@ flowchart LR
   A["Attendee's phone<br/>pass with a rotating QR"]
   V["Volunteer's phone<br/>scanner, local queue"]
   O["Organizer<br/>panel and report"]
-  subgraph App["Next.js server"]
-    API["Routes and server actions"]
-    K["Keys: sponsor, door,<br/>test USDC issuer"]
+  subgraph App["Rumbo server (Next.js)"]
+    API["Routes and server actions<br/>keys: sponsor, door, test USDC issuer"]
+    DB[("Database<br/>names, emails,<br/>mirror of the chain")]
+    API <--> DB
   end
-  DB[("Database<br/>names, emails,<br/>mirror of the chain")]
   subgraph Stellar["Stellar testnet"]
-    F["rumbo-pass<br/>free ticket"]
-    P["rumbo-pass<br/>paid ticket"]
-    U["Test USDC<br/>(SAC)"]
+    C["rumbo-pass<br/>one contract per ticket type"]
+    U["Test USDC (SAC)"]
+    C -- "buy: two transfers" --> U
   end
   A -- "QR, no network needed" --> V
   A -- "sign up" --> API
   V -- "queued scans" --> API
   O --> API
-  API <--> DB
-  API --- K
-  API -- "register, check_in, redeem" --> F
-  API -- "buy, check_in, redeem" --> P
-  P -- "two transfers" --> U
+  API -- "register, buy,<br/>check_in, redeem" --> C
 ```
 
 An event publishes **one contract per ticket type**, because the price is fixed when the contract is created. All of them come from the same WASM, already uploaded to the testnet ([`publicar.ts`](../app/src/server/kit/publicar.ts)).
@@ -168,7 +164,7 @@ No name, email or hash of them is ever sent to the network. An account is still 
 
 ## 8. Measured costs and times
 
-Measured on testnet on 26 December 2026 with [one contract](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ), created only for this: 21 people registered, 20 checked in and redeemed one benefit, one transaction after another. These are the fees the network charged, and the server paid all of them.
+Measured on testnet on 26 December 2026 (the explorer shows 27 December, in UTC) with [one contract](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ), created only for this: 21 people registered, 20 checked in and redeemed one benefit, one transaction after another. These are the fees the network charged, and the server paid all of them.
 
 | Step | The first one in each contract | Each one after that |
 |---|---|---|
@@ -188,12 +184,12 @@ Measured on testnet on 26 December 2026 with [one contract](https://stellar.expe
 
 Mainnet costs have not been measured, and network settings can differ.
 
-**Two tables at the same instant.** To see the rule work without our server in the way, we skipped its queue and sent two valid transactions for the same person at once, paid by different accounts. Both pairs landed in the same ledger, and the network accepted one of each:
+**Two tables at the same instant.** To see the rule work without our server in the way, we skipped its queue and sent two valid transactions for the same person at once, paid by different accounts. Both pairs landed in the same ledger, and the contract accepted one of each:
 
 | Call | Accepted | Refused by the contract |
 |---|---|---|
-| `check_in` | [`300303c4…`](https://stellar.expert/explorer/testnet/tx/300303c47b709a0526fdae05236e0b8592f305a571dfd4ec3bdfda6b71e8a93d) | [`4e2fe1c4…`](https://stellar.expert/explorer/testnet/tx/4e2fe1c48f839ef2e8cef2200f35769b3a2b5a461fd52ee02ec9ae73d6824ba0) |
-| `redeem` | [`bcd83a64…`](https://stellar.expert/explorer/testnet/tx/bcd83a64d2a1c2bf15d73cc8f96975300c47de81934b10474635a05769be6d93) | [`969a72a6…`](https://stellar.expert/explorer/testnet/tx/969a72a6653bacd5e08f874ae8748df243fae484620c03ea60ce22fe205438f7) |
+| `check_in` | [`300303c4…`](https://stellar.expert/explorer/testnet/tx/300303c47b709a0526fdae05236e0b8592f305a571dfd4ec3bdfda6b71e8a93d) | [`4e2fe1c4…`](https://stellar.expert/explorer/testnet/tx/4e2fe1c48f839ef2e8cef2200f35769b3a2b5a461fd52ee02ec9ae73d6824ba0), `AlreadyCheckedIn` (#4) |
+| `redeem` | [`bcd83a64…`](https://stellar.expert/explorer/testnet/tx/bcd83a64d2a1c2bf15d73cc8f96975300c47de81934b10474635a05769be6d93) | [`969a72a6…`](https://stellar.expert/explorer/testnet/tx/969a72a6653bacd5e08f874ae8748df243fae484620c03ea60ce22fe205438f7), `AlreadyRedeemed` (#6) |
 
 ## 9. Limits
 

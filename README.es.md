@@ -26,7 +26,7 @@ Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 
 
 ## Qué hace
 
-- **Trae a tus invitados de Luma**, o recibe inscripciones en su propia página. Inscribirse es gratis, y nadie necesita billetera ni plata para ir.
+- **Trae a tus invitados de Luma**, con el CSV que Luma exporta, o recibe inscripciones en su propia página. Inscribirse es gratis, y nadie necesita billetera ni plata para ir.
 - **Le da a cada persona una credencial** con un QR que cambia cada 20 segundos: una captura vieja no entra.
 - **Maneja la puerta y cada mesa desde los celulares del voluntariado.** Verde, ya usado o no corresponde. Sigue andando sin conexión y sincroniza después.
 - **Entrega cada cosa una sola vez:** almuerzo, café, polera, premio.
@@ -44,7 +44,7 @@ Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 
 
 - El contrato rechaza la segunda credencial, la segunda entrada y el segundo canje, los mande quien los mande.
 - La entrada se cobra y se reparte en una operación que ocurre entera o no ocurre. Rumbo nunca tiene la plata.
-- Quien asiste nunca necesita XLM: firma, y la comisión la paga el servidor.
+- Quien asiste nunca necesita XLM: cada comisión de red la paga el servidor.
 
 La cadena prueba que algo pasó *una sola vez*. No prueba que alguien estuvo en la sala, porque [hoy la llave de la puerta la tiene nuestro servidor](docs/threat-model.md).
 
@@ -58,14 +58,15 @@ cd rumbo/app
 pnpm install && pnpm demo
 ```
 
-**Tarda unos dos minutos la primera vez.** `pnpm demo` crea tus propias cuentas de prueba, las fondea con friendbot, despliega dos contratos para vos en testnet, crea un evento de muestra y levanta la app. Después muestra los enlaces para abrir, con los códigos de la puerta y de las mesas. Si lo corrés de nuevo, hace solo lo que falta. La salida de los comandos está en inglés.
+**Tarda entre dos y tres minutos la primera vez.** `pnpm demo` crea tus propias cuentas de prueba, las fondea con friendbot, despliega dos contratos para vos en testnet, crea un evento de muestra y levanta la app. Después muestra los enlaces para abrir, con los códigos de la puerta y de las mesas. Si lo corrés de nuevo, hace solo lo que falta. La salida de los comandos está en inglés.
 
-Después hacé los dos papeles, en unos tres minutos:
+Después hacé los dos papeles, en unos cinco minutos:
 
 1. Abrí la página del evento e inscribite con cualquier nombre y correo. No se manda ningún correo, así que sirve una dirección `@example.com`. Tarda entre 15 y 40 segundos, porque crea una cuenta y una transacción de verdad en testnet.
 2. En tu credencial, tocá **Copiar el código**. Abrí el escáner en otra pestaña con el código de la puerta (Gate), pegalo y tocá **Verificar**. Entraste. Probá otra vez: ya entró.
-3. Abrí el escáner con el código del stand de poleras y canjeá. Probá otra vez: ya canjeado.
-4. Abrí el panel de quien organiza y tocá **Verificar el registro del evento**: compara el panel con los contratos.
+3. Prendé **Simular sin conexión** y verificá una credencial de nuevo. El escáner decide igual, y sincroniza cuando lo apagás.
+4. Cerrá el puesto, abrí el del stand de poleras (T-shirt stand) con su código y verificá la credencial (copiá el código otra vez, porque cambia). Probá de nuevo: ya canjeado.
+5. Abrí el panel de quien organiza y tocá **Verificar el registro del evento**: compara el panel con los contratos.
 
 Si el puerto 3000 está ocupado: `pnpm demo --port 3001`. Las variables están explicadas en [`app/.env.example`](app/.env.example), y no hace falta poner ninguna. También hay una [copia publicada](https://rumbo-eventos-app.vercel.app), pero es una versión anterior, del 21 de noviembre, y sus eventos de muestra ya pasaron.
 
@@ -75,35 +76,35 @@ Si el puerto 3000 está ocupado: `pnpm demo --port 3001`. Las variables están e
 pnpm verify     # en rumbo/app, con la demo levantada o sin ella
 ```
 
-Hace el recorrido entero contra testnet en **unos dos minutos y medio**: 93 comprobaciones y 9 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
+Hace el recorrido entero contra testnet en **unos dos minutos y medio**: 93 comprobaciones (96 si tiene que levantar la app) y 9 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
 
 Si algo falla, termina con error. La salida de nuestra última corrida está en [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
 
 ## Evidencia en testnet
 
-De esa corrida, del 26 de diciembre de 2026:
+De esa corrida, de la noche del 26 de diciembre de 2026 en Bolivia (el explorador muestra el 27, en UTC):
 
 | Paso | Función del contrato | Transacción |
 |---|---|---|
-| Inscripción gratis | `register` | [`2452af2e…`](https://stellar.expert/explorer/testnet/tx/2452af2e8c28a708a2fd64c1da8092076bbd9c703a2816e0d87dde1fee93ebf6) |
-| Inscripción gratis, firmada con la llave de la propia persona | `register` | [`72c4fc84…`](https://stellar.expert/explorer/testnet/tx/72c4fc8409df2677fc7e0760b8fff4ed8d5bb8775b4b612e7c1a3dc8b4ed8fd8) |
-| Entrada paga: 9,75 a quien organiza y 0,25 a Rumbo, a la vez | `buy` | [`d69c06ce…`](https://stellar.expert/explorer/testnet/tx/d69c06ceda6de6c08113222f5238209137f98b5e31a34ae66bc148dbaa277bc7) |
-| Entrada al evento, firmada por la puerta | `check_in` | [`5e236d52…`](https://stellar.expert/explorer/testnet/tx/5e236d52a4f6b163b9ef54404d335945869ba8334df8a7337e171de79ce32fa6) |
-| Almuerzo, firmado por la puerta | `redeem` | [`86c85f62…`](https://stellar.expert/explorer/testnet/tx/86c85f6255399ef42c00740fff6858f5ff807ce992a45a4cdbf3419aec924222) |
+| Inscripción gratis | `register` | [`99d1356c…`](https://stellar.expert/explorer/testnet/tx/99d1356cc3dc7e06637fe21753a0de34cd1deeb6e8908d111cc3ce8151a40847) |
+| Inscripción gratis, firmada con la llave de la propia persona | `register` | [`29666aba…`](https://stellar.expert/explorer/testnet/tx/29666abac31cf064d339ef8d75a6d7bb2b54761943cd28f691d5ab5912fa52d7) |
+| Entrada paga: 9,75 a quien organiza y 0,25 a Rumbo, a la vez | `buy` | [`bc00dd4b…`](https://stellar.expert/explorer/testnet/tx/bc00dd4b163b0f5fb78324a9211eaf4f4465847bdbfbee4cf6b5c1d823080dc9) |
+| Entrada al evento, firmada por la puerta | `check_in` | [`9bcf0c00…`](https://stellar.expert/explorer/testnet/tx/9bcf0c001524c595cfa8d3540173d52361d99d509ffbc9c2cfba451a9611bc85) |
+| Almuerzo, firmado por la puerta | `redeem` | [`a51c5729…`](https://stellar.expert/explorer/testnet/tx/a51c5729c7e3d6088796130decd5f0a62765b6886d90a08074edaf3810e0706d) |
 
-**Y la que importa: dos mesas, la misma persona, el mismo instante.** Salteamos la fila de nuestro servidor y mandamos dos transacciones válidas a la vez. La red aceptó una y rechazó la otra, en el mismo ledger:
+**Y la que importa: dos mesas, la misma persona, el mismo instante.** Salteamos la fila de nuestro servidor y mandamos dos transacciones válidas a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
 
 | Función | Aceptada | Rechazada |
 |---|---|---|
-| `check_in` | [`300303c4…`](https://stellar.expert/explorer/testnet/tx/300303c47b709a0526fdae05236e0b8592f305a571dfd4ec3bdfda6b71e8a93d) | [`4e2fe1c4…`](https://stellar.expert/explorer/testnet/tx/4e2fe1c48f839ef2e8cef2200f35769b3a2b5a461fd52ee02ec9ae73d6824ba0) |
-| `redeem` | [`bcd83a64…`](https://stellar.expert/explorer/testnet/tx/bcd83a64d2a1c2bf15d73cc8f96975300c47de81934b10474635a05769be6d93) | [`969a72a6…`](https://stellar.expert/explorer/testnet/tx/969a72a6653bacd5e08f874ae8748df243fae484620c03ea60ce22fe205438f7) |
+| `check_in` | [`300303c4…`](https://stellar.expert/explorer/testnet/tx/300303c47b709a0526fdae05236e0b8592f305a571dfd4ec3bdfda6b71e8a93d) | [`4e2fe1c4…`](https://stellar.expert/explorer/testnet/tx/4e2fe1c48f839ef2e8cef2200f35769b3a2b5a461fd52ee02ec9ae73d6824ba0), `AlreadyCheckedIn` (#4) |
+| `redeem` | [`bcd83a64…`](https://stellar.expert/explorer/testnet/tx/bcd83a64d2a1c2bf15d73cc8f96975300c47de81934b10474635a05769be6d93) | [`969a72a6…`](https://stellar.expert/explorer/testnet/tx/969a72a6653bacd5e08f874ae8748df243fae484620c03ea60ce22fe205438f7), `AlreadyRedeemed` (#6) |
 
 | Contrato | Dirección |
 |---|---|
-| `rumbo-pass`, entrada gratis de esa corrida | [`CD7IVCX66OG3T3Q5HCTWQZ4QVYZCEJ4BDIDWQUGQM3IMQT7DT2BQHZ4B`](https://stellar.expert/explorer/testnet/contract/CD7IVCX66OG3T3Q5HCTWQZ4QVYZCEJ4BDIDWQUGQM3IMQT7DT2BQHZ4B) |
-| `rumbo-pass`, entrada paga de esa corrida | [`CBGFSEN72YFORG56N4FYMSP6CSHAZBO24YJSYW7M25WDTPDAIGVFEONK`](https://stellar.expert/explorer/testnet/contract/CBGFSEN72YFORG56N4FYMSP6CSHAZBO24YJSYW7M25WDTPDAIGVFEONK) |
+| `rumbo-pass`, entrada gratis de esa corrida | [`CCLY3OH44TXKSGFP6TGYKTF5R5XDKX7KKFBWJPQDDZH4KGNCJQ7MVMRU`](https://stellar.expert/explorer/testnet/contract/CCLY3OH44TXKSGFP6TGYKTF5R5XDKX7KKFBWJPQDDZH4KGNCJQ7MVMRU) |
+| `rumbo-pass`, entrada paga de esa corrida | [`CCZASIU7FJMOSCKVOBMABHYWQXS7WUB3TO22R4P3X4HCVHGWAZPYTDKG`](https://stellar.expert/explorer/testnet/contract/CCZASIU7FJMOSCKVOBMABHYWQXS7WUB3TO22R4P3X4HCVHGWAZPYTDKG) |
 | `rumbo-pass`, las dos mesas a la vez | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
-| USDC de prueba (su contrato de activo) | [`CBBSDHBUU6DG7XJLZKGTDNZPJKRAPC4U7OPGHM5IRUPGOVMNHXW367WU`](https://stellar.expert/explorer/testnet/contract/CBBSDHBUU6DG7XJLZKGTDNZPJKRAPC4U7OPGHM5IRUPGOVMNHXW367WU) |
+| USDC de prueba (su contrato de activo) | [`CCTPRGKIVCMYZQ7ONRWSYWIJPJ3XDUEYNQQGRLGGGLBQCBQFHWUHLGMH`](https://stellar.expert/explorer/testnet/contract/CCTPRGKIVCMYZQ7ONRWSYWIJPJ3XDUEYNQQGRLGGGLBQCBQFHWUHLGMH) |
 
 ## Hecho durante Full Orbit (14 al 29 de diciembre de 2026)
 
@@ -175,7 +176,7 @@ cd ..
 cargo test --workspace     # las 43 pruebas del contrato. Hace falta Rust
 ```
 
-El [CI](.github/workflows/ci.yml) corre los tipos, el build y las pruebas en los tres motores de base en cada pull request. [Contracts](.github/workflows/contracts.yml) corre `cargo test` cuando cambia el contrato. Ninguno usa secretos.
+El [CI](.github/workflows/ci.yml) corre los tipos, el build y las pruebas en los tres motores de base en cada pull request. [Contracts](.github/workflows/contracts.yml) prueba y compila el contrato cuando cambia. Ninguno usa secretos.
 
 ## Dónde está cada cosa
 
@@ -194,7 +195,7 @@ Si organizás un meetup, un taller o una hackatón y querés probar Rumbo, [abr�
 
 Rumbo se hace en Santa Cruz de la Sierra, Bolivia. Lo fundan [Nicolás Emir Mejía Agreda](https://github.com/nema1502), producto y contratos, y [Guido Salazar](https://github.com/GuidoSV7), desarrollo full stack. En marketing y producto está [María Aguilera](https://www.linkedin.com/in/mar%C3%ADa-aguilera-82a494381/).
 
-Preguntas e ideas: abrí un issue.
+Preguntas e ideas: abrí un issue. Para ayudar con el código, empezá por [CONTRIBUTING.md](CONTRIBUTING.md). Para avisar de una falla de seguridad en privado, mirá [SECURITY.md](SECURITY.md).
 
 ## Licencia
 

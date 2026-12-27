@@ -26,7 +26,7 @@ Rumbo is for **the people who run free community events of about 50 to 500 peopl
 
 ## What it does
 
-- **Brings your guests from Luma**, or takes sign-ups on its own page. Signing up is free, and nobody needs a wallet or any money to attend.
+- **Brings your guests from Luma**, from the CSV that Luma exports, or takes sign-ups on its own page. Signing up is free, and nobody needs a wallet or any money to attend.
 - **Gives each person a pass** with a QR that changes every 20 seconds, so an old screenshot does not get in.
 - **Runs the door and every table from the volunteers' own phones.** Green, already used, or not valid. It keeps working offline and syncs later.
 - **Hands out each thing once:** lunch, coffee, a T-shirt, a prize.
@@ -44,7 +44,7 @@ Rumbo is for **the people who run free community events of about 50 to 500 peopl
 
 - The contract refuses the second pass, the second check-in and the second redemption, whoever sends them.
 - A ticket is paid and split in one operation that either happens whole or not at all. Rumbo never holds the money.
-- Attendees never need XLM: they sign, and the server pays the fee.
+- Attendees never need XLM: the server pays every network fee.
 
 The chain proves *once*. It does not prove that someone was in the room, because [our server holds the door key today](docs/threat-model.md).
 
@@ -58,14 +58,15 @@ cd rumbo/app
 pnpm install && pnpm demo
 ```
 
-**It takes about two minutes the first time.** `pnpm demo` creates your own test accounts, funds them with friendbot, deploys two contracts for you on testnet, creates a sample event and starts the app. Then it prints the links to open, with the codes for the door and the tables. Run it again and it only does what is missing.
+**It takes two to three minutes the first time.** `pnpm demo` creates your own test accounts, funds them with friendbot, deploys two contracts for you on testnet, creates a sample event and starts the app. Then it prints the links to open, with the codes for the door and the tables. Run it again and it only does what is missing.
 
-Then play both sides, about three minutes:
+Then play both sides, about five minutes:
 
 1. Open the event page and register with any name and email. No email is sent, so an `@example.com` address is fine. It takes 15 to 40 seconds, because it creates a real account and a real transaction on testnet.
 2. On your pass, press **Copy the code**. Open the scanner in another tab with the Gate code, paste it and press **Check**. You are in. Try again: already in.
-3. Open the scanner with the T-shirt stand code and redeem. Try again: already redeemed.
-4. Open the organizer's panel and press **Verify the event record**: it compares the panel with the contracts.
+3. Turn on **Simulate offline** and check a pass again. The scanner still decides, and syncs when you turn it off.
+4. Close the station, open the T-shirt stand with its code and check the pass (copy the code again, because it changes). Try again: already redeemed.
+5. Open the organizer's panel and press **Verify the event record**: it compares the panel with the contracts.
 
 If port 3000 is taken: `pnpm demo --port 3001`. The variables are explained in [`app/.env.example`](app/.env.example), and you do not have to set any. There is also a [hosted copy](https://rumbo-eventos-app.vercel.app), but it is an older build, from 21 November, and its sample events are over.
 
@@ -75,35 +76,35 @@ If port 3000 is taken: `pnpm demo --port 3001`. The variables are explained in [
 pnpm verify     # in rumbo/app, with or without the demo running
 ```
 
-It drives the whole journey against testnet in **about two and a half minutes**: 93 checks and 9 transactions, each one printed with its link to stellar.expert. Two people register and two pay. The door and the lunch table scan them, repeats are refused, and at the end the panel, the report and the contracts have to say the same.
+It drives the whole journey against testnet in **about two and a half minutes**: 93 checks (96 if it has to start the app itself) and 9 transactions, each one printed with its link to stellar.expert. Two people register and two pay. The door and the lunch table scan them, repeats are refused, and at the end the panel, the report and the contracts have to say the same.
 
 It exits with an error if anything fails. The output of our last run is in [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
 
 ## Evidence on testnet
 
-From that run, on 26 December 2026:
+From that run, on the night of 26 December 2026 in Bolivia (the explorer shows 27 December, in UTC):
 
 | Step | Contract call | Transaction |
 |---|---|---|
-| Free registration | `register` | [`2452af2e…`](https://stellar.expert/explorer/testnet/tx/2452af2e8c28a708a2fd64c1da8092076bbd9c703a2816e0d87dde1fee93ebf6) |
-| Free registration, signed by the attendee's own key | `register` | [`72c4fc84…`](https://stellar.expert/explorer/testnet/tx/72c4fc8409df2677fc7e0760b8fff4ed8d5bb8775b4b612e7c1a3dc8b4ed8fd8) |
-| Paid ticket: 9.75 to the organizer and 0.25 to Rumbo, at once | `buy` | [`d69c06ce…`](https://stellar.expert/explorer/testnet/tx/d69c06ceda6de6c08113222f5238209137f98b5e31a34ae66bc148dbaa277bc7) |
-| Check-in, signed by the door | `check_in` | [`5e236d52…`](https://stellar.expert/explorer/testnet/tx/5e236d52a4f6b163b9ef54404d335945869ba8334df8a7337e171de79ce32fa6) |
-| Lunch, signed by the door | `redeem` | [`86c85f62…`](https://stellar.expert/explorer/testnet/tx/86c85f6255399ef42c00740fff6858f5ff807ce992a45a4cdbf3419aec924222) |
+| Free registration | `register` | [`99d1356c…`](https://stellar.expert/explorer/testnet/tx/99d1356cc3dc7e06637fe21753a0de34cd1deeb6e8908d111cc3ce8151a40847) |
+| Free registration, signed by the attendee's own key | `register` | [`29666aba…`](https://stellar.expert/explorer/testnet/tx/29666abac31cf064d339ef8d75a6d7bb2b54761943cd28f691d5ab5912fa52d7) |
+| Paid ticket: 9.75 to the organizer and 0.25 to Rumbo, at once | `buy` | [`bc00dd4b…`](https://stellar.expert/explorer/testnet/tx/bc00dd4b163b0f5fb78324a9211eaf4f4465847bdbfbee4cf6b5c1d823080dc9) |
+| Check-in, signed by the door | `check_in` | [`9bcf0c00…`](https://stellar.expert/explorer/testnet/tx/9bcf0c001524c595cfa8d3540173d52361d99d509ffbc9c2cfba451a9611bc85) |
+| Lunch, signed by the door | `redeem` | [`a51c5729…`](https://stellar.expert/explorer/testnet/tx/a51c5729c7e3d6088796130decd5f0a62765b6886d90a08074edaf3810e0706d) |
 
-**And the one that matters: two tables, the same person, the same instant.** We skipped our server's queue and sent two valid transactions at once. The network accepted one and refused the other, in the same ledger:
+**And the one that matters: two tables, the same person, the same instant.** We skipped our server's queue and sent two valid transactions at once. The contract accepted one and refused the other, in the same ledger:
 
 | Call | Accepted | Refused |
 |---|---|---|
-| `check_in` | [`300303c4…`](https://stellar.expert/explorer/testnet/tx/300303c47b709a0526fdae05236e0b8592f305a571dfd4ec3bdfda6b71e8a93d) | [`4e2fe1c4…`](https://stellar.expert/explorer/testnet/tx/4e2fe1c48f839ef2e8cef2200f35769b3a2b5a461fd52ee02ec9ae73d6824ba0) |
-| `redeem` | [`bcd83a64…`](https://stellar.expert/explorer/testnet/tx/bcd83a64d2a1c2bf15d73cc8f96975300c47de81934b10474635a05769be6d93) | [`969a72a6…`](https://stellar.expert/explorer/testnet/tx/969a72a6653bacd5e08f874ae8748df243fae484620c03ea60ce22fe205438f7) |
+| `check_in` | [`300303c4…`](https://stellar.expert/explorer/testnet/tx/300303c47b709a0526fdae05236e0b8592f305a571dfd4ec3bdfda6b71e8a93d) | [`4e2fe1c4…`](https://stellar.expert/explorer/testnet/tx/4e2fe1c48f839ef2e8cef2200f35769b3a2b5a461fd52ee02ec9ae73d6824ba0), `AlreadyCheckedIn` (#4) |
+| `redeem` | [`bcd83a64…`](https://stellar.expert/explorer/testnet/tx/bcd83a64d2a1c2bf15d73cc8f96975300c47de81934b10474635a05769be6d93) | [`969a72a6…`](https://stellar.expert/explorer/testnet/tx/969a72a6653bacd5e08f874ae8748df243fae484620c03ea60ce22fe205438f7), `AlreadyRedeemed` (#6) |
 
 | Contract | Address |
 |---|---|
-| `rumbo-pass`, free ticket of that run | [`CD7IVCX66OG3T3Q5HCTWQZ4QVYZCEJ4BDIDWQUGQM3IMQT7DT2BQHZ4B`](https://stellar.expert/explorer/testnet/contract/CD7IVCX66OG3T3Q5HCTWQZ4QVYZCEJ4BDIDWQUGQM3IMQT7DT2BQHZ4B) |
-| `rumbo-pass`, paid ticket of that run | [`CBGFSEN72YFORG56N4FYMSP6CSHAZBO24YJSYW7M25WDTPDAIGVFEONK`](https://stellar.expert/explorer/testnet/contract/CBGFSEN72YFORG56N4FYMSP6CSHAZBO24YJSYW7M25WDTPDAIGVFEONK) |
+| `rumbo-pass`, free ticket of that run | [`CCLY3OH44TXKSGFP6TGYKTF5R5XDKX7KKFBWJPQDDZH4KGNCJQ7MVMRU`](https://stellar.expert/explorer/testnet/contract/CCLY3OH44TXKSGFP6TGYKTF5R5XDKX7KKFBWJPQDDZH4KGNCJQ7MVMRU) |
+| `rumbo-pass`, paid ticket of that run | [`CCZASIU7FJMOSCKVOBMABHYWQXS7WUB3TO22R4P3X4HCVHGWAZPYTDKG`](https://stellar.expert/explorer/testnet/contract/CCZASIU7FJMOSCKVOBMABHYWQXS7WUB3TO22R4P3X4HCVHGWAZPYTDKG) |
 | `rumbo-pass`, the two tables at once | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
-| Test USDC (its asset contract) | [`CBBSDHBUU6DG7XJLZKGTDNZPJKRAPC4U7OPGHM5IRUPGOVMNHXW367WU`](https://stellar.expert/explorer/testnet/contract/CBBSDHBUU6DG7XJLZKGTDNZPJKRAPC4U7OPGHM5IRUPGOVMNHXW367WU) |
+| Test USDC (its asset contract) | [`CCTPRGKIVCMYZQ7ONRWSYWIJPJ3XDUEYNQQGRLGGGLBQCBQFHWUHLGMH`](https://stellar.expert/explorer/testnet/contract/CCTPRGKIVCMYZQ7ONRWSYWIJPJ3XDUEYNQQGRLGGGLBQCBQFHWUHLGMH) |
 
 ## Built during Full Orbit (Dec 14 to 29, 2026)
 
@@ -175,7 +176,7 @@ cd ..
 cargo test --workspace     # 43 contract tests. Needs Rust
 ```
 
-[CI](.github/workflows/ci.yml) runs the type check, the build and the tests on the three database engines for every pull request. [Contracts](.github/workflows/contracts.yml) runs `cargo test` when the contract changes. Neither uses secrets.
+[CI](.github/workflows/ci.yml) runs the type check, the build and the tests on the three database engines for every pull request. [Contracts](.github/workflows/contracts.yml) tests and builds the contract when it changes. Neither uses secrets.
 
 ## Find your way around
 
@@ -194,7 +195,7 @@ If you run a meetup, a workshop or a hackathon and want to try Rumbo, [open an i
 
 Rumbo is made in Santa Cruz de la Sierra, Bolivia, by its two founders: [Nicolás Emir Mejía Agreda](https://github.com/nema1502), product and smart contracts, and [Guido Salazar](https://github.com/GuidoSV7), full-stack development. [María Aguilera](https://www.linkedin.com/in/mar%C3%ADa-aguilera-82a494381/) works on marketing and product.
 
-Questions and ideas: open an issue.
+Questions and ideas: open an issue. To help with code, start with [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem in private, see [SECURITY.md](SECURITY.md).
 
 ## License
 
