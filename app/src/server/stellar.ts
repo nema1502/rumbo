@@ -185,11 +185,26 @@ export async function accountExists(publicKey: string): Promise<boolean> {
   }
 }
 
+/** El tiempo límite del pedido a friendbot, en ms. Se puede subir con STELLAR_FRIENDBOT_TIMEOUT_MS. */
+export const FRIENDBOT_TIMEOUT_MS = 10_000;
+
+export function friendbotTimeoutMs(): number {
+  const ms = Number(getEnv("STELLAR_FRIENDBOT_TIMEOUT_MS", String(FRIENDBOT_TIMEOUT_MS)));
+  return Number.isFinite(ms) && ms > 0 ? ms : FRIENDBOT_TIMEOUT_MS;
+}
+
 /** Fondea una cuenta de la red de prueba. Devuelve false si ya existía. */
 export async function fundWithFriendbot(publicKey: string): Promise<boolean> {
   assertTestnet();
   if (await accountExists(publicKey)) return false;
-  const response = await fetch(`${friendbotUrl()}?addr=${encodeURIComponent(publicKey)}`);
+  let response: Response;
+  try {
+    response = await fetch(`${friendbotUrl()}?addr=${encodeURIComponent(publicKey)}`, { signal: AbortSignal.timeout(friendbotTimeoutMs()) });
+  } catch (error) {
+    throw new Error(
+      `Friendbot no contestó en ${friendbotTimeoutMs()} ms: ${friendbotUrl()}${error instanceof Error ? ` (${error.message})` : ""}`,
+    );
+  }
   if (!response.ok) {
     const text = await response.text();
     if (/createAccountAlreadyExist|already/i.test(text)) return false;

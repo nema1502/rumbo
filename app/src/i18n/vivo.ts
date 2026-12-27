@@ -19,6 +19,7 @@ export const vivo = {
     "vivo.merch": "Merch entregada",
     "vivo.de": "de {total}",
     "vivo.ninguno": "Todavía ninguno",
+    "vivo.canjesDeMas": "Canjes que no entran acá: {n}. Están en el panel.",
 
     "vivo.ruta.titulo": "La ruta de stands",
     "vivo.ruta.meta": "Visitá {meta} de {total} stands",
@@ -75,6 +76,7 @@ export const vivo = {
     "vivo.merch": "Merch handed out",
     "vivo.de": "of {total}",
     "vivo.ninguno": "None yet",
+    "vivo.canjesDeMas": "Redemptions not shown here: {n}. They are in the panel.",
 
     "vivo.ruta.titulo": "The booth route",
     "vivo.ruta.meta": "Visit {meta} of {total} booths",

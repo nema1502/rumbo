@@ -3,6 +3,7 @@
 // (la clave pública del evento, su puesto y los pases con lo que traen y lo que ya usaron) y la
 // sincronización de la cola: cada entrada y cada canje al contrato, firmados por la cuenta de
 // puerta, con su espejo en la base. Lo usan las rutas de /api/scan.
+import { randomUUID } from "node:crypto";
 import type { NoteResult, NoteStatus, ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
 import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, manualScannerId, revocationTag } from "../lib/escaner-api.ts";
 import { earliestIso, isRealIsoDate } from "../lib/fecha-iso.ts";
@@ -14,7 +15,7 @@ import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from ".
 import { describeForLog } from "./log.ts";
 import { resolveStationCode, type StationAccess } from "./panel.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
-import { issueScanSession, readScanSession, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
+import { issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
 import { normalizeStationCode, stationCodesExpired } from "../lib/station-code.ts";
 import { ClientIdTaken, RevokedPass, InvalidScannedAt, type CheckIn, type EventRecord, type PassBenefit, type PassView, type Repo, type SyncMark } from "./repo.ts";
 import { claimRoutePrize, isRoutePrize, recordVisit, StandsError, standScanVisits } from "./stands.ts";
@@ -70,6 +71,7 @@ function toScanEvent(event: EventRecord, stations: ScanStation[]): ScanEvent {
     slug: event.slug,
     name: event.name,
     startsAt: event.startsAt,
+    endsAt: event.endsAt,
     timezone: event.timezone,
     place: event.venue ? `${event.venue}, ${event.place}` : event.place,
     stations,
@@ -689,11 +691,22 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
   const token = typeof body.token === "string" ? body.token : "";
   if (token) {
     const session = await readScanSession(token);
-    if (!session) return unauthorized("session_expired");
+    if (!session) {
+      // Una ficha legítima vale menos que los códigos: si además el evento ya terminó, se dice eso y no "volvé a
+      // abrir", que no se puede. Así el celular suelta la lista en vez de guardarla para siempre.
+      const vieja = await readScanSession(token, 0);
+      const puesto = vieja ? await resolveStationCode(vieja.code, repo) : null;
+      const termino = puesto !== null && puesto.event.id === vieja?.eventId && stationCodesExpired(puesto.event);
+      return unauthorized(termino ? "expired" : "session_expired");
+    }
     const access = await resolveStationCode(session.code, repo);
     // El código se cambió desde el panel: la sesión que lo llevaba se cierra con él.
     if (!access || access.event.id !== session.eventId) return unauthorized("wrong_code");
     if (stationCodesExpired(access.event)) return unauthorized("expired");
+    // Un celular que sacó quien organiza (panel.ts revoca su ficha por id, sesion-escaner.ts) contesta session_revoked:
+    // distinto de una ficha vencida y de un código cambiado, así el celular sabe que le sacaron sin cambiar el código
+    // a los demás. Con cada trabajo con la ficha queda anotada la última vista; la de un sacado no se toca.
+    if (session.scannerId && !(await markScannerSeen(session.eventId, session.code, session.scannerId))) return unauthorized("session_revoked");
     return { ok: true, access, body, session, principal: sessionFingerprint(session.code) };
   }
 
@@ -720,8 +733,16 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
 
 /** La ficha de sesión para la foto que se devuelve al abrir un puesto: el escáner la manda en vez del código desde ahí. */
 export async function openScanSession(auth: Extract<ScanAuth, { ok: true }>): Promise<{ token: string; expiresAt: string }> {
-  const scannerId = typeof auth.body.scannerId === "string" ? clean(auth.body.scannerId).slice(0, 64) : (auth.session?.scannerId ?? "");
-  return issueScanSession({ eventId: auth.access.event.id, code: auth.session?.code ?? normalizeStationCode(String(auth.body.code ?? "")), scannerId });
+  const eventId = auth.access.event.id;
+  // Con la ficha, el celular es el de la ficha, diga lo que diga el cuerpo: si no, uno pide otra con otro id y sacarlo
+  // del puesto no le hace nada.
+  if (auth.session?.scannerId) return issueScanSession({ eventId, code: auth.session.code, scannerId: auth.session.scannerId });
+  // Con el código queda anotado (y se le borra una baja anterior: quien tiene el código vuelve a entrar). Con eso el
+  // panel lista quiénes están en cada puesto y los puede sacar de a uno; al que no dice su id se le pone uno.
+  const code = auth.session?.code ?? normalizeStationCode(String(auth.body.code ?? ""));
+  const scannerId = (typeof auth.body.scannerId === "string" ? clean(auth.body.scannerId).slice(0, 64) : "") || randomUUID().slice(0, 8);
+  await reopenScanner(eventId, code, scannerId);
+  return issueScanSession({ eventId, code, scannerId });
 }
 
 const ACTIONS = new Set(["checkin", "redeem", "visit"]);

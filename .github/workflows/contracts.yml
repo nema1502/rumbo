@@ -1,7 +1,8 @@
 name: Contracts
 
-# Las pruebas de los contratos (cargo test --workspace en la raíz), solo cuando cambia algo de contracts/ o del
-# workspace de Cargo. Sin red ni llaves: corren contra el entorno de pruebas de soroban-sdk.
+# Formato, lint, pruebas y compilación a WASM de los contratos, solo cuando cambia algo de contracts/, del workspace
+# de Cargo o de la versión de Rust. Sin red de Stellar ni llaves: las pruebas corren contra el entorno de soroban-sdk.
+# En main, además, se guarda el WASM y se firma de dónde salió.
 on:
   push:
     branches: [main]
@@ -9,6 +10,7 @@ on:
       - "contracts/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      - "rust-toolchain.toml"
       - ".github/workflows/contracts.yml"
   pull_request:
     branches: [main]
@@ -16,6 +18,7 @@ on:
       - "contracts/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      - "rust-toolchain.toml"
       - ".github/workflows/contracts.yml"
 
 permissions:
@@ -31,18 +34,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: dtolnay/rust-toolchain@stable
+      # La versión, los componentes y el objetivo salen de rust-toolchain.toml
+      - name: Install Rust
+        run: rustup toolchain install
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Lint
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
       - name: Tests
         run: cargo test --workspace --locked
 
+  # En cada PR, para ver que compila. Solo lo que sale de main se guarda.
   wasm:
+    name: WASM build
     needs: cargo
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'nema1502/rumbo'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -53,13 +67,15 @@ jobs:
           persist-credentials: false
       - name: Compilar con Stellar CLI 28.1.0
         run: |
-          rustup target add wasm32v1-none
+          rustup toolchain install
           curl -fsSL https://github.com/stellar/stellar-cli/releases/download/v28.1.0/stellar-cli-28.1.0-x86_64-unknown-linux-gnu.tar.gz -o cli.tar.gz
           echo 'c1680deee94301d33ada7a17f98411e642a4248c727afbd2e43050d345746462  cli.tar.gz' | sha256sum -c -
           tar xzf cli.tar.gz stellar
-          ./stellar contract build --locked
+          # Con source_repo, el CLI y Lab encuentran la firma de GitHub a partir del contrato desplegado (SEP-55)
+          ./stellar contract build --locked --meta "source_repo=github:${GITHUB_REPOSITORY}"
           sha256sum target/wasm32v1-none/release/rumbo_pass.wasm >> "$GITHUB_STEP_SUMMARY"
       - id: upload
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'nema1502/rumbo'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rumbo-pass
@@ -70,6 +86,7 @@ jobs:
   # Solo este job puede firmar. No ejecuta código del repositorio ni del artefacto.
   provenance:
     needs: wasm
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'nema1502/rumbo'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

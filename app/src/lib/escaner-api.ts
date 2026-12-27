@@ -35,6 +35,8 @@ export interface ScanEvent {
   slug: string;
   name: string;
   startsAt: string;
+  /** Cuándo termina el evento, o null si no se puso. Una foto guardada antes de #68 no lo trae: ahí no se sabe. */
+  endsAt?: string | null;
   timezone: string;
   place: string;
   /** Todos los puestos del evento, para mostrar; el del voluntario es el de la foto. */

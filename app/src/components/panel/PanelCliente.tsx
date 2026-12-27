@@ -82,6 +82,9 @@ export function PanelCliente({
   const [errorPuesto, setErrorPuesto] = useState(false);
   /** "Reintentar" el aviso de las credenciales que todavía no aceptan cuentas con Google o con el correo. */
   const [reintento, setReintento] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
+  /** El celular que se está sacando de su puesto, y si el último intento falló. */
+  const [sacando, setSacando] = useState<string | null>(null);
+  const [errorSacar, setErrorSacar] = useState(false);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -174,6 +177,26 @@ export function PanelCliente({
       setErrorPuesto(true);
     } finally {
       setCambiando(null);
+    }
+  }
+
+  /** Saca a un celular de un puesto: su ficha deja de valer en el acto y los demás celulares del puesto siguen. */
+  async function sacarCelular(code: string, scannerId: string, puesto: string) {
+    if (!window.confirm(t("panel.puestos.confirmarSacar", { celular: scannerId, puesto }))) return;
+    setSacando(`${code}:${scannerId}`);
+    setErrorSacar(false);
+    try {
+      const res = await fetch(`/api/admin/${slug}/escaneres`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, scannerId }) });
+      if (res.status === 401) {
+        setConexion("vencida");
+        return;
+      }
+      if (!res.ok) throw new Error(String(res.status));
+      setState(((await res.json()) as { state: PanelState }).state);
+    } catch {
+      setErrorSacar(true);
+    } finally {
+      setSacando(null);
     }
   }
 
@@ -324,6 +347,7 @@ export function PanelCliente({
           <p className="chico">{t("panel.puestos.bajada")}</p>
           {stationCodesExpired(event) && <Aviso>{t("panel.puestos.vencidos")}</Aviso>}
           {errorPuesto && <Aviso tono="alerta">{t("panel.puestos.errorCambiar")}</Aviso>}
+          {errorSacar && <Aviso tono="alerta">{t("panel.puestos.errorSacar")}</Aviso>}
           <ul className="puestos">
             {state.stations.map((station) => {
               const puesto = station.kind === "gate" ? t("panel.puestos.puerta") : station.kind === "stand" ? t("stands.escaner.titulo", { nombre: station.standName ?? "" }) : (station.benefitName ?? "");
@@ -344,6 +368,34 @@ export function PanelCliente({
                   <Boton variante="secundario" className="boton-chico" onClick={() => void cambiarCodigo(station.code, puesto)} disabled={cambiando !== null} aria-label={t("panel.puestos.cambiarAria", { puesto })}>
                     {cambiando === station.code ? t("panel.puestos.cambiando") : t("panel.puestos.cambiar")}
                   </Boton>
+                  {station.scanners.length > 0 && (
+                    <div className="puesto-celulares">
+                      <span className="chico apagado">{t("panel.puestos.celulares")}</span>
+                      <ul>
+                        {station.scanners.map((celular) => (
+                          <li key={celular.scannerId} className="puesto-celular">
+                            <span className="puesto-celular-id">{celular.scannerId}</span>
+                            <span className="apagado chico" suppressHydrationWarning>
+                              {t("panel.puestos.vista", { hora: hora(lang, state.event.timezone, celular.lastSeenAt) })}
+                            </span>
+                            {celular.revokedAt ? (
+                              <Chip estado="alerta">{t("panel.puestos.sacado")}</Chip>
+                            ) : (
+                              <Boton
+                                variante="secundario"
+                                className="boton-chico"
+                                onClick={() => void sacarCelular(station.code, celular.scannerId, puesto)}
+                                disabled={sacando !== null}
+                                aria-label={t("panel.puestos.sacarAria", { celular: celular.scannerId, puesto })}
+                              >
+                                {sacando === `${station.code}:${celular.scannerId}` ? t("panel.puestos.sacando") : t("panel.puestos.sacar")}
+                              </Boton>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -402,6 +454,9 @@ export function PanelCliente({
             </a>
             <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/enlaces`} download>
               {t("panel.pases.todosLosEnlaces")}
+            </a>
+            <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/credenciales`} target="_blank" rel="noopener">
+              {t("panel.pases.imprimirCredenciales")}
             </a>
             <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/asistencia`} download>
               {t("kit.panel.asistencia")}

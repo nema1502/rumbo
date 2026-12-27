@@ -2,11 +2,11 @@
 // AccountProvider es la interfaz; DevAccountProvider la del modo de prueba (SOLO RED DE PRUEBA: el servidor
 // guarda la llave); PollarAccountProvider la de la cuenta propia, con Google o con el correo (RUMBO_ACCOUNTS=pollar
 // y la clave publicable de Pollar). Las passkeys quedan como esqueleto con TODO.
-import { Keypair, Operation, type Transaction } from "@stellar/stellar-sdk";
+import { Keypair, Operation, xdr, type Transaction } from "@stellar/stellar-sdk";
 import { assertTestnet, getEnv } from "./env.ts";
 import { getRepo, type Repo } from "./repo.ts";
 import { solanaEnabled } from "./solana/index.ts";
-import { fundWithFriendbot, getIssuer, getTestAsset, keypairSigner, submitClassic, submitSponsored, type AuthSigner, type TxResult } from "./stellar.ts";
+import { accountExists, fundWithFriendbot, getIssuer, getTestAsset, getSponsor, keypairSigner, NEW_ACCOUNT_XLM, submitClassic, submitSponsored, type AuthSigner, type TxResult } from "./stellar.ts";
 
 export type AccountProviderKind = "dev" | "pollar" | "passkey";
 
@@ -62,11 +62,27 @@ export class DevAccountProvider implements AccountProvider {
     return account.publicKey;
   }
 
-  /** Friendbot, línea de confianza al USDC de prueba y saldo inicial del emisor, en una sola transacción patrocinada. */
+  /**
+   * Friendbot, línea de confianza al USDC de prueba y saldo inicial del emisor, en una sola transacción patrocinada.
+   * Si friendbot se queda callado (tiempo límite) o no puede fondear, la cuenta que paga las comisiones crea la
+   * cuenta sola: createAccount va primero, en la misma transacción, y la inscripción no se corta por friendbot.
+   */
   private async setUpOnChain(keypair: Keypair): Promise<void> {
-    await fundWithFriendbot(keypair.publicKey());
+    let hayQueCrearla = false;
+    try {
+      await fundWithFriendbot(keypair.publicKey());
+    } catch (error) {
+      console.warn(`[cuentas] Friendbot no fondeó ${keypair.publicKey()}: la crea la patrocinadora en la misma transacción (${error instanceof Error ? error.message : String(error)})`);
+      // Por si igual llegó a existir mientras tanto (friendbot lento, u otro pedido): no vaya a crearla dos veces.
+      hayQueCrearla = !(await accountExists(keypair.publicKey()));
+    }
+
     const test = getTestAsset();
-    const operations = [Operation.changeTrust({ asset: test.asset, source: keypair.publicKey() })];
+    const operations: xdr.Operation[] = [];
+    if (hayQueCrearla) {
+      operations.push(Operation.createAccount({ destination: keypair.publicKey(), startingBalance: NEW_ACCOUNT_XLM, source: getSponsor().publicKey() }));
+    }
+    operations.push(Operation.changeTrust({ asset: test.asset, source: keypair.publicKey() }));
     const signers = [keypair];
 
     const issuer = getIssuer();
@@ -77,7 +93,14 @@ export class DevAccountProvider implements AccountProvider {
     } else {
       console.warn(`[cuentas] La cuenta ${keypair.publicKey()} queda sin saldo inicial: no tengo la llave del emisor ${test.issuer} (STELLAR_ISSUER_SECRET).`);
     }
-    await submitClassic(operations, signers);
+    try {
+      await submitClassic(operations, signers);
+    } catch (error) {
+      // La fila de la patrocinadora puede tardar: si en ese rato la cuenta apareció (friendbot entró tarde, u otro
+      // pedido de la misma persona la creó), sobra solo el createAccount y lo demás se manda de nuevo.
+      if (!hayQueCrearla || !(await accountExists(keypair.publicKey()))) throw error;
+      await submitClassic(operations.slice(1), signers);
+    }
   }
 
   async authSigner(personId: string): Promise<AuthSigner> {
