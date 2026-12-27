@@ -1,3 +1,5 @@
+// In English: the format of the QR on the pass, shared by the server and the browser. What gets signed, and how it becomes text.
+//
 // Lo que comparten el servidor y el navegador sobre el QR de la credencial: su forma, los mensajes que
 // se firman y el base32. Las firmas son Ed25519 (src/lib/ed25519.ts) y todo viaja en mayúsculas, dígitos
 // y puntos, para que el QR use el modo alfanumérico y salga chico.

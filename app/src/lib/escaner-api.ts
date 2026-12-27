@@ -1,3 +1,6 @@
+// In English: what the scanner and the server say to each other, and the verdict of each scan, which the phone decides without a
+// network.
+//
 // Lo que comparten el servidor y el escáner del voluntario: la forma de lo que viaja por /api/scan
 // y el veredicto de cada lectura, que se decide en el navegador, sin red.
 //

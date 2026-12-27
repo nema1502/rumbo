@@ -1,4 +1,7 @@
 "use client";
+// In English: the volunteer's scanner. It opens a station once with a network, and from there it reads passes, decides on the spot
+// without one, and syncs its queue when the network comes back.
+//
 // El escáner del voluntario. Primero abre su puesto con el código que le dio quien organiza (hace
 // falta red una vez): baja la clave pública del evento, su puesto y los pases. Después lee credenciales con
 // la cámara o a mano y decide en el momento, sin red: verifica la firma con WebCrypto y mira lo que

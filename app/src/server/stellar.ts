@@ -1,3 +1,6 @@
+// In English: everything that talks to the Stellar testnet. The RPC and Horizon clients, the sponsor account that pays every
+// fee, how a transaction is simulated, signed, sent and waited for, and the calls to rumbo-pass.
+//
 // Hablar con la red de prueba de Stellar: RPC y Horizon, la cuenta patrocinadora que paga las
 // comisiones de todo, y los helpers del contrato rumbo-pass (contracts/rumbo-pass). Nada de acá
 // corre en el navegador.
@@ -31,6 +34,7 @@ import {
   xdr,
   type Transaction,
 } from "@stellar/stellar-sdk";
+import { askWhileBusy } from "../lib/nodo-ocupado.ts";
 import { serialized } from "./compartido.ts";
 import { assertTestnet, friendbotUrl, getEnv, horizonUrl, repoRoot, requireEnv, rpcUrl } from "./env.ts";
 import { getSolanaPass, isSolanaSignature, solanaEnabled } from "./solana/index.ts";
@@ -125,9 +129,16 @@ declare global {
   var __rumboSponsorQueue: Promise<unknown> | undefined;
 }
 
+/** El nodo de Stellar. Todo lo que se le pide pasa por httpClient.post: si contesta que está lleno, se le vuelve a preguntar. */
 export function getRpc(): rpc.Server {
   assertTestnet();
-  globalThis.__rumboRpc ??= new rpc.Server(rpcUrl(), { allowHttp: rpcUrl().startsWith("http://") });
+  if (!globalThis.__rumboRpc) {
+    const server = new rpc.Server(rpcUrl(), { allowHttp: rpcUrl().startsWith("http://") });
+    const { httpClient } = server;
+    const post = httpClient.post.bind(httpClient) as (...args: unknown[]) => Promise<{ data?: unknown }>;
+    Object.assign(httpClient, { post: (...args: unknown[]) => askWhileBusy(() => post(...args)) });
+    globalThis.__rumboRpc = server;
+  }
   return globalThis.__rumboRpc;
 }
 

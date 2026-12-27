@@ -1,3 +1,6 @@
+// In English: the scanner's local queue, in the phone's IndexedDB. It keeps the open station, and every scan that has not reached
+// the server yet.
+//
 // La cola local del escáner del voluntario. Vive en IndexedDB, en el celular, y guarda dos cosas:
 // la sesión del puesto (el código con que se abrió y la foto del evento: su clave pública, el puesto y los
 // pases), para seguir trabajando y hasta volver a abrir la página sin red; y cada entrada o canje

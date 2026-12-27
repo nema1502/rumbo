@@ -274,7 +274,7 @@ export const kit = {
 
     // Inscripción por equipos
     "kit.equipo.titulo": "Inscribí a tu equipo",
-    "kit.equipo.bajada": "Un nombre para el equipo y los datos de cada integrante. Cada persona recibe su propia credencial por correo.",
+    "kit.equipo.bajada": "Un nombre para el equipo y los datos de cada integrante. Cada persona tiene su propia credencial.",
     "kit.equipo.nombre": "Nombre del equipo",
     "kit.equipo.integrante": "Integrante {n}",
     "kit.equipo.opcional": "Opcional",
@@ -286,6 +286,8 @@ export const kit = {
     "kit.equipo.boton": "Inscribir un equipo",
     "kit.equipo.listoTitulo": "Equipo inscripto",
     "kit.equipo.listoTexto": "{equipo} quedó inscripto. Integrantes con credencial: {n}. Cada uno recibió el enlace a su credencial por correo.",
+    "kit.equipo.listoSinCorreo": "{equipo} quedó inscripto. Integrantes con credencial: {n}. Rumbo no manda correos: pasale a cada integrante su enlace, que es personal.",
+    "kit.equipo.listoYaTenia": "Ya tenía su credencial. La abre con su propio enlace.",
     "kit.equipo.listoParcial": "Integrantes sin inscribir: {n}. Probá de nuevo con sus datos.",
     "kit.equipo.volver": "Volver al evento",
     "kit.equipo.errorNombre": "Poné un nombre para el equipo, entre 2 y 60 letras.",
@@ -587,7 +589,7 @@ export const kit = {
 
     // Sign-up by teams
     "kit.equipo.titulo": "Sign up your team",
-    "kit.equipo.bajada": "A name for the team and each member's details. Everyone gets their own pass by email.",
+    "kit.equipo.bajada": "A name for the team and each member's details. Everyone gets their own pass.",
     "kit.equipo.nombre": "Team name",
     "kit.equipo.integrante": "Member {n}",
     "kit.equipo.opcional": "Optional",
@@ -599,6 +601,8 @@ export const kit = {
     "kit.equipo.boton": "Sign up a team",
     "kit.equipo.listoTitulo": "Team signed up",
     "kit.equipo.listoTexto": "{equipo} is signed up. Members with a pass: {n}. Each one got the link to their pass by email.",
+    "kit.equipo.listoSinCorreo": "{equipo} is signed up. Members with a pass: {n}. Rumbo does not send emails: give each member their link, which is personal.",
+    "kit.equipo.listoYaTenia": "They already had their pass. They open it with their own link.",
     "kit.equipo.listoParcial": "Members not signed up: {n}. Try again with their details.",
     "kit.equipo.volver": "Back to the event",
     "kit.equipo.errorNombre": "Give the team a name, between 2 and 60 letters.",

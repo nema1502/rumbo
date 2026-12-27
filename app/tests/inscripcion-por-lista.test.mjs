@@ -600,8 +600,14 @@ test("un evento que no está en la lista se inscribe como siempre aunque otro es
   assert.equal(api.status, 201, JSON.stringify(api.cuerpo));
   const form = await porFormulario(abierto.slug, abierto.gratis.id, correo("abierto-form"));
   assert.match(form.redirige ?? "", new RegExp(`^/e/${abierto.slug}/listo\\?pase=`));
-  const equipo = await registerTeam({ slug: abierto.slug, teamName: "Los Abiertos", members: [{ name: "Integrante Uno", email: correo("abierto-eq") }], lang: "es" }, repo);
+  const uno = correo("abierto-eq");
+  const equipo = await registerTeam({ slug: abierto.slug, teamName: "Los Abiertos", members: [{ name: "Integrante Uno", email: uno }], lang: "es" }, repo);
   assert.deepEqual([equipo.ok, equipo.registered], [true, 1]);
+  // De este servidor no salen correos: cada enlace vuelve para mostrarlo, menos el de quien ya tenía su credencial.
+  assert.match(equipo.members[0].path, /^\/p\/[A-Z2-7]+\?k=[A-Za-z0-9_-]{22}$/);
+  const otraVez = await registerTeam({ slug: abierto.slug, teamName: "Los Abiertos", members: [{ name: "Integrante Uno", email: uno }, { name: "Integrante Dos", email: correo("abierto-eq2") }], lang: "es" }, repo);
+  assert.equal(otraVez.ok, true, JSON.stringify(otraVez));
+  assert.deepEqual(otraVez.members.map((m) => [m.name, m.path === null]), [["Integrante Uno", true], ["Integrante Dos", false]]);
 });
 
 // ---------- Que no aparezca otra puerta sin el freno ----------

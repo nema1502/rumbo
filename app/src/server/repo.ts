@@ -1,3 +1,6 @@
+// In English: the data. One interface, Repo, and one implementation, with the same SQL for SQLite and Postgres. Names and
+// emails live here and never go on the chain.
+//
 // Los datos del evento. Repo es la interfaz; SqlRepo la implementación, sobre la capa de src/server/base, con
 // las mismas sentencias para los dos motores: SQLite en el desarrollo y las pruebas, Postgres (Supabase) en
 // producción. Nombres y correos viven acá, nunca en la cadena.

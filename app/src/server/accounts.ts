@@ -1,3 +1,6 @@
+// In English: the Stellar account behind each person, which they never see. Either a test account that this server keeps, or
+// their own, through Pollar.
+//
 // Las cuentas de las personas. Debajo de cada persona hay una cuenta de Stellar que nunca ve.
 // AccountProvider es la interfaz; DevAccountProvider la del modo de prueba (SOLO RED DE PRUEBA: el servidor
 // guarda la llave); PollarAccountProvider la de la cuenta propia, con Google o con el correo (RUMBO_ACCOUNTS=pollar

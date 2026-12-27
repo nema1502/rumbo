@@ -64,7 +64,7 @@ const titulo = (texto) => console.log(`\n${texto}`);
 async function paso(texto, hacer) {
   const antes = enviadas.length;
   const result = await hacer();
-  if (result && result.ok === false) throw new Error(`${texto}: ${result.error}`);
+  if (result && result.ok === false) throw new Error(`${texto}: ${[result.error, result.detail].filter(Boolean).join(", ")}`);
   console.log(`  [${segundos()}] ${texto}`);
   for (const hash of enviadas.slice(antes)) console.log(`          ${explorerUrl("testnet", "tx", hash)}`);
   return result;
@@ -97,7 +97,7 @@ async function main() {
     await repo.saveDevAccount({ personId: person.id, publicKey: llaves[i].publicKey(), secretKey: llaves[i].secret(), funded: true });
     const { pass } = await paso(`${name} registers${i === 0 ? " (and the contract for the passes is created)" : ""}`, async () => {
       const result = await registerForEvent({ slug: event.slug, ticketTypeId: ticket.id, name, email, lang: "es" });
-      if (result.kind !== "created") throw new Error(`the registration did not go through: ${result.reason ?? result.kind}`);
+      if (result.kind !== "created") throw new Error(`the registration did not go through: ${[result.reason ?? result.kind, result.detail].filter(Boolean).join(", ")}`);
       return result;
     });
     // Los dos secretos nacen con cada persona y no salen de su celular. Acá, de esta variable.
