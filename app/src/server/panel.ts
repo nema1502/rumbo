@@ -526,21 +526,23 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   });
   panelPasses.sort((a, b) => a.name.localeCompare(b.name, "es") || a.createdAt.localeCompare(b.createdAt));
 
-  // Lo otorgado se cuenta sobre las credenciales emitidas: un pase pendiente de pago todavía no tiene su almuerzo.
-  const issuedPasses = panelPasses.filter((p) => p.status !== "pending");
+  // Las bajas quedan en la lista para gestionar el evento, pero no suman en sus cifras.
+  const countedPasses = panelPasses.filter((p) => !p.revokedAt);
+  const issuedPasses = countedPasses.filter((p) => p.status !== "pending");
   const benefitRows: PanelBenefitRow[] = benefits.map((b) => {
-    const redeemedCount = panelPasses.filter((p) => p.benefits.some((pb) => pb.benefitId === b.id && pb.redeemed)).length;
+    // Una baja no devuelve a la mesa lo que ya se entregó: el stock conserva todas las entregas.
+    const deliveries = panelPasses.filter((p) => p.benefits.some((pb) => pb.benefitId === b.id && pb.redeemed));
     return {
       id: b.id,
       name: b.name,
       kind: b.kind,
       station: b.station,
       granted: issuedPasses.filter((p) => p.benefits.some((pb) => pb.benefitId === b.id)).length,
-      redeemed: redeemedCount,
+      redeemed: deliveries.filter((p) => !p.revokedAt).length,
       duplicates: redemptions.filter((r) => r.duplicate && r.benefitId === b.id).length,
       stock: b.stock,
-      remaining: b.stock === null ? null : Math.max(0, b.stock - redeemedCount),
-      exceeded: b.stock === null ? 0 : Math.max(0, redeemedCount - b.stock),
+      remaining: b.stock === null ? null : Math.max(0, b.stock - deliveries.length),
+      exceeded: b.stock === null ? 0 : Math.max(0, deliveries.length - b.stock),
     };
   });
   const tally = (kind: BenefitKind): Tally =>
@@ -552,8 +554,8 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     id: t.id,
     name: t.name,
     priceUsdc: t.priceUsdc,
-    issued: panelPasses.filter((p) => p.ticketTypeId === t.id && p.status !== "pending").length,
-    pending: panelPasses.filter((p) => p.ticketTypeId === t.id && p.status === "pending").length,
+    issued: issuedPasses.filter((p) => p.ticketTypeId === t.id).length,
+    pending: countedPasses.filter((p) => p.ticketTypeId === t.id && p.status === "pending").length,
   }));
 
   const nameOf = (passId: string) => persons.get(passId)?.name ?? passId;
@@ -640,11 +642,11 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     edit: eventEditForm(event),
     counters: {
       issued: issuedPasses.length,
-      pending: panelPasses.length - issuedPasses.length,
+      pending: countedPasses.length - issuedPasses.length,
       pendingPayment: ticketTypeRows.filter((t) => t.priceUsdc > 0).reduce((n, t) => n + t.pending, 0),
       pendingSetup: ticketTypeRows.filter((t) => t.priceUsdc <= 0).reduce((n, t) => n + t.pending, 0),
       capacity,
-      checkedIn: panelPasses.filter((p) => p.status === "checked_in").length,
+      checkedIn: issuedPasses.filter((p) => p.status === "checked_in").length,
       lunch: tally("lunch"),
       prizes: tally("prize"),
     },

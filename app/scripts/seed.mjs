@@ -91,6 +91,10 @@ if (!event) {
   console.log(`Exists    The sample event: ${event.name} (/e/${event.slug})`);
 }
 
+// También deja fuera de las métricas la muestra de una instalación anterior.
+const { getDb } = await import("../src/server/base/index.ts");
+await getDb().run("UPDATE events SET counts_in_metrics = FALSE WHERE id = ?", [event.id]);
+
 let tickets = await repo.listTicketTypes(event.id);
 /** Los contratos de las credenciales antes de tocar nada: la votación, abajo, mira si cambiaron. */
 const contractsBefore = JSON.stringify(tickets.map((t) => t.contractId ?? event.contractId));
