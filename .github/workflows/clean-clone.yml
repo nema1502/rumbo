@@ -19,8 +19,11 @@ on:
       - app/scripts/presence.mjs
       - app/scripts/puerta-testnet.mjs
       - app/scripts/multitud.mjs
+      - app/scripts/replay.mjs
       - app/scripts/prueba-escaner.mjs
+      - app/scripts/lib/app-for-run.mjs
       - app/scripts/lib/browser.mjs
+      - app/scripts/lib/door-phones.mjs
       - app/scripts/lib/presence-network.mjs
       - app/scripts/lib/requirements.mjs
       - app/src/components/escaner/Escaner.tsx
@@ -80,6 +83,7 @@ jobs:
       - run: pnpm presence
       - run: pnpm door
       - run: pnpm crowd
+      - run: pnpm replay
       # El escáner en un navegador de verdad, contra la demo que sigue prendida. Solo en Linux, que ya trae Google Chrome.
       # Cada comprobación sale en su línea; si algo falla, además se muestra lo último que dijo la app.
       - name: The scanner in Chrome, with and without a network
