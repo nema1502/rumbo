@@ -189,7 +189,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Una votación secreta para quienes entraron: el circuito, el contrato, las pantallas y un comando que la corre en la red de prueba | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 | Un enlace propio para que quien auspicia abra el informe, y un comando que manda el mismo almuerzo desde dos mesas en el mismo instante | 27 dic | [#179](https://github.com/nema1502/rumbo/pull/179) |
 | La sesión del panel ya no lleva la clave de quien organiza, y la clave se guarda cifrada | 27 dic | [#180](https://github.com/nema1502/rumbo/pull/180) |
-| La presencia firmada por dos celulares y un pozo que le paga a quien organiza por persona y devuelve lo que sobra: dos contratos, una página pública y un comando | 27 dic | [#184](https://github.com/nema1502/rumbo/pull/184) |
+| La presencia firmada por dos celulares y un pozo que le paga a quien organiza por persona y devuelve lo que sobra: dos contratos, una página pública y un comando | 27 dic | [#185](https://github.com/nema1502/rumbo/pull/185) |
 
 **Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces; la inscripción, la credencial con el QR que rota, el escáner sin conexión, el panel, el informe para quien auspicia, la importación desde Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana. Siete mejoras que Guido escribió entre el 3 y el 6 de diciembre se fusionaron el 26 ([#161](https://github.com/nema1502/rumbo/pull/161)): también son de antes.
 

@@ -145,7 +145,7 @@ In a copy of the app, `/pozo/CD7SRAD54HPQ4H5JQPUYFAFD33PHK7GJ7M5U242OCZXE5I6DFEX
 
 ## What is missing for the app to use it at the door
 
-**Today the app checks people in with one signature, the server's.** The contracts and this command work; the door of the app does not use them yet. What is left:
+**Today the app checks people in with one signature, the server's.** The contracts and this command work; the door of the app does not use them yet. What is left, tracked in [#184](https://github.com/nema1502/rumbo/issues/184):
 
 - The attendee's phone creates its own key and shows a QR with its certificate, also without a connection. At a booth, the person picks the booth on their ticket first, because the signature says at which station they are.
 - The scanner creates its key, signs each reading and keeps it until there is a signal.

@@ -189,7 +189,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | A secret vote for the people who checked in: circuit, contract, screens, and one command that runs it on testnet | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 | A link of their own for the sponsor to open the report, and one command that sends the same lunch from two tables at the same instant | Dec 27 | [#179](https://github.com/nema1502/rumbo/pull/179) |
 | The panel's session no longer carries the organizer's key, and the key is stored encrypted | Dec 27 | [#180](https://github.com/nema1502/rumbo/pull/180) |
-| Presence signed by two phones, and a pool that pays the organizer per person and returns the rest: two contracts, a public page and one command | Dec 27 | [#184](https://github.com/nema1502/rumbo/pull/184) |
+| Presence signed by two phones, and a pool that pays the organizer per person and returns the rest: two contracts, a public page and one command | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185) |
 
 **What existed before 14 December:** the `rumbo-pass` contract, whose source has not changed since; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote between 3 and 6 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too.
 
