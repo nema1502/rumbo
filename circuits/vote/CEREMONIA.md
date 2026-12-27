@@ -32,7 +32,7 @@ El nombre queda público adentro de la llave: poné el que quieras que se vea. E
 Para mandarlo, [abrí un issue](https://github.com/nema1502/rumbo/issues/new) y adjuntá los dos archivos en un zip. Después hacemos esto:
 
 1. `ceremony.mjs announce` comprueba que el archivo salga de este circuito, que no le falte ningún paso ya publicado y que sume algo. Con eso escribe tu huella y una ronda futura de drand en [`ceremony-announcement.json`](ceremony-announcement.json), que va en un commit antes de que la ronda exista.
-2. `ceremony.mjs finish` espera la ronda, cierra la llave con ella y escribe los archivos nuevos de la app y del contrato.
+2. `ceremony.mjs finish` espera la ronda, cierra la llave con ella y escribe los archivos nuevos de la app y del contrato. Sus sha256 van también en [`archivos.ts`](../../app/src/lib/voto/archivos.ts), a mano: el teléfono no usa otro archivo, y una prueba falla hasta que coincidan.
 3. Corrés `pnpm verify` y comparás la huella del anuncio con la tuya.
 
 Los aportes van de a uno. Si dos personas parten de la misma llave, la segunda lo tiene que rehacer sobre la nueva. Las votaciones ya desplegadas siguen con la llave con la que nacieron.

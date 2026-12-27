@@ -46,7 +46,7 @@ The name stays public inside the key, so use the one you want people to see. The
 To send it, [open an issue](https://github.com/nema1502/rumbo/issues/new) and attach both files in a zip. Then we do this:
 
 1. `ceremony.mjs announce` checks that the file comes from this circuit, that no published step is missing and that it adds something. It then writes your fingerprint and a future drand round in [`ceremony-announcement.json`](ceremony-announcement.json). That goes in a commit before the round exists.
-2. `ceremony.mjs finish` waits for the round, closes the key with it, and writes the new files for the app and the contract.
+2. `ceremony.mjs finish` waits for the round, closes the key with it, and writes the new files for the app and the contract. Their hashes also go in [`archivos.ts`](../../app/src/lib/voto/archivos.ts), by hand: the phone uses no other file, and a test fails until they match.
 3. You run `pnpm verify` and compare the fingerprint in the announcement with yours.
 
 Contributions go one after another. If two people start from the same key, the second one has to do it again on top of the new key. Votes that are already deployed keep the key they were born with.
