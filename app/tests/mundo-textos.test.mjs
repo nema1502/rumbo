@@ -163,6 +163,14 @@ test("al terminar se dice cuánta gente vino, cuánto pagó el auspicio y quién
   assert.doesNotMatch(sigue, /vinieron|terminó/);
 });
 
+test("antes de que se anote alguien, la pared no dice «0 adentro de 0»", () => {
+  const sinNadie = { ...LLENO, registered: 0, entered: 0, handed: { food: 0, coffee: 0, shirts: 0 }, stamps: 0, sponsor: null, vote: null, raffle: null };
+  const grande = (html) => /<p class="live-total">(.*?)<\/p>/s.exec(html)[1].replace(/<[^>]*>/g, "").trim();
+  assert.equal(grande(pared("es", sinNadie)), "0 adentro");
+  assert.equal(grande(pared("en", { ...sinNadie, ended: true })), "0 came");
+  assert.equal(grande(pared("es", LLENO)), "150 adentro de 200");
+});
+
 test("el resultado de una votación lleva un código para comprobarlo desde el celular", () => {
   assert.match(pared("es", { ...LLENO, vote: CERRADA }), /href="\/votacion\/v1"/);
   assert.doesNotMatch(pared("es", LLENO), /href="\/votacion/, "mientras se vota no hay nada que comprobar");
