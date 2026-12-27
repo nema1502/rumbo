@@ -45,6 +45,19 @@ test("con el QR levantado, el botón que vuelve a la isla no lo toca, ni toca el
   }
 });
 
+test("por mucha gente que haya, el número de adentro no llega a la brújula de la esquina", () => {
+  for (const screen of SCREENS.filter(({ width }) => width < 900)) {
+    const vars = { ...styleOf([".pass"], screen), "--gap": "20px" };
+    const corner = pixels(styleOf([".pass-flip"], screen).left, vars, screen, screen.width);
+    // El último es "1.247": el punto también ocupa su lugar.
+    for (const digits of [2, 3, 5]) {
+      const count = { ...vars, ...styleOf([".pass-count", ".pass .pass-count"], screen), "--big-digits": String(digits) };
+      const right = pixels(count.left, count, screen, screen.width) + pixels("var(--big-size)", count, screen) * digits * 0.56;
+      assert.ok(right < corner, `${named(screen)}: con ${digits} cifras termina en ${Math.round(right)}, y la brújula empieza en ${Math.round(corner)}`);
+    }
+  }
+});
+
 test("la tarjeta del QR entra entera en el ancho de la pantalla, y adentro de su aro", () => {
   for (const screen of SCREENS) {
     const { plate, dial } = boxesOn(screen);
