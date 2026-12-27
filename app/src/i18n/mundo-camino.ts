@@ -35,7 +35,7 @@ export const mundoCamino = {
     "mundo.camino.vote.elsewhere": "Te anotaste desde otro celular. Votás desde ese.",
     "mundo.camino.vote.closed": "Ya cerró.",
     "mundo.camino.vote.ver": "Ir a votar",
-    "mundo.camino.raffle.antes": "Es entre quienes entran.",
+    "mundo.camino.raffle.antes": "Participan quienes entran.",
     "mundo.camino.raffle.adentro": "Participás porque entraste. Si sale tu credencial, lo vas a ver acá.",
     "mundo.camino.raffle.gano": "Salió tu credencial.",
 
@@ -60,8 +60,8 @@ export const mundoCamino = {
 
     "mundo.camino.antes": "It's yours once you come in.",
     "mundo.camino.gate.antes": "Show your QR code and come in.",
-    "mundo.camino.gate.listo": "You came in.",
-    "mundo.camino.gate.cuenta": "You came in, and your visit counts for the sponsor.",
+    "mundo.camino.gate.listo": "You're inside.",
+    "mundo.camino.gate.cuenta": "You're inside, and your visit counts for the sponsor.",
     "mundo.camino.booths.sellos": "You have {n} of {total} stamps. Show your QR code at each booth.",
     "mundo.camino.booths.ver": "See the booths",
     "mundo.camino.teams.falta": "Start your team, or join one with its code.",
@@ -72,9 +72,9 @@ export const mundoCamino = {
     "mundo.camino.vote.open": "You can vote now.",
     "mundo.camino.vote.voted": "You voted.",
     "mundo.camino.vote.elsewhere": "You signed up on another phone. Vote from that one.",
-    "mundo.camino.vote.closed": "It closed.",
+    "mundo.camino.vote.closed": "It is closed now.",
     "mundo.camino.vote.ver": "Go vote",
-    "mundo.camino.raffle.antes": "It is among people who come in.",
+    "mundo.camino.raffle.antes": "Everyone who comes in takes part.",
     "mundo.camino.raffle.adentro": "You are in because you came. If your pass is drawn, you will see it here.",
     "mundo.camino.raffle.gano": "Your pass was drawn.",
 
