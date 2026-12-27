@@ -419,6 +419,27 @@ function describeEvents(events: xdr.DiagnosticEvent[] | undefined): string | nul
   return parts.length ? parts.join(" | ") : null;
 }
 
+/**
+ * El código del contrato con el que terminó una transacción que entró y falló. No está en los datos de los eventos sino en
+ * los temas de "host_fn_failed", que es el cierre de la llamada de afuera: un error de otro contrato, como el del USDC, no
+ * se confunde con uno del nuestro. Sin esto, dos canjes a la vez dejaban al segundo como "error desconocido".
+ */
+function contractCodeOf(events: xdr.DiagnosticEvent[] | undefined): number | null {
+  for (const event of events ?? []) {
+    try {
+      const body = event.event.body;
+      if (body.type !== "v0") continue;
+      const [name, error] = body.v0.topics.map((topic) => scValToNative(topic) as unknown);
+      if (name !== "host_fn_failed") continue;
+      const { type, code } = (error ?? {}) as { type?: unknown; code?: unknown };
+      return type === "contract" && typeof code === "number" ? code : null;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
 function errorFromSimulation(sim: rpc.Api.SimulateTransactionErrorResponse): ContractError {
   const detail = describeEvents(sim.events);
   return new ContractError(`El contrato rechazó la operación: ${sim.error}`, parseContractCode(sim.error) ?? parseContractCode(detail ?? ""), detail);
@@ -573,7 +594,7 @@ export async function sendAndWait(
   }
   if (final.status === rpc.Api.GetTransactionStatus.FAILED) {
     const detail = describeEvents(final.diagnosticEventsXdr);
-    throw new ContractError(`La transacción falló en la red (${final.resultXdr.result.type})`, parseContractCode(detail ?? ""), detail);
+    throw new ContractError(`La transacción falló en la red (${final.resultXdr.result.type})`, contractCodeOf(final.diagnosticEventsXdr) ?? parseContractCode(detail ?? ""), detail);
   }
   throw new ContractError(`La transacción ${hash} no se confirmó a tiempo`, null);
 }
