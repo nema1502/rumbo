@@ -38,6 +38,9 @@ export function bearing(degrees: number, radius: number): Point {
   return { x: Math.sin(radians) * radius, y: -Math.cos(radians) * radius * TILT };
 }
 
+/** Un círculo acostado en el piso, para una elipse. */
+export const lying = (radius: number): { rx: number; ry: number } => ({ rx: radius, ry: round(radius * TILT) });
+
 /** Una caja del dibujo, en porcentajes: así vale para cualquier tamaño. */
 interface Box {
   left: number;
@@ -72,6 +75,9 @@ export function buoyOnPaper(id: PlaceId): Point {
 export function buoyBox(id: PlaceId): Box {
   return boxAround(buoyOnPaper(id), 44, 36, 10);
 }
+
+/** El giro que reparte puntos en un círculo sin que se encimen ni se note un orden: el de las semillas del girasol. */
+export const SUNFLOWER = 137.508;
 
 /** Un decimal alcanza para un dibujo y achica lo que viaja. */
 export const round = (value: number): number => Math.round(value * 10) / 10;

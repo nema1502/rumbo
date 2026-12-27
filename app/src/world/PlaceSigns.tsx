@@ -2,7 +2,9 @@
 // Los carteles de los lugares, pegados a la isla. Cada uno cubre su edificio: tocar la mesa es tocar su cartel. Van en
 // HTML y no adentro del dibujo para que la letra mida lo mismo en un celular y en la pared, y para que se llegue a todos
 // con el teclado.
+import type { CSSProperties } from "react";
 import { useT } from "@/i18n/client.tsx";
+import type { T } from "@/i18n/index.ts";
 import { Icon } from "./icons.tsx";
 import { placeKey } from "./places.ts";
 import type { PlaceId } from "./types.ts";
@@ -31,13 +33,22 @@ interface PlaceSignsProps {
   onPlace?(id: PlaceId): void;
 }
 
+const onStage = ({ left, top, width, height }: SignBox): CSSProperties => ({ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` });
+
+/** Lo que dice el cartel con todas las letras, para quien no lo ve: "Comida: 92" o "Poner: Poleras". */
+function spokenSign(t: T, name: string, { count, offered }: Sign): string {
+  if (offered) return t("mundo.cartel.poner", { lugar: name });
+  return count === undefined ? name : t("mundo.cartel.cuenta", { lugar: name, n: count });
+}
+
 export function PlaceSigns({ signs, selected, onPlace }: PlaceSignsProps) {
   const t = useT();
   return (
     <ul className="world-signs">
-      {signs.map(({ id, box, count, offered = false }) => {
+      {signs.map((place) => {
+        const { id, box, count, offered = false } = place;
         const name = t(placeKey(id, "corto"));
-        const spoken = offered ? t("mundo.cartel.poner", { lugar: name }) : count === undefined ? name : t("mundo.cartel.cuenta", { lugar: name, n: count });
+        const spoken = spokenSign(t, name, place);
         const sign = (
           <span className="world-sign" aria-hidden="true">
             <Icon name={offered ? "plus" : id} />
@@ -46,7 +57,7 @@ export function PlaceSigns({ signs, selected, onPlace }: PlaceSignsProps) {
           </span>
         );
         return (
-          <li key={id} style={{ left: `${box.left}%`, top: `${box.top}%`, width: `${box.width}%`, height: `${box.height}%` }} data-counted={count !== undefined || undefined}>
+          <li key={id} style={onStage(box)} data-counted={count !== undefined || undefined}>
             {onPlace ? (
               <button type="button" className="world-place" aria-label={spoken} aria-pressed={offered ? undefined : selected === id} onClick={() => onPlace(id)}>
                 {sign}

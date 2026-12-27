@@ -5,11 +5,13 @@
 import type { ReactNode } from "react";
 import "./world.css";
 import { BUILDINGS } from "./flat/Buildings.tsx";
+import { Plaza, Ring } from "./flat/Compass.tsx";
 import { Person, RingCrowd, insideFigures, waitingFigures } from "./flat/Crowd.tsx";
+import { Bridge, Land, Shallows } from "./flat/Land.tsx";
 import { Buoy, CountBadge, Flag, NextHalo, ViewerPin } from "./flat/Marks.tsx";
 import { Traveller, gardenOf } from "./flat/Nature.tsx";
 import { paintFor, type FlatLight } from "./flat/palette.ts";
-import { Bridge, Land, Plaza, Ring, Shallows, Sky, Surroundings } from "./flat/Scenery.tsx";
+import { Sky, Surroundings } from "./flat/Surroundings.tsx";
 import { VIEW, placeOnPaper, round } from "./flat/view.ts";
 import type { OptionalPlaceId, PlaceId, WorldLook } from "./types.ts";
 
@@ -101,11 +103,11 @@ export function FlatMap(props: FlatMapProps) {
         </g>
       )}
       {offered.map((id) => <Buoy key={id} c={c} id={id} theme={look.theme} />)}
-      {standing.toSorted((a, b) => a.y - b.y).map(({ key, draw }) => <g key={key}>{draw}</g>)}
+      {standing.sort((a, b) => a.y - b.y).map(({ key, draw }) => <g key={key}>{draw}</g>)}
       <Ring c={c} side="front" mini={mini} />
       <RingCrowd c={c} figures={outside} side="front" painted={painted} />
       {present.map((id) => counts[id] !== undefined && <CountBadge key={id} c={c} id={id} count={counts[id]} scale={scale} />)}
-      {viewer && <ViewerPin c={c} id={viewer} scale={scale} />}
+      {viewer && <ViewerPin c={c} id={viewer} scale={scale} overBadge={counts[viewer] !== undefined} />}
     </svg>
   );
 }
