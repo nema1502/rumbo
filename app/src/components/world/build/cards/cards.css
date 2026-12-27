@@ -227,9 +227,18 @@
 
 @media (min-width: 900px) {
   .build-card {
-    grid-area: 2 / 1; align-self: start; width: 352px; max-height: 100%; border-radius: 28px;
+    grid-area: 2 / 1; align-self: start; width: 352px; max-height: calc(100% - 12px); border-radius: 28px;
     box-shadow: 0 0 0 1px var(--linea), var(--sombra);
   }
+}
+/* En una computadora portátil sobra ancho y falta alto: la ficha crece para el costado, y así entra sin deslizar. */
+@media (min-width: 900px) and (max-height: 780px) {
+  .build-card { width: clamp(352px, 37vw, 472px); }
+  .build-card-body { gap: 10px; padding: 6px 18px 14px; }
+  .build-flags { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  .build-flags label { height: 44px; }
+  .build-flags img { height: 41px; }
+  .build-world-picture .flat { height: 62px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
