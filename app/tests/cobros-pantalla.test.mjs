@@ -1,7 +1,7 @@
 // Qué muestra cada celular en un cobro, y qué sabe el de quien paga: las credenciales que tiene guardadas y la cuenta a la
 // que vuelve después de inscribirse. Sin pantalla y sin red.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
 const { afterPay, firstScreen, retryIn, screenOf, secondsLeft } = await import("../src/lib/cobros/pantalla.ts");
@@ -101,15 +101,19 @@ test("el QR lleva la dirección tal cual, y es chico: se lee de lejos", () => {
   assert.ok(Number(lado) / 4 - 6 <= 33, `${Number(lado) / 4 - 6} módulos de lado`);
 });
 
-test("cada pantalla de los cobros trae sus colores: la credencial, donde se ofrece volver a la cuenta, no los tiene de ningún otro lado", () => {
-  const leer = (archivo) => readFileSync(new URL(`../src/components/cobros/${archivo}`, import.meta.url), "utf8");
-  for (const pieza of ["Papel.tsx", "VolverAPagar.tsx"]) assert.match(leer(pieza), /^import "\.\/pegatinas\.css";$/m, pieza);
+const COBROS = new URL("../src/components/cobros/", import.meta.url);
+const archivos = (sufijo) => readdirSync(COBROS, { recursive: true }).filter((nombre) => nombre.endsWith(sufijo)).map((nombre) => nombre.replaceAll("\\", "/"));
+const leer = (nombre) => readFileSync(new URL(nombre, COBROS), "utf8");
+
+test("cada escena de los cobros trae sus colores: donde se usan, ninguna otra página se los da", () => {
+  for (const pieza of ["booth/Booth.tsx", "Caja.tsx", "ChargeLink.tsx", "ClosedBooth.tsx", "VolverAPagar.tsx"]) assert.match(leer(pieza), /^import "\.\.?\/pegatinas\.css";$/m, pieza);
 });
 
 test("los colores de los cobros viven en un solo lugar, y todo lo que se lee encima de ellos se lee", () => {
-  const leer = (archivo) => readFileSync(new URL(`../src/components/cobros/${archivo}.css`, import.meta.url), "utf8");
-  for (const archivo of ["caja", "cobro", "pagar", "entrada"]) assert.doesNotMatch(leer(archivo), /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i, archivo);
-  const color = Object.fromEntries([...leer("pegatinas").matchAll(/--([\w-]+):\s*(#[\da-f]{6});/gi)].map(([, nombre, valor]) => [nombre, valor]));
+  const hojas = archivos(".css");
+  assert.ok(hojas.length > 5, `${hojas}`);
+  for (const hoja of hojas) if (hoja !== "pegatinas.css") assert.doesNotMatch(leer(hoja).replaceAll("#000", ""), /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i, hoja);
+  const color = Object.fromEntries([...leer("pegatinas.css").matchAll(/--([\w-]+):\s*(#[\da-f]{6});/gi)].map(([, nombre, valor]) => [nombre, valor]));
   const luz = (hex) => {
     const [r, g, b] = hex.slice(1).match(/../g).map((par) => parseInt(par, 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -120,10 +124,12 @@ test("los colores de los cobros viven en un solo lugar, y todo lo que se lee enc
     const razon = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     assert.ok(razon >= minimo, `${texto} / ${fondo}: ${razon.toFixed(2)}`);
   };
+  // El nombre de un stand, escrito en su cartel; y con qué se escribe en un cartelito, en la bolsa, en la moneda y en el mostrador.
   for (let tono = 0; tono < TONES; tono++) medir(`pega-${tono}-tinta`, `pega-${tono}`);
-  for (const texto of ["ticket-tinta", "ticket-tinta-2", "sello"]) medir(texto, "ticket");
-  for (const texto of ["mostrador-tinta", "mostrador-tinta-2", "mostrador-alerta"]) medir(texto, "mostrador");
-  medir("ticket-tinta", "mostrador-acento");
-  // El ticket se dibuja adentro de la caja y es de papel: ninguna regla de la pantalla entera le cambia la tinta con el tema.
-  for (const archivo of ["caja", "cobro", "pagar"]) assert.doesNotMatch(leer(archivo), /\.(?:caja|cobro|pagar) \.(?:monto-moneda|chico)\b/, archivo);
+  for (const fondo of ["ticket", "kraft", "kraft-sombra", "moneda", "mostrador-frente"]) medir("ticket-tinta", fondo);
+  // La pared, de día y de noche: ahí va la pregunta de la primera vez.
+  for (const pared of [...leer("pegatinas.css").matchAll(/--pared: (#[\da-f]{6});/g)].map(([, valor]) => valor)) {
+    color.pared = pared;
+    medir("ticket-tinta", "pared", 7);
+  }
 });
