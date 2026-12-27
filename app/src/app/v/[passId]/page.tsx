@@ -81,12 +81,15 @@ export default async function VerificationPage({ params, searchParams }: { param
           <p>{t("verificacion.reinicio")}</p>
           <Recibo receipt={result.archivedReceipt} lang={lang} timezone={event.timezone} />
         </>
-      ) : result.txUrl ? (
-        <details className="verificacion-como">
-          <summary>{t("verificacion.como")}</summary>
-          <p className="apagado chico">{t("verificacion.comoTexto")}</p>
-        </details>
-      ) : <p className="apagado chico">{t("verificacion.confirmando")}</p>}
+      ) : (
+        <>
+          {!result.txUrl && <p className="apagado chico">{t("verificacion.confirmando")}</p>}
+          <details className="verificacion-como">
+            <summary>{t("verificacion.como")}</summary>
+            <p className="apagado chico">{t("verificacion.comoTexto")}</p>
+          </details>
+        </>
+      )}
     </Pantalla>
   );
 }

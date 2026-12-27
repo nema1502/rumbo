@@ -32,6 +32,28 @@ async function fixture() {
   return { event, verify: (key = code) => verifyAttendance(pass.id, key) };
 }
 
+test("la entrada pendiente conserva el aviso y la explicación desplegable sin enlace", async () => {
+  const { componente } = await import("./lib/componente.mjs");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { makeT } = await import("../src/i18n/index.ts");
+  const t = makeT("es");
+  const page = componente("app/v/[passId]/page.tsx", {
+    "react/jsx-runtime": await import("react/jsx-runtime"),
+    "@/i18n/server.ts": { getLang: async () => "es", getT: async () => t },
+    "@/server/verificacion.ts": { verifyAttendance },
+  });
+  const repo = getRepo();
+  const data = await eventoDePrueba(repo);
+  const { pass } = await paseDePrueba(repo, data);
+  await repo.updatePass(pass.id, { status: "checked_in", checkedInAt: createdAt });
+  const c = certificateCode(pass.id, (await getEventQrKeys(data.event.id)).credentialRoot);
+  const html = renderToStaticMarkup(await page.render("default", { params: { passId: pass.id }, searchParams: { c } }));
+  assert.ok(html.includes(t("verificacion.confirmando")));
+  assert.match(html, /<details[^>]*><summary>Cómo se comprueba<\/summary>.*<\/details>/);
+  assert.ok(html.includes(t("verificacion.comoTexto")));
+  assert.doesNotMatch(html, /<a\b/);
+});
+
 test("solo el reinicio confirmado sustituye el enlace y la verificación del panel por el recibo", async t => {
   t.mock.method(rumboPass, "info", async () => { throw new Error("unavailable"); });
   const { event, verify } = await fixture();
