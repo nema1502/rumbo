@@ -59,7 +59,7 @@ Two things that we did not find on Stellar, both built in this hackathon:
 - **The door is the voter list.** Nobody writes it. Our contract [`rumbo-vote`](contracts/rumbo-vote/README.md) asks [`rumbo-pass`](contracts/rumbo-pass/README.md) if you checked in, and refuses you if you did not. The vote does not say whose it is.
 - **The sponsor pays for the people who came, and can authorize the phone that counts them.** A person counts only when [two phones signed](docs/presence.md), theirs and the one that read them. Both can do it without a connection.
 
-The parts are not new. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll and others did some of them before, and [this is who did what](docs/alternatives.md). **What Rumbo adds is the join:** the record that lets you take the lunch once is the same one that decides if you can vote and if the sponsor pays, and anyone can count it.
+The parts are not new. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll and others did some of them before, and [this is who did what](docs/alternatives.md). **What Rumbo adds is the join:** one scan at the door lets you take the lunch, lets you vote, and counts you for the sponsor. And anyone can count it on Stellar.
 
 ## How to run
 

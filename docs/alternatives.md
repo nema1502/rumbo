@@ -10,12 +10,12 @@ If one of these is all you need, use it. This is what each one does, and what Ru
 | [Fewticket](https://communityfund.stellar.org/submissions/recV2lnVEljSRjLjo) | Sells tickets and has its own door scanner. The Stellar Community Fund backed it to charge in USDC | If you sell tickets at volume, it is far ahead of us |
 | [ShowUp](https://github.com/Don-Vicks/showup) | Paid a host per guest out of a sponsor's deposit, in November 2026, on NEAR testnet. Its receipt says why each guest counted or not | There, the host registers the key of the door. In our contract, the sponsor can |
 | [Inowo](https://github.com/inowo-labs/inowo-Contract) | Holds sponsorships in a contract on Stellar testnet, and shows what the money was spent on | Rumbo does not show that |
-| [OneOfUs](https://weijiek.medium.com/private-voting-and-whistleblowing-in-ethereum-using-semaphore-449b376808e) and [Zupoll](https://github.com/efdevcon/DIPs/blob/master/DIPs/DIP-31.md) | Secret votes for the people at an event, on Ethereum | Both came years before us |
+| [OneOfUs](https://weijiek.medium.com/private-voting-and-whistleblowing-in-ethereum-using-semaphore-449b376808e) and [Zupoll](https://github.com/efdevcon/DIPs/blob/master/DIPs/DIP-31.md) | Secret votes for the people at an event, on Ethereum. OneOfUs asked for the attendance token of a conference | Both came years before us |
 | [Booth](https://github.com/stetang98/booth) and [ShadowKit](https://github.com/Batuhan4/shadowKit) | Secret votes on Stellar. Booth freezes the voter list before voting opens, and ShadowKit hides the count until it closes | Rumbo does neither yet |
 
 ## What Rumbo adds
 
-**The join.** The record that lets you take the lunch once is the same one that decides if you can vote and if the sponsor pays, and anyone can count it.
+**The join.** One scan at the door lets you take the lunch, lets you vote, and counts you for the sponsor. And anyone can count it on Stellar.
 
 Two things that we did not find on Stellar:
 

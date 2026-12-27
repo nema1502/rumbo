@@ -59,7 +59,7 @@ Dos cosas que no encontramos en Stellar, las dos hechas en esta hackatón:
 - **La puerta es el padrón.** Nadie lo escribe. Nuestro contrato [`rumbo-vote`](contracts/rumbo-vote/README.es.md) le pregunta a [`rumbo-pass`](contracts/rumbo-pass/README.es.md) si entraste, y si no entraste te rechaza. El voto no dice de quién es.
 - **Quien auspicia paga por la gente que fue, y puede autorizar el celular que la cuenta.** Una persona cuenta solo si [firmaron dos celulares](docs/presence.md), el suyo y el que la leyó. Los dos lo pueden hacer sin conexión.
 
-Las partes no son nuevas. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll y otros hicieron algunas antes, y [acá está quién hizo qué](docs/alternatives.md), en inglés. **Lo que Rumbo suma es la unión:** el registro que te deja retirar el almuerzo una sola vez es el mismo que decide si podés votar y si quien auspicia paga, y cualquiera lo puede contar.
+Las partes no son nuevas. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll y otros hicieron algunas antes, y [acá está quién hizo qué](docs/alternatives.md), en inglés. **Lo que Rumbo suma es la unión:** una sola lectura en la puerta te deja retirar el almuerzo, te deja votar y te cuenta para quien auspicia. Y cualquiera lo puede contar en Stellar.
 
 ## Correlo
 
