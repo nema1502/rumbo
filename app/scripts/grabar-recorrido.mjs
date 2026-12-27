@@ -799,7 +799,10 @@ function montar(g) {
       ...E[3],
       clips: tramos([
         { de: m.s3, a: m.v1fin + 300 },
-        { de: m.v1fin + 300, a: m.s3fin, sub: E[3].segunda },
+        { de: m.v1fin + 300, a: m.apunta2 + 400, sub: E[3].segunda },
+        // El escáner ignora un rato la misma credencial recién leída: esa espera se acelera.
+        ...rapido(m.apunta2 + 400, m.v2 - 300, { sub: E[3].segunda }, 1300),
+        { de: m.v2 - 300, a: m.s3fin, sub: E[3].segunda },
       ]),
     },
     {
@@ -809,7 +812,9 @@ function montar(g) {
       clips: tramos([
         { de: m.s4, a: m.offline },
         { de: m.offline, a: m.v3fin + 300, sub: E[4].corte },
-        { de: m.v3fin + 300, a: m.s4fin, sub: E[4].segunda },
+        { de: m.v3fin + 300, a: m.apunta4 + 400, sub: E[4].segunda },
+        ...rapido(m.apunta4 + 400, m.v4 - 300, { sub: E[4].segunda }, 1300),
+        { de: m.v4 - 300, a: m.s4fin, sub: E[4].segunda },
       ]),
     },
     {
