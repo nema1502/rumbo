@@ -22,7 +22,7 @@ Free to attend. Works when the venue Wi-Fi drops.
 
 **[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, on the Stellar testnet. No wallet and nothing to install. In five minutes you play both sides of a [sample event](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=en), open until 31 January:
 
-1. **Register** with any name and an `@example.com` address. Your pass appears in about 20 seconds. Press **Copy the code**.
+1. **Register** with any name and an `@example.com` address. It takes about 15 seconds. Press **See my pass** and then **Copy the code**.
 2. **Be the volunteer at the door.** In another tab, open the [scanner](https://rumbo-eventos.vercel.app/scan?lang=en) with the code `VLDM-CIXS-J7AV`, choose to type the code, paste it and press **Check**. Try it again: already in.
 3. **Hand out the T-shirt.** Close the station and open the T-shirt stand with `5VRF-TQTO-CBIO`. Copy your code again, because it changes every 20 seconds. The second time it is refused, by a contract. (The lunch table is `Q5IU-XJPX-EI3D`, for the paid ticket.)
 4. **Vote in secret**, now that you are in: go back to your pass. [This page](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=en) counts the votes, and nothing on the network says who chose what.
@@ -75,8 +75,8 @@ pnpm install && pnpm demo
 
 Then play both sides, about five minutes:
 
-1. Open the event page and register with any name and email. No email is sent, so an `@example.com` address is fine. It takes 15 to 40 seconds, because it creates a real account and a real transaction on testnet.
-2. On your pass, press **Copy the code**. Open the scanner in another tab with the Gate code, paste it and press **Check**. You are in. Try again: already in.
+1. Open the event page and register with any name and email. No email is sent, so an `@example.com` address is fine. It takes 10 to 40 seconds, because it creates a real account and a real transaction on testnet.
+2. Press **See my pass** and then **Copy the code**. Open the scanner in another tab with the Gate code, paste it and press **Check**. You are in. Try again: already in.
 3. Turn on **Simulate offline** and check a pass again. The scanner still decides, and syncs when you turn it off.
 4. Close the station, open the T-shirt stand with its code and check the pass (copy the code again, because it changes). Try again: already redeemed.
 5. Open the organizer's panel and press **Verify the event record**: it compares the panel with the contracts.

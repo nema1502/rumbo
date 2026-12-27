@@ -22,7 +22,7 @@ Asistir es gratis. Funciona aunque se caiga el Wi-Fi del lugar.
 
 **[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, en la red de prueba de Stellar. Sin billetera y sin instalar nada. En cinco minutos hacés de las dos partes en un [evento de muestra](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=es), abierto hasta el 31 de enero:
 
-1. **Inscribite** con cualquier nombre y un correo `@example.com`. Tu credencial aparece en unos 20 segundos. Tocá **Copiar el código**.
+1. **Inscribite** con cualquier nombre y un correo `@example.com`. Tarda unos 15 segundos. Tocá **Ver mi credencial** y después **Copiar el código**.
 2. **Hacé de voluntario en la puerta.** En otra pestaña, abrí el [escáner](https://rumbo-eventos.vercel.app/scan?lang=es) con el código `VLDM-CIXS-J7AV`, elegí escribir el código, pegalo y comprobalo. Probá de nuevo: ya entró.
 3. **Entregá la polera.** Cerrá el puesto y abrí el de la polera con `5VRF-TQTO-CBIO`. Copiá tu código otra vez, porque cambia cada 20 segundos. La segunda vez lo rechaza un contrato. (La mesa del almuerzo es `Q5IU-XJPX-EI3D`, para la entrada paga.)
 4. **Votá en secreto**, ahora que entraste: volvé a tu credencial. [Esta página](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es) cuenta los votos, y nada en la red dice quién eligió qué.
@@ -75,8 +75,8 @@ pnpm install && pnpm demo
 
 Después hacé los dos papeles, en unos cinco minutos:
 
-1. Abrí la página del evento e inscribite con cualquier nombre y correo. No se manda ningún correo, así que sirve una dirección `@example.com`. Tarda entre 15 y 40 segundos, porque crea una cuenta y una transacción de verdad en testnet.
-2. En tu credencial, tocá **Copiar el código**. Abrí el escáner en otra pestaña con el código de la puerta (Gate), pegalo y tocá **Verificar**. Entraste. Probá otra vez: ya entró.
+1. Abrí la página del evento e inscribite con cualquier nombre y correo. No se manda ningún correo, así que sirve una dirección `@example.com`. Tarda entre 10 y 40 segundos, porque crea una cuenta y una transacción de verdad en testnet.
+2. Tocá **Ver mi credencial** y después **Copiar el código**. Abrí el escáner en otra pestaña con el código de la puerta (Gate), pegalo y tocá **Verificar**. Entraste. Probá otra vez: ya entró.
 3. Prendé **Simular sin conexión** y verificá una credencial de nuevo. El escáner decide igual, y sincroniza cuando lo apagás.
 4. Cerrá el puesto, abrí el del stand de poleras (T-shirt stand) con su código y verificá la credencial (copiá el código otra vez, porque cambia). Probá de nuevo: ya canjeado.
 5. Abrí el panel de quien organiza y tocá **Verificar el registro del evento**: compara el panel con los contratos.
