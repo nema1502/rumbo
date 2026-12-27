@@ -86,11 +86,7 @@ export const cuenta = {
     "cuenta.salir.error": "No se pudo cerrar la sesión. Revisá tu conexión y probá de nuevo.",
     "cuenta.salir.pollarAbierta": "Saliste de Rumbo, pero la cuenta con la que entraste puede seguir abierta en este navegador. Tocá de nuevo para cerrarla.",
 
-    "cuenta.form.entrar": "Entrar con Google o con mi correo",
-    "cuenta.form.entrarBajada": "Entrá primero y volvés acá para terminar. Tu credencial queda en tu propia cuenta y la encontrás en Mi cuenta.",
     "cuenta.form.otraCuenta": "En este navegador hay otra cuenta abierta, o se cerró la tuya. Entrá de nuevo para seguir.",
-    "cuenta.form.conCuentaTitulo": "Con tu cuenta la encontrás siempre",
-    "cuenta.form.conCuenta": "Entrá y tu credencial queda en Mi cuenta. Es opcional: también podés inscribirte acá abajo, sin cuenta.",
     "cuenta.form.sinCuentaNota": "Sin cuenta, tu credencial se abre con su enlace. Guardalo: Rumbo no manda correos.",
     "cuenta.form.correoAyuda": "Entrando con este correo recuperás tu credencial.",
     "cuenta.form.correoConfirmado": "Es el correo de tu cuenta.",
@@ -184,11 +180,7 @@ export const cuenta = {
     "cuenta.salir.error": "We could not sign you out. Check your connection and try again.",
     "cuenta.salir.pollarAbierta": "You signed out of Rumbo, but the account you signed in with may still be open on this browser. Tap again to close it.",
 
-    "cuenta.form.entrar": "Sign in with Google or with my email",
-    "cuenta.form.entrarBajada": "Sign in first and you come back here to finish. Your pass stays in your own account and you find it in My account.",
     "cuenta.form.otraCuenta": "Another account is open on this browser, or yours was closed. Sign in again to continue.",
-    "cuenta.form.conCuentaTitulo": "With an account you can always find it",
-    "cuenta.form.conCuenta": "Sign in and your pass stays in My account. It is optional: you can also register below, without an account.",
     "cuenta.form.sinCuentaNota": "Without an account, your pass opens with its link. Keep it: Rumbo does not send emails.",
     "cuenta.form.correoAyuda": "Sign in with this email to recover your pass.",
     "cuenta.form.correoConfirmado": "It is the email of your account.",

@@ -28,7 +28,7 @@ import { sampleEvent } from "@/server/presencia/muestra.ts";
 import { getRepo, type EventRecord, type TicketType, type TicketTypeBenefit } from "@/server/repo.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import { defaultLook } from "@/world/templates.ts";
-import { sampleRegisterAction } from "./inscripcion/actions.ts";
+import { registerAction } from "./inscripcion/actions.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -132,7 +132,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
           asleep={<FlatMap look={look} places={places} waiting={cover?.registered} open={false} />}
           start={Math.floor(Math.random() * SAMPLE_NAMES)}
           tickets={oneTap.map((ticket) => ({ id: ticket.id, name: ticket.name, price: priceOf(ticket), isFree: ticket.priceUsdc === 0 }))}
-          action={sampleRegisterAction}
+          action={registerAction}
         />
       ) : (
         <EventScene

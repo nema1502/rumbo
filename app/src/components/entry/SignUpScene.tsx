@@ -1,0 +1,151 @@
+"use client";
+// Inscribirse a un evento, sin formulario: una pregunta por pantalla, en letra enorme. La persona espera de madera, sin pintar, y con
+// cada letra de su nombre se pinta una pieza: al terminar, es quien se va a ver en la credencial.
+//
+// Acá solo se pregunta. Qué se hace con las respuestas lo dice quien la usa: inscribir sin cuenta (GuestSignUp.tsx) o con la propia
+// (AccountSignUp.tsx).
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { tick } from "@/components/aura/camera.ts";
+import { Person } from "@/components/aura/Person.tsx";
+import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
+import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { Aviso, Boton } from "@/components/ui.tsx";
+import { useT } from "@/i18n/client.tsx";
+import type { WorldLook } from "@/world/types.ts";
+import { AskHead } from "./AskHead.tsx";
+import { BigField, PERSON_FIELDS, Wrong } from "./BigField.tsx";
+import { DietChips } from "./DietChips.tsx";
+import { PriceSticker } from "./EventScene.tsx";
+import { problemWith, type Answers, type QuestionId } from "./questions.ts";
+import { Stage } from "./Stage.tsx";
+import { useRoom } from "./useRoom.ts";
+import "./entry.css";
+
+export interface SignUpProblem {
+  /** La pregunta que hay que volver a contestar. Sin ella es algo general, y se dice encima del botón. */
+  question?: QuestionId;
+  text: string;
+}
+
+interface SignUpSceneProps {
+  tone: SceneTone;
+  look: WorldLook;
+  event: string;
+  /** Qué entrada es, si el evento tiene más de una. */
+  ticket: string | null;
+  /** Cuánto cuesta, ya escrito. Null: es gratis. */
+  amount: string | null;
+  isle: ReactNode;
+  questions: readonly QuestionId[];
+  /** Lo que ya se sabe: lo que contestó antes de que algo fallara, o lo que dice su cuenta. */
+  answers: Answers;
+  problem: SignUpProblem | null;
+  /** Quien organiza, para el permiso de escribirle. */
+  community: string;
+  /** A dónde se vuelve desde la primera pregunta. */
+  back: string;
+  /** Todavía no se puede terminar, y por qué. */
+  busy?: string | null;
+  /** Lo que va debajo del botón en cada pregunta, chico. */
+  note(question: QuestionId, answers: Answers): ReactNode;
+  onGo(answers: Answers, from: HTMLElement | null): void;
+}
+
+/** Si algo falló al final se vuelve a la última, y si el servidor no aceptó un dato, a ese. */
+function firstQuestion(questions: readonly QuestionId[], { name }: Answers, problem: SignUpProblem | null): number {
+  if (problem?.question) return Math.max(0, questions.indexOf(problem.question));
+  return problem && name ? questions.length - 1 : 0;
+}
+
+export function SignUpScene({ tone, look, event, ticket, amount, isle, questions, answers: known, problem, community, back, busy, note, onGo }: SignUpSceneProps) {
+  const t = useT();
+  const [answers, setAnswers] = useState(known);
+  const [at, setAt] = useState(() => firstQuestion(questions, known, problem));
+  const [wrong, setWrong] = useState<string | null>(problem?.question ? problem.text : null);
+  const form = useRef<HTMLFormElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  useRoom(form);
+
+  const question = questions[at]!;
+  const isLast = at === questions.length - 1;
+  // El permiso para escribirle va al lado de su correo. Si el correo ya lo confirmó su cuenta, al final.
+  const asksContact = question === "email" || (isLast && !questions.includes("email"));
+  const change = (part: Partial<Answers>) => {
+    setAnswers({ ...answers, ...part });
+    setWrong(null);
+  };
+
+  // En la computadora el cursor ya está puesto. En un celular, el teclado se abre recién cuando la persona toca.
+  useEffect(() => {
+    if (matchMedia("(hover: hover)").matches) field.current?.focus({ preventScroll: true });
+  }, []);
+
+  const go = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trouble = problemWith(question, answers);
+    if (trouble) {
+      setWrong(t(trouble));
+      field.current?.focus();
+    } else if (isLast) {
+      field.current?.blur();
+      tick(14);
+      onGo(answers, event.currentTarget.querySelector(".boton-primario"));
+    } else {
+      tick();
+      // El foco pasa en el mismo toque: si no, el iPhone cierra el teclado y hay que volver a abrirlo.
+      flushSync(() => setAt(at + 1));
+      if (field.current) field.current.focus();
+      else (document.activeElement as HTMLElement | null)?.blur();
+    }
+  };
+
+  const name = answers.name.trim();
+  return (
+    <form ref={form} className="signup" onSubmit={go} noValidate>
+      <Scene
+        className="signup-scene"
+        tone={tone}
+        look={look}
+        action={
+          <>
+            {problem && !problem.question && <Aviso tono="alerta">{problem.text}</Aviso>}
+            <div className="signup-go">
+              {isLast && <PriceSticker t={t} amount={amount} />}
+              <Boton type="submit" disabled={Boolean(busy) && isLast}>
+                {t(isLast ? (amount === null ? "aura.voy" : "aura.pagar") : "aura.seguir")}
+              </Boton>
+            </div>
+            <div className="scene-note" role={busy ? "status" : undefined}>
+              {busy && isLast ? busy : note(question, answers)}
+            </div>
+          </>
+        }
+      >
+        <SceneBar event={event} aside={ticket} />
+        <div className="ask" key={question}>
+          <AskHead field={question === "diet" ? undefined : PERSON_FIELDS[question].id} back={at === 0 ? back : () => setAt(at - 1)}>
+            {t(`aura.pregunta.${question}`)}
+          </AskHead>
+          {question === "diet" ? (
+            <DietChips avoids={answers.avoids} avoidsToo={answers.avoidsToo} onChange={change} />
+          ) : (
+            <BigField {...PERSON_FIELDS[question]} field={field} value={answers[question]} example={t(`aura.pregunta.${question}.ejemplo`)} hasError={wrong !== null} onValue={(value) => change({ [question]: value })} />
+          )}
+          {wrong && <Wrong>{wrong}</Wrong>}
+          {asksContact && (
+            <button type="button" className="extra toca" role="switch" aria-checked={answers.contact} onClick={() => change({ contact: !answers.contact })}>
+              <i aria-hidden="true" />
+              <span>{t("aura.contacto", { comunidad: community })}</span>
+            </button>
+          )}
+        </div>
+        <Stage isle={isle}>
+          <div className="stage-who">
+            <Person key={name.length} className="me painted" seed={name} bare={name === ""} pose={at > 0 ? "wave" : "stand"} />
+          </div>
+        </Stage>
+      </Scene>
+    </form>
+  );
+}

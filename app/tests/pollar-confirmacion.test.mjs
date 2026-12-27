@@ -49,11 +49,12 @@ test("0.12.0 exacto y prompt explícito; inscripción y organizador muestran la 
   assert.equal(pkg.dependencies["@pollar/core"], "0.12.0");
   const source = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
   assert.match(source("components/evento/usePollar.ts"), /confirmation: "prompt"/);
-  for (const file of ["evento/FormularioConCuenta.tsx", "panel/EntrarOrganizador.tsx"]) {
-    const text = source(`components/${file}`);
+  // En la inscripción, lo que se ve y lo que se firma van en archivos aparte.
+  for (const files of [["entry/AccountSignUp.tsx", "entry/useWalletSignUp.ts"], ["panel/EntrarOrganizador.tsx"]]) {
+    const text = files.map((file) => source(`components/${file}`)).join("\n");
     assert.match(text, /<ConfirmacionPollar/);
     assert.match(text, /pollar\.confirmar\(/);
-    assert.match(text, /prueba\.signerAddress !==/);
+    assert.match(text, /(prueba|proof)\.signerAddress !==/);
     assert.match(text, /cerrarSesion\(/);
   }
   assert.match(source("lib/cerrar-sesion.ts"), /\.logout\(/);

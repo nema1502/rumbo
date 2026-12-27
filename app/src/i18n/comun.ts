@@ -35,7 +35,6 @@ export const comun = {
     "estado.sinConexion": "Sin conexión",
     "estado.cargando": "Un momento",
 
-    "campo.nombre": "Tu nombre",
     "campo.correo": "Tu correo",
     "campo.obligatorio": "Este dato hace falta",
     "campo.correoInvalido": "Ese correo no parece bien escrito",
@@ -104,7 +103,6 @@ export const comun = {
     "estado.sinConexion": "Offline",
     "estado.cargando": "One moment",
 
-    "campo.nombre": "Your name",
     "campo.correo": "Your email",
     "campo.obligatorio": "This one is required",
     "campo.correoInvalido": "That email does not look right",
