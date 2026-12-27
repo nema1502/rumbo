@@ -60,40 +60,45 @@ export async function signFontReady(): Promise<void> {
 }
 
 const MAX_LINES = 2;
-const MIN_LETTER = 18;
+/** Las palabras cortas no cierran un renglón: "Hackatón Nacional de" queda mejor sin el "de". */
+const LOOSE_END = /^.{1,3}$/u;
 
-/** Dónde va un texto y cuánto lugar tiene. */
-interface TextBox {
-  x: number;
-  y: number;
+/** Cuánto mide un texto con esa letra, en píxeles. */
+type Measure = (text: string, letter: number) => number;
+
+/** Cuánto lugar tiene un texto. */
+interface Room {
   maxWidth: number;
-  /** La letra más grande que puede llevar, en píxeles. */
+  /** La letra más grande que puede llevar, en píxeles, y la más chica que todavía se lee. */
   maxLetter: number;
+  minLetter: number;
 }
 
-/** Escribe un texto centrado, en uno o dos renglones, con la letra más grande que entre. */
-export function writeCentered(context: CanvasRenderingContext2D, text: string, { x, y, maxWidth, maxLetter }: TextBox): void {
-  let letter = maxLetter;
-  let lines: string[] = [];
-  for (;;) {
-    context.font = signFont(letter);
-    lines = linesOf(context, text, maxWidth);
-    const fits = lines.length <= MAX_LINES && lines.every((line) => context.measureText(line).width <= maxWidth);
-    if (fits || letter < MIN_LETTER) break;
-    letter *= 0.92;
+/**
+ * Cómo se escribe un nombre en un cartel: en uno o dos renglones, con la letra más grande que entre. Si es tan largo que ni con la
+ * más chica entra, va hasta donde alcance y sin partir una palabra: un cartel que no se lee no dice nada.
+ */
+export function signLines(text: string, measure: Measure, { maxWidth, maxLetter, minLetter }: Room): { lines: string[]; letter: number } {
+  const linesAt = (words: readonly string[], letter: number) => wrap(words, (line) => measure(line, letter) <= maxWidth);
+  const fits = (lines: readonly string[], letter: number) => lines.length <= MAX_LINES && lines.every((line) => measure(line, letter) <= maxWidth);
+  let words = text.split(/\s+/).filter(Boolean);
+  for (let letter = maxLetter; letter > minLetter; letter *= 0.92) {
+    const lines = linesAt(words, letter);
+    if (fits(lines, letter)) return { lines, letter };
   }
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  const lineHeight = letter * 1.04;
-  lines.forEach((line, i) => context.fillText(line, x, y + (i - (lines.length - 1) / 2) * lineHeight));
+  while (words.length > 1 && !fits(linesAt(words, minLetter), minLetter)) {
+    words = words.slice(0, -1);
+    while (words.length > 1 && LOOSE_END.test(words.at(-1)!)) words = words.slice(0, -1);
+  }
+  return { lines: linesAt(words, minLetter), letter: minLetter };
 }
 
-function linesOf(context: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+function wrap(words: readonly string[], fits: (line: string) => boolean): string[] {
   const lines: string[] = [];
   let line = "";
-  for (const word of text.split(/\s+/).filter(Boolean)) {
+  for (const word of words) {
     const longer = line ? `${line} ${word}` : word;
-    if (line && context.measureText(longer).width > maxWidth) {
+    if (line && !fits(longer)) {
       lines.push(line);
       line = word;
     } else {
@@ -101,4 +106,18 @@ function linesOf(context: CanvasRenderingContext2D, text: string, maxWidth: numb
     }
   }
   return line ? [...lines, line] : lines;
+}
+
+/** Escribe un nombre centrado en ese punto. */
+export function writeCentered(context: CanvasRenderingContext2D, text: string, { x, y, ...room }: Room & { x: number; y: number }): void {
+  const measure: Measure = (line, letter) => {
+    context.font = signFont(letter);
+    return context.measureText(line).width;
+  };
+  const { lines, letter } = signLines(text, measure, room);
+  context.font = signFont(letter);
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  const lineHeight = letter * 1.04;
+  lines.forEach((line, i) => context.fillText(line, x, y + (i - (lines.length - 1) / 2) * lineHeight));
 }

@@ -64,7 +64,7 @@ export class Stage extends PlaceModel {
       context.fillRect(0, 0, width, height);
       paintMark(context, dress, width / 2, height * 0.35, height * 0.46, CREAM);
       context.fillStyle = CREAM;
-      writeCentered(context, dress.name, { x: width / 2, y: height * 0.78, maxWidth: width * 0.88, maxLetter: height * 0.17 });
+      writeCentered(context, dress.name, { x: width / 2, y: height * 0.78, maxWidth: width * 0.88, maxLetter: height * 0.17, minLetter: height * 0.12 });
     });
   }
 
