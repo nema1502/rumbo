@@ -41,6 +41,11 @@
 .voto-tarjeta .voto-listo { display: flex; align-items: center; gap: 10px; color: var(--verde-chip); font-size: 1.2rem; font-weight: 700; }
 .voto-listo svg { width: 28px; height: 28px; flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
+/* El identificador para comparar con otro celular: plegado, porque casi nadie lo va a necesitar */
+.voto-misma summary { padding: 12px 0; color: var(--tinta-2); font-size: var(--auxiliar); font-weight: 600; cursor: pointer; }
+.voto-misma p { margin: 0 0 8px; font-size: var(--auxiliar); }
+.voto-misma code { display: block; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.9rem; overflow-wrap: anywhere; padding: 10px 12px; border-radius: 10px; background: var(--papel); color: var(--tinta); }
+
 /* El panel */
 .voto-panel { display: grid; gap: 14px; }
 .tarjeta.voto-panel > * { margin: 0; }

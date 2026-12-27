@@ -3,7 +3,7 @@ import type { T } from "@/i18n/index.ts";
 import type { BallotView } from "@/lib/voto/tipos.ts";
 
 const PARTES = ["quien", "seVe", "noSeVe"];
-const LIMITES = ["gente", "puerta", "enlace", "llave", "internet"];
+const LIMITES = ["gente", "puerta", "enlace", "misma", "llave", "internet"];
 
 export function ComoComprobarlo({ ballot, t }: { ballot: BallotView; t: T }) {
   return (

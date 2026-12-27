@@ -6,14 +6,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { APP_DIR } from "./lib/entorno.mjs";
-import { NODO, contratoDeMentira, nodoDeMentira } from "./lib/nodo-de-mentira.mjs";
+import { NODO } from "./lib/nodo-de-mentira.mjs";
+import { CONTRATO, HOJAS, LLEGA, NUMERO, OTRAS, OTRO_CONTRATO, SECRETOS, VOTACION, VOTO, anotarse, publicado, raiz, red, responder, votar } from "./lib/servidor-de-mentira.mjs";
 
 const { hash2 } = await import("../src/lib/voto/poseidon.ts");
-const { treePath } = await import("../src/lib/voto/arbol.ts");
 const { ContractChanged, commitmentOf, dropSecrets, forgetSecrets, getOrCreateSecrets, pinContract, readLocalVote, saveProgress } = await import("../src/lib/voto/secretos.ts");
 const { buildVote, checkedPath } = await import("../src/lib/voto/prueba.ts");
-const { castVote, enroll, isUncertain, peopleAfter, voteOnChain } = await import("../src/lib/voto/pedidos.ts");
-const { downloadFile, prefetchProofFiles } = await import("../src/lib/voto/archivos.ts");
+const { enroll, isUncertain, peopleAfter, voteOnChain } = await import("../src/lib/voto/pedidos.ts");
+const { PROOF_FILES, downloadFile, prefetchProofFiles } = await import("../src/lib/voto/archivos.ts");
 const { MIX_PEOPLE, isMixed, opensAtFrom } = await import("../src/lib/voto/mezcla.ts");
 const { insideAnotherApp } = await import("../src/lib/voto/navegador.ts");
 const { byVotes, winners } = await import("../src/lib/voto/resultado.ts");
@@ -22,15 +22,6 @@ function almacen() {
   const datos = new Map();
   return { datos, getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => void datos.set(k, v), removeItem: (k) => void datos.delete(k) };
 }
-const responder = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-const SECRETOS = { nullifier: "111", trapdoor: "222" };
-const OTRAS = ["5", "6", "7"];
-const HOJAS = [...OTRAS, commitmentOf(SECRETOS)];
-const raiz = (hojas) => String(treePath(hojas.map(BigInt), 0).root);
-const [CONTRATO, OTRO_CONTRATO] = [contratoDeMentira(1), contratoDeMentira(2)];
-const VOTACION = { id: "v1", status: "open", minEnrolled: 3, pollId: "99", root: raiz(HOJAS), enrolled: 4, contractId: CONTRATO };
-const NUMERO = String(hash2(111n, 99n));
-const VOTO = { root: VOTACION.root, nullifierHash: NUMERO, choice: 1, proof: { a: "aa", b: "bb", c: "cc" } };
 
 test("los secretos se guardan antes de usarse, son los mismos al repetir y no se mezclan entre credenciales", () => {
   const db = almacen();
@@ -69,7 +60,7 @@ test("después de votar no queda nada con qué buscar el voto: ni los secretos n
   assert.deepEqual(getOrCreateSecrets(db, "v1", "PASE1", CONTRATO), { nullifier, trapdoor }, "lo anotado no cambia los secretos");
   forgetSecrets(db, "v1", "PASE1");
   saveProgress(db, "v1", "PASE1", { sent: true });
-  assert.deepEqual([...db.datos.values()], ['{"voted":true}']);
+  assert.deepEqual([...db.datos.values()], [JSON.stringify({ voted: true, contractId: CONTRATO })], "el contrato es el mismo para todos los que votaron ahí");
   assert.ok(![...db.datos.entries()].flat().some((x) => x.includes(nullifier) || x.includes(trapdoor)));
   assert.throws(() => getOrCreateSecrets(db, "v1", "PASE1", CONTRATO));
   // Si la votación cerró sin su voto, tampoco queda nada.
@@ -81,43 +72,44 @@ test("después de votar no queda nada con qué buscar el voto: ni los secretos n
 test("al anotarse viaja el compromiso y nunca los secretos", async () => {
   const pedidos = [];
   const red = async (url, init) => (pedidos.push([url, init]), responder({ index: 3 }));
-  assert.deepEqual(await enroll({ passId: "PASE1", accessKey: "clave", ballotId: "v1", secrets: SECRETOS }, red), { ok: true });
+  assert.deepEqual(await enroll({ passId: "PASE1", accessKey: "clave", ballotId: "v1", contractId: CONTRATO, secrets: SECRETOS }, red, async () => undefined), { ok: true });
   assert.equal(pedidos[0][0], "/api/pase/PASE1/votacion?k=clave");
   assert.deepEqual(JSON.parse(pedidos[0][1].body), { ballotId: "v1", commitment: String(hash2(111n, 222n)) });
 });
 
 test("cada motivo para no anotarse llega con su nombre", async () => {
-  const con = (body, status = 409) => enroll({ passId: "P", accessKey: "k", ballotId: "v1", secrets: SECRETOS }, async () => responder(body, status), async () => undefined);
+  const con = (body, status = 409) => anotarse({ fetchImpl: async () => responder(body, status) });
   assert.equal((await con({ error: "not_checked_in", pending: false })).problem, "not_checked_in");
   assert.equal((await con({ error: "not_checked_in", pending: true })).problem, "pending");
   assert.equal((await con({ error: "already_enrolled" })).problem, "other_device");
-  assert.deepEqual(await con({ error: "sign_required", authEntry: "AAAA", validUntilLedger: 9 }), { ok: false, problem: "sign_required", authEntry: "AAAA", validUntilLedger: 9 });
+  assert.deepEqual(await con({ error: "sign_required", authEntry: "AAAA", validUntilLedger: 9 }), { ok: false, problem: "sign_required", sign: null }, "sin saber con qué cuenta, no hay nada para firmar");
   assert.equal((await con({ error: "otra cosa" }, 500)).problem, "general");
   assert.equal((await con({ error: "blocked" }, 429)).problem, "blocked");
   assert.equal((await con({ error: "busy" }, 503)).problem, "busy");
 });
 
 test("quien se anota apenas entra espera a que su entrada llegue, y no ve un error", async () => {
-  const cola = [responder({ error: "not_checked_in", pending: true }, 409), responder({ error: "not_checked_in", pending: true }, 409), responder({ index: 0 })];
+  const falta = () => responder({ error: "not_checked_in", pending: true }, 409);
   const esperas = [];
-  assert.deepEqual(await enroll({ passId: "P", accessKey: "k", ballotId: "v1", secrets: SECRETOS }, async () => cola.shift(), async (ms) => void esperas.push(ms)), { ok: true });
+  const { fetchImpl } = red({ anotar: [falta, falta, () => responder({ index: 0 })] });
+  assert.deepEqual(await enroll({ passId: "P", accessKey: "k", ballotId: "v1", contractId: CONTRATO, secrets: SECRETOS }, fetchImpl, async (ms) => void esperas.push(ms)), { ok: true });
   assert.equal(esperas.length, 2);
 });
 
 test("con la fila llena, anotarse se intenta solo antes de avisar", async () => {
-  const cola = [responder({ error: "busy" }, 503), responder({ error: "busy" }, 503), responder({ index: 7 })];
-  assert.deepEqual(await enroll({ passId: "P", accessKey: "k", ballotId: "v1", secrets: SECRETOS }, async () => cola.shift(), async () => undefined), { ok: true });
+  const fila = () => responder({ error: "busy" }, 503);
+  assert.deepEqual(await anotarse(red({ anotar: [fila, fila, () => responder({ index: 7 })] })), { ok: true });
 });
 
 test("después de anotarse se espera a que haya con quién mezclar el voto, o unos minutos", async () => {
-  const lista = (hojas, enLaRed = hojas) => peopleAfter("v1", CONTRATO, SECRETOS, red({ hojas, nodo: { hojas: enLaRed } }).fetchImpl);
+  const lista = async (hojas, enLaRed = hojas) => (await peopleAfter(CONTRATO, SECRETOS, undefined, red({ hojas, nodo: { hojas: enLaRed } }).fetchImpl)).after;
   assert.equal(await lista(OTRAS), null, "no está en la lista");
   assert.equal(await lista(HOJAS), 0);
   assert.equal(await lista([...HOJAS, "8", "9"]), 2);
   const llena = [...HOJAS, "8", "9", "10", "11", "12"];
   assert.equal(await lista(llena), MIX_PEOPLE);
   assert.equal(await lista(llena, [...HOJAS, "8"]), 1, "la gente que el servidor inventa no apura el voto");
-  assert.equal(await peopleAfter("v1", CONTRATO, SECRETOS, red({ hojas: llena, nodo: { caido: true } }).fetchImpl), 0, "sin poder comprobarlo se sigue esperando");
+  assert.deepEqual(await peopleAfter(CONTRATO, SECRETOS, undefined, red({ hojas: llena, nodo: { caido: true } }).fetchImpl), { after: 0 }, "sin poder comprobarlo se sigue esperando");
   const [pronto, tarde] = [opensAtFrom(0, () => 0), opensAtFrom(0, () => 1)];
   assert.deepEqual([pronto, tarde], [120_000, 240_000], "entre dos y cuatro minutos, al azar");
   assert.equal(isMixed(pronto, 0, 0), false);
@@ -126,36 +118,11 @@ test("después de anotarse se espera a que haya con quién mezclar el voto, o un
   assert.equal(isMixed(pronto, 0, pronto), true, "si no se anota nadie más, igual se abre");
 });
 
-/** El servidor mandó el voto: la red lo cuenta y él contesta que sí. */
-const LLEGA = (estado) => (estado.votos.add(NUMERO), responder({ txHash: "x", explorerUrl: "y" }));
-/**
- * El servidor de Rumbo y un nodo de Stellar, los dos de mentira. Cada uno dice lo que se le pase: si no se dice otra
- * cosa, los dos cuentan lo mismo. En `votos` va lo que contesta el servidor a cada voto, en orden.
- */
-function red({ votacion = VOTACION, hojas = HOJAS, lista = { leaves: hojas, root: raiz(hojas) }, votos = [LLEGA], nodo = {} } = {}) {
-  const pedidos = [];
-  const cola = [...votos];
-  const estado = { contratos: [CONTRATO], pollId: "99", minEnrolled: 3, hojas, cerrada: false, votos: new Set(), caido: false, ...nodo };
-  const contestar = nodoDeMentira(estado, raiz);
-  const fetchImpl = async (url, init) => {
-    pedidos.push({ url, init });
-    if (url === NODO) return contestar(init);
-    if (url.endsWith("/hojas")) return responder(lista);
-    if (url.endsWith("/votar")) {
-      const respuesta = cola.shift();
-      return typeof respuesta === "function" ? respuesta(estado) : respuesta;
-    }
-    return responder(votacion);
-  };
-  return { pedidos, estado, fetchImpl, mandados: () => pedidos.filter((p) => p.url.endsWith("/votar")) };
-}
-const votar = (r, extra = {}) => castVote({ ballotId: "v1", contractId: CONTRATO, secrets: SECRETOS, choice: 1, onStep: () => undefined, prove: async () => VOTO, fetchImpl: r.fetchImpl, wait: async () => undefined, ...extra });
-
 test("ningún pedido del voto dice quién es: sin cookies, sin la página de origen y sin datos de más", async () => {
   const r = red();
   // Aunque la prueba trajera algo de más, no sale del navegador.
   assert.equal(await votar(r, { prove: async () => ({ ...VOTO, nullifier: "111", passId: "PASE1" }) }), "ok");
-  assert.deepEqual(r.pedidos.map((p) => p.url).filter((url) => url !== NODO), ["/api/votacion/v1", "/api/votacion/v1/hojas", "/api/votacion/v1/votar"]);
+  assert.deepEqual(r.pedidos.map((p) => p.url).filter((url) => url !== NODO), ["", "/hojas", "/votar"].map((fin) => `/api/votacion/${CONTRATO}${fin}`));
   assert.ok(!r.pedidos.some((p) => /111|222|PASE1/.test(p.url)));
   for (const { init } of r.pedidos) {
     assert.equal(init.credentials, "omit");
@@ -312,15 +279,16 @@ test("entre armar el voto y mandarlo hay una espera corta, al azar", async () =>
 
 test("una descarga colgada se corta y se puede probar de nuevo", async () => {
   const colgada = (_url, { signal }) => new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+  const [wasm, zkey] = PROOF_FILES;
   // El reloj de AbortSignal.timeout no mantiene vivo al proceso: acá lo mantiene este.
   const vivo = setInterval(() => undefined, 1_000);
   try {
-    await assert.rejects(downloadFile("/voto/voto.zkey", colgada, 20), { problem: "download" });
+    await assert.rejects(downloadFile(zkey, colgada, 20), { problem: "download" });
   } finally {
     clearInterval(vivo);
   }
-  await assert.rejects(downloadFile("/voto/voto.zkey", async () => new Response("no", { status: 404 })), { problem: "download" });
-  assert.deepEqual(await downloadFile("/voto/voto.wasm", async () => new Response(new Uint8Array([1, 2]))), new Uint8Array([1, 2]));
+  await assert.rejects(downloadFile(zkey, async () => new Response("no", { status: 404 })), { problem: "download" });
+  assert.deepEqual(await downloadFile(wasm, async () => new Response(publicado("voto.wasm"))), publicado("voto.wasm"));
   const pedidos = [];
   await prefetchProofFiles(async (url, init) => {
     pedidos.push([url, init.credentials, init.referrerPolicy]);

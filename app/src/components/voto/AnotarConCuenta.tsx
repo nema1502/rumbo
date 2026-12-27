@@ -12,7 +12,7 @@ import type { EnrollResult } from "@/lib/voto/pedidos.ts";
 interface Props {
   pollarKey: string;
   anotando: boolean;
-  anotarme: (signedAuthEntry?: string) => Promise<EnrollResult | null>;
+  anotarme: (account: string, signedAuthEntry?: string) => Promise<EnrollResult | null>;
 }
 
 export function AnotarConCuenta({ pollarKey, anotando, anotarme }: Props) {
@@ -23,18 +23,18 @@ export function AnotarConCuenta({ pollarKey, anotando, anotarme }: Props) {
   const [error, setError] = useState<string | null>(null);
   const { client, wallet, confirmacion } = pollar;
 
-  /** Pide de nuevo lo que hay que autorizar (vence en minutos), la cuenta lo firma y se repite el pedido con eso. */
+  /** Pide lo que hay que autorizar (vence en minutos; `enroll` ya comprobó qué dice), la cuenta lo firma y se repite con eso. */
   async function seguir() {
     if (!client || !wallet) return;
     setOcupado(true);
     setError(null);
     try {
-      const pedido = await anotarme();
-      if (!pedido || pedido.ok || pedido.problem !== "sign_required") return;
-      const { authEntry, validUntilLedger } = pedido;
+      const pedido = await anotarme(wallet.address);
+      if (!pedido || pedido.ok || pedido.problem !== "sign_required" || !pedido.sign) return;
+      const { authEntry, validUntilLedger } = pedido.sign;
       const firmada = await pollar.confirmar({ tipo: "autorizacion", address: wallet.address }, () => client.signAuthEntry(authEntry, { validUntilLedger }));
       if (firmada.status !== "signed") return setError(t("voto.cuenta.error"));
-      await anotarme(firmada.signedAuthEntry);
+      await anotarme(wallet.address, firmada.signedAuthEntry);
     } catch (e) {
       setError(t(e instanceof FirmaPollarCancelada ? "evento.cuenta.confirmacion.cancelada" : "voto.cuenta.error"));
     } finally {

@@ -39,12 +39,29 @@ function text(value: string): number[] {
 const u32 = (value: number) => [...big(3), ...big(value)];
 const u256 = (value: string) => [...big(11), ...big(BigInt(value), 32)];
 
-/** La dirección de un contrato ("C..."): una letra de tipo, 32 bytes y dos de control. */
-function contractAddress(id: string): number[] {
-  if (!/^C[A-Z2-7]{55}$/.test(id)) throw new NodeError("la dirección no es de un contrato");
+const [CONTRACT, ACCOUNT] = [2 << 3, 6 << 3];
+/**
+ * Los 32 bytes de una dirección ("C..." o "G..."), que van entre el del tipo y los dos de control, o null. El control
+ * se comprueba: sin eso, un mismo contrato tendría miles de direcciones, y el servidor podría darle una a cada persona.
+ */
+function addressKey(id: string, type: number): number[] | null {
+  if (!/^[A-Z2-7]{56}$/.test(id)) return null;
   let bits = 0n;
   for (const letter of id) bits = (bits << 5n) | BigInt("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(letter));
-  return [...big(1), ...big(bits, 35).slice(1, 33)];
+  const bytes = big(bits, 35);
+  let control = 0;
+  for (const byte of bytes.slice(0, 33)) {
+    control ^= byte << 8;
+    for (let i = 0; i < 8; i++) control = ((control << 1) ^ (control & 0x8000 ? 0x1021 : 0)) & 0xffff;
+  }
+  return bytes[0] === type && bytes[33] === (control & 0xff) && bytes[34] === control >> 8 ? bytes.slice(1, 33) : null;
+}
+export const isContract = (id: string): boolean => addressKey(id, CONTRACT) !== null;
+
+function contractAddress(id: string): number[] {
+  const key = addressKey(id, CONTRACT);
+  if (!key) throw new NodeError("la dirección no es de un contrato");
+  return [...big(1), ...key];
 }
 
 /** Una transacción que llama a una función del contrato. Solo se simula: no lleva firma, y su cuenta de origen es la vacía. */
@@ -62,12 +79,47 @@ function usedKey(contractId: string, nullifierHash: string): number[] {
 }
 
 const toBase64 = (bytes: number[]) => btoa(String.fromCharCode(...bytes));
+const fromBase64 = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+
+/**
+ * Mira el permiso que el servidor le da a firmar a la cuenta propia. Tiene que ser, entero, "anotar a esta cuenta con
+ * este compromiso en esta votación": con otro compromiso votaría el servidor en su lugar, y podría ser hasta un pago.
+ * Se lo arma de nuevo y se compara todo. Lo único que se toma de lo que vino es el número de un solo uso, el
+ * vencimiento y con qué credencial entró (el contrato comprueba que sea del evento).
+ */
+export function checkEnrollEntry(entry: string, contractId: string, account: string, commitment: string): "ok" | "other_account" | "changed" {
+  let came: number[];
+  try {
+    came = [...fromBase64(entry)];
+  } catch {
+    return "changed";
+  }
+  const [signer, once, pass] = [came.slice(12, 44), came.slice(44, 56), came.slice(124, 156)];
+  const who = [...big(0), ...big(0), ...signer];
+  const args = [...big(18), ...big(1), ...pass, ...big(18), ...who, ...u256(commitment)];
+  // Con la firma vacía, y sin ningún otro permiso colgado al final.
+  const expected = [...big(1), ...who, ...once, ...big(1), ...big(0), ...contractAddress(contractId), ...text("enroll"), ...big(3), ...args, ...big(0)];
+  if (expected.join() !== came.join()) return "changed";
+  return addressKey(account, ACCOUNT)?.join() === signer.join() ? "ok" : "other_account";
+}
+
+/**
+ * Si un permiso pedido para otra cosa (la inscripción al evento) también anota en una votación, a la vista o colgado de
+ * otra llamada. Con uno guardado de antes, el servidor votaría en lugar de esa persona. Lo que no se entiende, tampoco.
+ */
+export function authorizesEnroll(entry: string): boolean {
+  try {
+    return fromBase64(entry).join().includes(text("enroll").join());
+  } catch {
+    return true;
+  }
+}
 
 // ---------- Leer ----------
 
 /** Un valor del contrato: los números como texto decimal o number, las listas y los mapas armados, y lo demás salteado. */
 function readValue(base64: string): unknown {
-  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const bytes = fromBase64(base64);
   let at = 0;
   const take = (size: number) => {
     if (at + size > bytes.length) throw new NodeError("la respuesta está cortada");

@@ -282,6 +282,16 @@ test("la lista sale entera, en orden y con su raíz, aunque la red la dé de a p
   assert.deepEqual((await lista(e.id)).cuerpo, { leaves: ["1", "2", "3", "4"], root: R(4) });
 });
 
+test("la votación, su lista y los votos también se piden por la dirección del contrato, que no depende de quién pregunta", async () => {
+  const e = await conTres();
+  const { contractId } = (await estado(e.id)).cuerpo;
+  assert.deepEqual((await estado(contractId)).cuerpo, (await estado(e.id)).cuerpo);
+  assert.deepEqual((await lista(contractId)).cuerpo, { leaves: ["1", "2", "3"], root: R(3) });
+  assert.equal((await mandar(contractId, voto())).status, 200);
+  assert.equal((await estado(e.id)).cuerpo.voted, 1);
+  assert.equal((await estado(StrKey.encodeContract(randomBytes(32)))).status, 404);
+});
+
 test("un voto cuenta una vez, y cada rechazo dice por qué", async () => {
   const e = await votacionAbierta();
   assert.deepEqual(await mandar(e.id, voto()), { status: 409, cuerpo: { error: "too_few" } });
