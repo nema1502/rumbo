@@ -82,16 +82,16 @@ Si algo falla, termina con error. La salida de nuestra última corrida está en 
 
 ## Evidencia en testnet
 
-De esa corrida, de la noche del 26 de diciembre de 2026 en Bolivia (el explorador muestra el 27, en UTC):
+De esa corrida, apenas pasada la medianoche del 27 de diciembre de 2026 en Bolivia (04:06 UTC):
 
 | Paso | Función del contrato | Transacción |
 |---|---|---|
-| Inscripción gratis | `register` | [`033b1a6a…`](https://stellar.expert/explorer/testnet/tx/033b1a6a99ecef264369dd8b3176eb68688e21872801474d1702a20d17b09a25) |
-| Inscripción gratis, firmada con la llave de la propia persona | `register` | [`817a7983…`](https://stellar.expert/explorer/testnet/tx/817a79831d7cf476295f16dac9eded31205323bc4fd6975d78c70e3373ab3682) |
-| Quien compra cambia 12,04 XLM de prueba por 20 USDC en la propia red de Stellar | path payment | [`fa6c3a9a…`](https://stellar.expert/explorer/testnet/tx/fa6c3a9aa4d4858a09468e9fd61e351959d251df1a355111d2c836e17d5a831f) |
-| Entrada paga: 9,75 USDC a quien organiza y 0,25 a Rumbo, a la vez | `buy` | [`b89088cb…`](https://stellar.expert/explorer/testnet/tx/b89088cb15b911885f3581332d119d82fd1e0df56f74c024b0e77377d1943714) |
-| Entrada al evento, firmada por la puerta | `check_in` | [`a5cd531a…`](https://stellar.expert/explorer/testnet/tx/a5cd531a6eba48776c92ccb36bb42834de810e5bbc2bae8c7c992636e6961150) |
-| Almuerzo, firmado por la puerta | `redeem` | [`934598a2…`](https://stellar.expert/explorer/testnet/tx/934598a2d47fff8356ee369f812ed0917a1e4c68d1aa0db09e9a86490a2c63a0) |
+| Inscripción gratis | `register` | [`621c54f9…`](https://stellar.expert/explorer/testnet/tx/621c54f970aade9bd3608c433bb7c2dbf1ec536c4c810fcd01551a163cb1cbdd) |
+| Inscripción gratis, firmada con la llave de la propia persona | `register` | [`7eb78da1…`](https://stellar.expert/explorer/testnet/tx/7eb78da15d1df2f29a4a53cb648acafe5d8ebc3883383decb73cffe216071344) |
+| Quien compra cambia 1,39 XLM de prueba por 100 USDC en la propia red de Stellar | path payment | [`cc049516…`](https://stellar.expert/explorer/testnet/tx/cc049516b4854f0c9d637922e0ddf17c382b812b7c4563133635d711bfcefe32) |
+| Entrada paga: 9,75 USDC a quien organiza y 0,25 a Rumbo, a la vez | `buy` | [`7253a394…`](https://stellar.expert/explorer/testnet/tx/7253a3941d905d29978906bc2ad9e0f22208ebdc1165726aa99655dd50036cff) |
+| Entrada al evento, firmada por la puerta | `check_in` | [`c513b148…`](https://stellar.expert/explorer/testnet/tx/c513b148417c1174e334aa4aa22dd1aca71e435f932d57dd7b42f9b353792184) |
+| Almuerzo, firmado por la puerta | `redeem` | [`ed69001b…`](https://stellar.expert/explorer/testnet/tx/ed69001be8314d12259120c00eb914b916bba33d70d26021761e22739d42e335) |
 
 **Y la que importa: dos mesas, la misma persona, el mismo instante.** Salteamos la fila de nuestro servidor y mandamos dos transacciones válidas a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
 
@@ -102,8 +102,8 @@ De esa corrida, de la noche del 26 de diciembre de 2026 en Bolivia (el explorado
 
 | Contrato | Dirección |
 |---|---|
-| `rumbo-pass`, entrada gratis de esa corrida | [`CD22U3IJNRUHPZ2JJRAGHHVA3WG54GAAVKK44DLZPW3E5Z6OP25ZKYGF`](https://stellar.expert/explorer/testnet/contract/CD22U3IJNRUHPZ2JJRAGHHVA3WG54GAAVKK44DLZPW3E5Z6OP25ZKYGF) |
-| `rumbo-pass`, entrada paga de esa corrida | [`CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY`](https://stellar.expert/explorer/testnet/contract/CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY) |
+| `rumbo-pass`, entrada gratis de esa corrida | [`CCRNKJM3JTT3ZHAG5U7T4OA62KQIA6VHC4NWJ67ZQUL4T3W4O5BCITL3`](https://stellar.expert/explorer/testnet/contract/CCRNKJM3JTT3ZHAG5U7T4OA62KQIA6VHC4NWJ67ZQUL4T3W4O5BCITL3) |
+| `rumbo-pass`, entrada paga de esa corrida | [`CCF5YSTHN27MJZYV7OR5XONRPFQ2FTQSRDJP4475YERQYBQSQKIO73OH`](https://stellar.expert/explorer/testnet/contract/CCF5YSTHN27MJZYV7OR5XONRPFQ2FTQSRDJP4475YERQYBQSQKIO73OH) |
 | `rumbo-pass`, las dos mesas a la vez | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
 | `rumbo-pass`, el despliegue de muestra, solo con la CLI de Stellar | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
 | USDC, el que emite Circle en la red de prueba | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
@@ -114,6 +114,16 @@ De esa corrida, de la noche del 26 de diciembre de 2026 en Bolivia (el explorado
 stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --out-file rumbo_pass.wasm
 gh attestation verify rumbo_pass.wasm -R nema1502/rumbo
 ```
+
+**Contá los almuerzos sin nosotros.** Solo con la [CLI de Stellar](https://developers.stellar.org/docs/tools/cli), preguntale al contrato pago de esa corrida quiénes entraron y qué canjeó cada persona. Lee la red, no nuestro servidor, y no firma nada. La dirección larga es la cuenta de la puerta de ese evento, porque la CLI pide una:
+
+```bash
+rumbo() { stellar contract invoke --quiet --network testnet --source-account GDFTVD5JHNTK2M27I4UHYJWERIPQ43XKLSKKIQJJEPQLHHQN4TUHINZ5 --id CCF5YSTHN27MJZYV7OR5XONRPFQ2FTQSRDJP4475YERQYBQSQKIO73OH --send no -- "$@"; }
+rumbo info
+for who in $(rumbo attendees | tr -d '[]"' | tr , ' '); do rumbo status --who $who; done
+```
+
+Cada línea es una persona que entró. `redeemed` dice qué se llevó: en este contrato, 0 es el almuerzo y 1 es la polera. El informe para quien auspicia dice qué es cada número en su evento, en **Cómo comprobarlo**.
 
 ## Hecho durante Full Orbit (14 al 29 de diciembre de 2026)
 
@@ -127,6 +137,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Esa línea en los cinco flujos principales, con arreglos para el celular | 18 dic | [#123](https://github.com/nema1502/rumbo/pull/123) |
 | La credencial vuelve a abrir sin señal, con el último estado que conoció | 18 dic | [#124](https://github.com/nema1502/rumbo/pull/124) |
 | Un script que encuentra los datos del contrato por vencer y los renueva | 18 dic | [#124](https://github.com/nema1502/rumbo/pull/124) |
+| Una sola web: la landing, los eventos, un solo ingreso y el panel de quien organiza, todo en la misma app | 26 dic | [#173](https://github.com/nema1502/rumbo/pull/173) |
 | El CI en paralelo: de seis a diez minutos, a dos | 26 dic | [#158](https://github.com/nema1502/rumbo/pull/158) |
 | Un comando para correrlo, uno para comprobarlo, y la arquitectura y el modelo de amenazas en inglés | 26 dic | [#171](https://github.com/nema1502/rumbo/pull/171) |
 | Las entradas cobran en el USDC de Circle, comprado con XLM en la red, y el contrato en la red es el que firmó GitHub | 26 dic | [#163](https://github.com/nema1502/rumbo/issues/163) |
@@ -166,7 +177,7 @@ flowchart LR
 - **Un contrato de Soroban por tipo de entrada**, con el precio, el cupo y la comisión fijos desde que se crea. No tiene dueño ni función para actualizarlo.
 - **Dos firmas que importan.** Quien asiste autoriza `register` o `buy`. La cuenta de la puerta autoriza `check_in` y `redeem`. El servidor paga las dos cosas.
 - **Los nombres y los correos nunca van a la cadena**, ni siquiera como huella. El contrato ve una cuenta por persona.
-- **Unos 0,05 XLM por persona** en comisiones de red, por una inscripción, una entrada y dos canjes. Medido en testnet.
+- **Unos 0,05 XLM por persona** en comisiones de red, por una inscripción, una entrada y dos canjes. Medido en testnet. La primera persona de cada contrato cuesta más, unos 0,12 XLM solo la inscripción, porque además renueva el contrato ([las cifras, en inglés](docs/architecture.md#8-measured-costs-and-times)).
 
 El detalle, con cada afirmación enlazada a su archivo, está en **[docs/architecture.md](docs/architecture.md)** (en inglés). El contrato está en [contracts/rumbo-pass](contracts/rumbo-pass/README.es.md).
 
@@ -195,7 +206,7 @@ El [CI](.github/workflows/ci.yml) corre los tipos, el build y las pruebas en los
 |---|---|
 | [`contracts/rumbo-pass`](contracts/rumbo-pass/README.es.md) | El contrato, en Rust, y sus pruebas |
 | [`app`](app/README.md) | La app, en Next.js y TypeScript |
-| [`site`](site) | La landing, [rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app) |
+| [`site`](site) | La landing. La app la copia y la sirve en `/` |
 | [`docs`](docs) | La [arquitectura](docs/architecture.md) y el [modelo de amenazas](docs/threat-model.md), en inglés, y la [guía para quien organiza](docs/guia/organizar.md) |
 
 ## Usalo en tu próximo evento
