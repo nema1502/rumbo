@@ -155,8 +155,8 @@ The app does this at its own door, for an event that chose it before publishing.
 
 ```bash
 pnpm door           # the whole way through the app, by itself: two and a half minutes
-pnpm demo           # or by hand: the app, and then, in another terminal,
-pnpm demo:sponsor   # a sample event with its pool open. It prints the link, and the page says the three steps
+pnpm demo           # or by hand: it also makes a sample event with its pool open, and the pass guides you
+pnpm demo:sponsor   # the same event with twelve sample people, or to finish it if it was cut short
 ```
 
 1. When the event is published, the pool contract creates its gate, and the attendees' tickets are born obeying it. The passes of the team work as always.
@@ -169,7 +169,7 @@ Whoever shows a printed pass, is marked by hand, or uses a browser that cannot k
 
 `pnpm door` publishes an event, opens a pool of 5 test USDC and registers three people. A phone at the door reads them without a connection: two with both signatures and one with the printed pass. All three get in. Two count, and only after the organizer authorizes that phone. Four times it compares the app, the contract and the balances. It also makes eight attempts to cheat, each of which has to fail for its own reason. If `pnpm demo` is running it uses that app; if not, it starts one with new accounts. The phones are keys inside the script, running the code of the real ones. We also did the journey by clicking in Chrome, with both phones offline.
 
-In the sample event of `pnpm demo:sponsor`, any phone that opens the door counts without being authorized, so that one person can try it alone. Its door code is public on purpose. Only that command can make such an event, and its pages say so.
+In the sample event, any phone that opens the door counts without being authorized, so that one person can try it alone. The codes of its stations are public on purpose. Its pass lends itself to the scanner of the same browser: the scanner builds the QR of that moment with the key that the browser already had, and reads it like the camera would, with both signatures. The first people in it were added by the script, with real transactions. Only that script can make such an event, and its pages say so. In any other event the pass keeps nothing for the scanner, and the server does not give out the code of any station.
 
 ### What to know before using it
 
