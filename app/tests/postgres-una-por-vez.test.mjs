@@ -48,24 +48,24 @@ async function slowServer() {
       }, 5);
       return [];
     };
-    const answers = {
+    const answers = new Map([
       // Sin parámetros, el driver manda todo en un solo mensaje. Con parámetros, prepara (P), los pone (B), ejecuta (E) y cierra (S).
-      Q: (body) => {
+      ["Q", (body) => {
         arrives(body.toString());
         finishes();
         return [DONE];
-      },
-      P: (body) => {
+      }],
+      ["P", (body) => {
         arrives(body.toString());
         const params = new Set(body.toString().match(/\$\d+/g) ?? []).size;
         const count = Buffer.alloc(2);
         count.writeInt16BE(params);
         return [message("1"), message("t", count, ...Array.from({ length: params }, () => int32(TEXT_TYPE))), message("n")];
-      },
-      B: () => [message("2")],
-      E: () => [DONE],
-      S: finishes,
-    };
+      }],
+      ["B", () => [message("2")]],
+      ["E", () => [DONE]],
+      ["S", finishes],
+    ]);
     socket.on("error", () => undefined);
     socket.on("data", (data) => {
       pending = Buffer.concat([pending, data]);
@@ -75,7 +75,7 @@ async function slowServer() {
         if (pending.length < size) return;
         const body = pending.subarray(started ? 5 : 4, size);
         pending = pending.subarray(size);
-        const out = started ? (answers[letter]?.(body) ?? []) : [message("R", int32(0)), ready()];
+        const out = started ? (answers.get(letter)?.(body) ?? []) : [message("R", int32(0)), ready()];
         started = true;
         if (out.length > 0) socket.write(Buffer.concat(out));
       }
