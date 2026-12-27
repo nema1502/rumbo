@@ -32,10 +32,13 @@ export function servingNow<S extends Served>(served: readonly S[], table: TableI
   return meal ? [meal] : [];
 }
 
-/** Qué se está sirviendo, si ese día hay más de una comida: "Desayuno" y después "Almuerzo", cada una con su cuenta. */
+/**
+ * Qué se está sirviendo, si ese día hay más de una comida: "Desayuno" y después "Almuerzo", cada una con su cuenta. En una
+ * hackatón de dos días el canje se llama "Desayuno, día 1": en el cartel el día sobra, porque es hoy.
+ */
 export function mealName(served: readonly Served[]): string | null {
   const meals = served.filter((benefit) => tableOf(benefit) === "food");
-  return meals.length > 1 ? servingNow(served, "food")[0]!.name : null;
+  return meals.length > 1 ? servingNow(served, "food")[0]!.name.split(",")[0]! : null;
 }
 
 /** Cuánto entregó cada mesa. Falta la que el evento no tiene. */
