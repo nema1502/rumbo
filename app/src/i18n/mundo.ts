@@ -103,6 +103,12 @@ export const mundo = {
     "mundo.bandera.spark": "Destello",
     "mundo.bandera.star": "Estrella",
     "mundo.bandera.heart": "Corazón",
+
+    // Por qué no se pudo guardar una isla (SAVE_ERRORS, en src/world/saving.ts)
+    "mundo.guardar.venue": "El nombre del lugar es muy largo: entran 80 letras.",
+    "mundo.guardar.logo": "Ese archivo no sirve de logo. Probá con un PNG, un JPG o un WebP.",
+    "mundo.guardar.cuenta": "Para guardar tu evento, entrá con tu cuenta.",
+    "mundo.guardar.tope": "Por ahora no se pueden crear más eventos.",
   },
   en: {
     "mundo.cartel.cuenta": "{lugar}: {n}",
@@ -197,5 +203,10 @@ export const mundo = {
     "mundo.bandera.spark": "Spark",
     "mundo.bandera.star": "Star",
     "mundo.bandera.heart": "Heart",
+
+    "mundo.guardar.venue": "The venue name is too long: up to 80 letters.",
+    "mundo.guardar.logo": "That file does not work as a logo. Try a PNG, a JPG or a WebP.",
+    "mundo.guardar.cuenta": "To save your event, sign in with your account.",
+    "mundo.guardar.tope": "No more events can be created for now.",
   },
 } satisfies AreaDictionary;

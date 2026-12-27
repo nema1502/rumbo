@@ -4,7 +4,7 @@
 // Lo que se guarda de la puerta de dos firmas y del pozo de quien auspicia (032-puerta-y-pozo.sql). Lo que decide si
 // un evento tiene puerta es su fila en event_gates, y si un contrato pasa por ella, la suya en gate_passes. Sin esas
 // filas, sin las tablas o en Solana, todas las lecturas de acá contestan "no hay" y la app sigue como siempre.
-import { getDb, jsonParam, readJson, type Row } from "../base/index.ts";
+import { getDb, jsonParam, marks, readJson, type Row } from "../base/index.ts";
 import { getEnv } from "../env.ts";
 import { newScannerKeys, newScannerKeysFrom } from "../limites.ts";
 import { solanaEnabled } from "../solana/index.ts";
@@ -81,6 +81,12 @@ export async function getEventGate(eventId: string): Promise<EventGate | null> {
   const row = await getDb().one("SELECT * FROM event_gates WHERE event_id = ?", [eventId]);
   if (!row) return null;
   return { eventId, contractId: text(row.contract_id), poolContract: text(row.pool_contract), closesAt: text(row.closes_at), autoAuthorize: Boolean(row.auto_authorize) };
+}
+
+/** De estos eventos, cuáles eligieron la puerta. */
+export async function eventsWithGate(eventIds: readonly string[]): Promise<Set<string>> {
+  if (eventIds.length === 0 || !(await tablesReady())) return new Set();
+  return new Set((await getDb().all(`SELECT event_id FROM event_gates WHERE event_id IN (${marks(eventIds)})`, eventIds)).map((row) => String(row.event_id)));
 }
 
 /** Quien organiza elige la puerta, antes de publicar. `autoAuthorize`, solo desde el guion que crea el evento de muestra. */

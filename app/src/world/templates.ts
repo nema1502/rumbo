@@ -81,6 +81,14 @@ export const TEMPLATE_WORLDS: Record<TemplateId, TemplateWorld> = {
   },
 };
 
+/** El aspecto de un evento que no salió de una plantilla: la isla con playa y la brújula de Rumbo. */
+const PLAIN_LOOK: TemplateWorld["look"] = { theme: "island", accent: "orange", emblem: "compass" };
+
+/** Cómo se ve un evento al que nadie le eligió el aspecto. Null es un evento armado a mano, sin plantilla. */
+export function defaultLook(template: TemplateId | null): WorldLook {
+  return { ...(template ? TEMPLATE_WORLDS[template].look : PLAIN_LOOK), logoUrl: null };
+}
+
 /** Las claves de los nombres que se proponen (i18n/mundo-armar.ts). Solo la primera lleva la ciudad. */
 export function nameKeys(template: TemplateId): string[] {
   return [1, 2, 3].map((n) => `mundo.nombre.${template}.${n}`);
