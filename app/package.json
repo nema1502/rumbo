@@ -20,6 +20,7 @@
     "test:pg": "node scripts/test-pg.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:local": "node scripts/postgres-local.mjs",
+    "spares": "node scripts/cuentas-listas.mjs",
     "setup:dev": "node scripts/setup-dev.mjs",
     "seed": "node scripts/seed.mjs",
     "e2e": "node scripts/e2e-testnet.mjs",

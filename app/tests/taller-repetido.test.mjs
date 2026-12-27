@@ -58,6 +58,10 @@ test("en el informe y en el auspicio, arriba va el taller y abajo, siempre a la 
   const { pozo } = await import("../src/i18n/pozo.ts");
   assert.match(pozo.en["pozo.verdad.replay"], /replayed with invented names.*test money/i);
   assert.match(pozo.es["pozo.verdad.replay"], /repetido con nombres inventados.*plata de prueba/i);
+  // Su página también: el nombre va corto, así que la línea que lo dice no puede faltar.
+  const page = readFileSync(new URL("../src/app/e/[slug]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /name: replayed \?\? event\.name/);
+  assert.match(page, /replayed !== null && <p className="scene-note">\{t\("pozo\.verdad\.replay"\)\}/);
 });
 
 test("docs/replay.md dice en el primer párrafo que Rumbo no operó ese evento, y sus cuentas son las de los datos", () => {
