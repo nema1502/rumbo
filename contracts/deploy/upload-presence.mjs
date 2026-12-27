@@ -3,10 +3,12 @@
 //
 // Uso, desde la raíz del repositorio (no hace falta Rust: usa los WASM de contracts/wasm/):
 //   (cd app && pnpm install)
-//   node contracts/deploy/upload-presence.mjs
+//   node contracts/deploy/upload-presence.mjs            corre todo y no toca ningún archivo del repositorio
+//   node contracts/deploy/upload-presence.mjs --save     además, anota lo público en presence.testnet.json
+//   node contracts/deploy/upload-presence.mjs --test-usdc   sin cambiar XLM: emite un USDC propio, de prueba
 //
-// Lo público queda en presence.testnet.json. Las llaves de las cuentas, que son nuevas y las fondea friendbot, quedan
-// fuera del repositorio, en la carpeta personal (~/.rumbo/), para poder seguir usando el mismo pozo. Nunca se imprimen.
+// Las cuentas son nuevas y las fondea friendbot. Sus llaves quedan fuera del repositorio, en la carpeta personal
+// (~/.rumbo/), para poder seguir usando el mismo pozo. Nunca se imprimen.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -17,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { gateCertificateMessage, hereMessage, readingMessage } from "../../app/src/lib/presencia-mensajes.ts";
 
 const require = createRequire(new URL("../../app/package.json", import.meta.url));
-const { Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TransactionBuilder, contract, rpc } = require("@stellar/stellar-sdk");
+const { Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, SorobanDataBuilder, TransactionBuilder, contract, rpc, xdr } = require("@stellar/stellar-sdk");
 
 const NETWORK = Networks.TESTNET;
 const RPC_URL = "https://soroban-testnet.stellar.org";
@@ -29,6 +31,8 @@ const CIRCLE_USDC = {
 };
 const UNIT = 10_000_000n;
 const HOUR = 3600;
+/** Unos 180 días en ledgers de 5 segundos: lo más que la red deja guardar algo sin renovarlo. */
+const CODE_LIFE = 3_110_399;
 /** La regla del recorrido: 5 por persona, hasta 10, con 10 de anticipo. Van tres: cobra 15 y vuelven 35. */
 const RULE = { perPerson: 5n * UNIT, maxPeople: 10, advance: 10n * UNIT, visits: 3 };
 
@@ -36,16 +40,16 @@ const server = new rpc.Server(RPC_URL);
 const horizon = new Horizon.Server(HORIZON_URL);
 const here = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const explorer = (kind, id) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
+const save = process.argv.includes("--save");
 const transactions = [];
 
 /** Anota una transacción aceptada, con lo que gastó. */
 async function note(what, hash) {
   const tx = await server.pollTransaction(hash, { attempts: 30 });
-  assert.equal(tx.status, "SUCCESS", `${what}: la red contestó ${tx.status} (${hash})`);
-  const envelope = tx.envelopeXdr.v1().tx();
-  const soroban = envelope.ext().switch() === 1 ? envelope.ext().sorobanData().resources().instructions() : undefined;
-  const entry = { what, hash, feeStroops: Number(tx.resultXdr.feeCharged().toString()), ...(soroban && { instructions: soroban }) };
-  transactions.push(entry);
+  assert.equal(tx.status, "SUCCESS", `${what}: the network answered ${tx.status} (${hash})`);
+  // Las instrucciones que la transacción declaró: la red cobra por ellas. Las clásicas no llevan.
+  const declared = JSON.stringify(tx.envelopeXdr, (_, value) => (typeof value === "bigint" ? String(value) : value)).match(/"instructions":"?(\d+)/);
+  transactions.push({ what, hash, feeStroops: Number(tx.resultXdr.feeCharged), ...(Number(declared?.[1]) > 0 && { declaredInstructions: Number(declared[1]) }) });
   console.log(`  ${what}\n    ${explorer("tx", hash)}`);
   return tx;
 }
@@ -64,8 +68,15 @@ function loadKeys() {
 async function fund(keypair) {
   const address = keypair.publicKey();
   if (await horizon.loadAccount(address).then(() => true, () => false)) return;
-  const response = await fetch(`${FRIENDBOT_URL}?addr=${address}`);
-  if (!response.ok) throw new Error(`friendbot no fondeó ${address}: ${response.status}`);
+  let problem = "";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 3000 * attempt));
+    const response = await fetch(`${FRIENDBOT_URL}?addr=${address}`).catch((error) => ({ ok: false, status: error.message }));
+    // Una respuesta perdida también sirve si la cuenta ya existe.
+    if (response.ok || (await horizon.loadAccount(address).then(() => true, () => false))) return;
+    problem = response.status;
+  }
+  throw new Error(`friendbot did not fund ${address}: ${problem}`);
 }
 
 async function classic(what, signer, ...operations) {
@@ -77,14 +88,15 @@ async function classic(what, signer, ...operations) {
   await note(what, hash);
 }
 
-/** Una operación de contrato, simulada, firmada por `signer` y mandada. */
-async function operation(what, signer, op) {
+/** Una operación de contrato, simulada, firmada por `signer` y mandada. `footprint`, si la operación no lo dice sola. */
+async function operation(what, signer, op, footprint) {
   const account = await server.getAccount(signer.publicKey());
-  const draft = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK }).addOperation(op).setTimeout(60).build();
-  const tx = await server.prepareTransaction(draft);
+  const draft = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK }).addOperation(op).setTimeout(60);
+  if (footprint) draft.setSorobanData(footprint);
+  const tx = await server.prepareTransaction(draft.build());
   tx.sign(signer);
   const sent = await server.sendTransaction(tx);
-  if (sent.status === "ERROR") throw new Error(`${what}: la red no la aceptó (${sent.hash})`);
+  if (sent.status !== "PENDING") throw new Error(`${what}: the network did not take it, ${sent.status} (${sent.hash})`);
   return note(what, sent.hash);
 }
 
@@ -92,9 +104,22 @@ async function upload(name) {
   const wasm = readFileSync(here(`../wasm/rumbo_${name}.wasm`));
   const hash = createHash("sha256").update(wasm).digest("hex");
   const known = await server.getContractWasmByHash(hash, "hex").then(() => true, () => false);
-  if (known) console.log(`  rumbo_${name}.wasm ya estaba en la red`);
+  if (known) console.log(`  rumbo_${name}.wasm was already on the network`);
   else await operation(`upload rumbo_${name}.wasm`, keys.operator, Operation.uploadContractWasm({ wasm }));
   return { hash, bytes: wasm.length };
+}
+
+/**
+ * El código también paga alquiler, y es lo caro. Los contratos lo renuevan solos cuando le quedan menos de 30 días, y
+ * entonces lo paga quien justo los estaba usando. Pagarlo acá deja ese costo del lado de quien despliega.
+ */
+async function keepCodeAlive(name, hash) {
+  const key = xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(hash, "hex") }));
+  const [entry] = (await server.getLedgerEntries(key)).entries;
+  const { sequence } = await server.getLatestLedger();
+  // Más de cinco meses por delante: no hace falta.
+  if (entry?.liveUntilLedgerSeq - sequence > (CODE_LIFE * 5) / 6) return;
+  await operation(`keep rumbo_${name}.wasm alive for 180 days`, keys.operator, Operation.extendFootprintTtl({ extendTo: CODE_LIFE }), new SorobanDataBuilder().setReadOnly([key]).build());
 }
 
 const options = (signer, contractId) => ({
@@ -122,14 +147,14 @@ async function invoke(what, signer, contractId, method, args) {
   return sent.result?.unwrap ? sent.result.unwrap() : sent.result;
 }
 
-/** Consigue USDC de Circle cambiando XLM en la propia red. Si no hay con quién cambiar, emite uno de prueba. */
-async function getUsdc(amount) {
+/** Cambia XLM por USDC de Circle en la propia red. Devuelve el activo, o null si hoy no se puede. */
+async function buyCircleUsdc(text) {
   const circle = new Asset("USDC", CIRCLE_USDC.issuer);
   assert.equal(circle.contractId(NETWORK), CIRCLE_USDC.contract);
-  const text = String(amount / UNIT);
-  const path = await horizon.strictReceivePaths([Asset.native()], circle, text).call().catch(() => ({ records: [] }));
-  if (path.records.length) {
-    const [best] = path.records;
+  try {
+    const { records } = await horizon.strictReceivePaths([Asset.native()], circle, text).call();
+    const [best] = records.sort((a, b) => Number(a.source_amount) - Number(b.source_amount));
+    if (!best) return null;
     await classic("the organizer accepts USDC", keys.organizer, Operation.changeTrust({ asset: circle }));
     await classic(
       `the sponsor swaps XLM for ${text} USDC`,
@@ -145,9 +170,19 @@ async function getUsdc(amount) {
         path: best.path.map((step) => (step.asset_type === "native" ? Asset.native() : new Asset(step.asset_code, step.asset_issuer))),
       }),
     );
-    return { asset: circle, official: true };
+    return circle;
+  } catch (error) {
+    console.log(`  The swap failed: ${JSON.stringify(error.response?.data?.extras?.result_codes ?? error.message)}`);
+    return null;
   }
-  console.log("  No hay con quién cambiar XLM por el USDC de Circle: se usa uno de prueba, emitido acá.");
+}
+
+/** El USDC del recorrido: el de Circle y, si no se consigue, uno propio de prueba, para que nadie se quede trabado. */
+async function getUsdc(amount) {
+  const text = String(amount / UNIT);
+  const circle = process.argv.includes("--test-usdc") ? null : await buyCircleUsdc(text);
+  if (circle) return { asset: circle, official: true };
+  console.log("  Not using Circle's USDC: issuing a test USDC here instead.");
   const issuer = Keypair.random();
   await fund(issuer);
   const asset = new Asset("USDC", issuer.publicKey());
@@ -187,13 +222,15 @@ const keys = loadKeys();
 const address = Object.fromEntries(["operator", "organizer", "sponsor"].map((name) => [name, keys[name].publicKey()]));
 const people = Array.from({ length: RULE.visits }, () => Keypair.random());
 
-console.log("Las cuentas, con friendbot");
+console.log("Accounts, funded by friendbot");
 await Promise.all([keys.operator, keys.organizer, keys.sponsor, ...people].map(fund));
 
-console.log("El código");
+console.log("\nContract code");
 const wasm = { gate: await upload("gate"), pool: await upload("pool"), pass: await upload("pass") };
+await keepCodeAlive("gate", wasm.gate.hash);
+await keepCodeAlive("pool", wasm.pool.hash);
 
-console.log("El USDC y el pozo");
+console.log("\nUSDC and the pool contract");
 const total = RULE.perPerson * BigInt(RULE.maxPeople);
 const { asset, official } = await getUsdc(total);
 const token = asset.contractId(NETWORK);
@@ -203,7 +240,7 @@ const pool = await deploy("create the pool contract", keys.operator, wasm.pool.h
   operator: address.operator,
 });
 
-console.log("Un evento de muestra: la puerta y su pase");
+console.log("\nA sample event: its gate and its pass");
 const closesAt = seconds() + 24 * HOUR;
 const gate = await deploy("create the gate", keys.operator, wasm.gate.hash, {
   organizer: address.organizer,
@@ -223,9 +260,9 @@ const pass = await deploy("create the pass", keys.operator, wasm.pass.hash, {
   benefits: 0,
 });
 await invoke("the operator adds the pass to the gate", keys.operator, gate, "add_pass", { pass });
-for (const person of people) await invoke("someone registers", person, pass, "register", { attendee: person.publicKey() });
+for (const [index, person] of people.entries()) await invoke(`attendee ${index + 1} registers`, person, pass, "register", { attendee: person.publicKey() });
 
-console.log("Quien financia abre su puesto, autoriza su celular y deposita");
+console.log("\nThe sponsor opens a station, authorizes a phone and deposits");
 const station = await invoke("the sponsor opens a station", keys.sponsor, gate, "open_station", { admin: address.sponsor });
 await invoke("the sponsor authorizes a scanner", keys.sponsor, gate, "set_key", {
   station,
@@ -244,7 +281,7 @@ const id = await invoke("the sponsor deposits 50 USDC, 10 of them in advance", k
   advance: RULE.advance,
 });
 
-console.log("Tres personas leídas, en una sola transacción; el cobro y la devolución");
+console.log("\nThree people read in one transaction, the payment and the refund");
 const reads = people.map((attendee) => signReading({ gate, pass, station, attendee }));
 const codes = await invoke("three readings signed by both phones", keys.operator, gate, "record_many", { reads });
 assert.deepEqual([...codes], [0, 0, 0]);
@@ -258,7 +295,8 @@ assert.equal(before.sponsor - (await balance(address.sponsor)), 15n * UNIT);
 assert.equal(await balance(pool), 0n);
 
 const amount = (value) => String(value);
-writeFileSync(
+const hex = (bytes) => Buffer.from(bytes).toString("hex");
+if (save) writeFileSync(
   here("presence.testnet.json"),
   `${JSON.stringify(
     {
@@ -275,8 +313,8 @@ writeFileSync(
         gate: { contract: gate, closesAt, explorer: explorer("contract", gate) },
         pass: { contract: pass, explorer: explorer("contract", pass) },
         accounts: { organizer: address.organizer, sponsor: address.sponsor },
-        eventKey: keys.eventKey.rawPublicKey().toString("hex"),
-        scannerKey: keys.scanner.rawPublicKey().toString("hex"),
+        eventKey: hex(keys.eventKey.rawPublicKey()),
+        scannerKey: hex(keys.scanner.rawPublicKey()),
         station,
         poolId: id,
         deposited: amount(total),
@@ -290,4 +328,4 @@ writeFileSync(
     2,
   )}\n`,
 );
-console.log(`\nEntraron 50, quien organiza cobró 15, volvieron 35 y el pozo quedó en 0.\n${explorer("contract", pool)}`);
+console.log(`\n50 USDC went in, the organizer got 15, 35 went back to the sponsor and the pool holds 0.\n${explorer("contract", pool)}`);
