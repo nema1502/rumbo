@@ -1,5 +1,5 @@
 // Lee las hojas de estilo de verdad y dice cuánto vale una medida en una pantalla de ese tamaño, sin abrir un navegador. Alcanza para lo
-// que usan las escenas: variables, calc(), min(), max(), px, rem, %, vw y vh, y las reglas de @media que miran el ancho y el alto.
+// que usan las escenas: variables, calc(), min(), max(), clamp(), px, rem, %, vw y vh, y las reglas de @media que miran el ancho y el alto.
 import { readFileSync } from "node:fs";
 
 /** Las reglas en orden, cada una con el @media que la envuelve. Lo demás (@keyframes, @supports) no mide nada. */
@@ -20,6 +20,8 @@ function rulesOf(css, media = "") {
 const holds = (media, screen) =>
   !/prefers|print/.test(media) &&
   [...media.matchAll(/\((min|max)-(width|height): ([\d.]+)px\)/g)].every(([, side, what, px]) => (side === "min" ? screen[what] >= px : screen[what] <= px));
+
+const clamp = (least, value, most) => Math.max(least, Math.min(value, most));
 
 /** `paths`: desde src/, en el orden en que llegan. */
 export function styleSheet(...paths) {
@@ -46,7 +48,7 @@ export function styleSheet(...paths) {
       .replace(/([\d.]+)(px|rem|%|vw|[ds]?vh)/g, (_, amount, unit) => `(${amount} * ${units[unit]})`)
       .replaceAll("calc", "")
       .replace(/\b(min|max)\(/g, "Math.$1(");
-    return new Function(`return ${sum}`)();
+    return new Function("clamp", `return ${sum}`)(clamp);
   }
   return { styleOf, pixels };
 }
