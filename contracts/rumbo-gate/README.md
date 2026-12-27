@@ -64,7 +64,7 @@ Codes 1 to 7 are the ones of `rumbo-pass`. They are never renumbered.
 | 111 | `LateRead` | The key expired longer than `grace` ago |
 | 112 | `GateClosed` | After `closes_at` nothing counts, so the counters stay fixed |
 
-**A false signature has no code.** The network stops the whole transaction with `Error(Crypto, InvalidInput)`, and a contract cannot catch it. If a batch fails that way, send the readings one by one to find it.
+**A false signature has no code.** The network stops the whole call with `Error(Crypto, InvalidInput)`, and the gate cannot catch it: only another contract that calls the gate with a `try_` function can. If a batch fails that way, send the readings one by one to find it.
 
 ## Threat model
 

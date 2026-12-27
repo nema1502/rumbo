@@ -1,0 +1,66 @@
+% What the two papers share, in English and in Spanish: the page, the fonts, the spaces and the small commands.
+
+% ---- The page: US Letter, one column, with room around it
+\usepackage[letterpaper, textwidth=5.8in, textheight=9.3in, top=0.82in, footskip=0.4in]{geometry}
+
+% ---- Free fonts: Libertinus for the text, Inter for the figures and Inconsolata for the code
+\usepackage[T1]{fontenc}
+\usepackage{libertinus-type1}
+\makeatletter\def\Inter@scale{0.9}\makeatother % Inter without its package, which asks for a Greek encoding
+\renewcommand{\sfdefault}{Inter-LF}
+\DeclareFontSeriesDefault[sf]{bf}{sb}
+\usepackage{amsmath}
+\usepackage{libertinust1math}
+\usepackage[scaled=0.93,varqu,varl]{inconsolata}
+\usepackage{microtype}
+\frenchspacing
+\makeatletter % a body between the standard 10 and 11 points
+\renewcommand\normalsize{\@setfontsize\normalsize{10.45}{12.85}%
+  \abovedisplayskip 7pt plus 2pt minus 3pt \belowdisplayskip \abovedisplayskip
+  \abovedisplayshortskip 3pt plus 2pt \belowdisplayshortskip 5pt plus 2pt minus 2pt}
+\renewcommand\small{\@setfontsize\small{9.4}{11.5}%
+  \abovedisplayskip 6pt \belowdisplayskip 6pt \abovedisplayshortskip 3pt \belowdisplayshortskip 4pt}
+\makeatother
+\normalfont\normalsize
+
+\usepackage{booktabs, array, multicol}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[font=small, labelfont=bf, labelsep=period, skip=3pt, singlelinecheck=false]{caption}
+\captionsetup[table]{skip=6pt}
+\captionsetup[figure]{skip=-2pt}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\input{figures/style}
+
+\usepackage{hyperref}
+\hypersetup{colorlinks, linkcolor=ink, citecolor=ink, urlcolor=leaf}
+
+% ---- Headings: the number hangs in the margin
+\titleformat{\section}{\normalfont\large\bfseries}{\llap{\thesection\hspace{0.9em}}}{0pt}{}
+\titlespacing*{\section}{0pt}{15pt plus 4pt minus 2pt}{5pt}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{11pt plus 3pt minus 2pt}{3pt}
+\titleformat{\paragraph}[runin]{\normalfont\bfseries}{}{0pt}{}[.]
+\titlespacing*{\paragraph}{0pt}{7pt plus 2pt minus 1pt}{0.55em}
+\setlength{\parskip}{0pt plus 1pt}
+\setlength{\parindent}{1.2em}
+\setlist{noitemsep, topsep=3pt, leftmargin=1.2em}
+\clubpenalty=10000 \widowpenalty=10000 \displaywidowpenalty=10000
+\setlength{\textfloatsep}{14pt plus 4pt minus 3pt}
+\setlength{\floatsep}{13pt plus 3pt minus 2pt}
+\setlength{\intextsep}{9pt plus 3pt minus 3pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.85}
+
+% ---- Small things
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\repo}[2]{\href{https://github.com/nema1502/rumbo/blob/main/#1}{\texttt{#2}}}
+\newcommand{\tx}[2]{\href{https://stellar.expert/explorer/testnet/tx/#1}{\texttt{#2}}}
+\newcommand{\contract}[2]{\href{https://stellar.expert/explorer/testnet/contract/#1}{\texttt{#2}}}
+\newcommand{\claim}[2]{\par\medskip\noindent\textbf{\claimname\ #1} (#2)\textbf{.}\hspace{0.5em}\itshape\ignorespaces}
+\newcommand{\why}{\par\upshape\smallskip\noindent\textit{\whyname.}\hspace{0.4em}\ignorespaces}
+\newcommand{\qed}{\hfill\hbox{\rule{0.9ex}{0.9ex}}\par\medskip}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
