@@ -71,7 +71,7 @@ node scripts/iconos.mjs --check    # solo lo lista
 
 El mismo guion les pone `?v=aro` a las direcciones de esos archivos en la landing, porque el navegador los guarda un día: si cambia el logo, se cambia esa palabra. Lo único que no dibuja es `site/assets/og.png`, que es una foto de `site/og.html` de 1200 por 630.
 
-`tests/marca.test.mjs` falla si alguno quedó viejo o si la marca anterior vuelve a aparecer en cualquier lado.
+`tests/logo.test.mjs` falla si alguno quedó viejo o si la marca anterior vuelve a aparecer en cualquier lado.
 
 ## La paleta de la app
 
