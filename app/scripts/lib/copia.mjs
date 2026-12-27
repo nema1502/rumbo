@@ -15,6 +15,7 @@ export const tables = `organizers organizer_sessions events event_coorganizers e
 
 const migrations = readdirSync(new URL("../../src/server/migrations-pg/", import.meta.url))
   .filter(name => name.endsWith(".sql")).sort();
+if (migrations.includes("037-correo.sql")) tables.push("mail_recipients", "mail_daily");
 
 export function backupKey() {
   const value = process.env.RUMBO_BACKUP_KEY;

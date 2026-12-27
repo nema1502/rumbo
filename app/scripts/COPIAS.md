@@ -32,6 +32,8 @@ unset RUMBO_BACKUP_KEY RUMBO_RESTORE_URL
 
 La copia es de datos, no de SQL ni de configuración. Usa una lectura consistente, AES-256-GCM y un archivo nuevo con permisos 600. Si falla, no uses el archivo; repetí con otro nombre. La restauración exige `127.0.0.1` o `localhost` (se conecta a `127.0.0.1`), sin parámetros, y nunca usa `DATABASE_URL`. Verifica la autenticidad, las migraciones, las columnas y que las tablas de Rumbo estén vacías. Carga todo en una transacción con claves foráneas activas y reajusta la secuencia. Ambos scripts procesan la copia entera en memoria. Al agregar tablas o secuencias, actualizá `scripts/lib/copia.mjs` y `tests/copia.test.mjs`.
 
+La lista de tablas es explícita. Solo incluye `mail_recipients` y `mail_daily` si la revisión local contiene `src/server/migrations-pg/037-correo.sql`. La lista de migraciones aplicadas debe coincidir exactamente con los archivos de esa revisión.
+
 ## English
 
 From `app/`, back up **before each migration** (use the version currently deployed) and **at the end of each event**. Record the Git revision separately and test recovery with that revision. Use the command blocks above in order.
@@ -41,5 +43,7 @@ From `app/`, back up **before each migration** (use the version currently deploy
 3. Use a new filename without personal data in a private local directory you own, outside repos, shared drives and cloud sync. The script checks permissions but cannot detect sync. Never paste or attach files or keys anywhere.
 4. For recovery without plaintext on disk, use a private machine with no other users, ample memory, no swap or query logging. Start the in-memory database in a second terminal at the recorded revision.
 5. In the first terminal with `RUMBO_BACKUP_KEY` exported, enter **only the freshly printed local URL**. No tunnels, proxies or forwarded ports. Check that this is your new Postgres with no other connections. Do not start the app or send mail. Stop the server with Ctrl+C afterwards to discard the data.
+
+The explicit table list includes `mail_recipients` and `mail_daily` only when the local revision contains `src/server/migrations-pg/037-correo.sql`. Applied migrations must match that revision’s files exactly.
 
 The backup contains data, not SQL or configuration. It uses a consistent snapshot, AES-256-GCM and a new mode-600 file. On failure discard the file and retry under another name. Restore requires `127.0.0.1` or `localhost` (pinned to `127.0.0.1`), no URL parameters, and never falls back to `DATABASE_URL`. It checks authenticity, migrations, columns and empty Rumbo tables. A single transaction loads the data with foreign keys enabled and resets the sequence. Both tools hold the whole backup in memory. Update `scripts/lib/copia.mjs` and `tests/copia.test.mjs` when adding tables or sequences.
