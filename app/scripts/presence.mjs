@@ -106,9 +106,10 @@ async function main() {
     net.deploy(who.sponsor, code.pool, { asset: token, gate_wasm: Buffer.from(code.gate.hash, "hex"), operator: address.server }),
     net.acceptAsset(who.organizer, money.asset),
   ]);
-  // Con lo que tardaron esos envíos se calcula cuánto dura el evento: tiene que alcanzar para todo lo que sigue.
+  // Con lo que tardaron esos envíos se calcula cuánto dura el evento: tiene que alcanzar para todo lo que sigue,
+  // también si la red pierde un envío y hay que esperar un minuto para repetirlo.
   const pace = (Date.now() - sending) / 2000;
-  const lasts = fast ? 3600 : Math.min(440, Math.max(122, Math.ceil(pace * 17)));
+  const lasts = fast ? 3600 : Math.min(460, Math.max(140, Math.ceil(pace * 20)));
 
   title("2. The event and the sponsor's deposit");
   await step("The contract that holds the pools: no owner, no fee, no upgrade", async () => pool);
@@ -198,7 +199,7 @@ async function main() {
     {
       text: "Someone steals the sponsor's phone and uses a signature Dani gave at the door: once sent, those are public",
       row: "A stolen phone reuses a door signature",
-      from: who.stranger,
+      from: who.beto,
       read: { ...dani, phone_sig: atTheDoor.phone_sig },
       reason: "false signature (Crypto, InvalidInput)",
       twin: record(dani),
@@ -211,6 +212,7 @@ async function main() {
       reason: "LateRead (111)",
     },
   ];
+  // Van a la vez, y por eso cada una sale de otra cuenta: dos de la misma se pisarían el número de secuencia.
   const refused = await Promise.all(
     attempts.map(({ from, read, twin }) => net.sendRefused(from, record(read), { code: code.gate, twin: twin ?? call(code.gate, gate.id, "record_many", { reads: [read] }) })),
   );
