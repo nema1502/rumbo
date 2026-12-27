@@ -87,7 +87,7 @@ That workshop was small. To see a full day, `pnpm day` runs a sample hackathon: 
 ```bash
 pnpm setup:dev                      # once, for test accounts of your own
 pnpm day                            # 150 people in three hours
-pnpm day --people 12 --minutes 6    # a short one, to try it
+pnpm day --people 24 --minutes 6    # a short one, to try it
 ```
 
 Its wall is at `/vivo/whole-day` while it runs. When it ends, `/vivo/whole-day?dia=1` repeats the day in one minute. Anyone can open both, because it is a sample event.

@@ -397,7 +397,7 @@ pnpm verify                        # el flujo entero contra la red de prueba, co
 pnpm e2e                           # lo mismo, siempre con su propio servidor, y reescribe demo/e2e-testnet.txt (abajo)
 pnpm e2e -- --motor postgres       # lo mismo, con la base en Postgres
 pnpm crowd                         # veinte personas se inscriben a la vez, y después un solo celular las hace entrar (sin llaves)
-pnpm day --people 12 --minutes 6   # un día entero de una hackatón de muestra, para mirar en la pared; sin opciones, 150 personas en tres horas (abajo)
+pnpm day --people 24 --minutes 6   # un día entero de una hackatón de muestra, para mirar en la pared; sin opciones, 150 personas en tres horas (abajo)
 pnpm e2e:mcp                       # el flujo entero por el servidor MCP (HTTP y stdio) contra la red de prueba, con su propio servidor; deja demo/mcp.txt
 node scripts/inscribir-prueba.mjs [--pago] [--api http://localhost:3000]   # una inscripción, con todas sus comprobaciones
 node scripts/prueba-escaner.mjs    # el escáner en Chrome sin interfaz, con y sin red, contra pnpm demo prendida en otra terminal (dos minutos y medio)

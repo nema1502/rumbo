@@ -4,7 +4,7 @@
 //
 //   node scripts/un-dia.mjs                           (o pnpm day) 150 personas en tres horas
 //   node scripts/un-dia.mjs --hours 5                 otro largo
-//   node scripts/un-dia.mjs --people 12 --minutes 6   uno corto, para probar
+//   node scripts/un-dia.mjs --people 24 --minutes 6   uno corto, para probar
 //   node scripts/un-dia.mjs --slug x --lang es        otra dirección para el evento, y sus textos en castellano
 //
 // Usa las funciones del servidor que usa la app, y cada cosa pasa a su hora: ninguna hora está escrita a mano. Se puede cortar y
