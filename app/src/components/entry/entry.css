@@ -105,6 +105,8 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
 
 .signup-go { position: relative; }
 .signup-go .price-sticker { top: -40px; right: 0; }
+/* Con un aviso arriba, la etiqueta baja: no le tapa la letra */
+.aviso + .signup-go .price-sticker { top: -16px; }
 .scene-note .enlace { min-height: 32px; padding: 0 6px; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
 
 /* ---------- La espera ---------- */
@@ -115,24 +117,26 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
 /* Todo mide lo mismo y está en el mismo lugar que en la credencial (pass.css): cuando llega, lo único que cambia es que en la brújula
    hay un QR. La persona camina adentro, con la aguja buscando atrás. */
 .scene.waiting { --isle: min(138vw, 64svh); }
-.waiting .scene-isle { bottom: 30px; }
+.waiting .scene-isle { bottom: -8px; }
 .scene.waiting .dial { --dial: 410px; --dial-face: #15294a; margin-top: 2px; }
 .waiting-wheel { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
 .waiting-wheel:active { cursor: grabbing; }
 .waiting .me { --person: 148px; }
-.waiting .my-name { padding-top: 12px; }
+.waiting-who { display: grid; justify-items: start; gap: 10px; padding-top: 12px; }
 /* Lo que la cuenta tiene que autorizar va en su hoja: encima de la isla no se leería */
 .waiting .scene-action > [role="group"] { display: grid; gap: 14px; padding: 20px; border-radius: 30px; background: var(--tarjeta); font: 600 1.05rem/1.4 var(--texto); outline: none; }
 .waiting .scene-action .fila { display: grid; gap: 10px; }
-.waiting-status { padding-top: 10px; font: 600 1.12rem/1.3 var(--texto); color: var(--tinta-2); }
+/* Con un nombre largo en un celular corto la línea queda encima de la isla: el cielo la recorta */
+.waiting-status { font: 600 1.12rem/1.3 var(--texto); color: var(--tinta-2); text-shadow: 0 0 6px var(--papel), 0 0 6px var(--papel), 0 0 2px var(--papel); }
 
 /* ---------- Lo que sigue al deslizar ---------- */
 
 .included { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 22px 12px; }
-.included li { display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
+.included li { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
 .place-drawing { width: 96px; height: 70px; }
 .included strong { font: 800 1.12rem/1.1 var(--display); letter-spacing: -0.02em; }
-.included b { display: inline-grid; margin-left: 0.3em; place-content: center; min-width: 1.7em; height: 1.7em; border-radius: 1em; background: var(--tinta); color: var(--papel); font-size: 0.8em; }
+/* Cuántas veces: pegado al dibujo */
+.included b { position: absolute; left: calc(50% + 22px); top: 0; display: grid; place-content: center; min-width: 28px; height: 28px; border-radius: 14px; background: var(--tinta); color: var(--papel); font: 800 1rem/1 var(--display); }
 .included li > span { font-size: 0.88rem; line-height: 1.25; color: var(--apagado); }
 
 .tickets { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
@@ -167,13 +171,29 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
   .stage .podium { --dial: 270px; bottom: 9.4%; }
 }
 
+/* La espera en una pantalla ancha: la brújula a un lado y el nombre enorme al otro, donde los va a poner la credencial (pass-wide.css) */
+@media (min-width: 900px) {
+  .scene.waiting { --isle: 1120px; --isle-sunk: 60%; }
+  .waiting-wheel { position: absolute; left: 29vw; top: 90px; width: 436px; margin-left: -218px; }
+  .scene.waiting .dial { --dial: 436px; margin: 0; }
+  .waiting-who { position: absolute; left: 50vw; right: 4vw; top: 150px; gap: 20px; padding: 0; }
+  .waiting-who .big-name { font-size: min(var(--wide-name), 11vw); }
+  .waiting-status { font-size: 1.6rem; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* Tirar el dado: salta, gira y cae */
   [data-rolled] { animation: dice-roll 520ms var(--c-asiento); }
   .dice:active svg { transform: scale(var(--hunde-chico)); }
   .price-sticker { animation-delay: 500ms; }
-  /* La isla llega con la página, apenas más tarde que las palabras */
+  /* La isla llega con la página, apenas más tarde que las palabras; en la espera, asoma desde el horizonte */
   :is(.event-scene .scene-isle, .stage-isle) > svg { animation: isle-comes 760ms var(--c-asiento) 60ms backwards; }
+  .waiting .scene-isle > svg { animation: isle-rises 900ms var(--c-asiento) backwards; }
+
+  /* El salto: la brújula que pisaba se levanta y queda de frente. Lo de adentro se empieza a mover recién cuando la persona cayó. */
+  .waiting .dial > svg { animation: dial-stands 660ms var(--c-asiento) backwards; }
+  .waiting :is(.busca, .person-moves, [class^="person-leg"], [class^="person-arm"]) { animation-delay: 720ms; }
+  .waiting-who { animation: llega var(--t-llega) var(--c-asiento) 120ms backwards; }
 }
 /* Con cada letra se pinta una pieza: la persona da un saltito y queda */
 @media (prefers-reduced-motion: no-preference) {
@@ -181,5 +201,14 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
   .ask { animation: llega var(--t-llega) var(--c-asiento) backwards; }
 }
 @keyframes painted { from { transform: scale(1.05, 0.94); } }
+/* Al deslizar, la isla se queda un poco atrás de las palabras: hay aire entre una y otras. Lo mueve la placa de video. */
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    :is(.event-scene .scene-isle, .sample-scene .stage-isle) { animation: isle-lags linear both; animation-timeline: scroll(); animation-range: 0 700px; }
+  }
+}
+@keyframes isle-lags { to { translate: 0 84px; } }
 @keyframes dice-roll { from { transform: rotate(-300deg); } 45% { transform: translateY(-22px) rotate(-110deg); } }
+@keyframes dial-stands { from { transform: translateY(38dvh) scale(0.52, 0.17); } }
+@keyframes isle-rises { from { transform: translateY(60%); } }
 @keyframes isle-comes { from { transform: translateY(26px) scale(0.965); } }
