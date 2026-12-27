@@ -47,7 +47,7 @@ const { commitmentOf } = await import("../src/lib/voto/secretos.ts");
 const { groth16 } = await import("snarkjs");
 
 // Los correos de la inscripción no interesan acá.
-globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "sin-correo" }) };
+globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
 
 // Todo lo que se manda a la red pasa por acá: así cada paso muestra sus transacciones, y no solo las que devuelve.
 const enviadas = [];

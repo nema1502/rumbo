@@ -138,7 +138,7 @@ export const evento = {
     "evento.pollarSolana.buscandoCuenta": "Preparando tu cuenta. Tarda unos segundos.",
     "evento.pollarSolana.listo": "Listo, ya tenés tu credencial.",
     "evento.pollarSolana.abrir": "Abrir mi credencial",
-    "evento.pollarSolana.yaTenias": "Ya tenías tu credencial para este evento. Te mandamos el enlace a tu correo otra vez.",
+    "evento.pollarSolana.yaTenias": "Ya tenés una credencial para este evento.",
     "evento.pollarSolana.error.cuenta": "No encontramos tu cuenta. Salí y volvé a entrar.",
     "evento.pollarSolana.error.porLista": "Este evento entra solo por lista: la inscripción la lleva quien organiza.",
     "evento.pollarSolana.error.lleno": "Se llenó el evento o se agotó esta entrada.",
@@ -150,6 +150,7 @@ export const evento = {
     "evento.existente.texto": "Con ese correo ya hay una inscripción a este evento. Abrí el enlace que guardaste al inscribirte. Si no lo tenés, en la puerta te buscan por tu nombre y te marcan la entrada igual.",
 
     // La confirmación
+    "evento.listo.texto": "Es personal: quien tiene este enlace abre tu credencial",
     "evento.listo.copiar": "Copiar el enlace",
     "evento.listo.copiado": "Enlace copiado",
 
@@ -179,6 +180,19 @@ export const evento = {
     "evento.beneficio.sorteo": "En el sorteo",
     "evento.beneficio.ganado": "Ganado",
     "evento.beneficio.entregado": "Entregado",
+
+    // El pedido de confirmar una dirección nueva: su correo (titulo y texto) y su página, /confirmar
+    "evento.confirmar.titulo": "Confirmá tu correo en Rumbo",
+    "evento.confirmar.texto": "Hay una credencial con este correo en un evento que usa Rumbo. Para que te llegue su enlace, confirmá que el correo es tuyo. Si no esperabas nada, ignorá este mensaje.",
+    "evento.confirmar.pregunta": "Confirmá\ntu correo",
+    "evento.confirmar.para": "Y te mandamos el enlace a tu credencial.",
+    "evento.confirmar.boton": "Confirmar",
+    "evento.confirmar.listo": "Listo. Mirá\ntu correo",
+    "evento.confirmar.noLlega": "¿No te llega?",
+    "evento.confirmar.noLlegaTexto": "Pedí tu enlace otra vez en la página del evento, con el mismo correo. Si hoy ya te mandamos varios, probá mañana.",
+    "evento.confirmar.noSirve": "Este enlace\nya no sirve",
+    "evento.confirmar.noSirveLinea": "Venció, o ya lo usaste. Pedí otro desde tu evento.",
+    "evento.confirmar.sinRespuesta": "No nos llegó. Probá otra vez.",
 
     // El correo con el enlace personal
     "evento.correo.asunto": "Tu credencial para {evento}",
@@ -330,7 +344,7 @@ export const evento = {
     "evento.pollarSolana.buscandoCuenta": "Getting your account ready. It takes a few seconds.",
     "evento.pollarSolana.listo": "Done, you have your pass.",
     "evento.pollarSolana.abrir": "Open my pass",
-    "evento.pollarSolana.yaTenias": "You already had your pass for this event. We sent the link to your email again.",
+    "evento.pollarSolana.yaTenias": "You already have a pass for this event.",
     "evento.pollarSolana.error.cuenta": "We could not find your account. Sign out and sign in again.",
     "evento.pollarSolana.error.porLista": "This event is list only: the organizers handle registration.",
     "evento.pollarSolana.error.lleno": "The event is full or this ticket is sold out.",
@@ -340,6 +354,7 @@ export const evento = {
     "evento.existente.titulo": "You already have your pass",
     "evento.existente.texto": "That email is already registered for this event. Open the link you kept when you signed up. If you do not have it, at the door they can look you up by name and check you in anyway.",
 
+    "evento.listo.texto": "It is personal: whoever has this link can open your pass",
     "evento.listo.copiar": "Copy the link",
     "evento.listo.copiado": "Link copied",
 
@@ -367,6 +382,18 @@ export const evento = {
     "evento.beneficio.sorteo": "In the draw",
     "evento.beneficio.ganado": "Won",
     "evento.beneficio.entregado": "Delivered",
+
+    "evento.confirmar.titulo": "Confirm your email on Rumbo",
+    "evento.confirmar.texto": "There is a pass with this email at an event that uses Rumbo. To get its link, confirm that the email is yours. If you were not expecting anything, ignore this message.",
+    "evento.confirmar.pregunta": "Confirm\nyour email",
+    "evento.confirmar.para": "Then we send you the link to your pass.",
+    "evento.confirmar.boton": "Confirm",
+    "evento.confirmar.listo": "Done. Check\nyour email",
+    "evento.confirmar.noLlega": "Nothing there?",
+    "evento.confirmar.noLlegaTexto": "Ask for your link again on the event page, with the same email. If we already sent you a few today, try tomorrow.",
+    "evento.confirmar.noSirve": "This link\nno longer works",
+    "evento.confirmar.noSirveLinea": "Expired, or already used. Ask again from your event.",
+    "evento.confirmar.sinRespuesta": "It did not reach us. Try again.",
 
     "evento.correo.asunto": "Your pass for {evento}",
     "evento.correo.hola": "Hi, {nombre}.",

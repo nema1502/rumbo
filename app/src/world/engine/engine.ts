@@ -191,6 +191,7 @@ export class Engine implements WorldEngine {
     this.screen.fit();
     const { width, height } = this.screen.size;
     this.director.resize(width, height);
+    this.labels.resize(width, height);
     this.island.bubbles.scale = this.director.isNarrow ? 1.35 : 1.1;
     this.refresh();
   }

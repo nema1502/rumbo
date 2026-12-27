@@ -16,13 +16,26 @@ const MIB = 1024 * 1024;
 function medir(fn) {
   const t0 = performance.now();
   try {
-    return { ms: performance.now() - t0, valor: fn() };
+    const valor = fn();
+    return { ms: performance.now() - t0, valor };
   } catch (error) {
     return { ms: performance.now() - t0, error };
   }
 }
 
 const codigo = (r) => r.error?.code;
+
+test("las filas de 102 celdas no hacen repetir la prueba del correo por cada columna libre", () => {
+  const cabecera = "Email" + ",dato".repeat(99);
+  const sana = "a@example.com" + ",texto libre".repeat(99);
+  const ancha = `a@${".".repeat(251)}@` + ",x".repeat(101);
+  const texto = [cabecera, sana, ...Array(300).fill(ancha)].join("\n");
+  const r = medir(() => csv.parseTable(texto));
+  assert.ifError(r.error);
+  assert.deepEqual(r.valor.rows, [sana.split(",")]);
+  assert.deepEqual(r.valor.skipped, Array.from({ length: 300 }, (_, i) => i + 3));
+  assert.ok(r.ms < 1500, `tardó ${r.ms.toFixed(0)} ms`);
+});
 
 test("una celda con miles de puntos no cuesta segundos: la expresión del correo no se prueba sobre textos largos", () => {
   // Debajo del tope de la celda: se lee rápido, y la celda no es un correo.

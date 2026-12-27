@@ -6,14 +6,14 @@
 // SKIP LOCKED: eso se probó aparte contra un Postgres de varias conexiones.
 import assert from "node:assert/strict";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { beforeEach, test } from "node:test";
 import { Account, Horizon, Keypair, rpc, xdr } from "@stellar/stellar-sdk";
 import { APP_DIR, MOTOR, capturarConsola, entornoDePrueba } from "./lib/entorno.mjs";
 
-entornoDePrueba();
+const datos = entornoDePrueba();
 const SPONSOR = Keypair.random();
 process.env.STELLAR_SPONSOR_SECRET = SPONSOR.secret();
 process.env.STELLAR_FRIENDBOT_URL = "http://friendbot-de-mentira.invalido";
@@ -290,7 +290,15 @@ test("fuera de un pedido, como en un guion, empiezan en el momento y nadie las e
   await hasta(async () => (await countSpares()) === 40);
 });
 
-test("publicar un evento también las junta", async () => {
+test("publicar un evento también las junta", async (t) => {
+  const anterior = process.env.RUMBO_DEPLOY_JSON;
+  t.after(() => {
+    if (anterior === undefined) delete process.env.RUMBO_DEPLOY_JSON;
+    else process.env.RUMBO_DEPLOY_JSON = anterior;
+  });
+  process.env.RUMBO_DEPLOY_JSON = join(datos, "deploy.json");
+  const accounts = { organizer: SPONSOR.publicKey(), treasury: SPONSOR.publicKey(), gate: stellar.getGate().publicKey() };
+  writeFileSync(process.env.RUMBO_DEPLOY_JSON, JSON.stringify({ accounts, wasmHash: "00".repeat(32) }));
   // El contrato no se crea, porque acá no se simula. Las cuentas se juntan igual.
   rpc.Server.prototype.simulateTransaction = async () => {
     throw new Error("no se simula (de mentira)");

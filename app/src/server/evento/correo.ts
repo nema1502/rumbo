@@ -19,9 +19,13 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 }
 
+export function mailField(value: string): string {
+  return value.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, "");
+}
+
 /** "Ana Quiroga" se saluda como "Ana". */
 export function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] ?? name;
+  return mailField(name).trim().split(/\s+/)[0] ?? name;
 }
 
 export function buildPassEmail({ event, person, ticketType, url, lang }: PassEmailInput): Mail {
@@ -29,9 +33,9 @@ export function buildPassEmail({ event, person, ticketType, url, lang }: PassEma
   const paid = ticketType.priceUsdc > 0;
   const when = formatEventWhen(lang, event);
   const what = paid
-    ? t("evento.correo.pago", { evento: event.name, monto: formatAmount(lang, ticketType.priceUsdc) })
-    : t("evento.correo.gratis", { evento: event.name });
-  const where = t("evento.correo.cuando", { fecha: `${when.date}, ${when.time}`, lugar: formatEventWhere(event) });
+    ? t("evento.correo.pago", { evento: mailField(event.name), monto: formatAmount(lang, ticketType.priceUsdc) })
+    : t("evento.correo.gratis", { evento: mailField(event.name) });
+  const where = t("evento.correo.cuando", { fecha: `${when.date}, ${when.time}`, lugar: mailField(formatEventWhere(event)) });
 
   const text = [
     t("evento.correo.hola", { nombre: firstName(person.name) }),
@@ -69,5 +73,5 @@ export function buildPassEmail({ event, person, ticketType, url, lang }: PassEma
   </div>
 </body></html>`;
 
-  return { to: person.email, subject: t("evento.correo.asunto", { evento: event.name }), text, html };
+  return { to: person.email, subject: t("evento.correo.asunto", { evento: mailField(event.name) }), text, html };
 }
