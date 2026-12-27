@@ -10,6 +10,7 @@
 | [The voting circuit](../circuits/vote/README.md), [el circuito del voto](../circuits/vote/README.es.md) | What the phone proves / Qué prueba el teléfono | en, es |
 | [The key ceremony](../circuits/vote/CEREMONY.md), [la ceremonia de la llave](../circuits/vote/CEREMONIA.md) | How the voting key was made, how to check it and how to contribute / Cómo se hizo la llave del voto, cómo comprobarla y cómo aportar | en, es |
 | [The gate](../contracts/rumbo-gate/README.md) and [the pool](../contracts/rumbo-pool/README.md) / La puerta y el pozo | Two contracts that pay an event for each person two phones signed for, not in the app yet / Dos contratos que pagan por cada persona que firmaron dos celulares, todavía fuera de la app | en |
+| [Presence signed by two phones](presence.md) / Presencia firmada por dos celulares | A sponsor pays per person: how it works, one command to try it, and its limits / Quien financia paga por persona: cómo anda, un comando para probarlo y sus límites | en |
 | [Stack](stack.md) | The pieces and why each one, on Stellar / Las piezas y por qué cada una, sobre Stellar | es |
 | [Rumbo on Solana](solana.md) | How the Solana edition works, and its limits / Cómo anda la edición de Solana y sus límites | es |
 | [Brand](marca.md) | Colors, measured contrast, type and tone / Colores, contrastes medidos, tipografía y tono | es |

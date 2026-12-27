@@ -214,7 +214,6 @@ async function main() {
   }
 
   title("6. What the contract does not stop");
-  // De a una: las dos entradas escriben la misma lista del pase, y juntas gastan más de lo que simuló cada una.
   const admitted = await step(
     "Rumbo's server lets Dani in with its signature alone. Dani enters and is not counted",
     () => invoke(who.server, code.gate, gate.id, "admit", { entries: [{ pass: pass.id, attendee: address.dani }] }),

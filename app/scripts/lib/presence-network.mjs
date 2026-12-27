@@ -165,13 +165,24 @@ async function simulate(tx, code) {
   throw new Error(`the simulation refused it: ${simulatedRefusal(answer.error, code)}`);
 }
 
+/**
+ * Declara algo más de lo que gastó la simulación, y devuelve las instrucciones. Cuando varias personas se inscriben a la
+ * vez, la lista que cada una simuló ya creció al llegar su turno, y con lo justo la red corta (Budget, ExceededLimit).
+ */
+function leaveRoom(builder) {
+  const { resources, resourceFee } = builder.build();
+  const instructions = Math.ceil(Number(resources.instructions) * 1.25);
+  builder.setResources(instructions, Number(resources.diskReadBytes), Number(resources.writeBytes) + 1024).setResourceFee((resourceFee * 5n) / 4n + 50_000n);
+  return instructions;
+}
+
 /** Una operación de contrato. `data`, la huella, solo si la operación no la dice sola. */
 export async function sendOperation(signer, operation, { code, data } = {}) {
   let instructions = 0;
   const done = await submit(signer, async (account) => {
     const tx = draft(account, [operation], data);
     const simulation = await simulate(tx, code);
-    instructions = Number(simulation.transactionData.build().resources.instructions);
+    instructions = leaveRoom(simulation.transactionData);
     return rpc.assembleTransaction(tx, simulation).build();
   });
   return { ...mustSucceed(done, code), instructions };
