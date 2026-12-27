@@ -171,3 +171,28 @@ test("en el evento de muestra el QR se queda de puente: con el botón se sigue",
   assert.equal(await pass.after(LOOKS), false);
   assert.equal(pass.isQrUp(), false);
 });
+
+// ---------- Lo que solo sabe este navegador ----------
+
+test("apenas el voto cuenta, su paso queda hecho: el botón no sigue diciendo Votar hasta la próxima consulta", () => {
+  const PASS = "ABCDEFGH";
+  const stored = new Map();
+  globalThis.localStorage = { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) };
+  const table = { code: "M", benefitId: "shirt", name: "Polera" };
+  const guide = { stations: [{ code: "P", benefitId: null, name: "" }, table], sponsor: { path: "/pozo", perPerson: 1, place: 9, closed: null }, ballot: "v1", report: "/informe" };
+  /** La credencial no vuelve a preguntar: `consulta` es siempre la misma. */
+  const state = { checkedIn: true, benefits: [{ id: "shirt", redeemed: true }], guide, consulta: 1 };
+  let news = { vote: { progress: "open", ballotId: "v1" } };
+  const tour = componente("components/pass/useSampleTour.ts", {
+    "@/components/evento/CredencialAlDia.tsx": { useEstadoCredencial: () => state },
+    "@/components/world/path/card-news.ts": { useCardNews: () => news },
+  });
+  const look = () => (tour.render("useSampleTour", PASS), tour.render("useSampleTour", PASS));
+  const done = () => look().steps.filter(({ status }) => status === "done").map(({ id }) => id);
+  assert.deepEqual(done(), ["door", "table", "sponsor"]);
+
+  stored.set(`rumbo.voto.v1.v1.${PASS}`, JSON.stringify({ voted: true }));
+  news = { vote: { progress: "voted" } };
+  assert.deepEqual(done(), ["door", "table", "sponsor", "vote"]);
+  assert.deepEqual([look().table, look().perPerson], ["Polera", 1], "lo que nombran los pasos");
+});

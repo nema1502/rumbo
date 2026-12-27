@@ -14,9 +14,10 @@ export function guideLights(steps: readonly GuideStep[]): Light[] {
   return steps.map((step) => (step.status === "done" ? "on" : step === next ? "next" : "off"));
 }
 
-/** El paso del botón. Sin uno que toque, el que se puede hacer ya; y si solo falta esperar, ninguno. */
+/** El paso del botón. Sin uno que toque, el que se puede hacer ya; y si solo falta que el auspicio cuente, ir a verlo contar. */
 export function stepToDo(steps: readonly GuideStep[]): GuideStep | null {
-  return steps.find(({ status }) => status === "now") ?? steps.find(({ status }) => status === "open") ?? null;
+  const first = (wanted: GuideStep["status"]) => steps.find(({ status }) => status === wanted);
+  return first("now") ?? first("open") ?? first("counting") ?? null;
 }
 
 const isWalked = ({ state }: Stop): boolean => state === "done" || state === "started";

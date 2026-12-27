@@ -9,8 +9,8 @@ body:has(.pass-sheet) > .pie { display: none; }
 /* ---------- Lo que le toca: cada cosa en su pedacito de isla (MyThings.tsx) ---------- */
 
 .things { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: 26px 16px; }
-.things li { position: relative; display: grid; align-content: start; justify-items: center; gap: 6px; text-align: center; container-type: inline-size; }
-.thing-islet { display: block; width: 100%; max-width: 360px; height: auto; overflow: visible; }
+.things li { position: relative; display: grid; align-content: start; justify-items: center; gap: 6px; width: min(100%, 360px); margin-inline: auto; text-align: center; container-type: inline-size; }
+.thing-islet { display: block; width: 100%; height: auto; overflow: visible; }
 .things strong { font: 800 1.5rem/0.95 var(--display); letter-spacing: -0.04em; overflow-wrap: anywhere; text-wrap: balance; }
 .things li:only-child strong { font-size: 2.9rem; }
 .things li > :is(b, span:not(.thing-stamp)) { color: var(--tinta-2); font-weight: 600; }
@@ -30,7 +30,7 @@ body:has(.pass-sheet) > .pie { display: none; }
   --bite: #0000 11px, #000 11.6px;
   mask: radial-gradient(circle at 0 50%, var(--bite)) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, var(--bite)) right / 51% 100% no-repeat;
 }
-.stub strong { font: 800 1.3rem/1.15 var(--display); letter-spacing: -0.02em; }
+.stub strong { font: 800 1.3rem/1.15 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
 
 /* ---------- Llevársela: tres redondeles ---------- */
 
