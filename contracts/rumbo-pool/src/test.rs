@@ -4,7 +4,8 @@ use super::*;
 use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::address_payload::AddressPayload;
 use soroban_sdk::testutils::{
-    Address as _, AuthorizedFunction, AuthorizedInvocation, IssuerFlags, Ledger,
+    storage::Persistent as _, Address as _, AuthorizedFunction, AuthorizedInvocation, IssuerFlags,
+    Ledger,
 };
 use soroban_sdk::token::StellarAssetClient;
 use soroban_sdk::{IntoVal, Symbol};
@@ -292,6 +293,56 @@ fn an_organizer_who_cannot_receive_does_not_block_the_refund() {
     assert_eq!(w.balance(&w.pool), 5 * USDC);
     admin.set_authorized(&w.organizer, &true);
     assert_eq!(w.client().settle(&id), 5 * USDC);
+    assert_eq!(w.balance(&w.pool), 0);
+}
+
+/// La otra punta: si quien financia no puede recibir, quien organiza cobra igual y la devolución espera.
+#[test]
+fn a_sponsor_who_cannot_receive_does_not_block_the_organizer() {
+    let w = World::new();
+    let admin = StellarAssetClient::new(&w.env, &w.asset);
+    let id = w.open(DOOR, 0);
+    w.count(DOOR, 1);
+    admin.set_authorized(&w.sponsor, &false);
+    w.at(NOW + 48 * HOUR + 1);
+    assert!(w.client().try_close(&id).is_err());
+    assert_eq!(w.client().settle(&id), 5 * USDC);
+    assert_eq!(w.balance(&w.organizer), 5 * USDC);
+    admin.set_authorized(&w.sponsor, &true);
+    assert_eq!(w.client().close(&id), 45 * USDC);
+    assert_eq!(w.balance(&w.pool), 0);
+}
+
+/// El pozo mira el contador entero: también paga por la gente que el puesto ya había contado.
+#[test]
+fn people_counted_before_the_pool_opened_are_paid_too() {
+    let w = World::new();
+    let booth = w.gate().open_station(&w.sponsor);
+    w.count(booth, 1);
+    w.count(booth, 2);
+    let id = w.open(booth, 0);
+    assert_eq!(w.client().settle(&id), 10 * USDC);
+}
+
+/// Un pozo que nadie toca se archiva con su plata adentro. A la vuelta, la cuenta es la misma.
+#[test]
+fn a_pool_left_alone_until_it_is_archived_still_pays_back() {
+    let w = World::new();
+    w.env
+        .ledger()
+        .with_mut(|l| l.min_persistent_entry_ttl = 7 * DAY_LEDGERS);
+    let id = w.open(DOOR, 0);
+    w.count(DOOR, 1);
+    let life = w.env.as_contract(&w.pool, || {
+        w.env.storage().persistent().get_ttl(&DataKey::Pool(id))
+    });
+    assert_eq!(life, TTL_EXTEND_TO);
+    w.env
+        .ledger()
+        .with_mut(|l| l.sequence_number += TTL_EXTEND_TO + DAY_LEDGERS);
+    w.at(NOW + 48 * HOUR + 1);
+    assert_eq!(w.client().close(&id), 45 * USDC);
+    assert_eq!(w.balance(&w.organizer), 5 * USDC);
     assert_eq!(w.balance(&w.pool), 0);
 }
 

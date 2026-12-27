@@ -3,7 +3,10 @@
 extern crate std;
 use super::*;
 use ed25519_dalek::{Signer, SigningKey};
-use soroban_sdk::testutils::{Address as _, Ledger};
+use soroban_sdk::testutils::{
+    storage::{Instance as _, Persistent as _},
+    Address as _, Ledger,
+};
 use std::vec::Vec as StdVec;
 
 #[allow(clippy::too_many_arguments)]
@@ -496,6 +499,34 @@ fn each_signature_belongs_to_who_it_should() {
     signed_by(&w.operator);
     c.record(&w.at_door(1));
     assert!(w.env.auths().is_empty());
+}
+
+/// Lo que nadie toca se archiva, no se olvida: a la vuelta sigue contando una sola vez.
+#[test]
+fn what_was_counted_outlives_the_archive() {
+    let w = World::new();
+    w.env
+        .ledger()
+        .with_mut(|l| l.min_persistent_entry_ttl = 7 * DAY_LEDGERS);
+    let ana = w.register(1);
+    w.register(2);
+    w.client().record(&w.at_door(1));
+    let life = w.env.as_contract(&w.gate, || {
+        let persistent = w.env.storage().persistent();
+        [
+            persistent.get_ttl(&DataKey::Seen(DOOR, ana.clone())),
+            persistent.get_ttl(&DataKey::Station(DOOR)),
+            w.env.storage().instance().get_ttl(),
+        ]
+    });
+    assert!(life.iter().all(|ledgers| *ledgers >= TTL_THRESHOLD));
+    assert_eq!(life[0], TTL_EXTEND_TO);
+    w.env
+        .ledger()
+        .with_mut(|l| l.sequence_number += TTL_EXTEND_TO + DAY_LEDGERS);
+    assert_eq!(w.code(&w.at_door(1)), Error::AlreadySeen as u32);
+    assert_eq!(w.code(&w.at_door(2)), 0);
+    assert_eq!(w.count(DOOR), 2);
 }
 
 /// Los topes de testnet del 26-dic-2026. Si diez lecturas con 900 personas adentro no entran, esto falla.
