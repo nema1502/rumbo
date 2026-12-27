@@ -2,17 +2,14 @@
 // hace caso enseguida, y por un rato nadie más la toca.
 import { PerspectiveCamera, Vector3 } from "three";
 import type { Rect } from "../../types.ts";
-import { approach, clamp, radians, turnBetween } from "../kit/math.ts";
+import { approach, clamp, turnBetween } from "../kit/math.ts";
+import { DISTANCE, FIELD_OF_VIEW, frameDiscs } from "./framing.ts";
 import { FLAT_MAP_VIEW, type Shot } from "./shots.ts";
 
-const FIELD_OF_VIEW = 26;
-/** Cuánto mundo entra a una unidad de distancia. */
-const SPREAD = 2 * Math.tan(radians(FIELD_OF_VIEW / 2));
 const TILT = { min: 0.26, max: 1.42 };
-const DISTANCE = { min: 16, max: 230 };
 
 /** Qué tan rápido llega a la toma nueva. */
-export const PACE = { slow: 1.15, calm: 2.6, brisk: 3.4 };
+export const PACE = { slow: 1.15, calm: 2.6 };
 const HAND_PACE = 11;
 /** Cuánto dura la prioridad de la mano, en segundos. */
 const HAND_SECONDS = 1.2;
@@ -24,10 +21,14 @@ interface View {
   x: number;
   y: number;
   z: number;
-  /** Cuántos píxeles se corre el centro, para que la isla quede en el hueco que dejan los paneles. */
+  /** Cuántos píxeles se corre la imagen, para que la isla quede en el hueco que dejan los paneles. */
   shiftX: number;
   shiftY: number;
 }
+
+/** Lo que mueve la mano, y lo que solo mueven las tomas. */
+const HAND_KEYS = ["turn", "tilt", "distance"] as const;
+const SHOT_KEYS = ["x", "y", "z", "shiftX", "shiftY"] as const;
 
 export class CameraRig {
   readonly camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 5, 400);
@@ -36,7 +37,7 @@ export class CameraRig {
   private shot: Shot | null = null;
   private free: Rect | null = null;
   private size = { width: 1, height: 1 };
-  private pace = PACE.brisk;
+  private pace = PACE.calm;
   private now = 0;
   private touchedAt = -Infinity;
   private shaking = 0;
@@ -56,19 +57,16 @@ export class CameraRig {
   resize(width: number, height: number): void {
     this.size = { width, height };
     this.camera.aspect = width / height;
-    this.reframe();
   }
 
   /** El hueco libre de la pantalla, o null si está toda libre. */
   setFree(free: Rect | null): void {
     this.free = free;
-    this.reframe();
   }
 
   show(shot: Shot, pace = PACE.calm): void {
     this.shot = shot;
     this.pace = pace;
-    if (shot.turn !== undefined) this.goal.turn = this.view.turn + turnBetween(this.view.turn, shot.turn);
     this.reframe();
   }
 
@@ -98,9 +96,9 @@ export class CameraRig {
   step(dt: number, still: boolean): void {
     this.now += dt;
     this.shaking = Math.max(0, this.shaking - dt * 2.6);
-    const byHand = this.secondsAlone < HAND_SECONDS ? HAND_PACE : this.pace;
-    for (const key of ["turn", "tilt", "distance"] as const) this.follow(key, still ? 1 : approach(byHand, dt));
-    for (const key of ["x", "y", "z", "shiftX", "shiftY"] as const) this.follow(key, still ? 1 : approach(this.pace, dt));
+    const handPace = this.secondsAlone < HAND_SECONDS ? HAND_PACE : this.pace;
+    for (const key of HAND_KEYS) this.follow(key, still ? 1 : approach(handPace, dt));
+    for (const key of SHOT_KEYS) this.follow(key, still ? 1 : approach(this.pace, dt));
     this.aim(still ? 0 : Math.sin(this.now * 60) * this.shaking * 0.12);
   }
 
@@ -124,21 +122,22 @@ export class CameraRig {
     this.camera.updateMatrixWorld();
   }
 
-  /** Busca la distancia a la que la toma entra en el hueco libre. */
   private reframe(): void {
     if (!this.shot) return;
+    const { discs, target, tilt, turn = this.goal.turn } = this.shot;
     const { width, height } = this.size;
     const free = this.free ?? { x: 0, y: 0, width, height };
-    const byWidth = (this.shot.width * height) / (SPREAD * Math.max(1, free.width));
-    const byHeight = (this.shot.height * height) / (SPREAD * Math.max(1, free.height));
-    Object.assign(this.goal, this.shot.at, {
-      tilt: this.shot.tilt,
-      distance: clamp(Math.max(byWidth, byHeight), DISTANCE.min, DISTANCE.max),
-      shiftX: width / 2 - (free.x + free.width / 2),
-      shiftY: height / 2 - (free.y + free.height / 2),
+    const room = { width: Math.max(1, free.width) / height, height: Math.max(1, free.height) / height };
+    const { distance, centerX, centerY } = frameDiscs(discs, target, { turn, tilt }, room);
+    Object.assign(this.goal, target, {
+      tilt,
+      turn: this.view.turn + turnBetween(this.view.turn, turn),
+      distance,
+      shiftX: width / 2 + centerX * height - (free.x + free.width / 2),
+      shiftY: height / 2 - centerY * height - (free.y + free.height / 2),
     });
     if (this.started) return;
-    // La primera toma arranca como el dibujo: a la misma distancia y en el mismo sitio. De ahí baja y gira.
+    // La primera toma arranca como el dibujo, mirada desde el mismo lado. De ahí baja y gira hasta su lugar.
     this.started = true;
     Object.assign(this.view, this.goal, FLAT_MAP_VIEW);
   }

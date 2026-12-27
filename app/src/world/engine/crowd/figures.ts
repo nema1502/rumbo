@@ -108,7 +108,7 @@ class Repeated {
   private used = 0;
   private repaint = true;
 
-  constructor({ shape, each = 1, castShadow = false }: PartSpec<string> & { each?: number }, materials: Materials) {
+  constructor({ shape, each = 1, castShadow = false }: PartSpec<string>, materials: Materials) {
     this.mesh = new InstancedMesh(shape(), materials.toy, CROWD_LIMIT * each);
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     this.mesh.castShadow = castShadow;

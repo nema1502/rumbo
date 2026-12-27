@@ -26,7 +26,16 @@ export class Labels {
   /** Pega un elemento a un punto que se mueve. Con null lo suelta. */
   pin(key: string, element: HTMLElement | null, anchor: () => Anchor, below = false): void {
     if (element) this.labels.set(key, { element, anchor, below, shownY: null });
-    else this.labels.delete(key);
+    else this.release(key);
+  }
+
+  /** Lo devuelve como estaba: si el motor se va, el cartel vuelve a su caja en el dibujo. */
+  private release(key: string): void {
+    const label = this.labels.get(key);
+    if (!label) return;
+    label.element.style.removeProperty("transform");
+    label.element.style.removeProperty("opacity");
+    this.labels.delete(key);
   }
 
   step(still: boolean): void {

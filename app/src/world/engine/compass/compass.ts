@@ -1,10 +1,10 @@
 // La brújula: el aro con sus marcas, la aguja en la plaza y su eje hueco. La aguja apunta al lugar elegido, y si no hay
 // ninguno queda como en el logo, girada 35 grados.
-import { ExtrudeGeometry, Group, Shape, type BufferGeometry, type Object3D } from "three";
+import { Group, type BufferGeometry, type Object3D } from "three";
 import type { Materials } from "../kit/materials.ts";
 import { approach, radians, TAU, turnBetween } from "../kit/math.ts";
 import { CREAM, NAVY, ORANGE } from "../kit/palette.ts";
-import { box, cylinder, floating, lathe, painted, ring } from "../kit/shapes.ts";
+import { box, cylinder, floating, lathe, mirrored, prism, ring, type Corner } from "../kit/shapes.ts";
 import type { Tick } from "../kit/tick.ts";
 import { GROUND_HEIGHT } from "../layout.ts";
 
@@ -34,16 +34,11 @@ const bezel = (): BufferGeometry[] => [
   ...Array.from({ length: MARKS }, (_, i) => markAt(i)),
 ];
 
-/** Media aguja. `toward` es 1 hacia un lado y -1 hacia el otro. */
-function needleHalf(toward: 1 | -1, color: string): BufferGeometry {
-  const outline = new Shape()
-    .moveTo(0, 4 * toward)
-    .lineTo(1.25, 0)
-    .lineTo(0, 0.5 * toward)
-    .lineTo(-1.25, 0)
-    .closePath();
-  return painted(new ExtrudeGeometry(outline, { depth: 0.05, bevelEnabled: false }).rotateX(Math.PI / 2), color, { y: 0.05 });
-}
+/** Media aguja, partida por el medio: así cada parte es un triángulo. Apunta hacia +y, y acostada, hacia el fondo. */
+const NEEDLE_SIDE: readonly Corner[] = [[0, 0.5], [1.25, 0], [0, 4]];
+
+const needleHalf = (color: string, turn: number): BufferGeometry[] =>
+  [NEEDLE_SIDE, mirrored(NEEDLE_SIDE)].map((side) => prism(side, 0.05, color, { rx: -Math.PI / 2, ry: turn }));
 
 const hub = (): BufferGeometry[] => [
   ring(0.62, 0.15, NAVY, { y: 0.1, rx: Math.PI / 2 }, 32),
@@ -60,7 +55,7 @@ export class Compass {
   private hubSize = 1;
 
   constructor(materials: Materials) {
-    this.needle = floating([needleHalf(-1, ORANGE), needleHalf(1, NAVY)], materials.toy);
+    this.needle = floating([...needleHalf(ORANGE, 0), ...needleHalf(NAVY, Math.PI)], materials.toy);
     this.needle.castShadow = false;
     this.needle.position.y = GROUND_HEIGHT + 0.01;
     this.hub = floating(hub(), materials.toy);

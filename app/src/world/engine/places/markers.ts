@@ -42,9 +42,12 @@ export class Markers {
     });
   }
 
-  /** Muestra las de los lugares que cumplen. */
   show(missing: (id: PlaceId) => boolean): void {
-    for (const { id, marker } of this.all) marker.show(missing(id));
+    for (const { id, marker } of this.all) if (missing(id)) marker.show(true);
+  }
+
+  hide(gone: (id: PlaceId) => boolean): void {
+    for (const { id, marker } of this.all) if (gone(id)) marker.show(false);
   }
 
   find(id: PlaceId): PlacedMarker | undefined {

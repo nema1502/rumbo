@@ -12,9 +12,13 @@ import type { Tick } from "../kit/tick.ts";
 import type { ByMoment } from "../view/daylight.ts";
 
 export interface ThemeLight {
-  /** El cielo: el color atrás de la isla y el de los bordes de la pantalla. */
+  /**
+   * El resplandor que se pinta sobre el cielo de la página: su color atrás de la isla, el de los bordes de la pantalla y
+   * cuánto lo tapa, de 0 a 1. Al mediodía y de noche no va ninguno: ahí se ve el cielo de la página (FlatSky).
+   */
   skyCenter: ByMoment<string>;
   skyEdge: ByMoment<string>;
+  skyGlow: ByMoment<number>;
   /** La luz que viene de todos lados: la de arriba, la que rebota del suelo y cuánta hay. */
   ambientSky: ByMoment<string>;
   ambientGround: ByMoment<string>;

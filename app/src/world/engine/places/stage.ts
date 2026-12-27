@@ -1,7 +1,7 @@
 // El escenario: la pantalla con el nombre y la bandera del evento, el telón y tres reflectores que de noche se notan.
 import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, type BufferGeometry } from "three";
 import { Board, writeCentered } from "../kit/board.ts";
-import { drawMark, type Dress } from "../kit/dress.ts";
+import { paintMark, type Dress } from "../kit/dress.ts";
 import type { Materials } from "../kit/materials.ts";
 import type { Point } from "../kit/math.ts";
 import { ACCENT, ACCENT_DEEP, CREAM, INK, SLATE, STONE, WOOD, WOOD_DARK, YELLOW } from "../kit/palette.ts";
@@ -62,7 +62,7 @@ export class Stage extends PlaceModel {
     this.screen.draw((context, width, height) => {
       context.fillStyle = SCREEN_COLOR;
       context.fillRect(0, 0, width, height);
-      drawMark(context, dress, width / 2, height * 0.35, height * 0.46, dress.accent);
+      paintMark(context, dress, width / 2, height * 0.35, height * 0.46, CREAM);
       context.fillStyle = CREAM;
       writeCentered(context, dress.name, width / 2, height * 0.78, width * 0.88, height * 0.17);
     });

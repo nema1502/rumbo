@@ -1,46 +1,57 @@
-// Cómo está vestido el evento: su nombre, su color y su bandera, que es un dibujo o el logo propio. Lo usan la puerta, la
-// pantalla del escenario y la vela del barco, y los tres se repintan cuando cambia algo mientras se arma.
-import { Color } from "three";
+// Cómo está vestido el evento: su nombre, su color y su bandera, que es un dibujo o el logo propio. Lo llevan la bandera
+// del aro, la puerta, la pantalla del escenario y la vela del barco, y todos se repintan si cambia mientras se arma.
+import { ACCENTS } from "../../flat/palette.ts";
 import { ICONS } from "../../icon-paths.ts";
-import type { EmblemId } from "../../types.ts";
+import type { WorldLook } from "../../types.ts";
 import { strokeIcon } from "./board.ts";
-import { CREAM, INK, WHITE } from "./palette.ts";
+import { CREAM, WHITE } from "./palette.ts";
 
 export interface Dress {
   name: string;
-  /** El color del evento, ya resuelto. */
+  /** El color del evento, y el que se lee encima. Son los de día: la noche la ponen las luces. */
   accent: string;
-  emblem: EmblemId;
+  onAccent: string;
+  emblem: WorldLook["emblem"];
   /** El logo propio, cuando ya se cargó. */
   logo: HTMLImageElement | null;
 }
 
-/** La tinta o la crema, la que mejor se lea sobre ese color. */
-export function inkOver(background: string): string {
-  const { r, g, b } = new Color(background);
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  // Más claro que esto, la tinta contrasta mejor que la crema.
-  return luminance > 0.19 ? INK : CREAM;
+export function dressFor(name: string, look: WorldLook, logo: HTMLImageElement | null): Dress {
+  const { accent, onAccent } = ACCENTS[look.accent];
+  return { name, accent: accent[0], onAccent: onAccent[0], emblem: look.emblem, logo };
 }
 
-/** La bandera sola, sin paño: el dibujo en la tinta que se pida, o el logo sobre su fondo blanco. */
-export function drawMark(context: CanvasRenderingContext2D, dress: Dress, x: number, y: number, size: number, ink: string): void {
+/** Un paño entero: el color del evento con su dibujo o, si hay logo, crema con el logo. */
+export function paintCloth(context: CanvasRenderingContext2D, dress: Dress, width: number, height: number): void {
+  context.fillStyle = dress.logo ? CREAM : dress.accent;
+  context.fillRect(0, 0, width, height);
+  const size = Math.min(width, height);
+  if (dress.logo) drawLogo(context, dress.logo, width / 2, height / 2, width * 0.8, height * 0.74);
+  else strokeIcon(context, ICONS[dress.emblem], width / 2, height / 2, size * 0.72, dress.onAccent);
+}
+
+/** El dibujo solo, para poner sobre algo que ya tiene su color. El logo va sobre blanco, también de noche. */
+export function paintMark(context: CanvasRenderingContext2D, dress: Dress, x: number, y: number, size: number, ink: string): void {
   if (!dress.logo) {
     strokeIcon(context, ICONS[dress.emblem], x, y, size, ink);
     return;
   }
-  // Los logos ajenos van siempre sobre blanco, también de noche.
   context.fillStyle = WHITE;
   context.beginPath();
-  context.roundRect(x - size / 2, y - size / 2, size, size, size * 0.14);
+  context.roundRect(x - size, y - size / 2, size * 2, size, size * 0.14);
   context.fill();
+  drawLogo(context, dress.logo, x, y, size * 1.8, size * 0.84);
+}
+
+/** El logo entero, tan grande como entre, sin deformarlo. */
+function drawLogo(context: CanvasRenderingContext2D, logo: HTMLImageElement, x: number, y: number, maxWidth: number, maxHeight: number): void {
   // Un SVG sin medidas propias dice que mide cero: se toma como cuadrado.
-  const logoWidth = dress.logo.naturalWidth || 1;
-  const logoHeight = dress.logo.naturalHeight || 1;
-  const scale = (size * 0.84) / Math.max(logoWidth, logoHeight);
+  const logoWidth = logo.naturalWidth || 1;
+  const logoHeight = logo.naturalHeight || 1;
+  const scale = Math.min(maxWidth / logoWidth, maxHeight / logoHeight);
   const width = logoWidth * scale;
   const height = logoHeight * scale;
-  context.drawImage(dress.logo, x - width / 2, y - height / 2, width, height);
+  context.drawImage(logo, x - width / 2, y - height / 2, width, height);
 }
 
 /** Trae el logo, o null si no se pudo: entonces queda el dibujo. */

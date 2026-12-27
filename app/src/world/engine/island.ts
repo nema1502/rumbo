@@ -4,6 +4,7 @@ import { Scene, type Object3D } from "three";
 import { PLACE_IDS, type PlaceId, type PlaceOptions } from "../types.ts";
 import { Bridge, bridgeHeight, isOnBridge } from "./compass/bridge.ts";
 import { Compass } from "./compass/compass.ts";
+import { EventFlag } from "./compass/event-flag.ts";
 import { Garland } from "./compass/garland.ts";
 import { Horizon } from "./compass/horizon.ts";
 import { Crowd } from "./crowd/crowd.ts";
@@ -57,6 +58,7 @@ export class Island implements SiteEvents {
   private readonly theme: WorldTheme;
   private readonly materials = new Materials();
   private readonly garland: Garland;
+  private readonly flag: EventFlag;
   private readonly figures: Figures;
   private readonly onLanded: (id: PlaceId) => void;
 
@@ -74,6 +76,7 @@ export class Island implements SiteEvents {
     );
     this.compass = new Compass(this.materials);
     this.garland = new Garland(this.materials);
+    this.flag = new EventFlag(this.materials);
     this.bridge = new Bridge(this.materials, this.timeline, (z) => this.surroundings.ripple({ x: 0, z }, 1.6));
     this.figures = new Figures(this.materials);
     this.lanterns = new Lanterns(theme);
@@ -112,6 +115,7 @@ export class Island implements SiteEvents {
   dress(dress: Dress): void {
     this.accent = dress.accent;
     this.materials.setAccent(dress.accent);
+    this.flag.dress(dress);
     this.vessel.dress(dress);
     for (const site of this.sites) site.model.dress(dress);
     // Quienes atienden llevan la gorra del color del evento.
@@ -142,6 +146,24 @@ export class Island implements SiteEvents {
     this.crowd.remove((person) => person.worksAt === site.id);
   }
 
+  // ---------- Lo que contesta al tocarlo ----------
+
+  touch(id: PlaceId): void {
+    this.site(id).poke();
+    for (const person of this.crowd.people) if (person.worksAt === id) hop(person, 3.4);
+  }
+
+  /** Un ratón pasa por arriba. */
+  nudge(id: PlaceId): void {
+    if (this.site(id).placed) this.site(id).nudge(1.4);
+    else this.markers.find(id)?.marker.hop();
+  }
+
+  touchWater(at: Point): void {
+    const inWater = this.terrain.field.shoreAt(at.x, at.z) < -0.3 && Math.hypot(at.x, at.z) < SEA_RADIUS;
+    if (inWater) this.splash(at, 2.2);
+  }
+
   /** Algo cae al agua. */
   splash(at: Point, reach: number): void {
     this.surroundings.ripple(at, reach);
@@ -158,6 +180,7 @@ export class Island implements SiteEvents {
     for (const site of this.sites) site.step(tick);
     this.compass.step(tick, this.site("fountain").placed);
     this.garland.step(tick);
+    this.flag.step(tick);
     this.bridge.step(tick);
     this.surroundings.step(tick);
     this.vessel.step(tick);
@@ -194,6 +217,7 @@ export class Island implements SiteEvents {
       this.horizon.object,
       this.compass.object,
       this.garland.object,
+      this.flag.object,
       this.bridge.mesh,
       this.markers.object,
       this.sparks.mesh,

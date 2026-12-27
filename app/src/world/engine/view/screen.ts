@@ -13,10 +13,13 @@ export class Screen {
   private frames = 0;
   private shadowEvery = 1;
 
-  /** `onFrame` recibe cuántos segundos pasaron desde el cuadro anterior. */
-  constructor(canvas: HTMLCanvasElement, onFrame: (elapsed: number) => void) {
+  private readonly ears = new AbortController();
+
+  /** `onFrame` recibe cuántos segundos pasaron desde el cuadro anterior. `onLost` avisa que el equipo nos sacó la placa. */
+  constructor(canvas: HTMLCanvasElement, onFrame: (elapsed: number) => void, onLost: () => void) {
     this.onFrame = onFrame;
-    this.renderer = new WebGLRenderer({ canvas, antialias: true });
+    canvas.addEventListener("webglcontextlost", onLost, { signal: this.ears.signal });
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     // Las sombras se rehacen cuando toca, no en cada dibujo.
@@ -71,6 +74,7 @@ export class Screen {
   /** Suelta la placa y todo lo que se le mandó. */
   close(scene: Scene): void {
     this.stop();
+    this.ears.abort();
     this.sight.disconnect();
     scene.traverse(free);
     this.renderer.dispose();

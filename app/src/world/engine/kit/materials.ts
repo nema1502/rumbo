@@ -1,10 +1,22 @@
 // Los materiales que comparten todos los lugares. Son pocos a propósito: cada uno es un programa más en la placa.
-import { AdditiveBlending, Color, MeshBasicMaterial, MeshStandardMaterial } from "three";
+import { AddEquation, Color, CustomBlending, MeshBasicMaterial, MeshStandardMaterial, OneFactor, SrcAlphaFactor, ZeroFactor } from "three";
 import { ORANGE, SLATE } from "./palette.ts";
 import { patchShader } from "./shader.ts";
 
-/** Luz que suma sin tapar lo de atrás: haces, brillos y faroles. */
-export const GLOW = { transparent: true, depthWrite: false, blending: AdditiveBlending } as const;
+/**
+ * Luz que suma sin tapar lo de atrás: haces, brillos y faroles. El lienzo es transparente y atrás está el cielo de la
+ * página: por eso suma color y no toca la transparencia. Con la suma de siempre, cada haz oscurecería el cielo.
+ */
+export const GLOW = {
+  transparent: true,
+  depthWrite: false,
+  blending: CustomBlending,
+  blendEquation: AddEquation,
+  blendSrc: SrcAlphaFactor,
+  blendDst: OneFactor,
+  blendSrcAlpha: ZeroFactor,
+  blendDstAlpha: OneFactor,
+} as const;
 
 const WINDOW_LIT = new Color("#FFD27A");
 

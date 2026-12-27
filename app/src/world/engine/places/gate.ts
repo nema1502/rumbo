@@ -11,7 +11,7 @@ import {
   type BufferGeometry,
 } from "three";
 import { Board, writeCentered } from "../kit/board.ts";
-import { drawMark, inkOver, type Dress } from "../kit/dress.ts";
+import { paintCloth, type Dress } from "../kit/dress.ts";
 import { Flag } from "../kit/flag.ts";
 import type { Materials } from "../kit/materials.ts";
 import { ACCENT, CREAM, INK, MINT, SLATE, WHITE, WOOD, WOOD_DARK, YELLOW } from "../kit/palette.ts";
@@ -68,7 +68,7 @@ export class Gate extends PlaceModel {
     });
     const clothMaterial = new MeshStandardMaterial({ map: this.cloth.texture, side: DoubleSide, roughness: 0.9 });
     this.flags = TOWERS.map((x) => {
-      const flag = new Flag(clothMaterial, 0.92, 0.58);
+      const flag = new Flag(clothMaterial, { width: 0.92, height: 0.58 });
       flag.mesh.position.set(x, 3.74, 0);
       return flag;
     });
@@ -100,18 +100,13 @@ export class Gate extends PlaceModel {
   }
 
   override dress(dress: Dress): void {
-    const ink = inkOver(dress.accent);
     this.sign.draw((context, width, height) => {
       context.fillStyle = dress.accent;
       context.fillRect(0, 0, width, height);
-      context.fillStyle = ink;
+      context.fillStyle = dress.onAccent;
       writeCentered(context, dress.name, width / 2, height / 2, width * 0.9, height * 0.55);
     });
-    this.cloth.draw((context, width, height) => {
-      context.fillStyle = dress.accent;
-      context.fillRect(0, 0, width, height);
-      drawMark(context, dress, width / 2, height / 2, height * 0.8, ink);
-    });
+    this.cloth.draw((context, width, height) => paintCloth(context, dress, width, height));
   }
 
   override step({ dt, time }: Tick): void {

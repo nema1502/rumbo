@@ -3,6 +3,7 @@
 import {
   BoxGeometry,
   BufferAttribute,
+  BufferGeometry,
   Color,
   ConeGeometry,
   CylinderGeometry,
@@ -12,11 +13,9 @@ import {
   SphereGeometry,
   TorusGeometry,
   Vector2,
-  type BufferGeometry,
   type Material,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { clamp, TAU } from "./math.ts";
 import type { Paint } from "./palette.ts";
 
@@ -102,10 +101,52 @@ export function lathe(profile: readonly (readonly [number, number])[], paint: Pa
   return painted(new LatheGeometry(profile.map(([radius, height]) => new Vector2(radius, height)), sides), paint, at);
 }
 
-/** Todas las piezas en una sola geometría. */
-export function merged(parts: BufferGeometry[]): BufferGeometry {
-  const geometry = mergeGeometries(parts, false);
-  if (!geometry) throw new Error("Las piezas de una malla tienen que tener los mismos datos por vértice");
+/** Un punto de un contorno plano. */
+export type Corner = readonly [x: number, y: number];
+
+/**
+ * Una figura plana con espesor, de `z` 0 a `depth`. El contorno va en contra del reloj y no puede tener entradas: una
+ * figura con entradas se arma con varias.
+ */
+export function prism(outline: readonly Corner[], depth: number, paint: Paint, at: Placement = {}): BufferGeometry {
+  const corners: number[] = [];
+  const triangle = (...points: [Corner, number][]): void => points.forEach(([[x, y], z]) => corners.push(x, y, z));
+  const [first, ...others] = outline;
+  others.slice(1).forEach((corner, i) => {
+    triangle([first!, depth], [others[i]!, depth], [corner, depth]);
+    triangle([first!, 0], [corner, 0], [others[i]!, 0]);
+  });
+  outline.forEach((corner, i) => {
+    const next = outline[(i + 1) % outline.length]!;
+    triangle([corner, 0], [next, 0], [next, depth]);
+    triangle([corner, 0], [next, depth], [corner, depth]);
+  });
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(corners), 3));
+  geometry.computeVertexNormals();
+  return painted(geometry, paint, at);
+}
+
+/** El mismo contorno, del otro lado del eje. */
+export const mirrored = (outline: readonly Corner[]): Corner[] => outline.map(([x, y]): Corner => [-x, y]).reverse();
+
+/** Lo que lleva cada vértice, y cuántos números ocupa. */
+const ATTRIBUTES = { position: 3, normal: 3, color: 3, accent: 1 };
+
+/** Todas las piezas en una sola geometría: sus vértices, uno atrás del otro. */
+export function merged(parts: readonly BufferGeometry[]): BufferGeometry {
+  const geometry = new BufferGeometry();
+  const total = parts.reduce((sum, part) => sum + part.getAttribute("position").count, 0);
+  for (const [name, size] of Object.entries(ATTRIBUTES)) {
+    const joined = new Float32Array(total * size);
+    let offset = 0;
+    for (const part of parts) {
+      const { array } = part.getAttribute(name);
+      joined.set(array, offset);
+      offset += array.length;
+    }
+    geometry.setAttribute(name, new BufferAttribute(joined, size));
+  }
   return geometry;
 }
 
@@ -133,7 +174,7 @@ export function solid(geometry: BufferGeometry, material: Material): Mesh {
 }
 
 /** Lo que se apoya en el piso: sus piezas en una sola malla, un poco más oscuras abajo. */
-export const standing = (parts: BufferGeometry[], material: Material): Mesh => solid(grounded(merged(parts)), material);
+export const standing = (parts: readonly BufferGeometry[], material: Material): Mesh => solid(grounded(merged(parts)), material);
 
 /** Lo que flota, cuelga o va arriba de otra cosa. */
-export const floating = (parts: BufferGeometry[], material: Material): Mesh => solid(merged(parts), material);
+export const floating = (parts: readonly BufferGeometry[], material: Material): Mesh => solid(merged(parts), material);

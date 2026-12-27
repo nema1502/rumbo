@@ -88,8 +88,8 @@ const cup = () =>
 export interface PartSpec<Name extends string> {
   name: Name;
   shape: () => BufferGeometry;
-  each?: 2;
-  castShadow?: true;
+  each?: number;
+  castShadow?: boolean;
 }
 
 export type BodyPart =

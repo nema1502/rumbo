@@ -1,11 +1,11 @@
 // Las poleras: tres colgadas de una soga y las pilas de las que hay, que crecen y bajan con la cantidad que se elige.
-import { Color, ExtrudeGeometry, Group, Shape, type BufferGeometry } from "three";
+import { Color, Group, type BufferGeometry } from "three";
 import type { PlaceOptions } from "../../types.ts";
 import { Copies } from "../kit/copies.ts";
 import type { Dress } from "../kit/dress.ts";
 import type { Materials } from "../kit/materials.ts";
 import { ACCENT, CREAM, GREEN, INK, MINT, SLATE, WHITE, WOOD, WOOD_DARK, YELLOW, type Paint } from "../kit/palette.ts";
-import { box, cylinder, floating, merged, painted, rod, sphere, standing, type Placement } from "../kit/shapes.ts";
+import { box, cylinder, floating, merged, mirrored, prism, rod, sphere, standing, type Corner, type Placement } from "../kit/shapes.ts";
 import type { Tick } from "../kit/tick.ts";
 import { PlaceModel, type CrewSpot } from "./model.ts";
 
@@ -27,33 +27,17 @@ const rack = (): BufferGeometry[] => [
   box(2.7, 0.62, 0.75, GREEN, { y: 0.04, z: 0.55 }, 0.06),
 ];
 
-const SHIRT_OUTLINE = [
-  [-0.27, 0.42],
-  [-0.5, 0.2],
-  [-0.37, 0.06],
-  [-0.27, 0.15],
-  [-0.27, -0.42],
-  [0.27, -0.42],
-  [0.27, 0.15],
-  [0.37, 0.06],
-  [0.5, 0.2],
-  [0.27, 0.42],
-  [0.16, 0.46],
-] as const;
+/** Media polera, con su cuello en V, y su manga. La otra mitad es el espejo. */
+const HALF_BODY: readonly Corner[] = [[0, -0.42], [0.27, -0.42], [0.27, 0.42], [0.16, 0.46], [0, 0.32]];
+const SLEEVE: readonly Corner[] = [[0.27, 0.15], [0.37, 0.06], [0.5, 0.2], [0.27, 0.42]];
 
-function shirt(paint: Paint, size: number, at: Placement): BufferGeometry {
-  const outline = new Shape().moveTo(-0.16 * size, 0.46 * size);
-  for (const [x, y] of SHIRT_OUTLINE) outline.lineTo(x * size, y * size);
-  // El cuello
-  outline.quadraticCurveTo(0, 0.28 * size, -0.16 * size, 0.46 * size);
-  const bevel = { bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 };
-  return painted(new ExtrudeGeometry(outline, { depth: 0.06, curveSegments: 6, ...bevel }), paint, at);
-}
+const shirt = (paint: Paint, at: Placement): BufferGeometry[] =>
+  [HALF_BODY, SLEEVE].flatMap((half) => [half, mirrored(half)]).map((outline) => prism(outline, 0.1, paint, at));
 
 /** Una polera colgada. Con `print`, lleva otra chiquita estampada en el pecho. */
 const hanging = (paint: Paint, print?: string): BufferGeometry[] => [
-  shirt(paint, 1.05, { y: -0.5 }),
-  ...(print ? [shirt(print, 0.22, { y: -0.46, z: 0.075 })] : []),
+  ...shirt(paint, { y: -0.5 }),
+  ...(print ? shirt(print, { y: -0.52, z: 0.09, sx: 0.24, sy: 0.24, sz: 0.24 }) : []),
 ];
 
 export class Shirts extends PlaceModel {

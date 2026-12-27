@@ -1,7 +1,7 @@
 // El barco de quien auspicia. De ahí salen las monedas cuando llega la fuente, y ahí vuelve lo que sobró al terminar.
 import { DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, type BufferGeometry } from "three";
 import { Board } from "../../kit/board.ts";
-import { drawMark, inkOver, type Dress } from "../../kit/dress.ts";
+import { paintMark, type Dress } from "../../kit/dress.ts";
 import { Flag } from "../../kit/flag.ts";
 import type { Materials } from "../../kit/materials.ts";
 import { CREAM, INK, WOOD, WOOD_DARK, YELLOW } from "../../kit/palette.ts";
@@ -27,7 +27,7 @@ export class Boat implements Vessel {
   private readonly lane = new Lane();
   private readonly mainsail = new Board(256, 384);
   private readonly sails: Mesh[];
-  private readonly flag = new Flag(new MeshStandardMaterial({ color: YELLOW, side: DoubleSide, roughness: 0.9 }), 0.5, 0.26);
+  private readonly flag = new Flag(new MeshStandardMaterial({ color: YELLOW, side: DoubleSide, roughness: 0.9 }), { width: 0.5, height: 0.26 });
 
   constructor(materials: Materials) {
     const main = sail(1.35, 2.05, new MeshStandardMaterial({ map: this.mainsail.texture, side: DoubleSide, roughness: 0.9 }));
@@ -44,7 +44,7 @@ export class Boat implements Vessel {
       context.fillStyle = dress.accent;
       context.fillRect(0, 0, width, height);
       // La vela es un triángulo: el dibujo va abajo y contra el mástil, donde hay tela.
-      drawMark(context, dress, width * 0.33, height * 0.72, width * 0.46, inkOver(dress.accent));
+      paintMark(context, dress, width * 0.33, height * 0.72, width * 0.46, dress.onAccent);
     });
   }
 

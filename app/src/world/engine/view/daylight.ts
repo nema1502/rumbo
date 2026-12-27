@@ -33,8 +33,8 @@ export function momentAt(hour: number): number {
 
 /** El momento mientras se arma: de día, de tarde o de noche. La hora justa ahí no dice nada, y un mediodía se ve mejor. */
 export function roughMomentAt(hour: number): number {
-  if (hour >= 19 || hour < 6) return 4;
-  return hour >= 14 ? 1.3 : 1;
+  if (hour >= 18.5 || hour < 6.5) return LAST_MOMENT;
+  return hour >= 14 ? 1.15 : 1;
 }
 
 /** Entre qué dos momentos está, y cuánto lleva del primero al segundo. */

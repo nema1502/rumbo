@@ -47,7 +47,7 @@ export class Teams extends PlaceModel {
     super();
     for (const { x, z, edge, flag: color } of TABLES) {
       const cloth = color ? new MeshStandardMaterial({ color, side: DoubleSide, roughness: 0.9 }) : this.eventCloth;
-      const flag = new Flag(cloth, 0.42, 0.26);
+      const flag = new Flag(cloth, { width: 0.42, height: 0.26 });
       flag.mesh.position.y = 1.52;
       const spot = new Group();
       spot.position.set(x, 0, z);

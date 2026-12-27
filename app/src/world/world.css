@@ -125,7 +125,7 @@
 
 /* ---------- La isla en la pantalla ---------- */
 
-.world { position: relative; overflow: hidden; isolation: isolate; width: 100%; height: 100%; min-height: 240px; }
+.world { position: relative; overflow: hidden; isolation: isolate; width: 100%; height: 100%; min-height: 240px; container-type: inline-size; }
 .flat-sky { position: absolute; inset: 0; height: 100%; }
 /* El hueco que dejan los paneles. Se mide a sí mismo para que el papel entre entero, sea alto o ancho. */
 .world-frame { position: absolute; inset: 0; display: grid; place-content: center; container-type: size; }
@@ -148,7 +148,7 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
 
 /* Un cartel sin número se ve cuando hace falta: al pasar, con el foco o si es el elegido. */
 :where(.world-signs li:not([data-counted])) .world-sign { opacity: 0; transition: opacity 0.18s var(--suave); }
-.world-signs li:hover .world-sign, .world-place:focus-visible .world-sign, .world-place[aria-pressed="true"] .world-sign { opacity: 1; }
+.world-signs li:hover .world-sign, .world-signs [data-hovered] .world-sign, .world-place:focus-visible .world-sign, .world-place[aria-pressed="true"] .world-sign { opacity: 1; }
 
 /* En un celular el dibujo ya dice qué lugar es: queda el número. Y el papel se sale un poco por los costados, para que la
    isla se vea más grande: se corta el aro y nada más. */
@@ -159,7 +159,36 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
   [data-counted] .world-sign-name { display: none; }
 }
 
+/* ---------- El motor, encima del dibujo ---------- */
+
+/* El dedo que va de costado gira la isla; el que va para arriba o para abajo sigue deslizando la página. */
+.world-canvas { position: absolute; inset: 0; pointer-events: none; }
+.world-canvas canvas { display: block; width: 100%; height: 100%; opacity: 0; pointer-events: auto; touch-action: pan-y; cursor: grab; }
+.world-canvas canvas:active { cursor: grabbing; }
+.world-canvas canvas:focus-visible { outline: 3px solid var(--foco); outline-offset: -6px; }
+.world[data-engine] .world-canvas canvas { opacity: 1; }
+.world[data-engine="arriving"] .world-frame { opacity: 0; }
+
+/* Ya se fundieron: el papel deja de existir y los carteles pasan a medirse contra la pantalla. A cada uno lo mueve el
+   motor, y el toque le llega al lienzo, que sabe si fue en el lugar o en una persona. Con el teclado siguen siendo botones. */
+.world[data-engine="on"] :is(.world-frame, .world-paper) { display: contents; }
+.world[data-engine="on"] .world-signs { z-index: 1; }
+.world[data-engine="on"] .world-signs li { left: 0; top: 0; }
+.world[data-engine="on"] .world-place { width: auto; height: auto; pointer-events: none; }
+.world[data-engine="on"] .world-place:focus-visible { outline-offset: 2px; border-radius: 999px; }
+.world[data-engine="on"] .world-sign { position: static; transform: none; }
+
+/* El resultado de la votación: un cartel al pie de cada columna de faroles. */
+.world-columns { position: absolute; inset: 0; z-index: 1; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.world-columns li {
+  position: absolute; left: 0; top: 0; max-width: 12em; padding: 7px 16px; border-radius: 18px; text-align: center;
+  background: var(--tarjeta); color: var(--tinta); box-shadow: 0 0 0 1px var(--linea), var(--sombra-fina); font: 600 0.95rem/1.25 var(--texto);
+}
+.world-columns b { display: block; font: 800 1.7em/1.05 var(--display); font-variant-numeric: tabular-nums; }
+.world-columns [data-winning] { background: var(--amarillo); color: var(--sobre-color); }
+
 @media (prefers-reduced-motion: no-preference) {
+  .world-canvas canvas, .world-frame { transition: opacity 0.45s var(--suave); }
   .flat-viewer { animation: flat-hop 1.6s var(--suave) infinite alternate; }
   .flat-next { animation: flat-glow 1.4s ease-in-out infinite alternate; }
   .world .flat-traveller { animation: flat-drift 7s ease-in-out infinite alternate; }
