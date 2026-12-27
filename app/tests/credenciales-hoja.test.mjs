@@ -116,3 +116,62 @@ test("elegidas por ids: esas solas y en el orden pedido; lo que no es de este ev
   const pendientePedido = await llamar(d.event.slug, `k=${clave}&ids=,${pendiente.id},`);
   assert.equal([...pendientePedido.cuerpo.matchAll(/<svg\s/g)].length, 0, "una pendiente pedida a propósito no sale");
 });
+
+test("una credencial dada de baja no se imprime, ni en la hoja completa ni pedida por su id", async () => {
+  const d = await eventoDePrueba(repo);
+  const ana = await paseDePrueba(repo, d, { name: "Ana Vigente" });
+  const beto = await paseDePrueba(repo, d, { name: "Beto De Baja" });
+  assert.equal(await repo.revokePass(d.event.id, beto.pass.id), true);
+  const clave = await getOrCreateOrganizerKey(d.event.id);
+
+  const completa = await llamar(d.event.slug, `k=${clave}`);
+  assert.ok(completa.cuerpo.includes("Ana Vigente"));
+  assert.ok(!completa.cuerpo.includes("Beto De Baja"));
+
+  const pedida = await llamar(d.event.slug, `k=${clave}&ids=${beto.pass.id},${ana.pass.id}`);
+  assert.equal([...pedida.cuerpo.matchAll(/<svg\s/g)].length, 1);
+  assert.ok(!pedida.cuerpo.includes("Beto De Baja"));
+});
+
+test("la hoja dice la mesa de cada canje, y el número de una sola dice lo mismo que en la hoja completa", async () => {
+  const d = await eventoDePrueba(repo);
+  const almuerzo = await repo.createBenefit({ eventId: d.event.id, name: "Almuerzo de la hoja", kind: "lunch", station: "Mesa del almuerzo" });
+  const ana = await paseDePrueba(repo, d, { name: "Ana Mesa" });
+  await repo.grantBenefit(ana.pass.id, almuerzo.id, "manual");
+  await repo.updatePass(ana.pass.id, { chainNumber: 1 });
+  await paseDePrueba(repo, d, { name: "Beto Mesa" });
+  await repo.updateEvent(d.event.id, { capacity: null });
+  const clave = await getOrCreateOrganizerKey(d.event.id);
+
+  const completa = await llamar(d.event.slug, `k=${clave}`);
+  assert.match(completa.cuerpo, /Mesa del almuerzo/);
+  const sola = await llamar(d.event.slug, `k=${clave}&ids=${ana.pass.id}`);
+  for (const hoja of [completa, sola]) assert.match(hoja.cuerpo, /1 de 2/, "cuenta las emitidas del evento, no las elegidas");
+});
+
+test("con doscientas credenciales la hoja sale por partes y no hace consultas por persona", async () => {
+  const { credentialSheetParts } = await import("../src/server/evento/credencial-svg.ts");
+  const partes = [...credentialSheetParts(Array.from({ length: 200 }, (_, i) => vistaDeMuestra(`Persona ${i}`, `PASE${i}.FIRMA`)), "es")];
+  assert.equal(partes.length, 102, "la cabecera, cien filas de dos y el cierre");
+  assert.ok(partes.every((parte) => parte.length < 200_000));
+
+  const { getDb } = await import("../src/server/base/index.ts");
+  const d = await eventoDePrueba(repo);
+  const clave = await getOrCreateOrganizerKey(d.event.id);
+  await paseDePrueba(repo, d, { name: "Una" });
+  await llamar(d.event.slug, `k=${clave}`); // La primera vez el evento crea sus llaves: no cuenta.
+  const db = getDb();
+  let consultas = 0;
+  const originales = { all: db.all, one: db.one };
+  for (const fn of ["all", "one"]) db[fn] = (...args) => (consultas++, originales[fn].apply(db, args));
+  try {
+    await llamar(d.event.slug, `k=${clave}`);
+    const conUna = consultas;
+    for (let i = 0; i < 6; i++) await paseDePrueba(repo, d, { name: `Otra ${i}` });
+    consultas = 0;
+    await llamar(d.event.slug, `k=${clave}`);
+    assert.equal(consultas, conUna, "las mismas consultas con una credencial que con siete");
+  } finally {
+    Object.assign(db, originales);
+  }
+});

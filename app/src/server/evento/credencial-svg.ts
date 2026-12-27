@@ -212,8 +212,9 @@ export function renderCredentialSvg(view: CredentialView, lang: Lang): string {
  * 100 por 150 milímetros cada una, dos por hoja A4, una fila de dos por página) adentro de una sola página con
  * fondo claro y un botón que abre el diálogo de impresión. Las credenciales llevan su propio papel delante
  * (#F7F2E8), así que se imprimen tal cual; el fondo de la hoja queda claro aunque un SVG del futuro sea oscuro.
+ * Sale por partes (la cabecera, una por fila de dos, el cierre) para mandarla a medida que se arma.
  */
-export function renderCredentialSheet(views: CredentialView[], lang: Lang): string {
+export function* credentialSheetParts(views: CredentialView[], lang: Lang): Generator<string, void> {
   const t = makeT(lang);
   // Cada credencial trae su clipPath con id="band": en una sola página los ids se repiten y el navegador
   // resuelve todos los url(#band) contra el primero, y las esquinas de la banda quedan desalineadas.
@@ -221,20 +222,16 @@ export function renderCredentialSheet(views: CredentialView[], lang: Lang): stri
   const deUna = (view: CredentialView, index: number) =>
     renderCredentialSvg(view, lang).replace('id="band"', `id="band-${index}"`).replace("url(#band)", `url(#band-${index})`);
   const nombre = views[0]?.event.name;
-  const parejas = [];
-  for (let i = 0; i < views.length; i += 2) {
-    parejas.push(views.slice(i, i + 2).map((view, k) => `<div class="credencial">${deUna(view, i + k)}</div>`).join(""));
-  }
-  return `<!doctype html>
+  yield `<!doctype html>
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeXml(nombre ? `${nombre} — ${t("evento.credencial.titulo")}` : t("evento.credencial.titulo"))}</title>
+<title>${escapeXml(nombre ? `${nombre}, ${t("evento.credencial.titulo")}` : t("evento.credencial.titulo"))}</title>
 <style>
   :root { color-scheme: light; }
   html { background: ${COLOR.papel}; }
-  body { margin: 0; padding: 24px 0 32px; }
+  body { margin: 0; padding: 24px 0 32px; font-family: ${FONT_TEXT}; }
   .barra { display: flex; align-items: center; justify-content: center; gap: 14px; max-width: 210mm; margin: 0 auto 18px; padding: 0 4mm; box-sizing: border-box; }
   .barra button { font: inherit; font-weight: 700; border: none; border-radius: 10px; background: ${COLOR.acento}; color: #fff; padding: 11px 26px; cursor: pointer; }
   .barra button:hover { filter: brightness(1.06); }
@@ -256,10 +253,14 @@ export function renderCredentialSheet(views: CredentialView[], lang: Lang): stri
 <body>
 <div class="barra">
   <button onclick="window.print()">${escapeXml(t("panel.informe.imprimir"))}</button>
-  <span class="n">${views.length} · ${escapeXml(t("panel.contador.credenciales"))}</span>
+  <span class="n">${escapeXml(t("panel.contador.credenciales"))}: ${views.length}</span>
 </div>
-${parejas.map((par) => `<div class="pareja">${par}</div>`).join("\n")}
-</body>
+`;
+  for (let i = 0; i < views.length; i += 2) {
+    const par = views.slice(i, i + 2).map((view, k) => `<div class="credencial">${deUna(view, i + k)}</div>`).join("");
+    yield `<div class="pareja">${par}</div>\n`;
+  }
+  yield `</body>
 </html>
 `;
 }
