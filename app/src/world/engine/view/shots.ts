@@ -27,12 +27,12 @@ const CENTER: Point3 = { x: 0, y: GROUND_HEIGHT, z: 0 };
 const RIM_HEAD = RIM_HEIGHT + 1.2;
 
 /** La punta de la bandera, que es lo que más sube. */
-const FLAG_TOP: Disc = { ...polar(radians(180 - HEADING), RIM_RADIUS), y: RIM_HEIGHT + 6.4, radius: 1.5 };
+const FLAG_TOP: Disc = { ...polar(radians(180 - HEADING), RIM_RADIUS), y: RIM_HEIGHT + 7, radius: 1.5 };
 
 /** El aro entero, con la gente parada encima. */
 const RIM: readonly Disc[] = [
   { ...CENTER, y: RIM_HEAD, radius: 20.4 },
-  { ...CENTER, y: 0, radius: 20.6 },
+  { ...CENTER, y: -0.5, radius: 21 },
 ];
 /** En un celular el aro se corta a los costados: lo que importa es que la isla llene el ancho. */
 const ISLAND_ONLY: Disc = { ...CENTER, radius: 13.4 };
