@@ -12,7 +12,7 @@ import { formatAmount, formatDate } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { describeForLog } from "@/server/log.ts";
-import { readPool } from "@/server/pozo.ts";
+import { SCRIPTED_POOL_ID, readPool } from "@/server/pozo.ts";
 import { resumeCounting } from "@/server/presencia/despues.ts";
 import { isOwnPoolContract, ownPool } from "@/server/presencia/tablas.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -21,6 +21,8 @@ export const dynamic = "force-dynamic";
 // La página contesta enseguida. Lo que puede quedar después es retomar una cuenta o un pago que se cortó.
 export const maxDuration = 300;
 const REFRESH_MS = 12_000;
+/** En el evento de muestra, mientras se está pagando: es lo que se vino a ver. */
+const PAYING_MS = 4_000;
 
 type Params = Promise<{ contract: string; id: string }>;
 
@@ -76,7 +78,7 @@ export default async function PoolPage({ params }: { params: Params }) {
         </a>
       }
     >
-      {state === "abierto" && <Refrescar cadaMs={REFRESH_MS} />}
+      {state === "abierto" && <Refrescar cadaMs={own?.autoAuthorize && pool.pending > 0 ? PAYING_MS : REFRESH_MS} />}
       {event && !isListOnly(event) && (
         <p>
           {t("pozo.evento")}{" "}
@@ -85,19 +87,21 @@ export default async function PoolPage({ params }: { params: Params }) {
           </Link>
         </p>
       )}
+      {pool.published && id === SCRIPTED_POOL_ID && <Aviso>{t("pozo.guion")}</Aviso>}
+      {own?.autoAuthorize && <Aviso>{t("pozo.deMuestra")}</Aviso>}
       {!known && <Aviso>{t("pozo.otroContrato")}</Aviso>}
       {!pool.circle && <Aviso>{t("pozo.otraMoneda")}</Aviso>}
-      <Tarjeta>
+      <Tarjeta className={own?.autoAuthorize ? "pozo-vivo" : undefined}>
         <div className="pozo-gente">
           <Chip estado={pool.closed || full ? "listo" : "pendiente"}>{t(`pozo.estado.${full ? "completo" : state}`)}</Chip>
           <span className="secundario">{t("pozo.gente.titulo")}</span>
-          <strong>{t("pozo.gente", { n: pool.people, maximo: pool.maxPeople })}</strong>
+          <strong key={pool.people}>{t("pozo.gente", { n: pool.people, maximo: pool.maxPeople })}</strong>
         </div>
         <dl className="pozo-montos">
           {money.map(([label, value]) => (
             <div key={label}>
               <dt>{t(label)}</dt>
-              <dd>{t("pozo.monto", { n: amount(value) })}</dd>
+              <dd key={value}>{t("pozo.monto", { n: amount(value) })}</dd>
             </div>
           ))}
         </dl>
