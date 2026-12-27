@@ -26,6 +26,7 @@ const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
 const { getEventPublicKey } = await import("../src/server/qr-keys.ts");
 const T = await import("../src/server/presencia/tablas.ts");
 const { countPeople } = await import("../src/server/presencia/contar.ts");
+const { resumeCounting } = await import("../src/server/presencia/despues.ts");
 const { eventPoolNumbers, openEventPool, sponsorshipState } = await import("../src/server/presencia/pozo-evento.ts");
 const { gateClosesAt } = await import("../src/server/presencia/contrato.ts");
 const { POOL_WASM, GATE_WASM, poolNetwork } = await import("../src/server/pozo.ts");
@@ -436,6 +437,35 @@ test("si la respuesta de contar se pierde, la próxima vuelta la da por contada 
   await processScanItems(repo, d.event, puesto, [await lectura(d, ana, escaner)]);
   await countPeople(d.event.id);
   assert.equal(pasos().filter((p) => p === "settle").length, 1);
+});
+
+test("quien entra mientras se cuenta a otra persona también cuenta, sin esperar a que entre una tercera", async () => {
+  const d = await conPuerta({ pozo: true, auto: true });
+  const [ana, beto] = [await lectura(d, await d.persona("Ana"), celular()), await lectura(d, await d.persona("Beto"), celular())];
+  const { pool } = globalThis.__rumboPresenceChain, settle = pool.settle;
+  let cobrar;
+  const seCobra = new Promise((r) => (cobrar = r));
+  pool.settle = async (...args) => (await seCobra, settle(...args));
+  await processScanItems(repo, d.event, puesto, [ana]);
+  const contandoAAna = countPeople(d.event.id);
+  await esperar(() => pasos().includes("record_many"));
+  await processScanItems(repo, d.event, puesto, [beto]);
+  await countPeople(d.event.id);
+  assert.equal((await presencia(beto.clientId)).status, "waiting", "encontró el turno tomado");
+  cobrar();
+  await contandoAAna;
+  assert.deepEqual([(await presencia(ana.clientId)).status, (await presencia(beto.clientId)).status], ["counted", "counted"]);
+});
+
+test("en el evento de muestra, abrir la página del auspicio cuenta a quien quedó esperando; en otro, un celular sin autorizar no", async () => {
+  for (const auto of [true, false]) {
+    const d = await conPuerta({ pozo: true, auto });
+    const ana = await lectura(d, await d.persona("Ana"), celular());
+    await processScanItems(repo, d.event, puesto, [ana]);
+    await resumeCounting(d.event.id, { pending: 0, closed: false });
+    if (auto) await esperar(async () => (await presencia(ana.clientId)).status === "counted");
+    else assert.equal((await presencia(ana.clientId)).status, "waiting");
+  }
 });
 
 test("dos servidores a la vez mandan una sola tanda", async () => {

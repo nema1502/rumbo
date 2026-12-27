@@ -3,7 +3,7 @@
 import { after } from "next/server";
 import type { PoolView } from "../pozo.ts";
 import { countPeople, retirePhone } from "./contar.ts";
-import { listReadyPresences } from "./tablas.ts";
+import { countableReadings } from "./tablas.ts";
 
 /** Fuera de un pedido de Next (las pruebas) corre en el momento. Lo que se le pasa no lanza nunca. */
 function afterReply(task: () => Promise<void>): void {
@@ -26,5 +26,5 @@ export const retireAfterReply = (eventId: string, scannerId: string): void => af
  */
 export async function resumeCounting(eventId: string, view: Pick<PoolView, "pending" | "closed">): Promise<void> {
   const owed = view.pending > 0 && !view.closed;
-  if (owed || (await listReadyPresences(eventId)).length > 0) countAfterReply(eventId, { owed });
+  if (owed || (await countableReadings(eventId)).length > 0) countAfterReply(eventId, { owed });
 }

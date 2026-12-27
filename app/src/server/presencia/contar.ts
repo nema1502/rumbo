@@ -8,11 +8,12 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { ScanItem } from "../../lib/escaner-api.ts";
 import { checkProof } from "../../lib/presencia-lectura.ts";
 import type { SignedPresence } from "../../lib/qr-codec.ts";
-import { tryExclusive } from "../compartido.ts";
+import { BUSY, tryExclusive } from "../compartido.ts";
 import { describeForLog } from "../log.ts";
 import { ContractError, NETWORK_PASSPHRASE, keypairSigner } from "../stellar.ts";
 import { ALREADY_SEEN, COUNTED, READINGS_PER_TX, presenceChain } from "./contrato.ts";
 import {
+  countableReadings,
   discardScannerKey,
   getEventGate,
   getEventPool,
@@ -40,6 +41,8 @@ const RETIRE_MARGIN_SECONDS = 90;
 /** Un ledger, y cuántas veces se lo espera cuando el nodo todavía no sabe de un celular recién autorizado. */
 const LEDGER_MS = 6_000;
 const LEDGERS_TO_WAIT = 2;
+/** Cuántas veces seguidas se queda a contar quien tiene el turno. Con la fila entrando sin parar, sigue la lectura que venga. */
+const MOST_ROUNDS = 8;
 
 const seconds = (iso: string): number => Math.floor(Date.parse(iso) / 1000);
 const isoOf = (at: number): string => new Date(at * 1000).toISOString();
@@ -74,7 +77,8 @@ export async function countPeople(eventId: string, { owed = false, ledgerMs = LE
     const [gate, pool] = await Promise.all([getEventGate(eventId), getEventPool(eventId)]);
     if (!gate?.contractId || !gate.poolContract || !isOpen(pool)) return;
     const { contractId, poolContract, autoAuthorize } = gate;
-    await tryExclusive(`presence:${eventId}`, async () => {
+    let owes = owed;
+    const countReady = async () => {
       if (autoAuthorize) {
         for (const { key, status } of await listScannerKeys(eventId)) if (status === "waiting") await authorizeScanner(eventId, key);
       }
@@ -86,9 +90,19 @@ export async function countPeople(eventId: string, { owed = false, ledgerMs = LE
         counted += again.counted;
         unknown = again.unknown;
       }
-      const paid = counted > 0 || owed ? await presenceChain().pool.settle(poolContract, pool.poolId) : null;
+      const paid = counted > 0 || owes ? await presenceChain().pool.settle(poolContract, pool.poolId) : null;
       if (paid) await markEventPool(eventId, { paidTx: paid.hash });
-    });
+      owes = false;
+    };
+    // Quien entra mientras se cuenta a otra persona encuentra el turno tomado y se va. Por eso el que lo tenía, ya con el turno
+    // suelto, mira si quedó alguien nuevo: si no, esa persona contaría recién cuando entrara una más.
+    const seen = new Set<string>();
+    for (let round = 0; round < MOST_ROUNDS; round++) {
+      const waiting = await countableReadings(eventId);
+      if (round > 0 && waiting.every((id) => seen.has(id))) return;
+      for (const id of waiting) seen.add(id);
+      if ((await tryExclusive(`presence:${eventId}`, countReady)) === BUSY) return;
+    }
   } catch (error) {
     warn("No se pudo contar o cobrar lo pendiente", eventId, error);
   }

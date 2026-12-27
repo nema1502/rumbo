@@ -348,6 +348,18 @@ export async function hasReading(eventId: string, passId: string): Promise<boole
 }
 
 /** Las que se pueden mandar: esperan, y su celular ya está autorizado (o lo estuvo: lo leído antes de retirarlo vale). */
+/** Cuáles faltan contar y ya se pueden. En el evento de muestra, también las de un celular nuevo: se autoriza solo. */
+export async function countableReadings(eventId: string): Promise<string[]> {
+  const rows = await getDb().all(
+    `SELECT r.client_id FROM presences r
+       JOIN scanner_keys k ON k.event_id = r.event_id AND k.public_key = r.scanner_key
+       JOIN event_gates g ON g.event_id = r.event_id
+     WHERE r.event_id = ? AND r.status = 'waiting' AND (k.valid_from IS NOT NULL OR g.auto_authorize)`,
+    [eventId],
+  );
+  return rows.map((row) => String(row.client_id));
+}
+
 export async function listReadyPresences(eventId: string): Promise<ReadyPresence[]> {
   const rows = await getDb().all(
     `SELECT r.*, k.valid_until FROM presences r JOIN scanner_keys k ON k.event_id = r.event_id AND k.public_key = r.scanner_key
