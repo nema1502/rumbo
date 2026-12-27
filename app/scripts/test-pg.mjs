@@ -21,7 +21,9 @@ const fallaron = [];
 for (const motor of motores) {
   console.log(`\n== Las pruebas con RUMBO_TEST_ENGINE=${motor}\n`);
   // --test-force-exit: el pool de Postgres y el servidor local no dejan terminar solo al proceso de cada archivo.
-  const run = spawnSync(process.execPath, [...RUNS[motor], "--test", "--test-force-exit", ...(shard ? [`--test-${shard.slice(2)}`] : []), "tests/*.test.mjs"], {
+  // --test-concurrency: por defecto Node abre un proceso por núcleo, y cada uno trae su Postgres. En una computadora
+  // de 16 núcleos son 10 GB de memoria, así que se corren de a cuatro, como en las máquinas del CI.
+  const run = spawnSync(process.execPath, [...RUNS[motor], "--test", "--test-force-exit", "--test-concurrency=4", ...(shard ? [`--test-${shard.slice(2)}`] : []), "tests/*.test.mjs"], {
     cwd: APP_DIR,
     env: { ...process.env, RUMBO_TEST_ENGINE: motor },
     stdio: "inherit",
