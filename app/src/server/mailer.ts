@@ -77,17 +77,25 @@ const digest = (value: string) => createHash("sha256").update(value).digest("hex
 const recipientKey = (to: string) => digest(emailKey(to));
 const DAILY_RECIPIENT = 3;
 const DAILY_EVENT = 100;
+const CONFIRMATION_DAYS = 7;
 class MailLimit extends Error {}
+
+type Transport = Pick<Mailer, "send"> & { readonly kind?: Mailer["kind"] };
+
+/** Con estos no sale ningún correo: se contesta enseguida, sin tocar la base, y nadie queda esperando una confirmación. */
+const sendsNothing = (transport: Transport): boolean =>
+  transport.kind === "none" || transport instanceof ResendMailer || (transport instanceof DevMailer && process.env.NODE_ENV === "production");
 
 /** Única salida de las credenciales, también para transportes inyectados. Se reserva antes de tocar el
  * transporte: un error de entrega ambiguo consume el intento, pero nunca se espera al proveedor con la
- * transacción abierta. Una dirección pendiente no recibe ni recordatorios ni otra confirmación. */
+ * transacción abierta. Una dirección pendiente no recibe ni recordatorios ni otra confirmación, hasta que
+ * la que tiene vence: el propio correo dice que lo ignore quien no lo pidió, y esa persona se puede inscribir después. */
 export async function sendGuarded(
   mail: Mail, eventId: string, passId: string, lang: Lang,
-  transport: Pick<Mailer, "send"> = getMailer(),
+  transport: Transport = getMailer(),
   budgetClock: () => Date = () => new Date(),
 ): Promise<MailOutcome | "blocked" | "confirmation"> {
-  if (transport instanceof NullMailer || transport instanceof ResendMailer || (transport instanceof DevMailer && process.env.NODE_ENV === "production")) return "not_configured";
+  if (sendsNothing(transport)) return "not_configured";
   if (!isEmailShaped(mail.to) || /[\p{Cc}\p{Cf},;<>]/u.test(mail.to)) return "blocked";
   const db = getDb();
   const recipient = recipientKey(mail.to);
@@ -119,12 +127,14 @@ export async function sendGuarded(
         // Si el COMMIT anterior cruzó medianoche, trasladar ambos cupos y la ficha juntos.
         if (stale) await release(tx, stale);
         day = utcDay();
-        const inserted = await tx.run(
-          `INSERT INTO mail_recipients (recipient, token_hash, expires_at, pass_id, lang)
-           VALUES (?, ?, ?, ?, ?) ON CONFLICT (recipient) DO NOTHING`,
-          [recipient, tokenHash, new Date(Date.now() + 7 * 86400000).toISOString(), passId, lang],
+        // La fila confirmada no tiene vencimiento, así que nunca se pisa.
+        const first = await tx.run(
+          `INSERT INTO mail_recipients (recipient, token_hash, expires_at, pass_id, lang) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (recipient) DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at,
+             pass_id = excluded.pass_id, lang = excluded.lang WHERE mail_recipients.expires_at <= ?`,
+          [recipient, tokenHash, new Date(Date.now() + CONFIRMATION_DAYS * 86400000).toISOString(), passId, lang, new Date().toISOString()],
         );
-        if (!inserted && !await tx.one("SELECT 1 FROM mail_recipients WHERE recipient = ? AND token_hash IS NULL", [recipient])) throw new MailLimit();
+        if (!first && !await tx.one("SELECT 1 FROM mail_recipients WHERE recipient = ? AND token_hash IS NULL", [recipient])) throw new MailLimit();
         // El UPSERT bloquea la fila también entre instancias. Si falta un cupo se deshace todo, incluida la ficha.
         for (const [bucket, limit] of buckets) {
           const reserved = await tx.run(
@@ -134,7 +144,7 @@ export async function sendGuarded(
           );
           if (!reserved) throw new MailLimit();
         }
-        return { day, first: inserted === 1 };
+        return { day, first: first === 1 };
       });
     } catch (error) {
       // El rollback también deshizo la devolución de la reserva anterior.
@@ -150,7 +160,15 @@ export async function sendGuarded(
       previous = reservation;
       continue;
     }
-    const result = await transport.send(reservation.first ? confirmation : mail);
+    let result: MailResult;
+    try {
+      result = await transport.send(reservation.first ? confirmation : mail);
+    } catch (error) {
+      // No se sabe si salió, así que el intento queda gastado. Pero la próxima vez se manda otra confirmación: si no, la dirección
+      // se quedaba una semana esperando una que quizá no existe.
+      if (reservation.first) await db.run("DELETE FROM mail_recipients WHERE token_hash = ?", [tokenHash]);
+      throw error;
+    }
     if (result?.outcome !== "not_configured") return reservation.first ? "confirmation" : "sent";
     await db.transaction(tx => release(tx, reservation));
     return "not_configured";

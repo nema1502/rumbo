@@ -65,8 +65,8 @@ async function confirmacionPendiente(t) {
   assert.equal(await enviar(), "confirmation");
   assert.equal(mails.length, 1);
   assert.doesNotMatch(JSON.stringify(mails), /\/p\//);
-  const token = mails[0].text.match(/\/confirmar\?lang=es#([\w-]+)/)[1];
-  const confirmar = async () => POST(await pedido("http://localhost/api/confirmar", { body: { token } }));
+  const ficha = (n) => mails[n].text.match(/\/confirmar\?lang=es#([\w-]+)/)[1];
+  const confirmar = async (n = 0) => POST(await pedido("http://localhost/api/confirmar", { body: { token: ficha(n) } }));
   return { repo, pass, person, emailKey, mails, enviar, confirmar };
 }
 
@@ -91,13 +91,28 @@ test("POST confirma la dirección original sin mandar nada a ninguna dirección 
   assert.equal((await confirmar()).status, 400);
 });
 
-test("POST con ficha vencida no entrega el pase ni autoriza un reenvío", async t => {
+test("una ficha vencida no entrega nada, y recién entonces se manda otra: quien ignoró la primera no queda afuera para siempre", async t => {
   const { pass, mails, confirmar, enviar } = await confirmacionPendiente(t);
+  assert.equal(await enviar(), "blocked", "mientras vale la primera no sale otra");
   assert.equal(await getDb().run("UPDATE mail_recipients SET expires_at = ? WHERE pass_id = ?", [new Date(0).toISOString(), pass.id]), 1);
   assert.equal((await confirmar()).status, 400);
   assert.equal(mails.length, 1);
+  assert.equal(await enviar(), "confirmation");
   assert.equal(await enviar(), "blocked");
+  assert.equal((await confirmar()).status, 400, "la vencida sigue sin valer");
+  assert.equal((await confirmar(1)).status, 200);
+  assert.equal(mails.length, 3);
+  assert.match(mails[2].text, /\/p\//);
+});
+
+test("si el envío de la confirmación falla, gasta el intento y la próxima vez sale otra", async () => {
+  const { mails, mailer } = fake();
+  const enviar = (transporte) => correo.sendGuarded({ to: "corte@example.org", subject: "Entrada", text: "/p/secreto" }, "cortes", "sin-pase", "es", transporte);
+  await assert.rejects(enviar({ send: async () => { throw new Error("el proveedor no contesta"); } }), /no contesta/);
+  assert.equal(await enviar(mailer), "confirmation");
+  assert.equal(await enviar(mailer), "blocked");
   assert.equal(mails.length, 1);
+  assert.equal((await getDb().one("SELECT attempts FROM mail_daily WHERE bucket = 'event:cortes'")).attempts, 2);
 });
 
 test("cien intentos por evento y día, incluso con entregas simultáneas", async () => {
