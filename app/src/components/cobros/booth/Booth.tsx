@@ -40,7 +40,7 @@ function signStyle(name: string, hasLogo: boolean): CSSProperties {
 const SAG = 52;
 const BULBS = [0, 170].flatMap((from) => [0.1, 0.3, 0.5, 0.7, 0.9].map((at) => ({ x: from + 170 * at, y: 4 + 2 * at * (1 - at) * SAG })));
 
-const Lights = () => (
+export const Lights = () => (
   <svg className="booth-lights" viewBox="0 0 340 44" aria-hidden="true">
     <path d={`M0 4Q85 ${4 + SAG} 170 4Q255 ${4 + SAG} 340 4`} fill="none" stroke="var(--w-ink)" strokeWidth="2" />
     {BULBS.map(({ x, y }) => (

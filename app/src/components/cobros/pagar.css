@@ -54,7 +54,7 @@
   .fair-coin { transition: transform 620ms linear; }
   .fair-coin > span { transition: transform 620ms cubic-bezier(0.16, 0.84, 0.36, 1); }
   /* En el aire da vueltas hasta que se sepa cómo salió */
-  [data-coin="air"] .coin { animation: coin-turns 900ms linear infinite; }
+  [data-coin="air"] .coin { animation: coin-turns 450ms linear infinite; }
   [data-coin="jar"] .fair-coin { transition: transform 380ms linear; }
   [data-coin="jar"] .fair-coin > span { transition: transform 380ms cubic-bezier(0.6, 0, 0.95, 0.55); }
   [data-coin="jar"] .fair-coin .coin { animation: coin-sinks 380ms linear both; }
@@ -63,7 +63,6 @@
 /* Y del frasco sale el verde, hasta la última esquina */
 .fair-wave.ola { z-index: 6; background: var(--puerta-listo); animation-duration: 460ms; animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
 @keyframes coin-shows { from { transform: scale(0); } }
-@keyframes coin-turns { to { transform: rotateY(360deg); } }
 @keyframes coin-sinks { 86% { opacity: 1; } to { transform: rotateY(720deg) scale(0.6); opacity: 0; } }
 
 /* ---------- En una computadora: el nombre y el botón a un lado, y la feria al otro ---------- */

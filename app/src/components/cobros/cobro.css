@@ -49,7 +49,7 @@
 @media (prefers-reduced-motion: no-preference) {
   /* La noche sale del botón de cobrar y llega hasta arriba */
   .bill[open]:not([data-phase="paid"]) { animation: bill-night 440ms cubic-bezier(0.45, 0.05, 0.35, 1) both; }
-  .bill-spin { animation: coin-spin 1.5s linear infinite; }
+  .bill-spin { animation: coin-turns 750ms linear infinite; }
   /* El tramo que falta avanza lo que suele tardar un pago, y espera antes del final: si el aro se cierra, es porque entró */
   [data-phase="paying"] .dial-arc[data-going] { opacity: 1; animation: bill-goes 6.5s cubic-bezier(0.15, 0.6, 0.3, 1) both; }
   /* La moneda cae desde arriba de todo, da vueltas y entra en el frasco. Lo verde y el monto no esperan a nadie. */
@@ -58,7 +58,6 @@
 }
 @keyframes bill-night { from { clip-path: circle(0 at 60% 92%); } to { clip-path: circle(106vmax at 60% 92%); } }
 @keyframes bill-goes { to { stroke-dashoffset: 0.08; } }
-@keyframes coin-spin { to { transform: rotateY(360deg); } }
 @keyframes coin-falls { from { opacity: 1; transform: translateY(-78dvh) scale(1.9) rotateY(0); } 92% { opacity: 1; } to { opacity: 0; transform: translateY(6cqw) scale(0.8) rotateY(1080deg); } }
 
 /* ---------- En una computadora ---------- */

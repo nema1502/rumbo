@@ -19,6 +19,7 @@ import type { FairPlace } from "@/server/cobros/vista.ts";
 import { FlatSky } from "@/world/FlatMap.tsx";
 import { Icon } from "@/world/icons.tsx";
 import { Bag, type Packed } from "./booth/Bag.tsx";
+import { Lights } from "./booth/Booth.tsx";
 import { Jar } from "./booth/Jar.tsx";
 import { PAINTS, paintOf } from "./booth/paint.ts";
 import { ClosedBooth } from "./ClosedBooth.tsx";
@@ -152,6 +153,7 @@ export function Caja({ codigo, ficha, initial, place }: { codigo: string; ficha:
           </div>
 
           <div className="till-desk">
+            <Lights />
             {isFirst || cambiando ? (
               <p className="till-ask">{t(cambiando ? "cobros.mesa.cambiando" : "cobros.mesa.primera")}</p>
             ) : (
