@@ -122,14 +122,14 @@ export function Publicando({ slug, eventName, initial, autoStart }: { slug: stri
         </header>
         <div className="pantalla-cuerpo">
           {/* Antes de abrir cuenta solo lo que falta para abrir: las credenciales de quien se inscribe. Mientras un paso
-              corre, la marca baila y la barra se mueve (cada paso tarda varios segundos y no tiene avance propio que mostrar). */}
+              corre, la marca baila: cada uno tarda varios segundos y no tiene avance propio que mostrar en la barra. */}
           <div className="publicando-avance espera-zona" aria-live="polite">
             {empezado && (
               <>
                 {!problema && <DancingMark dancing={corriendo} size={64} />}
                 <p className="publicando-cifra">{t("kit.publicando.abriendo", { hechos: avance.publicDone, total: avance.publicTotal })}</p>
                 <div
-                  className={corriendo ? "importar-barra barra-en-curso" : "importar-barra"}
+                  className="importar-barra"
                   role="progressbar"
                   aria-valuemin={0}
                   aria-valuemax={avance.publicTotal}
@@ -137,7 +137,6 @@ export function Publicando({ slug, eventName, initial, autoStart }: { slug: stri
                   aria-label={t("kit.publicando.abriendo", { hechos: avance.publicDone, total: avance.publicTotal })}
                 >
                   <span style={{ width: `${porcentajeAbrir}%` }} />
-                  {corriendo && <i aria-hidden="true" />}
                 </div>
                 <p className="chico apagado">{t("kit.publicando.cuanto", { segundos: SEGUNDOS_POR_CREDENCIAL * Math.max(1, avance.publicTotal - avance.publicDone) })}</p>
               </>
