@@ -39,7 +39,14 @@ export function PaidCrowd({ crowd, amount, isClosed }: PaidCrowdProps) {
   const paper = `0 ${-Math.ceil(height)} ${ROOM.width} ${Math.ceil(height + bottom)}`;
   // De atrás para adelante: cada fila tapa los pies de la que tiene detrás.
   const spots = rows
-    .flatMap((row, at) => row.map((seat) => ({ seat, amount: at === 0 ? amount : null, coin: coinState(seat.index, crowd, { isClosed, wasClosed: atFirst.isClosed }) })))
+    .flatMap((row, at) =>
+      row.map((seat) => ({
+        seat,
+        // Solo en la fila de adelante: en las otras el canto casi no se ve.
+        price: at === 0 ? amount : null,
+        coin: coinState(seat.index, crowd, { isClosed, wasClosed: atFirst.isClosed }),
+      })),
+    )
     .reverse();
   const leaving = spots.filter(({ coin }) => coin === "leaves");
 
@@ -48,21 +55,21 @@ export function PaidCrowd({ crowd, amount, isClosed }: PaidCrowdProps) {
       {/* Las que se van, en su propia capa y detrás de la gente: se pintan una vez, y después solo se mueven. */}
       {leaving.length > 0 && (
         <svg className="crowd-leaving" viewBox={paper}>
-          {leaving.map((spot) => (
-            <g key={spot.seat.index} style={standAt(spot.seat)}>
-              <Coin size={spot.seat.size} amount={spot.amount} state="still" />
+          {leaving.map(({ seat, price }) => (
+            <g key={seat.index} style={standAt(seat)}>
+              <Coin size={seat.size} price={price} state="still" />
             </g>
           ))}
         </svg>
       )}
       <svg className="crowd-picture" viewBox={paper}>
         <Cast people={people} />
-        {spots.map(({ seat, amount, coin }) => (
+        {spots.map(({ seat, price, coin }) => (
           <g key={seat.index} className="crowd-seat" style={standAt(seat)}>
             {coin === "leaves" || coin === "back" ? (
               <ellipse className="crowd-empty" rx={round(seat.size * COIN.rx)} ry={round(seat.size * COIN.ry)} />
             ) : (
-              <Coin size={seat.size} amount={amount} state={coin} />
+              <Coin size={seat.size} price={price} state={coin} />
             )}
             {seat.index < people && <Standing seat={seat} isNew={seat.index >= atFirst.people} />}
           </g>
@@ -101,18 +108,18 @@ function Standing({ seat: { index, size }, isNew }: { seat: Seat; isNew: boolean
   );
 }
 
-/** `amount` va solo en la fila de adelante: en las otras el canto casi no se ve. */
-function Coin({ size, amount, state }: { size: number; amount: string | null; state: CoinState }) {
+/** `price`: lo que vale, escrito en el canto, que entonces es más alto. Null si no va escrito. */
+function Coin({ size, price, state }: { size: number; price: string | null; state: CoinState }) {
   const [rx, ry] = [round(size * COIN.rx), round(size * COIN.ry)];
-  const edge = round(size * (amount === null ? COIN.edge : COIN.frontEdge));
+  const edge = round(size * (price === null ? COIN.edge : COIN.frontEdge));
   return (
     <g className="crowd-coin" data-state={state}>
       <path className="crowd-edge" d={`M${-rx} 0V${edge}A${rx} ${ry} 0 0 0 ${rx} ${edge}V0Z`} />
       <ellipse className="crowd-face" rx={rx} ry={ry} />
       <ellipse className="crowd-rim" rx={round(rx * 0.8)} ry={round(ry * 0.77)} strokeWidth={Math.max(0.6, round(size * 0.022))} />
-      {amount !== null && size >= READABLE && (
+      {price !== null && size >= READABLE && (
         <text className="crowd-amount" y={round(ry + edge * 0.6)} fontSize={round(edge * 0.98)}>
-          {amount}
+          {price}
         </text>
       )}
     </g>
