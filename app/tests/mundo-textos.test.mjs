@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { entornoDePrueba } from "./lib/entorno.mjs";
+import { pageText } from "../scripts/lib/page-text.mjs";
 
 entornoDePrueba();
 const { aLaVista, dibujar, palabras } = await import("./lib/dibujar.mjs");
@@ -165,7 +166,7 @@ test("al terminar se dice cuánta gente vino, cuánto pagó el auspicio y quién
 
 test("antes de que se anote alguien, la pared no dice «0 adentro de 0»", () => {
   const sinNadie = { ...LLENO, registered: 0, entered: 0, handed: { food: 0, coffee: 0, shirts: 0 }, stamps: 0, sponsor: null, vote: null, raffle: null };
-  const grande = (html) => /<p class="live-total">(.*?)<\/p>/s.exec(html)[1].replace(/<[^>]*>/g, "").trim();
+  const grande = (html) => pageText(/<p class="live-total">(.*?)<\/p>/s.exec(html)[1]);
   assert.equal(grande(pared("es", sinNadie)), "0 adentro");
   assert.equal(grande(pared("en", { ...sinNadie, ended: true })), "0 came");
   assert.equal(grande(pared("es", LLENO)), "150 adentro de 200");

@@ -20,6 +20,9 @@ import { APP_DIR } from "./lib/env.mjs";
 import { launch, sleep } from "./lib/browser.mjs";
 import { POLLAR_FALSO } from "./lib/pollar-capturas-mock.mjs";
 
+/** Un valor escrito adentro del código que corre en la página, sin que nada de lo que trae se lea como código. */
+const js = (value) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (sign) => `\\u${sign.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
 process.chdir(APP_DIR);
 
 const args = process.argv.slice(2);
@@ -101,13 +104,13 @@ cdp.ws.addEventListener("message", (ev) => {
     pedido.tipo === "sep53"
       ? { status: "signed", signature: Buffer.from(llave.sign(sep53Digest(pedido.message))).toString("base64"), signerAddress: llave.publicKey(), scheme: "sep53" }
       : { status: "error", code: "UNSUPPORTED" };
-  void cdp.eval(`window.__pollarRespuesta(${pedido.id}, ${JSON.stringify(valor)})`).catch(() => undefined);
+  void cdp.eval(`window.__pollarRespuesta(${pedido.id}, ${js(valor)})`).catch(() => undefined);
 });
 await cdp.send("Runtime.addBinding", { name: "rumboFirmar" });
 
 // El cliente de Pollar de mentira, el mismo de capturas-pollar.mjs, con el estado que pone la corrida.
 await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: POLLAR_FALSO });
-const poner = (estado) => cdp.eval(`window.__pollarFalso.set(${JSON.stringify(estado)})`);
+const poner = (estado) => cdp.eval(`window.__pollarFalso.set(${js(estado)})`);
 
 let actual = { w: 1440, h: 900 };
 async function tamano(w, h) {
@@ -127,16 +130,16 @@ async function ir(url) {
 /** Toca el botón que dice eso. `donde` lo busca adentro de una parte: el "Entrar" de la cabecera no es el de la escena. */
 const clickTexto = (texto, donde = "") =>
   cdp.eval(`(() => {
-  const el = [...document.querySelectorAll("${donde} :is(button, a)")].find((e) => e.textContent.trim() === ${JSON.stringify(texto)});
+  const el = [...document.querySelectorAll(${js(`${donde} :is(button, a)`)})].find((e) => e.textContent.trim() === ${js(texto)});
   if (!el) return false;
   el.click();
   return true;
 })()`);
-const textoVisible = (texto) => cdp.waitFor(`document.body.innerText.includes(${JSON.stringify(texto)})`, 30_000);
+const textoVisible = (texto) => cdp.waitFor(`document.body.innerText.includes(${js(texto)})`, 30_000);
 
 async function medir(nombre, selectorAccion) {
   const m = await cdp.eval(`(() => {
-    const el = ${JSON.stringify(selectorAccion)} ? document.querySelector(${JSON.stringify(selectorAccion)}) : null;
+    const el = ${js(selectorAccion)} ? document.querySelector(${js(selectorAccion)}) : null;
     const r = el ? el.getBoundingClientRect() : null;
     const ancho = ${actual.w}, alto = ${actual.h};
     return {
@@ -200,7 +203,7 @@ const plantillaDe = (lang, nombre, organizerId) => ({
   organizerName: lang === "es" ? "La comunidad" : "The community",
   organizerId,
 });
-const bajarA = (selector) => cdp.eval(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.scrollIntoView({ block: "start" }); window.scrollBy(0, -16); return true; })()`);
+const bajarA = (selector) => cdp.eval(`(() => { const el = document.querySelector(${js(selector)}); if (!el) return false; el.scrollIntoView({ block: "start" }); window.scrollBy(0, -16); return true; })()`);
 /** El idioma va antes del fragmento: /admin/invitacion?lang=es#<ficha>. */
 const conIdioma = (path, lang) => path.replace("#", `?lang=${lang}#`);
 const salirDeLaCuenta = () => cdp.eval(`fetch("/api/organizador/salir", { method: "POST", redirect: "manual" }).then((r) => r.status)`);
@@ -214,7 +217,7 @@ async function entrarCon(t, perfil) {
   // Si el primer clic llega antes de que la página termine de cargar, se vuelve a tocar.
   for (let intento = 0; intento < 3; intento++) {
     await clickTexto(t.pasar, ".scene-action");
-    if (!(await cdp.waitFor(`document.body.innerText.includes(${JSON.stringify(t.esMia)})`, 15_000)).ok) continue;
+    if (!(await cdp.waitFor(`document.body.innerText.includes(${js(t.esMia)})`, 15_000)).ok) continue;
     await clickTexto(t.esMia);
     for (let i = 0; i < 20; i++) {
       const organizador = await repo.getOrganizerByAccount(llave.publicKey());
@@ -281,9 +284,9 @@ try {
     await sleep(300);
     await capturar(`24-publicado-equipo-en-curso-${sufijo}`, ".publish-go");
     // El enlace entero a la vista: termina con la dirección elegida, sin cortarse.
-    const entero = await cdp.eval(`(() => { const el = document.querySelector(".publish-url"); return !!el && el.scrollWidth <= el.clientWidth + 1 && el.textContent.endsWith(${JSON.stringify(`/e/${evento.slug}`)}); })()`);
+    const entero = await cdp.eval(`(() => { const el = document.querySelector(".publish-url"); return !!el && el.scrollWidth <= el.clientWidth + 1 && el.textContent.endsWith(${js(`/e/${evento.slug}`)}); })()`);
     if (!entero) problemas.push(`${sufijo}: el enlace publicado no se ve entero`);
-    const listo = await cdp.waitFor(`document.body.innerText.includes(${JSON.stringify(t.equipoListo)})`, 60_000);
+    const listo = await cdp.waitFor(`document.body.innerText.includes(${js(t.equipoListo)})`, 60_000);
     if (!listo.ok) problemas.push(`${sufijo}: las credenciales del equipo no terminaron`);
     await capturar(`25-publicado-final-${sufijo}`, ".publish-go");
 
@@ -293,7 +296,7 @@ try {
     await co.createInvite(evento, dueña);
     await co.authorizeAccount(evento, dueña, Keypair.random().publicKey());
     await ir(`${BASE}/admin/${evento.slug}?lang=${lang}`);
-    if (!(await cdp.eval(`!!document.querySelector(".panel-enlace-evento .enlace-evento-url")?.textContent.endsWith(${JSON.stringify(`/e/${evento.slug}`)})`))) {
+    if (!(await cdp.eval(`!!document.querySelector(".panel-enlace-evento .enlace-evento-url")?.textContent.endsWith(${js(`/e/${evento.slug}`)})`))) {
       problemas.push(`${sufijo}: el panel no muestra el enlace del evento`);
     }
     await capturar(`25b-panel-con-enlace-${sufijo}`, ".panel-enlace-evento .boton");
@@ -312,7 +315,7 @@ try {
     const invitacion = await co.createInvite(evento, dueña);
     await salirDeLaCuenta();
     await ir(`${BASE}${conIdioma(co.invitePath(invitacion.token), lang)}`);
-    const puerta = await cdp.waitFor(`document.querySelector(".login .scene-action") && document.body.innerText.includes(${JSON.stringify(evento.name)})`, 30_000);
+    const puerta = await cdp.waitFor(`document.querySelector(".login .scene-action") && document.body.innerText.includes(${js(evento.name)})`, 30_000);
     if (!puerta.ok) problemas.push(`${sufijo}: la invitación sin sesión no ofrece entrar, o no dice a qué evento`);
     await capturar(`28-invitacion-sin-sesion-${sufijo}`);
     const camila = await entrarCon(t, { ...OTRAS.camila, mail: `${OTRAS.camila.mail}.${w}@example.com` });
@@ -322,7 +325,7 @@ try {
     await sleep(300);
     await capturar(`29-invitacion-con-sesion-${sufijo}`, ".scene-action .boton-primario");
     await clickTexto(t.sumarme);
-    const alPanel = await cdp.waitFor(`location.pathname === ${JSON.stringify(`/admin/${evento.slug}`)}`, 30_000);
+    const alPanel = await cdp.waitFor(`location.pathname === ${js(`/admin/${evento.slug}`)}`, 30_000);
     if (!alPanel.ok) problemas.push(`${sufijo}: aceptar no llevó al panel del evento`);
     await sleep(800);
     if (await cdp.eval(`!!document.querySelector(".tu-equipo")`)) problemas.push(`${sufijo}: quien coorganiza ve Tu equipo`);
@@ -344,7 +347,7 @@ try {
     await ir(`${BASE}/admin?lang=${lang}`);
     const etiqueta = await textoVisible(t.coorganizas);
     if (!etiqueta.ok) problemas.push(`${sufijo}: Mis eventos no marca el evento coorganizado`);
-    if (!(await cdp.eval(`document.body.innerText.includes(${JSON.stringify(t.tuCuenta)})`))) problemas.push(`${sufijo}: Mis eventos no muestra tu cuenta`);
+    if (!(await cdp.eval(`document.body.innerText.includes(${js(t.tuCuenta)})`))) problemas.push(`${sufijo}: Mis eventos no muestra tu cuenta`);
     await sleep(300);
     if (!(await cdp.eval(`!!document.querySelector(".share-event, .island-cover .boton-secundario")`))) problemas.push(`${sufijo}: Mis eventos no ofrece copiar el enlace`);
     await capturar(`31-mis-eventos-coorganizo-${sufijo}`);
