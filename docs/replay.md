@@ -33,16 +33,16 @@ The counts and minutes are in [one small file](../app/scripts/data/workshop-2026
 ## The run
 
 <!-- live-run -->
-27 December 2026, from zero, with each minute of that day in one second: 278 seconds in total. [This page](https://rumbo-eventos.vercel.app/pozo/CCJDPF2VRGSQHICEQVUHYU5TCM4PROOXXQ7DBBUC2O4JTXMTKJQ3YVDL/1?lang=en) reads its pool from the network.
+27 December 2026, from zero, with each minute of that day in one second: 253 seconds in total. [This page](https://rumbo-eventos.vercel.app/pozo/CC3IAEPJAB4ZP7GQZXVAREFGPITEJOBRVV7KCEOA3HRXAVHHS2D62WVC/1?lang=en) reads its pool from the network.
 
 | What | How many | On the network |
 |---|---|---|
-| Passes | 49 | [`CBYLEAIFISDMOWPWUAM4XPQM34CWPXQC4A25R37GL2T4SKFSIHSXB2ZG`](https://stellar.expert/explorer/testnet/contract/CBYLEAIFISDMOWPWUAM4XPQM34CWPXQC4A25R37GL2T4SKFSIHSXB2ZG) |
-| People in. The link is the first entry | 35 | [`af24b5c3`](https://stellar.expert/explorer/testnet/tx/af24b5c389b43a2a0735b18dc89e8c846381da4259bcd1139486e6610a036c56) |
-| Counted by two phones | 35 | [`CCWYSK7ER4ZK2FHSQ6AN4YP4X6UUVFOLNR5GUFS6UXQOEUVPHNIC2BTX`](https://stellar.expert/explorer/testnet/contract/CCWYSK7ER4ZK2FHSQ6AN4YP4X6UUVFOLNR5GUFS6UXQOEUVPHNIC2BTX) |
-| Deposited in the pool, 1 USDC per person | 49 USDC | [`CCJDPF2VRGSQHICEQVUHYU5TCM4PROOXXQ7DBBUC2O4JTXMTKJQ3YVDL`](https://stellar.expert/explorer/testnet/contract/CCJDPF2VRGSQHICEQVUHYU5TCM4PROOXXQ7DBBUC2O4JTXMTKJQ3YVDL) |
-| Paid to the organizer, in 5 payments. The link is the biggest one, for 28 people | 35 USDC | [`a10d4be2`](https://stellar.expert/explorer/testnet/tx/a10d4be2c62aa8b3234f458168ee7a8bf716fc7772dc8cf08051ef8de24b7f74) |
-| Back to the sponsor | 14 USDC | [`adc4cea4`](https://stellar.expert/explorer/testnet/tx/adc4cea47aa013a51e17f903782f621310bf0fa85bfa3c8fa215d748d36112d7) |
+| Passes | 49 | [`CDQPXKN6CXSQGXYEK6WRMYQ54HOJ7LD6BMYYRHSZC65AHAHU4NBXCIXJ`](https://stellar.expert/explorer/testnet/contract/CDQPXKN6CXSQGXYEK6WRMYQ54HOJ7LD6BMYYRHSZC65AHAHU4NBXCIXJ) |
+| People in. The link is the first entry | 35 | [`fe57793a`](https://stellar.expert/explorer/testnet/tx/fe57793a7bc3779dcb83e51dce2d2b542e6be76400f25a7546dbd846629d812b) |
+| Counted by two phones | 35 | [`CANGX62HRKEN7RKEBZLOC7DSV7J35U72BRURPH4M5W3EYV7O2W76642T`](https://stellar.expert/explorer/testnet/contract/CANGX62HRKEN7RKEBZLOC7DSV7J35U72BRURPH4M5W3EYV7O2W76642T) |
+| Deposited in the pool, 1 USDC per person | 49 USDC | [`CC3IAEPJAB4ZP7GQZXVAREFGPITEJOBRVV7KCEOA3HRXAVHHS2D62WVC`](https://stellar.expert/explorer/testnet/contract/CC3IAEPJAB4ZP7GQZXVAREFGPITEJOBRVV7KCEOA3HRXAVHHS2D62WVC) |
+| Paid to the organizer, in 7 payments. The link is the biggest one, for 10 people | 35 USDC | [`ec19454f`](https://stellar.expert/explorer/testnet/tx/ec19454f3836f34cd84c8b10dec53ef6b88c75924d87022974df45fe78730fd6) |
+| Back to the sponsor | 14 USDC | [`5f4b8e1a`](https://stellar.expert/explorer/testnet/tx/5f4b8e1a44e4afc8b1f5c7a3450ea0113187bc90e04025c06eddcbdd47542dc8) |
 <!-- /live-run -->
 
 The command compares three sources, and it ends with an error if one number is different: what the app shows, what the contracts say, and the balances of the accounts.
