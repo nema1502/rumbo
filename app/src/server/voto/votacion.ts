@@ -63,8 +63,11 @@ export async function findBallot(id: string): Promise<Ballot | null> {
   return solanaEnabled() ? null : getBallot(id);
 }
 
-/** `floor` es para el evento de muestra y los recorridos, que votan de a tres. Desde el panel va siempre el de todos. */
-export async function createBallot(repo: Repo, event: EventRecord, input: BallotInput, floor = MIN_ENROLLED_FLOOR): Promise<CreateBallotResult> {
+/**
+ * `floor` es para el evento de muestra y los recorridos, que votan de a tres. Desde el panel va siempre el de todos. `admin`,
+ * para un guion que paga con otra cuenta que la del servidor, que es el que después la cierra.
+ */
+export async function createBallot(repo: Repo, event: EventRecord, input: BallotInput, floor = MIN_ENROLLED_FLOOR, admin?: string): Promise<CreateBallotResult> {
   if (!canCreateBallots() || !(await ballotsReady())) return { ok: false, error: "not_available" };
   const question = clean(input.question);
   if (question.length < QUESTION_MIN || question.length > QUESTION_MAX) return { ok: false, error: "question" };
@@ -84,7 +87,7 @@ export async function createBallot(repo: Repo, event: EventRecord, input: Ballot
     if ((await listBallots(event.id)).length >= BALLOTS_PER_EVENT) return { ok: false, error: "too_many" };
     let deployed: { contractId: string; hash: string };
     try {
-      deployed = await voteChain().deploy({ passes: [...new Set(passes as string[])], options: options.length, minEnrolled });
+      deployed = await voteChain().deploy({ passes: [...new Set(passes as string[])], options: options.length, minEnrolled, ...(admin && { admin }) });
     } catch (error) {
       console.warn(`[votacion] No se pudo abrir una votación del evento ${event.id}: ${explain(error)}`);
       return { ok: false, error: "network" };

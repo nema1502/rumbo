@@ -13,7 +13,7 @@ import "@/components/stands/stands.css";
 import { getLang, getT } from "@/i18n/server.ts";
 import { QrRotante } from "@/components/evento/QrRotante.tsx";
 import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
-import { ProbarPuerta } from "@/components/evento/ProbarPuerta.tsx";
+import { GuiaMuestra } from "@/components/evento/GuiaMuestra.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
 import { InsigniaLinkedIn } from "@/components/evento/InsigniaLinkedIn.tsx";
 import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
@@ -23,7 +23,7 @@ import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { getRepo } from "@/server/repo.ts";
 import { loadCredential } from "@/server/evento/credencial.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
-import { sampleDoor } from "@/server/presencia/muestra.ts";
+import { sampleGuide } from "@/server/presencia/muestra.ts";
 import { getPassRoute } from "@/server/stands.ts";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +52,8 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const download = `/api/pase/${encodeURIComponent(view.pass.id)}/svg?k=${encodeURIComponent(key)}&lang=${lang}`;
   // La ruta de stands, si el evento tiene stands: la credencial recibe ahí la pregunta de permiso de cada uno.
   const route = await getPassRoute(view.pass.id);
-  const door = view.live.gate ? await sampleDoor(view.event) : null;
+  // Solo en el evento de muestra: el recorrido por los dos lados, que se tilda solo.
+  const guide = view.live.gate ? await sampleGuide(view) : null;
   // El equipo de la hackatón, si el evento lo trae. Si algo falla al leerlo, la credencial sale igual, sin la tarjeta.
   const allies = eventAllies(view.event);
   let team: PassTeamState | null = null;
@@ -65,8 +66,8 @@ export default async function PassPage({ params, searchParams }: { params: Param
   return (
     <section className="pantalla credencial-pantalla">
       <div className="pantalla-cuerpo">
-        <VotacionesCredencial eventId={view.event.id} passId={view.pass.id} accessKey={key} checkedIn={view.checkedIn}>
-          <Credencial view={view} evento={view.event.name} detalle={detalle} t={t} qr={<QrRotante grant={view.live} accessKey={key} />} accessKey={key}>
+        <VotacionesCredencial eventId={view.event.id} passId={view.pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})}>
+          <Credencial view={view} evento={view.event.name} detalle={detalle} t={t} qr={<QrRotante grant={view.live} accessKey={key} />} accessKey={key} {...(guide ? { guide, guia: <GuiaMuestra eventId={view.event.id} name={view.person.name} grant={view.live} accessKey={key} /> } : {})}>
             <p className="apagado chico credencial-ayuda">{t("evento.credencial.mostra")}</p>
             <CredencialGuardar
               clave={key}
@@ -80,7 +81,6 @@ export default async function PassPage({ params, searchParams }: { params: Param
             />
           </Credencial>
         </VotacionesCredencial>
-        {door && <ProbarPuerta door={door} t={t} inscripta />}
         {allies && <AliadosEvento grupos={allies} etiqueta={t("evento.aliados.titulo")} />}
         {route && <RutaCredencial passId={view.pass.id} accessKey={key} initial={route} />}
         {team?.allowed && <EquipoCredencial passId={view.pass.id} accessKey={key} initial={team} />}
