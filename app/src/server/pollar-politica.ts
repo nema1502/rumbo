@@ -13,6 +13,8 @@ import { describeForLog } from "./log.ts";
 export const POLLAR_SERVER_URL = "https://server.api.pollar.xyz";
 /** Lo que una persona firma en el contrato de su evento: inscribirse o comprar. */
 export const EVENT_CONTRACT_FUNCTIONS = ["register", "buy"] as const;
+/** Lo que una persona firma en el contrato de una votación: anotarse. El voto no lleva la firma de nadie. */
+export const BALLOT_CONTRACT_FUNCTIONS = ["enroll"] as const;
 const CONTRACT_ID = /^C[A-Z2-7]{55}$/;
 
 export type AllowOutcome = { ok: true; policyId: string } | { ok: false; reason: "not_configured" | "failed"; detail: string | null };
@@ -26,17 +28,18 @@ export interface AllowDeps {
 const defaultDeps = (): AllowDeps => ({ fetch: globalThis.fetch, secretKey: getEnv("POLLAR_SECRET_KEY"), serverUrl: getEnv("POLLAR_SERVER_URL", POLLAR_SERVER_URL) });
 
 /**
- * Le avisa a Pollar que el contrato de un evento existe: una fila en la política de firma, con register y buy.
+ * Le avisa a Pollar que el contrato de un evento existe: una fila en la política de firma, con register y buy (o con
+ * las funciones que se le pasen, para el de una votación).
  * Nunca lanza: si falla, lo dice en el registro (sin la clave) y devuelve el motivo, y publicar sigue. Los ids
  * que no son de un contrato real (los de las pruebas) no se mandan.
  */
-export async function allowEventContractInPollar(contractId: string, label: string, deps: AllowDeps = defaultDeps()): Promise<AllowOutcome> {
+export async function allowEventContractInPollar(contractId: string, label: string, deps: AllowDeps = defaultDeps(), functions: readonly string[] = EVENT_CONTRACT_FUNCTIONS): Promise<AllowOutcome> {
   if (!deps.secretKey || !CONTRACT_ID.test(contractId)) return { ok: false, reason: "not_configured", detail: null };
   try {
     const res = await deps.fetch(`${deps.serverUrl}/v3/treasury/soroban-auth/policies`, {
       method: "POST",
       headers: { "x-pollar-api-key": deps.secretKey, "content-type": "application/json" },
-      body: JSON.stringify({ contract_id: contractId, functions: [...EVENT_CONTRACT_FUNCTIONS], label: label.slice(0, 120), enabled: true }),
+      body: JSON.stringify({ contract_id: contractId, functions: [...functions], label: label.slice(0, 120), enabled: true }),
       signal: AbortSignal.timeout(15_000),
     });
     const body = (await res.json().catch(() => null)) as { success?: boolean; code?: string; content?: { id?: string } } | null;

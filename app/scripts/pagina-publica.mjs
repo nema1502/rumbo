@@ -17,8 +17,8 @@
 // Un evento sin "optIn": true no entra, y de él no se lee nada. "datos" (relativo a la lista) usa ese JSON en vez de
 // la base. "photo" y "video" van como rutas del sitio (assets/...) o enlaces https.
 //
-// En la red de prueba, los enlaces a stellar.expert dejan de abrir cuando la red se reinicia (el 16 de diciembre de
-// 2026): conviene armar el JSON antes, desde la base o desde los JSON del informe que ya estaban guardados.
+// En la red de prueba, los enlaces a stellar.expert dejan de abrir cuando la red se reinicia:
+// conviene armar el JSON antes, desde la base o desde los JSON del informe que ya estaban guardados.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";

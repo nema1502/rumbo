@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
   // Lo público del despliegue del contrato (la copia que arma scripts/copiar-despliegue.mjs en pnpm build) viaja
   // con cada función: en Vercel la app lo lee con RUMBO_DEPLOY_JSON=./deploy/testnet.json para publicar eventos nuevos.
   // El certificado de la autoridad de la base viaja igual: RUMBO_PG_CA puede ser la ruta a ese archivo.
-  outputFileTracingIncludes: { "/**": ["./deploy/testnet.json", "./certs/*.crt"] },
+  outputFileTracingIncludes: { "/**": ["./deploy/testnet.json", "./deploy/rumbo-vote.json", "./certs/*.crt"] },
   async headers() {
     return [
       ...PRIVATE_PATHS.map((source) => ({ source, headers: PRIVATE_HEADERS })),

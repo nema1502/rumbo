@@ -1,164 +1,159 @@
 # rumbo-pass
 
-El pase de un evento de Rumbo, en Stellar. Rust sobre Soroban (`soroban-sdk` 28), compilado y desplegado con `stellar-cli` 28.
+The pass of a Rumbo event, on Stellar. Rust on Soroban, with `soroban-sdk` 28. [En castellano](README.es.md).
 
-Cada evento despliega su propio contrato con la configuración fija: quién organiza, la cuenta de Rumbo que recibe la comisión, la cuenta de puerta (el escáner de los voluntarios), el activo con el que se paga, el precio (0 si el evento es gratis), la comisión en puntos básicos, el cupo y cuántos beneficios canjeables hay. El beneficio 0 es el almuerzo.
+Each ticket type of an event deploys its own contract, with its configuration fixed forever: who organizes, the Rumbo account that receives the fee, the door account (the volunteers' scanner), the asset it charges in, the price (0 for a free event), the fee in basis points, the capacity, and how many benefits can be redeemed.
 
-## Qué garantiza la red
+It runs on testnet and has not been audited.
 
-- **Un pase por cuenta, y nunca más que el cupo.** Gratis con `register`, pago con `buy`.
-- **El reparto en la misma operación.** `buy` cobra el precio en el activo y, dentro de la misma invocación, le pasa a quien organiza su parte y a Rumbo la comisión. El contrato nunca retiene saldo: si una transferencia falla, no hay pase y nadie pagó nada.
-- **Se entra una sola vez**, y la marca la pone solo la cuenta de puerta (el escáner del voluntario). La propia persona no puede marcar su entrada: así nadie entra a la lista, ni al sorteo, sin haber pasado por la puerta.
-- **Cada beneficio se canjea una sola vez por pase**, y lo marca la cuenta de puerta. Para canjear hay que haber entrado.
-- **`attendees()` es la lista de quienes de verdad entraron**, en orden de llegada. Es la lista que se sortea.
+## What the network guarantees
 
-En la cadena viven cuentas, números de beneficio y marcas de uso. Nombres, correos y todo lo personal quedan fuera, en la base de datos de la app.
+- **One pass per account, and never more than the capacity.** Free with `register`, paid with `buy`.
+- **The split happens in the same operation.** `buy` charges the price and, in the same invocation, sends the organizer their part and Rumbo its fee. The contract never holds a balance. If either transfer fails, there is no pass and nobody paid.
+- **One check-in per pass**, and only the door account can record it. People cannot check themselves in.
+- **Each benefit is redeemed once per pass**, signed by the door, and only after checking in.
+- **`attendees()` lists who was checked in**, in order of arrival.
 
-## Las funciones
+**What it does not guarantee:** that the person was there. Whoever holds the door key can check in someone who never came. The contract prevents repeating, not lying. See the [threat model](../../docs/threat-model.md).
 
-| Función | Quién firma | Qué hace |
+Only accounts, benefit numbers and usage marks live on the chain. Names and emails stay in the app's database.
+
+## Functions
+
+| Function | Who signs | What it does |
 |---|---|---|
-| `__constructor(organizer, treasury, gate, asset, price, fee_bps, capacity, benefits)` | quien despliega | Fija la configuración una sola vez. `price` en la unidad mínima del activo (siete decimales en USDC), de 0 a `MAX_PRICE` (`i128::MAX / 10000`, para que la comisión nunca desborde), `fee_bps` de 0 a 10000, `capacity` de 1 a 1000, `benefits` de 0 a 64. Una configuración inválida hace fallar el despliegue |
-| `register(attendee) -> u32` | la persona | Emite un pase gratis. Solo en eventos con `price` 0. Devuelve el número de pase (el primero es 1) |
-| `buy(buyer) -> u32` | quien compra | Cobra `price` y reparte: `price * fee_bps / 10000` a `treasury` (redondeado hacia abajo) y el resto a `organizer`. Devuelve el número de pase |
-| `check_in(attendee, by) -> u32` | `by`, que tiene que ser `gate` | Marca la entrada, una sola vez. Devuelve en qué lugar entró (el primero es 1) |
-| `redeem(attendee, benefit)` | `gate` | Canjea el beneficio `benefit` (de 0 a `benefits - 1`), una sola vez por pase y beneficio. Hay que haber entrado |
-| `extend_ttl(holders) -> u32` | nadie | Mantiene vivo el evento: deja en 120 días la vida de la instancia (con el código), de la lista de quienes entraron y del pase de cada cuenta de `holders` que tenga uno. No cambia nada más. Devuelve cuántos pases extendió |
-| `status(who) -> PassStatus` | nadie, es lectura | `has_pass`, `number`, `checked_in` y `redeemed` (los beneficios canjeados, en el orden en que se canjearon) |
-| `attendees() -> Vec<Address>` | nadie, es lectura | Quienes entraron, en orden de llegada |
-| `info() -> EventInfo` | nadie, es lectura | La configuración entera (`organizer`, `treasury`, `gate`, `asset`, `price`, `fee_bps`, `capacity`, `benefits`) y los contadores `issued` y `checked_in` |
+| `__constructor(organizer, treasury, gate, asset, price, fee_bps, capacity, benefits)` | the deployer | Sets the configuration, once. `price` in the smallest unit of the asset (seven decimals for USDC), from 0 to `MAX_PRICE` (`i128::MAX / 10000`, so the fee never overflows). `fee_bps` from 0 to 10000, `capacity` from 1 to 1000, `benefits` from 0 to 64. An invalid configuration fails the deployment |
+| `register(attendee) -> u32` | the person | Issues a free pass, only when `price` is 0. Returns the pass number (the first is 1) |
+| `buy(buyer) -> u32` | the buyer | Charges `price` and splits it: `price * fee_bps / 10000`, rounded down, to `treasury`, and the rest to `organizer`. Returns the pass number |
+| `check_in(attendee, by) -> u32` | `by`, which has to be `gate` | Records the entry, once. Returns the order of arrival (the first is 1) |
+| `redeem(attendee, benefit)` | `gate` | Redeems benefit `benefit` (from 0 to `benefits - 1`), once per pass, after the check-in |
+| `extend_ttl(holders) -> u32` | nobody | Keeps the event alive: 120 days for the contract and its code, the attendance list and the pass of each account in `holders`. Changes nothing else. Returns how many passes it extended |
+| `status(who) -> PassStatus` | nobody, it is a read | `has_pass`, `number`, `checked_in`, and `redeemed` (benefits, in the order they were redeemed) |
+| `attendees() -> Vec<Address>` | nobody, it is a read | Who checked in, in order of arrival |
+| `info() -> EventInfo` | nobody, it is a read | The whole configuration, and the counters `issued` and `checked_in` |
 
-`check_in` lleva el parámetro `by` porque en Soroban la autorización se pide a una cuenta concreta, y si un día hay varias puertas la firma tiene que seguir siendo de una de ellas. Hoy `by` tiene que ser la cuenta de puerta: si es otra (también la propia cuenta del pase), falla con `NotAuthorized` antes de pedir ninguna firma. `attendee` es solo el dato de quién entró.
+`check_in` takes `by` so that, if one day an event has several doors, the signature still belongs to one specific account. Today any other value fails with `NotAuthorized` before asking for a signature.
 
-## Los errores
+There is no owner function and no upgrade function.
 
-Los códigos son parte de la interfaz y no se renumeran. En la red se ven como `Error(Contract, #n)`.
+## Errors
 
-| # | Error | Cuándo |
+The codes are part of the interface and are never renumbered. On the network they look like `Error(Contract, #n)`.
+
+| # | Error | When |
 |---|---|---|
-| 1 | `NoPass` | La cuenta no tiene pase |
-| 2 | `AlreadyHasPass` | Ya tiene pase: es uno por cuenta |
-| 3 | `SoldOut` | Se llegó al cupo |
-| 4 | `AlreadyCheckedIn` | Ya entró |
-| 5 | `NotCheckedIn` | Quiere canjear sin haber entrado |
-| 6 | `AlreadyRedeemed` | Ese beneficio ya se canjeó con este pase |
-| 7 | `NoSuchBenefit` | El evento no tiene ese beneficio |
-| 8 | `NotAuthorized` | `by` no es la cuenta de puerta |
-| 9 | `NotFree` | `register` en un evento pago |
-| 10 | `NotPaid` | No hubo pago: `buy` en un evento gratis, o el activo no se pudo mover (sin saldo, sin línea de confianza) |
-| 11 a 14 | `InvalidPrice`, `InvalidFee`, `InvalidCapacity`, `InvalidBenefits` | Configuración inválida al desplegar (el precio, negativo o por encima de `MAX_PRICE`) |
-| 15 | `NotConfigured` | No debería verse: el constructor siempre configura. Si faltara la configuración, cada función responde con este código en vez de romperse sin código (hay una prueba que lo fuerza) |
+| 1 | `NoPass` | The account has no pass |
+| 2 | `AlreadyHasPass` | It already has one: one per account |
+| 3 | `SoldOut` | The capacity was reached |
+| 4 | `AlreadyCheckedIn` | Already inside |
+| 5 | `NotCheckedIn` | Redeeming without having checked in |
+| 6 | `AlreadyRedeemed` | That benefit was already redeemed with this pass |
+| 7 | `NoSuchBenefit` | The event does not have that benefit |
+| 8 | `NotAuthorized` | `by` is not the door account |
+| 9 | `NotFree` | `register` on a paid event |
+| 10 | `NotPaid` | No payment: `buy` on a free event, or the asset could not move (no balance, no trustline) |
+| 11 to 14 | `InvalidPrice`, `InvalidFee`, `InvalidCapacity`, `InvalidBenefits` | Invalid configuration when deploying |
+| 15 | `NotConfigured` | Should never be seen, because the constructor always configures. A test forces it |
 
-Las firmas que faltan no son errores del contrato sino de la red: `Error(Auth, InvalidAction)`.
+A missing signature is a network error, not a contract one: `Error(Auth, InvalidAction)`.
 
-## Los eventos que publica
+## Events
 
-Para el panel, el informe y las métricas, leídos por RPC.
-
-| Evento | Tema | Datos |
+| Event | Topic | Data |
 |---|---|---|
-| `PassIssued` | `attendee` | `number`, `paid` (0 si fue gratis), `fee` |
-| `CheckedIn` | `attendee` | `arrival`, el lugar en que entró |
+| `PassIssued` | `attendee` | `number`, `paid` (0 if it was free), `fee` |
+| `CheckedIn` | `attendee` | `arrival`, the order of arrival |
 | `Redeemed` | `attendee` | `benefit` |
 
-Además, en cada compra el contrato del activo publica sus dos `transfer`: a quien organiza y a Rumbo.
+On each purchase, the asset contract also publishes its transfers.
 
-## Cómo guarda
+## Storage
 
-- **Instancia:** la configuración y el contador de pases emitidos. Viven y mueren con el contrato.
-- **Persistente:** un `Pass` por cuenta (`number`, `checked_in`, `redeemed`) y la lista `Attendees`. Cada escritura extiende la vida de la entrada a 120 días cuando le quedan menos de 30.
-- **Las lecturas no extienden nada:** `status`, `info` y `attendees` se simulan y no se mandan. Un pase que nadie toca vive 120 días desde su última escritura, y la instancia lo mismo desde la última venta, entrada o canje. **Si la inscripción abre más de 120 días antes del evento, o pasan meses sin movimiento, hay que llamar a `extend_ttl` antes del evento** con las cuentas de los pases (de a tandas, si son muchas): no pide firma y la renta la paga quien la manda, en la app la cuenta patrocinadora. Sin eso, el día de la puerta el pase estaría archivado y habría que restaurarlo antes de marcar la entrada.
-- La lista de quienes entraron es una sola entrada, por eso el cupo tiene tope de 1000: mil cuentas entran holgadas en una entrada. La prueba de la casa llena lo mide con mil cuentas de persona (el peor caso) y la entrada número mil con el presupuesto de una transacción: escribe unos 44 KB, contra el tope de 64 KB por entrada de la red. Los beneficios tienen tope de 64 por evento.
-- La comisión se redondea hacia abajo y quien organiza recibe el resto, así la suma siempre es el precio exacto. El precio tiene tope (`MAX_PRICE`) para que `price * fee_bps` nunca desborde: un error de cuenta sería un pánico sin código y nadie podría comprar.
+- **Instance:** the configuration and the counter of issued passes.
+- **Persistent:** one `Pass` per account (`number`, `checked_in`, `redeemed`) and the `Attendees` list. Each write extends the entry to 120 days when it has fewer than 30 left.
+- **Reads extend nothing.** A pass nobody touches lives 120 days from its last write. **If sign-up opens more than 120 days before the event, call `extend_ttl` first**, in batches if there are many. Otherwise the pass would be archived on the day, and would have to be restored before the check-in. [`app/scripts/extender-ttl.mjs`](../../app/scripts/extender-ttl.mjs) finds and renews what is about to expire.
+- **The attendance list is one entry**, which is why the capacity stops at 1000. A test fills it with a thousand accounts and runs check-in number 1000 inside the budget of one transaction. It writes about 44 KB, and the network allows 64 KB per entry.
 
-## Cómo se prueba y se compila
+## Costs
 
-Desde la raíz del repositorio, con Rust estable y el objetivo `wasm32v1-none`:
+Measured on testnet on 26 December 2026. The first call of each contract costs more, because it also renews the life of the contract.
+
+| Call | Fee charged, after the first one |
+|---|---|
+| `register` | 0.0371 XLM |
+| `buy` | 0.0380 XLM |
+| `check_in` | 0.0083 to 0.0084 XLM |
+| `redeem` | 0.0022 XLM |
+
+How it was measured, and the first-call numbers, are in [the architecture document](../../docs/architecture.md#8-measured-costs-and-times).
+
+## Test and build
+
+From the root of the repository, with stable Rust and the `wasm32v1-none` target:
 
 ```bash
-cargo test --workspace     # 43 pruebas
-stellar contract build     # target/wasm32v1-none/release/rumbo_pass.wasm, 11,2 KB
+cargo test --workspace     # 43 tests, no network
+stellar contract build     # target/wasm32v1-none/release/rumbo_pass.wasm, 11,230 bytes, 9 functions
 ```
 
-Las pruebas (`src/test.rs`) cubren cada función y cada error (también `NotConfigured`, borrando la configuración a mano, porque en la red el constructor siempre configura), el reparto exacto de la comisión con el activo de prueba del SDK (incluido el redondeo, la comisión cero, la comisión entera y el precio más alto), que si la segunda transferencia falla la primera se deshace (con un activo de prueba que se niega a pagarle la comisión a Rumbo: quien organiza no se queda con su parte y no hay pase), el cupo, el doble canje, la lista completa con mil cuentas y la entrada número mil con el presupuesto real, y quién tiene que firmar cada cosa: la compra solo la firma quien compra y cubre las dos transferencias; la entrada y el canje, solo la puerta (la persona no se marca a sí misma, ni con su firma). También que `extend_ttl` deja en 120 días la vida del pase, de la lista y de la instancia sin pedir firma, midiendo lo que le queda a cada entrada después de cien días sin movimiento.
+The tests ([`src/test.rs`](src/test.rs)) cover every function and every error. Among them:
 
-## De GitHub a la red: cómo comprobar el WASM
+- **Money:** the exact split, the rounding, a fee of zero, a fee of 100 percent and the highest price. If the second transfer fails, the first one is undone.
+- **Signatures:** a purchase is signed only by the buyer. A check-in and a redemption, only by the door. People cannot check themselves in, not even with their own signature.
+- **Limits:** capacity, double redemption, a full house of a thousand, and the life of each entry after a hundred days without movement.
 
-La compilación local sirve para desarrollar, no para publicar. Dos compilaciones del mismo código pueden dar hashes distintos. En cada push a `main` que activa [Contracts](../../.github/workflows/contracts.yml), después de las pruebas, GitHub compila con `stellar contract build --locked --meta source_repo=github:nema1502/rumbo`, guarda el artefacto `rumbo-pass` y firma una atestación de procedencia del **archivo `rumbo_pass.wasm`**, no del ZIP. Una PR revisa el formato y el lint, corre las pruebas y compila, pero no guarda ni firma nada. GitHub no tiene las llaves de Stellar ni despliega nada.
+## From GitHub to the network: checking the WASM
 
-Desde el redespliegue posterior al reinicio del 16 de diciembre, `deploy/testnet.json` registra la corrida (`wasmRun`), el commit (`wasmCommit`) y el SHA-256 (`wasmHash`). Los despliegues anteriores no tienen atestación. Para comprobar ambos eventos sin confiar en el ZIP, desde `contracts/rumbo-pass` con `jq`, Stellar CLI 28 y `gh` actualizado y autenticado:
+Each push to `main` that touches the contract runs [Contracts](../../.github/workflows/contracts.yml). After the tests, GitHub compiles the WASM and signs where that build came from (a provenance attestation of `rumbo_pass.wasm`). A pull request goes through format, lint, tests and the same build, but nothing is kept or signed. GitHub has no Stellar keys and deploys nothing.
+
+**The sample contracts on testnet are that signed build.** `deploy/testnet.json` writes down the run ([`52035919111`](https://github.com/nema1502/rumbo/actions/runs/52035919111)), the commit (`e590e21`) and the SHA-256 of the WASM: `26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b`.
+
+To check it without trusting us, read the bytes that are on the network and ask GitHub who built them:
 
 ```bash
-(
-  set -eu
-  repo=nema1502/rumbo
-  datos=deploy/testnet.json
-  commit=$(jq -er .wasmCommit "$datos")
-  hash=$(jq -er .wasmHash "$datos")
-  dir=$(mktemp -d)
-  for evento in paid free; do
-    id=$(jq -er ".events.$evento.contract" "$datos")
-    archivo="$dir/$evento.wasm"
-    stellar contract fetch --network testnet --id "$id" --out-file "$archivo"
-    echo "$hash  $archivo" | sha256sum -c -
-    gh attestation verify "$archivo" -R "$repo" --deny-self-hosted-runners \
-      --signer-workflow "$repo/.github/workflows/contracts.yml" \
-      --source-ref refs/heads/main --source-digest "$commit"
-  done
-)
+stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --out-file onchain.wasm
+sha256sum onchain.wasm
+gh attestation verify onchain.wasm -R nema1502/rumbo --deny-self-hosted-runners \
+  --signer-workflow nema1502/rumbo/.github/workflows/contracts.yml --source-ref refs/heads/main
 ```
 
-Los dos hashes deben coincidir y las dos verificaciones deben pasar. Revisá el código de ese commit y la corrida `https://github.com/nema1502/rumbo/actions/runs/<wasmRun>`. La verificación usa los bytes de la red incluso si el artefacto de GitHub ya caducó. Para otra red, usá su nombre, el ID del contrato y los datos publicados de esa compilación.
+Your own build can give another hash, because the system and the toolchain change it. On Windows, with Rust 1.99.0 and `stellar-cli` 30.0.1, the same source gives `c942ce0e…4fa65`. That is why the signed build is the one to compare with.
 
-## La corrida en la red de prueba
+## The run on testnet
 
-`scripts/demo_testnet.sh` hace todo de punta a punta y deja lo que respondió la red, tal cual, en [`demo/transcripcion.txt`](demo/transcripcion.txt). Los datos públicos del despliegue quedan en [`deploy/testnet.json`](deploy/testnet.json). Nunca imprime una llave secreta.
+The quickest way to see the contract work is `pnpm verify`, from `app/`. It deploys two contracts of your own and drives them through the app ([how to run it](../../README.md#verify-it-yourself)).
 
-Elegí una corrida verde del commit revisado de `main`. Con `gh` autenticado, desde la raíz:
+[`scripts/demo_testnet.sh`](scripts/demo_testnet.sh) does it without the app, only with the Stellar CLI. It takes the signed build of a green run on `main`, checks it before touching Stellar, and deploys a paid and a free event:
 
 ```bash
 cd contracts/rumbo-pass
 gh run list -R nema1502/rumbo -w contracts.yml -b main --event push --status success
-bash scripts/demo_testnet.sh ID_NUMERICO_DE_LA_CORRIDA
+bash scripts/demo_testnet.sh RUN_ID
 ```
 
-El script descarga `rumbo-pass` de esa corrida y verifica la atestación antes de tocar Stellar. Si caducó, repetí la corrida en GitHub; no lo reemplaces por una compilación local. Si Stellar no devuelve el mismo hash, el script se detiene antes de desplegar los eventos. Antes de publicar el JSON y la transcripción, comprobá los dos contratos como se indica arriba. Si el CLI no está en el PATH, definí `STELLAR=/ruta/a/stellar.exe`.
+Then it makes three purchases, two check-ins and a lunch, and tries everything the contract has to refuse: buying twice (#2), checking yourself in (#8), entering twice (#4), redeeming twice (#6), redeeming without entering (#5), a benefit that does not exist (#7), buying in a free event (#10) and registering for free in a paid one (#9). It never prints a secret key. If the CLI is not in the PATH, set `STELLAR=/path/to/stellar`.
 
-Qué hace:
+The last full run is from 26 December 2026, with the signed build and the USDC that Circle issues on testnet. Its output is in [`demo/transcripcion.txt`](demo/transcripcion.txt), and its public data in [`deploy/testnet.json`](deploy/testnet.json):
 
-1. **Las cuentas.** `rb-issuer` emite el USDC de prueba; `rb-organizer` organiza; `rb-treasury` es la cuenta de Rumbo; `rb-gate` es la puerta; `rb-sponsor` paga las comisiones de red; `rb-ana`, `rb-beto`, `rb-caro` y `rb-dani` son las personas. Si no existen, las crea y friendbot las fondea.
-2. **El activo.** Un `USDC` emitido por `rb-issuer`, su contrato (`stellar contract asset deploy`), la línea de confianza de cada cuenta que lo recibe y 100 USDC de prueba para quienes compran.
-3. **El evento pago.** El WASM sube una vez y cada evento se despliega desde su hash. Precio 10 USDC de prueba, comisión del 2,5 por ciento, cupo de 50, dos beneficios. Tres compras con el reparto a la vista (9,75 a quien organiza y 0,25 a Rumbo en cada una), la entrada por la puerta, el canje del almuerzo, y todo lo que la red rechaza: comprar dos veces (#2), marcar la propia entrada sin la puerta (#8), entrar dos veces (#4), canjear dos veces (#6), canjear sin haber entrado (#5) y canjear un beneficio que no existe (#7).
-4. **El evento gratis.** Inscripción y entrada, y lo que la red rechaza: comprar en un evento gratis (#10) e inscribirse gratis en el pago (#9).
-5. **El estado final**, los saldos, la lista de quienes entraron y `extend_ttl` sobre los tres pases, como se haría antes de un evento que abrió la inscripción con meses de anticipación.
-
-Las compras, las inscripciones y las entradas las paga `rb-sponsor` (`--source rb-sponsor`), y la persona o la puerta solo firman su autorización, que el CLI agrega desde la identidad local (`--auto-sign`) porque su nombre aparece en los argumentos. Así ninguna cuenta de persona necesita XLM, que es como lo hace la app: el servidor arma la transacción y la paga, y la cuenta de la persona firma solo su entrada de autorización. Los canjes los manda la propia cuenta de puerta (`--source rb-gate`): en `redeem` la puerta no es un argumento sino parte de la configuración, y el CLI no la asocia solo con una identidad local. La app no tiene ese límite, porque firma la autorización de la puerta con su llave de forma explícita.
-
-La corrida se puede repetir: las cuentas y el activo se reusan y cada vez se despliegan dos contratos nuevos. Por eso los saldos se miran antes y después.
-
-### El despliegue del 3 de noviembre de 2026
-
-| Qué | Dónde |
+| What | Where |
 |---|---|
-| WASM (hash) | `c942ce0e118545a9bbd5aa25ca8a9c7482715124cc7c7a28470dfaf66dd4fa65` |
-| Evento pago | [`CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH`](https://stellar.expert/explorer/testnet/contract/CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH) |
-| Evento gratis | [`CDKAPFK7NM4MCITFNAOTOBRTCFALZVL3MU7V7N3PTY7LURHSMNTMU2E5`](https://stellar.expert/explorer/testnet/contract/CDKAPFK7NM4MCITFNAOTOBRTCFALZVL3MU7V7N3PTY7LURHSMNTMU2E5) |
-| USDC de prueba (emisor) | `GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL` |
-| USDC de prueba (contrato) | `CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ` |
+| Paid event | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
+| Free event | [`CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM`](https://stellar.expert/explorer/testnet/contract/CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM) |
+| USDC, Circle's on testnet | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
-Es el mismo contrato de antes (la entrada la marca solo la puerta, el precio tiene tope y está `extend_ttl`) recompilado con `soroban-sdk` 28: las 43 pruebas pasan igual y el WASM pesa 11,2 KB en vez de 11,9 KB. En la corrida tres compraron, dos entraron por la puerta (Beto quiso marcar su propia entrada y la red lo rechazó con `Error(Contract, #8)`), Ana canjeó su almuerzo y el segundo intento falló con `Error(Contract, #6)`, y `extend_ttl` sobre los cuatro de la corrida devolvió 3 (Dani no tiene pase en el evento pago). Quien organiza subió 29,25 USDC de prueba y Rumbo 0,75 en la corrida; el contrato quedó con 0. Los contratos de las corridas anteriores (`CCO44LIY...` y `CCTZXEYB...`, del 2 de noviembre, con `soroban-sdk` 27) siguen en la red; la app ya no los usa.
+In that run the organizer received 29.25 USDC, Rumbo 0.75, and the contract ended with 0. The buyers got their USDC on the network itself, with the XLM that friendbot gave them.
 
-## Para la app
+## Using it from an app
 
-- Las llaves secretas de `rb-gate`, `rb-sponsor`, `rb-issuer`, `rb-organizer` y `rb-treasury` van en `app/.env.local` como `STELLAR_GATE_SECRET`, `STELLAR_SPONSOR_SECRET`, `STELLAR_ISSUER_SECRET`, `STELLAR_ORGANIZER_SECRET` y `STELLAR_TREASURY_SECRET`. Se sacan con `stellar keys secret <nombre>` y nunca se suben. Lo público está en `deploy/testnet.json`.
-- Cada evento nuevo se despliega desde el hash del WASM con su propia configuración; el contrato no se modifica después.
-- El escáner manda `check_in(attendee, by = gate)` y `redeem(attendee, benefit)` firmados por la cuenta de puerta, con la comisión de red pagada por la cuenta patrocinadora. Si al sincronizar una cola llega un canje antes que la entrada de esa persona, la red responde `NotCheckedIn` (#5): se reintenta después de la entrada.
-- Una cuenta nueva necesita existir en la red y tener la línea de confianza al USDC de prueba antes de comprar; en la corrida lo hace friendbot y `change-trust`, en la app lo hace el servidor al crear la cuenta.
-- La red de prueba se reinicia el 16 de diciembre de 2026 y borra contratos y cuentas: ese día se vuelve a correr `bash scripts/demo_testnet.sh ID_NUMERICO_DE_LA_CORRIDA` y se actualiza `deploy/testnet.json`.
-- Después de cada despliegue nuevo, una base de la app que ya tenía el evento de muestra sigue apuntando a los contratos anteriores hasta correr `pnpm seed -- --refresh` (una base nueva, como la de `pnpm e2e`, toma los nuevos sola).
+- Each new ticket type is deployed from the WASM hash, with its own configuration.
+- The scanner sends `check_in(attendee, by = gate)` and `redeem(attendee, benefit)`, signed by the door account and paid by a sponsor account. If a redemption arrives before that person's check-in, the contract answers `NotCheckedIn`: retry after it.
+- A new account has to exist, and have the trustline of the asset, before it buys.
+- The testnet is reset from time to time, and that deletes contracts and accounts.
 
-## Lo que falta
+## What is missing
 
-- Una sola cuenta de puerta por evento. Varios puestos con llaves distintas pedirían una lista de puertas en la configuración.
-- Sin reembolsos ni cancelación: la plata ya llegó a quien organiza en el momento de comprar.
-- La lista de quienes entraron vive en una sola entrada, por eso el tope de mil. Un evento más grande pediría guardarla por partes.
+- **One door account per contract, which cannot be changed.** Several stations with their own keys would need a list of doors.
+- **Free events are open to anyone who calls the contract.** Someone can take seats with accounts of their own, paying the fee of each one.
+- **No refunds or cancellation.** The organizer has the money from the moment of the purchase.
+- **A thousand people per contract.** A bigger event would have to store the list in parts.
+- **No external audit**, and the build still targets protocol 28 while testnet runs protocol 30 ([#154](https://github.com/nema1502/rumbo/issues/154)).

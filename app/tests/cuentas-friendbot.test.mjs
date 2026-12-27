@@ -1,7 +1,8 @@
 // El fondeo de una cuenta nueva de la red de prueba: friendbot primero, con un tiempo límite propio
 // (STELLAR_FRIENDBOT_TIMEOUT_MS); si friendbot no contesta o falla, la cuenta que paga las comisiones crea
-// la cuenta al principio de la misma transacción clásica que arma setUpOnChain. Sin red: friendbot, el RPC
-// y Horizon son de mentira (se parchean acá, junto con fetch).
+// la cuenta al principio de la misma transacción clásica que arma setUpOnChain. Con el XLM de friendbot, la cuenta
+// compra su saldo inicial de USDC en esa transacción (lo demás de la compra está en comprar-usdc.test.mjs). Sin red:
+// friendbot, el RPC y Horizon son de mentira (se parchean acá, junto con fetch).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Account, Horizon, Keypair, rpc } from "@stellar/stellar-sdk";
@@ -11,10 +12,7 @@ entornoDePrueba();
 
 // Llaves y direcciones de mentira: friendbot apunta a una dirección que no existe (como pide el issue).
 const SPONSOR = Keypair.random();
-const ISSUER = Keypair.random();
 process.env.STELLAR_SPONSOR_SECRET = SPONSOR.secret();
-process.env.STELLAR_ISSUER_SECRET = ISSUER.secret();
-process.env.STELLAR_ASSET_ISSUER = ISSUER.publicKey();
 process.env.RUMBO_DEPLOY_JSON = "/dirección-de-mentira/despliegue.json";
 process.env.STELLAR_FRIENDBOT_URL = "http://friendbot-de-mentira.invalido";
 process.env.STELLAR_FRIENDBOT_TIMEOUT_MS = "150";
@@ -39,7 +37,13 @@ rpc.Server.prototype.getAccount = async function (address) {
   if (todoExiste || address === SPONSOR.publicKey() || conocidas.has(address)) return new Account(address, "100");
   throw new Error(`${address} no existe en la red (de mentira)`);
 };
-const submitOriginal = Horizon.Server.prototype.submitTransaction;
+/** Horizon: cualquier cuenta que se le pregunte tiene los 10.000 XLM de friendbot. */
+Horizon.Server.prototype.loadAccount = async () => ({
+  subentry_count: 0,
+  num_sponsoring: 0,
+  num_sponsored: 0,
+  balances: [{ asset_type: "native", balance: "10000.0000000", selling_liabilities: "0.0000000" }],
+});
 /** Lo que pasa en la red justo antes de que entre la próxima transacción (una sola vez), o null. */
 let antesDeEntrar = null;
 Horizon.Server.prototype.submitTransaction = async function (tx) {
@@ -59,8 +63,13 @@ Horizon.Server.prototype.submitTransaction = async function (tx) {
 };
 
 const fetchOriginal = globalThis.fetch;
-const usarFetch = (stub) => {
-  globalThis.fetch = stub;
+/** Friendbot es el que se le pase; el precio del USDC contesta siempre 0,6 XLM. */
+const usarFetch = (friendbot) => {
+  globalThis.fetch = async (url, init) => {
+    if (!String(url).includes("/paths/strict-receive")) return friendbot(url, init);
+    const amount = Number(new URL(url).searchParams.get("destination_amount"));
+    return { ok: true, json: async () => ({ _embedded: { records: [{ source_asset_type: "native", source_amount: (amount * 0.6).toFixed(7), path: [] }] } }) };
+  };
 };
 /** Un friendbot que no responde nunca, pero que corta cuando le dan tiempo límite. */
 const fetchCallado = (url, init) =>
@@ -94,14 +103,13 @@ test("si friendbot no contesta, la cuenta que paga las comisiones crea la cuenta
 
     assert.equal(mandadas.length - mandadasAntes, 1, "una sola transacción clásica");
     const ops = mandadas.at(-1).operations;
-    assert.deepEqual(ops.map((o) => o.type), ["createAccount", "changeTrust", "payment"], "createAccount va primero");
+    assert.deepEqual(ops.map((o) => o.type), ["createAccount", "changeTrust"], "createAccount va primero; con 2 XLM no tiene con qué comprar USDC, y la patrocinadora no lo paga por las dudas");
     assert.equal(ops[0].destination, cuenta);
     assert.equal(String(ops[0].source), SPONSOR.publicKey(), "la fuente es la cuenta que paga las comisiones");
     assert.equal(Number(ops[0].startingBalance), Number(stellar.NEW_ACCOUNT_XLM));
-    assert.equal(ops[1].line.getIssuer(), ISSUER.publicKey(), "la línea de confianza sigue al USDC de prueba");
+    assert.equal(ops[1].line.getIssuer(), stellar.CIRCLE_TEST_USDC.issuer, "la línea de confianza es al USDC de Circle, sin configurar nada");
     assert.equal(ops[1].source, cuenta);
-    assert.equal(ops[2].source, ISSUER.publicKey(), "y el pago sigue del emisor");
-    assert.equal(mandadas.at(-1).signatures.length, 3, "firma la patrocinadora, la cuenta y el emisor");
+    assert.equal(mandadas.at(-1).signatures.length, 2, "firman la patrocinadora y la cuenta");
   } finally {
     usarFetch(fetchOriginal);
   }
@@ -139,7 +147,7 @@ test("si friendbot entra tarde, justo antes que el respaldo, se manda de nuevo s
     await new DevAccountProvider(repo).getOrCreateForPerson(person.id);
     assert.equal((await repo.getDevAccount(person.id)).funded, true);
     assert.equal(mandadas.length - antes, 1, "la primera se cayó entera y entró una sola");
-    assert.deepEqual(mandadas.at(-1).operations.map((o) => o.type), ["changeTrust", "payment"]);
+    assert.deepEqual(mandadas.at(-1).operations.map((o) => o.type), ["changeTrust"]);
   } finally {
     antesDeEntrar = null;
     usarFetch(fetchOriginal);
@@ -212,8 +220,14 @@ test("si friendbot contesta, nada cambia: la cuenta no se crea otra vez", async 
     const person = await crearPersona("Friendbot contesta");
     const cuenta = await provider.getOrCreateForPerson(person.id);
     const ops = mandadas.at(-1).operations;
-    assert.deepEqual(ops.map((o) => o.type), ["changeTrust", "payment"], "sin createAccount de más");
+    assert.deepEqual(ops.map((o) => o.type), ["changeTrust", "pathPaymentStrictReceive"], "sin createAccount de más");
     assert.equal(ops[0].source, cuenta);
+    assert.deepEqual([ops[1].source, ops[1].destination], [cuenta, cuenta], "la cuenta compra para sí misma, con su XLM");
+    assert.equal(ops[1].sendAsset.isNative(), true);
+    assert.equal(ops[1].destAsset.getIssuer(), stellar.CIRCLE_TEST_USDC.issuer);
+    assert.equal(Number(ops[1].destAmount), 20, "el saldo inicial: dos entradas de muestra");
+    assert.equal(Number(ops[1].sendMax), 12.6, "lo cotizado más un 5 por ciento");
+    assert.equal(mandadas.at(-1).signatures.length, 2, "firman la patrocinadora, que paga la comisión, y la cuenta");
     assert.ok(mandadas.length > antes);
     assert.equal(pedidosFriendbot.length - pedidosAntes, 2, "una para fundWithFriendbot sola y una del proveedor");
   } finally {
@@ -235,7 +249,7 @@ test("si la cuenta ya existe en la red, no se le crea otra y sigue la línea de 
     const person = await crearPersona("Ya existía");
     await provider.getOrCreateForPerson(person.id);
     const ops = mandadas.at(-1).operations;
-    assert.deepEqual(ops.map((o) => o.type), ["changeTrust", "payment"], "la cuenta ya existe: nada que crear");
+    assert.deepEqual(ops.map((o) => o.type), ["changeTrust", "pathPaymentStrictReceive"], "la cuenta ya existe: nada que crear");
     assert.ok(mandadas.length > antes);
   } finally {
     todoExiste = false;

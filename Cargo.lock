@@ -1436,6 +1436,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rumbo-vote"
+version = "0.1.0"
+dependencies = [
+ "soroban-poseidon",
+ "soroban-sdk 28.0.0",
+]
+
+[[package]]
 name = "rustc_version"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1874,6 +1882,15 @@ dependencies = [
  "stellar-xdr 30.0.0",
  "thiserror 1.0.69",
  "wasmparser",
+]
+
+[[package]]
+name = "soroban-poseidon"
+version = "28.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d3c971964bbff3b7f716b251e3cd8caa71ab4fbe33aa8fc845570dcdbe97582"
+dependencies = [
+ "soroban-sdk 28.0.0",
 ]
 
 [[package]]
