@@ -14,7 +14,6 @@ import { EnteredCard } from "./EnteredCard.tsx";
 import { HandedOut } from "./HandedOut.tsx";
 import { withPlacesInUse } from "./places.ts";
 import { liveRows } from "./rows.ts";
-import { agreeing } from "./shown.ts";
 import { SponsorCard } from "./SponsorCard.tsx";
 import { lineFor } from "./tape.ts";
 import { useHole } from "./useHole.ts";
@@ -49,8 +48,7 @@ export function LiveIsland({ event, capacity, island, now, clock, time, headline
   const lang = useLang();
   const { world, served } = now;
   /** Lo que la isla ya mostró: los números de al lado esperan a la persona que los hace subir. */
-  const [seen, setSeen] = useState(world);
-  const shown = agreeing(seen);
+  const [shown, setShown] = useState(world);
   const [selected, setSelected] = useState<PlaceId | null>(null);
   const [places, setPlaces] = useState(() => withPlacesInUse(island.places, world));
   const placesInUse = withPlacesInUse(places, world);
@@ -58,11 +56,7 @@ export function LiveIsland({ event, capacity, island, now, clock, time, headline
 
   const { hole, frame } = useHole();
   const { tape, say } = useTape(headline);
-  const tell = (news: WorldNews) => {
-    // Una moneda que cayó antes de que esa persona termine de cruzar el puente todavía no figura al lado: no se anuncia.
-    if (news.kind === "counted" && news.total > shown.entered) return;
-    say(lineFor(news, { t, lang, served, sponsor: world.sponsor }));
-  };
+  const tell = (news: WorldNews) => say(lineFor(news, { t, lang, served, sponsor: world.sponsor }));
   const hour = hourIn(clock, event.timezone);
   const { sponsor, vote } = shown;
 
@@ -86,7 +80,7 @@ export function LiveIsland({ event, capacity, island, now, clock, time, headline
             label={t("mundo.vivo.isla", { evento: event.name })}
             onPlace={wall ? undefined : (id) => setSelected((before) => (before === id ? null : id))}
             onNews={tell}
-            onShown={setSeen}
+            onShown={setShown}
           />
         </div>
 

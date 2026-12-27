@@ -1,5 +1,5 @@
-// Lo que dice la pantalla en vivo alrededor de la isla: qué línea sale en la cinta y cuánto se queda, cómo se llama cada
-// número, y que los números no se contradigan mientras la gente todavía está cruzando el puente.
+// Lo que dice la pantalla en vivo alrededor de la isla: qué línea sale en la cinta y cuánto se queda, y cómo se llama cada
+// número.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -7,7 +7,6 @@ const { makeT } = await import("../src/i18n/index.ts");
 const { formatDollars } = await import("../src/components/world/live/format.ts");
 const { withPlacesInUse } = await import("../src/components/world/live/places.ts");
 const { MAX_ROWS, liveRows } = await import("../src/components/world/live/rows.ts");
-const { agreeing } = await import("../src/components/world/live/shown.ts");
 const { hear, lineFor, startTape, turn } = await import("../src/components/world/live/tape.ts");
 const { hourIn } = await import("../src/world/clock.ts");
 const { viewFrom, VIEW_QUERY } = await import("../src/lib/pantalla.ts");
@@ -96,16 +95,6 @@ test("una línea por mesa, con el nombre que le puso quien organiza; lo que no t
   ]);
   assert.deepEqual(liveRows(t, [], WORLD), []);
   assert.ok(MAX_ROWS >= 5);
-});
-
-test("los números no se contradicen: ni el auspicio ni el sorteo cuentan a quien todavía no se vio entrar", () => {
-  const early = { ...WORLD, entered: 30, raffle: { eligible: 35, frozen: false, winner: null } };
-  const { sponsor, raffle } = agreeing(early);
-  assert.deepEqual([sponsor.counted, sponsor.paid, sponsor.returned, raffle.eligible], [30, 30, 20, 30]);
-  assert.deepEqual(agreeing(WORLD), WORLD);
-  // Una lista cerrada es la que es, aunque la pantalla se haya abierto recién.
-  const locked = { ...early, raffle: { eligible: 35, frozen: true, winner: null } };
-  assert.equal(agreeing(locked).raffle.eligible, 35);
 });
 
 test("una votación o un canje que se suman con el evento andando aparecen en la isla", () => {

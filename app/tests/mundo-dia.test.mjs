@@ -19,6 +19,7 @@ const { frameDiscs } = await import("../src/world/engine/view/framing.ts");
 const { QualityWatch, QUALITY_LEVELS } = await import("../src/world/engine/view/quality.ts");
 const { skylineOf } = await import("../src/world/engine/themes/skyline.ts");
 const { placePoint } = await import("../src/world/places.ts");
+const { replayOf } = await import("../src/world/replay.ts");
 
 /** Los totales de un momento: cien personas inscriptas y todo en cero, más lo que se diga. */
 const totals = (changes = {}) => ({
@@ -397,4 +398,50 @@ test("un día entero, pedido cada tres segundos: ningún número se adelanta, y 
   run(15);
   assert.equal(crowd.only("inside").length, 80);
   assert.equal(shown().entered, 80);
+});
+
+// ---------- "El día otra vez" ----------
+
+/** Una mañana apurada: 120 personas en media hora, cada una con su moneda enseguida y su polera a los pocos minutos. */
+function busyMorning() {
+  const entered = Array.from({ length: 120 }, (_, i) => i * 15);
+  const [counted, shirts] = [entered.map((at) => at + 3), entered.slice(0, 100).map((at) => at + 20)];
+  const lunch = Array.from({ length: 90 }, (_, i) => 3 * 3600 + i * 20);
+  const benefit = (id, kind, at) => ({ id, name: id, kind, templateKey: id, delivered: at.length, at });
+  return {
+    startedAt: "2026-11-28T13:00:00.000Z",
+    entered, counted, stamps: [], raffled: entered,
+    served: [benefit("lunch", "lunch", lunch), benefit("merch", "merch", shirts)],
+    voteOpened: null, voteClosed: null, raffleLocked: null, raffleDrawn: null, ended: null,
+    final: totals({
+      registered: 150, entered: 120, handed: { food: 90, shirts: 100 }, vote: null,
+      sponsor: { perPerson: 0.5, deposited: 75, paid: 60, returned: 15, counted: 120, closed: false },
+      raffle: { eligible: 120, frozen: false, winner: null },
+    }),
+  };
+}
+
+test("en todo el minuto, ninguna mesa, moneda o lista se adelanta a la puerta, y al final están los totales de verdad", () => {
+  const replay = replayOf(busyMorning());
+  const { day, run, shown, news } = openDay(replay.at(0).world);
+  const inside = new Map([["entered", 0]]);
+  let heard = 0;
+  const check = (second) => {
+    const { entered, handed, sponsor, raffle } = shown();
+    for (const [what, count] of Object.entries({ poleras: handed.shirts, almuerzos: handed.food, monedas: sponsor.counted, sorteo: raffle.eligible })) {
+      assert.ok(count <= entered, `segundo ${second}: ${count} ${what} con ${entered} personas adentro`);
+    }
+    // La cinta dice lo mismo que los números.
+    for (; heard < news.length; heard++) {
+      const { kind, total } = news[heard];
+      if (kind === "entered") inside.set("entered", total);
+      else assert.ok(total <= inside.get("entered"), `segundo ${second}: la cinta dice ${kind} ${total} con ${inside.get("entered")} adentro`);
+    }
+  };
+  for (let second = 0.5; second <= replay.seconds; second += 0.5) {
+    day.receive(replay.at(second).world);
+    run(0.5, () => check(second));
+  }
+  run(20, () => check("final"));
+  assert.deepEqual(shown(), replay.at(replay.seconds).world);
 });
