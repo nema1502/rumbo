@@ -32,15 +32,16 @@ export const privacidad: Record<Lang, PrivacyText> = {
     parts: {
       keeps: [
         "Qué guarda Rumbo",
-        "Tu nombre y tu correo. Si nos lo contás, tu equipo y lo que no comés. Y lo que hacés en el evento: a qué hora entrás, qué retirás y qué stands visitás.",
-        "Si no te anotaste vos, te sumó quien organiza, con su lista.",
+        "Tu nombre, tu correo y tu entrada. Si nos lo contás, tu equipo, lo que no comés y si la comunidad te puede escribir. Y lo que hacés en el evento: a qué hora entrás, qué retirás y qué stands visitás.",
+        "Si no te anotaste vos, te sumó quien organiza, con su lista o en la puerta.",
         "De quien organiza, su cuenta, su nombre y lo que carga de su evento.",
       ],
       seen: [
         "Quién más lo ve",
         "La puerta y las mesas ven también tu equipo y qué credencial tenés. Quien organiza puede abrir cualquier puesto.",
         "El stand al que le digas que sí recibe tu nombre y tu correo. Si te arrepentís salen de su lista, pero no de lo que ya bajó.",
-        "Tu nombre de pila puede salir en la pantalla del evento: se cambia desde tu credencial. Y quien tenga tu certificado puede comprobar que fuiste.",
+        "Tu equipo ve tu nombre de pila. También puede salir en la pantalla del evento, y eso se cambia desde tu credencial.",
+        "Quien tenga tu certificado puede comprobar que fuiste.",
         "Quienes hacemos Rumbo podemos ver todo lo que se guarda.",
       ],
       record: [
@@ -50,12 +51,12 @@ export const privacidad: Record<Lang, PrivacyText> = {
       ],
       partners: [
         "Con quién trabajamos",
-        "Vercel publica la app y ve tu conexión. Supabase guarda los datos. Pollar te deja entrar con Google o con tu correo, y guarda la llave de tu cuenta. Si te anotaste sin entrar, la guarda Rumbo.",
-        "Rumbo anota tu conexión un rato, para frenar a quien abusa. Cuando votás, tu celular también le pregunta a Stellar.",
+        "La app corre en Vercel, que ve tu conexión, y los datos están en Supabase. Pollar te deja entrar con Google o con tu correo, y guarda la llave de tu cuenta. Si te anotaste sin cuenta, la guarda Rumbo.",
+        "Rumbo anota tu conexión un rato, para frenar a quien abusa. Cuando votás, tu celular también le habla a Stellar, que la ve.",
         "No contamos visitas ni mostramos publicidad.",
       ],
       phone: ["Qué queda en tu celular", "Tu idioma, tu sesión y una copia cifrada de tu credencial, para abrirla sin señal."],
-      time: ["Por cuánto tiempo", "Todavía no hay un plazo: nada de esto se borra solo, tampoco al dar de baja una credencial. Falta decidirlo, y también cómo pedir que borremos lo tuyo."],
+      time: ["Por cuánto tiempo", "Todavía no hay un plazo: tus datos no se borran solos, tampoco al dar de baja tu credencial. Falta decidirlo, y también cómo pedir que los borremos."],
     },
     noLimit: "Sin plazo",
     task: "Seguir esa tarea en GitHub",
@@ -74,15 +75,16 @@ export const privacidad: Record<Lang, PrivacyText> = {
     parts: {
       keeps: [
         "What Rumbo keeps",
-        "Your name and your email. If you tell us, your team and what you don't eat. And what you do at the event: when you come in, what you pick up and which booths you visit.",
-        "If you didn't register yourself, the organizer added you from their own list.",
+        "Your name, your email and your ticket. If you tell us, your team, what you don't eat and whether the community can email you. And what you do at the event: when you come in, what you pick up and which booths you visit.",
+        "If you didn't register yourself, the organizer added you, from their own list or at the gate.",
         "From organizers: their account, their name and what they add to their event.",
       ],
       seen: [
         "Who else sees it",
         "The gate and the tables also see your team and which pass you have. The organizer can open any station.",
         "A booth you say yes to gets your name and your email. If you change your mind they leave its list, but not what it already downloaded.",
-        "Your first name can show on the event's screen: change it from your pass. And whoever has your certificate can check that you were there.",
+        "Your team sees your first name. It can also show on the event's screen, and you change that from your pass.",
+        "Whoever has your certificate can check that you were there.",
         "The people who make Rumbo can see everything it keeps.",
       ],
       record: [
@@ -92,12 +94,12 @@ export const privacidad: Record<Lang, PrivacyText> = {
       ],
       partners: [
         "Who we work with",
-        "Vercel runs the app and sees your connection. Supabase keeps the data. Pollar lets you sign in with Google or with your email, and keeps the key to your account. If you registered without signing in, Rumbo keeps it.",
-        "Rumbo writes down your connection for a while, to stop abuse. When you vote, your phone also asks Stellar.",
+        "The app runs on Vercel, which sees your connection, and the data is on Supabase. Pollar lets you sign in with Google or with your email, and keeps the key to your account. If you registered without an account, Rumbo keeps it.",
+        "Rumbo writes down your connection for a while, to stop abuse. When you vote, your phone also talks to Stellar, which sees it too.",
         "We don't count visits or show ads.",
       ],
       phone: ["What stays on your phone", "Your language, your session and an encrypted copy of your pass, to open it without a signal."],
-      time: ["For how long", "There is no limit yet: none of this erases itself, not even when a pass is revoked. We still have to decide it, and also how to ask us to erase yours."],
+      time: ["For how long", "There is no limit yet: your data does not erase itself, not even when your pass is revoked. We still have to decide that, and also how to ask us to erase it."],
     },
     noLimit: "No limit yet",
     task: "Follow that task on GitHub",
