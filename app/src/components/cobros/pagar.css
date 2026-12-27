@@ -1,0 +1,77 @@
+/* La pantalla de quien paga (Pagar.tsx) y su comprobante. Un número que manda, lo que se lleva, y un solo botón. */
+.pagar { display: flex; flex-direction: column; gap: 22px; width: min(480px, 100%); margin-inline: auto; min-height: calc(100dvh - var(--alto-cabecera) - 40px); }
+.pagar-cuenta { flex: 1; display: grid; align-content: start; gap: 6px; }
+.pagar-evento { color: var(--tinta-2); font-weight: 600; }
+.pagar-quien { display: flex; align-items: center; gap: 12px; font-size: 1.75rem; line-height: 1.05; }
+.pagar-quien span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.pagar-monto { --monto: clamp(6rem, 33vw, 10rem); margin: 18px 0 20px -4px; }
+.pagar-monto .monto-moneda { font: 700 1.35rem/1.2 var(--display); letter-spacing: -0.01em; margin-left: 4px; }
+
+/* Lo que se lleva: las mismas pegatinas de la mesa del stand, que caen sobre la cuenta */
+.se-lleva { list-style: none; margin: 0; padding: 8px 4px 0 0; display: flex; flex-wrap: wrap; gap: 14px 12px; }
+.se-lleva .pegatina { flex: 0 1 auto; min-width: 112px; max-width: 170px; min-height: 82px; animation: pega 0.32s calc(120ms + var(--orden) * 80ms) cubic-bezier(0.25, 0.9, 0.3, 1.15) both; }
+.se-lleva .pegatina-precio { font-size: 1.3rem; }
+@keyframes pega { from { opacity: 0; transform: translateY(-46px) rotate(9deg) scale(1.18); } }
+
+/* Abajo, para el pulgar */
+.pagar-pie { position: sticky; bottom: 0; display: grid; gap: 6px; justify-items: center; padding: 12px 0 calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--papel) 82%, transparent); }
+.pagar-nota { color: var(--tinta-2); font-size: 0.98rem; line-height: 1.4; text-align: center; max-width: 40ch; padding-bottom: 6px; text-wrap: balance; }
+.pagar-nota-clara { font-size: 1.1rem; color: var(--tinta); }
+.pagar-problema { color: var(--alerta); }
+.pagar-boton { position: relative; overflow: hidden; isolation: isolate; width: 100%; min-height: 76px; padding: 0 14px; border-radius: 26px; font: 800 clamp(1.1rem, 5.3vw, 1.4rem)/1.1 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pagar-boton:active:not(:disabled) { transform: scale(0.985); }
+.pagar-boton[aria-busy="true"] { background: var(--acento-suave); color: var(--tinta); cursor: default; }
+/* La barra avanza lo que suele tardar un pago y espera antes del final: si llega, es porque llegó */
+.pagar-avance { position: absolute; inset: 0; z-index: -1; background: var(--acento); transform-origin: left; animation: avanza-pago 6.5s cubic-bezier(0.15, 0.6, 0.3, 1) both; }
+.pagar-waiting .pagar-avance { animation-play-state: paused; }
+@keyframes avanza-pago { from { transform: scaleX(0.02); } to { transform: scaleX(0.94); } }
+.pagar-no { border: 0; background: none; cursor: pointer; min-height: 48px; padding: 0 20px; }
+.pagar-no[disabled] { visibility: hidden; }
+.pagar-fin .pagar-cuenta { align-content: center; gap: 14px; }
+.pagar-fin h1 { font-size: clamp(2.4rem, 11vw, 3.6rem); line-height: 1; letter-spacing: -0.04em; }
+.pagar-fin p { color: var(--tinta-2); font-size: 1.15rem; }
+.pagar-espera { height: 14px; border-radius: 99px; background: var(--linea); overflow: hidden; }
+.pagar-espera span { display: block; width: 38%; height: 100%; border-radius: 99px; background: var(--acento); animation: va-y-viene 1.5s ease-in-out infinite alternate; }
+@keyframes va-y-viene { to { transform: translateX(165%); } }
+
+/* El comprobante: la pantalla entera es el verde de la puerta, y el ticket queda en el medio */
+body:has(.recibo) > .cabecera, body:has(.recibo) > .pie { display: none; }
+.recibo { position: fixed; inset: 0; z-index: 20; overflow: hidden auto; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: calc(26px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); background: var(--puerta-listo); color: var(--puerta-papel); }
+.recibo-recien { background: var(--papel); }
+.recibo > .inunda { position: fixed; }
+.recibo-ticket { position: relative; z-index: 1; width: min(420px, 100%); margin-block: auto; }
+/* Abajo queda lugar para el sello: pisa apenas el total, nunca lo tapa */
+.recibo .ticket { display: grid; gap: 4px; padding-bottom: calc(84px + var(--diente)); }
+.recibo h1 { font-size: 2rem; line-height: 1.02; }
+.recibo .se-lleva { margin: 12px 0 18px; }
+.recibo:not(.recibo-recien) .pegatina { animation: none; }
+.recibo-total { border-top: 3px dotted var(--ticket-linea); padding-top: 18px; --monto: clamp(4.4rem, 22vw, 6.6rem); }
+.recibo .sello { left: auto; right: 14px; top: auto; bottom: 26px; width: 204px; transform: rotate(-9deg); }
+.recibo .sello-cae { animation-name: sello-cae-recibo; }
+@keyframes sello-cae-recibo {
+  0% { opacity: 0; transform: translateY(-14%) rotate(-2deg) scale(2.1); }
+  42% { opacity: 1; transform: rotate(-9deg) scale(0.94); }
+  70% { transform: rotate(-9deg) scale(1.02); }
+  100% { opacity: 1; transform: rotate(-9deg) scale(1); }
+}
+.recibo-pie { position: relative; z-index: 1; display: grid; gap: 6px; justify-items: center; width: min(420px, 100%); text-align: center; font-weight: 600; }
+.recibo-credencial { width: 100%; min-height: 68px; border-radius: 24px; background: var(--puerta-papel); color: var(--puerta-listo); font: 800 1.2rem/1.1 var(--display); }
+.recibo-ver { color: var(--puerta-papel); min-height: 52px; }
+.recibo-ver:hover { color: var(--ticket); }
+
+/* La vuelta a la cuenta después de sacar la credencial (VolverAPagar.tsx) */
+.vuelta { position: fixed; z-index: 25; inset: auto 0 0; display: grid; gap: 10px; justify-items: center; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); background: var(--mostrador); color: var(--mostrador-tinta); border-radius: 26px 26px 0 0; animation: sube 0.28s cubic-bezier(0.2, 0.85, 0.3, 1.05); }
+.vuelta p { font: 700 1.2rem/1.2 var(--display); }
+.vuelta .boton { width: min(480px, 100%); min-height: 68px; border-radius: 24px; font: 800 1.25rem/1.1 var(--display); }
+.vuelta-entera { inset: 0; align-content: center; border-radius: 0; }
+.vuelta-entera p { font-size: clamp(2.2rem, 10vw, 3.2rem); line-height: 1; letter-spacing: -0.035em; text-align: center; }
+@keyframes sube { from { transform: translateY(80px); } }
+@media (max-height: 700px) {
+  .pagar-monto { --monto: clamp(4.6rem, 26vw, 8rem); margin: 10px 0 12px -4px; }
+  .pagar-boton { min-height: 66px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .se-lleva .pegatina, .vuelta, .recibo .sello-cae { animation: none; }
+  .pagar-avance { animation: none; transform: scaleX(0.5); }
+  .pagar-espera span { animation: none; width: 60%; }
+}

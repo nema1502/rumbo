@@ -6,10 +6,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "@/components/evento/evento.css";
 import { AlInicio } from "@/components/AlInicio.tsx";
+import { VolverAPagar } from "@/components/cobros/VolverAPagar.tsx";
 import { BotonCopiarEnlace } from "@/components/evento/BotonCopiarEnlace.tsx";
 import { BotonEnlace, Chip, Pantalla, Tarjeta } from "@/components/ui.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
+import { localCopy } from "@/server/evento/copia.ts";
 import { loadCredential } from "@/server/evento/credencial.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import { getMailer } from "@/server/mailer.ts";
@@ -58,6 +60,7 @@ export default async function DonePage({ params, searchParams }: { params: Param
       nota={view.paid ? t("evento.listo.pago", { monto: formatAmount(lang, view.ticketType.priceUsdc) }) : t("evento.credencial.mostra")}
     >
       <AlInicio />
+      <VolverAPagar slug={slug} copia={localCopy(view, lang)} clave={key} directo />
       <Tarjeta>
         <Chip estado="listo">{view.number !== null ? t("evento.credencial.numero", { n: view.number, total: view.total }) : t("evento.credencial.sinNumero")}</Chip>
         <h2>{view.event.name}</h2>

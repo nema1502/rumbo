@@ -2,6 +2,7 @@ User-agent: *
 Disallow: /p
 Disallow: /v
 Disallow: /stand
+Disallow: /pagar
 Disallow: /vivo
 Disallow: /admin
 Disallow: /entrar

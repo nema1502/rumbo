@@ -13,10 +13,12 @@ import { getLang, getT } from "@/i18n/server.ts";
 import { QrRotante } from "@/components/evento/QrRotante.tsx";
 import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
 import { ProbarPuerta } from "@/components/evento/ProbarPuerta.tsx";
+import { VolverAPagar } from "@/components/cobros/VolverAPagar.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
 import { InsigniaLinkedIn } from "@/components/evento/InsigniaLinkedIn.tsx";
 import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
 import { eventAllies } from "@/server/evento/aliados.ts";
+import { localCopy } from "@/server/evento/copia.ts";
 import { passTeamState, type PassTeamState } from "@/server/evento/equipo.ts";
 import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -79,6 +81,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
           </Credencial>
         </VotacionesCredencial>
         {door && <ProbarPuerta door={door} t={t} inscripta />}
+        <VolverAPagar slug={view.event.slug} copia={localCopy(view, lang)} clave={key} />
         {allies && <AliadosEvento grupos={allies} etiqueta={t("evento.aliados.titulo")} />}
         {route && <RutaCredencial passId={view.pass.id} accessKey={key} initial={route} />}
         {team?.allowed && <EquipoCredencial passId={view.pass.id} accessKey={key} initial={team} />}
