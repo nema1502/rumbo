@@ -3,7 +3,8 @@
 //
 // También decide cuándo sube el número que se muestra: cuando la persona llega, o a los seis segundos si se demoró. La
 // pantalla nunca adelanta un número, y nunca lo atrasa más que eso. Acá no hay dibujo: se prueba solo (tests/mundo-dia).
-import { TABLE_IDS, type TableId, type WorldState } from "../../types.ts";
+import { sponsorWith } from "../../totals.ts";
+import { TABLE_IDS, type TableId, type WorldSponsor, type WorldState } from "../../types.ts";
 import type { Random } from "../kit/random.ts";
 import { LanternRelease } from "./lantern-release.ts";
 import { momentsBetween, type Moment } from "./moments.ts";
@@ -168,11 +169,8 @@ export class Ledger {
     }
   }
 
-  private shownSponsor(sponsor: NonNullable<WorldState["sponsor"]>): WorldState["sponsor"] {
-    const counted = this.seen.counted;
-    // Con todo a la vista valen las cifras del servidor, tal cual. En el medio se cuenta por persona.
-    if (counted === sponsor.counted) return sponsor;
-    const paid = sponsor.perPerson * counted;
-    return { ...sponsor, counted, paid, returned: sponsor.deposited - paid };
+  /** Con todo a la vista valen las cifras del servidor, tal cual. En el medio se cuenta por persona. */
+  private shownSponsor(sponsor: WorldSponsor): WorldSponsor {
+    return this.seen.counted === sponsor.counted ? sponsor : sponsorWith(sponsor, this.seen.counted);
   }
 }

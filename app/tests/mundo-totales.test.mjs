@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { newsBetween, placeCounts } = await import("../src/world/totals.ts");
+const { newsBetween, placeCounts, sponsorWith } = await import("../src/world/totals.ts");
 
 const START = {
   registered: 60,
@@ -62,4 +62,12 @@ test("un evento sin auspicio, sin votación y sin sorteo cuenta lo que tiene", (
   const bare = { ...START, sponsor: null, vote: null, raffle: null, handed: {} };
   assert.deepEqual(placeCounts(bare), { gate: 10 });
   assert.deepEqual(newsBetween(bare, { ...bare, entered: 11, stamps: 1 }), [{ kind: "entered", total: 11 }, { kind: "stamp", total: 1 }]);
+});
+
+test("el auspicio con menos gente contada: paga por persona, y lo que ya se adelantó no baja", () => {
+  const sponsor = { perPerson: 0.29, deposited: 58, paid: 29, returned: 29, counted: 100, closed: false };
+  // 0,29 por cien da un poquito menos de 29 en decimales: eso no es un anticipo.
+  assert.deepEqual(sponsorWith(sponsor, 10), { ...sponsor, counted: 10, paid: 0.29 * 10, returned: 58 - 0.29 * 10 });
+  const ahead = { ...sponsor, paid: 40, returned: 18 };
+  assert.deepEqual(sponsorWith(ahead, 10), { ...ahead, counted: 10 });
 });
