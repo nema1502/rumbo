@@ -27,6 +27,7 @@ for (const [lang, titulo, conteos, sinVisitas] of [
     for (const palabra of [titulo, "Vercel", "Supabase", "Pollar", "Stellar", "Solana", sinVisitas, lang === "es" ? "Dejar de compartir" : "Stop sharing"]) {
       assert.ok(html.includes(palabra), palabra);
     }
+    assert.ok(html.includes(lang === "es" ? "Las lecturas repetidas no vuelven a contar" : "Repeat scans do not count again"));
     assert.match(html, /datetime="\d{4}-\d{2}-\d{2}"/i);
     assert.ok(html.includes(lang === "es" ? "ni guarda la fecha de tu última visita" : "or store the date of your last visit"));
     // Recorrer todos los tipos que admite el escáner, no una lista copiada del aviso.
