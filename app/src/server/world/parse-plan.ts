@@ -5,7 +5,7 @@ import { z } from "zod";
 import { EVENT_TEXT_MAX, TEMPLATE_IDS } from "../../lib/plantillas.ts";
 import { BALLOT_TOPICS, BOOTHS_RANGE, CREW_IDS, DINNER_IDS, MEAL_IDS, SHIRTS_FOR, SPONSOR_LIMIT } from "../../world/places.ts";
 import { withCapacity } from "../../world/plan.ts";
-import { LOGO_MAX_BYTES, type SaveError } from "../../world/saving.ts";
+import type { SaveError } from "../../world/saving.ts";
 import { ACCENT_IDS, EMBLEM_IDS, PLACE_IDS, THEME_IDS, type WorldPlan } from "../../world/types.ts";
 import { STOCK_MAX } from "../kit/borrador.ts";
 import { decodeLogo } from "./logo.ts";
@@ -17,8 +17,6 @@ const text = z.string().max(500);
 const someOf = <V extends string>(values: readonly V[]) => z.array(z.enum(values)).refine((chosen) => new Set(chosen).size === chosen.length);
 /** Cuántos hay de algo. Los detalles aceptan más que los botones de la isla, y al guardarla tienen que seguir estando. */
 const stock = z.number().int().min(1).max(STOCK_MAX);
-/** Lo que ocupa el logo escrito en base64, con su encabezado. */
-const LOGO_TEXT_MAX = Math.ceil(LOGO_MAX_BYTES / 3) * 4 + "data:image/jpeg;base64,".length;
 
 const planSchema: z.ZodType<WorldPlan> = z.object({
   template: z.enum(TEMPLATE_IDS),
@@ -40,7 +38,7 @@ const planSchema: z.ZodType<WorldPlan> = z.object({
     vote: z.object({ topic: z.enum(BALLOT_TOPICS) }),
     fountain: z.object({ perPerson: z.number().positive().max(SPONSOR_LIMIT) }),
   }),
-  look: z.object({ theme: z.enum(THEME_IDS), accent: z.enum(ACCENT_IDS), emblem: z.enum(EMBLEM_IDS), logoUrl: z.string().max(LOGO_TEXT_MAX).nullable() }),
+  look: z.object({ theme: z.enum(THEME_IDS), accent: z.enum(ACCENT_IDS), emblem: z.enum(EMBLEM_IDS), logoUrl: z.string().nullable() }),
 });
 
 export type ParsedPlan = { ok: true; plan: WorldPlan; logo: LogoChange } | { ok: false; error: Extract<SaveError, "general" | "venue" | "logo"> };
