@@ -1,7 +1,13 @@
 // Contraste WCAG de los pares sólidos que se publican en docs/marca.md.
+// Y el logo: que sea el que se eligió, y que en todos lados salga del mismo dibujo.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { SITE_ENTRIES } from "../scripts/copiar-sitio.mjs";
+import { IMAGES, TEXTS, staleImage, staleText } from "../scripts/iconos.mjs";
+import { ARO, CREAM, FIRME, INK, REST, TIP_COLOR, draw, poseFor, tilted } from "../src/components/marca/aro.ts";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
 function colores(selector, fuente = css) {
@@ -86,30 +92,81 @@ function archivo(ruta) {
   return readFileSync(new URL(ruta, import.meta.url), "utf8");
 }
 
-test("los íconos de la app y el escáner coinciden con la marca reducida", () => {
-  const marca = archivo("../../site/assets/mark.svg").trim();
-  for (const ruta of ["../src/app/icon.svg", "../public/scan/icono.svg"]) assert.equal(archivo(ruta).trim(), marca, ruta);
+// ---------- El logo ----------
+
+test("el logo es, trazo por trazo, el que se eligió", () => {
+  assert.deepEqual(draw(ARO), {
+    ink: "M48.19 21.91A29 19.14 35 1 1 37.17 14.19L30.96 19.7A20.4 11.64 35 1 0 45.13 29.63ZM24.63 28.14L39.37 38.46L32.37 44.41A18.3 9.54 35 0 1 21.44 36.75ZM17.04 48.59A31.1 21.24 35 0 0 22.74 52.58L12.27 61.48Z",
+    tip: "M24.63 28.14L53.68 2.34L39.37 38.46Z",
+    single: "M48.19 21.91A29 19.14 35 1 1 37.17 14.19L30.96 19.7A20.4 11.64 35 1 0 45.13 29.63ZM24.63 28.14L53.68 2.34L39.37 38.46L32.37 44.41A18.3 9.54 35 0 1 21.44 36.75ZM17.04 48.59A31.1 21.24 35 0 0 22.74 52.58L12.27 61.48Z",
+  });
+  assert.deepEqual(draw(FIRME), {
+    ink: "M51.28 14.69A27.5 27.5 0 1 1 43.83 9.48L37.71 15.34A19.8 19.8 0 1 0 47.86 22.45ZM25.61 29.83L38.39 38.77L22.59 47.73Z",
+    tip: "M25.61 29.83L54.48 2.19L38.39 38.77Z",
+    single: "M51.28 14.69A27.5 27.5 0 1 1 43.83 9.48L37.71 15.34A19.8 19.8 0 1 0 47.86 22.45ZM25.61 29.83L54.48 2.19L38.39 38.77L22.59 47.73Z",
+  });
+  assert.deepEqual([poseFor(16), poseFor(24), poseFor(25), poseFor(512)], [FIRME, FIRME, ARO, ARO]);
 });
 
-// Comparar el dibujo sin el contenedor, normalizando los atributos JSX y la tinta de cada soporte.
-function brujulas(ruta) {
-  const dibujos = archivo(ruta).match(/<circle cx="32" cy="32" r="29"[^>]*>[\s\S]*?<circle cx="32" cy="32" r="4"[^>]*>/g) ?? [];
-  return dibujos.map((svg) => svg.replaceAll("strokeWidth", "stroke-width")
-    .replaceAll("{OG_COLORS.texto}", '"currentColor"').replaceAll("${color}", "currentColor")
-    .replaceAll("${COLOR.acento}", "#E8541E").replaceAll("var(--marca-punta)", "#E8541E")
-    .replace(/>\s+</g, "><").replaceAll(" />", "/>").replaceAll('opacity="0.', 'opacity=".'));
-}
+test("el que baila, quieto, es el logo; y en ninguna vuelta se rompe ni se va de su lugar", () => {
+  const numeros = (trazo) => trazo.match(/-?[\d.]+/g).map(Number);
+  const [logo, reposo] = [draw(ARO), draw(tilted(REST.tilt, REST.turn))];
+  for (const pieza of ["ink", "tip"]) {
+    const [a, b] = [numeros(logo[pieza]), numeros(reposo[pieza])];
+    assert.equal(a.length, b.length, pieza);
+    a.forEach((valor, i) => assert.ok(Math.abs(valor - b[i]) < 0.1, `${pieza}: ${valor} contra ${b[i]}`));
+  }
+  for (let inclinada = 18; inclinada <= 34; inclinada += 2) {
+    for (let vuelta = 0; vuelta < 360; vuelta += 5) {
+      const { ink, tip } = draw(tilted(inclinada, vuelta), 4);
+      assert.match(ink + tip, /^(?:[MLA][-\d. ]+|Z)+$/, `${inclinada} y ${vuelta}`);
+      // De un arco importa dónde termina: lo de antes son sus radios y su giro.
+      const puntos = numeros((ink + tip).replace(/A\S+ \S+ \S+ \d \d /g, "L"));
+      assert.ok(Math.min(...puntos) > -18 && Math.max(...puntos) < 81, `${inclinada} y ${vuelta}: se sale más de un cuarto`);
+    }
+  }
+});
 
-for (const [ruta, cantidad] of [
-  ["../../site/index.html", 2], ["../../site/numeros.html", 1], ["../../site/og.html", 1],
-  ["../src/components/Marca.tsx", 1], ["../src/app/e/[slug]/opengraph-image.tsx", 1],
-  ["../src/server/evento/credencial-svg.ts", 1], ["../scripts/grabar-recorrido.mjs", 1],
-]) {
-  test(`brújula con eje hueco y punta fija: ${ruta}`, () => {
-    const [logo] = brujulas("../../site/assets/logo.svg");
-    assert.deepEqual(brujulas(ruta), Array(cantidad).fill(logo));
-  });
-}
+test("la tinta y la punta que van sueltas son las del tema", () => {
+  assert.deepEqual([INK, CREAM, TIP_COLOR].map((color) => color.toLowerCase()), [dia.tinta, noche.tinta, dia["marca-punta"]]);
+});
+
+test("cada archivo con la marca sale del mismo dibujo", async () => {
+  const alDia = "quedó viejo: corré node scripts/iconos.mjs";
+  for (const ruta of Object.keys(TEXTS)) assert.equal(staleText(ruta), null, `${ruta} ${alDia}`);
+  // Las imágenes se vuelven a dibujar y se comparan píxel por píxel: si una se guardó cortada, o con otro naranja, salta acá.
+  for (const ruta of Object.keys(IMAGES)) assert.equal(await staleImage(ruta), null, `${ruta} ${alDia}`);
+});
+
+test("la brújula de antes no quedó en ningún lado", () => {
+  const vieja = /M32 4 ?L41 32|M32 11 ?L38\.5 32|rumboBrujula|logo-tinta/;
+  const raiz = fileURLToPath(new URL("../../", import.meta.url));
+  // En app/public/ está también la copia de la landing que deja pnpm dev: puede ser de otra rama, y no se versiona.
+  const copia = (ruta) => ruta.startsWith(join("app", "public") + sep) && SITE_ENTRIES.includes(ruta.split(sep)[2]);
+  const quedan = [];
+  for (const carpeta of ["site", "docs", "app/src", "app/public", "app/scripts", "app/informes"]) {
+    for (const archivo of readdirSync(join(raiz, carpeta), { recursive: true, withFileTypes: true })) {
+      const ruta = relative(raiz, join(archivo.parentPath, archivo.name));
+      if (!archivo.isFile() || copia(ruta) || !/\.(?:html|svg|css|js|mjs|ts|tsx|tex|cls|md|webmanifest)$/.test(ruta)) continue;
+      if (vieja.test(readFileSync(join(raiz, ruta), "utf8"))) quedan.push(ruta);
+    }
+  }
+  assert.deepEqual(quedan, [], "la trajo otra rama: en la landing la cambia node scripts/iconos.mjs; en el código, usá components/marca");
+});
+
+test("la espera dice siempre qué se está esperando, y quien pidió menos movimiento no la ve moverse", () => {
+  const pieza = (ruta) => archivo(`../src/components/${ruta}.tsx`).replaceAll("\r\n", "\n");
+  assert.match(pieza("marca/Waiting"), /\n  why: string;\n/, "el motivo no es opcional");
+  assert.match(pieza("marca/DancingMark"), /matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) return paint\(LOGO\);/);
+  // La zona que se anuncia está en la página desde antes de que haya algo que decir: si no, el lector de pantalla no la lee.
+  assert.match(pieza("evento/FormularioInscripcion"), /aria-live="polite" className="cuenta-estado">\s+\{pending \? <Waiting why=/);
+  assert.match(pieza("evento/FormularioConCuenta"), /aria-live="polite" className="cuenta-estado">\s+\{paso \? \(\s+<Waiting why=/);
+  assert.match(pieza("kit/Publicando"), /className="publicando-avance espera-zona" aria-live="polite">\s+\{empezado && /);
+  assert.match(pieza("voto/TarjetaVotacion"), /className="espera-zona" role="status">\s+\{avance && \(\s+<Waiting why=/);
+  assert.match(pieza("evento/EntrarDeMuestra"), /className="espera-zona" role="status">\s+\{esperando && <Waiting why=/);
+  // aria-busy alrededor le pide al lector que se calle justo mientras se espera.
+  for (const ruta of ["voto/TarjetaVotacion", "evento/EntrarDeMuestra"]) assert.doesNotMatch(pieza(ruta), /aria-busy/, ruta);
+});
 
 test("las pantallas usan colores de la paleta compartida", () => {
   for (const ruta of ["app/admin/panel", "app/scan/scan", "components/kit/kit", "components/vivo/vivo", "components/evento/evento", "components/stands/stands"]) {
