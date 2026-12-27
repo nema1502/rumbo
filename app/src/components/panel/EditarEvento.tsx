@@ -40,7 +40,7 @@ export function EditarEvento({ state, refetch }: { state: PanelState; refetch: (
       const res = await fetch(`/api/admin/${slug}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, version: edit.version, confirmExpiry: expiry }),
+        body: JSON.stringify({ ...fields, listOnly: fields.listOnly === "on", version: edit.version, confirmExpiry: expiry }),
       });
       const result = await res.json();
       if (res.ok) {
@@ -80,6 +80,11 @@ export function EditarEvento({ state, refetch }: { state: PanelState; refetch: (
           <Campo id="editar-ciudad" name="place" etiqueta={t("kit.datos.ciudad")} defaultValue={edit.place} required maxLength={80} disabled={busy} />
           <Campo id="editar-lugar" name="venue" etiqueta={t("kit.datos.lugar")} defaultValue={edit.venue} maxLength={80} disabled={busy} />
         </div>
+        <label>
+          <input type="checkbox" name="listOnly" defaultChecked={edit.listOnly} disabled={busy} /> {t("panel.editar.porLista")}
+        </label>
+        <p className="chico">{t("panel.editar.porListaAyuda")}</p>
+        {state.listOnlyByEnv && <Aviso>{t("panel.editar.porListaServidor")}</Aviso>}
         {error && <Aviso tono="alerta">{t(error)}</Aviso>}
         {expiry !== undefined && (
           <Aviso tono="alerta">

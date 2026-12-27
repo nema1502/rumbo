@@ -6,16 +6,16 @@ import type { EventRecord, Repo } from "./repo.ts";
 
 /** Lo que vio quien abrió el formulario, sin los datos del contrato ni los de la cuenta. */
 export function eventEditForm(event: EventRecord) {
-  const { name, description, startsAt, endsAt, timezone, place, venue } = event;
-  const version = createHash("sha256").update(JSON.stringify([name, description, startsAt, endsAt, timezone, place, venue])).digest("hex");
+  const { name, description, startsAt, endsAt, timezone, place, venue, listOnly } = event;
+  const version = createHash("sha256").update(JSON.stringify([name, description, startsAt, endsAt, timezone, place, venue, listOnly])).digest("hex");
   return {
-    name, description, place, venue: venue ?? "", version,
+    name, description, place, venue: venue ?? "", listOnly, version,
     startsAtLocal: Number.isFinite(Date.parse(startsAt)) ? isoToLocal(startsAt, timezone) : "",
     endsAtLocal: endsAt && Number.isFinite(Date.parse(endsAt)) ? isoToLocal(endsAt, timezone) : "",
   };
 }
 
-type Edit = ReturnType<typeof eventEditForm> & { confirmExpiry?: number };
+type Edit = Omit<ReturnType<typeof eventEditForm>, "listOnly"> & { listOnly?: boolean; confirmExpiry?: number };
 
 /** Con el turno del evento tomado: se valida todo antes del único UPDATE. */
 export async function editEvent(repo: Repo, event: EventRecord, input: Edit) {
@@ -36,6 +36,7 @@ export async function editEvent(repo: Repo, event: EventRecord, input: Edit) {
     if (expiresAt !== stationCodesExpireAt(event) && input.confirmExpiry !== expiresAt) return { error: "expiry", expiresAt };
     await repo.updateEvent(event.id, {
       name: basics.name,
+      listOnly: input.listOnly,
       description: input.description,
       startsAt,
       endsAt,

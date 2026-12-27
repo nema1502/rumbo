@@ -15,6 +15,7 @@ type Context = { params: Promise<{ slug: string }> };
 
 const editSchema = z.object({
   version: z.string(),
+  listOnly: z.boolean().optional(),
   name: z.string(),
   description: z.string().max(2000),
   startsAtLocal: z.string(),

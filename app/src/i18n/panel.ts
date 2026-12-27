@@ -6,6 +6,9 @@ export const panel = {
   es: {
     "panel.titulo": "Panel de quien organiza",
     "panel.editar": "Editar el evento",
+    "panel.editar.porLista": "Solo por lista",
+    "panel.editar.porListaAyuda": "El evento no sale en el inicio y nadie se inscribe por su cuenta. Podés importar la lista o agregar personas en la puerta.",
+    "panel.editar.porListaServidor": "El servidor también exige lista. Aunque desmarques la casilla, la inscripción pública seguirá cerrada hasta que quiten el evento de la configuración del servidor.",
     "panel.editar.descripcion": "Descripción",
     "panel.editar.errorDescripcion": "La descripción es muy larga. Usá hasta 2000 caracteres.",
     "panel.editar.zona": "Horarios en la zona del evento: {zona}.",
@@ -348,6 +351,9 @@ export const panel = {
   en: {
     "panel.titulo": "Organizer panel",
     "panel.editar": "Edit the event",
+    "panel.editar.porLista": "List only",
+    "panel.editar.porListaAyuda": "The event stays off the home page and nobody can sign up on their own. You can import the list or add people at the door.",
+    "panel.editar.porListaServidor": "The server also requires a list. Even if you uncheck this box, public registration will stay closed until the event is removed from the server settings.",
     "panel.editar.descripcion": "Description",
     "panel.editar.errorDescripcion": "The description is too long. Use up to 2000 characters.",
     "panel.editar.zona": "Times are in the event’s time zone: {zona}.",

@@ -38,7 +38,7 @@ import {
 } from "./repo.ts";
 import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
 import { settleInterrupted } from "./evento/emitir.ts";
-import { isListOnly } from "./evento/por-lista.ts";
+import { isListOnly, listOnlyByEnv } from "./evento/por-lista.ts";
 import { pollarRejected } from "./kit/publicar.ts";
 import { getEventGate, listGatePasses } from "./presencia/tablas.ts";
 import { getGate, isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
@@ -399,8 +399,9 @@ export interface PanelState {
   /** Los códigos de puesto para los voluntarios: la puerta y una mesa por beneficio. */
   stations: PanelStation[];
   lastChainSync: ChainSyncSummary | null;
-  /** El evento entra solo por lista (RUMBO_LIST_ONLY_EVENTS): nadie se inscribe por su cuenta, y el panel lo dice. */
+  /** Estado efectivo, a diferencia de edit.listOnly (la casilla guardada). */
   listOnly: boolean;
+  listOnlyByEnv: boolean;
   /** Los canjes que cuentan como dinámicas: los que sumó quien organiza, los que no vienen de la plantilla. */
   dynamics: PanelDynamic[];
   /** Los equipos de la hackatón, de más dinámicas canjeadas a menos. */
@@ -658,6 +659,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     stations,
     lastChainSync: await getLastChainSync(event.id),
     listOnly: isListOnly(event),
+    listOnlyByEnv: listOnlyByEnv(event),
     dynamics,
     teams,
     raffle,
