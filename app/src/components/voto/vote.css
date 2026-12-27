@@ -1,0 +1,155 @@
+/* La votación en la credencial: atardece, se toca una bandera, y el voto se dobla, se enciende y sube. Los movimientos salen de
+   motion.css; con movimiento reducido cada cosa aparece en su lugar, entera. */
+
+/* Va más abajo que la credencial: hasta que se la mira, el navegador no la dibuja, y la llegada no comparte el celular con ella. */
+.vote { position: relative; container-type: inline-size; content-visibility: auto; contain-intrinsic-size: auto 100vw auto 100dvh; }
+.vote .scene-stage { padding-top: 78px; }
+.vote .why .pop-body { max-height: 78dvh; overflow-y: auto; white-space: normal; }
+
+/* El atardecer, en aros alrededor de la isla. Va encima del cielo de noche: cuando el voto sube, se va y quedan las estrellas. */
+.vote-dusk {
+  position: absolute; inset: 0; z-index: -2;
+  background: radial-gradient(circle at 50% 82%, #ffd79a 0 30vmin, #ffb871 30.2vmin 48vmin, #f68f62 48.2vmin 70vmin, #cf5d6b 70.2vmin 96vmin, #80407c 96.2vmin 128vmin, #43306e 128.2vmin 166vmin, #231f4c 166.2vmin);
+}
+.vote[data-view="up"] .vote-dusk { opacity: 0; }
+
+.vote-title { min-height: 0; line-height: 0.95; letter-spacing: -0.04em; text-wrap: balance; }
+
+/* ---------- Las banderas ---------- */
+
+.vote-flags { flex: 1; display: grid; align-content: center; gap: 16px; min-width: 0; margin: 0; padding: 20px 0 14px; border: 0; }
+.vote-flag { position: relative; display: block; min-height: 92px; padding-left: 13px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* El mástil, con su bola dorada */
+.vote-flag::before { content: ""; position: absolute; left: 0; top: 0; bottom: -10px; width: 7px; border-radius: 4px; background: #8f5b3a; }
+.vote-flag::after { content: ""; position: absolute; left: -4px; top: -11px; width: 15px; height: 15px; border-radius: 50%; background: #f5c451; }
+.vote-flag input { position: absolute; opacity: 0; width: 100%; height: 100%; inset: 0; margin: 0; cursor: pointer; }
+.vote-cloth {
+  display: flex; align-items: center; width: 88%; min-height: 92px; padding: 10px 44px 10px 18px; transform-origin: 0 50%;
+  background: linear-gradient(90deg, transparent 58%, color-mix(in srgb, var(--event-dark) 55%, transparent) 58% 74%, transparent 74%), var(--event); color: var(--on-event);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 50%, 100% 100%, 0 100%); font: 800 2rem/0.94 var(--display); letter-spacing: -0.035em; overflow-wrap: anywhere;
+}
+.vote-flags[data-many] .vote-flag, .vote-flags[data-many] .vote-cloth { min-height: 62px; }
+.vote-flags[data-many] { gap: 12px; }
+/* La elegida se adelanta y las demás esperan atrás */
+.vote-flag:has(:checked) .vote-cloth { transform: scale(1.1); }
+.vote-flags[data-chosen] .vote-flag:not(:has(:checked)) .vote-cloth { transform: scale(0.86); opacity: 0.6; }
+.vote-flag:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 5px; border-radius: 4px; }
+/* Con treinta equipos las banderas siguen al deslizar, y el botón queda a mano */
+.vote .scene-action { position: sticky; bottom: env(safe-area-inset-bottom); }
+/* Sin elegir, el botón está y se ve que falta algo */
+.vote .vote-not-yet { background: color-mix(in srgb, var(--papel) 72%, transparent); color: var(--tinta); }
+.vote:has([data-many]) .vote-not-yet { background: var(--papel); }
+
+/* ---------- La lista, la espera y las frases ---------- */
+
+.vote-names { display: grid; gap: 6px; margin: 26px 0 0; padding: 0; list-style: none; font: 800 1.7rem/1.05 var(--display); letter-spacing: -0.03em; }
+.vote-line { margin-top: 26px; font: 700 1.35rem/1.25 var(--texto); }
+.vote-line small { display: block; margin-top: 8px; font-size: 1rem; font-weight: 600; }
+.vote-account { margin-top: 22px; padding: 20px; border-radius: 28px; background: var(--tarjeta); }
+.vote-account-steps { display: grid; gap: 12px; }
+.vote-account .boton { width: 100%; }
+.vote-big { margin-top: 34px; }
+.vote-clock { display: grid; justify-items: start; margin-top: 34px; }
+.vote-clock p { font: 800 1.6rem/1 var(--display); letter-spacing: -0.025em; }
+.vote-clock b { margin: 10px 0 22px -0.03em; font: 800 min(10.5rem, 46cqw)/0.8 var(--display); letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+/* Lo que falló: una frase corta arriba del botón. Entera, está en el "?" */
+.vote-problem { display: flex; align-items: center; gap: 12px; margin-top: auto; padding: 14px 20px; border-radius: 24px; background: var(--papel); font: 800 1.35rem/1.1 var(--display); letter-spacing: -0.02em; }
+
+/* ---------- El farol ---------- */
+
+.vote-sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+/* --sky: cuánto cielo tienen, para que ninguno quede atrás de las palabras */
+.vote { --sky: 0.86; }
+.vote-far { position: absolute; left: calc(var(--from, 0%) + var(--x) * var(--across, 1%)); top: calc(var(--y) * var(--sky) * 1dvh); width: calc(46px * var(--far)); translate: -50% -50%; opacity: 0; }
+.vote:is([data-view="lantern"], [data-view="retry"]) .vote-far { opacity: 0.75; }
+.vote[data-view="up"] .vote-far { opacity: 1; }
+.lantern, .vote-far svg { overflow: visible; }
+.lantern-halo { fill: #ffd874; opacity: 0.16; }
+.lantern-paper { fill: #f0a04b; }
+.lantern-warm { fill: #ffc766; }
+.lantern-core { fill: #fff3d2; }
+.lantern-ribs { fill: none; stroke: #b96a24; stroke-width: 2.4; opacity: 0.5; }
+.lantern-rim { fill: #8f5b3a; }
+.lantern-flame { fill: #fff3d2; }
+/* Se enciende por partes: primero la llama, después la luz de adentro, el papel, y al final el halo */
+.lantern[data-lit] :is(.lantern-paper, .lantern-warm, .lantern-core, .lantern-flame, .lantern-halo) { transition: opacity 700ms linear, fill 700ms linear; }
+.lantern[data-lit="0"] .lantern-paper, .lantern[data-lit="1"] .lantern-paper { fill: #cdb48b; }
+.lantern[data-lit="2"] .lantern-paper { fill: #deaa67; }
+.lantern[data-lit="0"] :is(.lantern-flame, .lantern-core, .lantern-warm), .lantern[data-lit="1"] :is(.lantern-core, .lantern-warm), .lantern[data-lit="2"] .lantern-warm { opacity: 0; }
+.lantern[data-lit="1"] .lantern-core { opacity: 0.35; }
+.lantern:is([data-lit="0"], [data-lit="1"], [data-lit="2"]) .lantern-halo { opacity: 0; }
+.lantern[data-lit="3"] .lantern-halo { opacity: 0.1; }
+.lantern[data-lit="4"] .lantern-halo { opacity: 0.24; }
+
+/* El de esta persona: nace en el medio de la pantalla y, ya contado, va a su sitio entre los otros, del mismo tamaño. */
+.vote-own { --size: min(250px, 58cqw); --landed: 0.305; position: absolute; left: 50%; top: 42dvh; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); perspective: 900px; }
+.vote-own .lantern { width: 100%; height: 100%; }
+.vote-own[data-up] { transform: translate(calc((var(--x) - 50) * 1cqw), calc((var(--y) * var(--sky) - 42) * 1dvh)) scale(calc(var(--landed) * var(--far))); }
+/* Y al llegar es igual a los otros: sin llama, sin costuras y con el mismo brillo. Cuál es cuál ya no se sabe. */
+.vote-own[data-up] .lantern :is(.lantern-flame, .lantern-ribs, .lantern-rim, .lantern-warm, .lantern-halo :first-child) { opacity: 0; }
+.vote-own[data-up] .lantern .lantern-halo { opacity: 0.16; }
+
+/* La papeleta: el color y el nombre de la bandera, en dos mitades */
+.vote-paper { position: absolute; left: -4%; right: -4%; top: 20%; height: 60%; transform-style: preserve-3d; opacity: 0; }
+.vote-paper > span { position: absolute; left: 0; right: 0; height: 50%; }
+.vote-paper-top { top: 0; transform-origin: 50% 100%; transform-style: preserve-3d; }
+.vote-paper-low { bottom: 0; border-radius: 0 0 12px 12px; }
+.vote-paper-front, .vote-paper-back { position: absolute; inset: 0; border-radius: 12px 12px 0 0; backface-visibility: hidden; }
+.vote-paper-front, .vote-paper-low { overflow: hidden; background: var(--event); color: var(--on-event); }
+/* El revés de la hoja: papel en blanco */
+.vote-paper-back { background: #fbf6ec; transform: rotateX(180deg); }
+.vote-paper b { position: absolute; left: 8%; right: 8%; top: 0; height: 200%; display: grid; place-content: center; text-align: center; font: 800 1.9rem/0.95 var(--display); letter-spacing: -0.035em; }
+.vote-paper-low b { top: -100%; }
+
+.vote[data-view="lantern"] .vote-line { margin: calc(42dvh + min(140px, 33cqw) - 40px) 0 0; color: #0f1c2e; text-align: center; }
+.vote-up { margin-top: auto; padding-bottom: min(210px, 17dvh); font: 800 1.9rem/1.02 var(--display); letter-spacing: -0.03em; text-wrap: balance; }
+.vote-up strong { display: block; margin-bottom: 8px; font-size: min(6rem, 21cqw); line-height: 0.86; letter-spacing: -0.05em; }
+/* No hay nada que tocar: una frase, donde iría la pregunta */
+.vote-notice { font: 800 min(4.4rem, 15vw)/0.92 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
+
+/* El identificador para comparar con otro celular: plegado, porque casi nadie lo va a necesitar */
+.voto-misma summary { padding: 10px 0; color: var(--acento-texto); font-weight: 700; cursor: pointer; }
+.voto-misma p { margin: 0 0 8px; }
+.voto-misma code { display: block; padding: 10px 12px; border-radius: 12px; background: var(--papel); color: var(--tinta); font: 0.9rem ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+
+/* ---------- Se mueve lo que pasa ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .vote-dusk { transition: opacity 2600ms ease-in-out; }
+  .vote-far { transition: opacity 900ms linear calc(var(--turn) * 40ms); }
+  .vote-cloth { transition: transform var(--t-llega) var(--c-aguja), opacity 200ms linear; animation: vote-unfurl 620ms var(--c-asiento) calc(var(--turn) * 90ms) backwards; }
+  .vote-cloth[data-nudge] { animation: vote-wave 620ms var(--c-asiento) calc(var(--turn) * 70ms); }
+
+  /* Llega la papeleta, se dobla al medio, gira de canto, y del otro lado ya es un farol */
+  .vote-paper { animation: vote-paper 1500ms linear both; }
+  .vote-paper-top { animation: vote-fold 420ms var(--c-cruza) 520ms both; }
+  .vote-own .lantern { animation: vote-born 620ms var(--c-aguja) 1240ms backwards; }
+  /* Mientras espera respira: la llama no está quieta */
+  .vote-own:not([data-up]) .lantern-flame { transform-origin: 0 88px; animation: vote-flame 900ms ease-in-out infinite alternate; }
+  .vote-own[data-up] { transition: transform 3400ms cubic-bezier(0.5, 0, 0.16, 1); }
+  .vote-own[data-up] .lantern * { transition: opacity 900ms linear 2300ms; }
+  .vote-own[data-up] .vote-own-sways { animation: vote-sway 3400ms ease-in-out; }
+  /* Las palabras llegan con la noche */
+  .vote[data-view="up"] .vote-up { animation: vote-told 700ms var(--c-viaja) 1500ms backwards; }
+}
+@keyframes vote-unfurl { from { transform: scaleX(0.06); } }
+@keyframes vote-wave { 30% { transform: rotate(-2.4deg) scaleX(1.05); } 65% { transform: rotate(1.4deg) scaleX(0.98); } }
+@keyframes vote-paper {
+  0% { opacity: 1; transform: scale(1.16); animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+  26%, 62% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+  82.9% { opacity: 1; transform: translateY(-14%) scale(0.72) rotateY(90deg); }
+  83%, 100% { opacity: 0; transform: translateY(-14%) scale(0.72) rotateY(90deg); }
+}
+@keyframes vote-fold { to { transform: rotateX(-180deg); } }
+@keyframes vote-born { from { opacity: 0; transform: scale(0.72) rotateY(-90deg); } 8% { opacity: 1; } }
+@keyframes vote-flame { from { transform: scale(0.86, 0.82); } to { transform: scale(1.05, 1.12); } }
+@keyframes vote-told { from { opacity: 0; transform: translateY(16px); } }
+@keyframes vote-sway { 30% { transform: rotate(5deg); } 62% { transform: rotate(-4deg); } }
+
+@media (min-width: 432px) { .vote-own { --landed: 0.276; } }
+@media (min-width: 900px) {
+  /* A lo ancho el cielo es más bajo: los aros se juntan, para que arriba siga siendo de noche y la pregunta se lea */
+  .vote-dusk { background: radial-gradient(circle at 50% 94%, #ffd79a 0 28vmin, #ffb871 28.2vmin 41vmin, #f68f62 41.2vmin 55vmin, #cf5d6b 55.2vmin 72vmin, #80407c 72.2vmin 94vmin, #43306e 94.2vmin 126vmin, #231f4c 126.2vmin); }
+  .vote-up { padding-bottom: 250px; text-align: center; }
+  .vote-flags { gap: 20px; }
+}

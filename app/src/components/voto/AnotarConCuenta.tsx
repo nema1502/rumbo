@@ -44,7 +44,7 @@ export function AnotarConCuenta({ pollarKey, anotando, anotarme }: Props) {
 
   if (confirmacion) {
     return (
-      <div className="voto-accion" role="group" aria-label={t("evento.cuenta.confirmacion.titulo")}>
+      <div className="vote-account-steps" role="group" aria-label={t("evento.cuenta.confirmacion.titulo")}>
         <p>{t("voto.cuenta.permiso")}</p>
         <Boton grande onClick={confirmacion.confirmar} autoFocus>
           {t("evento.cuenta.confirmacion.aceptar")}
@@ -57,11 +57,11 @@ export function AnotarConCuenta({ pollarKey, anotando, anotarme }: Props) {
   }
 
   return (
-    <div className="voto-accion">
+    <div className="vote-account-steps">
       {wallet ? (
         <>
           <Boton grande onClick={() => void seguir()} disabled={ocupado || anotando}>
-            {ocupado || anotando ? t("voto.tarjeta.anotando") : t("voto.cuenta.seguir")}
+            {ocupado || anotando ? t("voto.tarjeta.avance.enrolling") : t("voto.cuenta.seguir")}
           </Boton>
           <button type="button" className="enlace" disabled={ocupado} onClick={() => (ingreso.reiniciar(), void client?.logout().catch(() => undefined))}>
             {t("evento.cuenta.salir")}

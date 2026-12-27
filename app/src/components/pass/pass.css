@@ -1,11 +1,11 @@
 /* La escena de la credencial (PassScene.tsx). Hay dos posturas y una transición entre ellas: con el QR arriba, adentro de la
    brújula, y con el QR abajo, que es el puente. Lo que cambia de postura se mueve con transform y nada más.
 
-   Las medidas son las de un celular de 390 por 844, donde la escena mide 818 de alto, sin contar la hoja que asoma al pie (--foot).
-   En otro alto, lo de arriba queda arriba y lo de abajo queda abajo: --off es la diferencia. */
+   Las medidas son las de un celular de 390 por 844, donde la escena mide 818 de alto, sin contar las esquinas de la hoja que asoma
+   al pie (--foot, scene.css). En otro alto, lo de arriba queda arriba y lo de abajo queda abajo: --off es la diferencia. */
 .pass {
-  --h: 100dvh;
-  --foot: 0px;
+  --h: calc(100dvh - 26px);
+  --foot: 34px;
   --off: calc(var(--h) - 818px);
   /* Los colores de la isla que se usan acá (world/flat/palette.ts) */
   --wood: #c98e5c;
@@ -26,8 +26,7 @@
   /* Algo pesado que se suelta: cada vez más rápido, golpea y rebota apenas */
   --c-cae: linear(0, 0.012 10%, 0.06 24%, 0.16 38%, 0.33 52%, 0.57 66%, 0.86 80%, 1 87%, 0.975 91%, 1 95.5%, 0.994 98%, 1);
 }
-/* Con la hoja justo después, asoman sus esquinas (scene.css) */
-.pass:has(+ .scene-more) { --h: calc(100dvh - 26px); --foot: 34px; }
+.pass:focus-visible { outline: none; }
 .pass .scene { --isle: min(138vw, 64svh); min-height: calc(max(var(--h), 600px) + var(--foot)); padding-bottom: var(--foot); }
 
 /* ---------- La brújula y la tarjeta del QR ---------- */
@@ -150,7 +149,7 @@
 /* ---------- Cómo se mueve ---------- */
 
 /* El amanecer se toma su tiempo: arranca despacio en el centro de la brújula y termina de golpe */
-[data-viaja="ola"]:has(.pass)::view-transition-new(root) { animation: amanece 880ms cubic-bezier(0.5, 0.05, 0.25, 1) both; }
+[data-viaja="ola"]:has(.pass[data-phase="dawn"])::view-transition-new(root) { animation: amanece 880ms cubic-bezier(0.5, 0.05, 0.25, 1) both; }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Lo que se va a mover ya está pintado aparte: así el puente no espera a que se pinte la isla */

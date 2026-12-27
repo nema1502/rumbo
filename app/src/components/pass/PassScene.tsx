@@ -128,7 +128,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   );
 
   return (
-    <div ref={scene} id="guia" className="pass" data-phase={phase} data-landed={hasLanded || undefined} data-qr={isUp ? "up" : "down"} data-glowing={isGlowing || undefined}>
+    <div ref={scene} id="guia" tabIndex={-1} className="pass" data-phase={phase} data-landed={hasLanded || undefined} data-qr={isUp ? "up" : "down"} data-glowing={isGlowing || undefined}>
       <Scene
         tone={isNight ? "night" : "dawn"}
         look={look}

@@ -1,16 +1,17 @@
 "use client";
-// Las tarjetas de votación de una credencial abierta, al día solas: quien ya la tiene en el celular cuando el anfitrión
-// dice "ya pueden votar" ve aparecer la votación sin recargar. Si ya entró y le falta votar, además lo dice un enlace
-// arriba de todo, porque la tarjeta queda abajo del QR. Las cerradas se quedan, con el camino al resultado. Y si se
-// anotó en una y el servidor deja de nombrarla, sigue ahí: que desaparezca sería perder el voto sin enterarse.
+// Las votaciones de una credencial abierta, al día solas: quien ya la tiene en el celular cuando el anfitrión dice "ya
+// pueden votar" las ve aparecer sin recargar, cada una en su escena, abajo de la credencial. Si le falta votar en una, el botón de
+// la credencial lo sabe por card-news.ts. Las cerradas se quedan, con el camino al resultado. Y si se anotó en una y el servidor
+// deja de nombrarla, sigue ahí: que desaparezca sería perder el voto sin enterarse.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useEstadoCredencial } from "@/components/evento/CredencialAlDia.tsx";
 import { useTellPath } from "@/components/world/path/card-news.ts";
 import { voteOf } from "@/components/world/path/from-cards.ts";
 import type { VoteNow } from "@/components/world/path/stops.ts";
-import { useT } from "@/i18n/client.tsx";
+import type { EventCoverData } from "@/components/world/cover/event-island.ts";
 import { readLocalVote, waitingBallots } from "@/lib/voto/secretos.ts";
 import { TarjetaVotacion } from "./TarjetaVotacion.tsx";
-import "./voto.css";
+import "./vote.css";
 
 const REFRESCO_MS = 30_000;
 
@@ -26,16 +27,18 @@ interface Props {
   accessKey: string;
   checkedIn: boolean;
   pollarKey: string | null;
+  /** El mundo del evento. Undefined si no se pudo leer, o si la votación se abrió con la credencial ya en pantalla. */
+  island?: EventCoverData;
   muestra?: true;
   children: ReactNode;
 }
 
-export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarKey, muestra, children }: Props) {
-  const t = useT();
+export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarKey, island, muestra, children }: Props) {
   const [estado, setEstado] = useState({ checkedIn, ballots: initial });
+  /** La credencial suele enterarse primero de que la puerta la leyó: el botón de votar y la votación aparecen juntos. */
+  const { checkedIn: yaEsDeDia } = useEstadoCredencial();
   /** En las que ya no hay nada que hacer desde acá: votó recién, o se anotó desde otro navegador. */
   const [resueltas, setResueltas] = useState<string[]>([]);
-  const [pendiente, setPendiente] = useState<string | null>(null);
 
   const traer = useCallback(async () => {
     if (document.hidden) return;
@@ -63,8 +66,6 @@ export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarK
   useEffect(() => {
     // Se suman y no se sacan: la que acaba de votar también se queda a la vista.
     setAnotadas((antes) => [...antes, ...sinVotar(passId).filter((a) => !antes.some((b) => b.id === a.id))]);
-    const falta = estado.checkedIn ? estado.ballots.find((b) => b.status === "open" && !resueltas.includes(b.id) && !yaVoto(b.id, passId)) : undefined;
-    setPendiente(falta?.id ?? null);
     setParaElCamino(voteOf(estado.ballots, { hasVoted: (id) => yaVoto(id, passId), isSettled: (id) => resueltas.includes(id) }));
   }, [estado, resueltas, passId]);
   useTellPath("vote", paraElCamino);
@@ -73,14 +74,21 @@ export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarK
   const enOrden = [...estado.ballots.filter((b) => b.status === "open"), ...calladas, ...estado.ballots.filter((b) => b.status === "closed")];
   return (
     <>
-      {pendiente && (
-        <a className="voto-aviso" href={`#voto-${pendiente}`}>
-          {t("voto.tarjeta.hayAbierta")}
-        </a>
-      )}
       {children}
       {enOrden.map((b) => (
-        <TarjetaVotacion key={b.id} ballotId={b.id} question={b.question} status={b.status} passId={passId} accessKey={accessKey} checkedIn={estado.checkedIn} pollarKey={pollarKey} muestra={muestra} onResuelta={() => setResueltas((antes) => [...antes, b.id])} />
+        <TarjetaVotacion
+          key={b.id}
+          ballotId={b.id}
+          question={b.question}
+          status={b.status}
+          passId={passId}
+          accessKey={accessKey}
+          checkedIn={estado.checkedIn || yaEsDeDia}
+          pollarKey={pollarKey}
+          island={island}
+          muestra={muestra}
+          onResuelta={() => setResueltas((antes) => [...antes, b.id])}
+        />
       ))}
     </>
   );

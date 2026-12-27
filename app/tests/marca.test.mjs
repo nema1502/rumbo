@@ -78,6 +78,8 @@ for (const [nombre, tema] of Object.entries({ dia, noche, impresion })) {
     medir("puerta-listo", "puerta-papel", 7);
     medir("puerta-tinta", "puerta-papel", 7);
     medir("puerta-tinta", "puerta-repetido", 7);
+    medir("puerta-no", "puerta-papel", 7);
+    medir("puerta-noche", "puerta-papel", 7);
     medir("puerta-tinta", "marca-punta");
   });
 }

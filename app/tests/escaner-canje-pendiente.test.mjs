@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { test } from "node:test";
-import ts from "typescript";
+import { SCENE_PARTS, componente, nodes } from "./lib/componente.mjs";
 import * as colaLib from "../src/lib/cola.ts";
 import * as api from "../src/lib/escaner-api.ts";
 import * as anotar from "../src/lib/escaner-anotar.ts";
@@ -16,32 +14,8 @@ import { escaner } from "../src/i18n/escaner.ts";
 import * as stationCode from "../src/lib/station-code.ts";
 
 // Ejecuta los componentes reales con hooks y dispositivos controlados, sin cámara, red ni reloj real.
-const require = createRequire(import.meta.url);
 const tick = () => new Promise((resolve) => setImmediate(resolve));
-function componente(path, imports, initial = []) {
-  const slots = [...initial], effects = [], timers = [], intervals = [];
-  let index = 0;
-  const react = {
-    useState(value) { const i = index++; if (!(i in slots)) slots[i] = value; return [slots[i], (v) => { slots[i] = typeof v === "function" ? v(slots[i]) : v; }]; },
-    useRef(value) { const i = index++; return slots[i] ??= { current: value }; },
-    useCallback(fn, deps) { const i = index++; const old = slots[i]; if (!old || deps.some((d, j) => d !== old.deps[j])) slots[i] = { deps, fn }; return slots[i].fn; },
-    useEffect(fn, deps) { const i = index++; const old = slots[i]; if (!old || deps.some((d, j) => d !== old.deps[j])) { old?.cleanup?.(); slots[i] = { deps }; effects.push(() => { slots[i].cleanup = fn(); }); } },
-  };
-  const jsx = (type, props) => ({ type, props });
-  const source = ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const exports = {};
-  const timer = (fn, ms) => { const t = { fn, ms, active: true }; timers.push(t); return t; };
-  new Function("require", "exports", "setTimeout", "clearTimeout", "setInterval", "clearInterval", source)(
-    (name) => name === "react" ? react : name === "react/jsx-runtime" ? { jsx, jsxs: jsx } : name in imports ? imports[name] : require(name),
-    exports, timer, (t) => { t.active = false; }, (fn, ms) => { const t = { fn, ms, active: true }; intervals.push(t); return t; }, (t) => { t.active = false; },
-  );
-  return { timers, intervals, dispose() { for (const slot of slots) slot?.cleanup?.(); }, render(name, props = {}) { index = 0; const tree = exports[name](props); while (effects.length) effects.shift()(); return tree; } };
-}
 const i18n = { useT: () => (key) => escaner.es[key] ?? key, useLang: () => "es" };
-function nodes(tree) {
-  if (!tree || typeof tree !== "object") return [];
-  return [tree, ...[tree.props?.children].flat(Infinity).flatMap(nodes)];
-}
 const station = { id: "breakfast", kind: "benefit", name: "Desayuno", place: null };
 const pass = { id: "AAAAAAAA", name: "Ana Prueba", benefits: [station.id], checkedInAt: null, redeemed: {} };
 const snapshot = (extra = {}) => ({ event: { id: "event", timezone: "UTC" }, station, passes: [structuredClone(pass)], publicKey: "test", generatedAt: new Date().toISOString(), stock: null, ...extra });
@@ -69,8 +43,9 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
   globalThis.history = { state: null, replaceState() {} };
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: online } });
   globalThis.window = { addEventListener() {}, removeEventListener() {} };
-  const view = componente("../src/components/escaner/Escaner.tsx", {
-    "@/components/ui.tsx": { Aviso: "Aviso", Boton: "Boton", Campo: "Campo", Chip: "Chip", Pantalla: "Pantalla" },
+  const view = componente("components/escaner/Escaner.tsx", {
+    ...SCENE_PARTS,
+    "@/components/ui.tsx": { Aviso: "Aviso", Boton: "Boton", Campo: "Campo", Chip: "Chip" },
     "@/i18n/client.tsx": i18n,
     "@/lib/cola.ts": { ...colaLib, abrirCola: async () => queue },
     "@/lib/escaner-api.ts": api,
@@ -121,7 +96,8 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
 }
 
 test("el stand abierto conserva el resumen sin señal pero no el enlace a contactos", async () => {
-  const resumen = componente("../src/components/escaner/ResumenStand.tsx", {
+  const resumen = componente("components/escaner/ResumenStand.tsx", {
+    ...SCENE_PARTS,
     "@/components/ui.tsx": { Chip: "Chip" },
     "@/i18n/client.tsx": i18n,
     "@/i18n/index.ts": {},
@@ -402,11 +378,8 @@ test("Entregar igual conserva el mismo canje en la cola real hasta que la puerta
 
 test("el aviso accionable conserva el nombre, no vence y el botón no propaga el toque", () => {
   let delivered = 0, closed = 0, stopped = 0;
-  const view = componente("../src/components/escaner/Veredicto.tsx", {
-    "@/i18n/client.tsx": i18n, "@/i18n/index.ts": { formatDate: () => "", sameDay: () => true },
-    "@/lib/credential-kinds.ts": { kindLabelKey: () => "attendee" },
-  });
-  const props = { veredicto: { kind: "no", reason: "not_checked_in", name: pass.name, passId: pass.id }, puesto: station, timezone: "UTC", onCerrar: () => closed++, onEntregar: () => delivered++ };
+  const view = componente("components/escaner/Veredicto.tsx", { ...SCENE_PARTS, "@/i18n/client.tsx": i18n });
+  const props = { count: { kind: "handed", value: 4 }, veredicto: { kind: "no", reason: "not_checked_in", name: pass.name, passId: pass.id }, puesto: station, timezone: "UTC", onCerrar: () => closed++, onEntregar: () => delivered++ };
   const tree = view.render("Veredicto", props);
   assert.equal(view.timers.filter((t) => t.active).length, 0);
   assert.ok(nodes(tree).some((n) => n.props.children === pass.name));
