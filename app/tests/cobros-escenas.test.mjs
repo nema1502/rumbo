@@ -84,6 +84,11 @@ test(`cada escena entra en ${TOPE} palabras, en los dos idiomas`, () => {
       if (palabras(html) > TOPE) largas.push(`${nombre} (${lang}), ${palabras(html)}: ${aLaVista(html).join(" | ")}`);
     }
   }
+  // Lo que el QR dice recién a los doce segundos no sale dibujado: se cuenta por sus textos.
+  for (const lang of LANGS) {
+    const tarda = ["cobros.prueba", "cobros.qr.tarda", "cobros.qr.seguir"].map((clave) => makeT(lang)(clave)).join(" ");
+    if (palabras(tarda) > TOPE) largas.push(`el QR que tarda (${lang}), ${palabras(tarda)}: ${tarda}`);
+  }
   assert.deepEqual(largas, []);
 });
 
