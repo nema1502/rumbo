@@ -32,6 +32,8 @@ import type { SignedPayment } from "./tablas.ts";
 const MAX_FEE = "10000";
 /** Un centavo, en la unidad mínima del activo. */
 export const STROOPS_PER_CENT = 10n ** BigInt(ASSET_DECIMALS - 2);
+/** Lo más que pone el servidor por alguien que no tiene XLM para comprar: así una sola persona no le vacía las cuentas. */
+const MAX_GIFT_USDC = 100;
 /** Con cuánto margen se da por vencida una transacción: que hayan cerrado un par de ledgers después de su hora. */
 const EXPIRED_MARGIN_S = 10;
 /** Con cuánto margen se confía en que el nodo todavía se acuerda de cuando se armó. */
@@ -96,7 +98,7 @@ async function plan({ payer, destination, cents }: PaymentOrder): Promise<{ oper
       if (purchase.signer !== payer) signers.push(purchase.signer);
     } catch (error) {
       // Una cuenta que nació sin XLM (friendbot no contestó): lo que le falta lo pone quien manda la transacción.
-      if (!(error instanceof UsdcUnavailable) || error.reason !== "no_funds") throw error;
+      if (!(error instanceof UsdcUnavailable) || error.reason !== "no_funds" || missingUsdc > MAX_GIFT_USDC) throw error;
       const quote = await quoteUsdc(missingUsdc, asset);
       operations.push(Operation.pathPaymentStrictReceive({ sendAsset: Asset.native(), sendMax: quote.sendMax, destination: source, destAsset: asset, destAmount: missingUsdc.toFixed(2), path: quote.path }));
     }

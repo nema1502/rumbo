@@ -3,7 +3,7 @@
 //
 // El lado del stand: lo que tiene en la mesa, la cuenta que arma tocando y lo que lleva vendido hoy. Los precios salen
 // siempre de la base: el celular dice qué se tocó y cuánto espera que sume, y si no coincide no se cobra.
-import { CHARGE_TTL_MS, MAX_CHARGE_CENTS, MAX_PRODUCTS, MAX_QTY, PRODUCT_NAME_MAX, isChargeAmount, phaseOf, type ChargeItem, type ChargePhase, type Product } from "../../lib/cobros/reglas.ts";
+import { CHARGE_TTL_MS, MAX_CHARGE_CENTS, MAX_PRODUCTS, MAX_QTY, PRODUCT_NAME_MAX, isChargeAmount, isTone, phaseOf, type ChargeItem, type ChargePhase, type Product } from "../../lib/cobros/reglas.ts";
 import { stationCodesExpired } from "../../lib/station-code.ts";
 import { sameDay } from "../../i18n/index.ts";
 import { explorerUrl, reportNetwork } from "../explorador.ts";
@@ -96,12 +96,12 @@ export async function tillOf(stand: Stand, event: EventRecord): Promise<Till> {
 // ---------- La mesa ----------
 
 /** Suma un producto, o cambia uno si trae su id. */
-export async function saveProduct(standId: string, input: { id?: unknown; name?: unknown; cents?: unknown }): Promise<void> {
+export async function saveProduct(standId: string, input: { id?: unknown; name?: unknown; cents?: unknown; tone?: unknown }): Promise<void> {
   const name = cleanLine(input.name, PRODUCT_NAME_MAX);
   if (!name) throw new TillError("invalid_name");
   if (!isChargeAmount(input.cents)) throw new TillError("invalid_price");
   if (input.id === undefined || input.id === null) {
-    if (!(await addProduct(standId, { name, cents: input.cents }))) throw new TillError("full");
+    if (!(await addProduct(standId, { name, cents: input.cents, ...(isTone(input.tone) ? { tone: input.tone } : {}) }))) throw new TillError("full");
     return;
   }
   if (typeof input.id !== "string" || !(await changeProduct(standId, { id: input.id, name, cents: input.cents }))) throw new TillError("not_found");

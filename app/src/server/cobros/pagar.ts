@@ -32,7 +32,8 @@ import { claimCharge, getCharge, markPaid, markSeen, reopenCharge, type Charge, 
 const STUCK_MS = 12_000;
 /** Y se le pregunta cada tanto, aunque sean varios los que esperan esa respuesta. */
 const ASK_EVERY_MS = 3_000;
-const LOOK_EVERY_MS = 600;
+/** Cada cuánto se mira la base mientras alguien espera. Con el pago en camino, más seguido: los dos celulares se ponen verdes juntos. */
+const lookEvery = (phase: ChargePhase | null): number => (phase === "paying" ? 300 : 600);
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Le pregunta a la red cómo terminó el pago de esa cuenta y lo anota. Si todavía puede entrar, la deja como está. */
@@ -70,7 +71,7 @@ export async function currentCharge(code: string, now = Date.now()): Promise<Cha
 
 /** Espera a que la cuenta cambie de fase, hasta `ms`. Un pedido que espera reemplaza a veinte que preguntan. Null: no existe. */
 export async function waitForChange(code: string, from: ChargePhase | null, ms: number, signal?: AbortSignal): Promise<{ phase: ChargePhase; expiresAt: string } | null> {
-  for (const until = Date.now() + ms; ; await sleep(LOOK_EVERY_MS)) {
+  for (const until = Date.now() + ms; ; await sleep(lookEvery(from))) {
     const charge = await currentCharge(code);
     if (!charge) return null;
     const phase = phaseOf(charge);

@@ -440,6 +440,6 @@ test("la planilla: una fila por venta, con la hora del evento, y sin fórmulas",
   await getDb().run("UPDATE stand_charges SET paid_at = ? WHERE stand_id = ?", ["2026-12-20T01:30:00.000Z", d.stand.id]);
   const [cabecera, fila] = (await buildSalesCsv(d.stand, d.event, "es")).slice(1).trim().split("\r\n");
   assert.equal(cabecera, "día,hora,qué se llevó,dólares de prueba,comprobante");
-  assert.ok(fila.startsWith('2026-12-19,21:30:00,"1 =1+1, 2 Print, 1 Monto suelto",23,https://stellar.expert/explorer/testnet/tx/'), fila);
+  assert.ok(fila.startsWith('2026-12-19,21:30:00,"1 =1+1, 2 Print, Monto suelto",23,https://stellar.expert/explorer/testnet/tx/'), fila);
   assert.match(await buildSalesCsv(d.stand, d.event, "en"), /Other amount",23,/);
 });

@@ -57,15 +57,15 @@ export async function listProducts(standId: string): Promise<Product[]> {
   return (await getDb().all("SELECT * FROM stand_products WHERE stand_id = ? ORDER BY sort_order, created_at, id", [standId])).map(rowToProduct);
 }
 
-/** Suma un producto a la mesa. False si ya hay doce: dos celulares que suman a la vez no se pasan. */
-export async function addProduct(standId: string, product: Pick<Product, "name" | "cents">): Promise<boolean> {
+/** Suma un producto a la mesa, del color que se tocó o del menos usado. False si ya hay doce: dos celulares que suman a la vez no se pasan. */
+export async function addProduct(standId: string, product: Pick<Product, "name" | "cents"> & { tone?: number }): Promise<boolean> {
   return getDb().transaction(async (tx) => {
     // En Postgres dos instancias escriben a la vez de verdad: la fila del stand las pone en orden.
     if (tx.dialect === "postgres") await tx.one("SELECT id FROM stands WHERE id = ? FOR UPDATE", [standId]);
     const rows = await tx.all("SELECT tone, sort_order FROM stand_products WHERE stand_id = ?", [standId]);
     if (rows.length >= MAX_PRODUCTS) return false;
     const last = Math.max(-1, ...rows.map((r) => Number(r.sort_order)));
-    const tone = nextTone(rows.map((r) => Number(r.tone)));
+    const tone = product.tone ?? nextTone(rows.map((r) => Number(r.tone)));
     await tx.run("INSERT INTO stand_products (id, stand_id, name, cents, tone, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", [randomUUID(), standId, product.name, product.cents, tone, last + 1, now()]);
     return true;
   });
@@ -226,7 +226,5 @@ export async function salesByStand(eventId: string): Promise<Map<string, SalesTa
   return new Map(rows.map((r) => [text(r.stand_id), { count: Number(r.n), cents: Number(r.cents) }]));
 }
 
-/** Si ese stand ya vendió, o está vendiendo: entonces no se lo puede sacar, porque su plata quedaría sin dueño. */
-export async function hasSales(standId: string): Promise<boolean> {
-  return (await getDb().one("SELECT 1 AS yes FROM stand_charges WHERE stand_id = ? AND status IN ('paying', 'paid') LIMIT 1", [standId])) !== null;
-}
+/** Condición sobre una fila de `stands`: ya vendió, o está vendiendo. A ese no se lo puede sacar, porque su plata quedaría sin dueño. */
+export const HAS_SALES = "EXISTS (SELECT 1 FROM stand_charges c WHERE c.stand_id = stands.id AND c.status IN ('paying', 'paid'))";

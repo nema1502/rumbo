@@ -1,6 +1,6 @@
 // La caja de un stand, con su código de puesto. Contesta siempre { till } (cobros/caja.ts, Till) o { charge }.
 //   GET                                   la mesa, lo vendido hoy y las últimas ventas
-//   POST { action: "product", id?, name, cents }   suma un producto, o cambia ese
+//   POST { action: "product", id?, name, cents, tone? }   suma un producto, o cambia ese
 //        { action: "remove", id }                  lo saca de la mesa
 //        { action: "charge", clientId, lines: [{ id, qty }], looseCents, cents }   arma un cobro: { charge }
 //        { action: "cancel", code }                lo anula, si nadie lo está pagando

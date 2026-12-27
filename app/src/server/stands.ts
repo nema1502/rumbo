@@ -16,7 +16,7 @@ import { translate, type Lang } from "../i18n/index.ts";
 import type { ConsentState, ScanStandVisit, ScanVia } from "../lib/escaner-api.ts";
 import { isLocalLogoPath, localLogoOrNull } from "../lib/logo.ts";
 import { getDb, type Row, type SqlValue } from "./base/index.ts";
-import { hasSales } from "./cobros/tablas.ts";
+import { HAS_SALES } from "./cobros/tablas.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { csvCell, ensureStationCodes, regenerateStationCode, resolveStationCode, type StationAccess, type StationStand } from "./panel.ts";
@@ -209,8 +209,8 @@ export async function updateStand(
 /** Saca un stand: se van con él sus sellos y sus contactos. Uno que ya vendió no se saca: su plata quedaría sin dueño. */
 export async function deleteStand(standId: string): Promise<void> {
   if (!(await getStand(standId))) throw new StandsError("not_found");
-  if (await hasSales(standId)) throw new StandsError("has_sales");
-  await run("DELETE FROM stands WHERE id = ?", standId);
+  // En la misma sentencia que borra: una venta que entra en el medio lo frena.
+  if ((await run(`DELETE FROM stands WHERE id = ? AND NOT ${HAS_SALES}`, standId)) !== 1) throw new StandsError("has_sales");
 }
 
 /**

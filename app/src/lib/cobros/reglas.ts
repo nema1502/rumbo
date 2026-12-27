@@ -25,6 +25,9 @@ export function parseChargeCode(value: unknown): string | null {
   return isChargeCode(code) ? code : null;
 }
 
+/** La cabecera con la ficha de una caja ya abierta (server/cobros/pedido.ts). */
+export const TICKET_HEADER = "x-rumbo-caja";
+
 /** Un monto que se puede cobrar: centavos enteros, más que cero y hasta el tope. */
 export const isChargeAmount = (cents: unknown): cents is number => typeof cents === "number" && Number.isInteger(cents) && cents > 0 && cents <= MAX_CHARGE_CENTS;
 
@@ -62,6 +65,8 @@ export interface ChargeItem {
   qty: number;
   tone?: number;
 }
+
+export const isTone = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value < TONES;
 
 /** El color menos usado de la mesa, para la próxima pegatina: así dos del mismo quedan lo más lejos posible. */
 export function nextTone(used: readonly number[]): number {

@@ -68,7 +68,7 @@ export async function buildSalesCsv(stand: Stand, event: Pick<EventRecord, "time
   const header = ["dia", "hora", "que", "monto", "comprobante"].map((k) => t(`cobros.planilla.${k}`));
   const rows = (await listSales(stand.id)).map(toSale).reverse().map((sale) => {
     const { day, time } = localParts(sale.at, event.timezone);
-    const what = sale.items.map((item) => t("cobros.linea", { n: item.qty, nombre: item.name ?? t("cobros.suelto") })).join(", ");
+    const what = sale.items.map((item) => (item.name === null ? t("cobros.suelto") : t("cobros.linea", { n: item.qty, nombre: item.name }))).join(", ");
     return [day, time, what, moneyText(lang, sale.cents), sale.url];
   });
   return `\ufeff${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
