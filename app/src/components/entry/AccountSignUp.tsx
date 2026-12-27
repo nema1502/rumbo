@@ -47,8 +47,11 @@ export function AccountSignUp({ pollarKey, session, allowsGuest, ...signUp }: Ac
   if (isGone) {
     return (
       <WaitingScene {...waiting} status={step ? t(`evento.cuenta.paso.${step}`) : undefined}>
-        {signUp.siteKey && account.retryCheck && <Turnstile siteKey={signUp.siteKey} answer={account.retryCheck} />}
-        {account.confirmation && <ConfirmacionPollar pedido={account.confirmation} />}
+        {signUp.siteKey && account.retryCheck ? (
+          <Turnstile siteKey={signUp.siteKey} answer={account.retryCheck} />
+        ) : account.confirmation ? (
+          <ConfirmacionPollar pedido={account.confirmation} />
+        ) : null}
       </WaitingScene>
     );
   }
