@@ -240,7 +240,7 @@ cargo test --workspace     # the contract tests. Needs Rust
 |---|---|
 | [`contracts/rumbo-pass`](contracts/rumbo-pass/README.md) | The contract, in Rust, and its tests |
 | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.md) | The voting contract, and [`circuits/vote`](circuits/vote/README.md), its circuit and the ceremony of its key |
-| [`app`](app/README.md) | The app, in Next.js and TypeScript (its README is in Spanish) |
+| [`app`](app/README.md) | The app, in Next.js and TypeScript, with a map of the code |
 | [`site`](site) | The landing page. The app copies it and serves it at `/` |
 | [`docs`](docs) | [Architecture](docs/architecture.md), [threat model](docs/threat-model.md) and [guide for organizers](docs/guia/organize.md) |
 
