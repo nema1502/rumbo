@@ -34,8 +34,11 @@ export const canCharge = (event: Pick<EventRecord, "published" | "startsAt" | "e
 
 // ---------- Lo que ve ----------
 
+/**
+ * Una venta, para el stand y para quien organiza. Va sin el código de su cuenta: quien organiza tiene el enlace de cada
+ * credencial, y con los dos podría preguntar, de a una, quién la pagó.
+ */
 export interface Sale {
-  code: string;
   at: string;
   items: ChargeItem[];
   cents: number;
@@ -61,7 +64,6 @@ export interface Till {
 const SHOWN_SALES = 60;
 
 export const toSale = (charge: Charge): Sale => ({
-  code: charge.code,
   at: charge.paidAt ?? charge.createdAt,
   items: charge.items,
   cents: charge.cents,

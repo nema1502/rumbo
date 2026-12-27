@@ -34,7 +34,7 @@ export function HojaVentas({ codigo, caja, alCerrar }: { codigo: string; caja: T
               {caja.sales.map((sale) => {
                 const hora = formatDate(lang, sale.at, timezone, { hour: "2-digit", minute: "2-digit", ...(sameDay(sale.at, new Date(), timezone) ? {} : { day: "numeric", month: "short" }) });
                 return (
-                  <li key={sale.code}>
+                  <li key={sale.url}>
                     <a href={sale.url} target="_blank" rel="noopener noreferrer" aria-label={t("cobros.vendido.ver", { hora })}>
                       <time dateTime={sale.at}>{hora}</time>
                       <span className="ventas-que">{sale.items.map((item) => lineaEscrita(t, item)).join(", ")}</span>

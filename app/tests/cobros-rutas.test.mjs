@@ -179,6 +179,8 @@ test("las ventas las ve quien organiza, con su clave, y la planilla la baja el s
   assert.match(texto, /day,time,what they took,test dollars,receipt/);
   const visible = JSON.stringify([panel.data, (await verCaja(d.codigo)).data, texto]);
   for (const dato of [ana.person.name, ana.person.email, ana.pass.id, ana.llave.publicKey()]) assert.ok(!visible.includes(dato), dato);
+  // Con el código de una cuenta y el enlace de cada credencial, que quien organiza tiene, se podría preguntar quién la pagó.
+  assert.ok(!visible.includes(code), "lo vendido no trae el código de su cuenta");
 });
 
 test("en la otra edición no hay caja ni cuentas", async () => {
