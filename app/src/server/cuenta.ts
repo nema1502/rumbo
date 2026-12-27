@@ -12,7 +12,8 @@ export interface MyCredential {
   ticketName: string;
   /** El nombre que lleva la credencial. */
   holder: string;
-  checkedIn: boolean;
+  /** Cuándo la leyó la puerta. Null si todavía no entró. */
+  arrivedAt: string | null;
   /** La página de la credencial, con su clave. */
   href: string;
 }
@@ -44,7 +45,7 @@ export async function myCredentials(repo: Repo, organizer: Organizer): Promise<M
         event: view.event,
         ticketName: view.ticketType.name,
         holder: view.person.name,
-        checkedIn: pass.status === "checked_in",
+        arrivedAt: pass.status === "checked_in" ? pass.checkedInAt : null,
         href: credentialHref(pass.id, await getOrCreateAccessKey(pass.id)),
       };
     }),

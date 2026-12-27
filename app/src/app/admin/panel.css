@@ -118,18 +118,8 @@
   flex: 1 1 260px; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: var(--radio-chico);
   border: 1px solid var(--linea); background: var(--papel); color: var(--tinta); font-family: ui-monospace, monospace; font-size: 0.9rem;
 }
-.panel-salir button.enlace, .mis-eventos button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
-/* Mis eventos: "Crear evento" al pie, con "Salir" al lado. Con fondo pleno, lo que pasa por detrás no se ve cortado */
-.mis-eventos .pantalla-accion { background: var(--papel); border-top: 1px solid var(--linea); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.mis-eventos .pantalla-accion .boton { flex: 1 1 260px; }
+.panel-salir button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 
-/* Entrar con la clave */
-.acceso-form { display: grid; gap: 16px; }
-.acceso-form .boton { justify-self: start; }
-/* Con cuentas de organizador, la clave es el camino secundario: plegada debajo de la bajada */
-.acceso-con-clave { display: grid; gap: 12px; }
-.acceso-con-clave summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--acento-texto); }
-.acceso-con-clave[open] summary { margin-bottom: 4px; }
 
 /* El informe para quien auspicia. Ninguna tarjeta puede ensanchar la página: una tabla más ancha que
    el celular se desplaza dentro de su tarjeta. */
@@ -193,10 +183,6 @@
   @page { margin: 18mm; }
 }
 
-/* Lo que viene, en Mis eventos: una tarjeta más callada que las de los eventos, con su etiqueta */
-.mis-eventos .proximamente { margin-top: 16px; border-style: dashed; background: transparent; display: grid; gap: 6px; justify-items: start; }
-.mis-eventos .proximamente h2 { font-size: 1.1rem; }
-.mis-eventos .proximamente p { margin: 0; color: var(--tinta-2); max-width: 60ch; }
 /* Lo que quedó por preparar al publicar, con "Terminar de preparar" al lado */
 .panel-por-preparar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .panel-por-preparar > span { flex: 1 1 280px; }
@@ -210,9 +196,6 @@
 .tu-equipo-lista li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 44px; border-top: 1px solid var(--linea); padding: 6px 0; overflow-wrap: anywhere; }
 .tu-equipo-lista li:first-child { border-top: 0; }
 .tu-equipo-lista button.enlace, .tu-equipo-bloque button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
-/* Mis eventos: la cuenta de quien entró, para pasársela a quien la tiene que sumar */
-.mi-cuenta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.mi-cuenta code { font-family: ui-monospace, monospace; font-size: 0.95rem; }
 
 /* Los equipos de la hackatón */
 .panel-equipos-lista { margin: 0.5rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.9rem; }

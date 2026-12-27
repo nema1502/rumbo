@@ -1,62 +1,68 @@
-// Mi cuenta: las credenciales de quien entró, los eventos que organiza, crear uno y salir. Es la única forma de
-// recuperar una credencial cuyo enlace se perdió: Rumbo no manda correos. Sin sesión, a entrar y de vuelta.
+// Mi cuenta (components/album/AccountAlbum.tsx): las credenciales de quien entró, los eventos que organiza, armar uno y salir. Es
+// la única forma de recuperar una credencial cuyo enlace se perdió: Rumbo no manda correos. Sin sesión, a entrar y de vuelta.
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import "@/components/evento/evento.css";
-import "@/app/admin/panel.css";
-import { InstalarRumbo } from "@/components/InstalarRumbo.tsx";
+import { AccountAlbum } from "@/components/album/AccountAlbum.tsx";
+import { Why } from "@/components/aura/Why.tsx";
 import { AvisarSesion } from "@/components/cuenta/AvisarSesion.tsx";
-import { MisCredenciales } from "@/components/cuenta/MisCredenciales.tsx";
 import { CerrarSesion } from "@/components/panel/CerrarSesion.tsx";
-import { MisEventos } from "@/components/panel/MisEventos.tsx";
-import { BotonEnlace } from "@/components/ui.tsx";
-import { getT } from "@/i18n/server.ts";
+import { getLang, getT } from "@/i18n/server.ts";
 import { ACCOUNT_PATH, loginHref } from "@/lib/cuenta.ts";
 import { pollarPublishableKey } from "@/server/accounts.ts";
 import { myCredentials, myEvents } from "@/server/cuenta.ts";
+import { eventIslands } from "@/server/evento/tapa.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
+import { samplePath } from "@/server/presencia/muestra.ts";
 import { getRepo } from "@/server/repo.ts";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t("cuenta.titulo"), robots: { index: false, follow: false } };
+  return { title: t("album.titulo"), robots: { index: false, follow: false } };
 }
 
+/** Por qué puede faltar una credencial. Las que faltan no se perdieron: no se pueden mostrar sin saber de quién son. */
+const MISSING = { unavailable: "cuenta.credenciales.sinRespuesta", unknown: "cuenta.credenciales.sinRespuesta", no_email: "cuenta.credenciales.sinCorreo", confirmed: null } as const;
+
 export default async function AccountPage() {
-  const t = await getT();
   const repo = getRepo();
   const organizer = await organizerFromCookies(repo);
   if (!organizer) redirect(loginHref(ACCOUNT_PATH));
 
-  const [{ person, credentials }, events] = await Promise.all([myCredentials(repo, organizer), myEvents(repo, organizer)]);
-  const quien = person.kind === "confirmed" ? person.email : organizer.name;
+  const [lang, t, { person, credentials }, events] = await Promise.all([getLang(), getT(), myCredentials(repo, organizer), myEvents(repo, organizer)]);
+  const [islands, sample] = await Promise.all([
+    eventIslands([...credentials, ...events].map(({ event }) => event)),
+    credentials.length === 0 ? samplePath() : "/eventos",
+  ]);
+  const missing = MISSING[person.kind];
   return (
-    <section className="pantalla pantalla-ancha mis-eventos">
+    <>
       <AvisarSesion abierta />
-      <header className="pantalla-cabecera">
-        <p className="panel-sobre">{quien ? t("panel.cuenta.quien", { nombre: quien }) : t("panel.cuenta.entrasteSinCorreo")}</p>
-        <h1>{t("cuenta.titulo")}</h1>
-        <p className="bajada">{t("cuenta.bajada")}</p>
-        <InstalarRumbo />
-      </header>
-      <div className="pantalla-cuerpo cuenta-partes">
-        <section className="cuenta-parte" aria-labelledby="mis-credenciales">
-          <h2 id="mis-credenciales">{t("cuenta.credenciales")}</h2>
-          <MisCredenciales credenciales={credentials} persona={person.kind} />
-        </section>
-        <section className="cuenta-parte" aria-labelledby="eventos-que-organizo">
-          <h2 id="eventos-que-organizo">{t("cuenta.eventos")}</h2>
-          <MisEventos eventos={events} />
-        </section>
-      </div>
-      <div className="pantalla-accion">
-        <BotonEnlace href="/admin/nuevo" grande variante={credentials.length > 0 ? "secundario" : "primario"}>
-          {t("panel.cuenta.crear")}
-        </BotonEnlace>
-        <CerrarSesion pollarKey={pollarPublishableKey()} destino="/" />
-      </div>
-    </section>
+      <AccountAlbum
+        t={t}
+        lang={lang}
+        now={Date.now()}
+        name={organizer.name}
+        credentials={credentials}
+        events={events}
+        islands={islands}
+        samplePath={sample}
+        notice={
+          missing && (
+            <div className="album-notice">
+              {t("cuenta.faltan")}
+              <Why title={t("cuenta.faltan")}>{t(missing)}</Why>
+            </div>
+          )
+        }
+        account={
+          <footer className="album-account">
+            <span data-dato>{person.kind === "confirmed" ? person.email : organizer.name}</span>
+            <CerrarSesion pollarKey={pollarPublishableKey()} destino="/" />
+          </footer>
+        }
+      />
+    </>
   );
 }
