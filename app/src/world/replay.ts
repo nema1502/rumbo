@@ -54,7 +54,7 @@ export interface Replay {
 
 export const REPLAY_SECONDS = 60;
 /** Al principio, la isla con todos esperando; al final, cómo quedó. */
-const OPENING = 2;
+const OPENING = 3;
 const ENDING = 6;
 /** Cuánto antes de la primera entrada arranca el reloj, en segundos del día. */
 const EARLY = 60;

@@ -35,6 +35,15 @@ test("cada noticia se dice con las palabras del evento, en los dos idiomas", () 
   }
 });
 
+test("cada momento del día, cada botón de la línea y cada luz al publicar tiene su texto en los dos idiomas", () => {
+  const keys = [
+    ...["doors", "food", "vote", "raffle", "end", "seguir", "pausar", "deNuevo"].map((id) => `mundo.vivo.dia.${id}`),
+    ...["lista", "ahora", "falta"].map((state) => `mundo.vivo.publicar.${state}`),
+    ...["nadie", "empieza", "fin", "volvio"].map((headline) => `mundo.vivo.cinta.${headline}`),
+  ];
+  for (const lang of ["es", "en"]) for (const key of keys) assert.notEqual(makeT(lang)(key), key, `${lang} ${key}`);
+});
+
 test("la plata se dice como se habla: un dólar, y los centavos enteros", () => {
   assert.equal(say({ kind: "counted", total: 33 }), "La fuente pagó un dólar por alguien que vino. Van 33.");
   assert.equal(say({ kind: "counted", total: 33 }, { sponsor: { ...WORLD.sponsor, perPerson: 0.5 } }), "La fuente pagó 0,50 dólares por alguien que vino. Van 33.");

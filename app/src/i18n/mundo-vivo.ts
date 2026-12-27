@@ -75,7 +75,6 @@ export const mundoVivo = {
 
     // El día otra vez
     "mundo.vivo.dia": "El día otra vez",
-    "mundo.vivo.dia.ayuda": "Las horas son las de verdad. Todo el día, en un minuto.",
     "mundo.vivo.dia.cargando": "Buscando las horas del día",
     "mundo.vivo.dia.error": "No se pudieron traer las horas del día. Probá de nuevo.",
     "mundo.vivo.dia.momento": "Momento del día",
@@ -164,7 +163,6 @@ export const mundoVivo = {
     "mundo.vivo.reintenta": "It reconnects by itself.",
 
     "mundo.vivo.dia": "Replay the day",
-    "mundo.vivo.dia.ayuda": "The times are the real ones. The whole day, in one minute.",
     "mundo.vivo.dia.cargando": "Getting the times of the day",
     "mundo.vivo.dia.error": "The times of the day didn't load. Try again.",
     "mundo.vivo.dia.momento": "Moment of the day",
