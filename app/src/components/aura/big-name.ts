@@ -4,7 +4,7 @@
 const WIDTHS: readonly (readonly [letters: RegExp, width: number])[] = [
   [/[ijlíIÍ.,:;!'’]/u, 0.25],
   [/[ftrJ1()-]/u, 0.39],
-  [/[mwMW&]/u, 0.86],
+  [/[mwMW&@]/u, 0.88],
   [/\p{Lu}/u, 0.65],
 ];
 const COMMON = 0.57, SPACE = 0.2;
@@ -17,6 +17,8 @@ interface Room {
   height: number;
   /** Lo más grande que puede ser. */
   most: number;
+  /** En cuántos renglones se puede repartir. */
+  lines?: number;
 }
 
 const widthOf = (word: string): number => [...word].reduce((sum, letter) => sum + (WIDTHS.find(([letters]) => letters.test(letter))?.[1] ?? COMMON) + TRACKING, 0);
@@ -29,9 +31,9 @@ function widestLine(words: readonly number[], lines: number): number {
 }
 
 /** El tamaño de la letra, en píxeles de un celular de 390: el más grande que entra, en uno o en varios renglones. */
-export function nameSize(name: string, { width, height, most }: Room): number {
+export function nameSize(name: string, { width, height, most, lines = 4 }: Room): number {
   const words = name.trim().split(/\s+/).map(widthOf);
-  const sizes = Array.from({ length: Math.min(4, words.length) }, (_, i) => Math.min(width / widestLine(words, i + 1), height / ((i + 1) * LINE)));
+  const sizes = Array.from({ length: Math.min(lines, words.length) }, (_, i) => Math.min(width / widestLine(words, i + 1), height / ((i + 1) * LINE)));
   // Un pelo menos, por si la letra todavía no llegó y se ve con otra.
   return Math.floor(Math.min(most, 0.97 * Math.max(...sizes)));
 }

@@ -2,9 +2,10 @@
 // el pulgar. Arriba va <SceneBar>, y lo que se mira al deslizar, después de la escena, en <SceneMore>.
 // No usa hooks: se arma igual en el servidor y en el navegador.
 import type { CSSProperties, ReactNode } from "react";
-import { ACCENTS } from "@/world/flat/palette.ts";
 import { FlatSky } from "@/world/FlatMap.tsx";
-import type { AccentId, WorldLook } from "@/world/types.ts";
+import type { WorldLook } from "@/world/types.ts";
+import { BrowserTint } from "./BrowserTint.tsx";
+import { eventColors, skyColors } from "./event-colors.ts";
 import { SceneBar } from "./SceneBar.tsx";
 import "./scene.css";
 
@@ -29,17 +30,6 @@ interface SceneProps {
   children?: ReactNode;
 }
 
-/** Sobre estos colores se escribe con tinta, y sobre los otros con crema: es lo que se lee (docs/marca.md). */
-const INK_ON: ReadonlySet<AccentId> = new Set(["orange", "yellow", "pink"]);
-const [INK, CREAM, TIP] = ["#0f1c2e", "#fff7ec", "#e8541e"];
-
-/** Los colores del evento, para todo lo que va adentro: el pleno, su sombra, su luz, y lo que se escribe encima. */
-export function eventColors({ accent }: Pick<WorldLook, "accent">): CSSProperties {
-  const { accent: full, accentDark, accentLight } = ACCENTS[accent];
-  const [on, over, tip] = INK_ON.has(accent) ? [INK, CREAM, CREAM] : [CREAM, INK, TIP];
-  return { "--event": full[0], "--event-dark": accentDark[0], "--event-light": accentLight[0], "--on-event": on, "--over-event": over, "--tip-on-event": tip } as CSSProperties;
-}
-
 /** Con qué tinta se escribe: la del día, la de la noche, o la que diga el tema. En órbita el cielo siempre es oscuro. */
 function inkFor(tone: SceneTone, { theme }: WorldLook): "day" | "night" | undefined {
   if (tone === "night" || (tone === "day" && theme === "orbit")) return "night";
@@ -50,7 +40,8 @@ export function Scene({ tone, look, isle, action, menu = false, label, className
   // El cielo que amanece y el del color del evento son aros de luz, y los dibuja la hoja de estilos.
   const hasRings = tone === "dawn" || tone === "accent";
   return (
-    <section className={`scene ${className}`} data-tone={tone} data-light={inkFor(tone, look)} style={eventColors(look)} aria-label={label}>
+    <section className={`scene ${className}`} data-tone={tone} data-light={inkFor(tone, look)} style={eventColors(look) as CSSProperties} aria-label={label}>
+      <BrowserTint {...skyColors(tone, look)} />
       {hasRings ? <i className="scene-rings" /> : <FlatSky look={look} />}
       {isle && <div className="scene-isle">{isle}</div>}
       {menu && <SceneBar />}

@@ -14,8 +14,9 @@ body:has(.scene) > .cabecera, body:has(.scene):not(:has(.scene-more)) > .pie { d
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: var(--papel); color: var(--tinta);
 }
-/* Si hay más para mirar, al pie asoma la hoja que sigue: 26 px a la vista, y 34 de esquinas redondas encima de la escena. */
-.scene:has(+ .scene-more) { min-height: calc(100dvh + 8px); padding-bottom: 34px; }
+/* Si hay más para mirar, al pie asoma la hoja que sigue: 26 px a la vista, y 34 de esquinas redondas encima de la escena. La
+   escena puede ir adentro de un formulario. */
+.scene:has(+ .scene-more), :has(+ .scene-more) > .scene { min-height: calc(100dvh + 8px); padding-bottom: 34px; }
 .scene :is(h1, h2) { letter-spacing: -0.04em; }
 
 /* ---------- La luz ---------- */
@@ -32,8 +33,8 @@ body:has(.scene) > .cabecera, body:has(.scene):not(:has(.scene-more)) > .pie { d
 }
 [data-tone="dawn"] { --ring-1: #fff4e0; --ring-2: #ffe8cc; --ring-3: #fddfc4; --ring-4: #fdd6b4; --ring-5: #fbc9a6; }
 [data-tone="accent"] {
-  --ring-1: color-mix(in srgb, var(--event) 74%, var(--event-light)); --ring-2: color-mix(in srgb, var(--event) 88%, var(--event-light)); --ring-3: var(--event);
-  --ring-4: color-mix(in srgb, var(--event) 88%, var(--event-dark)); --ring-5: color-mix(in srgb, var(--event) 74%, var(--event-dark));
+  --ring-1: var(--event-near); --ring-2: color-mix(in srgb, var(--event-near) 75%, var(--event-far)); --ring-3: color-mix(in srgb, var(--event-near) 50%, var(--event-far));
+  --ring-4: color-mix(in srgb, var(--event-near) 25%, var(--event-far)); --ring-5: var(--event-far);
   color: var(--on-event); --tinta: var(--on-event); --tinta-2: var(--on-event); --foco: var(--on-event);
 }
 
@@ -82,8 +83,11 @@ body:has(.scene) > .cabecera, body:has(.scene):not(:has(.scene-more)) > .pie { d
 /* Abierto, tocar en cualquier lado lo cierra: el botón mide la pantalla entera. */
 .pop[open] > summary::before { content: ""; position: fixed; inset: 0; z-index: 20; cursor: default; }
 .pop-body { z-index: 21; }
+.pop:not([open]) > .pop-body { display: none; }
 
 .scene-menu { position: relative; flex: none; }
+/* Una escena que siempre tiene la misma luz no cambia con el tema: el botón no va, porque no haría nada */
+.scene:not([data-tone="day"]) .scene-menu .boton-icono:has(.solo-dia) { display: none; }
 .scene-menu .pop-body { position: absolute; right: 0; top: calc(100% + 8px); display: grid; justify-items: end; gap: 8px; }
 .scene-menu .boton-icono { height: 48px; min-width: 48px; border-color: transparent; font-size: 1rem; box-shadow: 0 6px 18px -8px rgba(15, 28, 46, 0.6); }
 

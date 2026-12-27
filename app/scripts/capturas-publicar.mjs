@@ -282,8 +282,8 @@ try {
     await ir(`${BASE}/e/${evento.slug}?vista=1&lang=${lang}`);
     const vista = await textoVisible(t.vista);
     if (!vista.ok) problemas.push(`${sufijo}: la vista previa no muestra su aviso`);
-    if (await cdp.eval(`!!document.querySelector('.evento a[href*="/inscripcion"]')`)) problemas.push(`${sufijo}: la vista previa deja inscribirse`);
-    await capturar(`22-vista-previa-${sufijo}`, ".vista-previa a");
+    if (await cdp.eval(`!!document.querySelector('.event-scene a[href*="/inscripcion"], .tickets a[href]')`)) problemas.push(`${sufijo}: la vista previa deja inscribirse`);
+    await capturar(`22-vista-previa-${sufijo}`, ".event-preview a");
     const ajeno = await fetch(`${BASE}/e/${evento.slug}?vista=1`);
     if (ajeno.status !== 404) problemas.push(`${sufijo}: la vista previa sin acceso contestó ${ajeno.status}, no 404`);
     const sinVista = await fetch(`${BASE}/e/${evento.slug}`);
