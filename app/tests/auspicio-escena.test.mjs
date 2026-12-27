@@ -132,4 +132,5 @@ test("con lugar para cuatrocientas y catorce adentro, las catorce se ven grandes
     if (each === 1) assert.equal(people, gente);
   }
   assert.deepEqual([1, 49, 100].map((lugares) => placesInSight(0, lugares)), [1, 49, 100], "hasta cien, se ven todas");
+  assert.deepEqual([34, 35, 60, 61, 86, 87, 130, 131, 173].map((gente) => placesInSight(gente, 400)), [40, 70, 70, 100, 100, 150, 150, 200, 200], "la foto crece de a saltos");
 });
