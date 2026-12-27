@@ -1,0 +1,61 @@
+/* El informe impreso, o guardado en PDF: es lo que se reenvía. Sale en papel blanco y en grises, aunque en la pantalla sea de noche
+   (docs/marca.md): primero qué evento es, después el número con sus luces y, al final, cómo comprobarlo, con cada dirección escrita. */
+@media print {
+  @page { margin: 15mm 16mm; }
+  body { min-height: 0; font-size: 10.5pt; background: #ffffff; }
+  .cabecera, .pie, .no-imprimir, .report-sheet :is(.scene-bar, .scene-action, .ground, .flat-sky, .truth-check, .lights-glow, .lights-core, .scene-more .report-about) { display: none !important; }
+  .principal { width: 100% !important; padding: 0 !important; }
+  .report-sheet .solo-impresion { display: block; }
+  .report-sheet * { animation: none !important; }
+
+  /* Qué es y de qué evento */
+  .report-letterhead > svg { float: left; width: 24px; height: 24px; margin-right: 8px; }
+  .report-letterhead > p { font: 700 11pt/24px var(--texto); }
+  .report-letterhead .report-about { margin-top: 7mm; gap: 0; }
+  .report-letterhead h2 { margin-bottom: 2mm; font-size: 25pt; line-height: 1; letter-spacing: -0.035em; }
+
+  /* La escena vuelve a ser una hoja: nada ocupa la pantalla entera, ni flota, ni es de noche. El número a la izquierda, y a la derecha
+     las luces, en tinta, con las tres cosas. */
+  .report-sheet :is(.scene, .report-card) {
+    --papel: #ffffff; --tinta: #000000; --tinta-2: #222222; --linea: #cccccc; --control: #666666;
+    display: grid; grid-template: auto 1fr / 62mm 1fr; column-gap: 10mm; align-items: start; min-height: 0; padding: 0; margin: 9mm 0 10mm;
+    overflow: visible; border-radius: 0; background: none; color: #000000; color-scheme: light;
+  }
+  .report-sheet .scene-stage { display: contents; }
+  .report-sheet .big { --big: 118pt; grid-area: 1 / 1; padding: 0; }
+  .report-sheet .big-line { flex-wrap: wrap; gap: 3mm; }
+  .report-sheet .big-label { flex-basis: 100%; max-width: none; padding: 0; font-size: 17pt; }
+  .report-sheet .sponsor-floor { display: block; grid-area: 1 / 2 / 3; padding: 0; }
+  .report-sheet .lights { width: 100%; max-height: 46mm; }
+  .report-sheet .truth { grid-area: 2 / 1; width: auto; margin-top: 4mm; }
+  .lights-bulb { stroke: #000000; stroke-width: calc(var(--pitch) * 0.7); }
+  .lights-off { stroke: #666666; }
+  .report-facts { margin-top: 5mm; }
+  .report-facts li { min-height: 11mm; }
+  .report-facts b { font-size: 23pt; }
+
+  /* Lo demás, en dos columnas. Cómo comprobarlo va en su propia hoja. */
+  .report-sheet .scene-more { margin: 0; padding: 0; border-radius: 0; background: none; }
+  .report-sheet .scene-more::before { display: none; }
+  .report-sheet :is(.scene-more-inside, .report-inside, .report-check) { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm 10mm; width: 100%; margin: 0; }
+  .report-sheet .check { font-size: 10.5pt; }
+  .report-sheet .check :is(h2, .report-check, .report-wide, .solo-impresion) { grid-column: 1 / -1; }
+  .report-check { break-before: page; }
+  .report-sheet .check h2 { font-size: 25pt; }
+  .report-sheet .check h3 { font-size: 14pt; }
+  .report-sheet .check :is(section, li, .report-contract) { break-inside: avoid; }
+  .report-sheet .check section { gap: 2.5mm; align-content: start; }
+  .report-rows li { padding: 2mm 0; }
+  .report-count b, .check-deal dd { font-size: 19pt; }
+  .report-share { height: 6px; }
+  .report-share rect:last-child { fill: #000000; }
+  .check-deal dt { font-size: 9pt; }
+  .report-sheet .check p code { background: #eeeeee; }
+  .check-proofs svg { width: 20px; height: 20px; margin-top: 0; padding: 3px; border: 1px solid #000000; background: none !important; stroke: #000000 !important; }
+  .check-proofs li { grid-template-columns: 20px 1fr; gap: 8px; }
+
+  /* Un enlace en papel no se toca: va su dirección. */
+  .report-sheet .check-out { display: block; min-height: 0; padding: 0; border: 0; color: #000000; font: 700 10.5pt/1.4 var(--texto); letter-spacing: 0; text-align: left; text-decoration: none; }
+  .report-sheet .check-out svg { display: none; }
+  .report-sheet .check-out::after { content: attr(href); display: block; font-weight: 400; font-size: 8.5pt; overflow-wrap: anywhere; }
+}

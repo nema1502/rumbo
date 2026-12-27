@@ -10,6 +10,8 @@ import type { WorldLook } from "@/world/types.ts";
 import { Ground } from "./Ground.tsx";
 import { PaidCrowd } from "./PaidCrowd.tsx";
 import { drawnCrowd, type PoolCrowd, type PoolState } from "./pool-view.ts";
+import { Truth } from "./Truth.tsx";
+import "./sponsor-scene.css";
 import "./pool.css";
 
 /** Un aviso antes de creerle: a la vista, tres o cuatro palabras; el porqué, al tocarlo. */
@@ -36,17 +38,17 @@ interface PoolSceneProps {
 
 export function PoolScene({ t, lang, look, event, pool, state, crowd, warnings, back }: PoolSceneProps) {
   const drawn = drawnCrowd(pool);
-  const check = (className: string) => (
-    <a className={className} href="#comprobar">
+  const check = (
+    <a className="boton boton-primario" href="#comprobar">
       {t("pozo.comprobalo")}
     </a>
   );
   return (
-    <Scene tone="day" look={look} className="pool" action={back ?? check("boton boton-primario")}>
+    <Scene tone="day" look={look} className="sponsor-scene pool" action={back ?? check}>
       <SceneBar event={event} aside={t(`pozo.estado.${state}`)} />
       <h1 className="oculto-visual">{t("pozo.titulo")}</h1>
       <Big value={pool.people} label={t(pool.people === 1 ? "pozo.contada" : "pozo.contadas")} />
-      <div className="pool-floor">
+      <div className="sponsor-floor">
         <Ground />
         <PaidCrowd crowd={drawn} amount={formatAmount(lang, pool.perPerson)} isClosed={pool.closed} />
         <Money t={t} lang={lang} pool={pool} />
@@ -57,13 +59,10 @@ export function PoolScene({ t, lang, look, event, pool, state, crowd, warnings, 
           <p>{why}</p>
         </details>
       ))}
-      <div className="pool-truth">
-        <p className="scene-note">
-          {t(`pozo.verdad.${crowd}`)}
-          {drawn.each > 1 && ` ${t("pozo.figura", { n: drawn.each })}`}
-        </p>
-        {back && check("pool-check")}
-      </div>
+      <Truth check={back ? t("pozo.comprobalo") : undefined}>
+        {t(`pozo.verdad.${crowd}`)}
+        {drawn.each > 1 && ` ${t("pozo.figura", { n: drawn.each })}`}
+      </Truth>
     </Scene>
   );
 }

@@ -2,11 +2,17 @@
 // del registro del evento en el momento. El enlace lo da y lo corta quien organiza, desde su informe en el panel.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import "../../admin/panel.css";
+import { SceneMore } from "@/components/aura/Scene.tsx";
+import { LogoRumbo } from "@/components/Marca.tsx";
 import { BotonImprimir } from "@/components/panel/BotonImprimir.tsx";
-import { InformeAuspicio } from "@/components/panel/InformeAuspicio.tsx";
+import { ReportCheck } from "@/components/report/ReportCheck.tsx";
+import { ReportScene } from "@/components/report/ReportScene.tsx";
+import { ReportAbout, ReportSections } from "@/components/report/ReportSections.tsx";
+import "@/components/report/report-print.css";
+import { BackToSample } from "@/components/sponsor/BackToSample.tsx";
 import { makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
+import { readSponsorReport } from "@/server/informe/auspicio.ts";
 import { eventOfReport } from "@/server/informe/compartido.ts";
 
 export const dynamic = "force-dynamic";
@@ -25,12 +31,26 @@ export default async function InformeCompartidoPage({ params }: { params: Params
   if (!event) notFound();
   const lang = await getLang();
   const t = makeT(lang);
+  const report = await readSponsorReport(event);
+  const about = <ReportAbout t={t} lang={lang} report={report} />;
   return (
-    <section className="informe">
-      <InformeAuspicio event={event} lang={lang} t={t} />
-      <div className="panel-accion no-imprimir">
-        <BotonImprimir>{t("panel.informe.imprimir")}</BotonImprimir>
+    <div className="report-sheet">
+      {/* En papel, lo primero es de qué evento son los números. */}
+      <div className="solo-impresion report-letterhead">
+        <LogoRumbo />
+        <p>{t("panel.informe.titulo")}</p>
+        {about}
       </div>
-    </section>
+      <ReportScene t={t} lang={lang} report={report} back={report.pool?.sample ? <BackToSample t={t} event={event} /> : undefined} />
+      <SceneMore className="check">
+        {about}
+        <ReportSections t={t} lang={lang} report={report} />
+        <ReportCheck t={t} contracts={report.contracts} />
+        <BotonImprimir variante="secundario" grande className="no-imprimir">
+          {t("informe.imprimir")}
+        </BotonImprimir>
+        <p className="solo-impresion">{t("informe.hecho")}</p>
+      </SceneMore>
+    </div>
   );
 }

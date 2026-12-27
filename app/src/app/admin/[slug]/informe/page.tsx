@@ -39,14 +39,14 @@ export default async function InformePage({ params, searchParams }: { params: Pa
 
   const token = await reportToken(event.id);
   return (
-    <section className="informe">
+    <section className="informe report-sheet">
       <InformeAuspicio event={event} lang={lang} t={t} />
       <CompartirInforme slug={slug} inicial={token ? reportPath(token) : null} />
       <div className="panel-accion no-imprimir">
         <Link className="enlace" href={`/admin/${slug}`}>
           {t("panel.informe.volver")}
         </Link>
-        <BotonImprimir>{t("panel.informe.imprimir")}</BotonImprimir>
+        <BotonImprimir>{t("informe.imprimir")}</BotonImprimir>
       </div>
     </section>
   );

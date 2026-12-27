@@ -3,13 +3,12 @@
 // de Solana. Si lo abrió este servidor, lleva el nombre y los colores de su evento, y enlaza el último pago.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { VolverACredencial } from "@/components/evento/VolverACredencial.tsx";
 import { Refrescar } from "@/components/Refrescar.tsx";
+import { BackToSample } from "@/components/sponsor/BackToSample.tsx";
 import { PoolCheck, closingTime } from "@/components/sponsor/PoolCheck.tsx";
 import { PoolOffline } from "@/components/sponsor/PoolOffline.tsx";
 import { PoolScene } from "@/components/sponsor/PoolScene.tsx";
 import { poolState, poolWarnings, whoCounted, type PoolCrowd } from "@/components/sponsor/pool-view.ts";
-import { BotonEnlace } from "@/components/ui.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { eventCover } from "@/server/evento/tapa.ts";
@@ -68,17 +67,12 @@ export default async function PoolPage({ params }: { params: Params }) {
     text: t(`pozo.aviso.${warning}`),
     why: t(`pozo.aviso.${warning}.porque`, { fecha: closingTime(lang, pool) }),
   }));
-  // Al de muestra se llega desde la credencial, y ahí se vuelve.
-  const back = crowd === "sample" && event && (
-    <VolverACredencial eventId={event.id}>
-      <BotonEnlace href={`/e/${encodeURIComponent(event.slug)}`}>{t("muestra.probalo")}</BotonEnlace>
-    </VolverACredencial>
-  );
+  const back = crowd === "sample" && event ? <BackToSample t={t} event={event} /> : undefined;
 
   return (
     <>
       {(state === "open" || state === "full") && <Refrescar cadaMs={crowd === "sample" && pool.pending > 0 ? PAYING_MS : REFRESH_MS} />}
-      <PoolScene t={t} lang={lang} look={look} event={shown?.name} pool={pool} state={state} crowd={crowd} warnings={warnings} back={back || undefined} />
+      <PoolScene t={t} lang={lang} look={look} event={shown?.name} pool={pool} state={state} crowd={crowd} warnings={warnings} back={back} />
       <PoolCheck t={t} lang={lang} pool={pool} state={state} crowd={crowd} counted={whoCounted(pool.countedBy, own)} paidTx={own?.paidTx ?? null} eventPath={eventPath} />
     </>
   );

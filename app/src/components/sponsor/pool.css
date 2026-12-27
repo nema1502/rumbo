@@ -1,30 +1,23 @@
-/* La página de un auspicio (PoolScene.tsx). La gente y sus monedas, en crowd.css; el piso, en ground.css. */
+/* La página de un auspicio (PoolScene.tsx). Lo que comparte con el informe, en sponsor-scene.css; la gente y sus monedas, en crowd.css. */
 
-/* El número se achica con cada cifra para que lo que cuenta entre siempre al lado, y nunca abajo, donde está la gente. */
-.pool .big { --big: min(11.5rem, 42dvh - 170px, (100vw - 156px) / (var(--big-digits) * 0.52)); padding-top: 14px; }
-.pool .big-line { flex-wrap: nowrap; }
-.pool .big-label { max-width: 4.4em; }
-
-/* El aire de arriba es el del aro. Llena, la foto lo pisa con las cabezas de atrás. */
-.pool-floor { --ground-top: 4px; position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 24px; }
-/* En un celular bajito la foto y el número se achican, para que el botón quede a la vista. También si abajo hay algo más. */
+/* El aire de arriba es el del aro. Llena, la foto lo pisa con las cabezas de atrás. En un celular bajito se achica, para que el botón
+   quede a la vista, y también si abajo hay algo más. */
+.pool .sponsor-floor { padding-top: 24px; }
 .pool .crowd { max-height: max(150px, 59dvh - 188px - var(--below, 0px)); }
-.pool:has(.pool-check) { --below: 16px; }
+.pool:has(.truth-check) { --below: 16px; }
 .pool:has(.pool-warning) { --below: 54px; }
 .pool:has(.pool-warning + .pool-warning) { --below: 96px; }
 
 .pool-bar { display: flex; gap: 5px; height: 30px; margin-top: 10px; }
-.pool-bar i { flex: 1 1 0; min-width: 6px; border-radius: 9px; background: var(--event); }
+/* El canto de abajo es el mismo de las monedas: es algo que pesa, y se ve también con un color claro. */
+.pool-bar i { flex: 1 1 0; min-width: 6px; border-radius: 9px; background: var(--event); box-shadow: inset 0 -6px 0 color-mix(in srgb, var(--event) 45%, var(--event-dark)); }
 .pool-bar [data-part="paying"] { opacity: 0.55; }
-.pool-bar [data-part="back"] { background: none; border: 2px dashed var(--control); }
+.pool-bar [data-part="back"] { background: none; border: 2px dashed var(--control); box-shadow: none; }
 
 .pool-sums { display: flex; justify-content: space-between; gap: 16px; margin: 10px 0 0; }
 .pool-sums dt { font: 600 1rem/1.2 var(--texto); color: var(--tinta-2); }
 .pool-sums dd { margin: 0; font: 800 3.4rem/0.95 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .pool-sums [data-part="back"] { margin-left: auto; text-align: right; }
-
-.pool-truth { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; }
-.pool .scene-note { text-align: left; text-shadow: none; text-wrap: balance; }
 
 /* Los avisos van en amarillo y con el porqué adentro: son lo primero que alguien tiene que saber. */
 .pool-warning { margin-top: 10px; border-radius: 18px; background: var(--amarillo); color: var(--sobre-color); font-size: 0.98rem; }
@@ -33,24 +26,11 @@
 .pool-warning summary::after { content: "?"; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--sobre-color); color: var(--amarillo); font: 800 0.95rem/1 var(--display); }
 .pool-warning p { padding: 0 16px 14px; line-height: 1.4; }
 
-/* En una computadora: el número y el botón a la izquierda, en el cielo; la gente y la plata a la derecha, paradas en el aro. */
 @media (min-width: 900px) {
-  .pool {
-    display: grid; grid-template-columns: minmax(0, 1fr) min(560px, 46vw); grid-template-rows: auto 1fr auto auto; column-gap: 72px;
-    padding-inline: max(48px, 50vw - 600px);
-  }
-  .pool .scene-bar { padding-left: max(48px, 50vw - 600px); padding-right: max(48px, 50vw - 600px); }
-  .pool .scene-stage { display: contents; }
-  .pool .big { --big: min(21rem, 52dvh, 28vw / (var(--big-digits) * 0.52)); grid-area: 1 / 1; padding-top: 13vh; }
-  .pool .big-line { flex-wrap: wrap; gap: 14px; }
-  .pool .big-label { flex-basis: 100%; max-width: none; font-size: 2.2rem; }
-  .pool-floor { --ground: 1120px; --ground-top: max(76px, 12dvh); grid-area: 1 / 2 / 5; padding: max(110px, 16dvh) 0 34px; }
+  .pool .sponsor-floor { padding-top: max(110px, 16dvh); }
   .pool .crowd { max-height: calc(100dvh - 340px); }
   .pool-sums dd { font-size: 4.4rem; }
-  .pool-warning { grid-column: 1; max-width: 420px; }
-  .pool-truth { grid-area: 3 / 1; width: min(320px, 100%); }
-  .pool .scene-note { font-size: 1.05rem; }
-  .pool .scene-action { grid-area: 4 / 1; width: min(320px, 100%); margin: 0; padding: 14px 0 34px; }
+  .pool-warning { grid-column: 1; max-width: 320px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -58,9 +38,6 @@
   .pool-bar i { transition: flex-grow var(--t-llega) var(--c-asiento); }
   .pool-bar [data-part="paying"] { animation: crowd-beats 1.4s ease-in-out infinite alternate; }
 }
-
-/* En el evento de muestra el botón vuelve a la credencial, y comprobarlo queda a un toque, más callado. */
-.pool-check { flex: none; min-height: 44px; padding: 10px 0; font-weight: 700; color: var(--tinta); text-decoration-thickness: 2px; text-underline-offset: 5px; }
 
 /* Stellar no contestó (PoolOffline.tsx) */
 .pool-offline .scene-stage { justify-content: center; gap: 14px; padding-bottom: 24px; }
