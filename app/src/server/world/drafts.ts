@@ -103,9 +103,10 @@ async function fillNewEvent(repo: Repo, event: EventRecord, plan: WorldPlan, log
 // ---------- Guardar ----------
 
 export type SavedIsland = { ok: true; island: OpenedIsland } | Refusal;
+type AlreadyPublished = { ok: false; error: "yaPublicado" };
 
-/** Guarda la isla de un borrador, si sigue como se la mostró (`version`). Con el evento ya publicado contesta "yaPublicado". */
-export async function saveIsland(repo: Repo, event: EventRecord, raw: unknown, version: string, lang: Lang): Promise<SavedIsland | { ok: false; error: "yaPublicado" }> {
+/** Guarda la isla de un borrador, si sigue como se la mostró (`version`). */
+export async function saveIsland(repo: Repo, event: EventRecord, raw: unknown, version: string, lang: Lang): Promise<SavedIsland | AlreadyPublished> {
   // Con el turno de publicar: mientras un paso crea un contrato, el evento no cambia debajo de él.
   const saved = await withPublishTurn(event.id, async () => {
     const fresh = (await repo.getEventById(event.id)) ?? event;

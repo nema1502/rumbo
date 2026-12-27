@@ -29,7 +29,8 @@ const t = makeT("es");
 const desplegador = { deploy: async () => `C${randomUUID()}`, allow: async () => ({ ok: true }) };
 globalThis.__rumboProvisioner = desplegador;
 
-const proponer = (plantilla, cambios = {}) => ({ ...proposePlan(plantilla, { t, city: "La Paz", organizer: "La comunidad", today: new Date("2026-12-27T22:00:00Z"), without: ["fountain"] }), ...cambios });
+const PEDIDO = { t, city: "La Paz", organizer: "La comunidad", today: new Date("2026-12-27T22:00:00Z") };
+const proponer = (plantilla) => proposePlan(plantilla, { ...PEDIDO, without: ["fountain"] });
 const conStands = (plan, count) => ({ ...plan, places: [...new Set([...plan.places, "booths"])], options: { ...plan.options, booths: { count } } });
 
 /** Crea el evento desde la isla, y con qué navegador se sigue. */
@@ -100,15 +101,15 @@ test("un evento sin stands en la isla, o que nadie armó como isla, se publica s
 
 test("publicar desde un asistente (MCP) también los crea", async () => {
   const { event } = await crear(conStands(proponer("devfest"), 2));
-  await publishDraft({ repo, lang: "es", origin: null, organizerKey: null, createKey: null, provisioner: desplegador }, { event: event.slug, organizer_key: await getOrCreateOrganizerKey(event.id) });
+  const asistente = { repo, lang: "es", origin: null, organizerKey: await getOrCreateOrganizerKey(event.id), createKey: null, provisioner: desplegador };
+  await publishDraft(asistente, { event: event.slug });
   assert.deepEqual(await nombres(event), ["Auspiciante 1", "Auspiciante 2"]);
 });
 
 test("la votación y el auspicio quedan puestos en el panel, y nada se abre solo", async () => {
   process.env.RUMBO_PRESENCE = "1";
   try {
-    const plan = proposePlan("hackaton", { t, city: "La Paz", organizer: "La comunidad", today: new Date("2026-12-27T22:00:00Z") });
-    const { event } = await crear(plan);
+    const { event } = await crear(proposePlan("hackaton", PEDIDO));
     assert.deepEqual(await panelProposal(event), { topic: "project", sponsor: { perPerson: 0.5, maxPeople: 200 } });
     assert.deepEqual(await eventBallots(event.id), []);
     // Si el evento se agranda, el monto elegido alcanza para menos gente: nunca se propone más que el tope de 100.
@@ -134,7 +135,8 @@ test("cada votación propuesta se puede abrir como viene, en los dos idiomas; la
     for (const tema of ["project", "talk", "topic"]) {
       const { pregunta, opciones } = propuestaDe(tema, ["Agua clara", "Micro a tiempo"], makeT(lang));
       assert.ok(pregunta.endsWith("?") && pregunta.length <= QUESTION_MAX, pregunta);
-      assert.ok(opciones.length >= 2 && new Set(opciones).size === opciones.length && opciones.every((opcion) => opcion.length <= OPTION_MAX && !opcion.startsWith("mundo.")), opciones.join());
+      assert.ok(opciones.length >= 2 && new Set(opciones).size === opciones.length, opciones.join());
+      for (const opcion of opciones) assert.ok(opcion.length <= OPTION_MAX && !opcion.startsWith("mundo."), opcion);
     }
   }
   assert.deepEqual(propuestaDe("project", ["Agua clara"], t).opciones, ["Agua clara"]);
@@ -143,7 +145,7 @@ test("cada votación propuesta se puede abrir como viene, en los dos idiomas; la
 test("agrandar el evento en la isla deja el auspicio en un monto que alcanza para todo el cupo", async () => {
   process.env.RUMBO_PRESENCE = "1";
   try {
-    const { event } = await crear(withCapacity(proposePlan("hackaton", { t, city: "La Paz", organizer: "La comunidad", today: new Date("2026-12-27T22:00:00Z") }), 300));
+    const { event } = await crear(withCapacity(proposePlan("hackaton", PEDIDO), 300));
     const { sponsor } = await panelProposal(event);
     assert.deepEqual(sponsor, { perPerson: 0.25, maxPeople: 300 });
   } finally {
