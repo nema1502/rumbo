@@ -167,7 +167,7 @@ test("lo que alguien puede escribir mal se dice con su nombre, y no gasta un tur
     organizer: [con({ organizer: "x".repeat(81) })],
     date: [con({ startsAtLocal: "" }), con({ startsAtLocal: "mañana" }), con({ startsAtLocal: "2027-02-31T09:00" }), con({ startsAtLocal: "2027-01-16T25:00" })],
     capacity: [con({ capacity: 0 }), con({ capacity: 1001 }), con({ capacity: 10.5 }), con({ capacity: Number.NaN }), con({ capacity: null })],
-    logo: [conLogo(comoTexto(Buffer.from("<svg/>"), "image/svg+xml")), conLogo("https://otro.example/logo.png"), conLogo(`/api/logo/${"a".repeat(32)}.png`)],
+    logo: [comoTexto(Buffer.from("<svg/>"), "image/svg+xml"), comoTexto(png(64, 64, { relleno: 45_000 })), "https://otro.example/logo.png", `/api/logo/${"a".repeat(32)}.png`].map(conLogo),
   };
   const ana = await conCuenta();
   for (const [error, cambios] of Object.entries(casos)) {
@@ -203,7 +203,7 @@ test("un plan que no salió de la pantalla no crea nada", async () => {
     conAspecto({ theme: "volcano" }),
     conAspecto({ accent: "url(//otro.example)" }),
     conAspecto({ emblem: null }),
-    conLogo(`data:image/png;base64,${"A".repeat(70_000)}`),
+    conLogo(["data:image/png;base64,AAAA"]),
     ({ options, ...sinOpciones }) => sinOpciones,
     () => null,
     () => "hackaton",
