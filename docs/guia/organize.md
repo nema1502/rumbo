@@ -23,7 +23,7 @@ If your Rumbo doesn't offer sign-in with an account, the event form asks for the
 
 ## Set up your event from a template
 
-1. Tap **Create your event** on the Rumbo page, or **Create event** in My events.
+1. In **My events**, tap **Create event**.
 2. Pick a template: DevFest, Build with AI, Women's Day (IWD), Hackathon, Meetup or Workshop. Each one brings the usual passes, redemptions and stations for that kind of event. Tap **Continue**.
 3. Tell us about your event: the name, when it starts, the city, the venue (if you want), who organizes it (your community's name) and how many spots there are, between 1 and 1000.
 4. Tap **Create the draft**.

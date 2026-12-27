@@ -23,7 +23,7 @@ Si en tu Rumbo no se puede entrar con una cuenta, el formulario del evento te pi
 
 ## Armar tu evento desde una plantilla
 
-1. Tocá **Creá tu evento** en la página de Rumbo, o **Crear evento** en Mis eventos.
+1. En **Mis eventos**, tocá **Crear evento**.
 2. Elegí una plantilla: DevFest, Build with AI, Día de la Mujer (IWD), Hackatón, Meetup o Taller. Cada una trae las credenciales, los canjes y los puestos de siempre para ese tipo de evento. Tocá **Seguir**.
 3. Contanos de tu evento: el nombre, cuándo empieza, la ciudad, el lugar (si querés), quién organiza (el nombre de tu comunidad) y cuántos lugares hay, entre 1 y 1000.
 4. Tocá **Crear el borrador**.
