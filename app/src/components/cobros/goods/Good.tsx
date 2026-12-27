@@ -149,6 +149,40 @@ const DRAWINGS: Record<ThingId, ReactNode> = {
       <path d="M13 14H87V17H13ZM13 93H87V96H13Z" fill={c("woodDark")} />
     </>
   ),
+  bookmark: (
+    <g transform="rotate(7 50 50)">
+      <path d="M34 9H66A5 5 0 0 1 71 14V95H29V14A5 5 0 0 1 34 9Z" fill={PAINT} transform="translate(5)" />
+      <path d="M55 18C45 2 26 6 27 22" fill="none" stroke={DARK} strokeWidth="4" strokeLinecap="round" />
+      <path d="M22 21 32 22 33 42 19 41Z" fill={DARK} />
+      <circle cx="55" cy="18" r="4" fill={PAPER} />
+      <path d="M40 72 50 54 57 64 62 58 70 72V88H40Z" fill={DARK} />
+      <circle cx="55" cy="40" r="8" fill={c("gold")} />
+      <Shade d="M68 9H71A5 5 0 0 1 76 14V95H68Z" />
+    </g>
+  ),
+  standee: (
+    <>
+      <ellipse cx="50" cy="90" rx="36" ry="6" fill={c("metal")} />
+      <path d="M22 82H78V90H22Z" fill={c("waterLight")} />
+      {/* Un gatito, con el borde transparente del acrílico */}
+      <path d="M26 82C22 60 26 52 26 40L24 14 40 26H60L76 14 74 40C74 52 78 60 74 82Z" fill={c("waterLight")} stroke={c("waterLight")} strokeWidth="9" strokeLinejoin="round" opacity=".8" />
+      <path d="M26 82C22 60 26 52 26 40L24 14 40 26H60L76 14 74 40C74 52 78 60 74 82Z" fill={PAINT} />
+      <path d="M36 82C34 70 38 62 50 62S66 70 64 82Z" fill={PAPER} />
+      <path d="M28 20 37 27 28 33ZM72 20 63 27 72 33Z" fill={DARK} />
+      <Smile x={50} y={44} />
+      <Shine d="M20 40V66" width={3.5} />
+    </>
+  ),
+  tape: (
+    <>
+      <path d="M52 95H94V82H60Z" fill={DARK} />
+      <circle cx="46" cy="56" r="39" fill={PAINT} />
+      <circle cx="46" cy="56" r="21" fill={PAPER} />
+      <circle cx="46" cy="56" r="15" fill={c("wood")} />
+      <path d="M46 56m-15 0a15 15 0 0 1 30 0 17 17 0 0 0-30 0Z" fill={c("woodDark")} />
+      <path d="M46 22v7M75.5 39l-6 3.5M75.5 73l-6-3.5M46 90v-7M16.5 73l6-3.5M16.5 39l6 3.5M62 88H86" stroke={PAPER} strokeWidth="6" strokeLinecap="round" />
+    </>
+  ),
   cup: (
     <>
       <path d="M38 27C32 20 44 17 38 8M56 27C50 20 62 17 56 8" fill="none" stroke={c("metal")} strokeWidth="4" strokeLinecap="round" />
