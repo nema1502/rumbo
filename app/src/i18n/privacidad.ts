@@ -1,25 +1,107 @@
+// Los textos de /privacidad. No van en los diccionarios de la app, que viajan a todas las pantallas: estos se mandan solo ahí.
+// Cuentan lo que el código hace hoy. Si cambia qué se guarda, quién lo ve o con qué servicios se trabaja, cambian con él, y también
+// la fecha, que está en la página.
+import type { ViewerText } from "../components/privacy/WhoSees.tsx";
+import type { Viewer } from "../components/privacy/who-sees.ts";
 import type { Lang } from "./types.ts";
 
-// Solo para la página del servidor: el resto de la app necesita únicamente nav.privacidad.
-export const privacidad = {
-  es: [
-    ["Si asistís", "Rumbo guarda tu nombre y correo para darte acceso a tu credencial. Quien organiza puede descargar la lista con esos datos. También guardamos tu tipo de entrada, tu equipo si tenés uno y si aceptaste recibir mensajes de la comunidad. Si indicás una restricción alimentaria, la guardamos y la ve la mesa que te sirve la comida."],
-    ["Si organizás", "Para abrir el panel con tu cuenta guardamos tu nombre si lo das, el proveedor, la dirección pública de la cuenta y la sesión. Guardamos los datos del evento. Al publicarlo, se ve el nombre que pusiste para la organización."],
-    ["Qué se cuenta en el evento", "Rumbo cuenta las credenciales emitidas, las entradas, los canjes y las visitas a stands. Para cada entrada, canje o visita que registra, guarda la hora y la credencial. Las lecturas repetidas no vuelven a contar lo que ya se registró. Quien tenga el enlace de verificación de tu certificado puede ver tu nombre y tu asistencia. La puerta y las mesas ven tu nombre. Si hay una clasificación de visitas, puede mostrar tu primer nombre. Desde tu credencial podés usar un alias u ocultarlo."],
-    ["Quién recibe tu contacto", "Cada stand ve tu visita, pero solo recibe tu nombre y correo si le das permiso desde tu credencial. Puede guardar una nota y una calificación. Al elegir «Dejar de compartir», se borran ambas y tu contacto sale de su lista. La visita sigue contando y eso no borra las copias que ya descargó."],
-    ["Qué queda en la red pública", "Al sincronizar, Stellar o Solana registra la dirección de tu cuenta, la emisión o compra de la credencial, la entrada y los canjes, sin tu nombre ni correo. Si usás una cuenta de prueba de Rumbo, el servidor guarda su clave. Si te anotás para votar en Stellar, quedan públicos tu cuenta y un código de inscripción. El voto se registra aparte, sin tu cuenta. Rumbo no puede borrar lo publicado en la red."],
-    ["Al abrir el sitio", "Rumbo no cuenta las visitas al sitio ni guarda la fecha de tu última visita en el navegador. El navegador puede recordar idioma, tema y sesión y guardar tu credencial. Las letras se cargan desde Rumbo, no desde Google."],
-    ["Servicios", "Si el sitio se aloja en Vercel, ese servicio recibe tu conexión, incluida tu IP, y procesa los formularios. Rumbo usa la IP o la red para limitar intentos. Si se usa Supabase, allí se guarda la base de datos de personas y eventos. Si entrás con Pollar, gestiona el acceso y conoce tu cuenta y tu correo si lo usás. Si elegís Google, también interviene en el inicio de sesión."],
-    ["¿Cuánto tiempo se guardan los datos? ¿A quién escribo para pedir que los borren?", "Dar de baja una credencial no borra su historial. Todavía falta definir el plazo de conservación y el contacto para pedir el borrado."],
-  ],
-  en: [
-    ["If you attend", "Rumbo stores your name and email to give you access to your pass. The organizer can download a list with these details. We also store your ticket type, your team if you have one and whether you agreed to hear from the community. If you tell us about a dietary restriction, we store it and show it to the staff serving your meal."],
-    ["If you organize an event", "To give you dashboard access through your account, we store your name if provided, your account provider, public account address and session. We store the event details. When you publish the event, the organizer name you entered becomes public."],
-    ["What counts at the event", "Rumbo counts passes issued, check-ins, redemptions and booth visits. For each recorded check-in, redemption or booth visit, it stores your pass ID and the time. Repeat scans do not count again for the same record. Anyone with your certificate verification link can see your name and attendance. Staff at the door and service stations see your name. A booth leaderboard may show your first name. Use your pass to set a nickname or hide your name on the leaderboard."],
-    ["Who gets your contact details", "Each booth sees your visit but only gets your name and email if you grant permission from your pass. The booth can add a note and a rating. Choose “Stop sharing” to delete both and remove your contact details from its list. The visit still counts and this does not erase copies the booth already downloaded."],
-    ["What stays on the public network", "When Rumbo syncs, Stellar or Solana records your account address, pass issuance or purchase, check-in and redemptions, without your name or email. If you use a Rumbo test account, the server stores its key. If you enroll to vote on Stellar, your account and an enrollment code become public. The vote is recorded separately without your account. Rumbo cannot erase public network records."],
-    ["When you open the site", "Rumbo does not count website visits or store the date of your last visit in your browser. Your browser can remember your language, theme and session and store your pass. Fonts load from Rumbo, not Google."],
-    ["Services", "When the site is hosted on Vercel, that service receives your connection, including your IP address, and processes forms. Rumbo uses your IP address or network to limit attempts. When Supabase is used, it hosts the database of people and events. If you sign in with Pollar, it handles sign-in and knows your account and your email if you use it. If you choose Google, it also handles sign-in."],
-    ["How long is my data kept? Who can I contact to request deletion?", "Revoking a pass does not erase its history. The retention period and the contact for deletion requests are still open questions."],
-  ],
-} satisfies Record<Lang, [string, string][]>;
+/** Lo que se abre en la hoja: un título y sus frases. */
+type Part = "keeps" | "seen" | "record" | "partners" | "phone" | "time";
+
+interface PrivacyText {
+  question: string;
+  viewers: Record<Viewer, ViewerText>;
+  parts: Record<Part, readonly [title: string, ...lines: string[]]>;
+  /** El dato que se ve sin abrirla. */
+  noLimit: string;
+  task: string;
+  write: string;
+  updated: string;
+}
+
+export const privacidad: Record<Lang, PrivacyText> = {
+  es: {
+    question: "¿Quién ve qué?",
+    viewers: {
+      organizer: { who: "Quien organiza", sees: "Quien organiza ve", line: "Y a qué hora entraste." },
+      gate: { who: "Puerta", sees: "La puerta ve", line: "Y si ya entraste." },
+      food: { who: "Comida", sees: "La mesa de comida ve" },
+      booth: { who: "Stand", sees: "Un stand ve", instead: "Una visita", line: "Quién sos, solo si querés." },
+      record: { who: "Cualquiera", sees: "Cualquiera ve", line: "Tu cuenta, sin tu nombre. No la podemos borrar." },
+    },
+    parts: {
+      keeps: [
+        "Qué guarda Rumbo",
+        "Tu nombre y tu correo. Si nos lo contás, tu equipo y lo que no comés. Y lo que hacés en el evento: a qué hora entrás, qué retirás y qué stands visitás.",
+        "Si no te anotaste vos, te sumó quien organiza, con su lista.",
+        "De quien organiza, su cuenta, su nombre y lo que carga de su evento.",
+      ],
+      seen: [
+        "Quién más lo ve",
+        "La puerta y las mesas ven también tu equipo y qué credencial tenés. Quien organiza puede abrir cualquier puesto.",
+        "El stand al que le digas que sí recibe tu nombre y tu correo. Si te arrepentís salen de su lista, pero no de lo que ya bajó.",
+        "Tu nombre de pila puede salir en la pantalla del evento: se cambia desde tu credencial. Y quien tenga tu certificado puede comprobar que fuiste.",
+        "Quienes hacemos Rumbo podemos ver todo lo que se guarda.",
+      ],
+      record: [
+        "Qué queda a la vista",
+        "Stellar es un registro público: cualquiera lo puede leer, y ni vos ni Rumbo lo pueden borrar. Quedan tu cuenta, tu entrada, lo que retiraste y en qué votaciones te anotaste. Nunca tu nombre ni tu correo.",
+        "Tu voto se cuenta sin decir de quién es. Pero quien sepa cuál es tu cuenta puede ver a qué eventos fuiste.",
+      ],
+      partners: [
+        "Con quién trabajamos",
+        "Vercel publica la app y ve tu conexión. Supabase guarda los datos. Pollar te deja entrar con Google o con tu correo, y guarda la llave de tu cuenta. Si te anotaste sin entrar, la guarda Rumbo.",
+        "Rumbo anota tu conexión un rato, para frenar a quien abusa. Cuando votás, tu celular también le pregunta a Stellar.",
+        "No contamos visitas ni mostramos publicidad.",
+      ],
+      phone: ["Qué queda en tu celular", "Tu idioma, tu sesión y una copia cifrada de tu credencial, para abrirla sin señal."],
+      time: ["Por cuánto tiempo", "Todavía no hay un plazo: nada de esto se borra solo, tampoco al dar de baja una credencial. Falta decidirlo, y también cómo pedir que borremos lo tuyo."],
+    },
+    noLimit: "Sin plazo",
+    task: "Seguir esa tarea en GitHub",
+    write: "¿Una pregunta? Escribinos",
+    updated: "Al día el {fecha}.",
+  },
+  en: {
+    question: "Who sees what?",
+    viewers: {
+      organizer: { who: "Organizer", sees: "The organizer sees", line: "And when you came in." },
+      gate: { who: "Gate", sees: "The gate sees", line: "And if you're already in." },
+      food: { who: "Food", sees: "The food table sees" },
+      booth: { who: "Booth", sees: "A booth sees", instead: "One visit", line: "Who you are, only if you want." },
+      record: { who: "Anyone", sees: "Anyone sees", line: "Your account, not your name. We can't erase it." },
+    },
+    parts: {
+      keeps: [
+        "What Rumbo keeps",
+        "Your name and your email. If you tell us, your team and what you don't eat. And what you do at the event: when you come in, what you pick up and which booths you visit.",
+        "If you didn't register yourself, the organizer added you from their own list.",
+        "From organizers: their account, their name and what they add to their event.",
+      ],
+      seen: [
+        "Who else sees it",
+        "The gate and the tables also see your team and which pass you have. The organizer can open any station.",
+        "A booth you say yes to gets your name and your email. If you change your mind they leave its list, but not what it already downloaded.",
+        "Your first name can show on the event's screen: change it from your pass. And whoever has your certificate can check that you were there.",
+        "The people who make Rumbo can see everything it keeps.",
+      ],
+      record: [
+        "What stays in sight",
+        "Stellar is a public record: anyone can read it, and neither you nor Rumbo can erase it. It has your account, your check-in, what you picked up and which votes you joined. Never your name or your email.",
+        "Your vote counts without saying whose it is. But whoever knows which account is yours can see which events you went to.",
+      ],
+      partners: [
+        "Who we work with",
+        "Vercel runs the app and sees your connection. Supabase keeps the data. Pollar lets you sign in with Google or with your email, and keeps the key to your account. If you registered without signing in, Rumbo keeps it.",
+        "Rumbo writes down your connection for a while, to stop abuse. When you vote, your phone also asks Stellar.",
+        "We don't count visits or show ads.",
+      ],
+      phone: ["What stays on your phone", "Your language, your session and an encrypted copy of your pass, to open it without a signal."],
+      time: ["For how long", "There is no limit yet: none of this erases itself, not even when a pass is revoked. We still have to decide it, and also how to ask us to erase yours."],
+    },
+    noLimit: "No limit yet",
+    task: "Follow that task on GitHub",
+    write: "A question? Message us",
+    updated: "Up to date on {fecha}.",
+  },
+};

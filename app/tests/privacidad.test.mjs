@@ -1,56 +1,150 @@
+// La página de privacidad dice lo que el código hace. Con una persona de verdad en la base se mira qué le manda el servidor a cada
+// quien, y tiene que dar lo mismo que la tabla con la que se dibuja la escena. Y que se lea como lo demás: poco a la vista, en los dos
+// idiomas, y al alcance de quien se inscribe.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import "next/dist/server/node-environment-baseline.js";
-import { renderToStaticMarkup } from "react-dom/server";
-import "./lib/entorno.mjs";
-import "./lib/dibujar.mjs";
-import { LANG_HEADER } from "../src/i18n/types.ts";
-import { stationCount } from "../src/lib/escaner-conteo.ts";
+import { componente, nodes, SCENE_PARTS } from "./lib/componente.mjs";
+import { entornoDePrueba, eventoDePrueba, paseDePrueba, qrImpreso } from "./lib/entorno.mjs";
 
+entornoDePrueba();
+await import("next/dist/server/node-environment-baseline.js");
 const { workAsyncStorage } = await import("next/dist/server/app-render/work-async-storage.external.js");
 const { workUnitAsyncStorage } = await import("next/dist/server/app-render/work-unit-async-storage.external.js");
-const fuente = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+const { SearchParamsContext } = await import("next/dist/shared/lib/hooks-client-context.shared-runtime.js");
+const { createElement } = await import("react");
+const { dibujar } = await import("./lib/dibujar.mjs");
+const { getRepo } = await import("../src/server/repo.ts");
+const { rumboPass } = await import("../src/server/stellar.ts");
+const { publicRegistration } = await import("../src/server/evento/inscripcion.ts");
+const { buildSnapshot, processScanItems, stationOf } = await import("../src/server/escaner.ts");
+const { buildPassesCsv, buildRedemptionsCsv, ensureStationCodes, getPanelState, resolveStationCode } = await import("../src/server/panel.ts");
+const { answerConsent, buildContactsCsv, createStand, getStandPanel, recordVisit } = await import("../src/server/stands.ts");
+const { SOMEONE, VIEWERS, WHO_SEES } = await import("../src/components/privacy/who-sees.ts");
+const { privacidad } = await import("../src/i18n/privacidad.ts");
+const { LANG_HEADER } = await import("../src/i18n/types.ts");
 
-async function abrir(lang) {
-  const { default: pagina } = await import("../src/app/privacidad/page.tsx");
-  const request = { type: "request", phase: "render", headers: new Headers({ [LANG_HEADER]: lang }) };
-  return workAsyncStorage.run({ route: "/privacidad" }, () => workUnitAsyncStorage.run(request, async () => renderToStaticMarkup(await pagina())));
+const repo = getRepo();
+const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), "utf8");
+
+// ---------- Quién ve qué ----------
+
+/** Alguien que entró, almorzó y pasó por un stand, y lo que se le mandó a la red mientras tanto. */
+async function persona() {
+  const datos = { name: "Ana Quispe Rojas", email: "ana.quispe@example.com", diet: "sin maní ni gluten", account: "GCUENTADEANA" };
+  const aLaRed = [];
+  const anotar = (...pedido) => (aLaRed.push(pedido.filter((parte) => typeof parte !== "object")), { hash: `h-${aLaRed.length}`, ledger: 1, returnValue: 1, number: 1 });
+  globalThis.__rumboAccounts = { kind: "dev", getOrCreateForPerson: async () => datos.account, getForPerson: async () => datos.account, authSigner: async () => ({}) };
+  globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: "1" }) };
+  rumboPass.register = async (...pedido) => anotar(...pedido);
+  rumboPass.status = async () => ({ has_pass: true, number: 1, checked_in: false, redeemed: [] });
+
+  const { event, ticket } = await eventoDePrueba(repo);
+  const { pass } = await publicRegistration({ slug: event.slug, ticketTypeId: ticket.id, name: datos.name, email: datos.email, diet: datos.diet, lang: "es" });
+  const passId = pass.id;
+  const stand = await createStand(event, { name: "Acme" }, repo);
+  const codigos = await ensureStationCodes(event, repo);
+  const puesto = async (tipo) => resolveStationCode(codigos.find(({ kind: suyo }) => suyo === tipo).code, repo);
+  const qr = await qrImpreso(event.id, passId);
+  const red = { checkIn: async (...pedido) => anotar(...pedido), redeem: async (...pedido) => anotar(...pedido), outcome: async () => "missing" };
+  for (const [tipo, action] of [["gate", "checkin"], ["benefit", "redeem"]]) {
+    const donde = stationOf(await puesto(tipo));
+    const lectura = { clientId: `lee-${tipo}`, action, passId, benefitId: tipo === "gate" ? null : donde.id, scannedAt: new Date().toISOString(), scannerId: "celu", qr };
+    assert.equal((await processScanItems(repo, event, donde, [lectura], red))[0].status, "synced");
+  }
+  await recordVisit({ standId: stand.id, passId }, repo);
+  const queVe = (...partes) => Object.keys(datos).filter((dato) => partes.some((parte) => (typeof parte === "string" ? parte : JSON.stringify(parte)).includes(datos[dato])));
+  const enElPuesto = async (tipo) => buildSnapshot(repo, await puesto(tipo));
+  return { event, stand, passId, aLaRed, queVe, enElPuesto };
 }
 
-for (const [lang, titulo, conteos, sinVisitas] of [
-  ["es", "Privacidad", { inside: "entradas", handed: "canjes", visits: "visitas a stands" }, "no cuenta las visitas al sitio"],
-  ["en", "Privacy", { inside: "check-ins", handed: "redemptions", visits: "booth visits" }, "does not count website visits"],
-]) {
-  test(`${lang}: la página explica los servicios, los permisos y los conteos reales`, async () => {
-    const html = await abrir(lang);
-    for (const palabra of [titulo, "Vercel", "Supabase", "Pollar", "Stellar", "Solana", sinVisitas, lang === "es" ? "Dejar de compartir" : "Stop sharing"]) {
-      assert.ok(html.includes(palabra), palabra);
-    }
-    assert.ok(html.includes(lang === "es" ? "Las lecturas repetidas no vuelven a contar" : "Repeat scans do not count again"));
-    assert.match(html, /datetime="\d{4}-\d{2}-\d{2}"/i);
-    assert.ok(html.includes(lang === "es" ? "ni guarda la fecha de tu última visita" : "or store the date of your last visit"));
-    // Recorrer todos los tipos que admite el escáner, no una lista copiada del aviso.
-    const tipos = fuente("lib/escaner-api.ts").match(/export type StationKind = ([^;]+);/)[1];
-    const reales = [...tipos.matchAll(/"(\w+)"/g)].map(([, kind]) => stationCount({ station: { kind }, passes: [] }, new Map()).kind);
-    assert.deepEqual(reales.sort(), Object.keys(conteos).sort());
-    for (const tipo of reales) assert.ok(html.includes(conteos[tipo]), tipo);
-  });
-}
+test("la tabla con la que se dibuja la página es lo que el servidor le manda a cada quien", async () => {
+  const { event, stand, passId, aLaRed, queVe, enElPuesto } = await persona();
+  const elStand = async () => queVe(await enElPuesto("stand"), await getStandPanel(stand.id, repo), await buildContactsCsv(stand.id, "es", repo));
+  const quienVeQue = {
+    organizer: queVe(await getPanelState(event, repo), await buildPassesCsv(event, "es"), await buildRedemptionsCsv(event, "es")),
+    gate: queVe(await enElPuesto("gate")),
+    food: queVe(await enElPuesto("benefit")),
+    booth: await elStand(),
+    record: queVe(aLaRed),
+  };
+  assert.deepEqual(quienVeQue, WHO_SEES);
+  assert.equal(aLaRed.length, 3, "la inscripción, la entrada y el canje");
 
-test("revisar el aviso si se empieza a medir tráfico web", () => {
+  // "Quién sos, solo si querés", y al arrepentirse sale de su lista.
+  await answerConsent(passId, stand.id, "granted");
+  assert.deepEqual(await elStand(), ["name", "email"]);
+  await answerConsent(passId, stand.id, "declined");
+  assert.deepEqual(await elStand(), []);
+});
+
+test("cada tipo de puesto del escáner tiene quien lo cuente en la página", () => {
+  const tipos = leer("lib/escaner-api.ts").match(/export type StationKind = ([^;]+);/)[1];
+  assert.deepEqual([...tipos.matchAll(/"(\w+)"/g)].map(([, tipo]) => tipo).sort(), ["benefit", "gate", "stand"], "si se suma otro, que la página diga qué ve");
+});
+
+test("si se empiezan a contar visitas al sitio, la página lo tiene que decir", () => {
   const src = new URL("../src/", import.meta.url);
   const indicadores = /analytics|page_?views?|sendBeacon|site_?visits?|web_?visits?|last_?visit|visitas?_(web|sitio)|ultima_?visita/i;
   const archivos = readdirSync(src, { recursive: true }).filter((ruta) => /\.(tsx?|sql)$/.test(ruta) && !ruta.includes("privacidad"));
-  assert.deepEqual(archivos.filter((ruta) => indicadores.test(ruta) || indicadores.test(fuente(ruta))), []);
+  assert.deepEqual(archivos.filter((ruta) => indicadores.test(ruta) || indicadores.test(leer(ruta))), []);
+  assert.match(JSON.stringify(privacidad.es), /No contamos visitas/);
+  assert.match(JSON.stringify(privacidad.en), /We don't count visits/);
 });
 
-test("enlace al pie y junto al envío individual, de equipo y de Solana", () => {
-  const enlace = /href="\/privacidad"[^>]*>\s*\{t\("nav.privacidad"\)\}/;
-  assert.match(fuente("app/layout.tsx").match(/<footer[\s\S]*?<\/footer>/)[0], enlace);
-  for (const archivo of ["entry/SignUpScene", "entry/TeamSignUp", "evento/PollarSolana"]) {
-    const formulario = fuente(`components/${archivo}.tsx`);
-    const envio = formulario.slice(formulario.indexOf('<Boton type="submit"'), formulario.indexOf("</form>"));
-    assert.match(envio.split(/<button|<Boton variante=|<SceneBar/)[0], enlace, archivo);
-  }
+// ---------- Cómo se ve ----------
+
+/** Lo que se lee, en orden. */
+function textos(arbol) {
+  if (typeof arbol === "string") return [arbol];
+  if (Array.isArray(arbol)) return arbol.flatMap(textos);
+  if (!arbol || typeof arbol !== "object" || arbol.props.className === "oculto-visual") return [];
+  return textos(typeof arbol.type === "function" ? arbol.type(arbol.props) : arbol.props.children);
+}
+
+for (const lang of ["es", "en"]) {
+  const { question, viewers, parts } = privacidad[lang];
+
+  test(`al tocar a cada quien se ve lo que le llega; sin tu nombre, la persona queda sin pintar (${lang})`, () => {
+    const escena = componente("components/privacy/WhoSees.tsx", {
+      ...SCENE_PARTS,
+      "@/components/album/EmptySea.tsx": { RUMBO_LOOK: {} },
+      "@/components/aura/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
+      "@/components/aura/Person.tsx": { Person: "Person" },
+      "@/components/aura/camera.ts": { tick() {} },
+    });
+    const arbol = () => escena.render("WhoSees", { title: "Privacidad", question, viewers, diet: "Sin maní", isle: null });
+    for (const viewer of VIEWERS) {
+      nodes(arbol()).find(({ type, props }) => type === "button" && props.children === viewers[viewer].who).props.onClick();
+      const [ve, dice] = [WHO_SEES[viewer], textos(arbol())];
+      assert.equal(nodes(arbol()).find(({ type }) => type === "Person").props.bare, !ve.includes("name"));
+      const datos = { ...SOMEONE, diet: "Sin maní" };
+      assert.deepEqual(Object.keys(datos).filter((dato) => dice.includes(datos[dato])).sort(), [...ve].sort(), viewer);
+      // La marca, arriba, es una palabra más. Los datos no se cuentan.
+      const palabras = 1 + dice.filter((texto) => !Object.values(datos).includes(texto)).join(" ").split(/\s+/).length;
+      assert.ok(palabras <= 20, `${viewer}, ${palabras}: ${dice.join(" | ")}`);
+    }
+  });
+
+  test(`la página abre, nombra a quienes trabajan con Rumbo y habla como el resto (${lang})`, async () => {
+    const { default: pagina } = await import("../src/app/privacidad/page.tsx");
+    const pedido = { type: "request", phase: "render", headers: new Headers({ [LANG_HEADER]: lang }) };
+    const arbol = await workAsyncStorage.run({ route: "/privacidad" }, () => workUnitAsyncStorage.run(pedido, pagina));
+    const html = dibujar(() => createElement(SearchParamsContext.Provider, { value: new URLSearchParams() }, arbol), {}, lang);
+    const dice = html.replaceAll("&#x27;", "'");
+    for (const texto of ["Vercel", "Supabase", "Pollar", "Stellar", ...Object.values(parts).flat()]) assert.ok(dice.includes(texto), texto);
+    // Las palabras que no van en ningún texto (textos.test.mjs).
+    assert.doesNotMatch(JSON.stringify(privacidad[lang]), /·|\b(hash|cadena|chain|blockchain|redes?|network|direcci[oó]n|address|wallet|billetera|token|nft|contrato|contract|xlm)\b/i);
+  });
+}
+
+// ---------- Desde dónde se llega ----------
+
+test("se llega desde el pie, y desde el «?» de cada inscripción sin sumar ni una palabra a la vista", async () => {
+  assert.match(leer("app/layout.tsx").match(/<footer[\s\S]*?<\/footer>/)[0], /href="\/privacidad"/);
+  const { AskWhy, SmallPrint } = await import("../src/components/entry/SmallPrint.tsx");
+  const enlace = /<div class="pop-body[^"]*">.*<a class="enlace" href="\/privacidad" target="_blank"[^>]*>Privacidad<\/a>/;
+  for (const html of [dibujar(AskWhy, { why: ["Porque sí."] }), dibujar(SmallPrint, { question: "email", answers: { contact: false }, why: ["Porque sí."] })]) assert.match(html, enlace);
+  for (const [archivo, pieza] of [["GuestSignUp", "<SmallPrint"], ["AccountSignUp", "questions.length === 1 && <AskWhy"], ["TeamSignUp", "<AskWhy"]]) assert.ok(leer(`components/entry/${archivo}.tsx`).includes(pieza), archivo);
+  assert.match(leer("components/evento/PollarSolana.tsx"), /href="\/privacidad"/);
 });
