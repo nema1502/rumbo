@@ -351,7 +351,7 @@ const TEXTOS = {
       5: { paso: "Paso 5", titulo: ["Vuelve la red", "y se sincroniza sola"], sub: "Lo pendiente llega al contrato sin tocar nada." },
       6: { paso: "Paso 6", titulo: ["Quien entró,", "vota en secreto"], sub: "El voto no lleva su nombre ni su credencial.", anota: "Primero se anota con su credencial. Después vota sin ella.", espera: "Su celular arma una prueba, y un contrato la comprueba." },
       7: { paso: "Paso 7", titulo: "El panel lo cuenta en vivo", sub: (n) => `Quien organiza ve que ${n} entró y retiró su polera.` },
-      8: { paso: "Paso 8", titulo: "Quien auspicia abre su informe", sub: "Con un enlace: números, y ningún nombre." },
+      8: { paso: "Paso 8", titulo: "El informe de quien auspicia", sub: "Lo abre con un enlace: números, y ningún nombre." },
       9: { paso: "Paso 9", titulo: "Y queda en Stellar", sub: (n) => `La inscripción de ${n} en stellar.expert, en la red de prueba.` },
     },
     lema: ["Tu evento entero ", "en un QR."],
