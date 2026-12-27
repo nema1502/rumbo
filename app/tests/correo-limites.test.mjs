@@ -80,6 +80,13 @@ test("POST confirma la dirección pero no entrega la credencial dada de baja des
   assert.equal((await confirmar()).status, 400);
 });
 
+test("quien confirma cuando ya entró al evento también recibe su enlace: con él almuerza y vota", async t => {
+  const { repo, pass, mails, confirmar } = await confirmacionPendiente(t);
+  await repo.updatePass(pass.id, { status: "checked_in", checkedInAt: new Date().toISOString() });
+  assert.equal((await confirmar()).status, 200);
+  assert.match(mails[1].text, new RegExp(`/p/${pass.id}\\?k=`));
+});
+
 test("POST confirma la dirección original sin mandar nada a ninguna dirección si cambió la del pase", async t => {
   const { person, emailKey, mails, confirmar } = await confirmacionPendiente(t);
   const nueva = "otra-persona@example.org";
