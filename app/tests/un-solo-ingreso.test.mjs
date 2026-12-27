@@ -52,7 +52,7 @@ test("no se vuelve a otro sitio: con //, con barra invertida, con la dirección 
     "https://otro.example/cuenta", "//otro.example", "//otro.example/cuenta", "///otro.example/admin", "/\\otro.example", "\\\\otro.example", "/\\/otro.example/cuenta",
     "/%2Fotro.example", "/%252Fotro.example", "/%5Cotro.example", "/%255Cotro.example", "%2F%2Fotro.example", "/admin/%2e%2e//otro.example", "/admin/%252e%252e/x",
     "/admin/../../otro", "/admin/..//otro.example", "/cuenta//otro.example", "/e/x\\..\\..\\otro", "/e/%5C%5Cotro.example", "/cuenta\n//otro.example", "/\t/otro.example", " //otro.example",
-    "javascript:alert(1)", "/cuenta:80@otro.example", "/cuenta@otro.example", "/.otro.example", "cuenta", "",
+    "javascript:alert(1)", "/cuenta:80@example.com", "/cuenta@example.com", "/.otro.example", "cuenta", "",
   ];
   for (const mala of malas) assert.equal(safeAppPath(mala), null, JSON.stringify(mala));
   for (const mala of [undefined, null, 7, ["/cuenta"], {}, `/e/${"a".repeat(400)}`]) assert.equal(safeAppPath(mala), null);
