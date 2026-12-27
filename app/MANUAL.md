@@ -487,7 +487,7 @@ La guía son dos piezas. `src/lib/guia-muestra.ts` dice qué pasos hay, cuáles 
 
 ### El stand cobra: `src/server/cobros` y `src/lib/cobros`
 
-Un stand arma la cuenta tocando, muestra un QR, y quien compra lo lee con la cámara de su celular y paga con un toque, en dólares de prueba. La caja está en `/stand/<código>/cobrar` y la cuenta en `/pagar/<código>`. No hay contrato propio: es una transferencia del USDC de prueba de Circle, de la cuenta de la persona a la del stand. No lleva ninguna variable: aparece en los eventos con stands, y en Solana no existe. Las tablas son las de la migración 034.
+Un stand arma la cuenta tocando, muestra un QR, y quien compra lo lee con la cámara de su celular y paga con un toque, en dólares de prueba. La caja está en `/stand/<código>/cobrar` y la cuenta en `/pagar/<código>`. No hay contrato propio: es una transferencia del USDC de prueba de Circle, de la cuenta de la persona a la del stand. No lleva ninguna variable: aparece en los eventos con stands, y en Solana no existe. Las tablas son las de la migración 034: hasta que corra en Postgres los stands no cobran, y el panel, el informe y los stands siguen andando como antes.
 
 - `caja.ts` es el lado del stand. Los precios salen de la base: el celular dice qué se tocó y cuánto suma en su pantalla, y si no coincide no se cobra. Un cobro dura cinco minutos, y lo que nadie pagó se borra una hora después, cuando ese stand vuelve a cobrar.
 - `pagar.ts` es el de quien compra, y cuida que se pague una sola vez: el pago se arma y se firma, un solo `UPDATE` toma la cuenta y anota su hash, y recién ahí se manda. Si algo se corta, `settle` le pregunta a la red cómo terminó ese hash. Mientras no se sepa, la cuenta queda tomada y no se arma otro.

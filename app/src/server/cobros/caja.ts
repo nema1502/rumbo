@@ -12,7 +12,7 @@ import { solanaEnabled } from "../solana/index.ts";
 import { cleanLine, type Stand } from "../stands.ts";
 import { chargeAttempts } from "./frenos.ts";
 import { currentCharge } from "./pagar.ts";
-import { addProduct, cancelCharge, changeProduct, countWaiting, dropUnpaid, getStandAccount, listProducts, listSales, listStuck, removeProduct, saveCharge, type Charge, type SalesTally } from "./tablas.ts";
+import { addProduct, cancelCharge, changeProduct, chargeTablesReady, countWaiting, dropUnpaid, getStandAccount, listProducts, listSales, listStuck, removeProduct, saveCharge, type Charge, type SalesTally } from "./tablas.ts";
 
 export type TillErrorCode = "closed" | "invalid_name" | "invalid_price" | "full" | "not_found" | "empty" | "too_much" | "changed" | "too_many" | "bad_request" | "paying";
 
@@ -26,11 +26,11 @@ export class TillError extends Error {
   }
 }
 
-/** Los stands cobran solo sobre Stellar: en la edición de Solana no se ofrece. */
-export const chargesEnabled = (): boolean => !solanaEnabled();
+/** Los stands cobran solo sobre Stellar, y con la base al día: en la edición de Solana, o sin la migración 034, no se ofrece. */
+export const chargesEnabled = async (): Promise<boolean> => !solanaEnabled() && (await chargeTablesReady());
 
 /** Un stand cobra en un evento publicado, y hasta que vence su código: un día después del final. */
-export const canCharge = (event: Pick<EventRecord, "published" | "startsAt" | "endsAt">): boolean => chargesEnabled() && event.published && !stationCodesExpired(event);
+export const canCharge = (event: Pick<EventRecord, "published" | "startsAt" | "endsAt">): boolean => !solanaEnabled() && event.published && !stationCodesExpired(event);
 
 // ---------- Lo que ve ----------
 

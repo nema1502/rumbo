@@ -20,6 +20,7 @@ const STATUS: Partial<Record<TillErrorCode, number>> = { not_found: 404, closed:
 export async function GET(request: NextRequest, { params }: Context) {
   const auth = await standOfRequest(request, (await params).codigo);
   if (auth.response) return auth.response;
+  if (!(await chargesEnabled())) return NextResponse.json({ error: "closed" }, { status: 409, headers: NO_STORE });
   return NextResponse.json({ till: await tillOf(auth.stand, auth.event) }, { headers: NO_STORE });
 }
 
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest, { params }: Context) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "bad_request" }, { status: 400, headers: NO_STORE });
   const input = body as Record<string, unknown>;
   try {
-    if (!chargesEnabled()) throw new TillError("closed");
+    if (!(await chargesEnabled())) throw new TillError("closed");
     if (input.action === "charge") {
       const charge = await createCharge(stand, event, input);
       prepareStand(stand.id);

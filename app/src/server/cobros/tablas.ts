@@ -13,6 +13,19 @@ const text = (v: unknown): string => String(v);
 const textOrNull = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
 const now = (): string => new Date().toISOString();
 
+let tablesThere = false;
+
+/**
+ * Postgres se migra aparte del despliegue: hasta que corra la 034 los stands no cobran, y el panel, el informe y los stands
+ * siguen andando como antes. Se recuerda que las tablas están, nunca que faltan. SQLite migra al abrir.
+ */
+export async function chargeTablesReady(): Promise<boolean> {
+  if (tablesThere) return true;
+  const db = getDb();
+  tablesThere = db.dialect !== "postgres" || Boolean((await db.one("SELECT to_regclass('stand_charges') IS NOT NULL AS ready"))?.ready);
+  return tablesThere;
+}
+
 // ---------- La cuenta de cada stand ----------
 
 export interface StandAccount {
@@ -228,6 +241,7 @@ export async function salesByStand(eventId: string): Promise<Map<string, SalesTa
 
 /** Saca un stand, salvo que haya vendido o esté vendiendo: su plata quedaría sin dueño. False si por eso no se puede. */
 export async function removeUnlessSold(standId: string): Promise<boolean> {
+  if (!(await chargeTablesReady())) return (await getDb().run("DELETE FROM stands WHERE id = ?", [standId])) === 1;
   return getDb().transaction(async (tx) => {
     // En Postgres un pago puede entrar mientras se borra. Con el stand y sus cobros tomados, o entró antes y se ve, o ya no entra.
     if (tx.dialect === "postgres") {

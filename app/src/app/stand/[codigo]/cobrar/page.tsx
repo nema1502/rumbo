@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TillPage({ params }: { params: Params }) {
-  if (!chargesEnabled()) notFound();
+  if (!(await chargesEnabled())) notFound();
   const { codigo } = await params;
   const code = decodeURIComponent(codigo);
   const t = await getT();

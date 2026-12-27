@@ -41,7 +41,7 @@ export default async function StandPage({ params }: { params: Params }) {
   }
   const panel = await getStandPanel(auth.stand.id);
   // Cuando el evento ya no cobra, la caja sigue abriendo para quien vendió: ahí están sus ventas y su planilla.
-  const till = chargesEnabled() ? await tillOf(panel.stand, auth.access.event) : null;
+  const till = (await chargesEnabled()) ? await tillOf(panel.stand, auth.access.event) : null;
   const caja = till && (till.open || till.all.count > 0) && <EntradaCaja codigo={decodeURIComponent(codigo)} hoy={till.today} t={t} lang={await getLang()} />;
   return <PanelStandCliente codigo={codigo} initial={panel} caja={caja} />;
 }

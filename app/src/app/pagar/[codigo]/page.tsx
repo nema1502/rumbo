@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BillPage({ params }: { params: Params }) {
-  if (!chargesEnabled()) notFound();
+  if (!(await chargesEnabled())) notFound();
   const code = parseChargeCode((await params).codigo);
   return <Pagar cuenta={code ? await viewBill(code) : null} />;
 }

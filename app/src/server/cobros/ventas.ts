@@ -27,7 +27,7 @@ export interface EventSales extends SalesTally {
 
 /** Null: el evento no tiene stands, o en esta edición no cobran. Ahí el panel no dice nada. */
 export async function eventSales(event: Pick<EventRecord, "id">): Promise<EventSales | null> {
-  if (!chargesEnabled()) return null;
+  if (!(await chargesEnabled())) return null;
   const stands = await listStands(event.id);
   if (stands.length === 0) return null;
   await settleStuck({ eventId: event.id });
@@ -51,7 +51,7 @@ export async function eventSales(event: Pick<EventRecord, "id">): Promise<EventS
 
 /** Lo único que ve quien auspicia: cuánto se vendió entre todos los stands. Null si no se vendió nada. */
 export async function salesTotal(eventId: string): Promise<SalesTally | null> {
-  if (!chargesEnabled()) return null;
+  if (!(await chargesEnabled())) return null;
   const sold = [...(await salesByStand(eventId)).values()];
   return sold.length === 0 ? null : { count: sold.reduce((n, s) => n + s.count, 0), cents: sold.reduce((n, s) => n + s.cents, 0) };
 }

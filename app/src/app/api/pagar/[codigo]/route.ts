@@ -32,7 +32,7 @@ const isProof = (value: unknown): value is PassProof => {
 };
 
 export async function GET(request: NextRequest, { params }: Context) {
-  const code = chargesEnabled() ? parseChargeCode((await params).codigo) : null;
+  const code = (await chargesEnabled()) ? parseChargeCode((await params).codigo) : null;
   if (!code) return missing();
   const from = request.nextUrl.searchParams.get("desde") ?? "";
   const waits = PHASES.has(from);
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest, { params }: Context) {
 }
 
 export async function POST(request: NextRequest, { params }: Context) {
-  const code = chargesEnabled() ? parseChargeCode((await params).codigo) : null;
+  const code = (await chargesEnabled()) ? parseChargeCode((await params).codigo) : null;
   if (!code) return missing();
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (body?.action === "look" && Array.isArray(body.proofs)) {
