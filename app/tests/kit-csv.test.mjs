@@ -145,6 +145,12 @@ describe("una fila que no encaja no descarta la tabla", () => {
     assert.deepEqual(t.skipped, []);
   });
 
+  test("solo une la columna libre que deja ambos correos en su lugar", () => {
+    const t = parseTable("Nombre,Correo,Nota,Contacto,Grupo\nA Uno,a@example.com,dos palabras,b@example.com,G Uno\nB Dos,c@example.com,uno,dos,tres,d@example.com,G Dos");
+    assert.deepEqual(t.rows[1], ["B Dos", "c@example.com", "uno,dos,tres", "d@example.com", "G Dos"]);
+    assert.deepEqual(t.skipped, []);
+  });
+
   test("en un export de Luma, también: la coma estaba en el nombre y no en el código", () => {
     const t = parseTable(LUMA.replace('"Salvatierra, Rodrigo"', "Salvatierra, Rodrigo"));
     assert.deepEqual(t.skipped, []);
