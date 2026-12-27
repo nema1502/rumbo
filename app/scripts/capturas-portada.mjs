@@ -1,12 +1,12 @@
-// Las pantallas de verdad que se ven en la portada (site/assets/captura-*.webp) y la imagen que abre los README
-// (docs/img/event-day-*.webp). Recorre la app con un evento propio en la red de prueba y las saca de nuevo:
+// La imagen que abre los README (docs/img/event-day-*.webp), con cuatro pantallas de verdad. Recorre la app con un evento propio
+// en la red de prueba y la saca de nuevo:
 //
 //   node scripts/capturas-portada.mjs [es|en ...]     (sin nada, los dos)
 //
 // Levanta la app con cuentas nuevas y una base temporal, y no lee .env.local ni toca data/. Publica un evento con almuerzo,
 // polera y un auspicio de 1 USDC de prueba por persona; se inscriben veinticuatro, y entran por la puerta con las dos firmas.
 // A Ana la lee un navegador, y de ahí salen las fotos; a los demás, este guion, con el mismo código de los celulares. Después
-// Ana retira el almuerzo dos veces, y siete personas votan. Los números que se ven son los que contestó Stellar.
+// Ana retira el almuerzo dos veces. Los números que se ven son los que contestó Stellar.
 // Los nombres son inventados. Tarda unos diez minutos por idioma, y usa un solo Chrome aparte.
 import { spawn } from "node:child_process";
 import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -27,19 +27,17 @@ const T0 = Date.now();
 const say = (text) => console.log(`[${String(Math.round((Date.now() - T0) / 1000)).padStart(4)} s] ${text}`);
 const pedidos = process.argv.slice(2).filter((a) => a === "es" || a === "en");
 const IDIOMAS = pedidos.length ? pedidos : ["es", "en"];
-const SITE = join(APP_DIR, "..", "site", "assets");
 const DOCS = join(APP_DIR, "..", "docs", "img");
 
 const GENTE = ["Ana Rojas", "Beto Suárez", "Caro Vargas", "Dani Cruz", "Eva Molina", "Fito Paz", "Gabi Roca", "Hugo Lema", "Inés Soto", "Juan Pinto", "Katia Vera", "Leo Mamani", "Mara Justi", "Nico Arce", "Olga Prado", "Pepe Luna", "Quela Ríos", "Rita Flor", "Saúl Mier", "Tita Vaca", "Uma Salas", "Vero Cuba", "Willy Paco", "Yola Mejía"];
 const POZO = { perPerson: "1", maxPeople: 40, advance: "0" };
-const VOTAN = 7;
 const TEXTOS = {
   es: {
-    evento: "Hackatón de la comunidad", organiza: "La comunidad", pregunta: "¿Qué proyecto se lleva el premio del público?", opciones: ["Quinua Labs", "Código Selva", "Los Cóndores"],
+    evento: "Hackatón de la comunidad", organiza: "La comunidad",
     pies: ["La credencial", "Entró, y cuenta", "El almuerzo, una vez", `Pagó por ${GENTE.length} personas`],
   },
   en: {
-    evento: "Community hackathon", organiza: "The community", pregunta: "Which project wins the audience award?", opciones: ["Quinua Labs", "Jungle Code", "The Condors"],
+    evento: "Community hackathon", organiza: "The community",
     pies: ["The pass", "In, and counted", "Lunch, only once", `It paid for ${GENTE.length} people`],
   },
 };
@@ -102,16 +100,6 @@ try {
   const { currentPayload } = await import("../src/lib/qr-celular.ts");
   const { bytesToBase64url } = await import("../src/lib/qr-codec.ts");
   const { importEventKey, verifyQrPayloadInBrowser } = await import("../src/lib/qr-verify.ts");
-  const { createBallot, closeBallot } = await import("../src/server/voto/votacion.ts");
-  const { enrollInBallot } = await import("../src/server/voto/anotar.ts");
-  const { relayVote } = await import("../src/server/voto/votar.ts");
-  const { ballotLeaves } = await import("../src/server/voto/lectura.ts");
-  const { rumboVote } = await import("../src/server/voto/contrato.ts");
-  const { buildVote } = await import("../src/lib/voto/prueba.ts");
-  const { randomNumber } = await import("../src/lib/voto/poseidon.ts");
-  const { commitmentOf } = await import("../src/lib/voto/secretos.ts");
-  const { groth16 } = await import("snarkjs");
-  const { voto } = await import("../src/i18n/voto.ts");
   const { escaner } = await import("../src/i18n/escaner.ts");
   const repo = getRepo();
   const celular = () => {
@@ -179,8 +167,6 @@ try {
     await c.vista(390, 844);
     return data;
   }
-  /** La de la portada sale de 780 por 1200; la de la imagen de los README, de 975 de ancho y más alta. */
-  const recorte = async (c, archivo, opciones) => writeFileSync(join(SITE, archivo), webp(await foto(c, { proporcion: 20 / 13, puntos: 780, formato: { format: "webp", quality: 84 }, ...opciones })));
   const retrato = (c, opciones) => foto(c, { proporcion: 23 / 13, puntos: 975, formato: { format: "png" }, ...opciones });
   const copiarQr = async (c) => {
     await c.send("Page.bringToFront");
@@ -192,7 +178,6 @@ try {
   for (const lang of IDIOMAS) {
     const X = TEXTOS[lang];
     const E = (clave) => escaner[lang][`escaner.${clave}`];
-    const V = (clave) => voto[lang][`voto.tarjeta.${clave}`];
     const fotos = [];
 
     // ---------- El evento y su auspicio ----------
@@ -296,7 +281,6 @@ try {
     await sleep(2500);
     await leer(esc, "Ana Rojas", E("auspicio.cuenta"));
     fotos.push(await retrato(esc));
-    await recorte(esc, `captura-puerta-${lang}.webp`);
     await siguiente(esc);
     const pagado = await until("el pago de las veinticuatro", auspicio, (s) => s.numbers?.people === personas.length && s.numbers.released === personas.length, 300);
     say(`${lang}: se contaron ${pagado.numbers.people} y se pagaron ${pagado.numbers.released} USDC de prueba`);
@@ -317,7 +301,6 @@ try {
     await cel.espera("el auspicio", `/${personas.length} (de|of) ${POZO.maxPeople}/.test(document.body.innerText)`);
     // Desde el nombre del evento, así entra lo que vuelve. Con menos de 390, en inglés "16 USDC" se parte en dos renglones
     const desde = `[...document.querySelectorAll("main p,main div")].reverse().find((e)=>e.textContent.includes(${JSON.stringify(X.evento)})&&e.getBoundingClientRect().height<60)`;
-    await recorte(cel, `captura-auspicio-${lang}.webp`, { ancho: 390, desde, aire: 78 });
     fotos.push(await retrato(cel, { ancho: 390, desde, aire: 86 }));
 
     // ---------- Las cuatro juntas ----------
@@ -333,48 +316,7 @@ try {
     await hoja.cerrar();
     say(`${lang}: lista la imagen de los README`);
 
-    // ---------- La votación ----------
-    const { ok, ballot, error } = await createBallot(repo, event, { question: X.pregunta, options: X.opciones, minEnrolled: 5 });
-    if (!ok) throw new Error(`no se abrió la votación: ${error}`);
-    await cel.ir(suCredencial);
-    const boton = (texto) => `[...document.querySelectorAll("button")].some((b)=>b.textContent.trim()===${JSON.stringify(texto)}&&!b.disabled)`;
-    await cel.espera("anotarse", boton(V("anotarme")));
-    await cel.toca(V("anotarme"));
-    await cel.espera("quedar en la lista", `document.body.innerText.includes(${JSON.stringify(V("enLista"))})||/${V("mezclando").slice(0, 20)}/.test(document.body.innerText)`, 90_000);
-    const votantes = [];
-    for (const p of demas.slice(0, VOTAN - 1)) {
-      const secrets = { nullifier: String(randomNumber()), trapdoor: String(randomNumber()) };
-      const r = await enrollInBallot(repo, await repo.getPass(p.passId), { ballotId: ballot.id, commitment: commitmentOf(secrets) });
-      if (r.ok === false) throw new Error(`${p.name} no se anotó: ${JSON.stringify(r)}`);
-      votantes.push(secrets);
-    }
-    say(`${lang}: se anotaron ${votantes.length + 1} para votar`);
-    await cel.ir(suCredencial);
-    // Si todavía se está mezclando la lista, la credencial propone esperar; también deja votar ahora
-    await cel.espera("las opciones", `document.querySelector("input[type=radio]")||${boton(V("ahoraIgual"))}`);
-    if (await cel.eval(boton(V("ahoraIgual")))) await cel.toca(V("ahoraIgual"));
-    await cel.espera("las opciones", `document.querySelectorAll('input[type=radio]').length>=3`);
-    // Desde arriba de la tarjeta, sin el botón fijo de la credencial, que queda abajo de la foto
-    await recorte(cel, `captura-votar-${lang}.webp`, { desde: `document.querySelector('input[type=radio]').closest(".tarjeta")` });
-    await cel.eval(`document.querySelectorAll('input[type=radio]')[1].click()`);
-    await sleep(300);
-    await cel.toca(V("votar"));
-    await cel.espera("el voto de Ana", `document.body.innerText.includes(${JSON.stringify(V("listo"))})`, 120_000);
-    const [wasm, zkey] = ["public/voto/voto.wasm", "public/voto/voto.zkey"].map((p) => new Uint8Array(readFileSync(p)));
-    const lista = await ballotLeaves(ballot);
-    const { pollId } = await rumboVote.info(ballot.contractId);
-    for (const [i, secrets] of votantes.entries()) {
-      const r = await relayVote(ballot, await buildVote(groth16, wasm, zkey, { ...secrets, ...lista, pollId, choice: [1, 0, 1, 2, 1, 0][i] }));
-      if (!r.ok) throw new Error(`un voto no entró: ${r.error}`);
-    }
-    await closeBallot(event, ballot.id);
-    await cel.ir(`/votacion/${ballot.id}?lang=${lang}`);
-    await cel.espera("el resultado", `document.body.innerText.includes(${JSON.stringify(X.opciones[0])})`);
-    await sleep(1500);
-    await recorte(cel, `captura-resultado-${lang}.webp`);
-    say(`${lang}: ${(await cel.eval("document.querySelector('main').innerText")).replace(/\s+/g, " ").slice(0, 260)}`);
     await cel.cerrar();
-    say(`${lang}: listas las cuatro de la portada`);
   }
 } catch (error) {
   mal = error;
@@ -383,7 +325,6 @@ try {
 }
 await chrome?.close();
 await cerrarBase().catch(() => undefined);
-await globalThis.curve_bls12381?.terminate();
 stopTree(app);
 await sleep(1000);
 try {

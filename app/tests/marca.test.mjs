@@ -29,8 +29,8 @@ test("la noche automática coincide con la elegida y la proyección", () => {
 
 test("la portada usa los mismos pares de contraste que la app", () => {
   const sitio = archivo("../../site/styles.css");
-  const claro = colores(":root, .pb-pantalla {", sitio);
-  const oscuro = colores(':root[data-theme="dark"], .seccion-demo {', sitio);
+  const claro = colores(":root {", sitio);
+  const oscuro = colores(':root[data-theme="dark"] {', sitio);
   for (const [app, portada] of [[dia, claro], [{ ...dia, ...noche }, { ...claro, ...oscuro }]]) {
     for (const nombre of ["papel", "tarjeta", "tinta", "tinta-2", "apagado", "linea", "control", "foco", "sobre-color", "acento", "acento-hover", "acento-texto", "acento-chip", "acento-suave", "verde", "verde-chip", "verde-suave", "amarillo", "amarillo-suave"]) {
       assert.equal(portada[nombre], app[nombre], nombre);
@@ -38,26 +38,60 @@ test("la portada usa los mismos pares de contraste que la app", () => {
   }
 });
 
-test("las letras de la portada se leen sobre el cielo de cada isla, de día y de noche", () => {
+function razon(a, b) {
+  const [clara, oscura] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
+  return (clara + 0.05) / (oscura + 0.05);
+}
+
+test("las letras de la portada se leen sobre el cielo de cada isla", () => {
   const [isla, sitio] = [archivo("../../site/isla.css"), archivo("../../site/styles.css")];
-  const claro = colores(":root, .pb-pantalla {", sitio);
-  const oscuro = { ...claro, ...colores(':root[data-theme="dark"], .seccion-demo {', sitio) };
-  // En órbita las letras son siempre las de la noche: ver "Portada", en styles.css
+  const claro = colores(":root {", sitio);
+  const oscuro = { ...claro, ...colores(':root[data-theme="dark"] {', sitio) };
+  // En órbita es de noche, y las letras son las de la noche. Los otros mundos son de día.
   const cielos = [
-    ['[data-world="orbit"]{', "w-deep", oscuro, oscuro],
-    ...[...new Set([...archivo("../../site/islas.js").matchAll(/data-accent=\\"(\w+)\\"/g)].map((m) => m[1]))].map((color) => [`[data-accent="${color}"]{`, "w-tint", claro, oscuro]),
+    ['[data-world="orbit"]{', "w-deep", oscuro],
+    ...[...new Set([...archivo("../../site/islas.js").matchAll(/data-accent=\\"(\w+)\\"/g)].map((m) => m[1]))].map((color) => [`[data-accent="${color}"]{`, "w-tint", claro]),
   ];
   assert.equal(cielos.length, 3);
-  for (const [selector, fondo, deDia, deNoche] of cielos) {
-    for (const [bloque, letras] of [[selector, deDia], [`:root[data-theme="dark"] ${selector}`, deNoche]]) {
-      const cielo = colores(bloque, isla)[fondo];
-      for (const [nombre, minimo] of [["tinta", 4.5], ["tinta-2", 4.5], ["apagado", 4.5], ["acento-texto", 4.5], ["control", 3], ["foco", 3]]) {
-        const [a, b] = [letras[nombre], cielo].map(luminancia);
-        const razon = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-        assert.ok(razon >= minimo, `${nombre} sobre ${bloque} ${cielo}: ${razon}`);
-      }
+  for (const [bloque, fondo, letras] of cielos) {
+    const cielo = colores(bloque, isla)[fondo];
+    for (const [nombre, minimo] of [["tinta", 4.5], ["tinta-2", 4.5], ["apagado", 4.5], ["acento-texto", 4.5], ["control", 3], ["foco", 3]]) {
+      assert.ok(razon(letras[nombre], cielo) >= minimo, `${nombre} sobre ${bloque} ${cielo}: ${razon(letras[nombre], cielo)}`);
     }
   }
+});
+
+test("en cada escena de la portada, las letras se leen sobre todas las bandas del cielo que tienen atrás", () => {
+  const viaje = archivo("../../site/viaje.css").replaceAll("\r\n", "\n");
+  const [TINTA, CREMA] = ["#0f1c2e", "#f4efe6"];
+  const horas = colores(":root {\n  --display", viaje);
+  /** Los colores del fondo de una regla, con las horas del viaje ya puestas. */
+  const fondoDe = (selector) => {
+    const regla = viaje.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
+    const fondo = regla.slice(regla.indexOf("background:")).split(";")[0].replace(/var\(--([\w-]+)\)/g, (todo, nombre) => horas[nombre] ?? todo);
+    return [...fondo.matchAll(/#[\da-f]{6}/gi)].map(([color]) => color);
+  };
+  const { noche: cieloDeNoche, "alba-1": primera, "alba-2": segunda } = horas;
+  const escenas = {
+    // El amanecer termina debajo del título: atrás de las letras quedan la noche y las dos primeras bandas
+    ".lectura": [CREMA, [cieloDeNoche, primera, segunda]],
+    ".una-vez": [TINTA, fondoDe(".una-vez")],
+    ".auspicio": [TINTA, fondoDe(".auspicio").slice(0, 5)],
+    ".auspicio-plata::before": [CREMA, [cieloDeNoche]],
+    ".voto": [CREMA, fondoDe(".voto")],
+    // Las bandas del amanecer pasan por arriba del título
+    ".mundos": [TINTA, fondoDe(".mundos").slice(0, 3)],
+    ".final": [TINTA, fondoDe(".final")],
+  };
+  for (const [escena, [letras, fondos]] of Object.entries(escenas)) {
+    assert.ok(fondos.length > 0, escena);
+    for (const fondo of fondos) assert.ok(razon(letras, fondo) >= 4.5, `${escena}: ${letras} sobre ${fondo}, ${razon(letras, fondo)}`);
+  }
+  // Y en cada regla que dice los dos colores: los botones, las dos mesas, las fichas
+  const reglas = [...viaje.matchAll(/\n([^\n{}@]+) \{([^{}]*)\}/g)].map(([, selector, cuerpo]) => [selector, /background: (#[\da-f]{6})/i.exec(cuerpo)?.[1], /(?:^|[\s;])color: (#[\da-f]{6})/i.exec(cuerpo)?.[1]]);
+  const conLosDos = reglas.filter(([, fondo, letra]) => fondo && letra);
+  assert.ok(conLosDos.length >= 6);
+  for (const [selector, fondo, letra] of conLosDos) assert.ok(razon(fondo, letra) >= 4.5, `${selector}: ${letra} sobre ${fondo}, ${razon(fondo, letra)}`);
 });
 
 for (const [nombre, tema] of Object.entries({ dia, noche, impresion })) {
@@ -123,7 +157,7 @@ function brujulas(ruta) {
 }
 
 for (const [ruta, cantidad] of [
-  ["../../site/index.html", 2], ["../../site/numeros.html", 1], ["../../site/og.html", 1],
+  ["../../site/index.html", 1], ["../../site/numeros.html", 1], ["../../site/og.html", 1],
   ["../src/components/Marca.tsx", 1], ["../src/app/e/[slug]/opengraph-image.tsx", 1],
   ["../src/server/evento/credencial-svg.ts", 1], ["../scripts/grabar-recorrido.mjs", 1],
 ]) {

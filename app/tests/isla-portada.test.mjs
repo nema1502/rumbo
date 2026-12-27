@@ -35,7 +35,7 @@ test("hay una persona por cada lugar del cupo: las que ya entraron y las que esp
     assert.deepEqual(placesIn(islands[id]), ["gate", ...places].sort(), id);
   }
   const { capacity, entered } = LANDING_ISLANDS.hackaton;
-  assert.match(page, new RegExp(`id="isla-adentro">${entered}</b>[\\s\\S]*?id="isla-cupo">${capacity}<`), "la cuenta escrita en la página no es la de la isla");
+  assert.match(page, new RegExp(`id="isla-adentro">${entered}</b>[\\s\\S]*?class="isla-cupo">${capacity}<`), "la cuenta escrita en la página no es la de la isla");
 });
 
 test("nadie se para en el agua: ni quienes ya entraron ni quienes van a entrar", () => {
@@ -66,9 +66,9 @@ test("cada lugar que se puede tocar tiene su caja y cuenta lo suyo en los dos id
 
 test("los botones de armar llevan a la isla que está a la vista, y sin JavaScript también se puede elegir otra", () => {
   const [, shown] = /class="isla-dibujo" data-tipo="(\w+)"/.exec(page);
-  const links = [...page.matchAll(/<a [^>]*href="([^"]+)"[^>]* data-armar /g)].map(([, href]) => href);
+  const links = [...page.matchAll(/<a [^>]*href="([^"]+)"[^>]* data-armar[ >]/g)].map(([, href]) => href);
   assert.deepEqual([...new Set(links)], [`/armar?tipo=${shown}`]);
-  assert.equal(links.length, 4, "la portada, la cabecera, la barra del celular y el cierre");
+  assert.equal(links.length, 3, "la portada, el que queda a mano y el final");
   const [, form] = /(<form class="isla-tipos" action="\/armar"[\s\S]*?<\/form>)/.exec(page);
   assert.deepEqual([...form.matchAll(/name="tipo" value="(\w+)" aria-pressed="(\w+)"/g)].map(([, id, isOn]) => [id, isOn]), Object.keys(LANDING_ISLANDS).map((id) => [id, String(id === shown)]));
 });
@@ -94,5 +94,5 @@ test("los colores que usa el dibujo están todos, y la isla no trae nada de afue
 test("abrir la portada pesa poco", () => {
   const weigh = (...names) => names.reduce((sum, name) => sum + gzipSync(read(name)).length, 0);
   assert.ok(weigh("isla.css", "islas.js", "isla.js") < 30_000, "la isla sola");
-  assert.ok(weigh("index.html", "styles.css", "isla.css", "demo.css", "rumbo.js", "islas.js", "isla.js", "demo.js") < 125_000, "la página entera, sin las fotos");
+  assert.ok(weigh("index.html", "styles.css", "isla.css", "viaje.css", "rumbo.js", "islas.js", "isla.js", "viaje.js") < 85_000, "la página entera, sin los dibujos de las escenas");
 });
