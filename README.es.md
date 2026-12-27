@@ -95,7 +95,7 @@ Si algo falla, termina con error. La salida de nuestra última corrida está en 
 
 ## Evidencia en testnet
 
-De esa corrida, apenas pasada la medianoche del 27 de diciembre de 2026 en Bolivia (04:06 UTC):
+De esa corrida, apenas pasada la medianoche del 27 de diciembre de 2026 en Bolivia (04:40 UTC):
 
 | Paso | Función del contrato | Transacción |
 |---|---|---|

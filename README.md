@@ -95,7 +95,7 @@ It exits with an error if anything fails. The output of our last run is in [`app
 
 ## Evidence on testnet
 
-From that run, just after midnight on 27 December 2026 in Bolivia (04:06 UTC):
+From that run, just after midnight on 27 December 2026 in Bolivia (04:40 UTC):
 
 | Step | Contract call | Transaction |
 |---|---|---|
