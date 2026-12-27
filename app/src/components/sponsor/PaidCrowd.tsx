@@ -14,6 +14,8 @@ const ROOM: Room = { width: 350, height: 296, most: 78 };
 const COIN = { rx: 0.47, ry: 0.17, edge: 0.12, frontEdge: 0.22 };
 /** En un lugar más chico que este, el monto escrito en el canto no se lee. */
 const READABLE = 44;
+/** Cuando hay más monedas que las que se ven, en cuántas filas se van perdiendo las últimas. */
+const FADING = 4;
 
 interface PaidCrowdProps {
   crowd: DrawnCrowd;
@@ -39,6 +41,7 @@ export function PaidCrowd({ crowd, amount, isClosed, room = ROOM }: PaidCrowdPro
         seat,
         // Solo en la fila de adelante: en las otras el canto casi no se ve.
         price: at === 0 ? amount : null,
+        opacity: crowd.goesOn && seat.index >= people && rows.length - at < FADING ? (rows.length - at) / FADING : undefined,
         coin: coinState(seat.index, crowd, { isClosed, wasClosed: atFirst.isClosed }),
       })),
     )
@@ -50,8 +53,8 @@ export function PaidCrowd({ crowd, amount, isClosed, room = ROOM }: PaidCrowdPro
       {/* Las que se van, en su propia capa y detrás de la gente: se pintan una vez, y después solo se mueven. */}
       {leaving.length > 0 && (
         <svg className="crowd-leaving" viewBox={paper}>
-          {leaving.map(({ seat, price }) => (
-            <g key={seat.index} style={standAt(seat)}>
+          {leaving.map(({ seat, price, opacity }) => (
+            <g key={seat.index} style={standAt(seat)} opacity={opacity}>
               <Coin size={seat.size} price={price} state="still" />
             </g>
           ))}
@@ -59,8 +62,8 @@ export function PaidCrowd({ crowd, amount, isClosed, room = ROOM }: PaidCrowdPro
       )}
       <svg className="crowd-picture" viewBox={paper}>
         <Cast people={people} />
-        {spots.map(({ seat, price, coin }) => (
-          <g key={seat.index} className="crowd-seat" style={standAt(seat)}>
+        {spots.map(({ seat, price, coin, opacity }) => (
+          <g key={seat.index} className="crowd-seat" style={standAt(seat)} opacity={opacity}>
             {coin === "leaves" || coin === "back" ? (
               <ellipse className="crowd-empty" rx={round(seat.size * COIN.rx)} ry={round(seat.size * COIN.ry)} />
             ) : (

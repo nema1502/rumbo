@@ -287,6 +287,18 @@ export async function accountExists(publicKey: string): Promise<boolean> {
   }
 }
 
+/** Lo más que se le pregunta al nodo de una vez: https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getLedgerEntries */
+const MAX_LEDGER_KEYS = 200;
+
+/** Cuáles de esas cuentas existen en la red. Si el nodo no contesta, lanza: que no conteste no quiere decir que no existan. */
+export async function existingAccounts(addresses: string[]): Promise<Set<string>> {
+  const found = new Set<string>();
+  for (let i = 0; i < addresses.length; i += MAX_LEDGER_KEYS) {
+    for (const address of (await xlmBalances(addresses.slice(i, i + MAX_LEDGER_KEYS))).keys()) found.add(address);
+  }
+  return found;
+}
+
 /** El tiempo límite del pedido a friendbot, en ms. Se puede subir con STELLAR_FRIENDBOT_TIMEOUT_MS. */
 export const FRIENDBOT_TIMEOUT_MS = 10_000;
 
@@ -863,6 +875,9 @@ export async function readContract(contractId: string, fn: ContractFn, args: xdr
   return sim.result?.retval ? scValToNative(sim.result.retval) : undefined;
 }
 
+/** Lo que se ofrece por cada operación clásica, en stroops: diez veces el mínimo. La red cobra lo que haga falta, no más. */
+const CLASSIC_FEE = "1000";
+
 /**
  * Manda operaciones clásicas (líneas de confianza, pagos) con la patrocinadora como fuente, que paga
  * la comisión. Cada operación con otra `source` necesita la firma de esa cuenta: van en `signers`.
@@ -871,7 +886,7 @@ export function submitClassic(operations: xdr.Operation[], signers: Keypair[] = 
   return withSponsorLock(async () => {
     const sponsor = getSponsor();
     const account = await getRpc().getAccount(sponsor.publicKey());
-    const builder = new TransactionBuilder(account, { fee: "1000", networkPassphrase: NETWORK_PASSPHRASE }).setTimeout(60);
+    const builder = new TransactionBuilder(account, { fee: CLASSIC_FEE, networkPassphrase: NETWORK_PASSPHRASE }).setTimeout(60);
     for (const op of operations) builder.addOperation(op);
     const tx = builder.build();
     const extra = signers.filter((k) => k.publicKey() !== sponsor.publicKey());
@@ -882,6 +897,27 @@ export function submitClassic(operations: xdr.Operation[], signers: Keypair[] = 
     } catch (error) {
       throw new Error(`La red rechazó la operación: ${describeHorizonError(error)}`);
     }
+  });
+}
+
+/** Lo más que entra en una transacción clásica: https://developers.stellar.org/docs/tools/lab/transactions#operations */
+export const MAX_OPERATIONS = 100;
+
+/**
+ * Crea esas cuentas en una sola transacción: entran todas o ninguna, y si no entraron lanza. El XLM lo pone la
+ * patrocinadora, pero la manda un canal: así no le ocupa el turno a quien publica un evento o compra una entrada.
+ */
+export async function createAccounts(addresses: string[]): Promise<TxResult> {
+  await keepSponsorFunded();
+  return withSource(async (source) => {
+    const sponsor = getSponsor();
+    const account = await getRpc().getAccount(source.publicKey());
+    const builder = new TransactionBuilder(account, { fee: CLASSIC_FEE, networkPassphrase: NETWORK_PASSPHRASE }).setTimeout(TX_TIMEOUT_SECONDS);
+    for (const destination of addresses) builder.addOperation(Operation.createAccount({ destination, startingBalance: NEW_ACCOUNT_XLM, source: sponsor.publicKey() }));
+    const tx = builder.build();
+    tx.sign(source);
+    if (source.publicKey() !== sponsor.publicKey()) tx.sign(sponsor);
+    return sendAndWait(getRpc(), tx);
   });
 }
 
@@ -1102,8 +1138,8 @@ export async function chargesOtherAsset(contractId: string): Promise<boolean> {
 }
 
 /**
- * Con qué XLM arranca la cuenta propia que crea la patrocinadora cuando Pollar todavía no la creó: la reserva
- * de la cuenta (1) y la de una línea de confianza (0,5), con algo de sobra. La firma del contrato no gasta XLM
+ * Con qué XLM arranca una cuenta que crea la patrocinadora (las de repuesto, y la propia de alguien cuando Pollar todavía
+ * no la creó): la reserva de la cuenta (1) y la de una línea de confianza (0,5), con algo de sobra. La firma del contrato no gasta XLM
  * de la persona: la comisión la paga siempre el servidor.
  */
 export const NEW_ACCOUNT_XLM = "2";

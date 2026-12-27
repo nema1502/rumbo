@@ -4,17 +4,21 @@
 // organiza.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { isOver } from "@/components/album/shelf.ts";
 import { EventMore, StationCodes, type OfferedTicket } from "@/components/entry/EventMore.tsx";
 import { EventScene } from "@/components/entry/EventScene.tsx";
 import { drawIncluded, isInItsRow } from "@/components/entry/included.ts";
 import { JoinButton } from "@/components/entry/JoinButton.tsx";
+import { MainLink } from "@/components/entry/MainLink.tsx";
 import { SampleScene } from "@/components/entry/SampleScene.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
 import { CHARACTERS } from "@/lib/nombres-muestra.ts";
+import { replayedEvent } from "@/lib/replayed-event.ts";
 import { guestSignupEnabled, pollarEnabled } from "@/server/accounts.ts";
 import { soldOutTickets } from "@/server/evento/cupo.ts";
+import { lookBack } from "@/server/evento/despues.ts";
 import { formatEventHeadline, formatEventWhen, joinList } from "@/server/evento/fecha.ts";
 import { eventIncludes, ticketIncludes, type IncludedDetail } from "@/server/evento/incluye.ts";
 import { eventPlace } from "@/server/evento/lugar.tsx";
@@ -79,8 +83,11 @@ export default async function EventPage({ params, searchParams }: { params: Para
   const tickets = (await repo.listTicketTypes(event.id)).filter((ticket) => isPublicKind(ticket.credentialKind));
   // La inscripción la lleva quien organiza: la página no ofrece ninguna entrada, ni la inscripción por equipos.
   const listOnly = isListOnly(event);
-  const [offers, benefits, catalog, { isle, asleep, ...place }, sample] = await Promise.all([
-    listOnly ? [] : readOffers(event, tickets),
+  // A un evento que ya pasó no se inscribe nadie: el botón muestra lo que quedó de él, si hay algo que se pueda mirar.
+  const over = !preview && isOver(event, Date.now());
+  const [offers, back, benefits, catalog, { isle, asleep, ...place }, sample] = await Promise.all([
+    listOnly || over ? [] : readOffers(event, tickets),
+    preview ? null : lookBack(event),
     benefitsOf(tickets),
     repo.listBenefits(event.id),
     eventPlace(event),
@@ -98,7 +105,9 @@ export default async function EventPage({ params, searchParams }: { params: Para
     isSoldOut,
     href: preview ? null : `${path}/inscripcion?entrada=${encodeURIComponent(id)}`,
   });
-  const headline = { name: event.name, ...formatEventHeadline(lang, event) };
+  // De un evento que se repitió con nombres inventados, el nombre va corto, y que es una repetición, escrito abajo.
+  const replayed = replayedEvent(event.name);
+  const headline = { name: replayed ?? event.name, ...formatEventHeadline(lang, event) };
   const oneTap = sample ? offers.filter(needsNoForm) : [];
   const main = mainOffer(offers);
   const others = offers.filter((offer) => (oneTap.length > 0 ? !oneTap.includes(offer) : offer !== main));
@@ -140,9 +149,11 @@ export default async function EventPage({ params, searchParams }: { params: Para
         />
       ) : (
         <EventScene {...place} headline={headline} isle={isle}>
-          {main && <JoinButton t={t} lang={lang} ticket={main.ticket} isSoldOut={main.isSoldOut} href={shown(main).href} />}
-          {!main && <p className="scene-line">{t(listOnly ? "evento.porLista" : "evento.sinEntradas")}</p>}
+          {back && <MainLink href={back.href}>{t(back.label)}</MainLink>}
+          {!back && main && <JoinButton t={t} lang={lang} ticket={main.ticket} isSoldOut={main.isSoldOut} href={shown(main).href} />}
+          {!back && !main && <p className="scene-line">{t(over ? "evento.termino" : listOnly ? "evento.porLista" : "evento.sinEntradas")}</p>}
           {main && sample && <p className="scene-note">{t("aura.muestra.inventate")}</p>}
+          {replayed !== null && <p className="scene-note">{t("pozo.verdad.replay")}</p>}
         </EventScene>
       )}
       <EventMore
