@@ -21,7 +21,7 @@ const SLUG = "hackaton-comunidad";
 /** The guided one, where one person plays both sides. */
 const GUIDED = "pasa-por-la-puerta";
 /** How long the links wait for the guided event once the app is ready. */
-const GUIDED_WAIT_MS = 45_000;
+const GUIDED_WAIT_MS = 15_000;
 const HELP = `pnpm demo [--port 3000]
 
 Prepares whatever is missing (testnet accounts, contracts, the sample event), starts Rumbo and prints the links to open.
@@ -200,11 +200,16 @@ async function main() {
   await waitForPage(`${base}/`, { logFile });
   for (const url of Object.values(links)) await waitForPage(url, { attempts: 10, logFile });
   const guidedUrl = `${base}/e/${GUIDED}?lang=en`;
-  const guidedReady = await Promise.race([published, new Promise((late) => setTimeout(() => late(false), GUIDED_WAIT_MS).unref())]);
+  let guidedReady = await Promise.race([published, new Promise((late) => setTimeout(() => late(false), GUIDED_WAIT_MS).unref())]);
   let guidedPanel = null;
   if (guidedReady) {
-    await waitForPage(guidedUrl, { attempts: 10, logFile });
-    guidedPanel = `${base}/admin/${GUIDED}?k=${await getOrCreateOrganizerKey((await repo.getEventBySlug(GUIDED)).id)}&lang=en`;
+    try {
+      await waitForPage(guidedUrl, { attempts: 10, logFile });
+      guidedPanel = `${base}/admin/${GUIDED}?k=${await getOrCreateOrganizerKey((await repo.getEventBySlug(GUIDED)).id)}&lang=en`;
+    } catch (error) {
+      if (server.exitCode !== null) throw error;
+      guidedReady = false; // the plain event works without it
+    }
   }
   await closeDb();
   server.on("exit", (code) => {
