@@ -45,8 +45,8 @@
 .vote-flag:has(:checked) .vote-cloth { transform: scale(1.1); }
 .vote-flags[data-chosen] .vote-flag:not(:has(:checked)) .vote-cloth { transform: scale(0.86); opacity: 0.8; }
 .vote-flag:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 5px; border-radius: 4px; }
-/* Con treinta equipos las banderas siguen al deslizar, y el botón queda a mano */
-.vote .scene-action { position: sticky; bottom: env(safe-area-inset-bottom); }
+/* Con treinta equipos las banderas siguen al deslizar, y el botón queda a mano. Con pocos no: nunca va encima de un nombre. */
+.vote:has([data-many]) .scene-action { position: sticky; bottom: env(safe-area-inset-bottom); }
 /* Sin elegir, el botón está y se ve que falta algo */
 .vote .vote-not-yet { background: color-mix(in srgb, var(--papel) 72%, transparent); color: var(--tinta); }
 .vote:has([data-many]) .vote-not-yet { background: var(--papel); }

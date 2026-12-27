@@ -42,7 +42,7 @@ export default async function InformeCompartidoPage({ params }: { params: Params
         <p>{t("panel.informe.titulo")}</p>
         {about}
       </div>
-      <ReportScene t={t} lang={lang} report={report} back={report.pool?.sample ? <BackToSample t={t} event={event} /> : undefined} />
+      <ReportScene t={t} lang={lang} report={report} back={report.pool?.sample ? <BackToSample t={t} event={event} label={t("informe.volver")} /> : undefined} />
       <SceneMore className="check">
         {about}
         <ReportSections t={t} lang={lang} report={report} />

@@ -263,7 +263,11 @@ export function useVoto({ ballotId, question, status, passId, accessKey, checked
       setBusy(paso);
     };
     const contractId = pinContract(window.localStorage, ballotId, passId, ballot.contractId);
-    const result = await castVote({ contractId, secrets: local, choice, options: ballot.options.map((o) => o.label), onStep: alAvanzar, prove: proveInWorker });
+    const result = await castVote({
+      contractId, secrets: local, choice, options: ballot.options.map((o) => o.label), onStep: alAvanzar, prove: proveInWorker,
+      // En el de muestra se anota y vota de corrido, y el "?" lo dice: no hay ninguna hora que disimular.
+      ...(isSample && { jitterMs: 0 }),
+    });
     setBusy(null);
     if (result === "ok" || result === "already") {
       // Solo este navegador puede armar este voto. Si no hubo otro intento antes, es este mismo. Si lo hubo, el servidor
