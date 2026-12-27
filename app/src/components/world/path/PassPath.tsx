@@ -6,20 +6,14 @@ import { useEstadoCredencial } from "@/components/evento/CredencialAlDia.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { paintFor } from "@/world/flat/palette.ts";
 import { placeKey } from "@/world/places.ts";
-import type { WorldLook } from "@/world/types.ts";
 import "@/world/world.css";
 import { useCardNews } from "./card-news.ts";
 import "./path.css";
 import { PathDetail, stopStatus } from "./PathDetail.tsx";
 import { PathGround } from "./PathGround.tsx";
 import { PathStop } from "./PathStop.tsx";
-import { STOP_IDS, pathOf, pathProgress, type PassDay, type Path, type StopId } from "./stops.ts";
+import { STOP_IDS, pathOf, pathProgress, type PassPathData, type Path, type StopId } from "./stops.ts";
 import { BOARD_WIDTH, trackFor } from "./track.ts";
-
-/** Lo que el servidor le da al camino. Lo demás ya está en la credencial. */
-export interface PassPathData extends Pick<PassDay, "booths" | "team" | "vote"> {
-  look: WorldLook;
-}
 
 /** Al abrir, las tarjetas terminan de decir lo suyo: ese primer rato es ponerse al día, no algo que acaba de pasar. */
 const SETTLING_MS = 1500;

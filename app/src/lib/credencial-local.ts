@@ -5,7 +5,7 @@ import { base64urlToBytes, bytesToBase64url, isValidPassId } from "./qr-codec.ts
 import type { LiveGate } from "./qr-live.ts";
 
 // Lista explícita: no guardar la clave del enlace, el QR impreso ni el objeto completo del servidor.
-export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" | "paid" | "checkedIn" | "benefits" | "visit"> & {
+export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" | "paid" | "checkedIn" | "benefits" | "visit" | "path"> & {
   pass: { id: string; diet?: string | null };
   person: { name: string };
   ticketType: { name: string };

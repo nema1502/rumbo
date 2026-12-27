@@ -25,11 +25,12 @@ export function useCardNews(): CardNews {
   return useSyncExternalStore(subscribe, () => news, () => NOTHING);
 }
 
-/** Lo llama la tarjeta que lo sabe, con lo último que sabe. Cuando se va de la pantalla, se olvida. */
+/** Lo llama la tarjeta que lo sabe, con lo último que sabe; con undefined, nada. Cuando se va de la pantalla, se olvida. */
 export function useTellPath<Topic extends keyof CardNews>(topic: Topic, value: CardNews[Topic]): void {
   // Como texto: la tarjeta arma el objeto de nuevo en cada vuelta, y así solo se avisa cuando dice otra cosa.
-  const said = JSON.stringify(value ?? null);
+  const said = value === undefined ? null : JSON.stringify(value);
   useEffect(() => {
+    if (said === null) return;
     publish({ ...news, [topic]: JSON.parse(said) });
     return () => {
       const { [topic]: _forgotten, ...rest } = news;

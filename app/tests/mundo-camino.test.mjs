@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { STOP_IDS, pathOf, pathProgress } = await import("../src/components/world/path/stops.ts");
+const { STOP_IDS, pathOf, pathProgress, voteOf } = await import("../src/components/world/path/stops.ts");
 const { BOARD_WIDTH, standingAfter, trackFor } = await import("../src/components/world/path/track.ts");
 
 const benefit = (place, more = {}) => ({ id: `${place}-1`, name: place, kind: "other", station: null, state: "pendiente", redeemed: false, inDraw: false, place, ...more });
@@ -16,8 +16,9 @@ const FULL = {
   benefits: [benefit("food"), benefit("coffee"), benefit("shirts"), RAFFLE],
   booths: { visited: 0, goal: 3 },
   team: { name: null },
-  vote: "waiting",
+  vote: { progress: "waiting" },
 };
+const vote = (progress) => ({ vote: { progress } });
 const day = (more = {}) => ({ checkedIn: false, benefits: [], booths: null, team: null, vote: null, ...more });
 const ids = (path) => path.stops.map(({ id }) => id);
 const stateOf = (path, id) => path.stops.find((stop) => stop.id === id)?.state;
@@ -72,19 +73,31 @@ test("con varias comidas, la parada se pinta con la primera y no se queda espera
 });
 
 test("lo que pasa ahora va antes: una votación abierta y un premio que salió", () => {
-  assert.equal(pathOf({ ...FULL, vote: "open" }).next, "vote");
+  assert.equal(pathOf({ ...FULL, ...vote("open") }).next, "vote");
   const won = benefit("raffle", { kind: "prize", state: "ganado" });
-  assert.equal(pathOf({ ...FULL, vote: "open", benefits: [benefit("food"), won] }).next, "raffle");
+  assert.equal(pathOf({ ...FULL, ...vote("open"), benefits: [benefit("food"), won] }).next, "raffle");
 });
 
 test("nadie vota sin haber entrado, y una votación que cerró no deja nada pendiente", () => {
-  const outside = pathOf({ ...FULL, checkedIn: false, vote: "open" });
+  const outside = pathOf({ ...FULL, checkedIn: false, ...vote("open") });
   assert.equal(stateOf(outside, "vote"), "idle");
   assert.equal(outside.next, "gate");
-  const closed = pathOf(day({ checkedIn: true, vote: "closed" }));
+  const closed = pathOf(day({ checkedIn: true, ...vote("closed") }));
   assert.equal(closed.next, null);
   assert.deepEqual(pathProgress(closed), { visited: 1, total: 1 });
-  assert.equal(stateOf(pathOf(day({ checkedIn: true, vote: "voted" })), "vote"), "done");
+  assert.equal(stateOf(pathOf(day({ checkedIn: true, ...vote("voted") })), "vote"), "done");
+});
+
+test("de las votaciones del evento cuenta la que todavía puede votar", () => {
+  const ballots = [{ id: "a", status: "closed" }, { id: "b", status: "open" }, { id: "c", status: "open" }];
+  const none = () => false;
+  const only = (...some) => (id) => some.includes(id);
+  assert.deepEqual(voteOf(ballots, none, none), { progress: "open", ballotId: "b" });
+  assert.deepEqual(voteOf(ballots, only("b"), none), { progress: "open", ballotId: "c" });
+  assert.deepEqual(voteOf(ballots, only("b", "c"), only("b", "c")), { progress: "voted" });
+  assert.deepEqual(voteOf(ballots, only("b"), only("b", "c")), { progress: "elsewhere" }, "en la otra se anotó desde otro celular");
+  assert.deepEqual(voteOf(ballots.slice(0, 1), none, none), { progress: "closed" });
+  assert.equal(voteOf([], none, none), undefined, "si no hay ninguna, el camino se queda con lo que ya sabía");
 });
 
 test("estar en el sorteo no es una tarea: no se cuenta hasta que sale un premio", () => {

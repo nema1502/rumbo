@@ -4,6 +4,8 @@
 // va. Si algo falla (sin conexión, la red), la credencial sigue igual: esta tarjeta no toca el QR.
 import { useState, type FormEvent } from "react";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
+import { useTellPath } from "@/components/world/path/card-news.ts";
+import { teamOf } from "@/components/world/path/stops.ts";
 import { useT } from "@/i18n/client.tsx";
 import type { PassTeamState } from "@/server/evento/equipo.ts";
 
@@ -19,6 +21,7 @@ export function EquipoCredencial({ passId, accessKey, initial }: { passId: strin
   const [saliendo, setSaliendo] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useTellPath("team", teamOf(estado));
 
   async function mandar(cuerpo: Accion): Promise<boolean> {
     setGuardando(true);

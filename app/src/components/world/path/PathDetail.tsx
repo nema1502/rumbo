@@ -36,8 +36,14 @@ function tell(t: T, { id, state }: Stop, { checkedIn, booths, team, vote }: Pass
       return { text: t("mundo.camino.booths.sellos", { n: booths?.visited ?? 0, total: booths?.goal ?? 0 }), link: { href: "#ruta-titulo", label: t("mundo.camino.booths.ver") } };
     case "teams":
       return { text: team?.name ? t("mundo.camino.teams.listo", { equipo: team.name }) : t("mundo.camino.teams.falta"), link: { href: "#equipo-titulo", label: t("mundo.camino.teams.ver") } };
-    case "vote":
-      return { text: t(`mundo.camino.vote.${vote === "open" && !checkedIn ? "antes" : (vote ?? "waiting")}`) };
+    case "vote": {
+      const progress = vote?.progress ?? "waiting";
+      const canVote = checkedIn && vote?.ballotId;
+      return {
+        text: t(`mundo.camino.vote.${progress === "open" && !checkedIn ? "antes" : progress}`),
+        ...(canVote ? { link: { href: `#voto-${vote.ballotId}`, label: t("mundo.camino.vote.ver") } } : {}),
+      };
+    }
     case "raffle":
       return { text: t(`mundo.camino.raffle.${state === "idle" ? "antes" : state === "joined" ? "adentro" : "gano"}`) };
     default:

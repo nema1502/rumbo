@@ -2,14 +2,21 @@
 // no se dibuja ni se pregunta nada: entra lo que la credencial ya sabe y sale el camino, en orden. Se prueba solo, en
 // tests/mundo-camino.test.mjs.
 import type { CredentialBenefit } from "../../../server/evento/credencial.ts";
-import type { PlaceId } from "../../../world/types.ts";
+import type { PassTeamState } from "../../../server/evento/equipo.ts";
+import type { PassRoute } from "../../../server/stands.ts";
+import type { PlaceId, WorldLook } from "../../../world/types.ts";
 
 /** Los lugares por los que puede pasar quien asiste, como viene el día. El escenario es de quien ayuda, y la fuente, de quien auspicia. */
 export const STOP_IDS = ["gate", "food", "coffee", "shirts", "booths", "teams", "vote", "raffle"] as const satisfies readonly PlaceId[];
 export type StopId = (typeof STOP_IDS)[number];
 
-/** Cómo va la votación para esta persona. "waiting": el evento la tiene y todavía no se abrió. */
-export type VoteProgress = "waiting" | "open" | "voted" | "closed";
+/** Cómo va la votación para esta persona. */
+export interface VoteNow {
+  /** "waiting": el evento la tiene y no se abrió. "elsewhere": se anotó desde otro celular, y su voto solo puede salir de ese. */
+  progress: "waiting" | "open" | "voted" | "elsewhere" | "closed";
+  /** La que puede votar ahora. */
+  ballotId?: string;
+}
 
 /** Lo que una credencial sabe de su día. */
 export interface PassDay {
@@ -20,7 +27,12 @@ export interface PassDay {
   /** El nombre de su equipo, si ya tiene uno. Null si esta credencial no arma equipo. */
   team: { name: string | null } | null;
   /** Null si el evento no tiene votación. */
-  vote: VoteProgress | null;
+  vote: VoteNow | null;
+}
+
+/** Lo que hace falta además de los canjes: lo da el servidor (server/evento/camino.ts) y viaja con la credencial. */
+export interface PassPathData extends Pick<PassDay, "booths" | "team" | "vote"> {
+  look: WorldLook;
 }
 
 /**
@@ -69,11 +81,12 @@ function raffleStop({ checkedIn }: PassDay, prizes: Stop["benefits"]): Stop | nu
   return { id: "raffle", state: checkedIn ? "joined" : "idle", used: 0, total: 0, benefits: prizes };
 }
 
-/** Hay votación cuando la abren, y vota quien entró. Si cerró sin su voto, ya no hay nada que hacer ahí. */
+/** Vota quien entró, mientras está abierta. Si cerró sin su voto, o lo tiene que mandar otro celular, acá no hay nada que hacer. */
 function voteStop({ checkedIn, vote }: PassDay): Stop | null {
   if (!vote) return null;
-  if (vote === "closed") return { id: "vote", state: "idle", used: 0, total: 0, benefits: [] };
-  return stopWith("vote", vote === "voted" ? 1 : 0, 1, checkedIn && vote === "open", []);
+  const { progress } = vote;
+  if (progress === "closed" || progress === "elsewhere") return { id: "vote", state: "idle", used: 0, total: 0, benefits: [] };
+  return stopWith("vote", progress === "voted" ? 1 : 0, 1, checkedIn && progress === "open", []);
 }
 
 const countRedeemed = (benefits: Stop["benefits"]): number => benefits.filter((benefit) => benefit.redeemed).length;
@@ -113,4 +126,23 @@ export function pathOf(day: PassDay): Path {
 export function pathProgress({ stops }: Path): { visited: number; total: number } {
   const hers = stops.filter(({ total }) => total > 0);
   return { visited: hers.filter(isWalked).length, total: hers.length };
+}
+
+// ---------- Lo que dicen las otras tarjetas de la credencial ----------
+
+export const boothsOf = ({ visited, target, total }: Pick<PassRoute, "visited" | "target" | "total">): PassDay["booths"] => ({ visited, goal: target ?? total });
+
+export const teamOf = ({ allowed, team }: PassTeamState): PassDay["team"] => (allowed ? { name: team?.name ?? null } : null);
+
+/**
+ * La votación, entre todas las del evento. `hasVoted` y `isSettled` los sabe solo este navegador: en cuáles votó, y en
+ * cuáles ya no hay nada que hacer desde acá.
+ */
+export function voteOf(ballots: readonly { id: string; status: "open" | "closed" }[], hasVoted: (id: string) => boolean, isSettled: (id: string) => boolean): VoteNow | undefined {
+  const open = ballots.filter(({ status }) => status === "open");
+  const pending = open.find(({ id }) => !hasVoted(id) && !isSettled(id));
+  if (pending) return { progress: "open", ballotId: pending.id };
+  if (open.some(({ id }) => !hasVoted(id))) return { progress: "elsewhere" };
+  if (ballots.some(({ id }) => hasVoted(id))) return { progress: "voted" };
+  return ballots.length > 0 ? { progress: "closed" } : undefined;
 }

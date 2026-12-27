@@ -3,6 +3,7 @@
 // ponen al día solos mientras la credencial está abierta (CredencialAlDia), si se pasa la clave de acceso.
 import type { ReactNode } from "react";
 import { Chip } from "@/components/ui.tsx";
+import { PassPath } from "@/components/world/path/PassPath.tsx";
 import type { T } from "@/i18n/index.ts";
 import { isStaffKind, kindLabelKey } from "@/lib/credential-kinds.ts";
 import type { DatosCredencial } from "@/lib/credencial-local.ts";
@@ -35,6 +36,7 @@ export function Credencial({ view, evento, detalle, t, qr, accessKey = "", child
         </div>
         <div className="credencial-cuerpo">
           {qr}
+          {view.path && <PassPath {...view.path} />}
           <div className="credencial-datos">
             <p className="credencial-nombre">{view.person.name}</p>
             <div className="fila credencial-chips">
