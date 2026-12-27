@@ -1,0 +1,4 @@
+# What build.py leaves while it works
+out/
+media/
+__pycache__/

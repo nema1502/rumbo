@@ -90,7 +90,7 @@ export const evento = {
     "evento.form.pagoNota": "Pagás desde tu cuenta de prueba y la plata le llega a quien organiza en la misma operación.",
 
     // Lo que puede salir mal
-    "evento.error.sinLugares": "No quedan lugares para esta entrada.",
+    "evento.error.sinLugares": "Se llenó el evento o se agotó esta entrada.",
     "evento.error.sinPago": "No se pudo cobrar la entrada. Probá de nuevo en un momento.",
     "evento.error.sinUsdc": "No pudimos conseguir el USDC de prueba para pagar esta entrada. No se te cobró nada. Probá de nuevo en unos minutos.",
     "evento.error.otroUsdc": "Esta entrada se publicó con un USDC de prueba que ya no se usa, y no se puede comprar. No se te cobró nada. Avisale a quien organiza.",
@@ -105,7 +105,7 @@ export const evento = {
     "evento.error.correoSinConfirmar": "Ese correo ya está en Rumbo con otro nombre. Si es tuyo, entrá con Google o con ese correo y seguí desde ahí.",
     "evento.error.autorizacion": "No pudimos confirmar la autorización de tu cuenta. Probá de nuevo.",
     "evento.error.autorizacionVencida": "Pasó demasiado tiempo para autorizar. Probá de nuevo.",
-    "evento.error.entradaPropia": "Ya tenés una credencial reservada para este evento con una entrada paga. Volvé a la página del evento y elegí esa entrada.",
+    "evento.error.entradaPropia": "Ya tenés una credencial reservada para este evento con otra entrada. Volvé a la página del evento y elegí esa.",
 
     // Entrar con la cuenta propia (Google o el correo, con Pollar)
     "evento.cuenta.bajadaGratis": "Inscribirte es gratis. Entrá con Google o con tu correo y tu credencial queda en tu propia cuenta de Stellar.",
@@ -151,7 +151,7 @@ export const evento = {
     "evento.pollarSolana.yaTenias": "Ya tenías tu credencial para este evento. Te mandamos el enlace a tu correo otra vez.",
     "evento.pollarSolana.error.cuenta": "No encontramos tu cuenta. Salí y volvé a entrar.",
     "evento.pollarSolana.error.porLista": "Este evento entra solo por lista: la inscripción la lleva quien organiza.",
-    "evento.pollarSolana.error.lleno": "Ya no quedan lugares para esta entrada.",
+    "evento.pollarSolana.error.lleno": "Se llenó el evento o se agotó esta entrada.",
     "evento.pollarSolana.error.muchos": "Hiciste muchos pedidos seguidos. Esperá un momento y probá de nuevo.",
     "evento.pollarSolana.error.red": "No se pudo terminar la inscripción. Probá de nuevo en un momento.",
 
@@ -307,7 +307,7 @@ export const evento = {
     "evento.form.volver": "Back to the event",
     "evento.form.pagoNota": "You pay from your test account and the money reaches the organizer in the same operation.",
 
-    "evento.error.sinLugares": "There are no spots left for this ticket.",
+    "evento.error.sinLugares": "The event is full or this ticket is sold out.",
     "evento.error.sinPago": "We could not charge the ticket. Try again in a moment.",
     "evento.error.sinUsdc": "We could not get the test USDC to pay for this ticket. You were not charged. Try again in a few minutes.",
     "evento.error.otroUsdc": "This ticket was published with a test USDC that is no longer in use, so it cannot be bought. You were not charged. Let the organizer know.",
@@ -322,7 +322,7 @@ export const evento = {
     "evento.error.correoSinConfirmar": "That email is already in Rumbo with another name. If it is yours, sign in with Google or with that email and continue from there.",
     "evento.error.autorizacion": "We could not confirm your account's approval. Try again.",
     "evento.error.autorizacionVencida": "Too much time passed to approve. Try again.",
-    "evento.error.entradaPropia": "You already have a pass reserved for this event with a paid ticket. Go back to the event page and choose that ticket.",
+    "evento.error.entradaPropia": "You already have a pass reserved for this event with another ticket. Go back to the event page and choose that one.",
 
     "evento.cuenta.bajadaGratis": "Registering is free. Sign in with Google or with your email and your pass stays in your own Stellar account.",
     "evento.cuenta.bajadaPago": "Sign in with Google or with your email: you pay from your own Stellar account and your pass stays there.",
@@ -367,7 +367,7 @@ export const evento = {
     "evento.pollarSolana.yaTenias": "You already had your pass for this event. We sent the link to your email again.",
     "evento.pollarSolana.error.cuenta": "We could not find your account. Sign out and sign in again.",
     "evento.pollarSolana.error.porLista": "This event is list only: the organizers handle registration.",
-    "evento.pollarSolana.error.lleno": "There are no spots left for this ticket.",
+    "evento.pollarSolana.error.lleno": "The event is full or this ticket is sold out.",
     "evento.pollarSolana.error.muchos": "Too many requests in a row. Wait a moment and try again.",
     "evento.pollarSolana.error.red": "We could not finish your registration. Try again in a moment.",
 
