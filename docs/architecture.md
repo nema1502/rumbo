@@ -29,13 +29,13 @@ flowchart LR
   V["Volunteer's phone<br/>scanner, local queue"]
   O["Organizer<br/>panel and report"]
   subgraph App["Rumbo server (Next.js)"]
-    API["Routes and server actions<br/>keys: sponsor, door, test USDC issuer"]
+    API["Routes and server actions<br/>keys: sponsor, door"]
     DB[("Database<br/>names, emails,<br/>mirror of the chain")]
     API <--> DB
   end
   subgraph Stellar["Stellar testnet"]
     C["rumbo-pass<br/>one contract per ticket type"]
-    U["Test USDC (SAC)"]
+    U["USDC (SAC)<br/>issued by Circle"]
     C -- "buy: two transfers" --> U
   end
   A -- "QR, no network needed" --> V
@@ -72,7 +72,8 @@ The contract is the source of truth for passes, check-ins and redemptions. The d
 | **The Stellar Asset Contract and SEP-41 tokens** | `buy` moves USDC with two `transfer` calls: the price minus the fee to the organizer, the fee to Rumbo | One atomic call. The contract never holds a balance, so there is nothing to withdraw, reconcile or steal from it |
 | **Contract authorization** (`require_auth`) | The attendee authorizes only `register` or `buy`. The door account authorizes only `check_in` and `redeem`. The server is the source of the transaction and pays | Nobody at the event needs XLM, and paying the fee gives the server no power to sign for the attendee |
 | **SEP-53 signed messages** | A person who brings their own account proves it by signing a single-use challenge | Sign-up without a password, and without trusting an address typed in a browser |
-| **Trustlines** | An account accepts the test USDC before it can receive or pay with it | It is how classic Stellar assets work. The app adds it as part of the purchase |
+| **Trustlines** | An account accepts USDC before it can receive or pay with it | It is how classic Stellar assets work. The app adds it as part of the purchase |
+| **Path payments** | A new test account turns some of its XLM into USDC in one operation, with the exact amount it receives and a cap on what it pays | Nobody here issues the USDC, and there is no faucet to ask. On testnet the price comes from Stellar's own exchange |
 | **Persistent storage with a time to live** | Passes and the attendance list live 120 days from their last write | An event that opens sign-up months ahead has to renew them. `extend_ttl` does it, without any signature |
 | **RPC simulation** | Reads (`status`, `attendees`, `info`) are free, and a call the contract would refuse is caught before it is sent | The scanner learns "already redeemed" without paying for a failed transaction |
 
@@ -88,7 +89,6 @@ The contract also publishes the events `PassIssued`, `CheckedIn` and `Redeemed`,
 | **Sponsor** | Our server | Pay the network fees, create contracts and accounts | Nothing in the contract: no function gives it a role |
 | **Organizer** (receives the sales) | In this testnet setup, a key in the server's environment | Receive the ticket price minus the fee | Change the contract |
 | **Treasury** (Rumbo's fee) | In this testnet setup, a key in the server's environment | Receive the fee | Change the contract |
-| **Test USDC issuer** | Our server. Testnet only | Mint test USDC so that a demo account can buy | Exist on mainnet, where USDC is issued by Circle |
 
 Details that matter, all in [`stellar.ts`](../app/src/server/stellar.ts):
 

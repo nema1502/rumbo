@@ -86,9 +86,9 @@ Las pruebas (`src/test.rs`) cubren cada función y cada error (también `NotConf
 
 ## De GitHub a la red: cómo comprobar el WASM
 
-La compilación local sirve para desarrollar, no para publicar. Dos compilaciones del mismo código pueden dar hashes distintos: la de GitHub del 19-dic-2026, en Linux con `stellar-cli` 28.1.0, dio `ace920d81864570642e71d31dcef24fc379646e6453a3d1f73962d565854699b`, y una local del 26-dic-2026, en Windows con Rust 1.99.0 y `stellar-cli` 30.0.1, dio `c942ce0e…4fa65`, el mismo que está desplegado. En cada push a `main` que activa [Contracts](../../.github/workflows/contracts.yml), después de las pruebas, GitHub compila con `stellar contract build --locked --meta source_repo=github:nema1502/rumbo`, guarda el artefacto `rumbo-pass` y firma una atestación de procedencia del **archivo `rumbo_pass.wasm`**, no del ZIP. Una PR revisa el formato y el lint, corre las pruebas y compila, pero no guarda ni firma nada. GitHub no tiene las llaves de Stellar ni despliega nada.
+La compilación local sirve para desarrollar, no para publicar. Dos compilaciones del mismo código pueden dar hashes distintos: la firmada por GitHub, en Linux, da `26a5cc00…7aab3b`, que es la desplegada, y una local del 26-dic-2026, en Windows con Rust 1.99.0 y `stellar-cli` 30.0.1, dio `c942ce0e…4fa65`. En cada push a `main` que activa [Contracts](../../.github/workflows/contracts.yml), después de las pruebas, GitHub compila con `stellar contract build --locked --meta source_repo=github:nema1502/rumbo`, guarda el artefacto `rumbo-pass` y firma una atestación de procedencia del **archivo `rumbo_pass.wasm`**, no del ZIP. Una PR revisa el formato y el lint, corre las pruebas y compila, pero no guarda ni firma nada. GitHub no tiene las llaves de Stellar ni despliega nada.
 
-**Los contratos desplegados hoy no tienen atestación:** su WASM se subió el 4 de noviembre, antes de que esto existiera, y `deploy/testnet.json` todavía no trae `wasmCommit` ni `wasmRun`. El próximo despliegue con `scripts/demo_testnet.sh` los va a escribir. Desde ahí, para comprobar ambos eventos sin confiar en el ZIP, desde `contracts/rumbo-pass` con `jq`, Stellar CLI 28 y `gh` actualizado y autenticado:
+**Los contratos de muestra desplegados son esa compilación firmada.** `deploy/testnet.json` dice de qué corrida salió (`wasmRun`), de qué commit (`wasmCommit`) y su SHA-256 (`wasmHash`). Para comprobar ambos eventos sin confiar en el ZIP, desde `contracts/rumbo-pass` con `jq`, Stellar CLI 28 y `gh` actualizado y autenticado:
 
 ```bash
 (
@@ -128,8 +128,8 @@ El script descarga `rumbo-pass` de esa corrida y verifica la atestación antes d
 
 Qué hace:
 
-1. **Las cuentas.** `rb-issuer` emite el USDC de prueba; `rb-organizer` organiza; `rb-treasury` es la cuenta de Rumbo; `rb-gate` es la puerta; `rb-sponsor` paga las comisiones de red; `rb-ana`, `rb-beto`, `rb-caro` y `rb-dani` son las personas. Si no existen, las crea y friendbot las fondea.
-2. **El activo.** Un `USDC` emitido por `rb-issuer`, su contrato (`stellar contract asset deploy`), la línea de confianza de cada cuenta que lo recibe y 100 USDC de prueba para quienes compran.
+1. **Las cuentas.** `rb-organizer` organiza; `rb-treasury` es la cuenta de Rumbo; `rb-gate` es la puerta; `rb-sponsor` paga las comisiones de red; `rb-ana`, `rb-beto`, `rb-caro` y `rb-dani` son las personas. Si no existen, las crea y friendbot las fondea.
+2. **El activo.** El USDC que Circle emite en la red de prueba. Cada cuenta que lo recibe abre su línea de confianza, y quienes compran cambian su XLM de friendbot por 10 USDC en la propia red, con un tope de lo que pagan.
 3. **El evento pago.** El WASM sube una vez y cada evento se despliega desde su hash. Precio 10 USDC de prueba, comisión del 2,5 por ciento, cupo de 1000 (se cambia con `CUPO`), dos beneficios. Tres compras con el reparto a la vista (9,75 a quien organiza y 0,25 a Rumbo en cada una), la entrada por la puerta, el canje del almuerzo, y todo lo que la red rechaza: comprar dos veces (#2), marcar la propia entrada sin la puerta (#8), entrar dos veces (#4), canjear dos veces (#6), canjear sin haber entrado (#5) y canjear un beneficio que no existe (#7).
 4. **El evento gratis.** Inscripción y entrada, y lo que la red rechaza: comprar en un evento gratis (#10) e inscribirse gratis en el pago (#9).
 5. **El estado final**, los saldos, la lista de quienes entraron y `extend_ttl` sobre los tres pases, como se haría antes de un evento que abrió la inscripción con meses de anticipación.
@@ -142,17 +142,17 @@ La corrida se puede repetir: las cuentas y el activo se reusan y cada vez se des
 
 | Qué | Dónde |
 |---|---|
-| WASM (hash) | `c942ce0e118545a9bbd5aa25ca8a9c7482715124cc7c7a28470dfaf66dd4fa65` |
-| Evento pago | [`CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH`](https://stellar.expert/explorer/testnet/contract/CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH) |
-| Evento gratis | [`CDKAPFK7NM4MCITFNAOTOBRTCFALZVL3MU7V7N3PTY7LURHSMNTMU2E5`](https://stellar.expert/explorer/testnet/contract/CDKAPFK7NM4MCITFNAOTOBRTCFALZVL3MU7V7N3PTY7LURHSMNTMU2E5) |
-| USDC de prueba (emisor) | `GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL` |
-| USDC de prueba (contrato) | `CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ` |
+| WASM (hash) | `26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b` |
+| Evento pago | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
+| Evento gratis | [`CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM`](https://stellar.expert/explorer/testnet/contract/CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM) |
+| USDC de Circle (emisor) | `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` |
+| USDC de Circle (contrato) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 Es el mismo contrato de antes (la entrada la marca solo la puerta, el precio tiene tope y está `extend_ttl`) recompilado con `soroban-sdk` 28: las 43 pruebas pasan igual y el WASM pesa 11,2 KB en vez de 11,9 KB. En la corrida tres compraron, dos entraron por la puerta (Beto quiso marcar su propia entrada y la red lo rechazó con `Error(Contract, #8)`), Ana canjeó su almuerzo y el segundo intento falló con `Error(Contract, #6)`, y `extend_ttl` sobre los cuatro de la corrida devolvió 3 (Dani no tiene pase en el evento pago). Quien organiza subió 29,25 USDC de prueba y Rumbo 0,75 en la corrida; el contrato quedó con 0. Los contratos de las corridas anteriores (`CCO44LIY...` y `CCTZXEYB...`, del 2 de noviembre, con `soroban-sdk` 27) siguen en la red; la app ya no los usa.
 
 ## Para la app
 
-- Las llaves secretas de `rb-gate`, `rb-sponsor`, `rb-issuer`, `rb-organizer` y `rb-treasury` van en `app/.env.local` como `STELLAR_GATE_SECRET`, `STELLAR_SPONSOR_SECRET`, `STELLAR_ISSUER_SECRET`, `STELLAR_ORGANIZER_SECRET` y `STELLAR_TREASURY_SECRET`. Se sacan con `stellar keys secret <nombre>` y nunca se suben. Lo público está en `deploy/testnet.json`.
+- Las llaves secretas de `rb-gate`, `rb-sponsor`, `rb-organizer` y `rb-treasury` van en `app/.env.local` como `STELLAR_GATE_SECRET`, `STELLAR_SPONSOR_SECRET`, `STELLAR_ORGANIZER_SECRET` y `STELLAR_TREASURY_SECRET`. Se sacan con `stellar keys secret <nombre>` y nunca se suben. Lo público está en `deploy/testnet.json`.
 - Cada evento nuevo se despliega desde el hash del WASM con su propia configuración; el contrato no se modifica después.
 - El escáner manda `check_in(attendee, by = gate)` y `redeem(attendee, benefit)` firmados por la cuenta de puerta, con la comisión de red pagada por la cuenta patrocinadora. Si al sincronizar una cola llega un canje antes que la entrada de esa persona, la red responde `NotCheckedIn` (#5): se reintenta después de la entrada.
 - Una cuenta nueva necesita existir en la red y tener la línea de confianza al USDC de prueba antes de comprar; en la corrida lo hace friendbot y `change-trust`, en la app lo hace el servidor al crear la cuenta.

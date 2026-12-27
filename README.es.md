@@ -76,7 +76,7 @@ Si el puerto 3000 está ocupado: `pnpm demo --port 3001`. Las variables están e
 pnpm verify     # en rumbo/app, con la demo levantada o sin ella
 ```
 
-Hace el recorrido entero contra testnet en **unos dos minutos y medio**: 93 comprobaciones (96 si tiene que levantar la app) y 9 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
+Hace el recorrido entero contra testnet en **unos dos minutos y medio**: 97 comprobaciones (100 si tiene que levantar la app) y 11 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
 
 Si algo falla, termina con error. La salida de nuestra última corrida está en [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
 
@@ -86,11 +86,12 @@ De esa corrida, de la noche del 26 de diciembre de 2026 en Bolivia (el explorado
 
 | Paso | Función del contrato | Transacción |
 |---|---|---|
-| Inscripción gratis | `register` | [`99d1356c…`](https://stellar.expert/explorer/testnet/tx/99d1356cc3dc7e06637fe21753a0de34cd1deeb6e8908d111cc3ce8151a40847) |
-| Inscripción gratis, firmada con la llave de la propia persona | `register` | [`29666aba…`](https://stellar.expert/explorer/testnet/tx/29666abac31cf064d339ef8d75a6d7bb2b54761943cd28f691d5ab5912fa52d7) |
-| Entrada paga: 9,75 a quien organiza y 0,25 a Rumbo, a la vez | `buy` | [`bc00dd4b…`](https://stellar.expert/explorer/testnet/tx/bc00dd4b163b0f5fb78324a9211eaf4f4465847bdbfbee4cf6b5c1d823080dc9) |
-| Entrada al evento, firmada por la puerta | `check_in` | [`9bcf0c00…`](https://stellar.expert/explorer/testnet/tx/9bcf0c001524c595cfa8d3540173d52361d99d509ffbc9c2cfba451a9611bc85) |
-| Almuerzo, firmado por la puerta | `redeem` | [`a51c5729…`](https://stellar.expert/explorer/testnet/tx/a51c5729c7e3d6088796130decd5f0a62765b6886d90a08074edaf3810e0706d) |
+| Inscripción gratis | `register` | [`033b1a6a…`](https://stellar.expert/explorer/testnet/tx/033b1a6a99ecef264369dd8b3176eb68688e21872801474d1702a20d17b09a25) |
+| Inscripción gratis, firmada con la llave de la propia persona | `register` | [`817a7983…`](https://stellar.expert/explorer/testnet/tx/817a79831d7cf476295f16dac9eded31205323bc4fd6975d78c70e3373ab3682) |
+| Quien compra cambia 12,04 XLM de prueba por 20 USDC en la propia red de Stellar | path payment | [`fa6c3a9a…`](https://stellar.expert/explorer/testnet/tx/fa6c3a9aa4d4858a09468e9fd61e351959d251df1a355111d2c836e17d5a831f) |
+| Entrada paga: 9,75 USDC a quien organiza y 0,25 a Rumbo, a la vez | `buy` | [`b89088cb…`](https://stellar.expert/explorer/testnet/tx/b89088cb15b911885f3581332d119d82fd1e0df56f74c024b0e77377d1943714) |
+| Entrada al evento, firmada por la puerta | `check_in` | [`a5cd531a…`](https://stellar.expert/explorer/testnet/tx/a5cd531a6eba48776c92ccb36bb42834de810e5bbc2bae8c7c992636e6961150) |
+| Almuerzo, firmado por la puerta | `redeem` | [`934598a2…`](https://stellar.expert/explorer/testnet/tx/934598a2d47fff8356ee369f812ed0917a1e4c68d1aa0db09e9a86490a2c63a0) |
 
 **Y la que importa: dos mesas, la misma persona, el mismo instante.** Salteamos la fila de nuestro servidor y mandamos dos transacciones válidas a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
 
@@ -101,10 +102,18 @@ De esa corrida, de la noche del 26 de diciembre de 2026 en Bolivia (el explorado
 
 | Contrato | Dirección |
 |---|---|
-| `rumbo-pass`, entrada gratis de esa corrida | [`CCLY3OH44TXKSGFP6TGYKTF5R5XDKX7KKFBWJPQDDZH4KGNCJQ7MVMRU`](https://stellar.expert/explorer/testnet/contract/CCLY3OH44TXKSGFP6TGYKTF5R5XDKX7KKFBWJPQDDZH4KGNCJQ7MVMRU) |
-| `rumbo-pass`, entrada paga de esa corrida | [`CCZASIU7FJMOSCKVOBMABHYWQXS7WUB3TO22R4P3X4HCVHGWAZPYTDKG`](https://stellar.expert/explorer/testnet/contract/CCZASIU7FJMOSCKVOBMABHYWQXS7WUB3TO22R4P3X4HCVHGWAZPYTDKG) |
+| `rumbo-pass`, entrada gratis de esa corrida | [`CD22U3IJNRUHPZ2JJRAGHHVA3WG54GAAVKK44DLZPW3E5Z6OP25ZKYGF`](https://stellar.expert/explorer/testnet/contract/CD22U3IJNRUHPZ2JJRAGHHVA3WG54GAAVKK44DLZPW3E5Z6OP25ZKYGF) |
+| `rumbo-pass`, entrada paga de esa corrida | [`CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY`](https://stellar.expert/explorer/testnet/contract/CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY) |
 | `rumbo-pass`, las dos mesas a la vez | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
-| USDC de prueba (su contrato de activo) | [`CCTPRGKIVCMYZQ7ONRWSYWIJPJ3XDUEYNQQGRLGGGLBQCBQFHWUHLGMH`](https://stellar.expert/explorer/testnet/contract/CCTPRGKIVCMYZQ7ONRWSYWIJPJ3XDUEYNQQGRLGGGLBQCBQFHWUHLGMH) |
+| `rumbo-pass`, el despliegue de muestra, solo con la CLI de Stellar | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
+| USDC, el que emite Circle en la red de prueba | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+
+**El código que corre en la red es el de este repositorio, y no hace falta que nos creas.** GitHub lo compiló desde `main`, en [esta corrida pública](https://github.com/nema1502/rumbo/actions/runs/52035919111), y firmó el resultado. Desplegamos esos mismos bytes. Para comprobarlo:
+
+```bash
+stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --out-file rumbo_pass.wasm
+gh attestation verify rumbo_pass.wasm -R nema1502/rumbo
+```
 
 ## Hecho durante Full Orbit (14 al 29 de diciembre de 2026)
 
@@ -119,7 +128,8 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | La credencial vuelve a abrir sin señal, con el último estado que conoció | 18 dic | [#124](https://github.com/nema1502/rumbo/pull/124) |
 | Un script que encuentra los datos del contrato por vencer y los renueva | 18 dic | [#124](https://github.com/nema1502/rumbo/pull/124) |
 | El CI en paralelo: de seis a diez minutos, a dos | 26 dic | [#158](https://github.com/nema1502/rumbo/pull/158) |
-| Un comando para correrlo, uno para comprobarlo, y la arquitectura y el modelo de amenazas en inglés | 26 dic | [#155](https://github.com/nema1502/rumbo/issues/155) |
+| Un comando para correrlo, uno para comprobarlo, y la arquitectura y el modelo de amenazas en inglés | 26 dic | [#171](https://github.com/nema1502/rumbo/pull/171) |
+| Las entradas cobran en el USDC de Circle, comprado con XLM en la red, y el contrato en la red es el que firmó GitHub | 26 dic | [#163](https://github.com/nema1502/rumbo/issues/163) |
 
 **Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces; la inscripción, la credencial con el QR que rota, el escáner sin conexión, el panel, el informe para quien auspicia, la importación desde Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana.
 
@@ -132,7 +142,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Inscripción gratis, credencial, puerta, mesas, y lo repetido rechazado por el contrato | **Anda** | Lo comprueba `pnpm verify` |
 | Panel, contraste con la cadena, informe, CSV, importación desde Luma y Bevy, stands, equipos, lista del sorteo, API, servidor MCP | **Anda** | La lista del sorteo se congela con su huella, pero Rumbo no elige al ganador |
 | Escanear sin conexión, y la credencial sin señal | **Anda, probado en Chromium** | Falta probarlo en muchos celulares de verdad, en un lugar de verdad |
-| Entrada paga, repartida en una transacción | **Solo plata de prueba** | El USDC es nuestro, de prueba, y no vale nada |
+| Entrada paga, repartida en una transacción | **Solo plata de prueba** | Cobra en el USDC que Circle emite en la red de prueba. Cada cuenta nueva lo compra con su XLM de prueba, así que no hay que pedirle nada a nadie |
 | Cuentas para quien no trae una | **Solo de prueba** | Las crea nuestro servidor y guarda la llave. En mainnet no va a ser así ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renovar los datos del contrato antes de que venzan | **Solo de prueba** | Un script que se corre a mano. Probado contra una red simulada |
 | Entrar con Google o con el correo, con una cuenta tuya | **Depende de [Pollar](https://pollar.xyz)** | Apagado por defecto. `pnpm verify` hace ese camino con una llave local en lugar de la billetera |

@@ -1,7 +1,7 @@
 // El flujo entero de Rumbo contra la red de prueba, con la app levantada, de punta a punta y por la API:
 //   1. el evento de muestra (pnpm seed, sobre una base nueva),
-//   2. una persona se inscribe gratis y otra compra la entrada con almuerzo (10 USDC de prueba: la plata
-//      sale de su cuenta y llega a quien organiza y a Rumbo en la misma transacción),
+//   2. una persona se inscribe gratis y otra compra la entrada con almuerzo (10 USDC de prueba, el de Circle, que su cuenta
+//      compró en la red con XLM: la plata sale de su cuenta y llega a quien organiza y a Rumbo en la misma transacción),
 //   3. cada una abre su credencial (la página, los datos y el SVG), y el enlace sin clave no abre,
 //   4. el escáner, por su API: la puerta registra a las dos (y la segunda lectura dice "ya entró"), la mesa
 //      del almuerzo canjea el de quien lo pagó, el segundo canje no pasa (ni en el escáner ni en el contrato)
@@ -140,7 +140,7 @@ const { verifyQrPayload, base64urlToBytes, bytesToBase64url, buildPrintedPayload
 const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
 const { buildLivePayload } = await import("../src/lib/qr-live.ts");
 const { WINDOW_SECONDS } = await import("../src/lib/qr-codec.ts");
-const { rumboPass, getBalance, getTestAsset, readDeployInfo, fromStroops, accountExists, submitClassic } = await import("../src/server/stellar.ts");
+const { CIRCLE_TEST_USDC, rumboPass, getBalance, getHorizon, getTestAsset, initialTestUsdc, readDeployInfo, fromStroops, accountExists, submitClassic } = await import("../src/server/stellar.ts");
 const { sep53Digest } = await import("../src/server/cuenta-propia.ts");
 const { Keypair, Networks, Operation, authorizeEntry, inspectAuthEntry, xdr } = await import("@stellar/stellar-sdk");
 
@@ -295,6 +295,11 @@ try {
   if (deploy) {
     log(`Network: testnet. rumbo-pass contracts: free ${deploy.events.free?.contract ?? "(none)"}, paid ${deploy.events.paid?.contract ?? "(none)"}.`);
     log(`Test USDC: ${deploy.asset?.code}:${deploy.asset?.issuer} (contract ${deploy.asset?.contract}).`);
+    log(
+      deploy.asset?.issuer === CIRCLE_TEST_USDC.issuer
+        ? "It is the USDC that Circle issues on the testnet. Each account buys it on the network with the XLM that friendbot gives."
+        : "It is a test USDC of this clone, because Circle's could not be bought when pnpm setup:dev ran.",
+    );
   }
 
   if (servidorPropio) {
@@ -349,6 +354,31 @@ try {
   // 2. Las inscripciones
   const activo = getTestAsset();
   const saldo = async (cuenta) => Number((await getBalance(cuenta, activo.asset)) ?? 0);
+  const elUsdc = activo.issuer === CIRCLE_TEST_USDC.issuer ? "Circle's test USDC" : "the test USDC of this clone";
+  /** De dónde salió el USDC de una cuenta: el cambio por XLM en la red (o el envío de quien lo emite), leído de Horizon. */
+  const deDonde = async (cuenta, quien) => {
+    const { records } = await getHorizon().payments().forAccount(cuenta).order("desc").limit(20).call();
+    const llego = records.find((r) => r.to === cuenta && r.asset_code === activo.code && r.asset_issuer === activo.issuer);
+    if (!llego) return check(false, `${quien} got ${elUsdc} on the network`);
+    const cambio = llego.type === "path_payment_strict_receive";
+    check(true, cambio ? `${Number(llego.amount)} USDC cost ${Number(llego.source_amount)} test XLM on the testnet, paid by ${llego.from === cuenta ? "their own account" : "the sponsor account"}` : `the issuer of this clone sent ${Number(llego.amount)} test USDC`);
+    tx(`${quien} ${cambio ? "gets" : "receives"} ${Number(llego.amount)} USDC${cambio ? ` for ${Number(llego.source_amount)} XLM (path payment)` : ""}`, llego.transaction_hash);
+  };
+  /** Lo que movió la compra, como lo ve cualquiera en el explorador: las dos partes, en el mismo activo y en la misma transacción. */
+  const reparto = async (hash) => {
+    // La compra se confirmó por el RPC, y Horizon puede tardar unos segundos en tenerla.
+    let records = [];
+    for (let i = 0; i < 10 && records.length === 0; i++) {
+      if (i > 0) await new Promise((r) => setTimeout(r, 1500));
+      records = await getHorizon().operations().forTransaction(hash).call().then((page) => page.records, () => []);
+    }
+    const cambios = records.flatMap((r) => r.asset_balance_changes ?? []).filter((c) => c.type === "transfer" && c.asset_code === activo.code && c.asset_issuer === activo.issuer);
+    const a = (cuenta) => Number(cambios.find((c) => c.to === cuenta)?.amount ?? 0);
+    check(cambios.length === 2 && a(organizador) === precio - comision && a(tesoreria) === comision, `that transaction moves ${a(organizador)} to the organizer and ${a(tesoreria)} to Rumbo, both in ${elUsdc} (${activo.code}:${activo.issuer.slice(0, 4)}...${activo.issuer.slice(-4)})`);
+  };
+  const feeBps = deploy?.events.paid?.feeBps ?? 0;
+  const precio = entradaPaga.priceUsdc;
+  const comision = (precio * feeBps) / 10000;
   const organizador = deploy?.accounts.organizer ?? event.organizerAccount;
   const tesoreria = deploy?.accounts.treasury ?? null;
   const antes = { organizador: organizador ? await saldo(organizador) : null, tesoreria: tesoreria ? await saldo(tesoreria) : null };
@@ -375,16 +405,15 @@ try {
   if (pasePago?.txHash) tx(`paid ticket of ${almuerzo.nombre} (buy, pass number ${pasePago.chainNumber})`, pasePago.txHash);
   const clavePago = await getAccessKey(pasePago.id);
   const despues = { organizador: organizador ? await saldo(organizador) : null, tesoreria: tesoreria ? await saldo(tesoreria) : null, comprador: await saldo(pasePago.account) };
-  const feeBps = deploy?.events.paid?.feeBps ?? 0;
-  const precio = entradaPaga.priceUsdc;
-  const comision = (precio * feeBps) / 10000;
   if (antes.organizador !== null) {
     check(Math.abs(despues.organizador - antes.organizador - (precio - comision)) < 1e-6, `the organizer received ${precio - comision} test USDC in the same transaction (from ${antes.organizador} to ${despues.organizador})`);
   }
   if (antes.tesoreria !== null) {
     check(Math.abs(despues.tesoreria - antes.tesoreria - comision) < 1e-6, `Rumbo received its fee of ${comision} test USDC (${feeBps / 100}%) in the same transaction (from ${antes.tesoreria} to ${despues.tesoreria})`);
   }
-  const inicial = Number(process.env.RUMBO_INITIAL_TEST_USDC ?? "100");
+  if (pasePago?.txHash && organizador && tesoreria) await reparto(pasePago.txHash);
+  await deDonde(pasePago.account, almuerzo.nombre);
+  const inicial = Math.max(initialTestUsdc(), precio);
   check(Math.abs(despues.comprador - (inicial - precio)) < 1e-6, `the buyer has ${despues.comprador} test USDC left (they had ${inicial})`);
   const infoPago = await rumboPass.info(contratoPago);
   check(fromStroops(infoPago.price) === precio && infoPago.fee_bps === feeBps, `the paid contract charges ${fromStroops(infoPago.price)} test USDC with a ${infoPago.fee_bps / 100}% fee, and anyone can read that`);
@@ -620,7 +649,10 @@ try {
   inicio = Date.now();
   const w3 = await inscribirPropia(propiaPaga, entradaPaga, (await probarCuenta(propiaPaga.llave)).wallet);
   check(w3.status === 202 && w3.cuerpo.status === "needs_signature" && w3.cuerpo.fn === "buy", `with the trustline, the authorization of buy to sign (${w3.cuerpo.status}, in ${((Date.now() - inicio) / 1000).toFixed(0)} s)`);
-  check((await saldo(propiaPaga.llave.publicKey())) === inicial, `the account received ${inicial} test USDC to pay with`);
+  // El de Circle lo compra la patrocinadora, que le manda lo justo; uno propio lo manda su emisor, como a cualquiera.
+  const recibido = await saldo(propiaPaga.llave.publicKey());
+  check(recibido >= precio, `the account received ${recibido} test USDC to pay with`);
+  await deDonde(propiaPaga.llave.publicKey(), propiaPaga.nombre);
   inicio = Date.now();
   const f2 = await firmar(w3.cuerpo.requestId, await autorizar(w3.cuerpo, propiaPaga.llave));
   check(f2.status === 201 && f2.cuerpo.paid === true, `it was paid and the pass was created (${f2.status}) in ${((Date.now() - inicio) / 1000).toFixed(0)} s`);
@@ -630,7 +662,8 @@ try {
   const despuesPropia = { organizador: organizador ? await saldo(organizador) : null, tesoreria: tesoreria ? await saldo(tesoreria) : null, comprador: await saldo(propiaPaga.llave.publicKey()) };
   if (antesPropia.organizador !== null) check(Math.abs(despuesPropia.organizador - antesPropia.organizador - (precio - comision)) < 1e-6, `the organizer received ${precio - comision} test USDC in the same transaction`);
   if (antesPropia.tesoreria !== null) check(Math.abs(despuesPropia.tesoreria - antesPropia.tesoreria - comision) < 1e-6, `Rumbo received its fee of ${comision} test USDC`);
-  check(Math.abs(despuesPropia.comprador - (inicial - precio)) < 1e-6, `${propiaPaga.nombre} has ${despuesPropia.comprador} test USDC left`);
+  if (pasePropioPago?.txHash && organizador && tesoreria) await reparto(pasePropioPago.txHash);
+  check(Math.abs(despuesPropia.comprador - (recibido - precio)) < 1e-6, `${propiaPaga.nombre} has ${despuesPropia.comprador} test USDC left`);
 
   paso(`The door lets ${propia.nombre} in: check_in is signed by the door, as with any pass`);
   inicio = Date.now();
