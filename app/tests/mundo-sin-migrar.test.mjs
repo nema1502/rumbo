@@ -12,7 +12,8 @@ const { navegador } = await import("./lib/navegador-falso.mjs");
 const migraciones = join(APP_DIR, "src", "server", "migrations-pg");
 const sinLaIsla = join(entornoDePrueba(), "sin-la-033");
 mkdirSync(sinLaIsla);
-for (const file of readdirSync(migraciones).filter((f) => f.endsWith(".sql") && f < "033")) copyFileSync(join(migraciones, file), join(sinLaIsla, file));
+const [antes, despues] = [readdirSync(migraciones).filter((f) => f < "033"), readdirSync(migraciones).filter((f) => f >= "033")];
+for (const file of antes) copyFileSync(join(migraciones, file), join(sinLaIsla, file));
 process.env.RUMBO_PG_MIGRATIONS_DIR = sinLaIsla;
 
 const { closeDb, getDb } = await import("../src/server/base/index.ts");
@@ -44,7 +45,7 @@ test("sin la 033 cada evento se ve como su plantilla y se crea igual; con ella, 
   assert.equal(await findLogo(`${"a".repeat(32)}.png`), null);
   await openBooths(event, "es");
 
-  assert.deepEqual((await migratePostgres(getDb(), migraciones)).applied, ["033-isla.sql"]);
+  assert.deepEqual((await migratePostgres(getDb(), migraciones)).applied, despues);
   const { plan: guardado, version } = await openIsland(repo, event, "es");
   assert.deepEqual(guardado.look, deLaPlantilla);
   const { ok, island } = await quien.pide(guardarMundo, event.id, version, { ...guardado, look }, false);

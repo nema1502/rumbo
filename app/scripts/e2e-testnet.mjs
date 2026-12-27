@@ -364,6 +364,9 @@ try {
     }
   };
   const igualA = (esperado) => (ahora) => Math.abs(ahora - esperado) < 1e-6;
+  // Quien organiza y Rumbo pueden cobrar otra entrada a la vez: pnpm demo todavía está armando su evento de muestra. Que esta compra
+  // reparta justo lo que dice se comprueba aparte, en la transacción (reparto).
+  const alMenos = (esperado) => (ahora) => ahora >= esperado - 1e-6;
   const elUsdc = activo.issuer === CIRCLE_TEST_USDC.issuer ? "Circle's test USDC" : "the test USDC of this clone";
   /** De dónde salió el USDC de una cuenta: el cambio por XLM en la red (o el envío de quien lo emite), leído de Horizon. */
   const deDonde = async (cuenta, quien) => {
@@ -416,15 +419,15 @@ try {
   const clavePago = await getAccessKey(pasePago.id);
   const inicial = Math.max(initialTestUsdc(), precio);
   const despues = {
-    organizador: organizador ? await saldoCuando(organizador, igualA(antes.organizador + precio - comision)) : null,
-    tesoreria: tesoreria ? await saldoCuando(tesoreria, igualA(antes.tesoreria + comision)) : null,
+    organizador: organizador ? await saldoCuando(organizador, alMenos(antes.organizador + precio - comision)) : null,
+    tesoreria: tesoreria ? await saldoCuando(tesoreria, alMenos(antes.tesoreria + comision)) : null,
     comprador: await saldoCuando(pasePago.account, igualA(inicial - precio)),
   };
   if (antes.organizador !== null) {
-    check(Math.abs(despues.organizador - antes.organizador - (precio - comision)) < 1e-6, `the organizer received ${precio - comision} test USDC in the same transaction (from ${antes.organizador} to ${despues.organizador})`);
+    check(alMenos(antes.organizador + precio - comision)(despues.organizador), `the organizer received ${precio - comision} test USDC in the same transaction (from ${antes.organizador} to ${despues.organizador})`);
   }
   if (antes.tesoreria !== null) {
-    check(Math.abs(despues.tesoreria - antes.tesoreria - comision) < 1e-6, `Rumbo received its fee of ${comision} test USDC (${feeBps / 100}%) in the same transaction (from ${antes.tesoreria} to ${despues.tesoreria})`);
+    check(alMenos(antes.tesoreria + comision)(despues.tesoreria), `Rumbo received its fee of ${comision} test USDC (${feeBps / 100}%) in the same transaction (from ${antes.tesoreria} to ${despues.tesoreria})`);
   }
   if (pasePago?.txHash && organizador && tesoreria) await reparto(pasePago.txHash);
   await deDonde(pasePago.account, almuerzo.nombre);
@@ -676,12 +679,12 @@ try {
   check(pasePropioPago?.status === "active" && pasePropioPago.account === propiaPaga.llave.publicKey(), `pass ${pasePropioPago?.id} is active in their own account`);
   if (pasePropioPago?.txHash) tx(`paid ticket of ${propiaPaga.nombre} with their own account (buy, authorized by their key, pass number ${pasePropioPago.chainNumber})`, pasePropioPago.txHash);
   const despuesPropia = {
-    organizador: organizador ? await saldoCuando(organizador, igualA(antesPropia.organizador + precio - comision)) : null,
-    tesoreria: tesoreria ? await saldoCuando(tesoreria, igualA(antesPropia.tesoreria + comision)) : null,
+    organizador: organizador ? await saldoCuando(organizador, alMenos(antesPropia.organizador + precio - comision)) : null,
+    tesoreria: tesoreria ? await saldoCuando(tesoreria, alMenos(antesPropia.tesoreria + comision)) : null,
     comprador: await saldoCuando(propiaPaga.llave.publicKey(), igualA(recibido - precio)),
   };
-  if (antesPropia.organizador !== null) check(Math.abs(despuesPropia.organizador - antesPropia.organizador - (precio - comision)) < 1e-6, `the organizer received ${precio - comision} test USDC in the same transaction`);
-  if (antesPropia.tesoreria !== null) check(Math.abs(despuesPropia.tesoreria - antesPropia.tesoreria - comision) < 1e-6, `Rumbo received its fee of ${comision} test USDC`);
+  if (antesPropia.organizador !== null) check(alMenos(antesPropia.organizador + precio - comision)(despuesPropia.organizador), `the organizer received ${precio - comision} test USDC in the same transaction`);
+  if (antesPropia.tesoreria !== null) check(alMenos(antesPropia.tesoreria + comision)(despuesPropia.tesoreria), `Rumbo received its fee of ${comision} test USDC`);
   if (pasePropioPago?.txHash && organizador && tesoreria) await reparto(pasePropioPago.txHash);
   check(Math.abs(despuesPropia.comprador - (recibido - precio)) < 1e-6, `${propiaPaga.nombre} has ${despuesPropia.comprador} test USDC left`);
 
