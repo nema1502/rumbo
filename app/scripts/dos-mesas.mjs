@@ -88,7 +88,7 @@ async function main() {
   const person = await repo.upsertPerson({ name: "Ana", email: "ana@example.com" });
   await repo.saveDevAccount({ personId: person.id, publicKey: ana.publicKey(), secretKey: ana.secret(), funded: true });
   const alta = await registerForEvent({ slug: event.slug, ticketTypeId: ticket.id, name: "Ana", email: "ana@example.com", lang: "en" });
-  if (alta.kind !== "created") throw new Error(`the registration did not go through: ${alta.reason ?? alta.kind}`);
+  if (alta.kind !== "created") throw new Error(`the registration did not go through: ${[alta.reason ?? alta.kind, alta.detail].filter(Boolean).join(", ")}`);
   const contrato = (await repo.getTicketType(ticket.id)).contractId;
   console.log(`  [${segundos()}] Ana registers, in a new contract with the code that GitHub signed\n          ${explorerUrl("testnet", "contract", contrato)}`);
 
