@@ -9,7 +9,7 @@
 .report-facts li { display: grid; align-content: start; gap: 6px; }
 .report-facts b { font: 800 clamp(2rem, 5.4svh, 2.9rem)/0.9 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .report-facts li > span { font-weight: 600; line-height: 1.15; color: var(--tinta-2); text-wrap: balance; overflow-wrap: anywhere; }
-.report-facts li > span small { margin-left: 0.35em; font-size: 1em; font-weight: 500; white-space: nowrap; }
+.report-facts li > span small { font-size: 1em; font-weight: 500; white-space: nowrap; }
 
 /* ---------- La escena ---------- */
 
