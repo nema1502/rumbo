@@ -1,6 +1,6 @@
 "use client";
 // El número gigante. Uno por pantalla. Cuando cambia, cada cifra que cambió sube y deja entrar a la que sigue; las demás ni se mueven.
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { useLang } from "@/i18n/client.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import "./big.css";
@@ -8,7 +8,7 @@ import "./big.css";
 interface BigProps {
   value: number;
   /** Lo que va arriba del número: "Ya hay", "Con vos somos". */
-  lead?: string;
+  lead?: ReactNode;
   /** Lo que va al lado, al pie: "personas contadas". */
   label?: string;
   className?: string;
@@ -27,7 +27,7 @@ export function Big({ value, lead, label, className = "" }: BigProps) {
       <span className="big-line">
         <b className="big-number" data-dato>
           <span className="oculto-visual">{to}</span>
-          <span aria-hidden="true">
+          <span aria-hidden="true" data-shown={to}>
             {[...to].map((digit, i) => {
               const old = before[before.length - to.length + i]!;
               const isNew = old !== digit;

@@ -13,7 +13,7 @@
 .sponsor-floor { --ground-top: 4px; position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
 
 .truth { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; }
-.sponsor-scene .scene-note { text-align: left; text-shadow: none; text-wrap: balance; }
+.sponsor-scene .scene-note { text-align: left; text-shadow: none; }
 .truth-check { flex: none; min-height: 44px; padding: 10px 0; font-weight: 700; color: var(--tinta); text-decoration-thickness: 2px; text-underline-offset: 5px; }
 
 /* En una computadora: el número y el botón a la izquierda, en el cielo; lo demás a la derecha, parado en el aro. */
