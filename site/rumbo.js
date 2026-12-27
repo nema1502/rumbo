@@ -406,6 +406,9 @@ function aplicarIdioma(lang) {
     a.setAttribute("href", lang === "en" ? a.dataset.hrefEn : a.dataset.hrefEs);
   }
   document.documentElement.lang = lang;
+  // La portada también se instala como app, en el idioma en que se está leyendo.
+  const manifiesto = document.querySelector('link[rel="manifest"]');
+  if (manifiesto) manifiesto.setAttribute("href", `/instalar/rumbo.${lang}.webmanifest`);
   document.title = lang === "en" ? "Keep Luma for the invitation. Rumbo runs the day." : "Seguí invitando con Luma. Rumbo maneja el día.";
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.setAttribute("content", lang === "en"

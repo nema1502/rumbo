@@ -15,7 +15,7 @@ Free to attend. Built to keep working when the venue Wi-Fi drops.
 
 **[Try it now](#try-it-now)** | [Watch it in 90 seconds](https://rumbo-eventos.vercel.app/assets/mvp-en.mp4) | [Run it](#how-to-run) | [Verify it](#verify-it-yourself) | [Evidence](#evidence-on-testnet) | [New in Full Orbit](#built-during-full-orbit-dec-14-to-29-2026) | [What works and what does not](#what-works-and-what-does-not) | [Architecture](docs/architecture.md) | [Español](README.es.md)
 
-<img src="docs/img/event-day-en.webp" alt="Four phone screens: the event page with free registration, the attendee's pass with its QR code, the scanner in green saying Checked in, and the scanner in yellow saying Already redeemed" width="100%">
+<img src="docs/img/event-day-en.webp" alt="Four phone screens: the pass with its QR code, the door in green saying Checked in and Counts for the sponsor, the lunch table in yellow saying Already redeemed, and the sponsorship page with 24 of 40 people counted and 24 test USDC paid to the organizer" width="100%">
 
 </div>
 
