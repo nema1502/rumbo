@@ -3,7 +3,7 @@
 /* El aire de arriba es el del aro. Llena, la foto lo pisa con las cabezas de atrás. En un celular bajito se achica, para que el botón
    quede a la vista, y también si abajo hay algo más. */
 .pool .sponsor-floor { padding-top: 24px; }
-.pool .crowd { max-height: max(140px, 49svh - 103px - var(--below, 0px)); }
+.pool { --crowd-most: max(140px, 49svh - 103px - var(--below, 0px)); }
 .pool:has(.truth-check) { --below: 24px; }
 .pool:has(.pool-warning) { --below: 54px; }
 .pool:has(.pool-warning + .pool-warning) { --below: 108px; }
@@ -34,7 +34,7 @@
 
 @media screen and (min-width: 900px) {
   .pool .sponsor-floor { padding-top: max(110px, 16svh); }
-  .pool .crowd { max-height: calc(100svh - 340px); }
+  .pool { --crowd-most: calc(100svh - 340px); }
   .pool-sums dd { font-size: 4.4rem; }
   .pool-warning { grid-column: 1; max-width: 320px; }
 }

@@ -2,7 +2,7 @@
 // La gente por la que paga un auspicio: cada persona, parada en su moneda. Las monedas sin nadie son la plata que todavía espera
 // a alguien; cuando el auspicio cierra se van, y quedan los lugares, punteados. No se parecen a quienes vinieron, a propósito: son
 // un conteo, y el elenco es siempre el mismo.
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { Figure, PAPER } from "@/components/aura/person/Figure.tsx";
 import { lookOf } from "@/components/aura/person/look.ts";
 import "@/components/aura/person/person.css";
@@ -36,33 +36,44 @@ export function PaidCrowd({ crowd, amount, isClosed }: PaidCrowdProps) {
   const [atFirst] = useState({ people, isClosed });
   const { rows, height } = seatPeople(places, people, ROOM);
   const bottom = (COIN.ry + COIN.frontEdge) * rows[0]![0]!.size + 1;
-
-  const spot = (seat: Seat, isFront: boolean) => {
-    const coin = coinState(seat.index, crowd, { isClosed, wasClosed: atFirst.isClosed });
-    const isEmpty = coin === "leaves" || coin === "back";
-    return (
-      <g key={seat.index} className="crowd-seat" style={{ transform: `translate(${round(seat.x)}px, ${round(seat.y)}px)` }}>
-        {isEmpty && <ellipse className="crowd-empty" rx={round(seat.size * COIN.rx)} ry={round(seat.size * COIN.ry)} />}
-        {coin !== "back" && <Coin size={seat.size} amount={isFront ? amount : null} state={coin} />}
-        {seat.index < people && <Standing seat={seat} isNew={seat.index >= atFirst.people} />}
-      </g>
-    );
-  };
+  const paper = `0 ${-Math.ceil(height)} ${ROOM.width} ${Math.ceil(height + bottom)}`;
+  // De atrás para adelante: cada fila tapa los pies de la que tiene detrás.
+  const spots = rows
+    .flatMap((row, at) => row.map((seat) => ({ seat, amount: at === 0 ? amount : null, coin: coinState(seat.index, crowd, { isClosed, wasClosed: atFirst.isClosed }) })))
+    .reverse();
+  const leaving = spots.filter(({ coin }) => coin === "leaves");
 
   return (
-    <svg className="crowd" viewBox={`0 ${-Math.ceil(height)} ${ROOM.width} ${Math.ceil(height + bottom)}`} aria-hidden="true">
-      <Cast people={people} />
-      {/* De atrás para adelante: cada fila tapa los pies de la que tiene detrás. */}
-      {rows
-        .map((row, at) => (
-          <g key={at} className="crowd-row" style={{ "--row": at } as CSSProperties}>
-            {row.map((seat) => spot(seat, at === 0))}
+    <div className="crowd" aria-hidden="true">
+      {/* Las que se van, en su propia capa y detrás de la gente: se pintan una vez, y después solo se mueven. */}
+      {leaving.length > 0 && (
+        <svg className="crowd-leaving" viewBox={paper}>
+          {leaving.map((spot) => (
+            <g key={spot.seat.index} style={standAt(spot.seat)}>
+              <Coin size={spot.seat.size} amount={spot.amount} state="still" />
+            </g>
+          ))}
+        </svg>
+      )}
+      <svg className="crowd-picture" viewBox={paper}>
+        <Cast people={people} />
+        {spots.map(({ seat, amount, coin }) => (
+          <g key={seat.index} className="crowd-seat" style={standAt(seat)}>
+            {coin === "leaves" || coin === "back" ? (
+              <ellipse className="crowd-empty" rx={round(seat.size * COIN.rx)} ry={round(seat.size * COIN.ry)} />
+            ) : (
+              <Coin size={seat.size} amount={amount} state={coin} />
+            )}
+            {seat.index < people && <Standing seat={seat} isNew={seat.index >= atFirst.people} />}
           </g>
-        ))
-        .reverse()}
-    </svg>
+        ))}
+      </svg>
+    </div>
   );
 }
+
+/** Con estilo y no con un atributo: así, cuando se llena una fila, las monedas de atrás se corren en vez de saltar. */
+const standAt = ({ x, y }: Seat) => ({ transform: `translate(${round(x)}px, ${round(y)}px)` });
 
 /** Cada persona del elenco, una sola vez: las de la foto son copias, y así cien pesan casi lo mismo que veinte. */
 const Cast = ({ people }: { people: number }) => (

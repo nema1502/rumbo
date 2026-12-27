@@ -20,8 +20,8 @@ test("cada fila de atrás tiene más lugares que la de adelante, y entre todas s
   }
 });
 
-test("con una persona o con trescientas, la foto entra en su lugar y nadie queda afuera", () => {
-  for (let lugares = 1; lugares <= 300; lugares++) {
+test("con una persona o con doscientas, la foto entra en su lugar y nadie queda afuera", () => {
+  for (let lugares = 1; lugares <= MOST_DRAWN; lugares++) {
     for (const gente of [0, 1, Math.floor(lugares / 2), lugares]) {
       const { rows, height } = seatPeople(lugares, gente, LUGAR);
       assert.deepEqual(rows.flat().map((lugar) => lugar.index), Array.from({ length: lugares }, (_, i) => i));
@@ -32,7 +32,7 @@ test("con una persona o con trescientas, la foto entra en su lugar y nadie queda
 });
 
 test("cuando entra alguien más, los que ya estaban no cambian de lugar ni de tamaño", () => {
-  for (const lugares of [3, 10, 49, 100, 300]) {
+  for (const lugares of [3, 10, 49, 100, MOST_DRAWN]) {
     let antes = { gente: [], height: seatPeople(lugares, 0, LUGAR).height };
     for (let gente = 0; gente <= lugares; gente++) {
       const { rows, height } = seatPeople(lugares, gente, LUGAR);
@@ -89,12 +89,12 @@ test("la moneda de quien vino se queda, la que se está pagando late, y las que 
   assert.deepEqual(monedas({ isClosed: true, wasClosed: true }).slice(3), ["back", "back"]);
 });
 
-test("una figura por persona hasta trescientas; con más, cada una vale por varias y no miente en las puntas", () => {
+test("una figura por persona hasta doscientas; con más, cada una vale por varias y no miente en las puntas", () => {
   assert.deepEqual(drawnCrowd(pozo()), { places: 10, people: 3, paying: 0, each: 1 });
   assert.deepEqual(drawnCrowd(pozo({ pending: 10 })), { places: 10, people: 3, paying: 2, each: 1 });
   assert.deepEqual(drawnCrowd(pozo({ people: 0, pending: 0 })), { places: 10, people: 0, paying: 0, each: 1 });
   assert.deepEqual(drawnCrowd(pozo({ people: MOST_DRAWN, maxPeople: MOST_DRAWN })).places, MOST_DRAWN);
   const muchos = (people) => drawnCrowd(pozo({ people, maxPeople: 1000, perPerson: 0.1 }));
-  assert.deepEqual([muchos(0), muchos(1), muchos(999), muchos(1000)].map((c) => [c.people, c.places, c.each]), [[0, 250, 4], [1, 250, 4], [249, 250, 4], [250, 250, 4]]);
+  assert.deepEqual([muchos(0), muchos(1), muchos(999), muchos(1000)].map((c) => [c.people, c.places, c.each]), [[0, 200, 5], [1, 200, 5], [199, 200, 5], [200, 200, 5]]);
   assert.ok(drawnCrowd(pozo({ people: 7, maxPeople: 4_294_967_295 })).places <= MOST_DRAWN, "un tope absurdo no cuelga la página");
 });

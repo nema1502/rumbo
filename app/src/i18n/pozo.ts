@@ -35,7 +35,7 @@ export const pozo = {
 
     // Comprobalo vos
     "pozo.comprobalo": "Comprobalo vos",
-    "pozo.contar.titulo": "Contala sin nosotros",
+    "pozo.contar.titulo": "Contá sin nosotros",
     "pozo.contar.texto": "La puerta del evento está en Stellar, un registro público. Hay una `presence` por persona, y están numeradas: `count` va del 1 al {n}.",
     "pozo.contar.nadie": "La puerta del evento está en Stellar, un registro público. Cada persona que cuente va a ser una `presence`, con su número en `count`.",
     "pozo.contar.boton": "Verla en stellar.expert",

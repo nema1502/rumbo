@@ -46,8 +46,8 @@ export function whoCounted(countedBy: PoolView["countedBy"], own: { autoAuthoriz
 
 // ---------- A cuánta gente se dibuja ----------
 
-/** Con más lugares que estos, cada figura vale por varias personas: más chicas ya no se ven como gente. */
-export const MOST_DRAWN = 300;
+/** Con más lugares que estos, cada figura vale por varias personas: más chicas ya no se ven como gente, y al celular le cuesta pintarlas. */
+export const MOST_DRAWN = 200;
 
 export interface DrawnCrowd {
   places: number;
