@@ -17,7 +17,7 @@ import type { Viewpoint } from "../view/framing.ts";
 export interface ThemeLight {
   /**
    * El resplandor que se pinta sobre el cielo de la página: su color atrás de la isla, el de los bordes de la pantalla y
-   * cuánto lo tapa, de 0 a 1. Al mediodía y de noche no va ninguno: ahí se ve el cielo de la página (FlatSky).
+   * cuánto lo tapa, de 0 a 1. Con 0 no va ninguno, y se ve el cielo de la página (FlatSky).
    */
   skyCenter: ByMoment<string>;
   skyEdge: ByMoment<string>;

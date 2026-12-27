@@ -33,15 +33,20 @@ diffuseColor.a = mix(mix(panel, 0.95, solid), glow, isGlow);
 `;
 
 const VARYINGS = "varying vec3 vOnPlank;\nvarying float vOverVoid;";
-/** Dónde termina la tierra: sobre ella el resplandor no va, porque se le verían los bordes. */
-const SHORE = "12.6, 14.4";
+/** Sobre la tierra el resplandor no va, porque se le verían los bordes: entre estas dos distancias del centro aparece. */
+const VOID = { from: 12.6, to: 14.4 };
+
+const PLACE_GLSL = /* glsl */ `
+vOnPlank = position;
+vOverVoid = smoothstep(${VOID.from.toFixed(1)}, ${VOID.to.toFixed(1)}, instanceMatrix[3].z);
+`;
 
 function lightMaterial(): Material {
   const material = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
   patchShader(material, {
     name: "rumbo-light-bridge",
     uniforms: {},
-    vertex: { common: VARYINGS, begin_vertex: `vOnPlank = position;\nvOverVoid = smoothstep(${SHORE}, instanceMatrix[3].z);` },
+    vertex: { common: VARYINGS, begin_vertex: PLACE_GLSL },
     fragment: { common: VARYINGS, color_fragment: ALPHA_GLSL },
   });
   return material;

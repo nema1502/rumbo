@@ -26,7 +26,9 @@ const body = (): BufferGeometry[] => [
   box(0.78, 0.9, 0.78, YELLOW, { y: -0.45 }, 0.1),
   box(0.84, 0.16, 0.84, CREAM, { y: 0.32 }, 0.05),
   box(0.84, 0.16, 0.84, CREAM, { y: -0.5 }, 0.05),
+  // La cámara
   box(0.4, 0.34, 0.06, SLATE, { y: -0.16, z: 0.39 }, 0.03),
+  sphere(0.05, WHITE, { x: 0.2, y: 0.05, z: 0.41 }, 8),
   // La antena
   lathe([[0, 0], [0.26, 0.05], [0.47, 0.18], [0.53, 0.29], [0.48, 0.24], [0.24, 0.1], [0, 0.06]], CREAM, { y: 0.62 }, 22),
   rod(0.03, 0.5, SLATE, { y: 0.78 }, 6),
@@ -71,7 +73,7 @@ export class Satellite implements Visitor {
       hinge.add(cells);
       return hinge;
     });
-    this.object.add(floating([...body(), sphere(0.05, WHITE, { x: 0.2, y: 0.05, z: 0.41 }, 8)], materials.toy), ...this.wings);
+    this.object.add(floating(body(), materials.toy), ...this.wings);
     this.object.visible = false;
   }
 

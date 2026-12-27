@@ -3,6 +3,7 @@
 // de la página (FlatSky), que se ve atrás del lienzo.
 import { BufferAttribute, BufferGeometry, Points, ShaderMaterial, Vector2, type WebGLRenderer } from "three";
 import { GLOW } from "../../kit/materials.ts";
+import { TAU } from "../../kit/math.ts";
 import { between } from "../../kit/random.ts";
 import type { Tick } from "../../kit/tick.ts";
 import type { Viewpoint } from "../../view/framing.ts";
@@ -23,7 +24,7 @@ uniform float uSharpness;
 varying float vGlow;
 varying float vBig;
 
-// Más ancho que cualquier pantalla: en una angosta se ve un pedazo.
+// El ancho del mosaico, en altos de pantalla: en una angosta se ve un pedazo.
 const float WIDTH = 2.6;
 
 void main() {
@@ -74,7 +75,7 @@ export class Stars {
   step({ time }: Tick, { turn, tilt }: Viewpoint): void {
     this.time.value = time;
     // Al girar hacia un lado, el cielo se corre hacia el otro.
-    this.turned.value.set(-turn / 6.283, -tilt / 6.283);
+    this.turned.value.set(-turn / TAU, -tilt / TAU);
   }
 }
 

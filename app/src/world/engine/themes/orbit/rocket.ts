@@ -74,7 +74,6 @@ export class Rocket implements Vessel {
   private readonly cloth = new Board(256, 244);
   private readonly flame: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly trail = new Trail(orbitPoint);
-  private angle = FIRST;
 
   constructor(materials: Materials) {
     const lying = upright().map((part) => part.rotateZ(-Math.PI / 2));
@@ -87,6 +86,7 @@ export class Rocket implements Vessel {
     });
     const fire = new CylinderGeometry(0.27, 0.04, 1.7, 16, 8, true).translate(0, -0.85, 0).rotateZ(-Math.PI / 2);
     this.flame = beam(fire, 1.75, YELLOW);
+    this.flame.material.opacity = 0.95;
     this.flame.position.x = -1.3;
     this.body.scale.setScalar(SIZE);
     this.body.add(floating(lying, materials.toy), ...decals, this.flame);
@@ -103,16 +103,14 @@ export class Rocket implements Vessel {
   }
 
   step({ time }: Tick): void {
-    this.angle = FIRST + time * SPEED;
-    const { x, y, z } = orbitPoint(this.angle);
+    const angle = FIRST + time * SPEED;
+    const { x, y, z } = orbitPoint(angle);
     this.body.position.set(x, y, z);
     // La punta sube y baja con la órbita, y se recuesta hacia la isla como quien dobla.
-    const climb = Math.atan((RISE * Math.sin(this.angle)) / LANE_RADIUS);
-    this.body.rotation.set(0, this.angle, climb, "YZX");
+    const climb = Math.atan((RISE * Math.sin(angle)) / LANE_RADIUS);
+    this.body.rotation.set(0, angle, climb, "YZX");
     this.body.rotateX(-0.16 + Math.sin(time * 1.1) * 0.05);
-    const flicker = 1 + 0.12 * Math.sin(time * 23) + 0.08 * Math.sin(time * 37);
-    this.flame.scale.set(flicker, 1, 1);
-    this.flame.material.opacity = 0.95;
-    this.trail.follow(this.angle);
+    this.flame.scale.x = 1 + 0.12 * Math.sin(time * 23) + 0.08 * Math.sin(time * 37);
+    this.trail.follow(angle);
   }
 }
