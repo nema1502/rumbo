@@ -8,14 +8,16 @@ import { distance, type Point } from "../kit/math.ts";
 import { between, pick } from "../kit/random.ts";
 import type { DayStage } from "./stage.ts";
 
-/** Hasta esta cantidad de gente inscripta, cada muñeco es una persona. Con más, la isla muestra estos y los números, el total. */
+/** Hasta esta cantidad de gente inscripta, cada muñeco es una persona. */
 export const MAX_FIGURES = 300;
-/** Siempre quedan algunos afuera: así, cuando alguien entra, hay quien cruce el puente. */
+/** Con más, se muestran estos adentro y el resto afuera: así, cuando alguien entra, siempre hay quien cruce el puente. */
 const MAX_INSIDE = 270;
 
 export function figuresFor(registered: number, entered: number): { inside: number; waiting: number } {
+  const outside = Math.max(0, registered - entered);
+  if (registered <= MAX_FIGURES) return { inside: entered, waiting: outside };
   const inside = Math.min(entered, MAX_INSIDE);
-  return { inside, waiting: Math.min(Math.max(0, registered - entered), MAX_FIGURES - inside) };
+  return { inside, waiting: Math.min(outside, MAX_FIGURES - inside) };
 }
 
 /** Cuánto les dura lo que llevan en la mano, en segundos. */
