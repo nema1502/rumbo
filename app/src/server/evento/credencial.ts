@@ -28,6 +28,7 @@ export interface CredentialBenefit {
   station: string | null;
   state: BenefitState;
   redeemed: boolean;
+  /** Dónde se ve el canje en el registro público. Falta hasta que la red lo confirma. */
   txUrl?: string;
   /** Está en el catálogo del evento pero no en este pase: un premio que todavía se sortea. */
   inDraw: boolean;

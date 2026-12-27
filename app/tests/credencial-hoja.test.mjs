@@ -31,26 +31,23 @@ test("lo que falta retirar dice dónde, y lo que la mesa entregó lleva su sello
   assert.ok(!textOf(given).includes("Stand 2"), "ya no hace falta ir");
 });
 
-test("el talón y el sello se mantienen sin registro y enlazan el suyo cuando llega", () => {
-  const stub = (arrival) => {
-    const component = componente("components/pass/PassStub.tsx", {
-      "@/components/evento/CredencialAlDia.tsx": { useEstadoCredencial: () => ({ checkedIn: true, arrival }) },
-      "@/i18n/client.tsx": { useT: () => (key) => key },
-    });
-    return nodes(component.render("PassStub", { when: "Hoy", ticket: "General", number: null, total: 1 }));
+test("en Comprobalo vos están la inscripción, la entrada y lo que retiró: cada una recién cuando la red la confirma, y nada de eso a la vista", () => {
+  const [registration, entry, shirt] = ["register", "check_in", "redeem"].map((name) => `https://example.com/tx/${name}`);
+  const links = (all) => all.filter(({ type }) => type === "a").map(({ props }) => [props.children, props.href, props.target, props.rel]);
+  const records = (estado) => {
+    const component = componente("components/pass/Records.tsx", { "@/components/evento/CredencialAlDia.tsx": { useEstadoCredencial: () => estado }, "@/i18n/client.tsx": { useT: () => (key) => key } });
+    return links(nodes(component.render("Records", { registration })));
   };
-  const links = (all) => all.filter(({ type }) => type === "a").map(({ props }) => [props.href, props.target, props.rel]);
-  const given = { redeemed: true, state: "canjeado" };
-  const old = stub(undefined);
-  assert.ok(textOf(old).includes("Hoy"));
-  assert.deepEqual(links(old), []);
-  assert.deepEqual(links(sheetWith(thing(given))), []);
-  const entry = "https://example.com/entry";
-  const item = "https://example.com/shirt";
-  const stamped = sheetWith(thing({ ...given, txUrl: item }));
+  const outside = [["comprobar.inscripcion", registration, "_blank", "noopener noreferrer"]];
+  assert.deepEqual(records({ checkedIn: false, benefits: [thing()] }), outside);
+  const given = thing({ redeemed: true, state: "canjeado" });
+  assert.deepEqual(records({ checkedIn: true, arrival: {}, benefits: [given] }), outside, "ya pasó, pero la red todavía no lo dijo");
+  const inside = records({ checkedIn: true, arrival: { txUrl: entry }, benefits: [{ ...given, txUrl: shirt }, thing({ id: "otra", name: "Almuerzo" })] });
+  assert.deepEqual(inside.map(([name, url]) => [name, url]), [["comprobar.inscripcion", registration], ["comprobar.entrada", entry], [given.name, shirt]]);
+  // En la isla de cada cosa sigue el sello solo.
+  const stamped = sheetWith({ ...given, txUrl: shirt });
   assert.ok(isStamped(stamped));
-  assert.deepEqual(links(stamped), [[item, "_blank", "noopener noreferrer"]]);
-  assert.deepEqual(links(stub({ txUrl: entry })), [[entry, "_blank", "noopener noreferrer"]]);
+  assert.deepEqual(links(stamped), []);
 });
 
 test("se escribe solo lo que no se ve: que está pagada, que está en el sorteo o que la ganó", () => {

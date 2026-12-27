@@ -11,7 +11,6 @@ import { blotch } from "@/world/flat/view.ts";
 import { Icon } from "@/world/icons.tsx";
 import type { PlaceId, WorldLook } from "@/world/types.ts";
 import "@/world/world.css";
-import { RecordLink } from "./RecordLink.tsx";
 
 /** Lo que conviene saber antes de ir a buscarla. Que falta retirarla ya se ve: no tiene sello. */
 const WORTH_SAYING: ReadonlySet<BenefitState> = new Set(["pagada", "sorteo", "ganado"]);
@@ -58,7 +57,6 @@ export function MyThings({ look }: { look: WorldLook }) {
               </span>
             )}
             <strong data-dato>{name}</strong>
-            {redeemed && benefit.txUrl && <RecordLink url={benefit.txUrl} label={name} />}
             {!redeemed && WORTH_SAYING.has(state) && <b>{says}</b>}
             {!redeemed && where && <span data-dato>{where}</span>}
           </li>

@@ -102,12 +102,6 @@ test("la entrada y cada canje enlazan solo su registro confirmado, en la consult
   assert.deepEqual(links(copiaActual({ view: pending }, fresh).view), urls);
 });
 
-test("la credencial ofrece el registro en ambos idiomas", async () => {
-  const { translate } = await import("../src/i18n/index.ts");
-  assert.equal(translate("es", "evento.credencial.registro"), "Ver el registro");
-  assert.equal(translate("en", "evento.credencial.registro"), "View record");
-});
-
 test("la primera carga sigue confirmando con la cadena lo que la base todavía no tiene", async () => {
   const d = await eventoDePrueba(repo, { slug: `al-dia-cadena-${Date.now().toString(36)}` });
   const beto = await paseDePrueba(repo, d, { name: "Beto Cadena" });
