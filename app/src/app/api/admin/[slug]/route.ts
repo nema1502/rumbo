@@ -16,7 +16,7 @@ type Context = { params: Promise<{ slug: string }> };
 const editSchema = z.object({
   version: z.string(),
   name: z.string(),
-  description: z.string(),
+  description: z.string().max(2000),
   startsAtLocal: z.string(),
   endsAtLocal: z.string(),
   place: z.string(),
@@ -29,7 +29,12 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   const auth = await authorizePanelRequest(request, slug);
   if (auth.response) return auth.response;
   const input = editSchema.safeParse(await request.json().catch(() => null));
-  if (!input.success) return NextResponse.json({ error: "invalid" }, { status: 422 });
+  if (!input.success) {
+    if (input.error.issues.some((issue) => issue.path[0] === "description" && issue.code === "too_big")) {
+      return NextResponse.json({ error: "description" }, { status: 400 });
+    }
+    return NextResponse.json({ error: "invalid" }, { status: 422 });
+  }
   const repo = getRepo();
   const result = await withPublishTurn(auth.event.id, async () => {
     const event = await repo.getEventById(auth.event.id);
