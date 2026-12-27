@@ -4,6 +4,7 @@ import type { T } from "../../i18n/index.ts";
 import { parseMeal } from "../../lib/plantillas.ts";
 import type { IncludedDetail } from "../../server/evento/incluye.ts";
 import type { Benefit } from "../../server/repo.ts";
+import { itemOf, placeOf } from "../../world/credentials.ts";
 import type { PlaceId } from "../../world/types.ts";
 
 export interface IncludedThing {
@@ -18,13 +19,11 @@ export interface IncludedThing {
 
 type Given = Pick<Benefit, "id" | "name" | "kind" | "templateKey">;
 
-const MEAL_PLACES: Record<string, PlaceId> = { breakfast: "coffee", snack: "coffee", lunch: "food", dinner: "food" };
 const KIND_PLACES: Record<Benefit["kind"], PlaceId> = { lunch: "food", merch: "shirts", prize: "raffle", other: "booths" };
 
+/** El lugar donde lo entrega la isla, que es el mismo del camino de la credencial. Lo que no salió de una plantilla, según qué es. */
 export function placeFor({ kind, templateKey }: Pick<Given, "kind" | "templateKey">): PlaceId {
-  const meal = templateKey ? parseMeal(templateKey) : null;
-  if (meal) return MEAL_PLACES[meal.base]!;
-  return templateKey === "sponsorCoffee" ? "coffee" : KIND_PLACES[kind];
+  return placeOf(itemOf(templateKey ?? "")) ?? KIND_PLACES[kind];
 }
 
 /** Lo que viene solo con entradas que tienen su renglón se dibuja ahí. Lo demás va arriba, con lo de todo el evento. */

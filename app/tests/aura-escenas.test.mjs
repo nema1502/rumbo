@@ -134,9 +134,9 @@ test("la barra del celular se pinta del mismo cielo que la escena, y solo la de 
 
 const thing = (id, name, kind, templateKey = null) => ({ benefit: { id, name, kind, templateKey }, detail: null });
 
-test("cada cosa que incluye el evento tiene su lugar de la isla", () => {
+test("cada cosa que incluye el evento se dibuja en el lugar de la isla donde se entrega", () => {
   const places = [["lunch", null], ["other", "breakfast-2"], ["other", "dinner"], ["other", "sponsorCoffee"], ["merch", "staffMerch"], ["prize", "prize"], ["other", null]];
-  assert.deepEqual(places.map(([kind, templateKey]) => placeFor({ kind, templateKey })), ["food", "coffee", "food", "coffee", "shirts", "raffle", "booths"]);
+  assert.deepEqual(places.map(([kind, templateKey]) => placeFor({ kind, templateKey })), ["food", "food", "food", "coffee", "shirts", "raffle", "booths"]);
 });
 
 test("la misma comida de cada día es un solo dibujo con su cuenta, y lo demás queda como está", () => {

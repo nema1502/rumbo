@@ -38,11 +38,16 @@ function open(file, name, props) {
   };
 }
 
+const openSample = (action) =>
+  open("SampleScene.tsx", "SampleScene", {
+    eventId: "ev_1", slug: "muestra", headline: { name: "Muestra", when: "Ahora", where: "Santa Cruz" },
+    tickets: [{ id: "general", name: "General", price: "Gratis", isFree: true }], start: 0, action,
+  });
+
 test("en el evento de muestra, tocar dos veces manda una sola inscripción, con el personaje que se veía", () => {
   const sent = [];
   const action = (_, data) => (sent.push(Object.fromEntries(data)), new Promise(() => {}));
-  const tickets = [{ id: "general", name: "General", price: "Gratis", isFree: true }];
-  const sample = open("SampleScene.tsx", "SampleScene", { eventId: "ev_1", slug: "muestra", headline: { name: "Muestra", when: "Ahora", where: "Santa Cruz" }, tickets, start: 0, action });
+  const sample = openSample(action);
   const form = sample.render();
   sample.send({});
   // El segundo toque también quedó guardado: trae el mismo formulario de antes.
@@ -52,6 +57,17 @@ test("en el evento de muestra, tocar dos veces manda una sola inscripción, con 
   assert.deepEqual(rest, { evento: "muestra", entrada: "general" });
   assert.ok(nombre.length > 3 && correo.endsWith("@example.com"));
   assert.equal(sample.render().type, "WaitingScene");
+});
+
+test("si el servidor no contestó, se vuelve a la isla con lo que pasó, y el botón anda otra vez", async () => {
+  let tries = 0;
+  const sample = openSample(async () => ({ error: `intento ${++tries}` }));
+  for (const n of [1, 2]) {
+    sample.send({});
+    await new Promise((done) => setTimeout(done));
+    sample.render();
+    assert.ok(sample.shows(`intento ${n}`));
+  }
 });
 
 test("lo escrito antes de que la página despierte vale: la inscripción sigue con ese nombre y ese correo", () => {
