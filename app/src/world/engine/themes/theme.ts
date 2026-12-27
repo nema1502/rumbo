@@ -1,0 +1,91 @@
+// Qué cambia entre un mundo y otro. La brújula, los lugares y la gente son los mismos en todos; de acá sale lo demás: la
+// luz, el suelo, lo que rodea la isla, quién da vueltas por el aro, qué se ve a lo lejos y qué sube con cada voto.
+// Para sumar un mundo se escribe uno de estos y se lo anota en index.ts.
+import type { BufferGeometry, Object3D } from "three";
+import type { PlaceId, ThemeId } from "../../types.ts";
+import type { GroundLook } from "../ground/terrain.ts";
+import type { WorldUniforms } from "../ground/glsl.ts";
+import type { Dress } from "../kit/dress.ts";
+import type { Materials } from "../kit/materials.ts";
+import type { Point } from "../kit/math.ts";
+import type { Tick } from "../kit/tick.ts";
+import type { ByMoment } from "../view/daylight.ts";
+
+export interface ThemeLight {
+  /**
+   * El resplandor que se pinta sobre el cielo de la página: su color atrás de la isla, el de los bordes de la pantalla y
+   * cuánto lo tapa, de 0 a 1. Al mediodía y de noche no va ninguno: ahí se ve el cielo de la página (FlatSky).
+   */
+  skyCenter: ByMoment<string>;
+  skyEdge: ByMoment<string>;
+  skyGlow: ByMoment<number>;
+  /** La luz que viene de todos lados: la de arriba, la que rebota del suelo y cuánta hay. */
+  ambientSky: ByMoment<string>;
+  ambientGround: ByMoment<string>;
+  ambientStrength: ByMoment<number>;
+  /** El sol, o la luna: su color, su fuerza y desde dónde alumbra. */
+  sun: ByMoment<string>;
+  sunStrength: ByMoment<number>;
+  sunFrom: ByMoment<readonly [x: number, y: number, z: number]>;
+  /** Cuánto se prenden las luces de la isla. */
+  night: ByMoment<number>;
+}
+
+/** Algo del mundo que se ve y se mueve solo. */
+export interface Moving {
+  readonly object: Object3D;
+  step(tick: Tick): void;
+}
+
+/** Lo que rodea la isla. En la de playa, el mar. */
+export interface Surroundings extends Moving {
+  /** Una onda que se abre desde ese punto, hasta `reach`. */
+  ripple(at: Point, reach: number): void;
+  /** Los colores de esa hora. */
+  light(moment: number): void;
+}
+
+/** Lo que va y viene por el aro: trae la plata de quien auspicia y se lleva lo que sobra. En la isla, el barco. */
+export interface Vessel extends Moving {
+  dress(dress: Dress): void;
+}
+
+/** Lo que aparece cada tanto para festejar. En la isla, el bufeo. */
+export interface Visitor extends Moving {
+  /** Aparece, si no está ya a la vista. `away` es el ángulo que tiene que esquivar. */
+  appear(away: number): void;
+}
+
+/** La marca de un lugar que todavía no se puso, con su dibujo mirando siempre a la cámara. En la isla, una boya. */
+export interface Marker extends Moving {
+  readonly shown: boolean;
+  show(visible: boolean): void;
+  /** Un saltito, cuando se le pasa por arriba. */
+  hop(): void;
+}
+
+/** Lo que puede crecer alrededor de un lugar. */
+export type PlantKind = "palm" | "yellowTree" | "pinkTree" | "bush" | "rock";
+
+/** Los colores de lo que salta: al caer algo al agua y al pegar en el piso. */
+export interface Sprinkles {
+  spray: readonly string[];
+  dust: readonly string[];
+}
+
+export interface WorldTheme {
+  id: ThemeId;
+  light: ThemeLight;
+  ground: GroundLook;
+  sprinkles: Sprinkles;
+  createSurroundings(uniforms: WorldUniforms): Surroundings;
+  createVessel(materials: Materials): Vessel;
+  createVisitor(materials: Materials, onSplash: (at: Point) => void): Visitor;
+  /** Lo que se ve a lo lejos, según la ciudad del evento. */
+  createHorizon(city: string, materials: Materials): Object3D;
+  createMarker(place: PlaceId, materials: Materials): Marker;
+  createPlant(kind: PlantKind, materials: Materials): Object3D;
+  /** Lo que sube por cada voto, y el color de su brillo. En la isla, un farol. */
+  createLantern(): BufferGeometry;
+  lanternGlow: string;
+}
