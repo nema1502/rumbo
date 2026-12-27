@@ -23,7 +23,7 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  const title = t(pollarPublishableKey() ? "cuenta.entrar.titulo" : "cuenta.sin.titulo").replace("\n", " ");
+  const title = t(pollarPublishableKey() ? "cuenta.entrar.titulo" : "cuenta.sin.titulo").replaceAll("\n", " ");
   return { title, robots: { index: false, follow: false } };
 }
 

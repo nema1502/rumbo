@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t("panel.invitacion.titulo").replace("\n", " "), robots: { index: false, follow: false }, referrer: "no-referrer" };
+  return { title: t("panel.invitacion.titulo").replaceAll("\n", " "), robots: { index: false, follow: false }, referrer: "no-referrer" };
 }
 
 export default async function InvitePage() {

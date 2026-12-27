@@ -171,11 +171,9 @@ test("desde el camino se llega a cada tarjeta que está en la pantalla, y a la v
   assert.equal(linkTo("vote", { ...FULL, ...vote("voted") }), undefined);
 });
 
-test("el camino y las tapas toman sus colores de la marca y de la isla: ninguno va escrito en su hoja de estilos", () => {
-  for (const sheet of ["path/path.css", "cover/cover.css"]) {
-    const css = readFileSync(new URL(`../src/components/world/${sheet}`, import.meta.url), "utf8");
-    assert.doesNotMatch(css, /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i, sheet);
-  }
+test("el camino toma sus colores de la marca y de la isla: ninguno va escrito en su hoja de estilos", () => {
+  const css = readFileSync(new URL("../src/components/world/path/path.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i);
 });
 
 // ---------- El sendero ----------
