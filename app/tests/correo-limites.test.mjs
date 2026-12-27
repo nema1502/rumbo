@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { entornoDePrueba, pedido } from "./lib/entorno.mjs";
+import { entornoDePrueba, eventoDePrueba, paseDePrueba, pedido } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 const { getDb } = await import("../src/server/base/index.ts");
@@ -16,7 +16,7 @@ function fake(now) {
   };
   const mailer = { send: async mail => (await fakeFetch("https://mail.invalid", { method: "POST", body: JSON.stringify(mail) })).json() };
   const send = (event, to) => correo.sendGuarded({ to, subject: "Entrada", text: "/p/secreto", html: "secreto" }, event, "sin-pase", "en", mailer, now);
-  return { mails, send };
+  return { mails, send, mailer };
 }
 
 test("diez eventos simultáneos: una sola confirmación, sin pase; después tres envíos en total por día", async () => {
@@ -37,6 +37,56 @@ test("diez eventos simultáneos: una sola confirmación, sin pase; después tres
   await ten();
   assert.equal(mails.length, 3);
   assert.equal(mails[1].text, "/p/secreto");
+});
+
+async function confirmacionPendiente(t) {
+  const { emailKey, getRepo } = await import("../src/server/repo.ts");
+  const { deliverPass } = await import("../src/server/evento/recordatorio.ts");
+  const { POST } = await import("../src/app/api/confirmar/route.ts");
+  const repo = getRepo();
+  const evento = await eventoDePrueba(repo);
+  const { pass, person } = await paseDePrueba(repo, evento);
+  const { mails, mailer } = fake();
+  const anterior = globalThis.__rumboMailer;
+  t.after(() => { globalThis.__rumboMailer = anterior; });
+  globalThis.__rumboMailer = mailer;
+  const enviar = async () => deliverPass(await repo.getPassView(pass.id), { lang: "es", mailer });
+  assert.equal(await enviar(), "confirmation");
+  assert.equal(mails.length, 1);
+  assert.doesNotMatch(JSON.stringify(mails), /\/p\//);
+  const token = mails[0].text.match(/\/confirmar\?lang=es#([\w-]+)/)[1];
+  const confirmar = async () => POST(await pedido("http://localhost/api/confirmar", { body: { token } }));
+  return { repo, pass, person, emailKey, mails, enviar, confirmar };
+}
+
+test("POST confirma la dirección pero no entrega la credencial dada de baja después del pedido", async t => {
+  const { repo, pass, mails, confirmar } = await confirmacionPendiente(t);
+  assert.equal(await repo.revokePass(pass.eventId, pass.id), true);
+  const respuesta = await confirmar();
+  assert.equal(respuesta.status, 200);
+  assert.equal(await respuesta.text(), "");
+  assert.equal(mails.length, 1);
+  assert.equal((await confirmar()).status, 400);
+});
+
+test("POST confirma la dirección original sin mandar nada a ninguna dirección si cambió la del pase", async t => {
+  const { person, emailKey, mails, confirmar } = await confirmacionPendiente(t);
+  const nueva = "otra-persona@example.org";
+  assert.equal(await getDb().run("UPDATE persons SET email = ?, email_key = ? WHERE id = ?", [nueva, emailKey(nueva), person.id]), 1);
+  const respuesta = await confirmar();
+  assert.equal(respuesta.status, 200);
+  assert.equal(await respuesta.text(), "");
+  assert.equal(mails.length, 1);
+  assert.equal((await confirmar()).status, 400);
+});
+
+test("POST con ficha vencida no entrega el pase ni autoriza un reenvío", async t => {
+  const { pass, mails, confirmar, enviar } = await confirmacionPendiente(t);
+  assert.equal(await getDb().run("UPDATE mail_recipients SET expires_at = ? WHERE pass_id = ?", [new Date(0).toISOString(), pass.id]), 1);
+  assert.equal((await confirmar()).status, 400);
+  assert.equal(mails.length, 1);
+  assert.equal(await enviar(), "blocked");
+  assert.equal(mails.length, 1);
 });
 
 test("cien intentos por evento y día, incluso con entregas simultáneas", async () => {
