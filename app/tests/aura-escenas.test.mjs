@@ -116,3 +116,27 @@ test("debajo del nombre va cuándo empieza y dónde; mientras pasa, dice que es 
   assert.equal(at("2027-01-03T15:00:00Z").when, "Sábado, 2 de enero, 09:00");
   assert.equal(formatEventHeadline("en", event, Date.parse("2027-01-02T15:00:00Z")).when, "On now");
 });
+
+// ---------- Las preguntas de la inscripción ----------
+
+const { dietText, problemWith, questionsFor } = await import("../src/components/entry/questions.ts");
+const ANA = { name: "Ana", email: "ana@example.com", avoids: [], avoidsToo: "", contact: false };
+
+test("se pregunta solo lo que hace falta: el correo que confirmó su cuenta no, y la comida, si el evento da de comer", () => {
+  assert.deepEqual(questionsFor({ hasFood: true, confirmedEmail: null }), ["name", "email", "diet"]);
+  assert.deepEqual(questionsFor({ hasFood: false, confirmedEmail: null }), ["name", "email"]);
+  assert.deepEqual(questionsFor({ hasFood: false, confirmedEmail: "ana@example.com" }), ["name"]);
+});
+
+test("no se sigue sin un nombre y un correo que sirvan; no comer algo es opcional", () => {
+  assert.deepEqual([" ", "A", "Al"].map((name) => problemWith("name", { ...ANA, name })), ["evento.form.nombreCorto", "evento.form.nombreCorto", null]);
+  assert.deepEqual(["", "ana@", "ana@example.com "].map((email) => problemWith("email", { ...ANA, email })), ["campo.correoInvalido", "campo.correoInvalido", null]);
+  assert.equal(problemWith("diet", ANA), null);
+});
+
+test("la cocina lee una frase, en el orden de las fichas y sin pasarse de lo que entra en la credencial", () => {
+  assert.equal(dietText(makeT("es"), ANA), "");
+  assert.equal(dietText(makeT("es"), { ...ANA, avoids: ["gluten", "meat"] }), "Sin carne, gluten");
+  assert.equal(dietText(makeT("en"), { ...ANA, avoids: ["peanut"], avoidsToo: " Low salt " }), "No peanuts. Low salt");
+  assert.equal(dietText(makeT("es"), { ...ANA, avoidsToo: "x".repeat(300) }).length, 120);
+});

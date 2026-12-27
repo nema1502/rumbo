@@ -36,7 +36,8 @@ export function WaitingScene({ look, event, name, isle, status, children }: Wait
       </Dial>
       <BigName as="p" className="my-name">{name}</BigName>
       <p className="waiting-status a-la-vista" role="status" tabIndex={-1} ref={line}>
-        {status ?? t("aura.espera")}
+        {/* Si hay algo que contestar, lo dice la pregunta */}
+        {children ? null : (status ?? t("aura.espera"))}
       </p>
     </Scene>
   );

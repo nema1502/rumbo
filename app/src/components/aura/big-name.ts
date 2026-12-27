@@ -4,7 +4,7 @@
 const WIDTHS: readonly (readonly [letters: RegExp, width: number])[] = [
   [/[ijlíIÍ.,:;!'’]/u, 0.25],
   [/[ftrJ1()-]/u, 0.39],
-  [/[mwMW&]/u, 0.86],
+  [/[mwMW&@]/u, 0.88],
   [/\p{Lu}/u, 0.65],
 ];
 const COMMON = 0.57, SPACE = 0.2;

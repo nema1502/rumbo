@@ -1,11 +1,38 @@
-// Las escenas (components/aura) y la entrada a un evento (components/entry): su página, el personaje de muestra y la espera. Una
-// pantalla no lleva más de veinte palabras: lo que hay que explicar va detrás de un "?".
+// Las escenas (components/aura) y la entrada a un evento (components/entry): su página, el personaje de muestra, la inscripción y la
+// espera. Una pantalla no lleva más de veinte palabras: lo que hay que explicar va detrás de un "?".
 import type { AreaDictionary } from "./types.ts";
 
 export const aura = {
   es: {
     "aura.menu": "Idioma, tema e ingreso",
     "aura.espera": "Preparando tu lugar",
+    "aura.porque": "¿Cómo es?",
+
+    // Las preguntas de la inscripción
+    "aura.pregunta.name": "¿Quién va?",
+    "aura.pregunta.name.ejemplo": "Tu nombre",
+    "aura.pregunta.email": "¿Tu correo?",
+    "aura.pregunta.email.ejemplo": "vos@correo.com",
+    "aura.pregunta.diet": "¿Algo que no comés?",
+    "aura.seguir": "Seguir",
+    "aura.voy": "Voy",
+    "aura.pagar": "Pagar",
+    "aura.soloParaTuCredencial": "Solo para tu credencial.",
+    "aura.contacto": "{comunidad} me puede escribir",
+    "aura.dieta.meat": "Carne",
+    "aura.dieta.fish": "Pescado",
+    "aura.dieta.dairy": "Lácteos",
+    "aura.dieta.egg": "Huevo",
+    "aura.dieta.gluten": "Gluten",
+    "aura.dieta.peanut": "Maní",
+    "aura.dieta.otra": "Otra cosa",
+    "aura.dieta.cual": "¿Qué cosa?",
+    "aura.dieta.sin": "Sin {cosas}",
+    "aura.dieta.nota": "Se lo avisamos a la cocina.",
+    "aura.conMiCuenta": "Entrar con mi cuenta",
+    "aura.entrar": "Entrar",
+    "aura.entraPrimero": "Entrá y sumate",
+    "aura.abrirla": "Abrirla",
 
     "aura.evento.ahora": "Ahora",
     "aura.evento.sumarme": "Sumarme",
@@ -21,6 +48,32 @@ export const aura = {
   en: {
     "aura.menu": "Language, theme and sign in",
     "aura.espera": "Saving your spot",
+    "aura.porque": "How does it work?",
+
+    "aura.pregunta.name": "Who's going?",
+    "aura.pregunta.name.ejemplo": "Your name",
+    "aura.pregunta.email": "Your email?",
+    "aura.pregunta.email.ejemplo": "you@mail.com",
+    "aura.pregunta.diet": "Anything you don't eat?",
+    "aura.seguir": "Next",
+    "aura.voy": "I'm in",
+    "aura.pagar": "Pay",
+    "aura.soloParaTuCredencial": "Only for your pass.",
+    "aura.contacto": "{comunidad} can email me",
+    "aura.dieta.meat": "Meat",
+    "aura.dieta.fish": "Fish",
+    "aura.dieta.dairy": "Dairy",
+    "aura.dieta.egg": "Eggs",
+    "aura.dieta.gluten": "Gluten",
+    "aura.dieta.peanut": "Peanuts",
+    "aura.dieta.otra": "Something else",
+    "aura.dieta.cual": "What is it?",
+    "aura.dieta.sin": "No {cosas}",
+    "aura.dieta.nota": "We tell the kitchen.",
+    "aura.conMiCuenta": "Use my account",
+    "aura.entrar": "Sign in",
+    "aura.entraPrimero": "Sign in and join",
+    "aura.abrirla": "Open it",
 
     "aura.evento.ahora": "On now",
     "aura.evento.sumarme": "Join",

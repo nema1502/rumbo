@@ -307,8 +307,6 @@ export const kit = {
     // La credencial y el escáner
     "kit.credencial.equipo": "Equipo {nombre}",
     "kit.credencial.dieta": "Dieta: {texto}",
-    "kit.dieta.campo": "Restricción de dieta (opcional)",
-    "kit.dieta.ayuda": "Vegetariana, alergias, lo que haga falta. Se lo avisamos a quien sirve la comida.",
     "kit.escaner.dieta": "Dieta",
     "kit.escaner.quedan": "Quedan {n}",
     "kit.escaner.ultima": "Fue la última.",
@@ -623,8 +621,6 @@ export const kit = {
     // The pass and the scanner
     "kit.credencial.equipo": "Team {nombre}",
     "kit.credencial.dieta": "Diet: {texto}",
-    "kit.dieta.campo": "Dietary restriction (optional)",
-    "kit.dieta.ayuda": "Vegetarian, allergies, whatever matters. We tell whoever serves the food.",
     "kit.escaner.dieta": "Diet",
     "kit.escaner.quedan": "{n} left",
     "kit.escaner.ultima": "That was the last one.",
