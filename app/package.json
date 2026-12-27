@@ -29,6 +29,7 @@
     "demo:sponsor": "node scripts/evento-auspicio.mjs",
     "race": "node scripts/dos-mesas.mjs",
     "replay": "node scripts/replay.mjs",
+    "day": "node scripts/un-dia.mjs",
     "crowd": "node scripts/multitud.mjs",
     "e2e:mcp": "node scripts/prueba-mcp.mjs",
     "mcp": "node scripts/mcp.mjs",

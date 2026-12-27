@@ -195,15 +195,16 @@ test("un nombre que no se ve no es un nombre: lo invisible y los saltos de líne
 test("la hora es la de la ciudad del evento: la zona viaja con el plan, y una que no existe no se cree", async () => {
   const ana = await conCuenta();
   const madrid = await crear(ana, proponer("meetup", { city: "Madrid", timezone: "Europe/Madrid", startsAtLocal: "2027-01-21T19:00" }));
-  assert.deepEqual([madrid.timezone, madrid.startsAt], ["Europe/Madrid", "2027-01-21T19:00:00+01:00"]);
+  // El mismo instante, lo escriba como lo escriba cada base.
+  assert.deepEqual([madrid.timezone, Date.parse(madrid.startsAt)], ["Europe/Madrid", Date.parse("2027-01-21T19:00:00+01:00")]);
   const { plan, version } = await abrir(madrid);
   assert.deepEqual([plan.timezone, plan.startsAtLocal], ["Europe/Madrid", "2027-01-21T19:00"]);
   // Con el evento ya guardado, la zona es la suya aunque el plan diga otra.
   const { island } = await ana.pide(guardarMundo, madrid.id, version, { ...plan, timezone: "Asia/Tokyo", startsAtLocal: "2027-01-22T19:00" }, false);
-  assert.deepEqual([island.plan.timezone, (await repo.getEventById(madrid.id)).startsAt], ["Europe/Madrid", "2027-01-22T19:00:00+01:00"]);
+  assert.deepEqual([island.plan.timezone, Date.parse((await repo.getEventById(madrid.id)).startsAt)], ["Europe/Madrid", Date.parse("2027-01-22T19:00:00+01:00")]);
   for (const timezone of ["Marte/Olimpo", "x".repeat(65), 7, null]) {
     const event = await crear(ana, proponer("meetup", { timezone, startsAtLocal: "2027-01-21T19:00" }));
-    assert.equal(event.startsAt, "2027-01-21T19:00:00-04:00", `${timezone}`);
+    assert.equal(Date.parse(event.startsAt), Date.parse("2027-01-21T19:00:00-04:00"), `${timezone}`);
   }
 });
 

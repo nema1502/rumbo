@@ -44,27 +44,21 @@ const { solanaEnabled } = await import("../src/server/solana/index.ts");
 const { publishEvent } = await import("../src/server/kit/publicar.ts");
 const { ensureStationCodes } = await import("../src/server/panel.ts");
 const { registerForEvent } = await import("../src/server/evento/inscripcion.ts");
-const { loadCredentialUnchecked } = await import("../src/server/evento/credencial.ts");
 const { networkChain, processScanItems, scanStations } = await import("../src/server/escaner.ts");
-const { getEventPublicKey } = await import("../src/server/qr-keys.ts");
 const { createBallot, eventBallots } = await import("../src/server/voto/votacion.ts");
 const { reportPath, shareReport } = await import("../src/server/informe/compartido.ts");
 const { chooseGate, getEventGate, hasReading } = await import("../src/server/presencia/tablas.ts");
-const { certifyPhone, scanGate } = await import("../src/server/presencia/puerta.ts");
 const { countPeople } = await import("../src/server/presencia/contar.ts");
 const { sampleDoor } = await import("../src/server/presencia/muestra.ts");
 const { openEventPool } = await import("../src/server/presencia/pozo-evento.ts");
-const { nuevaEntrada } = await import("../src/lib/cola.ts");
-const { withProof } = await import("../src/lib/escaner-presencia.ts");
 const { sampleName } = await import("../src/lib/nombres-muestra.ts");
 const { makeT } = await import("../src/i18n/index.ts");
-const { currentPayload } = await import("../src/lib/qr-celular.ts");
-const { bytesToBase64url } = await import("../src/lib/qr-codec.ts");
-const { verifyQrSignature } = await import("../src/lib/qr-verify.ts");
 const { formatStationCode, stationCodesExpired } = await import("../src/lib/station-code.ts");
 const { MINIMO_ANOTADOS } = await import("../src/lib/voto/minimo.ts");
 const { voteOf } = await import("./lib/day-vote.mjs");
+const { phoneKey } = await import("./lib/door-phones.mjs");
 const { lanesOf, patiently } = await import("./lib/patience.mjs");
+const { certified, readPass } = await import("./lib/stations.mjs");
 
 const SAMPLE = {
   es: {
@@ -145,12 +139,6 @@ async function prepareEvent(sample) {
   return { event, free, paid, shirt, lunch };
 }
 
-/** Una llave como la que hace cada celular. Vive lo que dura este guion. */
-function newPhone() {
-  const keypair = Keypair.random();
-  return { publicKey: new Uint8Array(keypair.rawPublicKey()), sign: async (message) => new Uint8Array(keypair.sign(Buffer.from(message))) };
-}
-
 /** Lleva a la red lo que leyó un puesto, con el código del servidor, y vuelve a probar lo que la red no confirmó. */
 async function record(event, station, items) {
   let pending = items;
@@ -177,31 +165,15 @@ async function bringPeople({ event, free, paid, shirt, lunch }, people) {
   const door = stations.find((s) => s.kind === "gate");
   const shirts = stations.find((s) => s.id === shirt.id);
   const lunches = stations.find((s) => s.id === lunch.id);
-  const reader = newPhone();
-  const eventKey = await getEventPublicKey(event.id);
-  /** Lo que registra un puesto al leer esa credencial. El id es siempre el mismo: repetir el guion no la anota dos veces. */
-  async function reading(person, station, phone) {
-    const { live } = await loadCredentialUnchecked(person.passId, { chain: false });
-    const at = Date.now();
-    const qr = await currentPayload(live, live.gate, phone, at);
-    const isDoor = station.kind === "gate";
-    const plain = nuevaEntrada({ eventId: event.id, stationId: station.id, action: isDoor ? "checkin" : "redeem", passId: person.passId, benefitId: isDoor ? null : station.id, scannerId: "sample", qr, at });
-    const item = { ...plain, clientId: `sample-${person.passId}-${isDoor ? "door" : station.id}` };
-    if (!isDoor) return item;
-    const gate = await scanGate(event.id, { scannerKey: null });
-    const { signed } = await verifyQrSignature(qr, eventKey, gate);
-    return withProof(item, gate, signed, reader);
-  }
+  const reader = phoneKey();
+  /** El id es siempre el mismo: repetir el guion no anota a nadie dos veces. */
+  const reading = ({ passId }, station, phone) =>
+    readPass(event, station, { passId, clientId: `sample-${passId}-${station.kind === "gate" ? "door" : station.id}`, scannerId: "sample", phone, reader });
 
   const entering = [];
   const picking = { [shirt.id]: [], [lunch.id]: [] };
   for (const person of people.filter((p) => p.entered)) {
-    const view = await repo.getPassView(person.passId);
-    if (!(await hasReading(event.id, person.passId))) {
-      const key = newPhone();
-      const certified = await certifyPhone(view, bytesToBase64url(key.publicKey));
-      entering.push(await reading(person, door, certified.ok ? { key, certificate: certified.certificate } : null));
-    }
+    if (!(await hasReading(event.id, person.passId))) entering.push(await reading(person, door, await certified(repo, person.passId, phoneKey())));
     const picked = (await repo.listRedemptionsForPass(person.passId)).map((r) => r.benefitId);
     for (const table of [...(person.shirt ? [shirts] : []), ...(person.paid ? [lunches] : [])]) if (!picked.includes(table.id)) picking[table.id].push(await reading(person, table, null));
   }
