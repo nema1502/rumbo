@@ -14,7 +14,6 @@ import { getLang, getT } from "@/i18n/server.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { panelEventBySlug } from "@/server/evento-del-panel.ts";
 import { readDraft } from "@/server/kit/borrador.ts";
-import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
 import { hasEnded } from "@/server/vivo/isla.ts";
 import { openIsland } from "@/server/world/drafts.ts";
@@ -42,15 +41,11 @@ function greetingFor(t: T, eventName: string, query: Query): Notice | null {
 export default async function DraftPage({ params, searchParams }: { params: Params; searchParams: Promise<Query> }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const repo = getRepo();
-  const event = await panelEventBySlug(slug, "/armar", query);
-
-  const key = query[PANEL_KEY_QUERY];
-  if (typeof key === "string" && key) redirect(`/api/admin/${encodeURIComponent(slug)}/entrar?k=${encodeURIComponent(key)}&next=armar`);
+  const { event, access, eventName } = await panelEventBySlug(slug, "/armar", query);
 
   const t = await getT();
-  const access = await panelAccess(event);
   if (!access) {
-    return <AccesoPanel slug={slug} eventName={event.name} t={t} error={query.error === "clave"} next="armar" conCuenta={pollarEnabled()} />;
+    return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} next="armar" conCuenta={pollarEnabled()} />;
   }
   // Ya publicado, o armado a mano: no hay borrador que editar.
   const panel = `/admin/${encodeURIComponent(slug)}`;

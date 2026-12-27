@@ -81,6 +81,7 @@ export const panel = {
     "panel.cadena.resumen": "Traído del registro: {entradas} entradas y {canjes} canjes. Por sincronizar: {pendientes}. Diferencias: {diferencias}.",
     "panel.cadena.coincide": "El panel coincide con el registro del evento.",
     "panel.cadena.parcial": "La verificación quedó a medias: alguna consulta al registro falló. Los números de abajo son los que sí se pudieron leer; probá de nuevo en un momento.",
+    "panel.cadena.puerta": "La puerta no coincide. El servidor no puede registrar las entradas ni los canjes de estas credenciales.",
     "panel.cadena.error": "No se pudo consultar el registro del evento. Probá de nuevo en un momento.",
     "panel.cadena.enCurso": "Ya hay una verificación del registro en curso, pedida desde otra pantalla. Esperá a que termine: puede tardar unos minutos.",
     "panel.cadena.contrato": "{nombre}. Credenciales emitidas: {emitidos}. Entraron: {entraron}.",
@@ -171,6 +172,7 @@ export const panel = {
     "panel.acceso.error": "Esa clave no abre este panel.",
     "panel.acceso.salir": "Salir del panel",
     "panel.acceso.bajadaCuenta": "El panel de {evento} es para quien organiza. Entrá con la cuenta con la que creaste el evento.",
+    "panel.acceso.cuenta": "Entrá con la cuenta con la que creaste el evento.",
     "panel.acceso.ayudaCuenta": "La clave está en el enlace que te pasó quien creó el evento.",
 
     "panel.cuenta.titulo": "Entrar como organizador",
@@ -422,6 +424,7 @@ export const panel = {
     "panel.cadena.resumen": "Brought from the record: {entradas} check-ins and {canjes} redemptions. Waiting to sync: {pendientes}. Differences: {diferencias}.",
     "panel.cadena.coincide": "The panel matches the event record.",
     "panel.cadena.parcial": "The check was only partial: a query to the record failed. The numbers below are the ones that could be read; try again in a moment.",
+    "panel.cadena.puerta": "The gate does not match. The server cannot record check-ins or redemptions for these passes.",
     "panel.cadena.error": "Could not reach the event record. Try again in a moment.",
     "panel.cadena.enCurso": "A check of the event record is already running, started from another screen. Wait for it to finish: it can take a few minutes.",
     "panel.cadena.contrato": "{nombre}. Passes issued: {emitidos}. Checked in: {entraron}.",
@@ -512,6 +515,7 @@ export const panel = {
     "panel.acceso.error": "That key does not open this panel.",
     "panel.acceso.salir": "Leave the panel",
     "panel.acceso.bajadaCuenta": "The panel for {evento} is for the organizer. Sign in with the account you created the event with.",
+    "panel.acceso.cuenta": "Sign in with the account you created the event with.",
     "panel.acceso.ayudaCuenta": "The key is in the link the event's creator shared with you.",
 
     "panel.cuenta.titulo": "Sign in as organizer",
