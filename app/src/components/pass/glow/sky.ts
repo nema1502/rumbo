@@ -2,27 +2,29 @@
 // Ninguno vale más que otro: llegar de noche es tan lindo como abrir el día. Y con qué se escribe encima.
 import { ACCENTS } from "../../../world/flat/palette.ts";
 import type { AccentId } from "../../../world/types.ts";
+import { partOf } from "../../aura/hour.ts";
 
 type Sky = readonly [string, string, string, string, string];
 
-/** Cada uno con la hora hasta la que dura. */
-const SKIES: readonly (readonly [until: number, sky: Sky])[] = [
-  [9, ["#f9b48f", "#fbc4a0", "#fdd6b4", "#ffe8cc", "#fff4e0"]],
-  [12, ["#a9dad9", "#bce4e0", "#cfede7", "#e2f5ef", "#f3fbf7"]],
-  [17, ["#f5c451", "#f8d074", "#fadc95", "#fce8b7", "#fff4d8"]],
-  [19.5, ["#e8541e", "#f07443", "#f6946b", "#fbb795", "#ffdcc6"]],
-  [24, ["#0b1626", "#14294a", "#1f3f6e", "#3563a0", "#6f9fe4"]],
-];
+const DAWN: Sky = ["#f9b48f", "#fbc4a0", "#fdd6b4", "#ffe8cc", "#fff4e0"];
+const MORNING: Sky = ["#a9dad9", "#bce4e0", "#cfede7", "#e2f5ef", "#f3fbf7"];
+const AFTERNOON: Sky = ["#f5c451", "#f8d074", "#fadc95", "#fce8b7", "#fff4d8"];
+const DUSK: Sky = ["#e8541e", "#f07443", "#f6946b", "#fbb795", "#ffdcc6"];
+const NIGHT: Sky = ["#0b1626", "#14294a", "#1f3f6e", "#3563a0", "#6f9fe4"];
 
-/** Antes de las seis todavía es la noche de ayer. */
+/** El día tiene dos cielos: el de la mañana y, desde el mediodía, el de la tarde. */
+const NOON = 12;
+
 export function skyAt(hour: number): Sky {
-  const night = SKIES.at(-1)![1];
-  return hour < 6 ? night : (SKIES.find(([until]) => hour < until)?.[1] ?? night);
+  return { dawn: DAWN, day: hour < NOON ? MORNING : AFTERNOON, dusk: DUSK, night: NIGHT }[partOf(hour)];
 }
 
 /** Con qué se escribe sobre ese cielo. Al atardecer es del color del botón, así que el botón se da vuelta; de noche, también la letra. */
 export type SkyLight = "day" | "dusk" | "night";
-export const lightOf = (hour: number): SkyLight => (hour >= 19.5 || hour < 6 ? "night" : hour >= 17 ? "dusk" : "day");
+export function lightOf(hour: number): SkyLight {
+  const part = partOf(hour);
+  return part === "dawn" ? "day" : part;
+}
 
 /** Lo que se lee encima del arcoíris lleva un borde, como una calcomanía: el tono más hondo del evento o, con tinta, uno claro. */
 export function lettersOn(accent: AccentId): { ink: string; edge: string } {

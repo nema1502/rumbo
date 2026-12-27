@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
+import "./ingreso-pollar.css";
 import type { PollarState } from "./usePollar.ts";
 
 export interface Ingreso {

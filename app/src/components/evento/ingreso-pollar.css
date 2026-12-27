@@ -1,4 +1,4 @@
-/* Entrar con la cuenta propia (IngresoPollar.tsx): el correo y el código. Los colores vienen de globals.css. */
+/* Entrar con la cuenta propia: el correo y el código (IngresoPollar.tsx) */
 .cuenta-correo { display: grid; gap: 12px; }
 .cuenta-correo .boton { width: 100%; }
 .cuenta-correo .fila .boton { width: auto; flex: 1 1 160px; }

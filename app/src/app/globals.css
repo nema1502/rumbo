@@ -254,8 +254,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tarjeta :where(p) { color: var(--tinta-2); }
 .tarjeta-alzada { box-shadow: var(--sombra); }
 .tarjeta .chip { margin-bottom: 10px; }
-.tarjeta-pie { margin-top: 16px; }
-@media (hover: hover) { a.tarjeta:hover, .tarjeta-enlace:hover { border-color: var(--control); box-shadow: var(--sombra-alzada); } }
+@media (hover: hover) { a.tarjeta:hover { border-color: var(--control); box-shadow: var(--sombra-alzada); } }
 
 /* Campos */
 .campo { display: grid; gap: 6px; }

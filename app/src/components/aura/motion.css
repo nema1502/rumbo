@@ -79,12 +79,8 @@
   .pantalla > .pantalla-accion, .panel > .panel-accion, [data-fija] { animation: none !important; }
 
   /* ---------- 3. Se da vuelta ---------- */
-  /* Como una hoja de papel: el dibujo nuevo entra de canto y se abre. En React alcanza con cambiarle la key. Si es grande,
-     antes va el de recién con .voltea-sale: se va de canto y, mientras tanto, el navegador pinta el que entra. */
+  /* Como una hoja de papel: el dibujo nuevo entra de canto y se abre. En React alcanza con cambiarle la key. */
   .voltea { animation: voltea var(--t-vuelta) var(--c-aguja) backwards; }
-  .voltea-sale { animation: voltea-sale var(--t-sale) var(--c-sale) both; }
-  .voltea-sale + .voltea { animation-delay: var(--t-sale); }
-  .voltea-atras { --lado: -1; }
   .voltea-numero { display: inline-block; animation: voltea-numero var(--t-vuelta) var(--c-aguja) backwards; }
 
   /* ---------- 5. Busca ---------- */
@@ -96,8 +92,7 @@
   .sello-cae { animation: sello-cae var(--t-pasa) var(--c-aguja) backwards; }
 }
 @keyframes llega { from { transform: translateY(16px); } }
-@keyframes voltea { from { transform: perspective(700px) rotateY(calc(var(--lado, 1) * -90deg)); } }
-@keyframes voltea-sale { to { transform: perspective(700px) rotateY(calc(var(--lado, 1) * 90deg)); } }
+@keyframes voltea { from { transform: perspective(700px) rotateY(-90deg); } }
 @keyframes voltea-numero { from { transform: perspective(300px) rotateX(90deg); } }
 /* Sale del rumbo de la marca, 35 grados, y vuelve ahí: si la respuesta llega justo, ya está en su lugar. */
 @keyframes busca {
@@ -164,7 +159,6 @@
   *, *::before, *::after { animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-delay: 0s !important; }
   @view-transition { navigation: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-  /* Lo que se iba de canto ya no está, y la aguja que esperaba queda en el rumbo de la marca. */
-  .voltea-sale { display: none; }
+  /* La aguja que esperaba queda en el rumbo de la marca. */
   .busca, .boton[aria-busy="true"]::before { transform: rotate(35deg); }
 }

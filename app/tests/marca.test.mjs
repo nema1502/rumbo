@@ -100,7 +100,7 @@ function archivo(ruta) {
 }
 
 test("las pantallas usan colores de la paleta compartida", () => {
-  for (const ruta of ["app/admin/panel", "app/scan/scan", "components/kit/kit", "components/vivo/vivo", "components/evento/evento", "components/stands/stands"]) {
+  for (const ruta of ["app/admin/panel", "app/scan/scan", "components/kit/kit", "components/vivo/vivo", "components/evento/ingreso-pollar", "components/stands/stands"]) {
     const pantalla = readFileSync(new URL(`../src/${ruta}.css`, import.meta.url), "utf8");
     assert.doesNotMatch(pantalla, /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i, ruta);
   }

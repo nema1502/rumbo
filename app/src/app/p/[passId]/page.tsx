@@ -4,7 +4,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import "@/components/evento/evento.css";
 import "@/components/stands/stands.css";
 import { AlreadyIn } from "@/components/entry/AlreadyIn.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";

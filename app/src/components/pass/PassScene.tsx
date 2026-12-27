@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { Big } from "@/components/aura/Big.tsx";
 import { BigName } from "@/components/aura/BigName.tsx";
-import { nameSize } from "@/components/aura/big-name.ts";
+import { nameSize, WIDE_ROOM } from "@/components/aura/big-name.ts";
 import { Dial } from "@/components/aura/Dial.tsx";
 import { Person } from "@/components/aura/Person.tsx";
 import { Scene } from "@/components/aura/Scene.tsx";
@@ -44,8 +44,6 @@ import { useCloseFollow, useLendPass, useSampleTour } from "./useSampleTour.ts";
 /** Si no se pudo leer la isla del evento, la credencial sale igual, con una isla sin nada más que su puerta. */
 const NO_PLACES: readonly OptionalPlaceId[] = [];
 const NO_PATH: PassPathData = { look: defaultLook(null), places: NO_PLACES, booths: null, team: null, vote: null, isOver: false };
-/** El lugar que tiene el nombre en una pantalla ancha, al lado de la brújula (pass-wide.css). */
-const WIDE_ROOM = { width: 570, height: 270, most: 136 };
 
 export interface PassEvent {
   id: string;

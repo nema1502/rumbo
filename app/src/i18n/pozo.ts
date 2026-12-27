@@ -71,7 +71,6 @@ export const pozo = {
 
     // En la credencial de quien asistió
     "pozo.visita": "Tu visita contó: el auspicio paga {monto} USDC de prueba por persona, hasta {maximo}.",
-    "pozo.visitaVer": "Ver el auspicio",
 
     "pozo.sinConexion.titulo": "Stellar no contesta",
     "pozo.sinConexion.texto": "El auspicio sigue como estaba. Probamos de nuevo cada tanto.",
@@ -139,7 +138,6 @@ export const pozo = {
     "pozo.evento": "See the event",
 
     "pozo.visita": "Your visit counted: the sponsor pays {monto} test USDC per person, up to {maximo}.",
-    "pozo.visitaVer": "See the sponsorship",
 
     "pozo.sinConexion.titulo": "Stellar is not answering",
     "pozo.sinConexion.texto": "The sponsorship is as it was. We try again every few seconds.",
