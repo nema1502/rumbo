@@ -168,7 +168,7 @@ sequenceDiagram
 | Who joined a vote, and each vote with its option, but not whose it is | The question of the vote and the names of its options | The secrets of each voter, until their vote is seen on the chain |
 | Pass number, checked in or not, order of arrival | Which person each account belongs to | The snapshot of the station, with the names it needs |
 | Which benefit numbers were redeemed | What each benefit is called | A copy of the pass, encrypted, to reopen it offline |
-| Price, fee, capacity, organizer, treasury, door | Station codes, panel keys, QR keys | |
+| Price, fee, capacity, organizer, treasury, door | Station codes, panel keys, QR keys | The picture and the video of your day, until you share them. They never carry your QR |
 | Every payment and its split | Booth visits, raffle lists, action log | |
 
 No name, email or hash of them is ever sent to the network. An account is still a pseudonym: anyone who learns which account is yours can see which events it went to. Each test account belongs to one person across all the events of a server, and so does a wallet account.
