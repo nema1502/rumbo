@@ -22,7 +22,7 @@ What Rumbo protects, from whom, and what you are trusting today. It covers the S
 | What | What the thief can do | What they cannot do | Way out |
 |---|---|---|---|
 | Door key | Check in and redeem for any pass, in any event of that server | Move money, undo a check-in, take a pass for someone else's account | None for a published event. New events need a new key |
-| Sponsor key | Spend the server's XLM, also that of the channel accounts, whose keys come from this one, and so stop the service | Change any event | Replace the account. The contracts do not mention it |
+| Sponsor key | Spend the server's XLM, also that of the channel accounts, whose keys come from this one, and so stop the service. **Close any open vote, for good:** every vote is created with this account as its `admin` | Check in, redeem, or change an event, unless the server uses this same key for the door. Vote, change a vote or reopen one | Replace the account. The contracts of the events do not mention it. A vote that already exists keeps the old one, so it can still be closed early: that one has to be created again |
 | Database without `RUMBO_DATA_KEY` | Read names, emails, station codes and pass links | Open a panel, sign QR codes or use test accounts: those keys are encrypted (AES-256-GCM) | Change the station codes |
 | Station code | Open that station, see the names it needs, record what it is allowed to: a table only with a real QR, the door also by hand | Open the panel, see emails, redeem at another table | The organizer changes the code, and open sessions close |
 | Volunteer's phone | The same, for that one station | Forge a pass: the phone only holds the event's public key | The same |
@@ -39,6 +39,7 @@ What Rumbo protects, from whom, and what you are trusting today. It covers the S
 | Paying less, or keeping the fee | Price and split are fixed in the contract, in one atomic call | |
 | Guessing a station code | 60 random bits, plus a lock that grows with each failure | |
 | Swapping what a person signs | The server accepts only the exact authorization it asked for, once, within about five minutes | The person trusts the wallet to show what it signs |
+| Learning what someone voted, or bending the count | The phone proves that its owner is on the list without saying who. The contract counts one vote for each account that checked in | A small vote gives itself away. Whoever holds the door key can add voters, our server can hold a vote back, and the sponsor key can close it early. All of [its limits](../contracts/rumbo-vote/README.md#what-it-does-not-guarantee) |
 | Learning who went | No names, emails or hashes on the chain | Accounts are public. Knowing someone's account shows their events |
 | Changing the raffle list after the draw | The list is frozen and its SHA-256 is shown before the draw | The organizer can still unfreeze it, and the winner does not keep that hash yet ([#137](https://github.com/nema1502/rumbo/issues/137)) |
 

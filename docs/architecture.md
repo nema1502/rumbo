@@ -62,7 +62,7 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 | Free sign-up, paid ticket with the split, check-in and redemption on `rumbo-pass` | Works on testnet, run end to end by `pnpm verify` | [`stellar.ts`](../app/src/server/stellar.ts), [transcript](../app/demo/e2e-testnet.txt) |
 | Secret vote for the people who checked in | Works on testnet, run end to end by `pnpm vote` | [`rumbo-vote`](../contracts/rumbo-vote/README.md), [`server/voto`](../app/src/server/voto), [`lib/voto`](../app/src/lib/voto) |
 | Presence signed by two phones, and the pool that pays per person | Works on testnet, run end to end by `pnpm presence`. Not at the door of the app yet: there is only a page to look at a pool | [presence.md](presence.md), [`pozo.ts`](../app/src/server/pozo.ts) |
-| Scanner that decides offline and syncs later | Works, tested in Chromium. Not yet tried at a real venue | [`app/src/lib/cola.ts`](../app/src/lib/cola.ts), [`escaner.ts`](../app/src/server/escaner.ts) |
+| Scanner that decides offline and syncs later | Works, tested in Chromium with [a script](../app/scripts/prueba-escaner.mjs) that cuts the network halfway. Not yet tried at a real venue | [`app/src/lib/cola.ts`](../app/src/lib/cola.ts), [`escaner.ts`](../app/src/server/escaner.ts) |
 | Pass that opens offline with its last known state | Works, tested in Chromium. The test on real phones is open ([#45](https://github.com/nema1502/rumbo/issues/45)) | [`credencial-local.ts`](../app/src/lib/credencial-local.ts) |
 | Panel, sponsor report, CSV exports, guest list import from Luma or Bevy | Works | [`panel.ts`](../app/src/server/panel.ts), [`importar.ts`](../app/src/server/kit/importar.ts) |
 | Booth visits, contact consent, live screen, teams | Works, off the chain | [`stands.ts`](../app/src/server/stands.ts), [`vivo.ts`](../app/src/server/vivo.ts) |
@@ -171,6 +171,7 @@ No name, email or hash of them is ever sent to the network. An account is still 
 | The transaction is sent and the answer never arrives | The hash is stored before sending. The next attempt asks the network how that hash ended before sending another, so a cut never turns into a false duplicate | `previousAttempt` in [`escaner.ts`](../app/src/server/escaner.ts) |
 | The RPC node is busy (`TRY_AGAIN_LATER`) | The same signed transaction is sent again, with growing waits of up to 23 seconds in all. After that it stays pending | `sendAndWait` in [`stellar.ts`](../app/src/server/stellar.ts) |
 | A redemption arrives before that person's entry | The contract answers `NotCheckedIn`. It is kept and retried after the entry | `syncRedeem` |
+| One check-in of a batch does not go in | The others do. That one stays in the phone's queue and is tried again | `processScanItems` |
 | The payment cannot be made | `NotPaid`, the whole call is undone, and there is no pass | `pay` in [`lib.rs`](../contracts/rumbo-pass/src/lib.rs) |
 | Two server instances want to send at once | Each sending account has its own turn: a row in the database with a lease, renewed while the work goes on. An instance that finds one taken tries another. If an instance dies, the lease expires: after 75 seconds for a channel, longer than its transaction can still go in, and after 30 for the sponsor | [`canales.ts`](../app/src/server/canales.ts), [`compartido.ts`](../app/src/server/compartido.ts) |
 | The connection to the node is cut, and nobody knows whether a call to a contract went in | The same signed transaction is sent again, which cannot repeat it, and the server keeps asking for its hash. Its account sends nothing else until there is an answer or the transaction expires, a minute after it was built. The other accounts go on | `sendAndWait` |
@@ -221,6 +222,16 @@ Mainnet costs have not been measured, and network settings can differ.
 
 The same day, [34 people](https://stellar.expert/explorer/testnet/contract/CBBVROLXGEUPHB7ET7PLJ2TLOJZFTAVTOMSNW4LHKCK24YZDL6NT6FM7) whose accounts already existed took 24.4 s to register, 25.5 s to check in, 24.3 s to redeem and 24.3 s to join a vote, all sent at once: five ledgers for each step, and none failed. In two more runs with 35 people, three of the 32 who joined a vote together failed the first time, because the list of the vote had moved on to a new page. The second attempt went in, on its own.
 
+**One phone at the door.** The person does not wait for this: the phone says "in" at once, without asking anyone. This is how long the phone takes to get its queue onto the chain, and it matters because nobody can join the event's vote until their check-in is there. The same `pnpm crowd` measures it, on 27 December: one phone has already read everybody, and sends its queue to the same routes that the scanner uses.
+
+| People | Sending accounts | Whole queue on the chain | People per minute | Ledgers |
+|---|---|---|---|---|
+| 20 | 1, as it was before | 99.7 s | 12 | [20](https://stellar.expert/explorer/testnet/contract/CBCTJGNZPSYX2AIZXUQOSTM6QZKPOR36BXOTKUM3VQ575JQNALEKOLI6) |
+| 20 | 8 | 19.5 s | 62 | [4](https://stellar.expert/explorer/testnet/contract/CCLHLIVWFSOIYHWIPVWVPVNCIGIO3O3A3LL27HIVUEIZPOCCKON7LCSZ) |
+| 50 | 8 | 33.2 s | 90 | [7](https://stellar.expert/explorer/testnet/contract/CDZQNO4PMYGODSMRN5FYPRAJI74DJA6VETNMDMSGWPUEEBUOIGIWYB2E) |
+
+A phone sends one request, waits for the answer and sends the next. The first one carries two check-ins, and the answer says how many the server can send at once, which is how many of its accounts are ready. From there it is eight every five seconds. That is why the longer queue goes faster per person: the slow start weighs less. This ran on our computer, with its own database: we have not measured the door on the hosted copy.
+
 **Two tables at the same instant.** To see the rule work without our server in the way, we skipped its queue and sent two valid transactions for the same person at once, paid by different accounts. Both pairs landed in the same ledger, and the contract accepted one of each:
 
 | Call | Accepted | Refused by the contract |
@@ -235,7 +246,8 @@ The same day, [34 people](https://stellar.expert/explorer/testnet/contract/CBBVR
 - **Capacity is counted per ticket type**, not per event: a free and a paid ticket in an event for 80 allow up to 80 of each ([#135](https://github.com/nema1502/rumbo/issues/135)).
 - **One door account per contract**, and it cannot be changed after publishing.
 - **1,000 people per ticket type**, because the attendance list is a single storage entry. A test fills it and measures the last check-in at about 44 KB, against a limit of 64 KB.
-- **Eight transactions at a time.** That is about 80 per minute, from the 34 check-ins above. If 300 people came in at once, the chain would need about four minutes to write them all: that is a calculation, not a measurement. `STELLAR_CHANNELS` goes up to 16, which we have not measured. Creating contracts and getting the test USDC for a paid ticket still go one at a time, through the sponsor.
+- **Eight transactions at a time, for everything.** One phone at the door gets there by itself: 90 check-ins per minute with 50 people, measured above. The steady pace is eight every five seconds, so 200 people behind one phone would be on the chain in a little over two minutes, and 300 in a little over three: that is a calculation, not a measurement. A second phone makes the line of people shorter, but not this queue, because all the phones, the sign-ups and the votes share the same eight accounts. `STELLAR_CHANNELS` goes up to 16, which we have not measured. Creating contracts and getting the test USDC for a paid ticket still go one at a time, through the sponsor.
+- **With a single account, about 12 check-ins per minute.** That is `STELLAR_CHANNELS=1`, or a server whose channels do not exist yet: the phone sends two per request, and the server writes one after the other. For 200 people that is about 17 minutes, also calculated. The scanner cuts a request after 120 seconds, so it does not send more than two until the server says that it can take them. If one is cut, it goes back to two, and stays there until a whole request goes in.
 - **No refunds and no cancellation on the chain.** The organizer already has the money when the pass is issued. Revoking a pass from the panel stops it at the door, but does not touch the contract.
 - **The organizer cannot choose the receiving account from the interface yet.** Sales go to the organizer account of the deployment.
 - **Not audited, and testnet only.** The testnet runs protocol 30, and the contract is still built with the SDK for protocol 28 ([#154](https://github.com/nema1502/rumbo/issues/154)).
