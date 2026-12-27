@@ -168,7 +168,7 @@ It is test money, and the screen says so. It lets you rehearse your whole fair b
 1. In the booth's panel, tap **Open the till**. From its scanner, the button is **Charge**.
 2. The screen is your booth, from the front. The first time it asks **What do you sell?** Tap each thing and set its price: the drawing comes from its name. Twelve fit.
 3. To charge, tap what the person is taking: it jumps into the bag, and the bag says how much it is. If you made a mistake, tap it in the bag and it comes out. With **123** you type any other amount. Then, **Charge**.
-4. Show them the QR. They read it with their phone's camera, see your booth, what they are taking, how much it is, and their own name, because that is where the money comes from. They tap **Pay** once.
+4. Show them the QR. They read it with their phone's camera, see your booth, what they are taking, how much it is, and their own name, because that is where the money comes from. If they scroll, each thing shows its price. They tap **Pay** once.
 5. In a few seconds both phones turn green: on yours, the amount can be read from far away. Tap anywhere and go on with the next person.
 
 Good to know:

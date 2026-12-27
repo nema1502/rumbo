@@ -168,7 +168,7 @@ La plata es de prueba, y la pantalla lo dice. Sirve para ensayar tu feria entera
 1. En el panel del stand, tocá **Abrir la caja**. Desde su escáner, el botón es **Cobrar**.
 2. La pantalla es tu stand, de frente. La primera vez pregunta **¿Qué vendés?** Tocá cada cosa y ponele precio: el dibujo sale solo del nombre. Entran doce.
 3. Para cobrar, tocá lo que se lleva la persona: salta a la bolsa, y ahí dice cuánto es. Si te equivocaste, tocalo en la bolsa y sale. Con **123** escribís cualquier otro monto. Después, **Cobrar**.
-4. Mostrale el QR. Lo lee con la cámara de su celular, ve tu stand, qué se lleva y cuánto es, y su nombre, porque de ahí sale la plata. Toca **Pagar** una vez.
+4. Mostrale el QR. Lo lee con la cámara de su celular, ve tu stand, qué se lleva y cuánto es, y su nombre, porque de ahí sale la plata. Si desliza, ve cada cosa con su precio. Toca **Pagar** una vez.
 5. En unos segundos los dos celulares se ponen verdes: en el tuyo, el monto se lee desde lejos. Tocá en cualquier lado y seguí con la próxima persona.
 
 Lo que conviene saber:
