@@ -42,12 +42,12 @@ test("con la cuenta: decir que es esa, dar el permiso y esperar a que abra, en e
   assert.equal(paso({ ...conCuenta, isOpening: true }), "opening");
 });
 
-const INVITACION = { state: "open", eventName: "Festival del Oriente", ownerName: "Nicolás", role: null, panelPath: null, signedIn: false };
+const INVITACION = { state: "open", eventName: "Festival del Oriente", ownerName: "Ana", role: null, panelPath: null, signedIn: false };
 const invitacion = (cambios, { hasFailed = false, pollarKey = "pk" } = {}) => inviteStep(cambios && { ...INVITACION, ...cambios }, { hasFailed, pollarKey });
 
 test("una invitación que vale: primero se entra, y con la sesión abierta uno se suma", () => {
   assert.equal(invitacion(null).kind, "looking");
-  assert.deepEqual(invitacion({}), { kind: "signIn", event: "Festival del Oriente", from: "Nicolás", pollarKey: "pk" });
+  assert.deepEqual(invitacion({}), { kind: "signIn", event: "Festival del Oriente", from: "Ana", pollarKey: "pk" });
   assert.deepEqual(invitacion({ signedIn: true, ownerName: null }), { kind: "open", event: "Festival del Oriente", from: null });
   // Con la sesión ya abierta no hace falta que este Rumbo tenga cuentas para entrar.
   assert.equal(invitacion({ signedIn: true }, { pollarKey: null }).kind, "open");
