@@ -7,6 +7,7 @@
   --room-wide: min(100vw, 600px); --high: max(370px, 100svh - 220px);
   --booth: min(var(--room-wide) * 0.86, var(--high) * 0.57); --booth-x: calc((var(--room-wide) - var(--booth)) / 2); --booth-y: 4px;
   --tall: min(236px, var(--high) * 0.44); --person: calc(var(--tall) * 0.682); --payer-x: 14px; --payer-y: calc(var(--high) - var(--tall));
+  --jar-x: calc(var(--booth-x) + var(--booth) * 0.145); --jar-y: calc(var(--booth-y) + var(--booth) * 0.66);
   --ground: 1500px; --ground-top: calc(var(--booth) * 0.5);
   position: relative; flex: 1; min-height: var(--high); margin-inline: calc(-1 * var(--gap));
 }
@@ -25,12 +26,17 @@
 .closed-booth .fair-title { font-size: clamp(2.4rem, 11vw, 3.4rem); }
 
 /* Quién paga, si en este celular hay más de una credencial: se toca a la persona */
-.fair-choose { position: absolute; left: 0; right: 0; top: calc(var(--high) - var(--tall) * 0.91 - 52px); display: flex; justify-content: safe center; gap: 6px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+.fair-choose { position: absolute; left: 0; right: 0; top: calc(var(--high) - var(--tall) * 0.91 - 60px); display: flex; justify-content: safe center; gap: 6px; padding: 8px 14px; overflow-x: auto; scrollbar-width: none; }
 .fair-choose button { flex: 0 0 auto; display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .fair-choose .person { --person: calc(var(--tall) * 0.62); }
-.fair-choose strong { max-width: 150px; padding: 9px 14px; border-radius: 16px; background: var(--ticket); color: var(--ticket-tinta); font: 800 1.15rem/1.05 var(--display); letter-spacing: -0.02em; }
+.fair-choose strong { padding: 9px 14px; border-radius: 16px; background: var(--ticket); color: var(--ticket-tinta); }
+/* Un nombre largo se achica antes que cortarse: al final puede ir el número, que es lo único distinto entre dos iguales */
+.fair-choose strong span { max-width: 128px; font: 800 1.15rem/1.05 var(--display); letter-spacing: -0.02em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.fair-choose [data-long] span { font-size: 0.92rem; letter-spacing: 0; }
 .fair:has(.fair-choose) .fair-who { left: 20px; top: calc(var(--booth) * 0.99 + 10px); transform: none; }
 .fair:has(.fair-choose) { --high: max(370px, 100svh - 150px); --booth: min(var(--room-wide) * 0.74, var(--high) * 0.43); }
+/* Donde el alto no sobra, lo que lleva escrito vuelve al elegir: en la bolsa ya se ve */
+@media (max-height: 720px) { .fair:has(.fair-choose) .fair-things { display: none; } }
 
 /* ---------- La moneda ---------- */
 
@@ -39,18 +45,24 @@
 .fair-coin > span { display: block; transform: translateY(var(--y)); }
 .fair-coin .coin { margin: calc(var(--coin) / -2) 0 0 calc(var(--coin) / -2); }
 [data-coin="hand"] { --x: calc(var(--payer-x) + var(--person) * 0.87); --y: calc(var(--payer-y) + var(--tall) * 0.34); }
-[data-coin="air"] { --x: calc(var(--room-wide) / 2 + var(--person) * 0.34); --y: calc(var(--booth) * 1.07); }
-[data-coin="jar"] { --x: calc(var(--booth-x) + var(--booth) * 0.145); --y: calc(var(--booth-y) + var(--booth) * 0.68); }
+[data-coin="air"] { --x: calc(var(--booth-x) + var(--booth) * 0.17); --y: calc(var(--booth-y) + var(--booth) * 0.34); }
+[data-coin="jar"] { --x: var(--jar-x); --y: var(--jar-y); }
 
 @media (prefers-reduced-motion: no-preference) {
+  .fair-booth { animation: llega var(--t-llega) var(--c-asiento) backwards; }
+  [data-coin="hand"] .coin { animation: coin-shows 320ms 260ms var(--c-aguja) backwards; }
   .fair-coin { transition: transform 620ms linear; }
   .fair-coin > span { transition: transform 620ms cubic-bezier(0.16, 0.84, 0.36, 1); }
   /* En el aire da vueltas hasta que se sepa cómo salió */
   [data-coin="air"] .coin { animation: coin-turns 900ms linear infinite; }
-  [data-coin="jar"] .fair-coin { transition: transform 520ms linear; }
-  [data-coin="jar"] .fair-coin > span { transition: transform 520ms cubic-bezier(0.6, 0, 0.95, 0.55); }
-  [data-coin="jar"] .fair-coin .coin { animation: coin-sinks 520ms linear both; }
+  [data-coin="jar"] .fair-coin { transition: transform 380ms linear; }
+  [data-coin="jar"] .fair-coin > span { transition: transform 380ms cubic-bezier(0.6, 0, 0.95, 0.55); }
+  [data-coin="jar"] .fair-coin .coin { animation: coin-sinks 380ms linear both; }
+  [data-coin="jar"] .fair-jar .jar { transform-origin: 50% 100%; animation: jar-takes 420ms 370ms var(--c-asiento) backwards; }
 }
+/* Y del frasco sale el verde, hasta la última esquina */
+.fair-wave.ola { z-index: 6; background: var(--puerta-listo); animation-duration: 460ms; animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+@keyframes coin-shows { from { transform: scale(0); } }
 @keyframes coin-turns { to { transform: rotateY(360deg); } }
 @keyframes coin-sinks { 86% { opacity: 1; } to { transform: rotateY(720deg) scale(0.6); opacity: 0; } }
 
@@ -71,8 +83,7 @@
   .fair-who > span { font-size: 1.25rem; }
   .fair-title, .closed-booth .fair-title { font-size: clamp(2.8rem, 4.6vw, 4.4rem); }
   .fair-line { font-size: 1.25rem; }
-  .fair-choose { left: calc(var(--edge) + min(400px, 30vw)); right: var(--edge); top: auto; bottom: 36px; justify-content: safe flex-end; gap: 28px; }
+  .fair-choose { left: calc(var(--edge) + min(400px, 30vw)); right: var(--edge); top: auto; bottom: 28px; justify-content: safe flex-end; gap: 28px; }
   .fair-choose .person { --person: calc(var(--tall) * 0.682); }
   .pay .scene-action { position: absolute; left: var(--edge); bottom: 40px; width: min(380px, 30vw); margin: 0; padding: 0; }
-  [data-coin="air"] { --x: calc(var(--payer-x) + var(--person) * 1.15); --y: calc(var(--booth-y) + var(--booth) * 0.3); }
 }

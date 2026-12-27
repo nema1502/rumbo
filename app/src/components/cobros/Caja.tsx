@@ -3,6 +3,7 @@
 // bolsa de quien compra y el frasco con lo del día. Se toca una cosa y salta a la bolsa; el total está escrito en la bolsa, y un solo
 // botón lo cobra. Lo que habla con el servidor está en useCaja.ts.
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { nameSize } from "@/components/aura/big-name.ts";
 import { BrowserTint } from "@/components/aura/BrowserTint.tsx";
 import { isStill, tick } from "@/components/aura/camera.ts";
 import { MenuIcon } from "@/components/aura/MenuIcon.tsx";
@@ -10,7 +11,6 @@ import { Pop } from "@/components/aura/Pop.tsx";
 import { SelectorIdioma } from "@/components/SelectorIdioma.tsx";
 import { BotonTema } from "@/components/Tema.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
-import { emWidth } from "@/lib/em-width.ts";
 import { EMPTY_BILL, addOne, billCents, isEmpty, roomForLoose, takeOne, withLoose } from "@/lib/cobros/cuenta.ts";
 import { centsOf, typedFrom } from "@/lib/cobros/monto.ts";
 import type { Product } from "@/lib/cobros/reglas.ts";
@@ -34,6 +34,8 @@ import "./caja.css";
 import { useCaja } from "./useCaja.ts";
 import { price, salesText, spokenMoney, tillProblem } from "./words.ts";
 
+/** El lugar del nombre en el cartel, en un celular angosto: un renglón grande, o dos. */
+const SIGN = { width: 270, height: 48, most: 37, lines: 2 };
 /** El monto suelto también va en la bolsa, y también se saca con un toque. */
 const LOOSE = "loose";
 
@@ -70,6 +72,15 @@ export function Caja({ codigo, ficha, initial, place }: { codigo: string; ficha:
     row?.scrollTo({ left: row.scrollWidth, behavior: isStill() ? "auto" : "smooth" });
   }, [kinds]);
 
+  // Al cerrarse un cobro, quien usa el teclado queda en los estantes: ahí empieza la venta que sigue.
+  const hasCharge = charge !== null;
+  const shelves = useRef<HTMLDivElement>(null);
+  const wasCharging = useRef(false);
+  useEffect(() => {
+    if (wasCharging.current && !hasCharge) shelves.current?.querySelector("button")?.focus({ preventScroll: true });
+    wasCharging.current = hasCharge;
+  }, [hasCharge]);
+
   // El código cambió, o sacaron el stand: con ese ya no se puede nada. Un cobro que ya está en pantalla termina igual.
   if (error === "codigo" && !charge) return <ClosedBooth />;
 
@@ -78,7 +89,7 @@ export function Caja({ codigo, ficha, initial, place }: { codigo: string; ficha:
     setBill((now) => withLoose(products, now, centsOf(nuevo)));
   }
   function sumar(id: string, good: Element | null) {
-    if (addOne(products, bill, id) === bill) return;
+    if (addOne(products, bill, id) === bill) return setError("too_much");
     tick();
     hop(good, bag.current);
     setBill((now) => addOne(products, now, id));
@@ -93,9 +104,11 @@ export function Caja({ codigo, ficha, initial, place }: { codigo: string; ficha:
     setTeclado(false);
     void dismiss();
   }
-  /** Lo del menú se toca y el menú se guarda. */
+  /** Lo del menú se toca y el menú se guarda. El foco queda en su botón, que es adonde se vuelve. */
   const desdeElMenu = (hacer: () => void) => (event: MouseEvent<HTMLElement>) => {
-    event.currentTarget.closest("details")?.removeAttribute("open");
+    const menu = event.currentTarget.closest("details");
+    menu?.removeAttribute("open");
+    menu?.querySelector("summary")?.focus();
     hacer();
   };
 
@@ -107,7 +120,9 @@ export function Caja({ codigo, ficha, initial, place }: { codigo: string; ficha:
         <div className="flat lit" data-world={look.theme} data-accent={look.accent} data-paint={paint}>
           <header className="till-sign">
             {stand.logoUrl && <img src={stand.logoUrl} alt="" referrerPolicy="no-referrer" />}
-            <h1 data-dato style={{ "--wide": emWidth(stand.name) } as CSSProperties}>{stand.name}</h1>
+            <h1 data-dato style={{ "--name-size": `${nameSize(stand.name, SIGN)}px` } as CSSProperties}>
+              {stand.name}
+            </h1>
             <Pop className="scene-menu till-menu" label={t("cobros.caja.menu")} icon={<MenuIcon />}>
               <button type="button" className="boton boton-secundario" onClick={desdeElMenu(() => setVentas(true))}>
                 {t("cobros.vendido.titulo")}
@@ -128,7 +143,7 @@ export function Caja({ codigo, ficha, initial, place }: { codigo: string; ficha:
           </header>
           <i className="awning" />
 
-          <div className="till-wall">
+          <div ref={shelves} className="till-wall">
             {teclado ? (
               <Teclado escrito={escrito} alEscribir={escribir} max={roomForLoose(products, bill)} alConfirmar={() => cents > 0 && void start(bill)} />
             ) : (

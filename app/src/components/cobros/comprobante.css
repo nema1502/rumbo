@@ -12,7 +12,7 @@
 .stamp-pair { position: relative; filter: drop-shadow(0 14px 12px var(--ticket-sombra)); }
 /* Los dientes: agujeros en fila sobre el borde. El rectángulo de adentro tapa los demás. */
 .stamp {
-  --hole: 15px; container-type: inline-size; width: var(--stamp); padding: calc(var(--stamp) * 0.05); box-sizing: border-box; background: var(--ticket); color: var(--ticket-tinta); rotate: -2.5deg;
+  --hole: 15px; container-type: inline-size; width: var(--stamp); padding: calc(var(--stamp) * 0.035); box-sizing: border-box; background: var(--ticket); color: var(--ticket-tinta); rotate: -2.5deg;
   -webkit-mask: radial-gradient(circle, #0000 32%, #000 34%) calc(var(--hole) / -2) calc(var(--hole) / -2) / var(--hole) var(--hole) round, linear-gradient(#000 0 0) 50% / calc(100% - var(--hole)) calc(100% - var(--hole)) no-repeat;
   mask: radial-gradient(circle, #0000 32%, #000 34%) calc(var(--hole) / -2) calc(var(--hole) / -2) / var(--hole) var(--hole) round, linear-gradient(#000 0 0) 50% / calc(100% - var(--hole)) calc(100% - var(--hole)) no-repeat;
 }
@@ -22,6 +22,9 @@
 }
 .stamp-picture::after { content: ""; position: absolute; z-index: 0; left: -10%; right: -10%; bottom: -12cqw; height: 28cqw; border-radius: 50%; background: var(--w-plaza, var(--pared)); }
 .stamp-picture > .price { --room: 78cqw; --most: 27cqw; position: absolute; z-index: 3; left: 4cqw; top: 4cqw; }
+/* Quien atiende se corre: adelante, a la izquierda, está quien compró */
+.stamp-picture .booth-keeper { left: 40cqw; }
+.stamp-picture .booth-desk { justify-content: flex-end; }
 .stamp-picture .booth { --booth: 58cqw; position: absolute; z-index: 1; right: 2.5cqw; bottom: 9cqw; }
 .stamp-buyer .person { position: absolute; z-index: 2; left: 0; bottom: 3cqw; width: 43cqw; }
 .stamp-buyer .bag b { display: none; }
@@ -45,8 +48,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* La estampilla se apoya, y el matasellos la golpea */
-  [data-new] .stamp { animation: stamp-lands 480ms 160ms var(--c-asiento) backwards; }
-  [data-new] .postmark { animation: postmark-hits 420ms 640ms cubic-bezier(0.3, 0.9, 0.35, 1) backwards; }
+  [data-new] .stamp { animation: stamp-lands 480ms 40ms var(--c-asiento) backwards; }
+  [data-new] .postmark { animation: postmark-hits 420ms 500ms cubic-bezier(0.3, 0.9, 0.35, 1) backwards; }
 }
 @keyframes stamp-lands { from { opacity: 0; transform: translateY(40px) scale(1.16) rotate(7deg); } }
 @keyframes postmark-hits { from { opacity: 0; transform: rotate(4deg) scale(1.9); } 45% { opacity: 1; transform: rotate(-9deg) scale(0.94); } }

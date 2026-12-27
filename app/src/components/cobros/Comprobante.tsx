@@ -2,7 +2,7 @@
 // El comprobante es una estampilla: su valor es lo que se pagó, el dibujo es quien compró con su bolsa delante del stand, y el matasellos
 // dice cuándo entró. Va sobre el mismo verde que ve el stand. Es de quien pagó: se vuelve a abrir leyendo el QR o con el enlace, mientras
 // su credencial esté en este celular.
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { eventColors } from "@/components/aura/event-colors.ts";
 import { Person } from "@/components/aura/Person.tsx";
 import { Scene, SceneMore } from "@/components/aura/Scene.tsx";
@@ -38,6 +38,11 @@ export function Comprobante({ recibo, recien, quien, look }: Props) {
   const things = packedOf(items);
   const when = (options: Intl.DateTimeFormatOptions) => formatDate(lang, paidAt, event.timezone, options);
   const [day, time] = [when({ day: "numeric", month: "short" }), when({ hour: "2-digit", minute: "2-digit" })];
+  // El botón que se tocó ya no está: quien usa un lector de pantalla se entera por acá.
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (recien) title.current?.focus({ preventScroll: true });
+  }, [recien]);
 
   return (
     <>
@@ -62,7 +67,7 @@ export function Comprobante({ recibo, recien, quien, look }: Props) {
           </>
         }
       >
-        <h1 className="paid-title" role="status">
+        <h1 ref={title} tabIndex={-1} className="paid-title a-la-vista">
           <PaidSign /> {t("cobros.pagado")}
         </h1>
         <div className="stamp-table" data-new={recien || undefined}>

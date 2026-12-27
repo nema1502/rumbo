@@ -4,9 +4,9 @@
 // que no. Cuando entra, cae en el frasco, y la pantalla es su comprobante.
 //
 // Acá solo se dibuja: en qué anda el pago lo decide usePago.ts.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BigName } from "@/components/aura/BigName.tsx";
-import { isStill, tick, wave } from "@/components/aura/camera.ts";
+import { isStill, tick } from "@/components/aura/camera.ts";
 import { Person } from "@/components/aura/Person.tsx";
 import { Pop } from "@/components/aura/Pop.tsx";
 import { Scene } from "@/components/aura/Scene.tsx";
@@ -30,8 +30,9 @@ import { Price } from "./Price.tsx";
 import type { usePago } from "./usePago.ts";
 import { lineText, price, spokenMoney } from "./words.ts";
 
-/** Lo que tarda la moneda en caer en el frasco (pagar.css). Recién ahí la pantalla pasa a ser el comprobante. */
-const FALLS_MS = 520;
+/** Lo que tarda la moneda en caer en el frasco (pagar.css). Ahí sale la ola verde, y cuando llenó la pantalla, el comprobante. */
+const FALLS_MS = 380;
+const FILLS_MS = 320;
 /** Unas monedas en el frasco, siempre las mismas: cuánto lleva vendido un stand no es cosa de quien compra. */
 const SOME_COINS = 5;
 /** Las pantallas en las que la cuenta ya no se paga desde acá. */
@@ -45,15 +46,22 @@ export function PayScene({ cuenta, screen, look, receipt, problem, fresh, payer,
   const t = useT();
   const lang = useLang();
   const [no, setNo] = useState(false);
-  const jar = useRef<HTMLSpanElement>(null);
-  const isShown = useLanded(receipt !== null, fresh, jar);
+  const arrival = useArrival(receipt !== null, fresh);
+  const isChoosing = screen === "choose" && !no;
+
+  // Al elegir, o al decir que no, lo que se tocó ya no está. El foco pasa a lo que quedó dicho, que con el teclado es la puerta del botón.
+  const who = useRef<HTMLDivElement>(null);
+  const hasTapped = useRef(false);
+  useEffect(() => {
+    if (hasTapped.current) who.current?.focus({ preventScroll: true });
+    hasTapped.current = false;
+  }, [isChoosing, no]);
 
   const place = cuenta?.place ?? { look: defaultLook(null), tone: "night" as const };
-  if (receipt && isShown) return <Comprobante recibo={receipt} recien={fresh} quien={payer} look={place.look} />;
+  if (receipt && arrival === "receipt") return <Comprobante recibo={receipt} recien={fresh} quien={payer} look={place.look} />;
 
   const isOver = no || OVER.has(screen);
   const isGoing = screen === "paying" || screen === "waiting" || screen === "paid";
-  const isChoosing = screen === "choose" && !no;
   const bill = isOver ? null : cuenta?.bill;
   /** Dónde está la moneda. Con un pago que ya había salido, en el aire aunque la página se haya vuelto a abrir. */
   const coin = receipt ? "jar" : isGoing ? "air" : screen === "ready" && !no ? "hand" : null;
@@ -70,7 +78,7 @@ export function PayScene({ cuenta, screen, look, receipt, problem, fresh, payer,
         <div className="fair-booth">
           {cuenta ? (
             <Booth name={cuenta.stand.name} logoUrl={cuenta.stand.logoUrl} look={place.look} isGlad={receipt !== null} front={bill && <p className="fair-things" data-dato>{bill.items.map((item) => lineText(t, item)).join(", ")}</p>}>
-              <span ref={jar} className="fair-jar">
+              <span className="fair-jar">
                 <Jar count={SOME_COINS} />
               </span>
               {bill && (
@@ -85,24 +93,22 @@ export function PayScene({ cuenta, screen, look, receipt, problem, fresh, payer,
         </div>
         {isChoosing ? (
           <div className="fair-choose" role="group" aria-label={t("cobros.pagar.quien")}>
-            {candidates.map((pass) => (
-              <button
-                key={pass.passId}
-                type="button"
-                className="toca"
-                onClick={() => {
-                  tick();
-                  choose(pass);
-                }}
-              >
-                <Person seed={pass.name} />
-                <strong data-dato>{nameToChoose(pass, candidates)}</strong>
-              </button>
-            ))}
+            {candidates.map((pass) => {
+              const name = nameToChoose(pass, candidates);
+              return (
+                <button key={pass.passId} type="button" className="toca" onClick={() => (tick(), (hasTapped.current = true), choose(pass))}>
+                  <Person seed={pass.name} />
+                  <strong data-dato data-long={name.length > 22 || undefined}>
+                    <span>{name}</span>
+                  </strong>
+                </button>
+              );
+            })}
           </div>
         ) : (
           <div className="fair-payer">
-            <Person seed={payer?.name ?? ""} bare={!payer} pose={receipt ? "wave" : coin ? "give" : "stand"} />
+            {/* De madera hasta que se sabe quién es: ahí se da vuelta, ya con sus colores. */}
+            <Person key={payer?.passId ?? ""} className={payer ? "voltea" : ""} seed={payer?.name ?? ""} bare={!payer} pose={receipt ? "wave" : coin ? "give" : "stand"} />
           </div>
         )}
         {coin && (
@@ -112,7 +118,8 @@ export function PayScene({ cuenta, screen, look, receipt, problem, fresh, payer,
             </span>
           </span>
         )}
-        <div className="fair-who">
+        {arrival === "wave" && <i className="ola fair-wave" style={{ "--x": "var(--jar-x)", "--y": "var(--jar-y)" } as CSSProperties} />}
+        <div ref={who} tabIndex={-1} className="fair-who a-la-vista">
           {isChoosing ? (
             <p className="fair-title">{t("cobros.pagar.quien")}</p>
           ) : title ? (
@@ -144,7 +151,7 @@ export function PayScene({ cuenta, screen, look, receipt, problem, fresh, payer,
   function buttons(): ReactNode {
     if (no) {
       return (
-        <button type="button" className="boton boton-primario" onClick={() => (setNo(false), void lookAgain())}>
+        <button type="button" className="boton boton-primario" onClick={() => ((hasTapped.current = true), setNo(false), void lookAgain())}>
           {t("cobros.fin.volver")}
         </button>
       );
@@ -176,6 +183,7 @@ export function PayScene({ cuenta, screen, look, receipt, problem, fresh, payer,
               type="button"
               className="fair-link"
               onClick={() => {
+                hasTapped.current = true;
                 setNo(true);
                 void decline();
               }}
@@ -212,15 +220,16 @@ function NoPass({ cuenta }: { cuenta: BillView }) {
   );
 }
 
-/** Si ya se puede mostrar el comprobante: recién cuando la moneda cayó, si se la vio salir. */
-function useLanded(isPaid: boolean, isFresh: boolean, jar: { current: Element | null }): boolean {
-  const [hasLanded, setLanded] = useState(false);
+type Arrival = "coin" | "wave" | "receipt";
+
+/** Cómo se pasa a mostrar el comprobante: la moneda cae, sale la ola y queda él. Si ya estaba pagada, o sin movimiento, de una vez. */
+function useArrival(isPaid: boolean, isFresh: boolean): Arrival {
+  const [arrival, setArrival] = useState<Arrival>("coin");
   useEffect(() => {
     if (!isPaid || !isFresh) return;
-    const from = jar.current;
-    if (!from || isStill()) return setLanded(true);
-    const timer = setTimeout(() => void wave(() => setLanded(true), from), FALLS_MS);
-    return () => clearTimeout(timer);
-  }, [isPaid, isFresh, jar]);
-  return hasLanded || !isFresh;
+    if (isStill()) return setArrival("receipt");
+    const timers = [setTimeout(() => setArrival("wave"), FALLS_MS), setTimeout(() => setArrival("receipt"), FALLS_MS + FILLS_MS)];
+    return () => timers.forEach(clearTimeout);
+  }, [isPaid, isFresh]);
+  return isFresh ? arrival : "receipt";
 }

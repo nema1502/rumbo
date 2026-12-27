@@ -2,9 +2,10 @@
 // Lo que el stand le muestra a quien compra. De noche, el QR adentro de la brújula y la punta que busca a quien lo lea; el aro lleva tres
 // luces: lo leyó, tocó pagar, entró. Cuando entra, la pantalla es verde de una vez, con el monto gigante, y la moneda cae en el frasco.
 // Un toque en cualquier lado sigue con la próxima persona de la fila.
-import { useEffect, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import { Rolling } from "@/components/aura/Big.tsx";
 import { BrowserTint } from "@/components/aura/BrowserTint.tsx";
-import { tick } from "@/components/aura/camera.ts";
+import { isStill, tick } from "@/components/aura/camera.ts";
 import { Dial, type DialLight } from "@/components/aura/Dial.tsx";
 import { Scene } from "@/components/aura/Scene.tsx";
 import { LogoRumbo } from "@/components/Marca.tsx";
@@ -58,10 +59,12 @@ export function CobroEnPantalla({ cobro, origen, caja, look, sinSenal, error, al
   const tarda = useTarda(pagando);
   /** Dejar este cobro como está y volver a la mesa: no se puede anular, porque puede estar pago. */
   const soloSalir = sinSenal || tarda;
-  /** Lo de hoy antes de esta venta: la moneda cae apenas entra el pago, sin esperar a que la caja se ponga al día. */
+  /** Lo de hoy antes de esta venta. Sube cuando la moneda cayó en el frasco, sin esperar a que la caja se ponga al día. */
   const [antes] = useState(caja.today);
-  const hoy = pago ? { count: Math.max(caja.today.count, antes.count + 1), cents: Math.max(caja.today.cents, antes.cents + cents) } : antes;
+  const cayo = useCayo(pago);
+  const hoy = cayo ? { count: Math.max(caja.today.count, antes.count + 1), cents: Math.max(caja.today.cents, antes.cents + cents) } : antes;
 
+  const titulo = useId();
   const ventana = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ventana.current?.showModal();
@@ -93,9 +96,11 @@ export function CobroEnPantalla({ cobro, origen, caja, look, sinSenal, error, al
   );
   const frasco = (
     <span className="bill-jar">
-      <Jar count={hoy.count} isNew={pago} />
+      <Jar count={hoy.count} />
       {pago && <Coin className="bill-coin" />}
-      <b data-dato>{price(lang, hoy.cents)}</b>
+      <b data-dato>
+        <Rolling text={price(lang, hoy.cents)} />
+      </b>
     </span>
   );
 
@@ -104,13 +109,13 @@ export function CobroEnPantalla({ cobro, origen, caja, look, sinSenal, error, al
       {pago ? (
         <section className="paid flat" data-world={look.theme} data-accent={look.accent}>
           <BrowserTint day="#45e8b4" night="#45e8b4" />
-          <h2 className="paid-title" role="status">
+          <h2 id={titulo} className="paid-title">
             <PaidSign /> {t(estado)}
           </h2>
           {monto}
           {stand(frasco)}
           <div className="scene-action">
-            <button type="button" className="boton paid-go" autoFocus onClick={alSeguir}>
+            <button type="button" className="boton paid-go" autoFocus aria-describedby={titulo} onClick={alSeguir}>
               {t("cobros.siguiente")}
             </button>
           </div>
@@ -140,10 +145,14 @@ export function CobroEnPantalla({ cobro, origen, caja, look, sinSenal, error, al
             <span className="scene-bar-event" data-dato>
               {caja.stand.name}
             </span>
-            {!pagando && !sinSenal && (
-              <button type="button" className="scene-bar-aside round-button" aria-label={t("cobros.qr.anular")} onClick={alAnular}>
-                <Icon name="close" />
-              </button>
+            {sinSenal ? (
+              <Icon className="scene-bar-aside" name="noSignal" />
+            ) : (
+              !pagando && (
+                <button type="button" className="scene-bar-aside round-button" aria-label={t("cobros.qr.anular")} onClick={alAnular}>
+                  <Icon name="close" />
+                </button>
+              )
             )}
           </div>
           {monto}
@@ -154,7 +163,6 @@ export function CobroEnPantalla({ cobro, origen, caja, look, sinSenal, error, al
             {pagando ? <Coin className="bill-spin" /> : <div className="bill-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: qr }} />}
           </Dial>
           <p className="bill-status" role="status">
-            {sinSenal && <Icon name="noSignal" />}
             {t(estado)}
           </p>
           {quedan !== null && !soloSalir && <p className="bill-left">{t("cobros.qr.vence", { n: quedan })}</p>}
@@ -167,6 +175,18 @@ export function CobroEnPantalla({ cobro, origen, caja, look, sinSenal, error, al
       )}
     </dialog>
   );
+}
+
+/** Si la moneda ya cayó (cobro.css). Sin movimiento, cae en el acto. */
+const FALLS_MS = 600;
+function useCayo(pago: boolean): boolean {
+  const [cayo, setCayo] = useState(false);
+  useEffect(() => {
+    if (!pago) return;
+    const timer = setTimeout(() => setCayo(true), isStill() ? 0 : FALLS_MS);
+    return () => clearTimeout(timer);
+  }, [pago]);
+  return cayo;
 }
 
 function useTarda(pagando: boolean): boolean {

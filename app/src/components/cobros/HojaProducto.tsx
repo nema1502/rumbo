@@ -39,18 +39,23 @@ export function HojaProducto({ producto, error, alGuardar, alSacar, alCerrar }: 
     else campo.current?.focus();
   }, [producto.name]);
 
+  /** Con close() el foco vuelve a lo que se había tocado. */
+  function cerrar() {
+    hoja.current?.close();
+    alCerrar();
+  }
   async function hacer(que: () => Promise<boolean>) {
     if (guardando) return;
     setGuardando(true);
-    if (await que()) alCerrar();
+    if (await que()) cerrar();
     else setGuardando(false);
   }
   const guardar = () => lista && void hacer(() => alGuardar({ ...(producto.id ? { id: producto.id } : {}), name: nombre, cents, tone: producto.tone }));
 
   return (
-    <dialog ref={hoja} className="till-sheet" tabIndex={-1} data-light="day" aria-label={t(producto.id ? "cobros.mesa.cambiarUna" : "cobros.producto.pegar", { nombre })} onCancel={alCerrar} onClick={(e) => e.target === hoja.current && alCerrar()}>
+    <dialog ref={hoja} className="till-sheet" tabIndex={-1} data-light="day" aria-label={t(producto.id ? "cobros.mesa.cambiarUna" : "cobros.producto.pegar", { nombre })} onCancel={cerrar} onClick={(e) => e.target === hoja.current && cerrar()}>
       <div className="till-sheet-inside">
-        <button type="button" className="round-button till-close" aria-label={t("cobros.producto.cerrar")} onClick={alCerrar}>
+        <button type="button" className="round-button till-close" aria-label={t("cobros.producto.cerrar")} onClick={cerrar}>
           <Icon name="close" />
         </button>
         <div className="new-good">

@@ -22,9 +22,14 @@ export function HojaVentas({ codigo, caja, look, alCerrar }: { codigo: string; c
   const ventana = useRef<HTMLDialogElement>(null);
   const { event, stand, today, all, sales, accountUrl } = caja;
   useEffect(() => ventana.current?.showModal(), []);
+  /** Con close() el foco vuelve al frasco. */
+  function cerrar() {
+    ventana.current?.close();
+    alCerrar();
+  }
 
   return (
-    <dialog ref={ventana} className="sales" aria-label={t("cobros.vendido.titulo")} onCancel={alCerrar}>
+    <dialog ref={ventana} className="sales" aria-label={t("cobros.vendido.titulo")} onCancel={cerrar}>
       <Scene
         tone="dusk"
         look={look}
@@ -49,7 +54,7 @@ export function HojaVentas({ codigo, caja, look, alCerrar }: { codigo: string; c
           <span className="scene-bar-event" data-dato>
             {stand.name}
           </span>
-          <button type="button" className="scene-bar-aside round-button" aria-label={t("cobros.producto.cerrar")} onClick={alCerrar}>
+          <button type="button" className="scene-bar-aside round-button" aria-label={t("cobros.producto.cerrar")} onClick={cerrar}>
             <Icon name="close" />
           </button>
         </div>
