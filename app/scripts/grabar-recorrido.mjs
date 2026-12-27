@@ -1,5 +1,5 @@
 // Graba el video del MVP andando de verdad contra la red de prueba de Stellar, en castellano y en inglés, para
-// la landing (site/assets/mvp-es.mp4 y mvp-en.mp4, con sus carteles .jpg). Nada se simula: Chrome sin interfaz
+// los README (site/assets/mvp-es.mp4 y mvp-en.mp4, con sus carteles .jpg). Nada se simula: Chrome sin interfaz
 // abre la app real en tres pestañas (el celular de quien asiste, el de quien escanea y una ventana de escritorio)
 // y las filma con el screencast del protocolo de DevTools mientras hace el recorrido entero:
 //   1. la página del evento y la inscripción gratis de una persona inventada (@example.com), hasta "Inscripción lista",

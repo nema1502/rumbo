@@ -116,7 +116,7 @@ Si algo falla, la consola del navegador dice `[pollar] ...` con lo que contestó
 
 | Pantalla | Qué hace |
 |---|---|
-| `/` | La landing: la fuente es `site/`, y `scripts/copiar-sitio.mjs` la copia a `public/` antes de `pnpm dev`, `pnpm demo` y `pnpm build`. Con `RUMBO_CHAIN=solana`, la lista de eventos |
+| `/` | La landing: la fuente es `site/`, y `scripts/copiar-sitio.mjs` la copia a `public/` antes de `pnpm dev`, `pnpm demo` y `pnpm build`. La isla con que abre y los dibujos de las demás escenas salen de los componentes de la app: si cambian, `node scripts/isla-portada.mjs` y `node scripts/viaje-portada.mjs`, y las pruebas avisan si alguno quedó viejo. Con `RUMBO_CHAIN=solana`, la lista de eventos |
 | `/numeros` | Los números públicos, también de `site/` |
 | `/eventos` | Los eventos como islas: el que sigue llena la pantalla y los demás van de a dos, cada uno con la luz de su hora. Tocar una mete la cámara en ella, hasta su página. De los eventos de muestra sale uno solo, el del idioma de quien mira; los otros, y el de `pnpm seed` si hay uno guiado, abren con su enlace |
 | `/entrar` | El ingreso, el mismo para quien asiste y para quien organiza: una isla de noche y dos botones, y cada paso te acerca a la puerta |
@@ -404,6 +404,8 @@ pnpm e2e:mcp                       # el flujo entero por el servidor MCP (HTTP y
 node scripts/inscribir-prueba.mjs [--pago] [--api http://localhost:3000]   # una inscripción, con todas sus comprobaciones
 node scripts/prueba-escaner.mjs    # el escáner en Chrome sin interfaz, con y sin red, contra pnpm demo prendida en otra terminal (dos minutos y medio)
 node scripts/smoke-contrato.mjs    # los helpers del contrato, de punta a punta
+node scripts/isla-portada.mjs [--tarjeta]   # la isla de la portada (site/), sacada del dibujo de la app; con --tarjeta, también la imagen que sale al compartir el enlace
+node scripts/viaje-portada.mjs     # lo que se ve en las demás escenas de la portada: la persona, la gente del auspicio, los faroles, las islas y el QR
 node scripts/capturas.mjs --base http://localhost:3000 --salida data/capturas   # cada pantalla en tres tamaños y dos idiomas
 node scripts/capturas-stands.mjs   # los stands, la ruta y la pantalla en vivo, sin la red de Stellar (hace falta pnpm build antes)
 pnpm informe -- --datos informes/ejemplo.json --lang es --salida informes/ejemplo-es.pdf      # el informe de ejemplo (hace falta XeLaTeX)

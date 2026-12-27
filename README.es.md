@@ -15,7 +15,7 @@ Asistir es gratis. Hecho para seguir andando si se cae el Wi-Fi del lugar.
 
 **[Probalo ya](#probalo-ya)** | [Miralo en 90 segundos](https://rumbo-eventos.vercel.app/assets/mvp-es.mp4) | [Correlo](#cómo-correrlo) | [Comprobalo](#comprobalo-vos) | [Evidencia](#evidencia-en-testnet) | [Lo nuevo de Full Orbit](#hecho-durante-full-orbit-14-al-29-de-diciembre-de-2026) | [Qué anda y qué no](#qué-anda-y-qué-no) | [Arquitectura](docs/architecture.md) | [English](README.md)
 
-<img src="docs/img/event-day-es.webp" alt="Cuatro pantallas de celular: la página del evento con inscripción gratis, la credencial con su QR, el escáner en verde que dice Entró y el escáner en amarillo que dice Ya canjeado" width="100%">
+<img src="docs/img/event-day-es.webp" alt="Cuatro pantallas de celular: la credencial con su QR, la puerta en verde que dice que entró y que cuenta para el auspicio, la mesa en amarillo que dice que el almuerzo ya se canjeó, y la página del auspicio con 24 de 40 personas contadas y 24 USDC de prueba para quien organiza" width="100%">
 
 </div>
 
@@ -281,7 +281,7 @@ Si organizás un meetup, un taller o una hackatón y querés probar Rumbo, [abr�
 
 ## Quiénes
 
-Rumbo se hace en Santa Cruz de la Sierra, Bolivia. Lo fundan [Nicolás Emir Mejía Agreda](https://github.com/nema1502), producto y contratos, y [Guido Salazar](https://github.com/GuidoSV7), desarrollo full stack. En marketing y producto está [María Aguilera](https://www.linkedin.com/in/mar%C3%ADa-aguilera-82a494381/).
+Rumbo se hace en Santa Cruz de la Sierra, Bolivia. Lo fundan [Nicolás Emir Mejía Agreda](https://github.com/nema1502), producto y contratos, y [Guido Salazar](https://github.com/GuidoSV7), desarrollo full stack. En backend está [Moisés Reyes](https://github.com/muimui69).
 
 Preguntas e ideas: abrí un issue. Para ayudar con el código, empezá por [CONTRIBUTING.md](CONTRIBUTING.md). Para avisar de una falla de seguridad en privado, mirá [SECURITY.md](SECURITY.md).
 
