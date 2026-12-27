@@ -5,8 +5,8 @@ import { base64urlToBytes, bytesToBase64url, isValidPassId } from "./qr-codec.ts
 import type { GuideState } from "./guia-muestra.ts";
 import type { LiveGate } from "./qr-live.ts";
 
-// Lista explícita: no guardar la clave del enlace, el QR impreso ni el objeto completo del servidor.
-export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" | "paid" | "checkedIn" | "benefits" | "visit" | "path"> & {
+// Lista explícita: no guardar la clave del enlace, el QR impreso ni el objeto completo del servidor (shownPass).
+export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" | "paid" | "checkedIn" | "arrival" | "benefits" | "visit" | "path"> & {
   pass: { id: string; diet?: string | null };
   person: { name: string };
   ticketType: { name: string };
@@ -14,7 +14,7 @@ export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" |
 };
 
 /** `gate`: la puerta del evento, si tiene. Llega con cada consulta porque el pozo se puede abrir con la credencial en pantalla. `visit`: si ya contó. `guide`: solo en el evento de muestra. */
-export type EstadoConsultado = CredentialStatus & Pick<CredentialView, "visit"> & { consulta?: number; gate?: LiveGate; guide?: GuideState };
+export type EstadoConsultado = CredentialStatus & Pick<CredentialView, "visit" | "arrival"> & { consulta?: number; gate?: LiveGate; guide?: GuideState };
 
 export interface Copia {
   consulta?: number;
@@ -65,8 +65,8 @@ export function combinarEstado(antes: CredentialStatus, nuevo: CredentialStatus)
 }
 
 // El mismo estado combinado que se ve en la tarjeta, nunca la respuesta completa de la API.
-export function copiaActual(copia: Copia, { benefits, checkedIn, consulta, gate }: EstadoConsultado): Copia {
-  return { ...copia, ...(gate ? { live: { ...copia.live, gate } } : {}), consulta, view: { ...copia.view, benefits, checkedIn } };
+export function copiaActual(copia: Copia, { benefits, checkedIn, consulta, gate, arrival }: EstadoConsultado): Copia {
+  return { ...copia, ...(gate ? { live: { ...copia.live, gate } } : {}), consulta, view: { ...copia.view, benefits, checkedIn, ...(arrival ? { arrival } : {}) } };
 }
 
 function combinarCopias(previa: Copia, entrante: Copia): Copia {

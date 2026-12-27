@@ -12,6 +12,7 @@ import { mundoArmar } from "./mundo-armar.ts";
 import { mundoCamino } from "./mundo-camino.ts";
 import { mundoVivo } from "./mundo-vivo.ts";
 import { panel } from "./panel.ts";
+import { pase } from "./pase.ts";
 import { pozo } from "./pozo.ts";
 import { stands } from "./stands.ts";
 import { vivo } from "./vivo.ts";
@@ -24,7 +25,7 @@ export { LANGS, DEFAULT_LANG, LANG_COOKIE, LANG_HEADER, LANG_QUERY, isLang, lang
 export type { Lang, Messages, AreaDictionary } from "./types.ts";
 
 const AREAS: readonly AreaDictionary[] = [
-  comun, cuenta, evento, escaner, panel, stands, vivo, verificacion, kit, voto, pozo, muestra, mundo, mundoArmar, mundoVivo, mundoCamino, aura,
+  comun, cuenta, evento, escaner, panel, stands, vivo, verificacion, kit, voto, pozo, muestra, mundo, mundoArmar, mundoVivo, mundoCamino, aura, pase,
 ];
 
 const allAreas = (lang: Lang): Messages => AREAS.reduce<Messages>((all, area) => ({ ...all, ...area[lang] }), {});

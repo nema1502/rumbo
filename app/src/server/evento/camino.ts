@@ -28,7 +28,7 @@ export async function passPath(event: EventRecord, route: PassRoute | null, team
     // Cuando los puestos dejan de abrir ya no se canjea nada. Las votaciones que haya las cuenta su tarjeta.
     const isOver = stationCodesExpired(event);
     const willVote = places.includes("vote") && !isOver;
-    return { look, booths: route && boothsOf(route), team: team && teamOf(team), vote: willVote ? { progress: "waiting" } : null, isOver };
+    return { look, places, booths: route && boothsOf(route), team: team && teamOf(team), vote: willVote ? { progress: "waiting" } : null, isOver };
   } catch (error) {
     console.warn(`[camino] No se pudo leer la isla del evento ${event.id}: ${describeForLog(error)}`);
     return undefined;

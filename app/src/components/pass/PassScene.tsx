@@ -1,0 +1,166 @@
+"use client";
+// La credencial, en una escena. De noche, el QR adentro de la brújula y la isla dormida. Cuando la puerta la lee, amanece: el QR cae
+// y es el puente por el que cruza la persona, y el número dice cuántas son con ella. Cada cosa que hace en el evento prende una luz
+// del aro. El QR queda siempre a un toque, porque adentro sirve en las mesas.
+//
+// Acá solo se arma. Qué luces van prendidas y cuál es el botón lo dice day.ts; el orden de la llegada, useArrival.ts; y cómo se ve y
+// se mueve cada cosa, pass.css.
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { Big } from "@/components/aura/Big.tsx";
+import { BigName } from "@/components/aura/BigName.tsx";
+import { nameSize } from "@/components/aura/big-name.ts";
+import { Dial } from "@/components/aura/Dial.tsx";
+import { Person } from "@/components/aura/Person.tsx";
+import { Scene } from "@/components/aura/Scene.tsx";
+import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { useEstadoCredencial } from "@/components/evento/CredencialAlDia.tsx";
+import { useQr } from "@/components/evento/QrRotante.tsx";
+import { pathOf, type PassPathData } from "@/components/world/path/stops.ts";
+import { usePassDay } from "@/components/world/path/usePassDay.ts";
+import { useT } from "@/i18n/client.tsx";
+import type { DatosCredencial } from "@/lib/credencial-local.ts";
+import { isStaffKind, kindLabelKey } from "@/lib/credential-kinds.ts";
+import { lightCookie } from "@/lib/luz-credencial.ts";
+import type { LiveGrant } from "@/lib/qr-live.ts";
+import { FlatMap } from "@/world/FlatMap.tsx";
+import { defaultLook } from "@/world/templates.ts";
+import { doorLight, glowOf, guideLights, justEntered, pathLights, stepToDo } from "./day.ts";
+import { FlipButton } from "./FlipButton.tsx";
+import { PassAction } from "./PassAction.tsx";
+import { PassFinale } from "./PassFinale.tsx";
+import { PassPlate } from "./PassPlate.tsx";
+import "./pass.css";
+import "./pass-wide.css";
+import { SponsorCoin } from "./SponsorCoin.tsx";
+import { StepsList } from "./StepsList.tsx";
+import { useArrival } from "./useArrival.ts";
+import { useFinale } from "./useFinale.ts";
+import { useLights } from "./useLights.ts";
+import { useCloseFollow, useLentPass, useSampleTour } from "./useSampleTour.ts";
+
+/** Si no se pudo leer la isla del evento, la credencial sale igual, con una isla sin nada más que su puerta. */
+const NO_PATH: PassPathData = { look: defaultLook(null), places: [], booths: null, team: null, vote: null, isOver: false };
+/** El lugar que tiene el nombre en una pantalla ancha, al lado de la brújula (pass-wide.css). */
+const WIDE_ROOM = { width: 570, height: 270, most: 136 };
+
+export interface PassEvent {
+  id: string;
+  name: string;
+  /** La zona horaria: la hora en que entró se dice como en el evento. */
+  timezone: string;
+}
+
+interface PassSceneProps {
+  view: DatosCredencial;
+  event: PassEvent;
+  grant: LiveGrant;
+  /** La clave del enlace. La copia guardada en el celular no la tiene. */
+  accessKey?: string;
+  /** Este navegador la dejó de noche, aunque la puerta ya la haya leído: amanece al abrirla. */
+  opensAtNight?: boolean;
+}
+
+export function PassScene({ view, event, grant, accessKey = "", opensAtNight = false }: PassSceneProps) {
+  const t = useT();
+  const { name } = view.person;
+  const { id: passId } = view.pass;
+  const scene = useRef<HTMLDivElement>(null);
+  const dial = useRef<HTMLDivElement>(null);
+  const fountain = useRef<HTMLElement>(null);
+  const { checkedIn, arrival, visit } = useEstadoCredencial();
+  const openedWithVisit = useRef(visit !== undefined && !opensAtNight);
+  const { restaban } = useQr();
+  const { look, places = [] } = view.path ?? NO_PATH;
+  const day = usePassDay(view.path ?? NO_PATH);
+  const path = useMemo(() => pathOf(day), [day]);
+  const tour = useSampleTour(passId);
+  useLentPass(tour !== null, { eventId: event.id, name, grant, accessKey });
+  useCloseFollow(tour !== null && !tour.isOver, scene);
+
+  const { phase, isUp, hasLanded, flip } = useArrival({
+    checkedIn,
+    opensAtNight,
+    dial,
+    // En un evento de verdad, adentro, el QR se muestra en cada mesa: queda levantado.
+    restsUp: tour === null && !day.isOver,
+    crosses: () => tour !== null || justEntered(arrival?.at, Date.now()),
+  });
+  const { lights, rising } = useLights(tour ? guideLights(tour.steps) : view.path ? pathLights(path) : doorLight(checkedIn), hasLanded);
+  const finale = useFinale(Boolean(tour?.isOver) && phase === "inside" && rising === null);
+  const isGlowing = finale.isOpen && !isUp;
+
+  // Con qué luz queda, para la próxima vez que se abra. La copia guardada no tiene esa página.
+  useEffect(() => {
+    if (accessKey && (phase === "night" || phase === "inside")) document.cookie = lightCookie(passId, phase === "inside");
+  }, [accessKey, passId, phase]);
+
+  const isNight = phase === "night";
+  /** Mientras llega no hay nada que tocar: el botón de lo que sigue aparece cuando ya pisó. */
+  const isArriving = checkedIn && !hasLanded;
+  /** El lector de pantalla cuenta la llegada cuando pasa, y no al volver a abrir. */
+  const isNews = hasLanded && phase !== "inside";
+  const { inside = 0, waiting = 0, place = null } = arrival ?? {};
+  /** Quienes ya estaban, sin contarla. */
+  const others = place === null ? inside : place - 1;
+  const lead = t(place === 1 ? "pase.primera" : "pase.somos");
+  const role = isStaffKind(view.kind) ? t(kindLabelKey(view.kind)) : undefined;
+  const isAtDoor = tour === null && isNight && !day.isOver;
+  /** El auspicio está contando su visita: mientras tanto, la fuente late. */
+  const isCounting = hasLanded && tour?.steps.some(({ status }) => status === "counting");
+
+  const step = tour && stepToDo(tour.steps);
+  const ballotId = tour === null && path.next === "vote" ? day.vote?.ballotId : undefined;
+  // En un evento de verdad, mirando la isla, lo que queda por hacer es mostrarla.
+  const canShare = tour === null && accessKey !== "" && !isUp && hasLanded;
+  const hasAction = !isArriving && !isGlowing && (step || ballotId || canShare);
+
+  return (
+    <div ref={scene} id="guia" className="pass" data-phase={phase} data-landed={hasLanded || undefined} data-qr={isUp ? "up" : "down"} data-glowing={isGlowing || undefined}>
+      <Scene
+        tone={isNight ? "night" : "dawn"}
+        look={look}
+        label={t("evento.credencial.titulo")}
+        isle={
+          <>
+            <FlatMap look={look} places={places} inside={others} waiting={waiting} open={!isNight} />
+            <i ref={fountain} className="pass-fountain" data-busy={isCounting || undefined} />
+          </>
+        }
+        action={hasAction && <PassAction step={step} ballotId={ballotId} onReport={tour?.seeReport} onShare={canShare ? finale.open : undefined} />}
+      >
+        <SceneBar event={event.name} aside={isNight && others > 0 && t("pase.adentro", { n: others })} />
+        <div ref={dial} className="pass-dial">
+          <Dial lights={lights} needle="renew" secondsLeft={restaban ?? undefined} />
+        </div>
+        <div className="pass-who" style={{ "--wide-name": `${nameSize(name, WIDE_ROOM)}px` } as CSSProperties}>
+          <BigName height={104} most={66}>
+            {name}
+          </BigName>
+          {isAtDoor && <p className="pass-line">{t("pase.puerta")}</p>}
+          {hasLanded && place !== null && (
+            <p className="pass-line">
+              {lead} <b data-dato>{place}</b>
+            </p>
+          )}
+        </div>
+        <PassPlate />
+        {role && <p className="pass-role">{role}</p>}
+        {place !== null && !isUp && <Big className="pass-count" value={hasLanded ? place : others} lead={hasLanded ? lead : t("pase.yaHay")} />}
+        <div className="pass-me">
+          <i className="pass-burst" />
+          <Person seed={name} pose={phase === "crossing" && hasLanded ? "wave" : "stand"} glow={glowOf(lights)} />
+          {visit && hasLanded && <SponsorCoin visit={visit} isNew={!openedWithVisit.current} fountain={fountain} />}
+        </div>
+        <p className="pass-tag" data-dato aria-hidden="true" style={{ "--letters": name.length } as CSSProperties}>
+          {name}
+        </p>
+        {isGlowing && <PassFinale view={view} event={event} day={day} look={look} places={places} others={others} role={role} isComplete={Boolean(tour?.isOver)} />}
+        {(phase === "crossing" || phase === "inside") && <FlipButton isUp={isUp} isReady={phase === "inside"} onFlip={() => (finale.close(), flip())} />}
+        {tour && <StepsList tour={tour} lights={lights} />}
+        <p className="oculto-visual" role="status">
+          {isNews && (place === null ? t("pase.aviso.adentro") : t("pase.aviso.entraste", { n: place }))}
+        </p>
+      </Scene>
+    </div>
+  );
+}

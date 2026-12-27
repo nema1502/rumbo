@@ -19,11 +19,11 @@ function LineIcon({ d, size, color, weight = 2 }: { d: string; size: number; col
 const MINI_MAST = 47;
 
 /** La bandera va plantada en el aro, ahí donde apunta la aguja: el rumbo de hoy es este evento. */
-export function Flag({ c, look, mini }: { c: Paint; look: WorldLook; mini: boolean }) {
+export function Flag({ c, look, mini, paper = false }: { c: Paint; look: WorldLook; mini: boolean; paper?: boolean }) {
   const { x, y } = FLAG.base;
   const mast = mini ? MINI_MAST : FLAG.mast;
   // El logo va sobre una tela clara: no se sabe de qué color es.
-  const [cloth, fold] = look.logoUrl ? (["cream", "creamShade"] as const) : (["accent", "accentDark"] as const);
+  const [cloth, fold] = look.logoUrl || paper ? (["cream", "creamShade"] as const) : (["accent", "accentDark"] as const);
   return (
     <g transform={`translate(${round(x)} ${round(y)}) scale(${mini ? 1.35 : 1})`}>
       <ellipse rx="6" ry="3" fill={c("shadow")} opacity=".35" />
@@ -36,7 +36,7 @@ export function Flag({ c, look, mini }: { c: Paint; look: WorldLook; mini: boole
           <image href={look.logoUrl} {...FLAG.logo} preserveAspectRatio="xMidYMid meet" />
         ) : (
           <g transform="translate(34 25)">
-            <LineIcon d={ICONS[look.emblem]} size={30} color={c("onAccent")} weight={2.3} />
+            <LineIcon d={ICONS[look.emblem]} size={30} color={c(paper ? "accentDark" : "onAccent")} weight={2.3} />
           </g>
         )}
       </g>
