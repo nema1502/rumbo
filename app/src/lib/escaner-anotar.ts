@@ -13,6 +13,9 @@ import type { QueueEntry } from "./cola.ts";
 import type { NoteRequest, NoteResult, ScanItem } from "./escaner-api.ts";
 import { fueSacado } from "./escaner-sync-estado.ts";
 
+// Lo que le suma a cada lectura una puerta de dos firmas. Vive en su archivo, y el escáner lo toma de acá junto con el resto.
+export * from "./escaner-presencia.ts";
+
 /** Lo que espera el aviso. Nadie lo espera en pantalla: solo corta un pedido colgado en un wifi sin salida. */
 export const NOTE_TIMEOUT_MS = 8_000;
 

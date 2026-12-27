@@ -72,6 +72,12 @@ export const escaner = {
     "escaner.via.printed": "Credencial impresa",
     "escaner.via.manual": "Marcada a mano",
 
+    // La puerta de un evento con un auspicio que paga por persona
+    "escaner.esperaAutorizacion": "Este celular espera autorización: {letras}. La gente entra igual.",
+    "escaner.auspicio.cuenta": "Cuenta para el auspicio",
+    "escaner.auspicio.noCuentaPersona": "Entra, pero no cuenta para el auspicio. Cuenta quien muestra la credencial abierta en su celular.",
+    "escaner.auspicio.noCuentaEscaner": "Entra, pero este celular no cuenta para el auspicio.",
+
     // El respaldo manual de la puerta
     "escaner.puerta.abrir": "Buscar o agregar a alguien",
     "escaner.puerta.volver": "Volver a la cámara",
@@ -173,6 +179,12 @@ export const escaner = {
     "escaner.motivo.expired": "This QR code has expired. Ask them to open their pass again: a screenshot does not work.",
     "escaner.via.printed": "Printed pass",
     "escaner.via.manual": "Marked by hand",
+
+    // The gate of an event with a sponsor that pays per person
+    "escaner.esperaAutorizacion": "This phone is waiting for approval: {letras}. People still get in.",
+    "escaner.auspicio.cuenta": "Counts for the sponsor",
+    "escaner.auspicio.noCuentaPersona": "They get in, but do not count for the sponsor. To count, people show the pass open on their own phone.",
+    "escaner.auspicio.noCuentaEscaner": "They get in, but this phone does not count for the sponsor.",
 
     // The manual backup at the gate
     "escaner.puerta.abrir": "Find or add someone",

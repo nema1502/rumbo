@@ -6,6 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CredentialStatus } from "@/components/credencial/al-dia.ts";
 import { combinarEstado, type EstadoConsultado } from "@/lib/credencial-local.ts";
+import type { LiveGate } from "@/lib/qr-live.ts";
 import { Chip, type EstadoChip } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { BenefitState } from "@/server/evento/credencial.ts";
@@ -49,9 +50,10 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
       const consulta = performance.timeOrigin + performance.now();
       const res = await fetch(`/api/pase/${encodeURIComponent(passId)}?k=${encodeURIComponent(accessKey)}&fuente=base`, { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json()) as CredentialStatus;
+      const data = (await res.json()) as CredentialStatus & { live?: { gate?: LiveGate } };
       if (Array.isArray(data.benefits)) {
-        setEstado((antes) => ({ ...combinarEstado(antes, data), consulta }));
+        const gate = data.live?.gate;
+        setEstado((antes) => ({ ...combinarEstado(antes, data), consulta, ...(gate ? { gate } : {}) }));
       }
     } catch {
       /* sin conexión: queda lo último, y se reintenta en el próximo ciclo */

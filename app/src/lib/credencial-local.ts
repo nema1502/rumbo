@@ -2,6 +2,7 @@ import { mergeCredentialStatus, type CredentialStatus } from "../components/cred
 import type { Lang } from "../i18n/types.ts";
 import type { CredentialView } from "../server/evento/credencial.ts";
 import { base64urlToBytes, bytesToBase64url, isValidPassId } from "./qr-codec.ts";
+import type { LiveGate } from "./qr-live.ts";
 
 // Lista explícita: no guardar la clave del enlace, el QR impreso ni el objeto completo del servidor.
 export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" | "paid" | "checkedIn" | "benefits"> & {
@@ -11,7 +12,8 @@ export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" |
   team?: string | null;
 };
 
-export type EstadoConsultado = CredentialStatus & { consulta?: number };
+/** `gate`: la puerta del evento, si tiene. Llega con cada consulta porque el pozo se puede abrir con la credencial en pantalla. */
+export type EstadoConsultado = CredentialStatus & { consulta?: number; gate?: LiveGate };
 
 export interface Copia {
   consulta?: number;
@@ -62,8 +64,8 @@ export function combinarEstado(antes: CredentialStatus, nuevo: CredentialStatus)
 }
 
 // El mismo estado combinado que se ve en la tarjeta, nunca la respuesta completa de la API.
-export function copiaActual(copia: Copia, { benefits, checkedIn, consulta }: EstadoConsultado): Copia {
-  return { ...copia, consulta, view: { ...copia.view, benefits, checkedIn } };
+export function copiaActual(copia: Copia, { benefits, checkedIn, consulta, gate }: EstadoConsultado): Copia {
+  return { ...copia, ...(gate ? { live: { ...copia.live, gate } } : {}), consulta, view: { ...copia.view, benefits, checkedIn } };
 }
 
 function combinarCopias(previa: Copia, entrante: Copia): Copia {

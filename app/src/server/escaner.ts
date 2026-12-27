@@ -7,17 +7,21 @@
 // sincronización de la cola: cada entrada y cada canje al contrato, firmados por la cuenta de
 // puerta, con su espejo en la base. Lo usan las rutas de /api/scan.
 import { randomUUID } from "node:crypto";
+import type { ScanProof } from "../lib/presencia-lectura.ts";
 import type { NoteResult, NoteStatus, ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
 import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, accountTag, manualScannerId, revocationTag } from "../lib/escaner-api.ts";
 import { earliestIso, isRealIsoDate } from "../lib/fecha-iso.ts";
-import { isValidPassId } from "../lib/qr-codec.ts";
+import { isValidPassId, parseQrPayload, type SignedPresence } from "../lib/qr-codec.ts";
 import { verifyQrSignature } from "../lib/qr-verify.ts";
 import { BUSY, LeaseLost, tryExclusive } from "./compartido.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { describeForLog } from "./log.ts";
 import { resolveStationCode, type StationAccess } from "./panel.ts";
-import { scanGate } from "./presencia/puerta.ts";
+import { noteReading } from "./presencia/contar.ts";
+import { presenceChain } from "./presencia/contrato.ts";
+import { registerScanner, scanGate } from "./presencia/puerta.ts";
+import { gateOfPass } from "./presencia/tablas.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import { issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
 import { normalizeStationCode, stationCodesExpired } from "../lib/station-code.ts";
@@ -222,10 +226,19 @@ export interface ScanChain {
   outcome(hash: string): Promise<TxOutcome>;
 }
 
-/** La red de prueba de verdad, con la cuenta de puerta. */
+/**
+ * La red de prueba de verdad, con la cuenta de puerta. Si el contrato de la credencial obedece a una puerta de dos
+ * firmas, la entrada y el canje pasan por ella: con los mismos errores, y sin que nadie más lo note.
+ */
 export const networkChain: ScanChain = {
-  checkIn: (contractId, account, hooks) => rumboPass.checkIn(contractId, account, hooks),
-  redeem: (contractId, account, benefit, hooks) => rumboPass.redeem(contractId, account, benefit, hooks),
+  async checkIn(contractId, account, hooks) {
+    const gate = await gateOfPass(contractId);
+    return gate ? presenceChain().gate.admit(gate, contractId, account, hooks) : rumboPass.checkIn(contractId, account, hooks);
+  },
+  async redeem(contractId, account, benefit, hooks) {
+    const gate = await gateOfPass(contractId);
+    return gate ? presenceChain().gate.redeem(gate, contractId, account, benefit, hooks) : rumboPass.redeem(contractId, account, benefit, hooks);
+  },
   outcome: (hash) => transactionOutcome(hash),
 };
 
@@ -328,7 +341,7 @@ async function syncItem(repo: Repo, event: EventRecord, station: ScanStation, it
     // Primero la lectura misma, antes de mirar nada del pase: el QR que leyó el escáner tiene que ser auténtico y
     // de ese pase (o la entrada venir marcada a mano en la puerta). Así la respuesta no cuenta qué ids de pase
     // existen, y con un código de puesto no se registra nada de una credencial que nunca pasó por ahí.
-    const read = await verifiedRead(event, station, item);
+    const read = await verifiedRead(repo, event, station, item);
     if (!read) return result("rejected", null, UNVERIFIED_READ);
     // Los stands viven en la base, no en el contrato: no piden cuenta ni contrato.
     if (item.action === "visit") return await syncVisit(repo, item, station, read);
@@ -339,9 +352,11 @@ async function syncItem(repo: Repo, event: EventRecord, station: ScanStation, it
     if (item.action === "redeem" && item.benefitId && (await isRoutePrize(event.id, item.benefitId))) return await syncRoutePrize(repo, event, item, view, read);
     if (!view.pass.account) return result("rejected", null, UNKNOWN_PASS);
     if (!view.contractId) return result("rejected", null, "evento sin contrato");
-    return item.action === "checkin"
-      ? await syncCheckIn(repo, event, item, view, view.contractId, chain, read)
-      : await syncRedeem(repo, event, item, view, view.contractId, chain, read);
+    if (item.action === "redeem") return await syncRedeem(repo, event, item, view, view.contractId, chain, read);
+    const entry = await syncCheckIn(repo, event, item, view, view.contractId, chain, read);
+    // Recién con la entrada resuelta se guarda la lectura para contarla. Si hay que reintentar, vuelve con la misma firma.
+    if (read.signed && (entry.status === "synced" || entry.status === "duplicate")) await noteReading(event.id, item, read.signed);
+    return entry;
   } catch (error) {
     if (error instanceof RevokedPass) return result("rejected", null, UNKNOWN_PASS);
     // Un clientId de otro registro no se reintenta: con el mismo id el servidor no daría nunca otra cosa.
@@ -361,6 +376,8 @@ export const UNVERIFIED_READ = "lectura sin credencial verificada";
 interface VerifiedRead {
   via: ScanVia;
   scannerId: string;
+  /** Lo que firmó el celular de la persona, ya comparado con su credencial. */
+  signed?: SignedPresence;
 }
 
 /** El prefijo "manual:puerta:" del id de escáner lo pone el servidor: lo que venga del cliente se saca. */
@@ -377,14 +394,20 @@ function plainScannerId(scannerId: string): string {
  * ranking de la ruta y hasta ganar su premio. La ventana de tiempo no se exige: la cola puede subir la lectura
  * mucho después. De ahí sale cómo se leyó (el del celular o el impreso). Sin QR solo vale la entrada marcada a mano
  * en la puerta, con el código (o la sesión) de la Puerta: queda como "manual", con el id de escáner que lo dice.
+ * El QR que firma el celular no firma de qué pase es: ahí la cuenta y el contrato tienen que ser los de ese pase, o
+ * alguien entraría, canjearía o visitaría un stand con el número de otra persona.
  * Null si la lectura no se puede dar por buena.
  */
-async function verifiedRead(event: EventRecord, station: ScanStation, item: ScanItem): Promise<VerifiedRead | null> {
+async function verifiedRead(repo: Repo, event: EventRecord, station: ScanStation, item: ScanItem): Promise<VerifiedRead | null> {
   const scannerId = plainScannerId(item.scannerId);
   if (item.qr) {
-    const signed = await verifyQrSignature(item.qr, await getEventPublicKey(event.id));
-    if (!signed.ok || signed.passId !== item.passId) return null;
-    return { via: signed.via, scannerId };
+    const gate = parseQrPayload(item.qr)?.via === "signed" ? await scanGate(event.id, null) : undefined;
+    const qr = await verifyQrSignature(item.qr, await getEventPublicKey(event.id), gate);
+    if (!qr.ok || qr.passId !== item.passId) return null;
+    if (!qr.signed) return { via: qr.via, scannerId };
+    const view = await repo.getPassView(item.passId);
+    if (view?.pass.account !== qr.signed.account || view.contractId !== qr.signed.pass) return null;
+    return { via: qr.via, scannerId, signed: qr.signed };
   }
   if (item.via === "manual" && station.kind === "gate" && item.action === "checkin") return { via: "manual", scannerId: manualScannerId(scannerId) };
   return null;
@@ -603,7 +626,7 @@ export async function noteScanItem(repo: Repo, event: EventRecord, station: Scan
   if (item.action !== "checkin" && item.action !== "redeem") return result("rejected", ONLY_CHECKINS);
   if (!isScannedAtInRange(item.scannedAt, event)) return result("rejected", "hora de la lectura fuera de rango");
   try {
-    const read = await verifiedRead(event, station, item);
+    const read = await verifiedRead(repo, event, station, item);
     if (!read) return result("rejected", UNVERIFIED_READ);
     const view = await repo.getPassView(item.passId);
     if (!view || view.event.id !== event.id || view.pass.status === "pending") return result("rejected", UNKNOWN_PASS);
@@ -754,6 +777,17 @@ export async function openScanSession(auth: Extract<ScanAuth, { ok: true }>): Pr
   return issueScanSession({ eventId, code, scannerId });
 }
 
+/**
+ * En la puerta de un evento de dos firmas: anota la llave que manda el celular, para que quien organiza lo autorice.
+ * Devuelve si, después de contestar, hay que contar lo que se pueda.
+ */
+export async function noteScanner({ access, body, session }: Extract<ScanAuth, { ok: true }>, items: readonly ScanItem[] = []): Promise<boolean> {
+  if (access.kind !== "gate") return false;
+  const scannerId = session?.scannerId ?? (typeof body.scannerId === "string" ? clean(body.scannerId).slice(0, 64) : "");
+  await registerScanner(access.event.id, body.scannerKey, scannerId);
+  return body.scannerKey !== undefined || items.some((item) => item.proof);
+}
+
 const ACTIONS = new Set(["checkin", "redeem", "visit"]);
 
 // La forma de la fecha de cada lectura vive en src/lib/fecha-iso.ts, porque la capa de datos la vuelve a mirar.
@@ -762,11 +796,22 @@ export { isRealIsoDate };
 /** Sin NUL ni otros controles: Postgres no los guarda, y en un id o un nombre de escáner no significan nada. */
 const clean = (text: string): string => text.replace(/[\u0000-\u001f\u007f]/g, "");
 
-/** El QR del celular tiene 274 letras, o hasta 342 con su propia firma, y el impreso 112: nada más largo es un QR. */
-const QR_MAX_LENGTH = 360;
+/** El QR del celular tiene 274 letras y el impreso 112: nada más largo es un QR, salvo el que firma el celular, que llega a 342. */
+const QR_MAX_LENGTH = 320;
+const SIGNED_QR_MAX_LENGTH = 360;
+const SIGNED_QR_PARTS = 6;
+/** Una llave tiene 43 letras y una firma 86. */
+const PROOF_MAX_LENGTH = 100;
 
 /** Los ids que el contraste con la cadena usa para lo que trae del contrato ("chain:<pase>:..."): un escáner no los puede ocupar. */
 const RESERVED_CLIENT_ID = /^chain:/i;
+
+/** La firma del celular que leyó. Sin la forma esperada se ignora: esa persona entra igual, y no cuenta para el auspicio. */
+function parseProof(raw: unknown): { proof?: ScanProof } {
+  const { key, signature } = (raw ?? {}) as Record<string, unknown>;
+  const short = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= PROOF_MAX_LENGTH;
+  return short(key) && short(signature) ? { proof: { key, signature } } : {};
+}
 
 /** Los registros del pedido, con su forma comprobada. Devuelve null si alguno no tiene la forma esperada. */
 export function parseScanItems(raw: unknown): ScanItem[] | null {
@@ -784,10 +829,10 @@ export function parseScanItems(raw: unknown): ScanItem[] | null {
     const qr = typeof v.qr === "string" ? clean(v.qr).trim().toUpperCase() : "";
     if (!clientId || clientId.length > 64 || RESERVED_CLIENT_ID.test(clientId) || !ACTIONS.has(action) || !isValidPassId(passId) || !isRealIsoDate(scannedAt)) return null;
     if (benefitId !== null && benefitId.length > 64) return null;
-    if (qr.length > QR_MAX_LENGTH) return null;
+    if (qr.length > (qr.split(".").length === SIGNED_QR_PARTS ? SIGNED_QR_MAX_LENGTH : QR_MAX_LENGTH)) return null;
     // "manual" es lo único que el cliente puede decir de cómo leyó; lo demás lo decide el servidor con el QR.
     const via = v.via === "manual" ? { via: "manual" as const } : {};
-    items.push({ clientId, action: action as ScanItem["action"], passId, benefitId, scannedAt, scannerId, ...(qr ? { qr } : {}), ...via });
+    items.push({ clientId, action: action as ScanItem["action"], passId, benefitId, scannedAt, scannerId, ...(qr ? { qr } : {}), ...via, ...parseProof(v.proof) });
   }
   return items;
 }
