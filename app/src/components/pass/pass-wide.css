@@ -4,11 +4,12 @@
   .pass {
     --off: calc(var(--h) - 770px);
     --dial-x: 29vw;
-    --dial-top: 112px;
+    --dial-size: 436px;
+    --dial-top: 90px;
     --plate: 314px;
     --corner-x: calc(71vw - 142px);
     --corner-y: -128px;
-    --corner-size: 0.36;
+    --corner-size: 0.32;
     --standing: perspective(362px) translateY(0) rotateX(0deg) scale(1);
     --lying: perspective(362px) translateY(320px) rotateX(63.2deg) scale(1.48);
     --shore-x: 28vw;
@@ -18,9 +19,8 @@
   .pass .scene { --isle: 1120px; --isle-sunk: 60%; }
 
   .pass-dial { left: var(--dial-x); }
-  .pass-dial .dial { transform: scale(1.12); }
   .pass-rail { left: var(--dial-x); }
-  .pass-role { left: var(--dial-x); top: calc(var(--dial-top) + 366px); }
+  .pass-role { left: var(--dial-x); }
 
   .pass-who { left: 50vw; right: 4vw; top: 150px; gap: 20px; }
   /* Le gana al tamaño que BigName escribe para un celular */

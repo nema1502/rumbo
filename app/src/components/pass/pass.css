@@ -6,15 +6,22 @@
 .pass {
   --h: calc(100dvh - 30px);
   --off: calc(var(--h) - 814px);
-  /* La brújula: dónde empieza, y a dónde va cuando el QR baja: a la esquina, en chico */
-  --dial-top: 70px;
+  /* Los colores de la isla que se usan acá (world/flat/palette.ts) */
+  --wood: #c98e5c;
+  --cream: #fbf6ec;
+  --gold: #f5c451;
+  --gold-dark: #d49a25;
+  /* La brújula: cuánto mide, dónde empieza, y a dónde va cuando el QR baja: a la esquina, en chico */
+  --dial-size: 410px;
+  --dial-top: 66px;
   --corner-x: calc(50vw - 64px);
-  --corner-y: -145px;
-  --corner-size: 0.246;
-  /* La tarjeta, levantada y acostada. Es el mismo dibujo que se inclina: por eso las dos llevan las mismas funciones. */
-  --plate: 280px;
-  --standing: perspective(295px) translateY(0) rotateX(0deg) scale(1);
-  --lying: perspective(295px) translateY(440px) rotateX(66deg) scale(1.34);
+  --corner-y: -151px;
+  --corner-size: 0.234;
+  /* La tarjeta: con su margen blanco, el QR queda del mismo tamaño que siempre tuvo (4,7 px por cuadradito) */
+  --plate: 294px;
+  /* Levantada y acostada. Es el mismo dibujo que se inclina: por eso las dos llevan las mismas funciones. */
+  --standing: perspective(277px) translateY(0) rotateX(0deg) scale(1);
+  --lying: perspective(277px) translateY(427px) rotateX(61deg) scale(1.28);
   /* Algo pesado que se suelta: cada vez más rápido, golpea y rebota apenas */
   --c-cae: linear(0, 0.012 10%, 0.06 24%, 0.16 38%, 0.33 52%, 0.57 66%, 0.86 80%, 1 87%, 0.975 91%, 1 95.5%, 0.994 98%, 1);
 }
@@ -22,23 +29,23 @@
 
 /* ---------- La brújula y la tarjeta del QR ---------- */
 
-.pass-dial { position: absolute; z-index: 1; left: 50%; top: var(--dial-top); width: 390px; height: 390px; margin-left: -195px; }
-.pass .dial { --dial-face: #15294a; margin: 0; }
+.pass-dial { position: absolute; z-index: 1; left: 50%; top: var(--dial-top); width: var(--dial-size); height: var(--dial-size); margin-left: calc(var(--dial-size) / -2); }
+.pass .dial { --dial: var(--dial-size); --dial-face: #15294a; margin: 0; }
 
-.pass-rail { position: absolute; z-index: 1; left: 50%; top: calc(var(--dial-top) + 195px - var(--plate) / 2); width: var(--plate); margin-left: calc(var(--plate) / -2); }
-.pass-plate { position: relative; width: var(--plate); height: var(--plate); border-radius: 22px; background: var(--fondo-qr); transform: var(--standing); transform-origin: 50% 100%; }
+.pass-rail { position: absolute; z-index: 1; left: 50%; top: calc(var(--dial-top) + (var(--dial-size) - var(--plate)) / 2); width: var(--plate); margin-left: calc(var(--plate) / -2); }
+.pass-plate { position: relative; width: var(--plate); height: var(--plate); padding: 10px; border-radius: 22px; background: var(--fondo-qr); transform: var(--standing); transform-origin: 50% 100%; }
 /* De puente lleva sus bordes de madera, y el dibujo queda como un grabado */
-.pass-plate::before { content: ""; position: absolute; inset: -5px; border: 7px solid #c98e5c; border-radius: 26px; background: #fbf6ec; opacity: 0; }
+.pass-plate::before { content: ""; position: absolute; inset: -5px; border: 7px solid var(--wood); border-radius: 26px; background: var(--cream); opacity: 0; }
 .pass-qr { position: relative; }
 .pass-qr svg { display: block; width: 100%; height: auto; }
 .pass-plate-failed { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; font-weight: 600; color: var(--sobre-color); }
 
 /* ---------- Quién es, y cuántas son ---------- */
 
-.pass-who { position: absolute; left: var(--gap); right: var(--gap); top: calc(var(--dial-top) + 402px); display: grid; justify-items: start; gap: 10px; }
+.pass-who { position: absolute; left: var(--gap); right: var(--gap); top: calc(var(--dial-top) + var(--dial-size) + 12px); display: grid; justify-items: start; gap: 10px; }
 /* Quien no es asistente lleva su tipo pegado al QR: es lo primero que mira quien atiende una mesa */
 .pass-role {
-  position: absolute; z-index: 1; left: 50%; top: calc(var(--dial-top) + 341px); transform: translateX(-50%); max-width: 210px; padding: 5px 14px; border-radius: 999px; background: var(--event); color: var(--on-event);
+  position: absolute; z-index: 1; left: 50%; top: calc(var(--dial-top) + (var(--dial-size) + var(--plate)) / 2 + 6px); transform: translateX(-50%); max-width: 210px; padding: 5px 14px; border-radius: 999px; background: var(--event); color: var(--on-event);
   font: 800 1rem/1.2 var(--display); white-space: nowrap;
 }
 .pass-line { font: 700 1.35rem/1.1 var(--display); letter-spacing: -0.02em; }
@@ -53,11 +60,11 @@
 /* El golpe contra el piso: dos aros de luz que se abren desde los pies */
 .pass-burst, .pass-burst::after { position: absolute; border-radius: 50%; border: 22px solid var(--event-light); }
 .pass-burst { left: 50%; bottom: 3%; width: 520px; height: 340px; margin: 0 0 -170px -260px; opacity: 0; }
-.pass-burst::after { content: ""; inset: 70px; border: 16px solid #fff7ec; }
+.pass-burst::after { content: ""; inset: 70px; border: 16px solid var(--cream); }
 
 /* Su nombre, al pie, cuando el grande quedó tapado por el puente */
 .pass-tag {
-  position: absolute; z-index: 2; left: 50%; bottom: 98px; transform: translateX(-50%); max-width: calc(100% - 2 * var(--gap)); padding: 9px 18px; border-radius: 16px; background: #fbf6ec; color: var(--sobre-color);
+  position: absolute; z-index: 2; left: 50%; bottom: 98px; transform: translateX(-50%); max-width: calc(100% - 2 * var(--gap)); padding: 9px 18px; border-radius: 16px; background: var(--cream); color: var(--sobre-color);
   font: 800 min(1.2rem, calc((100vw - 84px) / (var(--letters) * 0.52)))/1.1 var(--display); letter-spacing: -0.02em; white-space: nowrap; visibility: hidden;
 }
 
@@ -65,13 +72,13 @@
 
 /* La fuente está en el centro del papel de la isla (world/flat/view.ts) */
 .pass-fountain { position: absolute; left: 50%; top: 53.8%; width: 13%; aspect-ratio: 1.5; margin: -4.4% 0 0 -6.5%; border-radius: 50%; }
-.pass-fountain[data-busy] { background: radial-gradient(closest-side, transparent 46%, #f5c451 50% 62%, transparent 66%, transparent 80%, #ffe3a0 84% 96%, transparent); }
+.pass-fountain[data-busy] { background: radial-gradient(closest-side, transparent 46%, var(--gold) 50% 62%, transparent 66%, transparent 80%, var(--cream) 84% 96%, transparent); }
 .pass-coin { position: absolute; left: 50%; bottom: calc(100% + 2px); display: flex; align-items: center; gap: 6px; min-height: 48px; margin-left: -23px; color: var(--sobre-color); text-decoration: none; }
 .pass-coin b {
-  flex: none; display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 4px; border-radius: 23px; background: #f5c451; box-shadow: inset 0 0 0 4px #d49a25, 0 0 0 3px #fff7ec;
+  flex: none; display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 4px; border-radius: 23px; background: var(--gold); box-shadow: inset 0 0 0 4px var(--gold-dark), 0 0 0 3px var(--cream);
   font: 800 1.15rem/1 var(--display); letter-spacing: -0.03em;
 }
-.pass-coin span { padding: 4px 9px; border-radius: 999px; background: #fff7ec; font: 700 0.8rem/1.2 var(--texto); white-space: nowrap; }
+.pass-coin span { padding: 4px 9px; border-radius: 999px; background: var(--cream); font: 700 0.8rem/1.2 var(--texto); white-space: nowrap; }
 
 /* ---------- Con el QR arriba ---------- */
 
@@ -108,10 +115,22 @@
 }
 .pass-flip:focus-visible { border-radius: 50%; }
 .pass-flip svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-[data-qr="up"] .pass-flip { left: auto; right: 14px; width: 52px; height: 52px; background: #fff7ec; }
+[data-qr="up"] .pass-flip { left: auto; right: 14px; width: 52px; height: 52px; background: var(--cream); }
 [data-qr="up"] .pass-flip svg { width: 28px; height: 28px; }
 
-/* ---------- Un celular bajo ---------- */
+/* ---------- Un celular angosto, y uno bajo ---------- */
+
+/* La brújula se sale apenas por los costados, y las luces quedan a la vista */
+@media (max-width: 379px) {
+  .pass {
+    --dial-size: 390px;
+    --corner-size: 0.246;
+    --corner-y: -141px;
+    --plate: 284px;
+    --standing: perspective(290px) translateY(0) rotateX(0deg) scale(1);
+    --lying: perspective(290px) translateY(441px) rotateX(65.4deg) scale(1.32);
+  }
+}
 
 @media (max-width: 899px) and (max-height: 799px) {
   .pass { --shore-x: calc(50vw - 50px); --shore-y: 64px; --shore-size: 0.54; }
