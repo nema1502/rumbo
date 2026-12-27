@@ -1,6 +1,6 @@
 # Evidence on testnet
 
-Everything here can be opened in the explorer, or read from the network with the Stellar CLI. To make new evidence of your own, run the commands in the [README](../README.md#run-it): each one prints its transactions.
+Everything here can be opened in the explorer, or read from the network with the Stellar CLI. To make new evidence of your own, run the commands in the [README](../README.md#how-to-run): each one prints its transactions.
 
 All of it is from the early hours of 27 December 2026 in Bolivia. The first six are from that `pnpm verify` run (04:40 UTC), the vote is from the sample vote, and the pool is the one we published:
 

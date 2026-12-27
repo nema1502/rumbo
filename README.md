@@ -12,7 +12,7 @@ For community events, on Stellar. Free to attend. It keeps working when the venu
 [![Built on Stellar](https://img.shields.io/badge/built%20on-Stellar-ffc629?style=flat-square)](https://stellar.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Try it in two minutes](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en)** | [Watch it](https://rumbo-eventos.vercel.app/assets/mvp-en.mp4) | [Run it](#run-it) | [Evidence](docs/evidence.md) | [Español](README.es.md)
+**[Try it in two minutes](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en)** | [Watch it](https://rumbo-eventos.vercel.app/assets/mvp-en.mp4) | [Run it](#how-to-run) | [Evidence](docs/evidence.md) | [Español](README.es.md)
 
 <img src="docs/img/event-day-en.webp" alt="Four phone screens: the event page with free registration, the attendee's pass with its QR code, the scanner in green saying Checked in, and the scanner in yellow saying Already redeemed" width="100%">
 
@@ -78,7 +78,7 @@ Rumbo is for **people who run free community events of about 30 to 500 people wi
 
 **What Rumbo adds is the join.** The record that lets you take the lunch once is the same one that decides if you can vote and if the sponsor pays, and anyone can count it.
 
-## Run it
+## How to run
 
 You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). No wallet, no keys, no Rust.
 
