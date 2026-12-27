@@ -14,7 +14,7 @@ and the sponsor pays for each person who came.
 
 **[Play it in a minute](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en)** | [Watch it](https://rumbo-eventos.vercel.app/assets/mvp-en.mp4) | [How to run](#how-to-run) | [Evidence](docs/evidence.md) | [For judges](docs/for-judges.md) | [Español](README.es.md)
 
-<img src="docs/img/event-day-en.webp" alt="Four phone screens: the event page with free registration, the attendee's pass with its QR code, the scanner in green saying Checked in, and the scanner in yellow saying Already redeemed" width="100%">
+<img src="docs/img/event-day-en.webp" alt="Six phone screens of the same person: the event as an island, the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Nobody knows which one is yours" width="100%">
 
 </div>
 
@@ -23,9 +23,9 @@ and the sponsor pays for each person who came.
 **[Open the sample event](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en).** No wallet, nothing to install, and all the money is test money.
 
 1. **Walk in.** You get an invented name and a pass. It is night: you are not inside yet.
-2. **Open the gate.** Now you are the volunteer. Read your own pass and it says yes. Read it again and it says no.
+2. **Open the gate.** Now you are the volunteer. Read your own pass and it says yes. Read it again and it says no. The T-shirt works the same way.
 3. **Go back to your pass.** The sun comes up, you cross the bridge, and the sponsor has just paid 1 test USDC for your visit.
-4. **Take your T-shirt, vote in secret**, and open the report that the sponsor gets: numbers, and no names.
+4. **Vote in secret**, and open the report that the sponsor gets: numbers, and no names.
 
 **[Watch a whole day in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en).** 150 made-up people arrive, eat, vote and leave. Each entry, lunch and vote was a real transaction on testnet, sent on 27 December over three hours.
 
@@ -86,7 +86,7 @@ Then check what we say. Each command runs against Stellar testnet, prints its tr
 | `pnpm door` | The same, at the door of the app. Eight attempts to cheat | 2 min 30 s |
 | `pnpm crowd` | Twenty people sign up at the same moment, and one phone reads them all | 1 min |
 | `pnpm replay` | A real workshop, again: 49 confirmed, 35 checked in, 35 USDC paid. Invented names | 5 min |
-| `pnpm day --people 12 --minutes 6` | A whole hackathon with made-up people, to watch on the wall. With no options, 150 people in three hours | 8 min |
+| `pnpm day --people 24 --minutes 6` | A whole hackathon with made-up people, to watch on the wall. With no options, 150 people in three hours | 8 min |
 
 GitHub runs all but the last one on a [clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml), whenever the demo changes and once a day.
 
@@ -130,10 +130,10 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 
 | What | When | Where |
 |---|---|---|
-| Your event is an island: build it by tapping, watch it live, and play the day again | Dec 27 | [[ISLA]] |
-| The day as scenes: the pass at night, the sunrise when you walk in, the gate, the vote and the report. And a new logo | Dec 27 | [[AURA]], [#207](https://github.com/nema1502/rumbo/pull/207) |
+| Your event is an island: build it by tapping, watch it live, and play the day again | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213) |
+| The day as scenes: the pass at night, the sunrise when you walk in, the gate, the vote and the report. And a new logo | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213), [#207](https://github.com/nema1502/rumbo/pull/207) |
 | A front page that you travel instead of reading | Dec 27 | [[PORTADA]] |
-| A whole day of a sample hackathon, with 150 made-up people | Dec 27 | [[DIA]] |
+| A whole day of a sample hackathon, with 150 made-up people | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213) |
 | The technical paper and its animations | Dec 27 | [#208](https://github.com/nema1502/rumbo/pull/208) |
 | The secret vote: circuit, contract and screens | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 | Presence signed by two phones and the pool that pays for it: two contracts, and the door of the app | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |

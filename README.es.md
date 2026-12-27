@@ -14,7 +14,7 @@ y quien auspicia paga por cada persona que fue.
 
 **[Jugalo en un minuto](https://rumbo-eventos.vercel.app/e/hackaton-de-la-comunidad?lang=es)** | [Miralo](https://rumbo-eventos.vercel.app/assets/mvp-es.mp4) | [Correlo](#correlo) | [Evidencia](docs/evidence.md) | [English](README.md)
 
-<img src="docs/img/event-day-es.webp" alt="Cuatro pantallas de celular: la página del evento con inscripción gratis, la credencial con su QR, el escáner en verde que dice Entró y el escáner en amarillo que dice Ya se canjeó" width="100%">
+<img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular de la misma persona: el evento como una isla, la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles donde nadie sabe cuál es el tuyo" width="100%">
 
 </div>
 
@@ -23,9 +23,9 @@ y quien auspicia paga por cada persona que fue.
 **[Abrí el evento de muestra](https://rumbo-eventos.vercel.app/e/hackaton-de-la-comunidad?lang=es).** Sin billetera, sin instalar nada, y toda la plata es de prueba.
 
 1. **Entrá.** Te toca un nombre inventado y una credencial. Es de noche: todavía no estás adentro.
-2. **Abrí la puerta.** Ahora atendés vos. Leé tu propia credencial y dice que sí. Leela otra vez y dice que no.
+2. **Abrí la puerta.** Ahora atendés vos. Leé tu propia credencial y dice que sí. Leela otra vez y dice que no. Con la polera pasa lo mismo.
 3. **Volvé a tu credencial.** Amanece, cruzás el puente, y quien auspicia acaba de pagar 1 USDC de prueba por tu visita.
-4. **Retirá tu polera, votá en secreto** y abrí el informe que recibe quien auspicia: números, y ningún nombre.
+4. **Votá en secreto** y abrí el informe que recibe quien auspicia: números, y ningún nombre.
 
 **[Mirá un día entero en un minuto](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=es).** 150 personas inventadas llegan, comen, votan y se van. Cada entrada, cada almuerzo y cada voto fue una transacción de verdad en la red de prueba, el 27 de diciembre, a lo largo de tres horas.
 
@@ -86,7 +86,7 @@ Después comprobá lo que decimos. Cada comando corre contra la red de prueba de
 | `pnpm door` | Lo mismo, en la puerta de la app. Ocho intentos de trampa | 2 min 30 s |
 | `pnpm crowd` | Veinte personas se inscriben en el mismo momento, y un solo celular las lee a todas | 1 min |
 | `pnpm replay` | Un taller de verdad, otra vez: confirmaron 49, entraron 35, se pagan 35 USDC. Con nombres inventados | 5 min |
-| `pnpm day --people 12 --minutes 6` | Una hackatón entera con gente inventada, para mirar en la pared. Sin opciones, 150 personas en tres horas | 8 min |
+| `pnpm day --people 24 --minutes 6` | Una hackatón entera con gente inventada, para mirar en la pared. Sin opciones, 150 personas en tres horas | 8 min |
 
 GitHub corre todos menos el último en una [máquina limpia de Linux, de macOS y de Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml), cada vez que cambia la demo y una vez por día.
 
@@ -130,10 +130,10 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 
 | Qué | Cuándo | Dónde |
 |---|---|---|
-| Tu evento es una isla: se arma tocando, se mira en vivo y el día se repite | 27 dic | [[ISLA]] |
-| El día en escenas: la credencial de noche, el amanecer cuando entrás, la puerta, el voto y el informe. Y un logo nuevo | 27 dic | [[AURA]], [#207](https://github.com/nema1502/rumbo/pull/207) |
+| Tu evento es una isla: se arma tocando, se mira en vivo y el día se repite | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213) |
+| El día en escenas: la credencial de noche, el amanecer cuando entrás, la puerta, el voto y el informe. Y un logo nuevo | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213), [#207](https://github.com/nema1502/rumbo/pull/207) |
 | Una portada que se recorre en vez de leerse | 27 dic | [[PORTADA]] |
-| Un día entero de una hackatón de muestra, con 150 personas inventadas | 27 dic | [[DIA]] |
+| Un día entero de una hackatón de muestra, con 150 personas inventadas | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213) |
 | El documento técnico y sus animaciones | 27 dic | [#208](https://github.com/nema1502/rumbo/pull/208) |
 | La votación secreta: el circuito, el contrato y las pantallas | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 | La presencia firmada por dos celulares y el pozo que paga por ella: dos contratos, y la puerta de la app | 27 dic | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
