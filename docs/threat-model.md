@@ -58,4 +58,4 @@ Nobody is paged. Today a person has to look at the panel.
 4. **Panel keys stored as hashes** ([#129](https://github.com/nema1502/rumbo/issues/129)), and the rest of the [security review of 23 December](https://github.com/nema1502/rumbo/issues/142).
 5. **An external audit** before any real money.
 
-None of these is built. Until 1 and 2 are, read a Rumbo attendance count as *the organizer's word, recorded once and impossible to edit quietly*.
+The app does not use any of these yet. For the first one, the contract is written and runs on testnet: [`rumbo-gate`](../contracts/rumbo-gate/README.md). Until 1 and 2 are in the app, read a Rumbo attendance count as *the organizer's word, recorded once and impossible to edit quietly*.

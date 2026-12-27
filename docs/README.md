@@ -6,6 +6,7 @@
 | [Guide for organizers](guia/organize.md), [guía para quien organiza](guia/organizar.md) | How to run your event, step by step / Cómo llevar tu evento, paso a paso | en, es |
 | [The app](../app/README.md) | Setup, variables, tests, production and the MCP server / Arranque, variables, pruebas, producción y el servidor MCP | es |
 | [The contract](../contracts/rumbo-pass/README.md) | Functions, errors, what the network enforces and the testnet deployment / Funciones, errores, qué garantiza la red y el despliegue de prueba | es |
+| [The gate](../contracts/rumbo-gate/README.md) and [the pool](../contracts/rumbo-pool/README.md) / La puerta y el pozo | Two contracts that pay an event for each person two phones signed for, not in the app yet / Dos contratos que pagan por cada persona que firmaron dos celulares, todavía fuera de la app | en |
 | [Stack](stack.md) | The pieces and why each one, on Stellar / Las piezas y por qué cada una, sobre Stellar | es |
 | [Rumbo on Solana](solana.md) | How the Solana edition works, and its limits / Cómo anda la edición de Solana y sus límites | es |
 | [Brand](marca.md) | Colors, measured contrast, type and tone / Colores, contrastes medidos, tipografía y tono | es |
