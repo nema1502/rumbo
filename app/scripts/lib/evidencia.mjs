@@ -1,11 +1,12 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { patiently } from "./patience.mjs";
 
 // Solo las columnas necesarias. No abrimos el repo de SQLite: migra al abrir.
 async function snapshot(all, slug) {
   const [event] = await all("SELECT id, contract_id FROM events WHERE slug = ?", [slug]);
-  if (!event) throw new Error("evento");
+  if (!event) throw new Error(`no hay un evento en /e/${slug}`);
   const rows = (sql) => all(sql, [event.id]);
   const types = await rows("SELECT id, contract_id FROM ticket_types WHERE event_id = ? ORDER BY id");
   const history = await rows("SELECT contract_id FROM event_contracts WHERE event_id = ? ORDER BY contract_id");
@@ -39,14 +40,18 @@ async function readSource({ file, db, slug }) {
 }
 
 async function receipt(transaction, kind, hash) {
-  if (!/^[a-f0-9]{64}$/i.test(hash)) throw new Error("hash");
+  if (!/^[a-f0-9]{64}$/i.test(hash)) throw new Error(`"${hash}" no es una transacción de Stellar`);
   const tx = await transaction(hash);
-  if (tx.hash !== hash || !Number.isSafeInteger(tx.ledger) || tx.ledger <= 0 || typeof tx.successful !== "boolean") throw new Error("Horizon");
+  if (tx.hash !== hash || !Number.isSafeInteger(tx.ledger) || tx.ledger <= 0 || typeof tx.successful !== "boolean") throw new Error(`Horizon contestó otra cosa por la transacción ${hash}`);
   return { kind, hash, ledger: tx.ledger, result: tx.successful ? "success" : "failed", createdAt: tx.created_at };
 }
 
-export async function exportEvidence(options) {
-  const { output, chain, transaction } = options;
+export async function exportEvidence({ note = () => {}, ...options }) {
+  const { output } = options;
+  // Son cientos de pedidos seguidos a la red de prueba: que uno conteste mal no tira todo lo leído.
+  const insist = (what, work) => (...args) => patiently(what, () => work(...args), { tries: 5, note });
+  const transaction = insist("Horizon", options.transaction);
+  const chain = Object.fromEntries(["info", "attendees", "status"].map((name) => [name, insist("Stellar", options.chain[name])]));
   const { event, types, history, passes, transactions, totals } = await readSource(options);
   const byType = new Map(types.map(t => [t.id, t.contract_id ?? event.contract_id]));
   const ids = new Set([event.contract_id, ...byType.values(), ...history.map(row => row.contract_id)].filter(Boolean));
@@ -58,12 +63,12 @@ export async function exportEvidence(options) {
   for (const pass of passes) {
     const [target, account] = pass.issue_target ? JSON.parse(pass.issue_target) : [];
     const id = target ?? byType.get(pass.ticket_type_id);
-    if (!id) throw new Error("contrato");
+    if (!id) throw new Error("hay una credencial sin contrato: terminá de publicar el evento");
     ids.add(id);
     if (!groups.has(id)) groups.set(id, []);
     groups.get(id).push({ account: pass.account ?? account ?? null, hashes: byPass.get(pass.id) });
   }
-  if (!ids.size) throw new Error("contrato");
+  if (!ids.size) throw new Error("el evento todavía no tiene contratos");
   const contracts = [];
   for (const contractId of ids) {
     const info = await chain.info(contractId);

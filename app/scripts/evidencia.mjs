@@ -1,8 +1,12 @@
+// Guarda la evidencia de un evento antes de que la red de prueba se reinicie: lo que dicen sus contratos y cada transacción, sin
+// nombres ni correos. Solo lee. MANUAL.md, "Guardar la evidencia de un evento".
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { describeForLog } from "../src/server/log.ts";
 import { APP_DIR, ENV_PATH } from "./lib/env.mjs";
 import { exportEvidence } from "./lib/evidencia.mjs";
+import { final } from "./lib/patience.mjs";
 
 const usage = `node scripts/evidencia.mjs --evento <slug> --salida <carpeta>
 Guarda evidencia de Stellar testnet en evidencia.json, sin sobrescribir.
@@ -35,15 +39,17 @@ async function run() {
   const { rumboPass } = await import("../src/server/stellar.ts");
   assertTestnet();
   const engine = dataEngine();
-  if (solanaEnabled() || engine === "pglite") throw new Error();
+  if (solanaEnabled() || engine === "pglite") throw new Error("solo se exporta de Stellar, y de una base SQLite o Postgres");
   const transaction = async (hash) => {
     const response = await fetch(`${horizonUrl()}/transactions/${hash}`, { signal: AbortSignal.timeout(30000) });
-    if (!response.ok) throw new Error();
+    // La que ya no está no aparece por insistir. Lo demás sí: la red, o que pida esperar.
+    if (response.status === 404) throw final(`Horizon ya no tiene la transacción ${hash}`);
+    if (!response.ok) throw Object.assign(new Error(`Horizon contestó ${response.status}`), { wait: Number(response.headers.get("retry-after")) || 0 });
     return response.json();
   };
   try {
     const source = engine === "sqlite" ? { file: resolve(getEnv("RUMBO_DATA_DIR", "./data"), "rumbo.db") } : { db: getDb() };
-    const { issued, checkedIn, redeemed } = await exportEvidence({ ...source, slug: evento[0], output, chain: rumboPass, transaction });
+    const { issued, checkedIn, redeemed } = await exportEvidence({ ...source, slug: evento[0], output, chain: rumboPass, transaction, note: console.error });
     console.log(`Emitidas / Issued: ${issued}. Entradas / Checked in: ${checkedIn}. Canjes / Redeemed: ${redeemed}.`);
   } finally {
     await closeDb();
@@ -52,7 +58,7 @@ async function run() {
 
 try {
   await run();
-} catch {
+} catch (error) {
   process.exitCode = 1;
-  console.error("Revisá el evento, la base, Stellar testnet y la carpeta de salida. / Check the event, database, Stellar testnet and output folder.");
+  console.error(`No se guardó la evidencia / Evidence not saved: ${describeForLog(error)}`);
 }
