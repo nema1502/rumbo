@@ -41,10 +41,11 @@
 .viv-barra { height: clamp(8px, 1vh, 14px); border-radius: 999px; background: var(--linea); overflow: hidden; margin-top: clamp(4px, 1vh, 14px); }
 .viv-barra > span { display: block; height: 100%; border-radius: 999px; background: var(--verde); transition: width 0.6s ease-out; }
 .viv-cifra-amarillo .viv-barra > span { background: var(--amarillo); }
-/* Con más de tres, el número se achica con el ancho y el nombre del canje queda en una línea */
+/* Con más de tres, el número se achica con el ancho y el nombre del canje tiene dos líneas ("Almuerzo del sábado" y
+   "Almuerzo del domingo" se distinguen por el final) */
 .viv-cifras-muchas { gap: clamp(10px, 1.2vw, 24px); }
 .viv-cifras-muchas .viv-cifra { padding-inline: clamp(12px, 1.1vw, 24px); }
-.viv-cifras-muchas .viv-cifra-etiqueta { font-size: clamp(0.95rem, 2vh, 1.5rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viv-cifras-muchas .viv-cifra-etiqueta { font-size: clamp(0.95rem, 2vh, 1.5rem); line-height: 1.2; min-height: 2.4em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .viv-cifras-muchas .viv-cifra-valor { font-size: clamp(2.2rem, min(9vh, 4.2vw), 6rem); }
 .viv-cifras-muchas .viv-cifra-detalle { font-size: clamp(0.85rem, 1.8vh, 1.3rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes viv-sube { from { transform: translateY(0.12em); opacity: 0.4; } }
@@ -97,6 +98,7 @@
   .viv-cifras-muchas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .viv-cifras-muchas .viv-cifra-valor { font-size: clamp(2.4rem, 11vw, 5rem); }
   .viv-columnas { grid-template-columns: 1fr; }
+  .viv-columnas, .viv-tarjeta { min-height: auto; }
   .viv-sorteo-cifra { font-size: clamp(3.4rem, 15vw, 6rem); }
 }
 @media (max-width: 700px) {

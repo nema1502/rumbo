@@ -288,7 +288,7 @@ export function PantallaVivo({ slug, initial, acceso }: { slug: string; initial:
 
       <p className="viv-actualiza">
         {conexion === "sinConexion" ? t("vivo.sinConexion") : t("vivo.actualiza")}
-        {canjesDeMas > 0 && ` ${t("vivo.canjesDeMas", { n: canjesDeMas })}`}
+        {canjesDeMas > 0 && `. ${t("vivo.canjesDeMas", { n: canjesDeMas })}`}
       </p>
 
       {/* El enlace para el proyector, solo para quien organiza: en un diálogo, para que no quede a la vista si esta pantalla se proyecta */}
