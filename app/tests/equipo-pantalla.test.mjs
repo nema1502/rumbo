@@ -19,6 +19,7 @@ function pantalla(done, lang) {
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
     "@/components/ui.tsx": { Aviso: "Aviso", Boton: "Boton", BotonEnlace: "BotonEnlace", Campo: "Campo" },
     "@/components/evento/BotonCopiarEnlace.tsx": { BotonCopiarEnlace: "BotonCopiarEnlace" },
+    "@/components/marca/Waiting.tsx": { Waiting: "Waiting" },
     "@/i18n/client.tsx": { useT: () => makeT(lang) },
   };
   const codigo = ts.transpileModule(readFileSync(new URL("../src/components/kit/FormularioEquipo.tsx", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;

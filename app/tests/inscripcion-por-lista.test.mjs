@@ -661,7 +661,7 @@ test("el aviso que vuelve del servidor se muestra junto al botón del formulario
     const estado = formulario.indexOf("<Estado error={state.error} />");
     assert.ok(accion > 0 && estado > accion && formulario.indexOf(boton) > estado, `${archivo}: el aviso no está junto al botón, antes que él`);
     assert.equal(formulario.slice(0, accion).includes("state.error"), false, `${archivo}: queda un aviso de error entre los campos`);
-    assert.match(fuente, /<div aria-live="polite" className="cuenta-estado">\s+\{pending \? <Aviso>.*<\/Aviso> : error \? <Aviso tono="alerta">\{error\}<\/Aviso> : null\}/, archivo);
+    assert.match(fuente, /<div aria-live="polite" className="cuenta-estado">\s+\{pending \? <Waiting why=.* \/> : error \? <Aviso tono="alerta">\{error\}<\/Aviso> : null\}/, archivo);
   }
 });
 

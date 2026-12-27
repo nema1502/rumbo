@@ -11,15 +11,15 @@
   % El marco fino, adentro del borde.
   \draw[line width=0.6pt, color=tinta!16!papel, rounded corners=4mm] (10,-12) rectangle (287,-200);
   % La marca.
-  \node[anchor=west, inner sep=0] at (26,-29) {\includegraphics[height=9mm]{marca/logo-tinta.pdf}};
-  \node[anchor=west, inner sep=0, font=\rumboCifra\fontsize{19}{19}\selectfont\color{tinta}] at (37.4,-29) {Rumbo};
+  \begin{scope}[shift={(29.9,-29)}]\rumboAro{9.4}{tinta}\end{scope}
+  \node[anchor=west, inner sep=0, font=\rumboCifra\fontsize{19}{19}\selectfont\color{tinta}] at (35.1,-29) {Rumbo};
   \rumboif{ejemplo}{%
     \node[anchor=north east, fill=amarilloSuave, draw=amarillo, line width=0.6pt, rounded corners=3.2mm, inner xsep=5mm, inner ysep=3.4mm, text width=94mm, align=left] at (271,-20) {%
       {\fontsize{9.4}{12}\selectfont\bfseries\color{tinta}\V{t.ejemplo.franja}\par}\vspace{0.6mm}%
       {\fontsize{8}{11}\selectfont\color{tinta}\V{cert.ejemplo.texto}\par}};
   }{}
-  % La brújula grande, a la derecha.
-  \begin{scope}[shift={(238,-92)}]\rumboBrujula{30}{tinta!50!papel}{tinta!85!papel}{tinta}\end{scope}
+  % El logo grande, a la derecha.
+  \begin{scope}[shift={(240,-94)}]\rumboAro{66}{tinta}\end{scope}
   % Lo que se certifica.
   \node[anchor=north west, inner sep=0, text width=180mm, align=left] at (26,-50) {%
     {\fontsize{12}{15}\selectfont\bfseries\color{naranjaTexto}\V{cert.sobre}\par}\vspace{7mm}%

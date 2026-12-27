@@ -102,7 +102,7 @@ test("la lista de la copia es la de site/ y la de .gitignore, y pnpm dev y pnpm 
 test("lo que piden las dos páginas de la landing está en lo que se copia", () => {
   for (const pagina of ["index.html", "numeros.html"]) {
     const html = readFileSync(join(SITE, pagina), "utf8");
-    const pedidos = [...html.matchAll(/\s(?:src|poster|data-src|href)="\/?([\w-][\w./-]*\.[a-z0-9]+)"/g)].map((m) => m[1]);
+    const pedidos = [...html.matchAll(/\s(?:src|poster|data-src|href)="\/?([\w-][\w./-]*\.[a-z0-9]+)(?:\?v=\w+)?"/g)].map((m) => m[1]);
     assert.ok(pedidos.length > 5, pagina);
     for (const ruta of pedidos) {
       assert.ok(existsSync(join(SITE, ruta)), `${pagina}: no existe ${ruta}`);
