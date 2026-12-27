@@ -10,6 +10,7 @@ import { pollarEnabled } from "@/server/accounts.ts";
 import { listedEvents } from "@/server/evento/por-lista.ts";
 import { eventCover, eventIslands, freeEvents } from "@/server/evento/tapa.ts";
 import { createGate } from "@/server/kit/acceso.ts";
+import { withOneSample } from "@/server/presencia/muestra.ts";
 import { getRepo } from "@/server/repo.ts";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function EventsPage() {
   const [lang, t] = await Promise.all([getLang(), getT()]);
   const now = Date.now();
   const repo = getRepo();
-  const events = listedEvents(await repo.listEvents());
+  const events = await withOneSample(t, listedEvents(await repo.listEvents()));
   const shelf = shelve(events, (event) => event, now);
   const [islands, free, crowd] = await Promise.all([eventIslands(events), freeEvents(events), shelf.next ? eventCover(shelf.next) : undefined]);
   // La pista para quien desarrolla va a la consola del servidor, no a la pantalla de la gente.

@@ -34,7 +34,7 @@ export default async function AccountPage() {
   const [lang, t, { person, credentials }, events] = await Promise.all([getLang(), getT(), myCredentials(repo, organizer), myEvents(repo, organizer)]);
   const [islands, sample] = await Promise.all([
     eventIslands([...credentials, ...events].map(({ event }) => event)),
-    credentials.length === 0 && events.length === 0 ? samplePath() : "/eventos",
+    credentials.length === 0 && events.length === 0 ? samplePath(t) : "/eventos",
   ]);
   const missing = MISSING[person.kind];
   const album = { t, lang, now: Date.now(), events, islands };

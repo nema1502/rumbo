@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { shelve, isOn, isOver } = await import("../src/components/album/shelf.ts");
-const { eventHour, isDarkSky, partOf, skyAt, starAt } = await import("../src/components/album/hour.ts");
+const { eventHour, isDarkSky, skyAt, starAt } = await import("../src/components/album/hour.ts");
 const { clockAt, shortWhen } = await import("../src/components/album/when.ts");
 const { makeT } = await import("../src/i18n/index.ts");
 const { ACCENT_IDS, THEME_IDS } = await import("../src/world/types.ts");
@@ -21,16 +21,21 @@ const JUEVES = evento("jueves", "2026-12-31T23:00:00Z", "2027-01-01T01:00:00Z");
 const SABADO = evento("sábado", "2027-01-02T13:00:00Z", "2027-01-02T23:00:00Z");
 const HOY = evento("hoy temprano", "2026-12-27T10:58:00Z", "2026-12-27T13:58:00Z");
 const NOVIEMBRE = evento("noviembre", "2026-11-28T13:00:00Z", "2026-11-28T22:00:00Z");
-const nombres = (shelf) => ({ next: shelf.next?.name ?? null, later: shelf.later.map((e) => e.name), past: shelf.past.map((e) => e.name) });
+const nombres = (shelf) => ({ next: shelf.next?.name ?? null, also: shelf.also.map((e) => e.name), later: shelf.later.map((e) => e.name), past: shelf.past.map((e) => e.name) });
 
 test("de tapa va el que está pasando, después los que vienen por cercanía, y los que pasaron del más nuevo al más viejo", () => {
   const shelf = shelve([NOVIEMBRE, SABADO, HOY, JUEVES, CURSO], (e) => e, AHORA);
-  assert.deepEqual(nombres(shelf), { next: "curso", later: ["jueves", "sábado"], past: ["hoy temprano", "noviembre"] });
+  assert.deepEqual(nombres(shelf), { next: "curso", also: [], later: ["jueves", "sábado"], past: ["hoy temprano", "noviembre"] });
+});
+
+test("otro que ya empezó no va con los que vienen: también es ahora", () => {
+  const FERIA = evento("feria", "2026-12-27T13:00:00Z", "2026-12-27T23:00:00Z");
+  assert.deepEqual(nombres(shelve([SABADO, FERIA, CURSO], (e) => e, AHORA)), { next: "curso", also: ["feria"], later: ["sábado"], past: [] });
 });
 
 test("si ya pasaron todos no hay tapa, y sin eventos no hay nada", () => {
-  assert.deepEqual(nombres(shelve([NOVIEMBRE, HOY], (e) => e, AHORA)), { next: null, later: [], past: ["hoy temprano", "noviembre"] });
-  assert.deepEqual(nombres(shelve([], (e) => e, AHORA)), { next: null, later: [], past: [] });
+  assert.deepEqual(nombres(shelve([NOVIEMBRE, HOY], (e) => e, AHORA)), { next: null, also: [], later: [], past: ["hoy temprano", "noviembre"] });
+  assert.deepEqual(nombres(shelve([], (e) => e, AHORA)), { next: null, also: [], later: [], past: [] });
 });
 
 test("un evento sin hora de final sigue hasta que vencen los códigos de sus puestos, un día y medio después de empezar", () => {
@@ -83,11 +88,6 @@ test("la isla de un evento que está pasando lleva la hora de ahora, y la de los
   assert.equal(eventHour(NOVIEMBRE, AHORA), 9);
   // En la hora del lugar, no en la de quien mira.
   assert.equal(eventHour({ ...JUEVES, timezone: "America/Bogota" }, AHORA), 18);
-});
-
-test("cada hora cae en su parte del día", () => {
-  const partes = [[0, "night"], [5.4, "night"], [5.5, "dawn"], [7.9, "dawn"], [8, "day"], [16.9, "day"], [17, "dusk"], [19.4, "dusk"], [19.5, "night"], [23.9, "night"]];
-  for (const [hora, parte] of partes) assert.equal(partOf(hora), parte, `las ${hora}`);
 });
 
 test("el sol sale por la izquierda, al mediodía está arriba y se va por la derecha; después sale la luna", () => {

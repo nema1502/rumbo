@@ -11,6 +11,7 @@ import { eventHour } from "./hour.ts";
 import { IslandCover } from "./IslandCover.tsx";
 import { InstallRumbo } from "./InstallRumbo.tsx";
 import { BuildTile, IslandGrid, IslandTile } from "./IslandGrid.tsx";
+import { IslandLink } from "./IslandLink.tsx";
 import type { Shelf } from "./shelf.ts";
 import { shortWhen } from "./when.ts";
 
@@ -31,7 +32,7 @@ export interface EventsAlbumProps {
   canBuild: boolean;
 }
 
-export function EventsAlbum({ t, lang, now, shelf: { next, later, past }, islands, free, crowd, canBuild }: EventsAlbumProps) {
+export function EventsAlbum({ t, lang, now, shelf: { next, also, later, past }, islands, free, crowd, canBuild }: EventsAlbumProps) {
   const tile = (event: EventRecord, i: number) => (
     <IslandTile
       key={event.id}
@@ -45,8 +46,9 @@ export function EventsAlbum({ t, lang, now, shelf: { next, later, past }, island
     />
   );
   const rows = [
+    { title: t("album.tambien"), events: also },
     { title: t("album.despues"), events: later },
-    { title: t(later.length > 0 ? "album.antes" : "album.mas"), events: past },
+    { title: t(also.length + later.length > 0 ? "album.antes" : "album.mas"), events: past },
   ].filter(({ events }) => events.length > 0);
   return (
     <>
@@ -54,13 +56,17 @@ export function EventsAlbum({ t, lang, now, shelf: { next, later, past }, island
         <IslandCover
           title={t("inicio.titulo")}
           name={next.name}
-          href={`/e/${next.slug}`}
           when={shortWhen(t, lang, next, now)}
           island={islands.get(next.id)}
           hour={eventHour(next, now)}
           inside={crowd?.entered}
           waiting={crowd && waitingOf(crowd)}
           stamp={free.has(next.id) && <span className="free-stamp">{t("album.gratis")}</span>}
+          action={
+            <IslandLink className="boton boton-primario island-cover-link" href={`/e/${next.slug}`} prefetch>
+              {t("album.vamos")} <span className="oculto-visual">{next.name}</span>
+            </IslandLink>
+          }
         />
       ) : (
         <EmptyCover title={t("inicio.vacio")} action={canBuild && <BotonEnlace href="/admin/nuevo">{t("album.armar")}</BotonEnlace>} />

@@ -57,6 +57,7 @@ const { openEventPool } = await import("../src/server/presencia/pozo-evento.ts")
 const { nuevaEntrada } = await import("../src/lib/cola.ts");
 const { withProof } = await import("../src/lib/escaner-presencia.ts");
 const { sampleName } = await import("../src/lib/nombres-muestra.ts");
+const { makeT } = await import("../src/i18n/index.ts");
 const { currentPayload } = await import("../src/lib/qr-celular.ts");
 const { bytesToBase64url } = await import("../src/lib/qr-codec.ts");
 const { verifyQrSignature } = await import("../src/lib/qr-verify.ts");
@@ -65,7 +66,7 @@ const { hash2, randomNumber } = await import("../src/lib/voto/poseidon.ts");
 
 const SAMPLE = {
   es: {
-    name: "Hackatón de muestra",
+    name: makeT("es")("muestra.evento.titulo"),
     description: "Un evento de muestra, para probar Rumbo de los dos lados: quien llega y quien atiende.",
     organizer: "La comunidad",
     free: "Inscripción",
@@ -76,7 +77,7 @@ const SAMPLE = {
     projects: ["Quinua Labs", "Código Selva", "Los Cóndores"],
   },
   en: {
-    name: "Sample hackathon",
+    name: makeT("en")("muestra.evento.titulo"),
     description: "A sample event, to try both sides of Rumbo: the people who arrive and the people at the door.",
     organizer: "The community",
     free: "Registration",
