@@ -4,7 +4,7 @@
 // para el proyector (?pantalla=...), que muestra la pantalla y nada más: esa computadora no lleva la clave del panel. La de un
 // evento de muestra se abre sin clave.
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
 import { PantallaVivo } from "@/components/vivo/PantallaVivo.tsx";
 import "@/components/vivo/vivo.css";
@@ -38,21 +38,20 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function VivoPage({ params, searchParams }: { params: Params; searchParams: Promise<Query> }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const event = await getRepo().getEventBySlug(slug);
-  if (!event) notFound();
 
   // El proyector: con su enlace, la pantalla en modo solo lectura, sin pasar por la clave del panel.
   const screenKey = query[SCREEN_KEY_QUERY];
-  if (typeof screenKey === "string" && (await verifyScreenKey(event.id, screenKey))) {
+  if (event && typeof screenKey === "string" && (await verifyScreenKey(event.id, screenKey))) {
     return <Screen event={event} acceso={{ kind: "screen", key: screenKey.trim().toUpperCase() }} query={query} />;
   }
 
   const key = query[PANEL_KEY_QUERY];
-  if (typeof key === "string" && key) redirect(`/api/admin/${slug}/entrar?k=${encodeURIComponent(key)}&next=vivo`);
+  if (typeof key === "string" && key) redirect(`/api/admin/${encodeURIComponent(slug)}/entrar?k=${encodeURIComponent(key)}&next=vivo`);
 
-  if (!(await panelAccess(event))) {
-    if (await isSampleScreen(event.id)) return <Screen event={event} acceso={{ kind: "sample" }} query={query} />;
+  if (!event || !(await panelAccess(event))) {
+    if (event?.published && await isSampleScreen(event.id)) return <Screen event={event} acceso={{ kind: "sample" }} query={query} />;
     const t = await getT();
-    return <AccesoPanel slug={slug} eventName={event.name} t={t} error={query.error === "clave"} next="vivo" conCuenta={pollarEnabled()} />;
+    return <AccesoPanel slug={slug} eventName={event?.published ? event.name : undefined} t={t} error={query.error === "clave"} next="vivo" conCuenta={pollarEnabled()} />;
   }
   return <Screen event={event} acceso={{ kind: "organizer", screenKey: await getOrCreateScreenKey(event.id) }} query={query} />;
 }

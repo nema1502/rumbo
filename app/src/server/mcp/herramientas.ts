@@ -97,16 +97,20 @@ export class McpToolError extends Error {
   }
 }
 
-const KEY_HINT = "pass organizer_key, or open the session with it (Authorization: Bearer <key> on /api/mcp, or RUMBO_ORGANIZER_KEY for the stdio bridge)";
+function keyRequired(lang: Lang) {
+  const hint = lang === "es"
+    ? "Pasá la clave del evento en organizer_key o al abrir la sesión"
+    : "Pass the event key in organizer_key or open the session with it";
+  return new McpToolError("unauthorized", `${hint} (HTTP: Authorization: Bearer <key>; stdio: RUMBO_ORGANIZER_KEY).`);
+}
 
 /** El evento del slug, si la clave (la del argumento, o la de la sesión) abre su panel. */
 async function resolveEvent(ctx: McpContext, slug: string, key: string | undefined): Promise<{ event: EventRecord; key: string }> {
+  const given = key ?? ctx.organizerKey;
+  if (!given) throw keyRequired(ctx.lang);
   // También por una dirección que el borrador tuvo antes de cambiarla.
   const event = (await findEventBySlug(ctx.repo, slug.trim()))?.event;
-  if (!event) throw new McpToolError("not_found", `There is no event with slug "${slug}".`);
-  const given = key ?? ctx.organizerKey;
-  if (!given) throw new McpToolError("unauthorized", `This tool needs the organizer key of "${event.slug}": ${KEY_HINT}.`);
-  if (!(await verifyOrganizerKey(event.id, given))) throw new McpToolError("unauthorized", `That organizer key does not open the event "${event.slug}".`);
+  if (!event || !(await verifyOrganizerKey(event.id, given))) throw keyRequired(ctx.lang);
   return { event, key: given.trim().toUpperCase() };
 }
 
@@ -331,11 +335,12 @@ export async function publishDraft(ctx: McpContext, args: EventArgs) {
 export async function getEvent(ctx: McpContext, args: EventArgs & { lang?: Lang }) {
   const lang = args.lang ?? ctx.lang;
   const event = (await findEventBySlug(ctx.repo, args.event.trim()))?.event;
-  if (!event) throw new McpToolError("not_found", `There is no event with slug "${args.event}".`);
   const given = args.organizer_key ?? ctx.organizerKey;
-  const organizer = given ? await verifyOrganizerKey(event.id, given) : false;
-  if (args.organizer_key && !organizer) throw new McpToolError("unauthorized", `That organizer key does not open the event "${event.slug}".`);
-  if (!event.published && !organizer) throw new McpToolError("not_found", `There is no published event with slug "${event.slug}" (a draft is only visible with its organizer key).`);
+  const organizer = event && given ? await verifyOrganizerKey(event.id, given) : false;
+  if (args.organizer_key && !organizer) throw keyRequired(lang);
+  if (!event || (!event.published && !organizer)) {
+    throw new McpToolError("not_found", lang === "es" ? "Evento no encontrado." : "Event not found.");
+  }
 
   const [types, benefits] = await Promise.all([ctx.repo.listTicketTypes(event.id), ctx.repo.listBenefits(event.id)]);
   const tickets = await Promise.all(
