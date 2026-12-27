@@ -690,7 +690,14 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
   const token = typeof body.token === "string" ? body.token : "";
   if (token) {
     const session = await readScanSession(token);
-    if (!session) return unauthorized("session_expired");
+    if (!session) {
+      // Una ficha legítima vale menos que los códigos: si además el evento ya terminó, se dice eso y no "volvé a
+      // abrir", que no se puede. Así el celular suelta la lista en vez de guardarla para siempre.
+      const vieja = await readScanSession(token, 0);
+      const puesto = vieja ? await resolveStationCode(vieja.code, repo) : null;
+      const termino = puesto !== null && puesto.event.id === vieja?.eventId && stationCodesExpired(puesto.event);
+      return unauthorized(termino ? "expired" : "session_expired");
+    }
     const access = await resolveStationCode(session.code, repo);
     // El código se cambió desde el panel: la sesión que lo llevaba se cierra con él.
     if (!access || access.event.id !== session.eventId) return unauthorized("wrong_code");

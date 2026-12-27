@@ -5,15 +5,19 @@ import { test } from "node:test";
 import ts from "typescript";
 import * as colaLib from "../src/lib/cola.ts";
 import * as api from "../src/lib/escaner-api.ts";
+import * as anotar from "../src/lib/escaner-anotar.ts";
 import * as pendiente from "../src/lib/escaner-canje-pendiente.ts";
 import * as refresco from "../src/lib/escaner-refresco.ts";
+import * as escanerTimeout from "../src/lib/escaner-timeout.ts";
+import * as relectura from "../src/lib/escaner-relectura.ts";
+import * as syncEstado from "../src/lib/escaner-sync-estado.ts";
 import * as stationCode from "../src/lib/station-code.ts";
 import { escaner } from "../src/i18n/escaner.ts";
 
-// De #68: una sesión de un evento que terminó no se adopta al cargar /scan: si los códigos del evento
-// ya vencieron y no queda nada pendiente por subir, se borra y se avisa que el puesto se cerró; si
-// queda algo pendiente, se conserva hasta sincronizarlo. Sin cámara ni red: el mismo arnés del
-// escaner (tests/escaner-canje-pendiente.test.mjs), con los códigos de puesto reales (station-code.ts).
+// De #68: la lista de personas (nombres y dietas) no se queda en el celular cuando el evento terminó. Lo dice el
+// servidor (401 expired), no el reloj del celular: si no queda nada por mandar ni por revisar, el puesto se cierra
+// solo y se avisa; si queda algo, sigue a la vista, ya sin la lista. Sin cámara ni red: el mismo arnés del escáner
+// (tests/escaner-canje-pendiente.test.mjs), con los códigos de puesto reales (station-code.ts).
 const require = createRequire(import.meta.url);
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -52,9 +56,11 @@ const evento = ({ startsAt = hace(3 * dias), endsAt = hace(2 * dias), ...rest } 
 const snapshot = ({ event = evento(), ...rest } = {}) =>
   ({ event, station, passes: [structuredClone(pass)], publicKey: "test", generatedAt: new Date().toISOString(), stock: null, ...rest });
 
-async function scanner({ photo = snapshot(), online = true, preset } = {}) {
+const VENCIDO = { status: 401, data: { error: "expired" } };
+const alDia = (body) => ({ status: 200, data: { results: body.items.map((i) => ({ clientId: i.clientId, status: "synced", txHash: "tx", error: null })), snapshot: null } });
+async function scanner({ photo = snapshot(), online = true, preset, desfase = 0, enlace = null, servidor = () => VENCIDO } = {}) {
   const queue = await colaLib.abrirCola();
-  await queue.saveSession({ code: "MESAMESAMESA", token: "session", scannerId: "phone", snapshot: photo, savedAt: photo.generatedAt, clockOffsetMs: 0 });
+  await queue.saveSession({ code: "MESAMESAMESA", token: "session", scannerId: "phone", snapshot: photo, savedAt: photo.generatedAt, clockOffsetMs: desfase });
   const requests = [], inflight = new Set();
   const track = (operation) => {
     const promise = Promise.resolve().then(operation);
@@ -67,6 +73,9 @@ async function scanner({ photo = snapshot(), online = true, preset } = {}) {
   };
   const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   const oldWindow = globalThis.window;
+  const oldLocation = globalThis.location, oldHistory = globalThis.history;
+  globalThis.location = { hash: "", pathname: "/scan", search: "" };
+  globalThis.history = { state: null, replaceState() {} };
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: online } });
   globalThis.window = { addEventListener() {}, removeEventListener() {} };
   if (preset) await preset(queue);
@@ -75,9 +84,15 @@ async function scanner({ photo = snapshot(), online = true, preset } = {}) {
     "@/i18n/client.tsx": { useT: () => (key) => escaner.es[key] ?? key, useLang: () => "es" },
     "@/lib/cola.ts": { ...colaLib, abrirCola: async () => queue },
     "@/lib/escaner-api.ts": api,
+    "@/lib/escaner-anotar.ts": anotar,
+    "@/lib/escaner-timeout.ts": escanerTimeout,
+    "@/lib/escaner-relectura.ts": relectura,
+    "@/lib/escaner-sync-estado.ts": syncEstado,
+    "@/lib/escaner-dispositivo.ts": { consumirCodigoFragmento: () => enlace, mantenerPantalla: () => () => {}, mientrasVisible: () => () => {}, urlsRecursosSeguros: (urls) => [...urls] },
+    "@/lib/ed25519.ts": { prepararRespaldoEd25519: async () => true },
     "@/lib/escaner-canje-pendiente.ts": pendiente,
     "@/lib/escaner-refresco.ts": refresco,
-    "@/lib/http.ts": { postJson: (url, body) => track(async () => { requests.push({ url, body }); return { status: 200, data: { results: [], snapshot: null } }; }) },
+    "@/lib/http.ts": { postJson: (url, body) => track(async () => { requests.push({ url, body }); return servidor(body, url); }) },
     "@/lib/qr-live.ts": { clockOffset: () => 0 },
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
     "@/lib/qr-verify.ts": { importEventKey: () => new Uint8Array(), verifyQrPayloadInBrowser: () => ({ ok: true, passId: pass.id, via: "printed" }) },
@@ -86,7 +101,8 @@ async function scanner({ photo = snapshot(), online = true, preset } = {}) {
     "./ResumenStand.tsx": { ResumenStand: "ResumenStand" }, "./Veredicto.tsx": { Veredicto: "Veredicto" },
   });
   const render = () => view.render("Escaner");
-  render(); await settle();
+  // Cargar la sesión, pintar el puesto, sincronizar y pintar lo que quedó.
+  for (let i = 0; i < 6; i++) { render(); await settle(); }
   const tree = () => nodes(render());
   const aviso = escaner.es["escaner.eventoTerminado"];
   return {
@@ -95,7 +111,8 @@ async function scanner({ photo = snapshot(), online = true, preset } = {}) {
     queAviso: () => tree().find((n) => n.type === "Aviso" && n.props.children === aviso)?.props?.children,
     escaneando: () => tree().some((n) => n.type === "Camara"),
     async cerca() { await settle(); return tree(); },
-    close() { view.dispose(); if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; },
+    close() { view.dispose(); if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; globalThis.location = oldLocation; globalThis.history = oldHistory; },
+    chips: () => tree().filter((n) => n.type === "Chip").map((n) => n.props.children),
   };
 }
 
@@ -105,56 +122,111 @@ const entradaPendiente = async (queue, status = "pending") => {
   return entry;
 };
 
-test("una sesión de un evento que terminó hace dos días y sin pendientes se borra al cargar", async () => {
-  const s = await scanner({ photo: snapshot({ event: evento({ startsAt: hace(3 * dias), endsAt: hace(2 * dias) }) }) });
+test("si el servidor dice que el evento terminó y no queda nada por mandar, el puesto se cierra solo y la lista se borra", async () => {
+  const s = await scanner();
   try {
     await s.cerca();
-    assert.equal(await s.queue.getSession(), null, "la sesión guardada no se adopta: se borra");
+    assert.equal(await s.queue.getSession(), null, "la sesión guardada, con la lista, se borra");
     assert.equal(s.queAviso(), escaner.es["escaner.eventoTerminado"], "se avisa que el puesto se cerró porque el evento terminó");
-    assert.ok(s.avisoTerminado());
     assert.equal(s.escaneando(), false, "queda en la pantalla de elegir puesto");
   } finally { s.close(); }
 });
 
-test("la foto vieja sin final vence un día y medio después del inicio", async () => {
-  const s = await scanner({ photo: snapshot({ event: evento({ startsAt: hace(3 * dias), endsAt: null }) }) });
+test("un celular con la fecha adelantada no pierde el puesto en pleno evento, con señal ni sin señal", async () => {
+  // Para este celular el evento terminó hace dos días; para el servidor (y con el desfase medido) está en curso.
+  for (const online of [true, false]) {
+    const s = await scanner({ online, desfase: -2.5 * dias, servidor: alDia });
+    try {
+      await s.cerca();
+      assert.equal((await s.queue.getSession()).snapshot.passes.length, 1, "la lista sigue");
+      assert.equal(s.escaneando(), true);
+      assert.equal(s.avisoTerminado(), false);
+    } finally { s.close(); }
+  }
+});
+
+test("la foto de una versión anterior, sin el final, no se toma como vencida: un evento de varios días sigue abierto", async () => {
+  const s = await scanner({ photo: snapshot({ event: evento({ startsAt: hace(2 * dias), endsAt: undefined }) }), servidor: alDia });
   try {
     await s.cerca();
-    assert.equal(await s.queue.getSession(), null, "una foto guardada antes del cambio tampoco admite una sesión vencida");
-    assert.equal(s.queAviso(), escaner.es["escaner.eventoTerminado"]);
+    assert.ok(await s.queue.getSession());
+    assert.equal(s.escaneando(), true);
   } finally { s.close(); }
 });
 
-test("con una lectura pendiente la sesión se conserva hasta subirlo", async () => {
-  const s = await scanner({ photo: snapshot({ event: evento({ startsAt: hace(3 * dias), endsAt: hace(2 * dias) }) }), online: false, preset: (q) => entradaPendiente(q) });
+test("sin señal no se borra nada: el puesto y lo pendiente esperan al servidor", async () => {
+  const s = await scanner({ online: false, preset: (q) => entradaPendiente(q) });
   try {
     await s.cerca();
-    const guardada = await s.queue.getSession();
-    assert.ok(guardada, "la sesión se conserva: lo pendiente viaja con su ficha");
-    assert.equal(guardada.snapshot.station.id, station.id);
+    assert.ok(await s.queue.getSession(), "la sesión se conserva: lo pendiente viaja con su ficha");
     assert.equal(s.avisoTerminado(), false, "no se avisa nada: el puesto sigue abierto");
     assert.equal(s.escaneando(), true);
     assert.deepEqual((await s.queue.listPending("event")).length, 1, "lo pendiente no se toca");
   } finally { s.close(); }
 });
 
-test("una lectura ya sincronizada no impide cerrar el puesto vencido", async () => {
-  const s = await scanner({ photo: snapshot({ event: evento({ startsAt: hace(3 * dias), endsAt: hace(2 * dias) }) }) });
+test("lo que no llegó a tiempo queda a la vista para revisar, pero la lista de personas se borra igual", async () => {
+  const s = await scanner({ preset: (q) => entradaPendiente(q) });
   try {
-    await entradaPendiente(s.queue, "synced");
+    await s.cerca();
+    const guardada = await s.queue.getSession();
+    assert.ok(guardada, "el puesto sigue, para que se vea lo que falta");
+    assert.deepEqual(guardada.snapshot.passes, [], "sin nombres ni dietas");
+    assert.equal((await s.queue.counts("event")).rejected, 1);
+    assert.ok(s.chips().includes(escaner.es["escaner.rechazado1"]), "la pantalla lo dice");
+    assert.equal(s.avisoTerminado(), false);
+  } finally { s.close(); }
+});
+
+test("una lectura ya sincronizada no impide cerrar el puesto vencido", async () => {
+  const s = await scanner({ preset: (q) => entradaPendiente(q, "synced") });
+  try {
     await s.cerca();
     assert.equal(await s.queue.getSession(), null, "lo que ya subió no conserva la sesión");
     assert.equal(s.queAviso(), escaner.es["escaner.eventoTerminado"]);
   } finally { s.close(); }
 });
 
+test("antes de cerrar se manda lo que quedó de otro evento; si no sale, el puesto espera, sin la lista", async () => {
+  const deOtro = (q) => q.add(colaLib.nuevaEntrada({ eventId: "otro", stationId: "gate", code: "OTROOTROOTRO", token: "otra-ficha", action: "checkin", passId: "BBBBBBBB", benefitId: null, scannerId: "phone", qr: "QR-OTRO" }));
+  for (const sale of [true, false]) {
+    const s = await scanner({
+      preset: deOtro,
+      servidor: (body) => {
+        if (body.token !== "otra-ficha") return VENCIDO;
+        return sale ? alDia(body) : { status: 401, data: { error: "session_expired" } };
+      },
+    });
+    try {
+      await s.cerca();
+      assert.ok(s.requests.some((r) => r.body.token === "otra-ficha"), "lo del otro evento se intentó mandar");
+      const guardada = await s.queue.getSession();
+      if (sale) assert.equal(guardada, null);
+      else assert.deepEqual(guardada.snapshot.passes, []);
+      assert.equal((await s.queue.listPendingAll()).length, sale ? 0 : 1);
+    } finally { s.close(); }
+  }
+});
+
 test("un evento sin vencer adopta la sesión guardada como siempre", async () => {
-  // Arranca esta noche: los códigos siguen abiertos hasta un día y medio después del inicio.
-  const s = await scanner({ photo: snapshot({ event: evento({ startsAt: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(), endsAt: null }) }) });
+  const s = await scanner({ photo: snapshot({ event: evento({ startsAt: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(), endsAt: null }) }), servidor: alDia });
   try {
     await s.cerca();
     assert.ok(await s.queue.getSession(), "la sesión se adopta: los códigos del evento no vencieron");
     assert.equal(s.escaneando(), true);
     assert.equal(s.avisoTerminado(), false);
+  } finally { s.close(); }
+});
+
+test("con el puesto viejo ya terminado, un enlace con el código de otro evento abre ese puesto", async () => {
+  const nueva = snapshot({ event: { ...evento({ startsAt: hace(0), endsAt: null }), id: "nuevo" } });
+  const s = await scanner({
+    enlace: "NUEVONUEVONU",
+    servidor: (body, url) => (url.endsWith("open") ? { status: 200, data: { ...nueva, session: { token: "ficha-nueva" } } } : body.token === "ficha-nueva" ? alDia(body) : VENCIDO),
+  });
+  try {
+    await s.cerca();
+    assert.equal((await s.queue.getSession())?.snapshot.event.id, "nuevo");
+    assert.equal(s.escaneando(), true);
   } finally { s.close(); }
 });

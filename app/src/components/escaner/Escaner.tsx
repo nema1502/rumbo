@@ -166,8 +166,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const [usoLocal, setUsoLocal] = useState<Map<string, LocalUsage>>(new Map());
   /** El servidor avisó que con lo que esta mesa (u otra) entregó se pasó el tope del beneficio. */
   const [topePasado, setTopePasado] = useState(false);
-  /** Al cargar había una sesión de un evento que ya terminó y nada pendiente: se borró y se avisa. */
-  const [eventoTerminado, setEventoTerminado] = useState(false);
+  /** Por qué se cerró solo el puesto (la clave del texto), para decirlo en la pantalla del código. */
+  const [avisoCierre, setAvisoCierre] = useState<"escaner.eventoTerminado" | null>(null);
 
   const camaraRef = useRef(camara);
   camaraRef.current = camara;
@@ -224,13 +224,48 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     [refrescarLocal],
   );
 
-  const actualizarSnapshot = useCallback(async (snapshot: ScanSnapshot) => {
+  /**
+   * Suelta el puesto de este celular: borra la sesión guardada, que lleva la lista de personas, y vuelve a la
+   * pantalla del código. La cola no se toca: lo que no se mandó sigue acá.
+   */
+  const soltarPuesto = useCallback(async (aviso: typeof avisoCierre = null) => {
+    sesionRef.current = null;
+    claveRef.current = null;
+    relecturasRef.current = null;
+    canjePendienteRef.current = null;
+    detenidoRef.current = false;
+    setSesion(null);
+    setConteo(EMPTY_COUNTS);
+    setVeredicto(null);
+    setPuertaManual(false);
+    setSesionInvalida(null);
+    setTopePasado(false);
+    setCodigo("");
+    setAvisoCierre(aviso);
+    setFase("elegir");
+    await colaRef.current?.clearSession();
+  }, []);
+
+  /** Con el evento terminado, los nombres y las dietas se borran ya; el puesto y la cola quedan, por lo que falte mandar o revisar. */
+  const vaciarLista = useCallback(async () => {
     const s = sesionRef.current;
     if (!s) return;
+    const nueva: ScanSession = { ...s, snapshot: { ...s.snapshot, passes: [], ...(s.snapshot.stand ? { stand: { visits: [] } } : {}) } };
+    sesionRef.current = nueva;
+    setSesion(nueva);
+    await colaRef.current?.saveSession(nueva);
+  }, []);
+
+  const actualizarSnapshot = useCallback(async (snapshot: ScanSnapshot) => {
+    if (!sesionRef.current) return;
     // La foto acaba de llegar del servidor: hay red, y es el momento de volver a medir el reloj. Si vino de abrir
     // el puesto, trae una ficha de sesión nueva (vale otras treinta y seis horas); si no, queda la de antes.
     const { session, ...foto } = snapshot;
-    const nueva: ScanSession = { ...s, snapshot: foto, token: session?.token ?? s.token, savedAt: new Date().toISOString(), clockOffsetMs: await medirDesfase(snapshot.generatedAt) };
+    const clockOffsetMs = await medirDesfase(snapshot.generatedAt);
+    // Mientras se medía, el puesto se pudo cerrar o cambiar: esa foto ya no es de nadie.
+    const s = sesionRef.current;
+    if (!s || s.snapshot.event.id !== foto.event.id || s.snapshot.station.id !== foto.station.id) return;
+    const nueva: ScanSession = { ...s, snapshot: foto, token: session?.token ?? s.token, savedAt: new Date().toISOString(), clockOffsetMs };
     sesionRef.current = nueva;
     setSesion(nueva);
     await colaRef.current?.saveSession(nueva);
@@ -312,6 +347,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         // El puesto abierto, aunque no tenga nada pendiente si toca pedir la foto fresca.
         let lote = grupos.find((g) => g.actual)?.entries ?? [];
         let conFoto = necesitaRefresh || esStand;
+        let terminado = false;
         do {
           const estado = await enviar(sesionActual, lote.slice(0, SYNC_BATCH_SIZE), conFoto);
           if (estado !== "ok") {
@@ -319,7 +355,11 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
             // puede salir cuando se vuelva a abrir este puesto.
             setSesionInvalida(estado);
             detenidoRef.current = true;
-            if (estado === "eventoVencido") await rechazarVencidos((g) => g.actual);
+            if (estado === "eventoVencido") {
+              await rechazarVencidos((g) => g.actual);
+              await vaciarLista();
+              terminado = true;
+            }
             break;
           }
           conFoto = esStand;
@@ -349,6 +389,11 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
             pendientes = (await listos()).find((g) => g.code === grupo.code)?.entries ?? [];
           }
         }
+        // El evento terminó: si en este celular no queda nada por mandar ni por revisar, el puesto se cierra solo. Con
+        // algo pendiente de otro puesto o sin registrar, sigue a la vista (ya sin la lista) para que no se pierda.
+        if (terminado && sesionRef.current?.code === s.code && (await c.counts(sesionActual.eventId)).rejected === 0 && (await c.listPendingAll()).length === 0) {
+          await soltarPuesto("escaner.eventoTerminado");
+        }
         setFallaRed(false);
       } catch (error) {
         setFallaRed(await falloDeRedAlSincronizar(error));
@@ -358,7 +403,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         await refrescarLocal();
       }
     },
-    [actualizarSnapshot, refrescarLocal],
+    [actualizarSnapshot, refrescarLocal, soltarPuesto, vaciarLista],
   );
 
   // Al cargar: la cola, y la sesión guardada si la hay (así abre sin red).
@@ -373,24 +418,16 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       setCola(c);
       const guardada = await c.getSession();
       if (!activo) return;
-      // El evento ya terminó (sus códigos de puesto vencieron) y no quedó nada pendiente por subir: se
-      // borra la sesión en vez de adoptarla — la foto guarda los nombres y las dietas de todos — y se
-      // avisa. Con algo pendiente se conserva hasta que se sincronice. Una foto vieja sin el final se
-      // toma como sin final: vence un día y medio después del inicio, como los códigos.
-      if (
-        guardada &&
-        stationCodesExpired({ startsAt: guardada.snapshot.event.startsAt, endsAt: guardada.snapshot.event.endsAt ?? null }) &&
-        (await c.listPending(guardada.snapshot.event.id)).length === 0
-      ) {
-        await c.clearSession();
-        if (!activo) return;
-        setEventoTerminado(true);
-        setFase("elegir");
-        return;
-      }
+      // Si el evento ya terminó lo dice el servidor, en la primera sincronización: ahí se borra la lista y se cierra
+      // el puesto. Este celular solo no alcanza: puede tener mal la fecha, o no saber que quien organiza la corrió, y
+      // sin señal no podría volver a abrir.
+      const evento = guardada?.snapshot.event;
+      const pareceTerminado = evento?.endsAt !== undefined && stationCodesExpired({ startsAt: evento.startsAt, endsAt: evento.endsAt }, Date.now() + (guardada?.clockOffsetMs ?? 0));
       if (guardada && (await adoptarSesion(guardada))) {
         if (!activo) return;
-        codigoEnlaceRef.current = null; // Un enlace no reemplaza el puesto que ya estaba abierto.
+        // Un enlace no reemplaza el puesto que ya estaba abierto. Si ese parece de un evento que terminó, el enlace
+        // espera a que se cierre.
+        if (!pareceTerminado) codigoEnlaceRef.current = null;
         setFase("escanear");
       } else {
         if (guardada) await c.clearSession();
@@ -457,6 +494,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       ultimoRefreshRef.current = Date.now();
       detenidoRef.current = false;
       setSesionInvalida(null);
+      setAvisoCierre(null);
       setFase("escanear");
     } catch {
       setErrorAbrir(t("escaner.errorRed"));
@@ -485,20 +523,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     if (conteo.pending > 0 && enLineaRef.current) await sincronizar();
     const quedan = sesionRef.current && colaRef.current ? (await colaRef.current.counts(sesionRef.current.snapshot.event.id)).pending : 0;
     if (quedan > 0 && !window.confirm(t("escaner.salirConPendientes", { n: quedan }))) return;
-    await colaRef.current?.clearSession();
-    sesionRef.current = null;
-    claveRef.current = null;
-    relecturasRef.current = null;
-    detenidoRef.current = false;
-    setSesion(null);
-    canjePendienteRef.current = null;
-    setConteo(EMPTY_COUNTS);
-    setVeredicto(null);
-    setPuertaManual(false);
-    setSesionInvalida(null);
-    setTopePasado(false);
-    setCodigo("");
-    setFase("elegir");
+    await soltarPuesto();
   }
 
   /**
@@ -749,7 +774,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           nota={t("escaner.codigoAyuda")}
         >
           {!online && <Aviso tono="alerta">{t("escaner.sinRedParaAbrir")}</Aviso>}
-          {eventoTerminado && <Aviso>{t("escaner.eventoTerminado")}</Aviso>}
+          {avisoCierre && <Aviso>{t(avisoCierre)}</Aviso>}
           <Campo
             id="esc-codigo"
             className="esc-campo-codigo"
