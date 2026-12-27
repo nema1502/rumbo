@@ -14,13 +14,20 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ARO, BOX, CREAM, FIRME, INK, TIP_COLOR, draw, markSvg, poseFor } from "../src/components/marca/aro.ts";
+import { ARO, BOX, CREAM, FIRME, INK, draw, markSvg } from "../src/components/marca/aro.ts";
 import { guidePictures } from "./lib/brand-guide.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-/** Cuánto del cuadro ocupa la marca en un ícono. */
+/** Cuánto del cuadro ocupa la marca en un ícono, y cuánto miden sus esquinas. */
 const ON_TILE = 0.85;
+const CORNER = 16;
+/**
+ * La pestaña mide 16 píxeles, así que la marca va de frente y llena casi todo el cuadro. Y va con cuadro porque suelta se pierde:
+ * en una ventana privada la barra es oscura, pero el navegador contesta que el tema es claro. También es así en las medidas más
+ * grandes del .ico, que se muestran achicadas: en una pantalla doble, o en los resultados de un buscador.
+ */
+const TAB = { pose: FIRME, scale: 0.95, corner: 14 };
 /** Android recorta el ícono con la forma que quiere, y solo promete no tocar el círculo del medio, del 80 % del ancho. */
 const SAFE = 0.69;
 
@@ -32,17 +39,18 @@ function tile({ pose, scale, corner, size }) {
   return svg(`  <rect width="${BOX}" height="${BOX}"${corner ? ` rx="${corner}"` : ""} fill="${INK}"/>\n  <g transform="translate(${margin} ${margin}) scale(${scale})">${markSvg(pose, CREAM)}</g>`, size);
 }
 
-/** La pestaña: ahí mide 16 píxeles, así que va de frente y suelta, con la tinta del tema del navegador. */
-function tabIcon() {
-  const { ink, tip } = draw(FIRME);
-  return svg(`  <style>path { fill: ${INK} } @media (prefers-color-scheme: dark) { path { fill: ${CREAM} } } .tip { fill: ${TIP_COLOR} }</style>\n  <path d="${ink}"/>\n  <path class="tip" d="${tip}"/>`);
-}
+/**
+ * Los archivos con la marca, donde la landing los pide. El navegador los guarda un día, y WhatsApp guarda por dirección la imagen
+ * de un enlace: si cambiara el dibujo y no la dirección, quien ya entró seguiría viendo el de antes. Con otro logo, otra palabra.
+ */
+const VERSION = "aro";
+const freshAddresses = (text) => text.replace(/(favicon\.ico|assets\/(?:mark\.svg|apple-touch-icon\.png|og\.png|flujo-[\w${}-]+\.(?:mp4|jpg)))(?:\?v=[\w-]*)?(?=["`])/g, `$1?v=${VERSION}`);
 
 /** La landing es HTML suelto y lleva el dibujo escrito adentro: es el SVG que va al lado del nombre, en cada lugar donde está. */
 function inPage(html) {
   const mark = /(<svg viewBox="0 0 64 64"[^>]*>)(?:(?!<\/svg>)[\s\S])*(<\/svg>\s*Rumbo)/g;
   if (html.search(mark) < 0) throw new Error("Una página de la landing ya no tiene la marca al lado del nombre: hay que decirle a este guion cómo encontrarla.");
-  return html.replace(mark, (_, open, close) => `${open}${markSvg(ARO, "currentColor")}${close}`);
+  return freshAddresses(html.replace(mark, (_, open, close) => `${open}${markSvg(ARO, "currentColor")}${close}`));
 }
 
 /** Para LaTeX (informes/rumbo-informe.cls), que entiende los mismos trazos que un SVG. */
@@ -53,26 +61,27 @@ function forLatex() {
 
 /** Los archivos de texto: su ruta en el repositorio y, con lo que dicen hoy, lo que tienen que decir. */
 export const TEXTS = {
-  "app/src/app/icon.svg": tabIcon,
-  "site/assets/mark.svg": tabIcon,
+  "app/src/app/icon.svg": () => tile(TAB),
+  "site/assets/mark.svg": () => tile(TAB),
   "site/assets/logo.svg": () => svg(`  ${markSvg(ARO, "currentColor")}`),
-  "app/public/scan/icono.svg": () => tile({ pose: ARO, scale: ON_TILE, corner: 16 }),
+  "app/public/scan/icono.svg": () => tile({ pose: ARO, scale: ON_TILE, corner: CORNER }),
   "site/index.html": inPage,
   "site/numeros.html": inPage,
   "site/og.html": inPage,
+  "site/rumbo.js": freshAddresses,
   "app/informes/marca/aro.tex": forLatex,
   ...guidePictures,
 };
 
-/** Las imágenes, dibujadas al tamaño justo. El .ico lleva las tres medidas adentro, y la de 16 va de frente. */
-const rounded = (size) => ({ size, pose: poseFor(size), scale: ON_TILE, corner: 16 });
+/** Las imágenes, dibujadas al tamaño justo. El .ico lleva las tres medidas adentro. */
+const rounded = (size) => ({ size, pose: ARO, scale: ON_TILE, corner: CORNER });
 export const IMAGES = {
   "app/public/scan/icono-192.png": [rounded(192)],
   "app/public/scan/icono-512.png": [rounded(512)],
   "app/public/instalar/icono-lleno-512.png": [{ ...rounded(512), scale: SAFE, corner: 0 }],
   "app/src/app/apple-icon.png": [{ ...rounded(180), corner: 0 }],
   "site/assets/apple-touch-icon.png": [{ ...rounded(180), corner: 0 }],
-  "site/favicon.ico": [rounded(16), rounded(32), rounded(48)],
+  "site/favicon.ico": [16, 32, 48].map((size) => ({ ...TAB, size })),
 };
 
 /** sharp ya viene con Next, que lo usa para las imágenes: no se suma ninguna dependencia. */
@@ -122,6 +131,17 @@ function inside(file) {
   return Array.from({ length: file.readUInt16LE(4) }, (_, i) => file.subarray(file.readUInt32LE(6 + 16 * i + 12)).subarray(0, file.readUInt32LE(6 + 16 * i + 8)));
 }
 
+/** Si dos imágenes se ven igual. El borde de un trazo puede variar apenas de un sistema a otro, pero en ningún punto cambia del todo. */
+function looksSame(before, after) {
+  let total = 0;
+  for (let i = 0; i < after.length; i++) {
+    const gap = Math.abs(before[i] - after[i]);
+    if (!(gap < 60)) return false;
+    total += gap;
+  }
+  return before.length === after.length && total / after.length < 0.5;
+}
+
 /**
  * La imagen como tiene que quedar, o null si la guardada ya se ve igual. Se comparan los píxeles y no los bytes: cada sistema
  * comprime distinto, y en Linux parecería vieja la que se dibujó en Windows.
@@ -133,8 +153,7 @@ export async function staleImage(path) {
   const sharp = loadSharp();
   const pixels = (file) => Promise.all(inside(file).map((image) => sharp(image).ensureAlpha().raw().toBuffer()));
   const [before, after] = await Promise.all([pixels(now), pixels(next)]);
-  const same = before.length === after.length && before.every((image, i) => image.length === after[i].length && image.reduce((sum, value, at) => sum + Math.abs(value - after[i][at]), 0) / image.length < 0.5);
-  return same ? null : next;
+  return before.length === after.length && before.every((image, i) => looksSame(image, after[i])) ? null : next;
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

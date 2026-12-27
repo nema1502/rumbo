@@ -1,5 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Rumbo">
-  <style>path { fill: #0F1C2E } @media (prefers-color-scheme: dark) { path { fill: #F4EFE6 } } .tip { fill: #E8541E }</style>
-  <path d="M51.28 14.69A27.5 27.5 0 1 1 43.83 9.48L37.71 15.34A19.8 19.8 0 1 0 47.86 22.45ZM25.61 29.83L38.39 38.77L22.59 47.73Z"/>
-  <path class="tip" d="M25.61 29.83L54.48 2.19L38.39 38.77Z"/>
+  <rect width="64" height="64" rx="14" fill="#0F1C2E"/>
+  <g transform="translate(1.6 1.6) scale(0.95)"><path d="M51.28 14.69A27.5 27.5 0 1 1 43.83 9.48L37.71 15.34A19.8 19.8 0 1 0 47.86 22.45ZM26.2 29.26L38.72 38.03L38.39 38.77L22.59 47.73L25.61 29.83Z" fill="#F4EFE6"/><path d="M25.61 29.83L54.48 2.19L38.39 38.77Z" fill="#E8541E"/></g>
 </svg>
