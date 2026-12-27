@@ -1,8 +1,9 @@
 // Abrir una votación del evento: lo piden el formulario y la que ya viene propuesta. Crea su contrato, así que tarda unos
 // segundos, y después la pregunta y las opciones no se cambian: por eso cada pantalla pregunta antes.
+import { VOTES_FOR_SECRECY } from "@/lib/voto/mezcla.ts";
 
 /** Con cinco ya cuesta adivinar un voto, pero alcanza con que unos pocos se pongan de acuerdo: se sugieren diez. */
-export const MINIMO = { desde: 5, hasta: 1024, sugerido: 10 };
+export const MINIMO = { desde: 5, hasta: 1024, sugerido: VOTES_FOR_SECRECY };
 /** El tope del contrato y del servidor (OPTIONS_MAX): alcanza para los equipos de una hackatón. */
 export const MAX_OPCIONES = 32;
 

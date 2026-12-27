@@ -12,6 +12,7 @@ import "@/components/report/report-print.css";
 import { BackToSample } from "@/components/sponsor/BackToSample.tsx";
 import { makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
+import { replayedEvent } from "@/lib/replayed-event.ts";
 import { readSponsorReport } from "@/server/informe/auspicio.ts";
 import { eventOfReport } from "@/server/informe/compartido.ts";
 
@@ -41,11 +42,11 @@ export default async function InformeCompartidoPage({ params }: { params: Params
         <p>{t("panel.informe.titulo")}</p>
         {about}
       </div>
-      <ReportScene t={t} lang={lang} report={report} back={report.pool?.sample ? <BackToSample t={t} event={event} /> : undefined} />
+      <ReportScene t={t} lang={lang} report={report} back={report.pool?.sample ? <BackToSample t={t} event={event} label={t("informe.volver")} /> : undefined} />
       <SceneMore className="check">
         {about}
         <ReportSections t={t} lang={lang} report={report} />
-        <ReportCheck t={t} contracts={report.contracts} />
+        <ReportCheck t={t} contracts={report.contracts} isMadeUp={replayedEvent(event.name) !== null} />
         <BotonImprimir variante="secundario" grande className="no-imprimir">
           {t("informe.imprimir")}
         </BotonImprimir>

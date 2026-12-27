@@ -12,7 +12,7 @@ import type { Busy, Fase, VoteError } from "@/lib/voto/escena.ts";
 import { isMixed, opensAtFrom } from "@/lib/voto/mezcla.ts";
 import { castVote, enroll, fetchBallot, isUncertain, peopleAfter, type EnrollResult, type VoteStep } from "@/lib/voto/pedidos.ts";
 import { ContractChanged, forgetSecrets, getOrCreateSecrets, pinContract, saveProgress } from "@/lib/voto/secretos.ts";
-import type { BallotView } from "@/lib/voto/tipos.ts";
+import type { BallotView, VoterSecrets } from "@/lib/voto/tipos.ts";
 import { enLaRed, leer, yaEntro } from "./comprobar-voto.ts";
 
 const REVISAR_MS = 15_000;
@@ -56,6 +56,8 @@ export interface Voto {
   /** Vuelve a mirar en qué paso está. */
   check: () => void;
   dontWait: () => void;
+  /** Tocó una opción. En el evento de muestra, además, empieza a anotarla. */
+  choose: () => void;
   enrollMe: (account?: string, signedAuthEntry?: string) => Promise<EnrollResult | null>;
   vote: (choice: number | null) => Promise<void>;
 }
@@ -73,6 +75,8 @@ export function useVoto({ ballotId, question, status, passId, accessKey, checked
   const [sent, setSent] = useState<number | null>(null);
   const [yaHabia, setYaHabia] = useState(false);
   const intentoAnterior = useRef(false);
+  /** Si quedó anotada mientras elegía. Solo en el evento de muestra. */
+  const anotadaAntes = useRef<Promise<boolean> | null>(null);
   const entro = useRef(checkedIn);
   const onVotada = useRef(onResuelta);
   onVotada.current = onResuelta;
@@ -195,6 +199,32 @@ export function useVoto({ ballotId, question, status, passId, accessKey, checked
     else setError(estado === "open" ? "mismatch" : "leer");
   }
 
+  /** Pide su lugar en la lista y, si se lo dan, guarda desde cuándo puede votar. No cambia lo que se ve. */
+  async function pedirLugar({ contractId }: BallotView, secrets: VoterSecrets, permiso: { account?: string; signedAuthEntry?: string } = {}): Promise<EnrollResult> {
+    const result = await enroll({ passId, accessKey, ballotId, contractId, secrets, ...permiso });
+    if (!result.ok) return result;
+    const abre = opensAtFrom(Date.now());
+    saveProgress(window.localStorage, ballotId, passId, { opensAt: abre, question });
+    setOpensAt(abre);
+    const conLugar = await fetchBallot(contractId).catch(() => null);
+    if (conLugar) setBallot(conLugar);
+    return result;
+  }
+
+  /**
+   * En el evento de muestra la app la anota apenas toca una bandera, y no cuando toca Votar: esos segundos pasan mientras decide. Que
+   * alguien se anotó es público, y cuál tocó no sale de acá. Si no se pudo no se dice nada, porque todavía no pidió votar: al tocar
+   * Votar se intenta de nuevo, y ahí sí.
+   */
+  function anotarMientrasElige(votacion: BallotView) {
+    const anotar = async () => {
+      const { ok } = await pedirLugar(votacion, getOrCreateSecrets(window.localStorage, ballotId, passId, votacion.contractId));
+      if (ok) setFase("votar");
+      return ok;
+    };
+    anotadaAntes.current ??= anotar().catch(() => false);
+  }
+
   /** Se anota. Devuelve lo que contestó el servidor para que AnotarConCuenta siga con el permiso de `account`. */
   async function anotarme(account?: string, signedAuthEntry?: string): Promise<EnrollResult | null> {
     if (!ballot || busy !== null) return null;
@@ -208,14 +238,9 @@ export function useVoto({ ballotId, question, status, passId, accessKey, checked
     }
     setBusy("enrolling");
     const { contractId } = ballot;
-    const result = await enroll({ passId, accessKey, ballotId, contractId, secrets, account, signedAuthEntry });
-    if (result.ok) {
-      const abre = opensAtFrom(Date.now());
-      saveProgress(window.localStorage, ballotId, passId, { opensAt: abre, question });
-      setOpensAt(abre);
-      setBallot((await fetchBallot(contractId).catch(() => null)) ?? ballot);
-      pasarA("votar");
-    } else if (result.problem === "closed") await cerrar(contractId, false);
+    const result = await pedirLugar(ballot, secrets, { account, signedAuthEntry });
+    if (result.ok) pasarA("votar");
+    else if (result.problem === "closed") await cerrar(contractId, false);
     else if (result.problem === "other_device") {
       onResuelta();
       pasarA("otro");
@@ -238,7 +263,11 @@ export function useVoto({ ballotId, question, status, passId, accessKey, checked
       setBusy(paso);
     };
     const contractId = pinContract(window.localStorage, ballotId, passId, ballot.contractId);
-    const result = await castVote({ contractId, secrets: local, choice, options: ballot.options.map((o) => o.label), onStep: alAvanzar, prove: proveInWorker });
+    const result = await castVote({
+      contractId, secrets: local, choice, options: ballot.options.map((o) => o.label), onStep: alAvanzar, prove: proveInWorker,
+      // En el de muestra se anota y vota de corrido, y el "?" lo dice: no hay ninguna hora que disimular.
+      ...(isSample && { jitterMs: 0 }),
+    });
     setBusy(null);
     if (result === "ok" || result === "already") {
       // Solo este navegador puede armar este voto. Si no hubo otro intento antes, es este mismo. Si lo hubo, el servidor
@@ -261,7 +290,13 @@ export function useVoto({ ballotId, question, status, passId, accessKey, checked
     if (busy) return;
     const elegida = sent ?? choice;
     if (elegida === null) return setError("elegir");
-    if (isSample && fase === "anotarse" && !(await anotarme())?.ok) return;
+    if (isSample && fase === "anotarse") {
+      setError(null);
+      setBusy("enrolling");
+      const yaEsta = await anotadaAntes.current;
+      setBusy(null);
+      if (!yaEsta && !(await anotarme())?.ok) return;
+    }
     await mandar(elegida);
   }
 
@@ -277,6 +312,10 @@ export function useVoto({ ballotId, question, status, passId, accessKey, checked
     isUncertain: sent !== null,
     hadAnother: yaHabia,
     dontWait: () => setMezclado(true),
+    choose: () => {
+      setError((antes) => (antes === "elegir" ? null : antes));
+      if (isSample && fase === "anotarse" && ballot) anotarMientrasElige(ballot);
+    },
     enrollMe: anotarme,
     vote: votar,
   };

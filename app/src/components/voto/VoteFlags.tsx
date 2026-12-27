@@ -12,8 +12,6 @@ export const clothOf = (option: number): CSSProperties => eventColors({ accent: 
 
 /** El lugar del nombre en la tela, en un celular de 390. Con muchas opciones las banderas son más bajas. */
 const ROOMY = { width: 230, height: 62, most: 40 }, TIGHT = { width: 230, height: 40, most: 27 };
-/** El mismo dibujo en un celular más angosto. */
-const inScale = (size: number): string => `min(${size}px, ${((size / 390) * 100).toFixed(2)}vw)`;
 /** Desde cuántas opciones ya no entran grandes en una pantalla. */
 const MANY = 5;
 
@@ -35,7 +33,7 @@ export function VoteFlags({ question, options, chosen, onChoose, nudge }: VoteFl
       {options.map(({ label }, i) => (
         <label key={i} className="vote-flag" style={{ ...clothOf(i), "--turn": i } as CSSProperties}>
           <input type="radio" name={`${id}-opcion`} value={i} checked={chosen === i} onChange={() => onChoose(i)} />
-          <span key={nudge} className="vote-cloth" data-nudge={nudge > 0 || undefined} style={{ fontSize: inScale(nameSize(label, room)) }} data-dato>
+          <span key={nudge} className="vote-cloth" data-nudge={nudge > 0 || undefined} style={{ "--name": nameSize(label, room) } as CSSProperties} data-dato>
             {label}
           </span>
         </label>

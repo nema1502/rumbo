@@ -11,11 +11,12 @@ export const informe = {
     "informe.dato.de": "de {n}",
     "informe.dato.parte": "{n} %",
     "informe.dato.paid": "pagó el auspicio",
-    "informe.dato.returned": "volvieron",
+    "informe.dato.returned": "le volvieron",
     "informe.dato.stands": "visitas a los stands",
     "informe.dato.repeats": "repeticiones frenadas",
     "informe.dato.repeat": "repetición frenada",
     "informe.imprimir": "Imprimir o guardar en PDF",
+    "informe.volver": "Volver",
 
     "informe.corte": "Al {fecha}",
     "informe.canjes": "Lo que se llevaron",
@@ -52,6 +53,7 @@ export const informe = {
     "informe.dato.repeats": "repeats, stopped",
     "informe.dato.repeat": "repeat, stopped",
     "informe.imprimir": "Print or save as PDF",
+    "informe.volver": "Back",
 
     "informe.corte": "As of {fecha}",
     "informe.canjes": "What they picked up",

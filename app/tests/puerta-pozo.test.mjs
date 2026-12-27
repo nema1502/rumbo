@@ -491,11 +491,15 @@ test("en el evento de muestra, lo que se cortó lo retoma quien espera su moneda
     await esperar(async () => (await presencia(leida.clientId)).status === "counted");
     assert.equal((await presencia(leida.clientId)).status, "counted", dice);
   }
-  // Ya contada, su credencial no vuelve a preguntarle nada a la red.
-  const antes = red.pedidos.length;
+  // Ya contada, su credencial no vuelve a preguntarle nada a la red. Y en un evento de verdad, abrir la página no autoriza a nadie.
+  red.pedidos = [];
   assert.equal((await conSuCredencial()).guide.sponsor.place, 1);
+  const real = await conPuerta({ pozo: true });
+  const suya = await lectura(real, await real.persona("Caro"), celular());
+  await processScanItems(repo, real.event, puesto, [suya]);
+  resumeCounting(real.event.id, { pending: 0, closed: false });
   await new Promise((r) => setTimeout(r, 50));
-  assert.equal(red.pedidos.length, antes);
+  assert.deepEqual([(await presencia(suya.clientId)).status, pasos()], ["waiting", ["admit"]]);
 });
 
 test("certificar un celular pide la clave de esa credencial, y tiene su freno", async () => {

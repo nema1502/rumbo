@@ -4,9 +4,10 @@ import { VolverACredencial } from "@/components/evento/VolverACredencial.tsx";
 import { BotonEnlace } from "@/components/ui.tsx";
 import type { T } from "@/i18n/index.ts";
 
-export function BackToSample({ t, event: { id, slug } }: { t: T; event: { id: string; slug: string } }) {
+/** `label`: más corto, donde el botón comparte el renglón con otro. */
+export function BackToSample({ t, event: { id, slug }, label }: { t: T; event: { id: string; slug: string }; label?: string }) {
   return (
-    <VolverACredencial eventId={id}>
+    <VolverACredencial eventId={id} label={label}>
       <BotonEnlace href={`/e/${encodeURIComponent(slug)}`}>{t("pozo.probalo")}</BotonEnlace>
     </VolverACredencial>
   );

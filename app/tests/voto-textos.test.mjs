@@ -41,9 +41,20 @@ test("toda clave voto.* que usa el código existe, también las que se arman por
   assert.deepEqual(Object.keys(voto.es).filter((clave) => !usadas.has(clave)), [], "claves que ya no usa nadie");
 });
 
-test("se explica por qué son dos pasos, y la página pública también dice lo que no se puede asegurar", () => {
-  assert.match(voto.es["voto.tarjeta.porque"], /dos pasos.*nadie pueda unir tu voto con vos/);
-  assert.match(voto.es["voto.tarjeta.celular"], /este celular/);
+test("el \"?\" son tres frases cortas: sin tu nombre, cómo, y cuándo se podría adivinar. Lo demás está en la página pública", () => {
+  for (const lang of ["es", "en"]) {
+    for (const como of ["porque", "deMuestra"]) {
+      const frases = ["sinNombre", como, "pocos"].map((clave) => voto[lang][`voto.tarjeta.${clave}`]);
+      const palabras = frases.join(" ").split(/\s+/).length;
+      assert.ok(palabras <= 45, `${lang} ${como}: ${palabras} palabras`);
+    }
+  }
+  const { es } = voto;
+  assert.match(es["voto.tarjeta.porque"], /con tu credencial.*votás sin ella.*nadie une las dos cosas/);
+  assert.match(es["voto.tarjeta.deMuestra"], /de una vez.*evento de verdad hay una espera/);
+  assert.match(es["voto.tarjeta.pocos"], /se puede adivinar/);
+  assert.match(es["voto.tarjeta.celular"], /este celular/, "antes de anotarse se dice desde dónde se va a votar");
+  assert.match(es["voto.publica.noSeVe.texto"], /se anota con su credencial y después vota sin ella.*no guarda qué se eligió/);
 });
 
 test("la página pública dice sus límites: la puerta, los enlaces, quién armó la llave y el voto apurado", () => {

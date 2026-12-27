@@ -6,7 +6,7 @@
 // Acá solo se dibuja. En qué paso está cada quien, y anotarse y votar, es de useVoto.ts; qué se ve en cada momento, de
 // lib/voto/escena.ts. El camino del voto, con lo que se puede y no se puede asegurar, está en circuits/vote/README.md.
 import dynamic from "next/dynamic";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { Big } from "@/components/aura/Big.tsx";
 import { nameSize } from "@/components/aura/big-name.ts";
 import { tick } from "@/components/aura/camera.ts";
@@ -15,6 +15,7 @@ import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { waitingOf, type EventCoverData } from "@/components/world/cover/event-island.ts";
 import { useT } from "@/i18n/client.tsx";
 import { lightOf, shortErrorKey, voteView, type Fase, type VoteView } from "@/lib/voto/escena.ts";
+import { isSecret } from "@/lib/voto/mezcla.ts";
 import { insideAnotherApp } from "@/lib/voto/navegador.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import { PLAIN_ISLAND } from "./plain-island.ts";
@@ -39,7 +40,7 @@ const QUESTION_ROOM = { width: 350, height: 132, most: 46 };
 const NOTICES: Partial<Record<Fase, string>> = { otro: "voto.tarjeta.otro", cerrada: "voto.tarjeta.cerrada", sinConexion: "voto.tarjeta.sinConexion" };
 /** Y lo que explica cada momento, al principio del "?". */
 const REASONS: Partial<Record<Fase | VoteView, readonly string[]>> = {
-  otro: ["voto.tarjeta.otroTexto"], people: ["voto.tarjeta.porqueGente"], countdown: ["voto.tarjeta.mezclando", "voto.tarjeta.mezclandoNota"],
+  otro: ["voto.tarjeta.otroTexto"], join: ["voto.tarjeta.celular"], people: ["voto.tarjeta.porqueGente"], countdown: ["voto.tarjeta.mezclando", "voto.tarjeta.mezclandoNota"],
 };
 
 interface Props {
@@ -91,6 +92,11 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
   const options = ballot?.options ?? [];
   const result = `/votacion/${encodeURIComponent(vote.contrato ?? ballotId)}`;
 
+  function choose(chosen: number) {
+    setOption(chosen);
+    vote.choose();
+  }
+
   async function cast() {
     if (option === null && !vote.isUncertain) setNudge((n) => n + 1);
     else tick(14);
@@ -103,10 +109,10 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
     ...(error ? [`voto.error.${error}`] : []),
     ...(vote.hadAnother ? ["voto.tarjeta.yaHabia"] : []),
     ...(REASONS[view === "notice" ? fase : view] ?? []),
-    // Acá no hay espera, y se dice lo que eso cuesta.
-    ...(isSample ? ["voto.tarjeta.deMuestra"] : []),
   ];
   const missing = ballot ? ballot.minEnrolled - ballot.enrolled : 0;
+  /** Los votos que se ven en el cielo: los que ya estaban y el de esta persona, si votó recién. */
+  const votes = (ballot?.voted ?? 0) + (paper ? 1 : 0);
   // Los faroles de los demás están desde que se elige, sin verse: así tocar Votar no espera a que se armen.
   const hasSky = view === "choose" || view === "lantern" || view === "retry" || view === "up";
   /** Con el farol en la mano la pregunta ya cumplió. Para el lector de pantalla sigue siendo el título. */
@@ -127,16 +133,16 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
       <Scene tone="night" look={island.look} isle={isle} action={action}>
         <SceneBar
           event={ballot?.event.name}
-          aside={<VoteTrust first={reasons.map((key) => t(key, { min: ballot?.minEnrolled ?? 0 }))} contract={vote.contrato} href={result} />}
+          aside={<VoteTrust first={reasons.map((key) => t(key, { min: ballot?.minEnrolled ?? 0 }))} isSample={isSample} contract={vote.contrato} href={result} />}
         />
         {/* El atardecer va encima del cielo de noche: cuando el voto sube, se va y quedan las estrellas. */}
         <i className="vote-dusk" />
         {hasSky && <VoteSky votes={ballot?.voted ?? 0} ballot={view === "choose" ? null : paper} lit={view === "up" ? 4 : lightOf(busy)} isUp={view === "up"} />}
 
-        <h2 id={`${id}-titulo`} ref={title} tabIndex={-1} className={`vote-title a-la-vista${isAsking ? "" : " oculto-visual"}`} style={{ fontSize: `${nameSize(asked, QUESTION_ROOM)}px` }}>
+        <h2 id={`${id}-titulo`} ref={title} tabIndex={-1} className={`vote-title a-la-vista${isAsking ? "" : " oculto-visual"}`} style={{ "--title": nameSize(asked, QUESTION_ROOM) } as CSSProperties}>
           {asked}
         </h2>
-        {view === "choose" && <VoteFlags question={asked} options={options} chosen={option} onChoose={setOption} nudge={nudge} />}
+        {view === "choose" && <VoteFlags question={asked} options={options} chosen={option} onChoose={choose} nudge={nudge} />}
         {view === "join" && <VoteJoin options={options} isInsideApp={isInsideApp} />}
         {view === "account" && pollarKey && (
           <div className="vote-account">
@@ -153,7 +159,7 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
         )}
         {view === "up" && (
           <p className="vote-up" role="status">
-            <strong>{t("voto.tarjeta.listo")}</strong> {t("voto.tarjeta.listoNadie")}
+            <strong>{t("voto.tarjeta.listo")}</strong> {t(isSecret(votes) ? "voto.tarjeta.listoNadie" : "voto.tarjeta.listoPocos")}
           </p>
         )}
         {notice && <p className="vote-notice">{t(notice)}</p>}

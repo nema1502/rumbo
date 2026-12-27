@@ -6,6 +6,10 @@
 .sponsor-scene .big-line { flex-wrap: nowrap; }
 .sponsor-scene .big-label { max-width: 4.4em; }
 
+/* Un monto y su moneda (Usdc.tsx) */
+.usdc { white-space: nowrap; }
+.usdc small { margin-left: 0.22em; font: 700 max(0.32em, 0.82rem)/1 var(--texto); letter-spacing: 0; }
+
 .sponsor-floor { --ground-top: 4px; position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
 
 .truth { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; }

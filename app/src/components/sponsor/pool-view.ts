@@ -2,6 +2,7 @@
 // que avisar antes de creerle, y a cuánta gente se dibuja. Los números son los que leyó la red (server/pozo.ts).
 import type { PoolView } from "../../server/pozo.ts";
 import { stationCodesExpireAt } from "../../lib/station-code.ts";
+import { figuresFor, type Figures } from "./crowd-seats.ts";
 
 /** open: cuenta y paga. full: llegó a su tope. due: pasó la fecha y falta que alguien lo cierre. closed: lo que sobró ya volvió. */
 export type PoolState = "open" | "full" | "due" | "closed";
@@ -30,8 +31,11 @@ export function poolWarnings(pool: Pick<PoolView, "circle" | "closed" | "closesA
   return [...(known ? [] : (["unknown"] as const)), ...(pool.circle ? [] : (["otherMoney"] as const)), ...(isShort ? (["moved"] as const) : [])];
 }
 
-/** De dónde salió la gente: la hizo un guion, es un evento de muestra que cualquiera prueba, o es la de un evento. */
-export type PoolCrowd = "scripted" | "sample" | "event";
+/** De dónde salió la gente: la hizo un guion, repite con otros nombres un evento que ya pasó, es de muestra y cualquiera la prueba, o es
+ *  la de un evento. */
+export type PoolCrowd = "scripted" | "replay" | "sample" | "event";
+/** A esta gente la hizo un programa, y hay que decirlo. */
+export const isMadeUp = (crowd: PoolCrowd): boolean => crowd === "scripted" || crowd === "replay";
 
 /**
  * Quién leyó a la gente, porque de eso depende cuánto se le puede creer. A los que abre este servidor los paga una cuenta de
@@ -44,18 +48,11 @@ export function whoCounted(countedBy: PoolView["countedBy"], own: { autoAuthoriz
   return own.autoAuthorize ? "sample" : "test";
 }
 
-// ---------- A cuánta gente se dibuja ----------
+// ---------- La gente y sus monedas ----------
 
-/** Con más lugares que estos, cada figura vale por varias personas: más chicas ya no se ven como gente, y al celular le cuesta pintarlas. */
-export const MOST_DRAWN = 200;
-
-export interface DrawnCrowd {
-  places: number;
-  people: number;
-  /** De esas, a cuántas todavía se les está pagando: las últimas. */
+export interface DrawnCrowd extends Figures {
+  /** De esas personas, a cuántas todavía se les está pagando: las últimas. */
   paying: number;
-  /** Cuántas personas vale cada figura. Casi siempre, una. */
-  each: number;
 }
 
 /** still: ahí está. paying: ya es de alguien y se está pagando. leaves: el auspicio cerró recién, y se va. back: ya había vuelto. */
@@ -69,11 +66,7 @@ export function coinState(place: number, { people, paying }: Pick<DrawnCrowd, "p
 }
 
 export function drawnCrowd({ people, maxPeople, perPerson, pending }: Pick<PoolView, "people" | "maxPeople" | "perPerson" | "pending">): DrawnCrowd {
-  const each = Math.max(1, Math.ceil(maxPeople / MOST_DRAWN));
-  const places = Math.max(1, Math.ceil(maxPeople / each));
-  // Redondeado, pero sin mentir en las puntas: si vino alguien se ve a alguien, y si queda un lugar se ve libre.
-  const near = Math.min(places - 1, Math.max(1, Math.round(people / each)));
-  const drawn = people <= 0 ? 0 : people >= maxPeople ? places : near;
-  const unpaid = perPerson > 0 ? Math.ceil(pending / perPerson / each) : 0;
-  return { places, people: drawn, paying: Math.min(drawn, unpaid), each };
+  const drawn = figuresFor(people, maxPeople);
+  const unpaid = perPerson > 0 ? Math.ceil(pending / perPerson / drawn.each) : 0;
+  return { ...drawn, paying: Math.min(drawn.people, unpaid) };
 }

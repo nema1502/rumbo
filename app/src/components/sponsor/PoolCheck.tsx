@@ -5,7 +5,7 @@ import { SceneMore } from "@/components/aura/Scene.tsx";
 import { formatAmount, formatDate, type Lang, type T } from "@/i18n/index.ts";
 import type { PoolView } from "@/server/pozo.ts";
 import { Coded, Command, OutLink, Proofs } from "./check-parts.tsx";
-import type { PoolCrowd, PoolState, WhoCounted } from "./pool-view.ts";
+import { isMadeUp, type PoolCrowd, type PoolState, type WhoCounted } from "./pool-view.ts";
 
 /** Los contratos de puerta y de pozo están solo en la red de prueba. */
 const explorer = (kind: "contract" | "account" | "tx", id: string) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
@@ -36,7 +36,7 @@ export function PoolCheck({ t, lang, pool, state, crowd, counted, paidTx, eventP
   const isSponsorCounting = counted === "sponsor";
   const proves = ["pozo.prueba.firmas", ...(isSponsorCounting ? ["pozo.cuenta.sponsor"] : []), "pozo.prueba.plata", "pozo.prueba.nombres"];
   const provesNot = [
-    ...(crowd === "scripted" ? ["pozo.cuenta.scripted"] : []),
+    ...(isMadeUp(crowd) ? ["pozo.cuenta.scripted"] : []),
     ...(isSponsorCounting ? [] : [`pozo.cuenta.${counted}`]),
     "pozo.noPrueba.celulares",
   ];
@@ -52,16 +52,6 @@ export function PoolCheck({ t, lang, pool, state, crowd, counted, paidTx, eventP
     <SceneMore className="check">
       <h2 id="comprobar">{t("pozo.comprobalo")}</h2>
 
-      <section>
-        <h3>{t("pozo.contar.titulo")}</h3>
-        <Coded>{pool.people > 0 ? t("pozo.contar.texto", { n: pool.people }) : t("pozo.contar.nadie")}</Coded>
-        <OutLink href={`${explorer("contract", pool.gate)}?filter=events`} isBig>
-          {t("pozo.contar.boton")}
-        </OutLink>
-        <p>{t("pozo.contar.comando")}</p>
-        <Command t={t} text={askStellar(pool)} />
-      </section>
-
       <Proofs title={t("pozo.prueba.titulo")} items={proves.map((key) => t(key))} areTrue />
       <Proofs title={t("pozo.noPrueba.titulo")} items={provesNot.map((key) => t(key))} />
 
@@ -74,6 +64,17 @@ export function PoolCheck({ t, lang, pool, state, crowd, counted, paidTx, eventP
           {pool.advance > 0 && <Term label={t("pozo.trato.anticipo")} value={amount(pool.advance)} />}
         </dl>
         <p>{t(`pozo.cierre.${state}`, { fecha: closingTime(lang, pool) })}</p>
+      </section>
+
+      {/* Lo que necesita palabras del registro va al final: quien auspicia ya encontró lo suyo, y quien desconfía sigue. */}
+      <section>
+        <h3>{t("pozo.contar.titulo")}</h3>
+        <Coded>{pool.people > 0 ? t("pozo.contar.texto", { n: pool.people }) : t("pozo.contar.nadie")}</Coded>
+        <OutLink href={`${explorer("contract", pool.gate)}?filter=events`} isBig>
+          {t("pozo.contar.boton")}
+        </OutLink>
+        <p>{t("pozo.contar.comando")}</p>
+        <Command t={t} text={askStellar(pool)} />
       </section>
 
       <section>

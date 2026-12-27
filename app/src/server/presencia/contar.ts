@@ -40,6 +40,8 @@ const RETIRE_MARGIN_SECONDS = 90;
 /** Un ledger, y cuántas veces se lo espera cuando el nodo todavía no sabe de un celular recién autorizado. */
 const LEDGER_MS = 6_000;
 const LEDGERS_TO_WAIT = 2;
+/** Cuántas vueltas seguidas da quien tiene el turno. Con la fila entrando sin parar, sigue la lectura que venga. */
+const MOST_ROUNDS = 8;
 
 const seconds = (iso: string): number => Math.floor(Date.parse(iso) / 1000);
 const isoOf = (at: number): string => new Date(at * 1000).toISOString();
@@ -77,7 +79,8 @@ export async function countPeople(eventId: string, { owed = false, ledgerMs = LE
     const { contractId, poolContract, autoAuthorize } = gate;
     /** Cada lectura se intenta una vez por llamada: la que la red no quiso contar espera a la próxima. */
     const tried = new Set<string>();
-    for (let owes = owed; ; owes = false) {
+    for (let round = 0; round < MOST_ROUNDS; round++) {
+      const owes = owed && round === 0;
       const left = (await listReadyPresences(eventId, { anyScanner: autoAuthorize })).filter(({ clientId }) => !tried.has(clientId));
       if (left.length === 0 && !owes) return;
       for (const { clientId } of left) tried.add(clientId);
