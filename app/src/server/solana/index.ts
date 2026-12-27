@@ -31,9 +31,9 @@ export interface SolanaPass {
   /** Crea el registro del tipo de credencial y devuelve su dirección en base58. */
   deploy(spec: SolanaTypeSpec): Promise<string>;
   /** Inscripción gratis. La firma el servidor: la persona no necesita saldo ni firmar. Devuelve el número de credencial. */
-  register(typeAddress: string, attendee: string): Promise<TxResult & { number: number }>;
+  register(typeAddress: string, attendee: string, hooks?: SubmitHooks): Promise<TxResult & { number: number }>;
   /** Entrada paga: cobra en USDC de prueba y reparte en la misma transacción. Firma quien compra (su semilla de 32 bytes). */
-  buy(typeAddress: string, buyer: string, buyerSeed: Uint8Array): Promise<TxResult & { number: number }>;
+  buy(typeAddress: string, buyer: string, buyerSeed: Uint8Array, hooks?: SubmitHooks): Promise<TxResult & { number: number }>;
   /** La entrada, una sola vez. Devuelve en qué lugar entró (el primero es 1). */
   checkIn(typeAddress: string, attendee: string, hooks?: SubmitHooks): Promise<TxResult & { arrival: number }>;
   /** Un canje, una sola vez por credencial y beneficio. Hay que haber entrado antes. */

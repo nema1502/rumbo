@@ -17,6 +17,7 @@
 import { translate, type Lang } from "../../i18n/index.ts";
 import { isPublicKind, type CredentialKind } from "../../lib/credential-kinds.ts";
 import { getAccountProvider, type AccountProvider } from "../accounts.ts";
+import { EventFull, issuePass, noSeatsLeft } from "../evento/emitir.ts";
 import { NAME_MAX, passUrl } from "../evento/inscripcion.ts";
 import { EMAIL_MAX, isEmailShaped } from "../../lib/correo.ts";
 import { BUSY, tryExclusive } from "../compartido.ts";
@@ -25,7 +26,7 @@ import { describeForLog } from "../log.ts";
 import { getMailer, type Mailer } from "../mailer.ts";
 import { csvCell, recordPanelAction, type PanelActor } from "../panel.ts";
 import { emailKey, normalizeEmail, type EventRecord, type ImportRun, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
-import { isContractError, rumboPass } from "../stellar.ts";
+import { isContractError, rumboPass, sendingLanes } from "../stellar.ts";
 import { buildImportedEmail } from "./correo.ts";
 import { ensureTicketTypeContract, type ContractProvisioner } from "./publicar.ts";
 import { CsvLimitError, cell, decodeText, detectSource, emailColumn, findColumn, fixCase, nameKey, parseTable, statusColumn, type Table } from "./csv.ts";
@@ -264,8 +265,8 @@ async function lookupKnown(repo: Repo, event: EventRecord, parsed: ParsedGuests)
   return { personOf, passOf, emailsOfName };
 }
 
-/** Un pase pendiente que dejó una importación que se cortó: nadie lo va a activar salvo que otra importación lo retome. */
-const isResumable = (pass: Pass | undefined): pass is Pass => pass !== undefined && pass.status === "pending" && pass.importRunId !== null;
+/** Un pase pendiente que dejó una importación que se cortó: nadie lo va a activar salvo que otra importación lo retome. Con un envío en curso todavía no. */
+const isResumable = (pass: Pass | undefined): pass is Pass => pass !== undefined && pass.status === "pending" && pass.issuing !== "sent" && pass.importRunId !== null;
 
 // ---------- La vista previa ----------
 
@@ -414,7 +415,7 @@ export interface ImportSummary {
 /**
  * Por qué no se pudo preparar una credencial. own_account: la persona ya entró a Rumbo con su cuenta propia y ese
  * mismo correo, y el servidor no firma por ella; reintentar no lo arregla, hay que importarla con otro correo.
- * sold_out: no quedan lugares en el contrato. no_contract: su tipo de entrada no tiene contrato y no se pudo crear.
+ * sold_out: no quedan lugares en el evento o el contrato. no_contract: su tipo de entrada no tiene contrato y no se pudo crear.
  * error: otra cosa (la red que no contesta); se reintenta.
  */
 export type ImportFailureReason = "own_account" | "sold_out" | "no_contract" | "error";
@@ -501,10 +502,15 @@ export async function prepareImport(repo: Repo, event: EventRecord, parsed: Pars
       continue;
     }
     if (existing) {
-      // Quedó pendiente de una importación que se cortó: pasa a esta, con la entrada y la dieta de esta lista.
-      await repo.updatePass(existing.id, { importRunId: run.id, ticketTypeId: type.id, ...(row.diet ? { diet: row.diet } : {}) });
+      // Quedó pendiente de una importación que se cortó: pasa a esta, con la entrada y la dieta de esta lista. Si llegó a
+      // mandarse, conserva la entrada que tenía.
+      const resumed = await repo.updatePass(existing.id, { importRunId: run.id, ticketTypeId: type.id, ...(row.diet ? { diet: row.diet } : {}) });
+      if (resumed.importRunId !== run.id) {
+        summary.alreadyHere++;
+        continue;
+      }
       summary.resumed++;
-      count(type);
+      count(typeById.get(resumed.ticketTypeId) ?? type);
       continue;
     }
     const person = knownPerson ?? (await repo.upsertPerson({ name: row.name, email }));
@@ -538,6 +544,8 @@ export interface ImportDeps {
   origin?: string | null;
   /** Quién crea el contrato de un tipo que todavía no lo tiene (ensureTicketTypeContract). Sin él, el de este proceso. */
   provisioner?: ContractProvisioner;
+  /** Cuántas credenciales van a la vez. Sin decirlo, una por canal (sendingLanes). */
+  lanes?: number;
 }
 
 declare global {
@@ -573,8 +581,8 @@ export const MAX_BATCH_SIZE = 20;
 /**
  * Activa una tanda de credenciales pendientes de la importación: cuenta, contrato, canjes y correo. Una sola
  * tanda de cada importación a la vez, aunque la pidan dos pestañas o caigan en dos instancias del servidor: la
- * otra recibe "busy" y la pantalla la vuelve a pedir en un momento. Una tanda de cinco tarda menos de dos
- * minutos; el turno se renueva mientras dura y, si la instancia se cae, vence solo.
+ * otra recibe "busy" y la pantalla la vuelve a pedir en un momento. Las credenciales de la tanda salen juntas, una
+ * por canal; el turno se renueva mientras dura y, si la instancia se cae, vence solo.
  */
 export async function activateBatch(repo: Repo, event: EventRecord, runId: string, size: number, deps: ImportDeps): Promise<BatchResult> {
   const pendingOf = async (): Promise<Pass[]> => (await repo.listPassesByImportRun(runId)).filter((p) => p.status === "pending");
@@ -629,8 +637,15 @@ async function runBatch(repo: Repo, event: EventRecord, runId: string, size: num
   const result: BatchResult = { processed: batch.length, activated: 0, emailsSent: 0, emailsFailed: 0, linkOnly: 0, failed: 0, remaining: 0, untried: 0, busy: false };
   const failedNow: string[] = [];
   const whyNow: Record<string, ImportFailureReason> = {};
-  for (const pass of batch) {
-    const outcome = await activateOne(repo, event, pass, deps);
+  // De a una, una lista de doscientas personas tarda veinte minutos. Los carriles comparten la fila: cada uno toma la que sigue.
+  const outcomes: Outcome[] = [];
+  const queue = batch.entries();
+  const lane = async () => {
+    for (const [place, pass] of queue) outcomes[place] = await activateOne(repo, event, pass, deps);
+  };
+  await Promise.all(Array.from({ length: deps.lanes ?? (await sendingLanes()) }, lane));
+  for (const [place, pass] of batch.entries()) {
+    const outcome = outcomes[place];
     if (typeof outcome === "object") {
       result.failed++;
       failedNow.push(pass.id);
@@ -673,6 +688,7 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
   // La persona ya tiene su cuenta propia (la misma pregunta que hace registerForEvent): el servidor no puede firmar
   // por ella, y otra cuenta le daría otro pase. Reintentar no lo arregla: se la importa con otro correo.
   if (await repo.getWalletLink(person.id)) return { failed: "own_account" };
+  if (!pass.issuing && isPublicKind(ticketType.credentialKind) && await noSeatsLeft(repo, event)) return { failed: "sold_out" };
   let contractId: string;
   try {
     // El de su tipo, o uno nuevo ahora si el evento abrió antes de que le llegara el turno (las credenciales del equipo).
@@ -682,28 +698,20 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
     return { failed: "no_contract" };
   }
 
-  let account: string;
-  let txHash: string | null = null;
-  let chainNumber: number | null = null;
   try {
-    account = await deps.accounts.getOrCreateForPerson(person.id);
-    try {
-      const result = await deps.chain.register(contractId, account, await deps.accounts.authSigner(person.id));
-      txHash = result.hash;
-      chainNumber = result.number;
-    } catch (error) {
-      // La cuenta ya tenía su lugar en el contrato (un intento anterior que no llegó a guardarse): se toma de ahí.
-      if (!isContractError(error, "AlreadyHasPass")) throw error;
-      chainNumber = (await deps.chain.status(contractId, account)).number;
-    }
+    const account = await deps.accounts.getOrCreateForPerson(person.id);
+    const signer = await deps.accounts.authSigner(person.id);
+    await issuePass(repo, pass, {
+      account, contract: contractId,
+      send: (hooks) => deps.chain.register(contractId, account, signer, hooks),
+      status: (who) => deps.chain.status(contractId, who),
+    });
   } catch (error) {
-    // Cupo lleno, la red que no contesta: queda pendiente y se reintenta. En el registro va el id de la persona, nunca su correo.
+    if (error instanceof EventFull || isContractError(error, "SoldOut")) return { failed: "sold_out" };
     console.warn(`[importar] No se pudo preparar la credencial del pase ${pass.id}: ${describeForLog(error)}`);
-    return { failed: isContractError(error, "SoldOut") ? "sold_out" : "error" };
+    return { failed: "error" };
   }
 
-  await repo.updatePass(pass.id, { account, status: "active", txHash, chainNumber });
-  await repo.grantTicketBenefits(pass.id);
   const url = passUrl(pass.id, await getOrCreateAccessKey(pass.id), deps.lang, deps.origin);
   try {
     const sent = await deps.mailer.send(buildImportedEmail({ event, person, ticketType, url, lang: deps.lang }));

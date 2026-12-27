@@ -20,7 +20,7 @@ process.env.NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY = "pk_de_mentira";
 process.env.POLLAR_SECRET_KEY = "sk_de_mentira";
 delete process.env.RUMBO_LIST_ONLY_EVENTS;
 
-const { ContractError } = await import("../src/server/stellar.ts");
+const { ContractError, SOLANA_SETTLE_MS } = await import("../src/server/stellar.ts");
 
 const ALFABETO = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 function base58(bytes) {
@@ -197,4 +197,60 @@ test("los textos nuevos están en castellano y en inglés", () => {
   assert.ok(es.length > 5);
   assert.deepEqual(es.sort(), en.sort());
   void registrationAttempts;
+});
+
+test("Solana también corta por cupo del evento antes de registrar", async () => {
+  const { event, gratis } = await eventoPublicado();
+  await repo.updateEvent(event.id, { capacity: 1 });
+  const pedir = (email) => {
+    const address = direccion();
+    duenos.set(address, { userId: address, email, name: "Prueba Solana" });
+    return llamar(event.slug, { ticketTypeId: gratis.id, address });
+  };
+  assert.equal((await pedir("uno@example.org")).status, 201);
+  const antes = llamadas.length;
+  const rechazo = await pedir("dos@example.org");
+  assert.deepEqual([rechazo.status, (await rechazo.json()).error], [409, "sold_out"]);
+  assert.equal(llamadas.length, antes);
+});
+
+
+test("Solana recupera una respuesta perdida sin emitir en otra cuenta", async (t) => {
+  const { event, gratis } = await eventoPublicado();
+  await repo.updateEvent(event.id, { capacity: 1 });
+  const address = direccion();
+  duenos.set(address, { userId: address, email: "timeout@example.org", name: "Prueba Solana" });
+  const pedir = () => llamar(event.slug, { ticketTypeId: gratis.id, address });
+  const solana = globalThis.__rumboSolanaPass;
+  const enviar = solana.register;
+  const mock = t.mock.method(solana, "register", async (tipo, cuenta, hooks) => {
+    await hooks.onSubmitted(base58(randomBytes(64)));
+    await enviar(tipo, cuenta);
+    throw new Error("timeout");
+  });
+  assert.equal((await (await pedir()).json()).error, "network");
+  t.mock.method(solana, "status", async () => ({ has_pass: false, number: 0 }), { times: 1 });
+  assert.equal((await (await pedir()).json()).error, "network");
+  assert.equal((await pedir()).status, 201);
+  assert.equal(mock.mock.callCount(), 1);
+});
+
+test("lo que se perdió en Solana también se manda de nuevo cuando ya no puede entrar", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const { event, gratis } = await eventoPublicado();
+  await repo.updateEvent(event.id, { capacity: 1 });
+  const address = direccion();
+  duenos.set(address, { userId: address, email: "nunca-entro@example.org", name: "Prueba Solana" });
+  const pedir = () => llamar(event.slug, { ticketTypeId: gratis.id, address });
+  t.mock.method(globalThis.__rumboSolanaPass, "register", async (_tipo, _cuenta, hooks) => {
+    await hooks.onSubmitted(base58(randomBytes(64)));
+    throw new Error("se cortó");
+  }, { times: 1 });
+  assert.equal((await (await pedir()).json()).error, "network");
+  const antes = llamadas.length;
+  assert.equal((await (await pedir()).json()).error, "network");
+  assert.equal(llamadas.length, antes, "todavía puede entrar: solo pregunta");
+  t.mock.timers.tick(SOLANA_SETTLE_MS + 1);
+  assert.equal((await pedir()).status, 201);
+  assert.equal(llamadas.length, antes + 1);
 });
