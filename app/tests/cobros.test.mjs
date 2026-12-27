@@ -500,6 +500,14 @@ test("quien organiza ve cada stand y el total; quien auspicia, solo el total; y 
   const visible = JSON.stringify([ventas, await tillOf(d.stand, d.event), await buildSalesCsv(d.stand, d.event, "es")]);
   for (const { person, pass, cuenta } of [ana, beto]) for (const dato of [person.name, person.email, pass.id, cuenta.publicKey()]) assert.ok(!visible.includes(dato), dato);
   await assert.rejects(stands.deleteStand(d.stand.id), (e) => e.code === "has_sales");
+  await assert.rejects(getDb().run("DELETE FROM stands WHERE id = ?", [d.stand.id]), /foreign key/i, "la base tampoco deja, aunque lo pida una versión anterior de la app");
+  assert.ok(await getStandAccount(d.stand.id), "la llave de esa cuenta sigue");
+
+  const [sinVender] = (await stands.listStands(d.event.id)).filter((s) => s.name === "Sin ventas");
+  await createCharge(sinVender, d.event, { clientId: randomUUID(), lines: [], looseCents: 100, cents: 100 });
+  await readyStandAccount(sinVender.id);
+  await stands.deleteStand(sinVender.id);
+  assert.equal(await stands.getStand(sinVender.id), null, "uno que cobró y nadie le pagó se saca como siempre");
 });
 
 test("la planilla: una fila por venta, con la hora del evento, y sin fórmulas", async () => {

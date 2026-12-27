@@ -2,9 +2,10 @@
 -- Un evento cuyos stands no cobran no tiene ninguna fila acá, y todo sigue como siempre. Los montos van en centavos.
 
 -- La cuenta de cada stand. SOLO RED DE PRUEBA: la guarda el servidor, como las de dev_accounts. Nace la primera vez que
--- hace falta; "ready" es que ya existe en la red y acepta el USDC.
+-- hace falta; "ready" es que ya existe en la red y acepta el USDC. No se va en cascada con el stand: así ningún camino que lo
+-- borre, tampoco una versión anterior de la app, se lleva la llave de una cuenta con plata (cobros/tablas.ts, removeUnlessSold).
 CREATE TABLE IF NOT EXISTS stand_accounts (
-  stand_id TEXT PRIMARY KEY REFERENCES stands(id) ON DELETE CASCADE,
+  stand_id TEXT PRIMARY KEY REFERENCES stands(id),
   public_key TEXT NOT NULL UNIQUE,
   secret_key TEXT NOT NULL,
   ready INTEGER NOT NULL DEFAULT 0,

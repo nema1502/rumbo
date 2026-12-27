@@ -1,7 +1,7 @@
 -- El stand cobra (migrations/034-el-stand-cobra.sql dice qué es cada tabla). La llave de la cuenta de cada stand va
 -- cifrada, como la de dev_accounts.
 CREATE TABLE IF NOT EXISTS stand_accounts (
-  stand_id text PRIMARY KEY REFERENCES stands(id) ON DELETE CASCADE,
+  stand_id text PRIMARY KEY REFERENCES stands(id),
   public_key text NOT NULL UNIQUE,
   secret_key bytea NOT NULL,
   ready boolean NOT NULL DEFAULT false,

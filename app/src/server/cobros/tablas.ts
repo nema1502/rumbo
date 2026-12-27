@@ -254,7 +254,9 @@ export async function removeUnlessSold(standId: string): Promise<boolean> {
       await tx.one("SELECT id FROM stands WHERE id = ? FOR UPDATE", [standId]);
       await tx.all("SELECT code FROM stand_charges WHERE stand_id = ? FOR UPDATE", [standId]);
     }
-    const removed = await tx.run("DELETE FROM stands WHERE id = ? AND NOT EXISTS (SELECT 1 FROM stand_charges c WHERE c.stand_id = stands.id AND c.status IN ('paying', 'paid'))", [standId]);
-    return removed === 1;
+    if (await tx.one("SELECT 1 AS sold FROM stand_charges WHERE stand_id = ? AND status IN ('paying', 'paid') LIMIT 1", [standId])) return false;
+    // La cuenta va primero, y a mano: mientras esté, la base no deja borrar el stand.
+    await tx.run("DELETE FROM stand_accounts WHERE stand_id = ?", [standId]);
+    return (await tx.run("DELETE FROM stands WHERE id = ?", [standId])) === 1;
   });
 }
