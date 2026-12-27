@@ -38,13 +38,14 @@ test("si la visita no contó para el auspicio, su luz queda apagada", () => {
   assert.equal(lights({ checkedIn: true, benefits: SHIRT, voted: true, reportSeen: true }, missed), "on on off on on");
 });
 
-test("hay un solo botón: el paso que toca, después el que ya se puede hacer, y esperando, ninguno", () => {
+test("hay un solo botón, y siempre hay uno: el paso que toca, el que ya se puede hacer, o ir a ver cómo cuenta el auspicio", () => {
   const button = (...args) => stepToDo(steps(...args))?.id ?? null;
   assert.equal(button(), "door");
   assert.equal(button({ checkedIn: true }), "table");
   assert.equal(button({ checkedIn: true, benefits: SHIRT }), "vote");
   assert.equal(button({ checkedIn: true, benefits: SHIRT }, { ballot: null }), "report");
-  assert.equal(button({ checkedIn: true, benefits: SHIRT, voted: true, reportSeen: true }), null, "falta que el auspicio cuente, y eso no se toca");
+  assert.equal(button({ checkedIn: true, benefits: SHIRT, voted: true, reportSeen: true }), "sponsor", "falta solo que cuente: su botón es el de la luz que late");
+  assert.equal(button({ checkedIn: true, benefits: SHIRT, voted: true, reportSeen: true }, COUNTED), null, "con todo hecho, el final");
 });
 
 // ---------- En los demás eventos ----------

@@ -53,11 +53,12 @@
   position: absolute; z-index: 1; left: 50%; top: calc(var(--dial-top) + (var(--dial-size) + var(--plate)) / 2 + 6px); transform: translateX(-50%); max-width: 210px; padding: 5px 14px; border-radius: 999px; background: var(--event); color: var(--on-event);
   font: 800 1rem/1.2 var(--display); white-space: nowrap;
 }
-/* Con la letra del celular agrandada crece hasta donde empieza la persona */
+/* Lo que se lee acá crece con la letra del celular, hasta donde empieza lo que tiene al lado: por eso los vw */
 .pass-line { font: 700 min(1.35rem, 6.6vw)/1.1 var(--display); letter-spacing: -0.02em; }
 .pass-line b { font-weight: 800; font-size: 1.25em; }
 
-.pass-count { position: absolute; z-index: 1; left: var(--gap); top: 72px; margin: 0; --big: 8.8rem; }
+.pass-count { position: absolute; z-index: 1; left: var(--gap); top: 72px; margin: 0; --big: min(8.8rem, 37vw); }
+.pass-count .big-lead { font-size: min(1.5rem, 7vw); }
 
 /* La persona, parada en sus pies */
 .pass-me { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--foot) + 152px); width: 130px; margin-left: -65px; --person: 130px; transform-origin: 50% 97%; }
@@ -85,7 +86,7 @@
   font: 800 1.15rem/1 var(--display); letter-spacing: -0.03em;
 }
 /* Quién la puso, en dos renglones: entra al lado de la moneda también en un celular angosto */
-.pass-coin span { width: max-content; max-width: 7.6rem; padding: 6px 11px; border-radius: 16px; background: var(--cream); font: 700 0.85rem/1.15 var(--texto); text-wrap: balance; }
+.pass-coin span { width: max-content; max-width: min(7.6rem, 50vw - 40px); padding: 6px 11px; border-radius: 16px; background: var(--cream); font: 700 min(0.85rem, 5vw)/1.15 var(--texto); text-wrap: balance; }
 
 /* ---------- Con el QR arriba ---------- */
 
@@ -149,7 +150,7 @@
 @media (max-width: 899px) and (max-height: 799px) {
   .pass { --shore-x: calc(50vw - 50px); --shore-y: 64px; --shore-size: 0.54; }
   .pass .scene { --isle: min(138vw, max(58svh, 330px)); }
-  .pass-count { --big: 7rem; }
+  .pass-count { --big: min(7rem, 30vw); }
 }
 @media (max-width: 899px) and (max-height: 719px) {
   .pass { --shore-size: 0.42; }

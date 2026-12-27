@@ -18,12 +18,12 @@ Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de bor
 | `Scene` | La pantalla entera: el cielo, la isla al pie y el botón. `tone` es la luz: `night`, `dawn` y `accent` son siempre la misma, y `day` sigue al tema de la página. Si dibuja su propio cielo (`album`), `sky` es su color, para la barra del celular |
 | `SceneBar` | Arriba: la marca, el nombre del evento y el menú (idioma, tema e ingreso). Reemplaza a la cabecera |
 | `SceneMore` | La hoja que asoma al pie cuando hay algo más para mirar |
-| `Dial` | El aro de la brújula. Adentro va el QR, o la aguja que busca. `lights` es el avance: una luz por paso, y con todas el aro se cierra |
+| `Dial` | El aro de la brújula. Adentro va el QR, o la aguja que busca. `lights` es el avance: una luz por paso, y con todas el aro se cierra. Con el QR la punta queda quieta arriba, como en la mira de la puerta, y gira el aro |
 | `Big` | El número gigante. Cuando cambia, ruedan solo las cifras que cambiaron |
 | `BigName` | Un nombre, tan grande como entre. `big-name.ts` calcula el tamaño con lo que mide cada letra |
 | `Person` | Una persona de cuerpo entero. La semilla es su nombre: la misma da siempre la misma persona, en todas las pantallas |
 | `Why` | El "?" redondo, para lo que hay que explicar |
-| `camera.ts` | Pasar de una pantalla a otra: `travel` se acerca o se aleja, `wave` cambia la luz y con `jump`, además, la persona salta a su lugar nuevo |
+| `camera.ts` | Pasar de una pantalla a otra: `travel` se acerca o se aleja, `wave` cambia la luz y con `jump`, además, la persona salta a su lugar nuevo. Lo que pasa una sola vez espera con `whenWatched` a que la pantalla esté a la vista |
 | `hour.ts` | Qué luz hay a esta hora en la ciudad del evento |
 
 Lo que decide está separado de lo que dibuja, y se prueba sin navegador en `tests/aura-escenas.test.mjs`.

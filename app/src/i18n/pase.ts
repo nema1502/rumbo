@@ -14,6 +14,7 @@ export const pase = {
     "pase.puerta": "Mostrala en la puerta",
     "pase.boton.door": "Abrir la puerta",
     "pase.boton.table": "Retirar mi {mesa}",
+    "pase.boton.sponsor": "Ver el auspicio",
     "pase.boton.vote": "Votar",
     "pase.boton.report": "Ver el informe",
 
@@ -57,6 +58,7 @@ export const pase = {
     "pase.puerta": "Show it at the gate",
     "pase.boton.door": "Open the gate",
     "pase.boton.table": "Get your {mesa}",
+    "pase.boton.sponsor": "See the sponsor",
     "pase.boton.vote": "Vote",
     "pase.boton.report": "See the report",
 
