@@ -6,7 +6,7 @@
 
 /* La credencial. El aviso va arriba de todo, porque la tarjeta queda abajo del QR */
 .voto-aviso { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--acento-texto); border-radius: var(--radio-chico); background: var(--acento-suave); color: var(--acento-texto); font-weight: 700; text-align: center; }
-.voto-tarjeta { scroll-margin-top: 1rem; }
+.voto-tarjeta { scroll-margin-top: 5.5rem; }
 .voto-tarjeta { margin-top: 1rem; display: grid; gap: 14px; }
 .voto-tarjeta > * { margin: 0; }
 .voto-tarjeta .voto-ante { color: var(--acento-texto); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.02em; }

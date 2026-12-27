@@ -28,6 +28,8 @@ interface Props {
 export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarKey, children }: Props) {
   const t = useT();
   const [estado, setEstado] = useState({ checkedIn, ballots: initial });
+  /** En las que ya no hay nada que hacer desde acá: votó recién, o se anotó desde otro navegador. */
+  const [resueltas, setResueltas] = useState<string[]>([]);
   const [pendiente, setPendiente] = useState<string | null>(null);
 
   const traer = useCallback(async () => {
@@ -50,12 +52,11 @@ export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarK
     };
   }, [traer]);
 
-  /** La primera abierta en la que esta credencial todavía no votó desde este navegador. */
-  const buscarPendiente = useCallback(() => {
-    const falta = estado.checkedIn ? estado.ballots.find((b) => b.status === "open" && !yaVoto(b.id, passId)) : undefined;
+  // Lo guardado en el navegador se mira recién acá: el servidor no lo conoce.
+  useEffect(() => {
+    const falta = estado.checkedIn ? estado.ballots.find((b) => b.status === "open" && !resueltas.includes(b.id) && !yaVoto(b.id, passId)) : undefined;
     setPendiente(falta?.id ?? null);
-  }, [estado, passId]);
-  useEffect(buscarPendiente, [buscarPendiente]);
+  }, [estado, resueltas, passId]);
 
   const enOrden = [...estado.ballots.filter((b) => b.status === "open"), ...estado.ballots.filter((b) => b.status === "closed")];
   return (
@@ -67,7 +68,7 @@ export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarK
       )}
       {children}
       {enOrden.map((b) => (
-        <TarjetaVotacion key={b.id} ballotId={b.id} question={b.question} status={b.status} passId={passId} accessKey={accessKey} checkedIn={estado.checkedIn} pollarKey={pollarKey} onVoto={buscarPendiente} />
+        <TarjetaVotacion key={b.id} ballotId={b.id} question={b.question} status={b.status} passId={passId} accessKey={accessKey} checkedIn={estado.checkedIn} pollarKey={pollarKey} onResuelta={() => setResueltas((antes) => [...antes, b.id])} />
       ))}
     </>
   );

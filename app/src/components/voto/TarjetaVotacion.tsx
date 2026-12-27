@@ -38,11 +38,11 @@ interface Props {
   accessKey: string;
   checkedIn: boolean;
   pollarKey: string | null;
-  /** El voto quedó contado. */
-  onVoto: () => void;
+  /** Ya no hay nada que hacer desde acá: votó, o se anotó desde otro navegador. */
+  onResuelta: () => void;
 }
 
-export function TarjetaVotacion({ ballotId, question, status, passId, accessKey, checkedIn, pollarKey, onVoto }: Props) {
+export function TarjetaVotacion({ ballotId, question, status, passId, accessKey, checkedIn, pollarKey, onResuelta }: Props) {
   const t = useT();
   const id = useId();
   const [fase, setFase] = useState<Fase>(checkedIn ? "cargando" : "antes");
@@ -81,7 +81,8 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
       }
       setFase(entro.current ? "anotarse" : "antes");
     } catch {
-      setFase("sinConexion");
+      // Si ya se veía algo, un pedido perdido no lo borra: se vuelve a preguntar.
+      setFase((antes) => (antes === "cargando" ? "sinConexion" : antes));
     }
   }, [ballotId, passId]);
 
@@ -149,7 +150,10 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
       setBallot((await fetchBallot(ballotId).catch(() => null)) ?? ballot);
       pasarA("votar");
     } else if (result.problem === "closed") pasarA("cerrada");
-    else if (result.problem === "other_device") pasarA("otro");
+    else if (result.problem === "other_device") {
+      onResuelta();
+      pasarA("otro");
+    }
     else if (result.problem === "sign_required") {
       if (fase !== "cuenta") pasarA("cuenta");
     } else setError(t(result.problem === "general" ? "voto.error.anotar" : result.problem === "busy" ? "voto.error.anotar_busy" : `voto.error.${result.problem}`));
@@ -178,11 +182,13 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
       setYaHabia(result === "already" && intentoAnterior.current);
       forgetSecrets(window.localStorage, ballotId, passId);
       setOpcion(null);
-      onVoto();
+      onResuelta();
       return pasarA("listo");
     }
     if (result === "closed") return pasarA("cerrada");
     if (isUncertain(result)) setFija(true);
+    // Seguro que no entró, y no había otro: el próximo intento empieza de cero, con la opción que quiera.
+    else if (!fija && !intentoAnterior.current) saveProgress(window.localStorage, ballotId, passId, { sent: false });
     setError(t(`voto.error.${result}`));
   }
 

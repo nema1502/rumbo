@@ -11,7 +11,7 @@ interface Progress {
   /** Ya está en la lista, y desde cuándo conviene votar aunque no se anote nadie más (mezcla.ts). */
   opensAt?: number;
   /** Un voto salió de acá y no se supo si llegó. Cuál era la opción no se guarda. */
-  sent?: true;
+  sent?: boolean;
 }
 
 /** "Todavía no votó" lleva los secretos; "ya votó" no lleva nada: ni la opción, ni un enlace a su voto. */
@@ -27,7 +27,7 @@ export function readLocalVote(store: Store, ballotId: string, passId: string): L
     const data = JSON.parse(store.getItem(keyFor(ballotId, passId)) ?? "null") as Record<string, unknown> | null;
     if (data?.voted === true) return { voted: true };
     if (data && isNumber(data.nullifier) && isNumber(data.trapdoor)) {
-      const progress: Progress = { ...(typeof data.opensAt === "number" && { opensAt: data.opensAt }), ...(data.sent === true && { sent: true as const }) };
+      const progress: Progress = { ...(typeof data.opensAt === "number" && { opensAt: data.opensAt }), ...(data.sent === true && { sent: true }) };
       return { voted: false, nullifier: data.nullifier, trapdoor: data.trapdoor, ...progress };
     }
   } catch {
