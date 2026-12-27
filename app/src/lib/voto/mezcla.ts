@@ -1,9 +1,7 @@
 // Cuándo conviene votar. Cada voto dice con cuánta gente en la lista se armó: si alguien se anota y vota enseguida, su
 // voto sale con una lista que existe recién desde que se anotó, y se puede adivinar que es suyo aunque haya mucha gente.
 // Por eso se espera a que se anoten algunas personas más, o unos minutos si no viene nadie.
-
-/** Con menos votos que estos el secreto no se promete: entre tan pocos, cuál es de quién se puede adivinar. */
-export const VOTES_FOR_SECRECY = 10;
+import { MINIMO_ANOTADOS } from "./minimo.ts";
 
 /** Cuántas personas se tienen que anotar después. */
 export const MIX_PEOPLE = 5;
@@ -16,9 +14,12 @@ export function opensAtFrom(now: number, random: () => number = Math.random): nu
   return Math.round(now + WAIT_MIN_MS + random() * WAIT_SPREAD_MS);
 }
 
-/** Si se puede decir que nadie sabe qué votó nadie. Con todos los votos en la misma opción se sabe qué eligió cada persona, sean cuantos sean. */
+/**
+ * Si se puede decir que nadie sabe qué votó nadie: hay por lo menos los votos que se piden para abrir una votación, y no son todos
+ * para la misma opción. Con todos en una se sabe qué eligió cada persona, sean cuantos sean.
+ */
 export function isSecret(votes: number, results: ReadonlyArray<{ votes: number | null }> = []): boolean {
-  return votes >= VOTES_FOR_SECRECY && !results.some((option) => option.votes === votes);
+  return votes >= MINIMO_ANOTADOS.desde && !results.some((option) => option.votes === votes);
 }
 
 export function isMixed(opensAt: number, peopleAfter: number, now: number): boolean {

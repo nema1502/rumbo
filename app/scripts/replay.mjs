@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { appClient, appLog, http, ownApp, runningDemo, stopApp, until } from "./lib/app-for-run.mjs";
 import { APP_DIR, loadEnv } from "./lib/env.mjs";
+import { pageText } from "./lib/page-text.mjs";
 import { REPLAY_TEXT } from "./lib/replay-text.mjs";
 import { nodeProblem, requireDependencies, requireTestnet } from "./lib/requirements.mjs";
 
@@ -426,7 +427,7 @@ The counts and the minutes are real. The people are invented, and so is the spon
 
   const { path: reportPath } = await request("sharing the report", `${panel}/informe?${key}`, { action: "share" });
   const page = await request("the page of the pool", `${poolPath}?lang=en`);
-  if (!page.includes(`${day.entered} of ${day.confirmed}`)) throw new Error(`the public page of the pool does not say ${day.entered} of ${day.confirmed}`);
+  if (!pageText(page).includes(`${day.entered} people counted`)) throw new Error(`the public page of the pool does not say ${day.entered} people counted`);
   await request("the report", `${reportPath}?lang=en`);
   const moves = await poolMoves(pool);
   const payments = moves.filter((move) => move.name === "released");

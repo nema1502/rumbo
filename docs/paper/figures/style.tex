@@ -1,0 +1,47 @@
+% Colors and small drawings that the figures share. One color for each party, the same one in every figure.
+\definecolor{ink}{HTML}{0F1C2E}
+\definecolor{paper}{HTML}{F7F2E8}
+\definecolor{line}{HTML}{DCE1E6}
+\definecolor{steel}{HTML}{69788B}      % the event key, on the server
+\definecolor{ember}{HTML}{E8541E}      % the person who attends
+\definecolor{emberSoft}{HTML}{FFE5D7}
+\definecolor{leaf}{HTML}{086958}       % the sponsor, and the phone that reads
+\definecolor{leafSoft}{HTML}{D8F2E9}
+\definecolor{sun}{HTML}{F5C451}        % the organizer
+\definecolor{sunSoft}{HTML}{FFEDBD}
+
+\newcommand{\figfont}{\sffamily\fontsize{7.6}{9.8}\selectfont\color{ink}\frenchspacing\hyphenpenalty=10000 }
+\newcommand{\figsmall}{\sffamily\fontsize{6.7}{8.3}\selectfont\frenchspacing\hyphenpenalty=10000 }
+
+% Each figure is drawn once. What it says is in words.en.tex and words.es.tex, by name: \say writes a word, and stops the
+% compilation if that language does not have it.
+\makeatletter
+\newcommand{\word}[2]{\expandafter\newcommand\csname say:#1\endcsname{#2}}
+\newcommand{\say}[1]{\@ifundefined{say:#1}{\@latex@error{The words of this language do not have '#1'}{}}{\@nameuse{say:#1}}}
+\makeatother
+\tikzset{under key/.style={}, under reader/.style={}, signer/.style={}} % places that a longer language moves
+
+\tikzset{
+  every picture/.style={line cap=round, line join=round, color=ink},
+  go/.style={-{Stealth[length=5pt,width=4.4pt]}, line width=0.8pt},
+  box/.style={draw=ink, line width=0.6pt, fill=white, rounded corners=2.5pt, align=left, inner sep=5pt},
+  note/.style={font=\figsmall, text=steel, align=center},
+  % a phone: \pic at its center, with the color of who holds it
+  phone/.pic={
+    \draw[draw=#1, fill=white, line width=1pt, rounded corners=3.4pt] (-0.6,-1.12) rectangle (0.6,1.12);
+    \draw[draw=#1, line width=1pt] (-0.13,0.95) -- (0.13,0.95);
+  },
+  phone/.default=ink,
+}
+
+% A QR code that is only a drawing: 9 by 9 modules, centered at #1, of color #2
+\newcommand{\qrdrawing}[2]{%
+  \begin{scope}[shift={(#1)}, shift={(-0.405,-0.405)}, x=0.09cm, y=0.09cm]
+    \foreach \x/\y in {0/0,0/6,6/6} {
+      \fill[#2] (\x,\y) rectangle ++(3,3);
+      \fill[white] (\x+0.55,\y+0.55) rectangle ++(1.9,1.9);
+      \fill[#2] (\x+1,\y+1) rectangle ++(1,1);
+    }
+    \foreach \x/\y in {4/0,6/0,8/0,5/1,7/1,4/2,8/2,0/4,2/4,3/4,5/4,6/4,8/4,1/5,4/5,7/5,4/3,6/3,4/7,5/6,4/8,3/5,8/3,6/2,5/8}
+      \fill[#2] (\x,\y) rectangle ++(1,1);
+  \end{scope}}

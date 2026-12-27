@@ -1,19 +1,20 @@
 allowBuilds:
-  bigint-buffer: false
   bufferutil: false
   utf-8-validate: false
 
 # rpc-websockets (lo trae @solana/web3.js) pide un uuid que ya no trae CommonJS, y su build CommonJS lo carga con
 # require: en un servidor que no acepta require de un módulo ESM eso rompe el arranque. Se fija la última con las dos formas.
+# @solana/web3.js pide jayson 4, que arrastra un uuid y un stream-json con fallas: el 5 los sacó, y lo único que rompe es la
+# conexión por TCP, que acá no se usa. A bigint-buffer nadie le corrige la falla, que está en su código nativo: la copia de
+# Exodus es el mismo JavaScript sin esa parte.
 # Lo demás viene de arrastre en otras librerías, con fallas de seguridad ya corregidas en la misma versión mayor. Se saca
 # cada línea cuando quien la trae la actualice.
 overrides:
   rpc-websockets>uuid: 11.1.1
+  '@solana/web3.js>jayson': ^5.1.0
+  bigint-buffer: npm:@exodus/bigint-buffer@1.1.5-exodus.1
   axios@1: ^1.23.0
   cross-spawn@7: ^7.1.2
   next>postcss: ^8.5.35
   hono@4: ^4.13.28
   semver@7: ^7.8.6
-
-patchedDependencies:
-  bigint-buffer@1.1.5: patches/bigint-buffer-1.1.5.patch

@@ -1,0 +1,479 @@
+% Counting at the door. How to compile it: README.md, next to this file.
+\pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=15 % the same source and the same LaTeX give the same bytes
+\documentclass[11pt]{article}
+
+\input{preamble}
+\input{figures/words.en.tex}
+\newcommand{\claimname}{Claim}
+\newcommand{\whyname}{Why}
+\hypersetup{
+  pdftitle={Counting at the door: one ticket for the lunch, the vote and the sponsor},
+  pdfauthor={Nicolás Emir Mejía Agreda, Guido Salazar}, % github.com/nema1502, github.com/GuidoSV7
+  pdfsubject={How Rumbo counts the people at an event on Stellar, pays for them and lets them vote in secret},
+  pdfkeywords={attendance, sponsorship, secret ballot, zero-knowledge proofs, Soroban, Stellar},
+}
+
+\begin{document}
+
+% ---------------------------------------------------------------- title
+\begin{flushleft}
+  {\fontsize{24}{28}\selectfont\bfseries Counting at the door\par}
+  \vspace{3pt}
+  {\fontsize{14.5}{18}\selectfont\itshape One ticket for the lunch, the vote and the sponsor\par}
+  \vspace{11pt}
+  \href{https://github.com/nema1502}{Nicolás Emir Mejía Agreda}\hspace{1.6em}\href{https://github.com/GuidoSV7}{Guido Salazar}\par
+  \vspace{1pt}
+  {\small Santa Cruz de la Sierra, Bolivia\hspace{1.6em}27 December 2026\hspace{1.6em}\href{https://github.com/nema1502/rumbo}{\texttt{github.com/nema1502/rumbo}}\par}
+\end{flushleft}
+\vspace{1pt}
+
+\begingroup
+\small\noindent\rule{\textwidth}{0.4pt}\par\vspace{5pt}
+\newcommand{\abstractpart}[1]{\par\vspace{3pt}\noindent\textbf{#1.}\hspace{0.5em}\ignorespaces}
+\noindent\textbf{Abstract.}\hspace{0.5em}%
+As far as we have seen, whoever sponsors a community event pays before it, and afterwards gets a number written by the people who received the money.
+Rumbo replaces it with a count that anyone can check on Stellar.
+A person counts only when two phones sign: theirs, and the one that read their QR code, which can belong to the sponsor. Neither needs a connection.
+A contract counts each ticket once and pays the organizer from the sponsor's deposit, and what is left goes back.
+The same ticket gives a vote: those who entered vote once, in secret, with a zero-knowledge proof made on their own phone.
+It runs on the Stellar testnet, and each result has a command that repeats it.
+\abstractpart{What is new}
+Not the pieces: the vote is Semaphore's pattern, OneOfUs gave it to the attendees of a conference in 2019, and ShowUp already paid per guest on NEAR.
+What we add, new on Stellar as far as we could find, is the join: whoever entered can vote, and whoever pays can own the phone that counts.
+\abstractpart{What it does not prove}
+That each ticket is a different person, or that anybody was in the room.
+At the sponsor's station, nobody adds a person without the sponsor's phone. At their own door, the organizer can invent them.
+In our app, the sponsor is still a test account that our server keeps. No live event and no sponsor has used it, and nobody outside the team has audited it.\par
+\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}\par
+\endgroup
+
+\begin{figure}[h!]
+  \centering
+  \vspace{-2pt}
+  \input{figures/who-signs}
+  \caption{\textbf{Who signs what, and who reads the record.} Three keys sign each reading, and no two of them have to be in the same hands. Anyone can carry the reading to Stellar, and nobody can change it on the way.}
+  \label{fig:who}
+  \vspace{-8pt}
+\end{figure}
+
+% ---------------------------------------------------------------- 1
+\section{The problem}\label{sec:problem}
+
+A company pays for the lunch of a free meetup.
+It pays before the day, and a week later it receives photos and a headcount.
+If half of the people came, nothing goes back.
+If twice as many came, the organizer cannot show it.
+And the number, true or not, was written by the people who were paid.
+
+That is how we have seen it as organizers, and we have not tested it with sponsors.
+But some programs already depend on that number.
+Stellar's ambassador program counts an event toward the goals of a chapter only with twenty verified attendees or more~\cite{ambassadors}, and Major League Hacking refunds its Hacktoberfest events up to a rate per person checked in on its platform~\cite{mlh}.
+
+A database can count people, and it can refuse a second lunch.
+What it cannot do is convince someone who does not trust whoever runs it.
+A public ledger does not do that by itself either.
+If our server says that Ana came in, the ledger will never lose it, and it will still be our word.
+A ledger can prove \emph{at most once}. It cannot prove \emph{was there}.
+
+So the question is who has to sign before a number moves.
+Figure~\ref{fig:who} is our answer.
+Most of the ideas are not ours, and Section~\ref{sec:related} says whose they are.
+
+% ---------------------------------------------------------------- 2
+\section{The model}\label{sec:model}
+
+\paragraph{Who holds what}
+Ana, who attends, has a Stellar account, a ticket, and a key that her phone makes and never sends.
+The \emph{organizer} gets paid, and the \emph{sponsor} deposits.
+The \emph{phone that reads} has a key of its own, good for one station and one stretch of time, both set by whoever runs that station.
+\emph{Our server} holds the \emph{event key}, which certifies that a phone belongs to an account, and pays every fee.
+
+\paragraph{Four contracts}
+They are written in Rust for Soroban, the contract platform of Stellar, and none can be upgraded.
+\repo{contracts/rumbo-pass/src/lib.rs}{rumbo-pass} keeps the tickets, up to 1,000 of each type: one for each account, one entry for each ticket, each benefit (a lunch, a T-shirt) once.
+\repo{contracts/rumbo-gate/src/lib.rs}{rumbo-gate} counts people at \emph{stations}. Station 0 is the door, and it belongs to the organizer. Anyone can open another one without asking, and a sponsor opens theirs.
+\repo{contracts/rumbo-pool/src/lib.rs}{rumbo-pool} keeps the deposits, and pays for the people that one station counted.
+\repo{contracts/rumbo-vote/src/lib.rs}{rumbo-vote} takes the votes of those who entered.
+
+\paragraph{Entering is not counting}
+To enter, the signature of our server is enough, so that nobody stays outside because of a dead phone. In our app, that is how everybody enters.
+To count, it takes three. So there are two records: the tables and the vote look at who \emph{entered}, in \code{rumbo-pass}, and the pool only at who was \emph{counted}, in \code{rumbo-gate}.
+
+\paragraph{What we assume}
+That nobody can forge an Ed25519 signature~\cite{ed25519}, or find two inputs with the same SHA-256 or Poseidon~\cite{poseidon} hash.
+That Stellar runs the published code and applies each transaction whole or not at all, as if they went one by one~\cite{stellar-docs}.
+And, for the vote, that nobody can make a Groth16 proof without knowing the secrets behind it, which is proven in the generic group model~\cite{ceremony}, and that someone among those who made its key forgot their part.
+We do not assume that our server, the organizer or the sponsor is honest. We say what each of them can do.
+
+% ---------------------------------------------------------------- 3
+\section{A count that two phones sign}\label{sec:presence}
+
+\paragraph{What each one signs}
+Figure~\ref{fig:bytes} has the three messages, byte by byte.
+Numbers are big-endian, and every field has a fixed length, so there are no separators.
+Each message starts by saying what it is, on which network (the SHA-256 of its passphrase) and for which gate.
+A signature is therefore worthless as another kind of message, on another network or at another event.
+
+\begin{figure}[!ht]
+  \centering
+  \input{figures/bytes}
+  \caption{\textbf{What each one signs, with the length of each field in bytes.} Account is an Ed25519 public key. Gate and ticket contract are addresses, so nobody signs the number of the ticket. Window is the Unix time divided by 20, rounded down. The contract writes these bytes in \repo{contracts/rumbo-gate/src/messages.rs}{messages.rs}, the phones in \repo{app/src/lib/presencia-mensajes.ts}{presencia-mensajes.ts}, and \repo{contracts/rumbo-gate/vectors.json}{vectors.json} tests both.}
+  \label{fig:bytes}
+\end{figure}
+
+When Ana's phone makes its key, the event key signs for it, once. Our app allows five phones for a ticket.
+From then on her phone signs \emph{I am here, now} for one station and one window of 20 seconds, and shows the result as a QR code that changes with each window.
+The phone that reads it signs whom it read, with which kind of ticket and which phone, at which station, and at what second.
+Only the first step needs a connection.
+
+Ana signs the station because signatures are public once they are sent.
+Without it, whoever stole the sponsor's phone could pick up what everybody signed at the door, and count the whole event at the sponsor's booth.
+
+\paragraph{What the contract checks}
+Anyone can send a reading, because the signatures are the permission.
+The contract goes from cheap to expensive and stops at the first thing that is wrong (Table~\ref{tab:checks}).
+In a list of readings, one that is refused does not stop the rest.
+A false signature does: the network aborts the whole call, and the gate cannot catch that.
+
+\begin{table}[!ht]
+  \centering\small
+  \setlength{\tabcolsep}{0pt}
+  \begin{tabular}{@{}L{0.6\textwidth}@{\hspace{0.02\textwidth}}L{0.38\textwidth}@{}}
+    \toprule
+    \code{rumbo-gate} checks, in this order & If not \\
+    \midrule
+    The gate has not closed & \code{GateClosed} (112) \\
+    The account has no mark at this station yet & \code{AlreadySeen} (101) \\
+    The station exists & \code{NoStation} (108) \\
+    Whoever runs the station authorized the phone that reads & \code{UnknownKey} (102) \\
+    The reading is within the hours of that phone & \code{KeyNotValidYet}, \code{KeyExpired} (103, 104) \\
+    It arrives within a grace period after those hours, a week at most & \code{LateRead} (111) \\
+    It is not more than ten minutes in the future & \code{ClockAhead} (105) \\
+    Both phones agree on the window, give or take one & \code{WindowMismatch} (106) \\
+    The ticket belongs to this event & \code{UnknownPass} (107) \\
+    The account has an Ed25519 key, as ordinary accounts do & \code{UnsupportedAccount} (110) \\
+    The three signatures are valid & the network aborts \\
+    The account has a ticket. At the door, this is also when it enters & \code{NoPass}, \code{PassRefused} (1, 100) \\
+    \bottomrule
+  \end{tabular}
+  \caption{\textbf{What it takes to count.} If nothing fails, the contract marks the account at that station and adds one.}
+  \label{tab:checks}
+\end{table}
+
+\claim{1}{once}
+The counter of a station is always the number of accounts that have a mark there. So no account adds more than one to a station.
+\why
+A new gate starts with its counters at zero and no marks.
+Only one piece of code raises a counter. If the account has a mark at that station it stops; if not, it leaves the mark and adds one.
+In between it asks the ticket contract, which cannot call back, because Stellar refuses to enter a contract that is already running~\cite{stellar-docs}.
+If anything fails, nothing stays.
+No function removes a mark or lowers a counter, and neither does time: data whose rent ran out is archived, not deleted, and the network restores it before the contract can miss it~\cite{caps}.\qed
+
+\claim{2}{two phones}
+If a station counted an account, there are three valid signatures: the event key's, which ties a phone to that account; that phone's, which names the account and the station; and that of a key that whoever runs the station had authorized, over the same account, phone and station.
+\why
+The mark comes after every check of Table~\ref{tab:checks}, and a false signature leaves nothing written.
+The account is inside the three messages, and the station is inside the last two, so a valid signature cannot be moved to another person or to another place.\qed
+
+It follows that \emph{a station never counts an account that its own phones did not sign for}.
+To rely on that, a sponsor has to trust whoever holds those phones, and the page that runs on them, which today is ours.
+The other signature works the other way: the phone that reads cannot count an account whose phone did not sign for that place.
+But that side is easy to get: our server certifies the phone of anyone with a ticket. So none of this says that each account is a different person (Table~\ref{tab:who}).
+
+\begin{table}[t]
+  \centering\small
+  \setlength{\tabcolsep}{0pt}
+  \begin{tabular}{@{}L{0.52\textwidth}@{\hspace{0.015\textwidth}}L{0.075\textwidth}@{\hspace{0.015\textwidth}}L{0.375\textwidth}@{}}
+    \toprule
+    Who tries, at the sponsor's station & Works? & What happens \\
+    \midrule
+    Our server, with a phone of its own & No & \code{UnknownKey}, as in \tx{2c8cc025f7dbb9e6d2a43f23875fbe79d8fb3deccdc09ff853d92c451f61ea20}{2c8cc025} \\
+    The organizer, with an invented guest & No & \code{UnknownKey}, as in \tx{b35d719ea53f6f7fab8da40f43beebad9b19da501b6d90d2077622690ee84e96}{b35d719e} \\
+    Anyone, sending a reading again & No & \code{AlreadySeen}, as in \tx{903b25457ce4031c5e0586991b547c9f740b1f2210b30fc8a7f79d97bb1ea5e8}{903b2545} \\
+    A thief with the sponsor's phone, and door signatures & No & False signature, as in \tx{c4a982f3475134cc7332641ddaed47b20004044dfd8b5de2113a47967eddf21f}{c4a982f3} \\
+    \addlinespace
+    Anyone with that phone, and tickets of their own & Yes & Until it is retired, plus its grace \\
+    One person with two tickets, even on one phone & Yes & They count twice \\
+    Ana at home, and a friend at the booth & Yes & By video call, or a code signed ahead \\
+    \bottomrule
+  \end{tabular}
+  \caption{\textbf{Who can count a person who was not there.} The first four were sent to the testnet, and each link shows that it failed. The codes are in \tx{cdbee50820923134a31ebd35e886436702f5b81e9e8726a778784d0b74dd1fc1}{cdbee508}: those of the first three, and 111, of a retired phone that lies about the time. A false signature has no code. At their own door the organizer can invent people, so a pool should look at a station that the sponsor opened.}
+  \label{tab:who}
+\end{table}
+
+\paragraph{What it does not prove}
+\emph{That each ticket is a different person.} Without an authority that says who is who, a protocol cannot tell~\cite{sybil}.
+\emph{That anyone was in the room.} A code shown over a video call is good for 20 to 40 seconds. The known answer to relays is to measure how long a reply takes to travel~\cite{brands}, and a camera in front of a screen cannot.
+\emph{That the time is true.} It is what the two phones say, within the hours of the one that reads.
+\emph{That everyone in the room was counted.} Whoever enters with a ticket on paper is not, our server can refuse to certify a phone, and a sponsor can leave someone out. What was sent, they cannot take back.
+
+% ---------------------------------------------------------------- 4
+\section{A dollar with two ways out}\label{sec:pool}
+
+A sponsor promises $c$ USDC for each person, for up to $m$ people, and deposits $D = c\,m$.
+The organizer can receive an advance $A$, between $0$ and $D$.
+When the station has counted $n$ people, the organizer has earned
+\begin{equation}
+  E(n) = \max\bigl(c\,\min(n, m),\, A\bigr).
+\end{equation}
+Anyone can ask the contract to pay, and it pays $E(n)$ minus what it already paid.
+Once the gate closes, anyone can close the pool: the contract fixes $n$, sends $D - E(n)$ back to the sponsor and pays what was still owed.
+Figure~\ref{fig:dollar} follows one run, with $c = 5$, $m = 10$ and $A = 10$.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/dollar}
+  \caption{\textbf{The path of a dollar}, at 5 USDC per person. On the left, a run of \code{pnpm presence}: three people counted, and the advance already covered two. On the right, the same deposit for any number of people. In the workshop of Section~\ref{sec:measured}, 35 is what was paid, not what went back.}
+  \label{fig:dollar}
+\end{figure}
+
+\claim{3}{nothing is lost}
+What a pool paid, returned and still holds always adds up to $D$.
+\why
+The contract does not add visits up. It works $E(n)$ out from the counter each time and pays the difference, so asking twice pays nothing the second time.
+The counter never goes down (Claim~1), so neither does $E(n)$, and no payment is negative.
+$E(n)$ is never more than $D$, so what goes back is not negative either.
+The numbers are whole, in units of $10^{-7}$ USDC, and nothing is divided, so nothing is rounded.
+No pool pays more than its own deposit.\qed
+
+\paragraph{Two clocks that never overlap}
+The gate counts while the time of the network is at most $T$, and anyone can close the pool when it is more than $T$.
+There is no instant at which both can happen, so the counter that the pool reads at the end is the last one.
+Before $T$, up to 366 days away, only the organizer can end it, being the one who stops earning.
+No function of the gate changes $T$ or the organizer, so nobody can move the date or redirect the money after the deposit.
+And neither side blocks the other: if one account cannot receive, the other one is paid, and that part waits.
+But the issuer of the USDC can freeze any balance, and the contract has one for all its pools.
+
+\paragraph{The same code is not enough}
+Comparing the hash of its code is the usual way to trust a contract.
+On Stellar, that says nothing about what the contract has stored: a contract can replace its own code and keep its data~\cite{stellar-docs}.
+Someone could write a thousand invented people into a contract and then change its code for our gate. The hash would match.
+So the pool does not look at hashes. It accepts only the gates that it created itself, which start empty because nothing could run in them before.
+A test plants a counter in a gate with the right code, and the pool refuses it.
+The same doubt applies to the pool, and nothing inside it can settle that: use the address that we published, or one whose first transaction you have seen.
+
+% ---------------------------------------------------------------- 5
+\section{A vote for those who entered}\label{sec:vote}
+
+A hackathon wants its audience to choose a winner.
+In a web form, people who never came can vote, and vote twice. On a public ledger, everybody sees what you chose.
+The pattern that solves both is Semaphore's~\cite{semaphore}: a list of commitments in a tree, a proof that you know the secret behind one of them, and a number that gives a second vote away.
+That leaves who writes the list. OneOfUs gave the job to a contract, on Ethereum in 2019: it asked for the attendance token of a conference~\cite{oneofus}.
+Ours asks \code{rumbo-pass} if the account entered. Nobody hands in a list, but whoever holds the door key, today us, decides who can be on it.
+
+\paragraph{Joining}
+Ana's phone draws two random numbers, $\nu$ and $\tau$, and sends only the commitment $C = H(\nu, \tau)$, where $H$ is Poseidon. Her account signs this call.
+The contract checks that she entered and had not joined, and puts $C$ in the next leaf of a tree with room for 1,024 (Figure~\ref{fig:tree}).
+Who joined, and in which leaf, is public. Which leaf a vote comes from is not.
+
+\begin{figure}[!ht]
+  \centering
+  \input{figures/tree}
+  \caption{\textbf{What a vote says.} The real tree has ten levels, and here there are three. The proof convinces the contract that the vote comes from one of the leaves, and does not say which one.}
+  \label{fig:tree}
+\end{figure}
+
+\paragraph{Voting}
+Nobody signs this call, and anyone can send it.
+It carries the root $\rho$ of the tree, the option $j$, a number $\eta$ (the nullifier hash) and a Groth16 proof~\cite{groth16} of this sentence:
+\begin{quote}
+  \emph{I know $\nu$, $\tau$ and a path such that $H(\nu, \tau)$ is a leaf of the tree with root $\rho$, and $\eta = H(\nu, \beta)$.}
+\end{quote}
+Here $\beta$ is the number of this vote, which the contract takes from its own address.
+One line of the circuit squares the option, and nothing else uses it. That makes it part of the sentence, and a Groth16 proof can be redone but not moved to another sentence~\cite{rerandomize}, so whoever carries the vote cannot change it.
+The curve is BLS12-381, and Stellar has functions to check the proof and to compute $H$~\cite{caps}.
+We began on BN254, where Booth checks a vote with 27.1 million instructions~\cite{booth} against our 48.9, and left it because the Ethereum Foundation has asked to treat it as insecure~\cite{bn254}.
+
+\paragraph{Once}
+The number $\eta$ does not say who votes, but it is the same each time Ana votes here, and another one in another vote. The contract keeps each $\eta$ that it counted.
+An account has one leaf. A leaf fixes $\nu$ and $\tau$, or there would be two inputs with one hash, and they fix $\eta$.
+So there are never more votes than accounts that joined, and no account joined without having entered.
+
+The contract adds what the circuit cannot check.
+That $\rho$ is one of the last 32 roots of its own tree, or anyone could bring a tree of their own, and that the list already had its minimum of people.
+That the option exists, and that the vote is this one: it puts its own $\beta$ in the check.
+And that $\eta$ is less than the order $r$ of the field: for the proof, $\eta$ and $\eta + r$ are the same number, but for a list of used numbers they are two, and each vote would count at least twice.
+It does not look at the bytes of a proof to know if it is new: anyone can turn one into another valid proof of the same sentence~\cite{rerandomize}.
+
+\paragraph{What it trusts}
+The door: the vote asks who entered, not who was counted, so whoever holds the door key, today our server, can let invented accounts in, and they can vote.
+And the key of the proof, made in two phases: whoever knew all the randomness of either one could invent votes, although not read whose they are.
+The first is public and has eight contributions. The second has two: ours, which we cannot prove that we forgot, and that of a machine that GitHub created for it and destroyed (\repo{circuits/vote/CEREMONY.md}{CEREMONY.md}). One honest contribution in each phase is enough~\cite{ceremony}.
+
+\subsection*{How many people does a secret need?}
+
+The proof hides which leaf voted. It does not hide the result, and the result talks: if everybody chose the same, everybody's vote is known.
+Publishing only who won, with a proof, would avoid it~\cite{ordinos}. We publish the whole count, and then no cryptography helps: secrecy can only be measured against what the count itself says~\cite{ballot}. So we did the math.
+
+Take an observer who already knows some votes: their own, those of friends, those of accounts that they slipped in through the door.
+They subtract them from the count. Let $h$ be how many remain, each cast on its own, for option $j$ with probability $p_j$.
+The count gives them all away if they agree:
+\begin{equation}
+  \Pr[\text{everyone revealed}] \;=\; \sum_j p_j^{\,h} \;\le\; p^{\,h-1},
+  \label{eq:reveal}
+\end{equation}
+where $p$ is the share expected for the favorite.
+To keep it under $\varepsilon$, it is enough that $h \ge 1 + \ln\varepsilon / \ln p$.
+
+\begin{figure}[t]
+  \begin{minipage}[c]{0.61\textwidth}
+    \input{figures/crowd}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.36\textwidth}
+    \small\centering
+    \setlength{\tabcolsep}{4.5pt}
+    \begin{tabular}{@{}rrrr@{}}
+      \toprule
+      & \multicolumn{2}{c}{Everyone, if the} & \\
+      & \multicolumn{2}{c}{favorite is at} & One \\
+      \cmidrule(lr){2-3}
+      Votes & 50\% & 70\% & person \\
+      \midrule
+      2 & 50\% & 58\% & 75\% \\
+      5 & 6.3\% & 17\% & 69\% \\
+      10 & 0.2\% & 2.8\% & 62\% \\
+      20 & $<$0.01\% & 0.08\% & 59\% \\
+      35 & $<$0.01\% & $<$0.01\% & 57\% \\
+      100 & $<$0.01\% & $<$0.01\% & 54\% \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}\vspace{6pt}
+  \caption{\textbf{How many people a secret needs}, in a vote between two options. Our app asks for ten and suggests twenty, and 35 entered the workshop of Section~\ref{sec:measured}. The last column is how often a bet on the winner is right about one person, in an even race. \code{node docs/paper/how-many.mjs} repeats it.}
+  \label{fig:crowd}
+\end{figure}
+
+Figure~\ref{fig:crowd} draws it for two options.
+With 5 votes and an even race, one time in sixteen the count tells how everyone voted. With a favorite at 70 percent, it is one in six.
+To go under one in a hundred it takes 8 votes in an even race, 13 with a favorite at 70 percent, and 44 with one at 90.
+
+There is a second leak, smaller, and no crowd removes it: to guess how one person voted, bet on the winner.
+In an even race that is right 62 percent of the time with 10 votes and 54 with 100, about $0.4/\sqrt{h}$ better than a coin.
+It is the price of publishing the count.
+
+With more options there is a third: one without votes tells that nobody chose it.
+In an even race of five, that happens 48 percent of the time with 10 votes, and 5.7 with 20.
+
+So the minimum of our contract, two people, protects neither from the other.
+Our app accepted five until we did this math. Now it asks for ten, which are enough only when the race is close, and suggests twenty, which with two options hold up to a favorite at 79 percent.
+Our sample events open with three, so that one person can try them, and that hides almost nothing.
+And all of these count people who joined, while what hides a vote is the others that were cast.
+
+\paragraph{And when to vote}
+These numbers are a floor, because the ledger shows more than the count: each vote as it arrives, with its option and its time. Whoever sees you tap can match the two, and our app waits only up to five seconds before sending it.
+
+Each proof also names a root, and each root belongs to a list of a certain length.
+If the 37th person joins and votes at once, that vote carries the list of 37, which did not exist before they joined.
+Our app waits until five more people join, or for two to four minutes at random, unless the voter skips it.
+That moves the guess, and does not remove it: what hides a person is how much the wait varies, not how long it is.
+The real solution is to close the list before the vote opens, so that every proof names the same root, as Booth does~\cite{booth}. Our contract does not do it yet.
+
+% ---------------------------------------------------------------- 6
+\section{What we measured}\label{sec:measured}
+
+The runs, the times and the fees are from the Stellar testnet on 27 December 2026, with the USDC that Circle issues there. The ten readings of Table~\ref{tab:costs}, with 900 people already inside, are a local test of the compiled contract.
+Each command of Table~\ref{tab:runs} makes its own accounts, asks for no key, and fails if one number is not the expected one. GitHub runs all of them once a day.
+It also compiles the four contracts and signs the result, and the code on the network is that one, byte for byte.
+The contracts have 97 tests. One of them tries 24 combinations of advance and people, and checks that a pool loses nothing.
+The testnet is reset two to four times a year~\cite{stellar-docs}: the links to it last until then, and the commands make new ones.
+
+\begin{table}[t]
+  \centering\small
+  \setlength{\tabcolsep}{0pt}
+  \begin{tabular*}{\textwidth}{@{}L{0.18\textwidth}L{0.53\textwidth}@{\extracolsep{\fill}}rrr@{}}
+    \toprule
+    In \code{app/} & What it shows & Linux & Windows & macOS \\
+    \midrule
+    \code{pnpm presence} & Deposit, three people, six attempts to cheat, refund & 159 s & 158 s & 159 s \\
+    \code{pnpm door} & The same at the door of the app: three enter, two count & 102 s & 103 s & 113 s \\
+    \code{pnpm race} & Two tables, one person, the same instant: one is refused & 25 s & 24 s & 23 s \\
+    \code{pnpm vote} & Three secret votes and five refusals & 84 s & 89 s & 90 s \\
+    \code{pnpm replay} & A real workshop, repeated at sixty times its speed & 218 s & 224 s & 229 s \\
+    \bottomrule
+  \end{tabular*}
+  \caption{\textbf{One command for each result.} The times are of \href{https://github.com/nema1502/rumbo/actions/runs/52122450484}{\texttt{run 52122450484}} of GitHub, on clean machines.}
+  \label{tab:runs}
+\end{table}
+
+\paragraph{A Saturday, repeated}
+In August 2026, before Rumbo existed, one of us organized a free workshop with two other people: 49 confirmed seats and 35 entries recorded, 27 of them within ten minutes.
+\repo{docs/replay.md}{pnpm replay} repeats those counts and minutes with invented names and a test sponsor who promises one dollar per person.
+The pool took 49 USDC in, paid 35 and returned 14, and the app, the contracts and the balances agree.
+Rumbo did not run that workshop, and one script holds all the keys: this shows that the counting and the payments work, not that anybody came.
+
+\begin{table}[t]
+  \small
+  \setlength{\tabcolsep}{0pt}
+  \begin{tabular}[t]{@{}L{0.38\textwidth}r@{}}
+    \toprule
+    What the network charged & XLM \\
+    \midrule
+    Create the gate of an event & 0.1811 \\
+    Open a station & 0.0320 \\
+    Authorize a phone & 0.0326 \\
+    Deposit in a pool & 0.1039 \\
+    Count three people, together & 0.0743 \\
+    Pay for them, or close the pool & 0.0010 \\
+    Join a vote & 0.0245 \\
+    Vote & 0.0222 \\
+    \bottomrule
+  \end{tabular}\hfill
+  \begin{tabular}[t]{@{}L{0.37\textwidth}r@{}}
+    \toprule
+    What it takes & \\
+    \midrule
+    Instructions: ten readings, in a test & 63.0 M \\
+    Instructions: one vote & 48.9 M \\
+    Instructions that Stellar allows & 400 M \\
+    Code of the four contracts & 68.7 KB \\
+    Constraints in the circuit & 2,865 \\
+    Size of a proof & 384 bytes \\
+    Proving key and circuit, for the phone & 2.4 MB \\
+    Making a proof, on a laptop & 1 to 2 s \\
+    \bottomrule
+  \end{tabular}
+  \caption{\textbf{Costs and sizes.} The fees are of our published pool, \contract{CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B}{CDVBW4JN}, which \repo{contracts/deploy/upload-presence.mjs}{upload-presence.mjs} repeats, and of a sample vote, \contract{CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB}{CA5IM6U5}. Not in the table: 0.31 XLM to create a vote, 0.36 for the first to join, and 47.4 for each 180 days of the code of the gate and the pool, for all events. \repo{docs/paper/proof-time.mjs}{proof-time.mjs} times the proof on any computer. We have not timed it on a phone.}
+  \label{tab:costs}
+\end{table}
+
+% ---------------------------------------------------------------- 7
+\section{What others did first}\label{sec:related}
+
+\paragraph{Paying for each guest}
+ShowUp built this model on NEAR in November 2026~\cite{showup}: a sponsor pledges for each guest, the contract pays the host for those who came, and what is left goes back.
+There too it takes two signatures: that of the screen at the door, on a code that changes every 20 seconds, and that of the guest's own account, which needs a connection. The host registers the key of the screen.
+Here both phones sign without a connection, and the sponsor can own the one that reads. In exchange, the attendee signs with a key that our server vouches for, not with their account.
+On Stellar, another ShowUp returns an attendee's own bond when the organizer signs the check-in~\cite{showup-stellar}, and Inowo pays sponsorships out against a budget published before~\cite{inowo}.
+
+\paragraph{Counting}
+pretix keeps several check-in lists for one event, and each ticket is good once on each~\cite{pretix}. Its apps also scan offline and sync later, so there a repeated ticket shows up late, as at our tables.
+Stellar Passport gave stamps at Meridian 2025, and reports more than 2,000 scans~\cite{passport}.
+
+\paragraph{Voting in secret}
+The pattern is Semaphore's, and OneOfUs joined it to attendance.
+At Zuzalu, the pass that opened the doors also gave the vote, in Zupoll. Its makers say that it regularly drew 30 percent of the residents or more~\cite{zupoll}.
+On Stellar, Booth freezes the list when the vote opens~\cite{booth}, and ShadowKit hides the count until it closes~\cite{shadowkit}. Each closes a leak that ours still has. The one of the final count stays in all three.
+
+\medskip\noindent
+What we add is the join: whoever entered can vote, and whoever pays can own the phone that counts. As far as we could find, that is new on Stellar.
+
+% ---------------------------------------------------------------- 8
+\section{Limits, and what comes next}\label{sec:limits}
+
+Add these to the limits of the sections above.
+\begin{itemize}
+  \item \textbf{In our app, the sponsor is a test account that our server keeps}, and the organizer chooses the phone at the door. There, you still have to trust us and the organizer. The guarantee of Section~\ref{sec:presence} is what \code{pnpm presence} shows, with the phones as keys inside a script.
+  \item \textbf{Nobody has used it.} No live event, no sponsor, no real money and no audit from outside. That a sponsor wants to pay this way is a guess.
+  \item \textbf{We serve the page that signs.} A changed page could sign more than it should, or read the secrets of a voter. The code is open, which lowers that risk and does not remove it.
+  \item \textbf{The vote is secret from the public, not from a server of ours that cheats.} It tells your phone which contract is the vote, so it could give you one of your own, and know what you chose. It sees the internet address that you join from and the one that you vote from: we do not store them, and you have to believe that. If you did not sign in with Google or email, it keeps your account and could join in your place. It could hold your vote back, which your phone would notice, and it can close a vote at any time, with the count in sight. \href{https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.md\#what-it-does-not-guarantee}{The whole list} is longer.
+  \item \textbf{Accounts are public}, with the time of each reading. There are no names and no emails, but whoever knows Ana's account sees when she came.
+  \item \textbf{A vote can be sold}, because $\nu$ and $\tau$ prove how Ana voted. MACI makes that proof worthless, with a coordinator who has to be trusted for it~\cite{maci}.
+\end{itemize}
+Next, in this order: a sponsor with their own wallet, a vote whose list closes before it opens, a door key held by each organizer and not by us, an audit, and a real event, which will teach us the most.
+
+% ---------------------------------------------------------------- references, on their own page
+\newpage
+\section*{References}
+\input{references}
+{\footnotesize\vspace{10pt}\noindent Made with free software: pdfLaTeX, TikZ, Libertinus, Inter and Inconsolata. The source is in \repo{docs/paper/README.md}{docs/paper}.\par}
+
+\end{document}

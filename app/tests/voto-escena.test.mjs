@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { countdown, lightOf, shortErrorKey, voteView } = await import("../src/lib/voto/escena.ts");
-const { VOTES_FOR_SECRECY, isSecret } = await import("../src/lib/voto/mezcla.ts");
+const { isSecret } = await import("../src/lib/voto/mezcla.ts");
+const { MINIMO_ANOTADOS } = await import("../src/lib/voto/minimo.ts");
 const { lanternAt, lanternSky } = await import("../src/components/voto/lantern-sky.ts");
 const { voto } = await import("../src/i18n/voto.ts");
 
@@ -63,7 +64,7 @@ test("cada cosa que puede fallar tiene su texto entero y su texto corto, en los 
 });
 
 test("el secreto se promete solo cuando lo hay: con pocos votos, o con todos en la misma opción, se sabe quién votó qué", () => {
-  assert.deepEqual([1, VOTES_FOR_SECRECY - 1, VOTES_FOR_SECRECY, 40].map((votes) => isSecret(votes)), [false, false, true, true]);
+  assert.deepEqual([1, MINIMO_ANOTADOS.desde - 1, MINIMO_ANOTADOS.desde, 40].map((votes) => isSecret(votes)), [false, false, true, true]);
   const results = (...votes) => votes.map((n) => ({ votes: n }));
   assert.equal(isSecret(30, results(0, 30, 0)), false, "todas votaron lo mismo");
   assert.equal(isSecret(30, results(1, 29)), true);
