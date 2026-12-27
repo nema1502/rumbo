@@ -228,16 +228,25 @@ test("con el mismo correo se inscribe después del reinicio sin cambiar de cuent
   assert.equal(await countSpares(), 39);
 });
 
-test("si el nodo no contesta no se vuelve a fondear una cuenta ni se toma otra", async () => {
+test("si el nodo no contesta se sigue con la cuenta que hay: ni se vuelve a fondear ni se toma otra", async () => {
   await fillSpares(40, 40);
-  const id = await persona();
+  const [id, nueva] = await personas(2);
   const cuenta = await cuentaPara(id);
   red.caida = true;
-  await assert.rejects(cuentaPara(id), /no contesta/);
-  assert.deepEqual(red.friendbot, []);
-  assert.equal(await countSpares(), 39);
-  red.caida = false;
   assert.equal(await cuentaPara(id), cuenta);
+  await cuentaPara(nueva);
+  assert.deepEqual(red.friendbot, []);
+  assert.equal(await countSpares(), 38);
+});
+
+test("saber si la cuenta sigue en la red es una sola pregunta, se inscriba por primera vez o vuelva", async () => {
+  await fillSpares(40, 40);
+  const id = await persona();
+  for (const vez of ["primera", "otra"]) {
+    red.consultas = 0;
+    await cuentaPara(id);
+    assert.equal(red.consultas, 1, vez);
+  }
 });
 
 test("si la red de prueba se reinició, la persona tiene su cuenta igual, y las que quedaban se cambian por otras", async () => {
@@ -266,7 +275,7 @@ test("se reponen recién cuando quedan menos de quince, hasta cuarenta, en una s
   await fillSpares(16, 16);
   await cuentaPara(await persona());
   await yaContestado();
-  assert.deepEqual([await countSpares(), red.tandas.length, red.consultas], [15, 1, 0], "con quince no se hace nada, ni se le pregunta al nodo");
+  assert.deepEqual([await countSpares(), red.tandas.length, red.consultas], [15, 1, 1], "con quince no se hace nada: al nodo se le pregunta solo por la cuenta de esa persona");
   await cuentaPara(await persona());
   await yaContestado();
   assert.equal(await countSpares(), 40);

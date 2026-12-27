@@ -48,6 +48,9 @@ export interface AccountProvider {
   signAndSubmit(personId: string, tx: Transaction): Promise<TxResult>;
 }
 
+/** Si la red ya no conoce esa cuenta. Que el nodo no conteste no quiere decir eso: se sigue, y si algo anda mal lo dice la inscripción. */
+const isGone = (address: string): Promise<boolean> => existingAccounts([address]).then((found) => !found.has(address), () => false);
+
 /** Lo que puede gastar una cuenta que friendbot acaba de crear: sus 10.000 XLM menos la reserva, con algo de sobra. */
 const FRIENDBOT_SPENDABLE_XLM = 9_990;
 
@@ -89,11 +92,9 @@ export class DevAccountProvider implements AccountProvider {
     if (solanaEnabled()) return account.publicKey;
     const keypair = Keypair.fromSecret(account.secretKey);
     let hasUsdc = false;
-    // Un reinicio borra tanto las cuentas ya entregadas como las de repuesto. getAccount del SDK también
-    // dice «no existe» si el nodo falla: antes de recrearla, confirmamos la ausencia con getLedgerEntries.
-    const prepared = account.funded || spare !== null;
-    const missing = prepared && !(await accountExists(account.publicKey)) && !(await existingAccounts([account.publicKey])).has(account.publicKey);
-    if (!prepared || missing) hasUsdc = await this.setUpOnChain(keypair, usdc);
+    // La que ya estuvo en la red (la de quien vuelve, o una de repuesto) puede no estar más: la red de prueba se reinicia.
+    const missing = (account.funded || spare !== null) && (await isGone(account.publicKey));
+    if (missing || (!account.funded && spare === null)) hasUsdc = await this.setUpOnChain(keypair, usdc);
     if (!account.funded) await this.repo.markDevAccountFunded(personId);
     if (!account.funded || missing) await refillSpares({ suspect: missing });
     // Una de repuesto no tiene XLM para comprar su saldo inicial. Se lo lleva igual que cualquier cuenta nueva: lo paga la patrocinadora.
