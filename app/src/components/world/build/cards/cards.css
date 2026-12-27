@@ -3,7 +3,7 @@
 .build-card {
   position: relative; z-index: 2; grid-area: 3 / 1; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   max-height: min(58dvh, 520px);
-  border-radius: 28px 28px 0 0; background: var(--tarjeta); box-shadow: 0 0 0 1px var(--linea), 0 -14px 40px -18px rgba(15, 28, 46, 0.55);
+  border-radius: 28px 28px 0 0; background: var(--tarjeta); box-shadow: 0 0 0 1px var(--linea), var(--sombra-ruta);
 }
 .build-card:focus { outline: none; }
 .build-card-head { display: flex; align-items: center; gap: 12px; padding: 18px 18px 4px; }
@@ -118,7 +118,8 @@
 .build-flags svg { width: 25px; height: 25px; }
 .build-flags img { width: 100%; height: 47px; padding: 5px; object-fit: contain; }
 .build-flags label:has(:checked) { border-color: var(--w-accent); background: var(--w-accent); color: var(--w-on-accent); }
-.build-flags label:has(img) { background: #fff; }
+/* El logo va siempre sobre una tela clara: no se sabe de qué color es. */
+.build-flags label:has(img), .build-flags label:has(img):has(:checked) { background: var(--fondo-logo); }
 .build-flags label:has(img):has(:checked) { box-shadow: 0 0 0 2px var(--w-accent); }
 /* Subir el logo ocupa lo que queda de la fila; para cambiarlo alcanza un cuadradito. */
 .build-flags .build-upload {
@@ -152,7 +153,9 @@
   display: grid; grid-template-columns: 68px minmax(0, 1fr) auto; gap: 11px; align-items: start; color: var(--apagado); font-size: 0.82rem;
   line-height: 1.32;
 }
-.build-pass-qr { width: 68px; height: 68px; border-radius: 9px; background: #fff; box-shadow: 0 0 0 1px var(--linea); fill: #0f1c2e; }
+.build-pass-qr {
+  width: 68px; height: 68px; border-radius: 9px; background: var(--fondo-qr); box-shadow: 0 0 0 1px var(--linea); fill: var(--sobre-color);
+}
 .build-pass-name {
   margin-bottom: 3px; color: var(--tinta); font: 800 1.06rem/1.12 var(--display); letter-spacing: -0.02em; overflow-wrap: anywhere;
 }
@@ -174,9 +177,9 @@
 
 .build-modal {
   width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 28px;
-  background: var(--tarjeta); color: var(--tinta); box-shadow: 0 30px 90px rgba(5, 12, 24, 0.5);
+  background: var(--tarjeta); color: var(--tinta); box-shadow: var(--sombra);
 }
-.build-modal::backdrop { background: rgba(5, 12, 24, 0.55); }
+.build-modal::backdrop { background: var(--camara-velo); }
 .build-modal > div { display: grid; gap: 14px; padding: 18px 20px 22px; }
 .build-modal > div > p { color: var(--tinta-2); }
 .build-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }

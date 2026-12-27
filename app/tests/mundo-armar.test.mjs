@@ -1,6 +1,7 @@
 // Lo que decide la pantalla de armar: qué pasa al tocar un lugar, qué se sugiere, qué se deshace, qué sigue a la ciudad y al
 // cupo, qué se pide si algo falta, qué dice la credencial de muestra y qué recuerda la pestaña.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { entornoDePrueba } from "./lib/entorno.mjs";
 
@@ -252,6 +253,13 @@ test("lo que ofrece cada lugar se puede tocar: ninguna ficha deja el plan a medi
         assert.equal(estado.notice?.kind === "needsOne" || chip.isOn(estado.plan.options) || choice.kind === "many", true, `${id} ${chip.id}`);
       }
     }
+  }
+});
+
+test("los colores de la pantalla son los de la marca: ninguno está escrito a mano", () => {
+  for (const hoja of ["build", "choose", "cards/cards"]) {
+    const css = readFileSync(new URL(`../src/components/world/build/${hoja}.css`, import.meta.url), "utf8");
+    assert.doesNotMatch(css, /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i, hoja);
   }
 });
 
