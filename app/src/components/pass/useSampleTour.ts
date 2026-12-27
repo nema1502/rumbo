@@ -68,7 +68,7 @@ interface LendOptions {
  * Le presta la credencial al escáner de este navegador (lib/credencial-prestada.ts) mientras está abierta: así una persona sola hace
  * los dos lados. Solo en el evento de muestra (`isSample`).
  */
-export function useLentPass(isSample: boolean, { eventId, name, grant, accessKey }: LendOptions): void {
+export function useLendPass(isSample: boolean, { eventId, name, grant, accessKey }: LendOptions): void {
   const { benefits, gate = grant.gate } = useEstadoCredencial();
   const { passId } = grant;
   // Se presta con cada consulta y se devuelve solo al irse: si se devolviera entre una y otra, un escáner a la vista en otra

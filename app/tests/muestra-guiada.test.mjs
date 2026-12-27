@@ -112,7 +112,7 @@ test("la credencial se presta al navegador solo desde la guía, y la guía sale 
   // La presta un solo lugar, y ahí no pasa nada si el servidor no mandó la guía.
   const guia = leer("components/pass/useSampleTour.ts");
   assert.equal(guia.match(/if \(!isSample\) return;/g).length, 2, "ni la presta ni la devuelve");
-  assert.match(leer("components/pass/PassScene.tsx"), /useLentPass\(tour !== null,/);
+  assert.match(leer("components/pass/PassScene.tsx"), /useLendPass\(tour !== null,/);
   assert.match(guia, /if \(!guide\) return null;/);
 });
 

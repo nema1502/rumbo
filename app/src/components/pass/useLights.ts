@@ -1,7 +1,8 @@
 "use client";
-// Las luces del aro se prenden de a una, para que se vea cada una: quien vuelve con la puerta y la mesa hechas ve prenderse primero
-// la puerta y después la mesa. Las que ya estaban prendidas al abrir la credencial no se festejan.
+// Las luces del aro se prenden de a una y a la vista, para que se vea cada una: quien vuelve con la puerta y la mesa hechas ve
+// prenderse primero la puerta y después la mesa. Las que ya estaban prendidas al abrir la credencial no se festejan.
 import { useEffect, useState } from "react";
+import { whenWatched } from "@/components/aura/camera.ts";
 import type { Light } from "./day.ts";
 
 /** La primera se prende apenas pisa el puente, y las demás de a una. */
@@ -14,8 +15,8 @@ const litIn = (lights: readonly Light[]): number[] => lights.flatMap((light, i) 
 
 interface ShownLights {
   lights: readonly Light[];
-  /** La que se está por prender. */
-  rising: number | null;
+  /** Falta que se prenda alguna. */
+  isCatchingUp: boolean;
 }
 
 /** `canLight`: mientras la persona cruza el puente, las luces esperan. */
@@ -31,12 +32,13 @@ export function useLights(now: readonly Light[], canLight: boolean): ShownLights
 
   const isFresh = (i: number) => seen !== "all" && !seen.includes(i);
   const next = litIn(now).find(isFresh);
-  const rising = canLight && next !== undefined ? next : null;
+  const rising = canLight ? next : undefined;
   useEffect(() => {
-    if (rising === null) return;
-    const timer = setTimeout(() => setSeen((before) => (before === "all" ? before : [...before, rising])), rising === 0 ? FIRST_MS : EACH_MS);
-    return () => clearTimeout(timer);
+    if (rising === undefined) return;
+    return whenWatched(rising === 0 ? FIRST_MS : EACH_MS, () => setSeen((before) => (before === "all" ? before : [...before, rising])));
   }, [rising]);
 
-  return { lights: now.map((light, i) => (light === "on" && isFresh(i) ? "next" : light)), rising };
+  if (next === undefined) return { lights: now, isCatchingUp: false };
+  // Late una sola, la que se está por prender. Las demás esperan apagadas.
+  return { lights: now.map((light, i) => (i === next ? "next" : light === "on" && !isFresh(i) ? "on" : "off")), isCatchingUp: true };
 }

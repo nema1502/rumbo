@@ -200,7 +200,7 @@
   .pass[data-glowing] :is(.pass-me, .pass-count, .pass-tag, .pass-rail) { transition: visibility 0s 620ms; }
   .pass:not([data-landed]) .pass-tag { transform: translate(-50%, 16px); }
   .pass-fountain[data-busy] { animation: pass-pours 1.5s ease-in-out infinite; }
-  .pass-coin[data-new] span { animation: pass-shows 200ms 900ms linear backwards; }
+  .pass-coin[data-new] span { animation: pass-shows 200ms 1300ms linear backwards; }
   .pass-count { animation: pass-count 420ms 260ms var(--c-asiento) backwards; }
   .dial-face { transition: fill 300ms linear, r 300ms linear; }
   .pass-flip svg { animation: pass-shows 180ms 420ms linear backwards; }

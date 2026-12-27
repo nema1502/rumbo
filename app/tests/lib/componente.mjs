@@ -20,6 +20,7 @@ export function componente(path, imports = {}) {
     useState(value) { const i = index++; if (!(i in slots)) slots[i] = value; return [slots[i], (next) => { slots[i] = typeof next === "function" ? next(slots[i]) : next; }]; },
     useRef(value) { const i = index++; return slots[i] ??= { current: value }; },
     useCallback(fn, deps) { const i = index++; if (changed(slots[i], deps)) slots[i] = { deps, fn }; return slots[i].fn; },
+    useMemo(make, deps) { const i = index++; if (changed(slots[i], deps)) slots[i] = { deps, made: make() }; return slots[i].made; },
     useEffect(fn, deps) { const i = index++; const old = slots[i]; if (!changed(old, deps)) return; old?.cleanup?.(); slots[i] = { deps }; effects.push(() => { slots[i].cleanup = fn(); }); },
   };
   const jsx = (type, props) => ({ type, props });

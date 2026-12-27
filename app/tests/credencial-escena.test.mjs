@@ -25,10 +25,11 @@ const COUNTED = { sponsor: { ...GUIDE.sponsor, place: 9 } };
 
 // ---------- Las cinco luces ----------
 
-test("las cinco luces se prenden con lo que pasó, y late la que sigue", () => {
+test("las cinco luces se prenden con lo que pasó, y late una sola: la que sigue", () => {
   assert.equal(lights(), "next off off off off");
-  assert.equal(lights({ checkedIn: true }), "on next next off off", "el auspicio late mientras cuenta");
+  assert.equal(lights({ checkedIn: true }), "on next off off off", "mientras el auspicio cuenta late la fuente de la isla, y no su luz");
   assert.equal(lights({ checkedIn: true, benefits: SHIRT }, COUNTED), "on on on next off");
+  assert.equal(lights({ checkedIn: true, benefits: SHIRT, voted: true, reportSeen: true }), "on on next on on", "si solo falta el auspicio, la suya");
   assert.equal(lights({ checkedIn: true, benefits: SHIRT, voted: true, reportSeen: true }, COUNTED), "on on on on on");
 });
 
