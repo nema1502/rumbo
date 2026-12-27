@@ -1,6 +1,6 @@
 # Rumbo en Solana: la arquitectura
 
-Cómo guarda Rumbo en Solana las inscripciones, las entradas y los canjes sin un programa propio. Es la edición de la hackatón de Dev3pack. El resto de la app (escáner sin conexión, panel, importación de la lista de Luma, equipos, premios, insignia para LinkedIn, API y servidor MCP) es la misma de siempre y se describe en [docs/stack.md](stack.md), escrito para la edición anterior, en la red de prueba de Stellar.
+Cómo guarda Rumbo en Solana las inscripciones, las entradas y los canjes sin un programa propio. La red principal de Rumbo es Stellar ([docs/architecture.md](architecture.md), en inglés): esta es una segunda edición, en devnet, hecha para la hackatón de Dev3pack, de noviembre de 2026. El resto de la app (escáner sin conexión, panel, importación de la lista de Luma, equipos, premios, insignia para LinkedIn, API y servidor MCP) es la misma de siempre y se describe en [docs/stack.md](stack.md), escrito para la edición de Stellar.
 
 El código vive en `app/src/server/solana/`. Su interfaz es `index.ts`; la app usa la cadena solo a través de lo que ese archivo exporta, y se elige con `RUMBO_CHAIN=solana`.
 
@@ -90,6 +90,62 @@ Las comisiones de red y la renta de las cuentas las paga el servidor. La transfe
 - **No hay programa propio todavía.** Es el siguiente paso: un programa que haga cumplir también el cupo y el orden, y que reciba el pago, la comisión y el reparto como una sola instrucción verificada en la cadena.
 - **Devnet.** La red es de prueba y el USDC no vale plata. Pasar a mainnet pide cambiar el mint y revisar las comisiones.
 - **Lo que no va a la cadena.** Nombres, correos, lo que compró cada persona y los equipos viven en la base de datos, con acceso por fila.
+
+## Lo que cuesta
+
+Medido en devnet: una inscripción gratis, una entrada y un canje cuestan unos 0,00066 SOL cada uno, que es la renta de una cuenta de 1 byte (655.320 lamports) más la comisión de 5.000. Los paga el servidor. Esa renta queda inmovilizada: sin un programa no hay forma de cerrar esas cuentas.
+
+## La demo publicada
+
+Está en <https://rumbo-solana.vercel.app>. Su evento de muestra fue en noviembre: los códigos de sus puestos vencieron el 1 de diciembre de 2026, así que el escáner ya no abre ahí.
+
+## Evidencia en devnet
+
+La dirección del servidor firma cada registro, credencial, entrada y canje:
+
+[`44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr`](https://explorer.solana.com/address/44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr?cluster=devnet)
+
+Las transacciones del recorrido (inscripción gratis, entrada paga, entrada al evento, canje y los repetidos rechazados):
+
+| Paso | En el explorador |
+|---|---|
+| Registro de un tipo de credencial gratis (cupo 5, 64 lugares para canjes) | [`2LgVctouTTtkJtUD9xiXmjTNqdBoi5BM8FM18TF7oFaa`](https://explorer.solana.com/address/2LgVctouTTtkJtUD9xiXmjTNqdBoi5BM8FM18TF7oFaa?cluster=devnet) |
+| Inscripción gratis, credencial número 1 | [`4dDdYwtLrG...`](https://explorer.solana.com/tx/4dDdYwtLrGH4KV6FKEdkpHxodkDX8tiWu58SQuzAwmbzHfaKpoaiC3M4Ld4MdjyzdVxPE4RaoE7Pj3JzAfMtzxb6?cluster=devnet) |
+| Entrada por la puerta | [`5oLMaw6b22...`](https://explorer.solana.com/tx/5oLMaw6b22911XCHXHDt47BByzK4746Szh1vZ7YLN84SuzTH9qTi25B166L22t9kpxdiPQvhk22ZCxczhwvN2D6a?cluster=devnet) |
+| Canje del beneficio 0 | [`568WeojdsC...`](https://explorer.solana.com/tx/568WeojdsCKKeZZg2G1Q1g2qVZEuop3AAp2rFQksUNC2642e9p8iazQcFbzVccf3PnNxyx1hpPWhAf85XaPy5Av?cluster=devnet) |
+| Registro de un tipo pago (10 USDC de prueba, comisión de 2,5 por ciento) | [`CSzjA88gdWLqce7C4fZomKSK7AgBPrmXqmx26ARU7FhT`](https://explorer.solana.com/address/CSzjA88gdWLqce7C4fZomKSK7AgBPrmXqmx26ARU7FhT?cluster=devnet) |
+| Entrada paga: 9,75 a quien organiza y 0,25 a la tesorería, en una sola transacción | [`64QxmqXbno...`](https://explorer.solana.com/tx/64QxmqXbno3BAnzZ5oYyEhXTGxtLvyxQf6p6fFZvbTSyhTt7iGmkiAR1gFqLpn13DEV8DWp7j4grTZ4jUQ1HGnEm?cluster=devnet) |
+| Mint del USDC de prueba | [`9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe`](https://explorer.solana.com/address/9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe?cluster=devnet) |
+
+En la misma corrida se rechazaron la segunda inscripción, la segunda entrada, el segundo canje y un canje antes de entrar. La transcripción entera está en [app/demo/solana-devnet.txt](../app/demo/solana-devnet.txt).
+
+## Cómo correrla
+
+La app está en `app/`. Hace falta Node 24 y pnpm.
+
+```bash
+git clone https://github.com/nema1502/rumbo
+cd rumbo/app
+pnpm install
+pnpm setup:dev   # crea tu .env.local con cuentas propias; no copies uno de otra máquina
+```
+
+Poné estas variables en `app/.env.local` (no lo pises con `cp .env.example .env.local` si ya existe):
+
+| Variable | Qué hace |
+|---|---|
+| `RUMBO_CHAIN=solana` | El servidor usa la capa de Solana |
+| `NEXT_PUBLIC_RUMBO_CHAIN=solana` | Las páginas nombran a Solana y muestran sus direcciones y enlaces al explorador; si falta, se toma de `RUMBO_CHAIN` al compilar (hay que definirla antes del build) |
+| `SOLANA_RPC_URL` | El endpoint RPC (una URL de devnet) |
+| `SOLANA_SECRET_KEY` | La llave del servidor: el JSON con los 64 bytes (el formato de la CLI de Solana). Firma y paga. Nunca se sube al repositorio |
+
+```bash
+pnpm seed                           # el evento de muestra, con sus registros en Solana
+pnpm dev                            # la app en http://localhost:3000
+node scripts/solana-recorrido.mjs   # el recorrido en devnet, imprime cada firma
+```
+
+La cuenta del servidor necesita SOL de devnet para las comisiones y la renta (https://faucet.solana.com); sin eso, `pnpm seed` no crea los registros. El USDC de prueba es un mint SPL de 6 decimales en devnet.
 
 ## Cómo se prueba
 

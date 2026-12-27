@@ -1,6 +1,6 @@
 // La votación entera en la red de prueba, con un solo comando y sin pedir ninguna llave:
 //
-//   node scripts/votacion-testnet.mjs        (o pnpm votacion)
+//   node scripts/votacion-testnet.mjs        (o pnpm vote)
 //
 // Crea un evento con su contrato; se inscriben cuatro personas y entran tres; abre la votación, se anotan, votan y se
 // cierra. En el medio prueba lo que no tiene que pasar: anotarse sin haber entrado, votar dos veces, cambiar la opción
@@ -8,7 +8,8 @@
 // con su enlace; lo que el contrato rechaza se corta antes de mandarse y no deja transacción.
 //
 // Las cuentas nacen acá, las fondea friendbot y se olvidan al terminar. La base es una carpeta temporal que se borra:
-// no lee .env.local ni toca data/. Tarda un minuto y medio. Sale con error si algo no dio lo esperado.
+// no lee .env.local ni toca data/. Tarda un minuto y medio. Sale con error si algo no dio lo esperado. La salida va en
+// inglés, como la de pnpm demo y pnpm verify.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -71,32 +72,32 @@ async function paso(texto, hacer) {
 /** Algo que el contrato tiene que rechazar, y con ese motivo. Se le pregunta a la red, que lo corta antes de anotarlo. */
 async function rechaza(texto, motivo, hacer) {
   const error = await hacer().then(() => null, (e) => e);
-  if (voteErrorOf(error) !== motivo) throw new Error(`${texto}: se esperaba ${motivo} y pasó otra cosa (${error?.message ?? "se aceptó"})`);
+  if (voteErrorOf(error) !== motivo) throw new Error(`${texto}: expected ${motivo} and got something else (${error?.message ?? "it was accepted"})`);
   const codigo = Object.keys(VOTE_ERRORS).find((n) => VOTE_ERRORS[n] === motivo);
-  console.log(`  [${segundos()}] NO  ${texto}: ${motivo} (#${codigo})`);
+  console.log(`  [${segundos()}] REFUSED  ${texto}: ${motivo} (#${codigo})`);
 }
 
 async function main() {
   const repo = getRepo();
-  console.log("La votación de Rumbo en la red de prueba de Stellar. Todo es nuevo: las cuentas, el evento y la votación.");
+  console.log("Rumbo's secret vote on the Stellar testnet. Everything is new: the accounts, the event and the vote.");
 
   const nombres = ["Ana", "Beto", "Caro", "Dani"];
   const llaves = nombres.map(() => Keypair.random());
-  await paso("Cinco cuentas nuevas, con saldo de friendbot", () => Promise.all([cuenta, ...llaves.map((k) => k.publicKey())].map(fundWithFriendbot)));
+  await paso("Five new accounts, funded by friendbot", () => Promise.all([cuenta, ...llaves.map((k) => k.publicKey())].map(fundWithFriendbot)));
 
-  titulo("El evento");
-  const { id: eventId } = await repo.createEvent({ slug: "votacion-de-prueba", name: "Votación de prueba", startsAt: new Date().toISOString(), place: "Santa Cruz de la Sierra", organizerName: "La comunidad", capacity: 50 });
+  titulo("The event");
+  const { id: eventId } = await repo.createEvent({ slug: "votacion-de-prueba", name: "Test vote", startsAt: new Date().toISOString(), place: "Santa Cruz de la Sierra", organizerName: "The community", capacity: 50 });
   const event = await repo.updateEvent(eventId, { published: true });
-  const ticket = await repo.createTicketType({ eventId, name: "Inscripción", priceUsdc: 0 });
+  const ticket = await repo.createTicketType({ eventId, name: "Registration", priceUsdc: 0 });
   const gente = {};
   for (const [i, name] of nombres.entries()) {
     const email = `${name.toLowerCase()}@example.com`;
     // La cuenta ya está fondeada, y la entrada es gratis: no hace falta que acepte el USDC de prueba.
     const person = await repo.upsertPerson({ name, email });
     await repo.saveDevAccount({ personId: person.id, publicKey: llaves[i].publicKey(), secretKey: llaves[i].secret(), funded: true });
-    const { pass } = await paso(`${name} se inscribe${i === 0 ? " (y nace el contrato de las credenciales)" : ""}`, async () => {
+    const { pass } = await paso(`${name} registers${i === 0 ? " (and the contract for the passes is created)" : ""}`, async () => {
       const result = await registerForEvent({ slug: event.slug, ticketTypeId: ticket.id, name, email, lang: "es" });
-      if (result.kind !== "created") throw new Error(`la inscripción no salió: ${result.reason ?? result.kind}`);
+      if (result.kind !== "created") throw new Error(`the registration did not go through: ${result.reason ?? result.kind}`);
       return result;
     });
     // Los dos secretos nacen con cada persona y no salen de su celular. Acá, de esta variable.
@@ -105,20 +106,20 @@ async function main() {
   const { ana, beto, caro, dani } = Object.fromEntries(Object.entries(gente).map(([name, g]) => [name.toLowerCase(), g]));
   const passContract = (await repo.getTicketType(ticket.id)).contractId;
   for (const g of [ana, beto, caro]) {
-    await paso(`${g.name} entra por la puerta`, () => rumboPass.checkIn(passContract, g.pass.account));
+    await paso(`${g.name} walks in: checked in at the door`, () => rumboPass.checkIn(passContract, g.pass.account));
     g.pass = await repo.updatePass(g.pass.id, { status: "checked_in" });
   }
 
-  titulo("La votación");
-  const opciones = ["Quinua Labs", "Código Selva"];
-  const { ballot } = await paso("Se abre, con dos opciones y un mínimo de tres personas", () => createBallot(repo, event, { question: "¿Qué proyecto se lleva el premio del público?", options: opciones, minEnrolled: 3 }, 3));
+  titulo("The vote");
+  const opciones = ["Quinua Labs", "Jungle Code"];
+  const { ballot } = await paso("It opens, with two options and a minimum of three people", () => createBallot(repo, event, { question: "Which project wins the audience award?", options: opciones, minEnrolled: 3 }, 3));
   const inscribir = (g) => enrollInBallot(repo, g.pass, { ballotId: ballot.id, commitment: commitmentOf(g.secrets) });
-  for (const g of [ana, beto, caro]) await paso(`${g.name} se anota para votar`, () => inscribir(g));
-  await rechaza("Dani se inscribió pero no entró, y quiere anotarse", "NotCheckedIn", () =>
+  for (const g of [ana, beto, caro]) await paso(`${g.name} joins the list to vote`, () => inscribir(g));
+  await rechaza("Dani registered but never walked in, and tries to join the list", "NotCheckedIn", () =>
     rumboVote.enroll(ballot.contractId, passContract, dani.pass.account, commitmentOf(dani.secrets), { address: dani.pass.account, signAuthEntry: async (entry) => entry }),
   );
 
-  titulo("Los votos. Los manda la cuenta del servidor, sin firma ni dato de quien vota");
+  titulo("The votes. The server's account sends them, with no signature and nothing about who votes");
   const [wasm, zkey] = ["public/voto/voto.wasm", "public/voto/voto.zkey"].map((path) => new Uint8Array(read(path)));
   const { leaves, root } = await ballotLeaves(ballot);
   const { pollId } = await rumboVote.info(ballot.contractId);
@@ -126,33 +127,33 @@ async function main() {
   const comprobar = (vote) => () => rumboVote.check(ballot.contractId, vote);
 
   const voto = await probar(ana, 1);
-  await rechaza("El voto de Ana, con la opción cambiada en el camino", "InvalidProof", comprobar({ ...voto, choice: 0 }));
-  await paso("Un voto", () => relayVote(ballot, voto));
-  await rechaza("Ana quiere votar otra vez, con otra prueba y otra opción", "AlreadyVoted", comprobar(await probar(ana, 0)));
+  await rechaza("Ana's vote, with the option changed on the way", "InvalidProof", comprobar({ ...voto, choice: 0 }));
+  await paso("A vote", () => relayVote(ballot, voto));
+  await rechaza("Ana tries to vote again, with another proof and another option", "AlreadyVoted", comprobar(await probar(ana, 0)));
   // Dani arma su propia lista con su número adentro: la prueba es buena, pero para una lista que el contrato no conoce.
   const inventada = [...leaves, commitmentOf(dani.secrets)];
-  await rechaza("Dani no está en la lista y se arma una donde sí está", "UnknownRoot", comprobar(await probar(dani, 0, { leaves: inventada, root: String(treePath(inventada.map(BigInt), 0).root) })));
-  await paso("Otro voto", async () => relayVote(ballot, await probar(beto, 1)));
-  await paso("Otro voto", async () => relayVote(ballot, await probar(caro, 0)));
-  await paso("Se cierra", () => closeBallot(event, ballot.id));
-  await rechaza("Un voto con la votación cerrada", "Closed", comprobar(voto));
+  await rechaza("Dani is not on the list, and makes one up that includes them", "UnknownRoot", comprobar(await probar(dani, 0, { leaves: inventada, root: String(treePath(inventada.map(BigInt), 0).root) })));
+  await paso("Another vote", async () => relayVote(ballot, await probar(beto, 1)));
+  await paso("Another vote", async () => relayVote(ballot, await probar(caro, 0)));
+  await paso("It closes", () => closeBallot(event, ballot.id));
+  await rechaza("A vote after closing", "Closed", comprobar(voto));
 
-  titulo("El resultado, leído del contrato");
+  titulo("The result, read from the contract");
   const estado = await ballotState(repo, ballot);
   for (const { label, votes } of estado.options) console.log(`  ${label}: ${votes}`);
-  console.log(`  ${estado.enrolled} personas anotadas, ${estado.voted} votos`);
-  console.log(`  La votación:      ${estado.explorerUrl}`);
-  console.log(`  Las credenciales: ${explorerUrl("testnet", "contract", passContract)}`);
-  if (estado.options.map((o) => o.votes).join() !== "1,2" || estado.voted !== 3) throw new Error("el conteo no es el esperado (1 y 2)");
+  console.log(`  ${estado.enrolled} people on the list, ${estado.voted} votes`);
+  console.log(`  The vote:    ${estado.explorerUrl}`);
+  console.log(`  The passes:  ${explorerUrl("testnet", "contract", passContract)}`);
+  if (estado.options.map((o) => o.votes).join() !== "1,2" || estado.voted !== 3) throw new Error("the count is not the expected one (1 and 2)");
 }
 
 let failed = null;
 try {
   await main();
-  console.log(`\nTodo salió como se esperaba, en ${segundos().trim()} y ${enviadas.length} transacciones.`);
+  console.log(`\nALL AS EXPECTED: three votes counted and five attempts refused by the contract, in ${segundos().trim()} and ${enviadas.length} transactions.`);
 } catch (error) {
   failed = error;
-  console.error(`\nNo salió: ${error.message ?? error}`);
+  console.error(`\nIt did not work: ${error.message ?? error}`);
 }
 await closeDb().catch(() => undefined);
 await globalThis.curve_bls12381?.terminate();

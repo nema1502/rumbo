@@ -6,14 +6,35 @@ import { Keypair, Operation, xdr, type Transaction } from "@stellar/stellar-sdk"
 import { assertTestnet, getEnv } from "./env.ts";
 import { getRepo, type Repo } from "./repo.ts";
 import { solanaEnabled } from "./solana/index.ts";
-import { accountExists, fundWithFriendbot, getIssuer, getTestAsset, getSponsor, keypairSigner, NEW_ACCOUNT_XLM, submitClassic, submitSponsored, type AuthSigner, type TxResult } from "./stellar.ts";
+import {
+  accountExists,
+  buyUsdc,
+  fundWithFriendbot,
+  getSponsor,
+  getTestAsset,
+  initialTestUsdc,
+  keepSponsorFunded,
+  keypairSigner,
+  NEW_ACCOUNT_XLM,
+  ownUsdcIssuer,
+  submitClassic,
+  submitSponsored,
+  walletChain,
+  type AuthSigner,
+  type TxResult,
+  type UsdcPurchase,
+} from "./stellar.ts";
 
 export type AccountProviderKind = "dev" | "pollar" | "passkey";
 
 export interface AccountProvider {
   readonly kind: AccountProviderKind;
-  /** La cuenta de Stellar de la persona (clave pública). La crea si no existe. */
-  getOrCreateForPerson(personId: string): Promise<string>;
+  /**
+   * La cuenta de Stellar de la persona (clave pública). La crea si no existe. Con `usdc` (una entrada paga), además
+   * se asegura de que tenga ese saldo de prueba, y lanza UsdcUnavailable si no se consigue. Sin `usdc`, que falte el
+   * saldo no frena nada.
+   */
+  getOrCreateForPerson(personId: string, usdc?: number): Promise<string>;
   /** La cuenta si ya existe, o null. */
   getForPerson(personId: string): Promise<string | null>;
   /** Quien firma por la persona las autorizaciones que le pide el contrato (register, buy). */
@@ -22,11 +43,14 @@ export interface AccountProvider {
   signAndSubmit(personId: string, tx: Transaction): Promise<TxResult>;
 }
 
+/** Lo que puede gastar una cuenta que friendbot acaba de crear: sus 10.000 XLM menos la reserva, con algo de sobra. */
+const FRIENDBOT_SPENDABLE_XLM = 9_990;
+
 /**
  * SOLO PARA LA RED DE PRUEBA. NUNCA EN PRODUCCIÓN.
  *
  * El servidor crea la cuenta de Stellar de cada persona, la fondea con friendbot, le agrega la línea
- * de confianza al USDC de prueba, le pide al emisor un saldo inicial y guarda la llave secreta en la
+ * de confianza al USDC de prueba, cambia un poco de ese XLM por USDC y guarda la llave secreta en la
  * base local (tabla dev_accounts). Firma por la persona cuando el contrato se lo pide.
  *
  * Nada de esto vale con plata real: en producción la cuenta es de la persona (Google con Pollar, o
@@ -46,7 +70,7 @@ export class DevAccountProvider implements AccountProvider {
     return (await this.repo.getDevAccount(personId))?.publicKey ?? null;
   }
 
-  async getOrCreateForPerson(personId: string): Promise<string> {
+  async getOrCreateForPerson(personId: string, usdc = 0): Promise<string> {
     let account = await this.repo.getDevAccount(personId);
     if (!account) {
       const keypair = Keypair.random();
@@ -55,51 +79,71 @@ export class DevAccountProvider implements AccountProvider {
     }
     // En Solana la cuenta de la persona no se fondea ni acepta nada: el servidor paga cada transacción y la
     // compra acuña su saldo de prueba. La llave sigue haciendo falta para firmar la compra.
-    if (!account.funded && !solanaEnabled()) {
-      await this.setUpOnChain(Keypair.fromSecret(account.secretKey));
+    if (solanaEnabled()) return account.publicKey;
+    const keypair = Keypair.fromSecret(account.secretKey);
+    let hasUsdc = false;
+    if (!account.funded) {
+      hasUsdc = await this.setUpOnChain(keypair, usdc);
       await this.repo.markDevAccountFunded(personId);
     }
+    if (usdc > 0 && !hasUsdc) await walletChain.topUpTestUsdc(account.publicKey, usdc, keypair);
     return account.publicKey;
   }
 
   /**
-   * Friendbot, línea de confianza al USDC de prueba y saldo inicial del emisor, en una sola transacción patrocinada.
-   * Si friendbot se queda callado (tiempo límite) o no puede fondear, la cuenta que paga las comisiones crea la
-   * cuenta sola: createAccount va primero, en la misma transacción, y la inscripción no se corta por friendbot.
+   * Friendbot, línea de confianza al USDC de prueba y saldo inicial, en una sola transacción patrocinada. El saldo lo
+   * compra la cuenta con el XLM que le dio friendbot. Si friendbot se queda callado (tiempo límite) o no puede fondear,
+   * la cuenta que paga las comisiones crea la cuenta sola: createAccount va primero, en la misma transacción, y la
+   * inscripción no se corta por friendbot. Esa cuenta no tiene con qué comprar y queda sin saldo inicial: si después
+   * compra una entrada, topUpTestUsdc le consigue lo que le falte.
+   *
+   * No poder comprar USDC nunca frena la cuenta. Devuelve si quedó con su saldo.
    */
-  private async setUpOnChain(keypair: Keypair): Promise<void> {
+  private async setUpOnChain(keypair: Keypair, usdc: number): Promise<boolean> {
+    const address = keypair.publicKey();
     let hayQueCrearla = false;
+    let recienFondeada = false;
     try {
-      await fundWithFriendbot(keypair.publicKey());
+      recienFondeada = await fundWithFriendbot(address);
     } catch (error) {
-      console.warn(`[cuentas] Friendbot no fondeó ${keypair.publicKey()}: la crea la patrocinadora en la misma transacción (${error instanceof Error ? error.message : String(error)})`);
+      console.warn(`[cuentas] Friendbot no fondeó ${address}: la crea la patrocinadora en la misma transacción (${error instanceof Error ? error.message : String(error)})`);
       // Por si igual llegó a existir mientras tanto (friendbot lento, u otro pedido): no vaya a crearla dos veces.
-      hayQueCrearla = !(await accountExists(keypair.publicKey()));
+      hayQueCrearla = !(await accountExists(address));
+    }
+    await keepSponsorFunded();
+
+    let compra: UsdcPurchase | null = null;
+    const saldo = Math.max(initialTestUsdc(), usdc);
+    if (saldo > 0 && (!hayQueCrearla || ownUsdcIssuer())) {
+      try {
+        // Horizon puede tardar en enterarse de una cuenta recién creada: lo que le dio friendbot ya se sabe.
+        compra = await buyUsdc({ destination: address, amount: saldo, payer: keypair, available: recienFondeada ? FRIENDBOT_SPENDABLE_XLM : undefined });
+      } catch (error) {
+        console.warn(`[cuentas] La cuenta ${address} queda sin saldo inicial: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
 
-    const test = getTestAsset();
-    const operations: xdr.Operation[] = [];
-    if (hayQueCrearla) {
-      operations.push(Operation.createAccount({ destination: keypair.publicKey(), startingBalance: NEW_ACCOUNT_XLM, source: getSponsor().publicKey() }));
-    }
-    operations.push(Operation.changeTrust({ asset: test.asset, source: keypair.publicKey() }));
-    const signers = [keypair];
-
-    const issuer = getIssuer();
-    const initial = getEnv("RUMBO_INITIAL_TEST_USDC", "100");
-    if (issuer && issuer.publicKey() === test.issuer && Number(initial) > 0) {
-      operations.push(Operation.payment({ destination: keypair.publicKey(), asset: test.asset, amount: initial, source: issuer.publicKey() }));
-      signers.push(issuer);
-    } else {
-      console.warn(`[cuentas] La cuenta ${keypair.publicKey()} queda sin saldo inicial: no tengo la llave del emisor ${test.issuer} (STELLAR_ISSUER_SECRET).`);
-    }
-    try {
-      await submitClassic(operations, signers);
-    } catch (error) {
-      // La fila de la patrocinadora puede tardar: si en ese rato la cuenta apareció (friendbot entró tarde, u otro
-      // pedido de la misma persona la creó), sobra solo el createAccount y lo demás se manda de nuevo.
-      if (!hayQueCrearla || !(await accountExists(keypair.publicKey()))) throw error;
-      await submitClassic(operations.slice(1), signers);
+    for (;;) {
+      const operations: xdr.Operation[] = [];
+      if (hayQueCrearla) operations.push(Operation.createAccount({ destination: address, startingBalance: NEW_ACCOUNT_XLM, source: getSponsor().publicKey() }));
+      operations.push(Operation.changeTrust({ asset: getTestAsset().asset, source: address }));
+      if (compra) operations.push(compra.operation);
+      try {
+        await submitClassic(operations, compra && compra.signer !== keypair ? [keypair, compra.signer] : [keypair]);
+        return compra !== null;
+      } catch (error) {
+        if (hayQueCrearla && (await accountExists(address))) {
+          // La fila de la patrocinadora puede tardar: si en ese rato la cuenta apareció (friendbot entró tarde, u otro
+          // pedido de la misma persona la creó), sobra solo el createAccount y lo demás se manda de nuevo.
+          hayQueCrearla = false;
+        } else if (compra) {
+          // Lo que se cayó puede ser la compra (el precio se movió): la cuenta se prepara igual, sin saldo.
+          console.warn(`[cuentas] La cuenta ${address} se prepara sin saldo inicial: ${error instanceof Error ? error.message : String(error)}`);
+          compra = null;
+        } else {
+          throw error;
+        }
+      }
     }
   }
 
@@ -158,8 +202,8 @@ export class PollarAccountProvider implements AccountProvider {
     return (await this.repo.getWalletLink(personId))?.publicKey ?? (await this.fallback.getForPerson(personId));
   }
 
-  async getOrCreateForPerson(personId: string): Promise<string> {
-    return (await this.repo.getWalletLink(personId))?.publicKey ?? (await this.fallback.getOrCreateForPerson(personId));
+  async getOrCreateForPerson(personId: string, usdc?: number): Promise<string> {
+    return (await this.repo.getWalletLink(personId))?.publicKey ?? (await this.fallback.getOrCreateForPerson(personId, usdc));
   }
 
   async authSigner(personId: string): Promise<AuthSigner> {

@@ -1,8 +1,7 @@
 
-# Corrida del 2026-11-04 en la red de prueba de Stellar
+# Run of 2026-12-27 on the Stellar testnet
 
-# Las cuentas. Si alguna no existe, se crea y friendbot la fondea
-rb-issuer     GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL
+# The accounts. If one does not exist, it is created and friendbot funds it
 rb-organizer  GC32MATIHQFVVX2RJPO7VAGNRCSKJZKUQ4LFDZWFNWFZAZATPOLVEWHZ
 rb-treasury   GDQEUBLERFBS62BVUZSUSBUR3JRLWSQVRYT62G4OYM5QGXMICCBS3DOI
 rb-gate       GDKRKXO2EBEERICZPPBQUDYUCS3S5MXGFV7YDXKWTU4HPOPZD6ZLOLII
@@ -12,283 +11,254 @@ rb-beto       GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI
 rb-caro       GABLDV7L7Q7LLIMU2QY7BABHNYV6F34MZFQG7OSLAD5GN3SUKELF762Y
 rb-dani       GBOIIQCVI4QJTTXZNGKCIPICUBFG4K3YVYW6P434U6CE6JGFU5SXGOXN
 
-# El activo con el que se paga: un USDC de prueba emitido por rb-issuer, y su contrato (SAC)
-ACTIVO  USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL
-SAC     CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ
+# The asset people pay with: the USDC that Circle issues on the testnet, and its contract (SAC)
+ASSET   USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5
+SAC     CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
 
-# El contrato del activo ya estaba desplegado: se sigue con el mismo
+# Whoever receives the asset needs its trustline: the organizer, Rumbo and the buyers
 
-# Quien recibe el activo necesita su línea de confianza: quien organiza, Rumbo y quienes compran
+$ stellar tx new change-trust --source rb-organizer --line USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --network testnet
+ℹ️  Signing transaction: aa13b63f5c9eb17b2904872e8ccb9a9a2f958e835954a22b3d8d11321d28dcd2
 
-$ stellar tx new change-trust --source rb-organizer --line USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL --network testnet
-ℹ️  Signing transaction: fedb1b246dc515a9d6919bbe15ed67ed28088174d20c312133827f484d5e6f2d
+$ stellar tx new change-trust --source rb-treasury --line USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --network testnet
+ℹ️  Signing transaction: c0ccb1eb8652cbba84b7e17c6adfcc2efe247a13402cd537b6fb29cdb9d840f0
 
-$ stellar tx new change-trust --source rb-treasury --line USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL --network testnet
-ℹ️  Signing transaction: a8bcd6978ac0b44cc2ece150c7078069d2a22e7aff859f9ef39714d50ddd71d9
+$ stellar tx new change-trust --source rb-ana --line USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --network testnet
+ℹ️  Signing transaction: 7211d33182ca38f033030dfe427bca70daf4ec9bf1f1acc55969403330d8f30c
 
-$ stellar tx new change-trust --source rb-ana --line USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL --network testnet
-ℹ️  Signing transaction: b06d8fd25414a2f224ac6e750b192bd297f2b5d9b108a10deb1ee5cba28f7032
+$ stellar tx new change-trust --source rb-beto --line USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --network testnet
+ℹ️  Signing transaction: 96c78d9f73d747099187c5306798181e0a549474f8c9551dd68bfdca9f8b8a42
 
-$ stellar tx new change-trust --source rb-beto --line USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL --network testnet
-ℹ️  Signing transaction: 45ed64dea2dbcb48957afa3de59806d8f8cef620728dec233bce61c587234c26
+$ stellar tx new change-trust --source rb-caro --line USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --network testnet
+ℹ️  Signing transaction: f8f227155d5fe9670113fe5897b05c1ef688de2e036a5eddaf5acd2bb2ecd6b9
 
-$ stellar tx new change-trust --source rb-caro --line USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL --network testnet
-ℹ️  Signing transaction: e24dbf474798c0c40a6443ed7ce23765f7d69015ae7037916afd443c0af8967b
+# The buyers get 10 USDC each on the network itself: a path payment changes the XLM that friendbot gave them, with a limit on what they pay
 
-# Quienes van a comprar reciben 100 USDC de prueba
+$ stellar tx new path-payment-strict-receive --source rb-ana --send-asset native --send-max 63191481 --destination GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C --dest-asset USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --dest-amount 100000000 --network testnet
+ℹ️  Signing transaction: 2f86a5fad103bdb71baa8b1e8f112f2d16ff1123c00f5c41113209f79f4b7a99
 
-$ stellar tx new payment --source rb-issuer --destination GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C --asset USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL --amount 1000000000 --network testnet
-ℹ️  Signing transaction: ba26cfa33bb5da7e379753361a80e94cb19129479b49d9d1566110230eafedef
+$ stellar tx new path-payment-strict-receive --source rb-beto --send-asset native --send-max 63191481 --destination GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI --dest-asset USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --dest-amount 100000000 --network testnet
+ℹ️  Signing transaction: 11ba39b1eea79f6bb8e36984ac54fc2b8968e8eb8d1f70e959f166888b53be4f
 
-$ stellar tx new payment --source rb-issuer --destination GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI --asset USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL --amount 1000000000 --network testnet
-ℹ️  Signing transaction: 00a85f7c432c07ed228f01f3d94e7d302625b3b9dc6e0fd0281d928c41ad6608
+$ stellar tx new path-payment-strict-receive --source rb-caro --send-asset native --send-max 63191481 --destination GABLDV7L7Q7LLIMU2QY7BABHNYV6F34MZFQG7OSLAD5GN3SUKELF762Y --dest-asset USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 --dest-amount 100000000 --network testnet
+ℹ️  Signing transaction: bb2a29aa1e168721b2202fb697f9a42ebc6d58b47316d8fa22361a503b2fdd00
 
-$ stellar tx new payment --source rb-issuer --destination GABLDV7L7Q7LLIMU2QY7BABHNYV6F34MZFQG7OSLAD5GN3SUKELF762Y --asset USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL --amount 1000000000 --network testnet
-ℹ️  Signing transaction: cc4813071e5fd63d6ca536848cf5bd1a1ae8e04fd4aac5210a41af4a21de97c1
+# The contract code is the one GitHub Actions built and signed on main. It is uploaded once, and each event is deployed from its hash
 
-# El WASM del contrato sube una sola vez; cada evento se despliega desde su hash
+# https://github.com/nema1502/rumbo/actions/runs/52035919111 (commit e590e21182c88d46456896c6fcfdb05a1ec50022)
 
-$ stellar contract upload --wasm ../../target/wasm32v1-none/release/rumbo_pass.wasm --source rb-sponsor --network testnet
+# stellar contract upload --wasm rumbo_pass.wasm --source rb-sponsor --network testnet
 ℹ️  Simulating transaction…
-ℹ️  Signing transaction: 4b2afbddf832948ad46c23b688ae0b9828b6db6e6bd9d0768765a2fc1b16233e
+ℹ️  Signing transaction: a582f77194e8e77db23c37f15946a236fa3aeee8ed57a501c19e3306d158de54
 🌎 Sending transaction…
 ✅ Transaction submitted successfully!
-🔗 https://stellar.expert/explorer/testnet/tx/4b2afbddf832948ad46c23b688ae0b9828b6db6e6bd9d0768765a2fc1b16233e
-c942ce0e118545a9bbd5aa25ca8a9c7482715124cc7c7a28470dfaf66dd4fa65
-WASM HASH  c942ce0e118545a9bbd5aa25ca8a9c7482715124cc7c7a28470dfaf66dd4fa65
+🔗 https://stellar.expert/explorer/testnet/tx/a582f77194e8e77db23c37f15946a236fa3aeee8ed57a501c19e3306d158de54
+WASM HASH  26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b
 
-# Los saldos en USDC de prueba antes del evento: quien organiza y Rumbo
-rb-organizer  3997500000
-rb-treasury   102500000
+# The USDC balances before the event, in units of 0.0000001: the organizer and Rumbo
+rb-organizer  0
+rb-treasury   0
 
-# Evento pago: 10 USDC de prueba el pase, 2,5 por ciento para Rumbo, cupo de 50, dos beneficios
+# Paid event: 10 USDC a pass, 2.5 percent for Rumbo, room for 1000, two benefits
 
-$ stellar contract deploy --wasm-hash c942ce0e118545a9bbd5aa25ca8a9c7482715124cc7c7a28470dfaf66dd4fa65 --source rb-sponsor --network testnet --alias rumbo-pass-pago -- --organizer rb-organizer --treasury rb-treasury --gate rb-gate --asset CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ --price 100000000 --fee_bps 250 --capacity 1000 --benefits 2
-ℹ️  Deploying contract using wasm hash c942ce0e118545a9bbd5aa25ca8a9c7482715124cc7c7a28470dfaf66dd4fa65
+$ stellar contract deploy --wasm-hash 26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b --source rb-sponsor --network testnet --alias rumbo-pass-pago -- --organizer rb-organizer --treasury rb-treasury --gate rb-gate --asset CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA --price 100000000 --fee_bps 250 --capacity 1000 --benefits 2
+ℹ️  Deploying contract using wasm hash 26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b
 ℹ️  Simulating transaction…
-ℹ️  Signing transaction: be3a403718a823f95d4cc830255ff31902c15757ccd66798d8cb71cf5874f0cf
+ℹ️  Signing transaction: 4aa35c9408a027bc958fb6362f6e2abc99b80a4e4dc36b9e3f6658f8acf9cf93
 🌎 Sending transaction…
 ✅ Transaction submitted successfully!
-🔗 https://stellar.expert/explorer/testnet/tx/be3a403718a823f95d4cc830255ff31902c15757ccd66798d8cb71cf5874f0cf
-🔗 https://lab.stellar.org/r/testnet/contract/CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH
+🔗 https://stellar.expert/explorer/testnet/tx/4aa35c9408a027bc958fb6362f6e2abc99b80a4e4dc36b9e3f6658f8acf9cf93
+🔗 https://lab.stellar.org/r/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S
 ✅ Deployed!
-⚠️  Overwriting existing alias 'rumbo-pass-pago' that currently links to contract ID: CBDYAZRXJCCDTKMJ5D3IG6M2YD6PFR2KOL5ETZOIU2CY4DJDDVARZWKA
-CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH
-CONTRATO  CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH
+⚠️  Overwriting existing alias 'rumbo-pass-pago' that currently links to contract ID: CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH
+CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S
+CONTRACT  CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S
 
-# Tres personas compran su pase. En cada compra, 9,75 van a quien organiza y 0,25 a Rumbo, en la misma operación
+# Three people buy their pass. In each purchase 9.75 goes to the organizer and 0.25 to Rumbo, in the same operation
 
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --auto-sign --network testnet -- buy --buyer rb-ana
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --auto-sign --network testnet -- buy --buyer rb-ana
 ℹ️  Simulating transaction…
-ℹ️  Signing transaction: 6baefc8bac56497072885b17c347afab1926e6042bf24759a34a1bdad6d714a8
-🌎 Sending transaction…
-❌ error: transaction submission timeout
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --auto-sign --network testnet -- buy --buyer rb-beto
-ℹ️  Simulating transaction…
-ℹ️  Signing transaction: a82d0e7ac30e85d70be342f0de98f42ca366d819ddffc0d7627421d860da38a8
+ℹ️  Signing transaction: 31de758e2fab980e58870f39e8e303a5f324a70a5ab0266c795e08fdd8fa0775
 🌎 Sending transaction…
 ✅ Transaction submitted successfully!
-🔗 https://stellar.expert/explorer/testnet/tx/a82d0e7ac30e85d70be342f0de98f42ca366d819ddffc0d7627421d860da38a8
-📅 CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ - Success - Event: [{"symbol":"transfer"},{"address":"GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI"},{"address":"GC32MATIHQFVVX2RJPO7VAGNRCSKJZKUQ4LFDZWFNWFZAZATPOLVEWHZ"},{"string":"USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL"}] = {"i128":"97500000"}
-📅 CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ - Success - Event: [{"symbol":"transfer"},{"address":"GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI"},{"address":"GDQEUBLERFBS62BVUZSUSBUR3JRLWSQVRYT62G4OYM5QGXMICCBS3DOI"},{"string":"USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL"}] = {"i128":"2500000"}
-📅 CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH - Success - Event: PassIssued (pass_issued), attendee: "GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI", number: 1, paid: "100000000", fee: "2500000"
+🔗 https://stellar.expert/explorer/testnet/tx/31de758e2fab980e58870f39e8e303a5f324a70a5ab0266c795e08fdd8fa0775
+📅 CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA - Success - Event: [{"symbol":"transfer"},{"address":"GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C"},{"address":"GC32MATIHQFVVX2RJPO7VAGNRCSKJZKUQ4LFDZWFNWFZAZATPOLVEWHZ"},{"string":"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"}] = {"i128":"97500000"}
+📅 CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA - Success - Event: [{"symbol":"transfer"},{"address":"GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C"},{"address":"GDQEUBLERFBS62BVUZSUSBUR3JRLWSQVRYT62G4OYM5QGXMICCBS3DOI"},{"string":"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"}] = {"i128":"2500000"}
+📅 CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S - Success - Event: PassIssued (pass_issued), attendee: "GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C", number: 1, paid: "100000000", fee: "2500000"
 1
 
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --auto-sign --network testnet -- buy --buyer rb-caro
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --auto-sign --network testnet -- buy --buyer rb-beto
 ℹ️  Simulating transaction…
-ℹ️  Signing transaction: cdbfbeff20ef147a6a006fe89d0ad8004d78036a8f0a0d44a0df328f468d4d0f
-🌎 Sending transaction…
-❌ error: transaction submission timeout
-
-# Ana intenta comprar otro: es un pase por cuenta (AlreadyHasPass, #2)
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --auto-sign --network testnet -- buy --buyer rb-ana
-ℹ️  Simulating transaction…
-ℹ️  Signing transaction: 8318e79bd030e696e69ec80a2cb9629239612f52837f8f541f3b9fc2b5f291bb
+ℹ️  Signing transaction: 9624e4c4b563fb784e5ce61aec14ca0a9d1fb241cb28ed5c864d50b1cf301496
 🌎 Sending transaction…
 ✅ Transaction submitted successfully!
-🔗 https://stellar.expert/explorer/testnet/tx/8318e79bd030e696e69ec80a2cb9629239612f52837f8f541f3b9fc2b5f291bb
-📅 CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ - Success - Event: [{"symbol":"transfer"},{"address":"GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C"},{"address":"GC32MATIHQFVVX2RJPO7VAGNRCSKJZKUQ4LFDZWFNWFZAZATPOLVEWHZ"},{"string":"USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL"}] = {"i128":"97500000"}
-📅 CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ - Success - Event: [{"symbol":"transfer"},{"address":"GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C"},{"address":"GDQEUBLERFBS62BVUZSUSBUR3JRLWSQVRYT62G4OYM5QGXMICCBS3DOI"},{"string":"USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL"}] = {"i128":"2500000"}
-📅 CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH - Success - Event: PassIssued (pass_issued), attendee: "GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C", number: 2, paid: "100000000", fee: "2500000"
-2
-ESTO NO TENDRIA QUE HABER PASADO: la red lo aceptó
-
-# Ana entra por la puerta (firma la cuenta de puerta). Caro compró pero no vino
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --auto-sign --network testnet -- check_in --attendee rb-ana --by rb-gate
-ℹ️  Simulating transaction…
-ℹ️  Signing transaction: 047cdb2b33ace62581b46c46f761c2a7bee7de55193eeec085f46d16c142e73f
-🌎 Sending transaction…
-✅ Transaction submitted successfully!
-🔗 https://stellar.expert/explorer/testnet/tx/047cdb2b33ace62581b46c46f761c2a7bee7de55193eeec085f46d16c142e73f
-📅 CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH - Success - Event: CheckedIn (checked_in), attendee: "GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C", arrival: 1
-1
-
-# Beto intenta marcar su propia entrada desde su casa: la marca solo la pone la puerta (NotAuthorized, #8)
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --auto-sign --network testnet -- check_in --attendee rb-beto --by rb-beto
-❌ error: transaction simulation failed: HostError: Error(Contract, #8)
-
-Event log (newest first):
-   0: [Diagnostic Event] contract:CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH, topics:[error, Error(Contract, #8)], data:"escalating Ok(ScErrorType::Contract) frame-exit to Err"
-   1: [Diagnostic Event] topics:[fn_call, CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH, check_in], data:[GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI, GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI]
-
-
-# Beto llega y entra por la puerta
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --auto-sign --network testnet -- check_in --attendee rb-beto --by rb-gate
-ℹ️  Simulating transaction…
-ℹ️  Signing transaction: b86a71531e9e58f393b46fe42a6b915a5c044ac5bbe4aa2985bf3a589f9a28ee
-🌎 Sending transaction…
-✅ Transaction submitted successfully!
-🔗 https://stellar.expert/explorer/testnet/tx/b86a71531e9e58f393b46fe42a6b915a5c044ac5bbe4aa2985bf3a589f9a28ee
-📅 CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH - Success - Event: CheckedIn (checked_in), attendee: "GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI", arrival: 2
+🔗 https://stellar.expert/explorer/testnet/tx/9624e4c4b563fb784e5ce61aec14ca0a9d1fb241cb28ed5c864d50b1cf301496
+📅 CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA - Success - Event: [{"symbol":"transfer"},{"address":"GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI"},{"address":"GC32MATIHQFVVX2RJPO7VAGNRCSKJZKUQ4LFDZWFNWFZAZATPOLVEWHZ"},{"string":"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"}] = {"i128":"97500000"}
+📅 CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA - Success - Event: [{"symbol":"transfer"},{"address":"GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI"},{"address":"GDQEUBLERFBS62BVUZSUSBUR3JRLWSQVRYT62G4OYM5QGXMICCBS3DOI"},{"string":"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"}] = {"i128":"2500000"}
+📅 CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S - Success - Event: PassIssued (pass_issued), attendee: "GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI", number: 2, paid: "100000000", fee: "2500000"
 2
 
-# Ana intenta entrar otra vez: se entra una sola vez (AlreadyCheckedIn, #4)
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --auto-sign --network testnet -- check_in --attendee rb-ana --by rb-gate
-❌ error: transaction simulation failed: HostError: Error(Contract, #4)
-
-Event log (newest first):
-   0: [Diagnostic Event] contract:CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH, topics:[error, Error(Contract, #4)], data:"escalating Ok(ScErrorType::Contract) frame-exit to Err"
-   1: [Diagnostic Event] topics:[fn_call, CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH, check_in], data:[GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C, GDKRKXO2EBEERICZPPBQUDYUCS3S5MXGFV7YDXKWTU4HPOPZD6ZLOLII]
-
-
-# En la mesa del almuerzo, la puerta canjea el beneficio 0 de Ana
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-gate --network testnet -- redeem --attendee rb-ana --benefit 0
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --auto-sign --network testnet -- buy --buyer rb-caro
 ℹ️  Simulating transaction…
-ℹ️  Signing transaction: 6194695525c02323d4387bcc1e647265bfb45019e3b4d7d762e580238175d3b1
+ℹ️  Signing transaction: 1bd207e094e2002954d85af8fd5aaf215defa0ddf5e50db7d216b1dcd9f9bf14
 🌎 Sending transaction…
 ✅ Transaction submitted successfully!
-🔗 https://stellar.expert/explorer/testnet/tx/6194695525c02323d4387bcc1e647265bfb45019e3b4d7d762e580238175d3b1
-📅 CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH - Success - Event: Redeemed (redeemed), attendee: "GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C", benefit: 0
-null
+🔗 https://stellar.expert/explorer/testnet/tx/1bd207e094e2002954d85af8fd5aaf215defa0ddf5e50db7d216b1dcd9f9bf14
+📅 CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA - Success - Event: [{"symbol":"transfer"},{"address":"GABLDV7L7Q7LLIMU2QY7BABHNYV6F34MZFQG7OSLAD5GN3SUKELF762Y"},{"address":"GC32MATIHQFVVX2RJPO7VAGNRCSKJZKUQ4LFDZWFNWFZAZATPOLVEWHZ"},{"string":"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"}] = {"i128":"97500000"}
+📅 CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA - Success - Event: [{"symbol":"transfer"},{"address":"GABLDV7L7Q7LLIMU2QY7BABHNYV6F34MZFQG7OSLAD5GN3SUKELF762Y"},{"address":"GDQEUBLERFBS62BVUZSUSBUR3JRLWSQVRYT62G4OYM5QGXMICCBS3DOI"},{"string":"USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"}] = {"i128":"2500000"}
+📅 CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S - Success - Event: PassIssued (pass_issued), attendee: "GABLDV7L7Q7LLIMU2QY7BABHNYV6F34MZFQG7OSLAD5GN3SUKELF762Y", number: 3, paid: "100000000", fee: "2500000"
+3
 
-# El segundo almuerzo de Ana: cada beneficio se canjea una sola vez (AlreadyRedeemed, #6)
+# Ana tries to buy another one: one pass per account (AlreadyHasPass, #2)
 
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-gate --network testnet -- redeem --attendee rb-ana --benefit 0
-❌ error: transaction simulation failed: HostError: Error(Contract, #6)
-
-Event log (newest first):
-   0: [Diagnostic Event] contract:CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH, topics:[error, Error(Contract, #6)], data:"escalating Ok(ScErrorType::Contract) frame-exit to Err"
-   1: [Diagnostic Event] topics:[fn_call, CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH, redeem], data:[GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C, 0]
-
-
-# Caro no entró, así que no canjea (NotCheckedIn, #5)
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-gate --network testnet -- redeem --attendee rb-caro --benefit 0
-❌ error: transaction simulation failed: HostError: Error(Contract, #1)
-
-Event log (newest first):
-   0: [Diagnostic Event] contract:CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH, topics:[error, Error(Contract, #1)], data:"escalating Ok(ScErrorType::Contract) frame-exit to Err"
-   1: [Diagnostic Event] topics:[fn_call, CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH, redeem], data:[GABLDV7L7Q7LLIMU2QY7BABHNYV6F34MZFQG7OSLAD5GN3SUKELF762Y, 0]
-
-
-# El beneficio 2 no existe en este evento (NoSuchBenefit, #7)
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-gate --network testnet -- redeem --attendee rb-ana --benefit 2
-❌ error: transaction simulation failed: HostError: Error(Contract, #7)
-
-Event log (newest first):
-   0: [Diagnostic Event] contract:CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH, topics:[error, Error(Contract, #7)], data:"escalating Ok(ScErrorType::Contract) frame-exit to Err"
-   1: [Diagnostic Event] topics:[fn_call, CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH, redeem], data:[GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C, 2]
-
-
-# El estado, leído del contrato
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --network testnet --send=no -- status --who rb-ana
-{"checked_in":true,"has_pass":true,"number":2,"redeemed":[0]}
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --network testnet --send=no -- status --who rb-beto
-{"checked_in":true,"has_pass":true,"number":1,"redeemed":[]}
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --network testnet --send=no -- status --who rb-caro
-{"checked_in":false,"has_pass":false,"number":0,"redeemed":[]}
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --network testnet --send=no -- info
-{"asset":"CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ","benefits":2,"capacity":1000,"checked_in":2,"fee_bps":250,"gate":"GDKRKXO2EBEERICZPPBQUDYUCS3S5MXGFV7YDXKWTU4HPOPZD6ZLOLII","issued":2,"organizer":"GC32MATIHQFVVX2RJPO7VAGNRCSKJZKUQ4LFDZWFNWFZAZATPOLVEWHZ","price":"100000000","treasury":"GDQEUBLERFBS62BVUZSUSBUR3JRLWSQVRYT62G4OYM5QGXMICCBS3DOI"}
-
-# Los saldos después: con tres pases, quien organiza subió 29,25 y Rumbo 0,75. El contrato no retiene nada
-
-$ stellar contract invoke --id CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ --source rb-sponsor --network testnet --send=no -- balance --id rb-organizer
-"4290000000"
-
-$ stellar contract invoke --id CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ --source rb-sponsor --network testnet --send=no -- balance --id rb-treasury
-"110000000"
-
-$ stellar contract invoke --id CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ --source rb-sponsor --network testnet --send=no -- balance --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH
-"0"
-
-# La lista de quienes entraron, en orden de llegada: la lista del sorteo
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --network testnet --send=no -- attendees
-["GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C","GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI"]
-
-# Antes del evento se mantiene vivo el contrato y los pases (extend_ttl, sin firma: la manda y la paga la patrocinadora). Devuelve cuántos pases extendió; Dani no tiene pase en este evento
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --network testnet --send=yes -- extend_ttl --holders ["GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C","GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI","GABLDV7L7Q7LLIMU2QY7BABHNYV6F34MZFQG7OSLAD5GN3SUKELF762Y","GBOIIQCVI4QJTTXZNGKCIPICUBFG4K3YVYW6P434U6CE6JGFU5SXGOXN"]
-ℹ️  Simulating transaction…
-ℹ️  Signing transaction: bfcde24cbec0b1930fe843dee7671ae72bac5600fefed10cc21812921611f88b
-🌎 Sending transaction…
-❌ error: transaction submission failed: TxBadSeq
-
-# Evento gratis: precio 0, cupo de 50, un beneficio
-
-$ stellar contract deploy --wasm-hash c942ce0e118545a9bbd5aa25ca8a9c7482715124cc7c7a28470dfaf66dd4fa65 --source rb-sponsor --network testnet --alias rumbo-pass-gratis -- --organizer rb-organizer --treasury rb-treasury --gate rb-gate --asset CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ --price 0 --fee_bps 250 --capacity 1000 --benefits 1
-ℹ️  Deploying contract using wasm hash c942ce0e118545a9bbd5aa25ca8a9c7482715124cc7c7a28470dfaf66dd4fa65
-ℹ️  Simulating transaction…
-ℹ️  Signing transaction: 4ad90f8efb4471d700ef844f850f4a04ab0cd5d12946cf88d05d70cc83572324
-🌎 Sending transaction…
-❌ error: transaction submission timeout
-CONTRATO  CCNYNDTANYGYGKSAI5JYI7N7WYX32554DQD72OFO5T4WAKVRMDTDWHJ6
-
-# Dani se inscribe gratis y entra por la puerta
-
-$ stellar contract invoke --id CCNYNDTANYGYGKSAI5JYI7N7WYX32554DQD72OFO5T4WAKVRMDTDWHJ6 --source rb-sponsor --auto-sign --network testnet -- register --attendee rb-dani
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --auto-sign --network testnet -- buy --buyer rb-ana
 ❌ error: transaction simulation failed: HostError: Error(Contract, #2)
 
-Event log (newest first):
-   0: [Diagnostic Event] contract:CCNYNDTANYGYGKSAI5JYI7N7WYX32554DQD72OFO5T4WAKVRMDTDWHJ6, topics:[error, Error(Contract, #2)], data:"escalating Ok(ScErrorType::Contract) frame-exit to Err"
-   1: [Diagnostic Event] topics:[fn_call, CCNYNDTANYGYGKSAI5JYI7N7WYX32554DQD72OFO5T4WAKVRMDTDWHJ6, register], data:GBOIIQCVI4QJTTXZNGKCIPICUBFG4K3YVYW6P434U6CE6JGFU5SXGOXN
+# Ana comes in through the door (the door account signs). Caro bought a pass but did not come
 
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --auto-sign --network testnet -- check_in --attendee rb-ana --by rb-gate
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: f81616472a3f181cfa80a029803b1ae0f295a9faa81a026d053397947c5ee490
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/f81616472a3f181cfa80a029803b1ae0f295a9faa81a026d053397947c5ee490
+📅 CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S - Success - Event: CheckedIn (checked_in), attendee: "GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C", arrival: 1
+1
 
-$ stellar contract invoke --id CCNYNDTANYGYGKSAI5JYI7N7WYX32554DQD72OFO5T4WAKVRMDTDWHJ6 --source rb-sponsor --auto-sign --network testnet -- check_in --attendee rb-dani --by rb-gate
+# Beto tries to mark his own check-in from home: only the door can (NotAuthorized, #8)
+
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --auto-sign --network testnet -- check_in --attendee rb-beto --by rb-beto
+❌ error: transaction simulation failed: HostError: Error(Contract, #8)
+
+# Beto arrives and comes in through the door
+
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --auto-sign --network testnet -- check_in --attendee rb-beto --by rb-gate
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: c00aacedb0157e2d7707301f432c047f8bb194831b8bf0f99d8bd6b2f067a5d2
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/c00aacedb0157e2d7707301f432c047f8bb194831b8bf0f99d8bd6b2f067a5d2
+📅 CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S - Success - Event: CheckedIn (checked_in), attendee: "GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI", arrival: 2
+2
+
+# Ana tries to come in again: a pass checks in once (AlreadyCheckedIn, #4)
+
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --auto-sign --network testnet -- check_in --attendee rb-ana --by rb-gate
 ❌ error: transaction simulation failed: HostError: Error(Contract, #4)
 
-Event log (newest first):
-   0: [Diagnostic Event] contract:CCNYNDTANYGYGKSAI5JYI7N7WYX32554DQD72OFO5T4WAKVRMDTDWHJ6, topics:[error, Error(Contract, #4)], data:"escalating Ok(ScErrorType::Contract) frame-exit to Err"
-   1: [Diagnostic Event] topics:[fn_call, CCNYNDTANYGYGKSAI5JYI7N7WYX32554DQD72OFO5T4WAKVRMDTDWHJ6, check_in], data:[GBOIIQCVI4QJTTXZNGKCIPICUBFG4K3YVYW6P434U6CE6JGFU5SXGOXN, GDKRKXO2EBEERICZPPBQUDYUCS3S5MXGFV7YDXKWTU4HPOPZD6ZLOLII]
+# At the lunch table, the door redeems Ana's benefit 0
 
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-gate --network testnet -- redeem --attendee rb-ana --benefit 0
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 903ff13a9a3932fd8725b712fa66665be2a0daef2ea829d994d7def2d6e83c71
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/903ff13a9a3932fd8725b712fa66665be2a0daef2ea829d994d7def2d6e83c71
+📅 CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S - Success - Event: Redeemed (redeemed), attendee: "GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C", benefit: 0
+null
 
-$ stellar contract invoke --id CCNYNDTANYGYGKSAI5JYI7N7WYX32554DQD72OFO5T4WAKVRMDTDWHJ6 --source rb-sponsor --network testnet --send=no -- attendees
-["GBOIIQCVI4QJTTXZNGKCIPICUBFG4K3YVYW6P434U6CE6JGFU5SXGOXN","GBVY6YCOQAXNZRKDJQNIOUVKQNQIGMAAGKYUMLCEE3YDZBOYSXVEEGXG","GCKERK3LQNXKXHEUXJWE3WTK6GOOXBEYJ3BC2XRW3C2J42XJJRCCAXGE","GDOAIHMLTX4BCPO6GPWTAB4ZGOMF5626ODO644FXIXTPAM4BNJJLTLLB","GBQ7MSRN7JWWGUBPOMW4UBP5XKOIHRGJTU5JML3RQNPITXLJ63JVQWOM","GDTRCA4JG3NVBQSR3V3ICWKN5JQYXF2CEWLSEUQVLYUYKYMCFQ67PJL5","GAMXF4TKJL3ZWFSSGUKAR5NE7FB26KEK4HZG2D4RZUX6FIQEODVKQQYM","GD2KYN6INWBSVSGY22QARGI37ZJF2RNJSPKIRNMG75AMDVWWUTSEKVKJ","GDAYMV5PSVRAIZFFDXVMRNN2UL34J5WUASEXWPOU5TXVI6GPB75MVZZK","GC4A7IKAN6M5DS5HLPGSLQEQUVR7XNAW2Q2CPSFYF32UJYMUATHDFSBL","GB7TX6KGBIN2DTJ7CJBW3AYDTHX7UNGVJHWKKD6SVZD65AUKU5R5CO5E","GDMY6ZEM5YDIDMPH2WTROISM25O4XP7ROL4MPZGU2ZTVJZ4SV6LI7TC4","GDPKWKL4CE3S3IOMTPJFXXIVTMRCMGDUXNIVD5OULECKVWF27MSS5HNC","GAMU2B6R52UQHFA6ZXBX255DVSPOH7WY7VV4LB44AKNPE3FNFDP5DX2I","GDI2IMZ5U3IGTVMFW4C5Z2XYJHHKMZCAU4NBJ2RGPC5RQU75UFZDLWTV","GBXS6HICRIDMRKQXES2AIDLOL4YA6R5FNTPBUE3F3CEGGJCUAKVVJP3X","GCQ4RJ26W6FALR6K7IC7D75RUOWCGERCYNHXDMQ3R6Q7WDLEJCLYQHWW","GB5VIPS4SWQFWLNER6OLSC233L7ONY6Y6MXGNJ5B7OA3UCU5NP5MA4JN","GBPIDYOSHKQDEHW363A72UXSSIMOZMJVX4YNG4SW3DNXP2WBSBF46HUQ","GBDRHKPVEBVXQGI4TKDSUNLJJNAESIMLQJLMFROBAK6ALQEEAHKEKPPD","GARPTXJUTRUOB47GAI6UULYJK7CTMON7N5LP6Q7U2NWWYRIKRCAYNDA4","GB7YV2URP3QLZPM2DINVDMUZV7GQU26DHPLYM2TS5PUY2AHCG6B2RS6I","GCJSL5TY5AXSNFXCGL43HK67XT3UUZK2QBQSAJ6BXGQABX5LKEADVMYZ","GDP4KOKVBA2CNYM2X7U3FWEYWKZ5KP5W3Z5WFDBURBIJ34ZBH2HABTBP","GBKISNOT2OQAFRX4CCUR2RKCJKV6PQTCVLJPTOFQ3ZCAN3L2GEWGTJZC","GCOMDFOOXJI6RONKZFB5FIN52RY5ETOY7G4YXTLELW6QI3AMYITQ47FT","GCSYKHZUI7WJ4GUNCOHPGRWTMN26UHPPTPQLFGBRNSOXPK4453YSBYMO","GBR3NQDDXBERSQ3AQM6TD4Z3CFHBV45U5BSUXBDBBTLYR3ZFAKE3HVTY","GBXRWXXDWYSEZA3BI7WVZTZQ5R43FLRJYTT53CKJ5B74B65R3SBIKF34","GARQX3LKZBXYMTAYPFUKWNCY24SCQGVO45C4NRHKTGNTRO2JNGE5CHMD","GDROKEAFKBFMMQSEMHKK3NWP3WEK2CZA37SELHOJXPHD7GX5HIDUCSJH","GAIK5CVXAABB7QXU7NAFAT7B2CD2FA7SUCVMHLJFH2E25HGDCNZ2EPEB","GB6VZCRENDLQRHN3DTMMZ2C5664SINS66MRKVQAIWSRPXT5LKTXJLFRO","GATQEE6NJ6DD4JS5K3DQSXWPYGIDLWHY7OILMMQ5EFSINSR6X6ZLTTSP","GAPW26AFQO4F4SKS5MVU3KKEWAKYSE2CEKD2I4I454T4RIWB7TUD3CXE","GCRPUE4ZPE2QMQWISAGR627K6LS3GHGWRLGXJICE5MITI4KUDXHYMCQA","GDYBPSOZ2CJSK7LL6MG7GTDLFXLBOL5KPBX6DO56SACAU3GMORTPTARI","GDYBBG5NEJQKYVYUMBJT5LHPC55WHZZXR5BI2DSSKOD3Z6E6B2Z4QRKP","GCH3SW5EQ3RUKP3OKR3SXRP4EY6BFII2YABAAYYRITBTK7JBULORAQFK","GCA6LF6ONLVCOKVTL5GFCXJIJLJ6MMO4HGECRERSTYGLXLVL5ZX3OWJJ","GCJEDJEERCNEWO6JOI6YNIKA5DZTAZTBDU6IZGDATE7LVJBACWYE6PVM","GCFQY47JTDVUBRDL7ILUUFENRTGXKI4G2TW2QN5ATM5Y7VCRN62TJKFQ","GB3BOSJGGS3YRPB25AIV4RWIM7MEH3MSOCS56NH5R3OWFXI72UJCVDWI","GDHNI63CKZK2HRIHDKLHJ4SECUC6GS2SHO6JT5GUYTZKPTSLMEE2AMNE","GB6RJEA5ENGTHTEMXKI5UQXA7WW3B7DP3VXINFQIDDVKO2WITFV7OMIA","GCY67AZQVRPQSUHP3POMKDCAUZ73NMWF3MXYQBXXTZE4RRSUPGO7GH5R","GBSGFJSAC6FOOCUSTVQNRGZE2RFHLEJKPYHC6EUTMPHPSHHAZGKWQIUA","GCB5GOT5EZWSKJCQB4NHJ4QASDZRCG7IBXQMLDTVL4JTQLNJZD7RRWVK"]
+# Ana's second lunch: each benefit is redeemed once (AlreadyRedeemed, #6)
 
-# En un evento gratis no se compra (NotPaid, #10)
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-gate --network testnet -- redeem --attendee rb-ana --benefit 0
+❌ error: transaction simulation failed: HostError: Error(Contract, #6)
 
-$ stellar contract invoke --id CCNYNDTANYGYGKSAI5JYI7N7WYX32554DQD72OFO5T4WAKVRMDTDWHJ6 --source rb-sponsor --auto-sign --network testnet -- buy --buyer rb-dani
+# Caro did not check in, so she cannot redeem (NotCheckedIn, #5)
+
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-gate --network testnet -- redeem --attendee rb-caro --benefit 0
+❌ error: transaction simulation failed: HostError: Error(Contract, #5)
+
+# Benefit 2 does not exist in this event (NoSuchBenefit, #7)
+
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-gate --network testnet -- redeem --attendee rb-ana --benefit 2
+❌ error: transaction simulation failed: HostError: Error(Contract, #7)
+
+# The state, read from the contract
+
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --network testnet --send=no -- status --who rb-ana
+{"checked_in":true,"has_pass":true,"number":1,"redeemed":[0]}
+
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --network testnet --send=no -- status --who rb-beto
+{"checked_in":true,"has_pass":true,"number":2,"redeemed":[]}
+
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --network testnet --send=no -- status --who rb-caro
+{"checked_in":false,"has_pass":true,"number":3,"redeemed":[]}
+
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --network testnet --send=no -- info
+{"asset":"CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA","benefits":2,"capacity":1000,"checked_in":2,"fee_bps":250,"gate":"GDKRKXO2EBEERICZPPBQUDYUCS3S5MXGFV7YDXKWTU4HPOPZD6ZLOLII","issued":3,"organizer":"GC32MATIHQFVVX2RJPO7VAGNRCSKJZKUQ4LFDZWFNWFZAZATPOLVEWHZ","price":"100000000","treasury":"GDQEUBLERFBS62BVUZSUSBUR3JRLWSQVRYT62G4OYM5QGXMICCBS3DOI"}
+
+# The balances afterwards: with three passes the organizer went up 29.25 and Rumbo 0.75. The contract keeps nothing
+
+$ stellar contract invoke --id CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA --source rb-sponsor --network testnet --send=no -- balance --id rb-organizer
+"292500000"
+
+$ stellar contract invoke --id CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA --source rb-sponsor --network testnet --send=no -- balance --id rb-treasury
+"7500000"
+
+$ stellar contract invoke --id CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA --source rb-sponsor --network testnet --send=no -- balance --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S
+"0"
+
+# Who came in, in order of arrival: the list for the raffle
+
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --network testnet --send=no -- attendees
+["GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C","GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI"]
+
+# Before the event, the contract and its passes are kept alive (extend_ttl, no signature needed: the sponsor sends it and pays). It returns how many passes it extended; Dani has no pass in this event
+
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --network testnet --send=yes -- extend_ttl --holders ["GCTRI4TQY4OMSA4VVPCTIXWMM5Z3FREZCHUSMABJFMYCCOTRDKZHOE3C","GD7JJ7DCBPXTBBCGJLZ2SHFBX2G5AUDEM76UWX7RVSKTJMJTCFGU77HI","GABLDV7L7Q7LLIMU2QY7BABHNYV6F34MZFQG7OSLAD5GN3SUKELF762Y","GBOIIQCVI4QJTTXZNGKCIPICUBFG4K3YVYW6P434U6CE6JGFU5SXGOXN"]
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 46a326de3bc56b14a5b1121506c7ce214a5f64c628e2c85ec758678a5a431f4c
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/46a326de3bc56b14a5b1121506c7ce214a5f64c628e2c85ec758678a5a431f4c
+3
+
+# Free event: price 0, room for 1000, one benefit
+
+$ stellar contract deploy --wasm-hash 26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b --source rb-sponsor --network testnet --alias rumbo-pass-gratis -- --organizer rb-organizer --treasury rb-treasury --gate rb-gate --asset CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA --price 0 --fee_bps 250 --capacity 1000 --benefits 1
+ℹ️  Deploying contract using wasm hash 26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 102cc8201f909cdb624f9d8eac201f975048d16a01a63d47e1366d59924cc251
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/102cc8201f909cdb624f9d8eac201f975048d16a01a63d47e1366d59924cc251
+🔗 https://lab.stellar.org/r/testnet/contract/CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM
+✅ Deployed!
+⚠️  Overwriting existing alias 'rumbo-pass-gratis' that currently links to contract ID: CDKAPFK7NM4MCITFNAOTOBRTCFALZVL3MU7V7N3PTY7LURHSMNTMU2E5
+CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM
+CONTRACT  CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM
+
+# Dani registers for free and comes in through the door
+
+$ stellar contract invoke --id CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM --source rb-sponsor --auto-sign --network testnet -- register --attendee rb-dani
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 2747a2b2f0bcaa15a06c6467070c29c59b089605c7a86dcdb54b7233fa920f78
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/2747a2b2f0bcaa15a06c6467070c29c59b089605c7a86dcdb54b7233fa920f78
+📅 CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM - Success - Event: PassIssued (pass_issued), attendee: "GBOIIQCVI4QJTTXZNGKCIPICUBFG4K3YVYW6P434U6CE6JGFU5SXGOXN", number: 1, paid: "0", fee: "0"
+1
+
+$ stellar contract invoke --id CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM --source rb-sponsor --auto-sign --network testnet -- check_in --attendee rb-dani --by rb-gate
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: a8836ea2b225c391946555a08b7a62c9ff8d892754a77de45267cec7556a846a
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/a8836ea2b225c391946555a08b7a62c9ff8d892754a77de45267cec7556a846a
+📅 CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM - Success - Event: CheckedIn (checked_in), attendee: "GBOIIQCVI4QJTTXZNGKCIPICUBFG4K3YVYW6P434U6CE6JGFU5SXGOXN", arrival: 1
+1
+
+$ stellar contract invoke --id CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM --source rb-sponsor --network testnet --send=no -- attendees
+["GBOIIQCVI4QJTTXZNGKCIPICUBFG4K3YVYW6P434U6CE6JGFU5SXGOXN"]
+
+# Nobody can buy in a free event (NotPaid, #10)
+
+$ stellar contract invoke --id CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM --source rb-sponsor --auto-sign --network testnet -- buy --buyer rb-dani
 ❌ error: transaction simulation failed: HostError: Error(Contract, #10)
 
-Event log (newest first):
-   0: [Diagnostic Event] contract:CCNYNDTANYGYGKSAI5JYI7N7WYX32554DQD72OFO5T4WAKVRMDTDWHJ6, topics:[error, Error(Contract, #10)], data:"escalating Ok(ScErrorType::Contract) frame-exit to Err"
-   1: [Diagnostic Event] topics:[fn_call, CCNYNDTANYGYGKSAI5JYI7N7WYX32554DQD72OFO5T4WAKVRMDTDWHJ6, buy], data:GBOIIQCVI4QJTTXZNGKCIPICUBFG4K3YVYW6P434U6CE6JGFU5SXGOXN
+# And nobody registers for free in the paid one (NotFree, #9)
 
-
-# Y en el evento pago no se inscribe gratis (NotFree, #9)
-
-$ stellar contract invoke --id CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH --source rb-sponsor --auto-sign --network testnet -- register --attendee rb-dani
+$ stellar contract invoke --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --source rb-sponsor --auto-sign --network testnet -- register --attendee rb-dani
 ❌ error: transaction simulation failed: HostError: Error(Contract, #9)
 
-Event log (newest first):
-   0: [Diagnostic Event] contract:CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH, topics:[error, Error(Contract, #9)], data:"escalating Ok(ScErrorType::Contract) frame-exit to Err"
-   1: [Diagnostic Event] topics:[fn_call, CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH, register], data:GBOIIQCVI4QJTTXZNGKCIPICUBFG4K3YVYW6P434U6CE6JGFU5SXGOXN
-
-
-Explorador, evento pago:   https://stellar.expert/explorer/testnet/contract/CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH
-Explorador, evento gratis: https://stellar.expert/explorer/testnet/contract/CCNYNDTANYGYGKSAI5JYI7N7WYX32554DQD72OFO5T4WAKVRMDTDWHJ6
-
-# Nota del 4-nov-2026, después de la corrida: el despliegue del evento gratis agotó el tiempo de envío y el alias siguió apuntando al contrato anterior (agotado, 50 de 50). Se repitió a mano el mismo despliegue y quedó CDKAPFK7NM4MCITFNAOTOBRTCFALZVL3MU7V7N3PTY7LURHSMNTMU2E5, con cupo 1000; deploy/testnet.json lo refleja. El script reintenta desde entonces.
-Explorador, evento gratis (el bueno): https://stellar.expert/explorer/testnet/contract/CDKAPFK7NM4MCITFNAOTOBRTCFALZVL3MU7V7N3PTY7LURHSMNTMU2E5
+Explorer, paid event:  https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S
+Explorer, free event:  https://stellar.expert/explorer/testnet/contract/CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM
