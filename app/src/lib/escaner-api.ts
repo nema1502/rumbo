@@ -12,7 +12,10 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import type { CredentialKind } from "./credential-kinds.ts";
+import type { SampleStation } from "./guia-muestra.ts";
+import type { ScanProof } from "./presencia-lectura.ts";
 import type { QrVerification } from "./qr-codec.ts";
+import type { QrGate } from "./qr-verify.ts";
 
 export type StationKind = "gate" | "benefit" | "stand";
 
@@ -66,6 +69,30 @@ export interface ScanPassInfo {
    * entera de qué otros stands visitó la persona. Las fotos viejas, guardadas antes de los stands, no lo traen.
    */
   visited?: Record<string, string>;
+  /** Solo en un evento con puerta: el final de la cuenta de esta entrada. El QR que firma el celular tiene que ser de esa (claimsAnotherPass). */
+  accountTag?: string;
+}
+
+/** Cuántas letras de la cuenta viajan en la foto: alcanzan para que la de otra persona no coincida. */
+const ACCOUNT_TAG_LENGTH = 12;
+export const accountTag = (account: string): string => account.slice(-ACCOUNT_TAG_LENGTH);
+
+/**
+ * La puerta del evento, si tiene. Viaja en todos los puestos desde que se publica, aunque no haya pozo: el QR firmado
+ * por el celular se muestra igual en la puerta, en las mesas y en los stands, y todos tienen que poder comprobarlo.
+ */
+export interface ScanGate extends QrGate {
+  /** El puesto que cuenta a la gente para el auspicio. Null si no hay pozo, y siempre en las mesas y los stands. */
+  station: number | null;
+  /**
+   * Cómo está la llave de este celular. "none": no mandó ninguna; "waiting": espera que quien organiza la autorice;
+   * "active": sus lecturas cuentan; "retired": ya no cuentan. Con cualquiera de las cuatro, la gente entra igual.
+   */
+  key: "none" | "waiting" | "active" | "retired";
+  /** Si el auspicio ya llegó a su tope de personas: desde ahí la gente entra igual y no se paga por ella. */
+  full?: boolean;
+  /** Solo en el evento de muestra. */
+  sample?: true;
 }
 
 /** Cómo contestó una persona a "¿querés compartir tu contacto con este stand?". */
@@ -100,6 +127,10 @@ export interface ScanSnapshot {
    * dos mesas sin red entregaron de más, por cuántas se pasó (`over`; una foto vieja no lo trae).
    */
   stock?: { total: number; left: number; over?: number } | null;
+  /** Solo si el evento tiene puerta. */
+  gate?: ScanGate;
+  /** Solo en el evento de muestra: sus puestos con sus códigos, para pasar de uno a otro sin escribirlos. */
+  sampleStations?: SampleStation[];
   /**
    * Solo al abrir el puesto: la ficha de sesión firmada por el servidor, atada al código y a este celular, que el
    * escáner manda desde ahí en vez del código (sync, buscar, agregar), y hasta cuándo vale (treinta y seis horas).
@@ -138,6 +169,8 @@ export interface ScanItem {
    * el código (o la sesión) de la Puerta. El id de escáner lo marca el servidor ("manual:puerta:<celular>").
    */
   via?: "manual";
+  /** En la puerta, si el QR lo firmó el celular y este también tiene su llave: la firma de esta lectura. */
+  proof?: ScanProof;
 }
 
 /**
@@ -169,6 +202,8 @@ export interface OpenRequest {
   token?: string;
   /** Al abrir: el id de este celular, que queda en la ficha. */
   scannerId?: string;
+  /** En la puerta de un evento que tiene puerta: la llave pública de este celular, en base64url. Va al abrir y al sincronizar. */
+  scannerKey?: string;
 }
 
 export interface SyncRequest extends OpenRequest {
@@ -183,6 +218,11 @@ export interface SyncRequest extends OpenRequest {
 
 export interface SyncResponse {
   results: ScanItemResult[];
+  /**
+   * Cuántos registros puede mandar el escáner la próxima vez: los que este servidor lleva a la red a la vez. No viene
+   * si no se mandó nada, ni en un stand, ni de un servidor anterior: ahí sigue con lo que sabía (SYNC_BATCH_SIZE).
+   */
+  batch?: number;
   /** La foto fresca, si se pidió (o si el pedido no dijo nada). */
   snapshot: ScanSnapshot | null;
 }
@@ -214,8 +254,19 @@ export interface NoteResult {
   at?: string;
 }
 
-/** Cuántos registros manda el escáner por vez. Cada uno es una transacción en la red de prueba. */
+/**
+ * Cuántos registros manda el escáner por vez mientras el servidor no le diga otra cosa (`batch`). Cada uno es una
+ * transacción en la red de prueba, y con una sola cuenta van de a una: con más, el pedido no terminaría a tiempo.
+ */
 export const SYNC_BATCH_SIZE = 2;
+
+/**
+ * Cuántos van en el próximo pedido. Si algo quedó sin confirmar, la red está lenta y no se sube: así, después de un
+ * pedido que se cortó por tiempo, el celular sigue de a pocos hasta que uno salga entero.
+ */
+export function nextBatchSize(current: number, { results, batch = current }: Pick<SyncResponse, "results" | "batch">): number {
+  return results.some((r) => r.status === "retry") ? Math.min(current, batch) : batch;
+}
 
 // ---------- La puerta, a mano ----------
 // Solo el código del puesto Puerta abre estas dos rutas (src/server/puerta.ts). Lo que se marca a mano va por

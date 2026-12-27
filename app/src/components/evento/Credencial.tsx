@@ -6,7 +6,8 @@ import { Chip } from "@/components/ui.tsx";
 import type { T } from "@/i18n/index.ts";
 import { isStaffKind, kindLabelKey } from "@/lib/credential-kinds.ts";
 import type { DatosCredencial } from "@/lib/credencial-local.ts";
-import { BeneficiosCredencial, CredencialAlDia, EstadoCredencial } from "./CredencialAlDia.tsx";
+import type { GuideState } from "@/lib/guia-muestra.ts";
+import { BeneficiosCredencial, CredencialAlDia, EstadoCredencial, VisitaContada } from "./CredencialAlDia.tsx";
 
 interface Props {
   view: DatosCredencial;
@@ -15,14 +16,18 @@ interface Props {
   t: T;
   qr: ReactNode;
   accessKey?: string;
+  /** Solo en el evento de muestra: por dónde va en la guía, y la guía, que va arriba de la credencial. */
+  guide?: GuideState;
+  guia?: ReactNode;
   children?: ReactNode;
 }
 
-export function Credencial({ view, evento, detalle, t, qr, accessKey = "", children }: Props) {
+export function Credencial({ view, evento, detalle, t, qr, accessKey = "", guide, guia, children }: Props) {
   // Quien no es asistente lleva su tipo en grande (Jurado, Mentora o mentor...): es lo primero que mira quien atiende una mesa.
   const staff = isStaffKind(view.kind);
   return (
-    <CredencialAlDia key={view.pass.id} passId={view.pass.id} accessKey={accessKey} initial={{ checkedIn: view.checkedIn, benefits: view.benefits }}>
+    <CredencialAlDia key={view.pass.id} passId={view.pass.id} accessKey={accessKey} initial={{ checkedIn: view.checkedIn, benefits: view.benefits, visit: view.visit, ...(guide ? { guide } : {}) }}>
+      {guia}
       <article className={`tarjeta tarjeta-alzada credencial${staff ? " credencial-staff" : ""}`} data-tipo={view.kind} aria-label={t("evento.credencial.titulo")}>
         <header className="pantalla-cabecera credencial-titulo">
           <p className="credencial-ante">{t("evento.credencial.titulo")}</p>
@@ -41,6 +46,7 @@ export function Credencial({ view, evento, detalle, t, qr, accessKey = "", child
               <EstadoCredencial paid={view.paid} />
               {view.team && <Chip estado="neutro">{t("kit.credencial.equipo", { nombre: view.team })}</Chip>}
             </div>
+            <VisitaContada />
             {view.pass.diet && <p className="apagado chico">{t("kit.credencial.dieta", { texto: view.pass.diet })}</p>}
             <h2 className="evento-subtitulo credencial-subtitulo">{t("evento.credencial.beneficios")}</h2>
             <BeneficiosCredencial />

@@ -7,20 +7,26 @@
 // sincronización de la cola: cada entrada y cada canje al contrato, firmados por la cuenta de
 // puerta, con su espejo en la base. Lo usan las rutas de /api/scan.
 import { randomUUID } from "node:crypto";
+import type { ScanProof } from "../lib/presencia-lectura.ts";
 import type { NoteResult, NoteStatus, ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
-import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, manualScannerId, revocationTag } from "../lib/escaner-api.ts";
+import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, accountTag, manualScannerId, revocationTag } from "../lib/escaner-api.ts";
 import { earliestIso, isRealIsoDate } from "../lib/fecha-iso.ts";
-import { isValidPassId } from "../lib/qr-codec.ts";
+import { isValidPassId, parseQrPayload, type SignedPresence } from "../lib/qr-codec.ts";
 import { verifyQrSignature } from "../lib/qr-verify.ts";
 import { BUSY, LeaseLost, tryExclusive } from "./compartido.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { describeForLog } from "./log.ts";
 import { resolveStationCode, type StationAccess } from "./panel.ts";
+import { noteReading } from "./presencia/contar.ts";
+import { presenceChain } from "./presencia/contrato.ts";
+import { sampleStations } from "./presencia/muestra.ts";
+import { registerScanner, scanGate } from "./presencia/puerta.ts";
+import { gateOfPass } from "./presencia/tablas.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import { issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
 import { normalizeStationCode, stationCodesExpired } from "../lib/station-code.ts";
-import { ClientIdTaken, RevokedPass, InvalidScannedAt, type CheckIn, type EventRecord, type PassBenefit, type PassView, type Repo, type SyncMark } from "./repo.ts";
+import { ClientIdTaken, RevokedPass, InvalidScannedAt, type CheckIn, type EventRecord, type PassView, type Repo, type SyncMark } from "./repo.ts";
 import { claimRoutePrize, isRoutePrize, recordVisit, StandsError, standScanVisits } from "./stands.ts";
 import {
   PERMANENT_CONTRACT_ERRORS,
@@ -84,9 +90,10 @@ function toScanEvent(event: EventRecord, stations: ScanStation[]): ScanEvent {
 /**
  * Todo lo que el escáner necesita para decidir sin red: la clave pública del evento, su puesto y cada pase
  * activo con su nombre, si ya entró y, en una mesa, si trae el beneficio de esa mesa y si ya lo canjeó (según el
- * espejo: lo que algún escáner ya subió, aunque todavía no haya llegado al contrato).
+ * espejo: lo que algún escáner ya subió, aunque todavía no haya llegado al contrato). Si el evento tiene puerta de dos
+ * firmas, también con qué comprobar el QR que firma el celular; `scannerKey` es la llave que mandó este escáner.
  */
-export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<ScanSnapshot> {
+export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKey?: unknown): Promise<ScanSnapshot> {
   const event = access.event;
   if (access.kind === "stand" && access.stand) return await buildStandSnapshot(repo, access);
   // Todo por lote: con trescientos pases son las mismas ocho consultas que con diez.
@@ -112,8 +119,9 @@ export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<
   }
 
   const station = stationOf(access);
-  const [types, teams] = await Promise.all([repo.listTicketTypes(event.id), repo.listPassTeams(event.id)]);
+  const [types, teams, gate] = await Promise.all([repo.listTicketTypes(event.id), repo.listPassTeams(event.id), scanGate(event.id, station.kind === "gate" ? { scannerKey } : null)]);
   const kindOfType = new Map(types.map((t) => [t.id, t.credentialKind] as const));
+  const gated = new Set(types.filter((t) => gate?.passes.includes(t.contractId ?? "")).map((t) => t.id));
   const teamOf = new Map(teams.map((t) => [t.passId, t.team.name] as const));
 
   // Cada puesto baja de cada pase solo lo que necesita para decidir: la puerta, si entró; una mesa, si trae su
@@ -124,6 +132,8 @@ export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<
   for (const { pass, person } of passes) {
     if (pass.revokedAt) {
       (station.revoked ??= []).push(revocationTag(station.id, pass.id));
+      // Y de la cuenta: el QR que firma el celular trae el número de pase sin firmar, y con otro número no se la reconocería.
+      if (pass.account && gated.has(pass.ticketTypeId)) station.revoked.push(revocationTag(station.id, accountTag(pass.account)));
       continue;
     }
     if (pass.status === "pending") continue;
@@ -141,6 +151,7 @@ export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<
       team: teamOf.get(pass.id) ?? null,
       // La dieta solo baja a un puesto de comida, y solo de quien come en esa mesa.
       diet: mesa && station.food && benefits.length > 0 ? pass.diet : null,
+      ...(pass.account && gated.has(pass.ticketTypeId) ? { accountTag: accountTag(pass.account) } : {}),
     });
   }
 
@@ -152,7 +163,7 @@ export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<
     stock = { total: access.benefit.stock, left: Math.max(0, access.benefit.stock - used.size), over: Math.max(0, used.size - access.benefit.stock) };
   }
 
-  return { event: toScanEvent(event, stations), station, publicKey: access.publicKey, passes: infos, generatedAt: new Date().toISOString(), stock };
+  return { event: toScanEvent(event, stations), station, publicKey: access.publicKey, passes: infos, generatedAt: new Date().toISOString(), stock, ...(gate ? { gate } : {}), ...(gate?.sample ? { sampleStations: await sampleStations(event.id, access.benefits) } : {}) };
 }
 
 /**
@@ -165,6 +176,7 @@ async function buildStandSnapshot(repo: Repo, access: StationAccess): Promise<Sc
   const station = stationOf(access);
   const priorVisits = await standScanVisits(stand.id);
   const revoked = await repo.listRevokedPassIds(access.event.id);
+  const gate = await scanGate(access.event.id, null);
   // La consulta de bajas se hace después de leer las visitas: también cubre una baja entre ambas.
   const excluded = new Set(revoked);
   const visits = priorVisits.filter((v) => !excluded.has(v.passId));
@@ -184,6 +196,7 @@ async function buildStandSnapshot(repo: Repo, access: StationAccess): Promise<Sc
     passes,
     stand: { visits },
     generatedAt: new Date().toISOString(),
+    ...(gate ? { gate } : {}),
   };
 }
 
@@ -216,10 +229,19 @@ export interface ScanChain {
   outcome(hash: string): Promise<TxOutcome>;
 }
 
-/** La red de prueba de verdad, con la cuenta de puerta. */
+/**
+ * La red de prueba de verdad, con la cuenta de puerta. Si el contrato de la credencial obedece a una puerta de dos
+ * firmas, la entrada y el canje pasan por ella: con los mismos errores, y sin que nadie más lo note.
+ */
 export const networkChain: ScanChain = {
-  checkIn: (contractId, account, hooks) => rumboPass.checkIn(contractId, account, hooks),
-  redeem: (contractId, account, benefit, hooks) => rumboPass.redeem(contractId, account, benefit, hooks),
+  async checkIn(contractId, account, hooks) {
+    const gate = await gateOfPass(contractId);
+    return gate ? presenceChain().gate.admit(gate, contractId, account, hooks) : rumboPass.checkIn(contractId, account, hooks);
+  },
+  async redeem(contractId, account, benefit, hooks) {
+    const gate = await gateOfPass(contractId);
+    return gate ? presenceChain().gate.redeem(gate, contractId, account, benefit, hooks) : rumboPass.redeem(contractId, account, benefit, hooks);
+  },
   outcome: (hash) => transactionOutcome(hash),
 };
 
@@ -249,6 +271,9 @@ async function previousAttempt(row: CheckIn, chain: ScanChain): Promise<"none" |
  * por el servidor; su espejo queda en la base con el clientId, así reintentar no duplica.
  * Un código de puerta solo registra entradas y el de una mesa solo canjes de su beneficio: lo demás
  * se rechaza.
+ *
+ * Salen hasta `lanes` a la vez (sendingLanes en stellar.ts); con una, de a uno, en ese mismo orden. Lo de una misma
+ * persona y lo de un mismo clientId no va nunca a la vez: espera su turno. Contesta en el orden de siempre.
  */
 export async function processScanItems(
   repo: Repo,
@@ -256,6 +281,7 @@ export async function processScanItems(
   station: ScanStation,
   items: ScanItem[],
   chain: ScanChain = networkChain,
+  lanes = 1,
 ): Promise<ScanItemResult[]> {
   const order: Record<ScanItem["action"], number> = { checkin: 0, redeem: 1, visit: 2 };
   const ordered = [...items].sort((a, b) => {
@@ -263,7 +289,22 @@ export async function processScanItems(
     return a.scannedAt.localeCompare(b.scannedAt);
   });
   const results: ScanItemResult[] = [];
-  for (const item of ordered) results.push(await processOne(repo, event, station, item, chain));
+  const waiting = [...ordered.keys()];
+  const busy = new Set<string>();
+  const lane = async () => {
+    for (;;) {
+      const next = waiting.findIndex((i) => !busy.has(ordered[i].passId) && !busy.has(ordered[i].clientId));
+      // Lo que quede es de alguien que está yendo por otro carril, y ese mismo carril lo toma al terminar.
+      if (next < 0) return;
+      const [place] = waiting.splice(next, 1);
+      const item = ordered[place];
+      busy.add(item.passId).add(item.clientId);
+      results[place] = await processOne(repo, event, station, item, chain);
+      busy.delete(item.passId);
+      busy.delete(item.clientId);
+    }
+  };
+  await Promise.all(Array.from({ length: lanes }, lane));
   return results;
 }
 
@@ -307,7 +348,8 @@ async function processOne(repo: Repo, event: EventRecord, station: ScanStation, 
     return outcome === BUSY ? result("retry", null, "en curso") : outcome;
   } catch (error) {
     if (error instanceof LeaseLost) return result("retry", null, "en curso");
-    throw error;
+    // La base no contestó al tomar el turno: se reintenta este, sin perder la respuesta de los que van al lado.
+    return result("retry", null, describe(error));
   }
 }
 
@@ -322,7 +364,7 @@ async function syncItem(repo: Repo, event: EventRecord, station: ScanStation, it
     // Primero la lectura misma, antes de mirar nada del pase: el QR que leyó el escáner tiene que ser auténtico y
     // de ese pase (o la entrada venir marcada a mano en la puerta). Así la respuesta no cuenta qué ids de pase
     // existen, y con un código de puesto no se registra nada de una credencial que nunca pasó por ahí.
-    const read = await verifiedRead(event, station, item);
+    const read = await verifiedRead(repo, event, station, item);
     if (!read) return result("rejected", null, UNVERIFIED_READ);
     // Los stands viven en la base, no en el contrato: no piden cuenta ni contrato.
     if (item.action === "visit") return await syncVisit(repo, item, station, read);
@@ -333,9 +375,12 @@ async function syncItem(repo: Repo, event: EventRecord, station: ScanStation, it
     if (item.action === "redeem" && item.benefitId && (await isRoutePrize(event.id, item.benefitId))) return await syncRoutePrize(repo, event, item, view, read);
     if (!view.pass.account) return result("rejected", null, UNKNOWN_PASS);
     if (!view.contractId) return result("rejected", null, "evento sin contrato");
-    return item.action === "checkin"
-      ? await syncCheckIn(repo, event, item, view, view.contractId, chain, read)
-      : await syncRedeem(repo, event, item, view, view.contractId, chain, read);
+    if (item.action === "redeem") return await syncRedeem(repo, event, item, view, view.contractId, chain, read);
+    const entry = await syncCheckIn(repo, event, item, view, view.contractId, chain, read);
+    // Se guarda para contarla recién cuando la entrada ya está en la red: contar también marca la entrada, y si fuera
+    // antes, esta misma volvería como un doble. Una que se reintenta trae otra vez sus firmas.
+    if (read.signed && (entry.status === "synced" || entry.status === "duplicate")) await noteReading(event.id, item, read.signed);
+    return entry;
   } catch (error) {
     if (error instanceof RevokedPass) return result("rejected", null, UNKNOWN_PASS);
     // Un clientId de otro registro no se reintenta: con el mismo id el servidor no daría nunca otra cosa.
@@ -355,6 +400,8 @@ export const UNVERIFIED_READ = "lectura sin credencial verificada";
 interface VerifiedRead {
   via: ScanVia;
   scannerId: string;
+  /** Lo que firmó el celular de la persona, ya comparado con su credencial. */
+  signed?: SignedPresence;
 }
 
 /** El prefijo "manual:puerta:" del id de escáner lo pone el servidor: lo que venga del cliente se saca. */
@@ -371,14 +418,20 @@ function plainScannerId(scannerId: string): string {
  * ranking de la ruta y hasta ganar su premio. La ventana de tiempo no se exige: la cola puede subir la lectura
  * mucho después. De ahí sale cómo se leyó (el del celular o el impreso). Sin QR solo vale la entrada marcada a mano
  * en la puerta, con el código (o la sesión) de la Puerta: queda como "manual", con el id de escáner que lo dice.
+ * El QR que firma el celular no firma de qué pase es: ahí la cuenta y el contrato tienen que ser los de ese pase, o
+ * alguien entraría, canjearía o visitaría un stand con el número de otra persona.
  * Null si la lectura no se puede dar por buena.
  */
-async function verifiedRead(event: EventRecord, station: ScanStation, item: ScanItem): Promise<VerifiedRead | null> {
+async function verifiedRead(repo: Repo, event: EventRecord, station: ScanStation, item: ScanItem): Promise<VerifiedRead | null> {
   const scannerId = plainScannerId(item.scannerId);
   if (item.qr) {
-    const signed = await verifyQrSignature(item.qr, await getEventPublicKey(event.id));
-    if (!signed.ok || signed.passId !== item.passId) return null;
-    return { via: signed.via, scannerId };
+    const gate = parseQrPayload(item.qr)?.via === "signed" ? await scanGate(event.id, null) : undefined;
+    const qr = await verifyQrSignature(item.qr, await getEventPublicKey(event.id), gate);
+    if (!qr.ok || qr.passId !== item.passId) return null;
+    if (!qr.signed) return { via: qr.via, scannerId };
+    const view = await repo.getPassView(item.passId);
+    if (view?.pass.account !== qr.signed.account || view.contractId !== qr.signed.pass) return null;
+    return { via: qr.via, scannerId, signed: qr.signed };
   }
   if (item.via === "manual" && station.kind === "gate" && item.action === "checkin") return { via: "manual", scannerId: manualScannerId(scannerId) };
   return null;
@@ -536,12 +589,15 @@ async function syncRedeem(repo: Repo, event: EventRecord, item: ScanItem, view: 
     scannedAt: item.scannedAt,
     via: read.via,
   });
-  if (row.synced) return withStockCheck(repo, benefit, { clientId: item.clientId, status: "synced", txHash: row.txHash, error: null });
+  // El tope no se puede hacer cumplir desde acá: cada mesa decide sin red y la polera ya se entregó. Si con este canje
+  // se pasó, queda sincronizado igual, con el aviso STOCK_EXCEEDED, que el escáner muestra y el panel cuenta.
+  const warning = benefit.stock !== null && (row.used ?? 0) > benefit.stock ? STOCK_EXCEEDED : null;
+  if (row.synced) return { clientId: item.clientId, status: "synced", txHash: row.txHash, error: warning };
   if (row.duplicate) return { clientId: item.clientId, status: "duplicate", txHash: row.txHash, error: row.error };
 
   const done = async (hash: string): Promise<ScanItemResult> => {
     await repo.markRedemption(row.id, { synced: true, txHash: hash, error: null });
-    return withStockCheck(repo, benefit, { clientId: item.clientId, status: "synced", txHash: hash, error: null });
+    return { clientId: item.clientId, status: "synced", txHash: hash, error: warning };
   };
   const previous = row.txHash;
   const before = await previousAttempt(row, chain);
@@ -597,7 +653,7 @@ export async function noteScanItem(repo: Repo, event: EventRecord, station: Scan
   if (item.action !== "checkin" && item.action !== "redeem") return result("rejected", ONLY_CHECKINS);
   if (!isScannedAtInRange(item.scannedAt, event)) return result("rejected", "hora de la lectura fuera de rango");
   try {
-    const read = await verifiedRead(event, station, item);
+    const read = await verifiedRead(repo, event, station, item);
     if (!read) return result("rejected", UNVERIFIED_READ);
     const view = await repo.getPassView(item.passId);
     if (!view || view.event.id !== event.id || view.pass.status === "pending") return result("rejected", UNKNOWN_PASS);
@@ -639,17 +695,6 @@ async function admitRedeem(repo: Repo, event: EventRecord, item: ScanItem, view:
   if (admission.status === "duplicate") return { ...result("already"), at: admission.at };
   if (admission.status === "exhausted") return result("sold_out");
   return result("rejected", UNKNOWN_PASS);
-}
-
-/**
- * El tope de un beneficio no se puede hacer cumplir desde el servidor: cada mesa decide sin red y la polera ya se
- * entregó. Lo que sí se puede es detectarlo: si con este canje los no dobles superan el tope, el canje queda
- * sincronizado (pasó) pero con el aviso STOCK_EXCEEDED, que el escáner muestra y el panel cuenta.
- */
-async function withStockCheck(repo: Repo, benefit: PassBenefit, result: ScanItemResult): Promise<ScanItemResult> {
-  if (benefit.stock === null || result.status !== "synced") return result;
-  const redeemed = await repo.countRedeemed(benefit.id);
-  return redeemed > benefit.stock ? { ...result, error: STOCK_EXCEEDED } : result;
 }
 
 // ---------- Los pedidos de /api/scan ----------
@@ -748,6 +793,17 @@ export async function openScanSession(auth: Extract<ScanAuth, { ok: true }>): Pr
   return issueScanSession({ eventId, code, scannerId });
 }
 
+/**
+ * En la puerta de un evento de dos firmas: anota la llave que manda el celular, para que quien organiza lo autorice.
+ * Devuelve si, después de contestar, hay que contar lo que se pueda. `headers`, los del pedido, para el freno por conexión.
+ */
+export async function noteScanner({ access, body, session }: Extract<ScanAuth, { ok: true }>, headers: Headers, items: readonly ScanItem[] = []): Promise<boolean> {
+  if (access.kind !== "gate") return false;
+  const scannerId = session?.scannerId ?? (typeof body.scannerId === "string" ? clean(body.scannerId).slice(0, 64) : "");
+  await registerScanner(access.event.id, body.scannerKey, scannerId, clientKey(headers));
+  return body.scannerKey !== undefined || items.some((item) => item.proof);
+}
+
 const ACTIONS = new Set(["checkin", "redeem", "visit"]);
 
 // La forma de la fecha de cada lectura vive en src/lib/fecha-iso.ts, porque la capa de datos la vuelve a mirar.
@@ -756,11 +812,21 @@ export { isRealIsoDate };
 /** Sin NUL ni otros controles: Postgres no los guarda, y en un id o un nombre de escáner no significan nada. */
 const clean = (text: string): string => text.replace(/[\u0000-\u001f\u007f]/g, "");
 
-/** El QR del celular tiene 274 letras y el impreso 112: nada más largo es un QR. */
+/** El QR del celular tiene 274 letras y el impreso 112: nada más largo es un QR, salvo el que firma el celular, que llega a 342. */
 const QR_MAX_LENGTH = 320;
+const SIGNED_QR_MAX_LENGTH = 360;
+/** Una llave tiene 43 letras y una firma 86. */
+const PROOF_MAX_LENGTH = 100;
 
 /** Los ids que el contraste con la cadena usa para lo que trae del contrato ("chain:<pase>:..."): un escáner no los puede ocupar. */
 const RESERVED_CLIENT_ID = /^chain:/i;
+
+/** La firma del celular que leyó. Sin la forma esperada se ignora: esa persona entra igual, y no cuenta para el auspicio. */
+function parseProof(raw: unknown): { proof?: ScanProof } {
+  const { key, signature } = (raw ?? {}) as Record<string, unknown>;
+  const short = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= PROOF_MAX_LENGTH;
+  return short(key) && short(signature) ? { proof: { key, signature } } : {};
+}
 
 /** Los registros del pedido, con su forma comprobada. Devuelve null si alguno no tiene la forma esperada. */
 export function parseScanItems(raw: unknown): ScanItem[] | null {
@@ -778,10 +844,10 @@ export function parseScanItems(raw: unknown): ScanItem[] | null {
     const qr = typeof v.qr === "string" ? clean(v.qr).trim().toUpperCase() : "";
     if (!clientId || clientId.length > 64 || RESERVED_CLIENT_ID.test(clientId) || !ACTIONS.has(action) || !isValidPassId(passId) || !isRealIsoDate(scannedAt)) return null;
     if (benefitId !== null && benefitId.length > 64) return null;
-    if (qr.length > QR_MAX_LENGTH) return null;
+    if (qr.length > QR_MAX_LENGTH && (qr.length > SIGNED_QR_MAX_LENGTH || parseQrPayload(qr)?.via !== "signed")) return null;
     // "manual" es lo único que el cliente puede decir de cómo leyó; lo demás lo decide el servidor con el QR.
     const via = v.via === "manual" ? { via: "manual" as const } : {};
-    items.push({ clientId, action: action as ScanItem["action"], passId, benefitId, scannedAt, scannerId, ...(qr ? { qr } : {}), ...via });
+    items.push({ clientId, action: action as ScanItem["action"], passId, benefitId, scannedAt, scannerId, ...(qr ? { qr } : {}), ...via, ...parseProof(v.proof) });
   }
   return items;
 }

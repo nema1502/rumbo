@@ -7,11 +7,14 @@ import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate, sameDay } from "@/i18n/index.ts";
 import { kindLabelKey } from "@/lib/credential-kinds.ts";
 import type { ScanStation, Verdict } from "@/lib/escaner-api.ts";
+import type { SponsorNote } from "@/lib/escaner-presencia.ts";
 
 interface Props {
   veredicto: Verdict;
   puesto: ScanStation;
   timezone: string;
+  /** Si quien entró cuenta para el auspicio. Null si el evento no tiene uno que pague por persona. */
+  auspicio: SponsorNote | null;
   onCerrar: () => void;
   onEntregar?: () => void;
 }
@@ -45,7 +48,7 @@ function Icono({ kind }: { kind: Verdict["kind"] }) {
   );
 }
 
-export function Veredicto({ veredicto, puesto, timezone, onCerrar, onEntregar }: Props) {
+export function Veredicto({ veredicto, puesto, timezone, auspicio, onCerrar, onEntregar }: Props) {
   const t = useT();
   const lang = useLang();
 
@@ -120,6 +123,7 @@ export function Veredicto({ veredicto, puesto, timezone, onCerrar, onEntregar }:
         {detalle && <p className="esc-veredicto-detalle">{detalle}</p>}
         {onEntregar && <p className="esc-veredicto-detalle">{t("escaner.entregarIgualAyuda")}</p>}
         {via && <p className="esc-veredicto-via">{via}</p>}
+        {veredicto.kind === "ok" && auspicio && <p className="esc-veredicto-detalle">{t(`escaner.auspicio.${auspicio}`)}</p>}
         {veredicto.kind === "ok" && veredicto.diet && (
           <p className="esc-veredicto-dieta">
             <span>{t("kit.escaner.dieta")}</span> {veredicto.diet}

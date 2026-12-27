@@ -4,8 +4,8 @@
 // "Terminar de preparar". Pide lo mismo que el panel (la clave, o la sesión de la dueña o de quien coorganiza) y
 // solo desde la propia app. Contesta 200 { published, done, total, publicDone, publicTotal, path }, con path la
 // página pública (/e/<evento>); 409 { error: "busy" } si otro paso está corriendo (se pide de nuevo en un momento);
-// 422 { error: <motivo> } si al borrador le falta algo (sin asistente gratis, sin cupo) o ya creó todos los contratos
-// que puede (too_many_contracts), y 502 si el despliegue falló. El primer paso borra la cookie de "Publicar el
+// 422 { error: <motivo> } si al borrador le falta algo (sin asistente gratis, sin cupo), ya creó todos los contratos
+// que puede (too_many_contracts) o su fecha no sirve para el auspicio por persona (gate_date), y 502 si el despliegue falló. El primer paso borra la cookie de "Publicar el
 // evento" (publicar-pedido.ts).
 import { NextResponse, type NextRequest } from "next/server";
 import { publishStep } from "@/server/kit/publicar.ts";

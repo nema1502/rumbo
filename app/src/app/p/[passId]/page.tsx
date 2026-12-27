@@ -12,6 +12,7 @@ import "@/components/stands/stands.css";
 import { getLang, getT } from "@/i18n/server.ts";
 import { QrRotante } from "@/components/evento/QrRotante.tsx";
 import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
+import { GuiaMuestra } from "@/components/evento/GuiaMuestra.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
 import { InsigniaLinkedIn } from "@/components/evento/InsigniaLinkedIn.tsx";
 import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
@@ -21,6 +22,7 @@ import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { getRepo } from "@/server/repo.ts";
 import { loadCredential } from "@/server/evento/credencial.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
+import { sampleGuide } from "@/server/presencia/muestra.ts";
 import { getPassRoute } from "@/server/stands.ts";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +32,8 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t("evento.credencial.titulo"), robots: { index: false, follow: false } };
+  // Instalar esta página instala esta credencial: su manifiesto lo pone CredencialGuardar, y no el de toda la app.
+  return { title: t("evento.credencial.titulo"), robots: { index: false, follow: false }, manifest: null };
 }
 
 export default async function PassPage({ params, searchParams }: { params: Params; searchParams: Search }) {
@@ -47,6 +50,8 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const download = `/api/pase/${encodeURIComponent(view.pass.id)}/svg?k=${encodeURIComponent(key)}&lang=${lang}`;
   // La ruta de stands, si el evento tiene stands: la credencial recibe ahí la pregunta de permiso de cada uno.
   const route = await getPassRoute(view.pass.id);
+  // Solo en el evento de muestra: el recorrido por los dos lados, que se tilda solo.
+  const guide = view.live.gate ? await sampleGuide(view) : null;
   // El equipo de la hackatón, si el evento lo trae. Si algo falla al leerlo, la credencial sale igual, sin la tarjeta.
   const allies = eventAllies(view.event);
   let team: PassTeamState | null = null;
@@ -59,8 +64,8 @@ export default async function PassPage({ params, searchParams }: { params: Param
   return (
     <section className="pantalla credencial-pantalla">
       <div className="pantalla-cuerpo">
-        <VotacionesCredencial eventId={view.event.id} passId={view.pass.id} accessKey={key} checkedIn={view.checkedIn}>
-          <Credencial view={view} evento={view.event.name} detalle={detalle} t={t} qr={<QrRotante grant={view.live} />} accessKey={key}>
+        <VotacionesCredencial eventId={view.event.id} passId={view.pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})}>
+          <Credencial view={view} evento={view.event.name} detalle={detalle} t={t} qr={<QrRotante grant={view.live} accessKey={key} />} accessKey={key} {...(guide ? { guide, guia: <GuiaMuestra eventId={view.event.id} name={view.person.name} grant={view.live} accessKey={key} /> } : {})}>
             <p className="apagado chico credencial-ayuda">{t("evento.credencial.mostra")}</p>
             <CredencialGuardar
               clave={key}

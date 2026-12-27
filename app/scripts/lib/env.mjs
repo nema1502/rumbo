@@ -22,6 +22,15 @@ export function loadEnv() {
   process.loadEnvFile(ENV_PATH);
 }
 
+/** La dirección de la app de pnpm demo de este clon, si dejó dicho que está corriendo; si no, null. */
+export function demoBase() {
+  try {
+    return JSON.parse(readFileSync(join(APP_DIR, "data", "demo.json"), "utf8")).base;
+  } catch {
+    return null;
+  }
+}
+
 /** Lee las variables del archivo como objeto, sin tocar process.env. */
 export function readEnvFile() {
   const out = {};

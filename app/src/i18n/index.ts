@@ -5,6 +5,7 @@ import { cuenta } from "./cuenta.ts";
 import { evento } from "./evento.ts";
 import { escaner } from "./escaner.ts";
 import { kit } from "./kit.ts";
+import { muestra } from "./muestra.ts";
 import { panel } from "./panel.ts";
 import { pozo } from "./pozo.ts";
 import { stands } from "./stands.ts";
@@ -18,8 +19,8 @@ export { LANGS, DEFAULT_LANG, LANG_COOKIE, LANG_HEADER, LANG_QUERY, isLang, lang
 export type { Lang, Messages, AreaDictionary } from "./types.ts";
 
 export const dictionaries: Record<Lang, Messages> = {
-  es: { ...comun.es, ...cuenta.es, ...evento.es, ...escaner.es, ...panel.es, ...stands.es, ...vivo.es, ...verificacion.es, ...kit.es, ...voto.es, ...pozo.es },
-  en: { ...comun.en, ...cuenta.en, ...evento.en, ...escaner.en, ...panel.en, ...stands.en, ...vivo.en, ...verificacion.en, ...kit.en, ...voto.en, ...pozo.en },
+  es: { ...comun.es, ...cuenta.es, ...evento.es, ...escaner.es, ...panel.es, ...stands.es, ...vivo.es, ...verificacion.es, ...kit.es, ...voto.es, ...pozo.es, ...muestra.es },
+  en: { ...comun.en, ...cuenta.en, ...evento.en, ...escaner.en, ...panel.en, ...stands.en, ...vivo.en, ...verificacion.en, ...kit.en, ...voto.en, ...pozo.en, ...muestra.en },
 };
 
 /** Variables para los textos con huecos: "{monto} USDC de prueba" con { monto: 10 }. */

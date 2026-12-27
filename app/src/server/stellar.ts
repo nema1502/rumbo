@@ -56,7 +56,10 @@ export const CONTRACT_FN = {
 } as const;
 /** Las funciones del contrato de una votación (contracts/rumbo-vote). Las usa src/server/voto/contrato.ts. */
 export type VoteFn = "enroll" | "vote" | "close" | "info" | "enrollment" | "leaves";
-export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN] | VoteFn;
+/** Las de la puerta de dos firmas y las del pozo (contracts/rumbo-gate y rumbo-pool). Las usa src/server/presencia/contrato.ts. */
+export type GateFn = "add_pass" | "open_station" | "set_key" | "record_many" | "admit" | "redeem" | "station" | "presence";
+export type PoolFn = "create_gate" | "open" | "settle";
+export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN] | VoteFn | GateFn | PoolFn;
 
 /** Los errores del contrato. Los códigos son parte de la interfaz y no se renumeran. */
 export const CONTRACT_ERRORS = {
@@ -242,6 +245,21 @@ export function prepareChannels(): void {
   } catch (error) {
     // Falta la llave de la patrocinadora, o STELLAR_CHANNELS no vale: lo dice la operación que la necesite.
     console.warn(`[canales] No se pudieron preparar: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/**
+ * Cuántas llamadas a los contratos pueden salir a la vez desde este servidor: una por canal listo, o una sola si van
+ * por la patrocinadora. Nunca falla: si algo está mal puesto, lo dice la llamada que lo necesite.
+ */
+export async function sendingLanes(): Promise<number> {
+  try {
+    const pool = channelPool();
+    // Un servidor recién prendido todavía no miró sus canales.
+    if (pool && pool.readyCount === 0) await pool.check();
+    return Math.max(1, pool?.readyCount ?? 1);
+  } catch {
+    return 1;
   }
 }
 
@@ -448,6 +466,8 @@ export interface TxResult {
 export class ContractError extends Error {
   readonly code: ContractErrorCode | null;
   readonly errorName: ContractErrorName | null;
+  /** El número como lo dio la red, también si es de un contrato que no es rumbo-pass. */
+  readonly rawCode: number | null;
   readonly detail: string | null;
 
   constructor(message: string, code: number | null, detail: string | null = null) {
@@ -456,6 +476,7 @@ export class ContractError extends Error {
     this.name = "ContractError";
     this.code = known;
     this.errorName = known ? CONTRACT_ERRORS[known] : null;
+    this.rawCode = code;
     this.detail = detail;
   }
 

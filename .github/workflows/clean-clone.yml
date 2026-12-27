@@ -17,9 +17,16 @@ on:
       - app/scripts/seed.mjs
       - app/scripts/e2e-testnet.mjs
       - app/scripts/presence.mjs
+      - app/scripts/puerta-testnet.mjs
       - app/scripts/multitud.mjs
+      - app/scripts/replay.mjs
+      - app/scripts/prueba-escaner.mjs
+      - app/scripts/lib/app-for-run.mjs
+      - app/scripts/lib/browser.mjs
+      - app/scripts/lib/door-phones.mjs
       - app/scripts/lib/presence-network.mjs
       - app/scripts/lib/requirements.mjs
+      - app/src/components/escaner/Escaner.tsx
 
 permissions:
   contents: read
@@ -74,4 +81,16 @@ jobs:
       - run: pnpm race
       - run: pnpm vote
       - run: pnpm presence
+      - run: pnpm door
       - run: pnpm crowd
+      - run: pnpm replay
+      # El escáner en un navegador de verdad, contra la demo que sigue prendida. Solo en Linux, que ya trae Google Chrome.
+      # Cada comprobación sale en su línea; si algo falla, además se muestra lo último que dijo la app.
+      - name: The scanner in Chrome, with and without a network
+        if: runner.os == 'Linux'
+        run: |
+          node scripts/prueba-escaner.mjs && exit 0
+          echo "The end of the app's log:"
+          tail -n 60 data/demo.log | sed 's/k=[^& ]*/k=(hidden)/g'
+          echo "::error::The scanner did not pass its test in Chrome"
+          exit 1

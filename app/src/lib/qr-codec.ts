@@ -4,7 +4,7 @@
 // se firman y el base32. Las firmas son Ed25519 (src/lib/ed25519.ts) y todo viaja en mayúsculas, dígitos
 // y puntos, para que el QR use el modo alfanumérico y salga chico.
 //
-// Hay dos QR, y el escáner los distingue por cuántos pedazos trae:
+// Hay tres QR, y el escáner los distingue por cuántos pedazos trae:
 //
 //   Impresa (fija):  <pase>.<firma>
 //     Ocho letras y números del pase y la firma del evento (103 letras) sobre el id. Es la que lleva la
@@ -17,6 +17,13 @@
 //     y, con la clave que el certificado trae, la firma de la ventana. La clave privada de cada
 //     credencial la deriva el servidor y la recibe la persona al abrir su credencial con conexión;
 //     nadie puede armar el QR de otro pase porque no tiene el certificado de ese pase.
+//
+//   Con la firma del celular (un evento con pozo de auspicio, también cada 20 segundos):
+//     <pase>.<ventana>.<puesto>.<cuenta>.<certificado>.<firma>
+//     Lo que cambia es quién firma: una llave que nace en el celular y no sale de ahí. El puesto va en número, la
+//     cuenta entera (56 letras) y el certificado (154) es la llave del celular con la firma del evento que la liga a
+//     esa cuenta y a su contrato. Los bytes que se firman son los que comprueba rumbo-gate (presencia-mensajes.ts),
+//     y el pase no está entre ellos: quien lo lee compara la cuenta con la de ese pase.
 
 export const PASS_ID_BYTES = 5;
 export const PASS_ID_LENGTH = 8;
@@ -40,6 +47,10 @@ export const WINDOWS_AHEAD = 1;
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const PASS_ID_RE = /^[A-Z2-7]{8}$/;
+const ACCOUNT_RE = /^G[A-Z2-7]{55}$/;
+/** El número de un puesto de la puerta, sin ceros adelante. */
+const STATION_RE = /^(0|[1-9]\d{0,9})$/;
+const UINT32_MAX = 4_294_967_295;
 
 const encoder = new TextEncoder();
 
@@ -158,9 +169,28 @@ export function joinLivePayload(passId: string, window: number, certificate: str
   return `${passId}.${windowToBase32(window)}.${certificate}.${base32Encode(signature)}`;
 }
 
+/** Lo que firma el celular de quien asiste, "estoy en este puesto": con esto y el contrato de su entrada, la puerta la cuenta. */
+export interface PhoneSignature {
+  station: number;
+  /** La cuenta de la persona, `G...`. */
+  account: string;
+  /** La llave del celular. */
+  phone: Uint8Array;
+  /** La firma del evento: esa llave es de esa cuenta, con esa entrada. */
+  certificateSignature: Uint8Array;
+  window: number;
+  signature: Uint8Array;
+}
+
+/** `certificate` es la llave del celular y la firma del evento (96 bytes) en base32, como la entrega el servidor. */
+export function joinSignedPayload(passId: string, signed: Pick<PhoneSignature, "station" | "account" | "window" | "signature">, certificate: string): string {
+  return `${passId}.${windowToBase32(signed.window)}.${signed.station}.${signed.account}.${certificate}.${base32Encode(signed.signature)}`;
+}
+
 export type ParsedQr =
   | { via: "printed"; passId: string; signature: Uint8Array }
-  | { via: "live"; passId: string; window: number; credentialKey: Uint8Array; certificateSignature: Uint8Array; signature: Uint8Array };
+  | { via: "live"; passId: string; window: number; credentialKey: Uint8Array; certificateSignature: Uint8Array; signature: Uint8Array }
+  | { via: "signed"; passId: string; signed: PhoneSignature };
 
 /** Separa el contenido del QR. Devuelve null si no tiene la forma esperada. */
 export function parseQrPayload(payload: string): ParsedQr | null {
@@ -178,15 +208,28 @@ export function parseQrPayload(payload: string): ParsedQr | null {
     if (window === null || !certificate || !signature) return null;
     return { via: "live", passId, window, credentialKey: certificate.slice(0, ED25519_KEY_BYTES), certificateSignature: certificate.slice(ED25519_KEY_BYTES), signature };
   }
+  if (parts.length === 6) {
+    const [, windowText = "", station = "", account = "", certificateText = "", signatureText = ""] = parts;
+    const window = windowFromBase32(windowText);
+    const certificate = base32Decode(certificateText, CERTIFICATE_BYTES);
+    const signature = base32Decode(signatureText, ED25519_SIGNATURE_BYTES);
+    if (window === null || !certificate || !signature || !ACCOUNT_RE.test(account) || !STATION_RE.test(station) || Number(station) > UINT32_MAX) return null;
+    const signed = { station: Number(station), account, phone: certificate.slice(0, ED25519_KEY_BYTES), certificateSignature: certificate.slice(ED25519_KEY_BYTES), window, signature };
+    return { via: "signed", passId, signed };
+  }
   return null;
 }
 
+/** Lo que firmó el celular, ya comprobado, con el contrato de la entrada que dice su certificado. */
+export type SignedPresence = PhoneSignature & { pass: string };
+
 /**
  * Cómo salió la verificación de un QR. Un QR que venció (la firma es buena pero la ventana ya pasó, por
- * ejemplo una captura de pantalla) trae igual el pase, para poder decir de quién es.
+ * ejemplo una captura de pantalla) trae igual el pase, para poder decir de quién es. `signed` viene solo en el QR
+ * firmado por el celular.
  */
 export type QrVerification =
-  | { ok: true; passId: string; via: "printed" | "live" }
+  | { ok: true; passId: string; via: "printed" | "live"; signed?: SignedPresence }
   | { ok: false; reason: "malformed" | "bad_signature" }
   | { ok: false; reason: "expired"; passId: string };
 

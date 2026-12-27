@@ -1,4 +1,4 @@
-// Lo que usan pnpm presence y contracts/deploy/upload-presence.mjs para hablar con la red de prueba: cuentas nuevas,
+// Lo que usan pnpm presence, pnpm door y contracts/deploy/upload-presence.mjs para hablar con la red de prueba: cuentas nuevas,
 // contratos a partir de sus WASM guardados, USDC de Circle y transacciones, también las que el contrato va a rechazar.
 // Los nombres de funciones, argumentos y errores salen de cada WASM. Solo red de prueba, y sin leer ningún .env.
 import { createHash, randomBytes } from "node:crypto";

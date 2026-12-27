@@ -5,7 +5,8 @@
 //   1. checks Node, the dependencies, the port and that the testnet can be reached,
 //   2. runs setup:dev, which only does what is missing: the accounts, the test USDC and two contracts of this clone,
 //   3. runs the seed, which only creates what is missing: the sample event with its tickets and benefits,
-//   4. starts the app, opens every page once so that they are compiled, and prints the links to open.
+//   4. starts the app, opens every page once so that they are compiled, and prints the links to open. Meanwhile, apart, it
+//      makes the guided sample event (evento-auspicio.mjs) and opens its sponsorship. If that fails, the rest works the same.
 //
 // It keeps running until Ctrl+C. Where the app runs is written to data/demo.json, and pnpm verify reads it from there.
 import { spawn, spawnSync } from "node:child_process";
@@ -15,7 +16,12 @@ import { copySite } from "./copiar-sitio.mjs";
 import { APP_DIR, readEnvFile } from "./lib/env.mjs";
 import { RequirementError, nextFreePort, portInUse, requireDependencies, requireNode, requireTestnet, stopTree } from "./lib/requirements.mjs";
 
+/** The plain sample event, the one that pnpm verify and the other commands use. */
 const SLUG = "hackaton-comunidad";
+/** The guided one, where one person plays both sides. */
+const GUIDED = "pasa-por-la-puerta";
+/** How long the links wait for the guided event once the app is ready. */
+const GUIDED_WAIT_MS = 15_000;
 const HELP = `pnpm demo [--port 3000]
 
 Prepares whatever is missing (testnet accounts, contracts, the sample event), starts Rumbo and prints the links to open.
@@ -25,9 +31,11 @@ process.chdir(APP_DIR);
 const startedAt = Date.now();
 const seconds = () => `${Math.round((Date.now() - startedAt) / 1000)} s`;
 let server = null;
+let guided = null;
 let stateFile = null;
 
 function stop(code) {
+  stopTree(guided);
   stopTree(server);
   if (stateFile) rmSync(stateFile, { force: true });
   process.exit(code);
@@ -57,6 +65,32 @@ function run(script, args = []) {
     console.error("\nThe demo stopped there. Running pnpm demo again is safe: it continues from what is already done.");
     process.exit(1);
   }
+}
+
+/**
+ * Makes the guided event in another process, while the app starts. `published`: its page is ready to open. `finished`: null once
+ * its sponsorship is open and it has everything, or why not. Neither of them ever fails: the demo goes on without it.
+ */
+function prepareGuided(logFile) {
+  let output = "";
+  guided = spawn(process.execPath, [join(APP_DIR, "scripts", "evento-auspicio.mjs"), "--from-demo", "--slug", GUIDED], { cwd: APP_DIR, env: process.env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+  const finished = new Promise((done) => {
+    guided.on("error", (error) => done(error.message));
+    guided.on("close", (code) => {
+      writeFileSync(join(APP_DIR, logFile), output, "utf8");
+      done(code === 0 ? null : (/It did not finish: (.+)/.exec(output)?.[1] ?? `it stopped with code ${code}`));
+    });
+  });
+  const published = new Promise((ready) => {
+    const read = (chunk) => {
+      output += chunk;
+      if (output.includes(`Published /e/${GUIDED}`)) ready(true);
+    };
+    guided.stdout.setEncoding("utf8").on("data", read);
+    guided.stderr.setEncoding("utf8").on("data", read);
+    void finished.then(() => ready(false));
+  });
+  return { published, finished };
 }
 
 /** The two contracts that this clone's deployment points to, or null if there is no deployment yet. */
@@ -112,6 +146,8 @@ async function main() {
   // This address goes into the links that the app writes. Set here, it wins over the one in .env.local.
   const base = `http://localhost:${port}`;
   process.env.NEXT_PUBLIC_BASE_URL = base;
+  // Everything there is to try is on the screen: this offers a sponsor that pays per person when an event is created.
+  process.env.RUMBO_PRESENCE ??= "1";
 
   // 2 and 3. Accounts, contracts and the sample event: each script skips what is already done
   const envBefore = readEnvFile();
@@ -123,6 +159,10 @@ async function main() {
   run("setup-dev.mjs", ["--from-demo"]);
   const redeployed = JSON.stringify(contractsBefore) !== JSON.stringify(deployedContracts(deployFile));
   run("seed.mjs", ["--from-demo", "--lang", "en", ...(hadEvent && redeployed ? ["--refresh"] : [])]);
+
+  mkdirSync(join(APP_DIR, "data"), { recursive: true });
+  const guidedLog = "data/demo-guided.log";
+  const { published, finished } = prepareGuided(guidedLog);
 
   // The organizer's key and the station codes live in this clone's database. The server is not running yet.
   process.loadEnvFile(join(APP_DIR, ".env.local"));
@@ -141,10 +181,8 @@ async function main() {
   };
   const tickets = await repo.listTicketTypes(event.id);
   const contracts = tickets.filter((ticket) => ticket.contractId).map((ticket) => [ticket.priceUsdc > 0 ? `Paid ticket (${ticket.priceUsdc} test USDC)` : "Free registration", ticket.contractId]);
-  await closeDb();
 
   // 4. The app. Its log goes to a file, so that the links stay on the screen
-  mkdirSync(join(APP_DIR, "data"), { recursive: true });
   const logFile = "data/demo.log";
   const log = openSync(join(APP_DIR, logFile), "w");
   console.log(`\nStarting the app on port ${port} and compiling its pages (usually under a minute)...`);
@@ -161,13 +199,32 @@ async function main() {
   };
   await waitForPage(`${base}/`, { logFile });
   for (const url of Object.values(links)) await waitForPage(url, { attempts: 10, logFile });
+  const guidedUrl = `${base}/e/${GUIDED}?lang=en`;
+  let guidedReady = await Promise.race([published, new Promise((late) => setTimeout(() => late(false), GUIDED_WAIT_MS).unref())]);
+  let guidedPanel = null;
+  if (guidedReady) {
+    try {
+      await waitForPage(guidedUrl, { attempts: 10, logFile });
+      guidedPanel = `${base}/admin/${GUIDED}?k=${await getOrCreateOrganizerKey((await repo.getEventBySlug(GUIDED)).id)}&lang=en`;
+    } catch (error) {
+      if (server.exitCode !== null) throw error;
+      guidedReady = false; // the plain event works without it
+    }
+  }
+  await closeDb();
   server.on("exit", (code) => {
     console.error(`\nThe app stopped (code ${code}). The end of its log (${logFile}):\n${tail(logFile)}`);
     stop(1);
   });
 
   console.log(`
-Rumbo is running, ready in ${seconds()}. Open these:
+Rumbo is running, ready in ${seconds()}.
+
+${guidedReady ? `Start here            ${guidedUrl}
+  In about two minutes you play both sides: you sign up with a made-up name, run the gate, hand out the T-shirt, see a
+  sponsor pay for your visit and vote. The pass guides you, with nothing to copy. Its panel: ${guidedPanel}` : `The guided sample event is not ready yet. If it gets ready, this will say so, and it opens at ${guidedUrl}`}
+
+There is also a plain event, with no guide and no sponsor. The commands below use it:
 
   Front page          ${base}/
   Event page          ${links.event}
@@ -180,7 +237,7 @@ Rumbo is running, ready in ${seconds()}. Open these:
   Contracts on the Stellar testnet
 ${contracts.map(([name, id]) => `      ${name}\n      https://stellar.expert/explorer/testnet/contract/${id}`).join("\n")}
 
-Try it:
+To try that one by hand:
   1. On the event page, register for free with any name and email, or buy the ticket with lunch: a test account
      is created and paid for you. It takes 15 to 40 seconds, because it is a real testnet transaction.
   2. On the pass, press "Copy the code". Open the scanner in another tab with the Gate code, choose "Type the code"
@@ -193,7 +250,13 @@ Try it:
 To run the whole journey by itself and see every transaction: pnpm verify, in another terminal.
 To see the secret vote for the people who checked in, and what its contract refuses: pnpm vote (a minute and a half).
 To see a sponsor pay per person, and six attempts to cheat refused: pnpm presence (about three minutes).
+To see the same through the app, from publishing the event to the payment: pnpm door (about two and a half minutes).
 The app's log is in app/${logFile}. Ctrl+C stops everything.`);
+
+  void finished.then((problem) => {
+    if (problem) console.log(`\nThe guided sample event is missing something: ${problem}\nThe rest of the demo works the same. Run pnpm demo:sponsor to continue it. Its log is in app/${guidedLog}.`);
+    else console.log(`\nThe sponsorship of the guided event is open, and its vote and its report are ready: ${guidedUrl}`);
+  });
 
   // While you read that: the pages and routes of the next steps, so that the first click does not wait for them to
   // compile. A GET without the right data answers 404 or 405, which is enough to compile them and changes nothing.
@@ -206,6 +269,12 @@ The app's log is in app/${logFile}. Ctrl+C stops everything.`);
     "/api/scan/open",
     "/api/scan/anotar",
     "/api/scan/sync",
+    "/api/votacion/none",
+    "/api/pase/none/llave",
+    "/api/pase/none/votacion",
+    "/pozo/none/1",
+    "/informe/none",
+    "/votacion/none",
   ];
   for (const path of next) await fetch(`${base}${path}`, { signal: AbortSignal.timeout(120_000) }).catch(() => {});
 }

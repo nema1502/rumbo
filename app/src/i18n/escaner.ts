@@ -72,6 +72,14 @@ export const escaner = {
     "escaner.via.printed": "Credencial impresa",
     "escaner.via.manual": "Marcada a mano",
 
+    // La puerta de un evento con un auspicio que paga por persona
+    "escaner.esperaAutorizacion": "Mandale estas letras a quien organiza, para que autorice este celular: {letras}. Mientras tanto la gente entra igual.",
+    "escaner.auspicio.cuenta": "Cuenta para el auspicio",
+    "escaner.auspicio.cuentaAlAutorizar": "Va a contar para el auspicio cuando autoricen este celular",
+    "escaner.auspicio.completo": "El auspicio ya llegó a su tope de personas",
+    "escaner.auspicio.noCuentaPersona": "No cuenta para el auspicio, y leerla de nuevo no lo cambia. A la próxima persona pedile que abra la credencial en su celular.",
+    "escaner.auspicio.noCuentaEscaner": "Lo que lee este celular no cuenta para el auspicio.",
+
     // El respaldo manual de la puerta
     "escaner.puerta.abrir": "Buscar o agregar a alguien",
     "escaner.puerta.volver": "Volver a la cámara",
@@ -173,6 +181,14 @@ export const escaner = {
     "escaner.motivo.expired": "This QR code has expired. Ask them to open their pass again: a screenshot does not work.",
     "escaner.via.printed": "Printed pass",
     "escaner.via.manual": "Marked by hand",
+
+    // The gate of an event with a sponsor that pays per person
+    "escaner.esperaAutorizacion": "Send these letters to the organizer, to authorize this phone: {letras}. Meanwhile, people still get in.",
+    "escaner.auspicio.cuenta": "Counts for the sponsor",
+    "escaner.auspicio.cuentaAlAutorizar": "It will count for the sponsor once this phone is authorized",
+    "escaner.auspicio.completo": "The sponsorship already reached its limit of people",
+    "escaner.auspicio.noCuentaPersona": "It does not count for the sponsor, and checking it again does not change that. Ask the next person to open the pass on their phone.",
+    "escaner.auspicio.noCuentaEscaner": "What this phone reads does not count for the sponsor.",
 
     // The manual backup at the gate
     "escaner.puerta.abrir": "Find or add someone",
