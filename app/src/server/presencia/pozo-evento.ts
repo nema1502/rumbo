@@ -59,7 +59,7 @@ export async function ensureEventGate(event: EventRecord): Promise<string | null
 
 // ---------- Abrir el pozo ----------
 
-/** Lo más que se deposita en un pozo, en USDC: sale del mercado de la red de prueba, que es chico. */
+/** Lo más que se deposita en un pozo desde el panel, en USDC de prueba. */
 export const MAX_POOL_USDC = 100;
 const MAX_PEOPLE = 1000;
 /** Pasado esto, un depósito que la red no conoce no va a entrar nunca, y se puede mandar otro. */
@@ -73,13 +73,13 @@ function parseAmount(raw: unknown): bigint | null {
   return /^\d{1,5}(\.\d{1,2})?$/.test(text) ? toStroops(text) : null;
 }
 
-function parseTerms(input: Record<string, unknown>): Pick<PoolTerms, "perPerson" | "maxPeople" | "advance"> | null {
+function parseTerms(input: Record<string, unknown>, mostUsdc: number): Pick<PoolTerms, "perPerson" | "maxPeople" | "advance"> | null {
   const perPerson = parseAmount(input.perPerson);
   const advance = parseAmount(input.advance);
   const maxPeople = input.maxPeople;
   if (!perPerson || advance === null || typeof maxPeople !== "number" || !Number.isInteger(maxPeople) || maxPeople < 1 || maxPeople > MAX_PEOPLE) return null;
   const total = perPerson * BigInt(maxPeople);
-  return total <= toStroops(MAX_POOL_USDC) && advance <= total ? { perPerson, maxPeople, advance } : null;
+  return total <= toStroops(mostUsdc) && advance <= total ? { perPerson, maxPeople, advance } : null;
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -98,9 +98,9 @@ async function settledDeposit(hash: string, settleMs: number): Promise<number | 
  * Abre el pozo del evento, o sigue con el que quedó a medias. Los montos (`perPerson` y `advance` en USDC, como texto, y
  * `maxPeople`) se pueden cambiar hasta que el depósito se manda. Ya abierto, no hace nada. Después hay que llamar a countPeople.
  */
-export async function openEventPool(event: EventRecord, input: Record<string, unknown>, { settleMs = DEPOSIT_SETTLE_MS } = {}): Promise<OpenPoolResult> {
+export async function openEventPool(event: EventRecord, input: Record<string, unknown>, { settleMs = DEPOSIT_SETTLE_MS, mostUsdc = MAX_POOL_USDC } = {}): Promise<OpenPoolResult> {
   try {
-    const outcome = await tryExclusive(`pool:${event.id}`, () => openLocked(event, input, settleMs));
+    const outcome = await tryExclusive(`pool:${event.id}`, () => openLocked(event, input, settleMs, mostUsdc));
     return outcome === BUSY ? { ok: false, error: "busy" } : outcome;
   } catch (error) {
     console.warn(`[pozo] No se pudo abrir el pozo del evento ${event.id}: ${describeForLog(error)}`);
@@ -110,14 +110,14 @@ export async function openEventPool(event: EventRecord, input: Record<string, un
   }
 }
 
-async function openLocked(event: EventRecord, input: Record<string, unknown>, settleMs: number): Promise<OpenPoolResult> {
+async function openLocked(event: EventRecord, input: Record<string, unknown>, settleMs: number, mostUsdc: number): Promise<OpenPoolResult> {
   const gate = await getEventGate(event.id);
   if (!gate?.contractId || !gate.poolContract || !gate.closesAt) return { ok: false, error: "no_gate" };
   let pool = await getEventPool(event.id);
   if (isOpen(pool)) return { ok: true };
   if (!pool?.openTx) {
     if (Date.parse(gate.closesAt) <= Date.now()) return { ok: false, error: "closed" };
-    const terms = parseTerms(input);
+    const terms = parseTerms(input, mostUsdc);
     if (!terms) return { ok: false, error: "amounts" };
     const organizer = organizerOf(event);
     if (!organizer || !(await walletChain.hasTestTrustline(organizer))) return { ok: false, error: "organizer" };
