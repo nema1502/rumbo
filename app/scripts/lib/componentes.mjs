@@ -9,9 +9,13 @@ import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
+/** En la app, "@/" es su carpeta src (tsconfig.json). */
+const SRC = new URL("../../src/", import.meta.url);
+
 const compilerOptions = { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX };
 
 registerHooks({
+  resolve: (name, context, nextResolve) => nextResolve(name.startsWith("@/") ? new URL(name.slice(2), SRC).href : name, context),
   load(url, context, nextLoad) {
     if (url.endsWith(".css")) return { format: "module", source: "", shortCircuit: true };
     if (!url.endsWith(".tsx")) return nextLoad(url, context);

@@ -9,11 +9,12 @@
 //                apenas se abre la página, y también sin JavaScript
 //   og.html      lo mismo, para la tarjeta
 //   islas.js     las otras dos, que caen al tocar "Meetup" o "Taller", y dónde está cada lugar, para poder tocarlo
-//   isla.css     los colores, de día y de noche
+//   isla.css     los colores
 //
 // Eso no usa la red ni levanta la app, y da siempre lo mismo: tests/isla-portada.test.mjs avisa si quedó viejo. La tarjeta
 // sí abre un Chrome aparte, sin ventana, y baja las letras de la marca.
-// Cómo se mueve la isla está en site/isla.js, y cómo se acomoda en la página, en site/styles.css.
+// Cómo se mueve la isla está en site/isla.js, y cómo se acomoda en la página, en site/viaje.css. Los dibujos de las demás escenas
+// salen de scripts/viaje-portada.mjs.
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -29,7 +30,7 @@ const { Flag } = await import("../src/world/flat/Marks.tsx");
 const { cssName, shadesOf } = await import("../src/world/flat/palette.ts");
 const { RING, TILT, VIEW, placeBox, placeOnPaper, round } = await import("../src/world/flat/view.ts");
 
-const SITE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "site");
+export const SITE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "site");
 
 /**
  * Las tres que se tocan. Los lugares, en el orden en que caen, y el aspecto son los que pone la app con un toque
@@ -51,7 +52,7 @@ const FIRST = "hackaton";
 // ---------- Las piezas ----------
 
 /** Las etiquetas de un pedazo del dibujo, sin cierres que sobran ni más decimales de los que se ven. */
-const draw = (node) =>
+export const draw = (node) =>
   renderToStaticMarkup(node)
     .replace(/><\/(?:path|circle|ellipse|rect)>/g, "/>")
     .replace(/-?\d*\.\d{3,}/g, (number) => String(Number(Number(number).toFixed(2))));
@@ -136,6 +137,8 @@ function islandMarkup(id, island) {
     return group({ class: "isla-espera", "data-x": round(x), "data-y": round(y) }, group({}, draw(person)));
   }
 
+  // El planeta y la luna llevan su nombre: en un celular no hay lugar para la luna, y el planeta no se tiene que pegar al título.
+  const named = (markup) => markup.replace('<g transform="translate(-172 -128)">', '<g class="isla-planeta" transform="translate(-172 -128)">').replace('<g transform="translate(192 118)">', '<g class="isla-luna" transform="translate(192 118)">');
   const ground = [];
   let traveller = "";
   let queue = [];
@@ -144,7 +147,7 @@ function islandMarkup(id, island) {
     else if (piece.type === RingCrowd) queue = piece.props.side === "front" ? RingCrowd(piece.props).slice(entered - capacity).map(waiting) : queue;
     else if (piece.type === "g") traveller = draw(piece);
     else if (piece.type === Flag) ground.push(group({ class: "isla-bandera" }, draw(piece)));
-    else ground.push(draw(piece));
+    else ground.push(named(draw(piece)));
   }
   if (inside.size !== entered || queue.length !== capacity - entered) throw new Error(`${id}: no dan las cuentas. Adentro hay ${inside.size} y esperan ${queue.length}.`);
 
@@ -155,22 +158,27 @@ function islandMarkup(id, island) {
   return [`<div${attributes(facts)}>`, ...sheet("isla-suelo", ground), ...sheet("isla-viajero", [traveller]), ...sheet("isla-gente", [SIGN_HOLE, '<g clip-path="url(#isla-cartel)">', ...queue, "</g>"]), "</div>"];
 }
 
-/** Los dos cielos: las estrellas y las nubes, sin el fondo. Ese color lo pone la portada, que lo cambia de a poco. */
+/**
+ * Los dos cielos, sin el fondo: ese color lo pone la portada, que lo cambia de a poco. Las estrellas van en una hoja aparte, para
+ * poder borrarlas donde hay letras (una justo al lado de una palabra parece un punto o un acento), y las usan las otras noches.
+ */
 const skies = () =>
-  ["orbit", "island"].map((theme) => {
-    const sky = cloneElement(FlatSky({ look: { theme, accent: "orange" } }), { className: "cielo", "data-accent": undefined });
-    return draw(sky).replace(/<rect[^>]*>/, "");
+  ["orbit", "island"].flatMap((theme) => {
+    const sky = draw(cloneElement(FlatSky({ look: { theme, accent: "orange" } }), { className: "cielo", "data-accent": undefined })).replace(/<rect[^>]*>/, "");
+    const [, open, shapes, stars] = /^(<svg[^>]*>)([\s\S]*?)(<g [\s\S]*<\/g>)?<\/svg>$/.exec(sky);
+    const sheets = [`${open}${shapes}</svg>`];
+    if (stars) sheets.push(`${open.replace('class="cielo"', 'class="cielo estrellas"')}${stars.replace("<g ", '<g id="estrellas" ')}</svg>`);
+    return sheets;
   });
 
 // ---------- Los colores ----------
 
-function colorRules(selector, shades, names) {
-  const list = (chosen, side) => chosen.map((name) => `${cssName(name)}:${shades[name][side]};`).join("");
-  const changing = names.filter((name) => shades[name][0] !== shades[name][1]);
-  return `${selector}{${list(names, 0)}}\n${changing.length > 0 ? `:root[data-theme="dark"] ${selector}{${list(changing, 1)}}\n` : ""}`;
-}
+const colorRules = (selector, shades, names) => `${selector}{${names.map((name) => `${cssName(name)}:${shades[name][0]};`).join("")}}\n`;
 
-/** Los colores que el dibujo usa: los de siempre, los que cambian con el mundo y los que cambian con el evento. */
+/**
+ * Los colores que el dibujo usa: los de siempre, los que cambian con el mundo y los que cambian con el evento. Son los del día: la
+ * portada tiene siempre la misma luz. En órbita el cielo es oscuro, así que ahí van prendidos el faro y la guirnalda.
+ */
 function colors(markup) {
   const looks = Object.values(LANDING_ISLANDS).map(({ look }) => look);
   const [themes, accents] = ["theme", "accent"].map((key) => [...new Set(looks.map((look) => look[key]))]);
@@ -185,6 +193,7 @@ function colors(markup) {
     colorRules(".mundo", paletteWith({}), always),
     ...themes.map((theme) => colorRules(`[data-world="${theme}"]`, paletteWith({ theme }), byTheme)),
     ...accents.map((accent) => colorRules(`[data-accent="${accent}"]`, paletteWith({ accent }), byAccent)),
+    '[data-world="orbit"]{--w-glow:1;}\n',
   ].join("");
 }
 
@@ -213,7 +222,7 @@ window.RUMBO_CAMINO = ${JSON.stringify(path)};
 }
 
 /** Cambia lo que hay entre <!-- nombre --> y <!-- /nombre -->, con los finales de línea que ya tiene el archivo. */
-function between(text, name, lines) {
+export function between(text, name, lines) {
   const [open, close] = [`<!-- ${name} -->`, `<!-- /${name} -->`];
   const [start, end] = [text.indexOf(open), text.indexOf(close)];
   if (start < 0 || end < start) throw new Error(`Faltan las marcas ${open} y ${close}.`);
@@ -230,7 +239,7 @@ export function landingFiles(site = SITE) {
     "index.html": page("index.html"),
     "og.html": page("og.html"),
     "islas.js": islandsScript(others),
-    "isla.css": `/* Los colores de la isla, de día y de noche. ${byHand} */\n${colors([...skies(), ...Object.values(islands).flat()].join(""))}`,
+    "isla.css": `/* Los colores de la isla. ${byHand} */\n${colors([...skies(), ...Object.values(islands).flat()].join(""))}`,
   };
 }
 

@@ -1,0 +1,136 @@
+// Los dibujos de las escenas de la portada, sacados de los mismos componentes que los dibujan en la app. Si allá cambia el
+// personaje, la gente del auspicio, el farol o una isla, se vuelven a sacar:
+//
+//   node scripts/viaje-portada.mjs
+//
+// Deja esto en site/, y nada se edita a mano:
+//   assets/viaje/isla-*.svg    las islas de cada tipo de evento, de día, y la de noche que se ve abajo de los faroles
+//   assets/viaje/gente-*.svg   las 49 personas del taller en sus monedas, una fila por archivo: así llegan de a una fila
+//   assets/viaje/lia.svg       la persona que hace el recorrido, quieta
+//   assets/viaje/farol.svg     un voto: arriba son todos iguales
+//   assets/viaje/qr-*.svg      el QR de la credencial, que abre de verdad el evento de muestra: se lo puede leer con un celular
+//   index.html                 lo que va entre las marcas <!-- lia -->, que se mueve por partes, y <!-- faroles -->: dónde flota cada uno
+//
+// Son SVG sueltos porque así se bajan recién cuando se acerca su escena y no suman nada a la página. No usa la red ni levanta la
+// app, y da siempre lo mismo: tests/viaje-portada.test.mjs avisa si algo quedó viejo. La isla de la primera pantalla, que se
+// toca, sale aparte: scripts/isla-portada.mjs. Cómo se acomoda y se mueve cada escena está en site/viaje.css y site/viaje.js.
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import qrcode from "qrcode-generator";
+import { createElement } from "react";
+import { LANDING_ISLANDS, SITE, between, draw } from "./isla-portada.mjs";
+
+const { Person } = await import("../src/components/aura/Person.tsx");
+const { eventColors } = await import("../src/components/aura/event-colors.ts");
+const { PaidCrowd } = await import("../src/components/sponsor/PaidCrowd.tsx");
+const { Lantern } = await import("../src/components/voto/Lantern.tsx");
+const { lanternSky } = await import("../src/components/voto/lantern-sky.ts");
+const { FlatMap } = await import("../src/world/FlatMap.tsx");
+
+/** Quien hace el recorrido. Su nombre es inventado, y es la semilla: en la app, la misma persona se ve igual. */
+export const TRAVELLER = "Lía Cóndor";
+
+/** El taller del 22 de agosto, contado persona por persona: es lo que dice la página del auspicio que enlaza la portada. */
+export const WORKSHOP = { signedUp: 49, cameIn: 35, amount: "1" };
+
+/** Las islas que se eligen al final. Las tres primeras son las de la primera pantalla; el festival suma todos los lugares. */
+export const ISLANDS = {
+  ...LANDING_ISLANDS,
+  festival: { look: { theme: "island", accent: "orange", emblem: "star" }, places: ["fountain", "stage", "food", "vote", "shirts", "booths", "coffee", "raffle"], capacity: 90, entered: 52 },
+};
+
+/** Adónde lleva el QR en cada idioma. */
+const SAMPLE = { es: "https://rumbo-eventos.vercel.app/e/hackaton-de-la-comunidad", en: "https://rumbo-eventos.vercel.app/e/community-hackathon" };
+
+/** Cuántos faroles hay en el cielo de la portada antes de que alguien suelte el suyo. */
+const LANTERNS = 23;
+
+const TIP = "#e8541e";
+const { "--event": RIBBON } = eventColors({ accent: "orange" });
+
+/** Un dibujo suelto no tiene la hoja de estilos de la app: lo que allá pinta una clase, acá va escrito en cada trazo. */
+const PAINT = {
+  "person-shadow": 'fill="#0f1c2e" opacity=".24"',
+  "person-ribbon": `stroke="${RIBBON}"`,
+  "person-laugh": 'visibility="hidden"',
+  "crowd-face": 'fill="#f5c451"',
+  "crowd-edge": 'fill="#d49a25"',
+  "crowd-rim": 'fill="none" stroke="#d49a25" opacity=".6"',
+  "crowd-amount": 'fill="#0f1c2e" font-family="sans-serif" font-weight="800" text-anchor="middle"',
+  "lantern-halo": 'fill="#ffd874" opacity=".2"',
+  "lantern-paper": 'fill="#f0a04b"',
+  "lantern-warm": 'fill="#ffc766"',
+  "lantern-core": 'fill="#fff3d2"',
+  "lantern-ribs": 'fill="none" stroke="#b96a24" stroke-width="2.4" opacity=".5"',
+  "lantern-rim": 'fill="#8f5b3a"',
+  "lantern-flame": 'fill="#fff3d2"',
+  "crowd-empty": 'fill="none" stroke="#0f1c2e" stroke-width="1.5" stroke-dasharray="4 3.4" opacity=".75"',
+};
+
+/** El dibujo listo para guardarse en un archivo: con sus colores, y sin las marcas que solo le sirven a la app. */
+function alone(markup) {
+  return markup
+    .replaceAll("var(--marca-punta)", TIP)
+    .replace(/ class="([\w -]+)"/g, (_, names) => PAINT[names] ? ` ${PAINT[names]}` : "")
+    .replace(/ (?:aria-hidden|data-[\w-]+)="[^"]*"/g, "")
+    .replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"')
+    .concat("\n");
+}
+
+const island = ({ look, places, capacity, entered }, light = "day") =>
+  alone(draw(createElement(FlatMap, { look: { ...look, logoUrl: null }, places, inside: entered, waiting: capacity - entered, light })));
+
+/** La foto del taller, repartida en sus filas. Cada archivo mide lo mismo que la foto entera: se encima uno arriba del otro. */
+function crowdRows() {
+  const { signedUp, cameIn, amount } = WORKSHOP;
+  const photo = alone(draw(createElement(PaidCrowd, { crowd: { places: signedUp, people: cameIn, paying: 0, each: 1 }, amount, isClosed: true })).replaceAll(' class="crowd-row"', ' data-fila=""').replace(/ data-fila="" style="[^"]*"/g, ' id="fila"'));
+  const [, open, defs, rest] = /^(<svg[^>]*>)<defs>([\s\S]*?)<\/defs>([\s\S]*)<\/svg>\s*$/.exec(photo);
+  const cast = Object.fromEntries([...defs.matchAll(/<symbol id="([\w-]+)"[\s\S]*?<\/symbol>/g)].map(([symbol, id]) => [id, symbol]));
+  // La app las dibuja de atrás para adelante. Acá la 1 es la de adelante.
+  return rest.split('<g id="fila">').slice(1).reverse().map((row) => {
+    const used = [...new Set([...row.matchAll(/href="#([\w-]+)"/g)].map(([, id]) => id))];
+    return `${open}<defs>${used.map((id) => cast[id]).join("")}</defs><g>${row}</svg>\n`;
+  });
+}
+
+/** Un QR en un solo trazo: cada tirada de cuadraditos oscuros es un rectángulo. */
+function qrMarkup(address) {
+  const code = qrcode(0, "M");
+  code.addData(address);
+  code.make();
+  const size = code.getModuleCount();
+  const rows = Array.from({ length: size }, (_, row) => Array.from({ length: size }, (_, column) => (code.isDark(row, column) ? "1" : "0")).join(""));
+  const path = rows.flatMap((row, y) => [...row.matchAll(/1+/g)].map(({ 0: run, index }) => `M${index} ${y}h${run.length}v1h-${run.length}z`)).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><path d="${path}"/></svg>\n`;
+}
+
+const person = (props) => draw(createElement(Person, { seed: TRAVELLER, ...props }));
+
+/** Lo que va en site/, por nombre de archivo. En index.html solo cambia lo que está entre las marcas. */
+export function sceneFiles(site = SITE) {
+  const files = {
+    "assets/viaje/lia.svg": alone(person({})),
+    "assets/viaje/farol.svg": alone(draw(createElement(Lantern, { lit: 4 }))),
+    "assets/viaje/isla-noche.svg": island(ISLANDS.hackaton, "night"),
+  };
+  for (const [id, facts] of Object.entries(ISLANDS)) files[`assets/viaje/isla-${id}.svg`] = island(facts);
+  for (const [lang, address] of Object.entries(SAMPLE)) files[`assets/viaje/qr-${lang}.svg`] = qrMarkup(address);
+  crowdRows().forEach((row, i) => { files[`assets/viaje/gente-${i + 1}.svg`] = row; });
+
+  // El cielo de la app deja lugar arriba y abajo para sus palabras: acá los faroles usan todo su cuadro.
+  const spots = lanternSky(LANTERNS);
+  const [top, bottom] = [Math.min(...spots.map(({ y }) => y)), Math.max(...spots.map(({ y }) => y))];
+  const lanterns = spots.map(({ x, y, scale }) => `<i style="--x:${x.toFixed(1)};--y:${(((y - top) / (bottom - top)) * 100).toFixed(1)};--z:${scale.toFixed(2)}"></i>`);
+  const page = readFileSync(join(site, "index.html"), "utf8");
+  files["index.html"] = between(between(page, "lia", [person({ glow: 4, className: "lia" })]), "faroles", [lanterns.join("")]);
+  return files;
+}
+
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === fileURLToPath(import.meta.url)) {
+  for (const [name, text] of Object.entries(sceneFiles())) {
+    mkdirSync(dirname(join(SITE, name)), { recursive: true });
+    writeFileSync(join(SITE, name), text);
+    console.log(`site/${name}`);
+  }
+}
