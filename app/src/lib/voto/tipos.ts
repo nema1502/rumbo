@@ -5,7 +5,8 @@ export interface BallotView {
   id: string;
   event: { slug: string; name: string };
   question: string;
-  options: Array<{ label: string; votes: number }>;
+  /** `votes` es null con la votación abierta y algún voto contado: cuántos lleva cada opción se dice al cerrar. */
+  options: Array<{ label: string; votes: number | null }>;
   checkedIn: number;
   enrolled: number;
   voted: number;
