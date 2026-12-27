@@ -62,7 +62,7 @@ const { currentPayload } = await import("../src/lib/qr-celular.ts");
 const { bytesToBase64url } = await import("../src/lib/qr-codec.ts");
 const { verifyQrSignature } = await import("../src/lib/qr-verify.ts");
 const { formatStationCode, stationCodesExpired } = await import("../src/lib/station-code.ts");
-const { VOTES_FOR_SECRECY } = await import("../src/lib/voto/mezcla.ts");
+const { MINIMO_ANOTADOS } = await import("../src/lib/voto/minimo.ts");
 const { voteOf } = await import("./lib/day-vote.mjs");
 const { lanesOf, patiently } = await import("./lib/patience.mjs");
 
@@ -94,7 +94,7 @@ const CAPACITY = 500;
 const LUNCH_PRICE = 10;
 const POOL = { perPerson: "1", maxPeople: 100, advance: "0" };
 /** Cuántas entraron: con su voto, el de quien prueba el evento ya es secreto. */
-const INSIDE = VOTES_FOR_SECRECY;
+const INSIDE = MINIMO_ANOTADOS.desde;
 /** Hasta dónde llegó cada una: las últimas todavía no fueron. Quien pagó, almorzó. */
 const PEOPLE = Array.from({ length: args["from-demo"] ? 4 : INSIDE + 4 }, (_, n) => ({ name: sampleName(n * 7), entered: n < INSIDE, shirt: n < 7, paid: n === 2 || n === 5 }));
 /** Con cuánta gente en la lista se puede votar. */
