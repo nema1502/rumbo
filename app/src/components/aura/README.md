@@ -9,21 +9,22 @@ Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de bor
 3. Lo que se puede mostrar no se explica. Lo que cuesta creer va en un `Why`, cerrado.
 4. Se mueve lo que pasó, y nada más. Los movimientos están en `motion.css`: son seis, y una escena nueva usa esos.
 5. Con movimiento reducido se ve entera y quieta; con teclado y con lector de pantalla se hace lo mismo que con el dedo.
-6. Se mira también en 390 por 664, que es lo que queda en un celular con las barras del navegador puestas, y con un nombre largo. Las palabras y el botón no se tapan, y la isla va en el lugar que queda.
+6. La página se dibuja mientras llega: lo que depende del alto del botón espera a que el botón esté (`scene.css`), y lo que se toca antes de que despierte no se pierde. Por eso un formulario usa `action`, y no `onSubmit`.
+7. Se mira también en 390 por 664, que es lo que queda en un celular con las barras del navegador puestas, y con un nombre largo. Las palabras y el botón no se tapan, y la isla va en el lugar que queda.
 
 ## Las piezas
 
 | Pieza | Qué es |
 |---|---|
-| `Scene` | La pantalla entera: el cielo, la isla al pie y el botón. `tone` es la luz: `night`, `dawn` y `accent` son siempre la misma, y `day` sigue al tema de la página. Si dibuja su propio cielo (`album`), `sky` es su color, para la barra del celular |
-| `SceneBar` | Arriba: la marca, el nombre del evento y el menú (idioma, tema e ingreso). Reemplaza a la cabecera |
+| `Scene` | La pantalla entera: el cielo, la isla al pie y el botón. `tone` es la luz: `night`, `dawn` y `dusk` son siempre la misma, y `day` sigue al tema de la página. Si dibuja su propio cielo (`album`), `sky` es su color, para la barra del celular |
+| `SceneBar` | Arriba: la marca, el nombre del evento y el menú (idioma, tema e ingreso). Reemplaza a la cabecera. El dibujo del botón es `MenuIcon`, el mismo en todas |
 | `SceneMore` | La hoja que asoma al pie cuando hay algo más para mirar |
 | `Dial` | El aro de la brújula. Adentro va el QR, o la aguja que busca. `lights` es el avance: una luz por paso, y con todas el aro se cierra |
 | `Big` | El número gigante. Cuando cambia, ruedan solo las cifras que cambiaron |
-| `BigName` | Un nombre, tan grande como entre. `big-name.ts` calcula el tamaño con lo que mide cada letra |
+| `BigName` | Un nombre, tan grande como entre. `big-name.ts` calcula el tamaño con lo que mide cada letra (`lib/em-width.ts`) |
 | `Person` | Una persona de cuerpo entero. La semilla es su nombre: la misma da siempre la misma persona, en todas las pantallas |
 | `Why` | El "?" redondo, para lo que hay que explicar |
 | `camera.ts` | Pasar de una pantalla a otra: `travel` se acerca o se aleja, `wave` cambia la luz y con `jump`, además, la persona salta a su lugar nuevo |
-| `hour.ts` | Qué luz hay a esta hora en la ciudad del evento |
+| `hour.ts` | A qué parte del día corresponde cada hora. Es la única tabla: la usan las escenas y el cielo de cada isla |
 
 Lo que decide está separado de lo que dibuja, y se prueba sin navegador en `tests/aura-escenas.test.mjs`.
