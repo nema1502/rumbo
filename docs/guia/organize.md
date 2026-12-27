@@ -177,6 +177,6 @@ Good to know:
 - **A bill lasts five minutes** and is paid only once, even if they tap twice or the signal drops. If you made a mistake, cancel it with the cross at the top before they pay: once it is paid, Rumbo cannot give it back.
 - **The booth needs a signal to charge.** If it drops, the bill they were building is not lost.
 - The jar keeps one coin per sale. Tap it to see each one with its time, and to download the spreadsheet.
-- To change a price or remove something, open the menu at the top and tap **Change the table**.
+- To change a price or remove something, open the menu at the top and tap **Edit the table**.
 - Nobody sees who bought: not the booth, and not you. Your panel shows the whole fair, with how much each booth sold and the total, and the report for sponsors shows only the total.
 - Rumbo keeps the booths' accounts, and the money cannot be taken out yet: it is a test. Rumbo does not exchange bolivianos.
