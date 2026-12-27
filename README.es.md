@@ -48,6 +48,8 @@ Estos códigos son públicos a propósito, solo para este evento. ¿Preferís tu
 
 **Lo que Rumbo suma es la unión.** El registro en Stellar que te deja retirar el almuerzo y la polera una sola vez es el mismo que decide si podés votar, y cualquiera lo puede contar. Y en los contratos que pagan por persona, quien auspicia puede autorizar el celular que confirma cada visita. En ShowUp, esa llave la registra quien organiza.
 
+**El detalle, en ocho páginas:** el [documento técnico](docs/paper/rumbo.es.pdf) dice qué firma cada celular, por qué la plata siempre cierra, cuánta gente necesita una votación secreta y qué es lo que nada de eso prueba. [Dos animaciones](docs/animations/README.md) lo muestran en medio minuto cada una.
+
 ## El problema
 
 La invitación está resuelta: Luma lo hace bien, y también lee la puerta. En los eventos de comunidad que conocemos, el resto del día sigue en papel y en una planilla. Los vales del almuerzo son papelitos, las poleras son una columna que alguien tilda a mano y nadie sabe quién comió dos veces. Una semana después, quien auspicia recibe un número que alguien recuerda.

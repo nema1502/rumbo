@@ -4,7 +4,8 @@
 import { useState, type FormEvent } from "react";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
-import { MAX_OPCIONES, MINIMO, abrirVotacion } from "./abrir.ts";
+import { MINIMO_ANOTADOS as MINIMO } from "@/lib/voto/minimo.ts";
+import { MAX_OPCIONES, abrirVotacion } from "./abrir.ts";
 import type { Propuesta } from "./propuesta.ts";
 
 /** Con menos de dos opciones no hay nada que elegir: el formulario empieza con dos casilleros vacíos. */
@@ -78,7 +79,7 @@ export function FormularioVotacion({ slug, equipos, inicial, onAbierta, onCancel
         {/* Con más equipos que lugares no se llena sola: dejaría a alguno afuera sin que nadie lo decida. */}
         {equipos.length > MAX_OPCIONES && <p className="apagado chico">{t("voto.panel.muchosEquipos", { n: equipos.length, max: MAX_OPCIONES })}</p>}
       </fieldset>
-      <Campo id="voto-minimo" className="voto-form-minimo" etiqueta={t("voto.panel.minimo")} ayuda={t("voto.panel.minimoAyuda")} type="number" inputMode="numeric" min={MINIMO.desde} max={MINIMO.hasta} value={minimo} onChange={(e) => setMinimo(e.target.value)} disabled={abriendo} />
+      <Campo id="voto-minimo" className="voto-form-minimo" etiqueta={t("voto.panel.minimo")} ayuda={t("voto.panel.minimoAyuda", { n: MINIMO.sugerido })} type="number" inputMode="numeric" min={MINIMO.desde} max={MINIMO.hasta} value={minimo} onChange={(e) => setMinimo(e.target.value)} disabled={abriendo} />
       {error && <Aviso tono="alerta">{error}</Aviso>}
       <div className="fila">
         <Boton type="submit" disabled={abriendo} aria-busy={abriendo}>

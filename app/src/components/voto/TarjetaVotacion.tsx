@@ -4,6 +4,8 @@
 // en este navegador, no salen de acá y se borran apenas la red muestra el voto contado, o cerrada la votación sin él.
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { DancingMark } from "@/components/marca/DancingMark.tsx";
+import { Waiting } from "@/components/marca/Waiting.tsx";
 import { Aviso, Boton, BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { prefetchProofFiles } from "@/lib/voto/archivos.ts";
@@ -254,7 +256,7 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
   const resultado = { href: `/votacion/${encodeURIComponent(contrato ?? ballotId)}`, ...(muestra ? { target: "_blank", rel: "noopener" } : {}) };
 
   return (
-    <section id={`voto-${ballotId}`} className="tarjeta voto-tarjeta" aria-labelledby={`${id}-titulo`} aria-busy={anotando || avance !== null}>
+    <section id={`voto-${ballotId}`} className="tarjeta voto-tarjeta" aria-labelledby={`${id}-titulo`}>
       <p className="voto-ante">{t("voto.tarjeta.titulo")}</p>
       <h2 id={`${id}-titulo`} ref={titulo} tabIndex={-1} className="voto-pregunta a-la-vista">
         {ballot?.question ?? question}
@@ -296,7 +298,9 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
               {anotando ? t("voto.tarjeta.anotando") : t("voto.tarjeta.anotarme")}
             </Boton>
           )}
-          {anotando && lento && <p role="status">{t("voto.tarjeta.lento")}</p>}
+          <div className="espera-zona" role="status">
+            {anotando && <Waiting why={t(lento ? "voto.tarjeta.lento" : "voto.tarjeta.anotandoNota")} />}
+          </div>
         </>
       )}
 
@@ -326,15 +330,17 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
               </label>
             ))}
           </fieldset>
-          {avance ? (
-            <div className="voto-avance" role="status">
-              <strong>{t(`voto.tarjeta.avance.${avance}`)}</strong>
-              <div className="voto-barra" aria-hidden="true">
-                <span style={{ width: `${((AVANCE.indexOf(avance) + 1) / (AVANCE.length + 1)) * 100}%` }} />
-              </div>
-              <span className="apagado chico">{t(lento ? "voto.tarjeta.lento" : "voto.tarjeta.avanceNota")}</span>
-            </div>
-          ) : (
+          <div className="espera-zona" role="status">
+            {avance && (
+              <Waiting why={t(`voto.tarjeta.avance.${avance}`)}>
+                <div className="voto-barra" aria-hidden="true">
+                  <span style={{ width: `${((AVANCE.indexOf(avance) + 1) / (AVANCE.length + 1)) * 100}%` }} />
+                </div>
+                <span className="apagado chico">{t(lento ? "voto.tarjeta.lento" : "voto.tarjeta.avanceNota")}</span>
+              </Waiting>
+            )}
+          </div>
+          {!avance && (
             <>
               <Boton type="submit" grande>
                 {t(fija ? "voto.tarjeta.mandarDeNuevo" : "voto.tarjeta.votar")}
@@ -348,7 +354,7 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
       {fase === "listo" && (
         <>
           <p className="voto-listo">
-            <Tilde /> {t("voto.tarjeta.listo")}
+            <DancingMark dancing={false} size={44} /> {t("voto.tarjeta.listo")}
           </p>
           <p>{t(yaHabia ? "voto.tarjeta.yaHabia" : "voto.tarjeta.listoTexto")}</p>
           {muestra && (

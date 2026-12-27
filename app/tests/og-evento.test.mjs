@@ -1,7 +1,7 @@
 // La imagen que sale cuando se comparte el enlace de un evento (WhatsApp, un grupo): su mundo, el nombre enorme, y qué día, a qué
 // hora y en qué ciudad, en la zona del evento y en castellano. Un borrador no tiene imagen, igual que no tiene página.
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { entornoDePrueba } from "./lib/entorno.mjs";
@@ -76,6 +76,15 @@ test("va con las letras de la marca, y el despliegue las lleva", async () => {
   const viajan = config.outputFileTracingIncludes["/**/opengraph-image*"];
   assert.equal(viajan.length, 2);
   for (const ruta of viajan) assert.ok(existsSync(ruta), ruta);
+});
+
+test("el logo va con el nombre dibujado, entero y una sola vez: escrito, saldría con otra letra", () => {
+  const src = new URL("../src/", import.meta.url);
+  // Lo que se pinta con OG_COLORS es una imagen de compartir, esté en el archivo que esté.
+  const archivos = readdirSync(src, { recursive: true }).filter((ruta) => ruta.endsWith(".tsx")).map((ruta) => [ruta, readFileSync(new URL(ruta.replaceAll("\\", "/"), src), "utf8")]);
+  const imagenes = archivos.filter(([, fuente]) => fuente.includes("OG_COLORS"));
+  assert.ok(imagenes.some(([, fuente]) => fuente.includes("<Lockup ")), "el logo con el nombre es components/marca/Lockup.tsx");
+  for (const [ruta, fuente] of imagenes) assert.doesNotMatch(fuente, />\s*Rumbo\s*</, ruta);
 });
 
 test("los colores son los de la marca", () => {

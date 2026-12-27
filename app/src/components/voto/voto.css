@@ -36,10 +36,7 @@
 .voto-accion { display: grid; gap: 10px; }
 .voto-accion > p { text-align: center; }
 .voto-tarjeta button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; justify-self: center; }
-.voto-avance { display: grid; gap: 8px; padding: 4px 0; }
-.voto-avance strong { color: var(--tinta); }
 .voto-tarjeta .voto-listo { display: flex; align-items: center; gap: 10px; color: var(--verde-chip); font-size: 1.2rem; font-weight: 700; }
-.voto-listo svg { width: 28px; height: 28px; flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
 /* El identificador para comparar con otro celular: plegado, porque casi nadie lo va a necesitar */
 .voto-misma summary { padding: 12px 0; color: var(--tinta-2); font-size: var(--auxiliar); font-weight: 600; cursor: pointer; }

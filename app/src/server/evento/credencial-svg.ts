@@ -1,6 +1,7 @@
 // La credencial para imprimir, como SVG de 100 por 150 milímetros: el evento arriba, el QR grande con su
 // margen blanco, el nombre legible a dos metros y lo que le toca a la persona. Las fuentes son las de la
 // marca si están instaladas; si no, la sans serif del sistema, y se lee igual.
+import { LOCKUP, lockupSvg } from "../../components/marca/wordmark.ts";
 import { makeT } from "../../i18n/index.ts";
 import type { Lang } from "../../i18n/types.ts";
 import { isStaffKind, kindLabelKey } from "../../lib/credential-kinds.ts";
@@ -87,16 +88,13 @@ function qrPath(payload: string, x: number, y: number, size: number, quiet = 2):
   return parts.join("");
 }
 
-function compass(x: number, y: number, size: number, color: string): string {
-  const s = size / 64;
-  return `<g transform="translate(${x} ${y}) scale(${s.toFixed(4)})" aria-hidden="true">
-    <circle cx="32" cy="32" r="29" fill="none" stroke="${color}" stroke-width="4" opacity="0.75"/>
-    <g transform="rotate(35 32 32)">
-      <path d="M32 4 L41 32 L32 28 L23 32 Z" fill="${COLOR.acento}"/>
-      <path d="M32 60 L23 32 L32 36 L41 32 Z" fill="${color}" opacity="0.85"/>
-    </g>
-    <circle cx="32" cy="32" r="4" fill="none" stroke="${color}" stroke-width="3"/>
-  </g>`;
+/**
+ * El logo con el nombre, dibujado: quien imprime no tiene por qué tener nuestra letra. La marca mide menos de un centímetro y va
+ * igual con el aro acostado, porque una impresora tiene muchos más puntos que una pantalla. Sobre una banda naranja la punta no
+ * se vería, así que ahí va con una sola tinta.
+ */
+function logo(x: number, y: number, height: number, color: string, onOrange: boolean): string {
+  return `<g transform="translate(${x} ${y}) scale(${(height / LOCKUP.height).toFixed(4)})" aria-hidden="true">${lockupSvg(color, { single: onOrange })}</g>`;
 }
 
 function text(x: number, y: number, content: string, attrs: string): string {
@@ -189,8 +187,7 @@ export function renderCredentialSvg(view: CredentialView, lang: Lang): string {
   <rect x="${MARGIN}" y="${MARGIN}" width="${W - MARGIN * 2}" height="${H - MARGIN * 2}" rx="20" fill="${COLOR.blanco}" stroke="${COLOR.linea}"/>
   <clipPath id="band"><rect x="${MARGIN}" y="${MARGIN}" width="${W - MARGIN * 2}" height="${H - MARGIN * 2}" rx="20"/></clipPath>
   <rect x="${MARGIN}" y="${MARGIN}" width="${W - MARGIN * 2}" height="${BAND_H}" fill="${bandColor}" clip-path="url(#band)"/>
-  ${compass(left, MARGIN + 18, 26, COLOR.papel)}
-  ${text(left + 34, MARGIN + 38, "Rumbo", `font-family="${FONT_DISPLAY}" font-weight="800" font-size="19" letter-spacing="-0.4" fill="${COLOR.papel}"`)}
+  ${logo(left - 0.2, MARGIN + 18, 27, COLOR.papel, staff)}
   ${text(right, MARGIN + 37, view.number !== null ? t("evento.credencial.numero", { n: view.number, total: view.total }) : t("evento.credencial.sinNumero"), `font-family="${FONT_TEXT}" font-weight="600" font-size="11.5" text-anchor="end" fill="${COLOR.papel}" opacity="0.9"`)}
   ${eventText}
   ${text(left, MARGIN + BAND_H + 26, `${when.date}, ${when.time}`, `font-family="${FONT_TEXT}" font-weight="600" font-size="12" fill="${COLOR.tinta2}"`)}

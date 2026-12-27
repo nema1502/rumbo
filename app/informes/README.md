@@ -123,7 +123,7 @@ Sin llaves, `pnpm seed` y `node scripts/panel-pases-prueba.mjs` llenan el espejo
 
 ## Qué hace falta para compilar
 
-XeLaTeX (TeX Live o TinyTeX) con `fontspec`, `babel` en castellano e inglés, `tikz`, `tcolorbox`, `tabularx`, `booktabs`, `needspace`, `hyperref`, `lastpage`, `microtype` y `fix-cm`. Si `xelatex` no está en el `PATH`, la variable `XELATEX` dice dónde está. Las fuentes vienen en `fuentes/` (Bricolage Grotesque e Inter, con sus licencias OFL al lado) y la marca en `marca/logo-tinta.pdf`: la brújula de `site/assets/logo.svg`, la que va junto al nombre, con `currentColor` en tinta, impresa a PDF con Chrome sin interfaz (una página de 64 por 64 px con `@page { margin: 0 }`). La brújula grande de la portada y del certificado está dibujada con TikZ en la clase, con las mismas medidas. Un informe tarda unos cinco segundos; los certificados se hacen de a cuatro a la vez.
+XeLaTeX (TeX Live o TinyTeX) con `fontspec`, `babel` en castellano e inglés, `tikz`, `tcolorbox`, `tabularx`, `booktabs`, `needspace`, `hyperref`, `lastpage`, `microtype` y `fix-cm`. Si `xelatex` no está en el `PATH`, la variable `XELATEX` dice dónde está. Las fuentes vienen en `fuentes/` (Bricolage Grotesque e Inter, con sus licencias OFL al lado) y la marca en `marca/aro.tex`: los trazos del logo, que escribe [scripts/iconos.mjs](../scripts/iconos.mjs) desde el mismo dibujo que usa la app. TikZ los entiende tal cual, con su biblioteca `svg.path`, así que el logo chico y el grande son el mismo. Un informe tarda unos cinco segundos; los certificados se hacen de a cuatro a la vez.
 
 **En producción, TeX Live no corre en Vercel:** el informe y los certificados se generan en un proceso aparte (un trabajo en una máquina con TeX Live, o un contenedor), o más adelante se pasa la plantilla a Typst, que es un solo binario chico. Por ahora es una nota: no está hecho.
 
@@ -131,12 +131,12 @@ XeLaTeX (TeX Live o TinyTeX) con `fontspec`, `babel` en castellano e inglés, `t
 
 | Archivo | Qué es |
 |---|---|
-| `rumbo-informe.cls` | La clase: los colores, las fuentes, la cabecera y el pie, las tarjetas, las cifras, las tablas, los gráficos y la brújula dibujada |
+| `rumbo-informe.cls` | La clase: los colores, las fuentes, la cabecera y el pie, las tarjetas, las cifras, las tablas, los gráficos y el logo |
 | `informe.tex` | La plantilla del informe: la portada y las secciones en orden |
 | `certificado.tex` | La plantilla del certificado |
 | `textos.json` | Los textos en castellano (con voseo) y en inglés |
 | `ejemplo.json`, `ejemplo-certificados.json` | Los datos ficticios de los ejemplos |
 | `ejemplo-es.pdf`, `ejemplo-en.pdf`, `ejemplo-certificado-es.pdf`, `ejemplo-certificado-en.pdf` | Los ejemplos ya generados |
-| `fuentes/`, `marca/` | Las fuentes con sus licencias y el logo en PDF |
+| `fuentes/`, `marca/` | Las fuentes con sus licencias y los trazos del logo |
 
 El generador escribe `datos.tex` con `\rumboset{clave}{valor}` (todo texto pasa por el escape de [scripts/lib/latex.mjs](../scripts/lib/latex.mjs), que aguanta `& % $ # _ { } ~ ^ \`) y `\rumbourl{clave}|enlace|` para los enlaces; la plantilla los lee con `\V{clave}` y `\U{clave}`, y si falta un dato no compila. XeLaTeX corre con `-no-shell-escape`: lo que va en `datos.tex` lo escribió la gente, y aunque el escape lo deja como texto, ningún comando se ejecuta.
