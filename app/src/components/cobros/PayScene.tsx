@@ -9,7 +9,7 @@ import { BigName } from "@/components/aura/BigName.tsx";
 import { isStill, tick } from "@/components/aura/camera.ts";
 import { Person } from "@/components/aura/Person.tsx";
 import { Pop } from "@/components/aura/Pop.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
+import { Scene, SceneMore } from "@/components/aura/Scene.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { Why } from "@/components/aura/Why.tsx";
 import { Ground } from "@/components/sponsor/Ground.tsx";
@@ -18,6 +18,7 @@ import { nameToChoose, rememberBill } from "@/lib/cobros/este-celular.ts";
 import type { PayScreen } from "@/lib/cobros/pantalla.ts";
 import type { BillView } from "@/server/cobros/vista.ts";
 import { defaultLook } from "@/world/templates.ts";
+import { BillLines } from "./BillLines.tsx";
 import { Bag } from "./booth/Bag.tsx";
 import { Booth } from "./booth/Booth.tsx";
 import { Coin } from "./booth/Coin.tsx";
@@ -70,81 +71,90 @@ export function PayScene({ cuenta, screen, look, receipt, problem, fresh, payer,
   const line = screen === "waiting" ? t("cobros.pagar.cortada") : problem && screen === "ready" ? t(`cobros.pagar.problema.${problem}`) : no ? t("cobros.fin.nada") : isOver ? t(ASK_FOR_ANOTHER.has(screen) ? "cobros.fin.pedi" : "cobros.fin.nada") : null;
 
   return (
-    <Scene className="pay" tone={place.tone} look={place.look} action={buttons()}>
-      <SceneBar event={cuenta?.event.name} />
-      <h1 className="oculto-visual">{bill && cuenta ? t("cobros.pagar.a", { stand: cuenta.stand.name, monto: spokenMoney(t, lang, bill.cents) }) : t("cobros.pagar.titulo")}</h1>
-      <div className="fair" data-coin={coin ?? undefined}>
-        <Ground />
-        <div className="fair-booth">
-          {cuenta ? (
-            <Booth name={cuenta.stand.name} logoUrl={cuenta.stand.logoUrl} look={place.look} isGlad={receipt !== null} front={bill && <p className="fair-things" data-dato>{bill.items.map((item) => lineText(t, item)).join(", ")}</p>}>
-              <span className="fair-jar">
-                <Jar count={SOME_COINS} />
-              </span>
-              {bill && (
-                <Bag things={packedOf(bill.items)}>
-                  <Price cents={bill.cents} />
-                </Bag>
-              )}
-            </Booth>
-          ) : (
-            <EmptyLot />
-          )}
-        </div>
-        {isChoosing ? (
-          <div className="fair-choose" role="group" aria-label={t("cobros.pagar.quien")}>
-            {candidates.map((pass) => {
-              const name = nameToChoose(pass, candidates);
-              return (
-                <button key={pass.passId} type="button" className="toca" onClick={() => (tick(), (hasTapped.current = true), choose(pass))}>
-                  <Person seed={pass.name} />
-                  <strong data-dato data-long={name.length > 22 || undefined}>
-                    <span>{name}</span>
-                  </strong>
-                </button>
-              );
-            })}
+    <>
+      <Scene className="pay" tone={place.tone} look={place.look} action={buttons()}>
+        <SceneBar event={cuenta?.event.name} />
+        <h1 className="oculto-visual">{bill && cuenta ? t("cobros.pagar.a", { stand: cuenta.stand.name, monto: spokenMoney(t, lang, bill.cents) }) : t("cobros.pagar.titulo")}</h1>
+        <div className="fair" data-coin={coin ?? undefined}>
+          <Ground />
+          <div className="fair-booth">
+            {cuenta ? (
+              <Booth name={cuenta.stand.name} logoUrl={cuenta.stand.logoUrl} look={place.look} isGlad={receipt !== null} front={bill && <p className="fair-things" data-dato>{bill.items.map((item) => lineText(t, item)).join(", ")}</p>}>
+                <span className="fair-jar">
+                  <Jar count={SOME_COINS} />
+                </span>
+                {bill && (
+                  <Bag things={packedOf(bill.items)}>
+                    <Price cents={bill.cents} />
+                  </Bag>
+                )}
+              </Booth>
+            ) : (
+              <EmptyLot />
+            )}
           </div>
-        ) : (
-          <div className="fair-payer">
-            {/* De madera hasta que se sabe quién es: ahí se da vuelta, ya con sus colores. */}
-            <Person key={payer?.passId ?? ""} className={payer ? "voltea" : ""} seed={payer?.name ?? ""} bare={!payer} pose={receipt ? "wave" : coin ? "give" : "stand"} />
-          </div>
-        )}
-        {coin && (
-          <span className="fair-coin">
-            <span>
-              <Coin />
-            </span>
-          </span>
-        )}
-        {arrival === "wave" && <i className="ola fair-wave" style={{ "--x": "var(--jar-x)", "--y": "var(--jar-y)" } as CSSProperties} />}
-        <div ref={who} tabIndex={-1} className="fair-who a-la-vista">
           {isChoosing ? (
-            <p className="fair-title">{t("cobros.pagar.quien")}</p>
-          ) : title ? (
-            <p className="fair-title" role="status">
-              {title}
-            </p>
+            <div className="fair-choose" role="group" aria-label={t("cobros.pagar.quien")}>
+              {candidates.map((pass) => {
+                const name = nameToChoose(pass, candidates);
+                return (
+                  <button key={pass.passId} type="button" className="toca" onClick={() => (tick(), (hasTapped.current = true), choose(pass))}>
+                    <Person seed={pass.name} />
+                    <strong data-dato data-long={name.length > 22 || undefined}>
+                      <span>{name}</span>
+                    </strong>
+                  </button>
+                );
+              })}
+            </div>
           ) : (
-            payer && (
-              <>
-                <span>{t("cobros.pagar.paga")}</span>
-                <BigName as="strong" width={190} height={104} most={50}>
-                  {payer.name}
-                </BigName>
-                {look?.balance ? <span>{t("cobros.pagar.tenes", { monto: price(lang, look.balance) })}</span> : null}
-              </>
-            )
+            <div className="fair-payer">
+              {/* De madera hasta que se sabe quién es: ahí se da vuelta, ya con sus colores. */}
+              <Person key={payer?.passId ?? ""} className={payer ? "voltea" : ""} seed={payer?.name ?? ""} bare={!payer} pose={receipt ? "wave" : coin ? "give" : "stand"} />
+            </div>
           )}
-          {line && (
-            <p className="fair-line" role={problem ? "alert" : "status"}>
-              {line}
-            </p>
+          {coin && (
+            <span className="fair-coin">
+              <span>
+                <Coin />
+              </span>
+            </span>
           )}
+          {arrival === "wave" && <i className="ola fair-wave" style={{ "--x": "var(--jar-x)", "--y": "var(--jar-y)" } as CSSProperties} />}
+          <div ref={who} tabIndex={-1} className="fair-who a-la-vista">
+            {isChoosing ? (
+              <p className="fair-title">{t("cobros.pagar.quien")}</p>
+            ) : title ? (
+              <p className="fair-title" role="status">
+                {title}
+              </p>
+            ) : (
+              payer && (
+                <>
+                  <span>{t("cobros.pagar.paga")}</span>
+                  <BigName as="strong" width={190} height={104} most={50}>
+                    {payer.name}
+                  </BigName>
+                  {look?.balance && !line ? <span>{t("cobros.pagar.tenes", { monto: price(lang, look.balance) })}</span> : null}
+                </>
+              )
+            )}
+            {line && (
+              <p className="fair-line" role={problem ? "alert" : "status"}>
+                {line}
+              </p>
+            )}
+          </div>
         </div>
-      </div>
-    </Scene>
+      </Scene>
+      {/* En el mostrador va lo que entra. Abajo, cada cosa con su precio: se puede revisar antes de pagar. */}
+      {bill && bill.items.length > 1 && (
+        <SceneMore>
+          <h2 className="oculto-visual">{t("cobros.pagar.lleva")}</h2>
+          <BillLines items={bill.items} look={place.look} />
+        </SceneMore>
+      )}
+    </>
   );
 
   /** El botón de cada momento, y lo que va debajo. */

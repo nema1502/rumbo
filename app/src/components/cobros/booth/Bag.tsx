@@ -22,13 +22,16 @@ interface BagProps {
   take?: { label: (thing: Packed) => string; onTake: (id: string) => void };
 }
 
+/** Si solo se mira, asoman las primeras: con más, los números tapan los dibujos. */
+const PEEK = 3;
+
 export function Bag({ things, children, className = "", take }: BagProps) {
   return (
     <div className={`bag ${className}`} data-empty={things.length === 0 || undefined}>
       <i className="bag-handle" />
       <i className="bag-back" />
       <ul className="bag-things" {...(!take && { "aria-hidden": true })}>
-        {things.map((thing) => {
+        {(take ? things : things.slice(0, PEEK)).map((thing) => {
           const face = (
             <>
               <Good thing={thingOf(thing.name)} paint={thing.paint} />

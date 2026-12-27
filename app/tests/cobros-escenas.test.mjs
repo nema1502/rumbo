@@ -21,6 +21,7 @@ const { PayScene } = await import("../src/components/cobros/PayScene.tsx");
 const { VentasStands } = await import("../src/components/cobros/VentasStands.tsx");
 const { PAINTS, paintOf } = await import("../src/components/cobros/booth/paint.ts");
 const { thingOf } = await import("../src/components/cobros/goods/things.ts");
+const { price } = await import("../src/components/cobros/words.ts");
 
 const TOPE = 20;
 const nada = () => undefined;
@@ -111,6 +112,18 @@ test("el botón de pagar dice cuánto, y al lado está siempre de quién sale la
     // Y mientras se busca la credencial, el botón espera.
     assert.match(pantallas["pagar: looking"](lang), /aria-busy="true"/);
   }
+});
+
+test("antes de pagar se puede ver cada cosa con su precio, aunque en el mostrador no entren todas", () => {
+  const muchas = products.map(({ name, cents, tone }, i) => ({ name, cents, tone, qty: i + 1 }));
+  for (const lang of LANGS) {
+    const html = dibujar(PayScene, pago({ cuenta: cuenta({ bill: { items: muchas, cents: 40_000 } }) }), lang);
+    const hoja = html.slice(html.indexOf('class="bill-lines"'));
+    for (const { name, cents, qty } of muchas) assert.ok(hoja.includes(`>${qty} ${name}<`) && hoja.includes(`>${price(lang, cents * qty)}<`), `${qty} ${name} (${lang})`);
+    assert.equal([...html.matchAll(/data-thing=/g)].length, 3, "de la bolsa asoman las primeras, y los números no tapan los dibujos");
+  }
+  // Con una sola cosa ya está todo dicho en el mostrador.
+  assert.ok(!dibujar(PayScene, pago({ cuenta: cuenta({ bill: { items: items.slice(0, 1), cents: 200 } }) })).includes("bill-lines"));
 });
 
 test("mientras no se sepa cómo terminó un pago, ninguna pantalla dice que se cobró ni que no", () => {

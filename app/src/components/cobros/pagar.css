@@ -4,7 +4,7 @@
 .pay .scene-stage { padding-top: calc(58px + env(safe-area-inset-top)); }
 .fair {
   /* --high es lo que queda entre la barra de arriba y el botón. De ahí salen el stand y la persona, y dónde pisa cada uno. */
-  --room-wide: min(100vw, 600px); --high: max(370px, 100svh - 220px);
+  --room-wide: min(100vw, 600px); --high: max(370px, 100svh - 220px - var(--less, 0px));
   --booth: min(var(--room-wide) * 0.86, var(--high) * 0.57); --booth-x: calc((var(--room-wide) - var(--booth)) / 2); --booth-y: 4px;
   --tall: min(236px, var(--high) * 0.44); --person: calc(var(--tall) * 0.682); --payer-x: 14px; --payer-y: calc(var(--high) - var(--tall));
   --jar-x: calc(var(--booth-x) + var(--booth) * 0.145); --jar-y: calc(var(--booth-y) + var(--booth) * 0.66);
@@ -12,7 +12,10 @@
   position: relative; flex: 1; min-height: var(--high); margin-inline: calc(-1 * var(--gap));
 }
 .fair-booth { position: absolute; left: var(--booth-x); top: var(--booth-y); width: var(--booth); }
-.fair-things { margin: 0; font: 700 max(0.95rem, 4.6cqw)/1.22 var(--texto); text-wrap: balance; }
+/* Un renglón. Si lo que lleva no entra, está entero en la hoja de abajo. */
+.fair-things { margin: 0; font: 700 max(0.95rem, 4.6cqw)/1.22 var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* En un celular alto hay lugar para dos */
+@media (min-height: 780px) { .fair:not(:has(.fair-choose)) .fair-things { white-space: normal; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); } }
 .fair-jar .jar { --jar: 15cqw; }
 .empty-lot { width: 100%; height: auto; fill: none; stroke: var(--control); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 11; }
 
@@ -34,9 +37,9 @@
 .fair-choose strong span { max-width: 128px; font: 800 1.15rem/1.05 var(--display); letter-spacing: -0.02em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .fair-choose [data-long] span { font-size: 0.92rem; letter-spacing: 0; }
 .fair:has(.fair-choose) .fair-who { left: 20px; top: calc(var(--booth) * 0.99 + 10px); transform: none; }
-.fair:has(.fair-choose) { --high: max(370px, 100svh - 150px); --booth: min(var(--room-wide) * 0.74, var(--high) * 0.43); }
-/* Donde el alto no sobra, lo que lleva escrito vuelve al elegir: en la bolsa ya se ve */
-@media (max-height: 720px) { .fair:has(.fair-choose) .fair-things { display: none; } }
+.fair:has(.fair-choose) { --high: max(370px, 100svh - 150px - var(--less, 0px)); --tall: min(236px, var(--high) * 0.4); --booth: min(var(--room-wide) * 0.74, var(--high) * 0.43); }
+/* La hoja que asoma al pie le saca 26 px */
+.pay:has(+ .scene-more) { --less: 26px; }
 
 /* ---------- La moneda ---------- */
 
@@ -74,15 +77,17 @@
   .fair {
     --room-wide: 100vw; --high: 100svh; --booth: min(600px, 44vw, 68svh); --booth-x: calc(100vw - var(--edge) - var(--booth)); --booth-y: calc(47svh - var(--booth) * 0.5);
     --tall: min(400px, 46svh); --payer-x: calc(var(--booth-x) - var(--person) * 0.86); --payer-y: calc(91svh - var(--tall));
-    --ground: 2600px; --ground-top: 40svh; margin: 0;
+    /* El aro pasa siempre por arriba de lo escrito: de día son los dos oscuros */
+    --ground: 4200px; --ground-top: calc(100svh - 640px); margin: 0;
   }
+  .fair-things { --lines: 4; }
   .fair:has(.fair-choose) { --high: 100svh; --tall: min(300px, 36svh); --booth: min(440px, 34vw, 46svh); --booth-y: 84px; }
   .fair-who, .fair:has(.fair-choose) .fair-who { left: var(--edge); right: auto; top: calc(100svh - 236px); width: min(400px, 30vw); transform: translateY(-100%); gap: 10px; }
   .fair-who .big-name { --name-scale: 1.55; }
   .fair-who > span { font-size: 1.25rem; }
   .fair-title, .closed-booth .fair-title { font-size: clamp(2.8rem, 4.6vw, 4.4rem); }
   .fair-line { font-size: 1.25rem; }
-  .fair-choose { left: calc(var(--edge) + min(400px, 30vw)); right: var(--edge); top: auto; bottom: 28px; justify-content: safe flex-end; gap: 28px; }
+  .fair-choose { left: calc(var(--edge) + min(400px, 30vw)); right: var(--edge); top: auto; bottom: calc(28px + var(--less, 0px)); justify-content: safe flex-end; gap: 28px; }
   .fair-choose .person { --person: calc(var(--tall) * 0.682); }
-  .pay .scene-action { position: absolute; left: var(--edge); bottom: 40px; width: min(380px, 30vw); margin: 0; padding: 0; }
+  .pay .scene-action { position: absolute; left: var(--edge); bottom: calc(40px + var(--less, 0px)); width: min(380px, 30vw); margin: 0; padding: 0; }
 }

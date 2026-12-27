@@ -12,16 +12,15 @@ import { formatDate } from "@/i18n/index.ts";
 import type { PhonePass } from "@/lib/cobros/este-celular.ts";
 import type { Receipt } from "@/server/cobros/pagar.ts";
 import type { WorldLook } from "@/world/types.ts";
+import { BillLines } from "./BillLines.tsx";
 import { Bag } from "./booth/Bag.tsx";
 import { Booth } from "./booth/Booth.tsx";
 import { Jar } from "./booth/Jar.tsx";
 import { packedOf } from "./booth/packed.ts";
 import { PaidSign } from "./booth/PaidSign.tsx";
-import { Good } from "./goods/Good.tsx";
-import { thingOf } from "./goods/things.ts";
 import { Price } from "./Price.tsx";
 import "./comprobante.css";
-import { lineText, price } from "./words.ts";
+import { price } from "./words.ts";
 
 interface Props {
   recibo: Receipt;
@@ -115,26 +114,9 @@ export function Comprobante({ recibo, recien, quien, look }: Props) {
       </Scene>
       <SceneMore className="receipt-more">
         <h2 data-dato>{t("cobros.comprobante.de", { stand: stand.name, evento: event.name })}</h2>
-        <ul className="receipt-lines">
-          {items.map((item, i) => (
-            <li key={i}>
-              <GoodAlone item={item} look={look} />
-              <strong data-dato>{lineText(t, item)}</strong>
-              <b data-dato>{price(lang, item.cents * item.qty)}</b>
-            </li>
-          ))}
-        </ul>
+        <BillLines items={items} look={look} />
         {balance !== null && <p>{t("cobros.comprobante.queda", { monto: price(lang, balance) })}</p>}
       </SceneMore>
     </>
   );
 }
-
-/** Una cosa fuera del stand, con sus colores de día. */
-const GoodAlone = ({ item, look }: { item: Receipt["items"][number]; look: WorldLook }) => (
-  <span data-light="day">
-    <span className="flat" data-world={look.theme} data-accent={look.accent}>
-      <Good thing={thingOf(item.name)} paint={item.tone ?? 1} />
-    </span>
-  </span>
-);
