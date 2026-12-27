@@ -7,26 +7,6 @@ export interface Point {
   y: number;
 }
 
-/** El ancho del tablero, en las medidas de su dibujo. El alto sale de cuántas filas hagan falta (Track.height). */
-export const BOARD_WIDTH = 400;
-/** Con más de cuatro por fila, en un celular los nombres se encimarían. */
-const MOST_IN_A_ROW = 4;
-
-/** Del borde de arriba al piso de la primera fila: lo que mide el lugar más alto, el faro. */
-const FIRST_ROW = 80;
-const ROW_GAP = 116;
-/** Debajo de la última fila va el nombre de cada lugar. */
-const LAST_ROW_ROOM = 50;
-
-/** Dónde empieza el sendero: afuera del dibujo, porque se llega de la calle. */
-const START = -20;
-/** Hasta dónde sigue después de la última parada, y desde dónde se llega a la primera. */
-const LAST_STEPS = 34;
-/** El mástil va corrido del medio de su lugar: la tela cae hacia la derecha. */
-const FLAG_SHIFT = 30;
-/** La vuelta: la última columna se corre para dejarle lugar, y hasta dónde llega. */
-const TURN = { lastColumn: 322, edge: 382, radius: 26 };
-
 export interface Track {
   height: number;
   stops: Point[];
@@ -35,9 +15,26 @@ export interface Track {
   length: number;
   /** El sendero entero, para el `d` de un path. */
   line: string;
-  /** Dónde va plantada la bandera del evento: al final, si la última fila quedó con un lugar libre. */
+  /** Dónde va plantada la bandera del evento: al final, si a la segunda fila le sobró un lugar. */
   flag: Point | null;
 }
+
+/** El ancho del tablero, en las medidas de su dibujo. El alto sale de cuántas filas hagan falta. */
+export const BOARD_WIDTH = 400;
+/** Con más de cuatro por fila, en un celular los nombres se encimarían. */
+const MOST_IN_A_ROW = 4;
+
+/** El piso de cada fila. Sobre la primera entra el lugar más alto, el faro, y debajo de cada una, los nombres. */
+const FIRST_ROW = 80;
+const SECOND_ROW = 196;
+const ROOM_FOR_NAMES = 50;
+
+/** Dónde empieza el sendero: afuera del dibujo, porque se llega de la calle. */
+const START = -20;
+/** Cuánto camino hay antes de la primera parada y después de la última. */
+const LAST_STEPS = 34;
+/** El mástil va corrido del medio de su lugar: la tela cae hacia la derecha. */
+const FLAG_SHIFT = 30;
 
 export function trackFor(count: number): Track {
   return count <= MOST_IN_A_ROW ? oneRow(count) : twoRows(count);
@@ -48,7 +45,7 @@ function oneRow(count: number): Track {
   const stops = Array.from({ length: count }, (_, i) => ({ x: pitch * (i + 0.5), y: FIRST_ROW }));
   const end = stops.at(-1)!.x + LAST_STEPS;
   return {
-    height: FIRST_ROW + LAST_ROW_ROOM,
+    height: FIRST_ROW + ROOM_FOR_NAMES,
     stops,
     reach: stops.map(({ x }) => x - START),
     length: end - START,
@@ -57,46 +54,49 @@ function oneRow(count: number): Track {
   };
 }
 
+/** La vuelta de una fila a la otra. La última columna se corre para dejarle lugar. */
+const TURN = { lastColumn: 322, edge: 382, radius: 26 };
+/** Desde donde empieza a doblar, y cuánto se anda hasta volver a ese mismo lugar, ya en la fila de abajo. */
+const TURN_FROM = TURN.edge - TURN.radius;
+const TURN_LENGTH = Math.PI * TURN.radius + (SECOND_ROW - FIRST_ROW - 2 * TURN.radius);
+
 function twoRows(count: number): Track {
   const columns = Math.ceil(count / 2);
-  const { lastColumn, edge, radius } = TURN;
-  const secondRow = FIRST_ROW + ROW_GAP;
   // La primera columna guarda del borde lo mismo que la mitad de lo que hay entre una y otra.
-  const pitch = lastColumn / (columns - 0.5);
-  const columnX = (column: number) => lastColumn - pitch * (columns - 1 - column);
+  const pitch = TURN.lastColumn / (columns - 0.5);
+  const columnX = (column: number) => pitch * (column + 0.5);
+  const stops = Array.from({ length: count }, (_, i) =>
+    i < columns ? { x: columnX(i), y: FIRST_ROW } : { x: columnX(2 * columns - 1 - i), y: SECOND_ROW },
+  );
+  const reachOf = ({ x, y }: Point) => (y === FIRST_ROW ? x - START : TURN_FROM - START + TURN_LENGTH + (TURN_FROM - x));
 
-  const quarterTurn = (Math.PI / 2) * radius;
-  const toTurn = edge - radius - START;
-  const turn = 2 * quarterTurn + (ROW_GAP - 2 * radius);
-
-  const stops: Point[] = [];
-  const reach: number[] = [];
-  for (let i = 0; i < count; i++) {
-    const isBack = i >= columns;
-    const x = columnX(isBack ? 2 * columns - 1 - i : i);
-    stops.push({ x, y: isBack ? secondRow : FIRST_ROW });
-    reach.push(isBack ? toTurn + turn + (edge - radius - x) : x - START);
-  }
-  const hasRoom = count < 2 * columns;
-  const end = hasRoom ? columnX(0) - FLAG_SHIFT : stops.at(-1)!.x - LAST_STEPS;
-  const corner = `A${radius} ${radius} 0 0 1`;
+  const hasSpare = count < 2 * columns;
+  const end = { x: hasSpare ? columnX(0) - FLAG_SHIFT : stops.at(-1)!.x - LAST_STEPS, y: SECOND_ROW };
+  const bend = `A${TURN.radius} ${TURN.radius} 0 0 1`;
   return {
-    height: secondRow + LAST_ROW_ROOM,
+    height: SECOND_ROW + ROOM_FOR_NAMES,
     stops,
-    reach,
-    length: reach.at(-1)! + stops.at(-1)!.x - end,
-    line: `M${START} ${FIRST_ROW}H${edge - radius}${corner} ${edge} ${FIRST_ROW + radius}V${secondRow - radius}${corner} ${edge - radius} ${secondRow}H${end}`,
-    flag: hasRoom ? { x: end, y: secondRow } : null,
+    reach: stops.map(reachOf),
+    length: reachOf(end),
+    line: [
+      `M${START} ${FIRST_ROW}H${TURN_FROM}`,
+      `${bend} ${TURN.edge} ${FIRST_ROW + TURN.radius}V${SECOND_ROW - TURN.radius}`,
+      `${bend} ${TURN_FROM} ${SECOND_ROW}H${end.x}`,
+    ].join(""),
+    flag: hasSpare ? end : null,
   };
 }
 
-/** Dónde está quien ya visitó las primeras `walked` paradas: a mitad de camino de la que sigue o, sin ninguna más, al final. */
+/** Dónde está quien ya visitó las primeras `walked` paradas, y cuánto anduvo: va a mitad de camino de la que sigue. */
 export function standingAfter({ stops, reach }: Track, walked: number): Point & { reach: number } {
-  const from = stops[walked - 1];
-  const to = stops[walked];
-  if (!from) return { x: stops[0]!.x - LAST_STEPS, y: stops[0]!.y, reach: reach[0]! - LAST_STEPS };
-  if (!to) return { x: from.x + (from.y > FIRST_ROW ? -LAST_STEPS : LAST_STEPS), y: from.y, reach: reach[walked - 1]! + LAST_STEPS };
-  const middle = { y: (from.y + to.y) / 2, reach: (reach[walked - 1]! + reach[walked]!) / 2 };
-  // De una fila a la otra se va por el borde.
-  return { x: from.y === to.y ? (from.x + to.x) / 2 : TURN.edge, ...middle };
+  const [from, to] = [stops[walked - 1], stops[walked]];
+  if (!from) return { x: stops[0]!.x - LAST_STEPS, y: FIRST_ROW, reach: reach[0]! - LAST_STEPS };
+  const isBack = from.y === SECOND_ROW;
+  if (!to) return { x: from.x + (isBack ? -LAST_STEPS : LAST_STEPS), y: from.y, reach: reach[walked - 1]! + LAST_STEPS };
+  return {
+    // De una fila a la otra se va por el borde.
+    x: from.y === to.y ? (from.x + to.x) / 2 : TURN.edge,
+    y: (from.y + to.y) / 2,
+    reach: (reach[walked - 1]! + reach[walked]!) / 2,
+  };
 }

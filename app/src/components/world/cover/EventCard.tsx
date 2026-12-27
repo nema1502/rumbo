@@ -5,8 +5,8 @@ import { Chip } from "@/components/ui.tsx";
 import type { T } from "@/i18n/index.ts";
 import { Icon } from "@/world/icons.tsx";
 import { FlatMap } from "@/world/FlatMap.tsx";
-import type { EventIsland } from "./EventCover.tsx";
 import "./cover.css";
+import type { EventIsland } from "./event-island.ts";
 
 interface EventCardProps {
   t: T;

@@ -1,25 +1,32 @@
-// El camino de una credencial: qué lugares le tocan, en qué orden van y cuál la espera. Y el sendero: cada parada en su
-// sitio del tablero, sin encimarse, y lo pintado hasta donde llegó la persona.
+// El camino de una credencial: qué lugares le tocan, en qué orden van, cuál la espera y qué se dice de cada uno. Y el
+// sendero: cada parada en su sitio del tablero, sin encimarse, y lo pintado hasta donde llegó la persona.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { STOP_IDS, pathOf, pathProgress, voteOf } = await import("../src/components/world/path/stops.ts");
+const { mundoCamino } = await import("../src/i18n/mundo-camino.ts");
+const { voteOf } = await import("../src/components/world/path/from-cards.ts");
+const { STOP_IDS, pathOf, pathProgress } = await import("../src/components/world/path/stops.ts");
+const { tellingOf } = await import("../src/components/world/path/telling.ts");
 const { BOARD_WIDTH, standingAfter, trackFor } = await import("../src/components/world/path/track.ts");
 
-const benefit = (place, more = {}) => ({ id: `${place}-1`, name: place, kind: "other", station: null, state: "pendiente", redeemed: false, inDraw: false, place, ...more });
+const benefit = (place, more = {}) => ({
+  id: `${place}-1`, name: String(place), kind: "other", station: null, state: "pendiente", redeemed: false, inDraw: false, place, ...more,
+});
 const used = (place, more = {}) => benefit(place, { redeemed: true, state: "canjeado", ...more });
 const RAFFLE = benefit("raffle", { kind: "prize", state: "sorteo", inDraw: true });
 
+const day = (more = {}) => ({ checkedIn: false, isCounted: false, benefits: [], booths: null, team: null, vote: null, isOver: false, ...more });
+const inside = (more = {}) => day({ checkedIn: true, ...more });
+const vote = (progress) => ({ vote: { progress, ballotId: "b" } });
+
 /** Una hackatón con todo, para quien ya entró. */
-const FULL = {
-  checkedIn: true,
+const FULL = inside({
   benefits: [benefit("food"), benefit("coffee"), benefit("shirts"), RAFFLE],
   booths: { visited: 0, goal: 3 },
   team: { name: null },
   vote: { progress: "waiting" },
-};
-const vote = (progress) => ({ vote: { progress } });
-const day = (more = {}) => ({ checkedIn: false, benefits: [], booths: null, team: null, vote: null, ...more });
+});
+
 const ids = (path) => path.stops.map(({ id }) => id);
 const stateOf = (path, id) => path.stops.find((stop) => stop.id === id)?.state;
 
@@ -65,10 +72,10 @@ test("lo que ya usó pasa adelante: el sendero pintado no tiene huecos", () => {
 
 test("con varias comidas, la parada se pinta con la primera y no se queda esperando la del segundo día", () => {
   const meals = [used("food", { id: "lunch-1" }), benefit("food", { id: "lunch-2" })];
-  const path = pathOf({ ...FULL, benefits: [...meals, benefit("coffee")] });
+  const path = pathOf(inside({ benefits: [...meals, benefit("coffee")] }));
   assert.equal(stateOf(path, "food"), "started");
   assert.equal(path.next, "coffee");
-  const rest = pathOf(day({ checkedIn: true, benefits: [...meals, used("coffee")] }));
+  const rest = pathOf(inside({ benefits: [...meals, used("coffee")] }));
   assert.equal(rest.next, "food", "cuando no queda nada nuevo, vuelve a lo que le falta");
 });
 
@@ -82,40 +89,72 @@ test("nadie vota sin haber entrado, y una votación que cerró no deja nada pend
   const outside = pathOf({ ...FULL, checkedIn: false, ...vote("open") });
   assert.equal(stateOf(outside, "vote"), "idle");
   assert.equal(outside.next, "gate");
-  const closed = pathOf(day({ checkedIn: true, ...vote("closed") }));
+  const closed = pathOf(inside(vote("closed")));
   assert.equal(closed.next, null);
   assert.deepEqual(pathProgress(closed), { visited: 1, total: 1 });
-  assert.equal(stateOf(pathOf(day({ checkedIn: true, ...vote("voted") })), "vote"), "done");
+  assert.equal(stateOf(pathOf(inside(vote("voted"))), "vote"), "done");
 });
 
 test("de las votaciones del evento cuenta la que todavía puede votar", () => {
   const ballots = [{ id: "a", status: "closed" }, { id: "b", status: "open" }, { id: "c", status: "open" }];
-  const none = () => false;
-  const only = (...some) => (id) => some.includes(id);
-  assert.deepEqual(voteOf(ballots, none, none), { progress: "open", ballotId: "b" });
-  assert.deepEqual(voteOf(ballots, only("b"), none), { progress: "open", ballotId: "c" });
-  assert.deepEqual(voteOf(ballots, only("b", "c"), only("b", "c")), { progress: "voted" });
-  assert.deepEqual(voteOf(ballots, only("b"), only("b", "c")), { progress: "elsewhere" }, "en la otra se anotó desde otro celular");
-  assert.deepEqual(voteOf(ballots.slice(0, 1), none, none), { progress: "closed" });
-  assert.equal(voteOf([], none, none), undefined, "si no hay ninguna, el camino se queda con lo que ya sabía");
+  const known = (voted = [], settled = voted) => ({ hasVoted: (id) => voted.includes(id), isSettled: (id) => settled.includes(id) });
+  assert.deepEqual(voteOf(ballots, known()), { progress: "open", ballotId: "b" });
+  assert.deepEqual(voteOf(ballots, known(["b"])), { progress: "open", ballotId: "c" });
+  assert.deepEqual(voteOf(ballots, known(["b", "c"])), { progress: "voted" });
+  assert.deepEqual(voteOf(ballots, known(["b"], ["b", "c"])), { progress: "elsewhere" }, "en la otra se anotó desde otro celular");
+  assert.deepEqual(voteOf(ballots.slice(0, 1), known()), { progress: "closed" });
+  assert.equal(voteOf([], known()), undefined, "si no hay ninguna, el camino se queda con lo que ya sabía");
 });
 
 test("estar en el sorteo no es una tarea: no se cuenta hasta que sale un premio", () => {
-  const inDraw = pathOf(day({ checkedIn: true, benefits: [RAFFLE] }));
+  const inDraw = pathOf(inside({ benefits: [RAFFLE] }));
   assert.equal(stateOf(inDraw, "raffle"), "joined");
   assert.deepEqual(pathProgress(inDraw), { visited: 1, total: 1 });
-  const delivered = pathOf(day({ checkedIn: true, benefits: [used("raffle", { kind: "prize", state: "entregado" })] }));
+  const delivered = pathOf(inside({ benefits: [used("raffle", { kind: "prize", state: "entregado" })] }));
   assert.equal(stateOf(delivered, "raffle"), "done");
   assert.deepEqual(pathProgress(delivered), { visited: 2, total: 2 });
 });
 
 test("los stands se completan con la meta, y el premio de la ruta también se busca ahí", () => {
-  const booths = (visited, benefits = []) => pathOf(day({ checkedIn: true, booths: { visited, goal: 3 }, benefits })).stops.find(({ id }) => id === "booths");
-  assert.equal(booths(0).state, "ready");
-  assert.equal(booths(1).state, "started");
-  assert.equal(booths(5).state, "done", "los sellos de más no pasan de la meta");
-  assert.equal(booths(3, [benefit("booths", { kind: "prize", state: "ganado" })]).state, "started");
-  assert.equal(booths(3, [used("booths", { kind: "prize", state: "entregado" })]).state, "done");
+  const booths = (visited, benefits = []) => stateOf(pathOf(inside({ booths: { visited, goal: 3 }, benefits })), "booths");
+  assert.equal(booths(0), "ready");
+  assert.equal(booths(1), "started");
+  assert.equal(booths(5), "done", "los sellos de más no pasan de la meta");
+  assert.equal(booths(3, [benefit("booths", { kind: "prize", state: "ganado" })]), "started");
+  assert.equal(booths(3, [used("booths", { kind: "prize", state: "entregado" })]), "done");
+});
+
+test("cuando el evento ya pasó, el camino queda de recuerdo: nada la espera", () => {
+  const path = pathOf({ ...FULL, benefits: [used("food"), benefit("coffee"), RAFFLE], isOver: true });
+  assert.equal(path.next, null);
+  assert.deepEqual([stateOf(path, "food"), stateOf(path, "coffee"), stateOf(path, "raffle")], ["done", "idle", "idle"]);
+});
+
+// ---------- Qué se dice ----------
+
+test("todo lo que se puede decir de una parada está escrito en los dos idiomas", () => {
+  const won = benefit("raffle", { kind: "prize", state: "ganado" });
+  const days = [
+    ...["waiting", "open", "voted", "elsewhere", "closed"].map((progress) => ({ ...FULL, ...vote(progress) })),
+    { ...FULL, isCounted: true, team: { name: "Los Andes" }, benefits: [used("food"), used("coffee"), used("shirts"), won] },
+  ].flatMap((some) => [some, { ...some, checkedIn: false }, { ...some, isOver: true }]);
+  const keys = new Set();
+  for (const some of days) {
+    const { stops, next } = pathOf(some);
+    for (const stop of stops) {
+      const { status, text, link } = tellingOf(stop, some, stop.id === next);
+      for (const phrase of [status, text, link]) if (phrase) keys.add(phrase.key);
+    }
+  }
+  assert.ok(keys.size > 20, `${keys.size}`);
+  for (const lang of ["es", "en"]) for (const key of keys) assert.ok(mundoCamino[lang][key], `${lang} ${key}`);
+});
+
+test("desde el camino se llega a la votación abierta, y solo si ya puede votar", () => {
+  const linkTo = (some) => tellingOf(pathOf(some).stops.find(({ id }) => id === "vote"), some, true).link?.href;
+  assert.equal(linkTo({ ...FULL, ...vote("open") }), "#voto-b");
+  assert.equal(linkTo({ ...FULL, checkedIn: false, ...vote("open") }), undefined);
+  assert.equal(linkTo({ ...FULL, ...vote("voted") }), undefined);
 });
 
 // ---------- El sendero ----------
@@ -147,15 +186,15 @@ test("lo pintado crece con cada parada y nunca pasa del final", () => {
   }
 });
 
-/** Lo que mide un sendero, punto por punto, con las rectas y las curvas de su `d`. */
+/** Lo que mide un sendero, tramo por tramo, con las rectas y las curvas de su `d`. */
 function measure(line) {
   let [x, y, total] = [0, 0, 0];
   for (const [, command, args] of line.matchAll(/([MHVA])([^MHVA]*)/g)) {
-    const numbers = args.trim().split(/[\s,]+/).map(Number);
-    if (command === "M") [x, y] = numbers;
-    if (command === "H") (total += Math.abs(numbers[0] - x)), (x = numbers[0]);
-    if (command === "V") (total += Math.abs(numbers[0] - y)), (y = numbers[0]);
-    if (command === "A") (total += (Math.PI / 2) * numbers[0]), ([x, y] = numbers.slice(-2));
+    const numbers = args.trim().split(/\s+/).map(Number);
+    const [toX, toY] = { M: numbers, H: [numbers[0], y], V: [x, numbers[0]], A: numbers.slice(-2) }[command];
+    if (command === "A") total += (Math.PI / 2) * numbers[0];
+    else if (command !== "M") total += Math.abs(toX - x) + Math.abs(toY - y);
+    [x, y] = [toX, toY];
   }
   return total;
 }

@@ -99,16 +99,16 @@ test("la imagen de compartir lleva el logo adentro; si no lo puede dibujar, la b
 // ---------- El camino de la credencial ----------
 
 test("cada canje sabe en qué lugar de la isla se busca", () => {
-  const fromKit = { template: "hackaton", teamSignup: true };
-  const byHand = { template: null, teamSignup: false };
+  const withTeams = { teamSignup: true };
+  const byHand = { teamSignup: false };
   const place = (event, benefit) => benefitPlace({ id: "x", kind: "other", templateKey: null, source: "ticket", ...benefit }, event, "route-prize");
-  assert.equal(place(fromKit, { templateKey: "breakfast-2" }), "food");
-  assert.equal(place(fromKit, { templateKey: "sponsorCoffee" }), "coffee");
-  assert.equal(place(fromKit, { templateKey: "staffMerch", kind: "merch" }), "shirts");
-  assert.equal(place(fromKit, { templateKey: "prize", kind: "prize", source: "raffle" }), "raffle");
-  assert.equal(place(fromKit, { kind: "prize", source: "manual" }), "teams", "el premio que se sumó para los equipos");
-  assert.equal(place(fromKit, { id: "route-prize", kind: "prize", source: "manual" }), "booths");
-  assert.equal(place(fromKit, { kind: "other" }), null, "un canje suelto no es de ningún lugar");
+  assert.equal(place(withTeams, { templateKey: "breakfast-2" }), "food");
+  assert.equal(place(withTeams, { templateKey: "sponsorCoffee" }), "coffee");
+  assert.equal(place(withTeams, { templateKey: "staffMerch", kind: "merch" }), "shirts");
+  assert.equal(place(withTeams, { templateKey: "prize", kind: "prize", source: "raffle" }), "raffle");
+  assert.equal(place(withTeams, { kind: "prize", source: "manual" }), "teams", "el premio que se sumó para los equipos");
+  assert.equal(place(withTeams, { id: "route-prize", kind: "prize", source: "manual" }), "booths");
+  assert.equal(place(withTeams, { kind: "other" }), null, "un canje suelto no es de ningún lugar");
   assert.equal(place(byHand, { kind: "lunch" }), "food");
   assert.equal(place(byHand, { kind: "merch" }), "shirts");
   assert.equal(place(byHand, { kind: "prize", source: "raffle" }), "raffle");
@@ -118,7 +118,8 @@ test("cada canje sabe en qué lugar de la isla se busca", () => {
 async function credentialOf(event, pass) {
   const view = await loadCredentialUnchecked(pass.id, { chain: false });
   const path = await passPath(event, await getPassRoute(pass.id), await passTeamState(repo, event, pass));
-  return { view, path, stops: pathOf({ checkedIn: view.checkedIn, benefits: view.benefits, ...path }).stops.map(({ id, state }) => `${id} ${state}`) };
+  const { stops } = pathOf({ checkedIn: view.checkedIn, isCounted: false, benefits: view.benefits, ...path });
+  return { path, stops: stops.map(({ id, state }) => `${id} ${state}`) };
 }
 
 test("el camino de una hackatón sale entero de lo que la credencial ya trae", async () => {
@@ -135,12 +136,12 @@ test("el camino de una hackatón sale entero de lo que la credencial ya trae", a
   await createStand(event, { name: "Acme" });
   await setRouteGoal(event, { target: 1 });
   const { path, stops } = await credentialOf(event, (await repo.getPass(pass.id)));
-  assert.deepEqual(path, { look: LOOK, booths: { visited: 0, goal: 1 }, team: { name: "Los Andes" }, vote: { progress: "waiting" } });
+  assert.deepEqual(path, { look: LOOK, booths: { visited: 0, goal: 1 }, team: { name: "Los Andes" }, vote: { progress: "waiting" }, isOver: false });
   assert.deepEqual(stops, ["gate done", "food started", "teams done", "coffee ready", "booths ready", "vote idle", "raffle joined"]);
 });
 
-test("cuando el evento ya terminó, el camino no espera una votación que no se abrió", async () => {
+test("cuando el evento ya pasó, el camino no espera una votación que no se abrió", async () => {
   const event = await plantilla("meetup", "2026-01-15T19:00");
   await saveWorld(event.id, { look: LOOK, booths: null, topic: "topic", perPerson: null }, "keep");
-  assert.equal((await passPath(event, null, null)).vote, null);
+  assert.deepEqual(await passPath(event, null, null), { look: LOOK, booths: null, team: null, vote: null, isOver: true });
 });

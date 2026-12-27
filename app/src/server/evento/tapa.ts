@@ -1,6 +1,6 @@
 // Lo que hace falta para la tapa de un evento: su isla y cuánta gente hay en ella. Es un adorno al lado de los datos del
 // evento: si algo no se puede leer, queda anotado y la página sale igual, sin la tapa.
-import type { EventCoverData, EventIsland } from "../../components/world/cover/EventCover.tsx";
+import type { EventCoverData, EventIsland } from "../../components/world/cover/event-island.ts";
 import { getDb, marks } from "../base/index.ts";
 import { describeForLog } from "../log.ts";
 import type { EventRecord } from "../repo.ts";

@@ -51,7 +51,15 @@ export default async function EventsPage() {
               const { date, time } = formatEventWhen(lang, event);
               return (
                 <li key={event.id}>
-                  <EventCard t={t} href={`/e/${event.slug}`} name={event.name} when={`${date}, ${time}`} where={formatEventWhere(event)} isFree={free.has(event.id)} island={islands.get(event.id)} />
+                  <EventCard
+                    t={t}
+                    href={`/e/${event.slug}`}
+                    name={event.name}
+                    when={`${date}, ${time}`}
+                    where={formatEventWhere(event)}
+                    isFree={free.has(event.id)}
+                    island={islands.get(event.id)}
+                  />
                 </li>
               );
             })}

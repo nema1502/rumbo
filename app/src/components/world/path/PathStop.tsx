@@ -17,13 +17,15 @@ interface PathStopProps {
   isSelected: boolean;
   /** Se acaba de pintar, con la credencial abierta. */
   isFresh: boolean;
+  /** El auspicio pagó por esta visita: la puerta lleva su moneda. */
+  hasCoin: boolean;
   name: string;
   /** Cómo está, con palabras: a la vista lo dicen el color y el tilde. */
   status: string;
   onSelect(): void;
 }
 
-export function PathStop({ c, emblem, stop, at, isNext, isSelected, isFresh, name, status, onSelect }: PathStopProps) {
+export function PathStop({ c, emblem, stop, at, isNext, isSelected, isFresh, hasCoin, name, status, onSelect }: PathStopProps) {
   const Building = BUILDINGS[stop.id];
   const { state, used, total } = stop;
   return (
@@ -43,6 +45,7 @@ export function PathStop({ c, emblem, stop, at, isNext, isSelected, isFresh, nam
             {state === "done" ? <Icon name="check" /> : `${used}/${total}`}
           </span>
         )}
+        {hasCoin && <span className="path-coin" aria-hidden="true" />}
       </button>
     </li>
   );

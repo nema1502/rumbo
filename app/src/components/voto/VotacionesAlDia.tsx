@@ -5,7 +5,8 @@
 // anotó en una y el servidor deja de nombrarla, sigue ahí: que desaparezca sería perder el voto sin enterarse.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTellPath } from "@/components/world/path/card-news.ts";
-import { voteOf, type VoteNow } from "@/components/world/path/stops.ts";
+import { voteOf } from "@/components/world/path/from-cards.ts";
+import type { VoteNow } from "@/components/world/path/stops.ts";
 import { useT } from "@/i18n/client.tsx";
 import { readLocalVote, waitingBallots } from "@/lib/voto/secretos.ts";
 import { TarjetaVotacion } from "./TarjetaVotacion.tsx";
@@ -63,7 +64,7 @@ export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarK
     setAnotadas((antes) => [...antes, ...sinVotar(passId).filter((a) => !antes.some((b) => b.id === a.id))]);
     const falta = estado.checkedIn ? estado.ballots.find((b) => b.status === "open" && !resueltas.includes(b.id) && !yaVoto(b.id, passId)) : undefined;
     setPendiente(falta?.id ?? null);
-    setParaElCamino(voteOf(estado.ballots, (id) => yaVoto(id, passId), (id) => resueltas.includes(id)));
+    setParaElCamino(voteOf(estado.ballots, { hasVoted: (id) => yaVoto(id, passId), isSettled: (id) => resueltas.includes(id) }));
   }, [estado, resueltas, passId]);
   useTellPath("vote", paraElCamino);
 

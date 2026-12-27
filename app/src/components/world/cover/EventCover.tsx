@@ -6,40 +6,31 @@ import type { Lang } from "@/i18n/types.ts";
 import { joinList } from "@/server/evento/fecha.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import { placeKey } from "@/world/places.ts";
-import type { OptionalPlaceId, WorldLook } from "@/world/types.ts";
 import "./cover.css";
-
-export interface EventIsland {
-  look: WorldLook;
-  places: readonly OptionalPlaceId[];
-}
-
-export interface EventCoverData extends EventIsland {
-  registered: number;
-  entered: number;
-}
+import { waitingOf, type EventCoverData } from "./event-island.ts";
 
 interface EventCoverProps {
   t: T;
   lang: Lang;
-  /** Si no se pudo leer (server/evento/tapa.ts), queda solo lo que iba escrito encima. */
+  /** Si no se pudo leer, queda solo lo que iba escrito encima. */
   cover: EventCoverData | undefined;
+  /** Lo que va escrito encima, como que la inscripción es gratis. */
   children?: ReactNode;
 }
 
 export function EventCover({ t, lang, cover, children }: EventCoverProps) {
   if (!cover) return children;
-  const { look, places, registered, entered } = cover;
+  const { look, places, entered } = cover;
   return (
-    <div className="event-cover" data-world={look.theme}>
-      <FlatMap cover look={look} places={places} inside={entered} waiting={Math.max(0, registered - entered)} label={describe(t, lang, places, registered)} />
+    <div className="event-cover">
+      <FlatMap cover look={look} places={places} inside={entered} waiting={waitingOf(cover)} label={describe(t, lang, cover)} />
       {children}
     </div>
   );
 }
 
 /** Lo mismo que se ve, para quien no lo ve: "La isla del evento: puerta, comida y café. Ya se inscribieron 23 personas." */
-function describe(t: T, lang: Lang, places: readonly OptionalPlaceId[], registered: number): string {
+function describe(t: T, lang: Lang, { places, registered }: EventCoverData): string {
   const names = (["gate", ...places] as const).map((id) => t(placeKey(id, "corto")).toLowerCase());
   const island = t("mundo.camino.tapa.isla", { lugares: joinList(lang, names) });
   if (registered === 0) return island;

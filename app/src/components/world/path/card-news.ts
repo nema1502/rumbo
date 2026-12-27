@@ -3,9 +3,9 @@
 // equipo y la votación. Cada tarjeta se pone al día sola; si además se lo cuenta al camino, él se pinta en el momento y
 // nadie le pregunta dos veces lo mismo al servidor.
 import { useEffect, useSyncExternalStore } from "react";
-import type { PassDay } from "./stops.ts";
+import type { PassPathData } from "./stops.ts";
 
-export type CardNews = Partial<Pick<PassDay, "booths" | "team" | "vote">>;
+export type CardNews = Partial<Pick<PassPathData, "booths" | "team" | "vote">>;
 
 const NOTHING: CardNews = {};
 let news = NOTHING;

@@ -1,7 +1,7 @@
 "use client";
 // El camino de quien asiste, debajo de su QR: los lugares del evento que le tocan, unidos por un sendero que se pinta a
 // medida que pasa por cada uno. No le pide nada al servidor: usa lo que la credencial y sus tarjetas ya traen.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useEstadoCredencial } from "@/components/evento/CredencialAlDia.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { paintFor } from "@/world/flat/palette.ts";
@@ -9,65 +9,53 @@ import { placeKey } from "@/world/places.ts";
 import "@/world/world.css";
 import { useCardNews } from "./card-news.ts";
 import "./path.css";
-import { PathDetail, stopStatus } from "./PathDetail.tsx";
+import { PathDetail } from "./PathDetail.tsx";
 import { PathGround } from "./PathGround.tsx";
 import { PathStop } from "./PathStop.tsx";
-import { STOP_IDS, pathOf, pathProgress, type PassPathData, type Path, type StopId } from "./stops.ts";
+import { STOP_IDS, pathOf, pathProgress, type PassDay, type PassPathData, type Stop, type StopId } from "./stops.ts";
+import { tellingOf } from "./telling.ts";
 import { BOARD_WIDTH, trackFor } from "./track.ts";
+import { useFreshStops } from "./useFreshStops.ts";
 
-/** Al abrir, las tarjetas terminan de decir lo suyo: ese primer rato es ponerse al día, no algo que acaba de pasar. */
-const SETTLING_MS = 1500;
-/** Cuánto dura el festejo de una parada recién pintada. */
-const FRESH_MS = 1400;
-
-/** Las paradas que se acaban de pintar con la credencial abierta. Lo que ya estaba hecho al abrirla no se festeja. */
-function useFreshStops({ stops }: Path): { isAwake: boolean; fresh: readonly StopId[] } {
-  const [isAwake, setAwake] = useState(false);
-  const [fresh, setFresh] = useState<readonly StopId[]>([]);
-  const before = useRef<Map<StopId, number> | null>(null);
-  useEffect(() => {
-    const timer = setTimeout(() => setAwake(true), SETTLING_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  const used = stops.map((stop) => `${stop.id}:${stop.used}`).join(" ");
-  useEffect(() => {
-    const now = new Map(used.split(" ").map((entry): [StopId, number] => [entry.split(":")[0] as StopId, Number(entry.split(":")[1])]));
-    const last = before.current;
-    before.current = now;
-    if (!last || !isAwake) return;
-    const grown = [...now].filter(([id, count]) => count > (last.get(id) ?? 0)).map(([id]) => id);
-    if (grown.length === 0) return;
-    setFresh(grown);
-    const timer = setTimeout(() => setFresh([]), FRESH_MS);
-    return () => clearTimeout(timer);
-  }, [used, isAwake]);
-  return { isAwake, fresh };
+/** Lo que dice la credencial de su día, con lo último que contó cada tarjeta. */
+function usePassDay({ booths, team, vote, isOver }: PassPathData): PassDay {
+  const { checkedIn, benefits, visit } = useEstadoCredencial();
+  const news = useCardNews();
+  return useMemo(
+    () => ({ checkedIn, isCounted: Boolean(visit), benefits, booths, team, vote, isOver, ...news }),
+    [checkedIn, visit, benefits, booths, team, vote, isOver, news],
+  );
 }
 
-export function PassPath({ look, booths, team, vote }: PassPathData) {
+export function PassPath(data: PassPathData) {
   const t = useT();
-  const { checkedIn, benefits } = useEstadoCredencial();
-  const news = useCardNews();
-  const day = useMemo(() => ({ checkedIn, benefits, booths, team, vote, ...news }), [checkedIn, benefits, booths, team, vote, news]);
+  const day = usePassDay(data);
   const path = useMemo(() => pathOf(day), [day]);
-  const { isAwake, fresh } = useFreshStops(path);
-  const [asked, setAsked] = useState<StopId | null>(null);
   const { stops, walked, next } = path;
-  // Cuando se pinta una parada, lo que importa vuelve a ser lo que sigue.
+  const { isAwake, fresh } = useFreshStops(stops);
+  const [asked, setAsked] = useState<StopId | null>(null);
+  // Cuando se pinta una parada, lo que importa vuelve a ser la que sigue.
   useEffect(() => setAsked(null), [walked, next]);
 
   // Con una sola parada, la puerta, no hay camino que mostrar.
   if (stops.length < 2) return null;
+  const { look } = data;
   const c = paintFor(look, "auto");
   const track = trackFor(stops.length);
-  const shown = stops.find(({ id }) => id === (asked ?? next)) ?? stops.at(-1)!;
   const { visited, total } = pathProgress(path);
-  // En la página van siempre en el mismo orden, y lo que cambia es dónde se los ve: así el foco no se pierde cuando uno
-  // se adelanta en el sendero.
-  const placed = STOP_IDS.flatMap((id) => {
-    const index = stops.findIndex((stop) => stop.id === id);
-    return index < 0 ? [] : [{ stop: stops[index]!, point: track.stops[index]! }];
-  });
+  // Sin nada que la espere, se cuenta la que viene en el sendero; y si el evento ya pasó, la última que visitó.
+  const shown = stops.find(({ id }) => id === (asked ?? next)) ?? stops[day.isOver ? walked - 1 : walked] ?? stops.at(-1)!;
+  const shortName = (id: StopId) => t(placeKey(id, "corto"));
+  const telling = (stop: Stop) => tellingOf(stop, day, stop.id === next);
+  const statusOf = (stop: Stop) => {
+    const { key, vars } = telling(stop).status;
+    return t(key, vars);
+  };
+  // En la página van siempre en el mismo orden, y cambia dónde se las ve: si una se adelanta en el sendero, el foco sigue
+  // en su lugar.
+  const placed = stops
+    .map((stop, i) => ({ stop, point: track.stops[i]! }))
+    .sort((a, b) => STOP_IDS.indexOf(a.stop.id) - STOP_IDS.indexOf(b.stop.id));
 
   return (
     <section className="path" aria-labelledby="path-title" data-awake={isAwake || undefined}>
@@ -88,8 +76,9 @@ export function PassPath({ look, booths, team, vote }: PassPathData) {
               isNext={stop.id === next}
               isSelected={stop.id === shown.id}
               isFresh={fresh.includes(stop.id)}
-              name={t(placeKey(stop.id, "corto"))}
-              status={stopStatus(t, stop, stop.id === next)}
+              hasCoin={stop.id === "gate" && day.isCounted}
+              name={shortName(stop.id)}
+              status={statusOf(stop)}
               onSelect={() => setAsked(stop.id)}
             />
           ))}
@@ -98,10 +87,10 @@ export function PassPath({ look, booths, team, vote }: PassPathData) {
       <div role="status">
         {fresh.map((id) => (
           <span key={id} className="oculto-visual">
-            {t("mundo.camino.pintada", { lugar: t(placeKey(id, "corto")) })}
+            {t("mundo.camino.pintada", { lugar: shortName(id) })}
           </span>
         ))}
-        <PathDetail t={t} day={day} stop={shown} isNext={shown.id === next} />
+        <PathDetail t={t} stop={shown} telling={telling(shown)} />
       </div>
     </section>
   );

@@ -66,15 +66,22 @@ function above(id: PlaceId, scale: number): string {
 /** Lo que ocupa la etiqueta del número: el pin de quien mira se para encima. */
 const BADGE_HEIGHT = 22;
 
+/** El pin de quien mira, parado en el 0, 0. */
+export function PersonPin({ c }: { c: Paint }) {
+  return (
+    <g className="flat-viewer">
+      <path d="M0-4C-5-12-13-17-13-26a13 13 0 0 1 26 0C13-17 5-12 0-4Z" fill={c("point")} stroke={c("foam")} strokeWidth="2.6" strokeLinejoin="round" />
+      <circle cy="-29.5" r="4" fill={c("foam")} />
+      <path d="M-7-18.5a7 6 0 0 1 14 0Z" fill={c("foam")} />
+    </g>
+  );
+}
+
 /** Dónde está quien mira. */
 export function ViewerPin({ c, id, scale, overBadge }: { c: Paint; id: PlaceId; scale: number; overBadge: boolean }) {
   return (
     <g transform={`${above(id, scale)} translate(0 ${overBadge ? -BADGE_HEIGHT : 0})`}>
-      <g className="flat-viewer">
-        <path d="M0-4C-5-12-13-17-13-26a13 13 0 0 1 26 0C13-17 5-12 0-4Z" fill={c("point")} stroke={c("foam")} strokeWidth="2.6" strokeLinejoin="round" />
-        <circle cy="-29.5" r="4" fill={c("foam")} />
-        <path d="M-7-18.5a7 6 0 0 1 14 0Z" fill={c("foam")} />
-      </g>
+      <PersonPin c={c} />
     </g>
   );
 }

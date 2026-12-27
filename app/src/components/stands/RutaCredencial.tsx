@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Aviso, Boton, Chip } from "@/components/ui.tsx";
 import { useTellPath } from "@/components/world/path/card-news.ts";
-import { boothsOf } from "@/components/world/path/stops.ts";
+import { boothsOf } from "@/components/world/path/from-cards.ts";
 import { useT } from "@/i18n/client.tsx";
 import type { ConsentState } from "@/lib/escaner-api.ts";
 import type { PassRoute, PassRouteStand } from "@/server/stands.ts";
