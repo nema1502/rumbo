@@ -5,7 +5,9 @@
 
 /* La cámara se acerca a la puerta con cada paso, y gira desde ella (está al 76 % del alto del dibujo). --gate-y es en qué lugar de la
    pantalla queda la puerta: lo justo para que la isla empiece donde terminan las palabras, que miden --words. */
-.login-island { position: relative; transform-origin: 50% 76.3%; transform: translateY(calc(var(--gate-y) - var(--isle-top) - var(--isle) * 0.581)) scale(var(--near)); }
+.login-island { position: relative; transform-origin: 50% 76.3%; transform: translate(var(--aside, 0px), calc(var(--gate-y) - var(--isle-top) - var(--isle) * 0.581)) scale(var(--near)); }
+/* La bandera pasa por atrás del menú: con más fondo, sus dos rayas se siguen viendo */
+.login .scene-menu > summary { background: color-mix(in srgb, var(--papel) 45%, color-mix(in srgb, var(--tinta) 30%, transparent)); }
 .login-search { position: absolute; inset: 0; width: 100%; height: 100%; }
 .login-search .busca { transform-origin: 0 0; }
 /* Quien entró cruza el puente y se pierde adentro */
@@ -15,14 +17,14 @@
 .login-at-email { --words: 310px; --near: 1.12; }
 .login-at-code { --words: 420px; --near: 1.1; }
 .login-at-account { --words: 300px; --near: 1.2; }
-.login-at-consent { --words: 226px; --near: 1.4; }
+.login-at-consent { --words: 252px; --near: 1.35; }
 .login.login-at-opening { --gate-y: 47dvh; --near: 2.1; }
 
 /* ---------- Las palabras y los botones ---------- */
 
 .login-step { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
 .login-step .scene-action { width: 100%; padding-inline: 0; padding-top: 22px; }
-.login-title { white-space: pre-line; font-size: min(4.3rem, 17.2vw); line-height: 0.88; }
+.login-title { white-space: pre-line; font-size: var(--title, min(4.3rem, 17.2vw)); line-height: 0.88; }
 .login-title:focus-visible { outline: none; }
 .login-title .big-name { display: block; }
 .login-head { position: relative; }
@@ -60,21 +62,41 @@
 .login:has(.login-key[open]) > .scene-action > .boton { display: none; }
 .scene-action .login-key[open] > summary { position: absolute; left: -12px; top: -46px; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; }
 .login-key-back svg { display: block; stroke-width: 2.8; }
-@media (max-width: 899px) {
+@media (max-width: 899px) and (min-height: 501px), (max-width: 599px) {
   .login:has(.login-key[open]) { --gate-y: calc(330px + var(--isle) * 0.48 * var(--near)); }
   .login:has(.login-key[open]) .scene-stage { flex: none; }
   .login:has(.login-key[open]) .login-step { padding-top: 22px; }
   .login:has(.login-key[open]) > .scene-action { margin-bottom: auto; }
 }
 
-@media (min-width: 900px) {
-  .login.login { --isle: min(62vw, 118dvh, 1000px); --isle-top: max(20px, 48dvh - var(--isle) * 0.42); --gate-y: calc(var(--isle-top) + var(--isle) * 0.581); }
+/* En una pantalla ancha, y en un celular acostado: las palabras a la izquierda, a media altura, y la isla a la derecha. El margen es
+   el de las demás escenas (album.css). */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) {
+  .login.login { --isle: min(62vw, 118dvh, 1160px); --isle-top: max(20px, 48dvh - var(--isle) * 0.42); --gate-y: calc(var(--isle-top) + var(--isle) * 0.581); }
   .login .scene-isle { left: 70%; }
-  .login .scene-stage { width: min(30vw, 420px); margin-inline: max(40px, 50vw - 540px) auto; padding-inline: 0; }
-  .login:has(> .scene-action) .login-step { justify-content: flex-end; }
-  .login > .scene-action { width: min(30vw, 420px); margin-inline: max(40px, 50vw - 540px) auto; padding: 24px 0 34dvh; }
+  .login > :is(.scene-stage, .scene-action) { width: min(34%, 540px); margin-inline: max(5%, 50% - 620px) auto; padding-inline: 0; }
+  .login > .scene-action { padding-block: 24px 34dvh; }
   .login .login-step { justify-content: center; padding-top: 0; }
+  .login:has(> .scene-action) .login-step { justify-content: flex-end; }
   .login .login-step .scene-action { margin-top: 14px; }
+  /* Al acercarse crece hacia afuera, y no hacia las palabras. Al abrirse la puerta sí se va al medio. */
+  .login:not(.login-at-opening) { --aside: calc(var(--isle) * (var(--near) - 1) * 0.5); }
+}
+@media (min-width: 1200px) and (min-height: 620px) { .login { --title: 5.2rem; --name-scale: 1.2; } }
+@media (min-width: 1500px) and (min-height: 680px) { .login { --title: 6.1rem; --name-scale: 1.45; } }
+@media (min-width: 1800px) and (min-height: 860px) {
+  .login { --title: 6.6rem; --name-scale: 1.55; }
+  .login > :is(.scene-stage, .scene-action) { width: 560px; }
+  .login .scene-isle { left: 76%; }
+  .login-form { zoom: 1.3; }
+  .login .scene-action > :is(.boton, .login-key:not([open])) { zoom: 1.2; }
+}
+@media (min-width: 600px) and (max-height: 500px) {
+  .login { --title: 15dvh; --name-scale: 0.8; }
+  .login > :is(.scene-stage, .scene-action) { width: 42%; }
+  .login > .scene-action { padding-block: 12px 20px; }
+  .login .login-step .scene-action { margin-top: 0; }
+  .login .scene-isle { left: 73%; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

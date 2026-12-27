@@ -15,6 +15,10 @@
 
 /* ---------- La tapa ---------- */
 
+/* Hasta dónde llega lo que se lee, en la tapa y en la hoja de abajo */
+.island-cover, .album-more { --frame: calc(100% - 40px); }
+@media (min-width: 720px) { .island-cover, .album-more { --frame: min(1240px, 90%); } }
+
 /* La isla va arriba, entera y de borde a borde, y las palabras abajo, cerca del pulgar. La hoja con las demás asoma al pie. El alto
    es el que se ve con las barras del navegador puestas (svh): con el de cada momento, al deslizar la tapa daría un salto. */
 .scene.island-cover { --isle: min(114vw, 620px); --isle-top: 54px; }
@@ -42,8 +46,9 @@
 
 /* El sello, pegado sobre el aro, un poco torcido como lo deja la mano */
 .free-stamp {
-  position: absolute; left: calc(var(--isle-at, 50%) + var(--isle) * 0.178); top: calc(var(--isle-top) + var(--isle) * 0.56); display: grid; place-content: center; width: 96px; height: 96px; border-radius: 50%; rotate: 9deg;
-  background: var(--event); color: var(--on-event); box-shadow: 0 0 0 5px #fff7ec, 5px 12px 0 5px rgba(15, 28, 46, 0.18); font: 800 1.5rem/1 var(--display); letter-spacing: -0.04em;
+  position: absolute; left: calc(var(--isle-at, 50%) + var(--isle) * 0.178); top: calc(var(--isle-top) + var(--isle) * 0.56);
+  display: grid; place-content: center; width: calc(var(--isle) * 0.216); aspect-ratio: 1; border-radius: 50%; rotate: 9deg;
+  background: var(--event); color: var(--on-event); box-shadow: 0 0 0 5px #fff7ec, 5px 12px 0 5px rgba(15, 28, 46, 0.18); font: 800 calc(var(--isle) * 0.054)/1 var(--display); letter-spacing: -0.04em;
 }
 .free-tag { position: absolute; left: 9px; bottom: 9px; padding: 5px 11px 6px; border-radius: 999px; rotate: -4deg; background: #fff7ec; color: #0f1c2e; font: 800 0.95rem/1 var(--display); letter-spacing: -0.02em; pointer-events: none; }
 
@@ -52,21 +57,43 @@
 
 /* Vacío no hay nada que asome: la tapa es la pantalla entera */
 .scene.empty-cover:has(+ .scene-more) { min-height: calc(100svh + 8px); }
-.empty-cover-title { white-space: pre-line; font-size: min(4.4rem, 17.4vw); line-height: 0.86; }
+.empty-cover-title { white-space: pre-line; font-size: var(--title, min(4.4rem, 17.4vw)); line-height: 0.86; }
 
-/* En una pantalla ancha, las palabras a la izquierda y la isla a la derecha */
-@media (min-width: 900px) {
-  .scene.island-cover { --isle: min(56vw, 92dvh, 860px); --isle-at: 68%; --isle-top: max(24px, 40dvh - var(--isle) * 0.42); }
-  .island-cover :is(.scene-stage, .scene-action) { width: min(33vw, 440px); margin-inline: max(40px, 50vw - 540px) auto; padding-inline: 0; }
+/* En una pantalla ancha, y en un celular acostado, las palabras van a la izquierda y la isla a la derecha. El margen es el de la
+   página del evento (entry.css) y el de la grilla de abajo: al viajar de una a otra, el nombre queda en su lugar. */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) {
+  .scene.island-cover { --isle: min(56vw, 88dvh, 1080px); --isle-at: 70%; --isle-top: max(24px, 40dvh - var(--isle) * 0.42); }
+  .island-cover :is(.scene-stage, .scene-action) { width: min(42%, 640px); margin-inline: calc((100% - var(--frame)) / 2) auto; padding-inline: 0; }
+  .island-cover .scene-action .boton { max-width: 440px; }
   .island-cover-words { padding-top: 0; }
   .island-cover-link { justify-content: flex-start; gap: 30px; }
   .island-cover .scene-action { padding-bottom: 12dvh; }
   .island-cover:not(:has(.scene-action)) .scene-stage { padding-bottom: 14dvh; }
+  /* Si ocupa la pantalla entera, todo va a media altura */
+  .scene:is(.empty-cover, .lost) { --isle-top: max(24px, 49dvh - var(--isle) * 0.42); }
+  :is(.empty-cover, .lost) .scene-action { padding-bottom: 24dvh; }
+}
+/* Los nombres se agrandan con la pantalla: hasta el doble que en el celular */
+@media (min-width: 1200px) and (min-height: 620px) {
+  .island-cover { --name-scale: 1.4; --title: 5.7rem; }
+  .island-cover-words p { font-size: 1.4rem; }
+  .island-cover-go { width: 84px; height: 84px; }
+}
+@media (min-width: 1500px) and (min-height: 680px) { .island-cover { --name-scale: 1.75; --title: 7.2rem; } }
+@media (min-width: 1800px) and (min-height: 860px) { .scene.island-cover { --name-scale: 1.95; --title: 8.2rem; --isle-at: 74%; } }
+/* Acostado sobra ancho y falta alto */
+@media (min-width: 600px) and (max-height: 500px) {
+  .scene.island-cover { --isle-at: 73%; }
+  .scene.island-cover:has(+ .scene-more) { min-height: calc(100svh - 26px); }
+  .island-cover :is(.scene-stage, .scene-action) { width: 46%; }
+  .island-cover .scene-stage, .island-cover:not(:has(.scene-action)) .scene-stage { padding-bottom: 8px; }
+  .island-cover:not(:has(.scene-action)) .scene-stage { justify-content: center; }
+  .scene.island-cover .scene-action { padding-bottom: 20px; }
 }
 
 /* ---------- La grilla ---------- */
 
-.album-more .scene-more-inside { width: min(1080px, 100% - 40px); gap: 34px; }
+.album-more .scene-more-inside { width: var(--frame); gap: 34px; }
 .island-shelf h2 { margin-bottom: 14px; font-size: 1.7rem; letter-spacing: -0.035em; }
 .island-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; margin: 0; padding: 0; list-style: none; }
 .island-tile { position: relative; content-visibility: auto; contain-intrinsic-size: auto 230px; }
