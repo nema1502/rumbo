@@ -35,6 +35,7 @@ Everything after commit `ac94e1d` (13 December): [see the full comparison](https
 - One palette, one set of controls and one compass for light mode, dark mode and print, with measured contrast ([#122](https://github.com/nema1502/rumbo/pull/122)).
 - That look applied to creating an event, the event page, the scanner, the panel and the landing page, with fixes for phones ([#123](https://github.com/nema1502/rumbo/pull/123)).
 - CI runs the type check, the build and the tests on each database engine at the same time instead of in a row ([#158](https://github.com/nema1502/rumbo/pull/158), 26 December).
+- Once a day, GitHub clones Rumbo on a clean Linux, macOS and Windows machine and runs every command of the README, with no keys ([#183](https://github.com/nema1502/rumbo/pull/183), 27 December).
 - The Contracts workflow also builds and signs `rumbo-gate` and `rumbo-pool`, and fails if the pass, the gate or the pool come out different from the files saved in the repository ([#184](https://github.com/nema1502/rumbo/pull/184), 27 December).
 
 ## 0.1.0, from 1 November to 13 December 2026
@@ -87,6 +88,7 @@ Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparaci�
 - Una sola paleta, los mismos controles y una sola brújula para el tema claro, el oscuro y lo impreso, con el contraste medido ([#122](https://github.com/nema1502/rumbo/pull/122)).
 - Esa línea gráfica en crear el evento, su página, el escáner, el panel y la landing, con arreglos para el celular ([#123](https://github.com/nema1502/rumbo/pull/123)).
 - El CI corre a la vez los tipos, el build y las pruebas en cada motor de base, en vez de todo en fila ([#158](https://github.com/nema1502/rumbo/pull/158), 26 de diciembre).
+- Una vez por día, GitHub clona Rumbo en una máquina limpia de Linux, de macOS y de Windows y corre todos los comandos del README, sin ninguna llave ([#183](https://github.com/nema1502/rumbo/pull/183), 27 de diciembre).
 - El workflow de los contratos también compila y firma `rumbo-gate` y `rumbo-pool`, y falla si el pase, la puerta o el pozo salen distintos de los guardados en el repositorio ([#184](https://github.com/nema1502/rumbo/pull/184), 27 de diciembre).
 
 ## 0.1.0, del 1 de noviembre al 13 de diciembre de 2026

@@ -16,6 +16,8 @@ on:
       - app/scripts/setup-dev.mjs
       - app/scripts/seed.mjs
       - app/scripts/e2e-testnet.mjs
+      - app/scripts/presence.mjs
+      - app/scripts/lib/presence-network.mjs
       - app/scripts/lib/requirements.mjs
 
 permissions:
@@ -70,3 +72,4 @@ jobs:
       - run: pnpm verify
       - run: pnpm race
       - run: pnpm vote
+      - run: pnpm presence

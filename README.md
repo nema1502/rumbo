@@ -8,6 +8,7 @@ One scan at the door opens the lunch, the T-shirt and a secret vote, and leaves 
 Free to attend. Built to keep working when the venue Wi-Fi drops.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
+[![Clean clone on Linux, macOS and Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml)
 [![Built on Stellar](https://img.shields.io/badge/built%20on-Stellar-ffc629?style=flat-square)](https://stellar.org)
 [![Network: testnet](https://img.shields.io/badge/network-testnet-69788b?style=flat-square)](#evidence-on-testnet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14b8a6?style=flat-square)](LICENSE)
@@ -112,7 +113,7 @@ pnpm vote       # the secret vote, with five attempts to cheat: a minute and a h
 pnpm presence   # a sponsor pays per person who came, with six attempts to cheat: three minutes
 ```
 
-None of them needs a key. `pnpm verify` drives the whole journey against testnet in **about two and a half minutes**: 97 checks (100 if it has to start the app itself) and 11 transactions, each one printed with its link to stellar.expert. Two people register and two pay. The door and the lunch table scan them, repeats are refused, and at the end the panel, the report and the contracts have to say the same.
+None of them needs a key. GitHub runs all of this once a day on a [clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml). `pnpm verify` drives the whole journey against testnet in **about two and a half minutes**: 97 checks (100 if it has to start the app itself) and 11 transactions, each one printed with its link to stellar.expert. Two people register and two pay. The door and the lunch table scan them, repeats are refused, and at the end the panel, the report and the contracts have to say the same.
 
 **A sponsor pays for each person who came.** `pnpm presence` deposits 50 test USDC. For each of three people, their phone and the sponsor's both sign without a connection (in this command the phones are keys inside the script). The contract pays the organizer 15, and the other 35 go back to the sponsor. Six attempts to cheat are really sent, and refused: the server that invents a visit, the organizer who invents a person, the same reading twice, and three more. [How it works, a run with its links, and its limits](docs/presence.md).
 
@@ -248,7 +249,7 @@ cd ..
 cargo test --workspace     # the contract tests. Needs Rust
 ```
 
-[CI](.github/workflows/ci.yml) runs the type check, the build and the tests on the three database engines for every pull request. [Contracts](.github/workflows/contracts.yml) tests and builds the contract when it changes. Neither uses secrets.
+[CI](.github/workflows/ci.yml) runs the type check, the build and the tests on the three database engines for every pull request. [Contracts](.github/workflows/contracts.yml) tests and builds the four contracts when they change. Neither uses secrets.
 
 ## Find your way around
 

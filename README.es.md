@@ -8,6 +8,7 @@ Una sola lectura en la puerta abre el almuerzo, la polera y una votación secret
 Asistir es gratis. Hecho para seguir andando si se cae el Wi-Fi del lugar.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
+[![Clon limpio en Linux, macOS y Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml)
 [![Hecho sobre Stellar](https://img.shields.io/badge/hecho%20sobre-Stellar-ffc629?style=flat-square)](https://stellar.org)
 [![Red: testnet](https://img.shields.io/badge/red-testnet-69788b?style=flat-square)](#evidencia-en-testnet)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-14b8a6?style=flat-square)](LICENSE)
@@ -112,7 +113,7 @@ pnpm vote       # la votación secreta, con cinco intentos de trampa: un minuto 
 pnpm presence   # quien auspicia paga por cada persona que fue, con seis intentos de trampa: tres minutos
 ```
 
-Ninguno pide una llave. `pnpm verify` hace el recorrido entero contra testnet en **unos dos minutos y medio**: 97 comprobaciones (100 si tiene que levantar la app) y 11 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
+Ninguno pide una llave. GitHub corre todo esto una vez por día en una [máquina limpia de Linux, de macOS y de Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml). `pnpm verify` hace el recorrido entero contra testnet en **unos dos minutos y medio**: 97 comprobaciones (100 si tiene que levantar la app) y 11 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
 
 **Quien auspicia paga por cada persona que fue.** `pnpm presence` deposita 50 USDC de prueba. Por cada una de tres personas firman, sin conexión, su celular y el de quien auspicia (en este comando los celulares son llaves dentro del guion). El contrato le paga 15 a quien organiza y los otros 35 vuelven a quien auspicia. Seis intentos de trampa se mandan de verdad y no pasan: el servidor que inventa una visita, quien organiza que inventa una persona, la misma lectura dos veces, y tres más. [Cómo funciona, una corrida con sus enlaces y sus límites](docs/presence.md), en inglés.
 
@@ -248,7 +249,7 @@ cd ..
 cargo test --workspace     # las pruebas de los contratos. Hace falta Rust
 ```
 
-El [CI](.github/workflows/ci.yml) corre los tipos, el build y las pruebas en los tres motores de base en cada pull request. [Contracts](.github/workflows/contracts.yml) prueba y compila el contrato cuando cambia. Ninguno usa secretos.
+El [CI](.github/workflows/ci.yml) corre los tipos, el build y las pruebas en los tres motores de base en cada pull request. [Contracts](.github/workflows/contracts.yml) prueba y compila los cuatro contratos cuando cambian. Ninguno usa secretos.
 
 ## Dónde está cada cosa
 
