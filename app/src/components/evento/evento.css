@@ -1,5 +1,5 @@
-/* El ingreso con cuenta y la credencial. Los tokens vienen de globals.css; las clases llevan los prefijos form-, cuenta- y
-   credencial- para no pisar a nadie. La página del evento y la inscripción tienen la suya: components/entry/entry.css. */
+/* El evento y la inscripción. Los tokens vienen de globals.css; las clases llevan los prefijos evento-, entrada- y form- para no
+   pisar a nadie. La credencial tiene los suyos en components/pass. */
 
 .evento-subtitulo {
   font-family: var(--texto); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em;
