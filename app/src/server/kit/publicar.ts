@@ -336,7 +336,7 @@ export const DEFAULT_FEE_BPS = 250;
  * cupo y los canjes en el memo de su creación. No hay despliegue de muestra ni Pollar.
  */
 async function deployOnSolana(spec: ContractSpec): Promise<string> {
-  return getSolanaPass().deploy({ price: spec.price, capacity: spec.capacity, benefits: spec.benefits, feeBps: DEFAULT_FEE_BPS, organizer: spec.organizerAccount });
+  return (await getSolanaPass()).deploy({ price: spec.price, capacity: spec.capacity, benefits: spec.benefits, feeBps: DEFAULT_FEE_BPS, organizer: spec.organizerAccount });
 }
 
 export const networkProvisioner: ContractProvisioner = {

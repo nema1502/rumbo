@@ -19,6 +19,7 @@ export const DEFAULT_SOLANA_RPC_URL = "https://api.devnet.solana.com";
 /** Lo que la capa usa de una Connection. Las pruebas ponen una de mentira con estos mismos métodos. */
 export type SolanaRpc = Pick<
   Connection,
+  | "getGenesisHash"
   | "getMinimumBalanceForRentExemption"
   | "getAccountInfo"
   | "getMultipleAccountsInfo"
@@ -32,12 +33,23 @@ export type SolanaRpc = Pick<
   | "getTokenAccountBalance"
 >;
 
-let connection: SolanaRpc | null = null;
+type Cluster = "devnet" | "testnet";
+interface Network {
+  connection: SolanaRpc;
+  cluster?: Cluster;
+  verification?: Promise<void>;
+}
+
+declare global {
+  // Next puede cargar la instrumentación y las rutas en módulos distintos de la misma instancia.
+  // eslint-disable-next-line no-var
+  var __rumboSolanaNetwork: Network | undefined;
+}
 const rentCache = new Map<number, number>();
 
 /** Pone la conexión (una de mentira en las pruebas) o, con null, vuelve a la de verdad. */
 export function setSolanaConnection(conn: SolanaRpc | null): void {
-  connection = conn;
+  globalThis.__rumboSolanaNetwork = conn ? { connection: conn } : undefined;
   rentCache.clear();
 }
 
@@ -45,18 +57,39 @@ export function solanaRpcUrl(): string {
   return (process.env.SOLANA_RPC_URL ?? "").trim() || DEFAULT_SOLANA_RPC_URL;
 }
 
-export function solanaCluster(): string {
-  return (process.env.SOLANA_CLUSTER ?? "devnet").trim() || "devnet";
+async function verifyGenesis(network: Network): Promise<void> {
+  let hash: string;
+  try {
+    hash = await network.connection.getGenesisHash();
+  } catch {
+    throw new Error("Solana: no se pudo comprobar el bloque génesis del RPC.");
+  }
+  if (hash === "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG") network.cluster = "devnet";
+  else if (hash === "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY") network.cluster = "testnet";
+  else throw new Error("Solana: el bloque génesis del RPC no corresponde a devnet ni a testnet. Revisá SOLANA_RPC_URL.");
 }
 
-/** Solo en devnet (o una red local de prueba) el servidor acuña USDC de prueba a quien compra. */
+/** Una comprobación por conexión, compartida entre pedidos simultáneos. */
+export async function assertSolanaTestnet(): Promise<void> {
+  const network: Network = globalThis.__rumboSolanaNetwork ??= {
+    connection: new Connection(solanaRpcUrl(), { commitment: COMMITMENT }),
+  };
+  await (network.verification ??= verifyGenesis(network));
+  if (network !== globalThis.__rumboSolanaNetwork) throw new Error("Solana: cambió la conexión durante la verificación.");
+}
+
+export function solanaCluster(): Cluster | undefined {
+  return globalThis.__rumboSolanaNetwork?.cluster;
+}
+
 export function isTestCluster(): boolean {
-  return solanaCluster() !== "mainnet-beta";
+  return solanaCluster() !== undefined;
 }
 
 export function getSolanaConnection(): SolanaRpc {
-  if (!connection) connection = new Connection(solanaRpcUrl(), { commitment: COMMITMENT });
-  return connection;
+  const network = globalThis.__rumboSolanaNetwork;
+  if (!network?.cluster) throw new Error("Solana: falta verificar el bloque génesis del RPC.");
+  return network.connection;
 }
 
 let serverCache: { raw: string; keypair: Keypair } | null = null;

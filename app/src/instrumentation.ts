@@ -5,5 +5,9 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NEXT_PHASE !== "phase-production-build") {
     const { assertDataConfig } = await import("./server/base/index.ts");
     assertDataConfig();
+    if (process.env.RUMBO_CHAIN?.trim().toLowerCase() === "solana") {
+      const { assertSolanaTestnet } = await import("./server/solana/red.ts");
+      await assertSolanaTestnet();
+    }
   }
 }

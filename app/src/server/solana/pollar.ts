@@ -207,7 +207,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
     return failed("network", describe(error));
   }
 
-  const solana = getSolanaPass();
+  const solana = await getSolanaPass();
   try {
     pass = await issuePass(repo, pass, {
       account: address, contract: typeAddress, contactConsent: input.contactConsent === true,
