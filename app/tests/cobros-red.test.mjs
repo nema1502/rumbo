@@ -43,6 +43,7 @@ beforeEach(() => {
     },
   };
   globalThis.__rumboHorizon = {
+    root: async () => ({ history_latest_ledger_closed_at: new Date(Date.now() - (nodo.atraso ?? 0)).toISOString() }),
     transactions: () => ({
       transaction: (hash) => ({
         call: async () => {
@@ -177,6 +178,8 @@ test("si el nodo ya no se acuerda de esa hora, decide Horizon; y si Horizon no c
   assert.deepEqual(await chargeNetwork.outcome(vencido), { state: "failed" });
   nodo.horizon = new NotFoundError("no está", {});
   assert.deepEqual(await chargeNetwork.outcome(vencido), { state: "failed" });
+  nodo.atraso = 5 * minuto;
+  assert.deepEqual(await chargeNetwork.outcome(vencido), { state: "pending" }, "Horizon viene atrasado: todavía no vio esa hora, y el pago pudo entrar");
   nodo.horizon = new Error("fetch failed");
   await assert.rejects(chargeNetwork.outcome(vencido), /fetch failed/);
 });

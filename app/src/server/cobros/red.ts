@@ -143,13 +143,18 @@ export type PaymentOutcome = { state: "paid"; at: string } | { state: "failed" }
 
 const seconds = (iso: string): number => Date.parse(iso) / 1000;
 
-async function outcomeInHorizon(hash: string): Promise<PaymentOutcome> {
+/** Si la red ya cerró ledgers después de la hora de ese pago, según quien contesta: antes de eso, no conocerlo no prueba nada. */
+const isOver = (tx: SignedPayment, latestLedgerCloseTime: number): boolean => latestLedgerCloseTime > seconds(tx.expiresAt) + EXPIRED_MARGIN_S;
+
+/** Horizon guarda más que el nodo, pero se puede atrasar. Primero se le pregunta hasta dónde sabe, y después por el pago. */
+async function outcomeInHorizon(tx: SignedPayment): Promise<PaymentOutcome> {
+  const { history_latest_ledger_closed_at: latest } = await getHorizon().root();
   try {
-    const found = (await getHorizon().transactions().transaction(hash).call()) as Horizon.ServerApi.TransactionRecord;
+    const found = (await getHorizon().transactions().transaction(tx.hash).call()) as Horizon.ServerApi.TransactionRecord;
     return found.successful ? { state: "paid", at: new Date(found.created_at).toISOString() } : { state: "failed" };
   } catch (error) {
-    if (error instanceof NotFoundError) return { state: "failed" };
-    throw error;
+    if (!(error instanceof NotFoundError)) throw error;
+    return { state: isOver(tx, seconds(latest)) ? "failed" : "pending" };
   }
 }
 
@@ -206,9 +211,9 @@ export const chargeNetwork = {
     const found = await getRpc().getTransaction(tx.hash);
     if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) return { state: "paid", at: new Date(Number(found.createdAt) * 1000).toISOString() };
     if (found.status === rpc.Api.GetTransactionStatus.FAILED) return { state: "failed" };
-    if (Number(found.latestLedgerCloseTime) <= seconds(tx.expiresAt) + EXPIRED_MARGIN_S) return { state: "pending" };
+    if (!isOver(tx, Number(found.latestLedgerCloseTime))) return { state: "pending" };
     if (Number(found.oldestLedgerCloseTime) + MEMORY_MARGIN_S < seconds(tx.builtAt)) return { state: "failed" };
-    return outcomeInHorizon(tx.hash);
+    return outcomeInHorizon(tx);
   },
 
   /** El USDC de prueba de una cuenta, en la unidad mínima. Null: no existe o todavía no lo acepta. */
