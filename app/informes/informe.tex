@@ -8,18 +8,18 @@
 \hypersetup{pdftitle={\V{pdf.titulo}}, pdfauthor={Rumbo}, pdfsubject={\V{pdf.asunto}}, pdfcreator={Rumbo}, pdfproducer={Rumbo}}
 
 % ---------- La portada ----------
-% Se dibuja entera en el fondo de la página 1: la marca, el aviso de ejemplo, la brújula, el título
+% Se dibuja entera en el fondo de la página 1: la marca, el aviso de ejemplo, el logo grande, el título
 % y el bloque de tinta con las tres cifras.
 \renewcommand\rumboPortadaFondo{%
-  \node[anchor=west, inner sep=0] at (22,-23) {\includegraphics[height=9mm]{marca/logo-tinta.pdf}};
-  \node[anchor=west, inner sep=0, font=\rumboCifra\fontsize{20}{20}\selectfont\color{tinta}] at (33.6,-23) {Rumbo};
+  \begin{scope}[shift={(26,-23)}]\rumboAro{9.9}{tinta}\end{scope}
+  \node[anchor=west, inner sep=0, font=\rumboCifra\fontsize{20}{20}\selectfont\color{tinta}] at (31.6,-23) {Rumbo};
   \rumboif{ejemplo}{%
     % En el fondo de la página va un nodo de TikZ y no una tcolorbox: sus transparencias no llegan a la página.
     \node[anchor=north west, fill=amarilloSuave, draw=amarillo, line width=0.6pt, rounded corners=3.2mm, inner xsep=5mm, inner ysep=3.4mm, text width=155mm, align=left] at (22,-34) {%
       {\fontsize{10}{13}\selectfont\bfseries\color{tinta}\V{t.ejemplo.titulo}\par}\vspace{0.8mm}%
       {\fontsize{8.8}{12.5}\selectfont\color{tinta}\V{t.ejemplo.texto}\par}};
   }{}
-  \begin{scope}[shift={(158,-100)}]\rumboBrujula{31}{tinta!50!papel}{tinta!85!papel}{tinta}\end{scope}
+  \begin{scope}[shift={(158,-102)}]\rumboAro{70}{tinta}\end{scope}
   \node[anchor=south west, inner sep=0, text width=166mm, align=left] at (22,-198) {%
     {\fontsize{11}{14}\selectfont\bfseries\color{naranjaTexto}\V{t.portada.sobre}\par}\vspace{4mm}%
     {\rumboCifra\fontsize{\V{portada.tam}}{\V{portada.interlinea}}\selectfont\color{tinta}\V{evento.nombre}\par}\vspace{6mm}%

@@ -134,7 +134,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 | The day as scenes: the pass at night, the sunrise when you walk in, the gate, the vote and the report. And a new logo | Dec 27 | [[AURA]], [#207](https://github.com/nema1502/rumbo/pull/207) |
 | A front page that you travel instead of reading | Dec 27 | [[PORTADA]] |
 | A whole day of a sample hackathon, with 150 made-up people | Dec 27 | [[DIA]] |
-| The technical paper and its animations | Dec 27 | [[PAPEL]] |
+| The technical paper and its animations | Dec 27 | [#208](https://github.com/nema1502/rumbo/pull/208) |
 | The secret vote: circuit, contract and screens | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 | Presence signed by two phones and the pool that pays for it: two contracts, and the door of the app | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | One website, one sign-in, and a sample event that you can play | Dec 26 and 27 | [#173](https://github.com/nema1502/rumbo/pull/173), [#200](https://github.com/nema1502/rumbo/pull/200) |

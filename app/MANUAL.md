@@ -375,6 +375,7 @@ node scripts/capturas-pollar.mjs --salida data/capturas-pollar   # entrar con Go
 node scripts/capturas-organizador.mjs --salida data/capturas-organizador   # la cuenta de organizador: entrar, Mis eventos vacío y con un evento, crear sin la clave de la casa y el panel con Salir, en los dos tamaños, los dos idiomas y los dos temas; con el mismo Pollar de mentira
 node scripts/capturas-publicar.mjs --salida data/capturas-publicar   # publicar con el avance, la vista previa, el enlace del evento, Tu equipo, la invitación y Mis eventos con un evento coorganizado, en los dos tamaños, idiomas y temas; con un desplegador y un Pollar de mentira
 node scripts/sanear-fechas.mjs [--borrar]   # las lecturas del espejo con una hora que no existe o de antes del 2000 (de antes de que el servidor la validara): las lista, y con --borrar las borra
+node scripts/iconos.mjs [--check]   # los íconos, la landing, los documentos y la guía de marca, todos desde un solo dibujo (docs/marca.md)
 ```
 
 **Cuánto tarda cada una, y cuándo correrla.** Los tiempos son de un clon nuevo en una laptop; lo que usa la red de prueba cambia según cómo ande ese día.
@@ -391,7 +392,7 @@ node scripts/sanear-fechas.mjs [--borrar]   # las lecturas del espejo con una ho
 src/app/            las páginas: / , /e/[slug] (el evento), /p/[passId] (la credencial), /scan (el escáner), /admin/[slug] (el panel)
 src/app/api/        las rutas de la API: evento, pase, scan, admin
 src/app/globals.css los tokens de la marca (día y noche) y los componentes base
-src/components/     Marca, SelectorIdioma, BotonTema, ui.tsx (Boton, BotonEnlace, Tarjeta, Chip, Campo, Pantalla, Aviso) y los de cada área: evento/, escaner/, panel/
+src/components/     Marca, SelectorIdioma, BotonTema, ui.tsx (Boton, BotonEnlace, Tarjeta, Chip, Campo, Pantalla, Aviso) y los de cada área: marca/ (el logo, el que baila y la espera), evento/, escaner/, panel/
 src/i18n/           los diccionarios por área (comun, evento, escaner, panel) y el helper t(clave)
 src/server/         lo que corre solo en el servidor: base/ (la base de datos, con SQLite y Postgres), repo, compartido (los turnos entre instancias), accounts, stellar, mailer, qr, qr-keys, env, pedido, evento/, escaner, puerta, panel, stands, informe, embajadores, verificacion, kit/ (plantillas, borrador, publicar, importar, csv, equipos, asistencia), mcp/ (las herramientas y el servidor MCP)
 src/lib/            lo que comparten servidor y navegador: la forma del QR, Ed25519 y la verificación, el QR que rota, el veredicto del escáner, la cola local, la búsqueda, los códigos de puesto, los tipos de credencial
@@ -450,6 +451,8 @@ Quien entró al evento vota una vez, y el voto no dice de quién es. Lo que no s
 
 - **Anotarse** (`anotar.ts`, `POST /api/pase/<id>/votacion`) va con la credencial. Lleva un número que sale de dos secretos que no dejan el navegador. Que alguien se anotó es público. Con la cuenta de prueba firma el servidor; con la propia contesta `sign_required` y la persona firma en su dispositivo.
 - **Votar** (`votar.ts`, `POST /api/votacion/<contrato>/votar`) va sin nada que diga quién es: el voto y una prueba. Se pide por la dirección del contrato, que es la misma para todos, y no por el id que llegó con la credencial. La ruta no lee cabeceras, un campo de más la rechaza y un voto bueno no escribe nada en la base ni en el registro. `tests/votacion.test.mjs` compara la base entera antes y después.
+
+Al abrirla se elige desde cuánta gente en la lista se puede votar: el panel pide diez como mínimo y sugiere veinte (`src/lib/voto/minimo.ts`, que también usa el servidor). Con menos, el resultado puede decir qué votó cada persona: la cuenta está en [el documento técnico](../docs/paper/README.md#the-two-calculations). La votación de los eventos de muestra se abre con tres, para que una persona sola la pueda probar.
 
 Entre las dos cosas, la credencial espera a que se anoten cinco personas más, o de dos a cuatro minutos si no viene nadie (`src/lib/voto/mezcla.ts`): cada voto dice con cuánta gente en la lista se armó, y votar apenas uno se anota lo delata. Si el voto salió y en la red no aparece, la opción queda fija y se manda la misma, porque cuenta la primera que llegó.
 

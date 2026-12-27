@@ -134,7 +134,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 | El día en escenas: la credencial de noche, el amanecer cuando entrás, la puerta, el voto y el informe. Y un logo nuevo | 27 dic | [[AURA]], [#207](https://github.com/nema1502/rumbo/pull/207) |
 | Una portada que se recorre en vez de leerse | 27 dic | [[PORTADA]] |
 | Un día entero de una hackatón de muestra, con 150 personas inventadas | 27 dic | [[DIA]] |
-| El documento técnico y sus animaciones | 27 dic | [[PAPEL]] |
+| El documento técnico y sus animaciones | 27 dic | [#208](https://github.com/nema1502/rumbo/pull/208) |
 | La votación secreta: el circuito, el contrato y las pantallas | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 | La presencia firmada por dos celulares y el pozo que paga por ella: dos contratos, y la puerta de la app | 27 dic | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | Una sola web, un solo ingreso, y un evento de muestra que se juega | 26 y 27 dic | [#173](https://github.com/nema1502/rumbo/pull/173), [#200](https://github.com/nema1502/rumbo/pull/200) |

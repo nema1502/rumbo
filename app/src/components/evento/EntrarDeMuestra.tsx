@@ -3,6 +3,7 @@
 // tocándola, y un botón lleva derecho a la credencial, donde empieza la guía.
 import { useActionState, useState } from "react";
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
+import { Waiting } from "@/components/marca/Waiting.tsx";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { passHref } from "@/lib/credencial-prestada.ts";
@@ -39,7 +40,7 @@ export function EntrarDeMuestra({ eventId, slug, tickets, start, action }: Props
     return action(prev, form);
   }, {} as FormState);
   return (
-    <form action={inscribir} className="tarjeta tarjeta-alzada entrar-muestra" aria-busy={esperando}>
+    <form action={inscribir} className="tarjeta tarjeta-alzada entrar-muestra">
       <h2>{t("muestra.evento.titulo")}</h2>
       <p>{t("muestra.evento.texto")}</p>
       {anterior && (
@@ -74,12 +75,13 @@ export function EntrarDeMuestra({ eventId, slug, tickets, start, action }: Props
       )}
       {!elegida.free && <p className="chico">{t("muestra.evento.plata")}</p>}
       {state.error && !esperando && <Aviso tono="alerta">{state.error}</Aviso>}
+      <div className="espera-zona" role="status">
+        {esperando && <Waiting why={t("evento.form.esperando")} />}
+      </div>
       <Boton type="submit" grande disabled={esperando}>
         {esperando ? t("evento.form.enviando") : elegida.action}
       </Boton>
-      <p className="chico apagado" role={esperando ? "status" : undefined}>
-        {t(esperando ? "evento.form.esperando" : "muestra.evento.nombre")}
-      </p>
+      {!esperando && <p className="chico apagado">{t("muestra.evento.nombre")}</p>}
     </form>
   );
 }

@@ -497,7 +497,7 @@ function ajustarVideos(lang) {
   if (idea) {
     idea.classList.toggle("vertical", !!v);
     if (idea.dataset.activo) {
-      const cambio = ponerFuente(idea, `assets/flujo-${lang}${v}.mp4`, `assets/flujo-${lang}${v}.jpg`);
+      const cambio = ponerFuente(idea, `assets/flujo-${lang}${v}.mp4?v=aro`, `assets/flujo-${lang}${v}.jpg?v=aro`);
       if (cambio && !reducirMovimiento) reproducir(idea);
     }
   }

@@ -25,7 +25,7 @@ const { getOrCreateOrganizerKey, getPanelState } = await import("../src/server/p
 const { panelCookieName } = await import("../src/server/panel-sesion.ts");
 const { buildSnapshot, processScanItems, noteScanItem } = await import("../src/server/escaner.ts");
 const { markScannerSeen, reopenScanner, revokeScanner, scannerSessionsByEvent } = await import("../src/server/sesion-escaner.ts");
-const { createStand } = await import("../src/server/stands.ts");
+const { createStand, answerConsent, getStandPanel, saveContactNote } = await import("../src/server/stands.ts");
 const { POST } = await import("../src/app/api/admin/[slug]/baja/route.ts");
 
 test("025 mantiene el escáner y el panel sin bajas; 026 habilita la baja sin reiniciar", async (t) => {
@@ -58,6 +58,9 @@ test("025 mantiene el escáner y el panel sin bajas; 026 habilita la baja sin re
   assert.equal((await redeem("canje")).status, "noted");
   assert.equal((await visit("visita")).status, "synced");
   assert.equal((await snapshot()).stand.visits.length, 1);
+  await answerConsent(pass.id, stand.id, "granted");
+  await saveContactNote(stand.id, pass.id, { rating: 4 });
+  assert.equal((await getStandPanel(stand.id)).contacts[0].rating, 4);
   assert.equal((await panelPass()).revokedAt, undefined);
   assert.equal((await revoke()).status, 503);
   assert.equal((await repo.listCheckIns(event.id)).length, 1);
@@ -78,6 +81,8 @@ test("025 mantiene el escáner y el panel sin bajas; 026 habilita la baja sin re
   assert.equal((await panelPass()).revokedAt, null);
   assert.equal((await revoke()).status, 200);
   assert.ok((await panelPass()).revokedAt);
+  assert.deepEqual((await getStandPanel(stand.id)).contacts, []);
+  await assert.rejects(saveContactNote(stand.id, pass.id, { rating: 3 }), { code: "no_consent" });
   assert.equal((await entry("otra-entrada")).status, "rejected");
   assert.equal((await redeem("otro-canje")).status, "rejected");
   assert.equal((await visit("otra-visita")).status, "rejected");
