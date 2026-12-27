@@ -28,7 +28,8 @@
   position: absolute; right: 0; top: calc(100% + 8px); width: min(320px, 100vw - 28px); display: grid; gap: 10px; padding: 18px;
   border-radius: 28px; background: var(--tarjeta); color: var(--tinta); box-shadow: var(--sombra); white-space: normal;
 }
-.esc-menu .pop-body .boton { width: 100%; }
+.esc-menu-acciones { display: grid; gap: 10px; }
+.esc-menu-acciones .boton { width: 100%; }
 .esc-chips { gap: 8px; }
 
 /* ---------- La cámara y la mira ---------- */

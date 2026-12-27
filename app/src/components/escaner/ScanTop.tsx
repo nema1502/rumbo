@@ -1,7 +1,7 @@
 "use client";
 // Lo de arriba del escáner: el puesto, grande, y un solo botón con todo lo demás (lo que falta mandar, escribir el código, cerrar el
 // puesto). Con todo al día ahí no hay nada para leer: quien atiende tiene una fila adelante.
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Pop } from "@/components/aura/Pop.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { Why } from "@/components/aura/Why.tsx";
@@ -21,6 +21,14 @@ interface Props {
   letters: string | null;
   /** Lo que va adentro del botón redondo. */
   children: ReactNode;
+}
+
+/** Lo que se toca cambia la pantalla: el menú se guarda solo, y quien usa el teclado queda en su botón. */
+function closeAfterTap({ target, currentTarget }: MouseEvent<HTMLElement>): void {
+  if (!(target as Element).closest("button")) return;
+  const menu = currentTarget.closest("details");
+  menu?.removeAttribute("open");
+  menu?.querySelector("summary")?.focus();
 }
 
 export function ScanTop({ event, station, place, counts, isOffline, isSyncing, letters, children }: Props) {
@@ -53,7 +61,9 @@ export function ScanTop({ event, station, place, counts, isOffline, isSyncing, l
                 </Chip>
               ))}
             </div>
-            {children}
+            <div className="esc-menu-acciones" onClick={closeAfterTap}>
+              {children}
+            </div>
           </Pop>
         }
       />

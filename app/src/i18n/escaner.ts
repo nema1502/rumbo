@@ -63,9 +63,9 @@ export const escaner = {
     "escaner.elDia": "el {fecha}",
     "escaner.motivo.revoked": "Esta credencial está dada de baja.",
     "escaner.motivo.invalid": "Esta credencial no es de este evento.",
-    "escaner.motivo.not_a_code": "Esto no es el código de una credencial. En la credencial está el QR, y abajo Copiar el código.",
-    "escaner.motivo.luma": "Ese es el QR que le mandó Luma, no su credencial. Que abra su credencial o se acerque primero a la puerta.",
-    "escaner.motivo.unknown": "Esta credencial no está cargada acá. Con conexión se actualiza sola.",
+    "escaner.motivo.not_a_code": "Eso no es una credencial.",
+    "escaner.motivo.luma": "Es el QR que le mandó Luma. Que abra su credencial, o vaya a la puerta.",
+    "escaner.motivo.unknown": "No está cargada acá. Con conexión se actualiza sola.",
     "escaner.motivo.not_included": "La entrada no incluye {beneficio}.",
     "escaner.motivo.not_checked_in": "Primero tiene que pasar por la puerta.",
     "escaner.entregarIgual": "Entregar igual",
@@ -75,7 +75,7 @@ export const escaner = {
     "escaner.visitaSinNombre": "Una visita",
 
     // El QR que venció y cómo se leyó la credencial
-    "escaner.motivo.expired": "Este QR venció. Pedile que abra de nuevo su credencial: una captura de pantalla no sirve.",
+    "escaner.motivo.expired": "Este QR venció. Que abra de nuevo su credencial.",
     "escaner.via.printed": "Credencial impresa",
     "escaner.via.manual": "Marcada a mano",
 
@@ -180,9 +180,9 @@ export const escaner = {
     "escaner.elDia": "on {fecha}",
     "escaner.motivo.revoked": "This pass was revoked.",
     "escaner.motivo.invalid": "This pass is not from this event.",
-    "escaner.motivo.not_a_code": "This is not the code of a pass. The pass shows the QR, with Copy the code below it.",
-    "escaner.motivo.luma": "That is the QR code from Luma, not their pass. Ask them to open their pass, or send them to the gate first.",
-    "escaner.motivo.unknown": "This pass is not loaded here. It updates on its own when online.",
+    "escaner.motivo.not_a_code": "That is not a pass.",
+    "escaner.motivo.luma": "That is the QR code from Luma. Ask them to open their pass, or go to the gate.",
+    "escaner.motivo.unknown": "Not loaded here. It updates on its own when online.",
     "escaner.motivo.not_included": "This ticket does not include {beneficio}.",
     "escaner.motivo.not_checked_in": "They need to check in at the gate first.",
     "escaner.entregarIgual": "Hand over anyway",
@@ -192,7 +192,7 @@ export const escaner = {
     "escaner.visitaSinNombre": "One visit",
 
     // The QR code that expired and how the pass was read
-    "escaner.motivo.expired": "This QR code has expired. Ask them to open their pass again: a screenshot does not work.",
+    "escaner.motivo.expired": "This QR code has expired. Ask them to open their pass again.",
     "escaner.via.printed": "Printed pass",
     "escaner.via.manual": "Marked by hand",
 
