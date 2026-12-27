@@ -51,7 +51,7 @@ Rumbo is for people who run free community events of 30 to 500 people with a spo
 
 <p align="center">
   <a href="https://rumbo-eventos.vercel.app/armar?lang=en&plantilla=hackaton"><img src="docs/img/build-en.webp" alt="Building a hackathon: an island in space with its gate, food, coffee, raffle, stage, vote, teams and sponsor in place, and two empty spots to add T-shirts and booths" width="49%"></a>
-  <a href="https://rumbo-eventos.vercel.app/vivo/whole-day?lang=en"><img src="docs/img/live-wall-en.webp" alt="The wall during the day: 139 people inside of 167, crowding the island, with 101 lunches handed out, 79 visits to the booths, and a sponsor that has paid 61 of its 75 test dollars" width="49%"></a>
+  <a href="https://rumbo-eventos.vercel.app/vivo/whole-day?lang=en"><img src="docs/img/live-wall-en.webp" alt="The wall near the end of the day: 142 people inside of 167, crowding the island. 132 lunches, 93 T-shirts, 87 coffees and 70 votes. The sponsor has paid 62.50 of its 75 test dollars, and the project that won the vote is on the screen" width="49%"></a>
 </p>
 
 ## What is new, and what is not

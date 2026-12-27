@@ -23,6 +23,17 @@ All of it is from the early hours of 27 December 2026 in Bolivia. The first six 
 | `check_in` | [`8a1d5bdc…`](https://stellar.expert/explorer/testnet/tx/8a1d5bdcc52902e658f1d1b4c876d65b83040eb825a279a0980a599b12abb361) | [`bd7ace47…`](https://stellar.expert/explorer/testnet/tx/bd7ace47531a468b4994a546cce72fb3b30a31d6c977587f1ac6e6faeb14f078), `AlreadyCheckedIn` (#4) |
 | `redeem` | [`cb07497e…`](https://stellar.expert/explorer/testnet/tx/cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14) | [`7226141f…`](https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2), `AlreadyRedeemed` (#6) |
 
+**A whole day, on 27 December, from 16:04 to 19:04 in Bolivia.** `pnpm day` ran a sample hackathon on the published site, at the pace of a real one: made-up people, and each entry, meal, vote and payment sent when it happened. [[TOTALES]] At the end, the command compared the app, the contracts and the balances, and they said the same. [Watch it again in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en), or read it from the network:
+
+| Contract of that day | Address | In Stellar's Lab |
+|---|---|---|
+| `rumbo-pass`, the participants: who came in, and what each one took | [`CB2VQT7ICA3GVVMFCALQZCMUZNCOBDTKL2XUUAWON6ZYXXC27DGWU2CR`](https://stellar.expert/explorer/testnet/contract/CB2VQT7ICA3GVVMFCALQZCMUZNCOBDTKL2XUUAWON6ZYXXC27DGWU2CR) | [Lab](https://lab.stellar.org/r/testnet/contract/CB2VQT7ICA3GVVMFCALQZCMUZNCOBDTKL2XUUAWON6ZYXXC27DGWU2CR) |
+| `rumbo-gate`, the people that two phones signed for | [`CAQIU4GMRBZFSTV27S3V2OSA4DSTTLGHLIUMO2SYD3ZZU6STIJQ6FUW6`](https://stellar.expert/explorer/testnet/contract/CAQIU4GMRBZFSTV27S3V2OSA4DSTTLGHLIUMO2SYD3ZZU6STIJQ6FUW6) | [Lab](https://lab.stellar.org/r/testnet/contract/CAQIU4GMRBZFSTV27S3V2OSA4DSTTLGHLIUMO2SYD3ZZU6STIJQ6FUW6) |
+| `rumbo-pool`, the sponsor's money: [its page](https://rumbo-eventos.vercel.app/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/4?lang=en) | [`CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3`](https://stellar.expert/explorer/testnet/contract/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3) | [Lab](https://lab.stellar.org/r/testnet/contract/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3) |
+| `rumbo-vote`, the vote for the audience award | [`CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT`](https://stellar.expert/explorer/testnet/contract/CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT) | [Lab](https://lab.stellar.org/r/testnet/contract/CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT) |
+
+The contracts of the first table, and the ones we use everywhere:
+
 | Contract | Address | In Stellar's Lab |
 |---|---|---|
 | `rumbo-pass`, free ticket of that run | [`CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC`](https://stellar.expert/explorer/testnet/contract/CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC) | [Lab](https://lab.stellar.org/r/testnet/contract/CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC) |
