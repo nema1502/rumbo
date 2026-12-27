@@ -564,7 +564,7 @@ html:not(.js) .banderas { display: none; }
 
   /* Para verla otra vez, vuelve a su primer cuadro (viaje.js) */
   .js .otra { --anda: paused !important; }
-  .js .otra :is(*, *::before) { animation: none !important; }
+  .js .otra *, .js .otra *::before { animation: none !important; }
 
   .a-mano { transition: transform 0.35s var(--asiento), visibility 0s 0.35s; }
   .a-mano.visible { transition: transform 0.35s var(--asiento), visibility 0s; }
