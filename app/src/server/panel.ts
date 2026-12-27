@@ -35,6 +35,7 @@ import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
 import { isListOnly } from "./evento/por-lista.ts";
 import { pollarRejected } from "./kit/publicar.ts";
 import { isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
+import { scannerSessionsByEvent } from "./sesion-escaner.ts";
 
 // ---------- La base ----------
 // Las tablas del panel (003-panel.sql) viven en la base de siempre (src/server/base), con el resto.
@@ -121,7 +122,20 @@ export interface StationCode {
   createdAt: string;
 }
 
-/** Un código de puesto con cómo se llama y dónde está, para mostrarlo. */
+/** Un celular de voluntario que se anotó en un puesto con su ficha de sesión (sesion-escaner.ts). */
+export interface PanelScanner {
+  /** El id que se da el celular (lo escribe el escáner al abrir el puesto) o el que trae la ficha. */
+  scannerId: string;
+  /** La primera y la última vez que este celular habló con el servidor con la ficha de ese puesto. */
+  firstSeenAt: string;
+  lastSeenAt: string;
+  /** Cuándo lo sacó quien organiza del puesto, o null si sigue dentro. */
+  revokedAt: string | null;
+}
+
+/**
+ * Un código de puesto con cómo se llama y dónde está, para mostrarlo.
+ */
 export interface PanelStation extends StationCode {
   /** El nombre del beneficio; null para la puerta (la interfaz pone "Puerta") y para un stand. */
   benefitName: string | null;
@@ -129,6 +143,8 @@ export interface PanelStation extends StationCode {
   standName: string | null;
   /** Dónde se canjea, si el beneficio lo dice ("Mesa del almuerzo"). */
   station: string | null;
+  /** Los celulares que están (o estuvieron) en el puesto: el panel puede sacar a uno sin cambiar el código a los demás. */
+  scanners: PanelScanner[];
 }
 
 /** El stand que abre un código de puesto de tipo "stand". */
@@ -214,7 +230,10 @@ export async function regenerateStationCode(event: EventRecord, input: string, _
   const fresh = await newStationCode(db);
   const createdAt = now();
   const changed = await db.run("UPDATE station_codes SET code = ?, created_at = ? WHERE code = ? AND event_id = ?", [fresh, createdAt, code, event.id]);
-  return changed ? { ...rowToStation(row), code: fresh, createdAt } : null;
+  if (!changed) return null;
+  // Los celulares anotados en el código viejo no van a ningún puesto nuevo: se van con él (y su baja no queda huérfana).
+  await db.run("DELETE FROM scanner_sessions WHERE event_id = ? AND code = ?", [event.id, code]);
+  return { ...rowToStation(row), code: fresh, createdAt };
 }
 
 /** Para el escáner: a qué evento y puesto corresponde lo que escribió el voluntario, o null. */
@@ -536,9 +555,18 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   ].sort((a, b) => b.scannedAt.localeCompare(a.scannedAt));
 
   const standNames = new Map((await getDb().all("SELECT id, name FROM stands WHERE event_id = ?", [event.id])).map((s) => [String(s.id), String(s.name)]));
+  // Los celulares de cada puesto, del más reciente al más viejo, con los que le sacaron al final. Una sola lectura
+  // para todo el evento: el panel se pide cada cinco segundos.
+  const scannersPorCodigo = new Map<string, PanelScanner[]>();
+  for (const s of await scannerSessionsByEvent(event.id)) {
+    const list = scannersPorCodigo.get(s.code);
+    const row: PanelScanner = { scannerId: s.scannerId, firstSeenAt: s.firstSeenAt, lastSeenAt: s.lastSeenAt, revokedAt: s.revokedAt };
+    if (list) list.push(row);
+    else scannersPorCodigo.set(s.code, [row]);
+  }
   const stations: PanelStation[] = (await listStationCodes(event.id)).map((c) => {
     const benefit = c.benefitId ? benefitById.get(c.benefitId) : undefined;
-    return { ...c, benefitName: benefit?.name ?? null, standName: c.standId ? (standNames.get(c.standId) ?? null) : null, station: benefit?.station ?? null };
+    return { ...c, benefitName: benefit?.name ?? null, standName: c.standId ? (standNames.get(c.standId) ?? null) : null, station: benefit?.station ?? null, scanners: scannersPorCodigo.get(c.code) ?? [] };
   });
 
   // "de 200 lugares": el cupo de la base, o el del contrato si es menor (se recuerda un minuto, no se lee en cada pedido).

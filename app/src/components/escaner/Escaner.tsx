@@ -309,7 +309,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
        * Manda un lote con la ficha de sesión de su puesto (o con su código, si es de una versión anterior), y pide la
        * foto si `conFoto`. "cerrado": ese código ya no es de ningún puesto (se cambió, o no existe). "vencida": la
        * ficha venció y hay que volver a abrir ese puesto con su código; lo suyo espera. "eventoVencido": el
-       * evento terminó y ya no se puede abrir ningún puesto con ese código.
+       * evento terminó y ya no se puede abrir ningún puesto con ese código. "sacado": quien organizó sacó a este celular del puesto (los demás siguen): se
+       * borra la foto guardada, sin tocar lo pendiente.
        */
       const enviar = async (grupo: Pick<GrupoParaSincronizar, "code" | "token">, lote: QueueEntry[], conFoto: boolean): Promise<"ok" | SesionInvalida> => {
         const { status, data } = await postJson<SyncResponse & { error?: string }>(
@@ -353,6 +354,9 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           if (estado !== "ok") {
             // Si vence el evento, lo pendiente queda para revisar. Si solo cambió el código o venció la ficha,
             // puede salir cuando se vuelva a abrir este puesto.
+            // Sacado: se borra la foto del evento guardada (que ya no es de fiar), y con ella la ficha;
+            // los registros pendientes de la cola siguen acá y van a salir al abrir el puesto de nuevo.
+            if (estado === "sacado") await c.clearSession();
             setSesionInvalida(estado);
             detenidoRef.current = true;
             if (estado === "eventoVencido") {
@@ -384,8 +388,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
               for (const e of grupo.entries) await c.update(e.clientId, { status: "rejected", lastError: "puesto cerrado" });
               break;
             }
-            // La ficha de ese puesto venció: lo suyo espera a que se vuelva a abrir ese puesto.
-            if (estado === "vencida") break;
+            // La ficha de ese puesto venció (o lo sacaron): lo suyo espera a que se vuelva a abrir ese puesto.
+            if (estado === "vencida" || estado === "sacado") break;
             pendientes = (await listos()).find((g) => g.code === grupo.code)?.entries ?? [];
           }
         }
