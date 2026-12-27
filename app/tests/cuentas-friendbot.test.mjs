@@ -40,7 +40,20 @@ rpc.Server.prototype.getAccount = async function (address) {
   throw new Error(`${address} no existe en la red (de mentira)`);
 };
 const submitOriginal = Horizon.Server.prototype.submitTransaction;
+/** Lo que pasa en la red justo antes de que entre la próxima transacción (una sola vez), o null. */
+let antesDeEntrar = null;
 Horizon.Server.prototype.submitTransaction = async function (tx) {
+  const paso = antesDeEntrar;
+  antesDeEntrar = null;
+  paso?.(tx);
+  // Como la red: crear una cuenta que ya existe tira abajo la transacción entera.
+  const crea = tx.operations.find((o) => o.type === "createAccount");
+  if (crea && conocidas.has(crea.destination)) {
+    throw Object.assign(new Error("Request failed with status code 400"), {
+      response: { status: 400, data: { extras: { result_codes: { transaction: "tx_failed", operations: ["op_already_exists"] } } } },
+    });
+  }
+  if (crea) conocidas.add(crea.destination);
   mandadas.push(tx);
   return { hash: `h${mandadas.length}`, successful: true, ledger: 7 };
 };
@@ -112,6 +125,59 @@ test("el pedido a friendbot se corta solo al vencer su tiempo límite, y con eso
     assert.equal(String(ops[0].source), SPONSOR.publicKey());
     assert.ok(mandadas.length > antes);
   } finally {
+    usarFetch(fetchOriginal);
+  }
+});
+
+test("si friendbot entra tarde, justo antes que el respaldo, se manda de nuevo sin crear la cuenta y la persona no ve un error", async () => {
+  const repo = getRepo();
+  const person = await crearPersona("Friendbot lento");
+  const antes = mandadas.length;
+  antesDeEntrar = (tx) => conocidas.add(tx.operations[0].destination);
+  usarFetch(fetchCallado);
+  try {
+    await new DevAccountProvider(repo).getOrCreateForPerson(person.id);
+    assert.equal((await repo.getDevAccount(person.id)).funded, true);
+    assert.equal(mandadas.length - antes, 1, "la primera se cayó entera y entró una sola");
+    assert.deepEqual(mandadas.at(-1).operations.map((o) => o.type), ["changeTrust", "payment"]);
+  } finally {
+    antesDeEntrar = null;
+    usarFetch(fetchOriginal);
+  }
+});
+
+test("dos pedidos a la vez de la misma persona con friendbot caído terminan bien, con la cuenta creada una sola vez", async () => {
+  const repo = getRepo();
+  const person = await crearPersona("Dos a la vez");
+  const llave = Keypair.random();
+  await repo.saveDevAccount({ personId: person.id, publicKey: llave.publicKey(), secretKey: llave.secret(), funded: false });
+  const antes = mandadas.length;
+  usarFetch(fetchCallado);
+  try {
+    const provider = new DevAccountProvider(repo);
+    const cuentas = await Promise.all([provider.getOrCreateForPerson(person.id), provider.getOrCreateForPerson(person.id)]);
+    assert.deepEqual(cuentas, [llave.publicKey(), llave.publicKey()]);
+    const creadas = mandadas.slice(antes).filter((tx) => tx.operations[0].type === "createAccount");
+    assert.equal(creadas.length, 1);
+  } finally {
+    usarFetch(fetchOriginal);
+  }
+});
+
+test("si la red rechaza el respaldo por otra cosa, el error sigue siendo un error", async () => {
+  const repo = getRepo();
+  const person = await crearPersona("Red caída");
+  const antes = mandadas.length;
+  antesDeEntrar = () => {
+    throw new Error("la red no contesta (de mentira)");
+  };
+  usarFetch(fetchCallado);
+  try {
+    await assert.rejects(new DevAccountProvider(repo).getOrCreateForPerson(person.id));
+    assert.equal(mandadas.length, antes, "no se reintenta a ciegas");
+    assert.equal((await repo.getDevAccount(person.id)).funded, false);
+  } finally {
+    antesDeEntrar = null;
     usarFetch(fetchOriginal);
   }
 });

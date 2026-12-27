@@ -68,19 +68,18 @@ export class DevAccountProvider implements AccountProvider {
    * cuenta sola: createAccount va primero, en la misma transacción, y la inscripción no se corta por friendbot.
    */
   private async setUpOnChain(keypair: Keypair): Promise<void> {
-    let laFondeaFriendbot = false;
-    let laCreoOtro = false;
+    let hayQueCrearla = false;
     try {
-      laFondeaFriendbot = await fundWithFriendbot(keypair.publicKey());
+      await fundWithFriendbot(keypair.publicKey());
     } catch (error) {
       console.warn(`[cuentas] Friendbot no fondeó ${keypair.publicKey()}: la crea la patrocinadora en la misma transacción (${error instanceof Error ? error.message : String(error)})`);
-      // Por si igual llegó a existir mientras tanto (lo hizo otro): no vaya a créarla dos veces.
-      laCreoOtro = !(await accountExists(keypair.publicKey()));
+      // Por si igual llegó a existir mientras tanto (friendbot lento, u otro pedido): no vaya a crearla dos veces.
+      hayQueCrearla = !(await accountExists(keypair.publicKey()));
     }
 
     const test = getTestAsset();
     const operations: xdr.Operation[] = [];
-    if (laCreoOtro) {
+    if (hayQueCrearla) {
       operations.push(Operation.createAccount({ destination: keypair.publicKey(), startingBalance: NEW_ACCOUNT_XLM, source: getSponsor().publicKey() }));
     }
     operations.push(Operation.changeTrust({ asset: test.asset, source: keypair.publicKey() }));
@@ -94,7 +93,14 @@ export class DevAccountProvider implements AccountProvider {
     } else {
       console.warn(`[cuentas] La cuenta ${keypair.publicKey()} queda sin saldo inicial: no tengo la llave del emisor ${test.issuer} (STELLAR_ISSUER_SECRET).`);
     }
-    await submitClassic(operations, signers);
+    try {
+      await submitClassic(operations, signers);
+    } catch (error) {
+      // La fila de la patrocinadora puede tardar: si en ese rato la cuenta apareció (friendbot entró tarde, u otro
+      // pedido de la misma persona la creó), sobra solo el createAccount y lo demás se manda de nuevo.
+      if (!hayQueCrearla || !(await accountExists(keypair.publicKey()))) throw error;
+      await submitClassic(operations.slice(1), signers);
+    }
   }
 
   async authSigner(personId: string): Promise<AuthSigner> {
