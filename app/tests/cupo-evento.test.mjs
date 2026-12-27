@@ -8,6 +8,7 @@ const { registerForEvent } = await import("../src/server/evento/inscripcion.ts")
 const { addAtDoor } = await import("../src/server/puerta.ts");
 const { prepareImport, parseGuests, activateBatch } = await import("../src/server/kit/importar.ts");
 const { closeDb } = await import("../src/server/base/index.ts");
+const { TurnTimeout } = await import("../src/server/compartido.ts");
 const { rumboPass, ContractError, trackIssuance } = await import("../src/server/stellar.ts");
 let repo = getRepo();
 const accounts = { kind: "dev", getOrCreateForPerson: async (id) => `G${id}`, authSigner: async () => ({}) };
@@ -181,6 +182,16 @@ test("un error previo al envío no deja una reserva huérfana", async (t) => {
     await hooks.onSubmitted("h");
     return { hash: "h", number: 1 };
   }));
+  assert.equal((await pedir(1)).reason, "network");
+  assert.equal((await pedir(2, otra)).kind, "created");
+});
+
+test("quien no llega a su turno para mandar no deja una reserva: no mandó nada", async (t) => {
+  const { pedir, otra, ticket } = await datos(1);
+  t.mock.method(rumboPass, "register", async (contract) => {
+    if (contract === ticket.contractId) throw new TurnTimeout(`solana-type:${contract}`, 120_000);
+    return { hash: "h", number: 1 };
+  });
   assert.equal((await pedir(1)).reason, "network");
   assert.equal((await pedir(2, otra)).kind, "created");
 });

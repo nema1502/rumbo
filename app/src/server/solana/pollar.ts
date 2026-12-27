@@ -11,6 +11,7 @@
 // esto aparece. Por ahora, solo la entrada gratis: la paga sigue por el formulario de siempre.
 import type { Lang } from "../../i18n/types.ts";
 import { isPublicKind } from "../../lib/credential-kinds.ts";
+import { serialized } from "../compartido.ts";
 import { getEnv } from "../env.ts";
 import { linkResendAttempts, registrationAttempts } from "../limites.ts";
 import { describeForLog } from "../log.ts";
@@ -210,7 +211,8 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
   try {
     pass = await issuePass(repo, pass, {
       account: address, contract: typeAddress, contactConsent: input.contactConsent === true,
-      send: () => solana.register(typeAddress, address),
+      // El número se lee antes de mandar: el mismo turno por tipo que la inscripción del formulario (rumboPass.register).
+      send: () => serialized(`solana-type:${typeAddress}`, () => solana.register(typeAddress, address)),
       status: () => solana.status(typeAddress, address),
     });
   } catch (error) {

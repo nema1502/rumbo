@@ -40,8 +40,8 @@ async function issueLocked(repo: Repo, pass: Pass, issue: Issue): Promise<Pass> 
     if (isContractError(error, "AlreadyHasPass")) {
       const previous = await status();
       if (previous.has_pass) return activate(previous.number);
-    } else if (error instanceof SubmissionRejected || error instanceof OutdatedSimulation || (isContractError(error) && error.code !== null)) {
-      // ContractError sin código también puede ser un timeout posterior al envío.
+    } else if (error instanceof SubmissionRejected || error instanceof OutdatedSimulation || error instanceof TurnTimeout || (isContractError(error) && error.code !== null)) {
+      // ContractError sin código también puede ser un timeout posterior al envío. TurnTimeout no: quien se cansó de esperar su turno no mandó nada.
       await repo.settleIssue(pass.id, reservation.id, null);
     }
     throw error;
