@@ -1,178 +1,171 @@
-Rumbo, el flujo entero contra la red de prueba de Stellar. 2026-11-09T12:11:56.816Z
-Servidor: http://127.0.0.1:4410 (levantado por este script). Datos: ./data/e2e.
-Base: SQLite (RUMBO_REPO=sqlite).
-Red: testnet. Contratos rumbo-pass: gratis CDKAPFK7NM4MCITFNAOTOBRTCFALZVL3MU7V7N3PTY7LURHSMNTMU2E5, pago CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH.
-USDC de prueba: USDC:GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL (contrato CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ).
+Rumbo, the whole journey on the Stellar testnet. 2026-12-27T01:19:11.853Z
+Server: http://127.0.0.1:4410 (started by this script). Data: app/data/e2e.
+Database: SQLite (RUMBO_REPO=sqlite).
+Network: testnet. rumbo-pass contracts: free CCLY3OH44TXKSGFP6TGYKTF5R5XDKX7KKFBWJPQDDZH4KGNCJQ7MVMRU, paid CCZASIU7FJMOSCKVOBMABHYWQXS7WUB3TO22R4P3X4HCVHGWAZPYTDKG.
+Test USDC: USDC:GCJHASU35FTOV5V2DDEPUPEEVK5GYYMQ2NB2QU7DPQKVS5LCANVKVWDY (contract CCTPRGKIVCMYZQ7ONRWSYWIJPJ3XDUEYNQQGRLGGGLBQCBQFHWUHLGMH).
 
-> Una base nueva en ./data/e2e y el servidor de desarrollo en el puerto 4410  (0.0 s)
-  ok    el servidor contesta en http://127.0.0.1:4410
+> A new database and a development server on port 4410  (0.0 s)
+  ok    the server answers at http://127.0.0.1:4410
 
-> El evento de muestra (pnpm seed)  (13.2 s)
-  Evento creado: Hackatón de la comunidad (/e/hackaton-comunidad)
-  Entradas: Inscripción (gratis) y Con almuerzo (10 USDC de prueba)
-  Beneficios: almuerzo (con la entrada paga), polera talle M (todos, 25 en total), premio del sorteo (se otorga después)
-  Listo. Con pnpm dev:
-    El evento:    http://127.0.0.1:4410/e/hackaton-comunidad
-    El panel:     http://127.0.0.1:4410/admin/hackaton-comunidad
-    El escáner:   http://127.0.0.1:4410/scan
-  ok    el seed terminó bien
+> The sample event (pnpm seed)  (8.4 s)
+  Created   The sample event: Community hackathon (/e/hackaton-comunidad)
+  Created   Its tickets: Registration (free) and Full day (10 test USDC)
+  Created   Its benefits: Lunch (with the paid ticket), T-shirt, size M (everyone, 25 in all) and Raffle prize (awarded later)
+  ok    the seed finished well
+  ok    GET /api/evento/hackaton-comunidad returns the event "Community hackathon"
+  ok    there is a free ticket ("Registration") and a paid one ("Full day", 10 test USDC)
+  ok    the catalog has the lunch ("Lunch")
 
-> Dos contratos nuevos para esta corrida: el mismo WASM, las mismas cuentas y el mismo USDC de prueba que el despliegue de muestra  (14.0 s)
-  ok    contrato gratis CD66MHHFLXHXGJRYI2K4QUMZ5COD3KJMOWPWQWPSRB3AAZ7PGYA2IA5G y pago CC7SVXDSJWEZGWSWZS4EVSCKJQ3HPKDLJDKVEVXFST3I5CYWKAPORUS7; las entradas del evento apuntan a esos
-  ok    GET /api/evento/hackaton-comunidad devuelve el evento "Hackatón de la comunidad"
-  ok    hay una entrada gratis ("Inscripción") y una paga ("Con almuerzo", 10 USDC de prueba)
-  ok    el catálogo tiene el almuerzo ("Almuerzo")
+> Valeria Test registers for free with POST /api/evento/hackaton-comunidad/inscripcion (it creates a test account and registers it in the contract)  (11.8 s)
+  ok    the pass was created (201 {"status":"created","passId":"MT56RBJA","url":"http://localhost:4410/p/MT56RBJA?k=...&lang=es","paid":false,"ticketType":"Registration"}) in 17 s
+  ok    pass MT56RBJA is active, with its account GDRYQAGFR326PK52Q5FETK3HDYFR2LL25PAP5DOGWO6BQTHAL2ZZQQXK
+  transaction: https://stellar.expert/explorer/testnet/tx/99d1356cc3dc7e06637fe21753a0de34cd1deeb6e8908d111cc3ce8151a40847
+  ok    the email with the personal link was written to app/data/e2e/correos (in test mode no email goes out)
+  ok    the email carries no secret key
 
-> Inscripción gratis de Valeria Prueba por POST /api/evento/hackaton-comunidad/inscripcion (crea su cuenta de prueba y la inscribe en el contrato)  (56.9 s)
-  ok    se creó la credencial (201 {"status":"created","passId":"ULAJKNWE","url":"http://localhost:4410/p/ULAJKNWE?k=...&lang=es","paid":false,"ticketType":"Inscripción"}) en 34 s
-  ok    el pase ULAJKNWE quedó activo con su cuenta GD7F572SN223UTHMF2FJLAJEQUGVJFHXOSTPPRZYT545GXNKMJE3UKUI
-  transacción: 0c8452a82109f98f4928a33050cd7bdff5c72d0d21f75a4934b9dec0523ae110
-  ok    el correo con el enlace personal quedó en ./data/e2e/correos (sin llaves ni contraseñas)
-  ok    el correo no lleva ninguna llave secreta
+> Mateo Test buys the ticket with lunch: buy, with 10 test USDC from their account  (28.8 s)
+  ok    it was paid and the pass was created (201) in 15 s
+  ok    pass PTVWQ7R5 is active, with its account GAIIL2RPQZOXIABLNMR4RCHJPDPPE2SLKRUMHWEFPXUA72WZXZHR5PPP
+  transaction: https://stellar.expert/explorer/testnet/tx/bc00dd4b163b0f5fb78324a9211eaf4f4465847bdbfbee4cf6b5c1d823080dc9
+  ok    the organizer received 9.75 test USDC in the same transaction (from 19.5 to 29.25)
+  ok    Rumbo received its fee of 0.25 test USDC (2.5%) in the same transaction (from 0.5 to 0.75)
+  ok    the buyer has 90 test USDC left (they had 100)
+  ok    the paid contract charges 10 test USDC with a 2.5% fee, and anyone can read that
 
-> Entrada con almuerzo de Mateo Prueba: buy con 10 USDC de prueba desde su cuenta  (90.8 s)
-  ok    se pagó y se creó la credencial (201) en 35 s
-  ok    el pase M3OSGMFC quedó activo con su cuenta GBFQ6DC2SM6XL44OAS2H7V22FQV346QO5JKKPRIE3EB4TPMHKDUKCCUG
-  transacción: c7c353c696c9927650a926b6f1e86f7680cf9118e9a40943bf5e00d5ea2765b3
-  ok    quien organiza recibió 9.75 USDC de prueba en la misma transacción (643.5 a 653.25)
-  ok    Rumbo recibió la comisión de 0.25 USDC de prueba (2.5 %) en la misma transacción (16.5 a 16.75)
-  ok    a quien compró le quedan 90 USDC de prueba (tenía 100)
-  ok    el contrato pago cobra 10 USDC de prueba con 2.5 % de comisión, a la vista de cualquiera
+> The same email again: no second pass, and the link is sent again by email  (45.4 s)
+  ok    the answer is "existing" and does not show the link (200)
 
-> Otra vez con el mismo correo: no se crea otro pase y el enlace se reenvía por correo  (131.0 s)
-  ok    la respuesta es "existing" y no muestra el enlace (200)
+> Each person's pass: the page, the data and the SVG  (45.6 s)
+  ok    GET /api/pase/MT56RBJA: "Valeria Test", pass 3 of 200, registered
+  ok    the number on the pass is the one the contract gave (3): it can be checked, and it does not change
+  ok    GET /api/pase/PTVWQ7R5: paid ticket, with 2 benefits: Lunch; T-shirt, size M. Lunch still to be redeemed
+  QR on the phone of Valeria Test (it changes every 20 s, 274 characters): MT56...
+  fixed QR on the printed pass of Mateo Test (112 characters): PTVW...
+  ok    the pass hands over the key of that pass and nothing else
+  ok    the page /p/MT56RBJA shows the name and the download of the printed pass
+  ok    the confirmation page /e/hackaton-comunidad/listo says the ticket is paid and leads to the pass
+  ok    the SVG to print downloads with the name and marked as printed (24250 bytes)
+  ok    with another key the pass is a 404
+  ok    without a key the page is a 404 (it does not tell whether the pass exists)
 
-> La credencial de cada persona: la página, los datos y el SVG  (131.1 s)
-  ok    GET /api/pase/ULAJKNWE: "Valeria Prueba", credencial 1 de 50, inscripción lista
-  ok    el número de la credencial es el que dio el contrato (1): el que se puede comprobar, y no cambia
-  ok    GET /api/pase/M3OSGMFC: entrada paga, lo que le toca: Almuerzo (pendiente), Polera talle M (pagada), Premio del sorteo (sorteo)
-  QR del celular de Valeria Prueba (cambia cada 20 s, 274 letras): ULAJ...
-  QR fijo de la credencial impresa de Mateo Prueba (112 letras): M3OS...
-  ok    la credencial entrega la llave de ese pase y nada más
-  ok    la página /p/ULAJKNWE se ve con el nombre y su única acción
-  ok    la confirmación /e/hackaton-comunidad/listo dice "Entrada paga" y lleva a la credencial
-  ok    el SVG para imprimir baja con el nombre y marcado como impreso (25345 bytes)
-  ok    con otra clave la credencial da 404
-  ok    sin clave la página da 404 (no dice si el pase existe)
+> The organizer's panel: the key, the station codes and the counters before the event  (62.9 s)
+  ok    GET /api/admin/hackaton-comunidad without a key: 401
+  ok    with the key: 2 passes, 0 checked in, lunches 0 of 1
+  ok    station codes: door RY3C..., lunch table 57EV... (twelve characters each, masked here)
 
-> El panel de quien organiza: la clave, los códigos de puesto y los contadores antes del evento  (165.0 s)
-  ok    GET /api/admin/hackaton-comunidad sin clave: 401
-  ok    con la clave: 2 credenciales, 0 entraron, almuerzos 0 de 1
-  ok    códigos de puesto: puerta NKTJ..., Almuerzo 4HWM... (doce letras cada uno; acá, tapados)
+> The scanner at the door (POST /api/scan/open with the door code): it decides without a network and then syncs  (66.5 s)
+  ok    a code that belongs to no station: 401
+  ok    the door opens (typed in lower case and with hyphens) and downloads the event's public key and 2 passes
+  ok    the scanner gets a public key, not a shared secret
+  ok    opening the station gives a signed session token, which expires on 2026-12-28T13:20:19.275Z
+  ok    it is the public key of the event (32 bytes)
+  ok    nothing the scanner downloads can be used to forge passes: neither the private key of the event nor the root of the passes
+  ok    both passes carry a valid signature: the one on the phone (it rotates) and the printed one (fixed)
+  ok    a pass with one character changed is refused
+  ok    an old screenshot (60 s old) is refused: the QR has expired
+  ok    but the previous window is accepted (the clock of the phone can be a little behind)
+  ok    Valeria Test: green, comes in
+  ok    Mateo Test: green, comes in, and the verdict says that it is the printed pass
+  ok    Valeria Test again, before syncing: yellow, already in (the local queue knows)
+  ok    the queue synced with the session token: both check-ins reached the contract in 12 s
+  transaction: https://stellar.expert/explorer/testnet/tx/9bcf0c001524c595cfa8d3540173d52361d99d509ffbc9c2cfba451a9611bc85
+  transaction: https://stellar.expert/explorer/testnet/tx/5a85571c8cf34e8e987ceb1c80851c3697b88015f6cd6ab7f490248d31dcfd92
+  ok    the fresh snapshot of the event already says that they are in
+  ok    the same check-in from another station that did not know: the contract refuses it (AlreadyCheckedIn) and it is kept as a double to review
+  ok    retrying the same record (same clientId, this time with the station code) duplicates nothing
+  ok    a redemption sent with the session of the door is refused: each station does its own job
+  ok    a check-in without the QR that was read is refused: a station code alone cannot check in someone who never came
 
-> El escáner en la puerta (POST /api/scan/open con el código de la puerta): decide sin red y sincroniza  (171.1 s)
-  ok    un código que no es de ningún puesto: 401
-  ok    la puerta abre (en minúsculas y con guion) y baja la llave del evento y 2 pases
-  ok    el escáner recibe una clave pública, no una llave compartida
-  ok    abrir el puesto da una ficha de sesión firmada, que vence el 2026-11-11T00:14:48.265Z
-  ok    es la clave pública del evento (32 bytes)
-  ok    nada de lo que baja el escáner sirve para fabricar credenciales: ni la llave privada del evento ni la raíz de las credenciales
-  ok    las dos credenciales llevan una firma válida: la del celular (que rota) y la impresa (fija)
-  ok    una credencial con una letra cambiada no corresponde
-  ok    una captura de pantalla vieja (de hace 60 s) no sirve: el QR venció
-  ok    pero la ventana anterior sí se acepta (el celular de la persona puede ir atrasado)
-  ok    Valeria Prueba: verde, entra
-  ok    Mateo Prueba: verde, entra, y el veredicto dice que la credencial es la impresa
-  ok    Valeria Prueba otra vez, antes de sincronizar: amarillo, ya entró (lo sabe la cola local)
-  ok    la cola se sincronizó con la ficha de sesión: las dos entradas llegaron al contrato en 31 s
-  transacción: 0147e02896d1986fe05de1474903c72b41fe1b618098201c6bfca9e118592ffc
-  transacción: 44f392798e0f37f0bc6287690b51a940d6bed19becb58cc2346b0207d06ab98c
-  ok    la foto fresca del evento ya dice que entraron
-  ok    la misma entrada desde otro puesto que no lo sabía: el contrato la rechaza (AlreadyCheckedIn) y queda como "doble, revisar"
-  ok    reintentar el mismo registro (mismo clientId, y esta vez con el código, como la cola de una versión anterior) no duplica nada
-  ok    un canje mandado con la sesión de la puerta se rechaza: cada puesto hace lo suyo
-  ok    una entrada sin el QR leído se rechaza (lectura sin credencial verificada): con el código de un puesto no se registra a quien nunca pasó
+> The lunch table: each lunch is redeemed only once  (79.8 s)
+  ok    the table opens as its own station, "Lunch"
+  ok    the table only downloads what it needs from each pass: its own benefit, without the diet of those who do not eat there or the other benefits
+  ok    Valeria Test (free registration): refused, the ticket does not include lunch
+  ok    Mateo Test: green, gets the lunch
+  ok    the redemption reached the contract in 4 s
+  transaction: https://stellar.expert/explorer/testnet/tx/a51c5729c7e3d6088796130decd5f0a62765b6886d90a08074edaf3810e0706d
+  ok    Mateo Test again: yellow, already redeemed (the scanner decides by itself, without sending anything)
+  ok    and if another station sends it anyway, the contract refuses it (AlreadyRedeemed)
+  ok    a redemption for someone who does not have that benefit is refused by the server
 
-> La mesa del almuerzo (código 4HWM...): canjea una sola vez  (212.1 s)
-  ok    la mesa abre con su puesto "Almuerzo"
-  ok    la foto de la mesa trae de cada pase solo lo que necesita: su beneficio y su canje, sin la dieta de quien no come ahí ni los demás beneficios
-  ok    Valeria Prueba (inscripción gratis): no corresponde, la entrada no incluye el almuerzo
-  ok    Mateo Prueba: verde, canjea el almuerzo
-  ok    el canje llegó al contrato en 22 s
-  transacción: 28261ceb62ef0178c7cc49df8b00688096dc15f5be95d8db9dd834f83da637a3
-  ok    Mateo Prueba otra vez: amarillo, ya canjeado (el escáner lo decide solo, sin mandar nada)
-  ok    y si otro puesto lo manda igual, el contrato lo rechaza (AlreadyRedeemed)
-  ok    un canje para quien no lo tiene se rechaza en el servidor (la entrada no incluye ese beneficio)
+> The chain: status(), attendees() and info() of each contract  (84.2 s)
+  ok    Valeria Test: pass 3, checked in, nothing redeemed ({"has_pass":true,"number":3,"checked_in":true,"redeemed":[]})
+  ok    Mateo Test: pass 3, checked in, lunch redeemed ({"has_pass":true,"number":3,"checked_in":true,"redeemed":[0]})
+  ok    attendees() of each contract includes who came in (3 and 2 accounts in all, counting other runs)
+  info(): the free contract has issued 3 passes and has 3 check-ins; the paid one has issued 3 (this run included)
 
-> La cadena: status(), attendees() e info() de cada contrato  (240.5 s)
-  ok    Valeria Prueba: pase 1, entró, sin canjes ({"has_pass":true,"number":1,"checked_in":true,"redeemed":[]})
-  ok    Mateo Prueba: pase 1, entró, almuerzo canjeado ({"has_pass":true,"number":1,"checked_in":true,"redeemed":[0]})
-  ok    attendees() de cada contrato incluye a quien entró (1 y 1 cuentas en total, con las de otras corridas)
-  info(): el contrato gratis lleva 1 pases emitidos y 1 entradas; el pago, 1 pases emitidos (los de esta corrida incluidos)
+> The panel afterwards: the counters, the doubles and the comparison with the chain  (84.9 s)
+  ok    both passes are listed as checked in
+  ok    the lunch of Mateo Test is listed as redeemed
+  ok    doubles to review: 2 (the repeated check-in and the repeated redemption)
+  counters: 2 passes (0 waiting for payment), 2 checked in, lunches 1 of 1, prizes 0 of 0; waiting to sync 0
+  ok    with the new database: 2 passes, 2 checked in, 1 lunch of 1, nothing waiting to sync
+  ok    POST /api/admin/hackaton-comunidad/cadena compared 2 passes in 4 s
+  Registration: 3 passes and 3 check-ins on the chain, 1 from this database
+  Full day: 3 passes and 2 check-ins on the chain, 1 from this database
+  ok    the chain had nothing that the database did not know (check-ins added: 0; redemptions added: 0; differences in these passes: 0)
+  ok    the numbers match: 2 checked in according to the panel and 2 according to the chain, with no differences and nothing pending
+  ok    the counters did not change with the comparison: the database already said the same as the chain
 
-> El panel después: los contadores, los dobles y el contraste con la cadena  (253.7 s)
-  ok    los dos pases figuran como que entraron
-  ok    el almuerzo de Mateo Prueba figura canjeado
-  ok    dobles para revisar: 2 (la entrada repetida y el canje repetido)
-  contadores: 2 credenciales (0 pendientes de pago), 2 entraron, almuerzos 1 de 1, premios 0 de 0; por sincronizar 0
-  ok    con la base nueva: 2 credenciales, 2 entraron, 1 almuerzo de 1, nada por sincronizar
-  ok    POST /api/admin/hackaton-comunidad/cadena contrastó 2 pases en 34 s
-  Inscripción: 1 pases emitidos y 1 entradas en la cadena, 1 de este evento
-  Con almuerzo: 1 pases emitidos y 1 entradas en la cadena, 1 de este evento
-  ok    la cadena no tenía nada que el espejo no supiera (agregó 0 entradas y 0 canjes; diferencias en estos pases: 0)
-  ok    los números coinciden: 2 entraron según el panel y 2 cuentas de este evento entraron según la cadena; sin diferencias ni pendientes
-  ok    los contadores no cambiaron al contrastar: el espejo ya decía lo mismo que la cadena
+> The report for the sponsor and the CSV for the organizer  (89.5 s)
+  ok    entering with the key leaves the cookie of the panel and goes on to the report
+  ok    the report says "Lunch: 1 de 1 canjeados" (1 of 1 lunches redeemed)
+  ok    the report has no names and no emails
+  ok    the CSV for the organizer does have the 2 people, with their email and status
 
-> El informe para quien auspicia y el CSV para quien organiza  (291.5 s)
-  ok    entrar con la clave deja la cookie del panel y sigue al informe
-  ok    el informe dice "Almuerzo: 1 de 1 canjeados"
-  ok    el informe no trae nombres ni correos
-  ok    el CSV para quien organiza sí lleva a las 2 personas con su correo y su estado
+> Lucía Test registers for free with their own account: a local key plays the part of the Pollar wallet, and the account does not exist on the network yet  (101.5 s)
+  ok    the account GBGV7ASG6SPBW73Z6UKCB62BUWERWYMTL5A2PCJXYA2NIZIAE7YMIUON does not exist on the network
+  ok    POST /api/cuenta/desafio gives a single-use challenge, and the key signs it as SEP-53 says
+  ok    the registration returns the authorization of register, to be signed on the device (202, in 6 s)
+  ok    the sponsor account created it on the network, because the wallet had not done it yet
+  ok    what is given to sign uses the credentials from before CAP-71 (address), which every wallet understands
+  ok    what is given to sign has neither the name nor the email
+  ok    the same challenge a second time does not work (401 wallet_invalid)
+  ok    an authorization signed by another key is not sent (400 signature_invalid)
+  ok    and that signing request is over: it has to start again (410 signature_expired)
+  ok    again, with another challenge: another authorization to sign
+  ok    with the signature of their key, the pass was created (201) in 6 s
+  ok    pass M25UPJNK is active in their own account GBGV7ASG6SPBW73Z6UKCB62BUWERWYMTL5A2PCJXYA2NIZIAE7YMIUON
+  transaction: https://stellar.expert/explorer/testnet/tx/29666abac31cf064d339ef8d75a6d7bb2b54761943cd28f691d5ab5912fa52d7
+  ok    the person is linked to that account, with pollar as the provider
+  ok    the server stored no key of this person
+  ok    status() of their own account: pass 4
+  ok    sending the same authorization again does nothing
 
-> Inscripción gratis de Lucía Prueba con su cuenta propia: una llave local hace de la billetera de Pollar, y la cuenta todavía no existe en la red  (313.2 s)
-  ok    la cuenta GCA6N3SUON6JADLT4CGVWH5G7YE7U34TK2X7UJTMXF7NZTVGQX3UIQVK no existe en la red
-  ok    POST /api/cuenta/desafio da un desafío de un solo uso, y la llave lo firma según SEP-53
-  ok    la inscripción devuelve la autorización de register para firmar en el dispositivo (202, en 26 s)
-  ok    la patrocinadora creó la cuenta en la red, porque Pollar todavía no lo había hecho
-  ok    lo que se da a firmar usa las credenciales de antes de CAP-71 (address), las que entiende cualquier billetera
-  ok    lo que se da a firmar no lleva ni el nombre ni el correo
-  ok    el mismo desafío otra vez no sirve (401 wallet_invalid)
-  ok    una autorización firmada por otra llave no se manda (400 signature_invalid)
-  ok    y ese pedido de firma ya no sirve: se empieza de nuevo (410 signature_expired)
-  ok    de nuevo, con otro desafío: otra autorización para firmar
-  ok    con la firma de su llave, la credencial quedó creada (201) en 9 s
-  ok    el pase GCIHNVOI quedó activo en la cuenta propia GCA6N3SUON6JADLT4CGVWH5G7YE7U34TK2X7UJTMXF7NZTVGQX3UIQVK
-  transacción: e7edecbfae637b7adb2a706e30ef087063d53ee7076c501a058b5ba6d9d4fe26
-  ok    la persona quedó ligada a esa cuenta, con el proveedor pollar
-  ok    el servidor no guardó ninguna llave de esta persona
-  ok    status() de la cuenta propia: pase 2
-  ok    mandar la misma autorización otra vez no hace nada
+> Tomás Test buys the ticket with lunch from their own account: accepts the test USDC, receives a test balance and authorizes buy  (119.5 s)
+  ok    first the account has to accept the test USDC (needs_trustline USDC)
+  transaction: https://stellar.expert/explorer/testnet/tx/6a09efe992121d3b72932de7b159eeab52c1eb8571092849c9341581cb74baf2
+  ok    with the trustline, the authorization of buy to sign (needs_signature, in 5 s)
+  ok    the account received 100 test USDC to pay with
+  ok    it was paid and the pass was created (201) in 5 s
+  ok    pass ZUOSW3QX is active in their own account
+  transaction: https://stellar.expert/explorer/testnet/tx/0478ffd14847c8d63f10811505000363b1a24a2a07922e4596b422025d62cae7
+  ok    the organizer received 9.75 test USDC in the same transaction
+  ok    Rumbo received its fee of 0.25 test USDC
+  ok    Tomás Test has 90 test USDC left
 
-> Entrada con almuerzo de Tomás Prueba con su cuenta propia: acepta el USDC de prueba, recibe saldo de prueba y autoriza buy  (370.5 s)
-  ok    primero la cuenta tiene que aceptar el USDC de prueba (needs_trustline USDC)
-  transacción: 2204d94b3110376cc4c75e995b5c412213efbdb14a0b8033170ad5f83f3fee9c
-  ok    con la línea, la autorización de buy para firmar (needs_signature, en 16 s)
-  ok    la cuenta recibió 100 USDC de prueba para pagar
-  ok    se pagó y se creó la credencial (201) en 11 s
-  ok    el pase U7ATTFGX quedó activo en la cuenta propia
-  transacción: c193749837e57705845f371cffa080e78b20edb8900cd340cfb7344e4de52485
-  ok    quien organiza recibió 9.75 USDC de prueba en la misma transacción
-  ok    Rumbo recibió la comisión de 0.25 USDC de prueba
-  ok    a Tomás Prueba le quedan 90 USDC de prueba
+> The door lets Lucía Test in: check_in is signed by the door, as with any pass  (140.6 s)
+  ok    the check-in reached the contract in 4 s
+  transaction: https://stellar.expert/explorer/testnet/tx/95342906b06183ebfe4e75661130f9c15b757156b0298fc090783c7605d6c492
+  ok    status() says that their own account is checked in
 
-> La puerta deja entrar a Lucía Prueba: check_in lo firma la puerta, como con cualquier credencial  (414.5 s)
-  ok    la entrada llegó al contrato en 16 s
-  transacción: 482452d91990d71c5057ce93548929bf25ebb9b382dc9dcbb2f1fc09f897394b
-  ok    status() dice que la cuenta propia entró
+ALL GOOD: 96 of 96 checks in 144.6 s, with 9 transactions on the testnet.
 
-TODO BIEN: 97 de 97 comprobaciones en 435.9 s.
-
-Las transacciones de esta corrida en la red de prueba (9):
-  inscripción gratis de Valeria Prueba (register, pase número 1)
-    https://stellar.expert/explorer/testnet/tx/0c8452a82109f98f4928a33050cd7bdff5c72d0d21f75a4934b9dec0523ae110
-  entrada paga de Mateo Prueba (buy, pase número 1)
-    https://stellar.expert/explorer/testnet/tx/c7c353c696c9927650a926b6f1e86f7680cf9118e9a40943bf5e00d5ea2765b3
-  entrada por la puerta de Valeria Prueba (check_in, firma la puerta, paga el servidor)
-    https://stellar.expert/explorer/testnet/tx/0147e02896d1986fe05de1474903c72b41fe1b618098201c6bfca9e118592ffc
-  entrada por la puerta de Mateo Prueba (check_in, firma la puerta, paga el servidor)
-    https://stellar.expert/explorer/testnet/tx/44f392798e0f37f0bc6287690b51a940d6bed19becb58cc2346b0207d06ab98c
-  canje del almuerzo de Mateo Prueba (redeem, firma la puerta)
-    https://stellar.expert/explorer/testnet/tx/28261ceb62ef0178c7cc49df8b00688096dc15f5be95d8db9dd834f83da637a3
-  inscripción gratis de Lucía Prueba con su cuenta propia (register, autoriza su llave, paga el servidor, pase número 2)
-    https://stellar.expert/explorer/testnet/tx/e7edecbfae637b7adb2a706e30ef087063d53ee7076c501a058b5ba6d9d4fe26
-  Tomás Prueba acepta el USDC de prueba (changeTrust, firma su llave)
-    https://stellar.expert/explorer/testnet/tx/2204d94b3110376cc4c75e995b5c412213efbdb14a0b8033170ad5f83f3fee9c
-  entrada paga de Tomás Prueba con su cuenta propia (buy, autoriza su llave, pase número 2)
-    https://stellar.expert/explorer/testnet/tx/c193749837e57705845f371cffa080e78b20edb8900cd340cfb7344e4de52485
-  entrada por la puerta de Lucía Prueba (check_in, firma la puerta)
-    https://stellar.expert/explorer/testnet/tx/482452d91990d71c5057ce93548929bf25ebb9b382dc9dcbb2f1fc09f897394b
+The transactions of this run on the Stellar testnet (9):
+  free registration of Valeria Test (register, pass number 3)
+    https://stellar.expert/explorer/testnet/tx/99d1356cc3dc7e06637fe21753a0de34cd1deeb6e8908d111cc3ce8151a40847
+  paid ticket of Mateo Test (buy, pass number 3)
+    https://stellar.expert/explorer/testnet/tx/bc00dd4b163b0f5fb78324a9211eaf4f4465847bdbfbee4cf6b5c1d823080dc9
+  check-in of Valeria Test (check_in, signed by the door, paid by the server)
+    https://stellar.expert/explorer/testnet/tx/9bcf0c001524c595cfa8d3540173d52361d99d509ffbc9c2cfba451a9611bc85
+  check-in of Mateo Test (check_in, signed by the door, paid by the server)
+    https://stellar.expert/explorer/testnet/tx/5a85571c8cf34e8e987ceb1c80851c3697b88015f6cd6ab7f490248d31dcfd92
+  lunch of Mateo Test (redeem, signed by the door)
+    https://stellar.expert/explorer/testnet/tx/a51c5729c7e3d6088796130decd5f0a62765b6886d90a08074edaf3810e0706d
+  free registration of Lucía Test with their own account (register, authorized by their key, paid by the server, pass number 4)
+    https://stellar.expert/explorer/testnet/tx/29666abac31cf064d339ef8d75a6d7bb2b54761943cd28f691d5ab5912fa52d7
+  Tomás Test accepts the test USDC (changeTrust, signed by their key)
+    https://stellar.expert/explorer/testnet/tx/6a09efe992121d3b72932de7b159eeab52c1eb8571092849c9341581cb74baf2
+  paid ticket of Tomás Test with their own account (buy, authorized by their key, pass number 4)
+    https://stellar.expert/explorer/testnet/tx/0478ffd14847c8d63f10811505000363b1a24a2a07922e4596b422025d62cae7
+  check-in of Lucía Test (check_in, signed by the door)
+    https://stellar.expert/explorer/testnet/tx/95342906b06183ebfe4e75661130f9c15b757156b0298fc090783c7605d6c492
