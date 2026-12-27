@@ -23,7 +23,7 @@ export function Pagar({ cuenta }: { cuenta: BillView | null }) {
   if (!cuenta || !cuenta.bill || ["taken", "expired", "cancelled", "gone"].includes(screen)) {
     // Un pago que ya había salido, o que se cortó: se espera a saber cómo terminó.
     if (cuenta && (screen === "looking" || screen === "paying" || screen === "waiting")) return <Esperando t={t} texto={t(screen === "waiting" ? "cobros.pagar.cortada" : screen === "paying" ? "cobros.pagar.pagando" : "cobros.pagar.buscando")} />;
-    return <Fin titulo={t(`cobros.fin.${finDe(screen)}`)} t={t} />;
+    return <Fin titulo={t(`cobros.fin.${finDe(screen)}`)} t={t} credencial={passHref} />;
   }
 
   const { items, cents } = cuenta.bill;
@@ -102,18 +102,25 @@ function SinCredencial({ cuenta, t }: { cuenta: BillView; t: T }) {
 }
 
 /** Esa cuenta ya no se paga desde acá, y lo primero que hace falta saber es que no se cobró nada. */
-function Fin({ titulo, t, accion, etiqueta }: { titulo: string; t: T; accion?: () => void; etiqueta?: string }) {
+function Fin({ titulo, t, accion, etiqueta, credencial = null }: { titulo: string; t: T; accion?: () => void; etiqueta?: string; credencial?: string | null }) {
   return (
     <section className="pagar pagar-fin">
       <div className="pagar-cuenta">
         <h1>{titulo}</h1>
         <p>{t("cobros.fin.nada")}</p>
       </div>
-      {accion && (
+      {(accion || credencial) && (
         <div className="pagar-pie">
-          <button type="button" className="boton boton-secundario pagar-boton" onClick={accion}>
-            {etiqueta}
-          </button>
+          {accion ? (
+            <button type="button" className="boton boton-secundario pagar-boton" onClick={accion}>
+              {etiqueta}
+            </button>
+          ) : (
+            // Quien se inscribió recién para pagar vuelve derecho acá: que igual sepa dónde quedó su credencial.
+            <a className="boton boton-secundario pagar-boton" href={credencial!}>
+              {t("cobros.comprobante.credencial")}
+            </a>
+          )}
         </div>
       )}
     </section>

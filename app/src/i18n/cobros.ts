@@ -62,6 +62,7 @@ export const cobros = {
     "cobros.qr.otro": "Mostrar otro QR",
     "cobros.qr.anular": "Anular",
     "cobros.qr.sinSenal": "Este celular se quedó sin señal. Si la otra persona ve su comprobante, está pago.",
+    "cobros.qr.tarda": "Está tardando. Podés seguir con la fila: si entra, aparece en tus ventas.",
     "cobros.pagado": "Pagado",
     "cobros.siguiente": "Siguiente",
 
@@ -198,6 +199,7 @@ export const cobros = {
     "cobros.qr.otro": "Show another QR",
     "cobros.qr.anular": "Cancel",
     "cobros.qr.sinSenal": "This phone lost its signal. If the other person sees their receipt, it is paid.",
+    "cobros.qr.tarda": "It is taking a while. You can go on with the line: if it goes through, it shows up in your sales.",
     "cobros.pagado": "Paid",
     "cobros.siguiente": "Next",
 

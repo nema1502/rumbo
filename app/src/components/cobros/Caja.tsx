@@ -178,7 +178,7 @@ export function Caja({ codigo, ficha, initial }: { codigo: string; ficha: string
       )}
       {ventas && <HojaVentas codigo={codigo} caja={till} alCerrar={() => setVentas(false)} />}
       {charge && origen && (
-        <CobroEnPantalla cobro={charge} origen={origen} timezone={till.event.timezone} hoy={hoy} sinSenal={offline} error={error} alAnular={() => (offline ? leave() : void dismiss())} alSeguir={seguir} alRepetir={() => void again()} />
+        <CobroEnPantalla cobro={charge} origen={origen} timezone={till.event.timezone} hoy={hoy} sinSenal={offline} error={error} alAnular={() => (offline || charge.phase === "paying" ? leave() : void dismiss())} alSeguir={seguir} alRepetir={() => void again()} />
       )}
     </div>
   );

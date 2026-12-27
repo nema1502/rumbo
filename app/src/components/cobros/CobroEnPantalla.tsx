@@ -17,11 +17,14 @@ interface Props {
   hoy: string;
   sinSenal: boolean;
   error: string | null;
-  /** Anula el cobro. Sin señal no se puede: vuelve a la mesa. */
+  /** Anula el cobro. Si no se puede (sin señal, o el pago ya salió), vuelve a la mesa y lo deja. */
   alAnular: () => void;
   alSeguir: () => void;
   alRepetir: () => void;
 }
+
+/** Un pago tarda unos cinco segundos. Pasado esto, quien atiende puede seguir con la fila: si entra, aparece en sus ventas. */
+const TARDA_MS = 12_000;
 
 /** Cuántas líneas entran al lado del monto. Quien paga las ve todas en su celular. */
 const LINEAS = 4;
@@ -35,6 +38,9 @@ export function CobroEnPantalla({ cobro, origen, timezone, hoy, sinSenal, error,
   const qr = useMemo(() => billQr(origen, cobro.code), [origen, cobro.code]);
   const quedan = useQuedan(cobro.expiresAt, phase === "open" || phase === "seen");
 
+  const tarda = useTarda(phase === "paying");
+  /** Dejar este cobro como está y volver a la mesa: no se puede anular, porque puede estar pago. */
+  const soloSalir = sinSenal || tarda;
   const ventana = useRef<HTMLDialogElement>(null);
   useEffect(() => ventana.current?.showModal(), []);
   useEffect(() => mantenerPantalla(), []);
@@ -42,7 +48,7 @@ export function CobroEnPantalla({ cobro, origen, timezone, hoy, sinSenal, error,
   const alVolver = (event: SyntheticEvent) => {
     event.preventDefault();
     if (pago) alSeguir();
-    else if (phase !== "paying" || sinSenal) alAnular();
+    else if (phase !== "paying" || soloSalir) alAnular();
   };
 
   const estado = pago ? t("cobros.pagado") : vencio ? t("cobros.qr.vencio") : phase === "paying" ? t("cobros.qr.pagando") : phase === "seen" ? t("cobros.qr.mirando") : t("cobros.qr.leer");
@@ -70,7 +76,7 @@ export function CobroEnPantalla({ cobro, origen, timezone, hoy, sinSenal, error,
           {estado}
         </p>
         {quedan !== null && !pago && <p className="cobro-vence">{t("cobros.qr.vence", { n: quedan })}</p>}
-        {sinSenal && !pago && <p className="cobro-aviso">{t("cobros.qr.sinSenal")}</p>}
+        {soloSalir && !pago && <p className="cobro-aviso">{t(sinSenal ? "cobros.qr.sinSenal" : "cobros.qr.tarda")}</p>}
         {error && !pago && (
           <p className="cobro-aviso" role="alert">
             {errorEscrito(t, error)}
@@ -93,15 +99,26 @@ export function CobroEnPantalla({ cobro, origen, timezone, hoy, sinSenal, error,
             </button>
           </>
         ) : (
-          (phase !== "paying" || sinSenal) && (
+          (phase !== "paying" || soloSalir) && (
             <button type="button" className="enlace cobro-anular" onClick={alAnular}>
-              {t(sinSenal ? "cobros.caja.mesa" : "cobros.qr.anular")}
+              {t(soloSalir ? "cobros.caja.mesa" : "cobros.qr.anular")}
             </button>
           )
         )}
       </div>
     </dialog>
   );
+}
+
+function useTarda(pagando: boolean): boolean {
+  const [tarda, setTarda] = useState(false);
+  useEffect(() => {
+    setTarda(false);
+    if (!pagando) return;
+    const timer = setTimeout(() => setTarda(true), TARDA_MS);
+    return () => clearTimeout(timer);
+  }, [pagando]);
+  return tarda;
 }
 
 /** Los segundos que faltan, cuando ya son menos de sesenta. */

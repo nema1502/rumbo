@@ -176,8 +176,8 @@ export function useCaja(codigo: string, ficha: string, initial: Till) {
   }, [charge, send, close]);
 
   /**
-   * Sin señal no se puede anular, ni saber si pagaron: se vuelve a la mesa con la cuenta vacía, para no cobrar lo mismo dos
-   * veces. Si la pagaron, la venta aparece sola cuando vuelva la señal.
+   * Sin señal, o con el pago en camino, no se puede anular ni saber si pagaron: se vuelve a la mesa con la cuenta vacía, para
+   * no cobrar lo mismo dos veces. Si la pagaron, la venta aparece sola.
    */
   const leave = useCallback(() => {
     setError(null);
