@@ -402,6 +402,27 @@ export function ballotEnrollAttempts(): Limiter {
 }
 
 /**
+ * Certificar el celular de una credencial: treinta pedidos por credencial en diez minutos. Cinco celulares es el tope de
+ * verdad (presencia/tablas.ts); esto frena a quien pide el mismo certificado sin parar, que cuesta una firma cada vez.
+ */
+export function phoneCertificateAttempts(): Limiter {
+  return limiter("phone-certificate", { windowMs: 10 * MINUTE, perKey: 30, global: Number.MAX_SAFE_INTEGER, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
+}
+
+/**
+ * Los celulares nuevos que se anotan en la puerta de un evento: cien por evento en una hora. Anotarse pide solo el código
+ * de la puerta, que en el evento de muestra es público, y ahí cada uno le cuesta una transacción al servidor.
+ */
+export function newScannerKeys(): Limiter {
+  return limiter("scanner-key", { windowMs: HOUR, perKey: 100, global: 1000, lockMs: HOUR, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
+}
+
+/** Lo que el panel manda a la red por el pozo (abrirlo, autorizar o retirar un celular): cuarenta por evento en diez minutos. */
+export function sponsorshipActions(): Limiter {
+  return limiter("sponsorship", { windowMs: 10 * MINUTE, perKey: 40, global: 600, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
+}
+
+/**
  * Las pruebas falsas que llegaron a la red (cada una le cuesta una consulta), contadas por votación y nunca por quién
  * las manda: ni la IP ni nada que ate un voto a una persona. Un voto bueno no cuenta, y lo que se rechaza sin
  * preguntarle a la red (votar.ts) tampoco. Pasadas seiscientas en un minuto, alguien está mandando basura y esa

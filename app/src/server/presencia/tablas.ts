@@ -6,6 +6,7 @@
 // filas, sin las tablas o en Solana, todas las lecturas de acá contestan "no hay" y la app sigue como siempre.
 import { getDb, jsonParam, readJson, type Row } from "../base/index.ts";
 import { getEnv } from "../env.ts";
+import { newScannerKeys } from "../limites.ts";
 import { solanaEnabled } from "../solana/index.ts";
 import type { SignedReading } from "../../lib/presencia-lectura.ts";
 
@@ -183,6 +184,21 @@ export async function saveEventPool(input: Pick<EventPool, "eventId" | "sponsor"
   return (await getEventPool(input.eventId)) as EventPool;
 }
 
+/** Cambia los montos, mientras el depósito no se haya mandado: si no se consiguió la plata, se puede probar con menos. */
+export async function changePoolTerms(eventId: string, terms: Pick<EventPool, "perPerson" | "maxPeople" | "advance">): Promise<void> {
+  await getDb().run("UPDATE event_pools SET per_person = ?, max_people = ?, advance = ? WHERE event_id = ? AND open_tx IS NULL AND pool_id IS NULL", [Number(terms.perPerson), terms.maxPeople, Number(terms.advance), eventId]);
+}
+
+/**
+ * Si a ese pozo lo abrió este servidor, con una cuenta de prueba suya: entonces los celulares los autoriza el panel, o
+ * nadie en el evento de muestra. Null si lo abrió otra persona por su cuenta.
+ */
+export async function ownPool(gate: string, sponsor: string): Promise<{ autoAuthorize: boolean } | null> {
+  if (!(await tablesReady())) return null;
+  const row = await getDb().one("SELECT g.auto_authorize FROM event_pools p JOIN event_gates g ON g.event_id = p.event_id WHERE p.sponsor_account = ? AND g.contract_id = ?", [sponsor, gate]);
+  return row ? { autoAuthorize: Boolean(row.auto_authorize) } : null;
+}
+
 /** Lo que la red fue contestando al abrirlo. */
 export async function markEventPool(eventId: string, mark: { station?: number; openTx?: string | null; poolId?: number }): Promise<void> {
   const columns = { station: mark.station, open_tx: mark.openTx, pool_id: mark.poolId };
@@ -223,7 +239,7 @@ export async function noteScannerKey(eventId: string, key: string, scannerId: st
   const known = await getScannerKey(eventId, key);
   if (known) return known;
   const waiting = await getDb().one("SELECT COUNT(*) AS n FROM scanner_keys WHERE event_id = ? AND valid_from IS NULL", [eventId]);
-  if (Number(waiting?.n ?? 0) >= MAX_WAITING_SCANNERS) return null;
+  if (Number(waiting?.n ?? 0) >= MAX_WAITING_SCANNERS || (await newScannerKeys().take(eventId)) > 0) return null;
   await getDb().run("INSERT INTO scanner_keys (event_id, public_key, scanner_id, first_seen_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", [eventId, key, scannerId, now()]);
   return getScannerKey(eventId, key);
 }
@@ -299,6 +315,11 @@ export async function listReadyPresences(eventId: string): Promise<ReadyPresence
 
 export async function markPresence(clientId: string, mark: { status: "counted" | "invalid"; code: number | null; txHash: string | null }): Promise<void> {
   await getDb().run("UPDATE presences SET status = ?, code = ?, tx_hash = ? WHERE client_id = ?", [mark.status, mark.code, mark.txHash, clientId]);
+}
+
+/** Si alguna lectura de esa credencial ya figura como contada. */
+export async function hasCounted(eventId: string, passId: string): Promise<boolean> {
+  return (await getDb().one("SELECT 1 AS yes FROM presences WHERE event_id = ? AND pass_id = ? AND status = 'counted'", [eventId, passId])) !== null;
 }
 
 /** Cuántas personas contaron, y cuántas esperan que se autorice el celular que las leyó. Una persona leída dos veces es una. */

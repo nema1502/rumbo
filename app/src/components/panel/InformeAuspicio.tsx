@@ -1,19 +1,21 @@
 // El cuerpo del informe para quien auspicia: números, nunca personas. Lo muestran la página del panel, para quien organiza,
 // y /informe/<enlace>, para quien lo recibe. Lee los datos en el momento; las acciones las pone cada página.
+import Link from "next/link";
 import { Comprobar } from "@/components/Comprobar.tsx";
 import { Contador } from "@/components/panel/Contador.tsx";
 import { Aviso, Tarjeta } from "@/components/ui.tsx";
-import { formatDate, type Lang, type T } from "@/i18n/index.ts";
+import { formatAmount, formatDate, type Lang, type T } from "@/i18n/index.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { contractBenefits, getSponsorReport } from "@/server/panel.ts";
+import { eventPoolNumbers } from "@/server/presencia/pozo-evento.ts";
 import { getRepo, type EventRecord } from "@/server/repo.ts";
 
 const porcentaje = (parte: number, total: number) => (total > 0 ? Math.round((parte / total) * 100) : 0);
 
 export async function InformeAuspicio({ event, lang, t }: { event: EventRecord; lang: Lang; t: T }) {
   const repo = getRepo();
-  const [report, tickets] = await Promise.all([getSponsorReport(event, repo), repo.listTicketTypes(event.id)]);
+  const [report, tickets, pozo] = await Promise.all([getSponsorReport(event, repo), repo.listTicketTypes(event.id), eventPoolNumbers(event.id)]);
   // Cada tipo de entrada tiene su contrato; los que comparten uno van en el mismo enlace.
   const contracts = await Promise.all(
     [...new Set(tickets.map((ticket) => ticket.contractId).filter((id) => id !== null))].map(async (id) => {
@@ -67,6 +69,16 @@ export async function InformeAuspicio({ event, lang, t }: { event: EventRecord; 
           tono="verde"
         />
       </div>
+
+      {pozo && (
+        <Tarjeta>
+          <h2>{t("panel.auspicio.titulo")}</h2>
+          <p>{pozo.view ? t("panel.informe.pozo", { n: pozo.view.people, maximo: pozo.view.maxPeople, monto: formatAmount(lang, pozo.view.released) }) : t("panel.informe.pozoSinLeer")}</p>
+          <Link className="enlace no-imprimir" href={pozo.path} prefetch={false}>
+            {t("panel.auspicio.ver")}
+          </Link>
+        </Tarjeta>
+      )}
 
       <Tarjeta>
         <h2>{t("panel.informe.entradas")}</h2>

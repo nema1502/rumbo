@@ -16,6 +16,7 @@ import {
   getEventGate,
   getEventPool,
   getScannerKey,
+  hasCounted,
   isOpen,
   listReadyPresences,
   listScannerKeys,
@@ -59,8 +60,9 @@ export async function noteReading(eventId: string, item: Pick<ScanItem, "clientI
 /**
  * Manda lo que se pueda contar y le cobra al pozo. Se llama después de contestar (al abrir o sincronizar la puerta, al
  * autorizar un celular y al abrir el pozo): sin nada pendiente solo mira la base. Nunca lanza, y de a uno por evento.
+ * `owed`: ya se sabe que el pozo debe algo, de un cobro que se cortó.
  */
-export async function countPeople(eventId: string): Promise<void> {
+export async function countPeople(eventId: string, { owed = false }: { owed?: boolean } = {}): Promise<void> {
   try {
     const [gate, pool] = await Promise.all([getEventGate(eventId), getEventPool(eventId)]);
     if (!gate?.contractId || !gate.poolContract || !isOpen(pool)) return;
@@ -69,14 +71,14 @@ export async function countPeople(eventId: string): Promise<void> {
       if (autoAuthorize) {
         for (const { key, status } of await listScannerKeys(eventId)) if (status === "waiting") await authorizeScanner(eventId, key);
       }
-      if ((await sendReady(eventId, contractId)) > 0) await presenceChain().pool.settle(poolContract, pool.poolId);
+      if ((await sendReady(eventId, contractId)) > 0 || owed) await presenceChain().pool.settle(poolContract, pool.poolId);
     });
   } catch (error) {
     warn("No se pudo contar o cobrar lo pendiente", eventId, error);
   }
 }
 
-/** De a tandas, cada lectura una sola vez por vuelta. Devuelve cuántas contaron. */
+/** De a tandas, cada lectura una sola vez por vuelta. Devuelve por cuántas hay algo que cobrar. */
 async function sendReady(eventId: string, gate: string): Promise<number> {
   const tried = new Set<string>();
   let counted = 0;
@@ -86,11 +88,11 @@ async function sendReady(eventId: string, gate: string): Promise<number> {
     for (const p of batch) tried.add(p.clientId);
     const late = batch.filter((p) => p.validUntil !== null && p.reading.at > seconds(p.validUntil));
     for (const p of late) await markPresence(p.clientId, { status: "invalid", code: KEY_EXPIRED, txHash: null });
-    counted += await sendBatch(gate, batch.filter((p) => !late.includes(p)));
+    counted += await sendBatch(eventId, gate, batch.filter((p) => !late.includes(p)));
   }
 }
 
-async function sendBatch(gate: string, batch: Presence[]): Promise<number> {
+async function sendBatch(eventId: string, gate: string, batch: Presence[]): Promise<number> {
   if (batch.length === 0) return 0;
   let answer: { codes: number[]; hash: string | null };
   try {
@@ -104,15 +106,15 @@ async function sendBatch(gate: string, batch: Presence[]): Promise<number> {
       return 0;
     }
     let counted = 0;
-    for (const one of batch) counted += await sendBatch(gate, [one]);
+    for (const one of batch) counted += await sendBatch(eventId, gate, [one]);
     return counted;
   }
   let counted = 0;
-  for (const [i, { clientId }] of batch.entries()) {
+  for (const [i, { clientId, passId }] of batch.entries()) {
     const code = answer.codes[i]!;
     if (code === UNKNOWN_KEY) continue;
-    if (code === COUNTED) counted++;
-    // "Ya contó" también es contar: puede ser esta misma lectura, de un envío que entró y se cortó antes de avisar.
+    // "Ya contó" también es contar. Si acá no figuraba, es un envío que entró y se cortó antes de avisar: falta cobrarla.
+    if (code === COUNTED || (code === ALREADY_SEEN && !(await hasCounted(eventId, passId)))) counted++;
     await markPresence(clientId, { status: code === COUNTED || code === ALREADY_SEEN ? "counted" : "invalid", code, txHash: code === COUNTED ? answer.hash : null });
   }
   return counted;

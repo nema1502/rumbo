@@ -1,0 +1,21 @@
+/* La tarjeta del auspicio que paga por persona, en el panel. */
+.auspicio { display: grid; gap: 14px; }
+.tarjeta.auspicio > * { margin: 0; }
+.auspicio > .boton { justify-self: start; }
+.auspicio h3 { font-size: 1.05rem; }
+.auspicio-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.auspicio-cabeza h2 { margin: 0; }
+.auspicio-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.auspicio-numeros dt { color: var(--tinta-2); font-size: 0.9rem; }
+.auspicio-numeros dd { margin: 0; font-family: var(--display); font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.auspicio-celulares { list-style: none; padding: 0; }
+.auspicio-celulares li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0; border-top: 1px solid var(--linea); }
+.auspicio-celulares .chip { margin: 0; }
+.auspicio-celulares .boton { margin-left: auto; }
+.auspicio-form { display: grid; gap: 14px; }
+.auspicio-form > .boton { justify-self: start; }
+.auspicio-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 720px) {
+  .auspicio-campos, .auspicio-numeros { grid-template-columns: 1fr; }
+  .auspicio-numeros div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+}

@@ -4,10 +4,10 @@ import { after } from "next/server";
 import { countPeople } from "./contar.ts";
 
 /** Lo llaman las rutas de un evento con puerta. Fuera de un pedido de Next (las pruebas) corre en el momento. */
-export function countAfterReply(eventId: string): void {
+export function countAfterReply(eventId: string, options?: Parameters<typeof countPeople>[1]): void {
   try {
-    after(() => countPeople(eventId));
+    after(() => countPeople(eventId, options));
   } catch {
-    void countPeople(eventId);
+    void countPeople(eventId, options);
   }
 }

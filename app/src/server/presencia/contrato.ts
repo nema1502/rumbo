@@ -9,7 +9,7 @@
 //   quien auspicia           open_station, set_key y open.
 //   nadie                    record_many, que lleva adentro las firmas de los celulares, y settle.
 import { randomBytes } from "node:crypto";
-import { Address, BASE_FEE, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Address, BASE_FEE, type Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import type { SignedReading } from "../../lib/presencia-lectura.ts";
 import { stationCodesExpireAt } from "../../lib/station-code.ts";
 import { serialized } from "../compartido.ts";
@@ -25,7 +25,9 @@ import {
   invoke,
   keypairSigner,
   readContract,
+  fundWithFriendbot,
   submitSponsored,
+  walletChain,
   withSponsorLock,
   type AuthSigner,
   type SubmitHooks,
@@ -194,15 +196,21 @@ export const rumboPool = {
     const result = await invoke(pool, "create_gate", presenceArgs.createGate(randomBytes(32), terms), door());
     return { ...result, contractId: String(result.returnValue) };
   },
+  /** Que la cuenta de prueba de quien auspicia exista y tenga ese USDC, comprado con el XLM que le da friendbot. */
+  async fund(sponsor: Keypair, amount: number): Promise<void> {
+    await fundWithFriendbot(sponsor.publicKey());
+    await walletChain.topUpTestUsdc(sponsor.publicKey(), amount, sponsor);
+  },
   /** Deposita todo y le paga el anticipo a quien organiza. Devuelve el número del pozo. */
   async open(pool: string, terms: PoolTerms, sponsor: AuthSigner, hooks: SubmitHooks = {}): Promise<TxResult & { id: number }> {
     const result = await invoke(pool, "open", presenceArgs.open(sponsor.address, terms), [sponsor], hooks);
     return { ...result, id: Number(result.returnValue) };
   },
-  /** El número del pozo que abrió esa transacción, si entró: para el pedido que se cortó antes de saberlo. */
-  async openedBy(hash: string): Promise<number | null> {
+  /** El número del pozo que abrió esa transacción, para el pedido que se cortó antes de saberlo; si no, que falló o que la red no la conoce. */
+  async openedBy(hash: string): Promise<number | "failed" | "missing"> {
     const tx = await getRpc().getTransaction(hash);
-    return tx.status === rpc.Api.GetTransactionStatus.SUCCESS && tx.returnValue ? Number(scValToNative(tx.returnValue)) : null;
+    if (tx.status === rpc.Api.GetTransactionStatus.SUCCESS) return Number(scValToNative(tx.returnValue!));
+    return tx.status === rpc.Api.GetTransactionStatus.FAILED ? "failed" : "missing";
   },
   /** Paga lo que falte por la gente contada. Null si no había nada que pagar. */
   async settle(pool: string, id: number): Promise<(TxResult & { paid: bigint }) | null> {

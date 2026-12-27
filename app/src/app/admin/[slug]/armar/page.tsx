@@ -243,6 +243,18 @@ export default async function DraftPage({ params, searchParams }: { params: Para
           </label>
         </section>
 
+        {draft.sponsorPays && (
+          <section className="armar-seccion">
+            <label className="kit-casilla">
+              <input type="checkbox" name="auspicio" defaultChecked={draft.sponsorPays.chosen} disabled={draft.sponsorPays.fixed} />
+              <span>
+                <strong>{t("kit.armar.auspicio")}</strong>
+                <span className="apagado chico"> {t("kit.armar.auspicioAyuda")}</span>
+              </span>
+            </label>
+          </section>
+        )}
+
         {/* La dueña suma a su equipo desde acá también: con un enlace de invitación, autorizando una cuenta, o con el enlace de la clave para quien no tiene cuenta. */}
         {access.role === "owner" && <TuEquipo slug={slug} initial={await listTeam(event)} />}
         {access.role === "owner" && <CompartirPanel slug={slug} />}

@@ -22,6 +22,10 @@ export const pozo = {
     "pozo.cuenta.titulo": "Quién cuenta a la gente",
     "pozo.cuenta.sponsor": "Quien financia, con sus propios celulares. Quien organiza no puede sumar a nadie sin ellos.",
     "pozo.cuenta.organizer": "Quien organiza, en su puerta. Acá se le cree a quien cobra: nada le impide contar gente inventada.",
+    "pozo.cuenta.prueba":
+      "Los celulares que autorizó quien organiza. Acá quien financia es una cuenta de prueba que guarda Rumbo: esto muestra cómo funciona, y todavía hay que creerle a Rumbo y a quien organiza.",
+    "pozo.cuenta.muestra":
+      "Cualquier celular que abra la puerta de este evento de muestra: se autorizan solos, para que lo pruebes. Quien financia es una cuenta de prueba que guarda Rumbo.",
     "pozo.cierre.titulo": "Hasta cuándo cuenta",
     "pozo.cierre.abierto": "Hasta el {fecha}. Después, cualquiera puede cerrarlo.",
     "pozo.cierre.vencido": "Dejó de contar el {fecha}. Falta que alguien lo cierre, y puede ser cualquiera.",
@@ -61,6 +65,10 @@ export const pozo = {
     "pozo.cuenta.titulo": "Who counts the people",
     "pozo.cuenta.sponsor": "The sponsor, with their own phones. The organizer cannot add anyone without them.",
     "pozo.cuenta.organizer": "The organizer, at their own door. This one believes whoever gets paid: nothing stops them from counting invented people.",
+    "pozo.cuenta.prueba":
+      "The phones that the organizer authorized. Here the sponsor is a test account that Rumbo keeps: this shows how it works, and you still have to trust Rumbo and the organizer.",
+    "pozo.cuenta.muestra":
+      "Any phone that opens the door of this sample event: they are authorized on their own, so you can try it. The sponsor is a test account that Rumbo keeps.",
     "pozo.cierre.titulo": "Until when it counts",
     "pozo.cierre.abierto": "Until {fecha}. After that, anyone can close it.",
     "pozo.cierre.vencido": "It stopped counting on {fecha}. Someone still has to close it, and it can be anyone.",

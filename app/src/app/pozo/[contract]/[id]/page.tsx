@@ -9,6 +9,7 @@ import { formatAmount, formatDate } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { describeForLog } from "@/server/log.ts";
 import { readPool } from "@/server/pozo.ts";
+import { isOwnPoolContract, ownPool } from "@/server/presencia/tablas.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,8 @@ export default async function PoolPage({ params }: { params: Params }) {
   if (pool === null) notFound();
   if (pool === "offline") return <Pantalla titulo={t("pozo.sinConexion.titulo")} bajada={t("pozo.sinConexion.texto")} />;
 
+  // Lo que se sabe por haberlo abierto acá: de qué contrato es, y de quién es de verdad la cuenta que financia.
+  const [known, own] = await Promise.all([pool.published || isOwnPoolContract(contract), ownPool(pool.gate, pool.sponsor)]);
   const amount = (value: number) => formatAmount(lang, value);
   const state = pool.closed ? "cerrado" : Date.parse(pool.closesAt) < Date.now() ? "vencido" : "abierto";
   const money: Array<[string, number]> = [
@@ -61,7 +64,7 @@ export default async function PoolPage({ params }: { params: Params }) {
         </a>
       }
     >
-      {!pool.published && <Aviso>{t("pozo.otroContrato")}</Aviso>}
+      {!known && <Aviso>{t("pozo.otroContrato")}</Aviso>}
       {!pool.circle && <Aviso>{t("pozo.otraMoneda")}</Aviso>}
       <Tarjeta>
         <div className="pozo-gente">
@@ -81,7 +84,7 @@ export default async function PoolPage({ params }: { params: Params }) {
       </Tarjeta>
       <Tarjeta className="pozo-dato">
         <h2>{t("pozo.cuenta.titulo")}</h2>
-        <p>{t(`pozo.cuenta.${pool.countedBy}`)}</p>
+        <p>{t(own ? (own.autoAuthorize ? "pozo.cuenta.muestra" : "pozo.cuenta.prueba") : `pozo.cuenta.${pool.countedBy}`)}</p>
         <h2>{t("pozo.cierre.titulo")}</h2>
         <p>{t(`pozo.cierre.${state}`, { fecha: formatDate(lang, pool.closesAt, undefined, CLOSING_TIME) })}</p>
       </Tarjeta>
