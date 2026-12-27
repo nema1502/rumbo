@@ -5,6 +5,8 @@
 .vote { position: relative; container-type: inline-size; content-visibility: auto; contain-intrinsic-size: auto 100vw auto 100dvh; }
 .vote .scene-stage { padding-top: 78px; }
 .vote .why .pop-body { max-height: 78dvh; overflow-y: auto; white-space: normal; }
+/* El "?" abierto va encima de la hoja que sigue. La escena vive adentro de .vote, que tiene su propio orden de capas. */
+.vote:has(.pop[open]) { z-index: 3; }
 
 /* El atardecer, en aros alrededor de la isla. Va encima del cielo de noche: cuando el voto sube, se va y quedan las estrellas. */
 .vote-dusk {
@@ -13,7 +15,9 @@
 }
 .vote[data-view="up"] .vote-dusk { opacity: 0; }
 
-.vote-title { min-height: 0; line-height: 0.95; letter-spacing: -0.04em; text-wrap: balance; }
+/* Los tamaños de la pregunta y de cada nombre llegan calculados para un celular de 390 (big-name.ts). En uno más angosto se achican con él. */
+.vote-title, .vote-cloth { --one: min(1px, 100vw / 390); }
+.vote-title { font-size: calc(var(--title) * var(--one)); min-height: 0; line-height: 0.95; letter-spacing: -0.04em; text-wrap: balance; }
 
 /* ---------- Las banderas ---------- */
 
@@ -26,10 +30,18 @@
 .vote-cloth {
   display: flex; align-items: center; width: 88%; min-height: 92px; padding: 10px 44px 10px 18px; transform-origin: 0 50%;
   background: linear-gradient(90deg, transparent 58%, color-mix(in srgb, var(--event-dark) 55%, transparent) 58% 74%, transparent 74%), var(--event); color: var(--on-event);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 50%, 100% 100%, 0 100%); font: 800 2rem/0.94 var(--display); letter-spacing: -0.035em; overflow-wrap: anywhere;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 50%, 100% 100%, 0 100%); font: 800 calc(var(--roomy) * var(--one))/0.94 var(--display); letter-spacing: -0.035em; overflow-wrap: anywhere;
 }
-.vote-flags[data-many] .vote-flag, .vote-flags[data-many] .vote-cloth { min-height: 62px; }
+.vote-flags[data-many] :is(.vote-flag, .vote-cloth) { min-height: 62px; }
+.vote-flags[data-many] .vote-cloth { font-size: calc(var(--tight) * var(--one)); }
 .vote-flags[data-many] { gap: 12px; }
+/* En un celular bajito entran la pregunta, las tres banderas y el botón */
+@media (max-height: 700px) and (max-width: 899px) {
+  .vote-title { font-size: calc(var(--title) * var(--one) * 0.84); }
+  .vote-flags { gap: 12px; }
+  .vote-flags :is(.vote-flag, .vote-cloth) { min-height: 62px; }
+  .vote-flags .vote-cloth { font-size: calc(var(--tight) * var(--one)); }
+}
 /* La elegida se adelanta y las demás esperan atrás. Más transparentes no: el nombre se tiene que seguir leyendo sobre el atardecer. */
 .vote-flag:has(:checked) .vote-cloth { transform: scale(1.1); }
 .vote-flags[data-chosen] .vote-flag:not(:has(:checked)) .vote-cloth { transform: scale(0.86); opacity: 0.8; }
