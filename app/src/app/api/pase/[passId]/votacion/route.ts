@@ -13,6 +13,8 @@ import { getRepo } from "@/server/repo.ts";
 import { enrollInBallot, type EnrollResult } from "@/server/voto/anotar.ts";
 import { eventBallots } from "@/server/voto/votacion.ts";
 
+import { revoked } from "../revoked.ts";
+
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
@@ -42,6 +44,7 @@ async function loadPass(request: NextRequest, { params }: Context) {
 export async function GET(request: NextRequest, context: Context) {
   const pass = await loadPass(request, context);
   if (!pass) return notFound();
+  if (pass.revokedAt) return revoked();
   const ballots = (await eventBallots(pass.eventId)).map(({ id, question, status }) => ({ id, question, status }));
   return NextResponse.json({ checkedIn: pass.status === "checked_in", ballots }, { headers: NO_STORE });
 }
@@ -49,6 +52,7 @@ export async function GET(request: NextRequest, context: Context) {
 export async function POST(request: NextRequest, context: Context) {
   const pass = await loadPass(request, context);
   if (!pass) return notFound();
+  if (pass.revokedAt) return revoked();
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "invalid" }, { status: 400, headers: NO_STORE });
   const result = await enrollInBallot(getRepo(), pass, { ballotId: body.ballotId, commitment: body.commitment, signedAuthEntry: body.signedAuthEntry });
