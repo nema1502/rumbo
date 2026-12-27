@@ -59,13 +59,12 @@
 
 .pass-count { position: absolute; z-index: 1; left: var(--gap); top: 72px; margin: 0; --big: min(8.8rem, 37vw); }
 .pass-count .big-lead { font-size: min(1.5rem, 7vw); }
-/* En un celular la isla pasa por atrás: el número y su línea llevan alrededor el color del cielo, y se leen enteros. Y por largo que
-   sea el número, no llega a la brújula de la esquina. */
+/* En un celular la isla pasa por atrás: el número lleva alrededor el color del cielo, como su línea (.over-isle, en scene.css), y se
+   lee entero. Y por largo que sea, no llega a la brújula de la esquina. */
 @media (max-width: 899px) {
   .pass .pass-count { isolation: isolate; --halo: var(--ring-5); --big-size: min(var(--big), calc((100vw - 148px) / (var(--big-digits) * 0.56))); }
   .pass-count [data-shown] { position: relative; }
   .pass-count [data-shown]::before { content: attr(data-shown); position: absolute; z-index: -1; left: 0; top: 0; padding-top: 0.06em; -webkit-text-stroke: 0.24em var(--halo); stroke-linejoin: round; }
-  .pass-count .big-lead { text-shadow: 4px 0 var(--halo), -4px 0 var(--halo), 0 4px var(--halo), 0 -4px var(--halo), 3px 3px var(--halo), -3px 3px var(--halo), 3px -3px var(--halo), -3px -3px var(--halo); }
 }
 
 /* La persona, parada en sus pies */
@@ -122,8 +121,9 @@
 [data-qr="down"] :is(.pass-who, .pass-role) { visibility: hidden; }
 [data-qr="down"][data-landed] .pass-tag { visibility: visible; }
 [data-qr="down"] .scene-isle { transform: translate(-50%, calc(-270px - var(--foot))); }
-/* En órbita, el planeta queda justo atrás del número: con el día se va, como las estrellas */
-@media (max-width: 899px) { [data-qr="down"] .flat-planet { opacity: 0; } }
+/* En órbita, el planeta quedaría justo atrás del número: con el día se va, como las estrellas. Se va al amanecer, cuando la isla se pinta
+   de nuevo igual, y no al caer el puente: ahí ya no se pinta nada. */
+@media (max-width: 899px) { .pass:not([data-phase="night"]) .flat-planet { opacity: 0; } }
 
 /* En el final, la brújula queda arriba de la credencial encendida, con el aro cerrado. Lo que tapó no se toca ni se lee. */
 [data-glowing] .pass-dial { z-index: 4; }

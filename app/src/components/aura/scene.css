@@ -51,6 +51,14 @@ html:has(.scene[data-light="night"]) { scrollbar-color: #4a5f80 #0b1626; }
 @media (max-width: 899px) and (max-height: 719px) { [data-tone="dusk"] > .scene-rings { --sun: 27vmin; } }
 @media (max-width: 899px) and (max-height: 599px) { [data-tone="dusk"] > .scene-rings { --sun: 21vmin; } }
 
+/* En un celular la isla, o el planeta, puede pasar por atrás de una línea: lleva alrededor el color del cielo, y se lee entera */
+@media (max-width: 899px) {
+  .over-isle {
+    --sky: var(--halo, var(--papel));
+    text-shadow: 4px 0 var(--sky), -4px 0 var(--sky), 0 4px var(--sky), 0 -4px var(--sky), 3px 3px var(--sky), -3px 3px var(--sky), 3px -3px var(--sky), -3px -3px var(--sky);
+  }
+}
+
 /* ---------- La isla, al pie ---------- */
 
 .scene-isle { position: absolute; z-index: -1; left: 50%; bottom: 0; width: var(--isle); transform: translate(-50%, var(--isle-sunk)); }

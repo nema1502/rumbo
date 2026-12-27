@@ -10,7 +10,7 @@ Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de bor
 4. Se mueve lo que pasó, y nada más. Los movimientos están en `motion.css`: son seis, y una escena nueva usa esos.
 5. Con movimiento reducido se ve entera y quieta; con teclado y con lector de pantalla se hace lo mismo que con el dedo.
 6. La página se dibuja mientras llega: lo que depende del alto del botón espera a que el botón esté (`scene.css`), y lo que se toca antes de que despierte no se pierde. Por eso un formulario usa `action`, y no `onSubmit`.
-7. Se mira también en 390 por 664, que es lo que queda en un celular con las barras del navegador puestas, y con un nombre largo. Las palabras y el botón no se tapan, y la isla va en el lugar que queda. Si igual pasa por atrás de algo que se lee, eso lleva alrededor el color del cielo, como el número de la credencial (`pass.css`).
+7. Se mira también en 390 por 664, que es lo que queda en un celular con las barras del navegador puestas, y con un nombre largo. Las palabras y el botón no se tapan, y la isla va en el lugar que queda. Si igual pasa por atrás de una línea, esa línea lleva `over-isle`, que le pone alrededor el color del cielo.
 
 ## Las piezas
 
