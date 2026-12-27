@@ -48,7 +48,9 @@ export const CONTRACT_FN = {
   attendees: "attendees",
   info: "info",
 } as const;
-export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN];
+/** Las funciones del contrato de una votación (contracts/rumbo-vote). Las usa src/server/voto/contrato.ts. */
+export type VoteFn = "enroll" | "vote" | "close" | "info" | "enrollment" | "leaves";
+export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN] | VoteFn;
 
 /** Los errores del contrato. Los códigos son parte de la interfaz y no se renumeran. */
 export const CONTRACT_ERRORS = {

@@ -387,3 +387,21 @@ export function eventCreateAttempts(): Limiter {
 export function linkResendAttempts(): Limiter {
   return limiter("link-resend", { windowMs: 10 * MINUTE, perKey: 1, global: Number.MAX_SAFE_INTEGER, lockMs: 10 * MINUTE, maxLockMs: 10 * MINUTE, forgetMs: HOUR });
 }
+
+/**
+ * Anotarse en una votación: diez pedidos por credencial en diez minutos, porque cada uno le pregunta a la red. Acá sí
+ * se sabe quién pide, y no dice nada de su voto: que alguien se anotó es público.
+ */
+export function ballotEnrollAttempts(): Limiter {
+  return limiter("ballot-enroll", { windowMs: 10 * MINUTE, perKey: 10, global: Number.MAX_SAFE_INTEGER, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
+}
+
+/**
+ * Los votos que no valen, contados por votación y nunca por quién los manda: ni la IP ni nada que ate un voto a una
+ * persona. Un voto bueno no cuenta (cada persona anotada tiene uno solo). Pasados trescientos en un minuto, alguien
+ * está mandando basura: esa votación contesta "ocupada" por unos segundos, y como la espera es corta y no crece casi
+ * nada, molestar así no deja a nadie sin votar.
+ */
+export function ballotJunkVotes(): Limiter {
+  return limiter("ballot-junk", { windowMs: MINUTE, perKey: 300, global: Number.MAX_SAFE_INTEGER, lockMs: 5_000, maxLockMs: 10_000, forgetMs: HOUR });
+}
