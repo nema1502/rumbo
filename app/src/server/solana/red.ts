@@ -74,7 +74,13 @@ export async function assertSolanaTestnet(): Promise<void> {
   const network: Network = globalThis.__rumboSolanaNetwork ??= {
     connection: new Connection(solanaRpcUrl(), { commitment: COMMITMENT }),
   };
-  await (network.verification ??= verifyGenesis(network));
+  const verification = network.verification ??= verifyGenesis(network);
+  try {
+    await verification;
+  } catch (error) {
+    if (network.verification === verification) delete network.verification;
+    throw error;
+  }
   if (network !== globalThis.__rumboSolanaNetwork) throw new Error("Solana: cambió la conexión durante la verificación.");
 }
 

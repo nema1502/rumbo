@@ -287,6 +287,30 @@ test("getSolanaPass: la red y los enlaces salen del génesis de cada conexión",
   }
 });
 
+test("getSolanaPass: comparte cada intento de verificar el génesis y conserva solo el éxito", async () => {
+  let consultas = 0;
+  const conn = {
+    async getGenesisHash() {
+      if (++consultas === 1) throw new Error("sin conexión");
+      return DEVNET;
+    },
+  };
+  red.setSolanaConnection(conn);
+  await Promise.all([
+    assert.rejects(solana.getSolanaPass(), /Solana.*génesis/),
+    assert.rejects(solana.getSolanaPass(), /Solana.*génesis/),
+  ]);
+  assert.equal(consultas, 1);
+  assert.throws(() => red.getSolanaConnection(), /Solana/);
+  const reintento = Promise.all([solana.getSolanaPass(), solana.getSolanaPass()]);
+  assert.throws(() => red.getSolanaConnection(), /Solana/);
+  const [a, b] = await reintento;
+  assert.equal(a, b);
+  assert.equal(red.getSolanaConnection(), conn);
+  assert.equal(await solana.getSolanaPass(), a);
+  assert.equal(consultas, 2);
+});
+
 test("el servidor de Solana no arranca con mainnet ni si falla el RPC", async () => {
   const { register } = await import("../src/instrumentation.ts");
   const anterior = process.env;
