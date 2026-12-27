@@ -194,10 +194,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .cabecera .contenedor { display: flex; align-items: center; gap: 16px; min-height: var(--alto-cabecera); }
 .marca {
-  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 2px; min-height: 44px; text-decoration: none;
   font-family: var(--display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em;
 }
-.marca svg { width: 32px; height: 32px; }
+/* El dibujo trae su propio aire a los costados: así el aro, y no su cuadro, queda alineado con lo de abajo */
+.marca svg { margin-left: -3px; }
 .acciones { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .boton-icono {
   appearance: none; border: 1px solid var(--control); background: var(--tarjeta); color: var(--tinta);
