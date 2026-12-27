@@ -8,6 +8,8 @@
 - what we measured, with the command that repeats it, and who did each thing before us;
 - what none of it proves.
 
+**En castellano, [rumbo.es.pdf](rumbo.es.pdf)**: *Contar en la puerta: una sola credencial para el almuerzo, el voto y quien auspicia*. Dice lo mismo, con las mismas figuras.
+
 It is written in LaTeX, and the figures are drawn with TikZ. Everything it takes is free software, the fonts too: Libertinus, Inter and Inconsolata.
 
 ## The attempts to cheat, to open from here
@@ -29,24 +31,24 @@ Install LaTeX once, with one of these:
 
 | System | Command |
 |---|---|
-| Ubuntu, Debian | `sudo apt install latexmk texlive-latex-extra texlive-pictures texlive-fonts-extra` |
+| Ubuntu, Debian | `sudo apt install latexmk texlive-latex-extra texlive-pictures texlive-fonts-extra texlive-lang-spanish` |
 | macOS, with [Homebrew](https://brew.sh) | `brew install --cask mactex-no-gui` |
 | Windows, or any of them if you want a small one | [TinyTeX](https://yihui.org/tinytex/), and then the line below |
 
 ```bash
-tlmgr install latexmk booktabs caption enumitem fontaxes inconsolata inter libertinus-type1 libertinust1math microtype pgf titlesec upquote xcolor
+tlmgr install latexmk babel-spanish booktabs caption enumitem fontaxes hyphen-spanish inconsolata inter libertinus-type1 libertinust1math microtype pgf titlesec upquote xcolor
 ```
 
 Then, in this folder:
 
 ```bash
-latexmk -pdf rumbo.tex     # leaves rumbo.pdf here
-latexmk -c                 # removes everything else that it left
+latexmk -pdf rumbo.tex rumbo.es.tex   # leaves rumbo.pdf and rumbo.es.pdf here
+latexmk -c                            # removes everything else that it left
 ```
 
-The same source with the same LaTeX gives the same PDF, byte for byte.
+The same source with the same LaTeX gives the same two PDFs, byte for byte.
 
-[A job on GitHub](../../.github/workflows/paper.yml) does the same on Ubuntu each time something in this folder changes, and keeps the PDF for whoever wants to download it.
+[A job on GitHub](../../.github/workflows/paper.yml) does the same on Ubuntu each time something in this folder changes, and keeps both PDFs for whoever wants to download them.
 
 ## The two calculations
 
@@ -61,6 +63,6 @@ The other numbers come from the commands of Table 3, from the [contracts](../../
 
 | File | What it has |
 |---|---|
-| [`rumbo.tex`](rumbo.tex) | The text and the tables |
-| [`preamble.tex`](preamble.tex), [`references.tex`](references.tex) | The page, the fonts and the references |
-| [`figures/`](figures) | One file for each figure, and `style.tex` with the colors and `words.en.tex` with what they say. Each color is a party, the same one in every figure |
+| [`rumbo.tex`](rumbo.tex), [`rumbo.es.tex`](rumbo.es.tex) | The text and the tables, in English and in Spanish. What changes in one changes in the other |
+| [`preamble.tex`](preamble.tex), [`references.tex`](references.tex) | The page, the fonts and the references, for both |
+| [`figures/`](figures) | One file for each figure, drawn once for both languages. `words.en.tex` and `words.es.tex` have what they say, and `style.tex` the colors: each one is a party, the same in every figure |
