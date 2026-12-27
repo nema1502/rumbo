@@ -63,6 +63,8 @@ export interface WorldPlan {
   name: string;
   /** "AAAA-MM-DDTHH:mm", en la hora del lugar del evento. */
   startsAtLocal: string;
+  /** La zona de esa hora: "America/La_Paz". */
+  timezone: string;
   city: string;
   venue: string;
   organizer: string;

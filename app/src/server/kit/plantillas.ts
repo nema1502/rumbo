@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { translate, type Lang } from "../../i18n/index.ts";
 import { isRealIsoDate } from "../../lib/fecha-iso.ts";
+import { DEFAULT_TIME_ZONE } from "../../lib/zona.ts";
 import { EVENT_TEXT_MAX, TEMPLATES, isMealKey, type TemplateId } from "../../lib/plantillas.ts";
 import type { Benefit, EventRecord, Repo } from "../repo.ts";
 import { defaultDraft, saveDraft } from "./borrador.ts";
@@ -137,7 +138,7 @@ export async function createEventFromTemplate(repo: Repo, input: NewEventFromTem
       endsAt: checked.endsAt,
       timezone: checked.timezone,
       place: checked.place,
-      venue: input.venue?.trim() || null,
+      venue: cleanText(input.venue ?? "") || null,
       organizerName: checked.organizerName,
       organizerAccount: input.organizerAccount ?? null,
       organizerId: input.organizerId ?? null,
@@ -162,10 +163,10 @@ export async function createEventFromTemplate(repo: Repo, input: NewEventFromTem
 export function checkTemplateInput(input: NewEventFromTemplate) {
   const spec = TEMPLATES[input.template];
   const lang = input.lang;
-  const timezone = input.timezone ?? "America/La_Paz";
+  const timezone = input.timezone ?? DEFAULT_TIME_ZONE;
   const { name, place } = checkEventBasics(input.name?.trim() || translate(lang, spec.nameKey), input.place);
-  const organizerName = input.organizerName.trim();
-  if (!organizerName || organizerName.length > EVENT_TEXT_MAX) throw new TemplateInputError("organizer");
+  const organizerName = cleanText(input.organizerName);
+  if (!VISIBLE.test(organizerName) || organizerName.length > EVENT_TEXT_MAX) throw new TemplateInputError("organizer");
   const startsAt = localToIso(input.startsAtLocal, timezone);
   // Un 31 de febrero tiene la forma de una fecha, pero Postgres no lo guarda.
   if (!startsAt || !isRealIsoDate(startsAt)) throw new TemplateInputError("date");
@@ -178,12 +179,20 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
   return { spec, lang, timezone, name, place, organizerName, startsAt, endsAt, capacity };
 }
 
+/** Lo que no se ve y deja un texto en blanco o partido en renglones. El que une dos emojis en uno se queda. */
+const UNSEEN = /[\p{Cc}\p{Zl}\p{Zp}\u00ad\u061c\u115f\u1160\u180e\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\u2800\u3164\ufeff\uffa0]/gu;
+/** Una letra, un número o un emoji: con menos que eso no hay nada para leer. */
+const VISIBLE = /[\p{L}\p{N}\p{Extended_Pictographic}]/u;
+
+/** Un renglón solo, sin nada invisible y con los espacios juntos. */
+export const cleanText = (raw: string): string => raw.replace(UNSEEN, " ").replace(/\s+/g, " ").trim();
+
 /** Datos comunes a la creación con plantilla y a la edición desde el panel. */
 export function checkEventBasics(rawName: string, rawPlace: string) {
-  const name = rawName.trim();
-  if (name.length < 3 || name.length > EVENT_TEXT_MAX) throw new TemplateInputError("name");
-  const place = rawPlace.trim();
-  if (!place || place.length > EVENT_TEXT_MAX) throw new TemplateInputError("place");
+  const name = cleanText(rawName);
+  if (name.length < 3 || name.length > EVENT_TEXT_MAX || !VISIBLE.test(name)) throw new TemplateInputError("name");
+  const place = cleanText(rawPlace);
+  if (place.length > EVENT_TEXT_MAX || !VISIBLE.test(place)) throw new TemplateInputError("place");
   return { name, place };
 }
 

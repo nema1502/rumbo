@@ -3,6 +3,7 @@
 // el cupo los revisa quien guarda el evento (checkTemplateInput), que sabe decir cuál está mal.
 import { z } from "zod";
 import { EVENT_TEXT_MAX, TEMPLATE_IDS } from "../../lib/plantillas.ts";
+import { DEFAULT_TIME_ZONE, isTimeZone } from "../../lib/zona.ts";
 import { BALLOT_TOPICS, BOOTHS_RANGE, CREW_IDS, DINNER_IDS, MEAL_IDS, SHIRTS_FOR, SPONSOR_LIMIT } from "../../world/places.ts";
 import { withCapacity } from "../../world/plan.ts";
 import type { SaveError } from "../../world/saving.ts";
@@ -22,6 +23,8 @@ const planSchema: z.ZodType<WorldPlan> = z.object({
   template: z.enum(TEMPLATE_IDS),
   name: text,
   startsAtLocal: text,
+  // La dice el navegador, y puede traer una que acá no se conoce: con esa hora el evento se arma igual, y se ve en su ficha.
+  timezone: z.string().max(64).refine(isTimeZone).catch(DEFAULT_TIME_ZONE),
   city: text,
   venue: text,
   organizer: text,

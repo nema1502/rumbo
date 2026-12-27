@@ -42,7 +42,7 @@ async function letIntoPanel({ organizer }: Creator, event: EventRecord): Promise
  */
 export async function publicarMundo(plan: WorldPlan, next: SaveNext, clave?: string): Promise<Extract<CreatedIsland, { ok: false }>> {
   const creator = await creatorOfRequest(typeof clave === "string" ? clave.trim() : "");
-  const created = await createFromPlan(getRepo(), creator, plan, await getLang());
+  const created = await createFromPlan(getRepo(), creator, plan, await getLang(), next === "publish");
   if (!created.ok) return created;
   const { event, problem } = created;
   await letIntoPanel(creator, event);
