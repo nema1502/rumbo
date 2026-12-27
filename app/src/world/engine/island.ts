@@ -1,5 +1,5 @@
 // La isla entera: junta sus partes en una escena, las hace andar en cada cuadro y las pone de acuerdo. Cuando un lugar
-// cae, el agua se abre, el piso tiembla, la gente del aro hace la ola y aparece quien atiende.
+// cae, lo que la rodea se abre en una onda, el piso tiembla, la gente del aro hace la ola y aparece quien atiende.
 import { Scene, type Object3D } from "three";
 import { PLACE_IDS, type PlaceId, type PlaceOptions } from "../types.ts";
 import { Bridge, bridgeHeight, isOnBridge } from "./compass/bridge.ts";
@@ -28,6 +28,7 @@ import { buildPlaces, type PlaceModels } from "./places/index.ts";
 import { Markers } from "./places/markers.ts";
 import { Site, type SiteEvents } from "./places/site.ts";
 import type { PlantKind, Surroundings, Vessel, Visitor, WorldTheme } from "./themes/theme.ts";
+import type { Viewpoint } from "./view/framing.ts";
 import { Lighting } from "./view/lighting.ts";
 import { Sky } from "./view/sky.ts";
 
@@ -35,7 +36,7 @@ export class Island implements SiteEvents {
   readonly scene = new Scene();
   readonly timeline = new Timeline();
   readonly crowd = new Crowd();
-  readonly rim = new Rim(this.crowd, this.timeline);
+  readonly rim: Rim;
   readonly places: PlaceModels;
   readonly sites: readonly Site[];
   readonly markers: Markers;
@@ -66,6 +67,8 @@ export class Island implements SiteEvents {
   constructor(theme: WorldTheme, moment: number, onLanded: (id: PlaceId) => void) {
     this.theme = theme;
     this.onLanded = onLanded;
+    const { outside } = theme;
+    this.rim = new Rim(this.crowd, this.timeline, { geared: outside !== null, hover: outside?.hover ?? 0 });
     this.terrain = new Terrain(theme.ground);
     this.surroundings = theme.createSurroundings(this.terrain.uniforms, this.materials);
     this.vessel = theme.createVessel(this.materials);
@@ -77,10 +80,11 @@ export class Island implements SiteEvents {
     this.compass = new Compass(this.materials, theme.rim);
     this.garland = new Garland(this.materials);
     this.flag = new EventFlag(this.materials);
-    this.bridge = new Bridge(this.materials, this.timeline, (z) => this.surroundings.ripple({ x: 0, z }, 1.6));
-    this.figures = new Figures(this.materials);
-    this.lanterns = new Lanterns(theme);
-    this.places = buildPlaces(this.materials);
+    const plank = theme.createPlank(this.materials);
+    this.bridge = new Bridge(plank, this.timeline, (z) => this.surroundings.ripple({ x: 0, z }, 1.6));
+    this.figures = new Figures(this.materials, outside?.wear ?? []);
+    this.lanterns = new Lanterns(theme.createVoteLight());
+    this.places = buildPlaces(this.materials, theme.createVotePlace(this.materials));
     const setting = {
       field: this.terrain.field,
       timeline: this.timeline,
@@ -170,12 +174,13 @@ export class Island implements SiteEvents {
     else this.markers.find(id)?.marker.hop();
   }
 
-  touchWater(at: Point): void {
-    const inWater = this.terrain.field.shoreAt(at.x, at.z) < -0.3 && Math.hypot(at.x, at.z) < SEA_RADIUS;
-    if (inWater) this.splash(at, 2.2);
+  /** Tocaron entre la isla y el aro. */
+  touchAround(at: Point): void {
+    const isAround = this.terrain.field.shoreAt(at.x, at.z) < -0.3 && Math.hypot(at.x, at.z) < SEA_RADIUS;
+    if (isAround) this.splash(at, 2.2);
   }
 
-  /** Algo cae al agua. */
+  /** Algo cae al agua, o levanta el polvo. */
   splash(at: Point, reach: number): void {
     this.surroundings.ripple(at, reach);
     this.spray(at, 14, 5.2);
@@ -183,8 +188,8 @@ export class Island implements SiteEvents {
 
   // ---------- El tiempo ----------
 
-  /** Avanza un cuadro. `viewTurn` es desde qué lado se mira: los faroles de adelante flotan más bajo. */
-  step(tick: Tick, viewTurn: number): void {
+  /** Avanza un cuadro. `view` es desde dónde se mira: los faroles de adelante flotan más bajo. */
+  step(tick: Tick, view: Viewpoint): void {
     const { dt, time, still } = tick;
     this.timeline.advance(dt);
     this.terrain.uniforms.uTime.value = time;
@@ -193,7 +198,7 @@ export class Island implements SiteEvents {
     this.garland.step(tick);
     this.flag.step(tick);
     this.bridge.step(tick);
-    this.surroundings.step(tick);
+    this.surroundings.step(tick, view);
     this.vessel.step(tick);
     this.visitor.step(tick);
     this.horizon.step(tick);
@@ -204,7 +209,7 @@ export class Island implements SiteEvents {
     this.sparks.step(dt, time);
     this.coins.step(dt);
     this.bubbles.step(dt);
-    this.lanterns.step(tick, viewTurn);
+    this.lanterns.step(tick, view.turn);
     this.lighting.step(dt);
   }
 
@@ -242,7 +247,9 @@ export class Island implements SiteEvents {
   }
 
   private spray(at: Point, count: number, force: number): void {
-    if (!this.still) this.sparks.burst({ ...at, y: 0.1 }, { colors: this.theme.sprinkles.spray, count, force });
+    if (this.still) return;
+    const { spray, sprayGravity } = this.theme.sprinkles;
+    this.sparks.burst({ ...at, y: 0.1 }, { colors: spray, count, force, gravity: sprayGravity });
   }
 
   private burstDust(site: Site, count: number, force: number): void {

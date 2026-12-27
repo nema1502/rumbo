@@ -1,6 +1,6 @@
 // Las piezas del muñeco, contadas desde sus pies y mirando hacia +z. Van casi todas en blanco: el color lo pone cada
 // persona al repetirlas. Son pocas caras a propósito, porque cada una se dibuja hasta trescientas veces.
-import type { BufferGeometry } from "three";
+import type { BufferGeometry, Material } from "three";
 import { ACCENT, LEAF_LIGHT, ORANGE, WHITE } from "../kit/palette.ts";
 import { ball, cylinder, lathe, merged, plainBox, ring, rod, sphere } from "../kit/shapes.ts";
 
@@ -90,11 +90,16 @@ export interface PartSpec<Name extends string> {
   shape: () => BufferGeometry;
   each?: number;
   castShadow?: boolean;
+  /** De qué es, si no es del material de todo lo demás. */
+  material?: () => Material;
 }
 
 export type BodyPart =
   | "torso" | "trousers" | "skirt" | "head" | "arm" | "hand" | "foot"
   | "pass" | "glasses" | "backpack" | "wheelchair" | "plate" | "cup";
+
+/** Lo que se lleva solo afuera: lo pone cada mundo (themes/). Va en la cabeza, y se saca en la puerta. */
+export type GearPart = "glass" | "collar";
 
 /** Hacen sombra solo las grandes: la de una mano no se nota, y dibujarla cuesta igual. */
 export const BODY_PARTS: readonly PartSpec<BodyPart>[] = [

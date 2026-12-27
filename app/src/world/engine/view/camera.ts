@@ -3,7 +3,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import type { Rect } from "../../types.ts";
 import { approach, clamp, turnBetween, type Point3 } from "../kit/math.ts";
-import { DISTANCE, FIELD_OF_VIEW, frameDiscs } from "./framing.ts";
+import { DISTANCE, FIELD_OF_VIEW, frameDiscs, type Viewpoint } from "./framing.ts";
 import { FLAT_MAP_VIEW, type Shot } from "./shots.ts";
 
 const TILT = { min: 0.26, max: 1.42 };
@@ -44,7 +44,13 @@ export class CameraRig {
   private started = false;
   private readonly projected = new Vector3();
 
-  /** Desde qué lado se mira ahora. */
+  /** Desde dónde se mira ahora, y en qué pantalla. */
+  get viewpoint(): Viewpoint {
+    const { turn, tilt } = this.view;
+    return { turn, tilt, aspect: this.camera.aspect };
+  }
+
+  /** De qué lado. */
   get turn(): number {
     return this.view.turn;
   }

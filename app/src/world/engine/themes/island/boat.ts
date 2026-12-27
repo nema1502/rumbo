@@ -4,14 +4,17 @@ import { Board } from "../../kit/board.ts";
 import { paintMark, type Dress } from "../../kit/dress.ts";
 import { Flag } from "../../kit/flag.ts";
 import type { Materials } from "../../kit/materials.ts";
+import type { Point3 } from "../../kit/math.ts";
 import { CREAM, INK, WOOD, WOOD_DARK, YELLOW } from "../../kit/palette.ts";
 import { box, cylinder, floating, lathe } from "../../kit/shapes.ts";
 import type { Tick } from "../../kit/tick.ts";
-import { Lane } from "../lane.ts";
 import type { Vessel } from "../theme.ts";
+import { Lane } from "./lane.ts";
 
 const HULL_STRETCH = 1.75;
 const WATERLINE = -0.18;
+/** La altura del cofre. */
+const HOLD_HEIGHT = 0.9;
 
 const hull = (): BufferGeometry[] => [
   lathe([[0, 0], [0.4, 0.02], [0.62, 0.2], [0.7, 0.55], [0.63, 0.55], [0.55, 0.3], [0, 0.26]], INK, { sx: HULL_STRETCH }, 28),
@@ -37,6 +40,11 @@ export class Boat implements Vessel {
     this.sails = [main, jib];
     this.flag.mesh.position.set(0.1, 2.76, 0);
     this.object.add(floating(hull(), materials.toy), main, jib, this.flag.mesh);
+  }
+
+  get hold(): Point3 {
+    const { x, z } = this.object.position;
+    return { x, y: HOLD_HEIGHT, z };
   }
 
   dress(dress: Dress): void {

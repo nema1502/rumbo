@@ -141,7 +141,7 @@ export function World(props: WorldProps) {
               label={label}
             />
           )}
-          <PlaceSigns signs={signs} selected={selected} hovered={hovered} pin={pin} onPlace={onPlace} />
+          <PlaceSigns signs={signs} theme={look.theme} selected={selected} hovered={hovered} pin={pin} onPlace={onPlace} />
         </div>
       </div>
       <div className="world-canvas" ref={canvasBox} tabIndex={-1} />

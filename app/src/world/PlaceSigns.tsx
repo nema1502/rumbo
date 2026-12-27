@@ -6,8 +6,8 @@ import type { CSSProperties } from "react";
 import { useT } from "@/i18n/client.tsx";
 import type { T } from "@/i18n/index.ts";
 import { Icon } from "./icons.tsx";
-import { placeKey } from "./places.ts";
-import type { PlaceId } from "./types.ts";
+import { placeIcon, placeKey } from "./places.ts";
+import type { PlaceId, ThemeId } from "./types.ts";
 import { usePinned, type Pin } from "./usePinned.ts";
 
 /** Una caja del dibujo, en porcentajes (flat/view.ts). */
@@ -29,6 +29,7 @@ export interface Sign {
 
 interface PlaceSignsProps {
   signs: readonly Sign[];
+  theme: ThemeId;
   selected: PlaceId | null;
   /** Con el motor el ratón va al lienzo: él dice en qué lugar está parado. */
   hovered?: PlaceId | null;
@@ -46,23 +47,23 @@ function spokenSign(t: T, name: string, { count, offered }: Sign): string {
   return count === undefined ? name : t("mundo.cartel.cuenta", { lugar: name, n: count });
 }
 
-export function PlaceSigns({ signs, selected, hovered = null, pin, onPlace }: PlaceSignsProps) {
+export function PlaceSigns({ signs, selected, hovered = null, ...shared }: PlaceSignsProps) {
   return (
     <ul className="world-signs">
       {signs.map((place) => (
-        <PlaceSign key={place.id} place={place} selected={selected === place.id} hovered={hovered === place.id} pin={pin} onPlace={onPlace} />
+        <PlaceSign key={place.id} place={place} selected={selected === place.id} hovered={hovered === place.id} {...shared} />
       ))}
     </ul>
   );
 }
 
-interface PlaceSignProps extends Pick<PlaceSignsProps, "pin" | "onPlace"> {
+interface PlaceSignProps extends Pick<PlaceSignsProps, "theme" | "pin" | "onPlace"> {
   place: Sign;
   selected: boolean;
   hovered: boolean;
 }
 
-function PlaceSign({ place, selected, hovered, pin, onPlace }: PlaceSignProps) {
+function PlaceSign({ place, theme, selected, hovered, pin, onPlace }: PlaceSignProps) {
   const t = useT();
   const { id, box, count, offered = false } = place;
   const element = usePinned<HTMLLIElement>(pin, id);
@@ -70,7 +71,7 @@ function PlaceSign({ place, selected, hovered, pin, onPlace }: PlaceSignProps) {
   const spoken = spokenSign(t, name, place);
   const sign = (
     <span className="world-sign" aria-hidden="true">
-      <Icon name={offered ? "plus" : id} />
+      <Icon name={offered ? "plus" : placeIcon(id, theme)} />
       <span className="world-sign-name">{name}</span>
       {count !== undefined && <b>{count}</b>}
     </span>

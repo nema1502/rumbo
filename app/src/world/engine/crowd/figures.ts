@@ -5,16 +5,19 @@ import type { Materials } from "../kit/materials.ts";
 import { ORANGE, WHITE } from "../kit/palette.ts";
 import { CROWD_LIMIT, type Crowd } from "./crowd.ts";
 import { HAIR_PARTS } from "./hair.ts";
-import { BODY_PARTS, SHOULDER_HEIGHT, type BodyPart, type PartSpec } from "./parts.ts";
+import { BODY_PARTS, HEAD_HEIGHT, SHOULDER_HEIGHT, type BodyPart, type GearPart, type PartSpec } from "./parts.ts";
 import type { Person } from "./person.ts";
-import { poseOf, type Pose } from "./pose.ts";
+import { gearPoseOf, poseOf, type Pose } from "./pose.ts";
 import { BARE_WOOD, BARE_WOOD_DARK, SHOES, type HairStyle } from "./wardrobe.ts";
 
 const SIDES = [-1, 1] as const;
 
+type PartName = BodyPart | HairStyle | GearPart;
+
 export class Figures {
   readonly objects: Object3D[];
-  private readonly parts = new Map<BodyPart | HairStyle, Repeated>();
+  private readonly parts = new Map<PartName, Repeated>();
+  private readonly gear: readonly GearPart[];
 
   // Se reusan en cada persona: con trescientas, crearlas de nuevo en cada cuadro le daría trabajo de más al navegador.
   private readonly body = new Matrix4();
@@ -24,8 +27,10 @@ export class Figures {
   private readonly position = new Vector3();
   private readonly scale = new Vector3();
 
-  constructor(materials: Materials) {
-    for (const part of [...BODY_PARTS, ...HAIR_PARTS]) this.parts.set(part.name, new Repeated(part, materials));
+  /** `gear` es lo que lleva puesto quien está afuera, si en este mundo hace falta. */
+  constructor(materials: Materials, gear: readonly PartSpec<GearPart>[]) {
+    this.gear = gear.map(({ name }) => name);
+    for (const part of [...BODY_PARTS, ...HAIR_PARTS, ...gear]) this.parts.set(part.name, new Repeated(part, materials));
     this.objects = [...this.parts.values()].map((part) => part.mesh);
   }
 
@@ -36,7 +41,7 @@ export class Figures {
     crowd.repaint = false;
   }
 
-  private add(part: BodyPart | HairStyle, matrix: Matrix4, color = WHITE): void {
+  private add(part: PartName, matrix: Matrix4, color = WHITE): void {
     this.parts.get(part)?.add(matrix, color);
   }
 
@@ -59,6 +64,7 @@ export class Figures {
     this.add("head", this.body, skin);
     this.add(look.hair, this.body, painted ? look.hairColor : BARE_WOOD_DARK);
     if (painted && look.glasses) this.add("glasses", this.body);
+    if (person.gear > 0) this.drawGear(person);
 
     this.drawFeet(person, pose);
   }
@@ -82,6 +88,20 @@ export class Figures {
     });
   }
 
+  private drawGear(person: Person): void {
+    const isOn = person.gear === 1;
+    if (!isOn) this.placeGear(person);
+    for (const part of this.gear) this.add(part, isOn ? this.body : this.limb);
+  }
+
+  private placeGear(person: Person): void {
+    const { up, forward, size } = gearPoseOf(person);
+    // Se achica en su lugar: lo que está en la cabeza se achica hacia la cabeza.
+    this.scale.setScalar(size);
+    this.limb.compose(this.position.set(0, HEAD_HEIGHT * (1 - size) + up, forward), this.turn.identity(), this.scale);
+    this.limb.premultiply(this.body);
+  }
+
   /** Los pies van por su cuenta y no con el cuerpo: uno adelante, otro atrás. */
   private drawFeet(person: Person, pose: Pose): void {
     const { look, painted } = person;
@@ -93,11 +113,12 @@ export class Figures {
       const aside = SIDES[i]! * 0.1;
       const x = person.x + (aside * cos + forward * sin) * pose.scale;
       const z = person.z + (-aside * sin + forward * cos) * pose.scale;
-      this.limb.compose(this.position.set(x, person.y + person.lift * 0.92 + up * pose.scale, z), this.turn, this.scale);
+      const height = person.y + person.lift * 0.92 + pose.hover + up * pose.scale;
+      this.limb.compose(this.position.set(x, height, z), this.turn, this.scale);
       this.add("foot", this.limb, painted ? SHOES : BARE_WOOD_DARK);
     });
     if (!look.wheelchair) return;
-    this.limb.compose(this.position.set(person.x, person.y + person.lift, person.z), this.turn, this.scale);
+    this.limb.compose(this.position.set(person.x, person.y + person.lift + pose.hover, person.z), this.turn, this.scale);
     this.add("wheelchair", this.limb, painted ? ORANGE : BARE_WOOD_DARK);
   }
 }
@@ -108,8 +129,8 @@ class Repeated {
   private used = 0;
   private repaint = true;
 
-  constructor({ shape, each = 1, castShadow = false }: PartSpec<string>, materials: Materials) {
-    this.mesh = new InstancedMesh(shape(), materials.toy, CROWD_LIMIT * each);
+  constructor({ shape, each = 1, castShadow = false, material }: PartSpec<string>, materials: Materials) {
+    this.mesh = new InstancedMesh(shape(), material?.() ?? materials.toy, CROWD_LIMIT * each);
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     this.mesh.castShadow = castShadow;
     this.mesh.receiveShadow = true;

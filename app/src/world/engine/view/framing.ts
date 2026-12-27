@@ -13,6 +13,11 @@ export interface Angle {
   tilt: number;
 }
 
+/** Lo mismo, y qué forma tiene la pantalla: cuántas veces entra su alto en su ancho. */
+export interface Viewpoint extends Angle {
+  aspect: number;
+}
+
 /** Los ángulos de la cámara, y las distancias a las que puede ir. */
 export const FIELD_OF_VIEW = 26;
 /** Cuánto mundo entra a lo alto de la pantalla a una unidad de distancia. */

@@ -2,18 +2,18 @@
 // viene de la izquierda, así que el lado derecho va en sombra. Techos, toldos y telas llevan el color del evento.
 import type { ReactNode } from "react";
 import { ICONS } from "../icon-paths.ts";
-import type { EmblemId, PlaceId } from "../types.ts";
+import type { EmblemId, PlaceId, ThemeId } from "../types.ts";
 import type { FlatColor, Paint } from "./palette.ts";
+import { Shadow } from "./Shadow.tsx";
+import { Lighthouse, Observatory } from "./Voting.tsx";
 
 export interface BuildingProps {
   c: Paint;
   emblem: EmblemId;
   /** La inscripción ya abrió: la puerta se abre. */
   open: boolean;
-}
-
-export function Shadow({ c, width, height = width * 0.3 }: { c: Paint; width: number; height?: number }) {
-  return <ellipse cy="1" rx={width} ry={height} fill={c("shadow")} opacity=".16" />;
+  /** En qué mundo está. Solo le importa a lo que cambia de uno a otro; sin decirlo, es la isla. */
+  theme?: ThemeId;
 }
 
 /** Las rayas de un toldo, de la más angosta de arriba a la onda de abajo. */
@@ -201,37 +201,9 @@ function Stage({ c, emblem }: BuildingProps) {
   );
 }
 
-/** El faro donde se vota, con la urna al lado. De noche alumbra. */
-function Vote({ c }: BuildingProps) {
-  return (
-    <>
-      <g fill={c("gold")} opacity={c("glow")}>
-        {/* El haz se pierde con la distancia: son cuatro, uno adentro del otro */}
-        {[0.42, 0.62, 0.82, 1].map((reach) => (
-          <path key={reach} d="M0 0 84-17A86 44 0 0 1 84 21ZM0 0-78-11A80 34 0 0 0-78 17Z" transform={`translate(0 -51) scale(${reach})`} opacity=".1" />
-        ))}
-        <circle cy="-51" r="19" opacity=".16" />
-        <circle cy="-51" r="12" opacity=".3" />
-      </g>
-      <Shadow c={c} width={20} height={7} />
-      <ellipse cx="-9" cy="-1" rx="7" ry="4.5" fill={c("metalDark")} />
-      <ellipse cx="7" cy="0" rx="8" ry="4.5" fill={c("metal")} />
-      <path d="M-9.5 0-6.5-43H6.5L9.5 0Z" fill={c("cream")} />
-      <path d="M-8.9-9-8.3-18H8.3L8.9-9ZM-7.7-27-7.1-36H7.1L7.7-27Z" fill={c("accent")} />
-      <path d="M3.5 0 2.5-43H6.5L9.5 0Z" fill={c("shadow")} opacity=".18" />
-      <path d="M-2.8 0V-5.5a2.8 2.8 0 0 1 5.6 0V0Z" fill={c("ink")} />
-      <path d="M-5-55H5V-45H-5Z" fill={c("gold")} />
-      <path d="M-1.8-55V-45M1.8-55V-45" stroke={c("ink")} strokeWidth="1" />
-      <rect x="-9.5" y="-46.5" width="19" height="3.6" rx="1.4" fill={c("ink")} />
-      <path d="M-7.5-54.5 0-64 7.5-54.5Z" fill={c("accent")} />
-      <path d="M0-64 7.5-54.5H1.5Z" fill={c("accentDark")} />
-      <circle cy="-65" r="1.7" fill={c("gold")} />
-      <path d="M16-17H23V-9H16Z" fill={c("foam")} />
-      <path d="M12.5-11H26.5V2H12.5Z" fill={c("accent")} />
-      <path d="M21-11H26.5V2H21Z" fill={c("accentDark")} />
-      <path d="M15.5-10.5H23.5" stroke={c("ink")} strokeWidth="1.8" strokeLinecap="round" />
-    </>
-  );
+/** Donde se vota: cada mundo tiene lo suyo. */
+function Vote({ c, theme }: BuildingProps) {
+  return theme === "orbit" ? <Observatory c={c} /> : <Lighthouse c={c} />;
 }
 
 function Teams({ c }: BuildingProps) {

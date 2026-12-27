@@ -72,7 +72,7 @@ export const mundo = {
     // La votación, los equipos y el auspicio
     "mundo.lugar.vote.nombre": "La votación",
     "mundo.lugar.vote.corto": "Votación",
-    "mundo.lugar.vote.frase": "Vota quien entró. Los faroles suben de a varios y nadie ve de quién es cada uno.",
+    "mundo.lugar.vote.frase": "Vota quien entró. Las luces suben de a varias y nadie ve de quién es cada una.",
     "mundo.lugar.vote.nota": "Se abre el día del evento, cuando quieras. Con muy poca gente, un voto se puede adivinar: conviene que sean diez o más.",
     "mundo.lugar.vote.topic": "¿Qué se elige?",
     "mundo.lugar.vote.topic.project": "El mejor proyecto",
@@ -188,7 +188,7 @@ export const mundo = {
 
     "mundo.lugar.vote.nombre": "The vote",
     "mundo.lugar.vote.corto": "Vote",
-    "mundo.lugar.vote.frase": "People who came in vote. Lanterns rise in groups, and nobody sees whose is whose.",
+    "mundo.lugar.vote.frase": "People who came in vote. Lights rise in groups, and nobody sees whose is whose.",
     "mundo.lugar.vote.nota": "You open it on the day, whenever you like. With very few people a vote can be guessed: ten or more is better.",
     "mundo.lugar.vote.topic": "What are you choosing?",
     "mundo.lugar.vote.topic.project": "Best project",

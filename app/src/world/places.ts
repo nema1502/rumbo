@@ -1,7 +1,8 @@
 // El catálogo de lugares de la isla: dónde va cada uno y qué se puede elegir ahí. Lo leen quien dibuja (FlatMap.tsx y
 // engine/), quien arma (components/world/build) y el servidor cuando revisa lo que le llega. Acá no hay textos: sus
 // claves salen del lugar, por convención (placeKey), y viven en i18n/mundo.ts.
-import type { BallotTopic, CrewId, MealId, PlaceId, PlaceOptions } from "./types.ts";
+import type { IconName } from "./icon-paths.ts";
+import type { BallotTopic, CrewId, MealId, PlaceId, PlaceOptions, ThemeId } from "./types.ts";
 
 // ---------- Lo que se puede elegir ----------
 
@@ -154,6 +155,9 @@ export const PLACES: Record<PlaceId, Place> = {
   teams: { angle: -119, distance: 8.4, height: 2.6, note: false, choices: [] },
   fountain: { angle: 0, distance: 0, height: 3.4, note: true, choices: [amount(field("fountain", "perPerson"))] },
 };
+
+/** El dibujo de línea de un lugar. Donde se vota, en la isla hay un faro y en el espacio, un observatorio. */
+export const placeIcon = (id: PlaceId, theme: ThemeId): IconName => (id === "vote" && theme === "orbit" ? "observatory" : id);
 
 /** El punto de la isla donde está un lugar: x hacia la derecha y z hacia quien mira. */
 export function placePoint(id: PlaceId): { x: number; z: number } {

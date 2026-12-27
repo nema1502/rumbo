@@ -3,7 +3,7 @@
 // colores que siguen al tema, y en una imagen, island-picture.tsx.
 import type { ReactNode } from "react";
 import { BUILDINGS } from "./Buildings.tsx";
-import { Plaza, Ring } from "./Compass.tsx";
+import { Plaza, Ring, RingLights } from "./Compass.tsx";
 import { Person, RingCrowd, insideFigures, waitingFigures } from "./Crowd.tsx";
 import { Bridge, Land, Shallows } from "./Land.tsx";
 import { Buoy, CountBadge, Flag, NextHalo, ViewerPin } from "./Marks.tsx";
@@ -61,6 +61,7 @@ export function FlatMap(props: FlatMapProps) {
   const present: PlaceId[] = ["gate", ...places];
   const outside = waitingFigures(waiting);
   const traveller = TRAVELLER[look.theme];
+  const hasRingLights = look.theme === "orbit" && !mini;
   const land = { c, theme: look.theme, places, mini };
 
   const standing: Standing[] = present.flatMap((id) => {
@@ -68,7 +69,7 @@ export function FlatMap(props: FlatMapProps) {
     const at = placeOnPaper(id);
     const building = (
       <g transform={`translate(${round(at.x)} ${round(at.y)}) scale(${scale})`}>
-        <Building c={c} emblem={look.emblem} open={open} />
+        <Building c={c} emblem={look.emblem} open={open} theme={look.theme} />
       </g>
     );
     return [{ key: id, y: at.y, draw: building }, ...(mini ? [] : gardenOf(id, at, c))];
@@ -87,10 +88,11 @@ export function FlatMap(props: FlatMapProps) {
       <Surroundings theme={look.theme} c={c} mini={mini} />
       <Shallows {...land} />
       <Ring c={c} side="back" mini={mini} />
-      <RingCrowd c={c} figures={outside} side="back" painted={painted} />
+      {hasRingLights && <RingLights c={c} side="back" />}
+      <RingCrowd c={c} theme={look.theme} figures={outside} side="back" painted={painted} />
       <Flag c={c} look={look} mini={mini} />
       <Land {...land} />
-      {open && <Bridge c={c} />}
+      {open && <Bridge c={c} theme={look.theme} />}
       <Plaza c={c} mini={mini} />
       {next && <NextHalo c={c} id={next} />}
       {offered.length === 0 && (
@@ -103,8 +105,9 @@ export function FlatMap(props: FlatMapProps) {
       {offered.map((id) => <Buoy key={id} c={c} id={id} theme={look.theme} />)}
       {standing.sort((a, b) => a.y - b.y).map(({ key, draw }) => <g key={key} className="flat-standing">{draw}</g>)}
       <Ring c={c} side="front" mini={mini} />
-      <RingCrowd c={c} figures={outside} side="front" painted={painted} />
-      {present.map((id) => counts[id] !== undefined && <CountBadge key={id} c={c} id={id} count={counts[id]} scale={scale} />)}
+      {hasRingLights && <RingLights c={c} side="front" />}
+      <RingCrowd c={c} theme={look.theme} figures={outside} side="front" painted={painted} />
+      {present.map((id) => counts[id] !== undefined && <CountBadge key={id} c={c} id={id} theme={look.theme} count={counts[id]} scale={scale} />)}
       {viewer && <ViewerPin c={c} id={viewer} scale={scale} overBadge={counts[viewer] !== undefined} />}
     </svg>
   );

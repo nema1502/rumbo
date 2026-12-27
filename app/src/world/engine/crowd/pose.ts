@@ -1,4 +1,5 @@
 // La pose de una persona en un cuadro: cuánto se inclina, cómo lleva los brazos, qué pie va adelante. Son solo cuentas.
+import { smoothstep } from "../kit/math.ts";
 import type { Person } from "./person.ts";
 
 /** Lo que mide una persona, en unidades de la isla. */
@@ -16,6 +17,15 @@ export interface Pose {
   /** Izquierdo y derecho: cuánto va hacia adelante y cuánto se abre. */
   arms: readonly [Limb, Limb];
   feet: readonly [Step, Step];
+  /** A cuánto del piso está flotando. */
+  hover: number;
+}
+
+/** Dónde va lo que se usa solo afuera, contado desde donde va puesto. */
+export interface GearPose {
+  up: number;
+  forward: number;
+  size: number;
 }
 
 interface Limb {
@@ -30,6 +40,10 @@ interface Step {
 
 const HOLDING = -1.12;
 const WAVING = -2.75;
+/** Las dos manos en la cabeza, para sacarse el casco. */
+const TAKING_OFF = { swing: -2.6, spread: 0.12 };
+/** Hasta qué parte del movimiento van las manos arriba. */
+const HANDS_UP_UNTIL = 0.45;
 
 /** Con `still` no hay paso ni respiración: queda parada. */
 export function poseOf(person: Person, time: number, still: boolean): Pose {
@@ -40,20 +54,36 @@ export function poseOf(person: Person, time: number, still: boolean): Pose {
   const scale = Math.max(0.0001, person.size.value * person.look.height * FIGURE_SCALE);
   const bob = seated ? 0 : Math.abs(beat) * walking * (person.bouncy ? 0.2 : 0.075 * person.sway);
   const breath = standing * beat * 0.02;
+  // Quien flota sube y baja despacio, y se ladea: no tiene dónde apoyarse.
+  const adrift = Math.sin(person.gait * 0.55);
+  const hover = person.hover * (1 + 0.4 * adrift);
+  const tilt = 0.03 + person.hover * 0.28;
   return {
     scale,
-    height: person.y + person.lift + (bob + (seated ? 0.12 : 0)) * scale,
+    hover,
+    height: person.y + person.lift + hover + (bob + (seated ? 0.12 : 0)) * scale,
     heading: person.heading,
     lean: 0.08 * walking,
-    roll: seated ? 0 : beat * 0.12 * person.sway * walking + standing * Math.sin(person.gait * 0.5) * 0.03,
+    roll: seated ? 0 : beat * 0.12 * person.sway * walking + standing * Math.sin(person.gait * 0.5) * tilt,
     squash: 1 + person.squash.value + breath - (1 - Math.abs(beat)) * 0.04 * walking,
     arms: [armOf(person, -1, walking, standing, time), armOf(person, 1, walking, standing, time)],
     feet: [footOf(person, -1, walking), footOf(person, 1, walking)],
   };
 }
 
+/** Primero sube de la cabeza, después baja a las manos, y ahí se guarda. */
+export function gearPoseOf({ gear }: Person): GearPose {
+  const off = 1 - gear;
+  return {
+    up: 0.5 * Math.sin(Math.min(1, off / 0.7) * Math.PI) - 0.42 * smoothstep(0.3, 0.7, off),
+    forward: 0.42 * smoothstep(0.25, 0.65, off),
+    size: 1 - smoothstep(0.74, 1, off),
+  };
+}
+
 /** Los brazos se hamacan al andar, llevan lo que les dieron, y saludan. */
 function armOf(person: Person, side: 1 | -1, walking: number, standing: number, time: number): Limb {
+  if (person.gear < 1 && person.gear > 1 - HANDS_UP_UNTIL) return { swing: TAKING_OFF.swing, spread: side * TAKING_OFF.spread };
   // El plato va con las dos manos; el vaso, con la derecha.
   if (person.carrying === "plate" || (person.carrying === "cup" && side === 1)) return { swing: HOLDING, spread: side * -0.12 };
   if (person.waving > 0 && side === person.waveSide) return { swing: WAVING, spread: side * (0.35 + Math.sin(time * 13) * 0.3) };

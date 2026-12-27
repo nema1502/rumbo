@@ -4,7 +4,7 @@ import { Color, DataTexture, HalfFloatType, LinearFilter, Mesh, MeshStandardMate
 import { patchShader } from "../kit/shader.ts";
 import { FIELD_CELLS, IslandField } from "./field.ts";
 import { colorDeclarations, FIELD_GLSL, type WorldUniforms } from "./glsl.ts";
-import { heightOf, reliefGlsl, type Relief } from "./relief.ts";
+import { glslNumber, heightOf, reliefGlsl, type Relief } from "./relief.ts";
 
 /** Los colores que usa el piso de cualquier mundo: el sendero y sus partes gastadas, la plaza, el dial y la luz de noche. */
 type CommonColors = Record<"uPath" | "uPathWorn" | "uPlaza" | "uDial" | "uLamp", string>;
@@ -12,6 +12,8 @@ type CommonColors = Record<"uPath" | "uPathWorn" | "uPlaza" | "uDial" | "uLamp",
 /** Cómo es el suelo de un mundo. */
 export interface GroundLook {
   relief: Relief;
+  /** Hasta dónde llega, contado desde la orilla: con playa sigue un trecho abajo del agua. */
+  edge: number;
   /** Los colores por su nombre en la placa: los de todos, más los que use `soil`. */
   colors: CommonColors & Record<string, string>;
   /** `vec3 soilColor(float shore, float wide, float fine)`: el color según la distancia a la orilla y dos ruidos. */
@@ -40,7 +42,7 @@ float dialInk(float angle, float radius) {
 const PAINT_GLSL = /* glsl */ `
 vec4 here = fieldAt(vPlace);
 float shore = here.r;
-if (shore < -1.0) discard;
+if (shore < GROUND_EDGE) discard;
 float wide = noise(vPlace * 0.9);
 float fine = noise(vPlace * 3.1 + 7.0);
 vec3 soil = soilColor(shore, wide, fine);
@@ -70,7 +72,7 @@ export class Terrain {
   readonly uniforms: WorldUniforms;
   private readonly relief: Relief;
 
-  constructor({ relief, colors, soil }: GroundLook) {
+  constructor({ relief, edge, colors, soil }: GroundLook) {
     this.relief = relief;
     this.uniforms = { uField: { value: fieldTexture(this.field) }, uTime: { value: 0 }, uNight: { value: 0 } };
     const material = new MeshStandardMaterial({ roughness: 0.92 });
@@ -83,7 +85,13 @@ export class Terrain {
         begin_vertex: "vPlace = position.xz;\ntransformed.y = reliefHeight(fieldAt(vPlace).r);",
       },
       fragment: {
-        common: [shared, colorDeclarations(Object.keys(colors)), DIAL_GLSL, soil].join("\n"),
+        common: [
+          `#define GROUND_EDGE ${glslNumber(edge)}`,
+          shared,
+          colorDeclarations(Object.keys(colors)),
+          DIAL_GLSL,
+          soil,
+        ].join("\n"),
         color_fragment: PAINT_GLSL,
         normal_fragment_begin: NORMAL_GLSL,
         emissivemap_fragment: "totalEmissiveRadiance += diffuseColor.rgb * uLamp * here.b * uNight * 1.5;",

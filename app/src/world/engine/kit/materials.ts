@@ -34,7 +34,8 @@ export class Materials {
   readonly toy = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
   /** Las ventanas: oscuras de día y con la luz prendida de noche. */
   readonly window = new MeshBasicMaterial({ color: SLATE });
-  private readonly accent = { value: new Color(ORANGE) };
+  /** El color del evento, tal como lo recibe la placa: lo comparte todo lo que lo lleve. */
+  readonly accent = { value: new Color(ORANGE) };
   private readonly windowDark = new Color(SLATE);
 
   constructor() {

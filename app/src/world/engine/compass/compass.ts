@@ -1,12 +1,13 @@
 // La brújula: el aro con sus marcas, la aguja en la plaza y su eje hueco. La aguja apunta al lugar elegido, y si no hay
 // ninguno queda como en el logo, girada 35 grados.
-import { Group, type BufferGeometry, type Object3D } from "three";
+import { Group, Mesh, MeshBasicMaterial, type BufferGeometry, type Object3D } from "three";
 import type { Materials } from "../kit/materials.ts";
 import { approach, radians, TAU, turnBetween } from "../kit/math.ts";
 import { CREAM, NAVY, ORANGE } from "../kit/palette.ts";
-import { box, cylinder, floating, lathe, mirrored, prism, ring, type Corner } from "../kit/shapes.ts";
+import { box, cylinder, floating, lathe, merged, mirrored, plainBox, prism, ring, type Corner } from "../kit/shapes.ts";
 import type { Tick } from "../kit/tick.ts";
 import { GROUND_HEIGHT } from "../layout.ts";
+import type { RimLook } from "../themes/theme.ts";
 
 /** El rumbo del logo. */
 const RUMBO = radians(-35);
@@ -34,6 +35,21 @@ const bezel = (color: string): BufferGeometry[] => [
   ...Array.from({ length: MARKS }, (_, i) => markAt(i)),
 ];
 
+/** Los bordes de arriba del aro y sus dos paredes, la de adentro y la de afuera. */
+const EDGES = { radii: [18.86, 20.52], height: 0.7 };
+const WALLS = { radii: [18.74, 20.63], height: 0.02 };
+
+/** Una línea en cada borde y una ventanita por marca en cada pared. No les da la luz: la dan. */
+function lights({ edge, windows }: NonNullable<RimLook["lights"]>): Mesh {
+  const lines = EDGES.radii.map((radius) => ring(radius, 0.045, edge, { y: EDGES.height, rx: Math.PI / 2 }, 128));
+  const panes = WALLS.radii.flatMap((radius) =>
+    Array.from({ length: MARKS }, (_, i) =>
+      plainBox(0.34, 0.11, 0.05, windows, { y: WALLS.height, z: radius }).rotateY(((i + 0.5) / MARKS) * TAU),
+    ),
+  );
+  return new Mesh(merged([...lines, ...panes]), new MeshBasicMaterial({ vertexColors: true }));
+}
+
 /** Media aguja, partida por el medio: así cada parte es un triángulo. Apunta hacia +y, y acostada, hacia el fondo. */
 const NEEDLE_SIDE: readonly Corner[] = [[0, 0.5], [1.25, 0], [0, 4]];
 
@@ -54,14 +70,14 @@ export class Compass {
   private goal = RUMBO;
   private hubSize = 1;
 
-  /** `rim` es el color del aro: lo elige cada mundo. */
-  constructor(materials: Materials, rim: string) {
+  constructor(materials: Materials, rim: RimLook) {
     this.needle = floating([...needleHalf(ORANGE, 0), ...needleHalf(NAVY, Math.PI)], materials.toy);
     this.needle.castShadow = false;
     this.needle.position.y = GROUND_HEIGHT + 0.01;
     this.hub = floating(hub(), materials.toy);
     this.hub.position.y = GROUND_HEIGHT + 0.02;
-    this.object.add(floating(bezel(rim), materials.toy), this.needle, this.hub);
+    this.object.add(floating(bezel(rim.color), materials.toy), this.needle, this.hub);
+    if (rim.lights) this.object.add(lights(rim.lights));
   }
 
   /** Hacia dónde apunta. Sin nada, el rumbo del logo. */

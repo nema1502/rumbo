@@ -1,6 +1,7 @@
 // La gente de la isla dibujada: una figura por persona, ni una más. Adentro, quienes entraron; en el aro, quienes faltan.
 import type { FlatColor, Paint } from "./palette.ts";
 import type { RingSide } from "./Compass.tsx";
+import type { ThemeId } from "../types.ts";
 import { RING, SUNFLOWER, bearing, round, type Point } from "./view.ts";
 
 /** Con más gente que esta el dibujo ya no suma nada: los números dicen el total. */
@@ -51,10 +52,28 @@ export function Person({ c, figure, painted }: { c: Paint; figure: Figure; paint
   );
 }
 
-/** Los que están de un lado del aro: atrás se dibujan antes que la isla, y adelante, después. */
-export function RingCrowd({ c, figures, side, painted }: { c: Paint; figures: readonly Figure[]; side: RingSide; painted: boolean }) {
-  return figures
-    .filter(({ y }) => y < 0 === (side === "back"))
-    .sort((a, b) => a.y - b.y)
-    .map((figure) => <Person key={figure.key} c={c} figure={figure} painted={painted} />);
+interface RingCrowdProps {
+  c: Paint;
+  theme: ThemeId;
+  figures: readonly Figure[];
+  side: RingSide;
+  painted: boolean;
+}
+
+/** Los que están de un lado del aro: atrás se dibujan antes que la isla, y adelante, después. En el espacio, con casco. */
+export function RingCrowd({ c, theme, figures, side, painted }: RingCrowdProps) {
+  const here = figures.filter(({ y }) => y < 0 === (side === "back")).sort((a, b) => a.y - b.y);
+  // Un punto gordo por cabeza, todos en un solo trazo.
+  const heads = (dx: number, dy: number) => here.map(({ x, y }) => `M${round(x + dx)} ${round(y - 10.4 + dy)}h.01`).join("");
+  return (
+    <>
+      {here.map((figure) => <Person key={figure.key} c={c} figure={figure} painted={painted} />)}
+      {theme === "orbit" && here.length > 0 && (
+        <g stroke={c("waterLight")} strokeLinecap="round">
+          <path d={heads(0, 0)} strokeWidth="10.5" opacity=".36" />
+          <path d={heads(-2.2, -2.2)} strokeWidth="2.4" opacity=".9" />
+        </g>
+      )}
+    </>
+  );
 }

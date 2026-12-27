@@ -1,22 +1,19 @@
 // El bufeo, el delfín rosado de los ríos de Bolivia. Salta de alegría cuando se pone un lugar y cada cincuenta entradas.
 import { Group, Vector3, type BufferGeometry, type Object3D } from "three";
 import type { Materials } from "../../kit/materials.ts";
-import { polar, radians, turnBetween, type Point } from "../../kit/math.ts";
+import { polar, type Point } from "../../kit/math.ts";
 import { INK } from "../../kit/palette.ts";
 import { pick } from "../../kit/random.ts";
 import { ball, floating, sphere } from "../../kit/shapes.ts";
 import type { Tick } from "../../kit/tick.ts";
 import { LANE_RADIUS } from "../../layout.ts";
+import { clearingAwayFrom } from "../clearings.ts";
 import type { Visitor } from "../theme.ts";
 
 const SKIN = "#F2A08A";
 const BELLY = "#F9C9B8";
 const FIN = "#E58E77";
 
-/** Dónde puede saltar: en los claros del agua, lejos del puente y de lo que se ve a lo lejos. */
-const CLEARINGS = [100, 125, 150, 250, 270].map(radians);
-/** Cuánto lugar le deja al barco, en radianes. */
-const ROOM = 0.35;
 const JUMP_SECONDS = 1.25;
 const JUMP_LENGTH = 4.2;
 const JUMP_HEIGHT = 3;
@@ -62,7 +59,7 @@ export class Dolphin implements Visitor {
 
   appear(away: number): void {
     if (this.progress !== GROUNDED) return;
-    const angle = pick(CLEARINGS.filter((clearing) => Math.abs(turnBetween(clearing, away)) > ROOM));
+    const angle = clearingAwayFrom(away);
     if (angle === undefined) return;
     const side = pick([-1, 1]);
     this.progress = 0;

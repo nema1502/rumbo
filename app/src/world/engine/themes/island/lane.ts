@@ -1,8 +1,8 @@
-// La vuelta de lo que anda por el aro. Va y viene por un lado de la isla: no cruza el puente, que está al frente, ni tapa
-// lo que se ve a lo lejos.
-import { approach, polar, radians, turnBetween, type Point } from "../kit/math.ts";
-import type { Tick } from "../kit/tick.ts";
-import { LANE_RADIUS } from "../layout.ts";
+// La vuelta del barco. Va y viene por un lado de la isla: no cruza el puente, que está al frente, ni tapa lo que se ve a
+// lo lejos.
+import { approach, polar, radians, turnBetween, type Point } from "../../kit/math.ts";
+import type { Tick } from "../../kit/tick.ts";
+import { LANE_RADIUS } from "../../layout.ts";
 
 const START = radians(222);
 const END = radians(325);

@@ -1,7 +1,7 @@
 // Lo que se pone encima de la isla para decir algo: la bandera del evento, el lugar que sigue, dónde está quien mira,
 // los números y lo que todavía se puede sumar.
 import { ICONS } from "../icon-paths.ts";
-import { PLACES, placePoint } from "../places.ts";
+import { PLACES, placeIcon, placePoint } from "../places.ts";
 import type { PlaceId, ThemeId, WorldLook } from "../types.ts";
 import type { Paint } from "./palette.ts";
 import { FLAG, buoyOnPaper, lying, onPaper, placeOnPaper, round } from "./view.ts";
@@ -86,14 +86,22 @@ export function ViewerPin({ c, id, scale, overBadge }: { c: Paint; id: PlaceId; 
   );
 }
 
-export function CountBadge({ c, id, count, scale }: { c: Paint; id: PlaceId; count: number; scale: number }) {
+interface CountBadgeProps {
+  c: Paint;
+  id: PlaceId;
+  theme: ThemeId;
+  count: number;
+  scale: number;
+}
+
+export function CountBadge({ c, id, theme, count, scale }: CountBadgeProps) {
   const digits = String(count);
   const width = 31 + digits.length * 8.5;
   return (
     <g transform={`${above(id, scale)} translate(${-width / 2} -24)`}>
       <rect width={width} height={BADGE_HEIGHT} rx={BADGE_HEIGHT / 2} fill={c("cream")} stroke={c("ink")} strokeOpacity=".18" />
       <g transform="translate(14 11)">
-        <LineIcon d={ICONS[id]} size={14} color={c("ink")} weight={2.6} />
+        <LineIcon d={ICONS[placeIcon(id, theme)]} size={14} color={c("ink")} weight={2.6} />
       </g>
       <text x="24" y="16" fontSize="14" fontWeight="800" fontFamily="var(--display), sans-serif" fill={c("ink")}>
         {digits}
@@ -111,7 +119,7 @@ export function Buoy({ c, id, theme }: { c: Paint; id: PlaceId; theme: ThemeId }
       <path d="M-11-3 -8 5H8L11-3Z" fill={c("accent")} />
       <circle cy="-15" r="15.5" fill={c("foam")} stroke={c("ink")} strokeWidth="1.6" strokeDasharray="4 4" />
       <g transform="translate(0 -15)">
-        <LineIcon d={ICONS[id]} size={18} color={c("ink")} />
+        <LineIcon d={ICONS[placeIcon(id, theme)]} size={18} color={c("ink")} />
       </g>
     </g>
   );

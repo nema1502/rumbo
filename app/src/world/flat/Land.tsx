@@ -85,16 +85,19 @@ function Underside({ c, coast }: { c: Paint; coast: readonly Point[] }) {
 
 const PLANKS = 7;
 
-/** El puente entre el aro y la puerta: se tiende cuando la inscripción abre. */
-export function Bridge({ c }: { c: Paint }) {
+/** El puente entre el aro y la puerta: se tiende cuando la inscripción abre. En el espacio es de luz. */
+export function Bridge({ c, theme }: Pick<LandProps, "c" | "theme">) {
   const from = round(placeOnPaper("gate").y + 16);
   const to = round((RING.inner + 4) * TILT);
   const planks = Array.from({ length: PLANKS }, (_, i) => `M-10.5 ${round(from + ((i + 0.5) * (to - from)) / PLANKS)}h21`);
+  const isLight = theme === "orbit";
+  const [floor, joints, rails] = isLight ? (["water", "waterLight", "waterLight"] as const) : (["wood", "woodDark", "cream"] as const);
   return (
     <>
-      <path d={`M-9 ${from}H9L11.5 ${to}H-11.5Z`} fill={c("wood")} />
-      <path d={planks.join("")} stroke={c("woodDark")} strokeWidth="1.1" opacity=".7" />
-      <path d={`M-9.5 ${from - 3}L-12 ${to - 4}M9.5 ${from - 3}L12 ${to - 4}`} stroke={c("cream")} strokeWidth="1.8" strokeLinecap="round" />
+      {isLight && <path d={`M-14 ${from}H14L19 ${to}H-19Z`} fill={c("water")} opacity=".25" />}
+      <path d={`M-9 ${from}H9L11.5 ${to}H-11.5Z`} fill={c(floor)} opacity={isLight ? 0.75 : 1} />
+      <path d={planks.join("")} stroke={c(joints)} strokeWidth="1.1" opacity=".7" />
+      <path d={`M-9.5 ${from - 3}L-12 ${to - 4}M9.5 ${from - 3}L12 ${to - 4}`} stroke={c(rails)} strokeWidth="1.8" strokeLinecap="round" />
     </>
   );
 }
