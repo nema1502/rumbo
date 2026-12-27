@@ -91,6 +91,8 @@ button.stage-who { width: 100%; cursor: pointer; }
 }
 .scene-note { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .scene-note .why > summary { width: 30px; height: 30px; font-size: 1rem; }
+/* Un correo larguísimo se parte: si no, estira la pantalla y el botón se sale por el costado */
+.scene-note > [data-dato] { min-width: 0; overflow-wrap: anywhere; }
 
 /* ---------- La inscripción: una pregunta por pantalla ---------- */
 
