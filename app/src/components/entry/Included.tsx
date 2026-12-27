@@ -22,10 +22,8 @@ export function Included({ things, look }: { things: readonly IncludedThing[]; l
       {things.map(({ id, name, place, times, detail }) => (
         <li key={id}>
           <PlaceDrawing id={place} look={look} />
-          <strong data-dato>
-            {name}
-            {times > 1 && <b> {times}</b>}
-          </strong>
+          <strong data-dato>{name}</strong>
+          {times > 1 && <b data-dato>{times}</b>}
           {detail && <span>{detail}</span>}
         </li>
       ))}

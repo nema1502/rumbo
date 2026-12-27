@@ -22,7 +22,7 @@ Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de bor
 | `BigName` | Un nombre, tan grande como entre. `big-name.ts` calcula el tamaño con lo que mide cada letra |
 | `Person` | Una persona de cuerpo entero. La semilla es su nombre: la misma da siempre la misma persona, en todas las pantallas |
 | `Why` | El "?" redondo, para lo que hay que explicar |
-| `camera.ts` | Pasar de una pantalla a otra: `travel` se acerca o se aleja, `wave` cambia la luz y `jump` además lleva a la persona a su lugar nuevo |
+| `camera.ts` | Pasar de una pantalla a otra: `travel` se acerca o se aleja, `wave` cambia la luz y con `jump`, además, la persona salta a su lugar nuevo |
 | `hour.ts` | Qué luz hay a esta hora en la ciudad del evento |
 
 Lo que decide está separado de lo que dibuja, y se prueba sin navegador en `tests/aura-escenas.test.mjs`.

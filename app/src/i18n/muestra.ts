@@ -11,7 +11,7 @@ export const muestra = {
     "muestra.volverA": "Volver a tu credencial ({nombre})",
     "muestra.probalo": "Probalo en el evento",
     "muestra.evento.codigos": "Los códigos de los puestos",
-    "muestra.evento.codigosTexto": "Son públicos solo en este evento. La guía abre cada puesto sin pedirlos; sirven para leer desde otro celular, en el escáner.",
+    "muestra.evento.codigosTexto": "Son públicos solo en este evento. Sirven para atender un puesto desde otro celular, en el escáner.",
     "muestra.evento.escaner": "Abrir el escáner",
 
     // La guía, explicada: una ficha en la hoja de la credencial. Los títulos son también los de cada luz, para quien no las ve.
@@ -60,7 +60,7 @@ export const muestra = {
     "muestra.volverA": "Back to your pass ({nombre})",
     "muestra.probalo": "Try it in the event",
     "muestra.evento.codigos": "The codes of the stations",
-    "muestra.evento.codigosTexto": "They are public only in this event. The guide opens each station without asking for them; use them to scan from another phone.",
+    "muestra.evento.codigosTexto": "They are public only in this event. Use them to run a station from another phone, in the scanner.",
     "muestra.evento.escaner": "Open the scanner",
 
     "muestra.guia.titulo": "Play both sides",
