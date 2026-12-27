@@ -1,9 +1,9 @@
 "use client";
 // El evento de muestra. Inscribirse es elegir a tu personaje: el nombre viene inventado, el dado da otro, y el botón lleva derecho a la
 // credencial. No se escribe nada.
-import { startTransition, useActionState, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
-import { jump, tick } from "@/components/aura/camera.ts";
+import { tick } from "@/components/aura/camera.ts";
 import { Person } from "@/components/aura/Person.tsx";
 import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
 import { Why } from "@/components/aura/Why.tsx";
@@ -16,6 +16,7 @@ import type { WorldLook } from "@/world/types.ts";
 import { orSay } from "./asking.ts";
 import { Dice } from "./Dice.tsx";
 import { Headline, type EventHeadline } from "./EventScene.tsx";
+import { leave } from "./leaving.ts";
 import { Stage } from "./Stage.tsx";
 import { WaitingScene } from "./WaitingScene.tsx";
 import "./entry.css";
@@ -53,24 +54,28 @@ export function SampleScene({ eventId, slug, tone, look, headline, isle, asleep,
   const [hasExtra, setExtra] = useState(false);
   const ticket = (hasExtra && extra) || tickets[0]!;
 
+  const form = useRef<HTMLFormElement>(null);
+  const isSent = useRef(false);
   const [isGone, setGone] = useState(false);
-  const [state, register, isPending] = useActionState<FormState, FormData>(orSay(action, t("evento.error.red")), {});
+  const [state, register] = useActionState<FormState, FormData>(orSay(action, t("evento.error.red")), {});
   // Si algo falló, se vuelve a la isla con lo que pasó escrito encima del botón.
   useEffect(() => {
-    if (state.error) setGone(false);
+    if (!state.error) return;
+    isSent.current = false;
+    setGone(false);
   }, [state]);
 
-  const enter = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (isPending) return;
-    const form = new FormData(event.currentTarget);
-    form.set("correo", sampleEmail(name));
+  /**
+   * Es la acción del formulario, y no un onSubmit: si alguien toca antes de que la página despierte, React guarda el toque y lo repite
+   * apenas puede. Si tocó varias veces, vale una.
+   */
+  const enter = (character: FormData) => {
+    if (isSent.current) return;
+    isSent.current = true;
+    character.set("correo", sampleEmail(name));
     tick(14);
-    void jump(() => {
-      setGone(true);
-      scrollTo(0, 0);
-    }, event.currentTarget.querySelector(".boton-primario"));
-    startTransition(() => register(form));
+    leave(form.current, () => setGone(true));
+    register(character);
   };
   const roll = () => {
     tick();
@@ -80,7 +85,7 @@ export function SampleScene({ eventId, slug, tone, look, headline, isle, asleep,
   if (isGone) return <WaitingScene look={look} event={headline.name} name={name} isle={asleep} />;
   const flip = turn > 0 ? "voltea" : "";
   return (
-    <form onSubmit={enter}>
+    <form ref={form} action={enter}>
       <input type="hidden" name="evento" value={slug} />
       <input type="hidden" name="entrada" value={ticket.id} />
       <input type="hidden" name="nombre" value={name} />

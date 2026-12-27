@@ -1,7 +1,7 @@
 "use client";
 // Inscribir a un equipo entero: primero cómo se llama, y después cada quien, con su nombre y su correo. Están parados en fila delante de
 // la isla, de madera, y se van pintando. Cada persona sale con su propia credencial.
-import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import type { TeamFormState } from "@/app/e/[slug]/equipo/actions.ts";
 import { tick } from "@/components/aura/camera.ts";
 import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
@@ -76,11 +76,12 @@ export function TeamSignUp({ action, slug, tone, look, event, isle, asleep, size
     tick();
     goTo(mates.findIndex(({ name }) => name === ""));
   };
-  const go = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  /** La acción del formulario: así también vale lo que se escribió y se tocó antes de que la página despierte (SignUpScene.tsx). */
+  const go = (written: FormData) => {
     if (at === null) {
-      if (team.trim().length < 2) return setWrong(t("kit.equipo.errorNombre"));
-      return goTo(0);
+      const named = String(written.get("equipo") ?? "");
+      setTeam(named);
+      return named.trim().length < 2 ? setWrong(t("kit.equipo.errorNombre")) : goTo(0);
     }
     const unready = firstUnready(mates);
     if (unready !== null) {
@@ -92,12 +93,12 @@ export function TeamSignUp({ action, slug, tone, look, event, isle, asleep, size
     data.set("equipo", team);
     mates.forEach(({ name, email }, i) => (data.set(`nombre${i}`, name), data.set(`correo${i}`, email)));
     tick(14);
-    leave(event.currentTarget.querySelector(".boton-primario"), () => setGone(true));
-    startTransition(() => register(data));
+    leave(form.current, () => setGone(true));
+    register(data);
   };
 
   return (
-    <form ref={form} className="signup" onSubmit={go} noValidate>
+    <form ref={form} className="signup" action={go} noValidate>
       <Scene
         className="signup-scene"
         tone={tone}

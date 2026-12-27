@@ -4,7 +4,7 @@
 //
 // Acá solo se pregunta. Qué se hace con las respuestas lo dice quien la usa: inscribir sin cuenta (GuestSignUp.tsx) o con la propia
 // (AccountSignUp.tsx).
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { tick } from "@/components/aura/camera.ts";
 import { Person } from "@/components/aura/Person.tsx";
@@ -49,7 +49,7 @@ interface SignUpSceneProps {
   busy?: string | null;
   /** Lo que va debajo del botón en cada pregunta, chico. */
   note(question: QuestionId, answers: Answers): ReactNode;
-  onGo(answers: Answers, from: HTMLElement | null): void;
+  onGo(answers: Answers, form: HTMLElement | null): void;
 }
 
 /** Si algo falló al final se vuelve a la última, y si el servidor no aceptó un dato, a ese. */
@@ -81,28 +81,33 @@ export function SignUpScene({ tone, look, event, ticket, amount, isle, questions
     if (matchMedia("(hover: hover)").matches) field.current?.focus({ preventScroll: true });
   }, []);
 
-  const go = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trouble = problemWith(question, answers);
-    if (trouble) {
-      setWrong(t(trouble));
-      field.current?.focus();
-    } else if (isLast) {
+  /**
+   * Es la acción del formulario, y no un onSubmit: si alguien escribe y toca antes de que la página despierte, React guarda el toque, con
+   * lo escrito, y lo repite apenas puede. Como en una acción los cambios esperan su turno, los que se tienen que ver ya van con flushSync.
+   */
+  const go = (written: FormData) => {
+    const given = question === "diet" ? answers : { ...answers, [question]: String(written.get(PERSON_FIELDS[question].id) ?? "") };
+    const trouble = problemWith(question, given);
+    flushSync(() => {
+      setAnswers(given);
+      setWrong(trouble && t(trouble));
+      if (!trouble && !isLast) setAt(at + 1);
+    });
+    if (!trouble) tick(isLast ? 14 : undefined);
+    if (!trouble && isLast) {
       field.current?.blur();
-      tick(14);
-      onGo(answers, event.currentTarget.querySelector(".boton-primario"));
-    } else {
-      tick();
+      flushSync(() => onGo(given, form.current));
+    } else if (field.current) {
       // El foco pasa en el mismo toque: si no, el iPhone cierra el teclado y hay que volver a abrirlo.
-      flushSync(() => setAt(at + 1));
-      if (field.current) field.current.focus();
-      else (document.activeElement as HTMLElement | null)?.blur();
+      field.current.focus();
+    } else {
+      (document.activeElement as HTMLElement | null)?.blur();
     }
   };
 
   const name = answers.name.trim();
   return (
-    <form ref={form} className="signup" onSubmit={go} noValidate>
+    <form ref={form} className="signup" action={go} noValidate>
       <Scene
         className="signup-scene"
         tone={tone}
