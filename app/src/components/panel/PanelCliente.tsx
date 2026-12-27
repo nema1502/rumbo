@@ -25,6 +25,7 @@ import { CompartirPanel } from "./CompartirPanel.tsx";
 import { EditarEvento } from "./EditarEvento.tsx";
 import { EnlaceDelEvento } from "./EnlaceDelEvento.tsx";
 import { Contador } from "./Contador.tsx";
+import { CasillaImpresion, ImprimirPases } from "./ImprimirPases.tsx";
 import { TuEquipo } from "./TuEquipo.tsx";
 import { VotacionPanel } from "@/components/voto/VotacionPanel.tsx";
 
@@ -87,6 +88,7 @@ export function PanelCliente({
   const [conexion, setConexion] = useState<Conexion>("ok");
   const [cadena, setCadena] = useState<EstadoCadena>({ busy: false, result: initial.lastChainSync, error: null });
   const [query, setQuery] = useState("");
+  const [elegidas, setElegidas] = useState(() => new Set<string>());
   const [origin, setOrigin] = useState("");
   /** El código de puesto que se está cambiando, y si el último cambio falló. */
   const [cambiando, setCambiando] = useState<string | null>(null);
@@ -209,6 +211,15 @@ export function PanelCliente({
     } finally {
       setSacando(null);
     }
+  }
+
+  function elegirPase(id: string, marcada: boolean) {
+    setElegidas((antes) => {
+      const nuevas = new Set(antes);
+      if (marcada) nuevas.add(id);
+      else nuevas.delete(id);
+      return nuevas;
+    });
   }
 
   const q = normalizeSearch(query);
@@ -468,9 +479,7 @@ export function PanelCliente({
             <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/enlaces`} download>
               {t("panel.pases.todosLosEnlaces")}
             </a>
-            <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/credenciales`} target="_blank" rel="noopener">
-              {t("panel.pases.imprimirCredenciales")}
-            </a>
+            <ImprimirPases slug={slug} passes={state.passes} elegidas={elegidas} />
             <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/asistencia`} download>
               {t("kit.panel.asistencia")}
             </a>
@@ -495,7 +504,7 @@ export function PanelCliente({
         ) : (
           <ul className="tabla-pases">
             {visibles.map((pass) => (
-              <FilaPase key={pass.id} pass={pass} slug={slug} onVencida={() => setConexion("vencida")} />
+              <FilaPase key={pass.id} pass={pass} slug={slug} elegida={elegidas.has(pass.id)} onElegir={elegirPase} onVencida={() => setConexion("vencida")} />
             ))}
           </ul>
         )}
@@ -727,7 +736,13 @@ function SumarCanje({ slug, tipos, onGuardado, onVencida }: { slug: string; tipo
   );
 }
 
-function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; onVencida: () => void }) {
+function FilaPase({ pass, slug, elegida, onElegir, onVencida }: {
+  pass: PanelPass;
+  slug: string;
+  elegida: boolean;
+  onElegir: (id: string, marcada: boolean) => void;
+  onVencida: () => void;
+}) {
   const t = useT();
   const [baja, setBaja] = useState<"lista" | "enviando" | "hecha" | "error">("lista");
 
@@ -741,6 +756,7 @@ function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; on
         body: JSON.stringify({ passId: pass.id }),
       });
       if (res.status === 401) onVencida();
+      if (res.ok) onElegir(pass.id, false);
       setBaja(res.ok ? "hecha" : "error");
     } catch {
       setBaja("error");
@@ -749,7 +765,9 @@ function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; on
 
   return (
     <li className="pase-fila">
-      <span className="pase-nombre">{pass.name} <small className="apagado">{pass.id}</small></span>
+      <label className="pase-nombre">
+        {baja !== "hecha" && <CasillaImpresion pass={pass} elegida={elegida} onElegir={onElegir} />} {pass.name} <small className="apagado">{pass.id}</small>
+      </label>
       <span className="pase-entrada">
         {pass.kind === "attendee" ? pass.ticketTypeName : t(kindLabelKey(pass.kind))}
         {pass.team && <span className="apagado chico"> {t("kit.panel.equipo", { nombre: pass.team })}</span>}
