@@ -129,7 +129,8 @@
 .build-flags .build-upload[data-change] { grid-column: auto; }
 .build-upload svg { color: var(--acento-texto); }
 .build-upload-problem { grid-column: 1 / -1; color: var(--alerta); font-weight: 600; font-size: 0.92rem; }
-.build-upload-problem:empty { display: none; }
+/* Vacío no ocupa lugar, pero sigue en la página: así, cuando dice algo, se escucha. */
+.build-upload-problem:empty { position: absolute; }
 
 /* ---------- Más opciones ---------- */
 
