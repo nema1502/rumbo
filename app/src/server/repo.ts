@@ -1640,17 +1640,22 @@ export class SqlRepo implements Repo {
     await this.db.run("INSERT INTO pass_teams (pass_id, team_id) VALUES (?, ?) ON CONFLICT (pass_id) DO UPDATE SET team_id = excluded.team_id", [passId, teamId]);
   }
 
+  // Conservamos la relación histórica sin contar las bajas, también durante el despliegue previo a la migración 026.
+  private async activeTeamFilter(): Promise<string> {
+    return await this.supportsRevocation() ? " AND p.revoked_at IS NULL" : "";
+  }
+
   async getPassTeam(passId: string): Promise<Team | null> {
-    const row = await this.db.one("SELECT t.* FROM teams t JOIN pass_teams pt ON pt.team_id = t.id WHERE pt.pass_id = ?", [passId]);
+    const row = await this.db.one(`SELECT t.* FROM teams t JOIN pass_teams pt ON pt.team_id = t.id JOIN passes p ON p.id = pt.pass_id WHERE pt.pass_id = ?${await this.activeTeamFilter()}`, [passId]);
     return row ? rowToTeam(row) : null;
   }
 
   async listTeamPasses(teamId: string): Promise<Pass[]> {
-    return (await this.db.all("SELECT p.* FROM passes p JOIN pass_teams pt ON pt.pass_id = p.id WHERE pt.team_id = ? ORDER BY p.created_at", [teamId])).map(rowToPass);
+    return (await this.db.all(`SELECT p.* FROM passes p JOIN pass_teams pt ON pt.pass_id = p.id WHERE pt.team_id = ?${await this.activeTeamFilter()} ORDER BY p.created_at`, [teamId])).map(rowToPass);
   }
 
   async listPassTeams(eventId: string): Promise<Array<{ passId: string; team: Team }>> {
-    const rows = await this.db.all("SELECT pt.pass_id, t.* FROM pass_teams pt JOIN teams t ON t.id = pt.team_id WHERE t.event_id = ?", [eventId]);
+    const rows = await this.db.all(`SELECT pt.pass_id, t.* FROM pass_teams pt JOIN teams t ON t.id = pt.team_id JOIN passes p ON p.id = pt.pass_id WHERE t.event_id = ?${await this.activeTeamFilter()}`, [eventId]);
     return rows.map((row) => ({ passId: str(row.pass_id), team: rowToTeam(row) }));
   }
 

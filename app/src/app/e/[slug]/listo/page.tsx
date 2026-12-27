@@ -2,6 +2,7 @@
 // ?pase=<id>&k=<clave>: sin la clave correcta no se muestra nada. Siempre se puede copiar el enlace.
 // A quien se inscribió con su cuenta le dice además que la encuentra en Mi cuenta.
 import type { Metadata } from "next";
+import { YaTenias } from "@/components/evento/YaTenias.tsx";
 import { notFound } from "next/navigation";
 import "@/components/evento/evento.css";
 import { AlInicio } from "@/components/AlInicio.tsx";
@@ -22,6 +23,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
   const t = await getT();
   const { pase, k } = await searchParams;
   const view = typeof pase === "string" ? await loadCredential(pase, k, { chain: false }) : null;
+  if (view && "revoked" in view) return { title: t("cuenta.existente.bajaTitulo"), robots: { index: false } };
   return { title: view?.paid ? t("evento.listo.tituloPago") : t("evento.listo.tituloGratis"), robots: { index: false } };
 }
 
@@ -31,7 +33,8 @@ export default async function DonePage({ params, searchParams }: { params: Param
   const passId = typeof pase === "string" ? pase : "";
   const key = typeof k === "string" ? k : "";
   const view = await loadCredential(passId, key);
-  if (!view || view.event.slug !== slug) notFound();
+  if (!view || ("revoked" in view ? view.slug : view.event.slug) !== slug) notFound();
+  if ("revoked" in view) return <YaTenias slug={view.slug} credencial={{ revoked: true }} conCuenta={false} />;
 
   const lang = await getLang();
   const t = await getT();
