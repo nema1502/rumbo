@@ -84,7 +84,7 @@ Las pruebas (`src/test.rs`) cubren cada función y cada error (también `NotConf
 
 ## De GitHub a la red: cómo comprobar el WASM
 
-La compilación local sirve para desarrollar, no para publicar. Dos compilaciones del mismo código pueden dar hashes distintos. En cada push a `main` que activa [Contracts](../../.github/workflows/contracts.yml), después de las pruebas, GitHub compila con `stellar contract build --locked`, guarda el artefacto `rumbo-pass` y firma una atestación de procedencia del **archivo `rumbo_pass.wasm`**, no del ZIP. Una PR solo corre las pruebas. GitHub no tiene las llaves de Stellar ni despliega nada.
+La compilación local sirve para desarrollar, no para publicar. Dos compilaciones del mismo código pueden dar hashes distintos. En cada push a `main` que activa [Contracts](../../.github/workflows/contracts.yml), después de las pruebas, GitHub compila con `stellar contract build --locked --meta source_repo=github:nema1502/rumbo`, guarda el artefacto `rumbo-pass` y firma una atestación de procedencia del **archivo `rumbo_pass.wasm`**, no del ZIP. Una PR revisa el formato y el lint, corre las pruebas y compila, pero no guarda ni firma nada. GitHub no tiene las llaves de Stellar ni despliega nada.
 
 Desde el redespliegue posterior al reinicio del 16 de diciembre, `deploy/testnet.json` registra la corrida (`wasmRun`), el commit (`wasmCommit`) y el SHA-256 (`wasmHash`). Los despliegues anteriores no tienen atestación. Para comprobar ambos eventos sin confiar en el ZIP, desde `contracts/rumbo-pass` con `jq`, Stellar CLI 28 y `gh` actualizado y autenticado:
 
