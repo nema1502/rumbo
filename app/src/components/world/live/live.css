@@ -16,7 +16,7 @@
   display: grid; grid-template: minmax(0, 1fr) auto / minmax(17em, 21vw) minmax(0, 1fr) minmax(17em, 20vw);
   pointer-events: none;
 }
-.live-world { position: absolute; inset: 0; pointer-events: auto; }
+.live-world { position: absolute; inset: 0; isolation: isolate; pointer-events: auto; }
 /* Hasta medir el hueco no se sabe dónde va: aparece ya en su lugar. */
 .live-world:not([data-framed]) { visibility: hidden; }
 .live-side { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: calc(var(--live-edge) * 0.7); min-width: 0; }
@@ -53,6 +53,7 @@
 .live-chip[data-tone="live"] { background: var(--verde-suave); color: var(--verde-chip); }
 .live-chip[data-tone="alert"] { background: var(--alerta-suave); color: var(--alerta); }
 .live-chip[data-tone="day"] { background: var(--acento-suave); color: var(--acento-chip); }
+.live-chip[data-tone="over"] { background: var(--linea); color: var(--tinta-2); }
 
 /* Lo que se entregó */
 .live-handed { padding-block: 0.45em; }

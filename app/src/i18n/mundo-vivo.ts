@@ -44,6 +44,7 @@ export const mundoVivo = {
     // La cinta: lo último que pasó
     "mundo.vivo.cinta.nadie": "Todavía no entró nadie. Cuando la puerta lea la primera credencial, esa persona cruza el puente.",
     "mundo.vivo.cinta.empieza": "Cada figura es una persona. En el borde esperan quienes todavía no llegaron.",
+    "mundo.vivo.cinta.fin": "El evento ya terminó. Personas que entraron: {n}.",
     "mundo.vivo.cinta.entered": "Alguien cruzó el puente. Ya son {n}.",
     "mundo.vivo.cinta.counted": "La fuente pagó {monto} dólares por alguien que vino. Van {n}.",
     "mundo.vivo.cinta.counted1": "La fuente pagó un dólar por alguien que vino. Van {n}.",
@@ -126,6 +127,7 @@ export const mundoVivo = {
 
     "mundo.vivo.cinta.nadie": "Nobody has come in yet. When the gate reads the first pass, that person crosses the bridge.",
     "mundo.vivo.cinta.empieza": "Each figure is one person. On the rim, those who haven't arrived yet.",
+    "mundo.vivo.cinta.fin": "The event is over. People who came in: {n}.",
     "mundo.vivo.cinta.entered": "Someone crossed the bridge. That makes {n}.",
     "mundo.vivo.cinta.counted": "The fountain paid {monto} dollars for someone who came. {n} so far.",
     "mundo.vivo.cinta.counted1": "The fountain paid one dollar for someone who came. {n} so far.",
@@ -153,7 +155,7 @@ export const mundoVivo = {
     "mundo.vivo.sinSenal": "No signal. This is how things were at {hora}.",
     "mundo.vivo.reintenta": "It reconnects by itself.",
 
-    "mundo.vivo.dia": "The day again",
+    "mundo.vivo.dia": "Replay the day",
     "mundo.vivo.dia.ayuda": "The times are the real ones. The whole day, in one minute.",
     "mundo.vivo.dia.cargando": "Getting the times of the day",
     "mundo.vivo.dia.error": "The times of the day didn't load. Try again.",

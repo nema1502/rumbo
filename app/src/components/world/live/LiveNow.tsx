@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Connection, Live } from "@/components/vivo/useLive.ts";
 import { useLang, useT } from "@/i18n/client.tsx";
-import { formatDate, otherLang } from "@/i18n/index.ts";
+import { formatAmount, formatDate, otherLang } from "@/i18n/index.ts";
 import type { EventWorld } from "@/server/world/event-world.ts";
 import { Dock, type DockAction } from "./Dock.tsx";
 import { LiveIsland } from "./LiveIsland.tsx";
@@ -38,7 +38,8 @@ export function LiveNow({ slug, live: { state, connection }, island, manages, la
     setBefore(connection);
     if (connection === "ok") setCameBackWith(state);
   }
-  const headline = cameBackWith === state ? "volvio" : world.entered === 0 ? "nadie" : "empieza";
+  const opening = world.ended ? "fin" : world.entered === 0 ? "nadie" : "empieza";
+  const headline = t(`mundo.vivo.cinta.${cameBackWith === state ? "volvio" : opening}`, { n: formatAmount(lang, world.entered) });
 
   const actions: DockAction[] = [];
   if (world.entered > 0) actions.push({ icon: "replay", label: t("mundo.vivo.dia"), onPress: onDay, main: true });
@@ -61,12 +62,13 @@ export function LiveNow({ slug, live: { state, connection }, island, manages, la
       island={island}
       now={now}
       clock={Date.parse(generatedAt)}
-      headline={t(`mundo.vivo.cinta.${headline}`)}
+      headline={headline}
       status={<Status connection={connection} ended={world.ended} />}
       notice={connection === "ok" ? undefined : <Notice connection={connection} slug={slug} manages={manages} time={time} />}
       wall={!manages}
     >
-      <Dock actions={actions} hidden={idle} />
+      {/* Terminado el evento, lo que queda es mirarlo otra vez: el botón no se esconde. */}
+      <Dock actions={actions} hidden={idle && !world.ended} />
     </LiveIsland>
   );
 }
@@ -80,10 +82,17 @@ function Status({ connection, ended }: { connection: Connection; ended: boolean 
       </span>
     );
   }
+  if (ended) {
+    return (
+      <span className="live-chip" data-tone="over">
+        {t("mundo.vivo.termino")}
+      </span>
+    );
+  }
   return (
     <span className="live-chip" data-tone="live">
       <i aria-hidden="true" />
-      {t(ended ? "mundo.vivo.termino" : "mundo.vivo.enVivo")}
+      {t("mundo.vivo.enVivo")}
     </span>
   );
 }
