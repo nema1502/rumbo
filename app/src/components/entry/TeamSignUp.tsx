@@ -108,6 +108,7 @@ export function TeamSignUp({ action, slug, tone, look, event, isle, asleep, size
           <>
             {state.error && <Aviso tono="alerta">{state.error}</Aviso>}
             <Boton type="submit">{t(at === null ? "aura.seguir" : "aura.equipo.vamos")}</Boton>
+            {at !== null && <div className="scene-note"><a className="enlace" href="/privacidad" target="_blank" rel="noopener">{t("nav.privacidad")}</a></div>}
             {at !== null && names.includes("") && (
               <Boton variante="secundario" onClick={addMate}>
                 {t("aura.equipo.sumar")}
