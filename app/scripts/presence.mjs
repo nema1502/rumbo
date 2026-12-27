@@ -251,6 +251,7 @@ async function main() {
   title("Summary. The full links are above");
   for (const [what, answer, hash] of table) say(`${what.padEnd(width)}  ${answer.padEnd(answerWidth)}  ${hash.slice(0, 8)}`);
   console.log(`\n  Pool     ${explorer("contract", pool.id)}  (pool ${id})`);
+  console.log(`  Page     /pozo/${pool.id}/${id} in a copy of the app (pnpm demo): the same numbers, read from the network`);
   console.log(`  Gate     ${explorer("contract", gate.id)}`);
   console.log(`  Tickets  ${explorer("contract", pass.id)}`);
   console.log(`  USDC     ${explorer("contract", token)}`);
