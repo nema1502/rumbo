@@ -31,6 +31,28 @@ test("lo que falta retirar dice dónde, y lo que la mesa entregó lleva su sello
   assert.ok(!textOf(given).includes("Stand 2"), "ya no hace falta ir");
 });
 
+test("el talón y el sello se mantienen sin registro y enlazan el suyo cuando llega", () => {
+  const stub = (arrival) => {
+    const component = componente("components/pass/PassStub.tsx", {
+      "@/components/evento/CredencialAlDia.tsx": { useEstadoCredencial: () => ({ checkedIn: true, arrival }) },
+      "@/i18n/client.tsx": { useT: () => (key) => key },
+    });
+    return nodes(component.render("PassStub", { when: "Hoy", ticket: "General", number: null, total: 1 }));
+  };
+  const links = (all) => all.filter(({ type }) => type === "a").map(({ props }) => [props.href, props.target, props.rel]);
+  const given = { redeemed: true, state: "canjeado" };
+  const old = stub(undefined);
+  assert.ok(textOf(old).includes("Hoy"));
+  assert.deepEqual(links(old), []);
+  assert.deepEqual(links(sheetWith(thing(given))), []);
+  const entry = "https://example.com/entry";
+  const item = "https://example.com/shirt";
+  const stamped = sheetWith(thing({ ...given, txUrl: item }));
+  assert.ok(isStamped(stamped));
+  assert.deepEqual(links(stamped), [[item, "_blank", "noopener noreferrer"]]);
+  assert.deepEqual(links(stub({ txUrl: entry })), [[entry, "_blank", "noopener noreferrer"]]);
+});
+
 test("se escribe solo lo que no se ve: que está pagada, que está en el sorteo o que la ganó", () => {
   const said = (state, more = {}) => textOf(sheetWith(thing({ state, ...more }))).filter((text) => text.startsWith("evento.beneficio."));
   assert.deepEqual([said("pagada"), said("sorteo", { inDraw: true }), said("ganado")], [["evento.beneficio.pagada"], ["evento.beneficio.sorteo"], ["evento.beneficio.ganado"]]);

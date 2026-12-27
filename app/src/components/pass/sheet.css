@@ -2,6 +2,7 @@
    data-light, y los dibujos de la isla van con sus luces prendidas (world.css). */
 .pass-sheet { --air: 30px; padding-bottom: calc(40px + env(safe-area-inset-bottom)); color: var(--tinta); }
 .pass-sheet > .scene-more-inside { gap: var(--air); }
+.pass-record { color: inherit; font-size: 0.875rem; text-decoration: underline; text-underline-offset: 0.18em; }
 .pass-sheet .flat { --w-day: var(--w-nothing,); --w-night: initial; }
 /* La página termina en la hoja */
 body:has(.pass-sheet) > .pie { display: none; }

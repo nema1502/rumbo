@@ -73,6 +73,41 @@ test("la consulta repetida lee solo la base y trae la entrada y el canje apenas 
   }
 });
 
+test("la entrada y cada canje enlazan solo su registro confirmado, en la consulta y en la copia sin señal", async () => {
+  const { shownPass } = await import("../src/server/evento/credencial.ts");
+  const { copiaActual } = await import("../src/lib/credencial-local.ts");
+  const d = await eventoDePrueba(repo);
+  const eventId = d.event.id;
+  const shirt = await repo.createBenefit({ eventId, name: "Polera", kind: "merch" });
+  await repo.linkBenefit(d.ticket.id, shirt.id, 1);
+  const { pass } = await paseDePrueba(repo, d);
+  const k = await getOrCreateAccessKey(pass.id);
+  const input = { eventId, passId: pass.id };
+  const entry = await repo.recordCheckIn(input);
+  const lunch = await repo.recordRedemption({ ...input, benefitId: d.lunch.id });
+  const merch = await repo.recordRedemption({ ...input, benefitId: shirt.id });
+  const links = (view) => [view.arrival.txUrl, ...[d.lunch.id, shirt.id].map((id) => view.benefits.find((b) => b.id === id).txUrl)];
+  const hashes = ["a", "b", "c"].map((c) => c.repeat(64));
+  const urls = hashes.map((hash) => `https://stellar.expert/explorer/testnet/tx/${hash}`);
+  await repo.markCheckIn(entry.id, { synced: false, txHash: hashes[0] });
+  const pending = (await pedir(pass.id, k)).body;
+  assert.deepEqual(links(pending), [undefined, undefined, undefined]);
+  await repo.markCheckIn(entry.id, { synced: true, txHash: hashes[0] });
+  await repo.markRedemption(lunch.id, { synced: true, txHash: hashes[1] });
+  assert.deepEqual(links((await pedir(pass.id, k)).body), [urls[0], urls[1], undefined]);
+  await repo.markRedemption(merch.id, { synced: true, txHash: hashes[2] });
+  const fresh = (await pedir(pass.id, k)).body;
+  assert.deepEqual(links(fresh), urls);
+  assert.deepEqual(links(shownPass(await loadCredentialUnchecked(pass.id, { chain: false }))), urls);
+  assert.deepEqual(links(copiaActual({ view: pending }, fresh).view), urls);
+});
+
+test("la credencial ofrece el registro en ambos idiomas", async () => {
+  const { translate } = await import("../src/i18n/index.ts");
+  assert.equal(translate("es", "evento.credencial.registro"), "Ver el registro");
+  assert.equal(translate("en", "evento.credencial.registro"), "View record");
+});
+
 test("la primera carga sigue confirmando con la cadena lo que la base todavía no tiene", async () => {
   const d = await eventoDePrueba(repo, { slug: `al-dia-cadena-${Date.now().toString(36)}` });
   const beto = await paseDePrueba(repo, d, { name: "Beto Cadena" });
