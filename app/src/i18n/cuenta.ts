@@ -23,6 +23,7 @@ export const cuenta = {
     "cuenta.entrar.codigoFue": "Fue a {correo}",
     "cuenta.entrar.otroCodigo": "Mandame otro",
     "cuenta.entrar.hola": "Hola",
+    "cuenta.entrar.pasar": "Entrar",
     "cuenta.entrar.conOtra": "Usar otra cuenta",
     "cuenta.entrar.esTuya": "¿Es tu cuenta?",
     "cuenta.entrar.noPaga": "No se paga nada.",
@@ -33,6 +34,7 @@ export const cuenta = {
 
     "cuenta.llave.cuenta": "Entrar con mi cuenta",
     "cuenta.llave.tengo": "Tengo la clave",
+    "cuenta.llave.clave": "La clave",
 
     "cuenta.sin.titulo": "Acá entrás\nsin cuenta",
     "cuenta.sin.asistirTitulo": "Sin cuenta, igual se puede",
@@ -119,6 +121,7 @@ export const cuenta = {
     "cuenta.entrar.codigoFue": "It went to {correo}",
     "cuenta.entrar.otroCodigo": "Send another",
     "cuenta.entrar.hola": "Hi",
+    "cuenta.entrar.pasar": "Go in",
     "cuenta.entrar.conOtra": "Use another account",
     "cuenta.entrar.esTuya": "Is this your account?",
     "cuenta.entrar.noPaga": "Nothing to pay.",
@@ -129,6 +132,7 @@ export const cuenta = {
 
     "cuenta.llave.cuenta": "Use my account",
     "cuenta.llave.tengo": "I have the key",
+    "cuenta.llave.clave": "The key",
 
     "cuenta.sin.titulo": "No account\nneeded here",
     "cuenta.sin.asistirTitulo": "No account, no problem",

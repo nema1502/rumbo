@@ -168,7 +168,7 @@ function Code({ ingreso }: LoginStepProps) {
         error={ingreso.codigoMal ? t("evento.cuenta.error.codigo") : undefined}
       />
       <Boton type="submit" grande disabled={ingreso.enCurso || !ingreso.codigo.trim()} aria-busy={ingreso.enCurso || undefined}>
-        {t("evento.cuenta.entrar")}
+        {t("cuenta.entrar.pasar")}
       </Boton>
       <div className="login-others">
         <button type="button" className="login-other" onClick={ingreso.otroCodigo}>
@@ -197,7 +197,7 @@ function Account({ name, email, isBusy, error, onEnter, onAnotherAccount }: Logi
       )}
       <Actions error={error}>
         <Boton grande onClick={onEnter} disabled={isBusy} aria-busy={isBusy || undefined}>
-          {t("evento.cuenta.entrar")}
+          {t("cuenta.entrar.pasar")}
         </Boton>
         <Boton variante="secundario" onClick={onAnotherAccount} disabled={isBusy}>
           {t("cuenta.entrar.conOtra")}

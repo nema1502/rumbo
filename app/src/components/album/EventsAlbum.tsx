@@ -14,8 +14,8 @@ import { BuildTile, IslandGrid, IslandTile } from "./IslandGrid.tsx";
 import type { Shelf } from "./shelf.ts";
 import { shortWhen } from "./when.ts";
 
-/** Cuántas figuritas traen su página de antes, para que la cámara viaje sin esperar. Las otras abren como cualquier enlace. */
-const READY = 6;
+/** Cuántas figuritas viajan: esas traen su página de antes, y traerlas todas sería mucho. Las otras abren como cualquier enlace. */
+const TRAVELLING = 6;
 
 export interface EventsAlbumProps {
   t: T;
@@ -35,8 +35,7 @@ export function EventsAlbum({ t, lang, now, shelf: { next, later, past }, island
   const tile = (event: EventRecord, i: number) => (
     <IslandTile
       key={event.id}
-      travels
-      eager={i < READY}
+      travels={i < TRAVELLING}
       href={`/e/${event.slug}`}
       name={event.name}
       line={<span data-dato>{shortWhen(t, lang, event, now)}</span>}

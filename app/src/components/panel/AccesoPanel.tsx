@@ -43,13 +43,16 @@ export function AccesoPanel({ slug, eventName, t, error, next, conCuenta }: Acce
             </BotonEnlace>
           )}
           <details className="login-key" open={error || undefined}>
-            <summary className={`boton ${conCuenta ? "boton-secundario" : "boton-primario boton-grande"}`}>{t("cuenta.llave.tengo")}</summary>
+            <summary className={`boton ${conCuenta ? "boton-secundario" : "boton-primario boton-grande"}`}>
+              <span>{t("cuenta.llave.tengo")}</span>
+              <span>{t("evento.cuenta.volver")}</span>
+            </summary>
             <form className="login-form" method="post" action={`/api/admin/${slug}/entrar`}>
               <label className="oculto-visual" htmlFor="k">
                 {t("panel.acceso.clave")}
               </label>
               <div className="big-field" data-wrong={error ? "" : undefined}>
-                <input id="k" name="k" autoComplete="off" autoCapitalize="characters" spellCheck={false} required aria-invalid={error || undefined} aria-describedby={error ? "k-error" : undefined} />
+                <input id="k" name="k" placeholder={t("cuenta.llave.clave")} autoComplete="off" autoCapitalize="characters" spellCheck={false} required aria-invalid={error || undefined} aria-describedby={error ? "k-error" : undefined} />
                 {error && (
                   <p id="k-error" role="alert">
                     {t("panel.acceso.error")}

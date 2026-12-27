@@ -16,8 +16,8 @@ export function IslandLink({ href, children, ...rest }: IslandLinkProps) {
   const router = useRouter();
   const go = (event: MouseEvent<HTMLAnchorElement>) => {
     if (opensElsewhere(event)) return;
-    // La isla está al lado del enlace, en la misma caja.
-    const card = event.currentTarget.closest("[data-island-card]");
+    // La isla está al lado del enlace: en la misma figurita, o en la misma tapa.
+    const card = event.currentTarget.closest(".island-tile, .island-cover");
     if (card && travelToPage(card, () => router.push(href))) event.preventDefault();
   };
   return (

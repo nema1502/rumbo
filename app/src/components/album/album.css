@@ -75,6 +75,7 @@
   .scene.island-cover { --isle: min(56vw, 92dvh, 860px); --isle-at: 68%; --isle-top: max(24px, 40dvh - var(--isle) * 0.42); }
   .island-cover :is(.scene-stage, .scene-action) { width: min(33vw, 440px); margin-inline: max(40px, 50vw - 540px) auto; padding-inline: 0; }
   .island-cover-words { padding-top: 0; }
+  .island-cover-link { justify-content: flex-start; gap: 30px; }
   .island-cover .scene-action { padding-bottom: 12dvh; }
   .island-cover:not(:has(.scene-action)) .scene-stage { padding-bottom: 14dvh; }
 }

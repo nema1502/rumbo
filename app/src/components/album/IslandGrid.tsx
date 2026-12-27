@@ -14,16 +14,15 @@ interface IslandTileProps {
   name: string;
   /** Una línea abajo del nombre: cuándo es, a qué hora llegaste, si es un borrador. */
   line: ReactNode;
-  /** Va a la página del evento y se lleva la isla consigo. Con `eager` la página se trae de antes: hace falta para viajar. */
+  /** La isla se va con quien la toca, a la página de su evento. Esa página se trae de antes: si no, habría que esperarla. */
   travels?: boolean;
-  eager?: boolean;
   /** Lo que va pegado en la figurita: que es gratis. */
   tag?: ReactNode;
   /** Lo que va en su esquina y se toca aparte. */
   corner?: ReactNode;
 }
 
-export function IslandTile({ href, island, hour, name, line, travels = false, eager = false, tag, corner }: IslandTileProps) {
+export function IslandTile({ href, island, hour, name, line, travels = false, tag, corner }: IslandTileProps) {
   const words = (
     <>
       <span className="island-tile-picture">
@@ -35,13 +34,13 @@ export function IslandTile({ href, island, hour, name, line, travels = false, ea
     </>
   );
   return (
-    <li className="island-tile" data-island-card>
+    <li className="island-tile">
       {travels ? (
-        <IslandLink className="tarjeta-toca" href={href} prefetch={eager}>
+        <IslandLink className="tarjeta-toca" href={href} prefetch>
           {words}
         </IslandLink>
       ) : (
-        // Las credenciales llevan su clave en la dirección, y los paneles leen la red: ninguna se trae de antes.
+        // Una credencial lleva su clave en la dirección y un panel lee la red: no se traen de antes.
         <Link className="tarjeta-toca" href={href} prefetch={false}>
           {words}
         </Link>

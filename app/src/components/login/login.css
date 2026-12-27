@@ -14,7 +14,7 @@
 .login-at-google { --words: 216px; --near: 1.25; }
 .login-at-email { --words: 360px; --near: 1.12; }
 .login-at-code { --words: 384px; --near: 1.18; }
-.login-at-account { --words: 270px; --near: 1.25; }
+.login-at-account { --words: 300px; --near: 1.2; }
 .login-at-consent { --words: 226px; --near: 1.4; }
 .login.login-at-opening { --gate-y: 47dvh; --near: 2.1; }
 
@@ -25,8 +25,8 @@
 .login-title { white-space: pre-line; font-size: min(4.3rem, 17.2vw); line-height: 0.88; }
 .login-title:focus-visible { outline: none; }
 .login-title .big-name { display: block; }
-.login-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.login-head .why { margin-bottom: 4px; }
+.login-head { position: relative; }
+.login-head .why { position: absolute; right: 0; bottom: 4px; }
 .login-line { margin-top: 12px; font: 600 1.1rem/1.35 var(--texto); color: var(--tinta-2); overflow-wrap: anywhere; }
 .login .boton[disabled] { background: var(--acento); color: var(--sobre-color); }
 .login .boton-secundario[disabled] { background: var(--tarjeta); color: var(--tinta-2); }
@@ -56,15 +56,20 @@
 .big-field p, .login-problem { margin-top: 10px; font: 700 1rem/1.35 var(--texto); color: var(--alerta); }
 .login-problem { margin: 0; padding: 14px 16px; border-radius: 18px; background: var(--alerta-suave); }
 
-/* La clave del panel, detrás de un toque: abierta, el botón deja su lugar al campo */
+/* La clave del panel, detrás de un toque. Abierta, queda sola: el botón de la cuenta se va, y el que la abrió sirve para volver. */
 .login-key > summary { list-style: none; }
 .login-key > summary::-webkit-details-marker { display: none; }
-.login-key[open] > summary { display: none; }
+.login-key:not([open]) > summary span + span, .login-key[open] > summary span:first-child { display: none; }
+.scene-action:has(.login-key[open]) > .boton { display: none; }
+.scene-action .login-key[open] > summary { width: auto; min-height: 44px; justify-content: flex-start; padding: 0; border: 0; background: none; color: inherit; font: 700 1.02rem/1 var(--texto); letter-spacing: 0; }
+.login-key input { font-size: 2.1rem; }
 
 @media (min-width: 900px) {
-  .login.login { --isle: min(74vw, 1080px); --isle-top: max(-30px, 46dvh - var(--isle) * 0.42); --gate-y: calc(var(--isle-top) + var(--isle) * 0.581); }
-  .login .scene-isle { left: 68%; }
-  .login .scene-stage { width: min(36vw, 480px); margin-inline: max(40px, 50vw - 540px) auto; padding-inline: 0; }
+  .login.login { --isle: min(62vw, 118dvh, 1000px); --isle-top: max(20px, 48dvh - var(--isle) * 0.42); --gate-y: calc(var(--isle-top) + var(--isle) * 0.581); }
+  .login .scene-isle { left: 70%; }
+  .login .scene-stage { width: min(30vw, 420px); margin-inline: max(40px, 50vw - 540px) auto; padding-inline: 0; }
+  .login:has(> .scene-action) .login-step { justify-content: flex-end; }
+  .login > .scene-action { width: min(30vw, 420px); margin-inline: max(40px, 50vw - 540px) auto; padding: 24px 0 34dvh; }
   .login .login-step { justify-content: center; padding-top: 0; }
   .login .login-step .scene-action { margin-top: 14px; }
 }
