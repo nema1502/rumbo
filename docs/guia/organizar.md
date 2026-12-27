@@ -144,7 +144,7 @@ La plata es de prueba, y la pantalla lo dice. Sirve para ensayar tu feria entera
 
 Lo que conviene saber:
 
-- **Para pagar hace falta la credencial del evento.** Quien no la tiene la saca gratis en ese momento, y vuelve solo a la cuenta.
+- **Para pagar hace falta la credencial del evento.** Quien no la tiene la saca gratis en ese momento, y vuelve solo a la cuenta. Si en ese celular hay dos, pregunta quién paga.
 - **Una cuenta dura cinco minutos** y se paga una sola vez, aunque toquen dos veces o se corte la señal. Si te equivocaste, **Anular**, antes de que la paguen: una vez paga no se puede devolver desde Rumbo.
 - **El stand necesita señal para cobrar.** Si se corta, la cuenta que estaba armando no se pierde.
 - Tocando **Hoy** se ve cada venta con su hora, y se baja la planilla.

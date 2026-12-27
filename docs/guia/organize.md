@@ -144,7 +144,7 @@ It is test money, and the screen says so. It lets you rehearse your whole fair b
 
 Good to know:
 
-- **Paying needs the pass of the event.** Whoever does not have it gets it for free right there, and goes back to the bill on its own.
+- **Paying needs the pass of the event.** Whoever does not have it gets it for free right there, and goes back to the bill on its own. If that phone has two, it asks who is paying.
 - **A bill lasts five minutes** and is paid only once, even if they tap twice or the signal drops. If you made a mistake, **Cancel** it before they pay: once it is paid, Rumbo cannot give it back.
 - **The booth needs a signal to charge.** If it drops, the bill they were building is not lost.
 - Tapping **Today** shows each sale with its time, and downloads the spreadsheet.
