@@ -102,7 +102,7 @@ function brujulas(ruta) {
 
 for (const [ruta, cantidad] of [
   ["../../site/index.html", 2], ["../../site/numeros.html", 1], ["../../site/og.html", 1],
-  ["../src/components/Marca.tsx", 1], ["../src/app/e/[slug]/opengraph-image.tsx", 1],
+  ["../src/components/Marca.tsx", 1], ["../src/components/world/cover/ShareLogo.tsx", 1],
   ["../src/server/evento/credencial-svg.ts", 1], ["../scripts/grabar-recorrido.mjs", 1],
 ]) {
   test(`brújula con eje hueco y punta fija: ${ruta}`, () => {

@@ -24,9 +24,15 @@ export const dynamic = "force-dynamic";
 type Params = Promise<{ slug: string }>;
 type Query = Record<string, string | string[] | undefined>;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getT();
-  return { title: t("vivo.titulo"), robots: { index: false, follow: false } };
+/** La pared de un evento de muestra se comparte: lleva su nombre y su imagen. De las demás no se dice nada afuera. */
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const [{ slug }, t] = await Promise.all([params, getT()]);
+  const title = t("vivo.titulo");
+  const robots = { index: false, follow: false };
+  const event = await getRepo().getEventBySlug(slug);
+  if (!event || !event.published || !(await isSampleScreen(event.id))) return { title, robots };
+  const images = [`/e/${encodeURIComponent(slug)}/opengraph-image`];
+  return { title: event.name, robots, openGraph: { title: event.name, description: title, type: "website", images } };
 }
 
 export default async function VivoPage({ params, searchParams }: { params: Params; searchParams: Promise<Query> }) {
