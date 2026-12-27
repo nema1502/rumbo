@@ -1,7 +1,8 @@
 // Los carteles que van pegados a la isla ("Puerta 149"). Son texto de la página, no del dibujo: se leen nítidos, siguen el
-// tema y los alcanza un lector de pantalla. Acá solo se los mueve: si dos se pisan, el de atrás sube, y el que cae atrás de un
-// panel se apaga antes de que lo corten.
+// tema y los alcanza un lector de pantalla. Acá solo se los mueve: si dos se pisan, el de atrás sube; el que se corta contra un
+// borde de la pantalla entra entero, y el que cae atrás de un panel se apaga antes de que lo corten.
 import type { Rect } from "../../types.ts";
+import { clamp } from "../kit/math.ts";
 
 /** Un punto de la pantalla, en píxeles. El cartel se apoya ahí con su borde de abajo. */
 export interface Anchor {
@@ -20,11 +21,18 @@ interface Label {
 }
 
 const GAP = 5;
+/** Lo que queda entre un cartel y el borde de la pantalla. */
+const EDGE = 8;
 const CATCH_UP = 0.35;
 
 export class Labels {
   private readonly labels = new Map<string, Label>();
   private panels: readonly Rect[] = [];
+  private screen = { width: Infinity, height: Infinity };
+
+  resize(width: number, height: number): void {
+    this.screen = { width, height };
+  }
 
   /** Lo que hay encima de la isla. */
   setPanels(panels: readonly Rect[]): void {
@@ -53,7 +61,9 @@ export class Labels {
       width: label.element.offsetWidth,
       height: label.element.offsetHeight,
     }));
-    spread(placed.filter(({ label, visible }) => visible && !label.below));
+    const ofPlaces = placed.filter(({ label, visible }) => visible && !label.below);
+    spread(ofPlaces);
+    keepInside(ofPlaces, this.screen);
     stagger(placed.filter(({ label, visible }) => visible && label.below));
     for (const { label, visible, ...box } of placed) {
       const { x, y } = box;
@@ -88,6 +98,18 @@ function spread(boxes: Box[]): void {
       for (const other of inFront) if (overlap(box, other)) box.y = other.y - other.height - GAP;
     }
   });
+}
+
+/** El que se corta contra un borde se corre hasta entrar, si su lugar está a la vista. Donde ya hay otro, se apaga. */
+function keepInside(boxes: Box[], { width, height }: { width: number; height: number }): void {
+  for (const box of boxes) {
+    const isInSight = box.x > 0 && box.x < width && box.y > -box.height && box.y - box.height < height;
+    const x = clamp(box.x, EDGE + box.width / 2, width - EDGE - box.width / 2);
+    const y = Math.max(box.y, EDGE + box.height);
+    if (x === box.x && y === box.y) continue;
+    Object.assign(box, { x, y });
+    box.visible = isInSight && !boxes.some((other) => other !== box && other.visible && overlap(box, other));
+  }
 }
 
 /** Los de las columnas van en fila. Si no entran uno al lado del otro, uno sí y uno no bajan un renglón. */

@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, test } from "node:test";
 import { capturarConsola, entornoDePrueba } from "./lib/entorno.mjs";
+import { confirmarLista } from "./lib/correos.mjs";
 
 entornoDePrueba();
 const { getRepo, emailKey, normalizeEmail } = await import("../src/server/repo.ts");
@@ -249,6 +250,7 @@ test("una tanda sin servicio de correo cuenta las credenciales como con enlace y
   // Con un correo que sí sale, la cuenta es la de siempre.
   const ev2 = await eventoPublicado("Con correo");
   const p2 = await imp.prepareImport(repo, ev2.event, imp.parseGuests(lista(2, "concorreo")), opciones(ev2));
+  await confirmarLista(repo, p2.run.id);
   const bien = await imp.activateBatch(repo, ev2.event, p2.run.id, 20, dependencias().deps);
   assert.deepEqual([bien.emailsSent, bien.linkOnly], [2, 0]);
 });

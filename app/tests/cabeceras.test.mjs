@@ -7,16 +7,18 @@ import { APP_DIR } from "./lib/entorno.mjs";
 
 const { default: config } = await import("../next.config.ts");
 
-const PRIVADAS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/pagar/:path*", "/vivo/:path*", "/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
+const PRIVADAS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/pagar/:path*", "/vivo/:path*", "/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
 // Las que tienen formularios que se pueden mandar antes de que cargue la página
-const CON_FORMULARIO = ["/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/e/:slug/inscripcion"];
+const CON_FORMULARIO = ["/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/inscripcion"];
 
 test("cada ruta privada manda sin referente, sin indexar, sin adivinar el tipo y sin marco", async () => {
   const reglas = await config.headers();
   const de = (source) => Object.fromEntries(reglas.filter((r) => r.source === source).flatMap((r) => r.headers).map((h) => [h.key, h.value]));
   for (const source of PRIVADAS) {
     const h = de(source);
-    assert.equal(h["Referrer-Policy"], CON_FORMULARIO.includes(source) ? "same-origin" : "no-referrer", source);
+    // La pantalla en vivo se abre con el formulario de la clave del panel
+    const conFormulario = CON_FORMULARIO.includes(source) || source === "/vivo/:path*";
+    assert.equal(h["Referrer-Policy"], conFormulario ? "same-origin" : "no-referrer", source);
     assert.equal(h["X-Robots-Tag"], "noindex, nofollow", source);
     assert.equal(h["X-Content-Type-Options"], "nosniff", source);
     assert.equal(h["X-Frame-Options"], "DENY", source);
@@ -34,7 +36,7 @@ test("cada ruta privada manda sin referente, sin indexar, sin adivinar el tipo y
 test("robots.txt no deja indexar las credenciales, la verificación, los stands, la pantalla en vivo, el panel, el ingreso, la cuenta, la API ni el escáner", () => {
   const robots = readFileSync(`${APP_DIR}/public/robots.txt`, "utf8");
   assert.match(robots, /^User-agent: \*$/m);
-  for (const ruta of ["/p", "/v", "/stand", "/pagar", "/vivo", "/admin", "/entrar", "/cuenta", "/api", "/scan"]) assert.match(robots, new RegExp(`^Disallow: ${ruta}$`, "m"), ruta);
+  for (const ruta of ["/p", "/v", "/stand", "/pagar", "/vivo", "/admin", "/entrar", "/confirmar", "/cuenta", "/api", "/scan"]) assert.match(robots, new RegExp(`^Disallow: ${ruta}$`, "m"), ruta);
   assert.ok(!/^Disallow: \/$/m.test(robots), "la landing y la página del evento sí se indexan");
   assert.match(robots, /^Sitemap: https:\/\/rumbo-eventos\.vercel\.app\/sitemap\.xml$/m);
 });

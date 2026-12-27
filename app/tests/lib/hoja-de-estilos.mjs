@@ -1,5 +1,5 @@
 // Lee las hojas de estilo de verdad y dice cuánto vale una medida en una pantalla de ese tamaño, sin abrir un navegador. Alcanza para lo
-// que usan las escenas: variables, calc(), min(), max(), px, %, vw y vh, y las reglas de @media que miran el ancho y el alto.
+// que usan las escenas: variables, calc(), min(), max(), clamp(), px, rem, %, vw y vh, y las reglas de @media que miran el ancho y el alto.
 import { readFileSync } from "node:fs";
 
 /** Las reglas en orden, cada una con el @media que la envuelve. Lo demás (@keyframes, @supports) no mide nada. */
@@ -21,6 +21,8 @@ const holds = (media, screen) =>
   !/prefers|print/.test(media) &&
   [...media.matchAll(/\((min|max)-(width|height): ([\d.]+)px\)/g)].every(([, side, what, px]) => (side === "min" ? screen[what] >= px : screen[what] <= px));
 
+const clamp = (least, value, most) => Math.max(least, Math.min(value, most));
+
 /** `paths`: desde src/, en el orden en que llegan. */
 export function styleSheet(...paths) {
   const rules = paths.flatMap((path) => rulesOf(readFileSync(new URL(`../../src/${path}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")));
@@ -40,13 +42,13 @@ export function styleSheet(...paths) {
   /** Una medida en píxeles. `whole`: de qué es parte un porcentaje. */
   function pixels(value, vars, screen, whole) {
     const full = (text) => text.replace(/var\((--[\w-]+)(?:, ([^()]+))?\)/g, (_, name, other) => `(${full(vars[name] ?? other)})`);
-    const units = { px: 1, "%": whole / 100, vw: screen.width / 100, vh: screen.height / 100, dvh: screen.height / 100, svh: screen.height / 100 };
+    const units = { px: 1, rem: 16, "%": whole / 100, vw: screen.width / 100, vh: screen.height / 100, dvh: screen.height / 100, svh: screen.height / 100 };
     const sum = full(value)
       .replace(/env\([^)]*\)/g, "0")
-      .replace(/([\d.]+)(px|%|vw|[ds]?vh)/g, (_, amount, unit) => `(${amount} * ${units[unit]})`)
+      .replace(/([\d.]+)(px|rem|%|vw|[ds]?vh)/g, (_, amount, unit) => `(${amount} * ${units[unit]})`)
       .replaceAll("calc", "")
       .replace(/\b(min|max)\(/g, "Math.$1(");
-    return new Function(`return ${sum}`)();
+    return new Function("clamp", `return ${sum}`)(clamp);
   }
   return { styleOf, pixels };
 }
