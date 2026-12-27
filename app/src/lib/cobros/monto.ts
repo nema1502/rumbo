@@ -43,9 +43,3 @@ export function press(typed: string, key: Key, max: number = MAX_CHARGE_CENTS): 
 
 /** Lo que se va escribiendo, como se ve: "12," mientras falta el resto. */
 export const typedText = (lang: Lang, typed: string): string => (typed === "" ? "0" : typed.replace(".", decimalMark(lang)));
-
-/**
- * Un monto que llega de afuera, en centavos. Solo un entero que se puede cobrar: ni "12", ni 12.5, ni un número tan grande
- * que ya perdió los centavos. Null si no.
- */
-export const readCents = (value: unknown, max: number = MAX_CHARGE_CENTS): number | null => (typeof value === "number" && Number.isInteger(value) && value > 0 && value <= max ? value : null);

@@ -1,6 +1,6 @@
 "use client";
 // El teclado grande: doce teclas para el pulgar. También anda el teclado de una computadora.
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { decimalMark, press, type Key } from "@/lib/cobros/monto.ts";
 
@@ -17,11 +17,14 @@ interface Props {
 export function Teclado({ escrito, alEscribir, max, alConfirmar }: Props) {
   const t = useT();
   const lang = useLang();
+  const teclas = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const alTocar = (event: KeyboardEvent) => {
-      // Si se está escribiendo un nombre, las teclas son de ese texto.
+      // Si se está escribiendo un nombre, las teclas son de ese texto. Con el QR en pantalla, no son de nadie.
       if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return;
+      const encima = document.querySelector("dialog[open]");
+      if (encima && !encima.contains(teclas.current)) return;
       const key = event.key === "Backspace" ? "back" : event.key === "," ? "." : event.key;
       if ((KEYS as readonly string[]).includes(key)) alEscribir(press(escrito, key as Key, max));
       else if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement)) alConfirmar?.();
@@ -33,7 +36,7 @@ export function Teclado({ escrito, alEscribir, max, alConfirmar }: Props) {
   }, [escrito, alEscribir, max, alConfirmar]);
 
   return (
-    <div className="teclado">
+    <div ref={teclas} className="teclado">
       {KEYS.map((key) => (
         <button key={key} type="button" className="tecla" aria-label={key === "back" ? t("cobros.tecla.borrar") : key === "." ? t("cobros.tecla.coma") : undefined} onClick={() => alEscribir(press(escrito, key, max))}>
           {key === "back" ? (

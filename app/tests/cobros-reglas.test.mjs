@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 const { CHARGE_TTL_MS, MAX_CHARGE_CENTS, MAX_QTY, isChargeAmount, isSettled, nextTone, parseChargeCode, phaseOf } = await import("../src/lib/cobros/reglas.ts");
 const { centsOf, moneyText, press, typedFrom, typedText } = await import("../src/lib/cobros/monto.ts");
-const { EMPTY_BILL, addOne, billCents, billItems, isEmpty, keepKnown, qtyOf, roomForLoose, takeOne, withLoose } = await import("../src/lib/cobros/cuenta.ts");
+const { EMPTY_BILL, addOne, billCents, isEmpty, keepKnown, qtyOf, roomForLoose, takeOne, withLoose } = await import("../src/lib/cobros/cuenta.ts");
 const { lookMessage, payMessage, provePay } = await import("../src/lib/cobros/firma.ts");
 const { ed25519NewKey, ed25519Verify } = await import("../src/lib/ed25519.ts");
 const { base64urlToBytes, bytesToBase64url, windowMessage } = await import("../src/lib/qr-codec.ts");
@@ -52,11 +52,6 @@ test("la cuenta se arma tocando: sumar, sacar, un monto suelto, y nunca más que
   assert.deepEqual([qtyOf(cuenta, "a"), qtyOf(cuenta, "b"), billCents(mesa, cuenta)], [2, 1, 1300]);
   cuenta = withLoose(mesa, cuenta, 250);
   assert.equal(billCents(mesa, cuenta), 1550);
-  assert.deepEqual(billItems(mesa, cuenta), [
-    { name: "Sticker", cents: 150, qty: 2, tone: 0 },
-    { name: "Print", cents: 1000, qty: 1, tone: 1 },
-    { name: null, cents: 250, qty: 1 },
-  ]);
   cuenta = takeOne(takeOne(cuenta, "a"), "a");
   assert.deepEqual([qtyOf(cuenta, "a"), cuenta.lines.length], [0, 1], "sin ninguno, la línea se va");
   assert.equal(takeOne(cuenta, "a").lines.length, 1, "sacar lo que no está no hace nada");

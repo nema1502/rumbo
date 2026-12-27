@@ -42,7 +42,11 @@ export function CobroEnPantalla({ cobro, origen, timezone, hoy, sinSenal, error,
   /** Dejar este cobro como está y volver a la mesa: no se puede anular, porque puede estar pago. */
   const soloSalir = sinSenal || tarda;
   const ventana = useRef<HTMLDialogElement>(null);
-  useEffect(() => ventana.current?.showModal(), []);
+  useEffect(() => {
+    ventana.current?.showModal();
+    // Si no, el navegador le da el foco a "Anular", y un Enter tiraría la cuenta.
+    ventana.current?.focus();
+  }, []);
   useEffect(() => mantenerPantalla(), []);
   // Escape, o "atrás" en Android: lo mismo que el botón de abajo. Mientras se está pagando no hay adónde volver.
   const alVolver = (event: SyntheticEvent) => {
@@ -54,7 +58,7 @@ export function CobroEnPantalla({ cobro, origen, timezone, hoy, sinSenal, error,
   const estado = pago ? t("cobros.pagado") : vencio ? t("cobros.qr.vencio") : phase === "paying" ? t("cobros.qr.pagando") : phase === "seen" ? t("cobros.qr.mirando") : t("cobros.qr.leer");
 
   return (
-    <dialog ref={ventana} className={`cobro cobro-${phase}`} aria-label={t("cobros.qr.titulo", { monto: montoEscrito(t, lang, cobro.cents) })} onClick={pago ? alSeguir : undefined} onCancel={alVolver} onClose={() => ventana.current?.showModal()}>
+    <dialog ref={ventana} tabIndex={-1} className={`cobro cobro-${phase}`} aria-label={t("cobros.qr.titulo", { monto: montoEscrito(t, lang, cobro.cents) })} onClick={pago ? alSeguir : undefined} onCancel={alVolver} onClose={() => ventana.current?.showModal()}>
       {pago && <div className="inunda" aria-hidden="true" />}
       <div className="ticket-sombra cobro-ticket">
         <div className={`ticket${pago ? " golpe" : ""}`}>

@@ -1,7 +1,7 @@
 // In English: the bill that a booth builds by tapping. Pure functions: what each tap does and how much it adds up to.
 //
 // La cuenta que el stand arma tocando: qué hace cada toque y cuánto suma. Sin pantalla y sin red.
-import { MAX_CHARGE_CENTS, MAX_QTY, type ChargeItem, type Product } from "./reglas.ts";
+import { MAX_CHARGE_CENTS, MAX_QTY, type Product } from "./reglas.ts";
 
 /** Cuántos de cada producto, por id, en el orden en que se tocaron, y lo que se sumó con el teclado. */
 export interface Bill {
@@ -48,13 +48,4 @@ export const roomForLoose = (products: readonly Product[], bill: Bill): number =
 export function keepKnown(products: readonly Product[], bill: Bill): Bill {
   const lines = bill.lines.filter((l) => products.some((p) => p.id === l.id));
   return lines.length === bill.lines.length ? bill : { ...bill, lines };
-}
-
-/** La cuenta como la ve quien paga, con el nombre y el precio de cada cosa. */
-export function billItems(products: readonly Product[], bill: Bill): ChargeItem[] {
-  const items = bill.lines.flatMap(({ id, qty }): ChargeItem[] => {
-    const product = products.find((p) => p.id === id);
-    return product ? [{ name: product.name, cents: product.cents, qty, tone: product.tone }] : [];
-  });
-  return bill.looseCents > 0 ? [...items, { name: null, cents: bill.looseCents, qty: 1 }] : items;
 }
