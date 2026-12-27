@@ -279,7 +279,7 @@ Si organizás un meetup, un taller o una hackatón y querés probar Rumbo, [abr�
 
 ## Quiénes
 
-Rumbo se hace en Santa Cruz de la Sierra, Bolivia. Lo fundan [Nicolás Emir Mejía Agreda](https://github.com/nema1502), producto y contratos, y [Guido Salazar](https://github.com/GuidoSV7), desarrollo full stack. En marketing y producto está [María Aguilera](https://www.linkedin.com/in/mar%C3%ADa-aguilera-82a494381/).
+Rumbo se hace en Santa Cruz de la Sierra, Bolivia. Lo fundan [Nicolás Emir Mejía Agreda](https://github.com/nema1502), producto y contratos, y [Guido Salazar](https://github.com/GuidoSV7), desarrollo full stack. En backend está [Moisés Reyes](https://github.com/muimui69).
 
 Preguntas e ideas: abrí un issue. Para ayudar con el código, empezá por [CONTRIBUTING.md](CONTRIBUTING.md). Para avisar de una falla de seguridad en privado, mirá [SECURITY.md](SECURITY.md).
 

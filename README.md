@@ -279,7 +279,7 @@ If you run a meetup, a workshop or a hackathon and want to try Rumbo, [open an i
 
 ## Who
 
-Rumbo is made in Santa Cruz de la Sierra, Bolivia, by its two founders: [Nicolás Emir Mejía Agreda](https://github.com/nema1502), product and smart contracts, and [Guido Salazar](https://github.com/GuidoSV7), full-stack development. [María Aguilera](https://www.linkedin.com/in/mar%C3%ADa-aguilera-82a494381/) works on marketing and product.
+Rumbo is made in Santa Cruz de la Sierra, Bolivia, by its two founders: [Nicolás Emir Mejía Agreda](https://github.com/nema1502), product and smart contracts, and [Guido Salazar](https://github.com/GuidoSV7), full-stack development. [Moisés Reyes](https://github.com/muimui69) works on the backend.
 
 Questions and ideas: open an issue. To help with code, start with [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem in private, see [SECURITY.md](SECURITY.md).
 

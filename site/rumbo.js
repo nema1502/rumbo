@@ -47,10 +47,10 @@ const EN = {
   "ver.mas": "See more",
   "ver.ruta": "What works and what is missing",
 
-  "portada.titulo": "Keep Luma for the&nbsp;invitation.<br><em>Rumbo runs the&nbsp;day.</em>",
+  "portada.titulo": "Build your&nbsp;event like a&nbsp;game.<br><em>Rumbo runs the&nbsp;day.</em>",
   "portada.bajada": "One scan at the door opens the lunch, the T-shirt and a secret vote, and the sponsor pays for each person who came.",
   "portada.confianza": "Free to attend. It runs on Stellar, on the test network today.",
-  "portada.otra": "Upload your Luma list. For now, you send each pass yourself.",
+  "portada.otra": "Already have a guest list? Upload it. You send each pass yourself.",
 
   "cred.evento": "Community hackathon",
   "cred.tipo": "General admission",
@@ -90,7 +90,7 @@ const EN = {
   "demo.nota": "A hand-made animation of the idea: not a recording.",
 
   "eventos.titulo": "For free community events.",
-  "eventos.linea": "About 50 to 500 people, with a sponsor.<br>Not on Luma? People sign up here, for free.",
+  "eventos.linea": "About 30 to 500 people, with a sponsor.<br>People sign up here, for free. Already inviting on Luma? Bring your list.",
   "eventos.e1": "Hackathons",
   "eventos.e1c": "Saturday lunch",
   "eventos.e2": "Meetups",
@@ -338,7 +338,7 @@ const EN = {
   "equipo.titulo": "The team",
   "equipo.n1.rol": "Product and smart contracts",
   "equipo.n2.rol": "Full-stack development",
-  "equipo.n3.rol": "Marketing and product",
+  "equipo.n3.rol": "Backend development",
   "principios.titulo": "What Rumbo never does",
   "principios.p1.t": "Hold your money.",
   "principios.p1.p": "It goes straight to the organizer or, once protected payments arrive, sits in the contract.",
@@ -409,7 +409,7 @@ function aplicarIdioma(lang) {
   // La portada también se instala como app, en el idioma en que se está leyendo.
   const manifiesto = document.querySelector('link[rel="manifest"]');
   if (manifiesto) manifiesto.setAttribute("href", `/instalar/rumbo.${lang}.webmanifest`);
-  document.title = lang === "en" ? "Keep Luma for the invitation. Rumbo runs the day." : "Seguí invitando con Luma. Rumbo maneja el día.";
+  document.title = lang === "en" ? "Build your event like a game. Rumbo runs the day." : "Armá tu evento jugando. Rumbo maneja el día.";
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.setAttribute("content", lang === "en"
     ? "One scan at the door opens the lunch, the T-shirt and a secret vote, and the sponsor pays for each person who came. Free to attend. It runs on Stellar, on the test network today."
