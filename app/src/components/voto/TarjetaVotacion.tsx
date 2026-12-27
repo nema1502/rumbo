@@ -109,6 +109,8 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
   const missing = ballot ? ballot.minEnrolled - ballot.enrolled : 0;
   // Los faroles de los demás están desde que se elige, sin verse: así tocar Votar no espera a que se armen.
   const hasSky = view === "choose" || view === "lantern" || view === "retry" || view === "up";
+  /** Con el farol en la mano la pregunta ya cumplió. Para el lector de pantalla sigue siendo el título. */
+  const isAsking = !(view === "lantern" || view === "retry" || view === "up" || view === "notice");
   const isle = <FlatMap look={island.look} places={island.places} inside={island.entered} waiting={waitingOf(island)} open />;
   const action = <VoteAction view={view} vote={vote} isSample={isSample} hasChoice={option !== null} result={result} onCast={() => void cast()} />;
   if (view === "won" && ballot) {
@@ -131,7 +133,7 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
         <i className="vote-dusk" />
         {hasSky && <VoteSky votes={ballot?.voted ?? 0} ballot={view === "choose" ? null : paper} lit={view === "up" ? 4 : lightOf(busy)} isUp={view === "up"} />}
 
-        <h2 id={`${id}-titulo`} ref={title} tabIndex={-1} className="vote-title a-la-vista" style={{ fontSize: `${nameSize(asked, QUESTION_ROOM)}px` }}>
+        <h2 id={`${id}-titulo`} ref={title} tabIndex={-1} className={`vote-title a-la-vista${isAsking ? "" : " oculto-visual"}`} style={{ fontSize: `${nameSize(asked, QUESTION_ROOM)}px` }}>
           {asked}
         </h2>
         {view === "choose" && <VoteFlags question={asked} options={options} chosen={option} onChoose={setOption} nudge={nudge} />}

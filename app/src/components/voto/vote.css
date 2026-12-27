@@ -14,8 +14,6 @@
 .vote[data-view="up"] .vote-dusk { opacity: 0; }
 
 .vote-title { min-height: 0; line-height: 0.95; letter-spacing: -0.04em; text-wrap: balance; }
-/* La pregunta ya cumplió: con el farol en la mano no se lee nada más. Para el lector de pantalla sigue siendo el título. */
-.vote:is([data-view="lantern"], [data-view="retry"], [data-view="up"], [data-view="notice"]) .vote-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* ---------- Las banderas ---------- */
 
