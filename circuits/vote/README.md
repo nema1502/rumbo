@@ -47,7 +47,7 @@ The four public signals go in that order, and the contract builds them in the sa
 - **The contract has to check what the circuit cannot:** that the root is one of its own, that `pollId` is its own number, and that `nullifierHash` is below the order of the field. Without the last one, the same proof would count again with that number plus the order. `rumbo-vote` checks the three.
 - **It does not know who should be on the list.** The contract and the door decide that.
 - **It does not hide the option**, only whose it is.
-- **It depends on the key.** Whoever kept the randomness behind it could make false proofs. Today that part has one contribution, ours: see [CEREMONY.md](CEREMONY.md).
+- **It depends on the key.** Whoever kept the randomness behind it could make false proofs. Our part of that randomness has two contributions, ours and one from a GitHub machine that was destroyed, and somebody would need both: see [CEREMONY.md](CEREMONY.md).
 - **Nobody outside the team has audited it.**
 
 What can still give a voter away (few people, voting too soon, the connection, a dishonest server) is in the [limits of the contract](../../contracts/rumbo-vote/README.md#what-it-does-not-guarantee).

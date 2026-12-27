@@ -25,7 +25,7 @@ Las cuatro públicas van en ese orden, y así las arma el contrato.
 
 - **Garantiza** que quien armó la prueba conoce los secretos de un compromiso de ese árbol, y que el número y la opción son de esa prueba. No dice de cuál, pero la opción se ve.
 - **El contrato tiene que mirar lo que el circuito no puede:** que la raíz sea una de las suyas, que `pollId` sea su propio número y que `nullifierHash` sea menor que el orden del campo. Sin lo último, la misma prueba contaría otra vez con ese número más el orden. `rumbo-vote` mira las tres cosas.
-- **Depende de la llave.** Quien hubiera guardado su azar podría hacer pruebas falsas. Hoy esa parte tiene un solo aporte, el nuestro.
+- **Depende de la llave.** Quien hubiera guardado su azar podría hacer pruebas falsas. En nuestra fase hay dos aportes, el nuestro y el de una máquina de GitHub que se destruyó, y harían falta los dos: está en [CEREMONIA.md](CEREMONIA.md).
 - **Nadie de afuera lo auditó.** Lo que igual puede delatar a quien vota está en los [límites del contrato](../../contracts/rumbo-vote/README.es.md#qué-no-garantiza).
 
 ## Los archivos que usa el navegador
