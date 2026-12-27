@@ -275,7 +275,11 @@ test("resend_links reenvía a quien no entró y respeta el freno de diez minutos
   const { slug, key } = await borrador("Recordatorio de prueba");
   const { llamar, cerrar } = await cliente({ organizerKey: key });
   await llamar("publish_event", { event: slug });
-  await llamar("import_guest_list", { event: slug, csv: csvLuma, confirm: true, batch_size: 20 });
+  const inicio = correos.length;
+  await llamar("import_guest_list", { event: slug, csv: csvLuma.replaceAll("@", "+aviso@"), confirm: true, batch_size: 20 });
+  const { confirmRecipient } = await import("../src/server/mailer.ts");
+  assert.equal(correos.length - inicio, 9);
+  for (const mail of correos.slice(inicio)) assert.ok((await confirmRecipient(mail.text.split("#")[1])).matches(mail.to));
   const event = await repo.getEventBySlug(slug);
   const pases = await repo.listPasses(event.id);
   assert.equal(pases.length, 9);
@@ -303,7 +307,11 @@ test("resend_links en un servidor sin servicio de correo no cuenta nada como env
   const sinCorreo = { send: async () => (intentos++, { id: null, outcome: "not_configured" }) };
   const { llamar, cerrar } = await cliente({ organizerKey: key, mailer: sinCorreo });
   await llamar("publish_event", { event: slug });
-  await llamar("import_guest_list", { event: slug, csv: csvLuma, confirm: true, batch_size: 20 });
+  const inicio = correos.length;
+  await llamar("import_guest_list", { event: slug, csv: csvLuma.replaceAll("@", "+sin@"), confirm: true, batch_size: 20 });
+  const { confirmRecipient } = await import("../src/server/mailer.ts");
+  assert.equal(correos.length - inicio, 9);
+  for (const mail of correos.slice(inicio)) assert.ok((await confirmRecipient(mail.text.split("#")[1])).matches(mail.to));
 
   const primera = await llamar("resend_links", { event: slug, batch_size: 4 });
   assert.equal(primera.error, false, primera.texto);

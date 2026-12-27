@@ -204,6 +204,11 @@ export const evento = {
     "evento.beneficio.entregado": "Entregado",
 
     // El correo con el enlace personal
+    "evento.confirmar.titulo": "Confirmá tu correo en Rumbo",
+    "evento.confirmar.texto": "Para recibir enlaces personales de Rumbo, abrí esta página y confirmá tu correo. Si no lo pediste, ignorá este mensaje.",
+    "evento.confirmar.boton": "Confirmar mi correo",
+    "evento.confirmar.listo": "Correo confirmado. Si no te llega el enlace, pedilo otra vez en la página del evento.",
+    "evento.confirmar.error": "No pudimos confirmar tu correo. Revisá si el enlace venció o ya lo usaste.",
     "evento.correo.asunto": "Tu credencial para {evento}",
     "evento.correo.hola": "Hola, {nombre}.",
     "evento.correo.gratis": "Tu inscripción a {evento} está lista.",
@@ -415,6 +420,11 @@ export const evento = {
     "evento.beneficio.ganado": "Won",
     "evento.beneficio.entregado": "Delivered",
 
+    "evento.confirmar.titulo": "Confirm your email on Rumbo",
+    "evento.confirmar.texto": "To receive personal links from Rumbo, open this page and confirm your email. If you did not request this, ignore this message.",
+    "evento.confirmar.boton": "Confirm my email",
+    "evento.confirmar.listo": "Email confirmed. If your link does not arrive, request it again on the event page.",
+    "evento.confirmar.error": "We could not confirm your email. Check whether the link has expired or was already used.",
     "evento.correo.asunto": "Your pass for {evento}",
     "evento.correo.hola": "Hi, {nombre}.",
     "evento.correo.gratis": "Your registration for {evento} is ready.",

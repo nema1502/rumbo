@@ -69,7 +69,7 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 | Raffle: freezes the list of who checked in, with its SHA-256, and records the winner | Works. Rumbo does not draw: the draw happens elsewhere | [`vivo.ts`](../app/src/server/vivo.ts), [`sorteo.ts`](../app/src/server/sorteo.ts) |
 | API and MCP server (a way for software assistants to work with an event) | Works | [`app/src/server/mcp/`](../app/src/server/mcp) |
 | Google or email sign-in, with an account whose key our server never sees | Implemented. Depends on [Pollar](https://pollar.xyz). `pnpm verify` runs the same path with a local key in place of the wallet | [`cuenta-propia.ts`](../app/src/server/cuenta-propia.ts) |
-| Email with the link to the pass | Missing. The link is shown on screen, and the organizer can download all of them as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) | [`mailer.ts`](../app/src/server/mailer.ts) |
+| Email with the link to the pass | Delivery disabled. Confirmation and atomic daily limits are in place. The link is shown on screen, and the organizer can download all of them as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) | [`mailer.ts`](../app/src/server/mailer.ts) |
 | Mainnet, real money, refunds, payment in local currency | Missing. The server refuses to run on any other network | `assertTestnet` in [`env.ts`](../app/src/server/env.ts) |
 
 ## 3. The Stellar pieces, and why each one

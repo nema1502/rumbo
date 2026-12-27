@@ -438,7 +438,7 @@ function nextAfterBatch(batch: BatchResult, runId: string): string {
   if (batch.failed > 0) return "No credentials left to send; some failed and were retried in this batch, see failed.";
   // Sin un servicio de correo configurado nadie recibe nada: decirlo, y decir de dónde se bajan los enlaces.
   if (batch.linkOnly > 0) {
-    return "All credentials of this import were prepared, but this server has no email service configured, so nobody was emailed (see link_only). Download the links as CSV from the import screen, or GET /api/admin/<event>/importar?importacion=<run_id>&formato=csv with the organizer key, and send them yourself.";
+    return "All credentials of this import were prepared, but some links were not emailed (pending confirmation, daily limit or no email service; see link_only). Download the links as CSV from the import screen, or GET /api/admin/<event>/importar?importacion=<run_id>&formato=csv with the organizer key, and send them yourself.";
   }
   return "All credentials of this import were prepared and emailed.";
 }
@@ -527,7 +527,7 @@ export async function resendLinks(ctx: McpContext, args: EventArgs & { batch_siz
         : result.remaining > 0
           ? `${result.remaining} people are left for the next batch: call resend_links again.`
           : result.skipped > 0
-            ? `${result.skipped} people got their link less than ten minutes ago and were not emailed again.`
+            ? `${result.skipped} people were skipped due to a recent resend, pending confirmation or daily limit.`
             : "Everyone who has not checked in yet got their link again.",
   };
 }

@@ -22,7 +22,7 @@ import { EMAIL_MAX, isEmailShaped } from "../../lib/correo.ts";
 import { BUSY, tryExclusive } from "../compartido.ts";
 import { getOrCreateAccessKey } from "../evento/acceso.ts";
 import { describeForLog } from "../log.ts";
-import { getMailer, type Mailer } from "../mailer.ts";
+import { getMailer, sendGuarded, type Mailer } from "../mailer.ts";
 import { csvCell, recordPanelAction, type PanelActor } from "../panel.ts";
 import { emailKey, normalizeEmail, type EventRecord, type ImportRun, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
 import { isContractError, rumboPass } from "../stellar.ts";
@@ -403,7 +403,7 @@ export interface ImportSummary {
   activated: number;
   emailsSent: number;
   emailsFailed: number;
-  /** Con credencial y enlace, pero sin correo: este servidor no tiene con qué mandarlo. El enlace se baja en CSV. */
+  /** Enlace no enviado en la tanda (confirmación pendiente, tope o sin servicio). Se baja en CSV. */
   linkOnly: number;
   /** Intentos que no pudieron preparar la credencial (se reintentan). */
   failed: number;
@@ -556,7 +556,7 @@ export interface BatchResult {
   activated: number;
   emailsSent: number;
   emailsFailed: number;
-  /** Con credencial y enlace, pero sin correo: no hay servicio de correo en este servidor. */
+  /** Enlace no enviado en la tanda (confirmación pendiente, tope o sin servicio). */
   linkOnly: number;
   failed: number;
   /** Cuántas siguen pendientes. */
@@ -706,9 +706,8 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
   await repo.grantTicketBenefits(pass.id);
   const url = passUrl(pass.id, await getOrCreateAccessKey(pass.id), deps.lang, deps.origin);
   try {
-    const sent = await deps.mailer.send(buildImportedEmail({ event, person, ticketType, url, lang: deps.lang }));
-    // Un correo de mentira de las pruebas puede no decir qué pasó: si no dice que no salió, salió.
-    return sent?.outcome === "not_configured" ? "link_only" : "emailed";
+    const sent = await sendGuarded(buildImportedEmail({ event, person, ticketType, url, lang: deps.lang }), event.id, pass.id, deps.lang, deps.mailer);
+    return sent === "sent" ? "emailed" : "link_only";
   } catch (error) {
     console.warn(`[importar] No se pudo mandar el correo de la persona ${person.id} (pase ${pass.id}): ${describeForLog(error)}`);
     return "email_failed";

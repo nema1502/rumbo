@@ -9,8 +9,8 @@ import type { Lang } from "../../i18n/types.ts";
 import { buildImportedEmail } from "../kit/correo.ts";
 import { linkResendAttempts } from "../limites.ts";
 import { describeForLog } from "../log.ts";
-import { getMailer, type Mailer } from "../mailer.ts";
-import { getRepo, type EventRecord, type Repo } from "../repo.ts";
+import { getMailer, sendGuarded, type Mailer } from "../mailer.ts";
+import { getRepo, type EventRecord, type PassView, type Repo } from "../repo.ts";
 import { getOrCreateAccessKey } from "./acceso.ts";
 import { buildPassEmail } from "./correo.ts";
 import { passUrl } from "./inscripcion.ts";
@@ -26,7 +26,7 @@ export interface ResendResult {
   /** Credenciales emitidas cuya persona todavía no entró. */
   eligible: number;
   sent: number;
-  /** Recibieron el enlace hace menos de diez minutos: no se les manda otro. */
+  /** Sin reenvío por espera, falta de confirmación o tope diario. */
   skipped: number;
   /** El servicio de correo falló; se vuelve a intentar en otra tanda. */
   failed: number;
@@ -49,6 +49,7 @@ export async function resendCredentialLinks(event: EventRecord, size: number = R
   const result: ResendResult = { eligible: 0, sent: 0, skipped: 0, failed: 0, notConfigured: 0, remaining: 0 };
   // Sin servicio de correo nada sale: al primer "not_configured" el resto cuenta como no mandado, sin más vueltas.
   let sinServicio = false;
+  let confirmations = 0;
   for (const pass of await repo.listPasses(event.id)) {
     if (pass.status !== "active" || pass.revokedAt) continue;
     result.eligible++;
@@ -61,19 +62,20 @@ export async function resendCredentialLinks(event: EventRecord, size: number = R
       result.notConfigured++;
       continue;
     }
-    if (result.sent + result.failed >= limit) {
+    if (result.sent + confirmations + result.failed >= limit) {
       result.remaining++;
       continue;
     }
     const [person, ticketType] = await Promise.all([repo.getPersonById(pass.personId), repo.getTicketType(pass.ticketTypeId)]);
     if (!person || !ticketType) continue;
-    const url = passUrl(pass.id, await getOrCreateAccessKey(pass.id), deps.lang, deps.origin);
-    const mail = pass.importRunId
-      ? buildImportedEmail({ event, person, ticketType, url, lang: deps.lang })
-      : buildPassEmail({ event, person, ticketType, url, lang: deps.lang });
     try {
-      const sent = await deps.mailer.send(mail);
-      if (sent?.outcome === "not_configured") {
+      const sent = await deliverPass({ event, pass, person, ticketType }, deps);
+      if (sent === "blocked" || sent === "confirmation") {
+        result.skipped++;
+        if (sent === "confirmation") confirmations++;
+        continue;
+      }
+      if (sent === "not_configured") {
         // Nadie recibió nada, así que a nadie se lo frena: el enlace sigue en la página del evento y en el CSV.
         sinServicio = true;
         result.notConfigured++;
@@ -88,4 +90,10 @@ export async function resendCredentialLinks(event: EventRecord, size: number = R
     }
   }
   return result;
+}
+
+export async function deliverPass({ event, pass, person, ticketType }: Pick<PassView, "event" | "pass" | "person" | "ticketType">, deps: ResendDeps) {
+  const url = passUrl(pass.id, await getOrCreateAccessKey(pass.id), deps.lang, deps.origin);
+  const build = pass.importRunId ? buildImportedEmail : buildPassEmail;
+  return sendGuarded(build({ event, person, ticketType, url, lang: deps.lang }), event.id, pass.id, deps.lang, deps.mailer);
 }
