@@ -60,13 +60,13 @@ Function names and types are in English. File names and comments are in Spanish,
 
 More in English: [the architecture](../docs/architecture.md), [the threat model](../docs/threat-model.md), [the guide for organizers](../docs/guia/organize.md) and [how to contribute](../CONTRIBUTING.md).
 
-## After a Stellar testnet reset / Después de un reinicio de la red de prueba
+## After a testnet reset
 
-The database survives, but testnet loses the accounts, contracts and test USDC. Keep the database. When someone signs up again with the same email, Rumbo recreates their missing test account with the same key.
+The testnet is reset from time to time. The accounts, the contracts and the test USDC disappear, and the database stays: keep it. The accounts come back on their own. Whoever signs up again gets the same one, created again, and the ones that wait ready are replaced. The contracts need these steps:
 
-La base queda, pero la red pierde las cuentas, los contratos y el USDC de prueba. Conservá la base. Cuando alguien se vuelve a inscribir con el mismo correo, Rumbo vuelve a crear su cuenta de prueba con la misma llave si ya no existe.
+1. From the root, with `gh` signed in, `bash contracts/rumbo-pass/scripts/demo_testnet.sh RUN_ID`. `RUN_ID` is the number of a green run of [Contracts](https://github.com/nema1502/rumbo/actions/workflows/contracts.yml) on `main`: the script takes the code from there and checks who signed it.
+2. For the votes, `node contracts/rumbo-vote/scripts/demo-testnet.mjs RUN_ID`, after `pnpm install` in `circuits/vote`. For the sponsors, `node contracts/deploy/upload-presence.mjs`, and empty the `pool_contracts` table, which remembers a contract that is gone.
+3. Deploy the app again, with the new `contracts/*/deploy/testnet.json`.
+4. From `app/`, `pnpm seed -- --refresh --contratos-propios` gives the sample event new contracts, and `pnpm setup:dev` does it on each development machine.
 
-1. With `gh` authenticated, run `bash contracts/rumbo-pass/scripts/demo_testnet.sh RUN_ID` from the repository root. Replace `RUN_ID` with the numeric ID of a successful **Contracts** run on `main` with an attested artifact. / Con `gh` autenticado, ejecutá `bash contracts/rumbo-pass/scripts/demo_testnet.sh RUN_ID` desde la raíz del repo. Reemplazá `RUN_ID` por el ID numérico de una ejecución exitosa de **Contracts** en `main` con el artefacto certificado.
-2. Deploy the app with the new `contracts/rumbo-pass/deploy/testnet.json`. / Desplegá la app con el nuevo `contracts/rumbo-pass/deploy/testnet.json`.
-3. From `app/`, run `pnpm seed -- --refresh --contratos-propios` to give the sample event new contracts. / Desde `app/`, ejecutá `pnpm seed -- --refresh --contratos-propios` para darle contratos nuevos al evento de muestra.
-4. On each development machine, run `pnpm setup:dev` from `app/`. / En cada máquina de desarrollo, ejecutá `pnpm setup:dev` desde `app/`.
+An event published before the reset keeps its history in the database, but nobody else can sign up to it: its contracts are gone. Publish it again as a new one.
