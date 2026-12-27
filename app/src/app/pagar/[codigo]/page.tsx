@@ -3,8 +3,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Pagar } from "@/components/cobros/Pagar.tsx";
-import "@/components/stands/stands.css";
-import "@/components/cobros/pagar.css";
 import { getT } from "@/i18n/server.ts";
 import { parseChargeCode } from "@/lib/cobros/reglas.ts";
 import { chargesEnabled } from "@/server/cobros/caja.ts";

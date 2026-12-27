@@ -1,78 +1,78 @@
-/* La pantalla de quien paga (Pagar.tsx) y su comprobante. Un número que manda, lo que se lleva, y un solo botón. */
-.pagar { display: flex; flex-direction: column; gap: 22px; width: min(480px, 100%); margin-inline: auto; min-height: calc(100dvh - var(--alto-cabecera) - 40px); }
-.pagar-cuenta { flex: 1; display: grid; align-content: start; gap: 6px; }
-.pagar-evento { color: var(--tinta-2); font-weight: 600; }
-.pagar-quien { display: flex; align-items: center; gap: 12px; font-size: 1.75rem; line-height: 1.05; }
-.pagar-quien span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.pagar-monto { --monto: clamp(6rem, 33vw, 10rem); margin: 18px 0 20px -4px; }
-.pagar-monto .monto-moneda { font: 700 1.35rem/1.2 var(--display); letter-spacing: -0.01em; margin-left: 4px; }
-
-/* Lo que se lleva: las mismas pegatinas de la mesa del stand, que caen sobre la cuenta */
-.se-lleva { list-style: none; margin: 0; padding: 8px 4px 0 0; display: flex; flex-wrap: wrap; gap: 14px 12px; }
-.se-lleva .pegatina { flex: 0 1 auto; min-width: 112px; max-width: 170px; min-height: 82px; animation: pega 0.32s calc(120ms + var(--orden) * 80ms) cubic-bezier(0.25, 0.9, 0.3, 1.15) both; }
-.se-lleva .pegatina-precio { font-size: 1.3rem; }
-@keyframes pega { from { opacity: 0; transform: translateY(-46px) rotate(9deg) scale(1.18); } }
-
-/* Abajo, para el pulgar */
-/* Se funde recién arriba del texto: en un celular chico las pegatinas pasan por debajo */
-.pagar-pie { position: sticky; bottom: 0; display: grid; gap: 6px; justify-items: center; margin-inline: -10px; padding: 26px 10px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--papel) calc(100% - 22px), transparent); }
-.pagar-nota { color: var(--tinta-2); font-size: 0.98rem; line-height: 1.4; text-align: center; max-width: 40ch; padding-bottom: 6px; text-wrap: balance; }
-.pagar-nota-clara { font-size: 1.1rem; color: var(--tinta); }
-.pagar-problema { color: var(--alerta); }
-.pagar-boton { position: relative; overflow: hidden; isolation: isolate; width: 100%; min-height: 76px; padding: 0 14px; border-radius: 26px; font: 800 clamp(1.1rem, 5.3vw, 1.4rem)/1.1 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.pagar-boton:active:not(:disabled) { transform: scale(0.985); }
-.pagar-boton[aria-busy="true"] { background: var(--acento-suave); color: var(--tinta); cursor: default; }
-/* La barra avanza lo que suele tardar un pago y espera antes del final: si llega, es porque llegó */
-.pagar-avance { position: absolute; inset: 0; z-index: -1; background: var(--acento); transform-origin: left; animation: avanza-pago 6.5s cubic-bezier(0.15, 0.6, 0.3, 1) both; }
-.pagar-waiting .pagar-avance { animation-play-state: paused; }
-@keyframes avanza-pago { from { transform: scaleX(0.02); } to { transform: scaleX(0.94); } }
-.pagar-no { border: 0; background: none; cursor: pointer; min-height: 48px; padding: 0 20px; }
-.pagar-no[disabled] { visibility: hidden; }
-.pagar-fin .pagar-cuenta { align-content: center; gap: 14px; }
-.pagar-fin h1 { font-size: clamp(2.4rem, 11vw, 3.6rem); line-height: 1; letter-spacing: -0.04em; }
-.pagar-fin p { color: var(--tinta-2); font-size: 1.15rem; }
-.pagar-espera { height: 14px; border-radius: 99px; background: var(--linea); overflow: hidden; }
-.pagar-espera span { display: block; width: 38%; height: 100%; border-radius: 99px; background: var(--acento); animation: va-y-viene 1.5s ease-in-out infinite alternate; }
-@keyframes va-y-viene { to { transform: translateX(165%); } }
-
-/* El comprobante: la pantalla entera es el verde de la puerta, y el ticket queda en el medio */
-body:has(.recibo) > .cabecera, body:has(.recibo) > .pie { display: none; }
-.recibo { position: fixed; inset: 0; z-index: 20; overflow: hidden auto; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: calc(26px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); background: var(--puerta-listo); color: var(--puerta-papel); }
-.recibo-recien { background: var(--papel); }
-.recibo > .inunda { position: fixed; }
-.recibo-ticket { position: relative; z-index: 1; width: min(420px, 100%); margin-block: auto; }
-/* Abajo queda lugar para el sello: no tapa ni el total ni que son dólares de prueba */
-.recibo .ticket { display: grid; gap: 4px; padding-bottom: calc(102px + var(--diente)); }
-.recibo h1 { font-size: 2rem; line-height: 1.02; }
-.recibo .se-lleva { margin: 12px 0 18px; }
-.recibo:not(.recibo-recien) .pegatina { animation: none; }
-.recibo-total { border-top: 3px dotted var(--ticket-linea); padding-top: 18px; --monto: clamp(4.4rem, 22vw, 6.6rem); }
-.recibo .sello { left: auto; right: 14px; top: auto; bottom: 26px; width: 204px; transform: rotate(-9deg); }
-.recibo .sello-cae { animation-name: sello-cae-recibo; }
-@keyframes sello-cae-recibo {
-  0% { opacity: 0; transform: translateY(-14%) rotate(-2deg) scale(2.1); }
-  42% { opacity: 1; transform: rotate(-9deg) scale(0.94); }
-  70% { transform: rotate(-9deg) scale(1.02); }
-  100% { opacity: 1; transform: rotate(-9deg) scale(1); }
+/* La pantalla de quien paga (PayScene.tsx): el stand que le cobra, parado en el aro del evento; adelante, su personaje con la moneda en la
+   mano y su nombre. Todo se acomoda al lugar que queda entre la barra y el botón, así entra también con las barras del navegador. */
+.pay { --rings-at: 50% 34%; }
+.pay .scene-stage { padding-top: calc(58px + env(safe-area-inset-top)); }
+.fair {
+  /* --high es lo que queda entre la barra de arriba y el botón. De ahí salen el stand y la persona, y dónde pisa cada uno. */
+  --room-wide: min(100vw, 600px); --high: max(370px, 100svh - 220px);
+  --booth: min(var(--room-wide) * 0.86, var(--high) * 0.57); --booth-x: calc((var(--room-wide) - var(--booth)) / 2); --booth-y: 4px;
+  --tall: min(236px, var(--high) * 0.44); --person: calc(var(--tall) * 0.682); --payer-x: 14px; --payer-y: calc(var(--high) - var(--tall));
+  --ground: 1500px; --ground-top: calc(var(--booth) * 0.5);
+  position: relative; flex: 1; min-height: var(--high); margin-inline: calc(-1 * var(--gap));
 }
-.recibo-pie { position: relative; z-index: 1; display: grid; gap: 6px; justify-items: center; width: min(420px, 100%); text-align: center; font-weight: 600; }
-.recibo-credencial { width: 100%; min-height: 68px; border-radius: 24px; background: var(--puerta-papel); color: var(--puerta-listo); font: 800 1.2rem/1.1 var(--display); }
-.recibo-ver { color: var(--puerta-papel); min-height: 52px; }
-.recibo-ver:hover { color: var(--ticket); }
+.fair-booth { position: absolute; left: var(--booth-x); top: var(--booth-y); width: var(--booth); }
+.fair-things { margin: 0; font: 700 max(0.95rem, 4.6cqw)/1.22 var(--texto); text-wrap: balance; }
+.fair-jar .jar { --jar: 15cqw; }
+.empty-lot { width: 100%; height: auto; fill: none; stroke: var(--control); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 11; }
 
-/* La vuelta a la cuenta después de sacar la credencial (VolverAPagar.tsx) */
-.vuelta { position: fixed; z-index: 25; inset: auto 0 0; display: grid; gap: 10px; justify-items: center; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); background: var(--mostrador); color: var(--mostrador-tinta); border-radius: 26px 26px 0 0; animation: sube 0.28s cubic-bezier(0.2, 0.85, 0.3, 1.05); }
-.vuelta p { font: 700 1.2rem/1.2 var(--display); }
-.vuelta .boton { width: min(480px, 100%); min-height: 68px; border-radius: 24px; font: 800 1.25rem/1.1 var(--display); }
-.vuelta-entera { inset: 0; align-content: center; border-radius: 0; }
-.vuelta-entera p { font-size: clamp(2.2rem, 10vw, 3.2rem); line-height: 1; letter-spacing: -0.035em; text-align: center; }
-@keyframes sube { from { transform: translateY(80px); } }
-@media (max-height: 700px) {
-  .pagar-monto { --monto: clamp(4.6rem, 26vw, 8rem); margin: 10px 0 12px -4px; }
-  .pagar-boton { min-height: 66px; }
+.fair-payer { position: absolute; left: var(--payer-x); top: var(--payer-y); }
+.fair-who { position: absolute; left: calc(var(--payer-x) + var(--person) + 6px); right: 18px; top: calc(var(--high) - 14px); transform: translateY(-100%); display: grid; justify-items: start; gap: 5px; }
+.fair-who > span { font: 700 1.05rem/1.2 var(--texto); color: var(--tinta-2); }
+.fair-title { margin: 0; font: 800 clamp(1.7rem, 8.6vw, 2.4rem)/0.95 var(--display); letter-spacing: -0.04em; text-wrap: balance; }
+.fair-line { margin: 2px 0 0; font: 700 1.05rem/1.25 var(--texto); text-wrap: balance; }
+
+.closed-booth .fair-who { left: 20px; }
+.closed-booth .fair-title { font-size: clamp(2.4rem, 11vw, 3.4rem); }
+
+/* Quién paga, si en este celular hay más de una credencial: se toca a la persona */
+.fair-choose { position: absolute; left: 0; right: 0; top: calc(var(--high) - var(--tall) * 0.91 - 52px); display: flex; justify-content: safe center; gap: 6px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+.fair-choose button { flex: 0 0 auto; display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.fair-choose .person { --person: calc(var(--tall) * 0.62); }
+.fair-choose strong { max-width: 150px; padding: 9px 14px; border-radius: 16px; background: var(--ticket); color: var(--ticket-tinta); font: 800 1.15rem/1.05 var(--display); letter-spacing: -0.02em; }
+.fair:has(.fair-choose) .fair-who { left: 20px; top: calc(var(--booth) * 0.99 + 10px); transform: none; }
+.fair:has(.fair-choose) { --high: max(370px, 100svh - 150px); --booth: min(var(--room-wide) * 0.74, var(--high) * 0.43); }
+
+/* ---------- La moneda ---------- */
+
+/* De la mano al aire y del aire al frasco. El de afuera la lleva de costado y el de adentro la sube y la baja: juntos hacen la curva. */
+.fair-coin { --coin: calc(var(--tall) * 0.2); position: absolute; z-index: 5; left: 0; top: 0; transform: translateX(var(--x)); pointer-events: none; }
+.fair-coin > span { display: block; transform: translateY(var(--y)); }
+.fair-coin .coin { margin: calc(var(--coin) / -2) 0 0 calc(var(--coin) / -2); }
+[data-coin="hand"] { --x: calc(var(--payer-x) + var(--person) * 0.87); --y: calc(var(--payer-y) + var(--tall) * 0.34); }
+[data-coin="air"] { --x: calc(var(--room-wide) / 2 + var(--person) * 0.34); --y: calc(var(--booth) * 1.07); }
+[data-coin="jar"] { --x: calc(var(--booth-x) + var(--booth) * 0.145); --y: calc(var(--booth-y) + var(--booth) * 0.68); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fair-coin { transition: transform 620ms linear; }
+  .fair-coin > span { transition: transform 620ms cubic-bezier(0.16, 0.84, 0.36, 1); }
+  /* En el aire da vueltas hasta que se sepa cómo salió */
+  [data-coin="air"] .coin { animation: coin-turns 900ms linear infinite; }
+  [data-coin="jar"] .fair-coin { transition: transform 520ms linear; }
+  [data-coin="jar"] .fair-coin > span { transition: transform 520ms cubic-bezier(0.6, 0, 0.95, 0.55); }
+  [data-coin="jar"] .fair-coin .coin { animation: coin-sinks 520ms linear both; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .se-lleva .pegatina, .vuelta, .recibo .sello-cae { animation: none; }
-  .pagar-avance { animation: none; transform: scaleX(0.5); }
-  .pagar-espera span { animation: none; width: 60%; }
+@keyframes coin-turns { to { transform: rotateY(360deg); } }
+@keyframes coin-sinks { 86% { opacity: 1; } to { transform: rotateY(720deg) scale(0.6); opacity: 0; } }
+
+/* ---------- En una computadora: el nombre y el botón a un lado, y la feria al otro ---------- */
+
+@media (min-width: 900px) {
+  .scene.pay { --edge: max(48px, 50vw - 620px); --rings-at: 68% 46%; padding: 0; }
+  .pay .scene-stage { width: 100%; padding: 0; }
+  .pay .scene-bar { padding-inline: var(--edge); }
+  .fair {
+    --room-wide: 100vw; --high: 100svh; --booth: min(600px, 44vw, 68svh); --booth-x: calc(100vw - var(--edge) - var(--booth)); --booth-y: calc(47svh - var(--booth) * 0.5);
+    --tall: min(400px, 46svh); --payer-x: calc(var(--booth-x) - var(--person) * 0.86); --payer-y: calc(91svh - var(--tall));
+    --ground: 2600px; --ground-top: 40svh; margin: 0;
+  }
+  .fair:has(.fair-choose) { --high: 100svh; --tall: min(300px, 36svh); --booth: min(440px, 34vw, 46svh); --booth-y: 84px; }
+  .fair-who, .fair:has(.fair-choose) .fair-who { left: var(--edge); right: auto; top: calc(100svh - 236px); width: min(400px, 30vw); transform: translateY(-100%); gap: 10px; }
+  .fair-who .big-name { --name-scale: 1.55; }
+  .fair-who > span { font-size: 1.25rem; }
+  .fair-title, .closed-booth .fair-title { font-size: clamp(2.8rem, 4.6vw, 4.4rem); }
+  .fair-line { font-size: 1.25rem; }
+  .fair-choose { left: calc(var(--edge) + min(400px, 30vw)); right: var(--edge); top: auto; bottom: 36px; justify-content: safe flex-end; gap: 28px; }
+  .fair-choose .person { --person: calc(var(--tall) * 0.682); }
+  .pay .scene-action { position: absolute; left: var(--edge); bottom: 40px; width: min(380px, 30vw); margin: 0; padding: 0; }
+  [data-coin="air"] { --x: calc(var(--payer-x) + var(--person) * 1.15); --y: calc(var(--booth-y) + var(--booth) * 0.3); }
 }

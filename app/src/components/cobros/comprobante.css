@@ -1,0 +1,62 @@
+/* El comprobante (Comprobante.tsx): la estampilla sobre el verde de lo pagado. */
+.scene.receipt { --stamp: min(326px, 82vw, 46svh); background: var(--puerta-listo); }
+.receipt > .scene-rings { display: none; }
+.receipt .scene-stage { padding-top: calc(24px + env(safe-area-inset-top)); }
+.receipt .scene-action { padding-top: 0; }
+.receipt-pass { background: var(--puerta-tinta); color: var(--puerta-listo); }
+.receipt .fair-note { color: var(--puerta-tinta); }
+
+/* ---------- La estampilla ---------- */
+
+.stamp-table { flex: 1; display: grid; place-items: center; padding: 16px 0 26px; }
+.stamp-pair { position: relative; filter: drop-shadow(0 14px 12px var(--ticket-sombra)); }
+/* Los dientes: agujeros en fila sobre el borde. El rectángulo de adentro tapa los demás. */
+.stamp {
+  --hole: 15px; container-type: inline-size; width: var(--stamp); padding: calc(var(--stamp) * 0.05); box-sizing: border-box; background: var(--ticket); color: var(--ticket-tinta); rotate: -2.5deg;
+  -webkit-mask: radial-gradient(circle, #0000 32%, #000 34%) calc(var(--hole) / -2) calc(var(--hole) / -2) / var(--hole) var(--hole) round, linear-gradient(#000 0 0) 50% / calc(100% - var(--hole)) calc(100% - var(--hole)) no-repeat;
+  mask: radial-gradient(circle, #0000 32%, #000 34%) calc(var(--hole) / -2) calc(var(--hole) / -2) / var(--hole) var(--hole) round, linear-gradient(#000 0 0) 50% / calc(100% - var(--hole)) calc(100% - var(--hole)) no-repeat;
+}
+.stamp-picture {
+  position: relative; height: 104cqw; margin: 13px 13px 0; overflow: hidden;
+  background: radial-gradient(circle at 60% 62%, color-mix(in srgb, var(--event-light) 38%, var(--ticket)) 0 32cqw, color-mix(in srgb, var(--event-light) 66%, var(--ticket)) 32.3cqw 54cqw, var(--event-light) 54.3cqw 78cqw, color-mix(in srgb, var(--event) 60%, var(--event-light)) 78.3cqw);
+}
+.stamp-picture::after { content: ""; position: absolute; z-index: 0; left: -10%; right: -10%; bottom: -12cqw; height: 28cqw; border-radius: 50%; background: var(--w-plaza, var(--pared)); }
+.stamp-picture > .price { --room: 78cqw; --most: 27cqw; position: absolute; z-index: 3; left: 4cqw; top: 4cqw; }
+.stamp-picture .booth { --booth: 58cqw; position: absolute; z-index: 1; right: 2.5cqw; bottom: 9cqw; }
+.stamp-buyer .person { position: absolute; z-index: 2; left: 0; bottom: 3cqw; width: 43cqw; }
+.stamp-buyer .bag b { display: none; }
+.stamp-buyer .bag { position: absolute; z-index: 2; left: 31cqw; bottom: 3cqw; width: 21cqw; height: 23cqw; --tooth: 1.4cqw; }
+.stamp-where { display: flex; align-items: center; gap: 7px; min-height: 17cqw; margin: 0 40cqw 10px 13px; font: 800 min(1.12rem, 5.6cqw)/1.05 var(--display); letter-spacing: -0.02em; }
+.stamp-where span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.stamp-where svg { flex: none; }
+
+/* El matasellos: cae después que la estampilla, y la cruza por una esquina */
+.postmark { position: absolute; z-index: 3; left: 57%; bottom: -14px; width: 74%; height: auto; color: var(--puerta-tinta); opacity: 0.86; transform: rotate(-9deg); }
+.postmark-paid { font: 800 25px/1 var(--display); letter-spacing: -0.03em; }
+.postmark-day { font: 700 15px/1 var(--texto); }
+
+/* ---------- Lo que se llevó, al deslizar ---------- */
+
+.receipt-lines { list-style: none; margin: 0; padding: 0; display: grid; background: none; color: inherit; }
+.receipt-lines li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 66px; border-bottom: 1px solid var(--linea); }
+.receipt-lines strong { font: 700 1.08rem/1.25 var(--texto); overflow-wrap: anywhere; }
+.receipt-lines b { font: 800 1.55rem/1 var(--display); letter-spacing: -0.03em; }
+.receipt-more p { color: var(--tinta-2); font-weight: 600; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* La estampilla se apoya, y el matasellos la golpea */
+  [data-new] .stamp { animation: stamp-lands 480ms 160ms var(--c-asiento) backwards; }
+  [data-new] .postmark { animation: postmark-hits 420ms 640ms cubic-bezier(0.3, 0.9, 0.35, 1) backwards; }
+}
+@keyframes stamp-lands { from { opacity: 0; transform: translateY(40px) scale(1.16) rotate(7deg); } }
+@keyframes postmark-hits { from { opacity: 0; transform: rotate(4deg) scale(1.9); } 45% { opacity: 1; transform: rotate(-9deg) scale(0.94); } }
+
+/* En una computadora, la estampilla a un lado y lo demás al otro */
+@media (min-width: 900px) {
+  .scene.receipt { --edge: max(48px, 50vw - 560px); --stamp: min(470px, 62svh); display: grid; grid-template: 1fr auto auto 1fr / minmax(0, 380px) minmax(0, 1fr); column-gap: 48px; padding-inline: var(--edge); }
+  .receipt .scene-stage { display: contents; }
+  .receipt .paid-title { grid-area: 2 / 1; font-size: 4.6rem; }
+  .receipt .paid-sign { width: 78px; height: 78px; }
+  .receipt .stamp-table { grid-area: 1 / 2 / -1; }
+  .receipt .scene-action { grid-area: 3 / 1; width: 100%; margin: 0; padding: 30px 0 0; }
+}

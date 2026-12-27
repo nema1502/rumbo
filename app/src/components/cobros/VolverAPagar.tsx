@@ -5,12 +5,15 @@
 //
 // Antes de volver deja la credencial guardada en este celular, igual que al abrirla: con esa llave se firma el pago.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Dial } from "@/components/aura/Dial.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { pendingBill } from "@/lib/cobros/este-celular.ts";
 import { guardar, type Copia } from "@/lib/credencial-local.ts";
+import { Bag } from "./booth/Bag.tsx";
+import { Coin } from "./booth/Coin.tsx";
 // Los colores de los cobros. La página de la credencial no los trae de ningún otro lado.
 import "./pegatinas.css";
-import "./pagar.css";
+import "./vuelta.css";
 
 interface Props {
   slug: string;
@@ -42,14 +45,27 @@ export function VolverAPagar({ slug, copia, clave }: Props) {
   }, [slug, volver]);
 
   if (!bill) return null;
+  if (bill.leaving) {
+    return (
+      <aside className="going-back" data-light="night">
+        <Dial needle="search">
+          <Coin />
+        </Dial>
+        <p role="status">{t("cobros.vuelta.volviendo")}</p>
+      </aside>
+    );
+  }
   return (
-    <aside className={`vuelta${bill.leaving ? " vuelta-entera" : ""}`}>
-      <p role="status">{t(bill.leaving ? "cobros.vuelta.volviendo" : "cobros.vuelta.espera")}</p>
-      {!bill.leaving && (
-        <button type="button" className="boton boton-primario" onClick={() => void volver(bill.code)}>
-          {t("cobros.vuelta.pagar")}
-        </button>
-      )}
+    <aside className="bill-waits" data-light="night">
+      <div className="lit" data-light="day">
+        <Bag things={[]}>
+          <Coin />
+        </Bag>
+      </div>
+      <p role="status">{t("cobros.vuelta.espera")}</p>
+      <button type="button" className="boton boton-primario" onClick={() => void volver(bill.code)}>
+        {t("cobros.vuelta.pagar")}
+      </button>
     </aside>
   );
 }
