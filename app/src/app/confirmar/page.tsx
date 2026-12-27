@@ -1,38 +1,13 @@
-"use client";
+// La página que abre el pedido de confirmar un correo (src/server/mailer.ts). Lo que pasa está en ConfirmEmail.
+import type { Metadata } from "next";
+import { ConfirmEmail } from "@/components/login/ConfirmEmail.tsx";
+import { getT } from "@/i18n/server.ts";
 
-import { useState } from "react";
-import { useT } from "@/i18n/client";
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("evento.confirmar.pregunta").replaceAll("\n", " "), robots: { index: false, follow: false } };
+}
 
-export default function ConfirmarCorreo() {
-  const t = useT();
-  const [estado, cambiar] = useState<"inicio" | "esperando" | "listo" | "error">("inicio");
-
-  async function confirmar() {
-    cambiar("esperando");
-    try {
-      const respuesta = await fetch("/api/confirmar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: window.location.hash.slice(1) }),
-      });
-      if (respuesta.ok) history.replaceState(null, "", location.pathname + location.search);
-      cambiar(respuesta.ok ? "listo" : "error");
-    } catch {
-      cambiar("error");
-    }
-  }
-
-  return (
-    <main className="contenedor">
-      <h1>{t("evento.confirmar.titulo")}</h1>
-      {estado === "listo" ? <p role="status">{t("evento.confirmar.listo")}</p> : (
-        <>
-          {estado === "error" && <p role="alert">{t("evento.confirmar.error")}</p>}
-          <button type="button" className="boton boton-primario" disabled={estado === "esperando"} onClick={confirmar}>
-            {t("evento.confirmar.boton")}
-          </button>
-        </>
-      )}
-    </main>
-  );
+export default function ConfirmPage() {
+  return <ConfirmEmail />;
 }

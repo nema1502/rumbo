@@ -180,12 +180,20 @@ export const evento = {
     "evento.beneficio.ganado": "Ganado",
     "evento.beneficio.entregado": "Entregado",
 
-    // El correo con el enlace personal
+    // El pedido de confirmar una dirección nueva: su correo (titulo y texto) y su página, /confirmar
     "evento.confirmar.titulo": "Confirmá tu correo en Rumbo",
-    "evento.confirmar.texto": "Para recibir enlaces personales de Rumbo, abrí esta página y confirmá tu correo. Si no lo pediste, ignorá este mensaje.",
-    "evento.confirmar.boton": "Confirmar mi correo",
-    "evento.confirmar.listo": "Correo confirmado. Si no te llega el enlace, pedilo otra vez en la página del evento.",
-    "evento.confirmar.error": "No pudimos confirmar tu correo. Revisá si el enlace venció o ya lo usaste.",
+    "evento.confirmar.texto": "Hay una credencial con este correo en un evento que usa Rumbo. Para que te llegue su enlace, confirmá que el correo es tuyo. Si no esperabas nada, ignorá este mensaje.",
+    "evento.confirmar.pregunta": "Confirmá\ntu correo",
+    "evento.confirmar.para": "Y te mandamos el enlace a tu credencial.",
+    "evento.confirmar.boton": "Confirmar",
+    "evento.confirmar.listo": "Listo. Mirá\ntu correo",
+    "evento.confirmar.noLlega": "¿No te llega?",
+    "evento.confirmar.noLlegaTexto": "Pedí tu enlace otra vez en la página del evento, con el mismo correo. Si hoy ya te mandamos varios, probá mañana.",
+    "evento.confirmar.noSirve": "Este enlace\nya no sirve",
+    "evento.confirmar.noSirveLinea": "Venció, o ya lo usaste. Pedí otro desde tu evento.",
+    "evento.confirmar.sinRespuesta": "No nos llegó. Probá otra vez.",
+
+    // El correo con el enlace personal
     "evento.correo.asunto": "Tu credencial para {evento}",
     "evento.correo.hola": "Hola, {nombre}.",
     "evento.correo.gratis": "Tu inscripción a {evento} está lista.",
@@ -374,10 +382,17 @@ export const evento = {
     "evento.beneficio.entregado": "Delivered",
 
     "evento.confirmar.titulo": "Confirm your email on Rumbo",
-    "evento.confirmar.texto": "To receive personal links from Rumbo, open this page and confirm your email. If you did not request this, ignore this message.",
-    "evento.confirmar.boton": "Confirm my email",
-    "evento.confirmar.listo": "Email confirmed. If your link does not arrive, request it again on the event page.",
-    "evento.confirmar.error": "We could not confirm your email. Check whether the link has expired or was already used.",
+    "evento.confirmar.texto": "There is a pass with this email at an event that uses Rumbo. To get its link, confirm that the email is yours. If you were not expecting anything, ignore this message.",
+    "evento.confirmar.pregunta": "Confirm\nyour email",
+    "evento.confirmar.para": "Then we send you the link to your pass.",
+    "evento.confirmar.boton": "Confirm",
+    "evento.confirmar.listo": "Done. Check\nyour email",
+    "evento.confirmar.noLlega": "Nothing there?",
+    "evento.confirmar.noLlegaTexto": "Ask for your link again on the event page, with the same email. If we already sent you a few today, try tomorrow.",
+    "evento.confirmar.noSirve": "This link\nno longer works",
+    "evento.confirmar.noSirveLinea": "Expired, or already used. Ask again from your event.",
+    "evento.confirmar.sinRespuesta": "It did not reach us. Try again.",
+
     "evento.correo.asunto": "Your pass for {evento}",
     "evento.correo.hola": "Hi, {nombre}.",
     "evento.correo.gratis": "Your registration for {evento} is ready.",
