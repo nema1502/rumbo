@@ -213,6 +213,21 @@ test("la vista previa avisa cuando el nombre ya tiene credencial con otro correo
   assert.equal(vista.buckets.declined.sameNameOtherEmail, 0);
 });
 
+test("el aviso del nombre repetido no cuenta una credencial dada de baja ni una inscripción a medio firmar", async () => {
+  const evento = await eventoPublicado("Nombre con baja");
+  // El caso de siempre: cambió de correo, se dio de baja la vieja y la lista vuelve a entrar con el correo nuevo.
+  const elena = await repo.upsertPerson({ name: "Elena Condori", email: "elena@viejo.example.com" });
+  const vieja = await repo.createPass({ eventId: evento.event.id, personId: elena.id, ticketTypeId: evento.porKind.attendee.id, status: "active", account: "GELENAVIEJA" });
+  assert.equal((await imp.previewGuests(repo, evento.event, LUMA())).buckets.approved.sameNameOtherEmail, 1, "antes de la baja se avisa");
+  assert.equal(await repo.revokePass(evento.event.id, vieja.id), true);
+  // Jorge empezó a inscribirse por la página con otro correo y no terminó: todavía no tiene credencial.
+  const jorge = await repo.upsertPerson({ name: "Jorge Mamani", email: "jorge@otro.example.com" });
+  await repo.createPass({ eventId: evento.event.id, personId: jorge.id, ticketTypeId: evento.porKind.attendee.id, status: "pending", account: "GJORGEOTRO" });
+
+  const vista = await imp.previewGuests(repo, evento.event, LUMA());
+  assert.equal(vista.buckets.approved.sameNameOtherEmail, 0);
+});
+
 // ---------- Importar ----------
 
 test("importar Luma: cuenta lo importado, lo salteado y lo inválido, y cada quien recibe el tipo que le toca", async () => {

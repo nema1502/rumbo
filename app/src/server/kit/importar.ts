@@ -249,6 +249,8 @@ async function lookupKnown(repo: Repo, event: EventRecord, parsed: ParsedGuests)
   const emailsOfName = new Map<string, string[]>();
   for (const { pass, person } of await repo.listPassesWithPerson(event.id)) {
     passOf.set(pass.personId, pass);
+    // Ni una credencial dada de baja ni una inscripción a medio firmar: el aviso habla de credenciales que valen.
+    if (pass.revokedAt || (pass.status === "pending" && !isResumable(pass))) continue;
     // Otra persona de este evento puede tener el mismo nombre: se anotan todos sus correos.
     const name = nameKey(person.name);
     const holderEmailKey = emailKey(person.email);
