@@ -467,7 +467,7 @@ test("la huella del borrador cambia cuando alguien del equipo guarda (o cambia l
   assert.match(antes, /^[0-9a-f]{32}$/);
   await saveDraft(repo, await repo.getEventById(event.id), input, "es");
   assert.equal(await draftVersion(repo, await repo.getEventById(event.id)), antes, "guardar lo mismo no la cambia");
-  input.benefits[Object.keys(input.benefits)[0]].stock = 77;
+  input.benefits.snack.stock = 77;
   await saveDraft(repo, await repo.getEventById(event.id), input, "es");
   const despues = await draftVersion(repo, await repo.getEventById(event.id));
   assert.notEqual(despues, antes, "el formulario de antes ya no coincide");
