@@ -1,0 +1,92 @@
+// La página de un auspicio, por dentro: cómo se para la gente con tres personas o con mil, en qué estado está el auspicio y qué
+// hay que avisar antes de creerle. Sin red y sin dibujar nada.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+const { TALL, rowSizes, seatPeople } = await import("../src/components/sponsor/crowd-seats.ts");
+const { MOST_DRAWN, drawnCrowd, poolState, poolWarnings, whoCounted } = await import("../src/components/sponsor/pool-view.ts");
+
+const LUGAR = { width: 350, height: 296, most: 78 };
+const suma = (filas) => filas.reduce((total, n) => total + n, 0);
+
+test("cada fila de atrás tiene más lugares que la de adelante, y entre todas suman los que hay", () => {
+  for (let lugares = 1; lugares <= 300; lugares++) {
+    for (let filas = 1; filas <= 20; filas++) {
+      const sizes = rowSizes(lugares, filas);
+      if (sizes[0] < 1) continue;
+      assert.equal(suma(sizes), lugares, `${lugares} en ${filas} filas`);
+      assert.ok(sizes.every((n, i) => i === 0 || n > sizes[i - 1]), `dos filas iguales se tapan: ${sizes}`);
+    }
+  }
+});
+
+test("con una persona o con trescientas, la foto entra en su lugar y nadie queda afuera", () => {
+  for (let lugares = 1; lugares <= 300; lugares++) {
+    for (const gente of [0, 1, Math.floor(lugares / 2), lugares]) {
+      const { rows, height } = seatPeople(lugares, gente, LUGAR);
+      assert.deepEqual(rows.flat().map((lugar) => lugar.index), Array.from({ length: lugares }, (_, i) => i));
+      assert.ok(height <= LUGAR.height, `${gente} de ${lugares}: ${height}`);
+      for (const { x, size } of rows.flat()) assert.ok(x - size / 2 >= -0.01 && x + size / 2 <= LUGAR.width + 0.01, `${lugares}: alguien se sale por un costado`);
+    }
+  }
+});
+
+test("cuando entra alguien más, los que ya estaban no cambian de lugar ni de tamaño", () => {
+  for (const lugares of [3, 10, 49, 100, 300]) {
+    let antes = { gente: [], height: seatPeople(lugares, 0, LUGAR).height };
+    for (let gente = 0; gente <= lugares; gente++) {
+      const { rows, height } = seatPeople(lugares, gente, LUGAR);
+      assert.equal(height, antes.height, "la foto mide siempre lo mismo");
+      assert.deepEqual(rows.flat().slice(0, antes.gente.length), antes.gente, `${gente} de ${lugares}`);
+      antes = { gente: rows.flat().slice(0, gente), height };
+    }
+  }
+});
+
+test("los lugares que quedaron libres se ven: ninguna cabeza los tapa", () => {
+  for (const [lugares, gente] of [[49, 35], [100, 99], [100, 50], [10, 3]]) {
+    const { rows } = seatPeople(lugares, gente, LUGAR);
+    const [ultima] = rows.findLast(([primero]) => primero.index < gente);
+    const libres = rows.filter(([primero]) => primero.index >= gente);
+    const cabezas = ultima.y - ultima.size * TALL;
+    for (const [lugar] of libres) assert.ok(lugar.y <= cabezas + ultima.size * 0.25, `${gente} de ${lugares}: ${lugar.y} contra ${cabezas}`);
+  }
+});
+
+const ahora = Date.parse("2026-12-27T12:00:00Z");
+const pozo = (cambios = {}) => ({ closed: false, closesAt: "2026-12-28T12:00:00Z", people: 3, maxPeople: 10, circle: true, perPerson: 5, pending: 0, ...cambios });
+
+test("abierto, completo, por cerrar y cerrado", () => {
+  assert.equal(poolState(pozo(), ahora), "open");
+  assert.equal(poolState(pozo({ people: 10 }), ahora), "full");
+  assert.equal(poolState(pozo({ people: 10, closesAt: "2026-12-27T11:00:00Z" }), ahora), "due");
+  assert.equal(poolState(pozo({ closed: true }), ahora), "closed", "se puede cerrar antes de la fecha");
+});
+
+test("se avisa si no es de los que publicó Rumbo, si la moneda es otra y si el evento se corrió para después", () => {
+  const evento = { startsAt: "2026-12-27T09:00:00Z", endsAt: "2026-12-27T12:00:00Z" };
+  assert.deepEqual(poolWarnings(pozo(), { known: true, event: null }), []);
+  assert.deepEqual(poolWarnings(pozo(), { known: true, event: evento }), [], "la puerta cierra un día después del final");
+  assert.deepEqual(poolWarnings(pozo({ circle: false }), { known: false, event: null }), ["unknown", "otherMoney"]);
+  const corrido = { ...evento, endsAt: "2027-01-03T12:00:00Z" };
+  assert.deepEqual(poolWarnings(pozo(), { known: true, event: corrido }), ["moved"]);
+  assert.deepEqual(poolWarnings(pozo({ closed: true }), { known: true, event: corrido }), [], "cerrado ya no cuenta a nadie");
+  assert.deepEqual(poolWarnings(pozo(), { known: true, event: { startsAt: "2026-12-20T09:00:00Z", endsAt: null } }), [], "si se adelantó, cuentan igual");
+});
+
+test("quién leyó a la gente: en los que abre este servidor hay que creerle también a Rumbo", () => {
+  assert.equal(whoCounted("sponsor", null), "sponsor");
+  assert.equal(whoCounted("organizer", null), "organizer");
+  assert.equal(whoCounted("sponsor", { autoAuthorize: false }), "test");
+  assert.equal(whoCounted("sponsor", { autoAuthorize: true }), "sample");
+});
+
+test("una figura por persona hasta trescientas; con más, cada una vale por varias y no miente en las puntas", () => {
+  assert.deepEqual(drawnCrowd(pozo()), { places: 10, people: 3, paying: 0, each: 1 });
+  assert.deepEqual(drawnCrowd(pozo({ pending: 10 })), { places: 10, people: 3, paying: 2, each: 1 });
+  assert.deepEqual(drawnCrowd(pozo({ people: 0, pending: 0 })), { places: 10, people: 0, paying: 0, each: 1 });
+  assert.deepEqual(drawnCrowd(pozo({ people: MOST_DRAWN, maxPeople: MOST_DRAWN })).places, MOST_DRAWN);
+  const muchos = (people) => drawnCrowd(pozo({ people, maxPeople: 1000, perPerson: 0.1 }));
+  assert.deepEqual([muchos(0), muchos(1), muchos(999), muchos(1000)].map((c) => [c.people, c.places, c.each]), [[0, 250, 4], [1, 250, 4], [249, 250, 4], [250, 250, 4]]);
+  assert.ok(drawnCrowd(pozo({ people: 7, maxPeople: 4_294_967_295 })).places <= MOST_DRAWN, "un tope absurdo no cuelga la página");
+});

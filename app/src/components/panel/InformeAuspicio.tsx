@@ -56,7 +56,7 @@ export async function InformeAuspicio({ event, lang, t }: { event: EventRecord; 
       {/* En el evento de muestra se llega desde la guía, a ver lo que pagó el auspicio: va primero, con el camino de vuelta. */}
       {pozo?.sample && (
         <>
-          <Aviso>{t("pozo.deMuestra")}</Aviso>
+          <Aviso>{t("pozo.verdad.sample")}</Aviso>
           {auspicio}
           <div className="no-imprimir">
             <VolverACredencial eventId={event.id} />

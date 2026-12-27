@@ -1,0 +1,107 @@
+"use client";
+// La gente por la que paga un auspicio: cada persona, parada en su moneda. Las monedas sin nadie son la plata que todavía espera
+// a alguien; cuando el auspicio cierra se van, y quedan los lugares, punteados. No se parecen a quienes vinieron, a propósito: son
+// un conteo, y el elenco es siempre el mismo.
+import { useRef, type CSSProperties } from "react";
+import { Figure, PAPER } from "@/components/aura/person/Figure.tsx";
+import { lookOf } from "@/components/aura/person/look.ts";
+import "@/components/aura/person/person.css";
+import { seatPeople, type Seat } from "./crowd-seats.ts";
+import type { DrawnCrowd } from "./pool-view.ts";
+import "./crowd.css";
+
+/** El lugar de la foto, en píxeles de un celular de 390. En una pantalla más ancha crece entera. */
+const ROOM = { width: 350, height: 296, most: 78 };
+/** Las semillas del elenco (person/look.ts): elegidas para que haya de todo, y que dos seguidas no se parezcan. */
+const CAST = "Kanti Bruno Jorge Teo Walter Olga Kiara Víctor Quique Raúl Ivo Vilma Duna Abi Orlando Flor Zara Yola Dino Memo Uma Illari Emi Vera".split(" ");
+/** Lo que ocupa una persona de brazo a brazo en su papel: en la foto, eso mide un lugar. */
+const SHOULDERS = 158;
+/** La moneda, en anchos de un lugar. El canto es más alto en la fila de adelante: ahí va escrito cuánto vale. */
+const COIN = { rx: 0.47, ry: 0.17, edge: 0.12, frontEdge: 0.22 };
+/** En un lugar más chico que este, el monto escrito en el canto no se lee. */
+const READABLE = 44;
+
+interface PaidCrowdProps {
+  crowd: DrawnCrowd;
+  /** Lo que se paga por cada persona, ya escrito: "1", "0,50". */
+  amount: string;
+  /** Ya cerró: las monedas que nadie usó volvieron a quien las puso. */
+  isClosed: boolean;
+}
+
+export function PaidCrowd({ crowd: { places, people, paying }, amount, isClosed }: PaidCrowdProps) {
+  // Quienes ya estaban al abrir la página no caen: cae la que entra mientras se mira.
+  const alreadyIn = useRef(people);
+  const { rows, height } = seatPeople(places, people, ROOM);
+  const bottom = (COIN.ry + COIN.frontEdge) * rows[0]![0]!.size + 1;
+
+  const spot = (seat: Seat, isFront: boolean) => {
+    const isTaken = seat.index < people;
+    const hasCoin = isTaken || !isClosed;
+    return (
+      <g key={seat.index} className="crowd-seat" style={{ transform: `translate(${seat.x.toFixed(1)}px, ${seat.y.toFixed(1)}px)` }}>
+        {hasCoin && <Coin size={seat.size} amount={isFront ? amount : null} isPaying={isTaken && seat.index >= people - paying} />}
+        {!hasCoin && <ellipse className="crowd-empty" rx={seat.size * COIN.rx} ry={seat.size * COIN.ry} />}
+        {isTaken && <Standing seat={seat} isNew={seat.index >= alreadyIn.current} />}
+      </g>
+    );
+  };
+
+  return (
+    <svg className="crowd" viewBox={`0 ${-Math.ceil(height)} ${ROOM.width} ${Math.ceil(height + bottom)}`} aria-hidden="true">
+      <Cast />
+      {/* De atrás para adelante: cada fila tapa los pies de la que tiene detrás. */}
+      {rows
+        .map((row, at) => (
+          <g key={at} className="crowd-row" style={{ "--row": at } as CSSProperties}>
+            {row.map((seat) => spot(seat, at === 0))}
+          </g>
+        ))
+        .reverse()}
+    </svg>
+  );
+}
+
+/** El elenco, una sola vez: cada persona de la foto es una copia, y así cien pesan casi lo mismo que veinte. */
+const Cast = () => (
+  <defs>
+    {CAST.map((seed, i) => (
+      <symbol key={seed} id={`crowd-${i}`} viewBox={`0 ${-PAPER.above} ${PAPER.width} ${PAPER.height}`}>
+        <Figure look={lookOf(seed)} />
+      </symbol>
+    ))}
+  </defs>
+);
+
+function Standing({ seat: { index, size }, isNew }: { seat: Seat; isNew: boolean }) {
+  const scale = size / SHOULDERS;
+  return (
+    <use
+      href={`#crowd-${index % CAST.length}`}
+      className="crowd-person"
+      data-lands={isNew || undefined}
+      x={(-PAPER.width / 2) * scale}
+      y={size * COIN.ry * 0.35 - (PAPER.feet + PAPER.above) * scale}
+      width={PAPER.width * scale}
+      height={PAPER.height * scale}
+    />
+  );
+}
+
+/** `amount` va solo en la fila de adelante: en las otras el canto casi no se ve. */
+function Coin({ size, amount, isPaying }: { size: number; amount: string | null; isPaying: boolean }) {
+  const [rx, ry] = [size * COIN.rx, size * COIN.ry];
+  const edge = size * (amount === null ? COIN.edge : COIN.frontEdge);
+  return (
+    <g className="crowd-coin" data-paying={isPaying || undefined}>
+      <path className="crowd-edge" d={`M${-rx} 0V${edge}A${rx} ${ry} 0 0 0 ${rx} ${edge}V0Z`} />
+      <ellipse className="crowd-face" rx={rx} ry={ry} />
+      <ellipse className="crowd-rim" rx={rx * 0.8} ry={ry * 0.77} strokeWidth={Math.max(0.6, size * 0.022)} />
+      {amount !== null && size >= READABLE && (
+        <text className="crowd-amount" y={ry + edge * 0.6} fontSize={edge * 0.98}>
+          {amount}
+        </text>
+      )}
+    </g>
+  );
+}
