@@ -17,7 +17,7 @@ const AUTO_RETRIES = 2;
 const SEGUNDOS_POR_CREDENCIAL = 15;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-type Problema = null | "fallo" | "borrador" | "tope" | "sesion";
+type Problema = null | "fallo" | "borrador" | "tope" | "fecha" | "sesion";
 
 export function Publicando({ slug, eventName, initial, autoStart }: { slug: string; eventName: string; initial: PublishProgress; autoStart: boolean }) {
   const t = useT();
@@ -63,7 +63,7 @@ export function Publicando({ slug, eventName, initial, autoStart }: { slug: stri
         if (res?.status === 401) return setProblema("sesion");
         if (res?.status === 422) {
           const motivo = ((await res.json().catch(() => null)) as { error?: string } | null)?.error;
-          return setProblema(motivo === "too_many_contracts" ? "tope" : "borrador");
+          return setProblema(motivo === "too_many_contracts" ? "tope" : motivo === "gate_date" ? "fecha" : "borrador");
         }
         if (++fallos > AUTO_RETRIES) return setProblema("fallo");
         await sleep(2000 * fallos);
@@ -142,6 +142,7 @@ export function Publicando({ slug, eventName, initial, autoStart }: { slug: stri
           {problema === "fallo" && <Aviso tono="alerta">{t("kit.publicando.error")}</Aviso>}
           {problema === "borrador" && <Aviso tono="alerta">{t("kit.publicando.errorBorrador")}</Aviso>}
           {problema === "tope" && <Aviso tono="alerta">{t("kit.publicando.errorTope")}</Aviso>}
+          {problema === "fecha" && <Aviso tono="alerta">{t("kit.publicando.errorFecha")}</Aviso>}
           {problema === "sesion" && <Aviso tono="alerta">{t("kit.publicando.errorSesion")}</Aviso>}
         </div>
         <div className="pantalla-accion">

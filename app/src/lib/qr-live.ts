@@ -3,7 +3,22 @@
 // el celular arma solo un QR nuevo cada 20 segundos, sin red: firma la ventana de tiempo con la clave de la
 // credencial y la une al certificado. Una captura de pantalla vale lo que dura su ventana y la siguiente.
 import { ed25519Sign } from "./ed25519.ts";
-import { base64urlToBytes, joinLivePayload, windowMessage, windowOf } from "./qr-codec.ts";
+import type { DeviceKey } from "./presencia-lectura.ts";
+import { hereMessage } from "./presencia-mensajes.ts";
+import { base64urlToBytes, joinLivePayload, joinSignedPayload, windowMessage, windowOf } from "./qr-codec.ts";
+
+/** Lo que la credencial sabe de la puerta de su evento. Con el puesto y un certificado, el QR lo firma el celular. */
+export interface LiveGate {
+  /** El contrato de la puerta. */
+  contract: string;
+  networkPassphrase: string;
+  /** El contrato de la entrada de esta persona. */
+  pass: string;
+  /** La cuenta de esta persona. */
+  account: string;
+  /** El puesto que cuenta a la gente. Null si todavía no hay pozo: se muestra el QR de siempre. */
+  station: number | null;
+}
 
 /** Lo que recibe el celular de la persona para armar el QR de su credencial. */
 export interface LiveGrant {
@@ -12,6 +27,8 @@ export interface LiveGrant {
   seed: string;
   /** La clave pública de la credencial y la firma del evento sobre ella y sobre el pase (96 bytes) en base32. */
   certificate: string;
+  /** Solo si la entrada es de un evento con puerta. */
+  gate?: LiveGate;
 }
 
 /** El contenido del QR que corresponde a un instante (milisegundos desde 1970). */
@@ -19,6 +36,17 @@ export async function buildLivePayload(grant: LiveGrant, nowMs: number): Promise
   const window = windowOf(nowMs);
   const signature = await ed25519Sign(base64urlToBytes(grant.seed), windowMessage(grant.passId, window));
   return joinLivePayload(grant.passId, window, grant.certificate, signature);
+}
+
+/**
+ * El QR firmado por el celular, para ese puesto. `certificate` lo entrega el servidor una vez por celular (llave y
+ * firma del evento, en base32).
+ */
+export async function buildSignedPayload(passId: string, gate: LiveGate, station: number, device: DeviceKey, certificate: string, nowMs: number): Promise<string> {
+  const window = windowOf(nowMs);
+  const { account } = gate;
+  const signature = await device.sign(hereMessage({ networkPassphrase: gate.networkPassphrase, gate: gate.contract }, account, station, window));
+  return joinSignedPayload(passId, { station, account, window, signature }, certificate);
 }
 
 /** Una diferencia de reloj menor que esto no se corrige: la tolera la ventana, y medirla con red tiene su propio error. */

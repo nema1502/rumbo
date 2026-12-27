@@ -39,12 +39,24 @@ import {
   type SyncResponse,
   type Verdict,
 } from "@/lib/escaner-api.ts";
-import { anotarEntrada, consultaDeCanje } from "@/lib/escaner-anotar.ts";
+import {
+  anotarEntrada,
+  claimsAnotherPass,
+  consultaDeCanje,
+  needsNewerGate,
+  scannerKeyField,
+  scannerKeyFor,
+  sponsorNote,
+  waitingLetters,
+  withProof,
+  type SponsorNote,
+} from "@/lib/escaner-anotar.ts";
 import { canjeSinEntrada } from "@/lib/escaner-canje-pendiente.ts";
 import { readRefreshGate } from "@/lib/escaner-refresco.ts";
 import { falloDeRedAlSincronizar } from "@/lib/escaner-timeout.ts";
 import { crearFiltroDeRelecturas } from "@/lib/escaner-relectura.ts";
 import { avisoDeSincronizacion, estadoDeSincronizacion, fueSacado, type SesionInvalida } from "@/lib/escaner-sync-estado.ts";
+import type { DeviceKey } from "@/lib/presencia-lectura.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
 import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, RequestTimeout, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 import { clockOffset } from "@/lib/qr-live.ts";
@@ -66,6 +78,8 @@ const SYNC_EVERY_MS = 5000;
 const REFRESH_EVERY_MS = 60000;
 /** En un stand se mira más seguido, para enterarse enseguida de quién aceptó compartir su contacto. */
 const STAND_REFRESH_EVERY_MS = 10000;
+/** Y un celular que espera autorización, para que la línea que lo dice se vaya apenas lo autorizan. */
+const WAITING_REFRESH_EVERY_MS = 10000;
 /** Cuánto espera abrir un puesto a que baje la librería de respaldo de firmas antes de seguir sin ella. */
 const RESPALDO_ESPERA_MS = 5000;
 
@@ -159,6 +173,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const [sesion, setSesion] = useState<ScanSession | null>(null);
   const [conteo, setConteo] = useState<QueueCounts>(EMPTY_COUNTS);
   const [veredicto, setVeredicto] = useState<Verdict | null>(null);
+  /** Lo que se dice debajo del verde, si el evento tiene un auspicio que paga por persona. */
+  const [auspicio, setAuspicio] = useState<SponsorNote | null>(null);
   const [online, setOnline] = useState(true);
   const [simularOffline, setSimularOffline] = useState(false);
   const [fallaRed, setFallaRed] = useState(false);
@@ -183,6 +199,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const colaRef = useRef<ColaLocal | null>(null);
   const sesionRef = useRef<ScanSession | null>(null);
   const claveRef = useRef<Uint8Array | null>(null);
+  /** La llave de este celular. Solo en la puerta de un evento de dos firmas, y si el navegador la puede guardar. */
+  const llaveRef = useRef<DeviceKey | null>(null);
   const enLineaRef = useRef(true);
   const sincronizandoRef = useRef(false);
   /** Cuántos registros van por pedido: lo dice el servidor en cada respuesta. */
@@ -224,6 +242,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       // descarga puede tardar: se espera hasta RESPALDO_ESPERA_MS y el puesto abre igual, mientras sigue bajando.
       await prepararRespaldoEd25519(RESPALDO_ESPERA_MS);
       registrarServiceWorker();
+      llaveRef.current = await scannerKeyFor(nueva.snapshot);
       claveRef.current = clave;
       sesionRef.current = nueva;
       setSesion(nueva);
@@ -240,6 +259,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const soltarPuesto = useCallback(async (aviso: typeof avisoCierre = null) => {
     sesionRef.current = null;
     claveRef.current = null;
+    llaveRef.current = null;
     relecturasRef.current = null;
     canjePendienteRef.current = null;
     detenidoRef.current = false;
@@ -284,9 +304,11 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     // el puesto, trae una ficha de sesión nueva (vale otras treinta y seis horas); si no, queda la de antes.
     const { session, ...foto } = snapshot;
     const clockOffsetMs = await medirDesfase(snapshot.generatedAt);
+    const llave = llaveRef.current ?? (await scannerKeyFor(foto));
     // Mientras se medía, el puesto se pudo cerrar o cambiar: esa foto ya no es de nadie.
     const s = sesionRef.current;
     if (!s || s.snapshot.event.id !== foto.event.id || s.snapshot.station.id !== foto.station.id) return;
+    llaveRef.current = llave;
     const nueva: ScanSession = { ...s, snapshot: foto, token: session?.token ?? s.token, savedAt: new Date().toISOString(), clockOffsetMs };
     sesionRef.current = nueva;
     setSesion(nueva);
@@ -321,7 +343,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       };
       const grupos = await listos();
       const esStand = s.snapshot.station.kind === "stand";
-      const cadaCuanto = esStand ? STAND_REFRESH_EVERY_MS : REFRESH_EVERY_MS;
+      const cadaCuanto = esStand ? STAND_REFRESH_EVERY_MS : waitingLetters(s.snapshot.gate, llaveRef.current) ? WAITING_REFRESH_EVERY_MS : REFRESH_EVERY_MS;
       const necesitaRefresh = forzarRefresh || Date.now() - ultimoRefreshRef.current > cadaCuanto;
       if (grupos.length === 0 && !necesitaRefresh) return;
       sincronizandoRef.current = true;
@@ -340,7 +362,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           {
             ...(grupo.token ? { token: grupo.token } : { code: grupo.code }),
             snapshot: conFoto,
-            items: lote.map(({ clientId, action, passId, benefitId, scannedAt, scannerId, qr, via }) => ({ clientId, action, passId, benefitId, scannedAt, scannerId, ...(qr ? { qr } : {}), ...(via ? { via } : {}) })),
+            ...scannerKeyField(grupo.code === sesionActual.code ? llaveRef.current : null),
+            items: lote.map(({ clientId, action, passId, benefitId, scannedAt, scannerId, qr, via, proof }) => ({ clientId, action, passId, benefitId, scannedAt, scannerId, ...(qr ? { qr } : {}), ...(via ? { via } : {}), ...(proof ? { proof } : {}) })),
           },
           SYNC_TIMEOUT_MS,
         );
@@ -583,6 +606,30 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   );
 
   /**
+   * La foto fresca que pide una lectura. "sacado": quien organiza sacó a este celular. Null: no llegó, o hubo otra hace un
+   * momento, y se decide con la que hay. Con poco tiempo de espera y con el freno: una fila de lecturas seguidas no
+   * dispara un pedido por QR.
+   */
+  const pedirFoto = useCallback(
+    async (s: ScanSession): Promise<ScanSnapshot | "sacado" | null> => {
+      try {
+        const { event, station } = s.snapshot;
+        const fresca = await frenoRefrescoRef.current.run(`${event.id}:${station.id}`, () =>
+          postJson<ScanSnapshot>("/api/scan/open", { token: s.token, scannerId: s.scannerId, ...scannerKeyField(llaveRef.current) }, READ_REFRESH_TIMEOUT_MS),
+        );
+        if (fresca && fueSacado(fresca.status, fresca.data)) return "sacado";
+        if (fresca?.status !== 200 || !fresca.data) return null;
+        await actualizarSnapshot(fresca.data);
+        ultimoRefreshRef.current = Date.now();
+        return fresca.data;
+      } catch {
+        return null;
+      }
+    },
+    [actualizarSnapshot],
+  );
+
+  /**
    * Una lectura, de la cámara o escrita: se verifica, se decide y, si corresponde, se encola.
    * La cámara ve la misma credencial muchos cuadros seguidos: esas repeticiones se ignoran un rato.
    */
@@ -608,10 +655,20 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         }
         // La hora del servidor, si este celular tiene la suya desfasada: el QR que rota vale por su ventana de tiempo.
         const at = Date.now() + (s.clockOffsetMs ?? 0);
-        const verification = await verifyQrPayloadInBrowser(limpio, key, at);
+        let snapshot = s.snapshot;
+        let verification = await verifyQrPayloadInBrowser(limpio, key, at, snapshot.gate);
+        // El QR que firma el celular se comprueba con lo que la foto dice de la puerta: antes de decir que no, se mira si
+        // hay una foto más nueva.
+        if (needsNewerGate(verification, limpio) && enLineaRef.current) {
+          const fresca = await pedirFoto(s);
+          if (fresca === "sacado") return await cortarPorSacado();
+          if (fresca) {
+            snapshot = fresca;
+            verification = await verifyQrPayloadInBrowser(limpio, key, at, snapshot.gate);
+          }
+        }
         // El mismo pase recién visto en verde o amarillo, aunque el QR haya rotado: la cámara lo ignora en silencio.
         if (verification.ok && relecturas.ignorar(verification.passId, desdeCamara, performance.now())) return;
-        let snapshot = s.snapshot;
         // El pase de quien es el QR; también el de uno vencido, para decir de quién es.
         const deQuien = verification.ok || verification.reason === "expired" ? verification.passId : null;
         let pass = deQuien ? snapshot.passes.find((p) => p.id === deQuien) : undefined;
@@ -621,28 +678,21 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         const previo = verification.ok ? (await c.usage(snapshot.event.id)).get(verification.passId) : undefined;
         const faltaAlgo = !pass || (snapshot.station.kind === "benefit" && (!pass.benefits.includes(snapshot.station.id) || !(pass.checkedInAt ?? previo?.checkedInAt)));
         if (verification.ok && faltaAlgo && snapshot.station.kind !== "stand" && enLineaRef.current) {
-          // Un pase que no estaba al abrir el puesto: con red, se pide la foto fresca una vez, con poco
-          // tiempo de espera. Si no llega, se decide con lo que hay (en la puerta alcanza la firma). Con el freno,
-          // una fila de lecturas seguidas no dispara un pedido por QR: la que no lo pide decide con la foto de hace un momento.
-          try {
-            const fresca = await frenoRefrescoRef.current.run(`${snapshot.event.id}:${snapshot.station.id}`, () =>
-              postJson<ScanSnapshot>("/api/scan/open", { token: s.token, scannerId: s.scannerId }, READ_REFRESH_TIMEOUT_MS),
-            );
-            if (fresca && fueSacado(fresca.status, fresca.data)) return await cortarPorSacado();
-            if (fresca?.status === 200 && fresca.data) {
-              const data = fresca.data;
-              await actualizarSnapshot(data);
-              ultimoRefreshRef.current = Date.now();
-              snapshot = data;
-              pass = data.passes.find((p) => p.id === verification.passId);
-            }
-          } catch {
-            /* sin red, o no contestó a tiempo: se decide con lo que hay */
+          // Un pase que no estaba al abrir el puesto: con red, se pide la foto fresca una vez. Si no llega, se decide
+          // con lo que hay (en la puerta alcanza la firma).
+          const fresca = await pedirFoto(s);
+          if (fresca === "sacado") return await cortarPorSacado();
+          if (fresca) {
+            snapshot = fresca;
+            const { passId } = verification;
+            pass = fresca.passes.find((p) => p.id === passId);
           }
         }
         // Si se cerró o cambió el puesto durante la lectura, no se registra en otra sesión.
         if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
         const station = snapshot.station;
+        // Con el QR que firma el celular, falta que el pase sea de esa cuenta: el número va sin firmar.
+        if (verification.ok && verification.signed && claimsAnotherPass(verification, snapshot, await c.list(snapshot.event.id))) verification = { ok: false, reason: "bad_signature" };
         const local = verification.ok ? (await c.usage(snapshot.event.id)).get(verification.passId) : undefined;
         let resultado = decideVerdict(verification, station, pass, local);
         const pendiente = canjeSinEntrada(verification, snapshot, local);
@@ -660,8 +710,11 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
               ? { kind: "no", reason: "sold_out", passId: resultado.passId, name: resultado.name, credential: resultado.credential, team: resultado.team, diet: null }
               : { ...resultado, left: quedan - 1 };
         }
+        let nota: SponsorNote | null = null;
         if (resultado.kind === "ok") {
-          const entrada = armarLectura({ ...s, snapshot }, resultado, limpio, at);
+          const signed = verification.ok ? verification.signed : undefined;
+          const entrada = await withProof(armarLectura({ ...s, snapshot }, resultado, limpio, at), snapshot.gate, signed, llaveRef.current);
+          nota = sponsorNote(snapshot.gate, signed, entrada);
           // Con señal, un canje en verde se pregunta al servidor antes de mostrarlo, con el registro ya armado. Si no
           // contesta a tiempo (o no decide), sigue como sin red: verde, a la cola, y el sync decide después.
           const servidor = resultado.action === "redeem" && enLineaRef.current && !detenidoRef.current ? await consultaCanjeRef.current.preguntar(entrada, postJson) : { kind: "seguir" as const };
@@ -683,12 +736,13 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           relecturas.registrar(resultado.passId, resultado.kind, desdeCamara, performance.now());
         }
         vibrar(resultado.kind);
+        setAuspicio(nota);
         setVeredicto(resultado);
       } finally {
         procesandoRef.current = false;
       }
     },
-    [actualizarSnapshot, cortarPorSacado, guardarLectura],
+    [cortarPorSacado, guardarLectura, pedirFoto],
   );
 
   const entregarIgual = useCallback(async () => {
@@ -780,6 +834,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       await refrescarLocal();
       setTimeout(() => void sincronizar(), 250);
       vibrar("ok");
+      setAuspicio(sponsorNote(snapshot.gate, undefined, entrada));
       setVeredicto({ kind: "ok", action: "checkin", passId: match.passId, name, via: "manual", ...who });
     },
     [avisarEntrada, refrescarLocal, sincronizar],
@@ -851,6 +906,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const puesto = snapshot.station;
   const sinCamara = camara !== "ok";
   const escribiendo = modoTexto || sinCamara;
+  const letras = waitingLetters(snapshot.gate, llaveRef.current);
   const sobreTope = puesto.kind === "benefit" && (topePasado || (snapshot.stock?.over ?? 0) > 0);
 
   return (
@@ -870,6 +926,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           {conteo.rejected > 0 && <Chip estado="alerta">{t(conteo.rejected === 1 ? "escaner.rechazado1" : "escaner.rechazados", { n: conteo.rejected })}</Chip>}
           {sincronizando && <span className="chico apagado">{t("escaner.sincronizando")}</span>}
         </div>
+        {letras && <p className="chico">{t("escaner.esperaAutorizacion", { letras })}</p>}
       </header>
 
       <div className={`pantalla-cuerpo esc-cuerpo${puesto.kind === "stand" ? " esc-cuerpo-stand" : ""}`}>
@@ -956,7 +1013,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         </div>
       </div>
 
-      {veredicto && <Veredicto veredicto={veredicto} puesto={puesto} timezone={snapshot.event.timezone} onCerrar={cerrarVeredicto} onEntregar={canjePendienteRef.current ? entregarIgual : undefined} />}
+      {veredicto && <Veredicto veredicto={veredicto} puesto={puesto} timezone={snapshot.event.timezone} auspicio={auspicio} onCerrar={cerrarVeredicto} onEntregar={canjePendienteRef.current ? entregarIgual : undefined} />}
     </section>
   );
 }

@@ -89,7 +89,8 @@ for (const [i, who] of PEOPLE.entries()) {
 console.log(`${PEOPLE.length} personas de prueba en "${event.name}" (${created} pases nuevos).`);
 
 if (args.includes("--cadena")) {
-  const { rumboPass, isContractError } = await import("../src/server/stellar.ts");
+  const { isContractError } = await import("../src/server/stellar.ts");
+  const { networkChain } = await import("../src/server/escaner.ts");
   const ana = await repo.getPersonByEmail("ana@example.com");
   const pass = ana ? await repo.findPass(event.id, ana.id) : null;
   if (!pass?.account) {
@@ -107,8 +108,8 @@ if (args.includes("--cadena")) {
       }
     };
     console.log(`En la cadena, sin tocar el espejo (${ana.name}, pase ${pass.id}):`);
-    await tolerate("entrada por la puerta", () => rumboPass.checkIn(contract, pass.account));
-    await tolerate("canje del beneficio 0", () => rumboPass.redeem(contract, pass.account, 0));
+    await tolerate("entrada por la puerta", () => networkChain.checkIn(contract, pass.account, {}));
+    await tolerate("canje del beneficio 0", () => networkChain.redeem(contract, pass.account, 0, {}));
     console.log('Ahora "Verificar el registro del evento" en el panel tiene que traer esa entrada y ese canje.');
   }
 }

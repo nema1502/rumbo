@@ -16,6 +16,8 @@ import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import type { ChainSyncSummary, PanelAction, PanelBenefitRow, PanelDuplicate, PanelPass, PanelRaffle, PanelState, PanelTicketTypeRow } from "@/server/panel.ts";
 import type { EventTeam } from "@/server/coorganizar.ts";
 import type { PanelVia } from "@/server/panel-sesion.ts";
+import type { SponsorshipState } from "@/server/presencia/pozo-evento.ts";
+import { AuspicioPanel } from "./AuspicioPanel.tsx";
 import { BotonCopiar } from "./BotonCopiar.tsx";
 import { CerrarSesion } from "./CerrarSesion.tsx";
 import { CompartirPanel } from "./CompartirPanel.tsx";
@@ -58,6 +60,7 @@ export function PanelCliente({
   via = "key",
   pollarKey = null,
   equipo = null,
+  auspicio = null,
 }: {
   slug: string;
   initial: PanelState;
@@ -71,6 +74,8 @@ export function PanelCliente({
   pollarKey?: string | null;
   /** Para la dueña del evento: su equipo, con lo que hace falta para sumar y sacar personas. Para el resto, null. */
   equipo?: EventTeam | null;
+  /** El auspicio que paga por persona, si el evento nació con esa opción. */
+  auspicio?: SponsorshipState | null;
 }) {
   const t = useT();
   const lang = useLang();
@@ -338,6 +343,8 @@ export function PanelCliente({
       )}
 
       {(state.teams?.length ?? 0) > 0 && <EquiposPanel state={state} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
+
+      {auspicio && <AuspicioPanel slug={slug} initial={auspicio} timezone={event.timezone} capacity={counters.capacity} entered={counters.checkedIn} onVencida={() => setConexion("vencida")} />}
 
       <VotacionPanel slug={slug} equipos={(state.teams ?? []).map((e) => e.name)} onVencida={() => setConexion("vencida")} />
 

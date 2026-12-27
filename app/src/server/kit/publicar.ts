@@ -19,6 +19,9 @@ import { Address, Operation, TransactionBuilder, BASE_FEE, nativeToScVal } from 
 import { isPublicKind } from "../../lib/credential-kinds.ts";
 import { BUSY, tryExclusive } from "../compartido.ts";
 import { allowEventContractInPollar, type AllowOutcome } from "../pollar-politica.ts";
+import { presenceChain } from "../presencia/contrato.ts";
+import { GateDateInvalid, ensureEventGate } from "../presencia/pozo-evento.ts";
+import { addGatePass, getEventGate } from "../presencia/tablas.ts";
 import { MAX_DISCARDED, countEventContracts, noteEventContract } from "./contratos-del-evento.ts";
 import type { EventRecord, PollarNotice, Repo, TicketType } from "../repo.ts";
 import { getSolanaPass, solanaEnabled } from "../solana/index.ts";
@@ -33,6 +36,8 @@ export interface ContractSpec {
   benefits: number;
   /** La cuenta de quien organiza, a donde van los pagos. Null: la del despliegue de muestra. */
   organizerAccount: string | null;
+  /** La puerta de dos firmas del evento, si tiene (src/server/presencia). Sin ella, la puerta es la cuenta del servidor. */
+  gate?: string;
 }
 
 export interface ContractProvisioner {
@@ -45,7 +50,7 @@ export interface ContractProvisioner {
   allow?(contractId: string, label: string): Promise<AllowOutcome>;
 }
 
-export type PublishFailure = "no_attendee" | "no_free_attendee" | "no_capacity" | "too_many_contracts" | "deploy_failed" | "busy";
+export type PublishFailure = "no_attendee" | "no_free_attendee" | "no_capacity" | "too_many_contracts" | "gate_date" | "deploy_failed" | "busy";
 
 export type PublishResult =
   | { ok: true; deployed: number }
@@ -116,9 +121,18 @@ export const isPublishPending = (p: PublishProgress): boolean => !p.published ||
 // 64 es el máximo que acepta el contrato (MAX_BENEFITS en contracts/rumbo-pass/src/lib.rs): así queda lugar para sumar canjes después de publicar.
 export const CONTRACT_BENEFIT_SLOTS = 64;
 
-/** Crea el contrato de un tipo, lo guarda si sigue sin uno y le avisa a Pollar. Devuelve el contrato que quedó. */
+/**
+ * Crea el contrato de un tipo, lo guarda si sigue sin uno y le avisa a Pollar. Devuelve el contrato que quedó. En un evento
+ * con la puerta de dos firmas, el de quienes asisten nace con esa puerta y se suma a ella antes de que lo use nadie: si
+ * sumarlo falla es como si no se hubiera creado, y el próximo intento hace otro.
+ */
 async function deployFor(repo: Repo, event: EventRecord, type: TicketType, provisioner: ContractProvisioner): Promise<{ contractId: string; created: boolean }> {
-  const contractId = await provisioner.deploy({ price: type.priceUsdc, capacity: event.capacity ?? 0, benefits: CONTRACT_BENEFIT_SLOTS, organizerAccount: event.organizerAccount });
+  const gate = isPublicKind(type.credentialKind) ? await ensureEventGate(event) : null;
+  const contractId = await provisioner.deploy({ price: type.priceUsdc, capacity: event.capacity ?? 0, benefits: CONTRACT_BENEFIT_SLOTS, organizerAccount: event.organizerAccount, ...(gate ? { gate } : {}) });
+  if (gate) {
+    await presenceChain().gate.addPass(gate, contractId);
+    await addGatePass(event.id, contractId);
+  }
   await noteEventContract(event.id, type.id, contractId);
   // Solo si la entrada sigue sin contrato: el que ya tiene (con inscriptos, quizás) no se pisa nunca.
   if (await repo.setTicketTypeContractIfEmpty(type.id, contractId)) {
@@ -181,6 +195,18 @@ async function stepLocked(repo: Repo, eventId: string, provisioner: ContractProv
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > 1000) return { ok: false, reason: "no_capacity", detail: null };
   }
 
+  // La puerta de dos firmas, si se eligió, en un paso aparte: es otro contrato, y un paso tiene un minuto.
+  const gate = await getEventGate(event.id);
+  if (gate && !gate.contractId) {
+    try {
+      await ensureEventGate(event);
+    } catch (error) {
+      if (error instanceof GateDateInvalid) return { ok: false, reason: "gate_date", detail: null };
+      return { ok: false, reason: "deploy_failed", detail: error instanceof Error ? error.message : String(error) };
+    }
+    return { ok: true, deployed: 0, ...progressOf(event, types) };
+  }
+
   let deployed = 0;
   const ready = (t: TicketType) => hasContract(event as EventRecord, t);
   const next = deployOrder(types).find((t) => !ready(t));
@@ -224,7 +250,7 @@ export async function publishStep(repo: Repo, event: EventRecord, provisioner: C
 export async function publishEvent(repo: Repo, event: EventRecord, provisioner: ContractProvisioner = currentProvisioner()): Promise<PublishResult> {
   const outcome = await tryExclusive(publishTurn(event.id), async (): Promise<PublishResult> => {
     let deployed = 0;
-    // Cada paso crea un contrato o termina: nunca más vueltas que tipos (y una para publicar).
+    // Cada paso crea un contrato o termina: nunca más vueltas que tipos (y una para publicar, o para la puerta).
     for (let round = 0; ; round++) {
       const step = await stepLocked(repo, event.id, provisioner);
       if (!step.ok) return step;
@@ -329,7 +355,7 @@ export const networkProvisioner: ContractProvisioner = {
       throw new Error("Falta el despliegue de muestra (contracts/rumbo-pass/deploy/testnet.json) para crear el contrato del evento.");
     }
     const feeBps = Object.values(info.events)[0]?.feeBps ?? DEFAULT_FEE_BPS;
-    const args = constructorArgs(spec, { organizer, treasury, gate, asset: getTestAsset().contract }, feeBps);
+    const args = constructorArgs(spec, { organizer, treasury, gate: spec.gate ?? gate, asset: getTestAsset().contract }, feeBps);
     // Lo que viene después de publicar es gente inscribiéndose.
     prepareChannels();
     return withSponsorLock(async () => {

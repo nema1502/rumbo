@@ -84,8 +84,24 @@ export async function ed25519Verify(publicKey: Uint8Array, message: Uint8Array, 
   }
 }
 
-/** Firma un mensaje con la semilla de una llave privada. */
-export async function ed25519Sign(seed: Uint8Array, message: Uint8Array): Promise<Uint8Array> {
+/** Una llave privada: la semilla, o una del navegador que firma y no se puede leer. */
+export type PrivateKey = Uint8Array | CryptoKey;
+
+/** Un par de llaves nuevo. La privada es de las que no se pueden leer, si el navegador sabe y `readable` no pide la semilla. */
+export async function ed25519NewKey({ readable = false } = {}): Promise<{ publicKey: Uint8Array; privateKey: PrivateKey }> {
+  if (!readable && (await conWebCrypto())) {
+    const { subtle } = globalThis.crypto;
+    const pair = (await subtle.generateKey({ name: "Ed25519" }, false, ["sign", "verify"])) as CryptoKeyPair;
+    return { publicKey: new Uint8Array(await subtle.exportKey("raw", pair.publicKey)), privateKey: pair.privateKey };
+  }
+  const seed = globalThis.crypto.getRandomValues(new Uint8Array(32));
+  return { publicKey: await (await respaldo()).getPublicKeyAsync(seed), privateKey: seed };
+}
+
+/** Firma un mensaje con una llave privada. */
+export async function ed25519Sign(privateKey: PrivateKey, message: Uint8Array): Promise<Uint8Array> {
+  if (!(privateKey instanceof Uint8Array)) return new Uint8Array(await globalThis.crypto.subtle.sign({ name: "Ed25519" }, privateKey, own(message)));
+  const seed = privateKey;
   if (await conWebCrypto()) {
     const pkcs8 = new Uint8Array(PKCS8_PREFIX.length + seed.length);
     pkcs8.set(PKCS8_PREFIX);
