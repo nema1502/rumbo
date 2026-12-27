@@ -14,6 +14,9 @@ type Fetch = typeof fetch;
 const ANONYMOUS: RequestInit = { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" };
 const TRIES = 4;
 const RESENDS = 4;
+/** La entrada recién leída en la puerta tarda unos segundos en llegar a la red: anotarse la espera. */
+const ENTRY_TRIES = 6;
+const ENTRY_WAIT_MS = 2_500;
 
 const ballotUrl = (id: string) => `/api/votacion/${encodeURIComponent(id)}`;
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -47,8 +50,17 @@ interface EnrollRequest {
   signedAuthEntry?: string;
 }
 
-/** Anota a la persona de esta credencial. De los secretos solo viaja el compromiso. */
-export async function enroll({ passId, accessKey, ballotId, secrets, signedAuthEntry }: EnrollRequest, fetchImpl: Fetch = fetch): Promise<EnrollResult> {
+/** Anota a la persona de esta credencial. Quien toca el botón apenas entra no ve un error: se espera a que su entrada llegue. */
+export async function enroll(request: EnrollRequest, fetchImpl: Fetch = fetch, wait: (ms: number) => Promise<void> = pause): Promise<EnrollResult> {
+  for (let i = 1; ; i++) {
+    const result = await enrollOnce(request, fetchImpl);
+    if (result.ok || result.problem !== "pending" || i >= ENTRY_TRIES) return result;
+    await wait(ENTRY_WAIT_MS);
+  }
+}
+
+/** Un pedido de anotarse. De los secretos solo viaja el compromiso. */
+async function enrollOnce({ passId, accessKey, ballotId, secrets, signedAuthEntry }: EnrollRequest, fetchImpl: Fetch): Promise<EnrollResult> {
   const failed = (problem: EnrollProblem): EnrollResult => ({ ok: false, problem });
   try {
     const response = await fetchImpl(`/api/pase/${encodeURIComponent(passId)}/votacion?k=${encodeURIComponent(accessKey)}`, {

@@ -56,12 +56,19 @@ test("al anotarse viaja el compromiso y nunca los secretos", async () => {
 });
 
 test("cada motivo para no anotarse llega con su nombre", async () => {
-  const con = (body, status = 409) => enroll({ passId: "P", accessKey: "k", ballotId: "v1", secrets: SECRETOS }, async () => responder(body, status));
+  const con = (body, status = 409) => enroll({ passId: "P", accessKey: "k", ballotId: "v1", secrets: SECRETOS }, async () => responder(body, status), async () => undefined);
   assert.equal((await con({ error: "not_checked_in", pending: false })).problem, "not_checked_in");
   assert.equal((await con({ error: "not_checked_in", pending: true })).problem, "pending");
   assert.equal((await con({ error: "already_enrolled" })).problem, "other_device");
   assert.deepEqual(await con({ error: "sign_required", authEntry: "AAAA", validUntilLedger: 9 }), { ok: false, problem: "sign_required", authEntry: "AAAA", validUntilLedger: 9 });
   assert.equal((await con({ error: "otra cosa" }, 500)).problem, "general");
+});
+
+test("quien se anota apenas entra espera a que su entrada llegue, y no ve un error", async () => {
+  const cola = [responder({ error: "not_checked_in", pending: true }, 409), responder({ error: "not_checked_in", pending: true }, 409), responder({ index: 0 })];
+  const esperas = [];
+  assert.deepEqual(await enroll({ passId: "P", accessKey: "k", ballotId: "v1", secrets: SECRETOS }, async () => cola.shift(), async (ms) => void esperas.push(ms)), { ok: true });
+  assert.equal(esperas.length, 2);
 });
 
 /** Una red de mentira: contesta la votación, la lista y los votos con lo que se le pase. */

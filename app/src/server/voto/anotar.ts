@@ -46,7 +46,12 @@ export async function enrollInBallot(repo: Repo, pass: Pass, input: EnrollInput)
   if (commitment === null || commitment === "0") return failed("invalid");
   if (ballot.status === "closed") return failed("closed");
   // El contrato vuelve a comprobar que entró; esto evita preguntarle a la red por quien todavía no pasó la puerta.
-  if (pass.status !== "checked_in" || pass.revokedAt || !pass.account) return { ok: false, error: "not_checked_in", pending: false };
+  if (pass.status !== "checked_in" || pass.revokedAt || !pass.account) {
+    // La puerta la leyó recién y esa entrada está viajando a la red: la credencial ya dice que entró, así que no se la
+    // manda de vuelta a la puerta.
+    const onTheWay = !pass.revokedAt && pass.account !== null && (await repo.listCheckInsForPass(pass.id)).length > 0;
+    return { ok: false, error: "not_checked_in", pending: onTheWay };
+  }
   const type = await repo.getTicketType(pass.ticketTypeId);
   const passContract = type?.contractId ?? (await repo.getEventById(pass.eventId))?.contractId;
   if (!passContract) return failed("not_found");

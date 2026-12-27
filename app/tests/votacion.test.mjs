@@ -221,7 +221,9 @@ test("se anota quien entró, una sola vez, y nadie más", async () => {
 
   const beto = await persona(e, { entro: false });
   assert.deepEqual(await beto.anotarse({ ballotId: e.id, commitment: "7" }), { status: 409, cuerpo: { error: "not_checked_in", pending: false } });
-  // El escáner la marcó y esa entrada todavía no llegó a la red.
+  // La puerta la leyó recién: su entrada está en camino, y todavía no figura en su credencial ni en la red.
+  await repo.recordCheckIn({ clientId: `puerta-${beto.pass.id}`, eventId: e.event.id, passId: beto.pass.id, scannerId: "puerta" });
+  assert.deepEqual(await beto.anotarse({ ballotId: e.id, commitment: "7" }), { status: 409, cuerpo: { error: "not_checked_in", pending: true } });
   await repo.updatePass(beto.pass.id, { status: "checked_in" });
   assert.deepEqual(await beto.anotarse({ ballotId: e.id, commitment: "7" }), { status: 409, cuerpo: { error: "not_checked_in", pending: true } });
 
