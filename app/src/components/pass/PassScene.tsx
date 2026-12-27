@@ -25,38 +25,45 @@ import type { LiveGrant } from "@/lib/qr-live.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import { defaultLook } from "@/world/templates.ts";
 import { doorLight, glowOf, guideLights, justEntered, pathLights, stepToDo } from "./day.ts";
-import { PassAction } from "./PassAction.tsx";
 import { FlipButton } from "./FlipButton.tsx";
+import { PassAction } from "./PassAction.tsx";
+import { PassFinale } from "./PassFinale.tsx";
 import { PassPlate } from "./PassPlate.tsx";
 import "./pass.css";
 import "./pass-wide.css";
 import { SponsorCoin } from "./SponsorCoin.tsx";
 import { StepsList } from "./StepsList.tsx";
 import { useArrival } from "./useArrival.ts";
+import { useFinale } from "./useFinale.ts";
 import { useLights } from "./useLights.ts";
 import { useCloseFollow, useLentPass, useSampleTour } from "./useSampleTour.ts";
 
 /** Si no se pudo leer la isla del evento, la credencial sale igual, con una isla sin nada más que su puerta. */
 const NO_PATH: PassPathData = { look: defaultLook(null), places: [], booths: null, team: null, vote: null, isOver: false };
-
 /** El lugar que tiene el nombre en una pantalla ancha, al lado de la brújula (pass-wide.css). */
 const WIDE_ROOM = { width: 570, height: 270, most: 136 };
 
+export interface PassEvent {
+  id: string;
+  name: string;
+  /** La zona horaria: la hora en que entró se dice como en el evento. */
+  timezone: string;
+}
+
 interface PassSceneProps {
   view: DatosCredencial;
-  /** El nombre del evento. */
-  event: string;
+  event: PassEvent;
   grant: LiveGrant;
   /** La clave del enlace. La copia guardada en el celular no la tiene. */
   accessKey?: string;
-  eventId?: string;
   /** Este navegador la dejó de noche, aunque la puerta ya la haya leído: amanece al abrirla. */
   opensAtNight?: boolean;
 }
 
-export function PassScene({ view, event, grant, accessKey = "", eventId = "", opensAtNight = false }: PassSceneProps) {
+export function PassScene({ view, event, grant, accessKey = "", opensAtNight = false }: PassSceneProps) {
   const t = useT();
   const { name } = view.person;
+  const { id: passId } = view.pass;
   const scene = useRef<HTMLDivElement>(null);
   const dial = useRef<HTMLDivElement>(null);
   const fountain = useRef<HTMLElement>(null);
@@ -66,8 +73,8 @@ export function PassScene({ view, event, grant, accessKey = "", eventId = "", op
   const { look, places = [] } = view.path ?? NO_PATH;
   const day = usePassDay(view.path ?? NO_PATH);
   const path = useMemo(() => pathOf(day), [day]);
-  const tour = useSampleTour(view.pass.id);
-  useLentPass(tour !== null, { eventId, name, grant, accessKey });
+  const tour = useSampleTour(passId);
+  useLentPass(tour !== null, { eventId: event.id, name, grant, accessKey });
   useCloseFollow(tour !== null && !tour.isOver, scene);
 
   const { phase, isUp, hasLanded, flip } = useArrival({
@@ -78,10 +85,11 @@ export function PassScene({ view, event, grant, accessKey = "", eventId = "", op
     restsUp: tour === null && !day.isOver,
     crosses: () => tour !== null || justEntered(arrival?.at, Date.now()),
   });
-  const { lights } = useLights(tour ? guideLights(tour.steps) : view.path ? pathLights(path) : doorLight(checkedIn), hasLanded);
+  const { lights, rising } = useLights(tour ? guideLights(tour.steps) : view.path ? pathLights(path) : doorLight(checkedIn), hasLanded);
+  const finale = useFinale(Boolean(tour?.isOver) && phase === "inside" && rising === null);
+  const isGlowing = finale.isOpen && !isUp;
 
   // Con qué luz queda, para la próxima vez que se abra. La copia guardada no tiene esa página.
-  const { id: passId } = view.pass;
   useEffect(() => {
     if (accessKey && (phase === "night" || phase === "inside")) document.cookie = lightCookie(passId, phase === "inside");
   }, [accessKey, passId, phase]);
@@ -89,20 +97,25 @@ export function PassScene({ view, event, grant, accessKey = "", eventId = "", op
   const isNight = phase === "night";
   /** Mientras llega no hay nada que tocar: el botón de lo que sigue aparece cuando ya pisó. */
   const isArriving = checkedIn && !hasLanded;
+  /** El lector de pantalla cuenta la llegada cuando pasa, y no al volver a abrir. */
+  const isNews = hasLanded && phase !== "inside";
   const { inside = 0, waiting = 0, place = null } = arrival ?? {};
   /** Quienes ya estaban, sin contarla. */
   const others = place === null ? inside : place - 1;
   const lead = t(place === 1 ? "pase.primera" : "pase.somos");
+  const role = isStaffKind(view.kind) ? t(kindLabelKey(view.kind)) : undefined;
   const isAtDoor = tour === null && isNight && !day.isOver;
-  const ballotId = tour === null && path.next === "vote" ? day.vote?.ballotId : undefined;
-  const step = tour && stepToDo(tour.steps);
-  /** El lector de pantalla cuenta la llegada cuando pasa, y no al volver a abrir. */
-  const hasSaidArrival = hasLanded && phase !== "inside";
   /** El auspicio está contando su visita: mientras tanto, la fuente late. */
   const isCounting = hasLanded && tour?.steps.some(({ status }) => status === "counting");
 
+  const step = tour && stepToDo(tour.steps);
+  const ballotId = tour === null && path.next === "vote" ? day.vote?.ballotId : undefined;
+  // En un evento de verdad, mirando la isla, lo que queda por hacer es mostrarla.
+  const canShare = tour === null && accessKey !== "" && !isUp && hasLanded;
+  const hasAction = !isArriving && !isGlowing && (step || ballotId || canShare);
+
   return (
-    <div ref={scene} id="guia" className="pass" data-phase={phase} data-landed={hasLanded || undefined} data-qr={isUp ? "up" : "down"}>
+    <div ref={scene} id="guia" className="pass" data-phase={phase} data-landed={hasLanded || undefined} data-qr={isUp ? "up" : "down"} data-glowing={isGlowing || undefined}>
       <Scene
         tone={isNight ? "night" : "dawn"}
         look={look}
@@ -113,9 +126,9 @@ export function PassScene({ view, event, grant, accessKey = "", eventId = "", op
             <i ref={fountain} className="pass-fountain" data-busy={isCounting || undefined} />
           </>
         }
-        action={!isArriving && (step || ballotId) && <PassAction step={step} ballotId={ballotId} onReport={tour?.seeReport} />}
+        action={hasAction && <PassAction step={step} ballotId={ballotId} onReport={tour?.seeReport} onShare={canShare ? finale.open : undefined} />}
       >
-        <SceneBar event={event} aside={isNight && others > 0 && t("pase.adentro", { n: others })} />
+        <SceneBar event={event.name} aside={isNight && others > 0 && t("pase.adentro", { n: others })} />
         <div ref={dial} className="pass-dial">
           <Dial lights={lights} needle="renew" secondsLeft={restaban ?? undefined} />
         </div>
@@ -131,7 +144,7 @@ export function PassScene({ view, event, grant, accessKey = "", eventId = "", op
           )}
         </div>
         <PassPlate />
-        {isStaffKind(view.kind) && <p className="pass-role">{t(kindLabelKey(view.kind))}</p>}
+        {role && <p className="pass-role">{role}</p>}
         {place !== null && !isUp && <Big className="pass-count" value={hasLanded ? place : others} lead={hasLanded ? lead : t("pase.yaHay")} />}
         <div className="pass-me">
           <i className="pass-burst" />
@@ -141,10 +154,11 @@ export function PassScene({ view, event, grant, accessKey = "", eventId = "", op
         <p className="pass-tag" data-dato aria-hidden="true" style={{ "--letters": name.length } as CSSProperties}>
           {name}
         </p>
-        {(phase === "crossing" || phase === "inside") && <FlipButton isUp={isUp} isReady={phase === "inside"} onFlip={flip} />}
+        {isGlowing && <PassFinale view={view} event={event} day={day} look={look} places={places} others={others} role={role} isComplete={Boolean(tour?.isOver)} />}
+        {(phase === "crossing" || phase === "inside") && <FlipButton isUp={isUp} isReady={phase === "inside"} onFlip={() => (finale.close(), flip())} />}
         {tour && <StepsList tour={tour} lights={lights} />}
         <p className="oculto-visual" role="status">
-          {hasSaidArrival && (place === null ? t("pase.aviso.adentro") : t("pase.aviso.entraste", { n: place }))}
+          {isNews && (place === null ? t("pase.aviso.adentro") : t("pase.aviso.entraste", { n: place }))}
         </p>
       </Scene>
     </div>

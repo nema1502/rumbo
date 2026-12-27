@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { doorLight, glowOf, guideLights, justEntered, pathLights, stepToDo } = await import("../src/components/pass/day.ts");
+const { doorLight, glowFrom, glowOf, guideLights, justEntered, pathLights, stepToDo } = await import("../src/components/pass/day.ts");
 const { pathOf } = await import("../src/components/world/path/stops.ts");
 const { guideSteps } = await import("../src/lib/guia-muestra.ts");
 
@@ -64,4 +64,12 @@ test("el puente cae solo si la puerta la leyó recién: más tarde, puede estar 
   assert.equal(justEntered("2026-12-27T11:59:30Z", now), true);
   assert.equal(justEntered("2026-12-27T11:40:00Z", now), false);
   assert.equal(justEntered(null, now), false, "una entrada sin hora no es recién");
+});
+
+test("el marco del final se enciende solo con lo que hizo", () => {
+  const benefits = [benefit("food", true), benefit("shirts")];
+  assert.deepEqual(glowFrom(day({ benefits, vote: { progress: "voted" } }), "attendee"), [0, 0, 0, 0, 0], "sin haber entrado no se enciende nada");
+  assert.deepEqual(glowFrom(day({ checkedIn: true }), "attendee"), [1, 0, 0, 0, 0]);
+  assert.deepEqual(glowFrom(day({ checkedIn: true, benefits, booths: { visited: 1, goal: 4 } }), "attendee"), [1, 1, 0.25, 0, 0]);
+  assert.deepEqual(glowFrom(day({ checkedIn: true, vote: { progress: "voted" }, booths: { visited: 5, goal: 4 } }), "volunteer"), [1, 0, 1, 1, 1]);
 });

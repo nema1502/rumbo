@@ -10,6 +10,9 @@ import { dictionaries } from "@/i18n/index.ts";
 import { abrir, type Copia } from "@/lib/credencial-local.ts";
 import { Credencial } from "./Credencial.tsx";
 
+/** La copia no guarda la zona horaria: la escena solo la usa para compartir, y eso se hace con conexión. */
+const NO_ZONE = "UTC";
+
 export function CredencialGuardada() {
   const t = useT();
   const [copia, setCopia] = useState<Copia | null>();
@@ -45,7 +48,7 @@ export function CredencialGuardada() {
 function Abierta({ copia: { view, live, evento, detalle } }: { copia: Copia }) {
   const t = useT();
   return (
-    <Credencial view={view} evento={{ id: "", nombre: evento }} live={live}>
+    <Credencial view={view} evento={{ id: "", name: evento, timezone: NO_ZONE }} live={live}>
       <SceneMore>
         <p className="aviso">{t("evento.credencial.copia")}</p>
         {view.path && <PassPath {...view.path} />}

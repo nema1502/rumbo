@@ -21,6 +21,15 @@ export const pase = {
     "pase.moneda": "USDC de prueba",
     "pase.moneda.aria": "El auspicio pagó {monto} USDC de prueba porque viniste. Ver el auspicio.",
 
+    // El final: la credencial encendida, y la imagen que se comparte. Quien la manda habla en primera persona
+    "pase.fin": "Hiciste los dos lados.",
+    "pase.armar": "Armar el mío",
+    "pase.compartir": "Compartir",
+    "pase.conmigo": "Conmigo somos",
+    "pase.imagen": "La imagen para compartir. No lleva tu QR.",
+    "pase.guardarImagen": "Guardar la imagen",
+    "pase.cerrar": "Cerrar",
+
     // El QR, siempre a un toque
     "pase.verQr": "Mostrar mi QR",
     "pase.verIsla": "Cruzar a la isla",
@@ -54,6 +63,14 @@ export const pase = {
 
     "pase.moneda": "test USDC",
     "pase.moneda.aria": "The sponsor paid {monto} test USDC because you came. See the sponsorship.",
+
+    "pase.fin": "You played both sides.",
+    "pase.armar": "Build yours",
+    "pase.compartir": "Share",
+    "pase.conmigo": "With me, we’re",
+    "pase.imagen": "The image to share. Your QR code is not in it.",
+    "pase.guardarImagen": "Save the image",
+    "pase.cerrar": "Close",
 
     "pase.verQr": "Show my QR code",
     "pase.verIsla": "Cross to the island",

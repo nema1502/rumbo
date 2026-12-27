@@ -73,7 +73,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const deNoche = view.checkedIn && isNightCookie((await cookies()).get(LIGHT_COOKIE)?.value);
 
   return (
-    <Credencial view={shown} evento={{ id: event.id, nombre: event.name }} live={live} accessKey={key} deNoche={deNoche} {...(guide ? { guide } : {})}>
+    <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} {...(guide ? { guide } : {})}>
       <VotacionesCredencial eventId={event.id} passId={pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})}>
         {null}
       </VotacionesCredencial>

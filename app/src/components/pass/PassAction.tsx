@@ -12,9 +12,11 @@ interface PassActionProps {
   /** La votación abierta donde puede votar ahora, en un evento cualquiera. */
   ballotId?: string;
   onReport?: () => void;
+  /** Abrir la credencial encendida para compartirla. */
+  onShare?: () => void;
 }
 
-export function PassAction({ step, ballotId, onReport }: PassActionProps) {
+export function PassAction({ step, ballotId, onReport, onShare }: PassActionProps) {
   const t = useT();
   const vote = step?.id === "vote" ? step.href : ballotId ? `#voto-${ballotId}` : null;
   if (vote) {
@@ -24,7 +26,13 @@ export function PassAction({ step, ballotId, onReport }: PassActionProps) {
       </button>
     );
   }
-  if (!step) return null;
+  if (!step) {
+    return onShare ? (
+      <button type="button" className="boton boton-primario" onClick={onShare}>
+        {t("pase.compartir")}
+      </button>
+    ) : null;
+  }
   // En otra pestaña: esta es la credencial que se va a leer, y tiene que seguir abierta.
   return (
     <a className="boton boton-primario" href={step.href} target="_blank" rel="noopener" onClick={step.id === "report" ? onReport : undefined}>

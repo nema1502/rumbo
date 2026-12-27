@@ -107,10 +107,13 @@
 [data-qr="down"][data-landed] .pass-tag { visibility: visible; }
 [data-qr="down"] .scene-isle { transform: translate(-50%, -270px); }
 
+/* En el final, la brújula queda arriba de la credencial encendida, con el aro cerrado */
+[data-glowing] .pass-dial { z-index: 4; }
+
 /* ---------- El botón que levanta el QR ---------- */
 
 .pass-flip {
-  position: absolute; z-index: 4; left: calc(50% + var(--corner-x) - 48px); top: 72px; width: 96px; height: 96px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sobre-color); cursor: pointer;
+  position: absolute; z-index: 5; left: calc(50% + var(--corner-x) - 48px); top: 72px; width: 96px; height: 96px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sobre-color); cursor: pointer;
   display: grid; place-items: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .pass-flip:focus-visible { border-radius: 50%; }

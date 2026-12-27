@@ -1,8 +1,9 @@
 // Por dónde va una credencial en su día, dicho para su escena: las luces del aro y cuál es el único botón. En el evento de
 // muestra son los cinco pasos de la guía; en los demás, los lugares que le tocan a esa entrada. Acá no se dibuja ni se
 // escribe nada, y se prueba solo (tests/credencial-escena.test.mjs).
+import { isStaffKind, type CredentialKind } from "../../lib/credential-kinds.ts";
 import type { GuideStep, GuideStepStatus } from "../../lib/guia-muestra.ts";
-import type { Path, Stop } from "../world/path/stops.ts";
+import type { PassDay, Path, Stop } from "../world/path/stops.ts";
 
 /** Una luz del aro: apagada, la que sigue (late) o prendida, porque ya pasó. */
 export type Light = "off" | "next" | "on";
@@ -47,3 +48,21 @@ const AT_THE_DOOR_MS = 90_000;
 
 /** Si la puerta la leyó recién. Entonces el puente cae solo; si no, el QR se queda donde está hasta que la persona lo toque. */
 export const justEntered = (at: string | null | undefined, now: number): boolean => Boolean(at) && now - Date.parse(at as string) < AT_THE_DOOR_MS;
+
+/**
+ * Lo que enciende cada parte del marco de la credencial del final (glow/), de 0 a 1: el cielo de su hora si entró, el aro si retiró
+ * algo, las luces por los stands que visitó, la aguja si votó, y la rosa de oro si es de quienes hacen el evento. No hay un orden,
+ * ninguna se compra, y ninguna se enciende por algo que no pasó.
+ */
+export type Glow = readonly [arrived: number, picked: number, toured: number, voted: number, helped: number];
+
+type Deeds = Pick<PassDay, "checkedIn" | "benefits" | "booths" | "vote">;
+
+export function glowFrom({ checkedIn, benefits, booths, vote }: Deeds, kind: CredentialKind): Glow {
+  if (!checkedIn) return [0, 0, 0, 0, 0];
+  const toured = booths && booths.goal > 0 ? Math.min(1, booths.visited / booths.goal) : 0;
+  return [1, Number(benefits.some(({ redeemed }) => redeemed)), toured, Number(vote?.progress === "voted"), Number(isStaffKind(kind))];
+}
+
+/** Quien terminó la guía del evento de muestra hizo los dos lados: se enciende entera. */
+export const FULL_GLOW: Glow = [1, 1, 1, 1, 1];
