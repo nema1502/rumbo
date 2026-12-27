@@ -231,7 +231,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .isla { --ancho: min(120vw, 46rem, max(17rem, 100svh - 324px) * 1.3137); grid-area: auto; margin-inline: calc(50% - var(--ancho) / 2); }
   /* El título, y desde los tipos de evento para abajo */
   .portada > .estrellas { --abajo: calc(170px + min(82vw, 82svh - 270px)); --sin-letras: linear-gradient(transparent 186px, #000 214px var(--abajo), transparent calc(var(--abajo) + 20px) calc(var(--abajo) + 300px), #000 calc(var(--abajo) + 330px)); }
-  .portada-texto { justify-items: center; }
+  .portada-texto { justify-items: center; margin-top: 28px; }
   .portada .cta { justify-content: center; }
 }
 @media (max-width: 560px) {
@@ -257,6 +257,8 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .isla-cuenta { font-size: 0.88rem; }
   .isla-tipos svg { display: none; }
   .isla-tipos button { padding-inline: 13px; font-size: 0.92rem; }
+  .portada .cta .boton { font-size: 1.22rem; }
+  .portada .cta .con-sello { padding-right: 2.9rem; }
 }
 /* Con el celular acostado, la isla entra entera en el alto que hay */
 @media (max-width: 860px) and (max-height: 500px) { .isla { --ancho: min(70vw, 27rem); } }
@@ -380,7 +382,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .auspicio dt { font: 600 max(0.95rem, 16 * var(--u))/1.2 var(--texto); }
 .auspicio dd { margin: 0; font: 800 calc(40 * var(--u))/0.9 var(--display); letter-spacing: -0.05em; }
 .auspicio-plata p { margin-top: calc(12 * var(--u)); font: 600 max(0.92rem, 15 * var(--u))/1.35 var(--texto); text-wrap: balance; }
-.auspicio-enlaces { display: flex; justify-content: center; gap: 4px 22px; }
+.auspicio-enlaces { display: flex; justify-content: center; gap: clamp(10px, 5.6vw, 22px); white-space: nowrap; }
 .auspicio-plata .auspicio-enlaces { margin-top: 0; }
 .auspicio-enlaces a { display: inline-flex; align-items: center; min-height: 48px; font-size: max(1rem, 17 * var(--u)); text-decoration-thickness: 2px; text-decoration-color: #ff7a45; text-underline-offset: 5px; }
 
