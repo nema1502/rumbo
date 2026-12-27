@@ -8,7 +8,7 @@ import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 import { makeT, type Lang } from "../i18n/index.ts";
 import { isEmailShaped } from "../lib/correo.ts";
-import { getDb } from "./base/index.ts";
+import { getDb, type Db } from "./base/index.ts";
 import { baseUrl, dataDir, getEnv } from "./env.ts";
 import { emailKey } from "./repo.ts";
 import { describeForLog } from "./log.ts";
@@ -82,52 +82,79 @@ class MailLimit extends Error {}
 /** Única salida de las credenciales, también para transportes inyectados. Se reserva antes de tocar el
  * transporte: un error de entrega ambiguo consume el intento, pero nunca se espera al proveedor con la
  * transacción abierta. Una dirección pendiente no recibe ni recordatorios ni otra confirmación. */
-export async function sendGuarded(mail: Mail, eventId: string, passId: string, lang: Lang, transport: Pick<Mailer, "send"> = getMailer()): Promise<MailOutcome | "blocked" | "confirmation"> {
+export async function sendGuarded(
+  mail: Mail, eventId: string, passId: string, lang: Lang,
+  transport: Pick<Mailer, "send"> = getMailer(),
+  budgetClock: () => Date = () => new Date(),
+): Promise<MailOutcome | "blocked" | "confirmation"> {
   if (transport instanceof NullMailer || transport instanceof ResendMailer || (transport instanceof DevMailer && process.env.NODE_ENV === "production")) return "not_configured";
   if (!isEmailShaped(mail.to) || /[\p{Cc}\p{Cf},;<>]/u.test(mail.to)) return "blocked";
   const db = getDb();
   const recipient = recipientKey(mail.to);
   const token = randomBytes(32).toString("base64url");
   const tokenHash = digest(token);
-  const today = new Date().toISOString().slice(0, 10);
   const buckets = [[`recipient:${recipient}`, DAILY_RECIPIENT], [`event:${eventId}`, DAILY_EVENT]] as const;
-  let first: boolean;
-  try {
-    first = await db.transaction(async (tx) => {
-      const inserted = await tx.run(
-        `INSERT INTO mail_recipients (recipient, token_hash, expires_at, pass_id, lang)
-         VALUES (?, ?, ?, ?, ?) ON CONFLICT (recipient) DO NOTHING`,
-        [recipient, tokenHash, new Date(Date.now() + 7 * 86400000).toISOString(), passId, lang],
-      );
-      if (!inserted && !await tx.one("SELECT 1 FROM mail_recipients WHERE recipient = ? AND token_hash IS NULL", [recipient])) throw new MailLimit();
-      // El UPSERT bloquea la fila también entre instancias. Si falta un cupo se deshace todo, incluida la ficha.
-      for (const [bucket, limit] of buckets) {
-        const reserved = await tx.run(
-          `INSERT INTO mail_daily (bucket, day_utc, attempts) VALUES (?, ?, 1)
-           ON CONFLICT (bucket, day_utc) DO UPDATE SET attempts = mail_daily.attempts + 1 WHERE mail_daily.attempts < ?`,
-          [bucket, today, limit],
-        );
-        if (!reserved) throw new MailLimit();
-      }
-      return inserted === 1;
-    });
-  } catch (error) {
-    if (error instanceof MailLimit) return "blocked";
-    throw error;
+  const utcDay = () => budgetClock().toISOString().slice(0, 10);
+  type Reservation = { day: string; first: boolean };
+  async function release(tx: Db, reservation: Reservation) {
+    if (reservation.first) await tx.run("DELETE FROM mail_recipients WHERE token_hash = ?", [tokenHash]);
+    for (const [bucket] of buckets) {
+      await tx.run("UPDATE mail_daily SET attempts = attempts - 1 WHERE bucket = ? AND day_utc = ?", [bucket, reservation.day]);
+    }
   }
+
   const t = makeT(lang);
-  const result = await transport.send(first ? {
+  const confirmation = {
     to: mail.to,
     subject: t("evento.confirmar.titulo"),
     text: `${t("evento.confirmar.texto")}\n\n${baseUrl()}/confirmar?lang=${lang}#${token}`,
-  } : mail);
-  if (result?.outcome !== "not_configured") return first ? "confirmation" : "sent";
-  // Solo si se sabe que nada salió se devuelve el cupo y se permite el primer intento futuro.
-  await db.transaction(async (tx) => {
-    if (first) await tx.run("DELETE FROM mail_recipients WHERE token_hash = ?", [tokenHash]);
-    for (const [bucket] of buckets) await tx.run("UPDATE mail_daily SET attempts = attempts - 1 WHERE bucket = ? AND day_utc = ?", [bucket, today]);
-  });
-  return "not_configured";
+  };
+  let previous: Reservation | undefined;
+  for (;;) {
+    const stale = previous;
+    let day: string | undefined;
+    let reservation: Reservation;
+    try {
+      reservation = await db.transaction(async (tx) => {
+        // Si el COMMIT anterior cruzó medianoche, trasladar ambos cupos y la ficha juntos.
+        if (stale) await release(tx, stale);
+        day = utcDay();
+        const inserted = await tx.run(
+          `INSERT INTO mail_recipients (recipient, token_hash, expires_at, pass_id, lang)
+           VALUES (?, ?, ?, ?, ?) ON CONFLICT (recipient) DO NOTHING`,
+          [recipient, tokenHash, new Date(Date.now() + 7 * 86400000).toISOString(), passId, lang],
+        );
+        if (!inserted && !await tx.one("SELECT 1 FROM mail_recipients WHERE recipient = ? AND token_hash IS NULL", [recipient])) throw new MailLimit();
+        // El UPSERT bloquea la fila también entre instancias. Si falta un cupo se deshace todo, incluida la ficha.
+        for (const [bucket, limit] of buckets) {
+          const reserved = await tx.run(
+            `INSERT INTO mail_daily (bucket, day_utc, attempts) VALUES (?, ?, 1)
+             ON CONFLICT (bucket, day_utc) DO UPDATE SET attempts = mail_daily.attempts + 1 WHERE mail_daily.attempts < ?`,
+            [bucket, day, limit],
+          );
+          if (!reserved) throw new MailLimit();
+        }
+        return { day, first: inserted === 1 };
+      });
+    } catch (error) {
+      // El rollback también deshizo la devolución de la reserva anterior.
+      if (stale) await db.transaction(tx => release(tx, stale));
+      if (!(error instanceof MailLimit)) throw error;
+      if (day === utcDay()) return "blocked";
+      previous = undefined;
+      continue;
+    }
+
+    // Sin esperas entre la comprobación y la llamada al transporte.
+    if (reservation.day !== utcDay()) {
+      previous = reservation;
+      continue;
+    }
+    const result = await transport.send(reservation.first ? confirmation : mail);
+    if (result?.outcome !== "not_configured") return reservation.first ? "confirmation" : "sent";
+    await db.transaction(tx => release(tx, reservation));
+    return "not_configured";
+  }
 }
 
 /** Solo el POST explícito consume la ficha. La fila confirmada no conserva datos del pase. */

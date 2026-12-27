@@ -1,7 +1,6 @@
 // La confirmación: "Inscripción lista" o "Entrada paga", con el enlace a la credencial. Llega con
-// ?pase=<id>&k=<clave>: sin la clave correcta no se muestra nada. Si el correo es de verdad, dice que el
-// enlace llegó al correo; en modo de prueba (los correos quedan en disco) lo dice y ofrece copiar el enlace. A quien se
-// inscribió con su cuenta le dice además que la encuentra en Mi cuenta.
+// ?pase=<id>&k=<clave>: sin la clave correcta no se muestra nada. Siempre se puede copiar el enlace.
+// A quien se inscribió con su cuenta le dice además que la encuentra en Mi cuenta.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "@/components/evento/evento.css";
@@ -12,7 +11,6 @@ import { formatAmount } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { loadCredential } from "@/server/evento/credencial.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
-import { getMailer } from "@/server/mailer.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 
 export const dynamic = "force-dynamic";
@@ -39,20 +37,18 @@ export default async function DonePage({ params, searchParams }: { params: Param
   const t = await getT();
   const when = formatEventWhen(lang, view.event);
   const href = `/p/${encodeURIComponent(view.pass.id)}?k=${encodeURIComponent(key)}`;
-  // Con el correo de desarrollo no sale ningún correo: no se promete lo que no llega.
-  const correoReal = getMailer().kind === "resend";
   const enMiCuenta = view.pass.account !== null && (await organizerFromCookies())?.publicKey === view.pass.account;
 
   return (
     <Pantalla
       titulo={view.paid ? t("evento.listo.tituloPago") : t("evento.listo.tituloGratis")}
-      bajada={correoReal ? t("evento.listo.texto", { correo: view.person.email }) : enMiCuenta ? t("evento.listo.textoCuenta") : t("evento.listo.textoPrueba")}
+      bajada={enMiCuenta ? t("evento.listo.textoCuenta") : t("evento.listo.texto")}
       accion={
         <>
           <BotonEnlace href={href} grande>
             {t("evento.listo.ver")}
           </BotonEnlace>
-          {!correoReal && <BotonCopiarEnlace href={href} etiqueta={t("evento.listo.copiar")} listo={t("evento.listo.copiado")} />}
+          <BotonCopiarEnlace href={href} etiqueta={t("evento.listo.copiar")} listo={t("evento.listo.copiado")} />
         </>
       }
       nota={view.paid ? t("evento.listo.pago", { monto: formatAmount(lang, view.ticketType.priceUsdc) }) : t("evento.credencial.mostra")}

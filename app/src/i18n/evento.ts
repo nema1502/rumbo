@@ -162,9 +162,8 @@ export const evento = {
     // La confirmación
     "evento.listo.tituloGratis": "Inscripción lista",
     "evento.listo.tituloPago": "Entrada paga",
-    "evento.listo.texto": "Te mandamos el enlace a tu credencial a {correo}. Es personal: guardalo.",
+    "evento.listo.texto": "Guardá este enlace a tu credencial. Es personal y no lo mandamos por correo.",
     "evento.listo.textoCuenta": "Quedó en Mi cuenta. También podés guardar este enlace, que es personal: Rumbo no manda correos.",
-    "evento.listo.textoPrueba": "En este modo de prueba no mandamos correo: guardá este enlace, es personal.",
     "evento.listo.pago": "Pagaste {monto} USDC de prueba y la plata ya está con quien organiza.",
     "evento.listo.ver": "Ver mi credencial",
     "evento.listo.copiar": "Copiar el enlace",
@@ -381,9 +380,8 @@ export const evento = {
 
     "evento.listo.tituloGratis": "You are registered",
     "evento.listo.tituloPago": "Ticket paid",
-    "evento.listo.texto": "We sent the link to your pass to {correo}. It is personal: keep it.",
+    "evento.listo.texto": "Save this link to your pass. It is personal and we do not send it by email.",
     "evento.listo.textoCuenta": "It is in My account. You can also keep this link, which is personal: Rumbo does not send emails.",
-    "evento.listo.textoPrueba": "In this test mode we do not send email: keep this link, it is personal.",
     "evento.listo.pago": "You paid {monto} test USDC and the money is already with the organizer.",
     "evento.listo.ver": "See my pass",
     "evento.listo.copiar": "Copy the link",

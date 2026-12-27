@@ -3,18 +3,19 @@ import { test } from "node:test";
 import { entornoDePrueba, pedido } from "./lib/entorno.mjs";
 
 entornoDePrueba();
+const { getDb } = await import("../src/server/base/index.ts");
 const correo = await import("../src/server/mailer.ts");
 const { buildPassEmail } = await import("../src/server/evento/correo.ts");
 const { buildImportedEmail } = await import("../src/server/kit/correo.ts");
 
-function fake() {
+function fake(now) {
   const mails = [];
   const fakeFetch = async (_url, { body }) => {
     mails.push(JSON.parse(body));
     return Response.json({ id: String(mails.length), outcome: "sent" });
   };
   const mailer = { send: async mail => (await fakeFetch("https://mail.invalid", { method: "POST", body: JSON.stringify(mail) })).json() };
-  const send = (event, to) => correo.sendGuarded({ to, subject: "Entrada", text: "/p/secreto", html: "secreto" }, event, "sin-pase", "en", mailer);
+  const send = (event, to) => correo.sendGuarded({ to, subject: "Entrada", text: "/p/secreto", html: "secreto" }, event, "sin-pase", "en", mailer, now);
   return { mails, send };
 }
 
@@ -45,6 +46,56 @@ test("cien intentos por evento y día, incluso con entregas simultáneas", async
   const blocked = Array.from({ length: 110 }, (_, i) => `${i}@example.org`).find(to => !mails.some(mail => mail.to === to));
   await send("otro", blocked);
   assert.equal(mails.length, 101);
+});
+
+// El COMMIT ya terminó, pero la respuesta al remitente se demora hasta el día siguiente.
+function demorarReserva(t) {
+  const db = getDb();
+  const transaction = db.transaction.bind(db);
+  const pausa = Promise.withResolvers();
+  const lista = Promise.withResolvers();
+  t.mock.method(db, "transaction", async fn => {
+    const result = await transaction(fn);
+    lista.resolve();
+    await pausa.promise;
+    return result;
+  }, { times: 1 });
+  return { lista: lista.promise, seguir: pausa.resolve };
+}
+
+test("al cruzar medianoche se cobran los dos cupos el día del despacho, sin perder los intentos anteriores", async t => {
+  let hora = Date.parse("2030-01-01T23:59:59Z");
+  const { mails, send } = fake(() => new Date(hora));
+  const enviar = () => send("medianoche", "medianoche@example.org");
+  await enviar();
+  assert.ok(await correo.confirmRecipient(mails[0].text.split("#")[1]));
+  const demora = demorarReserva(t);
+  const pendiente = enviar();
+  await demora.lista;
+  hora += 1000;
+  demora.seguir();
+  await Promise.all([pendiente, enviar(), enviar(), enviar()]);
+  assert.equal(mails.length, 4);
+  const filas = await getDb().all("SELECT day_utc, attempts FROM mail_daily WHERE day_utc BETWEEN '2030-01-01' AND '2030-01-02' ORDER BY day_utc");
+  assert.deepEqual(filas.map(r => r.attempts), [1, 1, 3, 3]);
+});
+
+test("si el evento se llena el nuevo día, se devuelve también la primera confirmación demorada", async t => {
+  let hora = Date.parse("2030-02-01T23:59:59Z");
+  const { mails, send } = fake(() => new Date(hora));
+  const to = "demora@example.org";
+  const demora = demorarReserva(t);
+  const pendiente = send("cambio", to);
+  await demora.lista;
+  hora += 1000;
+  await getDb().run("INSERT INTO mail_daily (bucket, day_utc, attempts) VALUES (?, ?, 99)", ["event:cambio", "2030-02-02"]);
+  await send("cambio", "ultimo@example.org");
+  demora.seguir();
+  assert.equal(await pendiente, "blocked");
+  assert.equal(mails.length, 1);
+  assert.equal(await send("alternativo", to), "confirmation");
+  const ayer = await getDb().one("SELECT SUM(attempts) AS total FROM mail_daily WHERE day_utc = '2030-02-01'");
+  assert.equal(ayer.total ?? 0, 0);
 });
 
 test("persona, evento y lugar no inyectan controles en las dos plantillas", () => {
