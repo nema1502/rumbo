@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const { mundoCamino } = await import("../src/i18n/mundo-camino.ts");
+const { copiaActual } = await import("../src/lib/credencial-local.ts");
 const { voteOf } = await import("../src/components/world/path/from-cards.ts");
 const { STOP_IDS, pathOf, pathProgress } = await import("../src/components/world/path/stops.ts");
 const { tellingOf } = await import("../src/components/world/path/telling.ts");
@@ -130,6 +131,14 @@ test("cuando el evento ya pasó, el camino queda de recuerdo: nada la espera", (
   const path = pathOf({ ...FULL, benefits: [used("food"), benefit("coffee"), RAFFLE], isOver: true });
   assert.equal(path.next, null);
   assert.deepEqual([stateOf(path, "food"), stateOf(path, "coffee"), stateOf(path, "raffle")], ["done", "idle", "idle"]);
+});
+
+test("la copia para usar sin señal lleva el camino como se lo vio por última vez", () => {
+  const path = { look: { theme: "orbit" }, booths: { visited: 0, goal: 2 }, team: { name: null }, vote: null, isOver: false };
+  const copy = (view, news) => copiaActual({ live: {}, view }, { checkedIn: true, benefits: [] }, news).view;
+  assert.deepEqual(copy({ path }, { team: { name: "Los Andes" } }).path, { ...path, team: { name: "Los Andes" } });
+  assert.deepEqual(copy({ path }).path, path);
+  assert.equal("path" in copy({}, { team: { name: "Los Andes" } }), false, "una copia sin camino sigue sin camino");
 });
 
 // ---------- Qué se dice ----------

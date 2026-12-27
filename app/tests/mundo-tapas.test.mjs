@@ -59,6 +59,8 @@ test("la lista trae las islas y las entradas gratis con las mismas consultas, se
       Object.assign(db, original);
     }
   };
+  // La primera vez, en Postgres, mira además si las tablas ya están.
+  await eventIslands([gratis.event]);
   const two = await queriesFor([gratis.event, pago.event]);
   const five = await queriesFor([gratis.event, pago.event, ...others]);
   assert.equal(five.count, two.count);

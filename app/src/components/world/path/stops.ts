@@ -60,7 +60,7 @@ export interface Stop {
   id: StopId;
   state: StopState;
   used: number;
-  /** Cuántas cosas le tocan ahí. Es 0 donde no depende de ella: un sorteo sin sortear, una votación que ya cerró. */
+  /** Cuántas cosas le tocan ahí. Es 0 donde no hay nada para hacer: un sorteo sin sortear, una votación que ya cerró. */
   total: number;
   /** Lo que se entrega ahí, para contarlo cuando se toca la parada. */
   benefits: readonly CredentialBenefit[];
@@ -149,8 +149,8 @@ export function pathOf(day: PassDay): Path {
   return { stops: [...walked, ...stops.filter((stop) => !isWalked(stop))], walked: walked.length, next: nextOf(stops, day) };
 }
 
-/** Cuántos lugares visitó, de los que dependen de ella. */
+/** Cuántos lugares visitó, de los que tienen algo para hacer. */
 export function pathProgress({ stops }: Path): { visited: number; total: number } {
-  const hers = stops.filter(({ total }) => total > 0);
-  return { visited: hers.filter(isWalked).length, total: hers.length };
+  const withSomething = stops.filter(({ total }) => total > 0);
+  return { visited: withSomething.filter(isWalked).length, total: withSomething.length };
 }
