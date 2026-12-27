@@ -144,6 +144,7 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
 /* Con un aviso arriba, la etiqueta baja: no le tapa la letra */
 .aviso + .signup-go .price-sticker { top: -16px; }
 .scene-note .enlace { min-height: 32px; padding: 0 6px; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+.scene-note .why-text .enlace { justify-self: start; min-height: 44px; margin-bottom: -10px; padding: 0; }
 
 /* ---------- La espera ---------- */
 

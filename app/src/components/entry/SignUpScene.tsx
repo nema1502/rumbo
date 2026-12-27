@@ -124,7 +124,6 @@ export function SignUpScene({ tone, look, event, ticket, amount, isle, questions
             </div>
             <div className="scene-note" role={busy ? "status" : undefined}>
               {busy && isLast ? busy : note(question, answers)}
-              {isLast && <a className="enlace" href="/privacidad" target="_blank" rel="noopener">{t("nav.privacidad")}</a>}
             </div>
           </>
         }
