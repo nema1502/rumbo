@@ -60,6 +60,10 @@ const nextConfig: NextConfig = {
       // Las letras llevan su versión en el nombre: se bajan una vez.
       { source: "/letras/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       ...PRIVATE_PATHS.map((source) => ({ source, headers: PRIVATE_HEADERS })),
+      ...["/metricas", "/api/metricas"].map((source) => ({
+        source,
+        headers: [...PRIVATE_HEADERS, { key: "Cache-Control", value: "private, no-store" }],
+      })),
       // El panel, el ingreso y la cuenta tienen formularios que se pueden mandar antes de que cargue la página. Con
       // no-referrer el navegador los manda con Origin: null, y Next contesta 500. same-origin manda el origen a la
       // propia app y nada a otros sitios.
