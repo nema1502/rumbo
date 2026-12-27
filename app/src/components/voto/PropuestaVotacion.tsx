@@ -23,7 +23,7 @@ export function PropuestaVotacion({ slug, propuesta: { pregunta, opciones }, onA
   const sobran = opciones.length > MAX_OPCIONES;
 
   async function abrir() {
-    if (!window.confirm(t("voto.panel.confirmarAbrir"))) return;
+    if (abriendo || !window.confirm(t("voto.panel.confirmarAbrir"))) return;
     setAbriendo(true);
     setError(null);
     const salida = await abrirVotacion(slug, { question: pregunta, options: opciones, minEnrolled: MINIMO.sugerido });
@@ -47,12 +47,13 @@ export function PropuestaVotacion({ slug, propuesta: { pregunta, opciones }, onA
       )}
       <div className="fila">
         {!faltan && !sobran && (
-          <Boton className="boton-chico" onClick={() => void abrir()} disabled={abriendo} aria-busy={abriendo}>
+          // Mientras se abre no se apaga del todo: un botón apagado pierde el foco de quien lo tocó con el teclado.
+          <Boton className="boton-chico" onClick={() => void abrir()} aria-disabled={abriendo} aria-busy={abriendo}>
             {t(abriendo ? "voto.panel.abriendo" : "voto.panel.abrir")}
           </Boton>
         )}
         <Boton variante="secundario" className="boton-chico" onClick={onCambiar} disabled={abriendo}>
-          {t("mundo.votacion.cambiar")}
+          {t(faltan ? "mundo.votacion.escribir" : "mundo.votacion.cambiar")}
         </Boton>
       </div>
       {error && <Aviso tono="alerta">{error}</Aviso>}

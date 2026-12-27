@@ -4,6 +4,9 @@
 /** Lo que puede pesar el logo de la bandera. El navegador lo achica antes de mandarlo. */
 export const LOGO_MAX_BYTES = 40 * 1024;
 
+/** Qué se hace una vez guardado un evento nuevo: publicarlo, seguir otro día, o afinar todos los detalles en el formulario. */
+export type SaveNext = "publish" | "keep" | "details";
+
 /** Por qué no se guardó, y la clave del texto que lo explica. El tope de eventos dice además cuándo se libera. */
 export const SAVE_ERRORS = {
   // Lo que se eligió

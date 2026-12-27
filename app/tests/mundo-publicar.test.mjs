@@ -35,7 +35,7 @@ const conStands = (plan, count) => ({ ...plan, places: [...new Set([...plan.plac
 /** Crea el evento desde la isla, y con qué navegador se sigue. */
 async function crear(plan) {
   const quien = navegador();
-  const { va } = await quien.pide(publicarMundo, plan, true);
+  const { va } = await quien.pide(publicarMundo, plan, "publish");
   return { quien, event: await repo.getEventBySlug(va.split("/")[2]) };
 }
 
