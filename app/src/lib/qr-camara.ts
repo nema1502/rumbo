@@ -3,18 +3,16 @@ import decodeQR from "qr/decode.js";
 
 type Size = { width: number; height: number };
 type Box = Size & { left: number; top: number };
+type Square = { x: number; y: number; side: number };
 type Frame = Pick<ImageData, "data" | "width" | "height">;
 
-/** Lo que se lee alrededor de la mira: nadie la llena justo, y el QR necesita su borde blanco. */
-const AIM_MARGIN = 1.4;
-
 /**
- * El cuadrado de la cámara que se lee, en píxeles de la cámara: el de la mira, con margen. El video llena su caja y lo que
- * sobra queda afuera de la pantalla (object-fit: cover): leer eso cuesta tiempo y nadie lo ve.
+ * El cuadrado de la cámara que se lee, en píxeles de la cámara: el más grande que entra, corrido hasta donde está la mira en la
+ * pantalla. El video llena su caja y lo que sobra queda afuera (object-fit: cover): leer eso cuesta tiempo y nadie lo ve.
  */
-export function aimSquare(camera: Size, box: Box, aim: Box): { x: number; y: number; side: number } {
+export function aimSquare(camera: Size, box: Box, aim: Box): Square {
+  const side = Math.min(camera.width, camera.height);
   const zoom = Math.max(box.width / camera.width, box.height / camera.height) || 1;
-  const side = Math.min(camera.width, camera.height, (aim.width * AIM_MARGIN) / zoom || Infinity);
   /** De cuánto se corre la mira del medio de la caja, a dónde empieza el cuadrado. */
   const start = (shift: number, length: number) => Math.max(0, Math.min(length - side, (length - side) / 2 + shift / zoom));
   return {
@@ -22,6 +20,19 @@ export function aimSquare(camera: Size, box: Box, aim: Box): { x: number; y: num
     x: start(aim.left + aim.width / 2 - box.left - box.width / 2, camera.width),
     y: start(aim.top + aim.height / 2 - box.top - box.height / 2, camera.height),
   };
+}
+
+/** A qué lado se lleva la mira para leerla, en píxeles. Más que lo que da la cámara, a propósito: agrandado, un QR se lee de más lejos. */
+export const DECODE_SIDE = 960;
+/** Cada intento mira con otro giro. A la biblioteca le cuesta un QR en diagonal, y así siempre hay uno que lo ve casi derecho. */
+const TURNS = [0, Math.PI / 6, -Math.PI / 6];
+
+/** Cómo se dibuja la cámara para ese intento (los seis números de setTransform): el cuadrado de la mira llena el lienzo, con el giro que toca. */
+export function lookAt({ x, y, side }: Square, attempt: number): [number, number, number, number, number, number] {
+  const turn = TURNS[attempt % TURNS.length]!;
+  const [cos, sin] = [(Math.cos(turn) * DECODE_SIDE) / side, (Math.sin(turn) * DECODE_SIDE) / side];
+  const [middleX, middleY] = [x + side / 2, y + side / 2];
+  return [cos, sin, -sin, cos, DECODE_SIDE / 2 - cos * middleX + sin * middleY, DECODE_SIDE / 2 - sin * middleX - cos * middleY];
 }
 
 /** El lado de cada zona, en píxeles. Entran varios cuadritos del QR, así que su promedio es el gris del medio. */

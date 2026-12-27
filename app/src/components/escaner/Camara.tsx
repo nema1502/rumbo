@@ -4,7 +4,7 @@
 // `activa` sea false (el veredicto está en pantalla), sigue filmando pero no decodifica.
 import { useEffect, useRef } from "react";
 import { mientrasVisible } from "@/lib/escaner-dispositivo.ts";
-import { aimSquare, readFrame } from "@/lib/qr-camara.ts";
+import { DECODE_SIDE, aimSquare, lookAt, readFrame } from "@/lib/qr-camara.ts";
 import { Aim } from "./Aim.tsx";
 
 export type CameraProblem = "permiso" | "sinCamara";
@@ -18,8 +18,6 @@ interface Props {
 
 /** Cada cuántos milisegundos se intenta leer un QR. */
 const SCAN_EVERY_MS = 120;
-/** El lado máximo de lo que se decodifica, en píxeles: alcanza para leer con el brazo estirado y no cansa al celular. */
-const MAX_DECODE_SIDE = 720;
 
 export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -39,6 +37,7 @@ export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
       let stream: MediaStream | null = null;
       let frame = 0;
       let ultimo = 0;
+      let intento = 0;
       const parar = () => {
         cancelAnimationFrame(frame);
         stream?.getTracks().forEach((track) => track.stop());
@@ -55,12 +54,12 @@ export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
         if (!width || !height) return;
         const box = video.getBoundingClientRect();
         const aim = video.parentElement?.querySelector(".esc-mira")?.getBoundingClientRect() ?? box;
-        const { x, y, side } = aimSquare({ width, height }, box, aim);
-        canvas.width = canvas.height = Math.round(Math.min(side, MAX_DECODE_SIDE));
+        canvas.width = canvas.height = DECODE_SIDE;
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         if (!ctx) return;
-        ctx.drawImage(video, x, y, side, side, 0, 0, canvas.width, canvas.height);
-        const text = readFrame(ctx.getImageData(0, 0, canvas.width, canvas.height));
+        ctx.setTransform(...lookAt(aimSquare({ width, height }, box, aim), intento++));
+        ctx.drawImage(video, 0, 0, width, height);
+        const text = readFrame(ctx.getImageData(0, 0, DECODE_SIDE, DECODE_SIDE));
         if (text) onLecturaRef.current(text);
       }
 
