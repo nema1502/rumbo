@@ -98,8 +98,8 @@ p { margin: 0; }
 }
 .cabecera .contenedor { display: flex; align-items: center; gap: 16px; min-height: 68px; flex-wrap: wrap; }
 .marca { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; text-decoration: none; font-family: var(--display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; }
-/* El dibujo trae su propio aire a los costados: así el aro, y no su cuadro, queda alineado con lo de abajo */
-.marca svg { width: 32px; height: 32px; margin-left: -3px; }
+/* El dibujo trae su propio aire: así el aro, y no su cuadro, queda alineado con lo de abajo y centrado con la palabra */
+.marca svg { width: 32px; height: 32px; margin: 0 0 3px -3px; }
 .nav { display: flex; gap: 4px; margin-left: 8px; order: 2; }
 /* Entre 1001 y 1140 px los seis enlaces no entraban en una fila y la cabecera crecía a dos (105 px) */
 @media (min-width: 1001px) and (max-width: 1140px) {
@@ -155,7 +155,8 @@ p { margin: 0; }
 @media (max-width: 400px) {
   .cabecera .contenedor { column-gap: 8px; }
   .acciones { gap: 6px; }
-  .marca { gap: 1px; font-size: 1.18rem; }
+  .marca { gap: 2px; font-size: 1.18rem; }
+  .marca svg { width: 28px; height: 28px; margin: 0 0 1px -2.5px; }
   .acciones .boton-icono { padding-inline: 8px; }
   /* "Mi cuenta" es más largo que "Entrar": va sin su ícono */
   .boton-entrar[href="/cuenta"] svg { display: none; }
@@ -788,8 +789,8 @@ div.plegado > p { max-width: 52rem; }
    deformaba, porque se estira sin guardar la proporción) */
 .sumar-linea-v { display: none; }
 .sumar-rumbo { padding: 18px; border-radius: var(--radio); background: var(--tarjeta); border: 2px solid var(--acento); box-shadow: var(--sombra-alzada); }
-.sumar-marca { display: flex; align-items: center; gap: 8px; font: 800 1.25rem var(--display); letter-spacing: -0.02em; margin-bottom: 12px; }
-.sumar-marca svg { width: 28px; height: 28px; }
+.sumar-marca { display: flex; align-items: center; gap: 1.5px; font: 800 1.25rem var(--display); letter-spacing: -0.02em; margin-bottom: 12px; }
+.sumar-marca svg { width: 28px; height: 28px; margin-left: -2.5px; }
 .sumar-salidas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .sumar-salidas li { padding: 8px 10px; border-radius: 12px; background: var(--acento-suave); color: var(--tinta); font-weight: 600; font-size: 0.92rem; text-align: center; line-height: 1.25; }
 .sumar-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

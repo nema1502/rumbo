@@ -3,8 +3,9 @@
 /* Al girar, la aguja se sale de su cuadro por arriba y por abajo: no se recorta */
 .marca-viva { flex: none; overflow: visible; color: var(--tinta); }
 
-/* Donde algo quedó, la marca se planta al final del título */
-h1:has(> .marca-viva) { display: flex; align-items: center; gap: 20px; }
+/* Donde algo quedó, la marca se planta en el renglón del título, siempre contra el borde derecho de la columna: ahí llega el aro, y no el aire de su cuadro */
+h1:has(> .marca-viva) { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+h1 > .marca-viva { margin-right: -6px; }
 
 /* La espera es un aviso con la marca en el lugar del punto. El aire de los costados es para que gire sin pisar el texto */
 .espera { align-items: center; gap: 18px; padding: 16px 18px; }

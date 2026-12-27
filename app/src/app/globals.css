@@ -197,8 +197,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; gap: 2px; min-height: 44px; text-decoration: none;
   font-family: var(--display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em;
 }
-/* El dibujo trae su propio aire a los costados: así el aro, y no su cuadro, queda alineado con lo de abajo */
-.marca svg { margin-left: -3px; }
+/* El dibujo trae su propio aire: así el aro, y no su cuadro, queda alineado con lo de abajo y centrado con la palabra */
+.marca svg { margin: 0 0 3px -3px; }
 .acciones { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .boton-icono {
   appearance: none; border: 1px solid var(--control); background: var(--tarjeta); color: var(--tinta);
