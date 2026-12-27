@@ -2,7 +2,7 @@
 // hojas de estilo de verdad, así que si alguien mueve algo, se nota acá.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { componente } from "./lib/componente.mjs";
+import { componente, nodes } from "./lib/componente.mjs";
 import { styleSheet } from "./lib/hoja-de-estilos.mjs";
 
 const { styleOf, pixels } = styleSheet("components/aura/scene.css", "components/pass/pass.css", "components/pass/pass-wide.css");
@@ -54,7 +54,7 @@ test("la tarjeta del QR entra entera en el ancho de la pantalla, y adentro de su
 });
 
 test("las luces del aro se ven todas: ni atrás de una esquina del QR, ni pisando la punta, ni afuera de la pantalla", () => {
-  const { bearingsOf } = componente("components/aura/Dial.tsx").exports;
+  const { aroundQr } = componente("components/aura/Dial.tsx").exports;
   /** El aro mide 390 en su papel, y sus luces van en el medio del borde. */
   const [PAPER, RADIUS, BULB] = [390, 186.5, 7.5];
   for (const screen of SCREENS.filter(({ width }) => width >= 360)) {
@@ -62,7 +62,7 @@ test("las luces del aro se ven todas: ni atrás de una esquina del QR, ni pisand
     const scale = (dial.right - dial.left) / PAPER;
     const center = { x: (dial.left + dial.right) / 2, y: (dial.top + dial.bottom) / 2 };
     for (let count = 1; count <= 8; count++) {
-      const bearings = bearingsOf(count);
+      const bearings = aroundQr(count);
       assert.deepEqual(bearings, [...new Set(bearings)].sort((a, b) => a - b), `${count}: en orden y sin repetir`);
       for (const degrees of bearings) {
         const turn = (degrees * Math.PI) / 180;
@@ -74,4 +74,11 @@ test("las luces del aro se ven todas: ni atrás de una esquina del QR, ni pisand
       }
     }
   }
+});
+
+test("sin el QR adentro las luces van parejas y desde arriba: las doce del código de un puesto", () => {
+  const dial = componente("components/aura/Dial.tsx").render("Dial", { lights: Array(12).fill("off") });
+  const spots = nodes(dial).flatMap(({ type, props }) => (type === "g" && props.transform ? [props.transform.match(/-?[\d.]+/g).map(Number)] : []));
+  const bearings = spots.map(([x, y]) => Math.round((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360);
+  assert.deepEqual(bearings, Array.from({ length: 12 }, (_, i) => i * 30));
 });
