@@ -22,7 +22,8 @@ const { saveBallot } = await import("../src/server/voto/tabla.ts");
 const { publicBallot } = await import("../src/server/voto/lectura.ts");
 const { rumboVote } = await import("../src/server/voto/contrato.ts");
 const T = await import("../src/server/presencia/tablas.ts");
-const { sampleEvent, sampleGuide } = await import("../src/server/presencia/muestra.ts");
+const { sampleEvent, sampleGuide, samplePath, withOneSample } = await import("../src/server/presencia/muestra.ts");
+const { makeT } = await import("../src/i18n/index.ts");
 const { GET: verPase } = await import("../src/app/api/pase/[passId]/route.ts");
 const { guideSteps, guideTable, isGuideOver, nextStation, stationMove } = await import("../src/lib/guia-muestra.ts");
 const { createBallot } = await import("../src/server/voto/votacion.ts");
@@ -95,6 +96,25 @@ test("saber que un evento no es el de muestra cuesta una sola consulta", async (
     }
     assert.equal(consultas, 1);
   }
+});
+
+test("en la lista va un solo evento de muestra, el del idioma de quien mira; los de verdad quedan como están", async () => {
+  const muestra = async (lang) => ({ ...(await conPuerta({ auto: true })).event, name: makeT(lang)("muestra.evento.titulo"), published: true });
+  const [es, en] = [await muestra("es"), await muestra("en")];
+  const deVerdad = (await conPuerta({ auto: false })).event;
+  const deSiembra = { ...deVerdad, id: "ev_siembra", slug: "hackaton-comunidad" };
+  const lista = async (lang, eventos) => (await withOneSample(makeT(lang), eventos)).map(({ id }) => id);
+  const todos = [es, deVerdad, deSiembra, en];
+  assert.deepEqual(await lista("es", todos), [es.id, deVerdad.id]);
+  assert.deepEqual(await lista("en", todos), [deVerdad.id, en.id]);
+  assert.deepEqual(await lista("en", [es, deVerdad]), [es.id, deVerdad.id], "si no hay uno en su idioma, el que haya");
+  // El de pnpm seed se prueba con la inscripción de siempre: sale solo donde no hay uno guiado, o si el que había ya terminó.
+  const terminado = { ...es, startsAt: "2026-01-01T12:00:00Z", endsAt: "2026-01-01T20:00:00Z" };
+  assert.deepEqual(await lista("es", [terminado, deSiembra]), [deSiembra.id]);
+});
+
+test("quien todavía no tiene ningún evento va derecho al de muestra que esté abierto", async () => {
+  assert.match(await samplePath(makeT("es")), /^\/e\/.+/);
 });
 
 test("se elige un personaje solo si hay una entrada que se saca de un toque; sin entradas, la página lo dice", () => {
