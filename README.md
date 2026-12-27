@@ -12,7 +12,7 @@ For community events, on Stellar. Free to attend. It keeps working when the venu
 [![Built on Stellar](https://img.shields.io/badge/built%20on-Stellar-ffc629?style=flat-square)](https://stellar.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Try it in two minutes](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en)** | [Watch it](https://rumbo-eventos.vercel.app/assets/mvp-en.mp4) | [Run it](#how-to-run) | [Evidence](docs/evidence.md) | [Español](README.es.md)
+**[Try it in two minutes](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en)** | [Watch it](https://rumbo-eventos.vercel.app/assets/mvp-en.mp4) | [How to run](#how-to-run) | [Evidence](docs/evidence.md) | [For judges](docs/for-judges.md) | [Español](README.es.md)
 
 <img src="docs/img/event-day-en.webp" alt="Four phone screens: the event page with free registration, the attendee's pass with its QR code, the scanner in green saying Checked in, and the scanner in yellow saying Already redeemed" width="100%">
 

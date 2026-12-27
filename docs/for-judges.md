@@ -1,0 +1,24 @@
+# Check Rumbo in ten minutes
+
+For the judges of Stellar Hacks: Full Orbit, or for anyone who wants to see it instead of reading about it. No wallet. Everything runs on testnet, with test money.
+
+| Minutes | Do this | What you see |
+|---|---|---|
+| 1 | [Play the sample event](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en) | You walk in, run the gate, the sponsor pays 1 test USDC for your visit, you vote in secret, and you open the sponsor's report |
+| 1 | [Build your own](https://rumbo-eventos.vercel.app/armar?lang=en) | Tap "Hackathon": an island appears with its gate, food, vote and sponsor already in place. It asks for an account only when you publish |
+| 1 | [Open the pool in Stellar's Lab](https://lab.stellar.org/r/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) | **Verified Build**: the code on the network is the one GitHub compiled from this repository. The [other three contracts](evidence.md) too |
+| 4 | `git clone https://github.com/nema1502/rumbo && cd rumbo/app && pnpm install && pnpm demo` | All of it on your computer, with contracts of your own on testnet. No keys to ask for |
+| 1 | `pnpm race`, in another terminal | Two tables send the same lunch at the same instant. The contract accepts one and refuses the other, in the same ledger |
+| 2 | [What works and what does not](status.md) | The honest list, piece by piece |
+
+## By criterion
+
+**Working product.** Eight commands run on testnet and fail if a number is off: `pnpm verify` is the whole journey, and `pnpm presence` and `pnpm vote` really send the attempts to cheat. GitHub runs them once a day [on a clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml).
+
+**Innovation.** Two things that we did not find on Stellar: [the gate is the voter list](../contracts/rumbo-vote/README.md), and [a sponsor pays for each person that two phones signed for](presence.md). The README says [who did parts of it before](../README.md#what-is-new-and-what-is-not), and where.
+
+**Market fit.** It is for people who run free community events of 30 to 500 people with a sponsor. One of us runs them. We [replayed one of our own workshops](replay.md): 49 confirmed, 35 came, and the sponsor would have paid for 35. **Nobody outside the team has used Rumbo yet**, and that a sponsor would pay this way is a guess that we want to test.
+
+**Code quality.** Good places to start: [`rumbo-vote`](../contracts/rumbo-vote/src/lib.rs) and [`rumbo-gate`](../contracts/rumbo-gate/src/lib.rs), the [voting circuit](../circuits/vote/voto.circom), the [architecture](architecture.md), where every claim links to its file, and the [threat model](threat-model.md), which says who you still have to trust. Comments in the app are in Spanish, like the team; names, contracts and documents are in English.
+
+**What is new and what is not.** The window opened on December 14. [This is every change since the day before](https://github.com/nema1502/rumbo/compare/ac94e1d...main), and the README has [a table with dates and pull requests](../README.md#built-during-full-orbit-dec-14-to-29-2026), and what existed before.
