@@ -2,7 +2,7 @@
 // Todo es solo una propuesta: el evento nace como borrador y se edita en /admin/<evento>/armar (borrador.ts).
 import { randomBytes } from "node:crypto";
 import { translate, type Lang } from "../../i18n/index.ts";
-import { TEMPLATES, isMealKey, type TemplateId } from "../../lib/plantillas.ts";
+import { EVENT_TEXT_MAX, TEMPLATES, isMealKey, type TemplateId } from "../../lib/plantillas.ts";
 import type { Benefit, EventRecord, Repo } from "../repo.ts";
 import { defaultDraft, saveDraft } from "./borrador.ts";
 import { SLUG_MIN, isReservedSlug, isSlugTaken } from "./direccion.ts";
@@ -164,7 +164,7 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
   const timezone = input.timezone ?? "America/La_Paz";
   const { name, place } = checkEventBasics(input.name?.trim() || translate(lang, spec.nameKey), input.place);
   const organizerName = input.organizerName.trim();
-  if (!organizerName || organizerName.length > 80) throw new TemplateInputError("organizer");
+  if (!organizerName || organizerName.length > EVENT_TEXT_MAX) throw new TemplateInputError("organizer");
   const startsAt = localToIso(input.startsAtLocal, timezone);
   if (!startsAt) throw new TemplateInputError("date");
   const capacity = input.capacity ?? spec.capacity;
@@ -179,9 +179,9 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
 /** Datos comunes a la creación con plantilla y a la edición desde el panel. */
 export function checkEventBasics(rawName: string, rawPlace: string) {
   const name = rawName.trim();
-  if (name.length < 3 || name.length > 80) throw new TemplateInputError("name");
+  if (name.length < 3 || name.length > EVENT_TEXT_MAX) throw new TemplateInputError("name");
   const place = rawPlace.trim();
-  if (!place || place.length > 80) throw new TemplateInputError("place");
+  if (!place || place.length > EVENT_TEXT_MAX) throw new TemplateInputError("place");
   return { name, place };
 }
 

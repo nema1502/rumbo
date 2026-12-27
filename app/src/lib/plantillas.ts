@@ -34,6 +34,9 @@ export function isSlot(value: unknown): value is Slot {
   return typeof value === "string" && (SLOTS as readonly string[]).includes(value);
 }
 
+/** Lo más largo que puede ser el nombre del evento, la ciudad, el lugar o quién organiza. */
+export const EVENT_TEXT_MAX = 80;
+
 /** Lo que cuesta la entrada paga cuando se la enciende, en USDC de prueba. */
 export const DEFAULT_PAID_PRICE = 10;
 
@@ -92,8 +95,8 @@ const FIXED_BENEFITS: Record<string, FixedBenefit> = {
 
 const MEAL_KEY_RE = /^(breakfast|lunch|snack|dinner)(?:-(\d+))?$/;
 
-/** "lunch" o "lunch-2": la comida y, si el evento dura varios días, el día. */
-function parseMeal(key: string): { base: MealBase; day: number | null } | null {
+/** "lunch" o "lunch-2": la comida y, si el evento dura varios días, el día. Null si la clave no es de una comida. */
+export function parseMeal(key: string): { base: MealBase; day: number | null } | null {
   const match = MEAL_KEY_RE.exec(key);
   return match ? { base: match[1] as MealBase, day: match[2] ? Number(match[2]) : null } : null;
 }
