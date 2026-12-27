@@ -1,7 +1,7 @@
 // Un nodo de Stellar lleno no mira el pedido: contesta que se vuelva a mandar, con un error propio (-32004, "preflight
 // queue full; retry later") o con 429, 502, 503 o 504. No es un error de lo que se pidió. Volver a preguntar no cambia
-// nada: leer y simular no escriben, y la red reconoce una transacción firmada que ya recibió. Lo usan el servidor
-// (server/stellar.ts) y el celular de quien vota (voto/nodo.ts).
+// nada: leer y simular no escriben. Mandar una transacción no va por acá (server/stellar.ts, getRpc). Lo usan el servidor
+// y el celular de quien vota (voto/nodo.ts).
 
 /** Las esperas del servidor entre un intento y el siguiente: unos siete segundos y medio en total. */
 export const BUSY_DELAYS_MS: readonly number[] = [500, 1000, 2000, 4000];

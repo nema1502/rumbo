@@ -2,6 +2,8 @@
 // también con un nombre de dos líneas; lo que no entra se resume en "+N".
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ARO, TIP_COLOR, draw } from "../src/components/marca/aro.ts";
+import { NAME } from "../src/components/marca/wordmark.ts";
 
 const { renderCredentialSvg } = await import("../src/server/evento/credencial-svg.ts");
 
@@ -36,6 +38,15 @@ function pie(svg) {
   assert.ok(m, "la frase del pie está");
   return Number(m[1]);
 }
+
+test("lleva el logo con el nombre dibujado, que no depende de las letras de quien imprime; sobre la banda naranja, con una sola tinta", () => {
+  const { ink, tip, single } = draw(ARO);
+  const asistente = renderCredentialSvg(vista("Ana", []), "es");
+  assert.ok(asistente.includes(`<path d="${ink}"`) && asistente.includes(`<path d="${tip}" fill="${TIP_COLOR}"/>`));
+  const jurado = renderCredentialSvg({ ...vista("Beto", []), kind: "judge" }, "es");
+  assert.ok(jurado.includes(`<path d="${single}"`) && !jurado.includes(tip), "naranja sobre naranja, la punta no se ve");
+  for (const svg of [asistente, jurado]) assert.ok(svg.includes(`<path d="${NAME}"`) && !svg.includes(">Rumbo<"));
+});
 
 test("el canje impreso lleva la mesa como texto", () => {
   const datos = vista("Ana", ["Almuerzo"]);

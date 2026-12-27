@@ -37,6 +37,7 @@ import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { ARO, markSvg } from "../src/components/marca/aro.ts";
 import { APP_DIR, loadEnv } from "./lib/env.mjs";
 import { findChrome, sleep } from "./lib/browser.mjs";
 
@@ -859,7 +860,7 @@ function cuadroEn(cuadros, t) {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="4" opacity=".75"/><g transform="rotate(35 32 32)"><path d="M32 4 L41 32 L32 28 L23 32 Z" fill="#E8541E"/><path d="M32 60 L23 32 L32 36 L41 32 Z" fill="currentColor" opacity=".85"/></g><circle cx="32" cy="32" r="4" fill="none" stroke="currentColor" stroke-width="3"/></svg>`;
+const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true">${markSvg(ARO, "currentColor")}</svg>`;
 
 function paginaMontaje() {
   const fuente = (archivo) => pathToFileURL(join(FUENTES, archivo)).href;
@@ -873,8 +874,8 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
 body { background: #0B1626; color: #F4EFE6; font-family: "Inter", sans-serif; position: relative; }
 #fondo { position: absolute; inset: 0; background: radial-gradient(900px 700px at 72% 48%, rgba(40, 70, 120, 0.42), transparent 70%), radial-gradient(700px 500px at 8% 100%, rgba(232, 84, 30, 0.10), transparent 70%), #0B1626; }
 .capa { position: absolute; display: none; }
-#logo { left: 96px; top: 54px; align-items: center; gap: 16px; font: 800 48px/1 "Bricolage"; letter-spacing: -0.02em; }
-#logo svg { width: 58px; height: 58px; color: #F4EFE6; }
+#logo { left: 96px; top: 54px; align-items: center; gap: 4px; font: 800 48px/1 "Bricolage"; letter-spacing: -0.02em; }
+#logo svg { width: 68px; height: 68px; margin-left: -6px; color: #F4EFE6; }
 #texto { left: 96px; top: 0; height: 1080px; width: 770px; flex-direction: column; justify-content: center; }
 .paso { margin: 0; font: 600 44px/1.2 "Inter"; color: #FF7A45; display: flex; align-items: center; gap: 18px; }
 .paso::before { content: ""; width: 46px; height: 5px; border-radius: 3px; background: #FF7A45; }
@@ -905,16 +906,16 @@ body[data-tipo="uno"] #tel-a { left: 1149px; }
 #arriba .fila { display: flex; align-items: baseline; gap: 26px; }
 #arriba h2 { margin: 0; font: 800 72px/1.1 "Bricolage"; letter-spacing: -0.02em; }
 #arriba .sub { font-size: 44px; }
-#logo-chico { right: 276px; top: 52px; align-items: center; gap: 12px; font: 800 44px/1 "Bricolage"; letter-spacing: -0.02em; }
-#logo-chico svg { width: 52px; height: 52px; color: #F4EFE6; }
+#logo-chico { right: 276px; top: 52px; align-items: center; gap: 4px; font: 800 44px/1 "Bricolage"; letter-spacing: -0.02em; }
+#logo-chico svg { width: 62px; height: 62px; color: #F4EFE6; }
 #ventana { left: 276px; top: 222px; width: 1368px; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5); }
 #ventana .barra { height: 50px; background: #1B2A42; display: flex; align-items: center; gap: 12px; padding: 0 20px; }
 #ventana .punto { width: 15px; height: 15px; border-radius: 50%; background: #3D4B5F; }
 #ventana .url { margin-left: 14px; flex: 1; height: 34px; border-radius: 10px; background: #0F1C2E; color: #C9C2B5; font: 500 22px/34px "Inter"; padding: 0 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #ventana img { display: block; width: 1368px; height: 770px; }
 #centro { inset: 0; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-#centro .grande { display: flex; align-items: center; gap: 30px; font: 800 150px/1 "Bricolage"; letter-spacing: -0.02em; }
-#centro .grande svg { width: 160px; height: 160px; color: #F4EFE6; }
+#centro .grande { display: flex; align-items: center; gap: 12px; font: 800 150px/1 "Bricolage"; letter-spacing: -0.02em; }
+#centro .grande svg { width: 212px; height: 212px; margin-left: -19px; color: #F4EFE6; }
 #centro .linea { margin: 54px 0 0; font: 800 64px/1.15 "Bricolage"; letter-spacing: -0.02em; }
 #centro .linea .acento { color: #FF7A45; }
 #centro .chica { margin: 26px 0 0; font: 400 46px/1.35 "Inter"; color: #C9C2B5; }

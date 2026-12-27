@@ -37,7 +37,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { askWhileBusy } from "../lib/nodo-ocupado.ts";
 import { ChannelPool, MOVED, channelCount } from "./canales.ts";
-import { serialized } from "./compartido.ts";
+import { LeaseLost, serialized } from "./compartido.ts";
 import { assertTestnet, friendbotUrl, getEnv, horizonUrl, repoRoot, requireEnv, rpcUrl } from "./env.ts";
 import { getSolanaPass, isSolanaSignature, solanaEnabled } from "./solana/index.ts";
 
@@ -138,14 +138,19 @@ declare global {
 /** Lo más que se espera una respuesta del nodo. Sin esto, un pedido que no se contesta deja trabada a su cuenta. */
 const RPC_TIMEOUT_MS = 20_000;
 
-/** El nodo de Stellar. Todo lo que se le pide pasa por httpClient.post: si contesta que está lleno, se le vuelve a preguntar. */
+/**
+ * El nodo de Stellar. Lo que se le pregunta pasa por httpClient.post: si contesta que está lleno, se le vuelve a preguntar.
+ * Mandar una transacción no pasa por ahí: un 502 o un 504 puede ser de quien está delante de un nodo que sí la tomó, y eso
+ * lo tiene que saber sendAndWait, que es quien la manda de nuevo.
+ */
 export function getRpc(): rpc.Server {
   assertTestnet();
   if (!globalThis.__rumboRpc) {
     const server = new rpc.Server(rpcUrl(), { allowHttp: rpcUrl().startsWith("http://"), timeout: RPC_TIMEOUT_MS });
     const { httpClient } = server;
     const post = httpClient.post.bind(httpClient) as (...args: unknown[]) => Promise<{ data?: unknown }>;
-    Object.assign(httpClient, { post: (...args: unknown[]) => askWhileBusy(() => post(...args)) });
+    const sends = (body: unknown) => (body as { method?: unknown } | null)?.method === "sendTransaction";
+    Object.assign(httpClient, { post: (...args: unknown[]) => (sends(args[1]) ? post(...args) : askWhileBusy(() => post(...args))) });
     globalThis.__rumboRpc = server;
   }
   return globalThis.__rumboRpc;
@@ -580,8 +585,26 @@ export interface SubmitHooks {
   onRejected?: () => void | Promise<void>;
 }
 
+/** No se llegó a enviar, el nodo rechazó la transacción de forma definitiva o venció sin entrar.
+ * A diferencia de un timeout tras enviar, permite soltar la reserva de emisión. */
+export class SubmissionRejected extends ContractError {}
+
+/** El gancho corre justo antes del envío, después de preparar, simular y firmar. Si falla, no se manda nada. */
+export async function trackIssuance<T>(fn: (hooks: SubmitHooks) => Promise<T>, hooks: SubmitHooks = {}): Promise<T> {
+  let submitted = false;
+  try {
+    return await fn({ ...hooks, onSubmitted: async (hash) => { await hooks.onSubmitted?.(hash); submitted = true; } });
+  } catch (error) {
+    // LeaseLost: se perdió el turno del canal, y lo que quedó corriendo todavía puede mandarla.
+    if (submitted || error instanceof LeaseLost || (isContractError(error) && error.code !== null)) throw error;
+    throw new SubmissionRejected(error instanceof Error ? error.message : String(error), null);
+  }
+}
+
 /** Cuánto vale una transacción armada: después de esto la red ya no la incluye. */
 export const TX_TIMEOUT_SECONDS = 60;
+/** Una de Solana vale uno o dos minutos: pasado esto, la que no figura ya no va a entrar. */
+export const SOLANA_SETTLE_MS = 5 * 60_000;
 
 /**
  * Simula, firma las autorizaciones de cada cuenta con su firmante, arma la transacción con la
@@ -671,6 +694,7 @@ const sleepMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolv
  *    que se sepa por su hash: un ERROR de secuencia puede querer decir que la primera ya entró.
  * No termina hasta saber cómo le fue o hasta que venza, aunque el nodo no conteste: quien llama suelta la cuenta al
  * volver, y la siguiente transacción saldría con el mismo número de secuencia mientras esta todavía puede entrar.
+ * Si venció, lanza SubmissionRejected cuando el nodo asegura que no entró, y un error sin código cuando no se sabe.
  */
 export async function sendAndWait(
   server: TxSender,
@@ -681,6 +705,7 @@ export async function sendAndWait(
   const delays = options.delaysMs ?? SEND_RETRY_DELAYS_MS;
   const sleep = options.sleep ?? sleepMs;
   const hash = Buffer.from(built.hash()).toString("hex");
+  const startedMs = Date.now();
   const expiresMs = Number(built.timeBounds?.maxTime ?? 0) * 1000;
   let cut: unknown = null;
   const send = async () => {
@@ -700,18 +725,22 @@ export async function sendAndWait(
   }
   if (cut === null && sent?.status === "TRY_AGAIN_LATER") {
     await hooks.onRejected?.();
-    throw new ContractError("La red está ocupada y no tomó la transacción: reintentá más tarde", null);
+    throw new SubmissionRejected("La red está ocupada y no tomó la transacción: reintentá más tarde", null);
   }
   if (cut === null && sent?.status === "ERROR") {
     const result = sent.errorResult ? sent.errorResult.result.type : sent.status;
-    throw new ContractError(`La red no aceptó la transacción (${result})`, null, describeEvents(sent.diagnosticEvents));
+    throw new SubmissionRejected(`La red no aceptó la transacción (${result})`, null, describeEvents(sent.diagnosticEvents));
   }
 
-  // Si el nodo no contesta no se sabe nada, igual que si no la conoce.
+  // Si el nodo no contesta no se sabe nada, igual que si no la conoce. Que no la conozca es definitivo ("expired") recién
+  // cuando vio un ledger posterior al vencimiento y tiene todos los que cerraron desde que se mandó:
+  // https://developers.stellar.org/docs/build/guides/transactions/submit-transaction-wait#wait-for-the-result
   const ask = async (attempts: number) => {
     try {
       const answer = await server.pollTransaction(hash, { attempts });
-      return answer.status === rpc.Api.GetTransactionStatus.NOT_FOUND ? "missing" : answer;
+      if (answer.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return answer;
+      const sawExpiry = expiresMs > 0 && Number(answer.latestLedgerCloseTime) * 1000 > expiresMs;
+      return sawExpiry && Number(answer.oldestLedgerCloseTime) * 1000 < startedMs ? "expired" : "missing";
     } catch (error) {
       cut = error;
       return "cut";
@@ -722,16 +751,17 @@ export async function sendAndWait(
     await sleep(1000);
     final = await ask(Math.min(40, Math.max(1, Math.ceil((expiresMs - Date.now()) / 1000))));
   }
-  if (typeof final === "string" && expiresMs > 0) {
+  if ((final === "missing" || final === "cut") && expiresMs > 0) {
     // Cuarenta sondeos son unos cuarenta segundos, y la transacción vale sesenta: si todavía no se sabe de ella, se
-    // espera a que venza antes de darla por perdida.
+    // espera a que venza antes de darla por perdida. Después, ocho segundos alcanzan para que el nodo vea cerrar otro ledger.
     await sleep(Math.min(Math.max(0, expiresMs - Date.now()) + 2_000, (TX_TIMEOUT_SECONDS + 5) * 1000));
-    final = await ask(1);
+    final = await ask(8);
     for (let i = 0; i < 3 && final === "cut"; i++) {
       await sleep(1000);
-      final = await ask(1);
+      final = await ask(8);
     }
   }
+  if (final === "expired") throw new SubmissionRejected(`La transacción ${hash} no se confirmó y ya venció: no entró`, null);
   if (typeof final === "string") {
     throw new ContractError(`La transacción ${hash} no se confirmó a tiempo`, null, cut === null ? null : cut instanceof Error ? cut.message : String(cut));
   }
@@ -1180,21 +1210,21 @@ const gateSigners = (): AuthSigner[] => [keypairSigner(getGate())];
  */
 export const rumboPass = {
   /** Inscripción gratis. Firma la persona. Devuelve el número de pase. */
-  async register(contractId: string, attendee: string, signer: AuthSigner): Promise<TxResult & { number: number }> {
+  async register(contractId: string, attendee: string, signer: AuthSigner, hooks?: SubmitHooks): Promise<TxResult & { number: number }> {
     // En Solana la inscripción gratis la firma solo el servidor: la persona no firma nada.
     // El número y el cupo se leen antes de mandar: entre instancias, un turno por tipo en la base.
-    if (solanaEnabled()) return serialized(`solana-type:${contractId}`, () => getSolanaPass().register(contractId, attendee), SPONSOR_TURN);
-    const result = await invoke(contractId, CONTRACT_FN.register, [addressArg(attendee)], [signer]);
+    if (solanaEnabled()) return serialized(`solana-type:${contractId}`, () => getSolanaPass().register(contractId, attendee, hooks), SPONSOR_TURN);
+    const result = await trackIssuance((tracked) => invoke(contractId, CONTRACT_FN.register, [addressArg(attendee)], [signer], tracked), hooks);
     return { ...result, number: Number(result.returnValue) };
   },
   /** Entrada paga: cobra en USDC de prueba y reparte en la misma operación. Firma quien compra. Devuelve el número de pase. */
-  async buy(contractId: string, buyer: string, signer: AuthSigner): Promise<TxResult & { number: number }> {
+  async buy(contractId: string, buyer: string, signer: AuthSigner, hooks?: SubmitHooks): Promise<TxResult & { number: number }> {
     if (solanaEnabled()) {
       const seed = signer.secretSeed;
-      if (!seed) throw new Error(`En Solana la compra la firma quien compra: falta la semilla de la cuenta ${buyer}`);
-      return serialized(`solana-type:${contractId}`, () => getSolanaPass().buy(contractId, buyer, seed), SPONSOR_TURN);
+      if (!seed) throw new SubmissionRejected(`En Solana la compra la firma quien compra: falta la semilla de la cuenta ${buyer}`, null);
+      return serialized(`solana-type:${contractId}`, () => getSolanaPass().buy(contractId, buyer, seed, hooks), SPONSOR_TURN);
     }
-    const result = await invoke(contractId, CONTRACT_FN.buy, [addressArg(buyer)], [signer]);
+    const result = await trackIssuance((tracked) => invoke(contractId, CONTRACT_FN.buy, [addressArg(buyer)], [signer], tracked), hooks);
     return { ...result, number: Number(result.returnValue) };
   },
   /**
@@ -1206,10 +1236,23 @@ export const rumboPass = {
     return prepareExternalAuth(contractId, CONTRACT_FN[fn], [addressArg(account)], account);
   },
   /** Paso 2: con la autorización ya firmada por la persona, el servidor arma, paga y manda. Devuelve el número de pase. */
-  async submitSigned(contractId: string, fn: "register" | "buy", account: string, entry: xdr.SorobanAuthorizationEntry): Promise<TxResult & { number: number }> {
+  async submitSigned(contractId: string, fn: "register" | "buy", account: string, entry: xdr.SorobanAuthorizationEntry, hooks?: SubmitHooks): Promise<TxResult & { number: number }> {
     if (solanaEnabled()) throw new Error(SOLANA_NO_OWN_ACCOUNT);
-    const result = await invokePresigned(contractId, CONTRACT_FN[fn], [addressArg(account)], [entry]);
+    const result = await trackIssuance((tracked) => invokePresigned(contractId, CONTRACT_FN[fn], [addressArg(account)], [entry], tracked), hooks);
     return { ...result, number: Number(result.returnValue) };
+  },
+  /**
+   * Si es seguro que esa inscripción, mandada a esa hora, no entró ni va a entrar. En Stellar lo asegura un nodo que ya vio
+   * cerrar un ledger después de que venció: uno atrasado tampoco la conoce, y puede haber entrado. En Solana no hay cómo
+   * saber hasta dónde vio el nodo, y se espera de sobra. Después hay que mirar si la cuenta tiene su credencial: el nodo se
+   * olvida de las transacciones a los pocos días, y el contrato no.
+   */
+  async neverLanded(hash: string, sentAt: string): Promise<boolean> {
+    const sent = Date.parse(sentAt);
+    if (isSolanaSignature(hash)) return (await getSolanaPass().outcome(hash)) !== "success" && Date.now() - sent > SOLANA_SETTLE_MS;
+    const tx = await getRpc().getTransaction(hash);
+    if (tx.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return tx.status === rpc.Api.GetTransactionStatus.FAILED;
+    return Number(tx.latestLedgerCloseTime) * 1000 > sent + TX_TIMEOUT_SECONDS * 1000;
   },
   /** La entrada, una sola vez. La marca la puerta. Devuelve en qué lugar entró (el primero es 1). */
   async checkIn(contractId: string, attendee: string, hooks: SubmitHooks = {}): Promise<TxResult & { arrival: number }> {

@@ -1,0 +1,37 @@
+\begin{tikzpicture}[font=\figfont,
+    leafnode/.style={rounded corners=1.6pt, minimum size=0.36cm, inner sep=0, draw=steel!55, fill=white, line width=0.6pt},
+    mine/.style={leafnode, draw=ember, fill=ember},
+    given/.style={leafnode, draw=ember, fill=emberSoft},
+    edge/.style={draw=steel!45, line width=0.6pt},
+    way/.style={draw=ember, line width=1.3pt}]
+  \useasboundingbox (0,-0.12) rectangle (14.73,4.34);
+  % ---- the list, as a tree: three levels of the ten
+  \foreach \i in {0,...,7} \coordinate (a\i) at ({0.45+\i*0.98},0.75);
+  \foreach \i in {0,...,3} \coordinate (b\i) at ({0.94+\i*1.96},1.85);
+  \foreach \i in {0,1} \coordinate (c\i) at ({1.92+\i*3.92},2.95);
+  \coordinate (r) at (3.88,4.05);
+  \foreach \c/\p in {a0/b0,a1/b0,a3/b1,a4/b2,a5/b2,a6/b3,a7/b3,b0/c0,b2/c1,b3/c1,c1/r} \draw[edge] (\c) -- (\p);
+  \draw[way] (a2) -- (b1) -- (c0) -- (r);
+  \foreach \n in {a0,a1,a4,a5,a6,a7,b2,b3} \node[leafnode] at (\n) {};
+  \foreach \n in {a3,b0,c1} \node[given] at (\n) {};
+  \foreach \n in {a2,b1,c0} \node[mine] at (\n) {};
+  \node[leafnode, draw=ink, fill=ink, text=white, minimum size=0.52cm] (root) at (r) {$\rho$};
+  \node[anchor=west, note, align=left] at (4.25,4.12) {\say{tree.root}};
+  \node[anchor=north] at (a2|-0,0.52) {\textbf{\say{tree.hers}}};
+  \node[anchor=north, note] at (3.88,0.14) {\say{tree.leaves}};
+  \fill[ember] (0.02,4.02) rectangle ++(0.2,0.2); \node[anchor=west, inner sep=3pt] at (0.24,4.12) {\say{tree.path}};
+  \draw[ember, fill=emberSoft, line width=0.6pt] (0.02,3.64) rectangle ++(0.2,0.2); \node[anchor=west, inner sep=3pt] at (0.24,3.74) {\say{tree.siblings}};
+
+  % ---- what stays and what goes
+  \draw[ember, line width=0.7pt, fill=white, rounded corners=3pt] (8.75,2.62) rectangle (14.7,4.32);
+  \node[anchor=west] at (8.92,4.0) {\textbf{\say{tree.stays}}};
+  \node[anchor=west] at (8.92,3.42) {$\nu$, $\tau$};
+  \node[anchor=west] at (9.75,3.42) {\say{tree.secrets}};
+  \node[anchor=west] at (9.75,2.98) {\say{tree.which}};
+  \draw[line width=0.7pt, fill=white, rounded corners=3pt] (8.75,-0.02) rectangle (14.7,2.42);
+  \node[anchor=west] at (8.92,2.1) {\textbf{\say{tree.goes}}};
+  \foreach \y/\s/\t in {1.58/{$\rho$, $\beta$}/{\say{tree.vote}}, 1.16/{$j$}/{\say{tree.option}}, 0.74/{$\eta$}/{$H(\nu,\beta)$, \say{tree.same}}, 0.32/{$\pi$}/{\say{tree.proof}}} {
+    \node[anchor=west] at (8.92,\y) {\s};
+    \node[anchor=west] at (9.75,\y) {\t};
+  }
+\end{tikzpicture}

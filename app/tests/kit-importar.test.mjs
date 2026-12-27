@@ -438,6 +438,33 @@ test("dos pedidos de la misma tanda a la vez no mandan dos veces: el segundo esp
   assert.equal(correos.length, 2, "cada persona recibe un solo correo");
 });
 
+test("las credenciales de una tanda van juntas a la red, una por canal", async () => {
+  const CANALES = 4;
+  const evento = await eventoPublicado("Juntas");
+  const lista = imp.parseGuests("name,email\nAna Uno,j1@example.com\nBeto Dos,j2@example.com\nCaro Tres,j3@example.com\nDani Cuatro,j4@example.com\nEva Cinco,j5@example.com");
+  const { run } = await imp.prepareImport(repo, evento.event, lista, opciones(evento));
+  const { deps } = dependencias();
+  let enCamino = 0;
+  let maximo = 0;
+  // La red no contesta hasta tener una por canal. De a una eso no pasa nunca: el tope hace que la prueba falle en vez de colgarse.
+  const llegaron = Promise.withResolvers();
+  const tope = setTimeout(llegaron.resolve, 3_000);
+  const chain = {
+    ...deps.chain,
+    register: async (...datos) => {
+      maximo = Math.max(maximo, ++enCamino);
+      if (enCamino === CANALES) llegaron.resolve();
+      await llegaron.promise;
+      enCamino--;
+      return deps.chain.register(...datos);
+    },
+  };
+  const tanda = await imp.activateBatch(repo, evento.event, run.id, 5, { ...deps, chain, lanes: CANALES });
+  clearTimeout(tope);
+  assert.equal(maximo, CANALES);
+  assert.deepEqual([tanda.activated, tanda.emailsSent, tanda.failed, tanda.remaining], [5, 5, 0, 0]);
+});
+
 test("lo que no se puede importar: un borrador, un tipo de pago o un tipo que no es del evento", async () => {
   const evento = await eventoPublicado("Opciones");
   const borrador = await createEventFromTemplate(repo, { template: "meetup", lang: "es", startsAtLocal: "2026-12-05T09:00", place: "Santa Cruz", organizerName: "GDG" });

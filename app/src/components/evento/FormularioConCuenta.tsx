@@ -16,6 +16,7 @@ import {
   type WalletFormState,
   type WalletRegistrationInput,
 } from "@/app/e/[slug]/inscripcion/actions.ts";
+import { Waiting } from "@/components/marca/Waiting.tsx";
 import { Aviso, Boton, BotonEnlace, Campo, Tarjeta } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { cerrarSesion } from "@/lib/cerrar-sesion.ts";
@@ -207,7 +208,7 @@ export function FormularioConCuenta({ pollarKey, sesion, sinCuenta, slug, eventN
         <div className="pantalla-cuerpo">{resumen}</div>
         <div className="pantalla-accion">
           <div aria-live="polite" className="cuenta-estado">
-            <Aviso>{t("evento.cuenta.cargando")}</Aviso>
+            <Waiting why={t("evento.cuenta.cargando")} />
           </div>
         </div>
       </section>
@@ -303,11 +304,11 @@ export function FormularioConCuenta({ pollarKey, sesion, sinCuenta, slug, eventN
           <>
             <div aria-live="polite" className="cuenta-estado">
               {paso ? (
-                <Aviso>{t(`evento.cuenta.paso.${paso}`)}</Aviso>
+                <Waiting why={t(`evento.cuenta.paso.${paso}`)} />
               ) : estado.error ? (
                 <Aviso tono="alerta">{estado.error}</Aviso>
               ) : creandoCuenta ? (
-                <Aviso>{t("evento.cuenta.creandoCuenta")}</Aviso>
+                <Waiting why={t("evento.cuenta.creandoCuenta")} />
               ) : null}
             </div>
             <Boton type="submit" grande disabled={ocupado || creandoCuenta} aria-busy={ocupado || undefined}>

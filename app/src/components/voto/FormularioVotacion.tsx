@@ -4,11 +4,10 @@
 import { useState, type FormEvent } from "react";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
+import { MINIMO_ANOTADOS as MINIMO } from "@/lib/voto/minimo.ts";
 
 /** El tope del contrato y del servidor (OPTIONS_MAX): alcanza para los equipos de una hackatón. */
 const MAX_OPCIONES = 32;
-/** Con cinco ya cuesta adivinar un voto, pero alcanza con que unos pocos se pongan de acuerdo: se sugieren diez. */
-const MINIMO = { desde: 5, hasta: 1024, sugerido: 10 };
 
 interface Props {
   slug: string;
@@ -81,7 +80,7 @@ export function FormularioVotacion({ slug, equipos, onAbierta, onCancelar, onVen
         {/* Con más equipos que lugares no se llena sola: dejaría a alguno afuera sin que nadie lo decida. */}
         {equipos.length > MAX_OPCIONES && <p className="apagado chico">{t("voto.panel.muchosEquipos", { n: equipos.length, max: MAX_OPCIONES })}</p>}
       </fieldset>
-      <Campo id="voto-minimo" className="voto-form-minimo" etiqueta={t("voto.panel.minimo")} ayuda={t("voto.panel.minimoAyuda")} type="number" inputMode="numeric" min={MINIMO.desde} max={MINIMO.hasta} value={minimo} onChange={(e) => setMinimo(e.target.value)} disabled={abriendo} />
+      <Campo id="voto-minimo" className="voto-form-minimo" etiqueta={t("voto.panel.minimo")} ayuda={t("voto.panel.minimoAyuda", { n: MINIMO.sugerido })} type="number" inputMode="numeric" min={MINIMO.desde} max={MINIMO.hasta} value={minimo} onChange={(e) => setMinimo(e.target.value)} disabled={abriendo} />
       {error && <Aviso tono="alerta">{error}</Aviso>}
       <div className="fila">
         <Boton type="submit" disabled={abriendo} aria-busy={abriendo}>

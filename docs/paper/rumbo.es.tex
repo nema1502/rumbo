@@ -1,0 +1,489 @@
+% Contar en la puerta. Cómo se compila: README.md, al lado de este archivo. La versión en inglés es rumbo.tex, y dicen lo mismo:
+% lo que cambia en una cambia en la otra. La hoja, las figuras y las referencias son las mismas.
+\pdfinfoomitdate=1 \pdftrailerid{} \pdfsuppressptexinfo=15 % la misma fuente y el mismo LaTeX dan los mismos bytes
+\documentclass[11pt]{article}
+
+\usepackage[spanish, es-tabla, es-noshorthands, es-nolayout]{babel} % sin atajos: chocan con TikZ
+\input{preamble}
+\geometry{textheight=9.5in, top=0.74in, footskip=0.38in} % el castellano ocupa más: la hoja es un poco más alta y la letra, apenas más chica
+\makeatletter
+\renewcommand\normalsize{\@setfontsize\normalsize{10.3}{12.6}%
+  \abovedisplayskip 7pt plus 2pt minus 3pt \belowdisplayskip \abovedisplayskip
+  \abovedisplayshortskip 3pt plus 2pt \belowdisplayshortskip 5pt plus 2pt minus 2pt}
+\makeatother
+\normalsize
+\input{figures/words.es.tex}
+\newcommand{\claimname}{Afirmación}
+\newcommand{\whyname}{Por qué}
+\hypersetup{
+  pdflang={es-BO},
+  pdftitle={Contar en la puerta: una sola credencial para el almuerzo, el voto y quien auspicia},
+  pdfauthor={Nicolás Emir Mejía Agreda, Guido Salazar}, % github.com/nema1502, github.com/GuidoSV7
+  pdfsubject={Cómo cuenta Rumbo a la gente de un evento sobre Stellar, cómo paga por ella y cómo la deja votar en secreto},
+  pdfkeywords={asistencia, auspicio, voto secreto, pruebas de conocimiento cero, Soroban, Stellar},
+}
+
+\begin{document}
+
+% ---------------------------------------------------------------- título
+\begin{flushleft}
+  {\fontsize{24}{28}\selectfont\bfseries Contar en la puerta\par}
+  \vspace{3pt}
+  {\fontsize{14.5}{18}\selectfont\itshape Una sola credencial para el almuerzo, el voto y quien auspicia\par}
+  \vspace{11pt}
+  \href{https://github.com/nema1502}{Nicolás Emir Mejía Agreda}\hspace{1.6em}\href{https://github.com/GuidoSV7}{Guido Salazar}\par
+  \vspace{1pt}
+  {\small Santa Cruz de la Sierra, Bolivia\hspace{1.6em}27 de diciembre de 2026\hspace{1.6em}\href{https://github.com/nema1502/rumbo}{\texttt{github.com/nema1502/rumbo}}\par}
+\end{flushleft}
+\vspace{1pt}
+
+\begingroup
+\small\noindent\rule{\textwidth}{0.4pt}\par\vspace{5pt}
+\newcommand{\abstractpart}[1]{\par\vspace{3pt}\noindent\textbf{#1.}\hspace{0.5em}\ignorespaces}
+\noindent\textbf{Resumen.}\hspace{0.5em}%
+Por lo que vimos, quien auspicia un evento de comunidad paga antes, y después recibe un número que escribió la misma gente que cobró.
+Rumbo lo reemplaza por un conteo que cualquiera puede comprobar en Stellar.
+Una persona cuenta solo si firman dos celulares: el suyo y el que leyó su QR, que puede ser de quien auspicia. Ninguno de los dos necesita conexión.
+Un contrato cuenta cada credencial una sola vez y le paga a quien organiza con el depósito de quien auspicia, y lo que sobra vuelve.
+La misma credencial da un voto: quienes entraron votan una vez, en secreto, con una prueba de conocimiento cero (\emph{zero-knowledge proof}) hecha en su propio celular.
+Corre en la red de prueba de Stellar (\emph{testnet}), y cada resultado tiene un comando que lo repite.
+\abstractpart{Qué es nuevo}
+Las piezas no: el voto usa el patrón de Semaphore, OneOfUs se lo dio en 2019 a quienes fueron a una conferencia, y ShowUp ya pagaba por cada asistente en NEAR.
+Lo que sumamos, nuevo en Stellar hasta donde pudimos encontrar, es la unión: quien entró puede votar, y el celular que cuenta puede ser de quien paga.
+\abstractpart{Qué no prueba}
+Que cada credencial sea una persona distinta, ni que alguien haya estado en la sala.
+En el puesto de quien auspicia, nadie suma a una persona sin el celular de quien auspicia. En su propia puerta, quien organiza puede inventar gente.
+En nuestra app, quien auspicia es todavía una cuenta de prueba que guarda nuestro servidor. Ningún evento real y ningún auspiciante lo usó, y nadie de afuera del equipo lo auditó.\par
+\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}\par
+\endgroup
+
+\begin{figure}[h!]
+  \centering
+  \vspace{-2pt}
+  \input{figures/who-signs}
+  \caption{\textbf{Quién firma qué, y quién lee el registro.} Tres llaves firman cada lectura, y las tres pueden estar en manos distintas. Cualquiera puede llevar la lectura a Stellar, y nadie la puede cambiar en el camino.}
+  \label{fig:who}
+  \vspace{-8pt}
+\end{figure}
+
+% ---------------------------------------------------------------- 1
+\section{El problema}\label{sec:problem}
+
+Una empresa paga el almuerzo de un meetup gratuito.
+Paga antes, y una semana después recibe fotos y un número de asistentes.
+Si fue la mitad de la gente, no le devuelven nada.
+Si fue el doble, quien organiza no tiene cómo demostrarlo.
+Y el número, cierto o no, lo escribió la gente que cobró.
+
+Así lo vimos organizando eventos, y no lo pusimos a prueba con auspiciantes.
+Pero algunos programas ya dependen de ese número.
+El programa de embajadores de Stellar solo cuenta un evento para las metas de un capítulo si tuvo veinte asistentes verificados o más~\cite{ambassadors}, y Major League Hacking les reembolsa a los eventos de su Hacktoberfest hasta cierto monto por cada persona que marcó su ingreso en la plataforma de MLH~\cite{mlh}.
+
+Una base de datos puede contar gente y rechazar un segundo almuerzo.
+Lo que no puede es convencer a alguien que no confía en quien la maneja.
+Una \emph{blockchain} pública tampoco lo logra sola.
+Si nuestro servidor dice que Ana entró, la cadena no lo pierde nunca, y sigue siendo nuestra palabra.
+Una cadena puede probar que algo pasó \emph{a lo sumo una vez}. No puede probar que alguien \emph{estuvo ahí}.
+
+Entonces la pregunta es quién tiene que firmar para que un número se mueva.
+La figura~\ref{fig:who} es nuestra respuesta.
+La mayoría de las ideas no son nuestras, y la sección~\ref{sec:related} dice de quién son.
+
+% ---------------------------------------------------------------- 2
+\section{El modelo}\label{sec:model}
+
+\paragraph{Quién tiene qué}
+Ana, que asiste, tiene una cuenta de Stellar, una credencial (su pase para el evento) y una llave que su celular crea y no manda nunca.
+\emph{Quien organiza} cobra, y \emph{quien auspicia} deposita.
+El \emph{celular que lee} tiene una llave propia, que vale para un puesto y un horario; los dos los fija quien maneja ese puesto.
+\emph{Nuestro servidor} tiene la \emph{llave del evento}, que certifica de qué cuenta es cada celular, y paga todas las comisiones.
+
+\paragraph{Cuatro contratos}
+Están escritos en Rust para Soroban, la plataforma de contratos de Stellar, y ninguno se puede actualizar.
+\repo{contracts/rumbo-pass/src/lib.rs}{rumbo-pass} guarda las credenciales, hasta 1.000 de cada tipo: una por cuenta, una entrada por credencial y cada beneficio (un almuerzo, una polera) una sola vez.
+\repo{contracts/rumbo-gate/src/lib.rs}{rumbo-gate} cuenta gente en \emph{puestos}. El puesto 0 es la puerta, y es de quien organiza. Cualquiera puede abrir otro sin pedir permiso, y quien auspicia abre el suyo.
+\repo{contracts/rumbo-pool/src/lib.rs}{rumbo-pool} guarda los depósitos, cada uno en un \emph{pozo}, y paga por la gente que contó un puesto.
+\repo{contracts/rumbo-vote/src/lib.rs}{rumbo-vote} recibe los votos de quienes entraron.
+
+\paragraph{Entrar no es contar}
+Para entrar alcanza con la firma de nuestro servidor, así nadie se queda afuera por un celular sin batería. En nuestra app, todo el mundo entra así.
+Para contar hacen falta tres firmas. Por eso hay dos registros: las mesas y la votación miran quién \emph{entró}, en \code{rumbo-pass}, y el pozo mira solo a quién \emph{se contó}, en \code{rumbo-gate}.
+
+\paragraph{Qué suponemos}
+Que nadie puede falsificar una firma Ed25519~\cite{ed25519}, ni encontrar dos datos distintos con el mismo hash SHA-256 o Poseidon~\cite{poseidon}.
+Que Stellar corre el código publicado y aplica cada transacción entera o no la aplica, como si pasaran de a una~\cite{stellar-docs}.
+Y, para la votación, que nadie puede armar una prueba Groth16 sin conocer sus secretos, algo demostrado en el modelo de grupo genérico~\cite{ceremony}, y que alguien de quienes hicieron su llave olvidó su parte.
+No suponemos que nuestro servidor, quien organiza o quien auspicia actúen de buena fe. Decimos qué puede hacer cada parte.
+
+% ---------------------------------------------------------------- 3
+\section{Un conteo que firman dos celulares}\label{sec:presence}
+
+\paragraph{Qué firma cada uno}
+La figura~\ref{fig:bytes} muestra los tres mensajes, byte por byte.
+Los números van en \emph{big-endian}, y cada campo tiene un largo fijo, así que no hay separadores.
+Cada mensaje empieza diciendo qué es, en qué red vale (el SHA-256 de su \emph{passphrase}) y para qué \code{rumbo-gate}.
+Por eso una firma no sirve como otra clase de mensaje, ni en otra red, ni en otro evento.
+
+\begin{figure}[!ht]
+  \centering
+  \input{figures/bytes}
+  \caption{\textbf{Qué firma cada uno, con el largo de cada campo en bytes.} La cuenta es una llave pública Ed25519. \code{rumbo-gate} y \code{rumbo-pass} son las direcciones de esos contratos, así que nadie firma el número de la credencial. La ventana es el tiempo Unix dividido entre 20, redondeado hacia abajo. El contrato arma estos bytes en \repo{contracts/rumbo-gate/src/messages.rs}{messages.rs}, los celulares en \repo{app/src/lib/presencia-mensajes.ts}{presencia-mensajes.ts}, y \repo{contracts/rumbo-gate/vectors.json}{vectors.json} pone a prueba a los dos.}
+  \label{fig:bytes}
+\end{figure}
+
+Cuando el celular de Ana crea su llave, la llave del evento firma por ella, una sola vez. Nuestra app permite cinco celulares por credencial.
+Desde entonces, su celular firma \emph{estoy acá, ahora} para un puesto y una ventana de 20 segundos, y muestra el resultado en un QR que cambia con cada ventana.
+El celular que lo lee firma a quién leyó, con qué tipo de credencial y con qué celular, en qué puesto y en qué segundo.
+Solo el primer paso necesita conexión.
+
+Ana firma también el puesto, porque las firmas son públicas una vez que se mandan.
+Sin eso, quien robara el celular de quien auspicia podría juntar lo que todo el mundo firmó en la puerta, y contar en el stand al evento entero.
+
+\paragraph{Qué comprueba el contrato}
+Cualquiera puede mandar una lectura, porque el permiso son las firmas.
+El contrato va de lo barato a lo caro y se detiene en lo primero que está mal (tabla~\ref{tab:checks}).
+En una lista de lecturas, una rechazada no frena a las demás.
+Una firma falsa sí: la red aborta la llamada entera, y \code{rumbo-gate} no puede atrapar ese error.
+
+\begin{table}[!ht]
+  \centering\small
+  \setlength{\tabcolsep}{0pt}
+  \begin{tabular}{@{}L{0.62\textwidth}@{\hspace{0.015\textwidth}}L{0.365\textwidth}@{}}
+    \toprule
+    \code{rumbo-gate} comprueba, en este orden & Si no \\
+    \midrule
+    \code{rumbo-gate} todavía no cerró & \code{GateClosed} (112) \\
+    La cuenta todavía no tiene marca en este puesto & \code{AlreadySeen} (101) \\
+    El puesto existe & \code{NoStation} (108) \\
+    Quien maneja el puesto autorizó el celular que lee & \code{UnknownKey} (102) \\
+    La lectura cae dentro del horario de ese celular & \code{KeyNotValidYet}, \code{KeyExpired} (103, 104) \\
+    Llega dentro del plazo de gracia que sigue, de hasta una semana & \code{LateRead} (111) \\
+    Su hora no está adelantada más de diez minutos & \code{ClockAhead} (105) \\
+    Los dos celulares coinciden en la ventana, una más o una menos & \code{WindowMismatch} (106) \\
+    La credencial es de este evento & \code{UnknownPass} (107) \\
+    La cuenta tiene una llave Ed25519, como las cuentas comunes & \code{UnsupportedAccount} (110) \\
+    Las tres firmas son válidas & la red aborta \\
+    La cuenta tiene credencial. En la puerta, en este paso también entra & \code{NoPass}, \code{PassRefused} (1, 100) \\
+    \bottomrule
+  \end{tabular}
+  \caption{\textbf{Qué hace falta para contar.} Si nada falla, el contrato marca la cuenta en ese puesto y suma uno.}
+  \label{tab:checks}
+\end{table}
+
+\claim{1}{una vez}
+El contador de un puesto es siempre el número de cuentas que tienen una marca ahí. Así que ninguna cuenta le suma más de uno a un puesto.
+\why
+Un \code{rumbo-gate} nuevo empieza con los contadores en cero y sin marcas.
+Una sola parte del código sube un contador. Si la cuenta ya tiene marca en ese puesto, se detiene; si no, deja la marca y suma uno.
+En el medio le pregunta al contrato de las credenciales, que no lo puede llamar de vuelta, porque Stellar no deja entrar a un contrato que ya está corriendo~\cite{stellar-docs}.
+Si algo falla, no queda nada escrito.
+Ninguna función borra una marca ni baja un contador, y el tiempo tampoco: los datos con el alquiler (\emph{rent}) vencido se archivan, no se borran, y la red los restaura antes de que el contrato note que faltan~\cite{caps}.\qed
+
+\claim{2}{dos celulares}
+Si un puesto contó una cuenta, hay tres firmas válidas: la de la llave del evento, que ata un celular a esa cuenta; la de ese celular, que nombra la cuenta y el puesto; y la de una llave que quien maneja el puesto había autorizado, sobre esa misma cuenta, ese celular y ese puesto.
+\why
+La marca viene después de todas las comprobaciones de la tabla~\ref{tab:checks}, y una firma falsa no deja nada escrito.
+La cuenta está adentro de los tres mensajes, y el puesto, adentro de los dos últimos, así que una firma válida no se puede pasar a otra persona ni a otro lugar.\qed
+
+De ahí sale que \emph{un puesto nunca suma una cuenta sin la firma de uno de sus propios celulares}.
+Para apoyarse en eso, quien auspicia tiene que confiar en quien tiene esos celulares, y en la página que corre en ellos, que hoy es la nuestra.
+La otra firma va en el otro sentido: el celular que lee no puede sumar una cuenta si el celular de esa cuenta no firmó para ese lugar.
+Pero ese lado es fácil de conseguir: nuestro servidor le certifica el celular a cualquiera que tenga una credencial. Así que nada de esto dice que cada cuenta sea una persona distinta (tabla~\ref{tab:who}).
+
+\begin{table}[t]
+  \centering\small
+  \setlength{\tabcolsep}{0pt}
+  \begin{tabular}{@{}L{0.545\textwidth}@{\hspace{0.015\textwidth}}L{0.08\textwidth}@{\hspace{0.01\textwidth}}L{0.35\textwidth}@{}}
+    \toprule
+    Quién lo intenta, en el puesto de quien auspicia & ¿Puede? & Qué pasa \\
+    \midrule
+    Nuestro servidor, con un celular propio & No & \code{UnknownKey}, como en \tx{2c8cc025f7dbb9e6d2a43f23875fbe79d8fb3deccdc09ff853d92c451f61ea20}{2c8cc025} \\
+    Quien organiza, con una persona inventada & No & \code{UnknownKey}, como en \tx{b35d719ea53f6f7fab8da40f43beebad9b19da501b6d90d2077622690ee84e96}{b35d719e} \\
+    Cualquiera, mandando otra vez una lectura & No & \code{AlreadySeen}, como en \tx{903b25457ce4031c5e0586991b547c9f740b1f2210b30fc8a7f79d97bb1ea5e8}{903b2545} \\
+    Un ladrón, con el celular del puesto y firmas de la puerta & No & Firma falsa, como en \tx{c4a982f3475134cc7332641ddaed47b20004044dfd8b5de2113a47967eddf21f}{c4a982f3} \\
+    \addlinespace
+    Cualquiera con ese celular y credenciales propias & Sí & Hasta que se lo retire, más su gracia \\
+    Una persona con dos credenciales, aun en un solo celular & Sí & Cuenta dos veces \\
+    Ana en su casa, y una amiga en el stand & Sí & Por video, o con un código ya firmado \\
+    \bottomrule
+  \end{tabular}
+  \caption{\textbf{Quién puede contar a una persona que no estuvo.} Los cuatro primeros intentos se mandaron a la red de prueba, y cada enlace muestra que falló. Los códigos están en \tx{cdbee50820923134a31ebd35e886436702f5b81e9e8726a778784d0b74dd1fc1}{cdbee508}: los de los tres primeros, y 111, el de un celular retirado que miente con la hora. Una firma falsa no tiene código. En su propia puerta quien organiza puede inventar gente, así que un pozo debería mirar un puesto que haya abierto quien auspicia.}
+  \label{tab:who}
+\end{table}
+
+\paragraph{Qué no prueba}
+\emph{Que cada credencial sea una persona distinta.} Sin una autoridad que diga quién es quién, un protocolo no lo puede saber~\cite{sybil}.
+\emph{Que alguien haya estado en la sala.} Un código mostrado por videollamada sirve entre 20 y 40 segundos. La defensa conocida contra esa retransmisión (\emph{relay}) es medir cuánto tarda en viajar una respuesta~\cite{brands}, y eso una cámara frente a una pantalla no lo puede hacer.
+\emph{Que la hora sea cierta.} Es la que dicen los dos celulares, dentro del horario del que lee.
+\emph{Que se haya contado a toda la gente de la sala.} Quien entra con la credencial en papel queda sin contar, nuestro servidor puede negarse a certificar un celular, y quien auspicia puede dejar a alguien afuera. Lo que ya se mandó no lo puede deshacer.
+
+% ---------------------------------------------------------------- 4
+\section{Un dólar con dos salidas}\label{sec:pool}
+
+Quien auspicia promete $c$ USDC por persona, hasta $m$ personas, y deposita $D = c\,m$.
+Quien organiza puede recibir un anticipo $A$, entre $0$ y $D$.
+Con $n$ personas contadas en el puesto, lleva ganado
+\begin{equation}
+  E(n) = \max\bigl(c\,\min(n, m),\, A\bigr).
+\end{equation}
+Cualquiera le puede pedir al contrato que pague, y el contrato paga $E(n)$ menos lo que ya pagó.
+Cuando \code{rumbo-gate} cierra, cualquiera puede cerrar el pozo: el contrato fija $n$, le devuelve $D - E(n)$ a quien auspicia y paga lo que todavía se debía.
+La figura~\ref{fig:dollar} sigue una corrida, con $c = 5$, $m = 10$ y $A = 10$.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/dollar}
+  \caption{\textbf{El camino de un dólar}, a 5 USDC por persona. A la izquierda, una corrida de \code{pnpm presence}: contó tres personas, y el anticipo ya cubría dos. A la derecha, el mismo depósito con cualquier cantidad de gente. En el taller de la sección~\ref{sec:measured}, 35 es lo que se pagó, no lo que volvió.}
+  \label{fig:dollar}
+\end{figure}
+
+\claim{3}{no se pierde nada}
+Lo que un pozo pagó, devolvió y todavía guarda suma siempre $D$.
+\why
+El contrato no va sumando visitas. Cada vez calcula $E(n)$ a partir del contador y paga la diferencia, así que si se lo piden dos veces, la segunda no paga nada.
+El contador nunca baja (afirmación~1), así que $E(n)$ tampoco, y ningún pago es negativo.
+$E(n)$ nunca pasa de $D$, así que lo que vuelve tampoco es negativo.
+Los números son enteros, en unidades de $10^{-7}$ USDC, y no se divide nada, así que no se redondea nada.
+Ningún pozo paga más que su propio depósito.\qed
+
+\paragraph{Dos relojes que nunca se pisan}
+\code{rumbo-gate} cuenta mientras la hora de la red no pase de $T$, y cualquiera puede cerrar el pozo cuando ya pasó de $T$.
+No hay ningún instante en que puedan ocurrir las dos cosas, así que el contador que el pozo lee al final es el definitivo.
+Antes de $T$, que puede estar hasta a 366 días, al pozo solo lo puede terminar quien organiza, que es quien deja de ganar.
+Ninguna función de \code{rumbo-gate} cambia $T$ ni a quien organiza, así que nadie puede mover la fecha ni desviar la plata después del depósito.
+Y ninguna de las dos partes traba a la otra: si una cuenta no puede recibir, la otra cobra igual y esa parte queda esperando.
+Pero quien emite el USDC puede congelar cualquier saldo, y el contrato tiene uno solo para todos sus pozos.
+
+\paragraph{El mismo código no alcanza}
+La forma habitual de confiar en un contrato es comparar el hash de su código.
+En Stellar, eso no dice nada de lo que el contrato tiene guardado: un contrato puede reemplazar su propio código y conservar sus datos~\cite{stellar-docs}.
+Alguien podría escribir mil personas inventadas en un contrato y después cambiarle el código por el de \code{rumbo-gate}. El hash coincidiría.
+Por eso el pozo no mira hashes. Solo acepta los \code{rumbo-gate} que creó él mismo, que empiezan vacíos porque antes no pudo correr nada en ellos.
+Un test le escribe un contador falso a un \code{rumbo-gate} con el código correcto, y el pozo lo rechaza.
+La misma duda vale para el pozo, y nada de lo que tiene adentro la puede resolver: usá la dirección que publicamos, o una cuya primera transacción hayas visto.
+
+% ---------------------------------------------------------------- 5
+\section{Una votación para quienes entraron}\label{sec:vote}
+
+Una hackatón quiere que su público elija un ganador.
+En un formulario web puede votar gente que nunca fue, y hasta dos veces. En una cadena pública, todo el mundo ve qué elegiste.
+El patrón que resuelve las dos cosas es el de Semaphore~\cite{semaphore}: una lista de compromisos (\emph{commitments}) en un árbol, una prueba de que conocés el secreto que hay detrás de uno de ellos, y un número que delata un segundo voto.
+Queda una pregunta: quién escribe la lista. OneOfUs le dio esa tarea a un contrato, en Ethereum en 2019: pedía el token de asistencia de una conferencia~\cite{oneofus}.
+El nuestro le pregunta a \code{rumbo-pass} si la cuenta entró. Nadie entrega una lista, pero quien tiene la llave de la puerta, hoy nosotros, decide quién puede estar en ella.
+
+\paragraph{Anotarse}
+El celular de Ana saca dos números al azar, $\nu$ y $\tau$, y manda solo el compromiso \mbox{$C = H(\nu, \tau)$}, donde $H$ es Poseidon. Su cuenta firma esta llamada.
+El contrato comprueba que entró y que no se había anotado, y pone $C$ en la siguiente hoja de un árbol con lugar para 1.024 (figura~\ref{fig:tree}).
+Quién se anotó, y en qué hoja, es público. De qué hoja sale un voto, no.
+
+\begin{figure}[!ht]
+  \centering
+  \input{figures/tree}
+  \caption{\textbf{Qué dice un voto.} El árbol real tiene diez niveles, y acá hay tres. La prueba convence al contrato de que el voto sale de una de las hojas, y no dice de cuál.}
+  \label{fig:tree}
+\end{figure}
+
+\paragraph{Votar}
+Esta llamada no la firma nadie, y la puede mandar cualquiera.
+Lleva la raíz $\rho$ del árbol, la opción $j$, un número $\eta$ (en el código, \emph{nullifier hash}) y una prueba Groth16~\cite{groth16} de este enunciado:
+\begin{quote}
+  \emph{Conozco $\nu$, $\tau$ y un camino tales que $H(\nu, \tau)$ es una hoja del árbol de raíz $\rho$, y $\eta = H(\nu, \beta)$.}
+\end{quote}
+Acá $\beta$ es el número de esta votación, que el contrato saca de su propia dirección.
+Una línea del circuito eleva la opción al cuadrado, y nada más la usa. Eso la hace parte del enunciado, y una prueba Groth16 se puede rehacer pero no pasar a otro enunciado~\cite{rerandomize}, así que quien lleva el voto no lo puede cambiar.
+La curva es BLS12-381, y Stellar tiene funciones para comprobar la prueba y para calcular $H$~\cite{caps}.
+Empezamos con BN254, donde Booth comprueba un voto con 27,1 millones de instrucciones~\cite{booth} contra 48,9 del nuestro, y la dejamos porque la Ethereum Foundation pidió tratarla como insegura~\cite{bn254}.
+
+\paragraph{Una vez}
+El número $\eta$ no dice quién vota, pero es el mismo cada vez que Ana vota acá, y es otro en otra votación. El contrato guarda cada $\eta$ que contó.
+Una cuenta tiene una sola hoja. Una hoja fija $\nu$ y $\tau$ (si no, habría dos datos distintos con un mismo hash), y ellos fijan $\eta$.
+Así que nunca hay más votos que cuentas anotadas, y ninguna cuenta se anotó sin haber entrado.
+
+El contrato agrega lo que el circuito no puede comprobar.
+Que $\rho$ es una de las últimas 32 raíces de su propio árbol, o cualquiera podría traer el suyo, y que la lista ya tenía su mínimo de gente.
+Que la opción existe, y que la votación es esta: pone su propio $\beta$ en la comprobación.
+Y que $\eta$ es menor que $r$, el orden del campo finito: para la prueba, $\eta$ y $\eta + r$ son el mismo número, pero para una lista de números usados son dos, y cada voto contaría al menos dos veces.
+No mira los bytes de una prueba para saber si es nueva: a partir de una, cualquiera puede armar otra prueba válida del mismo enunciado~\cite{rerandomize}.
+
+\paragraph{En qué confía}
+En la puerta: la votación pregunta quién entró, no a quién se contó, así que quien tiene la llave de la puerta, hoy nuestro servidor, puede dejar entrar cuentas inventadas, y esas pueden votar.
+Y en la llave de la prueba, que se hizo en dos fases: quien conociera todo el azar de cualquiera de las dos podría inventar votos, aunque no saber de quién es cada uno.
+La primera es pública y tiene ocho aportes. La segunda tiene dos: el nuestro, que no podemos probar que olvidamos, y el de una máquina que GitHub creó para eso y destruyó (\repo{circuits/vote/CEREMONIA.md}{CEREMONIA.md}). Alcanza con un aporte honesto en cada fase~\cite{ceremony}.
+
+\subsection*{¿Cuánta gente necesita un secreto?}
+
+La prueba esconde qué hoja votó. No esconde el resultado, y el resultado habla: si todo el mundo eligió lo mismo, se sabe qué votó cada persona.
+Publicar solo quién ganó, con una prueba, lo evitaría~\cite{ordinos}. Nosotros publicamos el conteo entero, y ahí ninguna criptografía ayuda: el secreto solo se puede medir contra lo que el propio conteo ya dice~\cite{ballot}. Así que hicimos la cuenta.
+
+Pensá en alguien que observa y ya conoce algunos votos: el suyo, los de sus amistades, los de las cuentas que coló por la puerta.
+Los resta del conteo. Quedan $h$ votos, independientes entre sí, cada uno por la opción $j$ con probabilidad $p_j$.
+El conteo los delata a todos si coinciden:
+\begin{equation}
+  \Pr[\text{se revelan todos}] \;=\; \sum_j p_j^{\,h} \;\le\; p^{\,h-1},
+  \label{eq:reveal}
+\end{equation}
+donde $p$ es la proporción de votos que se espera para la favorita.
+Para que eso quede bajo $\varepsilon$ alcanza con que $h \ge 1 + \ln\varepsilon / \ln p$.
+
+\begin{figure}[t]
+  \begin{minipage}[c]{0.61\textwidth}
+    \input{figures/crowd}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.36\textwidth}
+    \small\centering
+    \setlength{\tabcolsep}{4.5pt}
+    \begin{tabular}{@{}rrrr@{}}
+      \toprule
+      & \multicolumn{2}{c}{Todos, si la} & \\
+      & \multicolumn{2}{c}{favorita va al} & Una \\
+      \cmidrule(lr){2-3}
+      Votos & 50\% & 70\% & persona \\
+      \midrule
+      2 & 50\% & 58\% & 75\% \\
+      5 & 6,3\% & 17\% & 69\% \\
+      10 & 0,2\% & 2,8\% & 62\% \\
+      20 & $<$0,01\% & 0,08\% & 59\% \\
+      35 & $<$0,01\% & $<$0,01\% & 57\% \\
+      100 & $<$0,01\% & $<$0,01\% & 54\% \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}\vspace{6pt}
+  \caption{\textbf{Cuánta gente necesita un secreto}, en una votación entre dos opciones. Nuestra app pide diez y sugiere veinte, y al taller de la sección~\ref{sec:measured} entraron 35. La última columna es cuántas veces se acierta el voto de una persona apostando por la que ganó, en una votación pareja. \code{node docs/paper/how-many.mjs} lo repite.}
+  \label{fig:crowd}
+\end{figure}
+
+La figura~\ref{fig:crowd} lo dibuja para dos opciones.
+Con 5 votos y una votación pareja, una de cada dieciséis veces el conteo dice qué votó cada persona. Con una favorita al 70 por ciento, una de cada seis.
+Para bajar de una en cien hacen falta 8 votos si está pareja, 13 con una favorita al 70, y 44 con una al 90.
+
+Hay una segunda fuga, más chica, y ninguna multitud la tapa: para adivinar qué votó una persona, apostá por la opción que ganó.
+En una votación pareja, eso acierta el 62 por ciento de las veces con 10 votos y el 54 con 100, cerca de $0{,}4/\sqrt{h}$ mejor que tirar una moneda.
+Es el precio de publicar el conteo.
+
+Con más opciones hay una tercera: la opción que quedó sin votos dice que nadie la eligió.
+En una votación pareja entre cinco, eso pasa el 48 por ciento de las veces con 10 votos, y el 5,7 con 20.
+
+Así que el mínimo de nuestro contrato, dos personas, no protege a ninguna de la otra.
+Nuestra app aceptaba cinco hasta que hicimos esta cuenta. Ahora pide diez, que alcanzan solo cuando la votación está reñida, y sugiere veinte, que con dos opciones aguantan hasta una favorita al 79 por ciento.
+Nuestros eventos de muestra abren con tres, para que una sola persona los pueda probar, y eso no esconde casi nada.
+Y todos estos números cuentan a la gente que se anotó, cuando lo que esconde un voto son los otros que se emitieron.
+
+\paragraph{Y cuándo votar}
+Estos números son un piso, porque la cadena muestra más que el conteo: cada voto a medida que llega, con su opción y su hora. Quien te ve tocar la pantalla puede juntar las dos cosas, y nuestra app espera solo hasta cinco segundos antes de mandarlo.
+
+Además, cada prueba nombra una raíz, y cada raíz es la de una lista de cierto largo.
+Si la persona 37 se anota y vota enseguida, ese voto lleva la lista de 37, que no existía antes de que se anotara.
+Nuestra app espera a que se anoten cinco personas más, o de dos a cuatro minutos al azar, salvo que quien vota se la salte.
+Eso mueve la sospecha, pero no la elimina: lo que esconde a una persona es cuánto varía la espera, no cuánto dura.
+La solución de verdad es cerrar la lista antes de abrir la votación, para que todas las pruebas nombren la misma raíz, como hace Booth~\cite{booth}. Nuestro contrato todavía no lo hace.
+
+% ---------------------------------------------------------------- 6
+\section{Lo que medimos}\label{sec:measured}
+
+Las corridas, los tiempos y las comisiones son de la red de prueba de Stellar, del 27 de diciembre de 2026, con el USDC que Circle emite ahí. Las diez lecturas de la tabla~\ref{tab:costs}, con 900 personas ya adentro, son una prueba local del contrato compilado.
+Cada comando de la tabla~\ref{tab:runs} crea sus propias cuentas, no pide ninguna llave y falla si un solo número no es el esperado. GitHub los corre todos una vez por día.
+También compila los cuatro contratos y firma el resultado, y el código que está en la red es ese, byte por byte.
+Los contratos tienen 97 tests. Uno prueba 24 combinaciones de anticipo y de gente, y comprueba que un pozo no pierde nada.
+La red de prueba se reinicia de dos a cuatro veces por año~\cite{stellar-docs}: los enlaces a ella duran hasta entonces, y los comandos crean otros nuevos.
+
+\begin{table}[t]
+  \centering\small
+  \setlength{\tabcolsep}{0pt}
+  \begin{tabular*}{\textwidth}{@{}L{0.155\textwidth}L{0.56\textwidth}@{\extracolsep{\fill}}rrr@{}}
+    \toprule
+    En \code{app/} & Qué muestra & Linux & Windows & macOS \\
+    \midrule
+    \code{pnpm presence} & Depósito, tres personas, seis intentos de trampa, devolución & 159 s & 158 s & 159 s \\
+    \code{pnpm door} & Lo mismo en la puerta de la app: entran tres, cuentan dos & 102 s & 103 s & 113 s \\
+    \code{pnpm race} & Dos mesas, una persona, el mismo instante: una se rechaza & 25 s & 24 s & 23 s \\
+    \code{pnpm vote} & Tres votos secretos y cinco rechazos & 84 s & 89 s & 90 s \\
+    \code{pnpm replay} & Un taller real, repetido a sesenta veces su velocidad & 218 s & 224 s & 229 s \\
+    \bottomrule
+  \end{tabular*}
+  \caption{\textbf{Un comando por resultado.} Tiempos de la \href{https://github.com/nema1502/rumbo/actions/runs/52122450484}{\texttt{corrida 52122450484}} de GitHub, en máquinas limpias.}
+  \label{tab:runs}
+\end{table}
+
+\paragraph{Un sábado, repetido}
+En agosto de 2026, antes de que existiera Rumbo, alguien de nuestro equipo organizó un taller gratuito con otras dos personas: 49 lugares confirmados y 35 entradas registradas, 27 de ellas en diez minutos.
+\repo{docs/replay.md}{pnpm replay} repite esas cantidades y esos minutos con nombres inventados y un auspicio de prueba que promete un dólar por persona.
+El pozo recibió 49 USDC, pagó 35 y devolvió 14, y la app, los contratos y los saldos coinciden.
+Rumbo no manejó ese taller, y un solo script tiene todas las llaves: esto muestra que el conteo y los pagos funcionan, no que haya ido alguien.
+
+\begin{table}[t]
+  \small
+  \setlength{\tabcolsep}{0pt}
+  \begin{tabular}[t]{@{}L{0.355\textwidth}r@{}}
+    \toprule
+    Qué cobró la red & XLM \\
+    \midrule
+    Crear el \code{rumbo-gate} de un evento & 0,1811 \\
+    Abrir un puesto & 0,0320 \\
+    Autorizar un celular & 0,0326 \\
+    Depositar en un pozo & 0,1039 \\
+    Contar a tres personas a la vez & 0,0743 \\
+    Pagar por ellas, o cerrar el pozo & 0,0010 \\
+    Anotarse en una votación & 0,0245 \\
+    Votar & 0,0222 \\
+    \bottomrule
+  \end{tabular}\hfill
+  \begin{tabular}[t]{@{}L{0.42\textwidth}r@{}}
+    \toprule
+    Cuánto pesa y cuánto tarda & \\
+    \midrule
+    Instrucciones: diez lecturas, en un test & 63,0 M \\
+    Instrucciones: un voto & 48,9 M \\
+    Instrucciones que permite Stellar & 400 M \\
+    Código de los cuatro contratos & 68,7 KB \\
+    Restricciones del circuito & 2.865 \\
+    Tamaño de una prueba & 384 bytes \\
+    Llave de la prueba y circuito, para el celular & 2,4 MB \\
+    Armar una prueba, en una laptop & 1 a 2 s \\
+    \bottomrule
+  \end{tabular}
+  \caption{\textbf{Costos y tamaños.} Las comisiones son de nuestro pozo publicado, \contract{CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B}{CDVBW4JN}, que \repo{contracts/deploy/upload-presence.mjs}{upload-presence.mjs} repite, y de una votación de muestra, \contract{CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB}{CA5IM6U5}. Fuera de la tabla: 0,31 XLM por crear una votación, 0,36 por la primera persona que se anota, y 47,4 por cada 180 días del código de \code{rumbo-gate} y del pozo, para todos los eventos. \repo{docs/paper/proof-time.mjs}{proof-time.mjs} mide el tiempo de la prueba en cualquier computadora. No lo medimos en un celular.}
+  \label{tab:costs}
+\end{table}
+
+% ---------------------------------------------------------------- 7
+\section{Lo que otros hicieron antes}\label{sec:related}
+
+\paragraph{Pagar por cada persona}
+ShowUp hizo este modelo en NEAR en noviembre de 2026~\cite{showup}: quien auspicia promete una suma por cada persona, el contrato le paga a quien organiza por las que fueron, y lo que sobra vuelve.
+Ahí también hacen falta dos firmas: la de la pantalla de la puerta, sobre un código que cambia cada 20 segundos, y la de la cuenta propia de cada asistente, que necesita conexión. La llave de la pantalla la registra quien organiza.
+Acá los dos celulares firman sin conexión, y el que lee puede ser de quien auspicia. A cambio, quien asiste firma con una llave que avala nuestro servidor, no con su cuenta.
+En Stellar, otro ShowUp le devuelve a cada asistente su garantía cuando quien organiza firma su entrada~\cite{showup-stellar}, e Inowo paga los auspicios según un presupuesto publicado antes~\cite{inowo}.
+
+\paragraph{Contar}
+pretix lleva varias listas de ingreso por evento, y cada entrada vale una vez en cada lista~\cite{pretix}. Sus apps también leen sin conexión y sincronizan después, así que una entrada repetida se nota tarde, como en nuestras mesas.
+Stellar Passport dio sellos en Meridian 2025, y declara más de 2.000 lecturas~\cite{passport}.
+
+\paragraph{Votar en secreto}
+El patrón es el de Semaphore, y OneOfUs lo unió a la asistencia.
+En Zuzalu, el pase que abría las puertas también daba el voto, en Zupoll. Quienes lo hicieron dicen que solía votar el 30 por ciento de los residentes o más~\cite{zupoll}.
+En Stellar, Booth congela la lista cuando abre la votación~\cite{booth}, y ShadowKit esconde el conteo hasta que cierra~\cite{shadowkit}. Cada una tapa una fuga que la nuestra todavía tiene. La del conteo final queda en las tres.
+
+\medskip\noindent
+Lo que sumamos es la unión: quien entró puede votar, y el celular que cuenta puede ser de quien paga. Hasta donde pudimos encontrar, eso es nuevo en Stellar.
+
+% ---------------------------------------------------------------- 8
+\section{Límites, y lo que sigue}\label{sec:limits}
+
+A los límites de las secciones anteriores hay que sumarles estos.
+\begin{itemize}
+  \item \textbf{En nuestra app, quien auspicia es una cuenta de prueba que guarda nuestro servidor}, y el celular de la puerta lo elige quien organiza. Ahí todavía tenés que confiar en nosotros y en quien organiza. La garantía de la sección~\ref{sec:presence} es la que muestra \code{pnpm presence}, con los celulares como llaves adentro de un script.
+  \item \textbf{Nadie lo usó.} Ni un evento real, ni un auspiciante, ni plata de verdad, ni una auditoría de afuera. Que alguien quiera auspiciar pagando así es una suposición.
+  \item \textbf{La página que firma la servimos nosotros.} Una página cambiada podría firmar más de lo que debe, o leer los secretos de quien vota. El código es abierto: eso baja el riesgo, no lo elimina.
+  \item \textbf{El voto es secreto para el público, no para un servidor nuestro que haga trampa.} Nuestro servidor le dice a tu celular cuál es el contrato de la votación, así que podría darte uno propio y saber qué elegiste. Ve desde qué dirección de internet te anotás y desde cuál votás: no las guardamos, y eso nos lo tenés que creer. Si no entraste con Google o con tu correo, guarda tu cuenta y podría anotarse en tu lugar. Podría retener tu voto, y tu celular lo notaría, y puede cerrar una votación en cualquier momento, con el conteo a la vista. \href{https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.es.md\#qu\%C3\%A9-no-garantiza}{La lista entera} es más larga.
+  \item \textbf{Las cuentas son públicas}, con la hora de cada lectura. No hay nombres ni correos, pero quien conozca la cuenta de Ana puede ver cuándo llegó.
+  \item \textbf{Un voto se puede vender}, porque $\nu$ y $\tau$ prueban qué votó Ana. MACI hace que esa prueba no valga nada, con un coordinador en quien hay que confiar para eso~\cite{maci}.
+\end{itemize}
+Lo que sigue, en este orden: que quien auspicia use su propia billetera, una votación que cierre su lista antes de abrirse, que la llave de la puerta la tenga quien organiza y no nosotros, una auditoría, y un evento real, que es lo que más nos va a enseñar.
+
+% ---------------------------------------------------------------- referencias, en su propia página
+\newpage
+\section*{Referencias}
+\input{references}
+{\footnotesize\vspace{10pt}\noindent Hecho con software libre: pdfLaTeX, TikZ, Libertinus, Inter e Inconsolata. La fuente está en \repo{docs/paper/README.md}{docs/paper}.\par}
+
+\end{document}

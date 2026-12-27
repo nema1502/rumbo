@@ -12,7 +12,7 @@
 // Como allocateWithSeed falla si la cuenta ya tiene datos, la red rechaza la segunda inscripción, entrada o canje.
 // Cada transacción toca el registro del tipo, así su historia (getSignaturesForAddress) es la historia del tipo.
 import { StrKey } from "@stellar/stellar-sdk";
-import { Keypair, PublicKey, SystemProgram, TransactionInstruction, type AccountInfo, type Signer } from "@solana/web3.js";
+import { Keypair, PublicKey, SendTransactionError, SystemProgram, TransactionInstruction, type AccountInfo, type Signer } from "@solana/web3.js";
 import {
   MINT_SIZE,
   TOKEN_PROGRAM_ID,
@@ -23,10 +23,11 @@ import {
   createTransferCheckedInstruction,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
-import { ContractError, type EventInfoOnChain, type PassStatusOnChain, type SubmitHooks, type TxResult } from "../stellar.ts";
+import { ContractError, SubmissionRejected, trackIssuance, type EventInfoOnChain, type PassStatusOnChain, type SubmitHooks, type TxResult } from "../stellar.ts";
 import { isSolanaAddress, type SolanaPass, type SolanaTypeSpec } from "./index.ts";
 import {
   COMMITMENT,
+  SolanaTxError,
   deriveWithSeed,
   errorLogs,
   getSolanaConnection,
@@ -272,10 +273,12 @@ async function explain(error: unknown, mark: PublicKey | null, already: { messag
   if (isNetworkError(error)) throw error;
   const logs = errorLogs(error);
   if (isOutOfFunds(error)) {
-    throw new ContractError(`El servidor de Solana (${serverKeypair().publicKey.toBase58()}) no tiene SOL para la comisión o las cuentas nuevas.`, null, logs?.join("\n") ?? null);
+    throw new SubmissionRejected(`El servidor de Solana (${serverKeypair().publicKey.toBase58()}) no tiene SOL para la comisión o las cuentas nuevas.`, null, logs?.join("\n") ?? null);
   }
   const message = error instanceof Error ? error.message : String(error);
-  throw new ContractError(`Solana rechazó la transacción: ${message}`, null, logs?.join("\n") ?? null);
+  // Un error desconocido tras mandar no prueba el rechazo.
+  const Failure = error instanceof SolanaTxError || error instanceof SendTransactionError ? SubmissionRejected : ContractError;
+  throw new Failure(`Solana rechazó la transacción: ${message}`, null, logs?.join("\n") ?? null);
 }
 
 async function send(instructions: TransactionInstruction[], signers: Signer[], hooks: SubmitHooks | undefined, mark: PublicKey | null, already: { message: string; code: number } | null): Promise<Sent> {
@@ -328,6 +331,7 @@ export function toUnits(amount: number, decimals: number): bigint {
 // ---------- La implementación ----------
 
 interface IssueOptions {
+  hooks: SubmitHooks;
   typeAddress: string;
   account: string;
   config: SolanaTypeConfig;
@@ -387,7 +391,7 @@ async function issue(options: IssueOptions): Promise<TxResult & { number: number
     countUp(typeAddress, "issued"),
     memo(`rumbo|${memoKind}|${typeAddress}|${account}|${number}`),
   ];
-  const sent = await send(instructions, options.signers, undefined, pass, { message: `${account} ya tiene credencial en ${typeAddress}.`, code: 2 });
+  const sent = await send(instructions, options.signers, options.hooks, pass, { message: `${account} ya tiene credencial en ${typeAddress}.`, code: 2 });
   return { hash: sent.signature, ledger: sent.slot, returnValue: null, number };
 }
 
@@ -452,16 +456,16 @@ export function createSolanaPass(): SolanaPass {
       return typeAddress;
     },
 
-    async register(typeAddress, attendee) {
-      return withTypeLock(typeAddress, async () => {
+    async register(typeAddress, attendee, hooks) {
+      return trackIssuance((tracked) => withTypeLock(typeAddress, async () => {
         const config = await typeConfig(typeAddress);
         if (config.price > 0) throw new ContractError(`${typeAddress} es pago: la inscripción gratis no corre.`, 9);
-        return issue({ typeAddress, account: attendee, config, memoKind: "pass", before: [], signers: [serverKeypair()] });
-      });
+        return issue({ hooks: tracked, typeAddress, account: attendee, config, memoKind: "pass", before: [], signers: [serverKeypair()] });
+      }), hooks);
     },
 
-    async buy(typeAddress, buyer, buyerSeed) {
-      return withTypeLock(typeAddress, async () => {
+    async buy(typeAddress, buyer, buyerSeed, hooks) {
+      return trackIssuance((tracked) => withTypeLock(typeAddress, async () => {
         const config = await typeConfig(typeAddress);
         if (!(config.price > 0)) throw new ContractError(`${typeAddress} es gratis: no se compra.`, 10);
         const server = serverKeypair();
@@ -506,8 +510,8 @@ export function createSolanaPass(): SolanaPass {
         if (!existing[0] && !buyerKey.equals(organizer) && !buyerKey.equals(treasury)) {
           payment.push(createCloseAccountInstruction(buyerAta, server.publicKey, buyerKey));
         }
-        return issue({ typeAddress, account: buyer, config, memoKind: "buy", before: payment, signers: [server, buyerKeypair] });
-      });
+        return issue({ hooks: tracked, typeAddress, account: buyer, config, memoKind: "buy", before: payment, signers: [server, buyerKeypair] });
+      }), hooks);
     },
 
     async checkIn(typeAddress, attendee, hooks) {

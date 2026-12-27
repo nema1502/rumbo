@@ -17,6 +17,8 @@ const FAILURE: Record<string, { error: DoorAddError; status: number }> = {
   too_many: { error: "too_many", status: 429 },
   // Esa persona ya entró a Rumbo con su cuenta propia y ese correo: el servidor no firma por ella. Se inscribe ella, o se la agrega con otro correo.
   wallet_required: { error: "wallet_required", status: 409 },
+  // Esa persona empezó con otra entrada (una compra que la red todavía no confirma, o la que le reservó una lista) y la gratis no la reemplaza.
+  ticket_mismatch: { error: "ticket_mismatch", status: 409 },
 };
 
 export async function POST(request: Request): Promise<Response> {
