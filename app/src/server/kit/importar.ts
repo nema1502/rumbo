@@ -404,8 +404,10 @@ export interface ImportSummary {
   activated: number;
   emailsSent: number;
   emailsFailed: number;
-  /** Enlace no enviado en la tanda (confirmación pendiente, tope o sin servicio). Se baja en CSV. */
+  /** Con credencial y enlace, pero sin correo: este servidor no tiene con qué mandarlo. El enlace se baja en CSV. */
   linkOnly: number;
+  /** Con credencial y enlace, pero el correo esperó: falta que la persona confirme su dirección, o se llegó al tope del día. */
+  emailsHeld: number;
   /** Intentos que no pudieron preparar la credencial (se reintentan). */
   failed: number;
   /** Quiénes siguen sin credencial porque su último intento falló, y por qué. Lo arma importStatus; no se guarda así. */
@@ -441,6 +443,7 @@ const emptySummary = (source: string, read: number): ImportSummary => ({
   emailsSent: 0,
   emailsFailed: 0,
   linkOnly: 0,
+  emailsHeld: 0,
   failed: 0,
 });
 
@@ -564,8 +567,10 @@ export interface BatchResult {
   activated: number;
   emailsSent: number;
   emailsFailed: number;
-  /** Enlace no enviado en la tanda (confirmación pendiente, tope o sin servicio). */
+  /** Con credencial y enlace, pero sin correo: no hay servicio de correo en este servidor. */
   linkOnly: number;
+  /** Con credencial y enlace, pero el correo esperó una confirmación o el día siguiente. */
+  emailsHeld: number;
   failed: number;
   /** Cuántas siguen pendientes. */
   remaining: number;
@@ -590,7 +595,7 @@ export async function activateBatch(repo: Repo, event: EventRecord, runId: strin
   if (outcome === BUSY) {
     // No se sabe cuántas faltan intentar sin la otra tanda: se cuentan todas, y la pantalla igual vuelve a pedir.
     const remaining = (await pendingOf()).length;
-    return { processed: 0, activated: 0, emailsSent: 0, emailsFailed: 0, linkOnly: 0, failed: 0, remaining, untried: remaining, busy: true };
+    return { processed: 0, activated: 0, emailsSent: 0, emailsFailed: 0, linkOnly: 0, emailsHeld: 0, failed: 0, remaining, untried: remaining, busy: true };
   }
   return outcome;
 }
@@ -634,7 +639,7 @@ async function runBatch(repo: Repo, event: EventRecord, runId: string, size: num
   const failedBefore = retryLastOf(run.summary);
   const whyBefore = failedWhyOf(run.summary);
   const batch = importQueue(await pendingOf(), failedBefore).slice(0, Math.max(1, Math.min(size, MAX_BATCH_SIZE)));
-  const result: BatchResult = { processed: batch.length, activated: 0, emailsSent: 0, emailsFailed: 0, linkOnly: 0, failed: 0, remaining: 0, untried: 0, busy: false };
+  const result: BatchResult = { processed: batch.length, activated: 0, emailsSent: 0, emailsFailed: 0, linkOnly: 0, emailsHeld: 0, failed: 0, remaining: 0, untried: 0, busy: false };
   const failedNow: string[] = [];
   const whyNow: Record<string, ImportFailureReason> = {};
   // De a una, una lista de doscientas personas tarda veinte minutos. Los carriles comparten la fila: cada uno toma la que sigue.
@@ -654,6 +659,7 @@ async function runBatch(repo: Repo, event: EventRecord, runId: string, size: num
       result.activated++;
       if (outcome === "emailed") result.emailsSent++;
       else if (outcome === "link_only") result.linkOnly++;
+      else if (outcome === "email_held") result.emailsHeld++;
       else result.emailsFailed++;
     }
   }
@@ -672,6 +678,7 @@ async function runBatch(repo: Repo, event: EventRecord, runId: string, size: num
     emailsSent: (summary.emailsSent ?? 0) + result.emailsSent,
     emailsFailed: (summary.emailsFailed ?? 0) + result.emailsFailed,
     linkOnly: (summary.linkOnly ?? 0) + result.linkOnly,
+    emailsHeld: (summary.emailsHeld ?? 0) + result.emailsHeld,
     // Lo que falló y sigue pendiente es lo que falló en la última tanda: se vuelve a intentar.
     failed: result.failed,
     [RETRY_LAST]: retryLast,
@@ -680,7 +687,7 @@ async function runBatch(repo: Repo, event: EventRecord, runId: string, size: num
   return result;
 }
 
-type Outcome = "emailed" | "link_only" | "email_failed" | { failed: ImportFailureReason };
+type Outcome = "emailed" | "link_only" | "email_held" | "email_failed" | { failed: ImportFailureReason };
 
 async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: ImportDeps): Promise<Outcome> {
   const [person, ticketType] = await Promise.all([repo.getPersonById(pass.personId), repo.getTicketType(pass.ticketTypeId)]);
@@ -715,7 +722,8 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
   const url = passUrl(pass.id, await getOrCreateAccessKey(pass.id), deps.lang, deps.origin);
   try {
     const sent = await sendGuarded(buildImportedEmail({ event, person, ticketType, url, lang: deps.lang }), event.id, pass.id, deps.lang, deps.mailer);
-    return sent === "sent" ? "emailed" : "link_only";
+    if (sent === "not_configured") return "link_only";
+    return sent === "sent" ? "emailed" : "email_held";
   } catch (error) {
     console.warn(`[importar] No se pudo mandar el correo de la persona ${person.id} (pase ${pass.id}): ${describeForLog(error)}`);
     return "email_failed";

@@ -280,8 +280,15 @@ test("resend_links reenvía a quien no entró y respeta el freno de diez minutos
   const { llamar, cerrar } = await cliente({ organizerKey: key });
   await llamar("publish_event", { event: slug });
   const inicio = correos.length;
-  await llamar("import_guest_list", { event: slug, csv: csvLuma.replaceAll("@", "+aviso@"), confirm: true, batch_size: 20 });
+  const lista = await llamar("import_guest_list", { event: slug, csv: csvLuma.replaceAll("@", "+aviso@"), confirm: true, batch_size: 20 });
+  assert.deepEqual([lista.datos.batch.emailsSent, lista.datos.batch.emailsHeld], [0, 9]);
+  assert.match(lista.datos.next, /have to confirm their address first/);
   const { confirmRecipient } = await import("../src/server/mailer.ts");
+  assert.equal(correos.length - inicio, 9);
+  // Sin confirmar no se le insiste a nadie, y se dice por qué.
+  const antesDeConfirmar = await llamar("resend_links", { event: slug });
+  assert.deepEqual([antesDeConfirmar.datos.sent, antesDeConfirmar.datos.held, antesDeConfirmar.datos.skipped], [0, 9, 0]);
+  assert.match(antesDeConfirmar.datos.next, /9 people were not emailed: they have to confirm/);
   assert.equal(correos.length - inicio, 9);
   for (const mail of correos.slice(inicio)) assert.ok((await confirmRecipient(mail.text.split("#")[1])).matches(mail.to));
   const event = await repo.getEventBySlug(slug);

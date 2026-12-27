@@ -26,8 +26,10 @@ export interface ResendResult {
   /** Credenciales emitidas cuya persona todavía no entró. */
   eligible: number;
   sent: number;
-  /** Sin reenvío por espera, falta de confirmación o tope diario. */
+  /** Recibieron el enlace hace menos de diez minutos: no se les manda otro. */
   skipped: number;
+  /** El enlace esperó: falta que la persona confirme su dirección, o se llegó al tope del día. */
+  held: number;
   /** El servicio de correo falló; se vuelve a intentar en otra tanda. */
   failed: number;
   /** Este servidor no tiene servicio de correo: tienen credencial y enlace, pero ningún correo salió. */
@@ -46,7 +48,7 @@ export const RESEND_MAX_BATCH_SIZE = 100;
 export async function resendCredentialLinks(event: EventRecord, size: number = RESEND_BATCH_SIZE, deps: ResendDeps = { mailer: getMailer(), lang: "es" }, repo: Repo = getRepo()): Promise<ResendResult> {
   const limit = Math.max(1, Math.min(size, RESEND_MAX_BATCH_SIZE));
   const resend = linkResendAttempts();
-  const result: ResendResult = { eligible: 0, sent: 0, skipped: 0, failed: 0, notConfigured: 0, remaining: 0 };
+  const result: ResendResult = { eligible: 0, sent: 0, skipped: 0, held: 0, failed: 0, notConfigured: 0, remaining: 0 };
   // Sin servicio de correo nada sale: al primer "not_configured" el resto cuenta como no mandado, sin más vueltas.
   let sinServicio = false;
   let confirmations = 0;
@@ -71,7 +73,7 @@ export async function resendCredentialLinks(event: EventRecord, size: number = R
     try {
       const sent = await deliverPass({ event, pass, person, ticketType }, deps);
       if (sent === "blocked" || sent === "confirmation") {
-        result.skipped++;
+        result.held++;
         if (sent === "confirmation") confirmations++;
         continue;
       }

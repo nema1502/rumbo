@@ -543,7 +543,7 @@ test("importación sin confirmar: solo la primera lista envía confirmación y a
     const evento = await eventoPublicado(nombre);
     const { run } = await imp.prepareImport(repo, evento.event, lista, opciones(evento));
     const batch = await imp.activateBatch(repo, evento.event, run.id, 1, deps);
-    assert.deepEqual([batch.activated, batch.emailsSent, batch.linkOnly], [1, 0, 1]);
+    assert.deepEqual([batch.activated, batch.emailsSent, batch.emailsHeld, batch.linkOnly], [1, 0, 1, 0]);
     assert.equal(correos.length, 1);
     assert.match(correos[0].text, /\/confirmar/);
     assert.doesNotMatch(correos[0].text, /\/p\//);
