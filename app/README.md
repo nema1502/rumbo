@@ -66,7 +66,7 @@ The database survives, but testnet loses the accounts, contracts and test USDC. 
 
 La base queda, pero la red pierde las cuentas, los contratos y el USDC de prueba. Conservá la base. Cuando alguien se vuelve a inscribir con el mismo correo, Rumbo vuelve a crear su cuenta de prueba con la misma llave si ya no existe.
 
-1. From the repository root, run `contracts/rumbo-pass/scripts/demo_testnet.sh` to rebuild the test deployment. / Desde la raíz del repo, ejecutá `contracts/rumbo-pass/scripts/demo_testnet.sh` para rearmar el despliegue de prueba.
+1. With `gh` authenticated, run `bash contracts/rumbo-pass/scripts/demo_testnet.sh RUN_ID` from the repository root. Replace `RUN_ID` with the numeric ID of a successful **Contracts** run on `main` with an attested artifact. / Con `gh` autenticado, ejecutá `bash contracts/rumbo-pass/scripts/demo_testnet.sh RUN_ID` desde la raíz del repo. Reemplazá `RUN_ID` por el ID numérico de una ejecución exitosa de **Contracts** en `main` con el artefacto certificado.
 2. Deploy the app with the new `contracts/rumbo-pass/deploy/testnet.json`. / Desplegá la app con el nuevo `contracts/rumbo-pass/deploy/testnet.json`.
 3. From `app/`, run `pnpm seed -- --refresh --contratos-propios` to give the sample event new contracts. / Desde `app/`, ejecutá `pnpm seed -- --refresh --contratos-propios` para darle contratos nuevos al evento de muestra.
 4. On each development machine, run `pnpm setup:dev` from `app/`. / En cada máquina de desarrollo, ejecutá `pnpm setup:dev` desde `app/`.
