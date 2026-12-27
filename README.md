@@ -88,7 +88,7 @@ Then check what we say. Each command runs against Stellar testnet, prints its tr
 | `pnpm replay` | A real workshop, again: 49 confirmed, 35 checked in, 35 USDC paid. Invented names | 5 min |
 | `pnpm day --people 24 --minutes 6` | A whole hackathon with made-up people, to watch on the wall. With no options, 150 people in three hours | 8 min |
 
-GitHub runs all but the last one on a [clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml), whenever the demo changes and once a day.
+GitHub runs all of them on a [clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml), whenever the demo changes and once a day.
 
 ## Evidence on testnet
 

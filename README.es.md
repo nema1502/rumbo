@@ -88,7 +88,7 @@ Después comprobá lo que decimos. Cada comando corre contra la red de prueba de
 | `pnpm replay` | Un taller de verdad, otra vez: confirmaron 49, entraron 35, se pagan 35 USDC. Con nombres inventados | 5 min |
 | `pnpm day --people 24 --minutes 6` | Una hackatón entera con gente inventada, para mirar en la pared. Sin opciones, 150 personas en tres horas | 8 min |
 
-GitHub corre todos menos el último en una [máquina limpia de Linux, de macOS y de Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml), cada vez que cambia la demo y una vez por día.
+GitHub los corre todos en una [máquina limpia de Linux, de macOS y de Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml), cada vez que cambia la demo y una vez por día.
 
 ## Evidencia en testnet
 
