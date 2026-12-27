@@ -155,7 +155,7 @@ export async function registerEveryone(repo, event, { guests, teams }, { slug, l
 
   const enrollAlone = async ({ n, name, email }) => {
     const result = await registerForEvent({ slug, ticketTypeId: ticket.id, name, email, lang, clientKey: `day-${slug}-${n}` });
-    if (result.kind === "failed") throw new Error(`${name} could not register (${result.reason})`);
+    if (result.kind === "failed") throw new Error(`${name} could not register (${result.reason}: ${result.detail})`);
     progress(1);
   };
   const enrollTogether = async ({ name, members }) => {
