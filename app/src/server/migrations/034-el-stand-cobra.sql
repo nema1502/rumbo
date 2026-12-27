@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS stand_products (
   stand_id TEXT NOT NULL REFERENCES stands(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   cents INTEGER NOT NULL CHECK (cents > 0),
+  -- De qué color es su pegatina: el mismo en la mesa del stand y en el celular de quien compra.
+  tone INTEGER NOT NULL DEFAULT 0,
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );

@@ -54,7 +54,7 @@ export function keepKnown(products: readonly Product[], bill: Bill): Bill {
 export function billItems(products: readonly Product[], bill: Bill): ChargeItem[] {
   const items = bill.lines.flatMap(({ id, qty }): ChargeItem[] => {
     const product = products.find((p) => p.id === id);
-    return product ? [{ name: product.name, cents: product.cents, qty }] : [];
+    return product ? [{ name: product.name, cents: product.cents, qty, tone: product.tone }] : [];
   });
   return bill.looseCents > 0 ? [...items, { name: null, cents: bill.looseCents, qty: 1 }] : items;
 }

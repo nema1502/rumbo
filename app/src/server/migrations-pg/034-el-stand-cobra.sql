@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS stand_products (
   stand_id text NOT NULL REFERENCES stands(id) ON DELETE CASCADE,
   name text NOT NULL,
   cents integer NOT NULL CHECK (cents > 0),
+  tone integer NOT NULL DEFAULT 0,
   sort_order integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL
 );

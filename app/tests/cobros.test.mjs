@@ -75,7 +75,7 @@ test("la mesa: hasta doce productos, también si dos celulares suman a la vez, y
   for (const cents of [0, -5, 1.5, 50_001, NaN, "300", null]) await assert.rejects(saveProduct(d.stand.id, { id: d.print.id, name: "Print", cents }), conCodigo("invalid_price"), String(cents));
   for (const name of ["", "   ", "\u200b", null, 7]) await assert.rejects(saveProduct(d.stand.id, { id: d.print.id, name, cents: 100 }), conCodigo("invalid_name"), String(name));
   await saveProduct(d.stand.id, { id: d.print.id, name: "  Print   grande con marco y mucho más ", cents: 1200 });
-  assert.deepEqual((await listProducts(d.stand.id))[1], { id: d.print.id, name: "Print grande con marco y", cents: 1200 });
+  assert.deepEqual((await listProducts(d.stand.id))[1], { id: d.print.id, name: "Print grande con marco y", cents: 1200, tone: 1 }, "cambiar el nombre o el precio no le cambia el color");
 
   const otra = await feria();
   await assert.rejects(saveProduct(otra.stand.id, { id: d.print.id, name: "Ajeno", cents: 1 }), conCodigo("not_found"), "un stand no toca la mesa de otro");
@@ -341,7 +341,7 @@ test("al leer el QR se elige la credencial de este evento entre las del celular,
   const [d, otra] = [await feria(), await feria()];
   const [ana, ajena] = [await persona(d, "Ana"), await persona(otra, "Ana en otro evento")];
   const cobro = await cobrar(d);
-  assert.deepEqual(await mirar(cobro, ajena), { phase: "open", passId: null, balance: null, topUp: 0, receipt: null }, "con la de otro evento, a inscribirse");
+  assert.deepEqual(await mirar(cobro, ajena), { phase: "open", passId: null, mine: false, balance: null, topUp: 0, receipt: null }, "con la de otro evento, a inscribirse");
   assert.equal((await currentCharge(cobro.code)).seenAt, null, "y al stand no se le avisa nada");
 
   const primera = await mirar(cobro, ajena, ana);
@@ -366,8 +366,9 @@ test("el comprobante lo vuelve a abrir quien pagó, y nadie más", async () => {
   const cobro = await cobrar(d);
   await pagar(cobro, ana);
   assert.equal((await mirar(cobro, ana)).receipt.cents, 1000);
+  assert.equal((await mirar(cobro, ana)).mine, true);
   const ajeno = await mirar(cobro, beto);
-  assert.deepEqual([ajeno.phase, ajeno.receipt], ["paid", null]);
+  assert.deepEqual([ajeno.phase, ajeno.mine, ajeno.receipt], ["paid", false, null]);
 });
 
 test("esperar un cambio contesta apenas cambia, y una cuenta que no existe no espera", async () => {

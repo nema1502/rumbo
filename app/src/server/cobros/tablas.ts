@@ -5,7 +5,7 @@
 // de dos pedidos a la vez, uno cambia la fila y el otro ve que ya no puede. Nada de esto le pregunta a la red.
 import { randomBytes, randomUUID } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
-import { CHARGE_CODE_LENGTH, MAX_PRODUCTS, type ChargeItem, type ChargeStatus, type Product } from "../../lib/cobros/reglas.ts";
+import { CHARGE_CODE_LENGTH, MAX_PRODUCTS, nextTone, type ChargeItem, type ChargeStatus, type Product } from "../../lib/cobros/reglas.ts";
 import { base32Encode } from "../../lib/qr-codec.ts";
 import { getDb, jsonParam, readJson, type Row } from "../base/index.ts";
 
@@ -51,25 +51,27 @@ export async function markStandAccountReady(standId: string): Promise<void> {
 
 // ---------- La mesa ----------
 
-const rowToProduct = (r: Row): Product => ({ id: text(r.id), name: text(r.name), cents: Number(r.cents) });
+const rowToProduct = (r: Row): Product => ({ id: text(r.id), name: text(r.name), cents: Number(r.cents), tone: Number(r.tone) });
 
 export async function listProducts(standId: string): Promise<Product[]> {
   return (await getDb().all("SELECT * FROM stand_products WHERE stand_id = ? ORDER BY sort_order, created_at, id", [standId])).map(rowToProduct);
 }
 
 /** Suma un producto a la mesa. False si ya hay doce: dos celulares que suman a la vez no se pasan. */
-export async function addProduct(standId: string, product: Omit<Product, "id">): Promise<boolean> {
+export async function addProduct(standId: string, product: Pick<Product, "name" | "cents">): Promise<boolean> {
   return getDb().transaction(async (tx) => {
     // En Postgres dos instancias escriben a la vez de verdad: la fila del stand las pone en orden.
     if (tx.dialect === "postgres") await tx.one("SELECT id FROM stands WHERE id = ? FOR UPDATE", [standId]);
-    const row = await tx.one("SELECT COUNT(*) AS n, COALESCE(MAX(sort_order), -1) + 1 AS next FROM stand_products WHERE stand_id = ?", [standId]);
-    if (Number(row?.n ?? 0) >= MAX_PRODUCTS) return false;
-    await tx.run("INSERT INTO stand_products (id, stand_id, name, cents, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)", [randomUUID(), standId, product.name, product.cents, Number(row?.next ?? 0), now()]);
+    const rows = await tx.all("SELECT tone, sort_order FROM stand_products WHERE stand_id = ?", [standId]);
+    if (rows.length >= MAX_PRODUCTS) return false;
+    const last = Math.max(-1, ...rows.map((r) => Number(r.sort_order)));
+    const tone = nextTone(rows.map((r) => Number(r.tone)));
+    await tx.run("INSERT INTO stand_products (id, stand_id, name, cents, tone, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", [randomUUID(), standId, product.name, product.cents, tone, last + 1, now()]);
     return true;
   });
 }
 
-export async function changeProduct(standId: string, { id, name, cents }: Product): Promise<boolean> {
+export async function changeProduct(standId: string, { id, name, cents }: Omit<Product, "tone">): Promise<boolean> {
   return (await getDb().run("UPDATE stand_products SET name = ?, cents = ? WHERE id = ? AND stand_id = ?", [name, cents, id, standId])) === 1;
 }
 

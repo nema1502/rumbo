@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { CHARGE_TTL_MS, MAX_CHARGE_CENTS, MAX_QTY, isChargeAmount, isSettled, parseChargeCode, phaseOf } = await import("../src/lib/cobros/reglas.ts");
+const { CHARGE_TTL_MS, MAX_CHARGE_CENTS, MAX_QTY, isChargeAmount, isSettled, nextTone, parseChargeCode, phaseOf } = await import("../src/lib/cobros/reglas.ts");
 const { centsOf, moneyText, press, typedFrom, typedText } = await import("../src/lib/cobros/monto.ts");
 const { EMPTY_BILL, addOne, billCents, billItems, isEmpty, keepKnown, qtyOf, roomForLoose, takeOne, withLoose } = await import("../src/lib/cobros/cuenta.ts");
 const { lookMessage, payMessage, provePay } = await import("../src/lib/cobros/firma.ts");
@@ -43,8 +43,8 @@ test("un monto que se cobra: centavos enteros, más que cero y hasta el tope", (
 });
 
 const mesa = [
-  { id: "a", name: "Sticker", cents: 150 },
-  { id: "b", name: "Print", cents: 1000 },
+  { id: "a", name: "Sticker", cents: 150, tone: 0 },
+  { id: "b", name: "Print", cents: 1000, tone: 1 },
 ];
 
 test("la cuenta se arma tocando: sumar, sacar, un monto suelto, y nunca más que el tope", () => {
@@ -53,8 +53,8 @@ test("la cuenta se arma tocando: sumar, sacar, un monto suelto, y nunca más que
   cuenta = withLoose(mesa, cuenta, 250);
   assert.equal(billCents(mesa, cuenta), 1550);
   assert.deepEqual(billItems(mesa, cuenta), [
-    { name: "Sticker", cents: 150, qty: 2 },
-    { name: "Print", cents: 1000, qty: 1 },
+    { name: "Sticker", cents: 150, qty: 2, tone: 0 },
+    { name: "Print", cents: 1000, qty: 1, tone: 1 },
     { name: null, cents: 250, qty: 1 },
   ]);
   cuenta = takeOne(takeOne(cuenta, "a"), "a");
@@ -77,6 +77,11 @@ test("lo que otro celular sacó de la mesa se va también de la cuenta", () => {
   const quedan = keepKnown([mesa[1]], cuenta);
   assert.deepEqual(quedan.lines, [{ id: "b", qty: 1 }]);
   assert.equal(keepKnown(mesa, cuenta), cuenta);
+});
+
+test("cada pegatina nueva toma el color que menos se usó", () => {
+  assert.equal(nextTone([]), 0);
+  assert.deepEqual([[0], [0, 1, 2, 3, 4, 5], [0, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 0, 1]].map(nextTone), [1, 0, 1, 2]);
 });
 
 test("la fase: vence sola si nadie la tomó, y una que se está pagando no vence", () => {

@@ -44,16 +44,27 @@ export function phaseOf(charge: { status: ChargeStatus; seenAt: string | null; e
 /** Si ya no va a cambiar: no hace falta seguir preguntando. */
 export const isSettled = (phase: ChargePhase): boolean => phase === "paid" || phase === "cancelled" || phase === "expired";
 
+/** Cuántos colores de pegatina hay (components/cobros/pegatinas.css). */
+export const TONES = 6;
+
+/** Un producto de la mesa del stand. `tone`: el color de su pegatina, que no cambia aunque se saque otra. */
+export interface Product {
+  id: string;
+  name: string;
+  cents: number;
+  tone: number;
+}
+
 /** Una línea de la cuenta, con el precio de ese momento: si después cambia, lo vendido queda como fue. Sin nombre es un monto suelto. */
 export interface ChargeItem {
   name: string | null;
   cents: number;
   qty: number;
+  tone?: number;
 }
 
-/** Un producto de la mesa del stand. */
-export interface Product {
-  id: string;
-  name: string;
-  cents: number;
+/** El color menos usado de la mesa, para la próxima pegatina: así dos del mismo quedan lo más lejos posible. */
+export function nextTone(used: readonly number[]): number {
+  const times = Array.from({ length: TONES }, (_, tone) => used.filter((u) => u === tone).length);
+  return times.indexOf(Math.min(...times));
 }

@@ -69,12 +69,12 @@ export async function currentCharge(code: string, now = Date.now()): Promise<Cha
 }
 
 /** Espera a que la cuenta cambie de fase, hasta `ms`. Un pedido que espera reemplaza a veinte que preguntan. Null: no existe. */
-export async function waitForChange(code: string, from: ChargePhase | null, ms: number): Promise<{ phase: ChargePhase; expiresAt: string } | null> {
+export async function waitForChange(code: string, from: ChargePhase | null, ms: number, signal?: AbortSignal): Promise<{ phase: ChargePhase; expiresAt: string } | null> {
   for (const until = Date.now() + ms; ; await sleep(LOOK_EVERY_MS)) {
     const charge = await currentCharge(code);
     if (!charge) return null;
     const phase = phaseOf(charge);
-    if (phase !== from || isSettled(phase) || Date.now() >= until) return { phase, expiresAt: charge.expiresAt };
+    if (phase !== from || isSettled(phase) || Date.now() >= until || signal?.aborted) return { phase, expiresAt: charge.expiresAt };
   }
 }
 
@@ -132,6 +132,8 @@ export interface Look {
   phase: ChargePhase;
   /** Cuál de las credenciales de este celular es de este evento. Null: ninguna, hay que inscribirse. */
   passId: string | null;
+  /** Esa credencial es la que la está pagando, o la que la pagó. */
+  mine: boolean;
   /** Lo que tiene su cuenta de prueba, en centavos. Null: la red no contestó. */
   balance: number | null;
   /** Lo que se le carga con el mismo toque para que le alcance, en centavos. */
@@ -146,20 +148,20 @@ const MAX_PROOFS = 12;
 export async function lookAtCharge(code: string, proofs: readonly PassProof[]): Promise<Look | null> {
   const charge = await currentCharge(code);
   if (!charge) return null;
-  const nobody: Look = { phase: phaseOf(charge), passId: null, balance: null, topUp: 0, receipt: null };
+  const nobody: Look = { phase: phaseOf(charge), passId: null, mine: false, balance: null, topUp: 0, receipt: null };
   for (const proof of proofs.slice(0, MAX_PROOFS)) {
     const pass = await provenPass(charge.eventId, proof, lookMessage(code, proof.passId));
     if (!pass) continue;
     if (nobody.phase === "open") await markSeen(code, true);
+    const look: Look = { ...nobody, passId: pass.id, mine: charge.payerPassId === pass.id };
     const receipt = await receiptFor(charge, pass);
-    if (receipt) return { ...nobody, passId: pass.id, balance: receipt.balance, receipt };
+    if (receipt) return { ...look, balance: receipt.balance, receipt };
     try {
       const balance = centsIn((await buyerBalance(pass.personId)) ?? 0n);
       const missing = charge.cents - balance;
-      return { ...nobody, passId: pass.id, balance, topUp: missing > 0 ? Math.max(missing, Math.round(initialTestUsdc() * 100)) : 0 };
+      return { ...look, balance, topUp: missing > 0 ? Math.max(missing, Math.round(initialTestUsdc() * 100)) : 0 };
     } catch {
-      // Que no se pueda leer el saldo no frena a nadie: al pagar se vuelve a mirar.
-      return { ...nobody, passId: pass.id };
+      return look; // Que no se pueda leer el saldo no frena a nadie: al pagar se vuelve a mirar.
     }
   }
   return nobody;

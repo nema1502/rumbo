@@ -140,7 +140,7 @@ function priced(products: readonly Product[], lines: unknown, looseCents: unknow
     seen.add(id);
     const product = products.find((p) => p.id === id);
     if (!product) throw new TillError("changed");
-    return { name: product.name, cents: product.cents, qty };
+    return { name: product.name, cents: product.cents, qty, tone: product.tone };
   });
   if (looseCents === undefined || looseCents === 0) return items;
   if (!isChargeAmount(looseCents)) throw new TillError("bad_request");
