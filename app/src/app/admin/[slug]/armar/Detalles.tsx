@@ -71,15 +71,17 @@ export async function Detalles({ event, draft, access, query }: DetallesProps) {
   return (
     <form className="pantalla armar" action={guardarBorrador}>
       <header className="pantalla-cabecera">
-        {access.via === "organizer" && (
-          <Link className="enlace panel-mis-eventos" href="/admin">
-            {t("panel.cuenta.misEventos")}
-          </Link>
-        )}
-        {/* Con una carga entera: la isla se abre con lo último que quedó guardado acá. */}
-        <a className="enlace panel-mis-eventos" href={draftIslandHref(slug)}>
-          {t("mundo.armar.volverALaIsla")}
-        </a>
+        <div className="fila">
+          {access.via === "organizer" && (
+            <Link className="enlace panel-mis-eventos" href="/admin">
+              {t("panel.cuenta.misEventos")}
+            </Link>
+          )}
+          {/* Con una carga entera: la isla se abre con lo último que quedó guardado acá. */}
+          <a className="enlace panel-mis-eventos" href={draftIslandHref(slug)}>
+            {t("mundo.armar.volverALaIsla")}
+          </a>
+        </div>
         <p className="panel-sobre">
           <Chip estado="pendiente">{t("kit.armar.borrador")}</Chip>
           <span>{t(draft.template.nameKey)}</span>

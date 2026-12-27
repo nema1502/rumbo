@@ -73,7 +73,7 @@ export type BuildAction =
   | { type: "rollName" }
   | { type: "askFor"; field: MissingField }
   | { type: "dismissNotice" }
-  | { type: "tell"; notice: Notice };
+  | { type: "saved" };
 
 export function openBuild(plan: WorldPlan, notice: Notice | null = null): BuildState {
   return { plan, card: null, notice, logo: plan.look.logoUrl, declined: [] };
@@ -199,7 +199,7 @@ export function reduceBuild(state: BuildState, action: BuildAction, rules: Build
       return { ...state, card: CARD_FOR[action.field], notice: { kind: "missing", field: action.field } };
     case "dismissNotice":
       return { ...state, notice: null };
-    case "tell":
-      return { ...state, notice: action.notice };
+    case "saved":
+      return { ...state, card: null, notice: { kind: "saved" } };
   }
 }
