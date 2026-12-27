@@ -140,7 +140,6 @@ export function parseTable(text: string, limits: TableLimits = TABLE_LIMITS): Ta
   const data = headerDetected ? grid.slice(1) : grid;
   const kinds = columnKinds(data, width, headerDetected ? nameHintColumn(first.cells) : -1);
   const pad = (cells: readonly string[]): string[] => [...cells, ...new Array<string>(Math.max(0, width - cells.length)).fill("")];
-  const fitsAll = (row: readonly string[]): boolean => row.every((v, i) => fits(kinds[i] ?? "free", v));
 
   const rows: string[][] = [];
   const skipped: number[] = [];
@@ -153,10 +152,12 @@ export function parseTable(text: string, limits: TableLimits = TABLE_LIMITS): Ta
       // encaja, y se toma así si cada columna queda con lo que suele tener. Si no, es una coma sin comillas adentro
       // de un campo, y se intenta arreglar (primero sin la celda vacía del final, después con todo).
       const cut = withoutTrailingEmpty(r.cells);
+      const fits = rowMatcher(r.cells);
       const mended =
-        cut.length <= width && fitsAll(pad(cut))
+        cut.length <= width && cut.every((_, i) => fits(kinds[i] ?? "free", i))
           ? pad(cut)
-          : ((cut.length > width ? mend(cut, width, kinds, delimiter) : null) ?? (cut.length < r.cells.length ? mend(r.cells, width, kinds, delimiter) : null));
+          : ((cut.length > width ? mend(cut, kinds, delimiter, fits) : null) ??
+            (cut.length < r.cells.length ? mend(r.cells, kinds, delimiter, fits) : null));
       if (mended) rows.push(mended);
       else skipped.push(r.line);
     }
@@ -512,10 +513,17 @@ function expectedWidth(rows: readonly Row[]): number {
 type Kind = "empty" | "email" | "token" | "free";
 /** Más largo que esto no es un correo ni un código: la expresión del correo, sobre un texto enorme, tardaba segundos. */
 const SHORT_MAX = 254;
-const EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 const TOKEN = /^[^\s,;]+$/;
-const isEmail = (v: string): boolean => v.length <= SHORT_MAX && EMAIL.test(v);
 const isToken = (v: string): boolean => v.length <= SHORT_MAX && TOKEN.test(v);
+
+// Una sola arroba y un punto interior en el dominio, sin retroceder por cada punto.
+function isEmail(v: string): boolean {
+  if (!isToken(v)) return false;
+  const at = v.indexOf("@");
+  if (at < 1 || v.indexOf("@", at + 1) !== -1) return false;
+  const dot = v.indexOf(".", at + 2);
+  return dot !== -1 && dot < v.length - 1;
+}
 
 function kindOf(values: readonly string[]): Kind {
   const vals = values.map((v) => v.trim()).filter(Boolean);
@@ -525,12 +533,16 @@ function kindOf(values: readonly string[]): Kind {
   return "free";
 }
 
-/** ¿Este valor puede ir en una columna de esa clase? Vacío puede ir en cualquiera. */
-function fits(kind: Kind, value: string): boolean {
-  const v = value.trim();
-  if (kind === "free" || v === "") return true;
-  if (kind === "empty") return false;
-  return kind === "email" ? isEmail(v) : isToken(v);
+/** Cada celda se prueba como correo una sola vez, incluso si se reintenta con la coma final. */
+function rowMatcher(cells: readonly string[]) {
+  const emails: boolean[] = [];
+  return (kind: Kind, i: number): boolean => {
+    if (kind === "free") return true;
+    const v = (cells[i] ?? "").trim();
+    if (!v) return true;
+    if (kind === "empty") return false;
+    return kind === "email" ? (emails[i] ??= isEmail(v)) : isToken(v);
+  };
 }
 
 /**
@@ -563,17 +575,25 @@ function nameHintColumn(header: readonly string[]): number {
  * hay dos formas posibles (el nombre y la dirección, los dos texto libre), no
  * se adivina: la fila se salta y la ventana lo avisa.
  */
-function mend(cells: readonly string[], width: number, kinds: readonly Kind[], delimiter: string): string[] | null {
+function mend(cells: readonly string[], kinds: readonly Kind[], delimiter: string, fits: ReturnType<typeof rowMatcher>): string[] | null {
+  const width = kinds.length;
   const extra = cells.length - width;
-  let found: string[] | null = null;
-  for (let c = 0; c < width; c++) {
+  // Antes de la unión las celdas no se desplazan; después se desplazan todas por igual.
+  // Dos pasadas acotan dónde puede estar la unión sin reconstruir la fila por cada candidata.
+  let end = 0;
+  while (end < width && fits(kinds[end] ?? "free", end)) end++;
+  let start = width - 1;
+  while (start >= 0 && fits(kinds[start] ?? "free", start + extra)) start--;
+
+  let found = -1;
+  for (let c = start + 1; c < end; c++) {
     if (kinds[c] !== "free") continue;
-    const row = [...cells.slice(0, c), cells.slice(c, c + extra + 1).join(delimiter), ...cells.slice(c + extra + 1)];
-    if (!row.every((v, i) => fits(kinds[i] ?? "free", v))) continue;
-    if (found) return null;
-    found = row;
+    if (found !== -1) return null;
+    found = c;
   }
-  return found;
+  if (found === -1) return null;
+  const after = found + extra + 1;
+  return [...cells.slice(0, found), cells.slice(found, after).join(delimiter), ...cells.slice(after)];
 }
 
 /**
