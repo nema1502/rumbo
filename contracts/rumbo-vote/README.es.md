@@ -6,6 +6,13 @@ Una votación donde solo votan quienes **entraron** al evento, una vez cada uno,
 
 Hay otras votaciones secretas en Stellar. [Booth](https://github.com/stetang98/booth) congela su padrón antes de abrir la votación, y [ShadowKit](https://github.com/Batuhan4/shadowKit) esconde el conteo hasta que cierra. Con pocos votantes, las dos guardan el secreto mejor que esta ([por qué](#qué-no-garantiza)). Lo que esta suma es la puerta: nadie escribe el padrón. El derecho a votar sale de haber entrado, y lo comprueba un contrato.
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/img/secret-vote-es-still.webp">
+  <img src="../../docs/img/secret-vote-es.webp" width="100%" alt="Dieciséis personas que entraron por la puerta están paradas en círculo, y cada una deja un sello en el piso. Un voto prueba que es de alguna de las dieciséis, y no dice de cuál. La misma persona vota otra vez, sale el mismo número, y no pasa. Al final cualquiera puede contar los votos, y ninguno dice de quién es.">
+</picture>
+
+[Qué es cada dibujo en el código, y qué deja afuera](../../docs/animations/README.md#how-a-vote-can-be-secret-and-its-result-checked), en inglés.
+
 Cada votación despliega su propio contrato. Votar son dos pasos:
 
 1. **Anotarse, con firma.** El teléfono inventa dos números secretos y manda solo su hash, el compromiso. El contrato le pregunta al [pase del evento](../rumbo-pass/README.es.md) si esa cuenta entró, y lo guarda.

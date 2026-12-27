@@ -27,6 +27,13 @@ It also tries five things the contract has to refuse: joining without having che
 
 ## How it works
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/img/secret-vote-en-still.webp">
+  <img src="../../docs/img/secret-vote-en.webp" width="100%" alt="Sixteen people who came in through the door stand in a circle, and each one leaves a seal on the floor. A vote proves that it is from one of the sixteen, and it does not say which one. The same person votes again, the same number comes out, and it is refused. At the end, anyone can count the votes, and none says whose it is.">
+</picture>
+
+[What each drawing is in the code, and what it leaves out](../../docs/animations/README.md#how-a-vote-can-be-secret-and-its-result-checked).
+
 1. Each vote is its own contract. It knows which passes open the door, how many options there are, and how many people must join before anyone can vote.
 2. **To join, you sign.** Your phone makes two secret numbers and sends only their hash, the commitment. The contract asks the pass contract if your account checked in, and adds the commitment to a Merkle tree.
 3. **To vote, nobody signs.** Your phone reads the whole list from a Stellar node, not from Rumbo, and builds a proof: "I know the secrets behind one of these commitments". It does not say which one.
