@@ -4,13 +4,16 @@
 // mañana ve que ya entró y que el desayuno ya está canjeado. Pide con fuente=base: lee solo la base, nunca la
 // cadena. Sin señal queda lo último que mostró, sin avisos.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import type { CredentialStatus } from "@/components/credencial/al-dia.ts";
 import { combinarEstado, type EstadoConsultado } from "@/lib/credencial-local.ts";
+import type { LiveGate } from "@/lib/qr-live.ts";
 import { Chip, type EstadoChip } from "@/components/ui.tsx";
-import { useT } from "@/i18n/client.tsx";
+import { useLang, useT } from "@/i18n/client.tsx";
+import { formatAmount } from "@/i18n/index.ts";
 import type { BenefitState } from "@/server/evento/credencial.ts";
 
 const POLL_MS = 60_000;
+/** Recién leída en un evento con auspicio: falta poco para que cuente, y se dice apenas pasa. */
+const POLL_COUNTING_MS = 15_000;
 
 const CHIP: Record<BenefitState, EstadoChip> = {
   pendiente: "pendiente",
@@ -37,7 +40,7 @@ function Check() {
 }
 
 /** Guarda el estado de la credencial y lo pide de nuevo; sin clave (accessKey vacía) no pide nada. */
-export function CredencialAlDia({ passId, accessKey, initial, children }: { passId: string; accessKey: string; initial: CredentialStatus; children: ReactNode }) {
+export function CredencialAlDia({ passId, accessKey, initial, children }: { passId: string; accessKey: string; initial: EstadoConsultado; children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoConsultado>(() => ({ ...initial, consulta: performance.timeOrigin }));
   const ocupado = useRef(false);
 
@@ -49,9 +52,11 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
       const consulta = performance.timeOrigin + performance.now();
       const res = await fetch(`/api/pase/${encodeURIComponent(passId)}?k=${encodeURIComponent(accessKey)}&fuente=base`, { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json()) as CredentialStatus;
+      const data = (await res.json()) as EstadoConsultado & { live?: { gate?: LiveGate } };
       if (Array.isArray(data.benefits)) {
-        setEstado((antes) => ({ ...combinarEstado(antes, data), consulta }));
+        const gate = data.live?.gate;
+        const { visit } = data;
+        setEstado((antes) => ({ ...combinarEstado(antes, data), consulta, ...(gate ? { gate } : {}), ...(visit ? { visit } : {}) }));
       }
     } catch {
       /* sin conexión: queda lo último, y se reintenta en el próximo ciclo */
@@ -60,10 +65,11 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
     }
   }, [passId, accessKey]);
 
+  const falta = estado.checkedIn && !estado.visit && typeof estado.gate?.station === "number";
   useEffect(() => {
     const timer = setInterval(() => {
       if (!document.hidden) void traer();
-    }, POLL_MS);
+    }, falta ? POLL_COUNTING_MS : POLL_MS);
     const alVolver = () => {
       if (!document.hidden) void traer();
     };
@@ -72,7 +78,7 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
       clearInterval(timer);
       document.removeEventListener("visibilitychange", alVolver);
     };
-  }, [traer]);
+  }, [traer, falta]);
 
   return <AlDia.Provider value={estado}>{children}</AlDia.Provider>;
 }
@@ -86,6 +92,22 @@ export function EstadoCredencial({ paid }: { paid: boolean }) {
       {checkedIn && <Check />}
       {checkedIn ? t("estado.entro") : paid ? t("evento.credencial.paga") : t("evento.credencial.inscripta")}
     </Chip>
+  );
+}
+
+/** Que su visita contó para el auspicio, con la página donde se ve lo que pagó. En los demás eventos, nada. */
+export function VisitaContada() {
+  const t = useT();
+  const lang = useLang();
+  const { visit } = useContext(AlDia);
+  if (!visit) return null;
+  return (
+    <p className="chico">
+      {t("pozo.visita", { monto: formatAmount(lang, visit.perPerson), maximo: visit.maxPeople })}{" "}
+      <a className="enlace" href={visit.path}>
+        {t("pozo.visitaVer")}
+      </a>
+    </p>
   );
 }
 

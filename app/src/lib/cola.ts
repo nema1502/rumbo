@@ -87,14 +87,14 @@ const SESSION_KEY = "actual";
 const now = () => new Date().toISOString();
 const byScannedAt = (a: QueueEntry, b: QueueEntry) => a.scannedAt.localeCompare(b.scannedAt);
 
-function request<T>(req: IDBRequest<T>): Promise<T> {
+export function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error("IndexedDB fallo al leer o escribir"));
   });
 }
 
-function done(tx: IDBTransaction): Promise<void> {
+export function done(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error ?? new Error("IndexedDB fallo al leer o escribir"));

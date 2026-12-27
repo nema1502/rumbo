@@ -17,6 +17,7 @@ on:
       - app/scripts/seed.mjs
       - app/scripts/e2e-testnet.mjs
       - app/scripts/presence.mjs
+      - app/scripts/puerta-testnet.mjs
       - app/scripts/multitud.mjs
       - app/scripts/prueba-escaner.mjs
       - app/scripts/lib/browser.mjs
@@ -77,6 +78,7 @@ jobs:
       - run: pnpm race
       - run: pnpm vote
       - run: pnpm presence
+      - run: pnpm door
       - run: pnpm crowd
       # El escáner en un navegador de verdad, contra la demo que sigue prendida. Solo en Linux, que ya trae Google Chrome.
       # Cada comprobación sale en su línea; si algo falla, además se muestra lo último que dijo la app.

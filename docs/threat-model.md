@@ -40,7 +40,8 @@ What Rumbo protects, from whom, and what you are trusting today. It covers the S
 | Guessing a station code | 60 random bits, plus a lock that grows with each failure | |
 | Swapping what a person signs | The server accepts only the exact authorization it asked for, once, within about five minutes | The person trusts the wallet to show what it signs |
 | Learning what someone voted, or bending the count | The phone proves that its owner is on the list without saying who. The contract counts one vote for each account that checked in | A small vote gives itself away. Whoever holds the door key can add voters, our server can hold a vote back, and the sponsor key can close it early. All of [its limits](../contracts/rumbo-vote/README.md#what-it-does-not-guarantee) |
-| Learning who went | No names, emails or hashes on the chain | Accounts are public. Knowing someone's account shows their events |
+| Learning who went | No names, emails or hashes on the chain | Accounts are public. Knowing someone's account shows their events. In an event with a sponsor who pays per person, the QR carries that account, so whoever reads it at a booth can look it up |
+| Getting in with someone else's pass number, in an event with a sponsor who pays per person | The signed QR does not sign the number. The scanner compares the account with its list and with what it already read, also offline, and the server checks again | With an old list, two phones at the door without a connection can let the same new person in twice, as with the usual QR |
 | Changing the raffle list after the draw | The list is frozen and its SHA-256 is shown before the draw | The organizer can still unfreeze it, and the winner does not keep that hash yet ([#137](https://github.com/nema1502/rumbo/issues/137)) |
 
 ## Signals that something is wrong
@@ -59,4 +60,4 @@ Nobody is paged. Today a person has to look at the panel.
 4. **The rest of the [security review of 23 December](https://github.com/nema1502/rumbo/issues/142).** The panel keys ([#129](https://github.com/nema1502/rumbo/issues/129)) are done: they are encrypted, and the browser gets a pass that expires instead of the key.
 5. **An external audit** before any real money.
 
-The app does not use any of these yet. For the first one, the contract is written and runs on testnet: [`rumbo-gate`](../contracts/rumbo-gate/README.md). Until 1 and 2 are in the app, read a Rumbo attendance count as *the organizer's word, recorded once and impossible to edit quietly*.
+The app does not have any of these for every event. The first one is there for an event that chose a sponsor who pays per person: its [gate](../contracts/rumbo-gate/README.md) counts only the readings that two phones signed ([how](presence.md#at-the-door-of-the-app)). But the sponsor's account is still a test one that our server keeps, and people can also get in with the server's signature alone. Until 1 and 2 are in the app for everyone, read a Rumbo attendance count as *the organizer's word, recorded once and impossible to edit quietly*.

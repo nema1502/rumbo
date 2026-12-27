@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "@/components/evento/evento.css";
 import { FilaEntrada } from "@/components/evento/FilaEntrada.tsx";
+import { ProbarPuerta } from "@/components/evento/ProbarPuerta.tsx";
 import { Aviso, Boton, BotonEnlace, Chip } from "@/components/ui.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
@@ -14,6 +15,7 @@ import { formatEventWhen, formatEventWhere, joinList } from "@/server/evento/fec
 import { eventIncludes, ticketIncludes } from "@/server/evento/incluye.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { panelAccess } from "@/server/panel-sesion.ts";
+import { sampleDoor } from "@/server/presencia/muestra.ts";
 import { getRepo, type TicketTypeBenefit } from "@/server/repo.ts";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +66,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
   for (const ticket of tickets) benefitsByTicket.set(ticket.id, ticketIncludes(await repo.listTicketTypeBenefits(ticket.id)));
 
   const when = formatEventWhen(lang, event);
+  const door = preview ? null : await sampleDoor(event);
   const hasFree = tickets.some((ticket) => ticket.priceUsdc === 0);
   // La inscripción la lleva quien organiza: la página no ofrece ninguna entrada, ni la inscripción por equipos.
   const listOnly = isListOnly(event);
@@ -143,6 +146,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
             {t("kit.equipo.boton")}
           </BotonEnlace>
         )}
+        {door && <ProbarPuerta door={door} t={t} />}
       </div>
     </section>
   );
