@@ -15,8 +15,8 @@ export const OPTION_MAX = 60;
 export const OPTIONS_MIN = 2;
 /** El tope del contrato (MAX_OPTIONS): alcanza para los equipos de una hackatón. */
 export const OPTIONS_MAX = 32;
-/** Con menos anotados que esto, saber quién se anotó casi alcanza para saber qué votó. */
-export const MIN_ENROLLED_FLOOR = 3;
+/** Con menos anotados que esto, saber quién se anotó casi alcanza para saber qué votó. El panel sugiere diez. */
+export const MIN_ENROLLED_FLOOR = 5;
 /** Los lugares del árbol del contrato. */
 export const MIN_ENROLLED_CEILING = 1024;
 /** Cada votación despliega un contrato que paga la cuenta patrocinadora. */
@@ -63,14 +63,15 @@ export async function findBallot(id: string): Promise<Ballot | null> {
   return solanaEnabled() ? null : getBallot(id);
 }
 
-export async function createBallot(repo: Repo, event: EventRecord, input: BallotInput): Promise<CreateBallotResult> {
+/** `floor` es para el evento de muestra y los recorridos, que votan de a tres. Desde el panel va siempre el de todos. */
+export async function createBallot(repo: Repo, event: EventRecord, input: BallotInput, floor = MIN_ENROLLED_FLOOR): Promise<CreateBallotResult> {
   if (!canCreateBallots() || !(await ballotsReady())) return { ok: false, error: "not_available" };
   const question = clean(input.question);
   if (question.length < QUESTION_MIN || question.length > QUESTION_MAX) return { ok: false, error: "question" };
   const options = cleanOptions(input.options);
   if (!options) return { ok: false, error: "options" };
   const minEnrolled = input.minEnrolled;
-  if (typeof minEnrolled !== "number" || !Number.isInteger(minEnrolled) || minEnrolled < MIN_ENROLLED_FLOOR || minEnrolled > MIN_ENROLLED_CEILING) {
+  if (typeof minEnrolled !== "number" || !Number.isInteger(minEnrolled) || minEnrolled < floor || minEnrolled > MIN_ENROLLED_CEILING) {
     return { ok: false, error: "min_enrolled" };
   }
 

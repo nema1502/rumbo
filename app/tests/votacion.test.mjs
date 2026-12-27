@@ -28,6 +28,9 @@ const admin = await import("../src/app/api/admin/[slug]/votacion/route.ts");
 const desdeElPase = await import("../src/app/api/pase/[passId]/votacion/route.ts");
 const { GET: leer } = await import("../src/app/api/votacion/[id]/route.ts");
 const { GET: hojas } = await import("../src/app/api/votacion/[id]/hojas/route.ts");
+const { treePath, lastRoots } = await import("../src/lib/voto/arbol.ts");
+const { createBallot } = await import("../src/server/voto/votacion.ts");
+const { AttemptLimiter } = await import("../src/server/limites.ts");
 const { POST: votar } = await import("../src/app/api/votacion/[id]/votar/route.ts");
 
 const repo = getRepo();
@@ -36,9 +39,14 @@ const repo = getRepo();
 
 const contratos = new Map();
 const adentro = new Set();
-const red = { caida: false, lecturas: 0, votos: [], firmas: [], perderRespuesta: false };
+const red = { caida: false, lecturas: 0, consultas: 0, votos: [], firmas: [], perderRespuesta: false };
 const error = (n) => new ContractError(`El contrato rechazó la operación: Error(Contract, #${n})`, n);
-const raiz = (c) => String(1000 + c.hojas.length);
+/** La raíz de una lista, como la calcula el contrato. */
+const raizDe = (compromisos) => String(treePath(compromisos.map(BigInt), 0).root);
+const raiz = (c) => raizDe(c.hojas);
+/** La de la lista 1, 2, 3... hasta n, que es como se anotan acá. */
+const raices = new Map();
+const R = (n) => raices.get(n) ?? raices.set(n, raizDe(Array.from({ length: n }, (_, i) => i + 1))).get(n);
 
 function anotar(id, pass, cuenta, compromiso) {
   const c = contratos.get(id);
@@ -52,12 +60,13 @@ function anotar(id, pass, cuenta, compromiso) {
   return { index: c.hojas.length - 1 };
 }
 function revisar(id, voto) {
+  red.consultas++;
   if (red.caida) throw new Error("fetch failed");
   const c = contratos.get(id);
   if (c.cerrada) throw error(9);
   if (c.hojas.length < c.minEnrolled) throw error(10);
   if (voto.choice >= c.tally.length) throw error(7);
-  if (BigInt(voto.root) <= 1000n || BigInt(voto.root) > 1000n + BigInt(c.hojas.length)) throw error(5);
+  if (!c.hojas.some((_, i) => raizDe(c.hojas.slice(0, i + 1)) === voto.root)) throw error(5);
   if (c.usados.has(voto.nullifierHash)) throw error(6);
   if (voto.proof.a.startsWith("ff")) throw new ContractError("El contrato rechazó la operación: HostError: Error(Crypto, InvalidInput)", null);
   if (voto.proof.a.startsWith("ee")) throw error(8);
@@ -118,7 +127,7 @@ function sinFirmar(id, pass, cuenta, compromiso) {
 globalThis.__rumboAccounts = { kind: "dev", authSigner: async (personId) => ({ address: `firma-${personId}`, signAuthEntry: async (e) => e }) };
 
 beforeEach(async () => {
-  Object.assign(red, { caida: false, perderRespuesta: false, votos: [], firmas: [] });
+  Object.assign(red, { caida: false, consultas: 0, perderRespuesta: false, votos: [], firmas: [] });
   await ballotEnrollAttempts().clear();
   await ballotJunkVotes().clear();
 });
@@ -140,12 +149,13 @@ async function evento() {
     api(body ? admin.POST : admin.GET, pedido(`http://localhost/api/admin/${datos.event.slug}/votacion`, { method: body ? "POST" : "GET", body, headers }), { slug: datos.event.slug });
   return { ...datos, pass, panel };
 }
-const PREGUNTA = { action: "create", question: "¿Qué proyecto te gustó más?", options: ["Quinua", "Tarpuy", "Wayra"], minEnrolled: 3 };
+const PREGUNTA = { action: "create", question: "¿Qué proyecto te gustó más?", options: ["Quinua", "Tarpuy", "Wayra"], minEnrolled: 5 };
+/** Con un mínimo de tres, como la del evento de muestra: el panel pide cinco. */
 async function votacionAbierta() {
   const e = await evento();
-  const { status, cuerpo } = await e.panel(PREGUNTA);
-  assert.equal(status, 200, JSON.stringify(cuerpo));
-  return { ...e, id: cuerpo.ballot.id };
+  const { ok, ballot, error: motivo } = await createBallot(repo, await repo.getEventById(e.event.id), { ...PREGUNTA, minEnrolled: 3 }, 3);
+  assert.equal(ok, true, motivo);
+  return { ...e, id: ballot.id };
 }
 async function persona(e, { entro = true, name = "Ana Prueba", email, account = Keypair.random().publicKey() } = {}) {
   const { person, pass } = await paseDePrueba(repo, e, { name, email, account });
@@ -157,7 +167,7 @@ async function persona(e, { entro = true, name = "Ana Prueba", email, account = 
   const url = `http://localhost/api/pase/${pass.id}/votacion?k=${k}`;
   return { person, pass, account, k, anotarse: (body) => api(desdeElPase.POST, pedido(url, { body }), { passId: pass.id }), ver: () => api(desdeElPase.GET, pedido(url, { method: "GET" }), { passId: pass.id }) };
 }
-const voto = (extra = {}) => ({ root: "1003", nullifierHash: String(BigInt(`0x${randomBytes(30).toString("hex")}`)), choice: 1, proof: { a: "0a".repeat(96), b: "0b".repeat(192), c: "0c".repeat(96) }, ...extra });
+const voto = (extra = {}) => ({ root: R(3), nullifierHash: String(BigInt(`0x${randomBytes(30).toString("hex")}`)), choice: 1, proof: { a: "0a".repeat(96), b: "0b".repeat(192), c: "0c".repeat(96) }, ...extra });
 const mandar = (id, body, opciones = {}) => api(votar, pedido(`http://localhost/api/votacion/${id}/votar`, { body, ...opciones }), { id });
 const estado = (id) => api(leer, pedido(`http://localhost/api/votacion/${id}`, { method: "GET" }), { id });
 const lista = (id) => api(hojas, pedido(`http://localhost/api/votacion/${id}/hojas`, { method: "GET" }), { id });
@@ -175,7 +185,7 @@ test("el panel abre una votación con los contratos de sus credenciales, y sin a
   assert.equal((await e.panel(PREGUNTA, { origin: "https://otro.example" })).status, 403);
   const { cuerpo } = await e.panel({ ...PREGUNTA, question: "  ¿Qué   proyecto te gustó más? " });
   assert.equal(cuerpo.ballot.question, PREGUNTA.question);
-  assert.deepEqual([cuerpo.ballot.status, cuerpo.ballot.options, cuerpo.ballot.minEnrolled], ["open", PREGUNTA.options, 3]);
+  assert.deepEqual([cuerpo.ballot.status, cuerpo.ballot.options, cuerpo.ballot.minEnrolled], ["open", PREGUNTA.options, 5]);
   const publico = await estado(cuerpo.ballot.id);
   const { contractId, explorerUrl, ...resto } = publico.cuerpo;
   assert.deepEqual(contratos.get(contractId).passes, [e.pass]);
@@ -185,7 +195,7 @@ test("el panel abre una votación con los contratos de sus credenciales, y sin a
     event: { slug: e.event.slug, name: e.event.name },
     question: PREGUNTA.question,
     options: PREGUNTA.options.map((label) => ({ label, votes: 0 })),
-    checkedIn: 0, enrolled: 0, voted: 0, minEnrolled: 3, status: "open", pollId: "77", root: "1000",
+    checkedIn: 0, enrolled: 0, voted: 0, minEnrolled: 5, status: "open", pollId: "77", root: raizDe([]),
   });
   const panel = await e.panel();
   assert.equal(panel.cuerpo.available, true);
@@ -198,7 +208,7 @@ test("lo que no sirve para abrir una votación se dice, y no despliega nada", as
   const casos = [
     [{ question: "a" }, "question"], [{ question: 3 }, "question"], [{ question: "a".repeat(141) }, "question"],
     [{ options: ["una"] }, "options"], [{ options: ["Quinua", " quinua "] }, "options"], [{ options: ["Quinua", ""] }, "options"], [{ options: "Quinua" }, "options"], [{ options: Array.from({ length: 33 }, (_, i) => `Equipo ${i}`) }, "options"],
-    [{ minEnrolled: 2 }, "min_enrolled"], [{ minEnrolled: "3" }, "min_enrolled"], [{ minEnrolled: 1025 }, "min_enrolled"],
+    [{ minEnrolled: 4 }, "min_enrolled"], [{ minEnrolled: "5" }, "min_enrolled"], [{ minEnrolled: 1025 }, "min_enrolled"],
   ];
   for (const [cambio, esperado] of casos) assert.deepEqual(await e.panel({ ...PREGUNTA, ...cambio }), { status: 400, cuerpo: { error: esperado } });
   assert.equal((await e.panel({ action: "otra" })).status, 400);
@@ -265,9 +275,9 @@ test("con la cuenta propia, la anotación la firma el dispositivo de la persona"
 
 test("la lista sale entera, en orden y con su raíz, aunque la red la dé de a pedazos", async () => {
   const e = await conTres();
-  assert.deepEqual((await lista(e.id)).cuerpo, { leaves: ["1", "2", "3"], root: "1003" });
+  assert.deepEqual((await lista(e.id)).cuerpo, { leaves: ["1", "2", "3"], root: R(3) });
   await (await persona(e)).anotarse({ ballotId: e.id, commitment: "4" });
-  assert.deepEqual((await lista(e.id)).cuerpo, { leaves: ["1", "2", "3", "4"], root: "1004" });
+  assert.deepEqual((await lista(e.id)).cuerpo, { leaves: ["1", "2", "3", "4"], root: R(4) });
 });
 
 test("un voto cuenta una vez, y cada rechazo dice por qué", async () => {
@@ -320,7 +330,7 @@ test("de un voto no queda nada: ni en la base, ni en el registro, ni en lo que s
   const antes = await todaLaBase();
   assert.ok(JSON.stringify(antes).includes(ana.pass.id), "la base se está leyendo de verdad");
 
-  const bueno = voto({ root: "1004" });
+  const bueno = voto({ root: R(4) });
   const { resultado, lineas } = await capturarConsola(() => mandar(e.id, bueno, opciones));
   assert.equal(resultado.status, 200);
   assert.deepEqual(await todaLaBase(), antes, "un voto bueno no escribe nada");
@@ -330,9 +340,9 @@ test("de un voto no queda nada: ni en la base, ni en el registro, ni en lo que s
 
   // Los que fallan: uno que no vale y otro con la red caída.
   const malos = await capturarConsola(async () => {
-    await mandar(e.id, voto({ root: "1004", choice: 9 }), opciones);
+    await mandar(e.id, voto({ root: R(4), choice: 9 }), opciones);
     red.caida = true;
-    assert.deepEqual(await mandar(e.id, voto({ root: "1004" }), opciones), { status: 503, cuerpo: { error: "busy" } });
+    assert.deepEqual(await mandar(e.id, voto({ root: R(4) }), opciones), { status: 503, cuerpo: { error: "busy" } });
   });
   const despues = await todaLaBase();
   const nuevas = Object.entries(despues).flatMap(([tabla, filas]) => filas.filter((f) => !antes[tabla].includes(f)));
@@ -342,13 +352,60 @@ test("de un voto no queda nada: ni en la base, ni en el registro, ni en lo que s
   }
 });
 
-test("el freno de lo que no vale es de la votación, no de quien lo manda, y no frena a otra", async () => {
+test("el freno de las pruebas falsas es de la votación, no de quien las manda, y no frena a otra", async () => {
   const e = await conTres();
   const otra = await conTres();
-  for (let i = 0; i < 300; i++) await ballotJunkVotes().note(e.id);
+  const falsa = voto({ proof: { ...voto().proof, a: "ee".repeat(96) } });
+  for (let i = 0; i < 599; i++) await ballotJunkVotes().note(e.id);
+  assert.equal((await mandar(e.id, falsa)).status, 400);
   assert.deepEqual(await mandar(e.id, voto(), { ip: "190.0.0.1" }), { status: 503, cuerpo: { error: "busy" } });
   assert.deepEqual(await mandar(e.id, voto(), { ip: "190.0.0.2" }), { status: 503, cuerpo: { error: "busy" } });
   assert.equal((await mandar(otra.id, voto())).status, 200);
+});
+
+test("lo mal escrito, la raíz inventada y el voto repetido no cuentan para el freno ni le cuestan nada a la red", async () => {
+  const e = await conTres();
+  const bueno = voto();
+  assert.equal((await mandar(e.id, bueno)).status, 200);
+  assert.equal((await mandar(e.id, bueno)).cuerpo.error, "already_voted");
+  const { consultas, lecturas } = red;
+  for (let i = 0; i < 700; i++) {
+    const [body, error] = [[{}, "invalid"], [voto({ choice: 7 }), "invalid"], [voto({ root: String(i + 5) }), "stale_root"], [bueno, "already_voted"], [voto({ root: R(2) }), "too_few"]][i % 5];
+    assert.equal((await mandar(e.id, body)).cuerpo.error, error);
+  }
+  assert.equal(red.consultas, consultas, "ninguno llegó a probarse en la red");
+  assert.ok(red.lecturas - lecturas <= 5, "la votación se vuelve a leer una vez por segundo, no una por pedido");
+  assert.equal((await mandar(e.id, voto())).status, 200, "quien vota de verdad sigue entrando");
+});
+
+test("un voto armado con una lista de hace un rato entra, y con una que este servidor todavía no leyó también", async () => {
+  const e = await conTres();
+  await (await persona(e)).anotarse({ ballotId: e.id, commitment: "4" });
+  assert.equal((await mandar(e.id, voto({ root: R(3) }))).status, 200);
+  // Otra instancia anotó a alguien: la copia de esta no se enteró.
+  const { contractId } = (await estado(e.id)).cuerpo;
+  contratos.get(contractId).hojas.push("5");
+  globalThis.__rumboVoteCopies.get(contractId).at = Date.now() - 1_500;
+  assert.equal((await mandar(e.id, voto({ root: R(5) }))).status, 200);
+});
+
+test("las últimas raíces de la lista son las que tuvo con cada anotación", () => {
+  const hojas = Array.from({ length: 45 }, (_, i) => BigInt(i + 1));
+  assert.deepEqual(lastRoots(hojas, 32).map(String), Array.from({ length: 32 }, (_, i) => R(14 + i)));
+  assert.deepEqual(lastRoots(hojas.slice(0, 3), 32).map(String), [R(1), R(2), R(3)]);
+  assert.deepEqual(lastRoots([], 32), []);
+});
+
+test("con cien pruebas falsas por segundo, la votación atiende dos tercios del tiempo", () => {
+  let ahora = 0;
+  // Los mismos valores que ballotJunkVotes, con un reloj propio.
+  const freno = new AttemptLimiter(ballotJunkVotes().limits, () => ahora);
+  let ocupada = 0;
+  for (; ahora < 600_000; ahora += 10) {
+    if (freno.blockedFor("v") > 0) ocupada++;
+    else freno.note("v");
+  }
+  assert.ok(ocupada / 60_000 < 0.35, `ocupada el ${(ocupada / 600).toFixed(0)}% del tiempo`);
 });
 
 test("si la confirmación no llega pero el voto entró, se contesta que entró", async () => {
@@ -419,7 +476,7 @@ test("en Solana no hay votaciones, y nada falla", async () => {
 test("los argumentos del voto van en el orden y la forma del contrato", () => {
   const v = voto();
   const [root, nullifierHash, choice, proof] = voteArgs(v);
-  assert.deepEqual([scValToNative(root), scValToNative(nullifierHash), scValToNative(choice)], [1003n, BigInt(v.nullifierHash), 1]);
+  assert.deepEqual([scValToNative(root), scValToNative(nullifierHash), scValToNative(choice)], [BigInt(R(3)), BigInt(v.nullifierHash), 1]);
   assert.equal(root.type, "scvU256");
   const p = scValToNative(proof);
   assert.deepEqual(Object.keys(p), ["a", "b", "c"]);

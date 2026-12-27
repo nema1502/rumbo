@@ -111,7 +111,7 @@ async function main() {
 
   titulo("La votación");
   const opciones = ["Quinua Labs", "Código Selva"];
-  const { ballot } = await paso("Se abre, con dos opciones y un mínimo de tres personas", () => createBallot(repo, event, { question: "¿Qué proyecto se lleva el premio del público?", options: opciones, minEnrolled: 3 }));
+  const { ballot } = await paso("Se abre, con dos opciones y un mínimo de tres personas", () => createBallot(repo, event, { question: "¿Qué proyecto se lleva el premio del público?", options: opciones, minEnrolled: 3 }, 3));
   const inscribir = (g) => enrollInBallot(repo, g.pass, { ballotId: ballot.id, commitment: commitmentOf(g.secrets) });
   for (const g of [ana, beto, caro]) await paso(`${g.name} se anota para votar`, () => inscribir(g));
   await rechaza("Dani se inscribió pero no entró, y quiere anotarse", "NotCheckedIn", () =>

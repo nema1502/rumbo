@@ -4,7 +4,7 @@
 //   POST  { action: "create", question, options, minEnrolled }  abre una: crea su contrato, tarda unos segundos
 //         { action: "close", ballotId }                         la cierra, y no se reabre
 //         Los dos contestan { ballot } con la forma del GET. Errores:
-//           400 question (de 3 a 140 letras), options (de 2 a 32, sin repetir), min_enrolled (de 3 a 1024)
+//           400 question (de 3 a 140 letras), options (de 2 a 32, sin repetir), min_enrolled (de 5 a 1024)
 //           404 not_found   409 not_available, not_published, too_many, busy   502 network
 import { NextResponse, type NextRequest } from "next/server";
 import { authorizePanelRequest } from "@/server/panel-sesion.ts";

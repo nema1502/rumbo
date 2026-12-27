@@ -397,11 +397,14 @@ export function ballotEnrollAttempts(): Limiter {
 }
 
 /**
- * Los votos que no valen, contados por votación y nunca por quién los manda: ni la IP ni nada que ate un voto a una
- * persona. Un voto bueno no cuenta (cada persona anotada tiene uno solo). Pasados trescientos en un minuto, alguien
- * está mandando basura: esa votación contesta "ocupada" por unos segundos, y como la espera es corta y no crece casi
- * nada, molestar así no deja a nadie sin votar.
+ * Las pruebas falsas que llegaron a la red (cada una le cuesta una consulta), contadas por votación y nunca por quién
+ * las manda: ni la IP ni nada que ate un voto a una persona. Un voto bueno no cuenta, y lo que se rechaza sin
+ * preguntarle a la red (votar.ts) tampoco. Pasadas seiscientas en un minuto, alguien está mandando basura y esa
+ * votación contesta "ocupada" por tres segundos, siempre los mismos, y el navegador de quien vota lo manda de nuevo.
+ * El límite: quien se tome el trabajo de mandar pruebas falsas con la lista verdadera demora la votación mientras
+ * dure. Con cien por segundo está ocupada un tercio del tiempo. Frenarlo sin mirar quién manda es trabajo de la
+ * plataforma.
  */
 export function ballotJunkVotes(): Limiter {
-  return limiter("ballot-junk", { windowMs: MINUTE, perKey: 300, global: Number.MAX_SAFE_INTEGER, lockMs: 5_000, maxLockMs: 10_000, forgetMs: HOUR });
+  return limiter("ballot-junk", { windowMs: MINUTE, perKey: 600, global: Number.MAX_SAFE_INTEGER, lockMs: 3_000, maxLockMs: 3_000, forgetMs: HOUR });
 }

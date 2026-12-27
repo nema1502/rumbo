@@ -201,7 +201,7 @@ if (!solana && process.exitCode !== 1) {
   }
   if (!votacion) {
     console.log("Abriendo la votación del premio del público en la red de prueba...");
-    const result = await createBallot(repo, event, { question: "¿Qué proyecto se lleva el premio del público?", options: ["Quinua Labs", "Código Selva", "Los Cóndores"], minEnrolled: 3 });
+    const result = await createBallot(repo, event, { question: "¿Qué proyecto se lleva el premio del público?", options: ["Quinua Labs", "Código Selva", "Los Cóndores"], minEnrolled: 3 }, 3);
     if (result.ok) votacion = result.ballot;
     // Sin red, sin la llave del servidor o sin la migración, el evento de muestra sirve igual.
     else console.log(`  Quedó sin votación (${result.error}). Se puede abrir después desde el panel, o corriendo esto de nuevo.`);

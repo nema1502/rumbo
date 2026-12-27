@@ -1,7 +1,8 @@
 // Mandar un voto a la red. Lo que llega es el voto y su prueba, y nada más: quién lo manda no se pregunta, no se
 // mira y no se guarda. Por eso acá:
 //   - el pedido con cualquier dato de más se rechaza entero, aunque el dato sea inofensivo;
-//   - el freno cuenta por votación, nunca por IP (ballotJunkVotes), y solo lo que no vale;
+//   - el freno cuenta por votación, nunca por IP (ballotJunkVotes), y solo las pruebas falsas que llegaron a la red: lo
+//     mal escrito, la raíz inventada y el voto repetido se contestan acá, sin costo, y no le quitan nada a nadie;
 //   - la base no se escribe con un voto bueno: el resultado vive en el contrato;
 //   - en el registro del servidor no va ningún detalle del voto, ni siquiera cuando algo falla.
 // Los votos salen de a uno, por la misma cola de la patrocinadora que usan la puerta y las inscripciones.
@@ -11,7 +12,7 @@ import { ballotJunkVotes } from "../limites.ts";
 import { transactionOutcome } from "../stellar.ts";
 import { fieldNumber } from "./anotar.ts";
 import { voteChain, voteErrorOf, type VoteErrorName } from "./contrato.ts";
-import { forgetCopy } from "./lectura.ts";
+import { forgetCopy, rejectedWithoutAsking, rememberUsed } from "./lectura.ts";
 import type { Ballot } from "./tabla.ts";
 
 export type VoteError = "already_voted" | "closed" | "too_few" | "invalid" | "stale_root" | "busy";
@@ -46,15 +47,19 @@ export function parseVote(raw: unknown): VoteBody | null {
 
 export async function relayVote(ballot: Ballot, raw: unknown): Promise<VoteResult> {
   if (ballot.status === "closed") return { ok: false, error: "closed" };
+  const vote = parseVote(raw);
+  if (!vote || vote.choice >= ballot.options.length) return { ok: false, error: "invalid" };
+  const { contractId } = ballot;
+  try {
+    const rejected = await rejectedWithoutAsking(ballot, vote);
+    if (rejected) return { ok: false, error: rejected };
+  } catch {
+    // La red no contesta: tampoco va a tomar el voto.
+    return { ok: false, error: "busy" };
+  }
   const junk = ballotJunkVotes();
   if ((await junk.blockedFor(ballot.id)) > 0) return { ok: false, error: "busy" };
-  const vote = parseVote(raw);
-  if (!vote) {
-    await junk.note(ballot.id);
-    return { ok: false, error: "invalid" };
-  }
 
-  const { contractId } = ballot;
   const sent: { hash: string | null } = { hash: null };
   const done = (txHash: string): VoteResult => {
     forgetCopy(contractId);
@@ -68,6 +73,7 @@ export async function relayVote(ballot: Ballot, raw: unknown): Promise<VoteResul
     const known = voteErrorOf(error);
     const answer = known ? ERRORS[known] : undefined;
     if (answer === "invalid") await junk.note(ballot.id);
+    if (answer === "already_voted") rememberUsed(contractId, vote.nullifierHash);
     if (answer) return { ok: false, error: answer };
     // Se mandó y la confirmación no llegó: puede haber entrado igual.
     if (sent.hash && (await transactionOutcome(sent.hash).catch(() => "missing")) === "success") return done(sent.hash);
