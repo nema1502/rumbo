@@ -2,7 +2,6 @@
 // sabe cuál es cuál.
 export const Usdc = ({ amount }: { amount: string }) => (
   <b className="usdc" data-dato>
-    {amount}
-    <small>USDC</small>
+    {amount} <small>USDC</small>
   </b>
 );

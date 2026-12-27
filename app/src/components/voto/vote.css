@@ -5,7 +5,7 @@
 .vote { position: relative; container-type: inline-size; content-visibility: auto; contain-intrinsic-size: auto 100vw auto 100dvh; }
 .vote .scene-stage { padding-top: 78px; }
 .vote .why .pop-body { max-height: 78dvh; overflow-y: auto; white-space: normal; }
-.vote .why-text .enlace { justify-self: start; padding-inline: 0; color: var(--tinta); }
+.vote .why-text .enlace { justify-self: start; padding-inline: 0; color: var(--tinta); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 /* El "?" abierto va encima de la hoja que sigue. La escena vive adentro de .vote, que tiene su propio orden de capas. */
 .vote:has(.pop[open]) { z-index: 3; }
 

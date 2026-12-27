@@ -9,7 +9,7 @@
 /* Las que volvieron a quien las puso ya no están: si alguien estaba mirando, se las ve irse. */
 .crowd-leaving { opacity: 0; }
 /* Son un conteo: quietas. Cien personas parpadeando a la vez distraen, y le piden trabajo al celular para nada. */
-.crowd .person-eyes { animation: none; }
+.cast .person-eyes { animation: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   /* La foto llega entera: por filas habría que volver a pintar a todos en cada cuadro, y en un celular barato se corta. */
