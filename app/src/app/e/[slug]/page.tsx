@@ -116,7 +116,6 @@ export default async function EventPage({ params, searchParams }: { params: Para
         )}
       </header>
       <div className="evento-entradas">
-        {door && <ProbarPuerta door={door} t={t} />}
         <h2 className="evento-subtitulo">{t("evento.entradas")}</h2>
         {listOnly ? (
           <Aviso>{t("evento.porLista")}</Aviso>
@@ -147,6 +146,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
             {t("kit.equipo.boton")}
           </BotonEnlace>
         )}
+        {door && <ProbarPuerta door={door} t={t} />}
       </div>
     </section>
   );

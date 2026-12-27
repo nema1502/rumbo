@@ -23,7 +23,9 @@
 .evento-incluye .detalle { color: var(--apagado); font-size: 0.9rem; font-weight: 400; }
 .evento-entradas { display: grid; gap: 12px; }
 .probar-puerta h2 { margin: 0 0 8px; font-size: 1.15rem; }
-.probar-puerta ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+.probar-puerta ol { margin: 0; padding-left: 1.3em; display: grid; gap: 14px; }
+.probar-puerta li .boton { display: flex; width: fit-content; margin: 8px 0; }
+.probar-puerta strong { white-space: nowrap; }
 
 /* Cada entrada es un bloque con su única acción */
 .entrada { display: grid; gap: 10px; }

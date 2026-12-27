@@ -12,14 +12,17 @@ export function ProbarPuerta({ door, t, inscripta = false }: { door: SampleDoor;
       <ol>
         <li>{inscripta ? t("pozo.muestra.copia", { copiar: t("evento.credencial.copiarCodigo") }) : t("pozo.muestra.inscribite")}</li>
         <li>
-          {t("pozo.muestra.puerta", { escribir: t("escaner.escribir"), verificar: t("escaner.verificar") })} {t("pozo.muestra.codigo", { codigo: door.code })}{" "}
-          <a className="enlace" href={`/scan#${door.code}`} target="_blank" rel="noopener">
+          {inscripta ? t("pozo.muestra.pega", { escribir: t("escaner.escribir"), verificar: t("escaner.verificar") }) : t("pozo.muestra.lee")}
+          <a className="boton boton-secundario boton-chico" href={`/scan#${door.code}`} target="_blank" rel="noopener">
             {t("pozo.muestra.abrir")}
           </a>
+          <span className="chico apagado">
+            {t("pozo.muestra.codigo")} <strong>{door.code}</strong>
+          </span>
         </li>
         <li>
-          {t("pozo.muestra.mira")}{" "}
-          <a className="enlace" href={door.path} target="_blank" rel="noopener">
+          {t("pozo.muestra.mira")}
+          <a className="boton boton-secundario boton-chico" href={door.path} target="_blank" rel="noopener">
             {t("pozo.muestra.ver")}
           </a>
         </li>
