@@ -1,0 +1,42 @@
+/* La isla de cada evento como tapa: en su página, y en la lista de eventos. Los colores del dibujo, en world/world.css. */
+
+/* ---------- La página del evento ---------- */
+
+.event-cover { position: relative; width: 100%; border-radius: 24px; overflow: hidden; isolation: isolate; }
+.event-cover .flat { height: clamp(190px, 32vw, 380px); }
+.event-cover .chip { position: absolute; left: 14px; bottom: 14px; margin: 0; box-shadow: var(--sombra-fina); }
+
+/* En una columna llega a los bordes de la pantalla (los 16 px son los de .contenedor), y el nombre baja un poco para que el
+   botón de inscribirse quede a la vista */
+@media (max-width: 879px) {
+  .event-cover { width: calc(100% + 32px); margin: 0 -16px; }
+  .evento:not(:has(> .vista-previa)) .event-cover { margin-top: -24px; border-radius: 0 0 24px 24px; }
+  .event-cover ~ h1 { font-size: 1.75rem; }
+}
+@media (max-width: 560px) {
+  .evento:not(:has(> .vista-previa)) .event-cover { margin-top: -16px; }
+}
+
+/* ---------- La lista de eventos ---------- */
+
+.event-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); }
+.event-card { position: relative; display: flex; flex-direction: column; height: 100%; padding: 0; overflow: hidden; }
+.event-card-cover .flat { height: 210px; }
+.event-card-text { flex: 1; display: grid; align-content: start; justify-items: start; gap: 6px; padding: 16px 18px 18px; }
+.event-card h2 { margin: 0 0 2px; font-size: 1.35rem; }
+.event-card h2 a { text-decoration: none; }
+/* El enlace cubre toda la tarjeta */
+.event-card h2 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radio); }
+.event-card h2 a:focus-visible { outline: none; }
+.event-card:has(a:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
+.event-card p { display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
+.event-card p svg { flex: none; width: 18px; height: 18px; margin-top: 0.15em; color: var(--acento-texto); }
+.event-card .chip { margin: 4px 0 0; }
+.event-card-open { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-weight: 600; color: var(--acento-texto); }
+.event-card-open svg { width: 18px; height: 18px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .event-card { transition: transform 0.2s var(--suave); }
+  .event-card:hover { transform: translateY(-3px); }
+  .event-card-open svg { transition: transform 0.2s var(--suave); }
+  .event-card:hover .event-card-open svg { transform: translateX(3px); }
+}

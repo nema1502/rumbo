@@ -6,11 +6,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InstalarRumbo } from "@/components/InstalarRumbo.tsx";
-import { Aviso, BotonEnlace, Chip, Tarjeta } from "@/components/ui.tsx";
+import { Aviso } from "@/components/ui.tsx";
+import { EventCard } from "@/components/world/cover/EventCard.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import { listedEvents } from "@/server/evento/por-lista.ts";
+import { describeEvents } from "@/server/evento/tapa.ts";
 import { createGate } from "@/server/kit/acceso.ts";
 import { getRepo } from "@/server/repo.ts";
 
@@ -24,13 +26,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function EventsPage() {
   const lang = await getLang();
   const t = await getT();
-  const repo = getRepo();
-  const events = listedEvents(await repo.listEvents());
-  const cards = await Promise.all(events.map(async (event) => ({ event, tickets: await repo.listTicketTypes(event.id) })));
+  const events = listedEvents(await getRepo().listEvents());
+  const { islands, free } = await describeEvents(events);
   const gate = createGate();
   const conCuenta = pollarEnabled();
   // La pista para quien desarrolla va a la consola del servidor, no a la pantalla de la gente.
-  if (cards.length === 0 && process.env.NODE_ENV !== "production") {
+  if (events.length === 0 && process.env.NODE_ENV !== "production") {
     console.info("[eventos] Todavía no hay eventos. Para crear el de muestra: pnpm seed");
   }
 
@@ -42,25 +43,15 @@ export default async function EventsPage() {
         <InstalarRumbo />
       </header>
       <div className="pantalla-cuerpo">
-        {cards.length === 0 ? (
+        {events.length === 0 ? (
           <Aviso>{t("inicio.vacio")}</Aviso>
         ) : (
-          <ul className="lista">
-            {cards.map(({ event, tickets }) => {
-              const when = formatEventWhen(lang, event);
+          <ul className="event-cards">
+            {events.map((event) => {
+              const { date, time } = formatEventWhen(lang, event);
               return (
                 <li key={event.id}>
-                  <Tarjeta>
-                    {tickets.some((ticket) => ticket.priceUsdc === 0) && <Chip estado="listo">{t("inicio.gratis")}</Chip>}
-                    <h2>{event.name}</h2>
-                    <p>
-                      {when.date}, {when.time}
-                    </p>
-                    <p>{formatEventWhere(event)}</p>
-                    <div className="fila tarjeta-pie">
-                      <BotonEnlace href={`/e/${event.slug}`}>{t("inicio.abrir")}</BotonEnlace>
-                    </div>
-                  </Tarjeta>
+                  <EventCard t={t} href={`/e/${event.slug}`} name={event.name} when={`${date}, ${time}`} where={formatEventWhere(event)} isFree={free.has(event.id)} island={islands.get(event.id)} />
                 </li>
               );
             })}

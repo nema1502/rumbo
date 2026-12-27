@@ -8,12 +8,14 @@ import "@/components/evento/evento.css";
 import { FilaEntrada } from "@/components/evento/FilaEntrada.tsx";
 import { ProbarPuerta } from "@/components/evento/ProbarPuerta.tsx";
 import { Aviso, Boton, BotonEnlace, Chip } from "@/components/ui.tsx";
+import { EventCover } from "@/components/world/cover/EventCover.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
 import { isSoldOut, readContractCapacity } from "@/server/evento/cupo.ts";
 import { formatEventWhen, formatEventWhere, joinList } from "@/server/evento/fecha.ts";
 import { eventIncludes, ticketIncludes } from "@/server/evento/incluye.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
+import { eventCover } from "@/server/evento/tapa.ts";
 import { panelAccess } from "@/server/panel-sesion.ts";
 import { sampleDoor } from "@/server/presencia/muestra.ts";
 import { getRepo, type TicketTypeBenefit } from "@/server/repo.ts";
@@ -59,7 +61,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
 
   const lang = await getLang();
   const t = await getT();
-  const [allTickets, catalog] = await Promise.all([repo.listTicketTypes(event.id), repo.listBenefits(event.id)]);
+  const [allTickets, catalog, cover] = await Promise.all([repo.listTicketTypes(event.id), repo.listBenefits(event.id), eventCover(event)]);
   // Solo el asistente se inscribe desde la página; oradores, jurado y demás reciben su credencial por invitación.
   const tickets = allTickets.filter((ticket) => isPublicKind(ticket.credentialKind));
   const benefitsByTicket = new Map<string, TicketTypeBenefit[]>();
@@ -92,7 +94,9 @@ export default async function EventPage({ params, searchParams }: { params: Para
         </p>
       )}
       <header className="evento-afiche">
-        {hasFree && <Chip estado="listo">{t("inicio.gratis")}</Chip>}
+        <EventCover t={t} lang={lang} cover={cover}>
+          {hasFree && <Chip estado="listo">{t("inicio.gratis")}</Chip>}
+        </EventCover>
         <h1>{event.name}</h1>
         <p className="evento-cuando">
           <strong>{when.date}</strong>

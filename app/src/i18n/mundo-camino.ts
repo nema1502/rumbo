@@ -34,6 +34,10 @@ export const mundoCamino = {
     "mundo.camino.raffle.antes": "Es entre quienes entran.",
     "mundo.camino.raffle.adentro": "Participás porque entraste. Si sale tu credencial, lo vas a ver acá.",
     "mundo.camino.raffle.gano": "Salió tu credencial.",
+    // La isla de tapa de cada evento: lo que se lee en voz alta
+    "mundo.camino.tapa.isla": "La isla del evento: {lugares}.",
+    "mundo.camino.tapa.persona": "Ya se inscribió una persona.",
+    "mundo.camino.tapa.personas": "Ya se inscribieron {n} personas.",
   },
   en: {
     "mundo.camino.titulo": "Your path",
@@ -64,5 +68,8 @@ export const mundoCamino = {
     "mundo.camino.raffle.antes": "It is among people who come in.",
     "mundo.camino.raffle.adentro": "You are in because you came. If your pass is drawn, you will see it here.",
     "mundo.camino.raffle.gano": "Your pass was drawn.",
+    "mundo.camino.tapa.isla": "The event's island: {lugares}.",
+    "mundo.camino.tapa.persona": "One person has registered.",
+    "mundo.camino.tapa.personas": "{n} people have registered.",
   },
 } satisfies AreaDictionary;
