@@ -1,10 +1,11 @@
 "use client";
 // Las tarjetas de votación de una credencial abierta, al día solas: quien ya la tiene en el celular cuando el anfitrión
 // dice "ya pueden votar" ve aparecer la votación sin recargar. Si ya entró y le falta votar, además lo dice un enlace
-// arriba de todo, porque la tarjeta queda abajo del QR. Las cerradas se quedan, con el camino al resultado.
+// arriba de todo, porque la tarjeta queda abajo del QR. Las cerradas se quedan, con el camino al resultado. Y si se
+// anotó en una y el servidor deja de nombrarla, sigue ahí: que desaparezca sería perder el voto sin enterarse.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useT } from "@/i18n/client.tsx";
-import { readLocalVote } from "@/lib/voto/secretos.ts";
+import { readLocalVote, waitingBallots } from "@/lib/voto/secretos.ts";
 import { TarjetaVotacion } from "./TarjetaVotacion.tsx";
 import "./voto.css";
 
@@ -53,12 +54,16 @@ export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarK
   }, [traer]);
 
   // Lo guardado en el navegador se mira recién acá: el servidor no lo conoce.
+  const [anotadas, setAnotadas] = useState<Votacion[]>([]);
   useEffect(() => {
+    // Se suman y no se sacan: la que acaba de votar también se queda a la vista.
+    setAnotadas((antes) => [...antes, ...sinVotar(passId).filter((a) => !antes.some((b) => b.id === a.id))]);
     const falta = estado.checkedIn ? estado.ballots.find((b) => b.status === "open" && !resueltas.includes(b.id) && !yaVoto(b.id, passId)) : undefined;
     setPendiente(falta?.id ?? null);
   }, [estado, resueltas, passId]);
 
-  const enOrden = [...estado.ballots.filter((b) => b.status === "open"), ...estado.ballots.filter((b) => b.status === "closed")];
+  const calladas = anotadas.filter((a) => !estado.ballots.some((b) => b.id === a.id));
+  const enOrden = [...estado.ballots.filter((b) => b.status === "open"), ...calladas, ...estado.ballots.filter((b) => b.status === "closed")];
   return (
     <>
       {pendiente && (
@@ -72,6 +77,15 @@ export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarK
       ))}
     </>
   );
+}
+
+/** En las que se anotó desde este navegador y todavía no votó. */
+function sinVotar(passId: string): Votacion[] {
+  try {
+    return waitingBallots(window.localStorage, passId).map((b) => ({ ...b, status: "open" }));
+  } catch {
+    return [];
+  }
 }
 
 function yaVoto(ballotId: string, passId: string): boolean {

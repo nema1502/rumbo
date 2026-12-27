@@ -21,6 +21,7 @@ import { AccionesIngreso, FormulariosCorreo, useIngresoPollar } from "./IngresoP
 import { usePollar } from "./usePollar.ts";
 import { ConfirmacionPollar } from "./ConfirmacionPollar.tsx";
 import { FirmaPollarCancelada } from "@/lib/pollar-confirmacion.ts";
+import { authorizesEnroll } from "@/lib/voto/nodo.ts";
 
 type Paso = "prueba" | "preparando" | "usdc" | "autorizando" | "anotando";
 
@@ -142,6 +143,11 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
       if (r?.needsSignature) {
         setPaso("autorizando");
         const { authEntry, validUntilLedger } = r.needsSignature;
+        // El permiso de la inscripción no puede servir para anotar a nadie en una votación.
+        if (authorizesEnroll(authEntry)) {
+          setEstado({ error: t("evento.cuenta.error.autorizar"), values });
+          return;
+        }
         const firmada = await pollar.confirmar({ tipo: "autorizacion", address: wallet.address }, () => client.signAuthEntry(authEntry, { validUntilLedger }));
         if (firmada.status !== "signed") {
           console.warn("[pollar] La cuenta no autorizó la inscripción", firmada.details ?? firmada.code);

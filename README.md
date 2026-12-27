@@ -44,7 +44,7 @@ Rumbo is for **the people who run free community events of about 50 to 500 peopl
 **Why Stellar, and not only a database.** A database can refuse a second lunch too. What it cannot do is let the sponsor who paid for the lunches count them without trusting the organizer's server.
 
 - The contract refuses the second pass, the second check-in and the second redemption, whoever sends them.
-- It lets a room vote without trusting whoever counts. [Our own contract](contracts/rumbo-vote/README.md) reads who checked in, verifies a zero-knowledge proof (Groth16 over BLS12-381) and adds the vote. Nothing on the chain says who chose what, and anyone can recount.
+- It lets a room vote, and lets anyone recount without asking us. [Our own contract](contracts/rumbo-vote/README.md) reads who checked in, verifies a zero-knowledge proof (Groth16 over BLS12-381) and adds the vote. The vote on the chain does not say whose it is.
 - A ticket is paid and split in one operation that either happens whole or not at all. Rumbo never holds the money.
 - Attendees never need XLM: the server pays every network fee.
 
@@ -145,7 +145,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | Free sign-up, pass, door, tables, repeats refused by the contract | **Works** | `pnpm verify` checks it |
 | Panel, comparison with the chain, sponsor report, CSV, Luma and Bevy import, booths, teams, raffle list, API, MCP server | **Works** | The raffle list is frozen and hashed, but Rumbo does not draw the winner |
 | Offline scanning, and the pass without signal | **Works, tested in Chromium** | Still to be tried on many real phones, at a real venue |
-| Secret vote for the people who checked in | **Works on testnet** | `pnpm vote` runs it whole. With few voters a vote can be guessed, votes go out one at a time, and whoever runs the door decides who gets in. The [limits](contracts/rumbo-vote/README.md) are written down |
+| Secret vote for the people who checked in | **Works on testnet** | `pnpm vote` runs it whole. With few voters a vote can be guessed. Votes go out one at a time through our server. The phone reads the list from the network, and looks for its vote there before saying it counts, but it has to trust the page we serve. Whoever runs the door decides who gets in. To invent votes, somebody would need the randomness that Rumbo threw away and also that of a GitHub machine. The [limits](contracts/rumbo-vote/README.md#what-it-does-not-guarantee) are written down |
 | Paid ticket, split in one transaction | **Test money only** | It charges in the USDC that Circle issues on testnet. New accounts buy it with their test XLM, so there is no faucet to ask |
 | Accounts for people who bring none | **Test only** | Our server creates them and keeps the key. It is not how mainnet will work ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renewing contract data before it expires | **Test only** | A script, run by hand. Tested against a simulated network |

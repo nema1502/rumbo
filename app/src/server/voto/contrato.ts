@@ -47,12 +47,13 @@ export type VoteErrorName = (typeof VOTE_ERRORS)[keyof typeof VOTE_ERRORS];
 /**
  * Qué dijo el contrato de la votación. ContractError trae el número tal cual; el nombre que le pone es el de
  * rumbo-pass, que usa los mismos números para otras cosas, así que acá no se mira. Un punto de la prueba que no está
- * en la curva no llega a ser un error del contrato: la red corta antes, con un error de criptografía.
+ * en la curva no llega a ser un error del contrato: la red corta antes, con un error de criptografía. Si lo que se pasa
+ * del campo es la segunda coordenada de `a`, lo que se corta es la cuenta del propio contrato, con uno de WasmVm.
  */
 export function voteErrorOf(error: unknown): VoteErrorName | null {
   if (!(error instanceof ContractError)) return null;
   if (error.code !== null) return VOTE_ERRORS[error.code as keyof typeof VOTE_ERRORS] ?? null;
-  return /Error\(Crypto,/.test(`${error.message} ${error.detail ?? ""}`) ? "InvalidProof" : null;
+  return /Error\((Crypto,|WasmVm, InvalidAction\))/.test(`${error.message} ${error.detail ?? ""}`) ? "InvalidProof" : null;
 }
 
 /** El error, para el registro. El cliente de la red a veces lanza el objeto que contestó el nodo, que no es un Error. */

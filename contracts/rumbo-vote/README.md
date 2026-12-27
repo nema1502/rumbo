@@ -1,88 +1,168 @@
 # rumbo-vote
 
-Una votación donde solo votan quienes **entraron** al evento, una vez cada uno, y ningún voto dice de quién es. Para el premio del público de una hackatón o para lo que decide una comunidad. Rust sobre Soroban (`soroban-sdk` 28), con pruebas de conocimiento cero Groth16 sobre BLS12-381.
+A secret vote for the people who were in the room. Rust on Soroban, with `soroban-sdk` 28 and Groth16 proofs over BLS12-381. [En castellano](README.es.md).
 
-Cada votación despliega su propio contrato. Votar son dos pasos:
+A hackathon wants its audience to choose a winner. With a web form, people who never came can vote, anyone can vote twice, and you have to trust whoever counts. With a plain vote on a public chain, everybody can see what you chose.
 
-1. **Anotarse, con firma.** El teléfono inventa dos números secretos y manda solo su hash, el compromiso. El contrato le pregunta al [pase del evento](../rumbo-pass/README.md) si esa cuenta entró, y lo guarda.
-2. **Votar, sin firma.** El teléfono baja la lista entera de compromisos y arma una prueba de que conoce los secretos de alguno, sin decir de cuál. La puede mandar cualquiera.
+[Rumbo](../../README.md) runs community events. Volunteers scan each person at the door, and that check-in is written in a contract, [`rumbo-pass`](../rumbo-pass/README.md). `rumbo-vote` reads it. If you checked in, you can vote, once, and the vote does not say it is yours.
 
-## Qué garantiza la red
+There are other anonymous votes on Stellar. What this one adds is the door: the right to vote comes from having checked in, and a contract checks it.
 
-- **Solo se anotan cuentas que entraron.** La entrada la marca la puerta, no la persona, y la anotación la firma la cuenta.
-- **Una vez cada uno**, aunque tenga dos tipos de credencial. Cada persona tiene un número distinto en cada votación, y ese número se gasta al votar.
-- **El voto no dice de quién es**, tampoco a Rumbo ni a quien organiza: en la cadena queda la opción y una prueba que sirve igual para cualquiera de los que estaban en la lista con la que se armó.
-- **Quien lleva el voto no lo puede cambiar**: con otra opción, la prueba deja de valer.
-- **Se vota recién cuando hay `min_enrolled` personas anotadas**, y tampoco vale una prueba hecha con la lista de cuando había menos.
-- **Cualquiera recuenta.** El conteo y los compromisos están en la cadena: no hay que pedirle nada a Rumbo.
+It runs on testnet. Nobody outside the team has audited it.
 
-## Qué no garantiza
+## Run it
 
-- **Quién se anotó es público**, con su cuenta y la hora. Lo que no se sabe es qué votó.
-- **Con poca gente, el conteo habla.** Si votan todos lo mismo, se sabe qué votó cada uno. El contrato pide dos personas como mínimo; la app no deja abrir una con menos de cinco y sugiere diez.
-- **Votar apurado delata, aunque haya mucha gente.** Cada voto lleva la raíz con la que se armó, y la raíz dice con cuántos anotados. Si la persona 37 se anota y vota enseguida, su voto sale con la raíz de 37, que existe recién desde que ella se anotó. Por eso la app abre el voto cuando se anotaron cinco personas más, o a los dos a cuatro minutos (al azar) si no viene nadie; quien quiera puede votar igual, avisado. De fondo se arregla en otra versión del contrato: cerrar la lista primero y votar después, todos con la misma raíz.
-- **El mínimo cuenta anotados, no desconocidos.** Quien maneja la puerta puede llenar la lista con cuentas propias. Como conoce los números de esas cuentas, descarta sus votos y los que quedan son de muy poca gente.
-- **La conexión también habla.** Quien lleva el voto a la red ve desde qué dirección de internet llegó: que no la guarde hay que creérselo, o mandar el voto por otro lado.
-- **No impide vender el voto.** Quien quiera puede mostrar sus secretos o prestarlos.
-- **Los secretos están solo en el teléfono.** Si se borran antes de votar, esa persona no vota: no se puede anotar de nuevo.
-- **Vota quien tiene la cuenta, y a veces no es la persona.** En la app, quien no entró con Google o con su correo tiene una cuenta de prueba que guarda Rumbo, y la firma el servidor: quien tenga el enlace de esa credencial se puede anotar en su lugar. Quien organiza los tiene, porque los reparte, y Rumbo también. La persona solo ve que su credencial ya se anotó desde otro lado. Con la cuenta propia no pasa: el permiso lo da su dispositivo.
-- **La puerta es de confianza.** Quien tiene la llave de la puerta puede marcar la entrada de cuentas inventadas y hacerlas votar. Se nota en la lista pública de quienes entraron, pero el contrato no lo frena.
-- **La llave de las pruebas tuvo un solo aporte, el nuestro.** Quien hubiera guardado ese azar podría inventar votos, aunque no leer los de nadie. Está contado en [CEREMONIA.md](../../circuits/vote/CEREMONIA.md).
-- **La pregunta y el texto de las opciones no están en la cadena**, solo cuántas opciones hay.
-- El conteo se puede leer en la cadena mientras se vota, aunque la página de Rumbo lo muestre recién al cerrar. Nadie de afuera auditó este contrato.
+You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). No wallet, no keys, no Rust.
 
-## Las funciones
+```bash
+git clone https://github.com/nema1502/rumbo
+cd rumbo/app
+pnpm install
+pnpm vote
+```
 
-| Función | Quién firma | Qué hace |
+It takes about a minute and a half on testnet. It creates new accounts, an event and a vote. Four people register and three check in. Those three join the list and vote, the vote closes, and the result is read from the contract. Each transaction is printed with its link to stellar.expert.
+
+It also tries five things the contract has to refuse: joining without having checked in, voting twice, changing the option on the way, voting from a made-up list, and voting after the close. Those are refused in simulation, before they are sent, so they have no link. If anything goes differently, it exits with an error.
+
+## How it works
+
+1. Each vote is its own contract. It knows which passes open the door, how many options there are, and how many people must join before anyone can vote.
+2. **To join, you sign.** Your phone makes two secret numbers and sends only their hash, the commitment. The contract asks the pass contract if your account checked in, and adds the commitment to a Merkle tree.
+3. **To vote, nobody signs.** Your phone reads the whole list from a Stellar node, not from Rumbo, and builds a proof: "I know the secrets behind one of these commitments". It does not say which one.
+4. The proof also carries a number, the nullifier hash, that is always the same for you in this vote. The contract keeps it, so a second vote is refused.
+5. Any account can send the vote. In the app, Rumbo's account sends it and pays the fee. Then your phone looks for the vote on the chain, and only when it is there says that it counts.
+
+The proof itself is explained in [`circuits/vote`](../../circuits/vote/README.md).
+
+## What it guarantees
+
+The rules about who votes and how many times need an honest door and an honest proving key. Both are in the limits below.
+
+- **Only accounts that checked in can join.** The check-in is written by the door, and nobody can write their own. Joining needs the signature of that account.
+- **One vote per account**, even with two kinds of ticket for the same event.
+- **The vote on the chain does not say whose it is.** It has the option and a proof that fits anyone who was on the list when it was made. Rumbo and the organizer cannot read more than that in it.
+- **Whoever carries the vote cannot change it.** With another option, the proof is no longer valid.
+- **No votes before `min_enrolled` people have joined.** A proof made with the shorter list from before that point is refused too.
+- **Anyone can recount.** The count, the votes and the commitments are on the chain.
+
+## What it does not guarantee
+
+Privacy:
+
+- **Who joined is public**, with the account and the time. What they chose is not.
+- **With few people, the count talks.** If everyone chooses the same option, you know what each one voted. The contract asks for at least two people. The app asks for at least five and suggests ten.
+- **Rumbo could open a vote only for you.** Until you join, the address of the contract comes from our server. A server that lies could give you another vote, with the same question and a list filled with its own accounts, and then it would know what you chose. On the chain that vote looks as real as the others, so the phone cannot tell. Your pass shows the identifier of the vote: compare it with another person's phone, not only with our page. The real fix is in the contracts: the event would have to say which votes are its own.
+- **Voting right after joining gives you away, even in a big crowd.** Each vote says which version of the list it was made with. If person 37 joins and votes at once, that vote carries the list of 37, which did not exist before they joined. So the app waits until five more people join, or two to four minutes (at random) if nobody does. That makes the guess harder, not impossible: if nobody joined after you, your vote still carries the list that ends with you. Our server also decides when each person joins, so it could space them out to make this happen. You can skip the wait, after a warning. The real fix is another version of the contract that closes the list first and opens the vote after.
+- **The minimum counts accounts, not strangers.** Whoever runs the door can fill the list with accounts of their own, recognize those votes, and know that the rest came from very few people.
+- **The connection talks too.** Our server and the company that hosts it see the option, the time and the internet address of each vote. When you joined, they saw your pass, maybe from the same address. Rumbo does not store the address, but you have to believe that, or send the vote another way. The Stellar node that your phone asks, run by the Stellar Development Foundation, sees your address and which vote you are looking for.
+- **The phone still believes the page.** It no longer believes our server about the list: it reads the list, its root and the minimum from the contract, through that Stellar node, and makes the proof only with that. If Rumbo says something else, it does not vote and tells you. But the page that does all this comes from Rumbo, and a changed page could read your secrets or skip the checks. The names of the options come from Rumbo too: if they change after you see them, the phone does not vote, but it cannot tell if they were wrong from the start. The phone also has to believe what the node answers.
+- **What the page checks, so that our server alone cannot get around it.** The phone keeps the address of the contract when you join and accepts no other later. It asks for the vote by that address, and not by a number that our server could make different for each person. It uses the two files that build the proof only if they are the published ones, because a changed key could write your place on the list inside your vote. And it says that you joined, or that the vote closed, only when the chain says so. Each of these tricks is a test, in [`voto-tramposo.test.mjs`](../../app/tests/voto-tramposo.test.mjs) or [`voto-navegador.test.mjs`](../../app/tests/voto-navegador.test.mjs).
+- **Your secrets open your vote.** Whoever gets them can find your vote on the chain, even years later. The app erases them as soon as it sees the vote on the chain. If the vote closed without yours, it erases them the next time you open your pass.
+
+Who votes:
+
+- **The door is trusted.** Whoever holds the door key (in the app, [our server](../../docs/threat-model.md)) can check in invented accounts and make them vote. It shows in the public list of check-ins, but the contract does not stop it.
+- **It counts accounts, not people.** If the door scans two passes of the same person, on two accounts, that person votes twice.
+- **Sometimes the account is not in the person's hands.** In the app, people who did not sign in with Google or email get a test account that Rumbo keeps, and our server signs for them. Anyone with the link to that pass can join in their place. The organizer has those links, and so does Rumbo. The person only sees that their pass already joined from another device. This does not happen to people who signed in with Google or email: they have to approve, and our server does not have that key. [Pollar](https://pollar.xyz), which keeps it, does. Our server prepares what they approve, and the phone checks it before signing: it has to be this vote, that account and their own commitment, and nothing else.
+- **It does not stop people from selling their vote.** Anyone can show or lend their secrets.
+- **The secrets live only on the phone.** If they are erased before voting, that person cannot vote, and cannot join again.
+
+The count:
+
+- **The proving key has two contributions: ours, and one from a machine that GitHub created and destroyed.** Whoever had the randomness of both could invent votes, or change one while carrying it, but not read whose they are. We cannot prove that we forgot ours, and you have to believe GitHub about the other. See [CEREMONY.md](../../circuits/vote/CEREMONY.md), which also says how you can add yours.
+- **Whoever carries the vote can drop it**, and sees the option first. In the app our server carries it. The phone does not take its word: if the vote is not on the chain, it says so, keeps the secrets and offers to send the same vote again. That shows the problem, but does not solve it: if our server never sends the vote, the app has no other way to send it. If you reload the page and try again with another option, our server has had both votes and can send either one. Only one counts, and the phone tells you that it may be the first.
+- **Rumbo can also keep you from joining.** If it says that the vote closed, or that your pass already joined from another phone, the phone has no way to check it before you are on the list.
+- **The count can be read on the chain while people vote**, even though Rumbo's page shows it only at the end.
+- **The `admin` account can close at any time**, so it can choose the moment while looking at the count.
+- **The question and the names of the options are not on the chain**, only how many options there are.
+
+## What it costs
+
+Measured on testnet on 27 December 2026. A transaction can use up to 400 million instructions.
+
+| Operation | Instructions | Fee |
 |---|---|---|
-| `__constructor(admin, passes, options, min_enrolled)` | quien despliega | Fija la configuración. `passes`, de 1 a 10 contratos de pase; `options`, de 2 a 32; `min_enrolled`, de 2 a 1.024 |
-| `enroll(pass, attendee, commitment) -> u32` | la persona | Anota su compromiso. Devuelve en qué lugar quedó (el primero es 0) |
-| `vote(root, nullifier_hash, choice, proof)` | nadie | Cuenta un voto. `choice` va de 0 a `options - 1` |
-| `close()` | `admin` | Cierra: nadie más se anota ni vota. No se reabre |
-| `info() -> Info` | lectura | `admin`, `passes`, `options`, `min_enrolled`, `enrolled`, `votes`, `closed`, `tally`, `poll_id`, `root` |
-| `enrollment(attendee) -> Option<u32>` | lectura | En qué lugar se anotó una cuenta |
-| `leaves(from, count) -> Vec<U256>` | lectura | Los compromisos en orden. Conviene pedirlos de a 256 como mucho |
+| Join | 14.5 million | 0.0245 XLM |
+| Vote | 48.9 million | 0.0222 XLM |
+| The first person to join | 14.6 million | 0.36 XLM |
+| Deploy a vote | | 0.31 XLM |
+| Upload the code, only once | | 1.98 XLM |
 
-## Los errores
+The first person costs more because that call pays 120 days of storage for the contract and for the first page of commitments. A new page opens every 32 people, and is paid then. Voters need no XLM: in the app, Rumbo's account pays.
 
-| # | Error | Cuándo |
+The list, the votes and the count get 120 days of storage when they are first written. Later writes renew them only when fewer than 30 days are left. Until the first person joins, the contract itself has only the minimum of the network, seven days on testnet.
+
+**The contract does not renew its own code**, which every vote shares. Somebody has to, or it is archived. To keep the code or a result longer, use `stellar contract extend`, which needs nobody's permission. A nullifier that was archived cannot be used again: the network archives it, it does not forget it.
+
+## Check it yourself
+
+| What | How |
+|---|---|
+| The whole flow, on testnet | `pnpm vote`, in `app/` |
+| The contract | `cargo test -p rumbo-vote`, from the root: 22 tests. Needs Rust |
+| The proving key | `pnpm install && pnpm verify`, in `circuits/vote` ([what it checks](../../circuits/vote/CEREMONY.md#check-it)) |
+
+The tests use a real build of `rumbo-pass` (`testdata/rumbo_pass.wasm`, the one in the sample vote below) and real proofs, made with the published key (`src/fixtures.rs`). `pnpm vote` uses the newer build that GitHub signed, which has another hash.
+
+There is also a run with only the Stellar CLI and no app. [`demo/transcripcion.txt`](demo/transcripcion.txt) has everything the network answered (the comments are in Spanish), and [`deploy/testnet.json`](deploy/testnet.json) has its public data:
+
+| What | Where |
+|---|---|
+| Sample vote, left open | [`CCK25LP3UCRFJ7ZHX7JFSVVQKYA7JKUEHYNJ5BE2NMTDEDR4YZUJIYMO`](https://stellar.expert/explorer/testnet/contract/CCK25LP3UCRFJ7ZHX7JFSVVQKYA7JKUEHYNJ5BE2NMTDEDR4YZUJIYMO) |
+| Pass contract of that event | [`CDHMJVCYLXWVRM3AMWLD54UAHT6EKB3UHW2RZNXT5WIQTQXVW6GG6ZF5`](https://stellar.expert/explorer/testnet/contract/CDHMJVCYLXWVRM3AMWLD54UAHT6EKB3UHW2RZNXT5WIQTQXVW6GG6ZF5) |
+| A person joins | [`3ecd04be…`](https://stellar.expert/explorer/testnet/tx/3ecd04be8505a690cfaa30d7b4a09ebf7a6772a1cf9682b9c6aefe383ee348fc) |
+| A vote. The transaction does not say who voted | [`e59e3ea2…`](https://stellar.expert/explorer/testnet/tx/e59e3ea201d861a508557646ada6aecee3d1e049ae4e0cd8971800a96572cfd6) |
+| SHA-256 of the WASM (31,220 bytes) | `8f801949fdfc9c50fce3f93d5fd7ec779459db5a6e8eaa3b8a4c9cf99862f8d2` |
+
+**That WASM is not signed by GitHub yet.** We compiled it on our own machine, with Rust 1.99.0 and Stellar CLI 30.0.1. The workflow that signs `rumbo-pass` also builds and signs `rumbo_vote.wasm` when it runs on `main`, but the contract on testnet is not one of those builds. Do not expect the same hash: that workflow uses another version of the CLI and writes the address of the repository inside the file.
+
+To repeat that run:
+
+```bash
+stellar contract build
+(cd circuits/vote && pnpm install)
+node contracts/rumbo-vote/scripts/demo-testnet.mjs
+```
+
+## Functions
+
+| Function | Who signs | What it does |
 |---|---|---|
-| 1 | `NotCheckedIn` | La cuenta no entró con ese pase |
-| 2 | `AlreadyEnrolled` | Ya se anotó, con este pase o con otro |
-| 3 | `TreeFull` | Ya hay 1.024 personas |
-| 4 | `NotCanonical` | Un número fuera del campo, o un compromiso en cero |
-| 5 | `UnknownRoot` | La raíz no es de esta votación, o se anotaron 32 personas o más desde que se armó la prueba: hay que rehacerla |
-| 6 | `AlreadyVoted` | Esa persona ya votó |
-| 7 | `UnknownOption` | No existe esa opción |
-| 8 | `InvalidProof` | La prueba no vale para esos datos |
-| 9 | `Closed` | La votación cerró |
-| 10 | `TooFew` | Hay menos anotados que el mínimo, o los había cuando se armó la prueba |
-| 11 | `UnknownPass` | Ese pase no es de este evento |
-| 12 | `BadConfig` | Configuración inválida al desplegar |
+| `__constructor(admin, passes, options, min_enrolled)` | the deployer | Sets the configuration, once. `passes`: 1 to 10 pass contracts. `options`: 2 to 32. `min_enrolled`: 2 to 1,024 |
+| `enroll(pass, attendee, commitment) -> u32` | the person | Joins the list. Returns the position (the first is 0) |
+| `vote(root, nullifier_hash, choice, proof)` | nobody | Counts a vote. `choice` goes from 0 to `options - 1` |
+| `close()` | `admin` | Nobody else joins or votes. It cannot be reopened |
+| `info() -> Info` | nobody, it is a read | `admin`, `passes`, `options`, `min_enrolled`, `enrolled`, `votes`, `closed`, `tally`, `poll_id`, `root` |
+| `enrollment(attendee) -> Option<u32>` | nobody, it is a read | The position of an account on the list |
+| `leaves(from, count) -> Vec<U256>` | nobody, it is a read | The commitments, in order. Ask for 256 at a time at most |
 
-Si los bytes de la prueba ni siquiera son puntos de la curva, la que rechaza es la red, con un error de `Crypto` y no con el 8.
+There is no upgrade function.
 
-Los eventos son `Enrolled` (`index`, `commitment`, `root`), `Voted` (`choice`, `nullifier_hash`) y `PollClosed` (`enrolled`, `tally`).
+The events are `Enrolled` (`index`, `commitment`, `root`), `Voted` (`choice`, `nullifier_hash`) and `PollClosed` (`enrolled`, `tally`).
 
-## Cuánto cuesta
+## Errors
 
-Medido en la red de prueba el 27 de diciembre de 2026. El tope por transacción es de 400 millones de instrucciones.
-
-| Operación | Instrucciones | Comisión |
+| # | Error | When |
 |---|---|---|
-| Anotarse | 14,5 millones | 0,0245 XLM |
-| Votar | 48,9 millones | 0,0222 XLM |
-| La primera anotación | 14,6 millones | 0,36 XLM |
-| Desplegar una votación | | 0,31 XLM |
-| Subir el código, una sola vez | | 1,98 XLM |
+| 1 | `NotCheckedIn` | The account did not check in with that pass |
+| 2 | `AlreadyEnrolled` | It already joined, with this pass or another one |
+| 3 | `TreeFull` | There are already 1,024 people |
+| 4 | `NotCanonical` | A commitment or a nullifier hash outside the field, or a commitment that is zero. Without this, the same proof would count again under another number |
+| 5 | `UnknownRoot` | The root is not from this vote, or 32 or more people joined since the proof was made. Make the proof again |
+| 6 | `AlreadyVoted` | That person already voted |
+| 7 | `UnknownOption` | That option does not exist |
+| 8 | `InvalidProof` | The proof is not valid for this data |
+| 9 | `Closed` | The vote is closed |
+| 10 | `TooFew` | Fewer people than the minimum have joined, or had joined when the proof was made |
+| 11 | `UnknownPass` | That pass contract is not from this event |
+| 12 | `BadConfig` | Invalid configuration when deploying |
 
-La primera anotación cuesta más porque paga 120 días de guardado del contrato y de la primera página de compromisos. Cada 32 personas se abre otra página, que también se paga entonces. La persona no necesita XLM: en la app lo paga la cuenta patrocinadora.
+If the bytes of the proof are not even points of the curve, the call fails without a number from this table: with a `Crypto` error from the network, or with `WasmVm` if the second coordinate of `a` is too big. Nothing is counted.
 
-Todo lo que se escribe queda vivo 120 días. Para guardar un resultado por más tiempo hay que extenderlo antes (`stellar contract extend`, que no pide permiso de nadie). Un número de votante archivado no se puede volver a usar: la red lo restaura, no lo olvida.
+## Use it without Rumbo
 
-## Cómo se usa desde otro proyecto
-
-**No hace falta usar Rumbo.** Sirve como puerta cualquier contrato que responda esto; lo único que se mira es `checked_in`:
+Any contract can be the door if it answers this call. Only `checked_in` is read:
 
 ```rust
 fn status(env: Env, who: Address) -> PassStatus;
@@ -90,45 +170,26 @@ pub struct PassStatus { pub has_pass: bool, pub number: u32, pub checked_in: boo
 ```
 
 ```bash
-stellar contract deploy --wasm-hash HASH --source CUENTA --network testnet -- \
-  --admin CUENTA --passes '["C..."]' --options 3 --min_enrolled 10
+stellar contract deploy --wasm-hash HASH --source ACCOUNT --network testnet -- \
+  --admin ACCOUNT --passes '["C..."]' --options 3 --min_enrolled 10
 ```
 
-`HASH` es el `wasmHash` de [`deploy/testnet.json`](deploy/testnet.json). Del lado de quien vota, con `snarkjs`, los archivos de `app/public/voto/` y los guiones de `circuits/vote/scripts/`:
+`HASH` is the `wasmHash` in [`deploy/testnet.json`](deploy/testnet.json). On the voter's side you need `snarkjs`, the files in `app/public/voto/`, and the scripts in `circuits/vote/scripts/`:
 
 ```js
-// 1. Anotarse. Los secretos se guardan en el teléfono y no se mandan nunca.
-const commitment = hash2(nullifier, trapdoor); // dos números al azar, menores que R
+// 1. Join. The secrets stay on the phone and are never sent.
+const commitment = hash2(nullifier, trapdoor); // two random numbers, smaller than R
 
-// 2. Votar. Se pide la lista entera: pedir "mi camino" diría quién es.
+// 2. Vote. Ask for the whole list: asking for "my path" would say who you are.
+// "lados" are the sides of the path and "hermanos" its siblings: the circuit names them so.
 const { root, lados, hermanos } = merklePath(leaves, leaves.indexOf(commitment));
-const nullifierHash = hash2(nullifier, pollId); // pollId sale de info()
+const nullifierHash = hash2(nullifier, pollId); // pollId comes from info()
 const { proof } = await snarkjs.groth16.fullProve(
   { root, nullifierHash, pollId, choice, nullifier, trapdoor, lados, hermanos },
   "voto.wasm",
   "voto.zkey",
 );
-const { a, b, c } = encodeProof(proof); // los bytes que espera el contrato, en hexadecimal
+const { a, b, c } = encodeProof(proof); // the bytes the contract expects, in hexadecimal
 ```
 
-La transacción de `vote` la tiene que mandar una cuenta que no sea la de quien vota. Está entero en [`scripts/demo-testnet.mjs`](scripts/demo-testnet.mjs).
-
-## Cómo se prueba
-
-```bash
-cargo test -p rumbo-vote                             # 22 pruebas
-stellar contract build --package rumbo-vote          # rumbo_vote.wasm, 31,2 KB
-node contracts/rumbo-vote/scripts/demo-testnet.mjs   # la corrida en la red de prueba
-```
-
-Las pruebas usan el `rumbo-pass` verdadero (`testdata/rumbo_pass.wasm`, el mismo que está en la red) y pruebas de conocimiento cero verdaderas, hechas con la llave publicada (`src/fixtures.rs`, que se rehace con `pnpm fixtures` en `circuits/vote`).
-
-La corrida quedó en [`demo/transcripcion.txt`](demo/transcripcion.txt) con lo que respondió la red:
-
-| Qué | Dónde |
-|---|---|
-| WASM (sha256) | `8f801949fdfc9c50fce3f93d5fd7ec779459db5a6e8eaa3b8a4c9cf99862f8d2` |
-| Votación de ejemplo | [`CCK25LP3UCRFJ7ZHX7JFSVVQKYA7JKUEHYNJ5BE2NMTDEDR4YZUJIYMO`](https://stellar.expert/explorer/testnet/contract/CCK25LP3UCRFJ7ZHX7JFSVVQKYA7JKUEHYNJ5BE2NMTDEDR4YZUJIYMO) |
-| Pase del evento | [`CDHMJVCYLXWVRM3AMWLD54UAHT6EKB3UHW2RZNXT5WIQTQXVW6GG6ZF5`](https://stellar.expert/explorer/testnet/contract/CDHMJVCYLXWVRM3AMWLD54UAHT6EKB3UHW2RZNXT5WIQTQXVW6GG6ZF5) |
-
-Ese WASM se compiló en una máquina propia (Rust 1.99.0, Stellar CLI 30.0.1) y todavía no tiene la atestación de GitHub que sí tiene el flujo de `rumbo-pass`.
+Send the `vote` transaction from an account that is not the voter's. Otherwise the transaction itself says who voted. Read `leaves` and `info` from the network, not from somebody's server, and erase the secrets once the vote is on the chain. The whole thing is in [`scripts/demo-testnet.mjs`](scripts/demo-testnet.mjs).

@@ -1,39 +1,71 @@
-# El circuito del voto
+# The voting circuit
 
-Lo que el teléfono de quien vota prueba, sin mostrarlo: **conozco los dos secretos de alguien de la lista de anotados, y este es mi número para esta votación.** El contrato [rumbo-vote](../../contracts/rumbo-vote/README.md) comprueba la prueba en la red.
+What a voter's phone proves without showing it: **I know the two secrets of someone on the list, and this is my number for this vote.** The [`rumbo-vote`](../../contracts/rumbo-vote/README.md) contract checks that proof on Stellar. [En castellano](README.es.md).
 
-Circom 2.2.3, Groth16 sobre BLS12-381, 2.865 restricciones, árbol de profundidad 10 (1.024 personas).
+It solves one problem. Only people who checked in at an event may vote, and only once, but nobody should learn who chose what. A signature would say who. This proof only says "someone on the list". The number that goes with it lets the contract see if that person already voted, without knowing who.
 
-## Las entradas
+If you know Semaphore, this is the same pattern: a commitment, a Merkle tree and a nullifier.
 
-| Señal | Quién la ve | Qué es |
-|---|---|---|
-| `root` | todos | La raíz del árbol de compromisos |
-| `nullifierHash` | todos | `Poseidon(nullifier, pollId)`: sale igual cada vez que esa persona vota en esta votación, y distinto en otra |
-| `pollId` | todos | El número de la votación, sacado de la dirección del contrato |
-| `choice` | todos | La opción. No entra en ninguna cuenta: está para que nadie la cambie en el camino |
-| `nullifier`, `trapdoor` | nadie | Los dos secretos. El compromiso anotado es `Poseidon(nullifier, trapdoor)` |
-| `lados[10]`, `hermanos[10]` | nadie | El camino de la hoja a la raíz. `lados[i]` es 1 si la hermana va a la izquierda. También es secreto: dice cuál es la hoja |
+## Run it
 
-Las cuatro públicas van en ese orden, y así las arma el contrato.
-
-**El Poseidon es el de `soroban-poseidon` 28.0.0**, con sus constantes de BLS12-381. El de `circomlibjs` para esa curva usa otras y da otro número. Para comparar: `Poseidon(1, 2) = 0x3fb8310b...e5fa`. En JavaScript está en `scripts/tree.mjs`.
-
-## Los archivos que usa el navegador
-
-`app/public/voto/`: `voto.wasm` (75 KB) arma los datos, `voto.zkey` (2,34 MB, 1,7 MB comprimido) es la llave para hacer la prueba y `verification_key.json`, la llave para comprobarla. De dónde salió la llave y qué hay que confiar está en [CEREMONIA.md](CEREMONIA.md).
-
-## Los guiones
-
-Con Node 24, pnpm y, para las constantes, Rust. circom y la fase 1 se bajan solos y se comprueba su hash.
+To see a whole vote on testnet, run `pnpm install && pnpm vote` in [`app/`](../../app). To check the published key, with Node 24 and pnpm:
 
 ```bash
 cd circuits/vote
 pnpm install
-pnpm verify      # comprueba la llave publicada de punta a punta
-pnpm compile     # compila el circuito y dice los hashes
-pnpm constants   # vuelve a sacar las constantes de Poseidon de la caja de Rust
-pnpm fixtures    # rehace las pruebas verdaderas que usa cargo test
+pnpm verify
 ```
 
-**Si cambia el circuito, cambia todo lo demás:** hace falta otra ceremonia (`scripts/ceremony.mjs`), que reescribe la llave del contrato, y las votaciones ya desplegadas siguen con la llave vieja. Después, `pnpm fixtures` y `cargo test`.
+It compiles the circuit again, downloads the public phase 1, asks drand for the closing number, and compares all of it with the files the app and the contract use. circom and phase 1 are downloaded and checked against their hash. The script speaks Spanish: `bien` means the check passed and `MAL` means it failed.
+
+## How it works
+
+1. The commitment on the list is `Poseidon(nullifier, trapdoor)`. The two secrets never leave the phone.
+2. The circuit goes up the Merkle tree from that commitment to the root. The path stays secret, because it says which leaf is yours.
+3. `Poseidon(nullifier, pollId)` has to match the public number. It is the same each time you vote in this vote, and different in another one.
+4. `choice` is public and tied to the proof, so nobody can change it on the way.
+5. The contract checks the proof against the root it already holds.
+
+It is written in Circom 2.2.3, with Groth16 over BLS12-381: 2,865 constraints and a tree of depth 10, for 1,024 people.
+
+| Signal | Who sees it | What it is |
+|---|---|---|
+| `root` | everyone | The root of the tree of commitments |
+| `nullifierHash` | everyone | `Poseidon(nullifier, pollId)` |
+| `pollId` | everyone | The number of the vote, taken from the address of its contract |
+| `choice` | everyone | The option |
+| `nullifier`, `trapdoor` | nobody | The two secrets |
+| `lados[10]`, `hermanos[10]` | nobody | The sides and the siblings of the path. `lados[i]` is 1 if the sibling goes on the left |
+
+The four public signals go in that order, and the contract builds them in the same order.
+
+**This Poseidon is the one in `soroban-poseidon` 28.0.0**, with its constants for BLS12-381. The one in `circomlibjs` uses other constants for this curve and gives another number. To compare: `Poseidon(1, 2) = 0x3fb8310b...e5fa`. The JavaScript version is in `scripts/tree.mjs`.
+
+## What it guarantees, and what it does not
+
+- **It guarantees** that whoever made the proof knows the secrets behind one commitment under that root, and that the number and the option belong to that proof.
+- **The contract has to check what the circuit cannot:** that the root is one of its own, that `pollId` is its own number, and that `nullifierHash` is below the order of the field. Without the last one, the same proof would count again with that number plus the order. `rumbo-vote` checks the three.
+- **It does not know who should be on the list.** The contract and the door decide that.
+- **It does not hide the option**, only whose it is.
+- **It depends on the key.** Whoever kept the randomness behind it could make false proofs. Our part of that randomness has two contributions, ours and one from a GitHub machine that was destroyed, and somebody would need both: see [CEREMONY.md](CEREMONY.md).
+- **Nobody outside the team has audited it.**
+
+What can still give a voter away (few people, voting too soon, the connection, a dishonest server) is in the [limits of the contract](../../contracts/rumbo-vote/README.md#what-it-does-not-guarantee).
+
+## What it costs
+
+- **For the phone:** `voto.zkey`, the key to make the proof, is 2.34 MB (1.7 MB compressed), and `voto.wasm`, which prepares the data, is 75 KB.
+- **For the network:** checking one vote uses 48.9 million instructions of the 400 million a transaction can have, and costs 0.0222 XLM.
+
+Both files are in `app/public/voto/`, with `verification_key.json`, the key to check a proof.
+
+## Scripts
+
+```bash
+pnpm verify      # checks the published key from end to end
+pnpm compile     # compiles the circuit and prints the hashes
+pnpm constants   # takes the Poseidon constants again from the Rust crate. Needs Rust
+pnpm fixtures    # makes again the real proofs that cargo test uses
+```
+
+**If the circuit changes, everything else changes.** It needs another ceremony, which writes a new key in the contract. After that, run `pnpm fixtures` and `cargo test`. Votes already deployed keep the old key.
