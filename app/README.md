@@ -433,7 +433,7 @@ Todo lo que lee o escribe datos pasa por `src/server/base` (`getDb()`), con el m
 
 ### Las votaciones: `src/server/voto/`
 
-Quien entró al evento vota una vez, y el voto no dice de quién es. Lo que no se puede asegurar está en el [README del contrato](../contracts/rumbo-vote/README.md#qué-no-garantiza). Cada votación tiene su contrato (`contracts/rumbo-vote`), y son dos pedidos que no se tocan:
+Quien entró al evento vota una vez, y el voto no dice de quién es. Lo que no se puede asegurar está en el [README del contrato](../contracts/rumbo-vote/README.es.md#qué-no-garantiza). Cada votación tiene su contrato (`contracts/rumbo-vote`), y son dos pedidos que no se tocan:
 
 - **Anotarse** (`anotar.ts`, `POST /api/pase/<id>/votacion`) va con la credencial. Lleva un número que sale de dos secretos que no dejan el navegador. Que alguien se anotó es público. Con la cuenta de prueba firma el servidor; con la propia contesta `sign_required` y la persona firma en su dispositivo.
 - **Votar** (`votar.ts`, `POST /api/votacion/<id>/votar`) va sin nada que diga quién es: el voto y una prueba. La ruta no lee cabeceras, un campo de más la rechaza y un voto bueno no escribe nada en la base ni en el registro. `tests/votacion.test.mjs` compara la base entera antes y después.
@@ -446,7 +446,7 @@ El resultado y la lista de anotados se leen del contrato (`lectura.ts`), con una
 
 `pnpm vote` (`scripts/votacion-testnet.mjs`) la corre entera en la red de prueba, sin `.env.local` ni ninguna llave: crea el evento, entran tres personas, se anotan, votan y se cierra, con el enlace de cada transacción. En el medio muestra lo que el contrato rechaza: anotarse sin haber entrado, votar dos veces, cambiar la opción en el camino, votar sin estar en la lista y votar con la votación cerrada. Tarda un minuto y medio.
 
-Dos límites. Los votos salen de a uno por la cola de la cuenta que paga, unos seis segundos cada uno: con cien personas son unos 20 minutos entre anotarse y votar (es una cuenta, no una medida), y a quien espera de más se le contesta `busy` para que el navegador lo mande de nuevo. Y quien aloja la app sí ve la IP y la hora de cada pedido, como en cualquier página: Rumbo no las guarda ni las junta con el voto, pero no puede esconderlas de su proveedor.
+Tres límites. Los votos salen de a uno por la cola de la cuenta que paga, unos seis segundos cada uno: con cien personas son unos 20 minutos entre anotarse y votar (es una cuenta, no una medida), y a quien espera de más se le contesta `busy` para que el navegador lo mande de nuevo. Y quien aloja la app sí ve la IP y la hora de cada pedido, como en cualquier página: Rumbo no las guarda ni las junta con el voto, pero no puede esconderlas de su proveedor. El tercero: el navegador le cree al servidor la lista, la raíz y la respuesta de que el voto se contó, sin compararlas con la red. Qué podría hacer con eso un servidor deshonesto está en los límites del contrato.
 
 ### El QR: `src/server/qr.ts`, `src/lib/qr-codec.ts` y `src/lib/qr-verify.ts`
 
