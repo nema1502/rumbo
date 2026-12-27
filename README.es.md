@@ -26,6 +26,7 @@ Asistir es gratis. Hecho para seguir andando si se cae el Wi-Fi del lugar.
 2. **Hacé de voluntario en la puerta.** En otra pestaña, abrí el [escáner](https://rumbo-eventos.vercel.app/scan?lang=es) con el código `VLDM-CIXS-J7AV`, elegí escribir el código, pegalo y comprobalo. Probá de nuevo: ya entró.
 3. **Entregá la polera.** Cerrá el puesto y abrí el de la polera con `5VRF-TQTO-CBIO`. Copiá tu código otra vez, porque cambia cada 20 segundos. La segunda vez lo rechaza un contrato. (La mesa del almuerzo es `Q5IU-XJPX-EI3D`, para la entrada paga.)
 4. **Votá en secreto**, ahora que entraste: volvé a tu credencial. [Esta página](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es) los cuenta. El voto no lleva ni nombre ni credencial, pero con tan poca gente el orden en que cada quien se anota todavía puede delatar alguno ([por qué](contracts/rumbo-vote/README.es.md#qué-no-garantiza)). Dos de las personas de la lista son de muestra, para que no tengas que esperar a otras.
+5. **Mirá lo que recibe quien auspicia.** [Este informe](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=es) ya cuenta tu entrada y tu polera. Tiene números y ningún nombre, y **Cómo comprobarlo** lleva a los contratos de donde salen.
 
 Estos códigos son públicos a propósito, solo para este evento. ¿Preferís tu propia copia? [Un comando](#cómo-correrlo).
 
@@ -55,7 +56,7 @@ Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 
 - **Entrega cada cosa una sola vez:** almuerzo, café, polera, premio.
 - **Vende una entrada paga, opcional,** en USDC. La parte de quien organiza y la comisión del 2,5 por ciento se reparten en la misma transacción.
 - **Deja votar en secreto a quienes fueron.** Vota solo quien pasó por la puerta, una vez, y el voto no lleva ni nombre ni credencial. La prueba se hace en su propio celular y la comprueba un contrato. Sirve para el premio del público de una hackatón.
-- **Le muestra el día en vivo a quien organiza**, y a quien auspicia le da un informe con números y sin nombres.
+- **Le muestra el día en vivo a quien organiza**, y a quien auspicia le da el enlace a un informe con números y sin nombres.
 
 <p align="center">
   <img src="docs/img/organizer-panel-es.webp" alt="El panel de quien organiza: 12 credenciales, 10 entraron, el contraste con los contratos y cuánto se entregó de cada cosa" width="49%">

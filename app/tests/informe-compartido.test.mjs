@@ -6,7 +6,7 @@ import { entornoDePrueba } from "./lib/entorno.mjs";
 entornoDePrueba();
 const { NextRequest } = await import("next/server");
 const { getRepo } = await import("../src/server/repo.ts");
-const { getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
+const { getOrCreateOrganizerKey, headlineBenefit } = await import("../src/server/panel.ts");
 const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
 const { eventOfReport, reportPath, reportToken, shareReport, stopSharingReport } = await import("../src/server/informe/compartido.ts");
 const { POST } = await import("../src/app/api/admin/[slug]/informe/route.ts");
@@ -32,6 +32,16 @@ test("nadie abre el informe hasta que quien organiza hace el enlace, y pedirlo d
   const token = await reportToken(event.id);
   assert.equal(reportPath(token), body.path);
   assert.equal((await eventOfReport(token)).id, event.id);
+});
+
+test("el informe abre con el almuerzo si alguien lo tiene; si no, con lo que más gente tiene", () => {
+  const fila = (kind, granted) => ({ kind, granted });
+  const [almuerzo, polera, premio] = [fila("lunch", 0), fila("merch", 9), fila("prize", 1)];
+  assert.equal(headlineBenefit([almuerzo, premio, polera]), polera);
+  const servido = fila("lunch", 2);
+  assert.equal(headlineBenefit([premio, polera, servido]), servido);
+  assert.equal(headlineBenefit([almuerzo]), almuerzo, "con todo en cero, el primero");
+  assert.equal(headlineBenefit([]), null);
 });
 
 test("cortarlo lo cierra, y el próximo es otro enlace", async () => {

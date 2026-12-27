@@ -26,6 +26,7 @@ Free to attend. Built to keep working when the venue Wi-Fi drops.
 2. **Be the volunteer at the door.** In another tab, open the [scanner](https://rumbo-eventos.vercel.app/scan?lang=en) with the code `VLDM-CIXS-J7AV`, choose to type the code, paste it and press **Check**. Try it again: already in.
 3. **Hand out the T-shirt.** Close the station and open the T-shirt stand with `5VRF-TQTO-CBIO`. Copy your code again, because it changes every 20 seconds. The second time it is refused, by a contract. (The lunch table is `Q5IU-XJPX-EI3D`, for the paid ticket.)
 4. **Vote in secret**, now that you are in: go back to your pass. [This page](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=en) counts them. A vote carries no name and no pass, but with this few voters the order in which people join can still give one away ([why](contracts/rumbo-vote/README.md#what-it-does-not-guarantee)). Two of the people on the list are samples, so that you do not have to wait for others.
+5. **Open what the sponsor gets.** [This report](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=en) already counts your check-in and your T-shirt. It has numbers and no names, and **How to check it** takes you to the contracts it comes from.
 
 These codes are public on purpose, only for this event. Prefer your own copy? [One command](#how-to-run).
 
@@ -55,7 +56,7 @@ Rumbo is for **the people who run free community events of about 50 to 500 peopl
 - **Hands out each thing once:** lunch, coffee, a T-shirt, a prize.
 - **Sells an optional paid ticket** in USDC. The organizer's share and the 2.5 percent fee are split in the same transaction.
 - **Lets the people who came vote, in secret.** Only someone who went through the door can vote, once, and the vote carries no name and no pass. The proof is made on their own phone and a contract checks it. Good for the audience award of a hackathon.
-- **Shows the organizer the day live**, and gives the sponsor a report with numbers and no names.
+- **Shows the organizer the day live**, and gives the sponsor a link to a report with numbers and no names.
 
 <p align="center">
   <img src="docs/img/organizer-panel-en.webp" alt="The organizer's panel: 12 passes, 10 checked in, the comparison with the contracts, and how much of each benefit was handed out" width="49%">

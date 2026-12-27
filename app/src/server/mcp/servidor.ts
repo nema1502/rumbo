@@ -235,7 +235,7 @@ export function createRumboMcpServer(options: RumboMcpOptions = {}): McpServer {
     {
       title: "Sponsor report (numbers only)",
       description:
-        "The report for sponsors: credentials issued, people who checked in, redemptions per benefit (the headline is the lunch), duplicates rejected, and the booth route: visits per stand, the sponsor's benefit redemptions, how many people agreed to share their contact (a number, never who) and how many completed the route. With stand_id, one stand only. Needs the event's organizer key. Never returns names or emails.",
+        "The report for sponsors: credentials issued, people who checked in, redemptions per benefit (the headline is the lunch, or what most people have), duplicates rejected, and the booth route: visits per stand, the sponsor's benefit redemptions, how many people agreed to share their contact (a number, never who) and how many completed the route. With stand_id, one stand only. Needs the event's organizer key. Never returns names or emails.",
       inputSchema: { event: eventSlug, organizer_key: organizerKey, stand_id: z.string().trim().min(1).optional().describe("One stand's id (from the full report) to get only that sponsor's numbers.") },
       annotations: readOnly,
     },
