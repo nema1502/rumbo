@@ -9,7 +9,6 @@ import type { EventRecord, Organizer, Pass, Repo } from "./repo.ts";
 export interface MyCredential {
   passId: string;
   event: EventRecord;
-  ticketName: string;
   /** El nombre que lleva la credencial. */
   holder: string;
   /** Cuándo la leyó la puerta. Null si todavía no entró. */
@@ -43,7 +42,6 @@ export async function myCredentials(repo: Repo, organizer: Organizer): Promise<M
       return {
         passId: pass.id,
         event: view.event,
-        ticketName: view.ticketType.name,
         holder: view.person.name,
         arrivedAt: pass.status === "checked_in" ? pass.checkedInAt : null,
         href: credentialHref(pass.id, await getOrCreateAccessKey(pass.id)),
