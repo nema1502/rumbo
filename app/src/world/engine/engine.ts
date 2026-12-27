@@ -54,7 +54,7 @@ export class Engine implements WorldEngine {
     this.worn = { name: setup.name, look: setup.look };
     this.island = new Island(theme, this.momentAt(setup.hour), (id) => this.landed(id));
     this.island.still = setup.still;
-    this.builder = new Builder(this.island, this.building);
+    this.builder = new Builder(this.island, setup.offering);
     this.director = new Director(this.rig, setup.mode);
     this.stage = new IslandStage(this.island, {
       onResults: (plan) => {

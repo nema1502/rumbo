@@ -18,8 +18,10 @@ export interface WorldSetup {
   open: boolean;
   /** Los totales de ahora. Solo en vivo. */
   state: WorldState | null;
-  /** La persona pidió menos movimiento: cada cambio se ve ya terminado. */
+  /** La persona pidió menos movimiento, o la pantalla se quedó sin señal: cada cambio se ve ya terminado. */
   still: boolean;
+  /** Si se marca lo que todavía se puede sumar. */
+  offering: boolean;
 }
 
 /** Lo que la isla avisa. Va todo por una sola vía. */

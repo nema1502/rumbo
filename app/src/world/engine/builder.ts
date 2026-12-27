@@ -27,9 +27,9 @@ export class Builder {
   private marking: boolean;
   private readonly celebrated = new Set<readonly PlaceId[]>();
 
-  constructor(island: Island, building: boolean) {
+  constructor(island: Island, offering: boolean) {
     this.island = island;
-    this.marking = building;
+    this.marking = offering;
   }
 
   /** Deja en la isla la puerta y estos lugares: los que faltan caen y los que sobran se hunden. */

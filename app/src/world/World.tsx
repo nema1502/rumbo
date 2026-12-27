@@ -26,7 +26,7 @@ const Backdrop = memo(FlatSky);
 const FADE_MS = 520;
 
 /** El dibujo tiene dos luces. El amanecer y el atardecer los hace el motor. */
-const lightAt = (hour: number): FlatLight => (hour % 24 >= 6.5 && hour % 24 < 18.5 ? "day" : "night");
+export const lightAt = (hour: number): FlatLight => (hour % 24 >= 6.5 && hour % 24 < 18.5 ? "day" : "night");
 
 const isOptional = (id: string): id is OptionalPlaceId => id !== "gate";
 
@@ -94,7 +94,10 @@ export function World(props: WorldProps) {
 
   const { shown, voteOptions, hovered, hear } = useEngineNotes(props);
   const canvasBox = useRef<HTMLDivElement>(null);
-  const setup = { mode, name, city, look, capacity, hour, places, options, open, state, still: useStill() };
+  const still = useStill() || props.still === true;
+  // Se ofrece lo que falta solo donde se lo puede tocar: mientras se publica, la isla se mira.
+  const offering = building && onPlace !== undefined;
+  const setup = { mode, name, city, look, capacity, hour, places, options, open, state, still, offering };
   const around = { frame: frame ?? null, selected, label, help: t("mundo.motor.teclas") };
   const engine = useWorldEngine(canvasBox, { ...setup, ...around }, hear);
   useNews(props, engine !== null);
@@ -107,8 +110,8 @@ export function World(props: WorldProps) {
   );
 
   const offered = useMemo(
-    () => (building ? PLACE_IDS.filter(isOptional).filter((id) => !places.includes(id)) : []),
-    [building, places],
+    () => (offering ? PLACE_IDS.filter(isOptional).filter((id) => !places.includes(id)) : []),
+    [offering, places],
   );
   // Con el motor, un número espera a la persona que lo hace subir.
   const totals = (engine && shown) ?? state;
@@ -116,7 +119,7 @@ export function World(props: WorldProps) {
   const counts = totals && !building && !voteOptions ? placeCounts(totals) : {};
   const signs = PLACE_IDS.flatMap((id): Sign[] => {
     if (id === "gate" || places.includes(id)) return [{ id, box: placeBox(id), count: counts[id] }];
-    return building ? [{ id, box: buoyBox(id), offered: true }] : [];
+    return offering ? [{ id, box: buoyBox(id), offered: true }] : [];
   });
 
   return (
