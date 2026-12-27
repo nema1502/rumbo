@@ -2,7 +2,29 @@
 // escena pasa una vez y queda quieta. Sin este guion, o con movimiento reducido, ya están todas como quedan al final.
 (() => {
 const quieto = matchMedia("(prefers-reduced-motion: reduce)");
+const ancha = matchMedia("(min-width: 900px) and (orientation: landscape)"); // la misma medida que en viaje.css
 const espera = (ms) => new Promise((listo) => setTimeout(listo, ms));
+
+/** El centro de algo, y cuánto mide de ancho. */
+function medida(elemento) {
+  const { x, y, width, height } = elemento.getBoundingClientRect();
+  return { x: x + width / 2, y: y + height / 2, ancho: width };
+}
+
+// ---------- Echar a andar una escena ----------
+
+/** Sus animaciones, que esperan en pausa en el primer cuadro. Se guardan para poder verla otra vez. */
+const animacionesDe = new Map();
+
+/** Van una por una, y no con una clase: así el navegador no vuelve a mirar los estilos de toda la escena justo cuando empieza. */
+function andar(escena) {
+  const yaPaso = animacionesDe.has(escena);
+  if (!yaPaso) animacionesDe.set(escena, escena.getAnimations({ subtree: true }));
+  for (const animacion of animacionesDe.get(escena)) {
+    if (yaPaso) animacion.currentTime = 0;
+    animacion.play();
+  }
+}
 
 // ---------- 2. Una lectura ----------
 
@@ -16,16 +38,14 @@ async function mostrarOtraVez() {
 }
 otraVez.addEventListener("click", () => {
   otraVez.hidden = true;
-  lectura.classList.add("otra");
-  void lectura.offsetWidth; // la escena vuelve a su primer cuadro antes de arrancar
-  lectura.classList.remove("otra");
+  andar(lectura);
   mostrarOtraVez();
 });
 
 // ---------- 4. Quien auspicia paga por quien fue ----------
 
 /** Cuántas personas hay en cada fila, de adelante para atrás, y cuándo pisa cada una (viaje.css). */
-const FILAS = [5, 6, 8, 9, 7];
+const FILAS = ancha.matches ? [10, 12, 13] : [5, 6, 7, 8, 9];
 const PISA_LA_PRIMERA = 540, ENTRE_FILAS = 260;
 
 const numero = document.querySelector(".auspicio-numero b");
@@ -52,16 +72,14 @@ const SUBIDA = 4600, SE_ENCIENDE = 0.24, SE_VA = 0.42;
 const SITIO = ["--x", "--y", "--z"];
 const sitioDe = (farol) => SITIO.map((nombre) => farol.style.getPropertyValue(nombre));
 const ponerEn = (farol, sitio) => SITIO.forEach((nombre, i) => farol.style.setProperty(nombre, sitio[i]));
-const medida = (elemento) => {
-  const { x, y, width, height } = elemento.getBoundingClientRect();
-  return { x: x + width / 2, y: y + height / 2, ancho: width };
-};
 /** Lo que hay que correr y agrandar algo que está en un sitio para que se lo vea en otro. */
 const corrido = (visto, esta, agranda = visto.ancho / esta.ancho) => `translate(${visto.x - esta.x}px, ${visto.y - esta.y}px) scale(${agranda})`;
 
-/** El voto se vuelve un farol y sube entre los otros. Mientras, todos cambian de lugar: ni quien votó sabe cuál quedó siendo el suyo. */
+/** El voto se vuelve un farol y sube entre los otros. Mientras, todos cambian de lugar y se le va el color: ni quien votó sabe cuál es. */
 function votar(bandera) {
   const mio = document.createElement("i");
+  mio.className = "recien";
+  mio.style.setProperty("--tela", getComputedStyle(bandera).getPropertyValue("--tela"));
   ponerEn(mio, [10 + Math.random() * 80, 20 + Math.random() * 70, 0.9]);
   cielo.append(mio);
   const faroles = [...cielo.querySelectorAll("i")];
@@ -69,15 +87,12 @@ function votar(bandera) {
   const salto = 5 + Math.floor(Math.random() * 7);
 
   // Primero se mide dónde está cada uno, después se los pone donde van a quedar, y recién ahí se los trae de vuelta con el dibujo.
-  const antes = faroles.map((farol) => medida(farol === mio ? bandera : farol));
-  faroles.forEach((farol, i) => {
-    for (const animacion of farol.getAnimations()) animacion.cancel();
-    ponerEn(farol, sitios[(i + salto) % faroles.length]);
-  });
+  const antes = faroles.map((farol) => medida(farol === mio ? bandera.querySelector(".tela") : farol));
+  faroles.forEach((farol, i) => ponerEn(farol, sitios[(i + salto) % faroles.length]));
   if (!quieto.matches) {
     const despues = faroles.map(medida);
     const { x, y, ancho } = medida(cielo);
-    const [grande, medio] = [2.7, { x, y: y - 10, ancho }];
+    const [grande, medio] = [2.7, { x, y: y + 10, ancho }];
     faroles.forEach((farol, i) => {
       const quedaba = corrido(antes[i], despues[i]);
       farol.animate(farol === mio
@@ -95,11 +110,37 @@ function votar(bandera) {
   for (const boton of banderas.children) boton.disabled = true;
   banderas.dataset.voto = "";
   for (const frase of voto.querySelectorAll('[role="status"] [lang]')) frase.textContent = YA_SUBIO[frase.lang];
+  // Lo que se promete se puede ir a mirar
+  setTimeout(() => { voto.querySelector(".ver-votacion").hidden = false; }, quieto.matches ? 0 : SUBIDA);
 }
 banderas.addEventListener("click", (e) => {
   const bandera = e.target.closest("button");
   if (bandera) votar(bandera);
 });
+
+// ---------- 6. Elegir un mundo ----------
+
+const LLENA = 480; // lo que tarda un cielo en llenar la pantalla, en ms
+
+/** Su cielo crece desde donde se tocó, con el nombre en el medio, mientras llega la página de armar. No la demora: tapa la espera. */
+document.querySelector(".cielos").addEventListener("click", (e) => {
+  const mundo = e.target.closest("a");
+  const abreEnOtroLado = e.ctrlKey || e.metaKey || e.shiftKey || e.button;
+  if (!mundo || abreEnOtroLado || quieto.matches) return;
+  const { backgroundColor, color } = getComputedStyle(mundo);
+  const ola = document.createElement("div");
+  ola.className = "ola";
+  ola.setAttribute("aria-hidden", "true");
+  ola.textContent = mundo.innerText;
+  Object.assign(ola.style, { backgroundColor, color });
+  document.body.append(ola);
+  const [x, y] = e.detail ? [e.clientX, e.clientY] : [medida(mundo).x, medida(mundo).y]; // con el teclado no hay un punto: sale del medio
+  const hasta = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  ola.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${hasta}px at ${x}px ${y}px)`] }, { duration: LLENA, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "both" });
+  setTimeout(() => ola.remove(), 8000); // si la otra página nunca llegó, se puede seguir acá
+});
+// Al volver con "Atrás", el navegador puede mostrar la página tal como quedó
+addEventListener("pageshow", (e) => { if (e.persisted) document.querySelector(".ola")?.remove(); });
 
 // ---------- Cuándo pasa cada una ----------
 
@@ -112,26 +153,32 @@ const vigia = new IntersectionObserver((cambios) => {
     if (!isIntersecting) continue;
     vigia.unobserve(target);
     const escena = target.closest(".escena");
-    escena.classList.add("pasa");
     termina = performance.now() + (escena === lectura ? DURA_LA_LECTURA : 900);
     if (quieto.matches) continue;
-    for (const [nombre, hacer] of Object.entries(alPasar)) if (escena.classList.contains(nombre)) hacer(escena);
+    andar(escena);
+    for (const [nombre, hacer] of Object.entries(alPasar)) if (escena.classList.contains(nombre)) hacer();
   }
 }, { threshold: 0.5 });
-for (const dibujo of document.querySelectorAll(".lamina, .archipielago, .final-isla")) vigia.observe(dibujo);
+for (const dibujo of document.querySelectorAll(".lamina, .cielos, .final-isla")) vigia.observe(dibujo);
 
 // La barra del celular toma el color de la escena que toca el borde de arriba: el cielo sigue hasta donde termina la pantalla.
 const barra = document.querySelector('meta[name="theme-color"]');
 const bordeDeArriba = new IntersectionObserver((cambios) => {
   for (const { target, isIntersecting } of cambios) if (isIntersecting) barra.content = target.dataset.cielo ?? getComputedStyle(target).backgroundColor;
 }, { rootMargin: "0px 0px -100% 0px" });
-for (const seccion of document.querySelectorAll("main > section")) bordeDeArriba.observe(seccion);
+// Y si se baja más rápido de lo que un celular alcanza a pintar, lo que falta se ve del color de la escena que está por asomar.
+const porAsomar = new IntersectionObserver((cambios) => {
+  for (const { target, isIntersecting } of cambios) if (isIntersecting) document.body.style.backgroundColor = target.dataset.cielo ?? "";
+}, { rootMargin: "0px 0px 60% 0px" });
+for (const seccion of document.querySelectorAll("main > section")) {
+  bordeDeArriba.observe(seccion);
+  porAsomar.observe(seccion);
+}
 
 // ---------- Que al bajar ya estén ----------
 
-// Para que la isla se pinte antes, las demás escenas no se dibujan todavía (content-visibility, en viaje.css). Cuando ya cayó se
-// arman de a una, con sus dibujos, en los ratos libres: así nada se traba al deslizar, y quien escucha la página las tiene todas.
-// Si alguien baja más rápido, cada una se arma sola al acercarse.
+// Para que la isla se pinte antes, las demás escenas esperan sin dibujarse (content-visibility, en viaje.css). Cuando ya cayó se arman
+// de a una, en los ratos libres: así nada se traba al deslizar, y quien escucha la página las tiene todas.
 const LA_ISLA_YA_CAYO = 2800; // en ms
 const ratoLibre = () => new Promise((listo) => (window.requestIdleCallback ? requestIdleCallback(listo, { timeout: 1500 }) : setTimeout(listo, 150)));
 
@@ -148,7 +195,7 @@ addEventListener("load", async () => {
     escena.style.contentVisibility = "visible";
     for (const dibujo of escena.querySelectorAll('img[loading="lazy"]')) {
       await sinInterrumpir();
-      dibujo.loading = "eager";
+      if (dibujo.offsetParent) dibujo.loading = "eager"; // los que esta pantalla no muestra, no se bajan
     }
   }
 });

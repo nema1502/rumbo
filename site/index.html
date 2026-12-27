@@ -28,16 +28,17 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=aro">
   <link rel="manifest" href="/instalar/rumbo.es.webmanifest">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Armá tu evento jugando. Rumbo maneja el día.">
-  <meta property="og:description" content="Un solo escaneo en la puerta habilita el almuerzo, la polera y un voto secreto, y quien auspicia paga por cada persona que fue. Armarlo y asistir es gratis. Corre en Stellar, hoy en la red de prueba.">
+  <!-- Quien recibe el enlace por chat ve esto antes que la página, y ahí no hay cómo saber su idioma: va en inglés -->
+  <meta property="og:title" content="Build your event like a game. Rumbo runs the day.">
+  <meta property="og:description" content="One scan at the door unlocks lunch, the T-shirt and a secret vote, and the sponsor pays for each person who came. Free to build and to attend. It runs on Stellar, on the test network today.">
   <meta property="og:url" content="https://rumbo-eventos.vercel.app/">
   <meta property="og:site_name" content="Rumbo">
   <meta property="og:image" content="https://rumbo-eventos.vercel.app/assets/og.png?v=aro">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="An event drawn as an island in space, inside Rumbo's compass, with people waiting to cross the bridge. Build your event like a game. Rumbo runs the day. En castellano: armá tu evento jugando, Rumbo maneja el día.">
-  <meta property="og:locale" content="es_BO">
-  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="es_BO">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/letras/bricolage-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
@@ -50,7 +51,7 @@
 
 <header class="cabecera">
   <a class="marca" href="#" aria-label="Rumbo, inicio" data-aria-en="Rumbo, home">
-    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M48.19 21.91A29 19.14 35 1 1 37.17 14.19L30.96 19.7A20.4 11.64 35 1 0 45.13 29.63ZM25.24 27.59L39.68 37.7L39.37 38.46L32.37 44.41A18.3 9.54 35 0 1 21.44 36.75L24.63 28.14ZM17.04 48.59A31.1 21.24 35 0 0 22.74 52.58L12.27 61.48Z" fill="currentColor"/><path d="M24.63 28.14L53.68 2.34L39.37 38.46Z" fill="#E8541E"/></svg>
+    <svg viewBox="0 0 64 64" id="aro" aria-hidden="true"><path d="M48.19 21.91A29 19.14 35 1 1 37.17 14.19L30.96 19.7A20.4 11.64 35 1 0 45.13 29.63ZM25.24 27.59L39.68 37.7L39.37 38.46L32.37 44.41A18.3 9.54 35 0 1 21.44 36.75L24.63 28.14ZM17.04 48.59A31.1 21.24 35 0 0 22.74 52.58L12.27 61.48Z" fill="currentColor"/><path d="M24.63 28.14L53.68 2.34L39.37 38.46Z" fill="#E8541E"/></svg>
     Rumbo
   </a>
   <button class="boton-icono" id="idioma" type="button" aria-label="Switch to English" data-aria-en="Cambiar a castellano"><span lang="es">EN</span><span lang="en">ES</span></button>
@@ -59,8 +60,8 @@
   </a>
 </header>
 
-<!-- Lo que se quiere tener siempre a mano: aparece al pasar la portada y se va cuando se ve otro botón igual -->
-<a class="boton boton-primario a-mano" href="/armar?tipo=hackaton" data-armar tabindex="-1" aria-hidden="true"><span lang="es">Armá el tuyo</span><span lang="en">Build yours</span></a>
+<!-- En una computadora queda siempre a mano: aparece al pasar la portada y se va cuando se ve otro botón igual -->
+<a class="boton boton-primario a-mano" href="/armar" data-armar tabindex="-1" aria-hidden="true"><span lang="es">Armá el tuyo</span><span lang="en">Build yours</span></a>
 
 <main>
 
@@ -74,16 +75,16 @@
     <div class="contenedor">
       <div class="portada-titulo">
         <h1>
-          <span lang="es">Armá&nbsp;tu&nbsp;evento jugando. <em>Rumbo maneja el&nbsp;día.</em></span>
-          <span lang="en">Build your&nbsp;event like a&nbsp;game. <em>Rumbo runs the&nbsp;day.</em></span>
+          <span lang="es">Armá tu&nbsp;evento jugando. <em>Rumbo maneja el&nbsp;día.</em></span>
+          <span lang="en">Build your&nbsp;event like&nbsp;a&nbsp;game. <em>Rumbo runs the&nbsp;day.</em></span>
         </h1>
       </div>
       <div class="isla" id="isla">
-        <p class="isla-cuenta"><b id="isla-adentro">34</b> <span><span lang="es">de <span class="isla-cupo">60</span> adentro</span><span lang="en">of <span class="isla-cupo">60</span> inside</span></span></p>
+        <p class="isla-cuenta"><b id="isla-adentro">34</b> <span><span lang="es">de <span class="isla-cupo">60</span> adentro</span><span lang="en">of <span class="isla-cupo">60</span> checked in</span></span></p>
         <div class="isla-papel">
           <div class="isla-hoja" role="img" aria-label="Una hackatón de muestra, dibujada como una isla en el espacio. La gente espera alrededor, cruza un puente y entra por la puerta.">
             <!-- isla -->
-<div class="isla-dibujo" data-tipo="hackaton" data-world="orbit" data-accent="orange" data-cupo="60" data-adentro="34" data-libres="28 52.3,47.1 49.9,34.1 43.9,51.4 41.1,67.8 35,35.8 34,51.8 31.7,-27.5 31.4,-47.1 25.9,66.6 25.8,46.4 21.5,27 19.4,78.8 16.9,60.9 16.8,-44.2 15.1,-62.7 14.9,72.1 8.7,46.9 8.3,87.6 5.7,-57.1 4.9,60.6 1.9,-71.2 -0.2,79.4 -1.9,-42.1 -2.4,-80.4 -7.4,68 -7.7">
+<div class="isla-dibujo" data-tipo="hackaton" data-world="orbit" data-accent="orange" data-cupo="60" data-adentro="34" data-libres="28 52.3,47.1 49.9,34.1 43.9,51.4 41.1,67.8 35,35.8 34,51.8 31.7,-27.5 31.4,-47.1 25.9,66.6 25.8,46.4 21.5,27 19.4,78.8 16.9,60.9 16.8,-44.2 15.1,-62.7 14.9,72.1 8.7,46.9 8.3,87.6 5.7,-57.1 4.9,60.6 1.9,-71.2 -0.2,79.4 -1.9,-42.1 -2.4,-80.4 -7.4,68 -7.7" data-aro="197.5" data-achata="0.66" data-puerta="76">
 <svg class="isla-suelo" viewBox="-222 -182 444 338" aria-hidden="true">
 <g class="isla-planeta" transform="translate(-112 -120) scale(1.55)"><circle r="26" fill="var(--w-accent-light)" opacity=".16"/><circle r="21" fill="var(--w-accent)"/><path d="M-18.5-6C-8-2 8-2 18.5-6M-17.5 8C-8 12 8 12 17.5 8" fill="none" stroke="var(--w-accent-light)" stroke-width="4" stroke-linecap="round" opacity=".7"/><path d="M6-20A21 21 0 0 1 6 20 26 26 0 0 0 6-20Z" fill="var(--w-accent-dark)"/><path d="M-18-10C-34-2-38 6-33 10-24 17 24 3 33-9 37-15 30-18 17-13" fill="none" stroke="var(--w-cream-shade)" stroke-width="3.4" stroke-linecap="round"/></g><g class="isla-luna" transform="translate(193 119) scale(1.3)"><circle r="13" fill="var(--w-shore-dark)"/><path d="M-9-9A13 13 0 0 1 9 9 16 16 0 0 0-9-9Z" fill="var(--w-shore)" opacity=".5"/><path d="M-4 3h.1M4 6h.1M-1-5h.1" stroke="var(--w-shore)" stroke-width="4" stroke-linecap="round" opacity=".6"/></g>
 <path d="M-6.5 114.4Q0 114.8 6.5 114.4Q12.9 113.9 19.1 112.5Q25.4 111 31.1 108.7Q36.8 106.4 42 103.8Q47.3 101.2 52.5 99.2Q57.7 97.1 63.2 95.6Q68.7 94.2 74.6 93.1Q80.6 92.1 86.6 90.9Q92.6 89.7 98.2 87.7Q103.7 85.8 108.6 83.3Q113.4 80.7 117.5 77.5Q121.5 74.4 124.6 70.8Q127.6 67.2 129.9 63.3Q132.1 59.4 134.2 55.7Q136.3 51.9 138.6 48.4Q140.9 44.8 143.6 41.3Q146.2 37.9 149.1 34.4Q151.9 30.9 154.5 27.3Q157 23.7 158.6 19.8Q160.2 15.9 160.6 11.9Q161 8 160.4 4Q159.8 0 158.8 -3.9Q157.8 -7.8 156.8 -11.7Q155.8 -15.5 155 -19.4Q154.1 -23.2 153.4 -27.2Q152.7 -31.1 151.8 -35.1Q150.9 -39.1 149.3 -43Q147.7 -47 145 -50.6Q142.3 -54.2 138.6 -57.5Q134.9 -60.7 130.3 -63.4Q125.7 -66.2 120.9 -68.7Q116.2 -71.1 111.7 -73.7Q107.2 -76.3 103.2 -79.2Q99.3 -82.1 95.5 -85.5Q91.8 -88.9 87.9 -92.5Q84.1 -96.1 79.3 -99.2Q74.6 -102.3 69.2 -104.7Q63.7 -107.1 57.7 -108.8Q51.6 -110.5 45.2 -111.4Q38.8 -112.3 32.2 -112.3Q25.7 -112.4 19.1 -111.7Q12.6 -111 6.3 -110.4Q0 -109.7 -6.2 -109.5Q-12.4 -109.4 -18.8 -109.8Q-25.2 -110.2 -31.8 -110.8Q-38.5 -111.4 -45.3 -111.5Q-52.2 -111.6 -58.7 -110.7Q-65.3 -109.8 -71.3 -107.9Q-77.4 -106.1 -82.7 -103.4Q-88.1 -100.7 -92.4 -97.2Q-96.8 -93.7 -100.4 -89.9Q-103.9 -86 -107.4 -82.4Q-110.9 -78.9 -114.7 -75.8Q-118.6 -72.6 -122.9 -69.8Q-127.1 -66.9 -131.5 -64Q-135.9 -61.2 -139.6 -57.9Q-143.4 -54.6 -146.1 -51Q-148.8 -47.3 -150.4 -43.3Q-152.1 -39.4 -152.5 -35.3Q-152.9 -31.1 -152.1 -27Q-151.4 -22.8 -149.3 -18.7Q-147.2 -14.6 -143.8 -10.8Q-140.4 -6.9 -135.6 -3.5Q-130.7 0 -124.6 2.9Q-118.5 5.9 -113.4 8.3Q-108.3 10.8 -104.9 13Q-101.4 15.3 -99 17.5Q-96.6 19.7 -94.6 21.8Q-92.5 24 -90.6 26.1Q-88.7 28.2 -86.6 30.2Q-84.5 32.2 -82.2 34.1Q-79.9 36 -77.5 37.7Q-75.1 39.5 -72.6 41.2Q-70.1 42.9 -67.9 44.8Q-65.6 46.6 -63.6 48.8Q-61.6 51 -60.1 53.9Q-58.6 56.8 -58.3 61.5Q-57.9 66.2 -58.2 73.1Q-58.5 80.1 -56.3 85.6Q-54.2 91.1 -50.4 95.4Q-46.6 99.7 -41.7 103Q-36.8 106.3 -31.1 108.7Q-25.4 111 -19.1 112.5Q-12.9 113.9 -6.5 114.4Z" fill="var(--w-shallow)" opacity="0.28"/><path d="M-6.1 108Q0 108.5 6.1 108Q12.2 107.5 18 106Q23.8 104.4 29.1 101.9Q34.3 99.3 39.1 96.5Q43.8 93.7 48.5 91.6Q53.3 89.6 58.5 88.5Q63.8 87.4 69.6 86.8Q75.4 86.2 81.2 85.2Q87.1 84.3 92.4 82.6Q97.7 80.8 102.3 78.4Q106.9 76 110.6 73Q114.4 70 117.1 66.5Q119.8 63.1 121.6 59.3Q123.3 55.5 125 51.9Q126.6 48.2 128.7 44.9Q130.8 41.6 133.5 38.4Q136.2 35.3 139.2 32.1Q142.2 29 144.9 25.6Q147.6 22.2 149.1 18.6Q150.7 15 151 11.2Q151.4 7.5 150.6 3.7Q149.7 0 148.5 -3.6Q147.2 -7.3 146.1 -10.9Q144.9 -14.4 144.2 -18Q143.5 -21.6 143.1 -25.3Q142.7 -29.1 142.2 -32.9Q141.7 -36.7 140.4 -40.5Q139 -44.2 136.5 -47.6Q134 -51.1 130.5 -54.1Q126.9 -57.1 122.4 -59.6Q117.9 -62 113 -64.1Q108.1 -66.2 103.7 -68.4Q99.3 -70.6 95.6 -73.4Q91.9 -76.1 88.8 -79.5Q85.6 -82.8 82.2 -86.5Q78.9 -90.2 74.6 -93.3Q70.3 -96.4 65.3 -98.8Q60.2 -101.2 54.5 -102.8Q48.8 -104.4 42.7 -105.2Q36.7 -106 30.4 -106Q24.2 -105.9 18 -105Q11.8 -104.1 5.9 -103.1Q0 -102.1 -5.8 -101.8Q-11.5 -101.5 -17.5 -102.2Q-23.5 -102.8 -29.8 -103.8Q-36.2 -104.7 -42.7 -105.1Q-49.3 -105.4 -55.5 -104.6Q-61.8 -103.9 -67.5 -102.1Q-73.2 -100.3 -78.2 -97.7Q-83.1 -95 -87 -91.5Q-90.8 -87.9 -93.8 -84Q-96.7 -80.1 -99.8 -76.6Q-102.8 -73.1 -106.6 -70.3Q-110.3 -67.6 -114.7 -65.1Q-119 -62.7 -123.5 -60.1Q-127.9 -57.5 -131.5 -54.5Q-135.1 -51.5 -137.6 -48Q-140.1 -44.5 -141.5 -40.8Q-142.9 -37 -143 -33.1Q-143.2 -29.1 -142 -25.2Q-140.8 -21.2 -138.1 -17.3Q-135.5 -13.5 -131.2 -9.9Q-126.9 -6.3 -120.4 -3.1Q-113.9 0 -107.4 2.5Q-100.8 5 -97 7.1Q-93.1 9.3 -90.9 11.3Q-88.7 13.4 -87.2 15.4Q-85.7 17.5 -84.4 19.5Q-83 21.5 -81.5 23.5Q-80 25.4 -78.1 27.2Q-76.2 29 -74.1 30.7Q-72 32.4 -69.8 34Q-67.5 35.6 -65.3 37.1Q-63.1 38.6 -60.8 40.1Q-58.6 41.7 -56.3 43.2Q-54.1 44.8 -52 46.6Q-49.9 48.3 -48.2 50.7Q-46.4 53 -46.3 58.2Q-46.3 63.4 -47.4 72.5Q-48.5 81.5 -45.7 86.7Q-42.9 91.9 -38.6 95.6Q-34.3 99.3 -29.1 101.9Q-23.8 104.4 -18 106Q-12.2 107.5 -6.1 108Z" fill="var(--w-shallow-light)" opacity="0.3"/>
@@ -92,9 +93,9 @@
 <g class="isla-bandera"><g transform="translate(113.3 -106.8) scale(1)"><ellipse rx="6" ry="3" fill="var(--w-shadow)" opacity=".35"/><path d="M0 0V-66" stroke="var(--w-wood)" stroke-width="3.4" stroke-linecap="round"/><circle cy="-68" r="3.4" fill="var(--w-gold)"/><g transform="translate(0 -66)"><path d="M2 4C14-2 26 10 40 5S58 2 66 6V46C56 41 46 49 34 45S12 40 2 45Z" fill="var(--w-accent)"/><path d="M45 3.7C40 14 50 28 44 45.5 52 43 58 42 66 46V6C58 2 52 2 45 3.7Z" fill="var(--w-accent-dark)" opacity=".45"/><g transform="translate(34 25)"><g transform="scale(1.25) translate(-12 -12)" fill="none" stroke="var(--w-on-accent)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8 4 12l4.5 4M15.5 8 20 12l-4.5 4M13.5 5l-3 14"/></g></g></g></g></g>
 <g><path d="M-130.1 -33.7L-116 -11.5L-107.7 3.8L-126.2 -16.7Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M-130.1 -33.7L-116 -11.5L-107.7 3.8L-126.2 -16.7Z" fill="var(--w-shadow)" opacity="0.18"/></g><g><path d="M-116 -11.5L-76.4 3.8L-67.9 37L-107.7 3.8Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M-116 -11.5L-76.4 3.8L-67.9 37L-107.7 3.8Z" fill="var(--w-shadow)" opacity="0.10"/></g><g><path d="M-76.4 3.8L-72.4 14.7L-61.7 45.2L-67.9 37Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M-76.4 3.8L-72.4 14.7L-61.7 45.2L-67.9 37Z" fill="var(--w-shadow)" opacity="0.22"/></g><g><path d="M-72.4 14.7L-64.8 24.7L-53.2 71.4L-61.7 45.2Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M-72.4 14.7L-64.8 24.7L-53.2 71.4L-61.7 45.2Z" fill="var(--w-shadow)" opacity="0.14"/></g><g><path d="M-64.8 24.7L-53.4 32.7L-42.5 74.3L-53.2 71.4Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M-64.8 24.7L-53.4 32.7L-42.5 74.3L-53.2 71.4Z" fill="var(--w-shadow)" opacity="0.27"/></g><g><path d="M-53.4 32.7L-41.4 40.1L-32.3 95.2L-42.5 74.3Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M-53.4 32.7L-41.4 40.1L-32.3 95.2L-42.5 74.3Z" fill="var(--w-shadow)" opacity="0.19"/></g><g><path d="M-41.4 40.1L-27.6 46.3L-21.3 93.1L-32.3 95.2Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M-41.4 40.1L-27.6 46.3L-21.3 93.1L-32.3 95.2Z" fill="var(--w-shadow)" opacity="0.31"/></g><g><path d="M-27.6 46.3L-21.7 95L-16.7 133.4L-21.3 93.1Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M-27.6 46.3L-21.7 95L-16.7 133.4L-21.3 93.1Z" fill="var(--w-shadow)" opacity="0.23"/></g><g><path d="M-21.7 95L11.2 98.6L8.7 133.4L-16.7 133.4Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M-21.7 95L11.2 98.6L8.7 133.4L-16.7 133.4Z" fill="var(--w-shadow)" opacity="0.35"/></g><g><path d="M11.2 98.6L37.9 81L30.2 132.7L8.7 133.4Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M11.2 98.6L37.9 81L30.2 132.7L8.7 133.4Z" fill="var(--w-shadow)" opacity="0.27"/></g><g><path d="M37.9 81L68 77.7L55.9 114.5L30.2 132.7Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M37.9 81L68 77.7L55.9 114.5L30.2 132.7Z" fill="var(--w-shadow)" opacity="0.39"/></g><g><path d="M68 77.7L97.9 69.7L83.5 110.2L55.9 114.5Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M68 77.7L97.9 69.7L83.5 110.2L55.9 114.5Z" fill="var(--w-shadow)" opacity="0.31"/></g><g><path d="M97.9 69.7L110.6 49.7L98.2 73L83.5 110.2Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M97.9 69.7L110.6 49.7L98.2 73L83.5 110.2Z" fill="var(--w-shadow)" opacity="0.44"/></g><g><path d="M110.6 49.7L121.5 31.5L112.8 56.8L98.2 73Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M110.6 49.7L121.5 31.5L112.8 56.8L98.2 73Z" fill="var(--w-shadow)" opacity="0.36"/></g><g><path d="M121.5 31.5L137.6 13.7L133.5 20.7L112.8 56.8Z" fill="var(--w-shore-dark)" stroke="var(--w-shore-dark)"/><path d="M121.5 31.5L137.6 13.7L133.5 20.7L112.8 56.8Z" fill="var(--w-shadow)" opacity="0.48"/></g><path d="M-5.6 99.2Q0 99.8 5.6 99.2Q11.2 98.6 16.4 96.8Q21.7 95 26.2 91.8Q30.6 88.5 34.2 84.8Q37.9 81 41.9 79.1Q45.9 77.2 51.1 77.2Q56.3 77.1 62.1 77.4Q68 77.7 73.7 77.3Q79.3 76.8 84.3 75.4Q89.4 74 93.7 71.8Q97.9 69.7 101.2 66.8Q104.5 64 106.7 60.6Q108.8 57.3 109.7 53.5Q110.6 49.7 111.3 46.2Q112 42.7 113.7 39.7Q115.4 36.7 118.4 34.1Q121.5 31.5 125.1 28.8Q128.7 26.2 131.6 23.2Q134.5 20.3 136.1 17Q137.6 13.7 137.9 10.3Q138.1 6.8 136.9 3.4Q135.7 0 133.8 -3.3Q131.9 -6.5 130.4 -9.7Q128.8 -12.8 128.3 -16Q127.8 -19.2 128.1 -22.7Q128.4 -26.1 128.7 -29.8Q128.9 -33.4 128 -36.9Q127.1 -40.4 124.8 -43.5Q122.6 -46.7 119.2 -49.4Q115.8 -52.1 111.3 -54.1Q106.8 -56.2 101.6 -57.6Q96.4 -59.1 91.8 -60.5Q87.1 -62 83.8 -64.3Q80.5 -66.6 78.3 -70.2Q76.1 -73.7 73.8 -77.7Q71.4 -81.6 67.9 -84.9Q64.3 -88.1 59.8 -90.5Q55.3 -93 50.1 -94.5Q44.9 -96.1 39.3 -96.8Q33.7 -97.5 27.9 -97.2Q22.1 -96.9 16.4 -95.6Q10.7 -94.3 5.4 -92.5Q0 -90.7 -5.1 -89.9Q-10.1 -89 -15.5 -90.1Q-20.8 -91.2 -26.8 -93.1Q-32.9 -95 -39 -95.9Q-45.2 -96.7 -51.1 -96.2Q-56.9 -95.7 -62.2 -94.1Q-67.4 -92.4 -71.8 -89.7Q-76.1 -87 -79 -83.2Q-82 -79.4 -83.7 -75Q-85.3 -70.6 -87.7 -67.3Q-90.1 -64.1 -94.1 -62.1Q-98.1 -60.1 -103 -58.4Q-107.8 -56.7 -112.3 -54.6Q-116.8 -52.5 -120.2 -49.8Q-123.6 -47.1 -125.9 -43.9Q-128.1 -40.7 -129.1 -37.2Q-130.1 -33.7 -129.6 -30Q-129.2 -26.3 -127 -22.6Q-124.9 -18.8 -120.5 -15.2Q-116 -11.5 -106.2 -8.2Q-96.4 -4.8 -88.7 -2.4Q-81 0 -78.7 1.9Q-76.4 3.8 -75.5 5.6Q-74.5 7.4 -73.9 9.2Q-73.4 11.1 -72.9 12.9Q-72.4 14.7 -71.5 16.5Q-70.7 18.3 -69.4 20Q-68.1 21.6 -66.4 23.2Q-64.8 24.7 -62.9 26.1Q-61.1 27.5 -59.1 28.8Q-57.2 30.1 -55.3 31.4Q-53.4 32.7 -51.5 34Q-49.6 35.3 -47.6 36.5Q-45.6 37.8 -43.5 38.9Q-41.4 40.1 -39.2 41.2Q-36.9 42.2 -34.6 43.2Q-32.2 44.2 -29.9 45.3Q-27.6 46.3 -31.7 61.6Q-35.9 76.9 -33.3 82.7Q-30.6 88.5 -26.2 91.8Q-21.7 95 -16.4 96.8Q-11.2 98.6 -5.6 99.2Z" fill="var(--w-shore-dark)" transform="translate(0 2)"/><path d="M-5.6 99.2Q0 99.8 5.6 99.2Q11.2 98.6 16.4 96.8Q21.7 95 26.2 91.8Q30.6 88.5 34.2 84.8Q37.9 81 41.9 79.1Q45.9 77.2 51.1 77.2Q56.3 77.1 62.1 77.4Q68 77.7 73.7 77.3Q79.3 76.8 84.3 75.4Q89.4 74 93.7 71.8Q97.9 69.7 101.2 66.8Q104.5 64 106.7 60.6Q108.8 57.3 109.7 53.5Q110.6 49.7 111.3 46.2Q112 42.7 113.7 39.7Q115.4 36.7 118.4 34.1Q121.5 31.5 125.1 28.8Q128.7 26.2 131.6 23.2Q134.5 20.3 136.1 17Q137.6 13.7 137.9 10.3Q138.1 6.8 136.9 3.4Q135.7 0 133.8 -3.3Q131.9 -6.5 130.4 -9.7Q128.8 -12.8 128.3 -16Q127.8 -19.2 128.1 -22.7Q128.4 -26.1 128.7 -29.8Q128.9 -33.4 128 -36.9Q127.1 -40.4 124.8 -43.5Q122.6 -46.7 119.2 -49.4Q115.8 -52.1 111.3 -54.1Q106.8 -56.2 101.6 -57.6Q96.4 -59.1 91.8 -60.5Q87.1 -62 83.8 -64.3Q80.5 -66.6 78.3 -70.2Q76.1 -73.7 73.8 -77.7Q71.4 -81.6 67.9 -84.9Q64.3 -88.1 59.8 -90.5Q55.3 -93 50.1 -94.5Q44.9 -96.1 39.3 -96.8Q33.7 -97.5 27.9 -97.2Q22.1 -96.9 16.4 -95.6Q10.7 -94.3 5.4 -92.5Q0 -90.7 -5.1 -89.9Q-10.1 -89 -15.5 -90.1Q-20.8 -91.2 -26.8 -93.1Q-32.9 -95 -39 -95.9Q-45.2 -96.7 -51.1 -96.2Q-56.9 -95.7 -62.2 -94.1Q-67.4 -92.4 -71.8 -89.7Q-76.1 -87 -79 -83.2Q-82 -79.4 -83.7 -75Q-85.3 -70.6 -87.7 -67.3Q-90.1 -64.1 -94.1 -62.1Q-98.1 -60.1 -103 -58.4Q-107.8 -56.7 -112.3 -54.6Q-116.8 -52.5 -120.2 -49.8Q-123.6 -47.1 -125.9 -43.9Q-128.1 -40.7 -129.1 -37.2Q-130.1 -33.7 -129.6 -30Q-129.2 -26.3 -127 -22.6Q-124.9 -18.8 -120.5 -15.2Q-116 -11.5 -106.2 -8.2Q-96.4 -4.8 -88.7 -2.4Q-81 0 -78.7 1.9Q-76.4 3.8 -75.5 5.6Q-74.5 7.4 -73.9 9.2Q-73.4 11.1 -72.9 12.9Q-72.4 14.7 -71.5 16.5Q-70.7 18.3 -69.4 20Q-68.1 21.6 -66.4 23.2Q-64.8 24.7 -62.9 26.1Q-61.1 27.5 -59.1 28.8Q-57.2 30.1 -55.3 31.4Q-53.4 32.7 -51.5 34Q-49.6 35.3 -47.6 36.5Q-45.6 37.8 -43.5 38.9Q-41.4 40.1 -39.2 41.2Q-36.9 42.2 -34.6 43.2Q-32.2 44.2 -29.9 45.3Q-27.6 46.3 -31.7 61.6Q-35.9 76.9 -33.3 82.7Q-30.6 88.5 -26.2 91.8Q-21.7 95 -16.4 96.8Q-11.2 98.6 -5.6 99.2Z" fill="var(--w-shore)" transform="translate(0 -2)"/><path d="M-5.2 93.1Q0 93.9 5.2 93.1Q10.5 92.4 15.3 90.2Q20.1 87.9 23.5 82.9Q26.9 77.8 24.7 63Q22.6 48.3 29.1 54.1Q35.6 59.9 42.7 64.1Q49.8 68.3 56.2 69.9Q62.5 71.5 68.2 71.5Q73.9 71.5 78.8 70.4Q83.7 69.3 87.7 67.3Q91.8 65.3 94.8 62.6Q97.7 59.8 99.3 56.5Q100.9 53.1 100.8 49.2Q100.6 45.3 100 41.6Q99.3 37.8 100.6 35.1Q102 32.4 106 30.4Q109.9 28.5 114.5 26.3Q119 24.2 122.2 21.6Q125.4 18.9 127.1 15.8Q128.7 12.8 128.8 9.6Q128.9 6.4 127.4 3.2Q125.9 0 123.1 -3Q120.3 -6 117.9 -8.7Q115.5 -11.5 115.2 -14.4Q114.9 -17.3 116.3 -20.6Q117.7 -24 118.8 -27.5Q119.9 -31.1 119.4 -34.4Q118.8 -37.8 116.8 -40.8Q114.8 -43.7 111.4 -46.2Q108.1 -48.6 103.4 -50.3Q98.8 -52 93 -52.7Q87.2 -53.4 81.6 -53.7Q75.9 -54 72.6 -55.6Q69.3 -57.3 68.7 -61.6Q68.1 -65.9 66.9 -70.6Q65.8 -75.3 62.9 -78.8Q60 -82.3 56 -84.8Q51.9 -87.3 47.1 -88.9Q42.3 -90.4 37 -91Q31.7 -91.6 26.2 -91Q20.7 -90.5 15.3 -88.8Q9.9 -87 4.9 -84Q0 -80.9 -4.3 -78Q-8.5 -75.1 -13.3 -77Q-18 -78.9 -24.1 -83.1Q-30.2 -87.4 -36.3 -89Q-42.3 -90.6 -48 -90.4Q-53.6 -90.2 -58.5 -88.6Q-63.5 -87 -67.3 -84.1Q-71.1 -81.2 -72.8 -76.7Q-74.6 -72.2 -73.5 -66Q-72.4 -59.9 -75.1 -57.6Q-77.8 -55.3 -83.2 -54.8Q-88.7 -54.3 -94.3 -53.5Q-99.9 -52.6 -104.5 -50.8Q-109.1 -49.1 -112.5 -46.6Q-115.8 -44.1 -117.9 -41.1Q-119.9 -38.1 -120.5 -34.7Q-121.1 -31.4 -120 -27.8Q-118.8 -24.2 -115.1 -20.5Q-111.3 -16.8 -92 -12Q-72.7 -7.2 -70.2 -5.3Q-67.7 -3.3 -66.7 -1.7Q-65.7 0 -65.3 1.6Q-64.9 3.2 -64.8 4.8Q-64.7 6.4 -64.6 8.1Q-64.5 9.7 -64.1 11.3Q-63.8 13 -63 14.6Q-62.3 16.1 -61.1 17.6Q-60 19.1 -58.5 20.4Q-57 21.7 -55.3 22.9Q-53.6 24.1 -51.9 25.3Q-50.2 26.4 -48.5 27.5Q-46.8 28.7 -45.1 29.8Q-43.5 30.9 -41.7 32Q-40 33.1 -38.2 34.2Q-36.4 35.2 -34.4 36.1Q-32.4 37 -30.2 37.8Q-28.1 38.5 -25.9 39.1Q-23.6 39.8 -21.4 40.3Q-19.1 40.9 -23 59.3Q-26.9 77.7 -23.5 82.8Q-20.1 87.9 -15.3 90.2Q-10.5 92.4 -5.2 93.1Z" fill="var(--w-ground-dark)" transform="translate(0 -2)"/><path d="M-5.2 93.1Q0 93.9 5.2 93.1Q10.5 92.4 15.3 90.2Q20.1 87.9 23.5 82.9Q26.9 77.8 24.7 63Q22.6 48.3 29.1 54.1Q35.6 59.9 42.7 64.1Q49.8 68.3 56.2 69.9Q62.5 71.5 68.2 71.5Q73.9 71.5 78.8 70.4Q83.7 69.3 87.7 67.3Q91.8 65.3 94.8 62.6Q97.7 59.8 99.3 56.5Q100.9 53.1 100.8 49.2Q100.6 45.3 100 41.6Q99.3 37.8 100.6 35.1Q102 32.4 106 30.4Q109.9 28.5 114.5 26.3Q119 24.2 122.2 21.6Q125.4 18.9 127.1 15.8Q128.7 12.8 128.8 9.6Q128.9 6.4 127.4 3.2Q125.9 0 123.1 -3Q120.3 -6 117.9 -8.7Q115.5 -11.5 115.2 -14.4Q114.9 -17.3 116.3 -20.6Q117.7 -24 118.8 -27.5Q119.9 -31.1 119.4 -34.4Q118.8 -37.8 116.8 -40.8Q114.8 -43.7 111.4 -46.2Q108.1 -48.6 103.4 -50.3Q98.8 -52 93 -52.7Q87.2 -53.4 81.6 -53.7Q75.9 -54 72.6 -55.6Q69.3 -57.3 68.7 -61.6Q68.1 -65.9 66.9 -70.6Q65.8 -75.3 62.9 -78.8Q60 -82.3 56 -84.8Q51.9 -87.3 47.1 -88.9Q42.3 -90.4 37 -91Q31.7 -91.6 26.2 -91Q20.7 -90.5 15.3 -88.8Q9.9 -87 4.9 -84Q0 -80.9 -4.3 -78Q-8.5 -75.1 -13.3 -77Q-18 -78.9 -24.1 -83.1Q-30.2 -87.4 -36.3 -89Q-42.3 -90.6 -48 -90.4Q-53.6 -90.2 -58.5 -88.6Q-63.5 -87 -67.3 -84.1Q-71.1 -81.2 -72.8 -76.7Q-74.6 -72.2 -73.5 -66Q-72.4 -59.9 -75.1 -57.6Q-77.8 -55.3 -83.2 -54.8Q-88.7 -54.3 -94.3 -53.5Q-99.9 -52.6 -104.5 -50.8Q-109.1 -49.1 -112.5 -46.6Q-115.8 -44.1 -117.9 -41.1Q-119.9 -38.1 -120.5 -34.7Q-121.1 -31.4 -120 -27.8Q-118.8 -24.2 -115.1 -20.5Q-111.3 -16.8 -92 -12Q-72.7 -7.2 -70.2 -5.3Q-67.7 -3.3 -66.7 -1.7Q-65.7 0 -65.3 1.6Q-64.9 3.2 -64.8 4.8Q-64.7 6.4 -64.6 8.1Q-64.5 9.7 -64.1 11.3Q-63.8 13 -63 14.6Q-62.3 16.1 -61.1 17.6Q-60 19.1 -58.5 20.4Q-57 21.7 -55.3 22.9Q-53.6 24.1 -51.9 25.3Q-50.2 26.4 -48.5 27.5Q-46.8 28.7 -45.1 29.8Q-43.5 30.9 -41.7 32Q-40 33.1 -38.2 34.2Q-36.4 35.2 -34.4 36.1Q-32.4 37 -30.2 37.8Q-28.1 38.5 -25.9 39.1Q-23.6 39.8 -21.4 40.3Q-19.1 40.9 -23 59.3Q-26.9 77.7 -23.5 82.8Q-20.1 87.9 -15.3 90.2Q-10.5 92.4 -5.2 93.1Z" fill="var(--w-ground)" transform="translate(0 -5)"/><path d="M0 0L0 76M0 0L0 0M0 0L68.3 50M0 0L-88.2 -32.3M0 0L98.6 9.1M0 0L31.2 -67.4M0 0L-46.4 -72.2M0 0L88.2 -32.3" stroke="var(--w-path)" stroke-width="15" stroke-linecap="round" fill="none"/>
 <path d="M-14 92H14L19 126.1H-19Z" fill="var(--w-water)" opacity=".25"/><path d="M-9 92H9L11.5 126.1H-11.5Z" fill="var(--w-water)" opacity="0.75"/><path d="M-10.5 94.4h21M-10.5 99.3h21M-10.5 104.2h21M-10.5 109.1h21M-10.5 113.9h21M-10.5 118.8h21M-10.5 123.7h21" stroke="var(--w-water-light)" stroke-width="1.1" opacity=".7"/><path d="M-9.5 89L-12 122.1M9.5 89L12 122.1" stroke="var(--w-water-light)" stroke-width="1.8" stroke-linecap="round"/>
-<ellipse cy="2.5" rx="56" ry="37" fill="var(--w-cream-shade)"/><ellipse rx="56" ry="37" fill="var(--w-plaza)"/><path d="M0 -34.3L0 -31M8.1 -33.9L7.4 -30.6M16.1 -32.6L14.5 -29.5M23.6 -30.6L21.3 -27.6M30.6 -27.8L27.6 -25.1M36.8 -24.3L33.2 -21.9M42.1 -20.2L38 -18.2M46.3 -15.6L41.9 -14.1M49.5 -10.6L44.7 -9.6M51.4 -5.4L46.4 -4.9M52 0L47 0M51.4 5.4L46.4 4.9M49.5 10.6L44.7 9.6M46.3 15.6L41.9 14.1M42.1 20.2L38 18.2M36.8 24.3L33.2 21.9M30.6 27.8L27.6 25.1M23.6 30.6L21.3 27.6M16.1 32.6L14.5 29.5M8.1 33.9L7.4 30.6M0 34.3L0 31M-8.1 33.9L-7.4 30.6M-16.1 32.6L-14.5 29.5M-23.6 30.6L-21.3 27.6M-30.6 27.8L-27.6 25.1M-36.8 24.3L-33.2 21.9M-42.1 20.2L-38 18.2M-46.3 15.6L-41.9 14.1M-49.5 10.6L-44.7 9.6M-51.4 5.4L-46.4 4.9M-52 0L-47 0M-51.4 -5.4L-46.4 -4.9M-49.5 -10.6L-44.7 -9.6M-46.3 -15.6L-41.9 -14.1M-42.1 -20.2L-38 -18.2M-36.8 -24.3L-33.2 -21.9M-30.6 -27.8L-27.6 -25.1M-23.6 -30.6L-21.3 -27.6M-16.1 -32.6L-14.5 -29.5M-8.1 -33.9L-7.4 -30.6" stroke="var(--w-plaza-line)" stroke-width="1.2" opacity=".7"/><ellipse rx="44" ry="29" fill="none" stroke="var(--w-plaza-line)" stroke-width="1.5" opacity=".8"/><g transform="scale(1 0.66) rotate(35)"><path d="M0-45 11 0 0-5-11 0Z" fill="var(--w-point)"/><path d="M0 45-11 0 0 5 11 0Z" fill="var(--w-plaza-line)"/></g><g fill="none" stroke-linecap="round"><g fill="var(--w-gold)" opacity="var(--w-glow)"><ellipse rx="90" ry="59.4" opacity=".13"/><ellipse rx="68" ry="44.9" opacity=".16"/></g><path d="M24.1 -59.4v21M58.2 -36.9v21M58.2 -5.1v21M24.1 17.4v21M-24.1 17.4v21M-58.2 -5.1v21M-58.2 -36.9v21M-24.1 -59.4v21" stroke="var(--w-ink)" stroke-width="1.8"/><path d="M24.1 -59.4Q41.2 -37.2 58.2 -36.9M58.2 -36.9Q58.2 -10 58.2 -5.1M58.2 -5.1Q41.2 17.2 24.1 17.4M24.1 17.4Q0 28.4 -24.1 17.4M-24.1 17.4Q-41.2 17.2 -58.2 -5.1M-58.2 -5.1Q-58.2 -10 -58.2 -36.9M-58.2 -36.9Q-41.2 -37.2 -24.1 -59.4M-24.1 -59.4Q0 -48.4 24.1 -59.4" stroke="var(--w-ink)" stroke-width=".7" opacity=".7"/><path d="M30.9 -51.4h.1M37.7 -45.1h.1M44.6 -40.6h.1M51.4 -37.9h.1M58.2 -27h.1M58.2 -18.9h.1M58.2 -12.5h.1M58.2 -7.9h.1M51.4 2.9h.1M44.6 9.2h.1M37.7 13.7h.1M30.9 16.4h.1M14.5 20.9h.1M4.8 22.7h.1M-4.8 22.7h.1M-14.5 20.9h.1M-30.9 16.4h.1M-37.7 13.7h.1M-44.6 9.2h.1M-51.4 2.9h.1M-58.2 -7.9h.1M-58.2 -12.5h.1M-58.2 -18.9h.1M-58.2 -27h.1M-51.4 -37.9h.1M-44.6 -40.6h.1M-37.7 -45.1h.1M-30.9 -51.4h.1M-14.5 -55.9h.1M-4.8 -54.1h.1M4.8 -54.1h.1M14.5 -55.9h.1" stroke="var(--w-gold)" stroke-width="6.5" stroke-opacity=".35" opacity="var(--w-glow)"/><path d="M30.9 -51.4h.1M37.7 -45.1h.1M44.6 -40.6h.1M51.4 -37.9h.1M58.2 -27h.1M58.2 -18.9h.1M58.2 -12.5h.1M58.2 -7.9h.1M51.4 2.9h.1M44.6 9.2h.1M37.7 13.7h.1M30.9 16.4h.1M14.5 20.9h.1M4.8 22.7h.1M-4.8 22.7h.1M-14.5 20.9h.1M-30.9 16.4h.1M-37.7 13.7h.1M-44.6 9.2h.1M-51.4 2.9h.1M-58.2 -7.9h.1M-58.2 -12.5h.1M-58.2 -18.9h.1M-58.2 -27h.1M-51.4 -37.9h.1M-44.6 -40.6h.1M-37.7 -45.1h.1M-30.9 -51.4h.1M-14.5 -55.9h.1M-4.8 -54.1h.1M4.8 -54.1h.1M14.5 -55.9h.1" stroke="var(--w-bulb)" stroke-width="2.7"/></g>
-<g class="isla-lugar" data-lugar="vote" data-y="-72.2" style="--n:6"><g transform="translate(-46.4 -72.2) scale(1)"><g fill="var(--w-bulb)"><path d="M-2.6 0-17-46A24 10 0 0 1 17-46L2.6 0Z" transform="translate(15.6 -52.5) rotate(38) scale(0.55)" opacity=".1"/><path d="M-2.6 0-17-46A24 10 0 0 1 17-46L2.6 0Z" transform="translate(15.6 -52.5) rotate(38) scale(0.78)" opacity=".1"/><path d="M-2.6 0-17-46A24 10 0 0 1 17-46L2.6 0Z" transform="translate(15.6 -52.5) rotate(38) scale(1)" opacity=".1"/></g><ellipse cy="1" rx="24" ry="8" fill="var(--w-shadow)" opacity=".16"/><ellipse cx="-15" cy="-1" rx="7" ry="4.5" fill="var(--w-metal-dark)"/><path d="M-16.5 1V-2.5H16.5V1A16.5 4.6 0 0 1-16.5 1Z" fill="var(--w-ink)"/><path d="M-15-1.5V-24H15V-1.5A15 4 0 0 1-15-1.5Z" fill="var(--w-cream)"/><path d="M6 2.2V-24H15V-1.5A15 4 0 0 1 6 2.2Z" fill="var(--w-cream-shade)"/><path d="M-15-5.5A15 4 0 0 0 15-5.5V-1.5A15 4 0 0 1-15-1.5Z" fill="var(--w-accent)"/><rect x="-11.5" y="-18" width="4.4" height="7.5" rx="1.6" fill="var(--w-window)"/><rect x="8" y="-18" width="4" height="7.5" rx="1.6" fill="var(--w-window)"/><path d="M-3 1.6V-8a3 3 0 0 1 6 0V1.6Z" fill="var(--w-ink)"/><path d="M-15.5-24A15.5 16.5 0 0 1 15.5-24Z" fill="var(--w-accent)"/><path d="M8.5-24C8.5-31 6-37 2.5-40.4A15.5 16.5 0 0 1 15.5-24Z" fill="var(--w-accent-dark)"/><path d="M3.6-40C8-36.5 10.5-31 10.8-24H5.6C5.4-30.5 3.4-36.5-.6-40.5A15 16 0 0 1 3.6-40Z" fill="var(--w-bulb)"/><g transform="translate(5.6 -36) rotate(38)"><path d="M-3.4 2-2.9-19H2.9L3.4 2Z" fill="var(--w-cream)"/><path d="M.8 2 .7-19H2.9L3.4 2Z" fill="var(--w-cream-shade)"/><rect x="-4" y="-21.5" width="8" height="5" rx="1.2" fill="var(--w-accent)"/><path d="M-3.2-10.5H3.2" stroke="var(--w-ink)" stroke-width="1.6"/></g><rect x="-17" y="-26" width="34" height="3.6" rx="1.6" fill="var(--w-ink)"/><path d="M-13.5-24.2h.01M-9-24.2h.01M-4.5-24.2h.01M0-24.2h.01M4.5-24.2h.01M9-24.2h.01M13.5-24.2h.01" stroke="var(--w-gold)" stroke-width="1.9" stroke-linecap="round"/><path d="M16-17H23V-9H16Z" fill="var(--w-foam)"/><path d="M12.5-11H26.5V2H12.5Z" fill="var(--w-accent)"/><path d="M21-11H26.5V2H21Z" fill="var(--w-accent-dark)"/><path d="M15.5-10.5H23.5" stroke="var(--w-ink)" stroke-width="1.8" stroke-linecap="round"/></g></g>
-<g class="isla-lugar" data-lugar="stage" data-y="-67.4" style="--n:5"><g transform="translate(31.2 -67.4) scale(1)"><ellipse cy="1" rx="35" ry="9" fill="var(--w-shadow)" opacity=".16"/><path d="M-29-44H29V-14H-29Z" fill="var(--w-ink)"/><g transform="translate(-10 -40.5) scale(.83)" fill="none" stroke="var(--w-cream)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8 4 12l4.5 4M15.5 8 20 12l-4.5 4M13.5 5l-3 14"/></g><path d="M-29-45H-18C-20-35-18-26-22-14H-29Z" fill="var(--w-accent)"/><path d="M-25.5-44C-26-33-25-24-26-14" fill="none" stroke="var(--w-accent-dark)" stroke-width="1.6"/><g transform="scale(-1 1)"><path d="M-29-45H-18C-20-35-18-26-22-14H-29Z" fill="var(--w-accent)"/><path d="M-25.5-44C-26-33-25-24-26-14" fill="none" stroke="var(--w-accent-dark)" stroke-width="1.6"/></g><path d="M-31-6-27-15H27L31-6Z" fill="var(--w-wood)"/><path d="M-31-6.5H31V1.5H-31Z" fill="var(--w-wood-dark)"/><path d="M-8-3.5H8V3.5H-8Z" fill="var(--w-wood)"/><rect x="-31" y="-49" width="62" height="5" rx="1.8" fill="var(--w-ink)"/><path d="M-14-43h.01M0-43h.01M14-43h.01" stroke="var(--w-gold)" stroke-width="3.6" stroke-linecap="round"/><path d="M0-9V-20" stroke="var(--w-metal)" stroke-width="1.3"/><circle cy="-21" r="2" fill="var(--w-metal-dark)"/></g></g>
+<ellipse cy="2.5" rx="56" ry="37" fill="var(--w-cream-shade)"/><ellipse rx="56" ry="37" fill="var(--w-plaza)"/><path d="M0 -34.3L0 -31M8.1 -33.9L7.4 -30.6M16.1 -32.6L14.5 -29.5M23.6 -30.6L21.3 -27.6M30.6 -27.8L27.6 -25.1M36.8 -24.3L33.2 -21.9M42.1 -20.2L38 -18.2M46.3 -15.6L41.9 -14.1M49.5 -10.6L44.7 -9.6M51.4 -5.4L46.4 -4.9M52 0L47 0M51.4 5.4L46.4 4.9M49.5 10.6L44.7 9.6M46.3 15.6L41.9 14.1M42.1 20.2L38 18.2M36.8 24.3L33.2 21.9M30.6 27.8L27.6 25.1M23.6 30.6L21.3 27.6M16.1 32.6L14.5 29.5M8.1 33.9L7.4 30.6M0 34.3L0 31M-8.1 33.9L-7.4 30.6M-16.1 32.6L-14.5 29.5M-23.6 30.6L-21.3 27.6M-30.6 27.8L-27.6 25.1M-36.8 24.3L-33.2 21.9M-42.1 20.2L-38 18.2M-46.3 15.6L-41.9 14.1M-49.5 10.6L-44.7 9.6M-51.4 5.4L-46.4 4.9M-52 0L-47 0M-51.4 -5.4L-46.4 -4.9M-49.5 -10.6L-44.7 -9.6M-46.3 -15.6L-41.9 -14.1M-42.1 -20.2L-38 -18.2M-36.8 -24.3L-33.2 -21.9M-30.6 -27.8L-27.6 -25.1M-23.6 -30.6L-21.3 -27.6M-16.1 -32.6L-14.5 -29.5M-8.1 -33.9L-7.4 -30.6" stroke="var(--w-plaza-line)" stroke-width="1.2" opacity=".7"/><ellipse rx="44" ry="29" fill="none" stroke="var(--w-plaza-line)" stroke-width="1.5" opacity=".8"/><g transform="scale(1 0.66) rotate(35)"><path d="M0-45 11 0 0-5-11 0Z" fill="var(--w-point)"/><path d="M0 45-11 0 0 5 11 0Z" fill="var(--w-plaza-line)"/></g><g fill="none" stroke-linecap="round"><g fill="#ff8a3c" opacity="var(--w-glow)"><ellipse rx="90" ry="59.4" opacity=".13"/><ellipse rx="68" ry="44.9" opacity=".16"/></g><path d="M24.1 -59.4v21M58.2 -36.9v21M58.2 -5.1v21M24.1 17.4v21M-24.1 17.4v21M-58.2 -5.1v21M-58.2 -36.9v21M-24.1 -59.4v21" stroke="var(--w-ink)" stroke-width="1.8"/><path d="M24.1 -59.4Q41.2 -37.2 58.2 -36.9M58.2 -36.9Q58.2 -10 58.2 -5.1M58.2 -5.1Q41.2 17.2 24.1 17.4M24.1 17.4Q0 28.4 -24.1 17.4M-24.1 17.4Q-41.2 17.2 -58.2 -5.1M-58.2 -5.1Q-58.2 -10 -58.2 -36.9M-58.2 -36.9Q-41.2 -37.2 -24.1 -59.4M-24.1 -59.4Q0 -48.4 24.1 -59.4" stroke="var(--w-ink)" stroke-width=".7" opacity=".7"/><path d="M30.9 -51.4h.1M37.7 -45.1h.1M44.6 -40.6h.1M51.4 -37.9h.1M58.2 -27h.1M58.2 -18.9h.1M58.2 -12.5h.1M58.2 -7.9h.1M51.4 2.9h.1M44.6 9.2h.1M37.7 13.7h.1M30.9 16.4h.1M14.5 20.9h.1M4.8 22.7h.1M-4.8 22.7h.1M-14.5 20.9h.1M-30.9 16.4h.1M-37.7 13.7h.1M-44.6 9.2h.1M-51.4 2.9h.1M-58.2 -7.9h.1M-58.2 -12.5h.1M-58.2 -18.9h.1M-58.2 -27h.1M-51.4 -37.9h.1M-44.6 -40.6h.1M-37.7 -45.1h.1M-30.9 -51.4h.1M-14.5 -55.9h.1M-4.8 -54.1h.1M4.8 -54.1h.1M14.5 -55.9h.1" stroke="var(--w-gold)" stroke-width="6.5" stroke-opacity=".35" opacity="var(--w-glow)"/><path d="M30.9 -51.4h.1M37.7 -45.1h.1M44.6 -40.6h.1M51.4 -37.9h.1M58.2 -27h.1M58.2 -18.9h.1M58.2 -12.5h.1M58.2 -7.9h.1M51.4 2.9h.1M44.6 9.2h.1M37.7 13.7h.1M30.9 16.4h.1M14.5 20.9h.1M4.8 22.7h.1M-4.8 22.7h.1M-14.5 20.9h.1M-30.9 16.4h.1M-37.7 13.7h.1M-44.6 9.2h.1M-51.4 2.9h.1M-58.2 -7.9h.1M-58.2 -12.5h.1M-58.2 -18.9h.1M-58.2 -27h.1M-51.4 -37.9h.1M-44.6 -40.6h.1M-37.7 -45.1h.1M-30.9 -51.4h.1M-14.5 -55.9h.1M-4.8 -54.1h.1M4.8 -54.1h.1M14.5 -55.9h.1" stroke="var(--w-bulb)" stroke-width="2.7"/></g>
+<g class="isla-lugar" data-lugar="vote" data-caja="32.8 13.4 13.5 22.1" data-y="-72.2" style="--n:6"><g transform="translate(-46.4 -72.2) scale(1)"><g fill="#ff8a3c"><path d="M-2.6 0-17-46A24 10 0 0 1 17-46L2.6 0Z" transform="translate(15.6 -52.5) rotate(38) scale(0.55)" opacity=".1"/><path d="M-2.6 0-17-46A24 10 0 0 1 17-46L2.6 0Z" transform="translate(15.6 -52.5) rotate(38) scale(0.78)" opacity=".1"/><path d="M-2.6 0-17-46A24 10 0 0 1 17-46L2.6 0Z" transform="translate(15.6 -52.5) rotate(38) scale(1)" opacity=".1"/></g><ellipse cy="1" rx="24" ry="8" fill="var(--w-shadow)" opacity=".16"/><ellipse cx="-15" cy="-1" rx="7" ry="4.5" fill="var(--w-metal-dark)"/><path d="M-16.5 1V-2.5H16.5V1A16.5 4.6 0 0 1-16.5 1Z" fill="var(--w-ink)"/><path d="M-15-1.5V-24H15V-1.5A15 4 0 0 1-15-1.5Z" fill="var(--w-cream)"/><path d="M6 2.2V-24H15V-1.5A15 4 0 0 1 6 2.2Z" fill="var(--w-cream-shade)"/><path d="M-15-5.5A15 4 0 0 0 15-5.5V-1.5A15 4 0 0 1-15-1.5Z" fill="var(--w-accent)"/><rect x="-11.5" y="-18" width="4.4" height="7.5" rx="1.6" fill="var(--w-window)"/><rect x="8" y="-18" width="4" height="7.5" rx="1.6" fill="var(--w-window)"/><path d="M-3 1.6V-8a3 3 0 0 1 6 0V1.6Z" fill="var(--w-ink)"/><path d="M-15.5-24A15.5 16.5 0 0 1 15.5-24Z" fill="var(--w-accent)"/><path d="M8.5-24C8.5-31 6-37 2.5-40.4A15.5 16.5 0 0 1 15.5-24Z" fill="var(--w-accent-dark)"/><path d="M3.6-40C8-36.5 10.5-31 10.8-24H5.6C5.4-30.5 3.4-36.5-.6-40.5A15 16 0 0 1 3.6-40Z" fill="var(--w-bulb)"/><g transform="translate(5.6 -36) rotate(38)"><path d="M-3.4 2-2.9-19H2.9L3.4 2Z" fill="var(--w-cream)"/><path d="M.8 2 .7-19H2.9L3.4 2Z" fill="var(--w-cream-shade)"/><rect x="-4" y="-21.5" width="8" height="5" rx="1.2" fill="var(--w-accent)"/><path d="M-3.2-10.5H3.2" stroke="var(--w-ink)" stroke-width="1.6"/></g><rect x="-17" y="-26" width="34" height="3.6" rx="1.6" fill="var(--w-ink)"/><path d="M-13.5-24.2h.01M-9-24.2h.01M-4.5-24.2h.01M0-24.2h.01M4.5-24.2h.01M9-24.2h.01M13.5-24.2h.01" stroke="var(--w-gold)" stroke-width="1.9" stroke-linecap="round"/><path d="M16-17H23V-9H16Z" fill="var(--w-foam)"/><path d="M12.5-11H26.5V2H12.5Z" fill="var(--w-accent)"/><path d="M21-11H26.5V2H21Z" fill="var(--w-accent-dark)"/><path d="M15.5-10.5H23.5" stroke="var(--w-ink)" stroke-width="1.8" stroke-linecap="round"/></g></g>
+<g class="isla-lugar" data-lugar="stage" data-caja="50.3 18.5 13.5 18.4" data-y="-67.4" style="--n:5"><g transform="translate(31.2 -67.4) scale(1)"><ellipse cy="1" rx="35" ry="9" fill="var(--w-shadow)" opacity=".16"/><path d="M-29-44H29V-14H-29Z" fill="var(--w-ink)"/><g transform="translate(-10 -40.5) scale(.83)" fill="none" stroke="var(--w-cream)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8 4 12l4.5 4M15.5 8 20 12l-4.5 4M13.5 5l-3 14"/></g><path d="M-29-45H-18C-20-35-18-26-22-14H-29Z" fill="var(--w-accent)"/><path d="M-25.5-44C-26-33-25-24-26-14" fill="none" stroke="var(--w-accent-dark)" stroke-width="1.6"/><g transform="scale(-1 1)"><path d="M-29-45H-18C-20-35-18-26-22-14H-29Z" fill="var(--w-accent)"/><path d="M-25.5-44C-26-33-25-24-26-14" fill="none" stroke="var(--w-accent-dark)" stroke-width="1.6"/></g><path d="M-31-6-27-15H27L31-6Z" fill="var(--w-wood)"/><path d="M-31-6.5H31V1.5H-31Z" fill="var(--w-wood-dark)"/><path d="M-8-3.5H8V3.5H-8Z" fill="var(--w-wood)"/><rect x="-31" y="-49" width="62" height="5" rx="1.8" fill="var(--w-ink)"/><path d="M-14-43h.01M0-43h.01M14-43h.01" stroke="var(--w-gold)" stroke-width="3.6" stroke-linecap="round"/><path d="M0-9V-20" stroke="var(--w-metal)" stroke-width="1.3"/><circle cy="-21" r="2" fill="var(--w-metal-dark)"/></g></g>
 <g class="isla-planta" data-y="-67.4" style="--n:5"><g transform="translate(-5.8 -67.4) scale(0.85)"><ellipse cy="1" rx="8" ry="2.6" fill="var(--w-shadow)" opacity=".16"/><path d="M-8 0a5.5 5.5 0 0 1 1-9 6.5 6.5 0 0 1 12 0 5.5 5.5 0 0 1 3 9Z" fill="var(--w-leaf)"/><path d="M-6-5a5 4.5 0 0 1 3-5 6 5.5 0 0 1 8 1c-2 3-7 5-11 4Z" fill="var(--w-leaf-light)"/></g></g>
 <g class="isla-planta" data-y="-66.2" style="--n:6"><g transform="translate(-66.4 -66.2) scale(0.9)"><ellipse cy="1" rx="8" ry="2.6" fill="var(--w-shadow)" opacity=".16"/><path d="M-8 0a5.5 5.5 0 0 1 1-9 6.5 6.5 0 0 1 12 0 5.5 5.5 0 0 1 3 9Z" fill="var(--w-leaf)"/><path d="M-6-5a5 4.5 0 0 1 3-5 6 5.5 0 0 1 8 1c-2 3-7 5-11 4Z" fill="var(--w-leaf-light)"/></g></g>
 <g class="isla-planta" data-y="-65.4" style="--n:5"><g transform="translate(69.2 -65.4) scale(0.95)"><ellipse cy="1" rx="10" ry="3.4" fill="var(--w-shadow)" opacity=".16"/><path d="M0 0V-14M0-9l5-5" stroke="var(--w-wood-dark)" stroke-width="2.6" stroke-linecap="round"/><path d="M-13-17a7 6.5 0 0 1 5-9 8.5 8 0 0 1 16-1 6.5 6 0 0 1 4 10c-2 4-8 4-11 2-5 3-13 3-14-2Z" fill="var(--w-gold-dark)"/><path d="M-12-20a7 6 0 0 1 5-7 8.5 7.5 0 0 1 14.5 0 6.5 6 0 0 1 3 7c-6 4-16 4-22.5 0Z" fill="var(--w-gold)"/></g></g>
@@ -117,8 +118,8 @@
 <g class="isla-persona" data-y="-38.3"><path d="M-44 -40.7v-3.6" stroke="var(--w-accent-light)" stroke-width="6" stroke-linecap="round"/><circle cx="-44" cy="-48.7" r="3" fill="var(--w-coffee)"/></g>
 <g class="isla-persona" data-y="-36"><path d="M-12 -38.4v-3.6" stroke="var(--w-cream)" stroke-width="6" stroke-linecap="round"/><circle cx="-12" cy="-46.4" r="3" fill="var(--w-skin)"/></g>
 <g class="isla-persona" data-y="-33.8"><path d="M-60.1 -36.2v-3.6" stroke="var(--w-gold)" stroke-width="6" stroke-linecap="round"/><circle cx="-60.1" cy="-44.2" r="3" fill="var(--w-wood)"/></g>
-<g class="isla-lugar" data-lugar="teams" data-y="-32.3" style="--n:3"><g transform="translate(-88.2 -32.3) scale(1)"><g transform="translate(1 -13)"><ellipse cy="1" rx="12" ry="4.5" fill="var(--w-shadow)" opacity=".16"/><path d="M0 0V-8" stroke="var(--w-ink)" stroke-width="2.6"/><ellipse cy="-8" rx="13" ry="5.4" fill="var(--w-cream-shade)"/><ellipse cy="-9.5" rx="13" ry="5.4" fill="var(--w-cream)"/><path d="M8.5-9V-26" stroke="var(--w-ink)" stroke-width="1.2"/><path d="M9-26 18-23 9-20Z" fill="var(--w-teal)"/><path d="M-7-18.5H3.5L4.5-10H-6Z" fill="var(--w-ink)"/><path d="M-5.5-17H2.3L3-11.5H-4.8Z" fill="var(--w-water-light)"/><path d="M-6-10H4.5L6.5-7H-4Z" fill="var(--w-metal-dark)"/></g><g transform="translate(-15 1)"><ellipse cy="1" rx="12" ry="4.5" fill="var(--w-shadow)" opacity=".16"/><path d="M0 0V-8" stroke="var(--w-ink)" stroke-width="2.6"/><ellipse cy="-8" rx="13" ry="5.4" fill="var(--w-cream-shade)"/><ellipse cy="-9.5" rx="13" ry="5.4" fill="var(--w-cream)"/><path d="M8.5-9V-26" stroke="var(--w-ink)" stroke-width="1.2"/><path d="M9-26 18-23 9-20Z" fill="var(--w-accent)"/><path d="M-7-18.5H3.5L4.5-10H-6Z" fill="var(--w-ink)"/><path d="M-5.5-17H2.3L3-11.5H-4.8Z" fill="var(--w-water-light)"/><path d="M-6-10H4.5L6.5-7H-4Z" fill="var(--w-metal-dark)"/></g><g transform="translate(15 4)"><ellipse cy="1" rx="12" ry="4.5" fill="var(--w-shadow)" opacity=".16"/><path d="M0 0V-8" stroke="var(--w-ink)" stroke-width="2.6"/><ellipse cy="-8" rx="13" ry="5.4" fill="var(--w-cream-shade)"/><ellipse cy="-9.5" rx="13" ry="5.4" fill="var(--w-cream)"/><path d="M8.5-9V-26" stroke="var(--w-ink)" stroke-width="1.2"/><path d="M9-26 18-23 9-20Z" fill="var(--w-gold)"/><path d="M-7-18.5H3.5L4.5-10H-6Z" fill="var(--w-ink)"/><path d="M-5.5-17H2.3L3-11.5H-4.8Z" fill="var(--w-water-light)"/><path d="M-6-10H4.5L6.5-7H-4Z" fill="var(--w-metal-dark)"/></g></g></g>
-<g class="isla-lugar" data-lugar="raffle" data-y="-32.3" style="--n:7"><g transform="translate(88.2 -32.3) scale(1)"><ellipse cy="1" rx="27" ry="8" fill="var(--w-shadow)" opacity=".16"/><path d="M-17 1-13.5-9H13.5L17 1Z" fill="var(--w-accent)"/><path d="M6 1 5-9H13.5L17 1Z" fill="var(--w-accent-dark)"/><path d="M-13-8V-26M13-8V-26" stroke="var(--w-gold-dark)" stroke-width="2.6" stroke-linecap="round"/><circle cy="-26" r="13" fill="var(--w-water-light)" opacity=".9"/><circle cx="-6" cy="-20" r="2.9" fill="var(--w-accent)"/><circle cx="0" cy="-18" r="2.9" fill="var(--w-teal)"/><circle cx="6" cy="-20" r="2.9" fill="var(--w-gold)"/><circle cx="-3" cy="-24" r="2.9" fill="var(--w-sky)"/><circle cx="3.5" cy="-25" r="2.9" fill="var(--w-accent-light)"/><circle cx="-8" cy="-26" r="2.9" fill="var(--w-gold)"/><circle cx="8.5" cy="-26" r="2.9" fill="var(--w-sky)"/><circle cy="-26" r="13" fill="none" stroke="var(--w-gold)" stroke-width="2.6"/><path d="M0-39V-13" stroke="var(--w-gold)" stroke-width="1.2"/><path d="M13-26h6v6" fill="none" stroke="var(--w-ink)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="19" cy="-19" r="2" fill="var(--w-gold)"/><path d="M14-9H28V2H14Z" fill="var(--w-teal)"/><path d="M13-12H29V-7.5H13Z" fill="var(--w-teal)"/><path d="M21-12V2M21-12c-2-5-7-4-5-.5M21-12c2-5 7-4 5-.5" fill="none" stroke="var(--w-gold)" stroke-width="1.8"/></g></g>
+<g class="isla-lugar" data-lugar="teams" data-caja="23.4 33.9 13.5 13.4" data-y="-32.3" style="--n:3"><g transform="translate(-88.2 -32.3) scale(1)"><g transform="translate(1 -13)"><ellipse cy="1" rx="12" ry="4.5" fill="var(--w-shadow)" opacity=".16"/><path d="M0 0V-8" stroke="var(--w-ink)" stroke-width="2.6"/><ellipse cy="-8" rx="13" ry="5.4" fill="var(--w-cream-shade)"/><ellipse cy="-9.5" rx="13" ry="5.4" fill="var(--w-cream)"/><path d="M8.5-9V-26" stroke="var(--w-ink)" stroke-width="1.2"/><path d="M9-26 18-23 9-20Z" fill="var(--w-teal)"/><path d="M-7-18.5H3.5L4.5-10H-6Z" fill="var(--w-ink)"/><path d="M-5.5-17H2.3L3-11.5H-4.8Z" fill="var(--w-water-light)"/><path d="M-6-10H4.5L6.5-7H-4Z" fill="var(--w-metal-dark)"/></g><g transform="translate(-15 1)"><ellipse cy="1" rx="12" ry="4.5" fill="var(--w-shadow)" opacity=".16"/><path d="M0 0V-8" stroke="var(--w-ink)" stroke-width="2.6"/><ellipse cy="-8" rx="13" ry="5.4" fill="var(--w-cream-shade)"/><ellipse cy="-9.5" rx="13" ry="5.4" fill="var(--w-cream)"/><path d="M8.5-9V-26" stroke="var(--w-ink)" stroke-width="1.2"/><path d="M9-26 18-23 9-20Z" fill="var(--w-accent)"/><path d="M-7-18.5H3.5L4.5-10H-6Z" fill="var(--w-ink)"/><path d="M-5.5-17H2.3L3-11.5H-4.8Z" fill="var(--w-water-light)"/><path d="M-6-10H4.5L6.5-7H-4Z" fill="var(--w-metal-dark)"/></g><g transform="translate(15 4)"><ellipse cy="1" rx="12" ry="4.5" fill="var(--w-shadow)" opacity=".16"/><path d="M0 0V-8" stroke="var(--w-ink)" stroke-width="2.6"/><ellipse cy="-8" rx="13" ry="5.4" fill="var(--w-cream-shade)"/><ellipse cy="-9.5" rx="13" ry="5.4" fill="var(--w-cream)"/><path d="M8.5-9V-26" stroke="var(--w-ink)" stroke-width="1.2"/><path d="M9-26 18-23 9-20Z" fill="var(--w-gold)"/><path d="M-7-18.5H3.5L4.5-10H-6Z" fill="var(--w-ink)"/><path d="M-5.5-17H2.3L3-11.5H-4.8Z" fill="var(--w-water-light)"/><path d="M-6-10H4.5L6.5-7H-4Z" fill="var(--w-metal-dark)"/></g></g></g>
+<g class="isla-lugar" data-lugar="raffle" data-caja="63.1 31.7 13.5 15.6" data-y="-32.3" style="--n:7"><g transform="translate(88.2 -32.3) scale(1)"><ellipse cy="1" rx="27" ry="8" fill="var(--w-shadow)" opacity=".16"/><path d="M-17 1-13.5-9H13.5L17 1Z" fill="var(--w-accent)"/><path d="M6 1 5-9H13.5L17 1Z" fill="var(--w-accent-dark)"/><path d="M-13-8V-26M13-8V-26" stroke="var(--w-gold-dark)" stroke-width="2.6" stroke-linecap="round"/><circle cy="-26" r="13" fill="var(--w-water-light)" opacity=".9"/><circle cx="-6" cy="-20" r="2.9" fill="var(--w-accent)"/><circle cx="0" cy="-18" r="2.9" fill="var(--w-teal)"/><circle cx="6" cy="-20" r="2.9" fill="var(--w-gold)"/><circle cx="-3" cy="-24" r="2.9" fill="var(--w-sky)"/><circle cx="3.5" cy="-25" r="2.9" fill="var(--w-accent-light)"/><circle cx="-8" cy="-26" r="2.9" fill="var(--w-gold)"/><circle cx="8.5" cy="-26" r="2.9" fill="var(--w-sky)"/><circle cy="-26" r="13" fill="none" stroke="var(--w-gold)" stroke-width="2.6"/><path d="M0-39V-13" stroke="var(--w-gold)" stroke-width="1.2"/><path d="M13-26h6v6" fill="none" stroke="var(--w-ink)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="19" cy="-19" r="2" fill="var(--w-gold)"/><path d="M14-9H28V2H14Z" fill="var(--w-teal)"/><path d="M13-12H29V-7.5H13Z" fill="var(--w-teal)"/><path d="M21-12V2M21-12c-2-5-7-4-5-.5M21-12c2-5 7-4 5-.5" fill="none" stroke="var(--w-gold)" stroke-width="1.8"/></g></g>
 <g class="isla-persona" data-y="-31.8"><path d="M53.1 -34.2v-3.6" stroke="var(--w-bloom)" stroke-width="6" stroke-linecap="round"/><circle cx="53.1" cy="-42.2" r="3" fill="var(--w-skin)"/></g>
 <g class="isla-persona" data-y="-31.6"><path d="M17.5 -34v-3.6" stroke="var(--w-sky)" stroke-width="6" stroke-linecap="round"/><circle cx="17.5" cy="-42" r="3" fill="var(--w-wood)"/></g>
 <g class="isla-persona" data-y="-30.5"><path d="M67.2 -32.9v-3.6" stroke="var(--w-bloom)" stroke-width="6" stroke-linecap="round"/><circle cx="67.2" cy="-40.9" r="3" fill="var(--w-wood-dark)"/></g>
@@ -139,14 +140,14 @@
 <g class="isla-persona" data-y="-10.7"><path d="M51.5 -13.1v-3.6" stroke="var(--w-accent-light)" stroke-width="6" stroke-linecap="round"/><circle cx="51.5" cy="-21.1" r="3" fill="var(--w-coffee)"/></g>
 <g class="isla-persona" data-y="-9.2"><path d="M-61.9 -11.6v-3.6" stroke="var(--w-bloom)" stroke-width="6" stroke-linecap="round"/><circle cx="-61.9" cy="-19.6" r="3" fill="var(--w-coffee)"/></g>
 <g class="isla-planta" data-y="-5.9" style="--n:4"><g transform="translate(119.6 -5.9) scale(0.9)"><ellipse cy="1" rx="10" ry="3.4" fill="var(--w-shadow)" opacity=".16"/><path d="M0 0V-14M0-9l5-5" stroke="var(--w-wood-dark)" stroke-width="2.6" stroke-linecap="round"/><path d="M-13-17a7 6.5 0 0 1 5-9 8.5 8 0 0 1 16-1 6.5 6 0 0 1 4 10c-2 4-8 4-11 2-5 3-13 3-14-2Z" fill="var(--w-gold-dark)"/><path d="M-12-20a7 6 0 0 1 5-7 8.5 7.5 0 0 1 14.5 0 6.5 6 0 0 1 3 7c-6 4-16 4-22.5 0Z" fill="var(--w-gold)"/></g></g>
-<g class="isla-lugar" data-lugar="fountain" data-y="0" style="--n:1"><g transform="translate(0 0) scale(1)"><ellipse cy="1" rx="29" ry="12" fill="var(--w-shadow)" opacity=".16"/><path d="M-25-3V3A25 11 0 0 0 25 3V-3Z" fill="var(--w-cream-shade)"/><ellipse cy="-3" rx="25" ry="11" fill="var(--w-cream)"/><ellipse cy="-3" rx="21" ry="8.4" fill="var(--w-water)"/><path d="M-15-1c4 4 12 5 17 4M8-8c4 0 7 1 9 3" fill="none" stroke="var(--w-water-light)" stroke-width="1.5" stroke-linecap="round"/><path d="M-3.5-2-2.5-18H2.5L3.5-2Z" fill="var(--w-cream-shade)"/><g fill="none" stroke="var(--w-water-light)" stroke-width="1.9" stroke-linecap="round"><path d="M-12-20C-19-19-19-8-17-4M-7-17C-11-15-11-7-10-1"/><path d="M12-20C19-19 19-8 17-4M7-17C11-15 11-7 10-1"/></g><path d="M-13.5-22C-12-15-5-14 0-14S12-15 13.5-22Z" fill="var(--w-cream)"/><path d="M5-14.3C9-15.5 12.5-17 13.5-22H8C8-18 7-15.5 5-14.3Z" fill="var(--w-cream-shade)"/><ellipse cy="-22" rx="13.5" ry="4.6" fill="var(--w-cream-shade)"/><path d="M-9.5-22C-8-31 8-31 9.5-22A9.5 3.2 0 0 1-9.5-22Z" fill="var(--w-gold)"/><path d="M-6-23.5h4M1-22.5h4.5M-3-26.5H1M3-25.5h3" stroke="var(--w-gold-dark)" stroke-width="1.3" stroke-linecap="round"/><circle cx="0" cy="-32" r="3.6" fill="var(--w-gold)"/><circle cx="0" cy="-32" r="1.9" fill="none" stroke="var(--w-gold-dark)" stroke-width="1"/></g></g>
-<g class="isla-lugar" data-lugar="coffee" data-y="9.1" style="--n:4"><g transform="translate(98.6 9.1) scale(1)"><ellipse cy="1" rx="26" ry="9" fill="var(--w-shadow)" opacity=".16"/><ellipse cy="-1.5" rx="23" ry="8.4" fill="var(--w-accent-dark)"/><ellipse cy="-3.5" rx="23" ry="8.4" fill="var(--w-accent)"/><ellipse cy="-3.8" rx="19" ry="6.6" fill="var(--w-cream)"/><path d="M13-23c12-2 12 14-3 13" fill="none" stroke="var(--w-cream-shade)" stroke-width="4.6" stroke-linecap="round"/><path d="M-16.5-29C-16.5-12-11-4.5 0-4.5S16.5-12 16.5-29Z" fill="var(--w-cream)"/><path d="M4-4.8C12-7 16.5-14 16.5-29H10C10-17 9-9 4-4.8Z" fill="var(--w-cream-shade)"/><path d="M-2-11.5c-5-3.5-6-6-6-8a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 2-1 4.5-6 8Z" fill="var(--w-accent)"/><ellipse cy="-29" rx="16.5" ry="5.6" fill="var(--w-cream-shade)"/><ellipse cy="-28.6" rx="13.8" ry="4.3" fill="var(--w-coffee)"/><path d="M-7-28.5c2-2 7-2 8 0s5 1.5 6-.5" fill="none" stroke="var(--w-wood)" stroke-width="1.6" stroke-linecap="round"/><path d="M-4-36c-3-3.5 3-5.5 0-10M5-37c-3-3.5 3-5.5 0-10" fill="none" stroke="var(--w-foam)" stroke-width="2.2" stroke-linecap="round" opacity=".75"/></g></g>
+<g class="isla-lugar" data-lugar="fountain" data-caja="43.2 40.9 13.5 15.9" data-y="0" style="--n:1"><g transform="translate(0 0) scale(1)"><ellipse cy="1" rx="29" ry="12" fill="var(--w-shadow)" opacity=".16"/><path d="M-25-3V3A25 11 0 0 0 25 3V-3Z" fill="var(--w-cream-shade)"/><ellipse cy="-3" rx="25" ry="11" fill="var(--w-cream)"/><ellipse cy="-3" rx="21" ry="8.4" fill="var(--w-water)"/><path d="M-15-1c4 4 12 5 17 4M8-8c4 0 7 1 9 3" fill="none" stroke="var(--w-water-light)" stroke-width="1.5" stroke-linecap="round"/><path d="M-3.5-2-2.5-18H2.5L3.5-2Z" fill="var(--w-cream-shade)"/><g fill="none" stroke="var(--w-water-light)" stroke-width="1.9" stroke-linecap="round"><path d="M-12-20C-19-19-19-8-17-4M-7-17C-11-15-11-7-10-1"/><path d="M12-20C19-19 19-8 17-4M7-17C11-15 11-7 10-1"/></g><path d="M-13.5-22C-12-15-5-14 0-14S12-15 13.5-22Z" fill="var(--w-cream)"/><path d="M5-14.3C9-15.5 12.5-17 13.5-22H8C8-18 7-15.5 5-14.3Z" fill="var(--w-cream-shade)"/><ellipse cy="-22" rx="13.5" ry="4.6" fill="var(--w-cream-shade)"/><path d="M-9.5-22C-8-31 8-31 9.5-22A9.5 3.2 0 0 1-9.5-22Z" fill="var(--w-gold)"/><path d="M-6-23.5h4M1-22.5h4.5M-3-26.5H1M3-25.5h3" stroke="var(--w-gold-dark)" stroke-width="1.3" stroke-linecap="round"/><circle cx="0" cy="-32" r="3.6" fill="var(--w-gold)"/><circle cx="0" cy="-32" r="1.9" fill="none" stroke="var(--w-gold-dark)" stroke-width="1"/></g></g>
+<g class="isla-lugar" data-lugar="coffee" data-caja="65.5 44.2 13.5 15.3" data-y="9.1" style="--n:4"><g transform="translate(98.6 9.1) scale(1)"><ellipse cy="1" rx="26" ry="9" fill="var(--w-shadow)" opacity=".16"/><ellipse cy="-1.5" rx="23" ry="8.4" fill="var(--w-accent-dark)"/><ellipse cy="-3.5" rx="23" ry="8.4" fill="var(--w-accent)"/><ellipse cy="-3.8" rx="19" ry="6.6" fill="var(--w-cream)"/><path d="M13-23c12-2 12 14-3 13" fill="none" stroke="var(--w-cream-shade)" stroke-width="4.6" stroke-linecap="round"/><path d="M-16.5-29C-16.5-12-11-4.5 0-4.5S16.5-12 16.5-29Z" fill="var(--w-cream)"/><path d="M4-4.8C12-7 16.5-14 16.5-29H10C10-17 9-9 4-4.8Z" fill="var(--w-cream-shade)"/><path d="M-2-11.5c-5-3.5-6-6-6-8a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 2-1 4.5-6 8Z" fill="var(--w-accent)"/><ellipse cy="-29" rx="16.5" ry="5.6" fill="var(--w-cream-shade)"/><ellipse cy="-28.6" rx="13.8" ry="4.3" fill="var(--w-coffee)"/><path d="M-7-28.5c2-2 7-2 8 0s5 1.5 6-.5" fill="none" stroke="var(--w-wood)" stroke-width="1.6" stroke-linecap="round"/><path d="M-4-36c-3-3.5 3-5.5 0-10M5-37c-3-3.5 3-5.5 0-10" fill="none" stroke="var(--w-foam)" stroke-width="2.2" stroke-linecap="round" opacity=".75"/></g></g>
 <g class="isla-planta" data-y="17.1" style="--n:4"><g transform="translate(125.6 17.1) scale(0.8)"><path d="M-7 1C-8-4-4-7 0-6S8-4 7 1Z" fill="var(--w-metal-dark)"/><path d="M-6-1C-6-5-3-6 0-5.5S3-3 2-1Z" fill="var(--w-metal)"/></g></g>
 <g class="isla-planta" data-y="45" style="--n:2"><g transform="translate(98.3 45) scale(1)"><ellipse cy="1" rx="9" ry="3" fill="var(--w-shadow)" opacity=".16"/><path d="M0 0C-1-9 1-17 5-24" fill="none" stroke="var(--w-wood)" stroke-width="3.2" stroke-linecap="round"/><path d="M5-24C-2-33-11-29-13-20-8-25-2-26 5-24ZM5-24C10-34 20-31 22-22 17-26 11-27 5-24ZM5-24C2-17-4-14-9-13-7-19-3-23 5-24Z" fill="var(--w-leaf)"/><path d="M5-24C0-34 5-39 12-38 9-34 8-29 5-24ZM5-24C13-22 17-17 17-11 12-15 8-19 5-24ZM5-24C-3-31-9-34-15-31-9-31-3-28 5-24Z" fill="var(--w-leaf-light)"/><path d="M4-22h.01M7.5-22h.01" stroke="var(--w-gold-dark)" stroke-width="3.4" stroke-linecap="round"/></g></g>
-<g class="isla-lugar" data-lugar="food" data-y="50" style="--n:2"><g transform="translate(68.3 50) scale(1)"><ellipse cy="1" rx="27" ry="8" fill="var(--w-shadow)" opacity=".16"/><path d="M-19 0V-28M19 0V-28" stroke="var(--w-ink)" stroke-width="2"/><path d="M-18-27H18V-13H-18Z" fill="var(--w-cream-shade)"/><path d="M-12-14v-5h9v5Z" fill="var(--w-metal-dark)"/><path d="M-13-19h11" stroke="var(--w-ink)" stroke-width="1.6" stroke-linecap="round"/><path d="M2-14.5a5 3.6 0 0 1 10 0Z" fill="var(--w-gold)"/><rect x="-20" y="-12" width="40" height="12.5" rx="1.5" fill="var(--w-cream)"/><path d="M9-12H20V.5H9Z" fill="var(--w-cream-shade)"/><path d="M-20-4.5H20" stroke="var(--w-accent)" stroke-width="2.2"/><rect x="-22" y="-14.5" width="44" height="3.8" rx="1.6" fill="var(--w-wood)"/><path d="M-17 -39H-11.33L-16 -27a4 3.6 0 0 1 -8 0Z" fill="var(--w-accent)"/><path d="M-11.33 -39H-5.67L-8 -27a4 3.6 0 0 1 -8 0Z" fill="var(--w-cream)"/><path d="M-5.67 -39H0L0 -27a4 3.6 0 0 1 -8 0Z" fill="var(--w-accent)"/><path d="M0 -39H5.67L8 -27a4 3.6 0 0 1 -8 0Z" fill="var(--w-cream)"/><path d="M5.67 -39H11.33L16 -27a4 3.6 0 0 1 -8 0Z" fill="var(--w-accent)"/><path d="M11.33 -39H17L24 -27a4 3.6 0 0 1 -8 0Z" fill="var(--w-cream)"/><path d="M-11-39C-12-50 12-50 11-39Q0-35.5-11-39Z" fill="var(--w-gold-dark)"/><path d="M-8.5-39C-8-46.5 8-46.5 8.5-39Q0-36.5-8.5-39Z" fill="var(--w-gold)"/></g></g>
+<g class="isla-lugar" data-lugar="food" data-caja="58.6 55.1 13.5 16.5" data-y="50" style="--n:2"><g transform="translate(68.3 50) scale(1)"><ellipse cy="1" rx="27" ry="8" fill="var(--w-shadow)" opacity=".16"/><path d="M-19 0V-28M19 0V-28" stroke="var(--w-ink)" stroke-width="2"/><path d="M-18-27H18V-13H-18Z" fill="var(--w-cream-shade)"/><path d="M-12-14v-5h9v5Z" fill="var(--w-metal-dark)"/><path d="M-13-19h11" stroke="var(--w-ink)" stroke-width="1.6" stroke-linecap="round"/><path d="M2-14.5a5 3.6 0 0 1 10 0Z" fill="var(--w-gold)"/><rect x="-20" y="-12" width="40" height="12.5" rx="1.5" fill="var(--w-cream)"/><path d="M9-12H20V.5H9Z" fill="var(--w-cream-shade)"/><path d="M-20-4.5H20" stroke="var(--w-accent)" stroke-width="2.2"/><rect x="-22" y="-14.5" width="44" height="3.8" rx="1.6" fill="var(--w-wood)"/><path d="M-17 -39H-11.33L-16 -27a4 3.6 0 0 1 -8 0Z" fill="var(--w-accent)"/><path d="M-11.33 -39H-5.67L-8 -27a4 3.6 0 0 1 -8 0Z" fill="var(--w-cream)"/><path d="M-5.67 -39H0L0 -27a4 3.6 0 0 1 -8 0Z" fill="var(--w-accent)"/><path d="M0 -39H5.67L8 -27a4 3.6 0 0 1 -8 0Z" fill="var(--w-cream)"/><path d="M5.67 -39H11.33L16 -27a4 3.6 0 0 1 -8 0Z" fill="var(--w-accent)"/><path d="M11.33 -39H17L24 -27a4 3.6 0 0 1 -8 0Z" fill="var(--w-cream)"/><path d="M-11-39C-12-50 12-50 11-39Q0-35.5-11-39Z" fill="var(--w-gold-dark)"/><path d="M-8.5-39C-8-46.5 8-46.5 8.5-39Q0-36.5-8.5-39Z" fill="var(--w-gold)"/></g></g>
 <g class="isla-planta" data-y="61" style="--n:2"><g transform="translate(42.3 61) scale(0.9)"><ellipse cy="1" rx="8" ry="2.6" fill="var(--w-shadow)" opacity=".16"/><path d="M-8 0a5.5 5.5 0 0 1 1-9 6.5 6.5 0 0 1 12 0 5.5 5.5 0 0 1 3 9Z" fill="var(--w-leaf)"/><path d="M-6-5a5 4.5 0 0 1 3-5 6 5.5 0 0 1 8 1c-2 3-7 5-11 4Z" fill="var(--w-leaf-light)"/></g></g>
 <g class="isla-planta" data-y="74" style="--n:0"><g transform="translate(34 74) scale(0.95)"><ellipse cy="1" rx="9" ry="3" fill="var(--w-shadow)" opacity=".16"/><path d="M-1.5-15-6-20M1.5-15 6-20" stroke="var(--w-wood-dark)" stroke-width="2.4" stroke-linecap="round"/><path d="M-3.4 0C-7.5-6-4.5-10-1.8-17H1.8C4.5-10 7.5-6 3.4 0Z" fill="var(--w-wood-dark)"/><path d="M-14-20a6 6 0 0 1 5-9 7.5 7.5 0 0 1 13-3 7 7 0 0 1 9 7 5 5 0 0 1-3 8c-3 2-6 0-7-1-3 3-7 3-9 1-3 2-7 1-8-3Z" fill="var(--w-bloom)"/><path d="M-11-22a5 5 0 0 1 3-6.5 7 6.5 0 0 1 12-2.5 6 6 0 0 1 6 5.5c-5 6-15 7-21 3.5Z" fill="var(--w-bloom-light)"/></g></g>
-<g class="isla-lugar" data-lugar="gate" data-y="76" style="--n:0"><g transform="translate(0 76) scale(1)"><ellipse cy="1" rx="29" ry="8" fill="var(--w-shadow)" opacity=".16"/><path d="M-12.5 1V-24H12.5V1Z" fill="var(--w-path)"/><path d="M-12.5-20-7.5-16V6L-12.5 2ZM12.5-20 7.5-16V6L12.5 2Z" fill="var(--w-wood)"/><g transform="translate(-17.5)"><path d="M-5.5 0V-27H5.5V0Z" fill="var(--w-cream)"/><path d="M1.5 0V-27H5.5V0Z" fill="var(--w-cream-shade)"/><path d="M-6.5-4H6.5V1.5H-6.5Z" fill="var(--w-ink)"/><rect x="-2" y="-19" width="4" height="7" rx="2" fill="var(--w-window)"/><path d="M0-38V-48" stroke="var(--w-ink)" stroke-width="1.2"/><path d="M.5-48 9-45 .5-42Z" fill="var(--w-gold)"/><path d="M-8.5-26 0-40 8.5-26Z" fill="var(--w-accent)"/><path d="M0-40 8.5-26H2Z" fill="var(--w-accent-dark)"/></g><g transform="translate(17.5)"><path d="M-5.5 0V-27H5.5V0Z" fill="var(--w-cream)"/><path d="M1.5 0V-27H5.5V0Z" fill="var(--w-cream-shade)"/><path d="M-6.5-4H6.5V1.5H-6.5Z" fill="var(--w-ink)"/><rect x="-2" y="-19" width="4" height="7" rx="2" fill="var(--w-window)"/><path d="M0-38V-48" stroke="var(--w-ink)" stroke-width="1.2"/><path d="M.5-48 9-45 .5-42Z" fill="var(--w-teal)"/><path d="M-8.5-26 0-40 8.5-26Z" fill="var(--w-accent)"/><path d="M0-40 8.5-26H2Z" fill="var(--w-accent-dark)"/></g><rect x="-13.5" y="-31" width="27" height="10" rx="1.5" fill="var(--w-accent)"/><path d="M-8-27.5H8M-5-24.3H5" stroke="var(--w-on-accent)" stroke-width="1.5" stroke-linecap="round"/><rect x="-15.5" y="-34.5" width="31" height="4.5" rx="1.8" fill="var(--w-ink)"/></g></g>
+<g class="isla-lugar" data-lugar="gate" data-caja="43.2 61.9 13.5 17.4" data-y="76" style="--n:0"><g transform="translate(0 76) scale(1)"><ellipse cy="1" rx="29" ry="8" fill="var(--w-shadow)" opacity=".16"/><path d="M-12.5 1V-24H12.5V1Z" fill="var(--w-path)"/><path d="M-12.5-20-7.5-16V6L-12.5 2ZM12.5-20 7.5-16V6L12.5 2Z" fill="var(--w-wood)"/><g transform="translate(-17.5)"><path d="M-5.5 0V-27H5.5V0Z" fill="var(--w-cream)"/><path d="M1.5 0V-27H5.5V0Z" fill="var(--w-cream-shade)"/><path d="M-6.5-4H6.5V1.5H-6.5Z" fill="var(--w-ink)"/><rect x="-2" y="-19" width="4" height="7" rx="2" fill="var(--w-window)"/><path d="M0-38V-48" stroke="var(--w-ink)" stroke-width="1.2"/><path d="M.5-48 9-45 .5-42Z" fill="var(--w-gold)"/><path d="M-8.5-26 0-40 8.5-26Z" fill="var(--w-accent)"/><path d="M0-40 8.5-26H2Z" fill="var(--w-accent-dark)"/></g><g transform="translate(17.5)"><path d="M-5.5 0V-27H5.5V0Z" fill="var(--w-cream)"/><path d="M1.5 0V-27H5.5V0Z" fill="var(--w-cream-shade)"/><path d="M-6.5-4H6.5V1.5H-6.5Z" fill="var(--w-ink)"/><rect x="-2" y="-19" width="4" height="7" rx="2" fill="var(--w-window)"/><path d="M0-38V-48" stroke="var(--w-ink)" stroke-width="1.2"/><path d="M.5-48 9-45 .5-42Z" fill="var(--w-teal)"/><path d="M-8.5-26 0-40 8.5-26Z" fill="var(--w-accent)"/><path d="M0-40 8.5-26H2Z" fill="var(--w-accent-dark)"/></g><rect x="-13.5" y="-31" width="27" height="10" rx="1.5" fill="var(--w-accent)"/><path d="M-8-27.5H8M-5-24.3H5" stroke="var(--w-on-accent)" stroke-width="1.5" stroke-linecap="round"/><rect x="-15.5" y="-34.5" width="31" height="4.5" rx="1.8" fill="var(--w-ink)"/></g></g>
 <g class="isla-planta" data-y="82" style="--n:0"><g transform="translate(-31 82) scale(1)"><path d="M-7 1C-8-4-4-7 0-6S8-4 7 1Z" fill="var(--w-metal-dark)"/><path d="M-6-1C-6-5-3-6 0-5.5S3-3 2-1Z" fill="var(--w-metal)"/></g></g>
 <path d="M-208 0A208 137.3 0 0 0 208 0H187A187 123.4 0 0 1 -187 0Z" fill="var(--w-ring-side)" transform="translate(0 9)"/><path d="M-208 0A208 137.3 0 0 0 208 0H187A187 123.4 0 0 1 -187 0Z" fill="var(--w-ring)"/><path d="M203.2 11.7L197.2 11.4M200.9 23.4L195 22.7M197 34.8L191.3 33.8M191.7 46L186.1 44.7M184.9 56.9L179.4 55.2M176.7 67.3L171.5 65.3M167.1 77.2L162.2 75M156.3 86.5L151.7 84M144.2 95.2L140 92.4M131.1 103.1L127.3 100.1M117 110.3L113.6 107M102 116.6L99 113.2M86.2 122L83.7 118.4M69.8 126.5L67.7 122.8M52.8 130.1L51.2 126.2M35.4 132.6L34.4 128.7M17.8 134.1L17.3 130.2M-17.8 134.1L-17.3 130.2M-35.4 132.6L-34.4 128.7M-52.8 130.1L-51.2 126.2M-69.8 126.5L-67.7 122.8M-86.2 122L-83.7 118.4M-102 116.6L-99 113.2M-117 110.3L-113.6 107M-131.1 103.1L-127.3 100.1M-144.2 95.2L-140 92.4M-156.3 86.5L-151.7 84M-167.1 77.2L-162.2 75M-176.7 67.3L-171.5 65.3M-184.9 56.9L-179.4 55.2M-191.7 46L-186.1 44.7M-197 34.8L-191.3 33.8M-200.9 23.4L-195 22.7M-203.2 11.7L-197.2 11.4" stroke="var(--w-tick)" stroke-width="1.3" opacity=".75"/><path d="M205 0L191 0M0 135.3L0 126.1M-205 0L-191 0" stroke="var(--w-point)" stroke-width="4"/>
 <g fill="none"><path d="M-208 0A208 137.3 0 0 0 208 0M-187 0A187 123.4 0 0 0 187 0" stroke="var(--w-water-light)" stroke-width="1.5"/><path d="M-208 0A208 137.3 0 0 0 208 0" transform="translate(0 5.58)" stroke="var(--w-bulb)" stroke-width="1.8" stroke-dasharray="3 13" stroke-dashoffset="-5"/></g>
@@ -200,12 +201,12 @@
             <svg class="seguir" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
           </button>
         </div>
-        <p class="isla-nota"><span lang="es">Un evento en persona de muestra, con gente inventada.</span><span lang="en">A sample in-person event, with made-up people.</span></p>
+        <p class="isla-nota"><span lang="es">Un evento presencial, con gente inventada.</span><span lang="en">An in-person event, with made-up people.</span></p>
       </div>
       <div class="portada-texto">
         <div class="cta">
-          <a class="boton boton-primario con-sello" href="/armar?tipo=hackaton" data-armar><span lang="es">Armá tu <span data-tipo>hackatón</span></span><span lang="en">Build your <span data-tipo>hackathon</span></span> <span class="gratis"><span lang="es">Gratis</span><span lang="en">Free</span></span></a>
-          <a class="boton boton-secundario" href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><span lang="es">Entrá a uno de muestra</span><span lang="en">Try a sample event</span></a>
+          <a class="boton boton-primario con-sello" href="/armar" data-armar><span lang="es">Armá tu <span data-tipo>evento</span></span><span lang="en">Build your <span data-tipo>event</span></span> <span class="gratis"><span lang="es">Gratis</span><span lang="en">Free</span></span></a>
+          <a class="boton boton-secundario" href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><span lang="es">Entrá a la muestra</span><span lang="en">Try a sample event</span></a>
         </div>
         <p class="sello-stellar">
           <span lang="es">Hecho con</span><span lang="en">Built on</span>
@@ -220,9 +221,10 @@
   <section class="escena lectura" data-luz="noche" data-cielo="#16264a" aria-labelledby="lectura-titulo">
     <svg class="cielo estrellas" viewBox="-700 -450 1400 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#estrellas"/></svg>
     <div class="alba"></div>
+    <a class="marca firma" href="#" tabindex="-1" aria-hidden="true" data-dato><svg class="firma-aro" viewBox="0 0 64 64"><use href="#aro"/></svg>Rumbo</a>
     <div class="escena-texto">
-      <h2 id="lectura-titulo"><span lang="es">Un escaneo <em>y&nbsp;adentro.</em></span><span lang="en">One scan. <em>You&nbsp;are&nbsp;in.</em></span></h2>
-      <p><span lang="es">¿Sin señal? Anda igual.</span><span lang="en">No signal? It still works.</span></p>
+      <h2 id="lectura-titulo"><span lang="es">Un escaneo <em>y&nbsp;adentro.</em></span><span lang="en">One scan. <em>You’re&nbsp;in.</em></span></h2>
+      <p><span lang="es">Con tu celular, aunque no haya señal.</span><span lang="en">From your phone, even with no signal.</span></p>
     </div>
     <div class="lamina">
       <img class="lectura-isla" src="assets/viaje/isla-hackaton.svg" alt="" width="444" height="338" loading="lazy" decoding="async">
@@ -239,33 +241,40 @@
 <!-- /lia -->
       </div>
     </div>
-    <!-- Los botones redondos de la escena. Cuando haya un video nuevo, su botón va acá, al lado de este -->
-    <div class="mandos">
-      <button type="button" class="otra-vez" aria-label="Escanear otra vez" data-aria-en="Scan again" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.6M20 4v7h-7"/></svg></button>
-    </div>
+    <!-- Cuando haya un video nuevo, su botón va acá, al lado de este -->
+    <a class="mando probalo" href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><span lang="es">Probalo</span><span lang="en">Try it</span></a>
+    <button type="button" class="mando otra-vez" aria-label="Escanear otra vez" data-aria-en="Scan again" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.6M20 4v7h-7"/></svg></button>
   </section>
 
-  <!-- 3. Una sola vez: las dos operaciones existen, y Stellar las cerró en el mismo segundo -->
+  <!-- 3. Una sola vez: las dos operaciones existen (el almuerzo de una persona, en dos mesas), y Stellar las cerró en el mismo segundo -->
   <section class="escena una-vez" data-cielo="#b7e3e6" aria-labelledby="una-vez-titulo">
+    <a class="marca firma" href="#" tabindex="-1" aria-hidden="true" data-dato><svg class="firma-aro" viewBox="0 0 64 64"><use href="#aro"/></svg>Rumbo</a>
     <div class="escena-texto">
       <h2 id="una-vez-titulo"><span lang="es"><span>Una sola</span> <span>vez.</span></span><span lang="en"><span>Only</span> <span>once.</span></span></h2>
-      <p><span lang="es">Dos mesas, el mismo segundo: Stellar deja pasar una.</span><span lang="en">Two tables, the same second: Stellar lets one through.</span></p>
+      <p><span lang="es">Dos mesas, el mismo segundo: Stellar sirve un almuerzo.</span><span lang="en">Two tables, the same second: Stellar serves one lunch.</span></p>
     </div>
     <div class="lamina">
       <div class="disco">
         <svg class="disco-marcas" viewBox="-253 -253 506 506" aria-hidden="true"><circle r="245" stroke-width="5" stroke-dasharray="1.8 19.58" opacity=".7"/></svg>
         <div class="mitades">
           <div class="mitad mitad-si">
-            <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M19 33l9 9 17-19"/></svg>
-            <strong><span lang="es">Canjeado</span><span lang="en">Redeemed</span></strong>
+            <!-- Una salteña, como la del techo del puesto de comida de la isla -->
+            <svg viewBox="0 0 120 100" aria-hidden="true">
+              <g fill="none" stroke="#fbf6ec" stroke-width="4.5" stroke-linecap="round" opacity=".7"><path class="vapor" d="M46 25c-7-7 7-11 0-19M74 25c-7-7 7-11 0-19"/></g>
+              <ellipse cx="60" cy="80" rx="57" ry="17" fill="#b9ab8f"/><ellipse cx="60" cy="75.5" rx="57" ry="17" fill="#fbf6ec"/><ellipse cx="60" cy="76" rx="43" ry="11.5" fill="#e2d5bd"/>
+              <path d="M22 73C17 30 103 30 98 73Q60 87 22 73Z" fill="#c98f22"/><path d="M29 71C27 41 93 41 91 71Q60 81 29 71Z" fill="#f5c451"/>
+              <path d="M25 58l8 3M30 48.5l7 5M38 42l4 7M48 38.5l2.5 7.5M60 37.3V45M72 38.5l-2.5 7.5M82 42l-4 7M90 48.5l-7 5M95 58l-8 3" fill="none" stroke="#a8730f" stroke-width="3.4" stroke-linecap="round"/>
+              <path d="M44 57c4-4 9-5.5 15-5.5" fill="none" stroke="#fff3d2" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <strong><span lang="es">Servido</span><span lang="en">Served</span></strong>
             <time datetime="2026-12-27T05:53:30Z" data-dato>05:53:30 UTC</time>
-            <a href="https://stellar.expert/explorer/testnet/tx/cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14" rel="noopener" aria-label="Verla pasar, en el registro público de Stellar, en inglés" data-aria-en="See it pass, on Stellar's public record"><span lang="es">Verla</span><span lang="en">See it</span></a>
+            <a href="https://stellar.expert/explorer/testnet/tx/cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14" rel="noopener" aria-label="Comprobalo: esta operación pasó, en el registro público de Stellar, en inglés" data-aria-en="Check it: this one went through, on Stellar's public record"><span lang="es">Comprobalo</span><span lang="en">Check it</span></a>
           </div>
           <div class="mitad mitad-no">
-            <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M32 16v17l11 6"/></svg>
-            <strong><span lang="es">Ya canjeado</span><span lang="en">Already redeemed</span></strong>
+            <svg viewBox="0 0 120 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.6" stroke-dasharray="8.5 7" stroke-linecap="round"><ellipse cx="60" cy="76" rx="56" ry="17"/><path d="M22 71C17 28 103 28 98 71"/></g></svg>
+            <strong><span lang="es">Ya servido</span><span lang="en">Taken</span></strong>
             <time datetime="2026-12-27T05:53:30Z" data-dato>05:53:30 UTC</time>
-            <a href="https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2" rel="noopener" aria-label="Verla rechazada, en el registro público de Stellar, en inglés" data-aria-en="See it refused, on Stellar's public record"><span lang="es">Verla</span><span lang="en">See it</span></a>
+            <a href="https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2" rel="noopener" aria-label="Comprobalo: esta operación fue rechazada, en el registro público de Stellar, en inglés" data-aria-en="Check it: this one was refused, on Stellar's public record"><span lang="es">Comprobalo</span><span lang="en">Check it</span></a>
           </div>
         </div>
       </div>
@@ -273,42 +282,46 @@
     </div>
   </section>
 
-  <!-- 4. Quien auspicia paga por quien fue: los números son los de un taller de verdad, y se comprueban en los tres enlaces -->
+  <!-- 4. Quien auspicia paga por quien fue: los números son los de un taller de verdad, y se comprueban en la hoja #taller -->
   <section class="escena auspicio" data-cielo="#ffbb70" aria-labelledby="auspicio-titulo">
+    <a class="marca firma" href="#" tabindex="-1" aria-hidden="true" data-dato><svg class="firma-aro" viewBox="0 0 64 64"><use href="#aro"/></svg>Rumbo</a>
     <div class="escena-texto">
       <h2 id="auspicio-titulo"><span lang="es">Quien auspicia paga por quien fue.</span><span lang="en">Sponsors pay for who came.</span></h2>
     </div>
     <div class="lamina">
       <p class="auspicio-numero"><b aria-hidden="true">35</b><span class="oculto-visual">35</span></p>
-      <div class="gente" role="img" aria-label="Treinta y cinco personas, cada una parada en su moneda, y catorce lugares vacíos" data-aria-en="Thirty-five people, each standing on a coin, and fourteen empty places">
-        <img style="--fila:5" src="assets/viaje/gente-6.svg" alt="" width="350" height="309" loading="lazy" decoding="async">
-        <img style="--fila:4" src="assets/viaje/gente-5.svg" alt="" width="350" height="309" loading="lazy" decoding="async">
-        <img style="--fila:3" src="assets/viaje/gente-4.svg" alt="" width="350" height="309" loading="lazy" decoding="async">
-        <img style="--fila:2" src="assets/viaje/gente-3.svg" alt="" width="350" height="309" loading="lazy" decoding="async">
-        <img style="--fila:1" src="assets/viaje/gente-2.svg" alt="" width="350" height="309" loading="lazy" decoding="async">
-        <img style="--fila:0" src="assets/viaje/gente-1.svg" alt="" width="350" height="309" loading="lazy" decoding="async">
+      <!-- Una fila por dibujo, de atrás para adelante. En una pantalla ancha son tres filas largas -->
+      <div class="gente" role="img" aria-label="Las treinta y cinco personas que fueron, cada una parada en su moneda" data-aria-en="The thirty-five people who came, each standing on a coin">
+        <img class="gente-de-celular" style="--fila:4" src="assets/viaje/gente-5.svg" alt="" width="350" height="304" loading="lazy" decoding="async">
+        <img class="gente-de-celular" style="--fila:3" src="assets/viaje/gente-4.svg" alt="" width="350" height="304" loading="lazy" decoding="async">
+        <picture style="--fila:2"><source media="(min-width: 900px) and (orientation: landscape)" srcset="assets/viaje/gente-ancha-3.svg" width="1000" height="363"><img src="assets/viaje/gente-3.svg" alt="" width="350" height="304" loading="lazy" decoding="async"></picture>
+        <picture style="--fila:1"><source media="(min-width: 900px) and (orientation: landscape)" srcset="assets/viaje/gente-ancha-2.svg" width="1000" height="363"><img src="assets/viaje/gente-2.svg" alt="" width="350" height="304" loading="lazy" decoding="async"></picture>
+        <picture style="--fila:0"><source media="(min-width: 900px) and (orientation: landscape)" srcset="assets/viaje/gente-ancha-1.svg" width="1000" height="363"><img src="assets/viaje/gente-1.svg" alt="" width="350" height="304" loading="lazy" decoding="async"></picture>
       </div>
     </div>
     <div class="auspicio-plata">
       <dl>
-        <div><dt><span lang="es">Pagó</span><span lang="en">Paid</span></dt><dd>35</dd></div>
-        <div><dt><span lang="es">Volvió</span><span lang="en">Went back</span></dt><dd>14</dd></div>
+        <div>
+          <dt><span lang="es">Pagó el auspicio</span><span lang="en">Sponsor paid</span></dt><dd>35 <small>USDC</small></dd>
+          <svg class="monedas" viewBox="0 0 360 34" aria-hidden="true"><path d="M2 8a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0M2 26a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0"/></svg>
+        </div>
+        <div>
+          <dt><span lang="es">Le volvió</span><span lang="en">Went back</span></dt><dd>14 <small>USDC</small></dd>
+          <svg class="monedas" viewBox="0 0 140 34" aria-hidden="true"><path d="M2 8a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0M2 26a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0m20 0a8 6 0 1 0 16 0a8 6 0 1 0-16 0"/></svg>
+        </div>
       </dl>
-      <p><span lang="es">Un taller de verdad: se anotaron 49 y fueron 35. Repetido con nombres inventados y plata de prueba.</span><span lang="en">A real workshop: 49 signed up, 35 came. Replayed with made-up names and test money.</span></p>
-      <p class="auspicio-enlaces">
-        <a href="/e/workshop-replay?lang=es" data-href-en="/e/workshop-replay?lang=en"><span lang="es">El evento</span><span lang="en">The event</span></a>
-        <a href="/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/1?lang=es" data-href-en="/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/1?lang=en"><span lang="es">El pago</span><span lang="en">The payment</span></a>
-        <a href="/informe/pYadz0kjGebYgRSBYLTSpw?lang=es" data-href-en="/informe/pYadz0kjGebYgRSBYLTSpw?lang=en"><span lang="es">El informe</span><span lang="en">The report</span></a>
-      </p>
+      <p><span lang="es">Un taller de verdad, de antes de Rumbo, repetido con auspicio y plata de prueba.</span><span lang="en">A real workshop from before Rumbo, replayed with a test sponsor and test money.</span></p>
+      <button type="button" class="enlace" popovertarget="taller"><span lang="es">Comprobalo vos</span><span lang="en">Check it yourself</span></button>
     </div>
   </section>
 
-  <!-- 5. El voto secreto: cada voto es un farol, y arriba son todos iguales -->
+  <!-- 5. El voto secreto: se toca una bandera, y ese voto es un farol más. Arriba son todos iguales (viaje.js) -->
   <section class="escena voto" data-luz="noche" data-cielo="#16264a" aria-labelledby="voto-titulo">
     <svg class="cielo estrellas" viewBox="-700 -450 1400 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#estrellas"/></svg>
+    <a class="marca firma" href="#" tabindex="-1" aria-hidden="true" data-dato><svg class="firma-aro" viewBox="0 0 64 64"><use href="#aro"/></svg>Rumbo</a>
     <div class="escena-texto">
       <h2 id="voto-titulo"><span lang="es">Nadie sabe qué&nbsp;votaste.</span><span lang="en">Nobody knows your&nbsp;vote.</span></h2>
-      <p role="status"><span lang="es">Si fuiste, votás. Una sola vez.</span><span lang="en">If you came, you vote. Once.</span></p>
+      <p role="status"><span lang="es">Si&nbsp;fuiste,&nbsp;votás. Elegí&nbsp;un&nbsp;proyecto.</span><span lang="en">If&nbsp;you&nbsp;came,&nbsp;you&nbsp;vote. Pick&nbsp;a&nbsp;project.</span></p>
     </div>
     <div class="faroles">
       <!-- faroles -->
@@ -319,47 +332,49 @@
 <!-- /faroles -->
     </div>
     <div class="lamina">
-      <img class="voto-isla" src="assets/viaje/isla-noche.svg" alt="" width="444" height="338" loading="lazy" decoding="async">
-      <!-- Se toca una bandera, y ese voto se vuelve un farol más (viaje.js) -->
+      <img class="voto-isla" src="assets/viaje/isla-hackaton-noche.svg" alt="" width="444" height="338" loading="lazy" decoding="async">
       <div class="banderas" role="group" aria-label="Votar un proyecto de muestra" data-aria-en="Vote for a sample project">
-        <button type="button" data-dato>Quinua Labs</button>
-        <button type="button" data-dato><span lang="es">Código Selva</span><span lang="en">Jungle Code</span></button>
-        <button type="button" data-dato><span lang="es">Los Cóndores</span><span lang="en">The Condors</span></button>
+        <button type="button" data-dato><span class="tela">Quinua Labs</span></button>
+        <button type="button" data-dato><span class="tela"><span lang="es">Código Selva</span><span lang="en">Jungle Code</span></span></button>
+        <button type="button" data-dato><span class="tela"><span lang="es">Los Cóndores</span><span lang="en">The Condors</span></span></button>
       </div>
+      <a class="mando ver-votacion" href="/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es" data-href-en="/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=en" hidden><span lang="es">Ver una en Stellar</span><span lang="en">See one on Stellar</span></a>
     </div>
   </section>
 
-  <!-- 6. Tu evento también es un mundo: cada isla lleva a armar una así -->
+  <!-- 6. Tu evento también es un mundo: cada cielo lleva a armar uno así -->
   <section class="escena mundos" data-cielo="#6b3b7c" aria-labelledby="mundos-titulo">
+    <a class="marca firma" href="#" tabindex="-1" aria-hidden="true" data-dato><svg class="firma-aro" viewBox="0 0 64 64"><use href="#aro"/></svg>Rumbo</a>
     <div class="escena-texto">
       <h2 id="mundos-titulo"><span lang="es">Tu evento también es un&nbsp;mundo.</span><span lang="en">Your event is a&nbsp;world&nbsp;too.</span></h2>
-      <p><span lang="es">Tocá uno y hacelo tuyo.</span><span lang="en">Tap one and make it yours.</span></p>
+      <p><span lang="es">Tocá uno, ponele nombre y pasá el enlace.</span><span lang="en">Tap one, name it, share the link.</span></p>
     </div>
-    <ul class="archipielago">
-      <li><a href="/armar?tipo=hackaton"><img src="assets/viaje/isla-hackaton.svg" alt="" width="444" height="338" loading="lazy" decoding="async"><strong><span lang="es">Hackatón</span><span lang="en">Hackathon</span></strong></a></li>
+    <ul class="cielos">
+      <li><a href="/armar?tipo=hackaton"><img src="assets/viaje/isla-hackaton-noche.svg" alt="" width="444" height="338" loading="lazy" decoding="async"><strong><span lang="es">Hackatón</span><span lang="en">Hackathon</span></strong></a></li>
       <li><a href="/armar?tipo=meetup"><img src="assets/viaje/isla-meetup.svg" alt="" width="444" height="338" loading="lazy" decoding="async"><strong>Meetup</strong></a></li>
       <li><a href="/armar?tipo=taller"><img src="assets/viaje/isla-taller.svg" alt="" width="444" height="338" loading="lazy" decoding="async"><strong><span lang="es">Taller</span><span lang="en">Workshop</span></strong></a></li>
-      <li><a href="/armar?tipo=festival"><img src="assets/viaje/isla-festival.svg" alt="" width="444" height="338" loading="lazy" decoding="async"><strong>Festival</strong></a></li>
+      <li><a href="/armar?tipo=devfest"><img src="assets/viaje/isla-devfest.svg" alt="" width="444" height="338" loading="lazy" decoding="async"><strong>DevFest</strong></a></li>
     </ul>
   </section>
 
-  <!-- 7. El final: la isla es la que quedó elegida arriba (isla.js) -->
+  <!-- 7. El final: el viaje empezó con una isla que se llena, y termina con la tuya, sin armar. Es la del tipo elegido arriba (isla.js) -->
   <section class="escena final" data-cielo="#ffd08f" aria-labelledby="final-titulo">
+    <a class="marca firma" href="#" tabindex="-1" aria-hidden="true" data-dato><svg class="firma-aro" viewBox="0 0 64 64"><use href="#aro"/></svg>Rumbo</a>
     <div class="escena-texto">
       <h2 id="final-titulo"><span lang="es">Armá el tuyo.</span><span lang="en">Build yours.</span></h2>
-      <p><span lang="es">Gratis, y sin cuenta hasta que publiques.</span><span lang="en">Free, with no account until you publish.</span></p>
+      <p><span lang="es">Rumbo&nbsp;es&nbsp;gratis. Sin&nbsp;cuenta hasta&nbsp;que&nbsp;publiques.</span><span lang="en">Rumbo&nbsp;is&nbsp;free. No&nbsp;account until&nbsp;you&nbsp;publish.</span></p>
       <div class="cta">
-        <a class="boton boton-primario" href="/armar?tipo=hackaton" data-armar><span lang="es">Armá tu <span data-tipo>hackatón</span></span><span lang="en">Build your <span data-tipo>hackathon</span></span></a>
-        <a class="boton boton-secundario" href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><span lang="es">Entrá a uno de muestra</span><span lang="en">Try a sample event</span></a>
+        <a class="boton boton-primario" href="/armar" data-armar><span lang="es">Armá tu <span data-tipo>evento</span></span><span lang="en">Build your <span data-tipo>event</span></span></a>
+        <a class="boton boton-secundario" href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><span lang="es">Entrá a la muestra</span><span lang="en">Try a sample event</span></a>
       </div>
     </div>
 
-    <div class="final-isla"><img src="assets/viaje/isla-hackaton.svg" alt="" width="444" height="338" loading="lazy" decoding="async"></div>
+    <a class="final-isla" href="/armar" data-armar tabindex="-1" aria-hidden="true"><img src="assets/viaje/isla-hackaton-por-armar.svg" alt="" width="444" height="338" loading="lazy" decoding="async"></a>
     <!-- En una computadora: la muestra se vive mejor en el celular -->
     <figure class="final-qr">
       <img lang="es" src="assets/viaje/qr-es.svg" alt="Un QR que abre el evento de muestra en tu celular" width="33" height="33" loading="lazy" decoding="async">
       <img lang="en" src="assets/viaje/qr-en.svg" alt="A QR code that opens the sample event on your phone" width="33" height="33" loading="lazy" decoding="async">
-      <figcaption><span lang="es">O escanealo</span><span lang="en">Or scan it</span></figcaption>
+      <figcaption><span lang="es">O en tu celular</span><span lang="en">Or on your phone</span></figcaption>
     </figure>
 
     <div class="creditos">
@@ -369,561 +384,514 @@
         <li><a href="https://github.com/muimui69" rel="noopener" data-dato>Moisés Reyes</a> <span>Backend</span></li>
       </ul>
 
-      <!-- Lo que se lee con tiempo está guardado en estas fichas: cada una abre su hoja, también sin JavaScript -->
+      <!-- Lo que se lee con tiempo está guardado: cada nombre abre su hoja, también sin JavaScript -->
       <div class="fichas" role="group" aria-label="Para leer con tiempo" data-aria-en="When you have a minute">
         <button type="button" popovertarget="stellar"><span lang="es">Por qué Stellar</span><span lang="en">Why Stellar</span></button>
         <button type="button" popovertarget="hecho"><span lang="es">Cómo está hecho</span><span lang="en">How it is built</span></button>
-        <button type="button" popovertarget="negocio"><span lang="es">Quién paga</span><span lang="en">Who pays</span></button>
-        <button type="button" popovertarget="eventos"><span lang="es">Para quién es</span><span lang="en">Who it is for</span></button>
         <button type="button" popovertarget="viene"><span lang="es">Qué anda y qué falta</span><span lang="en">What works, what is missing</span></button>
+        <button type="button" popovertarget="eventos"><span lang="es">Para quién es</span><span lang="en">Who it is for</span></button>
+        <button type="button" popovertarget="negocio"><span lang="es">Quién paga</span><span lang="en">Who pays</span></button>
         <button type="button" popovertarget="principios"><span lang="es">Lo que nunca hace</span><span lang="en">What it never does</span></button>
         <button type="button" popovertarget="contanos"><span lang="es">Contanos del tuyo</span><span lang="en">Tell us about yours</span></button>
       </div>
+
+      <section class="hoja" id="taller" popover aria-labelledby="taller-titulo">
+        <button type="button" class="cerrar" popovertarget="taller" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+        <h2 id="taller-titulo"><span lang="es">Comprobalo vos</span><span lang="en">Check it yourself</span></h2>
+        <p class="primero" lang="es">Se anotaron 49 y fueron 35. El auspicio pagó 35, y le volvieron 14.</p>
+        <p class="primero" lang="en">49 signed up, 35 came. The sponsor paid 35, and 14 went back.</p>
+        <ul class="pruebas">
+          <li><a href="/e/workshop-replay?lang=es" data-href-en="/e/workshop-replay?lang=en"><span lang="es">El evento</span><span lang="en">The event</span></a> <span lang="es">La página donde se inscribieron.</span><span lang="en">The page where they signed up.</span></li>
+          <li><a href="/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/1?lang=es" data-href-en="/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/1?lang=en"><span lang="es">El pago</span><span lang="en">The payment</span></a> <span lang="es">Persona por persona, leído de la red.</span><span lang="en">Person by person, read from the network.</span></li>
+          <li><a href="/informe/pYadz0kjGebYgRSBYLTSpw?lang=es" data-href-en="/informe/pYadz0kjGebYgRSBYLTSpw?lang=en"><span lang="es">El informe</span><span lang="en">The report</span></a> <span lang="es">Lo que recibe quien auspicia, sin ningún nombre.</span><span lang="en">What the sponsor gets, with no names.</span></li>
+        </ul>
+        <p lang="es">El taller fue el 22 de agosto de 2026, antes de que existiera Rumbo, y lo organizó una persona del equipo. Un guion lo repitió minuto a minuto en la red de prueba. Las cantidades y los minutos son los de ese día. La gente, los celulares, la plata y el auspicio, no: a ese taller nadie lo auspició por persona.</p>
+        <p lang="en">The workshop was on 22 August 2026, before Rumbo existed, and one of us organized it. A script repeated it minute by minute on the test network. The counts and the minutes are the ones of that day. The people, the phones, the money and the sponsor are not: nobody sponsored that workshop per person.</p>
+        <p lang="es"><a href="https://github.com/nema1502/rumbo/blob/main/docs/replay.md" rel="noopener">Qué se repitió y qué es inventado</a>, en inglés.</p>
+        <p lang="en"><a href="https://github.com/nema1502/rumbo/blob/main/docs/replay.md" rel="noopener">What is repeated and what is invented</a>.</p>
+      </section>
       <section class="hoja" id="stellar" popover aria-labelledby="stellar-titulo">
         <button type="button" class="cerrar" popovertarget="stellar" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
         <h2 id="stellar-titulo"><span lang="es">Por qué Stellar</span><span lang="en">Why Stellar</span></h2>
-        <p lang="es">Cada entrada, canje y venta queda en Stellar una sola vez, y cualquiera lo comprueba. Hoy, en la red de prueba.</p>
-        <p lang="en">Every ticket, redemption and sale goes on Stellar once, for anyone to check. On the test network today.</p>
+        <p class="primero" lang="es">Cada entrada, canje y venta queda anotada una sola vez, y cualquiera lo comprueba.</p>
+        <p class="primero" lang="en">Every ticket, redemption and sale is written down once, and anyone can check it.</p>
         <ul>
           <li lang="es">Quien auspicia ve una cuenta que nadie puede cambiar después.</li>
           <li lang="en">Sponsors see a count nobody can change afterwards.</li>
-          <li lang="es">Quien asiste no necesita billetera: alcanza con su correo.</li>
-          <li lang="en">Attendees need no wallet: an email is enough.</li>
+          <li lang="es">Quien asiste no necesita billetera: alcanza con su correo, y las comisiones de red las paga Rumbo.</li>
+          <li lang="en">Attendees need no wallet: an email is enough, and Rumbo pays the network fees.</li>
           <li lang="es">Quien organiza cobra en USDC, ya repartido.</li>
           <li lang="en">Organizers get paid in USDC, already split.</li>
         </ul>
-        <p lang="es">Para contar almuerzos alcanza una planilla. Esto es lo que suma Stellar.</p>
-        <p lang="en">For counting lunches a spreadsheet would do. This is what Stellar adds.</p>
-        <ul>
-          <li lang="es"><strong>Contratos propios de cada evento,</strong> uno por tipo de entrada, con el precio, el cupo y la comisión fijos desde el principio.</li>
-          <li lang="en"><strong>Each event has its own contracts,</strong> one per ticket type, with the price, the capacity and the fee fixed from the start.</li>
-          <li lang="es"><strong>Entradas en USDC, repartidas en la misma operación:</strong> lo de quien organiza y la comisión. El contrato nunca se queda con la plata.</li>
-          <li lang="en"><strong>Tickets in USDC, split in the same operation:</strong> the organizer's share and the fee. The contract never keeps the money.</li>
-          <li lang="es"><strong>Entrar y canjear, una sola vez:</strong> el segundo intento lo rechaza el contrato, aunque dos personas escaneen a la vez.</li>
-          <li lang="en"><strong>Check in and redeem, only once:</strong> the contract rejects the second try, even if two people scan at the same time.</li>
-        </ul>
-        <dl>
-          <div>
-            <dt lang="es">Cualquiera lo puede comprobar</dt>
-            <dt lang="en">Anyone can check it</dt>
-            <dd lang="es">Las entradas y los canjes se leen en la red, con cuentas y sin nombres. No hace falta pedirle nada a Rumbo.</dd>
-            <dd lang="en">Check-ins and redemptions can be read on the network, with accounts and no names. There is no need to ask Rumbo for anything.</dd>
-          </div>
-          <div>
-            <dt lang="es">Un voto secreto</dt>
-            <dt lang="en">A secret vote</dt>
-            <dd lang="es">Cada voto viaja con una prueba de conocimiento cero. El contrato comprueba que es de alguien que entró y que todavía no votó, sin saber de quién.</dd>
-            <dd lang="en">Each vote travels with a zero-knowledge proof. The contract checks that it comes from someone who checked in and has not voted yet, without knowing who.</dd>
-          </div>
-          <div>
-            <dt lang="es">Una cuenta que queda</dt>
-            <dt lang="en">An account that lasts</dt>
-            <dd lang="es">Donde está prendido el ingreso con Google o con el correo, se crea sola al entrar y sirve para el próximo evento. Las comisiones de red las paga Rumbo.</dd>
-            <dd lang="en">Where sign-in with Google or email is turned on, it is created when you sign in, and it works for the next event. Rumbo pays the network fees.</dd>
-          </div>
-        </dl>
-        <h3 lang="es">Quien auspicia paga por cada persona que fue.</h3>
-        <h3 lang="en">The sponsor pays for each person who came.</h3>
-        <p lang="es">Su aporte espera en un contrato. Por cada persona que entra, confirmada por su celular y el de la puerta, cobra una parte quien organiza. Lo que sobra vuelve a quien auspicia. Si acuerdan un anticipo, ese no vuelve.</p>
-        <p lang="en">Their money waits in a contract. For each person who checks in, confirmed by their phone and the one at the door, the organizer gets a share. What is left goes back to the sponsor. If you agree on an advance, that part does not come back.</p>
-        <p lang="es">Acá, quien auspicia es una cuenta de prueba que guarda nuestro servidor. <a href="/pozo/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B/1">Abrí un auspicio de muestra</a>, o leé <a href="https://github.com/nema1502/rumbo/blob/main/docs/presence.md" rel="noopener">qué prueba y qué no</a>, en inglés.</p>
-        <p lang="en">Here, the sponsor is a test account that our server keeps. <a href="/pozo/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B/1">Open a sample sponsorship</a>, or read <a href="https://github.com/nema1502/rumbo/blob/main/docs/presence.md" rel="noopener">what it proves and what it does not</a>.</p>
-        <p lang="es">Hoy corre en la red de prueba, con USDC de prueba. El premio de la ruta de stands es la excepción: ese canje lo guarda la base, no la cadena.</p>
-        <p lang="en">Today it runs on the test network, with test USDC. The booth-route prize is the exception: that redemption lives in the database, not on the ledger.</p>
+        <p lang="es"><a href="/pozo/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B/1">Abrí un auspicio de muestra</a>. Hoy, todo en la red de prueba.</p>
+        <p lang="en"><a href="/pozo/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B/1">Open a sample sponsorship</a>. All of it on the test network today.</p>
+        <details>
+          <summary><span lang="es">¿No alcanza con una planilla?</span><span lang="en">Would a spreadsheet not do?</span></summary>
+          <p lang="es">Para contar almuerzos, sí. Esto es lo que suma Stellar.</p>
+          <p lang="en">For counting lunches, yes. This is what Stellar adds.</p>
+          <ul>
+            <li lang="es"><strong>Contratos propios de cada evento,</strong> con el precio, el cupo y la comisión fijos desde el principio.</li>
+            <li lang="en"><strong>Each event has its own contracts,</strong> with the price, the capacity and the fee fixed from the start.</li>
+            <li lang="es"><strong>Entrar y canjear, una sola vez:</strong> el segundo intento lo rechaza el contrato, aunque dos personas escaneen a la vez.</li>
+            <li lang="en"><strong>Check in and redeem, only once:</strong> the contract rejects the second try, even if two people scan at the same time.</li>
+            <li lang="es"><strong>Se comprueba sin pedirnos nada:</strong> las entradas y los canjes se leen en la red, con cuentas y sin nombres.</li>
+            <li lang="en"><strong>It can be checked without asking us:</strong> check-ins and redemptions can be read on the network, with accounts and no names.</li>
+            <li lang="es"><strong>Una cuenta que queda:</strong> donde está prendido el ingreso con Google o con el correo, se crea sola al entrar y sirve para el próximo evento.</li>
+            <li lang="en"><strong>An account that lasts:</strong> where sign-in with Google or email is turned on, it is created when you sign in, and it works for the next event.</li>
+          </ul>
+        </details>
+        <details>
+          <summary><span lang="es">Cómo paga quien auspicia</span><span lang="en">How a sponsor pays</span></summary>
+          <p lang="es">Su aporte espera en un contrato. Por cada persona que entra, confirmada por su celular y el de la puerta, cobra una parte quien organiza. Lo que sobra vuelve a quien auspicia. Si acuerdan un anticipo, ese no vuelve.</p>
+          <p lang="en">Their money waits in a contract. For each person who checks in, confirmed by their phone and the one at the door, the organizer gets a share. What is left goes back to the sponsor. If you agree on an advance, that part does not come back.</p>
+          <p lang="es">Hoy, quien auspicia es una cuenta de prueba que guarda nuestro servidor. <a href="https://github.com/nema1502/rumbo/blob/main/docs/presence.md" rel="noopener">Qué prueba y qué no</a>, en inglés.</p>
+          <p lang="en">Today the sponsor is a test account that our server keeps. <a href="https://github.com/nema1502/rumbo/blob/main/docs/presence.md" rel="noopener">What it proves and what it does not</a>.</p>
+        </details>
+        <details>
+          <summary><span lang="es">Lo que no va a la red</span><span lang="en">What does not go on the network</span></summary>
+          <p lang="es">Los nombres y los correos, nunca. Y el premio de la ruta de stands, por ahora: ese canje lo guarda la base.</p>
+          <p lang="en">Names and emails, never. And the booth-route prize, for now: that redemption lives in the database.</p>
+        </details>
       </section>
       <section class="hoja" id="hecho" popover aria-labelledby="hecho-titulo">
         <button type="button" class="cerrar" popovertarget="hecho" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
         <h2 id="hecho-titulo"><span lang="es">Cómo está hecho</span><span lang="en">How it is built</span></h2>
-        <p lang="es">Contratos en Soroban y una app en Next.js con Supabase. <a href="https://github.com/nema1502/rumbo/blob/main/docs/stack.md" rel="noopener">El stack, pieza por pieza</a>.</p>
-        <p lang="en">Soroban contracts and a Next.js app on Supabase. <a href="https://github.com/nema1502/rumbo/blob/main/docs/stack.md" rel="noopener">The stack, piece by piece</a> (in Spanish).</p>
+        <p class="primero" lang="es">Cuatro contratos en Soroban y una app en Next.js.</p>
+        <p class="primero" lang="en">Four Soroban contracts and a Next.js app.</p>
+        <ul>
+          <li lang="es">Nuevo en Full Orbit: el voto secreto, y el auspicio que paga por persona.</li>
+          <li lang="en">New in Full Orbit: the secret vote, and the sponsor who pays per person.</li>
+          <li lang="es">El escáner sigue decidiendo sin señal, y sincroniza después.</li>
+          <li lang="en">The scanner keeps deciding with no signal, and syncs later.</li>
+          <li lang="es">Una vez por día, GitHub corre cada comando del README en máquinas limpias con Linux, macOS y Windows.</li>
+          <li lang="en">Once a day, GitHub runs every command of the README on clean Linux, macOS and Windows machines.</li>
+        </ul>
+        <p lang="es">Para leer: <a href="https://github.com/nema1502/rumbo/blob/main/docs/paper/rumbo.es.pdf" rel="noopener">el documento, en ocho páginas</a>. En inglés, <a href="https://github.com/nema1502/rumbo/blob/main/docs/architecture.md" rel="noopener">la arquitectura</a> y <a href="https://github.com/nema1502/rumbo/blob/main/docs/threat-model.md" rel="noopener">lo que puede salir mal</a>.</p>
+        <p lang="en">To read: <a href="https://github.com/nema1502/rumbo/blob/main/docs/paper/rumbo.pdf" rel="noopener">the paper, in eight pages</a>, <a href="https://github.com/nema1502/rumbo/blob/main/docs/architecture.md" rel="noopener">the architecture</a> and <a href="https://github.com/nema1502/rumbo/blob/main/docs/threat-model.md" rel="noopener">what can go wrong</a>.</p>
         <figure class="arquitectura">
-          <svg class="arquitectura-svg" viewBox="0 0 1120 350" aria-hidden="true">
-            <defs>
-              <marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
-            </defs>
+          <svg class="arquitectura-svg" viewBox="0 0 1120 392" aria-hidden="true">
+            <defs><marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
             <g class="arq-nodo">
-              <rect x="10" y="100" width="240" height="130" rx="18"/>
-              <text x="130" y="152" text-anchor="middle" class="arq-titulo" lang="es">La persona</text>
-              <text x="130" y="152" text-anchor="middle" class="arq-titulo" lang="en">The person</text>
-              <text x="130" y="180" text-anchor="middle" class="arq-sub" lang="es">se inscribe y paga desde el celular</text>
-              <text x="130" y="180" text-anchor="middle" class="arq-sub" lang="en">registers and pays from the phone</text>
+              <rect x="4" y="72" width="226" height="100" rx="18"/>
+              <text x="117" y="113" text-anchor="middle" class="arq-titulo" lang="es">Quien asiste</text>
+              <text x="117" y="113" text-anchor="middle" class="arq-titulo" lang="en">The attendee</text>
+              <text x="117" y="139" text-anchor="middle" class="arq-sub" lang="es">se inscribe, paga y vota</text>
+              <text x="117" y="139" text-anchor="middle" class="arq-sub" lang="en">signs up, pays and votes</text>
+            </g>
+            <g class="arq-nodo">
+              <rect x="4" y="220" width="226" height="100" rx="18"/>
+              <text x="117" y="261" text-anchor="middle" class="arq-titulo" lang="es">El celular de la puerta</text>
+              <text x="117" y="261" text-anchor="middle" class="arq-titulo" lang="en">The phone at the door</text>
+              <text x="117" y="287" text-anchor="middle" class="arq-sub" lang="es">lee el QR, también sin señal</text>
+              <text x="117" y="287" text-anchor="middle" class="arq-sub" lang="en">reads the QR, even offline</text>
             </g>
             <g class="arq-nodo arq-nodo-app">
-              <rect x="300" y="85" width="250" height="160" rx="18"/>
-              <text x="425" y="133" text-anchor="middle" class="arq-titulo" lang="es">La app de Rumbo</text>
-              <text x="425" y="133" text-anchor="middle" class="arq-titulo" lang="en">The Rumbo app</text>
-              <text x="425" y="161" text-anchor="middle" class="arq-sub" lang="es">página del evento, credencial, panel</text>
-              <text x="425" y="161" text-anchor="middle" class="arq-sub" lang="en">event page, pass, dashboard</text>
-              <text x="425" y="185" text-anchor="middle" class="arq-sub" lang="es">cuenta con Google o con el correo</text>
-              <text x="425" y="185" text-anchor="middle" class="arq-sub" lang="en">account with Google or your email</text>
-              <text x="425" y="209" text-anchor="middle" class="arq-sub" lang="es">en castellano y en inglés</text>
-              <text x="425" y="209" text-anchor="middle" class="arq-sub" lang="en">in Spanish and English</text>
+              <rect x="286" y="72" width="236" height="248" rx="18"/>
+              <text x="404" y="165" text-anchor="middle" class="arq-titulo" lang="es">La app de Rumbo</text>
+              <text x="404" y="165" text-anchor="middle" class="arq-titulo" lang="en">The Rumbo app</text>
+              <text x="404" y="191" text-anchor="middle" class="arq-sub" lang="es">evento, credencial y panel</text>
+              <text x="404" y="191" text-anchor="middle" class="arq-sub" lang="en">event, pass and dashboard</text>
+              <text x="404" y="213" text-anchor="middle" class="arq-sub" lang="es">paga las comisiones de red</text>
+              <text x="404" y="213" text-anchor="middle" class="arq-sub" lang="en">pays the network fees</text>
+              <text x="404" y="235" text-anchor="middle" class="arq-sub" lang="es">los nombres quedan acá</text>
+              <text x="404" y="235" text-anchor="middle" class="arq-sub" lang="en">the names stay here</text>
             </g>
             <g class="arq-nodo arq-nodo-contrato">
-              <rect x="600" y="85" width="290" height="160" rx="18"/>
-              <text x="745" y="133" text-anchor="middle" class="arq-titulo" lang="es">El contrato en Stellar</text>
-              <text x="745" y="133" text-anchor="middle" class="arq-titulo" lang="en">The contract on Stellar</text>
-              <text x="745" y="161" text-anchor="middle" class="arq-sub" lang="es">cobra y reparte en una operación</text>
-              <text x="745" y="161" text-anchor="middle" class="arq-sub" lang="en">charges and splits in one operation</text>
-              <text x="745" y="185" text-anchor="middle" class="arq-sub" lang="es">check-in y cada canje, una sola vez</text>
-              <text x="745" y="185" text-anchor="middle" class="arq-sub" lang="en">check-in and each redemption, once</text>
-              <text x="745" y="209" text-anchor="middle" class="arq-sub" lang="es">sin nombres ni correos adentro</text>
-              <text x="745" y="209" text-anchor="middle" class="arq-sub" lang="en">no names or emails inside</text>
+              <rect x="578" y="10" width="270" height="108" rx="18"/>
+              <text x="713" y="55" text-anchor="middle" class="arq-titulo" lang="es">Las entradas</text>
+              <text x="713" y="55" text-anchor="middle" class="arq-titulo" lang="en">The tickets</text>
+              <text x="713" y="81" text-anchor="middle" class="arq-sub" lang="es">entrar y canjear, una sola vez</text>
+              <text x="713" y="81" text-anchor="middle" class="arq-sub" lang="en">check in and redeem, once</text>
+            </g>
+            <g class="arq-nodo arq-nodo-contrato">
+              <rect x="578" y="142" width="270" height="108" rx="18"/>
+              <text x="713" y="187" text-anchor="middle" class="arq-titulo" lang="es">El voto secreto</text>
+              <text x="713" y="187" text-anchor="middle" class="arq-titulo" lang="en">The secret vote</text>
+              <text x="713" y="213" text-anchor="middle" class="arq-sub" lang="es">cuenta sin saber de quién es</text>
+              <text x="713" y="213" text-anchor="middle" class="arq-sub" lang="en">counts without knowing whose</text>
+            </g>
+            <g class="arq-nodo arq-nodo-contrato">
+              <rect x="578" y="274" width="270" height="108" rx="18"/>
+              <text x="713" y="319" text-anchor="middle" class="arq-titulo" lang="es">El auspicio</text>
+              <text x="713" y="319" text-anchor="middle" class="arq-titulo" lang="en">The sponsorship</text>
+              <text x="713" y="345" text-anchor="middle" class="arq-sub" lang="es">paga por cada persona que fue</text>
+              <text x="713" y="345" text-anchor="middle" class="arq-sub" lang="en">pays for each person who came</text>
             </g>
             <g class="arq-nodo">
-              <rect x="920" y="40" width="190" height="90" rx="18"/>
-              <text x="1015" y="78" text-anchor="middle" class="arq-titulo" lang="es">El organizador</text>
-              <text x="1015" y="78" text-anchor="middle" class="arq-titulo" lang="en">The organizer</text>
-              <text x="1015" y="104" text-anchor="middle" class="arq-sub" lang="es">recibe la plata al momento</text>
-              <text x="1015" y="104" text-anchor="middle" class="arq-sub" lang="en">is paid right away</text>
+              <rect x="916" y="10" width="200" height="108" rx="18"/>
+              <text x="1016" y="55" text-anchor="middle" class="arq-titulo" lang="es">Quien organiza</text>
+              <text x="1016" y="55" text-anchor="middle" class="arq-titulo" lang="en">The organizer</text>
+              <text x="1016" y="81" text-anchor="middle" class="arq-sub" lang="es">cobra en el momento</text>
+              <text x="1016" y="81" text-anchor="middle" class="arq-sub" lang="en">is paid right away</text>
             </g>
-            <g class="arq-nodo arq-nodo-suave">
-              <rect x="920" y="150" width="190" height="90" rx="18"/>
-              <text x="1015" y="188" text-anchor="middle" class="arq-titulo" lang="es">El auspiciante</text>
-              <text x="1015" y="188" text-anchor="middle" class="arq-titulo" lang="en">The sponsor</text>
-              <text x="1015" y="214" text-anchor="middle" class="arq-sub" lang="es">ve los canjes y el informe</text>
-              <text x="1015" y="214" text-anchor="middle" class="arq-sub" lang="en">sees the redemptions</text>
+            <g class="arq-nodo">
+              <rect x="916" y="286" width="200" height="96" rx="18"/>
+              <text x="1016" y="325" text-anchor="middle" class="arq-titulo" lang="es">Quien auspicia</text>
+              <text x="1016" y="325" text-anchor="middle" class="arq-titulo" lang="en">The sponsor</text>
+              <text x="1016" y="351" text-anchor="middle" class="arq-sub" lang="es">lo que sobra le vuelve</text>
+              <text x="1016" y="351" text-anchor="middle" class="arq-sub" lang="en">gets the rest back</text>
             </g>
-            <g class="arq-nodo arq-nodo-suave">
-              <rect x="600" y="275" width="290" height="66" rx="18"/>
-              <text x="745" y="303" text-anchor="middle" class="arq-titulo" lang="es">El escáner del voluntario</text>
-              <text x="745" y="303" text-anchor="middle" class="arq-titulo" lang="en">The volunteer's scanner</text>
-              <text x="745" y="326" text-anchor="middle" class="arq-sub" lang="es">valida el QR sin red y sincroniza después</text>
-              <text x="745" y="326" text-anchor="middle" class="arq-sub" lang="en">validates the QR offline and syncs later</text>
-            </g>
-            <g class="arq-flechas">
-              <path d="M250 165 H296"/>
-              <path d="M550 165 H596"/>
-              <path d="M890 145 C905 145 905 85 916 85"/>
-              <path d="M890 185 C905 185 905 195 916 195"/>
-              <path d="M745 271 V249"/>
-            </g>
-            <g class="arq-etiquetas">
-              <text x="575" y="153" text-anchor="middle" lang="es">USDC</text>
-              <text x="575" y="153" text-anchor="middle" lang="en">USDC</text>
-            </g>
+            <g class="arq-flechas"><path d="M230 122H282"/><path d="M230 270H282"/><path d="M522 150C552 150 548 64 574 64"/><path d="M522 196H574"/><path d="M522 242C552 242 548 328 574 328"/><path d="M848 64H912"/><path d="M848 288C905 288 1016 232 1016 122"/><path d="M916 344H852"/></g>
+            <g class="arq-etiquetas"><text x="880" y="52" text-anchor="middle">USDC</text><text x="884" y="366" text-anchor="middle">USDC</text><text x="952" y="222" text-anchor="middle">USDC</text></g>
           </svg>
-          <ul class="arquitectura-lista">
-            <li lang="es">Quien asiste se inscribe y paga desde el celular, entrando con Google o con su correo.</li>
-            <li lang="en">The attendee registers and pays from the phone, signing in with Google or with their email.</li>
-            <li lang="es">La app arma la página del evento, la credencial y el panel, en castellano y en inglés.</li>
-            <li lang="en">The app builds the event page, the pass and the dashboard, in Spanish and English.</li>
-            <li lang="es">El contrato en Stellar cobra y reparte en una operación, y marca el check-in y cada canje una sola vez. Adentro no hay nombres ni correos.</li>
-            <li lang="en">The contract on Stellar charges and splits in one operation, and marks the check-in and each redemption once. There are no names or emails inside.</li>
-            <li lang="es">El escáner del voluntario valida el QR sin red y sincroniza después. Quien organiza recibe la plata al momento (en la red de prueba, a una cuenta de organizador de muestra) y quien auspicia ve los canjes.</li>
-            <li lang="en">The volunteer's scanner validates the QR offline and syncs later. The organizer receives the money right away (on testnet, to a sample organizer account) and the sponsor sees the redemptions.</li>
-          </ul>
+          <details>
+            <summary><span lang="es">Pieza por pieza</span><span lang="en">Piece by piece</span></summary>
+            <ul>
+              <li lang="es">Quien asiste se inscribe, paga y vota desde el celular.</li>
+              <li lang="en">The attendee signs up, pays and votes from the phone.</li>
+              <li lang="es">El celular de la puerta lee el QR, también sin señal, y sincroniza después.</li>
+              <li lang="en">The phone at the door reads the QR code, even offline, and syncs later.</li>
+              <li lang="es">La app arma el evento, la credencial y el panel, paga las comisiones de red y guarda los nombres.</li>
+              <li lang="en">The app builds the event, the pass and the dashboard, pays the network fees and keeps the names.</li>
+              <li lang="es">En Stellar, un contrato lleva las entradas y los canjes, una sola vez cada uno, y le paga a quien organiza en el momento.</li>
+              <li lang="en">On Stellar, one contract keeps the tickets and the redemptions, once each, and pays the organizer right away.</li>
+              <li lang="es">Otro cuenta los votos sin saber de quién son.</li>
+              <li lang="en">Another one counts the votes without knowing whose they are.</li>
+              <li lang="es">Y dos más llevan el auspicio: quien auspicia pone la plata, se paga por cada persona que fue, y lo que sobra vuelve.</li>
+              <li lang="en">And two more run the sponsorship: the sponsor puts the money in, each person who came is paid for, and the rest goes back.</li>
+            </ul>
+          </details>
         </figure>
-        <p lang="es">Que un vale se use una sola vez, que la plata llegue repartida y que un voto cuente sin decir de quién es lo garantizan contratos en Stellar. Todo lo demás es una app que cualquiera abre desde el celular.</p>
-        <p lang="en">Contracts on Stellar guarantee that a voucher is used once, that the money arrives split and that a vote counts without saying whose it is. Everything else is an app anyone opens from their phone.</p>
-        <dl>
-          <div>
-            <dt lang="es">Con qué se hace</dt>
-            <dt lang="en">What it is made of</dt>
-            <dd lang="es">Contratos en Soroban, una app en Next.js con Supabase debajo, cuentas propias al entrar con Google o con el correo, y un escáner que funciona sin conexión.</dd>
-            <dd lang="en">Soroban contracts, a Next.js app with Supabase underneath, accounts of your own when you sign in with Google or email, and a scanner that works offline.</dd>
-          </div>
-          <div>
-            <dt lang="es">Nadie necesita XLM</dt>
-            <dt lang="en">Nobody needs XLM</dt>
-            <dd lang="es">Las comisiones de red las patrocina Rumbo. La persona entra con Google o con su correo y no ve nada técnico.</dd>
-            <dd lang="en">Rumbo sponsors the network fees. People sign in with Google or with their email and never see anything technical.</dd>
-          </div>
-          <div>
-            <dt lang="es">El voto, en dos pasos</dt>
-            <dt lang="en">The vote, in two steps</dt>
-            <dd lang="es">Primero te anotás con tu cuenta, y el contrato de la votación comprueba que entraste. Después tu celular arma una prueba de conocimiento cero (Groth16) y el voto sale sin tu cuenta y sin tu nombre.</dd>
-            <dd lang="en">First you sign up with your account, and the voting contract checks that you came in. Then your phone builds a zero-knowledge proof (Groth16) and the vote goes out without your account and without your name.</dd>
-          </div>
-        </dl>
-        <p lang="es">La puerta es el padrón: vota quien entró, una sola vez. El voto no dice de quién es, y cualquiera puede contar el resultado.</p>
-        <p lang="en">The door is the voter list: only people who checked in can vote, once. The vote does not say whose it is, and anyone can count the result.</p>
-        <p lang="es">Con pocos votantes, alguien todavía puede adivinar. <a href="/votacion/c088025f-8254-4ae7-aecc-bee9894bb128">Abrí una votación de muestra</a>, o leé <a href="https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.es.md" rel="noopener">cómo funciona el voto</a>.</p>
-        <p lang="en">With few voters, someone could still guess. <a href="/votacion/c088025f-8254-4ae7-aecc-bee9894bb128">Open a sample vote</a>, or read <a href="https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.md" rel="noopener">how the vote works</a>.</p>
-        <h3 lang="es">Abierto y conectado</h3>
-        <h3 lang="en">Open and connected</h3>
-        <p lang="es">Conectarse es gratis para tus eventos, y los datos son tuyos.</p>
-        <p lang="en">Connecting is free for your own events, and the data is yours.</p>
-        <dl>
-          <div>
-            <dt lang="es">API, y webhooks después</dt>
-            <dt lang="en">API, and webhooks next</dt>
-            <dd lang="es">Cargá tu lista y leé las entradas y los canjes desde tu sistema, con la clave de tu evento; para crear eventos, el servidor MCP. Gratis para tus propios eventos; las plataformas que crean eventos a volumen van a pagar por uso.</dd>
-            <dd lang="en">Load your list and read check-ins and redemptions from your own system, with your event's key; to create events, the MCP server. Free for your own events; platforms that create events at volume will pay per use.</dd>
-          </div>
-          <div>
-            <dt lang="es">Un servidor MCP</dt>
-            <dt lang="en">An MCP server</dt>
-            <dd lang="es">El asistente que ya usás arma el evento, carga la lista y te lee los números y el informe, con las mismas herramientas que usa la app.</dd>
-            <dd lang="en">The assistant you already use sets up the event, loads the list and reads you the numbers and the report, with the same tools the app uses.</dd>
-          </div>
-          <div>
-            <dt lang="es">Importar y exportar</dt>
-            <dt lang="en">Import and export</dt>
-            <dd lang="es">Traé tu lista de inscriptos de la plataforma que ya usás o de una planilla, y llevate todo a CSV cuando quieras (Google Sheets, después).</dd>
-            <dd lang="en">Bring your guest list from the platform you already use or from a spreadsheet, and take everything to CSV whenever you want (Google Sheets next).</dd>
-          </div>
-          <div>
-            <dt lang="es">Avisos donde está la gente</dt>
-            <dt lang="en">Notices where people are</dt>
-            <dd lang="es">La credencial, los recordatorios y los cambios de último momento van a llegar por correo, al calendario y por Telegram; hoy el enlace queda en pantalla y, al importar una lista, se baja en CSV.</dd>
-            <dd lang="en">The pass, the reminders and last-minute changes will arrive by email, in the calendar and on Telegram; today the link stays on screen and, when a list is imported, comes down as a CSV.</dd>
-          </div>
-          <div>
-            <dt lang="es">Lista comprobable para sortear</dt>
-            <dt lang="en">A verifiable list for the draw</dt>
-            <dd lang="es">La lista de quienes de verdad vinieron se congela con una huella que cualquiera puede recalcular. El sorteo se hace afuera, sobre esa lista, y el premio entra a la credencial de quien ganó.</dd>
-            <dd lang="en">The list of the people who actually came is frozen with a fingerprint anyone can recompute. The draw runs elsewhere, over that list, and the prize lands on the winner's pass.</dd>
-          </div>
-          <div>
-            <dt lang="es">Código abierto con MIT</dt>
-            <dt lang="en">Open source under MIT</dt>
-            <dd lang="es">Los contratos, el escáner y la plantilla del evento están en GitHub. Cualquier comunidad los puede montar, adaptar y usar para aprender Stellar con su propio evento.</dd>
-            <dd lang="en">The contracts, the scanner and the event template are on GitHub. Any community can run them, adapt them and learn Stellar with its own event.</dd>
-          </div>
-        </dl>
-      </section>
-      <section class="hoja" id="eventos" popover aria-labelledby="eventos-titulo">
-        <button type="button" class="cerrar" popovertarget="eventos" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
-        <h2 id="eventos-titulo"><span lang="es">Para quién es</span><span lang="en">Who it is for</span></h2>
-        <p lang="es">Rumbo está pensado para eventos gratis de comunidad, de unas 30 a 500 personas, con alguien que auspicia: hackatones, meetups y capítulos de una comunidad.</p>
-        <p lang="en">Rumbo is made for free community events of about 30 to 500 people with a sponsor: hackathons, meetups and community chapters.</p>
-        <p lang="es">La gente se inscribe acá, gratis. ¿Ya tenés tu lista, en Luma o en una planilla? La subís. Cada credencial la mandás vos.</p>
-        <p lang="en">People sign up here, for free. Already have a guest list, on Luma or in a spreadsheet? Upload it. You send each pass yourself.</p>
-        <p lang="es">Hoy un evento de comunidad son seis herramientas y una planilla, y en muchos países no se puede cobrar.</p>
-        <p lang="en">Today a community event takes six tools and a spreadsheet, and in many countries you cannot charge for tickets.</p>
-        <ul>
-          <li lang="es"><strong>Inscripciones:</strong> un formulario</li>
-          <li lang="en"><strong>Registration:</strong> a form</li>
-          <li lang="es"><strong>Credenciales:</strong> un diseño hecho a mano</li>
-          <li lang="en"><strong>Badges:</strong> a hand-made design</li>
-          <li lang="es"><strong>Refrigerios:</strong> tickets de papel o una columna marcada a mano</li>
-          <li lang="en"><strong>Lunch and snacks:</strong> paper tickets or a column ticked by hand</li>
-          <li lang="es"><strong>Merch:</strong> mensajes por redes y por chat</li>
-          <li lang="en"><strong>Merch:</strong> social and chat messages</li>
-          <li lang="es"><strong>Premios:</strong> una foto</li>
-          <li lang="en"><strong>Prizes:</strong> a photo</li>
-          <li lang="es"><strong>Informe para quien auspicia:</strong> armado de memoria</li>
-          <li lang="en"><strong>Sponsor report:</strong> assembled from memory</li>
-        </ul>
-        <p lang="es">Lo que hoy hacés con un formulario, un grupo de chat y una planilla, en un solo lugar, y con lo que se entrega bajo control.</p>
-        <p lang="en">What you do today with a form, a group chat and a spreadsheet, in one place, with what gets handed out under control.</p>
-        <h3 lang="es">Si organizás</h3>
-        <h3 lang="en">If you organize</h3>
-        <p lang="es">Armá la página, cobrá y seguí todo en vivo.</p>
-        <p lang="en">Build the page, get paid and follow it all live.</p>
-        <ul>
-          <li lang="es">Armá el evento y publicá la página, con inscripción gratis o paga.</li>
-          <li lang="en">Create the event and publish the page, with free or paid registration.</li>
-          <li lang="es">Cobrá en dólares digitales (USDC); el QR del banco viene después. La plata te llega ya repartida (en la red de prueba, a una cuenta de organizador de muestra).</li>
-          <li lang="en">Get paid in digital dollars (USDC); the bank QR code comes next. The money arrives already split (on testnet, to a sample organizer account).</li>
-          <li lang="es">Imprimí las credenciales (en SVG) o dejalas en cada celular.</li>
-          <li lang="en">Print the passes (as SVG) or leave them on each phone.</li>
-          <li lang="es">Mirá el panel en vivo, abrí una votación y mandale su informe a cada auspiciante.</li>
-          <li lang="en">Watch the live dashboard, open a vote and send each sponsor their report.</li>
-          <li lang="es">Si tu evento es gratis, Rumbo es gratis. Si cobrás, la comisión queda escrita en el contrato de tu evento, a la vista de cualquiera, y es la misma hasta el final.</li>
-          <li lang="en">If your event is free, Rumbo is free. If you charge, the fee is written into your event's contract, for anyone to read, and stays the same to the end.</li>
-        </ul>
-        <h3 lang="es">Si asistís</h3>
-        <h3 lang="en">If you attend</h3>
-        <p lang="es">Sin contraseña nueva, y con la credencial en el celular.</p>
-        <p lang="en">No new password, and your pass on your phone.</p>
-        <ul>
-          <li lang="es">Donde está prendido el ingreso, entrás con Google o con un código a tu correo. Sin contraseña nueva (la huella del celular, una passkey, viene después).</li>
-          <li lang="en">Where sign-in is turned on, you use Google or a code sent to your email. No new password (your phone's fingerprint, a passkey, comes next).</li>
-          <li lang="es">Recibís un enlace personal a tu credencial (el correo viene después). Nunca llaves ni contraseñas.</li>
-          <li lang="en">Get a personal link to your pass (email comes next). Never keys or passwords.</li>
-          <li lang="es">Tenés tu credencial en el celular y ves lo que te toca.</li>
-          <li lang="en">Keep your pass on your phone and see what you are entitled to.</li>
-          <li lang="es">Si pagaste y el evento se cancela, el pago protegido (próximamente) te va a devolver la plata solo.</li>
-          <li lang="en">If you paid and the event is cancelled, protected payment (coming next) will return your money on its own.</li>
-        </ul>
-        <h3 lang="es">Si sos voluntario</h3>
-        <h3 lang="en">If you volunteer</h3>
-        <p lang="es">Escaneás y ves qué le toca a cada persona, sin entrenamiento.</p>
-        <p lang="en">Scan and see what each person gets, no training needed.</p>
-        <ul>
-          <li lang="es">Escaneás el QR y ves qué le toca a esa persona.</li>
-          <li lang="en">Scan the QR code and see what this person gets.</li>
-          <li lang="es">A quien llega solo con el QR de la otra plataforma, lo buscás por su nombre.</li>
-          <li lang="en">If someone brings only the QR code from the other platform, find them by name.</li>
-          <li lang="es">Marcás el canje. Si ya se canjeó, el escáner lo dice en grande y la fila sigue.</li>
-          <li lang="en">Mark it as redeemed. If it was already redeemed, the scanner says so in big letters and the line keeps moving.</li>
-          <li lang="es">Sin cuenta y sin entrenamiento. Funciona sin conexión y sincroniza después.</li>
-          <li lang="en">No account, no training. It works offline and syncs later.</li>
-        </ul>
-        <h3 lang="es">Si auspiciás</h3>
-        <h3 lang="en">If you sponsor</h3>
-        <p lang="es">Ponés un beneficio y sabés cuántos se entregaron de verdad.</p>
-        <p lang="en">Offer a benefit and know how many were really delivered.</p>
-        <ul>
-          <li lang="es">Ponés un beneficio, como un café para cada asistente, y ves cuántos se canjearon.</li>
-          <li lang="en">Offer a benefit, like a coffee for every attendee, and see how many were redeemed.</li>
-          <li lang="es">Te quedás con el contacto de quienes aceptan compartirlo en tu stand.</li>
-          <li lang="en">Keep the contact of the people who agree to share it at your booth.</li>
-          <li lang="es">Recibís el informe, que se arma solo: cuántos entraron y qué se entregó, sin ningún nombre.</li>
-          <li lang="en">Get the report, which builds itself: how many checked in and what was handed out, with no names.</li>
-          <li lang="es">Pagás por la gente que fue: tu aporte espera en un contrato y lo que sobra vuelve. Hoy corre en la red de prueba, con una cuenta de prueba.</li>
-          <li lang="en">Pay for the people who came: your money waits in a contract and what is left comes back. Today it runs on the test network, with a test account.</li>
-        </ul>
-        <h3 lang="es">Para un meetup de cincuenta personas o una hackatón de trescientas.</h3>
-        <h3 lang="en">For a meetup of fifty people or a hackathon of three hundred.</h3>
-        <dl>
-          <div>
-            <dt lang="es">Una hackatón</dt>
-            <dt lang="en">A hackathon</dt>
-            <dd lang="es">Inscripción por equipos, y los desayunos, almuerzos y cenas de cada día con su canje. Credenciales para mentores y jurado. Un sorteo entre quienes entraron, con la lista comprobable y el premio en la credencial de quien ganó, y una votación para el premio del público.</dd>
-            <dd lang="en">Team sign-up, and each day's breakfasts, lunches and dinners with their own redemption. Passes for mentors and judges. A draw among the people who checked in, with a list anyone can check and the prize on the winner's pass, and a vote for the audience award.</dd>
-          </div>
-          <div>
-            <dt lang="es">Un meetup</dt>
-            <dt lang="en">A meetup</dt>
-            <dd lang="es">Un meetup o un DevFest: lista gratis, confirmación en pantalla y check-in en la puerta. Refrigerio y merch con canje, y la lista de quienes de verdad vinieron, comprobable, para el sorteo.</dd>
-            <dd lang="en">A meetup or a DevFest: a free list, confirmation on screen and check-in at the door. Snacks and merch redeemed once, and a verifiable list of the people who actually showed up, for the draw.</dd>
-          </div>
-          <div>
-            <dt lang="es">Una comunidad</dt>
-            <dt lang="en">A community</dt>
-            <dd lang="es">Hoy hay <a href="/eventos">una página con los eventos publicados</a>. Más adelante, una comunidad con calendario: todos los eventos de un GDG, de un capítulo o de una universidad en una sola página, con la gente que ya vino y su historial de asistencia.</dd>
-            <dd lang="en">Today there is <a href="/eventos">a page with the published events</a>. Later, a community with a calendar: every event of a GDG, a chapter or a university on one page, with the people who already came and their attendance history.</dd>
-          </div>
-        </dl>
-        <h3 lang="es">Si sos un capítulo de Stellar</h3>
-        <h3 lang="en">If you run a Stellar chapter</h3>
-        <p lang="es">El programa de embajadores de Stellar cuenta un evento cuando tiene al menos veinte asistentes verificados. Rumbo deja esa cuenta lista, y cualquiera la puede comprobar. Hoy te la da tu asistente, por el servidor MCP; en el panel viene después.</p>
-        <p lang="en">The Stellar Ambassador Program counts an event when it has at least twenty verified attendees. Rumbo gets that count ready, and anyone can check it. Today your assistant gives it to you, through the MCP server; the dashboard comes later.</p>
-        <dl>
-          <div>
-            <dt lang="es">Veinte, verificados</dt>
-            <dt lang="en">Twenty, verified</dt>
-            <dd lang="es">Cada entrada queda registrada en Stellar, y la cuenta sale sola: asistentes, sin oradores ni organización.</dd>
-            <dd lang="en">Every entry is recorded on Stellar, and the count adds itself up: attendees only, no speakers or organizers.</dd>
-          </div>
-          <div>
-            <dt lang="es">La comida, rendida</dt>
-            <dt lang="en">Food, accounted for</dt>
-            <dd lang="es">El gasto en comida que informes, dividido entre quienes entraron, se compara con el tope por persona; el canje del almuerzo dice cuántos comieron.</dd>
-            <dd lang="en">The food spend you report, divided by the people who checked in, is compared with the per-person cap; lunch redemptions say how many ate.</dd>
-          </div>
-          <div>
-            <dt lang="es">El reporte, armado</dt>
-            <dt lang="en">The report, ready</dt>
-            <dd lang="es">Asistencia, canjes y el enlace al sorteo, si quien organiza lo pasa, en un informe para el reporte del mes, sin nombres en la cadena.</dd>
-            <dd lang="en">Attendance, redemptions and the link to the draw, if the organizer adds it, in one report for the monthly update, with no names on chain.</dd>
-          </div>
-        </dl>
-        <p lang="es"><a href="https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting" rel="noopener">Lo que pide el programa de embajadores</a></p>
-        <p lang="en"><a href="https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting" rel="noopener">What the ambassador program asks for</a></p>
-      </section>
-      <section class="hoja" id="negocio" popover aria-labelledby="negocio-titulo">
-        <button type="button" class="cerrar" popovertarget="negocio" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
-        <h2 id="negocio-titulo"><span lang="es">Quién paga</span><span lang="en">Who pays</span></h2>
-        <p lang="es">Las comunidades casi no tienen plata. Por eso paga otro.</p>
-        <p lang="en">Communities have almost no money. So someone else pays.</p>
-        <dl>
-          <div>
-            <dt lang="es">Gratis es gratis</dt>
-            <dt lang="en">Free means free</dt>
-            <dd lang="es">Si tu evento no cobra, Rumbo tampoco.</dd>
-            <dd lang="en">If your event is free, so is Rumbo.</dd>
-          </div>
-          <div>
-            <dt lang="es">Si cobrás</dt>
-            <dt lang="en">If you charge</dt>
-            <dd lang="es">En USDC, y te llega ya repartido.</dd>
-            <dd lang="en">In USDC, and it arrives already split.</dd>
-          </div>
-        </dl>
-        <dl>
-          <div>
-            <dt lang="es">En USDC, desde cualquier país</dt>
-            <dt lang="en">In USDC, from any country</dt>
-            <dd lang="es">Con la cuenta que se crea sola al entrar con Google o con tu correo. Sin tarjeta, sin XLM y sin cuenta bancaria del otro lado. Hoy anda en la red de prueba. Los pagos con plata real vienen después.</dd>
-            <dd lang="en">With the account that creates itself when you sign in with Google or your email. No card, no XLM and no bank account on the other side. Today it runs on the test network. Real-money payments come later.</dd>
-          </div>
-          <div>
-            <dt lang="es">Con el QR de tu banco, en bolivianos (próximamente)</dt>
-            <dt lang="en">With your bank's QR code, in bolivianos (coming soon)</dt>
-            <dd lang="es">La persona va a pagar como paga todo: escaneando el QR de su banco. Una rampa con licencia convierte los bolivianos, y quien organiza recibe USDC al momento. Primero Bolivia, después cada país con su rampa.</dd>
-            <dd lang="en">People will pay the way they pay for everything: by scanning their bank's QR code. A licensed ramp converts the bolivianos and the organizer receives USDC on the spot. Bolivia first, then each country with its own ramp.</dd>
-          </div>
-          <div>
-            <dt lang="es">Sin plata en el medio</dt>
-            <dt lang="en">No money in the middle</dt>
-            <dd lang="es">El contrato reparte en la misma operación lo de quien organiza y la comisión. Rumbo nunca tiene la plata, y si el evento se cancela, el pago protegido (próximamente) la va a devolver solo.</dd>
-            <dd lang="en">The contract splits the organizer's share and the fee in the same operation. Rumbo never holds the money, and if the event is cancelled, protected payment (coming next) will refund it on its own.</dd>
-          </div>
-        </dl>
-        <p lang="es">En buena parte de Latinoamérica no se puede cobrar con las pasarelas con tarjeta, y las locales piden empresa, papeles y días de espera. Acá la plata va de quien compra a quien organiza en una sola operación.</p>
-        <p lang="en">In much of Latin America you cannot charge through card gateways, and local ones ask for a company, paperwork and days of waiting. Here the money goes from the buyer to the organizer in a single operation.</p>
-        <p lang="es">En buena parte del mundo cobrar entradas con tarjeta no es posible: las pasarelas no pagan en ese país. Bolivia es uno de ellos.</p>
-        <p lang="en">In much of the world charging for tickets by card is not possible: payment gateways do not pay out in that country. Bolivia is one of them.</p>
-        <p lang="es">Los eventos gratis son gratis, y por ahí llega la gente. La comisión aparece cuando hay plata de por medio, y la idea es que quien auspicia pague por saber qué pasó con lo que puso.</p>
-        <p lang="en">Free events are free, and that is how people arrive. The fee appears when money changes hands, and the plan is for sponsors to pay to know what happened with what they put in.</p>
-        <dl>
-          <div>
-            <dt lang="es">Si vendés entradas</dt>
-            <dt lang="en">If you sell tickets</dt>
-            <dd lang="es">Una comisión por entrada paga, escrita en el contrato del evento. Se cobra en la misma operación: nadie tiene la plata en el medio.</dd>
-            <dd lang="en">A fee per paid ticket, written into the event's contract. It is charged in the same operation: nobody holds the money in between.</dd>
-          </div>
-          <div>
-            <dt lang="es">Si vendés merch o talleres</dt>
-            <dt lang="en">If you sell merch or workshops</dt>
-            <dd lang="es">La misma comisión que una entrada. Lo que el evento vende (la polera, el kit del taller) va dentro de una entrada paga y entra a la credencial como un canje más.</dd>
-            <dd lang="en">The same fee as a ticket. Whatever the event sells (the T-shirt, the workshop kit) goes inside a paid ticket and lands on the pass as one more redemption.</dd>
-          </div>
-          <div>
-            <dt lang="es">Si auspiciás</dt>
-            <dt lang="en">If you sponsor</dt>
-            <dd lang="es">Por campaña: "un café para cada asistente", con canje verificado, informe y los contactos del stand de quienes aceptan compartirlos.</dd>
-            <dd lang="en">Per campaign: "a coffee for every attendee", with verified redemption, a report and the booth contacts of those who agree to share them.</dd>
-          </div>
-          <div>
-            <dt lang="es">Los eventos grandes</dt>
-            <dt lang="en">Large events</dt>
-            <dd lang="es">Los que cobran entradas o tienen auspicio: por persona, con credenciales, escáneres, varios días y tipos de entrada, e informes. Un evento gratis de comunidad no paga aunque sea grande.</dd>
-            <dd lang="en">Those that sell tickets or have sponsors: per attendee, with passes, scanners, several days and ticket types, and reports. A free community event does not pay, however big.</dd>
-          </div>
-          <div>
-            <dt lang="es">Si organizás seguido</dt>
-            <dt lang="en">If you organize often</dt>
-            <dd lang="es">Pensamos un plan mensual accesible, en USDC o en bolivianos, con tu marca en la página y el historial de tu gente. Las comunidades chicas siguen gratis.</dd>
-            <dd lang="en">We are planning an affordable monthly plan, in USDC or bolivianos, with your brand on the page and your people's history. Small communities stay free.</dd>
-          </div>
-          <div>
-            <dt lang="es">Las redes de comunidades</dt>
-            <dt lang="en">Community networks</dt>
-            <dd lang="es">Más adelante, una licencia por red, para todos sus capítulos, con los datos agregados. Es la forma de crecer sin vender de a uno.</dd>
-            <dd lang="en">Later on, one license per network, for all its chapters, with aggregated data. It is how to grow without selling one by one.</dd>
-          </div>
-          <div>
-            <dt lang="es">Otras apps y agentes</dt>
-            <dt lang="en">Other apps and agents</dt>
-            <dd lang="es">Por uso, más adelante, cuando creen eventos a volumen por la API, pagando centavos en USDC. Para tus propios eventos, la API y el MCP son gratis.</dd>
-            <dd lang="en">Per use, later on, when they create events at volume through the API, paying cents in USDC. For your own events, the API and the MCP server are free.</dd>
-          </div>
-          <div>
-            <dt lang="es">Las comunidades chicas</dt>
-            <dt lang="en">Small communities</dt>
-            <dd lang="es">Gratis. Así empieza cualquier comunidad, y así se corre la voz.</dd>
-            <dd lang="en">Free. That is how every community starts, and how the word gets around.</dd>
-          </div>
-        </dl>
-        <p lang="es">Hoy nadie paga nada: todo corre en la red de prueba. Los precios se fijan con las primeras comunidades que lo usen.</p>
-        <p lang="en">Nobody pays anything today: it all runs on the test network. Prices will be set with the first communities that use it.</p>
+        <details>
+          <summary><span lang="es">El voto secreto, en dos pasos</span><span lang="en">The secret vote, in two steps</span></summary>
+          <p lang="es">Primero te anotás con tu cuenta, y el contrato de la votación comprueba que entraste. Después tu celular arma una prueba de conocimiento cero (Groth16), y el voto sale sin tu cuenta y sin tu nombre. El contrato comprueba que es de alguien que entró y que todavía no votó, sin saber de quién.</p>
+          <p lang="en">First you sign up with your account, and the voting contract checks that you came in. Then your phone builds a zero-knowledge proof (Groth16), and the vote goes out without your account and without your name. The contract checks that it comes from someone who checked in and has not voted yet, without knowing who.</p>
+          <p lang="es">Con pocos votantes, alguien todavía puede adivinar. <a href="/votacion/c088025f-8254-4ae7-aecc-bee9894bb128">Abrí una votación de muestra</a>, o leé <a href="https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.es.md" rel="noopener">cómo funciona el voto</a>.</p>
+          <p lang="en">With few voters, someone could still guess. <a href="/votacion/c088025f-8254-4ae7-aecc-bee9894bb128">Open a sample vote</a>, or read <a href="https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.md" rel="noopener">how the vote works</a>.</p>
+        </details>
+        <details>
+          <summary><span lang="es">Conectarlo con lo tuyo</span><span lang="en">Connecting it to your own tools</span></summary>
+          <p lang="es">Es gratis para tus eventos, y los datos son tuyos.</p>
+          <p lang="en">It is free for your own events, and the data is yours.</p>
+          <dl>
+            <div>
+              <dt lang="es">Un servidor MCP</dt>
+              <dt lang="en">An MCP server</dt>
+              <dd lang="es">El asistente que ya usás arma el evento, carga la lista y te lee los números y el informe, con las mismas herramientas que usa la app.</dd>
+              <dd lang="en">The assistant you already use sets up the event, loads the list and reads you the numbers and the report, with the same tools the app uses.</dd>
+            </div>
+            <div>
+              <dt lang="es">Una API, y webhooks después</dt>
+              <dt lang="en">An API, and webhooks next</dt>
+              <dd lang="es">Cargá tu lista y leé las entradas y los canjes desde tu sistema, con la clave de tu evento.</dd>
+              <dd lang="en">Load your list and read check-ins and redemptions from your own system, with your event's key.</dd>
+            </div>
+            <div>
+              <dt lang="es">Importar y exportar</dt>
+              <dt lang="en">Import and export</dt>
+              <dd lang="es">Traé tu lista de inscriptos de la plataforma que ya usás o de una planilla, y llevate todo a CSV cuando quieras (Google Sheets, después).</dd>
+              <dd lang="en">Bring your guest list from the platform you already use or from a spreadsheet, and take everything to CSV whenever you want (Google Sheets next).</dd>
+            </div>
+            <div>
+              <dt lang="es">Los avisos</dt>
+              <dt lang="en">The notices</dt>
+              <dd lang="es">Hoy el enlace a la credencial queda en pantalla y, al importar una lista, se baja en CSV. Después, por correo, al calendario y por Telegram.</dd>
+              <dd lang="en">Today the link to the pass stays on screen and, when a list is imported, comes down as a CSV. Later, by email, in the calendar and on Telegram.</dd>
+            </div>
+            <div>
+              <dt lang="es">Una lista comprobable para sortear</dt>
+              <dt lang="en">A verifiable list for the draw</dt>
+              <dd lang="es">La lista de quienes de verdad vinieron se congela con una huella que cualquiera puede recalcular. El sorteo se hace afuera, sobre esa lista, y el premio entra a la credencial de quien ganó.</dd>
+              <dd lang="en">The list of the people who actually came is frozen with a fingerprint anyone can recompute. The draw runs elsewhere, over that list, and the prize lands on the winner's pass.</dd>
+            </div>
+          </dl>
+        </details>
+        <details>
+          <summary><span lang="es">Código abierto, con licencia MIT</span><span lang="en">Open source, under MIT</span></summary>
+          <p lang="es">Los contratos, el escáner y la plantilla del evento están en GitHub. Cualquier comunidad los puede montar, adaptar y usar para aprender Stellar con su propio evento. Lo que se va a cobrar es el servicio alojado, que es lo cómodo.</p>
+          <p lang="en">The contracts, the scanner and the event template are on GitHub. Any community can run them, adapt them and learn Stellar with its own event. What we will charge for is the hosted service, the convenient part.</p>
+        </details>
       </section>
       <section class="hoja" id="viene" popover aria-labelledby="viene-titulo">
         <button type="button" class="cerrar" popovertarget="viene" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
         <h2 id="viene-titulo"><span lang="es">Qué anda y qué falta</span><span lang="en">What works, what is missing</span></h2>
-        <h3 lang="es">Ya anda: lo que usa una comunidad</h3>
-        <h3 lang="en">Live now: what one community uses</h3>
+        <p class="primero" lang="es">Rumbo todavía no operó ningún evento en vivo. Todo esto anda en la red de prueba.</p>
+        <p class="primero" lang="en">Rumbo has not run a live event yet. All of this works on the test network.</p>
         <ul>
-          <li lang="es">Página del evento con inscripción gratis o paga</li>
-          <li lang="en">Event page with free or paid registration</li>
-          <li lang="es">Plantillas, e importar tu lista de inscriptos</li>
-          <li lang="en">Templates, and importing your guest list</li>
-          <li lang="es">Credencial con QR, en el celular y para imprimir</li>
-          <li lang="en">Pass with QR code, on the phone and for printing</li>
-          <li lang="es">Check-in y canjes con un escáner que funciona sin conexión</li>
-          <li lang="en">Check-in and redemptions with an offline scanner</li>
-          <li lang="es">Panel de quien organiza e informe para quien auspicia</li>
-          <li lang="en">Organizer dashboard and sponsor report</li>
-          <li lang="es">Un servidor MCP: el evento se arma desde tu asistente, contándolo en palabras</li>
-          <li lang="en">An MCP server: the event is set up from your assistant, in plain words</li>
-          <li lang="es">Una votación secreta de quienes entraron</li>
-          <li lang="en">A secret vote for the people who checked in</li>
-          <li lang="es">Un auspicio que paga por cada persona que fue</li>
-          <li lang="en">A sponsorship that pays for each person who came</li>
+          <li lang="es">Armar el evento tocándolo, y subir tu lista de inscriptos.</li>
+          <li lang="en">Building the event by tapping, and uploading your guest list.</li>
+          <li lang="es">La credencial, la puerta y los canjes, también sin señal.</li>
+          <li lang="en">The pass, the door and the redemptions, also with no signal.</li>
+          <li lang="es">El voto secreto, y el auspicio que paga por cada persona que fue.</li>
+          <li lang="en">The secret vote, and the sponsor who pays for each person who came.</li>
+          <li lang="es">El panel, el informe, y un servidor MCP para armarlo desde tu asistente.</li>
+          <li lang="en">The dashboard, the report, and an MCP server to set it up from your assistant.</li>
         </ul>
-        <h3 lang="es">Después: eventos que cobran</h3>
-        <h3 lang="en">Then: events that charge</h3>
+        <p><a href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><span lang="es">Probalo en el evento de muestra</span><span lang="en">Try it in the sample event</span></a></p>
+        <details>
+          <summary><span lang="es">Falta, para cobrar con plata de verdad</span><span lang="en">Missing, to charge real money</span></summary>
+          <ul>
+            <li lang="es">Pagos con plata de verdad</li>
+            <li lang="en">Payments with real money</li>
+            <li lang="es">Pago protegido, con reembolso automático</li>
+            <li lang="en">Protected payment, with automatic refund</li>
+            <li lang="es">El correo con la credencial, y después webhooks y avisos por Telegram</li>
+            <li lang="en">The pass by email, then webhooks and Telegram notices</li>
+            <li lang="es">Entrar con una passkey (la huella del celular)</li>
+            <li lang="en">Sign-in with a passkey (your phone's fingerprint)</li>
+            <li lang="es">La credencial en Apple y Google Wallet</li>
+            <li lang="en">Passes in Apple and Google Wallet</li>
+            <li lang="es">El cierre del evento, en Word</li>
+            <li lang="en">The event wrap-up, in Word</li>
+            <li lang="es">Puertas grandes, sin cola</li>
+            <li lang="en">Big doors, no queue</li>
+          </ul>
+        </details>
+        <details>
+          <summary><span lang="es">Más adelante: redes y plataformas</span><span lang="en">Later: networks and platforms</span></summary>
+          <ul>
+            <li lang="es">Pagos con el QR del banco, en bolivianos</li>
+            <li lang="en">Bank QR payments, in bolivianos</li>
+            <li lang="es">Stands que venden con el mismo QR</li>
+            <li lang="en">Booths that sell with the same QR&nbsp;code</li>
+            <li lang="es">Regalos, cada uno con su QR</li>
+            <li lang="en">Gifts, each with its own QR code</li>
+            <li lang="es">Reventa al precio original</li>
+            <li lang="en">Resale at the original price</li>
+            <li lang="es">API pagada por uso</li>
+            <li lang="en">Pay-per-use API</li>
+            <li lang="es">Pagos a oradores</li>
+            <li lang="en">Payments to speakers</li>
+            <li lang="es">Licencias para redes de comunidades</li>
+            <li lang="en">Licenses for community networks</li>
+          </ul>
+          <p lang="es">Las comunidades traen a quienes auspician, los eventos que cobran traen a las redes, y las redes traen a las plataformas que quieren construir encima.</p>
+          <p lang="en">Communities bring sponsors, paid events bring networks, and networks bring the platforms that want to build on top.</p>
+        </details>
+        <details>
+          <summary><span lang="es">Un límite conocido: dos mesas sin señal</span><span lang="en">A known limit: two tables with no signal</span></summary>
+          <p lang="es">Dos mesas sin señal pueden entregar el mismo almuerzo dos veces. Cuando sincronizan, Stellar rechaza el segundo y el panel lo muestra. <a href="https://github.com/nema1502/rumbo/blob/main/docs/threat-model.md" rel="noopener">Todo lo que puede salir mal</a>, en inglés.</p>
+          <p lang="en">Two tables with no signal can hand out the same lunch twice. When they sync, Stellar refuses the second one and the panel shows it. <a href="https://github.com/nema1502/rumbo/blob/main/docs/threat-model.md" rel="noopener">Everything that can go wrong</a>.</p>
+        </details>
+      </section>
+      <section class="hoja" id="eventos" popover aria-labelledby="eventos-titulo">
+        <button type="button" class="cerrar" popovertarget="eventos" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+        <h2 id="eventos-titulo"><span lang="es">Para quién es</span><span lang="en">Who it is for</span></h2>
+        <p class="primero" lang="es">Eventos gratis de comunidad, de 30 a 500 personas, con alguien que auspicia.</p>
+        <p class="primero" lang="en">Free community events of 30 to 500 people, with a sponsor.</p>
         <ul>
-          <li lang="es">Pagos con plata de verdad</li>
-          <li lang="en">Payments with real money</li>
-          <li lang="es">Pago protegido con reembolso automático</li>
-          <li lang="en">Protected payment with automatic refund</li>
-          <li lang="es">El correo con la credencial, y después webhooks y avisos por Telegram</li>
-          <li lang="en">The pass by email, then webhooks and Telegram notices</li>
-          <li lang="es">Entrar con una passkey (la huella del celular)</li>
-          <li lang="en">Sign-in with a passkey (your phone's fingerprint)</li>
-          <li lang="es">Credencial en Apple y Google Wallet</li>
-          <li lang="en">Passes in Apple and Google Wallet</li>
-          <li lang="es">El cierre del evento, en Word</li>
-          <li lang="en">The event wrap-up, in Word</li>
-          <li lang="es">Puertas grandes, sin cola</li>
-          <li lang="en">Big doors, no queue</li>
+          <li lang="es">La gente se inscribe acá, gratis. ¿Ya tenés tu lista, en Luma o en una planilla? La subís.</li>
+          <li lang="en">People sign up here, for free. Already have a guest list, on Luma or in a spreadsheet? Upload it.</li>
+          <li lang="es">En la puerta escaneás con tu celular. No hay nada que alquilar.</li>
+          <li lang="en">At the door you scan with your phone. There is nothing to rent.</li>
+          <li lang="es">Mirás en vivo quién entró y qué se entregó.</li>
+          <li lang="en">You see live who came in and what was handed out.</li>
         </ul>
-        <h3 lang="es">Más adelante: redes y plataformas</h3>
-        <h3 lang="en">Later: networks and platforms</h3>
+        <p lang="es"><a href="https://github.com/nema1502/rumbo/blob/main/docs/guia/organizar.md" rel="noopener">La guía para organizar, paso a paso</a></p>
+        <p lang="en"><a href="https://github.com/nema1502/rumbo/blob/main/docs/guia/organize.md" rel="noopener">The organizer guide, step by step</a></p>
+        <details>
+          <summary><span lang="es">Lo que reemplaza</span><span lang="en">What it replaces</span></summary>
+          <p lang="es">Hoy un evento de comunidad son seis herramientas y una planilla.</p>
+          <p lang="en">Today a community event takes six tools and a spreadsheet.</p>
+          <ul>
+            <li lang="es"><strong>Inscripciones:</strong> un formulario</li>
+            <li lang="en"><strong>Registration:</strong> a form</li>
+            <li lang="es"><strong>Credenciales:</strong> un diseño hecho a mano</li>
+            <li lang="en"><strong>Badges:</strong> a hand-made design</li>
+            <li lang="es"><strong>Refrigerios:</strong> tickets de papel, o una columna marcada a mano</li>
+            <li lang="en"><strong>Lunch and snacks:</strong> paper tickets, or a column ticked by hand</li>
+            <li lang="es"><strong>Merch:</strong> mensajes por redes y por chat</li>
+            <li lang="en"><strong>Merch:</strong> social and chat messages</li>
+            <li lang="es"><strong>Premios:</strong> una foto</li>
+            <li lang="en"><strong>Prizes:</strong> a photo</li>
+            <li lang="es"><strong>Informe para quien auspicia:</strong> armado de memoria</li>
+            <li lang="en"><strong>Sponsor report:</strong> assembled from memory</li>
+          </ul>
+        </details>
+        <details>
+          <summary><span lang="es">Si organizás</span><span lang="en">If you organize</span></summary>
+          <ul>
+            <li lang="es">Armás el evento y publicás la página, con inscripción gratis o paga.</li>
+            <li lang="en">Create the event and publish the page, with free or paid registration.</li>
+            <li lang="es">Cobrás en dólares digitales (USDC); el QR del banco viene después. En la red de prueba, a una cuenta de organizador de muestra.</li>
+            <li lang="en">Get paid in digital dollars (USDC); the bank QR code comes next. On testnet, to a sample organizer account.</li>
+            <li lang="es">Imprimís las credenciales (en SVG), o las dejás en cada celular. Cada enlace lo mandás vos.</li>
+            <li lang="en">Print the passes (as SVG), or leave them on each phone. You send each link yourself.</li>
+            <li lang="es">Mirás el panel en vivo, abrís una votación y le mandás su informe a cada auspiciante.</li>
+            <li lang="en">Watch the live dashboard, open a vote and send each sponsor their report.</li>
+          </ul>
+        </details>
+        <details>
+          <summary><span lang="es">Si asistís</span><span lang="en">If you attend</span></summary>
+          <ul>
+            <li lang="es">Donde está prendido el ingreso, entrás con Google o con un código a tu correo, sin contraseña nueva.</li>
+            <li lang="en">Where sign-in is turned on, you use Google or a code sent to your email, with no new password.</li>
+            <li lang="es">Recibís un enlace personal a tu credencial. Nunca llaves ni contraseñas.</li>
+            <li lang="en">Get a personal link to your pass. Never keys or passwords.</li>
+            <li lang="es">Tenés la credencial en el celular, y ves lo que te toca.</li>
+            <li lang="en">Keep your pass on your phone, and see what you are entitled to.</li>
+          </ul>
+        </details>
+        <details>
+          <summary><span lang="es">Si ayudás en la puerta</span><span lang="en">If you help at the door</span></summary>
+          <ul>
+            <li lang="es">Escaneás el QR y ves qué le toca a esa persona. Sin cuenta y sin entrenamiento.</li>
+            <li lang="en">Scan the QR code and see what this person gets. No account, no training.</li>
+            <li lang="es">A quien llega solo con el QR de la otra plataforma, lo buscás por su nombre.</li>
+            <li lang="en">If someone brings only the QR code from the other platform, find them by name.</li>
+            <li lang="es">Si ya se canjeó, el escáner lo dice en grande y la fila sigue.</li>
+            <li lang="en">If it was already redeemed, the scanner says so in big letters and the line keeps moving.</li>
+          </ul>
+        </details>
+        <details>
+          <summary><span lang="es">Si auspiciás</span><span lang="en">If you sponsor</span></summary>
+          <ul>
+            <li lang="es">Ponés un beneficio, como un café para cada asistente, y ves cuántos se canjearon.</li>
+            <li lang="en">Offer a benefit, like a coffee for every attendee, and see how many were redeemed.</li>
+            <li lang="es">Te quedás con el contacto de quienes aceptan compartirlo en tu stand.</li>
+            <li lang="en">Keep the contact of the people who agree to share it at your booth.</li>
+            <li lang="es">Recibís el informe, que se arma solo: cuántos entraron y qué se entregó, sin ningún nombre.</li>
+            <li lang="en">Get the report, which builds itself: how many checked in and what was handed out, with no names.</li>
+          </ul>
+        </details>
+        <details>
+          <summary><span lang="es">Una hackatón, un meetup, una comunidad</span><span lang="en">A hackathon, a meetup, a community</span></summary>
+          <dl>
+            <div>
+              <dt lang="es">Una hackatón</dt>
+              <dt lang="en">A hackathon</dt>
+              <dd lang="es">Inscripción por equipos, y los desayunos, almuerzos y cenas de cada día con su canje. Credenciales para mentores y jurado. Un sorteo entre quienes entraron, con la lista comprobable, y una votación para el premio del público.</dd>
+              <dd lang="en">Team sign-up, and each day's breakfasts, lunches and dinners with their own redemption. Passes for mentors and judges. A draw among the people who checked in, with a list anyone can check, and a vote for the audience award.</dd>
+            </div>
+            <div>
+              <dt lang="es">Un meetup</dt>
+              <dt lang="en">A meetup</dt>
+              <dd lang="es">Lista gratis, check-in en la puerta, refrigerio y merch con canje, y la lista de quienes de verdad vinieron para el sorteo.</dd>
+              <dd lang="en">A free list, check-in at the door, snacks and merch redeemed once, and the list of the people who actually showed up for the draw.</dd>
+            </div>
+            <div>
+              <dt lang="es">Una comunidad</dt>
+              <dt lang="en">A community</dt>
+              <dd lang="es">Hoy hay <a href="/eventos">una página con los eventos publicados</a>. Más adelante, cada comunidad con su calendario y con la gente que ya vino.</dd>
+              <dd lang="en">Today there is <a href="/eventos">a page with the published events</a>. Later, each community with its own calendar and the people who already came.</dd>
+            </div>
+          </dl>
+        </details>
+        <details>
+          <summary><span lang="es">Si sos un capítulo de Stellar</span><span lang="en">If you run a Stellar chapter</span></summary>
+          <p lang="es">El programa de embajadores cuenta un evento cuando tiene al menos veinte asistentes verificados (<a href="https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting" rel="noopener">lo que pide</a>, en inglés). Rumbo deja esa cuenta lista. Hoy te la da tu asistente, por el servidor MCP; en el panel viene después.</p>
+          <p lang="en">The Stellar Ambassador Program counts an event when it has at least twenty verified attendees (<a href="https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting" rel="noopener">what it asks for</a>). Rumbo gets that count ready. Today your assistant gives it to you, through the MCP server; the dashboard comes later.</p>
+          <ul>
+            <li lang="es"><strong>Veinte, verificados:</strong> cada entrada queda en Stellar, y la cuenta sale sola: asistentes, sin oradores ni organización.</li>
+            <li lang="en"><strong>Twenty, verified:</strong> every entry is on Stellar, and the count adds itself up: attendees only, no speakers or organizers.</li>
+            <li lang="es"><strong>La comida, rendida:</strong> lo que gastaste, dividido entre quienes entraron, se compara con el tope por persona.</li>
+            <li lang="en"><strong>Food, accounted for:</strong> what you spent, divided by the people who checked in, is compared with the per-person cap.</li>
+            <li lang="es"><strong>El reporte, armado:</strong> asistencia, canjes y el enlace al sorteo, si lo pasás, para el reporte del mes.</li>
+            <li lang="en"><strong>The report, ready:</strong> attendance, redemptions and the link to the draw, if you add it, for the monthly update.</li>
+          </ul>
+        </details>
+      </section>
+      <section class="hoja" id="negocio" popover aria-labelledby="negocio-titulo">
+        <button type="button" class="cerrar" popovertarget="negocio" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+        <h2 id="negocio-titulo"><span lang="es">Quién paga</span><span lang="en">Who pays</span></h2>
+        <p class="primero" lang="es">Las comunidades casi no tienen plata. Por eso paga otro.</p>
+        <p class="primero" lang="en">Communities have almost no money. So someone else pays.</p>
         <ul>
-          <li lang="es">Pagos con el QR del banco en bolivianos</li>
-          <li lang="en">Bank QR payments in bolivianos</li>
-          <li lang="es">Stands que venden con el mismo QR</li>
-          <li lang="en">Booths that sell with the same QR&nbsp;code</li>
-          <li lang="es">Regalos, cada uno con su QR</li>
-          <li lang="en">Gifts, each with its own QR code</li>
-          <li lang="es">Reventa al precio original</li>
-          <li lang="en">Resale at the original price</li>
-          <li lang="es">API pagada por uso</li>
-          <li lang="en">Pay-per-use API</li>
-          <li lang="es">Pagos a oradores</li>
-          <li lang="en">Payments to speakers</li>
-          <li lang="es">Licencias para redes de comunidades</li>
-          <li lang="en">Licenses for community networks</li>
+          <li lang="es">Si tu evento es gratis, Rumbo también, aunque sea grande.</li>
+          <li lang="en">If your event is free, so is Rumbo, however big it is.</li>
+          <li lang="es">Si vendés entradas o merch, hay una comisión, escrita en el contrato de tu evento.</li>
+          <li lang="en">If you sell tickets or merch there is a fee, written into your event's contract.</li>
+          <li lang="es">Si auspiciás, pagás por campaña, con informe y con canjes que se comprueban.</li>
+          <li lang="en">If you sponsor, you pay per campaign, with a report and redemptions anyone can check.</li>
         </ul>
-        <p lang="es">Las comunidades traen a quienes auspician, los eventos que cobran traen a las redes, y las redes traen a las plataformas que quieren construir encima.</p>
-        <p lang="en">Communities bring sponsors, paid events bring networks, and networks bring the platforms that want to build on top.</p>
-        <p lang="es">Quien programa puede aprender Stellar adaptando el sistema de su propio evento. El servicio alojado va a ser lo cómodo: el armado del evento, los correos, el tiempo real, los pagos y los informes.</p>
-        <p lang="en">Developers can learn Stellar by adapting their own event's system. The hosted service will be the convenient part: event setup, emails, real time, payments and reports.</p>
-        <p lang="es">Núcleo abierto, servicio alojado. Se aprende Stellar adaptando el código, y se va a cobrar el servicio alojado.</p>
-        <p lang="en">Open core, hosted service. People learn Stellar by adapting the code, and Rumbo will charge for the hosted service.</p>
+        <p lang="es">Hoy nadie paga nada: todo corre en la red de prueba. Los precios se fijan con las primeras comunidades que lo usen.</p>
+        <p lang="en">Nobody pays anything today: it all runs on the test network. Prices will be set with the first communities that use it.</p>
+        <details>
+          <summary><span lang="es">Cómo se mueve la plata</span><span lang="en">How the money moves</span></summary>
+          <dl>
+            <div>
+              <dt lang="es">En USDC, desde cualquier país</dt>
+              <dt lang="en">In USDC, from any country</dt>
+              <dd lang="es">Con la cuenta que se crea sola al entrar con Google o con el correo. Sin tarjeta y sin cuenta bancaria del otro lado. Hoy anda en la red de prueba; la plata real viene después.</dd>
+              <dd lang="en">With the account that creates itself when you sign in with Google or email. No card, and no bank account on the other side. Today it runs on the test network; real money comes later.</dd>
+            </div>
+            <div>
+              <dt lang="es">Con el QR de tu banco, en bolivianos (próximamente)</dt>
+              <dt lang="en">With your bank's QR code, in bolivianos (coming soon)</dt>
+              <dd lang="es">Una rampa con licencia convierte los bolivianos, y quien organiza recibe USDC al momento. Primero Bolivia, después cada país con su rampa.</dd>
+              <dd lang="en">A licensed ramp converts the bolivianos, and the organizer receives USDC on the spot. Bolivia first, then each country with its own ramp.</dd>
+            </div>
+            <div>
+              <dt lang="es">Sin plata en el medio</dt>
+              <dt lang="en">No money in the middle</dt>
+              <dd lang="es">El contrato reparte en la misma operación lo de quien organiza y la comisión. Rumbo nunca tiene la plata.</dd>
+              <dd lang="en">The contract splits the organizer's share and the fee in the same operation. Rumbo never holds the money.</dd>
+            </div>
+            <div>
+              <dt lang="es">Donde la tarjeta no llega</dt>
+              <dt lang="en">Where cards do not reach</dt>
+              <dd lang="es">En buena parte del mundo las pasarelas con tarjeta no pagan, y las locales piden empresa, papeles y días de espera. Bolivia es uno de esos países.</dd>
+              <dd lang="en">In much of the world card gateways do not pay out, and local ones ask for a company, paperwork and days of waiting. Bolivia is one of those countries.</dd>
+            </div>
+          </dl>
+        </details>
+        <details>
+          <summary><span lang="es">Quién más va a pagar</span><span lang="en">Who else will pay</span></summary>
+          <dl>
+            <div>
+              <dt lang="es">Los eventos grandes que cobran o tienen auspicio</dt>
+              <dt lang="en">Large events that sell tickets or have sponsors</dt>
+              <dd lang="es">Por persona, con credenciales, escáneres, varios días y tipos de entrada, e informes.</dd>
+              <dd lang="en">Per attendee, with passes, scanners, several days and ticket types, and reports.</dd>
+            </div>
+            <div>
+              <dt lang="es">Si organizás seguido</dt>
+              <dt lang="en">If you organize often</dt>
+              <dd lang="es">Pensamos un plan mensual accesible, en USDC o en bolivianos, con tu marca en la página y el historial de tu gente.</dd>
+              <dd lang="en">We are planning an affordable monthly plan, in USDC or bolivianos, with your brand on the page and your people's history.</dd>
+            </div>
+            <div>
+              <dt lang="es">Las redes de comunidades</dt>
+              <dt lang="en">Community networks</dt>
+              <dd lang="es">Más adelante, una licencia por red, para todos sus capítulos, con los datos agregados.</dd>
+              <dd lang="en">Later on, one license per network, for all its chapters, with aggregated data.</dd>
+            </div>
+            <div>
+              <dt lang="es">Otras apps y agentes</dt>
+              <dt lang="en">Other apps and agents</dt>
+              <dd lang="es">Por uso, más adelante, cuando creen eventos a volumen por la API, pagando centavos en USDC.</dd>
+              <dd lang="en">Per use, later on, when they create events at volume through the API, paying cents in USDC.</dd>
+            </div>
+          </dl>
+        </details>
       </section>
       <section class="hoja" id="principios" popover aria-labelledby="principios-titulo">
         <button type="button" class="cerrar" popovertarget="principios" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
-        <h2 id="principios-titulo"><span lang="es">Lo que Rumbo nunca hace</span><span lang="en">What Rumbo never does</span></h2>
-        <dl>
-          <div>
-            <dt lang="es">Tener tu plata.</dt>
-            <dt lang="en">Hold your money.</dt>
-            <dd lang="es">Va directo a quien organiza o, cuando llegue el pago protegido, queda en el contrato.</dd>
-            <dd lang="en">It goes straight to the organizer or, once protected payments arrive, sits in the contract.</dd>
-          </div>
-          <div>
-            <dt lang="es">Cambiar moneda por su cuenta.</dt>
-            <dt lang="en">Convert currencies itself.</dt>
-            <dd lang="es">Los bolivianos los convierte quien tiene la licencia.</dd>
-            <dd lang="en">Bolivianos are converted by partners who hold the license.</dd>
-          </div>
-          <div>
-            <dt lang="es">Poner datos personales en la cadena.</dt>
-            <dt lang="en">Put personal data on chain.</dt>
-            <dd lang="es">Los nombres y los correos quedan fuera de la cadena: viven solo en la base de Rumbo, para la credencial, la puerta y el panel. Los contactos del stand se comparten solo con permiso, en ese stand.</dd>
-            <dd lang="en">Names and emails stay off the chain: they live only in Rumbo's database, for the pass, the door and the dashboard. Booth contacts are shared only with consent, at that booth.</dd>
-          </div>
-          <div>
-            <dt lang="es">Cobrar por eventos gratis.</dt>
-            <dt lang="en">Charge for free events.</dt>
-            <dd lang="es">La comisión aparece cuando hay plata de por medio.</dd>
-            <dd lang="en">The fee applies when money changes hands.</dd>
-          </div>
-          <div>
-            <dt lang="es">Mostrar tecnicismos en la puerta.</dt>
-            <dt lang="en">Show technical jargon at the door.</dt>
-            <dd lang="es">Nadie en la puerta tiene que saber qué hay abajo. Lo técnico va plegado, para quien lo quiera leer.</dd>
-            <dd lang="en">Nobody at the door needs to know what is underneath. The technical part is folded away, for whoever wants to read it.</dd>
-          </div>
-          <div>
-            <dt lang="es">Cerrar lo que abrió.</dt>
-            <dt lang="en">Close what it opened.</dt>
-            <dd lang="es">El contrato de canjes, el escáner y la plantilla del evento son de código abierto con MIT. El servicio alojado es lo que Rumbo va a cobrar.</dd>
-            <dd lang="en">The redemption contract, the scanner and the event template are open source under MIT. The hosted service is what Rumbo will charge for.</dd>
-          </div>
-        </dl>
+        <h2 id="principios-titulo" class="primero"><span lang="es">Lo que Rumbo nunca hace</span><span lang="en">What Rumbo never does</span></h2>
+        <details>
+          <summary><span lang="es">Tener tu plata</span><span lang="en">Hold your money</span></summary>
+          <p lang="es">Va directo a quien organiza o, cuando llegue el pago protegido, queda en el contrato.</p>
+          <p lang="en">It goes straight to the organizer or, once protected payments arrive, sits in the contract.</p>
+        </details>
+        <details>
+          <summary><span lang="es">Cobrar por eventos gratis</span><span lang="en">Charge for free events</span></summary>
+          <p lang="es">La comisión aparece cuando hay plata de por medio.</p>
+          <p lang="en">The fee applies when money changes hands.</p>
+        </details>
+        <details>
+          <summary><span lang="es">Poner datos personales en la cadena</span><span lang="en">Put personal data on chain</span></summary>
+          <p lang="es">Los nombres y los correos viven solo en la base de Rumbo, para la credencial, la puerta y el panel. Los contactos del stand se comparten solo con permiso, en ese stand.</p>
+          <p lang="en">Names and emails live only in Rumbo's database, for the pass, the door and the dashboard. Booth contacts are shared only with consent, at that booth.</p>
+        </details>
+        <details>
+          <summary><span lang="es">Cambiar moneda por su cuenta</span><span lang="en">Convert currencies itself</span></summary>
+          <p lang="es">Los bolivianos los convierte quien tiene la licencia.</p>
+          <p lang="en">Bolivianos are converted by partners who hold the license.</p>
+        </details>
+        <details>
+          <summary><span lang="es">Mostrar tecnicismos en la puerta</span><span lang="en">Show technical jargon at the door</span></summary>
+          <p lang="es">Nadie en la puerta tiene que saber qué hay abajo. Lo técnico va plegado, para quien lo quiera leer.</p>
+          <p lang="en">Nobody at the door needs to know what is underneath. The technical part is folded away, for whoever wants to read it.</p>
+        </details>
+        <details>
+          <summary><span lang="es">Cerrar lo que abrió</span><span lang="en">Close what it opened</span></summary>
+          <p lang="es">El contrato de canjes, el escáner y la plantilla del evento son de código abierto con MIT.</p>
+          <p lang="en">The redemption contract, the scanner and the event template are open source under MIT.</p>
+        </details>
       </section>
       <section class="hoja" id="contanos" popover aria-labelledby="contanos-titulo">
         <button type="button" class="cerrar" popovertarget="contanos" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
-        <h2 id="contanos-titulo"><span lang="es">Contanos de tu evento</span><span lang="en">Tell us about your event</span></h2>
+        <h2 id="contanos-titulo" class="primero"><span lang="es">Contanos de tu evento</span><span lang="en">Tell us about your event</span></h2>
         <p lang="es">¿Organizás un evento en 2027? Queremos armarlo con vos.</p>
         <p lang="en">Organizing an event in 2027? We want to build it with you.</p>
         <div class="cta">
@@ -938,8 +906,6 @@
           <a href="/eventos"><span lang="es">Eventos</span><span lang="en">Events</span></a>
           <a href="https://github.com/nema1502/rumbo/blob/main/docs/guia/organizar.md" data-href-en="https://github.com/nema1502/rumbo/blob/main/docs/guia/organize.md" rel="noopener"><span lang="es">Guía para organizar</span><span lang="en">Organizer guide</span></a>
           <a href="https://github.com/nema1502/rumbo" rel="noopener"><span lang="es">Código</span><span lang="en">Code</span></a>
-          <a href="https://www.instagram.com/rumbo_xyz" rel="noopener">Instagram</a>
-          <a href="https://github.com/nema1502/rumbo/issues" rel="noopener"><span lang="es">Ideas y preguntas</span><span lang="en">Ideas and questions</span></a>
           <a href="?lang=en" data-href-en="?lang=es" id="pie-idioma"><span lang="es">English</span><span lang="en">Español</span></a>
         </nav>
       </footer>
@@ -948,7 +914,6 @@
 </main>
 
 <script src="rumbo.js" onerror="document.documentElement.classList.remove('js')"></script>
-<script src="islas.js" defer></script>
 <script src="isla.js" defer></script>
 <script src="viaje.js" defer></script>
 </body>

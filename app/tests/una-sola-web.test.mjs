@@ -126,7 +126,10 @@ test("en la portada no queda ningún archivo que ya nadie pide", () => {
   const pide = ["index.html", "numeros.html", ...SITE_ENTRIES.filter((nombre) => /\.(?:css|js)$/.test(nombre))].map((nombre) => readFileSync(join(SITE, nombre), "utf8")).join("\n");
   // Lo que se pide desde afuera: el video desde los README, la tarjeta desde las redes, el logo y la licencia de la letra.
   const DESDE_AFUERA = /^(?:mvp-(?:es|en)\.mp4|og\.png|logo\.svg|OFL-\w+\.txt)$/;
-  const sobran = readdirSync(join(SITE, "assets"), { recursive: true, withFileTypes: true }).filter((archivo) => archivo.isFile() && !pide.includes(archivo.name) && !DESDE_AFUERA.test(archivo.name));
+  // Al elegir otro tipo de evento, isla.js cambia los dibujos de su isla: el nombre lo arma con ese tipo.
+  const [, dondeSeLaVe] = /const SUS_ISLAS = (\[.*\]);/.exec(pide);
+  const alElegir = [...pide.matchAll(/name="tipo" value="(\w+)"/g)].flatMap(([, tipo]) => JSON.parse(dondeSeLaVe).map(([, cual]) => `isla-${tipo}${cual}.svg`));
+  const sobran = readdirSync(join(SITE, "assets"), { recursive: true, withFileTypes: true }).filter((archivo) => archivo.isFile() && !pide.includes(archivo.name) && !alElegir.includes(archivo.name) && !DESDE_AFUERA.test(archivo.name));
   assert.deepEqual(sobran.map(({ name }) => name), []);
 });
 

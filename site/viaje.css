@@ -1,12 +1,10 @@
-/* La portada: un viaje de siete escenas, de borde a borde. El cielo cambia mientras se baja, y cada escena asoma en curva encima de
-   la anterior, como el borde de otro mundo. Primero está cómo queda cada una, y al final, cómo se llega ahí. Los colores y las
-   letras que comparte con la otra página están en styles.css, y los colores de la isla que se toca, en isla.css. Cuándo pasa cada
-   cosa lo dicen isla.js y viaje.js. */
+/* La portada: un viaje de siete escenas, de borde a borde. Cada una asoma en curva encima de la anterior, como el borde de otro
+   mundo. Primero está cómo queda cada una y, al final, cómo se llega ahí. Cuándo pasa cada cosa lo dicen isla.js y viaje.js. */
 
 /* ---------- Las letras ---------- */
-/* Los títulos van en el corte de afiche de la letra de la marca: es más apretado, y al traer un solo peso baja en un parpadeo (17 KB).
-   Es app/informes/fuentes/BricolageGrotesque96pt-ExtraBold.ttf, achicada con pyftsubset a lo que usan el castellano y el inglés. La
-   letra del texto es la misma de la app (styles.css). Los respaldos ocupan lo mismo: si una tarda, nada se corre cuando llega. */
+/* Los títulos van en el corte de afiche de la letra de la marca, más apretado: app/informes/fuentes/BricolageGrotesque96pt-ExtraBold.ttf,
+   achicada con pyftsubset (17 KB). La del texto es la de la app (styles.css). Los respaldos ocupan lo mismo: si una tarda, nada se
+   corre cuando llega. */
 @font-face { font-family: "Bricolage de afiche"; src: url("assets/letras/bricolage-800.woff2") format("woff2"); font-weight: 700 800; font-display: swap; }
 @font-face { font-family: "Respaldo de Bricolage"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Helvetica Bold"); size-adjust: 93%; ascent-override: 100%; descent-override: 29%; line-gap-override: 0%; }
 @font-face { font-family: "Respaldo de Inter"; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Helvetica"); size-adjust: 107%; ascent-override: 90%; descent-override: 22.5%; line-gap-override: 0%; }
@@ -15,8 +13,8 @@
   --display: "Bricolage de afiche", "Respaldo de Bricolage", system-ui, sans-serif;
   --texto: "Inter", "Respaldo de Inter", system-ui, sans-serif;
 
-  /* Las escenas son láminas dibujadas en un celular de 390 por 760, o en una pantalla de 1440 por 860. --u es lo que mide un punto
-     de esa lámina en esta pantalla: todo crece y se achica junto. El mínimo es para que, con el zoom puesto, las letras crezcan. */
+  /* Las escenas son láminas dibujadas en 390 por 760, o en 1440 por 860. --u es lo que mide un punto de esa lámina en esta pantalla:
+     todo crece y se achica junto. El mínimo es para que, con el zoom puesto, las letras crezcan. */
   --u: max(0.82px, min(100vw / 390, 100svh / 760));
   --margen: max(16px, 20 * var(--u));
   /* Cuánto se curva el borde de arriba de cada escena */
@@ -54,7 +52,7 @@ body { background: var(--noche); overflow-x: hidden; overflow-x: clip; }
 /* ---------- La cabecera: arriba del cielo, sin fondo, con los colores de la hora ---------- */
 .cabecera {
   --foco: #ffab83; position: absolute; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; gap: 8px;
-  width: min(1380px, 100% - 2 * max(16px, 4vw)); min-height: 64px; margin-inline: auto; background: none; border: 0; color: #f4efe6;
+  width: min(1720px, 100% - 2 * max(16px, 4vw)); min-height: 64px; margin-inline: auto; background: none; border: 0; color: #f4efe6;
 }
 .cabecera .marca { margin-right: auto; }
 .cabecera .boton-icono { background: #34436a; border-color: transparent; color: inherit; font-size: 0.95rem; }
@@ -64,6 +62,10 @@ body { background: var(--noche); overflow-x: hidden; overflow-x: clip; }
 body:has(.portada[data-world="island"]) .cabecera { --foco: #a23609; color: #0f1c2e; }
 body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb(15 28 46 / 0.1); }
 body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { background: rgb(15 28 46 / 0.2); }
+
+/* La marca, arriba de cada escena y con los colores de su cielo: es la misma de la cabecera, repetida (index.html) */
+.firma { position: absolute; z-index: 3; top: calc(32 * var(--u)); left: 50%; min-height: 0; gap: 1px; font-size: max(0.95rem, 15 * var(--u)); transform: translateX(-50%); }
+.firma .firma-aro { width: calc(22 * var(--u)); height: calc(22 * var(--u)); margin: 0 0 0.12em; }
 
 .salto { --foco: #ffab83; position: absolute; z-index: 20; left: 16px; top: 8px; padding: 12px 18px; border-radius: 999px; background: #f4efe6; color: #0f1c2e; font-weight: 600; transform: translateY(-80px); }
 .salto:focus { transform: none; }
@@ -86,23 +88,31 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   font: 800 1rem/1 var(--display); transform: rotate(10deg);
 }
 
-.a-mano { position: fixed; z-index: 9; top: max(12px, env(safe-area-inset-top)); right: 16px; min-height: 48px; padding: 0 20px; font-size: 1.05rem; box-shadow: 0 8px 24px -10px rgb(5 12 24 / 0.7); visibility: hidden; transform: translateY(-80px); }
+/* En un celular taparía el título de cada escena, y las dos últimas ya son botones de armar */
+.a-mano { display: none; position: fixed; z-index: 9; top: 12px; right: max(16px, 2vw); min-height: 48px; padding: 0 20px; font-size: 1.05rem; visibility: hidden; transform: translateY(-80px); }
 .a-mano.visible { visibility: visible; transform: none; }
 
+/* Los botones redondos que van sobre un dibujo */
+.mando {
+  position: absolute; z-index: 4; bottom: calc(var(--curva) + 14px); display: grid; place-items: center; min-width: 56px; height: 56px; padding: 0 22px; border: 0; border-radius: 999px;
+  background: #0f1c2e; color: #f4efe6; font: 800 1.15rem/1 var(--display); text-decoration: none; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.mando:hover { background: #2c4778; }
+.mando[hidden] { display: none; }
+
 /* ---------- 1. La isla ---------- */
-.portada { position: relative; isolation: isolate; overflow: hidden; overflow: clip; min-height: min(100svh, 75vw); padding: 64px 0 calc(var(--curva) + 14px); display: grid; align-items: center; background: var(--w-tint); color: var(--tinta); }
+.portada { position: relative; isolation: isolate; overflow: hidden; overflow: clip; min-height: min(100svh, 75vw); padding: 64px 0 calc(var(--curva) + 10px); display: grid; align-items: center; background: var(--w-tint); color: var(--tinta); }
 .portada[data-world="orbit"] { background: var(--w-deep); }
-.portada .contenedor { display: grid; grid-template-columns: min(41vw, 40rem) minmax(0, 1fr); width: min(1380px, 100% - 2 * max(16px, 4vw)); }
+.portada .contenedor { display: grid; grid-template-columns: min(41vw, 52rem) minmax(0, 1fr); width: min(1720px, 100% - 2 * max(16px, 4vw)); }
 .portada-titulo { align-self: end; }
-.portada h1 { position: relative; z-index: 3; margin-bottom: 26px; font: 800 clamp(2.4rem, min(5.4vw, 10.6svh), 5.9rem)/0.96 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
-.portada h1 em { display: block; font-style: normal; color: var(--acento-texto); }
+.portada h1 { position: relative; z-index: 3; margin-bottom: calc(30 * var(--u)); font: 800 min(8vw, 15.4svh, 10.5rem)/0.88 var(--display); letter-spacing: -0.05em; }
+.portada h1 em { display: block; margin-top: 0.42em; font-size: max(0.4em, 1.15rem); line-height: 1; letter-spacing: -0.035em; font-style: normal; color: var(--acento-texto); }
 .portada-texto { align-self: start; display: grid; justify-items: start; gap: 22px; }
 .portada .cta { justify-content: flex-start; }
 .portada[data-world="orbit"] .logo-claro { display: none; }
 .portada[data-world="orbit"] .logo-oscuro { display: block; }
 
-/* Los dos cielos están siempre, y se ve el del mundo que toca. Las estrellas se borran donde hay letras: una justo al lado de una
-   palabra parece un punto o un acento. */
+/* Se ve el cielo del mundo que toca. Las estrellas se borran donde hay letras: una al lado de una palabra parece un punto. */
 .estrellas { -webkit-mask: var(--sin-letras); mask: var(--sin-letras); }
 .portada > .estrellas { --sin-letras: linear-gradient(90deg, transparent 47%, #000 53%); }
 .portada :is(.isla-cuenta, .isla-nota) { text-shadow: 0 0 9px var(--w-deep), 0 0 5px var(--w-deep), 0 0 3px var(--w-deep); }
@@ -111,13 +121,13 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .portada > .cielo { opacity: 0; }
 .portada[data-world="orbit"] > .cielo[data-world="orbit"], .portada[data-world="island"] > .cielo[data-world="island"] { opacity: 1; }
 
-/* La isla se sale un poco de su columna, hacia el borde de la pantalla */
-.isla { --ancho: max(26rem, min(57vw, (100svh - 176px - var(--curva)) * 1.31)); grid-area: 1 / 2 / span 2; align-self: center; position: relative; width: var(--ancho); margin-left: -0.5rem; }
+/* La isla es lo más grande que se pueda, con el aro entero: sale de su columna hasta casi el borde de la pantalla */
+.isla { --ancho: max(26rem, min((50% + 4vw - 16px) * 2.134, (100svh - 176px - var(--curva)) * 1.31)); grid-area: 1 / 2 / span 2; place-self: center; position: relative; width: var(--ancho); container-type: inline-size; }
 .isla-papel { position: relative; aspect-ratio: 444 / 338; container-type: inline-size; }
 .isla-hoja, .isla-dibujo, .isla-dibujo > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
 .isla-cuenta {
-  position: absolute; z-index: 3; left: 55.5%; top: 1%; transform: translateX(-50%); display: flex; align-items: baseline; gap: 0.4em;
-  white-space: nowrap; font: 600 clamp(0.98rem, 1.35vw, 1.25rem)/1 var(--texto); color: var(--tinta-2);
+  position: absolute; z-index: 3; left: 54%; top: 1%; transform: translateX(-50%); display: flex; align-items: baseline; gap: 0.4em;
+  white-space: nowrap; font: 600 clamp(0.8rem, 2.15cqw, 1.3rem)/1 var(--texto); color: var(--tinta-2);
 }
 .isla-cuenta b { min-width: 1.2em; text-align: right; font: 800 2.4em/1 var(--display); letter-spacing: -0.04em; color: var(--tinta); transform-origin: 100% 60%; }
 
@@ -132,7 +142,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .isla-tipos button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
 .isla-tipos svg, .isla-pausa svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .isla-nota { max-width: calc(100vw - 36px); margin: 10px auto 0; text-align: center; font-size: 0.92rem; color: var(--tinta-2); text-wrap: balance; }
-.isla-pausa { appearance: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--control); border-radius: 50%; background: none; color: var(--tinta-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.isla-pausa { appearance: none; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--control); border-radius: 50%; background: none; color: var(--tinta-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .isla-pausa svg { width: 16px; height: 16px; stroke-width: 3; }
 .isla-pausa .seguir { fill: currentColor; }
 .isla-pausa[hidden], .isla-pausa .seguir, .isla-pausa[aria-pressed="true"] .pausar { display: none; }
@@ -176,8 +186,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   to { transform: translateY(0) scale(0.7) rotateY(720deg); opacity: 0; }
 }
 
-/* La isla se arma sola. Es solo CSS: --n es el turno de cada lugar, y las medidas son las del dibujo, así que valen para cualquier
-   tamaño. Con JavaScript espera a que la página termine de armarse (la clase cae), y si no hay, cae apenas se ve. */
+/* La isla se arma sola, solo con CSS: --n es el turno de cada lugar. Con JavaScript espera a que la página esté lista (la clase cae). */
 @media screen and (prefers-reduced-motion: no-preference) {
   .isla-tipos button { transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s var(--suave); }
   .isla-tipos button:active { transform: scale(0.95); }
@@ -190,6 +199,8 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   :is(.isla-persona, .isla-espera):nth-child(3n) { animation-delay: 1.3s; }
   :is(.isla-persona, .isla-espera):nth-child(3n + 1) { animation-delay: 1.45s; }
   .js .isla-dibujo:not(.cae) :is(.isla-lugar, .isla-planta, .isla-bandera, .isla-persona, .isla-espera) { animation-play-state: paused; }
+  /* Todavía no llegó nadie: el número sale con la primera tanda (isla.js) */
+  .js .isla:has(.isla-dibujo:not(.cae)) .isla-cuenta b { visibility: hidden; }
   .isla-persona.llego, .isla-espera.anda { animation: none; }
   .isla-lugar.salta { animation: saltar 0.5s var(--suave); }
   .isla-casco { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.3s ease-out, opacity 0.3s ease-in; }
@@ -227,8 +238,8 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 @media (max-width: 860px) {
   .portada { min-height: min(100svh, 240vw); }
   .portada .contenedor { grid-template-columns: minmax(0, 1fr); text-align: center; }
-  .portada h1 { margin-bottom: 0; font-size: clamp(2.1rem, 10vw, 4rem); }
-  .isla { --ancho: min(120vw, 46rem, max(17rem, 100svh - 324px) * 1.3137); grid-area: auto; margin-inline: calc(50% - var(--ancho) / 2); }
+  .portada h1 { margin-bottom: 0; font-size: min(12vw, 9svh); line-height: 0.92; }
+  .isla { --ancho: min(120vw, 46rem, max(17rem, 100svh - 344px) * 1.3137); grid-area: auto; place-self: auto; margin-inline: calc(50% - var(--ancho) / 2); }
   /* El título, y desde los tipos de evento para abajo */
   .portada > .estrellas { --abajo: calc(170px + min(82vw, 82svh - 270px)); --sin-letras: linear-gradient(transparent 186px, #000 214px var(--abajo), transparent calc(var(--abajo) + 20px) calc(var(--abajo) + 300px), #000 calc(var(--abajo) + 330px)); }
   .portada-texto { justify-items: center; margin-top: 28px; }
@@ -236,25 +247,27 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 }
 @media (max-width: 560px) {
   .portada { padding-top: 62px; align-items: start; }
-  .portada h1 { font-size: clamp(2rem, 9.6vw, 2.7rem); line-height: 1; }
-  .isla { margin-top: 4px; }
-  .isla-cuenta { font-size: 0.95rem; top: 2.5%; }
+  .portada h1 { font-size: 13.2vw; }
+  .portada h1 em { margin-top: 0.3em; font-size: 0.5em; }
+  .isla { margin-top: 0; }
+  .isla-cuenta { left: 52.5%; font-size: 0.95rem; top: 2.5%; }
   .isla-tipos { gap: 6px; }
   .isla-tipos button { min-height: 46px; padding: 0 12px 0 9px; gap: 5px; font-size: 0.95rem; }
   .isla-tipos svg { width: 18px; height: 18px; }
   .isla-nota { margin-top: 6px; font-size: 0.85rem; }
   .isla-globo { --borde: 33cqw; max-width: 12.5rem; padding: 8px 12px 9px; font-size: 0.88rem; line-height: 1.3; }
-  .isla-globo[data-lado="costado"] { max-width: 9.2rem; }
+  /* La isla es más ancha que la pantalla: el globo llega hasta el borde, y no más */
+  .isla-globo[data-lado="costado"] { max-width: min(9.2rem, var(--x) - (var(--ancho) - 100vw) / 2 - 18px); }
   .isla-luna { display: none; }
   /* Al lado de los botones no entra: va arriba de ellos, en el rincón que el aro deja libre */
   .isla-pausa { position: absolute; left: calc(50% - 50vw + 8px); bottom: calc(100% + 4px); }
-  .portada-texto { margin-top: 14px; gap: 14px; justify-items: stretch; text-align: center; }
+  .portada-texto { margin-top: 10px; gap: 11px; justify-items: stretch; text-align: center; }
   .portada .cta { display: grid; gap: 10px; }
   .portada .cta .boton { min-width: min(76vw, 21rem); min-height: 62px; margin: 0; padding-inline: 22px; font-size: 1.35rem; }
   .portada .sello-stellar { justify-self: center; }
 }
 @media (max-width: 380px) {
-  .isla-cuenta { font-size: 0.88rem; }
+  .isla-cuenta { left: 50%; font-size: 0.82rem; }
   .isla-tipos svg { display: none; }
   .isla-tipos button { padding-inline: 13px; font-size: 0.92rem; }
   .portada .cta .boton { font-size: 1.22rem; }
@@ -270,6 +283,8 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   position: relative; isolation: isolate; overflow: hidden; overflow: clip; display: flex; flex-direction: column; min-height: var(--alto); text-align: center; color: var(--tinta);
   /* Empieza en curva, encima de la anterior, y le deja el mismo lugar a la que sigue */
   margin-top: calc(-1 * var(--curva)); padding-bottom: var(--curva); border-radius: 50% 50% 0 0 / var(--curva) var(--curva) 0 0;
+  /* El borde es el aro de la brújula: el de cada mundo */
+  box-shadow: inset 0 calc(8 * var(--u)) 0 #2c4778;
   /* La que todavía está lejos no se dibuja: así la isla se pinta antes */
   content-visibility: auto; contain-intrinsic-size: auto calc(var(--alto) - var(--curva));
 }
@@ -277,14 +292,14 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .escena h2 > [lang] { display: block; }
 .escena h2 em { display: inline-block; font-style: normal; }
 .escena-texto { position: relative; z-index: 3; padding: calc(84 * var(--u)) var(--margen) 0; }
-.escena-texto > p { margin-top: calc(14 * var(--u)); font: 600 max(1.05rem, 20 * var(--u))/1.3 var(--texto); text-wrap: balance; }
+.escena-texto > p { margin-top: calc(14 * var(--u)); font: 600 max(1.05rem, 19 * var(--u))/1.3 var(--texto); letter-spacing: -0.01em; text-wrap: balance; }
 .escena > .cielo { --w-foam: #fff; --sin-letras: linear-gradient(#000 calc(52 * var(--u)), transparent calc(76 * var(--u)) calc(222 * var(--u)), #000 calc(250 * var(--u))); }
 /* La lámina: el dibujo, parado en el piso de la escena. --l es su punto. */
 .lamina { --l: var(--u); position: relative; flex: none; width: calc(390 * var(--l)); height: calc(560 * var(--l)); margin: auto auto 0; }
 .lamina > * { position: absolute; max-width: none; }
 
-/* El amanecer: aros de luz que salen de un punto y crecen hasta que se hace de día. Se anima con dos medidas propias, --alba-y (dónde
-   está el centro) y --alba (hasta dónde llegó), así que en cada cuadro se pinta un solo degradado. */
+/* El amanecer: aros de luz que crecen hasta que se hace de día. Se animan dos medidas, --alba-y (dónde está el centro) y --alba
+   (hasta dónde llegó), así que en cada cuadro se pinta un solo degradado. */
 @property --alba { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --alba-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .alba {
@@ -297,9 +312,12 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
     var(--alba-1) calc(var(--alba) + 1px) calc(var(--alba) + 1.2 * var(--banda)), transparent calc(var(--alba) + 1.2 * var(--banda) + 1px));
 }
 
+/* Las que miden un poco más que las otras: así la barra de desplazamiento no cambia de tamaño mientras se arman */
+.lectura, .auspicio, .mundos { contain-intrinsic-height: auto calc(1.05 * (var(--alto) - var(--curva))); }
+
 /* ---------- 2. Una lectura ---------- */
-/* El borde es el aro de la brújula: asoma al pie de la portada, y dice que hay más */
-.lectura { background: var(--noche); box-shadow: inset 0 calc(7 * var(--u)) 0 #3c5c99; }
+/* Su aro asoma al pie de la portada, y dice que hay más */
+.lectura { background: var(--noche); box-shadow: inset 0 calc(8 * var(--u)) 0 #3c5c99; }
 .lectura .lamina { height: calc(570 * var(--l)); }
 .lectura .alba { --alba-y: calc(var(--alto) + 60 * var(--u)); --alba: calc(var(--alto) - 176 * var(--u)); }
 .lectura-isla { left: calc(-45 * var(--l)); top: calc(18 * var(--l)); width: calc(480 * var(--l)); height: auto; }
@@ -309,8 +327,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .aro-marcas { stroke-width: 5; stroke-dasharray: 1.6 14.675; opacity: 0.7; }
 .aro-horas { stroke-width: 9; stroke-dasharray: 5 92.65; stroke-dashoffset: 2.5; opacity: 0.6; }
 .aro-punta { fill: #e8541e; stroke: #fff; stroke-width: 2; stroke-linejoin: round; transform: rotate(35deg); }
-/* El QR, parado adentro de la brújula o acostado: entonces es el puente. Es el mismo dibujo que se inclina, y por eso las dos
-   posturas llevan las mismas funciones. */
+/* El QR, parado adentro de la brújula o acostado: entonces es el puente. */
 .credencial {
   --parado: perspective(calc(129 * var(--l))) translateY(0px) rotateX(0deg) scale(1);
   --acostado: perspective(calc(129 * var(--l))) translateY(calc(308 * var(--l))) rotateX(60.6deg) scale(1.4);
@@ -318,7 +335,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   transform-origin: 50% 100%; transform: var(--acostado);
 }
 .credencial::before { content: ""; position: absolute; inset: calc(-4 * var(--l)); border: calc(6 * var(--l)) solid #c98e5c; border-radius: calc(19 * var(--l)); background: #fbf6ec; }
-.credencial img { position: relative; width: 100%; height: 100%; opacity: 0.2; }
+.credencial img { position: relative; width: 100%; height: 100%; opacity: 0.42; }
 .mira { left: calc(65 * var(--l)); top: calc(75 * var(--l)); width: calc(260 * var(--l)); height: calc(260 * var(--l)); fill: none; stroke: #fbf6ec; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
 .mira .haz { stroke: #48d4b9; stroke-width: 4; opacity: 0; }
 .persona { --orilla: translate(calc(112 * var(--l)), calc(46 * var(--l))) scale(0.8); left: calc(118 * var(--l)); top: calc(290 * var(--l)); width: calc(154 * var(--l)); transform-origin: 50% 96%; }
@@ -334,12 +351,8 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .lia .person-arm-r { transform-origin: 157px 170px; transform: rotate(-128deg); }
 .lia .person-eyes { transform-origin: 120px 95px; }
 
-.mandos { position: absolute; z-index: 4; right: var(--margen); bottom: calc(var(--curva) + 14px); display: flex; gap: 10px; }
-.otra-vez {
-  display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%;
-  background: #0f1c2e; color: #f4efe6; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-}
-.otra-vez[hidden] { display: none; }
+.probalo { left: var(--margen); }
+.otra-vez { right: var(--margen); padding: 0; }
 .otra-vez svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- 3. Una sola vez ---------- */
@@ -347,12 +360,12 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .disco { left: calc(-42 * var(--l)); top: calc(56 * var(--l)); width: calc(474 * var(--l)); height: calc(474 * var(--l)); }
 .disco::after { content: ""; position: absolute; inset: calc(-16 * var(--l)); border: calc(16 * var(--l)) solid #1c3252; border-radius: 50%; }
 .disco-marcas { position: absolute; z-index: 1; inset: calc(-16 * var(--l)); width: auto; height: auto; max-width: none; fill: none; stroke: #fbf6ec; }
-.mitades { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; border-radius: 50%; overflow: hidden; }
-.mitad { display: grid; justify-items: center; align-content: start; gap: calc(7 * var(--l)); padding-top: calc(48 * var(--l)); font: 800 calc(26 * var(--l))/0.98 var(--display); letter-spacing: -0.035em; }
+.mitades { position: absolute; inset: -1px; display: grid; grid-template-columns: 1fr 1fr; border-radius: 50%; overflow: hidden; }
+.mitad { display: grid; justify-items: center; align-content: start; gap: calc(8 * var(--l)); padding-top: calc(40 * var(--l)); font: 800 calc(30 * var(--l))/1 var(--display); letter-spacing: -0.035em; }
 .mitad-si { background: #045744; color: #f7f2e8; padding-left: calc(52 * var(--l)); padding-right: calc(8 * var(--l)); }
 .mitad-no { background: #f5c451; color: #0f1c2e; padding-right: calc(52 * var(--l)); padding-left: calc(8 * var(--l)); }
-.mitad svg { width: calc(62 * var(--l)); height: calc(62 * var(--l)); fill: none; stroke: currentColor; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
-.mitad strong { display: grid; place-items: center; min-height: 1.96em; font-weight: 800; text-wrap: balance; }
+.mitad svg { width: calc(120 * var(--l)); height: auto; overflow: visible; }
+.mitad strong { font-weight: 800; }
 .mitad time { font: 600 calc(17 * var(--l))/1 var(--texto); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .mitad a { position: absolute; top: calc(268 * var(--l)); display: inline-flex; align-items: center; min-height: 48px; font: 600 max(1rem, 17 * var(--l))/1 var(--texto); letter-spacing: 0; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .mitad-si a { left: calc(58 * var(--l)); }
@@ -365,50 +378,62 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .auspicio { background: radial-gradient(circle at 50% calc(270 * var(--u)), #ffe9b0 calc(172 * var(--u)), #ffd48a calc(172 * var(--u) + 1px) calc(226 * var(--u)), #ffbb70 calc(226 * var(--u) + 1px) calc(292 * var(--u)), #f99a62 calc(292 * var(--u) + 1px) calc(372 * var(--u)), #e97560 calc(372 * var(--u) + 1px) calc(470 * var(--u)), #cf5d6b calc(470 * var(--u) + 1px)); }
 .auspicio h2 { font-size: calc(48 * var(--u)); }
 .auspicio h2 [lang="es"] { font-size: 0.79em; }
-.auspicio .lamina { height: calc(428 * var(--l)); margin-top: calc(6 * var(--l)); }
+.auspicio .lamina { height: calc(422 * var(--l)); margin-top: calc(4 * var(--l)); }
 .auspicio-numero { inset: 0 0 auto; color: #0f1c2e; }
 .auspicio-numero b { display: block; font: 800 calc(318 * var(--l))/0.72 var(--display); letter-spacing: -0.065em; margin-left: calc(-12 * var(--l)); }
-.gente { left: calc(12 * var(--l)); bottom: 0; width: calc(366 * var(--l)); aspect-ratio: 350 / 309; }
-.gente img { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* Los lugares vacíos quedan atrás del número, y la gente, adelante */
-.gente img:first-child { z-index: -1; }
+.gente { left: calc(12 * var(--l)); bottom: 0; width: calc(366 * var(--l)); aspect-ratio: 350 / 304; }
+.gente :is(img, picture) { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* El piso donde se para la gente es el aro de la brújula, tan grande que se ve solo su borde: ya es de noche */
-.auspicio-plata { --foco: #ffab83; position: relative; flex: 1; z-index: -1; margin-top: calc(-34 * var(--u)); padding: calc(50 * var(--u)) var(--margen) calc(10 * var(--u)); color: #f4efe6; }
+.auspicio-plata { --foco: #ffab83; --sube: 58; position: relative; flex: 1; z-index: -1; margin-top: calc(-1 * var(--sube) * var(--u)); padding: calc((var(--sube) + 16) * var(--u)) var(--margen) calc(6 * var(--u)); color: #f4efe6; }
 .auspicio-plata::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 240vw; aspect-ratio: 1; border: calc(12 * var(--u)) solid #2c4778; border-radius: 50%; background: var(--noche); transform: translateX(-50%); }
+/* Dos bloques, cada uno del ancho de lo que vale y con sus monedas: las de quienes fueron, y las que nadie usó */
 .auspicio dl { display: grid; grid-template-columns: 35fr 14fr; gap: 6px; margin: 0; text-align: left; }
-.auspicio dl > div { display: flex; flex-direction: column-reverse; padding: calc(9 * var(--u)) calc(14 * var(--u)) calc(10 * var(--u)); border: 2px solid transparent; border-radius: calc(18 * var(--u)); white-space: nowrap; }
+.auspicio dl > div { padding: calc(9 * var(--u)) calc(11 * var(--u)) calc(10 * var(--u)); border: 2px solid transparent; border-radius: calc(18 * var(--u)); white-space: nowrap; }
 .auspicio dl > div:first-child { background: #ff7a45; color: #0f1c2e; }
 .auspicio dl > div:last-child { border: 2px dashed #8496af; }
-.auspicio dt { font: 600 max(0.95rem, 16 * var(--u))/1.2 var(--texto); }
-.auspicio dd { margin: 0; font: 800 calc(40 * var(--u))/0.9 var(--display); letter-spacing: -0.05em; }
-.auspicio-plata p { margin-top: calc(12 * var(--u)); font: 600 max(0.92rem, 15 * var(--u))/1.35 var(--texto); text-wrap: balance; }
-.auspicio-enlaces { display: flex; justify-content: center; gap: clamp(10px, 5.6vw, 22px); }
-.auspicio-plata .auspicio-enlaces { margin-top: 0; }
-.auspicio-enlaces a { display: inline-flex; align-items: center; min-height: 48px; white-space: nowrap; font-size: max(1rem, 17 * var(--u)); text-decoration-thickness: 2px; text-decoration-color: #ff7a45; text-underline-offset: 5px; }
+.auspicio dt { font: 600 max(0.9rem, 15 * var(--u))/1.2 var(--texto); letter-spacing: -0.01em; }
+.auspicio dd { margin: 0; font: 800 calc(38 * var(--u))/1 var(--display); letter-spacing: -0.05em; }
+.auspicio dd small { margin-left: 0.1em; font: 600 max(0.75rem, 13 * var(--u))/1 var(--texto); letter-spacing: 0; }
+.monedas { height: calc(18 * var(--u)); width: auto; margin-top: calc(5 * var(--u)); fill: #ffe08a; stroke: #a8480f; stroke-width: 1.6; overflow: visible; }
+.auspicio dl > div:last-child .monedas { fill: none; stroke: #c9c2b5; stroke-dasharray: 4 3; }
+.auspicio-plata p { margin-top: calc(11 * var(--u)); font: 600 max(0.92rem, 15 * var(--u))/1.35 var(--texto); text-wrap: balance; }
+.enlace {
+  appearance: none; min-height: 48px; padding: 0 8px; border: 0; background: none; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  font: 600 max(1rem, 17 * var(--u))/1.2 var(--texto); text-decoration: underline 2px #ff7a45; text-underline-offset: 6px;
+}
 
 /* ---------- 5. El voto secreto ---------- */
 .voto { background: var(--noche); }
 .voto h2 { font-size: calc(55 * var(--u)); }
 .voto .lamina { height: calc(330 * var(--l)); }
-.voto-isla { left: calc(-60 * var(--l)); top: 0; width: calc(510 * var(--l)); height: auto; }
-.faroles { position: absolute; z-index: -1; left: 50%; top: calc(256 * var(--u)); width: calc(390 * var(--u)); height: calc(236 * var(--u)); transform: translateX(-50%); }
+/* De cerca, para que se vea de dónde salen los faroles: del observatorio con su urna */
+.voto-isla { left: calc(-262 * var(--l)); top: calc(-64 * var(--l)); width: calc(980 * var(--l)); height: auto; }
+/* Adelante de la isla: así ninguno queda cortado por el aro, el planeta o la bandera */
+.faroles { position: absolute; z-index: 1; left: 50%; top: calc(270 * var(--u)); width: calc(390 * var(--u)); height: calc(184 * var(--u)); transform: translateX(-50%); pointer-events: none; }
 .faroles > div { position: absolute; inset: 0; }
 .faroles i { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(54 * var(--u) * var(--z)); aspect-ratio: 180 / 190; margin: calc(-27 * var(--u) * var(--z)) 0 0 calc(-27 * var(--u) * var(--z)); background: url("assets/viaje/farol.svg") center / contain no-repeat; }
 
-.banderas { inset: auto 0 calc(20 * var(--l)); display: flex; justify-content: center; gap: calc(9 * var(--l)); }
+/* El que nace de una bandera trae su color, y lo pierde al mezclarse con los demás */
+.faroles .recien { z-index: 1; }
+.faroles .recien::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 68%, #fff3d2 9%, transparent 34%), var(--tela); -webkit-mask: url("assets/viaje/farol.svg") center / contain no-repeat; mask: url("assets/viaje/farol.svg") center / contain no-repeat; opacity: 0; }
+
+/* Las banderas, plantadas en la isla */
+.banderas { inset: auto 0 calc(16 * var(--l)); display: flex; align-items: flex-end; justify-content: center; gap: calc(8 * var(--l)); }
 html:not(.js) .banderas { display: none; }
 .banderas button {
-  appearance: none; position: relative; min-width: calc(108 * var(--l)); min-height: max(48px, 54 * var(--l)); padding: 0 calc(16 * var(--l)) 0 calc(11 * var(--l)); border: 0; background: var(--tela); color: #0f1c2e; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-  font: 800 calc(15.8 * var(--l))/1 var(--display); letter-spacing: -0.005em; white-space: nowrap; clip-path: polygon(0 0, 100% 0, calc(100% - 12 * var(--l)) 50%, 100% 100%, 0 100%); box-shadow: inset calc(5 * var(--l)) 0 0 #8f5b3a;
+  appearance: none; position: relative; width: calc(116 * var(--l)); padding: 0 0 calc(34 * var(--l)); border: 0; background: none; color: #0f1c2e; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  font: 800 calc(16.6 * var(--l))/1 var(--display); letter-spacing: -0.02em; white-space: nowrap;
 }
+/* El mástil, con su bola dorada */
+.banderas button::before { content: ""; position: absolute; left: 0; top: calc(-8 * var(--l)); bottom: 0; width: calc(5 * var(--l)); border-radius: 99px; background: radial-gradient(circle at 50% calc(4 * var(--l)), #f5c451 calc(4 * var(--l)), transparent 0), #8f5b3a; }
+.tela { display: grid; place-items: center; height: calc(66 * var(--l)); margin-left: calc(4 * var(--l)); padding-right: calc(8 * var(--l)); background: linear-gradient(90deg, transparent 60%, rgb(15 28 46 / 0.13) 60% 76%, transparent 76%), var(--tela); clip-path: polygon(0 0, 100% 0, calc(100% - 13 * var(--l)) 50%, 100% 100%, 0 100%); }
 .banderas button:nth-child(1) { --tela: #ff7a45; }
-.banderas button:nth-child(2) { --tela: #48d4b9; }
+.banderas button:nth-child(2) { --tela: #48d4b9; padding-bottom: calc(52 * var(--l)); }
 .banderas button:nth-child(3) { --tela: #f5c451; }
 /* Ya votó: la bandera se dobló y es un farol. Las otras se van: se vota una sola vez. */
 .banderas[data-voto] button { visibility: hidden; opacity: 0; transition: opacity 0.3s, visibility 0s 0.3s; }
-/* El farol nuevo pasa por delante de los demás */
-.faroles > i { z-index: 1; }
-.banderas button:focus-visible { outline: 0; box-shadow: inset 0 0 0 4px #0f1c2e, inset 0 0 0 7px #fff; }
+.banderas button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 6px; }
+.ver-votacion { left: 50%; bottom: calc(26 * var(--l)); transform: translateX(-50%); }
 
 /* ---------- 6. Tu evento también es un mundo ---------- */
 .mundos {
@@ -416,15 +441,24 @@ html:not(.js) .banderas { display: none; }
   background: radial-gradient(circle at 50% var(--r), #cdeef0 calc(var(--r) - 11 * var(--b)), #def1e8 calc(var(--r) - 11 * var(--b) + 1px) calc(var(--r) - 7 * var(--b)), var(--dia) calc(var(--r) - 7 * var(--b) + 1px) calc(var(--r) - 2.6 * var(--b)),
     var(--alba-5) calc(var(--r) - 2.6 * var(--b) + 1px) calc(var(--r) - 1.8 * var(--b)), var(--alba-4) calc(var(--r) - 1.8 * var(--b) + 1px) calc(var(--r) - 1.1 * var(--b)), var(--alba-3) calc(var(--r) - 1.1 * var(--b) + 1px) calc(var(--r) - 0.5 * var(--b)), var(--alba-2) calc(var(--r) - 0.5 * var(--b) + 1px));
 }
-.mundos h2 [lang="es"] { font-size: 0.68em; }
-.archipielago { position: relative; list-style: none; margin: auto auto 0; padding: 0 0 calc(12 * var(--u)); width: calc(390 * var(--u)); display: grid; }
-.archipielago li { width: 64%; margin-bottom: calc(-68 * var(--u)); }
-.archipielago li:nth-child(even) { justify-self: end; }
-.archipielago li:last-child { margin-bottom: 0; }
-.archipielago a { position: relative; display: block; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.archipielago img { width: 100%; height: auto; }
-.archipielago strong { position: absolute; top: 46%; left: 102%; font: 800 calc(27 * var(--u))/1 var(--display); letter-spacing: -0.035em; }
-.archipielago li:nth-child(even) strong { left: auto; right: 102%; }
+.mundos h2 [lang="es"] { font-size: 0.72em; }
+/* Como la pantalla de elegir escenario de un juego: cada mundo con su cielo, de borde a borde */
+.cielos { --alto-de-cielo: calc(158 * var(--u)); --salida: calc(24 * var(--u)); list-style: none; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; margin: calc(18 * var(--u)) 0 calc(-1 * var(--curva)); padding: 0; }
+.cielos li { height: var(--alto-de-cielo); border-radius: 50% 50% 0 0 / var(--salida) var(--salida) 0 0; overflow: hidden; overflow: clip; }
+.cielos li + li { margin-top: calc(-1 * var(--salida)); }
+.cielos li:last-child { height: calc(var(--alto-de-cielo) + var(--curva)); }
+.cielos a { position: relative; display: block; height: 100%; text-align: left; text-decoration: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.cielos li:nth-child(1) a { background: #16264a; color: #f4efe6; }
+.cielos li:nth-child(2) a { background: #f7a0c1; color: #0f1c2e; }
+.cielos li:nth-child(3) a { background: #ffd48a; color: #0f1c2e; }
+.cielos li:nth-child(4) a { background: #48d4b9; color: #0f1c2e; }
+.cielos strong { position: absolute; left: calc(20 * var(--u)); top: calc(32 * var(--u)); font: 800 calc(37 * var(--u))/1 var(--display); letter-spacing: -0.045em; }
+.cielos img { position: absolute; max-width: none; left: calc(148 * var(--u)); top: calc(-8 * var(--u)); width: calc(384 * var(--u)); height: auto; }
+.cielos li:nth-child(even) strong { left: auto; right: calc(20 * var(--u)); }
+.cielos li:nth-child(even) img { left: calc(-142 * var(--u)); }
+.cielos a:focus-visible { outline: calc(6 * var(--u)) solid #fff; outline-offset: calc(-6 * var(--u)); box-shadow: inset 0 0 0 calc(12 * var(--u)) #0f1c2e; }
+/* Al tocar uno, su cielo llena la pantalla mientras llega la página de armar (viaje.js) */
+.ola { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; font: 800 min(15vw, 9rem)/1 var(--display); letter-spacing: -0.05em; }
 
 /* ---------- 7. El final ---------- */
 .final { min-height: 0; padding-bottom: 0; contain-intrinsic-height: auto calc(1120 * var(--u)); background: radial-gradient(circle at 50% calc(420 * var(--u)), #fff9ee calc(150 * var(--u)), #ffeccb calc(150 * var(--u) + 1px) calc(230 * var(--u)), #ffdfae calc(230 * var(--u) + 1px) calc(320 * var(--u)), #ffd08f calc(320 * var(--u) + 1px)); }
@@ -432,26 +466,32 @@ html:not(.js) .banderas { display: none; }
 .final h2 [lang="es"] { font-size: 0.86em; }
 .final .cta { margin-top: calc(18 * var(--u)); }
 .final .cta .boton { min-width: calc(260 * var(--u)); }
-.final-isla { width: calc(440 * var(--u)); margin: calc(14 * var(--u)) auto calc(-150 * var(--u)); align-self: center; }
+.final-isla { display: block; width: calc(440 * var(--u)); margin: calc(8 * var(--u)) auto calc(-124 * var(--u)); align-self: center; }
 .final-isla img { width: 100%; height: auto; }
 /* El QR para seguir en el celular: solo donde hay una pantalla ancha y un celular al lado */
 .final-qr { display: none; }
 /* Los créditos, parados en el aro de la brújula */
-.creditos { --foco: #ffab83; position: relative; z-index: 1; isolation: isolate; padding: calc(58 * var(--u)) var(--margen) max(26px, env(safe-area-inset-bottom)); color: #f4efe6; }
+.creditos { --foco: #ffab83; position: relative; z-index: 1; isolation: isolate; padding: calc(52 * var(--u)) var(--margen) max(26px, env(safe-area-inset-bottom)); color: #f4efe6; }
 .creditos::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 240vw; height: max(240vw, 100% + 40px); border: calc(12 * var(--u)) solid #2c4778; border-radius: 50%; background: var(--noche); transform: translateX(-50%); }
 .equipo { list-style: none; margin: 0 auto; padding: 0; width: min(100%, 30rem); }
 .equipo li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; font: 600 max(0.84rem, 13.5 * var(--u))/1.2 var(--texto); color: #c9c2b5; text-align: right; }
 .equipo a { flex: none; padding: 6px 0; font: 800 max(1rem, 16.8 * var(--u))/1.1 var(--display); letter-spacing: 0; color: #f4efe6; text-decoration: none; }
 .equipo a:hover { text-decoration: underline; }
-.fichas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 7px; margin: calc(20 * var(--u)) auto; max-width: 46rem; }
-.fichas button { appearance: none; min-height: 46px; padding: 0 13px; border: 0; border-radius: 999px; background: #f4efe6; color: #0f1c2e; font: 600 0.95rem var(--texto); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.fichas button:hover { background: #f5c451; }
+/* Como en los créditos de una película: los dos que más se buscan, grandes, y los demás debajo */
+.fichas { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(18 * var(--u)); margin: calc(22 * var(--u)) auto calc(16 * var(--u)); max-width: 46rem; }
+.fichas button { appearance: none; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #c9c2b5; font: 600 1rem var(--texto); text-decoration: underline 1px #69788b; text-underline-offset: 6px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.fichas button:nth-child(-n + 2) { flex: 1 0 100%; min-height: calc(46 * var(--u)); color: #f4efe6; font: 800 calc(31 * var(--u))/1 var(--display); letter-spacing: -0.04em; text-decoration: none; }
+.fichas button:hover { color: #f5c451; }
 .final .pie { border: 0; padding: 0; color: #acb8c9; font-size: 0.88rem; }
 .final .pie nav { justify-content: center; gap: 0 10px; margin-top: 4px; }
 .final .pie a { min-height: 40px; color: #c9c2b5; }
 
 /* ---------- En una pantalla ancha: un titular de lado a lado, y el dibujo parado en el medio ---------- */
 @media (min-width: 900px) and (orientation: landscape) {
+  .a-mano { display: inline-flex; }
+  .firma { top: calc(30 * var(--u)); font-size: calc(21 * var(--u)); }
+  .firma .firma-aro { width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
+
   /* De la escena que sigue asoma el aro, y todavía no su título */
   .portada { min-height: min(100svh + 30 * var(--u), 75vw); }
   .escena { --alto: clamp(800 * var(--u), 100svh + 30 * var(--u), 1000 * var(--u)); }
@@ -460,36 +500,54 @@ html:not(.js) .banderas { display: none; }
 
   .lectura .lamina { --l: calc(1.12 * var(--u)); }
   .lectura .alba { --alba: calc(var(--alto) - 150 * var(--u)); }
+  .probalo { left: auto; right: calc(var(--margen) + 68px); }
 
   /* El título se parte alrededor del disco: una palabra en el medio de lo que queda de cada lado */
-  .una-vez { --medio: calc(50% - 12 * var(--u)); background: radial-gradient(circle at 50% var(--medio), #eefaf6 calc(366 * var(--u)), #dcf3f1 calc(366 * var(--u) + 1px) calc(440 * var(--u)), #c9ebec calc(440 * var(--u) + 1px) calc(560 * var(--u)), #b7e3e6 calc(560 * var(--u) + 1px)); }
-  .una-vez .lamina { --l: calc(1.22 * var(--u)); position: absolute; left: 50%; top: var(--medio); height: calc(586 * var(--l)); margin: 0; transform: translate(-50%, -50%); }
+  .una-vez { --medio: calc(50% - 12 * var(--u)); --eje: 50%; background: radial-gradient(circle at var(--eje) var(--medio), #eefaf6 calc(366 * var(--u)), #dcf3f1 calc(366 * var(--u) + 1px) calc(440 * var(--u)), #c9ebec calc(440 * var(--u) + 1px) calc(560 * var(--u)), #b7e3e6 calc(560 * var(--u) + 1px)); }
+  html[lang="en"] .una-vez { --eje: calc(50% - 30 * var(--u)); } /* "once." es más ancha que "Only" */
+  .una-vez .lamina { --l: calc(1.22 * var(--u)); position: absolute; left: var(--eje); top: var(--medio); height: calc(586 * var(--l)); margin: 0; transform: translate(-50%, -50%); }
   .una-vez .escena-texto { position: static; padding: 0; }
-  .una-vez h2 { position: absolute; z-index: 3; inset: var(--medio) 0 auto; font-size: calc(184 * var(--u)); transform: translateY(-50%); }
-  .una-vez h2 [lang="en"] { font-size: 0.89em; }
-  .una-vez h2 > span { grid-template-columns: minmax(0, calc(460 * var(--u))) calc(617 * var(--u)) minmax(0, calc(460 * var(--u))); place-content: center; place-items: center; }
+  .una-vez h2 { position: absolute; z-index: 3; inset: var(--medio) 0 auto; font-size: calc(172 * var(--u)); transform: translateY(-50%); }
+  .una-vez h2 [lang="en"] { font-size: 0.93em; }
+  .una-vez h2 > span { grid-template-columns: calc(var(--eje) - 308 * var(--u)) calc(617 * var(--u)) 1fr; align-items: center; justify-items: center; }
   .una-vez h2 > span > :first-child { width: min-content; text-align: left; }
   .una-vez h2 > span > :last-child { grid-column: 3; }
   html:not([lang="en"]) .una-vez h2 > [lang="es"], html[lang="en"] .una-vez h2 > [lang="en"] { display: grid; }
   .una-vez .escena-texto > p { position: absolute; z-index: 3; inset: auto 0 calc(var(--curva) + 22 * var(--u)); margin: 0; }
 
+  /* La foto de la gente, a lo ancho, adelante del número */
   .auspicio h2, .mundos h2 { font-size: calc(108 * var(--u)); }
-  .auspicio .lamina { --l: calc(1.14 * var(--u)); }
   .auspicio { background: radial-gradient(circle at 50% calc(400 * var(--u)), #ffe9b0 calc(270 * var(--u)), #ffd48a calc(270 * var(--u) + 1px) calc(370 * var(--u)), #ffbb70 calc(370 * var(--u) + 1px) calc(490 * var(--u)), #f99a62 calc(490 * var(--u) + 1px) calc(630 * var(--u)), #e97560 calc(630 * var(--u) + 1px) calc(790 * var(--u)), #cf5d6b calc(790 * var(--u) + 1px)); }
-  .auspicio-plata { width: calc(620 * var(--u)); align-self: center; padding-inline: 0; }
+  .auspicio .lamina { width: calc(1000 * var(--l)); height: calc(486 * var(--l)); margin-top: calc(10 * var(--l)); }
+  .auspicio-numero b { font-size: calc(440 * var(--l)); }
+  .gente { left: 0; width: 100%; aspect-ratio: 1000 / 363; }
+  .gente-de-celular { display: none; }
+  .auspicio-plata { --sube: 120; width: calc(900 * var(--u)); align-self: center; padding-inline: 0; }
+  .auspicio-plata p, .auspicio dt { font-size: max(1.05rem, 19 * var(--u)); }
+  .auspicio dl > div { padding-inline: calc(20 * var(--u)); }
+  .auspicio dl > div { display: grid; grid-template-columns: auto 1fr; column-gap: calc(18 * var(--u)); }
+  .monedas { grid-area: 1 / 2 / span 2; place-self: center end; height: calc(27 * var(--u)); margin: 0; }
 
-  .voto .lamina { --l: calc(1.3 * var(--u)); height: calc(300 * var(--l)); }
-  .mundos { --b: calc(30 * var(--u)); --r: calc(4600 * var(--u)); }
-  .faroles { width: 92vw; top: calc(270 * var(--u)); height: calc(330 * var(--u)); }
+  .voto .lamina { --l: calc(1.3 * var(--u)); height: calc(330 * var(--l)); }
+  .voto-isla { left: calc(-305 * var(--l)); top: calc(-46 * var(--l)); width: calc(1000 * var(--l)); }
+  .faroles { width: 92vw; top: calc(272 * var(--u)); height: calc(200 * var(--u)); }
   .faroles i { width: calc(82 * var(--u) * var(--z)); margin: calc(-41 * var(--u) * var(--z)) 0 0 calc(-41 * var(--u) * var(--z)); }
+  .banderas { inset: auto calc(-80 * var(--l)) calc(6 * var(--l)); gap: calc(22 * var(--l)); }
+  .banderas button { width: calc(150 * var(--l)); padding-bottom: calc(18 * var(--l)); font-size: calc(21.5 * var(--l)); }
+  .banderas button:nth-child(2) { padding-bottom: calc(34 * var(--l)); }
+  .tela { height: calc(80 * var(--l)); }
 
-  .archipielago { grid-template-columns: repeat(4, 1fr); width: min(96vw, 1400 * var(--u)); padding-bottom: calc(136 * var(--u)); }
-  .archipielago li { width: 112%; margin: 0 -6%; justify-self: center !important; }
-  .archipielago li:nth-child(even) { transform: translateY(calc(96 * var(--u))); }
-  .archipielago strong, .archipielago li:nth-child(even) strong { position: static; display: block; margin-top: calc(6 * var(--u)); font-size: calc(44 * var(--u)); }
+  /* Los cuatro mundos son columnas, de arriba abajo, y la que se señala se abre */
+  .mundos { --b: calc(30 * var(--u)); --r: calc(4600 * var(--u)); }
+  .cielos { --salida: var(--curva); flex-direction: row; margin-top: calc(26 * var(--u)); border-radius: 50% 50% 0 0 / var(--salida) var(--salida) 0 0; overflow: hidden; overflow: clip; }
+  .cielos li, .cielos li:last-child { flex: 1 1 0; height: auto; border-radius: 0; }
+  .cielos li + li { margin-top: 0; }
+  .cielos strong, .cielos li:nth-child(even) strong { inset: calc(64 * var(--u)) 0 auto; text-align: center; font-size: calc(58 * var(--u)); }
+  /* Del ancho de su columna, y no de la lámina: así la bandera queda siempre afuera, y se la ve al abrirla */
+  .cielos img, .cielos li:nth-child(even) img { left: calc(50% + 1vw); top: calc(126 * var(--u)); width: 49vw; translate: -50% 0; }
 
   .final h2 { font-size: calc(190 * var(--u)); }
-  .final-isla { width: calc(820 * var(--u)); margin-bottom: calc(-330 * var(--u)); }
+  .final-isla { width: calc(820 * var(--u)); margin-bottom: calc(-246 * var(--u)); }
   .final-qr { position: absolute; right: max(3vw, 50vw - 640 * var(--u)); top: calc(400 * var(--u)); display: grid; justify-items: center; gap: calc(10 * var(--u)); margin: 0; font: 800 calc(24 * var(--u))/1 var(--display); transform: rotate(5deg); }
   .final-qr img { width: calc(172 * var(--u)); height: auto; padding: calc(14 * var(--u)); border-radius: calc(20 * var(--u)); background: #fff; }
   .creditos { padding-top: calc(120 * var(--u)); }
@@ -497,18 +555,22 @@ html:not(.js) .banderas { display: none; }
   .equipo { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: 12px 48px; width: auto; }
   .equipo li { display: block; text-align: center; }
   .equipo a { display: block; font-size: max(1.2rem, 26 * var(--u)); }
+  .fichas { max-width: 60rem; gap: 0 calc(28 * var(--u)); }
+  .fichas button:nth-child(-n + 2) { flex: 0 0 auto; min-height: calc(64 * var(--u)); padding-inline: calc(14 * var(--u)); font-size: calc(46 * var(--u)); }
+  .fichas::before { content: ""; order: 1; flex: 1 0 100%; }
+  .fichas button:nth-child(n + 3) { order: 2; }
 }
 
 /* ---------- Lo que pasa en cada escena ---------- */
-/* Todo lo de arriba es cómo queda cada escena cuando ya pasó: así se ve sin JavaScript y con movimiento reducido. Acá está cómo se
-   llega ahí. Mientras la escena no está a la vista, cada cosa espera en su primer cuadro; viaje.js le pone la clase pasa, y sigue.
-   Son transform y opacity, que un celular barato mueve sin esfuerzo, y el degradado del amanecer. */
+/* Lo de arriba es cómo queda cada escena cuando ya pasó: así se ve sin JavaScript y con movimiento reducido. Acá está cómo se llega
+   ahí. Cada cosa espera en su primer cuadro, que ya es una imagen entera, hasta que viaje.js la echa a andar. */
 @media screen and (prefers-reduced-motion: no-preference) {
   .js .escena { --anda: paused; }
-  .js .escena.pasa { --anda: running; }
+  /* La firma de la escena que asoma abajo espera a que le toque */
+  .js .firma { animation: aparece 500ms both var(--anda); }
 
-  /* 2. La mira se cierra, un haz lee el QR, y del centro de la brújula sale el día. El aro se acuesta y es el de la isla, el QR cae
-     y es el puente, y Lía, que esperaba en la orilla, salta y lo pisa. */
+  /* 2. Un haz lee el QR y del centro de la brújula sale el día. El aro se acuesta y es el de la isla, el QR cae y es el puente, y Lía,
+     que esperaba en la orilla, lo pisa. */
   .js .lectura {
     & h2 em { animation: palabra-cae 560ms 980ms var(--aguja) both var(--anda); }
     & .mira { animation: mira 1450ms both var(--anda); }
@@ -533,49 +595,50 @@ html:not(.js) .banderas { display: none; }
     & .mitad-si { animation: de-la-izquierda 480ms both var(--anda); }
     & .mitad-no { animation: de-la-derecha 480ms both var(--anda); }
     & .disco { animation: choque 420ms 480ms var(--anda); }
-    & .mitad-si path { stroke-dasharray: 52; animation: se-dibuja 320ms 700ms var(--sale) both var(--anda); }
+    & .mitad-si svg { transform-origin: 50% 90%; animation: se-sirve 420ms 500ms both var(--anda); }
+    & .vapor { animation: aparece 500ms 1100ms both var(--anda); }
     & .mitad-no svg { animation: dice-que-no 460ms 760ms both var(--anda); }
     & .una-vez-lia { transform-origin: 50% 97%; animation: cae-parada 760ms 380ms both var(--anda); }
   }
 
   /* 4. Llegan por filas, de adelante para atrás, y con cada una sube el número */
   .js .auspicio {
-    & .gente img { animation: fila 620ms calc(var(--fila) * 260ms) var(--cae) both var(--anda); }
+    & .gente > * { animation: fila 620ms calc(var(--fila) * 260ms) var(--cae) both var(--anda); }
     & dl > div:first-child { animation: se-llena 1300ms 420ms cubic-bezier(0.3, 0.6, 0.4, 1) both var(--anda); }
+    & dl > div:first-child :is(dt, dd) { animation: aparece 300ms 1500ms both var(--anda); }
     & dl > div:last-child { animation: aparece 400ms 1720ms both var(--anda); }
   }
 
   /* 5. Los faroles suben, de a tandas, y las banderas se despliegan */
   .js .voto {
     & .faroles > div { animation: sube 3000ms calc(var(--tanda) * 420ms) cubic-bezier(0.2, 0.6, 0.2, 1) both var(--anda); }
-    & .banderas button { animation: flamea 620ms var(--asiento) both var(--anda); }
-    & .banderas button:nth-child(2) { animation-delay: 90ms; }
-    & .banderas button:nth-child(3) { animation-delay: 180ms; }
+    & .tela { transform-origin: 0 50%; animation: flamea 620ms var(--asiento) both var(--anda); }
+    & button:nth-child(2) .tela { animation-delay: 90ms; }
+    & button:nth-child(3) .tela { animation-delay: 180ms; }
+    & .recien::after { animation: pierde-el-color 4600ms both; }
   }
 
-  /* 6. Las islas salen del agua */
-  .js .mundos li a { animation: sale-del-agua 700ms var(--aguja) both var(--anda); }
-  .js .mundos li:nth-child(2) a { animation-delay: 110ms; }
-  .js .mundos li:nth-child(3) a { animation-delay: 220ms; }
-  .js .mundos li:nth-child(4) a { animation-delay: 330ms; }
+  /* 6. Cada mundo sube en su cielo */
+  .js .mundos .cielos img { animation: sube-el-mundo 760ms var(--aguja) both var(--anda); }
+  .js .mundos li:nth-child(2) img { animation-delay: 90ms; }
+  .js .mundos li:nth-child(3) img { animation-delay: 180ms; }
+  .js .mundos li:nth-child(4) img { animation-delay: 270ms; }
 
   /* 7. Y la tuya asoma en el horizonte */
   .js .final-isla img { animation: asoma-la-isla 1100ms var(--asiento) both var(--anda); }
 
-  /* Para verla otra vez, vuelve a su primer cuadro (viaje.js) */
-  .js .otra { --anda: paused !important; }
-  .js .otra *, .js .otra *::before { animation: none !important; }
-
   .a-mano { transition: transform 0.35s var(--asiento), visibility 0s 0.35s; }
   .a-mano.visible { transition: transform 0.35s var(--asiento), visibility 0s; }
-  .boton, .otra-vez, .fichas button { transition: transform 0.24s var(--asiento), background-color 0.12s; }
-  .banderas button { transition: scale 0.24s var(--asiento); }
-  .banderas button:active { scale: 0.93; transition-duration: 0.07s; }
-  :is(.boton, .otra-vez, .fichas button):active { transform: scale(0.95); transition-duration: 0.07s; }
-  .archipielago li { transition: translate 0.35s var(--asiento); }
-  .archipielago li:hover { translate: 0 -8px; }
-  .archipielago li:active { translate: 0 3px; transition-duration: 0.07s; }
+  .boton, .mando { transition: scale 0.24s var(--asiento), background-color 0.12s; }
+  .banderas button { transition: translate 0.24s var(--asiento), scale 0.24s var(--asiento); }
+  .banderas button:hover { translate: 0 calc(-6 * var(--l)); }
+  .fichas button { transition: color 0.12s, scale 0.24s var(--asiento); }
+  .cielos li { transition: flex-grow 0.5s var(--asiento); }
+  .cielos strong { transition: translate 0.35s var(--asiento), scale 0.24s var(--asiento); }
+  .cielos a:hover strong { translate: 0 -4px; }
+  :is(.boton, .mando, .banderas button, .fichas button):active, .cielos a:active strong { scale: 0.94; transition-duration: 0.07s; }
 }
+@media (min-width: 900px) and (orientation: landscape) and (hover: hover) { .cielos li:is(:hover, :focus-within) { flex-grow: 1.45; } }
 @keyframes aparece { from { opacity: 0; } }
 @keyframes se-ve { from { visibility: hidden; } }
 @keyframes palabra-cae { from { opacity: 0; transform: translateY(-0.5em) scale(1.08); } 20% { opacity: 1; } }
@@ -606,24 +669,26 @@ html:not(.js) .banderas { display: none; }
 @keyframes enciende { from { transform: scale(0.6); opacity: 0; } }
 @keyframes levanta { from { transform: rotate(0deg); } }
 @keyframes saluda { from { transform: rotate(-116deg); } to { transform: rotate(-142deg); } }
-@keyframes de-la-izquierda { from { transform: translateX(-102%); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } }
-@keyframes de-la-derecha { from { transform: translateX(102%); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } }
+/* Una puerta entornada, que se cierra de golpe */
+@keyframes de-la-izquierda { from { transform: translateX(-24%); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } }
+@keyframes de-la-derecha { from { transform: translateX(24%); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } }
 @keyframes choque { 30% { transform: scale(1.045); } 65% { transform: scale(0.99); } }
-@keyframes se-dibuja { from { stroke-dashoffset: 52; } to { stroke-dashoffset: 0; } }
+@keyframes se-sirve { 30% { transform: translateY(-16%) scale(0.96, 1.06); } 62% { transform: scale(1.08, 0.88); } }
 @keyframes dice-que-no { 20% { transform: translateX(-9%) rotate(-9deg); } 45% { transform: translateX(8%) rotate(8deg); } 70% { transform: translateX(-4%) rotate(-4deg); } }
 @keyframes cae-parada {
-  0% { transform: translateY(-120%); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  0% { transform: translateY(-88%); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
   20% { opacity: 1; }
   58% { transform: none; animation-timing-function: ease-out; }
   70% { transform: scale(1.12, 0.82); animation-timing-function: ease-in-out; }
   86% { transform: scale(0.97, 1.04); }
 }
-@keyframes fila { from { transform: translateY(-70%); opacity: 0; } 30% { opacity: 1; } }
+@keyframes fila { from { transform: translateY(calc(-42% + var(--fila) * 6%)); opacity: 0; } 30% { opacity: 1; } }
 @keyframes se-llena { from { clip-path: inset(0 100% 0 0 round 18px); } to { clip-path: inset(0 0 0 0 round 18px); } }
 @keyframes sube { from { transform: translateY(calc(300 * var(--u))) scale(0.8); opacity: 0; } 30% { opacity: 1; } }
-@keyframes flamea { from { transform: scaleY(0) rotate(-8deg); } }
-@keyframes sale-del-agua { from { transform: translateY(26%) scale(0.72); opacity: 0; } 25% { opacity: 1; } }
-@keyframes asoma-la-isla { from { transform: translateY(52%); } }
+@keyframes flamea { from { transform: scaleX(0.16) skewY(-10deg); } }
+@keyframes pierde-el-color { 0%, 26% { opacity: 0.94; } 44%, 100% { opacity: 0; } }
+@keyframes sube-el-mundo { from { transform: translateY(20%) scale(0.94); } }
+@keyframes asoma-la-isla { from { transform: translateY(24%); } }
 
 /* ---------- Las hojas para leer con tiempo ---------- */
 .hoja {
@@ -631,7 +696,7 @@ html:not(.js) .banderas { display: none; }
   --foco: #a23609; background: var(--papel); color: var(--tinta); text-align: left; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #8a94a3 transparent;
 }
 .hoja::backdrop { background: rgb(8 14 28 / 0.66); }
-.cerrar { appearance: none; position: sticky; z-index: 1; top: 0; float: right; display: grid; place-items: center; width: 48px; height: 48px; margin: -10px -10px 0 10px; border: 0; border-radius: 50%; background: #0f1c2e; color: #f7f2e8; cursor: pointer; }
+.cerrar { appearance: none; position: sticky; z-index: 1; top: 0; float: right; display: grid; place-items: center; width: 48px; height: 48px; margin: -10px -10px 10px 14px; border: 0; border-radius: 50%; background: #0f1c2e; color: #f7f2e8; cursor: pointer; }
 .cerrar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
 @media (prefers-reduced-motion: no-preference) {
   .hoja, .hoja::backdrop { transition: transform 0.42s var(--asiento), opacity 0.3s, display 0.42s allow-discrete, overlay 0.42s allow-discrete; }
@@ -644,23 +709,36 @@ html:not(.js) .banderas { display: none; }
     .hoja:popover-open::backdrop { opacity: 0; }
   }
 }
-.hoja h2 { margin-bottom: 18px; font: 800 2.2rem/1 var(--display); letter-spacing: -0.04em; }
-.hoja h3 { margin: 26px 0 8px; font: 800 1.35rem/1.1 var(--display); letter-spacing: -0.025em; }
+.hoja h2 { margin: 4px 0 14px; font: 600 1rem/1.3 var(--texto); color: var(--acento-texto); }
+/* Lo primero que se lee, en grande. Con las tres líneas que siguen entra en una pantalla de celular; el resto espera cerrado */
+.hoja .primero { margin: 0 0 20px; font: 800 clamp(1.75rem, 7vw, 2.6rem)/1.04 var(--display); letter-spacing: -0.04em; color: var(--tinta); text-wrap: balance; }
 .hoja p, .hoja li, .hoja dd { color: var(--tinta-2); }
 .hoja p + p { margin-top: 12px; }
-.hoja ul { margin: 12px 0; padding-left: 20px; display: grid; gap: 6px; }
-.hoja dl { margin: 16px 0; display: grid; gap: 14px; }
+.hoja .primero + p { margin-top: 0; }
+.hoja ul { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; }
+.hoja dl { margin: 0; display: grid; gap: 14px; }
 .hoja dt { font-weight: 600; color: var(--tinta); }
 .hoja dd { margin: 2px 0 0; }
 .hoja a:not(.boton) { color: var(--acento-texto); font-weight: 600; }
-/* El diagrama entra donde se lo puede leer. En el celular, lo mismo está contado en una lista, que se escucha en los dos */
-.arquitectura { margin: 16px 0; }
+.hoja details { border-top: 1px solid var(--linea); padding-bottom: 2px; }
+.hoja :not(details, .arquitectura) + details { margin-top: 24px; }
+.hoja details[open] { padding-bottom: 20px; }
+.hoja summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; font: 800 1.2rem/1.15 var(--display); letter-spacing: -0.02em; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+.hoja summary::-webkit-details-marker { display: none; }
+.hoja summary::after { content: ""; flex: none; width: 18px; height: 18px; background: linear-gradient(currentColor, currentColor) center / 100% 3px no-repeat, linear-gradient(currentColor, currentColor) center / 3px 100% no-repeat; }
+.hoja details[open] > summary::after { background-size: 100% 3px, 0 0; }
+.hoja summary:hover { color: var(--acento-texto); }
+/* Las pruebas del taller, cada una en su renglón */
+.hoja .pruebas { list-style: none; padding: 0; gap: 0; }
+.pruebas li { padding: 12px 0; border-top: 1px solid var(--linea); }
+.pruebas a { display: block; font: 800 1.5rem/1.15 var(--display); letter-spacing: -0.03em; }
+/* El diagrama va donde se lo puede leer. Lo mismo está contado pieza por pieza, en una lista */
+.arquitectura { margin: 24px 0 0; }
 .arquitectura-svg { display: none; }
 @media (min-width: 1000px) {
   #hecho { width: min(1080px, 94vw); }
   #hecho > :not(.arquitectura, .cerrar) { max-width: 46rem; }
-  .arquitectura-svg { display: block; width: 100%; height: auto; }
-  .hoja .arquitectura-lista { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .arquitectura-svg { display: block; width: 100%; height: auto; margin-bottom: 24px; }
 }
 .arq-nodo rect { fill: #ffffff; stroke: var(--linea); stroke-width: 1.5; }
 .arq-nodo-app rect { stroke: var(--acento); stroke-width: 2.5; }

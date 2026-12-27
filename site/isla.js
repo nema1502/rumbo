@@ -1,13 +1,8 @@
-// La isla de la portada, viva: tocás un tipo de evento y cae la suya; tocás un lugar y te cuenta qué pasa ahí; y mientras nadie
-// toca, la gente cruza el puente de a una y la cuenta sube cuando pasa la puerta. Cada persona es una figura: la que espera en el
-// aro es la misma que después está adentro. Cuando entró la última, festeja, y vuelve a empezar.
-// El dibujo sale de la app (islas.js e isla.css, que arma app/scripts/isla-portada.mjs), y la caída es solo CSS (viaje.css). Con
-// movimiento reducido la isla está entera y quieta, y todo lo demás anda igual.
+// La isla de la portada, viva: tocás un tipo de evento y cae la suya, tocás un lugar y te cuenta qué pasa ahí, y mientras nadie toca,
+// la gente cruza el puente de a una. El dibujo sale de la app (islas.js e isla.css, que arma app/scripts/isla-portada.mjs), y la
+// caída es solo CSS (viaje.css). Con movimiento reducido está entera y quieta, y todo lo demás anda igual.
 (() => {
 const isla = document.getElementById("isla");
-if (!isla || !window.RUMBO_ISLAS) return;
-
-const { RUMBO_ISLAS: ISLAS, RUMBO_LUGARES: CAJAS, RUMBO_CAMINO: CAMINO } = window;
 const TEXTOS = {
   es: {
     lugares: "Los lugares de la isla. Se recorren con las flechas",
@@ -70,7 +65,7 @@ function crear(etiqueta, clase, atributos = {}) {
   return elemento;
 }
 const lista = crear("div", "isla-lugares", { role: "toolbar" });
-const globo = crear("p", "isla-globo", { "aria-hidden": "true", hidden: "" });
+let globo = crear("p", "isla-globo", { "aria-hidden": "true", hidden: "" });
 const aviso = crear("p", "oculto-visual", { role: "status" });
 papel.append(lista, globo);
 isla.append(aviso);
@@ -82,18 +77,29 @@ function repetir(elemento, clase) {
   elemento.classList.add(clase);
 }
 
-// La que ya está en la página se guarda tal como llegó, para poder volver a ella.
+// La que ya está en la página se guarda tal como llegó, para poder volver a ella. Las otras se bajan aparte (islas.js).
 let dibujo = hoja.querySelector(".isla-dibujo");
-ISLAS[dibujo.dataset.tipo] = dibujo.outerHTML;
+const ISLAS = { [dibujo.dataset.tipo]: dibujo.outerHTML };
+let pedido;
+const bajarLasOtras = () => (pedido ??= new Promise((listo) => {
+  const guion = crear("script", "", { src: "islas.js" });
+  guion.onload = () => listo(Object.assign(ISLAS, window.RUMBO_ISLAS));
+  guion.onerror = () => { pedido = null; listo(); }; // sin señal queda la que está, y se puede volver a probar
+  document.head.append(guion);
+}));
+
+// Cada dibujo trae sus medidas: dónde está cada lugar, y por dónde camina la gente.
 const piezaDe = (lugar) => dibujo.querySelector(`.isla-lugar[data-lugar="${lugar}"]`);
+const cajaDe = (lugar) => piezaDe(lugar).dataset.caja.split(" ").map(Number);
+const [ARO, ACHATA, PUERTA] = ["aro", "achata", "puerta"].map((dato) => Number(dibujo.dataset[dato]));
 
 // ---------- La gente ----------
 
 const VELOCIDAD = 50; // en unidades del dibujo por segundo: el aro entero mide unas 400 de ancho
 const CADA = 2300; // cada cuánto sale la próxima, en ms
 const APURO = 2.4; // cuántas veces más rápido va quien entra porque tocaste la puerta
-const BAJO_EL_CARTEL = CAMINO.puerta - 10;
-const PLAZA = CAMINO.puerta - 50; // hasta acá sigue derecho: a los costados están las torres
+const BAJO_EL_CARTEL = PUERTA - 10;
+const PLAZA = PUERTA - 50; // hasta acá sigue derecho: a los costados están las torres
 
 let adentro = 0;
 let cupo = 0;
@@ -108,6 +114,18 @@ const seMueve = () => !pausado && !quieto.matches;
 const hayMovimiento = () => aLaVista && !document.hidden && seMueve();
 const porCercania = (a, b) => Math.abs(a) - Math.abs(b);
 
+const TANDAS = [1150, 1300, 1450]; // cuándo cae cada tanda de quienes ya estaban adentro (viaje.css), en ms
+
+/** El número sube con cada tanda de gente que cae sobre la isla. */
+function contarTandas() {
+  if (!seMueve()) return;
+  const deEsta = dibujo;
+  numero.textContent = 0;
+  TANDAS.forEach((cuando, i) => setTimeout(() => {
+    if (deEsta === dibujo) numero.textContent = Math.round((Number(dibujo.dataset.adentro) * (i + 1)) / TANDAS.length);
+  }, cuando));
+}
+
 function preparar() {
   adentro = Number(dibujo.dataset.adentro);
   cupo = Number(dibujo.dataset.cupo);
@@ -121,12 +139,11 @@ function preparar() {
 
 /** Los puntos del camino hasta la puerta: por el aro hasta el puente, y derecho por el puente. */
 function hastaLaPuerta(x, y) {
-  const { aro, achata } = CAMINO;
-  const angulo = Math.atan2(x, y / achata);
+  const angulo = Math.atan2(x, y / ACHATA);
   const pasos = Math.ceil(Math.abs(angulo) / 0.12);
   const curva = Array.from({ length: pasos }, (_, i) => {
     const queda = angulo * (1 - (i + 1) / pasos);
-    return [Math.sin(queda) * aro, Math.cos(queda) * aro * achata];
+    return [Math.sin(queda) * ARO, Math.cos(queda) * ARO * ACHATA];
   });
   return [[x, y], ...curva, [0, BAJO_EL_CARTEL]];
 }
@@ -184,10 +201,10 @@ function pararse(persona, [x, y]) {
   suelo.insertBefore(persona, adelante);
 }
 
-/** Una ficha va de la puerta a la cuenta, y la cuenta sube recién cuando llega: se ve qué cosa hizo subir a la otra. */
+/** Una ficha va de la puerta a la cuenta, y la cuenta sube recién cuando llega. */
 function volarHastaLaCuenta() {
   const deEsta = dibujo;
-  const [x, y, ancho] = CAJAS.gate;
+  const [x, y, ancho] = cajaDe("gate");
   const ficha = crear("span", "isla-mas", { "aria-hidden": "true" });
   ficha.textContent = "+1";
   ficha.style.left = `${x + ancho / 2}%`;
@@ -207,7 +224,7 @@ function volarHastaLaCuenta() {
 /** Quien auspicia paga por esa persona: salta una moneda de la fuente. */
 function pagar() {
   if (!piezaDe("fountain")) return;
-  const [x, y, ancho] = CAJAS.fountain;
+  const [x, y, ancho] = cajaDe("fountain");
   const moneda = crear("i", "isla-moneda", { "aria-hidden": "true" });
   moneda.style.left = `${x + ancho / 2}%`;
   moneda.style.top = `${y}%`;
@@ -218,13 +235,13 @@ function pagar() {
 function sumar() {
   numero.textContent = ++adentro;
   repetir(numero, "sube");
-  if (contando === "gate") {
+  if (contando === "gate" && !relojPresentacion) {
     yaEntro = true;
     contar("gate");
     callarSolo();
   }
   if (adentro === cupo) setTimeout(festejar, 250);
-  else if (adentro >= Number(dibujo.dataset.adentro) + 2) presentar(); // la primera entra sin nada que la tape
+  else presentar(); // si se había cortado, sigue donde estaba
 }
 
 /** La gente sale de a una mientras la isla se ve, y se queda donde está si no. */
@@ -249,7 +266,7 @@ function festejar() {
   contar("stage", texto("lleno"), "");
   if (!hayMovimiento()) return;
   dibujo.querySelectorAll(".isla-lugar").forEach((pieza, i) => setTimeout(repetir, i * 90, pieza, "salta"));
-  const [x, y, ancho] = CAJAS.stage;
+  const [x, y, ancho] = cajaDe("stage");
   for (let i = 0; i < PAPELITOS; i++) {
     const papelito = crear("i", "isla-papelito");
     Object.assign(papelito.style, { left: `${x + ancho / 2}%`, top: `${y + 6}%`, background: COLORES[i % COLORES.length] });
@@ -273,11 +290,11 @@ let contando = null; // el lugar que está contando lo suyo
 let seCalla = 0;
 
 function ponerLugares() {
-  const deIzquierdaADerecha = [...dibujo.querySelectorAll(".isla-lugar")].map((pieza) => pieza.dataset.lugar).sort((a, b) => CAJAS[a][0] - CAJAS[b][0]);
+  const deIzquierdaADerecha = [...dibujo.querySelectorAll(".isla-lugar")].map((pieza) => pieza.dataset.lugar).sort((a, b) => cajaDe(a)[0] - cajaDe(b)[0]);
   lista.replaceChildren(...deIzquierdaADerecha.map((lugar) => {
     const boton = crear("button", "", { type: "button", "data-lugar": lugar });
     boton.tabIndex = lugar === "gate" ? 0 : -1;
-    const [x, y, ancho, alto] = CAJAS[lugar];
+    const [x, y, ancho, alto] = cajaDe(lugar);
     // La puerta se toca también en el puente, que es donde está la fila.
     Object.assign(boton.style, { left: `${x}%`, top: `${y}%`, width: `${ancho}%`, height: `${lugar === "gate" ? 91 - y : alto}%` });
     return boton;
@@ -291,10 +308,16 @@ function fraseDe(lugar) {
   return adentro === cupo ? texto("lleno") : decir("entro", { n: adentro, cupo });
 }
 
-/** El globo de un lugar. El de la puerta va al costado, para no tapar a quien entra, y los del fondo cuentan lo suyo por debajo. */
+/** El globo de un lugar. El de la puerta va al costado, para no tapar a quien entra. */
 function contar(lugar, titulo = texto(lugar)[0], frase = fraseDe(lugar)) {
-  const [x, y, ancho, alto] = CAJAS[lugar];
+  const [x, y, ancho, alto] = cajaDe(lugar);
   const lado = lugar === "gate" ? "costado" : y < 35 ? "abajo" : "arriba";
+  if (lugar !== contando) {
+    // Uno nuevo por lugar: si fuera el mismo, para el navegador la página habría pegado un salto.
+    const otro = globo.cloneNode();
+    globo.replaceWith(otro);
+    globo = otro;
+  }
   const nombre = document.createElement("b");
   nombre.textContent = titulo;
   globo.replaceChildren(nombre, frase);
@@ -321,12 +344,19 @@ function senalar(lugar) {
   repetir(piezaDe(lugar), "salta");
 }
 
-// Mientras nadie toque un lugar, el globo pasa por los que cuentan lo distinto: quién paga, la comida y el voto. Empieza cuando
-// entró la segunda persona, sigue donde estaba si se baja la página y se vuelve, y arranca de nuevo si se elige otra isla.
-const PRESENTA = ["fountain", "food", "vote"];
+// Mientras nadie toque un lugar, el globo recorre lo que pasa en el día. Empieza apenas la isla terminó de caer, y sigue donde estaba
+// si se baja la página y se vuelve.
+const PRESENTA = ["gate", "food", "fountain", "vote"];
 const CADA_GLOBO = 2900;
 let falta = [...PRESENTA];
 let relojPresentacion = 0;
+let relojInicio = 0;
+
+/** La isla está cayendo: cuando termine, empieza a contar. */
+function presentarAlCaer() {
+  clearTimeout(relojInicio);
+  relojInicio = setTimeout(presentar, CAIDA);
+}
 
 function presentar() {
   if (relojPresentacion || !hayMovimiento()) return;
@@ -390,7 +420,7 @@ lista.addEventListener("keydown", (e) => {
 
 // ---------- Elegir otra isla ----------
 
-const CAIDA = 2600; // lo que tarda en estar armada, en ms: recién ahí sale la primera persona
+const CAIDA = 2600; // lo que tarda en estar armada, en ms: recién ahí sale la primera persona, y empieza la presentación
 
 /** Cambia la isla que se ve, con su cielo, su color, sus lugares y su gente. */
 function poner(tipo) {
@@ -407,12 +437,14 @@ function poner(tipo) {
   barra.content = getComputedStyle(portada).backgroundColor;
   falta = [...PRESENTA];
   preparar();
+  contarTandas();
   ponerLugares();
   nombrar();
   seguir(CAIDA);
+  presentarAlCaer();
 }
 
-/** El cielo nuevo se abre en un círculo desde el botón que se tocó. Donde el navegador no sabe hacerlo, cambia y listo. */
+/** El cielo nuevo se abre en un círculo desde el botón que se tocó. */
 function abrirDesde(boton, cambiar) {
   if (!document.startViewTransition || !hayMovimiento()) return cambiar();
   const { x, y, width, height } = boton.getBoundingClientRect();
@@ -423,13 +455,18 @@ function abrirDesde(boton, cambiar) {
   document.startViewTransition(cambiar).finished.finally(() => pagina.classList.remove("cambia-de-mundo"));
 }
 
-function elegir(boton) {
+/** Dónde más se la ve: de día cuando se lee la credencial, de noche cuando se vota y, al final, sin armar. */
+const SUS_ISLAS = [[".lectura-isla", ""], [".voto-isla", "-noche"], [".final-isla img", "-por-armar"]];
+
+async function elegir(boton) {
   const { value: tipo } = boton;
   for (const otro of tipos) otro.setAttribute("aria-pressed", String(otro === boton));
-  // Lo elegido viaja con la persona: los botones de armar dicen qué van a armar y llevan ahí, y su isla es la que espera al final.
-  document.querySelector(".final-isla img").src = `assets/viaje/isla-${tipo}.svg`;
+  // Lo elegido viaja con la persona: los botones de armar dicen qué van a armar y llevan ahí, y en las demás escenas está su isla.
+  for (const [lugar, cual] of SUS_ISLAS) document.querySelector(lugar).src = `assets/viaje/isla-${tipo}${cual}.svg`;
   for (const enlace of document.querySelectorAll("a[data-armar]")) enlace.setAttribute("href", `/armar?tipo=${tipo}`);
   for (const nombre of document.querySelectorAll("[data-tipo]:is(span)")) nombre.textContent = nombreDe(boton, nombre.closest("[lang]").lang).toLowerCase();
+  if (!ISLAS[tipo]) await bajarLasOtras();
+  if (!ISLAS[tipo] || boton.getAttribute("aria-pressed") !== "true") return; // no llegó, o mientras tanto eligió otra
   abrirDesde(boton, () => {
     poner(tipo);
     aviso.textContent = decir("llego", { tipo: nombreDe(boton, pagina.lang), lugares: enumerar(), n: adentro, cupo });
@@ -470,13 +507,16 @@ document.addEventListener("visibilitychange", () => seguir());
 document.addEventListener("rumbo:pausa", (e) => { pausado = e.detail; seguir(); });
 quieto.addEventListener("change", () => seguir());
 
-// La isla cae cuando la página terminó de armarse: si no, los primeros golpes se ven a saltos. Con una red lenta no espera más.
+// La isla cae cuando la página terminó de armarse, así no se ve a saltos. Con una red lenta no espera más.
 let cayo = false;
 function caer() {
   if (cayo) return;
   cayo = true;
   requestAnimationFrame(() => requestAnimationFrame(() => {
+    contarTandas();
     dibujo.classList.add("cae");
+    presentarAlCaer();
+    setTimeout(bajarLasOtras, CAIDA); // para que ya estén cuando se toque un tipo
     new IntersectionObserver((cambios) => {
       aLaVista = cambios.at(-1).isIntersecting; // si llegan varios juntos, vale el último
       isla.classList.toggle("dormida", !aLaVista);
