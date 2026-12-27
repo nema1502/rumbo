@@ -45,6 +45,12 @@ export const FIRME: Pose = { cx: 32, cy: 34.3, rx: 27.5, ry: 27.5, side: 7.7, fr
 export const SMALL_UP_TO = 24;
 export const poseFor = (size: number): Pose => (size <= SMALL_UP_TO ? FIRME : ARO);
 
+/**
+ * Cuánto entra la cola de la aguja debajo de la punta, que se pinta después. Tocándose justo en el borde, entre los dos colores
+ * asomaría un hilo del fondo: en chico no se nota, y en un ícono de 512 sí.
+ */
+export const OVERLAP = 0.8;
+
 /** Los trazos de una pose, listos para el `d` de un path. */
 export interface Drawing {
   /** El aro y lo que se ve de la aguja sin la punta. Va del color del texto. */
@@ -110,7 +116,9 @@ export function draw(pose: Pose, decimals = 2): Drawing {
 
   const [from, to] = [at(-half, 0), at(half, 0)];
   const point = `M${from}L${at(0, -tip)}L${to}`;
-  return { ink: `${ring}${behind && `M${from}L${to}${behind}Z`}${end}`, tip: `${point}Z`, single: `${ring}${point}${behind}Z${end}` };
+  const lift = half * (1 - OVERLAP / tip);
+  const tailPiece = behind && `M${at(-lift, -OVERLAP)}L${at(lift, -OVERLAP)}L${to}${behind}L${from}Z`;
+  return { ink: `${ring}${tailPiece}${end}`, tip: `${point}Z`, single: `${ring}${point}${behind}Z${end}` };
 }
 
 /** La marca como texto SVG, para lo que no es React: la credencial impresa, el video, los archivos sueltos. */
