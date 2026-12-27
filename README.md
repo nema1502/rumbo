@@ -145,7 +145,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | Free sign-up, pass, door, tables, repeats refused by the contract | **Works** | `pnpm verify` checks it |
 | Panel, comparison with the chain, sponsor report, CSV, Luma and Bevy import, booths, teams, raffle list, API, MCP server | **Works** | The raffle list is frozen and hashed, but Rumbo does not draw the winner |
 | Offline scanning, and the pass without signal | **Works, tested in Chromium** | Still to be tried on many real phones, at a real venue |
-| Secret vote for the people who checked in | **Works on testnet** | `pnpm vote` runs it whole. With few voters a vote can be guessed, votes go out one at a time, and whoever runs the door decides who gets in. The [limits](contracts/rumbo-vote/README.md) are written down |
+| Secret vote for the people who checked in | **Works on testnet** | `pnpm vote` runs it whole. With few voters a vote can be guessed, votes go out one at a time, and whoever runs the door decides who gets in. The [limits](contracts/rumbo-vote/README.md#what-it-does-not-guarantee) are written down |
 | Paid ticket, split in one transaction | **Test money only** | It charges in the USDC that Circle issues on testnet. New accounts buy it with their test XLM, so there is no faucet to ask |
 | Accounts for people who bring none | **Test only** | Our server creates them and keeps the key. It is not how mainnet will work ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renewing contract data before it expires | **Test only** | A script, run by hand. Tested against a simulated network |

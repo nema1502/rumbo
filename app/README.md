@@ -433,7 +433,7 @@ Todo lo que lee o escribe datos pasa por `src/server/base` (`getDb()`), con el m
 
 ### Las votaciones: `src/server/voto/`
 
-Quien entró al evento vota una vez, y el voto no dice de quién es. Lo que no se puede asegurar está en el [README del contrato](../contracts/rumbo-vote/README.md#qué-no-garantiza). Cada votación tiene su contrato (`contracts/rumbo-vote`), y son dos pedidos que no se tocan:
+Quien entró al evento vota una vez, y el voto no dice de quién es. Lo que no se puede asegurar está en el [README del contrato](../contracts/rumbo-vote/README.es.md#qué-no-garantiza). Cada votación tiene su contrato (`contracts/rumbo-vote`), y son dos pedidos que no se tocan:
 
 - **Anotarse** (`anotar.ts`, `POST /api/pase/<id>/votacion`) va con la credencial. Lleva un número que sale de dos secretos que no dejan el navegador. Que alguien se anotó es público. Con la cuenta de prueba firma el servidor; con la propia contesta `sign_required` y la persona firma en su dispositivo.
 - **Votar** (`votar.ts`, `POST /api/votacion/<id>/votar`) va sin nada que diga quién es: el voto y una prueba. La ruta no lee cabeceras, un campo de más la rechaza y un voto bueno no escribe nada en la base ni en el registro. `tests/votacion.test.mjs` compara la base entera antes y después.
