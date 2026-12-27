@@ -4,17 +4,18 @@ import { Color, MeshStandardMaterial, type Material } from "three";
 import { HEAD_HEIGHT } from "../../crowd/parts.ts";
 import { ACCENT, CREAM, WHITE } from "../../kit/palette.ts";
 import { patchShader } from "../../kit/shader.ts";
-import { merged, ring, sphere } from "../../kit/shapes.ts";
+import { lathe, merged, sphere } from "../../kit/shapes.ts";
 import type { OutsideLook } from "../theme.ts";
 
 const GLASS_RADIUS = 0.41;
 
 const glass = () => merged([sphere(GLASS_RADIUS, WHITE, { y: HEAD_HEIGHT + 0.05 }, 16)]);
 
+/** Pocas caras: se dibuja una vez por persona. */
 const collar = () =>
   merged([
-    ring(0.23, 0.062, CREAM, { y: HEAD_HEIGHT - 0.28, rx: Math.PI / 2 }, 16),
-    ring(0.245, 0.03, ACCENT, { y: HEAD_HEIGHT - 0.345, rx: Math.PI / 2 }, 16),
+    lathe([[0.2, -0.05], [0.27, -0.05], [0.295, 0], [0.27, 0.05], [0.2, 0.06]], CREAM, { y: HEAD_HEIGHT - 0.28 }, 14),
+    lathe([[0.262, -0.1], [0.284, -0.075], [0.272, -0.045]], ACCENT, { y: HEAD_HEIGHT - 0.28 }, 14),
   ]);
 
 /** Vidrio de dibujo: casi nada en el medio, claro contra el borde y un reflejo arriba a la izquierda. */

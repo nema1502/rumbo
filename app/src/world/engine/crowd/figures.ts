@@ -89,12 +89,17 @@ export class Figures {
   }
 
   private drawGear(person: Person): void {
+    const isOn = person.gear === 1;
+    if (!isOn) this.placeGear(person);
+    for (const part of this.gear) this.add(part, isOn ? this.body : this.limb);
+  }
+
+  private placeGear(person: Person): void {
     const { up, forward, size } = gearPoseOf(person);
     // Se achica en su lugar: lo que está en la cabeza se achica hacia la cabeza.
     this.scale.setScalar(size);
     this.limb.compose(this.position.set(0, HEAD_HEIGHT * (1 - size) + up, forward), this.turn.identity(), this.scale);
     this.limb.premultiply(this.body);
-    for (const part of this.gear) this.add(part, this.limb);
   }
 
   /** Los pies van por su cuenta y no con el cuerpo: uno adelante, otro atrás. */

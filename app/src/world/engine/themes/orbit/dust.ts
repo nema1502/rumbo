@@ -26,6 +26,7 @@ uniform float uPixels;
 varying float vGlow;
 varying float vWarm;
 varying float vHaze;
+varying float vClose;
 
 // Cuánto lo enciende una onda que pasa.
 float waveAt(vec2 place) {
@@ -56,6 +57,7 @@ void main() {
   vGlow = (0.5 + 0.5 * beat + glint + wave * 1.6) * outside;
   vWarm = look.z;
   float pixels = look.x * (1.0 + wave + glint) * uPixels * projectionMatrix[1][1] / -seen.z;
+  vClose = smoothstep(4.0, 12.0, pixels);
   // Más chico que esto, la pantalla lo pierde.
   gl_PointSize = max(pixels, 1.8);
 }
@@ -68,9 +70,13 @@ uniform vec3 uHaze;
 varying float vGlow;
 varying float vWarm;
 varying float vHaze;
+varying float vClose;
 void main() {
   float fade = clamp(1.0 - length(gl_PointCoord - 0.5) * 2.0, 0.0, 1.0);
-  float grain = smoothstep(0.45, 0.8, fade) * 0.8 + fade * fade * 0.4;
+  // De lejos es un punto; de cerca, una chispa con su resplandor y no una pelotita.
+  float point = smoothstep(0.45, 0.8, fade) * 0.8 + fade * fade * 0.4;
+  float spark = smoothstep(0.7, 1.0, fade) * 0.7 + pow(fade, 3.0) * 0.55;
+  float grain = mix(point, spark, vClose);
   vec3 color = mix(mix(uCold, uGold, vWarm), uHaze, vHaze);
   gl_FragColor = vec4(color, mix(grain, fade * fade * 0.074, vHaze) * vGlow);
   #include <colorspace_fragment>
