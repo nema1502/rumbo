@@ -214,6 +214,7 @@ Un evento se arma tocando, sin llenar nada: se elige el tipo y su isla cae armad
 - **Dónde va cada panel** lo dice la hoja de estilos (`build.css`), y `.build-hole` es lo que queda libre: `useFreeFrame.ts` lo mide y ahí se acomoda la isla.
 - **Sin cuenta.** Hasta publicar o guardar no hay nada en el servidor: lo que se arma queda en la pestaña (`tab-memory.ts`), y al volver de entrar está como se lo dejó. Si algo no se puede (falta entrar, el tope del día), se explica recién ahí (`ProblemDialog.tsx`).
 - **El logo** se achica en el navegador (`logo-file.ts`) hasta que entra en lo que el servidor acepta.
+- **Con el teclado y con un lector de pantalla** se arma igual: lo último que pasó se anuncia (`NoticeBar.tsx`) y el foco nunca queda en la nada (`useFocusCare.ts`). Un botón nuevo que desaparece al tocarlo tiene que decir ahí a dónde va el foco.
 - **Sin JavaScript** se cae en el formulario de siempre, que sigue entero en `?detalle=1`.
 
 ### La isla, guardada

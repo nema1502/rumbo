@@ -93,7 +93,7 @@ export function BuildStage(props: BuildStageProps) {
       const found = await save(plan, next, key);
       const field = found && ASKED_BY[found.error];
       if (field) dispatch({ type: "askFor", field });
-      if (!found) dispatch({ type: "tell", notice: { kind: "saved" } });
+      if (!found) dispatch({ type: "saved" });
       setProblem(field ? null : found);
     });
   };

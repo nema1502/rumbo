@@ -5,8 +5,12 @@ import { useLang, useT } from "@/i18n/client.tsx";
 import { EVENT_TEXT_MAX } from "@/lib/plantillas.ts";
 import { Icon, type IconName } from "@/world/icons.tsx";
 import type { WorldPlan } from "@/world/types.ts";
-import { openerId, type BuildAction, type CardId } from "./state.ts";
+import { DICE_ID, openerId, type BuildAction, type CardId } from "./state.ts";
+import { focusOn } from "./useFocusCare.ts";
 import { clock, dayOf, shortDay, timeOf } from "./when.ts";
+
+/** Desde cuántas letras un nombre va más chico, para no tapar la isla. */
+const LONG_NAME = 40;
 
 interface EventHeadProps {
   plan: WorldPlan;
@@ -26,11 +30,13 @@ export function EventHead({ plan, card, back, isNameAsked, dispatch }: EventHead
     setRolls(rolls + 1);
     dispatch({ type: "rollName" });
   };
-  // Un nombre va en un renglón solo, aunque se vea en dos: Enter termina de escribirlo.
+  // Un nombre va en un renglón solo, aunque se vea en dos: Enter termina de escribirlo, guarda el teclado del celular y sigue
+  // en lo que viene después.
   const finishOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
     event.currentTarget.blur();
+    focusOn(openerId("people"));
   };
   const basic = (id: CardId, icon: IconName, text: ReactNode, label?: string) => (
     <button
@@ -50,7 +56,7 @@ export function EventHead({ plan, card, back, isNameAsked, dispatch }: EventHead
       <div className="build-title">
         {back}
         {/* El campo crece con lo escrito: la etiqueta repite el texto para darle el alto (build.css). */}
-        <label className="build-name" data-text={name}>
+        <label className="build-name" data-text={name} data-long={name.length > LONG_NAME || undefined}>
           <span className="oculto-visual">{t("mundo.armar.nombre")}</span>
           <textarea
             rows={1}
@@ -63,7 +69,7 @@ export function EventHead({ plan, card, back, isNameAsked, dispatch }: EventHead
             onChange={(event) => dispatch({ type: "write", change: { name: event.target.value.replaceAll("\n", " ") } })}
           />
         </label>
-        <button type="button" className="build-round" aria-label={t("mundo.armar.dado")} title={t("mundo.armar.dado")} onClick={roll}>
+        <button type="button" id={DICE_ID} className="build-round" aria-label={t("mundo.armar.dado")} title={t("mundo.armar.dado")} onClick={roll}>
           {/* Con cada tiro se dibuja de nuevo, y rueda. */}
           <Icon name="dice" key={rolls} className={rolls > 0 ? "build-dice-rolled" : undefined} />
         </button>

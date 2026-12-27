@@ -1,12 +1,13 @@
 "use client";
 // Lo último que pasó, dicho en una línea. El lector de pantalla se entera de todo; en la pantalla aparece solo lo que no se
 // ve en la isla: por qué dos lugares van bien juntos, lo que falta, o que algo se puede deshacer.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client.tsx";
 import type { T } from "@/i18n/index.ts";
 import type { TemplateId } from "@/lib/plantillas.ts";
 import { placeText } from "./place-text.ts";
-import type { BuildAction, Notice } from "./state.ts";
+import { DICE_ID, openerId, type BuildAction, type Notice } from "./state.ts";
+import { focusOn } from "./useFocusCare.ts";
 
 /** Lo que se tarda en leer una línea con calma y llegar al botón. */
 const SHOWN_MS = 7000;
@@ -41,6 +42,9 @@ interface NoticeBarProps {
 export function NoticeBar({ notice, template, dispatch }: NoticeBarProps) {
   const t = useT();
   const bar = useRef<HTMLDivElement>(null);
+  /** Lo último que se mostró: el cartel se va con su texto puesto. */
+  const [shown, setShown] = useState<Notice | null>(null);
+  if (notice && !isSeen(notice) && notice !== shown) setShown(notice);
   useEffect(() => {
     if (!notice) return;
     const timer = setInterval(() => {
@@ -50,13 +54,26 @@ export function NoticeBar({ notice, template, dispatch }: NoticeBarProps) {
     return () => clearInterval(timer);
   }, [notice, dispatch]);
   return (
-    <div className="build-notice" ref={bar} data-shown={(notice !== null && !isSeen(notice)) || undefined}>
-      <p role="status">{notice && noticeText(t, template, notice)}</p>
-      {notice && "undo" in notice && (
-        <button type="button" onClick={() => dispatch({ type: "undo" })}>
-          {t("mundo.armar.deshacer")}
-        </button>
-      )}
-    </div>
+    <>
+      {/* Lo que se escucha está siempre en la página: un aviso adentro de algo escondido no se lee nunca. */}
+      <p className="oculto-visual" role="status">
+        {notice && noticeText(t, template, notice)}
+      </p>
+      <div className="build-notice" ref={bar} data-shown={(shown !== null && shown === notice) || undefined}>
+        <p aria-hidden="true">{shown && noticeText(t, template, shown)}</p>
+        {shown && "undo" in shown && (
+          <button
+            type="button"
+            onClick={() => {
+              dispatch({ type: "undo" });
+              // Este botón se va con su aviso: el foco pasa a lo que volvió a como estaba.
+              focusOn(shown.kind === "removed" ? openerId(shown.place) : DICE_ID);
+            }}
+          >
+            {t("mundo.armar.deshacer")}
+          </button>
+        )}
+      </div>
+    </>
   );
 }

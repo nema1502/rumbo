@@ -13,6 +13,8 @@ export type CardId = PlaceId | "people" | "when" | "where" | "look" | "more";
 
 /** El botón que abre cada ficha: al cerrarla, el foco vuelve ahí. */
 export const openerId = (card: CardId): string => `build-open-${card}`;
+/** El dado que propone otro nombre: si se deshace, el foco vuelve ahí y no al campo, que en el celular abriría el teclado. */
+export const DICE_ID = "build-dice";
 
 /** Dos lugares que se ayudan. Se dice una vez, al ponerlos juntos, porque así funciona Rumbo. */
 const PAIRS = [
@@ -73,7 +75,7 @@ export type BuildAction =
   | { type: "rollName" }
   | { type: "askFor"; field: MissingField }
   | { type: "dismissNotice" }
-  | { type: "tell"; notice: Notice };
+  | { type: "saved" };
 
 export function openBuild(plan: WorldPlan, notice: Notice | null = null): BuildState {
   return { plan, card: null, notice, logo: plan.look.logoUrl, declined: [] };
@@ -199,7 +201,7 @@ export function reduceBuild(state: BuildState, action: BuildAction, rules: Build
       return { ...state, card: CARD_FOR[action.field], notice: { kind: "missing", field: action.field } };
     case "dismissNotice":
       return { ...state, notice: null };
-    case "tell":
-      return { ...state, notice: action.notice };
+    case "saved":
+      return { ...state, card: null, notice: { kind: "saved" } };
   }
 }
