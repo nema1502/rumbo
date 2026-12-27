@@ -55,6 +55,9 @@
 .voto-panel-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .voto-panel-cabeza h3 { margin: 0; overflow-wrap: anywhere; }
 .voto-panel-cabeza .chip { margin: 0; }
+/* Las opciones de la votación propuesta, a la vista sin parecer botones */
+.voto-propuesta { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.voto-propuesta li { padding: 6px 12px; border-radius: var(--radio-chico); background: var(--papel); color: var(--tinta-2); font-weight: 600; overflow-wrap: anywhere; }
 .voto-form { display: grid; gap: 14px; padding-top: 14px; border-top: 1px solid var(--linea); }
 .voto-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
 .voto-form legend { padding: 0; margin-bottom: 8px; font-weight: 600; font-size: 0.95rem; }
