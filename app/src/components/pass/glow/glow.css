@@ -1,27 +1,28 @@
 /* La credencial del final (GlowCard.tsx). Todo se mide en --u, la trescientosava parte de su ancho: las medidas son las de layout.ts. */
 .glow {
   --u: min(calc((100vw - 96px) / 300), calc((100svh - 412px) / 508), 1.3px);
-  position: absolute; inset: 0 0 var(--foot); z-index: 3; display: flex; flex-direction: column; background: var(--sky); color: #0f1c2e; overflow: hidden; overflow: clip;
+  position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; padding-bottom: var(--foot); background: var(--sky); color: #0f1c2e; overflow: hidden; overflow: clip;
 }
-.glow[data-ink="light"] { color: #fff7ec; }
+.glow[data-light="night"] { color: #fff7ec; }
 .glow-aura { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; }
-.glow-title { position: relative; z-index: 1; padding: 78px 130px 0 20px; font: 800 2.55rem/0.94 var(--display); letter-spacing: -0.045em; }
+/* Las puntas de la rosa llegan hasta acá: las letras las apartan con el color del cielo */
+.glow-title { position: relative; z-index: 1; padding: 78px 130px 0 20px; font: 800 2.55rem/0.94 var(--display); letter-spacing: -0.045em; text-shadow: 0 0 2px var(--sky), 0 0 4px var(--sky), 0 0 8px var(--sky), 0 0 14px var(--sky); }
 /* Sin título, la credencial baja lo mismo: arriba a la derecha está la brújula */
 .glow-stage:not(.glow-title + *) { margin-top: 150px; }
 .glow-stage { position: relative; flex: 1; display: grid; place-content: center; perspective: calc(1150 * var(--u)); }
 .glow-frame { position: absolute; left: 50%; top: 50%; z-index: -1; width: calc(300 * var(--u)); height: calc(508 * var(--u)); margin: calc(-254 * var(--u)) 0 0 calc(-150 * var(--u)); overflow: visible; }
 
-.glow-card { position: relative; width: calc(300 * var(--u)); height: calc(508 * var(--u)); border-radius: calc(30 * var(--u)); background: var(--event); color: #fff7ec; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.glow-card[data-accent="yellow"] { color: #0f1c2e; }
+.glow-card { position: relative; width: calc(300 * var(--u)); height: calc(508 * var(--u)); border-radius: calc(30 * var(--u)); background: var(--event); color: var(--ink); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .glow-card > * { position: absolute; margin: 0; }
 .glow-art { left: calc(-28 * var(--u)); top: calc(-28 * var(--u)); width: calc(356 * var(--u)); height: calc(564 * var(--u)); opacity: 0; pointer-events: none; }
 .glow-isle { left: calc(-18 * var(--u)); bottom: calc(-15 * var(--u)); width: calc(336 * var(--u)); }
 
-/* Con un borde del tono más hondo, como una calcomanía: atrás pasa el arcoíris entero */
-.glow-event, .glow-when, .glow-count span { --edge: var(--event-dark); text-shadow: 0 0 2px var(--edge), 0 0 2px var(--edge), 0 0 3px var(--edge), 0 0 4px var(--edge), 0 0 5px var(--edge); }
-[data-accent="yellow"] :is(.glow-event, .glow-when, .glow-count span) { --edge: var(--event-light); }
+/* Atrás pasa el arcoíris entero: van con un borde, como una calcomanía (sky.ts) */
+.glow-event, .glow-when, .glow-count span {
+  text-shadow: 1px 1px 0 var(--edge), -1px 1px 0 var(--edge), 1px -1px 0 var(--edge), -1px -1px 0 var(--edge), 0 0 2px var(--edge), 0 0 3px var(--edge), 0 0 4px var(--edge), 0 0 6px var(--edge);
+}
 .glow-event { left: calc(19 * var(--u)); top: calc(19 * var(--u)); width: calc(172 * var(--u)); font: 800 calc(22 * var(--u))/1.06 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
-.glow-when { right: calc(19 * var(--u)); top: calc(20 * var(--u)); display: grid; justify-items: end; gap: calc(3 * var(--u)); font: 600 calc(14 * var(--u))/1.1 var(--texto); }
+.glow-when { right: calc(19 * var(--u)); top: calc(20 * var(--u)); display: grid; justify-items: end; gap: calc(3 * var(--u)); font: 700 calc(15 * var(--u))/1.1 var(--texto); }
 .glow-when b { font: 800 calc(22 * var(--u))/1.1 var(--display); }
 .glow-count { left: 0; right: 0; top: calc(86 * var(--u)); display: grid; justify-items: center; font: 800 calc(24 * var(--u))/1.1 var(--display); letter-spacing: -0.02em; }
 .glow-number { height: calc(170 * var(--u)); display: grid; place-items: center; font-size: calc(var(--digits) * var(--u)); line-height: 0.8; letter-spacing: -0.045em; color: #f5c451; }
@@ -37,10 +38,11 @@
 .glow-actions { position: relative; z-index: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; width: min(100%, 600px); margin-inline: auto; padding: 14px 20px 22px; }
 .glow-actions .boton { min-height: 68px; padding: 0 12px; border-radius: 28px; font: 800 1.35rem/1.05 var(--display); letter-spacing: -0.02em; }
 .glow-actions .boton-secundario { background: #fff7ec; color: #0f1c2e; border-color: transparent; }
-/* Al atardecer y de noche el cielo es del color del botón, o muy oscuro: se escribe en claro y los botones se dan vuelta */
-.glow[data-ink="light"] .boton-primario { background: #fff7ec; color: #0f1c2e; }
-.glow[data-ink="light"] .boton-primario + .boton-secundario { background: none; color: #fff7ec; border: 2px solid; }
-.pass:has(.glow[data-ink="light"]) .scene-bar { --tinta: #fff7ec; color: #fff7ec; }
+/* Al atardecer el cielo es del color del botón, y de noche es muy oscuro: los botones se dan vuelta */
+.glow:not([data-light="day"]) .boton-primario { background: #fff7ec; color: #0f1c2e; }
+.glow:not([data-light="day"]) .boton-primario + .boton-secundario { background: none; color: inherit; border: 2px solid; text-shadow: 0 0 4px var(--sky), 0 0 10px var(--sky); }
+.pass:has(.glow[data-light="night"]) .scene-bar { --tinta: #fff7ec; color: #fff7ec; }
+.pass:has(.glow[data-light="dusk"]) .scene-bar { --marca-punta: #fff7ec; }
 
 /* Con la luz de la placa puesta, los dibujos quietos le dejan el lugar */
 .glow[data-lit] :is(.glow-aura, .glow-art) { opacity: 1; }

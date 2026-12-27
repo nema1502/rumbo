@@ -6,6 +6,10 @@ import { test } from "node:test";
 const { doorLight, glowFrom, glowOf, guideLights, justEntered, pathLights, stepToDo } = await import("../src/components/pass/day.ts");
 const { pathOf } = await import("../src/components/world/path/stops.ts");
 const { guideSteps } = await import("../src/lib/guia-muestra.ts");
+const { nameOnPlate } = await import("../src/components/pass/glow/layout.ts");
+const { lettersOn, lightOf, skyAt } = await import("../src/components/pass/glow/sky.ts");
+const { isNightCookie, lightCookie } = await import("../src/lib/luz-credencial.ts");
+const { ACCENTS } = await import("../src/world/flat/palette.ts");
 
 const GUIDE = {
   stations: [{ code: "P", benefitId: null, name: "" }, { code: "M", benefitId: "shirt", name: "T-shirt" }],
@@ -72,4 +76,41 @@ test("el marco del final se enciende solo con lo que hizo", () => {
   assert.deepEqual(glowFrom(day({ checkedIn: true }), "attendee"), [1, 0, 0, 0, 0]);
   assert.deepEqual(glowFrom(day({ checkedIn: true, benefits, booths: { visited: 1, goal: 4 } }), "attendee"), [1, 1, 0.25, 0, 0]);
   assert.deepEqual(glowFrom(day({ checkedIn: true, vote: { progress: "voted" }, booths: { visited: 5, goal: 4 } }), "volunteer"), [1, 0, 1, 1, 1]);
+});
+
+// ---------- Lo que se lee en el final ----------
+
+const light = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+
+test("a cualquier hora se lee lo que va sobre el cielo, y con cualquier color, lo que va sobre el arcoíris", () => {
+  for (const hour of [0, 5.9, 6, 9, 12, 16.9, 17, 19.4, 19.5, 23.9]) {
+    const ink = lightOf(hour) === "night" ? "#fff7ec" : "#0f1c2e";
+    assert.ok(contrast(ink, skyAt(hour)[0]) >= 4.5, `a las ${hour}`);
+  }
+  for (const accent of Object.keys(ACCENTS)) {
+    const { ink, edge } = lettersOn(accent);
+    assert.ok(contrast(ink, edge) >= 7, accent);
+  }
+});
+
+test("un nombre largo va en dos renglones parejos, sin perder una letra, y uno corto en uno", () => {
+  assert.deepEqual(nameOnPlate("Lía Cóndor"), { lines: ["Lía Cóndor"], size: 30 });
+  const long = "María Fernanda Gutiérrez de la Vega Aramayo";
+  const { lines, size } = nameOnPlate(long);
+  assert.deepEqual([lines.length, lines.join(" ")], [2, long]);
+  assert.ok(size >= 14 && size <= 23, String(size));
+  assert.equal(nameOnPlate("Wolfeschlegelsteinhausenbergerdorff").lines.length, 1, "sin un espacio no hay por dónde partirlo");
+});
+
+// ---------- Amanece una sola vez ----------
+
+test("la luz con que quedó la recuerda este navegador, solo para esa credencial", () => {
+  const [night, day] = [lightCookie("ABCDEFGH", false), lightCookie("ABCDEFGH", true)];
+  for (const cookie of [night, day]) assert.match(cookie, /path=\/p\/ABCDEFGH(;|$)/i);
+  const valueOf = (cookie) => cookie.split(";")[0].split("=")[1];
+  assert.deepEqual([valueOf(night), valueOf(day), undefined].map(isNightCookie), [true, false, false], "sin nada guardado no amanece de nuevo");
 });

@@ -1,5 +1,8 @@
 // La luz de tu hora: el cielo que toma la credencial según cuándo la leyeron en la puerta. Cada cielo va de afuera hacia adentro.
-// Ninguno vale más que otro: llegar de noche es tan lindo como abrir el día.
+// Ninguno vale más que otro: llegar de noche es tan lindo como abrir el día. Y con qué se escribe encima.
+import { ACCENTS } from "../../../world/flat/palette.ts";
+import type { AccentId } from "../../../world/types.ts";
+
 type Sky = readonly [string, string, string, string, string];
 
 /** Cada uno con la hora hasta la que dura. */
@@ -17,5 +20,12 @@ export function skyAt(hour: number): Sky {
   return hour < 6 ? night : (SKIES.find(([until]) => hour < until)?.[1] ?? night);
 }
 
-/** De día y de noche se escribe con otra tinta. */
-export const isDarkSky = (hour: number): boolean => hour >= 17 || hour < 6;
+/** Con qué se escribe sobre ese cielo. Al atardecer es del color del botón, así que el botón se da vuelta; de noche, también la letra. */
+export type SkyLight = "day" | "dusk" | "night";
+export const lightOf = (hour: number): SkyLight => (hour >= 19.5 || hour < 6 ? "night" : hour >= 17 ? "dusk" : "day");
+
+/** Lo que se lee encima del arcoíris lleva un borde, como una calcomanía: el tono más hondo del evento o, con tinta, uno claro. */
+export function lettersOn(accent: AccentId): { ink: string; edge: string } {
+  const { accentDark, accentLight } = ACCENTS[accent];
+  return accent === "yellow" ? { ink: "#0f1c2e", edge: accentLight[0] } : { ink: "#fff7ec", edge: accentDark[1] };
+}

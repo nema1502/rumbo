@@ -13,7 +13,7 @@ import "./glow.css";
 import { mountGlow, type GlowHandle } from "./glow.ts";
 import { GlowFrame } from "./GlowFrame.tsx";
 import { nameOnPlate, numberSize } from "./layout.ts";
-import { isDarkSky, skyAt } from "./sky.ts";
+import { lettersOn, lightOf, skyAt } from "./sky.ts";
 import { paintStory, storyFile, type StoryWords } from "./story.ts";
 import { StoryDialog } from "./StoryDialog.tsx";
 
@@ -85,9 +85,10 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
   };
 
   const plate = nameOnPlate(words.name);
-  const style = { ...eventColors(look), "--sky": sky[0], "--digits": numberSize(words.number.length), "--name": plate.size } as CSSProperties;
+  const { ink, edge } = lettersOn(look.accent);
+  const style = { ...eventColors(look), "--sky": sky[0], "--ink": ink, "--edge": edge, "--digits": numberSize(words.number.length), "--name": plate.size } as CSSProperties;
   return (
-    <div ref={root} className="glow" style={style} data-ink={isDarkSky(hour) ? "light" : "dark"}>
+    <div ref={root} className="glow" style={style} data-light={lightOf(hour)}>
       <canvas className="glow-aura" aria-hidden="true" />
       {title && <h2 className="glow-title">{title}</h2>}
       <div className="glow-stage">

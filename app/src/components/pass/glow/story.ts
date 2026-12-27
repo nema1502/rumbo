@@ -5,6 +5,7 @@ import type { WorldLook } from "@/world/types.ts";
 import type { GlowPaint } from "./glow.ts";
 import { CARD, ISLE, NUMBER_Y, PERSON, nameOnPlate, numberSize } from "./layout.ts";
 import { pictureOf, withMargin } from "./picture.ts";
+import { lettersOn } from "./sky.ts";
 
 export const STORY = { width: 1080, height: 1920 } as const;
 
@@ -88,13 +89,12 @@ async function paintPerson(pen: Pen, root: HTMLElement): Promise<void> {
   pen.drawImage(picture, SPOT.x - (box.width * scale) / 2, SPOT.y + PERSON.feet * UNIT - (326 - box.y) * scale, box.width * scale, box.height * scale);
 }
 
-/** Lo que se lee, con un borde del tono más hondo, como una calcomanía: atrás pasa el arcoíris entero. */
+/** Lo que se lee sobre el arcoíris, con su borde. */
 function writeWords(pen: Pen, { accent }: WorldLook, words: StoryWords): void {
-  const isInky = accent === "yellow";
-  const [ink, outline] = isInky ? [INK, "#ffe3a0"] : [PAPER, ACCENTS[accent].accentDark[0]];
+  const { ink, edge } = lettersOn(accent);
   const write = (text: string, x: number, y: number, font: string, align: CanvasTextAlign) => {
     [pen.font, pen.textAlign, pen.lineWidth, pen.lineJoin] = [font, align, 5, "round"];
-    [pen.strokeStyle, pen.fillStyle] = [outline!, ink!];
+    [pen.strokeStyle, pen.fillStyle] = [edge, ink];
     pen.strokeText(text, x, y);
     pen.fillText(text, x, y);
   };
@@ -103,7 +103,7 @@ function writeWords(pen: Pen, { accent }: WorldLook, words: StoryWords): void {
   pen.font = title;
   balanced(pen, words.event, 158).forEach((line, i) => write(line, left, TOP + 36 + i * 22.5, title, "left"));
   write(words.time, right, TOP + 57, title, "right");
-  write(words.date, right, TOP + 33, `600 13.5px ${TEXT}`, "right");
+  write(words.date, right, TOP + 33, `700 14.5px ${TEXT}`, "right");
   if (words.number) write(words.lead, SPOT.x, TOP + 102, `800 23px ${DISPLAY}`, "center");
 }
 
@@ -137,7 +137,7 @@ export interface StoryOptions {
 
 /** `root` es la credencial del final, como está en la página (GlowCard.tsx). */
 export async function paintStory(root: HTMLElement, { look, sky, words, paint }: StoryOptions): Promise<HTMLCanvasElement> {
-  await Promise.all([document.fonts.load(`800 60px ${DISPLAY}`), document.fonts.load(`600 20px ${TEXT}`)]);
+  await Promise.all([document.fonts.load(`800 60px ${DISPLAY}`), document.fonts.load(`700 20px ${TEXT}`)]);
   const sheet = Object.assign(document.createElement("canvas"), STORY);
   const pen = sheet.getContext("2d")!;
   pen.scale(DENSITY, DENSITY);
