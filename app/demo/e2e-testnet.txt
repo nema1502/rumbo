@@ -1,13 +1,14 @@
-Rumbo, the whole journey on the Stellar testnet. 2026-12-27T01:19:11.853Z
+Rumbo, the whole journey on the Stellar testnet. 2026-12-27T02:14:04.487Z
 Server: http://127.0.0.1:4410 (started by this script). Data: app/data/e2e.
 Database: SQLite (RUMBO_REPO=sqlite).
-Network: testnet. rumbo-pass contracts: free CCLY3OH44TXKSGFP6TGYKTF5R5XDKX7KKFBWJPQDDZH4KGNCJQ7MVMRU, paid CCZASIU7FJMOSCKVOBMABHYWQXS7WUB3TO22R4P3X4HCVHGWAZPYTDKG.
-Test USDC: USDC:GCJHASU35FTOV5V2DDEPUPEEVK5GYYMQ2NB2QU7DPQKVS5LCANVKVWDY (contract CCTPRGKIVCMYZQ7ONRWSYWIJPJ3XDUEYNQQGRLGGGLBQCBQFHWUHLGMH).
+Network: testnet. rumbo-pass contracts: free CD22U3IJNRUHPZ2JJRAGHHVA3WG54GAAVKK44DLZPW3E5Z6OP25ZKYGF, paid CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY.
+Test USDC: USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5 (contract CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA).
+It is the USDC that Circle issues on the testnet. Each account buys it on the network with the XLM that friendbot gives.
 
 > A new database and a development server on port 4410  (0.0 s)
   ok    the server answers at http://127.0.0.1:4410
 
-> The sample event (pnpm seed)  (8.4 s)
+> The sample event (pnpm seed)  (6.6 s)
   Created   The sample event: Community hackathon (/e/hackaton-comunidad)
   Created   Its tickets: Registration (free) and Full day (10 test USDC)
   Created   Its benefits: Lunch (with the paid ticket), T-shirt, size M (everyone, 25 in all) and Raffle prize (awarded later)
@@ -16,48 +17,51 @@ Test USDC: USDC:GCJHASU35FTOV5V2DDEPUPEEVK5GYYMQ2NB2QU7DPQKVS5LCANVKVWDY (contra
   ok    there is a free ticket ("Registration") and a paid one ("Full day", 10 test USDC)
   ok    the catalog has the lunch ("Lunch")
 
-> Valeria Test registers for free with POST /api/evento/hackaton-comunidad/inscripcion (it creates a test account and registers it in the contract)  (11.8 s)
-  ok    the pass was created (201 {"status":"created","passId":"MT56RBJA","url":"http://localhost:4410/p/MT56RBJA?k=...&lang=es","paid":false,"ticketType":"Registration"}) in 17 s
-  ok    pass MT56RBJA is active, with its account GDRYQAGFR326PK52Q5FETK3HDYFR2LL25PAP5DOGWO6BQTHAL2ZZQQXK
-  transaction: https://stellar.expert/explorer/testnet/tx/99d1356cc3dc7e06637fe21753a0de34cd1deeb6e8908d111cc3ce8151a40847
+> Valeria Test registers for free with POST /api/evento/hackaton-comunidad/inscripcion (it creates a test account and registers it in the contract)  (9.8 s)
+  ok    the pass was created (201 {"status":"created","passId":"MRC67WTK","url":"http://localhost:4410/p/MRC67WTK?k=...&lang=es","paid":false,"ticketType":"Registration"}) in 17 s
+  ok    pass MRC67WTK is active, with its account GC35CKZ7YIYM36NPZI5RU7XT4AEB6JV2ID6Z73STN2LZBOIWFYULVCX3
+  transaction: https://stellar.expert/explorer/testnet/tx/033b1a6a99ecef264369dd8b3176eb68688e21872801474d1702a20d17b09a25
   ok    the email with the personal link was written to app/data/e2e/correos (in test mode no email goes out)
   ok    the email carries no secret key
 
-> Mateo Test buys the ticket with lunch: buy, with 10 test USDC from their account  (28.8 s)
+> Mateo Test buys the ticket with lunch: buy, with 10 test USDC from their account  (26.4 s)
   ok    it was paid and the pass was created (201) in 15 s
-  ok    pass PTVWQ7R5 is active, with its account GAIIL2RPQZOXIABLNMR4RCHJPDPPE2SLKRUMHWEFPXUA72WZXZHR5PPP
-  transaction: https://stellar.expert/explorer/testnet/tx/bc00dd4b163b0f5fb78324a9211eaf4f4465847bdbfbee4cf6b5c1d823080dc9
+  ok    pass QNOBLT3Y is active, with its account GAF25IILRCIMLWDL5YDPGPFLPY6WTQGBPPKCDZQFYSOHETNDHVDVA4U6
+  transaction: https://stellar.expert/explorer/testnet/tx/b89088cb15b911885f3581332d119d82fd1e0df56f74c024b0e77377d1943714
   ok    the organizer received 9.75 test USDC in the same transaction (from 19.5 to 29.25)
   ok    Rumbo received its fee of 0.25 test USDC (2.5%) in the same transaction (from 0.5 to 0.75)
-  ok    the buyer has 90 test USDC left (they had 100)
+  ok    that transaction moves 9.75 to the organizer and 0.25 to Rumbo, both in Circle's test USDC (USDC:GBBD...FLA5)
+  ok    20 USDC cost 12.0374562 test XLM on the testnet, paid by their own account
+  transaction: https://stellar.expert/explorer/testnet/tx/fa6c3a9aa4d4858a09468e9fd61e351959d251df1a355111d2c836e17d5a831f
+  ok    the buyer has 10 test USDC left (they had 20)
   ok    the paid contract charges 10 test USDC with a 2.5% fee, and anyone can read that
 
-> The same email again: no second pass, and the link is sent again by email  (45.4 s)
+> The same email again: no second pass, and the link is sent again by email  (43.4 s)
   ok    the answer is "existing" and does not show the link (200)
 
-> Each person's pass: the page, the data and the SVG  (45.6 s)
-  ok    GET /api/pase/MT56RBJA: "Valeria Test", pass 3 of 200, registered
+> Each person's pass: the page, the data and the SVG  (43.4 s)
+  ok    GET /api/pase/MRC67WTK: "Valeria Test", pass 3 of 200, registered
   ok    the number on the pass is the one the contract gave (3): it can be checked, and it does not change
-  ok    GET /api/pase/PTVWQ7R5: paid ticket, with 2 benefits: Lunch; T-shirt, size M. Lunch still to be redeemed
-  QR on the phone of Valeria Test (it changes every 20 s, 274 characters): MT56...
-  fixed QR on the printed pass of Mateo Test (112 characters): PTVW...
+  ok    GET /api/pase/QNOBLT3Y: paid ticket, with 2 benefits: Lunch; T-shirt, size M. Lunch still to be redeemed
+  QR on the phone of Valeria Test (it changes every 20 s, 274 characters): MRC6...
+  fixed QR on the printed pass of Mateo Test (112 characters): QNOB...
   ok    the pass hands over the key of that pass and nothing else
-  ok    the page /p/MT56RBJA shows the name and the download of the printed pass
+  ok    the page /p/MRC67WTK shows the name and the download of the printed pass
   ok    the confirmation page /e/hackaton-comunidad/listo says the ticket is paid and leads to the pass
-  ok    the SVG to print downloads with the name and marked as printed (24250 bytes)
+  ok    the SVG to print downloads with the name and marked as printed (23816 bytes)
   ok    with another key the pass is a 404
   ok    without a key the page is a 404 (it does not tell whether the pass exists)
 
-> The organizer's panel: the key, the station codes and the counters before the event  (62.9 s)
+> The organizer's panel: the key, the station codes and the counters before the event  (56.2 s)
   ok    GET /api/admin/hackaton-comunidad without a key: 401
   ok    with the key: 2 passes, 0 checked in, lunches 0 of 1
-  ok    station codes: door RY3C..., lunch table 57EV... (twelve characters each, masked here)
+  ok    station codes: door II35..., lunch table 5KXY... (twelve characters each, masked here)
 
-> The scanner at the door (POST /api/scan/open with the door code): it decides without a network and then syncs  (66.5 s)
+> The scanner at the door (POST /api/scan/open with the door code): it decides without a network and then syncs  (59.4 s)
   ok    a code that belongs to no station: 401
   ok    the door opens (typed in lower case and with hyphens) and downloads the event's public key and 2 passes
   ok    the scanner gets a public key, not a shared secret
-  ok    opening the station gives a signed session token, which expires on 2026-12-28T13:20:19.275Z
+  ok    opening the station gives a signed session token, which expires on 2026-12-28T14:15:04.572Z
   ok    it is the public key of the event (32 bytes)
   ok    nothing the scanner downloads can be used to forge passes: neither the private key of the event nor the root of the passes
   ok    both passes carry a valid signature: the one on the phone (it rotates) and the printed one (fixed)
@@ -68,54 +72,54 @@ Test USDC: USDC:GCJHASU35FTOV5V2DDEPUPEEVK5GYYMQ2NB2QU7DPQKVS5LCANVKVWDY (contra
   ok    Mateo Test: green, comes in, and the verdict says that it is the printed pass
   ok    Valeria Test again, before syncing: yellow, already in (the local queue knows)
   ok    the queue synced with the session token: both check-ins reached the contract in 12 s
-  transaction: https://stellar.expert/explorer/testnet/tx/9bcf0c001524c595cfa8d3540173d52361d99d509ffbc9c2cfba451a9611bc85
-  transaction: https://stellar.expert/explorer/testnet/tx/5a85571c8cf34e8e987ceb1c80851c3697b88015f6cd6ab7f490248d31dcfd92
+  transaction: https://stellar.expert/explorer/testnet/tx/a5cd531a6eba48776c92ccb36bb42834de810e5bbc2bae8c7c992636e6961150
+  transaction: https://stellar.expert/explorer/testnet/tx/41f354fcc89b613d77a339eafd91395527d1d4d94ad265522cae35a77ede2245
   ok    the fresh snapshot of the event already says that they are in
   ok    the same check-in from another station that did not know: the contract refuses it (AlreadyCheckedIn) and it is kept as a double to review
   ok    retrying the same record (same clientId, this time with the station code) duplicates nothing
   ok    a redemption sent with the session of the door is refused: each station does its own job
   ok    a check-in without the QR that was read is refused: a station code alone cannot check in someone who never came
 
-> The lunch table: each lunch is redeemed only once  (79.8 s)
+> The lunch table: each lunch is redeemed only once  (72.4 s)
   ok    the table opens as its own station, "Lunch"
   ok    the table only downloads what it needs from each pass: its own benefit, without the diet of those who do not eat there or the other benefits
   ok    Valeria Test (free registration): refused, the ticket does not include lunch
   ok    Mateo Test: green, gets the lunch
   ok    the redemption reached the contract in 4 s
-  transaction: https://stellar.expert/explorer/testnet/tx/a51c5729c7e3d6088796130decd5f0a62765b6886d90a08074edaf3810e0706d
+  transaction: https://stellar.expert/explorer/testnet/tx/934598a2d47fff8356ee369f812ed0917a1e4c68d1aa0db09e9a86490a2c63a0
   ok    Mateo Test again: yellow, already redeemed (the scanner decides by itself, without sending anything)
   ok    and if another station sends it anyway, the contract refuses it (AlreadyRedeemed)
   ok    a redemption for someone who does not have that benefit is refused by the server
 
-> The chain: status(), attendees() and info() of each contract  (84.2 s)
+> The chain: status(), attendees() and info() of each contract  (77.1 s)
   ok    Valeria Test: pass 3, checked in, nothing redeemed ({"has_pass":true,"number":3,"checked_in":true,"redeemed":[]})
   ok    Mateo Test: pass 3, checked in, lunch redeemed ({"has_pass":true,"number":3,"checked_in":true,"redeemed":[0]})
   ok    attendees() of each contract includes who came in (3 and 2 accounts in all, counting other runs)
   info(): the free contract has issued 3 passes and has 3 check-ins; the paid one has issued 3 (this run included)
 
-> The panel afterwards: the counters, the doubles and the comparison with the chain  (84.9 s)
+> The panel afterwards: the counters, the doubles and the comparison with the chain  (78.2 s)
   ok    both passes are listed as checked in
   ok    the lunch of Mateo Test is listed as redeemed
   ok    doubles to review: 2 (the repeated check-in and the repeated redemption)
   counters: 2 passes (0 waiting for payment), 2 checked in, lunches 1 of 1, prizes 0 of 0; waiting to sync 0
   ok    with the new database: 2 passes, 2 checked in, 1 lunch of 1, nothing waiting to sync
-  ok    POST /api/admin/hackaton-comunidad/cadena compared 2 passes in 4 s
+  ok    POST /api/admin/hackaton-comunidad/cadena compared 2 passes in 8 s
   Registration: 3 passes and 3 check-ins on the chain, 1 from this database
   Full day: 3 passes and 2 check-ins on the chain, 1 from this database
   ok    the chain had nothing that the database did not know (check-ins added: 0; redemptions added: 0; differences in these passes: 0)
   ok    the numbers match: 2 checked in according to the panel and 2 according to the chain, with no differences and nothing pending
   ok    the counters did not change with the comparison: the database already said the same as the chain
 
-> The report for the sponsor and the CSV for the organizer  (89.5 s)
+> The report for the sponsor and the CSV for the organizer  (86.6 s)
   ok    entering with the key leaves the cookie of the panel and goes on to the report
   ok    the report says "Lunch: 1 de 1 canjeados" (1 of 1 lunches redeemed)
   ok    the report has no names and no emails
   ok    the CSV for the organizer does have the 2 people, with their email and status
 
-> Lucía Test registers for free with their own account: a local key plays the part of the Pollar wallet, and the account does not exist on the network yet  (101.5 s)
-  ok    the account GBGV7ASG6SPBW73Z6UKCB62BUWERWYMTL5A2PCJXYA2NIZIAE7YMIUON does not exist on the network
+> Lucía Test registers for free with their own account: a local key plays the part of the Pollar wallet, and the account does not exist on the network yet  (96.3 s)
+  ok    the account GBYRWKSF2SATTXBYDYQMSSNZWOOXDJE7U53EUZETC5C4RAOJECMS7Z2Q does not exist on the network
   ok    POST /api/cuenta/desafio gives a single-use challenge, and the key signs it as SEP-53 says
-  ok    the registration returns the authorization of register, to be signed on the device (202, in 6 s)
+  ok    the registration returns the authorization of register, to be signed on the device (202, in 5 s)
   ok    the sponsor account created it on the network, because the wallet had not done it yet
   ok    what is given to sign uses the credentials from before CAP-71 (address), which every wallet understands
   ok    what is given to sign has neither the name nor the email
@@ -124,48 +128,55 @@ Test USDC: USDC:GCJHASU35FTOV5V2DDEPUPEEVK5GYYMQ2NB2QU7DPQKVS5LCANVKVWDY (contra
   ok    and that signing request is over: it has to start again (410 signature_expired)
   ok    again, with another challenge: another authorization to sign
   ok    with the signature of their key, the pass was created (201) in 6 s
-  ok    pass M25UPJNK is active in their own account GBGV7ASG6SPBW73Z6UKCB62BUWERWYMTL5A2PCJXYA2NIZIAE7YMIUON
-  transaction: https://stellar.expert/explorer/testnet/tx/29666abac31cf064d339ef8d75a6d7bb2b54761943cd28f691d5ab5912fa52d7
+  ok    pass W6JM5UTH is active in their own account GBYRWKSF2SATTXBYDYQMSSNZWOOXDJE7U53EUZETC5C4RAOJECMS7Z2Q
+  transaction: https://stellar.expert/explorer/testnet/tx/817a79831d7cf476295f16dac9eded31205323bc4fd6975d78c70e3373ab3682
   ok    the person is linked to that account, with pollar as the provider
   ok    the server stored no key of this person
   ok    status() of their own account: pass 4
   ok    sending the same authorization again does nothing
 
-> Tomás Test buys the ticket with lunch from their own account: accepts the test USDC, receives a test balance and authorizes buy  (119.5 s)
+> Tomás Test buys the ticket with lunch from their own account: accepts the test USDC, receives a test balance and authorizes buy  (111.8 s)
   ok    first the account has to accept the test USDC (needs_trustline USDC)
-  transaction: https://stellar.expert/explorer/testnet/tx/6a09efe992121d3b72932de7b159eeab52c1eb8571092849c9341581cb74baf2
+  transaction: https://stellar.expert/explorer/testnet/tx/4e19a55832d1bab577d06acb949d52898ce7fd2e5f540b5fa2bfc10c3b40024a
   ok    with the trustline, the authorization of buy to sign (needs_signature, in 5 s)
-  ok    the account received 100 test USDC to pay with
-  ok    it was paid and the pass was created (201) in 5 s
-  ok    pass ZUOSW3QX is active in their own account
-  transaction: https://stellar.expert/explorer/testnet/tx/0478ffd14847c8d63f10811505000363b1a24a2a07922e4596b422025d62cae7
+  ok    the account received 10 test USDC to pay with
+  ok    10 USDC cost 6.0187293 test XLM on the testnet, paid by the sponsor account
+  transaction: https://stellar.expert/explorer/testnet/tx/e3b1e8248cba453d6cac28fd3ae79cbe954e86995eacf391990da5b787f7f531
+  ok    it was paid and the pass was created (201) in 4 s
+  ok    pass ZH2L2O4Q is active in their own account
+  transaction: https://stellar.expert/explorer/testnet/tx/fdfa487f1a9df6bc27c6bc6e97ab7096f750ff7715f6a5afe21b8e3b0b21f16a
   ok    the organizer received 9.75 test USDC in the same transaction
   ok    Rumbo received its fee of 0.25 test USDC
-  ok    Tomás Test has 90 test USDC left
+  ok    that transaction moves 9.75 to the organizer and 0.25 to Rumbo, both in Circle's test USDC (USDC:GBBD...FLA5)
+  ok    Tomás Test has 0 test USDC left
 
-> The door lets Lucía Test in: check_in is signed by the door, as with any pass  (140.6 s)
+> The door lets Lucía Test in: check_in is signed by the door, as with any pass  (131.9 s)
   ok    the check-in reached the contract in 4 s
-  transaction: https://stellar.expert/explorer/testnet/tx/95342906b06183ebfe4e75661130f9c15b757156b0298fc090783c7605d6c492
+  transaction: https://stellar.expert/explorer/testnet/tx/94760be255e3282fa779074735da51a74bbab34be48c365e5ec34b900f7e4024
   ok    status() says that their own account is checked in
 
-ALL GOOD: 96 of 96 checks in 144.6 s, with 9 transactions on the testnet.
+ALL GOOD: 100 of 100 checks in 136.6 s, with 11 transactions on the testnet.
 
-The transactions of this run on the Stellar testnet (9):
+The transactions of this run on the Stellar testnet (11):
   free registration of Valeria Test (register, pass number 3)
-    https://stellar.expert/explorer/testnet/tx/99d1356cc3dc7e06637fe21753a0de34cd1deeb6e8908d111cc3ce8151a40847
+    https://stellar.expert/explorer/testnet/tx/033b1a6a99ecef264369dd8b3176eb68688e21872801474d1702a20d17b09a25
   paid ticket of Mateo Test (buy, pass number 3)
-    https://stellar.expert/explorer/testnet/tx/bc00dd4b163b0f5fb78324a9211eaf4f4465847bdbfbee4cf6b5c1d823080dc9
+    https://stellar.expert/explorer/testnet/tx/b89088cb15b911885f3581332d119d82fd1e0df56f74c024b0e77377d1943714
+  Mateo Test gets 20 USDC for 12.0374562 XLM (path payment)
+    https://stellar.expert/explorer/testnet/tx/fa6c3a9aa4d4858a09468e9fd61e351959d251df1a355111d2c836e17d5a831f
   check-in of Valeria Test (check_in, signed by the door, paid by the server)
-    https://stellar.expert/explorer/testnet/tx/9bcf0c001524c595cfa8d3540173d52361d99d509ffbc9c2cfba451a9611bc85
+    https://stellar.expert/explorer/testnet/tx/a5cd531a6eba48776c92ccb36bb42834de810e5bbc2bae8c7c992636e6961150
   check-in of Mateo Test (check_in, signed by the door, paid by the server)
-    https://stellar.expert/explorer/testnet/tx/5a85571c8cf34e8e987ceb1c80851c3697b88015f6cd6ab7f490248d31dcfd92
+    https://stellar.expert/explorer/testnet/tx/41f354fcc89b613d77a339eafd91395527d1d4d94ad265522cae35a77ede2245
   lunch of Mateo Test (redeem, signed by the door)
-    https://stellar.expert/explorer/testnet/tx/a51c5729c7e3d6088796130decd5f0a62765b6886d90a08074edaf3810e0706d
+    https://stellar.expert/explorer/testnet/tx/934598a2d47fff8356ee369f812ed0917a1e4c68d1aa0db09e9a86490a2c63a0
   free registration of Lucía Test with their own account (register, authorized by their key, paid by the server, pass number 4)
-    https://stellar.expert/explorer/testnet/tx/29666abac31cf064d339ef8d75a6d7bb2b54761943cd28f691d5ab5912fa52d7
+    https://stellar.expert/explorer/testnet/tx/817a79831d7cf476295f16dac9eded31205323bc4fd6975d78c70e3373ab3682
   Tomás Test accepts the test USDC (changeTrust, signed by their key)
-    https://stellar.expert/explorer/testnet/tx/6a09efe992121d3b72932de7b159eeab52c1eb8571092849c9341581cb74baf2
+    https://stellar.expert/explorer/testnet/tx/4e19a55832d1bab577d06acb949d52898ce7fd2e5f540b5fa2bfc10c3b40024a
+  Tomás Test gets 10 USDC for 6.0187293 XLM (path payment)
+    https://stellar.expert/explorer/testnet/tx/e3b1e8248cba453d6cac28fd3ae79cbe954e86995eacf391990da5b787f7f531
   paid ticket of Tomás Test with their own account (buy, authorized by their key, pass number 4)
-    https://stellar.expert/explorer/testnet/tx/0478ffd14847c8d63f10811505000363b1a24a2a07922e4596b422025d62cae7
+    https://stellar.expert/explorer/testnet/tx/fdfa487f1a9df6bc27c6bc6e97ab7096f750ff7715f6a5afe21b8e3b0b21f16a
   check-in of Lucía Test (check_in, signed by the door)
-    https://stellar.expert/explorer/testnet/tx/95342906b06183ebfe4e75661130f9c15b757156b0298fc090783c7605d6c492
+    https://stellar.expert/explorer/testnet/tx/94760be255e3282fa779074735da51a74bbab34be48c365e5ec34b900f7e4024

@@ -76,7 +76,7 @@ If port 3000 is taken: `pnpm demo --port 3001`. The variables are explained in [
 pnpm verify     # in rumbo/app, with or without the demo running
 ```
 
-It drives the whole journey against testnet in **about two and a half minutes**: 93 checks (96 if it has to start the app itself) and 9 transactions, each one printed with its link to stellar.expert. Two people register and two pay. The door and the lunch table scan them, repeats are refused, and at the end the panel, the report and the contracts have to say the same.
+It drives the whole journey against testnet in **about two and a half minutes**: 97 checks (100 if it has to start the app itself) and 11 transactions, each one printed with its link to stellar.expert. Two people register and two pay. The door and the lunch table scan them, repeats are refused, and at the end the panel, the report and the contracts have to say the same.
 
 It exits with an error if anything fails. The output of our last run is in [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
 
@@ -86,11 +86,12 @@ From that run, on the night of 26 December 2026 in Bolivia (the explorer shows 2
 
 | Step | Contract call | Transaction |
 |---|---|---|
-| Free registration | `register` | [`99d1356c…`](https://stellar.expert/explorer/testnet/tx/99d1356cc3dc7e06637fe21753a0de34cd1deeb6e8908d111cc3ce8151a40847) |
-| Free registration, signed by the attendee's own key | `register` | [`29666aba…`](https://stellar.expert/explorer/testnet/tx/29666abac31cf064d339ef8d75a6d7bb2b54761943cd28f691d5ab5912fa52d7) |
-| Paid ticket: 9.75 to the organizer and 0.25 to Rumbo, at once | `buy` | [`bc00dd4b…`](https://stellar.expert/explorer/testnet/tx/bc00dd4b163b0f5fb78324a9211eaf4f4465847bdbfbee4cf6b5c1d823080dc9) |
-| Check-in, signed by the door | `check_in` | [`9bcf0c00…`](https://stellar.expert/explorer/testnet/tx/9bcf0c001524c595cfa8d3540173d52361d99d509ffbc9c2cfba451a9611bc85) |
-| Lunch, signed by the door | `redeem` | [`a51c5729…`](https://stellar.expert/explorer/testnet/tx/a51c5729c7e3d6088796130decd5f0a62765b6886d90a08074edaf3810e0706d) |
+| Free registration | `register` | [`033b1a6a…`](https://stellar.expert/explorer/testnet/tx/033b1a6a99ecef264369dd8b3176eb68688e21872801474d1702a20d17b09a25) |
+| Free registration, signed by the attendee's own key | `register` | [`817a7983…`](https://stellar.expert/explorer/testnet/tx/817a79831d7cf476295f16dac9eded31205323bc4fd6975d78c70e3373ab3682) |
+| The buyer turns 12.04 test XLM into 20 USDC on Stellar's own exchange | path payment | [`fa6c3a9a…`](https://stellar.expert/explorer/testnet/tx/fa6c3a9aa4d4858a09468e9fd61e351959d251df1a355111d2c836e17d5a831f) |
+| Paid ticket: 9.75 USDC to the organizer and 0.25 to Rumbo, at once | `buy` | [`b89088cb…`](https://stellar.expert/explorer/testnet/tx/b89088cb15b911885f3581332d119d82fd1e0df56f74c024b0e77377d1943714) |
+| Check-in, signed by the door | `check_in` | [`a5cd531a…`](https://stellar.expert/explorer/testnet/tx/a5cd531a6eba48776c92ccb36bb42834de810e5bbc2bae8c7c992636e6961150) |
+| Lunch, signed by the door | `redeem` | [`934598a2…`](https://stellar.expert/explorer/testnet/tx/934598a2d47fff8356ee369f812ed0917a1e4c68d1aa0db09e9a86490a2c63a0) |
 
 **And the one that matters: two tables, the same person, the same instant.** We skipped our server's queue and sent two valid transactions at once. The contract accepted one and refused the other, in the same ledger:
 
@@ -101,10 +102,18 @@ From that run, on the night of 26 December 2026 in Bolivia (the explorer shows 2
 
 | Contract | Address |
 |---|---|
-| `rumbo-pass`, free ticket of that run | [`CCLY3OH44TXKSGFP6TGYKTF5R5XDKX7KKFBWJPQDDZH4KGNCJQ7MVMRU`](https://stellar.expert/explorer/testnet/contract/CCLY3OH44TXKSGFP6TGYKTF5R5XDKX7KKFBWJPQDDZH4KGNCJQ7MVMRU) |
-| `rumbo-pass`, paid ticket of that run | [`CCZASIU7FJMOSCKVOBMABHYWQXS7WUB3TO22R4P3X4HCVHGWAZPYTDKG`](https://stellar.expert/explorer/testnet/contract/CCZASIU7FJMOSCKVOBMABHYWQXS7WUB3TO22R4P3X4HCVHGWAZPYTDKG) |
+| `rumbo-pass`, free ticket of that run | [`CD22U3IJNRUHPZ2JJRAGHHVA3WG54GAAVKK44DLZPW3E5Z6OP25ZKYGF`](https://stellar.expert/explorer/testnet/contract/CD22U3IJNRUHPZ2JJRAGHHVA3WG54GAAVKK44DLZPW3E5Z6OP25ZKYGF) |
+| `rumbo-pass`, paid ticket of that run | [`CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY`](https://stellar.expert/explorer/testnet/contract/CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY) |
 | `rumbo-pass`, the two tables at once | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
-| Test USDC (its asset contract) | [`CCTPRGKIVCMYZQ7ONRWSYWIJPJ3XDUEYNQQGRLGGGLBQCBQFHWUHLGMH`](https://stellar.expert/explorer/testnet/contract/CCTPRGKIVCMYZQ7ONRWSYWIJPJ3XDUEYNQQGRLGGGLBQCBQFHWUHLGMH) |
+| `rumbo-pass`, the sample deployment with the Stellar CLI only | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
+| USDC, the one Circle issues on testnet | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+
+**The code on the network is the code in this repository, and you do not have to believe us.** GitHub compiled it from `main`, in [this public run](https://github.com/nema1502/rumbo/actions/runs/52035919111), and signed the result. We deployed those exact bytes. To check it:
+
+```bash
+stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --out-file rumbo_pass.wasm
+gh attestation verify rumbo_pass.wasm -R nema1502/rumbo
+```
 
 ## Built during Full Orbit (Dec 14 to 29, 2026)
 
@@ -119,7 +128,8 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | The pass reopens without signal, with its last known state | Dec 18 | [#124](https://github.com/nema1502/rumbo/pull/124) |
 | A script that finds the contract data about to expire and renews it | Dec 18 | [#124](https://github.com/nema1502/rumbo/pull/124) |
 | CI in parallel: from six to ten minutes down to two | Dec 26 | [#158](https://github.com/nema1502/rumbo/pull/158) |
-| One command to run it, one to verify it, and the architecture and threat model in English | Dec 26 | [#155](https://github.com/nema1502/rumbo/issues/155) |
+| One command to run it, one to verify it, and the architecture and threat model in English | Dec 26 | [#171](https://github.com/nema1502/rumbo/pull/171) |
+| Tickets charge in Circle's testnet USDC, bought with XLM on the network, and the contract on testnet is the build GitHub signed | Dec 26 | [#163](https://github.com/nema1502/rumbo/issues/163) |
 
 **What existed before 14 December:** the `rumbo-pass` contract, whose source has not changed since; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition.
 
@@ -132,7 +142,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | Free sign-up, pass, door, tables, repeats refused by the contract | **Works** | `pnpm verify` checks it |
 | Panel, comparison with the chain, sponsor report, CSV, Luma and Bevy import, booths, teams, raffle list, API, MCP server | **Works** | The raffle list is frozen and hashed, but Rumbo does not draw the winner |
 | Offline scanning, and the pass without signal | **Works, tested in Chromium** | Still to be tried on many real phones, at a real venue |
-| Paid ticket, split in one transaction | **Test money only** | The USDC is our own test token and is worth nothing |
+| Paid ticket, split in one transaction | **Test money only** | It charges in the USDC that Circle issues on testnet. New accounts buy it with their test XLM, so there is no faucet to ask |
 | Accounts for people who bring none | **Test only** | Our server creates them and keeps the key. It is not how mainnet will work ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renewing contract data before it expires | **Test only** | A script, run by hand. Tested against a simulated network |
 | Sign-in with Google or email, with an account that is yours | **Depends on [Pollar](https://pollar.xyz)** | Off by default. `pnpm verify` runs that path with a local key instead of the wallet |
