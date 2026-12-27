@@ -1,7 +1,8 @@
-// Capturas de la inscripción con la cuenta propia (Pollar) con Chrome sin interfaz, en 1440x900 y 390x844, en
-// castellano y en inglés: entrar con Google o con el correo, el código, la pestaña de Google abierta, la cuenta que
-// se está creando, el formulario ya escrito, y cada paso de la inscripción mientras pasa (la prueba de la cuenta,
-// preparar, el USDC de prueba de la entrada paga, autorizar, anotarse), y entrar/salir del panel de organizador.
+// Capturas del ingreso único y de la inscripción con Chrome sin interfaz, en 1440x900 y 390x844, en castellano y en
+// inglés, y las pantallas nuevas también de noche. Hace el recorrido entero: la entrada sin sesión (con y sin la
+// inscripción sin cuenta), entrar con Google o con el correo, volver al formulario ya escrito, cada paso de la
+// inscripción mientras pasa (la prueba de la cuenta, preparar, el USDC de prueba, autorizar, anotarse), Mi cuenta, la
+// credencial que ya se tenía, el panel de organizador, salir, y el ingreso en un servidor sin Pollar.
 // Se captura y se pulsa cada permiso explícito, también cancelar y reintentar. Cada captura mide
 // que no haya scroll horizontal y que la acción principal quede a la vista; las medidas quedan en medidas.txt.
 //
@@ -98,6 +99,9 @@ globalThis.__rumboAccounts = {
   authSigner: async () => ({ address: "GFIRMA", signAuthEntry: async (entry) => entry }),
 };
 globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "capturas" }) };
+// Lo que diría la API de Pollar sobre cada cuenta que entra en esta corrida.
+const personas = new Map();
+globalThis.__rumboPollarPerson = async (clave) => personas.get(clave) ?? { kind: "unavailable" };
 
 const { getRepo } = await import("../src/server/repo.ts");
 const repo = getRepo();
@@ -113,8 +117,10 @@ const event = await repo.createEvent({
   contractId: CONTRATO,
 });
 const gratis = await repo.createTicketType({ eventId: event.id, name: "Inscripción", priceUsdc: 0, contractId: CONTRATO, sortOrder: 0 });
-const pago = await repo.createTicketType({ eventId: event.id, name: "Con almuerzo", priceUsdc: 10, contractId: CONTRATO, sortOrder: 1 });
-const almuerzo = await repo.createBenefit({ eventId: event.id, name: "Almuerzo del sábado", kind: "lunch", station: "Mesa del almuerzo", sortOrder: 0 });
+// La paga es de otro evento: una persona tiene una sola credencial por evento.
+const taller = await repo.createEvent({ slug: "taller-de-la-comunidad", name: "Taller de la comunidad", startsAt: "2026-12-05T15:00:00-04:00", place: "Santa Cruz de la Sierra", organizerName: "La comunidad", contractId: CONTRATO });
+const pago = await repo.createTicketType({ eventId: taller.id, name: "Con almuerzo", priceUsdc: 10, contractId: CONTRATO, sortOrder: 1 });
+const almuerzo = await repo.createBenefit({ eventId: taller.id, name: "Almuerzo del sábado", kind: "lunch", station: "Mesa del almuerzo", sortOrder: 0 });
 await repo.linkBenefit(pago.id, almuerzo.id, 0);
 
 // ---------- La app, adentro de este proceso ----------
@@ -226,6 +232,18 @@ async function capturar(nombre, accion = ".pantalla-accion .boton-primario") {
   await cdp.screenshot(join(SALIDA, `${nombre}.png`));
   await medir(nombre, accion);
 }
+/** De día y de noche: lo mismo con el tema que pide el sistema. */
+async function capturarTemas(nombre, accion) {
+  await capturar(nombre, accion);
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
+  await sleep(250);
+  await capturar(`${nombre}-noche`, accion);
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+}
+const esperarRuta = async (ruta) => {
+  if (!(await cdp.waitFor(`location.pathname === ${JSON.stringify(ruta)}`, 60_000)).ok) throw new Error(`No llegó a ${ruta}: ${await cdp.eval("location.href")}`);
+};
+const cookies = () => cdp.eval("document.cookie");
 const textoVisible = async (texto) => {
   if (!(await cdp.waitFor(`document.body.innerText.includes(${JSON.stringify(texto)})`, 30_000)).ok) throw new Error(`No apareció: ${texto}`);
 };
@@ -236,8 +254,8 @@ const confirmar = (nombre, t, tipo, llave, aceptar = true) => resolverConfirmaci
 );
 
 const TEXTOS = {
-  es: { google: "Entrar con Google", correo: "Entrar con mi correo", confirmar: "Confirmar inscripción", pagar: "Pagar 10 USDC de prueba", entraste: "Entraste como", listo: "Inscripción lista", autorizar: "Autorizar", cancelar: "Cancelar", cancelada: "Cancelaste el permiso", entrarPanel: "Entrar al panel", misEventos: "Mis eventos", salir: "Cerrar sesión" },
-  en: { google: "Sign in with Google", correo: "Sign in with my email", confirmar: "Confirm registration", pagar: "Pay 10 test USDC", entraste: "Signed in as", listo: "You are registered", autorizar: "Authorize", cancelar: "Cancel", cancelada: "You cancelled the permission", entrarPanel: "Open my panel", misEventos: "My events", salir: "Sign out" },
+  es: { google: "Entrar con Google", correo: "Entrar con mi correo", confirmar: "Confirmar inscripción", pagar: "Pagar 10 USDC de prueba", entraste: "Entraste como", listo: "Inscripción lista", autorizar: "Autorizar", cancelar: "Cancelar", cancelada: "Cancelaste el permiso", entrarPanel: "Entrar al panel", misEventos: "Mis eventos", salir: "Cerrar sesión", entrarAca: "Entrar con Google o con mi correo", continuar: "Continuar", miCuenta: "Mi cuenta", entrar: "Entrar", verla: "Ver mi credencial", otraCuenta: "hay otra cuenta abierta", sinCuenta: "Acá se entra sin cuenta" },
+  en: { google: "Sign in with Google", correo: "Sign in with my email", confirmar: "Confirm registration", pagar: "Pay 10 test USDC", entraste: "Signed in as", listo: "You are registered", autorizar: "Authorize", cancelar: "Cancel", cancelada: "You cancelled the permission", entrarPanel: "Open my panel", misEventos: "My events", salir: "Sign out", entrarAca: "Sign in with Google or with my email", continuar: "Continue", miCuenta: "My account", entrar: "Sign in", verla: "See my pass", otraCuenta: "Another account is open", sinCuenta: "No account needed here" },
 };
 const PERSONAS = { es: { name: "Lucía Fernández", email: "lucia.fernandez" }, en: { name: "Lucy Fernandez", email: "lucy.fernandez" } };
 const conectada = (llave, perfil, provisioning = "READY") => ({
@@ -252,98 +270,164 @@ try {
     const t = TEXTOS[lang];
     for (const [w, h] of TAMANOS) {
       const sufijo = `${lang}-${w}`;
-      const url = (ticket) => `${BASE}/e/${event.slug}/inscripcion?entrada=${ticket.id}&lang=${lang}`;
+      const url = (ticket) => `${BASE}/e/${ticket === pago ? taller.slug : event.slug}/inscripcion?entrada=${ticket.id}&lang=${lang}`;
       await tamano(w, h);
 
-      paso(`${sufijo}: ingreso con el SDK falso, sin cuentas reales`);
+      const inscripcion = `/e/${event.slug}/inscripcion`;
+      const boton = () => cdp.eval(`document.querySelector(".boton-cuenta")?.textContent.trim() ?? null`);
+
+      paso(`${sufijo}: la entrada gratis sin sesión, con y sin la inscripción sin cuenta`);
+      delete process.env.RUMBO_GUEST_SIGNUP;
       await ir(url(gratis));
-      const listo = await cdp.waitFor(`[...document.querySelectorAll(".pantalla-accion button")].length >= 2 && [...document.querySelectorAll(".pantalla-accion button")].every((b) => !b.disabled)`, 60_000);
+      await textoVisible(t.entrarAca);
+      if ((await boton()) !== t.entrar) problemas.push(`${sufijo}: sin sesión, la cabecera no dice ${t.entrar}`);
+      await capturarTemas(`01-sin-sesion-${sufijo}`);
+      process.env.RUMBO_GUEST_SIGNUP = "1";
+      await ir(url(gratis));
+      await textoVisible(t.confirmar);
+      await capturarTemas(`02-sin-cuenta-${sufijo}`);
+
+      paso(`${sufijo}: entrar, con el SDK falso y sin cuentas reales`);
+      await clickTexto(t.entrarAca);
+      await esperarRuta("/entrar");
+      const listo = await cdp.waitFor(`[...document.querySelectorAll(".cuenta-acciones button")].length >= 2 && [...document.querySelectorAll(".cuenta-acciones button")].every((b) => !b.disabled)`, 60_000);
       if (!listo.ok) throw new Error(`${sufijo}: el SDK falso no quedó listo (los botones siguen apagados)`);
-      await capturar(`01-entrar-${sufijo}`);
+      await capturarTemas(`03-entrar-${sufijo}`, ".cuenta-acciones .boton-primario");
       await clickTexto(t.correo);
       await sleep(400);
-      await capturar(`02-correo-${sufijo}`, ".cuenta-correo .boton-primario");
-
-      paso(`${sufijo}: los estados de Pollar, con el cliente de mentira`);
-      await ir(url(gratis));
+      await capturar(`04-correo-${sufijo}`, ".cuenta-correo .boton-primario");
       await poner({ auth: { step: "opening_oauth", provider: "google" } });
       await sleep(300);
-      await capturar(`03-pestana-google-${sufijo}`);
+      await capturar(`05-pestana-google-${sufijo}`, null);
       await poner({ auth: { step: "entering_code", clientSessionId: "c", email: `${PERSONAS[lang].email}@example.com` } });
       await sleep(300);
-      await capturar(`04-codigo-${sufijo}`, ".cuenta-correo .boton-primario");
+      await capturar(`06-codigo-${sufijo}`, ".cuenta-correo .boton-primario");
       await poner({ auth: { step: "error", previousStep: "verifying_email_code", message: "", errorCode: "EMAIL_CODE_INVALID" } });
       await sleep(300);
-      await capturar(`05-codigo-mal-${sufijo}`, ".cuenta-correo .boton-primario");
+      await capturar(`07-codigo-mal-${sufijo}`, ".cuenta-correo .boton-primario");
 
       const perfil = { mail: `${PERSONAS[lang].email}.${w}@example.com`, first: PERSONAS[lang].name.split(" ")[0], last: PERSONAS[lang].name.split(" ")[1] };
-      let llave = Keypair.random();
-      await poner(conectada(llave, perfil, "CREATING"));
-      await sleep(300);
-      await capturar(`06-creando-cuenta-${sufijo}`, ".pantalla-accion button[type=submit]");
-      await poner({ provisioning: "READY", wallet: { custody: "internal", address: llave.publicKey(), provider: "google", provisioning: "READY" } });
-      await textoVisible(t.entraste);
-      await sleep(300);
-      await capturar(`07-entraste-${sufijo}`, ".pantalla-accion button[type=submit]");
+      const llave = Keypair.random();
+      personas.set(llave.publicKey(), { kind: "confirmed", email: perfil.mail, name: PERSONAS[lang].name, solanaAddress: null });
+      await poner(conectada(llave, perfil));
+      await textoVisible(t.continuar);
+      await capturarTemas(`08-continuar-${sufijo}`);
+      await clickTexto(t.continuar);
+      await confirmar(`09-permiso-${sufijo}`, t, "sep53", llave);
 
-      paso(`${sufijo}: la inscripción gratis, paso por paso`);
+      paso(`${sufijo}: de vuelta en la inscripción gratis, paso por paso`);
+      await esperarRuta(inscripcion);
+      await textoVisible(t.entraste);
+      if ((await cdp.eval(`document.querySelector("#correo").value + "|" + document.querySelector("#correo").readOnly + "|" + document.querySelector("#nombre").value`)) !== `${perfil.mail}|true|${PERSONAS[lang].name}`) problemas.push(`${sufijo}: el formulario no trae el nombre y el correo de la cuenta`);
+      if ((await boton()) !== t.miCuenta || !(await cookies()).includes("rumbo.cuenta=1")) problemas.push(`${sufijo}: después de entrar, la cabecera no dice ${t.miCuenta}`);
+      await capturarTemas(`10-formulario-${sufijo}`, ".pantalla-accion button[type=submit]");
+      await poner({ provisioning: "CREATING" });
+      await sleep(300);
+      await capturar(`11-creando-cuenta-${sufijo}`, ".pantalla-accion button[type=submit]");
+      await poner({ provisioning: "READY" });
+      await sleep(300);
       await clickTexto(t.confirmar);
-      await confirmar(`08a-prueba-cancelar-${sufijo}`, t, "sep53", llave, false);
+      await confirmar(`12a-prueba-cancelar-${sufijo}`, t, "sep53", llave, false);
       await textoVisible(t.cancelada);
       await clickTexto(t.confirmar);
-      await confirmar(`08-paso-prueba-${sufijo}`, t, "sep53", llave);
+      await confirmar(`12-paso-prueba-${sufijo}`, t, "sep53", llave);
       await sleep(900);
-      await capturar(`09-paso-preparando-${sufijo}`, ".pantalla-accion button[type=submit]");
-      await confirmar(`10-paso-autorizando-${sufijo}`, t, "autorizacion", llave);
+      await capturar(`13-paso-preparando-${sufijo}`, ".pantalla-accion button[type=submit]");
+      await confirmar(`14-paso-autorizando-${sufijo}`, t, "autorizacion", llave);
       await sleep(900);
-      await capturar(`11-paso-anotando-${sufijo}`, ".pantalla-accion button[type=submit]");
-      const llego = await cdp.waitFor(`location.pathname.endsWith("/listo")`, 30_000);
-      if (!llego.ok) problemas.push(`${sufijo}: la inscripción gratis no llegó a la confirmación`);
+      await capturar(`15-paso-anotando-${sufijo}`, ".pantalla-accion button[type=submit]");
+      await esperarRuta(`/e/${event.slug}/listo`);
       await textoVisible(t.listo);
       await sleep(600);
-      await capturar(`12-listo-${sufijo}`, null);
+      await capturar(`16-listo-${sufijo}`, null);
 
-      paso(`${sufijo}: la entrada paga, con el USDC de prueba`);
-      llave = Keypair.random();
+      paso(`${sufijo}: con otra cuenta abierta en el navegador no se inscribe nadie; con la suya, ya tenía su credencial`);
+      await ir(url(gratis));
+      await poner(conectada(Keypair.random(), perfil));
+      await textoVisible(t.otraCuenta);
+      await capturar(`17-otra-cuenta-${sufijo}`);
+      await poner(conectada(llave, perfil));
+      await textoVisible(t.entraste);
+      await clickTexto(t.confirmar);
+      await confirmar(`18a-prueba-${sufijo}`, t, "sep53", llave);
+      await textoVisible(t.verla);
+      await capturarTemas(`18-ya-la-tenias-${sufijo}`);
+
+      paso(`${sufijo}: la entrada paga de otro evento, con el USDC de prueba`);
       await ir(url(pago));
-      await poner(conectada(llave, { ...perfil, mail: `pago.${perfil.mail}` }));
+      await poner(conectada(llave, perfil));
       await textoVisible(t.entraste);
       await clickTexto(t.pagar);
-      await confirmar(`13a-prueba-pago-${sufijo}`, t, "sep53", llave);
-      await confirmar(`13b-usdc-cancelar-${sufijo}`, t, "linea", llave, false);
+      await confirmar(`19a-prueba-pago-${sufijo}`, t, "sep53", llave);
+      await confirmar(`19b-usdc-cancelar-${sufijo}`, t, "linea", llave, false);
       await textoVisible(t.cancelada);
       if (conLinea.has(llave.publicKey())) throw new Error("Cancelar habilitó el USDC");
       await clickTexto(t.pagar);
-      await confirmar(`13c-prueba-reintento-${sufijo}`, t, "sep53", llave);
-      await confirmar(`13-paso-usdc-${sufijo}`, t, "linea", llave);
-      await confirmar(`13d-prueba-con-usdc-${sufijo}`, t, "sep53", llave);
-      await confirmar(`13e-autorizacion-pago-${sufijo}`, t, "autorizacion", llave);
-      const pagado = await cdp.waitFor(`location.pathname.endsWith("/listo")`, 30_000);
-      if (!pagado.ok) problemas.push(`${sufijo}: la entrada paga no llegó a la confirmación`);
+      await confirmar(`19c-prueba-reintento-${sufijo}`, t, "sep53", llave);
+      await confirmar(`19-paso-usdc-${sufijo}`, t, "linea", llave);
+      await confirmar(`19d-prueba-con-usdc-${sufijo}`, t, "sep53", llave);
+      await confirmar(`19e-autorizacion-pago-${sufijo}`, t, "autorizacion", llave);
+      await esperarRuta(`/e/${taller.slug}/listo`);
       await sleep(600);
-      await capturar(`14-pago-listo-${sufijo}`, null);
+      await capturar(`20-pago-listo-${sufijo}`, null);
 
-      paso(`${sufijo}: organizador, cancelar, autorizar y cerrar sesión`);
-      llave = Keypair.random();
+      paso(`${sufijo}: Mi cuenta, con dos credenciales y un evento; sin eventos ni credenciales; y salir`);
+      const organizer = await repo.getOrganizerByAccount(llave.publicKey());
+      const propio = await repo.createEvent({ slug: `meetup-${sufijo}`, name: lang === "es" ? "Encuentro de diciembre" : "December meetup", startsAt: "2026-12-12T19:00:00-04:00", place: "Santa Cruz de la Sierra", organizerName: PERSONAS[lang].name, published: false, organizerId: organizer.id });
+      await ir(`${BASE}/cuenta?lang=${lang}`);
+      await textoVisible(t.verla);
+      if ((await cdp.eval(`[...document.querySelectorAll('a[href^="/p/"]')].length`)) !== 2) problemas.push(`${sufijo}: Mi cuenta no muestra las dos credenciales`);
+      await capturarTemas(`21-cuenta-${sufijo}`);
+      personas.set(llave.publicKey(), { kind: "unavailable" });
+      await ir(`${BASE}/cuenta?lang=${lang}`);
+      await capturar(`22-cuenta-pollar-no-contesta-${sufijo}`);
       await ir(`${BASE}/admin?lang=${lang}`);
+      await textoVisible(t.misEventos);
+      await capturar(`23-mis-eventos-${sufijo}`);
+      if (!(await cdp.eval(`document.body.innerText.includes(${JSON.stringify(propio.name)})`))) problemas.push(`${sufijo}: Mis eventos no muestra el evento propio`);
+      await ir(`${BASE}/cuenta?lang=${lang}`);
       await poner(conectada(llave, perfil));
+      await clickTexto(t.salir);
+      await esperarRuta("/");
+      if ((await cookies()).includes("rumbo.cuenta")) problemas.push(`${sufijo}: al salir quedó la cookie que avisa la sesión`);
+      await ir(`${BASE}/cuenta?lang=${lang}`);
+      await esperarRuta("/entrar");
+      if ((await boton()) !== t.entrar) problemas.push(`${sufijo}: después de salir, la cabecera no dice ${t.entrar}`);
+
+      paso(`${sufijo}: una cuenta nueva, por el ingreso de organizador: cancelar, autorizar y salir`);
+      const nueva = Keypair.random();
+      personas.set(nueva.publicKey(), { kind: "no_email" });
+      await ir(`${BASE}/admin?lang=${lang}`);
+      await poner(conectada(nueva, perfil));
       await textoVisible(t.entrarPanel);
       await clickTexto(t.entrarPanel);
-      await confirmar(`15-organizador-cancelar-${sufijo}`, t, "sep53", llave, false);
+      await confirmar(`24-organizador-cancelar-${sufijo}`, t, "sep53", nueva, false);
       await textoVisible(t.cancelada);
-      if (await repo.getOrganizerByAccount(llave.publicKey())) throw new Error("Cancelar abrió la cuenta de organizador");
+      if (await repo.getOrganizerByAccount(nueva.publicKey())) throw new Error("Cancelar abrió la cuenta de organizador");
       await clickTexto(t.entrarPanel);
-      await confirmar(`16-organizador-autorizar-${sufijo}`, t, "sep53", llave);
+      await confirmar(`25-organizador-autorizar-${sufijo}`, t, "sep53", nueva);
       await textoVisible(t.misEventos);
-      await capturar(`17-organizador-listo-${sufijo}`);
+      await ir(`${BASE}/cuenta?lang=${lang}`);
+      await textoVisible(t.miCuenta);
+      await capturarTemas(`26-cuenta-vacia-${sufijo}`);
+      await ir(`${BASE}/admin?lang=${lang}`);
       await clickTexto(t.salir);
       if (!(await cdp.waitFor(`!!document.querySelector(".cuenta-organizador .cuenta-acciones")`, 30_000)).ok) {
         throw new Error("Cerrar sesión no volvió al ingreso de organizador");
       }
-      // La salida vuelve a /admin sin idioma; reabrir con el de esta combinación.
-      await ir(`${BASE}/admin?lang=${lang}`);
-      await textoVisible(t.google);
-      await capturar(`18-organizador-salir-${sufijo}`, ".cuenta-acciones .boton-primario");
+
+      paso(`${sufijo}: donde termina la pestaña de Google, y un servidor sin Pollar`);
+      await ir(`${BASE}/entrar/listo?lang=${lang}`);
+      await capturarTemas(`27-entrar-listo-${sufijo}`);
+      process.env.RUMBO_ACCOUNTS = "dev";
+      try {
+        await ir(`${BASE}/cuenta?lang=${lang}`);
+        await textoVisible(t.sinCuenta);
+        if ((await boton()) !== null) problemas.push(`${sufijo}: sin Pollar, la cabecera ofrece entrar`);
+        await capturarTemas(`28-sin-pollar-${sufijo}`);
+      } finally {
+        process.env.RUMBO_ACCOUNTS = "pollar";
+      }
       sinPedidos();
     }
   }

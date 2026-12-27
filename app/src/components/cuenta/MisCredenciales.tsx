@@ -15,7 +15,7 @@ export async function MisCredenciales({ credenciales, persona }: { credenciales:
       {persona === "no_email" && <Aviso>{t("cuenta.credenciales.sinCorreo")}</Aviso>}
       {credenciales.length === 0 ? (
         <>
-          <p className="secundario">{t("cuenta.credenciales.vacio")}</p>
+          {persona === "confirmed" && <p className="secundario">{t("cuenta.credenciales.vacio")}</p>}
           <p>
             <BotonEnlace href="/eventos" variante="secundario">
               {t("cuenta.sin.eventos")}
