@@ -48,7 +48,7 @@ cargo test --locked --workspace
 - No keys, `.env` files, CSV files, real names or real emails. In tests, use `example.com`. The same goes for screenshots: no station codes, panel links or credential links.
 - Do not commit changes to `app/demo/*.txt` or `contracts/rumbo-pass/deploy/testnet.json` that a local run left behind.
 
-More detail, in Spanish: [app/README.md](app/README.md) and [contracts/rumbo-pass/README.md](contracts/rumbo-pass/README.md). The map of the documentation is in [docs/README.md](docs/README.md).
+More detail: [contracts/rumbo-pass/README.md](contracts/rumbo-pass/README.md) and, in Spanish, [app/README.md](app/README.md). The map of the documentation is in [docs/README.md](docs/README.md).
 
 Found a security problem? Do not open an issue: see [SECURITY.md](SECURITY.md). Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md). What you contribute is published under the [MIT license](LICENSE).
 

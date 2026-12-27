@@ -93,7 +93,7 @@ The first person costs more because that call pays 120 days of storage for the c
 
 The list, the votes and the count get 120 days of storage when they are first written. Later writes renew them only when fewer than 30 days are left. Until the first person joins, the contract itself has only the minimum of the network, seven days on testnet.
 
-**The contract does not renew its own code**, which every vote shares. Somebody has to, or it is archived. To keep the code or a result longer, use `stellar contract extend`, which needs nobody's permission. A nullifier that was archived cannot be used again: the network archives it, it does not forget it.
+**The contract does not renew its own code**, which every vote shares. Whoever deploys it has to: the script below paid for 120 days. To keep the code or a result longer, use `stellar contract extend`, which needs nobody's permission. A nullifier that was archived cannot be used again: the network archives it, it does not forget it.
 
 ## Check it yourself
 
@@ -105,24 +105,32 @@ The list, the votes and the count get 120 days of storage when they are first wr
 
 The tests use a real build of `rumbo-pass` (`testdata/rumbo_pass.wasm`, the one in the sample vote below) and real proofs, made with the published key (`src/fixtures.rs`). `pnpm vote` uses the newer build that GitHub signed, which has another hash.
 
-There is also a run with only the Stellar CLI and no app. [`demo/transcripcion.txt`](demo/transcripcion.txt) has everything the network answered (the comments are in Spanish), and [`deploy/testnet.json`](deploy/testnet.json) has its public data:
+There is also a run with only the Stellar CLI and no app. [`demo/transcripcion.txt`](demo/transcripcion.txt) has everything the network answered, and [`deploy/testnet.json`](deploy/testnet.json) has its public data:
 
 | What | Where |
 |---|---|
-| Sample vote, left open | [`CCK25LP3UCRFJ7ZHX7JFSVVQKYA7JKUEHYNJ5BE2NMTDEDR4YZUJIYMO`](https://stellar.expert/explorer/testnet/contract/CCK25LP3UCRFJ7ZHX7JFSVVQKYA7JKUEHYNJ5BE2NMTDEDR4YZUJIYMO) |
-| Pass contract of that event | [`CDHMJVCYLXWVRM3AMWLD54UAHT6EKB3UHW2RZNXT5WIQTQXVW6GG6ZF5`](https://stellar.expert/explorer/testnet/contract/CDHMJVCYLXWVRM3AMWLD54UAHT6EKB3UHW2RZNXT5WIQTQXVW6GG6ZF5) |
-| A person joins | [`3ecd04be…`](https://stellar.expert/explorer/testnet/tx/3ecd04be8505a690cfaa30d7b4a09ebf7a6772a1cf9682b9c6aefe383ee348fc) |
-| A vote. The transaction does not say who voted | [`e59e3ea2…`](https://stellar.expert/explorer/testnet/tx/e59e3ea201d861a508557646ada6aecee3d1e049ae4e0cd8971800a96572cfd6) |
-| SHA-256 of the WASM (31,220 bytes) | `8f801949fdfc9c50fce3f93d5fd7ec779459db5a6e8eaa3b8a4c9cf99862f8d2` |
+| Sample vote, left open | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
+| Pass contract of that event | [`CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5`](https://stellar.expert/explorer/testnet/contract/CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5) |
+| A person joins | [`91bffb9e…`](https://stellar.expert/explorer/testnet/tx/91bffb9eb7a574fc55f6662886c7c09dc80d9ccbe9c7d6db6790014c678de0a3) |
+| A vote. The transaction does not say who voted | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
+| SHA-256 of the WASM (31,269 bytes) | `1b7722385a0d18a15d72eaa736cc08390d6589c2496733c7ddc7a48233e97a1c` |
 
-**That WASM is not signed by GitHub yet.** We compiled it on our own machine, with Rust 1.99.0 and Stellar CLI 30.0.1. The workflow that signs `rumbo-pass` also builds and signs `rumbo_vote.wasm` when it runs on `main`, but the contract on testnet is not one of those builds. Do not expect the same hash: that workflow uses another version of the CLI and writes the address of the repository inside the file.
-
-To repeat that run:
+**That WASM is the one GitHub compiled and signed**, from `main`, in [this public run](https://github.com/nema1502/rumbo/actions/runs/52057292319). To check it without trusting us, read the bytes that are on the network and ask GitHub who built them:
 
 ```bash
-stellar contract build
+stellar contract fetch --network testnet --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --out-file onchain.wasm
+gh attestation verify onchain.wasm -R nema1502/rumbo --deny-self-hosted-runners \
+  --signer-workflow nema1502/rumbo/.github/workflows/contracts.yml --source-ref refs/heads/main
+```
+
+Your own build can give another hash, because the system and the toolchain change it.
+
+To repeat that run, with the signed build of a green run on `main`:
+
+```bash
 (cd circuits/vote && pnpm install)
-node contracts/rumbo-vote/scripts/demo-testnet.mjs
+gh run list -R nema1502/rumbo -w contracts.yml -b main --event push --status success
+node contracts/rumbo-vote/scripts/demo-testnet.mjs RUN_ID
 ```
 
 ## Functions
