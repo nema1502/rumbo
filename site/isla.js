@@ -336,7 +336,11 @@ preparar();
 ponerLugares();
 nombrar();
 new MutationObserver(nombrar).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-new IntersectionObserver(([cambio]) => { aLaVista = cambio.isIntersecting; seguir(); }, { threshold: 0.25 }).observe(papel);
+new IntersectionObserver((cambios) => {
+  aLaVista = cambios.at(-1).isIntersecting; // si llegan varios juntos, vale el último
+  isla.classList.toggle("dormida", !aLaVista);
+  seguir();
+}, { threshold: 0.25 }).observe(papel);
 document.addEventListener("visibilitychange", () => seguir());
 document.addEventListener("rumbo:pausa", (e) => { pausado = e.detail; seguir(); });
 quieto.addEventListener("change", () => seguir());

@@ -9,8 +9,9 @@ import vm from "node:vm";
 import { gzipSync } from "node:zlib";
 import { LANDING_ISLANDS, isOnLand, landingFiles } from "../scripts/isla-portada.mjs";
 import { coastline } from "../src/world/flat/coast.ts";
-import { APP_DIR } from "./lib/entorno.mjs";
+import { APP_DIR, entornoDePrueba } from "./lib/entorno.mjs";
 
+entornoDePrueba();
 const SITE = join(APP_DIR, "..", "site");
 const read = (name) => readFileSync(join(SITE, name), "utf8").replaceAll("\r\n", "\n");
 
@@ -61,6 +62,25 @@ test("cada lugar que se puede tocar tiene su caja y cuenta lo suyo en los dos id
     for (const lang of [es, en]) for (const text of lang[id]) assert.ok(text.trim(), id);
   }
   for (const id of Object.keys(LANDING_ISLANDS)) assert.match(page, new RegExp(`name="tipo" value="${id}"`));
+});
+
+test("los botones de armar llevan a la isla que está a la vista, y sin JavaScript también se puede elegir otra", () => {
+  const [, shown] = /class="isla-dibujo" data-tipo="(\w+)"/.exec(page);
+  const links = [...page.matchAll(/<a [^>]*href="([^"]+)"[^>]* data-armar /g)].map(([, href]) => href);
+  assert.deepEqual([...new Set(links)], [`/armar?tipo=${shown}`]);
+  assert.equal(links.length, 4, "la portada, la cabecera, la barra del celular y el cierre");
+  const [, form] = /(<form class="isla-tipos" action="\/armar"[\s\S]*?<\/form>)/.exec(page);
+  assert.deepEqual([...form.matchAll(/name="tipo" value="(\w+)" aria-pressed="(\w+)"/g)].map(([, id, isOn]) => [id, isOn]), Object.keys(LANDING_ISLANDS).map((id) => [id, String(id === shown)]));
+});
+
+const buildPage = join(APP_DIR, "src", "app", "armar", "page.tsx");
+test("la página de armar abre con la isla que la persona tenía a la vista", { skip: !existsSync(buildPage) }, async () => {
+  const { default: build } = await import("../src/app/armar/page.tsx");
+  for (const id of Object.keys(LANDING_ISLANDS)) {
+    // Es una dirección corta: lleva a la de verdad con un aviso de Next, que dice adónde.
+    const opensWithIt = ({ digest }) => new RegExp(`=${id}\\b`).test(digest);
+    await assert.rejects(build({ searchParams: Promise.resolve({ tipo: id }) }), opensWithIt, `/armar?tipo=${id} se olvida de la isla elegida`);
+  }
 });
 
 test("los colores que usa el dibujo están todos, y la isla no trae nada de afuera", () => {

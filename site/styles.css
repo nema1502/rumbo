@@ -203,7 +203,7 @@ p { margin: 0; }
 /* Portada: la isla de un evento, con su cielo detrás de todo. isla.css trae los colores del dibujo, que cambian con el mundo
    (data-world), con el color del evento (data-accent) y con el tema. En órbita es de noche en los dos temas: ahí las letras
    usan la paleta de la noche, que está arriba. */
-.portada { position: relative; isolation: isolate; overflow: clip; padding: clamp(16px, 2.2vw, 36px) 0 clamp(20px, 2.2vw, 34px); background: var(--w-tint); color: var(--tinta); }
+.portada { position: relative; isolation: isolate; overflow: hidden; overflow: clip; padding: clamp(16px, 2.2vw, 36px) 0 clamp(20px, 2.2vw, 34px); background: var(--w-tint); color: var(--tinta); }
 .portada[data-world="orbit"] { background: var(--w-deep); }
 .portada .contenedor { display: grid; grid-template-columns: min(40vw, 29rem) minmax(0, 1fr); }
 .portada-titulo { align-self: end; }
@@ -274,7 +274,8 @@ p { margin: 0; }
 /* La isla se arma sola. Es solo CSS: la que viene en la página cae al abrir, y la que trae isla.js, al tocar su botón.
    --n es el turno de cada lugar; las medidas son las del dibujo, así que valen para cualquier tamaño. */
 @media screen and (prefers-reduced-motion: no-preference) {
-  .portada, .portada :is(h1 em, .bajada, .confianza, .isla-cuenta, .isla-cuenta b, .isla-nota, .boton-secundario, .sello-portada) { transition: color 0.45s ease, background-color 0.45s ease; }
+  /* El cielo cambia de a poco y las letras, de una vez a mitad de camino: así se leen todo el tiempo */
+  .portada, .portada :is(h1 em, .bajada, .confianza, .isla-cuenta, .isla-cuenta b, .isla-nota, .boton-secundario, .sello-portada) { transition: background-color 0.45s ease, color 0.1s linear 0.16s; }
   .cielo { transition: opacity 0.45s ease; }
   .isla-tipos button { transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s var(--suave); }
   .isla-tipos button:active { transform: scale(0.95); }
@@ -292,7 +293,7 @@ p { margin: 0; }
   .isla-persona.llego, .isla-espera.anda { animation: none; }
   .anda > g { animation: paso 0.3s ease-in-out infinite alternate; }
   .isla-viajero { animation: derivar 7s ease-in-out infinite alternate; }
-  .pausado :is(.isla-viajero, .anda > g) { animation-play-state: paused; }
+  :is(.pausado, .isla.dormida) :is(.isla-viajero, .anda > g) { animation-play-state: paused; }
   .isla-cuenta b.sube { animation: latido 0.5s var(--suave); }
   .isla-mas.sube { animation: volar 1.1s var(--suave); }
   .isla-globo { animation: asomar 0.22s var(--suave); }
@@ -576,6 +577,7 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
 @media screen and (prefers-reduced-motion: no-preference) and (max-width: 860px) {
   .js .credencial.entra { --desde-x: 28px; --desde-giro: 2deg; --giro: 0deg; animation: entrar-cred 0.7s var(--suave) 0.1s backwards; }
 }
+.pausado .credencial.entra { animation-play-state: paused; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .tarjeta { transition: transform 0.2s var(--suave), box-shadow 0.2s ease; }
   .tarjeta:hover { transform: translateY(-2px); }
@@ -639,8 +641,9 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
   .llamado p { font-size: 1.1rem; }
 }
 @media (max-width: 380px) {
+  .isla-cuenta { font-size: 0.88rem; }
   .isla-tipos svg { display: none; }
-  .isla-tipos button { padding-inline: 14px; }
+  .isla-tipos button { padding-inline: 13px; font-size: 0.92rem; }
 }
 
 /* Con el celular acostado, la isla entra entera en el alto que hay */
