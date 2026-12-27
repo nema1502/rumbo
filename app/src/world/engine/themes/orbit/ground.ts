@@ -3,8 +3,8 @@
 import type { GroundLook } from "../../ground/terrain.ts";
 
 /** Dónde termina el suelo y a qué altura, contado desde la orilla. Atrás de ese borde, escondida, empieza la panza. */
-export const EDGE = -0.5;
-export const EDGE_HEIGHT = -1.75;
+export const EDGE = -0.46;
+export const EDGE_HEIGHT = -1.65;
 /** El color de la roca, arriba y en lo hondo. */
 export const ROCK = "#9A8FBC";
 export const ROCK_DEEP = "#4A3F78";
@@ -13,8 +13,9 @@ export const ground: GroundLook = {
   relief: {
     floor: EDGE_HEIGHT,
     steps: [
-      { from: EDGE, to: -0.12, rise: 0.95 },
-      { from: -0.2, to: 0.14, rise: 0.91 },
+      // Empieza a subir un poco adentro del borde: así el borde sale parejo, y no en serrucho.
+      { from: EDGE + 0.1, to: 0, rise: 0.9 },
+      { from: -0.14, to: 0.16, rise: 0.86 },
       { from: 0.05, to: 0.42, rise: 0.11 },
       { from: 0.52, to: 0.78, rise: 0.38 },
     ],
@@ -55,8 +56,8 @@ vec3 soilColor(float shore, float wide, float fine) {
   moon = mix(moon, uMoonDark, max(0.0, -pit) * 0.75);
   moon = mix(moon, uMoonLight, max(0.0, pit) * 0.8 + step(0.72, fine) * 0.2 * level);
   // Hacia abajo se va volviendo la roca de la panza.
-  vec3 rock = uRock * mix(0.5, 0.92, smoothstep(-0.5, -0.24, shore));
-  moon = mix(rock, moon, smoothstep(-0.24, -0.1, shore + (fine - 0.5) * 0.14));
+  vec3 rock = uRock * mix(0.5, 0.92, smoothstep(-0.42, -0.2, shore));
+  moon = mix(rock, moon, smoothstep(-0.2, -0.08, shore + (fine - 0.5) * 0.12));
   vec3 grass = mix(uGrassDark, uGrass, smoothstep(0.35, 0.65, wide * 0.7 + fine * 0.3));
   grass = mix(grass, uGrassLight, smoothstep(0.80, 0.84, fine) * 0.5);
   // El escalón: ahí el pasto termina en una franja más oscura.

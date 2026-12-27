@@ -42,12 +42,8 @@ const HOLDING = -1.12;
 const WAVING = -2.75;
 /** Las dos manos en la cabeza, para sacarse el casco. */
 const TAKING_OFF = { swing: -2.6, spread: 0.12 };
-/** Qué parte del tiempo pasa antes de sacárselo: recién del otro lado de la puerta, donde se ve. */
-const FIRST_STEPS = 0.35;
 /** Hasta qué parte del movimiento van las manos arriba. */
 const HANDS_UP_UNTIL = 0.45;
-/** Cuánto lleva de sacárselo, de 0 a 1. */
-const takenOff = ({ gear }: Person): number => Math.max(0, (1 - gear - FIRST_STEPS) / (1 - FIRST_STEPS));
 
 /** Con `still` no hay paso ni respiración: queda parada. */
 export function poseOf(person: Person, time: number, still: boolean): Pose {
@@ -76,8 +72,8 @@ export function poseOf(person: Person, time: number, still: boolean): Pose {
 }
 
 /** Primero sube de la cabeza, después baja a las manos, y ahí se guarda. */
-export function gearPoseOf(person: Person): GearPose {
-  const off = takenOff(person);
+export function gearPoseOf({ gear }: Person): GearPose {
+  const off = 1 - gear;
   return {
     up: 0.5 * Math.sin(Math.min(1, off / 0.7) * Math.PI) - 0.42 * smoothstep(0.3, 0.7, off),
     forward: 0.42 * smoothstep(0.25, 0.65, off),
@@ -87,8 +83,7 @@ export function gearPoseOf(person: Person): GearPose {
 
 /** Los brazos se hamacan al andar, llevan lo que les dieron, y saludan. */
 function armOf(person: Person, side: 1 | -1, walking: number, standing: number, time: number): Limb {
-  const off = person.gear > 0 ? takenOff(person) : 0;
-  if (off > 0 && off < HANDS_UP_UNTIL) return { swing: TAKING_OFF.swing, spread: side * TAKING_OFF.spread };
+  if (person.gear < 1 && person.gear > 1 - HANDS_UP_UNTIL) return { swing: TAKING_OFF.swing, spread: side * TAKING_OFF.spread };
   // El plato va con las dos manos; el vaso, con la derecha.
   if (person.carrying === "plate" || (person.carrying === "cup" && side === 1)) return { swing: HOLDING, spread: side * -0.12 };
   if (person.waving > 0 && side === person.waveSide) return { swing: WAVING, spread: side * (0.35 + Math.sin(time * 13) * 0.3) };

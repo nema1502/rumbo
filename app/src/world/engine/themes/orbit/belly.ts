@@ -1,8 +1,8 @@
 // La panza de roca que le cuelga al asteroide. Es otra tela plana que la placa dobla hacia abajo según la misma grilla que
 // el suelo: cuando la tierra crece con un lugar nuevo, la roca crece con ella. Va en pocas caras y sin suavizar, para que
 // se vea tallada.
-import { Color, Mesh, MeshStandardMaterial, PlaneGeometry, type IUniform } from "three";
-import { FIELD_GLSL, type WorldUniforms } from "../../ground/glsl.ts";
+import { Color, DoubleSide, Mesh, MeshStandardMaterial, PlaneGeometry } from "three";
+import { colorDeclarations, FIELD_GLSL, type WorldUniforms } from "../../ground/glsl.ts";
 import { glslNumber } from "../../ground/relief.ts";
 import { patchShader } from "../../kit/shader.ts";
 import { between } from "../../kit/random.ts";
@@ -13,8 +13,8 @@ const CLOTH_SIZE = 30;
 const CLOTH_CELLS = 46;
 
 /** Empieza un poco más adentro que el borde del suelo, y más arriba: así el borde tapa la unión. */
-const INSET = 0.1;
-const START = EDGE_HEIGHT + 0.3;
+const INSET = 0.08;
+const START = EDGE_HEIGHT + 0.1;
 
 const SHAPE_GLSL = /* glsl */ `
 varying vec2 vPlace;
@@ -34,24 +34,25 @@ const PAINT_GLSL = /* glsl */ `
 if (fieldAt(vPlace).r < ${glslNumber(EDGE + INSET)}) discard;
 float sunk = smoothstep(-1.6, -7.5, vHeight);
 vec3 rock = mix(uRock, uRockDeep, sunk);
-// Las capas de la piedra, y cristales del color del evento en lo hondo.
+// Las capas de la piedra
 float layer = sin(vHeight * 5.0 + noise(vPlace * 0.8) * 5.0);
 rock *= 1.0 + 0.09 * smoothstep(0.2, 0.7, layer) - 0.07 * smoothstep(0.2, 0.7, -layer);
 diffuseColor.rgb = rock;
 `;
 
-export function createBelly(uniforms: WorldUniforms, accent: IUniform<Color>): Mesh {
-  const material = new MeshStandardMaterial({ roughness: 0.95, flatShading: true });
+export function createBelly(uniforms: WorldUniforms): Mesh {
+  // De los dos lados: si entre la roca y el suelo queda una rendija, se ve más roca y no el cielo.
+  const material = new MeshStandardMaterial({ roughness: 0.95, flatShading: true, side: DoubleSide });
   const shared = [FIELD_GLSL, SHAPE_GLSL].join("\n");
   patchShader(material, {
     name: "rumbo-belly",
-    uniforms: { ...uniforms, uAccent: accent, uRock: { value: new Color(ROCK) }, uRockDeep: { value: new Color(ROCK_DEEP) } },
+    uniforms: { ...uniforms, uRock: { value: new Color(ROCK) }, uRockDeep: { value: new Color(ROCK_DEEP) } },
     vertex: {
       common: shared,
       begin_vertex: "vPlace = position.xz;\nvHeight = bellyHeight(vPlace);\ntransformed.y = vHeight;",
     },
     fragment: {
-      common: [shared, "uniform vec3 uRock;\nuniform vec3 uRockDeep;\nuniform vec3 uAccent;"].join("\n"),
+      common: [shared, colorDeclarations(["uRock", "uRockDeep"])].join("\n"),
       color_fragment: PAINT_GLSL,
     },
   });

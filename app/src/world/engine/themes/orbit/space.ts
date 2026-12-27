@@ -27,7 +27,7 @@ export class Space implements Surroundings {
     this.object.add(
       this.stars.points,
       this.planets.object,
-      createBelly(uniforms, materials.accent),
+      createBelly(uniforms),
       this.debris.mesh,
       this.dust.points,
     );

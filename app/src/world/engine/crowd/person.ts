@@ -81,7 +81,9 @@ export interface Person extends Point3 {
 
 const HOP_GRAVITY = 17;
 /** Lo que tarda en sacarse lo de afuera, en segundos. */
-const GEAR_SECONDS = 2.1;
+const GEAR_SECONDS = 1.5;
+/** Desde acá, viniendo por el puente, ya hay tierra firme: se lo empieza a sacar antes de la puerta, donde se ve. */
+const LANDFALL = 12.4;
 /** A menos de esto de un punto del camino, pasa al siguiente. En el último llega más justo. */
 const CORNER = 0.45;
 const ARRIVED = 0.09;
@@ -158,10 +160,12 @@ export function movePerson(person: Person, dt: number): void {
   person.motion = Math.min(1, person.speed / WALKING_SPEED);
   person.gait += dt * person.pace * (person.motion > 0.05 ? 8.2 * (0.6 + person.motion * 0.45) : 1.9);
   person.waving = Math.max(0, person.waving - dt * 0.55);
-  if (person.role === "inside") person.gear = Math.max(0, person.gear - dt / GEAR_SECONDS);
+  if (person.gear > 0 && hasLanded(person)) person.gear = Math.max(0, person.gear - dt / GEAR_SECONDS);
   if (person.role !== "waiting") person.hover -= person.hover * approach(5, dt);
   bounce(person, dt);
 }
+
+const hasLanded = ({ role, z }: Person): boolean => role === "inside" || (role === "arriving" && z < LANDFALL && z > 0);
 
 function walk(person: Person, dt: number): void {
   const next = person.route[0]!;
