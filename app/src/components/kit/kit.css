@@ -139,7 +139,9 @@
 /* Publicar: el avance de a una credencial, y el enlace para compartir apenas abre */
 .publicando { width: min(620px, 100%); }
 .publicando-avance { display: grid; gap: 10px; }
-.publicando-cifra { font-family: var(--display); font-weight: 800; font-size: clamp(1.3rem, 3vw, 1.7rem); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.publicando-avance:has(.marca-viva) { grid-template-columns: auto minmax(0, 1fr); column-gap: 22px; }
+.publicando-avance .marca-viva { grid-row: 1 / span 3; align-self: center; }
+.publicando-cifra { font-family: var(--display); font-weight: 800; font-size: clamp(1.3rem, 3vw, 1.7rem); line-height: 1.2; text-wrap: balance; font-variant-numeric: tabular-nums; }
 .publicando-enlace input { font-size: 0.95rem; }
 .publicando-equipo { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--linea); }
 .publicando-equipo p { margin: 0; }
