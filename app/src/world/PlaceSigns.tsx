@@ -3,10 +3,11 @@
 // HTML y no adentro del dibujo para que la letra mida lo mismo en un celular y en la pared, y para que se llegue a todos
 // con el teclado.
 import type { CSSProperties } from "react";
-import { useT } from "@/i18n/client.tsx";
-import type { T } from "@/i18n/index.ts";
+import { useLang, useT } from "@/i18n/client.tsx";
+import { formatAmount, type Lang, type T } from "@/i18n/index.ts";
 import type { TemplateId } from "@/lib/plantillas.ts";
 import { Icon } from "./icons.tsx";
+import { formatDollars } from "./money.ts";
 import { placeText } from "./place-text.ts";
 import { placeIcon } from "./places.ts";
 import type { PlaceId, ThemeId } from "./types.ts";
@@ -23,6 +24,8 @@ export interface SignBox {
 export interface Sign {
   id: PlaceId;
   box: SignBox;
+  /** Cómo se llama ahora, si no es como siempre. */
+  name?: string;
   /** Lo que ya pasó ahí. Si falta, el cartel dice solo el nombre. */
   count?: number;
   /** Todavía no está en la isla: tocarlo lo pone. */
@@ -46,10 +49,16 @@ interface PlaceSignsProps {
 
 const onStage = ({ left, top, width, height }: SignBox): CSSProperties => ({ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` });
 
+/** El número del cartel, como se escribe. El de la fuente es plata. */
+function countText(lang: Lang, { id, count }: Sign): string | null {
+  if (count === undefined) return null;
+  return id === "fountain" ? formatDollars(lang, count) : formatAmount(lang, count);
+}
+
 /** Lo que dice el cartel con todas las letras, para quien no lo ve: "Comida: 92" o "Poner: Poleras". */
-function spokenSign(t: T, name: string, { count, offered }: Sign): string {
-  if (offered) return t("mundo.cartel.poner", { lugar: name });
-  return count === undefined ? name : t("mundo.cartel.cuenta", { lugar: name, n: count });
+function spokenSign(t: T, name: string, count: string | null, isOffered: boolean): string {
+  if (isOffered) return t("mundo.cartel.poner", { lugar: name });
+  return count === null ? name : t("mundo.cartel.cuenta", { lugar: name, n: count });
 }
 
 export function PlaceSigns({ signs, selected, hovered = null, ...shared }: PlaceSignsProps) {
@@ -70,19 +79,21 @@ interface PlaceSignProps extends Pick<PlaceSignsProps, "theme" | "template" | "p
 
 function PlaceSign({ place, theme, template, selected, hovered, pin, onPlace, isRepeated }: PlaceSignProps) {
   const t = useT();
-  const { id, box, count, offered = false } = place;
+  const lang = useLang();
+  const { id, box, offered = false } = place;
   const element = usePinned<HTMLLIElement>(pin, id);
-  const name = placeText(t, template, id, "corto");
-  const spoken = spokenSign(t, name, place);
+  const name = place.name ?? placeText(t, template, id, "corto");
+  const count = countText(lang, place);
+  const spoken = spokenSign(t, name, count, offered);
   const sign = (
     <span className="world-sign" aria-hidden="true">
       <Icon name={offered ? "plus" : placeIcon(id, theme)} />
       <span className="world-sign-name">{name}</span>
-      {count !== undefined && <b>{count}</b>}
+      {count !== null && <b>{count}</b>}
     </span>
   );
   return (
-    <li ref={element} style={pin ? undefined : onStage(box)} data-counted={count !== undefined || undefined} data-hovered={hovered || undefined}>
+    <li ref={element} style={pin ? undefined : onStage(box)} data-place={id} data-counted={count !== null || undefined} data-hovered={hovered || undefined}>
       {onPlace ? (
         <button
           type="button"

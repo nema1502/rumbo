@@ -4,10 +4,11 @@
 import { Campo } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { EVENT_TEXT_MAX } from "@/lib/plantillas.ts";
+import { formatDollars } from "@/world/money.ts";
 import { placeText } from "@/world/place-text.ts";
 import { PLACES, amountsFor, placeIcon, placeKey, type Choice } from "@/world/places.ts";
 import type { PlaceId, WorldPlan } from "@/world/types.ts";
-import { formatDollars, sponsorForecast } from "../estimates.ts";
+import { sponsorForecast } from "../estimates.ts";
 import { Chips, Stepper, type ChipItem } from "../fields.tsx";
 import { lowerFirst } from "../place-text.ts";
 import type { BuildAction } from "../state.ts";
@@ -82,7 +83,7 @@ function ChoiceField({ id, choice, plan, dispatch }: ChoiceFieldProps) {
   }
   if (choice.kind === "amount") {
     const chosen = choice.read(options);
-    const chips = amountsFor(capacity).map((amount): ChipItem => ({ id: String(amount), label: `$${formatDollars(lang, amount)}`, isOn: amount === chosen }));
+    const chips = amountsFor(capacity).map((amount): ChipItem => ({ id: String(amount), label: formatDollars(lang, amount), isOn: amount === chosen }));
     const pick = (amount: string) => dispatch({ type: "setOptions", place: id, options: choice.write(options, Number(amount)) });
     return <Chips legend={legend} isLegendShown={isLegendShown} kind="one" chips={chips} onPick={pick} />;
   }

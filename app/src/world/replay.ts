@@ -140,7 +140,7 @@ const happened = (moment: number | null, at: number): boolean => moment !== null
 /** Los votos no tienen hora, y no se inventa ni se cuenta: salen todos juntos, con el resultado. */
 function voteWhen(final: WorldVote, log: DayLog, at: number): WorldVote {
   if (happened(log.voteClosed, at)) return final;
-  return { status: happened(log.voteOpened, at) ? "open" : "ready", voted: 0, results: null };
+  return { ...final, status: happened(log.voteOpened, at) ? "open" : "ready", voted: 0, results: null };
 }
 
 const servedWhen = (log: DayLog, at: number): Served[] =>

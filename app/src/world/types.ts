@@ -106,6 +106,10 @@ export interface WorldSponsor {
 }
 
 export interface WorldVote {
+  /** Con esto se abre su página: /votacion/<id>. */
+  id: string;
+  /** Lo que se pregunta, como lo escribió quien organiza. */
+  question: string;
   status: "ready" | "open" | "closed";
   /** Cuántas personas votaron. Con la votación abierta sube de a varias, para que nadie sepa de quién fue el último. */
   voted: number;
@@ -145,6 +149,8 @@ export interface WorldProps {
   hour: number;
   places: readonly OptionalPlaceId[];
   options: PlaceOptions;
+  /** Un lugar que hoy se llama de otra manera: la comida, mientras se sirve el almuerzo. */
+  names?: Partial<Record<PlaceId, string>>;
   /** Los totales de ahora. Solo en vivo. */
   state?: WorldState;
   /** El hueco que dejan los paneles: ahí se encuadra la isla. Si falta, la pantalla entera. */
@@ -167,6 +173,6 @@ export interface WorldProps {
   onShown?(shown: WorldState): void;
   /** Ya se ve como se va a ver: con el motor o, si este equipo no puede con él, con el dibujo. */
   onSettled?(): void;
-  /** La cámara se acercó sola a un lugar. Con null, volvió a la isla entera. */
+  /** La cámara se acercó sola a un lugar, o al resultado de la votación. Con null, volvió a la isla entera. */
   onCloseUp?(place: PlaceId | null): void;
 }

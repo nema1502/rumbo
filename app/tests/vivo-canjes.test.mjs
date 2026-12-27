@@ -1,17 +1,15 @@
 // La pantalla en vivo cuenta todos los canjes que no son premio (#56): getLiveState trae cada canje con sus
-// entregados y su tope (lunch y merch siguen, pero como el resumen de su tipo), la pantalla dibuja una cifra
-// por canje (hasta seis) y sin stands no se dibuja la tarjeta de la ruta.
+// entregados y su tope (lunch y merch siguen, pero como el resumen de su tipo), las cifras de quien organiza
+// llevan una por canje, y sin stands no se habla de la ruta.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { test } from "node:test";
-import ts from "typescript";
 import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
-import { vivo as textos } from "../src/i18n/vivo.ts";
 
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
 const { getLiveState } = await import("../src/server/vivo.ts");
+const { aLaVista, dibujar } = await import("./lib/dibujar.mjs");
+const { Cifras } = await import("../src/components/vivo/Cifras.tsx");
 
 const repo = getRepo();
 const nombra = new Map();
@@ -63,97 +61,22 @@ test("getLiveState trae cada canje que no es premio, con entregados y tope; lunc
   assert.deepEqual(vivo.merch, { delivered: 0, granted: 0 });
 });
 
-// La vista de cifras: los componentes reales del proyector con hooks controlados, sin cámara ni red ni reloj.
-const t = (key) => textos.es[key] ?? key;
-function nodes(tree) {
-  if (!tree || typeof tree !== "object") return [];
-  return [tree, ...[tree.props?.children].flat(Infinity).flatMap(nodes)];
-}
-const textoDe = (node) => typeof node === "string" || typeof node === "number" ? String(node) : typeof node === "object" && node ? (Array.isArray(node.props?.children) ? node.props.children : typeof node.props?.children === "undefined" || node.props?.children === null ? [] : [node.props.children]).flat(Infinity).map(textoDe).join("") : "";
-let transpilada = null;
-/** La vista de cifras como la ve el proyector: solo mira. */
-const pantalla = (estado) => {
-  if (!transpilada) crearPantalla();
-  const nada = () => undefined;
-  return transpilada({ slug: "prueba", live: { state: estado, connection: "ok", refresh: nada, expire: nada }, manages: false, languageHref: "?lang=en", onIsland: nada, onProjector: nada });
-};
-function crearPantalla() {
-  const slots = [];
-  let index = 0;
-  const react = {
-    useState(value) { const i = index++; if (!(i in slots)) slots[i] = value; return [slots[i], (v) => { slots[i] = typeof v === "function" ? v(slots[i]) : v; }]; },
-    useRef(value) { const i = index++; return slots[i] ??= { current: value }; },
-    useCallback(fn, deps) { const i = index++; return fn; },
-    useEffect() {}, // En esta prueba solo se mira el primer render: sin medir la caja.
-    useLayoutEffect() {},
-    useId: () => "id",
-  };
-  // Un componente de función (Cifra, Entregas) se ejecuta en el acto: así sus hijos quedan en el árbol.
-  const jsx = (type, props) => (typeof type === "function" ? type(props) : { type, props });
-  const intl = { useT: () => t, useLang: () => "es" };
-  const fecha = {
-    formatEventWhen: () => ({ date: "Domingo, 22 de noviembre", time: "09:00 a 19:00" }),
-    formatEventWhere: () => "Santa Cruz",
-  };
-  const cargar = (archivo) => {
-    const source = ts.transpileModule(readFileSync(new URL(`../src/components/vivo/${archivo}`, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
-    const exports = {};
-    new Function("require", "exports", source)(require2, exports);
-    return exports;
-  };
-  const require2 = (name) =>
-    name === "react" ? react
-    : name === "react/jsx-runtime" ? { jsx, jsxs: jsx }
-    : name === "next/link" ? "Link"
-    : name === "./TarjetaSorteo.tsx" ? cargar("TarjetaSorteo.tsx")
-    : name === "@/components/Marca.tsx" ? { LogoRumbo: "Logo" }
-    : name === "@/i18n/client.tsx" ? intl
-    : name === "@/i18n/index.ts" ? { otherLang: (l) => (l === "es" ? "en" : "es"), formatDate: () => "22 de noviembre" }
-    : name === "@/server/evento/fecha.ts" ? fecha
-    : (() => { throw new Error(`la vista de cifras importa ${name}`); })();
-  const { VistaCifras } = cargar("VistaCifras.tsx");
-  transpilada = (props) => { index = 0; slots.length = 0; return VistaCifras(props); };
-}
-const estado = (benefits, route = { enabled: false, target: null, standCount: 0, completed: 0, ranking: [] }) => ({
-  generatedAt: new Date().toISOString(),
-  event: { slug: "prueba", name: "Evento", startsAt: "2026-11-22T09:00:00-04:00", endsAt: null, timezone: "UTC", place: "Santa Cruz", venue: null },
-  issued: 5, capacity: null, entered: 4,
-  lunch: benefits.filter((b) => b.kind === "lunch").reduce((a, b) => ({ delivered: a.delivered + b.delivered, granted: a.granted + b.granted }), { delivered: 0, granted: 0 }),
-  merch: benefits.filter((b) => b.kind === "merch").reduce((a, b) => ({ delivered: a.delivered + b.delivered, granted: a.granted + b.granted }), { delivered: 0, granted: 0 }),
-  benefits,
-  route,
-  raffle: { eligible: 4, frozen: null },
+// Las cifras, dibujadas de verdad.
+const RUTA = { enabled: false, target: null, standCount: 0, completed: 0, ranking: [] };
+const cifras = (benefits, route = RUTA) => dibujar(Cifras, { state: { capacity: null, issued: 5, entered: 4, benefits, route } });
+const nombresEn = (html) => [...html.matchAll(/viv-cifra-nombre"[^>]*>([^<]+)</g)].map(([, nombre]) => nombre);
+
+test("hay una cifra por cada canje, con cuántos van y cuántos son, y sin stands no se habla de la ruta", () => {
+  const canjes = Array.from({ length: 9 }, (_, i) => ({ id: `b${i}`, name: `Canje ${i}`, kind: "other", delivered: i, granted: 12 }));
+  const html = cifras(canjes);
+  // Antes entraban seis, y de los demás había que ir a buscar el número al panel.
+  assert.deepEqual(nombresEn(html), ["Entraron", ...canjes.map(({ name }) => name)]);
+  assert.match(html, /Canje 7<\/span><b>7<\/b><small>\/ (?:<!-- -->)?12<\/small>/);
+  assert.match(html, /Entraron<\/span><b>4<\/b><small>\/ (?:<!-- -->)?5<\/small>/);
+  assert.equal(aLaVista(html).some((texto) => /stands/i.test(texto)), false);
 });
 
-test("la pantalla dibuja una cifra por cada canje, y sin stands no dibuja la tarjeta de la ruta", () => {
-  const beneficios = [
-    { id: "b1", name: "Almuerzo del sábado", kind: "lunch", delivered: 3, granted: 5 },
-    { id: "b2", name: "Desayuno", kind: "other", delivered: 2, granted: 5 },
-    { id: "b3", name: "La foto", kind: "other", delivered: 1, granted: 2 },
-    { id: "b4", name: "Polera de Acme", kind: "merch", delivered: 1, granted: 2 },
-    { id: "b5", name: "Café de Acme", kind: "other", delivered: 0, granted: 5 },
-  ];
-  const tree = pantalla(estado(beneficios));
-  const etiquetas = [];
-  for (const node of nodes(tree)) if (node.props?.className === "viv-cifra-etiqueta") etiquetas.push(textoDe(node));
-  assert.deepEqual(etiquetas, ["Entraron", ...beneficios.map((b) => b.name)], `una etiqueta por canje; salió: ${JSON.stringify(etiquetas)}`);
-  const valores = nodes(tree).filter((n) => n.props?.className === "viv-cifra-valor").map((n) => textoDe(n));
-  assert.deepEqual(valores, ["4", ...beneficios.map((b) => String(b.delivered))], "y el valor de cada canje son sus entregados");
-  const plano = textoDe(tree);
-  assert.ok(!plano.includes(t("vivo.ruta.sinStands")), "sin stands no aparece la frase de siempre");
-  assert.ok(!nodes(tree).some((n) => typeof n.props?.className === "string" && n.props.className.includes("viv-ruta")), "sin stands no se dibuja la tarjeta de la ruta");
-  // El proyector no ve el botón de su enlace, ni la vuelta al panel, ni los botones del sorteo.
-  for (const clave of ["vivo.proyector.titulo", "vivo.volver", "vivo.sorteo.congelar", "vivo.sorteo.exportar"]) assert.ok(!plano.includes(t(clave)), clave);
-});
-
-test("la pantalla muestra hasta seis canjes y sigue dibujando la ruta cuando hay stands", () => {
-  const beneficios = Array.from({ length: 7 }, (_, i) => ({ id: `b${i}`, name: `Canje ${i}`, kind: "other", delivered: i, granted: 5 }));
-  const tree = pantalla(estado(beneficios, { enabled: true, target: 2, standCount: 3, completed: 1, ranking: [{ rank: 1, label: "Ana", visited: 2, completed: true }] }));
-  const etiquetas = nodes(tree).filter((n) => n.props?.className === "viv-cifra-etiqueta").map((n) => textoDe(n));
-  assert.deepEqual(etiquetas, ["Entraron", ...beneficios.slice(0, 6).map((b) => b.name)]);
-  assert.ok(nodes(tree).some((n) => typeof n.props?.className === "string" && n.props.className.includes("viv-ranking")), "con stands vuelve el ranking");
-  // El séptimo no se calla: la pantalla dice que hay más, y cuántas columnas necesita la fila.
-  assert.ok(textoDe(tree).includes(t("vivo.canjesDeMas")));
-  const fila = nodes(tree).find((n) => n.props?.className === "viv-cifras viv-cifras-muchas");
-  assert.equal(fila?.props.style["--viv-n"], 7);
+test("con stands dice cómo va la ruta, y quien no eligió un nombre queda como anónimo", () => {
+  const html = cifras([], { enabled: true, target: 2, standCount: 3, completed: 1, ranking: [{ rank: 1, label: "Ana", visited: 2, completed: true }, { rank: 2, label: null, visited: 1, completed: false }] });
+  for (const texto of ["Ana", "Anónimo", 'aria-label="1 de 2"']) assert.ok(html.includes(texto), texto);
 });

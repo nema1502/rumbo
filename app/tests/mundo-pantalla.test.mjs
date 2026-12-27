@@ -1,14 +1,16 @@
-// Lo que dice la pantalla en vivo alrededor de la isla: qué línea sale en la cinta y cuánto se queda, y cómo se llama cada
-// número.
+// Lo que dice la pantalla en vivo alrededor de la isla: qué sale en la cinta y cuánto se queda, qué se anota al costado, y dónde
+// va el nombre de cada momento del día.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { makeT } = await import("../src/i18n/index.ts");
-const { formatDollars } = await import("../src/components/world/live/format.ts");
+const { layMoments } = await import("../src/components/world/live/moments.ts");
 const { withPlacesInUse } = await import("../src/components/world/live/places.ts");
-const { MAX_ROWS, liveRows } = await import("../src/components/world/live/rows.ts");
+const { MAX_ROWS, withoutTable } = await import("../src/components/world/live/rows.ts");
 const { hear, lineFor, startTape, turn } = await import("../src/components/world/live/tape.ts");
 const { hourIn } = await import("../src/world/clock.ts");
+const { formatDollars } = await import("../src/world/money.ts");
+const { mealName } = await import("../src/world/tables.ts");
 const { viewFrom, VIEW_QUERY } = await import("../src/lib/pantalla.ts");
 
 const t = makeT("es");
@@ -20,51 +22,69 @@ const WORLD = {
 
 // ---------- La cinta ----------
 
-const context = { t, lang: "es", served: [benefit("Almuerzo", "lunch", 40, "lunch"), benefit("Polera", "merch", 3, "merch"), benefit("Polera del equipo", "staffMerch", 2, "merch")], sponsor: WORLD.sponsor };
+const context = { t, lang: "es", template: null, registered: 50, sponsor: WORLD.sponsor };
 const say = (news, extra = {}) => lineFor(news, { ...context, ...extra }).text;
 
-test("cada noticia se dice con las palabras del evento, en los dos idiomas", () => {
-  assert.equal(say({ kind: "entered", total: 35 }), "Alguien cruzó el puente. Ya son 35.");
-  assert.equal(say({ kind: "food", total: 40 }), "Almuerzo: ya van 40.");
-  assert.equal(say({ kind: "shirts", total: 5 }), "Poleras: ya van 5.", "con dos canjes en la mesa, el nombre es el de la mesa");
+test("cada noticia tiene su frase en los dos idiomas, con el nombre que lleva el lugar en la isla", () => {
+  assert.equal(say({ kind: "entered", total: 35 }), "35 adentro, de 50.");
+  assert.equal(say({ kind: "shirts", total: 5 }), "Poleras: 5.");
+  assert.equal(say({ kind: "shirts", total: 5 }, { template: "taller" }), "Kits: 5.");
   assert.equal(say({ kind: "raffleWinner", pass: 17 }), "El premio es para la credencial 17.");
-  for (const kind of ["voteOpened", "voteClosed", "ended"]) assert.doesNotMatch(say({ kind }), /mundo\./, kind);
-  for (const kind of ["entered", "counted", "food", "coffee", "shirts", "stamp", "voted"]) {
-    assert.doesNotMatch(lineFor({ kind, total: 3 }, { ...context, t: makeT("en"), lang: "en" }).text, /mundo\.|\{/, kind);
-  }
+  const news = [
+    ...["entered", "counted", "food", "coffee", "shirts", "stamp", "voted"].map((kind) => ({ kind, total: 3 })),
+    ...["voteOpened", "voteClosed"].map((kind) => ({ kind })),
+    { kind: "raffleLocked", eligible: 9 }, { kind: "raffleWinner", pass: 4 }, { kind: "sponsorClosed", returned: 14 },
+  ];
+  for (const lang of ["es", "en"]) for (const each of news) assert.doesNotMatch(lineFor(each, { ...context, t: makeT(lang), lang }).text, /mundo\.|\{|^$/, `${lang} ${each.kind}`);
+});
+
+test("lo que la isla ya cuenta con su número no se escribe: se dice en voz alta y nada más", () => {
+  const seen = (news) => lineFor(news, context).weight !== "heard";
+  for (const kind of ["entered", "food", "coffee", "shirts", "stamp", "voted"]) assert.equal(seen({ kind, total: 7 }), false, kind);
+  for (const kind of ["voteOpened", "voteClosed"]) assert.equal(seen({ kind }), true, kind);
+  assert.equal(seen({ kind: "counted", total: 7 }), true, "que el auspicio pagó no se ve en ningún número");
+  // Cada cincuenta personas se festeja.
+  assert.equal(say({ kind: "entered", total: 100 }), "¡Ya son 100!");
+  assert.equal(seen({ kind: "entered", total: 100 }), true);
 });
 
 test("cada momento del día, cada botón de la línea y cada luz al publicar tiene su texto en los dos idiomas", () => {
   const keys = [
     ...["doors", "food", "vote", "raffle", "end", "seguir", "pausar", "deNuevo"].map((id) => `mundo.vivo.dia.${id}`),
     ...["lista", "ahora", "falta"].map((state) => `mundo.vivo.publicar.${state}`),
-    ...["nadie", "empieza", "fin", "volvio"].map((headline) => `mundo.vivo.cinta.${headline}`),
+    ...["nadie", "volvio", "dia", "ended", "adentro"].map((headline) => `mundo.vivo.cinta.${headline}`),
   ];
   for (const lang of ["es", "en"]) for (const key of keys) assert.notEqual(makeT(lang)(key), key, `${lang} ${key}`);
 });
 
-test("la plata se dice como se habla: un dólar, y los centavos enteros", () => {
-  assert.equal(say({ kind: "counted", total: 33 }), "La fuente pagó un dólar por alguien que vino. Van 33.");
-  assert.equal(say({ kind: "counted", total: 33 }, { sponsor: { ...WORLD.sponsor, perPerson: 0.5 } }), "La fuente pagó 0,50 dólares por alguien que vino. Van 33.");
-  assert.equal(say({ kind: "sponsorClosed", returned: 14 }), "Cerró el auspicio. Vuelven 14 dólares a quien los puso.");
-  assert.equal(say({ kind: "sponsorClosed", returned: 1 }), "Cerró el auspicio. Vuelve un dólar a quien lo puso.");
-  assert.deepEqual([12, 0.5, 0.1 * 3, 28.25, 1234.5].map((amount) => formatDollars("en", amount)), ["12", "0.50", "0.30", "28.25", "1,234.50"]);
+test("la plata lleva su signo, y los centavos van enteros", () => {
+  assert.equal(say({ kind: "counted", total: 33 }), "Entró alguien: el auspicio paga $1");
+  assert.equal(say({ kind: "counted", total: 33 }, { sponsor: { ...WORLD.sponsor, perPerson: 0.5 } }), "Entró alguien: el auspicio paga $0,50");
+  assert.equal(say({ kind: "sponsorClosed", returned: 14 }), "Cerró el auspicio: vuelven $14");
+  assert.deepEqual([12, 0.5, 0.1 * 3, 28.25, 1234.5].map((amount) => formatDollars("en", amount)), ["$12", "$0.50", "$0.30", "$28.25", "$1,234.50"]);
+  assert.equal(formatDollars("es", 0.5), "$0,50");
 });
 
 const small = (text) => ({ text, weight: "small" });
 const big = (text) => ({ text, weight: "big" });
 
-test("una línea se puede leer antes de que la saque otra, y de las que esperan sale la más nueva", () => {
-  const first = hear(startTape("Empieza"), small("Uno"), 1000);
+const heard = (text) => ({ text, weight: "heard" });
+const callada = startTape("Empieza");
+
+test("la cinta empieza callada, cada línea se va sola, y lo chico sale muy de vez en cuando", () => {
+  assert.equal(callada.line, null);
+  const first = hear(callada, small("Uno"), 1000);
   assert.equal(first.line.text, "Uno");
-  const waiting = hear(hear(first, small("Dos"), 1100), small("Tres"), 1200);
-  assert.equal(waiting.line.text, "Uno");
-  assert.equal(turn(waiting, 1300), waiting, "todavía no le toca");
-  assert.equal(turn(waiting, waiting.until).line.text, "Tres");
+  assert.equal(turn(first, 1300), first, "todavía no le toca");
+  const quiet = turn(first, first.until);
+  assert.equal(quiet.line, null);
+  // Con cien personas entrando sería un cartel todo el tiempo.
+  assert.equal(hear(quiet, small("Dos"), first.until + 5000).line, null);
+  assert.equal(hear(quiet, small("Tres"), first.until + 60_000).line.text, "Tres");
 });
 
-test("lo que pasa una sola vez sale enseguida, y lo chico no lo tapa", () => {
-  const opened = hear(hear(startTape("Empieza"), small("Uno"), 1000), big("Se abrió la votación"), 1100);
+test("lo que pasa una sola vez sale enseguida, no se pierde y lo chico no lo tapa", () => {
+  const opened = hear(hear(callada, small("Uno"), 1000), big("Se abrió la votación"), 1100);
   assert.equal(opened.line.text, "Se abrió la votación");
   const later = hear(hear(opened, big("Se cerró la votación"), 1200), small("Dos"), 1300);
   assert.equal(later.line.text, "Se abrió la votación");
@@ -72,29 +92,39 @@ test("lo que pasa una sola vez sale enseguida, y lo chico no lo tapa", () => {
 });
 
 test("al lector de pantalla se le lee lo importante enseguida, y lo demás cada tanto", () => {
-  let tape = hear(startTape("Empieza"), small("Uno"), 100_000);
+  let tape = hear(callada, heard("Uno"), 100_000);
+  assert.deepEqual([tape.line, tape.spoken], [null, "Uno"]);
+  tape = hear(tape, heard("Dos"), 105_000);
   assert.equal(tape.spoken, "Uno");
-  tape = hear(tape, small("Dos"), 105_000);
-  assert.deepEqual([tape.line.text, tape.spoken], ["Dos", "Uno"]);
   tape = hear(tape, big("Se abrió la votación"), 106_000);
   assert.equal(tape.spoken, "Se abrió la votación");
-  assert.equal(hear(tape, small("Tres"), 130_000).spoken, "Tres");
+  assert.equal(hear(tape, heard("Tres"), 130_000).spoken, "Tres");
 });
 
 // ---------- Los números de al lado ----------
 
-test("una línea por mesa, con el nombre que le puso quien organiza; lo que no tiene mesa también figura", () => {
-  const served = [benefit("Desayuno", "breakfast", 30), benefit("Almuerzo del sábado", "lunch", 12, "lunch"), benefit("Cena", "dinner"), benefit("Café de Acme", "sponsorCoffee", 8), benefit("La foto", null, 4)];
-  const shown = { ...WORLD, handed: { food: 11, coffee: 8 }, stamps: 20, raffle: { eligible: 34, frozen: false, winner: null } };
-  assert.deepEqual(liveRows(t, served, shown).map(({ icon, label, count }) => [icon, label, count]), [
-    ["food", "Almuerzo del sábado", 11],
-    ["coffee", "Café de Acme", 8],
-    ["check", "La foto", 4],
-    ["booths", "Sellos", 20],
-    ["raffle", "En el sorteo", 34],
-  ]);
-  assert.deepEqual(liveRows(t, [], WORLD), []);
-  assert.ok(MAX_ROWS >= 5);
+test("al costado va solo lo que no tiene un lugar en la isla: lo de cada mesa ya lo dice su cartel", () => {
+  const served = [benefit("Almuerzo", "lunch", 12, "lunch"), benefit("Café de Acme", "sponsorCoffee", 8), benefit("La foto", null, 4), benefit("Una taza", null, 0)];
+  assert.deepEqual(withoutTable(served).map(({ name, delivered }) => [name, delivered]), [["La foto", 4]]);
+  assert.deepEqual(withoutTable([]), []);
+  assert.ok(MAX_ROWS >= 3);
+});
+
+test("con más de una comida, el cartel dice cuál se está sirviendo: si no, el número parecía bajar", () => {
+  const day = (breakfast, lunch) => [benefit("Desayuno", "breakfast", breakfast), benefit("Almuerzo", "lunch", lunch, "lunch")];
+  assert.equal(mealName(day(53, 0)), "Desayuno");
+  assert.equal(mealName(day(53, 2)), "Almuerzo");
+  assert.equal(mealName([benefit("Lunch", "lunch", 9, "lunch")]), null, "con una sola, la palabra es la de la isla");
+  assert.equal(mealName([]), null);
+});
+
+test("cada momento lleva su nombre justo abajo; si dos quedan pegados van sus dibujos, sin pisarse", () => {
+  assert.deepEqual(layMoments([50, 400, 900]).map(({ isTight, aside }) => [isTight, aside]), [[false, 0], [false, 0], [false, 0]]);
+  const juntos = layMoments([50, 60, 65, 400]);
+  assert.deepEqual(juntos.map(({ isTight }) => isTight), [true, true, true, false]);
+  const lugares = [50, 60, 65, 400].map((at, i) => at + juntos[i].aside);
+  for (const i of [1, 2, 3]) assert.ok(lugares[i] - lugares[i - 1] >= 32, `${lugares}`);
+  assert.deepEqual(layMoments([]), []);
 });
 
 test("una votación o un canje que se suman con el evento andando aparecen en la isla", () => {

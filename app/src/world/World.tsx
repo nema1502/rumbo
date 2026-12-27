@@ -27,8 +27,11 @@ const Backdrop = memo(FlatSky);
 const OPENING_MS = 760;
 const NO_PANELS: readonly Rect[] = [];
 
-/** El dibujo tiene dos luces. El amanecer y el atardecer los hace el motor. */
-export const lightAt = (hour: number): FlatLight => (hour % 24 >= 6.5 && hour % 24 < 18.5 ? "day" : "night");
+/**
+ * El dibujo tiene dos luces: el amanecer y el atardecer los hace el motor. Cambia cuando su cielo se oscurece, y no antes: con el
+ * cielo todavía rosa, las letras claras no se leían (engine/view/daylight.ts).
+ */
+export const lightAt = (hour: number): FlatLight => (hour % 24 >= 6 && hour % 24 < 18.9 ? "day" : "night");
 
 /** Con qué colores van los paneles que se apoyan en un mundo: en el espacio es siempre de noche, y en la isla manda la hora. */
 export const panelLight = (theme: ThemeId, hour: number): FlatLight => (theme === "orbit" ? "night" : lightAt(hour));
@@ -68,8 +71,12 @@ function useEngineNotes({ onPlace, onNews, onShown, onCloseUp }: Pick<WorldProps
       if (event.kind === "place") onPlace?.(event.id);
       if (event.kind === "news") onNews?.(event.news);
       if (event.kind === "hover") setHovered(event.id);
-      if (event.kind === "results") setVoteOptions(event.options);
       if (event.kind === "closeUp") onCloseUp?.(event.place);
+      if (event.kind === "results") {
+        setVoteOptions(event.options);
+        // Las columnas van en el cielo, sobre la votación: se las mira a pantalla entera.
+        onCloseUp?.(event.options ? "vote" : null);
+      }
       if (event.kind !== "shown") return;
       setShown(event.state);
       onShown?.(event.state);
@@ -106,7 +113,7 @@ const openingFrom = (frame: Rect | undefined): CSSProperties | undefined =>
   frame && ({ "--world-x": `${frame.x + frame.width / 2}px`, "--world-y": `${frame.y + frame.height / 2}px` } as CSSProperties);
 
 export function World(props: WorldProps) {
-  const { mode, name, template, city, look, places, options, capacity, hour, frame, panels = NO_PANELS, selected = null, party = false, label, onPlace } = props;
+  const { mode, name, template, city, look, places, options, names, capacity, hour, frame, panels = NO_PANELS, selected = null, party = false, label, onPlace } = props;
   const t = useT();
   const building = mode === "build";
   const open = props.open ?? !building;
@@ -140,7 +147,7 @@ export function World(props: WorldProps) {
   // Con el resultado de la votación a la vista, sobran los demás números.
   const counts = totals && !building && !voteOptions ? placeCounts(totals) : {};
   const signs = PLACE_IDS.flatMap((id): Sign[] => {
-    if (id === "gate" || places.includes(id)) return [{ id, box: placeBox(id), count: counts[id] }];
+    if (id === "gate" || places.includes(id)) return [{ id, box: placeBox(id), name: names?.[id], count: counts[id] }];
     return offering ? [{ id, box: buoyBox(id), offered: true }] : [];
   });
   const place = selected === "flag" ? null : selected;

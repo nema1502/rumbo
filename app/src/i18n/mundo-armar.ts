@@ -128,7 +128,7 @@ export const mundoArmar = {
     "mundo.armar.cerrar": "Cerrar la ficha",
     "mundo.armar.como": "Cómo funciona",
     "mundo.armar.quedaPuesta": "Ya no se puede sacar: el evento se empezó a publicar con la fuente puesta.",
-    "mundo.armar.ejemplo": "Vienen {vienen}: paga ${paga}, vuelven ${vuelven}.",
+    "mundo.armar.ejemplo": "Vienen {vienen}: paga {paga}, vuelven {vuelven}.",
     "mundo.armar.dePrueba": "De prueba",
 
     // La brújula, que siempre dice qué conviene
@@ -309,7 +309,7 @@ export const mundoArmar = {
     "mundo.armar.cerrar": "Close this card",
     "mundo.armar.como": "How it works",
     "mundo.armar.quedaPuesta": "It can't be taken off any more: the event started publishing with the fountain in place.",
-    "mundo.armar.ejemplo": "{vienen} come: it pays ${paga}, ${vuelven} go back.",
+    "mundo.armar.ejemplo": "{vienen} come: it pays {paga}, {vuelven} go back.",
     "mundo.armar.dePrueba": "Test money",
 
     "mundo.armar.sumar": "You could add",

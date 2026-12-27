@@ -16,7 +16,7 @@ const { newEventInput, proposePlan } = await import("../src/world/plan.ts");
 const { TEMPLATE_WORLDS } = await import("../src/world/templates.ts");
 const { newIslandHref, signInHref, templateIn } = await import("../src/components/world/build/address.ts");
 const { citiesFor, zoneOf } = await import("../src/components/world/build/cities.ts");
-const { formatDollars, helpersNeeded, sponsorForecast } = await import("../src/components/world/build/estimates.ts");
+const { helpersNeeded, sponsorForecast } = await import("../src/components/world/build/estimates.ts");
 const { attendeeName, passLines } = await import("../src/components/world/build/pass.ts");
 const { CAPACITY_RANGE, CAPACITY_STOPS, inLanguage, nearestStop, nextSuggestion, openBuild, reduceBuild, stepped } = await import("../src/components/world/build/state.ts");
 const { problemOf, quotaText } = await import("../src/components/world/build/saving.ts");
@@ -256,7 +256,6 @@ test("el ejemplo del auspicio suma: lo que paga y lo que vuelve es lo que se pus
     assert.ok(come < capacity && returns > 0);
     assert.equal(Math.round((pays + returns) * 100), Math.round(capacity * plan.options.fountain.perPerson * 100));
   }
-  assert.deepEqual([formatDollars("es", 80), formatDollars("es", 0.5), formatDollars("en", 0.5)], ["80", "0,50", "0.50"]);
 });
 
 test("el día y la hora se leen igual en cualquier navegador, sin correrse", () => {

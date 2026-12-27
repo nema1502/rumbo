@@ -136,9 +136,9 @@ async function readBallotNow(ballot: Ballot): Promise<BallotOnChain> {
   return readBallot(ballot.contractId);
 }
 
-function voteFrom(ballot: Ballot, chain: BallotOnChain): WorldVote {
-  if (ballot.status !== "closed" && !chain.closed) {
-    return { status: "open", voted: Math.floor(chain.votes / VOTES_STEP) * VOTES_STEP, results: null };
+function voteFrom({ id, question, options, status }: Ballot, chain: BallotOnChain): WorldVote {
+  if (status !== "closed" && !chain.closed) {
+    return { id, question, status: "open", voted: Math.floor(chain.votes / VOTES_STEP) * VOTES_STEP, results: null };
   }
-  return { status: "closed", voted: chain.votes, results: ballot.options.map((label, i) => ({ label, votes: chain.tally[i] ?? 0 })) };
+  return { id, question, status: "closed", voted: chain.votes, results: options.map((label, i) => ({ label, votes: chain.tally[i] ?? 0 })) };
 }

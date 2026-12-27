@@ -1,200 +1,281 @@
-/* La isla a pantalla entera el día del evento (LiveIsland.tsx), en vivo y en "El día otra vez". Tapa la cabecera y el pie de
-   la app. Las medidas crecen con el ancho: lo mismo se lee en un celular que desde el fondo de la sala, en una pared de 1920.
-   Los colores siguen la hora del evento (data-light, en globals.css). Prefijo live-. */
+/* La isla a pantalla entera el día del evento (LiveIsland.tsx): el mundo de borde a borde, un número enorme arriba a la
+   izquierda y lo demás en las esquinas. Todo crece con el ancho: lo mismo se lee en un celular que desde el fondo de la sala, en
+   una pared de 1920. Los colores van con la luz del mundo (data-light, en globals.css). Prefijo live-. */
 
 .live {
-  --live-edge: clamp(10px, 1.6vw, 32px);
-  position: fixed; inset: 0; z-index: 100; overflow: hidden auto;
-  background: var(--papel); color: var(--tinta);
-  font-size: clamp(0.92rem, 1.08vw, 1.4rem); line-height: 1.35;
+  --edge: clamp(14px, 1.9vw, 42px);
+  --number: clamp(6rem, 14vw, 20rem);
+  --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+  position: fixed; inset: 0; z-index: 100; overflow: hidden; background: var(--papel); color: var(--tinta);
+  font-size: clamp(1rem, 1.12vw, 1.6rem); line-height: 1.3;
 }
 .live :focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
+/* Quedan tapados: sin esto, con el teclado se llegaba a enlaces que nadie ve. */
+body:has(.live) > :is(.cabecera, .pie) { display: none; }
 
-/* Tres columnas sobre la isla: lo que pasó, el hueco donde se la ve, y la plata y los votos. Abajo, los botones. */
-.live-stage {
-  position: relative; min-height: 100%; padding: var(--live-edge); gap: calc(var(--live-edge) * 0.7) var(--live-edge);
-  display: grid; grid-template: minmax(0, 1fr) auto / minmax(17em, 21vw) minmax(0, 1fr) minmax(17em, 20vw);
-  pointer-events: none;
-}
-.live-world { position: absolute; inset: 0; isolation: isolate; pointer-events: auto; }
+.live-stage { position: relative; height: 100%; }
+.live-world { position: absolute; inset: 0; isolation: isolate; }
 /* Hasta medir el hueco no se sabe dónde va: aparece ya en su lugar. */
 .live-world:not([data-framed]) { visibility: hidden; }
-.live-side { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: calc(var(--live-edge) * 0.7); min-width: 0; }
-/* La esquina de arriba queda libre: ahí flamea la bandera del evento. */
-.live-side ~ .live-side { justify-content: flex-end; }
-.live-middle { display: flex; flex-direction: column; min-width: 0; }
-.live-middle:has(+ .live-controls) { grid-column: 2 / -1; }
-/* El aro de la isla pasa un poco por debajo de los paneles: así se la ve más grande. */
-.live-hole { flex: 1; min-height: 12rem; margin: calc(var(--live-edge) * -0.6) -4vw 0; }
-.live-controls { position: relative; grid-column: 1 / -1; }
+/* Donde se encuadra la isla. El aro pasa por abajo de los paneles: así se la ve más grande. */
+.live-hole { position: absolute; inset: 1vh 14vw 5vh 21vw; pointer-events: none; }
+.live-card, .live-dock, .live-player { background: var(--tarjeta); box-shadow: 0 0 0 1px var(--linea), var(--sombra); }
 
-.live-card { pointer-events: auto; padding: 1em 1.35em; border-radius: 26px; background: var(--tarjeta); box-shadow: var(--sombra); }
-.live-card h2 { font-size: 1.3em; }
-.live-card ul, .live-card ol { list-style: none; margin: 0; padding: 0; }
-.live-card svg { flex: none; width: 1.35em; height: 1.35em; color: var(--acento-texto); }
-.live-note { color: var(--apagado); font-size: 0.86em; }
+/* ---------- El número ---------- */
 
-/* Quiénes entraron: lo que se lee desde la última fila */
-.live-entered h1 { display: flex; align-items: center; gap: 0.45em; font-size: 1.45em; }
-.live-entered h1 svg { width: 1.25em; height: 1.25em; color: var(--tinta); }
-.live-entered h1 span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.live-total { margin-top: 0.7em; font-size: 1.12em; font-weight: 600; }
+/* Va directo sobre el cielo, sin caja: lo que lo hace legible es una bruma del color del aire. */
+.live-main { position: absolute; z-index: 1; left: var(--edge); top: var(--edge); max-width: 36vw; pointer-events: none; }
+.live-main::before {
+  content: ""; position: absolute; z-index: -1; inset: -45% -18% -26% -45%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--papel) 82%, transparent) 35%, transparent);
+}
+.live-main h1 { display: flex; align-items: center; gap: 0.45em; font-size: 1.6em; line-height: 1.1; }
+.live-main h1 svg { flex: none; width: 1.3em; height: 1.3em; }
+.live-main h1 span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.live-total { margin-top: 0.7em; }
 .live-total strong {
-  display: block; font: 800 clamp(4.4rem, 8.2vw, 11rem)/0.84 var(--display); letter-spacing: -0.045em; font-variant-numeric: tabular-nums;
+  display: block; margin-left: -0.05em; font: 800 var(--number)/0.76 var(--display); letter-spacing: -0.055em; font-variant-numeric: tabular-nums;
   transform-origin: 20% 100%;
 }
-.live-total span { display: block; margin-top: 0.75em; }
-.live-total small { font-size: 1em; font-weight: 500; color: var(--apagado); }
-.live-now { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.8em; margin-top: 0.8em; padding-top: 0.8em; border-top: 1px dashed var(--linea); }
-.live-now b { font: 700 1.45em/1 var(--display); color: var(--acento-texto); font-variant-numeric: tabular-nums; }
-.live-chip { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.3em 0.85em; border-radius: 999px; font-weight: 700; font-size: 0.9em; line-height: 1.2; }
-.live-chip svg { width: 1.1em; height: 1.1em; color: inherit; }
-.live-chip i { width: 0.6em; height: 0.6em; border-radius: 50%; background: currentColor; }
-.live-chip[data-tone="live"] { background: var(--verde-suave); color: var(--verde-chip); }
-.live-chip[data-tone="alert"] { background: var(--alerta-suave); color: var(--alerta); }
-.live-chip[data-tone="day"] { background: var(--acento-suave); color: var(--acento-chip); }
-.live-chip[data-tone="over"] { background: var(--linea); color: var(--tinta-2); }
-
-/* Lo que se entregó */
-.live-handed { padding-block: 0.45em; }
-.live-handed li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.7em; padding: 0.5em 0; border-top: 1px dashed var(--linea); font-weight: 500; }
-.live-handed li:first-child { border-top: 0; }
-.live-handed li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.live-handed b, .live-vote li b { font: 800 1.4em/1 var(--display); font-variant-numeric: tabular-nums; }
-.live-handed .live-note { padding-bottom: 0.5em; }
-
-/* El auspicio */
-.live-bar { display: block; height: 0.75em; margin: 0.8em 0 0.7em; border-radius: 999px; background: var(--linea); overflow: hidden; }
-.live-bar i { display: block; height: 100%; border-radius: 999px; background: var(--amarillo); box-shadow: inset 0 0 0 2px var(--amarillo-barra); transition: width 0.6s var(--suave); }
-.live-sponsor dl { display: flex; justify-content: space-between; gap: 0.6em; margin: 0; }
-.live-sponsor dt { font-weight: 500; font-size: 0.95em; color: var(--tinta-2); }
-.live-sponsor dd { margin: 0; font: 800 1.55em/1.1 var(--display); font-variant-numeric: tabular-nums; }
-.live-paid dd { color: var(--acento-texto); }
-.live-counted { margin-top: 0.8em; color: var(--tinta-2); font-size: 0.95em; }
-.live-sponsor .live-note { margin-top: 0.7em; padding-top: 0.7em; border-top: 1px dashed var(--linea); }
-
-/* La votación */
-.live-votes { margin-top: 0.35em; font: 800 1.45em/1.2 var(--display); }
-.live-vote .live-note { margin-top: 0.5em; }
-.live-vote ol { display: grid; gap: 0.65em; margin-top: 0.8em; }
-.live-vote li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 0.7em; font-weight: 500; }
-.live-vote li > span:first-child { overflow-wrap: anywhere; }
-.live-vote li .live-bar { grid-column: 1 / -1; height: 0.45em; margin: 0.3em 0 0; }
-.live-vote li .live-bar i { background: var(--control); box-shadow: none; }
-.live-vote [data-winning] { font-weight: 700; }
-.live-vote [data-winning] .live-bar i { background: var(--amarillo); box-shadow: inset 0 0 0 1px var(--amarillo-barra); }
-
-/* La cinta: lo último que pasó */
-.live-tape { position: relative; min-height: 2.6em; text-align: center; font: 700 clamp(1.05rem, 1.55vw, 2.1rem)/1.25 var(--display); text-wrap: balance; }
-.live-tape span { display: inline-block; max-width: 30em; padding: 0.5em 1.15em; border-radius: 1.7em; background: var(--tarjeta); box-shadow: var(--sombra); }
-.live-tape[data-coin] span::before {
-  content: ""; display: inline-block; width: 0.62em; height: 0.62em; margin-right: 0.5em; border-radius: 50%;
-  background: var(--amarillo); box-shadow: inset 0 0 0 2px var(--amarillo-barra);
+.live-total span { display: block; margin-top: 0.5em; font: 800 2.1em/1 var(--display); letter-spacing: -0.02em; }
+.live-total small { color: var(--tinta-2); font-size: 0.72em; font-weight: 600; }
+.live-now { display: flex; align-items: center; gap: 0.8em; margin-top: 1.1em; }
+.live-now b { font: 700 1.6em/1 var(--display); font-variant-numeric: tabular-nums; }
+.live-chip {
+  display: inline-flex; align-items: center; gap: 0.5em; padding: 0.35em 0.9em; border-radius: 999px; background: var(--verde-suave);
+  color: var(--verde-chip); font-weight: 700; font-size: 0.95em; line-height: 1.2;
 }
+.live-chip i { width: 0.6em; height: 0.6em; border-radius: 50%; background: currentColor; }
+
+/* ---------- Las esquinas ---------- */
+
+.live-side, .live-corner { position: absolute; z-index: 1; bottom: var(--edge); display: grid; gap: 0.8em; transition: opacity 0.5s, transform 0.5s var(--suave); }
+.live-side { right: var(--edge); width: clamp(17em, 21vw, 24em); }
+.live-corner { left: var(--edge); justify-items: start; }
+.live-card { position: relative; padding: 1em 1.25em 1.1em; border-radius: 1.7em; }
+.live-card h2 { font-size: 1.35em; line-height: 1.12; }
+.live-card :is(ul, ol) { margin: 0; padding: 0; list-style: none; }
+/* En la pared las fichas están siempre abiertas. */
+.live-fold { display: none; }
+
+.live-handed { min-width: 13em; }
+.live-handed li { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; font-weight: 600; }
+.live-handed b { font: 800 1.35em/1.2 var(--display); font-variant-numeric: tabular-nums; }
+
+.live-sponsor h2 { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; }
+.live-sponsor em {
+  padding: 0.25em 0.75em; border-radius: 999px; background: var(--amarillo-suave); color: var(--tinta); font: 700 0.6em/1.2 var(--texto);
+  letter-spacing: 0;
+}
+.live-bar { display: block; height: 0.95em; margin: 0.8em 0 0.7em; border-radius: 999px; background: var(--linea); overflow: hidden; }
+.live-bar i {
+  display: block; height: 100%; border-radius: 999px; background: var(--amarillo); box-shadow: inset 0 0 0 2px var(--amarillo-barra);
+  transition: width 0.6s var(--suave);
+}
+.live-sponsor dl { display: flex; justify-content: space-between; gap: 0.6em; margin: 0; }
+.live-sponsor dt { color: var(--tinta-2); font-weight: 600; }
+.live-sponsor dd { margin: 0; font: 800 1.6em/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.live-paid dd { color: var(--acento-texto); }
+
+.live-votes { margin-top: 0.2em; font-weight: 650; }
+.live-votes strong { font: 800 3.4em/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.live-how { display: flex; align-items: center; gap: 0.5em; margin-top: 0.6em; color: var(--tinta-2); font-weight: 650; }
+.live-how svg { flex: none; width: 1.6em; height: 1.6em; color: var(--acento-texto); }
+.live-vote:has(.live-result) .live-unfolded { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
+.live-result { min-width: 0; }
+.live-result h2 { color: var(--tinta-2); font: 700 1em/1.2 var(--texto); letter-spacing: 0; }
+.live-result p { margin-top: 0.15em; font: 800 1.9em/1.02 var(--display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+
+/* Un código para el celular, siempre sobre blanco */
+.live-qr {
+  flex: none; display: grid; justify-items: center; gap: 0.35em; padding: 0.55em 0.55em 0.65em; border-radius: 1.4em; background: var(--fondo-qr);
+  color: var(--sobre-color); box-shadow: var(--sombra); font-weight: 700; line-height: 1.1; text-align: center; text-decoration: none;
+}
+.live-qr svg { width: clamp(96px, 9.4vw, 210px); height: auto; aspect-ratio: 1; fill: currentColor; }
+.live-vote .live-qr { padding: 0.4em; border-radius: 1em; font-size: 0.85em; box-shadow: none; }
+.live-vote .live-qr svg { width: 6.6em; }
+
+/* ---------- Abajo: la cinta y los botones ---------- */
+
+.live-foot {
+  position: absolute; z-index: 3; inset: auto var(--edge) var(--edge); display: grid; justify-items: center; gap: 0.9em; pointer-events: none;
+}
+.live-controls { pointer-events: auto; }
+.live-tape { text-align: center; font: 800 clamp(1.25rem, 2.2vw, 3.2rem)/1.2 var(--display); letter-spacing: -0.015em; }
+.live-tape span {
+  display: inline-block; padding: 0.42em 1em 0.46em; border-radius: 1.6em; background: var(--tinta); color: var(--papel); box-shadow: var(--sombra);
+}
+.live-tape[data-money] span::before {
+  content: "$"; display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-right: 0.4em; border-radius: 50%;
+  background: var(--amarillo); color: var(--sobre-color); font-size: 0.8em; line-height: 1; vertical-align: 0.02em;
+}
+
+.live-dock { display: flex; gap: 4px; padding: 6px; border-radius: 999px; }
+.live-dock :is(a, button), .live-play, .live-leave {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 48px; height: 48px; padding: 0; border: 0;
+  border-radius: 999px; background: none; color: var(--tinta-2); font: 700 1rem/1 var(--texto); text-decoration: none; cursor: pointer;
+}
+.live-dock svg, .live-play svg, .live-leave svg { flex: none; width: 23px; height: 23px; }
+.live-dock [data-main], .live-play { background: var(--acento); color: var(--sobre-color); }
+.live-dock [data-main] { padding: 0 22px 0 17px; }
+.live-dock [data-only="phone"] { display: none; }
+
+/* La línea del día: cada momento, con su nombre abajo de donde pasó */
+.live[data-kind="day"] { --foot: 100px; }
+.live[data-kind="day"] :is(.live-side, .live-corner) { bottom: calc(var(--edge) * 1.5 + var(--foot)); }
+.live[data-kind="day"] .live-hole { bottom: calc(var(--edge) + var(--foot) - 4vh); }
+.live[data-kind="day"] .live-controls { width: 100%; }
+.live-player { display: flex; align-items: center; gap: 14px; height: var(--foot); padding: 0 16px; border-radius: 36px; }
+.live-play { flex: none; width: 66px; height: 66px; }
+.live-play svg { width: 30px; height: 30px; }
+.live-track { position: relative; flex: 1; height: 12px; margin: 0 34px 26px; border-radius: 999px; background: var(--linea); }
+.live-track > i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--acento); }
+/* La perilla sale media de cada lado: así su centro cae justo donde termina lo recorrido. */
+.live-track input { position: absolute; inset: -16px -13px; width: calc(100% + 26px); height: 44px; margin: 0; background: none; appearance: none; cursor: pointer; }
+.live-track input::-webkit-slider-thumb { width: 26px; height: 26px; border: 6px solid var(--acento); border-radius: 50%; background: var(--tarjeta); appearance: none; }
+.live-track input::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; border: 6px solid var(--acento); border-radius: 50%; background: var(--tarjeta); }
+.live-track input:focus-visible { outline-offset: -8px; border-radius: 999px; }
+.live-track ul { margin: 0; padding: 0; list-style: none; }
+.live-track li { position: absolute; top: 0; translate: -50% 0; }
+.live-track li::before { content: ""; position: absolute; left: 50%; top: 2px; width: 8px; height: 8px; translate: -50% 0; border-radius: 50%; background: var(--control); pointer-events: none; }
+.live-track li[data-past]::before { background: var(--sobre-color); }
+.live-track li button {
+  display: grid; place-items: center; min-width: 30px; height: 36px; margin-top: 20px; padding: 0 4px; border: 0; border-radius: 12px; background: none;
+  color: var(--tinta-2); font: 650 max(0.95rem, 0.9em)/1 var(--texto); white-space: nowrap; cursor: pointer;
+}
+.live-track li svg { width: 22px; height: 22px; }
+.live-track [aria-current] { color: var(--acento-texto); font-weight: 800; }
+
+/* ---------- Los momentos ---------- */
+
+/* La cámara se acercó a algo, o hay quien ganó: queda el número. */
+.live[data-cinema] :is(.live-side, .live-corner) { opacity: 0; transform: translateY(24px); pointer-events: none; }
+.live-winner {
+  position: absolute; inset: 0; z-index: 2; display: grid; place-items: end center; padding-bottom: 8vh; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 40%, transparent 26%, var(--proyector-velo) 78%);
+}
+.live-winner p { color: var(--camara-mira); font: 800 clamp(1.6rem, 3.4vw, 5rem)/1 var(--display); text-align: center; }
+.live-winner strong { display: block; color: var(--amarillo); font-size: clamp(8rem, 21vw, 30rem); line-height: 0.8; }
+.live:has(.live-winner) .world-signs { opacity: 0; }
+
+/* Cómo terminó: el número crece y abajo va lo que pasó */
+.live[data-over] { --number: clamp(7rem, 19vw, 27rem); }
+.live[data-over] .live-hole { inset: 2vh 1vw 9vh 37vw; }
+.live-ending { max-width: 44vw; }
+.live-ending ul { display: grid; justify-items: start; gap: 0.75em; margin: 1.7em 0 0; padding: 0; list-style: none; }
+.live-ending li { display: flex; align-items: center; gap: 0.6em; font-size: 1.4em; font-weight: 600; line-height: 1.15; }
+.live-ending li svg { flex: none; width: 1.9em; height: 1.9em; padding: 0.36em; border-radius: 50%; background: var(--amarillo); color: var(--sobre-color); }
+.live-ending li b { font: 800 1.35em/1.05 var(--display); letter-spacing: -0.02em; }
+
+/* Lo que ya dice la foto no se repite en la isla, y de lo demás alcanza con el dibujo y su número. */
+.live[data-over] .world-signs :is([data-place="fountain"], [data-place="raffle"]) { visibility: hidden; }
+.live[data-over] .world-sign-name, .live .world-signs [data-place="fountain"] .world-sign-name { display: none; }
 
 /* Sin señal: la isla queda quieta detrás de un velo, y se dice de cuándo es lo que se ve. */
 .live[data-still] .live-world::after { content: ""; position: absolute; inset: 0; z-index: 2; background: color-mix(in srgb, var(--papel) 62%, transparent); }
 .live[data-still] .world * { animation-play-state: paused; }
-.live-notice { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: var(--live-edge); pointer-events: none; }
-.live-notice p { max-width: 24em; padding: 0.7em 1.2em; border-radius: 26px; background: var(--tarjeta); box-shadow: var(--sombra); text-align: center; text-wrap: balance; font: 700 clamp(1.2rem, 2.2vw, 2.6rem)/1.25 var(--display); pointer-events: auto; }
-.live-notice small { display: block; margin-top: 0.35em; font: 500 0.62em/1.3 var(--texto); color: var(--apagado); }
-
-/* Los botones: en la pared se esconden cuando nadie mueve el ratón */
-.live-dock { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: fit-content; max-width: 100%; margin-inline: auto; padding: 6px; border-radius: 30px; background: var(--tarjeta); box-shadow: var(--sombra); pointer-events: auto; }
-.live-dock :is(a, button), .live-play, .live-leave, .live-moments button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
-  background: none; color: var(--tinta-2); font: 600 max(0.92rem, 0.9em)/1.15 var(--texto); text-decoration: none; cursor: pointer;
+.live-notice { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: var(--edge); pointer-events: none; }
+.live-notice p {
+  padding: 0.7em 1.3em; border-radius: 1em; background: var(--tarjeta); box-shadow: var(--sombra); text-align: center;
+  font: 800 clamp(1.4rem, 2.8vw, 3.4rem)/1.2 var(--display); text-wrap: balance; pointer-events: auto;
 }
-.live-dock :is(a, button):hover, .live-leave:hover, .live-moments button:hover { background: var(--acento-suave); color: var(--acento-chip); }
-.live-dock svg, .live-play svg, .live-leave svg { flex: none; width: 20px; height: 20px; }
-.live-dock [data-main], .live-play { background: var(--acento-suave); color: var(--acento-chip); }
+.live-notice small { display: block; margin-top: 0.3em; color: var(--tinta-2); font: 500 0.6em/1.3 var(--texto); }
+.live-toast {
+  position: fixed; z-index: 120; top: 18px; left: 50%; translate: -50% 0; padding: 12px 22px; border-radius: 999px; background: var(--tinta);
+  color: var(--papel); font-weight: 600; box-shadow: var(--sombra);
+}
 
-/* La línea del día */
-.live-player { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 20px; padding: 10px 14px; border-radius: 30px; background: var(--tarjeta); box-shadow: var(--sombra); pointer-events: auto; }
-.live-play { min-width: 9.5em; }
-.live-track { position: relative; height: 8px; margin: 14px 11px 8px; border-radius: 999px; background: var(--linea); }
-.live-track i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--acento); }
-.live-track b { position: absolute; top: -3px; width: 4px; height: 14px; margin-left: -2px; border-radius: 4px; background: var(--control); }
-/* La perilla sale media de cada lado: así su centro cae justo donde termina lo recorrido. */
-.live-track input { position: absolute; inset: -18px -11px; width: calc(100% + 22px); height: 44px; margin: 0; appearance: none; background: none; cursor: pointer; }
-.live-track input::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border: 5px solid var(--acento); border-radius: 50%; background: var(--tarjeta); }
-.live-track input::-moz-range-thumb { box-sizing: border-box; width: 22px; height: 22px; border: 5px solid var(--acento); border-radius: 50%; background: var(--tarjeta); }
-.live-track input:focus-visible { outline-offset: -8px; border-radius: 999px; }
-.live-moments { display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; }
-.live-moments button { padding: 0 12px; }
-.live-moments [aria-current] { color: var(--tinta); font-weight: 800; }
-
-.live-toast { position: fixed; z-index: 120; top: 18px; left: 50%; translate: -50% 0; padding: 12px 22px; border-radius: 999px; background: var(--tinta); color: var(--papel); font-weight: 600; box-shadow: var(--sombra); }
-
+/* En la pared los botones se esconden cuando nadie mueve el ratón, y la cinta baja a su lugar. */
 @media (hover: hover) and (min-width: 601px) {
-  .live-dock[data-hidden]:not(:has(:focus-visible)) { opacity: 0; }
+  .live-dock[data-hidden]:not(:has(:focus-visible)) { opacity: 0; transform: translateY(12px); }
+  .live-foot:has(.live-dock[data-hidden]:not(:has(:focus-visible))) .live-tape { transform: translateY(calc(60px + 0.4em)); }
   .live:has(.live-dock[data-hidden]:not(:has(:focus-visible))) { cursor: none; }
 }
-
-/* Un celular acostado: las mismas tres columnas, con lo que se lee de un vistazo */
-@media (max-height: 520px) and (min-width: 601px) {
-  .live { font-size: 0.8rem; }
-  .live-stage { grid-template-columns: 15em minmax(0, 1fr) 15em; }
-  .live-card { padding: 0.6em 1em; border-radius: 18px; }
-  .live-total { display: flex; align-items: center; gap: 0.7em; margin-top: 0.3em; }
-  .live-total strong { font-size: 2.6rem; }
-  .live-total span { margin: 0; line-height: 1.2; }
-  .live-now { margin-top: 0.4em; padding-top: 0.4em; }
-  .live-handed li { padding: 0.25em 0; }
-  .live-sponsor h2 + p, .live-sponsor .live-bar, .live-counted { display: none; }
-  .live-tape { font-size: 0.95rem; }
-  .live-dock :is(a, button) { min-height: 40px; padding: 0 12px; }
+@media (hover: hover) {
+  .live-dock :is(a, button):not([data-main]):hover, .live-leave:hover, .live-track li button:hover { background: var(--acento-suave); color: var(--acento-chip); }
+  .live-dock [data-main]:hover, .live-play:hover { background: var(--acento-hover); }
 }
 
-/* En el celular: una sola columna, la isla en el medio y los botones al alcance del pulgar */
+/* ---------- Donde no hay lugar: las fichas son botones con su número ---------- */
+
+@media (max-width: 600px), (max-width: 860px) and (orientation: portrait), (max-height: 540px) {
+  .live-side { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .live-card { padding: 0; border-radius: 22px; }
+  .live-handed { display: none; }
+  .live-fold {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 0 16px; border: 0; background: none;
+    color: inherit; cursor: pointer;
+  }
+  .live-fold svg { flex: none; width: 24px; height: 24px; color: var(--acento-texto); }
+  .live-fold b { overflow: hidden; font: 800 1.35rem/1.1 var(--display); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+  .live-card:not([data-open]) .live-unfolded { display: none !important; }
+  /* Abierta, tocarla en cualquier lado la cierra. */
+  .live-card[data-open] { flex: 1 0 100%; order: -1; }
+  .live-card[data-open] .live-fold { position: absolute; inset: 0; opacity: 0; }
+  .live-unfolded { padding: 16px 18px 18px; }
+  .live-unfolded .live-qr { position: relative; }
+  .live-corner .live-qr { display: none; }
+  .live-dock [data-only="phone"] { display: inline-flex; }
+}
+/* Un celular acostado */
+@media (max-height: 540px) and (min-width: 601px) {
+  .live { --number: 6.4rem; --edge: 14px; font-size: 0.86rem; }
+  .live-side { width: 17em; }
+  .live[data-kind="day"] { --foot: 78px; }
+  .live-ending ul { gap: 0.3em; margin-top: 0.7em; }
+}
+/* En la mano: el número arriba, la isla en el medio y los botones donde llega el pulgar */
 @media (max-width: 600px), (max-width: 860px) and (orientation: portrait) {
-  .live-stage { display: flex; flex-direction: column; gap: 8px; }
-  .live-side, .live-middle { display: contents; }
-  .live-card { position: relative; padding: 0.7em 1em; border-radius: 20px; }
-  .live-entered { order: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; }
-  .live-hole { order: 2; flex: 1 0 min(46vh, 360px); margin: -14px calc(var(--live-edge) * -1); }
-  .live-tape { order: 3; }
-  .live-handed { order: 4; }
-  .live-vote { order: 5; }
-  .live-sponsor { order: 6; }
-  .live-controls { order: 7; position: sticky; bottom: var(--live-edge); z-index: 3; }
-
-  .live-entered h1 { font-size: 1.12em; }
-  .live-entered h1 span { -webkit-line-clamp: 2; }
-  .live-total { grid-column: 1 / -1; order: 3; display: flex; align-items: center; gap: 12px; margin: 0; font-size: 1.02em; }
-  .live-total strong { font-size: 3.5rem; line-height: 0.95; }
-  .live-total span { margin: 0; }
-  .live-now { margin: 0; padding: 0; border: 0; flex-wrap: nowrap; }
-  /* La línea del día, abajo, ya lo dice. */
-  .live-now [data-tone="day"] { display: none; }
-  .live-now b { font-size: 1.15em; }
-  .live-handed ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr)); gap: 0 18px; }
-  .live-handed li, .live-handed li:first-child { gap: 0.45em; padding: 0.3em 0; border-top: 0; font-size: 0.95em; line-height: 1.15; }
-  .live-handed li span { white-space: normal; }
-  .live-handed b { font-size: 1.2em; }
-  .live-sponsor h2, .live-sponsor h2 + p, .live-sponsor .live-bar, .live-counted { display: none; }
-  .live-sponsor dl > div { display: flex; align-items: baseline; gap: 0.4em; }
-  .live-sponsor dd { font-size: 1.3em; }
-  .live-sponsor .live-note { margin-top: 0.3em; padding: 0; border: 0; font-size: 0.8em; }
-
-  .live-dock { width: 100%; flex-wrap: nowrap; gap: 2px; border-radius: 22px; }
-  .live-dock [data-wide] { display: none; }
-  .live-dock :is(a, button) { flex: 1; min-width: 0; flex-direction: column; gap: 3px; min-height: 54px; padding: 4px 2px; border-radius: 16px; font-size: 0.72rem; text-align: center; }
-  .live-player { gap: 0 6px; padding: 6px 8px; border-radius: 22px; }
-  .live-day { display: contents; }
-  .live-moments { grid-column: 1 / -1; grid-row: 2; }
-  .live-play, .live-leave { width: 44px; min-width: 0; padding: 0; }
-  .live-play span, .live-leave span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .live-moments button { padding: 0 6px; font-size: 0.8rem; }
+  .live { --number: 8.4rem; font-size: 1rem; }
+  .live-stage { display: flex; flex-direction: column; gap: 10px; padding: max(16px, env(safe-area-inset-top)) var(--edge) max(14px, env(safe-area-inset-bottom)); }
+  .live-main, .live-hole, .live-side, .live-corner, .live-foot { position: relative; inset: auto; width: auto; max-width: none; }
+  .live-hole, .live[data-over] .live-hole, .live[data-kind="day"] .live-hole { flex: 1; inset: auto; min-height: 0; margin: -34px calc(var(--edge) * -1) -8px; }
+  .live-corner:not(:has(.live-handed)) { display: none; }
+  .live[data-kind="day"] :is(.live-side, .live-corner) { bottom: auto; }
+  .live-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 0 12px; }
+  .live-main h1 { font-size: 1.2rem; }
+  .live-now { flex-direction: row-reverse; gap: 9px; margin: 0; }
+  .live-now b { font-size: 1.2rem; }
+  .live-chip { padding: 0.3em 0.7em; font-size: 0.85rem; }
+  .live-total { grid-column: 1 / -1; order: 3; display: flex; align-items: flex-end; gap: 12px; margin-top: 16px; }
+  .live-total span { margin: 0; font-size: 1.6rem; line-height: 1.05; }
+  .live-total small { display: block; font-size: 1.1rem; }
+  .live-ending ul { grid-column: 1 / -1; order: 4; gap: 9px; margin-top: 20px; }
+  .live-ending li { font-size: 1.12rem; }
+  .live[data-over] { --number: 9.6rem; }
+  .live-card { flex: 1; }
+  /* La cinta pasa por encima de las fichas y se va: si las empujara, la isla saltaría con cada aviso. */
+  .live-tape { position: absolute; bottom: calc(100% + 10px); left: 0; right: 0; font-size: 1.12rem; }
+  .live-dock { justify-content: center; width: 100%; }
+  .live-dock [data-only="wall"] { display: none; }
+  .live-dock :is(a, button) { min-width: 50px; height: 52px; }
+  .live-dock [data-main] { flex: 1; }
+  .live-controls { width: 100%; }
+  .live[data-kind="day"] { --foot: 90px; }
+  .live-player { gap: 4px; padding: 0 8px; border-radius: 28px; }
+  .live-play { width: 54px; height: 54px; }
+  .live-play svg { width: 26px; height: 26px; }
+  .live-track { margin: 0 18px 26px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .live-total strong { animation: live-beat 0.42s cubic-bezier(0.3, 1.6, 0.5, 1); }
-  .live-tape span { animation: live-rise 0.38s cubic-bezier(0.2, 1.5, 0.4, 1); }
-  .live-chip[data-tone="live"] i { animation: live-pulse 1.6s ease-in-out infinite; }
-  .live-track i { transition: width 0.25s linear; }
-  .live-dock { transition: opacity 0.4s; }
+  .live-total strong, .live-votes strong { animation: live-beat 0.42s var(--spring); }
+  .live-votes strong { display: inline-block; }
+  .live-tape span { animation: live-rise 0.45s var(--spring); }
+  .live-card { animation: live-rise 0.5s var(--spring) backwards; }
+  .live-chip i { animation: live-pulse 1.6s ease-in-out infinite; }
+  .live-track > i { transition: width 0.25s linear; }
+  .live-dock, .live-tape { transition: opacity 0.4s, transform 0.4s; }
+  .live-winner { animation: live-dim 0.6s ease-out; }
+  .live-winner strong { animation: live-land 0.7s 0.2s var(--spring) backwards; }
+  .live-ending .live-total strong { animation: live-land 0.8s var(--spring); transform-origin: 0 100%; }
+  .live-ending li { animation: live-rise 0.55s var(--spring) backwards; }
+  .live-ending li:nth-child(1) { animation-delay: 0.7s; }
+  .live-ending li:nth-child(2) { animation-delay: 1s; }
+  .live-ending li:nth-child(3) { animation-delay: 1.3s; }
 }
 @keyframes live-beat { 30% { transform: scale(1.07, 0.94); } 60% { transform: scale(0.985, 1.04); } }
-@keyframes live-rise { from { transform: translateY(0.5em) scale(0.96); opacity: 0; } }
+@keyframes live-rise { from { opacity: 0; transform: translateY(0.7em) scale(0.94); } }
 @keyframes live-pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
+@keyframes live-dim { from { opacity: 0; } }
+@keyframes live-land { from { opacity: 0; transform: scale(0.35); } }
