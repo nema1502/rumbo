@@ -1,11 +1,14 @@
 // El escáner del voluntario: una página instalable, con cola local, que funciona sin red una vez
 // que se abrió el puesto con conexión. Todo lo que hace está en src/components/escaner.
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { SelectorIdioma } from "@/components/SelectorIdioma.tsx";
 import { Escaner } from "@/components/escaner/Escaner.tsx";
 import { getT } from "@/i18n/server.ts";
 import "./scan.css";
+
+/** El escáner es siempre de noche, y la barra del navegador también (--puerta-noche). */
+export const viewport: Viewport = { themeColor: "#0b1422" };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();

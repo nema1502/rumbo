@@ -106,6 +106,12 @@ test("las pantallas usan colores de la paleta compartida", () => {
   }
 });
 
+test("la noche del escáner llega hasta la barra del navegador y a la pantalla con la que abre si está instalado", () => {
+  const { background_color, theme_color } = JSON.parse(archivo("../public/scan/manifest.webmanifest"));
+  const barra = archivo("../src/app/scan/page.tsx").match(/themeColor: "(#\w+)"/)?.[1];
+  assert.deepEqual([barra, background_color, theme_color], Array(3).fill(dia["puerta-noche"]));
+});
+
 test("la tinta y la punta que van sueltas son las del tema, y la insignia para LinkedIn lleva los colores de la noche", () => {
   assert.deepEqual([INK, CREAM, TIP_COLOR].map((color) => color.toLowerCase()), [dia.tinta, noche.tinta, dia["marca-punta"]]);
   const paleta = archivo("../src/components/evento/InsigniaLinkedIn.tsx").match(/const COLORS = \{(.*)\};/)[1];
