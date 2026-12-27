@@ -9,7 +9,7 @@ const { ACCENTS, cssName, paintFor, shadesOf } = await import("../src/world/flat
 const { VIEW, placeBox, placeOnPaper } = await import("../src/world/flat/view.ts");
 const { ACCENT_IDS, PLACE_IDS, THEME_IDS } = await import("../src/world/types.ts");
 
-// En Windows, git puede dejar el archivo con otro fin de línea.
+// En Windows, Git puede dejar el archivo con otro fin de línea.
 const css = readFileSync(new URL("../src/world/world.css", import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const ALL = PLACE_IDS.filter((id) => id !== "gate");
 
