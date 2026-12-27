@@ -507,22 +507,22 @@ async function grabar(lang) {
     await asiste.tocar(`document.querySelector("#nombre")`, toques);
     await asiste.escribir(nombre, 50);
     await sleep(200);
+    // Una pregunta por pantalla: el nombre, el correo y, si el evento da de comer, qué no come.
+    const seguir = `document.querySelector('button[type="submit"]')`;
+    await asiste.tocar(seguir, toques);
+    if (!(await asiste.waitFor(`document.querySelector("#correo")`, 10_000))) throw new Error("no preguntó el correo");
     await asiste.tocar(`document.querySelector("#correo")`, toques);
     await asiste.escribir(correo, 36);
     await sleep(400);
-    await asiste.tocar(`document.querySelector('button[type="submit"]')`, toques);
+    await asiste.tocar(seguir, toques);
+    await sleep(700);
+    if (await asiste.eval(`Boolean(document.querySelector(".ask-chips"))`)) await asiste.tocar(seguir, toques);
     marca("envio");
-    if (!(await asiste.waitFor(`location.pathname.endsWith("/listo")`, 240_000))) throw new Error("la inscripción no terminó");
+    if (!(await asiste.waitFor(`location.pathname.startsWith("/p/")`, 240_000))) throw new Error("la inscripción no terminó");
     await asiste.waitFor(`document.readyState === "complete"`, 20_000);
     marca("listo");
-    const tituloListo = await asiste.eval(`document.querySelector("h1")?.textContent.trim()`);
-    console.log(`  ${tituloListo} (${Math.round((m.listo - m.envio) / 1000)} s)`);
-    if (tituloListo !== t("evento.listo.tituloGratis")) throw new Error(`la confirmación dice "${tituloListo}"`);
-    await sleep(1900);
-    const verCredencial = `document.querySelector('a[href^="/p/"]')`;
-    await asiste.tocar(verCredencial, toques);
-    marca("tocaVer");
-    const passId = decodeURIComponent((await asiste.eval(`${verCredencial}?.getAttribute("href") ?? ""`)).split("/p/")[1]?.split("?")[0] ?? "");
+    console.log(`  la credencial (${Math.round((m.listo - m.envio) / 1000)} s)`);
+    const passId = decodeURIComponent((await asiste.eval(`location.pathname`)).split("/p/")[1] ?? "");
     await sleep(350);
     marca("s1fin");
 

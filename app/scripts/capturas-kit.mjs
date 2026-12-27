@@ -326,7 +326,7 @@ async function vuelta(lang) {
 
   paso(`La página del evento, la inscripción y el equipo en ${lang}`);
   await cdp.send("Network.clearBrowserCookies");
-  await pantalla("evento-hackaton", `/e/${eventoH.slug}`, lang, ".entrada .boton");
+  await pantalla("evento-hackaton", `/e/${eventoH.slug}`, lang, ".scene-action .boton");
   await pantalla("inscripcion-dieta", `/e/${eventoH.slug}/inscripcion?entrada=${datosLang.ticketGratis.id}`, lang, ACCION);
   await pantalla("equipo", `/e/${eventoH.slug}/equipo`, lang, ACCION);
   // Un error de verdad: sin nombre de equipo.

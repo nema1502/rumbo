@@ -1,0 +1,29 @@
+# Las escenas
+
+Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de borde a borde, con su luz, lo que pasa en el medio y un solo botón donde llega el pulgar. Acá están las piezas que comparten; cada parte de la app arma las suyas (`entry` es la entrada a un evento, `pass` la credencial, y así).
+
+## Las reglas
+
+1. Un gesto por escena, con un botón de una a tres palabras. Lo demás va al deslizar (`SceneMore`) o detrás de un toque.
+2. Hasta veinte palabras a la vista en un celular. Los datos (nombres, fechas, lugares, montos) llevan `data-dato` y no se cuentan.
+3. Lo que se puede mostrar no se explica. Lo que cuesta creer va en un `Why`, cerrado.
+4. Se mueve lo que pasó, y nada más. Los movimientos están en `motion.css`: son seis, y una escena nueva usa esos.
+5. Con movimiento reducido se ve entera y quieta; con teclado y con lector de pantalla se hace lo mismo que con el dedo.
+6. Se mira también en 390 por 664, que es lo que queda en un celular con las barras del navegador puestas, y con un nombre largo. Las palabras y el botón no se tapan, y la isla va en el lugar que queda.
+
+## Las piezas
+
+| Pieza | Qué es |
+|---|---|
+| `Scene` | La pantalla entera: el cielo, la isla al pie y el botón. `tone` es la luz: `night`, `dawn` y `accent` son siempre la misma, y `day` sigue al tema de la página |
+| `SceneBar` | Arriba: la marca, el nombre del evento y el menú (idioma, tema e ingreso). Reemplaza a la cabecera |
+| `SceneMore` | La hoja que asoma al pie cuando hay algo más para mirar |
+| `Dial` | El aro de la brújula. Adentro va el QR, o la aguja que busca. `lights` es el avance: una luz por paso, y con todas el aro se cierra |
+| `Big` | El número gigante. Cuando cambia, ruedan solo las cifras que cambiaron |
+| `BigName` | Un nombre, tan grande como entre. `big-name.ts` calcula el tamaño con lo que mide cada letra |
+| `Person` | Una persona de cuerpo entero. La semilla es su nombre: la misma da siempre la misma persona, en todas las pantallas |
+| `Why` | El "?" redondo, para lo que hay que explicar |
+| `camera.ts` | Pasar de una pantalla a otra: `travel` se acerca o se aleja, `wave` cambia la luz y con `jump`, además, la persona salta a su lugar nuevo |
+| `hour.ts` | Qué luz hay a esta hora en la ciudad del evento |
+
+Lo que decide está separado de lo que dibuja, y se prueba sin navegador en `tests/aura-escenas.test.mjs`.

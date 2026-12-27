@@ -1,0 +1,118 @@
+/* Las escenas (Scene.tsx): el fondo es el mundo del evento, de borde a borde. Sin cabecera, sin tarjetas y con un solo botón. */
+
+/* La cabecera es de las demás pantallas. El pie queda solo donde hay algo más para mirar al deslizar. */
+body:has(.scene) > .cabecera, body:has(.scene):not(:has(.scene-more)) > .pie { display: none; }
+.principal:has(.scene) { width: 100%; padding: 0; }
+
+.scene {
+  /* La isla: cuánto mide y cuánto queda abajo del borde. Y el aire de los costados. */
+  --isle: min(138vw, 1080px);
+  --isle-sunk: 43%;
+  --gap: 20px;
+  position: relative; isolation: isolate; overflow: hidden; overflow: clip;
+  display: flex; flex-direction: column; min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--papel); color: var(--tinta);
+}
+/* Si hay más para mirar, al pie asoma la hoja que sigue: 26 px a la vista, y 34 de esquinas redondas encima de la escena. La
+   escena puede ir adentro de un formulario. Mide lo que se ve con las barras del navegador puestas (svh): si midiera lo de cada
+   momento, al deslizar daría un salto cuando se esconden. */
+.scene:has(+ .scene-more), :has(+ .scene-more) > .scene { min-height: calc(100svh + 8px); padding-bottom: 34px; }
+/* Lo que se abre en la escena va encima de todo, también de esa hoja */
+.scene:has(.pop[open]) { z-index: 2; }
+.scene :is(h1, h2) { letter-spacing: -0.04em; }
+
+/* ---------- La luz ---------- */
+
+.scene > .flat-sky { z-index: -2; }
+/* La isla y el cielo de una escena que no sigue al tema llevan sus colores de noche o de día (world.css). */
+.scene.scene[data-tone="night"] .flat { --w-day: var(--w-nothing,); --w-night: initial; }
+.scene.scene:is([data-tone="dawn"], [data-tone="accent"]) .flat { --w-day: initial; --w-night: var(--w-nothing,); }
+
+/* El cielo en aros, como la espuma alrededor de la isla: la luz sale de ella. De adentro hacia afuera. */
+.scene-rings {
+  position: absolute; inset: 0; z-index: -2;
+  background: radial-gradient(circle at 50% 78%, var(--ring-1) 0 34vmin, var(--ring-2) 34.2vmin 58vmin, var(--ring-3) 58.2vmin 86vmin, var(--ring-4) 86.2vmin 118vmin, var(--ring-5) 118.2vmin);
+}
+[data-tone="dawn"] { --ring-1: #fff4e0; --ring-2: #ffe8cc; --ring-3: #fddfc4; --ring-4: #fdd6b4; --ring-5: #fbc9a6; }
+[data-tone="accent"] {
+  --ring-1: var(--event-near); --ring-2: color-mix(in srgb, var(--event-near) 75%, var(--event-far)); --ring-3: color-mix(in srgb, var(--event-near) 50%, var(--event-far));
+  --ring-4: color-mix(in srgb, var(--event-near) 25%, var(--event-far)); --ring-5: var(--event-far);
+  color: var(--on-event); --tinta: var(--on-event); --tinta-2: var(--on-event); --foco: var(--on-event);
+}
+
+/* ---------- La isla, al pie ---------- */
+
+.scene-isle { position: absolute; z-index: -1; left: 50%; bottom: 0; width: var(--isle); transform: translate(-50%, var(--isle-sunk)); }
+@media (min-width: 900px) { .scene { --isle-sunk: 58%; } }
+
+/* ---------- Arriba: la marca, el evento y el menú ---------- */
+
+.scene-bar {
+  position: absolute; z-index: 5; left: env(safe-area-inset-left); right: env(safe-area-inset-right); top: env(safe-area-inset-top);
+  display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 14px 0 var(--gap, 20px); font: 700 1rem/1.15 var(--texto);
+}
+.scene-bar .marca { flex: none; gap: 8px; font-size: 1.15rem; }
+.scene-bar .marca svg { width: 28px; height: 28px; }
+/* Sobre el naranja, la punta de la marca va clara: si no, desaparece */
+[data-tone="accent"] .scene-bar { --marca-punta: var(--tip-on-event); }
+/* Con el nombre del evento al lado, de la marca queda el dibujo */
+.scene-bar[data-named] .marca { font-size: 0; gap: 0; }
+/* Hasta dos renglones: un nombre largo se parte antes que cortarse */
+.scene-bar-event { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; }
+.scene-bar-aside { margin-left: auto; flex: none; font-weight: 600; color: var(--tinta-2); white-space: nowrap; }
+
+/* ---------- Lo que pasa, y el botón ---------- */
+
+.scene-stage { flex: 1; display: flex; flex-direction: column; width: min(100%, 600px); margin-inline: auto; padding: 64px var(--gap) 0; }
+.scene-action { position: relative; z-index: 2; display: grid; gap: 10px; width: min(100%, 600px); margin-inline: auto; padding: 14px var(--gap) 22px; }
+.scene-action .boton { width: 100%; min-height: 68px; border-radius: 28px; font: 800 1.5rem/1.05 var(--display); letter-spacing: -0.02em; }
+.scene-action .boton-secundario { min-height: 56px; border-width: 2px; font-size: 1.2rem; }
+/* La línea que dice la verdad en corto, debajo del botón */
+.scene-note { text-align: center; font: 600 0.92rem/1.3 var(--texto); color: var(--tinta-2); text-shadow: 0 0 8px var(--papel), 0 0 3px var(--papel); }
+/* Sobre su propio color el botón se da vuelta: si no, no se ve */
+[data-tone="accent"] .boton-primario { background: var(--on-event); color: var(--over-event); }
+[data-tone="accent"] .boton-secundario { background: none; color: var(--on-event); border-color: var(--on-event); }
+
+/* ---------- Lo que se abre: el menú y el porqué (Pop.tsx) ---------- */
+
+.pop > summary {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; list-style: none; cursor: pointer;
+  background: color-mix(in srgb, var(--tinta) 12%, transparent); color: var(--tinta); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.pop > summary::-webkit-details-marker { display: none; }
+.pop > summary:focus-visible { border-radius: 50%; }
+.pop > summary svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+/* Abierto, tocar en cualquier lado lo cierra: el botón mide la pantalla entera. */
+.pop[open] > summary::before { content: ""; position: fixed; inset: 0; z-index: 20; cursor: default; }
+.pop-body { z-index: 21; }
+.pop:not([open]) > .pop-body { display: none; }
+
+.scene-menu { position: relative; flex: none; }
+/* Una escena que siempre tiene la misma luz no cambia con el tema: el botón no va, porque no haría nada */
+.scene:not([data-tone="day"]) .scene-menu .boton-icono:has(.solo-dia) { display: none; }
+.scene-menu .pop-body { position: absolute; right: 0; top: calc(100% + 8px); display: grid; justify-items: end; gap: 8px; }
+.scene-menu .boton-icono { height: 48px; min-width: 48px; border-color: transparent; font-size: 1rem; box-shadow: 0 6px 18px -8px rgba(15, 28, 46, 0.6); }
+
+.why > summary { font: 800 1.25rem/1 var(--display); }
+.why .pop-body {
+  position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); width: min(480px, 100vw - 24px); margin-left: calc(min(480px, 100vw - 24px) / -2);
+  display: grid; gap: 10px; padding: 24px 22px 26px; border-radius: 30px; background: var(--tarjeta); color: var(--tinta); box-shadow: 0 20px 60px -10px rgba(5, 12, 24, 0.6);
+  text-align: left; font: 500 1.05rem/1.45 var(--texto);
+}
+.why-title { font: 800 1.5rem/1.05 var(--display); letter-spacing: -0.03em; }
+.why-text { display: grid; gap: 8px; color: var(--tinta-2); }
+
+/* ---------- Lo que sigue al deslizar ---------- */
+
+.scene-more { position: relative; z-index: 1; margin-top: -34px; padding: 44px 0 48px; border-radius: 34px 34px 0 0; background: var(--papel); }
+.scene-more::before { content: ""; position: absolute; left: 50%; top: 12px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--control); opacity: 0.55; }
+.scene-more-inside { display: grid; gap: 28px; width: min(600px, 100% - 40px); margin-inline: auto; }
+.scene-more + .pie, body:has(.scene-more) > .pie { background: var(--papel); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pop > summary { transition: transform var(--t-suelta) var(--c-asiento); }
+  .pop > summary:active { transform: scale(var(--hunde-chico)); transition-duration: var(--t-toque); }
+  .why[open] > .pop-body { animation: why-llega var(--t-llega) var(--c-asiento) backwards; }
+}
+@keyframes why-llega { from { transform: translateY(110%); } }

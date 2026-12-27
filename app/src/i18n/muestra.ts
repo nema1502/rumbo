@@ -6,17 +6,12 @@ import type { AreaDictionary } from "./types.ts";
 export const muestra = {
   es: {
     // La página del evento
-    "muestra.evento.titulo": "Probalo ahora, en dos minutos",
-    "muestra.evento.texto": "Es un evento de muestra y la plata es de prueba. Vas a hacer los dos lados: llegás, y también atendés la puerta.",
-    "muestra.evento.entras": "Entrás como",
-    "muestra.evento.otro": "Otro nombre",
     "muestra.evento.nombre": "Es un nombre inventado, a propósito: el código de la puerta es público y cualquiera puede ver los nombres.",
-    "muestra.evento.inventado": "Usá un nombre inventado: el código de la puerta es público y cualquiera puede ver los nombres.",
     "muestra.evento.plata": "Los USDC de prueba los ponemos nosotros: no te cuesta nada.",
     "muestra.volverA": "Volver a tu credencial ({nombre})",
     "muestra.probalo": "Probalo en el evento",
     "muestra.evento.codigos": "Los códigos de los puestos",
-    "muestra.evento.codigosTexto": "Son públicos solo en este evento. La guía abre cada puesto sin pedirlos; sirven para leer desde otro celular, en el escáner.",
+    "muestra.evento.codigosTexto": "Son públicos solo en este evento. Sirven para atender un puesto desde otro celular, en el escáner.",
     "muestra.evento.escaner": "Abrir el escáner",
 
     // La guía, en la credencial
@@ -70,17 +65,12 @@ export const muestra = {
     "muestra.escaner.inscribirme": "Inscribirme",
   },
   en: {
-    "muestra.evento.titulo": "Try it now, in two minutes",
-    "muestra.evento.texto": "This is a sample event and the money is test money. You will play both sides: you arrive, and you also run the gate.",
-    "muestra.evento.entras": "You go in as",
-    "muestra.evento.otro": "Another name",
     "muestra.evento.nombre": "It is a made-up name, on purpose: the code of the gate is public and anyone can see the names.",
-    "muestra.evento.inventado": "Use a made-up name: the code of the gate is public and anyone can see the names.",
     "muestra.evento.plata": "We put in the test USDC: it costs you nothing.",
     "muestra.volverA": "Back to your pass ({nombre})",
     "muestra.probalo": "Try it in the event",
     "muestra.evento.codigos": "The codes of the stations",
-    "muestra.evento.codigosTexto": "They are public only in this event. The guide opens each station without asking for them; use them to scan from another phone.",
+    "muestra.evento.codigosTexto": "They are public only in this event. Use them to run a station from another phone, in the scanner.",
     "muestra.evento.escaner": "Open the scanner",
 
     "muestra.guia.titulo": "Play both sides",

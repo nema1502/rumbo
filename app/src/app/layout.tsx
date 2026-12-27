@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import "./globals.css";
 import "@/components/cuenta/cuenta.css";
+import { SceneMenuItems } from "@/components/aura/SceneMenu.tsx";
 import { Marca } from "@/components/Marca.tsx";
 import { BotonCuenta } from "@/components/cuenta/BotonCuenta.tsx";
 import { FueraDelEscaner } from "@/components/escaner/FueraDelEscaner.tsx";
@@ -22,6 +23,8 @@ const papelNoche = "#0b1626";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Las escenas llegan hasta los bordes del celular, y dejan libre lo que tapa la cámara (scene.css).
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: papelDia },
     { media: "(prefers-color-scheme: dark)", color: papelNoche },
@@ -48,6 +51,17 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const lang = await getLang();
   const t = makeT(lang);
   const conSesion = (await cookies()).get(ACCOUNT_COOKIE)?.value === "1";
+  // Lo mismo va en la cabecera y, en las escenas, que no la llevan, en su menú.
+  const acciones = (
+    <>
+      <Suspense fallback={null}>
+        <SelectorIdioma />
+      </Suspense>
+      <BotonTema />
+      {/* Sin Pollar no hay cuenta a la que entrar: el botón no sale (tampoco en Solana). */}
+      {pollarEnabled() && <BotonCuenta conSesion={conSesion} />}
+    </>
+  );
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
@@ -65,18 +79,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <div className="contenedor">
               <Marca etiqueta={t("nav.inicio")} />
               <FueraDelEscaner>
-                <div className="acciones">
-                  <Suspense fallback={null}>
-                    <SelectorIdioma />
-                  </Suspense>
-                  <BotonTema />
-                  {/* Sin Pollar no hay cuenta a la que entrar: el botón no sale (tampoco en Solana). */}
-                  {pollarEnabled() && <BotonCuenta conSesion={conSesion} />}
-                </div>
+                <div className="acciones">{acciones}</div>
               </FueraDelEscaner>
             </div>
           </header>
-          <main className="contenedor principal">{children}</main>
+          <main className="contenedor principal">
+            <SceneMenuItems items={acciones}>{children}</SceneMenuItems>
+          </main>
           {/* En el escáner no va el pie ni lo de la cabecera que saca de la página (FueraDelEscaner.tsx). */}
           <FueraDelEscaner>
             <footer className="pie">

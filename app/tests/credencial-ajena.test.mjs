@@ -347,7 +347,7 @@ test("si alguien se inscribió antes con su correo, la dueña entra y recupera l
   const datos = await eventoDePrueba(repo);
   const email = correo("victoria");
   const { redirige } = await porFormulario(datos, email);
-  assert.match(redirige, /\/listo\?pase=/);
+  assert.match(redirige, /^\/p\/[A-Z2-7]+\?k=/);
   const { existing } = await conCuentaPorFormulario(datos, email, persona({ email }));
   const known = await repo.getPersonByEmail(email);
   const pass = await repo.findPass(datos.event.id, known.id);

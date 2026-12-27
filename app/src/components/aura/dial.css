@@ -1,0 +1,43 @@
+/* El aro (Dial.tsx). Mide lo que diga --dial: si no, el ancho de un celular, para que el QR nunca baje de 254 px. En una pantalla
+   más angosta el aro se sale apenas por los costados, y el QR queda igual de grande. */
+.dial {
+  --dial-ring: #1c3252; --dial-mark: #fbf6ec; --dial-face: #ffffff; --dial-lit: #f5c451;
+  position: relative; flex: none; align-self: center; width: var(--dial, 390px); height: var(--dial, 390px);
+  margin-inline: calc((100% - var(--dial, 390px)) / 2);
+}
+.dial > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
+.dial[data-needle="search"] { --dial-face: #0f1c2e; }
+.dial-ring { fill: var(--dial-ring); }
+.dial-face { fill: var(--dial-face); }
+.dial-ticks { stroke: var(--dial-mark); stroke-width: 1.6; opacity: 0.7; }
+.dial-hours { stroke: var(--dial-mark); stroke-width: 6; stroke-linecap: round; opacity: 0.55; }
+/* 254 de 390: el cuadrado más grande que entra adentro del aro */
+.dial-inside { position: absolute; inset: 17.4%; display: grid; place-items: center; }
+.dial-inside > svg:not(.person), .dial-inside > :only-child > svg { width: 100%; height: 100%; }
+
+/* La punta, siempre naranja (docs/marca.md), y la aguja entera cuando busca */
+.dial-tip, .dial-north { fill: var(--marca-punta); }
+.dial-tip { stroke: #fff; stroke-width: 1.8; stroke-linejoin: round; transform: rotate(35deg); }
+.dial-south { fill: var(--dial-mark); }
+.dial-pin { fill: var(--dial-face); stroke: var(--dial-mark); stroke-width: 6; }
+
+/* Las luces: apagada, la que sigue, y prendida */
+.dial-arc { fill: none; stroke: var(--dial-lit); stroke-width: 5; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.dial-arc[data-on] { stroke-dashoffset: 0; opacity: 1; }
+.dial-bulb { fill: #0b1626; stroke: var(--dial-mark); stroke-width: 2.4; stroke-opacity: 0.6; }
+.dial-halo { fill: var(--dial-lit); opacity: 0; }
+[data-light-is="next"] .dial-bulb { fill: var(--dial-ring); stroke: var(--dial-lit); stroke-opacity: 1; stroke-width: 3.4; }
+[data-light-is="next"] .dial-halo { opacity: 0.35; }
+[data-light-is="on"] .dial-bulb { fill: #fff6dc; stroke: var(--dial-lit); stroke-opacity: 1; stroke-width: 4; }
+[data-light-is="on"] .dial-halo { opacity: 0.4; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dial[data-needle="renew"] .dial-tip { animation: dial-turn 20s linear infinite; animation-delay: var(--dial-start, 0s); }
+  .dial-arc { transition: stroke-dashoffset 700ms var(--c-viaja) 180ms; }
+  /* La que sigue late despacio; la que se prende, salta y se asienta */
+  [data-light-is="next"] .dial-halo { animation: dial-beat 1.7s ease-in-out infinite; }
+  [data-light-is="on"] { animation: dial-lights 620ms var(--c-aguja) backwards; }
+}
+@keyframes dial-turn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes dial-beat { 0%, 100% { transform: scale(0.62); opacity: 0.5; } 60% { transform: scale(1.12); opacity: 0.16; } }
+@keyframes dial-lights { from { transform: scale(0.3); } }
