@@ -36,11 +36,11 @@ const VOTAN = 7;
 const TEXTOS = {
   es: {
     evento: "Hackatón de la comunidad", organiza: "La comunidad", pregunta: "¿Qué proyecto se lleva el premio del público?", opciones: ["Quinua Labs", "Código Selva", "Los Cóndores"],
-    pies: ["La credencial", "Entró, y cuenta", "El almuerzo, una vez", "Lo que paga el auspicio"],
+    pies: ["La credencial", "Entró, y cuenta", "El almuerzo, una vez", `Pagó por ${GENTE.length} personas`],
   },
   en: {
     evento: "Community hackathon", organiza: "The community", pregunta: "Which project wins the audience award?", opciones: ["Quinua Labs", "Jungle Code", "The Condors"],
-    pies: ["The pass", "In, and counted", "Lunch, only once", "What the sponsor pays"],
+    pies: ["The pass", "In, and counted", "Lunch, only once", `It paid for ${GENTE.length} people`],
   },
 };
 
@@ -93,7 +93,7 @@ try {
   say(`la app contesta en ${base}`);
   const { getRepo } = await import("../src/server/repo.ts");
   ({ closeDb: cerrarBase } = await import("../src/server/base/index.ts"));
-  const { createEventFromTemplate, getTemplate, suggestedStart } = await import("../src/server/kit/plantillas.ts");
+  const { createEventFromTemplate, getTemplate } = await import("../src/server/kit/plantillas.ts");
   const { defaultDraft, saveDraft } = await import("../src/server/kit/borrador.ts");
   const { ensureStationCodes, getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
   const { nuevaEntrada } = await import("../src/lib/cola.ts");
@@ -164,22 +164,24 @@ try {
     return c;
   }
   const webp = (d) => Buffer.from(d, "base64");
-  /** La foto para la portada: 390 de ancho por 600 de alto, a dos puntos por píxel y desde `arriba` de lo que se ve. */
-  async function recorte(c, archivo, arriba = 0) {
+  /**
+   * La app en un celular, y de esa pantalla, `proporcion` veces su ancho: de 325, angosto, para que las letras se lean cuando
+   * la foto se achica. Con `desde` (una expresión que da un elemento), la foto arranca `aire` píxeles antes, y la pantalla
+   * es más alta que la foto: así la barra fija de abajo queda afuera en vez de tapar lo que se lee.
+   */
+  async function foto(c, { ancho = 325, proporcion, puntos, desde = null, aire = 76, formato }) {
+    const corte = Math.round(ancho * proporcion);
+    await c.vista(ancho, desde ? 1000 : corte, puntos / ancho);
+    if (desde) await c.eval(`(()=>{const e=${desde};scrollTo({top:scrollY+e.getBoundingClientRect().top-${aire},behavior:"instant"})})()`);
+    await sleep(500);
     await c.send("Page.bringToFront");
-    const { data } = await c.send("Page.captureScreenshot", { format: "webp", quality: 84, clip: { x: 0, y: (await c.eval("scrollY")) + arriba, width: 390, height: 600, scale: 1 } });
-    writeFileSync(join(SITE, archivo), webp(data));
-  }
-  /** La foto para la imagen de los README: un celular de 390 por 693. */
-  async function retrato(c, desde = null) {
-    await c.vista(390, 693, 2.5);
-    if (desde) await c.eval(`(()=>{const e=${desde};scrollTo(0,scrollY+e.getBoundingClientRect().top-80)})()`);
-    await sleep(300);
-    await c.send("Page.bringToFront");
-    const { data } = await c.send("Page.captureScreenshot", { format: "png" });
+    const { data } = await c.send("Page.captureScreenshot", { ...formato, clip: { x: 0, y: await c.eval("scrollY"), width: ancho, height: corte, scale: 1 } });
     await c.vista(390, 844);
     return data;
   }
+  /** La de la portada sale de 780 por 1200; la de la imagen de los README, de 975 de ancho y más alta. */
+  const recorte = async (c, archivo, opciones) => writeFileSync(join(SITE, archivo), webp(await foto(c, { proporcion: 20 / 13, puntos: 780, formato: { format: "webp", quality: 84 }, ...opciones })));
+  const retrato = (c, opciones) => foto(c, { proporcion: 23 / 13, puntos: 975, formato: { format: "png" }, ...opciones });
   const copiarQr = async (c) => {
     await c.send("Page.bringToFront");
     await c.eval(`window.__copiado=null,document.querySelector(".credencial-qr-copiar").click()`);
@@ -194,7 +196,9 @@ try {
     const fotos = [];
 
     // ---------- El evento y su auspicio ----------
-    let event = await createEventFromTemplate(repo, { template: "devfest", lang, name: X.evento, startsAtLocal: suggestedStart(), place: "Santa Cruz de la Sierra", organizerName: X.organiza, organizerAccount: cobra.publicKey(), capacity: 120 });
+    // Empezó hace una hora, en Bolivia: así las horas de los canjes caen adentro del evento
+    const empezo = `${new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 13)}:00`;
+    let event = await createEventFromTemplate(repo, { template: "devfest", lang, name: X.evento, startsAtLocal: empezo, place: "Santa Cruz de la Sierra", organizerName: X.organiza, organizerAccount: cobra.publicKey(), capacity: 120 });
     const plan = defaultDraft(getTemplate("devfest"), lang);
     await saveDraft(repo, event, { ...plan, raffle: false, sponsorPays: true, slots: { attendee: { ...plan.slots.attendee, benefits: ["lunch", "merch"] } } }, lang);
     const panel = `/api/admin/${event.slug}`;
@@ -272,7 +276,7 @@ try {
     await until("el QR que firma su celular", () => copiarQr(cel), (qr) => qr.split(".").length === 6, 90);
     await cel.eval("scrollTo(0,0)");
     await sleep(4000); // que el botón deje de decir que se copió
-    fotos.push(await retrato(cel));
+    fotos.push(await retrato(cel, { ancho: 390 })); // con 325 el nombre del evento queda cortado
 
     /** Lee la credencial de Ana en ese puesto, y tiene que decir eso. */
     const leer = async (c, ...esperado) => {
@@ -292,9 +296,7 @@ try {
     await sleep(2500);
     await leer(esc, "Ana Rojas", E("auspicio.cuenta"));
     fotos.push(await retrato(esc));
-    await esc.vista(390, 600);
     await recorte(esc, `captura-puerta-${lang}.webp`);
-    await esc.vista(390, 844);
     await siguiente(esc);
     const pagado = await until("el pago de las veinticuatro", auspicio, (s) => s.numbers?.people === personas.length && s.numbers.released === personas.length, 300);
     say(`${lang}: se contaron ${pagado.numbers.people} y se pagaron ${pagado.numbers.released} USDC de prueba`);
@@ -313,9 +315,23 @@ try {
     // ---------- La página del auspicio ----------
     await cel.ir(`${abierto.path}?lang=${lang}`);
     await cel.espera("el auspicio", `/${personas.length} (de|of) ${POZO.maxPeople}/.test(document.body.innerText)`);
-    await recorte(cel, `captura-auspicio-${lang}.webp`, 68); // sin la cabecera, así entra lo que vuelve
-    // En la del README, desde el nombre del evento
-    fotos.push(await retrato(cel, `[...document.querySelectorAll("main p,main div")].reverse().find((e)=>e.textContent.includes(${JSON.stringify(X.evento)})&&e.getBoundingClientRect().height<60)`));
+    // Desde el nombre del evento, así entra lo que vuelve. Con menos de 390, en inglés "16 USDC" se parte en dos renglones
+    const desde = `[...document.querySelectorAll("main p,main div")].reverse().find((e)=>e.textContent.includes(${JSON.stringify(X.evento)})&&e.getBoundingClientRect().height<60)`;
+    await recorte(cel, `captura-auspicio-${lang}.webp`, { ancho: 390, desde, aire: 78 });
+    fotos.push(await retrato(cel, { ancho: 390, desde, aire: 86 }));
+
+    // ---------- Las cuatro juntas ----------
+    mkdirSync(DOCS, { recursive: true });
+    const hoja = await celularDeVerdad();
+    await hoja.send("Emulation.setDeviceMetricsOverride", { width: 1000, height: 470, deviceScaleFactor: 2, mobile: false });
+    await hoja.ir("/numeros"); // la tipografía de los títulos sale de la página que ya la carga
+    await hoja.eval(`(()=>{document.body.innerHTML='<div class="h">'+${JSON.stringify(fotos)}.map((d,i)=>'<figure><img src="data:image/png;base64,'+d+'"><figcaption><b>'+(i+1)+'</b> '+${JSON.stringify(X.pies)}[i]+'</figcaption></figure>').join("")+'</div>';
+      const s=document.createElement("style");s.textContent='html,body{margin:0;background:#0f1c2e;overflow:hidden}.h{width:1000px;height:470px;box-sizing:border-box;padding:18px 20px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.h figure{margin:0}.h img{display:block;width:100%;box-sizing:border-box;border:5px solid #24344b;border-radius:24px;background:#24344b}.h figcaption{margin-top:12px;color:#f4efe6;font:700 19px/1.2 "Bricolage Grotesque",sans-serif;text-align:center;letter-spacing:-.01em;white-space:nowrap}.h b{color:#ff7a45}';document.head.append(s)})()`);
+    await sleep(1200);
+    const { data } = await hoja.send("Page.captureScreenshot", { format: "webp", quality: 86 });
+    writeFileSync(join(DOCS, `event-day-${lang}.webp`), webp(data));
+    await hoja.cerrar();
+    say(`${lang}: lista la imagen de los README`);
 
     // ---------- La votación ----------
     const { ok, ballot, error } = await createBallot(repo, event, { question: X.pregunta, options: X.opciones, minEnrolled: 5 });
@@ -339,9 +355,7 @@ try {
     if (await cel.eval(boton(V("ahoraIgual")))) await cel.toca(V("ahoraIgual"));
     await cel.espera("las opciones", `document.querySelectorAll('input[type=radio]').length>=3`);
     // Desde arriba de la tarjeta, sin el botón fijo de la credencial, que queda abajo de la foto
-    await cel.eval(`(()=>{const r=document.querySelector('input[type=radio]');scrollTo({top:scrollY+r.closest(".tarjeta").getBoundingClientRect().top-84,behavior:"instant"})})()`);
-    await sleep(500);
-    await recorte(cel, `captura-votar-${lang}.webp`);
+    await recorte(cel, `captura-votar-${lang}.webp`, { desde: `document.querySelector('input[type=radio]').closest(".tarjeta")` });
     await cel.eval(`document.querySelectorAll('input[type=radio]')[1].click()`);
     await sleep(300);
     await cel.toca(V("votar"));
@@ -359,20 +373,8 @@ try {
     await sleep(1500);
     await recorte(cel, `captura-resultado-${lang}.webp`);
     say(`${lang}: ${(await cel.eval("document.querySelector('main').innerText")).replace(/\s+/g, " ").slice(0, 260)}`);
-
-    // ---------- Las cuatro juntas ----------
-    mkdirSync(DOCS, { recursive: true });
-    const hoja = await celularDeVerdad();
-    await hoja.send("Emulation.setDeviceMetricsOverride", { width: 1000, height: 470, deviceScaleFactor: 2, mobile: false });
-    await hoja.ir("/numeros"); // la tipografía de los títulos sale de la página que ya la carga
-    await hoja.eval(`(()=>{document.body.innerHTML='<div class="h">'+${JSON.stringify(fotos)}.map((d,i)=>'<figure><img src="data:image/png;base64,'+d+'"><figcaption><b>'+(i+1)+'</b> '+${JSON.stringify(X.pies)}[i]+'</figcaption></figure>').join("")+'</div>';
-      const s=document.createElement("style");s.textContent='html,body{margin:0;background:#0f1c2e;overflow:hidden}.h{width:1000px;height:470px;box-sizing:border-box;padding:18px 20px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.h figure{margin:0}.h img{display:block;width:100%;box-sizing:border-box;border:5px solid #24344b;border-radius:24px;background:#24344b}.h figcaption{margin-top:12px;color:#f4efe6;font:700 19px/1.2 "Bricolage Grotesque",sans-serif;text-align:center;letter-spacing:-.01em;white-space:nowrap}.h b{color:#ff7a45}';document.head.append(s)})()`);
-    await sleep(1200);
-    const { data } = await hoja.send("Page.captureScreenshot", { format: "webp", quality: 86 });
-    writeFileSync(join(DOCS, `event-day-${lang}.webp`), webp(data));
-    await hoja.cerrar();
     await cel.cerrar();
-    say(`${lang}: listas las cinco imágenes`);
+    say(`${lang}: listas las cuatro de la portada`);
   }
 } catch (error) {
   mal = error;
