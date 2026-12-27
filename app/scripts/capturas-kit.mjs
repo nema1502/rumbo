@@ -339,8 +339,8 @@ async function vuelta(lang) {
   await enDosTamanos("equipo-error", lang, ACCION);
 
   paso(`La credencial en ${lang}`);
-  await pantalla("credencial-jurado", `/p/${datosLang.jurado.id}?k=${encodeURIComponent(await datosLang.claveDe(datosLang.jurado))}`, lang, ACCION);
-  await pantalla("credencial-participante", `/p/${datosLang.participante.id}?k=${encodeURIComponent(await datosLang.claveDe(datosLang.participante))}`, lang, ACCION);
+  await pantalla("credencial-jurado", `/p/${datosLang.jurado.id}?k=${encodeURIComponent(await datosLang.claveDe(datosLang.jurado))}`, lang, ".credencial-qr");
+  await pantalla("credencial-participante", `/p/${datosLang.participante.id}?k=${encodeURIComponent(await datosLang.claveDe(datosLang.participante))}`, lang, ".credencial-qr");
 
   paso(`El escáner en ${lang}`);
   await tamano(1440, 900);

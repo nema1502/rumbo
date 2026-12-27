@@ -461,6 +461,12 @@ async function grabar(lang) {
     /** El voluntario apunta la cámara a la credencial: la cámara pasa a ver el QR que la credencial muestra ahora. */
     async function apuntar() {
       await asiste.eval(`window.scrollTo(0, 0)`);
+      // Recién leída en la puerta, el QR queda de puente: la persona lo levanta con un toque para mostrarlo en la mesa.
+      await asiste.waitFor(`document.querySelector(".pass")?.dataset.qr === "up" || document.querySelector(".pass-flip:enabled")`, 6000);
+      if (await asiste.eval(`document.querySelector(".pass")?.dataset.qr === "down"`)) {
+        await asiste.tocar(`document.querySelector(".pass-flip")`, toques);
+        await sleep(600);
+      }
       const r = await asiste.rect(`document.querySelector(".credencial-qr")`);
       if (!r) throw new Error("la credencial no muestra el QR");
       const margen = 14;
