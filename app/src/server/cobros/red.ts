@@ -5,26 +5,27 @@
 // stand. Es una transferencia del propio activo, sin contrato nuestro en el medio. La transacción sale por un canal
 // (canales.ts), que paga la comisión: así ocho personas pagan a la vez y nadie necesita XLM.
 //
-//   - Si a la persona no le alcanza (o es su primera compra), la misma transacción le compra USDC de prueba antes de pagar.
-//     Entra todo junto o no entra nada.
+//   - La cuenta de quien compra se abre con su primera compra, y si no le alcanza se le compra USDC de prueba, en la misma
+//     transacción que paga. Entra todo junto o no entra nada.
 //   - La transacción ya firmada se le muestra a `claim` antes de mandarla. Si contesta que no, no sale.
 //   - Cómo terminó un pago se le pregunta siempre a la red, por su hash. Nunca se adivina.
-import { Asset, Horizon, Keypair, NotFoundError, Operation, TransactionBuilder, rpc, xdr, type Transaction } from "@stellar/stellar-sdk";
+import { Horizon, Keypair, NotFoundError, Operation, TransactionBuilder, rpc, xdr, type Transaction } from "@stellar/stellar-sdk";
 import {
   ASSET_DECIMALS,
   NETWORK_PASSPHRASE,
   NEW_ACCOUNT_XLM,
   TX_TIMEOUT_SECONDS,
   UsdcUnavailable,
+  askFriendbot,
   buyUsdc,
   fromStroops,
   getHorizon,
   getRpc,
   getTestAsset,
   initialTestUsdc,
-  quoteUsdc,
   sendAndWait,
   withSource,
+  type UsdcPurchase,
 } from "../stellar.ts";
 import type { SignedPayment } from "./tablas.ts";
 
@@ -32,8 +33,13 @@ import type { SignedPayment } from "./tablas.ts";
 const MAX_FEE = "10000";
 /** Un centavo, en la unidad mínima del activo. */
 export const STROOPS_PER_CENT = 10n ** BigInt(ASSET_DECIMALS - 2);
-/** Lo más que pone el servidor por alguien que no tiene XLM para comprar: así una sola persona no le vacía las cuentas. */
-const MAX_GIFT_USDC = 100;
+/**
+ * Con cuánto XLM nace la cuenta de quien compra: le alcanza para unos 150 dólares de prueba. Lo pone el servidor una sola vez
+ * por credencial. Lo que pase de ahí se lo da friendbot a esa cuenta: así una sola persona no le vacía las suyas al servidor.
+ */
+const PURSE_XLM = 100;
+/** De eso, lo que la red no deja gastar: la reserva de una cuenta que acepta un activo. */
+const PURSE_RESERVE_XLM = 1.5;
 /** Con cuánto margen se da por vencida una transacción: que hayan cerrado un par de ledgers después de su hora. */
 const EXPIRED_MARGIN_S = 10;
 /** Con cuánto margen se confía en que el nodo todavía se acuerda de cuando se armó. */
@@ -79,29 +85,41 @@ export interface PaymentOrder {
   cents: number;
 }
 
-/** Lo que lleva la transacción: aceptar el USDC y comprarlo, si hace falta, y pagar. */
-async function plan({ payer, destination, cents }: PaymentOrder): Promise<{ operations: xdr.Operation[]; signers: Keypair[] }> {
+/** Más XLM para la cuenta de quien ya gastó el suyo. Friendbot contesta un momento antes de que el nodo se entere. */
+async function refill(address: string, before: Holdings): Promise<Holdings> {
+  await askFriendbot(address);
+  for (let i = 0; i < 10; i++) {
+    const [has] = await readHoldings([address]);
+    if (has && has.spendableXlm > before.spendableXlm) return has;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new UsdcUnavailable("network", `El nodo todavía no ve lo que friendbot le dio a ${address}`);
+}
+
+/** Lo que lleva la transacción: abrir la cuenta, aceptar el USDC y comprarlo, si hace falta, y pagar. */
+async function plan(order: PaymentOrder, refilled?: Holdings): Promise<{ operations: xdr.Operation[]; signers: Keypair[] }> {
+  const { payer, destination, cents } = order;
   const { asset } = getTestAsset();
   const source = payer.publicKey();
-  const [has] = await readHoldings([source]);
-  if (!has?.exists) throw new Error(`La cuenta ${source} todavía no existe en la red`);
+  const has = refilled ?? (await readHoldings([source]))[0]!;
   const operations: xdr.Operation[] = [];
   const signers = [payer];
+  if (!has.exists) operations.push(Operation.createAccount({ destination: source, startingBalance: String(PURSE_XLM) }));
   if (has.usdc === null) operations.push(Operation.changeTrust({ asset, source }));
   const missing = BigInt(cents) * STROOPS_PER_CENT - (has.usdc ?? 0n);
   if (missing > 0n) {
     // Hacia arriba, en centavos: una compra de una millonésima no tiene sentido ni sabe escribirse.
     const missingUsdc = Number((missing + STROOPS_PER_CENT - 1n) / STROOPS_PER_CENT) / 100;
+    const available = has.exists ? has.spendableXlm : PURSE_XLM - PURSE_RESERVE_XLM;
+    let purchase: UsdcPurchase;
     try {
-      const purchase = await buyUsdc({ destination: source, amount: Math.max(initialTestUsdc(), missingUsdc), payer, available: has.spendableXlm });
-      operations.push(purchase.operation);
-      if (purchase.signer !== payer) signers.push(purchase.signer);
+      purchase = await buyUsdc({ destination: source, amount: Math.max(initialTestUsdc(), missingUsdc), payer, available });
     } catch (error) {
-      // Una cuenta que nació sin XLM (friendbot no contestó): lo que le falta lo pone quien manda la transacción.
-      if (!(error instanceof UsdcUnavailable) || error.reason !== "no_funds" || missingUsdc > MAX_GIFT_USDC) throw error;
-      const quote = await quoteUsdc(missingUsdc, asset);
-      operations.push(Operation.pathPaymentStrictReceive({ sendAsset: Asset.native(), sendMax: quote.sendMax, destination: source, destAsset: asset, destAmount: missingUsdc.toFixed(2), path: quote.path }));
+      if (refilled || !(error instanceof UsdcUnavailable) || error.reason !== "no_funds") throw error;
+      return plan(order, await refill(source, has));
     }
+    operations.push(purchase.operation);
+    if (purchase.signer !== payer) signers.push(purchase.signer);
   }
   operations.push(Operation.payment({ destination, asset, amount: amountOf(cents), source }));
   return { operations, signers };

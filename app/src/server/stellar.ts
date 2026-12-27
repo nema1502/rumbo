@@ -301,7 +301,7 @@ export async function fundWithFriendbot(publicKey: string): Promise<boolean> {
  * Le pide XLM a friendbot: 10.000 para una cuenta nueva, y otros tantos para una que ya existe y tiene menos que eso.
  * Devuelve false si la cuenta ya tenía lo suyo.
  */
-async function askFriendbot(publicKey: string): Promise<boolean> {
+export async function askFriendbot(publicKey: string): Promise<boolean> {
   let response: Response;
   try {
     response = await fetch(`${friendbotUrl()}?addr=${encodeURIComponent(publicKey)}`, { signal: AbortSignal.timeout(friendbotTimeoutMs()) });

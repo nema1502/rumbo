@@ -4,7 +4,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { beforeEach, test } from "node:test";
-import { Keypair } from "@stellar/stellar-sdk";
 import { MOTOR, capturarConsola, entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
 import { redDeCobros } from "./lib/red-de-cobros.mjs";
 
@@ -15,7 +14,7 @@ const { UsdcUnavailable } = await import("../src/server/stellar.ts");
 const { chargeNetwork } = await import("../src/server/cobros/red.ts");
 const { TillError, cancel, createCharge, dropProduct, saveProduct, tillOf } = await import("../src/server/cobros/caja.ts");
 const { currentCharge, declineCharge, lookAtCharge, payCharge, waitForChange } = await import("../src/server/cobros/pagar.ts");
-const { readyStandAccount } = await import("../src/server/cobros/cuentas.ts");
+const { buyerKey, readyStandAccount } = await import("../src/server/cobros/cuentas.ts");
 const { buildSalesCsv, eventSales, salesTotal } = await import("../src/server/cobros/ventas.ts");
 const { getCharge, getStandAccount, listProducts } = await import("../src/server/cobros/tablas.ts");
 const { proveLook, provePay } = await import("../src/lib/cobros/firma.ts");
@@ -41,13 +40,11 @@ async function feria({ publicado = true } = {}) {
   return { ...datos, event, stand, mesa, sticker: mesa[0], print: mesa[1] };
 }
 
-/** Una persona con su credencial en el celular (la semilla con la que firma) y su cuenta de prueba. */
-async function persona(d, nombre = "Ana Prueba") {
-  const { person, pass } = await paseDePrueba(repo, d, { name: nombre });
-  const cuenta = Keypair.random();
-  await repo.saveDevAccount({ personId: person.id, publicKey: cuenta.publicKey(), secretKey: cuenta.secret(), funded: true });
+/** Una persona con su credencial en el celular (la semilla con la que firma) y la cuenta con la que paga. */
+async function persona(d, nombre = "Ana Prueba", email) {
+  const { person, pass } = await paseDePrueba(repo, d, { name: nombre, email });
   const { seed } = buildLiveGrant(pass.id, await getEventQrKeys(d.event.id));
-  return { person, pass, cuenta, celular: { passId: pass.id, seed } };
+  return { person, pass, cuenta: await buyerKey(pass), celular: { passId: pass.id, seed } };
 }
 
 const cobrar = (d, { lines = [{ id: d.print.id, qty: 1 }], looseCents = 0, cents = 1000, clientId = randomUUID() } = {}) => createCharge(d.stand, d.event, { clientId, lines, looseCents, cents });
@@ -336,6 +333,31 @@ test("sin la firma de una credencial de este evento no se paga nada", async () =
   await getDb().run("UPDATE passes SET revoked_at = ? WHERE id = ?", [new Date().toISOString(), ana.pass.id]);
   assert.deepEqual(await pagar(cobro, ana), { ok: false, error: "no_pass" }, "ni una dada de baja");
   assert.equal(red.armadas, 0);
+});
+
+test("con el correo de otra persona, anotada en otro evento, no se gasta lo que ella tiene en este", async () => {
+  const [d, ajena] = [await feria(), await feria()];
+  const correo = `ana-${randomUUID()}@example.com`;
+  const ana = await persona(d, "Ana", correo);
+  red.saldos.set(ana.cuenta.publicKey(), 200_000_000n);
+  // Quien arma la otra feria la anota con su correo y se queda con esa credencial: es la misma persona para la base.
+  const impostora = await persona(ajena, "Ana", correo);
+  assert.equal(impostora.person.id, ana.person.id);
+  assert.equal((await mirar(await cobrar(ajena), impostora)).balance, 0, "ni ve cuánto tiene");
+  assert.equal((await pagar(await cobrar(ajena), impostora)).ok, true);
+  assert.equal(red.saldos.get(ana.cuenta.publicKey()), 200_000_000n, "lo de Ana sigue entero");
+  assert.notEqual(red.transferencias[0].de, ana.cuenta.publicKey());
+});
+
+test("la cuenta con la que se compra es siempre la misma para esa credencial, y no aparece en ninguna otra parte", async () => {
+  const d = await feria();
+  const ana = await persona(d);
+  assert.equal((await buyerKey(ana.pass)).publicKey(), ana.cuenta.publicKey());
+  assert.notEqual((await persona(d, "Beto")).cuenta.publicKey(), ana.cuenta.publicKey());
+  assert.notEqual(ana.pass.account, ana.cuenta.publicKey(), "no es la que está en el contrato, que quien organiza conoce");
+  await pagar(await cobrar(d), ana);
+  assert.equal(await repo.getDevAccount(ana.person.id), null, "ni es la de su persona");
+  assert.ok(!JSON.stringify(await getDb().all("SELECT * FROM stand_charges")).includes(ana.cuenta.secret()));
 });
 
 test("al leer el QR se elige la credencial de este evento entre las del celular, y el stand se entera", async () => {

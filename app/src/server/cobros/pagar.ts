@@ -123,7 +123,7 @@ export interface Receipt {
 
 async function receiptFor(charge: Charge, pass: Pass): Promise<Receipt | null> {
   if (charge.status !== "paid" || charge.payerPassId !== pass.id || !charge.txHash) return null;
-  const [stand, event, balance] = await Promise.all([getStand(charge.standId), getRepo().getEventById(charge.eventId), buyerBalance(pass.personId).catch(() => null)]);
+  const [stand, event, balance] = await Promise.all([getStand(charge.standId), getRepo().getEventById(charge.eventId), buyerBalance(pass).catch(() => null)]);
   if (!stand || !event) return null;
   return {
     code: charge.code,
@@ -143,7 +143,7 @@ export interface Look {
   passId: string | null;
   /** Esa credencial es la que la está pagando, o la que la pagó. */
   mine: boolean;
-  /** Lo que tiene su cuenta de prueba, en centavos. Null: la red no contestó. */
+  /** Lo que tiene esa credencial para gastar, en centavos. Null: la red no contestó. */
   balance: number | null;
   /** Lo que se le carga con el mismo toque para que le alcance, en centavos. */
   topUp: number;
@@ -168,7 +168,7 @@ export async function lookAtCharge(code: string, proofs: readonly PassProof[]): 
     const receipt = await receiptFor(charge, pass);
     if (receipt) return { ...look, balance: receipt.balance, receipt };
     try {
-      const balance = centsIn((await buyerBalance(pass.personId)) ?? 0n);
+      const balance = centsIn((await buyerBalance(pass)) ?? 0n);
       const missing = charge.cents - balance;
       return { ...look, balance, topUp: missing > 0 ? Math.max(missing, Math.round(initialTestUsdc() * 100)) : 0 };
     } catch {
@@ -201,7 +201,7 @@ const FOLLOW_MS = 75_000;
 
 const no = (error: PayError): PayResult => ({ ok: false, error });
 
-/** Paga la cuenta con la cuenta de prueba de esa persona. Se puede pedir las veces que haga falta: se cobra una sola. */
+/** Paga la cuenta con lo que tiene esa credencial. Se puede pedir las veces que haga falta: se cobra una sola. */
 export async function payCharge(code: string, proof: PassProof): Promise<PayResult> {
   const first = await currentCharge(code);
   if (!first) return no("not_found");
@@ -235,7 +235,7 @@ export async function payCharge(code: string, proof: PassProof): Promise<PayResu
 async function send(charge: Charge, pass: Pass): Promise<PayError | null> {
   let hash: string | null = null;
   try {
-    const [payer, destination] = await Promise.all([buyerKey(pass.personId), readyStandAccount(charge.standId)]);
+    const [payer, destination] = await Promise.all([buyerKey(pass), readyStandAccount(charge.standId)]);
     const entered = await chargeNetwork.pay({ payer, destination, cents: charge.cents }, (tx) => {
       ({ hash } = tx);
       return claimCharge(charge.code, pass.id, tx);

@@ -53,8 +53,16 @@ beforeEach(() => {
       }),
     }),
   };
-  // La cotización de XLM a USDC, la única otra cosa que se pide.
+  // Lo único más que se pide: la cotización de XLM a USDC, y a friendbot cuando a alguien se le acabó.
   globalThis.fetch = async (url) => {
+    const { host, searchParams } = new URL(url);
+    if (host === "friendbot.stellar.org") {
+      const cuenta = nodo.cuentas.get(searchParams.get("addr"));
+      nodo.pasos.push(["friendbot", searchParams.get("addr")]);
+      if (nodo.friendbot === "caído") return new Response("", { status: 503 });
+      cuenta.xlm += 100_000_000_000n;
+      return new Response("{}");
+    }
     assert.match(String(url), /\/paths\/strict-receive\?/);
     const pedido = Number(new URL(url).searchParams.get("destination_amount"));
     return new Response(JSON.stringify({ _embedded: { records: [{ source_asset_type: "native", source_amount: (pedido * 0.6).toFixed(7), path: [] }] } }));
@@ -97,13 +105,15 @@ test("si la cuenta ya la tomó otro pedido, de esa transacción no sale nada", a
   assert.deepEqual(pasos(), ["toma"]);
 });
 
-test("en la primera compra la misma transacción acepta el USDC, lo compra y paga", async () => {
-  nodo.cuentas.set(persona.publicKey(), { xlm: 100_000_000_000n, usdc: null });
+test("en la primera compra la misma transacción abre la cuenta, acepta el USDC, lo compra y paga", async () => {
+  nodo.cuentas.delete(persona.publicKey());
   const { tx } = await pagar(1300);
-  assert.deepEqual(tx.operations.map((op) => op.type), ["changeTrust", "pathPaymentStrictReceive", "payment"]);
-  const [, compra] = tx.operations;
-  assert.deepEqual([compra.source, compra.destination, compra.destAmount], [persona.publicKey(), persona.publicKey(), "20.0000000"], "con su propio XLM y para ella misma");
-  assert.ok(tx.operations[0].line.equals(usdc) && tx.operations.every((op) => op.source === persona.publicKey()));
+  assert.deepEqual(tx.operations.map((op) => op.type), ["createAccount", "changeTrust", "pathPaymentStrictReceive", "payment"]);
+  const [nace, acepta, compra, pago] = tx.operations;
+  assert.deepEqual([nace.source, nace.destination, nace.startingBalance], [undefined, persona.publicKey(), "100.0000000"], "el XLM con el que nace lo pone el servidor");
+  assert.deepEqual([compra.source, compra.destination, compra.destAmount], [persona.publicKey(), persona.publicKey(), "20.0000000"], "y ella compra con eso, para ella misma");
+  assert.ok(acepta.line.equals(usdc) && [acepta, pago].every((op) => op.source === persona.publicKey()));
+  assert.deepEqual(pasos(), ["toma", "manda"], "sin esperar a friendbot");
 });
 
 test("cuando le falta, se carga lo que falte o el saldo de siempre, lo que sea más, y nunca menos que un centavo", async () => {
@@ -119,17 +129,22 @@ test("cuando le falta, se carga lo que falte o el saldo de siempre, lo que sea m
   }
 });
 
-test("una cuenta sin XLM para comprar: lo que le falta lo pone quien manda la transacción", async () => {
-  nodo.cuentas.set(persona.publicKey(), { xlm: 20_000_000n, usdc: null });
+test("quien ya gastó su XLM, o hace una compra grande, le pide más a friendbot: el servidor pone una sola vez", async () => {
+  nodo.cuentas.set(persona.publicKey(), { xlm: 20_000_000n, usdc: 0n });
   const { tx } = await pagar(325);
-  const compra = tx.operations[1];
-  assert.deepEqual([compra.source, compra.destination, compra.destAmount], [undefined, persona.publicKey(), "3.2500000"]);
-});
+  assert.deepEqual(tx.operations.map((op) => [op.type, op.source]), [["pathPaymentStrictReceive", persona.publicKey()], ["payment", persona.publicKey()]]);
+  assert.deepEqual(pasos(), ["friendbot", "toma", "manda"]);
 
-test("una cuenta que no existe no paga nada", async () => {
-  nodo.cuentas.delete(persona.publicKey());
-  await assert.rejects(pagar(100), /todavía no existe/);
-  assert.deepEqual(nodo.pasos, []);
+  nodo.pasos = [];
+  nodo.cuentas.set(persona.publicKey(), { xlm: 1_000_000_000n, usdc: 0n });
+  assert.equal((await pagar(50_000)).tx.operations[0].destAmount, "500.0000000", "la cuenta más grande que se puede hacer");
+  assert.deepEqual(pasos(), ["friendbot", "toma", "manda"]);
+
+  nodo.pasos = [];
+  nodo.friendbot = "caído";
+  nodo.cuentas.set(persona.publicKey(), { xlm: 20_000_000n, usdc: 0n });
+  await assert.rejects(pagar(325), /Friendbot no pudo/);
+  assert.deepEqual(pasos(), ["friendbot"], "sin con qué comprar no se arma nada");
 });
 
 const minuto = 60_000;

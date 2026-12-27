@@ -3,13 +3,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { beforeEach, test } from "node:test";
-import { Keypair } from "@stellar/stellar-sdk";
 import { entornoDePrueba, eventoDePrueba, paseDePrueba, pedido } from "./lib/entorno.mjs";
 import { redDeCobros } from "./lib/red-de-cobros.mjs";
 
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
 const { chargeNetwork } = await import("../src/server/cobros/red.ts");
+const { buyerKey } = await import("../src/server/cobros/cuentas.ts");
 const { viewBill } = await import("../src/server/cobros/vista.ts");
 const { tillTicket } = await import("../src/server/cobros/pedido.ts");
 const { ensureStationCodes, getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
@@ -45,10 +45,8 @@ async function feria() {
 
 async function persona(d, name = "Ana Privada") {
   const { person, pass } = await paseDePrueba(repo, d, { name });
-  const llave = Keypair.random();
-  await repo.saveDevAccount({ personId: person.id, publicKey: llave.publicKey(), secretKey: llave.secret(), funded: true });
   const { seed } = buildLiveGrant(pass.id, await getEventQrKeys(d.event.id));
-  return { person, pass, llave, celular: { passId: pass.id, seed } };
+  return { person, pass, llave: await buyerKey(pass), celular: { passId: pass.id, seed } };
 }
 
 const cobro = (d, extra = {}) => ({ action: "charge", clientId: randomUUID(), lines: [{ id: d.print.id, qty: 1 }], looseCents: 0, cents: 1000, ...extra });
