@@ -1,4 +1,6 @@
-/* Rumbo · pares de color y reglas de uso en docs/marca.md. */
+/* Rumbo: pares de color y reglas de uso en docs/marca.md. */
+@import "../components/aura/motion.css";
+
 /* data-light es para una parte de la página que no sigue el tema: la pantalla en vivo va con la hora del evento. */
 [data-light="day"], :root {
   /* Día. La línea separa superficies; el borde de control identifica acciones. */
@@ -221,7 +223,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: var(--alto-control); padding: 0 22px; border-radius: 999px; text-decoration: none;
   font: 600 1rem var(--texto); border: 1px solid transparent; cursor: pointer; text-align: center; overflow-wrap: anywhere;
-  transition: background 0.15s var(--suave);
 }
 .boton-primario { background: var(--acento); color: var(--sobre-color); }
 .boton-primario:hover { background: var(--acento-hover); }
