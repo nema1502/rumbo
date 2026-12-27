@@ -8,6 +8,8 @@ export class EventFull extends Error {
   }
 }
 
+export class IssueChanged extends Error {}
+
 interface Issue {
   account: string;
   contract: string;
@@ -21,7 +23,7 @@ async function issueLocked(repo: Repo, pass: Pass, issue: Issue): Promise<Pass> 
   const { account, contract, contactConsent, status, send } = issue;
   const reservation = await repo.reserveIssue(pass, contract, account);
   if (reservation === "sold_out") throw new EventFull();
-  if (reservation === "changed") throw new Error("La credencial cambió durante la inscripción. Volvé a intentar.");
+  if (reservation === "changed") throw new IssueChanged("La credencial cambió durante la inscripción. Volvé a intentar.");
   const activate = (chainNumber: number, txHash?: string) => repo.settleIssue(pass.id, reservation.id, { account, contactConsent, txHash, chainNumber });
 
   // Que todavía no figure no descarta un envío en curso. Un reintento sólo consulta:

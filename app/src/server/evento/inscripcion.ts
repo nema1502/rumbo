@@ -37,7 +37,7 @@ import { ensureTicketTypeContract } from "../kit/publicar.ts";
 import { NETWORK_PASSPHRASE, UsdcUnavailable, chargesOtherAsset, getTestAsset, isContractError, prepareChannels, rumboPass, walletChain } from "../stellar.ts";
 import { solanaEnabled } from "../solana/index.ts";
 import { getOrCreateAccessKey } from "./acceso.ts";
-import { EventFull, issuePass } from "./emitir.ts";
+import { EventFull, IssueChanged, issuePass } from "./emitir.ts";
 import { buildPassEmail } from "./correo.ts";
 import { listOnlyEventAt } from "./por-lista.ts";
 
@@ -298,17 +298,29 @@ async function finishRegistration(
 ): Promise<RegistrationResult> {
   const { account, contactConsent } = args;
   let pass: Pass;
+  let concurrent = false;
   try {
     pass = await issuePass(repo, args.pass, {
       account, contract: contractId, contactConsent, send,
       status: () => ownChain().status(contractId, account),
     });
   } catch (error) {
-    return chainFailure(error);
+    if (!(error instanceof IssueChanged) || args.pass.status !== "pending") return chainFailure(error);
+    // Dos pedidos empezaron con el mismo pase pendiente. Si el primero lo activó mientras
+    // el segundo esperaba el turno, comparten el resultado, sin otra emisión ni otro correo.
+    const view = await repo.getPassView(args.pass.id);
+    const current = view?.pass;
+    if (!current || current.status !== "active" || current.revokedAt || current.account !== account ||
+        current.eventId !== args.event.id || current.personId !== args.person.id || current.ticketTypeId !== args.ticketType.id ||
+        current.importRunId !== args.pass.importRunId || view.contractId !== contractId) return chainFailure(error);
+    pass = current;
+    concurrent = true;
   }
-  await repo.grantTicketBenefits(pass.id);
+  if (!concurrent) await repo.grantTicketBenefits(pass.id);
   const accessKey = await getOrCreateAccessKey(pass.id);
-  const url = await sendPassEmail({ event: args.event, person: args.person, pass, ticketType: args.ticketType, lang: args.lang, origin: args.origin });
+  const url = concurrent
+    ? passUrl(pass.id, accessKey, args.lang, args.origin)
+    : await sendPassEmail({ event: args.event, person: args.person, pass, ticketType: args.ticketType, lang: args.lang, origin: args.origin });
   const paid = args.ticketType.priceUsdc > 0;
   return { kind: "created", pass, person: args.person, event: args.event, ticketType: args.ticketType, accessKey, url, paid, txHash: pass.txHash, chainNumber: pass.chainNumber };
 }
