@@ -50,7 +50,7 @@ export function FormularioVotacion({ slug, equipos, onAbierta, onCancelar, onVen
   }
 
   return (
-    <form className="voto-form" onSubmit={(e) => void abrir(e)} noValidate>
+    <form className="voto-form" onSubmit={(e) => void abrir(e)} onChange={() => setError(null)} noValidate>
       <Campo id="voto-pregunta" etiqueta={t("voto.panel.pregunta")} value={pregunta} onChange={(e) => setPregunta(e.target.value)} maxLength={140} placeholder={t("voto.panel.preguntaEjemplo")} autoComplete="off" autoFocus disabled={abriendo} />
       <fieldset disabled={abriendo}>
         <legend>{t("voto.panel.opciones")}</legend>

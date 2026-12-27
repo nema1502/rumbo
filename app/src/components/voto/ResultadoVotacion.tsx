@@ -48,7 +48,7 @@ export function ResultadoVotacion({ id, initial }: { id: string; initial: Ballot
                   {total > 0 && `, ${porcentaje(o.votes)}`}
                 </span>
               </div>
-              <div className="barra" aria-hidden="true">
+              <div className="voto-barra" aria-hidden="true">
                 <span style={{ width: `${total ? (o.votes / total) * 100 : 0}%` }} />
               </div>
             </li>

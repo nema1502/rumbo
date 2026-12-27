@@ -5,7 +5,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Aviso, Boton, BotonEnlace, Chip } from "@/components/ui.tsx";
+import { Aviso, Boton, BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { proveInWorker } from "@/lib/voto/correr-prueba.ts";
 import { castVote, enroll, fetchBallot, isEnrolled, type EnrollResult, type VoteStep } from "@/lib/voto/pedidos.ts";
@@ -200,7 +200,7 @@ export function TarjetaVotacion({ ballotId, question, passId, accessKey, checked
           {avance ? (
             <div className="voto-avance" role="status">
               <strong>{t(`voto.tarjeta.avance.${avance}`)}</strong>
-              <div className="barra" aria-hidden="true">
+              <div className="voto-barra" aria-hidden="true">
                 <span style={{ width: `${((AVANCE.indexOf(avance) + 1) / (AVANCE.length + 1)) * 100}%` }} />
               </div>
               <span className="apagado chico">{t("voto.tarjeta.avanceNota")}</span>
@@ -220,9 +220,9 @@ export function TarjetaVotacion({ ballotId, question, passId, accessKey, checked
 
       {fase === "listo" && (
         <>
-          <Chip estado="listo">
+          <p className="voto-listo">
             <Tilde /> {t("voto.tarjeta.listo")}
-          </Chip>
+          </p>
           <p>{t("voto.tarjeta.listoTexto")}</p>
           <BotonEnlace href={resultado} variante="secundario" prefetch={false}>
             {t("voto.tarjeta.resultado")}

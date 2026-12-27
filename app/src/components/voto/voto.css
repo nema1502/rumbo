@@ -1,10 +1,13 @@
 /* La votación: la tarjeta de la credencial, la del panel y la página pública. Los tokens vienen de globals.css. */
 
+/* La barra: la del avance y la de cada opción */
+.voto-barra { height: 8px; border-radius: 999px; background: var(--linea); overflow: hidden; }
+.voto-barra > span { display: block; height: 100%; border-radius: 999px; background: var(--acento-texto); transition: width 0.4s var(--suave); }
+
 /* La credencial */
 .voto-tarjeta { margin-top: 1rem; display: grid; gap: 14px; }
 .voto-tarjeta > * { margin: 0; }
-.voto-ante { color: var(--acento-texto); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.02em; }
-.voto-tarjeta .voto-ante { color: var(--acento-texto); }
+.voto-tarjeta .voto-ante { color: var(--acento-texto); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.02em; }
 .voto-pregunta { font-size: 1.35rem; margin: 0; overflow-wrap: anywhere; }
 .tarjeta .voto-pregunta { margin: 0; }
 /* Los dos pasos: cuál es el de ahora se dice con palabra, con peso y con el número lleno */
@@ -21,7 +24,8 @@
   font-weight: 600; overflow-wrap: anywhere;
 }
 .voto-opcion > span { min-width: 0; }
-.voto-opcion input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--acento-texto); }
+.voto-opcion input { appearance: none; width: 22px; height: 22px; flex: none; margin: 0; border: 2px solid var(--control); border-radius: 50%; background: var(--tarjeta); }
+.voto-opcion input:checked { border: 7px solid var(--acento-texto); }
 .voto-opcion:has(input:checked) { border-color: var(--acento-texto); box-shadow: inset 0 0 0 1px var(--acento-texto); background: var(--acento-suave); }
 .voto-opcion:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
 .voto-opcion input:focus-visible { outline: none; }
@@ -32,13 +36,12 @@
 .voto-tarjeta button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; justify-self: center; }
 .voto-avance { display: grid; gap: 8px; padding: 4px 0; }
 .voto-avance strong { color: var(--tinta); }
-.voto-avance .barra { margin: 0; }
-.voto-listo { display: flex; align-items: center; gap: 10px; color: var(--verde-chip); font-size: 1.35rem; }
+.voto-tarjeta .voto-listo { display: flex; align-items: center; gap: 10px; color: var(--verde-chip); font-size: 1.2rem; font-weight: 700; }
 .voto-listo svg { width: 28px; height: 28px; flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
 /* El panel */
 .voto-panel { display: grid; gap: 14px; }
-.voto-panel > * { margin: 0; }
+.tarjeta.voto-panel > * { margin: 0; }
 .voto-panel > .boton { justify-self: start; }
 .voto-panel-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .voto-panel-una { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--linea); }
@@ -58,12 +61,12 @@
 .voto-numeros dd { margin: 0; font-family: var(--display); font-weight: 800; font-size: 1.9rem; line-height: 1.05; font-variant-numeric: tabular-nums; }
 
 /* Las barras: un solo color, porque el nombre está al lado; la más votada se dice con palabras */
-.voto-barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.voto-barras { list-style: none; margin: 0; display: grid; gap: 20px; }
 .voto-barra-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
 .voto-barra-nombre { font-weight: 700; overflow-wrap: anywhere; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .voto-barra-nombre .chip { margin: 0; }
 .voto-barra-cifra { color: var(--tinta-2); font-variant-numeric: tabular-nums; margin-left: auto; }
-.voto-barras .barra { height: 14px; }
+.voto-barras .voto-barra { height: 14px; margin-top: 6px; }
 
 /* La página pública */
 .voto-publica .pantalla-cabecera h1 { font-size: clamp(1.7rem, 6vw, 2.6rem); }
@@ -82,6 +85,7 @@
 .voto-identificador code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.9rem; overflow-wrap: anywhere; padding: 10px 12px; border-radius: 10px; background: var(--papel); color: var(--tinta); }
 
 @media (max-width: 560px) {
-  .voto-numeros > div { padding: 10px; }
+  .voto-numeros > div { padding: 10px 8px; }
+  .voto-numeros dt { font-size: 0.82rem; }
   .voto-numeros dd { font-size: 1.6rem; }
 }

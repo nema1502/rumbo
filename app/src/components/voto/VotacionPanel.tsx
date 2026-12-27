@@ -63,7 +63,7 @@ export function VotacionPanel({ slug, equipos, onVencida }: { slug: string; equi
         />
       ) : (
         lista.available && (
-          <Boton variante="secundario" onClick={() => setArmando(true)}>
+          <Boton variante="secundario" className="boton-chico" onClick={() => setArmando(true)}>
             {t(lista.ballots.length > 0 ? "voto.panel.nueva" : "voto.panel.armar")}
           </Boton>
         )
