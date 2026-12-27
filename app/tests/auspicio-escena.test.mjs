@@ -110,12 +110,14 @@ test("la moneda de quien vino se queda, la que se está pagando late, y las que 
   assert.deepEqual(monedas({ isClosed: true, wasClosed: true }).slice(3), ["back", "back"]);
 });
 
-test("una figura por persona hasta doscientas; con más, cada una vale por varias y no miente en las puntas", () => {
+test("una figura por persona mientras la gente entre en la foto; con más, cada una vale por varias y no miente en las puntas", () => {
   assert.deepEqual(drawnCrowd(pozo()), { places: 10, people: 3, paying: 0, each: 1 });
   assert.deepEqual(drawnCrowd(pozo({ pending: 10 })), { places: 10, people: 3, paying: 2, each: 1 });
   assert.deepEqual(drawnCrowd(pozo({ people: 0, pending: 0 })), { places: 10, people: 0, paying: 0, each: 1 });
   assert.deepEqual(drawnCrowd(pozo({ people: MOST_DRAWN, maxPeople: MOST_DRAWN })).places, MOST_DRAWN);
   const muchos = (people) => drawnCrowd(pozo({ people, maxPeople: 1000, perPerson: 0.1 }));
-  assert.deepEqual([muchos(0), muchos(1), muchos(999), muchos(1000)].map((c) => [c.people, c.places, c.each]), [[0, 200, 5], [1, 200, 5], [199, 200, 5], [200, 200, 5]]);
+  assert.deepEqual([muchos(0), muchos(1), muchos(999), muchos(1000)].map((c) => [c.people, c.places, c.each]), [[0, 100, 1], [1, 100, 1], [199, 200, 5], [200, 200, 5]]);
+  // La plata alcanza para mil y vinieron pocas: se ve a cada una, y la foto crece de a saltos.
+  assert.deepEqual([13, 80, 81, 120, 121, 160, 161].map((n) => [muchos(n).people, muchos(n).places, muchos(n).each]), [[13, 100, 1], [80, 100, 1], [81, 150, 1], [120, 150, 1], [121, 200, 1], [160, 200, 1], [32, 200, 5]]);
   assert.ok(drawnCrowd(pozo({ people: 7, maxPeople: 4_294_967_295 })).places <= MOST_DRAWN, "un tope absurdo no cuelga la página");
 });

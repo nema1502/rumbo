@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import { test } from "node:test";
 import { entornoDePrueba, eventoDePrueba, paseDePrueba, pedido } from "./lib/entorno.mjs";
 
@@ -7,6 +8,16 @@ const { getDb } = await import("../src/server/base/index.ts");
 const correo = await import("../src/server/mailer.ts");
 const { buildPassEmail } = await import("../src/server/evento/correo.ts");
 const { buildImportedEmail } = await import("../src/server/kit/correo.ts");
+
+for (const dir of ["migrations", "migrations-pg"]) {
+  test(`${dir}: cuentas de repuesto conserva la 036 y correo usa la 037`, () => {
+    const archivos = readdirSync(new URL(`../src/server/${dir}/`, import.meta.url));
+    assert.deepEqual(archivos.filter(nombre => /^03[67]-.*\.sql$/.test(nombre)).sort(), [
+      "036-cuentas-de-repuesto.sql",
+      "037-correo.sql",
+    ]);
+  });
+}
 
 function fake(now) {
   const mails = [];
