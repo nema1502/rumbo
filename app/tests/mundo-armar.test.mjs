@@ -17,7 +17,7 @@ const { newIslandHref, signInHref, templateIn } = await import("../src/component
 const { citiesFor } = await import("../src/components/world/build/cities.ts");
 const { formatDollars, helpersNeeded, sponsorForecast } = await import("../src/components/world/build/estimates.ts");
 const { attendeeName, crewSentence, passLines } = await import("../src/components/world/build/pass.ts");
-const { CAPACITY_CHIPS, CAPACITY_RANGE, nextSuggestion, openBuild, reduceBuild, stepped } = await import("../src/components/world/build/state.ts");
+const { CAPACITY_CHIPS, CAPACITY_RANGE, inLanguage, nextSuggestion, openBuild, reduceBuild, stepped } = await import("../src/components/world/build/state.ts");
 const { problemOf, quotaText } = await import("../src/components/world/build/saving.ts");
 const { NEW_EVENT, forgetPlan, recallPlan, rememberPlan } = await import("../src/components/world/build/tab-memory.ts");
 const { clock, endSentence, shortDay } = await import("../src/components/world/build/when.ts");
@@ -113,6 +113,14 @@ test("el nombre sugerido sigue a la ciudad; el que se escribió queda como está
   const propio = jugar(abrir("meetup"), [{ type: "write", change: { name: "Jueves de datos" } }, { type: "setCity", city: "Tarija" }]);
   assert.equal(propio.plan.name, "Jueves de datos");
   assert.equal(propio.plan.city, "Tarija");
+});
+
+test("al cambiar de idioma, el nombre sugerido cambia con él y el propio no", () => {
+  const tirado = jugar(abrir("meetup"), [{ type: "rollName" }]).plan;
+  assert.equal(inLanguage(tirado, "en").name, "Community night");
+  assert.equal(inLanguage(inLanguage(tirado, "en"), "es").name, tirado.name);
+  const propio = { ...tirado, name: "Jueves de datos" };
+  assert.equal(inLanguage(propio, "en"), propio);
 });
 
 test("el dado da la vuelta entre tres nombres, y si pisa uno escrito a mano se puede volver atrás", () => {

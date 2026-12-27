@@ -3,7 +3,7 @@
 // se guarda no hay nada en el servidor: lo que se arma vive en esta pestaña.
 import { unstable_rethrow } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { useT } from "@/i18n/client.tsx";
+import { useLang, useT } from "@/i18n/client.tsx";
 import { TEMPLATES, type TemplateId } from "@/lib/plantillas.ts";
 import type { QuotaReached } from "@/server/kit/crear-evento.ts";
 import { Icon } from "@/world/icons.tsx";
@@ -16,6 +16,7 @@ import { ChooseEvent } from "./ChooseEvent.tsx";
 import { WakingStage } from "./WakingStage.tsx";
 import { newFormHref, newIslandHref, signInHref, templateIn } from "./address.ts";
 import { problemOf, type SaveIsland } from "./saving.ts";
+import { inLanguage } from "./state.ts";
 import { NEW_EVENT, forgetPlan, recallPlan, rememberPlan } from "./tab-memory.ts";
 import { useIsAwake } from "./useIsAwake.ts";
 
@@ -35,6 +36,7 @@ const HOUR_MS = 3600_000;
 
 export function NewEvent({ template: asked, organizer, settings, create }: NewEventProps) {
   const t = useT();
+  const lang = useLang();
   const isAwake = useIsAwake();
   const [template, goTo] = useTemplateInAddress(asked);
   const title = useFocusOnChange(template);
@@ -68,11 +70,12 @@ export function NewEvent({ template: asked, organizer, settings, create }: NewEv
   const { hasAccounts, ...shared } = settings;
   const { days, hours } = TEMPLATES[template];
   const isKept = kept?.template === template;
+  const propose = () => proposePlan(template, { t, city: settings.cities[0], organizer, today: new Date(settings.today), without: settings.without });
   return (
     <BuildStage
       key={template}
       title={title}
-      initial={isKept ? withOrganizer(kept, organizer) : proposePlan(template, { t, city: settings.cities[0], organizer, today: new Date(settings.today), without: settings.without })}
+      initial={isKept ? withOrganizer(inLanguage(kept, lang), organizer) : propose()}
       greeting={isKept ? { kind: "restored" } : null}
       isShow={!isKept}
       settings={{ ...shared, fixed: [], lastsMs: ((days - 1) * 24 + hours) * HOUR_MS, signInHref: hasAccounts ? signInHref(newIslandHref(template)) : null }}
