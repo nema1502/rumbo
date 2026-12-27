@@ -69,13 +69,21 @@ export async function currentCharge(code: string, now = Date.now()): Promise<Cha
   }
 }
 
+/** Lo que se le dice a cualquiera que tenga el código: ni cuánto es ni quién la paga. */
+export interface PhaseNow {
+  phase: ChargePhase;
+  expiresAt: string;
+  /** A qué hora se pagó: los dos sellos dicen la misma, aunque un celular tenga mal la hora. */
+  paidAt: string | null;
+}
+
 /** Espera a que la cuenta cambie de fase, hasta `ms`. Un pedido que espera reemplaza a veinte que preguntan. Null: no existe. */
-export async function waitForChange(code: string, from: ChargePhase | null, ms: number, signal?: AbortSignal): Promise<{ phase: ChargePhase; expiresAt: string } | null> {
+export async function waitForChange(code: string, from: ChargePhase | null, ms: number, signal?: AbortSignal): Promise<PhaseNow | null> {
   for (const until = Date.now() + ms; ; await sleep(lookEvery(from))) {
     const charge = await currentCharge(code);
     if (!charge) return null;
     const phase = phaseOf(charge);
-    if (phase !== from || isSettled(phase) || Date.now() >= until || signal?.aborted) return { phase, expiresAt: charge.expiresAt };
+    if (phase !== from || isSettled(phase) || Date.now() >= until || signal?.aborted) return { phase, expiresAt: charge.expiresAt, paidAt: charge.paidAt };
   }
 }
 

@@ -46,10 +46,12 @@ export function usePago(view: BillView | null) {
   }, [code, post]);
 
   const show = useCallback((next: Look) => {
+    // Se abrió con un pago a medias que al final no entró: la cuenta volvió a esperar, y hay que traer qué era.
+    if (!view?.bill && (next.phase === "open" || next.phase === "seen")) return window.location.reload();
     setLook(next);
     if (next.receipt) setReceipt(next.receipt);
     setScreen(screenOf(next));
-  }, []);
+  }, [view?.bill]);
 
   /** Manda el pago hasta que alguien conteste cómo terminó. */
   const send = useCallback(

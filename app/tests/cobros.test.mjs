@@ -303,6 +303,7 @@ test("vencida o anulada no se paga; y una que se está pagando no se anula", asy
   await hasta(async () => (await getCharge(enCurso.code)).status === "paying");
   await vencer(enCurso);
   await assert.rejects(cancel(d.stand, enCurso.code), conCodigo("paying"));
+  await assert.rejects(stands.deleteStand(d.stand.id), (e) => e.code === "has_sales", "con un pago en camino, el stand tampoco se saca");
   assert.equal((await pago).ok, true, "la que ya se estaba pagando termina, aunque pase la hora");
   await assert.rejects(cancel(d.stand, enCurso.code), conCodigo("paying"));
   assert.equal(red.transferencias.length, 1);

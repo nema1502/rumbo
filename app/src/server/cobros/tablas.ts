@@ -226,5 +226,15 @@ export async function salesByStand(eventId: string): Promise<Map<string, SalesTa
   return new Map(rows.map((r) => [text(r.stand_id), { count: Number(r.n), cents: Number(r.cents) }]));
 }
 
-/** Condición sobre una fila de `stands`: ya vendió, o está vendiendo. A ese no se lo puede sacar, porque su plata quedaría sin dueño. */
-export const HAS_SALES = "EXISTS (SELECT 1 FROM stand_charges c WHERE c.stand_id = stands.id AND c.status IN ('paying', 'paid'))";
+/** Saca un stand, salvo que haya vendido o esté vendiendo: su plata quedaría sin dueño. False si por eso no se puede. */
+export async function removeUnlessSold(standId: string): Promise<boolean> {
+  return getDb().transaction(async (tx) => {
+    // En Postgres un pago puede entrar mientras se borra. Con el stand y sus cobros tomados, o entró antes y se ve, o ya no entra.
+    if (tx.dialect === "postgres") {
+      await tx.one("SELECT id FROM stands WHERE id = ? FOR UPDATE", [standId]);
+      await tx.all("SELECT code FROM stand_charges WHERE stand_id = ? FOR UPDATE", [standId]);
+    }
+    const removed = await tx.run("DELETE FROM stands WHERE id = ? AND NOT EXISTS (SELECT 1 FROM stand_charges c WHERE c.stand_id = stands.id AND c.status IN ('paying', 'paid'))", [standId]);
+    return removed === 1;
+  });
+}

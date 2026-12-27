@@ -1,5 +1,5 @@
 // La cuenta que muestra un stand, para los dos celulares.
-//   GET  ?desde=<fase>    en qué fase está: { phase, expiresAt }. Con `desde`, espera hasta que cambie o unos segundos: el
+//   GET  ?desde=<fase>    en qué fase está: { phase, expiresAt, paidAt }. Con `desde`, espera a que cambie, unos segundos: el
 //                         celular del stand no pregunta sin parar. No dice cuánto es ni quién la paga.
 //   POST { action: "look", proofs: [{ passId, signature }] }   qué credencial de ese celular vale acá, cuánto tiene y, si
 //                         ya la pagó ella, su comprobante

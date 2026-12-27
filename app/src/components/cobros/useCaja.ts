@@ -8,6 +8,7 @@ import { newRequestId, pedir } from "@/lib/cobros/pedir.ts";
 import { TICKET_HEADER, isSettled, type ChargePhase, type Product } from "@/lib/cobros/reglas.ts";
 import { paidSound, prepareSound } from "@/lib/cobros/sonido.ts";
 import type { OpenCharge, Till } from "@/server/cobros/caja.ts";
+import type { PhaseNow } from "@/server/cobros/pagar.ts";
 
 const REFRESH_MS = 30_000;
 /** Un poco más que lo que el servidor se queda esperando un cambio (api/pagar). */
@@ -15,7 +16,7 @@ const WAIT_TIMEOUT_MS = 28_000;
 const RETRY_MS = 1500;
 
 /** Un cobro en pantalla: con la hora en que entró, si ya entró. */
-export type ShownCharge = OpenCharge & { paidAt?: string };
+export type ShownCharge = OpenCharge & Partial<Pick<PhaseNow, "paidAt">>;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -117,7 +118,7 @@ export function useCaja(codigo: string, ficha: string, initial: Till) {
       let known: ChargePhase | "" = "";
       while (alive && !(known && isSettled(known))) {
         try {
-          const { status, data: next } = await pedir<{ phase: ChargePhase; expiresAt: string }>(`/api/pagar/${code}${known && `?desde=${known}`}`, { timeoutMs: WAIT_TIMEOUT_MS, stop: stop.signal });
+          const { status, data: next } = await pedir<PhaseNow>(`/api/pagar/${code}${known && `?desde=${known}`}`, { timeoutMs: WAIT_TIMEOUT_MS, stop: stop.signal });
           if (!alive) return;
           if (status === 404) return close();
           if (status !== 200) throw new Error(String(status));
@@ -126,7 +127,7 @@ export function useCaja(codigo: string, ficha: string, initial: Till) {
           known = next.phase;
           // La anuló otro celular del mismo stand.
           if (known === "cancelled") return close();
-          setCharge((now) => (now?.code === code ? { ...now, ...next, ...(next.phase === "paid" ? { paidAt: new Date().toISOString() } : {}) } : now));
+          setCharge((now) => (now?.code === code ? { ...now, ...next } : now));
           if (next.phase === "paid") {
             paidSound();
             void refresh();

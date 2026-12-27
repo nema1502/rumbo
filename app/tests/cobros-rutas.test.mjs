@@ -114,7 +114,9 @@ test("de punta a punta: el stand cobra, la persona se reconoce, paga, y los dos 
 
   const paga = await enCuenta(code, { action: "pay", proof: await provePay(ana.celular, code, 1000) });
   assert.deepEqual([paga.status, paga.data.receipt.cents], [200, 1000]);
-  assert.deepEqual(Object.keys((await fase(code, "open")).data).sort(), ["expiresAt", "phase"], "a quien pregunta sin firmar no se le dice cuánto era");
+  const despues = (await fase(code, "open")).data;
+  assert.deepEqual(Object.keys(despues).sort(), ["expiresAt", "paidAt", "phase"], "a quien pregunta sin firmar no se le dice cuánto era ni quién pagó");
+  assert.equal(despues.paidAt, paga.data.receipt.paidAt, "el sello del stand y el de quien pagó dicen la misma hora");
   assert.equal((await enCaja(d.codigo, { action: "cancel", code })).data.error, "paying", "una cuenta paga no se anula");
   assert.deepEqual((await verCaja(d.codigo)).data.till.today, { count: 1, cents: 1000 });
 });
