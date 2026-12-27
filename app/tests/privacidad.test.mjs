@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { componente, nodes, SCENE_PARTS } from "./lib/componente.mjs";
-import { entornoDePrueba, eventoDePrueba, paseDePrueba, qrImpreso } from "./lib/entorno.mjs";
+import { entornoDePrueba, eventoDePrueba, qrImpreso } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 await import("next/dist/server/node-environment-baseline.js");
