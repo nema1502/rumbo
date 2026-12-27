@@ -9,7 +9,7 @@
 .glow[data-light="night"] { color: #fff7ec; }
 .glow-aura { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; }
 /* Las puntas de la rosa llegan hasta acá: las letras las apartan con el color del cielo */
-.glow-title { position: relative; z-index: 1; padding: 78px 130px 0 20px; font: 800 min(2.55rem, 10.8vw)/0.94 var(--display); letter-spacing: -0.045em; text-shadow: 0 0 2px var(--sky), 0 0 4px var(--sky), 0 0 8px var(--sky), 0 0 14px var(--sky); }
+.glow-title { position: relative; z-index: 1; padding: 78px 130px 0 20px; font: 800 min(2.2rem, 9.2vw)/1 var(--display); letter-spacing: -0.045em; white-space: pre-line; text-shadow: 0 0 2px var(--sky), 0 0 4px var(--sky), 0 0 8px var(--sky), 0 0 14px var(--sky); }
 .glow-title:focus-visible { outline: none; }
 /* Sin título, la credencial baja lo mismo: arriba a la derecha está la brújula */
 .glow-stage:not(.glow-title + *) { margin-top: 150px; }
@@ -39,7 +39,8 @@
 .glow-name span { display: block; }
 .glow-name small { display: block; margin-top: calc(4 * var(--u)); font: 700 calc(13 * var(--u))/1.1 var(--texto); letter-spacing: 0; }
 
-.glow-actions { position: relative; z-index: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; width: min(100%, 600px); margin-inline: auto; padding: 14px 20px 22px; }
+/* Con la letra muy agrandada el final no entra en la pantalla: los botones quedan a mano igual */
+.glow-actions { position: sticky; bottom: env(safe-area-inset-bottom); z-index: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; width: min(100%, 600px); margin-inline: auto; padding: 14px 20px 22px; }
 .glow-actions .boton { min-height: 68px; padding: 0 12px; border-radius: 28px; font: 800 1.35rem/1.05 var(--display); letter-spacing: -0.02em; }
 @media (max-width: 359px) { .glow-actions .boton { padding: 0 6px; font-size: 1.15rem; } }
 .glow-actions .boton-secundario { background: #fff7ec; color: #0f1c2e; border-color: transparent; }
@@ -63,11 +64,12 @@ body:not(:has(#comprobar)) .glow-check { display: none; }
   .glow-title { position: absolute; left: 6vw; top: 26vh; max-width: 26vw; padding: 0; font-size: min(5vw, 6rem); }
 }
 
-/* ---------- La imagen para compartir ---------- */
+/* ---------- La historia para compartir: la imagen, y encima el video cuando está ---------- */
 
 .story { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: max(20px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom)); border: 0; background: rgba(8, 15, 27, 0.92); }
 .story[open] { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 18px; }
-.story canvas { align-self: center; height: min(calc(100svh - 148px), calc((100vw - 40px) * 16 / 9)); aspect-ratio: 9 / 16; border-radius: 20px; }
+.story-picture { display: grid; align-self: center; height: min(calc(100svh - 148px), calc((100vw - 40px) * 16 / 9)); aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; }
+.story-picture > * { grid-area: 1 / 1; width: 100%; height: 100%; }
 .story-actions { display: flex; gap: 12px; width: min(100%, 420px); }
 .story-actions .boton { flex: 1; min-height: 64px; border-radius: 28px; font: 800 1.35rem/1 var(--display); }
 .story-close { flex: none; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: #f4efe6; color: #0f1c2e; cursor: pointer; }
@@ -75,7 +77,7 @@ body:not(:has(#comprobar)) .glow-check { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .glow { animation: glow-opens 620ms var(--c-viaja) backwards; }
   .glow-title, .glow-actions { animation: llega var(--t-llega) 500ms var(--c-asiento) backwards; }
-  .story[open] canvas { animation: story-rises 480ms var(--c-asiento) backwards; }
+  .story-picture { animation: story-rises 480ms var(--c-asiento) backwards; }
 }
 /* Sale de la brújula, que está en la esquina con sus luces prendidas */
 @keyframes glow-opens { from { clip-path: circle(0 at calc(100% - 64px) 120px); } to { clip-path: circle(150vmax at calc(100% - 64px) 120px); } }

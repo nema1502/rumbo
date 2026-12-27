@@ -21,13 +21,13 @@ export const pase = {
     "pase.moneda": "El auspicio pagó por vos",
     "pase.moneda.aria": "El auspicio pagó {monto} USDC de prueba porque viniste. Ver el auspicio.",
 
-    // El final: la credencial encendida, y la imagen que se comparte. Quien la manda habla en primera persona
-    "pase.fin": "Un QR. Todo el evento.",
+    // El final: la credencial encendida, y la historia que se comparte. Quien la manda habla en primera persona
+    "pase.fin": "Un QR.\nTodo el evento.",
     "pase.armar": "Armar el mío",
     "pase.compartir": "Compartir",
     "pase.conmigo": "Conmigo somos",
-    "pase.imagen": "La imagen para compartir. No lleva tu QR.",
-    "pase.guardarImagen": "Guardar la imagen",
+    "pase.imagen": "Tu historia para compartir. No lleva tu QR.",
+    "pase.guardar": "Guardar",
     "pase.cerrar": "Cerrar",
 
     // El QR, siempre a un toque
@@ -63,12 +63,12 @@ export const pase = {
     "pase.moneda": "The sponsor paid for you",
     "pase.moneda.aria": "The sponsor paid {monto} test USDC because you came. See the sponsorship.",
 
-    "pase.fin": "One QR. The whole event.",
+    "pase.fin": "One QR.\nThe whole event.",
     "pase.armar": "Build yours",
     "pase.compartir": "Share",
     "pase.conmigo": "With me, we’re",
-    "pase.imagen": "The image to share. Your QR code is not in it.",
-    "pase.guardarImagen": "Save the image",
+    "pase.imagen": "Your story to share. Your QR code is not in it.",
+    "pase.guardar": "Save",
     "pase.cerrar": "Close",
 
     "pase.verQr": "Show my QR code",
