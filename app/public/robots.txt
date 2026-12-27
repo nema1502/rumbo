@@ -4,6 +4,7 @@ Disallow: /v
 Disallow: /stand
 Disallow: /vivo
 Disallow: /admin
+Allow: /admin/nuevo
 Disallow: /entrar
 Disallow: /cuenta
 Disallow: /api

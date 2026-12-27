@@ -13,7 +13,7 @@
 //   9. la transacción de la inscripción en stellar.expert, con el hash que quedó en la base.
 // La cámara del escáner es la de mentira de Chrome (--use-file-for-fake-video-capture) leyendo un .y4m que este
 // script reescribe en el lugar: cuando el voluntario "apunta", el archivo pasa a tener una captura del QR que la
-// credencial muestra en ese momento, y el escáner lo decodifica con jsQR como con una cámara de verdad. Cada
+// credencial muestra en ese momento, y el escáner lo lee como con una cámara de verdad. Cada
 // veredicto se lee de la pantalla y, si no es el esperado, la corrida se corta: no se arma ningún resultado.
 // Después compone cada cuadro (los dos celulares sobre el fondo de la marca, o la ventana, con un título por
 // escena) en un Chrome aparte y lo codifica con ffmpeg. Las esperas largas (crear la cuenta, que rote el QR, que
@@ -462,6 +462,12 @@ async function grabar(lang) {
     /** El voluntario apunta la cámara a la credencial: la cámara pasa a ver el QR que la credencial muestra ahora. */
     async function apuntar() {
       await asiste.eval(`window.scrollTo(0, 0)`);
+      // Recién leída en la puerta, el QR queda de puente: la persona lo levanta con un toque para mostrarlo en la mesa.
+      await asiste.waitFor(`document.querySelector(".pass")?.dataset.qr === "up" || document.querySelector(".pass-flip:enabled")`, 6000);
+      if (await asiste.eval(`document.querySelector(".pass")?.dataset.qr === "down"`)) {
+        await asiste.tocar(`document.querySelector(".pass-flip")`, toques);
+        await sleep(600);
+      }
       const r = await asiste.rect(`document.querySelector(".credencial-qr")`);
       if (!r) throw new Error("la credencial no muestra el QR");
       const margen = 14;
@@ -508,22 +514,22 @@ async function grabar(lang) {
     await asiste.tocar(`document.querySelector("#nombre")`, toques);
     await asiste.escribir(nombre, 50);
     await sleep(200);
+    // Una pregunta por pantalla: el nombre, el correo y, si el evento da de comer, qué no come.
+    const seguir = `document.querySelector('button[type="submit"]')`;
+    await asiste.tocar(seguir, toques);
+    if (!(await asiste.waitFor(`document.querySelector("#correo")`, 10_000))) throw new Error("no preguntó el correo");
     await asiste.tocar(`document.querySelector("#correo")`, toques);
     await asiste.escribir(correo, 36);
     await sleep(400);
-    await asiste.tocar(`document.querySelector('button[type="submit"]')`, toques);
+    await asiste.tocar(seguir, toques);
+    await sleep(700);
+    if (await asiste.eval(`Boolean(document.querySelector(".ask-chips"))`)) await asiste.tocar(seguir, toques);
     marca("envio");
-    if (!(await asiste.waitFor(`location.pathname.endsWith("/listo")`, 240_000))) throw new Error("la inscripción no terminó");
+    if (!(await asiste.waitFor(`location.pathname.startsWith("/p/")`, 240_000))) throw new Error("la inscripción no terminó");
     await asiste.waitFor(`document.readyState === "complete"`, 20_000);
     marca("listo");
-    const tituloListo = await asiste.eval(`document.querySelector("h1")?.textContent.trim()`);
-    console.log(`  ${tituloListo} (${Math.round((m.listo - m.envio) / 1000)} s)`);
-    if (tituloListo !== t("evento.listo.tituloGratis")) throw new Error(`la confirmación dice "${tituloListo}"`);
-    await sleep(1900);
-    const verCredencial = `document.querySelector('a[href^="/p/"]')`;
-    await asiste.tocar(verCredencial, toques);
-    marca("tocaVer");
-    const passId = decodeURIComponent((await asiste.eval(`${verCredencial}?.getAttribute("href") ?? ""`)).split("/p/")[1]?.split("?")[0] ?? "");
+    console.log(`  la credencial (${Math.round((m.listo - m.envio) / 1000)} s)`);
+    const passId = decodeURIComponent((await asiste.eval(`location.pathname`)).split("/p/")[1] ?? "");
     await sleep(350);
     marca("s1fin");
 
@@ -586,6 +592,8 @@ async function grabar(lang) {
     // 4. La polera sin red
     paso(`4. ${polera.name} sin red: Canjeado y Ya canjeado`);
     marca("s4");
+    await sleep(500);
+    await escanea.tocar(`document.querySelector(".esc-menu > summary")`, toques);
     await sleep(500);
     await escanea.tocar(porTexto(t("escaner.salir")), toques);
     if (!(await escanea.waitFor(`document.querySelector("#esc-codigo")`, 20_000))) throw new Error("no se cerró la Puerta");
@@ -657,18 +665,19 @@ async function grabar(lang) {
     const credencial = await asiste.eval(`location.href`);
     await asiste.ir(credencial);
     const anotarme = porTexto(t("voto.tarjeta.anotarme"), "button");
-    if (!(await asiste.waitFor(anotarme, 60_000))) throw new Error("la credencial no ofrece anotarse en la votación: ¿hay una abierta?");
-    const aLaTarjeta = () => asiste.eval(`(() => { const el = document.querySelector(".voto-tarjeta, [id^=votacion]") ?? ${porTexto(t("voto.tarjeta.titulo"), "p, h2, h3, span")}; const y = el.getBoundingClientRect().top + scrollY - 84; window.scrollTo({ top: y, behavior: "smooth" }); })()`);
+    const opcion2 = `document.querySelectorAll('.vote input[type="radio"]')[1]?.closest("label")`;
+    if (!(await asiste.waitFor(`${anotarme} || ${opcion2}`, 60_000))) throw new Error("la credencial no ofrece votar: ¿hay una votación abierta?");
+    const aLaTarjeta = () => asiste.eval(`(() => { const el = document.querySelector(".vote"); const y = el.getBoundingClientRect().top + scrollY; window.scrollTo({ top: y, behavior: "smooth" }); })()`);
     pistas.asiste = await asiste.grabar(join(dir, "asiste"), pistas.asiste);
     await sleep(300);
     marca("s6");
     await sleep(900);
     await aLaTarjeta();
     await sleep(1100);
-    await asiste.tocar(anotarme, toques);
+    // En el evento de muestra anotarse y votar son un solo gesto: ahí el botón de la lista no está.
+    if (await asiste.eval(`!!(${anotarme})`)) await asiste.tocar(anotarme, toques);
     marca("anota");
     const ahora = porTexto(t("voto.tarjeta.ahoraIgual"), "button");
-    const opcion2 = `document.querySelectorAll('input[type="radio"]')[1]?.closest("label")`;
     if (!(await asiste.waitFor(`${ahora} || ${opcion2}`, 120_000))) throw new Error("no quedó anotada en la votación");
     marca("anotada");
     await sleep(1500);
@@ -677,7 +686,8 @@ async function grabar(lang) {
     await sleep(700);
     await asiste.tocar(opcion2, toques);
     await sleep(900);
-    await asiste.tocar(porTexto(t("voto.tarjeta.votar"), "button"), toques);
+    // Por su lugar y no por su texto: la credencial, más arriba, tiene un botón que dice lo mismo y solo lleva hasta acá.
+    await asiste.tocar(`document.querySelector(".vote .scene-action .boton")`, toques);
     marca("vota");
     const cuenta = porTexto(t("voto.tarjeta.listo"), "p, h2, h3, h4, strong, span");
     if (!(await asiste.waitFor(cuenta, 240_000))) throw new Error(`el voto no llegó: ${(await asiste.eval("document.body.innerText")).slice(0, 400)}`);
@@ -713,14 +723,14 @@ async function grabar(lang) {
     paso("8. El informe que recibe quien auspicia");
     const enlaceInforme = reportPath(await shareReport(event.id));
     await escritorio.ir(`${PANEL}${enlaceInforme}?lang=${lang}`);
-    if (!(await escritorio.waitFor(`document.querySelector(".informe-titular")`, 30_000))) throw new Error("el informe no cargó");
+    if (!(await escritorio.waitFor(`document.querySelector(".report .big")`, 30_000))) throw new Error("el informe no cargó");
     datos.urlInforme = await escritorio.eval(`location.host + location.pathname`);
     await sleep(900);
     pistas.escritorio = await escritorio.grabar(join(dir, "escritorio"), pistas.escritorio);
     await sleep(300);
     marca("s8");
     await sleep(2300);
-    await escritorio.eval(`(() => { const el = [...document.querySelectorAll(".informe h2")].at(-1); window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 150, behavior: "smooth" }); })()`);
+    await escritorio.eval(`(() => { const el = [...document.querySelectorAll(".report-sheet h2")].at(-1); window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 150, behavior: "smooth" }); })()`);
     await sleep(3000);
     marca("s8fin");
     await escritorio.parar();

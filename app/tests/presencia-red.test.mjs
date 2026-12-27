@@ -11,7 +11,7 @@ globalThis.fetch = async () => {
   asked += 1;
   const answer = answers.shift() ?? new Error("no hay más respuestas");
   if (answer instanceof Error) throw answer;
-  return new Response("", { status: answer });
+  return typeof answer === "number" ? new Response("", { status: answer }) : Response.json(answer);
 };
 const net = await import("../scripts/lib/presence-network.mjs");
 const { gateCertificateMessage, hereMessage, readingMessage } = await import("../src/lib/presencia-mensajes.ts");
@@ -63,6 +63,11 @@ test("si un servicio falla se insiste, y si no vuelve se dice cuál fue", async 
 
   answers = [503, new TypeError("fetch failed"), 200];
   assert.equal((await fetch("https://example.org")).status, 200);
+  assert.equal(net.connectionProblem(), null);
+
+  // Lleno, el nodo contesta 200 y lo dice adentro.
+  answers = [{ error: { code: -32004, message: "preflight queue full; retry later" } }, { result: { status: "healthy" } }];
+  assert.deepEqual(await (await fetch("https://example.org")).json(), { result: { status: "healthy" } });
   assert.equal(net.connectionProblem(), null);
 
   answers = [503, 503, 503, 503];

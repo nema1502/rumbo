@@ -1,5 +1,5 @@
 // La fecha, la hora y el lugar de un evento como los lee la gente, en su zona horaria.
-import { formatDate, makeT } from "../../i18n/index.ts";
+import { formatDate, makeT, sameDay } from "../../i18n/index.ts";
 import type { Lang } from "../../i18n/types.ts";
 
 export interface EventWhen {
@@ -41,6 +41,21 @@ export function formatEventWhen(lang: Lang, event: EventTimes): EventWhen {
     return { date, time: t("kit.cuando.hasta", { desde: start, hasta: formatDate(lang, event.endsAt, event.timezone, { weekday: "long", day: "numeric", month: "long", ...hourOptions(lang) }) }) };
   }
   return { date, time: t("evento.horario", { desde: start, hasta: end }) };
+}
+
+/**
+ * Lo que va debajo del nombre en la página del evento: cuándo empieza y dónde es, en una línea. Mientras está pasando dice hasta
+ * cuándo: la hora si termina hoy, y si no, el día.
+ */
+export function formatEventHeadline(lang: Lang, event: EventTimes & { place: string; venue: string | null }, now = Date.now()): { when: string; where: string } {
+  const { startsAt, endsAt, timezone } = event;
+  const where = formatEventWhere(event);
+  if (endsAt !== null && Date.parse(startsAt) <= now && now < Date.parse(endsAt)) {
+    const t = makeT(lang);
+    const hasta = (options: Intl.DateTimeFormatOptions) => ({ hasta: formatDate(lang, endsAt, timezone, options) });
+    return { where, when: sameDay(endsAt, now, timezone) ? t("aura.evento.hastaHora", hasta(hourOptions(lang))) : t("aura.evento.hastaDia", hasta({ day: "numeric", month: "long" })) };
+  }
+  return { where, when: `${formatEventWhen(lang, event).date}, ${formatDate(lang, startsAt, timezone, hourOptions(lang))}` };
 }
 
 export function formatEventWhere(event: { place: string; venue: string | null }): string {

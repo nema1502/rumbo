@@ -5,14 +5,17 @@
 // solo desde la propia app. Contesta 200 { published, done, total, publicDone, publicTotal, path }, con path la
 // página pública (/e/<evento>); 409 { error: "busy" } si otro paso está corriendo (se pide de nuevo en un momento);
 // 422 { error: <motivo> } si al borrador le falta algo (sin asistente gratis, sin cupo), ya creó todos los contratos
-// que puede (too_many_contracts) o su fecha no sirve para el auspicio por persona (gate_date), y 502 si el despliegue falló. El primer paso borra la cookie de "Publicar el
-// evento" (publicar-pedido.ts).
+// que puede (too_many_contracts), su fecha ya pasó (past_date) o no sirve para el auspicio por persona (gate_date), y 502
+// si el despliegue falló. Apenas el evento abre se crean los stands que se eligieron en su isla (world/after-publish.ts). El primer paso
+// borra la cookie de "Publicar el evento" (publicar-pedido.ts).
 import { NextResponse, type NextRequest } from "next/server";
 import { publishStep } from "@/server/kit/publicar.ts";
 import { PUBLISH_INTENT_COOKIE } from "@/server/kit/publicar-pedido.ts";
 import { authorizePanelRequest } from "@/server/panel-sesion.ts";
-import { fromOwnSite } from "@/server/pedido.ts";
+import { fromOwnSite, langOfRequest } from "@/server/pedido.ts";
 import { getRepo } from "@/server/repo.ts";
+import { hasEnded } from "@/server/vivo/isla.ts";
+import { openBooths } from "@/server/world/after-publish.ts";
 
 export const dynamic = "force-dynamic";
 // Un paso es un solo despliegue en la red de prueba (unos segundos): con un minuto sobra.
@@ -29,6 +32,8 @@ export async function POST(request: NextRequest, { params }: Context) {
     auth.response.headers.set("Cache-Control", "no-store");
     return auth.response;
   }
+  // Un borrador que se retoma después de su día: publicarlo abriría la inscripción de algo que ya terminó.
+  if (!auth.event.published && hasEnded(auth.event)) return NextResponse.json({ error: "past_date" }, { status: 422, headers: NO_STORE });
   const step = await publishStep(getRepo(), auth.event);
   let response: NextResponse;
   if (!step.ok) {
@@ -37,6 +42,7 @@ export async function POST(request: NextRequest, { params }: Context) {
     response = NextResponse.json({ error: step.reason }, { status, headers: NO_STORE });
   } else {
     const { published, done, total, publicDone, publicTotal } = step;
+    if (published) await openBooths(auth.event, langOfRequest(request));
     response = NextResponse.json({ published, done, total, publicDone, publicTotal, path: `/e/${encodeURIComponent(auth.event.slug)}` }, { headers: NO_STORE });
   }
   // La cookie de "Publicar el evento" ya cumplió: volver a abrir /publicando de este borrador pide el botón.

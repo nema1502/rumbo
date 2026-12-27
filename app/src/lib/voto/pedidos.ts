@@ -204,6 +204,8 @@ export interface CastVoteOptions {
   onStep: (step: VoteStep) => void;
   /** Arma la prueba en otro hilo (correrPrueba). Rechaza con { problem }. */
   prove: (request: ProofRequest, onStep: (step: ProofStep) => void) => Promise<VoteBody>;
+  /** Cuánto se espera como mucho, al azar, entre armar el voto y mandarlo. */
+  jitterMs?: number;
   fetchImpl?: Fetch;
   wait?: (ms: number) => Promise<void>;
 }
@@ -254,7 +256,7 @@ export async function confirmVote(contractId: string, secrets: VoterSecrets, fet
 }
 
 /** Vota: lee la lista entera en la red, arma la prueba en este celular, manda el voto sin nada que diga quién es y lo busca en la red. */
-export async function castVote({ contractId, secrets, choice, options, onStep, prove, fetchImpl = fetch, wait = pause }: CastVoteOptions): Promise<VoteResult> {
+export async function castVote({ contractId, secrets, choice, options, onStep, prove, jitterMs = SEND_JITTER_MS, fetchImpl = fetch, wait = pause }: CastVoteOptions): Promise<VoteResult> {
   let last: VoteProblem = "not_sent";
   /** Ya salió un voto de este celular: desde ahí, si no está en la red, no se sabe. */
   let left = false;
@@ -289,7 +291,7 @@ export async function castVote({ contractId, secrets, choice, options, onStep, p
         break;
       }
       onStep("sending");
-      await wait(Math.random() * SEND_JITTER_MS);
+      await wait(Math.random() * jitterMs);
       left = true;
       const answer = await sendVote(contractId, vote, fetchImpl, wait).catch(() => "general" as const);
       // Dice que la lista era vieja. Se arma de nuevo con la de la red, y antes se mira que este voto no haya entrado.
