@@ -103,11 +103,22 @@ function stateFor(t: T, result: RegistrationResult, values: FormState["values"])
   }
 }
 
-function toConfirmation(slug: string, result: Extract<RegistrationResult, { kind: "created" }>): never {
+type Created = Extract<RegistrationResult, { kind: "created" }>;
+
+function toConfirmation(slug: string, result: Created): never {
   redirect(`/e/${encodeURIComponent(slug)}/listo?pase=${encodeURIComponent(result.pass.id)}&k=${encodeURIComponent(result.accessKey)}`);
 }
 
 export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  return register(formData, toConfirmation);
+}
+
+/** La del evento de muestra: va derecho a la credencial, que es donde empieza la guía. */
+export async function sampleRegisterAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  return register(formData, (_slug, { pass, accessKey }) => redirect(credentialHref(pass.id, accessKey)));
+}
+
+async function register(formData: FormData, done: (slug: string, result: Created) => never): Promise<FormState> {
   const lang = await getLang();
   const t = makeT(lang);
   const field = (key: string) => String(formData.get(key) ?? "").trim();
@@ -145,7 +156,7 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
     return { error: t("evento.error.red"), values };
   }
 
-  if (result.kind === "created") toConfirmation(slug, result);
+  if (result.kind === "created") done(slug, result);
   return stateFor(t, result, values) ?? {};
 }
 

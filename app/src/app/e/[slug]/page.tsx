@@ -5,18 +5,23 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "@/components/evento/evento.css";
+import { EntrarDeMuestra } from "@/components/evento/EntrarDeMuestra.tsx";
 import { FilaEntrada } from "@/components/evento/FilaEntrada.tsx";
-import { ProbarPuerta } from "@/components/evento/ProbarPuerta.tsx";
 import { Aviso, Boton, BotonEnlace, Chip } from "@/components/ui.tsx";
+import { formatAmount } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
+import { SAMPLE_NAMES } from "@/lib/nombres-muestra.ts";
+import { formatStationCode } from "@/lib/station-code.ts";
+import { guestSignupEnabled, pollarEnabled } from "@/server/accounts.ts";
 import { isSoldOut, readContractCapacity } from "@/server/evento/cupo.ts";
 import { formatEventWhen, formatEventWhere, joinList } from "@/server/evento/fecha.ts";
 import { eventIncludes, ticketIncludes } from "@/server/evento/incluye.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { panelAccess } from "@/server/panel-sesion.ts";
-import { sampleDoor } from "@/server/presencia/muestra.ts";
+import { sampleEvent } from "@/server/presencia/muestra.ts";
 import { getRepo, type TicketTypeBenefit } from "@/server/repo.ts";
+import { sampleRegisterAction } from "./inscripcion/actions.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -66,12 +71,15 @@ export default async function EventPage({ params, searchParams }: { params: Para
   for (const ticket of tickets) benefitsByTicket.set(ticket.id, ticketIncludes(await repo.listTicketTypeBenefits(ticket.id)));
 
   const when = formatEventWhen(lang, event);
-  const door = preview ? null : await sampleDoor(event);
+  const sample = preview ? null : await sampleEvent(event);
   const hasFree = tickets.some((ticket) => ticket.priceUsdc === 0);
   // La inscripción la lleva quien organiza: la página no ofrece ninguna entrada, ni la inscripción por equipos.
   const listOnly = isListOnly(event);
   // Si el contrato de una entrada ya no emite más, la tarjeta dice "Agotada" (se lee una vez por minuto, no en cada carga).
   const cupos = listOnly ? [] : await Promise.all(tickets.map((ticket) => readContractCapacity(ticket.contractId ?? event.contractId)));
+
+  // En el evento de muestra se entra desde acá, sin formulario. Con las cuentas de Pollar, solo con la entrada que no la pide.
+  const oneTap = sample ? tickets.filter((ticket, i) => !isSoldOut(cupos[i] ?? null) && (!pollarEnabled() || (ticket.priceUsdc === 0 && guestSignupEnabled()))) : [];
 
   // Qué incluye el evento y con qué entrada viene cada cosa (src/server/evento/incluye.ts).
   const included = eventIncludes(catalog, tickets, benefitsByTicket).map(({ benefit, detail }) => ({
@@ -116,13 +124,33 @@ export default async function EventPage({ params, searchParams }: { params: Para
         )}
       </header>
       <div className="evento-entradas">
-        <h2 className="evento-subtitulo">{t("evento.entradas")}</h2>
+        {oneTap.length > 0 && (
+          <EntrarDeMuestra
+            slug={slug}
+            action={sampleRegisterAction}
+            start={Math.floor(Math.random() * SAMPLE_NAMES)}
+            tickets={oneTap.map((ticket) => {
+              const monto = formatAmount(lang, ticket.priceUsdc);
+              const names = (benefitsByTicket.get(ticket.id) ?? []).map((b) => b.name);
+              const free = ticket.priceUsdc === 0;
+              return {
+                id: ticket.id,
+                name: ticket.name,
+                free,
+                price: free ? t("pago.gratis") : t("pago.precio", { monto }),
+                includes: names.length > 0 ? t("evento.entrada.incluye", { lista: joinList(lang, names) }) : null,
+                action: free ? t("evento.entrada.inscribirme") : t("evento.form.confirmarPago", { monto }),
+              };
+            })}
+          />
+        )}
+        {oneTap.length < tickets.length && <h2 className="evento-subtitulo">{t("evento.entradas")}</h2>}
         {listOnly ? (
           <Aviso>{t("evento.porLista")}</Aviso>
         ) : tickets.length === 0 ? (
           <Aviso>{t("evento.sinEntradas")}</Aviso>
         ) : (
-          tickets.map((ticket, i) => (
+          tickets.map((ticket, i) => oneTap.includes(ticket) ? null : (
             <FilaEntrada
               key={ticket.id}
               ticket={ticket}
@@ -146,7 +174,22 @@ export default async function EventPage({ params, searchParams }: { params: Para
             {t("kit.equipo.boton")}
           </BotonEnlace>
         )}
-        {door && <ProbarPuerta door={door} t={t} />}
+        {sample && (
+          <details className="comprobar muestra-codigos">
+            <summary>{t("muestra.evento.codigos")}</summary>
+            <p>{t("muestra.evento.codigosTexto")}</p>
+            <ul>
+              {sample.stations.map((station) => (
+                <li key={station.code}>
+                  <span>{station.name || t("escaner.puerta")}</span> <code>{formatStationCode(station.code)}</code>
+                </li>
+              ))}
+            </ul>
+            <a className="enlace" href="/scan" target="_blank" rel="noopener">
+              {t("muestra.evento.escaner")}
+            </a>
+          </details>
+        )}
       </div>
     </section>
   );

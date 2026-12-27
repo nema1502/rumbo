@@ -1,0 +1,45 @@
+/* La guía del evento de muestra. Cada movimiento corre una sola vez, cuando el paso pasa (data-nuevo): el tilde se dibuja y la
+   moneda del auspicio cae. Con movimiento reducido, globals.css deja todo quieto. */
+.guia { padding: 18px 18px 10px; border-top: 5px solid var(--acento); }
+.guia-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tarjeta .guia-cabeza h2 { font-size: 1.25rem; margin: 0; }
+.guia-cerrar { appearance: none; flex: none; width: 44px; height: 44px; margin: -8px -10px -8px 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--apagado); cursor: pointer; display: grid; place-items: center; }
+.guia-cerrar:hover { background: var(--acento-suave); color: var(--tinta); }
+.guia-cerrar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.guia-abrir { justify-self: start; }
+/* Con la guía a la vista, que hay una votación ya lo dice su paso */
+.voto-aviso:has(~ .guia) { display: none; }
+.guia-pasos { list-style: none; margin: 8px 0 0; padding: 0; }
+.guia-pasos li { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 7px 0; }
+/* El camino de un paso al siguiente, que se pinta cuando el paso está hecho */
+.guia-pasos li:not(:last-child)::before { content: ""; position: absolute; left: 15px; top: 41px; bottom: -5px; width: 2px; background: var(--linea); transition: background 0.5s var(--suave); }
+.guia-pasos li[data-estado="done"]::before { background: var(--verde); }
+.guia-marca { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--control); background: var(--tarjeta); color: var(--tinta-2); font-weight: 700; font-size: 0.95rem; }
+.guia-pasos li[data-estado="now"] > .guia-marca { border-color: var(--acento); background: var(--acento); color: var(--sobre-color); }
+.guia-pasos li[data-estado="done"] > .guia-marca { border-color: var(--verde); background: var(--verde-suave); color: var(--verde-chip); }
+.guia-pasos li[data-estado="counting"] > .guia-marca { border-color: var(--acento); animation: guia-late 1.4s ease-in-out infinite; }
+.guia-marca svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; }
+.guia-paso { display: grid; gap: 6px; align-content: start; justify-items: start; padding-top: 4px; overflow-wrap: anywhere; }
+.guia-paso strong { line-height: 1.35; }
+.guia-pasos li[data-estado="later"] strong { color: var(--tinta-2); font-weight: 600; }
+.guia-pasos li[data-estado="done"] strong { color: var(--verde-chip); }
+.guia-paso p { font-size: 0.95rem; line-height: 1.45; }
+.guia-paso .boton { margin: 4px 0; min-height: 48px; }
+.guia-pasos li[data-estado="now"] .boton { width: 100%; }
+/* El pago: la moneda al lado de la cuenta de gente */
+.guia-pago { display: flex; align-items: center; gap: 14px; min-height: 48px; }
+.guia-moneda { flex: none; min-width: 44px; height: 44px; padding: 0 6px; border-radius: 22px; display: grid; place-items: center; background: var(--amarillo); color: var(--sobre-color); border: 2px solid var(--amarillo-barra); font-family: var(--display); font-weight: 800; font-size: 1.1rem; }
+.guia-gente { display: grid; line-height: 1.2; }
+.guia-cuenta { display: inline-flex; align-items: baseline; gap: 10px; font-family: var(--display); font-variant-numeric: tabular-nums; }
+.guia-cuenta s { font-size: 1.15rem; }
+.guia-cuenta b { font-size: 1.6rem; color: var(--tinta); }
+
+.guia-pasos li[data-nuevo] > .guia-marca { animation: guia-salto 0.45s var(--suave); }
+.guia-pasos li[data-nuevo] > .guia-marca svg { animation: guia-tilde 0.35s 0.15s var(--suave) backwards; }
+.guia-pasos li[data-nuevo] .guia-moneda { animation: guia-cae 0.75s 0.2s cubic-bezier(0.4, 0, 0.8, 0.6) backwards; }
+.guia-pasos li[data-nuevo] .guia-cuenta b { animation: guia-sube 0.35s 0.8s var(--suave) backwards; }
+@keyframes guia-salto { 0% { transform: scale(0.7); } 55% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes guia-tilde { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes guia-late { 50% { box-shadow: 0 0 0 6px var(--acento-suave); } }
+@keyframes guia-cae { 0% { transform: translateY(-120px); opacity: 0; } 15% { opacity: 1; } 65% { transform: translateY(0); } 82% { transform: translateY(-10px); } 100% { transform: translateY(0); } }
+@keyframes guia-sube { from { transform: translateY(14px); opacity: 0; } }
