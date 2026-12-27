@@ -163,7 +163,7 @@ export interface Look {
   receipt: Receipt | null;
 }
 
-/** Cuántas credenciales se prueban de una vez: un celular con más que estas en el mismo navegador no es de una persona. */
+/** Cuántas credenciales se prueban de una vez. El celular manda primero las de este evento (este-celular.ts, eventFirst). */
 const MAX_PROOFS = 12;
 
 /** Lo que ve quien leyó el QR: si puede pagar desde este celular y cuánto tiene. Le avisa al stand que la están mirando. */
