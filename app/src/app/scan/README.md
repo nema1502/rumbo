@@ -19,7 +19,7 @@ La regla está en `decideVerdict`, en `src/lib/escaner-api.ts`, sin dependencias
 
 ## La cámara y la pantalla del celular
 
-De cada cuadro se lee solo lo que está en la mira, y un poco alrededor (`src/lib/qr-camara.ts`): es menos trabajo para el celular, y nadie espera que lea lo que quedó afuera. Si no se lee a la primera, se empareja el contraste y se prueba otra vez: así entran el sol sobre la pantalla, el poco brillo y la noche. La biblioteca es `qr`, y sus pruebas están en `tests/qr-camara.test.mjs`.
+De cada cuadro se lee un cuadrado alrededor de la mira (`src/lib/qr-camara.ts`): es menos trabajo para el celular, y nadie espera que lea lo que quedó afuera. Cada intento lo mira con otro giro, porque a la biblioteca le cuesta un QR en diagonal, y lo agranda, para leer con el brazo estirado. Si no se lee a la primera, se empareja el contraste y se prueba otra vez: así entran el sol sobre la pantalla, el poco brillo y la noche. La biblioteca es `qr`, y sus pruebas están en `tests/qr-camara.test.mjs`.
 
 Mientras hay un puesto abierto y la página está visible se pide `navigator.wakeLock` para mantener la pantalla encendida. Se libera al ocultar la página o cerrar el puesto y se vuelve a pedir al regresar; si el celular no lo admite, lo rechaza o lo libera por batería baja, el puesto sigue funcionando (puede ser necesario tocar la pantalla). La cámara también se libera al salir de la página y se vuelve a pedir al regresar, sin cambiar la sesión ni el veredicto. Los pedidos de permiso que llegan tarde se cierran sin dejar la cámara encendida.
 
