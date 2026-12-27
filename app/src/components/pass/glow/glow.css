@@ -1,0 +1,72 @@
+/* La credencial del final (GlowCard.tsx). Todo se mide en --u, la trescientosava parte de su ancho: las medidas son las de layout.ts. */
+.glow {
+  --u: min(calc((100vw - 96px) / 300), calc((100svh - 412px) / 508), 1.3px);
+  position: absolute; inset: 0 0 var(--foot); z-index: 3; display: flex; flex-direction: column; background: var(--sky); color: #0f1c2e; overflow: hidden; overflow: clip;
+}
+.glow[data-ink="light"] { color: #fff7ec; }
+.glow-aura { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; }
+.glow-title { position: relative; z-index: 1; padding: 78px 130px 0 20px; font: 800 2.55rem/0.94 var(--display); letter-spacing: -0.045em; }
+/* Sin título, la credencial baja lo mismo: arriba a la derecha está la brújula */
+.glow-stage:not(.glow-title + *) { margin-top: 150px; }
+.glow-stage { position: relative; flex: 1; display: grid; place-content: center; perspective: calc(1150 * var(--u)); }
+.glow-frame { position: absolute; left: 50%; top: 50%; z-index: -1; width: calc(300 * var(--u)); height: calc(508 * var(--u)); margin: calc(-254 * var(--u)) 0 0 calc(-150 * var(--u)); overflow: visible; }
+
+.glow-card { position: relative; width: calc(300 * var(--u)); height: calc(508 * var(--u)); border-radius: calc(30 * var(--u)); background: var(--event); color: #fff7ec; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.glow-card[data-accent="yellow"] { color: #0f1c2e; }
+.glow-card > * { position: absolute; margin: 0; }
+.glow-art { left: calc(-28 * var(--u)); top: calc(-28 * var(--u)); width: calc(356 * var(--u)); height: calc(564 * var(--u)); opacity: 0; pointer-events: none; }
+.glow-isle { left: calc(-18 * var(--u)); bottom: calc(-15 * var(--u)); width: calc(336 * var(--u)); }
+
+/* Con un borde del tono más hondo, como una calcomanía: atrás pasa el arcoíris entero */
+.glow-event, .glow-when, .glow-count span { --edge: var(--event-dark); text-shadow: 0 0 2px var(--edge), 0 0 2px var(--edge), 0 0 3px var(--edge), 0 0 4px var(--edge), 0 0 5px var(--edge); }
+[data-accent="yellow"] :is(.glow-event, .glow-when, .glow-count span) { --edge: var(--event-light); }
+.glow-event { left: calc(19 * var(--u)); top: calc(19 * var(--u)); width: calc(172 * var(--u)); font: 800 calc(22 * var(--u))/1.06 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+.glow-when { right: calc(19 * var(--u)); top: calc(20 * var(--u)); display: grid; justify-items: end; gap: calc(3 * var(--u)); font: 600 calc(14 * var(--u))/1.1 var(--texto); }
+.glow-when b { font: 800 calc(22 * var(--u))/1.1 var(--display); }
+.glow-count { left: 0; right: 0; top: calc(86 * var(--u)); display: grid; justify-items: center; font: 800 calc(24 * var(--u))/1.1 var(--display); letter-spacing: -0.02em; }
+.glow-number { height: calc(170 * var(--u)); display: grid; place-items: center; font-size: calc(var(--digits) * var(--u)); line-height: 0.8; letter-spacing: -0.045em; color: #f5c451; }
+[data-accent="yellow"] .glow-number { color: #1c3252; }
+.glow-person { left: 50%; bottom: calc(54 * var(--u)); width: calc(108 * var(--u)); margin-left: calc(-54 * var(--u)); --person: calc(108 * var(--u)); }
+.glow-name {
+  left: 50%; bottom: calc(-24 * var(--u)); transform: translateX(-50%); width: max-content; max-width: calc(300 * var(--u)); padding: calc(10 * var(--u)) calc(18 * var(--u)) calc(11 * var(--u)); border-radius: calc(18 * var(--u));
+  background: #fff7ec; color: #0f1c2e; text-align: center; white-space: nowrap; font: 800 calc(var(--name) * var(--u))/1.02 var(--display); letter-spacing: -0.025em;
+}
+.glow-name span { display: block; }
+.glow-name small { display: block; margin-top: calc(4 * var(--u)); font: 700 calc(13 * var(--u))/1.1 var(--texto); letter-spacing: 0; }
+
+.glow-actions { position: relative; z-index: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; width: min(100%, 600px); margin-inline: auto; padding: 14px 20px 22px; }
+.glow-actions .boton { min-height: 68px; padding: 0 12px; border-radius: 28px; font: 800 1.35rem/1.05 var(--display); letter-spacing: -0.02em; }
+.glow-actions .boton-secundario { background: #fff7ec; color: #0f1c2e; border-color: transparent; }
+/* Al atardecer y de noche el cielo es del color del botón, o muy oscuro: se escribe en claro y los botones se dan vuelta */
+.glow[data-ink="light"] .boton-primario { background: #fff7ec; color: #0f1c2e; }
+.glow[data-ink="light"] .boton-primario + .boton-secundario { background: none; color: #fff7ec; border: 2px solid; }
+.pass:has(.glow[data-ink="light"]) .scene-bar { --tinta: #fff7ec; color: #fff7ec; }
+
+/* Con la luz de la placa puesta, los dibujos quietos le dejan el lugar */
+.glow[data-lit] :is(.glow-aura, .glow-art) { opacity: 1; }
+.glow[data-lit] :is(.glow-frame, .glow-isle, .glow-number) { visibility: hidden; }
+.glow[data-lit] .glow-card { background: none; }
+
+@media (min-width: 900px) {
+  .glow { --u: min(calc((100svh - 300px) / 508), 1.3px); }
+  .glow-stage:not(.glow-title + *) { margin-top: 40px; }
+  .glow-title { position: absolute; left: 6vw; top: 26vh; max-width: 26vw; padding: 0; font-size: min(5vw, 6rem); }
+}
+
+/* ---------- La imagen para compartir ---------- */
+
+.story { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: max(20px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom)); border: 0; background: rgba(8, 15, 27, 0.92); }
+.story[open] { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 18px; }
+.story canvas { align-self: center; height: min(calc(100svh - 148px), calc((100vw - 40px) * 16 / 9)); aspect-ratio: 9 / 16; border-radius: 20px; }
+.story-actions { display: flex; gap: 12px; width: min(100%, 420px); }
+.story-actions .boton { flex: 1; min-height: 64px; border-radius: 28px; font: 800 1.35rem/1 var(--display); }
+.story-close { flex: none; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: #f4efe6; color: #0f1c2e; cursor: pointer; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .glow { animation: glow-opens 620ms var(--c-viaja) backwards; }
+  .glow-title, .glow-actions { animation: llega var(--t-llega) 500ms var(--c-asiento) backwards; }
+  .story[open] canvas { animation: story-rises 480ms var(--c-asiento) backwards; }
+}
+/* Sale de la brújula, que está en la esquina con sus luces prendidas */
+@keyframes glow-opens { from { clip-path: circle(0 at calc(100% - 64px) 120px); } to { clip-path: circle(150vmax at calc(100% - 64px) 120px); } }
+@keyframes story-rises { from { transform: translateY(40px) scale(0.86); } }

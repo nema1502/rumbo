@@ -1,5 +1,8 @@
 "use client";
+// Guarda la credencial en este celular, para que abra sin señal, y dice cómo dejarla a mano. Se guarda sola: esté la ficha abierta o
+// cerrada, y otra vez cada vez que cambia algo.
 import { useEffect, useRef, useState } from "react";
+import { Fold } from "@/components/pass/Fold.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { copiaActual, guardar, type Copia } from "@/lib/credencial-local.ts";
 import { useEstadoCredencial } from "./CredencialAlDia.tsx";
@@ -46,13 +49,13 @@ export function CredencialGuardar({ copia, clave }: { copia: Copia; clave: strin
   }, [copia, clave, estado]);
 
   return (
-    <aside className="tarjeta credencial-guardar chico">
+    <Fold icon="noSignal" title={t("pase.hoja.guardar")} note={id && t("pase.hoja.guardada")}>
       {id && <link rel="manifest" href={`/p/inicio/${id}/manifest.webmanifest`} />}
       <strong role="status">
         {t(id ? "evento.credencial.guardada" : id === null ? "evento.credencial.noGuardada" : "evento.credencial.guardando")}
       </strong>
       {id && <p>{t("evento.credencial.inicio")}</p>}
       {id !== null && <p>{t("evento.credencial.interno")}</p>}
-    </aside>
+    </Fold>
   );
 }

@@ -5,6 +5,7 @@
 // auspiciante no ve nada hasta que diga que sí. Sondea al servidor cada tres segundos mientras la pantalla
 // está a la vista, así la pregunta llega en el momento del escaneo.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Fold } from "@/components/pass/Fold.tsx";
 import { Aviso, Boton, Chip } from "@/components/ui.tsx";
 import { useTellPath } from "@/components/world/path/card-news.ts";
 import { boothsOf } from "@/components/world/path/from-cards.ts";
@@ -99,11 +100,8 @@ export function RutaCredencial({ passId, accessKey, initial }: { passId: string;
 
   return (
     <>
-      <section className="tarjeta ruta" aria-labelledby="ruta-titulo">
-        <div className="ruta-cabecera">
-          <h2 id="ruta-titulo">{t("stands.ruta.titulo")}</h2>
-          {ruta.completed && <Chip estado="ganado">{t("stands.ruta.completa")}</Chip>}
-        </div>
+      <Fold icon="booths" title={t("stands.ruta.titulo")} titleId="ruta-titulo" note={t("mundo.camino.avance", { n: Math.min(ruta.visited, meta), total: meta })}>
+        {ruta.completed && <Chip estado="ganado">{t("stands.ruta.completa")}</Chip>}
         <p className="ruta-bajada">
           {ruta.target !== null && ruta.prize
             ? t("stands.ruta.meta", { meta: ruta.target, total: ruta.total, premio })
@@ -197,8 +195,9 @@ export function RutaCredencial({ passId, accessKey, initial }: { passId: string;
         </details>
 
         {fallo && <Aviso tono="alerta">{fallo}</Aviso>}
-      </section>
+      </Fold>
 
+      {/* Afuera de la ficha: la pregunta aparece aunque esté cerrada */}
       {preguntas[0] && (
         <div className="ruta-pregunta" role="alertdialog" aria-labelledby="ruta-pregunta-titulo" aria-describedby="ruta-pregunta-detalle">
           <h2 id="ruta-pregunta-titulo">{t("stands.pregunta.titulo", { auspiciante: preguntas[0].name })}</h2>

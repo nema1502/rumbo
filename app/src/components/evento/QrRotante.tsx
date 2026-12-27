@@ -5,12 +5,9 @@
 // al abrir, cada minuto mientras la pantalla está a la vista, al volver a ella y apenas se nota que el reloj
 // saltó (el monotónico no salta: si los dos avanzaron distinto, el de pared se movió).
 // En un evento con puerta de dos firmas, apenas puede, el QR lo firma este celular (src/lib/qr-celular.ts).
-// Debajo, "Copiar el código" copia el texto del QR vigente: con eso un escáner sin cámara (una laptop, un
-// celular por http) lo pega en "Escribir el código".
-import { useEffect, useRef, useState } from "react";
-import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
-import { useT } from "@/i18n/client.tsx";
-import { WINDOW_SECONDS, msUntilNextWindow, windowOf } from "@/lib/qr-codec.ts";
+// Acá no se dibuja: quien lo muestra (components/pass/PassPlate.tsx) y quien lo copia (CopyCode.tsx) lo piden con useQr().
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { msUntilNextWindow, windowOf } from "@/lib/qr-codec.ts";
 import { certifiedPhone, currentPayload, type CertifiedPhone } from "@/lib/qr-celular.ts";
 import type { LiveGrant } from "@/lib/qr-live.ts";
 import { mantenerPantalla } from "@/lib/escaner-dispositivo.ts";
@@ -19,22 +16,34 @@ import { CLOCK_REMEASURE_MS, clockJumpSince, clockMark, measureClockOffset } fro
 import { useEstadoCredencial } from "./CredencialAlDia.tsx";
 
 const CHECK_EVERY_MS = 500;
-/** Cuánto dura la marca de "Copiado". */
-const COPIED_MS = 2000;
 /** Cada cuánto se vuelve a pedir el certificado de este celular si el servidor no contestó. */
 const CERTIFY_AGAIN_MS = 30_000;
 
+export interface QrDeAhora {
+  /** El dibujo, o null mientras se arma el primero. */
+  svg: string | null;
+  /** Este navegador no lo pudo armar. */
+  fallo: boolean;
+  /** Cuántos segundos le quedaban al primero que se armó: la punta del aro arranca desde ahí. */
+  restaban: number | null;
+  /** El texto del QR vigente, para un escáner sin cámara. */
+  texto: () => string;
+  /** Va en el elemento donde se lo dibuja: mientras está a la vista, la pantalla no se apaga. */
+  lugar: RefObject<HTMLDivElement | null>;
+}
+
+const Qr = createContext<QrDeAhora>({ svg: null, fallo: false, restaban: null, texto: () => "", lugar: { current: null } });
+export const useQr = () => useContext(Qr);
+
 /** `accessKey`: la clave del enlace, para certificar este celular. La copia guardada no la tiene. */
-export function QrRotante({ grant, accessKey = "" }: { grant: LiveGrant; accessKey?: string }) {
-  const t = useT();
+export function QrRotante({ grant, accessKey = "", children }: { grant: LiveGrant; accessKey?: string; children: ReactNode }) {
   const { gate = grant.gate } = useEstadoCredencial();
   const puerta = useRef(gate);
   puerta.current = gate;
   const celular = useRef<CertifiedPhone | null>(null);
   const [svg, setSvg] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
-  /** La ventana que se está mostrando y cuántos milisegundos le quedaban cuando se armó, para la barra. */
-  const [ventana, setVentana] = useState<{ numero: number; resta: number } | null>(null);
+  const [restaban, setRestaban] = useState<number | null>(null);
   const desfase = useRef(0);
   const actual = useRef(-1);
   /** El texto del QR que está en pantalla: lo que copia "Copiar el código". */
@@ -113,7 +122,7 @@ export function QrRotante({ grant, accessKey = "" }: { grant: LiveGrant; accessK
         if (!vivo) return;
         contenido.current = texto;
         setSvg(renderQrSvg(texto, { cellSize: 4, margin: 2 }));
-        setVentana({ numero, resta: msUntilNextWindow(ahora) });
+        setRestaban((primero) => primero ?? msUntilNextWindow(ahora) / 1000);
         setFallo(false);
       } catch {
         if (vivo) setFallo(true);
@@ -142,35 +151,6 @@ export function QrRotante({ grant, accessKey = "" }: { grant: LiveGrant; accessK
     };
   }, [grant]);
 
-  return (
-    <div className="credencial-qr-bloque">
-      <div ref={bloque} className="credencial-qr" role="img" aria-label={t(svg ? "evento.credencial.qr" : "evento.credencial.preparando")}>
-        {svg ? <div dangerouslySetInnerHTML={{ __html: svg }} /> : <div className="credencial-qr-vacio">{t("evento.credencial.preparando")}</div>}
-      </div>
-      {fallo ? (
-        <p className="credencial-qr-aviso chico" role="alert">
-          {t("evento.credencial.qrFallo")}
-        </p>
-      ) : (
-        <>
-          {ventana && (
-            <div className="credencial-qr-barra" aria-hidden="true">
-              <span key={ventana.numero} style={{ animationDuration: `${ventana.resta}ms` }} />
-            </div>
-          )}
-          {svg && (
-            <BotonCopiar
-              className="credencial-qr-copiar"
-              texto={() => contenido.current}
-              etiqueta={t("evento.credencial.copiarCodigo")}
-              listo={t("evento.credencial.codigoCopiado")}
-              duracionMs={COPIED_MS}
-              title={t("evento.credencial.copiarCodigoAria")}
-            />
-          )}
-          <p className="credencial-qr-aviso chico apagado">{t("evento.credencial.qrRota", { segundos: WINDOW_SECONDS })}</p>
-        </>
-      )}
-    </div>
-  );
+  const qr = useMemo(() => ({ svg, fallo, restaban, texto: () => contenido.current, lugar: bloque }), [svg, fallo, restaban]);
+  return <Qr.Provider value={qr}>{children}</Qr.Provider>;
 }

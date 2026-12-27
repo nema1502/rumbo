@@ -1,0 +1,65 @@
+"use client";
+// Lo que se dice en la credencial del final, y sus botones. El dibujo, y todo lo que usa la placa de video, se carga recién cuando
+// hace falta: quien solo muestra su QR en la puerta no lo baja.
+import dynamic from "next/dynamic";
+import { hourIn } from "@/components/aura/hour.ts";
+import type { PassDay } from "@/components/world/path/stops.ts";
+import { useEstadoCredencial } from "@/components/evento/CredencialAlDia.tsx";
+import { useLang, useT } from "@/i18n/client.tsx";
+import { formatDate } from "@/i18n/index.ts";
+import type { DatosCredencial } from "@/lib/credencial-local.ts";
+import type { OptionalPlaceId, WorldLook } from "@/world/types.ts";
+import { FULL_GLOW, glowFrom } from "./day.ts";
+import type { PassEvent } from "./PassScene.tsx";
+
+const GlowCard = dynamic(() => import("./glow/GlowCard.tsx").then((m) => m.GlowCard), { ssr: false });
+/** Sin la hora en que entró, la luz es la de la mañana. */
+const MORNING = 8;
+
+interface PassFinaleProps {
+  view: DatosCredencial;
+  event: PassEvent;
+  day: PassDay;
+  look: WorldLook;
+  places: readonly OptionalPlaceId[];
+  others: number;
+  role?: string;
+  /** Terminó la guía del evento de muestra. */
+  isComplete: boolean;
+}
+
+export function PassFinale({ view, event, day, look, places, others, role, isComplete }: PassFinaleProps) {
+  const t = useT();
+  const lang = useLang();
+  const { arrival } = useEstadoCredencial();
+  const { place = null, at = null } = arrival ?? {};
+  const say = (options: Intl.DateTimeFormatOptions) => (at ? formatDate(lang, at, event.timezone, options) : "");
+  return (
+    <GlowCard
+      look={look}
+      places={places}
+      others={others}
+      place={place}
+      hour={at ? hourIn(event.timezone, new Date(at)) : MORNING}
+      glow={isComplete ? FULL_GLOW : glowFrom(day, view.kind)}
+      lead={t("pase.somos")}
+      words={{
+        event: event.name,
+        date: say({ day: "numeric", month: "short" }),
+        time: say({ hour: "2-digit", minute: "2-digit" }),
+        lead: t("pase.conmigo"),
+        number: place === null ? "" : String(place),
+        name: view.person.name,
+        role,
+      }}
+      {...(isComplete && {
+        title: t("pase.fin"),
+        action: (
+          <a className="boton boton-primario" href="/admin/nuevo">
+            {t("pase.armar")}
+          </a>
+        ),
+      })}
+    />
+  );
+}

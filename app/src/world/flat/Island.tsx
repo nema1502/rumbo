@@ -36,6 +36,8 @@ export interface FlatMapProps {
   /** Con cielo hasta los bordes, para una tapa: la isla entra entera y el fondo llena la caja, sea del ancho que sea. */
   cover?: boolean;
   light?: FlatLight;
+  /** La bandera sobre tela clara, para cuando el fondo ya es del color del evento. */
+  paperFlag?: boolean;
   /** Lo que dice el lector de pantalla. Si falta, el dibujo es un adorno al lado de un texto. */
   label?: string;
   className?: string;
@@ -55,7 +57,7 @@ interface Standing {
 
 export function FlatMap(props: FlatMapProps) {
   const { look, places, offered = [], inside = 0, waiting = 0, painted = true, open = true, counts = {}, next, viewer } = props;
-  const { mini = false, cover = false, light = "auto", label, className = "" } = props;
+  const { mini = false, cover = false, light = "auto", paperFlag = false, label, className = "" } = props;
   const c = paintFor(look, light);
   const scale = mini ? MINI_SCALE : 1;
   const present: PlaceId[] = ["gate", ...places];
@@ -88,7 +90,7 @@ export function FlatMap(props: FlatMapProps) {
       <Shallows {...land} />
       <Ring c={c} side="back" mini={mini} />
       <RingCrowd c={c} figures={outside} side="back" painted={painted} />
-      <Flag c={c} look={look} mini={mini} />
+      <Flag c={c} look={look} mini={mini} paper={paperFlag} />
       <Land {...land} />
       {open && <Bridge c={c} />}
       <Plaza c={c} mini={mini} />

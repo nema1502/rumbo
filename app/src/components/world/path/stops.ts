@@ -2,7 +2,7 @@
 // no se dibuja ni se pregunta nada: entra lo que la credencial ya sabe y sale el camino, en orden. Se prueba solo, en
 // tests/mundo-camino.test.mjs.
 import type { CredentialBenefit } from "../../../server/evento/credencial.ts";
-import type { PlaceId, WorldLook } from "../../../world/types.ts";
+import type { OptionalPlaceId, PlaceId, WorldLook } from "../../../world/types.ts";
 
 /** Los lugares por los que puede pasar quien asiste, como viene el día. El escenario es de quien ayuda; la fuente, de quien auspicia. */
 export const STOP_IDS = ["gate", "food", "coffee", "shirts", "booths", "teams", "vote", "raffle"] as const satisfies readonly PlaceId[];
@@ -21,6 +21,8 @@ export interface VoteNow {
 /** Lo que el camino necesita además de los canjes. Lo da el servidor (server/evento/camino.ts) y viaja con la credencial. */
 export interface PassPathData {
   look: WorldLook;
+  /** Lo que hay en la isla del evento, le toque o no. Falta en las copias que un celular guardó antes. */
+  places?: readonly OptionalPlaceId[];
   /** Los sellos de la ruta de stands. Null si el evento no tiene. */
   booths: { visited: number; goal: number } | null;
   /** El nombre de su equipo, si ya tiene uno. Null si esta credencial no arma equipo. */
@@ -35,7 +37,7 @@ export interface PassPathData {
 export type CardTopic = "booths" | "team" | "vote";
 
 /** Lo que una credencial sabe de su día. */
-export interface PassDay extends Omit<PassPathData, "look"> {
+export interface PassDay extends Omit<PassPathData, "look" | "places"> {
   checkedIn: boolean;
   /** Su visita contó para el auspicio. */
   isCounted: boolean;

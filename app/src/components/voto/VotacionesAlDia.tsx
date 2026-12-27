@@ -1,9 +1,10 @@
 "use client";
 // Las votaciones de una credencial abierta, al día solas: quien ya la tiene en el celular cuando el anfitrión dice "ya
-// pueden votar" las ve aparecer sin recargar, cada una en su escena, abajo de la credencial. Que hay una para votar lo dice la
-// credencial con su botón: acá se le cuenta (useTellPath). Las cerradas se quedan, con el camino al resultado. Y si se anotó en
-// una y el servidor deja de nombrarla, sigue ahí: que desaparezca sería perder el voto sin enterarse.
+// pueden votar" las ve aparecer sin recargar, cada una en su escena, abajo de la credencial. Si le falta votar en una, el botón de
+// la credencial lo sabe por card-news.ts. Las cerradas se quedan, con el camino al resultado. Y si se anotó en una y el servidor
+// deja de nombrarla, sigue ahí: que desaparezca sería perder el voto sin enterarse.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useEstadoCredencial } from "@/components/evento/CredencialAlDia.tsx";
 import { useTellPath } from "@/components/world/path/card-news.ts";
 import { voteOf } from "@/components/world/path/from-cards.ts";
 import type { VoteNow } from "@/components/world/path/stops.ts";
@@ -34,6 +35,8 @@ interface Props {
 
 export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarKey, island, muestra, children }: Props) {
   const [estado, setEstado] = useState({ checkedIn, ballots: initial });
+  /** La credencial suele enterarse primero de que la puerta la leyó: el botón de votar y la votación aparecen juntos. */
+  const { checkedIn: yaEsDeDia } = useEstadoCredencial();
   /** En las que ya no hay nada que hacer desde acá: votó recién, o se anotó desde otro navegador. */
   const [resueltas, setResueltas] = useState<string[]>([]);
 
@@ -80,7 +83,7 @@ export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarK
           status={b.status}
           passId={passId}
           accessKey={accessKey}
-          checkedIn={estado.checkedIn}
+          checkedIn={estado.checkedIn || yaEsDeDia}
           pollarKey={pollarKey}
           island={island}
           muestra={muestra}

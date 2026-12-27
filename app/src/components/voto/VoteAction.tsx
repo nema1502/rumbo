@@ -1,5 +1,6 @@
 "use client";
 // El único botón de la votación: lo que se puede hacer ahora, si hay algo.
+import { goTo } from "@/components/pass/go-to.ts";
 import { Boton, BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { VoteView } from "@/lib/voto/escena.ts";
@@ -14,9 +15,6 @@ interface VoteActionProps {
   result: string;
   onCast: () => void;
 }
-
-/** En el evento de muestra, después de votar se vuelve a la credencial, que está más arriba en esta misma página. */
-const backToPass = () => document.getElementById("guia")?.scrollIntoView({ behavior: "smooth" });
 
 export function VoteAction({ view, vote, isSample, hasChoice, result, onCast }: VoteActionProps) {
   const t = useT();
@@ -54,7 +52,12 @@ export function VoteAction({ view, vote, isSample, hasChoice, result, onCast }: 
     case "won":
       return toPublicPage("voto.publica.como");
     case "up":
-      return isSample ? <Boton onClick={backToPass}>{t("muestra.escaner.volver")}</Boton> : toPublicPage("voto.tarjeta.comoVa");
+      // En el evento de muestra, después de votar se vuelve a la credencial, que está más arriba en esta misma página.
+      return isSample ? (
+        <Boton onClick={(event) => void goTo("guia", event.currentTarget)}>{t("muestra.escaner.volver")}</Boton>
+      ) : (
+        toPublicPage("voto.tarjeta.comoVa")
+      );
     default:
       return null;
   }

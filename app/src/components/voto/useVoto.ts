@@ -134,10 +134,11 @@ export function useVoto({ ballotId, question, status, passId, accessKey, checked
 
   const check = useCallback(() => void ubicar(), [ubicar]);
 
-  // También cuando se cierra: quien la tiene abierta ve que cerró y el camino al resultado.
+  // También cuando la puerta la lee, y cuando se cierra: quien la tiene abierta ve que cerró y el camino al resultado.
   useEffect(() => {
+    entro.current ||= checkedIn;
     void ubicar();
-  }, [ubicar, status]);
+  }, [ubicar, status, checkedIn]);
 
   // Los archivos que hacen falta para votar se bajan mientras espera, no cuando todos tocan el botón.
   const vaAVotar = fase === "votar" || (isSample && fase === "anotarse");

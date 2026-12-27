@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "@/components/evento/evento.css";
-import "@/components/evento/credencial.css";
 import { CredencialGuardada } from "@/components/evento/CredencialGuardada.tsx";
 
 export const metadata: Metadata = { manifest: null };
