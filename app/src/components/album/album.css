@@ -15,9 +15,10 @@
 
 /* ---------- La tapa ---------- */
 
-/* La isla va arriba, entera y de borde a borde, y las palabras abajo, cerca del pulgar. La hoja con las demás asoma al pie. */
+/* La isla va arriba, entera y de borde a borde, y las palabras abajo, cerca del pulgar. La hoja con las demás asoma al pie. El alto
+   es el que se ve con las barras del navegador puestas (svh): con el de cada momento, al deslizar la tapa daría un salto. */
 .scene.island-cover { --isle: min(114vw, 620px); --isle-top: 54px; }
-.scene.island-cover:has(+ .scene-more) { min-height: calc(100dvh - max(150px, 19dvh)); }
+.scene.island-cover:has(+ .scene-more) { min-height: calc(100svh - max(150px, 19svh)); }
 .island-cover .scene-isle { left: var(--isle-at, 50%); top: var(--isle-top); bottom: auto; transform: translateX(-50%); }
 .island-cover .scene-stage { justify-content: flex-end; padding-bottom: 26px; }
 .island-cover-words { position: relative; padding-top: calc(var(--isle) * 0.72); }
@@ -50,7 +51,7 @@
 .cover-person { --person: calc(var(--isle) * 0.255); position: absolute; left: calc(var(--isle-at, 50%) + var(--isle) * 0.155); top: calc(var(--isle-top) + var(--isle) * 0.3); }
 
 /* Vacío no hay nada que asome: la tapa es la pantalla entera */
-.scene.empty-cover:has(+ .scene-more) { min-height: calc(100dvh + 8px); }
+.scene.empty-cover:has(+ .scene-more) { min-height: calc(100svh + 8px); }
 .empty-cover-title { white-space: pre-line; font-size: min(4.4rem, 17.4vw); line-height: 0.86; }
 
 /* En una pantalla ancha, las palabras a la izquierda y la isla a la derecha */
