@@ -28,8 +28,9 @@ test("toda clave voto.* que usa el código existe, también las que se arman por
   const codigo = readdirSync(dir).filter((n) => /\.tsx?$/.test(n)).map((n) => readFileSync(join(dir, n), "utf8")).join("\n");
   const usadas = new Set([...codigo.matchAll(/["'`](voto\.[A-Za-z0-9_.]+)["'`]/g)].map((m) => m[1]));
   for (const paso of ["downloading", "building", "sending"]) usadas.add(`voto.tarjeta.avance.${paso}`);
-  for (const p of ["not_checked_in", "pending", "full", "other_device", "signature_invalid", "too_few", "invalid", "busy", "not_in_list", "download", "general"]) usadas.add(`voto.error.${p}`);
-  for (const p of ["quien", "seVe", "noSeVe", "limites"]) for (const q of ["titulo", "texto"]) usadas.add(`voto.publica.${p}.${q}`);
+  for (const p of ["not_checked_in", "pending", "full", "signature_invalid", "blocked", "too_few", "invalid", "busy", "not_in_list", "download", "not_sent", "general"]) usadas.add(`voto.error.${p}`);
+  for (const p of ["gente", "puerta", "enlace", "llave", "internet"]) usadas.add(`voto.publica.limites.${p}`);
+  for (const p of ["quien", "seVe", "noSeVe"]) for (const q of ["titulo", "texto"]) usadas.add(`voto.publica.${p}.${q}`);
   for (const p of ["not_published", "too_many"]) usadas.add(`voto.panel.error.${p}`);
   assert.deepEqual([...usadas].filter((clave) => !(clave in voto.es)), []);
   assert.deepEqual(Object.keys(voto.es).filter((clave) => !usadas.has(clave)), [], "claves que ya no usa nadie");
@@ -38,5 +39,16 @@ test("toda clave voto.* que usa el código existe, también las que se arman por
 test("se explica por qué son dos pasos, y la página pública también dice lo que no se puede asegurar", () => {
   assert.match(voto.es["voto.tarjeta.porque"], /dos pasos.*nadie pueda unir tu voto con vos/);
   assert.match(voto.es["voto.tarjeta.celular"], /este celular/);
-  assert.match(voto.es["voto.publica.limites.texto"], /maneja la puerta/);
+});
+
+test("la página pública dice sus límites: la puerta, los enlaces, quién armó la llave y el voto apurado", () => {
+  const { es, en } = voto;
+  assert.match(es["voto.publica.limites.gente"], /vota enseguida, se puede adivinar cuál es su voto, aunque haya mucha gente/);
+  assert.match(es["voto.publica.limites.puerta"], /maneja la puerta.*gente propia/);
+  assert.match(es["voto.publica.limites.enlace"], /quien organiza tiene esos enlaces\. Rumbo también/);
+  assert.match(es["voto.publica.limites.llave"], /la armó Rumbo.*podría inventar votos/);
+  // Lo que el propio repositorio niega no se promete en ningún lado.
+  assert.deepEqual(con("es", /nadie puede sumar un voto|ningún voto se adivina|no depende de Rumbo/i), []);
+  assert.deepEqual(con("en", /nobody can add a vote|no vote can be guessed|does not depend on Rumbo/i), []);
+  assert.equal(Object.keys(es).length, Object.keys(en).length);
 });

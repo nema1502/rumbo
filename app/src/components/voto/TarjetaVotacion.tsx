@@ -3,13 +3,15 @@
 // persona se anotó) y votar va sin ella (nadie sabe de quién es el voto). Los secretos que unen las dos cosas nacen
 // en este navegador, no salen de acá y se borran apenas el voto queda contado.
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Aviso, Boton, BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
+import { prefetchProofFiles } from "@/lib/voto/archivos.ts";
 import { proveInWorker } from "@/lib/voto/correr-prueba.ts";
-import { castVote, enroll, fetchBallot, isEnrolled, type EnrollResult, type VoteStep } from "@/lib/voto/pedidos.ts";
-import { forgetSecrets, getOrCreateSecrets, readLocalVote } from "@/lib/voto/secretos.ts";
+import { isMixed, opensAtFrom } from "@/lib/voto/mezcla.ts";
+import { insideAnotherApp } from "@/lib/voto/navegador.ts";
+import { castVote, enroll, fetchBallot, isUncertain, peopleAfter, type EnrollResult, type VoteStep } from "@/lib/voto/pedidos.ts";
+import { forgetSecrets, getOrCreateSecrets, readLocalVote, saveProgress } from "@/lib/voto/secretos.ts";
 import type { BallotView } from "@/lib/voto/tipos.ts";
 import { Tilde } from "./Tilde.tsx";
 import "./voto.css";
@@ -17,22 +19,30 @@ import "./voto.css";
 // Solo para quien tiene la credencial a nombre de su propia cuenta: trae el ingreso con Google, que pesa.
 const AnotarConCuenta = dynamic(() => import("./AnotarConCuenta.tsx").then((m) => m.AnotarConCuenta), { ssr: false });
 
-/** "antes": todavía no entró al evento. "cuenta": su cuenta propia tiene que dar el permiso para anotarse. */
-type Fase = "cargando" | "sinConexion" | "antes" | "anotarse" | "cuenta" | "votar" | "listo" | "cerrada" | "nada";
+/**
+ * "antes": todavía no entró al evento. "cuenta": su cuenta propia tiene que dar el permiso para anotarse. "otro": se
+ * anotó desde otro navegador, y su voto solo puede salir de ahí.
+ */
+type Fase = "cargando" | "sinConexion" | "antes" | "anotarse" | "cuenta" | "otro" | "votar" | "listo" | "cerrada" | "nada";
 
 const AVANCE: VoteStep[] = ["downloading", "building", "sending"];
 const REVISAR_MS = 15_000;
+/** Pasado esto hay fila: anotarse y votar salen de a uno, y cuando lo piden por el micrófono lo hacen todos juntos. */
+const LENTO_MS = 12_000;
 
 interface Props {
   ballotId: string;
   question: string;
+  status: "open" | "closed";
   passId: string;
   accessKey: string;
   checkedIn: boolean;
   pollarKey: string | null;
+  /** El voto quedó contado. */
+  onVoto: () => void;
 }
 
-export function TarjetaVotacion({ ballotId, question, passId, accessKey, checkedIn, pollarKey }: Props) {
+export function TarjetaVotacion({ ballotId, question, status, passId, accessKey, checkedIn, pollarKey, onVoto }: Props) {
   const t = useT();
   const id = useId();
   const [fase, setFase] = useState<Fase>(checkedIn ? "cargando" : "antes");
@@ -41,6 +51,15 @@ export function TarjetaVotacion({ ballotId, question, passId, accessKey, checked
   const [anotando, setAnotando] = useState(false);
   const [avance, setAvance] = useState<VoteStep | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lento, setLento] = useState(false);
+  /** Ya pasó la espera que mezcla su voto con el de otras personas, o eligió no esperar. */
+  const [mezclado, setMezclado] = useState(false);
+  /** El voto pudo haber llegado: la opción queda fija y solo se puede mandar de nuevo la misma. */
+  const [fija, setFija] = useState(false);
+  /** En la red ya había un voto de antes, y no se sabe con qué opción. */
+  const [yaHabia, setYaHabia] = useState(false);
+  const [adentroDeOtra, setAdentroDeOtra] = useState(false);
+  const intentoAnterior = useRef(false);
   const entro = useRef(checkedIn);
   const titulo = useRef<HTMLHeadingElement>(null);
 
@@ -53,20 +72,41 @@ export function TarjetaVotacion({ ballotId, question, passId, accessKey, checked
       const local = leer(ballotId, passId);
       if (local?.voted) return setFase("listo");
       if (actual.status === "closed") return setFase("cerrada");
-      if (local && (await isEnrolled(ballotId, local))) return setFase("votar");
+      const despues = local ? await peopleAfter(ballotId, local) : null;
+      if (local && despues !== null) {
+        const opensAt = local.opensAt ?? opensAtFrom(Date.now());
+        if (local.opensAt === undefined) saveProgress(window.localStorage, ballotId, passId, { opensAt });
+        if (isMixed(opensAt, despues, Date.now())) setMezclado(true);
+        return setFase("votar");
+      }
       setFase(entro.current ? "anotarse" : "antes");
     } catch {
       setFase("sinConexion");
     }
   }, [ballotId, passId]);
 
+  // También cuando se cierra: quien la tiene abierta ve que cerró y el camino al resultado.
   useEffect(() => {
     void ubicar();
-  }, [ubicar]);
+  }, [ubicar, status]);
 
-  // Mientras espera (entrar al evento, o que haya gente suficiente en la lista) la tarjeta se pone al día sola.
+  useEffect(() => setAdentroDeOtra(insideAnotherApp(navigator.userAgent, window.matchMedia("(display-mode: standalone)").matches)), []);
+
+  // Los archivos que hacen falta para votar se bajan mientras espera, no cuando todos tocan el botón.
+  useEffect(() => {
+    if (fase === "votar") void prefetchProofFiles();
+  }, [fase]);
+
+  const enCola = anotando || avance === "sending";
+  useEffect(() => {
+    if (!enCola) return setLento(false);
+    const timer = setTimeout(() => setLento(true), LENTO_MS);
+    return () => clearTimeout(timer);
+  }, [enCola]);
+
+  // Mientras espera (entrar al evento, o gente en la lista) la tarjeta se pone al día sola.
   const faltaGente = ballot !== null && ballot.enrolled < ballot.minEnrolled;
-  const esperando = fase === "antes" || (fase === "votar" && faltaGente);
+  const esperando = fase === "antes" || (fase === "votar" && (faltaGente || !mezclado));
   useEffect(() => {
     if (!esperando) return;
     const revisar = async () => {
@@ -105,12 +145,14 @@ export function TarjetaVotacion({ ballotId, question, passId, accessKey, checked
     setAnotando(true);
     const result = await enroll({ passId, accessKey, ballotId, secrets, signedAuthEntry });
     if (result.ok) {
+      saveProgress(window.localStorage, ballotId, passId, { opensAt: opensAtFrom(Date.now()) });
       setBallot((await fetchBallot(ballotId).catch(() => null)) ?? ballot);
       pasarA("votar");
     } else if (result.problem === "closed") pasarA("cerrada");
+    else if (result.problem === "other_device") pasarA("otro");
     else if (result.problem === "sign_required") {
       if (fase !== "cuenta") pasarA("cuenta");
-    } else setError(t(result.problem === "general" ? "voto.error.anotar" : `voto.error.${result.problem}`));
+    } else setError(t(result.problem === "general" ? "voto.error.anotar" : result.problem === "busy" ? "voto.error.anotar_busy" : `voto.error.${result.problem}`));
     setAnotando(false);
     return result;
   }
@@ -121,25 +163,36 @@ export function TarjetaVotacion({ ballotId, question, passId, accessKey, checked
     if (opcion === null) return setError(t("voto.error.elegir"));
     const local = leer(ballotId, passId);
     if (!local || local.voted) return void ubicar();
+    // Un intento de antes de recargar la página pudo haber llegado, quizás con otra opción (no se guarda cuál era).
+    if (!fija && local.sent) intentoAnterior.current = true;
     setError(null);
     setAvance("downloading");
-    const result = await castVote({ ballotId, secrets: { nullifier: local.nullifier, trapdoor: local.trapdoor }, choice: opcion, onStep: setAvance, prove: proveInWorker });
+    const alAvanzar = (paso: VoteStep) => {
+      if (paso === "sending") saveProgress(window.localStorage, ballotId, passId, { sent: true });
+      setAvance(paso);
+    };
+    const result = await castVote({ ballotId, secrets: { nullifier: local.nullifier, trapdoor: local.trapdoor }, choice: opcion, onStep: alAvanzar, prove: proveInWorker });
     setAvance(null);
-    if (result === "ok") {
+    if (result === "ok" || result === "already") {
+      // Solo este navegador puede armar este voto. Si ya estaba y no hubo otro intento antes, es este mismo.
+      setYaHabia(result === "already" && intentoAnterior.current);
       forgetSecrets(window.localStorage, ballotId, passId);
       setOpcion(null);
+      onVoto();
       return pasarA("listo");
     }
     if (result === "closed") return pasarA("cerrada");
+    if (isUncertain(result)) setFija(true);
     setError(t(`voto.error.${result}`));
   }
 
   if (fase === "nada") return null;
   const paso = fase === "votar" ? 2 : fase === "anotarse" || fase === "cuenta" ? 1 : null;
+  const cerrada = status === "closed" || ballot?.status === "closed";
   const resultado = `/votacion/${encodeURIComponent(ballotId)}`;
 
   return (
-    <section className="tarjeta voto-tarjeta" aria-labelledby={`${id}-titulo`} aria-busy={anotando || avance !== null}>
+    <section id={`voto-${ballotId}`} className="tarjeta voto-tarjeta" aria-labelledby={`${id}-titulo`} aria-busy={anotando || avance !== null}>
       <p className="voto-ante">{t("voto.tarjeta.titulo")}</p>
       <h2 id={`${id}-titulo`} ref={titulo} tabIndex={-1} className="voto-pregunta a-la-vista">
         {question}
@@ -173,7 +226,7 @@ export function TarjetaVotacion({ ballotId, question, passId, accessKey, checked
       {(fase === "anotarse" || fase === "cuenta") && (
         <>
           <p>{t("voto.tarjeta.porque")}</p>
-          <Aviso>{t("voto.tarjeta.celular")}</Aviso>
+          <Aviso tono={adentroDeOtra ? "alerta" : undefined}>{t(adentroDeOtra ? "voto.tarjeta.adentroDeOtra" : "voto.tarjeta.celular")}</Aviso>
           {fase === "cuenta" && pollarKey ? (
             <AnotarConCuenta pollarKey={pollarKey} anotando={anotando} anotarme={anotarme} />
           ) : (
@@ -181,18 +234,31 @@ export function TarjetaVotacion({ ballotId, question, passId, accessKey, checked
               {anotando ? t("voto.tarjeta.anotando") : t("voto.tarjeta.anotarme")}
             </Boton>
           )}
+          {anotando && lento && <p role="status">{t("voto.tarjeta.lento")}</p>}
         </>
       )}
 
+      {fase === "otro" && <p>{t("voto.tarjeta.otro")}</p>}
+
       {fase === "votar" && ballot && faltaGente && <p role="status">{t("voto.tarjeta.esperando", { min: ballot.minEnrolled, n: ballot.enrolled })}</p>}
 
-      {fase === "votar" && ballot && !faltaGente && (
+      {fase === "votar" && ballot && !faltaGente && !mezclado && (
+        <>
+          <p role="status">{t("voto.tarjeta.mezclando")}</p>
+          <p className="apagado chico">{t("voto.tarjeta.mezclandoNota")}</p>
+          <Boton variante="secundario" onClick={() => setMezclado(true)}>
+            {t("voto.tarjeta.ahoraIgual")}
+          </Boton>
+        </>
+      )}
+
+      {fase === "votar" && ballot && !faltaGente && mezclado && (
         <form className="voto-accion" onSubmit={(e) => void votar(e)}>
           <fieldset className="voto-opciones" disabled={avance !== null}>
             <legend className="oculto-visual">{question}</legend>
             {ballot.options.map((o, i) => (
               <label key={i} className="voto-opcion">
-                <input type="radio" name={`${id}-opcion`} value={i} checked={opcion === i} onChange={() => (setOpcion(i), setError(null))} />
+                <input type="radio" name={`${id}-opcion`} value={i} checked={opcion === i} disabled={fija && opcion !== i} onChange={() => (setOpcion(i), setError(null))} />
                 <span>{o.label}</span>
               </label>
             ))}
@@ -203,16 +269,14 @@ export function TarjetaVotacion({ ballotId, question, passId, accessKey, checked
               <div className="voto-barra" aria-hidden="true">
                 <span style={{ width: `${((AVANCE.indexOf(avance) + 1) / (AVANCE.length + 1)) * 100}%` }} />
               </div>
-              <span className="apagado chico">{t("voto.tarjeta.avanceNota")}</span>
+              <span className="apagado chico">{t(lento ? "voto.tarjeta.lento" : "voto.tarjeta.avanceNota")}</span>
             </div>
           ) : (
             <>
               <Boton type="submit" grande>
-                {t("voto.tarjeta.votar")}
+                {t(fija ? "voto.tarjeta.mandarDeNuevo" : "voto.tarjeta.votar")}
               </Boton>
-              <p className="apagado chico">
-                {t("voto.tarjeta.unaVez")} {t("voto.tarjeta.sinApuro")}
-              </p>
+              <p className="apagado chico">{fija ? t("voto.tarjeta.fija") : `${t("voto.tarjeta.unaVez")} ${t("voto.tarjeta.sinApuro")}`}</p>
             </>
           )}
         </form>
@@ -223,9 +287,9 @@ export function TarjetaVotacion({ ballotId, question, passId, accessKey, checked
           <p className="voto-listo">
             <Tilde /> {t("voto.tarjeta.listo")}
           </p>
-          <p>{t("voto.tarjeta.listoTexto")}</p>
+          <p>{t(yaHabia ? "voto.tarjeta.yaHabia" : "voto.tarjeta.listoTexto")}</p>
           <BotonEnlace href={resultado} variante="secundario" prefetch={false}>
-            {t("voto.tarjeta.resultado")}
+            {t(cerrada ? "voto.tarjeta.resultado" : "voto.tarjeta.comoVa")}
           </BotonEnlace>
         </>
       )}
@@ -233,9 +297,9 @@ export function TarjetaVotacion({ ballotId, question, passId, accessKey, checked
       {fase === "cerrada" && (
         <>
           <p>{t("voto.tarjeta.cerrada")}</p>
-          <Link className="enlace" href={resultado} prefetch={false}>
+          <BotonEnlace href={resultado} variante="secundario" prefetch={false}>
             {t("voto.tarjeta.resultado")}
-          </Link>
+          </BotonEnlace>
         </>
       )}
 

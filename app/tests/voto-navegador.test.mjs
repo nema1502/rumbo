@@ -8,9 +8,13 @@ import { APP_DIR } from "./lib/entorno.mjs";
 
 const { hash2 } = await import("../src/lib/voto/poseidon.ts");
 const { treePath } = await import("../src/lib/voto/arbol.ts");
-const { commitmentOf, forgetSecrets, getOrCreateSecrets, readLocalVote } = await import("../src/lib/voto/secretos.ts");
+const { commitmentOf, forgetSecrets, getOrCreateSecrets, readLocalVote, saveProgress } = await import("../src/lib/voto/secretos.ts");
 const { buildVote, checkedPath } = await import("../src/lib/voto/prueba.ts");
-const { castVote, enroll } = await import("../src/lib/voto/pedidos.ts");
+const { castVote, enroll, isUncertain, peopleAfter } = await import("../src/lib/voto/pedidos.ts");
+const { downloadFile, prefetchProofFiles } = await import("../src/lib/voto/archivos.ts");
+const { MIX_PEOPLE, isMixed, opensAtFrom } = await import("../src/lib/voto/mezcla.ts");
+const { insideAnotherApp } = await import("../src/lib/voto/navegador.ts");
+const { byVotes, winners } = await import("../src/lib/voto/resultado.ts");
 
 function almacen() {
   const datos = new Map();
@@ -41,7 +45,12 @@ test("si el navegador no guarda, no hay secretos: nadie se anota con algo que se
 test("después de votar no queda nada con qué buscar el voto: ni los secretos ni la opción", () => {
   const db = almacen();
   const { nullifier, trapdoor } = getOrCreateSecrets(db, "v1", "PASE1");
+  saveProgress(db, "v1", "PASE1", { opensAt: 5 });
+  saveProgress(db, "v1", "PASE1", { sent: true });
+  assert.deepEqual(readLocalVote(db, "v1", "PASE1"), { voted: false, nullifier, trapdoor, opensAt: 5, sent: true });
+  assert.deepEqual(getOrCreateSecrets(db, "v1", "PASE1"), { nullifier, trapdoor }, "lo anotado no cambia los secretos");
   forgetSecrets(db, "v1", "PASE1");
+  saveProgress(db, "v1", "PASE1", { sent: true });
   assert.deepEqual([...db.datos.values()], ['{"voted":true}']);
   assert.ok(![...db.datos.entries()].flat().some((x) => x.includes(nullifier) || x.includes(trapdoor)));
   assert.throws(() => getOrCreateSecrets(db, "v1", "PASE1"));
@@ -62,6 +71,8 @@ test("cada motivo para no anotarse llega con su nombre", async () => {
   assert.equal((await con({ error: "already_enrolled" })).problem, "other_device");
   assert.deepEqual(await con({ error: "sign_required", authEntry: "AAAA", validUntilLedger: 9 }), { ok: false, problem: "sign_required", authEntry: "AAAA", validUntilLedger: 9 });
   assert.equal((await con({ error: "otra cosa" }, 500)).problem, "general");
+  assert.equal((await con({ error: "blocked" }, 429)).problem, "blocked");
+  assert.equal((await con({ error: "busy" }, 503)).problem, "busy");
 });
 
 test("quien se anota apenas entra espera a que su entrada llegue, y no ve un error", async () => {
@@ -69,6 +80,24 @@ test("quien se anota apenas entra espera a que su entrada llegue, y no ve un err
   const esperas = [];
   assert.deepEqual(await enroll({ passId: "P", accessKey: "k", ballotId: "v1", secrets: SECRETOS }, async () => cola.shift(), async (ms) => void esperas.push(ms)), { ok: true });
   assert.equal(esperas.length, 2);
+});
+
+test("con la fila llena, anotarse se intenta solo antes de avisar", async () => {
+  const cola = [responder({ error: "busy" }, 503), responder({ error: "busy" }, 503), responder({ index: 7 })];
+  assert.deepEqual(await enroll({ passId: "P", accessKey: "k", ballotId: "v1", secrets: SECRETOS }, async () => cola.shift(), async () => undefined), { ok: true });
+});
+
+test("después de anotarse se espera a que haya con quién mezclar el voto, o unos minutos", async () => {
+  const lista = (hojas) => peopleAfter("v1", SECRETOS, async () => responder({ leaves: hojas, root: raiz(hojas) }));
+  assert.equal(await lista(OTRAS), null, "no está en la lista");
+  assert.equal(await lista(HOJAS), 0);
+  assert.equal(await lista([...HOJAS, "8", "9"]), 2);
+  const [pronto, tarde] = [opensAtFrom(0, () => 0), opensAtFrom(0, () => 1)];
+  assert.deepEqual([pronto, tarde], [120_000, 240_000], "entre dos y cuatro minutos, al azar");
+  assert.equal(isMixed(pronto, 0, 0), false);
+  assert.equal(isMixed(pronto, MIX_PEOPLE - 1, 0), false);
+  assert.equal(isMixed(pronto, MIX_PEOPLE, 0), true);
+  assert.equal(isMixed(pronto, 0, pronto), true, "si no se anota nadie más, igual se abre");
 });
 
 /** Una red de mentira: contesta la votación, la lista y los votos con lo que se le pase. */
@@ -104,10 +133,11 @@ test("con menos gente que el mínimo en la lista no se vota, diga lo que diga el
   assert.equal(r.mandados().length, 0);
 });
 
-test("con fila se manda otra vez el mismo voto, y si ya estaba contado es que llegó", async () => {
+test("con fila se manda otra vez el mismo voto, y si ya estaba contado se dice", async () => {
   const ocupado = () => responder({ error: "busy" }, 503);
   const r = red({ votos: [ocupado(), ocupado(), responder({ error: "already_voted" }, 409)] });
-  assert.equal(await votar(r), "ok");
+  // Si es este mismo o uno de antes lo sabe la tarjeta, que recuerda si ya había mandado otro.
+  assert.equal(await votar(r), "already");
   assert.equal(new Set(r.mandados().map((p) => p.init.body)).size, 1);
   assert.equal(await votar(red({ votos: [ocupado(), ocupado(), ocupado(), ocupado()] })), "busy");
 });
@@ -124,7 +154,62 @@ test("cerrada, inválida o sin conexión: cada una con su motivo y sin repetir d
   assert.equal(await votar(red({ votos: [responder({ error: "invalid" }, 400)] })), "invalid");
   assert.equal(await votar(red(), { prove: async () => Promise.reject({ problem: "download" }) }), "download");
   assert.equal(await votar(red(), { prove: async () => Promise.reject({ problem: "not_in_list" }) }), "not_in_list");
-  assert.equal(await votar({ fetchImpl: async () => Promise.reject(new TypeError("sin red")) }), "general");
+});
+
+test("se distingue lo que nunca salió de lo que pudo haber llegado", async () => {
+  const sinRed = async () => Promise.reject(new TypeError("sin red"));
+  assert.equal(await votar({ fetchImpl: sinRed }), "not_sent", "sin conexión antes de armar nada");
+  const falla = red();
+  assert.equal(await votar(falla, { prove: async () => Promise.reject({ problem: "failed" }) }), "not_sent");
+  assert.equal(falla.mandados().length, 0);
+  const r = red();
+  const pasos = [];
+  const cortada = { fetchImpl: (url, init) => (url.endsWith("/votar") ? sinRed() : r.fetchImpl(url, init)) };
+  assert.equal(await votar(cortada, { onStep: (p) => pasos.push(p) }), "general", "se cortó mandándolo");
+  assert.deepEqual(pasos, ["sending"]);
+  assert.deepEqual(["general", "busy", "not_sent", "download", "invalid"].map(isUncertain), [true, true, false, false, false], "solo con los dos primeros queda fija la opción");
+});
+
+test("entre armar el voto y mandarlo hay una espera corta, al azar", async () => {
+  const esperas = [];
+  assert.equal(await votar(red(), { wait: async (ms) => void esperas.push(ms) }), "ok");
+  assert.equal(esperas.length, 1);
+  assert.ok(esperas[0] >= 0 && esperas[0] <= 5_000);
+});
+
+test("una descarga colgada se corta y se puede probar de nuevo", async () => {
+  const colgada = (_url, { signal }) => new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+  // El reloj de AbortSignal.timeout no mantiene vivo al proceso: acá lo mantiene este.
+  const vivo = setInterval(() => undefined, 1_000);
+  try {
+    await assert.rejects(downloadFile("/voto/voto.zkey", colgada, 20), { problem: "download" });
+  } finally {
+    clearInterval(vivo);
+  }
+  await assert.rejects(downloadFile("/voto/voto.zkey", async () => new Response("no", { status: 404 })), { problem: "download" });
+  assert.deepEqual(await downloadFile("/voto/voto.wasm", async () => new Response(new Uint8Array([1, 2]))), new Uint8Array([1, 2]));
+  const pedidos = [];
+  await prefetchProofFiles(async (url, init) => {
+    pedidos.push([url, init.credentials, init.referrerPolicy]);
+    throw new TypeError("sin red");
+  });
+  assert.deepEqual(pedidos, [["/voto/voto.wasm", "omit", "no-referrer"], ["/voto/voto.zkey", "omit", "no-referrer"]], "bajarlos antes no dice quién es, y si falla no pasa nada");
+});
+
+test("se reconoce el navegador que traen otras aplicaciones", () => {
+  const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
+  for (const ua of [`${iphone} Mobile/15E148`, `${iphone} Mobile/15E148 Instagram 350.0`, "Mozilla/5.0 (Linux; Android 14; SM-A15; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36"]) assert.equal(insideAnotherApp(ua), true, ua);
+  assert.equal(insideAnotherApp(`${iphone} Mobile/15E148`, true), false, "la credencial en la pantalla de inicio no es otra aplicación");
+  for (const ua of [`${iphone} Version/18.1 Mobile/15E148 Safari/604.1`, `${iphone} CriOS/131.0 Mobile/15E148 Safari/604.1`, "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"]) assert.equal(insideAnotherApp(ua), false, ua);
+});
+
+test("el resultado va de la más votada a la menos votada, y dice quién ganó o quiénes empatan", () => {
+  const opciones = [["Quinua", 2], ["Selva", 0], ["Cóndores", 3], ["Wayra", 2]].map(([label, votes]) => ({ label, votes }));
+  assert.deepEqual(byVotes(opciones).map((o) => o.label), ["Cóndores", "Quinua", "Wayra", "Selva"]);
+  assert.equal(opciones[0].label, "Quinua", "la lista original no se toca: su orden es el del registro");
+  assert.deepEqual(winners(opciones).map((o) => o.label), ["Cóndores"]);
+  assert.deepEqual(winners(opciones.filter((o) => o.votes !== 3)).map((o) => o.label), ["Quinua", "Wayra"]);
+  assert.deepEqual(winners([{ label: "a", votes: 0 }]), []);
 });
 
 test("la lista se compara con la raíz antes de armar nada", () => {

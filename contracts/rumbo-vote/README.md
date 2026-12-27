@@ -1,6 +1,6 @@
 # rumbo-vote
 
-Una votación donde solo votan quienes **entraron** al evento, una vez cada uno, sin que nadie pueda saber qué votó cada persona. Para el premio del público de una hackatón o para lo que decide una comunidad. Rust sobre Soroban (`soroban-sdk` 28), con pruebas de conocimiento cero Groth16 sobre BLS12-381.
+Una votación donde solo votan quienes **entraron** al evento, una vez cada uno, y ningún voto dice de quién es. Para el premio del público de una hackatón o para lo que decide una comunidad. Rust sobre Soroban (`soroban-sdk` 28), con pruebas de conocimiento cero Groth16 sobre BLS12-381.
 
 Cada votación despliega su propio contrato. Votar son dos pasos:
 
@@ -9,9 +9,9 @@ Cada votación despliega su propio contrato. Votar son dos pasos:
 
 ## Qué garantiza la red
 
-- **Vota solo quien entró.** La entrada la marca la puerta, no la persona.
+- **Solo se anotan cuentas que entraron.** La entrada la marca la puerta, no la persona, y la anotación la firma la cuenta.
 - **Una vez cada uno**, aunque tenga dos tipos de credencial. Cada persona tiene un número distinto en cada votación, y ese número se gasta al votar.
-- **Nadie ve quién votó qué**, tampoco Rumbo ni quien organiza: en la cadena queda la opción y una prueba que sirve igual para cualquiera de los anotados.
+- **El voto no dice de quién es**, tampoco a Rumbo ni a quien organiza: en la cadena queda la opción y una prueba que sirve igual para cualquiera de los que estaban en la lista con la que se armó.
 - **Quien lleva el voto no lo puede cambiar**: con otra opción, la prueba deja de valer.
 - **Se vota recién cuando hay `min_enrolled` personas anotadas**, y tampoco vale una prueba hecha con la lista de cuando había menos.
 - **Cualquiera recuenta.** El conteo y los compromisos están en la cadena: no hay que pedirle nada a Rumbo.
@@ -19,14 +19,17 @@ Cada votación despliega su propio contrato. Votar son dos pasos:
 ## Qué no garantiza
 
 - **Quién se anotó es público**, con su cuenta y la hora. Lo que no se sabe es qué votó.
-- **Con poca gente, el conteo habla.** Si votan todos lo mismo, se sabe qué votó cada uno. El contrato pide dos personas como mínimo; para un evento conviene pedir diez o más.
-- **La hora y la conexión también hablan.** Si alguien se anota y vota al minuto, cuando nadie más lo hace, se puede adivinar. Y quien lleva el voto a la red ve desde qué dirección de internet llegó: que no la guarde hay que creérselo, o mandar el voto por otro lado.
+- **Con poca gente, el conteo habla.** Si votan todos lo mismo, se sabe qué votó cada uno. El contrato pide dos personas como mínimo; la app no deja abrir una con menos de cinco y sugiere diez.
+- **Votar apurado delata, aunque haya mucha gente.** Cada voto lleva la raíz con la que se armó, y la raíz dice con cuántos anotados. Si la persona 37 se anota y vota enseguida, su voto sale con la raíz de 37, que existe recién desde que ella se anotó. Por eso la app abre el voto cuando se anotaron cinco personas más, o a los dos a cuatro minutos (al azar) si no viene nadie; quien quiera puede votar igual, avisado. De fondo se arregla en otra versión del contrato: cerrar la lista primero y votar después, todos con la misma raíz.
+- **El mínimo cuenta anotados, no desconocidos.** Quien maneja la puerta puede llenar la lista con cuentas propias. Como conoce los números de esas cuentas, descarta sus votos y los que quedan son de muy poca gente.
+- **La conexión también habla.** Quien lleva el voto a la red ve desde qué dirección de internet llegó: que no la guarde hay que creérselo, o mandar el voto por otro lado.
 - **No impide vender el voto.** Quien quiera puede mostrar sus secretos o prestarlos.
 - **Los secretos están solo en el teléfono.** Si se borran antes de votar, esa persona no vota: no se puede anotar de nuevo.
+- **Vota quien tiene la cuenta, y a veces no es la persona.** En la app, quien no entró con Google o con su correo tiene una cuenta de prueba que guarda Rumbo, y la firma el servidor: quien tenga el enlace de esa credencial se puede anotar en su lugar. Quien organiza los tiene, porque los reparte, y Rumbo también. La persona solo ve que su credencial ya se anotó desde otro lado. Con la cuenta propia no pasa: el permiso lo da su dispositivo.
 - **La puerta es de confianza.** Quien tiene la llave de la puerta puede marcar la entrada de cuentas inventadas y hacerlas votar. Se nota en la lista pública de quienes entraron, pero el contrato no lo frena.
 - **La llave de las pruebas tuvo un solo aporte, el nuestro.** Quien hubiera guardado ese azar podría inventar votos, aunque no leer los de nadie. Está contado en [CEREMONIA.md](../../circuits/vote/CEREMONIA.md).
 - **La pregunta y el texto de las opciones no están en la cadena**, solo cuántas opciones hay.
-- El conteo se ve mientras se vota. Nadie de afuera auditó este contrato.
+- El conteo se puede leer en la cadena mientras se vota, aunque la página de Rumbo lo muestre recién al cerrar. Nadie de afuera auditó este contrato.
 
 ## Las funciones
 

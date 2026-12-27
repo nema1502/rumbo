@@ -57,20 +57,21 @@ export default async function PassPage({ params, searchParams }: { params: Param
   return (
     <section className="pantalla credencial-pantalla">
       <div className="pantalla-cuerpo">
-        <Credencial view={view} evento={view.event.name} detalle={detalle} t={t} qr={<QrRotante grant={view.live} />} accessKey={key}>
-          <p className="apagado chico credencial-ayuda">{t("evento.credencial.mostra")}</p>
-          <CredencialGuardar
-            clave={key}
-            copia={{
-              lang, evento: view.event.name, detalle, live: view.live,
-              view: {
-                pass: { id: view.pass.id }, person: { name: view.person.name }, ticketType: { name: view.ticketType.name },
-                kind: view.kind, number: view.number, total: view.total, paid: view.paid, checkedIn: view.checkedIn, benefits: view.benefits,
-              },
-            }}
-          />
-        </Credencial>
-        <VotacionesCredencial eventId={view.event.id} passId={view.pass.id} accessKey={key} checkedIn={view.checkedIn} />
+        <VotacionesCredencial eventId={view.event.id} passId={view.pass.id} accessKey={key} checkedIn={view.checkedIn}>
+          <Credencial view={view} evento={view.event.name} detalle={detalle} t={t} qr={<QrRotante grant={view.live} />} accessKey={key}>
+            <p className="apagado chico credencial-ayuda">{t("evento.credencial.mostra")}</p>
+            <CredencialGuardar
+              clave={key}
+              copia={{
+                lang, evento: view.event.name, detalle, live: view.live,
+                view: {
+                  pass: { id: view.pass.id }, person: { name: view.person.name }, ticketType: { name: view.ticketType.name },
+                  kind: view.kind, number: view.number, total: view.total, paid: view.paid, checkedIn: view.checkedIn, benefits: view.benefits,
+                },
+              }}
+            />
+          </Credencial>
+        </VotacionesCredencial>
         {allies && <AliadosEvento grupos={allies} etiqueta={t("evento.aliados.titulo")} />}
         {route && <RutaCredencial passId={view.pass.id} accessKey={key} initial={route} />}
         {team?.allowed && <EquipoCredencial passId={view.pass.id} accessKey={key} initial={team} />}

@@ -4,7 +4,9 @@
 .voto-barra { height: 8px; border-radius: 999px; background: var(--linea); overflow: hidden; }
 .voto-barra > span { display: block; height: 100%; border-radius: 999px; background: var(--acento-texto); transition: width 0.4s var(--suave); }
 
-/* La credencial */
+/* La credencial. El aviso va arriba de todo, porque la tarjeta queda abajo del QR */
+.voto-aviso { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--acento-texto); border-radius: var(--radio-chico); background: var(--acento-suave); color: var(--acento-texto); font-weight: 700; text-align: center; }
+.voto-tarjeta { scroll-margin-top: 1rem; }
 .voto-tarjeta { margin-top: 1rem; display: grid; gap: 14px; }
 .voto-tarjeta > * { margin: 0; }
 .voto-tarjeta .voto-ante { color: var(--acento-texto); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.02em; }
@@ -66,6 +68,8 @@
 .voto-barra-nombre { font-weight: 700; overflow-wrap: anywhere; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .voto-barra-nombre .chip { margin: 0; }
 .voto-barra-cifra { color: var(--tinta-2); font-variant-numeric: tabular-nums; margin-left: auto; }
+/* Mientras está abierta, las opciones sin ningún número */
+.voto-lista { list-style: none; margin: 0; display: grid; gap: 12px; font-weight: 700; overflow-wrap: anywhere; }
 .voto-barras .voto-barra { height: 14px; margin-top: 6px; }
 
 /* La página pública */
@@ -78,8 +82,8 @@
 .voto-como[open] summary::after { transform: translateY(2px) rotate(-135deg); }
 .voto-como-cuerpo { display: grid; gap: 18px; padding: 4px 0 20px; }
 .voto-como h2 { font-size: 1.05rem; margin-bottom: 4px; }
-.voto-como p, .voto-como ol { color: var(--tinta-2); }
-.voto-como ol { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
+.voto-como p, .voto-como ol, .voto-como ul { color: var(--tinta-2); }
+.voto-como ol, .voto-como ul { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
 .voto-como ol ol { margin-top: 6px; }
 .voto-identificador { display: grid; gap: 4px; }
 .voto-identificador code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.9rem; overflow-wrap: anywhere; padding: 10px 12px; border-radius: 10px; background: var(--papel); color: var(--tinta); }

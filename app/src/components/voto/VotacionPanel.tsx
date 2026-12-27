@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { Aviso, Boton, Chip, Tarjeta } from "@/components/ui.tsx";
-import { useT } from "@/i18n/client.tsx";
+import { useLang, useT } from "@/i18n/client.tsx";
+import { winners } from "@/lib/voto/resultado.ts";
+import type { BallotView } from "@/lib/voto/tipos.ts";
 import { FormularioVotacion } from "./FormularioVotacion.tsx";
 import { Numeros } from "./Numeros.tsx";
 import { useVotacion } from "./useVotacion.ts";
@@ -81,7 +83,10 @@ function FilaVotacion({ slug, votacion, onCerrada, onVencida }: { slug: string; 
   const resultado = `/votacion/${encodeURIComponent(votacion.id)}`;
 
   async function cerrar() {
-    if (!window.confirm(t("voto.panel.confirmarCerrar", { votaron: ballot?.voted ?? 0, anotados: ballot?.enrolled ?? 0 }))) return;
+    const { voted = 0, enrolled = 0 } = ballot ?? {};
+    const aviso = t("voto.panel.confirmarCerrar", { votaron: voted, anotados: enrolled });
+    const faltan = enrolled - voted;
+    if (!window.confirm(faltan > 0 ? `${aviso} ${t("voto.panel.faltanVotar", { n: faltan })}` : aviso)) return;
     setCerrando(true);
     setError(false);
     try {
@@ -102,12 +107,14 @@ function FilaVotacion({ slug, votacion, onCerrada, onVencida }: { slug: string; 
         <h3>{votacion.question}</h3>
         <Chip estado={abierta ? "listo" : "neutro"}>{t(abierta ? "voto.panel.abierta" : "voto.panel.cerrada")}</Chip>
       </div>
+      {ballot && !abierta && <Ganadora ballot={ballot} />}
       {ballot && <Numeros ballot={ballot} t={t} />}
       {ballot && abierta && ballot.enrolled < ballot.minEnrolled && <p className="apagado chico">{t("voto.panel.faltan", { min: ballot.minEnrolled })}</p>}
+      {abierta && <p className="apagado chico">{t("voto.panel.tiempo")}</p>}
       {failed && !ballot && <p className="apagado chico">{t("voto.panel.error.cargar")}</p>}
       <div className="fila">
         <Link className="boton boton-secundario boton-chico" href={resultado} prefetch={false}>
-          {t("voto.panel.verResultado")}
+          {t(abierta ? "voto.panel.verPagina" : "voto.panel.verResultado")}
         </Link>
         <BotonCopiar texto={() => new URL(resultado, window.location.origin).toString()} etiqueta={t("voto.panel.copiar")} listo={t("voto.panel.copiado")} />
         {abierta && (
@@ -118,5 +125,20 @@ function FilaVotacion({ slug, votacion, onCerrada, onVencida }: { slug: string; 
       </div>
       {error && <Aviso tono="alerta">{t("voto.panel.error.cerrar")}</Aviso>}
     </li>
+  );
+}
+
+/** Quién ganó, para anunciarlo sin salir del panel. */
+function Ganadora({ ballot }: { ballot: BallotView }) {
+  const t = useT();
+  const lang = useLang();
+  const ganadoras = winners(ballot.options);
+  if (ganadoras.length === 0) return <p>{t("voto.publica.sinVotos")}</p>;
+  const [{ label, votes }] = ganadoras;
+  const nombres = new Intl.ListFormat(lang === "es" ? "es" : "en").format(ganadoras.map((o) => o.label));
+  return (
+    <p>
+      <strong>{ganadoras.length > 1 ? t("voto.panel.empate", { opciones: nombres }) : t("voto.panel.gano", { opcion: label })}</strong> {t("voto.panel.ganoVotos", { n: votes, total: ballot.voted })}
+    </p>
   );
 }

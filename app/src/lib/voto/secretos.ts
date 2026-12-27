@@ -6,8 +6,16 @@ import type { VoterSecrets } from "./tipos.ts";
 type Store = Pick<Storage, "getItem" | "setItem">;
 const PREFIX = "rumbo.voto.v1.";
 
+/** Lo que se sabe del camino de esta persona, además de sus secretos. */
+interface Progress {
+  /** Ya está en la lista, y desde cuándo conviene votar aunque no se anote nadie más (mezcla.ts). */
+  opensAt?: number;
+  /** Un voto salió de acá y no se supo si llegó. Cuál era la opción no se guarda. */
+  sent?: true;
+}
+
 /** "Todavía no votó" lleva los secretos; "ya votó" no lleva nada: ni la opción, ni un enlace a su voto. */
-export type LocalVote = ({ voted: false } & VoterSecrets) | { voted: true };
+export type LocalVote = ({ voted: false } & VoterSecrets & Progress) | { voted: true };
 
 /** Una entrada por credencial: en un mismo celular puede haber dos (la de una pareja, la de un hijo). */
 const keyFor = (ballotId: string, passId: string) => `${PREFIX}${ballotId}.${passId}`;
@@ -18,7 +26,10 @@ export function readLocalVote(store: Store, ballotId: string, passId: string): L
   try {
     const data = JSON.parse(store.getItem(keyFor(ballotId, passId)) ?? "null") as Record<string, unknown> | null;
     if (data?.voted === true) return { voted: true };
-    if (data && isNumber(data.nullifier) && isNumber(data.trapdoor)) return { voted: false, nullifier: data.nullifier, trapdoor: data.trapdoor };
+    if (data && isNumber(data.nullifier) && isNumber(data.trapdoor)) {
+      const progress: Progress = { ...(typeof data.opensAt === "number" && { opensAt: data.opensAt }), ...(data.sent === true && { sent: true as const }) };
+      return { voted: false, nullifier: data.nullifier, trapdoor: data.trapdoor, ...progress };
+    }
   } catch {
     /* sin almacenamiento o con algo ajeno guardado: como si no hubiera nada */
   }
@@ -39,6 +50,18 @@ export function getOrCreateSecrets(store: Store, ballotId: string, passId: strin
   const saved = readLocalVote(store, ballotId, passId);
   if (!saved || saved.voted || saved.nullifier !== secrets.nullifier) throw new Error("no se guardó");
   return secrets;
+}
+
+/** Anota por dónde va, al lado de los secretos. Si el navegador justo no deja escribir, se sigue igual: no es indispensable. */
+export function saveProgress(store: Store, ballotId: string, passId: string, progress: Progress): void {
+  const local = readLocalVote(store, ballotId, passId);
+  if (!local || local.voted) return;
+  const { voted: _voted, ...saved } = local;
+  try {
+    store.setItem(keyFor(ballotId, passId), JSON.stringify({ ...saved, ...progress }));
+  } catch {
+    /* sigue lo que ya estaba guardado */
+  }
 }
 
 /** El voto quedó contado: se borran los secretos y queda solo que ya votó. */

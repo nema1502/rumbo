@@ -2,7 +2,9 @@
 import type { T } from "@/i18n/index.ts";
 import type { BallotView } from "@/lib/voto/tipos.ts";
 
-const PARTES = ["quien", "seVe", "noSeVe", "limites"];
+const PARTES = ["quien", "seVe", "noSeVe"];
+const LIMITES = ["gente", "puerta", "enlace", "llave", "internet"];
+const CEREMONIA = "https://github.com/nema1502/rumbo/blob/main/circuits/vote/CEREMONIA.md";
 
 export function ComoComprobarlo({ ballot, t }: { ballot: BallotView; t: T }) {
   return (
@@ -15,6 +17,24 @@ export function ComoComprobarlo({ ballot, t }: { ballot: BallotView; t: T }) {
             <p>{t(`voto.publica.${parte}.texto`)}</p>
           </div>
         ))}
+        <div>
+          <h2>{t("voto.publica.limites.titulo")}</h2>
+          <ul>
+            {LIMITES.map((limite) => (
+              <li key={limite}>
+                {t(`voto.publica.limites.${limite}`)}
+                {limite === "llave" && (
+                  <>
+                    {" "}
+                    <a className="enlace" href={CEREMONIA} target="_blank" rel="noopener noreferrer">
+                      {t("voto.publica.limites.llaveEnlace")}
+                    </a>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
         <div>
           <h2>{t("voto.publica.contar.titulo")}</h2>
           <ol>

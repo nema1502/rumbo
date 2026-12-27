@@ -7,7 +7,8 @@ import { useT } from "@/i18n/client.tsx";
 
 /** El tope del contrato y del servidor (OPTIONS_MAX): alcanza para los equipos de una hackatón. */
 const MAX_OPCIONES = 32;
-const MINIMO = { desde: 3, hasta: 1024, sugerido: 5 };
+/** Con cinco ya cuesta adivinar un voto, pero alcanza con que unos pocos se pongan de acuerdo: se sugieren diez. */
+const MINIMO = { desde: 5, hasta: 1024, sugerido: 10 };
 
 interface Props {
   slug: string;

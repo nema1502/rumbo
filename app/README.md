@@ -25,7 +25,7 @@ Para entregar un cambio, abajo: "Cómo aportar". Después de levantarla:
 - **El escáner:** `http://localhost:3000/scan`, con el código de un puesto. Con la cámara, o sin ella (una laptop, un celular por http): en la credencial, "Copiar el código" (debajo del QR) copia el texto del QR vigente, y en el escáner se pega en "Código de la credencial" y se toca "Verificar". Sin cámara ese campo ya está a la vista; con cámara, se abre con "Escribir el código". El QR cambia solo cada tanto: copiá el código justo antes de pegarlo. El veredicto ("Entró", "Canjeado") queda unos segundos en pantalla y vuelve solo al campo.
 - **Solana:** todo lo de arriba es la red de prueba de Stellar. Para la red de prueba de Solana (devnet), en `.env.local` van además `RUMBO_CHAIN=solana` y `SOLANA_SECRET_KEY` (la llave del servidor: el JSON con los 64 bytes, el formato de la CLI de Solana), con SOL de devnet para pagar (https://faucet.solana.com); después `pnpm seed` crea los registros del evento de muestra en Solana. `pnpm setup:dev` no crea esa llave. El detalle, en el [README](../README.es.md#cómo-correrlo) y en [docs/solana.md](../docs/solana.md).
 
-- **La votación:** el evento de muestra trae abierta la del premio del público (`pnpm seed` imprime su enlace). Votan quienes entraron, cuando hay tres en la lista. Para probarla con una sola persona, `pnpm seed -- --demo`: deja a dos ya anotadas y falta la tuya. Inscribite, pasá tu credencial por el escáner con el código de la Puerta y, en la credencial, tocá "Anotarme" y después "Votar".
+- **La votación:** el evento de muestra trae abierta la del premio del público (`pnpm seed` imprime su enlace). Votan quienes entraron, cuando hay tres en la lista. Para probarla con una sola persona, `pnpm seed -- --demo`: deja a dos ya anotadas y falta la tuya. Inscribite, pasá tu credencial por el escáner con el código de la Puerta y, en la credencial, tocá "Anotarme". El voto se abre a los pocos minutos, para que no se adivine de quién es; para no esperar, "Votar ahora igual".
 
 `pnpm seed -- --demo` agrega además a una persona de ejemplo con su pase y su cuenta de prueba, y a las dos que ya entraron y se anotaron para votar; `node scripts/panel-pases-prueba.mjs` llena el panel con doce personas de prueba, canjes y dobles (solo el espejo, sin tocar la red).
 
@@ -423,16 +423,20 @@ Todo lo que lee o escribe datos pasa por `src/server/base` (`getDb()`), con el m
 
 ### Las votaciones: `src/server/voto/`
 
-Quien entró al evento vota una vez, y nadie puede saber qué votó. Cada votación tiene su contrato (`contracts/rumbo-vote`), y son dos pedidos que no se tocan:
+Quien entró al evento vota una vez, y el voto no dice de quién es. Lo que no se puede asegurar está en el [README del contrato](../contracts/rumbo-vote/README.md#qué-no-garantiza). Cada votación tiene su contrato (`contracts/rumbo-vote`), y son dos pedidos que no se tocan:
 
 - **Anotarse** (`anotar.ts`, `POST /api/pase/<id>/votacion`) va con la credencial. Lleva un número que sale de dos secretos que no dejan el navegador. Que alguien se anotó es público. Con la cuenta de prueba firma el servidor; con la propia contesta `sign_required` y la persona firma en su dispositivo.
-- **Votar** (`votar.ts`, `POST /api/votacion/<id>/votar`) va sin nada que diga quién es: el voto y una prueba. La ruta no lee cabeceras, un campo de más la rechaza, el freno cuenta por votación y un voto bueno no escribe nada en la base ni en el registro. `tests/votacion.test.mjs` compara la base entera antes y después.
+- **Votar** (`votar.ts`, `POST /api/votacion/<id>/votar`) va sin nada que diga quién es: el voto y una prueba. La ruta no lee cabeceras, un campo de más la rechaza y un voto bueno no escribe nada en la base ni en el registro. `tests/votacion.test.mjs` compara la base entera antes y después.
+
+Entre las dos cosas, la credencial espera a que se anoten cinco personas más, o de dos a cuatro minutos si no viene nadie (`src/lib/voto/mezcla.ts`): cada voto dice con cuánta gente en la lista se armó, y votar apenas uno se anota lo delata. Si se corta mandando el voto, la opción queda fija y se manda la misma, porque cuenta la primera que llegó.
+
+El freno contra la basura (`ballotJunkVotes`) cuenta por votación, nunca por quién manda, y solo las pruebas falsas que llegaron a la red. Lo mal escrito, la raíz inventada y el voto repetido se contestan antes, con la copia de la lista. Queda un límite: quien mande cien pruebas falsas por segundo con la lista verdadera tiene la votación ocupada un tercio del tiempo.
 
 El resultado y la lista de anotados se leen del contrato (`lectura.ts`), con una copia de tres segundos en memoria. La tabla `ballots` (migración 030) guarda solo la pregunta, las opciones y en qué contrato se vota. El código del contrato sale de `contracts/rumbo-vote/deploy/testnet.json`, o de la copia que arma `pnpm build`; sin ese archivo, y en Solana, las votaciones no se ofrecen.
 
 `pnpm votacion` (`scripts/votacion-testnet.mjs`) la corre entera en la red de prueba, sin `.env.local` ni ninguna llave: crea el evento, entran tres personas, se anotan, votan y se cierra, con el enlace de cada transacción. En el medio muestra lo que el contrato rechaza: anotarse sin haber entrado, votar dos veces, cambiar la opción en el camino, votar sin estar en la lista y votar con la votación cerrada. Tarda un minuto y medio.
 
-Dos límites. Los votos salen de a uno por la cola de la cuenta que paga, unos seis segundos cada uno: cien votos a la vez tardan minutos, y a quien espera de más se le contesta `busy` para que el navegador lo mande de nuevo. Y quien aloja la app sí ve la IP y la hora de cada pedido, como en cualquier página: Rumbo no las guarda ni las junta con el voto, pero no puede esconderlas de su proveedor.
+Dos límites. Los votos salen de a uno por la cola de la cuenta que paga, unos seis segundos cada uno: con cien personas son unos 20 minutos entre anotarse y votar (es una cuenta, no una medida), y a quien espera de más se le contesta `busy` para que el navegador lo mande de nuevo. Y quien aloja la app sí ve la IP y la hora de cada pedido, como en cualquier página: Rumbo no las guarda ni las junta con el voto, pero no puede esconderlas de su proveedor.
 
 ### El QR: `src/server/qr.ts`, `src/lib/qr-codec.ts` y `src/lib/qr-verify.ts`
 
