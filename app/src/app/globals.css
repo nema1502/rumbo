@@ -313,9 +313,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .enlace { color: var(--tinta-2); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
 .enlace:hover { text-decoration: underline; color: var(--tinta); }
 .linea-fina { border: 0; border-top: 1px solid var(--linea); margin: 0; }
-/* Las puertas de operación al pie del inicio (el panel, el escáner, armar): una línea chica, no compiten con los eventos */
-.inicio-operacion { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; color: var(--apagado); font-size: var(--auxiliar); }
-.inicio-operacion .enlace { font-size: var(--auxiliar); }
 
 /* Pie */
 .pie { border-top: 1px solid var(--linea); padding: 24px 0 36px; color: var(--apagado); font-size: var(--auxiliar); }

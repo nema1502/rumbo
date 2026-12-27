@@ -24,6 +24,8 @@ interface SceneProps {
   action?: ReactNode;
   /** Para una escena sin nombre de evento arriba: la marca y el menú solos. Con <SceneBar> adentro no hace falta. */
   menu?: boolean;
+  /** El color de arriba, si la escena dibuja su propio cielo: el navegador pinta su barra con él. */
+  sky?: string;
   /** Lo que lee el lector de pantalla al entrar, si la escena no tiene un título a la vista. */
   label?: string;
   className?: string;
@@ -36,12 +38,12 @@ function inkFor(tone: SceneTone, { theme }: WorldLook): "day" | "night" | undefi
   return tone === "day" ? undefined : "day";
 }
 
-export function Scene({ tone, look, isle, action, menu = false, label, className = "", children }: SceneProps) {
+export function Scene({ tone, look, isle, action, menu = false, sky, label, className = "", children }: SceneProps) {
   // El cielo que amanece y el del color del evento son aros de luz, y los dibuja la hoja de estilos.
   const hasRings = tone === "dawn" || tone === "accent";
   return (
     <section className={`scene ${className}`} data-tone={tone} data-light={inkFor(tone, look)} style={eventColors(look) as CSSProperties} aria-label={label}>
-      <BrowserTint {...skyColors(tone, look)} />
+      <BrowserTint {...(sky ? { day: sky, night: sky } : skyColors(tone, look))} />
       {hasRings ? <i className="scene-rings" /> : <FlatSky look={look} />}
       {isle && <div className="scene-isle">{isle}</div>}
       {menu && <SceneBar />}

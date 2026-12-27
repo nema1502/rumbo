@@ -89,6 +89,12 @@ export async function eventsWithGate(eventIds: readonly string[]): Promise<Set<s
   return new Set((await getDb().all(`SELECT event_id FROM event_gates WHERE event_id IN (${marks(eventIds)})`, eventIds)).map((row) => String(row.event_id)));
 }
 
+/** Los eventos de muestra de este servidor: los que autorizan solos a cualquier celular. */
+export async function sampleEventIds(): Promise<string[]> {
+  if (!(await tablesReady())) return [];
+  return (await getDb().all("SELECT event_id FROM event_gates WHERE auto_authorize = ?", [true])).map((row) => String(row.event_id));
+}
+
 /** Quien organiza elige la puerta, antes de publicar. `autoAuthorize`, solo desde el guion que crea el evento de muestra. */
 export async function chooseGate(eventId: string, { autoAuthorize = false }: { autoAuthorize?: boolean } = {}): Promise<void> {
   if (!(await tablesReady())) throw new Error("Falta correr la migración 032 para elegir la puerta");

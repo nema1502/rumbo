@@ -49,10 +49,13 @@ test("0.12.0 exacto y prompt explícito; inscripción y organizador muestran la 
   assert.equal(pkg.dependencies["@pollar/core"], "0.12.0");
   const source = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
   assert.match(source("components/evento/usePollar.ts"), /confirmation: "prompt"/);
-  // En la inscripción, lo que se ve y lo que se firma van en archivos aparte.
-  for (const files of [["entry/AccountSignUp.tsx", "entry/useWalletSignUp.ts"], ["panel/EntrarOrganizador.tsx"]]) {
+  // En las dos, lo que se ve y lo que se firma van en archivos aparte. El ingreso la muestra como un paso más de su escena.
+  const shows = { "entry/AccountSignUp.tsx": [/<ConfirmacionPollar/], "login/LoginSteps.tsx": [/onClick=\{consent\?\.accept\}/, /onClick=\{consent\?\.refuse\}/] };
+  assert.match(source("components/panel/EntrarOrganizador.tsx"), /consent=\{confirmacion && \{ accept: confirmacion\.confirmar, refuse: confirmacion\.cancelar \}\}/);
+  assert.match(source("components/panel/EntrarOrganizador.tsx"), /asksConsent: confirmacion !== null/);
+  for (const files of [["entry/AccountSignUp.tsx", "entry/useWalletSignUp.ts"], ["login/LoginSteps.tsx", "panel/EntrarOrganizador.tsx"]]) {
     const text = files.map((file) => source(`components/${file}`)).join("\n");
-    assert.match(text, /<ConfirmacionPollar/);
+    for (const button of shows[files[0]]) assert.match(text, button);
     assert.match(text, /pollar\.confirmar\(/);
     assert.match(text, /(prueba|proof)\.signerAddress !==/);
     assert.match(text, /cerrarSesion\(/);

@@ -6,8 +6,6 @@ export const evento = {
   es: {
     "evento.cuenta.confirmacion.titulo": "Confirmar autorización",
     "evento.cuenta.confirmacion.prueba": "Confirmá que esta cuenta es tuya para continuar la inscripción. Este permiso no hace un pago.",
-    "evento.cuenta.confirmacion.organizador": "Confirmá que esta cuenta es tuya para entrar al panel. Este permiso no hace un pago.",
-    "evento.cuenta.confirmacion.ingreso": "Confirmá que esta cuenta es tuya para entrar. Este permiso no hace un pago.",
     "evento.cuenta.confirmacion.autorizacion": "Autorizá tu inscripción. Es gratis: no se hace ningún pago.",
     "evento.cuenta.confirmacion.autorizacionPaga": "Autorizá la inscripción y el pago de {monto} USDC de prueba.",
     "evento.cuenta.confirmacion.usdc": "Permití que tu cuenta reciba el USDC de prueba para esta entrada. Todavía no pagás la entrada.",
@@ -172,11 +170,8 @@ export const evento = {
     "evento.credencial.noGuardada": "No se pudo guardar. Abrí el enlace con conexión en Chrome o Safari, o descargá el SVG.",
     "evento.credencial.interno": "Si estás dentro de otra app, abrí el enlace en Chrome o Safari. La app puede borrar la copia al cerrar.",
     "evento.credencial.copia": "Copia local. Para actualizar los canjes, abrí el enlace personal con conexión.",
-    "evento.credencial.falta": "No encontramos esta copia. Abrí el enlace personal con conexión en este navegador.",
     "evento.credencial.sinBeneficios": "Esta entrada no trae canjes.",
     "evento.credencial.qr": "El QR de tu credencial",
-    "evento.credencial.noAbre.titulo": "Esta credencial no se puede abrir",
-    "evento.credencial.noAbre.texto": "El enlace está incompleto o cambió. Pedile el enlace a quien organiza el evento.",
 
     // Los estados de cada beneficio
     "evento.beneficio.pendiente": "Pendiente",
@@ -210,8 +205,6 @@ export const evento = {
   en: {
     "evento.cuenta.confirmacion.titulo": "Confirm authorization",
     "evento.cuenta.confirmacion.prueba": "Confirm this account is yours to continue registration. This permission does not make a payment.",
-    "evento.cuenta.confirmacion.organizador": "Confirm this account is yours to enter the panel. This permission does not make a payment.",
-    "evento.cuenta.confirmacion.ingreso": "Confirm this account is yours to sign in. This permission does not make a payment.",
     "evento.cuenta.confirmacion.autorizacion": "Authorize your registration. It is free: no payment is made.",
     "evento.cuenta.confirmacion.autorizacionPaga": "Authorize the registration and the payment of {monto} test USDC.",
     "evento.cuenta.confirmacion.usdc": "Allow your account to receive test USDC for this ticket. This does not pay for the ticket yet.",
@@ -369,11 +362,8 @@ export const evento = {
     "evento.credencial.noGuardada": "Could not save. Open the link online in Chrome or Safari, or download the SVG.",
     "evento.credencial.interno": "Inside another app? Open the link in Chrome or Safari. The app may delete the copy when you close it.",
     "evento.credencial.copia": "Local copy. Open your personal link online for updated redemptions.",
-    "evento.credencial.falta": "No local copy found. Open your personal link online in this browser.",
     "evento.credencial.sinBeneficios": "This ticket has nothing to redeem.",
     "evento.credencial.qr": "Your pass QR code",
-    "evento.credencial.noAbre.titulo": "This pass cannot be opened",
-    "evento.credencial.noAbre.texto": "The link is incomplete or has changed. Ask the event organizer for the link.",
 
     "evento.beneficio.pendiente": "Pending",
     "evento.beneficio.canjeado": "Redeemed",

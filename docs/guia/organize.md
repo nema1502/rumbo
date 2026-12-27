@@ -17,13 +17,13 @@ The screenshots come from a sample event.
 
 ## Before you start
 
-Sign in as an organizer, with Google or with your email. Your events stay in **My events**, under your account, and each event's panel opens without a key.
+Sign in as an organizer, with Google or with your email. Your events stay right there, under your account: each one is its own island, and tapping it opens its panel, with no key.
 
 If your Rumbo doesn't offer sign-in with an account, the event form asks for the **House key**: whoever installed Rumbo has it.
 
 ## Set up your event from a template
 
-1. Tap **Create your event** on the Rumbo page, or **Create event** in My events.
+1. Tap **Create your event** on the Rumbo page, or **Build yours**, the empty spot at the end of your events.
 2. Pick a template: DevFest, Build with AI, Women's Day (IWD), Hackathon, Meetup or Workshop. Each one brings the usual passes, redemptions and stations for that kind of event. Tap **Continue**.
 3. Tell us about your event: the name, when it starts, the city, the venue (if you want), who organizes it (your community's name) and how many spots there are, between 1 and 1000.
 4. Tap **Create the draft**.
@@ -63,8 +63,8 @@ There are two teams: the people who organize with you, and the people who run th
 
 In the panel, **Your team** adds the people who organize with you. They sign in with their own account and can do everything in the panel and the draft, except adding or removing other people. Whoever created the event with their account sees this part.
 
-- **Invite with a link.** Tap **Create an invitation link**, copy it and send it by email, WhatsApp or however you like. The link is shown only once, works once and expires after seven days. Whoever opens it signs in with their account and taps **Join this event's team**.
-- **Authorize an account.** Ask that person to tap **Copy your account** at the top of their My events and send it to you. Paste it in **Authorize an account** and tap **Authorize**: when they sign in with that account, they'll see your event in My events.
+- **Invite with a link.** Tap **Create an invitation link**, copy it and send it by email, WhatsApp or however you like. The link is shown only once, works once and expires after seven days. Whoever opens it signs in with their account and taps **Join**.
+- **Authorize an account.** Ask that person to tap **Copy your account**, at the bottom of their events, and send it to you. Paste it in **Authorize an account** and tap **Authorize**: when they sign in with that account, they'll see your event among theirs.
 
 From there you can also **Remove** someone from the team or **Revoke** an invitation nobody used yet.
 

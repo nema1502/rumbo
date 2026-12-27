@@ -17,13 +17,13 @@ Las capturas son de un evento de muestra.
 
 ## Antes de empezar
 
-Entrá como organizador, con Google o con tu correo. Tus eventos quedan en **Mis eventos**, a nombre de tu cuenta, y el panel de cada uno se abre sin clave.
+Entrá como organizador, con Google o con tu correo. Tus eventos quedan ahí mismo, a nombre de tu cuenta: cada uno es su isla, y tocándola se abre su panel, sin clave.
 
 Si en tu Rumbo no se puede entrar con una cuenta, el formulario del evento te pide la **Clave de la casa**: la tiene quien instaló Rumbo.
 
 ## Armar tu evento desde una plantilla
 
-1. Tocá **Creá tu evento** en la página de Rumbo, o **Crear evento** en Mis eventos.
+1. Tocá **Creá tu evento** en la página de Rumbo, o **Armar el mío**, el lugar vacío al final de tus eventos.
 2. Elegí una plantilla: DevFest, Build with AI, Día de la Mujer (IWD), Hackatón, Meetup o Taller. Cada una trae las credenciales, los canjes y los puestos de siempre para ese tipo de evento. Tocá **Seguir**.
 3. Contanos de tu evento: el nombre, cuándo empieza, la ciudad, el lugar (si querés), quién organiza (el nombre de tu comunidad) y cuántos lugares hay, entre 1 y 1000.
 4. Tocá **Crear el borrador**.
@@ -63,8 +63,8 @@ Hay dos equipos: quienes organizan con vos y quienes atienden la puerta y las me
 
 En el panel, **Tu equipo** suma a quienes organizan con vos. Entran con su propia cuenta y pueden todo lo del panel y el borrador, salvo sumar o sacar a otras personas. Esta parte la ve quien creó el evento con su cuenta.
 
-- **Invitar con un enlace.** Tocá **Crear un enlace de invitación**, copialo y mandalo por correo, por WhatsApp o como quieras. El enlace se ve una sola vez, sirve una vez y vence a los siete días. Quien lo abre entra con su cuenta y toca **Sumarme al equipo de este evento**.
-- **Autorizar una cuenta.** Pedile a esa persona que toque **Copiar tu cuenta** arriba en su Mis eventos y te la mande. Pegala en **Autorizar una cuenta** y tocá **Autorizar**: cuando entre con esa cuenta, va a ver tu evento en Mis eventos.
+- **Invitar con un enlace.** Tocá **Crear un enlace de invitación**, copialo y mandalo por correo, por WhatsApp o como quieras. El enlace se ve una sola vez, sirve una vez y vence a los siete días. Quien lo abre entra con su cuenta y toca **Sumarme**.
+- **Autorizar una cuenta.** Pedile a esa persona que toque **Copiar tu cuenta**, al pie de sus eventos, y te la mande. Pegala en **Autorizar una cuenta** y tocá **Autorizar**: cuando entre con esa cuenta, va a ver tu evento entre los suyos.
 
 Desde ahí mismo podés **Sacar** a alguien del equipo o **Anular** una invitación que todavía no se usó.
 

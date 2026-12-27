@@ -1,5 +1,5 @@
 // Solo /p/. La clave y el HTML de la credencial nunca entran a Cache Storage.
-// Cambiar este archivo hace que cada celular guarde de nuevo la página: la de ahora firma el QR de la puerta y trae el camino.
+// Cambiar este archivo hace que cada celular guarde de nuevo la página: la de ahora es la escena entera, y dice que no hay señal.
 // La página genérica busca la copia en el almacenamiento del origen, no en este worker.
 const CACHE = "rumbo-credencial-v1";
 const SHELL = "/p/guardada";

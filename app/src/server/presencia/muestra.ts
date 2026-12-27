@@ -8,7 +8,7 @@ import { listStationCodes } from "../panel.ts";
 import { getRepo, type Benefit, type EventRecord, type PassView } from "../repo.ts";
 import { fromStroops } from "../stellar.ts";
 import { eventBallots } from "../voto/votacion.ts";
-import { countedPlace, getEventGate, getEventPool, isOpen, presenceCounts, type OpenPool } from "./tablas.ts";
+import { countedPlace, getEventGate, getEventPool, isOpen, presenceCounts, sampleEventIds, type OpenPool } from "./tablas.ts";
 
 /** Pasado esto desde que entró, si no contó es que se leyó sin las dos firmas. */
 const COUNTING_MS = 2 * 60_000;
@@ -38,6 +38,13 @@ export async function sampleEvent(event: EventRecord): Promise<SampleEvent | nul
   if (!gate?.autoAuthorize || stationCodesExpired(event)) return null;
   const [pool, stations] = await Promise.all([getEventPool(event.id), getRepo().listBenefits(event.id).then((b) => sampleStations(event.id, b))]);
   return { stations, sponsor: gate.poolContract && isOpen(pool) ? { path: `/pozo/${gate.poolContract}/${pool.poolId}`, pool } : null };
+}
+
+/** La página del evento de muestra que esté abierto, para invitar a probarlo. Sin ninguno, la lista de eventos. */
+export async function samplePath(): Promise<string> {
+  const events = await Promise.all((await sampleEventIds()).map((id) => getRepo().getEventById(id)));
+  const open = events.find((event) => event?.published && !stationCodesExpired(event));
+  return open ? `/e/${open.slug}` : "/eventos";
 }
 
 /** La puerta y la página del auspicio, con el auspicio ya abierto: lo que anuncia quien publica el evento de muestra. */

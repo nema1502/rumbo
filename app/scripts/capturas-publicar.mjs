@@ -18,6 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APP_DIR } from "./lib/env.mjs";
 import { launch, sleep } from "./lib/browser.mjs";
+import { POLLAR_FALSO } from "./lib/pollar-capturas-mock.mjs";
 
 process.chdir(APP_DIR);
 
@@ -104,42 +105,8 @@ cdp.ws.addEventListener("message", (ev) => {
 });
 await cdp.send("Runtime.addBinding", { name: "rumboFirmar" });
 
-// El cliente de Pollar de mentira: los mismos métodos que usa la app, con el estado que pone la corrida.
-const FALSO = `(() => {
-  const subs = { auth: new Set(), wallet: new Set() };
-  const s = { auth: { step: "idle" }, wallet: null, provisioning: null, profile: null };
-  const pendientes = new Map();
-  let n = 0;
-  const pedir = (tipo, datos) => new Promise((resolve) => {
-    const id = ++n;
-    pendientes.set(id, resolve);
-    window.rumboFirmar(JSON.stringify({ id, tipo, ...datos }));
-  });
-  window.__pollarRespuesta = (id, valor) => { const r = pendientes.get(id); pendientes.delete(id); if (r) r(valor); };
-  window.__rumboPollarFalso = {
-    ready: async () => undefined,
-    getAuthState: () => s.auth,
-    onAuthStateChange: (cb) => { subs.auth.add(cb); cb(s.auth); return () => subs.auth.delete(cb); },
-    onWalletStateChange: (cb) => { subs.wallet.add(cb); if (s.provisioning) cb(s.provisioning); return () => subs.wallet.delete(cb); },
-    getWallet: () => s.wallet,
-    getUserProfile: () => s.profile,
-    login: () => undefined,
-    verifyEmailCode: () => undefined,
-    cancelLogin: () => undefined,
-    logout: async () => window.__pollarFalso.set({ auth: { step: "idle" }, wallet: null, profile: null }),
-    setTrustline: async () => ({ status: "error" }),
-    signAuthEntry: async () => ({ status: "error" }),
-    stellar: { sep53: { signMessage: (message) => pedir("sep53", { message }) }, sep10: { sign: async () => ({ status: "error" }) } },
-  };
-  window.__pollarFalso = {
-    set(patch) {
-      Object.assign(s, patch);
-      if ("provisioning" in patch) for (const cb of subs.wallet) cb(s.provisioning);
-      for (const cb of subs.auth) cb(s.auth);
-    },
-  };
-})()`;
-await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: FALSO });
+// El cliente de Pollar de mentira, el mismo de capturas-pollar.mjs, con el estado que pone la corrida.
+await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: POLLAR_FALSO });
 const poner = (estado) => cdp.eval(`window.__pollarFalso.set(${JSON.stringify(estado)})`);
 
 let actual = { w: 1440, h: 900 };
@@ -182,7 +149,7 @@ async function medir(nombre, selectorAccion) {
   medidas.push(linea);
   if (!sinScroll || (selectorAccion && (!m.accion || !m.accion.visible))) problemas.push(linea);
 }
-async function capturar(nombre, accion = ".pantalla-accion .boton-primario") {
+async function capturar(nombre, accion = ":is(.scene-action, .pantalla-accion) .boton-primario") {
   await cdp.screenshot(join(SALIDA, `${nombre}.png`));
   await medir(nombre, accion);
 }
@@ -216,8 +183,8 @@ globalThis.__rumboProvisioner = {
 };
 
 const TEXTOS = {
-  es: { entrar: "Entrar al panel", verComo: "Ver cómo va a quedar", publicado: "Tu evento ya está publicado", equipoListo: "también están listas", tuEquipo: "Tu equipo", crearEnlace: "Crear un enlace de invitación", sumarme: "Sumarme al equipo de este evento", noSirve: "ya no sirve", coorganizas: "Coorganizás", tuCuenta: "Tu cuenta", vista: "Vista previa", entrarPrimero: "te sumás en un paso", publicar: "Publicar el evento", confirmar: "¿Publicamos tu evento?" },
-  en: { entrar: "Open my panel", verComo: "See how it will look", publicado: "Your event is published", equipoListo: "ready too", tuEquipo: "Your team", crearEnlace: "Create an invitation link", sumarme: "Join this event's team", noSirve: "no longer works", coorganizas: "Co-organizer", tuCuenta: "Your account", vista: "Preview", entrarPrimero: "join in one step", publicar: "Publish the event", confirmar: "Shall we publish your event?" },
+  es: { hola: "Hola", pasar: "Entrar", esMia: "Sí, es mía", verComo: "Ver cómo va a quedar", publicado: "Tu evento ya está publicado", equipoListo: "también están listas", tuEquipo: "Tu equipo", crearEnlace: "Crear un enlace de invitación", sumarme: "Sumarme", noSirve: "a quien organiza", coorganizas: "Coorganizás", tuCuenta: "Copiar tu cuenta", vista: "Vista previa", publicar: "Publicar el evento", confirmar: "¿Publicamos tu evento?" },
+  en: { hola: "Hi", pasar: "Go in", esMia: "Yes, it's mine", verComo: "See how it will look", publicado: "Your event is published", equipoListo: "ready too", tuEquipo: "Your team", crearEnlace: "Create an invitation link", sumarme: "Join", noSirve: "Ask the organizer", coorganizas: "Co-organizer", tuCuenta: "Copy your account", vista: "Preview", publicar: "Publish the event", confirmar: "Shall we publish your event?" },
 };
 const OTRAS = { camila: { first: "Camila", last: "Rojas", mail: "camila.rojas" }, beto: { first: "Beto", last: "Prueba", mail: "beto.prueba" } };
 
@@ -240,12 +207,13 @@ const salirDeLaCuenta = () => cdp.eval(`fetch("/api/organizador/salir", { method
 async function entrarCon(t, perfil) {
   llave = Keypair.random();
   await poner(conectada(perfil));
-  await textoVisible(t.entrar);
+  await textoVisible(t.hola);
   await sleep(200);
   // Si el primer clic llega antes de que la página termine de cargar, se vuelve a tocar.
   for (let intento = 0; intento < 3; intento++) {
-    await clickTexto(t.entrar);
-    await cdp.waitFor(`!document.body.innerText.includes(${JSON.stringify(t.entrar)})`, 15_000);
+    await clickTexto(t.pasar);
+    if (!(await cdp.waitFor(`document.body.innerText.includes(${JSON.stringify(t.esMia)})`, 15_000)).ok) continue;
+    await clickTexto(t.esMia);
     for (let i = 0; i < 20; i++) {
       const organizador = await repo.getOrganizerByAccount(llave.publicKey());
       if (organizador) {
@@ -341,15 +309,15 @@ try {
     const invitacion = await co.createInvite(evento, dueña);
     await salirDeLaCuenta();
     await ir(`${BASE}${conIdioma(co.invitePath(invitacion.token), lang)}`);
-    const puerta = await textoVisible(t.entrarPrimero);
-    if (!puerta.ok) problemas.push(`${sufijo}: la invitación sin sesión no ofrece entrar`);
-    await capturar(`28-invitacion-sin-sesion-${sufijo}`, ".cuenta-organizador .boton-primario");
+    const puerta = await cdp.waitFor(`document.querySelector(".login .scene-action") && document.body.innerText.includes(${JSON.stringify(evento.name)})`, 30_000);
+    if (!puerta.ok) problemas.push(`${sufijo}: la invitación sin sesión no ofrece entrar, o no dice a qué evento`);
+    await capturar(`28-invitacion-sin-sesion-${sufijo}`);
     const camila = await entrarCon(t, { ...OTRAS.camila, mail: `${OTRAS.camila.mail}.${w}@example.com` });
     if (!camila) problemas.push(`${sufijo}: la segunda cuenta no quedó en la base`);
     const sumarme = await textoVisible(t.sumarme);
     if (!sumarme.ok) problemas.push(`${sufijo}: después de entrar no volvió a la invitación con "Sumarme"`);
     await sleep(300);
-    await capturar(`29-invitacion-con-sesion-${sufijo}`, ".pantalla-accion .boton-primario");
+    await capturar(`29-invitacion-con-sesion-${sufijo}`, ".scene-action .boton-primario");
     await clickTexto(t.sumarme);
     const alPanel = await cdp.waitFor(`location.pathname === ${JSON.stringify(`/admin/${evento.slug}`)}`, 30_000);
     if (!alPanel.ok) problemas.push(`${sufijo}: aceptar no llevó al panel del evento`);
@@ -365,7 +333,7 @@ try {
     await ir(`${BASE}${conIdioma(co.invitePath(vieja.token), lang)}`);
     const vencida = await textoVisible(t.noSirve);
     if (!vencida.ok) problemas.push(`${sufijo}: la invitación vencida no lo dice`);
-    await capturar(`30-invitacion-vencida-${sufijo}`, ".pantalla-accion .boton-primario");
+    await capturar(`30-invitacion-vencida-${sufijo}`, ".scene-action .boton-primario");
 
     paso(`${sufijo}: Mis eventos con uno propio y uno coorganizado`);
     await createEventFromTemplate(repo, plantillaDe(lang, lang === "es" ? `Taller de Beto ${w}` : `Beto workshop ${w}`, beto.id));
@@ -375,8 +343,8 @@ try {
     if (!etiqueta.ok) problemas.push(`${sufijo}: Mis eventos no marca el evento coorganizado`);
     if (!(await cdp.eval(`document.body.innerText.includes(${JSON.stringify(t.tuCuenta)})`))) problemas.push(`${sufijo}: Mis eventos no muestra tu cuenta`);
     await sleep(300);
-    if (!(await cdp.eval(`document.querySelectorAll(".mis-eventos .tarjeta-pie .boton").length > 1`))) problemas.push(`${sufijo}: Mis eventos no ofrece copiar el enlace`);
-    await capturar(`31-mis-eventos-coorganizo-${sufijo}`, ".pantalla-accion .boton-primario");
+    if (!(await cdp.eval(`!!document.querySelector(".share-event, .island-cover .boton-secundario")`))) problemas.push(`${sufijo}: Mis eventos no ofrece copiar el enlace`);
+    await capturar(`31-mis-eventos-coorganizo-${sufijo}`);
     await salirDeLaCuenta();
   }
 } catch (error) {
