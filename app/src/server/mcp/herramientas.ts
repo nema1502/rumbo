@@ -219,6 +219,7 @@ export interface CreateDraftArgs {
 const FIELD_MESSAGES: Record<TemplateError, string> = {
   name: "name must have between 3 and 80 characters.",
   place: "city is required, up to 80 characters.",
+  venue: "venue must have at most 80 characters.",
   organizer: "organizer is required, up to 80 characters.",
   date: "starts_at must look like 2026-11-28T09:00 (the event's local time).",
   capacity: `capacity must be a whole number between 1 and ${MAX_CAPACITY}.`,

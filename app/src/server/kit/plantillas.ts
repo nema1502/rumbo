@@ -83,7 +83,7 @@ export interface NewEventFromTemplate {
   organizerId?: string | null;
 }
 
-export type TemplateError = "name" | "place" | "organizer" | "date" | "capacity";
+export type TemplateError = "name" | "place" | "venue" | "organizer" | "date" | "capacity";
 
 export class TemplateInputError extends Error {
   readonly field: TemplateError;
@@ -138,7 +138,7 @@ export async function createEventFromTemplate(repo: Repo, input: NewEventFromTem
       endsAt: checked.endsAt,
       timezone: checked.timezone,
       place: checked.place,
-      venue: cleanText(input.venue ?? "") || null,
+      venue: checked.venue,
       organizerName: checked.organizerName,
       organizerAccount: input.organizerAccount ?? null,
       organizerId: input.organizerId ?? null,
@@ -165,6 +165,8 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
   const lang = input.lang;
   const timezone = input.timezone ?? DEFAULT_TIME_ZONE;
   const { name, place } = checkEventBasics(input.name?.trim() || translate(lang, spec.nameKey), input.place);
+  const venue = cleanText(input.venue ?? "");
+  if (venue.length > EVENT_TEXT_MAX) throw new TemplateInputError("venue");
   const organizerName = cleanText(input.organizerName);
   if (!VISIBLE.test(organizerName) || organizerName.length > EVENT_TEXT_MAX) throw new TemplateInputError("organizer");
   const startsAt = localToIso(input.startsAtLocal, timezone);
@@ -176,7 +178,7 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
   // La hora de fin: los días que dura la plantilla, y las horas del último.
   const endLocal = addHours(input.startsAtLocal, (spec.days - 1) * 24 + spec.hours);
   const endsAt = localToIso(endLocal, timezone);
-  return { spec, lang, timezone, name, place, organizerName, startsAt, endsAt, capacity };
+  return { spec, lang, timezone, name, place, venue: venue || null, organizerName, startsAt, endsAt, capacity };
 }
 
 /** Lo que no se ve y deja un texto en blanco o partido en renglones. El que une dos emojis en uno se queda. */

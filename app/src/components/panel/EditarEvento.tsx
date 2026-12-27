@@ -7,6 +7,8 @@ import type { PanelState } from "@/server/panel.ts";
 const errors: Record<string, string> = {
   name: "kit.datos.errorNombre",
   place: "kit.datos.errorCiudad",
+  venue: "mundo.guardar.venue",
+  description: "panel.editar.errorDescripcion",
   date: "kit.datos.errorFecha",
   ends: "kit.armar.errorTermina",
   endsTooLate: "kit.armar.errorTerminaLejos",
@@ -67,7 +69,7 @@ export function EditarEvento({ state, refetch }: { state: PanelState; refetch: (
         <h2>{t("panel.editar")}</h2>
         <Campo id="editar-nombre" name="name" etiqueta={t("kit.datos.nombre")} defaultValue={edit.name} required minLength={3} maxLength={80} disabled={busy} />
         <Campo id="editar-descripcion" etiqueta={t("panel.editar.descripcion")}>
-          <textarea id="editar-descripcion" name="description" defaultValue={edit.description} disabled={busy} />
+          <textarea id="editar-descripcion" name="description" defaultValue={edit.description} maxLength={2000} disabled={busy} />
         </Campo>
         <p className="chico">{t("panel.editar.zona", { zona: timezone })}</p>
         <div className="kit-form-par">
