@@ -11,6 +11,8 @@
   background: var(--papel);
 }
 .vivo :focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; border-radius: 8px; }
+/* Quedan tapados: sin esto, con el teclado se llegaba a enlaces que nadie ve. Vale también para la isla (live.css). */
+body:has(.vivo, .live) > :is(.cabecera, .pie) { display: none; }
 
 /* La cabecera: la marca, el evento y el estado */
 .viv-cabecera { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: clamp(12px, 2vw, 40px); align-items: center; }
@@ -88,6 +90,9 @@
 .viv-boton:hover { background: var(--acento-hover); }
 
 .viv-actualiza { text-align: center; color: var(--apagado); font-size: clamp(0.85rem, 1.8vh, 1.2rem); }
+/* La vuelta a la isla, en la misma línea: agranda lo que se toca sin mover lo demás. */
+.viv-ver-isla { margin: -14px 0; padding: 14px 6px; border: 0; background: none; color: var(--tinta-2); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.viv-ver-isla:hover { color: var(--tinta); }
 
 /* Pantallas más angostas: la cabecera y las columnas se apilan, y la página se desplaza */
 @media (max-width: 1000px) {
@@ -130,5 +135,7 @@ button.viv-boton { border: 0; cursor: pointer; font-family: inherit; }
 .viv-dialogo::backdrop { background: var(--proyector-velo); }
 .viv-dialogo-caja { display: grid; gap: 14px; padding: clamp(18px, 3vh, 32px) clamp(20px, 3vw, 40px); font-size: clamp(0.95rem, 2vh, 1.25rem); color: var(--tinta-2); }
 .viv-dialogo-caja h2 { font-size: clamp(1.3rem, 3.2vh, 2rem); color: var(--tinta); }
+/* La tarjeta del sorteo, adentro del diálogo: el borde ya lo pone él. */
+.viv-dialogo .viv-tarjeta { padding: 0; border: 0; }
 .viv-proyector-enlace { overflow-wrap: anywhere; padding: 10px 14px; border-radius: 12px; background: var(--proyector-enlace); }
 .viv-proyector-enlace code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--tinta); }

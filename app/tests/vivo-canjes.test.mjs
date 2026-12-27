@@ -25,7 +25,7 @@ const porNombre = (vivo, name) => vivo.benefits?.find((b) => b.name === name);
 
 test("getLiveState trae cada canje que no es premio, con entregados y tope; lunch y merch siguen", async () => {
   const d = await eventoDePrueba(repo);
-  const desayuno = await repo.createBenefit({ eventId: d.event.id, name: "Desayuno", kind: "other", station: "Mesa del desayuno" });
+  const desayuno = await repo.createBenefit({ eventId: d.event.id, name: "Desayuno", kind: "other", station: "Mesa del desayuno", templateKey: "breakfast" });
   const foto = await repo.createBenefit({ eventId: d.event.id, name: "La foto", kind: "other", station: "Mesa de la foto" });
   const premio = await repo.createBenefit({ eventId: d.event.id, name: "Polera del premio", kind: "prize" });
 
@@ -51,9 +51,9 @@ test("getLiveState trae cada canje que no es premio, con entregados y tope; lunc
   const vivo = await getLiveState(d.event);
   assert.ok(Array.isArray(vivo.benefits), `getLiveState trae la lista de canjes: ${JSON.stringify(vivo.benefits)}`);
   const canje = (name) => porNombre(vivo, name);
-  assert.deepEqual(canje("Almuerzo"), { id: d.lunch.id, name: "Almuerzo", kind: "lunch", delivered: 3, granted: 5 }, "el canje de la entrada, con entregados y su tope");
-  assert.deepEqual(canje("Desayuno"), { id: desayuno.id, name: "Desayuno", kind: "other", delivered: 2, granted: 5 }, "el desayuno (de tipo other) aparece");
-  assert.deepEqual(canje("La foto"), { id: foto.id, name: "La foto", kind: "other", delivered: 1, granted: 2 }, "un canje propio como la foto aparece");
+  assert.deepEqual(canje("Almuerzo"), { id: d.lunch.id, name: "Almuerzo", kind: "lunch", templateKey: null, delivered: 3, granted: 5 }, "el canje de la entrada, con entregados y su tope");
+  assert.deepEqual(canje("Desayuno"), { id: desayuno.id, name: "Desayuno", kind: "other", templateKey: "breakfast", delivered: 2, granted: 5 }, "el desayuno (de tipo other) aparece, y dice qué es en su plantilla");
+  assert.deepEqual(canje("La foto"), { id: foto.id, name: "La foto", kind: "other", templateKey: null, delivered: 1, granted: 2 }, "un canje propio como la foto aparece");
   // Solo lo que se entregó a una credencial emitida cuenta para el tope: el pase pendiente de Cara no suma.
   assert.ok(!vivo.benefits.some((b) => b.kind === "prize"), "el premio de la ruta no se cuenta");
   // El orden es el de la base (puesto y nombre), sin el premio.
@@ -63,7 +63,7 @@ test("getLiveState trae cada canje que no es premio, con entregados y tope; lunc
   assert.deepEqual(vivo.merch, { delivered: 0, granted: 0 });
 });
 
-// La pantalla: los componentes reales del proyector con hooks controlados, sin cámara ni red ni reloj.
+// La vista de cifras: los componentes reales del proyector con hooks controlados, sin cámara ni red ni reloj.
 const t = (key) => textos.es[key] ?? key;
 function nodes(tree) {
   if (!tree || typeof tree !== "object") return [];
@@ -71,7 +71,12 @@ function nodes(tree) {
 }
 const textoDe = (node) => typeof node === "string" || typeof node === "number" ? String(node) : typeof node === "object" && node ? (Array.isArray(node.props?.children) ? node.props.children : typeof node.props?.children === "undefined" || node.props?.children === null ? [] : [node.props.children]).flat(Infinity).map(textoDe).join("") : "";
 let transpilada = null;
-const pantalla = (props) => transpilada(props);
+/** La vista de cifras como la ve el proyector: solo mira. */
+const pantalla = (estado) => {
+  if (!transpilada) crearPantalla();
+  const nada = () => undefined;
+  return transpilada({ slug: "prueba", live: { state: estado, connection: "ok", refresh: nada, expire: nada }, manages: false, languageHref: "?lang=en", onIsland: nada, onProjector: nada });
+};
 function crearPantalla() {
   const slots = [];
   let index = 0;
@@ -79,8 +84,9 @@ function crearPantalla() {
     useState(value) { const i = index++; if (!(i in slots)) slots[i] = value; return [slots[i], (v) => { slots[i] = typeof v === "function" ? v(slots[i]) : v; }]; },
     useRef(value) { const i = index++; return slots[i] ??= { current: value }; },
     useCallback(fn, deps) { const i = index++; return fn; },
-    useEffect() {}, // En esta prueba solo se mira el primer render: sin encuesta ni conexión.
+    useEffect() {}, // En esta prueba solo se mira el primer render: sin medir la caja.
     useLayoutEffect() {},
+    useId: () => "id",
   };
   // Un componente de función (Cifra, Entregas) se ejecuta en el acto: así sus hijos quedan en el árbol.
   const jsx = (type, props) => (typeof type === "function" ? type(props) : { type, props });
@@ -89,22 +95,24 @@ function crearPantalla() {
     formatEventWhen: () => ({ date: "Domingo, 22 de noviembre", time: "09:00 a 19:00" }),
     formatEventWhere: () => "Santa Cruz",
   };
-  const source = ts.transpileModule(readFileSync(new URL("../src/components/vivo/PantallaVivo.tsx", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const cargar = (archivo) => {
+    const source = ts.transpileModule(readFileSync(new URL(`../src/components/vivo/${archivo}`, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
+    const exports = {};
+    new Function("require", "exports", source)(require2, exports);
+    return exports;
+  };
   const require2 = (name) =>
     name === "react" ? react
     : name === "react/jsx-runtime" ? { jsx, jsxs: jsx }
     : name === "next/link" ? "Link"
-    : name === "next/navigation" ? { usePathname: () => "/vivo/prueba" }
+    : name === "./TarjetaSorteo.tsx" ? cargar("TarjetaSorteo.tsx")
     : name === "@/components/Marca.tsx" ? { LogoRumbo: "Logo" }
-    : name === "@/components/panel/BotonCopiar.tsx" ? { BotonCopiar: "BotonCopiar" }
     : name === "@/i18n/client.tsx" ? intl
-    : name === "@/i18n/index.ts" ? { LANG_QUERY: "lang", otherLang: (l) => (l === "es" ? "en" : "es"), formatDate: () => "22 de noviembre" }
-    : name === "@/lib/pantalla.ts" ? { SCREEN_KEY_QUERY: "clave" }
+    : name === "@/i18n/index.ts" ? { otherLang: (l) => (l === "es" ? "en" : "es"), formatDate: () => "22 de noviembre" }
     : name === "@/server/evento/fecha.ts" ? fecha
-    : (() => { throw new Error(`pantalla importa ${name}`); })();
-  const exports = {};
-  new Function("require", "exports", source)(require2, exports);
-  transpilada = (props) => { index = 0; slots.length = 0; return exports.PantallaVivo(props); };
+    : (() => { throw new Error(`la vista de cifras importa ${name}`); })();
+  const { VistaCifras } = cargar("VistaCifras.tsx");
+  transpilada = (props) => { index = 0; slots.length = 0; return VistaCifras(props); };
 }
 const estado = (benefits, route = { enabled: false, target: null, standCount: 0, completed: 0, ranking: [] }) => ({
   generatedAt: new Date().toISOString(),
@@ -118,7 +126,6 @@ const estado = (benefits, route = { enabled: false, target: null, standCount: 0,
 });
 
 test("la pantalla dibuja una cifra por cada canje, y sin stands no dibuja la tarjeta de la ruta", () => {
-  if (!transpilada) crearPantalla();
   const beneficios = [
     { id: "b1", name: "Almuerzo del sábado", kind: "lunch", delivered: 3, granted: 5 },
     { id: "b2", name: "Desayuno", kind: "other", delivered: 2, granted: 5 },
@@ -126,7 +133,7 @@ test("la pantalla dibuja una cifra por cada canje, y sin stands no dibuja la tar
     { id: "b4", name: "Polera de Acme", kind: "merch", delivered: 1, granted: 2 },
     { id: "b5", name: "Café de Acme", kind: "other", delivered: 0, granted: 5 },
   ];
-  const tree = pantalla({ slug: "prueba", initial: estado(beneficios), acceso: { kind: "screen", key: "CLAVEDEPRUEBA123" } });
+  const tree = pantalla(estado(beneficios));
   const etiquetas = [];
   for (const node of nodes(tree)) if (node.props?.className === "viv-cifra-etiqueta") etiquetas.push(textoDe(node));
   assert.deepEqual(etiquetas, ["Entraron", ...beneficios.map((b) => b.name)], `una etiqueta por canje; salió: ${JSON.stringify(etiquetas)}`);
@@ -135,18 +142,13 @@ test("la pantalla dibuja una cifra por cada canje, y sin stands no dibuja la tar
   const plano = textoDe(tree);
   assert.ok(!plano.includes(t("vivo.ruta.sinStands")), "sin stands no aparece la frase de siempre");
   assert.ok(!nodes(tree).some((n) => typeof n.props?.className === "string" && n.props.className.includes("viv-ruta")), "sin stands no se dibuja la tarjeta de la ruta");
-  // La sesión del proyector no ve el botón del enlace: el acceso que le llega ya es el del proyector.
-  assert.ok(!plano.includes(t("vivo.proyector.titulo")));
+  // El proyector no ve el botón de su enlace, ni la vuelta al panel, ni los botones del sorteo.
+  for (const clave of ["vivo.proyector.titulo", "vivo.volver", "vivo.sorteo.congelar", "vivo.sorteo.exportar"]) assert.ok(!plano.includes(t(clave)), clave);
 });
 
 test("la pantalla muestra hasta seis canjes y sigue dibujando la ruta cuando hay stands", () => {
-  if (!transpilada) crearPantalla();
   const beneficios = Array.from({ length: 7 }, (_, i) => ({ id: `b${i}`, name: `Canje ${i}`, kind: "other", delivered: i, granted: 5 }));
-  const tree = pantalla({
-    slug: "prueba",
-    initial: estado(beneficios, { enabled: true, target: 2, standCount: 3, completed: 1, ranking: [{ rank: 1, label: "Ana", visited: 2, completed: true }] }),
-    acceso: { kind: "screen", key: "CLAVEDEPRUEBA123" },
-  });
+  const tree = pantalla(estado(beneficios, { enabled: true, target: 2, standCount: 3, completed: 1, ranking: [{ rank: 1, label: "Ana", visited: 2, completed: true }] }));
   const etiquetas = nodes(tree).filter((n) => n.props?.className === "viv-cifra-etiqueta").map((n) => textoDe(n));
   assert.deepEqual(etiquetas, ["Entraron", ...beneficios.slice(0, 6).map((b) => b.name)]);
   assert.ok(nodes(tree).some((n) => typeof n.props?.className === "string" && n.props.className.includes("viv-ranking")), "con stands vuelve el ranking");

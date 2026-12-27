@@ -9,6 +9,7 @@ export const mundo = {
     "mundo.cartel.cuenta": "{lugar}: {n}",
     "mundo.cartel.poner": "Poner: {lugar}",
     "mundo.vos": "Vos",
+    "mundo.motor.teclas": "Con las flechas la girás, y con más y menos te acercás o te alejás. Todo lo que se toca en la isla está también en los botones.",
 
     // La puerta y la comida
     "mundo.lugar.gate.nombre": "La puerta",
@@ -128,6 +129,7 @@ export const mundo = {
     "mundo.cartel.cuenta": "{lugar}: {n}",
     "mundo.cartel.poner": "Add: {lugar}",
     "mundo.vos": "You",
+    "mundo.motor.teclas": "Arrow keys turn it, plus and minus move closer or away. Everything you can tap on the island is also in the buttons.",
 
     "mundo.lugar.gate.nombre": "The gate",
     "mundo.lugar.gate.corto": "Gate",

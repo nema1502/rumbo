@@ -8,8 +8,9 @@ import type { T } from "@/i18n/index.ts";
 import { Icon } from "./icons.tsx";
 import { placeKey } from "./places.ts";
 import type { PlaceId } from "./types.ts";
+import { usePinned, type Pin } from "./usePinned.ts";
 
-/** Una caja del escenario, en porcentajes: sale del dibujo (flat/view.ts) o de la cámara del motor. */
+/** Una caja del dibujo, en porcentajes (flat/view.ts). */
 export interface SignBox {
   left: number;
   top: number;
@@ -29,6 +30,10 @@ export interface Sign {
 interface PlaceSignsProps {
   signs: readonly Sign[];
   selected: PlaceId | null;
+  /** Con el motor el ratón va al lienzo: él dice en qué lugar está parado. */
+  hovered?: PlaceId | null;
+  /** Con el motor, cada cartel sigue a su lugar en vez de cubrir su caja en el dibujo. */
+  pin?: Pin;
   /** Si falta, los carteles se leen y no se tocan: así van en la pared. */
   onPlace?(id: PlaceId): void;
 }
@@ -41,36 +46,47 @@ function spokenSign(t: T, name: string, { count, offered }: Sign): string {
   return count === undefined ? name : t("mundo.cartel.cuenta", { lugar: name, n: count });
 }
 
-export function PlaceSigns({ signs, selected, onPlace }: PlaceSignsProps) {
-  const t = useT();
+export function PlaceSigns({ signs, selected, hovered = null, pin, onPlace }: PlaceSignsProps) {
   return (
     <ul className="world-signs">
-      {signs.map((place) => {
-        const { id, box, count, offered = false } = place;
-        const name = t(placeKey(id, "corto"));
-        const spoken = spokenSign(t, name, place);
-        const sign = (
-          <span className="world-sign" aria-hidden="true">
-            <Icon name={offered ? "plus" : id} />
-            <span className="world-sign-name">{name}</span>
-            {count !== undefined && <b>{count}</b>}
-          </span>
-        );
-        return (
-          <li key={id} style={onStage(box)} data-counted={count !== undefined || undefined}>
-            {onPlace ? (
-              <button type="button" className="world-place" aria-label={spoken} aria-pressed={offered ? undefined : selected === id} onClick={() => onPlace(id)}>
-                {sign}
-              </button>
-            ) : (
-              <span className="world-place">
-                {sign}
-                <span className="oculto-visual">{spoken}</span>
-              </span>
-            )}
-          </li>
-        );
-      })}
+      {signs.map((place) => (
+        <PlaceSign key={place.id} place={place} selected={selected === place.id} hovered={hovered === place.id} pin={pin} onPlace={onPlace} />
+      ))}
     </ul>
+  );
+}
+
+interface PlaceSignProps extends Pick<PlaceSignsProps, "pin" | "onPlace"> {
+  place: Sign;
+  selected: boolean;
+  hovered: boolean;
+}
+
+function PlaceSign({ place, selected, hovered, pin, onPlace }: PlaceSignProps) {
+  const t = useT();
+  const { id, box, count, offered = false } = place;
+  const element = usePinned<HTMLLIElement>(pin, id);
+  const name = t(placeKey(id, "corto"));
+  const spoken = spokenSign(t, name, place);
+  const sign = (
+    <span className="world-sign" aria-hidden="true">
+      <Icon name={offered ? "plus" : id} />
+      <span className="world-sign-name">{name}</span>
+      {count !== undefined && <b>{count}</b>}
+    </span>
+  );
+  return (
+    <li ref={element} style={pin ? undefined : onStage(box)} data-counted={count !== undefined || undefined} data-hovered={hovered || undefined}>
+      {onPlace ? (
+        <button type="button" className="world-place" aria-label={spoken} aria-pressed={offered ? undefined : selected} onClick={() => onPlace(id)}>
+          {sign}
+        </button>
+      ) : (
+        <span className="world-place">
+          {sign}
+          <span className="oculto-visual">{spoken}</span>
+        </span>
+      )}
+    </li>
   );
 }

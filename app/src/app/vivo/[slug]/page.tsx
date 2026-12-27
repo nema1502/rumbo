@@ -1,7 +1,7 @@
-// La pantalla en vivo, para proyectar en el evento: cuántas personas entraron, los almuerzos y la merch
-// entregados, el ranking de la ruta de stands y el espacio del sorteo. Se actualiza sola cada tres segundos.
-// La abre quien organiza con su clave (la misma del panel) y desde ahí copia el enlace para el proyector
-// (?pantalla=...), que muestra la pantalla y nada más: la computadora del proyector no lleva la clave del panel.
+// La pantalla en vivo, para proyectar en el evento: su isla con la gente que va entrando, lo que entrega cada mesa, el
+// auspicio y la votación. Con un botón, las cifras grandes de siempre (?vista=cifras) o "El día otra vez" (?dia=1). Se
+// actualiza sola cada tres segundos. La abre quien organiza con su clave (la misma del panel) y desde ahí copia el enlace
+// para el proyector (?pantalla=...), que muestra la pantalla y nada más: esa computadora no lleva la clave del panel.
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
@@ -9,23 +9,25 @@ import { PantallaVivo } from "@/components/vivo/PantallaVivo.tsx";
 import "@/components/vivo/vivo.css";
 import "../../admin/panel.css";
 import { getT } from "@/i18n/server.ts";
-import { SCREEN_KEY_QUERY } from "@/lib/pantalla.ts";
+import { SCREEN_KEY_QUERY, viewFrom, type ScreenAccess } from "@/lib/pantalla.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
-import { getRepo } from "@/server/repo.ts";
+import { getRepo, type EventRecord } from "@/server/repo.ts";
 import { getLiveState, getOrCreateScreenKey, verifyScreenKey } from "@/server/vivo.ts";
+import { readDay } from "@/server/vivo/dia.ts";
+import { eventWorld } from "@/server/world/event-world.ts";
 
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ slug: string }>;
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+type Query = Record<string, string | string[] | undefined>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return { title: t("vivo.titulo"), robots: { index: false, follow: false } };
 }
 
-export default async function VivoPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+export default async function VivoPage({ params, searchParams }: { params: Params; searchParams: Promise<Query> }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const event = await getRepo().getEventBySlug(slug);
   if (!event) notFound();
@@ -33,7 +35,7 @@ export default async function VivoPage({ params, searchParams }: { params: Param
   // El proyector: con su enlace, la pantalla en modo solo lectura, sin pasar por la clave del panel.
   const screenKey = query[SCREEN_KEY_QUERY];
   if (typeof screenKey === "string" && (await verifyScreenKey(event.id, screenKey))) {
-    return <PantallaVivo slug={slug} initial={await getLiveState(event)} acceso={{ kind: "screen", key: screenKey.trim().toUpperCase() }} />;
+    return <Screen event={event} acceso={{ kind: "screen", key: screenKey.trim().toUpperCase() }} query={query} />;
   }
 
   const key = query[PANEL_KEY_QUERY];
@@ -43,5 +45,13 @@ export default async function VivoPage({ params, searchParams }: { params: Param
   if (!(await panelAccess(event))) {
     return <AccesoPanel slug={slug} eventName={event.name} t={t} error={query.error === "clave"} next="vivo" conCuenta={pollarEnabled()} />;
   }
-  return <PantallaVivo slug={slug} initial={await getLiveState(event)} acceso={{ kind: "organizer", screenKey: await getOrCreateScreenKey(event.id) }} />;
+  return <Screen event={event} acceso={{ kind: "organizer", screenKey: await getOrCreateScreenKey(event.id) }} query={query} />;
+}
+
+async function Screen({ event, acceso, query }: { event: EventRecord; acceso: ScreenAccess; query: Query }) {
+  const wanted = viewFrom(query);
+  const [initial, island, day] = await Promise.all([getLiveState(event), eventWorld(event), wanted === "day" ? readDay(event) : null]);
+  // Sin nadie adentro todavía no hay un día para repetir.
+  const view = day?.entered.length === 0 ? "island" : wanted;
+  return <PantallaVivo slug={event.slug} initial={initial} acceso={acceso} island={island} day={day} view={view} />;
 }

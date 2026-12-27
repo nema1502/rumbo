@@ -145,6 +145,8 @@ export interface WorldProps {
   selected?: PlaceId | null;
   /** La inscripción ya abrió: la puerta se abre y la gente se pinta. */
   open?: boolean;
+  /** Todo quieto, como está: la pantalla en vivo se quedó sin señal. Con movimiento reducido ya es así. */
+  still?: boolean;
   /** Lo que dice el lector de pantalla del dibujo entero. */
   label: string;
   onPlace?(id: PlaceId): void;

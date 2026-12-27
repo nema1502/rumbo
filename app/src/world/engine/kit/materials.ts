@@ -1,0 +1,59 @@
+// Los materiales que comparten todos los lugares. Son pocos a propósito: cada uno es un programa más en la placa.
+import {
+  AddEquation,
+  Color,
+  CustomBlending,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  OneFactor,
+  SrcAlphaFactor,
+  ZeroFactor,
+} from "three";
+import { ORANGE, SLATE } from "./palette.ts";
+import { patchShader } from "./shader.ts";
+
+/**
+ * Luz que suma sin tapar lo de atrás: haces, brillos y faroles. El lienzo es transparente y atrás está el cielo de la
+ * página: por eso suma color y no toca la transparencia. Con la suma de siempre, cada haz oscurecería el cielo.
+ */
+export const GLOW = {
+  transparent: true,
+  depthWrite: false,
+  blending: CustomBlending,
+  blendEquation: AddEquation,
+  blendSrc: SrcAlphaFactor,
+  blendDst: OneFactor,
+  blendSrcAlpha: ZeroFactor,
+  blendDstAlpha: OneFactor,
+} as const;
+
+const WINDOW_LIT = new Color("#FFD27A");
+
+export class Materials {
+  /** Lo de juguete: cada pieza con su color, más lo que lleve del color del evento. */
+  readonly toy = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
+  /** Las ventanas: oscuras de día y con la luz prendida de noche. */
+  readonly window = new MeshBasicMaterial({ color: SLATE });
+  private readonly accent = { value: new Color(ORANGE) };
+  private readonly windowDark = new Color(SLATE);
+
+  constructor() {
+    patchShader(this.toy, {
+      name: "rumbo-toy",
+      uniforms: { uAccent: this.accent },
+      vertex: {
+        common: "attribute float accent;\nuniform vec3 uAccent;",
+        color_vertex: "vColor.rgb += uAccent * accent;",
+      },
+    });
+  }
+
+  setAccent(color: string): void {
+    this.accent.value.set(color);
+  }
+
+  /** `night` va de 0, de día, a 1. */
+  setNight(night: number): void {
+    this.window.color.copy(this.windowDark).lerp(WINDOW_LIT, night);
+  }
+}
