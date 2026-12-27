@@ -12,6 +12,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import type { CredentialKind } from "./credential-kinds.ts";
+import type { SampleStation } from "./guia-muestra.ts";
 import type { ScanProof } from "./presencia-lectura.ts";
 import type { QrVerification } from "./qr-codec.ts";
 import type { QrGate } from "./qr-verify.ts";
@@ -90,6 +91,8 @@ export interface ScanGate extends QrGate {
   key: "none" | "waiting" | "active" | "retired";
   /** Si el auspicio ya llegó a su tope de personas: desde ahí la gente entra igual y no se paga por ella. */
   full?: boolean;
+  /** Solo en el evento de muestra. */
+  sample?: true;
 }
 
 /** Cómo contestó una persona a "¿querés compartir tu contacto con este stand?". */
@@ -126,6 +129,8 @@ export interface ScanSnapshot {
   stock?: { total: number; left: number; over?: number } | null;
   /** Solo si el evento tiene puerta. */
   gate?: ScanGate;
+  /** Solo en el evento de muestra: sus puestos con sus códigos, para pasar de uno a otro sin escribirlos. */
+  sampleStations?: SampleStation[];
   /**
    * Solo al abrir el puesto: la ficha de sesión firmada por el servidor, atada al código y a este celular, que el
    * escáner manda desde ahí en vez del código (sync, buscar, agregar), y hasta cuándo vale (treinta y seis horas).
@@ -302,7 +307,7 @@ export interface DoorAddRequest extends OpenRequest {
   email: string;
 }
 
-export type DoorAddError = "revoked" | "invalid_name" | "invalid_email" | "no_free_ticket" | "sold_out" | "too_many" | "wallet_required" | "failed";
+export type DoorAddError = "revoked" | "invalid_name" | "invalid_email" | "no_free_ticket" | "sold_out" | "too_many" | "wallet_required" | "ticket_mismatch" | "failed";
 
 export type DoorAddResponse = { kind: "added" | "existing"; match: DoorMatch } | { kind: "error"; error: DoorAddError };
 
@@ -342,7 +347,7 @@ export interface VerdictWho {
   diet: string | null;
 }
 
-/** Los tres veredictos: verde (entró, canjeado), amarillo (ya entró, ya canjeado) y neutro (no corresponde). */
+/** Los tres veredictos: verde (entró, canjeado), amarillo (ya entró, ya canjeado) y rojo (no corresponde). */
 export type Verdict =
   | ({ kind: "ok"; action: ScanAction; passId: string; name: string | null; left?: number | null; via?: ReadVia } & VerdictWho)
   | ({ kind: "already"; action: ScanAction; passId: string; name: string | null; at: string; via?: ReadVia } & VerdictWho)

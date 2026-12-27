@@ -26,6 +26,13 @@ On Stellar we found the pieces, not the whole. [Another project called ShowUp](h
 
 ## The idea
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="img/sponsor-dollar-en-still.webp">
+  <img src="img/sponsor-dollar-en.webp" width="100%" alt="A sponsor puts in 49 dollars, one for each seat. Someone arrives, their phone and the phone of the door sign, and only then the organizer gets one dollar. The same person tries again and does not count. 35 people are counted, each with the two signatures, and the organizer has 35 dollars. When it ends, 14 dollars go back to the sponsor.">
+</picture>
+
+The numbers are from [a real workshop, repeated](replay.md) with invented people and test money. Nobody paid per person for that workshop. [What each drawing is in the code, and what it leaves out](animations/README.md#where-each-sponsor-dollar-goes).
+
 The **gate** is the event's door contract. A **station** is a place in it that counts people.
 
 1. The sponsor deposits, for example, 5 USDC per person for up to 10 people. The organizer can get a part in advance.
@@ -155,8 +162,8 @@ The app does this at its own door, for an event that chose it before publishing.
 
 ```bash
 pnpm door           # the whole way through the app, by itself: two and a half minutes
-pnpm demo           # or by hand: the app, and then, in another terminal,
-pnpm demo:sponsor   # a sample event with its pool open. It prints the link, and the page says the three steps
+pnpm demo           # or by hand: it also makes a sample event with its pool open, and the pass guides you
+pnpm demo:sponsor   # the same event with fourteen sample people, or to finish it if it was cut short
 ```
 
 1. When the event is published, the pool contract creates its gate, and the attendees' tickets are born obeying it. The passes of the team work as always.
@@ -169,7 +176,7 @@ Whoever shows a printed pass, is marked by hand, or uses a browser that cannot k
 
 `pnpm door` publishes an event, opens a pool of 5 test USDC and registers three people. A phone at the door reads them without a connection: two with both signatures and one with the printed pass. All three get in. Two count, and only after the organizer authorizes that phone. Four times it compares the app, the contract and the balances. It also makes eight attempts to cheat, each of which has to fail for its own reason. If `pnpm demo` is running it uses that app; if not, it starts one with new accounts. The phones are keys inside the script, running the code of the real ones. We also did the journey by clicking in Chrome, with both phones offline.
 
-In the sample event of `pnpm demo:sponsor`, any phone that opens the door counts without being authorized, so that one person can try it alone. Its door code is public on purpose. Only that command can make such an event, and its pages say so.
+In the sample event, any phone that opens the door counts without being authorized, so that one person can try it alone. The codes of its stations are public on purpose. Its pass lends itself to the scanner of the same browser: the scanner builds the QR of that moment with the key that the browser already had, and reads it like the camera would, with both signatures. The first people in it were added by the script, with real transactions. Only that script can make such an event, and its pages say so. In any other event the pass keeps nothing for the scanner, and only the organizer sees the station codes, in their panel.
 
 ### What to know before using it
 

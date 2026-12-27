@@ -13,7 +13,7 @@ const { getRepo } = await import("../src/server/repo.ts");
 const { processScanItems } = await import("../src/server/escaner.ts");
 const { GATE_STATION } = await import("../src/lib/escaner-api.ts");
 
-const { sendAndWait, SEND_RETRY_DELAYS_MS, ContractError, isContractError } = stellar;
+const { sendAndWait, SEND_RETRY_DELAYS_MS, ContractError, SubmissionRejected, isContractError } = stellar;
 
 /**
  * Una transacción cualquiera, armada pero no mandada a ninguna parte (solo hace falta su hash). Sin vencimiento,
@@ -87,7 +87,7 @@ test("si tras los sondeos la red todavía no sabe de la transacción, se espera 
   const { esperas, sleep } = sinEspera();
   const tx = await sendAndWait(tarde, conVencimiento(), {}, { sleep });
   assert.equal(tx.ledger, 78);
-  assert.deepEqual(vistas, [40, 1], "cuarenta sondeos, la espera, y una mirada más");
+  assert.deepEqual(vistas, [40, 8], "cuarenta sondeos, la espera, y los que hacen falta para ver cerrar otro ledger");
   assert.equal(esperas.length, 1);
   assert.ok(esperas[0] > 50_000 && esperas[0] <= (stellar.TX_TIMEOUT_SECONDS + 5) * 1000, `esperó ${esperas[0]} ms: hasta que la transacción venció`);
 
@@ -252,4 +252,73 @@ test("con el nodo cortado del todo, la cuenta no se suelta hasta que la transacc
   await assert.rejects(sendAndWait(red, tx, {}, { sleep }), (error) => /no se confirmó a tiempo/.test(error.message) && /se cortó/.test(error.detail));
   assert.ok(Date.now() > vence, "esperó a que venza");
   assert.ok(Date.now() - inicio < 75_000, "y no mucho más");
+});
+
+// El nodo contesta que no la conoce. `ultimo` es la hora del último ledger que vio, y `primero`, la del más viejo que guarda.
+const alDia = (ahora) => Math.floor(ahora / 5) * 5; // cierra uno cada cinco segundos
+for (const [caso, { ultimo = alDia, primero = (mandada) => mandada - 3600 }, definitivo] of [
+  ["el nodo está al día", {}, true],
+  ["el nodo está atrasado", { ultimo: (ahora) => alDia(ahora - 30) }, false],
+  ["el último ledger que vio el nodo cerró justo cuando vencía, y todavía la podía traer", { ultimo: (ahora, vence) => Math.min(ahora, vence) }, false],
+  ["el nodo arrancó después de que se mandó", { primero: (mandada) => mandada + 10 }, false],
+]) {
+  test(`venció sin aparecer, y ${caso}: ${definitivo ? "es seguro que no entró" : "no se sabe"}`, async (t) => {
+    const { tx, vence, sleep } = conReloj(t);
+    const mandada = Date.now() / 1000;
+    const red = nodo([{ status: "PENDING" }]);
+    red.pollTransaction = async (_hash, { attempts }) => {
+      t.mock.timers.tick(attempts * 1000); // un sondeo por segundo
+      return { status: rpc.Api.GetTransactionStatus.NOT_FOUND, latestLedgerCloseTime: String(ultimo(Date.now() / 1000, vence / 1000)), oldestLedgerCloseTime: String(primero(mandada)) };
+    };
+    await assert.rejects(sendAndWait(red, tx, {}, { sleep }), (error) => isContractError(error) && error.code === null && error instanceof SubmissionRejected === definitivo);
+    assert.ok(Date.now() > vence && Date.now() - vence < 15_000, "se sabe apenas venció");
+  });
+}
+
+test("si el 504 lo contesta quien está delante del nodo, que después diga ocupado no quiere decir que no entró", async (t) => {
+  const original = globalThis.fetch;
+  globalThis.__rumboRpc = undefined;
+  t.after(() => {
+    globalThis.fetch = original;
+    globalThis.__rumboRpc = undefined;
+  });
+  // El nodo la tomó, y la red contesta TRY_AGAIN_LATER a la misma transacción desde que entró (medido en la red de prueba).
+  let envios = 0;
+  globalThis.fetch = async (_url, init) => {
+    const { id, method } = JSON.parse(init.body);
+    assert.equal(method, "sendTransaction");
+    if (++envios === 1) return new Response("<html>gateway</html>", { status: 504 });
+    return Response.json({ jsonrpc: "2.0", id, result: { status: "TRY_AGAIN_LATER", hash: HASH, latestLedger: 1, latestLedgerCloseTime: "1" } });
+  };
+  const server = stellar.getRpc();
+  const red = { sendTransaction: (tx) => server.sendTransaction(tx), pollTransaction: nodo([]).pollTransaction };
+  const { esperas, sleep } = sinEspera();
+  const final = await sendAndWait(red, transaccion(), { onRejected: () => assert.fail("no se puede decir que no entró") }, { sleep });
+  assert.equal(final.hash, HASH);
+  assert.deepEqual([envios, esperas], [SEND_RETRY_DELAYS_MS.length + 1, [...SEND_RETRY_DELAYS_MS]], "solo sendAndWait la manda de nuevo");
+});
+
+test("una inscripción se da por perdida recién cuando el nodo vio pasar su vencimiento", async (t) => {
+  t.after(() => void (globalThis.__rumboRpc = undefined));
+  const mandada = Date.parse("2026-12-27T20:00:00Z");
+  const { FAILED, NOT_FOUND, SUCCESS } = rpc.Api.GetTransactionStatus;
+  for (const [respuesta, perdida] of [
+    [{ status: SUCCESS }, false],
+    [{ status: FAILED }, true],
+    [{ status: NOT_FOUND, latestLedgerCloseTime: String(mandada / 1000 + stellar.TX_TIMEOUT_SECONDS) }, false],
+    [{ status: NOT_FOUND, latestLedgerCloseTime: String(mandada / 1000 + stellar.TX_TIMEOUT_SECONDS + 1) }, true],
+  ]) {
+    globalThis.__rumboRpc = { getTransaction: async (hash) => (assert.equal(hash, HASH), respuesta) };
+    assert.equal(await stellar.rumboPass.neverLanded(HASH, new Date(mandada).toISOString()), perdida, JSON.stringify(respuesta));
+  }
+});
+
+test("si no se pudo anotar lo que se está por mandar, no se manda", async () => {
+  let mandada = false;
+  const intento = stellar.trackIssuance(async (hooks) => {
+    await hooks.onSubmitted(HASH);
+    mandada = true;
+  }, { onSubmitted: async () => { throw new Error("la base no contestó"); } });
+  await assert.rejects(intento, SubmissionRejected);
+  assert.equal(mandada, false);
 });

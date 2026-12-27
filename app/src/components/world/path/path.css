@@ -1,0 +1,85 @@
+/* El camino de quien asiste, en la hoja de su credencial. Los colores del dibujo son los de su isla (world.css). */
+.path { display: grid; gap: 10px; min-width: 0; }
+
+/* ---------- El tablero ---------- */
+
+.path-board { position: relative; border-radius: 18px; overflow: hidden; isolation: isolate; container-type: inline-size; }
+.path-ground { position: absolute; inset: 0; width: 100%; height: 100%; }
+.path-places { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
+
+/* Los edificios crecen con el tablero. En un celular que no sabe medirse así, quedan como en uno de 390. */
+.path-place { position: absolute; --path-building: 64px; --path-stop: 76px; }
+@supports (width: 1cqw) {
+  .path-place { --path-building: 19.5cqw; --path-stop: 23cqw; }
+}
+
+/* Cada parada se apoya en su punto del sendero, y el nombre va debajo */
+.path-stop {
+  position: absolute; left: 0; top: calc(var(--path-building) * -1); transform: translateX(-50%); min-width: var(--path-stop);
+  display: grid; justify-items: center; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; touch-action: manipulation;
+}
+/* El anillo del foco va por dentro: en la primera fila, el borde del tablero lo cortaría */
+.path-stop:focus-visible { outline-offset: -3px; border-radius: 12px; }
+.path-building { width: var(--path-building); overflow: visible; }
+.path-spot { fill: var(--w-path); }
+.path-name {
+  padding: 0.1em 0.6em; border-radius: 999px; white-space: nowrap; color: var(--tinta);
+  font: 700 0.82rem/1.35 var(--texto);
+}
+@supports (width: 1cqw) {
+  .path-name { font-size: clamp(0.78rem, 3.6cqw, 1.05rem); }
+}
+.path-badge {
+  position: absolute; top: 10%; left: calc(50% + var(--path-building) * 0.22); min-width: 22px; height: 22px; padding: 0 4px; border-radius: 999px;
+  display: grid; place-items: center; background: var(--verde); color: var(--papel); box-shadow: 0 0 0 2px var(--w-foam);
+  font: 800 0.75rem/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.path-badge svg { width: 13px; height: 13px; stroke-width: 3.8; }
+/* La moneda de la fuente: el auspicio pagó por esta visita */
+.path-coin {
+  position: absolute; top: 16%; right: calc(50% + var(--path-building) * 0.24); width: 17px; height: 17px; border-radius: 50%;
+  background: radial-gradient(circle, var(--w-gold) 38%, var(--w-gold-dark) 42% 54%, var(--w-gold) 58%); box-shadow: 0 0 0 1.5px var(--w-foam);
+}
+
+/* Sin pintar hasta que la mesa lee el QR. La que sigue se destaca: el piso prendido y su nombre en naranja. */
+.path-place:is([data-state="idle"], [data-state="ready"]) .path-paint { filter: grayscale(1) opacity(0.6); }
+.path-place[data-next] .path-paint { filter: none; }
+.path-place[data-next] .path-spot { fill: var(--w-bulb); stroke: var(--w-point); stroke-width: 3; stroke-dasharray: 7 5; stroke-linecap: round; }
+.path-place[data-next] .path-name { background: var(--w-point); color: var(--sobre-color); }
+.path-place:not([data-next]) .path-stop[aria-pressed="true"] .path-name { background: var(--w-cream); color: var(--w-ink); }
+
+/* ---------- Lo que hay en la parada elegida ---------- */
+
+.path-detail {
+  display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: var(--radio-chico);
+  font-size: 0.95rem; color: var(--tinta-2);
+}
+.path-detail-name { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.path-detail-name strong { color: var(--tinta); font: 800 1.1rem/1.2 var(--display); letter-spacing: -0.01em; }
+.path-detail .chip { margin: 0; }
+.path-detail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.path-detail li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.path-detail .enlace { justify-self: start; padding: 0; margin-bottom: -10px; color: var(--acento-texto); }
+
+/* ---------- Lo que se mueve: solo cuando la mesa leyó el QR ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-awake] .path-walked { transition: stroke-dashoffset 0.9s var(--suave); }
+  [data-awake] .path-you { transition: transform 0.9s var(--suave); }
+  [data-awake] .path-place { transition: left 0.7s var(--suave), top 0.7s var(--suave); }
+  [data-awake] .path-paint { transition: filter 0.6s var(--suave) 0.4s; }
+  /* La persona y lo que la espera se mueven un rato al abrir y se quedan quietos: la credencial pasa horas en pantalla, y la
+     batería es de ella */
+  .path .flat-viewer { animation-iteration-count: 6; }
+  [data-next] .path-spot { animation: path-glow 1.3s ease-in-out 9 alternate; }
+  [data-fresh] .path-building { animation: path-hop 0.7s var(--suave) 0.5s; transform-origin: 50% 87%; }
+  [data-fresh] .path-badge { animation: path-pop 0.5s var(--suave) 0.8s backwards; }
+  /* Cae al llegar: la que ya estaba al abrir la credencial no se mueve */
+  [data-awake] .path-coin { transition: transform 0.9s var(--suave), opacity 0.3s; }
+  @starting-style {
+    [data-awake] .path-coin { opacity: 0; transform: translateY(-46px) rotateY(540deg); }
+  }
+}
+@keyframes path-glow { from { stroke-opacity: 0.45; } }
+@keyframes path-hop { 35% { transform: scale(1.22) translateY(-5%); } 65% { transform: scale(0.95); } }
+@keyframes path-pop { from { transform: scale(0); } 60% { transform: scale(1.3); } }

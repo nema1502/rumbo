@@ -26,6 +26,7 @@ const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
 const { getEventPublicKey } = await import("../src/server/qr-keys.ts");
 const T = await import("../src/server/presencia/tablas.ts");
 const { countPeople } = await import("../src/server/presencia/contar.ts");
+const { resumeCounting } = await import("../src/server/presencia/despues.ts");
 const { eventPoolNumbers, openEventPool, sponsorshipState } = await import("../src/server/presencia/pozo-evento.ts");
 const { gateClosesAt } = await import("../src/server/presencia/contrato.ts");
 const { POOL_WASM, GATE_WASM, poolNetwork } = await import("../src/server/pozo.ts");
@@ -37,6 +38,7 @@ const { verifyQrSignature } = await import("../src/lib/qr-verify.ts");
 const abrir = await import("../src/app/api/scan/open/route.ts");
 const sincronizar = await import("../src/app/api/scan/sync/route.ts");
 const llave = await import("../src/app/api/pase/[passId]/llave/route.ts");
+const verPase = await import("../src/app/api/pase/[passId]/route.ts");
 const auspicio = await import("../src/app/api/admin/[slug]/auspicio/route.ts");
 const escaneres = await import("../src/app/api/admin/[slug]/escaneres/route.ts");
 
@@ -445,6 +447,61 @@ test("dos servidores a la vez mandan una sola tanda", async () => {
   assert.deepEqual([pasos().filter((p) => p === "record_many").length, pasos().filter((p) => p === "settle").length], [1, 1]);
 });
 
+test("si dos personas entran casi a la vez, cuentan las dos aunque después no entre nadie más", async () => {
+  const d = await conPuerta({ pozo: true, auto: true });
+  const [una, otra] = [await lectura(d, await d.persona("Ana"), celular()), await lectura(d, await d.persona("Beto"), celular())];
+  // La red todavía le está pagando a la primera cuando entra la segunda.
+  const { pool } = globalThis.__rumboPresenceChain;
+  const { settle } = pool;
+  let pagar;
+  const pagando = new Promise((r) => (pagar = r));
+  pool.settle = async (...args) => {
+    await pagando;
+    return settle(...args);
+  };
+  try {
+    await processScanItems(repo, d.event, puesto, [una]);
+    const contando = countPeople(d.event.id);
+    await esperar(() => pasos().includes("record_many"));
+    await processScanItems(repo, d.event, puesto, [otra]);
+    await countPeople(d.event.id);
+    assert.equal((await presencia(otra.clientId)).status, "waiting", "el turno lo tiene la primera");
+    pagar();
+    await contando;
+  } finally {
+    pool.settle = settle;
+  }
+  assert.deepEqual([(await presencia(una.clientId)).status, (await presencia(otra.clientId)).status], ["counted", "counted"]);
+  assert.deepEqual(["set_key", "record_many", "settle"].map((paso) => pasos().filter((p) => p === paso).length), [2, 2, 2]);
+});
+
+test("en el evento de muestra, lo que se cortó lo retoma quien espera su moneda, o quien abre la página del auspicio", async () => {
+  const d = await conPuerta({ pozo: true, auto: true });
+  const ana = await d.persona("Ana");
+  const conSuCredencial = async () => (await verPase.GET(await pedido(`http://localhost/api/pase/${ana.pass.id}?k=${await getOrCreateAccessKey(ana.pass.id)}&fuente=base&guia=1`, { method: "GET" }), enPase(ana.pass.id))).json();
+  const conLaPagina = () => resumeCounting(d.event.id, { pending: 0, closed: false });
+  for (const [view, retomar, dice] of [[ana, conSuCredencial, "la credencial abierta"], [await d.persona("Beto"), conLaPagina, "la página del auspicio"]]) {
+    // Se corta al autorizar el celular: la lectura queda guardada y nadie más la mira.
+    const leida = await lectura(d, view, celular());
+    await processScanItems(repo, d.event, puesto, [leida]);
+    red.falla.set_key = caida();
+    await capturarConsola(() => countPeople(d.event.id));
+    assert.equal((await presencia(leida.clientId)).status, "waiting");
+    await retomar();
+    await esperar(async () => (await presencia(leida.clientId)).status === "counted");
+    assert.equal((await presencia(leida.clientId)).status, "counted", dice);
+  }
+  // Ya contada, su credencial no vuelve a preguntarle nada a la red. Y en un evento de verdad, abrir la página no autoriza a nadie.
+  red.pedidos = [];
+  assert.equal((await conSuCredencial()).guide.sponsor.place, 1);
+  const real = await conPuerta({ pozo: true });
+  const suya = await lectura(real, await real.persona("Caro"), celular());
+  await processScanItems(repo, real.event, puesto, [suya]);
+  resumeCounting(real.event.id, { pending: 0, closed: false });
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual([(await presencia(suya.clientId)).status, pasos()], ["waiting", ["admit"]]);
+});
+
 test("certificar un celular pide la clave de esa credencial, y tiene su freno", async () => {
   const d = await conPuerta();
   const [ana, beto] = [await d.persona("Ana"), await d.persona("Beto")];
@@ -505,6 +562,8 @@ test("los montos se revisan antes de tocar nada", async () => {
   for (const malo of [{}, { ...MONTOS, perPerson: "0" }, { ...MONTOS, perPerson: "-1" }, { ...MONTOS, perPerson: "1.555" }, { ...MONTOS, perPerson: 1 }, { ...MONTOS, maxPeople: 0 }, { ...MONTOS, maxPeople: 1.5 }, { ...MONTOS, maxPeople: "20" }, { ...MONTOS, maxPeople: 67 }, { ...MONTOS, advance: "30.01" }, { ...MONTOS, advance: "" }]) {
     assert.deepEqual(await openEventPool(d.event, malo), { ok: false, error: "amounts" }, JSON.stringify(malo));
   }
+  const muchos = { ...MONTOS, maxPeople: 200 };
+  assert.deepEqual(await openEventPool(d.event, muchos), { ok: false, error: "amounts" }, "desde el panel, hasta cien");
   red.linea = false;
   assert.deepEqual(await openEventPool(d.event, MONTOS), { ok: false, error: "organizer" });
   assert.deepEqual([red.pedidos, await T.getEventPool(d.event.id)], [[], null]);

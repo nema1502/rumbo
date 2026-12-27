@@ -1,7 +1,7 @@
 // Lo que se pone encima de la isla para decir algo: la bandera del evento, el lugar que sigue, dónde está quien mira,
 // los números y lo que todavía se puede sumar.
 import { ICONS } from "../icon-paths.ts";
-import { PLACES, placePoint } from "../places.ts";
+import { PLACES, placeIcon, placePoint } from "../places.ts";
 import type { PlaceId, ThemeId, WorldLook } from "../types.ts";
 import type { Paint } from "./palette.ts";
 import { FLAG, buoyOnPaper, lying, onPaper, placeOnPaper, round } from "./view.ts";
@@ -19,11 +19,11 @@ function LineIcon({ d, size, color, weight = 2 }: { d: string; size: number; col
 const MINI_MAST = 47;
 
 /** La bandera va plantada en el aro, ahí donde apunta la aguja: el rumbo de hoy es este evento. */
-export function Flag({ c, look, mini }: { c: Paint; look: WorldLook; mini: boolean }) {
+export function Flag({ c, look, mini, paper = false }: { c: Paint; look: WorldLook; mini: boolean; paper?: boolean }) {
   const { x, y } = FLAG.base;
   const mast = mini ? MINI_MAST : FLAG.mast;
   // El logo va sobre una tela clara: no se sabe de qué color es.
-  const [cloth, fold] = look.logoUrl ? (["cream", "creamShade"] as const) : (["accent", "accentDark"] as const);
+  const [cloth, fold] = look.logoUrl || paper ? (["cream", "creamShade"] as const) : (["accent", "accentDark"] as const);
   return (
     <g transform={`translate(${round(x)} ${round(y)}) scale(${mini ? 1.35 : 1})`}>
       <ellipse rx="6" ry="3" fill={c("shadow")} opacity=".35" />
@@ -36,7 +36,7 @@ export function Flag({ c, look, mini }: { c: Paint; look: WorldLook; mini: boole
           <image href={look.logoUrl} {...FLAG.logo} preserveAspectRatio="xMidYMid meet" />
         ) : (
           <g transform="translate(34 25)">
-            <LineIcon d={ICONS[look.emblem]} size={30} color={c("onAccent")} weight={2.3} />
+            <LineIcon d={ICONS[look.emblem]} size={30} color={c(paper ? "accentDark" : "onAccent")} weight={2.3} />
           </g>
         )}
       </g>
@@ -66,27 +66,42 @@ function above(id: PlaceId, scale: number): string {
 /** Lo que ocupa la etiqueta del número: el pin de quien mira se para encima. */
 const BADGE_HEIGHT = 22;
 
-/** Dónde está quien mira. */
-export function ViewerPin({ c, id, scale, overBadge }: { c: Paint; id: PlaceId; scale: number; overBadge: boolean }) {
+/** El pin de quien mira, parado en el 0, 0. */
+export function PersonPin({ c }: { c: Paint }) {
   return (
-    <g transform={`${above(id, scale)} translate(0 ${overBadge ? -BADGE_HEIGHT : 0})`}>
-      <g className="flat-viewer">
-        <path d="M0-4C-5-12-13-17-13-26a13 13 0 0 1 26 0C13-17 5-12 0-4Z" fill={c("point")} stroke={c("foam")} strokeWidth="2.6" strokeLinejoin="round" />
-        <circle cy="-29.5" r="4" fill={c("foam")} />
-        <path d="M-7-18.5a7 6 0 0 1 14 0Z" fill={c("foam")} />
-      </g>
+    <g className="flat-viewer">
+      <path d="M0-4C-5-12-13-17-13-26a13 13 0 0 1 26 0C13-17 5-12 0-4Z" fill={c("point")} stroke={c("foam")} strokeWidth="2.6" strokeLinejoin="round" />
+      <circle cy="-29.5" r="4" fill={c("foam")} />
+      <path d="M-7-18.5a7 6 0 0 1 14 0Z" fill={c("foam")} />
     </g>
   );
 }
 
-export function CountBadge({ c, id, count, scale }: { c: Paint; id: PlaceId; count: number; scale: number }) {
+/** Dónde está quien mira. */
+export function ViewerPin({ c, id, scale, overBadge }: { c: Paint; id: PlaceId; scale: number; overBadge: boolean }) {
+  return (
+    <g transform={`${above(id, scale)} translate(0 ${overBadge ? -BADGE_HEIGHT : 0})`}>
+      <PersonPin c={c} />
+    </g>
+  );
+}
+
+interface CountBadgeProps {
+  c: Paint;
+  id: PlaceId;
+  theme: ThemeId;
+  count: number;
+  scale: number;
+}
+
+export function CountBadge({ c, id, theme, count, scale }: CountBadgeProps) {
   const digits = String(count);
   const width = 31 + digits.length * 8.5;
   return (
     <g transform={`${above(id, scale)} translate(${-width / 2} -24)`}>
       <rect width={width} height={BADGE_HEIGHT} rx={BADGE_HEIGHT / 2} fill={c("cream")} stroke={c("ink")} strokeOpacity=".18" />
       <g transform="translate(14 11)">
-        <LineIcon d={ICONS[id]} size={14} color={c("ink")} weight={2.6} />
+        <LineIcon d={ICONS[placeIcon(id, theme)]} size={14} color={c("ink")} weight={2.6} />
       </g>
       <text x="24" y="16" fontSize="14" fontWeight="800" fontFamily="var(--display), sans-serif" fill={c("ink")}>
         {digits}
@@ -104,7 +119,7 @@ export function Buoy({ c, id, theme }: { c: Paint; id: PlaceId; theme: ThemeId }
       <path d="M-11-3 -8 5H8L11-3Z" fill={c("accent")} />
       <circle cy="-15" r="15.5" fill={c("foam")} stroke={c("ink")} strokeWidth="1.6" strokeDasharray="4 4" />
       <g transform="translate(0 -15)">
-        <LineIcon d={ICONS[id]} size={18} color={c("ink")} />
+        <LineIcon d={ICONS[placeIcon(id, theme)]} size={18} color={c("ink")} />
       </g>
     </g>
   );

@@ -7,7 +7,7 @@ import { entornoDePrueba } from "./lib/entorno.mjs";
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
 const plantillas = await import("../src/server/kit/plantillas.ts");
-const { saveDraft, readDraft, defaultDraft, parseDraftForm, DraftError } = await import("../src/server/kit/borrador.ts");
+const { saveDraft, readDraft, defaultDraft, draftStations, parseDraftForm, DraftError } = await import("../src/server/kit/borrador.ts");
 const { publishEvent } = await import("../src/server/kit/publicar.ts");
 const { translate } = await import("../src/i18n/index.ts");
 
@@ -208,6 +208,33 @@ test("el formulario del borrador se lee tal cual lo mandan las casillas", async 
   assert.equal(benefits.find((b) => b.templateKey === "lunch-1").stock, 180);
   assert.equal(benefits.find((b) => b.templateKey === "dinner-1").stock, null);
   assert.equal((await repo.getEventById(event.id)).teamSignup, true);
+});
+
+test("cualquier plantilla acepta todas las comidas, aunque no las proponga: un meetup puede dar desayuno, almuerzo y cena", async () => {
+  const comidas = ["breakfast", "lunch", "snack", "dinner"];
+  for (const spec of Object.values(TEMPLATES)) {
+    const esperadas = spec.days > 1 ? [1, 2].flatMap((dia) => comidas.map((comida) => `${comida}-${dia}`)) : comidas;
+    assert.deepEqual(spec.benefitOrder, [...esperadas, "merch", "staffMerch", "sponsorCoffee", "prize"], spec.id);
+  }
+
+  // Lo que propone no cambia: nace con su refrigerio, y las otras comidas se ofrecen apagadas.
+  const event = await createEventFromTemplate(repo, datos("meetup", { name: "Meetup que empieza temprano" }));
+  assert.deepEqual((await cargar(event)).porLugar.attendee.canjes, ["snack", "sponsorCoffee"]);
+  const antes = await readDraft(repo, event, "es");
+  assert.deepEqual(antes.benefits.map((b) => b.name).slice(0, 4), ["Desayuno", "Almuerzo", "Refrigerio", "Cena"]);
+
+  const form = new FormData();
+  form.set("tipo.attendee", "on");
+  for (const comida of comidas) form.set(`trae.attendee.${comida}`, "on");
+  await saveDraft(repo, event, parseDraftForm(form, TEMPLATES.meetup), "es");
+  const { porLugar, benefits } = await cargar(event);
+  assert.deepEqual(porLugar.attendee.canjes, comidas);
+  assert.equal(benefits.find((b) => b.templateKey === "breakfast").station, "Mesa del desayuno");
+  // Los puestos que anuncia el borrador son los de lo que se eligió, no los que proponía la plantilla.
+  const despues = await readDraft(repo, event, "es");
+  assert.deepEqual(despues.slots[0].benefits, comidas);
+  assert.deepEqual(draftStations(antes, "es").map((s) => s.name), ["Puerta", "Refrigerio", "Polera", "Polera de staff", "Café del auspiciante", "Premio del sorteo"]);
+  assert.deepEqual(draftStations(despues, "es").map((s) => s.name), ["Puerta", "Desayuno", "Almuerzo", "Refrigerio", "Cena"]);
 });
 
 test("publicar prepara el contrato de cada entrada y deja el evento a la vista; sin red, con un falso", async () => {

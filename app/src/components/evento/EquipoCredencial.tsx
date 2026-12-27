@@ -3,7 +3,10 @@
 // código al resto, o se suma con el código que le pasaron, hasta cinco. Cualquiera del equipo cambia el nombre o se
 // va. Si algo falla (sin conexión, la red), la credencial sigue igual: esta tarjeta no toca el QR.
 import { useState, type FormEvent } from "react";
+import { Fold } from "@/components/pass/Fold.tsx";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
+import { useTellPath } from "@/components/world/path/card-news.ts";
+import { teamOf } from "@/components/world/path/from-cards.ts";
 import { useT } from "@/i18n/client.tsx";
 import type { PassTeamState } from "@/server/evento/equipo.ts";
 
@@ -19,6 +22,7 @@ export function EquipoCredencial({ passId, accessKey, initial }: { passId: strin
   const [saliendo, setSaliendo] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useTellPath("team", teamOf(estado));
 
   async function mandar(cuerpo: Accion): Promise<boolean> {
     setGuardando(true);
@@ -65,10 +69,7 @@ export function EquipoCredencial({ passId, accessKey, initial }: { passId: strin
   const equipo = estado.team;
 
   return (
-    <section className="tarjeta equipo-credencial" aria-labelledby="equipo-titulo">
-      <h2 id="equipo-titulo" className="equipo-titulo">
-        {t("evento.equipo.titulo")}
-      </h2>
+    <Fold icon="teams" title={t("evento.equipo.titulo")} titleId="equipo-titulo" note={equipo?.name}>
       {equipo ? (
         <>
           <p className="equipo-nombre">{equipo.name}</p>
@@ -154,6 +155,6 @@ export function EquipoCredencial({ passId, accessKey, initial }: { passId: strin
         </>
       )}
       {error && <Aviso tono="alerta">{error}</Aviso>}
-    </section>
+    </Fold>
   );
 }

@@ -1,0 +1,29 @@
+\begin{tikzpicture}[font=\figfont]
+  % x: people, 0.152 cm each. y: 0.95 cm for each power of ten, from 0.01% to 100%
+  \def\P{0.152}
+  \def\D{0.95}
+  \colorlet{evenline}{ember!55}
+  \colorlet{midline}{ember}
+  \colorlet{farline}{ember!50!ink}
+  \foreach \e/\t in {0/{0\say{crowd.point}01\%},1/{0\say{crowd.point}1\%},2/{1\%},3/{10\%},4/{100\%}} {
+    \draw[line, line width=0.4pt] (0,{\e*\D}) -- ({50*\P},{\e*\D});
+    \node[anchor=east, note, inner sep=3pt] at (0,{\e*\D}) {\t};
+  }
+  \foreach \h in {10,20,35} \draw[steel!60, line width=0.4pt] ({\h*\P},0) -- ({\h*\P},{4*\D});
+  \foreach \h in {10,20,35} \node[anchor=north, inner sep=3pt] at ({\h*\P},0) {\textbf{\h}};
+  \foreach \h in {5,50} \node[anchor=north, note, inner sep=3pt] at ({\h*\P},0) {\h};
+  \draw[ink, line width=0.7pt, dash pattern=on 3pt off 2.4pt] (0,{2*\D}) -- ({50*\P},{2*\D});
+  % log10 of p^h + (1-p)^h, plus 2: percent over the lowest line
+  \draw[evenline, line width=1.3pt] plot[domain=1:14.2, samples=40] ({\x*\P},{\D*(4+log10(2)*(1-\x))});
+  \draw[midline, line width=1.3pt] plot[domain=1:25.8, samples=60] ({\x*\P},{\D*(4+\x*log10(0.7)+log10(1+(3/7)^\x))});
+  \draw[farline, line width=1.3pt] plot[domain=1:50, samples=80] ({\x*\P},{\D*(4+\x*log10(0.9)+log10(1+(1/9)^\x))});
+  \foreach \h/\c in {7.64/evenline,12.93/midline,43.71/farline} \fill[\c, draw=white, line width=1pt] ({\h*\P},{2*\D}) circle (0.095);
+  \node[anchor=south west, inner sep=2.5pt] at ({7.7*\P},{2*\D}) {\textbf{8}};
+  \node[anchor=south west, inner sep=2.5pt] at ({13*\P},{2*\D}) {\textbf{13}};
+  \node[anchor=south west, inner sep=2.5pt] at ({43.8*\P},{2*\D}) {\textbf{44}};
+  \node[anchor=east, inner sep=2pt, align=right] at ({9.7*\P},{0.5*\D}) {\say{crowd.even}};
+  \node[anchor=west, inner sep=2pt, align=left] at ({20.6*\P},{1.38*\D}) {\say{crowd.70}};
+  \node[anchor=west, inner sep=2pt] at ({20.6*\P},{3.4*\D}) {\say{crowd.90}};
+  \node[anchor=north] at ({25*\P},-0.36) {\say{crowd.votes}};
+  \node[anchor=south west, inner sep=0] at (-0.85,{4*\D+0.2}) {\textbf{\say{crowd.chance}}};
+\end{tikzpicture}

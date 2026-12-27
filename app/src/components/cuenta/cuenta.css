@@ -6,17 +6,7 @@
   .boton-cuenta svg { display: none; }
 }
 
-/* Una tarjeta que explica algo: su título no compite con el de la pantalla */
-.titulo-tarjeta { font-size: 1.2rem; }
-
-/* La inscripción sin cuenta: el ingreso, antes de los campos */
-.form-entrar { display: grid; gap: 10px; }
-.form-entrar .titulo-tarjeta { margin: 0; }
-/* El correo confirmado no se escribe: se ve como dato, no como campo */
-.form-inscripcion .campo input[readonly] { background: var(--papel); border-color: var(--linea); color: var(--tinta-2); }
-
-/* Mi cuenta: las credenciales y los eventos, uno al lado del otro cuando hay lugar */
-.cuenta-partes { gap: 32px; }
-.cuenta-parte { display: grid; gap: 12px; align-content: start; min-width: 0; }
-.cuenta-parte .tarjeta :is(h2, h3) { font-size: 1.25rem; }
-@media (min-width: 880px) { .cuenta-partes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; } }
+/* Cerrar sesión, con lo que conviene saber guardado en el "?" */
+.sign-out { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.sign-out > button { min-height: 44px; padding: 0 4px; border: 0; background: none; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
+.sign-out > .aviso { flex-basis: 100%; }

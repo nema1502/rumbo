@@ -48,6 +48,8 @@ These codes are public on purpose, only for this event. Prefer your own copy? [O
 
 **What Rumbo adds is the join.** The record on Stellar that lets you take the lunch and the T-shirt once is the same one that decides if you can vote, and anyone can count it. And in the contracts that pay per person, the sponsor can authorize the phone that confirms each visit. In ShowUp, the host registers that key.
 
+**The details, in eight pages:** [the paper](docs/paper/rumbo.pdf) has what each phone signs, why the money always adds up, how many people a secret vote needs, and what none of it proves. [Two animations](docs/animations/README.md) show it in half a minute each.
+
 ## The problem
 
 The invitation is solved: Luma does it well, and it scans the door too. At the community events we know, the rest of the day still runs on paper and a spreadsheet. Lunch vouchers are paper, T-shirts are a column that somebody ticks by hand, and nobody knows who ate twice. A week later the sponsor gets a number that someone remembers.

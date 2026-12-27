@@ -4,7 +4,7 @@ Cómo se ve y cómo habla Rumbo. Vale para la página, la app, las credenciales 
 
 ## La idea en una línea
 
-Rumbo es la dirección: hacia dónde va la gente esta noche, y hacia dónde va la plata del evento. La marca es una brújula con la aguja apuntando a un rumbo, no al norte. Es calma, ordenada y confiable, como tiene que verse algo que cobra entradas y controla una fila.
+La aguja sos vos y el aro es el evento: cada uno al que fuiste te deja el suyo. Rumbo es la dirección, hacia dónde va la gente esta noche y hacia dónde va la plata del evento, y por eso la aguja apunta a un rumbo y no al norte. Es calma, ordenada y confiable, como tiene que verse algo que cobra entradas y controla una fila.
 
 ## El nombre
 
@@ -12,11 +12,66 @@ Rumbo es la dirección: hacia dónde va la gente esta noche, y hacia dónde va l
 
 ## El logo
 
-Una brújula: un anillo, una aguja con la punta naranja girada 35 grados y un eje hueco en el centro. En el ícono de la aplicación va sobre un cuadrado redondeado de tinta (`site/assets/mark.svg`); junto al nombre va sin fondo, en el color del texto, con la punta siempre naranja (`site/assets/logo.svg`). El nombre, al lado del símbolo, en la tipografía de los títulos con peso 800.
+Se llama Aro: el aro del evento, acostado, y la aguja que lo atraviesa. El aro y la cola de la aguja llevan la tinta del texto de al lado. La punta es siempre del mismo naranja (`--marca-punta`, #E8541E), también de noche, y apunta 35 grados a la derecha. Entre la aguja y el aro hay un hueco de verdad, que deja ver lo que haya detrás.
 
-No se estira, no se gira a otro ángulo, no cambia el naranja de la punta y no se le agregan sombras.
+![El logo con el nombre, de día y de noche. Abajo, con una sola tinta sobre blanco, negro y amarillo, y a 48, 32, 24 y 16 píxeles: en los dos más chicos el aro se ve de frente](marca/versiones.svg)
 
-La punta usa `--marca-punta` (#E8541E) incluso de noche. El anillo de 4 unidades en 64 y el eje hueco separan las dos mitades a 32 px. `app/src/components/Marca.tsx` dibuja el símbolo y deja el nombre como texto; el ícono reducido de `app/src/app/icon.svg` coincide con `site/assets/mark.svg`.
+| Dónde | Cuál va | Para bajar |
+|---|---|---|
+| Junto al nombre | Aro, y "Rumbo" en la tipografía de los títulos con peso 800. El dibujo mide poco más de dos R de alto y va casi pegado, porque ya trae su aire | [día](marca/aro-con-nombre.svg), [noche](marca/aro-con-nombre-noche.svg) |
+| Solo | Aro | [día](marca/aro.svg), [noche](marca/aro-noche.svg) |
+| En pantalla, a 24 píxeles o menos, como en una lista | Firme, que es el mismo aro visto de frente. Acostado, a ese tamaño, se empasta | [día](marca/firme.svg), [noche](marca/firme-noche.svg) |
+| En la pestaña del navegador | Firme claro sobre el cuadro de tinta, al 95 %. Suelto se perdería: la barra puede ser oscura aunque el tema sea claro | [Ícono](../app/src/app/icon.svg) |
+| Con un solo color: un sello, un grabado, o sobre el color de un evento | El de una tinta, con la aguja en una sola pieza | [Aro](marca/aro-una-tinta.svg), [Firme](marca/firme-una-tinta.svg) |
+| En el celular, con la app instalada | Aro claro sobre un cuadro de tinta. Android recorta el ícono con la forma que quiere, así que hay uno más chico, que entra en el círculo que promete no tocar | [Ícono](../app/public/scan/icono.svg), [el que recorta Android](../app/public/instalar/icono-lleno-512.png) |
+
+- La palabra va centrada con el aro y no con la aguja, que asoma más por arriba: su línea de base está a 47,7 de 64 contando desde el borde de arriba del dibujo, y del aro a la R hay 11,7 de 64.
+- La punta naranja va solo sobre papel, blanco, tinta o noche. Sobre el color de un evento, cualquiera sea, el logo lleva una sola tinta: la misma del texto que va ahí.
+- En papel va Aro desde 6 milímetros de alto, porque una impresora tiene muchos más puntos que una pantalla. Más chico, Firme.
+
+### El aire
+
+Alrededor del logo queda libre, por los cuatro lados, el ancho de la aguja.
+
+![El logo con el nombre, y alrededor un margen que mide lo mismo que el ancho de la aguja](marca/aire.svg)
+
+### Lo que no se hace
+
+No se estira. No se gira: la aguja va siempre a 35 grados. No cambia el naranja de la punta. No lleva sombra. No se cierra el aire entre la aguja y el aro. Y el aro acostado no baja de 24 píxeles.
+
+![Seis usos equivocados, en ese orden](marca/asi-no.svg)
+
+### En movimiento
+
+Mientras algo se está anotando, la aguja se mueve; cuando quedó, se planta. Es lo que se ve en los segundos que tarda la red. En una escena va en grande: la aguja busca adentro del aro (`Dial`, en `app/src/components/aura/`). Donde no hay una escena, baila el logo.
+
+![La marca gira inclinada, como un trompo, y se detiene en la posición del logo](marca/baila.svg)
+
+- Se mueve solo si se está esperando algo de verdad. Si ya quedó, está quieta.
+- Al lado siempre dice qué se espera y por qué: quien usa un lector de pantalla no la ve bailar. `Waiting`, en `app/src/components/marca/`, no se puede usar sin ese texto.
+- Quien pidió menos movimiento en su teléfono la ve quieta y entera.
+- En la puerta no baila: el verde tiene que estar entero en el primer instante. La aguja busca solo mientras el puesto se abre, y en el evento de muestra frena arriba y es la punta de la mira.
+
+### Un aro por evento
+
+Con un solo aro, es el logo. La aguja puede llevar más: uno por cada evento al que fuiste, con el color que le puso quien lo organiza, y el más nuevo arriba, cerca de la punta. Un aro se consigue de una sola manera, que es yendo. Es la idea de la que sale la marca, y la app todavía no los junta.
+
+![La misma aguja con un aro, con tres, con cinco y con ocho, cada uno de un color](marca/un-aro-por-evento.svg)
+
+### De dónde sale cada archivo
+
+El dibujo está en un solo lugar, `app/src/components/marca/aro.ts`, y no son trazos copiados: se calculan. Por eso el logo quieto y el que baila son el mismo. La app lo usa con `LogoRumbo`, que elige Aro o Firme según el tamaño y toma los colores del tema. Donde no está nuestra letra, como en la imagen que sale al compartir un evento o en la credencial que alguien imprime, va el logo con el nombre ya dibujado, que está al lado, en `wordmark.ts`.
+
+Lo que no lo puede importar (la pestaña, los íconos de la app instalada, el HTML de la landing, los documentos en LaTeX y las imágenes de esta guía) lo escribe un guion. Desde `app`:
+
+```bash
+node scripts/iconos.mjs            # escribe lo que no está al día
+node scripts/iconos.mjs --check    # solo lo lista
+```
+
+El mismo guion les pone `?v=aro` a las direcciones de esos archivos en la landing, porque el navegador los guarda un día: si cambia el logo, se cambia esa palabra. Lo único que no dibuja es `site/assets/og.png`, que es una foto de `site/og.html` de 1200 por 630.
+
+`tests/logo.test.mjs` falla si alguno quedó viejo o si la marca anterior vuelve a aparecer en cualquier lado.
 
 ## La paleta de la app
 
@@ -71,7 +126,7 @@ Cada evento es una isla adentro de la brújula, y quien organiza le elige el col
 
 ### Puerta, proyección y papel
 
-- Escáner: el veredicto ocupa la pantalla, con ícono de 72 a 120 px y palabra de 2,6 a 5,5 rem en peso 800. No se atenúan el nombre ni las aclaraciones. En ambos temas, **entró** usa `puerta-listo` #065549 sobre `puerta-papel` #F7F2E8 (7,83) e invierte el par para el botón. **Ya entró** usa `puerta-tinta` #0F1C2E sobre `puerta-repetido` #F5C451 (10,52); **no corresponde**, papel sobre tinta (15,35). Equipo: tinta sobre naranja fijo (4,66).
+- Escáner: es siempre de noche (`puerta-noche` #0B1422), y el veredicto ocupa la pantalla con un color, una palabra y el nombre tan grande como entre. No se anima nada, ni se atenúan el nombre y las aclaraciones. En ambos temas, **entró** es `puerta-tinta` #0F1C2E sobre `puerta-listo` #45E8B4 (10,98); **ya entró**, tinta sobre `puerta-repetido` #F5C451 (10,52), y **no corresponde**, `puerta-papel` #F7F2E8 sobre `puerta-no` #981812 (7,61). El botón lleno invierte el par. Equipo: tinta sobre naranja fijo (4,66). Quien espera en el fondo de la fila tiene que ver sobre todo el verde: contra la noche del escáner contrasta 11,83, el amarillo 11,34 y el rojo 2,18. Tira a turquesa para que quien no distingue el verde del rojo lo separe del amarillo, y aun así lo dicen siempre la palabra y el dibujo.
 - Proyección: `.vivo` siempre toma la paleta noche. El premio usa amarillo sobre amarillo suave (7,12). Las cifras son tabulares.
 - Barras del panel sobre `linea` (mínimo 3:1, día/noche): `acento-texto` 4,77/4,66, `verde` 5,03/5,45 y `amarillo-barra` (#926400/#F5C451) 3,94/6,17.
 - Informe impreso: blanco y escala de grises, aun desde noche; tinta negra (21), secundaria #222222 (15,91) y ayuda #444444 (9,74). El panel conserva el pie del informe y quita navegación y botones. El QR y los logos de aliados siempre se apoyan en blanco, incluso en pantalla.
@@ -84,6 +139,7 @@ En `app/src/components/ui.tsx`, `Boton` y `BotonEnlace` comparten alto mínimo d
 
 - **Títulos:** Bricolage Grotesque, pesos 700 y 800, con el interletrado un poco cerrado (-0,02 em). En la app, interlineado 1,12; título de 2 a 3 rem y sección de 1,5 a 2,1 rem.
 - **Texto:** Inter, pesos 400, 500 y 600; 700 para destacar estados en la app. Cuerpo de 17 px en escritorio y 16 px en celular, interlineado 1,55.
+- Las dos las sirve Rumbo, con su licencia al lado (`app/public/letras/`): ninguna pantalla le pide nada a otro servidor para dibujarse.
 - Si las fuentes no cargan, el sistema las reemplaza por su sans serif y la página se sigue leyendo igual.
 - En las credenciales impresas, el nombre de la persona se lee a dos metros, y el QR tiene margen blanco de al menos dos módulos alrededor.
 

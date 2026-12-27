@@ -25,6 +25,22 @@ const RING_HEIGHT = 9;
 
 export type RingSide = "back" | "front";
 
+/** Media vuelta por uno de los bordes del aro. */
+function halfEdge(side: RingSide, radius: number): string {
+  return `M${-radius} 0A${radius} ${round(radius * TILT)} 0 0 ${side === "back" ? 1 : 0} ${radius} 0`;
+}
+
+/** Las luces del aro en el espacio: una línea en cada borde y ventanitas en la pared que se ve de cada lado. */
+export function RingLights({ c, side }: { c: Paint; side: RingSide }) {
+  const wall = side === "back" ? RING.inner : RING.outer;
+  return (
+    <g fill="none">
+      <path d={halfEdge(side, RING.outer) + halfEdge(side, RING.inner)} stroke={c("waterLight")} strokeWidth="1.5" />
+      <path d={halfEdge(side, wall)} transform={`translate(0 ${RING_HEIGHT * 0.62})`} stroke={c("bulb")} strokeWidth="1.8" strokeDasharray="3 13" strokeDashoffset="-5" />
+    </g>
+  );
+}
+
 /** Medio aro acostado. */
 function halfRing(side: RingSide): string {
   const { outer, inner } = RING;

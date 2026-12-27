@@ -258,6 +258,17 @@ test("quien ya tiene su cuenta propia con ese correo no se agrega en la puerta, 
   }
 });
 
+test("quien empezó con otra entrada no se agrega en la puerta con la gratis, y se dice por qué", async () => {
+  const paga = await repo.createTicketType({ eventId: datos.event.id, name: "Paga", priceUsdc: 10, contractId: "CPAGA" });
+  const persona = await repo.upsertPerson({ name: "Luz Paga", email: "luz.puerta@example.com" });
+  const run = await repo.createImportRun({ eventId: datos.event.id, source: "luma", summary: {} });
+  await repo.createPass({ eventId: datos.event.id, personId: persona.id, ticketTypeId: paga.id, importRunId: run.id });
+  const { status, cuerpo } = await llamar("agregar", agregar, { code: datos.puerta, name: "Luz Paga", email: "luz.puerta@example.com" });
+  assert.deepEqual([status, cuerpo], [409, { kind: "error", error: "ticket_mismatch" }]);
+  const { escaner } = await import("../src/i18n/escaner.ts");
+  for (const lang of ["es", "en"]) assert.ok(escaner[lang]["escaner.agregar.error.ticket_mismatch"], lang);
+});
+
 test("el freno de inscripciones también vale en la puerta", async () => {
   for (let i = 0; i < 60; i++) await registrationAttempts().note("200.9.9.9");
   const frenado = await llamar("agregar", agregar, { code: datos.puerta, name: "Pedro Tarde", email: "tarde@example.com" }, "200.9.9.9");

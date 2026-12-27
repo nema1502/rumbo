@@ -1,26 +1,26 @@
-// El formulario para una entrada: nombre y correo. Se llega desde el botón de la entrada, con ?entrada=<id>.
-// Con Pollar prendido, antes se entra (/entrar) y acá llegan el nombre y el correo de la sesión: Pollar los tiene solo
-// en memoria, y después de recargar el navegador ya no los sabe. La entrada gratis se puede sacar también sin cuenta,
-// si este servidor lo permite (RUMBO_GUEST_SIGNUP=1).
-// Un evento que entra solo por lista no tiene formulario: vuelve a su página, que dice quién lleva la inscripción.
+// La inscripción a un evento: una pregunta por pantalla, delante de su isla (components/entry/SignUp.tsx). Se llega desde el botón de la
+// entrada, con ?entrada=<id>. Con Pollar prendido, antes se entra (/entrar) y acá llegan el nombre y el correo de la sesión: Pollar los
+// tiene solo en memoria, y después de recargar el navegador ya no los sabe. La entrada gratis se puede sacar también sin cuenta, si
+// este servidor lo permite (RUMBO_GUEST_SIGNUP=1).
+// Un evento que entra solo por lista no tiene inscripción: vuelve a su página, que dice quién la lleva.
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import "@/components/evento/evento.css";
-import type { SesionAbierta } from "@/components/evento/FormularioConCuenta.tsx";
-import { FormularioInscripcion } from "@/components/evento/FormularioInscripcion.tsx";
+import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SignUp } from "@/components/entry/SignUp.tsx";
+import type { OpenSession } from "@/components/entry/useWalletSignUp.ts";
+import { PollarSolana } from "@/components/evento/PollarSolana.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
 import { guestSignupEnabled, pollarPublishableKey } from "@/server/accounts.ts";
-import { formatEventWhen, joinList } from "@/server/evento/fecha.ts";
-import { ticketIncludes } from "@/server/evento/incluye.ts";
+import { eventPlace } from "@/server/evento/lugar.tsx";
 import { isListOnly } from "@/server/evento/por-lista.ts";
+import { isFoodBenefit } from "@/server/kit/plantillas.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 import { pollarPerson } from "@/server/pollar-persona.ts";
 import { getRepo } from "@/server/repo.ts";
-import { registerAction } from "./actions.ts";
-import { PollarSolana } from "@/components/evento/PollarSolana.tsx";
 import { solanaPollarKey } from "@/server/solana/pollar.ts";
+import { registerAction } from "./actions.ts";
 
 export const dynamic = "force-dynamic";
 // La acción de inscribir crea la cuenta en la red de prueba y manda una transacción: tarda. Con Fluid en Vercel el tope por omisión alcanza; se declara igual.
@@ -37,7 +37,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
 }
 
 /** De quién es la sesión: su cuenta, y el nombre y el correo que Pollar confirma. Sin el correo, lo escribe la persona. */
-async function openSession(): Promise<SesionAbierta | null> {
+async function openSession(): Promise<OpenSession | null> {
   const organizer = await organizerFromCookies();
   if (!organizer) return null;
   const person = await pollarPerson(organizer.publicKey);
@@ -54,36 +54,37 @@ export default async function RegistrationPage({ params, searchParams }: { param
   const ticket = typeof entrada === "string" ? await repo.getTicketType(entrada) : null;
   if (!ticket || ticket.eventId !== event.id || !isPublicKind(ticket.credentialKind)) redirect(`/e/${encodeURIComponent(slug)}`);
 
-  const lang = await getLang();
-  const t = await getT();
-  const benefits = ticketIncludes(await repo.listTicketTypeBenefits(ticket.id));
-  const when = formatEventWhen(lang, event);
-  const paid = ticket.priceUsdc > 0;
-  const monto = formatAmount(lang, ticket.priceUsdc);
   const pollarKey = pollarPublishableKey();
+  const solanaKey = solanaPollarKey();
+  const [lang, place, benefits, tickets, session] = await Promise.all([
+    getLang(),
+    eventPlace(event),
+    repo.listBenefits(event.id),
+    repo.listTicketTypes(event.id),
+    pollarKey ? openSession() : null,
+  ]);
+  const hasOthers = tickets.filter(({ credentialKind }) => isPublicKind(credentialKind)).length > 1;
 
   return (
     <>
-    <FormularioInscripcion
-      action={registerAction}
-      slug={slug}
-      eventName={event.name}
-      when={`${when.date}, ${when.time}`}
-      paid={paid}
-      monto={monto}
-      comunidad={event.organizerName}
-      pollarKey={pollarKey}
-      sesion={pollarKey ? await openSession() : null}
-      sinCuenta={!paid && guestSignupEnabled()}
-      ticket={{
-        id: ticket.id,
-        name: ticket.name,
-        price: paid ? t("pago.precio", { monto }) : t("pago.gratis"),
-        includes: benefits.length > 0 ? t("evento.entrada.incluye", { lista: joinList(lang, benefits.map((b) => b.name)) }) : null,
-      }}
-    />
-    {/* Solo en Solana con Pollar configurado: entrar con la cuenta propia. Sin eso no dibuja nada. */}
-    <PollarSolana pollarKey={solanaPollarKey()} slug={slug} ticketId={ticket.id} paid={paid} />
+      <SignUp
+        {...place}
+        action={registerAction}
+        slug={slug}
+        event={event.name}
+        ticket={{ id: ticket.id, name: hasOthers ? ticket.name : null, amount: ticket.priceUsdc > 0 ? formatAmount(lang, ticket.priceUsdc) : null }}
+        hasFood={benefits.some(isFoodBenefit)}
+        community={event.organizerName}
+        pollarKey={pollarKey}
+        session={session}
+        allowsGuest={ticket.priceUsdc === 0 && guestSignupEnabled()}
+      />
+      {/* Solo en Solana con Pollar configurado: entrar con la cuenta propia. La entrada paga todavía no se cobra así. */}
+      {solanaKey && ticket.priceUsdc === 0 && (
+        <SceneMore>
+          <PollarSolana pollarKey={solanaKey} slug={slug} ticketId={ticket.id} paid={false} />
+        </SceneMore>
+      )}
     </>
   );
 }

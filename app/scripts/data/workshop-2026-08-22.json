@@ -1,0 +1,27 @@
+{
+  "about": "Counts and minutes of a free workshop, taken from the guest list that Luma exports to the organizer. Each minute is when the entry was recorded, not when the person arrived. There is no data about any person here: no names, no emails, no phones.",
+  "event": { "what": "A free workshop about artificial intelligence", "city": "Santa Cruz de la Sierra", "date": "2026-08-22", "starts": "10:00", "ends": "13:00", "utcOffset": "-04:00" },
+  "asked": 62,
+  "confirmed": 49,
+  "notApproved": 12,
+  "declined": 1,
+  "invitedNoAnswer": 5,
+  "entered": 35,
+  "entries": [
+    { "minute": "11:05", "people": 4 },
+    { "minute": "11:33", "people": 1 },
+    { "minute": "11:52", "people": 3 },
+    { "minute": "11:53", "people": 1 },
+    { "minute": "11:54", "people": 1 },
+    { "minute": "11:55", "people": 3 },
+    { "minute": "11:56", "people": 3 },
+    { "minute": "11:57", "people": 1 },
+    { "minute": "11:58", "people": 4 },
+    { "minute": "11:59", "people": 8 },
+    { "minute": "12:00", "people": 1 },
+    { "minute": "12:01", "people": 2 },
+    { "minute": "12:02", "people": 1 },
+    { "minute": "12:03", "people": 1 },
+    { "minute": "12:41", "people": 1 }
+  ]
+}

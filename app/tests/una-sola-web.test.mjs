@@ -102,24 +102,29 @@ test("la lista de la copia es la de site/ y la de .gitignore, y pnpm dev y pnpm 
 test("lo que piden las dos páginas de la landing está en lo que se copia", () => {
   for (const pagina of ["index.html", "numeros.html"]) {
     const html = readFileSync(join(SITE, pagina), "utf8");
-    const pedidos = [...html.matchAll(/\s(?:src|poster|data-src|href)="\/?([\w-][\w./-]*\.[a-z0-9]+)"/g)].map((m) => m[1]);
+    const pedidos = [...html.matchAll(/\s(?:src|poster|data-src|href)="\/?([\w-][\w./-]*\.[a-z0-9]+)(?:\?v=\w+)?"/g)].map((m) => m[1]);
     assert.ok(pedidos.length > 5, pagina);
     for (const ruta of pedidos) {
-      // Lo que la app ya sirve (para instalarse en el celular) no se copia: la landing usa el mismo archivo.
-      if (existsSync(join(APP_DIR, "public", ruta)) && ruta.startsWith("instalar/")) continue;
+      // Las letras y la ficha para instalarla en el celular son las mismas de la app, y ya están en su carpeta pública: no se copian.
+      if (/^(?:letras|instalar)\//.test(ruta)) {
+        assert.ok(existsSync(join(APP_DIR, "public", ruta)), `${pagina}: no existe ${ruta}`);
+        continue;
+      }
       assert.ok(existsSync(join(SITE, ruta)), `${pagina}: no existe ${ruta}`);
       assert.ok(SITE_ENTRIES.includes(ruta.split("/")[0]), `${pagina}: ${ruta} no se copia`);
     }
   }
-  // Las letras y los dibujos que piden las hojas de estilo
+  // Las letras y los dibujos que piden las hojas de estilo. Lo que empieza con una barra lo sirve la app
   for (const hoja of SITE_ENTRIES.filter((nombre) => nombre.endsWith(".css"))) {
-    for (const [, ruta] of readFileSync(join(SITE, hoja), "utf8").matchAll(/url\("(?!data:)([^"]+)"\)/g)) assert.ok(existsSync(join(SITE, ruta)), `${hoja}: no existe ${ruta}`);
+    for (const [, ruta] of readFileSync(join(SITE, hoja), "utf8").matchAll(/url\("(?!data:)([^"]+)"\)/g)) {
+      assert.ok(existsSync(ruta.startsWith("/") ? join(APP_DIR, "public", ruta) : join(SITE, ruta)), `${hoja}: no existe ${ruta}`);
+    }
   }
 });
 
 test("en la portada no queda ningún archivo que ya nadie pide", () => {
   const pide = ["index.html", "numeros.html", ...SITE_ENTRIES.filter((nombre) => /\.(?:css|js)$/.test(nombre))].map((nombre) => readFileSync(join(SITE, nombre), "utf8")).join("\n");
-  // Lo que se pide desde afuera: el video desde los README, la tarjeta desde las redes, el logo y las licencias de las letras.
+  // Lo que se pide desde afuera: el video desde los README, la tarjeta desde las redes, el logo y la licencia de la letra.
   const DESDE_AFUERA = /^(?:mvp-(?:es|en)\.mp4|og\.png|logo\.svg|OFL-\w+\.txt)$/;
   const sobran = readdirSync(join(SITE, "assets"), { recursive: true, withFileTypes: true }).filter((archivo) => archivo.isFile() && !pide.includes(archivo.name) && !DESDE_AFUERA.test(archivo.name));
   assert.deepEqual(sobran.map(({ name }) => name), []);

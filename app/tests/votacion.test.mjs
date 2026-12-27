@@ -29,6 +29,7 @@ const desdeElPase = await import("../src/app/api/pase/[passId]/votacion/route.ts
 const { GET: leer } = await import("../src/app/api/votacion/[id]/route.ts");
 const { GET: hojas } = await import("../src/app/api/votacion/[id]/hojas/route.ts");
 const { treePath, lastRoots } = await import("../src/lib/voto/arbol.ts");
+const { MINIMO_ANOTADOS } = await import("../src/lib/voto/minimo.ts");
 const { createBallot } = await import("../src/server/voto/votacion.ts");
 const { AttemptLimiter } = await import("../src/server/limites.ts");
 const { POST: votar } = await import("../src/app/api/votacion/[id]/votar/route.ts");
@@ -151,8 +152,8 @@ async function evento() {
     api(body ? admin.POST : admin.GET, pedido(`http://localhost/api/admin/${datos.event.slug}/votacion`, { method: body ? "POST" : "GET", body, headers }), { slug: datos.event.slug });
   return { ...datos, pass, panel };
 }
-const PREGUNTA = { action: "create", question: "¿Qué proyecto te gustó más?", options: ["Quinua", "Tarpuy", "Wayra"], minEnrolled: 5 };
-/** Con un mínimo de tres, como la del evento de muestra: el panel pide cinco. */
+const PREGUNTA = { action: "create", question: "¿Qué proyecto te gustó más?", options: ["Quinua", "Tarpuy", "Wayra"], minEnrolled: 10 };
+/** Con un mínimo de tres, como la del evento de muestra: el panel pide diez. */
 async function votacionAbierta() {
   const e = await evento();
   const { ok, ballot, error: motivo } = await createBallot(repo, await repo.getEventById(e.event.id), { ...PREGUNTA, minEnrolled: 3 }, 3);
@@ -187,7 +188,7 @@ test("el panel abre una votación con los contratos de sus credenciales, y sin a
   assert.equal((await e.panel(PREGUNTA, { origin: "https://otro.example" })).status, 403);
   const { cuerpo } = await e.panel({ ...PREGUNTA, question: "  ¿Qué   proyecto te gustó más? " });
   assert.equal(cuerpo.ballot.question, PREGUNTA.question);
-  assert.deepEqual([cuerpo.ballot.status, cuerpo.ballot.options, cuerpo.ballot.minEnrolled], ["open", PREGUNTA.options, 5]);
+  assert.deepEqual([cuerpo.ballot.status, cuerpo.ballot.options, cuerpo.ballot.minEnrolled], ["open", PREGUNTA.options, 10]);
   const publico = await estado(cuerpo.ballot.id);
   const { contractId, explorerUrl, ...resto } = publico.cuerpo;
   assert.deepEqual(contratos.get(contractId).passes, [e.pass]);
@@ -197,7 +198,7 @@ test("el panel abre una votación con los contratos de sus credenciales, y sin a
     event: { slug: e.event.slug, name: e.event.name },
     question: PREGUNTA.question,
     options: PREGUNTA.options.map((label) => ({ label, votes: 0 })),
-    checkedIn: 0, enrolled: 0, voted: 0, minEnrolled: 5, status: "open", pollId: "77", root: raizDe([]),
+    checkedIn: 0, enrolled: 0, voted: 0, minEnrolled: 10, status: "open", pollId: "77", root: raizDe([]),
   });
   const panel = await e.panel();
   assert.equal(panel.cuerpo.available, true);
@@ -210,7 +211,7 @@ test("lo que no sirve para abrir una votación se dice, y no despliega nada", as
   const casos = [
     [{ question: "a" }, "question"], [{ question: 3 }, "question"], [{ question: "a".repeat(141) }, "question"],
     [{ options: ["una"] }, "options"], [{ options: ["Quinua", " quinua "] }, "options"], [{ options: ["Quinua", ""] }, "options"], [{ options: "Quinua" }, "options"], [{ options: Array.from({ length: 33 }, (_, i) => `Equipo ${i}`) }, "options"],
-    [{ minEnrolled: 4 }, "min_enrolled"], [{ minEnrolled: "5" }, "min_enrolled"], [{ minEnrolled: 1025 }, "min_enrolled"],
+    [{ minEnrolled: 5 }, "min_enrolled"], [{ minEnrolled: 9 }, "min_enrolled"], [{ minEnrolled: "10" }, "min_enrolled"], [{ minEnrolled: 1025 }, "min_enrolled"],
   ];
   for (const [cambio, esperado] of casos) assert.deepEqual(await e.panel({ ...PREGUNTA, ...cambio }), { status: 400, cuerpo: { error: esperado } });
   assert.equal((await e.panel({ action: "otra" })).status, 400);
@@ -220,6 +221,24 @@ test("lo que no sirve para abrir una votación se dice, y no despliega nada", as
   red.caida = true;
   assert.deepEqual((await capturarConsola(() => e.panel(PREGUNTA))).resultado, { status: 502, cuerpo: { error: "network" } });
   assert.equal(contratos.size, antes);
+});
+
+test("el mínimo alcanza para que el resultado no diga qué votó cada persona", () => {
+  // La cuenta de docs/paper, sección 5: con dos opciones, si todos los votos son iguales se saben todos.
+  const seSabenTodos = (votos, favorita) => favorita ** votos + (1 - favorita) ** votos;
+  assert.ok(seSabenTodos(5, 0.5) > 0.06, "con los cinco de antes, una de cada dieciséis veces");
+  assert.ok(seSabenTodos(MINIMO_ANOTADOS.desde, 0.5) < 0.002);
+  assert.ok(seSabenTodos(MINIMO_ANOTADOS.sugerido, 0.79) < 0.01, "el que se sugiere aguanta hasta una favorita con el 79 %");
+});
+
+test("una votación que ya estaba abierta con un mínimo de cinco sigue con cinco", async () => {
+  const e = await evento();
+  const { ballot } = await createBallot(repo, await repo.getEventById(e.event.id), { ...PREGUNTA, minEnrolled: 5 }, 5);
+  for (let i = 1; i <= 4; i++) await (await persona(e)).anotarse({ ballotId: ballot.id, commitment: String(i) });
+  assert.deepEqual(await mandar(ballot.id, voto({ root: R(4) })), { status: 409, cuerpo: { error: "too_few" } });
+  await (await persona(e)).anotarse({ ballotId: ballot.id, commitment: "5" });
+  assert.equal((await mandar(ballot.id, voto({ root: R(5) }))).status, 200);
+  assert.deepEqual((await e.panel()).cuerpo.ballots.map((b) => b.minEnrolled), [5]);
 });
 
 test("se anota quien entró, una sola vez, y nadie más", async () => {
@@ -301,7 +320,7 @@ test("un voto cuenta una vez, y cada rechazo dice por qué", async () => {
   assert.equal(status, 200);
   assert.equal(cuerpo.txHash, "a".repeat(64));
   assert.ok(cuerpo.explorerUrl.endsWith(`/tx/${cuerpo.txHash}`));
-  assert.deepEqual((await estado(e.id)).cuerpo.options.map((o) => o.votes), [0, 1, 0], "el resultado se ve enseguida");
+  assert.deepEqual((await estado(e.id)).cuerpo.options.map((o) => o.votes), [null, null, null], "abierta, dice cuántas personas votaron y no cómo va cada opción");
   assert.equal((await estado(e.id)).cuerpo.voted, 1);
   assert.deepEqual(await mandar(e.id, bueno), { status: 409, cuerpo: { error: "already_voted" } });
   assert.deepEqual(await mandar(e.id, voto({ root: "5" })), { status: 409, cuerpo: { error: "stale_root" } });

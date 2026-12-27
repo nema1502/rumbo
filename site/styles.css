@@ -1,6 +1,18 @@
 /* Lo que comparten la portada (index.html, con viaje.css) y la página de números (numeros.html, con numeros.css): los colores, las
    letras, la marca y los botones. */
 
+/* Las letras de la marca, las mismas de la app: app/public/letras/. Quien pasa de una a otra ya las tiene bajadas. */
+@font-face {
+  font-family: "Bricolage Grotesque"; font-weight: 700 800; font-display: swap;
+  src: url("/letras/bricolage-1.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter"; font-weight: 400 600; font-display: swap;
+  src: url("/letras/inter-1.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* La misma paleta que globals.css, de día y de noche */
 :root {
   --papel: #f7f2e8;
@@ -66,8 +78,9 @@ h1, h2, h3, p { margin: 0; }
 /* La cabecera */
 .cabecera { position: sticky; top: 0; z-index: 10; background: var(--papel); border-bottom: 1px solid var(--linea); }
 .cabecera .contenedor { display: flex; align-items: center; gap: 16px; min-height: 68px; flex-wrap: wrap; }
-.marca { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; font-family: var(--display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; }
-.marca svg { width: 32px; height: 32px; }
+.marca { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; text-decoration: none; font-family: var(--display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; }
+/* El dibujo trae su propio aire: así el aro, y no su cuadro, queda alineado con lo de abajo y centrado con la palabra */
+.marca svg { width: 32px; height: 32px; margin: 0 0 3px -3px; }
 .acciones { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .boton-icono {
   appearance: none; border: 1px solid var(--control); background: var(--tarjeta); color: var(--tinta);
@@ -79,7 +92,8 @@ h1, h2, h3, p { margin: 0; }
 @media (max-width: 400px) {
   .cabecera .contenedor { column-gap: 8px; }
   .acciones { gap: 6px; }
-  .marca { gap: 6px; font-size: 1.18rem; }
+  .marca { gap: 2px; font-size: 1.18rem; }
+  .marca svg { width: 28px; height: 28px; margin: 0 0 1px -2.5px; }
   .acciones .boton-icono { padding-inline: 8px; }
 }
 :root[data-theme="dark"] .solo-dia, :root:not([data-theme="dark"]) .solo-noche { display: none; }

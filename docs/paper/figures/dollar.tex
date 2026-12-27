@@ -1,0 +1,47 @@
+\begin{tikzpicture}[font=\figfont]
+  \useasboundingbox (0,-0.62) rectangle (14.73,3.56);
+  % one USDC is 0.062 cm high, in both halves: 50 USDC are 3.1 cm
+  \def\U{0.062}
+  % a band from (x0,y0) to (x1,y1), #5 USDC wide, with color #6. The y is its lower edge
+  \newcommand{\flow}[6]{%
+    \fill[#6] (#1,#2) .. controls ({(#1+#3)/2},#2) and ({(#1+#3)/2},#4) .. (#3,#4)
+      -- (#3,{#4+#5*\U}) .. controls ({(#1+#3)/2},{#4+#5*\U}) and ({(#1+#3)/2},{#2+#5*\U}) .. (#1,{#2+#5*\U}) -- cycle;}
+
+  % ---- the way of the money
+  \flow{0.22}{0}{2.5}{0}{50}{leafSoft}
+  \flow{2.82}{0}{5.35}{-0.42}{35}{leafSoft}
+  \flow{2.82}{35*\U}{5.35}{2.6}{5}{sun!52}
+  \flow{2.82}{40*\U}{5.35}{2.6+5*\U}{10}{sunSoft}
+  \fill[leaf] (0,0) rectangle (0.22,{50*\U});
+  \fill[ink] (2.5,0) rectangle (2.82,{50*\U});
+  \fill[sun] (5.35,2.6) rectangle (5.57,{2.6+15*\U});
+  \fill[leaf] (5.35,-0.42) rectangle (5.57,{-0.42+35*\U});
+  \node[anchor=base west, inner sep=0] at (0,3.3) {\textbf{\say{dollar.sponsor}}};
+  \node[anchor=base, inner sep=0] at (2.66,3.3) {\textbf{\say{dollar.contract}}};
+  \node at (1.41,1.55) {\say{dollar.in}};
+  \node[anchor=west] at (2.95,2.8) {\say{dollar.advance}};
+  \node[anchor=west] at (2.95,2.335) {\say{dollar.more}};
+  \node at (4.0,0.95) {\say{dollar.left}};
+  \node[anchor=west, align=left] at (5.65,3.07) {\say{dollar.paid}};
+  \node[anchor=west, align=left] at (5.65,0.65) {\say{dollar.back}};
+
+  % ---- the account, for any number of people
+  \begin{scope}[shift={(8.2,0)}]
+    \foreach \v in {0,10,...,50} {
+      \draw[line, line width=0.4pt] (0,{\v*\U}) -- (6.45,{\v*\U});
+      \node[anchor=east, note, inner sep=2pt] at (0,{\v*\U}) {\v};
+    }
+    \foreach \n in {0,...,12} {
+      \pgfmathsetmacro{\paid}{max(5*min(\n,10),10)}
+      \pgfmathsetmacro{\x}{0.14+\n*0.485}
+      \ifnum\n=3\def\pc{sun}\def\bc{leaf}\else\def\pc{sun!70}\def\bc{leaf!50}\fi
+      \fill[\pc] (\x,0) rectangle ++(0.36,{\paid*\U-0.015});
+      \ifdim\paid pt<50pt \fill[\bc] (\x,{\paid*\U+0.015}) rectangle ++(0.36,{(50-\paid)*\U-0.015});\fi
+      \node[anchor=north, note, inner sep=3pt] at ({\x+0.18},0) {\ifnum\n=3 \textcolor{ink}{\textbf{\n}}\else\n\fi};
+    }
+    \node[anchor=north] at (3.22,-0.32) {\say{dollar.people}};
+    \node[anchor=base west, inner sep=0] at (-0.3,3.3) {\textbf{\say{dollar.title}}};
+    \fill[leaf!50] (2.42,3.28) rectangle ++(0.2,0.2); \node[anchor=base west, inner sep=0] at (2.7,3.3) {\say{dollar.to sponsor}};
+    \fill[sun!70] (4.46,3.28) rectangle ++(0.2,0.2); \node[anchor=base west, inner sep=0] at (4.74,3.3) {\say{dollar.to organizer}};
+  \end{scope}
+\end{tikzpicture}

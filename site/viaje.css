@@ -4,17 +4,15 @@
    cosa lo dicen isla.js y viaje.js. */
 
 /* ---------- Las letras ---------- */
-/* Son las de la marca (app/informes/fuentes, achicadas con pyftsubset): solo lo que usan el castellano y el inglés, 51 KB entre las
-   tres. Van con la página, y no desde otro sitio, para que el título se vea de una vez. Los respaldos miden lo mismo: si una tarda,
-   nada se corre. */
-@font-face { font-family: "Bricolage Grotesque"; src: url("assets/letras/bricolage-800.woff2") format("woff2"); font-weight: 700 800; font-display: swap; }
-@font-face { font-family: "Inter"; src: url("assets/letras/inter-400.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
-@font-face { font-family: "Inter"; src: url("assets/letras/inter-600.woff2") format("woff2"); font-weight: 600 800; font-display: swap; }
+/* Los títulos van en el corte de afiche de la letra de la marca: es más apretado, y al traer un solo peso baja en un parpadeo (17 KB).
+   Es app/informes/fuentes/BricolageGrotesque96pt-ExtraBold.ttf, achicada con pyftsubset a lo que usan el castellano y el inglés. La
+   letra del texto es la misma de la app (styles.css). Los respaldos ocupan lo mismo: si una tarda, nada se corre cuando llega. */
+@font-face { font-family: "Bricolage de afiche"; src: url("assets/letras/bricolage-800.woff2") format("woff2"); font-weight: 700 800; font-display: swap; }
 @font-face { font-family: "Respaldo de Bricolage"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Helvetica Bold"); size-adjust: 93%; ascent-override: 100%; descent-override: 29%; line-gap-override: 0%; }
 @font-face { font-family: "Respaldo de Inter"; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Helvetica"); size-adjust: 107%; ascent-override: 90%; descent-override: 22.5%; line-gap-override: 0%; }
 
 :root {
-  --display: "Bricolage Grotesque", "Respaldo de Bricolage", system-ui, sans-serif;
+  --display: "Bricolage de afiche", "Respaldo de Bricolage", system-ui, sans-serif;
   --texto: "Inter", "Respaldo de Inter", system-ui, sans-serif;
 
   /* Las escenas son láminas dibujadas en un celular de 390 por 760, o en una pantalla de 1440 por 860. --u es lo que mide un punto

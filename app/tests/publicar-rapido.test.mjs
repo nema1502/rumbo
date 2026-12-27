@@ -12,7 +12,7 @@ entornoDePrueba();
 process.env.RUMBO_TRUSTED_IP_HEADER = "x-real-ip";
 const { getRepo } = await import("../src/server/repo.ts");
 const stellar = await import("../src/server/stellar.ts");
-const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
+const { createEventFromTemplate, suggestedStart } = await import("../src/server/kit/plantillas.ts");
 const pub = await import("../src/server/kit/publicar.ts");
 const imp = await import("../src/server/kit/importar.ts");
 const { registerForEvent } = await import("../src/server/evento/inscripcion.ts");
@@ -69,7 +69,7 @@ beforeEach(async () => {
 
 let n = 0;
 async function borrador(template = "meetup", extra = {}) {
-  return createEventFromTemplate(repo, { template, lang: "es", name: `Evento rápido ${++n}`, startsAtLocal: "2026-12-05T19:00", place: "Santa Cruz", organizerName: "La comunidad", ...extra });
+  return createEventFromTemplate(repo, { template, lang: "es", name: `Evento rápido ${++n}`, startsAtLocal: suggestedStart(), place: "Santa Cruz", organizerName: "La comunidad", ...extra });
 }
 
 /** Pasos hasta que el evento abre: devuelve el último. */
@@ -467,7 +467,7 @@ test("la huella del borrador cambia cuando alguien del equipo guarda (o cambia l
   assert.match(antes, /^[0-9a-f]{32}$/);
   await saveDraft(repo, await repo.getEventById(event.id), input, "es");
   assert.equal(await draftVersion(repo, await repo.getEventById(event.id)), antes, "guardar lo mismo no la cambia");
-  input.benefits[Object.keys(input.benefits)[0]].stock = 77;
+  input.benefits.snack.stock = 77;
   await saveDraft(repo, await repo.getEventById(event.id), input, "es");
   const despues = await draftVersion(repo, await repo.getEventById(event.id));
   assert.notEqual(despues, antes, "el formulario de antes ya no coincide");

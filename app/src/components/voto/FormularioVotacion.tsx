@@ -4,24 +4,28 @@
 import { useState, type FormEvent } from "react";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
+import { MINIMO_ANOTADOS as MINIMO } from "@/lib/voto/minimo.ts";
+import { MAX_OPCIONES, abrirVotacion } from "./abrir.ts";
+import type { Propuesta } from "./propuesta.ts";
 
-/** El tope del contrato y del servidor (OPTIONS_MAX): alcanza para los equipos de una hackatón. */
-const MAX_OPCIONES = 32;
-/** Con cinco ya cuesta adivinar un voto, pero alcanza con que unos pocos se pongan de acuerdo: se sugieren diez. */
-const MINIMO = { desde: 5, hasta: 1024, sugerido: 10 };
+/** Con menos de dos opciones no hay nada que elegir: el formulario empieza con dos casilleros vacíos. */
+const VACIAS = ["", ""];
 
 interface Props {
   slug: string;
   equipos: string[];
+  /** La que venía propuesta, si se la quiere cambiar. */
+  inicial: Propuesta | null;
   onAbierta: () => void;
   onCancelar: () => void;
   onVencida: () => void;
 }
 
-export function FormularioVotacion({ slug, equipos, onAbierta, onCancelar, onVencida }: Props) {
+export function FormularioVotacion({ slug, equipos, inicial, onAbierta, onCancelar, onVencida }: Props) {
   const t = useT();
-  const [pregunta, setPregunta] = useState("");
-  const [opciones, setOpciones] = useState(["", ""]);
+  const [pregunta, setPregunta] = useState(inicial?.pregunta ?? "");
+  const propuestas = inicial?.opciones ?? [];
+  const [opciones, setOpciones] = useState(propuestas.length >= VACIAS.length && propuestas.length <= MAX_OPCIONES ? propuestas : VACIAS);
   const [minimo, setMinimo] = useState(String(MINIMO.sugerido));
   const [abriendo, setAbriendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,17 +42,11 @@ export function FormularioVotacion({ slug, equipos, onAbierta, onCancelar, onVen
     if (!window.confirm(t("voto.panel.confirmarAbrir"))) return;
     setAbriendo(true);
     setError(null);
-    try {
-      const res = await fetch(`/api/admin/${slug}/votacion`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create", question, options, minEnrolled }) });
-      if (res.status === 401) return onVencida();
-      if (res.ok) return onAbierta();
-      const { error: motivo } = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(t(motivo === "not_published" || motivo === "too_many" ? `voto.panel.error.${motivo}` : "voto.panel.error.crear"));
-    } catch {
-      setError(t("voto.panel.error.crear"));
-    } finally {
-      setAbriendo(false);
-    }
+    const salida = await abrirVotacion(slug, { question, options, minEnrolled });
+    setAbriendo(false);
+    if (salida === "abierta") onAbierta();
+    else if (salida === "vencida") onVencida();
+    else setError(t(salida.error));
   }
 
   return (
@@ -81,7 +79,7 @@ export function FormularioVotacion({ slug, equipos, onAbierta, onCancelar, onVen
         {/* Con más equipos que lugares no se llena sola: dejaría a alguno afuera sin que nadie lo decida. */}
         {equipos.length > MAX_OPCIONES && <p className="apagado chico">{t("voto.panel.muchosEquipos", { n: equipos.length, max: MAX_OPCIONES })}</p>}
       </fieldset>
-      <Campo id="voto-minimo" className="voto-form-minimo" etiqueta={t("voto.panel.minimo")} ayuda={t("voto.panel.minimoAyuda")} type="number" inputMode="numeric" min={MINIMO.desde} max={MINIMO.hasta} value={minimo} onChange={(e) => setMinimo(e.target.value)} disabled={abriendo} />
+      <Campo id="voto-minimo" className="voto-form-minimo" etiqueta={t("voto.panel.minimo")} ayuda={t("voto.panel.minimoAyuda", { n: MINIMO.sugerido })} type="number" inputMode="numeric" min={MINIMO.desde} max={MINIMO.hasta} value={minimo} onChange={(e) => setMinimo(e.target.value)} disabled={abriendo} />
       {error && <Aviso tono="alerta">{error}</Aviso>}
       <div className="fila">
         <Boton type="submit" disabled={abriendo} aria-busy={abriendo}>

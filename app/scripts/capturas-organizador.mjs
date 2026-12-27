@@ -1,5 +1,5 @@
 // Capturas de la cuenta de organizador con Chrome sin interfaz, en 1440x900 y 390x844, en castellano y en inglés,
-// con el tema claro y el oscuro: /admin sin sesión (Entrar con Google o con mi correo), el formulario del correo,
+// con el tema claro y el oscuro: /admin sin sesión (con Google o con el correo), el paso del correo,
 // la cuenta que ya entró, Mis eventos vacío y con eventos, /admin/nuevo con la cuenta, el panel propio (Mis eventos
 // arriba, Compartir el panel con el enlace, Cerrar sesión), el borrador, el tope alcanzado, la sesión que vence con
 // el panel abierto, la puerta del panel y la vuelta después de entrar, /admin/nuevo sin sesión, el inicio, y /admin
@@ -18,6 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APP_DIR } from "./lib/env.mjs";
 import { launch, sleep } from "./lib/browser.mjs";
+import { POLLAR_FALSO } from "./lib/pollar-capturas-mock.mjs";
 
 process.chdir(APP_DIR);
 
@@ -104,42 +105,8 @@ cdp.ws.addEventListener("message", (ev) => {
 });
 await cdp.send("Runtime.addBinding", { name: "rumboFirmar" });
 
-// El cliente de Pollar de mentira: los mismos métodos que usa la app, con el estado que pone la corrida.
-const FALSO = `(() => {
-  const subs = { auth: new Set(), wallet: new Set() };
-  const s = { auth: { step: "idle" }, wallet: null, provisioning: null, profile: null };
-  const pendientes = new Map();
-  let n = 0;
-  const pedir = (tipo, datos) => new Promise((resolve) => {
-    const id = ++n;
-    pendientes.set(id, resolve);
-    window.rumboFirmar(JSON.stringify({ id, tipo, ...datos }));
-  });
-  window.__pollarRespuesta = (id, valor) => { const r = pendientes.get(id); pendientes.delete(id); if (r) r(valor); };
-  window.__rumboPollarFalso = {
-    ready: async () => undefined,
-    getAuthState: () => s.auth,
-    onAuthStateChange: (cb) => { subs.auth.add(cb); cb(s.auth); return () => subs.auth.delete(cb); },
-    onWalletStateChange: (cb) => { subs.wallet.add(cb); if (s.provisioning) cb(s.provisioning); return () => subs.wallet.delete(cb); },
-    getWallet: () => s.wallet,
-    getUserProfile: () => s.profile,
-    login: () => undefined,
-    verifyEmailCode: () => undefined,
-    cancelLogin: () => undefined,
-    logout: async () => window.__pollarFalso.set({ auth: { step: "idle" }, wallet: null, profile: null }),
-    setTrustline: async () => ({ status: "error" }),
-    signAuthEntry: async () => ({ status: "error" }),
-    stellar: { sep53: { signMessage: (message) => pedir("sep53", { message }) }, sep10: { sign: async () => ({ status: "error" }) } },
-  };
-  window.__pollarFalso = {
-    set(patch) {
-      Object.assign(s, patch);
-      if ("provisioning" in patch) for (const cb of subs.wallet) cb(s.provisioning);
-      for (const cb of subs.auth) cb(s.auth);
-    },
-  };
-})()`;
-await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: FALSO });
+// El cliente de Pollar de mentira, el mismo de capturas-pollar.mjs, con el estado que pone la corrida.
+await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: POLLAR_FALSO });
 const poner = (estado) => cdp.eval(`window.__pollarFalso.set(${JSON.stringify(estado)})`);
 
 let actual = { w: 1440, h: 900 };
@@ -182,17 +149,18 @@ async function medir(nombre, selectorAccion) {
   medidas.push(linea);
   if (!sinScroll || (selectorAccion && (!m.accion || !m.accion.visible))) problemas.push(linea);
 }
-async function capturar(nombre, accion = ".pantalla-accion .boton-primario") {
+async function capturar(nombre, accion = ":is(.scene-action, .pantalla-accion) .boton-primario") {
   await cdp.screenshot(join(SALIDA, `${nombre}.png`));
   await medir(nombre, accion);
 }
 
 const TEXTOS = {
   es: {
-    correo: "Entrar con mi correo",
-    entrar: "Entrar al panel",
-    misEventos: "Mis eventos",
-    vacio: "Todavía no tenés eventos",
+    correo: "Con mi correo",
+    hola: "Hola",
+    pasar: "Entrar",
+    esMia: "Sí, es mía",
+    vacio: "Acá va",
     salir: "Cerrar sesión",
     clave: "Clave de la casa",
     aNombre: "a nombre de tu cuenta",
@@ -200,16 +168,17 @@ const TEXTOS = {
     verEnlace: "Ver el enlace",
     vencida: "Sesión vencida",
     comoOrganizador: "Entrar como organizador",
-    volver: "volver al panel de tu evento",
+    conMiCuenta: "Entrar con mi cuenta",
     tope: "el máximo por cuenta",
     paneles: "Paneles",
-    panelDeQuien: "Panel de quien organiza",
+    miPanel: "Mi panel",
   },
   en: {
-    correo: "Sign in with my email",
-    entrar: "Open my panel",
-    misEventos: "My events",
-    vacio: "You have no events yet",
+    correo: "With my email",
+    hola: "Hi",
+    pasar: "Go in",
+    esMia: "Yes, it's mine",
+    vacio: "Your island",
     salir: "Sign out",
     clave: "House key",
     aNombre: "under your account",
@@ -217,10 +186,10 @@ const TEXTOS = {
     verEnlace: "Show the link",
     vencida: "Session expired",
     comoOrganizador: "Sign in as organizer",
-    volver: "get back to your event's panel",
+    conMiCuenta: "Use my account",
     tope: "the most per account",
     paneles: "Panels",
-    panelDeQuien: "Organizer panel",
+    miPanel: "My panel",
   },
 };
 const PERSONAS = { es: { first: "Lucía", last: "Fernández", mail: "lucia.fernandez" }, en: { first: "Lucy", last: "Fernandez", mail: "lucy.fernandez" } };
@@ -250,6 +219,13 @@ const plantillaDe = (lang, nombre, organizerId) => ({
 });
 const bajarA = (selector) => cdp.eval(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.scrollIntoView({ block: "center" }); return true; })()`);
 const arriba = () => cdp.eval(`(() => { window.scrollTo(0, 0); return true; })()`);
+/** Con la cuenta a la vista: "Entrar", y después que sí, que es suya. */
+async function pasar(t) {
+  await textoVisible(t.hola);
+  await clickTexto(t.pasar);
+  await textoVisible(t.esMia);
+  await clickTexto(t.esMia);
+}
 const salirDeLaCuenta = () => cdp.eval(`fetch("/api/organizador/salir", { method: "POST", redirect: "manual" }).then((r) => r.status)`);
 
 try {
@@ -263,26 +239,26 @@ try {
     await ir(`${BASE}/admin?lang=${lang}`);
     await textoVisible(t.correo);
     await sleep(300);
-    await capturar(`01-entrar-${sufijo}`, ".pantalla-cuerpo .boton-primario");
+    await capturar(`01-entrar-${sufijo}`);
     await clickTexto(t.correo);
     await sleep(400);
-    await capturar(`02-correo-${sufijo}`, ".cuenta-correo .boton-primario");
+    await capturar(`02-correo-${sufijo}`, ".login-form .boton-primario");
 
     paso(`${sufijo}: la cuenta entró, y abre sus eventos`);
     await ir(`${BASE}/admin?lang=${lang}`);
     const perfil = { ...PERSONAS[lang], mail: `${PERSONAS[lang].mail}.${w}@example.com` };
     await poner(conectada(perfil));
-    await textoVisible(t.entrar);
+    await textoVisible(t.hola);
     await sleep(300);
-    await capturar(`03-entraste-${sufijo}`, ".pantalla-accion .boton-primario");
-    await clickTexto(t.entrar);
+    await capturar(`03-hola-${sufijo}`);
+    await pasar(t);
     const vacio = await textoVisible(t.vacio);
     if (!vacio.ok) problemas.push(`${sufijo}: después de entrar no apareció Mis eventos vacío`);
     await sleep(400);
-    await capturar(`04-mis-eventos-vacio-${sufijo}`, ".pantalla-accion .boton-primario");
+    await capturar(`04-mis-eventos-vacio-${sufijo}`);
 
     paso(`${sufijo}: crear con la cuenta (sin la clave de la casa)`);
-    await ir(`${BASE}/admin/nuevo?plantilla=meetup&lang=${lang}`);
+    await ir(`${BASE}/admin/nuevo?plantilla=meetup&detalle=1&lang=${lang}`);
     await textoVisible(t.aNombre);
     const pideClave = await cdp.eval(`!!document.querySelector("#clave")`);
     if (pideClave) problemas.push(`${sufijo}: /admin/nuevo sigue pidiendo la clave de la casa con la sesión`);
@@ -298,7 +274,7 @@ try {
     await ir(`${BASE}/admin?lang=${lang}`);
     await textoVisible(nombre);
     await sleep(300);
-    await capturar(`06-mis-eventos-${sufijo}`, ".pantalla-accion .boton-primario");
+    await capturar(`06-mis-eventos-${sufijo}`);
     const primarios = await cdp.eval(`document.querySelectorAll(".boton-primario").length`);
     if (primarios !== 1) problemas.push(`${sufijo}: Mis eventos tiene ${primarios} acciones principales`);
 
@@ -319,14 +295,14 @@ try {
     await capturar(`09-panel-cerrar-sesion-${sufijo}`, ".panel-salir button");
 
     paso(`${sufijo}: el borrador, con Mis eventos arriba y compartir`);
-    await ir(`${BASE}/admin/${borrador.slug}/armar?lang=${lang}`);
+    await ir(`${BASE}/admin/${borrador.slug}/armar?detalle=1&lang=${lang}`);
     await textoVisible(t.compartir);
     await sleep(300);
     await capturar(`10-armar-${sufijo}`, ".panel-mis-eventos");
 
     paso(`${sufijo}: el tope alcanzado`);
     await createEventFromTemplate(repo, plantillaDe(lang, lang === "es" ? `Tercer evento ${w}` : `Third event ${w}`, organizador.id));
-    await ir(`${BASE}/admin/nuevo?plantilla=meetup&lang=${lang}`);
+    await ir(`${BASE}/admin/nuevo?plantilla=meetup&detalle=1&lang=${lang}`);
     const tope = await textoVisible(t.tope);
     if (!tope.ok) problemas.push(`${sufijo}: con el tope alcanzado /admin/nuevo no lo dice`);
     if (await cdp.eval(`!!document.querySelector("#nombre")`)) problemas.push(`${sufijo}: con el tope alcanzado sigue el formulario`);
@@ -344,28 +320,29 @@ try {
 
     paso(`${sufijo}: la puerta del panel, y volver a entrar`);
     await ir(`${BASE}/admin/${evento.slug}?lang=${lang}`);
-    await textoVisible(t.comoOrganizador);
+    await textoVisible(t.conMiCuenta);
     await sleep(300);
-    await capturar(`13-puerta-${sufijo}`, ".pantalla-accion .boton-primario");
-    await clickTexto(t.comoOrganizador);
-    const enVolver = await textoVisible(t.volver);
-    if (!enVolver.ok) problemas.push(`${sufijo}: /admin?volver= no dice que vuelve al panel`);
+    await capturar(`13-puerta-${sufijo}`);
+    await clickTexto(t.conMiCuenta);
+    const enVolver = await cdp.waitFor(`location.pathname === "/admin" && location.search.includes("volver=")`, 30_000);
+    if (!enVolver.ok) problemas.push(`${sufijo}: la puerta del panel no llevó a entrar con la vuelta puesta`);
+    await textoVisible(t.correo);
     await poner(conectada(perfil));
-    await textoVisible(t.entrar);
+    await textoVisible(t.hola);
     await sleep(300);
-    await capturar(`14-volver-${sufijo}`, ".pantalla-accion .boton-primario");
-    await clickTexto(t.entrar);
+    await capturar(`14-volver-${sufijo}`);
+    await pasar(t);
     const devuelta = await cdp.waitFor(`location.pathname === ${JSON.stringify(`/admin/${evento.slug}`)} && document.body.innerText.includes(${JSON.stringify(t.compartir)})`, 30_000);
     if (!devuelta.ok) problemas.push(`${sufijo}: después de entrar no volvió al panel del evento`);
 
     paso(`${sufijo}: sin sesión, crear ofrece entrar primero`);
     const salida = await salirDeLaCuenta();
     if (salida !== 0 && salida !== 303) problemas.push(`${sufijo}: cerrar sesión desde la app contestó ${salida}`);
-    await ir(`${BASE}/admin/nuevo?lang=${lang}`);
+    await ir(`${BASE}/admin/nuevo?detalle=1&lang=${lang}`);
     await textoVisible(t.comoOrganizador);
     await sleep(300);
     await capturar(`15-nuevo-sin-sesion-${sufijo}`, ".pantalla-accion .boton-primario");
-    await ir(`${BASE}/admin/nuevo?plantilla=meetup&lang=${lang}`);
+    await ir(`${BASE}/admin/nuevo?plantilla=meetup&detalle=1&lang=${lang}`);
     await textoVisible(t.clave);
     await bajarA("#clave");
     await sleep(300);
@@ -373,13 +350,13 @@ try {
 
     paso(`${sufijo}: el inicio`);
     await ir(`${BASE}/eventos?lang=${lang}`);
-    await textoVisible(t.comoOrganizador);
-    await bajarA(".inicio-operacion");
+    await textoVisible(t.miPanel);
+    await bajarA(".album-doors");
     await sleep(300);
     await capturar(`17-inicio-${sufijo}`, null);
   }
 
-  // Con Pollar apagado: /admin es la lista de paneles y el inicio vuelve a "Panel de quien organiza".
+  // Con Pollar apagado: /admin es la lista de paneles.
   const cuentas = process.env.RUMBO_ACCOUNTS;
   delete process.env.RUMBO_ACCOUNTS;
   try {
@@ -393,9 +370,9 @@ try {
       if (!paneles.ok) problemas.push(`${sufijo}: con Pollar apagado /admin no muestra los paneles`);
       await capturar(`18-sin-pollar-admin-${sufijo}`, ".pantalla-accion .boton-primario");
       await ir(`${BASE}/eventos?lang=${lang}`);
-      await textoVisible(t.panelDeQuien);
-      if (await cdp.eval(`document.body.innerText.includes(${JSON.stringify(t.comoOrganizador)})`)) problemas.push(`${sufijo}: con Pollar apagado el inicio invita a entrar como organizador`);
-      await bajarA(".inicio-operacion");
+      await textoVisible(t.miPanel);
+      if (await cdp.eval(`!!document.querySelector(".boton-cuenta")`)) problemas.push(`${sufijo}: con Pollar apagado el inicio invita a entrar`);
+      await bajarA(".album-doors");
       await sleep(300);
       await capturar(`19-sin-pollar-inicio-${sufijo}`, null);
     }

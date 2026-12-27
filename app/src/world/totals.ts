@@ -1,13 +1,32 @@
 // Lo que dicen los totales de un evento: el número que lleva cada lugar y qué pasó entre un momento y el siguiente. No
 // dibuja nada: lo usan la isla sin motor, los paneles y las pruebas.
-import { TABLE_IDS, type PlaceId, type WorldNews, type WorldState } from "./types.ts";
+import { PLACE_IDS, TABLE_IDS, type PlaceId, type WorldNews, type WorldSponsor, type WorldState } from "./types.ts";
 
-/** El número del cartel de cada lugar. Falta el que no tiene nada para contar todavía. */
+/**
+ * El número del cartel de cada lugar. Falta el que no tiene nada para contar todavía, y la puerta: cuánta gente entró es el
+ * número grande de la pantalla. El de la fuente son los dólares que ya pagó.
+ */
 export function placeCounts(state: WorldState): Partial<Record<PlaceId, number>> {
-  const counts: Partial<Record<PlaceId, number>> = { gate: state.entered, ...state.handed };
-  if (state.stamps > 0) counts.booths = state.stamps;
-  if (state.vote && state.vote.status !== "ready") counts.vote = state.vote.voted;
+  const counts: Partial<Record<PlaceId, number>> = {
+    ...state.handed,
+    booths: state.stamps,
+    vote: state.vote?.voted,
+    raffle: state.raffle?.frozen ? state.raffle.eligible : 0,
+    fountain: state.sponsor?.paid,
+  };
+  // Un cero no dice nada: el cartel aparece con la primera persona.
+  for (const id of PLACE_IDS) if (!counts[id]) delete counts[id];
   return counts;
+}
+
+/** Menos que esto no es plata: es lo que ensucia una cuenta con decimales. */
+const HALF_A_CENT = 0.005;
+
+/** El auspicio cuando había contado a menos gente. Con un anticipo mayor que lo ganado, lo pagado no cambia. */
+export function sponsorWith(sponsor: WorldSponsor, counted: number): WorldSponsor {
+  const paidAhead = sponsor.paid - sponsor.perPerson * sponsor.counted > HALF_A_CENT;
+  const paid = paidAhead ? sponsor.paid : sponsor.perPerson * counted;
+  return { ...sponsor, counted, paid, returned: sponsor.deposited - paid };
 }
 
 /** Las noticias que se dan con un total. */

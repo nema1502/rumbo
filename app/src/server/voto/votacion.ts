@@ -1,5 +1,6 @@
 // Abrir y cerrar una votación desde el panel. Cada una tiene su propio contrato, que nace con los contratos de las
 // credenciales del evento adentro: solo se anota quien entró con una de ellas.
+import { MINIMO_ANOTADOS } from "../../lib/voto/minimo.ts";
 import { BUSY, tryExclusive } from "../compartido.ts";
 import { BALLOT_CONTRACT_FUNCTIONS, allowEventContractInPollar } from "../pollar-politica.ts";
 import type { EventRecord, Repo } from "../repo.ts";
@@ -15,10 +16,6 @@ export const OPTION_MAX = 60;
 export const OPTIONS_MIN = 2;
 /** El tope del contrato (MAX_OPTIONS): alcanza para los equipos de una hackatón. */
 export const OPTIONS_MAX = 32;
-/** Con menos anotados que esto, saber quién se anotó casi alcanza para saber qué votó. El panel sugiere diez. */
-export const MIN_ENROLLED_FLOOR = 5;
-/** Los lugares del árbol del contrato. */
-export const MIN_ENROLLED_CEILING = 1024;
 /** Cada votación despliega un contrato que paga la cuenta patrocinadora. */
 export const BALLOTS_PER_EVENT = 10;
 
@@ -63,15 +60,18 @@ export async function findBallot(id: string): Promise<Ballot | null> {
   return solanaEnabled() ? null : getBallot(id);
 }
 
-/** `floor` es para el evento de muestra y los recorridos, que votan de a tres. Desde el panel va siempre el de todos. */
-export async function createBallot(repo: Repo, event: EventRecord, input: BallotInput, floor = MIN_ENROLLED_FLOOR): Promise<CreateBallotResult> {
+/**
+ * `floor` es para el evento de muestra y los recorridos, que votan de a tres. Desde el panel va siempre el de todos. `admin`,
+ * para un guion que paga con otra cuenta que la del servidor, que es el que después la cierra.
+ */
+export async function createBallot(repo: Repo, event: EventRecord, input: BallotInput, floor = MINIMO_ANOTADOS.desde, admin?: string): Promise<CreateBallotResult> {
   if (!canCreateBallots() || !(await ballotsReady())) return { ok: false, error: "not_available" };
   const question = clean(input.question);
   if (question.length < QUESTION_MIN || question.length > QUESTION_MAX) return { ok: false, error: "question" };
   const options = cleanOptions(input.options);
   if (!options) return { ok: false, error: "options" };
   const minEnrolled = input.minEnrolled;
-  if (typeof minEnrolled !== "number" || !Number.isInteger(minEnrolled) || minEnrolled < floor || minEnrolled > MIN_ENROLLED_CEILING) {
+  if (typeof minEnrolled !== "number" || !Number.isInteger(minEnrolled) || minEnrolled < floor || minEnrolled > MINIMO_ANOTADOS.hasta) {
     return { ok: false, error: "min_enrolled" };
   }
 
@@ -84,7 +84,7 @@ export async function createBallot(repo: Repo, event: EventRecord, input: Ballot
     if ((await listBallots(event.id)).length >= BALLOTS_PER_EVENT) return { ok: false, error: "too_many" };
     let deployed: { contractId: string; hash: string };
     try {
-      deployed = await voteChain().deploy({ passes: [...new Set(passes as string[])], options: options.length, minEnrolled });
+      deployed = await voteChain().deploy({ passes: [...new Set(passes as string[])], options: options.length, minEnrolled, ...(admin && { admin }) });
     } catch (error) {
       console.warn(`[votacion] No se pudo abrir una votación del evento ${event.id}: ${explain(error)}`);
       return { ok: false, error: "network" };

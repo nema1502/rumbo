@@ -1,12 +1,11 @@
-// La inscripción por equipos de la hackatón: el nombre del equipo y sus integrantes, en una sola acción. Solo
-// existe en los eventos que se inscriben por equipos y ya están publicados. Un evento que entra solo por lista no
-// la tiene: vuelve a su página.
+// La inscripción por equipos de la hackatón: el nombre del equipo y sus integrantes, de una vez (components/entry/TeamSignUp.tsx).
+// Solo existe en los eventos que se inscriben por equipos y ya están publicados. Un evento que entra solo por lista no la tiene:
+// vuelve a su página.
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import "@/components/evento/evento.css";
-import "@/components/kit/kit.css";
-import { FormularioEquipo } from "@/components/kit/FormularioEquipo.tsx";
+import { TeamSignUp } from "@/components/entry/TeamSignUp.tsx";
 import { getT } from "@/i18n/server.ts";
+import { eventPlace } from "@/server/evento/lugar.tsx";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { TEAM_MAX_MEMBERS } from "@/server/kit/equipos.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -28,5 +27,5 @@ export default async function TeamPage({ params }: { params: Params }) {
   const event = await getRepo().getEventBySlug(slug);
   if (!event || !event.published) notFound();
   if (!event.teamSignup || isListOnly(event)) redirect(`/e/${encodeURIComponent(slug)}`);
-  return <FormularioEquipo action={registerTeamAction} slug={slug} eventName={event.name} rows={TEAM_MAX_MEMBERS} />;
+  return <TeamSignUp {...await eventPlace(event)} action={registerTeamAction} slug={slug} event={event.name} size={TEAM_MAX_MEMBERS} />;
 }

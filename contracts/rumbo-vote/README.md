@@ -6,7 +6,7 @@ A hackathon wants its audience to choose a winner. With a web form, people who n
 
 [Rumbo](../../README.md) runs community events. Volunteers scan each person at the door, and that check-in is written in a contract, [`rumbo-pass`](../rumbo-pass/README.md). `rumbo-vote` reads it. If you checked in, you can vote, once, and the vote does not say it is yours.
 
-There are other secret votes on Stellar. [Booth](https://github.com/stetang98/booth) freezes its voter list before the vote opens, and [ShadowKit](https://github.com/Batuhan4/shadowKit) hides the count until the vote closes. With few voters, both keep the secret better than this one ([why](#what-it-does-not-guarantee)). What this one adds is the door: nobody writes the voter list. The right to vote comes from having checked in, and a contract checks it.
+There are other secret votes on Stellar. [Booth](https://github.com/stetang98/booth) freezes its voter list before the vote opens, and [ShadowKit](https://github.com/Batuhan4/shadowKit) hides the count until the vote closes. Each one closes a leak that this one still has ([which ones](#what-it-does-not-guarantee)). With few voters, the final count gives votes away in all three. What this one adds is the door: nobody writes the voter list. The right to vote comes from having checked in, and a contract checks it.
 
 It runs on testnet. Nobody outside the team has audited it.
 
@@ -26,6 +26,13 @@ It takes about a minute and a half on testnet. It creates new accounts, an event
 It also tries five things the contract has to refuse: joining without having checked in, voting twice, changing the option on the way, voting from a made-up list, and voting after the close. Those are refused in simulation, before they are sent, so they have no link. If anything goes differently, it exits with an error.
 
 ## How it works
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/img/secret-vote-en-still.webp">
+  <img src="../../docs/img/secret-vote-en.webp" width="100%" alt="Sixteen people who came in through the door stand in a circle, and each one leaves a seal on the floor. A vote proves that it is from one of the sixteen, and it does not say which one. The same person votes again, the same number comes out, and it is refused. At the end, anyone can count the votes, and none says whose it is.">
+</picture>
+
+[What each drawing is in the code, and what it leaves out](../../docs/animations/README.md#how-a-vote-can-be-secret-and-its-result-checked).
 
 1. Each vote is its own contract. It knows which passes open the door, how many options there are, and how many people must join before anyone can vote.
 2. **To join, you sign.** Your phone makes two secret numbers and sends only their hash, the commitment. The contract asks the pass contract if your account checked in, and adds the commitment to a Merkle tree.
@@ -51,7 +58,7 @@ The rules about who votes and how many times need an honest door and an honest p
 Privacy:
 
 - **Who joined is public**, with the account and the time. What they chose is not.
-- **With few people, the count talks.** If everyone chooses the same option, you know what each one voted. The contract asks for at least two people. The app asks for at least five and suggests ten.
+- **With few people, the count talks.** If everyone chooses the same option, you know what each one voted. The contract asks for at least two people. The app asks for at least ten and suggests twenty: [how many it takes](../../docs/paper/README.md#the-two-calculations).
 - **Rumbo could open a vote only for you.** Until you join, the address of the contract comes from our server. A server that lies could give you another vote, with the same question and a list filled with its own accounts, and then it would know what you chose. On the chain that vote looks as real as the others, so the phone cannot tell. Your pass shows the identifier of the vote: compare it with another person's phone, not only with our page. The real fix is in the contracts: the event would have to say which votes are its own.
 - **Voting right after joining gives you away, even in a big crowd.** Each vote says which version of the list it was made with. If person 37 joins and votes at once, that vote carries the list of 37, which did not exist before they joined. So the app waits until five more people join, or two to four minutes (at random) if nobody does. That makes the guess harder, not impossible: if nobody joined after you, your vote still carries the list that ends with you. Our server also decides when each person joins, so it could space them out to make this happen. You can skip the wait, after a warning. The real fix is another version of the contract that closes the list first and opens the vote after.
 - **The minimum counts accounts, not strangers.** Whoever runs the door can fill the list with accounts of their own, recognize those votes, and know that the rest came from very few people.

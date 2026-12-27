@@ -1,26 +1,31 @@
-// Un pozo de auspicio, público y de solo lectura: /pozo/<contrato>/<id>. Los números salen de la red en el momento
-// (src/server/pozo.ts), y dice quién cuenta a la gente, porque de eso depende cuánto se le puede creer. Contesta 404
-// si no existe, si el código de ese contrato no es el del pozo o si la app corre en la edición de Solana. Si lo abrió este
-// servidor, dice además de qué evento es y enlaza el último pago.
+// Un auspicio que paga por persona, público y de solo lectura: /pozo/<contrato>/<id>. Los números salen de la red en el momento
+// (src/server/pozo.ts). Contesta 404 si no existe, si el código de ese contrato no es el del pozo o si la app corre en la edición
+// de Solana. Si lo abrió este servidor, lleva el nombre y los colores de su evento, y enlaza el último pago.
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import "../../pozo.css";
 import { Refrescar } from "@/components/Refrescar.tsx";
-import { Aviso, Chip, Pantalla, Tarjeta } from "@/components/ui.tsx";
-import { formatAmount, formatDate } from "@/i18n/index.ts";
+import { BackToSample } from "@/components/sponsor/BackToSample.tsx";
+import { PoolCheck, closingTime } from "@/components/sponsor/PoolCheck.tsx";
+import { PoolOffline } from "@/components/sponsor/PoolOffline.tsx";
+import { PoolScene } from "@/components/sponsor/PoolScene.tsx";
+import { poolState, poolWarnings, whoCounted, type PoolCrowd } from "@/components/sponsor/pool-view.ts";
 import { getLang, getT } from "@/i18n/server.ts";
+import { replayedEvent } from "@/lib/replayed-event.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
+import { eventCover } from "@/server/evento/tapa.ts";
 import { describeForLog } from "@/server/log.ts";
-import { readPool } from "@/server/pozo.ts";
+import { SCRIPTED_POOL_ID, readPool } from "@/server/pozo.ts";
 import { resumeCounting } from "@/server/presencia/despues.ts";
-import { isOwnPoolContract, ownPool } from "@/server/presencia/tablas.ts";
+import { isOwnPoolContract, ownPool, presenceCounts } from "@/server/presencia/tablas.ts";
 import { getRepo } from "@/server/repo.ts";
+import { defaultLook } from "@/world/templates.ts";
 
 export const dynamic = "force-dynamic";
 // La página contesta enseguida. Lo que puede quedar después es retomar una cuenta o un pago que se cortó.
 export const maxDuration = 300;
 const REFRESH_MS = 12_000;
+/** En el evento de muestra, mientras se cuenta a alguien o se le está pagando: es lo que se vino a ver. */
+const MOVING_MS = 4_000;
 
 type Params = Promise<{ contract: string; id: string }>;
 
@@ -28,12 +33,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return { title: t("pozo.titulo") };
 }
-
-/** Con la zona horaria escrita: quien auspicia puede estar en otro país. */
-const CLOSING_TIME: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" };
-
-/** Los dos contratos están solo en la red de prueba. */
-const explorer = (kind: "contract" | "account" | "tx", id: string) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
 
 export default async function PoolPage({ params }: { params: Params }) {
   const { contract, id } = await params;
@@ -44,94 +43,41 @@ export default async function PoolPage({ params }: { params: Params }) {
     return "offline" as const;
   });
   if (pool === null) notFound();
-  if (pool === "offline") return <Pantalla titulo={t("pozo.sinConexion.titulo")} bajada={t("pozo.sinConexion.texto")} />;
+  if (pool === "offline") {
+    return (
+      <>
+        <Refrescar cadaMs={REFRESH_MS} />
+        <PoolOffline t={t} path={`/pozo/${contract}/${id}`} />
+      </>
+    );
+  }
 
   // Lo que se sabe por haberlo abierto acá: de qué contrato es, y de quién es de verdad la cuenta que auspicia.
   const [known, own] = await Promise.all([pool.published || isOwnPoolContract(contract), ownPool(pool.gate, pool.sponsor)]);
-  if (own) await resumeCounting(own.eventId, pool);
+  if (own) resumeCounting(own.eventId, pool);
   const event = own && (await getRepo().getEventById(own.eventId));
-  const amount = (value: number) => formatAmount(lang, value);
-  const state = pool.closed ? "cerrado" : Date.parse(pool.closesAt) < Date.now() ? "vencido" : "abierto";
-  const full = state === "abierto" && pool.people >= pool.maxPeople;
-  const money: Array<[string, number]> = [
-    ["pozo.deposito", pool.deposited],
-    ["pozo.pagado", pool.released],
-    ...(pool.pending > 0 ? [["pozo.pendiente", pool.pending] as [string, number]] : []),
-    [pool.closed ? "pozo.volvio" : "pozo.vuelve", pool.refund],
-  ];
-  const parts: Array<[string, string]> = [
-    ["pozo.parte.puerta", explorer("contract", pool.gate)],
-    ["pozo.parte.sponsor", explorer("account", pool.sponsor)],
-    ["pozo.parte.organizer", explorer("account", pool.organizer)],
-    ["pozo.parte.moneda", explorer("contract", pool.asset)],
-  ];
+  // De un evento que entra solo por lista no se dice nada: ni el nombre ni cómo es su isla.
+  const shown = event && !isListOnly(event) ? event : null;
+  const look = (shown && (await eventCover(shown))?.look) ?? defaultLook(null);
+  const eventPath = shown ? `/e/${encodeURIComponent(shown.slug)}` : undefined;
+
+  const state = poolState(pool, Date.now());
+  const replayed = shown && replayedEvent(shown.name);
+  const crowd: PoolCrowd = pool.published && id === SCRIPTED_POOL_ID ? "scripted" : replayed ? "replay" : own?.autoAuthorize ? "sample" : "event";
+  const warnings = poolWarnings(pool, { known, event }).map((warning) => ({
+    id: warning,
+    text: t(`pozo.aviso.${warning}`),
+    why: t(`pozo.aviso.${warning}.porque`, { fecha: closingTime(lang, pool) }),
+  }));
+  const sample = crowd === "sample" ? event : null;
+  const isMoving = sample !== null && (pool.pending > 0 || (await presenceCounts(sample.id)).waiting > 0);
+  const back = sample ? <BackToSample t={t} event={sample} /> : undefined;
 
   return (
-    <Pantalla
-      titulo={t("pozo.titulo")}
-      bajada={t("pozo.bajada", { monto: amount(pool.perPerson), moneda: t(pool.circle ? "pozo.moneda.circle" : "pozo.moneda.otra"), maximo: pool.maxPeople })}
-      accion={
-        <a className="boton boton-primario boton-grande" href={explorer("contract", pool.contract)} target="_blank" rel="noopener noreferrer">
-          {t("pozo.ver")}
-        </a>
-      }
-    >
-      {state === "abierto" && <Refrescar cadaMs={REFRESH_MS} />}
-      {event && !isListOnly(event) && (
-        <p>
-          {t("pozo.evento")}{" "}
-          <Link className="enlace" href={`/e/${encodeURIComponent(event.slug)}`}>
-            {event.name}
-          </Link>
-        </p>
-      )}
-      {!known && <Aviso>{t("pozo.otroContrato")}</Aviso>}
-      {!pool.circle && <Aviso>{t("pozo.otraMoneda")}</Aviso>}
-      <Tarjeta>
-        <div className="pozo-gente">
-          <Chip estado={pool.closed || full ? "listo" : "pendiente"}>{t(`pozo.estado.${full ? "completo" : state}`)}</Chip>
-          <span className="secundario">{t("pozo.gente.titulo")}</span>
-          <strong>{t("pozo.gente", { n: pool.people, maximo: pool.maxPeople })}</strong>
-        </div>
-        <dl className="pozo-montos">
-          {money.map(([label, value]) => (
-            <div key={label}>
-              <dt>{t(label)}</dt>
-              <dd>{t("pozo.monto", { n: amount(value) })}</dd>
-            </div>
-          ))}
-        </dl>
-        {own && pool.pending > 0 && !pool.closed && <p className="chico">{t("pozo.pagando")}</p>}
-        {own?.paidTx && (
-          <a className="enlace" href={explorer("tx", own.paidTx)} target="_blank" rel="noopener noreferrer">
-            {t("pozo.ultimoPago")}
-          </a>
-        )}
-        {pool.advance > 0 && <p className="chico">{t("pozo.anticipo", { monto: amount(pool.advance) })}</p>}
-      </Tarjeta>
-      <Tarjeta className="pozo-dato">
-        <h2>{t("pozo.cuenta.titulo")}</h2>
-        <p>{t(own ? (own.autoAuthorize ? "pozo.cuenta.muestra" : "pozo.cuenta.prueba") : `pozo.cuenta.${pool.countedBy}`)}</p>
-        <h2>{t("pozo.cierre.titulo")}</h2>
-        <p>{t(`pozo.cierre.${state}`, { fecha: formatDate(lang, pool.closesAt, undefined, CLOSING_TIME) })}</p>
-      </Tarjeta>
-      <details className="pozo-mas">
-        <summary>{t("pozo.partes")}</summary>
-        <ul>
-          {parts.map(([label, href]) => (
-            <li key={label}>
-              <a className="enlace" href={href} target="_blank" rel="noopener noreferrer">
-                {t(label)}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </details>
-      <details className="pozo-mas">
-        <summary>{t("pozo.como")}</summary>
-        <p className="apagado chico">{t("pozo.como.texto")}</p>
-      </details>
-      <p className="apagado chico">{t("pozo.limite")}</p>
-    </Pantalla>
+    <>
+      {(state === "open" || state === "full") && <Refrescar cadaMs={isMoving ? MOVING_MS : REFRESH_MS} />}
+      <PoolScene t={t} lang={lang} look={look} event={replayed ?? shown?.name} pool={pool} state={state} crowd={crowd} warnings={warnings} back={back} />
+      <PoolCheck t={t} lang={lang} pool={pool} state={state} crowd={crowd} counted={whoCounted(pool.countedBy, own)} paidTx={own?.paidTx ?? null} eventPath={eventPath} />
+    </>
   );
 }

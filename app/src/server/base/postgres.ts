@@ -12,6 +12,13 @@ type Runner = Sql | TransactionSql;
 
 const toPg = (params: readonly SqlValue[]): unknown[] => withoutNul(params).map((v) => (v instanceof Uint8Array && !Buffer.isBuffer(v) ? Buffer.from(v) : v));
 
+/**
+ * Una consulta por conexión a la vez. Si la que está en curso no lleva parámetros, el driver manda la siguiente sin esperar que
+ * termine; el pooler, que entre una y otra puede cambiar de servidor, deja a la segunda esperando para siempre, y la página se
+ * cuelga. Con esto cada consulta ocupa su conexión hasta el final. Bajar max_pipeline a cero no sirve: rompe las transacciones.
+ */
+const ALONE = { prepare: false, onexecute: () => false };
+
 /** Las sentencias sobre una conexión: la del pool, o la de una transacción. */
 class PgRunner implements Db {
   readonly engine = "postgres" as const;
@@ -27,7 +34,7 @@ class PgRunner implements Db {
   }
 
   async all(sql: string, params: readonly SqlValue[] = []): Promise<Row[]> {
-    const rows = await (await this.runner()).unsafe(toDollarParams(sql), toPg(params) as never[]).catch(rethrowWithTlsHint);
+    const rows = await (await this.runner()).unsafe(toDollarParams(sql), toPg(params) as never[], ALONE).catch(rethrowWithTlsHint);
     return Array.from(rows as unknown as Row[], normalizePgRow);
   }
 
@@ -36,13 +43,13 @@ class PgRunner implements Db {
   }
 
   async run(sql: string, params: readonly SqlValue[] = []): Promise<number> {
-    const result = await (await this.runner()).unsafe(toDollarParams(sql), toPg(params) as never[]).catch(rethrowWithTlsHint);
+    const result = await (await this.runner()).unsafe(toDollarParams(sql), toPg(params) as never[], ALONE).catch(rethrowWithTlsHint);
     return result.count ?? 0;
   }
 
   async exec(script: string): Promise<void> {
     // El protocolo simple acepta varias sentencias juntas (y ningún parámetro).
-    await (await this.runner()).unsafe(script).simple();
+    await (await this.runner()).unsafe(script, [], ALONE).simple();
   }
 
   async transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T> {

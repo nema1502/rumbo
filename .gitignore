@@ -26,6 +26,8 @@ Thumbs.db
 # Datos locales de la app en modo de prueba (la base SQLite y los correos que
 # se escriben a disco). Nada de esto se versiona.
 data/
+# Estos sí: las cuentas y los minutos que usa pnpm replay, sin datos de nadie (lo cuida tests/taller-repetido.test.mjs).
+!app/scripts/data/
 
 # Instantáneas que escribe el SDK de Soroban al correr las pruebas
 test_snapshots/

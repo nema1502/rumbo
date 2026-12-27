@@ -28,12 +28,16 @@ const nextConfig: NextConfig = {
   // El SDK de Stellar trae una versión ESM y otra CommonJS. Si el empaquetador mete las dos en el bundle del
   // servidor, los tipos XDR quedan duplicados y firmar una autorización falla ("expected string, Uint8Array,
   // or XdrString"). Fuera del bundle, Node lo carga una sola vez, como en los scripts.
-  // Los de Solana (src/server/solana) también: traen ESM y CommonJS, y bigint-buffer carga un binario nativo.
+  // Los de Solana (src/server/solana) también: traen ESM y CommonJS, y bufferutil carga un binario nativo.
   serverExternalPackages: ["@stellar/stellar-sdk", "postgres", "@solana/web3.js", "@solana/spl-token"],
   // Lo público del despliegue del contrato (la copia que arma scripts/copiar-despliegue.mjs en pnpm build) viaja
   // con cada función: en Vercel la app lo lee con RUMBO_DEPLOY_JSON=./deploy/testnet.json para publicar eventos nuevos.
   // El certificado de la autoridad de la base viaja igual: RUMBO_PG_CA puede ser la ruta a ese archivo.
-  outputFileTracingIncludes: { "/**": ["./deploy/testnet.json", "./deploy/rumbo-vote.json", "./certs/*.crt"] },
+  // Las imágenes de compartir llevan además las letras de la marca (src/lib/og/fonts.ts).
+  outputFileTracingIncludes: {
+    "/**": ["./deploy/testnet.json", "./deploy/rumbo-vote.json", "./certs/*.crt"],
+    "/**/opengraph-image*": ["./informes/fuentes/BricolageGrotesque96pt-ExtraBold.ttf", "./informes/fuentes/Inter-SemiBold.ttf"],
+  },
   // La portada y los números son la landing: archivos de public/ que copia scripts/copiar-sitio.mjs desde site/. La
   // edición de Solana (RUMBO_CHAIN=solana) no la lleva: ahí el inicio es la lista de eventos.
   async rewrites() {
@@ -53,6 +57,8 @@ const nextConfig: NextConfig = {
     return [
       // Los videos y las imágenes de la landing cambian poco: un día en el navegador, como cuando iba aparte.
       { source: "/assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
+      // Las letras llevan su versión en el nombre: se bajan una vez.
+      { source: "/letras/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       ...PRIVATE_PATHS.map((source) => ({ source, headers: PRIVATE_HEADERS })),
       // El panel, el ingreso y la cuenta tienen formularios que se pueden mandar antes de que cargue la página. Con
       // no-referrer el navegador los manda con Origin: null, y Next contesta 500. same-origin manda el origen a la

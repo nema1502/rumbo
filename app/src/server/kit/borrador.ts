@@ -4,9 +4,10 @@
 // falta, cambia lo que cambió y borra lo que se apagó. Los números de canje de cada tipo (0, 1, 2...) se
 // asignan por orden, que es como los pide el contrato de cada entrada.
 import { createHash } from "node:crypto";
-import type { Lang } from "../../i18n/index.ts";
+import { translate, type Lang } from "../../i18n/index.ts";
 import { isPublicKind } from "../../lib/credential-kinds.ts";
-import { chooseGate, getEventGate, presenceOffered, unchooseGate } from "../presencia/tablas.ts";
+import { stationCodesExpireAt } from "../../lib/station-code.ts";
+import { chooseGate, forgetGateContract, getEventGate, presenceOffered, unchooseGate, type EventGate } from "../presencia/tablas.ts";
 import type { Benefit, EventRecord, Repo, TicketType } from "../repo.ts";
 import { MAX_DISCARDED, countDiscardedContracts } from "./contratos-del-evento.ts";
 import {
@@ -143,7 +144,9 @@ export async function saveDraft(repo: Repo, event: EventRecord, input: DraftInpu
   // es como cambiarle el precio. Sin la opción a la vista no se elige, diga lo que diga el formulario.
   const gate = await getEventGate(event.id);
   const choosing = input.sponsorPays === true && !gate && presenceOffered();
-  const losesContract = (type: TicketType) => choosing && isPublicKind(type.credentialKind);
+  // Lo mismo si el evento cambió de fecha: la puerta que ya se creó deja de contar cuando le dijeron al nacer.
+  const outdated = gate !== null && closesAnotherDay(gate, { startsAt: event.startsAt, endsAt: endsAt ?? event.endsAt });
+  const losesContract = (type: TicketType) => (choosing || outdated) && isPublicKind(type.credentialKind);
 
   // Un publicar que quedó a medias pudo preparar algunas credenciales (cada una con su contrato, con el precio y los
   // canjes fijos). Cambiarles eso, o apagarlas, deja su contrato sin usar y el paso siguiente crea otro: después de
@@ -200,10 +203,19 @@ export async function saveDraft(repo: Repo, event: EventRecord, input: DraftInpu
   for (const [slot, type] of existingTypes) if (!keep.has(slot)) await repo.deleteTicketType(type.id);
   for (const [key, benefit] of existingBenefits) if (!needed.has(key)) await repo.deleteBenefit(benefit.id);
 
+  if (outdated) await forgetGateContract(event.id);
   if (choosing) await chooseGate(event.id);
-  else if (input.sponsorPays === false && gate) await unchooseGate(event.id);
+  // La que ya tenía su contrato no se saca: en el formulario su casilla está apagada, y una casilla apagada no viaja.
+  else if (input.sponsorPays === false && gate && !gate.contractId) await unchooseGate(event.id);
   if (event.teamSignup !== input.teamSignup) await repo.updateEvent(event.id, { teamSignup: input.teamSignup });
   if (endsAt && (!event.endsAt || Date.parse(event.endsAt) !== Date.parse(endsAt))) await repo.updateEvent(event.id, { endsAt });
+}
+
+/** Si la puerta ya tiene su contrato y ahí quedó otra hora de cierre que la que le toca a estas fechas. */
+function closesAnotherDay(gate: EventGate, dates: Pick<EventRecord, "startsAt" | "endsAt">): boolean {
+  if (!gate.contractId || !gate.closesAt) return false;
+  const toSeconds = (ms: number) => Math.floor(ms / 1000);
+  return toSeconds(Date.parse(gate.closesAt)) !== toSeconds(stationCodesExpireAt(dates));
 }
 
 // ---------- Lo que muestra la pantalla ----------
@@ -287,6 +299,17 @@ export async function readDraft(repo: Repo, event: EventRecord, lang: Lang): Pro
   const gate = await getEventGate(event.id);
   const sponsorPays = gate || presenceOffered() ? { chosen: gate !== null, fixed: Boolean(gate?.contractId) } : null;
   return { template: spec, teamSignup: event.teamSignup, raffle, sponsorPays, endsAtLocal, slots, benefits: benefitViews };
+}
+
+/** Lo que se va a entregar con este borrador: los canjes que alguien recibe y, si hay sorteo, el premio. */
+export function benefitsInUse(draft: DraftView): DraftBenefitView[] {
+  const received = new Set(draft.slots.filter((s) => s.included).flatMap((s) => s.benefits));
+  return draft.benefits.filter((b) => (b.perCredential ? received.has(b.key) : draft.raffle));
+}
+
+/** Los puestos que va a tener el escáner con este borrador: la puerta y uno por cada cosa que se entrega. */
+export function draftStations(draft: DraftView, lang: Lang): Array<{ name: string; place: string | null }> {
+  return [{ name: translate(lang, "kit.puesto.puerta"), place: null }, ...benefitsInUse(draft).map(({ name, place }) => ({ name, place }))];
 }
 
 /**

@@ -17,13 +17,13 @@ Las capturas son de un evento de muestra.
 
 ## Antes de empezar
 
-Entrá como organizador, con Google o con tu correo. Tus eventos quedan en **Mis eventos**, a nombre de tu cuenta, y el panel de cada uno se abre sin clave.
+Entrá como organizador, con Google o con tu correo. Tus eventos quedan ahí mismo, a nombre de tu cuenta: cada uno es su isla, y tocándola se abre su panel, sin clave.
 
 Si en tu Rumbo no se puede entrar con una cuenta, el formulario del evento te pide la **Clave de la casa**: la tiene quien instaló Rumbo.
 
 ## Armar tu evento desde una plantilla
 
-1. En **Mis eventos**, tocá **Crear evento**.
+1. Tocá **Creá tu evento** en la página de Rumbo, o **Armar el mío**, el lugar vacío al final de tus eventos.
 2. Elegí una plantilla: DevFest, Build with AI, Día de la Mujer (IWD), Hackatón, Meetup o Taller. Cada una trae las credenciales, los canjes y los puestos de siempre para ese tipo de evento. Tocá **Seguir**.
 3. Contanos de tu evento: el nombre, cuándo empieza, la ciudad, el lugar (si querés), quién organiza (el nombre de tu comunidad) y cuántos lugares hay, entre 1 y 1000.
 4. Tocá **Crear el borrador**.
@@ -63,8 +63,8 @@ Hay dos equipos: quienes organizan con vos y quienes atienden la puerta y las me
 
 En el panel, **Tu equipo** suma a quienes organizan con vos. Entran con su propia cuenta y pueden todo lo del panel y el borrador, salvo sumar o sacar a otras personas. Esta parte la ve quien creó el evento con su cuenta.
 
-- **Invitar con un enlace.** Tocá **Crear un enlace de invitación**, copialo y mandalo por correo, por WhatsApp o como quieras. El enlace se ve una sola vez, sirve una vez y vence a los siete días. Quien lo abre entra con su cuenta y toca **Sumarme al equipo de este evento**.
-- **Autorizar una cuenta.** Pedile a esa persona que toque **Copiar tu cuenta** arriba en su Mis eventos y te la mande. Pegala en **Autorizar una cuenta** y tocá **Autorizar**: cuando entre con esa cuenta, va a ver tu evento en Mis eventos.
+- **Invitar con un enlace.** Tocá **Crear un enlace de invitación**, copialo y mandalo por correo, por WhatsApp o como quieras. El enlace se ve una sola vez, sirve una vez y vence a los siete días. Quien lo abre entra con su cuenta y toca **Sumarme**.
+- **Autorizar una cuenta.** Pedile a esa persona que toque **Copiar tu cuenta**, al pie de sus eventos, y te la mande. Pegala en **Autorizar una cuenta** y tocá **Autorizar**: cuando entre con esa cuenta, va a ver tu evento entre los suyos.
 
 Desde ahí mismo podés **Sacar** a alguien del equipo o **Anular** una invitación que todavía no se usó.
 
@@ -81,20 +81,20 @@ Los códigos dejan de servir un día después de que termina el evento.
 ## La puerta con el escáner
 
 1. En el celular, abrí la página que llegó en el mensaje, escribí el código del puesto y tocá **Abrir el puesto**. La primera vez hace falta conexión.
-2. Apuntá la cámara al QR de la credencial. Si la cámara no abre, tocá **Escribir el código** y pegá el código que la persona copia desde su credencial.
+2. Apuntá la cámara al QR de la credencial. Abajo está cuántas personas hay adentro. Si la cámara no abre, pegá ahí mismo el código que la persona copia desde su credencial; también está en el botón redondo de arriba, en **Escribir el código**.
 3. La pantalla entera dice qué hacer:
    - **Entró**, en verde: adelante.
-   - **Ya entró**, con la hora: esa credencial ya pasó por la puerta. Casi siempre es la misma persona escaneada dos veces.
-   - **No corresponde**, con el motivo: por ejemplo, que la credencial no es de este evento o que el QR venció. El QR cambia solo, así que una captura de pantalla vieja no sirve: pedile que abra de nuevo su credencial.
+   - **Ya entró**, en amarillo y con la hora: esa credencial ya pasó por la puerta. Casi siempre es la misma persona escaneada dos veces.
+   - **No corresponde**, en rojo y con el motivo: por ejemplo, que la credencial no es de este evento o que el QR venció. El QR cambia solo, así que una captura de pantalla vieja no sirve: pedile que abra de nuevo su credencial.
 4. Tocá **Siguiente** y pasá a la próxima persona.
 
 La credencial impresa también sirve: el escáner la lee igual y lo anota.
 
 ### Si alguien no tiene su credencial a mano
 
-En la puerta, **Buscar o agregar a alguien** abre la lista:
+En la puerta, **Buscar** abre la lista:
 
-- **Buscar en la lista**: escribí al menos tres letras del nombre, o el correo completo, y tocá **Marcar la entrada**.
+- **Para encontrar a alguien**: escribí al menos tres letras del nombre, o el correo completo, y tocá **Marcar la entrada**.
 - **Agregar en la puerta**: para quien no estaba inscripto, con su nombre y su correo, si el evento tiene una entrada gratis y quedan lugares. Tocá **Agregar y marcar la entrada**.
 
 ## Una mesa con el escáner
@@ -113,10 +113,10 @@ Con señal, la mesa pregunta antes de decir **Canjeado**, así dos celulares no 
 
 Una vez abierto el puesto, el escáner sigue funcionando aunque se quede sin conexión: decide en el momento, con la lista que bajó al abrirlo.
 
-- Arriba aparece **Sin conexión** y cuántos registros quedan **por sincronizar**.
-- Cuando vuelve la señal, se mandan solos. **Todo sincronizado** quiere decir que ya llegaron todos.
+- Arriba, en el botón redondo, aparece que no hay señal y cuántos registros faltan mandar. Tocalo para leerlo con palabras.
+- Cuando vuelve la señal, se mandan solos. Sin ningún número ahí, ya llegaron todos.
 - Sin conexión, en la puerta se busca solo por nombre, en la lista guardada en ese celular. Agregar a alguien nuevo necesita conexión.
-- Antes de **Cerrar el puesto**, esperá a que diga **Todo sincronizado**. Si cerrás igual, lo que falta queda guardado en ese celular y se manda la próxima vez que se abra un puesto ahí.
+- Antes de **Cerrar el puesto**, que está en ese mismo botón, esperá a que ahí diga **Todo sincronizado**. Si cerrás igual, lo que falta queda guardado en ese celular y se manda la próxima vez que se abra un puesto ahí.
 
 Si dos celulares sin señal registran lo mismo, el panel lo muestra en **Dobles, revisar** cuando vuelven a tener conexión.
 

@@ -3,6 +3,7 @@
 | Read this / Leé esto | To know / Para saber | Language |
 |---|---|---|
 | [README](../README.md), [en castellano](../README.es.md) | What Rumbo is and how to try it / Qué es Rumbo y cómo probarlo | en, es |
+| [The paper](paper/rumbo.pdf), [el documento técnico](paper/rumbo.es.pdf), in PDF / en PDF | In eight pages: what each phone signs, why the count and the money hold, how many people a secret vote needs, and what none of it proves. [How to compile it](paper/README.md) / En ocho páginas: qué firma cada celular, por qué la cuenta y la plata cierran, cuánta gente necesita una votación secreta y qué es lo que nada de eso prueba. [Cómo se compila](paper/README.md) | en, es |
 | [Guide for organizers](guia/organize.md), [guía para quien organiza](guia/organizar.md) | How to run your event, step by step / Cómo llevar tu evento, paso a paso | en, es |
 | [The app](../app/README.md) | A map of the code, and the commands / Un mapa del código y los comandos | en |
 | [The app's manual](../app/MANUAL.md) | Setup, variables, tests, production and the MCP server / Arranque, variables, pruebas, producción y el servidor MCP | es |
@@ -12,10 +13,12 @@
 | [The key ceremony](../circuits/vote/CEREMONY.md), [la ceremonia de la llave](../circuits/vote/CEREMONIA.md) | How the voting key was made, how to check it and how to contribute / Cómo se hizo la llave del voto, cómo comprobarla y cómo aportar | en, es |
 | [The gate](../contracts/rumbo-gate/README.md) and [the pool](../contracts/rumbo-pool/README.md) / La puerta y el pozo | Two contracts that pay an event for each person two phones signed for / Dos contratos que pagan por cada persona que firmaron dos celulares | en |
 | [Presence signed by two phones](presence.md) / Presencia firmada por dos celulares | A sponsor pays per person: how it works, also at the app's door, the commands to try it, and its limits / Quien auspicia paga por persona: cómo anda, también en la puerta de la app, los comandos para probarlo y sus límites | en |
+| [Two animations](animations/README.md) / Dos animaciones | Where each sponsor dollar goes, and how a vote can be secret and its result checked. What each drawing is in the code, and what it leaves out / A dónde va cada dólar del auspicio, y cómo un voto puede ser secreto y su resultado, comprobable. Qué es cada dibujo en el código, y qué deja afuera | en |
+| [A replay of a real Saturday, with invented names](replay.md) / Repetición de un sábado de verdad, con nombres inventados | A workshop from before Rumbo, repeated minute by minute with invented names: what is real, what is not, and how to run it / Un taller de antes de Rumbo, repetido minuto a minuto con nombres inventados: qué es de verdad, qué no, y cómo correrlo | en |
 | [Architecture](architecture.md), [threat model](threat-model.md) | How it runs on Stellar, what the network enforces, and what can go wrong / Cómo anda sobre Stellar, qué garantiza la red y qué puede salir mal | en |
 | [Stack](stack.md) | The pieces and why each one, on Stellar / Las piezas y por qué cada una, sobre Stellar | es |
 | [Rumbo on Solana](solana.md) | How the Solana edition works, and its limits / Cómo anda la edición de Solana y sus límites | es |
-| [Brand](marca.md) | Colors, measured contrast, type and tone / Colores, contrastes medidos, tipografía y tono | es |
+| [Brand](marca.md) | The logo, colors, measured contrast, type and tone / El logo, colores, contrastes medidos, tipografía y tono | es |
 | [Reports and certificates](../app/informes/README.md) | How the PDF report and certificates are made / Cómo se arman el informe y los certificados en PDF | es |
 | [Changelog](../CHANGELOG.md) | What changed and when / Qué cambió y cuándo | en, es |
 | [Contributing](../CONTRIBUTING.md) | How to send a change / Cómo mandar un cambio | en, es |

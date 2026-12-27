@@ -19,9 +19,13 @@ const { POST: sync } = await import("../src/app/api/scan/sync/route.ts");
 const repo = getRepo();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** El contrato: cada cuenta entra una vez y canjea cada beneficio una vez. `falla` dice qué cuentas no llegan a la red. */
-function contrato({ falla = [] } = {}) {
-  const red = { pasos: [], ahora: 0, maximo: 0, deQuien: new Set(), hecho: new Set() };
+/**
+ * El contrato: cada cuenta entra una vez y canjea cada beneficio una vez. `falla` dice qué cuentas no llegan a la red.
+ * Con `juntas`, las llamadas se esperan entre sí hasta ser esa cantidad: así, cuántas van a la vez no depende de lo rápida
+ * que sea la máquina. Si nunca llegan a ser tantas, a los dos segundos siguen y la prueba lo ve en `maximo`.
+ */
+function contrato({ falla = [], juntas = 1 } = {}) {
+  const red = { pasos: [], ahora: 0, maximo: 0, juntas, deQuien: new Set(), hecho: new Set() };
   const llamar = async (que, account, hooks, codigoDoble) => {
     assert.ok(!red.deQuien.has(account), "nunca dos cosas de la misma persona a la vez");
     red.deQuien.add(account);
@@ -30,6 +34,7 @@ function contrato({ falla = [] } = {}) {
     try {
       if (red.hecho.has(`${que} ${account}`)) throw new ContractError("ya estaba", codigoDoble);
       await hooks.onSubmitted?.(`tx-${que}-${account}`);
+      for (const limite = Date.now() + 2000; red.maximo < red.juntas && Date.now() < limite; ) await sleep(5);
       await sleep(10 + Math.random() * 20);
       if (falla.includes(account)) throw new ContractError("no se confirmó a tiempo", null);
       red.hecho.add(`${que} ${account}`);
@@ -67,7 +72,7 @@ const estados = (resultados) => resultados.map((r) => r.status);
 test("salen tantas a la vez como cuentas hay, ni una más, y se contesta en el orden de siempre", async () => {
   const { event, pases, lectura } = await gente(10);
   const lote = await Promise.all(pases.map((p) => lectura(p)));
-  const red = contrato();
+  const red = contrato({ juntas: 4 });
   const resultados = await processScanItems(repo, event, GATE_STATION, [...lote].reverse(), red.chain, 4);
   assert.equal(red.maximo, 4);
   assert.deepEqual(resultados.map((r) => r.clientId), lote.map((i) => i.clientId), "por hora de lectura");
@@ -211,6 +216,7 @@ test("la respuesta le dice al escáner cuántos mandar: los canales listos, dos 
   const una = await mandar(puerta, [await lectura(pases[0]), await lectura(pases[1])]);
   assert.deepEqual([estados(una.results), una.batch, red.maximo], [["synced", "synced"], SYNC_BATCH_SIZE, 1]);
   canales(4);
+  red.juntas = 4;
   const varias = await mandar(puerta, await Promise.all(pases.slice(2).map((p) => lectura(p))));
   assert.deepEqual([estados(varias.results), varias.batch, red.maximo], [Array(4).fill("synced"), 4, 4]);
   assert.equal("batch" in (await mandar(puerta, [])), false);

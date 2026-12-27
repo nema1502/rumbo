@@ -79,7 +79,9 @@ export function placeBox(id: PlaceId): Box {
 
 /** Dónde flota lo que todavía se puede sumar: entre la costa y el aro, en la dirección donde iría su lugar. */
 export function buoyOnPaper(id: PlaceId): Point {
-  const { angle } = PLACES[id];
+  const { angle, distance } = PLACES[id];
+  // La fuente va en el centro, y ahí se la ofrece, como en el motor.
+  if (distance === 0) return { x: 0, y: 0 };
   // Atrás van más cerca: si no, se encimarían con el aro.
   const isBehind = Math.abs(angle) > 90;
   const spot = bearing(180 - angle, isBehind ? 146 : 162);
