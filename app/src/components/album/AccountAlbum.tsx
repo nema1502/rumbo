@@ -1,5 +1,6 @@
 // La pantalla de /cuenta: tu evento de tapa, con vos parada adelante, y al deslizar el álbum: los que vienen, los de antes, con
-// la luz de la hora en que llegaste, y los que armás. Una isla duerme hasta que llegás: ahí se le prende la luz.
+// la luz de la hora en que llegaste, y los que armás. Una isla duerme hasta que llegás: ahí se le prende la luz. Quien solo arma
+// eventos, y no fue a ninguno, ve los suyos (OrganizerAlbum.tsx).
 import type { ReactNode } from "react";
 import { Person } from "@/components/aura/Person.tsx";
 import { SceneMore } from "@/components/aura/Scene.tsx";
@@ -64,7 +65,7 @@ export function AccountAlbum({ t, lang, now, name, credentials, events, islands,
           stamp={<Person className="cover-person" seed={cover.holder} pose={cover.arrivedAt ? "wave" : "stand"} glow={cover.arrivedAt ? 1 : 0} />}
           action={
             <BotonEnlace href={cover.href} grande prefetch={false}>
-              {t("album.abrirQr")}
+              {t(mine.next ? "album.abrirQr" : "album.recuerdo")}
             </BotonEnlace>
           }
         />
@@ -86,7 +87,7 @@ export function AccountAlbum({ t, lang, now, name, credentials, events, islands,
       )}
       <SceneMore className="album-more">
         {notice}
-        {(cover || running.length > 0) && rows.map(({ title, tiles }) => <IslandGrid key={title} title={title}>{tiles}</IslandGrid>)}
+        {cover && rows.map(({ title, tiles }) => <IslandGrid key={title} title={title}>{tiles}</IslandGrid>)}
         <InstallRumbo />
         {account}
       </SceneMore>

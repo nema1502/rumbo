@@ -75,11 +75,11 @@ export function EventsAlbum({ t, lang, now, shelf: { next, later, past }, island
         ))}
         <InstallRumbo />
         <nav className="album-doors" aria-label={t("inicio.operacion")}>
-          <Link className="toca" href="/scan">
+          <Link className="toca" href="/scan" prefetch={false}>
             <Icon name="pass" />
             {t("album.escaner")}
           </Link>
-          <Link className="toca" href="/admin">
+          <Link className="toca" href="/admin" prefetch={false}>
             <Icon name="gate" />
             {t("album.panel")}
           </Link>

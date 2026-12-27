@@ -3,11 +3,12 @@
 import type { ReactNode } from "react";
 import { BigName } from "@/components/aura/BigName.tsx";
 import { Why } from "@/components/aura/Why.tsx";
+import { AskHead } from "@/components/entry/AskHead.tsx";
+import { BigField, Wrong } from "@/components/entry/BigField.tsx";
 import type { Ingreso } from "@/components/evento/IngresoPollar.tsx";
 import { Boton, BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { ACCOUNT_PATH } from "@/lib/cuenta.ts";
-import { BigField } from "./BigField.tsx";
 import type { LoginStep } from "./step.ts";
 
 export interface LoginStepProps {
@@ -114,28 +115,27 @@ function Email({ ingreso, error }: LoginStepProps) {
         ingreso.mandarCodigo();
       }}
     >
-      <h1 className="login-title">
-        <label htmlFor="correo-ingreso">{t("cuenta.entrar.tuCorreo")}</label>
-      </h1>
+      <AskHead field="correo-ingreso" back={ingreso.volver}>
+        {t("cuenta.entrar.tuCorreo")}
+      </AskHead>
       <BigField
         id="correo-ingreso"
         type="email"
         inputMode="email"
         autoComplete="email"
+        autoCapitalize="none"
         enterKeyHint="send"
         autoFocus
-        placeholder={t("cuenta.entrar.ejemplo")}
+        example={t("cuenta.entrar.ejemplo")}
         value={ingreso.correoIngreso}
         onValue={ingreso.setCorreoIngreso}
+        hasError={false}
         readOnly={ingreso.enCurso}
       />
       <Problem>{error}</Problem>
       <Boton type="submit" grande disabled={!ingreso.listo || ingreso.enCurso || !ingreso.correoIngreso.trim()} aria-busy={ingreso.enCurso || undefined}>
         {t("cuenta.entrar.mandar")}
       </Boton>
-      <button type="button" className="login-other" onClick={ingreso.volver}>
-        {t("evento.cuenta.volver")}
-      </button>
     </form>
   );
 }
@@ -151,9 +151,9 @@ function Code({ ingreso }: LoginStepProps) {
         ingreso.verificar();
       }}
     >
-      <h1 className="login-title">
-        <label htmlFor="codigo">{t("cuenta.entrar.codigo")}</label>
-      </h1>
+      <AskHead field="codigo" back={ingreso.volver}>
+        {t("cuenta.entrar.codigo")}
+      </AskHead>
       <p className="login-line">{t("cuenta.entrar.codigoFue", { correo: ingreso.correoCodigo })}</p>
       <BigField
         id="codigo"
@@ -161,23 +161,19 @@ function Code({ ingreso }: LoginStepProps) {
         autoComplete="one-time-code"
         enterKeyHint="go"
         autoFocus
-        placeholder="000000"
+        example="000000"
         value={ingreso.codigo}
         onValue={ingreso.setCodigo}
+        hasError={ingreso.codigoMal}
         readOnly={ingreso.enCurso}
-        error={ingreso.codigoMal ? t("evento.cuenta.error.codigo") : undefined}
       />
+      {ingreso.codigoMal && <Wrong>{t("cuenta.entrar.codigoMal")}</Wrong>}
       <Boton type="submit" grande disabled={ingreso.enCurso || !ingreso.codigo.trim()} aria-busy={ingreso.enCurso || undefined}>
         {t("cuenta.entrar.pasar")}
       </Boton>
-      <div className="login-others">
-        <button type="button" className="login-other" onClick={ingreso.otroCodigo}>
-          {t("cuenta.entrar.otroCodigo")}
-        </button>
-        <button type="button" className="login-other" onClick={ingreso.volver}>
-          {t("evento.cuenta.volver")}
-        </button>
-      </div>
+      <button type="button" className="login-other" onClick={ingreso.otroCodigo}>
+        {t("cuenta.entrar.otroCodigo")}
+      </button>
     </form>
   );
 }

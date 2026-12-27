@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AccountAlbum } from "@/components/album/AccountAlbum.tsx";
+import { OrganizerAlbum } from "@/components/album/OrganizerAlbum.tsx";
 import { Why } from "@/components/aura/Why.tsx";
 import { AvisarSesion } from "@/components/cuenta/AvisarSesion.tsx";
 import { CerrarSesion } from "@/components/panel/CerrarSesion.tsx";
@@ -33,36 +34,32 @@ export default async function AccountPage() {
   const [lang, t, { person, credentials }, events] = await Promise.all([getLang(), getT(), myCredentials(repo, organizer), myEvents(repo, organizer)]);
   const [islands, sample] = await Promise.all([
     eventIslands([...credentials, ...events].map(({ event }) => event)),
-    credentials.length === 0 ? samplePath() : "/eventos",
+    credentials.length === 0 && events.length === 0 ? samplePath() : "/eventos",
   ]);
   const missing = MISSING[person.kind];
+  const album = { t, lang, now: Date.now(), events, islands };
+  const notice = missing && (
+    <div className="album-notice">
+      {t("cuenta.faltan")}
+      <Why title={t("cuenta.faltan")}>{t(missing)}</Why>
+    </div>
+  );
+  const account = (
+    <footer className="album-account">
+      <span data-dato>{person.kind === "confirmed" ? person.email : organizer.name}</span>
+      <CerrarSesion pollarKey={pollarPublishableKey()} destino="/" />
+    </footer>
+  );
+  // Quien arma eventos y no fue a ninguno ve los suyos primero, como en /admin.
+  const onlyOrganizes = credentials.length === 0 && events.length > 0;
   return (
     <>
       <AvisarSesion abierta />
-      <AccountAlbum
-        t={t}
-        lang={lang}
-        now={Date.now()}
-        name={organizer.name}
-        credentials={credentials}
-        events={events}
-        islands={islands}
-        samplePath={sample}
-        notice={
-          missing && (
-            <div className="album-notice">
-              {t("cuenta.faltan")}
-              <Why title={t("cuenta.faltan")}>{t(missing)}</Why>
-            </div>
-          )
-        }
-        account={
-          <footer className="album-account">
-            <span data-dato>{person.kind === "confirmed" ? person.email : organizer.name}</span>
-            <CerrarSesion pollarKey={pollarPublishableKey()} destino="/" />
-          </footer>
-        }
-      />
+      {onlyOrganizes ? (
+        <OrganizerAlbum {...album} account={<>{notice}{account}</>} />
+      ) : (
+        <AccountAlbum {...album} name={organizer.name} credentials={credentials} samplePath={sample} notice={notice} account={account} />
+      )}
     </>
   );
 }

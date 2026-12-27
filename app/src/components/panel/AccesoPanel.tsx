@@ -7,6 +7,7 @@ import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
 import { Scene } from "@/components/aura/Scene.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { Why } from "@/components/aura/Why.tsx";
+import "@/components/entry/entry.css";
 import { LoginIsland } from "@/components/login/LoginIsland.tsx";
 import "@/components/login/login.css";
 import { Boton, BotonEnlace } from "@/components/ui.tsx";
@@ -51,14 +52,23 @@ export function AccesoPanel({ slug, eventName, t, error, next, conCuenta }: Acce
               <label className="oculto-visual" htmlFor="k">
                 {t("panel.acceso.clave")}
               </label>
-              <div className="big-field" data-wrong={error ? "" : undefined}>
-                <input id="k" name="k" placeholder={t("cuenta.llave.clave")} autoComplete="off" autoCapitalize="characters" spellCheck={false} required aria-invalid={error || undefined} aria-describedby={error ? "k-error" : undefined} />
-                {error && (
-                  <p id="k-error" role="alert">
-                    {t("panel.acceso.error")}
-                  </p>
-                )}
-              </div>
+              <input
+                id="k"
+                name="k"
+                className="ask-field"
+                placeholder={t("cuenta.llave.clave")}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                required
+                aria-invalid={error || undefined}
+                aria-describedby={error ? "k-error" : undefined}
+              />
+              {error && (
+                <p className="ask-wrong" id="k-error" role="alert">
+                  {t("panel.acceso.error")}
+                </p>
+              )}
               {next && <input type="hidden" name="next" value={next} />}
               <Boton type="submit" grande>
                 {t("panel.acceso.entrar")}

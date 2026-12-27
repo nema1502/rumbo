@@ -87,6 +87,8 @@
 .island-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; margin: 0; padding: 0; list-style: none; }
 .island-tile { position: relative; content-visibility: auto; contain-intrinsic-size: auto 230px; }
 .island-tile a { display: grid; text-decoration: none; border-radius: 26px; }
+/* Lo que está fuera de la vista no se dibuja, y eso recorta: el anillo del foco va por adentro */
+.island-tile a:focus-visible { outline-offset: -4px; }
 .island-tile-picture { position: relative; display: block; }
 .island-tile strong { margin: 10px 4px 0; font: 800 1.2rem/1.08 var(--display); letter-spacing: -0.025em; overflow-wrap: anywhere; }
 .island-tile small { margin: 3px 4px 0; font: 500 0.95rem/1.3 var(--texto); color: var(--apagado); }
