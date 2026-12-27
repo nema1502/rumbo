@@ -183,6 +183,11 @@ export interface SyncRequest extends OpenRequest {
 
 export interface SyncResponse {
   results: ScanItemResult[];
+  /**
+   * Cuántos registros puede mandar el escáner la próxima vez: los que este servidor lleva a la red a la vez. No viene
+   * si no se mandó nada, ni en un stand, ni de un servidor anterior: ahí sigue con lo que sabía (SYNC_BATCH_SIZE).
+   */
+  batch?: number;
   /** La foto fresca, si se pidió (o si el pedido no dijo nada). */
   snapshot: ScanSnapshot | null;
 }
@@ -214,7 +219,10 @@ export interface NoteResult {
   at?: string;
 }
 
-/** Cuántos registros manda el escáner por vez. Cada uno es una transacción en la red de prueba. */
+/**
+ * Cuántos registros manda el escáner por vez mientras el servidor no le diga otra cosa (`batch`). Cada uno es una
+ * transacción en la red de prueba, y con una sola cuenta van de a una: con más, el pedido no terminaría a tiempo.
+ */
 export const SYNC_BATCH_SIZE = 2;
 
 // ---------- La puerta, a mano ----------

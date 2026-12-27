@@ -184,6 +184,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const claveRef = useRef<Uint8Array | null>(null);
   const enLineaRef = useRef(true);
   const sincronizandoRef = useRef(false);
+  /** Cuántos registros van por pedido: lo dice el servidor en cada respuesta. */
+  const porLoteRef = useRef(SYNC_BATCH_SIZE);
   const procesandoRef = useRef(false);
   // Conserva el QR y la hora que se verificaron, no lo que la cámara vea al confirmar.
   const canjePendienteRef = useRef<{ verification: QrVerification; qr: string; at: number; eventId: string; stationId: string; desdeCamara: boolean } | null>(null);
@@ -344,6 +346,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         const invalida = estadoDeSincronizacion(status, data?.error);
         if (invalida) return invalida;
         if (!data || status !== 200) throw new Error(`HTTP ${status}`);
+        if (data.batch) porLoteRef.current = data.batch;
         for (const result of data.results) {
           hechos.add(result.clientId);
           if (result.status === "retry") {
@@ -369,7 +372,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         let conFoto = necesitaRefresh || esStand;
         let terminado = false;
         do {
-          const estado = await enviar(sesionActual, lote.slice(0, SYNC_BATCH_SIZE), conFoto);
+          const estado = await enviar(sesionActual, lote.slice(0, porLoteRef.current), conFoto);
           if (estado !== "ok") {
             // Si vence el evento, lo pendiente queda para revisar. Si solo cambió el código o venció la ficha,
             // puede salir cuando se vuelva a abrir este puesto.
@@ -397,7 +400,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         for (const grupo of (await listos()).filter((g) => !g.actual)) {
           let pendientes = grupo.entries;
           while (pendientes.length > 0 && enLineaRef.current) {
-            const estado = await enviar(grupo, pendientes.slice(0, SYNC_BATCH_SIZE), false);
+            const estado = await enviar(grupo, pendientes.slice(0, porLoteRef.current), false);
             if (estado === "eventoVencido") {
               await rechazarVencidos((g) => !g.actual && g.code === grupo.code);
               break;
@@ -422,6 +425,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         setFallaRed(false);
       } catch (error) {
         setFallaRed(await falloDeRedAlSincronizar(error));
+        // Con la red mala, un pedido grande puede no terminar nunca a tiempo: se vuelve a empezar de a pocos.
+        porLoteRef.current = SYNC_BATCH_SIZE;
       } finally {
         sincronizandoRef.current = false;
         setSincronizando(false);
