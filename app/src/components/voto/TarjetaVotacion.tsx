@@ -1,7 +1,7 @@
 "use client";
 // La votación en la credencial. Dos pasos separados a propósito: anotarse va con la credencial (es público que esa
 // persona se anotó) y votar va sin ella (nadie sabe de quién es el voto). Los secretos que unen las dos cosas nacen
-// en este navegador, no salen de acá y se borran apenas el voto queda contado.
+// en este navegador, no salen de acá y se borran apenas la red muestra el voto contado, o cerrada la votación sin él.
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Aviso, Boton, BotonEnlace } from "@/components/ui.tsx";
@@ -10,9 +10,9 @@ import { prefetchProofFiles } from "@/lib/voto/archivos.ts";
 import { proveInWorker } from "@/lib/voto/correr-prueba.ts";
 import { isMixed, opensAtFrom } from "@/lib/voto/mezcla.ts";
 import { insideAnotherApp } from "@/lib/voto/navegador.ts";
-import { castVote, enroll, fetchBallot, isUncertain, peopleAfter, type EnrollResult, type VoteStep } from "@/lib/voto/pedidos.ts";
-import { forgetSecrets, getOrCreateSecrets, readLocalVote, saveProgress } from "@/lib/voto/secretos.ts";
-import type { BallotView } from "@/lib/voto/tipos.ts";
+import { castVote, confirmVote, enroll, fetchBallot, isUncertain, peopleAfter, voteOnChain, type EnrollResult, type VoteStep } from "@/lib/voto/pedidos.ts";
+import { ContractChanged, dropSecrets, forgetSecrets, getOrCreateSecrets, pinContract, readLocalVote, saveProgress } from "@/lib/voto/secretos.ts";
+import type { BallotView, VoterSecrets } from "@/lib/voto/tipos.ts";
 import { Tilde } from "./Tilde.tsx";
 import "./voto.css";
 
@@ -25,7 +25,7 @@ const AnotarConCuenta = dynamic(() => import("./AnotarConCuenta.tsx").then((m) =
  */
 type Fase = "cargando" | "sinConexion" | "antes" | "anotarse" | "cuenta" | "otro" | "votar" | "listo" | "cerrada" | "nada";
 
-const AVANCE: VoteStep[] = ["downloading", "building", "sending"];
+const AVANCE: VoteStep[] = ["downloading", "building", "sending", "confirming"];
 const REVISAR_MS = 15_000;
 /** Pasado esto hay fila: anotarse y votar salen de a uno, y cuando lo piden por el micrófono lo hacen todos juntos. */
 const LENTO_MS = 12_000;
@@ -47,6 +47,8 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
   const id = useId();
   const [fase, setFase] = useState<Fase>(checkedIn ? "cargando" : "antes");
   const [ballot, setBallot] = useState<BallotView | null>(null);
+  /** El contrato de esta votación: el guardado al anotarse, y antes de eso el que dice el servidor. */
+  const [contrato, setContrato] = useState<string | null>(null);
   const [opcion, setOpcion] = useState<number | null>(null);
   const [anotando, setAnotando] = useState(false);
   const [avance, setAvance] = useState<VoteStep | null>(null);
@@ -56,28 +58,64 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
   const [mezclado, setMezclado] = useState(false);
   /** El voto pudo haber llegado: la opción queda fija y solo se puede mandar de nuevo la misma. */
   const [fija, setFija] = useState(false);
-  /** En la red ya había un voto de antes, y no se sabe con qué opción. */
+  /** Hubo otro intento antes, quizás con otra opción, y no se sabe cuál de los dos contó. */
   const [yaHabia, setYaHabia] = useState(false);
   const [adentroDeOtra, setAdentroDeOtra] = useState(false);
   const intentoAnterior = useRef(false);
   const entro = useRef(checkedIn);
+  const onVotada = useRef(onResuelta);
+  onVotada.current = onResuelta;
+  // useT da otra función en cada vuelta: `ubicar` la toma de acá para no volver a empezar.
+  const texto = useRef(t);
+  texto.current = t;
   const titulo = useRef<HTMLHeadingElement>(null);
 
   /** En qué paso está esta persona, según lo que guarda este navegador y la lista pública. */
   const ubicar = useCallback(async () => {
     try {
-      const actual = await fetchBallot(ballotId);
-      if (!actual) return setFase("nada");
-      setBallot(actual);
       const local = leer(ballotId, passId);
-      if (local?.voted) return setFase("listo");
-      if (actual.status === "closed") return setFase("cerrada");
-      const despues = local ? await peopleAfter(ballotId, local) : null;
-      if (local && despues !== null) {
-        const opensAt = local.opensAt ?? opensAtFrom(Date.now());
-        if (local.opensAt === undefined) saveProgress(window.localStorage, ballotId, passId, { opensAt });
-        if (isMixed(opensAt, despues, Date.now())) setMezclado(true);
-        return setFase("votar");
+      // Por el contrato y no por el id: el id lo dio el servidor con esta credencial, y podría ser solo de ella.
+      const actual = await fetchBallot(local?.contractId ?? ballotId);
+      if (!actual) {
+        if (!local || local.voted) return setFase("nada");
+        setError(texto.current("voto.error.mismatch"));
+        return setFase("sinConexion");
+      }
+      setBallot(actual);
+      if (local?.voted) {
+        setContrato(local.contractId ?? null);
+        return setFase("listo");
+      }
+      const contractId = local ? pinContract(window.localStorage, ballotId, passId, actual.contractId) : actual.contractId;
+      setContrato(contractId);
+      const cerro = actual.status === "closed";
+      if (local && (cerro || local.sent)) {
+        // Quedó un voto en duda, o Rumbo dice que cerró: las dos cosas las dice la red.
+        const estado = await enLaRed(ballotId, passId, contractId, local, cerro);
+        if (estado === "counted") {
+          setYaHabia(local.twice === true);
+          onVotada.current();
+          return setFase("listo");
+        }
+        if (estado === "closed") {
+          setError(null);
+          return setFase("cerrada");
+        }
+        if (cerro) {
+          setError(texto.current(estado === "open" ? "voto.error.mismatch" : "voto.error.leer"));
+          return setFase("sinConexion");
+        }
+      }
+      if (cerro) return setFase("cerrada");
+      if (local) {
+        const { after, chain } = await peopleAfter(contractId, local, local.opensAt);
+        if (chain) setBallot({ ...actual, enrolled: chain.enrolled, minEnrolled: chain.minEnrolled });
+        if (after !== null) {
+          const opensAt = local.opensAt ?? opensAtFrom(Date.now());
+          if (local.opensAt === undefined) saveProgress(window.localStorage, ballotId, passId, { opensAt });
+          if (isMixed(opensAt, after, Date.now())) setMezclado(true);
+          return setFase("votar");
+        }
       }
       setFase(entro.current ? "anotarse" : "antes");
     } catch {
@@ -133,23 +171,37 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
     requestAnimationFrame(() => titulo.current?.focus({ preventScroll: true }));
   }
 
-  /** Se anota. Devuelve lo que contestó el servidor para que AnotarConCuenta siga con el permiso de la cuenta. */
-  async function anotarme(signedAuthEntry?: string): Promise<EnrollResult | null> {
+  /** Cerró mientras esta persona se anotaba o votaba. `seguro`: ya lo dijo la red, y no solo el servidor. */
+  async function cerrar(contractId: string, seguro: boolean) {
+    const local = leer(ballotId, passId);
+    if (!local || local.voted) return pasarA("cerrada");
+    const estado = await enLaRed(ballotId, passId, contractId, local, true);
+    if (estado === "counted") {
+      onResuelta();
+      pasarA("listo");
+    } else if (estado === "closed" || seguro) pasarA("cerrada");
+    else setError(t(estado === "open" ? "voto.error.mismatch" : "voto.error.leer"));
+  }
+
+  /** Se anota. Devuelve lo que contestó el servidor para que AnotarConCuenta siga con el permiso de `account`. */
+  async function anotarme(account?: string, signedAuthEntry?: string): Promise<EnrollResult | null> {
+    if (!ballot) return null;
     setError(null);
     let secrets;
     try {
-      secrets = getOrCreateSecrets(window.localStorage, ballotId, passId);
-    } catch {
-      setError(t("voto.error.guardar"));
+      secrets = getOrCreateSecrets(window.localStorage, ballotId, passId, ballot.contractId);
+    } catch (e) {
+      setError(t(e instanceof ContractChanged ? "voto.error.mismatch" : "voto.error.guardar"));
       return null;
     }
     setAnotando(true);
-    const result = await enroll({ passId, accessKey, ballotId, secrets, signedAuthEntry });
+    const { contractId } = ballot;
+    const result = await enroll({ passId, accessKey, ballotId, contractId, secrets, account, signedAuthEntry });
     if (result.ok) {
-      saveProgress(window.localStorage, ballotId, passId, { opensAt: opensAtFrom(Date.now()) });
-      setBallot((await fetchBallot(ballotId).catch(() => null)) ?? ballot);
+      saveProgress(window.localStorage, ballotId, passId, { opensAt: opensAtFrom(Date.now()), question });
+      setBallot((await fetchBallot(contractId).catch(() => null)) ?? ballot);
       pasarA("votar");
-    } else if (result.problem === "closed") pasarA("cerrada");
+    } else if (result.problem === "closed") await cerrar(contractId, false);
     else if (result.problem === "other_device") {
       onResuelta();
       pasarA("otro");
@@ -166,26 +218,28 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
     if (avance) return;
     if (opcion === null) return setError(t("voto.error.elegir"));
     const local = leer(ballotId, passId);
-    if (!local || local.voted) return void ubicar();
+    if (!local || local.voted || !ballot) return void ubicar();
     // Un intento de antes de recargar la página pudo haber llegado, quizás con otra opción (no se guarda cuál era).
     if (!fija && local.sent) intentoAnterior.current = true;
     setError(null);
     setAvance("downloading");
     const alAvanzar = (paso: VoteStep) => {
-      if (paso === "sending") saveProgress(window.localStorage, ballotId, passId, { sent: true });
+      if (paso === "sending") saveProgress(window.localStorage, ballotId, passId, { sent: true, ...(intentoAnterior.current && { twice: true }) });
       setAvance(paso);
     };
-    const result = await castVote({ ballotId, secrets: { nullifier: local.nullifier, trapdoor: local.trapdoor }, choice: opcion, onStep: alAvanzar, prove: proveInWorker });
+    const contractId = pinContract(window.localStorage, ballotId, passId, ballot.contractId);
+    const result = await castVote({ contractId, secrets: local, choice: opcion, options: ballot.options.map((o) => o.label), onStep: alAvanzar, prove: proveInWorker });
     setAvance(null);
     if (result === "ok" || result === "already") {
-      // Solo este navegador puede armar este voto. Si ya estaba y no hubo otro intento antes, es este mismo.
-      setYaHabia(result === "already" && intentoAnterior.current);
+      // Solo este navegador puede armar este voto. Si no hubo otro intento antes, es este mismo. Si lo hubo, el servidor
+      // tuvo los dos y pudo mandar cualquiera, aunque conteste que mandó este.
+      setYaHabia(intentoAnterior.current);
       forgetSecrets(window.localStorage, ballotId, passId);
       setOpcion(null);
       onResuelta();
       return pasarA("listo");
     }
-    if (result === "closed") return pasarA("cerrada");
+    if (result === "closed") return void cerrar(contractId, true);
     if (isUncertain(result)) setFija(true);
     // Seguro que no entró, y no había otro: el próximo intento empieza de cero, con la opción que quiera.
     else if (!fija && !intentoAnterior.current) saveProgress(window.localStorage, ballotId, passId, { sent: false });
@@ -195,13 +249,13 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
   if (fase === "nada") return null;
   const paso = fase === "votar" ? 2 : fase === "anotarse" || fase === "cuenta" ? 1 : null;
   const cerrada = status === "closed" || ballot?.status === "closed";
-  const resultado = `/votacion/${encodeURIComponent(ballotId)}`;
+  const resultado = `/votacion/${encodeURIComponent(contrato ?? ballotId)}`;
 
   return (
     <section id={`voto-${ballotId}`} className="tarjeta voto-tarjeta" aria-labelledby={`${id}-titulo`} aria-busy={anotando || avance !== null}>
       <p className="voto-ante">{t("voto.tarjeta.titulo")}</p>
       <h2 id={`${id}-titulo`} ref={titulo} tabIndex={-1} className="voto-pregunta a-la-vista">
-        {question}
+        {ballot?.question ?? question}
       </h2>
 
       {paso !== null && (
@@ -220,8 +274,8 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
 
       {fase === "sinConexion" && (
         <>
-          <p role="status">{t("voto.tarjeta.sinConexion")}</p>
-          <Boton variante="secundario" onClick={() => (setFase("cargando"), void ubicar())}>
+          {!error && <p role="status">{t("voto.tarjeta.sinConexion")}</p>}
+          <Boton variante="secundario" onClick={() => (setError(null), setFase("cargando"), void ubicar())}>
             {t("voto.tarjeta.reintentar")}
           </Boton>
         </>
@@ -310,6 +364,14 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
       )}
 
       {error && <Aviso tono="alerta">{error}</Aviso>}
+
+      {contrato && (paso !== null || fase === "listo") && (
+        <details className="voto-misma">
+          <summary>{t("voto.tarjeta.misma")}</summary>
+          <p>{t("voto.tarjeta.mismaTexto")}</p>
+          <code>{contrato}</code>
+        </details>
+      )}
     </section>
   );
 }
@@ -321,6 +383,19 @@ function leer(ballotId: string, passId: string) {
   } catch {
     return null;
   }
+}
+
+/**
+ * Le pregunta a la red qué pasó con el voto de esta persona y borra los secretos si ya no sirven: porque el voto está
+ * contado, o porque la votación cerró sin él. Si la red no contesta (null) quedan, y se vuelve a mirar al abrir la
+ * credencial. `insistir`: el servidor dice que cerró, y el nodo podría ir unos segundos atrás.
+ */
+async function enLaRed(ballotId: string, passId: string, contractId: string, secrets: VoterSecrets, insistir: boolean): Promise<"counted" | "closed" | "open" | null> {
+  const mirar = insistir ? confirmVote(contractId, secrets) : voteOnChain(contractId, secrets).then((r) => r.state);
+  const estado = await mirar.catch(() => null);
+  if (estado === "counted") forgetSecrets(window.localStorage, ballotId, passId);
+  if (estado === "closed") dropSecrets(window.localStorage, ballotId, passId);
+  return estado;
 }
 
 /** Si la puerta ya la dejó entrar. Es el mismo pedido con el que la credencial se pone al día. */

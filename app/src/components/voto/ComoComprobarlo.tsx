@@ -3,8 +3,7 @@ import type { T } from "@/i18n/index.ts";
 import type { BallotView } from "@/lib/voto/tipos.ts";
 
 const PARTES = ["quien", "seVe", "noSeVe"];
-const LIMITES = ["gente", "puerta", "enlace", "llave", "internet"];
-const CEREMONIA = "https://github.com/nema1502/rumbo/blob/main/circuits/vote/CEREMONIA.md";
+const LIMITES = ["gente", "puerta", "enlace", "misma", "llave", "internet"];
 
 export function ComoComprobarlo({ ballot, t }: { ballot: BallotView; t: T }) {
   return (
@@ -26,7 +25,7 @@ export function ComoComprobarlo({ ballot, t }: { ballot: BallotView; t: T }) {
                 {limite === "llave" && (
                   <>
                     {" "}
-                    <a className="enlace" href={CEREMONIA} target="_blank" rel="noopener noreferrer">
+                    <a className="enlace" href={t("voto.publica.limites.llaveUrl")} target="_blank" rel="noopener noreferrer">
                       {t("voto.publica.limites.llaveEnlace")}
                     </a>
                   </>

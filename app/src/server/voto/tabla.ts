@@ -50,9 +50,10 @@ export async function listBallots(eventId: string): Promise<Ballot[]> {
   return (await getDb().all("SELECT * FROM ballots WHERE event_id = ? ORDER BY created_at DESC, id", [eventId])).map(rowToBallot);
 }
 
+/** Por su id o por la dirección de su contrato, que es como la pide el celular de quien vota (src/lib/voto/pedidos.ts). */
 export async function getBallot(id: string): Promise<Ballot | null> {
   if (!(await ballotsReady())) return null;
-  const row = await getDb().one("SELECT * FROM ballots WHERE id = ?", [id]);
+  const row = await getDb().one("SELECT * FROM ballots WHERE id = ? OR contract_id = ?", [id, id]);
   return row ? rowToBallot(row) : null;
 }
 

@@ -5,7 +5,11 @@
 | [README](../README.md), [en castellano](../README.es.md) | What Rumbo is and how to try it / Qué es Rumbo y cómo probarlo | en, es |
 | [Guide for organizers](guia/organize.md), [guía para quien organiza](guia/organizar.md) | How to run your event, step by step / Cómo llevar tu evento, paso a paso | en, es |
 | [The app](../app/README.md) | Setup, variables, tests, production and the MCP server / Arranque, variables, pruebas, producción y el servidor MCP | es |
-| [The contract](../contracts/rumbo-pass/README.md) | Functions, errors, what the network enforces and the testnet deployment / Funciones, errores, qué garantiza la red y el despliegue de prueba | es |
+| [The contract](../contracts/rumbo-pass/README.md), [el contrato](../contracts/rumbo-pass/README.es.md) | Functions, errors, what the network enforces and the testnet deployment / Funciones, errores, qué garantiza la red y el despliegue de prueba | en, es |
+| [The secret vote](../contracts/rumbo-vote/README.md), [la votación secreta](../contracts/rumbo-vote/README.es.md) | How to run it, what it guarantees and what it does not / Cómo correrla, qué garantiza y qué no | en, es |
+| [The voting circuit](../circuits/vote/README.md), [el circuito del voto](../circuits/vote/README.es.md) | What the phone proves / Qué prueba el teléfono | en, es |
+| [The key ceremony](../circuits/vote/CEREMONY.md), [la ceremonia de la llave](../circuits/vote/CEREMONIA.md) | How the voting key was made, how to check it and how to contribute / Cómo se hizo la llave del voto, cómo comprobarla y cómo aportar | en, es |
+| [Architecture](architecture.md), [threat model](threat-model.md) | How it runs on Stellar, what the network enforces, and what can go wrong / Cómo anda sobre Stellar, qué garantiza la red y qué puede salir mal | en |
 | [Stack](stack.md) | The pieces and why each one, on Stellar / Las piezas y por qué cada una, sobre Stellar | es |
 | [Rumbo on Solana](solana.md) | How the Solana edition works, and its limits / Cómo anda la edición de Solana y sus límites | es |
 | [Brand](marca.md) | Colors, measured contrast, type and tone / Colores, contrastes medidos, tipografía y tono | es |

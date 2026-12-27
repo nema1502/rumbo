@@ -1,4 +1,5 @@
 // POST /api/votacion/<id>/votar con { root, nullifierHash, choice, proof: { a, b, c } } y nada más: un voto.
+// <id> es la dirección del contrato: un id de la votación podría ser distinto para cada persona, y decir quién vota.
 // No pide credencial ni sesión, y esta ruta no lee ninguna cabecera, ni las cookies ni la IP: no hay con qué saber
 // quién vota. El navegador lo manda sin cookies (credentials: "omit") y sin decir de qué página sale.
 // Contesta { txHash, explorerUrl } o { error }: 400 invalid; 409 already_voted, closed, too_few, stale_root (la lista

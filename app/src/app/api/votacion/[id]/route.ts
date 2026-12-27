@@ -1,4 +1,5 @@
 // GET /api/votacion/<id>: lo público de una votación, para la tarjeta de la credencial, el panel y la página pública.
+// <id> es el de la votación o la dirección de su contrato, que es lo que manda el celular de quien ya se anotó.
 // Contesta { id, event: { slug, name }, question, options: [{ label, votes }], checkedIn, enrolled, voted, minEnrolled,
 // status, contractId, explorerUrl, pollId, root }, leído del contrato con hasta tres segundos de demora. 404 si no
 // existe, 502 si la red no contesta y no hay nada leído antes.

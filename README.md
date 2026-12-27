@@ -44,7 +44,7 @@ Rumbo is for **the people who run free community events of about 50 to 500 peopl
 **Why Stellar, and not only a database.** A database can refuse a second lunch too. What it cannot do is let the sponsor who paid for the lunches count them without trusting the organizer's server.
 
 - The contract refuses the second pass, the second check-in and the second redemption, whoever sends them.
-- It lets a room vote without trusting whoever counts. [Our own contract](contracts/rumbo-vote/README.md) reads who checked in, verifies a zero-knowledge proof (Groth16 over BLS12-381) and adds the vote. Nothing on the chain says who chose what, and anyone can recount.
+- It lets a room vote, and lets anyone recount without asking us. [Our own contract](contracts/rumbo-vote/README.md) reads who checked in, verifies a zero-knowledge proof (Groth16 over BLS12-381) and adds the vote. The vote on the chain does not say whose it is.
 - A ticket is paid and split in one operation that either happens whole or not at all. Rumbo never holds the money.
 - Attendees never need XLM: the server pays every network fee.
 
@@ -94,6 +94,7 @@ From that run, just after midnight on 27 December 2026 in Bolivia (04:06 UTC):
 | Paid ticket: 9.75 USDC to the organizer and 0.25 to Rumbo, at once | `buy` | [`7253a394…`](https://stellar.expert/explorer/testnet/tx/7253a3941d905d29978906bc2ad9e0f22208ebdc1165726aa99655dd50036cff) |
 | Check-in, signed by the door | `check_in` | [`c513b148…`](https://stellar.expert/explorer/testnet/tx/c513b148417c1174e334aa4aa22dd1aca71e435f932d57dd7b42f9b353792184) |
 | Lunch, signed by the door | `redeem` | [`ed69001b…`](https://stellar.expert/explorer/testnet/tx/ed69001be8314d12259120c00eb914b916bba33d70d26021761e22739d42e335) |
+| A secret vote: the transaction does not say who voted | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 
 **And the one that matters: two tables, the same person, the same instant.** We skipped our server's queue and sent two valid transactions at once. The contract accepted one and refused the other, in the same ledger:
 
@@ -108,6 +109,7 @@ From that run, just after midnight on 27 December 2026 in Bolivia (04:06 UTC):
 | `rumbo-pass`, paid ticket of that run | [`CCF5YSTHN27MJZYV7OR5XONRPFQ2FTQSRDJP4475YERQYBQSQKIO73OH`](https://stellar.expert/explorer/testnet/contract/CCF5YSTHN27MJZYV7OR5XONRPFQ2FTQSRDJP4475YERQYBQSQKIO73OH) |
 | `rumbo-pass`, the two tables at once | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
 | `rumbo-pass`, the sample deployment with the Stellar CLI only | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
+| `rumbo-vote`, the sample vote, left open | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
 | USDC, the one Circle issues on testnet | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 **The code on the network is the code in this repository, and you do not have to believe us.** GitHub compiled it from `main`, in [this public run](https://github.com/nema1502/rumbo/actions/runs/52035919111), and signed the result. We deployed those exact bytes. To check it:
@@ -156,7 +158,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | Free sign-up, pass, door, tables, repeats refused by the contract | **Works** | `pnpm verify` checks it |
 | Panel, comparison with the chain, sponsor report, CSV, Luma and Bevy import, booths, teams, raffle list, API, MCP server | **Works** | The raffle list is frozen and hashed, but Rumbo does not draw the winner |
 | Offline scanning, and the pass without signal | **Works, tested in Chromium** | Still to be tried on many real phones, at a real venue |
-| Secret vote for the people who checked in | **Works on testnet** | `pnpm vote` runs it whole. With few voters a vote can be guessed, votes go out one at a time, and whoever runs the door decides who gets in. The [limits](contracts/rumbo-vote/README.md) are written down |
+| Secret vote for the people who checked in | **Works on testnet** | `pnpm vote` runs it whole. With few voters a vote can be guessed. Votes go out one at a time through our server. The phone reads the list from the network, and looks for its vote there before saying it counts, but it has to trust the page we serve. Whoever runs the door decides who gets in. To invent votes, somebody would need the randomness that Rumbo threw away and also that of a GitHub machine. The [limits](contracts/rumbo-vote/README.md#what-it-does-not-guarantee) are written down |
 | Paid ticket, split in one transaction | **Test money only** | It charges in the USDC that Circle issues on testnet. New accounts buy it with their test XLM, so there is no faucet to ask |
 | Accounts for people who bring none | **Test only** | Our server creates them and keeps the key. It is not how mainnet will work ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renewing contract data before it expires | **Test only** | A script, run by hand. Tested against a simulated network |

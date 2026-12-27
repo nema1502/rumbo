@@ -9,15 +9,17 @@
 // en deploy/testnet.json. Los secretos de los votos viven en la memoria de este
 // proceso y nunca se imprimen.
 //
-// Uso, desde la raíz del repositorio:
-//   stellar contract build
+// El código es el que compiló y firmó GitHub en una corrida verde de Contracts sobre main: se baja, se comprueba la
+// firma antes de tocar la red, y deploy/testnet.json dice de qué corrida y de qué commit salió. La salida va en inglés.
+//
+// Uso, desde la raíz del repositorio, con gh autenticado:
 //   (cd circuits/vote && pnpm install)
-//   node contracts/rumbo-vote/scripts/demo-testnet.mjs
-// Si stellar no está en el PATH: STELLAR=/ruta/a/stellar.exe. Si los WASM están en
-// otra carpeta: CARGO_TARGET_DIR.
+//   node contracts/rumbo-vote/scripts/demo-testnet.mjs ID_DE_CORRIDA_DE_CONTRACTS
+// Si stellar no está en el PATH: STELLAR=/ruta/a/stellar.exe.
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { encodeProof } from "../../../circuits/vote/scripts/encoding.mjs";
@@ -25,7 +27,12 @@ import { R, hash2, merklePath } from "../../../circuits/vote/scripts/tree.mjs";
 import { snarkjs } from "../../../circuits/vote/scripts/snarkjs.mjs";
 
 const at = (relative) => fileURLToPath(new URL(relative, import.meta.url));
-const TARGET = join(process.env.CARGO_TARGET_DIR ?? at("../../../target"), "wasm32v1-none/release");
+const REPO = "nema1502/rumbo";
+const RUN = process.argv[2];
+/** Donde quedan los WASM que se bajan de GitHub: una carpeta temporal. */
+const TARGET = mkdtempSync(join(tmpdir(), "rumbo-vote-wasm-"));
+/** Cuánto vive en la red el código de la votación antes de tener que renovarlo: 120 días, a cinco segundos por ledger. */
+const CODE_LEDGERS = 2_073_600;
 const RPC = "https://soroban-testnet.stellar.org";
 const OPTIONS = 3;
 const MIN_ENROLLED = 3;
@@ -47,6 +54,23 @@ function stellar(args, { quiet = false, input } = {}) {
 function must(result) {
   if (!result.ok) throw new Error(`falló:\n${result.output}`);
   return result.value;
+}
+
+function gh(...args) {
+  const run = spawnSync("gh", args, { encoding: "utf8", cwd: TARGET });
+  if (run.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(" ")}: ${run.stderr || run.error}`);
+  return run.stdout.trim();
+}
+/** Baja los dos WASM de esa corrida y exige la firma de GitHub, sobre main y con ese commit. Devuelve el commit. */
+function signedBuild() {
+  if (!/^\d+$/.test(RUN ?? "")) throw new Error("falta el id de la corrida: gh run list -R nema1502/rumbo -w contracts.yml -b main --event push --status success");
+  const { headSha, headBranch, event, conclusion, workflowName } = JSON.parse(gh("run", "view", RUN, "-R", REPO, "--json", "headSha,headBranch,event,conclusion,workflowName"));
+  if (workflowName !== "Contracts" || headBranch !== "main" || event !== "push" || conclusion !== "success") throw new Error("esa corrida no es una de Contracts, en verde y sobre main");
+  gh("run", "download", RUN, "-R", REPO, "-n", "rumbo-pass", "-D", TARGET);
+  for (const file of ["rumbo_pass.wasm", "rumbo_vote.wasm"]) {
+    gh("attestation", "verify", file, "-R", REPO, "--deny-self-hosted-runners", "--signer-workflow", `${REPO}/.github/workflows/contracts.yml`, "--source-ref", "refs/heads/main", "--source-digest", headSha);
+  }
+  return headSha;
 }
 
 function account(name) {
@@ -77,7 +101,7 @@ async function cost(what, result) {
     must(stellar(["xdr", "decode", "--type", type, "--input", "single-base64", "--output", "json"], { quiet: true, input: xdr }));
   const instructions = Number(decode("TransactionEnvelope", tx.envelopeXdr).match(/"instructions":\s*"?(\d+)/)[1]);
   const stroops = Number(decode("TransactionResult", tx.resultXdr).match(/"fee_charged":\s*"?(\d+)/)[1]);
-  say(`# ${what}: ${instructions} instrucciones, ${(stroops / 1e7).toFixed(7)} XLM, transacción ${hash}`);
+  say(`# ${what}: ${instructions} instructions, ${(stroops / 1e7).toFixed(7)} XLM, transaction ${hash}`);
   return { tx: hash, instructions, stroops };
 }
 
@@ -119,12 +143,14 @@ const castArgs = (vote) => [
   "--proof", JSON.stringify(vote.proof),
 ];
 
-say(`# Corrida del ${new Date().toISOString().slice(0, 10)} en la red de prueba de Stellar`);
+const wasmCommit = signedBuild();
+say(`# Run of ${new Date().toISOString().slice(0, 10)} on the Stellar testnet`);
+say(`# The code is the one GitHub built and signed: run ${RUN}, commit ${wasmCommit}`);
 const names = ["ana", "beto", "caro", "dani"];
 const accounts = { admin: account("rv-admin"), gate: account("rv-gate") };
 const people = Object.fromEntries(names.map((name) => [name, account(`rv-${name}`)]));
 
-say("\n# Un evento gratis, con el contrato rumbo-pass");
+say("\n# A free event, with the rumbo-pass contract");
 const passHash = upload("rumbo_pass.wasm");
 const xlm = must(stellar(["contract", "id", "asset", "--asset", "native", "--network", "testnet"], { quiet: true }));
 const pass = deploy(
@@ -133,13 +159,16 @@ const pass = deploy(
   ...["--price", "0", "--fee_bps", "0", "--capacity", "1000", "--benefits", "0"],
 );
 for (const name of names) must(invoke(pass, "register", "--attendee", `rv-${name}`));
-say("\n# Ana, Beto y Caro entran por la puerta. Dani se inscribió pero no vino");
+say("\n# Ana, Beto and Caro walk in. Dani registered but never came");
 for (const name of names.slice(0, 3)) must(invoke(pass, "check_in", "--attendee", `rv-${name}`, "--by", "rv-gate"));
 
-say("\n# La votación: tres opciones, y se vota cuando hay al menos tres personas anotadas");
+say("\n# The vote: three options, and nobody votes until three people are on the list");
 const wasm = readFileSync(join(TARGET, "rumbo_vote.wasm"));
 const voteHash = upload("rumbo_vote.wasm");
 if (voteHash !== createHash("sha256").update(wasm).digest("hex")) throw new Error("la red guardó otro WASM");
+// Cada votación guarda lo suyo 120 días, pero el código que comparten todas lo renueva quien lo sube.
+say("\n# The code all the votes share stays alive for 120 days");
+must(stellar(["contract", "extend", "--wasm-hash", voteHash, "--ledgers-to-extend", String(CODE_LEDGERS), "--durability", "persistent", "--source", "rv-admin", "--network", "testnet"]));
 const poll = deploy(
   voteHash,
   ...["--admin", accounts.admin, "--passes", JSON.stringify([pass])],
@@ -152,44 +181,44 @@ const costs = { enroll: [], vote: [] };
 const enroll = (name) =>
   invoke(poll, "enroll", "--pass", pass, "--attendee", `rv-${name}`, "--commitment", String(voters[name].commitment));
 
-say("\n# Ana y Beto se anotan. Firma cada persona");
+say("\n# Ana and Beto join the list. Each one signs");
 for (const name of ["ana", "beto"]) {
   const result = enroll(name);
   must(result);
-  costs.enroll.push(await cost(`${name} se anota`, result));
+  costs.enroll.push(await cost(`${name} joins the list`, result));
 }
-say("\n# Ana quiere votar con dos personas anotadas: faltan (TooFew, #10)");
+say("\n# Ana tries to vote with two people on the list: too few (TooFew, #10)");
 rejected(invoke(poll, ...castArgs(await prove(voters.ana, read(poll, "leaves", "--from", "0", "--count", "256"), pollId, 1))), 10);
-say("\n# Se anota Caro");
+say("\n# Caro joins the list");
 {
   const result = enroll("caro");
   must(result);
-  costs.enroll.push(await cost("caro se anota", result));
+  costs.enroll.push(await cost("caro joins the list", result));
 }
-say("\n# Dani no entró: no se anota (NotCheckedIn, #1)");
+say("\n# Dani never walked in, so they cannot join (NotCheckedIn, #1)");
 rejected(enroll("dani"), 1);
 
 const leaves = read(poll, "leaves", "--from", "0", "--count", "256");
-say("\n# Ana vota la opción 1. La transacción la manda rv-admin y no dice quién votó");
+say("\n# Ana votes for option 1. rv-admin sends the transaction, and it does not say who voted");
 {
   const result = invoke(poll, ...castArgs(await prove(voters.ana, leaves, pollId, 1)));
   must(result);
-  costs.vote.push(await cost("un voto", result));
+  costs.vote.push(await cost("a vote", result));
 }
-say("\n# Ana quiere votar otra vez, con una prueba nueva y buena (AlreadyVoted, #6)");
+say("\n# Ana tries to vote again, with a new and valid proof (AlreadyVoted, #6)");
 rejected(invoke(poll, ...castArgs(await prove(voters.ana, leaves, pollId, 0))), 6);
-say("\n# El voto de Beto con la opción cambiada en el camino (InvalidProof, #8), y después sin tocar");
+say("\n# Beto's vote with the option changed on the way (InvalidProof, #8), and then untouched");
 const beto = await prove(voters.beto, leaves, pollId, 0);
 rejected(invoke(poll, ...castArgs({ ...beto, choice: 2 })), 8);
 {
   const result = invoke(poll, ...castArgs(beto));
   must(result);
-  costs.vote.push(await cost("un voto", result));
+  costs.vote.push(await cost("a vote", result));
 }
-say("\n# Eva no está anotada: arma su propia lista donde sí está (UnknownRoot, #5)");
+say("\n# Eva is not on the list, and makes one up that includes them (UnknownRoot, #5)");
 rejected(invoke(poll, ...castArgs(await prove(voters.eva, [...leaves, voters.eva.commitment], pollId, 1))), 5);
 
-say("\n# El estado, leído del contrato. La votación queda abierta");
+say("\n# The state, read from the contract. The vote stays open");
 const info = read(poll, "info");
 if (JSON.stringify(info.tally) !== "[1,1,0]") throw new Error(`conteo inesperado: ${info.tally}`);
 
@@ -203,6 +232,8 @@ const deployment = {
   deployedAt: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
   wasmHash: voteHash,
   wasmBytes: wasm.length,
+  wasmRun: Number(RUN),
+  wasmCommit,
   accounts,
   pass: { contract: pass, wasmHash: passHash, explorer: explorer(pass) },
   polls: {

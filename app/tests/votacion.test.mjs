@@ -69,6 +69,8 @@ function revisar(id, voto) {
   if (!c.hojas.some((_, i) => raizDe(c.hojas.slice(0, i + 1)) === voto.root)) throw error(5);
   if (c.usados.has(voto.nullifierHash)) throw error(6);
   if (voto.proof.a.startsWith("ff")) throw new ContractError("El contrato rechazó la operación: HostError: Error(Crypto, InvalidInput)", null);
+  // La segunda coordenada de `a` fuera del campo: se corta la cuenta del contrato, como contesta la red de prueba.
+  if (voto.proof.a.startsWith("1f", 96)) throw new ContractError("El contrato rechazó la operación: HostError: Error(WasmVm, InvalidAction)", null);
   if (voto.proof.a.startsWith("ee")) throw error(8);
 }
 Object.assign(rumboVote, {
@@ -280,6 +282,16 @@ test("la lista sale entera, en orden y con su raíz, aunque la red la dé de a p
   assert.deepEqual((await lista(e.id)).cuerpo, { leaves: ["1", "2", "3", "4"], root: R(4) });
 });
 
+test("la votación, su lista y los votos también se piden por la dirección del contrato, que no depende de quién pregunta", async () => {
+  const e = await conTres();
+  const { contractId } = (await estado(e.id)).cuerpo;
+  assert.deepEqual((await estado(contractId)).cuerpo, (await estado(e.id)).cuerpo);
+  assert.deepEqual((await lista(contractId)).cuerpo, { leaves: ["1", "2", "3"], root: R(3) });
+  assert.equal((await mandar(contractId, voto())).status, 200);
+  assert.equal((await estado(e.id)).cuerpo.voted, 1);
+  assert.equal((await estado(StrKey.encodeContract(randomBytes(32)))).status, 404);
+});
+
 test("un voto cuenta una vez, y cada rechazo dice por qué", async () => {
   const e = await votacionAbierta();
   assert.deepEqual(await mandar(e.id, voto()), { status: 409, cuerpo: { error: "too_few" } });
@@ -296,7 +308,7 @@ test("un voto cuenta una vez, y cada rechazo dice por qué", async () => {
   const { proof } = bueno;
   const invalidos = [
     voto({ choice: 9 }), voto({ choice: -1 }), voto({ choice: "1" }), voto({ nullifierHash: String(FIELD_ORDER + 1n) }),
-    voto({ proof: { ...proof, a: "ff".repeat(96) } }), voto({ proof: { ...proof, a: "ee".repeat(96) } }), voto({ proof: { ...proof, a: "0a" } }), voto({ proof: { ...proof, d: "00" } }), null, "texto", [], {},
+    voto({ proof: { ...proof, a: "ff".repeat(96) } }), voto({ proof: { ...proof, a: "0a".repeat(48) + "1f".repeat(48) } }), voto({ proof: { ...proof, a: "ee".repeat(96) } }), voto({ proof: { ...proof, a: "0a" } }), voto({ proof: { ...proof, d: "00" } }), null, "texto", [], {},
   ];
   for (const malo of invalidos) assert.deepEqual(await mandar(e.id, malo), { status: 400, cuerpo: { error: "invalid" } }, JSON.stringify(malo));
   assert.equal(red.votos.length, 1, "a la red fue uno solo");
@@ -356,8 +368,10 @@ test("el freno de las pruebas falsas es de la votación, no de quien las manda, 
   const e = await conTres();
   const otra = await conTres();
   const falsa = voto({ proof: { ...voto().proof, a: "ee".repeat(96) } });
-  for (let i = 0; i < 599; i++) await ballotJunkVotes().note(e.id);
+  const fueraDelCampo = voto({ proof: { ...voto().proof, a: "0a".repeat(48) + "1f".repeat(48) } });
+  for (let i = 0; i < 598; i++) await ballotJunkVotes().note(e.id);
   assert.equal((await mandar(e.id, falsa)).status, 400);
+  assert.equal((await mandar(e.id, fueraDelCampo)).status, 400, "un punto fuera del campo también cuenta");
   assert.deepEqual(await mandar(e.id, voto(), { ip: "190.0.0.1" }), { status: 503, cuerpo: { error: "busy" } });
   assert.deepEqual(await mandar(e.id, voto(), { ip: "190.0.0.2" }), { status: 503, cuerpo: { error: "busy" } });
   assert.equal((await mandar(otra.id, voto())).status, 200);
