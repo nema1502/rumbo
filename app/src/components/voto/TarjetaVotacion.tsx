@@ -99,9 +99,16 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
   }
 
   const notice = view === "notice" ? NOTICES[fase] : undefined;
-  const reasons = [...(error ? [`voto.error.${error}`] : []), ...(vote.hadAnother ? ["voto.tarjeta.yaHabia"] : []), ...(REASONS[view === "notice" ? fase : view] ?? [])];
+  const reasons = [
+    ...(error ? [`voto.error.${error}`] : []),
+    ...(vote.hadAnother ? ["voto.tarjeta.yaHabia"] : []),
+    ...(REASONS[view === "notice" ? fase : view] ?? []),
+    // Acá no hay espera, y se dice lo que eso cuesta.
+    ...(isSample ? ["voto.tarjeta.deMuestra"] : []),
+  ];
   const missing = ballot ? ballot.minEnrolled - ballot.enrolled : 0;
-  const hasSky = view === "lantern" || view === "retry" || view === "up";
+  // Los faroles de los demás están desde que se elige, sin verse: así tocar Votar no espera a que se armen.
+  const hasSky = view === "choose" || view === "lantern" || view === "retry" || view === "up";
   const isle = <FlatMap look={island.look} places={island.places} inside={island.entered} waiting={waitingOf(island)} open />;
   const action = <VoteAction view={view} vote={vote} isSample={isSample} hasChoice={option !== null} result={result} onCast={() => void cast()} />;
   if (view === "won" && ballot) {
@@ -122,7 +129,7 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
         />
         {/* El atardecer va encima del cielo de noche: cuando el voto sube, se va y quedan las estrellas. */}
         <i className="vote-dusk" />
-        {hasSky && <VoteSky votes={ballot?.voted ?? 0} ballot={paper} lit={view === "up" ? 4 : lightOf(busy)} isUp={view === "up"} />}
+        {hasSky && <VoteSky votes={ballot?.voted ?? 0} ballot={view === "choose" ? null : paper} lit={view === "up" ? 4 : lightOf(busy)} isUp={view === "up"} />}
 
         <h2 id={`${id}-titulo`} ref={title} tabIndex={-1} className="vote-title a-la-vista" style={{ fontSize: `${nameSize(asked, QUESTION_ROOM)}px` }}>
           {asked}

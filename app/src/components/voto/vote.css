@@ -36,8 +36,11 @@
 .vote-flag:has(:checked) .vote-cloth { transform: scale(1.1); }
 .vote-flags[data-chosen] .vote-flag:not(:has(:checked)) .vote-cloth { transform: scale(0.86); opacity: 0.6; }
 .vote-flag:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 5px; border-radius: 4px; }
+/* Con treinta equipos las banderas siguen al deslizar, y el botón queda a mano */
+.vote .scene-action { position: sticky; bottom: env(safe-area-inset-bottom); }
 /* Sin elegir, el botón está y se ve que falta algo */
 .vote .vote-not-yet { background: color-mix(in srgb, var(--papel) 72%, transparent); color: var(--tinta); }
+.vote:has([data-many]) .vote-not-yet { background: var(--papel); }
 
 /* ---------- La lista, la espera y las frases ---------- */
 
@@ -59,7 +62,8 @@
 .vote-sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 /* --sky: cuánto cielo tienen, para que ninguno quede atrás de las palabras */
 .vote { --sky: 0.86; }
-.vote-far { position: absolute; left: calc(var(--from, 0%) + var(--x) * var(--across, 1%)); top: calc(var(--y) * var(--sky) * 1dvh); width: calc(46px * var(--far)); translate: -50% -50%; opacity: 0.75; }
+.vote-far { position: absolute; left: calc(var(--from, 0%) + var(--x) * var(--across, 1%)); top: calc(var(--y) * var(--sky) * 1dvh); width: calc(46px * var(--far)); translate: -50% -50%; opacity: 0; }
+.vote:is([data-view="lantern"], [data-view="retry"]) .vote-far { opacity: 0.75; }
 .vote[data-view="up"] .vote-far { opacity: 1; }
 .lantern, .vote-far svg { overflow: visible; }
 .lantern-halo { fill: #ffd874; opacity: 0.16; }
@@ -118,7 +122,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .vote-dusk { transition: opacity 2600ms ease-in-out; }
-  .vote-far { transition: opacity 1200ms linear calc(900ms + var(--turn) * 70ms); }
+  .vote-far { transition: opacity 900ms linear calc(var(--turn) * 40ms); }
   .vote-cloth { transition: transform var(--t-llega) var(--c-aguja), opacity 200ms linear; animation: vote-unfurl 620ms var(--c-asiento) calc(var(--turn) * 90ms) backwards; }
   .vote-cloth[data-nudge] { animation: vote-wave 620ms var(--c-asiento) calc(var(--turn) * 70ms); }
 
