@@ -1,0 +1,63 @@
+/* La página pública de una votación: abierta, tres números bajo los faroles; cerrada, quién ganó bajo la luz del faro. Comparte con
+   la credencial el atardecer y los faroles (vote.css). */
+
+.result-search { --dial: min(74vw, 340px); margin-top: 24px; }
+
+/* ---------- Abierta ---------- */
+
+.result .scene-stage { padding-top: 64px; }
+/* Los faroles tienen la mitad de arriba; las palabras y los números, lo que sigue */
+.result { --sky: 0.68; }
+/* Acá las palabras van en tinta, sobre la parte clara del cielo: el sol está más alto que en la credencial. */
+.result .vote-dusk { background: radial-gradient(circle at 50% 78%, #ffd79a 0 36vmin, #ffb871 36.2vmin 58vmin, #f68f62 58.2vmin 88vmin, #cf5d6b 88.2vmin 116vmin, #80407c 116.2vmin 146vmin, #43306e 146.2vmin 180vmin, #231f4c 180.2vmin); }
+.result-open { display: grid; gap: 24px; margin-top: auto; padding: 0 0 228px; color: #0f1c2e; }
+.result-open h1 { font-size: var(--title); line-height: 0.96; letter-spacing: -0.04em; text-wrap: balance; }
+.result-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* Los tres del mismo tamaño: el que deja entrar al más largo */
+.result-numbers .big { --big: min(4.9rem, calc((100vw - 60px) / (1.7 * var(--digits)))); display: grid; }
+.result-numbers .big-line { display: grid; gap: 10px; }
+.result-numbers .big-label { padding: 0; font: 700 1.05rem/1.1 var(--texto); letter-spacing: 0; }
+/* Un voto nuevo sube desde la isla */
+.vote[data-view="open"] .vote-far { opacity: 1; }
+
+/* ---------- Cerrada ---------- */
+
+/* La luz del faro, que cae sobre el nombre */
+.result-beam { position: absolute; inset: 0; z-index: -2; background: var(--puerta-lente); opacity: 0.75; clip-path: polygon(29% 80%, 116% 2%, 116% 58%, 31% 82%); transform-origin: 30% 81%; }
+.result-won { display: flex; flex-direction: column; flex: 1; padding: 18px 0 200px; }
+.result-question { max-width: 22em; color: var(--tinta-2); font: 600 1.1rem/1.25 var(--texto); text-wrap: balance; }
+.result-won h1 { display: grid; gap: 14px; margin-top: 30px; color: var(--puerta-repetido); }
+.result-won h1 strong { display: block; line-height: 0.84; }
+.result-won .result-none { color: var(--tinta); font-size: min(5rem, 19vw); line-height: 0.88; }
+.result-votes { display: flex; align-items: baseline; gap: 10px; margin-top: 22px; font: 700 1.5rem/1 var(--texto); }
+.result-votes b { font: 800 3.4rem/0.8 var(--display); letter-spacing: -0.05em; }
+.result-rest { margin: 30px 0 0; padding: 0; list-style: none; }
+.result-rest li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--linea); font: 600 1.2rem/1.2 var(--texto); color: var(--tinta-2); overflow-wrap: anywhere; }
+.result-rest b { font: 800 1.6rem/1 var(--display); color: var(--tinta); font-variant-numeric: tabular-nums; }
+.result-people { margin-top: auto; padding-top: 18px; color: var(--apagado); font-weight: 600; text-wrap: balance; }
+
+/* En una pantalla ancha, o proyectada, todo eso va a la izquierda y la isla queda libre */
+@media (min-width: 900px) {
+  .result .scene-stage { width: min(100% - 80px, 1200px); padding-inline: 0; }
+  /* Los faroles, a la derecha */
+  .result { --sky: 0.95; --from: 50%; --across: 0.48%; }
+  .result-open { padding-bottom: 300px; }
+  .result-open h1 { max-width: 14em; font-size: 4rem; }
+  .result-numbers { width: min(100%, 900px); }
+  .result-numbers .big { --big: min(8.4rem, calc(860px / (1.7 * var(--digits)))); }
+  .result-numbers .big-label { font-size: 1.4rem; }
+  .result-won { padding: 34px 0 230px; }
+  .result-question { font-size: 1.5rem; }
+  .result-won h1 strong { font-size: min(9.5rem, 12vw) !important; }
+  .result-rest { width: min(100%, 560px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .result .vote-far { animation: result-rise 2600ms cubic-bezier(0.3, 0, 0.2, 1) backwards; transition: left 1600ms var(--c-viaja), top 1600ms var(--c-viaja); }
+  .result-beam { animation: result-beam 1400ms var(--c-asiento) backwards; }
+  .result-won h1 strong { animation: result-name 760ms var(--c-aguja) 420ms backwards; }
+  .result-votes { animation: llega var(--t-llega) var(--c-asiento) 700ms backwards; }
+}
+@keyframes result-rise { from { opacity: 0; transform: translateY(44dvh) scale(0.4); } }
+@keyframes result-beam { from { opacity: 0; transform: rotate(46deg); } }
+@keyframes result-name { from { opacity: 0; transform: translateY(34px) scale(0.86); } }
