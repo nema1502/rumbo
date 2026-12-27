@@ -63,7 +63,7 @@ Hay dos equipos: quienes organizan con vos y quienes atienden la puerta y las me
 
 En el panel, **Tu equipo** suma a quienes organizan con vos. Entran con su propia cuenta y pueden todo lo del panel y el borrador, salvo sumar o sacar a otras personas. Esta parte la ve quien creó el evento con su cuenta.
 
-- **Invitar con un enlace.** Tocá **Crear un enlace de invitación**, copialo y mandalo por correo, por WhatsApp o como quieras. El enlace se ve una sola vez, sirve una vez y vence a los siete días. Quien lo abre entra con su cuenta y toca **Sumarme al equipo de este evento**.
+- **Invitar con un enlace.** Tocá **Crear un enlace de invitación**, copialo y mandalo por correo, por WhatsApp o como quieras. El enlace se ve una sola vez, sirve una vez y vence a los siete días. Quien lo abre entra con su cuenta y toca **Sumarme**.
 - **Autorizar una cuenta.** Pedile a esa persona que toque **Copiar tu cuenta**, al pie de sus eventos, y te la mande. Pegala en **Autorizar una cuenta** y tocá **Autorizar**: cuando entre con esa cuenta, va a ver tu evento entre los suyos.
 
 Desde ahí mismo podés **Sacar** a alguien del equipo o **Anular** una invitación que todavía no se usó.

@@ -63,7 +63,7 @@ There are two teams: the people who organize with you, and the people who run th
 
 In the panel, **Your team** adds the people who organize with you. They sign in with their own account and can do everything in the panel and the draft, except adding or removing other people. Whoever created the event with their account sees this part.
 
-- **Invite with a link.** Tap **Create an invitation link**, copy it and send it by email, WhatsApp or however you like. The link is shown only once, works once and expires after seven days. Whoever opens it signs in with their account and taps **Join this event's team**.
+- **Invite with a link.** Tap **Create an invitation link**, copy it and send it by email, WhatsApp or however you like. The link is shown only once, works once and expires after seven days. Whoever opens it signs in with their account and taps **Join**.
 - **Authorize an account.** Ask that person to tap **Copy your account**, at the bottom of their events, and send it to you. Paste it in **Authorize an account** and tap **Authorize**: when they sign in with that account, they'll see your event among theirs.
 
 From there you can also **Remove** someone from the team or **Revoke** an invitation nobody used yet.
