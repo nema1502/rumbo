@@ -148,8 +148,7 @@ export const evento = {
     "evento.existente.texto": "Con ese correo ya hay una inscripción a este evento. Abrí el enlace que guardaste al inscribirte. Si no lo tenés, en la puerta te buscan por tu nombre y te marcan la entrada igual.",
 
     // La confirmación
-    "evento.listo.texto": "Guardá este enlace personal a tu credencial. No lo compartas.",
-    "evento.listo.textoCuenta": "Tu credencial está en Mi cuenta. Este enlace es personal, no lo compartas.",
+    "evento.listo.texto": "Es personal: quien tiene este enlace abre tu credencial",
     "evento.listo.copiar": "Copiar el enlace",
     "evento.listo.copiado": "Enlace copiado",
 
@@ -351,8 +350,7 @@ export const evento = {
     "evento.existente.titulo": "You already have your pass",
     "evento.existente.texto": "That email is already registered for this event. Open the link you kept when you signed up. If you do not have it, at the door they can look you up by name and check you in anyway.",
 
-    "evento.listo.texto": "Save this personal link to your pass. Don’t share it.",
-    "evento.listo.textoCuenta": "Your pass is in My account. This link is personal. Don’t share it.",
+    "evento.listo.texto": "It is personal: whoever has this link can open your pass",
     "evento.listo.copiar": "Copy the link",
     "evento.listo.copiado": "Link copied",
 

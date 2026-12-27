@@ -31,7 +31,6 @@ import { passTeamState, type PassTeamState } from "@/server/evento/equipo.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import { eventPlace } from "@/server/evento/lugar.tsx";
 import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
-import { organizerFromCookies } from "@/server/organizador.ts";
 import { sampleGuide } from "@/server/presencia/muestra.ts";
 import { getRepo } from "@/server/repo.ts";
 import { getPassRoute } from "@/server/stands.ts";
@@ -60,7 +59,6 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const lang = await getLang();
   const t = await getT();
   const { event, live, pass, person, ticketType } = view;
-  const enMiCuenta = pass.account !== null && (await organizerFromCookies())?.publicKey === pass.account;
   const when = formatEventWhen(lang, event);
   const where = formatEventWhere(event);
   const detalle = `${when.date}, ${when.time}. ${where}.`;
@@ -111,10 +109,13 @@ export default async function PassPage({ params, searchParams }: { params: Param
             <ToolFace icon={<Icon name="paper" />}>{t("pase.hoja.imprimir")}</ToolFace>
           </a>
           <CopyCode />
-        </div>
-        <div>
-          <p>{t(enMiCuenta ? "evento.listo.textoCuenta" : "evento.listo.texto")}</p>
-          <BotonCopiarEnlace href={credentialHref(pass.id, key)} etiqueta={t("evento.listo.copiar")} listo={t("evento.listo.copiado")} />
+          <BotonCopiarEnlace
+            className="tool"
+            href={credentialHref(pass.id, key)}
+            etiqueta={<ToolFace icon={<Icon name="link" />}>{t("evento.listo.copiar")}</ToolFace>}
+            listo={<ToolFace icon={<Icon name="check" />}>{t("evento.listo.copiado")}</ToolFace>}
+            title={t("evento.listo.texto")}
+          />
         </div>
         {pass.txHash && (
           <Fold icon="check" title={t("pase.hoja.comprobar")} titleId="comprobar">

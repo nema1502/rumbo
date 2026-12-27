@@ -21,19 +21,18 @@ function pagina(ruta) {
 const listo = pagina("e/[slug]/listo");
 const pase = pagina("p/[passId]");
 
-function pantalla(lang, account = null, revoked = false) {
+function pantalla(lang, revoked = false) {
   const event = { slug: "feria", name: "Feria" };
   return {
     "next/navigation": { notFound: () => { throw new Error("404"); }, redirect: href => { throw new Error(`redirect:${href}`); } },
     "@/server/cuenta.ts": { credentialHref },
-    "@/server/organizador.ts": { organizerFromCookies: () => ({ publicKey: "cuenta" }) },
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "@/i18n/server.ts": { getLang: () => lang, getT: () => makeT(lang) },
     "@/server/evento/credencial.ts": {
       loadCredential: (id, key) => {
         if (id !== "ABC" || key !== "clave") return null;
         if (revoked) return { revoked: true, slug: event.slug };
-        return { event, pass: { id, account }, ticketType: {}, person: { email: "ana@example.org" }, live: {}, number: null };
+        return { event, pass: { id }, ticketType: {}, person: { email: "ana@example.org" }, live: {}, number: null };
       },
       shownPass: () => ({}),
     },
@@ -53,7 +52,7 @@ const params = { passId: "ABC" };
 const search = { pase: "ABC", k: "clave" };
 for (const revoked of [false, true]) {
   test(`listo comprueba el evento y la clave antes de redirigir (baja: ${revoked})`, async () => {
-    const piezas = pantalla("es", null, revoked);
+    const piezas = pantalla("es", revoked);
     await assert.rejects(listo(piezas, { slug: "feria" }, search), { message: "redirect:/p/ABC?k=clave" });
     await assert.rejects(listo(piezas, { slug: "otro" }, search), /404/);
     for (const k of [undefined, "otra", ["clave"]]) {
@@ -65,27 +64,21 @@ for (const revoked of [false, true]) {
 
 for (const lang of ["es", "en"]) {
   test(`la credencial muestra solo la baja, sin el enlace personal (${lang})`, async () => {
-    const vista = await pase(pantalla(lang, null, true), params, search);
+    const vista = await pase(pantalla(lang, true), params, search);
     const baja = await vista.type(vista.props);
     assert.equal(baja.type, "AlreadyIn");
     assert.deepEqual(baja.props, { event: "Feria", name: "", pass: { revoked: true }, hasAccounts: false, back: "/e/feria" });
   });
 
-  for (const account of [null, "cuenta", "otra"]) {
-    test(`la hoja permite copiar sin prometer correo con Resend (${lang}, cuenta: ${account})`, async () => {
-      const vista = await pase(pantalla(lang, account), params, { k: "clave" });
-      const hoja = nodes(vista).find(n => n.type === "PassSheet");
-      const copiar = nodes(hoja).filter(n => n.type === "BotonCopiarEnlace");
-      assert.equal(copiar.length, 1);
-      assert.deepEqual(copiar[0].props, {
-        href: "/p/ABC?k=clave",
-        etiqueta: lang === "es" ? "Copiar el enlace" : "Copy the link",
-        listo: lang === "es" ? "Enlace copiado" : "Link copied",
-      });
-      const texto = JSON.stringify(vista);
-      assert.ok(texto.includes(makeT(lang)(account === "cuenta" ? "evento.listo.textoCuenta" : "evento.listo.texto")));
-      if (account !== "cuenta") assert.doesNotMatch(texto, /Mi cuenta|My account/i);
-      assert.doesNotMatch(texto, /ana@example.org|te mandamos|we sent|correo|email/i);
-    });
-  }
+  test(`la hoja permite copiar el enlace sin prometer correo con Resend (${lang})`, async () => {
+    const vista = await pase(pantalla(lang), params, { k: "clave" });
+    const hoja = nodes(vista).find(n => n.type === "PassSheet");
+    const copiar = nodes(hoja).filter(n => n.type === "BotonCopiarEnlace");
+    assert.equal(copiar.length, 1);
+    const { href, etiqueta, listo, title } = copiar[0].props;
+    assert.equal(href, "/p/ABC?k=clave");
+    assert.deepEqual([etiqueta, listo].map(cara => cara.props.children), lang === "es" ? ["Copiar el enlace", "Enlace copiado"] : ["Copy the link", "Link copied"]);
+    assert.match(title, /personal/, "se dice que es de esa persona");
+    assert.doesNotMatch(JSON.stringify(vista), /ana@example.org|te mandamos|we sent|correo|email/i);
+  });
 }
