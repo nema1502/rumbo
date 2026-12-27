@@ -19,6 +19,10 @@
 .pool-sums dd { margin: 0; font: 800 clamp(2.4rem, 6.4svh, 3.4rem)/0.95 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .pool-sums [data-part="back"] { margin-left: auto; text-align: right; }
 
+/* Con mucha gente: cada figura vale por varias */
+.pool-each { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-weight: 800; color: var(--tinta); white-space: nowrap; }
+.pool-each svg { width: auto; height: 1.7em; margin-block: -0.6em; }
+
 /* Los avisos van en amarillo y con el porqué adentro: son lo primero que alguien tiene que saber. */
 .pool-warning { margin-top: 10px; border-radius: 18px; background: var(--amarillo); color: var(--sobre-color); font-size: 0.98rem; }
 .pool-warning summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 16px; font-weight: 700; cursor: pointer; list-style: none; }

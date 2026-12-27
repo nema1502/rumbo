@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { MOST_DRAWN, TALL, figuresFor, rowSizes, seatPeople } = await import("../src/components/sponsor/crowd-seats.ts");
+const { MOST_DRAWN, TALL, figuresFor, placesInSight, rowSizes, seatPeople } = await import("../src/components/sponsor/crowd-seats.ts");
 const { coinState, drawnCrowd, isMadeUp, poolState, poolWarnings, whoCounted } = await import("../src/components/sponsor/pool-view.ts");
 
 const LUGAR = { width: 350, height: 296, most: 78 };
@@ -110,14 +110,27 @@ test("la moneda de quien vino se queda, la que se está pagando late, y las que 
   assert.deepEqual(monedas({ isClosed: true, wasClosed: true }).slice(3), ["back", "back"]);
 });
 
-test("una figura por persona mientras la gente entre en la foto; con más, cada una vale por varias y no miente en las puntas", () => {
-  assert.deepEqual(drawnCrowd(pozo()), { places: 10, people: 3, paying: 0, each: 1 });
-  assert.deepEqual(drawnCrowd(pozo({ pending: 10 })), { places: 10, people: 3, paying: 2, each: 1 });
-  assert.deepEqual(drawnCrowd(pozo({ people: 0, pending: 0 })), { places: 10, people: 0, paying: 0, each: 1 });
-  assert.deepEqual(drawnCrowd(pozo({ people: MOST_DRAWN, maxPeople: MOST_DRAWN })).places, MOST_DRAWN);
+test("una figura por persona, también con un tope enorme; con más de las que entran, cada una vale por varias y no miente en las puntas", () => {
+  const toda = { paying: 0, each: 1, goesOn: false };
+  assert.deepEqual(drawnCrowd(pozo()), { ...toda, places: 10, people: 3 });
+  assert.deepEqual(drawnCrowd(pozo({ pending: 10 })), { ...toda, places: 10, people: 3, paying: 2 });
+  assert.deepEqual(drawnCrowd(pozo({ people: 0, pending: 0 })), { ...toda, places: 10, people: 0 });
+  assert.deepEqual(drawnCrowd(pozo({ people: MOST_DRAWN, maxPeople: MOST_DRAWN })), { ...toda, places: MOST_DRAWN, people: MOST_DRAWN });
   const muchos = (people) => drawnCrowd(pozo({ people, maxPeople: 1000, perPerson: 0.1 }));
-  assert.deepEqual([muchos(0), muchos(1), muchos(999), muchos(1000)].map((c) => [c.people, c.places, c.each]), [[0, 100, 1], [1, 100, 1], [199, 200, 5], [200, 200, 5]]);
-  // La plata alcanza para mil y vinieron pocas: se ve a cada una, y la foto crece de a saltos.
-  assert.deepEqual([13, 80, 81, 120, 121, 160, 161].map((n) => [muchos(n).people, muchos(n).places, muchos(n).each]), [[13, 100, 1], [80, 100, 1], [81, 150, 1], [120, 150, 1], [121, 200, 1], [160, 200, 1], [32, 200, 5]]);
+  assert.deepEqual([muchos(0), muchos(1), muchos(150), muchos(999), muchos(1000)].map((c) => [c.people, c.places, c.each]), [[0, 40, 1], [1, 40, 1], [150, 200, 1], [199, 200, 5], [200, 200, 5]]);
   assert.ok(drawnCrowd(pozo({ people: 7, maxPeople: 4_294_967_295 })).places <= MOST_DRAWN, "un tope absurdo no cuelga la página");
+});
+
+test("con lugar para cuatrocientas y catorce adentro, las catorce se ven grandes y las monedas de atrás se pierden de vista", () => {
+  const { goesOn, ...foto } = drawnCrowd(pozo({ people: 14, maxPeople: 400 }));
+  assert.deepEqual([foto, goesOn], [{ places: 40, people: 14, paying: 0, each: 1 }, true]);
+  const adelante = (lugares) => seatPeople(lugares, 14, LUGAR).rows[0][0].size;
+  assert.ok(adelante(foto.places) > 1.5 * adelante(MOST_DRAWN), `${adelante(foto.places)} contra ${adelante(MOST_DRAWN)}`);
+  for (let gente = 0; gente < 400; gente++) {
+    const { people, places, each } = drawnCrowd(pozo({ people: gente, maxPeople: 400 }));
+    assert.ok(places > people, `${gente}: mientras haya lugar se ve alguna moneda libre`);
+    if (each === 1) assert.equal(people, gente);
+  }
+  assert.deepEqual([1, 49, 100].map((lugares) => placesInSight(0, lugares)), [1, 49, 100], "hasta cien, se ven todas");
+  assert.deepEqual([34, 35, 60, 61, 86, 87, 130, 131, 173].map((gente) => placesInSight(gente, 400)), [40, 70, 70, 100, 100, 150, 150, 200, 200], "la foto crece de a saltos");
 });

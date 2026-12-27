@@ -17,6 +17,8 @@
    abajo de las palabras: en un celular bajo se achica, y nunca les pasa por atrás. */
 .event-isle { position: relative; z-index: -1; flex: 1; min-height: 190px; margin-inline: calc(-1 * var(--gap)); }
 .event-isle > svg { position: absolute; left: 50%; bottom: 0; width: 160vw; max-width: none; height: min(122vw, 128%); translate: -50% 22%; }
+/* Sin nadie parado adelante la isla queda más abajo, y al atardecer el sol va con ella */
+@media (max-width: 899px) { .event-scene[data-tone="dusk"] { --rings-at: 50% 58%; } }
 
 /* Mientras llega la otra pantalla, la aguja busca adentro del botón (MainLink.tsx) */
 .button-needle {
