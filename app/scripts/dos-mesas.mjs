@@ -33,7 +33,7 @@ const { getRepo } = await import("../src/server/repo.ts");
 const { closeDb } = await import("../src/server/base/index.ts");
 const { explorerUrl } = await import("../src/server/explorador.ts");
 const { registerForEvent } = await import("../src/server/evento/inscripcion.ts");
-globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "sin-correo" }) };
+globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
 
 const red = getRpc();
 const segundos = () => `${String(Math.round((Date.now() - T0) / 1000)).padStart(3)} s`;
