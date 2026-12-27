@@ -11,7 +11,7 @@ export async function MisCredenciales({ credenciales, persona }: { credenciales:
   const t = await getT();
   return (
     <>
-      {persona === "unavailable" && <Aviso>{t("cuenta.credenciales.sinRespuesta")}</Aviso>}
+      {(persona === "unavailable" || persona === "unknown") && <Aviso>{t("cuenta.credenciales.sinRespuesta")}</Aviso>}
       {persona === "no_email" && <Aviso>{t("cuenta.credenciales.sinCorreo")}</Aviso>}
       {credenciales.length === 0 ? (
         <>

@@ -146,6 +146,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Cuentas para quien no trae una | **Solo de prueba** | Las crea nuestro servidor y guarda la llave. En mainnet no va a ser así ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renovar los datos del contrato antes de que venzan | **Solo de prueba** | Un script que se corre a mano. Probado contra una red simulada |
 | Entrar con Google o con el correo, con una cuenta tuya | **Depende de [Pollar](https://pollar.xyz)** | Apagado por defecto. `pnpm verify` hace ese camino con una llave local en lugar de la billetera |
+| Entrada gratis sin cuenta, en un servidor que tiene ingreso | **Apagado por defecto** | Nada prueba que el correo sea de quien lo escribe: si alguien escribe el tuyo primero, tiene la misma credencial que vas a encontrar en tu cuenta. Por eso `RUMBO_GUEST_SIGNUP` viene apagada |
 | Correo con el enlace de la credencial | **Falta** | El enlace se muestra en pantalla o se baja en CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) |
 | Una llave de la puerta en manos de quien organiza, no de nuestro servidor | **Falta** | Por qué importa: [modelo de amenazas](docs/threat-model.md) |
 | Más de una transacción a la vez | **Falta** | La cadena anota unas 13 por minuto. La puerta no la espera ([#62](https://github.com/nema1502/rumbo/issues/62)) |

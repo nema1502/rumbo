@@ -16,6 +16,7 @@ export const FAILURE_STATUS: Record<FailureReason, number> = {
   wallet_invalid: 401,
   wallet_taken: 409,
   wallet_mismatch: 409,
+  email_unconfirmed: 409,
   signature_invalid: 400,
   signature_expired: 410,
   ticket_mismatch: 409,

@@ -146,6 +146,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | Accounts for people who bring none | **Test only** | Our server creates them and keeps the key. It is not how mainnet will work ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renewing contract data before it expires | **Test only** | A script, run by hand. Tested against a simulated network |
 | Sign-in with Google or email, with an account that is yours | **Depends on [Pollar](https://pollar.xyz)** | Off by default. `pnpm verify` runs that path with a local key instead of the wallet |
+| Free ticket without signing in, on a server that has sign-in | **Off by default** | Nothing proves the email is theirs: whoever types yours first holds the same pass you will find in your account. That is why `RUMBO_GUEST_SIGNUP` comes off |
 | Email with the link to the pass | **Missing** | The link is shown on screen, or downloaded as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) |
 | A door key held by the organizer, not by our server | **Missing** | Why it matters: [threat model](docs/threat-model.md) |
 | More than one transaction at a time | **Missing** | The chain records about 13 per minute. The door does not wait for it ([#62](https://github.com/nema1502/rumbo/issues/62)) |

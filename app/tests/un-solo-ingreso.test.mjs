@@ -15,7 +15,7 @@ const { sep53Digest } = await import("../src/server/cuenta-propia.ts");
 const org = await import("../src/server/organizador.ts");
 const limites = await import("../src/server/limites.ts");
 const { ACCOUNT_COOKIE, loginHref, safeAppPath } = await import("../src/lib/cuenta.ts");
-const { cerrarSesion } = await import("../src/lib/cerrar-sesion.ts");
+const { cerrarSesion, POLLAR_TIMEOUT_MS } = await import("../src/lib/cerrar-sesion.ts");
 const { cuenta } = await import("../src/i18n/cuenta.ts");
 const { POST: pedirDesafio } = await import("../src/app/api/cuenta/desafio/route.ts");
 const { POST: entrar } = await import("../src/app/api/organizador/entrar/route.ts");
@@ -32,12 +32,12 @@ beforeEach(async () => {
 });
 
 /** Entra por las rutas de verdad, como el navegador: pide el desafío, lo firma y lo manda. */
-async function entrarCon(llave, { ip = "190.0.0.1", firmaCon = llave } = {}) {
+async function entrarCon(llave, { ip = "190.0.0.1", firmaCon = llave, cookie } = {}) {
   const d = await pedirDesafio(await pedido("https://rum.bo/api/cuenta/desafio", { ip, body: { publicKey: llave.publicKey(), lang: "es" } }));
   if (d.status !== 201) return d;
   const { challengeId, message } = await d.json();
   const signature = Buffer.from(firmaCon.sign(sep53Digest(message))).toString("base64");
-  return entrar(await pedido(ENTRAR, { ip, body: { wallet: { provider: "pollar", publicKey: llave.publicKey(), challengeId, signature } } }));
+  return entrar(await pedido(ENTRAR, { ip, headers: cookie ? { cookie } : {}, body: { wallet: { provider: "pollar", publicKey: llave.publicKey(), challengeId, signature } } }));
 }
 
 // ---------- La vuelta ----------
@@ -86,6 +86,34 @@ test("al entrar, al lado de la sesión va rumbo.cuenta=1: se puede leer, no dice
   assert.equal(await org.organizerFromRequest(soloAviso, repo), null);
 });
 
+// ---------- Entrar encima de otra sesión ----------
+
+test("quien entra encima de la sesión de otra persona no hereda sus paneles, y la sesión de antes se cierra", async () => {
+  const ana = Keypair.random();
+  const deAna = (await entrarCon(ana)).cookies.get(org.ORGANIZER_COOKIE).value;
+  const cookie = `${org.ORGANIZER_COOKIE}=${deAna}; ${ACCOUNT_COOKIE}=1; rumbo.panel.evento-de-ana=clave`;
+  const beto = await entrarCon(Keypair.random(), { cookie });
+  assert.equal(beto.status, 200);
+  assert.deepEqual([beto.cookies.get("rumbo.panel.evento-de-ana")?.value, beto.cookies.get("rumbo.panel.evento-de-ana")?.maxAge], ["", 0]);
+  assert.equal(await repo.getOrganizerSession(org.sessionIdOf(deAna)), null, "la sesión de Ana no queda viva");
+  assert.ok(await repo.getOrganizerSession(org.sessionIdOf(beto.cookies.get(org.ORGANIZER_COOKIE).value)));
+  assert.equal(beto.cookies.get(ACCOUNT_COOKIE).value, "1");
+});
+
+test("si entra la misma persona, o no había sesión, los paneles que recordaba el navegador siguen", async () => {
+  const ana = Keypair.random();
+  const ficha = (await entrarCon(ana)).cookies.get(org.ORGANIZER_COOKIE).value;
+  for (const cookie of [`${org.ORGANIZER_COOKIE}=${ficha}; rumbo.panel.uno=clave`, "rumbo.panel.uno=clave"]) {
+    const res = await entrarCon(ana, { cookie });
+    assert.equal(res.status, 200);
+    assert.equal(res.cookies.get("rumbo.panel.uno"), undefined, cookie);
+  }
+  // Una prueba que no vale no le cierra la sesión a nadie.
+  const falla = await entrarCon(Keypair.random(), { firmaCon: Keypair.random(), cookie: `${org.ORGANIZER_COOKIE}=${ficha}; rumbo.panel.uno=clave` });
+  assert.deepEqual([falla.status, falla.cookies.getAll()], [401, []]);
+  assert.ok(await repo.getOrganizerSession(org.sessionIdOf(ficha)));
+});
+
 // ---------- Salir ----------
 
 test("salir borra la sesión de la base, su cookie, la de aviso y la clave de todos los paneles que recordaba el navegador", async () => {
@@ -107,7 +135,7 @@ function navegador(cookies, { pollar, sinRed = false }) {
   const antes = { window: globalThis.window, document: globalThis.document, fetch: globalThis.fetch };
   const guardar = (nombre, valor, maxAge) => (maxAge === 0 ? jar.delete(nombre) : jar.set(nombre, valor));
   const texto = (visibles) => [...jar].filter(([n]) => !visibles || n === ACCOUNT_COOKIE).map(([n, v]) => `${n}=${v}`).join("; ");
-  globalThis.window = { __rumboPollarFalso: { logout: pollar }, location: { protocol: "https:" }, dispatchEvent: () => true };
+  globalThis.window = { __rumboPollarFalso: { ready: async () => {}, ...pollar }, location: { protocol: "https:" }, dispatchEvent: () => true };
   globalThis.document = {
     get cookie() { return texto(true); },
     set cookie(linea) {
@@ -125,24 +153,25 @@ function navegador(cookies, { pollar, sinRed = false }) {
   return { jar, cerrar: () => Object.assign(globalThis, antes) };
 }
 
-test("el botón de salir cierra Pollar y después Rumbo; si Pollar falla o no contesta, Rumbo se cierra igual; sin conexión, lo dice", async (t) => {
+test("el botón de salir cierra Pollar y después Rumbo; si Pollar falla o no contesta, Rumbo se cierra igual y se avisa; sin conexión, lo dice", async (t) => {
   const casos = [
-    ["contesta", async () => {}],
-    ["falla", async () => { throw new Error("Pollar no anda"); }],
-    ["no contesta", () => new Promise(() => {})],
+    ["contesta", async () => {}, "cerrada"],
+    ["falla", async () => { throw new Error("Pollar no anda"); }, "pollar_abierta"],
+    ["no contesta", () => new Promise(() => {}), "pollar_abierta"],
   ];
-  for (const [que, logout] of casos) {
+  for (const [que, logout, queda] of casos) {
     const token = (await entrarCon(Keypair.random())).cookies.get(org.ORGANIZER_COOKIE).value;
     let pedidos = 0;
-    const nav = navegador({ [org.ORGANIZER_COOKIE]: token, [ACCOUNT_COOKIE]: "1", "rumbo.panel.uno": "clave" }, { pollar: () => (pedidos++, logout()) });
+    const nav = navegador({ [org.ORGANIZER_COOKIE]: token, [ACCOUNT_COOKIE]: "1", "rumbo.panel.uno": "clave" }, { pollar: { logout: () => (pedidos++, logout()) } });
     if (que === "no contesta") t.mock.timers.enable({ apis: ["setTimeout"] });
     try {
       const saliendo = cerrarSesion("pk_prueba");
       if (que === "no contesta") {
-        await Promise.resolve();
-        t.mock.timers.tick(5000);
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        assert.ok(POLLAR_TIMEOUT_MS > 10_000, "el SDK corta a los diez segundos y recién ahí borra la sesión guardada");
+        t.mock.timers.tick(POLLAR_TIMEOUT_MS);
       }
-      assert.equal(await saliendo, true, que);
+      assert.equal(await saliendo, queda, que);
       assert.equal(pedidos, 1, que);
       assert.deepEqual([...nav.jar], [], `${que}: no queda ninguna cookie`);
       assert.equal(await repo.getOrganizerSession(org.sessionIdOf(token)), null, que);
@@ -151,10 +180,29 @@ test("el botón de salir cierra Pollar y después Rumbo; si Pollar falla o no co
       t.mock.timers.reset();
     }
   }
-  const nav = navegador({ [org.ORGANIZER_COOKIE]: "x", [ACCOUNT_COOKIE]: "1" }, { pollar: async () => {}, sinRed: true });
+  const nav = navegador({ [org.ORGANIZER_COOKIE]: "x", [ACCOUNT_COOKIE]: "1" }, { pollar: { logout: async () => {} }, sinRed: true });
   try {
-    assert.equal(await cerrarSesion("pk_prueba"), false);
+    assert.equal(await cerrarSesion("pk_prueba"), "abierta");
     assert.equal(nav.jar.get(ACCOUNT_COOKIE), "1", "la sesión sigue, y se sigue viendo");
+  } finally {
+    nav.cerrar();
+  }
+});
+
+test("en Mi cuenta el SDK se carga recién al tocar Cerrar sesión: se espera a que lea la sesión guardada, o no la cierra", async () => {
+  // Como el SDK de verdad: hasta que ready() no termina no sabe que hay una sesión, y logout() no hace nada.
+  let leida = false;
+  let guardada = "la sesión de Ana";
+  const pollar = {
+    ready: () => new Promise((resolve) => setTimeout(() => resolve((leida = true)), 5)),
+    logout: async () => {
+      if (leida) guardada = null;
+    },
+  };
+  const nav = navegador({ [org.ORGANIZER_COOKIE]: "x", [ACCOUNT_COOKIE]: "1" }, { pollar });
+  try {
+    assert.equal(await cerrarSesion("pk_prueba"), "cerrada");
+    assert.equal(guardada, null, "la próxima persona no entra con la cuenta de Ana");
   } finally {
     nav.cerrar();
   }
@@ -176,6 +224,19 @@ test("las pruebas que no valen no le gastan el lugar a la gente del mismo wifi, 
   for (let i = 0; i < 5; i++) assert.equal((await entrarCon(Keypair.random(), { ip: "190.0.0.78", firmaCon: Keypair.random() })).status, 401);
   assert.equal((await entrarCon(Keypair.random(), { ip: "190.0.0.78" })).status, 200, "queda un lugar, y es para quien prueba su cuenta");
   assert.equal((await entrarCon(Keypair.random(), { ip: "190.0.0.78" })).status, 429, "ahora sí, el tope");
+});
+
+test("los pedidos vacíos no gastan el freno, y con el de fallos de una sola persona no se queda afuera el resto del wifi", async () => {
+  const ip = "190.0.0.79";
+  const firma = Buffer.alloc(64).toString("base64");
+  const publicKey = Keypair.random().publicKey();
+  const malos = [undefined, {}, "x", { publicKey, challengeId: "x" }, { publicKey, challengeId: "x", signature: "corta" }, { publicKey: "G123", challengeId: "x", signature: firma }, { publicKey, challengeId: "", signature: firma }, { provider: "otro", publicKey, challengeId: "x", signature: firma }];
+  for (let i = 0; i < limites.LOGIN_FAILURES_PER_IP + 8; i++) {
+    const res = await entrar(await pedido(ENTRAR, { ip, body: { wallet: malos[i % malos.length] } }));
+    assert.deepEqual([res.status, await res.json()], [400, { error: "malformed" }], JSON.stringify(malos[i % malos.length]));
+  }
+  for (let i = 0; i < 30; i++) assert.equal((await entrarCon(Keypair.random(), { ip, firmaCon: Keypair.random() })).status, 401);
+  assert.equal((await entrarCon(Keypair.random(), { ip })).status, 200);
 });
 
 // ---------- Los textos ----------

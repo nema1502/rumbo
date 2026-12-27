@@ -5,8 +5,10 @@
 // Quien llama ya probó que la cuenta es suya (cuenta-propia.ts). Acá solo se averigua qué correo le corresponde:
 //   confirmed    esa cuenta tiene un correo, y con ese correo se entró: con Google, o con el código que le llegó;
 //   no_email     la cuenta existe y no trae un correo que alguien haya probado (entró con otro proveedor);
-//   unavailable  Pollar no contestó, no conoce esa cuenta, o este servidor no tiene la clave.
-// Solo `confirmed` da derechos. Las otras dos valen lo mismo que un correo escrito a mano.
+//   unknown      Pollar contestó y esa cuenta no es de nadie: es una llave que se armó afuera, no una que da Pollar;
+//   unavailable  Pollar no contestó, o este servidor no tiene la clave.
+// Solo `confirmed` da derechos. Con las otras, el correo vale lo mismo que uno escrito a mano, y con `unknown` no se
+// inscribe a nadie (evento/inscripcion.ts).
 import { isEmailShaped } from "../lib/correo.ts";
 import { isAccountKey } from "./cuenta-propia.ts";
 import { getEnv } from "./env.ts";
@@ -17,9 +19,11 @@ import { normalizeEmail } from "./repo.ts";
 export type PollarPerson =
   | { kind: "confirmed"; email: string; name: string; solanaAddress: string | null }
   | { kind: "no_email" }
+  | { kind: "unknown" }
   | { kind: "unavailable" };
 
 const UNAVAILABLE: PollarPerson = { kind: "unavailable" };
+const UNKNOWN: PollarPerson = { kind: "unknown" };
 const NO_EMAIL: PollarPerson = { kind: "no_email" };
 
 /**
@@ -29,11 +33,17 @@ const NO_EMAIL: PollarPerson = { kind: "no_email" };
 const PROVES_EMAIL: ReadonlySet<string> = new Set(["GOOGLE", "EMAIL"]);
 
 const TIMEOUT_MS = 5000;
-/** Cuánto se recuerda un correo confirmado, para no preguntarle a Pollar en cada página. Lo demás no se recuerda. */
-export const REMEMBER_MS = 10 * 60_000;
+/**
+ * Cuánto se recuerda cada respuesta, para no preguntarle a Pollar en cada página. Lo que no confirma a nadie se recuerda
+ * poco: alcanza para que una sesión que recarga sin parar no gaste las consultas de todos, y quien arregla su cuenta, o
+ * vuelve cuando Pollar vuelve, no espera.
+ */
+export const REMEMBER_MS: Record<PollarPerson["kind"], number> = { confirmed: 10 * 60_000, no_email: 30_000, unknown: 30_000, unavailable: 5000 };
 const MAX_REMEMBERED = 5000;
 
 const remembered = new Map<string, { person: PollarPerson; until: number }>();
+/** Las consultas en curso: varias páginas de la misma cuenta a la vez comparten una sola. */
+const asking = new Map<string, Promise<PollarPerson>>();
 
 declare global {
   // Las pruebas y las capturas ponen acá quién es cada cuenta, sin hablar con Pollar.
@@ -52,6 +62,8 @@ export function readPollarPerson(body: unknown, publicKey: string): PollarPerson
   const content = isObject(body) && isObject(body.content) ? body.content : null;
   if (!content || !Array.isArray(content.items)) return UNAVAILABLE;
   const rows = content.items.filter(isObject).filter((row) => walletsOf(row).some((wallet) => wallet.public_key === publicKey));
+  // Una cuenta recién creada puede figurar como la principal antes que en la lista: Pollar la conoce, y se vuelve a mirar.
+  if (rows.length === 0) return content.items.some((row) => isObject(row) && row.wallet_public_key === publicKey) ? UNAVAILABLE : UNKNOWN;
   if (rows.length !== 1) return UNAVAILABLE;
   const row = rows[0]!;
 
@@ -68,6 +80,28 @@ export function readPollarPerson(body: unknown, publicKey: string): PollarPerson
   };
 }
 
+async function askPollar(publicKey: string, secret: string): Promise<PollarPerson> {
+  try {
+    const base = getEnv("POLLAR_SERVER_URL", POLLAR_SERVER_URL).replace(/\/+$/, "");
+    const res = await fetch(`${base}/v3/users?q=${encodeURIComponent(publicKey)}&limit=10`, {
+      headers: { "x-pollar-api-key": secret },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (res.ok) return readPollarPerson(await res.json(), publicKey);
+    console.warn(`[pollar] No se pudo saber de quién es una cuenta: HTTP ${res.status}`);
+  } catch (error) {
+    console.warn(`[pollar] No se pudo saber de quién es una cuenta: ${describeForLog(error)}`);
+  }
+  return UNAVAILABLE;
+}
+
+function remember(publicKey: string, person: PollarPerson): void {
+  // Sin lugar se olvida la más vieja, no todas: si no, quien pregunta por muchas cuentas borraría las confirmadas.
+  if (remembered.size >= MAX_REMEMBERED) remembered.delete(remembered.keys().next().value!);
+  remembered.delete(publicKey);
+  remembered.set(publicKey, { person, until: Date.now() + REMEMBER_MS[person.kind] });
+}
+
 /** Quién es la persona de esa cuenta. Nunca lanza: si algo falla es "unavailable", que no da ningún derecho. */
 export async function pollarPerson(publicKey: string): Promise<PollarPerson> {
   if (globalThis.__rumboPollarPerson) return globalThis.__rumboPollarPerson(publicKey);
@@ -76,21 +110,14 @@ export async function pollarPerson(publicKey: string): Promise<PollarPerson> {
   const known = remembered.get(publicKey);
   if (known && known.until > Date.now()) return known.person;
 
-  let person = UNAVAILABLE;
-  try {
-    const base = getEnv("POLLAR_SERVER_URL", POLLAR_SERVER_URL).replace(/\/+$/, "");
-    const res = await fetch(`${base}/v3/users?q=${encodeURIComponent(publicKey)}&limit=10`, {
-      headers: { "x-pollar-api-key": secret },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+  let answer = asking.get(publicKey);
+  if (!answer) {
+    answer = askPollar(publicKey, secret).then((person) => {
+      remember(publicKey, person);
+      return person;
     });
-    if (res.ok) person = readPollarPerson(await res.json(), publicKey);
-    else console.warn(`[pollar] No se pudo saber de quién es una cuenta: HTTP ${res.status}`);
-  } catch (error) {
-    console.warn(`[pollar] No se pudo saber de quién es una cuenta: ${describeForLog(error)}`);
+    asking.set(publicKey, answer);
+    void answer.finally(() => asking.delete(publicKey));
   }
-  if (person.kind === "confirmed") {
-    if (remembered.size >= MAX_REMEMBERED) remembered.clear();
-    remembered.set(publicKey, { person, until: Date.now() + REMEMBER_MS });
-  }
-  return person;
+  return answer;
 }

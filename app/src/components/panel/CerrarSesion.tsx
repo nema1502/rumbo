@@ -4,22 +4,23 @@
 import { useState } from "react";
 import { Aviso } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
-import { cerrarSesion } from "@/lib/cerrar-sesion.ts";
+import { cerrarSesion, type Salida } from "@/lib/cerrar-sesion.ts";
 
 export function CerrarSesion({ pollarKey, destino = "/admin" }: { pollarKey: string | null; /** A dónde se va después. */ destino?: string }) {
   const t = useT();
   const [cerrando, setCerrando] = useState(false);
-  const [fallo, setFallo] = useState(false);
+  const [fallo, setFallo] = useState<Exclude<Salida, "cerrada"> | null>(null);
 
   async function cerrar() {
     if (cerrando) return;
     setCerrando(true);
-    setFallo(false);
-    if (await cerrarSesion(pollarKey)) {
+    setFallo(null);
+    const salida = await cerrarSesion(pollarKey);
+    if (salida === "cerrada") {
       window.location.assign(destino);
       return;
     }
-    setFallo(true);
+    setFallo(salida);
     setCerrando(false);
   }
 
@@ -28,7 +29,7 @@ export function CerrarSesion({ pollarKey, destino = "/admin" }: { pollarKey: str
       <button type="button" className="enlace" onClick={cerrar} disabled={cerrando} aria-busy={cerrando}>
         {cerrando ? t("panel.cuenta.cerrando") : t("panel.cuenta.salir")}
       </button>
-      {fallo ? <Aviso tono="alerta">{t("cuenta.salir.error")}</Aviso> : <span className="apagado chico">{t("panel.cuenta.salirAyuda")}</span>}
+      {fallo ? <Aviso tono="alerta">{t(fallo === "abierta" ? "cuenta.salir.error" : "cuenta.salir.pollarAbierta")}</Aviso> : <span className="apagado chico">{t("panel.cuenta.salirAyuda")}</span>}
     </div>
   );
 }

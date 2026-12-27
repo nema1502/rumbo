@@ -83,7 +83,8 @@ export function EntrarOrganizador({ pollarKey, volver = null, bajada, general = 
   async function otraCuenta() {
     setError(null);
     ingreso.reiniciar();
-    if (!(await cerrarSesion(pollarKey))) setError(t("cuenta.salir.error"));
+    const salida = await cerrarSesion(pollarKey);
+    if (salida !== "cerrada") setError(t(salida === "abierta" ? "cuenta.salir.error" : "cuenta.salir.pollarAbierta"));
   }
 
   const quien = profile?.email || "";

@@ -169,8 +169,9 @@ export function FormularioConCuenta({ pollarKey, sesion, sinCuenta, slug, eventN
   }
 
   async function salir() {
-    if (await cerrarSesion(pollarKey)) router.refresh();
-    else setEstado({ error: t("cuenta.salir.error") });
+    const salida = await cerrarSesion(pollarKey);
+    if (salida === "cerrada") router.refresh();
+    else setEstado({ error: t(salida === "abierta" ? "cuenta.salir.error" : "cuenta.salir.pollarAbierta") });
   }
 
   const cabecera = (

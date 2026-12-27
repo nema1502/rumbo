@@ -14,7 +14,11 @@
 // sea de alguien. Dos cosas prueban que una credencial es de quien la pide: que Pollar confirme el correo de su cuenta
 // (pollar-persona.ts), o que la credencial esté a nombre de la cuenta con la que firmó. Con una de las dos se le
 // muestra su enlace; sin ninguna se le dice que ya existe, y nada más. Y una credencial que reservó una importación
-// (una oradora, el jurado) la activa solo quien tiene ese correo confirmado.
+// (una oradora, el jurado) la activa solo quien tiene ese correo confirmado. Con Pollar prendido, además, no se inscribe
+// a una cuenta que Pollar no conoce (una llave armada afuera firma igual de bien y pondría el correo de cualquiera), y
+// sin el correo confirmado no se muestra el nombre que Rumbo ya tenía guardado para ese correo.
+// Lo que queda: si alguien saca primero una credencial con un correo ajeno sin confirmarlo (con RUMBO_GUEST_SIGNUP=1),
+// cuando llega la dueña las dos tienen la misma. El README lo dice, y por eso esa variable viene apagada.
 import type { Lang } from "../../i18n/types.ts";
 import { isEmailShaped } from "../../lib/correo.ts";
 import { isPublicKind } from "../../lib/credential-kinds.ts";
@@ -110,6 +114,8 @@ export type FailureReason =
   | "wallet_taken"
   /** Ese correo ya está ligado a otra cuenta. */
   | "wallet_mismatch"
+  /** Ese correo ya es de alguien en Rumbo, con otro nombre, y quien pide no lo confirmó. */
+  | "email_unconfirmed"
   /** La autorización firmada no es la que se dio a firmar, o la firma no vale. */
   | "signature_invalid"
   /** El pedido de firma venció o ya se usó: hay que empezar de nuevo. */
@@ -364,6 +370,7 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
 
   // El correo que vale: el que Pollar confirma para esa cuenta o, si no lo confirma, el que escribió la persona.
   const identity = own ? await pollarPerson(own) : null;
+  if (own && identity?.kind === "unknown") return failed("wallet_invalid", `Pollar no conoce la cuenta ${own}`);
   const confirmed = identity?.kind === "confirmed";
   const email = confirmed ? identity.email : normalizeEmail(input.email);
   const selected = ticketType;
@@ -399,6 +406,14 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
     // Antes de tocar a la persona: una cuenta de otra persona no cambia ni su nombre.
     const linked = await repo.getWalletLinkByAccount(own);
     if (linked && linked.personId !== known?.id) return failed("wallet_taken", `la cuenta ${own} ya es de otra persona`);
+  }
+
+  // La credencial lleva el nombre guardado de la persona: a quien escribió un correo ajeno le mostraría de quién es.
+  // Si lo único que tiene es esta inscripción a medias, el nombre lo puso quien la empezó y se puede corregir.
+  if (input.selfService && pollarEnabled() && !confirmed && known && known.name !== name) {
+    const passes = await repo.listPassesOf({ personId: known.id, account: "" });
+    if (!existingPass || existingPass.importRunId || passes.length > 1) return failed("email_unconfirmed", `la persona ${known.id} ya está con otro nombre`);
+    await repo.setPersonName(known.id, name);
   }
 
   let person = await repo.upsertPerson({ name, email });

@@ -23,6 +23,7 @@ const { getAccessKey, getOrCreateAccessKey } = await import("../src/server/event
 const { publicCompletion, publicRegistration } = await import("../src/server/evento/inscripcion.ts");
 const { myCredentials } = await import("../src/server/cuenta.ts");
 const { issueChallenge, sep53Digest } = await import("../src/server/cuenta-propia.ts");
+const { REMEMBER_MS, pollarPerson } = await import("../src/server/pollar-persona.ts");
 const { linkResendAttempts, registrationAttempts } = await import("../src/server/limites.ts");
 const stellar = await import("../src/server/stellar.ts");
 const { registerAction, walletRegisterAction } = await import("../src/app/e/[slug]/inscripcion/actions.ts");
@@ -75,12 +76,14 @@ beforeEach(async () => {
 // ---------- Quién pide y por dónde ----------
 
 let personas = 0;
-/** Una persona con su cuenta de Pollar. Sin `email`, Pollar no la conoce. */
-function persona({ email, ...resto } = {}) {
+/** Una persona con su cuenta de Pollar. */
+function persona({ email, ...resto }) {
   const llave = Keypair.random();
-  if (email) pollar.sumar({ clave: llave.publicKey(), email, ...resto });
+  pollar.sumar({ clave: llave.publicKey(), email, ...resto });
   return llave;
 }
+/** Una cuenta que Pollar conoce y con la que no se probó ningún correo: vale el que se escribe. */
+const sinCorreo = () => persona({ email: null, providers: ["WALLET"] });
 const correo = (nombre) => `${nombre}-${++personas}@example.com`;
 
 async function probar(llave) {
@@ -187,6 +190,73 @@ test("un proveedor que no prueba el correo no confirma nada: ni solo, ni sumado 
   }
 });
 
+test("una llave armada afuera, que Pollar no conoce, no se inscribe con el correo de nadie", async () => {
+  const datos = await eventoDePrueba(repo);
+  const email = correo("berta");
+  const llave = Keypair.random();
+  const api = await porApi(datos, email, await probar(llave));
+  assert.deepEqual([api.status, api.cuerpo], [401, { error: "wallet_invalid" }]);
+  assert.match((await conCuentaPorFormulario(datos, email, llave)).error, /No pudimos confirmar que la cuenta es tuya/);
+  assert.equal(await repo.getPersonByEmail(email), null, "no se crea nada con ese correo");
+  assert.equal(await repo.getWalletLinkByAccount(llave.publicKey()), null);
+  // Berta entra con su cuenta y se inscribe como siempre.
+  await inscripta(datos, email, persona({ email }), "Berta Real");
+});
+
+test("con el correo de alguien que ya está en Rumbo, sin confirmarlo, no se ve su nombre ni se le cambia", async () => {
+  const email = correo("victoria");
+  const { person } = await paseDePrueba(repo, await eventoDePrueba(repo), { name: "Victoria Nombre Real", email });
+  const datos = await eventoDePrueba(repo);
+  const intentos = [
+    ["sin cuenta", () => porApi(datos, email)],
+    ["con una cuenta sin correo confirmado", async () => porApi(datos, email, await probar(sinCorreo()))],
+  ];
+  for (const [que, intentar] of intentos) {
+    const { status, cuerpo } = await intentar();
+    assert.deepEqual([status, cuerpo], [409, { error: "email_unconfirmed" }], que);
+  }
+  const { estado } = await porFormulario(datos, email);
+  assert.match(estado.error, /entrá con Google o con ese correo/);
+  assert.ok(!JSON.stringify(estado).includes("Victoria"));
+  assert.equal((await repo.getPersonById(person.id)).name, "Victoria Nombre Real");
+  assert.equal(await repo.findPass(datos.event.id, person.id), null);
+  // Con el mismo nombre no hay nada que contar, y ella entra con su cuenta y pone el que quiera.
+  assert.equal((await pedir(datos, email, { name: "Victoria Nombre Real" })).kind, "created");
+  await inscripta(await eventoDePrueba(repo), email, persona({ email }), "Vicky");
+});
+
+test("si la inscripción quedó a medias, quien la empezó puede corregir su nombre", async () => {
+  const datos = await eventoDePrueba(repo);
+  const email = correo("a-medias");
+  const llave = sinCorreo();
+  assert.equal((await pedir(datos, email, { llave, name: "Anna" })).kind, "needs_signature");
+  const r = await inscripta(datos, email, llave, "Ana");
+  assert.equal((await repo.getPersonById(r.person.id)).name, "Ana");
+});
+
+test("a Pollar se le pregunta una vez y se recuerda la respuesta, también cuando no confirma a nadie", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const casos = [
+    ["confirmed", persona({ email: correo("ana") }), null],
+    ["no_email", sinCorreo(), null],
+    ["unknown", Keypair.random(), null],
+    ["unavailable", persona({ email: correo("ana") }), "corte"],
+  ];
+  for (const [kind, llave, falla] of casos) {
+    pollar.falla = falla;
+    const antes = pollar.pedidos;
+    // Varias páginas a la vez, y después otras: una sola consulta.
+    const juntas = await Promise.all([1, 2, 3].map(() => pollarPerson(llave.publicKey())));
+    for (let i = 0; i < 20; i++) juntas.push(await pollarPerson(llave.publicKey()));
+    assert.ok(juntas.every((persona) => persona.kind === kind), kind);
+    assert.equal(pollar.pedidos - antes, 1, kind);
+    t.mock.timers.tick(REMEMBER_MS[kind] + 1);
+    await pollarPerson(llave.publicKey());
+    assert.equal(pollar.pedidos - antes, 2, `${kind}: después se vuelve a preguntar`);
+  }
+  assert.ok(REMEMBER_MS.unavailable <= 10_000 && REMEMBER_MS.unknown <= 60_000 && REMEMBER_MS.no_email <= 60_000);
+});
+
 // ---------- Lo que reservó una importación ----------
 
 test("la credencial importada de una oradora no la activa quien escribe su correo: ni sin cuenta, ni con una cuenta que no lo confirma, ni con Pollar caído", async () => {
@@ -222,7 +292,7 @@ test("la oradora, con su correo confirmado, activa la suya: conserva su tipo de 
 test("si la importación llega mientras alguien firma con ese correo sin confirmar, la firma no activa la credencial reservada", async () => {
   const datos = await eventoDePrueba(repo);
   const email = correo("oradora");
-  const intruso = persona();
+  const intruso = sinCorreo();
   const paso1 = await pedir(datos, email, { llave: intruso });
   const run = await repo.createImportRun({ eventId: datos.event.id, source: "csv", summary: {} });
   await repo.updatePass(paso1.pass.id, { importRunId: run.id });
@@ -233,7 +303,8 @@ test("si la importación llega mientras alguien firma con ese correo sin confirm
 
 // ---------- Pollar no contesta ----------
 
-test("con Pollar caído nadie gana derechos: el correo de la cuenta vale como uno escrito a mano", async () => {
+test("con Pollar caído nadie gana derechos: el correo de la cuenta vale como uno escrito a mano", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   const datos = await eventoDePrueba(repo);
   for (const falla of ["corte", "500", "roto"]) {
     const email = correo("victoria");
@@ -243,8 +314,9 @@ test("con Pollar caído nadie gana derechos: el correo de la cuenta vale como un
     assert.deepEqual(await conCuentaPorFormulario(datos, email, victoria), { existing: {} }, falla);
     const caida = await myCredentials(repo, { publicKey: victoria.publicKey() });
     assert.deepEqual([caida.person.kind, caida.credentials], ["unavailable", []], falla);
-    // Cuando vuelve, la recupera: no quedó recordado que no se sabía.
+    // Cuando vuelve, la recupera: que no se sabía se recuerda unos segundos, nada más.
     pollar.falla = null;
+    t.mock.timers.tick(5001);
     const { existing } = await conCuentaPorFormulario(datos, email, victoria);
     assert.equal(existing.href, `/p/${pass.id}?k=${await getAccessKey(pass.id)}`, falla);
   }
@@ -257,7 +329,9 @@ test("de la respuesta de Pollar vale solo quien tiene exactamente esa cuenta, y 
   const leer = (...items) => readPollarPerson({ content: { items }, success: true }, clave);
   assert.deepEqual(leer(fila()), { kind: "confirmed", email: "ana@example.com", name: "Ana", solanaAddress: null });
   const otra = fila({ email: "otra@example.com", wallets: [{ network: "STELLAR", public_key: `${clave}X` }] });
-  assert.equal(leer(otra).kind, "unavailable", "una clave parecida no es la clave");
+  assert.equal(leer(otra).kind, "unknown", "una clave parecida no es la clave");
+  assert.equal(leer().kind, "unknown", "Pollar contestó, y no es de nadie");
+  assert.equal(leer(fila({ wallets: [], wallet_public_key: clave })).kind, "unavailable", "recién creada: Pollar la conoce, y se vuelve a mirar");
   assert.equal(leer(otra, fila()).email, "ana@example.com", "aunque venga primera");
   assert.equal(leer(fila(), fila({ id: "v", email: "beto@example.com" })).kind, "unavailable", "la misma cuenta en dos personas");
   assert.equal(leer(fila({ email: null })).kind, "no_email");
@@ -285,9 +359,9 @@ test("si alguien se inscribió antes con su correo, la dueña entra y recupera l
 test("una liga que nació de un correo escrito a mano se mueve a la cuenta de la dueña, y el pedido de firma de la otra cuenta ya no sirve", async () => {
   const datos = await eventoDePrueba(repo);
   const email = correo("victoria");
-  const intruso = persona();
+  const intruso = sinCorreo();
   const delIntruso = await pedir(datos, email, { llave: intruso, name: "Intrusa" });
-  assert.equal(delIntruso.kind, "needs_signature", "Pollar no la conoce: vale el correo escrito, como siempre");
+  assert.equal(delIntruso.kind, "needs_signature", "Pollar no confirma ningún correo: vale el escrito");
 
   const victoria = persona({ email });
   const deVictoria = await pedir(datos, email, { llave: victoria, name: "Victoria Real" });
@@ -301,15 +375,17 @@ test("una liga que nació de un correo escrito a mano se mueve a la cuenta de la
   assert.deepEqual([r.kind, r.pass.account], ["created", victoria.publicKey()]);
 });
 
-test("la cuenta con la que se sacó una credencial la muestra siempre, también con Pollar caído, y no saca otra en el mismo evento", async () => {
+test("la cuenta con la que se sacó una credencial la muestra siempre, también con Pollar caído, y no saca otra en el mismo evento", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   const datos = await eventoDePrueba(repo);
-  const llave = persona();
+  const llave = sinCorreo();
   const primera = await inscripta(datos, correo("escrito"), llave, "Ana");
   // Más tarde Pollar confirma otro correo para la misma cuenta.
   const confirmado = correo("confirmado");
-  pollar.sumar({ clave: llave.publicKey(), email: confirmado });
+  pollar.confirmar(llave.publicKey(), confirmado);
   for (const falla of [null, "corte"]) {
     pollar.falla = falla;
+    t.mock.timers.tick(REMEMBER_MS.confirmed + 1);
     const otra = await pedir(datos, correo("otro"), { llave });
     assert.deepEqual([otra.kind, otra.pass.id, otra.accessKey], ["existing", primera.pass.id, primera.accessKey], String(falla));
   }

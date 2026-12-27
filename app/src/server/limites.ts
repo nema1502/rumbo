@@ -348,12 +348,17 @@ export function walletChallengeAttempts(): Limiter {
   return limiter("wallet-challenge", { windowMs: 10 * MINUTE, perKey: 120, global: 2400, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
 }
 
+/** Cuántas entradas fallidas caben por IP antes de frenarla. */
+export const LOGIN_FAILURES_PER_IP = 120;
+
 /**
- * Las entradas como organizador que fallan (una prueba que no vale): diez por IP en diez minutos y después una
- * espera que crece. Cada intento gasta además un desafío, que ya tiene su propio freno (walletChallengeAttempts).
+ * Las entradas a una cuenta que fallan (una prueba que no vale, una invitación que no existe): ciento veinte por IP en
+ * diez minutos, lo mismo que los desafíos, y después una espera que crece. Una IP es el wifi entero de un evento: con un
+ * tope de diez, una sola persona dejaba sin ingreso a todas. No hace falta más bajo: una firma o una ficha de invitación
+ * no se adivinan probando, y cada intento de entrar gasta además un desafío, que tiene su propio freno.
  */
 export function organizerLoginAttempts(): Limiter {
-  return limiter("organizer-login", { windowMs: 10 * MINUTE, perKey: 10, global: 200, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
+  return limiter("organizer-login", { windowMs: 10 * MINUTE, perKey: LOGIN_FAILURES_PER_IP, global: 2400, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
 }
 
 /**

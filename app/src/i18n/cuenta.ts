@@ -40,6 +40,7 @@ export const cuenta = {
     "cuenta.credenciales.sinCorreo": "Tu cuenta no tiene un correo confirmado. Por eso ves solo las credenciales que sacaste con ella. Para ver las de tu correo, entrá con Google o con ese correo.",
     "cuenta.eventos": "Eventos que organizo",
     "cuenta.salir.error": "No se pudo cerrar la sesión. Revisá tu conexión y probá de nuevo.",
+    "cuenta.salir.pollarAbierta": "Saliste de Rumbo, pero la cuenta con la que entraste puede seguir abierta en este navegador. Tocá de nuevo para cerrarla.",
 
     "cuenta.form.entrar": "Entrar con Google o con mi correo",
     "cuenta.form.entrarBajada": "Entrá primero y volvés acá para terminar. Tu credencial queda en tu propia cuenta y la encontrás en Mi cuenta.",
@@ -93,6 +94,7 @@ export const cuenta = {
     "cuenta.credenciales.sinCorreo": "Your account has no confirmed email, so you only see the passes you got with it. To see the ones for your email, sign in with Google or with that email.",
     "cuenta.eventos": "Events I organize",
     "cuenta.salir.error": "We could not sign you out. Check your connection and try again.",
+    "cuenta.salir.pollarAbierta": "You signed out of Rumbo, but the account you signed in with may still be open on this browser. Tap again to close it.",
 
     "cuenta.form.entrar": "Sign in with Google or with my email",
     "cuenta.form.entrarBajada": "Sign in first and you come back here to finish. Your pass stays in your own account and you find it in My account.",

@@ -20,6 +20,10 @@ export const pollar = {
       created_at: "2026-12-01T00:00:00.000Z",
     });
   },
+  /** Esa cuenta pasa a tener un correo probado. */
+  confirmar(clave, email) {
+    Object.assign(personas.find((p) => p.wallet_public_key === clave), { email, providers: ["EMAIL"] });
+  },
 };
 
 process.env.POLLAR_SECRET_KEY = "sk_de_mentira";

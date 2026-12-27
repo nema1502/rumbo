@@ -69,6 +69,7 @@ const FAILURE_KEYS: Record<FailureReason, string> = {
   wallet_invalid: "evento.error.cuentaPrueba",
   wallet_taken: "evento.error.cuentaOtroCorreo",
   wallet_mismatch: "evento.error.correoOtraCuenta",
+  email_unconfirmed: "evento.error.correoSinConfirmar",
   signature_invalid: "evento.error.autorizacion",
   signature_expired: "evento.error.autorizacionVencida",
   ticket_mismatch: "evento.error.entradaPropia",
