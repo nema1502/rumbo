@@ -50,6 +50,7 @@ export function EventHead({ plan, card, back, isNameAsked, dispatch }: EventHead
             value={name}
             maxLength={EVENT_TEXT_MAX}
             spellCheck={false}
+            enterKeyHint="done"
             data-asked={isNameAsked || undefined}
             onKeyDown={finishOnEnter}
             onChange={(event) => dispatch({ type: "write", change: { name: event.target.value.replaceAll("\n", " ") } })}

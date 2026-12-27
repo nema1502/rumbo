@@ -272,10 +272,10 @@ try {
     const evento = await createEventFromTemplate(repo, plantillaDe(lang, nombre, dueña.id));
 
     paso(`${sufijo}: el borrador con el enlace y la vista previa`);
-    await ir(`${BASE}/admin/${evento.slug}/armar?lang=${lang}`);
+    await ir(`${BASE}/admin/${evento.slug}/armar?detalle=1&lang=${lang}`);
     await textoVisible(t.verComo);
     await capturar(`20-borrador-enlace-${sufijo}`, ".armar-vista .boton");
-    await ir(`${BASE}/admin/${evento.slug}/armar?lang=${lang}&error=direccion-ocupada`);
+    await ir(`${BASE}/admin/${evento.slug}/armar?detalle=1&lang=${lang}&error=direccion-ocupada`);
     await bajarA("#armar-direccion");
     await sleep(200);
     await capturar(`21-borrador-enlace-ocupado-${sufijo}`, ".armar-vista .boton");

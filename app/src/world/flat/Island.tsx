@@ -101,7 +101,7 @@ export function FlatMap(props: FlatMapProps) {
         </g>
       )}
       {offered.map((id) => <Buoy key={id} c={c} id={id} theme={look.theme} />)}
-      {standing.sort((a, b) => a.y - b.y).map(({ key, draw }) => <g key={key}>{draw}</g>)}
+      {standing.sort((a, b) => a.y - b.y).map(({ key, draw }) => <g key={key} className="flat-standing">{draw}</g>)}
       <Ring c={c} side="front" mini={mini} />
       <RingCrowd c={c} figures={outside} side="front" painted={painted} />
       {present.map((id) => counts[id] !== undefined && <CountBadge key={id} c={c} id={id} count={counts[id]} scale={scale} />)}

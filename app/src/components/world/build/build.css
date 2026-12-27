@@ -17,7 +17,9 @@ body:has(.build) .pie { display: none; }
 body:has(.build) .cabecera { background: none; border: 0; pointer-events: none; }
 body:has(.build) .cabecera .contenedor { width: calc(100% - 24px); }
 body:has(.build) :is(.marca, .acciones) { pointer-events: auto; }
-body:has(.build) .marca { min-height: 46px; padding: 0 16px 0 8px; border-radius: 999px; background: var(--tarjeta); box-shadow: 0 0 0 1px var(--linea); }
+body:has(.build) .marca {
+  min-height: 46px; padding: 0 16px 0 8px; border-radius: 999px; background: var(--tarjeta); box-shadow: 0 0 0 1px var(--linea);
+}
 
 /* ---------- Lo que se repite ---------- */
 
@@ -30,7 +32,10 @@ body:has(.build) .marca { min-height: 46px; padding: 0 16px 0 8px; border-radius
 .build-round svg { width: 23px; height: 23px; }
 
 /* La bandera del evento, chica: con el logo va sobre una tela clara, porque no se sabe de qué color es. */
-.build-flag { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; overflow: hidden; background: var(--w-accent); color: var(--w-on-accent); }
+.build-flag {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; overflow: hidden;
+  background: var(--w-accent); color: var(--w-on-accent);
+}
 .build-flag svg { width: 23px; height: 23px; }
 .build-flag[data-logo] { background: #fff; box-shadow: inset 0 0 0 1px var(--linea); }
 .build-flag img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
@@ -45,13 +50,18 @@ body:has(.build) .marca { min-height: 46px; padding: 0 16px 0 8px; border-radius
 }
 /* El texto va dos veces en la misma celda: la copia no se ve y le da el alto al campo. */
 .build-name::after { content: attr(data-text) " "; visibility: hidden; white-space: pre-wrap; }
-.build-name textarea { resize: none; overflow: hidden; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; }
-.build-name textarea, .build-name::after { grid-area: 1 / 1; min-width: 0; padding: 12px 16px 11px; border-radius: inherit; overflow-wrap: anywhere; }
+.build-name textarea {
+  resize: none; overflow: hidden; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit;
+}
+.build-name textarea, .build-name::after {
+  grid-area: 1 / 1; min-width: 0; padding: 12px 16px 11px; border-radius: inherit; overflow-wrap: anywhere;
+}
 
 .build-basics { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px; }
 .build-basic {
   display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 46px; padding: 4px 12px 4px 10px; border: 0; border-radius: 17px;
-  background: var(--tarjeta); color: var(--tinta); box-shadow: var(--panel-shadow); text-align: left; line-height: 1.15; transition: transform 0.2s var(--spring);
+  background: var(--tarjeta); color: var(--tinta); box-shadow: var(--panel-shadow); text-align: left; line-height: 1.15;
+  transition: transform 0.2s var(--spring);
 }
 .build-basic:active { transform: scale(0.95); }
 .build-basic svg { flex: none; width: 20px; height: 20px; color: var(--acento-texto); }
@@ -63,10 +73,19 @@ body:has(.build) .marca { min-height: 46px; padding: 0 16px 0 8px; border-radius
 
 /* ---------- La brújula, "Tu isla" y los avisos ---------- */
 
-.build-compass, .build-look { grid-area: 2 / 1; align-self: end; margin: 0 12px 12px; padding: 0; border: 0; background: none; color: var(--tinta); }
-.build-compass { justify-self: start; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 190px); text-align: left; font-weight: 600; font-size: 0.9rem; line-height: 1.22; }
-.build-compass > svg { flex: none; width: 60px; height: 60px; padding: 4px; border-radius: 50%; background: var(--tarjeta); box-shadow: var(--panel-shadow); transition: transform 0.25s var(--spring); }
+.build-compass, .build-look {
+  grid-area: 2 / 1; align-self: end; margin: 0 12px 12px; padding: 0; border: 0; background: none; color: var(--tinta);
+}
+.build-compass {
+  justify-self: start; display: flex; align-items: center; gap: 6px; text-align: left; font-weight: 500;
+  font-size: 0.9rem; line-height: 1.22;
+}
+.build-compass > svg {
+  flex: none; width: 60px; height: 60px; padding: 4px; border-radius: 50%; background: var(--tarjeta); box-shadow: var(--panel-shadow);
+  transition: transform 0.25s var(--spring);
+}
 .build-compass > span { padding: 8px 12px; border-radius: 15px; background: var(--tarjeta); box-shadow: var(--panel-shadow); }
+.build-compass b { display: block; font-weight: 700; font-size: 1.04em; }
 .build-compass:active > svg { transform: scale(0.92); }
 .build-compass circle { fill: none; stroke: currentColor; stroke-width: 4; opacity: 0.85; }
 .build-compass g { transform-origin: 32px 32px; transition: transform 0.7s var(--spring); }
@@ -75,30 +94,58 @@ body:has(.build) .marca { min-height: 46px; padding: 0 16px 0 8px; border-radius
 .build-compass-tail { fill: currentColor; }
 .build-compass .build-compass-hub { fill: var(--tarjeta); stroke-width: 2.6; opacity: 1; }
 
-.build-look { justify-self: end; display: flex; align-items: center; gap: 9px; padding: 6px 14px 6px 6px; border-radius: 19px; background: var(--tarjeta); box-shadow: var(--panel-shadow); font-weight: 650; font-size: 0.95rem; transition: transform 0.2s var(--spring); }
+.build-look {
+  justify-self: end; display: flex; align-items: center; gap: 9px; padding: 6px 14px 6px 6px; border-radius: 19px;
+  background: var(--tarjeta); box-shadow: var(--panel-shadow); font-weight: 650; font-size: 0.95rem;
+  transition: transform 0.2s var(--spring);
+}
 .build-look > svg { width: 20px; height: 20px; color: var(--acento-texto); }
 .build-look:active { transform: scale(0.95); }
 @media (max-width: 899px) { .build-look > svg { display: none; } }
+/* En los celulares más angostos, para que entren los dos también en inglés */
+@media (max-width: 380px) {
+  .build-compass > svg { width: 48px; height: 48px; }
+  .build-compass > span { padding-inline: 10px; }
+  .build-look { gap: 7px; padding-right: 11px; }
+}
 
 .build-notice {
-  grid-area: 2 / 1; z-index: 3; align-self: start; justify-self: center; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 24px); margin-top: 10px; padding: 10px 18px;
+  grid-area: 2 / 1; z-index: 3; align-self: start; justify-self: center; display: flex; align-items: center; gap: 14px; width: max-content;
+  max-width: calc(100% - 24px); margin-top: 10px; padding: 10px 18px;
   border-radius: 20px; background: var(--tinta); color: var(--papel); font-weight: 600; font-size: 0.95rem; line-height: 1.3;
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--papel) 40%, transparent), var(--sombra-alzada);
   opacity: 0; visibility: hidden; transform: translateY(-14px); transition: opacity 0.25s, transform 0.35s var(--spring), visibility 0.25s;
 }
 .build-notice[data-shown] { opacity: 1; visibility: visible; transform: none; }
-.build-notice button { min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+.build-notice button {
+  min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline;
+  text-underline-offset: 4px; white-space: nowrap;
+}
 
 /* ---------- La bandeja y los botones ---------- */
 
-.build-bottom { grid-area: 3 / 1; display: grid; border-radius: 28px 28px 0 0; background: var(--tarjeta); box-shadow: 0 0 0 1px var(--linea), 0 -10px 30px -18px rgba(15, 28, 46, 0.5); }
-.build-tray { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 0; margin: 0; padding: 13px 6px 4px; list-style: none; }
+.build-bottom {
+  grid-area: 3 / 1; display: grid; border-radius: 28px 28px 0 0; background: var(--tarjeta);
+  box-shadow: 0 0 0 1px var(--linea), 0 -10px 30px -18px rgba(15, 28, 46, 0.5);
+}
+.build-tray {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 0; margin: 0; padding: 13px 6px 4px; list-style: none;
+}
 /* Donde el servidor no ofrece votación ni auspicio quedan ocho: dos filas parejas. */
 .build-tray:not(:has(> :nth-child(9))) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.build-piece { display: grid; justify-items: center; gap: 3px; width: 100%; padding: 0; border: 0; background: none; color: var(--tinta-2); font-weight: 600; font-size: 0.78rem; line-height: 1.25; }
-.build-piece-face { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border: 2px dashed var(--control); border-radius: 17px; color: var(--apagado); transition: transform 0.3s var(--spring), background 0.2s, border-color 0.2s; }
+.build-piece {
+  display: grid; justify-items: center; gap: 3px; width: 100%; padding: 0; border: 0; background: none; color: var(--tinta-2);
+  font-weight: 600; font-size: 0.78rem; line-height: 1.25;
+}
+.build-piece-face {
+  position: relative; display: grid; place-items: center; width: 48px; height: 48px; border: 2px dashed var(--control); border-radius: 17px;
+  color: var(--apagado); transition: transform 0.3s var(--spring), background 0.2s, border-color 0.2s;
+}
 .build-piece-face > svg { width: 26px; height: 26px; }
-.build-piece-mark { position: absolute; top: -7px; right: -8px; display: grid; place-items: center; width: 21px; height: 21px; border: 1.5px solid var(--control); border-radius: 50%; background: var(--tarjeta); color: var(--tinta); }
+.build-piece-mark {
+  position: absolute; top: -7px; right: -8px; display: grid; place-items: center; width: 21px; height: 21px;
+  border: 1.5px solid var(--control); border-radius: 50%; background: var(--tarjeta); color: var(--tinta);
+}
 .build-piece-mark svg { width: 13px; height: 13px; stroke-width: 3; }
 .build-piece[data-placed] { color: var(--tinta); }
 .build-piece[data-placed] .build-piece-face { border: 2px solid transparent; background: var(--acento-suave); color: var(--acento-chip); }
@@ -111,21 +158,37 @@ body:has(.build) .marca { min-height: 46px; padding: 0 16px 0 8px; border-radius
 /* El botón grande se hunde al tocarlo, como los de un juego. */
 .build-go {
   flex: 1; min-height: 54px; padding: 0 30px; border: 0; border-radius: 999px; background: var(--acento); color: var(--sobre-color);
-  font: 700 1.12rem/1 var(--texto); white-space: nowrap; box-shadow: 0 5px 0 color-mix(in srgb, var(--acento) 64%, #0f1c2e); transition: transform 0.12s, box-shadow 0.12s, background 0.2s;
+  font: 700 1.12rem/1 var(--texto); white-space: nowrap; box-shadow: 0 5px 0 color-mix(in srgb, var(--acento) 64%, #0f1c2e);
+  transition: transform 0.12s, box-shadow 0.12s, background 0.2s;
 }
-.build-go:active, .build-go[aria-disabled="true"] { transform: translateY(4px); box-shadow: 0 1px 0 color-mix(in srgb, var(--acento) 64%, #0f1c2e); }
+.build-go:active, .build-go[aria-disabled="true"] {
+  transform: translateY(4px); box-shadow: 0 1px 0 color-mix(in srgb, var(--acento) 64%, #0f1c2e);
+}
 .build-go[aria-disabled="true"] { background: var(--linea); color: var(--tinta-2); cursor: progress; }
 
 /* Con una ficha abierta, en el celular la ficha ocupa el lugar de la bandeja. */
 .build-side { display: none; }
 /* Se esconden sin irse: si se fueran, volverían a entrar en escena cada vez. */
+.build[data-card] { grid-template-rows: auto minmax(110px, 1fr) auto; }
 .build[data-card] :is(.build-compass, .build-look, .build-bottom) { visibility: hidden; }
+
+/* En una tableta parada, la bandeja y las fichas no se estiran: quedan del ancho de una mano. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .build-bottom, .build-card { justify-self: center; width: 560px; }
+}
+/* Con poca altura, mientras hay una ficha abierta se guarda lo que ella misma ya dice. */
+@media (max-width: 899px) and (max-height: 720px) {
+  .build[data-card] .build-basics { display: none; }
+}
 
 /* ---------- La computadora ---------- */
 
 @media (min-width: 900px) {
   body:has(.build) .cabecera .contenedor { width: calc(100% - 48px); }
-  .build { grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto; column-gap: 20px; padding: calc(var(--alto-cabecera) + 2px) 24px 20px; }
+  .build {
+    grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto; column-gap: 20px;
+    padding: calc(var(--alto-cabecera) + 2px) 24px 20px;
+  }
   .build-hole { grid-area: 1 / 1 / 3 / 3; }
   .build-head { grid-area: 1 / 1 / 2 / 3; justify-self: start; width: min(480px, 100%); padding: 0 0 12px; gap: 10px; }
   .build-name { font-size: clamp(1.6rem, 2.3vw, 2.15rem); }
@@ -136,23 +199,31 @@ body:has(.build) .marca { min-height: 46px; padding: 0 16px 0 8px; border-radius
   .build-notice { grid-area: 1 / 1 / 2 / 3; margin: 0; }
 
   .build-compass, .build-look { grid-area: 2 / 1 / 3 / 3; justify-self: start; margin: 0 0 18px; }
-  .build-compass { max-width: 15rem; font-size: 0.96rem; gap: 11px; }
+  .build-compass { font-size: 0.96rem; gap: 10px; }
   .build-compass > svg { width: 76px; height: 76px; }
   .build-look { margin-bottom: 112px; }
 
-  .build-side { display: block; grid-area: 1 / 3 / 3 / 4; align-self: start; width: 290px; max-height: 100%; overflow: auto; border-radius: 24px; }
+  .build-side {
+    display: block; grid-area: 1 / 3 / 3 / 4; align-self: start; width: 290px; max-height: 100%; overflow: auto; border-radius: 24px;
+  }
   .build-see-pass { display: none; }
 
-  .build-bottom { grid-area: 3 / 1 / 4 / 4; justify-self: center; display: flex; align-items: center; gap: 18px; max-width: 100%; border-radius: 0; background: none; box-shadow: none; }
-  .build-tray, .build-tray:not(:has(> :nth-child(9))) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: clamp(58px, 5.4vw, 76px); padding: 12px 12px 9px; border-radius: 30px; background: var(--tarjeta); box-shadow: var(--panel-shadow); }
+  .build-bottom {
+    grid-area: 3 / 1 / 4 / 4; justify-self: center; display: flex; align-items: center; gap: 18px; max-width: 100%; border-radius: 0;
+    background: none; box-shadow: none;
+  }
+  .build-tray, .build-tray:not(:has(> :nth-child(9))) {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: clamp(58px, 5.4vw, 76px); padding: 12px 12px 9px;
+    border-radius: 30px; background: var(--tarjeta); box-shadow: var(--panel-shadow);
+  }
   .build-piece { font-size: 0.8rem; }
   .build-piece-face { width: 50px; height: 50px; }
   .build-actions { padding: 0 0 6px; gap: 12px; }
   .build-actions .build-round { width: 56px; height: 56px; box-shadow: var(--panel-shadow); }
   .build-go { min-height: 58px; }
 
-  .build[data-card] .build-hole, .build[data-card] :is(.build-compass, .build-look) { grid-column: 2 / 3; }
-  .build[data-card] :is(.build-compass, .build-look, .build-bottom) { visibility: visible; }
+  .build[data-card] .build-hole { grid-column: 2 / 3; }
+  .build[data-card] .build-bottom { visibility: visible; }
 }
 
 @media (hover: hover) {
@@ -170,9 +241,14 @@ body:has(.build) .marca { min-height: 46px; padding: 0 16px 0 8px; border-radius
   .build-compass, .build-look { animation: build-pop 0.45s 1.1s var(--spring) backwards; }
   .build-piece-mark { animation: build-pop 0.35s var(--spring) backwards; }
   .build-dice-rolled { animation: build-roll 0.5s var(--spring); }
+  /* En el dibujo, cada lugar cae sobre la isla y se apoya. Con el motor, de eso se ocupa el motor. */
+  .build > .world .flat-standing {
+    transform-box: fill-box; transform-origin: 50% 100%; animation: build-land 0.5s var(--spring) backwards;
+  }
 }
 @keyframes build-drop { from { opacity: 0; transform: translateY(-40px); } }
 @keyframes build-rise { from { transform: translateY(100%); } }
 @keyframes build-slide { from { opacity: 0; transform: translateX(60px); } }
 @keyframes build-pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes build-land { from { opacity: 0; transform: translateY(-46px) scale(0.6); } }
 @keyframes build-roll { from { transform: rotate(-360deg) scale(0.7); } }

@@ -280,12 +280,12 @@ async function vuelta(lang) {
   paso(`Armar el evento en ${lang}`);
 
   await cdp.send("Network.clearBrowserCookies");
-  await pantalla("nuevo-plantillas", "/admin/nuevo", lang, ACCION);
-  await pantalla("nuevo-datos", "/admin/nuevo?plantilla=hackaton", lang, ACCION);
+  await pantalla("nuevo-plantillas", "/admin/nuevo?detalle=1", lang, ACCION);
+  await pantalla("nuevo-datos", "/admin/nuevo?plantilla=hackaton&detalle=1", lang, ACCION);
 
   // Se crea de verdad, por el formulario: el borrador queda en la cookie del navegador de esta corrida.
   await tamano(1440, 900);
-  await ir("/admin/nuevo?plantilla=taller", lang);
+  await ir("/admin/nuevo?plantilla=taller&detalle=1", lang);
   await set("#ciudad", "Cochabamba");
   await set("#organiza", "Comunidad Tech Cochabamba");
   await clickTexto(t.crear);

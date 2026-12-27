@@ -35,14 +35,18 @@ export function Compass({ plan, suggestion, onAdd }: CompassProps) {
     return (
       <p className="build-compass">
         {drawing}
-        <span>{t("mundo.armar.lista")}</span>
+        <span>
+          <b>{t("mundo.armar.lista")}</b>
+        </span>
       </p>
     );
   }
   return (
     <button type="button" className="build-compass" onClick={() => onAdd(suggestion)}>
       {drawing}
-      <span>{t("mundo.armar.sumar", { lugar: placeText(t, plan.template, suggestion, "corto") })}</span>
+      <span>
+        {t("mundo.armar.sumar")} <b>{placeText(t, plan.template, suggestion, "corto")}</b>
+      </span>
     </button>
   );
 }

@@ -282,7 +282,7 @@ try {
     await capturar(`04-mis-eventos-vacio-${sufijo}`, ".pantalla-accion .boton-primario");
 
     paso(`${sufijo}: crear con la cuenta (sin la clave de la casa)`);
-    await ir(`${BASE}/admin/nuevo?plantilla=meetup&lang=${lang}`);
+    await ir(`${BASE}/admin/nuevo?plantilla=meetup&detalle=1&lang=${lang}`);
     await textoVisible(t.aNombre);
     const pideClave = await cdp.eval(`!!document.querySelector("#clave")`);
     if (pideClave) problemas.push(`${sufijo}: /admin/nuevo sigue pidiendo la clave de la casa con la sesión`);
@@ -319,14 +319,14 @@ try {
     await capturar(`09-panel-cerrar-sesion-${sufijo}`, ".panel-salir button");
 
     paso(`${sufijo}: el borrador, con Mis eventos arriba y compartir`);
-    await ir(`${BASE}/admin/${borrador.slug}/armar?lang=${lang}`);
+    await ir(`${BASE}/admin/${borrador.slug}/armar?detalle=1&lang=${lang}`);
     await textoVisible(t.compartir);
     await sleep(300);
     await capturar(`10-armar-${sufijo}`, ".panel-mis-eventos");
 
     paso(`${sufijo}: el tope alcanzado`);
     await createEventFromTemplate(repo, plantillaDe(lang, lang === "es" ? `Tercer evento ${w}` : `Third event ${w}`, organizador.id));
-    await ir(`${BASE}/admin/nuevo?plantilla=meetup&lang=${lang}`);
+    await ir(`${BASE}/admin/nuevo?plantilla=meetup&detalle=1&lang=${lang}`);
     const tope = await textoVisible(t.tope);
     if (!tope.ok) problemas.push(`${sufijo}: con el tope alcanzado /admin/nuevo no lo dice`);
     if (await cdp.eval(`!!document.querySelector("#nombre")`)) problemas.push(`${sufijo}: con el tope alcanzado sigue el formulario`);
@@ -361,11 +361,11 @@ try {
     paso(`${sufijo}: sin sesión, crear ofrece entrar primero`);
     const salida = await salirDeLaCuenta();
     if (salida !== 0 && salida !== 303) problemas.push(`${sufijo}: cerrar sesión desde la app contestó ${salida}`);
-    await ir(`${BASE}/admin/nuevo?lang=${lang}`);
+    await ir(`${BASE}/admin/nuevo?detalle=1&lang=${lang}`);
     await textoVisible(t.comoOrganizador);
     await sleep(300);
     await capturar(`15-nuevo-sin-sesion-${sufijo}`, ".pantalla-accion .boton-primario");
-    await ir(`${BASE}/admin/nuevo?plantilla=meetup&lang=${lang}`);
+    await ir(`${BASE}/admin/nuevo?plantilla=meetup&detalle=1&lang=${lang}`);
     await textoVisible(t.clave);
     await bajarA("#clave");
     await sleep(300);

@@ -73,8 +73,8 @@ export const mundoArmar = {
     "mundo.armar.ejemplo": "Si vienen {vienen}, paga {paga} dólares y vuelven {vuelven}.",
 
     // La brújula, que siempre dice qué conviene
-    "mundo.armar.sumar": "Podés sumar: {lugar}",
-    "mundo.armar.lista": "Tu isla está lista. Publicá cuando quieras.",
+    "mundo.armar.sumar": "Podés sumar",
+    "mundo.armar.lista": "Tu isla está lista",
 
     // Cómo se ve la isla
     "mundo.armar.tuIsla": "Tu isla",
@@ -200,8 +200,8 @@ export const mundoArmar = {
     "mundo.armar.kits.frase": "Each kit is handed out once, and it is recorded.",
     "mundo.armar.ejemplo": "If {vienen} come, it pays {paga} dollars and {vuelven} go back.",
 
-    "mundo.armar.sumar": "You could add: {lugar}",
-    "mundo.armar.lista": "Your island is ready. Publish whenever you like.",
+    "mundo.armar.sumar": "You could add",
+    "mundo.armar.lista": "Your island is ready",
 
     "mundo.armar.tuIsla": "Your island",
     "mundo.armar.look.frase": "This is how people will see it: on the event page, on their pass and on the screen that day.",

@@ -24,7 +24,8 @@
 
 /* La isla que quedó a medio armar en esta pestaña */
 .choose-kept {
-  display: grid; grid-template-columns: 116px auto; align-items: center; gap: 14px; max-width: 100%; margin-top: 12px; padding: 7px 24px 7px 7px;
+  display: grid; grid-template-columns: 116px auto; align-items: center; gap: 14px; max-width: 100%; margin-top: 12px;
+  padding: 7px 24px 7px 7px;
   border-radius: 26px; background: var(--tarjeta); text-align: left; box-shadow: 0 0 0 2px var(--acento), var(--sombra-alzada);
 }
 .choose-kept small { display: block; color: var(--acento-texto); font-weight: 600; font-size: 0.92rem; }
