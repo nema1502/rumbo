@@ -297,6 +297,8 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 /* La lámina: el dibujo, parado en el piso de la escena. --l es su punto. */
 .lamina { --l: var(--u); position: relative; flex: none; width: calc(390 * var(--l)); height: calc(560 * var(--l)); margin: auto auto 0; }
 .lamina > * { position: absolute; max-width: none; }
+/* Los dibujos no se tocan: así ninguno le tapa el clic a un enlace */
+.escena :is(svg, img, i), .disco::after { pointer-events: none; }
 
 /* El amanecer: aros de luz que crecen hasta que se hace de día. Se animan dos medidas, --alba-y (dónde está el centro) y --alba
    (hasta dónde llegó), así que en cada cuadro se pinta un solo degradado. */
@@ -507,7 +509,7 @@ html:not(.js) .banderas { display: none; }
   html[lang="en"] .una-vez { --eje: calc(50% - 30 * var(--u)); } /* "once." es más ancha que "Only" */
   .una-vez .lamina { --l: calc(1.22 * var(--u)); position: absolute; left: var(--eje); top: var(--medio); height: calc(586 * var(--l)); margin: 0; transform: translate(-50%, -50%); }
   .una-vez .escena-texto { position: static; padding: 0; }
-  .una-vez h2 { position: absolute; z-index: 3; inset: var(--medio) 0 auto; font-size: calc(172 * var(--u)); transform: translateY(-50%); }
+  .una-vez h2 { position: absolute; z-index: 3; inset: var(--medio) 0 auto; font-size: calc(172 * var(--u)); transform: translateY(-50%); pointer-events: none; } /* pasa por encima de los enlaces del disco */
   .una-vez h2 [lang="en"] { font-size: 0.93em; }
   .una-vez h2 > span { grid-template-columns: calc(var(--eje) - 308 * var(--u)) calc(617 * var(--u)) 1fr; align-items: center; justify-items: center; }
   .una-vez h2 > span > :first-child { width: min-content; text-align: left; }
