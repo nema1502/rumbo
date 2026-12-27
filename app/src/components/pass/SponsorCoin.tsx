@@ -7,6 +7,8 @@ import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import type { CountedVisit } from "@/server/presencia/puerta.ts";
 
+/** Un respiro después de que la persona pisó y se prendieron sus luces: la plata va al final. pass.css cuenta lo mismo. */
+const WAITS_MS = 400;
 const FLIGHT_MS = 1050;
 /** Cuánto sube por encima de donde va a caer, en píxeles, y en qué parte del viaje está arriba de todo. */
 const RISES = 130;
@@ -40,7 +42,7 @@ export function SponsorCoin({ visit, isNew, fountain }: SponsorCoinProps) {
         { transform: "translateY(-16px)", easing: "ease-in", offset: 0.88 },
         { transform: "none" },
       ],
-      FLIGHT_MS,
+      { duration: FLIGHT_MS, delay: WAITS_MS, fill: "backwards" },
     );
   }, [fountain]);
 

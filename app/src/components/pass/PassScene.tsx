@@ -39,7 +39,7 @@ import { useActionFocus } from "./useActionFocus.ts";
 import { useArrival } from "./useArrival.ts";
 import { useFinale } from "./useFinale.ts";
 import { useLights } from "./useLights.ts";
-import { useCloseFollow, useLentPass, useSampleTour } from "./useSampleTour.ts";
+import { useCloseFollow, useLendPass, useSampleTour } from "./useSampleTour.ts";
 
 /** Si no se pudo leer la isla del evento, la credencial sale igual, con una isla sin nada más que su puerta. */
 const NO_PLACES: readonly OptionalPlaceId[] = [];
@@ -78,10 +78,10 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   const day = usePassDay(view.path ?? NO_PATH);
   const path = useMemo(() => pathOf(day), [day]);
   const tour = useSampleTour(passId);
-  useLentPass(tour !== null, { eventId: event.id, name, grant, accessKey });
+  useLendPass(tour !== null, { eventId: event.id, name, grant, accessKey });
   useCloseFollow(tour !== null && !tour.isOver, scene);
 
-  const { phase, isUp, hasLanded, isNews, flip } = useArrival({
+  const { phase, isUp, hasLanded, isNews, flip, keep } = useArrival({
     checkedIn,
     opensAtNight,
     dial,
@@ -89,8 +89,8 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
     restsUp: tour === null && !day.isOver,
     crosses: () => tour !== null || justEntered(arrival?.at, Date.now()),
   });
-  const { lights, rising } = useLights(tour ? guideLights(tour.steps) : view.path ? pathLights(path) : doorLight(checkedIn), hasLanded);
-  const finale = useFinale(Boolean(tour?.isOver) && phase === "inside" && rising === null);
+  const { lights, isCatchingUp } = useLights(tour ? guideLights(tour.steps) : view.path ? pathLights(path) : doorLight(checkedIn), hasLanded);
+  const finale = useFinale(Boolean(tour?.isOver) && phase === "inside" && !isCatchingUp);
   const isGlowing = finale.isOpen && !isUp;
 
   // Se llega desde el botón de la inscripción, que está al pie de otra pantalla: sin esto, la página se abría ya deslizada.
@@ -140,7 +140,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
             <i ref={fountain} className="pass-fountain" data-busy={isCounting || undefined} />
           </>
         }
-        action={hasAction && <PassAction step={step} ballotId={ballotId} onReport={tour?.seeReport} onShare={canShare ? finale.open : undefined} />}
+        action={hasAction && <PassAction step={step} table={tour?.table} ballotId={ballotId} onReport={tour?.seeReport} onShare={canShare ? () => (keep(), finale.open()) : undefined} />}
       >
         <SceneBar event={event.name} aside={isNight && others > 0 && t("pase.adentro", { n: others })} />
         <div ref={dial} className="pass-dial">
@@ -163,7 +163,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
         <div className="pass-me">
           <i className="pass-burst" />
           <Person seed={name} pose={phase === "crossing" && hasLanded ? "wave" : "stand"} glow={glowOf(lights)} />
-          {visit && hasLanded && <SponsorCoin visit={visit} isNew={!openedWithVisit.current} fountain={fountain} />}
+          {visit && phase === "inside" && <SponsorCoin visit={visit} isNew={!openedWithVisit.current} fountain={fountain} />}
         </div>
         <h1 className="pass-tag" data-dato style={{ "--letters": name.length } as CSSProperties}>
           {name}

@@ -1,5 +1,6 @@
 // Las medidas de la credencial del final, en trescientosavos de su ancho. Las comparten la página (glow.css), la luz (glow.ts), el
 // marco quieto (GlowFrame.tsx) y la imagen para compartir (story.ts): por eso las cuatro muestran lo mismo.
+import { emWidth } from "../../../lib/em-width.ts";
 import { VIEW } from "../../../world/flat/view.ts";
 
 export const CARD = { width: 300, height: 508, round: 30 } as const;
@@ -31,8 +32,8 @@ export const NEEDLE = { turn: 25, length: 412, width: 132 } as const;
 
 /** Con más letras que estas, un nombre va en dos renglones. */
 const ONE_LINE = 22;
-/** El ancho de una letra comparado con su tamaño, y el lugar que tiene el nombre. */
-const [LETTER, NAME_ROOM] = [0.56, 262];
+/** El lugar que tiene el nombre. */
+const NAME_ROOM = 262;
 
 /** El nombre en su papel: un renglón, o dos parejos, y de qué tamaño para que entre. */
 export function nameOnPlate(name: string): { lines: string[]; size: number } {
@@ -40,6 +41,5 @@ export function nameOnPlate(name: string): { lines: string[]; size: number } {
   const spaces = [...name].flatMap((letter, i) => (letter === " " ? [i] : [])).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle));
   const cut = name.length > ONE_LINE ? spaces[0] : undefined;
   const lines = cut === undefined ? [name] : [name.slice(0, cut), name.slice(cut + 1)];
-  const longest = Math.max(...lines.map(({ length }) => length));
-  return { lines, size: Math.min(lines.length > 1 ? 23 : 30, Math.floor(NAME_ROOM / (longest * LETTER))) };
+  return { lines, size: Math.min(lines.length > 1 ? 23 : 30, Math.floor(NAME_ROOM / Math.max(...lines.map(emWidth)))) };
 }

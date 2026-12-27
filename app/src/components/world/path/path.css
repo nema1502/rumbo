@@ -1,8 +1,5 @@
 /* El camino de quien asiste, en la hoja de su credencial. Los colores del dibujo son los de su isla (world.css). */
 .path { display: grid; gap: 10px; min-width: 0; }
-.path-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.path-header h2 { font-size: 1.7rem; }
-.path-header span { color: var(--apagado); font-weight: 600; font-size: var(--auxiliar); }
 
 /* ---------- El tablero ---------- */
 

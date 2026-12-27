@@ -9,6 +9,7 @@ import { ART } from "./art.glsl.ts";
 import { AURA } from "./aura.glsl.ts";
 import { CARD, ISLE, NEEDLE, NUMBER_Y, numberSize } from "./layout.ts";
 import { followLean, type Lean } from "./lean.ts";
+import { stillOf, type Moment } from "./moments.ts";
 import { openPane, type Pane, type Uniform } from "./pane.ts";
 import { pictureOf } from "./picture.ts";
 import { RELIEF_RANGE, reliefOf, type Relief } from "./relief.ts";
@@ -24,13 +25,15 @@ export interface GlowOptions {
 }
 
 export interface GlowPaint {
-  /** Pinta las dos luces a cualquier tamaño, sin tocar lo que se ve: lo usa la imagen para compartir. */
-  at(size: { width: number; height: number; density: number }, card: { x: number; y: number; width: number }): { aura: HTMLCanvasElement; art: HTMLCanvasElement; bleed: number };
+  /** Pinta las dos luces a cualquier tamaño, sin tocar lo que se ve: lo usa la imagen para compartir. `moment`: si no van quietas. */
+  at(size: { width: number; height: number; density: number }, card: { x: number; y: number; width: number }, moment?: Moment): { aura: HTMLCanvasElement; art: HTMLCanvasElement; bleed: number };
   /** Deja los lienzos como estaban. */
   restore(): void;
 }
 
 export interface GlowHandle extends GlowPaint {
+  /** La misma luz en dos lienzos sueltos: el video (film.ts) pinta ahí, y la de la página sigue a la vista. */
+  copy(): (Pick<GlowPaint, "at"> & { close(): void }) | null;
   /** Si está quieta: lo que cuesta, se hace en ese momento. */
   isResting(): boolean;
   close(): void;
@@ -39,7 +42,7 @@ export interface GlowHandle extends GlowPaint {
 /** Dónde está la lámpara cuando nadie mueve nada: arriba y a la izquierda, como el sol de la isla. */
 const LAMP: Lean = [-0.3, -0.55];
 /** Cuánto se inclina, en grados, con el dedo en el borde. */
-const MOST_LEAN = 13;
+export const MOST_LEAN = 13;
 /** Lo que el arte se sale de la credencial, en trescientosavos: la isla es más ancha que ella. */
 export const BLEED = 28;
 const WAVE_MS = 1100;
@@ -85,10 +88,14 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
 
   const { glow, place } = options;
   let density = Math.min(2, devicePixelRatio);
-  art.picture("uIsland", await pictureOf(find<SVGSVGElement>(".glow-isle svg"), ISLE.width * (card.offsetWidth / CARD.width) * density));
+  const isle = await pictureOf(find<SVGSVGElement>(".glow-isle svg"), ISLE.width * (card.offsetWidth / CARD.width) * density);
   const relief = place === null ? null : await engrave(find(".glow-number"), String(place), density);
-  if (relief) art.picture("uNumber", relief.picture);
-  for (const pane of [aura, art]) pane.set(colorsOf(options));
+  const dress = (aura: Pane, art: Pane) => {
+    art.picture("uIsland", isle);
+    if (relief) art.picture("uNumber", relief.picture);
+    for (const pane of [aura, art]) pane.set(colorsOf(options));
+  };
+  dress(aura, art);
 
   const lights = glow.map((value) => Object.assign(new Spring(value > 0 ? 0.3 : 0, 70, 0.45), { target: value }));
   const lean = [new Spring(0, 150, 0.42), new Spring(0, 150, 0.42)] as const;
@@ -172,6 +179,13 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
     isResting: () => ticking === 0,
     restore,
     at: (size, at) => paintAt({ aura, art, auraCanvas, artCanvas, relief, glow }, size, at),
+    copy() {
+      const [auraCanvas, artCanvas] = [document.createElement("canvas"), document.createElement("canvas")];
+      const [aura, art] = [openPane(auraCanvas, AURA), openPane(artCanvas, ART)];
+      if (!aura || !art) return null;
+      dress(aura, art);
+      return { at: (size, at, moment) => paintAt({ aura, art, auraCanvas, artCanvas, relief, glow }, size, at, moment), close: () => [aura, art].forEach((pane) => pane.close(true)) };
+    },
     close() {
       stop.abort();
       cancelAnimationFrame(ticking);
@@ -199,16 +213,17 @@ interface Lent {
   glow: Glow;
 }
 
-function paintAt({ aura, art, auraCanvas, artCanvas, relief, glow }: Lent, { width, height, density }: Parameters<GlowPaint["at"]>[0], card: Parameters<GlowPaint["at"]>[1]): ReturnType<GlowPaint["at"]> {
+function paintAt({ aura, art, auraCanvas, artCanvas, relief, glow }: Lent, { width, height, density }: Parameters<GlowPaint["at"]>[0], card: Parameters<GlowPaint["at"]>[1], moment = stillOf(glow)): ReturnType<GlowPaint["at"]> {
   const unit = card.width / CARD.width;
   const bleed = BLEED * unit;
   const [w, h] = [card.width + 2 * bleed, CARD.height * unit + 2 * bleed];
-  const still = { ...placesOf(card.width, relief, 1), uLight: [-0.42, -0.5], uTilt: [0.1, 0.1], uGlow: glow, uWave: 2 * height, uFront: 0, uNeedle: (NEEDLE.turn * Math.PI) / 180 };
+  const { glow: lights, wave, front, needle, stamp, turn: [x, y] } = moment;
+  const now = { ...placesOf(card.width, relief, stamp), uLight: [-0.42 + x * 1.15, -0.5 + y * 1.15], uTilt: [0.1 + x, 0.1 + y], uGlow: lights, uWave: wave, uFront: front, uNeedle: (needle * Math.PI) / 180 };
   aura.size(width, height, density);
-  aura.set({ ...still, uAt: [card.x, card.y], uRoom: [width / 2 - card.width / 2 - 25, 82] });
+  aura.set({ ...now, uAt: [card.x, card.y], uRoom: [width / 2 - card.width / 2 - 25, 82] });
   aura.draw();
   art.size(w, h, density);
-  art.set({ ...still, uAt: [w / 2, h / 2] });
+  art.set({ ...now, uAt: [w / 2, h / 2] });
   art.draw();
   return { aura: auraCanvas, art: artCanvas, bleed };
 }

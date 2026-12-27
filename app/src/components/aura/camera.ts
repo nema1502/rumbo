@@ -61,5 +61,24 @@ export const wave = (change: () => void, from: Element): Promise<void> => run("o
 /** Lo mismo, y además la persona salta de donde estaba a su lugar nuevo (.me, en motion.css). */
 export const jump = (change: () => void, from: Element | null): Promise<void> => run("salto", from ? ripple(from) : {}, () => flushSync(change));
 
+/**
+ * Cuando la página estuvo `ms` seguidos a la vista, pasa `done`. Si se la tapa en el medio, al volver se cuenta de nuevo: lo que pasa
+ * una sola vez no se gasta en una pestaña que nadie mira. Devuelve cómo dejar de esperar.
+ */
+export function whenWatched(ms: number, done: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => {
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", count);
+  };
+  const count = () => {
+    clearTimeout(timer);
+    if (!document.hidden) timer = setTimeout(() => (stop(), done()), ms);
+  };
+  document.addEventListener("visibilitychange", count);
+  count();
+  return stop;
+}
+
 /** Un golpecito en la mano, donde el celular lo permite. El iPhone no vibra desde la web. */
 export const tick = (pattern: number | number[] = 8): void => void navigator.vibrate?.(pattern);

@@ -2,24 +2,17 @@
 // muestra son los cinco pasos de la guía; en los demás, los lugares que le tocan a esa entrada. Acá no se dibuja ni se
 // escribe nada, y se prueba solo (tests/credencial-escena.test.mjs).
 import { isStaffKind, type CredentialKind } from "../../lib/credential-kinds.ts";
-import type { GuideStep, GuideStepStatus } from "../../lib/guia-muestra.ts";
+import type { GuideStep } from "../../lib/guia-muestra.ts";
 import type { PassDay, Path, Stop } from "../world/path/stops.ts";
 
 /** Una luz del aro: apagada, la que sigue (late) o prendida, porque ya pasó. */
 export type Light = "off" | "next" | "on";
 
-const GUIDE_LIGHT: Record<GuideStepStatus, Light> = {
-  done: "on",
-  now: "next",
-  // El auspicio cuenta solo: mientras tarda, su luz también late.
-  counting: "next",
-  open: "off",
-  later: "off",
-  // Ya no va a contar. No se prende algo que no pasó.
-  missed: "off",
-};
-
-export const guideLights = (steps: readonly GuideStep[]): Light[] => steps.map(({ status }) => GUIDE_LIGHT[status]);
+/** Late una sola: la del botón. Si solo falta que el auspicio cuente, la suya; y si ya no va a contar, queda apagada. */
+export function guideLights(steps: readonly GuideStep[]): Light[] {
+  const next = steps.find(({ status }) => status === "now") ?? steps.find(({ status }) => status === "counting");
+  return steps.map((step) => (step.status === "done" ? "on" : step === next ? "next" : "off"));
+}
 
 /** El paso del botón. Sin uno que toque, el que se puede hacer ya; y si solo falta esperar, ninguno. */
 export function stepToDo(steps: readonly GuideStep[]): GuideStep | null {

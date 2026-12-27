@@ -13,21 +13,21 @@ export const pase = {
     // El único botón, o lo que se hace en la puerta de un evento de verdad
     "pase.puerta": "Mostrala en la puerta",
     "pase.boton.door": "Abrir la puerta",
-    "pase.boton.table": "Abrir la mesa",
+    "pase.boton.table": "Retirar mi {mesa}",
     "pase.boton.vote": "Votar",
     "pase.boton.report": "Ver el informe",
 
     // Lo que pagó el auspicio porque vino, al lado de la moneda
-    "pase.moneda": "USDC de prueba",
+    "pase.moneda": "El auspicio pagó por vos",
     "pase.moneda.aria": "El auspicio pagó {monto} USDC de prueba porque viniste. Ver el auspicio.",
 
-    // El final: la credencial encendida, y la imagen que se comparte. Quien la manda habla en primera persona
-    "pase.fin": "Hiciste los dos lados.",
+    // El final: la credencial encendida, y la historia que se comparte. Quien la manda habla en primera persona
+    "pase.fin": "Un QR.\nTodo el evento.",
     "pase.armar": "Armar el mío",
     "pase.compartir": "Compartir",
     "pase.conmigo": "Conmigo somos",
-    "pase.imagen": "La imagen para compartir. No lleva tu QR.",
-    "pase.guardarImagen": "Guardar la imagen",
+    "pase.imagen": "Tu historia para compartir. No lleva tu QR.",
+    "pase.guardar": "Guardar",
     "pase.cerrar": "Cerrar",
 
     // El QR, siempre a un toque
@@ -36,9 +36,8 @@ export const pase = {
 
     // La hoja que asoma debajo de la escena
     "pase.hoja.guardar": "Abrila sin señal",
-    "pase.hoja.guardada": "Lista",
-    "pase.hoja.imprimir": "Imprimila",
-    "pase.hoja.codigo": "Para un escáner sin cámara",
+    "pase.hoja.senal": "Sin señal",
+    "pase.hoja.imprimir": "Imprimir",
     "pase.hoja.comprobar": "Comprobalo vos",
 
     // Lo que se escucha cuando pasa algo
@@ -57,28 +56,27 @@ export const pase = {
 
     "pase.puerta": "Show it at the gate",
     "pase.boton.door": "Open the gate",
-    "pase.boton.table": "Open the table",
+    "pase.boton.table": "Get your {mesa}",
     "pase.boton.vote": "Vote",
     "pase.boton.report": "See the report",
 
-    "pase.moneda": "test USDC",
+    "pase.moneda": "The sponsor paid for you",
     "pase.moneda.aria": "The sponsor paid {monto} test USDC because you came. See the sponsorship.",
 
-    "pase.fin": "You played both sides.",
+    "pase.fin": "One QR.\nThe whole event.",
     "pase.armar": "Build yours",
     "pase.compartir": "Share",
     "pase.conmigo": "With me, we’re",
-    "pase.imagen": "The image to share. Your QR code is not in it.",
-    "pase.guardarImagen": "Save the image",
+    "pase.imagen": "Your story to share. Your QR code is not in it.",
+    "pase.guardar": "Save",
     "pase.cerrar": "Close",
 
     "pase.verQr": "Show my QR code",
     "pase.verIsla": "Cross to the island",
 
     "pase.hoja.guardar": "Open it offline",
-    "pase.hoja.guardada": "Ready",
-    "pase.hoja.imprimir": "Print it",
-    "pase.hoja.codigo": "For a scanner without a camera",
+    "pase.hoja.senal": "Offline",
+    "pase.hoja.imprimir": "Print",
     "pase.hoja.comprobar": "Check it yourself",
 
     "pase.pasos": "Your steps",

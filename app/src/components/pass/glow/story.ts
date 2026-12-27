@@ -1,11 +1,12 @@
 // La imagen para compartir: 1080 por 1920, armada en el celular con lo mismo que se ve en la pantalla. No lleva el QR, ni el enlace
 // de la credencial, ni nada que sirva para entrar.
+import { ARO, BOX, TIP_COLOR, draw } from "@/components/marca/aro.ts";
 import { ACCENTS } from "@/world/flat/palette.ts";
 import type { WorldLook } from "@/world/types.ts";
 import type { GlowPaint } from "./glow.ts";
 import { CARD, ISLE, NUMBER_Y, PERSON, nameOnPlate, numberSize } from "./layout.ts";
 import { pictureOf, withMargin } from "./picture.ts";
-import { lettersOn } from "./sky.ts";
+import { lettersOn, type SkyLight } from "./sky.ts";
 
 export const STORY = { width: 1080, height: 1920 } as const;
 
@@ -24,12 +25,12 @@ export interface StoryWords {
 }
 
 /** El papel se mide como un celular de 390 de ancho, así todo pesa lo mismo que en la pantalla. */
-const WIDE = 390;
+export const WIDE = 390;
 const DENSITY = STORY.width / WIDE;
-const TALL = STORY.height / DENSITY;
+export const TALL = STORY.height / DENSITY;
 /** Entre lo que tapan arriba y abajo las aplicaciones donde se cuentan historias. */
-const SPOT = { x: WIDE / 2, y: 343, width: 282 };
-const UNIT = SPOT.width / CARD.width;
+export const SPOT = { x: WIDE / 2, y: 343, width: 282 };
+export const UNIT = SPOT.width / CARD.width;
 const [TOP, BOTTOM] = [SPOT.y - (CARD.height / 2) * UNIT, SPOT.y + (CARD.height / 2) * UNIT];
 /** Lo que el aura se sale del dibujo de la persona, y las puntas de la rosa de la credencial. */
 const [AURA_MARGIN, FRAME_MARGIN] = [56, 160];
@@ -37,7 +38,7 @@ const DISPLAY = '"Bricolage Grotesque", "Inter", sans-serif';
 const TEXT = '"Inter", system-ui, sans-serif';
 const [INK, PAPER] = ["#0f1c2e", "#fff7ec"];
 
-type Pen = CanvasRenderingContext2D;
+export type Pen = CanvasRenderingContext2D;
 
 /** Parte un nombre en dos renglones parejos, si no entra en uno. */
 function balanced(pen: Pen, text: string, most: number): string[] {
@@ -48,11 +49,16 @@ function balanced(pen: Pen, text: string, most: number): string[] {
   return splits.sort((a, b) => widest(a) - widest(b))[0]!;
 }
 
+/** El arte de la credencial, en su lugar. */
+export function placeArt(pen: Pen, { art, bleed }: ReturnType<GlowPaint["at"]>): void {
+  pen.drawImage(art, SPOT.x - SPOT.width / 2 - bleed, TOP - bleed, SPOT.width + 2 * bleed, BOTTOM - TOP + 2 * bleed);
+}
+
 /** Con la luz de la placa de video. */
 function paintLit(pen: Pen, paint: GlowPaint): void {
-  const { aura, art, bleed } = paint.at({ width: WIDE, height: TALL, density: DENSITY }, SPOT);
-  pen.drawImage(aura, 0, 0, WIDE, TALL);
-  pen.drawImage(art, SPOT.x - SPOT.width / 2 - bleed, TOP - bleed, SPOT.width + 2 * bleed, BOTTOM - TOP + 2 * bleed);
+  const lit = paint.at({ width: WIDE, height: TALL, density: DENSITY }, SPOT);
+  pen.drawImage(lit.aura, 0, 0, WIDE, TALL);
+  placeArt(pen, lit);
   paint.restore();
 }
 
@@ -79,18 +85,19 @@ async function paintFlat(pen: Pen, root: HTMLElement, { accent }: WorldLook, sky
   pen.textBaseline = "alphabetic";
 }
 
-async function paintPerson(pen: Pen, root: HTMLElement): Promise<void> {
-  const person = root.querySelector<SVGSVGElement>(".glow-person svg");
-  if (!person) return;
+/** La persona como está en ese instante, lista para ponerla en su lugar. */
+export async function personNow(person: SVGSVGElement, density: number): Promise<(pen: Pen) => void> {
   const box = withMargin(person, AURA_MARGIN);
   const scale = (PERSON.width * UNIT) / person.viewBox.baseVal.width;
-  const picture = await pictureOf(person, box.width * scale * DENSITY, box);
+  const [width, height] = [box.width * scale, box.height * scale];
+  const picture = await createImageBitmap(await pictureOf(person, width * density, box));
   // Los pies del dibujo van en y = 326, contados desde su propio papel.
-  pen.drawImage(picture, SPOT.x - (box.width * scale) / 2, SPOT.y + PERSON.feet * UNIT - (326 - box.y) * scale, box.width * scale, box.height * scale);
+  return (pen) => pen.drawImage(picture, SPOT.x - width / 2, SPOT.y + PERSON.feet * UNIT - (326 - box.y) * scale, width, height);
 }
+export const personIn = (root: HTMLElement): SVGSVGElement => root.querySelector<SVGSVGElement>(".glow-person svg")!;
 
 /** Lo que se lee sobre el arcoíris, con su borde. */
-function writeWords(pen: Pen, { accent }: WorldLook, words: StoryWords): void {
+export function writeWords(pen: Pen, { accent }: WorldLook, words: StoryWords): void {
   const { ink, edge } = lettersOn(accent);
   const write = (text: string, x: number, y: number, font: string, align: CanvasTextAlign) => {
     [pen.font, pen.textAlign, pen.lineWidth, pen.lineJoin] = [font, align, 5, "round"];
@@ -108,7 +115,7 @@ function writeWords(pen: Pen, { accent }: WorldLook, words: StoryWords): void {
 }
 
 /** El nombre, sobre su papel, a caballo del borde. */
-function writeName(pen: Pen, { name, role }: StoryWords): void {
+export function writeName(pen: Pen, { name, role }: StoryWords): void {
   const { lines, size } = nameOnPlate(name);
   const px = size * UNIT;
   pen.font = `800 ${px}px ${DISPLAY}`;
@@ -127,25 +134,51 @@ function writeName(pen: Pen, { name, role }: StoryWords): void {
   pen.fillText(role, SPOT.x, top + height - 12);
 }
 
+/** El logo: su lado, y dónde va el renglón del pie. */
+const [LOGO, FOOT] = [30, 652];
+
+/** De dónde salió, para quien la recibe: la marca y la dirección, abajo de todo. */
+export function writeSource(pen: Pen, sky: readonly string[], light: SkyLight): void {
+  const ink = light === "night" ? PAPER : INK;
+  [pen.font, pen.textAlign, pen.lineJoin] = [`700 16px ${TEXT}`, "left", "round"];
+  const left = SPOT.x - (LOGO + 6 + pen.measureText(location.host).width) / 2;
+  // Atrás pasan los rayos del aura: las letras los apartan con el color del cielo
+  [pen.strokeStyle, pen.lineWidth, pen.fillStyle] = [sky[0]!, 6, ink];
+  pen.strokeText(location.host, left + LOGO + 6, FOOT);
+  pen.fillText(location.host, left + LOGO + 6, FOOT);
+  const mark = draw(ARO);
+  pen.save();
+  pen.translate(left, FOOT - 21);
+  pen.scale(LOGO / BOX, LOGO / BOX);
+  for (const [trace, color] of [[mark.ink, ink], [mark.tip, light === "dusk" ? PAPER : TIP_COLOR]] as const) {
+    pen.fillStyle = color;
+    pen.fill(new Path2D(trace));
+  }
+  pen.restore();
+}
+
 export interface StoryOptions {
   look: WorldLook;
   sky: readonly string[];
+  /** La luz de ese cielo: con qué tinta se escribe encima. */
+  light: SkyLight;
   words: StoryWords;
   /** La luz, si este celular pudo prenderla. */
   paint: GlowPaint | null;
 }
 
 /** `root` es la credencial del final, como está en la página (GlowCard.tsx). */
-export async function paintStory(root: HTMLElement, { look, sky, words, paint }: StoryOptions): Promise<HTMLCanvasElement> {
+export async function paintStory(root: HTMLElement, { look, sky, light, words, paint }: StoryOptions): Promise<HTMLCanvasElement> {
   await Promise.all([document.fonts.load(`800 60px ${DISPLAY}`), document.fonts.load(`700 20px ${TEXT}`)]);
   const sheet = Object.assign(document.createElement("canvas"), STORY);
   const pen = sheet.getContext("2d")!;
   pen.scale(DENSITY, DENSITY);
   if (paint) paintLit(pen, paint);
   else await paintFlat(pen, root, look, sky, words.number);
-  await paintPerson(pen, root);
+  (await personNow(personIn(root), DENSITY))(pen);
   writeWords(pen, look, words);
   writeName(pen, words);
+  writeSource(pen, sky, light);
   return sheet;
 }
 

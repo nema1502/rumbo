@@ -3,8 +3,9 @@
 // aparato. En otro evento el servidor no manda la guía, y acá no pasa nada.
 import { useCallback, useEffect, useState, type RefObject } from "react";
 import { useEstadoCredencial, useSeguirDeCerca } from "@/components/evento/CredencialAlDia.tsx";
+import { useCardNews } from "@/components/world/path/card-news.ts";
 import { lendPass, takeBackPass } from "@/lib/credencial-prestada.ts";
-import { guideSteps, isGuideOver, type GuideState, type GuideStep } from "@/lib/guia-muestra.ts";
+import { guideSteps, guideTable, isGuideOver, type GuideState, type GuideStep } from "@/lib/guia-muestra.ts";
 import type { LiveGrant } from "@/lib/qr-live.ts";
 import { readLocalVote } from "@/lib/voto/secretos.ts";
 
@@ -28,9 +29,11 @@ function readMemory(passId: string, ballotId: string | null | undefined): Memory
 }
 
 export interface SampleTour {
-  guide: GuideState;
   steps: readonly GuideStep[];
   isOver: boolean;
+  /** Lo que se nombra en los pasos: qué se retira en la mesa, y cuánto paga el auspicio. */
+  table: string;
+  perPerson: number;
   /** Abrió el informe: es el último paso, y solo lo sabe este navegador. */
   seeReport: () => void;
 }
@@ -40,8 +43,9 @@ export function useSampleTour(passId: string): SampleTour | null {
   const { checkedIn, benefits, guide, consulta } = useEstadoCredencial();
   const [memory, setMemory] = useState<Memory>({ voted: false, reportSeen: false });
   const ballot = guide?.ballot;
-  // Con cada consulta: el voto lo anota la tarjeta de más abajo.
-  useEffect(() => setMemory(readMemory(passId, ballot)), [passId, ballot, consulta]);
+  // El voto lo anota la votación, que está más abajo: se lee apenas ella avisa que contó, y con cada consulta.
+  const { vote } = useCardNews();
+  useEffect(() => setMemory(readMemory(passId, ballot)), [passId, ballot, consulta, vote]);
 
   const seeReport = useCallback(() => {
     setMemory((before) => ({ ...before, reportSeen: true }));
@@ -54,7 +58,7 @@ export function useSampleTour(passId: string): SampleTour | null {
 
   if (!guide) return null;
   const steps = guideSteps(guide, { checkedIn, benefits, ...memory });
-  return { guide, steps, isOver: isGuideOver(steps), seeReport };
+  return { steps, isOver: isGuideOver(steps), table: guideTable(guide.stations, benefits)?.name ?? "", perPerson: guide.sponsor?.perPerson ?? 0, seeReport };
 }
 
 interface LendOptions {
@@ -68,7 +72,7 @@ interface LendOptions {
  * Le presta la credencial al escáner de este navegador (lib/credencial-prestada.ts) mientras está abierta: así una persona sola hace
  * los dos lados. Solo en el evento de muestra (`isSample`).
  */
-export function useLentPass(isSample: boolean, { eventId, name, grant, accessKey }: LendOptions): void {
+export function useLendPass(isSample: boolean, { eventId, name, grant, accessKey }: LendOptions): void {
   const { benefits, gate = grant.gate } = useEstadoCredencial();
   const { passId } = grant;
   // Se presta con cada consulta y se devuelve solo al irse: si se devolviera entre una y otra, un escáner a la vista en otra

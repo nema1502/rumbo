@@ -10,7 +10,7 @@ import "./path.css";
 import { PathDetail } from "./PathDetail.tsx";
 import { PathGround } from "./PathGround.tsx";
 import { PathStop } from "./PathStop.tsx";
-import { STOP_IDS, pathOf, pathProgress, type PassPathData, type Stop, type StopId } from "./stops.ts";
+import { STOP_IDS, pathOf, type PassPathData, type Stop, type StopId } from "./stops.ts";
 import { tellingOf } from "./telling.ts";
 import { BOARD_WIDTH, trackFor } from "./track.ts";
 import { useFreshStops } from "./useFreshStops.ts";
@@ -31,7 +31,6 @@ export function PassPath(data: PassPathData) {
   const { look } = data;
   const c = paintFor(look, "auto");
   const track = trackFor(stops.length);
-  const { visited, total } = pathProgress(path);
   // Sin nada que la espere, se cuenta la que viene en el sendero; y si el evento ya pasó, la última que visitó.
   const shown = stops.find(({ id }) => id === (asked ?? next)) ?? stops[day.isOver ? walked - 1 : walked] ?? stops.at(-1)!;
   const shortName = (id: StopId) => t(placeKey(id, "corto"));
@@ -47,11 +46,7 @@ export function PassPath(data: PassPathData) {
     .sort((a, b) => STOP_IDS.indexOf(a.stop.id) - STOP_IDS.indexOf(b.stop.id));
 
   return (
-    <section className="path" aria-labelledby="path-title" data-awake={isAwake || undefined}>
-      <header className="path-header">
-        <h2 id="path-title">{t("mundo.camino.titulo")}</h2>
-        <span>{t("mundo.camino.avance", { n: visited, total })}</span>
-      </header>
+    <section className="path" aria-label={t("mundo.camino.titulo")} data-awake={isAwake || undefined}>
       <div className="path-board flat" data-world={look.theme} data-accent={look.accent} style={{ aspectRatio: `${BOARD_WIDTH} / ${track.height}` }}>
         <PathGround c={c} look={look} track={track} walked={walked} />
         <ul className="path-places">

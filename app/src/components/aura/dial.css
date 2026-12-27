@@ -17,7 +17,8 @@
 
 /* La punta, siempre naranja (docs/marca.md), y la aguja entera cuando busca */
 .dial-tip, .dial-north { fill: var(--marca-punta); }
-.dial-tip { stroke: #fff; stroke-width: 1.8; stroke-linejoin: round; transform: rotate(35deg); }
+.dial-tip { stroke: #fff; stroke-width: 2; stroke-linejoin: round; transform: rotate(35deg); }
+.dial[data-needle="renew"] .dial-tip { transform: none; }
 .dial-south { fill: var(--dial-mark); }
 .dial-pin { fill: var(--dial-face); stroke: var(--dial-mark); stroke-width: 6; }
 
@@ -32,7 +33,7 @@
 [data-light-is="on"] .dial-halo { opacity: 0.4; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dial[data-needle="renew"] .dial-tip { animation: dial-turn 20s linear infinite; animation-delay: var(--dial-start, 0s); }
+  .dial[data-needle="renew"] .dial-turns { animation: dial-turn 20s linear infinite; animation-delay: var(--dial-start, 0s); }
   .dial-arc { transition: stroke-dashoffset 700ms var(--c-viaja) 180ms; }
   /* La que sigue late despacio; la que se prende, salta y se asienta */
   [data-light-is="next"] .dial-halo { animation: dial-beat 1.7s ease-in-out infinite; }

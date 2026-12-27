@@ -53,7 +53,8 @@
   position: absolute; z-index: 1; left: 50%; top: calc(var(--dial-top) + (var(--dial-size) + var(--plate)) / 2 + 6px); transform: translateX(-50%); max-width: 210px; padding: 5px 14px; border-radius: 999px; background: var(--event); color: var(--on-event);
   font: 800 1rem/1.2 var(--display); white-space: nowrap;
 }
-.pass-line { font: 700 1.35rem/1.1 var(--display); letter-spacing: -0.02em; }
+/* Con la letra del celular agrandada crece hasta donde empieza la persona */
+.pass-line { font: 700 min(1.35rem, 6.6vw)/1.1 var(--display); letter-spacing: -0.02em; }
 .pass-line b { font-weight: 800; font-size: 1.25em; }
 
 .pass-count { position: absolute; z-index: 1; left: var(--gap); top: 72px; margin: 0; --big: 8.8rem; }
@@ -83,7 +84,8 @@
   flex: none; display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 4px; border-radius: 23px; background: var(--gold); box-shadow: inset 0 0 0 4px var(--gold-dark), 0 0 0 3px var(--cream);
   font: 800 1.15rem/1 var(--display); letter-spacing: -0.03em;
 }
-.pass-coin span { padding: 4px 9px; border-radius: 999px; background: var(--cream); font: 700 0.8rem/1.2 var(--texto); white-space: nowrap; }
+/* Quién la puso, en dos renglones: entra al lado de la moneda también en un celular angosto */
+.pass-coin span { width: max-content; max-width: 7.6rem; padding: 6px 11px; border-radius: 16px; background: var(--cream); font: 700 0.85rem/1.15 var(--texto); text-wrap: balance; }
 
 /* ---------- Con el QR arriba ---------- */
 
@@ -99,7 +101,7 @@
 /* En chico, el aro engorda: las luces se tienen que ver igual */
 [data-qr="down"] .dial { --dial-face: #ffffff; }
 [data-qr="down"] .dial-face { r: 156px; }
-[data-qr="down"] :is(.dial-ticks, .dial-tip) { visibility: hidden; }
+[data-qr="down"] :is(.dial-turns, .dial-tip) { visibility: hidden; }
 [data-qr="down"] .dial-arc { stroke-width: 20; }
 [data-qr="down"] .dial-bulb { r: 21px; }
 [data-qr="down"] .dial-halo { r: 38px; }
@@ -119,13 +121,16 @@
 /* ---------- El botón que levanta el QR ---------- */
 
 .pass-flip {
-  position: absolute; z-index: 5; left: calc(50% + var(--corner-x) - 48px); top: 72px; width: 96px; height: 96px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sobre-color); cursor: pointer;
+  position: absolute; z-index: 4; left: calc(50% + var(--corner-x) - 48px); top: 72px; width: 96px; height: 96px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sobre-color); cursor: pointer;
   display: grid; place-items: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .pass-flip:focus-visible { border-radius: 50%; }
 .pass-flip svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-[data-qr="up"] .pass-flip { left: auto; right: 14px; width: 52px; height: 52px; background: var(--cream); }
-[data-qr="up"] .pass-flip svg { width: 28px; height: 28px; }
+/* Con el QR levantado va arriba de todo, al lado del menú y con su misma forma: en ninguna pantalla puede tapar una esquina del QR
+   (tests/credencial-medidas.test.mjs). De noche ese es el lugar del dato, y el botón todavía no está. */
+[data-qr="up"] .pass-flip { left: auto; right: calc(env(safe-area-inset-right) + 68px); top: calc(env(safe-area-inset-top) + 10px); width: 44px; height: 44px; background: color-mix(in srgb, var(--tinta) 12%, transparent); color: var(--tinta); }
+[data-qr="up"] .pass-flip svg { width: 26px; height: 26px; }
+[data-qr="up"]:is([data-phase="crossing"], [data-phase="inside"]) .scene-bar-aside { width: 44px; }
 
 /* ---------- Un celular angosto, y uno bajo ---------- */
 
@@ -153,7 +158,7 @@
 @media (max-width: 899px) and (max-height: 699px) {
   .pass { --dial-top: 54px; --raised: 12px; --name-scale: 0.8; }
   .pass-who { top: calc(var(--dial-top) + var(--dial-size) + 2px); gap: 6px; }
-  .pass-line { font-size: 1.15rem; }
+  .pass-line { font-size: min(1.15rem, 6vw); }
 }
 /* En un celular chico, además con las barras a la vista, el QR no se achica: se achica lo demás, y el botón se queda al pie */
 @media (max-width: 899px) and (min-height: 480px) and (max-height: 599px) {
@@ -197,7 +202,7 @@
   .pass[data-glowing] :is(.pass-me, .pass-count, .pass-tag, .pass-rail) { transition: visibility 0s 620ms; }
   .pass:not([data-landed]) .pass-tag { transform: translate(-50%, 16px); }
   .pass-fountain[data-busy] { animation: pass-pours 1.5s ease-in-out infinite; }
-  .pass-coin[data-new] span { animation: pass-shows 200ms 900ms linear backwards; }
+  .pass-coin[data-new] span { animation: pass-shows 200ms 1300ms linear backwards; }
   .pass-count { animation: pass-count 420ms 260ms var(--c-asiento) backwards; }
   .dial-face { transition: fill 300ms linear, r 300ms linear; }
   .pass-flip svg { animation: pass-shows 180ms 420ms linear backwards; }

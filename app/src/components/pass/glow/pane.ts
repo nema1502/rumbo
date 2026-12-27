@@ -10,7 +10,10 @@ export interface Pane {
   set(values: Record<string, Uniform>): void;
   picture(name: string, source: TexImageSource): void;
   draw(): void;
-  close(): void;
+  /** Copia lo recién pintado, cuatro números por punto. Falso si la placa soltó el lienzo. */
+  read(into: Uint8Array): boolean;
+  /** `forGood`: el lienzo no se vuelve a usar, y se suelta también. */
+  close(forGood?: boolean): void;
 }
 
 const VERTEX = "#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}";
@@ -55,8 +58,9 @@ export function openPane(canvas: HTMLCanvasElement, fragment: string): Pane | nu
 
   return {
     size(width, height, density) {
-      canvas.width = Math.round(width * density);
-      canvas.height = Math.round(height * density);
+      const [wide, tall] = [Math.round(width * density), Math.round(height * density)];
+      // Decirle a un lienzo su mismo tamaño lo arma de nuevo, y el video lo pide en cada cuadro.
+      if (canvas.width !== wide || canvas.height !== tall) [canvas.width, canvas.height] = [wide, tall];
       gl.viewport(0, 0, canvas.width, canvas.height);
       this.set({ uSize: [width, height], uDensity: canvas.width / width });
     },
@@ -76,10 +80,15 @@ export function openPane(canvas: HTMLCanvasElement, fragment: string): Pane | nu
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     },
     draw: () => gl.drawArrays(gl.TRIANGLES, 0, 3),
-    // El lienzo sigue siendo de la página y se puede volver a abrir: se suelta lo que ocupa memoria, no el lienzo.
-    close() {
+    read(into) {
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, into);
+      return !gl.isContextLost();
+    },
+    // Un lienzo de la página se puede volver a abrir: se suelta lo que ocupa memoria, no el lienzo.
+    close(forGood = false) {
       for (const picture of pictures.values()) gl.deleteTexture(picture);
       gl.deleteProgram(program);
+      if (forGood) gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }

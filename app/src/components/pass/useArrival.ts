@@ -3,7 +3,7 @@
 // Primero sale el día desde el centro de la brújula, con el QR en su lugar y legible; después el QR cae, y es el puente por el que
 // cruza la persona. Acá está el orden; cómo se mueve cada cosa, en pass.css.
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { isStill, tick, wave } from "@/components/aura/camera.ts";
+import { isStill, tick, wave, whenWatched } from "@/components/aura/camera.ts";
 
 /**
  * - night: todavía no entró.
@@ -20,6 +20,8 @@ const BREATH_MS = 300;
 /** Desde que cae el puente hasta que la persona pisa, y hasta que todo queda quieto. pass.css cuenta lo mismo. */
 const LANDING_MS = 880;
 const CROSSING_MS = 2100;
+/** Lo que se mira la isla antes de que el QR se levante solo, donde hay que mostrarlo en las mesas. */
+const LOOKS_AROUND_MS = 4000;
 /** Lo que siente la mano: el puente, y los dos pies. */
 const BRIDGE_TICK = 26;
 const LANDING_TICKS = [34, 70, 60];
@@ -28,16 +30,7 @@ const LANDING_TICKS = [34, 70, 60];
 const pause = (ms: number) => new Promise<void>((done) => (isStill() ? done() : setTimeout(done, ms)));
 
 /** Con la página tapada nadie lo vería: espera a que se la mire. */
-const whenSeen = () =>
-  new Promise<void>((done) => {
-    const look = () => {
-      if (document.hidden) return;
-      document.removeEventListener("visibilitychange", look);
-      done();
-    };
-    document.addEventListener("visibilitychange", look);
-    look();
-  });
+const whenSeen = () => new Promise<void>((done) => void whenWatched(0, done));
 
 interface ArrivalOptions {
   checkedIn: boolean;
@@ -61,6 +54,8 @@ export interface ArrivalState {
   isNews: boolean;
   /** Levanta el QR o lo vuelve a bajar. De noche está siempre levantado. */
   flip: () => void;
+  /** Que el QR se quede donde está: la persona lo movió, o está con otra cosa. */
+  keep: () => void;
 }
 
 export function useArrival({ checkedIn, opensAtNight, restsUp, crosses, dial }: ArrivalOptions): ArrivalState {
@@ -96,6 +91,26 @@ export function useArrival({ checkedIn, opensAtNight, restsUp, crosses, dial }: 
     void arrive();
   }, [checkedIn, isLate, dial]);
 
-  const flip = useCallback(() => setUp((up) => !up), []);
-  return { phase, isUp, hasLanded, isNews: hasLanded && !openedInside, flip };
+  // Ya cruzó: el QR vuelve solo a su lugar, para la mesa que sigue. Después de un rato, o apenas la persona guarda el celular.
+  const isKept = useRef(false);
+  const comesBack = restsUp && phase === "inside";
+  useEffect(() => {
+    if (!comesBack) return;
+    const rise = () => {
+      if (!isKept.current) setUp(true);
+    };
+    const timer = setTimeout(rise, LOOKS_AROUND_MS);
+    document.addEventListener("visibilitychange", rise);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", rise);
+    };
+  }, [comesBack]);
+
+  const keep = useCallback(() => void (isKept.current = true), []);
+  const flip = useCallback(() => {
+    keep();
+    setUp((up) => !up);
+  }, [keep]);
+  return { phase, isUp, hasLanded, isNews: hasLanded && !openedInside, flip, keep };
 }
