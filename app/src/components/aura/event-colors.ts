@@ -1,6 +1,7 @@
 // Los colores del evento para todo lo que va adentro de una escena, y con qué tinta se escribe sobre cada uno.
-import { ACCENTS } from "../../world/flat/palette.ts";
-import type { AccentId } from "../../world/types.ts";
+import { ACCENTS, shadesOf } from "../../world/flat/palette.ts";
+import type { AccentId, WorldLook } from "../../world/types.ts";
+import type { SceneTone } from "./Scene.tsx";
 
 const [INK, CREAM, TIP] = ["#0f1c2e", "#fff7ec", "#e8541e"] as const;
 /** Sobre estos se escribe con tinta, y sobre los otros con crema: es lo que se lee (docs/marca.md). */
@@ -12,6 +13,17 @@ const LIFT: Partial<Record<AccentId, number>> = { pink: 0.2 };
 function mix(from: string, to: string, share: number): string {
   const channel = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);
   return `#${[1, 3, 5].map((at) => Math.round(channel(from, at) + (channel(to, at) - channel(from, at)) * share).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Lo de arriba del cielo que amanece: el aro más lejano (--ring-5, en scene.css). */
+export const DAWN_SKY = "#fbc9a6";
+
+/** El color de arriba de la escena, con el sistema en claro y en oscuro: es el mismo que dibujan FlatSky y los aros. */
+export function skyColors(tone: SceneTone, look: Pick<WorldLook, "theme" | "accent">): { day: string; night: string } {
+  if (tone === "dawn") return { day: DAWN_SKY, night: DAWN_SKY };
+  if (tone === "accent") return { day: eventColors(look)["--event-far"], night: eventColors(look)["--event-far"] };
+  const [day, night] = shadesOf(look)[look.theme === "orbit" ? "deep" : "tint"];
+  return tone === "night" ? { day: night, night } : { day, night };
 }
 
 export interface EventColors {

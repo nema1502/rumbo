@@ -150,7 +150,6 @@ export const evento = {
     "evento.existente.texto": "Con ese correo ya hay una inscripción a este evento. Abrí el enlace que guardaste al inscribirte. Si no lo tenés, en la puerta te buscan por tu nombre y te marcan la entrada igual.",
 
     // La confirmación
-    "evento.listo.ver": "Ver mi credencial",
     "evento.listo.copiar": "Copiar el enlace",
     "evento.listo.copiado": "Enlace copiado",
 
@@ -344,7 +343,6 @@ export const evento = {
     "evento.existente.titulo": "You already have your pass",
     "evento.existente.texto": "That email is already registered for this event. Open the link you kept when you signed up. If you do not have it, at the door they can look you up by name and check you in anyway.",
 
-    "evento.listo.ver": "See my pass",
     "evento.listo.copiar": "Copy the link",
     "evento.listo.copiado": "Link copied",
 

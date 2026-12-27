@@ -9,7 +9,7 @@ import { test } from "node:test";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
 const inscripcion = readFileSync(new URL("../src/components/entry/SignUpScene.tsx", import.meta.url), "utf8");
-const equipo = readFileSync(new URL("../src/components/kit/FormularioEquipo.tsx", import.meta.url), "utf8");
+const equipo = readFileSync(new URL("../src/components/entry/TeamSignUp.tsx", import.meta.url), "utf8");
 
 const regla = (selector) => css.match(new RegExp(`${selector.replace(/[:()]/g, "\\$&")}\\s*\\{[^}]*\\}`))?.[0] ?? null;
 
@@ -28,10 +28,7 @@ test("mientras hay un aviso, la zona tiene fondo pleno, no el degradado transpar
   assert.doesNotMatch(conAviso, /transparent/);
 });
 
-test("en el equipo, el aviso va dentro de la zona fija, así que el fondo pleno lo cubre", () => {
-  assert.match(equipo, /className="pantalla-accion"\s*>\s*<Estado/);
-});
-
-test("en la inscripción, que es una pregunta por pantalla, el aviso va arriba del botón y nada queda detrás", () => {
+test("en la inscripción y en la del equipo, que son una pregunta por pantalla, el aviso va arriba del botón y nada queda detrás", () => {
   assert.match(inscripcion, /action=\{\s*<>\s*\{problem && !problem\.question && <Aviso tono="alerta">/);
+  assert.match(equipo, /action=\{\s*<>\s*\{state\.error && <Aviso tono="alerta">/);
 });

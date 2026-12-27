@@ -79,7 +79,9 @@ export function Dial({ lights = [], needle = "rest", secondsLeft, className = ""
       <svg viewBox="-195 -195 390 390" aria-hidden="true">
         <circle className="dial-ring" r={OUTER} />
         <circle className="dial-face" r={INNER} />
-        <Ticks steps={steps} />
+        <g className="dial-turns">
+          <Ticks steps={steps} />
+        </g>
         <Lights lights={lights} steps={steps} />
         {needle === "search" ? (
           <g className="dial-needle busca">

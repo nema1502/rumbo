@@ -6,27 +6,21 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import "@/components/evento/evento.css";
-import { hourIn, toneAt } from "@/components/aura/hour.ts";
 import { SceneMore } from "@/components/aura/Scene.tsx";
 import { SignUp } from "@/components/entry/SignUp.tsx";
 import type { OpenSession } from "@/components/entry/useWalletSignUp.ts";
 import { PollarSolana } from "@/components/evento/PollarSolana.tsx";
-import { describeIsland } from "@/components/world/cover/describe.ts";
-import { waitingOf } from "@/components/world/cover/event-island.ts";
 import { formatAmount } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
-import { getTemplate } from "@/lib/plantillas.ts";
 import { guestSignupEnabled, pollarPublishableKey } from "@/server/accounts.ts";
+import { eventPlace } from "@/server/evento/lugar.tsx";
 import { isListOnly } from "@/server/evento/por-lista.ts";
-import { eventCover } from "@/server/evento/tapa.ts";
 import { isFoodBenefit } from "@/server/kit/plantillas.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 import { pollarPerson } from "@/server/pollar-persona.ts";
 import { getRepo } from "@/server/repo.ts";
 import { solanaPollarKey } from "@/server/solana/pollar.ts";
-import { FlatMap } from "@/world/FlatMap.tsx";
-import { defaultLook } from "@/world/templates.ts";
 import { registerAction } from "./actions.ts";
 
 export const dynamic = "force-dynamic";
@@ -61,28 +55,25 @@ export default async function RegistrationPage({ params, searchParams }: { param
   const ticket = typeof entrada === "string" ? await repo.getTicketType(entrada) : null;
   if (!ticket || ticket.eventId !== event.id || !isPublicKind(ticket.credentialKind)) redirect(`/e/${encodeURIComponent(slug)}`);
 
-  const [lang, t] = await Promise.all([getLang(), getT()]);
   const pollarKey = pollarPublishableKey();
-  const [cover, benefits, tickets, session] = await Promise.all([eventCover(event), repo.listBenefits(event.id), repo.listTicketTypes(event.id), pollarKey ? openSession() : null]);
-  const look = cover?.look ?? defaultLook(getTemplate(event.template)?.id ?? null);
-  const places = cover?.places ?? [];
   const solanaKey = solanaPollarKey();
+  const [lang, place, benefits, tickets, session] = await Promise.all([
+    getLang(),
+    eventPlace(event),
+    repo.listBenefits(event.id),
+    repo.listTicketTypes(event.id),
+    pollarKey ? openSession() : null,
+  ]);
+  const hasOthers = tickets.filter(({ credentialKind }) => isPublicKind(credentialKind)).length > 1;
 
   return (
     <>
       <SignUp
+        {...place}
         action={registerAction}
         slug={slug}
-        tone={toneAt(hourIn(event.timezone))}
-        look={look}
         event={event.name}
-        isle={<FlatMap look={look} places={places} inside={cover?.entered} waiting={cover && waitingOf(cover)} label={cover && describeIsland(t, lang, cover)} />}
-        asleep={<FlatMap look={look} places={places} waiting={cover?.registered} open={false} />}
-        ticket={{
-          id: ticket.id,
-          name: tickets.filter(({ credentialKind }) => isPublicKind(credentialKind)).length > 1 ? ticket.name : null,
-          amount: ticket.priceUsdc > 0 ? formatAmount(lang, ticket.priceUsdc) : null,
-        }}
+        ticket={{ id: ticket.id, name: hasOthers ? ticket.name : null, amount: ticket.priceUsdc > 0 ? formatAmount(lang, ticket.priceUsdc) : null }}
         hasFood={benefits.some(isFoodBenefit)}
         community={event.organizerName}
         pollarKey={pollarKey}

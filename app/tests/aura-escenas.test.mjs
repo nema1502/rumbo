@@ -1,6 +1,7 @@
 // Lo que deciden las escenas, sin dibujarlas: quién es cada persona, de qué tamaño va un nombre, qué luz hay a cada hora, con qué tinta
 // se escribe sobre el color de cada evento, y qué dibujo le toca a cada cosa que incluye.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { entornoDePrueba } from "./lib/entorno.mjs";
 
@@ -8,7 +9,7 @@ entornoDePrueba();
 const { lookOf } = await import("../src/components/aura/person/look.ts");
 const { nameSize } = await import("../src/components/aura/big-name.ts");
 const { hourIn, toneAt } = await import("../src/components/aura/hour.ts");
-const { eventColors } = await import("../src/components/aura/event-colors.ts");
+const { eventColors, skyColors, DAWN_SKY } = await import("../src/components/aura/event-colors.ts");
 const { drawIncluded, placeFor } = await import("../src/components/entry/included.ts");
 const { formatEventHeadline } = await import("../src/server/evento/fecha.ts");
 const { makeT } = await import("../src/i18n/index.ts");
@@ -92,6 +93,13 @@ test("sobre el color de cada evento se lee lo que se escribe, y el botón dado v
   }
 });
 
+test("la barra del celular se pinta del mismo cielo que la escena, y solo la de día sigue al sistema", () => {
+  const island = { theme: "island", accent: "orange" };
+  assert.deepEqual(skyColors("day", island), { day: "#ffe5d7", night: "#222741" });
+  assert.deepEqual(skyColors("night", island), { day: "#222741", night: "#222741" });
+  assert.ok(readFileSync(new URL("../src/components/aura/scene.css", import.meta.url), "utf8").includes(`--ring-5: ${DAWN_SKY};`), "el aro de afuera es el mismo color");
+});
+
 // ---------- Lo que incluye ----------
 
 const thing = (id, name, kind, templateKey = null) => ({ benefit: { id, name, kind, templateKey }, detail: null });
@@ -139,4 +147,34 @@ test("la cocina lee una frase, en el orden de las fichas y sin pasarse de lo que
   assert.equal(dietText(makeT("es"), { ...ANA, avoids: ["gluten", "meat"] }), "Sin carne, gluten");
   assert.equal(dietText(makeT("en"), { ...ANA, avoids: ["peanut"], avoidsToo: " Low salt " }), "No peanuts. Low salt");
   assert.equal(dietText(makeT("es"), { ...ANA, avoidsToo: "x".repeat(300) }).length, 120);
+});
+
+// ---------- El equipo ----------
+
+const { firstUnready, mateProblem, NOBODY } = await import("../src/components/entry/team.ts");
+
+test("un equipo sale cuando cada quien que se anotó está completo; los lugares vacíos no cuentan", () => {
+  const [ana, beto] = [{ name: "Ana", email: "ana@example.com" }, { name: "Beto", email: "" }];
+  assert.deepEqual([ana, beto, NOBODY].map(mateProblem), [null, "campo.correoInvalido", "evento.form.nombreCorto"]);
+  assert.equal(firstUnready([ana, NOBODY, NOBODY]), null);
+  assert.equal(firstUnready([ana, beto, NOBODY]), 1);
+  assert.equal(firstUnready([NOBODY, NOBODY]), 0, "un equipo sin nadie no sale");
+});
+
+// ---------- Cuando se corta la conexión ----------
+
+const { orSay } = await import("../src/components/entry/asking.ts");
+
+test("si el servidor no contesta se dice y se puede probar de nuevo; el salto a la credencial no es un error", async () => {
+  const calla = { warn: console.warn };
+  console.warn = () => {};
+  try {
+    const cortada = orSay(async () => { throw new TypeError("Failed to fetch"); }, "Probá de nuevo");
+    assert.deepEqual(await cortada({}, new FormData()), { error: "Probá de nuevo" });
+    const salta = orSay(async () => { throw Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;push;/p/ABC;303;" }); }, "Probá de nuevo");
+    await assert.rejects(salta({}, new FormData()), /NEXT_REDIRECT/);
+    assert.deepEqual(await orSay(async () => ({ existing: {} }), "x")({}, new FormData()), { existing: {} });
+  } finally {
+    console.warn = calla.warn;
+  }
 });

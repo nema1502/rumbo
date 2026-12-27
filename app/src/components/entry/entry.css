@@ -1,5 +1,6 @@
 /* La entrada a un evento: su página (EventScene.tsx), el personaje de muestra (SampleScene.tsx), la inscripción (SignUpScene.tsx) y
-   la espera (WaitingScene.tsx). */
+   la espera (WaitingScene.tsx). Lo que cambia algo de una escena lleva las dos clases: el orden en que llegan las hojas de estilo no
+   se puede dar por hecho. */
 
 /* ---------- Arriba: el nombre, cuándo y dónde ---------- */
 
@@ -10,7 +11,10 @@
 /* ---------- La isla de un evento, de borde a borde ---------- */
 
 /* La isla es más ancha que el celular: se corta el aro y se ven todos sus lugares. El frente llega hasta el botón. */
-.event-scene { --isle: 160vw; --isle-sunk: -7%; }
+.scene.event-scene { --isle: 160vw; --isle-sunk: -7%; }
+
+/* Mientras llega la otra pantalla, la aguja busca adentro del botón (MainLink.tsx) */
+.button-needle { flex: none; width: 0.62em; height: 1.5em; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: linear-gradient(currentColor 50%, color-mix(in srgb, currentColor 35%, transparent) 50%); }
 
 .price-sticker {
   position: absolute; z-index: 1; right: 12px; top: -26px; display: grid; place-content: center; min-width: 78px; height: 78px; padding: 0 12px; border-radius: 39px; rotate: 9deg;
@@ -65,7 +69,7 @@ button.stage-who { width: 100%; cursor: pointer; }
 /* ---------- La inscripción: una pregunta por pantalla ---------- */
 
 /* Con el teclado abierto la escena mide lo que queda arriba de él (useRoom.ts) */
-.signup-scene { min-height: var(--room, 100dvh); }
+.scene.signup-scene { min-height: var(--room, 100dvh); }
 @media (max-width: 899px) { .signup-scene .stage { min-height: 150px; } }
 .ask { position: relative; z-index: 1; display: grid; gap: 6px; padding-top: 6px; }
 .ask-head { display: flex; align-items: center; gap: 4px; margin-left: -12px; min-height: 48px; }
@@ -87,6 +91,18 @@ button.stage-who { width: 100%; cursor: pointer; }
 .chip-big[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
 input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(--acento); outline: none; }
 
+/* Un equipo: parados en fila, y quien se está anotando, un paso adelante */
+.lineup { display: flex; justify-content: center; align-items: flex-end; bottom: 10px; height: min(170px, 74%); }
+.lineup > * { flex: 0 1 78px; width: 78px; height: 74%; padding: 0; border: 0; background: none; cursor: pointer; }
+.lineup > :disabled { cursor: default; }
+.lineup > [aria-current] { z-index: 1; flex-basis: 96px; height: 100%; margin-inline: 4px; }
+.lineup .person { margin-inline: 50%; transform: translateX(-50%); }
+.ask-done { font: 700 1.2rem/1.25 var(--texto); }
+.ask .ask-field + .ask-field { height: 52px; margin-top: 4px; border-bottom-width: 3px; }
+.team-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.team-links li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.team-links strong { flex: 1 1 100%; font: 800 1.35rem/1.1 var(--display); letter-spacing: -0.03em; }
+
 .signup-go { position: relative; }
 .signup-go .price-sticker { top: -40px; right: 0; }
 .scene-note .enlace { min-height: 32px; padding: 0 6px; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
@@ -95,10 +111,16 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
 
 /* Mientras se espera no hay nada más para mirar */
 .waiting + .scene-more, body:has(.waiting) > .pie { display: none; }
-.waiting.waiting { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
-/* La persona camina adentro de la brújula, con la aguja buscando atrás */
+.scene.waiting.waiting { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+/* Todo mide lo mismo y está en el mismo lugar que en la credencial (pass.css): cuando llega, lo único que cambia es que en la brújula
+   hay un QR. La persona camina adentro, con la aguja buscando atrás. */
+.scene.waiting { --isle: min(138vw, 64svh); }
+.waiting .scene-isle { bottom: 30px; }
+.scene.waiting .dial { --dial: 410px; --dial-face: #15294a; margin-top: 2px; }
+.waiting-wheel { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.waiting-wheel:active { cursor: grabbing; }
 .waiting .me { --person: 148px; }
-.waiting .my-name { padding-top: 14px; }
+.waiting .my-name { padding-top: 12px; }
 /* Lo que la cuenta tiene que autorizar va en su hoja: encima de la isla no se leería */
 .waiting .scene-action > [role="group"] { display: grid; gap: 14px; padding: 20px; border-radius: 30px; background: var(--tarjeta); font: 600 1.05rem/1.4 var(--texto); outline: none; }
 .waiting .scene-action .fila { display: grid; gap: 10px; }
@@ -110,7 +132,7 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
 .included li { display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
 .place-drawing { width: 96px; height: 70px; }
 .included strong { font: 800 1.12rem/1.1 var(--display); letter-spacing: -0.02em; }
-.included b { display: inline-grid; place-content: center; min-width: 1.7em; height: 1.7em; border-radius: 1em; background: var(--tinta); color: var(--papel); font-size: 0.8em; }
+.included b { display: inline-grid; margin-left: 0.3em; place-content: center; min-width: 1.7em; height: 1.7em; border-radius: 1em; background: var(--tinta); color: var(--papel); font-size: 0.8em; }
 .included li > span { font-size: 0.88rem; line-height: 1.25; color: var(--apagado); }
 
 .tickets { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
@@ -128,7 +150,7 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
 /* ---------- En una computadora: las palabras a un lado y la isla al otro ---------- */
 
 @media (min-width: 900px) {
-  :is(.event-scene, .sample-scene, .signup-scene) {
+  .scene:is(.event-scene, .sample-scene, .signup-scene) {
     --name-scale: 1.3;
     display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); grid-template-rows: 1fr repeat(5, auto) 1fr; column-gap: 32px; padding-inline: max(5vw, calc((100vw - 1240px) / 2));
   }

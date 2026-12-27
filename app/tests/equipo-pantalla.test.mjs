@@ -2,29 +2,25 @@
 // enlace de cada integrante para pasárselo.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 import ts from "typescript";
 import { dictionaries, makeT } from "../src/i18n/index.ts";
 
-const require = createRequire(import.meta.url);
 const jsx = (type, props) => ({ type, props });
 const nodos = (arbol) => (!arbol || typeof arbol !== "object" ? [] : Array.isArray(arbol) ? arbol.flatMap(nodos) : [arbol, ...nodos(arbol.props?.children)]);
 const texto = (arbol) => (arbol === null || arbol === undefined || typeof arbol === "boolean" ? "" : typeof arbol !== "object" ? String(arbol) : Array.isArray(arbol) ? arbol.map(texto).join(" ") : texto(arbol.props?.children));
 
+/** Lo que dibuja la pantalla, con sus piezas por el nombre: acá solo importa qué dice y a dónde lleva. */
 function pantalla(done, lang) {
   const piezas = {
-    react: { useActionState: () => [{ done }, () => {}] },
-    "react-dom": { useFormStatus: () => ({ pending: false }) },
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
-    "@/components/ui.tsx": { Aviso: "Aviso", Boton: "Boton", BotonEnlace: "BotonEnlace", Campo: "Campo" },
-    "@/components/evento/BotonCopiarEnlace.tsx": { BotonCopiarEnlace: "BotonCopiarEnlace" },
     "@/i18n/client.tsx": { useT: () => makeT(lang) },
   };
-  const codigo = ts.transpileModule(readFileSync(new URL("../src/components/kit/FormularioEquipo.tsx", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const porNombre = new Proxy({}, { get: (_, nombre) => nombre });
+  const codigo = ts.transpileModule(readFileSync(new URL("../src/components/entry/TeamDone.tsx", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
   const exports = {};
-  new Function("require", "exports", codigo)((nombre) => piezas[nombre] ?? require(nombre), exports);
-  return exports.FormularioEquipo({ action: async () => ({}), slug: "hackaton", eventName: "Hackatón", rows: 5 });
+  new Function("require", "exports", codigo)((nombre) => piezas[nombre] ?? porNombre, exports);
+  return exports.TeamDone({ tone: "day", look: {}, event: "Hackatón", isle: null, done, back: "/e/hackaton" });
 }
 
 const EQUIPO = { team: "Los Cóndores", registered: 2, failed: 0, members: [{ name: "Ana", path: "/p/AAAAAAAA?k=clave" }, { name: "Beto", path: null }] };
@@ -36,8 +32,8 @@ for (const lang of Object.keys(dictionaries)) {
     assert.deepEqual(enlaces, [["a", "/p/AAAAAAAA?k=clave"], ["BotonCopiarEnlace", "/p/AAAAAAAA?k=clave"]]);
     const dice = texto(arbol);
     assert.ok(dice.includes("Ana") && dice.includes("Beto") && dice.includes(makeT(lang)("kit.equipo.listoYaTenia")));
-    assert.equal(dice.includes(makeT(lang)("kit.equipo.listoTexto", { n: 2, equipo: "Los Cóndores" })), false);
-    assert.doesNotMatch(dice, /recibió el enlace|got the link/);
+    assert.ok(dice.includes("Los Cóndores"));
+    assert.doesNotMatch(dice, /correo|email/);
   });
 }
 

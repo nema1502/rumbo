@@ -112,6 +112,14 @@ function Face({ look }: { look: PersonLook }) {
   );
 }
 
+const Glasses = () => (
+  <g fill="#fff" fillOpacity=".2" stroke="#16202F" strokeWidth="5">
+    <circle cx="99" cy="95" r="16" />
+    <circle cx="141" cy="95" r="16" />
+    <path d="M115 93Q120 90 125 93" fill="none" />
+  </g>
+);
+
 const Head = ({ look, bare }: { look: PersonLook; bare: boolean }) => (
   <g className="person-head">
     <rect x="106" y="136" width="28" height="18" rx="8" fill={shade(bare ? WOOD : look.skin, 0.8)} />
@@ -124,7 +132,7 @@ const Head = ({ look, bare }: { look: PersonLook; bare: boolean }) => (
       <>
         <Face look={look} />
         <Hair look={look} />
-        {look.glasses && <g fill="#fff" fillOpacity=".2" stroke="#16202F" strokeWidth="5"><circle cx="99" cy="95" r="16" /><circle cx="141" cy="95" r="16" /><path d="M115 93Q120 90 125 93" fill="none" /></g>}
+        {look.glasses && <Glasses />}
       </>
     )}
   </g>
@@ -146,7 +154,8 @@ export function Outline({ look, reach }: { look: PersonLook; reach: number }) {
   const width = reach * 2;
   return (
     <g strokeWidth={width} strokeLinejoin="round" strokeLinecap="round">
-      {look.wheelchair ? <path d="M66 196H174V200H192A17 62 0 0 1 192 324H48A17 62 0 0 1 48 200H66Z" /> : SIDES.map(({ side, leg }) => <path key={side} className={`person-leg-${side}`} d={legPath(leg) + shoePath(leg)} />)}
+      {look.wheelchair && <path d="M66 196H174V200H192A17 62 0 0 1 192 324H48A17 62 0 0 1 48 200H66Z" />}
+      {!look.wheelchair && SIDES.map(({ side, leg }) => <path key={side} className={`person-leg-${side}`} d={legPath(leg) + shoePath(leg)} />)}
       {SIDES.map(({ side, arm, out }) => <path key={side} className={`person-arm-${side}`} d={armPath(arm, out)} strokeWidth={width + 29} />)}
       <path d={BODY} />
       {look.skirt && <path d={SKIRT} />}
