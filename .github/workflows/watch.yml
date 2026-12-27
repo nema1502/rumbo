@@ -3,6 +3,7 @@ name: Watch
 # Dos veces por día abre las páginas públicas y busca lo que tienen que decir. Sirve para dos cosas: la base que
 # usamos se pausa sola después de siete días sin uso, y si la web se cae queremos enterarnos por GitHub.
 # La lista de eventos y la página de un evento leen la base. /api/hora no sirve para esto: contesta sin tocarla.
+# Son cuatro pedidos por vez, a propósito: con cuarenta seguidos, Vercel empieza a pedir que se pruebe que somos un navegador.
 # GitHub apaga las tareas programadas de un repo público a los sesenta días sin movimiento.
 on:
   schedule:
@@ -38,6 +39,7 @@ jobs:
             failed=1
           }
           check "/" "Rumbo"
-          check "/eventos?lang=es" "Hackatón de la comunidad"
-          check "/e/hackaton-comunidad?lang=es" "Hackatón de la comunidad"
+          check "/eventos?lang=en" "Pick an event to sign up"
+          check "/e/hackaton-comunidad?lang=en" "Community hackathon"
+          check "/entrar?lang=en" "Sign in with Google"
           exit "$failed"
