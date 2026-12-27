@@ -84,7 +84,8 @@ function visibleWords(html, lang) {
   const isHidden = (tag) => /class="[^"]*(?:hoja|oculto-visual|salto|a-mano)\b/.test(tag) || / (?:data-dato|hidden)[ >]/.test(tag) || tag.includes(` lang="${lang === "es" ? "en" : "es"}"`) || /^<(?:svg|script|style|title)\b/.test(tag);
   const words = [];
   const open = [];
-  for (const [token, close, name, rest] of html.replace(/<!--[\s\S]*?-->/g, "").matchAll(/<(\/?)([\w-]+)([^>]*)>|[^<]+/g)) {
+  for (const [token, close, name, rest] of html.matchAll(/<!--[\s\S]*?-->|<(\/?)([\w-]+)([^>]*)>|[^<]+/g)) {
+    if (token.startsWith("<!--")) continue;
     if (!name) {
       if (!open.some(({ hides }) => hides)) words.push(...token.replaceAll("&nbsp;", " ").split(/\s+/).filter((word) => /\p{L}/u.test(word)));
     } else if (close) open.splice(open.findLastIndex((tag) => tag.name === name));

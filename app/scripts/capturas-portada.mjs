@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { CDP, launch, sleep } from "./lib/browser.mjs";
 import { APP_DIR, readEnvFile } from "./lib/env.mjs";
 import { nextFreePort, requireDependencies, requireTestnet, stopTree } from "./lib/requirements.mjs";
+import { js } from "./lib/page-code.mjs";
 
 process.chdir(APP_DIR);
 const next = requireDependencies();
@@ -66,13 +67,13 @@ async function until(what, ask, ready, seconds = 180) {
   for (const limit = Date.now() + seconds * 1000; ; await sleep(1500)) {
     const value = await ask();
     if (ready(value)) return value;
-    if (Date.now() > limit) throw new Error(`${what}: no pasó en ${seconds} s. Lo último: ${JSON.stringify(value)?.slice(0, 400)}`);
+    if (Date.now() > limit) throw new Error(`${what}: no pasó en ${seconds} s. Lo último: ${js(value)?.slice(0, 400)}`);
   }
 }
 async function pedir(what, path, body) {
   const res = await http(`${base}${path}`, { ...(body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(300_000) });
   const data = res.headers.get("content-type")?.includes("json") ? await res.json() : await res.text();
-  if (res.status >= 300) throw new Error(`${what}: la app contestó ${res.status} ${JSON.stringify(data).slice(0, 300)}`);
+  if (res.status >= 300) throw new Error(`${what}: la app contestó ${res.status} ${js(data).slice(0, 300)}`);
   return data;
 }
 /** De a tres a la vez, en orden. */
@@ -142,11 +143,11 @@ try {
       if (!(await c.waitFor(expresion, ms)).ok) throw new Error(`${que}: no apareció. ${await c.eval("document.body.innerText.slice(0,700)")}`);
     };
     c.toca = async (texto) => {
-      const ok = await c.eval(`(()=>{const e=[...document.querySelectorAll("button,a,summary,label")].find(e=>e.textContent.trim()===${JSON.stringify(texto)}&&!e.disabled&&e.getClientRects().length);if(!e)return false;e.click();return true})()`);
+      const ok = await c.eval(`(()=>{const e=[...document.querySelectorAll("button,a,summary,label")].find(e=>e.textContent.trim()===${js(texto)}&&!e.disabled&&e.getClientRects().length);if(!e)return false;e.click();return true})()`);
       if (!ok) throw new Error(`no hay un botón "${texto}": ${await c.eval("document.body.innerText.slice(0,700)")}`);
       await sleep(200);
     };
-    c.escribe = (sel, v) => c.eval(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,${JSON.stringify(v)});e.dispatchEvent(new Event("input",{bubbles:true}));return true})()`);
+    c.escribe = (sel, v) => c.eval(`(()=>{const e=document.querySelector(${js(sel)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,${js(v)});e.dispatchEvent(new Event("input",{bubbles:true}));return true})()`);
     c.cerrar = () => mando.send("Target.disposeBrowserContext", { browserContextId });
     await c.vista(390, 844);
     return c;
@@ -195,7 +196,7 @@ try {
     const puerta = puestos.find((s) => s.kind === "gate").code;
     const almuerzo = (await repo.listBenefits(event.id)).find((b) => b.templateKey === "lunch");
     const mesa = puestos.find((s) => s.benefitId === almuerzo.id || s.stationId === almuerzo.id || s.id === almuerzo.id)?.code;
-    if (!mesa) throw new Error(`no encuentro el puesto del almuerzo: ${JSON.stringify(puestos)}`);
+    if (!mesa) throw new Error(`no encuentro el puesto del almuerzo: ${js(puestos)}`);
     const { state: abierto } = await pedir("abrir el auspicio", `${panel}/auspicio?${llave}`, { action: "open", ...POZO });
     const auspicio = async () => (await pedir("el panel", `${panel}/auspicio?${llave}`)).state;
     say(`${lang}: el evento está publicado y el auspicio abierto, en ${abierto.path}`);
@@ -249,7 +250,7 @@ try {
         items.push(await withProof(nuevaEntrada({ eventId: event.id, stationId: snapshot.station.id, code: puerta, action: "checkin", passId: p.passId, benefitId: null, scannerId: "puerta-2", qr, at }), snapshot.gate, leida.signed, lector));
       }
       const { results } = await mandar(items);
-      if (results.some((r) => r.status !== "synced")) throw new Error(`no entraron: ${JSON.stringify(results)}`);
+      if (results.some((r) => r.status !== "synced")) throw new Error(`no entraron: ${js(results)}`);
     }
     say(`${lang}: entraron ${demas.length}`);
 
@@ -274,7 +275,7 @@ try {
       await c.toca(E("verificar"));
       await c.espera("el veredicto", `document.querySelector(".esc-veredicto")`);
       const dice = await c.eval(`document.querySelector(".esc-veredicto-panel").innerText`);
-      if (!esperado.every((x) => dice.includes(x))) throw new Error(`en vez de ${esperado.join(", ")}, dijo ${JSON.stringify(dice)}`);
+      if (!esperado.every((x) => dice.includes(x))) throw new Error(`en vez de ${esperado.join(", ")}, dijo ${js(dice)}`);
     };
     const siguiente = (c) => c.eval(`document.querySelector(".esc-veredicto").click()`);
     await esc.ir(`/scan?lang=${lang}`);
@@ -300,7 +301,7 @@ try {
     await cel.ir(`${abierto.path}?lang=${lang}`);
     await cel.espera("el auspicio", `/${personas.length} (de|of) ${POZO.maxPeople}/.test(document.body.innerText)`);
     // Desde el nombre del evento, así entra lo que vuelve. Con menos de 390, en inglés "16 USDC" se parte en dos renglones
-    const desde = `[...document.querySelectorAll("main p,main div")].reverse().find((e)=>e.textContent.includes(${JSON.stringify(X.evento)})&&e.getBoundingClientRect().height<60)`;
+    const desde = `[...document.querySelectorAll("main p,main div")].reverse().find((e)=>e.textContent.includes(${js(X.evento)})&&e.getBoundingClientRect().height<60)`;
     fotos.push(await retrato(cel, { ancho: 390, desde, aire: 86 }));
 
     // ---------- Las cuatro juntas ----------
@@ -308,7 +309,7 @@ try {
     const hoja = await celularDeVerdad();
     await hoja.send("Emulation.setDeviceMetricsOverride", { width: 1000, height: 470, deviceScaleFactor: 2, mobile: false });
     await hoja.ir("/numeros"); // la tipografía de los títulos sale de la página que ya la carga
-    await hoja.eval(`(()=>{document.body.innerHTML='<div class="h">'+${JSON.stringify(fotos)}.map((d,i)=>'<figure><img src="data:image/png;base64,'+d+'"><figcaption><b>'+(i+1)+'</b> '+${JSON.stringify(X.pies)}[i]+'</figcaption></figure>').join("")+'</div>';
+    await hoja.eval(`(()=>{document.body.innerHTML='<div class="h">'+${js(fotos)}.map((d,i)=>'<figure><img src="data:image/png;base64,'+d+'"><figcaption><b>'+(i+1)+'</b> '+${js(X.pies)}[i]+'</figcaption></figure>').join("")+'</div>';
       const s=document.createElement("style");s.textContent='html,body{margin:0;background:#0f1c2e;overflow:hidden}.h{width:1000px;height:470px;box-sizing:border-box;padding:18px 20px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.h figure{margin:0}.h img{display:block;width:100%;box-sizing:border-box;border:5px solid #24344b;border-radius:24px;background:#24344b}.h figcaption{margin-top:12px;color:#f4efe6;font:700 19px/1.2 "Bricolage Grotesque",sans-serif;text-align:center;letter-spacing:-.01em;white-space:nowrap}.h b{color:#ff7a45}';document.head.append(s)})()`);
     await sleep(1200);
     const { data } = await hoja.send("Page.captureScreenshot", { format: "webp", quality: 86 });
