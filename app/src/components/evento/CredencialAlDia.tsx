@@ -8,8 +8,7 @@ import { combinarEstado, type EstadoConsultado } from "@/lib/credencial-local.ts
 import type { GuideState } from "@/lib/guia-muestra.ts";
 import type { LiveGate } from "@/lib/qr-live.ts";
 import { Chip, type EstadoChip } from "@/components/ui.tsx";
-import { useLang, useT } from "@/i18n/client.tsx";
-import { formatAmount } from "@/i18n/index.ts";
+import { useT } from "@/i18n/client.tsx";
 import type { BenefitState } from "@/server/evento/credencial.ts";
 
 const POLL_MS = 60_000;
@@ -109,34 +108,6 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
     <SeguirDeCerca.Provider value={setDeCerca}>
       <AlDia.Provider value={estado}>{children}</AlDia.Provider>
     </SeguirDeCerca.Provider>
-  );
-}
-
-/** El chip del estado: entró, o la inscripción (paga o gratis). */
-export function EstadoCredencial({ paid }: { paid: boolean }) {
-  const t = useT();
-  const { checkedIn } = useContext(AlDia);
-  return (
-    <Chip estado="listo">
-      {checkedIn && <Check />}
-      {checkedIn ? t("estado.entro") : paid ? t("evento.credencial.paga") : t("evento.credencial.inscripta")}
-    </Chip>
-  );
-}
-
-/** Que su visita contó para el auspicio, con la página donde se ve lo que pagó. En los demás eventos, nada. */
-export function VisitaContada() {
-  const t = useT();
-  const lang = useLang();
-  const { visit } = useContext(AlDia);
-  if (!visit) return null;
-  return (
-    <p className="chico">
-      {t("pozo.visita", { monto: formatAmount(lang, visit.perPerson), maximo: visit.maxPeople })}{" "}
-      <a className="enlace" href={visit.path}>
-        {t("pozo.visitaVer")}
-      </a>
-    </p>
   );
 }
 

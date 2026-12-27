@@ -105,8 +105,13 @@ test("sin entradas para el público, la página sigue diciendo Entradas", () => 
 test("la credencial se presta al navegador solo desde la guía, y la guía sale solo si el servidor la mandó", () => {
   const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), "utf8");
   assert.match(leer("app/p/[passId]/page.tsx"), /view\.live\.gate \? await sampleGuide\(view\) : null/);
-  assert.match(leer("app/p/[passId]/page.tsx"), /guide \? \{ guide, guia: <GuiaMuestra/);
-  for (const ruta of ["components/evento/Credencial.tsx", "components/evento/CredencialAlDia.tsx", "components/evento/QrRotante.tsx", "components/evento/CredencialGuardar.tsx"]) assert.doesNotMatch(leer(ruta), /lendPass|credencial-prestada/);
+  assert.match(leer("app/p/[passId]/page.tsx"), /<Credencial .*\{\.\.\.\(guide \? \{ guide \} : \{\}\)\}/);
+  for (const ruta of ["components/evento/Credencial.tsx", "components/evento/CredencialAlDia.tsx", "components/evento/QrRotante.tsx", "components/evento/CredencialGuardar.tsx", "components/pass/PassScene.tsx"]) assert.doesNotMatch(leer(ruta), /lendPass|credencial-prestada/);
+  // La presta un solo lugar, y ahí no pasa nada si el servidor no mandó la guía.
+  const guia = leer("components/pass/useSampleTour.ts");
+  assert.equal(guia.match(/if \(!isSample\) return;/g).length, 2, "ni la presta ni la devuelve");
+  assert.match(leer("components/pass/PassScene.tsx"), /useLentPass\(tour !== null,/);
+  assert.match(guia, /if \(!guide\) return null;/);
 });
 
 // ---------- El evento de muestra ----------

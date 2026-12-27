@@ -35,5 +35,15 @@ export function pathLights({ stops, next }: Path): Light[] {
 /** Sin camino que leer, el aro tiene una sola luz: la puerta. */
 export const doorLight = (checkedIn: boolean): Light[] => [checkedIn ? "on" : "next"];
 
-/** El aura del personaje, de 0 a 4: crece con cada cosa que hizo, y nada más. */
-export const glowOf = (lights: readonly Light[]): number => Math.min(4, lights.filter((light) => light === "on").length);
+/** El aura del personaje, de 0 a 4 bandas. Al entrar se enciende con dos, y suma una con cada cosa que hace: con tres, está entera. */
+export function glowOf(lights: readonly Light[]): 0 | 2 | 3 | 4 {
+  const done = lights.filter((light) => light === "on").length;
+  if (done === 0) return 0;
+  return done === 1 ? 2 : done === 2 ? 3 : 4;
+}
+
+/** Pasado este rato ya no está en la puerta: puede estar mostrando el QR en una mesa. */
+const AT_THE_DOOR_MS = 90_000;
+
+/** Si la puerta la leyó recién. Entonces el puente cae solo; si no, el QR se queda donde está hasta que la persona lo toque. */
+export const justEntered = (at: string | null | undefined, now: number): boolean => Boolean(at) && now - Date.parse(at as string) < AT_THE_DOOR_MS;

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { doorLight, glowOf, guideLights, pathLights, stepToDo } = await import("../src/components/pass/day.ts");
+const { doorLight, glowOf, guideLights, justEntered, pathLights, stepToDo } = await import("../src/components/pass/day.ts");
 const { pathOf } = await import("../src/components/world/path/stops.ts");
 const { guideSteps } = await import("../src/lib/guia-muestra.ts");
 
@@ -54,7 +54,14 @@ test("en un evento cualquiera hay una luz por cada lugar que le toca, y las pren
   assert.deepEqual([doorLight(false), doorLight(true)], [["next"], ["on"]]);
 });
 
-test("el aura crece con cada luz prendida, y con cuatro ya está entera", () => {
-  assert.deepEqual([0, 1, 3, 5].map((n) => glowOf(Array(n).fill("on"))), [0, 1, 3, 4]);
-  assert.equal(glowOf(["next", "off"]), 0);
+test("el aura crece con cada luz prendida, y con tres ya está entera", () => {
+  assert.deepEqual([0, 1, 2, 3, 5].map((n) => glowOf(Array(n).fill("on"))), [0, 2, 3, 4, 4]);
+  assert.equal(glowOf(["next", "off"]), 0, "sin haber hecho nada no hay aura");
+});
+
+test("el puente cae solo si la puerta la leyó recién: más tarde, puede estar mostrando el QR en una mesa", () => {
+  const now = Date.parse("2026-12-27T12:00:00Z");
+  assert.equal(justEntered("2026-12-27T11:59:30Z", now), true);
+  assert.equal(justEntered("2026-12-27T11:40:00Z", now), false);
+  assert.equal(justEntered(null, now), false, "una entrada sin hora no es recién");
 });

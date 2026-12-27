@@ -3,6 +3,7 @@
 // con status() en la cadena (con un tope de tiempo: si la red no contesta, vale el espejo). La credencial abierta
 // se pone al día sola cada minuto con { chain: false }: esa consulta repetida lee solo la base, nunca la red.
 import type { PassPathData } from "../../components/world/path/stops.ts";
+import type { DatosCredencial } from "../../lib/credencial-local.ts";
 import type { CredentialKind } from "../../lib/credential-kinds.ts";
 import type { PlaceId } from "../../world/types.ts";
 import { buildLiveGrant, buildPrintedPayload, type LiveGrant } from "../qr.ts";
@@ -62,6 +63,11 @@ export interface CredentialView {
   path?: PassPathData;
   /** Si la cadena contestó. Si no, lo que se ve es solo el espejo. */
   chainChecked: boolean;
+}
+
+/** Lo que viaja a la pantalla, y a la copia que guarda el celular: una lista explícita, sin el correo de nadie ni el QR impreso. */
+export function shownPass({ pass, person, ticketType, kind, number, total, paid, checkedIn, arrival, benefits, visit, path }: CredentialView): DatosCredencial {
+  return { pass: { id: pass.id }, person: { name: person.name }, ticketType: { name: ticketType.name }, kind, number, total, paid, checkedIn, arrival, benefits, visit, path };
 }
 
 const CHAIN_TIMEOUT_MS = 4000;
