@@ -7,6 +7,7 @@ pnpm install && pnpm demo     # your own copy on testnet, with accounts and cont
 pnpm verify                   # the whole journey against testnet, about two and a half minutes
 pnpm race                     # two tables, the same person, the same instant
 pnpm vote                     # the secret vote, with five attempts to cheat
+pnpm presence                 # a sponsor pays per person who came, with six attempts to cheat
 pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same tests on Postgres
 ```
 
@@ -21,6 +22,7 @@ You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation).
 | **A secret vote** | [`TarjetaVotacion.tsx`](src/components/voto/TarjetaVotacion.tsx), on the pass | [`lib/voto`](src/lib/voto) builds the proof on the phone and reads the list from a Stellar node. [`server/voto`](src/server/voto) only relays the vote to the contract |
 | **What the organizer sees** | [`PanelCliente.tsx`](src/components/panel/PanelCliente.tsx) | [`panel.ts`](src/server/panel.ts) has the numbers, and the comparison with the contracts |
 | **What the sponsor sees** | [`informe/[token]/page.tsx`](src/app/informe/%5Btoken%5D/page.tsx) | [`InformeAuspicio.tsx`](src/components/panel/InformeAuspicio.tsx): numbers, never people |
+| **A sponsor's pool** | [`pozo/[contract]/[id]/page.tsx`](src/app/pozo/%5Bcontract%5D/%5Bid%5D/page.tsx), a public page | [`pozo.ts`](src/server/pozo.ts) reads it from the network. The door of the app does not use two signatures yet: [what is missing](../docs/presence.md#what-is-missing-for-the-app-to-use-it-at-the-door) |
 
 ## The folders
 

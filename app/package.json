@@ -24,6 +24,7 @@
     "seed": "node scripts/seed.mjs",
     "e2e": "node scripts/e2e-testnet.mjs",
     "vote": "node scripts/votacion-testnet.mjs",
+    "presence": "node scripts/presence.mjs",
     "race": "node scripts/dos-mesas.mjs",
     "e2e:mcp": "node scripts/prueba-mcp.mjs",
     "mcp": "node scripts/mcp.mjs",

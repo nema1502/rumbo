@@ -8,6 +8,7 @@ One scan at the door opens the lunch, the T-shirt and a secret vote, and leaves 
 Free to attend. Built to keep working when the venue Wi-Fi drops.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
+[![Clean clone on Linux, macOS and Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml)
 [![Built on Stellar](https://img.shields.io/badge/built%20on-Stellar-ffc629?style=flat-square)](https://stellar.org)
 [![Network: testnet](https://img.shields.io/badge/network-testnet-69788b?style=flat-square)](#evidence-on-testnet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14b8a6?style=flat-square)](LICENSE)
@@ -26,13 +27,16 @@ Free to attend. Built to keep working when the venue Wi-Fi drops.
 2. **Be the volunteer at the door.** In another tab, open the [scanner](https://rumbo-eventos.vercel.app/scan?lang=en) with the code `VLDM-CIXS-J7AV`, choose to type the code, paste it and press **Check**. Try it again: already in.
 3. **Hand out the T-shirt.** Close the station and open the T-shirt stand with `5VRF-TQTO-CBIO`. Copy your code again, because it changes every 20 seconds. The second time the scanner refuses it on the spot, and if another table sends it anyway, [the contract does](#evidence-on-testnet). (The lunch table is `Q5IU-XJPX-EI3D`, for the paid ticket.)
 4. **Vote in secret**, now that you are in: go back to your pass, press **Sign me up**, wait two to four minutes or press **Vote now anyway**, and vote. [This page](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=en) counts the votes. Yours carries no name and no pass, but with this few voters the order in which people join can still give one away ([why](contracts/rumbo-vote/README.md#what-it-does-not-guarantee)). Two of the people on the list are samples, so that you do not have to wait for others.
-5. **Open what the sponsor gets.** [This report](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=en) already counts your check-in and your T-shirt. It has numbers and no names, and **How to check it** takes you to the contracts it comes from.
+5. **Open what the sponsor gets.** [This report](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=en) already counts your check-in and your T-shirt. It has numbers and no names, and **How to check it** takes you to the contracts it comes from. There is also [a sponsorship that paid per person](https://rumbo-eventos.vercel.app/pozo/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B/1?lang=en): 50 test USDC went in, three people were counted, and 35 went back.
 
 These codes are public on purpose, only for this event. Prefer your own copy? [One command](#how-to-run).
 
 ## What is new, and what is not
 
-**New, and built in this hackathon: the door is the voter list.** Our contract [`rumbo-vote`](contracts/rumbo-vote/README.md) asks [`rumbo-pass`](contracts/rumbo-pass/README.md) if you checked in, and refuses you if you did not. You join with your account and you vote without it, with a zero-knowledge proof made on your own phone.
+**New, and built in this hackathon:**
+
+- **The door is the voter list.** Our contract [`rumbo-vote`](contracts/rumbo-vote/README.md) asks [`rumbo-pass`](contracts/rumbo-pass/README.md) if you checked in, and refuses you if you did not. You join with your account and you vote without it, with a zero-knowledge proof made on your own phone.
+- **The sponsor pays for the people who came.** A contract holds the sponsor's USDC and releases it for each person whose presence two phones signed: theirs, and one that the sponsor authorized. What is left goes back. [One command](docs/presence.md) shows it on testnet, with six attempts to cheat, all refused. The app's own door does not use it yet.
 
 **Not new:**
 
@@ -69,7 +73,7 @@ Rumbo is for **the people who run free community events of about 50 to 500 peopl
 
 **Who pays.** Nobody yet. Free events will use it for free. The first thing we will test is whether the sponsor, or the program behind the event, pays for a count they can check.
 
-**Why Stellar, and not only a database.** A database can refuse a second lunch too. What it cannot do is show the sponsor that nobody changed the count afterwards. Whoever holds the door key can still record something that did not happen, but nobody can quietly edit what was recorded.
+**Why Stellar, and not only a database.** A database can refuse a second lunch too. What it cannot do is show the sponsor that nobody changed the count afterwards. Whoever holds the door key can still record something that did not happen, but nobody can quietly edit what was recorded. For a sponsor who wants more than that, [the second signature](docs/presence.md) is their own.
 
 - The contract refuses the second pass, the second check-in and the second redemption, whoever sends them. [`pnpm race`](#verify-it-yourself) shows it with two tables at the same instant.
 - It lets a room vote, and lets anyone recount without asking us. [Our own contract](contracts/rumbo-vote/README.md) reads who checked in, verifies a zero-knowledge proof (Groth16 over BLS12-381) and adds the vote. The vote on the chain does not say whose it is.
@@ -106,15 +110,18 @@ If port 3000 is taken: `pnpm demo --port 3001`. The variables are explained in [
 pnpm verify     # in rumbo/app, with or without the demo running
 pnpm race       # two tables, the same person, the same instant: half a minute
 pnpm vote       # the secret vote, with five attempts to cheat: a minute and a half
+pnpm presence   # a sponsor pays per person who came, with six attempts to cheat: three minutes
 ```
 
-None of them needs a key. `pnpm verify` drives the whole journey against testnet in **about two and a half minutes**: 97 checks (100 if it has to start the app itself) and 11 transactions, each one printed with its link to stellar.expert. Two people register and two pay. The door and the lunch table scan them, repeats are refused, and at the end the panel, the report and the contracts have to say the same.
+None of them needs a key. GitHub runs all of this once a day on a [clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml). `pnpm verify` drives the whole journey against testnet in **about two and a half minutes**: 97 checks (100 if it has to start the app itself) and 11 transactions, each one printed with its link to stellar.expert. Two people register and two pay. The door and the lunch table scan them, repeats are refused, and at the end the panel, the report and the contracts have to say the same.
 
-It exits with an error if anything fails. The output of our last run is in [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
+**A sponsor pays for each person who came.** `pnpm presence` deposits 50 test USDC. For each of three people, their phone and the sponsor's both sign without a connection (in this command the phones are keys inside the script). The contract pays the organizer 15, and the other 35 go back to the sponsor. Six attempts to cheat are really sent, and refused: the server that invents a visit, the organizer who invents a person, the same reading twice, and three more. [How it works, a run with its links, and its limits](docs/presence.md).
+
+They all exit with an error if anything fails. The output of our last `pnpm verify` is in [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
 
 ## Evidence on testnet
 
-From that run, just after midnight on 27 December 2026 in Bolivia (04:40 UTC):
+All of it is from the early hours of 27 December 2026 in Bolivia. The first six are from that `pnpm verify` run (04:40 UTC), the vote is from the sample vote, and the pool is the one we published:
 
 | Step | Contract call | Transaction |
 |---|---|---|
@@ -125,6 +132,8 @@ From that run, just after midnight on 27 December 2026 in Bolivia (04:40 UTC):
 | Check-in, signed by the door | `check_in` | [`d387230b…`](https://stellar.expert/explorer/testnet/tx/d387230b2559f284d1b9d1eee12ded6569ace7cc40a9aeb0cad9a192417e6bbf) |
 | Lunch, signed by the door | `redeem` | [`dc51bad5…`](https://stellar.expert/explorer/testnet/tx/dc51bad5b802347c8918c3022c343d7f0bfcbdcdc91766f6d1545e64e794b3f9) |
 | A secret vote: the transaction does not say who voted | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
+| A sponsor's pool: three people counted in one transaction, each with the signatures of two phones | `record_many` | [`d0e02d1e…`](https://stellar.expert/explorer/testnet/tx/d0e02d1e1a5894d8030be4f5d766c77ad413bba0c1872d6c66f33ea1d3aca3b5) |
+| That pool ends, and the 35 USDC left go back to the sponsor | `cancel` | [`de0c4033…`](https://stellar.expert/explorer/testnet/tx/de0c4033d3208b24ad43745bba3959490f6661caf75b1701ff4483b771d8cd9b) |
 
 **And the one that matters: two tables, the same person, the same instant.** `pnpm race` skips our server's queue. Each table sends with its own account, the network simulates both transactions as valid, and they go out at once. The contract accepted one and refused the other, in the same ledger:
 
@@ -140,6 +149,8 @@ From that run, just after midnight on 27 December 2026 in Bolivia (04:40 UTC):
 | `rumbo-pass`, the two tables at once | [`CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG`](https://stellar.expert/explorer/testnet/contract/CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG) |
 | `rumbo-pass`, the sample deployment with the Stellar CLI only | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
 | `rumbo-vote`, the sample vote, left open | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
+| `rumbo-pool`, the one we published | [`CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B`](https://stellar.expert/explorer/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) |
+| `rumbo-gate`, the door of its sample event | [`CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP`](https://stellar.expert/explorer/testnet/contract/CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP) |
 | USDC, the one Circle issues on testnet | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 **The code on the network is the code in this repository, and you do not have to believe us.** GitHub compiled it from `main`, in [this public run](https://github.com/nema1502/rumbo/actions/runs/52035919111), and signed the result. We deployed those exact bytes. To check it:
@@ -176,6 +187,9 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | One command to run it, one to verify it, and the architecture and threat model in English | Dec 26 | [#171](https://github.com/nema1502/rumbo/pull/171) |
 | Tickets charge in Circle's testnet USDC, bought with XLM on the network, and the contract on testnet is the build GitHub signed | Dec 26 | [#174](https://github.com/nema1502/rumbo/pull/174) |
 | A secret vote for the people who checked in: circuit, contract, screens, and one command that runs it on testnet | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
+| A link of their own for the sponsor to open the report, and one command that sends the same lunch from two tables at the same instant | Dec 27 | [#179](https://github.com/nema1502/rumbo/pull/179) |
+| The panel's session no longer carries the organizer's key, and the key is stored encrypted | Dec 27 | [#180](https://github.com/nema1502/rumbo/pull/180) |
+| Presence signed by two phones, and a pool that pays the organizer per person and returns the rest: two contracts, a public page and one command | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185) |
 
 **What existed before 14 December:** the `rumbo-pass` contract, whose source has not changed since; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote between 3 and 6 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too.
 
@@ -189,6 +203,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | Panel, comparison with the chain, sponsor report, CSV, Luma and Bevy import, booths, teams, raffle list, API, MCP server | **Works** | The raffle list is frozen and hashed, but Rumbo does not draw the winner |
 | Offline scanning, and the pass without signal | **Works, tested in Chromium** | Still to be tried on many real phones, at a real venue |
 | Secret vote for the people who checked in | **Works on testnet** | `pnpm vote` runs it whole. With few voters a vote can be guessed. Votes go out one at a time through our server. The phone reads the list from the network, and looks for its vote there before saying it counts, but it has to trust the page we serve. Whoever runs the door decides who gets in. To invent votes, somebody would need the randomness that Rumbo threw away and also that of a GitHub machine. The [limits](contracts/rumbo-vote/README.md#what-it-does-not-guarantee) are written down |
+| Pool that pays per person who came | **Works on testnet, outside the app's door** | `pnpm presence` runs it whole, and [`/pozo`](docs/presence.md#a-run) shows any pool. There is no screen to open one. No sponsor has used it: that they want it is a hypothesis |
 | Paid ticket, split in one transaction | **Test money only** | It charges in the USDC that Circle issues on testnet. New accounts buy it with their test XLM, so there is no faucet to ask |
 | Accounts for people who bring none | **Test only** | Our server creates them and keeps the key. It is not how mainnet will work ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renewing contract data before it expires | **Test only** | A script, run by hand. Tested against a simulated network |
@@ -234,7 +249,7 @@ cd ..
 cargo test --workspace     # the contract tests. Needs Rust
 ```
 
-[CI](.github/workflows/ci.yml) runs the type check, the build and the tests on the three database engines for every pull request. [Contracts](.github/workflows/contracts.yml) tests and builds the contract when it changes. Neither uses secrets.
+[CI](.github/workflows/ci.yml) runs the type check, the build and the tests on the three database engines for every pull request. [Contracts](.github/workflows/contracts.yml) tests and builds the four contracts when they change. Neither uses secrets.
 
 ## Find your way around
 
@@ -242,6 +257,7 @@ cargo test --workspace     # the contract tests. Needs Rust
 |---|---|
 | [`contracts/rumbo-pass`](contracts/rumbo-pass/README.md) | The contract, in Rust, and its tests |
 | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.md) | The voting contract, and [`circuits/vote`](circuits/vote/README.md), its circuit and the ceremony of its key |
+| [`contracts/rumbo-gate`](contracts/rumbo-gate/README.md), [`contracts/rumbo-pool`](contracts/rumbo-pool/README.md) | Presence signed by two phones, and the pool that pays for it. [In one page](docs/presence.md) |
 | [`app`](app/README.md) | The app, in Next.js and TypeScript, with a map of the code |
 | [`site`](site) | The landing page. The app copies it and serves it at `/` |
 | [`docs`](docs) | [Architecture](docs/architecture.md), [threat model](docs/threat-model.md) and [guide for organizers](docs/guia/organize.md) |
