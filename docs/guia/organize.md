@@ -130,4 +130,23 @@ The panel updates itself every five seconds: how many passes there are, how many
 
 ## Stands
 
-How a stand sets up its page and its payments comes with [#6](https://github.com/nema1502/rumbo/issues/6). Once it's there, it joins this guide.
+In the panel, tap **Booths and route** and add one for each stand. Each one gets its code: give it to whoever runs it. With that code they open their scanner, to leave stamps, and **their panel**, where they get paid.
+
+### Getting paid at a booth
+
+It is test money, and the screen says so. It lets you rehearse your whole fair before there is real money in it.
+
+1. In the booth's panel, tap **Open the till**.
+2. The first time it asks **What do you sell?** Tap each thing and set its price. Twelve fit, and each one stays on the table as a sticker.
+3. To charge, tap what the person is taking. With **123** you type any other amount. Then, **Charge**.
+4. Show them the QR. They read it with their phone's camera, see what they are taking and how much it is, and tap **Pay** once.
+5. In a few seconds both phones turn green. Tap anywhere and go on with the next person.
+
+Good to know:
+
+- **Paying needs the pass of the event.** Whoever does not have it gets it for free right there, and goes back to the bill on its own.
+- **A bill lasts five minutes** and is paid only once, even if they tap twice or the signal drops. If you made a mistake, **Cancel** it before they pay: once it is paid, Rumbo cannot give it back.
+- **The booth needs a signal to charge.** If it drops, the bill they were building is not lost.
+- Tapping **Today** shows each sale with its time, and downloads the spreadsheet.
+- Nobody sees who bought: not the booth, and not you. Your panel shows how much each booth sold and the total, and the report for sponsors shows only the total.
+- Rumbo keeps the booths' accounts, and the money cannot be taken out yet: it is a test. Rumbo does not exchange bolivianos.

@@ -10,12 +10,15 @@ What Rumbo protects, from whom, and what you are trusting today. It covers the S
 
 **People without their own account trust us with one.** In test mode, and always for imported guests, door sign-ups and teams, the server creates the attendee's account and keeps its key. With their own account, the wallet provider (Pollar) holds the key and our server never sees it.
 
+**The accounts of a sale at a booth are ours too.** The booth's account and the one the buyer pays from are test accounts, and this server keeps both keys. The buyer's phone signs each bill with the key of their pass, but that signature convinces our server, not the network: whoever runs the server could move those test dollars without it. It is written on both screens that the money is not real and that Rumbo keeps the account. Real money needs accounts that belong to the artist and to the buyer.
+
 ## What we protect
 
 1. Nobody enters or redeems twice.
 2. The money of a ticket reaches the organizer, or never leaves the buyer.
 3. Names, emails and diets stay with the organizer.
 4. The attendance count that a sponsor or a raffle relies on.
+5. A bill at a booth is paid once, for the amount on the buyer's screen, to that booth. Who bought what is not shown to anyone.
 
 ## If a key or a code is stolen
 
@@ -23,10 +26,10 @@ What Rumbo protects, from whom, and what you are trusting today. It covers the S
 |---|---|---|---|
 | Door key | Check in and redeem for any pass, in any event of that server | Move money, undo a check-in, take a pass for someone else's account | None for a published event. New events need a new key |
 | Sponsor key | Spend the server's XLM, also that of the channel accounts, whose keys come from this one, and so stop the service. **Close any open vote, for good:** every vote is created with this account as its `admin` | Check in, redeem, or change an event, unless the server uses this same key for the door. Vote, change a vote or reopen one | Replace the account. The contracts of the events do not mention it. A vote that already exists keeps the old one, so it can still be closed early: that one has to be created again |
-| Database without `RUMBO_DATA_KEY` | Read names, emails, station codes and pass links | Open a panel, sign QR codes or use test accounts: those keys are encrypted (AES-256-GCM) | Change the station codes |
-| Station code | Open that station, see the names it needs, record what it is allowed to: a table only with a real QR, the door also by hand | Open the panel, see emails, redeem at another table | The organizer changes the code, and open sessions close |
+| Database without `RUMBO_DATA_KEY` | Read names, emails, station codes and pass links, and which pass paid each sale at a booth | Open a panel, sign QR codes or use test accounts, also those of the booths: those keys are encrypted (AES-256-GCM) | Change the station codes |
+| Station code | Open that station, see the names it needs, record what it is allowed to: a table only with a real QR, the door also by hand. With a booth's code, also change its products and make bills in its name | Open the panel, see emails, redeem at another table. Take money from a booth: what is charged always goes to its account | The organizer changes the code, and open sessions close |
 | Volunteer's phone | The same, for that one station | Forge a pass: the phone only holds the event's public key | The same |
-| Pass link | Use that person's pass, until it is used | See or use anyone else's | The organizer revokes the pass, and the door refuses it |
+| Pass link | Use that person's pass, until it is used, and pay at the booths with their test dollars | See or use anyone else's | The organizer revokes the pass: the door refuses it, and it stops paying |
 
 ## Attacks we considered
 
@@ -36,10 +39,18 @@ What Rumbo protects, from whom, and what you are trusting today. It covers the S
 | Eating twice, at two tables without signal | Each benefit belongs to one table. On sync the contract refuses the second | The food is already gone. The panel lists the duplicate |
 | Checking yourself in from home | Only the door account can sign a check-in | |
 | Filling a free event with fake people | Sign-up limits per connection on the server | The contract accepts anyone who calls it directly and pays the fee, so seats can be taken. After "verify", the panel shows how many passes the contract issued |
+| Paying a booth's bill twice: a double tap, two tabs, a retry, a crash | The bill is taken in the database with the hash of its only payment, before that payment is sent. The network accepts a hash once | |
+| Two people paying the same bill at once | One takes it. The other is told that it is taken, and is not charged | |
+| Charging someone by reading their pass | A payment needs a signature over that bill and that amount, made by the phone that opened the pass. The QR for the door says something else | |
+| A page in another site that makes people pay by clicking on something else | The bill does not open inside a frame, and paying needs the key that is in the browser's storage for this site | |
+| Changing the price or the account that gets paid | Neither comes from a phone. The price is read from the database and the account is the booth's | A booth can show a bill for something the buyer did not take. The screen says what and how much before the tap |
+| Showing a fake receipt to the booth | The booth's own phone turns green when the network has the payment. There is no need to look at the other phone | If the booth's phone has no signal, it says so |
+| Filling the server with bills | Limits per booth, at most twenty waiting at once. What nobody paid is deleted an hour later, the next time that booth charges | |
 | Paying less, or keeping the fee | Price and split are fixed in the contract, in one atomic call | |
 | Guessing a station code | 60 random bits, plus a lock that grows with each failure | |
 | Swapping what a person signs | The server accepts only the exact authorization it asked for, once, within about five minutes | The person trusts the wallet to show what it signs |
 | Learning what someone voted, or bending the count | The phone proves that its owner is on the list without saying who. The contract counts one vote for each account that checked in | A small vote gives itself away. Whoever holds the door key can add voters, our server can hold a vote back, and the sponsor key can close it early. All of [its limits](../contracts/rumbo-vote/README.md#what-it-does-not-guarantee) |
+| Learning who bought what | The booth, the organizer and the sponsor never see it, and the page of a paid bill shows nothing to anyone but the buyer | The transfer is public. Whoever knows the account of a person can see how much they paid to which booth, not what they took. The organizer can work that account out, from the transactions in the spreadsheet of redemptions |
 | Learning who went | No names, emails or hashes on the chain | Accounts are public. Knowing someone's account shows their events. In an event with a sponsor who pays per person, the QR carries that account, so whoever reads it at a booth can look it up |
 | Getting in with someone else's pass number, in an event with a sponsor who pays per person | The signed QR does not sign the number. The scanner compares the account with its list and with what it already read, also offline, and the server checks again | With an old list, two phones at the door without a connection can let the same new person in twice, as with the usual QR |
 | Changing the raffle list after the draw | The list is frozen and its SHA-256 is shown before the draw | The organizer can still unfreeze it, and the winner does not keep that hash yet ([#137](https://github.com/nema1502/rumbo/issues/137)) |

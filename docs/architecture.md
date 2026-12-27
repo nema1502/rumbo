@@ -65,6 +65,7 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 | Scanner that decides offline and syncs later | Works, tested in Chromium with [a script](../app/scripts/prueba-escaner.mjs) that cuts the network halfway. Not yet tried at a real venue | [`app/src/lib/cola.ts`](../app/src/lib/cola.ts), [`escaner.ts`](../app/src/server/escaner.ts) |
 | Pass that opens offline with its last known state | Works, tested in Chromium. The test on real phones is open ([#45](https://github.com/nema1502/rumbo/issues/45)) | [`credencial-local.ts`](../app/src/lib/credencial-local.ts) |
 | Panel, sponsor report, CSV exports, guest list import from Luma or Bevy | Works | [`panel.ts`](../app/src/server/panel.ts), [`importar.ts`](../app/src/server/kit/importar.ts) |
+| A booth that charges in test dollars with its own QR | Works on testnet, a whole fair run end to end by `pnpm fair`. The server keeps both accounts, and there are no refunds ([how it goes](#a-booth-that-charges)) | [`server/cobros`](../app/src/server/cobros), [`lib/cobros`](../app/src/lib/cobros) |
 | Booth visits, contact consent, live screen, teams | Works, off the chain | [`stands.ts`](../app/src/server/stands.ts), [`vivo.ts`](../app/src/server/vivo.ts) |
 | Raffle: freezes the list of who checked in, with its SHA-256, and records the winner | Works. Rumbo does not draw: the draw happens elsewhere | [`vivo.ts`](../app/src/server/vivo.ts), [`sorteo.ts`](../app/src/server/sorteo.ts) |
 | API and MCP server (a way for software assistants to work with an event) | Works | [`app/src/server/mcp/`](../app/src/server/mcp) |
@@ -86,6 +87,7 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 | **SEP-53 signed messages** | A person who brings their own account proves it by signing a single-use challenge | Sign-up without a password, and without trusting an address typed in a browser |
 | **Trustlines** | An account accepts USDC before it can receive or pay with it | It is how classic Stellar assets work. The app adds it as part of the purchase |
 | **Path payments** | A new test account turns some of its XLM into USDC in one operation, with the exact amount it receives and a cap on what it pays | Nobody here issues the USDC, and there is no faucet to ask. On testnet the price comes from Stellar's own exchange |
+| **Classic payments, several operations in one transaction** | A sale at a booth is one `payment` from the buyer to the booth. On a first purchase, the same transaction accepts the USDC and buys it before paying | It all goes in or nothing does. It costs 100 stroops, and it needs no contract of ours: the asset already knows how to move |
 | **Persistent storage with a time to live** | Passes and the attendance list live 120 days from their last write | An event that opens sign-up months ahead has to renew them. `extend_ttl` does it, without any signature |
 | **RPC simulation** | Reads (`status`, `attendees`, `info`) are free, and a call the contract would refuse is caught before it is sent | The scanner learns "already redeemed" without paying for a failed transaction |
 
@@ -100,6 +102,7 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 | **Door** (`gate`) | Our server. One door key for all the events of that server | `check_in` and `redeem`, on every contract created with it | Issue a pass to someone else's account, move money, undo anything |
 | **Sponsor** | Our server | Create contracts and accounts, buy the test USDC, and pay for that | Nothing in `rumbo-pass`, unless the same key is also the door. In a vote, it is the account that closes it |
 | **Channels** (eight) | Our server. Their keys are derived from the sponsor's, so there is nothing else to store | Be the source of the calls to the contracts, and pay their fees | Anything else: no contract knows them |
+| **Booth**, only if it charges | Our server, encrypted in Postgres and in clear in the local SQLite. Testnet only. It is created with its first product or its first bill | Receive what it sells | Take the money out: there is no withdrawal yet |
 | **Organizer** (receives the sales) | In this testnet setup, a key in the server's environment | Receive the ticket price minus the fee | Change the contract |
 | **Treasury** (Rumbo's fee) | In this testnet setup, a key in the server's environment | Receive the fee | Change the contract |
 
@@ -149,6 +152,37 @@ sequenceDiagram
 
 **8. The report.** The sponsor gets numbers, never names: how many came in and how many coffees were served. The report in the panel shows only the numbers, and the organizer can send it with a link that needs no key and can be turned off. The PDF version, made from the console with `pnpm informe`, also lists the contracts and a sample of the transactions, so the sponsor can check them ([`informe.ts`](../app/src/server/informe.ts)).
 
+### A booth that charges
+
+At an art fair the money is in what each booth sells. In Bolivia people already pay by reading the seller's QR, so here it is the same gesture, with test dollars. No contract of ours takes part: a sale is one payment of Circle's test USDC, from the buyer's account to the booth's, in one transaction that the server pays for.
+
+```mermaid
+sequenceDiagram
+  participant B as Booth's phone
+  participant S as Rumbo server
+  participant P as Buyer's phone
+  participant N as Stellar testnet
+  B->>S: What was tapped, and the total on its screen
+  S->>B: A bill, with the server's prices. It lasts five minutes
+  B-->>P: QR, read with the phone's own camera
+  P->>S: Which of my passes is good here? (signed)
+  S->>P: Who charges, what for, how much
+  P->>S: One tap: this bill, this amount (signed)
+  S->>S: Sign the payment. Take the bill, writing down its hash
+  S->>N: Send that payment
+  N-->>S: In a ledger
+  S-->>B: Paid
+  S-->>P: Paid, with the receipt
+```
+
+- **Who pays.** The buyer's phone signs the bill and its amount with the key of their pass, the one that also makes the rotating QR ([`firma.ts`](../app/src/lib/cobros/firma.ts)). The QR shown at the door does not authorize a payment, so reading somebody's pass is not enough to charge them. The payment itself is signed by our server with the buyer's test account. Someone who signed up with an account of their own also pays from a test account, because our server cannot sign for theirs.
+- **Once, whatever happens.** The payment is built and signed first. Then a single conditional `UPDATE` takes the bill and stores the hash of that payment, and only then is it sent ([`pagar.ts`](../app/src/server/cobros/pagar.ts)). Two taps, two tabs or two people at once: one takes the bill, and the others never send anything. If the server dies halfway, whoever looks next asks the network how that hash ended. While nobody knows, nobody builds another payment, and neither phone says that it failed.
+- **When a payment is dead.** A transaction is good for a minute. The bill is released only if the network recorded it as failed, or if it does not know it, ledgers have closed after its deadline, and the node still remembers that time. If the node does not go back that far, the server asks Horizon ([`red.ts`](../app/src/server/cobros/red.ts)).
+- **The price comes from the server.** The booth's phone says what was tapped and what it adds up to. If another phone changed a price in between, the bill is not made.
+- **Who sees what.** The booth sees what it sold, when, and for how much. The organizer sees each booth and the total. The sponsor's report has only the total. None of them sees who bought. The transfer is public, though, like every payment here: from one account to another, without names.
+
+`pnpm fair` runs a whole fair: six booths, twenty invented people and sixty sales, with attempts to charge twice in the middle. At the end it compares what was sold, what the panel says and the balance of each booth on the network, and then looks up every sale one by one. If a cent is missing, it fails ([`fair.mjs`](../app/scripts/fair.mjs)).
+
 ## 6. What goes on the chain and what does not
 
 | On Stellar, public | In the database, private | Only on the phone |
@@ -159,6 +193,7 @@ sequenceDiagram
 | Which benefit numbers were redeemed | What each benefit is called | A copy of the pass, encrypted, to reopen it offline |
 | Price, fee, capacity, organizer, treasury, door | Station codes, panel keys, QR keys | |
 | Every payment and its split | Booth visits, raffle lists, action log | |
+| Every sale at a booth: from which account, to which one, and how much | What each booth sells and what was in each sale, and which pass paid it | The bill the booth is building. The way back to a bill, while someone signs up |
 
 No name, email or hash of them is ever sent to the network. An account is still a pseudonym: anyone who learns which account is yours can see which events it went to. Each test account belongs to one person across all the events of a server, and so does a wallet account.
 
@@ -177,6 +212,8 @@ No name, email or hash of them is ever sent to the network. An account is still 
 | The connection to the node is cut, and nobody knows whether a call to a contract went in | The same signed transaction is sent again, which cannot repeat it, and the server keeps asking for its hash. Its account sends nothing else until there is an answer or the transaction expires, a minute after it was built. The other accounts go on | `sendAndWait` |
 | The contract changed between the simulation and the ledger, because others got in first | Each call declares more than the simulation used: 25% more instructions and 2 KB more to write. If it still fails without a reason from the contract, it is simulated and sent once more | `leaveRoom` and `invoke` in [`stellar.ts`](../app/src/server/stellar.ts) |
 | A channel does not exist yet, or runs out of XLM | Friendbot funds it in the background. Meanwhile the others are used, or the sponsor if there is none. Whoever is waiting for the sponsor moves to a channel as soon as one is ready | [`canales.ts`](../app/src/server/canales.ts) |
+| A booth's sale is cut anywhere: a double tap, no signal, or a server that dies between signing, sending and writing it down | The bill was taken with the hash of its only payment before sending it. The next look asks the network about that hash, sends the same transaction again if it never arrived, and releases the bill only when that payment can no longer go in. The buyer's phone repeats the same request until it knows | `payCharge` and `settle` in [`pagar.ts`](../app/src/server/cobros/pagar.ts) |
+| The network refuses a sale, for example because the price of the USDC moved | It is built again, up to three times. After that both phones say that nothing was charged | `payCharge` |
 | Publishing stops halfway | Each contract is saved as it is created, and the next attempt continues from there | `publishStep` in [`publicar.ts`](../app/src/server/kit/publicar.ts) |
 | The database falls behind the chain | "Verify" in the panel brings back the check-ins and redemptions it is missing. Names cannot be rebuilt from the chain | `refreshFromChain` |
 | A pass is about to be archived | [`extender-ttl.mjs`](../app/scripts/extender-ttl.mjs) lists what expires within 30 days and renews it with `--execute`. It does not run on its own, it has only been tested against a simulated RPC, and nothing restores a pass already archived | `extend_ttl` in the contract |
@@ -248,6 +285,8 @@ A phone sends one request, waits for the answer and sends the next. The first on
 - **1,000 people per ticket type**, because the attendance list is a single storage entry. A test fills it and measures the last check-in at about 44 KB, against a limit of 64 KB.
 - **Eight transactions at a time, for everything.** One phone at the door gets there by itself: 90 check-ins per minute with 50 people, measured above. The steady pace is eight every five seconds, so 200 people behind one phone would be on the chain in a little over two minutes, and 300 in a little over three: that is a calculation, not a measurement. A second phone makes the line of people shorter, but not this queue, because all the phones, the sign-ups and the votes share the same eight accounts. `STELLAR_CHANNELS` goes up to 16, which we have not measured. Creating contracts and getting the test USDC for a paid ticket still go one at a time, through the sponsor.
 - **With a single account, about 12 check-ins per minute.** That is `STELLAR_CHANNELS=1`, or a server whose channels do not exist yet: the phone sends two per request, and the server writes one after the other. For 200 people that is about 17 minutes, also calculated. The scanner cuts a request after 120 seconds, so it does not send more than two until the server says that it can take them. If one is cut, it goes back to two, and stays there until a whole request goes in.
+- **A booth cannot take its money out, or give it back.** Its account lives on our server, with test dollars. A sale is final once it is paid, and before that the booth can cancel the bill. For real money the account has to belong to the artist, and turning it into bolivianos is the work of a licensed service: Rumbo is not one.
+- **A booth needs a signal to charge.** Its table and its bill stay on the phone, but the QR comes from the server. If the signal drops right after someone pays, the buyer's receipt arrives and the booth finds out when it is back.
 - **No refunds and no cancellation on the chain.** The organizer already has the money when the pass is issued. Revoking a pass from the panel stops it at the door, but does not touch the contract.
 - **The organizer cannot choose the receiving account from the interface yet.** Sales go to the organizer account of the deployment.
 - **Not audited, and testnet only.** The testnet runs protocol 30, and the contract is still built with the SDK for protocol 28 ([#154](https://github.com/nema1502/rumbo/issues/154)).
@@ -261,6 +300,7 @@ A phone sends one request, waits for the answer and sends the next. The first on
 | The secret vote | [`rumbo-vote`](../contracts/rumbo-vote/README.md), its circuit in [`circuits/vote`](../circuits/vote/README.md), and [`app/src/lib/voto`](../app/src/lib/voto), which makes the proof on the phone |
 | The gate and the pool | [presence.md](presence.md), then [the gate](../contracts/rumbo-gate/src/lib.rs) and [the pool](../contracts/rumbo-pool/src/lib.rs) |
 | A sign-up, with a test account or your own | [`app/src/server/evento/inscripcion.ts`](../app/src/server/evento/inscripcion.ts) |
+| A sale at a booth, from the tap to the ledger | [`caja.ts`](../app/src/server/cobros/caja.ts) for the booth, [`pagar.ts`](../app/src/server/cobros/pagar.ts) for the buyer, and [`red.ts`](../app/src/server/cobros/red.ts) for the network |
 | What the scanner decides, and how it syncs | [`app/src/lib/escaner-api.ts`](../app/src/lib/escaner-api.ts), [`app/src/server/escaner.ts`](../app/src/server/escaner.ts) |
 | Why a contract refuses what it refuses | The tests next to each one: 97 in all, run with `cargo test --workspace` |
 | The whole journey as a script | [`app/scripts/e2e-testnet.mjs`](../app/scripts/e2e-testnet.mjs), run by `pnpm verify` |

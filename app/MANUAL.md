@@ -363,6 +363,7 @@ pnpm verify                        # el flujo entero contra la red de prueba, co
 pnpm e2e                           # lo mismo, siempre con su propio servidor, y reescribe demo/e2e-testnet.txt (abajo)
 pnpm e2e -- --motor postgres       # lo mismo, con la base en Postgres
 pnpm crowd                         # veinte personas se inscriben a la vez, y después un solo celular las hace entrar (sin llaves)
+pnpm fair                          # una feria entera: seis stands le cobran sesenta veces a veinte personas, y cada centavo tiene que coincidir (sin llaves)
 pnpm e2e:mcp                       # el flujo entero por el servidor MCP (HTTP y stdio) contra la red de prueba, con su propio servidor; deja demo/mcp.txt
 node scripts/inscribir-prueba.mjs [--pago] [--api http://localhost:3000]   # una inscripción, con todas sus comprobaciones
 node scripts/prueba-escaner.mjs    # el escáner en Chrome sin interfaz, con y sin red, contra pnpm demo prendida en otra terminal (dos minutos y medio)
@@ -481,6 +482,19 @@ Quien auspicia deposita USDC y un contrato lo libera por cada persona cuya prese
 `pnpm door` (`scripts/puerta-testnet.mjs`) recorre todo eso en la red de prueba. Con `pnpm demo` corriendo usa esa app; si no, levanta una en el puerto 4420 o el siguiente libre, con base temporal, sin leer `.env.local` ni tocar `data/`. Sale con error si algo no dio lo esperado. Tarda dos minutos y medio.
 
 `pnpm demo:sponsor` (`scripts/evento-auspicio.mjs`) crea el evento de muestra con su pozo ya abierto, en la base y con las llaves de `.env.local`. Es el único donde los celulares se autorizan solos, y su página muestra el código de la puerta. Se puede correr las veces que haga falta. Paga hasta 100 personas: si se llena, se crea otro con `--slug`. En Postgres pide antes `pnpm db:migrate`.
+
+### El stand cobra: `src/server/cobros` y `src/lib/cobros`
+
+Un stand arma la cuenta tocando, muestra un QR, y quien compra lo lee con la cámara de su celular y paga con un toque, en dólares de prueba. La caja está en `/stand/<código>/cobrar` y la cuenta en `/pagar/<código>`. No hay contrato propio: es una transferencia del USDC de prueba de Circle, de la cuenta de la persona a la del stand. No lleva ninguna variable: aparece en los eventos con stands, y en Solana no existe. Las tablas son las de la migración 034.
+
+- `caja.ts` es el lado del stand. Los precios salen de la base: el celular dice qué se tocó y cuánto suma en su pantalla, y si no coincide no se cobra. Un cobro dura cinco minutos, y lo que nadie pagó se borra una hora después, cuando ese stand vuelve a cobrar.
+- `pagar.ts` es el de quien compra, y cuida que se pague una sola vez: el pago se arma y se firma, un solo `UPDATE` toma la cuenta y anota su hash, y recién ahí se manda. Si algo se corta, `settle` le pregunta a la red cómo terminó ese hash. Mientras no se sepa, la cuenta queda tomada y no se arma otro.
+- `red.ts` es lo único que habla con la red. La transacción sale por un canal, que paga la comisión (100 stroops). Si a la persona no le alcanza, la misma transacción le compra USDC de prueba antes de pagar.
+- `cuentas.ts`: **la cuenta del stand y la de quien compra son de prueba y sus llaves las guarda el servidor**, cifradas como las demás. Quien se inscribió con su cuenta propia paga igual desde una de prueba, porque el servidor no puede firmar por la suya.
+- Quien paga se presenta con una firma de su credencial (`src/lib/cobros/firma.ts`), que dice qué cuenta y cuánto. El QR de la puerta no sirve para cobrarle a nadie.
+- Ninguna pantalla ni ninguna ruta dice quién compró. En la base queda qué pase pagó cada cobro, para que esa persona pueda volver a abrir su comprobante.
+
+`pnpm fair` (`scripts/fair.mjs`) arma una feria con seis stands y veinte personas, hace sesenta ventas y seis intentos de trampa, y compara lo vendido, el panel y los saldos en la red. Con `pnpm demo` corriendo usa esa app y deja la feria ahí, con los enlaces para cobrar y pagar a mano. `--sales 24` hace menos.
 
 ### El QR: `src/server/qr.ts`, `src/lib/qr-codec.ts` y `src/lib/qr-verify.ts`
 

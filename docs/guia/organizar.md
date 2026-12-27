@@ -130,4 +130,23 @@ El panel se actualiza solo cada cinco segundos: cuántas credenciales hay, cuán
 
 ## Los stands
 
-Cómo arma un stand su página y su cobro llega con el [#6](https://github.com/nema1502/rumbo/issues/6). Cuando esté, se suma a esta guía.
+En el panel, tocá **Stands y ruta** y agregá uno por cada stand. Cada uno recibe su código: pasáselo a quien lo atiende. Con ese código abre su escáner, para dejar sellos, y **su panel**, donde cobra.
+
+### Cobrar en un stand
+
+La plata es de prueba, y la pantalla lo dice. Sirve para ensayar tu feria entera antes de que haya plata de verdad.
+
+1. En el panel del stand, tocá **Abrir la caja**.
+2. La primera vez pregunta **¿Qué vendés?** Tocá cada cosa y ponele precio. Entran doce, y cada una queda como una pegatina en la mesa.
+3. Para cobrar, tocá lo que se lleva la persona. Con **123** escribís cualquier otro monto. Después, **Cobrar**.
+4. Mostrale el QR. Lo lee con la cámara de su celular, ve qué se lleva y cuánto es, y toca **Pagar** una vez.
+5. En unos segundos los dos celulares se ponen verdes. Tocá en cualquier lado y seguí con la próxima persona.
+
+Lo que conviene saber:
+
+- **Para pagar hace falta la credencial del evento.** Quien no la tiene la saca gratis en ese momento, y vuelve solo a la cuenta.
+- **Una cuenta dura cinco minutos** y se paga una sola vez, aunque toquen dos veces o se corte la señal. Si te equivocaste, **Anular**, antes de que la paguen: una vez paga no se puede devolver desde Rumbo.
+- **El stand necesita señal para cobrar.** Si se corta, la cuenta que estaba armando no se pierde.
+- Tocando **Hoy** se ve cada venta con su hora, y se baja la planilla.
+- Nadie ve quién compró: ni el stand, ni vos. En tu panel aparece cuánto vendió cada stand y el total, y en el informe para quien auspicia, solo el total.
+- Las cuentas de los stands las guarda Rumbo, y todavía no se puede sacar la plata: es de prueba. Rumbo no cambia bolivianos.
