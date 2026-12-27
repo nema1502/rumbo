@@ -86,26 +86,26 @@ What this does not solve:
 
 | What | Where |
 |---|---|
-| The pool contract | [`CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I`](https://stellar.expert/explorer/testnet/contract/CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I) |
-| The gate of the sample event | [`CAOMZGUE3ZCK7QVOP2L6N6H4PIXEBBR4VOJDDVYAE6HD234N43WW6OT4`](https://stellar.expert/explorer/testnet/contract/CAOMZGUE3ZCK7QVOP2L6N6H4PIXEBBR4VOJDDVYAE6HD234N43WW6OT4) |
-| Its ticket contract | [`CDGMU54F6QC4HVX7FWILOUER4OLSV6CZFYLRBT5BI4V23KFQI5UEDV5O`](https://stellar.expert/explorer/testnet/contract/CDGMU54F6QC4HVX7FWILOUER4OLSV6CZFYLRBT5BI4V23KFQI5UEDV5O) |
+| The pool contract | [`CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B`](https://stellar.expert/explorer/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) |
+| The gate of the sample event | [`CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP`](https://stellar.expert/explorer/testnet/contract/CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP) |
+| Its ticket contract | [`CACGUFKVGA4HRUP7TKP5EJMZL7YINXIE5PZII7AE2NDP4WZKZWTRZFBG`](https://stellar.expert/explorer/testnet/contract/CACGUFKVGA4HRUP7TKP5EJMZL7YINXIE5PZII7AE2NDP4WZKZWTRZFBG) |
 | USDC, Circle's on testnet | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 | Step | Transaction | Fee in XLM |
 |---|---|---|
-| The pool contract creates the gate | [`9bb5af09`](https://stellar.expert/explorer/testnet/tx/9bb5af09728b411200c59ab0be8740517bf4079c1f6d158d6495a7451d9d77ce) | 0.1811 |
-| The sponsor opens a station | [`c3cae38f`](https://stellar.expert/explorer/testnet/tx/c3cae38f60a3d4957556de489b1e3a85af1d53068701c4f4e0cf6e499c04235f) | 0.0320 |
-| The sponsor authorizes a phone | [`b9506b72`](https://stellar.expert/explorer/testnet/tx/b9506b7264501bba6561082bf4c12c7ba26f6b810cc930ae0d6d18b584e091f2) | 0.0326 |
-| The sponsor deposits 50 USDC and the organizer gets 10 | [`b4ef6b1f`](https://stellar.expert/explorer/testnet/tx/b4ef6b1fdeb675bf098b7e3f0c3aa36e0d56533b027b2318afe85f86a3e0bab5) | 0.1039 |
-| Three people counted, in one transaction | [`4a0fb3ac`](https://stellar.expert/explorer/testnet/tx/4a0fb3acd143cd32f6a00dabd5e4705b458afba2f9605d7e2aba9805d3636726) | 0.0743 |
-| The pool pays 5 more | [`7208c348`](https://stellar.expert/explorer/testnet/tx/7208c348b1cea2a306ae5ba2583060cbefdb0f65fc9d3542c4750dfa56a6c452) | 0.0010 |
-| The organizer ends it early and 35 go back | [`8f3fd106`](https://stellar.expert/explorer/testnet/tx/8f3fd10635c1caf485031c2f83a7b2414821bca6d944e91a7b6911fac2354314) | 0.0010 |
+| The pool contract creates the gate | [`144fd09a`](https://stellar.expert/explorer/testnet/tx/144fd09a2e485c93a978d971b44ea116cf7ced46ec3e8a01088c7991e174cba0) | 0.1811 |
+| The sponsor opens a station | [`8bb377f4`](https://stellar.expert/explorer/testnet/tx/8bb377f48c6c4375a0e29f785e0fd4f4da3a2062c45a3627e024c1c825b9505b) | 0.0320 |
+| The sponsor authorizes a phone | [`10d8d499`](https://stellar.expert/explorer/testnet/tx/10d8d499cf0427a66ae3cac3c074e2b39fa2363319d01cc6cbd27fd43a388bba) | 0.0326 |
+| The sponsor deposits 50 USDC and the organizer gets 10 | [`dbc079fa`](https://stellar.expert/explorer/testnet/tx/dbc079faa1fb972b4768bc56f2dde8b925ca1aa078ec595f31a93f721ed943c5) | 0.1039 |
+| Three people counted, in one transaction | [`d0e02d1e`](https://stellar.expert/explorer/testnet/tx/d0e02d1e1a5894d8030be4f5d766c77ad413bba0c1872d6c66f33ea1d3aca3b5) | 0.0743 |
+| The pool pays 5 more | [`51981e54`](https://stellar.expert/explorer/testnet/tx/51981e540bee3bbc0979c785674612bb1db611ebb635ca15f81d5427093a6ad3) | 0.0010 |
+| The organizer ends it early and 35 go back | [`de0c4033`](https://stellar.expert/explorer/testnet/tx/de0c4033d3208b24ad43745bba3959490f6661caf75b1701ff4483b771d8cd9b) | 0.0010 |
 
-The public data is in [`presence.testnet.json`](../deploy/presence.testnet.json). [This page](https://rumbo-eventos.vercel.app/pozo/CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I/1?lang=en) reads the pool from the network. To read it yourself:
+The public data is in [`presence.testnet.json`](../deploy/presence.testnet.json). [This page](https://rumbo-eventos.vercel.app/pozo/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B/1?lang=en) reads the pool from the network. To read it yourself:
 
 ```bash
 stellar contract invoke --network testnet --send no \
-  --id CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I \
+  --id CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B \
   --source-account GDSD43JMYT3OSQH7HFZMU7LHBYAYKT2XTRQ4D4VAYR6M4SC5CF3BFNSD -- pool --id 1
 ```
 

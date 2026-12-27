@@ -9,9 +9,9 @@ import { solanaEnabled } from "./solana/index.ts";
 
 /** El SHA-256 de contracts/wasm/rumbo_pool.wasm y rumbo_gate.wasm. Una prueba los compara con los archivos. */
 export const POOL_WASM = "258df9bea403213fe28bb233589a9cc483a4be9d3f6157318c97c76760f8111d";
-export const GATE_WASM = "ca62dd4b469b5ec6fcdc10044cf2714f07da889b936b2687a9e6808f0a6bd4a7";
+export const GATE_WASM = "8540edcd8c6a297d001cca7daf0ef344ad015411fc48cf587c076b2dcf31d58c";
 /** El contrato de pozos que publicó Rumbo, el de contracts/deploy/presence.testnet.json. */
-export const PUBLISHED_POOL = "CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I";
+export const PUBLISHED_POOL = "CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B";
 /** El contrato del USDC que emite Circle en la red de prueba. */
 export const CIRCLE_USDC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 /** El puesto de la puerta, que administra quien organiza. Los demás que acepta un pozo son de quien financia. */
