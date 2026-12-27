@@ -13,14 +13,12 @@ export interface Served {
   delivered: number;
 }
 
-const isTable = (place: string | undefined): place is TableId => TABLE_IDS.some((table) => table === place);
-
-/** La mesa que lo entrega, o null si en la isla no tiene una: una foto, una taza. */
-export function tableOf({ kind, templateKey }: Pick<Served, "kind" | "templateKey">): TableId | null {
-  const place = templateKey === null ? undefined : placeOf(itemOf(templateKey));
-  if (isTable(place)) return place;
-  if (kind === "lunch") return "food";
-  return kind === "merch" ? "shirts" : null;
+/**
+ * La mesa que lo entrega, o null si en la isla no tiene una: una foto, una taza. Lo que sumó quien organiza no tiene clave de
+ * plantilla: el almuerzo y la polera se reconocen por lo que son.
+ */
+export function tableOf({ kind, templateKey }: { kind: string; templateKey: string | null }): TableId | null {
+  return (templateKey === null ? undefined : placeOf(itemOf(templateKey))) ?? placeOf(kind) ?? null;
 }
 
 /**

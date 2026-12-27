@@ -3,7 +3,7 @@
 import { boothsOf, teamOf } from "../../components/world/path/from-cards.ts";
 import type { PassPathData } from "../../components/world/path/stops.ts";
 import { stationCodesExpired } from "../../lib/station-code.ts";
-import { itemOf, placeOf } from "../../world/credentials.ts";
+import { tableOf } from "../../world/tables.ts";
 import type { PlaceId } from "../../world/types.ts";
 import { describeForLog } from "../log.ts";
 import type { EventRecord, PassBenefit } from "../repo.ts";
@@ -17,8 +17,7 @@ export function benefitPlace(benefit: PassBenefit, { teamSignup }: Pick<EventRec
   if (id === routePrizeId) return "booths";
   // En un evento con equipos, el premio que se sumó a mano es el del equipo que ganó.
   if (kind === "prize") return teamSignup && templateKey === null && source !== "raffle" ? "teams" : "raffle";
-  // Lo que no salió de una plantilla no tiene clave: el almuerzo y la polera se reconocen por lo que son.
-  return placeOf(itemOf(templateKey ?? kind)) ?? null;
+  return tableOf(benefit);
 }
 
 /** Si no se pudo leer la isla, la credencial sale igual, sin el camino. */
