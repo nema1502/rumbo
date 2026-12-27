@@ -119,6 +119,13 @@ const vigia = new IntersectionObserver((cambios) => {
 }, { threshold: 0.5 });
 for (const dibujo of document.querySelectorAll(".lamina, .archipielago, .final-isla")) vigia.observe(dibujo);
 
+// La barra del celular toma el color de la escena que toca el borde de arriba: el cielo sigue hasta donde termina la pantalla.
+const barra = document.querySelector('meta[name="theme-color"]');
+const bordeDeArriba = new IntersectionObserver((cambios) => {
+  for (const { target, isIntersecting } of cambios) if (isIntersecting) barra.content = target.dataset.cielo ?? getComputedStyle(target).backgroundColor;
+}, { rootMargin: "0px 0px -100% 0px" });
+for (const seccion of document.querySelectorAll("main > section")) bordeDeArriba.observe(seccion);
+
 // ---------- Que al bajar ya estén ----------
 
 // Las escenas que están lejos no se dibujan (content-visibility, en viaje.css). Mientras se mira una, la que sigue se arma en un

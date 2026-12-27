@@ -1,10 +1,12 @@
-/* La portada: un viaje de siete escenas, de borde a borde. El cielo cambia mientras se baja, y donde termina una escena empieza la
-   que sigue, con el mismo color: el mundo no se corta. Los colores y los botones que comparte con la otra página están en
-   styles.css, y los de la isla que se toca, en isla.css. Qué se mueve y cuándo lo dice viaje.js. */
+/* La portada: un viaje de siete escenas, de borde a borde. El cielo cambia mientras se baja, y cada escena asoma en curva encima de
+   la anterior, como el borde de otro mundo. Primero está cómo queda cada una, y al final, cómo se llega ahí. Los colores y las
+   letras que comparte con la otra página están en styles.css, y los colores de la isla que se toca, en isla.css. Cuándo pasa cada
+   cosa lo dicen isla.js y viaje.js. */
 
 /* ---------- Las letras ---------- */
-/* Son las de la marca (app/informes/fuentes), con las letras del castellano y el inglés y nada más: 51 KB entre las tres. Van con
-   la página, y no de otro sitio, para que el título se vea de una vez. Los respaldos miden lo mismo: si una tarda, nada se corre. */
+/* Son las de la marca (app/informes/fuentes, achicadas con pyftsubset): solo lo que usan el castellano y el inglés, 51 KB entre las
+   tres. Van con la página, y no desde otro sitio, para que el título se vea de una vez. Los respaldos miden lo mismo: si una tarda,
+   nada se corre. */
 @font-face { font-family: "Bricolage Grotesque"; src: url("assets/letras/bricolage-800.woff2") format("woff2"); font-weight: 700 800; font-display: swap; }
 @font-face { font-family: "Inter"; src: url("assets/letras/inter-400.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
 @font-face { font-family: "Inter"; src: url("assets/letras/inter-600.woff2") format("woff2"); font-weight: 600 800; font-display: swap; }
@@ -19,7 +21,7 @@
      de esa lámina en esta pantalla: todo crece y se achica junto. El mínimo es para que, con el zoom puesto, las letras crezcan. */
   --u: max(0.82px, min(100vw / 390, 100svh / 760));
   --margen: max(16px, 20 * var(--u));
-  /* Cada hora nueva asoma como el borde de otro mundo: una escena empieza en curva, encima de la anterior, que le deja este lugar */
+  /* Cuánto se curva el borde de arriba de cada escena */
   --curva: calc(46 * var(--u));
 
   /* Las horas del viaje */
@@ -32,9 +34,12 @@
   --alba-6: #ffe6c8;
   --dia: #fff3e0;
 
-  /* Cómo se mueve todo: sale rápido, se pasa apenas y se queda quieto (app/src/components/aura/motion.css) */
+  /* Cómo se mueve todo, igual que en la app (components/aura/motion.css): sale rápido, se pasa apenas y se queda quieto */
+  --sale: cubic-bezier(0.32, 0.72, 0, 1);
   --asiento: cubic-bezier(0.2, 0.7, 0.1, 1.02);
   --aguja: cubic-bezier(0.5, 1.7, 0.1, 1);
+  /* Algo pesado que se suelta: cada vez más rápido, golpea y rebota apenas */
+  --cae: linear(0, 0.012 10%, 0.06 24%, 0.16 38%, 0.33 52%, 0.57 66%, 0.86 80%, 1 87%, 0.975 91%, 1 95.5%, 0.994 98%, 1);
 }
 @media (min-width: 900px) and (orientation: landscape) {
   :root { --u: max(0.62px, min(100vw / 1440, 100svh / 860)); --curva: calc(90 * var(--u)); }
@@ -43,7 +48,7 @@
 /* ---------- Los dos idiomas ---------- */
 html:not([lang="en"]) body [lang="en"], html[lang="en"] body [lang="es"] { display: none; }
 
-html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body { background: var(--noche); overflow-x: hidden; overflow-x: clip; }
 
 /* ---------- La cabecera: arriba del cielo, sin fondo, con los colores de la hora ---------- */
@@ -74,12 +79,12 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .boton-secundario:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
-/* El sello, como el de la app: pegado en la esquina del botón */
+/* El sello, como el de la app: pegado en la esquina del botón, que le hace lugar */
+.portada .cta .con-sello { position: relative; padding-right: 3.7rem; margin-right: 1rem; }
 .gratis {
   position: absolute; right: -1.3rem; top: -1.05rem; display: grid; place-items: center; width: 3.9rem; height: 3.9rem; border: 3px solid #fff7ec; border-radius: 50%; background: #f5c451; color: #0f1c2e;
   font: 800 1rem/1 var(--display); transform: rotate(10deg);
 }
-.portada .cta .con-sello { position: relative; padding-right: 3.4rem; }
 
 .a-mano { position: fixed; z-index: 9; top: max(12px, env(safe-area-inset-top)); right: 16px; min-height: 48px; padding: 0 20px; font-size: 1.05rem; box-shadow: 0 8px 24px -10px rgb(5 12 24 / 0.7); visibility: hidden; transform: translateY(-80px); }
 .a-mano.visible { visibility: visible; transform: none; }
@@ -89,11 +94,10 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .portada[data-world="orbit"] { background: var(--w-deep); }
 .portada .contenedor { display: grid; grid-template-columns: min(41vw, 40rem) minmax(0, 1fr); width: min(1380px, 100% - 2 * max(16px, 4vw)); }
 .portada-titulo { align-self: end; }
-.portada h1 { position: relative; z-index: 3; margin-bottom: 26px; font: 800 clamp(2.4rem, min(5.4vw, 10.6svh), 7rem)/0.96 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
+.portada h1 { position: relative; z-index: 3; margin-bottom: 26px; font: 800 clamp(2.4rem, min(5.4vw, 10.6svh), 5.9rem)/0.96 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
 .portada h1 em { display: block; font-style: normal; color: var(--acento-texto); }
 .portada-texto { align-self: start; display: grid; justify-items: start; gap: 22px; }
 .portada .cta { justify-content: flex-start; }
-.portada .cta .boton { padding-inline: 22px; }
 .portada[data-world="orbit"] .logo-claro { display: none; }
 .portada[data-world="orbit"] .logo-oscuro { display: block; }
 
@@ -163,6 +167,8 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .isla-moneda { position: absolute; z-index: 2; width: 1.15rem; height: 1.15rem; margin: -0.6rem 0 0 -0.575rem; border-radius: 50%; background: #f5c451; box-shadow: inset 0 0 0 3px #d49a25; pointer-events: none; animation: saltar-moneda 900ms both; }
 .isla-papelito { position: absolute; z-index: 3; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; }
 .isla-cuenta.llena b { color: var(--acento-texto); }
+/* En el espacio se espera con el casco puesto, y se lo sacan al pasar la puerta */
+.isla-persona .isla-casco { display: none; }
 @keyframes saltar-moneda {
   from { transform: translateY(6px) scale(0.4); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
   45% { transform: translateY(-3.2rem) scale(1) rotateY(360deg); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
@@ -186,6 +192,8 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .js .isla-dibujo:not(.cae) :is(.isla-lugar, .isla-planta, .isla-bandera, .isla-persona, .isla-espera) { animation-play-state: paused; }
   .isla-persona.llego, .isla-espera.anda { animation: none; }
   .isla-lugar.salta { animation: saltar 0.5s var(--suave); }
+  .isla-casco { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.3s ease-out, opacity 0.3s ease-in; }
+  .entro .isla-casco { transform: scale(2.2); opacity: 0; }
   .anda > g { animation: paso 0.3s ease-in-out infinite alternate; }
   .isla-viajero { animation: derivar 7s ease-in-out infinite alternate; }
   :is(.pausado, .isla.dormida) :is(.isla-viajero, .anda > g) { animation-play-state: paused; }
@@ -242,7 +250,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .isla-pausa { position: absolute; left: calc(50% - 50vw + 8px); bottom: calc(100% + 4px); }
   .portada-texto { margin-top: 14px; gap: 14px; justify-items: stretch; text-align: center; }
   .portada .cta { display: grid; gap: 10px; }
-  .portada .cta .boton, .portada .cta .con-sello { min-width: min(76vw, 21rem); min-height: 62px; padding-inline: 22px; font-size: 1.35rem; }
+  .portada .cta .boton { min-width: min(76vw, 21rem); min-height: 62px; margin: 0; padding-inline: 22px; font-size: 1.35rem; }
   .portada .sello-stellar { justify-self: center; }
 }
 @media (max-width: 380px) {
@@ -258,8 +266,10 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   /* Un poco menos que la pantalla, en un celular largo: asoma la que sigue, y dan ganas de bajar */
   --alto: clamp(746 * var(--u), 100svh, 820 * var(--u));
   position: relative; isolation: isolate; overflow: hidden; overflow: clip; display: flex; flex-direction: column; min-height: var(--alto); text-align: center; color: var(--tinta);
+  /* Empieza en curva, encima de la anterior, y le deja el mismo lugar a la que sigue */
+  margin-top: calc(-1 * var(--curva)); padding-bottom: var(--curva); border-radius: 50% 50% 0 0 / var(--curva) var(--curva) 0 0;
   /* La que todavía está lejos no se dibuja: así la isla se pinta antes */
-  content-visibility: auto; contain-intrinsic-size: auto var(--alto);
+  content-visibility: auto; contain-intrinsic-size: auto calc(var(--alto) - var(--curva));
 }
 .escena h2 { font: 800 calc(66 * var(--u))/0.9 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
 .escena h2 > [lang] { display: block; }
@@ -270,8 +280,6 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 /* La lámina: el dibujo, parado en el piso de la escena. --l es su punto. */
 .lamina { --l: var(--u); position: relative; flex: none; width: calc(390 * var(--l)); height: calc(560 * var(--l)); margin: auto auto 0; }
 .lamina > * { position: absolute; max-width: none; }
-
-.escena { margin-top: calc(-1 * var(--curva)); padding-bottom: var(--curva); border-radius: 50% 50% 0 0 / var(--curva) var(--curva) 0 0; }
 
 /* El amanecer: aros de luz que salen de un punto y crecen hasta que se hace de día. Se anima con dos medidas propias, --alba-y (dónde
    está el centro) y --alba (hasta dónde llegó), así que en cada cuadro se pinta un solo degradado. */
@@ -324,8 +332,9 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .lia .person-arm-r { transform-origin: 157px 170px; transform: rotate(-128deg); }
 .lia .person-eyes { transform-origin: 120px 95px; }
 
+.mandos { position: absolute; z-index: 4; right: var(--margen); bottom: calc(var(--curva) + 14px); display: flex; gap: 10px; }
 .otra-vez {
-  position: absolute; z-index: 4; right: var(--margen); bottom: calc(var(--curva) + 14px); display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%;
   background: #0f1c2e; color: #f4efe6; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .otra-vez[hidden] { display: none; }
@@ -359,8 +368,10 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .auspicio-numero b { display: block; font: 800 calc(318 * var(--l))/0.72 var(--display); letter-spacing: -0.065em; margin-left: calc(-12 * var(--l)); }
 .gente { left: calc(12 * var(--l)); bottom: 0; width: calc(366 * var(--l)); aspect-ratio: 350 / 309; }
 .gente img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Los lugares vacíos quedan atrás del número, y la gente, adelante */
+.gente img:first-child { z-index: -1; }
 /* El piso donde se para la gente es el aro de la brújula, tan grande que se ve solo su borde: ya es de noche */
-.auspicio-plata { position: relative; flex: 1; z-index: -1; margin-top: calc(-34 * var(--u)); padding: calc(50 * var(--u)) var(--margen) calc(10 * var(--u)); color: #f4efe6; }
+.auspicio-plata { --foco: #ffab83; position: relative; flex: 1; z-index: -1; margin-top: calc(-34 * var(--u)); padding: calc(50 * var(--u)) var(--margen) calc(10 * var(--u)); color: #f4efe6; }
 .auspicio-plata::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 240vw; aspect-ratio: 1; border: calc(12 * var(--u)) solid #2c4778; border-radius: 50%; background: var(--noche); transform: translateX(-50%); }
 .auspicio dl { display: grid; grid-template-columns: 35fr 14fr; gap: 6px; margin: 0; text-align: left; }
 .auspicio dl > div { display: flex; flex-direction: column-reverse; padding: calc(9 * var(--u)) calc(14 * var(--u)) calc(10 * var(--u)); border: 2px solid transparent; border-radius: calc(18 * var(--u)); white-space: nowrap; }
@@ -414,15 +425,17 @@ html:not(.js) .banderas { display: none; }
 .archipielago li:nth-child(even) strong { left: auto; right: 102%; }
 
 /* ---------- 7. El final ---------- */
-.final { min-height: 0; background: radial-gradient(circle at 50% calc(420 * var(--u)), #fff9ee calc(150 * var(--u)), #ffeccb calc(150 * var(--u) + 1px) calc(230 * var(--u)), #ffdfae calc(230 * var(--u) + 1px) calc(320 * var(--u)), #ffd08f calc(320 * var(--u) + 1px)); }
+.final { min-height: 0; padding-bottom: 0; background: radial-gradient(circle at 50% calc(420 * var(--u)), #fff9ee calc(150 * var(--u)), #ffeccb calc(150 * var(--u) + 1px) calc(230 * var(--u)), #ffdfae calc(230 * var(--u) + 1px) calc(320 * var(--u)), #ffd08f calc(320 * var(--u) + 1px)); }
 .final h2 { font-size: calc(74 * var(--u)); }
 .final h2 [lang="es"] { font-size: 0.86em; }
 .final .cta { margin-top: calc(18 * var(--u)); }
 .final .cta .boton { min-width: calc(260 * var(--u)); }
-.final-isla { width: calc(440 * var(--u)); height: auto; max-width: none; margin: calc(14 * var(--u)) auto calc(-150 * var(--u)); align-self: center; }
+.final-isla { width: calc(440 * var(--u)); margin: calc(14 * var(--u)) auto calc(-150 * var(--u)); align-self: center; }
+.final-isla img { width: 100%; height: auto; }
+/* El QR para seguir en el celular: solo donde hay una pantalla ancha y un celular al lado */
+.final-qr { display: none; }
 /* Los créditos, parados en el aro de la brújula */
-.final { padding-bottom: 0; }
-.creditos { position: relative; z-index: 1; isolation: isolate; padding: calc(58 * var(--u)) var(--margen) max(26px, env(safe-area-inset-bottom)); color: #f4efe6; }
+.creditos { --foco: #ffab83; position: relative; z-index: 1; isolation: isolate; padding: calc(58 * var(--u)) var(--margen) max(26px, env(safe-area-inset-bottom)); color: #f4efe6; }
 .creditos::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 240vw; height: max(240vw, 100% + 40px); border: calc(12 * var(--u)) solid #2c4778; border-radius: 50%; background: var(--noche); transform: translateX(-50%); }
 .equipo { list-style: none; margin: 0 auto; padding: 0; width: min(100%, 30rem); }
 .equipo li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; font: 600 max(0.84rem, 13.5 * var(--u))/1.2 var(--texto); color: #c9c2b5; text-align: right; }
@@ -445,14 +458,16 @@ html:not(.js) .banderas { display: none; }
   .lectura .lamina { --l: calc(1.12 * var(--u)); }
   .lectura .alba { --alba: calc(var(--alto) - 150 * var(--u)); }
 
-  /* El título se parte alrededor del disco */
+  /* El título se parte alrededor del disco: una palabra en el medio de lo que queda de cada lado */
   .una-vez { --medio: calc(50% - 12 * var(--u)); background: radial-gradient(circle at 50% var(--medio), #eefaf6 calc(366 * var(--u)), #dcf3f1 calc(366 * var(--u) + 1px) calc(440 * var(--u)), #c9ebec calc(440 * var(--u) + 1px) calc(560 * var(--u)), #b7e3e6 calc(560 * var(--u) + 1px)); }
   .una-vez .lamina { --l: calc(1.22 * var(--u)); position: absolute; left: 50%; top: var(--medio); height: calc(586 * var(--l)); margin: 0; transform: translate(-50%, -50%); }
   .una-vez .escena-texto { position: static; padding: 0; }
   .una-vez h2 { position: absolute; z-index: 3; inset: var(--medio) 0 auto; font-size: calc(184 * var(--u)); transform: translateY(-50%); }
-  .una-vez h2 > span { align-items: center; justify-content: space-between; padding-inline: max(2.4vw, 50vw - 690 * var(--u)); }
+  .una-vez h2 [lang="en"] { font-size: 0.89em; }
+  .una-vez h2 > span { grid-template-columns: minmax(0, calc(460 * var(--u))) calc(617 * var(--u)) minmax(0, calc(460 * var(--u))); place-content: center; place-items: center; }
   .una-vez h2 > span > :first-child { width: min-content; text-align: left; }
-  html:not([lang="en"]) .una-vez h2 > [lang="es"], html[lang="en"] .una-vez h2 > [lang="en"] { display: flex; }
+  .una-vez h2 > span > :last-child { grid-column: 3; }
+  html:not([lang="en"]) .una-vez h2 > [lang="es"], html[lang="en"] .una-vez h2 > [lang="en"] { display: grid; }
   .una-vez .escena-texto > p { position: absolute; z-index: 3; inset: auto 0 calc(var(--curva) + 22 * var(--u)); margin: 0; }
 
   .auspicio h2, .mundos h2 { font-size: calc(108 * var(--u)); }
@@ -472,6 +487,8 @@ html:not(.js) .banderas { display: none; }
 
   .final h2 { font-size: calc(190 * var(--u)); }
   .final-isla { width: calc(820 * var(--u)); margin-bottom: calc(-330 * var(--u)); }
+  .final-qr { position: absolute; right: max(3vw, 50vw - 640 * var(--u)); top: calc(400 * var(--u)); display: grid; justify-items: center; gap: calc(10 * var(--u)); margin: 0; font: 800 calc(24 * var(--u))/1 var(--display); transform: rotate(5deg); }
+  .final-qr img { width: calc(172 * var(--u)); height: auto; padding: calc(14 * var(--u)); border-radius: calc(20 * var(--u)); background: #fff; }
   .creditos { padding-top: calc(120 * var(--u)); }
   .creditos::before { width: 200vw; height: 200vw; }
   .equipo { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: 12px 48px; width: auto; }
@@ -525,8 +542,13 @@ html:not(.js) .banderas { display: none; }
     & dl > div:last-child { animation: aparece 400ms 1720ms both var(--anda); }
   }
 
-  /* 5. Los faroles suben, de a tandas */
-  .js .voto .faroles > div { animation: sube 3000ms calc(var(--tanda) * 420ms) cubic-bezier(0.2, 0.6, 0.2, 1) both var(--anda); }
+  /* 5. Los faroles suben, de a tandas, y las banderas se despliegan */
+  .js .voto {
+    & .faroles > div { animation: sube 3000ms calc(var(--tanda) * 420ms) cubic-bezier(0.2, 0.6, 0.2, 1) both var(--anda); }
+    & .banderas button { animation: flamea 620ms var(--asiento) both var(--anda); }
+    & .banderas button:nth-child(2) { animation-delay: 90ms; }
+    & .banderas button:nth-child(3) { animation-delay: 180ms; }
+  }
 
   /* 6. Las islas salen del agua */
   .js .mundos li a { animation: sale-del-agua 700ms var(--aguja) both var(--anda); }
@@ -535,12 +557,9 @@ html:not(.js) .banderas { display: none; }
   .js .mundos li:nth-child(4) a { animation-delay: 330ms; }
 
   /* 7. Y la tuya asoma en el horizonte */
-  .js .final-isla { animation: asoma-la-isla 1100ms var(--asiento) both var(--anda); }
+  .js .final-isla img { animation: asoma-la-isla 1100ms var(--asiento) both var(--anda); }
 
-  .js .voto .banderas button { animation: flamea 620ms var(--asiento) both var(--anda); }
-  .js .voto .banderas button:nth-child(2) { animation-delay: 90ms; }
-  .js .voto .banderas button:nth-child(3) { animation-delay: 180ms; }
-
+  /* Para verla otra vez, vuelve a su primer cuadro (viaje.js) */
   .js .otra { --anda: paused !important; }
   .js .otra :is(*, *::before) { animation: none !important; }
 
@@ -553,11 +572,6 @@ html:not(.js) .banderas { display: none; }
   .archipielago li { transition: translate 0.35s var(--asiento); }
   .archipielago li:hover { translate: 0 -8px; }
   .archipielago li:active { translate: 0 3px; transition-duration: 0.07s; }
-}
-:root {
-  --sale: cubic-bezier(0.32, 0.72, 0, 1);
-  /* Algo pesado que se suelta: cada vez más rápido, golpea y rebota apenas */
-  --cae: linear(0, 0.012 10%, 0.06 24%, 0.16 38%, 0.33 52%, 0.57 66%, 0.86 80%, 1 87%, 0.975 91%, 1 95.5%, 0.994 98%, 1);
 }
 @keyframes aparece { from { opacity: 0; } }
 @keyframes se-ve { from { visibility: hidden; } }
@@ -611,7 +625,7 @@ html:not(.js) .banderas { display: none; }
 /* ---------- Las hojas para leer con tiempo ---------- */
 .hoja {
   margin: auto auto 0; width: min(760px, 100vw - 16px); max-height: min(86dvh, 900px); padding: 30px clamp(20px, 5vw, 44px) 44px; border: 0; border-radius: 34px 34px 0 0;
-  background: var(--papel); color: var(--tinta); text-align: left; overflow-y: auto; overscroll-behavior: contain;
+  --foco: #a23609; background: var(--papel); color: var(--tinta); text-align: left; overflow-y: auto; overscroll-behavior: contain;
 }
 .hoja::backdrop { background: rgb(8 14 28 / 0.66); }
 .cerrar { appearance: none; position: sticky; z-index: 1; top: 0; float: right; display: grid; place-items: center; width: 48px; height: 48px; margin: -10px -10px 0 10px; border: 0; border-radius: 50%; background: #0f1c2e; color: #f7f2e8; cursor: pointer; }

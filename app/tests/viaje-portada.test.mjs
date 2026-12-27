@@ -35,6 +35,16 @@ test("en la foto del taller hay 35 personas en su moneda y 14 lugares vacíos, q
   assert.match(page, /49 signed up, 35 came/);
 });
 
+test("son siete escenas, y cada una tiene su título y el color de su cielo", () => {
+  const scenes = [...page.matchAll(/<section class="(?:portada|escena)[^>]*>/g)].map(([tag]) => tag);
+  assert.equal(scenes.length, 7);
+  for (const scene of scenes.slice(1)) {
+    assert.match(scene, /data-cielo="#[\da-f]{6}"/, scene); // el de la barra del celular: viaje.js
+    const [, title] = /aria-labelledby="([\w-]+)"/.exec(scene);
+    assert.ok(page.includes(`<h2 id="${title}">`), title);
+  }
+});
+
 test("cada texto está en los dos idiomas, uno al lado del otro", () => {
   const body = page.slice(page.indexOf("<body>"));
   const langs = [...body.matchAll(/<(\w+)[^>]*? lang="(es|en)"/g)].map(([, tag, lang]) => ({ tag, lang }));

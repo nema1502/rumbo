@@ -60,6 +60,7 @@ const numero = document.getElementById("isla-adentro");
 const tipos = [...isla.querySelectorAll(".isla-tipos button")];
 const quieto = matchMedia("(prefers-reduced-motion: reduce)");
 const conElDedo = matchMedia("(hover: none)");
+const barra = document.querySelector('meta[name="theme-color"]'); // la del navegador, en el celular
 
 /** Un elemento nuevo, con su clase y sus atributos. */
 function crear(etiqueta, clase, atributos = {}) {
@@ -161,6 +162,7 @@ function entrar(apuro = 1) {
   const camino = hastaLaPuerta(Number(persona.dataset.x), Number(persona.dataset.y));
   caminar(persona, camino, apuro)
     .then(() => {
+      persona.classList.add("entro");
       volarHastaLaCuenta();
       pagar();
       return caminar(persona, [camino.at(-1), [0, PLAZA], lugar], apuro);
@@ -401,6 +403,7 @@ function poner(tipo) {
   dibujo.classList.add("cae");
   portada.dataset.world = dibujo.dataset.world;
   portada.dataset.accent = dibujo.dataset.accent;
+  barra.content = getComputedStyle(portada).backgroundColor;
   falta = [...PRESENTA];
   preparar();
   ponerLugares();
@@ -422,7 +425,8 @@ function abrirDesde(boton, cambiar) {
 function elegir(boton) {
   const { value: tipo } = boton;
   for (const otro of tipos) otro.setAttribute("aria-pressed", String(otro === boton));
-  // Lo elegido viaja con la persona: los botones de armar dicen qué van a armar, y llevan ahí.
+  // Lo elegido viaja con la persona: los botones de armar dicen qué van a armar y llevan ahí, y su isla es la que espera al final.
+  document.querySelector(".final-isla img").src = `assets/viaje/isla-${tipo}.svg`;
   for (const enlace of document.querySelectorAll("a[data-armar]")) enlace.setAttribute("href", `/armar?tipo=${tipo}`);
   for (const nombre of document.querySelectorAll("[data-tipo]:is(span)")) nombre.textContent = nombreDe(boton, nombre.closest("[lang]").lang).toLowerCase();
   abrirDesde(boton, () => {

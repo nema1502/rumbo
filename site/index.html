@@ -215,7 +215,7 @@
   </section>
 
   <!-- 2. Una lectura: la credencial está de noche, la puerta la lee y amanece. El QR es de verdad: abre el evento de muestra -->
-  <section class="escena lectura" data-luz="noche" aria-labelledby="lectura-titulo">
+  <section class="escena lectura" data-luz="noche" data-cielo="#16264a" aria-labelledby="lectura-titulo">
     <svg class="cielo estrellas" viewBox="-700 -450 1400 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#estrellas"/></svg>
     <div class="alba"></div>
     <div class="escena-texto">
@@ -237,11 +237,14 @@
 <!-- /lia -->
       </div>
     </div>
-    <button type="button" class="otra-vez" aria-label="Escanear otra vez" data-aria-en="Scan again" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.6M20 4v7h-7"/></svg></button>
+    <!-- Los botones redondos de la escena. Cuando haya un video nuevo, su botón va acá, al lado de este -->
+    <div class="mandos">
+      <button type="button" class="otra-vez" aria-label="Escanear otra vez" data-aria-en="Scan again" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.6M20 4v7h-7"/></svg></button>
+    </div>
   </section>
 
   <!-- 3. Una sola vez: las dos operaciones existen, y Stellar las cerró en el mismo segundo -->
-  <section class="escena una-vez" data-luz="dia" aria-labelledby="una-vez-titulo">
+  <section class="escena una-vez" data-cielo="#b7e3e6" aria-labelledby="una-vez-titulo">
     <div class="escena-texto">
       <h2 id="una-vez-titulo"><span lang="es"><span>Una sola</span> <span>vez.</span></span><span lang="en"><span>Only</span> <span>once.</span></span></h2>
       <p><span lang="es">Dos mesas, el mismo segundo: Stellar deja pasar una.</span><span lang="en">Two tables, the same second: Stellar lets one through.</span></p>
@@ -250,18 +253,18 @@
       <div class="disco">
         <svg class="disco-marcas" viewBox="-253 -253 506 506" aria-hidden="true"><circle r="245" stroke-width="5" stroke-dasharray="1.8 19.58" opacity=".7"/></svg>
         <div class="mitades">
-        <div class="mitad mitad-si">
-          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M19 33l9 9 17-19"/></svg>
-          <strong><span lang="es">Canjeado</span><span lang="en">Redeemed</span></strong>
-          <time datetime="2026-12-27T05:53:30Z" data-dato>1:53:30</time>
-          <a href="https://stellar.expert/explorer/testnet/tx/cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14" rel="noopener" aria-label="Ver la que pasó, en el registro público de Stellar, en inglés" data-aria-en="See the one that passed, on Stellar's public record"><span lang="es">Verla</span><span lang="en">See it</span></a>
-        </div>
-        <div class="mitad mitad-no">
-          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M32 16v17l11 6"/></svg>
-          <strong><span lang="es">Ya canjeado</span><span lang="en">Already redeemed</span></strong>
-          <time datetime="2026-12-27T05:53:30Z" data-dato>1:53:30</time>
-          <a href="https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2" rel="noopener" aria-label="Ver la rechazada, en el registro público de Stellar, en inglés" data-aria-en="See the one it refused, on Stellar's public record"><span lang="es">Verla</span><span lang="en">See it</span></a>
-        </div>
+          <div class="mitad mitad-si">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M19 33l9 9 17-19"/></svg>
+            <strong><span lang="es">Canjeado</span><span lang="en">Redeemed</span></strong>
+            <time datetime="2026-12-27T05:53:30Z" data-dato>05:53:30 UTC</time>
+            <a href="https://stellar.expert/explorer/testnet/tx/cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14" rel="noopener" aria-label="Verla pasar, en el registro público de Stellar, en inglés" data-aria-en="See it pass, on Stellar's public record"><span lang="es">Verla</span><span lang="en">See it</span></a>
+          </div>
+          <div class="mitad mitad-no">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M32 16v17l11 6"/></svg>
+            <strong><span lang="es">Ya canjeado</span><span lang="en">Already redeemed</span></strong>
+            <time datetime="2026-12-27T05:53:30Z" data-dato>05:53:30 UTC</time>
+            <a href="https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2" rel="noopener" aria-label="Verla rechazada, en el registro público de Stellar, en inglés" data-aria-en="See it refused, on Stellar's public record"><span lang="es">Verla</span><span lang="en">See it</span></a>
+          </div>
         </div>
       </div>
       <img class="una-vez-lia" src="assets/viaje/lia.svg" alt="" width="240" height="352" loading="lazy" decoding="async">
@@ -269,7 +272,7 @@
   </section>
 
   <!-- 4. Quien auspicia paga por quien fue: los números son los de un taller de verdad, y se comprueban en los tres enlaces -->
-  <section class="escena auspicio" data-luz="dia" aria-labelledby="auspicio-titulo">
+  <section class="escena auspicio" data-cielo="#ffbb70" aria-labelledby="auspicio-titulo">
     <div class="escena-texto">
       <h2 id="auspicio-titulo"><span lang="es">Quien auspicia paga por quien fue.</span><span lang="en">Sponsors pay for who came.</span></h2>
     </div>
@@ -299,7 +302,7 @@
   </section>
 
   <!-- 5. El voto secreto: cada voto es un farol, y arriba son todos iguales -->
-  <section class="escena voto" data-luz="noche" aria-labelledby="voto-titulo">
+  <section class="escena voto" data-luz="noche" data-cielo="#16264a" aria-labelledby="voto-titulo">
     <svg class="cielo estrellas" viewBox="-700 -450 1400 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#estrellas"/></svg>
     <div class="escena-texto">
       <h2 id="voto-titulo"><span lang="es">Nadie sabe qué&nbsp;votaste.</span><span lang="en">Nobody knows your&nbsp;vote.</span></h2>
@@ -324,8 +327,8 @@
     </div>
   </section>
 
-  <!-- 6. Tu evento también es un mundo -->
-  <section class="escena mundos" data-luz="dia" aria-labelledby="mundos-titulo">
+  <!-- 6. Tu evento también es un mundo: cada isla lleva a armar una así -->
+  <section class="escena mundos" data-cielo="#6b3b7c" aria-labelledby="mundos-titulo">
     <div class="escena-texto">
       <h2 id="mundos-titulo"><span lang="es">Tu evento también es un&nbsp;mundo.</span><span lang="en">Your event is a&nbsp;world&nbsp;too.</span></h2>
       <p><span lang="es">Tocá uno y hacelo tuyo.</span><span lang="en">Tap one and make it yours.</span></p>
@@ -338,8 +341,8 @@
     </ul>
   </section>
 
-  <!-- 7. El final -->
-  <section class="escena final" data-luz="dia" aria-labelledby="final-titulo">
+  <!-- 7. El final: la isla es la que quedó elegida arriba (isla.js) -->
+  <section class="escena final" data-cielo="#ffd08f" aria-labelledby="final-titulo">
     <div class="escena-texto">
       <h2 id="final-titulo"><span lang="es">Armá el tuyo.</span><span lang="en">Build yours.</span></h2>
       <p><span lang="es">Gratis, y sin cuenta hasta que publiques.</span><span lang="en">Free, with no account until you publish.</span></p>
@@ -349,26 +352,31 @@
       </div>
     </div>
 
-    <img class="final-isla" src="assets/viaje/isla-hackaton.svg" alt="" width="444" height="338" loading="lazy" decoding="async">
+    <div class="final-isla"><img src="assets/viaje/isla-hackaton.svg" alt="" width="444" height="338" loading="lazy" decoding="async"></div>
+    <!-- En una computadora: la muestra se vive mejor en el celular -->
+    <figure class="final-qr">
+      <img lang="es" src="assets/viaje/qr-es.svg" alt="Un QR que abre el evento de muestra en tu celular" width="33" height="33" loading="lazy" decoding="async">
+      <img lang="en" src="assets/viaje/qr-en.svg" alt="A QR code that opens the sample event on your phone" width="33" height="33" loading="lazy" decoding="async">
+      <figcaption><span lang="es">O escanealo</span><span lang="en">Or scan it</span></figcaption>
+    </figure>
 
     <div class="creditos">
-    <ul class="equipo" id="equipo" aria-label="El equipo" data-aria-en="The team">
-      <li><a href="https://github.com/nema1502" rel="noopener" data-dato>Nicolás Emir Mejía Agreda</a> <span lang="es">Producto y contratos</span><span lang="en">Product and contracts</span></li>
-      <li><a href="https://github.com/GuidoSV7" rel="noopener" data-dato>Guido Salazar</a> <span>Full stack</span></li>
-      <li><a href="https://github.com/muimui69" rel="noopener" data-dato>Moisés Reyes</a> <span>Backend</span></li>
-    </ul>
+      <ul class="equipo" id="equipo" aria-label="El equipo" data-aria-en="The team">
+        <li><a href="https://github.com/nema1502" rel="noopener" data-dato>Nicolás Emir Mejía Agreda</a> <span lang="es">Producto y contratos</span><span lang="en">Product and contracts</span></li>
+        <li><a href="https://github.com/GuidoSV7" rel="noopener" data-dato>Guido Salazar</a> <span>Full stack</span></li>
+        <li><a href="https://github.com/muimui69" rel="noopener" data-dato>Moisés Reyes</a> <span>Backend</span></li>
+      </ul>
 
-    <!-- Lo que se lee con tiempo está guardado en estas fichas: cada una abre su hoja, también sin JavaScript -->
-    <div class="fichas" role="group" aria-label="Para leer con tiempo" data-aria-en="When you have a minute">
-      <button type="button" popovertarget="stellar"><span lang="es">Por qué Stellar</span><span lang="en">Why Stellar</span></button>
-      <button type="button" popovertarget="hecho"><span lang="es">Cómo está hecho</span><span lang="en">How it is built</span></button>
-      <button type="button" popovertarget="negocio"><span lang="es">Quién paga</span><span lang="en">Who pays</span></button>
-      <button type="button" popovertarget="eventos"><span lang="es">Para quién es</span><span lang="en">Who it is for</span></button>
-      <button type="button" popovertarget="viene"><span lang="es">Qué anda y qué falta</span><span lang="en">What works, what is missing</span></button>
-      <button type="button" popovertarget="principios"><span lang="es">Lo que nunca hace</span><span lang="en">What it never does</span></button>
-      <button type="button" popovertarget="contanos"><span lang="es">Contanos del tuyo</span><span lang="en">Tell us about yours</span></button>
-    </div>
-    <div class="hojas">
+      <!-- Lo que se lee con tiempo está guardado en estas fichas: cada una abre su hoja, también sin JavaScript -->
+      <div class="fichas" role="group" aria-label="Para leer con tiempo" data-aria-en="When you have a minute">
+        <button type="button" popovertarget="stellar"><span lang="es">Por qué Stellar</span><span lang="en">Why Stellar</span></button>
+        <button type="button" popovertarget="hecho"><span lang="es">Cómo está hecho</span><span lang="en">How it is built</span></button>
+        <button type="button" popovertarget="negocio"><span lang="es">Quién paga</span><span lang="en">Who pays</span></button>
+        <button type="button" popovertarget="eventos"><span lang="es">Para quién es</span><span lang="en">Who it is for</span></button>
+        <button type="button" popovertarget="viene"><span lang="es">Qué anda y qué falta</span><span lang="en">What works, what is missing</span></button>
+        <button type="button" popovertarget="principios"><span lang="es">Lo que nunca hace</span><span lang="en">What it never does</span></button>
+        <button type="button" popovertarget="contanos"><span lang="es">Contanos del tuyo</span><span lang="en">Tell us about yours</span></button>
+      </div>
       <section class="hoja" id="stellar" popover aria-labelledby="stellar-titulo">
         <button type="button" class="cerrar" popovertarget="stellar" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
         <h2 id="stellar-titulo"><span lang="es">Por qué Stellar</span><span lang="en">Why Stellar</span></h2>
@@ -414,8 +422,8 @@
         </dl>
         <h3 lang="es">Quien auspicia paga por cada persona que fue.</h3>
         <h3 lang="en">The sponsor pays for each person who came.</h3>
-        <p lang="es">Su aporte espera en un contrato. Por cada persona que entra, confirmada por su celular y el de la puerta, cobra una parte quien organiza. Lo que sobra vuelve a quien auspicia.</p>
-        <p lang="en">Their money waits in a contract. For each person who checks in, confirmed by their phone and the one at the door, the organizer gets a share. What is left goes back to the sponsor.</p>
+        <p lang="es">Su aporte espera en un contrato. Por cada persona que entra, confirmada por su celular y el de la puerta, cobra una parte quien organiza. Lo que sobra vuelve a quien auspicia. Si acuerdan un anticipo, ese no vuelve.</p>
+        <p lang="en">Their money waits in a contract. For each person who checks in, confirmed by their phone and the one at the door, the organizer gets a share. What is left goes back to the sponsor. If you agree on an advance, that part does not come back.</p>
         <p lang="es">Acá, quien auspicia es una cuenta de prueba que guarda nuestro servidor. <a href="/pozo/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B/1">Abrí un auspicio de muestra</a>, o leé <a href="https://github.com/nema1502/rumbo/blob/main/docs/presence.md" rel="noopener">qué prueba y qué no</a>, en inglés.</p>
         <p lang="en">Here, the sponsor is a test account that our server keeps. <a href="/pozo/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B/1">Open a sample sponsorship</a>, or read <a href="https://github.com/nema1502/rumbo/blob/main/docs/presence.md" rel="noopener">what it proves and what it does not</a>.</p>
         <p lang="es">Hoy corre en la red de prueba, con USDC de prueba. El premio de la ruta de stands es la excepción: ese canje lo guarda la base, no la cadena.</p>
@@ -921,19 +929,18 @@
           <a class="boton boton-secundario" href="https://github.com/nema1502/rumbo/issues/new?title=Mi%20evento%20de%202027&amp;body=Comunidad%3A%20%0AFecha%20y%20ciudad%3A%20%0ACu%C3%A1ntas%20personas%3A%20%0AQu%C3%A9%20se%20entrega%20(almuerzo%2C%20merch%2C%20premios)%3A%20" data-href-en="https://github.com/nema1502/rumbo/issues/new?title=My%202027%20event&amp;body=Community%3A%20%0ADate%20and%20city%3A%20%0AHow%20many%20people%3A%20%0AWhat%20you%20hand%20out%20(lunch%2C%20merch%2C%20prizes)%3A%20" rel="noopener"><span lang="es">O contanos en GitHub</span><span lang="en">Or tell us on GitHub</span></a>
         </div>
       </section>
-    </div>
 
-    <footer class="pie">
-      <p><span lang="es">Desde Bolivia. Código abierto, con licencia MIT. Hoy, en la red de prueba de Stellar.</span><span lang="en">From Bolivia. Open source, under MIT. On Stellar's test network today.</span></p>
-      <nav aria-label="Enlaces" data-aria-en="Links">
-        <a href="/eventos"><span lang="es">Eventos</span><span lang="en">Events</span></a>
-        <a href="https://github.com/nema1502/rumbo/blob/main/docs/guia/organizar.md" data-href-en="https://github.com/nema1502/rumbo/blob/main/docs/guia/organize.md" rel="noopener"><span lang="es">Guía para organizar</span><span lang="en">Organizer guide</span></a>
-        <a href="https://github.com/nema1502/rumbo" rel="noopener"><span lang="es">Código</span><span lang="en">Code</span></a>
-        <a href="https://www.instagram.com/rumbo_xyz" rel="noopener">Instagram</a>
-        <a href="https://github.com/nema1502/rumbo/issues" rel="noopener"><span lang="es">Ideas y preguntas</span><span lang="en">Ideas and questions</span></a>
-        <a href="?lang=en" data-href-en="?lang=es" id="pie-idioma"><span lang="es">English</span><span lang="en">Español</span></a>
-      </nav>
-    </footer>
+      <footer class="pie">
+        <p><span lang="es">Desde Bolivia. Código abierto, con licencia MIT. Hoy, en la red de prueba de Stellar.</span><span lang="en">From Bolivia. Open source, under MIT. On Stellar's test network today.</span></p>
+        <nav aria-label="Enlaces" data-aria-en="Links">
+          <a href="/eventos"><span lang="es">Eventos</span><span lang="en">Events</span></a>
+          <a href="https://github.com/nema1502/rumbo/blob/main/docs/guia/organizar.md" data-href-en="https://github.com/nema1502/rumbo/blob/main/docs/guia/organize.md" rel="noopener"><span lang="es">Guía para organizar</span><span lang="en">Organizer guide</span></a>
+          <a href="https://github.com/nema1502/rumbo" rel="noopener"><span lang="es">Código</span><span lang="en">Code</span></a>
+          <a href="https://www.instagram.com/rumbo_xyz" rel="noopener">Instagram</a>
+          <a href="https://github.com/nema1502/rumbo/issues" rel="noopener"><span lang="es">Ideas y preguntas</span><span lang="en">Ideas and questions</span></a>
+          <a href="?lang=en" data-href-en="?lang=es" id="pie-idioma"><span lang="es">English</span><span lang="en">Español</span></a>
+        </nav>
+      </footer>
     </div>
   </section>
 </main>
