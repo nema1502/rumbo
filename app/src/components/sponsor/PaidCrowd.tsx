@@ -4,12 +4,12 @@
 import { useState } from "react";
 import { round } from "@/world/flat/view.ts";
 import { Cast, CastMember, standAt } from "./Cast.tsx";
-import { seatPeople } from "./crowd-seats.ts";
+import { seatPeople, type Room } from "./crowd-seats.ts";
 import { coinState, type CoinState, type DrawnCrowd } from "./pool-view.ts";
 import "./crowd.css";
 
 /** El lugar de la foto, en píxeles de un celular de 390. En una pantalla más ancha crece entera. */
-const ROOM = { width: 350, height: 296, most: 78 };
+const ROOM: Room = { width: 350, height: 296, most: 78 };
 /** La moneda, en anchos de un lugar. El canto es más alto en la fila de adelante: ahí va escrito cuánto vale. */
 const COIN = { rx: 0.47, ry: 0.17, edge: 0.12, frontEdge: 0.22 };
 /** En un lugar más chico que este, el monto escrito en el canto no se lee. */
@@ -21,15 +21,17 @@ interface PaidCrowdProps {
   amount: string;
   /** Ya cerró: las monedas que nadie usó volvieron a quien las puso. */
   isClosed: boolean;
+  /** Otro lugar para la foto: la portada la muestra también a lo ancho. */
+  room?: Room;
 }
 
-export function PaidCrowd({ crowd, amount, isClosed }: PaidCrowdProps) {
+export function PaidCrowd({ crowd, amount, isClosed, room = ROOM }: PaidCrowdProps) {
   const { places, people } = crowd;
   // Se mueve solo lo que pasa mientras se mira: cae quien entra, y si el auspicio cierra, las monedas que sobraron se van.
   const [atFirst] = useState({ people, isClosed });
-  const { rows, height } = seatPeople(places, people, ROOM);
+  const { rows, height } = seatPeople(places, people, room);
   const bottom = (COIN.ry + COIN.frontEdge) * rows[0]![0]!.size + 1;
-  const paper = `0 ${-Math.ceil(height)} ${ROOM.width} ${Math.ceil(height + bottom)}`;
+  const paper = `0 ${-Math.ceil(height)} ${room.width} ${Math.ceil(height + bottom)}`;
   // De atrás para adelante: cada fila tapa los pies de la que tiene detrás.
   const spots = rows
     .flatMap((row, at) =>

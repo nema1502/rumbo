@@ -8,7 +8,7 @@
 //   index.html   lo que va entre las marcas <!-- cielo --> y <!-- isla -->: los dos cielos y la hackatón, que así se ven
 //                apenas se abre la página, y también sin JavaScript
 //   og.html      lo mismo, para la tarjeta
-//   islas.js     las otras dos, que caen al tocar "Meetup" o "Taller", y dónde está cada lugar, para poder tocarlo
+//   islas.js     las otras dos, que caen al tocar "Meetup" o "Taller". Se baja aparte, cuando la primera ya cayó
 //   isla.css     los colores
 //
 // Eso no usa la red ni levanta la app, y da siempre lo mismo: tests/isla-portada.test.mjs avisa si quedó viejo. La tarjeta
@@ -57,6 +57,16 @@ export const draw = (node) =>
   renderToStaticMarkup(node)
     .replace(/><\/(?:path|circle|ellipse|rect)>/g, "/>")
     .replace(/-?\d*\.\d{3,}/g, (number) => String(Number(Number(number).toFixed(2))));
+/**
+ * De noche, la luz de la plaza y la que sale del observatorio son doradas y transparentes: sobre el azul se ven grises. En la portada,
+ * que las muestra de cerca, van naranjas.
+ */
+const LIGHT = "#ff8a3c";
+export const withWarmLight = (markup) =>
+  markup
+    .replace(/<g fill="(?:#f5c451|var\(--w-gold\))" opacity="(1|var\(--w-glow\))">/g, `<g fill="${LIGHT}" opacity="$1">`)
+    .replace(/<g fill="(?:#ffe9ae|var\(--w-bulb\))">/g, `<g fill="${LIGHT}">`);
+
 const attributes = (all) => Object.entries(all).map(([name, value]) => ` ${name}="${value}"`).join("");
 const group = (all, content) => `<g${attributes(all)}>${content}</g>`;
 const sheet = (name, pieces) => [`<svg class="${name}" viewBox="${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}" aria-hidden="true">`, ...pieces, "</svg>"];
@@ -131,7 +141,9 @@ function islandMarkup(id, island) {
     const [place, plant] = piece.key.split(" ");
     const [, y] = /translate\(\S+ ([-\d.]+)\)/.exec(content);
     const common = { "data-y": round(Number(y)), style: `--n:${["gate", ...places].indexOf(place)}` };
-    return group(plant ? { class: "isla-planta", ...common } : { class: "isla-lugar", "data-lugar": place, ...common }, content);
+    // Dónde está, para poder tocarlo: izquierda, arriba, ancho y alto, en porcentajes de la isla
+    const box = () => Object.values(placeBox(place)).map(round).join(" ");
+    return group(plant ? { class: "isla-planta", ...common } : { class: "isla-lugar", "data-lugar": place, "data-caja": box(), ...common }, content);
   }
   /** Quienes esperan más cerca del puente, cada uno en su pieza: después camina por su cuenta. En el espacio, con su casco. */
   const waiting = ({ figures, ...props }) =>
@@ -162,8 +174,11 @@ function islandMarkup(id, island) {
   const facts = {
     class: "isla-dibujo", "data-tipo": id, "data-world": look.theme, "data-accent": look.accent, "data-cupo": capacity, "data-adentro": entered,
     "data-libres": free.map(({ x, y }) => `${round(x)} ${round(y)}`).join(),
+    // Por dónde camina la gente: el aro, cuánto se lo ve achatado, y a qué altura del papel está la puerta
+    "data-aro": (RING.outer + RING.inner) / 2, "data-achata": TILT, "data-puerta": round(placeOnPaper("gate").y),
   };
-  return [`<div${attributes(facts)}>`, ...sheet("isla-suelo", ground), ...sheet("isla-viajero", [traveller]), ...sheet("isla-gente", [SIGN_HOLE, '<g clip-path="url(#isla-cartel)">', ...queue, "</g>"]), "</div>"];
+  const lit = look.theme === "orbit" ? ground.map(withWarmLight) : ground;
+  return [`<div${attributes(facts)}>`, ...sheet("isla-suelo", lit), ...sheet("isla-viajero", [traveller]), ...sheet("isla-gente", [SIGN_HOLE, '<g clip-path="url(#isla-cartel)">', ...queue, "</g>"]), "</div>"];
 }
 
 /**
@@ -213,18 +228,11 @@ const byHand = "Lo escribe app/scripts/isla-portada.mjs a partir de la isla de l
 function islandsScript(islands) {
   const lines = [...new Set(Object.values(islands).flat())];
   const lists = Object.entries(islands).map(([id, markup]) => `${id}: isla(${JSON.stringify(markup.map((line) => lines.indexOf(line)))})`);
-  const places = new Set(Object.values(LANDING_ISLANDS).flatMap((island) => ["gate", ...island.places]));
-  const boxes = Object.fromEntries([...places].map((id) => [id, Object.values(placeBox(id)).map(round)]));
-  // El aro por donde camina la gente, cuánto se lo ve achatado, y a qué altura del papel está la puerta.
-  const path = { aro: (RING.outer + RING.inner) / 2, achata: TILT, puerta: round(placeOnPaper("gate").y) };
-  return `// Las islas que caen al tocar otro tipo de evento; la caja de cada lugar (izquierda, arriba, ancho y alto, en porcentajes); y
-// las medidas del camino de la gente. ${byHand}
+  return `// Las islas que caen al tocar otro tipo de evento. ${byHand}
 (() => {
 const piezas = ${JSON.stringify(lines).replaceAll('","', '",\n"')};
 const isla = (lista) => lista.map((i) => piezas[i]).join("");
 window.RUMBO_ISLAS = { ${lists.join(", ")} };
-window.RUMBO_LUGARES = ${JSON.stringify(boxes)};
-window.RUMBO_CAMINO = ${JSON.stringify(path)};
 })();
 `;
 }
