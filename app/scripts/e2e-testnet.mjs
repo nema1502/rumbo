@@ -437,8 +437,8 @@ try {
   check(c1.cuerpo.live?.passId === paseGratis.id && !("privateKey" in c1.cuerpo.live), "the pass hands over the key of that pass and nothing else");
   const pagina = await pedir(`/p/${paseGratis.id}?k=${encodeURIComponent(claveGratis)}`);
   check(pagina.status === 200 && pagina.cuerpo.includes(gratis.nombre) && pagina.cuerpo.includes("Descargar en SVG"), `the page /p/${paseGratis.id} shows the name and the download of the printed pass`);
-  const listo = await pedir(`/e/${SLUG}/listo?pase=${pasePago.id}&k=${encodeURIComponent(clavePago)}`);
-  check(listo.status === 200 && listo.cuerpo.includes("Entrada paga") && listo.cuerpo.includes("Ver mi credencial"), `the confirmation page /e/${SLUG}/listo says the ticket is paid and leads to the pass`);
+  const listo = await pedir(`/e/${SLUG}/listo?pase=${pasePago.id}&k=${encodeURIComponent(clavePago)}`, { redirect: "manual" });
+  check(listo.status === 307 && listo.res.headers.get("location")?.startsWith(`/p/${pasePago.id}?k=`), `an old confirmation link, /e/${SLUG}/listo, leads straight to the pass`);
   const svg = await pedir(`/api/pase/${paseGratis.id}/svg?k=${encodeURIComponent(claveGratis)}`);
   check(svg.status === 200 && svg.res.headers.get("content-type")?.startsWith("image/svg+xml") && svg.cuerpo.includes(gratis.nombre) && svg.cuerpo.includes("CREDENCIAL IMPRESA"), `the SVG to print downloads with the name and marked as printed (${Buffer.byteLength(svg.cuerpo)} bytes)`);
   check((await pedir(`/api/pase/${paseGratis.id}?k=${"A".repeat(22)}`)).status === 404, "with another key the pass is a 404");

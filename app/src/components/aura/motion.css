@@ -7,7 +7,7 @@
   1. SE HUNDE     lo que se toca, en el mismo cuadro.                               Solo, en los botones. Para lo demás, .toca
   2. LLEGA        lo nuevo: sube 16 px y se asienta, en fila de a cinco.            Solo, en las pantallas. Para lo demás, .llegan
   3. SE DA VUELTA lo que cambia de cara: una pieza, un número.                      .voltea y .voltea-numero
-  4. VIAJA        la cámara, de una pantalla a otra. El mundo queda, se mueve uno.  data-viaja, que lo pone camera.ts
+  4. VIAJA        la cámara, de una pantalla a otra. El mundo queda, se mueve uno.  travel(), wave() y jump(), en camera.ts
   5. BUSCA        la aguja, mientras el servidor contesta.                          .busca, y sola en un botón con aria-busy="true"
   6. PASÓ         la ola y el sello: solo lo que el servidor confirmó, y una vez.   .ola y .sello-cae
 
@@ -73,9 +73,12 @@
   .pantalla > .pantalla-accion, .panel > .panel-accion, [data-fija] { animation: none !important; }
 
   /* ---------- 3. Se da vuelta ---------- */
-  /* Como una hoja de papel: el dibujo nuevo entra de canto y se abre. En React alcanza con cambiarle la key. */
+  /* Como una hoja de papel: el dibujo nuevo entra de canto y se abre. En React alcanza con cambiarle la key. Si es grande,
+     antes va el de recién con .voltea-sale: se va de canto y, mientras tanto, el navegador pinta el que entra. */
   .voltea { animation: voltea var(--t-vuelta) var(--c-aguja) backwards; }
-  .voltea-atras { animation-name: voltea-atras; }
+  .voltea-sale { animation: voltea-sale var(--t-sale) var(--c-sale) both; }
+  .voltea-sale + .voltea { animation-delay: var(--t-sale); }
+  .voltea-atras { --lado: -1; }
   .voltea-numero { display: inline-block; animation: voltea-numero var(--t-vuelta) var(--c-aguja) backwards; }
 
   /* ---------- 5. Busca ---------- */
@@ -87,10 +90,11 @@
   .sello-cae { animation: sello-cae var(--t-pasa) var(--c-aguja) backwards; }
 }
 @keyframes llega { from { transform: translateY(16px); } }
-@keyframes voltea { from { transform: perspective(700px) rotateY(-90deg); } }
-@keyframes voltea-atras { from { transform: perspective(700px) rotateY(90deg); } }
+@keyframes voltea { from { transform: perspective(700px) rotateY(calc(var(--lado, 1) * -90deg)); } }
+@keyframes voltea-sale { to { transform: perspective(700px) rotateY(calc(var(--lado, 1) * 90deg)); } }
 @keyframes voltea-numero { from { transform: perspective(300px) rotateX(90deg); } }
-@keyframes busca { 0%, 100% { transform: rotate(-28deg); } 22% { transform: rotate(96deg); } 41% { transform: rotate(8deg); } 58% { transform: rotate(64deg); } 73% { transform: rotate(21deg); } 86% { transform: rotate(44deg); } }
+/* Sale del rumbo de la marca, 35 grados, y vuelve ahí: si la respuesta llega justo, ya está en su lugar. */
+@keyframes busca { 0%, 100% { transform: rotate(35deg); } 17% { transform: rotate(-26deg); } 37% { transform: rotate(98deg); } 54% { transform: rotate(6deg); } 69% { transform: rotate(63deg); } 83% { transform: rotate(20deg); } 92% { transform: rotate(41deg); } }
 @keyframes ola { from { transform: translate(-50%, -50%) scale(0); } to { transform: translate(-50%, -50%) scale(1); } }
 @keyframes sello-cae { from { opacity: 0; transform: scale(1.55) rotate(-14deg); } 12% { opacity: 1; } }
 
@@ -110,25 +114,33 @@
    regla 2. La primera línea alcanza para ir de la portada, que es un HTML aparte, a la app. */
 @view-transition { navigation: auto; }
 
-/* Sin nada en común: lo viejo se va y lo nuevo llega. */
-::view-transition-old(root) { animation: vt-sale var(--t-sale) var(--c-sale) both; }
-::view-transition-new(root) { animation: vt-entra 260ms var(--t-sale) var(--c-viaja) both; }
-@keyframes vt-sale { to { opacity: 0; } }
+/* Si a un celular lento le falta una de las dos fotos, atrás hay papel y no un blanco que encandila. */
+::view-transition { background: var(--papel); }
+
+/* Sin nada en común, la nueva aparece encima de la vieja, y sus partes llegan con la regla 2. La vieja no se apaga antes: entre
+   una y otra quedaría un cuadro en blanco. */
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation: none; }
+::view-transition-new(root) { animation: vt-entra 180ms linear both; }
 @keyframes vt-entra { from { opacity: 0; } }
 
 /* Con algo en común, la cámara se mete ahí. Las dos pantallas son dos fotos de lo mismo a distinta distancia: se agrandan
    juntas, cada cuadro coinciden, y la nueva aparece encima. Las medidas las pone camera.ts. */
-[data-viaja="camara"]::view-transition-old(root),
-[data-viaja="camara"]::view-transition-new(root) { transform-origin: 0 0; mix-blend-mode: normal; }
-[data-viaja="camara"]::view-transition-old(root) { animation: camara-sale var(--t-viaja) var(--c-camara) both; }
-[data-viaja="camara"]::view-transition-new(root) { animation: camara-entra var(--t-viaja) var(--c-camara) both, vt-entra 170ms 30ms linear both; }
+:is([data-viaja="acerca"], [data-viaja="aleja"])::view-transition-old(root) { transform-origin: 0 0; animation: camara-sale var(--t-viaja) var(--c-camara) both; }
+:is([data-viaja="acerca"], [data-viaja="aleja"])::view-transition-new(root) { transform-origin: 0 0; animation: camara-entra var(--t-viaja) var(--c-camara) both, vt-entra 170ms 30ms linear both; }
+/* Al alejarse la vieja se achica: va arriba y se apaga sobre la nueva, que ya llena la pantalla. */
+[data-viaja="aleja"]::view-transition-old(root) { z-index: 1; animation: camara-sale var(--t-viaja) var(--c-camara) both, vt-sale 170ms 30ms linear both; }
+[data-viaja="aleja"]::view-transition-new(root) { animation: camara-entra var(--t-viaja) var(--c-camara) both; }
+@keyframes vt-sale { to { opacity: 0; } }
 @keyframes camara-sale { to { transform: translate(var(--sale-x), var(--sale-y)) scale(var(--sale-s)); } }
 @keyframes camara-entra { from { transform: translate(var(--entra-x), var(--entra-y)) scale(var(--entra-s)); } }
 
 /* La ola que cambia la luz: sale de donde se le dice y llega hasta la esquina. Mientras dura, nadie viaja aparte. */
 [data-viaja="ola"] * { view-transition-name: none !important; }
-[data-viaja="ola"]::view-transition-old(root) { animation: none; }
-[data-viaja="ola"]::view-transition-new(root) { mix-blend-mode: normal; animation: amanece var(--t-ola) var(--c-viaja) both; }
+:is([data-viaja="ola"], [data-viaja="salto"])::view-transition-new(root) { animation: amanece var(--t-ola) var(--c-viaja) both; }
+/* El salto: mientras la luz cambia, la persona va de donde estaba a donde queda. Es lo único que viaja aparte: cada cosa más es otra
+   foto que el celular tiene que mover. */
+[data-viaja="salto"] .me { view-transition-name: me; }
+[data-viaja="salto"]::view-transition-group(me) { animation-duration: 720ms; animation-timing-function: var(--c-aguja); }
 @keyframes amanece { from { clip-path: circle(0 at var(--ola-x) var(--ola-y)); } to { clip-path: circle(var(--ola-r) at var(--ola-x) var(--ola-y)); } }
 
 /* ---------- Quieto y hermoso ---------- */
@@ -138,6 +150,7 @@
   *, *::before, *::after { animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-delay: 0s !important; }
   @view-transition { navigation: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-  /* La aguja que esperaba queda en el rumbo de la marca. */
+  /* Lo que se iba de canto ya no está, y la aguja que esperaba queda en el rumbo de la marca. */
+  .voltea-sale { display: none; }
   .busca, .boton[aria-busy="true"]::before { transform: rotate(35deg); }
 }
