@@ -52,8 +52,6 @@ export const kit = {
     "kit.plantilla.taller.nombre": "Taller",
     "kit.plantilla.taller.descripcion": "Una clase práctica para pocas personas, con refrigerio y un kit opcional.",
     "kit.inicio.armar": "Armar un evento",
-    "kit.evento.verMas": "Ver {n} más",
-    "kit.evento.yMas": "y {n} más",
     "kit.cuando.hasta": "{desde}, hasta el {hasta}",
 
     // Elegir la plantilla
@@ -370,8 +368,6 @@ export const kit = {
     "kit.plantilla.taller.nombre": "Workshop",
     "kit.plantilla.taller.descripcion": "A hands-on class for a small group, with a snack and an optional kit.",
     "kit.inicio.armar": "Set up an event",
-    "kit.evento.verMas": "See {n} more",
-    "kit.evento.yMas": "and {n} more",
     "kit.cuando.hasta": "{desde}, until {hasta}",
 
     // Picking the template

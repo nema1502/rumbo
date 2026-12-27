@@ -13,7 +13,7 @@
 .dial-hours { stroke: var(--dial-mark); stroke-width: 6; stroke-linecap: round; opacity: 0.55; }
 /* 254 de 390: el cuadrado más grande que entra adentro del aro */
 .dial-inside { position: absolute; inset: 17.4%; display: grid; place-items: center; }
-.dial-inside > svg, .dial-inside > :only-child > svg { width: 100%; height: 100%; }
+.dial-inside > svg:not(.person), .dial-inside > :only-child > svg { width: 100%; height: 100%; }
 
 /* La punta, siempre naranja (docs/marca.md), y la aguja entera cuando busca */
 .dial-tip, .dial-north { fill: var(--marca-punta); }

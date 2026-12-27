@@ -1,21 +1,4 @@
-/* La isla de cada evento como tapa: en su página, y en la lista de eventos. Los colores del dibujo, en world/world.css. */
-
-/* ---------- La página del evento ---------- */
-
-.event-cover { position: relative; width: 100%; border-radius: 24px; overflow: hidden; isolation: isolate; }
-.event-cover .flat { height: clamp(190px, 32vw, 380px); }
-.event-cover .chip { position: absolute; left: 14px; bottom: 14px; margin: 0; box-shadow: var(--sombra-fina); }
-
-/* En una columna llega a los bordes de la pantalla (los 16 px son los de .contenedor), y el nombre baja un poco para que el
-   botón de inscribirse quede a la vista */
-@media (max-width: 879px) {
-  .event-cover { width: calc(100% + 32px); margin: 0 -16px; }
-  .evento:not(:has(> .vista-previa)) .event-cover { margin-top: -24px; border-radius: 0 0 24px 24px; }
-  .event-cover ~ h1 { font-size: 1.75rem; }
-}
-@media (max-width: 560px) {
-  .evento:not(:has(> .vista-previa)) .event-cover { margin-top: -16px; }
-}
+/* La isla de cada evento como tapa, en la lista de eventos y en las tarjetas. Los colores del dibujo, en world/world.css. */
 
 /* ---------- La franja de una tarjeta: llega a sus bordes, así que va corrida lo que mide el relleno de .tarjeta ---------- */
 

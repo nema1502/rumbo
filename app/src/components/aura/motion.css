@@ -127,8 +127,14 @@
 
 /* La ola que cambia la luz: sale de donde se le dice y llega hasta la esquina. Mientras dura, nadie viaja aparte. */
 [data-viaja="ola"] * { view-transition-name: none !important; }
-[data-viaja="ola"]::view-transition-old(root) { animation: none; }
-[data-viaja="ola"]::view-transition-new(root) { mix-blend-mode: normal; animation: amanece var(--t-ola) var(--c-viaja) both; }
+[data-viaja="ola"]::view-transition-old(root), [data-viaja="salto"]::view-transition-old(root) { animation: none; }
+[data-viaja="ola"]::view-transition-new(root), [data-viaja="salto"]::view-transition-new(root) { mix-blend-mode: normal; animation: amanece var(--t-ola) var(--c-viaja) both; }
+/* El salto: mientras la luz cambia, la persona, su nombre y su brújula van de donde estaban a donde quedan. */
+[data-viaja="salto"] .dial { view-transition-name: dial; }
+[data-viaja="salto"] .me { view-transition-name: me; }
+[data-viaja="salto"] .my-name { view-transition-name: my-name; }
+[data-viaja="salto"]::view-transition-group(dial), [data-viaja="salto"]::view-transition-group(my-name) { animation-duration: 640ms; animation-timing-function: var(--c-asiento); }
+[data-viaja="salto"]::view-transition-group(me) { z-index: 1; animation-duration: 720ms; animation-timing-function: var(--c-aguja); }
 @keyframes amanece { from { clip-path: circle(0 at var(--ola-x) var(--ola-y)); } to { clip-path: circle(var(--ola-r) at var(--ola-x) var(--ola-y)); } }
 
 /* ---------- Quieto y hermoso ---------- */
