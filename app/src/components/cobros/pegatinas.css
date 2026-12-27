@@ -1,89 +1,39 @@
-/* Lo que comparten el celular del stand y el de quien paga: la pegatina, el ticket y el sello. Son cosas de papel: tienen el
-   mismo color de día y de noche, como el QR y los logos. Los colores de los cobros viven todos en este bloque, y sus
-   contrastes los mide tests/cobros-pantalla.test.mjs. */
+/* Los colores de los cobros, todos en este archivo: las cosas y los toldos, el papel de los cartelitos y de la estampilla, la bolsa y la
+   moneda. Son cosas de papel y de tela: tienen el mismo color de día y de noche, como el QR y los logos. Los contrastes los mide
+   tests/cobros-pantalla.test.mjs. */
 :root {
   --ticket: #ffffff;
   --ticket-tinta: #0f1c2e;
-  --ticket-tinta-2: #35455a;
-  --ticket-linea: #b9c1cb;
   --ticket-sombra: rgba(5, 12, 24, 0.32);
-  --sello: #086958;
-  /* Cada pegatina, con la tinta que se lee encima */
-  --pega-0: #e8541e; --pega-0-tinta: #0f1c2e;
-  --pega-1: #f5c451; --pega-1-tinta: #0f1c2e;
-  --pega-2: #086958; --pega-2-tinta: #f7f2e8;
-  --pega-3: #ffd3bd; --pega-3-tinta: #0f1c2e;
-  --pega-4: #22314a; --pega-4-tinta: #f7f2e8;
-  --pega-5: #b9e8d8; --pega-5-tinta: #0f1c2e;
-  --pega-sombra: rgba(15, 28, 46, 0.55);
-  --pega-sombra-fina: rgba(15, 28, 46, 0.24);
-  /* El mostrador: la noche sobre la que se muestra el QR, con cualquier tema */
-  --mostrador: #0b1626;
-  --mostrador-alto: #22314a;
-  --mostrador-tinta: #f4efe6;
-  --mostrador-tinta-2: #c9c2b5;
-  --mostrador-acento: #ff7a45;
-  --mostrador-alerta: #ffb4a8;
-  --mostrador-velo: rgba(5, 12, 24, 0.55);
+  /* El color de cada cosa: el pleno, su sombra y la tinta que se lee encima */
+  --pega-0: #e8541e; --pega-0-sombra: #b93e12; --pega-0-tinta: #0f1c2e;
+  --pega-1: #f5c451; --pega-1-sombra: #d49a25; --pega-1-tinta: #0f1c2e;
+  --pega-2: #086958; --pega-2-sombra: #064a3f; --pega-2-tinta: #f7f2e8;
+  --pega-3: #ffb99b; --pega-3-sombra: #e5866a; --pega-3-tinta: #0f1c2e;
+  --pega-4: #35507c; --pega-4-sombra: #22314a; --pega-4-tinta: #f7f2e8;
+  --pega-5: #8fd9c4; --pega-5-sombra: #4ea58e; --pega-5-tinta: #0f1c2e;
+  /* El stand, su bolsa de papel y la moneda */
+  --toldo-claro: #fbf6ec;
+  --mostrador-frente: #f2e0bd;
+  --kraft: #e6bd8a;
+  --kraft-sombra: #cd9f6b;
+  --kraft-fondo: #b98853;
+  --moneda: #f5c451;
+  --moneda-canto: #d49a25;
+  --sombra-de-tela: rgba(15, 28, 46, 0.16);
+  --velo: rgba(5, 12, 24, 0.55);
+  /* Adentro del aro, de noche: el mismo de la credencial (pass.css) */
+  --aro-de-noche: #15294a;
 }
 
-/* La pegatina: troquelada, con su borde blanco, un poco torcida y con una punta levantada. */
-.pegatina {
-  --pega: var(--puerta-papel); --pega-tinta: var(--ticket-tinta); --giro: 0deg;
-  position: relative; display: grid; align-content: space-between; gap: 4px; min-width: 0; min-height: 84px; padding: 11px 12px 10px;
-  border: 4px solid var(--ticket); border-radius: 20px 17px 22px 16px; background: var(--pega); color: var(--pega-tinta); text-align: left;
-  box-shadow: 0 1px 1px var(--pega-sombra-fina), 0 10px 16px -10px var(--pega-sombra); transform: rotate(var(--giro));
-}
-.pegatina[data-tono="0"] { --pega: var(--pega-0); --pega-tinta: var(--pega-0-tinta); }
-.pegatina[data-tono="1"] { --pega: var(--pega-1); --pega-tinta: var(--pega-1-tinta); }
-.pegatina[data-tono="2"] { --pega: var(--pega-2); --pega-tinta: var(--pega-2-tinta); }
-.pegatina[data-tono="3"] { --pega: var(--pega-3); --pega-tinta: var(--pega-3-tinta); }
-.pegatina[data-tono="4"] { --pega: var(--pega-4); --pega-tinta: var(--pega-4-tinta); }
-.pegatina[data-tono="5"] { --pega: var(--pega-5); --pega-tinta: var(--pega-5-tinta); }
-.pegatina:nth-child(4n + 1) { --giro: -1.4deg; }
-.pegatina:nth-child(4n + 2) { --giro: 0.9deg; }
-.pegatina:nth-child(4n + 3) { --giro: -0.6deg; }
-.pegatina:nth-child(4n) { --giro: 1.5deg; border-radius: 17px 22px 16px 20px; }
-.pegatina-nombre { font: 700 1rem/1.12 var(--display); letter-spacing: -0.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.pegatina-precio { font: 800 1.5rem/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-/* Cuántos van: un número grande, prendido en la esquina */
-.pegatina-van {
-  position: absolute; top: -11px; right: -9px; min-width: 34px; height: 34px; padding: 0 9px; border-radius: 999px; display: grid; place-items: center;
-  background: var(--ticket-tinta); color: var(--ticket); border: 3px solid var(--ticket); font: 800 1.05rem/1 var(--display); font-variant-numeric: tabular-nums;
-}
+/* La pared del stand: de noche, la luz de los focos es más baja */
+:root, [data-light="day"] { --pared: #f3e4c6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pared: #dfc392; } }
+:root[data-theme="dark"], [data-light="night"] { --pared: #dfc392; }
 
-/* El ticket: papel blanco con el borde de abajo cortado. El mismo en los dos celulares. */
-.ticket {
-  --diente: 9px;
-  position: relative; background: var(--ticket); color: var(--ticket-tinta); border-radius: 22px 22px 0 0; padding: 22px 22px calc(20px + var(--diente));
-  -webkit-mask: conic-gradient(from -45deg at 50% 100%, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / calc(var(--diente) * 2) 100%;
-  mask: conic-gradient(from -45deg at 50% 100%, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / calc(var(--diente) * 2) 100%;
-}
-.ticket-sombra { filter: drop-shadow(0 22px 26px var(--ticket-sombra)); }
-.ticket .monto-moneda, .ticket .chico { color: var(--ticket-tinta-2); }
-
-/* Un monto en grande, con su moneda siempre al lado */
-.monto { display: grid; justify-items: start; gap: 2px; margin: 0; }
-.monto-numero { font: 800 var(--monto, clamp(3.6rem, 19vw, 5.4rem))/0.88 var(--display); letter-spacing: -0.055em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.monto-largo .monto-numero { font-size: calc(var(--monto, clamp(3.6rem, 19vw, 5.4rem)) * 0.82); }
-.monto-moneda { font: 600 1rem/1.3 var(--texto); }
-
-/* El sello: tinta verde sobre papel, apenas gastada. Cae, golpea y se queda. */
-.sello { position: absolute; z-index: 2; color: var(--sello); width: min(76%, 270px); left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-9deg); pointer-events: none; }
-.sello svg { width: 100%; height: auto; overflow: visible; }
-.sello-cae { animation: sello-cae 0.34s cubic-bezier(0.3, 0.9, 0.35, 1) both; }
-.golpe { animation: golpe 0.26s 0.13s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
-@keyframes sello-cae {
-  0% { opacity: 0; transform: translate(-50%, -62%) rotate(-2deg) scale(2.1); }
-  42% { opacity: 1; transform: translate(-50%, -50%) rotate(-9deg) scale(0.94); }
-  70% { transform: translate(-50%, -50%) rotate(-9deg) scale(1.02); }
-  100% { opacity: 1; transform: translate(-50%, -50%) rotate(-9deg) scale(1); }
-}
-@keyframes golpe { 30% { transform: translateY(5px) scale(0.988); } }
-
-/* El verde que inunda la pantalla cuando entra el pago: el mismo de la puerta, para que se vea desde el fondo de la fila */
-.inunda { position: absolute; z-index: 0; left: 50%; top: 42%; width: 24vmax; height: 24vmax; margin: -12vmax 0 0 -12vmax; border-radius: 50%; background: var(--puerta-listo); transform: scale(11); animation: inunda 0.42s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
-@keyframes inunda { from { transform: scale(0); } }
-@media (prefers-reduced-motion: reduce) {
-  .sello-cae, .golpe, .inunda { animation: none; }
-}
+[data-paint="0"] { --paint: var(--pega-0); --paint-dark: var(--pega-0-sombra); --paint-ink: var(--pega-0-tinta); }
+[data-paint="1"] { --paint: var(--pega-1); --paint-dark: var(--pega-1-sombra); --paint-ink: var(--pega-1-tinta); }
+[data-paint="2"] { --paint: var(--pega-2); --paint-dark: var(--pega-2-sombra); --paint-ink: var(--pega-2-tinta); }
+[data-paint="3"] { --paint: var(--pega-3); --paint-dark: var(--pega-3-sombra); --paint-ink: var(--pega-3-tinta); }
+[data-paint="4"] { --paint: var(--pega-4); --paint-dark: var(--pega-4-sombra); --paint-ink: var(--pega-4-tinta); }
+[data-paint="5"] { --paint: var(--pega-5); --paint-dark: var(--pega-5-sombra); --paint-ink: var(--pega-5-tinta); }

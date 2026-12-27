@@ -1,0 +1,105 @@
+/* El stand (Booth.tsx), su bolsa, su frasco y la moneda. Todo mide en partes de su propio ancho (cqw), así el mismo dibujo va en
+   grande, en la pantalla de quien compra, y en chico, en el panel. Los colores están en pegatinas.css. */
+
+/* El stand está prendido: adentro los colores son siempre los del día (world.css), con cualquier tema y a cualquier hora. */
+.lit, .flat.lit { display: contents; }
+
+/* ---------- El toldo ---------- */
+
+/* Rayas y una onda por raya. --stripes tiene que ser impar: así las dos puntas son del mismo color. */
+.awning {
+  --stripes: 9; --stripe: calc(100% / var(--stripes)); --drop: calc(50cqw / var(--stripes));
+  position: relative; z-index: 3; display: block; height: var(--awning, 13cqw);
+  background: repeating-linear-gradient(90deg, var(--paint) 0 var(--stripe), var(--toldo-claro) 0 calc(2 * var(--stripe)));
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--drop) + 0.5px) no-repeat, radial-gradient(circle at 50% 0, #000 calc(var(--drop) - 0.4px), #0000 var(--drop)) 0 100% / var(--stripe) var(--drop) repeat-x;
+  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--drop) + 0.5px) no-repeat, radial-gradient(circle at 50% 0, #000 calc(var(--drop) - 0.4px), #0000 var(--drop)) 0 100% / var(--stripe) var(--drop) repeat-x;
+}
+/* Arriba, donde se dobla, va más oscuro */
+.awning::before { content: ""; position: absolute; inset: 0 0 auto; height: 18%; background: var(--sombra-de-tela); }
+
+/* ---------- El stand ---------- */
+
+.booth { container-type: inline-size; position: relative; width: var(--booth, 100%); }
+.booth-sign {
+  position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 3cqw; height: 17cqw; margin: 0 2cqw -1px; padding: 0 4cqw;
+  border-radius: 5cqw 5cqw 0 0; background: var(--paint); color: var(--paint-ink); font-family: var(--display); font-weight: 800; letter-spacing: -0.045em; line-height: 1; white-space: nowrap;
+}
+.booth-sign span { font-size: min(9.4cqw, calc(82cqw / var(--wide))); }
+.booth-sign img { flex: none; width: 12cqw; height: 12cqw; padding: 1cqw; border-radius: 3cqw; object-fit: contain; background: var(--fondo-logo); }
+.booth-inside { position: relative; height: 52cqw; margin: calc(-0.5 * var(--awning, 13cqw)) 5cqw 0; overflow: hidden; background: var(--pared); box-shadow: inset 0 9cqw 0 -3cqw var(--sombra-de-tela); }
+.booth-inside::before, .booth-inside::after { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; width: 2.4cqw; background: var(--w-wood); }
+.booth-inside::before { left: 0; }
+.booth-inside::after { right: 0; background: var(--w-wood-dark); }
+.booth-lights { position: absolute; left: 0; top: 6cqw; width: 100%; height: auto; }
+.booth-glow { opacity: 0.32; }
+.booth-keeper { position: absolute; left: 8cqw; bottom: 0; width: 38cqw; max-width: none; height: auto; }
+.booth-front:not(:empty) { padding: 8cqw 5cqw 4cqw; }
+/* Lo que está sobre el mostrador cuelga de su borde de arriba, mida lo que mida lo de abajo */
+.booth-desk { position: relative; z-index: 2; height: 0; margin: 0 7cqw; display: flex; align-items: flex-end; justify-content: space-between; gap: 2cqw; }
+.booth-desk .bag { width: 47cqw; height: 46cqw; }
+/* En chico, lo que va escrito en la bolsa se mide con ella */
+.booth-desk .bag-things b { min-width: 16cqw; height: 16cqw; padding: 0 4cqw; border-radius: 8cqw; font-size: 10cqw; }
+.booth-desk .bag-front { justify-items: center; padding-right: 12%; }
+.booth-desk .price { --room: 74cqw; --most: 42cqh; }
+.booth-front {
+  position: relative; z-index: 1; box-sizing: border-box; min-height: 5cqw; margin: 0 1.5cqw; border-radius: 0 0 3cqw 3cqw;
+  background: linear-gradient(var(--w-wood) 0 4cqw, var(--w-wood-dark) 0 5cqw, var(--mostrador-frente) 0); color: var(--ticket-tinta);
+}
+
+/* ---------- La bolsa ---------- */
+
+/* El borde de arriba va cortado en dientes, como las de papel. Lo que asoma queda entre el papel de atrás y el de adelante. */
+.bag { --tooth: 7px; --deep: 24%; position: relative; container-type: size; width: var(--bag, 100%); height: var(--bag-tall, 150px); }
+.bag-back, .bag-front {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  -webkit-mask: conic-gradient(from 135deg at 50% 0, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / calc(var(--tooth) * 2) 100%;
+  mask: conic-gradient(from 135deg at 50% 0, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / calc(var(--tooth) * 2) 100%;
+}
+.bag-back { left: 2.5%; right: 2.5%; height: calc(100% - var(--deep) + 9px); background: var(--kraft-fondo); }
+.bag-front { height: calc(100% - var(--deep) - 5px); display: grid; align-content: center; border-radius: 0 0 14px 14px; background: linear-gradient(90deg, var(--kraft) 88%, var(--kraft-sombra) 0); color: var(--ticket-tinta); }
+.bag-handle { position: absolute; left: 50%; top: calc(var(--deep) - 34px); width: 34%; height: 60px; margin-left: -17%; border: 6px solid var(--kraft-sombra); border-radius: 50px 50px 0 0; border-bottom: 0; }
+.bag-things { position: absolute; left: 5%; right: 5%; top: 0; bottom: 40%; display: flex; justify-content: center; align-items: flex-start; list-style: none; margin: 0; padding: 0; }
+.bag-things li { position: relative; flex: 0 1 72px; min-width: 0; }
+.bag-things li:nth-child(odd) { rotate: -5deg; }
+.bag-things li:nth-child(even) { rotate: 4deg; translate: 0 6px; }
+.bag-things button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.bag-things button:focus-visible { outline-offset: 0; border-radius: 12px; }
+.bag-things b { position: absolute; right: 0; top: 0; display: grid; place-content: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--ticket-tinta); color: var(--ticket); font: 800 0.9rem/1 var(--display); }
+
+/* ---------- La moneda ---------- */
+
+.coin { display: grid; place-content: center; width: var(--coin, 46px); height: var(--coin, 46px); border-radius: 50%; background: var(--moneda); box-shadow: inset 0 0 0 calc(var(--coin, 46px) * 0.085) var(--moneda-canto), 0 calc(var(--coin, 46px) * 0.07) 0 var(--moneda-canto); }
+.coin i { font: 800 calc(var(--coin, 46px) * 0.6)/1 var(--display); color: var(--ticket-tinta); font-style: normal; }
+
+.charge-link .coin { --coin: 30px; flex: none; }
+
+/* ---------- El frasco ---------- */
+
+.jar { display: block; width: var(--jar, 84px); height: auto; overflow: visible; }
+
+.good { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* ---------- Un monto ---------- */
+
+/* --room es el ancho que tiene y --most lo más grande que puede ser. --wide sale de sus letras (lib/em-width.ts). */
+.price { display: block; font: 800 min(var(--most, 5rem), calc((var(--room, 100cqw)) / var(--wide)))/0.8 var(--display); letter-spacing: -0.045em; white-space: nowrap; }
+/* La cifra que se va no ocupa lugar: si no, un 1 que era un 8 quedaría con un hueco al lado */
+.price .big-digit { position: relative; }
+.price .big-old { position: absolute; left: 0; }
+/* Que la plata es de prueba va al lado del monto, y si no entra, abajo */
+.price-line { align-self: flex-start; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 0; }
+.price-line small { padding-bottom: 0.3em; font: 700 1.05rem/1.05 var(--texto); white-space: nowrap; }
+
+/* ---------- Pagado ---------- */
+
+.paid-title { display: flex; align-items: center; gap: 14px; font-size: 2.9rem; line-height: 0.92; letter-spacing: -0.04em; }
+.paid-sign { flex: none; width: 56px; height: 56px; fill: none; stroke: currentColor; stroke-width: 4.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Abajo del botón ---------- */
+
+.fair-note { display: flex; align-items: center; justify-content: center; gap: 2px 6px; min-height: 44px; font: 600 0.98rem/1.25 var(--texto); color: var(--tinta-2); }
+.fair-note .why > summary { width: 32px; height: 32px; font-size: 1.05rem; }
+.fair-link, .fair-have > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--tinta); font: 700 0.98rem/1.2 var(--texto); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: pointer; }
+.fair-note .fair-have > summary { width: auto; height: 44px; border-radius: 8px; background: none; font: 700 0.98rem/1.2 var(--texto); }
+.fair-note > .fair-link:last-child { margin-left: auto; }
+.fair-list { margin: 0; padding: 8px 0 12px; font: 700 1.1rem/1.35 var(--texto); text-wrap: balance; }
