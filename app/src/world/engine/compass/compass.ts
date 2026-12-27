@@ -1,0 +1,90 @@
+// La brújula: el aro con sus marcas, la aguja en la plaza y su eje hueco. La aguja apunta al lugar elegido, y si no hay
+// ninguno queda como en el logo, girada 35 grados.
+import { ExtrudeGeometry, Group, Shape, type BufferGeometry, type Object3D } from "three";
+import type { Materials } from "../kit/materials.ts";
+import { approach, radians, TAU, turnBetween } from "../kit/math.ts";
+import { CREAM, NAVY, ORANGE } from "../kit/palette.ts";
+import { box, cylinder, floating, lathe, painted, ring } from "../kit/shapes.ts";
+import type { Tick } from "../kit/tick.ts";
+import { GROUND_HEIGHT } from "../layout.ts";
+
+/** El rumbo del logo. */
+const RUMBO = radians(-35);
+const MARKS = 72;
+/** Cada cuántas marcas va una mediana, y cada cuántas una de los cuatro puntos. */
+const MEDIUM_EVERY = 6;
+const CARDINAL_EVERY = 18;
+/** Una aguja de verdad se pasa del norte y vuelve. */
+const NEEDLE = { stiffness: 26, damping: 3.6 };
+
+const MARK_SHAPES = {
+  small: { width: 0.07, length: 0.32, inset: 0.16, color: CREAM },
+  medium: { width: 0.11, length: 0.62, inset: 0.31, color: CREAM },
+  cardinal: { width: 0.24, length: 1.1, inset: 0.55, color: ORANGE },
+};
+
+function markAt(index: number): BufferGeometry {
+  const size = index % CARDINAL_EVERY === 0 ? "cardinal" : index % MEDIUM_EVERY === 0 ? "medium" : "small";
+  const { width, length, inset, color } = MARK_SHAPES[size];
+  return box(width, 0.05, length, color, { y: 0.755, z: 20.3 - inset }, 0.02).rotateY((index / MARKS) * TAU);
+}
+
+const bezel = (): BufferGeometry[] => [
+  lathe([[18.75, -0.5], [18.75, 0.62], [18.9, 0.78], [20.45, 0.78], [20.62, 0.62], [20.62, -0.5], [18.75, -0.5]], NAVY, {}, 128),
+  ...Array.from({ length: MARKS }, (_, i) => markAt(i)),
+];
+
+/** Media aguja. `toward` es 1 hacia un lado y -1 hacia el otro. */
+function needleHalf(toward: 1 | -1, color: string): BufferGeometry {
+  const outline = new Shape()
+    .moveTo(0, 4 * toward)
+    .lineTo(1.25, 0)
+    .lineTo(0, 0.5 * toward)
+    .lineTo(-1.25, 0)
+    .closePath();
+  return painted(new ExtrudeGeometry(outline, { depth: 0.05, bevelEnabled: false }).rotateX(Math.PI / 2), color, { y: 0.05 });
+}
+
+const hub = (): BufferGeometry[] => [
+  ring(0.62, 0.15, NAVY, { y: 0.1, rx: Math.PI / 2 }, 32),
+  cylinder(0.5, 0.5, 0.1, CREAM, {}, 28),
+];
+
+export class Compass {
+  readonly object = new Group();
+  private readonly needle: Object3D;
+  private readonly hub: Object3D;
+  private angle = RUMBO;
+  private speed = 0;
+  private goal = RUMBO;
+  private hubSize = 1;
+
+  constructor(materials: Materials) {
+    this.needle = floating([needleHalf(-1, ORANGE), needleHalf(1, NAVY)], materials.toy);
+    this.needle.castShadow = false;
+    this.needle.position.y = GROUND_HEIGHT + 0.01;
+    this.hub = floating(hub(), materials.toy);
+    this.hub.position.y = GROUND_HEIGHT + 0.02;
+    this.object.add(floating(bezel(), materials.toy), this.needle, this.hub);
+  }
+
+  /** Hacia dónde apunta. Sin nada, el rumbo del logo. */
+  point(toward: number | null): void {
+    // La punta naranja está dibujada hacia atrás.
+    this.goal = toward === null ? RUMBO : toward + Math.PI;
+  }
+
+  /** `centerTaken`: en el medio está la fuente, y el eje no se ve. */
+  step({ dt, still }: Tick, centerTaken: boolean): void {
+    if (still) {
+      this.angle = this.goal;
+      this.speed = 0;
+    }
+    this.speed += (turnBetween(this.angle, this.goal) * NEEDLE.stiffness - this.speed * NEEDLE.damping) * dt;
+    this.angle += this.speed * dt;
+    this.needle.rotation.y = this.angle;
+    this.hubSize += ((centerTaken ? 0 : 1) - this.hubSize) * approach(9, dt);
+    this.hub.visible = this.hubSize > 0.02;
+    this.hub.scale.setScalar(Math.max(0.001, this.hubSize));
+  }
+}
