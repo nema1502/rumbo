@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { PanelStandCliente } from "@/components/stands/PanelStand.tsx";
 import "@/components/stands/stands.css";
 import "../../admin/panel.css";
-import { BotonEnlace, Pantalla } from "@/components/ui.tsx";
+import { Pantalla } from "@/components/ui.tsx";
 import { getT } from "@/i18n/server.ts";
 import { authorizeStandCode, getStandPanel } from "@/server/stands.ts";
 
@@ -30,9 +30,9 @@ export default async function StandPage({ params }: { params: Params }) {
         titulo={t("stands.panel.titulo")}
         bajada={auth.reason === "blocked" ? t("stands.panel.demasiados") : t("stands.panel.codigoMal")}
         accion={
-          <BotonEnlace href="/scan" grande>
+          <a className="boton boton-primario boton-grande" href="/scan">
             {t("stands.panel.volver")}
-          </BotonEnlace>
+          </a>
         }
       />
     );
