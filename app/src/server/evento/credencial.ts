@@ -5,6 +5,7 @@
 import type { PassPathData } from "../../components/world/path/stops.ts";
 import type { DatosCredencial } from "../../lib/credencial-local.ts";
 import type { CredentialKind } from "../../lib/credential-kinds.ts";
+import { earliestIso } from "../../lib/fecha-iso.ts";
 import type { PlaceId } from "../../world/types.ts";
 import { buildLiveGrant, buildPrintedPayload, type LiveGrant } from "../qr.ts";
 import { getEventQrKeys } from "../qr-keys.ts";
@@ -142,7 +143,8 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
   const paid = view.ticketType.priceUsdc > 0;
   // Un canje registrado cuenta aunque el contrato lo haya marcado doble: doble quiere decir que ya estaba hecho.
   const redeemedIds = new Set(redemptions.map((r) => r.benefitId));
-  let checkedIn = view.pass.status === "checked_in" || checkIns.length > 0;
+  const [read] = checkIns;
+  let checkedIn = view.pass.status === "checked_in" || read !== undefined;
 
   const unresolved = view.benefits.filter((b) => b.chainIndex !== null && !redeemedIds.has(b.id));
   let chain: PassStatusOnChain | null = null;
@@ -178,7 +180,7 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
     ...passNumber(passes, view.pass, view.event, cupo),
     paid,
     checkedIn,
-    arrival: arrivalOf(passes, passId),
+    arrival: arrivalOf(passes, passId, read && earliestIso(read.scannedAt, read.receivedAt)),
     benefits,
     qrPayload: buildPrintedPayload(passId, qrKeys),
     live: { ...buildLiveGrant(passId, qrKeys), ...(gate ? { gate } : {}) },

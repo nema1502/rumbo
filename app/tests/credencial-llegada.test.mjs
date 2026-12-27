@@ -27,6 +27,14 @@ test("antes de entrar se sabe cuántas personas hay, y no hay lugar que decir", 
   assert.deepEqual(arrivalOf([outside("B"), { ...outside("P"), status: "pending" }], "B"), { inside: 0, waiting: 1, place: null, at: null }, "una inscripción a medias no espera a nadie");
 });
 
+test("leída por la puerta, ya tiene su número aunque la red no lo haya confirmado, y al confirmarse es el mismo", () => {
+  const passes = [entered("A", 10), outside("B"), outside("C")];
+  const early = arrivalOf(passes, "B", at(12));
+  assert.deepEqual(early, { inside: 2, waiting: 1, place: 2, at: at(12) });
+  assert.deepEqual(arrivalOf([entered("A", 10), entered("B", 12), outside("C")], "B", at(12)), early);
+  assert.equal(arrivalOf([entered("A", 10), entered("B", 12)], "B", at(30)).at, at(12), "confirmada, vale lo que quedó escrito");
+});
+
 test("dos leídas en el mismo instante tienen cada una su lugar", () => {
   const passes = [entered("B", 10), entered("A", 10), entered("C", 11)];
   assert.deepEqual(["A", "B", "C"].map((id) => arrivalOf(passes, id).place), [1, 2, 3]);
@@ -51,6 +59,15 @@ test("llega con la credencial y con la consulta que se repite, y quien entra des
   assert.equal(Date.parse(readAt), Date.parse(at(9)));
   assert.deepEqual((await loadCredentialUnchecked(beto.pass.id, { chain: false })).arrival, answer.arrival);
   assert.ok(!/Ana|Caro/.test(JSON.stringify(answer)), "ni quién llegó antes ni quién después");
+
+  // La puerta la acaba de leer, y la red todavía no contestó: amanece con su número.
+  const dana = await paseDePrueba(repo, d, { name: "Dana" });
+  await repo.recordCheckIn({ clientId: `puerta-${dana.pass.id}`, eventId: d.event.id, passId: dana.pass.id, scannerId: "puerta" });
+  assert.equal((await repo.getPassView(dana.pass.id)).pass.status, "active");
+  const soon = await ask(dana);
+  assert.equal(soon.checkedIn, true);
+  assert.deepEqual([soon.arrival.inside, soon.arrival.place], [4, 4]);
+  assert.ok(Math.abs(Date.now() - Date.parse(soon.arrival.at)) < 60_000);
 
   // Un evento aparte no suma.
   const other = await eventoDePrueba(repo);

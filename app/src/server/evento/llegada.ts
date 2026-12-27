@@ -20,13 +20,17 @@ function cameBefore(a: Entry, b: Entry): boolean {
   return gap < 0 || (gap === 0 && a.id < b.id);
 }
 
-/** `passes`: las credenciales del evento de `passId`. */
-export function arrivalOf(passes: readonly Entry[], passId: string): Arrival {
-  const entered = passes.filter(({ status }) => status === "checked_in");
+/**
+ * `passes`: las credenciales del evento de `passId`. `readAt`: a qué hora la leyó la puerta, si la red todavía no lo confirmó. Es la hora
+ * que va a quedar, así que ya entró y ya tiene su número: quien vuelve enseguida amanece con él.
+ */
+export function arrivalOf(passes: readonly Entry[], passId: string, readAt?: string): Arrival {
+  const now = passes.map((pass): Entry => (pass.id === passId && pass.status === "active" && readAt ? { id: passId, status: "checked_in", checkedInAt: readAt } : pass));
+  const entered = now.filter(({ status }) => status === "checked_in");
   const mine = entered.find(({ id }) => id === passId);
   return {
     inside: entered.length,
-    waiting: passes.filter(({ status }) => status === "active").length,
+    waiting: now.filter(({ status }) => status === "active").length,
     place: mine?.checkedInAt ? entered.filter((other) => cameBefore(other, mine)).length + 1 : null,
     at: mine?.checkedInAt ?? null,
   };
