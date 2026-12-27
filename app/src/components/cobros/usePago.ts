@@ -158,7 +158,8 @@ export function usePago(view: BillView | null) {
     if (next && alive.current && !paying.current) show(next);
   }, [ask, choose, chosen, show]);
 
-  const passHref = passes.current?.find((p) => p.passId === (look?.passId ?? null))?.href ?? null;
+  /** De quién sale: se muestra siempre, porque la credencial guardada en este celular puede ser de otra persona. */
+  const payer = passes.current?.find((p) => p.passId === (look?.passId ?? null)) ?? null;
   const candidates = (look?.choose ?? []).flatMap((id) => passes.current?.find((p) => p.passId === id) ?? []);
-  return { screen, look, receipt, problem, fresh, passHref, chosen, candidates, choose, pay, decline, lookAgain };
+  return { screen, look, receipt, problem, fresh, payer, candidates, choose, pay, decline, lookAgain };
 }

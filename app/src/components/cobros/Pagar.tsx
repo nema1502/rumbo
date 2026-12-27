@@ -15,15 +15,15 @@ import { usePago } from "./usePago.ts";
 export function Pagar({ cuenta }: { cuenta: BillView | null }) {
   const t = useT();
   const lang = useLang();
-  const { screen, look, receipt, problem, fresh, passHref, chosen, candidates, choose, pay, decline, lookAgain } = usePago(cuenta);
+  const { screen, look, receipt, problem, fresh, payer, candidates, choose, pay, decline, lookAgain } = usePago(cuenta);
   const [no, setNo] = useState(false);
 
-  if (receipt) return <Comprobante recibo={receipt} recien={fresh} credencial={passHref} />;
+  if (receipt) return <Comprobante recibo={receipt} recien={fresh} credencial={payer?.href ?? null} />;
   if (no) return <Fin titulo={t("cobros.fin.declined")} t={t} accion={() => (setNo(false), void lookAgain())} etiqueta={t("cobros.fin.volver")} />;
   if (!cuenta || !cuenta.bill || ["taken", "expired", "cancelled", "gone"].includes(screen)) {
     // Un pago que ya había salido, o que se cortó: se espera a saber cómo terminó.
     if (cuenta && (screen === "looking" || screen === "paying" || screen === "waiting")) return <Esperando t={t} texto={t(screen === "waiting" ? "cobros.pagar.cortada" : screen === "paying" ? "cobros.pagar.pagando" : "cobros.pagar.buscando")} />;
-    return <Fin titulo={t(`cobros.fin.${finDe(screen)}`)} t={t} credencial={passHref} />;
+    return <Fin titulo={t(`cobros.fin.${finDe(screen)}`)} t={t} credencial={payer?.href ?? null} />;
   }
 
   const { items, cents } = cuenta.bill;
@@ -55,7 +55,7 @@ export function Pagar({ cuenta }: { cuenta: BillView | null }) {
                     <strong className="pagar-problema">{t(`cobros.pagar.problema.${problem}`)}</strong>
                   ) : (
                     <>
-                      {chosen && `${t("cobros.pagar.paga", { nombre: chosen.name })} `}
+                      {payer && `${t("cobros.pagar.paga", { nombre: payer.name })} `}
                       {look?.balance !== undefined && look.balance !== null && `${t(look.topUp === 0 ? "cobros.pagar.tenes" : look.balance === 0 ? "cobros.pagar.primera" : "cobros.pagar.falta", { monto: montoEscrito(t, lang, look.balance === 0 ? look.topUp : look.balance) })} `}
                       {t("cobros.pagar.guarda")}
                     </>
