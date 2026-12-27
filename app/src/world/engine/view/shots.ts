@@ -62,9 +62,9 @@ export const openingShot = (room: Room): Shot => ({
   turn: 0.42,
 });
 
-/** El resultado de la votación: la isla de lejos, con las columnas de faroles atrás. */
+/** El resultado de la votación: la isla de lejos, con las columnas de faroles atrás. En un celular también entran las cinco. */
 export const resultsShot = (room: Room): Shot => ({
-  discs: [{ ...CENTER, radius: room === "narrow" ? 14 : 19 }, { x: 0, y: 14, z: 0, radius: 9 }],
+  discs: [{ ...CENTER, radius: room === "narrow" ? 17 : 19 }, { x: 0, y: 14, z: 0, radius: 9 }],
   target: { ...CENTER, y: 3 },
   tilt: 0.5,
 });

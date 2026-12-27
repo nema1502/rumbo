@@ -11,6 +11,8 @@
   background: var(--papel);
 }
 .vivo :focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; border-radius: 8px; }
+/* Quedan tapados: sin esto, con el teclado se llegaba a enlaces que nadie ve. Vale también para la isla (live.css). */
+body:has(.vivo, .live) > :is(.cabecera, .pie) { display: none; }
 
 /* La cabecera: la marca, el evento y el estado */
 .viv-cabecera { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: clamp(12px, 2vw, 40px); align-items: center; }

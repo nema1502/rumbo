@@ -186,6 +186,10 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
 }
 .world-columns b { display: block; font: 800 1.7em/1.05 var(--display); font-variant-numeric: tabular-nums; }
 .world-columns [data-winning] { background: var(--amarillo); color: var(--sobre-color); }
+/* En un celular entran las cinco, una al lado de la otra. */
+@container (max-width: 640px) {
+  .world-columns li { max-width: 18cqw; padding: 4px 6px; border-radius: 12px; font-size: 0.68rem; line-height: 1.1; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .world-canvas canvas, .world-frame { transition: opacity 0.45s var(--suave); }
