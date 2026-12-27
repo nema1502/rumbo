@@ -45,7 +45,7 @@ export const cuenta = {
     "cuenta.sin.paneles": "Ver los paneles",
 
     "cuenta.listo.titulo": "Listo",
-    "cuenta.listo.bajada": "Seguís en la otra pestaña.",
+    "cuenta.listo.bajada": "Volvé a la otra pestaña.",
     "cuenta.listo.cerrar": "Cerrar esta",
     "cuenta.listo.noCierra": "Tu navegador no deja cerrarla desde acá. Cerrala vos.",
 
@@ -140,7 +140,7 @@ export const cuenta = {
     "cuenta.sin.paneles": "See the panels",
 
     "cuenta.listo.titulo": "Done",
-    "cuenta.listo.bajada": "Carry on in the other tab.",
+    "cuenta.listo.bajada": "Go back to the other tab.",
     "cuenta.listo.cerrar": "Close this one",
     "cuenta.listo.noCierra": "Your browser does not let us close it from here. Close it yourself.",
 

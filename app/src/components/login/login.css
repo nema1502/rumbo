@@ -21,7 +21,7 @@
 /* ---------- Las palabras y los botones ---------- */
 
 .login-step { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
-.login-step .scene-action { width: 100%; padding-inline: 0; }
+.login-step .scene-action { width: 100%; padding-inline: 0; padding-top: 22px; }
 .login-title { white-space: pre-line; font-size: min(4.3rem, 17.2vw); line-height: 0.88; }
 .login-title:focus-visible { outline: none; }
 .login-title .big-name { display: block; }
