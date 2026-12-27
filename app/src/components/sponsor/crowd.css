@@ -1,0 +1,36 @@
+/* La gente parada en sus monedas (PaidCrowd.tsx). El oro es el mismo de la fuente de la isla (world/flat/palette.ts). */
+.crowd { display: grid; justify-items: center; }
+.crowd svg { grid-area: 1 / 1; width: 100%; height: auto; max-height: var(--crowd-most, none); overflow: visible; }
+.crowd-face { fill: #f5c451; }
+.crowd-edge { fill: #d49a25; }
+.crowd-rim { fill: none; stroke: #d49a25; opacity: 0.6; }
+.crowd-amount { fill: #0f1c2e; font-family: var(--display); font-weight: 800; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.crowd-empty { fill: none; stroke: var(--control); stroke-width: 1.5; stroke-dasharray: 4 3.4; }
+/* Las que volvieron a quien las puso ya no están: si alguien estaba mirando, se las ve irse. */
+.crowd-leaving { opacity: 0; }
+/* Son un conteo: quietas. Cien personas parpadeando a la vez distraen, y le piden trabajo al celular para nada. */
+.cast .person-eyes { animation: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* La foto llega entera: por filas habría que volver a pintar a todos en cada cuadro, y en un celular barato se corta. */
+  .crowd-picture { animation: llega var(--t-llega) var(--c-asiento) backwards; }
+  /* Cuando se llena una fila, las monedas de atrás hacen lugar. */
+  .crowd-seat { transition: transform var(--t-llega) var(--c-asiento); }
+  /* La que entra mientras se mira cae en su moneda, y la moneda lo siente. */
+  .crowd-person[data-lands] { transform-box: fill-box; transform-origin: 50% 97%; animation: crowd-lands 700ms both; }
+  .crowd-coin:has(+ [data-lands]) { transform-box: fill-box; transform-origin: 50% 100%; animation: crowd-pressed var(--t-vuelta) var(--c-aguja) 330ms backwards; }
+  /* Todavía se le está pagando: su moneda late, como la fuente. */
+  .crowd-coin[data-state="paying"] { animation: crowd-beats 1.4s ease-in-out infinite alternate; }
+  .crowd-leaving { animation: crowd-leaves 1100ms var(--c-sale); }
+}
+@keyframes crowd-lands {
+  0% { transform: translateY(-46vh); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  20% { opacity: 1; }
+  50% { transform: none; animation-timing-function: ease-out; }
+  61% { transform: scale(1.14, 0.78); animation-timing-function: ease-in-out; }
+  80% { transform: scale(0.97, 1.04); }
+  100% { transform: none; }
+}
+@keyframes crowd-pressed { from { transform: scaleY(0.7); } }
+@keyframes crowd-beats { to { opacity: 0.35; } }
+@keyframes crowd-leaves { from { opacity: 1; } 70% { opacity: 1; } to { opacity: 0; transform: translate(12vw, -62vh) rotate(7deg); } }

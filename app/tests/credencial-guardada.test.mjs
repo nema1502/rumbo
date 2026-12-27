@@ -88,7 +88,7 @@ test("la copia se abre por pase y clave exactos o por su acceso local, nunca por
   const eventos = {};
   const self = { location: { origin: "https://rumbo.test" }, addEventListener: (tipo, fn) => { eventos[tipo] = fn; } };
   const fetch = async () => { throw new Error("offline"); };
-  runInNewContext(readFileSync(new URL("../public/credencial-sw.js", import.meta.url), "utf8"), { self, URL, Response, fetch, TextEncoder, crypto });
+  runInNewContext(readFileSync(new URL("../public/credencial-sw.js", import.meta.url), "utf8"), { self, URL, Response, fetch, TextEncoder, crypto, setTimeout, clearTimeout });
   const pedir = (ruta, method = "GET") => {
     let respuesta;
     eventos.fetch({ request: { url: new URL(ruta, self.location.origin).href, method, mode: "navigate" }, respondWith: (res) => { respuesta = res; } });

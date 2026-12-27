@@ -4,6 +4,7 @@
 // red se busca por nombre en la lista que el celular ya bajó. Marcar la entrada no necesita red: entra a la
 // misma cola que una lectura y se sincroniza cuando vuelve (lo hace Escaner.tsx con onMarcar).
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Why } from "@/components/aura/Why.tsx";
 import { Aviso, Boton, Campo, Chip } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate } from "@/i18n/index.ts";
@@ -118,12 +119,12 @@ export function Manual({ token, enLinea, snapshot, local, conQrDeLuma, onMarcar,
   return (
     <div className="esc-manual">
       <div className="esc-manual-buscar">
-        <h2 className="esc-manual-titulo">{t("escaner.buscar.titulo")}</h2>
+        <h2 className="oculto-visual">{t("escaner.buscar.titulo")}</h2>
         {conQrDeLuma && <Aviso>{t("escaner.buscar.luma")}</Aviso>}
         <Campo
           id="esc-buscar"
           etiqueta={t("escaner.buscar.campo")}
-          ayuda={!isSearchable(consulta) ? t("escaner.buscar.ayuda") : undefined}
+          ayuda={consulta.trim() && !isSearchable(consulta) ? t("escaner.buscar.ayuda") : undefined}
           value={consulta}
           onChange={(e) => setConsulta(e.target.value)}
           autoFocus
@@ -134,7 +135,7 @@ export function Manual({ token, enLinea, snapshot, local, conQrDeLuma, onMarcar,
         {!enLinea && <Aviso>{t("escaner.buscar.sinConexion")}</Aviso>}
         {avisoBusqueda === "escaner.buscar.demasiadas" && <Aviso>{t(avisoBusqueda)}</Aviso>}
         {avisoBusqueda === "escaner.buscar.error" && <Aviso tono="alerta">{t(avisoBusqueda)}</Aviso>}
-        {buscando && <p className="apagado chico">{t("escaner.buscar.buscando")}</p>}
+        {buscando && <p className="oculto-visual" role="status">{t("escaner.buscar.buscando")}</p>}
         {resultados && resultados.length === 0 && !buscando && <p className="apagado">{t("escaner.buscar.ninguno")}</p>}
         {resultados && resultados.length > 0 && (
           <ul className="esc-manual-lista">
@@ -162,7 +163,6 @@ export function Manual({ token, enLinea, snapshot, local, conQrDeLuma, onMarcar,
         {agregando ? (
           <form onSubmit={agregar} className="esc-manual-form">
             <h2 className="esc-manual-titulo">{t("escaner.agregar.titulo")}</h2>
-            <p className="apagado chico">{t("escaner.agregar.ayuda")}</p>
             {!enLinea && <Aviso tono="alerta">{t("escaner.agregar.sinConexion")}</Aviso>}
             <Campo
               id="esc-agregar-nombre"
@@ -187,10 +187,10 @@ export function Manual({ token, enLinea, snapshot, local, conQrDeLuma, onMarcar,
               required
             />
             {errorAgregar && <Aviso tono="alerta">{errorAgregar}</Aviso>}
-            {enviando && <p className="apagado chico">{t("escaner.agregar.espera")}</p>}
-            <Boton type="submit" grande disabled={enviando || !enLinea || !nombre.trim() || !correo.trim()}>
+            <Boton type="submit" grande disabled={!enLinea || !nombre.trim() || !correo.trim()} aria-busy={enviando}>
               {enviando ? t("escaner.agregar.agregando") : t("escaner.agregar.boton")}
             </Boton>
+            <Why title={t("escaner.agregar.titulo")}>{t("escaner.agregar.ayuda")}</Why>
           </form>
         ) : (
           <Boton variante="secundario" onClick={() => setAgregando(true)}>
@@ -199,11 +199,9 @@ export function Manual({ token, enLinea, snapshot, local, conQrDeLuma, onMarcar,
         )}
       </div>
 
-      <div className="fila esc-pie">
-        <button type="button" className="enlace" onClick={onVolver}>
-          {t("escaner.puerta.volver")}
-        </button>
-      </div>
+      <Boton variante="secundario" onClick={onVolver}>
+        {t("escaner.puerta.volver")}
+      </Boton>
     </div>
   );
 }

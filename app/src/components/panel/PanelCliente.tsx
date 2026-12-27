@@ -17,6 +17,7 @@ import type { ChainSyncSummary, PanelAction, PanelBenefitRow, PanelDuplicate, Pa
 import type { EventTeam } from "@/server/coorganizar.ts";
 import type { PanelVia } from "@/server/panel-sesion.ts";
 import type { SponsorshipState } from "@/server/presencia/pozo-evento.ts";
+import type { PanelProposal } from "@/server/world/after-publish.ts";
 import { AuspicioPanel } from "./AuspicioPanel.tsx";
 import { BotonCopiar } from "./BotonCopiar.tsx";
 import { CerrarSesion } from "./CerrarSesion.tsx";
@@ -63,6 +64,7 @@ export function PanelCliente({
   pollarKey = null,
   equipo = null,
   auspicio = null,
+  propuesta = null,
   ventas = null,
 }: {
   slug: string;
@@ -79,6 +81,8 @@ export function PanelCliente({
   equipo?: EventTeam | null;
   /** El auspicio que paga por persona, si el evento nació con esa opción. */
   auspicio?: SponsorshipState | null;
+  /** Lo que se dejó elegido al armar la isla: la votación y los montos del auspicio. */
+  propuesta?: PanelProposal | null;
   /** Lo que vendieron los stands, si el evento tiene stands. */
   ventas?: EventSales | null;
 }) {
@@ -349,11 +353,11 @@ export function PanelCliente({
 
       {(state.teams?.length ?? 0) > 0 && <EquiposPanel state={state} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
 
-      {auspicio && <AuspicioPanel slug={slug} initial={auspicio} timezone={event.timezone} capacity={counters.capacity} entered={counters.checkedIn} onVencida={() => setConexion("vencida")} />}
+      {auspicio && <AuspicioPanel slug={slug} initial={auspicio} timezone={event.timezone} capacity={counters.capacity} proposal={propuesta?.sponsor ?? null} entered={counters.checkedIn} onVencida={() => setConexion("vencida")} />}
 
       {ventas && <VentasStands slug={slug} initial={ventas} />}
 
-      <VotacionPanel slug={slug} equipos={(state.teams ?? []).map((e) => e.name)} onVencida={() => setConexion("vencida")} />
+      <VotacionPanel slug={slug} equipos={(state.teams ?? []).map((e) => e.name)} tema={propuesta?.topic ?? null} onVencida={() => setConexion("vencida")} />
 
       {state.raffle && <SorteoPanel raffle={state.raffle} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
 

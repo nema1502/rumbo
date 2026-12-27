@@ -59,6 +59,7 @@ What Rumbo protects, from whom, and what you are trusting today. It covers the S
 | Learning who went | No names, emails or hashes on the chain | Accounts are public. Knowing someone's account shows their events. In an event with a sponsor who pays per person, the QR carries that account, so whoever reads it at a booth can look it up |
 | Getting in with someone else's pass number, in an event with a sponsor who pays per person | The signed QR does not sign the number. The scanner compares the account with its list and with what it already read, also offline, and the server checks again | With an old list, two phones at the door without a connection can let the same new person in twice, as with the usual QR |
 | Changing the raffle list after the draw | The list is frozen and its SHA-256 is shown before the draw | The organizer can still unfreeze it, and the winner does not keep that hash yet ([#137](https://github.com/nema1502/rumbo/issues/137)) |
+| Uploading a page or a script as the logo of an event | The server reads the bytes, not the name: only PNG, JPEG or WebP, up to 40 KB and 1024 pixels a side, never SVG. It goes out with a fixed type and a policy that loads and runs nothing | Nobody looks at what the picture shows |
 
 ## Signals that something is wrong
 

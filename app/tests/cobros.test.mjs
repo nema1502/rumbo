@@ -16,6 +16,7 @@ const { TillError, cancel, createCharge, dropProduct, saveProduct, tillOf } = aw
 const { currentCharge, declineCharge, lookAtCharge, payCharge, waitForChange } = await import("../src/server/cobros/pagar.ts");
 const { buyerKey, readyStandAccount } = await import("../src/server/cobros/cuentas.ts");
 const { buildSalesCsv, eventSales, salesTotal } = await import("../src/server/cobros/ventas.ts");
+const { readSponsorReport } = await import("../src/server/informe/auspicio.ts");
 const { getCharge, getStandAccount, listProducts } = await import("../src/server/cobros/tablas.ts");
 const { proveLook, provePay } = await import("../src/lib/cobros/firma.ts");
 const { buildLiveGrant } = await import("../src/server/qr.ts");
@@ -495,6 +496,8 @@ test("quien organiza ve cada stand y el total; quien auspicia, solo el total; y 
   assert.deepEqual([ventas.count, ventas.cents], [3, 3500]);
   assert.deepEqual(ventas.stands.map((s) => [s.name, s.count, s.cents]), [["Kiosco Kawaii", 1, 2050], ["Luna Estudio", 2, 1450]]);
   assert.deepEqual(await salesTotal(d.event.id), { count: 3, cents: 3500 });
+  const informe = await readSponsorReport(d.event);
+  assert.deepEqual([informe.sales, informe.stands.map((s) => Object.keys(s).join())], [{ count: 3, cents: 3500 }, Array(3).fill("id,name,visits")], "en el informe, cuánto vendió cada uno no está");
   for (const stand of ventas.stands) assert.equal(red.saldos.get(stand.account.address), BigInt(stand.cents) * 100_000n, "lo que dice el panel es lo que hay en la red");
 
   const visible = JSON.stringify([ventas, await tillOf(d.stand, d.event), await buildSalesCsv(d.stand, d.event, "es")]);

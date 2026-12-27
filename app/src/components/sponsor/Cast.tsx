@@ -1,0 +1,47 @@
+// El elenco de las dos fotos de grupo de quien auspicia: en la página del auspicio cada persona está parada en su moneda
+// (PaidCrowd.tsx), y en el informe levanta su credencial encendida (report/NightCrowd.tsx). No se parecen a quienes vinieron, a
+// propósito: son un conteo, y el elenco es siempre el mismo.
+import { Figure, PAPER } from "@/components/aura/person/Figure.tsx";
+import { lookOf } from "@/components/aura/person/look.ts";
+import "@/components/aura/person/person.css";
+import { round } from "@/world/flat/view.ts";
+import type { Seat } from "./crowd-seats.ts";
+
+/** Las semillas (person/look.ts): elegidas para que haya de todo, y que dos seguidas no se parezcan. */
+const CAST = "Kanti Bruno Jorge Teo Walter Olga Kiara Víctor Quique Raúl Ivo Vilma Duna Abi Orlando Flor Zara Yola Dino Memo Uma Illari Emi Vera".split(" ");
+/** Lo que ocupa una persona de brazo a brazo en su papel: en la foto, eso mide un lugar. */
+const SHOULDERS = 158;
+
+/** Con estilo y no con un atributo: así, cuando se llena una fila, lo de atrás se corre en vez de saltar. */
+export const standAt = ({ x, y }: Seat) => ({ transform: `translate(${round(x)}px, ${round(y)}px)` });
+
+/** Cada persona del elenco, una sola vez: las de la foto son copias, y así cien pesan casi lo mismo que veinte. */
+export const Cast = ({ people, className = "" }: { people: number; className?: string }) => (
+  <defs>
+    {CAST.slice(0, people).map((seed, i) => (
+      <symbol key={seed} id={`cast-${i}`} className={`cast ${className}`} viewBox={`0 ${-PAPER.above} ${PAPER.width} ${PAPER.height}`}>
+        <Figure look={lookOf(seed)} />
+      </symbol>
+    ))}
+  </defs>
+);
+
+/** Dónde va en la foto el papel de una persona, para que quede parada en el medio de su lugar. */
+export function paperOn(size: number) {
+  const scale = size / SHOULDERS;
+  return { x: round((-PAPER.width / 2) * scale), y: round(-(PAPER.feet + PAPER.above) * scale), width: round(PAPER.width * scale), height: round(PAPER.height * scale) };
+}
+
+interface CastMemberProps {
+  seat: Seat;
+  /** Cuánto más abajo del borde de atrás de su lugar apoya los pies. */
+  drop?: number;
+  className?: string;
+  /** Entró mientras se miraba. */
+  isNew?: boolean;
+}
+
+export function CastMember({ seat: { index, size }, drop = 0, className, isNew }: CastMemberProps) {
+  const paper = paperOn(size);
+  return <use href={`#cast-${index % CAST.length}`} className={className} data-lands={isNew || undefined} {...paper} y={round(paper.y + drop)} />;
+}

@@ -1,0 +1,33 @@
+"use client";
+// Compartir el evento recién publicado. En un celular abre las aplicaciones de la persona, que es por donde se va a mandar; en una
+// computadora copia el enlace.
+import { useEffect, useState } from "react";
+import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
+import { useT } from "@/i18n/client.tsx";
+
+export function CompartirEvento({ slug, name }: { slug: string; name: string }) {
+  const t = useT();
+  const path = `/e/${encodeURIComponent(slug)}`;
+  const [origin, setOrigin] = useState("");
+  const [isPhone, setPhone] = useState(false);
+  useEffect(() => {
+    setOrigin(location.origin);
+    setPhone("share" in navigator && matchMedia("(pointer: coarse)").matches);
+  }, []);
+  const url = `${origin}${path}`;
+  return (
+    <>
+      {isPhone ? (
+        // Arrepentirse de compartir también llega como un error: no hay nada que decir.
+        <button type="button" className="publish-go" onClick={() => void navigator.share({ title: name, url }).catch(() => {})}>
+          {t("kit.publicando.compartir")}
+        </button>
+      ) : (
+        <BotonCopiar className="publish-go" texto={url} etiqueta={t("panel.compartir.copiar")} listo={t("panel.puestos.copiado")} chico={false} variante="primario" />
+      )}
+      <p className="publish-url" data-dato>
+        {url.replace(/^https?:\/\//, "")}
+      </p>
+    </>
+  );
+}

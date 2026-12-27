@@ -4,6 +4,7 @@
 // stand?") le llega a la persona en su propia credencial, no acá: este resumen solo muestra qué respondió.
 // Con el nombre únicamente de quien dijo que sí; del resto, apenas "Una visita" y la hora (el código de la
 // credencial no se muestra: no es un nombre y a quien atiende no le sirve).
+import { Why } from "@/components/aura/Why.tsx";
 import { Chip, type EstadoChip } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate } from "@/i18n/index.ts";
@@ -23,17 +24,15 @@ export function ResumenStand({ snapshot, code }: { snapshot: ScanSnapshot; code:
 
   return (
     <section className="esc-stand" aria-label={t("stands.escaner.ultimas")}>
+      {/* Cuántas visitas hubo ya está en grande al pie de la cámara. */}
       <div className="esc-stand-cifras">
-        <Cifra valor={visits.length} etiqueta={t("stands.escaner.visitas")} />
         <Cifra valor={accepted} etiqueta={t("stands.escaner.aceptaron")} tono="verde" />
-        <Cifra valor={waiting} etiqueta={t("stands.escaner.esperando")} tono="acento" />
+        <Cifra valor={waiting} etiqueta={t("stands.escaner.esperando")} />
       </div>
+      <Why title={t("stands.escaner.aceptaron")}>{t("stands.escaner.regla")}</Why>
 
-      <p className="esc-stand-regla chico">{t("stands.escaner.regla")}</p>
-
-      <h2 className="esc-stand-titulo">{t("stands.escaner.ultimas")}</h2>
       {visits.length === 0 ? (
-        <p className="apagado chico">{t("stands.escaner.sinVisitas")}</p>
+        <p className="apagado">{t("stands.escaner.sinVisitas")}</p>
       ) : (
         <ul className="esc-stand-visitas">
           {visits.slice(0, RECENT).map((visit) => (
@@ -64,7 +63,7 @@ export function ResumenStand({ snapshot, code }: { snapshot: ScanSnapshot; code:
   );
 }
 
-function Cifra({ valor, etiqueta, tono }: { valor: number; etiqueta: string; tono?: "verde" | "acento" }) {
+function Cifra({ valor, etiqueta, tono }: { valor: number; etiqueta: string; tono?: "verde" }) {
   return (
     <div className={`esc-stand-cifra${tono ? ` esc-stand-cifra-${tono}` : ""}`} role="group" aria-label={etiqueta}>
       <span className="esc-stand-numero">{valor}</span>

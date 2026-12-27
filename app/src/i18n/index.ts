@@ -1,28 +1,38 @@
 // Une los diccionarios de las áreas y da el helper t(clave) a partir de un idioma.
 // En el servidor se usa getT() de ./server.ts; en el cliente, useT() de ./client.tsx.
+import { aura } from "./aura.ts";
 import { cobros } from "./cobros.ts";
 import { comun } from "./comun.ts";
 import { cuenta } from "./cuenta.ts";
 import { evento } from "./evento.ts";
 import { escaner } from "./escaner.ts";
+import { informe } from "./informe.ts";
 import { kit } from "./kit.ts";
 import { muestra } from "./muestra.ts";
+import { mundo } from "./mundo.ts";
+import { mundoArmar } from "./mundo-armar.ts";
+import { mundoCamino } from "./mundo-camino.ts";
+import { mundoVivo } from "./mundo-vivo.ts";
 import { panel } from "./panel.ts";
+import { pase } from "./pase.ts";
 import { pozo } from "./pozo.ts";
 import { stands } from "./stands.ts";
 import { vivo } from "./vivo.ts";
 import { verificacion } from "./verificacion.ts";
 import { voto } from "./voto.ts";
-import { DEFAULT_LANG, type Lang, type Messages } from "./types.ts";
+import { DEFAULT_LANG, type AreaDictionary, type Lang, type Messages } from "./types.ts";
 import { chainText } from "../lib/cadena.ts";
 
 export { LANGS, DEFAULT_LANG, LANG_COOKIE, LANG_HEADER, LANG_QUERY, isLang, langFromBrowser } from "./types.ts";
 export type { Lang, Messages, AreaDictionary } from "./types.ts";
 
-export const dictionaries: Record<Lang, Messages> = {
-  es: { ...comun.es, ...cuenta.es, ...evento.es, ...escaner.es, ...panel.es, ...stands.es, ...vivo.es, ...verificacion.es, ...kit.es, ...voto.es, ...pozo.es, ...muestra.es, ...cobros.es },
-  en: { ...comun.en, ...cuenta.en, ...evento.en, ...escaner.en, ...panel.en, ...stands.en, ...vivo.en, ...verificacion.en, ...kit.en, ...voto.en, ...pozo.en, ...muestra.en, ...cobros.en },
-};
+const AREAS: readonly AreaDictionary[] = [
+  comun, cuenta, evento, escaner, panel, stands, vivo, verificacion, kit, voto, pozo, informe, muestra, mundo, mundoArmar, mundoVivo, mundoCamino, aura, pase, cobros,
+];
+
+const allAreas = (lang: Lang): Messages => AREAS.reduce<Messages>((all, area) => ({ ...all, ...area[lang] }), {});
+
+export const dictionaries: Record<Lang, Messages> = { es: allAreas("es"), en: allAreas("en") };
 
 /** Variables para los textos con huecos: "{monto} USDC de prueba" con { monto: 10 }. */
 export type Vars = Record<string, string | number>;

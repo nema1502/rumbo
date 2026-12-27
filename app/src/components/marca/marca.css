@@ -12,6 +12,3 @@ h1 > .marca-viva { margin-right: -6px; }
 .espera::before { content: none; }
 .espera-texto { flex: 1; min-width: 0; display: grid; gap: 8px; }
 .espera-porque { color: var(--tinta); font-weight: 600; line-height: 1.35; }
-
-/* La zona que anuncia la espera tiene que estar en la página desde antes, o el lector de pantalla no la dice: vacía, no ocupa lugar */
-.espera-zona:empty { position: absolute; }

@@ -3,6 +3,7 @@
 // bajadas como PNG. No llevan el QR ni el enlace de la credencial, que son la entrada y su clave: se pueden publicar
 // sin riesgo. El equipo se pide al servidor en el momento, así sale con el nombre y las personas de ahora.
 import { useState } from "react";
+import { Fold } from "@/components/pass/Fold.tsx";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { PassTeamState } from "@/server/evento/equipo.ts";
@@ -268,11 +269,8 @@ export function InsigniaLinkedIn(p: Props) {
   }
 
   return (
-    <section className="tarjeta insignia-linkedin" aria-labelledby="insignia-titulo">
-      <h2 id="insignia-titulo" className="equipo-titulo">
-        {t("evento.insignia.titulo")}
-      </h2>
-      <p className="apagado chico">{t("evento.insignia.bajada")}</p>
+    <Fold icon="picture" title={t("evento.insignia.titulo")}>
+      <p>{t("evento.insignia.bajada")}</p>
       <div className="equipo-acciones">
         <Boton className="boton-chico" onClick={() => void insigniaPersona()} disabled={haciendo !== null}>
           {haciendo === "persona" ? t("evento.insignia.armando") : t("evento.insignia.mia")}
@@ -293,6 +291,6 @@ export function InsigniaLinkedIn(p: Props) {
         </a>
       </div>
       {error && <Aviso tono="alerta">{error}</Aviso>}
-    </section>
+    </Fold>
   );
 }

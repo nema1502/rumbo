@@ -1,6 +1,7 @@
 "use client";
-// Quien leyó el QR de un stand sin tener credencial se inscribe y vuelve a su cuenta. Al terminar la inscripción vuelve
-// solo; si abrió una credencial que ya tenía, se le ofrece. Sin una cuenta esperando en ese evento no dibuja nada.
+// Quien leyó el QR de un stand sin tener credencial se inscribe y vuelve a su cuenta. Si salió a sacarla desde esa cuenta,
+// apenas la tiene vuelve sola, sea como sea que se inscribió; si abrió una que ya tenía, se le ofrece. Sin una cuenta
+// esperando en ese evento no dibuja nada.
 //
 // Antes de volver deja la credencial guardada en este celular, igual que al abrirla: con esa llave se firma el pago.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,13 +14,11 @@ interface Props {
   slug: string;
   copia: Copia;
   clave: string;
-  /** Recién inscripta: vuelve sin preguntar. */
-  directo?: boolean;
 }
 
-export function VolverAPagar({ slug, copia, clave, directo = false }: Props) {
+export function VolverAPagar({ slug, copia, clave }: Props) {
   const t = useT();
-  const [code, setCode] = useState<string | null>(null);
+  const [bill, setBill] = useState<ReturnType<typeof pendingBill>>(null);
   const yendo = useRef(false);
 
   const volver = useCallback(
@@ -36,16 +35,16 @@ export function VolverAPagar({ slug, copia, clave, directo = false }: Props) {
 
   useEffect(() => {
     const pending = pendingBill(slug);
-    setCode(pending);
-    if (pending && directo) void volver(pending);
-  }, [slug, directo, volver]);
+    setBill(pending);
+    if (pending?.leaving) void volver(pending.code);
+  }, [slug, volver]);
 
-  if (!code) return null;
+  if (!bill) return null;
   return (
-    <aside className={`vuelta${directo ? " vuelta-entera" : ""}`}>
-      <p role="status">{t(directo ? "cobros.vuelta.volviendo" : "cobros.vuelta.espera")}</p>
-      {!directo && (
-        <button type="button" className="boton boton-primario" onClick={() => void volver(code)}>
+    <aside className={`vuelta${bill.leaving ? " vuelta-entera" : ""}`}>
+      <p role="status">{t(bill.leaving ? "cobros.vuelta.volviendo" : "cobros.vuelta.espera")}</p>
+      {!bill.leaving && (
+        <button type="button" className="boton boton-primario" onClick={() => void volver(bill.code)}>
           {t("cobros.vuelta.pagar")}
         </button>
       )}

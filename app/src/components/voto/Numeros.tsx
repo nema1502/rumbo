@@ -1,4 +1,4 @@
-// Los tres números de una votación: cuántos entraron, se anotaron y votaron. Los usan el panel y la página pública.
+// Los tres números de una votación en el panel: cuántos entraron, se anotaron y votaron. En la página pública van en grande (VoteOpen.tsx).
 import type { T } from "@/i18n/index.ts";
 import type { BallotView } from "@/lib/voto/tipos.ts";
 

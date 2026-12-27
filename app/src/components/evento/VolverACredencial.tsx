@@ -19,13 +19,14 @@ export function useLastPass(eventId: string): SamplePass | null {
   return pass;
 }
 
-export function VolverACredencial({ eventId, children }: { eventId: string; children?: ReactNode }) {
+/** `label`: lo que dice el botón, donde "Volver a tu credencial" no entra en un renglón. */
+export function VolverACredencial({ eventId, label, children }: { eventId: string; label?: string | undefined; children?: ReactNode }) {
   const t = useT();
   const pass = useLastPass(eventId);
   if (!pass) return children;
   return (
     <Boton grande onClick={() => backToPass(pass)}>
-      {t("muestra.escaner.volver")}
+      {label ?? t("muestra.escaner.volver")}
     </Boton>
   );
 }

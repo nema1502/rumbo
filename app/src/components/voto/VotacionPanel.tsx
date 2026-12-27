@@ -1,15 +1,19 @@
 "use client";
-// Las votaciones en el panel: armar una (la pregunta, las opciones, el mínimo), ver cuántos entraron, se anotaron y
-// votaron, compartir el resultado y cerrarla. Pide sola la lista del evento; donde no hay votaciones, no aparece.
+// Las votaciones en el panel: armar una (la pregunta, las opciones, el mínimo), o abrir la que quedó elegida en la isla,
+// ver cuántos entraron, se anotaron y votaron, compartir el resultado y cerrarla. Pide sola la lista del evento; donde no
+// hay votaciones, no aparece.
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { Aviso, Boton, Chip, Tarjeta } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { winners } from "@/lib/voto/resultado.ts";
 import type { BallotView } from "@/lib/voto/tipos.ts";
+import type { BallotTopic } from "@/world/types.ts";
 import { FormularioVotacion } from "./FormularioVotacion.tsx";
 import { Numeros } from "./Numeros.tsx";
+import { propuestaDe } from "./propuesta.ts";
+import { PropuestaVotacion } from "./PropuestaVotacion.tsx";
 import { useVotacion } from "./useVotacion.ts";
 import "./voto.css";
 
@@ -23,10 +27,19 @@ interface Votacion {
 
 const REFRESCO_MS = 8_000;
 
-export function VotacionPanel({ slug, equipos, onVencida }: { slug: string; equipos: string[]; onVencida: () => void }) {
+interface Props {
+  slug: string;
+  equipos: string[];
+  /** Lo que se eligió votar al armar la isla. Null si no se eligió nada. */
+  tema: BallotTopic | null;
+  onVencida: () => void;
+}
+
+export function VotacionPanel({ slug, equipos, tema, onVencida }: Props) {
   const t = useT();
   const [lista, setLista] = useState<{ available: boolean; ballots: Votacion[] } | null>(null);
   const [armando, setArmando] = useState(false);
+  const titulo = useRef<HTMLHeadingElement>(null);
 
   const traer = useCallback(async () => {
     try {
@@ -41,9 +54,22 @@ export function VotacionPanel({ slug, equipos, onVencida }: { slug: string; equi
   }, [traer]);
 
   if (!lista || (!lista.available && lista.ballots.length === 0)) return null;
+  // La propuesta es para la primera: con una ya abierta, la que sigue se arma de cero.
+  const propuesta = tema && lista.available && lista.ballots.length === 0 ? propuestaDe(tema, equipos, t) : null;
+  // Lo que tenía el foco desaparece: pasa al título, y se sigue desde ahí.
+  const alCerrar = () => {
+    setArmando(false);
+    titulo.current?.focus({ preventScroll: true });
+  };
+  const alAbrir = () => {
+    alCerrar();
+    void traer();
+  };
   return (
     <Tarjeta className="voto-panel">
-      <h2>{t("voto.panel.titulo")}</h2>
+      <h2 ref={titulo} tabIndex={-1} className="a-la-vista">
+        {t("voto.panel.titulo")}
+      </h2>
       <p className="chico">{t("voto.panel.ayuda")}</p>
       {lista.ballots.length > 0 && (
         <ul className="voto-panel-lista">
@@ -53,16 +79,9 @@ export function VotacionPanel({ slug, equipos, onVencida }: { slug: string; equi
         </ul>
       )}
       {armando ? (
-        <FormularioVotacion
-          slug={slug}
-          equipos={equipos}
-          onVencida={onVencida}
-          onCancelar={() => setArmando(false)}
-          onAbierta={() => {
-            setArmando(false);
-            void traer();
-          }}
-        />
+        <FormularioVotacion slug={slug} equipos={equipos} inicial={propuesta} onVencida={onVencida} onCancelar={alCerrar} onAbierta={alAbrir} />
+      ) : propuesta ? (
+        <PropuestaVotacion slug={slug} propuesta={propuesta} onVencida={onVencida} onCambiar={() => setArmando(true)} onAbierta={alAbrir} />
       ) : (
         lista.available && (
           <Boton variante="secundario" className="boton-chico" onClick={() => setArmando(true)}>

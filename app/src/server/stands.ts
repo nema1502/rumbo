@@ -196,6 +196,19 @@ export async function createStand(
   return (await getStand(id)) as Stand;
 }
 
+/**
+ * Completa los stands del evento hasta que haya `count`. Se llaman "Auspiciante 3" hasta que se sabe de quién es cada uno.
+ * Los que ya estaban quedan. Adentro de la transacción de quien llama.
+ */
+export async function addNumberedStands(tx: Db, eventId: string, count: number, lang: Lang): Promise<void> {
+  const already = await tx.one("SELECT COUNT(*) AS n, COALESCE(MAX(sort_order), -1) AS last FROM stands WHERE event_id = ?", [eventId]);
+  const first = num(already?.n) + 1;
+  for (let n = first; n <= count; n++) {
+    const sortOrder = num(already?.last) + 1 + n - first;
+    await tx.run("INSERT INTO stands (id, event_id, name, sort_order, created_at) VALUES (?, ?, ?, ?, ?)", [randomUUID(), eventId, translate(lang, "stands.sinNombre", { n }), sortOrder, now()]);
+  }
+}
+
 /** Cambia el nombre, el logo o el beneficio de un stand. Lo que no viene, queda como estaba. */
 export async function updateStand(
   standId: string,
@@ -902,8 +915,8 @@ async function screenRows(eventId: string, limit: number): Promise<ScreenRow[]> 
   });
 }
 
-/** Los primeros de la ruta, para la pantalla del evento: sin el pase, solo lo que se proyecta. */
-export async function routeRanking(eventId: string, limit = LIVE_RANKING_SIZE): Promise<RankingRow[]> {
-  const target = effectiveTarget(await getRouteGoal(eventId), (await listStands(eventId)).length);
+/** Los primeros de la ruta, para la pantalla del evento: sin el pase, solo lo que se proyecta. `target` es la meta (effectiveTarget). */
+export async function routeRanking(eventId: string, target: number | null, limit = LIVE_RANKING_SIZE): Promise<RankingRow[]> {
+  if (limit === 0) return [];
   return (await screenRows(eventId, limit)).map((r, i) => ({ rank: i + 1, label: r.label, visited: r.visited, completed: target !== null && r.visited >= target }));
 }

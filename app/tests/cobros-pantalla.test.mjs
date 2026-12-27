@@ -79,8 +79,10 @@ test("para elegir quién paga: cada credencial con su nombre, y con su número s
 test("después de inscribirse se vuelve a la cuenta de ese evento, y solo mientras sirva", () => {
   const datos = almacen();
   assert.equal(pendingBill("feria", datos), null);
-  rememberBill("ABCDEFGH23", "feria", datos);
-  assert.equal(pendingBill("feria", datos), "ABCDEFGH23");
+  rememberBill({ code: "ABCDEFGH23", slug: "feria", leaving: false }, datos);
+  assert.deepEqual(pendingBill("feria", datos), { code: "ABCDEFGH23", leaving: false }, "a quien abre una que ya tenía se le ofrece");
+  rememberBill({ code: "ABCDEFGH23", slug: "feria", leaving: true }, datos);
+  assert.deepEqual(pendingBill("feria", datos), { code: "ABCDEFGH23", leaving: true }, "quien salió a sacarla vuelve sola");
   assert.equal(pendingBill("otro-evento", datos), null, "inscribirse a otro evento no lleva a pagar nada");
   assert.equal(pendingBill("feria", datos, Date.now() + 11 * 60_000), null, "pasados unos minutos esa cuenta ya venció");
   forgetBill(datos);
@@ -90,7 +92,7 @@ test("después de inscribirse se vuelve a la cuenta de ese evento, y solo mientr
     assert.equal(pendingBill("feria", datos), null, basura);
   }
   const lleno = { getItem: () => null, setItem: () => { throw new Error("sin lugar"); }, removeItem: () => undefined };
-  rememberBill("ABCDEFGH23", "feria", lleno); // no lanza: se vuelve leyendo el QR otra vez
+  rememberBill({ code: "ABCDEFGH23", slug: "feria", leaving: true }, lleno); // no lanza: se vuelve leyendo el QR otra vez
 });
 
 test("el QR lleva la dirección tal cual, y es chico: se lee de lejos", () => {

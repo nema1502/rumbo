@@ -3,19 +3,26 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+const { aura } = await import("../src/i18n/aura.ts");
 const { cobros } = await import("../src/i18n/cobros.ts");
 const { comun } = await import("../src/i18n/comun.ts");
 const { evento } = await import("../src/i18n/evento.ts");
 const { escaner } = await import("../src/i18n/escaner.ts");
+const { informe } = await import("../src/i18n/informe.ts");
 const { muestra } = await import("../src/i18n/muestra.ts");
+const { mundo } = await import("../src/i18n/mundo.ts");
+const { mundoArmar } = await import("../src/i18n/mundo-armar.ts");
+const { mundoCamino } = await import("../src/i18n/mundo-camino.ts");
+const { mundoVivo } = await import("../src/i18n/mundo-vivo.ts");
 const { panel } = await import("../src/i18n/panel.ts");
+const { pase } = await import("../src/i18n/pase.ts");
 const { pozo } = await import("../src/i18n/pozo.ts");
 const { stands } = await import("../src/i18n/stands.ts");
 const { vivo } = await import("../src/i18n/vivo.ts");
 const { verificacion } = await import("../src/i18n/verificacion.ts");
 const { voto } = await import("../src/i18n/voto.ts");
 
-const AREAS = { comun, evento, escaner, panel, stands, vivo, verificacion, voto, pozo, muestra, cobros };
+const AREAS = { comun, evento, escaner, panel, stands, vivo, verificacion, voto, pozo, informe, muestra, mundo, mundoArmar, mundoCamino, mundoVivo, aura, pase, cobros };
 
 const todos = (lang) => Object.entries(AREAS).flatMap(([area, dict]) => Object.entries(dict[lang]).map(([clave, texto]) => ({ area, clave, texto })));
 const conPalabra = (lang, re) => todos(lang).filter(({ texto }) => re.test(texto)).map(({ clave, texto }) => `${clave}: ${texto}`);

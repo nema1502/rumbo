@@ -587,7 +587,7 @@ test("con la lista vacía todo queda como hoy: el mismo evento inscribe por la A
     assert.deepEqual([paga.status, paga.cuerpo.paid], [201, true], que);
 
     const form = await porFormulario(lista.slug, lista.gratis.id, correo("libre-form"));
-    assert.match(form.redirige ?? "", new RegExp(`^/e/${lista.slug}/listo\\?pase=`), `${que}: el formulario lleva a la confirmación`);
+    assert.match(form.redirige ?? "", /^\/p\/[A-Z2-7]+\?k=/, `${que}: la inscripción lleva a la credencial`);
 
     const equipo = await equipoPorFormulario(lista.slug, `Los Libres ${Math.random().toString(36).slice(2, 6)}`, [correo("libre-eq1"), correo("libre-eq2")]);
     assert.deepEqual([equipo.estado.done?.registered, equipo.estado.done?.failed], [2, 0], que);
@@ -599,7 +599,7 @@ test("un evento que no está en la lista se inscribe como siempre aunque otro es
   const api = await porApi(abierto.slug, { ticketTypeId: abierto.gratis.id, email: correo("abierto-api") });
   assert.equal(api.status, 201, JSON.stringify(api.cuerpo));
   const form = await porFormulario(abierto.slug, abierto.gratis.id, correo("abierto-form"));
-  assert.match(form.redirige ?? "", new RegExp(`^/e/${abierto.slug}/listo\\?pase=`));
+  assert.match(form.redirige ?? "", /^\/p\/[A-Z2-7]+\?k=/);
   const uno = correo("abierto-eq");
   const equipo = await registerTeam({ slug: abierto.slug, teamName: "Los Abiertos", members: [{ name: "Integrante Uno", email: uno }], lang: "es" }, repo);
   assert.deepEqual([equipo.ok, equipo.registered], [true, 1]);
@@ -642,7 +642,7 @@ test("ninguna ruta ni acción inscribe por su cuenta: todas pasan por una puerta
     assert.match(readFileSync(join(src, ...pantalla.split("/")), "utf8"), /\bisListOnly\(event\)/, `${pantalla} no mira la lista`);
   }
   const lista = readFileSync(join(src, "app", "eventos", "page.tsx"), "utf8");
-  assert.match(lista, /const events = listedEvents\(await repo\.listEvents\(\)\);/, "la lista de eventos no se arma con listedEvents");
+  assert.match(lista, /const events = await withOneSample\(t, listedEvents\(await repo\.listEvents\(\)\)\);/, "la lista de eventos no se arma con listedEvents");
   assert.equal(lista.match(/repo\.(listEvents\w*|getEvent\w*)\(/g)?.length, 1, "la lista de eventos los trae por otro lado, sin pasar por listedEvents");
 });
 
@@ -651,18 +651,15 @@ test("el texto de la página existe en los dos idiomas y dice quién lleva la in
   assert.equal(textos.en["evento.porLista"], "Registration for this event is handled by the organizer.");
 });
 
-test("el aviso que vuelve del servidor se muestra junto al botón del formulario, que es lo que queda a la vista en un celular", () => {
-  // Quien manda un formulario que tenía abierto de antes recibe "la lleva quien organiza". Debajo de los campos, en
+test("el aviso que vuelve del servidor se muestra junto al botón, que es lo que queda a la vista en un celular", () => {
+  // Quien tenía la inscripción abierta de antes recibe "la lleva quien organiza". Debajo de los campos, en
   // un celular quedaba fuera de la pantalla, tapado por el botón fijo: va adentro de la zona del botón, antes que él.
-  for (const [archivo, boton] of [["evento/FormularioInscripcion.tsx", "<Enviar label="], ["kit/FormularioEquipo.tsx", "<Enviar />"]]) {
-    const fuente = readFileSync(join(APP_DIR, "src", "components", ...archivo.split("/")), "utf8");
-    const formulario = fuente.slice(fuente.lastIndexOf("<form action={formAction}"));
-    const accion = formulario.indexOf('<div className="pantalla-accion">');
-    const estado = formulario.indexOf("<Estado error={state.error} />");
-    assert.ok(accion > 0 && estado > accion && formulario.indexOf(boton) > estado, `${archivo}: el aviso no está junto al botón, antes que él`);
-    assert.equal(formulario.slice(0, accion).includes("state.error"), false, `${archivo}: queda un aviso de error entre los campos`);
-    assert.match(fuente, /<div aria-live="polite" className="cuenta-estado">\s+\{pending \? <Waiting why=.* \/> : error \? <Aviso tono="alerta">\{error\}<\/Aviso> : null\}/, archivo);
+  for (const [archivo, aviso] of [["SignUpScene.tsx", "{problem.text}"], ["TeamSignUp.tsx", "{state.error}"]]) {
+    const fuente = readFileSync(join(APP_DIR, "src", "components", "entry", archivo), "utf8");
+    const zona = fuente.slice(fuente.indexOf("        action={"));
+    assert.ok(zona.indexOf(aviso) > 0 && zona.indexOf(aviso) < zona.indexOf('<Boton type="submit"'), `${archivo}: el aviso no está junto al botón, antes que él`);
   }
+  assert.match(readFileSync(join(APP_DIR, "src", "components", "entry", "leaving.ts"), "utf8"), /return error \? \{ text: error \} : null;/);
 });
 
 test("el panel de un evento que entra solo por lista lo dice arriba, en los dos idiomas, y no anuncia que recibe inscripciones", () => {

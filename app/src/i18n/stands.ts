@@ -12,7 +12,6 @@ export const stands = {
     "stands.escaner.pregunta": "Le preguntamos en su celular si quiere compartir su contacto.",
     "stands.escaner.ultimas": "Últimas visitas",
     "stands.escaner.sinVisitas": "Todavía nadie pasó por el stand.",
-    "stands.escaner.visitas": "Visitas",
     "stands.escaner.aceptaron": "Compartieron su contacto",
     "stands.escaner.esperando": "Esperando respuesta",
     "stands.escaner.estado.pending": "Esperando su respuesta",
@@ -98,6 +97,8 @@ export const stands = {
     "stands.admin.ninguno": "Nada",
     "stands.admin.crear": "Agregar el stand",
     "stands.admin.vacio": "Todavía no hay stands. Agregá el primero.",
+    // El nombre de los que nacen al publicar, hasta que se sabe quién auspicia cada uno
+    "stands.sinNombre": "Auspiciante {n}",
     "stands.admin.codigo": "Código del stand",
     "stands.admin.codigoAyuda":
       "Este código es para la gente del auspiciante: abre su escáner, que solo ve a quienes pasan por su stand, y su panel. Si regala algo con mesa de canje, el código de esa mesa está en el panel y es para voluntarios de quien organiza: esa mesa baja la lista de asistentes.",
@@ -149,7 +150,6 @@ export const stands = {
     "stands.escaner.pregunta": "We asked on their phone whether they want to share their contact.",
     "stands.escaner.ultimas": "Latest visits",
     "stands.escaner.sinVisitas": "Nobody has stopped by yet.",
-    "stands.escaner.visitas": "Visits",
     "stands.escaner.aceptaron": "Shared their contact",
     "stands.escaner.esperando": "Waiting for an answer",
     "stands.escaner.estado.pending": "Waiting for their answer",
@@ -235,6 +235,7 @@ export const stands = {
     "stands.admin.ninguno": "Nothing",
     "stands.admin.crear": "Add the booth",
     "stands.admin.vacio": "There are no booths yet. Add the first one.",
+    "stands.sinNombre": "Sponsor {n}",
     "stands.admin.codigo": "Booth code",
     "stands.admin.codigoAyuda":
       "This code is for the sponsor's people: it opens their scanner, which only sees who stops by their booth, and their panel. If they give something away at a redemption table, that table's code is in the panel and is for the organizer's volunteers: that table downloads the attendee list.",

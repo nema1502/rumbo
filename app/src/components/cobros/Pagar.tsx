@@ -1,7 +1,7 @@
 "use client";
 // Lo que ve quien leyó el QR de un stand con la cámara de su celular: a quién le paga, qué se lleva, cuánto es, y un botón.
 // Después, el mismo verde y el mismo sello que ve el stand, y su comprobante.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
 import type { T } from "@/i18n/index.ts";
 import { nameToChoose, rememberBill, type PhonePass } from "@/lib/cobros/este-celular.ts";
@@ -105,14 +105,15 @@ function QuienPaga({ candidatas, t, alElegir }: { candidatas: readonly PhonePass
 function SinCredencial({ cuenta, t }: { cuenta: BillView; t: T }) {
   const [tiene, setTiene] = useState(false);
   // Se anota también para quien ya tiene la suya: al abrirla en este navegador se le ofrece volver acá.
-  useEffect(() => rememberBill(cuenta.code, cuenta.event.slug), [cuenta.code, cuenta.event.slug]);
+  const recordar = useCallback((leaving: boolean) => rememberBill({ code: cuenta.code, slug: cuenta.event.slug, leaving }), [cuenta.code, cuenta.event.slug]);
+  useEffect(() => recordar(false), [recordar]);
   if (!cuenta.signUp) return <p className="pagar-nota pagar-nota-clara">{t("cobros.pagar.porLista")}</p>;
   return (
     <>
       <p className="pagar-nota pagar-nota-clara">
         {tiene ? t("cobros.pagar.yaTengoTexto") : `${t("cobros.pagar.sinCredencial", { evento: cuenta.event.name })} ${t("cobros.pagar.vuelta")}`}
       </p>
-      <a className="boton boton-primario pagar-boton" href={cuenta.signUp}>
+      <a className="boton boton-primario pagar-boton" href={cuenta.signUp} onClick={() => recordar(true)}>
         <span>{t("cobros.pagar.sacar")}</span>
       </a>
       <button type="button" className="enlace pagar-no" aria-expanded={tiene} onClick={() => setTiene(!tiene)}>

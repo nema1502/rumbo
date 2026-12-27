@@ -44,20 +44,20 @@ const RETURN_KEY = "rumbo.pagar.vuelta";
 /** Una cuenta dura cinco minutos: pasado esto, volver a ella no sirve de nada. */
 const RETURN_MS = 10 * 60_000;
 
-/** Antes de ir a inscribirse: a qué cuenta de qué evento se vuelve. */
-export function rememberBill(code: string, slug: string, storage: Store = localStorage, now = Date.now()): void {
+/** A qué cuenta de qué evento se vuelve. `leaving`: tocó para sacar su credencial, y apenas la tenga vuelve sola. */
+export function rememberBill({ code, slug, leaving }: { code: string; slug: string; leaving: boolean }, storage: Store = localStorage, now = Date.now()): void {
   try {
-    storage.setItem(RETURN_KEY, JSON.stringify({ code, slug, at: now }));
+    storage.setItem(RETURN_KEY, JSON.stringify({ code, slug, leaving, at: now }));
   } catch {
     /* sin lugar donde anotarlo, se vuelve leyendo el QR otra vez */
   }
 }
 
 /** La cuenta que quedó esperando en ese evento, o null. */
-export function pendingBill(slug: string, storage: Store = localStorage, now = Date.now()): string | null {
+export function pendingBill(slug: string, storage: Store = localStorage, now = Date.now()): { code: string; leaving: boolean } | null {
   try {
-    const saved = JSON.parse(storage.getItem(RETURN_KEY) ?? "null") as { code?: unknown; slug?: unknown; at?: unknown } | null;
-    return saved?.slug === slug && isChargeCode(saved.code) && typeof saved.at === "number" && now - saved.at < RETURN_MS ? saved.code : null;
+    const saved = JSON.parse(storage.getItem(RETURN_KEY) ?? "null") as { code?: unknown; slug?: unknown; leaving?: unknown; at?: unknown } | null;
+    return saved?.slug === slug && isChargeCode(saved.code) && typeof saved.at === "number" && now - saved.at < RETURN_MS ? { code: saved.code, leaving: saved.leaving === true } : null;
   } catch {
     return null;
   }
