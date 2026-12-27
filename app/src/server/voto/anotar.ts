@@ -8,10 +8,9 @@
 import { DevAccountProvider, getAccountProvider } from "../accounts.ts";
 import { checkSignedAuthEntry } from "../cuenta-propia.ts";
 import { ballotEnrollAttempts } from "../limites.ts";
-import { describeForLog } from "../log.ts";
 import type { Pass, Repo } from "../repo.ts";
 import { NETWORK_PASSPHRASE } from "../stellar.ts";
-import { FIELD_ORDER, expectedEnrollEntry, voteChain, voteErrorOf } from "./contrato.ts";
+import { FIELD_ORDER, expectedEnrollEntry, explain, voteChain, voteErrorOf } from "./contrato.ts";
 import { forgetCopy } from "./lectura.ts";
 import { findBallot } from "./votacion.ts";
 
@@ -89,7 +88,7 @@ export async function enrollInBallot(repo: Repo, pass: Pass, input: EnrollInput)
       case "NotCanonical":
         return failed("invalid");
       default:
-        console.warn(`[votacion] No se pudo anotar en la votación ${ballot.id}: ${describeForLog(error)}`);
+        console.warn(`[votacion] No se pudo anotar en la votación ${ballot.id}: ${explain(error)}`);
         return failed("busy");
     }
   }

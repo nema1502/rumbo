@@ -1,11 +1,10 @@
 // Abrir y cerrar una votación desde el panel. Cada una tiene su propio contrato, que nace con los contratos de las
 // credenciales del evento adentro: solo se anota quien entró con una de ellas.
 import { BUSY, tryExclusive } from "../compartido.ts";
-import { describeForLog } from "../log.ts";
 import { BALLOT_CONTRACT_FUNCTIONS, allowEventContractInPollar } from "../pollar-politica.ts";
 import type { EventRecord, Repo } from "../repo.ts";
 import { solanaEnabled } from "../solana/index.ts";
-import { voteChain, voteErrorOf } from "./contrato.ts";
+import { explain, voteChain, voteErrorOf } from "./contrato.ts";
 import { canCreateBallots } from "./despliegue.ts";
 import { forgetCopy } from "./lectura.ts";
 import { ballotsReady, getBallot, listBallots, markBallotClosed, saveBallot, type Ballot } from "./tabla.ts";
@@ -14,7 +13,8 @@ export const QUESTION_MIN = 3;
 export const QUESTION_MAX = 140;
 export const OPTION_MAX = 60;
 export const OPTIONS_MIN = 2;
-export const OPTIONS_MAX = 10;
+/** El tope del contrato (MAX_OPTIONS): alcanza para los equipos de una hackatón. */
+export const OPTIONS_MAX = 32;
 /** Con menos anotados que esto, saber quién se anotó casi alcanza para saber qué votó. */
 export const MIN_ENROLLED_FLOOR = 3;
 /** Los lugares del árbol del contrato. */
@@ -43,7 +43,7 @@ export type CreateBallotResult = { ok: true; ballot: Ballot } | { ok: false; err
 
 const clean = (value: unknown): string => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "");
 
-/** Las opciones limpias, o null si no sirven: de dos a diez, con texto y sin repetir. */
+/** Las opciones limpias, o null si no sirven: de dos a treinta y dos, con texto y sin repetir. */
 function cleanOptions(raw: unknown): string[] | null {
   if (!Array.isArray(raw) || raw.length < OPTIONS_MIN || raw.length > OPTIONS_MAX) return null;
   const options = raw.map(clean);
@@ -85,7 +85,7 @@ export async function createBallot(repo: Repo, event: EventRecord, input: Ballot
     try {
       deployed = await voteChain().deploy({ passes: [...new Set(passes as string[])], options: options.length, minEnrolled });
     } catch (error) {
-      console.warn(`[votacion] No se pudo abrir una votación del evento ${event.id}: ${describeForLog(error)}`);
+      console.warn(`[votacion] No se pudo abrir una votación del evento ${event.id}: ${explain(error)}`);
       return { ok: false, error: "network" };
     }
     // Sin este aviso, Pollar no firma la anotación de quien entró con Google. Si falla, el resto vota igual.
@@ -108,7 +108,7 @@ export async function closeBallot(event: EventRecord, ballotId: string): Promise
     } catch (error) {
       // Ya cerrada en la red: un cierre anterior entró y su respuesta se perdió.
       if (voteErrorOf(error) !== "Closed") {
-        console.warn(`[votacion] No se pudo cerrar la votación ${ballot.id}: ${describeForLog(error)}`);
+        console.warn(`[votacion] No se pudo cerrar la votación ${ballot.id}: ${explain(error)}`);
         return { ok: false, error: "network" };
       }
     }

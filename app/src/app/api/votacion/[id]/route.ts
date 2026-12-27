@@ -3,8 +3,8 @@
 // status, contractId, explorerUrl, pollId, root }, leído del contrato con hasta tres segundos de demora. 404 si no
 // existe, 502 si la red no contesta y no hay nada leído antes.
 import { NextResponse, type NextRequest } from "next/server";
-import { describeForLog } from "@/server/log.ts";
 import { getRepo } from "@/server/repo.ts";
+import { explain } from "@/server/voto/contrato.ts";
 import { ballotState } from "@/server/voto/lectura.ts";
 import { findBallot } from "@/server/voto/votacion.ts";
 
@@ -21,7 +21,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     if (!state) return NextResponse.json({ error: "not_found" }, { status: 404, headers: NO_STORE });
     return NextResponse.json(state, { headers: NO_STORE });
   } catch (error) {
-    console.warn(`[votacion] No se pudo leer la votación ${id}: ${describeForLog(error)}`);
+    console.warn(`[votacion] No se pudo leer la votación ${id}: ${explain(error)}`);
     return NextResponse.json({ error: "network" }, { status: 502, headers: NO_STORE });
   }
 }

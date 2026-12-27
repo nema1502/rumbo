@@ -2,7 +2,7 @@
 // y la raíz del árbol que arman. Con eso el navegador hace su prueba y cualquiera comprueba la lista. Se pide entera y
 // sin decir cuál es la propia: pedir solo una parte delataría a quien vota.
 import { NextResponse, type NextRequest } from "next/server";
-import { describeForLog } from "@/server/log.ts";
+import { explain } from "@/server/voto/contrato.ts";
 import { ballotLeaves } from "@/server/voto/lectura.ts";
 import { findBallot } from "@/server/voto/votacion.ts";
 
@@ -17,7 +17,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   try {
     return NextResponse.json(await ballotLeaves(ballot), { headers: NO_STORE });
   } catch (error) {
-    console.warn(`[votacion] No se pudo leer la lista de la votación ${id}: ${describeForLog(error)}`);
+    console.warn(`[votacion] No se pudo leer la lista de la votación ${id}: ${explain(error)}`);
     return NextResponse.json({ error: "network" }, { status: 502, headers: NO_STORE });
   }
 }

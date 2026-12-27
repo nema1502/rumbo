@@ -419,6 +419,17 @@ Todo lo que lee o escribe datos pasa por `src/server/base` (`getDb()`), con el m
 - Los errores del contrato llegan como `ContractError`, con `code` y `errorName` (`AlreadyCheckedIn`, `AlreadyRedeemed`, `NotCheckedIn`...). `isContractError(error, "AlreadyRedeemed")` y `isAlreadyDone(error)` son los que marcan "doble" en el espejo.
 - `submitSponsored(tx, signers)` es la pieza de abajo: simula, firma las autorizaciones, arma la transacción con la comisión de la simulación, la firma con la patrocinadora y espera el resultado. Mandar y esperar es `sendAndWait`, que trata lo que contesta el nodo como corresponde: `DUPLICATE` es "ya está en camino" (se sigue esperando el resultado por su hash, no es un error) y `TRY_AGAIN_LATER` es "ocupado, reintentá después" (se vuelve a mandar la misma transacción con espera de 1, 2, 4, 8 y 8 segundos y, si sigue ocupado, queda como un error sin código de contrato que el escáner deja pendiente, sin esperar a una transacción que nunca entró). Todo lo que manda la patrocinadora pasa por `withSponsorLock`, de a una, porque comparten el número de secuencia; con Postgres, además, entre instancias, con el turno `sponsor` de la base. El SDK de Stellar queda fuera del bundle del servidor (`serverExternalPackages` en `next.config.ts`): adentro se duplicaban los tipos XDR y firmar una autorización fallaba.
 
+### Las votaciones: `src/server/voto/`
+
+Quien entró al evento vota una vez, y nadie puede saber qué votó. Cada votación tiene su contrato (`contracts/rumbo-vote`), y son dos pedidos que no se tocan:
+
+- **Anotarse** (`anotar.ts`, `POST /api/pase/<id>/votacion`) va con la credencial. Lleva un número que sale de dos secretos que no dejan el navegador. Que alguien se anotó es público. Con la cuenta de prueba firma el servidor; con la propia contesta `sign_required` y la persona firma en su dispositivo.
+- **Votar** (`votar.ts`, `POST /api/votacion/<id>/votar`) va sin nada que diga quién es: el voto y una prueba. La ruta no lee cabeceras, un campo de más la rechaza, el freno cuenta por votación y un voto bueno no escribe nada en la base ni en el registro. `tests/votacion.test.mjs` compara la base entera antes y después.
+
+El resultado y la lista de anotados se leen del contrato (`lectura.ts`), con una copia de tres segundos en memoria. La tabla `ballots` (migración 030) guarda solo la pregunta, las opciones y en qué contrato se vota. El código del contrato sale de `contracts/rumbo-vote/deploy/testnet.json`, o de la copia que arma `pnpm build`; sin ese archivo, y en Solana, las votaciones no se ofrecen.
+
+Dos límites. Los votos salen de a uno por la cola de la cuenta que paga, unos seis segundos cada uno: cien votos a la vez tardan minutos, y a quien espera de más se le contesta `busy` para que el navegador lo mande de nuevo. Y quien aloja la app sí ve la IP y la hora de cada pedido, como en cualquier página: Rumbo no las guarda ni las junta con el voto, pero no puede esconderlas de su proveedor.
+
 ### El QR: `src/server/qr.ts`, `src/lib/qr-codec.ts` y `src/lib/qr-verify.ts`
 
 El QR va firmado con una llave pública (Ed25519): cada evento tiene su par de llaves en `event_qr_keys`, la privada nunca sale del servidor y el escáner recibe solo la clave pública al abrir el puesto. Un celular de voluntario perdido no sirve para fabricar credenciales. Hay dos QR, y el escáner los distingue por cuántos pedazos trae (todo en mayúsculas y números, para que salga chico):

@@ -197,7 +197,7 @@ test("lo que no sirve para abrir una votación se dice, y no despliega nada", as
   const antes = contratos.size;
   const casos = [
     [{ question: "a" }, "question"], [{ question: 3 }, "question"], [{ question: "a".repeat(141) }, "question"],
-    [{ options: ["una"] }, "options"], [{ options: ["Quinua", " quinua "] }, "options"], [{ options: ["Quinua", ""] }, "options"], [{ options: "Quinua" }, "options"],
+    [{ options: ["una"] }, "options"], [{ options: ["Quinua", " quinua "] }, "options"], [{ options: ["Quinua", ""] }, "options"], [{ options: "Quinua" }, "options"], [{ options: Array.from({ length: 33 }, (_, i) => `Equipo ${i}`) }, "options"],
     [{ minEnrolled: 2 }, "min_enrolled"], [{ minEnrolled: "3" }, "min_enrolled"], [{ minEnrolled: 1025 }, "min_enrolled"],
   ];
   for (const [cambio, esperado] of casos) assert.deepEqual(await e.panel({ ...PREGUNTA, ...cambio }), { status: 400, cuerpo: { error: esperado } });

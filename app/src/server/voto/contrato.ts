@@ -24,6 +24,7 @@ import {
   type TxResult,
 } from "../stellar.ts";
 import type { VoteBody } from "../../lib/voto/tipos.ts";
+import { describeForLog } from "../log.ts";
 import { voteWasmHash } from "./despliegue.ts";
 
 /** Los errores del contrato de la votación. Son parte de su interfaz y no se renumeran. */
@@ -52,6 +53,11 @@ export function voteErrorOf(error: unknown): VoteErrorName | null {
   if (!(error instanceof ContractError)) return null;
   if (error.code !== null) return VOTE_ERRORS[error.code as keyof typeof VOTE_ERRORS] ?? null;
   return /Error\(Crypto,/.test(`${error.message} ${error.detail ?? ""}`) ? "InvalidProof" : null;
+}
+
+/** El error, para el registro. El cliente de la red a veces lanza el objeto que contestó el nodo, que no es un Error. */
+export function explain(error: unknown): string {
+  return describeForLog((error as { message?: unknown } | null)?.message ?? error);
 }
 
 /** Lo que devuelve info(), con los números grandes en texto decimal. */
