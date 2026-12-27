@@ -3,10 +3,10 @@
 // bajadas como PNG. No llevan el QR ni el enlace de la credencial, que son la entrada y su clave: se pueden publicar
 // sin riesgo. El equipo se pide al servidor en el momento, así sale con el nombre y las personas de ahora.
 import { useState } from "react";
-import { ARO, BOX, CREAM, TIP_COLOR, draw } from "@/components/marca/aro.ts";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { PassTeamState } from "@/server/evento/equipo.ts";
+import { ARO, BOX, TIP_COLOR, draw } from "@/components/marca/aro.ts";
 
 export interface InsigniaLogo {
   src: string;
@@ -28,7 +28,8 @@ interface Props {
 }
 
 const LADO = 1200;
-const ROSA = "#ea4b71";
+/** La paleta de la noche (docs/marca.md): la imagen se publica igual en cualquier tema, así que va escrita. */
+const COLORS = { papel: "#0B1626", tinta: "#F4EFE6", tinta2: "#C9C2B5", apagado: "#ACB8C9", acento: "#FF7A45", acentoChip: "#FFAB83" };
 
 function cargar(src: string): Promise<HTMLImageElement | null> {
   return new Promise((res) => {
@@ -73,22 +74,22 @@ async function dibujar(opciones: { etiqueta: string; titulo: string; subtitulo: 
   const display = getComputedStyle(document.documentElement).getPropertyValue("--display").trim() || "system-ui, sans-serif";
   const texto = getComputedStyle(document.documentElement).getPropertyValue("--texto").trim() || "system-ui, sans-serif";
 
-  ctx.fillStyle = "#0d0d12";
+  ctx.fillStyle = COLORS.papel;
   ctx.fillRect(0, 0, LADO, LADO);
   const brillo = ctx.createRadialGradient(LADO * 0.9, 0, 0, LADO * 0.9, 0, LADO * 0.8);
-  brillo.addColorStop(0, "rgba(234,75,113,0.40)");
-  brillo.addColorStop(1, "rgba(234,75,113,0)");
+  brillo.addColorStop(0, "rgba(232,84,30,0.40)");
+  brillo.addColorStop(1, "rgba(232,84,30,0)");
   ctx.fillStyle = brillo;
   ctx.fillRect(0, 0, LADO, LADO);
 
   const x = 80;
   let y = 120;
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = "#ffb3c4";
+  ctx.fillStyle = COLORS.acentoChip;
   ctx.font = `600 34px ${texto}`;
   ctx.fillText(opciones.etiqueta.toUpperCase(), x, y);
 
-  ctx.fillStyle = "#f4f4f6";
+  ctx.fillStyle = COLORS.tinta;
   ctx.font = `800 118px ${display}`;
   const titulo = renglones(ctx, opciones.titulo, LADO - 2 * x, 2);
   y += 40;
@@ -97,12 +98,12 @@ async function dibujar(opciones: { etiqueta: string; titulo: string; subtitulo: 
     ctx.fillText(l, x, y);
   }
 
-  ctx.fillStyle = ROSA;
+  ctx.fillStyle = COLORS.acento;
   ctx.font = `700 66px ${display}`;
   y += 92;
   for (const l of renglones(ctx, opciones.subtitulo, LADO - 2 * x, 1)) ctx.fillText(l, x, y);
 
-  ctx.fillStyle = "#d9d9e3";
+  ctx.fillStyle = COLORS.tinta;
   ctx.font = `500 40px ${texto}`;
   y += 10;
   for (const linea of opciones.lineas) {
@@ -111,7 +112,7 @@ async function dibujar(opciones: { etiqueta: string; titulo: string; subtitulo: 
       ctx.fillText(l, x, y);
     }
   }
-  ctx.fillStyle = "#a9a9bb";
+  ctx.fillStyle = COLORS.tinta2;
   ctx.font = `400 34px ${texto}`;
   y += 16;
   for (const l of renglones(ctx, opciones.fecha, LADO - 2 * x, 2)) {
@@ -137,7 +138,7 @@ async function dibujar(opciones: { etiqueta: string; titulo: string; subtitulo: 
       ancho += (ancho > 0 ? hueco : 0) + w;
     }
     const altoTarjeta = 44 * 2 + filas.length * alto + (filas.length - 1) * 26 + 46;
-    const arriba = LADO - 96 - altoTarjeta;
+    const arriba = LADO - 136 - altoTarjeta;
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
     if (typeof ctx.roundRect === "function") ctx.roundRect(x, arriba, LADO - 2 * x, altoTarjeta, 32);
@@ -156,20 +157,21 @@ async function dibujar(opciones: { etiqueta: string; titulo: string; subtitulo: 
       fy += alto + 26;
     }
   }
-  // El logo de Rumbo, al lado del pie: un canvas entiende los mismos trazos que un SVG.
-  const logo = 56;
+  // El logo de Rumbo, al lado del pie: un canvas entiende los mismos trazos que un SVG. La imagen se mira en un celular, tres
+  // veces más chica: con esta medida el aro acostado todavía se lee, y la frase también.
+  const logo = 84;
   const { ink, tip } = draw(ARO);
   ctx.save();
-  ctx.translate(x - 5, LADO - 57 - logo / 2);
+  ctx.translate(x - 8, LADO - 110);
   ctx.scale(logo / BOX, logo / BOX);
-  ctx.fillStyle = CREAM;
+  ctx.fillStyle = COLORS.tinta;
   ctx.fill(new Path2D(ink));
   ctx.fillStyle = TIP_COLOR;
   ctx.fill(new Path2D(tip));
   ctx.restore();
-  ctx.fillStyle = "#8b8ba0";
-  ctx.font = `400 26px ${texto}`;
-  ctx.fillText(opciones.pie, x + logo + 6, LADO - 48);
+  ctx.fillStyle = COLORS.apagado;
+  ctx.font = `600 32px ${texto}`;
+  ctx.fillText(opciones.pie, x + logo, LADO - 55);
 
   return new Promise((res) => canvas.toBlob((b) => res(b), "image/png"));
 }
