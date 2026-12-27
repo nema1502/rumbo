@@ -134,6 +134,7 @@ Si algo falla, la consola del navegador dice `[pollar] ...` con lo que contestó
 | `/admin/<evento>/importar` | Importar la lista de Luma o de Bevy; cada persona recibe su enlace (por correo cuando el servicio exista; mientras tanto, se baja en CSV) |
 | `/e/<evento>/equipo` | La inscripción por equipos de la hackatón |
 | `/admin/<evento>/informe` | El informe para quien auspicia: números, nunca personas, con hoja de impresión |
+| `/informe/<enlace>` | El mismo informe, para mandárselo a quien auspicia: sin clave ni cuenta. Quien organiza hace el enlace y lo corta desde su informe |
 | `/admin/<evento>/stands` | Stands y ruta: un stand por auspiciante con su código, la meta de la ruta y los números de cada uno |
 | `/stand/<código>` | El panel de quien atiende un stand: sus visitas y los contactos de quienes aceptaron compartirlos, con calificación, nota y CSV |
 | `/vivo/<evento>` | La pantalla en vivo para proyectar: quienes entraron, almuerzos y merch entregados, el ranking de la ruta y el espacio del sorteo. Quien organiza la abre con su clave y copia el enlace para el proyector (`?pantalla=`), que muestra la pantalla y nada más |
@@ -520,7 +521,7 @@ Para probar el motor de producción en esta máquina, sin Supabase: `pnpm db:loc
 
 ## Lo que falta
 
-- **Un enlace de solo lectura por auspiciante.** Hoy el informe (`/admin/<evento>/informe`) lo abre quien organiza, con su clave, y quien auspicia lo recibe impreso o en PDF. Viene un enlace propio por auspiciante, sin la clave del panel, que muestre solo su informe.
+- **Un informe por auspiciante.** Hoy el enlace que se comparte (`/informe/<enlace>`) es uno por evento y muestra todos los beneficios. Falta uno por auspiciante, que muestre solo lo suyo.
 - **La cuenta de organizador no pasa un evento a otra cuenta.** Un evento es de la cuenta que lo creó; la dueña suma a quien coorganiza (Tu equipo) y, para quien no tiene cuenta, está "Compartir el panel", con la clave del evento. Tampoco se comprueba del lado del servidor que la cuenta sea de Pollar (la API de Pollar con `POLLAR_SECRET_KEY` lo permitiría): hoy cualquier llave que firme el desafío entra, y por eso los topes por IP. Y los eventos de antes (los de muestra, los del MCP) no tienen dueño: se abren con su clave. Pasar un evento a una cuenta queda para después.
 - **Pollar 0.12 antes del 30-nov-2026.** La API v1 que usa `@pollar/core` 0.11 se retira ese día; en 0.12 cada firma pide confirmación a la persona salvo que la política de la app diga otra cosa, así que la inscripción tiene que mostrar ese pedido (`onConfirmationRequest`). Y para mainnet, donde Pollar no custodia cuentas, la inscripción con Google pasa a billeteras cofirmadas o a passkeys.
 
