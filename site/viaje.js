@@ -105,6 +105,7 @@ banderas.addEventListener("click", (e) => {
 
 const escenas = [...document.querySelectorAll(".escena")];
 const alPasar = { lectura: mostrarOtraVez, auspicio: contarGente };
+let termina = 0; // cuándo termina lo que se está viendo, en ms desde que abrió la página
 
 const vigia = new IntersectionObserver((cambios) => {
   for (const { target, isIntersecting } of cambios) {
@@ -112,7 +113,7 @@ const vigia = new IntersectionObserver((cambios) => {
     vigia.unobserve(target);
     const escena = target.closest(".escena");
     escena.classList.add("pasa");
-    armarLaQueSigue(escena);
+    termina = performance.now() + (escena === lectura ? DURA_LA_LECTURA : 900);
     if (quieto.matches) continue;
     for (const [nombre, hacer] of Object.entries(alPasar)) if (escena.classList.contains(nombre)) hacer(escena);
   }
@@ -128,26 +129,27 @@ for (const seccion of document.querySelectorAll("main > section")) bordeDeArriba
 
 // ---------- Que al bajar ya estén ----------
 
-// Las escenas que están lejos no se dibujan (content-visibility, en viaje.css). Mientras se mira una, la que sigue se arma en un
-// rato libre, y así nada se traba al deslizar. Si alguien baja más rápido, se arma sola al acercarse.
-const enUnRatoLibre = (hacer) => (window.requestIdleCallback ? requestIdleCallback(hacer, { timeout: 1500 }) : setTimeout(hacer, 150));
+// Para que la isla se pinte antes, las demás escenas no se dibujan todavía (content-visibility, en viaje.css). Cuando ya cayó se
+// arman de a una, con sus dibujos, en los ratos libres: así nada se traba al deslizar, y quien escucha la página las tiene todas.
+// Si alguien baja más rápido, cada una se arma sola al acercarse.
 const LA_ISLA_YA_CAYO = 2800; // en ms
+const ratoLibre = () => new Promise((listo) => (window.requestIdleCallback ? requestIdleCallback(listo, { timeout: 1500 }) : setTimeout(listo, 150)));
 
-/** El amanecer se pinta cuadro por cuadro, y ahí no hay ratos libres. Lo que se mueve en las demás escenas anda aparte. */
-function armarLaQueSigue(escena, cuando = escena === lectura ? DURA_LA_LECTURA : 900) {
-  const sigue = escenas[escenas.indexOf(escena) + 1];
-  if (sigue) setTimeout(enUnRatoLibre, cuando, () => { sigue.style.contentVisibility = "visible"; });
+/** Un rato libre que no corte lo que se está viendo: el amanecer se pinta cuadro por cuadro, y ahí no hay ninguno. */
+async function sinInterrumpir() {
+  while (performance.now() < termina) await espera(termina - performance.now());
+  await ratoLibre();
 }
 
-/** Los dibujos se bajan y se leen de a uno, cuando la isla ya cayó. */
-function traerDibujos() {
-  const [dibujo] = document.querySelectorAll('.escena img[loading="lazy"]');
-  if (!dibujo) return;
-  dibujo.loading = "eager";
-  setTimeout(enUnRatoLibre, 60, traerDibujos);
-}
-addEventListener("load", () => {
-  setTimeout(enUnRatoLibre, LA_ISLA_YA_CAYO, traerDibujos);
-  armarLaQueSigue(null, LA_ISLA_YA_CAYO + 1200);
+addEventListener("load", async () => {
+  if (!quieto.matches) await espera(LA_ISLA_YA_CAYO);
+  for (const escena of escenas) {
+    await sinInterrumpir();
+    escena.style.contentVisibility = "visible";
+    for (const dibujo of escena.querySelectorAll('img[loading="lazy"]')) {
+      await sinInterrumpir();
+      dibujo.loading = "eager";
+    }
+  }
 });
 })();

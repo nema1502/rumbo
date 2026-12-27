@@ -48,12 +48,14 @@
 /* ---------- Los dos idiomas ---------- */
 html:not([lang="en"]) body [lang="en"], html[lang="en"] body [lang="es"] { display: none; }
 
+/* Lo que se elige con el teclado no queda abajo del botón que está siempre a mano */
+html { scroll-padding-top: 76px; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body { background: var(--noche); overflow-x: hidden; overflow-x: clip; }
 
 /* ---------- La cabecera: arriba del cielo, sin fondo, con los colores de la hora ---------- */
 .cabecera {
-  position: absolute; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; gap: 8px;
+  --foco: #ffab83; position: absolute; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; gap: 8px;
   width: min(1380px, 100% - 2 * max(16px, 4vw)); min-height: 64px; margin-inline: auto; background: none; border: 0; color: #f4efe6;
 }
 .cabecera .marca { margin-right: auto; }
@@ -61,11 +63,11 @@ body { background: var(--noche); overflow-x: hidden; overflow-x: clip; }
 .cabecera .boton-icono:hover { background: #4b5b84; }
 .cabecera .boton-icono svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 /* Con el mundo de día (meetup y taller), la tinta es la del día */
-body:has(.portada[data-world="island"]) .cabecera { color: #0f1c2e; }
+body:has(.portada[data-world="island"]) .cabecera { --foco: #a23609; color: #0f1c2e; }
 body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb(15 28 46 / 0.1); }
 body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { background: rgb(15 28 46 / 0.2); }
 
-.salto { position: absolute; z-index: 20; left: 16px; top: 8px; padding: 12px 18px; border-radius: 999px; background: #f4efe6; color: #0f1c2e; font-weight: 600; transform: translateY(-80px); }
+.salto { --foco: #ffab83; position: absolute; z-index: 20; left: 16px; top: 8px; padding: 12px 18px; border-radius: 999px; background: #f4efe6; color: #0f1c2e; font-weight: 600; transform: translateY(-80px); }
 .salto:focus { transform: none; }
 
 /* ---------- Los botones ---------- */
@@ -382,9 +384,9 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .auspicio dt { font: 600 max(0.95rem, 16 * var(--u))/1.2 var(--texto); }
 .auspicio dd { margin: 0; font: 800 calc(40 * var(--u))/0.9 var(--display); letter-spacing: -0.05em; }
 .auspicio-plata p { margin-top: calc(12 * var(--u)); font: 600 max(0.92rem, 15 * var(--u))/1.35 var(--texto); text-wrap: balance; }
-.auspicio-enlaces { display: flex; justify-content: center; gap: clamp(10px, 5.6vw, 22px); white-space: nowrap; }
+.auspicio-enlaces { display: flex; justify-content: center; gap: clamp(10px, 5.6vw, 22px); }
 .auspicio-plata .auspicio-enlaces { margin-top: 0; }
-.auspicio-enlaces a { display: inline-flex; align-items: center; min-height: 48px; font-size: max(1rem, 17 * var(--u)); text-decoration-thickness: 2px; text-decoration-color: #ff7a45; text-underline-offset: 5px; }
+.auspicio-enlaces a { display: inline-flex; align-items: center; min-height: 48px; white-space: nowrap; font-size: max(1rem, 17 * var(--u)); text-decoration-thickness: 2px; text-decoration-color: #ff7a45; text-underline-offset: 5px; }
 
 /* ---------- 5. El voto secreto ---------- */
 .voto { background: var(--noche); }
@@ -427,7 +429,7 @@ html:not(.js) .banderas { display: none; }
 .archipielago li:nth-child(even) strong { left: auto; right: 102%; }
 
 /* ---------- 7. El final ---------- */
-.final { min-height: 0; padding-bottom: 0; background: radial-gradient(circle at 50% calc(420 * var(--u)), #fff9ee calc(150 * var(--u)), #ffeccb calc(150 * var(--u) + 1px) calc(230 * var(--u)), #ffdfae calc(230 * var(--u) + 1px) calc(320 * var(--u)), #ffd08f calc(320 * var(--u) + 1px)); }
+.final { min-height: 0; padding-bottom: 0; contain-intrinsic-height: auto calc(1120 * var(--u)); background: radial-gradient(circle at 50% calc(420 * var(--u)), #fff9ee calc(150 * var(--u)), #ffeccb calc(150 * var(--u) + 1px) calc(230 * var(--u)), #ffdfae calc(230 * var(--u) + 1px) calc(320 * var(--u)), #ffd08f calc(320 * var(--u) + 1px)); }
 .final h2 { font-size: calc(74 * var(--u)); }
 .final h2 [lang="es"] { font-size: 0.86em; }
 .final .cta { margin-top: calc(18 * var(--u)); }
@@ -454,7 +456,6 @@ html:not(.js) .banderas { display: none; }
 @media (min-width: 900px) and (orientation: landscape) {
   .escena { --alto: clamp(800 * var(--u), 100svh + 30 * var(--u), 1000 * var(--u)); }
   .escena h2, .auspicio h2, .voto h2 { font-size: calc(122 * var(--u)); letter-spacing: -0.05em; }
-  .escena-texto { padding-top: calc(76 * var(--u)); }
   .escena-texto > p { margin-top: calc(16 * var(--u)); font-size: max(1.1rem, 26 * var(--u)); }
 
   .lectura .lamina { --l: calc(1.12 * var(--u)); }
@@ -627,7 +628,7 @@ html:not(.js) .banderas { display: none; }
 /* ---------- Las hojas para leer con tiempo ---------- */
 .hoja {
   margin: auto auto 0; width: min(760px, 100vw - 16px); max-height: min(86dvh, 900px); padding: 30px clamp(20px, 5vw, 44px) 44px; border: 0; border-radius: 34px 34px 0 0;
-  --foco: #a23609; background: var(--papel); color: var(--tinta); text-align: left; overflow-y: auto; overscroll-behavior: contain;
+  --foco: #a23609; background: var(--papel); color: var(--tinta); text-align: left; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #8a94a3 transparent;
 }
 .hoja::backdrop { background: rgb(8 14 28 / 0.66); }
 .cerrar { appearance: none; position: sticky; z-index: 1; top: 0; float: right; display: grid; place-items: center; width: 48px; height: 48px; margin: -10px -10px 0 10px; border: 0; border-radius: 50%; background: #0f1c2e; color: #f7f2e8; cursor: pointer; }
@@ -652,15 +653,14 @@ html:not(.js) .banderas { display: none; }
 .hoja dt { font-weight: 600; color: var(--tinta); }
 .hoja dd { margin: 2px 0 0; }
 .hoja a:not(.boton) { color: var(--acento-texto); font-weight: 600; }
-/* El diagrama entra donde se lo puede leer; en el celular, lo mismo está contado en una lista */
+/* El diagrama entra donde se lo puede leer. En el celular, lo mismo está contado en una lista, que se escucha en los dos */
 .arquitectura { margin: 16px 0; }
 .arquitectura-svg { display: none; }
-.arquitectura-lista { margin: 0; padding-left: 20px; }
 @media (min-width: 1000px) {
   #hecho { width: min(1080px, 94vw); }
   #hecho > :not(.arquitectura, .cerrar) { max-width: 46rem; }
   .arquitectura-svg { display: block; width: 100%; height: auto; }
-  .arquitectura-lista { display: none; }
+  .hoja .arquitectura-lista { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .arq-nodo rect { fill: #ffffff; stroke: var(--linea); stroke-width: 1.5; }
 .arq-nodo-app rect { stroke: var(--acento); stroke-width: 2.5; }
