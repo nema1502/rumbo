@@ -3,6 +3,7 @@
 // y el panel no le pegan a la red en cada carga. La pantalla espera la lectura hasta cuatro segundos; si la red
 // tarda más, sigue con lo que dice la base y la lectura termina sola, para la próxima carga. Si la red falla,
 // no se sabe (null) y eso se recuerda menos tiempo, para volver a preguntar pronto.
+import type { EventRecord, Repo, TicketType } from "../repo.ts";
 import { rumboPass } from "../stellar.ts";
 
 export interface ContractCapacity {
@@ -66,6 +67,17 @@ export async function readContractCapacity(contractId: string | null | undefined
 /** Si el contrato ya no emite más: emitió tantas como puede. Sin dato, no se dice agotada. */
 export function isSoldOut(cupo: ContractCapacity | null): boolean {
   return cupo !== null && cupo.capacity > 0 && cupo.issued >= cupo.capacity;
+}
+
+/**
+ * Las entradas que ya no se pueden sacar: todas si se llenó el evento, que las cuenta juntas, o la del contrato que no
+ * emite más. Un lugar reservado por una inscripción que no terminó no cuenta: si la cortó el servidor, el lugar vuelve
+ * cuando otra persona lo pide (emitir.ts), y para pedirlo la entrada tiene que seguir a la vista.
+ */
+export async function soldOutTickets(repo: Repo, event: EventRecord, tickets: readonly TicketType[]): Promise<Set<string>> {
+  const full = await repo.eventFull(event, "issued");
+  const soldOut = await Promise.all(tickets.map(async (ticket) => full || isSoldOut(await readContractCapacity(ticket.contractId ?? event.contractId))));
+  return new Set(tickets.filter((_, i) => soldOut[i]).map((ticket) => ticket.id));
 }
 
 /**

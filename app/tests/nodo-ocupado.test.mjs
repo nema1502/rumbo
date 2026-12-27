@@ -43,7 +43,7 @@ test("si no se desocupa, se rinde con lo que contestó; un error de verdad no se
   }
 });
 
-test("todo lo que el servidor le pide al nodo pasa por ahí, y el celular de quien vota también insiste", async (t) => {
+test("todo lo que el servidor le pregunta al nodo pasa por ahí, y el celular de quien vota también insiste", async (t) => {
   const pedidos = [];
   const original = globalThis.fetch;
   globalThis.__rumboRpc = undefined;

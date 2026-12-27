@@ -37,6 +37,7 @@ import {
   type TicketType,
 } from "./repo.ts";
 import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
+import { settleInterrupted } from "./evento/emitir.ts";
 import { isListOnly } from "./evento/por-lista.ts";
 import { pollarRejected } from "./kit/publicar.ts";
 import { isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
@@ -919,6 +920,8 @@ export function refreshFromChainInTurn(event: EventRecord, repo: Repo = getRepo(
  */
 export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo()): Promise<ChainSyncSummary> {
   const started = Date.now();
+  // Antes de leer los pases: el que dejó pendiente un corte no tiene cuenta, y más abajo no se lo podría buscar en la red.
+  const recovered = await settleInterrupted(repo, event.id);
   const [ticketTypes, passes] = await Promise.all([repo.listTicketTypes(event.id), repo.listPasses(event.id)]);
   const contractOf = (pass: Pass): string | null => ticketTypes.find((t) => t.id === pass.ticketTypeId)?.contractId ?? event.contractId;
   const contractIds = [...new Set([...ticketTypes.map((t) => t.contractId), event.contractId].filter((c): c is string => Boolean(c)))];
@@ -930,7 +933,7 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
     passesChecked: 0,
     checkInsAdded: 0,
     redemptionsAdded: 0,
-    passesFixed: 0,
+    passesFixed: recovered,
     pendingSync: 0,
     unknownOnChain: 0,
     mismatches: [],

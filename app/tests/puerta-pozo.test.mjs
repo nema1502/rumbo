@@ -562,6 +562,8 @@ test("los montos se revisan antes de tocar nada", async () => {
   for (const malo of [{}, { ...MONTOS, perPerson: "0" }, { ...MONTOS, perPerson: "-1" }, { ...MONTOS, perPerson: "1.555" }, { ...MONTOS, perPerson: 1 }, { ...MONTOS, maxPeople: 0 }, { ...MONTOS, maxPeople: 1.5 }, { ...MONTOS, maxPeople: "20" }, { ...MONTOS, maxPeople: 67 }, { ...MONTOS, advance: "30.01" }, { ...MONTOS, advance: "" }]) {
     assert.deepEqual(await openEventPool(d.event, malo), { ok: false, error: "amounts" }, JSON.stringify(malo));
   }
+  const muchos = { ...MONTOS, maxPeople: 200 };
+  assert.deepEqual(await openEventPool(d.event, muchos), { ok: false, error: "amounts" }, "desde el panel, hasta cien");
   red.linea = false;
   assert.deepEqual(await openEventPool(d.event, MONTOS), { ok: false, error: "organizer" });
   assert.deepEqual([red.pedidos, await T.getEventPool(d.event.id)], [[], null]);

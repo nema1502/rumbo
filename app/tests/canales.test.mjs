@@ -368,8 +368,9 @@ test("la inscripción pide los canales antes de crear la cuenta de la persona", 
   const repo = getRepo();
   const { event, ticket } = await eventoDePrueba(repo, { beneficio: false });
   await repo.updateEvent(event.id, { published: true });
-  globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "x" }) };
-  const { register } = stellar.rumboPass;
+  let correos = 0;
+  globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: String(++correos) }) };
+  const { register, status } = stellar.rumboPass;
   globalThis.__rumboAccounts = {
     kind: "dev",
     getForPerson: async () => null,
@@ -381,22 +382,26 @@ test("la inscripción pide los canales antes de crear la cuenta de la persona", 
   };
   try {
     // Dos pedidos a la vez de la misma persona: el contrato acepta uno, y el otro termina después.
-    let segundo = false;
+    let intentos = 0;
     stellar.rumboPass.register = async () => {
-      if (segundo) {
+      if (++intentos > 1) {
         await sleep(100);
         throw new stellar.ContractError("ya tiene (de mentira)", 2);
       }
-      segundo = true;
       return { hash: "h-bueno", ledger: 1, number: 1 };
     };
     stellar.rumboPass.status = async () => ({ has_pass: true, number: 1, checked_in: false, redeemed: [] });
     const pedir = () => registerForEvent({ slug: event.slug, ticketTypeId: ticket.id, name: "Ana", email: "ana@example.com", lang: "es" });
     const [a, b] = await Promise.all([pedir(), pedir()]);
     assert.deepEqual([a.kind, b.kind, a.chainNumber, b.chainNumber], ["created", "created", 1, 1]);
+    assert.equal(a.pass.id, b.pass.id);
+    assert.equal(intentos, 1, "el segundo pedido reutiliza la emisión del primero");
+    assert.equal(correos, 1);
     assert.equal((await repo.getPassView(a.pass.id)).pass.txHash, "h-bueno", "la credencial conserva el enlace a su transacción");
   } finally {
     stellar.rumboPass.register = register;
+    stellar.rumboPass.status = status;
+    delete globalThis.__rumboMailer;
     delete globalThis.__rumboAccounts;
   }
 });
