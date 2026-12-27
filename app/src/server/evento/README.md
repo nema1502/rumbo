@@ -4,11 +4,11 @@ Lo que pasa entre la página pública del evento y la credencial con QR. Las pan
 
 ## El recorrido
 
-1. `/e/<evento>` muestra el afiche (nombre, fecha, lugar, qué incluye) y una tarjeta por entrada, cada una con su único botón: "Inscribirme" si es gratis, "Comprar" si es paga (debajo, "o con el QR del banco" queda deshabilitado y marcado "pronto").
+1. `/e/<evento>` muestra la isla del evento con la gente que ya se inscribió, el afiche (nombre, fecha, lugar, qué incluye) y una tarjeta por entrada, cada una con su único botón: "Inscribirme" si es gratis, "Comprar" si es paga (debajo, "o con el QR del banco" queda deshabilitado y marcado "pronto").
 2. `/e/<evento>/inscripcion?entrada=<id>` pide el nombre y el correo. Una sola acción: "Confirmar inscripción" o "Pagar 10 USDC de prueba". Mientras la red confirma, el botón dice "Creando tu credencial".
 3. La acción del formulario (`inscripcion/actions.ts`) llama a `publicRegistration` (`inscripcion.ts`), la puerta pública: mira si el evento entra solo por lista (abajo) y, si no, sigue con `registerForEvent`, que crea o busca a la persona, le pide su cuenta al `AccountProvider`, llama a `register` (gratis) o a `buy` (paga: la plata sale de la cuenta de la persona y el servidor paga la comisión de red), guarda el pase, le da los beneficios de su entrada, crea la clave de acceso y prepara el correo con el enlace personal (sale cuando el servicio de correo exista; mientras tanto, el enlace queda en la pantalla de confirmación).
 4. `/e/<evento>/listo?pase=<id>&k=<clave>` dice "Inscripción lista" o "Entrada paga" y lleva a la credencial.
-5. `/p/<id>?k=<clave>` es la credencial: el evento, el nombre, "Credencial N de M", el estado (inscripción lista, entrada paga o ya entró), el QR grande, que se renueva solo cada 20 segundos (lo arma el celular, sin red, con lo que la credencial recibe al abrirse: `QrRotante.tsx`), y lo que le toca a la persona con su chip. "Descargar en SVG" baja la versión para imprimir (100 por 150 milímetros), con un QR fijo marcado como "Credencial impresa".
+5. `/p/<id>?k=<clave>` es la credencial: el evento, el nombre, "Credencial N de M", el estado (inscripción lista, entrada paga o ya entró), el QR grande, que se renueva solo cada 20 segundos (lo arma el celular, sin red, con lo que la credencial recibe al abrirse: `QrRotante.tsx`), su camino por los lugares del evento y lo que le toca a la persona con su chip. "Descargar en SVG" baja la versión para imprimir (100 por 150 milímetros), con un QR fijo marcado como "Credencial impresa".
 
 ## La clave de acceso
 
@@ -18,13 +18,19 @@ El enlace personal lleva `k=<clave>`: un secreto al azar por pase (dieciséis by
 
 `credencial.ts` arma la vista desde el espejo de la base (pases, check-ins, canjes). Cuando la base dice que algo todavía no pasó, lo confirma con `status()` en la cadena, con un tope de cuatro segundos: si la red no contesta, vale el espejo. Los estados de cada beneficio: pendiente, canjeado, pagada (para retirar), para retirar, en el sorteo, ganado y entregado.
 
+## El camino y las tapas
+
+Debajo del QR van los lugares del evento que le tocan a esa credencial, unidos por un sendero (`src/components/world/path`). Una parada se pinta cuando la mesa leyó el QR, no cuando la persona la toca. `stops.ts` decide qué paradas van, en qué orden y cuál sigue, sin dibujar nada (`tests/mundo-camino.test.mjs`). El camino no le pregunta nada nuevo al servidor: los canjes vienen con la consulta que la credencial ya hacía, con el lugar de cada uno (`place`), y las tarjetas de los stands, el equipo y la votación le cuentan lo suyo en la misma pantalla (`card-news.ts`). El voto es secreto: que esa persona votó lo sabe solo su navegador.
+
+La isla de cada evento es también su tapa: en la lista, en su página y en la imagen que sale al compartir el enlace (`src/components/world/cover`, con los datos de `tapa.ts`). Muestra cuánta gente hay, nunca quién es. Es un dibujo, sin motor ni JavaScript, y si no se puede leer, todo lo demás sale igual.
+
 ## La API
 
 | Ruta | Qué hace |
 |---|---|
 | `GET /api/evento/<slug>` | Lo público del evento, sus entradas con lo que incluye cada una y el catálogo de beneficios |
 | `POST /api/evento/<slug>/inscripcion` | Inscribe o cobra, igual que el formulario. Cuerpo `{ ticketTypeId, name, email, lang? }`. Devuelve `201 { status: "created", passId, url, paid }` o `200 { status: "existing" }`; `400` campos, `402` sin pago, `404` evento o entrada, `403` el evento entra solo por lista, `409` sin lugares, `429` demasiados pedidos seguidos, `502` red |
-| `GET /api/pase/<id>?k=<clave>` | La credencial como datos, con el QR fijo de la impresa (`qr`) y lo que el celular necesita para armar el que rota (`live`) |
+| `GET /api/pase/<id>?k=<clave>` | La credencial como datos, con el QR fijo de la impresa (`qr`), lo que el celular necesita para armar el que rota (`live`) y en qué lugar de la isla se busca cada canje (`place`) |
 | `GET /api/pase/<id>/svg?k=<clave>[&lang=es\|en][&ver=1]` | La credencial para imprimir. Por defecto se descarga; con `ver=1` se muestra |
 
 ## Los eventos que entran solo por lista
