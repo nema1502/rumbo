@@ -65,10 +65,10 @@ html:has(.scene[data-light="night"]) { scrollbar-color: #4a5f80 #0b1626; }
 /* Hasta dos renglones: un nombre largo se parte antes que cortarse */
 .scene-bar-event { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; }
 .scene-bar-aside { margin-left: auto; flex: none; font-weight: 600; color: var(--tinta-2); white-space: nowrap; }
-/* Una estrella justo atrás de una letra chica parece un signo, y la frase termina en dos puntos: ahí el cielo se desenfoca. No va donde
-   hay algo que se abre, porque lo que se abre dejaría de medir la pantalla entera. */
-.scene-bar-aside:not(:has(.pop)), .scene-note > span, .event-when > * { padding-inline: 6px; border-radius: 8px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.scene-note > span, .event-when > * { margin-inline: -6px; }
+/* En órbita hay estrellas, y una justo atrás de una letra chica parece un signo: la frase termina en dos puntos. Ahí el cielo se
+   desenfoca. No va donde hay algo que se abre, porque lo que se abre dejaría de medir la pantalla entera. */
+.scene:has(> .flat-sky[data-world="orbit"]) :is(.scene-bar-aside:not(:has(.pop)), p.scene-note, .scene-note > span, .event-when > *) { padding-inline: 6px; border-radius: 8px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.scene:has(> .flat-sky[data-world="orbit"]) :is(p.scene-note, .scene-note > span, .event-when > *) { margin-inline: -6px; }
 
 /* ---------- Lo que pasa, y el botón ---------- */
 
