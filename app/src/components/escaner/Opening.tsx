@@ -7,8 +7,10 @@ import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { useT } from "@/i18n/client.tsx";
 
 /** Al irse, la aguja deja dicho hacia dónde apuntaba. */
-const leaveHeading = (lens: HTMLElement) => () => {
-  const { a, b } = new DOMMatrix(getComputedStyle(lens.querySelector(".dial-needle")!).transform);
+const leaveHeading = (lens: HTMLElement | null) => () => {
+  const needle = lens?.querySelector(".dial-needle");
+  if (!needle) return;
+  const { a, b } = new DOMMatrix(getComputedStyle(needle).transform);
   document.documentElement.style.setProperty("--heading", `${Math.atan2(b, a)}rad`);
 };
 
