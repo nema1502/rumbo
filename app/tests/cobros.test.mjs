@@ -364,7 +364,7 @@ test("al leer el QR se elige la credencial de este evento entre las del celular,
   const [d, otra] = [await feria(), await feria()];
   const [ana, ajena] = [await persona(d, "Ana"), await persona(otra, "Ana en otro evento")];
   const cobro = await cobrar(d);
-  assert.deepEqual(await mirar(cobro, ajena), { phase: "open", passId: null, mine: false, balance: null, topUp: 0, receipt: null }, "con la de otro evento, a inscribirse");
+  assert.deepEqual(await mirar(cobro, ajena), { phase: "open", passId: null, choose: [], mine: false, balance: null, topUp: 0, receipt: null }, "con la de otro evento, a inscribirse");
   assert.equal((await currentCharge(cobro.code)).seenAt, null, "y al stand no se le avisa nada");
 
   const primera = await mirar(cobro, ajena, ana);
@@ -381,6 +381,21 @@ test("al leer el QR se elige la credencial de este evento entre las del celular,
   assert.deepEqual(await mirar(cobro, ana).then((m) => [m.balance, m.topUp]), [1500, 0]);
   red.caida = true;
   assert.deepEqual(await mirar(cobro, ana).then((m) => [m.passId, m.balance]), [ana.pass.id, null], "sin poder leer el saldo se paga igual");
+});
+
+test("con dos credenciales del evento en el mismo celular no se adivina quién paga: se elige, y después se mira solo esa", async () => {
+  const [d, otra] = [await feria(), await feria()];
+  const [ana, hijo, ajena] = [await persona(d, "Ana"), await persona(d, "Su hijo"), await persona(otra, "Ana en otro evento")];
+  red.saldos.set(hijo.cuenta.publicKey(), 30_000_000n);
+  const cobro = await cobrar(d);
+  for (const orden of [[ana, ajena, hijo], [hijo, ana]]) {
+    const { passId, choose, balance, receipt } = await mirar(cobro, ...orden);
+    assert.deepEqual([passId, balance, receipt], [null, null, null]);
+    assert.deepEqual([...choose].sort(), [ana.pass.id, hijo.pass.id].sort(), "solo las de este evento");
+  }
+  assert.equal((await waitForChange(cobro.code, null, 0)).phase, "seen", "el stand se entera igual");
+  assert.deepEqual(await mirar(cobro, hijo).then((m) => [m.passId, m.choose, m.balance]), [hijo.pass.id, [], 300]);
+  assert.deepEqual(await mirar(cobro, ana, ana).then((m) => [m.passId, m.choose]), [ana.pass.id, []], "la misma guardada dos veces es una");
 });
 
 test("el comprobante lo vuelve a abrir quien pagó, y nadie más", async () => {

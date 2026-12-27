@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 const { afterPay, firstScreen, retryIn, screenOf, secondsLeft } = await import("../src/lib/cobros/pantalla.ts");
 const { TONES } = await import("../src/lib/cobros/reglas.ts");
-const { forgetBill, passesHere, pendingBill, rememberBill } = await import("../src/lib/cobros/este-celular.ts");
+const { eventFirst, forgetBill, nameToChoose, passesHere, pendingBill, rememberBill } = await import("../src/lib/cobros/este-celular.ts");
 const { billQr, billUrl } = await import("../src/lib/cobros/qr.ts");
 const { abrir, guardar } = await import("../src/lib/credencial-local.ts");
 
@@ -16,14 +16,16 @@ function almacen(datos = {}) {
   return new Proxy(datos, { get: (o, k) => metodos[k] ?? o[k] });
 }
 
-const mirada = (cambio) => ({ phase: "open", passId: null, mine: false, receipt: null, ...cambio });
+const mirada = (cambio) => ({ phase: "open", passId: null, choose: [], mine: false, receipt: null, ...cambio });
 
 test("al leer el QR: con credencial se paga, sin credencial se inscribe, y una cuenta que ya no sirve se dice", () => {
   assert.equal(screenOf(mirada({ passId: "A" })), "ready");
   assert.equal(screenOf(mirada({ phase: "seen", passId: "A" })), "ready", "que alguien ya la mire no la cierra");
   assert.equal(screenOf(mirada({})), "no_pass");
+  assert.equal(screenOf(mirada({ choose: ["A", "B"] })), "choose", "con dos en el mismo celular, quién paga lo dice la persona");
   for (const phase of ["expired", "cancelled"]) {
     assert.equal(screenOf(mirada({ phase, passId: "A" })), phase);
+    assert.equal(screenOf(mirada({ phase, choose: ["A", "B"] })), phase, "y si ya no se puede pagar, no hay nada que elegir");
     assert.equal(firstScreen(phase), phase, "eso se sabe sin preguntar");
   }
   assert.equal(firstScreen(null), "gone");
@@ -56,14 +58,22 @@ test("las esperas crecen y tienen tope, y lo que falta para vencer se dice reci�
 test("el celular encuentra sus credenciales guardadas, y una que no se puede leer no frena a las demás", async () => {
   const llave = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   const datos = almacen({ "rumbo.theme": "dark", "rumbo.credencial.v1.11111111-1111-4111-8111-111111111111": "{roto" });
-  const copia = (passId) => ({ live: { passId, seed: `semilla-${passId}`, certificate: "" }, view: { benefits: [], checkedIn: false }, evento: "Feria", detalle: "", lang: "es" });
+  const copia = (passId) => ({ live: { passId, seed: `semilla-${passId}`, certificate: "" }, view: { person: { name: `Dueña de ${passId}` }, number: 7, benefits: [], checkedIn: false }, evento: "Feria", detalle: "", lang: "es" });
   for (const id of ["AAAAAAA2", "BBBBBBB2"]) await guardar(datos, copia(id), `clave-${id}`, async () => llave);
   const abrirCon = (db, url) => abrir(db, url, async () => llave);
   const encontradas = await passesHere(datos, abrirCon);
-  assert.deepEqual(encontradas.map(({ passId, seed }) => [passId, seed]).sort(), [["AAAAAAA2", "semilla-AAAAAAA2"], ["BBBBBBB2", "semilla-BBBBBBB2"]]);
+  assert.deepEqual(encontradas.map(({ passId, seed, name, number, event }) => [passId, seed, name, number, event]).sort(), [["AAAAAAA2", "semilla-AAAAAAA2", "Dueña de AAAAAAA2", 7, "Feria"], ["BBBBBBB2", "semilla-BBBBBBB2", "Dueña de BBBBBBB2", 7, "Feria"]]);
   const { href } = encontradas[0];
   assert.equal((await abrirCon(datos, new URL(href, "https://x"))).live.passId, encontradas[0].passId, "el enlace del comprobante abre esa credencial");
   assert.deepEqual(await passesHere(almacen(), abrirCon), []);
+});
+
+test("para elegir quién paga: cada credencial con su nombre, y con su número si hay dos iguales; las de este evento primero", () => {
+  const pase = (passId, name, number, event) => ({ passId, name, number, event });
+  const [ana, otraAna, beto] = [pase("A", "Ana Rojas", 14, "Feria"), pase("B", "Ana Rojas", 15, "Feria"), pase("C", "Beto Paz", null, "Otra")];
+  assert.deepEqual([ana, otraAna, beto].map((p) => nameToChoose(p, [ana, otraAna, beto])), ["Ana Rojas, 14", "Ana Rojas, 15", "Beto Paz"]);
+  assert.equal(nameToChoose(ana, [ana, beto]), "Ana Rojas");
+  assert.deepEqual(eventFirst([beto, ana, beto, otraAna], "Feria").map((p) => p.passId), ["A", "B", "C", "C"]);
 });
 
 test("después de inscribirse se vuelve a la cuenta de ese evento, y solo mientras sirva", () => {

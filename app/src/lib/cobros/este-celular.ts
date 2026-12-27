@@ -10,6 +10,11 @@ const PASSES = "rumbo.credencial.v1.";
 const COPY_RE = /^[a-f0-9-]{36}$/;
 
 export interface PhonePass extends SigningPass {
+  /** De quién es y su número, como los dice la propia credencial: para elegir cuál paga cuando hay más de una. */
+  name: string;
+  number: number | null;
+  /** Cómo se llamaba el evento cuando se guardó. */
+  event: string;
   /** Dónde se vuelve a abrir esa credencial en este celular, también sin señal. */
   href: string;
 }
@@ -23,11 +28,17 @@ export async function passesHere(storage: Storage = localStorage, open: (storage
     copies.map(async (key): Promise<PhonePass | null> => {
       const href = `/p/guardada#${key.slice(PASSES.length)}`;
       const copy = await open(storage, new URL(href, "https://rumbo.local")).catch(() => null);
-      return copy ? { passId: copy.live.passId, seed: copy.live.seed, href } : null;
+      return copy ? { passId: copy.live.passId, seed: copy.live.seed, name: copy.view.person?.name ?? "", number: copy.view.number ?? null, event: copy.evento, href } : null;
     }),
   );
   return found.filter((pass) => pass !== null);
 }
+
+/** Primero las del evento de la cuenta: el servidor mira unas pocas, y quien va a muchos eventos tiene más guardadas que esas. */
+export const eventFirst = (passes: readonly PhonePass[], event: string): PhonePass[] => [...passes].sort((a, b) => Number(b.event === event) - Number(a.event === event));
+
+/** Cómo se nombra una credencial para elegirla: con su número si hay dos a nombre de lo mismo. */
+export const nameToChoose = (pass: PhonePass, among: readonly PhonePass[]): string => (pass.number !== null && among.some((other) => other.passId !== pass.passId && other.name === pass.name) ? `${pass.name}, ${pass.number}` : pass.name);
 
 const RETURN_KEY = "rumbo.pagar.vuelta";
 /** Una cuenta dura cinco minutos: pasado esto, volver a ella no sirve de nada. */

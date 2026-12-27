@@ -139,8 +139,10 @@ async function receiptFor(charge: Charge, pass: Pass): Promise<Receipt | null> {
 
 export interface Look {
   phase: ChargePhase;
-  /** Cuál de las credenciales de este celular es de este evento. Null: ninguna, hay que inscribirse. */
+  /** Con cuál de las credenciales de este celular se paga. Null: ninguna es de este evento, o son varias y falta elegir. */
   passId: string | null;
+  /** Las de este evento, si no se sabe cuál paga. Con más de una lo dice la persona: nunca se adivina de quién sale la plata. */
+  choose: string[];
   /** Esa credencial es la que la está pagando, o la que la pagó. */
   mine: boolean;
   /** Lo que tiene esa credencial para gastar, en centavos. Null: la red no contestó. */
@@ -157,25 +159,24 @@ const MAX_PROOFS = 12;
 export async function lookAtCharge(code: string, proofs: readonly PassProof[]): Promise<Look | null> {
   const charge = await currentCharge(code);
   if (!charge) return null;
-  const nobody: Look = { phase: phaseOf(charge), passId: null, mine: false, balance: null, topUp: 0, receipt: null };
+  const nobody: Look = { phase: phaseOf(charge), passId: null, choose: [], mine: false, balance: null, topUp: 0, receipt: null };
+  const proven = await Promise.all(proofs.slice(0, MAX_PROOFS).map((proof) => provenPass(charge.eventId, proof, lookMessage(code, proof.passId))));
+  // Una misma credencial puede estar guardada dos veces: se cuenta una.
+  const here = [...new Map(proven.flatMap((pass) => (pass ? [[pass.id, pass] as const] : []))).values()];
+  if (here.length > 0 && nobody.phase === "open") await markSeen(code, true);
   // En un mismo celular puede haber dos credenciales del evento: si una de ellas la pagó, es esa la que se muestra.
-  const payerFirst = proofs.slice(0, MAX_PROOFS).sort((a, b) => Number(b.passId === charge.payerPassId) - Number(a.passId === charge.payerPassId));
-  for (const proof of payerFirst) {
-    const pass = await provenPass(charge.eventId, proof, lookMessage(code, proof.passId));
-    if (!pass) continue;
-    if (nobody.phase === "open") await markSeen(code, true);
-    const look: Look = { ...nobody, passId: pass.id, mine: charge.payerPassId === pass.id };
-    const receipt = await receiptFor(charge, pass);
-    if (receipt) return { ...look, balance: receipt.balance, receipt };
-    try {
-      const balance = centsIn((await buyerBalance(pass)) ?? 0n);
-      const missing = charge.cents - balance;
-      return { ...look, balance, topUp: missing > 0 ? Math.max(missing, Math.round(initialTestUsdc() * 100)) : 0 };
-    } catch {
-      return look; // Que no se pueda leer el saldo no frena a nadie: al pagar se vuelve a mirar.
-    }
+  const pass = here.find(({ id }) => id === charge.payerPassId) ?? (here.length === 1 ? here[0] : undefined);
+  if (!pass) return { ...nobody, choose: here.map(({ id }) => id) };
+  const look: Look = { ...nobody, passId: pass.id, mine: charge.payerPassId === pass.id };
+  const receipt = await receiptFor(charge, pass);
+  if (receipt) return { ...look, balance: receipt.balance, receipt };
+  try {
+    const balance = centsIn((await buyerBalance(pass)) ?? 0n);
+    const missing = charge.cents - balance;
+    return { ...look, balance, topUp: missing > 0 ? Math.max(missing, Math.round(initialTestUsdc() * 100)) : 0 };
+  } catch {
+    return look; // Que no se pueda leer el saldo no frena a nadie: al pagar se vuelve a mirar.
   }
-  return nobody;
 }
 
 /** Quien la miraba dijo que no: el stand deja de esperar a esa persona, y el QR sirve para otra. */

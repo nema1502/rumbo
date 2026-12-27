@@ -7,19 +7,21 @@ import type { ChargePhase } from "./reglas.ts";
 /**
  * El celular de quien leyó el QR.
  *   looking: buscando su credencial   ready: puede pagar   no_pass: le falta la credencial de este evento
+ *   choose: en este celular hay más de una, y falta decir quién paga
  *   paying: su pago salió             waiting: se cortó, y todavía no se sabe
  *   paid: su comprobante              taken: la pagó, o la está pagando, otra persona
  *   expired, cancelled, gone: esa cuenta ya no sirve
  */
-export type PayScreen = "looking" | "ready" | "no_pass" | "paying" | "waiting" | "paid" | "taken" | "expired" | "cancelled" | "gone";
+export type PayScreen = "looking" | "ready" | "choose" | "no_pass" | "paying" | "waiting" | "paid" | "taken" | "expired" | "cancelled" | "gone";
 
 /** Al abrir la página, o al volver a mirar: lo que contestó el servidor sobre las credenciales de este celular. */
-export function screenOf(look: { phase: ChargePhase; passId: string | null; mine: boolean; receipt: unknown }): PayScreen {
+export function screenOf(look: { phase: ChargePhase; passId: string | null; choose: readonly string[]; mine: boolean; receipt: unknown }): PayScreen {
   if (look.receipt) return "paid";
   if (look.phase === "paying") return look.mine ? "paying" : "taken";
   if (look.phase === "paid") return "taken";
   if (look.phase === "expired" || look.phase === "cancelled") return look.phase;
-  return look.passId ? "ready" : "no_pass";
+  if (look.passId) return "ready";
+  return look.choose.length > 0 ? "choose" : "no_pass";
 }
 
 /** Antes de preguntar nada: una cuenta que ya venció se dice enseguida; una paga puede ser de este mismo celular. */

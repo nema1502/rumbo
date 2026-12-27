@@ -3,7 +3,7 @@
 // el medio, vuelve a pedir lo mismo hasta saber cómo terminó: la cuenta se cobra una sola vez, y mientras no se sepa no se
 // dice que sí ni que no. Qué pantalla corresponde lo decide lib/cobros/pantalla.ts.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { forgetBill, passesHere, type PhonePass } from "@/lib/cobros/este-celular.ts";
+import { eventFirst, forgetBill, passesHere, type PhonePass } from "@/lib/cobros/este-celular.ts";
 import { proveLook, provePay } from "@/lib/cobros/firma.ts";
 import { pedir } from "@/lib/cobros/pedir.ts";
 import { afterPay, firstScreen, retryIn, screenOf, type PayProblem, type PayScreen } from "@/lib/cobros/pantalla.ts";
@@ -27,6 +27,8 @@ export function usePago(view: BillView | null) {
   /** El comprobante llegó recién, con el toque: el sello cae. Al volver a abrirlo ya está puesto. */
   const [fresh, setFresh] = useState(false);
   const passes = useRef<PhonePass[] | null>(null);
+  /** Con cuál se paga, si en este celular hay más de una de este evento. De ahí en más es la única que se presenta. */
+  const [chosen, setChosen] = useState<PhonePass | null>(null);
   const alive = useRef(true);
   /** Mientras se paga nadie más cambia la pantalla. */
   const paying = useRef(false);
@@ -35,15 +37,15 @@ export function usePago(view: BillView | null) {
 
   /** Se presenta con las credenciales de este celular. Null si no contestó. */
   const ask = useCallback(async (): Promise<Look | null> => {
-    passes.current ??= await passesHere().catch(() => []);
-    const proofs = await Promise.all(passes.current.map((pass) => proveLook(pass, code)));
+    passes.current ??= eventFirst(await passesHere().catch(() => []), view?.event.name ?? "");
+    const proofs = await Promise.all((chosen ? [chosen] : passes.current).map((pass) => proveLook(pass, code)));
     try {
       const { status, data } = await post<Look>({ action: "look", proofs }, LOOK_TIMEOUT_MS);
       return status === 200 ? data : null;
     } catch {
       return null;
     }
-  }, [code, post]);
+  }, [chosen, code, post, view?.event.name]);
 
   const show = useCallback((next: Look) => {
     // Se abrió con un pago a medias que al final no entró: la cuenta volvió a esperar, y hay que traer qué era.
@@ -94,9 +96,15 @@ export function usePago(view: BillView | null) {
   }, [look?.passId, send, view?.bill]);
 
   const decline = useCallback(async () => {
-    const pass = passes.current?.find((p) => p.passId === look?.passId);
+    const pass = passes.current?.find((p) => p.passId === (look?.passId ?? look?.choose[0]));
     if (pass) await post({ action: "decline", proof: await proveLook(pass, code) }, LOOK_TIMEOUT_MS).catch(() => undefined);
-  }, [code, look?.passId, post]);
+  }, [code, look, post]);
+
+  /** Quién paga. Con null se vuelve a elegir. Se pregunta de nuevo, solo con esa: su saldo, y si puede. */
+  const choose = useCallback((pass: PhonePass | null) => {
+    setScreen("looking");
+    setChosen(pass);
+  }, []);
 
   useEffect(() => {
     alive.current = true;
@@ -123,11 +131,14 @@ export function usePago(view: BillView | null) {
 
   // La cuenta puede vencer, o tomarla otra persona, mientras se la mira.
   useEffect(() => {
-    if (screen !== "ready" && screen !== "no_pass") return;
+    if (screen !== "ready" && screen !== "choose" && screen !== "no_pass") return;
     const again = async () => {
       if (document.hidden) return;
       // Pudo abrir su credencial en otra pestaña y volver.
-      if (screen === "no_pass") passes.current = null;
+      if (screen === "no_pass") {
+        passes.current = null;
+        if (chosen) return choose(null);
+      }
       const next = await ask();
       if (next && alive.current && !paying.current) show(next);
     };
@@ -138,14 +149,16 @@ export function usePago(view: BillView | null) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", back);
     };
-  }, [screen, ask, show]);
+  }, [screen, ask, choose, chosen, show]);
 
-  /** Volvió a mirarla después de decir que no: el stand se entera de nuevo. */
+  /** Volvió a mirarla después de decir que no: el stand se entera de nuevo, y si había que elegir quién paga, se elige otra vez. */
   const lookAgain = useCallback(async () => {
+    if (chosen) return choose(null);
     const next = await ask();
     if (next && alive.current && !paying.current) show(next);
-  }, [ask, show]);
+  }, [ask, choose, chosen, show]);
 
   const passHref = passes.current?.find((p) => p.passId === (look?.passId ?? null))?.href ?? null;
-  return { screen, look, receipt, problem, fresh, passHref, pay, decline, lookAgain };
+  const candidates = (look?.choose ?? []).flatMap((id) => passes.current?.find((p) => p.passId === id) ?? []);
+  return { screen, look, receipt, problem, fresh, passHref, chosen, candidates, choose, pay, decline, lookAgain };
 }

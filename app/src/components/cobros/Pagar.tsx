@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
 import type { T } from "@/i18n/index.ts";
-import { rememberBill } from "@/lib/cobros/este-celular.ts";
+import { nameToChoose, rememberBill, type PhonePass } from "@/lib/cobros/este-celular.ts";
 import type { PayScreen } from "@/lib/cobros/pantalla.ts";
 import type { BillView } from "@/server/cobros/vista.ts";
 import { Logo } from "@/components/stands/RutaCredencial.tsx";
@@ -15,7 +15,7 @@ import { usePago } from "./usePago.ts";
 export function Pagar({ cuenta }: { cuenta: BillView | null }) {
   const t = useT();
   const lang = useLang();
-  const { screen, look, receipt, problem, fresh, passHref, pay, decline, lookAgain } = usePago(cuenta);
+  const { screen, look, receipt, problem, fresh, passHref, chosen, candidates, choose, pay, decline, lookAgain } = usePago(cuenta);
   const [no, setNo] = useState(false);
 
   if (receipt) return <Comprobante recibo={receipt} recien={fresh} credencial={passHref} />;
@@ -44,22 +44,29 @@ export function Pagar({ cuenta }: { cuenta: BillView | null }) {
           <SinCredencial cuenta={cuenta} t={t} />
         ) : (
           <>
-            <p className="pagar-nota" role="status">
-              {screen === "waiting" ? (
-                t("cobros.pagar.cortada")
-              ) : problem ? (
-                <strong className="pagar-problema">{t(`cobros.pagar.problema.${problem}`)}</strong>
-              ) : (
-                <>
-                  {look?.balance !== undefined && look.balance !== null && `${t(look.topUp === 0 ? "cobros.pagar.tenes" : look.balance === 0 ? "cobros.pagar.primera" : "cobros.pagar.falta", { monto: montoEscrito(t, lang, look.balance === 0 ? look.topUp : look.balance) })} `}
-                  {t("cobros.pagar.guarda")}
-                </>
-              )}
-            </p>
-            <button type="button" className="boton boton-primario pagar-boton" disabled={screen !== "ready"} aria-busy={saliendo} onClick={() => void pay()}>
-              {saliendo && <span className="pagar-avance" aria-hidden="true" />}
-              <span>{screen === "looking" ? t("cobros.pagar.buscando") : saliendo ? t("cobros.pagar.pagando") : t("cobros.pagar.boton", { monto: montoEscrito(t, lang, cents) })}</span>
-            </button>
+            {screen === "choose" ? (
+              <QuienPaga candidatas={candidates} t={t} alElegir={choose} />
+            ) : (
+              <>
+                <p className="pagar-nota" role="status">
+                  {screen === "waiting" ? (
+                    t("cobros.pagar.cortada")
+                  ) : problem ? (
+                    <strong className="pagar-problema">{t(`cobros.pagar.problema.${problem}`)}</strong>
+                  ) : (
+                    <>
+                      {chosen && `${t("cobros.pagar.paga", { nombre: chosen.name })} `}
+                      {look?.balance !== undefined && look.balance !== null && `${t(look.topUp === 0 ? "cobros.pagar.tenes" : look.balance === 0 ? "cobros.pagar.primera" : "cobros.pagar.falta", { monto: montoEscrito(t, lang, look.balance === 0 ? look.topUp : look.balance) })} `}
+                      {t("cobros.pagar.guarda")}
+                    </>
+                  )}
+                </p>
+                <button type="button" className="boton boton-primario pagar-boton" disabled={screen !== "ready"} aria-busy={saliendo} onClick={() => void pay()}>
+                  {saliendo && <span className="pagar-avance" aria-hidden="true" />}
+                  <span>{screen === "looking" ? t("cobros.pagar.buscando") : saliendo ? t("cobros.pagar.pagando") : t("cobros.pagar.boton", { monto: montoEscrito(t, lang, cents) })}</span>
+                </button>
+              </>
+            )}
             <button
               type="button"
               className="enlace pagar-no"
@@ -79,6 +86,20 @@ export function Pagar({ cuenta }: { cuenta: BillView | null }) {
 }
 
 const finDe = (screen: PayScreen): string => (screen === "taken" || screen === "expired" || screen === "cancelled" ? screen : "gone");
+
+/** En este celular hay más de una credencial de este evento: de quién sale la plata lo dice la persona, nunca se adivina. */
+function QuienPaga({ candidatas, t, alElegir }: { candidatas: readonly PhonePass[]; t: T; alElegir: (pass: PhonePass) => void }) {
+  return (
+    <>
+      <p className="pagar-nota pagar-nota-clara">{t("cobros.pagar.quien")}</p>
+      {candidatas.map((pass) => (
+        <button key={pass.passId} type="button" className="boton boton-secundario pagar-boton" onClick={() => alElegir(pass)}>
+          <span>{nameToChoose(pass, candidatas)}</span>
+        </button>
+      ))}
+    </>
+  );
+}
 
 /** Falta la credencial de este evento: se saca en medio minuto y se vuelve a esta cuenta. */
 function SinCredencial({ cuenta, t }: { cuenta: BillView; t: T }) {
