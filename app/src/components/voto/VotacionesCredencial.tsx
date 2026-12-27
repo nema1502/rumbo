@@ -8,14 +8,15 @@ import { solanaEnabled } from "@/server/solana/index.ts";
 import { eventBallots } from "@/server/voto/votacion.ts";
 import { VotacionesAlDia } from "./VotacionesAlDia.tsx";
 
-export async function VotacionesCredencial({ eventId, passId, accessKey, checkedIn, children }: { eventId: string; passId: string; accessKey: string; checkedIn: boolean; children: ReactNode }) {
+/** `muestra`: solo en el evento de muestra, donde la guía trae a la persona hasta acá y la espera de vuelta. */
+export async function VotacionesCredencial({ eventId, passId, accessKey, checkedIn, muestra, children }: { eventId: string; passId: string; accessKey: string; checkedIn: boolean; muestra?: true; children: ReactNode }) {
   if (solanaEnabled()) return children;
   const ballots = await eventBallots(eventId).catch((error: unknown) => {
     console.warn(`[votacion] No se pudieron leer las votaciones de la credencial: ${describeForLog(error)}`);
     return [];
   });
   return (
-    <VotacionesAlDia initial={ballots.map(({ id, question, status }) => ({ id, question, status }))} passId={passId} accessKey={accessKey} checkedIn={checkedIn} pollarKey={pollarPublishableKey()}>
+    <VotacionesAlDia initial={ballots.map(({ id, question, status }) => ({ id, question, status }))} passId={passId} accessKey={accessKey} checkedIn={checkedIn} pollarKey={pollarPublishableKey()} {...(muestra ? { muestra } : {})}>
       {children}
     </VotacionesAlDia>
   );

@@ -1,24 +1,24 @@
 #![no_std]
-//! El pase de un evento de Rumbo.
+//! The pass of a Rumbo event.
 //!
-//! Cada evento despliega su propio contrato con la configuración fija: quién
-//! organiza, la cuenta de Rumbo que recibe la comisión, la cuenta de puerta
-//! (el escáner de los voluntarios), el activo con el que se paga, el precio
-//! (0 si el evento es gratis), la comisión en puntos básicos, el cupo y cuántos
-//! beneficios canjeables hay (el beneficio 0 es el almuerzo).
+//! Each event deploys its own contract, with its settings fixed: who organizes
+//! it, the Rumbo account that receives the fee, the gate account (the
+//! volunteers' scanner), the asset it charges in, the price (0 if the event is
+//! free), the fee in basis points, the capacity, and how many benefits can be
+//! redeemed (benefit 0 is the lunch).
 //!
-//! Lo que la red garantiza sin confiar en Rumbo:
+//! What the network guarantees without trusting Rumbo:
 //!
-//! - un pase por cuenta, y nunca más que el cupo;
-//! - al comprar, la plata va de quien compra a quien organiza y la comisión a
-//!   Rumbo en la misma invocación: el contrato nunca retiene saldo;
-//! - se entra una sola vez, y cada beneficio se canjea una sola vez por pase;
-//! - la entrada la marca solo la cuenta de puerta (el escáner del voluntario),
-//!   nunca la propia persona: así `attendees()` es la lista de quienes de verdad
-//!   pasaron por la puerta, en orden, y nadie entra al sorteo desde su casa.
+//! - one pass per account, and never more than the capacity;
+//! - on a purchase, the money goes from the buyer to the organizer, and the fee
+//!   to Rumbo, in the same invocation: the contract never holds a balance;
+//! - people check in once, and each benefit is redeemed once per pass;
+//! - only the gate account marks an entry, never the attendee: so `attendees()` is
+//!   the list of who really came through the door, in order.
 //!
-//! En la cadena viven cuentas, números de beneficio y marcas de uso. Nombres,
-//! correos y todo lo personal quedan fuera, en la base de datos de la app.
+//! On the chain there are accounts, benefit numbers and marks of use. Names,
+//! emails and anything personal stay in the database of the app.
+//! The `///` comments are in Spanish on purpose: they travel inside the deployed WASM, and changing them would change its hash. README.md says the same in English.
 
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error,
@@ -28,24 +28,24 @@ use soroban_sdk::{
 #[cfg(test)]
 mod test;
 
-/// Ledgers por día, a un ledger cada cinco segundos.
+/// Ledgers per day, at one every five seconds.
 pub const DAY_LEDGERS: u32 = 17_280;
-/// Cuando a una entrada le quedan menos de 30 días de vida, se la extiende a 120.
-/// Cada venta, entrada y canje lo hace con lo que toca; `extend_ttl` lo hace a
-/// pedido, para los pases que pasan meses sin movimiento.
+/// When an entry has less than 30 days left to live, it is extended to 120.
+/// Each sale, check-in and redemption does it with what it touches. `extend_ttl`
+/// does it on request, for passes that go months without moving.
 pub const TTL_THRESHOLD: u32 = 30 * DAY_LEDGERS;
 pub const TTL_EXTEND_TO: u32 = 120 * DAY_LEDGERS;
 
-/// La lista de quienes entraron vive en una sola entrada de almacenamiento, y
-/// una entrada tiene tope de tamaño. Mil cuentas entran holgadas; más que eso
-/// pediría otra forma de guardarlas.
+/// The list of people who checked in lives in a single storage entry, and an
+/// entry has a maximum size. A thousand accounts fit with room to spare. More
+/// than that would need another way to store them.
 pub const MAX_CAPACITY: u32 = 1_000;
-/// Beneficios canjeables por evento. Cada pase guarda cuáles canjeó.
+/// Benefits per event. Each pass stores which ones it redeemed.
 pub const MAX_BENEFITS: u32 = 64;
-/// La comisión se expresa en puntos básicos: 10000 es el 100 por ciento.
+/// The fee is in basis points: 10000 is 100 percent.
 pub const BPS: u32 = 10_000;
-/// El precio más alto que acepta un evento: con él, `price * fee_bps` no desborda
-/// ni con la comisión entera, así que `buy` siempre puede calcular el reparto.
+/// The highest price an event accepts: with it, `price * fee_bps` cannot overflow
+/// even with the whole fee, so `buy` can always work out the split.
 pub const MAX_PRICE: i128 = i128::MAX / BPS as i128;
 
 #[contracttype]
@@ -259,7 +259,7 @@ impl RumboPass {
         }
         let number = next_pass_number(&env, &cfg, &buyer)?;
 
-        // No desborda: el constructor acota el precio a MAX_PRICE y la comisión a BPS.
+        // It cannot overflow: the constructor bounds the price to MAX_PRICE and the fee to BPS.
         let fee = cfg.price * i128::from(cfg.fee_bps) / i128::from(BPS);
         let token = TokenClient::new(&env, &cfg.asset);
         pay(&token, &buyer, &cfg.organizer, cfg.price - fee)?;
@@ -434,9 +434,9 @@ fn attendees(env: &Env) -> Vec<Address> {
         .unwrap_or(Vec::new(env))
 }
 
-/// Comprueba que `who` puede recibir un pase y devuelve el número que le toca.
-/// Se comprueba antes de mover plata, para que a nadie se le cobre un pase que
-/// no va a recibir.
+/// Checks that `who` can get a pass, and returns the number it would have. It is
+/// checked before moving any money, so that nobody is charged for a pass they
+/// will not get.
 fn next_pass_number(env: &Env, cfg: &Config, who: &Address) -> Result<u32, Error> {
     if env.storage().persistent().has(&DataKey::Pass(who.clone())) {
         return Err(Error::AlreadyHasPass);
@@ -467,9 +467,9 @@ fn write_pass(env: &Env, who: &Address, number: u32) {
         .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
-/// Mueve `amount` del activo de `from` a `to`. Si el activo no se puede mover
-/// (sin saldo, sin línea de confianza, cuenta congelada), devuelve `NotPaid`
-/// y la invocación entera se deshace: ninguna transferencia anterior queda.
+/// Moves `amount` of the asset from `from` to `to`. If it cannot be moved (no
+/// balance, no trustline, a frozen account), it returns `NotPaid` and the whole
+/// invocation is undone: no earlier transfer stays.
 fn pay(token: &TokenClient, from: &Address, to: &Address, amount: i128) -> Result<(), Error> {
     if amount == 0 {
         return Ok(());

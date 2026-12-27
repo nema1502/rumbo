@@ -135,7 +135,17 @@ export function rememberUsed(contractId: string, nullifierHash: string): void {
   copyOf(contractId).used.add(nullifierHash);
 }
 
-/** Lo público de una votación. */
+/**
+ * Lo que se le contesta a cualquiera. Abierta, cuántos votaron y no cuántos lleva cada opción: con el conteo a la vista, quien
+ * está al lado sabría qué votaste. El que quiera lo lee igual en la red, y la página lo dice.
+ */
+export async function publicBallot(repo: Repo, ballot: Ballot): Promise<BallotView | null> {
+  const state = await ballotState(repo, ballot);
+  if (!state || state.status === "closed" || state.voted === 0) return state;
+  return { ...state, options: state.options.map(({ label }) => ({ label, votes: null })) };
+}
+
+/** Una votación entera, como está en la red. */
 export async function ballotState(repo: Repo, ballot: Ballot): Promise<BallotView | null> {
   const event = await repo.getEventById(ballot.eventId);
   if (!event) return null;

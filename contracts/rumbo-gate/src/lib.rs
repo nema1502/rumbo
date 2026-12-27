@@ -1,13 +1,13 @@
 #![no_std]
-//! La puerta de un evento de Rumbo: el `gate` de sus `rumbo-pass`.
+//! The door of a Rumbo event: the `gate` of its `rumbo-pass` contracts.
 //!
-//! Una presencia cuenta solo con tres firmas: la del evento (esta llave de celular es de esta cuenta), la del
-//! celular de quien asiste, para ese puesto, y la del celular que la leyó, dado de alta por quien lo administra. Las
-//! tres se pueden hacer sin conexión y mandar después, de a muchas. Quien entra sin su celular pasa por `admit`, con
-//! la firma del servidor: entra igual y no suma.
-//!
-//! Lo que esto no prueba: que cada celular sea de una persona distinta. Quien administra un puesto decide a quién
-//! le cree, y por eso quien financia puede abrir el suyo.
+//! A presence counts only with three signatures: the event's (this phone key belongs to this account), the attendee's
+//! phone, for that station, and the phone that read it, authorized by whoever runs the station. All three can be made
+//! without a connection and sent later, many at a time. Someone without their phone goes through `admit`, with the
+//! server's signature: they get in all the same, and they do not count.
+//! What this does not prove is that each phone is a different person. Whoever runs a station decides whom to believe, and
+//! that is why a sponsor can open their own.
+//! The `///` comments are in Spanish on purpose: they travel inside the deployed WASM, and changing them would change its hash. README.md says the same in English.
 use soroban_sdk::{
     address_payload::AddressPayload, contract, contractclient, contracterror, contractevent,
     contractimpl, contracttype, panic_with_error, Address, Bytes, BytesN, Env, Vec,
@@ -17,16 +17,16 @@ mod messages;
 #[cfg(test)]
 mod test;
 
-/// El puesto que marca la entrada en `rumbo-pass`. Los demás solo cuentan.
+/// The station that marks the entry in `rumbo-pass`. The others only count.
 pub const DOOR: u32 = 0;
-/// Cada cuántos segundos cambia el QR del celular. Igual que `WINDOW_SECONDS` en la app.
+/// How many seconds the phone's QR lasts. The same as `WINDOW_SECONDS` in the app.
 pub const WINDOW_SECONDS: u64 = 20;
-/// Cuánto puede adelantar el reloj de quien lee.
+/// How far ahead the clock of the reading phone can be.
 pub const CLOCK_AHEAD: u64 = 600;
-/// Lo más lejos que puede quedar el cierre de una puerta. Un pozo no devuelve nada antes de esa hora: sin este tope,
-/// una fecha en milisegundos dejaría la plata trabada miles de años.
+/// The furthest away that a door can close. A pool returns nothing before that time: without this limit, a date in
+/// milliseconds would lock the money for thousands of years.
 pub const MAX_OPEN_SECONDS: u64 = 366 * 86_400;
-/// Lo más que puede durar la gracia. Sin este tope, retirar la llave de un celular podría no servir de nada.
+/// The longest grace. Without this limit, removing the key of a phone could be useless.
 pub const MAX_GRACE_SECONDS: u64 = 7 * 86_400;
 const DAY_LEDGERS: u32 = 17_280;
 const TTL_THRESHOLD: u32 = 30 * DAY_LEDGERS;
@@ -344,7 +344,7 @@ fn code(result: Result<u32, Error>) -> u32 {
     }
 }
 
-/// Los 32 bytes de la clave de una cuenta `G...`. Una cuenta que es un contrato no firma con Ed25519.
+/// The 32 bytes of the key of a `G...` account. An account that is a contract does not sign with Ed25519.
 fn account_key(account: &Address) -> Result<BytesN<32>, Error> {
     match account.to_payload() {
         Some(AddressPayload::AccountIdPublicKeyEd25519(key)) => Ok(key),
@@ -352,7 +352,7 @@ fn account_key(account: &Address) -> Result<BytesN<32>, Error> {
     }
 }
 
-/// De lo barato a lo caro: primero lo que se sabe sin comprobar firmas.
+/// From cheap to expensive: first, what can be known without checking signatures.
 fn record_one(env: &Env, cfg: &Config, read: &Read) -> Result<u32, Error> {
     let now = env.ledger().timestamp();
     if now > cfg.closes_at {
@@ -373,7 +373,7 @@ fn record_one(env: &Env, cfg: &Config, read: &Read) -> Result<u32, Error> {
     if read.at > term.until {
         return Err(Error::KeyExpired);
     }
-    // La hora de la lectura la escribe el celular: pasada la gracia, no se le cree a nadie.
+    // The phone writes the time of the reading: after the grace, nobody is believed.
     if now > term.until.saturating_add(cfg.grace) {
         return Err(Error::LateRead);
     }
@@ -394,7 +394,7 @@ fn record_one(env: &Env, cfg: &Config, read: &Read) -> Result<u32, Error> {
 
     let pass = PassClient::new(env, &read.pass);
     if read.station == DOOR {
-        // Si ya había entrado con una sola firma, ahora cuenta con dos.
+        // If they had come in with a single signature, now they count with two.
         match pass.try_check_in(&read.attendee, &env.current_contract_address()) {
             Ok(Ok(_)) | Err(Ok(Error::AlreadyCheckedIn)) => {}
             Err(Ok(error)) => return Err(error),
@@ -423,7 +423,7 @@ fn record_one(env: &Env, cfg: &Config, read: &Read) -> Result<u32, Error> {
     Ok(station.count)
 }
 
-/// Una firma que no cierra corta la transacción (`Error(Crypto, InvalidInput)`): la red no deja atajarla.
+/// A signature that does not match stops the transaction (`Error(Crypto, InvalidInput)`): the network does not let us catch it.
 fn verify_signatures(env: &Env, cfg: &Config, read: &Read) -> Result<(), Error> {
     let account = account_key(&read.attendee)?;
     let crypto = env.crypto();
@@ -444,7 +444,7 @@ fn verify_signatures(env: &Env, cfg: &Config, read: &Read) -> Result<(), Error> 
     Ok(())
 }
 
-/// Los 32 bytes de un contrato.
+/// The 32 bytes of a contract.
 pub(crate) fn contract_hash(contract: &Address) -> Option<BytesN<32>> {
     match contract.to_payload() {
         Some(AddressPayload::ContractIdHash(hash)) => Some(hash),

@@ -6,6 +6,7 @@ import { test } from "node:test";
 const { comun } = await import("../src/i18n/comun.ts");
 const { evento } = await import("../src/i18n/evento.ts");
 const { escaner } = await import("../src/i18n/escaner.ts");
+const { muestra } = await import("../src/i18n/muestra.ts");
 const { mundo } = await import("../src/i18n/mundo.ts");
 const { mundoArmar } = await import("../src/i18n/mundo-armar.ts");
 const { mundoCamino } = await import("../src/i18n/mundo-camino.ts");
@@ -17,7 +18,7 @@ const { vivo } = await import("../src/i18n/vivo.ts");
 const { verificacion } = await import("../src/i18n/verificacion.ts");
 const { voto } = await import("../src/i18n/voto.ts");
 
-const AREAS = { comun, evento, escaner, panel, stands, vivo, verificacion, voto, pozo, mundo, mundoArmar, mundoCamino, mundoVivo };
+const AREAS = { comun, evento, escaner, panel, stands, vivo, verificacion, voto, pozo, muestra, mundo, mundoArmar, mundoCamino, mundoVivo };
 
 const todos = (lang) => Object.entries(AREAS).flatMap(([area, dict]) => Object.entries(dict[lang]).map(([clave, texto]) => ({ area, clave, texto })));
 const conPalabra = (lang, re) => todos(lang).filter(({ texto }) => re.test(texto)).map(({ clave, texto }) => `${clave}: ${texto}`);

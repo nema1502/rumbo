@@ -360,6 +360,16 @@ export async function hasCounted(eventId: string, passId: string): Promise<boole
   return (await getDb().one("SELECT 1 AS yes FROM presences WHERE event_id = ? AND pass_id = ? AND status = 'counted'", [eventId, passId])) !== null;
 }
 
+/** Qué número de persona contada es la de esa credencial, por orden de lectura. Null si no contó. */
+export async function countedPlace(eventId: string, passId: string): Promise<number | null> {
+  const row = await getDb().one(
+    `SELECT COUNT(DISTINCT pass_id) AS n FROM presences WHERE event_id = ? AND status = 'counted'
+       AND created_at <= (SELECT MIN(created_at) FROM presences WHERE event_id = ? AND pass_id = ? AND status = 'counted')`,
+    [eventId, eventId, passId],
+  );
+  return Number(row?.n ?? 0) || null;
+}
+
 /** Cuántas personas contaron, y cuántas se leyeron y todavía no. Una persona leída dos veces es una. */
 export async function presenceCounts(eventId: string): Promise<{ counted: number; waiting: number }> {
   if (!(await tablesReady())) return { counted: 0, waiting: 0 };
