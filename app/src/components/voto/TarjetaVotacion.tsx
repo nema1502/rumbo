@@ -38,11 +38,13 @@ interface Props {
   accessKey: string;
   checkedIn: boolean;
   pollarKey: string | null;
+  /** Solo en el evento de muestra: la espera se saltea sin vueltas, y al votar se vuelve a la guía. */
+  muestra?: true;
   /** Ya no hay nada que hacer desde acá: votó, o se anotó desde otro navegador. */
   onResuelta: () => void;
 }
 
-export function TarjetaVotacion({ ballotId, question, status, passId, accessKey, checkedIn, pollarKey, onResuelta }: Props) {
+export function TarjetaVotacion({ ballotId, question, status, passId, accessKey, checkedIn, pollarKey, muestra, onResuelta }: Props) {
   const t = useT();
   const id = useId();
   const [fase, setFase] = useState<Fase>(checkedIn ? "cargando" : "antes");
@@ -249,7 +251,7 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
   if (fase === "nada") return null;
   const paso = fase === "votar" ? 2 : fase === "anotarse" || fase === "cuenta" ? 1 : null;
   const cerrada = status === "closed" || ballot?.status === "closed";
-  const resultado = `/votacion/${encodeURIComponent(contrato ?? ballotId)}`;
+  const resultado = { href: `/votacion/${encodeURIComponent(contrato ?? ballotId)}`, ...(muestra ? { target: "_blank", rel: "noopener" } : {}) };
 
   return (
     <section id={`voto-${ballotId}`} className="tarjeta voto-tarjeta" aria-labelledby={`${id}-titulo`} aria-busy={anotando || avance !== null}>
@@ -306,7 +308,8 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
         <>
           <p role="status">{t("voto.tarjeta.mezclando")}</p>
           <p className="apagado chico">{t("voto.tarjeta.mezclandoNota")}</p>
-          <Boton variante="secundario" onClick={() => setMezclado(true)}>
+          {muestra && <p>{t("muestra.voto.ya")}</p>}
+          <Boton variante={muestra ? "primario" : "secundario"} grande={muestra} onClick={() => setMezclado(true)}>
             {t("voto.tarjeta.ahoraIgual")}
           </Boton>
         </>
@@ -348,7 +351,12 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
             <Tilde /> {t("voto.tarjeta.listo")}
           </p>
           <p>{t(yaHabia ? "voto.tarjeta.yaHabia" : "voto.tarjeta.listoTexto")}</p>
-          <BotonEnlace href={resultado} variante="secundario" prefetch={false}>
+          {muestra && (
+            <Boton grande onClick={() => document.getElementById("guia")?.scrollIntoView()}>
+              {t("muestra.voto.volver")}
+            </Boton>
+          )}
+          <BotonEnlace {...resultado} variante="secundario" prefetch={false}>
             {t(cerrada ? "voto.tarjeta.resultado" : "voto.tarjeta.comoVa")}
           </BotonEnlace>
         </>
@@ -357,7 +365,7 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
       {fase === "cerrada" && (
         <>
           <p>{t("voto.tarjeta.cerrada")}</p>
-          <BotonEnlace href={resultado} variante="secundario" prefetch={false}>
+          <BotonEnlace {...resultado} variante="secundario" prefetch={false}>
             {t("voto.tarjeta.resultado")}
           </BotonEnlace>
         </>

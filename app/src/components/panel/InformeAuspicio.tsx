@@ -2,6 +2,7 @@
 // y /informe/<enlace>, para quien lo recibe. Lee los datos en el momento; las acciones las pone cada página.
 import Link from "next/link";
 import { Comprobar } from "@/components/Comprobar.tsx";
+import { VolverACredencial } from "@/components/evento/VolverACredencial.tsx";
 import { Contador } from "@/components/panel/Contador.tsx";
 import { Aviso, Tarjeta } from "@/components/ui.tsx";
 import { formatAmount, formatDate, type Lang, type T } from "@/i18n/index.ts";
@@ -31,6 +32,15 @@ export async function InformeAuspicio({ event, lang, t }: { event: EventRecord; 
   const when = formatEventWhen(lang, event);
   const lugar = formatEventWhere(event);
   const titular = report.headline;
+  const auspicio = pozo && (
+    <Tarjeta>
+      <h2>{t("panel.auspicio.titulo")}</h2>
+      <p>{pozo.view ? t("panel.informe.pozo", { n: pozo.view.people, maximo: pozo.view.maxPeople, monto: formatAmount(lang, pozo.view.released) }) : t("panel.informe.pozoSinLeer")}</p>
+      <Link className="enlace no-imprimir" href={pozo.path} prefetch={false}>
+        {t("panel.auspicio.ver")}
+      </Link>
+    </Tarjeta>
+  );
 
   return (
     <>
@@ -42,6 +52,17 @@ export async function InformeAuspicio({ event, lang, t }: { event: EventRecord; 
         </p>
         <p className="secundario">{t("panel.informe.corte", { fecha: corte })}</p>
       </header>
+
+      {/* En el evento de muestra se llega desde la guía, a ver lo que pagó el auspicio: va primero, con el camino de vuelta. */}
+      {pozo?.sample && (
+        <>
+          <Aviso>{t("pozo.deMuestra")}</Aviso>
+          {auspicio}
+          <div className="no-imprimir">
+            <VolverACredencial eventId={event.id} />
+          </div>
+        </>
+      )}
 
       {titular ? (
         <div className="informe-titular">
@@ -70,15 +91,7 @@ export async function InformeAuspicio({ event, lang, t }: { event: EventRecord; 
         />
       </div>
 
-      {pozo && (
-        <Tarjeta>
-          <h2>{t("panel.auspicio.titulo")}</h2>
-          <p>{pozo.view ? t("panel.informe.pozo", { n: pozo.view.people, maximo: pozo.view.maxPeople, monto: formatAmount(lang, pozo.view.released) }) : t("panel.informe.pozoSinLeer")}</p>
-          <Link className="enlace no-imprimir" href={pozo.path} prefetch={false}>
-            {t("panel.auspicio.ver")}
-          </Link>
-        </Tarjeta>
-      )}
+      {!pozo?.sample && auspicio}
 
       <Tarjeta>
         <h2>{t("panel.informe.entradas")}</h2>

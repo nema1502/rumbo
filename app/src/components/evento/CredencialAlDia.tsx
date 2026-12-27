@@ -5,6 +5,7 @@
 // cadena. Sin señal queda lo último que mostró, sin avisos.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { combinarEstado, type EstadoConsultado } from "@/lib/credencial-local.ts";
+import type { GuideState } from "@/lib/guia-muestra.ts";
 import type { LiveGate } from "@/lib/qr-live.ts";
 import { Chip, type EstadoChip } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
@@ -14,6 +15,10 @@ import type { BenefitState } from "@/server/evento/credencial.ts";
 const POLL_MS = 60_000;
 /** Recién leída en un evento con auspicio: falta poco para que cuente, y se dice apenas pasa. */
 const POLL_COUNTING_MS = 15_000;
+/** Con la guía del evento de muestra a la vista: los pasos se tildan apenas pasan. */
+const POLL_GUIDE_MS = 5_000;
+/** Y si en este rato no cambió nada, vuelve al minuto: una pestaña olvidada no le sigue preguntando al servidor. */
+const GUIDE_QUIET_MS = 3 * 60_000;
 
 const CHIP: Record<BenefitState, EstadoChip> = {
   pendiente: "pendiente",
@@ -26,6 +31,10 @@ const CHIP: Record<BenefitState, EstadoChip> = {
 };
 
 const AlDia = createContext<EstadoConsultado>({ checkedIn: false, benefits: [] });
+const SeguirDeCerca = createContext<(activo: boolean) => void>(() => undefined);
+
+/** Para que la guía del evento de muestra pida la credencial más seguido mientras está a la vista. */
+export const useSeguirDeCerca = () => useContext(SeguirDeCerca);
 
 export function useEstadoCredencial() {
   return useContext(AlDia);
@@ -43,44 +52,61 @@ function Check() {
 export function CredencialAlDia({ passId, accessKey, initial, children }: { passId: string; accessKey: string; initial: EstadoConsultado; children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoConsultado>(() => ({ ...initial, consulta: performance.timeOrigin }));
   const ocupado = useRef(false);
+  const conGuia = initial.guide !== undefined;
+  const [deCerca, setDeCerca] = useState(false);
+  /** Lo último que contestó el servidor, cuándo cambió y cuándo se le preguntó. */
+  const ultimo = useRef({ texto: "", cambio: 0, consulta: 0 });
 
   const traer = useCallback(async () => {
     if (!accessKey || ocupado.current) return;
     ocupado.current = true;
+    ultimo.current.consulta = Date.now();
     try {
       // El inicio del pedido, comparable entre pestañas, no el momento en que terminó la descarga.
       const consulta = performance.timeOrigin + performance.now();
-      const res = await fetch(`/api/pase/${encodeURIComponent(passId)}?k=${encodeURIComponent(accessKey)}&fuente=base`, { cache: "no-store" });
+      const res = await fetch(`/api/pase/${encodeURIComponent(passId)}?k=${encodeURIComponent(accessKey)}&fuente=base${conGuia ? "&guia=1" : ""}`, { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json()) as EstadoConsultado & { live?: { gate?: LiveGate } };
+      const data = (await res.json()) as EstadoConsultado & { live?: { gate?: LiveGate }; guide?: GuideState };
       if (Array.isArray(data.benefits)) {
         const gate = data.live?.gate;
-        const { visit } = data;
-        setEstado((antes) => ({ ...combinarEstado(antes, data), consulta, ...(gate ? { gate } : {}), ...(visit ? { visit } : {}) }));
+        const { visit, guide } = data;
+        const texto = JSON.stringify([data.checkedIn, data.benefits, guide]);
+        if (texto !== ultimo.current.texto) Object.assign(ultimo.current, { texto, cambio: Date.now() });
+        setEstado((antes) => ({ ...combinarEstado(antes, data), consulta, ...(gate ? { gate } : {}), ...(visit ? { visit } : {}), ...(guide ? { guide } : {}) }));
       }
     } catch {
       /* sin conexión: queda lo último, y se reintenta en el próximo ciclo */
     } finally {
       ocupado.current = false;
     }
-  }, [passId, accessKey]);
+  }, [passId, accessKey, conGuia]);
 
   const falta = estado.checkedIn && !estado.visit && typeof estado.gate?.station === "number";
   useEffect(() => {
     const timer = setInterval(() => {
-      if (!document.hidden) void traer();
-    }, falta ? POLL_COUNTING_MS : POLL_MS);
+      const { cambio, consulta } = ultimo.current;
+      const quieta = deCerca && Date.now() - cambio > GUIDE_QUIET_MS && Date.now() - consulta < POLL_MS;
+      if (!document.hidden && !quieta) void traer();
+    }, deCerca ? POLL_GUIDE_MS : falta ? POLL_COUNTING_MS : POLL_MS);
     const alVolver = () => {
-      if (!document.hidden) void traer();
+      if (document.hidden) return;
+      ultimo.current.cambio = Date.now();
+      void traer();
     };
+    // La guía recién apareció, o se volvió a ella después de votar: no espera a la próxima vuelta.
+    if (deCerca) alVolver();
     document.addEventListener("visibilitychange", alVolver);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", alVolver);
     };
-  }, [traer, falta]);
+  }, [traer, falta, deCerca]);
 
-  return <AlDia.Provider value={estado}>{children}</AlDia.Provider>;
+  return (
+    <SeguirDeCerca.Provider value={setDeCerca}>
+      <AlDia.Provider value={estado}>{children}</AlDia.Provider>
+    </SeguirDeCerca.Provider>
+  );
 }
 
 /** El chip del estado: entró, o la inscripción (paga o gratis). */
