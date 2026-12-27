@@ -1,7 +1,7 @@
 // Una persona de la isla: dónde está, qué está haciendo y cómo se mueve su cuerpo. Acá no hay dibujo (figures.ts) ni
 // decisiones sobre el evento (day/): solo lo que le pasa a un muñeco cuadro por cuadro.
 import type { PlaceId, TableId } from "../../types.ts";
-import { approach, distance, turnBetween, type Point } from "../kit/math.ts";
+import { approach, distance, turnBetween, type Point, type Point3 } from "../kit/math.ts";
 import { between, type Random } from "../kit/random.ts";
 import { Spring } from "../kit/spring.ts";
 import type { Look } from "./wardrobe.ts";
@@ -28,7 +28,7 @@ export interface RimSeat {
   tilt: number;
 }
 
-export interface Person extends Point {
+export interface Person extends Point3 {
   role: Role;
   look: Look;
   /** Sin pintar es un lugar libre; pintada es alguien que se inscribió. */
@@ -45,7 +45,6 @@ export interface Person extends Point {
   worksAt: PlaceId | null;
   standsOn: number | null;
 
-  y: number;
   heading: number;
   /** Lo que mira cuando está quieta. */
   watching: Point | null;
@@ -84,8 +83,7 @@ const ARRIVED = 0.09;
 const WALKING_SPEED = 1.8;
 
 /** Dónde aparece, y hacia dónde mira. */
-interface Entrance extends Point {
-  y: number;
+interface Entrance extends Point3 {
   heading: number;
 }
 

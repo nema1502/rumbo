@@ -2,7 +2,7 @@
 // mismos cubitos, que se vuelven a usar: si se acaban, el más viejo pasa a ser el nuevo.
 import { Color, MeshStandardMaterial, type InstancedMesh } from "three";
 import { Copies } from "../kit/copies.ts";
-import { TAU, type Point } from "../kit/math.ts";
+import { TAU, type Point3 } from "../kit/math.ts";
 import { WHITE } from "../kit/palette.ts";
 import { between } from "../kit/random.ts";
 import { merged, plainBox } from "../kit/shapes.ts";
@@ -55,7 +55,7 @@ export class Sparks {
     this.mesh = this.copies.mesh;
   }
 
-  burst(at: Point & { y: number }, { colors, count, force, spread = 0.6, rise = 1, ...rest }: Burst): void {
+  burst(at: Point3, { colors, count, force, spread = 0.6, rise = 1, ...rest }: Burst): void {
     for (let i = 0; i < count; i++) {
       const angle = between(0, TAU);
       const out = force * between(0.4, 1) * spread;

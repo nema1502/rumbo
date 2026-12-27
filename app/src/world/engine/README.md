@@ -41,7 +41,7 @@ day in a fraction of a second and checks that no number runs ahead or falls behi
 A world is a `WorldTheme` (`themes/theme.ts`): its light at five moments of the day, its ground, what surrounds the
 island, who goes around the rim bringing the sponsor's coins, what is on the horizon for each city, and what goes up with
 each vote. Write one next to `themes/island/`, list it in `themes/index.ts`, and nothing else changes. Each world is
-downloaded only when an event uses it.
+downloaded only when an event uses it. `themes/city.ts`, `themes/skyline.ts` and `themes/lane.ts` are shared.
 
 ## Rules
 

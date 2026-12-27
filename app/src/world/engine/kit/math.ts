@@ -9,6 +9,11 @@ export interface Point {
   z: number;
 }
 
+/** Un punto en el aire. */
+export interface Point3 extends Point {
+  y: number;
+}
+
 export const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 export const lerp = (from: number, to: number, amount: number): number => from + (to - from) * amount;

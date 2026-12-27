@@ -1,15 +1,15 @@
 // Las monedas que van de un lado a otro: del barco a la fuente, de la fuente a la alcancía, y lo que sobra, de vuelta.
 import { MeshStandardMaterial, Vector3, type InstancedMesh } from "three";
 import { Copies } from "../kit/copies.ts";
+import type { Point3 } from "../kit/math.ts";
 import { YELLOW } from "../kit/palette.ts";
 import { merged, rod } from "../kit/shapes.ts";
-import type { Spot3 } from "../view/framing.ts";
 
 const LIMIT = 36;
 
 interface Throw {
-  from: Spot3;
-  to: Spot3;
+  from: Point3;
+  to: Point3;
   seconds: number;
   /** Cuánto sube el arco. */
   arc: number;

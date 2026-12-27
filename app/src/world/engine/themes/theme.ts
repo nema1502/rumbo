@@ -77,11 +77,14 @@ export interface WorldTheme {
   id: ThemeId;
   light: ThemeLight;
   ground: GroundLook;
+  /** El color del aro de la brújula. */
+  rim: string;
   sprinkles: Sprinkles;
-  createSurroundings(uniforms: WorldUniforms): Surroundings;
+  /** `uniforms` trae la grilla de la isla: lo que la rodea puede seguir su orilla mientras crece. */
+  createSurroundings(uniforms: WorldUniforms, materials: Materials): Surroundings;
   createVessel(materials: Materials): Vessel;
   createVisitor(materials: Materials, onSplash: (at: Point) => void): Visitor;
-  /** Lo que se ve a lo lejos, según la ciudad del evento. */
+  /** Lo que se ve a lo lejos, según la ciudad del evento (city.ts). */
   createHorizon(city: string, materials: Materials): Object3D;
   createMarker(place: PlaceId, materials: Materials): Marker;
   createPlant(kind: PlantKind, materials: Materials): Object3D;

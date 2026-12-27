@@ -18,7 +18,7 @@ import { Sparks } from "./effects/sparks.ts";
 import { Terrain } from "./ground/terrain.ts";
 import type { Dress } from "./kit/dress.ts";
 import { Materials } from "./kit/materials.ts";
-import { angleOf, distance, type Point } from "./kit/math.ts";
+import { angleOf, distance, type Point, type Point3 } from "./kit/math.ts";
 import { ORANGE } from "./kit/palette.ts";
 import type { Tick } from "./kit/tick.ts";
 import { Timeline } from "./kit/timeline.ts";
@@ -28,7 +28,6 @@ import { buildPlaces, type PlaceModels } from "./places/index.ts";
 import { Markers } from "./places/markers.ts";
 import { Site, type SiteEvents } from "./places/site.ts";
 import type { PlantKind, Surroundings, Vessel, Visitor, WorldTheme } from "./themes/theme.ts";
-import type { Spot3 } from "./view/framing.ts";
 import { Lighting } from "./view/lighting.ts";
 import { Sky } from "./view/sky.ts";
 
@@ -68,14 +67,14 @@ export class Island implements SiteEvents {
     this.theme = theme;
     this.onLanded = onLanded;
     this.terrain = new Terrain(theme.ground);
-    this.surroundings = theme.createSurroundings(this.terrain.uniforms);
+    this.surroundings = theme.createSurroundings(this.terrain.uniforms, this.materials);
     this.vessel = theme.createVessel(this.materials);
     this.visitor = theme.createVisitor(this.materials, (at) => this.splash(at, 3));
     this.horizon = new Horizon(
       (city) => theme.createHorizon(city, this.materials),
       () => this.surroundings.ripple(this.horizon.point, 4),
     );
-    this.compass = new Compass(this.materials);
+    this.compass = new Compass(this.materials, theme.rim);
     this.garland = new Garland(this.materials);
     this.flag = new EventFlag(this.materials);
     this.bridge = new Bridge(this.materials, this.timeline, (z) => this.surroundings.ripple({ x: 0, z }, 1.6));
@@ -148,7 +147,7 @@ export class Island implements SiteEvents {
   }
 
   /** El punto más alto de un lugar, o de la marca que está en su sitio: ahí va su cartel. */
-  topOf(id: PlaceId): Spot3 {
+  topOf(id: PlaceId): Point3 {
     const site = this.site(id);
     const marker = this.markers.find(id);
     return site.placed || !marker ? { ...site.point, y: site.top } : { ...marker.point, y: marker.top };

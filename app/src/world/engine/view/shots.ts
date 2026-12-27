@@ -3,16 +3,16 @@
 import { HEADING } from "../../flat/view.ts";
 import { PLACES, placePoint } from "../../places.ts";
 import type { PlaceId } from "../../types.ts";
-import { clamp, polar, radians, turnBetween } from "../kit/math.ts";
+import { clamp, polar, radians, turnBetween, type Point3 } from "../kit/math.ts";
 import { GROUND_HEIGHT, RIM_HEIGHT, RIM_RADIUS } from "../layout.ts";
 import { SITE_PLANS } from "../places/plan.ts";
-import type { Disc, Spot3 } from "./framing.ts";
+import type { Disc } from "./framing.ts";
 
 export interface Shot {
   /** Lo que tiene que entrar. */
   discs: readonly Disc[];
   /** A qué punto se mira. */
-  target: Spot3;
+  target: Point3;
   /** Desde qué altura se mira, en radianes: 0 es al ras del agua. */
   tilt: number;
   /** Desde qué lado. Si falta, no cambia. */
@@ -22,33 +22,36 @@ export interface Shot {
 /** Cuánto espacio hay para la isla: la pantalla entera, el hueco entre los paneles, o un celular. */
 export type Room = "open" | "framed" | "narrow";
 
-const CENTER: Spot3 = { x: 0, y: GROUND_HEIGHT, z: 0 };
+const CENTER: Point3 = { x: 0, y: GROUND_HEIGHT, z: 0 };
 /** Una persona parada en el aro. */
 const RIM_HEAD = RIM_HEIGHT + 1.2;
 
 /** La punta de la bandera, que es lo que más sube. */
-const FLAG_TOP: Disc = { ...polar(radians(180 - HEADING), RIM_RADIUS), y: RIM_HEIGHT + 6.4, radius: 1.5 };
+const FLAG_TOP: Disc = { ...polar(radians(180 - HEADING), RIM_RADIUS), y: RIM_HEIGHT + 7, radius: 1.5 };
 
-/**
- * La isla entera. Con toda la pantalla entran el aro y la bandera. Con paneles alrededor, el aro pasa por detrás de ellos:
- * `framed` dice hasta dónde tiene que verse. En un celular se corta a los costados: lo que importa es que la isla llene
- * el ancho.
- */
-function wholeIsland(room: Room, framed: number, tilt: number, turn?: number): Shot {
-  const discs: Record<Room, readonly Disc[]> = {
-    open: [{ ...CENTER, y: RIM_HEAD, radius: 20.4 }, { ...CENTER, y: 0, radius: 20.6 }, FLAG_TOP],
-    framed: [{ ...CENTER, y: RIM_HEAD, radius: framed }],
-    narrow: [{ ...CENTER, radius: 13.4 }],
-  };
+/** El aro entero, con la gente parada encima. */
+const RIM: readonly Disc[] = [
+  { ...CENTER, y: RIM_HEAD, radius: 20.4 },
+  { ...CENTER, y: -0.5, radius: 21 },
+];
+/** En un celular el aro se corta a los costados: lo que importa es que la isla llene el ancho. */
+const ISLAND_ONLY: Disc = { ...CENTER, radius: 13.4 };
+
+/** La isla entera. Con paneles alrededor, el aro pasa por detrás de ellos, y `framed` dice qué tiene que verse. */
+function wholeIsland(room: Room, framed: readonly Disc[], tilt: number, turn?: number): Shot {
+  const discs = { open: [...RIM, FLAG_TOP], framed, narrow: [ISLAND_ONLY] };
   return { discs: discs[room], target: CENTER, tilt, turn };
 }
 
 /** Cómo se ve el dibujo plano. El motor empieza desde acá, así uno se funde con el otro. */
 export const FLAT_MAP_VIEW = { tilt: 0.74, turn: 0 };
 
-/** Al armar importa quienes esperan en el aro; en vivo, lo que pasa en la isla. */
-export const buildShot = (room: Room): Shot => wholeIsland(room, 18.6, 0.72, -0.5);
-export const liveShot = (room: Room, tilt = 0.7, turn?: number): Shot => wholeIsland(room, 16.4, tilt, turn);
+/** Al armar importan la bandera, que se está eligiendo, y la gente que espera. En vivo, lo que pasa en la isla. */
+const BUILD_FRAMED: readonly Disc[] = [{ ...CENTER, y: RIM_HEAD, radius: 18 }, FLAG_TOP];
+const LIVE_FRAMED: readonly Disc[] = [{ ...CENTER, y: RIM_HEAD, radius: 16.4 }];
+
+export const buildShot = (room: Room): Shot => wholeIsland(room, BUILD_FRAMED, 0.72, -0.5);
+export const liveShot = (room: Room, tilt = 0.7, turn?: number): Shot => wholeIsland(room, LIVE_FRAMED, tilt, turn);
 export const LIVE_TURN = 0.42;
 
 /** Abrió la inscripción: la puerta, el puente y la gente que espera de ese lado. */
@@ -67,7 +70,7 @@ export const resultsShot = (room: Room): Shot => ({
 });
 
 /** Un lugar de cerca y de frente, con lo suyo alrededor. `from` es desde dónde se está mirando ahora. */
-export const placeShot = (id: PlaceId, from: number): Shot => aroundPlace(id, 5.4, 0.5, from);
+export const placeShot = (id: PlaceId, from: number): Shot => aroundPlace(id, 5.9, 0.5, from);
 
 /** El mismo lugar, con más aire: se ve quién llega y quién se va. */
 export const visitShot = (id: PlaceId, from: number): Shot => aroundPlace(id, 8.5, 0.48, from);
