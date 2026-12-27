@@ -35,7 +35,7 @@ export function SponsorCoin({ visit, isNew, fountain }: SponsorCoinProps) {
     coin.current?.animate(
       [
         { transform: `translate(${away.x}px, ${away.y}px) scale(0.35) rotateY(0deg)`, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
-        { transform: `translate(${away.x * 0.4}px, ${top}px) scale(1.25) rotateY(540deg)`, easing: "cubic-bezier(0.6, 0, 0.9, 0.5)", offset: TOP_AT },
+        { transform: `translate(${away.x * 0.4}px, ${top}px) scale(1.25) rotateY(720deg)`, easing: "cubic-bezier(0.6, 0, 0.9, 0.5)", offset: TOP_AT },
         { transform: "none", easing: "ease-out", offset: 0.78 },
         { transform: "translateY(-16px)", easing: "ease-in", offset: 0.88 },
         { transform: "none" },

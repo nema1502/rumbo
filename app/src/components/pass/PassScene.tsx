@@ -39,7 +39,8 @@ import { useLights } from "./useLights.ts";
 import { useCloseFollow, useLentPass, useSampleTour } from "./useSampleTour.ts";
 
 /** Si no se pudo leer la isla del evento, la credencial sale igual, con una isla sin nada más que su puerta. */
-const NO_PATH: PassPathData = { look: defaultLook(null), places: [], booths: null, team: null, vote: null, isOver: false };
+const NO_PLACES: PassPathData["places"] = [];
+const NO_PATH: PassPathData = { look: defaultLook(null), places: NO_PLACES, booths: null, team: null, vote: null, isOver: false };
 /** El lugar que tiene el nombre en una pantalla ancha, al lado de la brújula (pass-wide.css). */
 const WIDE_ROOM = { width: 570, height: 270, most: 136 };
 
@@ -70,7 +71,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   const { checkedIn, arrival, visit } = useEstadoCredencial();
   const openedWithVisit = useRef(visit !== undefined && !opensAtNight);
   const { restaban } = useQr();
-  const { look, places = [] } = view.path ?? NO_PATH;
+  const { look, places = NO_PLACES } = view.path ?? NO_PATH;
   const day = usePassDay(view.path ?? NO_PATH);
   const path = useMemo(() => pathOf(day), [day]);
   const tour = useSampleTour(passId);
@@ -88,6 +89,11 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   const { lights, rising } = useLights(tour ? guideLights(tour.steps) : view.path ? pathLights(path) : doorLight(checkedIn), hasLanded);
   const finale = useFinale(Boolean(tour?.isOver) && phase === "inside" && rising === null);
   const isGlowing = finale.isOpen && !isUp;
+
+  // Se llega desde el botón de la inscripción, que está al pie de otra pantalla: sin esto, la página se abría ya deslizada.
+  useEffect(() => {
+    if (!location.hash) window.scrollTo(0, 0);
+  }, []);
 
   // Con qué luz queda, para la próxima vez que se abra. La copia guardada no tiene esa página.
   useEffect(() => {
@@ -109,10 +115,16 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   const isCounting = hasLanded && tour?.steps.some(({ status }) => status === "counting");
 
   const step = tour && stepToDo(tour.steps);
-  const ballotId = tour === null && path.next === "vote" ? day.vote?.ballotId : undefined;
+  const ballotId = tour === null && checkedIn && day.vote?.progress === "open" ? day.vote.ballotId : undefined;
   // En un evento de verdad, mirando la isla, lo que queda por hacer es mostrarla.
   const canShare = tour === null && accessKey !== "" && !isUp && hasLanded;
   const hasAction = !isArriving && !isGlowing && (step || ballotId || canShare);
+
+  // La isla son cientos de piezas: se arma de nuevo solo si cambió algo de ella, y no con cada paso de la llegada.
+  const isle = useMemo(
+    () => <FlatMap look={look} places={places} inside={others} waiting={waiting} open={!isNight} />,
+    [look, places, others, waiting, isNight],
+  );
 
   return (
     <div ref={scene} id="guia" className="pass" data-phase={phase} data-landed={hasLanded || undefined} data-qr={isUp ? "up" : "down"} data-glowing={isGlowing || undefined}>
@@ -122,7 +134,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
         label={t("evento.credencial.titulo")}
         isle={
           <>
-            <FlatMap look={look} places={places} inside={others} waiting={waiting} open={!isNight} />
+            {isle}
             <i ref={fountain} className="pass-fountain" data-busy={isCounting || undefined} />
           </>
         }

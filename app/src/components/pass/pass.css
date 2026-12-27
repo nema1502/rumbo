@@ -150,6 +150,8 @@
 [data-viaja="ola"]:has(.pass)::view-transition-new(root) { animation: amanece 880ms cubic-bezier(0.5, 0.05, 0.25, 1) both; }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Lo que se va a mover ya está pintado aparte: así el puente no espera a que se pinte la isla */
+  .pass:not([data-phase="inside"]) :is(.scene-isle, .pass-dial, .pass-plate, .pass-me) { will-change: transform; }
   .pass-dial { transition: transform 520ms var(--c-asiento); }
   .pass-rail { transition: transform 460ms var(--c-viaja); }
   .pass-plate { transition: transform 480ms var(--c-asiento); }
