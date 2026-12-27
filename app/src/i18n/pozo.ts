@@ -30,6 +30,9 @@ export const pozo = {
     "pozo.aviso.moved": "El evento cambió de fecha",
     "pozo.aviso.moved.porque": "Esto cuenta hasta el {fecha}. Quien llegue después entra igual, y el auspicio no paga por esa visita.",
 
+    // A quien llega al de muestra por un enlace
+    "pozo.probalo": "Probalo",
+
     // Comprobalo vos
     "pozo.comprobalo": "Comprobalo vos",
     "pozo.contar.titulo": "Contala sin nosotros",
@@ -97,6 +100,8 @@ export const pozo = {
     "pozo.aviso.otherMoney.porque": "In the tests it is called USDC, but another account issued it. Do not trust the name.",
     "pozo.aviso.moved": "The event changed its date",
     "pozo.aviso.moved.porque": "This counts until {fecha}. Whoever comes later still gets in, and the sponsor does not pay for that visit.",
+
+    "pozo.probalo": "Try it",
 
     "pozo.comprobalo": "Check it yourself",
     "pozo.contar.titulo": "Count them without us",

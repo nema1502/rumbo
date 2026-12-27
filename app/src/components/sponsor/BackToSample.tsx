@@ -7,7 +7,7 @@ import type { T } from "@/i18n/index.ts";
 export function BackToSample({ t, event: { id, slug } }: { t: T; event: { id: string; slug: string } }) {
   return (
     <VolverACredencial eventId={id}>
-      <BotonEnlace href={`/e/${encodeURIComponent(slug)}`}>{t("muestra.probalo")}</BotonEnlace>
+      <BotonEnlace href={`/e/${encodeURIComponent(slug)}`}>{t("pozo.probalo")}</BotonEnlace>
     </VolverACredencial>
   );
 }
