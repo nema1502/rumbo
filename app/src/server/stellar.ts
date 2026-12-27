@@ -589,11 +589,11 @@ export interface SubmitHooks {
  * A diferencia de un timeout tras enviar, permite soltar la reserva de emisión. */
 export class SubmissionRejected extends ContractError {}
 
-/** El gancho corre justo antes del envío, después de preparar, simular y firmar. */
-export async function trackIssuance<T>(fn: (hooks: SubmitHooks) => Promise<T>): Promise<T> {
+/** El gancho corre justo antes del envío, después de preparar, simular y firmar. Si falla, no se manda nada. */
+export async function trackIssuance<T>(fn: (hooks: SubmitHooks) => Promise<T>, hooks: SubmitHooks = {}): Promise<T> {
   let submitted = false;
   try {
-    return await fn({ onSubmitted: () => { submitted = true; } });
+    return await fn({ ...hooks, onSubmitted: async (hash) => { await hooks.onSubmitted?.(hash); submitted = true; } });
   } catch (error) {
     // LeaseLost: se perdió el turno del canal, y lo que quedó corriendo todavía puede mandarla.
     if (submitted || error instanceof LeaseLost || (isContractError(error) && error.code !== null)) throw error;
@@ -603,6 +603,8 @@ export async function trackIssuance<T>(fn: (hooks: SubmitHooks) => Promise<T>): 
 
 /** Cuánto vale una transacción armada: después de esto la red ya no la incluye. */
 export const TX_TIMEOUT_SECONDS = 60;
+/** Una de Solana vale uno o dos minutos: pasado esto, la que no figura ya no va a entrar. */
+export const SOLANA_SETTLE_MS = 5 * 60_000;
 
 /**
  * Simula, firma las autorizaciones de cada cuenta con su firmante, arma la transacción con la
@@ -1208,21 +1210,21 @@ const gateSigners = (): AuthSigner[] => [keypairSigner(getGate())];
  */
 export const rumboPass = {
   /** Inscripción gratis. Firma la persona. Devuelve el número de pase. */
-  async register(contractId: string, attendee: string, signer: AuthSigner): Promise<TxResult & { number: number }> {
+  async register(contractId: string, attendee: string, signer: AuthSigner, hooks?: SubmitHooks): Promise<TxResult & { number: number }> {
     // En Solana la inscripción gratis la firma solo el servidor: la persona no firma nada.
     // El número y el cupo se leen antes de mandar: entre instancias, un turno por tipo en la base.
-    if (solanaEnabled()) return serialized(`solana-type:${contractId}`, () => getSolanaPass().register(contractId, attendee), SPONSOR_TURN);
-    const result = await trackIssuance((hooks) => invoke(contractId, CONTRACT_FN.register, [addressArg(attendee)], [signer], hooks));
+    if (solanaEnabled()) return serialized(`solana-type:${contractId}`, () => getSolanaPass().register(contractId, attendee, hooks), SPONSOR_TURN);
+    const result = await trackIssuance((tracked) => invoke(contractId, CONTRACT_FN.register, [addressArg(attendee)], [signer], tracked), hooks);
     return { ...result, number: Number(result.returnValue) };
   },
   /** Entrada paga: cobra en USDC de prueba y reparte en la misma operación. Firma quien compra. Devuelve el número de pase. */
-  async buy(contractId: string, buyer: string, signer: AuthSigner): Promise<TxResult & { number: number }> {
+  async buy(contractId: string, buyer: string, signer: AuthSigner, hooks?: SubmitHooks): Promise<TxResult & { number: number }> {
     if (solanaEnabled()) {
       const seed = signer.secretSeed;
       if (!seed) throw new SubmissionRejected(`En Solana la compra la firma quien compra: falta la semilla de la cuenta ${buyer}`, null);
-      return serialized(`solana-type:${contractId}`, () => getSolanaPass().buy(contractId, buyer, seed), SPONSOR_TURN);
+      return serialized(`solana-type:${contractId}`, () => getSolanaPass().buy(contractId, buyer, seed, hooks), SPONSOR_TURN);
     }
-    const result = await trackIssuance((hooks) => invoke(contractId, CONTRACT_FN.buy, [addressArg(buyer)], [signer], hooks));
+    const result = await trackIssuance((tracked) => invoke(contractId, CONTRACT_FN.buy, [addressArg(buyer)], [signer], tracked), hooks);
     return { ...result, number: Number(result.returnValue) };
   },
   /**
@@ -1234,10 +1236,23 @@ export const rumboPass = {
     return prepareExternalAuth(contractId, CONTRACT_FN[fn], [addressArg(account)], account);
   },
   /** Paso 2: con la autorización ya firmada por la persona, el servidor arma, paga y manda. Devuelve el número de pase. */
-  async submitSigned(contractId: string, fn: "register" | "buy", account: string, entry: xdr.SorobanAuthorizationEntry): Promise<TxResult & { number: number }> {
+  async submitSigned(contractId: string, fn: "register" | "buy", account: string, entry: xdr.SorobanAuthorizationEntry, hooks?: SubmitHooks): Promise<TxResult & { number: number }> {
     if (solanaEnabled()) throw new Error(SOLANA_NO_OWN_ACCOUNT);
-    const result = await trackIssuance((hooks) => invokePresigned(contractId, CONTRACT_FN[fn], [addressArg(account)], [entry], hooks));
+    const result = await trackIssuance((tracked) => invokePresigned(contractId, CONTRACT_FN[fn], [addressArg(account)], [entry], tracked), hooks);
     return { ...result, number: Number(result.returnValue) };
+  },
+  /**
+   * Si es seguro que esa inscripción, mandada a esa hora, no entró ni va a entrar. En Stellar lo asegura un nodo que ya vio
+   * cerrar un ledger después de que venció: uno atrasado tampoco la conoce, y puede haber entrado. En Solana no hay cómo
+   * saber hasta dónde vio el nodo, y se espera de sobra. Después hay que mirar si la cuenta tiene su credencial: el nodo se
+   * olvida de las transacciones a los pocos días, y el contrato no.
+   */
+  async neverLanded(hash: string, sentAt: string): Promise<boolean> {
+    const sent = Date.parse(sentAt);
+    if (isSolanaSignature(hash)) return (await getSolanaPass().outcome(hash)) !== "success" && Date.now() - sent > SOLANA_SETTLE_MS;
+    const tx = await getRpc().getTransaction(hash);
+    if (tx.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return tx.status === rpc.Api.GetTransactionStatus.FAILED;
+    return Number(tx.latestLedgerCloseTime) * 1000 > sent + TX_TIMEOUT_SECONDS * 1000;
   },
   /** La entrada, una sola vez. La marca la puerta. Devuelve en qué lugar entró (el primero es 1). */
   async checkIn(contractId: string, attendee: string, hooks: SubmitHooks = {}): Promise<TxResult & { arrival: number }> {

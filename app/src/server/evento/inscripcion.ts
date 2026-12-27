@@ -34,10 +34,10 @@ import { getMailer } from "../mailer.ts";
 import { pollarPerson } from "../pollar-persona.ts";
 import { emailKey, getRepo, normalizeEmail, type EventRecord, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
 import { ensureTicketTypeContract } from "../kit/publicar.ts";
-import { NETWORK_PASSPHRASE, UsdcUnavailable, chargesOtherAsset, getTestAsset, isContractError, prepareChannels, rumboPass, walletChain } from "../stellar.ts";
+import { NETWORK_PASSPHRASE, UsdcUnavailable, chargesOtherAsset, getTestAsset, isContractError, prepareChannels, rumboPass, walletChain, type SubmitHooks } from "../stellar.ts";
 import { solanaEnabled } from "../solana/index.ts";
 import { getOrCreateAccessKey } from "./acceso.ts";
-import { EventFull, IssueChanged, issuePass } from "./emitir.ts";
+import { EventFull, IssueChanged, findStartedPass, issuePass, noSeatsLeft } from "./emitir.ts";
 import { buildPassEmail } from "./correo.ts";
 import { listOnlyEventAt } from "./por-lista.ts";
 
@@ -243,7 +243,7 @@ function ownChain(): OwnAccountChain {
       hasTestTrustline: (address) => walletChain.hasTestTrustline(address),
       topUpTestUsdc: (address, minimum) => walletChain.topUpTestUsdc(address, minimum),
       prepare: (contractId, fn, account) => rumboPass.prepare(contractId, fn, account),
-      submitSigned: (contractId, fn, account, entry) => rumboPass.submitSigned(contractId, fn, account, entry),
+      submitSigned: (contractId, fn, account, entry, hooks) => rumboPass.submitSigned(contractId, fn, account, entry, hooks),
       status: (contractId, who) => rumboPass.status(contractId, who),
     }
   );
@@ -289,12 +289,12 @@ async function reserved(repo: Repo, args: { event: EventRecord; person: Person; 
   return { kind: "existing", pass: args.pass, person: args.person, event: args.event, ticketType, owner: false, accessKey: null };
 }
 
-/** El final de toda inscripción que salió: el pase activo con su cuenta, los beneficios, la clave y el correo. */
+/** El final de toda inscripción que salió: el pase activo con su cuenta y sus canjes, la clave y el correo. */
 async function finishRegistration(
   repo: Repo,
   args: { event: EventRecord; person: Person; pass: Pass; ticketType: TicketType; account: string; contactConsent: boolean; lang: Lang; origin?: string | null },
   contractId: string,
-  send: (() => Promise<{ hash: string; number: number }>) | null,
+  send: ((hooks: SubmitHooks) => Promise<{ hash: string; number: number }>) | null,
 ): Promise<RegistrationResult> {
   const { account, contactConsent } = args;
   let pass: Pass;
@@ -316,7 +316,6 @@ async function finishRegistration(
     pass = current;
     concurrent = true;
   }
-  if (!concurrent) await repo.grantTicketBenefits(pass.id);
   const accessKey = await getOrCreateAccessKey(pass.id);
   const url = concurrent
     ? passUrl(pass.id, accessKey, args.lang, args.origin)
@@ -414,7 +413,7 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   }
 
   const known = await repo.getPersonByEmail(email);
-  const existingPass = known ? await repo.findPass(event.id, known.id) : null;
+  const existingPass = known ? await findStartedPass(repo, event.id, known.id, ticketType.id) : null;
   if (known && existingPass) {
     const taken = await alreadyTaken(known, existingPass);
     if (taken) return taken;
@@ -422,7 +421,7 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
 
   // Corte barato antes de crear cuentas o pedir una firma. Una importación puede ser del equipo;
   // en la emisión se controla de nuevo, con el tipo definitivo y el evento bloqueado.
-  if (!existingPass?.issuing && !existingPass?.importRunId && await repo.eventFull(event)) return failed("sold_out", "No quedan lugares en el evento");
+  if (!existingPass?.issuing && !existingPass?.importRunId && await noSeatsLeft(repo, event)) return failed("sold_out", "No quedan lugares en el evento");
 
   if (own && !confirmed) {
     // Antes de tocar a la persona: una cuenta de otra persona no cambia ni su nombre.
@@ -498,8 +497,8 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   try {
     const account = await accounts.getOrCreateForPerson(person.id, paid ? ticketType.priceUsdc : 0);
     const signer = await accounts.authSigner(person.id);
-    return finishRegistration(repo, { ...common, pass, account }, contractId, () =>
-      paid ? rumboPass.buy(contractId, account, signer) : rumboPass.register(contractId, account, signer));
+    return finishRegistration(repo, { ...common, pass, account }, contractId, (hooks) =>
+      paid ? rumboPass.buy(contractId, account, signer, hooks) : rumboPass.register(contractId, account, signer, hooks));
   } catch (error) {
     return chainFailure(error);
   }
@@ -519,9 +518,9 @@ async function startOwnAccountRegistration(
   try {
     const chain = ownChain();
     if (args.pass.issuing) {
-      // Lo que mandó otro intento puede haber entrado. Si no figura y ya venció, hace falta otra firma.
+      // Lo que mandó otro intento puede haber entrado. Si es seguro que no, el lugar se soltó y hace falta otra firma.
       const recovered = await finishRegistration(repo, args, args.contractId, null);
-      if (recovered.kind === "created" || args.pass.issuing !== "expired") return recovered;
+      if (recovered.kind === "created" || (await repo.getPass(args.pass.id))?.issuing) return recovered;
     }
     await chain.ensureAccount(args.account);
     if (paid) {
@@ -600,7 +599,7 @@ export async function completeRegistration(input: CompletionInput): Promise<Regi
 
   const common = { event, person, pass: view.pass, ticketType, account: request.publicKey, contactConsent: view.pass.contactConsent, lang: input.lang, origin: input.origin };
   if (request.contractId !== view.contractId) return failed("signature_expired", "la entrada cambió mientras se firmaba");
-  return finishRegistration(repo, common, request.contractId, () => ownChain().submitSigned(request.contractId, request.fn, request.publicKey, check.entry));
+  return finishRegistration(repo, common, request.contractId, (hooks) => ownChain().submitSigned(request.contractId, request.fn, request.publicKey, check.entry, hooks));
 }
 
 // ---------- Las puertas públicas ----------

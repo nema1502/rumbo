@@ -20,7 +20,7 @@ process.env.NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY = "pk_de_mentira";
 process.env.POLLAR_SECRET_KEY = "sk_de_mentira";
 delete process.env.RUMBO_LIST_ONLY_EVENTS;
 
-const { ContractError } = await import("../src/server/stellar.ts");
+const { ContractError, SOLANA_SETTLE_MS } = await import("../src/server/stellar.ts");
 
 const ALFABETO = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 function base58(bytes) {
@@ -83,7 +83,7 @@ globalThis.__rumboPollarSolanaOwner = async (address) => duenos.get(address) ?? 
 const correos = [];
 globalThis.__rumboMailer = { kind: "dev", send: async (mail) => (correos.push(mail.to), { id: String(correos.length) }) };
 
-const { getRepo, ISSUE_EXPIRES_MS } = await import("../src/server/repo.ts");
+const { getRepo } = await import("../src/server/repo.ts");
 const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
 const { publishEvent } = await import("../src/server/kit/publicar.ts");
 const { registrationAttempts } = await import("../src/server/limites.ts");
@@ -223,8 +223,9 @@ test("Solana recupera una respuesta perdida sin emitir en otra cuenta", async (t
   const pedir = () => llamar(event.slug, { ticketTypeId: gratis.id, address });
   const solana = globalThis.__rumboSolanaPass;
   const enviar = solana.register;
-  const mock = t.mock.method(solana, "register", async (...args) => {
-    await enviar(...args);
+  const mock = t.mock.method(solana, "register", async (tipo, cuenta, hooks) => {
+    await hooks.onSubmitted(base58(randomBytes(64)));
+    await enviar(tipo, cuenta);
     throw new Error("timeout");
   });
   assert.equal((await (await pedir()).json()).error, "network");
@@ -234,19 +235,22 @@ test("Solana recupera una respuesta perdida sin emitir en otra cuenta", async (t
   assert.equal(mock.mock.callCount(), 1);
 });
 
-test("lo que nunca entró en Solana también se manda de nuevo a los cinco minutos", async (t) => {
+test("lo que se perdió en Solana también se manda de nuevo cuando ya no puede entrar", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   const { event, gratis } = await eventoPublicado();
   await repo.updateEvent(event.id, { capacity: 1 });
   const address = direccion();
   duenos.set(address, { userId: address, email: "nunca-entro@example.org", name: "Prueba Solana" });
   const pedir = () => llamar(event.slug, { ticketTypeId: gratis.id, address });
-  t.mock.method(globalThis.__rumboSolanaPass, "register", async () => { throw new Error("el blockhash venció"); }, { times: 1 });
+  t.mock.method(globalThis.__rumboSolanaPass, "register", async (_tipo, _cuenta, hooks) => {
+    await hooks.onSubmitted(base58(randomBytes(64)));
+    throw new Error("se cortó");
+  }, { times: 1 });
   assert.equal((await (await pedir()).json()).error, "network");
   const antes = llamadas.length;
   assert.equal((await (await pedir()).json()).error, "network");
   assert.equal(llamadas.length, antes, "todavía puede entrar: solo pregunta");
-  t.mock.timers.tick(ISSUE_EXPIRES_MS + 1);
+  t.mock.timers.tick(SOLANA_SETTLE_MS + 1);
   assert.equal((await pedir()).status, 201);
   assert.equal(llamadas.length, antes + 1);
 });

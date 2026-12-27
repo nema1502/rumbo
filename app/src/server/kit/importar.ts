@@ -17,7 +17,7 @@
 import { translate, type Lang } from "../../i18n/index.ts";
 import { isPublicKind, type CredentialKind } from "../../lib/credential-kinds.ts";
 import { getAccountProvider, type AccountProvider } from "../accounts.ts";
-import { EventFull, issuePass } from "../evento/emitir.ts";
+import { EventFull, issuePass, noSeatsLeft } from "../evento/emitir.ts";
 import { NAME_MAX, passUrl } from "../evento/inscripcion.ts";
 import { EMAIL_MAX, isEmailShaped } from "../../lib/correo.ts";
 import { BUSY, tryExclusive } from "../compartido.ts";
@@ -688,7 +688,7 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
   // La persona ya tiene su cuenta propia (la misma pregunta que hace registerForEvent): el servidor no puede firmar
   // por ella, y otra cuenta le daría otro pase. Reintentar no lo arregla: se la importa con otro correo.
   if (await repo.getWalletLink(person.id)) return { failed: "own_account" };
-  if (!pass.issuing && isPublicKind(ticketType.credentialKind) && await repo.eventFull(event)) return { failed: "sold_out" };
+  if (!pass.issuing && isPublicKind(ticketType.credentialKind) && await noSeatsLeft(repo, event)) return { failed: "sold_out" };
   let contractId: string;
   try {
     // El de su tipo, o uno nuevo ahora si el evento abrió antes de que le llegara el turno (las credenciales del equipo).
@@ -703,7 +703,7 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
     const signer = await deps.accounts.authSigner(person.id);
     await issuePass(repo, pass, {
       account, contract: contractId,
-      send: () => deps.chain.register(contractId, account, signer),
+      send: (hooks) => deps.chain.register(contractId, account, signer, hooks),
       status: (who) => deps.chain.status(contractId, who),
     });
   } catch (error) {
@@ -712,7 +712,6 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
     return { failed: "error" };
   }
 
-  await repo.grantTicketBenefits(pass.id);
   const url = passUrl(pass.id, await getOrCreateAccessKey(pass.id), deps.lang, deps.origin);
   try {
     const sent = await deps.mailer.send(buildImportedEmail({ event, person, ticketType, url, lang: deps.lang }));

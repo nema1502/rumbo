@@ -297,3 +297,28 @@ test("si el 504 lo contesta quien está delante del nodo, que después diga ocup
   assert.equal(final.hash, HASH);
   assert.deepEqual([envios, esperas], [SEND_RETRY_DELAYS_MS.length + 1, [...SEND_RETRY_DELAYS_MS]], "solo sendAndWait la manda de nuevo");
 });
+
+test("una inscripción se da por perdida recién cuando el nodo vio pasar su vencimiento", async (t) => {
+  t.after(() => void (globalThis.__rumboRpc = undefined));
+  const mandada = Date.parse("2026-12-27T20:00:00Z");
+  const { FAILED, NOT_FOUND, SUCCESS } = rpc.Api.GetTransactionStatus;
+  for (const [respuesta, perdida] of [
+    [{ status: SUCCESS }, false],
+    [{ status: FAILED }, true],
+    [{ status: NOT_FOUND, latestLedgerCloseTime: String(mandada / 1000 + stellar.TX_TIMEOUT_SECONDS) }, false],
+    [{ status: NOT_FOUND, latestLedgerCloseTime: String(mandada / 1000 + stellar.TX_TIMEOUT_SECONDS + 1) }, true],
+  ]) {
+    globalThis.__rumboRpc = { getTransaction: async (hash) => (assert.equal(hash, HASH), respuesta) };
+    assert.equal(await stellar.rumboPass.neverLanded(HASH, new Date(mandada).toISOString()), perdida, JSON.stringify(respuesta));
+  }
+});
+
+test("si no se pudo anotar lo que se está por mandar, no se manda", async () => {
+  let mandada = false;
+  const intento = stellar.trackIssuance(async (hooks) => {
+    await hooks.onSubmitted(HASH);
+    mandada = true;
+  }, { onSubmitted: async () => { throw new Error("la base no contestó"); } });
+  await assert.rejects(intento, SubmissionRejected);
+  assert.equal(mandada, false);
+});

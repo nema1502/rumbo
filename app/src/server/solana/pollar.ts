@@ -19,7 +19,7 @@ import { getMailer } from "../mailer.ts";
 import { getRepo, normalizeEmail, type EventRecord, type Pass, type Person, type TicketType } from "../repo.ts";
 import { ensureTicketTypeContract } from "../kit/publicar.ts";
 import { isContractError } from "../stellar.ts";
-import { EventFull, issuePass } from "../evento/emitir.ts";
+import { EventFull, findStartedPass, issuePass, noSeatsLeft } from "../evento/emitir.ts";
 import { getOrCreateAccessKey } from "../evento/acceso.ts";
 import { buildPassEmail } from "../evento/correo.ts";
 import { RegistrationNotFound, cleanDiet, hasErrors, passUrl, validateFields } from "../evento/inscripcion.ts";
@@ -163,7 +163,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
   if (hasErrors(validateFields({ name, email }))) return failed("invalid_fields", "falta el nombre o el correo de Pollar no sirve");
 
   const known = await repo.getPersonByEmail(email);
-  const existingPass = known ? await repo.findPass(event.id, known.id) : null;
+  const existingPass = known ? await findStartedPass(repo, event.id, known.id, ticketType.id) : null;
   if (known && existingPass && existingPass.status !== "pending") {
     // Ya tenía su credencial: el enlace va de nuevo a su correo, una vez cada diez minutos, y la pantalla no lo muestra.
     const resend = linkResendAttempts();
@@ -176,7 +176,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
     return { kind: "existing", email };
   }
 
-  if (!existingPass?.issuing && !existingPass?.importRunId && await repo.eventFull(event)) return failed("sold_out", "No quedan lugares en el evento");
+  if (!existingPass?.issuing && !existingPass?.importRunId && await noSeatsLeft(repo, event)) return failed("sold_out", "No quedan lugares en el evento");
   const person = await repo.upsertPerson({ name, email });
   let pass = existingPass ?? (await repo.findPass(event.id, person.id));
   if (!pass) {
@@ -212,7 +212,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
     pass = await issuePass(repo, pass, {
       account: address, contract: typeAddress, contactConsent: input.contactConsent === true,
       // El número se lee antes de mandar: el mismo turno por tipo que la inscripción del formulario (rumboPass.register).
-      send: () => serialized(`solana-type:${typeAddress}`, () => solana.register(typeAddress, address)),
+      send: (hooks) => serialized(`solana-type:${typeAddress}`, () => solana.register(typeAddress, address, hooks)),
       status: (who) => solana.status(typeAddress, who),
     });
   } catch (error) {
@@ -220,7 +220,6 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
     return failed("network", describe(error));
   }
   const { txHash, chainNumber } = pass;
-  await repo.grantTicketBenefits(pass.id);
   const url = await sendPassEmail({ event, person, pass, ticketType, lang: input.lang, origin: input.origin });
   return { kind: "created", pass, person, event, ticketType, url, txHash, chainNumber };
 }

@@ -456,16 +456,16 @@ export function createSolanaPass(): SolanaPass {
       return typeAddress;
     },
 
-    async register(typeAddress, attendee) {
-      return trackIssuance((hooks) => withTypeLock(typeAddress, async () => {
+    async register(typeAddress, attendee, hooks) {
+      return trackIssuance((tracked) => withTypeLock(typeAddress, async () => {
         const config = await typeConfig(typeAddress);
         if (config.price > 0) throw new ContractError(`${typeAddress} es pago: la inscripción gratis no corre.`, 9);
-        return issue({ hooks, typeAddress, account: attendee, config, memoKind: "pass", before: [], signers: [serverKeypair()] });
-      }));
+        return issue({ hooks: tracked, typeAddress, account: attendee, config, memoKind: "pass", before: [], signers: [serverKeypair()] });
+      }), hooks);
     },
 
-    async buy(typeAddress, buyer, buyerSeed) {
-      return trackIssuance((hooks) => withTypeLock(typeAddress, async () => {
+    async buy(typeAddress, buyer, buyerSeed, hooks) {
+      return trackIssuance((tracked) => withTypeLock(typeAddress, async () => {
         const config = await typeConfig(typeAddress);
         if (!(config.price > 0)) throw new ContractError(`${typeAddress} es gratis: no se compra.`, 10);
         const server = serverKeypair();
@@ -510,8 +510,8 @@ export function createSolanaPass(): SolanaPass {
         if (!existing[0] && !buyerKey.equals(organizer) && !buyerKey.equals(treasury)) {
           payment.push(createCloseAccountInstruction(buyerAta, server.publicKey, buyerKey));
         }
-        return issue({ hooks, typeAddress, account: buyer, config, memoKind: "buy", before: payment, signers: [server, buyerKeypair] });
-      }));
+        return issue({ hooks: tracked, typeAddress, account: buyer, config, memoKind: "buy", before: payment, signers: [server, buyerKeypair] });
+      }), hooks);
     },
 
     async checkIn(typeAddress, attendee, hooks) {
