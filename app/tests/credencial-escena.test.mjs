@@ -8,7 +8,7 @@ const { pathOf } = await import("../src/components/world/path/stops.ts");
 const { guideSteps } = await import("../src/lib/guia-muestra.ts");
 const { nameOnPlate } = await import("../src/components/pass/glow/layout.ts");
 const { lettersOn, lightOf, skyAt } = await import("../src/components/pass/glow/sky.ts");
-const { toneAt } = await import("../src/components/aura/hour.ts");
+const { partOf } = await import("../src/components/aura/hour.ts");
 const { isNightCookie, lightCookie } = await import("../src/lib/luz-credencial.ts");
 const { ACCENTS } = await import("../src/world/flat/palette.ts");
 
@@ -101,10 +101,8 @@ test("a cualquier hora se lee lo que va sobre el cielo, y con cualquier color, l
 });
 
 test("el final tiene la luz de las escenas: amanece y anochece cuando ellas", () => {
-  const byHour = (light) => Array.from({ length: 48 }, (_, i) => i / 2).filter((hour) => lightOf(hour) === light);
-  assert.deepEqual(byHour("night"), Array.from({ length: 48 }, (_, i) => i / 2).filter((hour) => toneAt(hour) === "night"));
-  assert.deepEqual(byHour("dusk"), [17, 17.5, 18, 18.5]);
-  assert.equal(new Set([7, 10, 14, 18, 22].map((hour) => skyAt(hour)[0])).size, 5, "cada parte del día, su cielo");
+  for (let hour = 0; hour < 24; hour += 0.5) assert.equal(lightOf(hour), partOf(hour) === "dawn" ? "day" : partOf(hour), `a las ${hour}`);
+  assert.equal(new Set([7, 10, 14, 18, 22].map((hour) => skyAt(hour)[0])).size, 5, "cada parte del día, su cielo, y la tarde el suyo");
 });
 
 test("un nombre largo va en dos renglones parejos, sin perder una letra, y uno corto en uno", () => {
