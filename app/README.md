@@ -19,6 +19,18 @@ pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same te
 
 You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). No keys and no wallet: `pnpm demo` writes a `.env.local` with test accounts of your own.
 
+## Before a Stellar testnet reset / Antes de un reinicio
+
+```bash
+# From app/ / Desde app/
+node scripts/evidencia.mjs --help
+node scripts/evidencia.mjs --evento muestra --salida ~/rumbo-evidence/muestra
+```
+
+Replace `muestra` with the event slug. Pass each option exactly once. The export includes each contract once, even if no current ticket type uses it. After syncing, use an existing SQLite or Postgres database and a private folder outside Git. The command only reads the database and Stellar testnet. It creates `evidencia.json` without overwriting: panel totals, public contract details, attendees in arrival order, pass status (`null` without an account) and every stored issue, check-in and redemption hash with its Horizon ledger, time and result. Compare `totals` with the panel; shared contracts can include other events. No names, emails or pass codes, but public addresses and hashes can be linked. Keep the file private. If Horizon no longer has a transaction, the export fails instead of silently omitting it.
+
+Reemplazá `muestra` por la dirección corta del evento. Pasá cada opción una sola vez. Cada contrato se incluye una sola vez, aunque ya no lo use ningún tipo de entrada. Después de sincronizar, usá una base existente de SQLite o Postgres y una carpeta privada fuera de Git. El comando solo lee la base y la red de prueba de Stellar. Crea `evidencia.json` sin sobrescribir: totales del panel, datos públicos por contrato, asistentes en orden de llegada, estado de cada credencial (`null` sin cuenta) y cada hash guardado de inscripción, entrada y canje con su ledger, hora y resultado de Horizon. Compará `totals` con el panel: un contrato compartido puede incluir otros eventos. No hay nombres, correos ni códigos de pase, pero las cuentas públicas y los hashes se pueden relacionar. Guardalo en privado. Si a Horizon le falta una transacción, la exportación falla en vez de omitirla.
+
 ## Where to start reading
 
 | To follow | Start here | Then |
