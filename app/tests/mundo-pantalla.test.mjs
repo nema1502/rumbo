@@ -22,7 +22,7 @@ const WORLD = {
 
 // ---------- La cinta ----------
 
-const context = { t, lang: "es", template: null, registered: 50, sponsor: WORLD.sponsor };
+const context = { t, lang: "es", template: null, registered: 50, sponsor: WORLD.sponsor, isReplay: false };
 const say = (news, extra = {}) => lineFor(news, { ...context, ...extra }).text;
 
 test("cada noticia tiene su frase en los dos idiomas, con el nombre que lleva el lugar en la isla", () => {
@@ -46,6 +46,7 @@ test("lo que la isla ya cuenta con su número no se escribe: se dice en voz alta
   // Cada cincuenta personas se festeja.
   assert.equal(say({ kind: "entered", total: 100 }), "¡Ya son 100!");
   assert.equal(seen({ kind: "entered", total: 100 }), true);
+  assert.equal(lineFor({ kind: "entered", total: 100 }, { ...context, isReplay: true }).weight, "heard", "en un minuto, el festejo llegaría tarde");
 });
 
 test("cada momento del día, cada botón de la línea y cada luz al publicar tiene su texto en los dos idiomas", () => {
@@ -116,6 +117,7 @@ test("con más de una comida, el cartel dice cuál se está sirviendo: si no, el
   assert.equal(mealName(day(53, 2)), "Almuerzo");
   assert.equal(mealName([benefit("Lunch", "lunch", 9, "lunch")]), null, "con una sola, la palabra es la de la isla");
   assert.equal(mealName([]), null);
+  assert.equal(mealName([benefit("Desayuno, día 1", "breakfast-1", 9), benefit("Almuerzo, día 1", "lunch-1", 0, "lunch")]), "Desayuno");
 });
 
 test("cada momento lleva su nombre justo abajo; si dos quedan pegados van sus dibujos, sin pisarse", () => {

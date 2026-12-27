@@ -23,18 +23,20 @@ export interface TapeContext {
   template: TemplateId | null;
   registered: number;
   sponsor: WorldSponsor | null;
+  /** El día repetido va tan rápido que un "¡Ya son 50!" saldría con setenta adentro. */
+  isReplay: boolean;
 }
 
 /** Cada cuántas personas se festeja. La isla hace lo suyo en el mismo número (engine/day/day.ts). */
 const MILESTONE = 50;
 
 /** Una noticia de la isla, en una frase. */
-export function lineFor(news: WorldNews, { t, lang, template, registered, sponsor }: TapeContext): TapeLine {
+export function lineFor(news: WorldNews, { t, lang, template, registered, sponsor, isReplay }: TapeContext): TapeLine {
   const count = (n: number) => formatAmount(lang, n);
   const say = (key: string, vars?: Record<string, string>) => t(`mundo.vivo.cinta.${key}`, vars);
   switch (news.kind) {
     case "entered":
-      if (news.total % MILESTONE === 0) return { text: say("hito", { n: count(news.total) }), weight: "big" };
+      if (news.total % MILESTONE === 0 && !isReplay) return { text: say("hito", { n: count(news.total) }), weight: "big" };
       return { text: say("adentro", { n: count(news.total), total: count(registered) }), weight: "heard" };
     case "counted":
       return { text: say("counted", { monto: formatDollars(lang, sponsor?.perPerson ?? 0) }), weight: "small", isMoney: true };

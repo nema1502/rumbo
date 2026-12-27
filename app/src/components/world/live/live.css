@@ -156,7 +156,8 @@ body:has(.live) > :is(.cabecera, .pie) { display: none; }
 }
 .live-winner p { color: var(--camara-mira); font: 800 clamp(1.6rem, 3.4vw, 5rem)/1 var(--display); text-align: center; }
 .live-winner strong { display: block; color: var(--amarillo); font-size: clamp(8rem, 21vw, 30rem); line-height: 0.8; }
-.live:has(.live-winner) .world-signs { opacity: 0; }
+.live[data-kind="day"] .live-winner { padding-bottom: calc(var(--foot) + var(--edge) * 2); }
+.live:has(.live-winner) :is(.world-signs, .world-columns) { opacity: 0; }
 
 /* Cómo terminó: el número crece y abajo va lo que pasó */
 .live[data-over] { --number: clamp(7rem, 19vw, 27rem); }
@@ -245,6 +246,10 @@ body:has(.live) > :is(.cabecera, .pie) { display: none; }
   .live-ending ul { grid-column: 1 / -1; order: 4; gap: 9px; margin-top: 20px; }
   .live-ending li { font-size: 1.12rem; }
   .live[data-over] { --number: 9.6rem; }
+  /* En la mano entra un solo número gigante: mientras está el de quien ganó, el de la gente se corre. */
+  .live-main { transition: opacity 0.4s; }
+  .live:has(.live-winner) .live-main { opacity: 0; }
+  .live-winner, .live[data-kind="day"] .live-winner { padding-bottom: 116px; }
   .live-card { flex: 1; }
   /* La cinta pasa por encima de las fichas y se va: si las empujara, la isla saltaría con cada aviso. */
   .live-tape { position: absolute; bottom: calc(100% + 10px); left: 0; right: 0; font-size: 1.12rem; }
