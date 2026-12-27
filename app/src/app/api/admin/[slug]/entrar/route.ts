@@ -18,11 +18,11 @@ const NEXT_PAGES: Record<string, string> = { "": "", informe: "/informe", stands
 async function enter(request: NextRequest, requested: string, key: string | null, next: string): Promise<NextResponse> {
   const found = await findEventBySlug(getRepo(), requested);
   const event = found?.event ?? null;
-  const slug = event ? encodeURIComponent(event.slug) : requested;
+  const valid = event && await verifyOrganizerKey(event.id, key);
+  const slug = encodeURIComponent(valid ? event.slug : requested);
   // La pantalla en vivo cuelga de /vivo, no de /admin, pero se abre con la misma clave de organizador.
   const target = next === "vivo" ? `/vivo/${slug}` : `/admin/${slug}${NEXT_PAGES[next] ?? ""}`;
-  if (!event) return seeOther(target);
-  if (!(await verifyOrganizerKey(event.id, key))) return seeOther(`${target}?error=clave`);
+  if (!event || !valid) return seeOther(`${target}?error=clave`);
   const response = seeOther(target);
   setPanelCookie(response, request, event.slug, panelTicket(event.id, await getOrCreateOrganizerKey(event.id)));
   return response;
