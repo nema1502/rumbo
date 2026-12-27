@@ -37,7 +37,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { askWhileBusy } from "../lib/nodo-ocupado.ts";
 import { ChannelPool, MOVED, channelCount } from "./canales.ts";
-import { serialized } from "./compartido.ts";
+import { LeaseLost, serialized } from "./compartido.ts";
 import { assertTestnet, friendbotUrl, getEnv, horizonUrl, repoRoot, requireEnv, rpcUrl } from "./env.ts";
 import { getSolanaPass, isSolanaSignature, solanaEnabled } from "./solana/index.ts";
 
@@ -580,8 +580,8 @@ export interface SubmitHooks {
   onRejected?: () => void | Promise<void>;
 }
 
-/** No se llegó a enviar o el nodo rechazó la transacción de forma definitiva. A diferencia
- * de un timeout tras enviar, permite soltar la reserva de emisión. */
+/** No se llegó a enviar, el nodo rechazó la transacción de forma definitiva o venció sin entrar.
+ * A diferencia de un timeout tras enviar, permite soltar la reserva de emisión. */
 export class SubmissionRejected extends ContractError {}
 
 /** El gancho corre justo antes del envío, después de preparar, simular y firmar. */
@@ -590,7 +590,8 @@ export async function trackIssuance<T>(fn: (hooks: SubmitHooks) => Promise<T>): 
   try {
     return await fn({ onSubmitted: () => { submitted = true; } });
   } catch (error) {
-    if (submitted || (isContractError(error) && error.code !== null)) throw error;
+    // LeaseLost: se perdió el turno del canal, y lo que quedó corriendo todavía puede mandarla.
+    if (submitted || error instanceof LeaseLost || (isContractError(error) && error.code !== null)) throw error;
     throw new SubmissionRejected(error instanceof Error ? error.message : String(error), null);
   }
 }
@@ -686,6 +687,7 @@ const sleepMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolv
  *    que se sepa por su hash: un ERROR de secuencia puede querer decir que la primera ya entró.
  * No termina hasta saber cómo le fue o hasta que venza, aunque el nodo no conteste: quien llama suelta la cuenta al
  * volver, y la siguiente transacción saldría con el mismo número de secuencia mientras esta todavía puede entrar.
+ * Si venció, lanza SubmissionRejected cuando el nodo asegura que no entró, y un error sin código cuando no se sabe.
  */
 export async function sendAndWait(
   server: TxSender,
@@ -696,6 +698,7 @@ export async function sendAndWait(
   const delays = options.delaysMs ?? SEND_RETRY_DELAYS_MS;
   const sleep = options.sleep ?? sleepMs;
   const hash = Buffer.from(built.hash()).toString("hex");
+  const startedMs = Date.now();
   const expiresMs = Number(built.timeBounds?.maxTime ?? 0) * 1000;
   let cut: unknown = null;
   const send = async () => {
@@ -722,11 +725,15 @@ export async function sendAndWait(
     throw new SubmissionRejected(`La red no aceptó la transacción (${result})`, null, describeEvents(sent.diagnosticEvents));
   }
 
-  // Si el nodo no contesta no se sabe nada, igual que si no la conoce.
+  // Si el nodo no contesta no se sabe nada, igual que si no la conoce. Que no la conozca es definitivo ("expired") recién
+  // cuando vio un ledger posterior al vencimiento y tiene todos los que cerraron desde que se mandó:
+  // https://developers.stellar.org/docs/build/guides/transactions/submit-transaction-wait#wait-for-the-result
   const ask = async (attempts: number) => {
     try {
       const answer = await server.pollTransaction(hash, { attempts });
-      return answer.status === rpc.Api.GetTransactionStatus.NOT_FOUND ? "missing" : answer;
+      if (answer.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return answer;
+      const sawExpiry = expiresMs > 0 && Number(answer.latestLedgerCloseTime) * 1000 > expiresMs;
+      return sawExpiry && Number(answer.oldestLedgerCloseTime) * 1000 < startedMs ? "expired" : "missing";
     } catch (error) {
       cut = error;
       return "cut";
@@ -737,16 +744,17 @@ export async function sendAndWait(
     await sleep(1000);
     final = await ask(Math.min(40, Math.max(1, Math.ceil((expiresMs - Date.now()) / 1000))));
   }
-  if (typeof final === "string" && expiresMs > 0) {
+  if ((final === "missing" || final === "cut") && expiresMs > 0) {
     // Cuarenta sondeos son unos cuarenta segundos, y la transacción vale sesenta: si todavía no se sabe de ella, se
-    // espera a que venza antes de darla por perdida.
+    // espera a que venza antes de darla por perdida. Después, ocho segundos alcanzan para que el nodo vea cerrar otro ledger.
     await sleep(Math.min(Math.max(0, expiresMs - Date.now()) + 2_000, (TX_TIMEOUT_SECONDS + 5) * 1000));
-    final = await ask(1);
+    final = await ask(8);
     for (let i = 0; i < 3 && final === "cut"; i++) {
       await sleep(1000);
-      final = await ask(1);
+      final = await ask(8);
     }
   }
+  if (final === "expired") throw new SubmissionRejected(`La transacción ${hash} no se confirmó y ya venció: no entró`, null);
   if (typeof final === "string") {
     throw new ContractError(`La transacción ${hash} no se confirmó a tiempo`, null, cut === null ? null : cut instanceof Error ? cut.message : String(cut));
   }

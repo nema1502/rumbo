@@ -13,7 +13,7 @@ const { getRepo } = await import("../src/server/repo.ts");
 const { processScanItems } = await import("../src/server/escaner.ts");
 const { GATE_STATION } = await import("../src/lib/escaner-api.ts");
 
-const { sendAndWait, SEND_RETRY_DELAYS_MS, ContractError, isContractError } = stellar;
+const { sendAndWait, SEND_RETRY_DELAYS_MS, ContractError, SubmissionRejected, isContractError } = stellar;
 
 /**
  * Una transacción cualquiera, armada pero no mandada a ninguna parte (solo hace falta su hash). Sin vencimiento,
@@ -87,7 +87,7 @@ test("si tras los sondeos la red todavía no sabe de la transacción, se espera 
   const { esperas, sleep } = sinEspera();
   const tx = await sendAndWait(tarde, conVencimiento(), {}, { sleep });
   assert.equal(tx.ledger, 78);
-  assert.deepEqual(vistas, [40, 1], "cuarenta sondeos, la espera, y una mirada más");
+  assert.deepEqual(vistas, [40, 8], "cuarenta sondeos, la espera, y los que hacen falta para ver cerrar otro ledger");
   assert.equal(esperas.length, 1);
   assert.ok(esperas[0] > 50_000 && esperas[0] <= (stellar.TX_TIMEOUT_SECONDS + 5) * 1000, `esperó ${esperas[0]} ms: hasta que la transacción venció`);
 
@@ -253,3 +253,24 @@ test("con el nodo cortado del todo, la cuenta no se suelta hasta que la transacc
   assert.ok(Date.now() > vence, "esperó a que venza");
   assert.ok(Date.now() - inicio < 75_000, "y no mucho más");
 });
+
+// El nodo contesta que no la conoce. `ultimo` es la hora del último ledger que vio, y `primero`, la del más viejo que guarda.
+const alDia = (ahora) => Math.floor(ahora / 5) * 5; // cierra uno cada cinco segundos
+for (const [caso, { ultimo = alDia, primero = (mandada) => mandada - 3600 }, definitivo] of [
+  ["el nodo está al día", {}, true],
+  ["el nodo está atrasado", { ultimo: (ahora) => alDia(ahora - 30) }, false],
+  ["el último ledger que vio el nodo cerró justo cuando vencía, y todavía la podía traer", { ultimo: (ahora, vence) => Math.min(ahora, vence) }, false],
+  ["el nodo arrancó después de que se mandó", { primero: (mandada) => mandada + 10 }, false],
+]) {
+  test(`venció sin aparecer, y ${caso}: ${definitivo ? "es seguro que no entró" : "no se sabe"}`, async (t) => {
+    const { tx, vence, sleep } = conReloj(t);
+    const mandada = Date.now() / 1000;
+    const red = nodo([{ status: "PENDING" }]);
+    red.pollTransaction = async (_hash, { attempts }) => {
+      t.mock.timers.tick(attempts * 1000); // un sondeo por segundo
+      return { status: rpc.Api.GetTransactionStatus.NOT_FOUND, latestLedgerCloseTime: String(ultimo(Date.now() / 1000, vence / 1000)), oldestLedgerCloseTime: String(primero(mandada)) };
+    };
+    await assert.rejects(sendAndWait(red, tx, {}, { sleep }), (error) => isContractError(error) && error.code === null && error instanceof SubmissionRejected === definitivo);
+    assert.ok(Date.now() > vence && Date.now() - vence < 15_000, "se sabe apenas venció");
+  });
+}

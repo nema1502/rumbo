@@ -8,7 +8,7 @@ const { registerForEvent } = await import("../src/server/evento/inscripcion.ts")
 const { addAtDoor } = await import("../src/server/puerta.ts");
 const { prepareImport, parseGuests, activateBatch } = await import("../src/server/kit/importar.ts");
 const { closeDb } = await import("../src/server/base/index.ts");
-const { TurnTimeout } = await import("../src/server/compartido.ts");
+const { LeaseLost, TurnTimeout } = await import("../src/server/compartido.ts");
 const { rumboPass, ContractError, SubmissionRejected, trackIssuance } = await import("../src/server/stellar.ts");
 let repo = getRepo();
 const accounts = { kind: "dev", getOrCreateForPerson: async (id) => `G${id}`, authSigner: async () => ({}) };
@@ -322,6 +322,16 @@ test("a los cinco minutos otra lista retoma lo que quedó sin resolver, con la e
   assert.deepEqual([summary.resumed, summary.alreadyHere, summary.byType], [1, 0, { [ticket.id]: 1 }]);
   assert.equal((await activar(run)).activated, 1);
   assert.deepEqual(enviados, [ticket.contractId, ticket.contractId], "la credencial podía estar en ese contrato, y ahí se mandó de nuevo");
+});
+
+test("si se perdió el turno del canal, lo que quedó corriendo todavía puede mandarla: la reserva no se suelta", async (t) => {
+  const { pedir, otra, ticket } = await datos(1);
+  t.mock.method(rumboPass, "register", (contract) => trackIssuance(async () => {
+    if (contract === ticket.contractId) throw new LeaseLost("channel:0");
+    return { hash: "h", number: 1 };
+  }));
+  assert.equal((await pedir(1)).reason, "network");
+  assert.equal((await pedir(2, otra)).reason, "sold_out");
 });
 
 test("si la red asegura que no entró, el lugar se suelta en el momento", async (t) => {
