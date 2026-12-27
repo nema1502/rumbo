@@ -14,6 +14,7 @@ pnpm replay                   # a replay, with invented people, of a real worksh
 pnpm day                      # a whole day of a sample hackathon: 150 invented people in three hours
 pnpm fair                     # a whole fair: six booths charge twenty people sixty times, and every cent has to match
 pnpm crowd                    # twenty people sign up at the same moment, then one phone checks them all in
+pnpm spares                   # before an event: test accounts already created, so nobody waits for theirs
 pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same tests on Postgres
 ```
 
@@ -23,7 +24,7 @@ You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation).
 
 | To follow | Start here | Then |
 |---|---|---|
-| **A sign-up** | [`e/[slug]/inscripcion/page.tsx`](src/app/e/%5Bslug%5D/inscripcion/page.tsx), the form | [`evento/inscripcion.ts`](src/server/evento/inscripcion.ts) decides, [`accounts.ts`](src/server/accounts.ts) gets the person an account, and [`stellar.ts`](src/server/stellar.ts) calls `register` or `buy` |
+| **A sign-up** | [`e/[slug]/inscripcion/page.tsx`](src/app/e/%5Bslug%5D/inscripcion/page.tsx), the form | [`evento/inscripcion.ts`](src/server/evento/inscripcion.ts) decides, [`accounts.ts`](src/server/accounts.ts) gets the person an account, one of those that [`cuentas-listas.ts`](src/server/cuentas-listas.ts) keeps ready, and [`stellar.ts`](src/server/stellar.ts) calls `register` or `buy` |
 | **A scan at the door** | [`Escaner.tsx`](src/components/escaner/Escaner.tsx), the scanner | [`qr-verify.ts`](src/lib/qr-verify.ts) checks the signature and [`escaner-api.ts`](src/lib/escaner-api.ts) decides, both without a network. [`cola.ts`](src/lib/cola.ts) keeps the queue, and on the server [`escaner.ts`](src/server/escaner.ts) calls `check_in` and `redeem` |
 | **A secret vote** | [`TarjetaVotacion.tsx`](src/components/voto/TarjetaVotacion.tsx) draws it on the pass, and [`useVoto.ts`](src/components/voto/useVoto.ts) decides | [`lib/voto`](src/lib/voto) builds the proof on the phone and reads the list from a Stellar node. [`server/voto`](src/server/voto) only relays the vote to the contract |
 | **A sale at a booth** | [`Caja.tsx`](src/components/cobros/Caja.tsx), the booth's till, and [`Pagar.tsx`](src/components/cobros/Pagar.tsx), what the buyer sees after reading the QR | [`caja.ts`](src/server/cobros/caja.ts) makes the bill with the server's prices. [`pagar.ts`](src/server/cobros/pagar.ts) makes sure it is paid once, and [`red.ts`](src/server/cobros/red.ts) sends the payment. [How it goes](../docs/architecture.md#a-booth-that-charges) |
