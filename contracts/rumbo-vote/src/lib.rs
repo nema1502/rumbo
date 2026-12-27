@@ -1,21 +1,21 @@
 #![no_std]
-//! Una votación de quienes entraron a un evento, sin que nadie sepa qué votó
-//! cada persona.
+//! A vote among the people who checked in to an event, without anyone knowing
+//! what each of them chose.
 //!
-//! Son dos pasos separados a propósito:
+//! It takes two separate steps, on purpose:
 //!
-//! - `enroll` lleva la firma de la persona. El contrato le pregunta al pase del
-//!   evento si entró y guarda su compromiso: el hash de dos números secretos que
-//!   nunca salen de su teléfono.
-//! - `vote` no lleva la firma de nadie. Lleva una prueba de que quien vota conoce
-//!   los dos secretos de alguno de los compromisos, sin decir de cuál, y un
-//!   número que sale igual cada vez que esa persona vota acá: así se ve que ya
-//!   votó, y no se ve quién es.
+//! - `enroll` carries the person's signature. The contract asks the event's pass
+//!   if they checked in, and stores their commitment: the hash of two secret
+//!   numbers that never leave their phone.
+//! - `vote` carries nobody's signature. It carries a proof that the voter knows
+//!   the two secrets of one of the commitments, without saying which, and a
+//!   number that comes out the same each time that person votes here: it shows
+//!   that they already voted, and not who they are.
 //!
-//! Lo que la red garantiza sin confiar en Rumbo: vota solo quien entró, una sola
-//! vez, el conteo es público, y quien lleva el voto hasta la red no lo puede
-//! cambiar. Que se anotó sí es público; qué votó, no. Los límites están en el
-//! README.
+//! What the network guarantees without trusting Rumbo: only people who checked in vote, and once. The count is public,
+//! and whoever carries a vote to the network cannot change it. That someone enrolled is public. What they chose is not.
+//! The limits are in README.md.
+//! The `///` comments are in Spanish on purpose: they travel inside the deployed WASM, and changing them would change its hash. README.md says the same in English.
 
 use soroban_poseidon::{Field, PoseidonSponge};
 use soroban_sdk::{
@@ -32,25 +32,25 @@ mod fixtures;
 mod test;
 mod vk;
 
-/// Profundidad del árbol. Va fija en el circuito: cambiarla pide otra llave.
+/// Depth of the tree. It is fixed in the circuit: changing it takes another key.
 pub const LEVELS: u32 = 10;
-/// Cuánta gente entra: 1.024 personas.
+/// How many people fit: 1,024.
 pub const MAX_ENROLLED: u32 = 1 << LEVELS;
-/// Cuántas raíces siguen sirviendo, para que un voto no se caiga porque otra
-/// persona se anotó mientras el teléfono armaba la prueba.
+/// How many past roots are still good, so that a vote does not fail because
+/// someone else enrolled while the phone was building the proof.
 pub const ROOTS: u32 = 32;
-/// Los compromisos se guardan de a 32: una entrada con los 1.024 costaría cara en
-/// cada anotación, y una entrada por persona haría que dos anotaciones a la vez
-/// chocaran siempre.
+/// Commitments are stored 32 at a time: one entry with all 1,024 would be
+/// expensive on every enrollment, and one entry per person would make two
+/// enrollments at the same time always collide.
 pub const LEAF_PAGE: u32 = 32;
 
 pub const MAX_PASSES: u32 = 10;
 pub const MAX_OPTIONS: u32 = 32;
-/// Con una sola persona anotada, su voto se lee en el conteo.
+/// With a single person enrolled, their vote can be read in the count.
 pub const MIN_ENROLLED: u32 = 2;
 
-/// Ledgers por día, a un ledger cada cinco segundos. La vida se maneja igual que
-/// en rumbo-pass: cuando quedan menos de 30 días, se extiende a 120.
+/// Ledgers per day, at one every five seconds. Life is handled as in rumbo-pass:
+/// with less than 30 days left, it is extended to 120.
 pub const DAY_LEDGERS: u32 = 17_280;
 pub const TTL_THRESHOLD: u32 = 30 * DAY_LEDGERS;
 pub const TTL_EXTEND_TO: u32 = 120 * DAY_LEDGERS;
@@ -278,7 +278,7 @@ impl RumboVote {
             return Err(Error::AlreadyEnrolled);
         }
         canonical(&env, &commitment)?;
-        // El cero es el lugar vacío del árbol: anotarlo no cambiaría la raíz.
+        // Zero is the empty place of the tree: enrolling it would not change the root.
         if commitment == U256::from_u32(&env, 0) {
             return Err(Error::NotCanonical);
         }
@@ -288,8 +288,8 @@ impl RumboVote {
             return Err(Error::TreeFull);
         }
 
-        // Solo se rehace el camino de la hoja nueva: a la derecha todavía no hay
-        // nadie, y lo de la izquierda está en `filled`.
+        // Only the path of the new leaf is rebuilt: there is nobody to its right yet,
+        // and what is to its left is in `filled`.
         let mut sponge = PoseidonSponge::<3, Bls12381Fr>::new(&env);
         let mut node = commitment.clone();
         for level in 0..LEVELS {
@@ -340,10 +340,10 @@ impl RumboVote {
         if choice >= config.options {
             return Err(Error::UnknownOption);
         }
-        // Sin esto, `nullifier_hash + r` sería el mismo número para la prueba y
-        // otro distinto para la lista de usados: votar dos veces.
+        // Without this, `nullifier_hash + r` would be the same number for the proof and
+        // a different one for the list of used numbers: a second vote.
         canonical(&env, &nullifier_hash)?;
-        // Una raíz de cuando había dos anotados diría que votó uno de esos dos.
+        // A root from when two people were enrolled would say that one of those two voted.
         if enrolled_at(&tree, &root)? < config.min_enrolled {
             return Err(Error::TooFew);
         }
@@ -434,9 +434,9 @@ impl RumboVote {
     }
 }
 
-/// El número de la votación sale de la dirección del contrato, que a su vez
-/// depende de la red: una prueba hecha para otra votación, acá no sirve. Se le
-/// sacan tres bits para que siempre entre en el campo.
+/// The number of the vote comes from the address of the contract, which in turn
+/// depends on the network: a proof made for another vote does not work here. Three
+/// bits are dropped so that it always fits in the field.
 fn poll_id(env: &Env) -> U256 {
     let address = env.current_contract_address().to_xdr(env);
     let mut id = env.crypto().sha256(&address).to_bytes();
@@ -460,8 +460,8 @@ fn tally(env: &Env) -> Vec<u32> {
     env.storage().persistent().get(&DataKey::Tally).unwrap()
 }
 
-/// Una página de compromisos. La nueva nace entera, con ceros, para que mida
-/// siempre lo mismo.
+/// A page of commitments. A new one is born whole, filled with zeros, so that it
+/// always has the same size.
 fn leaf_page(env: &Env, page: u32) -> Vec<U256> {
     env.storage()
         .persistent()
@@ -481,8 +481,8 @@ fn write<V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, key: &DataKe
     store.extend_ttl(key, TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
-/// Solo la instancia. `instance().extend_ttl` renueva también el código, que es
-/// de todas las votaciones, y esa renta la pagaría entera quien se anota primero.
+/// Only the instance. `instance().extend_ttl` also renews the code, which belongs
+/// to every vote, and whoever enrolls first would pay all of that rent.
 fn extend_instance(env: &Env) {
     env.deployer().extend_ttl_for_contract_instance(
         env.current_contract_address(),
@@ -498,18 +498,18 @@ fn canonical(env: &Env, value: &U256) -> Result<(), Error> {
     Ok(())
 }
 
-/// Cuánta gente había anotada cuando el árbol tenía esa raíz.
+/// How many people were enrolled when the tree had that root.
 fn enrolled_at(tree: &Tree, root: &U256) -> Result<u32, Error> {
     let place = tree.roots.first_index_of(root).ok_or(Error::UnknownRoot)?;
     let ago = (tree.next % ROOTS + ROOTS - place) % ROOTS;
-    // Un lugar que todavía no se usó, con la raíz del árbol vacío.
+    // A place that has not been used yet, with the root of the empty tree.
     tree.next.checked_sub(ago).ok_or(Error::UnknownRoot)
 }
 
-/// Groth16 sobre BLS12-381: e(-A, B) * e(alfa, beta) * e(vk_x, gamma) * e(C, delta)
-/// tiene que dar 1, con vk_x = IC[0] + la suma de publico[i] * IC[i + 1]. La red
-/// comprueba que los puntos de la prueba sean de la curva y del grupo: si no lo
-/// son, la operación entera falla antes de llegar a `InvalidProof`.
+/// Groth16 over BLS12-381: e(-A, B) * e(alpha, beta) * e(vk_x, gamma) * e(C, delta)
+/// has to be 1, with vk_x = IC[0] + the sum of public[i] * IC[i + 1]. The network
+/// checks that the points of the proof are on the curve and in the group: if they
+/// are not, the whole operation fails before it gets to `InvalidProof`.
 fn verify(env: &Env, proof: &Proof, public: Vec<Bls12381Fr>) -> bool {
     let bls = env.crypto().bls12_381();
     let g1 = |bytes: &[u8; 96]| Bls12381G1Affine::from_array(env, bytes);
