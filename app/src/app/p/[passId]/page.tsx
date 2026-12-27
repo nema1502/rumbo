@@ -34,6 +34,7 @@ import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { sampleGuide } from "@/server/presencia/muestra.ts";
 import { getRepo } from "@/server/repo.ts";
 import { getPassRoute } from "@/server/stands.ts";
+import { certificateHref } from "@/server/verificacion.ts";
 import { Icon } from "@/world/icons.tsx";
 import { defaultLook } from "@/world/templates.ts";
 
@@ -62,6 +63,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const when = formatEventWhen(lang, event);
   const where = formatEventWhere(event);
   const detalle = `${when.date}, ${when.time}. ${where}.`;
+  const certificate = await certificateHref(pass);
   const download = `/api/pase/${encodeURIComponent(pass.id)}/svg?k=${encodeURIComponent(key)}&lang=${lang}`;
   // La ruta de stands, si el evento tiene stands: la credencial recibe ahí la pregunta de permiso de cada uno.
   const route = await getPassRoute(pass.id);
@@ -88,6 +90,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
         {view.path && !guide && <PassPath {...view.path} />}
         <MyThings look={look} />
         <PassStub when={detalle} ticket={ticketType.name} number={view.number} total={view.total} team={view.team} diet={pass.diet} />
+        {certificate && <a className="boton boton-primario" href={certificate}>{t("pase.hoja.certificado")}</a>}
         {route && <RutaCredencial passId={pass.id} accessKey={key} initial={route} />}
         {team?.allowed && <EquipoCredencial passId={pass.id} accessKey={key} initial={team} />}
         {allies && (

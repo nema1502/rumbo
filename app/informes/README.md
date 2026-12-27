@@ -60,7 +60,11 @@ Del mismo código que usa el panel y el informe web: [src/server/informe.ts](../
 pnpm certificados -- --evento hackaton-comunidad --lang es --base https://rum.bo
 ```
 
-Uno por persona que entró, con su nombre, el evento, la fecha, el lugar, la duración (si el evento termina el mismo día), la hora en que entró y el tipo de participación si el dato existe (asistente, charla, mentoría, voluntariado; hoy la inscripción no lo pide, así que dice "asistió a"). Sin `--salida`, quedan en `data/certificados/<evento>/` con un `indice-<idioma>.csv` (pase, nombre, archivo) para mandarlos. `--solo <pase>` hace uno solo.
+Cuando la base confirma la entrada, al abrir la credencial aparece **Tu certificado**. Abre una versión imprimible con nombre, rol, evento, lugar, fecha y QR. Desde el navegador se puede imprimir o guardar como PDF. No requiere generar el lote ni enviar correos.
+
+El comando genera un PDF por persona que entró. Incluye también la duración (si el evento termina el mismo día) y la hora de entrada. El rol sale del tipo de credencial: asistencia, charla, mentoría, jurado, voluntariado, organización o auspicio.
+
+Sin `--salida`, los archivos quedan en `data/certificados/<evento>/` junto con `indice-<idioma>.csv` (pase, nombre, correo, archivo). **No publiques el índice ni compartas la carpeta**: para cada persona usá solo su PDF. `--solo <pase>` genera uno solo; usá otra carpeta para no sobrescribir el índice del lote.
 
 El QR lleva a `/v/<pase>?c=<código>`, una página pública de solo lectura ([src/app/v/](../src/app/v/), con [src/server/verificacion.ts](../src/server/verificacion.ts)) que dice "Esta persona entró a <evento> el <fecha>", muestra el nombre que figura en el certificado para compararlo y enlaza la transacción de entrada en stellar.expert. El código es una firma del pase con la llave del evento, separada de la firma del QR de la credencial: con el enlace del certificado no se puede armar una credencial, y sin el código la página dice lo mismo que si el pase no existiera, así nadie puede recorrer los ids de pase (de cuarenta bits) para sacar nombres. Si la persona no entró, la página dice que no hay registro. La página no se indexa.
 
