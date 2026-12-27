@@ -136,17 +136,18 @@ En el panel, tocá **Stands y ruta** y agregá uno por cada stand. Cada uno reci
 
 La plata es de prueba, y la pantalla lo dice. Sirve para ensayar tu feria entera antes de que haya plata de verdad.
 
-1. En el panel del stand, tocá **Abrir la caja**.
-2. La primera vez pregunta **¿Qué vendés?** Tocá cada cosa y ponele precio. Entran doce, y cada una queda como una pegatina en la mesa.
-3. Para cobrar, tocá lo que se lleva la persona. Con **123** escribís cualquier otro monto. Después, **Cobrar**.
-4. Mostrale el QR. Lo lee con la cámara de su celular, ve qué se lleva y cuánto es, y toca **Pagar** una vez.
-5. En unos segundos los dos celulares se ponen verdes. Tocá en cualquier lado y seguí con la próxima persona.
+1. En el panel del stand, tocá **Abrir la caja**. Desde su escáner, el botón es **Cobrar**.
+2. La pantalla es tu stand, de frente. La primera vez pregunta **¿Qué vendés?** Tocá cada cosa y ponele precio: el dibujo sale solo del nombre. Entran doce.
+3. Para cobrar, tocá lo que se lleva la persona: salta a la bolsa, y ahí dice cuánto es. Si te equivocaste, tocalo en la bolsa y sale. Con **123** escribís cualquier otro monto. Después, **Cobrar**.
+4. Mostrale el QR. Lo lee con la cámara de su celular, ve tu stand, qué se lleva y cuánto es, y su nombre, porque de ahí sale la plata. Toca **Pagar** una vez.
+5. En unos segundos los dos celulares se ponen verdes: en el tuyo, el monto se lee desde lejos. Tocá en cualquier lado y seguí con la próxima persona.
 
 Lo que conviene saber:
 
 - **Para pagar hace falta la credencial del evento.** Quien no la tiene la saca gratis en ese momento, y vuelve solo a la cuenta. Si en ese celular hay dos, pregunta quién paga.
-- **Una cuenta dura cinco minutos** y se paga una sola vez, aunque toquen dos veces o se corte la señal. Si te equivocaste, **Anular**, antes de que la paguen: una vez paga no se puede devolver desde Rumbo.
+- **Una cuenta dura cinco minutos** y se paga una sola vez, aunque toquen dos veces o se corte la señal. Si te equivocaste, anulala con la cruz de arriba, antes de que la paguen: una vez paga no se puede devolver desde Rumbo.
 - **El stand necesita señal para cobrar.** Si se corta, la cuenta que estaba armando no se pierde.
-- Tocando **Hoy** se ve cada venta con su hora, y se baja la planilla.
-- Nadie ve quién compró: ni el stand, ni vos. En tu panel aparece cuánto vendió cada stand y el total, y en el informe para quien auspicia, solo el total.
+- El frasco guarda una moneda por venta. Tocándolo se ve cada una con su hora, y se baja la planilla.
+- Para cambiar un precio o sacar algo, abrí el menú de arriba y tocá **Cambiar la mesa**.
+- Nadie ve quién compró: ni el stand, ni vos. En tu panel está la feria entera, con cuánto vendió cada stand y el total, y en el informe para quien auspicia, solo el total.
 - Las cuentas de los stands las guarda Rumbo, y todavía no se puede sacar la plata: es de prueba. Rumbo no cambia bolivianos.

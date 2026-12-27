@@ -30,10 +30,11 @@ La pregunta podía hacerse en la pantalla del escáner, pero ahí quien contesta
 
 ## La caja: el stand cobra
 
-En `/stand/<código>/cobrar`, con el mismo código, el stand arma la cuenta tocando y muestra un QR; quien compra lo lee con la cámara y paga en `/pagar/<cuenta>`. Todo eso está en `src/server/cobros` (la caja, el pago, la red y lo vendido), `src/lib/cobros` (los montos, la cuenta que se arma tocando y lo que firma el celular), `src/components/cobros` y `src/i18n/cobros.ts`; las tablas, en `034-el-stand-cobra.sql`. Cómo se paga una sola vez y qué se confía, en [docs/architecture.md](../../../../docs/architecture.md#a-booth-that-charges) y en [docs/threat-model.md](../../../../docs/threat-model.md), en inglés.
+En `/stand/<código>/cobrar`, con el mismo código, el stand arma la cuenta tocando y muestra un QR; quien compra lo lee con la cámara y paga en `/pagar/<cuenta>`. Todo eso está en `src/server/cobros` (la caja, el pago, la red y lo vendido), `src/lib/cobros` (los montos, la cuenta que se arma tocando y lo que firma el celular), `src/components/cobros` (las escenas: `booth` es el stand con su bolsa, su frasco y la moneda, y `goods`, el dibujo de cada cosa, que sale de su nombre) y `src/i18n/cobros.ts`; las tablas, en `034-el-stand-cobra.sql`. Cómo se paga una sola vez y qué se confía, en [docs/architecture.md](../../../../docs/architecture.md#a-booth-that-charges) y en [docs/threat-model.md](../../../../docs/threat-model.md), en inglés.
 
 - **Solo dólares de prueba.** Las cuentas del stand y de quien compra las guarda el servidor. No hay devoluciones ni forma de sacar la plata.
 - **Un stand que ya vendió no se puede sacar** del evento: su cuenta se iría con él.
+- **La moneda dice la verdad.** Está en la mano de quien paga hasta que toca, queda en el aire mientras no se sepa cómo terminó el pago, y vuelve a la mano solo cuando es seguro que no salió. `tests/cobros-escenas.test.mjs` lo cuida, y cuenta las palabras de cada escena.
 - **En la edición de Solana no está**, y en un evento sin stands no aparece nada.
 
 `pnpm fair` lo recorre entero en la red de prueba y sale con error si un centavo no coincide.
