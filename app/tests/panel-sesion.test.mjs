@@ -53,6 +53,15 @@ test("desde el propio sitio el formulario abre el panel y salir borra su cookie"
   assert.match(salida.headers.get("set-cookie"), /Max-Age=0/i);
 });
 
+test("un navegador que esconde de dónde viene entra igual si dice que es el mismo sitio, y si no lo dice, no", async () => {
+  const { id, slug } = await evento("Origen escondido");
+  const key = await getOrCreateOrganizerKey(id);
+  const pedir = (headers) => entrar.POST(new NextRequest(`http://localhost/api/admin/${slug}/entrar`, { method: "POST", headers: { origin: "null", ...headers }, body: new URLSearchParams({ k: key }) }), contexto(slug));
+  assert.equal((await pedir({ "sec-fetch-site": "same-origin" })).status, 303);
+  assert.equal((await pedir({ "sec-fetch-site": "cross-site" })).status, 403);
+  assert.equal((await pedir({})).status, 403);
+});
+
 test("después de entrar por un enlace externo, la cookie abre el panel y no lleva la clave", async () => {
   const event = await evento("Sesión uno");
   const key = await getOrCreateOrganizerKey(event.id);

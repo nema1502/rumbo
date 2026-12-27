@@ -16,7 +16,9 @@ test("cada ruta privada manda sin referente, sin indexar, sin adivinar el tipo y
   const de = (source) => Object.fromEntries(reglas.filter((r) => r.source === source).flatMap((r) => r.headers).map((h) => [h.key, h.value]));
   for (const source of PRIVADAS) {
     const h = de(source);
-    assert.equal(h["Referrer-Policy"], CON_FORMULARIO.includes(source) ? "same-origin" : "no-referrer", source);
+    // La pantalla en vivo se abre con el formulario de la clave del panel
+    const conFormulario = CON_FORMULARIO.includes(source) || source === "/vivo/:path*";
+    assert.equal(h["Referrer-Policy"], conFormulario ? "same-origin" : "no-referrer", source);
     assert.equal(h["X-Robots-Tag"], "noindex, nofollow", source);
     assert.equal(h["X-Content-Type-Options"], "nosniff", source);
     assert.equal(h["X-Frame-Options"], "DENY", source);
