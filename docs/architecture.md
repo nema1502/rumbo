@@ -217,6 +217,8 @@ Mainnet costs have not been measured, and network settings can differ.
 
 **On a server that has just started**, when its channels do not exist yet, eight free sign-ups at once finished between 9.3 and 19.5 s.
 
+**On the hosted copy**, on 27 December, six free sign-ups at once finished between 13.0 and 13.8 s, each one through a different account.
+
 The same day, [34 people](https://stellar.expert/explorer/testnet/contract/CBBVROLXGEUPHB7ET7PLJ2TLOJZFTAVTOMSNW4LHKCK24YZDL6NT6FM7) whose accounts already existed took 24.4 s to register, 25.5 s to check in, 24.3 s to redeem and 24.3 s to join a vote, all sent at once: five ledgers for each step, and none failed. In two more runs with 35 people, three of the 32 who joined a vote together failed the first time, because the list of the vote had moved on to a new page. The second attempt went in, on its own.
 
 **Two tables at the same instant.** To see the rule work without our server in the way, we skipped its queue and sent two valid transactions for the same person at once, paid by different accounts. Both pairs landed in the same ledger, and the contract accepted one of each:
