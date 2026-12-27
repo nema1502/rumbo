@@ -8,11 +8,13 @@ import { EventMore, StationCodes, type OfferedTicket } from "@/components/entry/
 import { EventScene } from "@/components/entry/EventScene.tsx";
 import { drawIncluded, isInItsRow } from "@/components/entry/included.ts";
 import { JoinButton } from "@/components/entry/JoinButton.tsx";
+import { MainLink } from "@/components/entry/MainLink.tsx";
 import { SampleScene } from "@/components/entry/SampleScene.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
 import { CHARACTERS } from "@/lib/nombres-muestra.ts";
+import { replayedEvent } from "@/lib/replayed-event.ts";
 import { guestSignupEnabled, pollarEnabled } from "@/server/accounts.ts";
 import { soldOutTickets } from "@/server/evento/cupo.ts";
 import { formatEventHeadline, formatEventWhen, joinList } from "@/server/evento/fecha.ts";
@@ -21,6 +23,7 @@ import { eventPlace } from "@/server/evento/lugar.tsx";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { panelAccess } from "@/server/panel-sesion.ts";
 import { sampleEvent } from "@/server/presencia/muestra.ts";
+import { sponsorshipState } from "@/server/presencia/pozo-evento.ts";
 import { getRepo, type EventRecord, type TicketType, type TicketTypeBenefit } from "@/server/repo.ts";
 import { registerAction } from "./inscripcion/actions.ts";
 
@@ -98,7 +101,11 @@ export default async function EventPage({ params, searchParams }: { params: Para
     isSoldOut,
     href: preview ? null : `${path}/inscripcion?entrada=${encodeURIComponent(id)}`,
   });
-  const headline = { name: event.name, ...formatEventHeadline(lang, event) };
+  // Un evento que se repitió con nombres inventados ya pasó: el botón lleva a la gente por la que se pagó, y que es una repetición
+  // va escrito abajo, como en la página de ese auspicio.
+  const replayed = replayedEvent(event.name);
+  const whoCame = replayed === null || preview ? null : (await sponsorshipState(event.id, { chain: false }))?.path;
+  const headline = { name: replayed ?? event.name, ...formatEventHeadline(lang, event) };
   const oneTap = sample ? offers.filter(needsNoForm) : [];
   const main = mainOffer(offers);
   const others = offers.filter((offer) => (oneTap.length > 0 ? !oneTap.includes(offer) : offer !== main));
@@ -140,9 +147,11 @@ export default async function EventPage({ params, searchParams }: { params: Para
         />
       ) : (
         <EventScene {...place} headline={headline} isle={isle}>
-          {main && <JoinButton t={t} lang={lang} ticket={main.ticket} isSoldOut={main.isSoldOut} href={shown(main).href} />}
+          {whoCame && <MainLink href={whoCame}>{t("evento.repetido.ver")}</MainLink>}
+          {!whoCame && main && <JoinButton t={t} lang={lang} ticket={main.ticket} isSoldOut={main.isSoldOut} href={shown(main).href} />}
           {!main && <p className="scene-line">{t(listOnly ? "evento.porLista" : "evento.sinEntradas")}</p>}
           {main && sample && <p className="scene-note">{t("aura.muestra.inventate")}</p>}
+          {replayed !== null && <p className="scene-note">{t("pozo.verdad.replay")}</p>}
         </EventScene>
       )}
       <EventMore

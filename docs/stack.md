@@ -43,7 +43,7 @@ En la red de prueba el vale no es plata, pero el almuerzo que se entrega puede s
 - Node 24 y pnpm (la app usa la base SQLite que trae Node); Rust estable con `stellar-cli` para el contrato.
 - Cuentas en Vercel, Supabase, Resend y Pollar, todas con plan gratis al principio.
 - Un dominio propio para la app y para los correos.
-- XLM de la red de prueba, del grifo de Stellar (friendbot); el USDC es el que Circle emite en esa red, y cada cuenta lo compra ahí mismo con su XLM.
+- XLM de la red de prueba, del grifo de Stellar (friendbot); el USDC es el que Circle emite en esa red, y se compra ahí mismo con XLM.
 - Variables de entorno: las de `app/.env.example` (la cadena del pooler de Supabase, `RUMBO_DATA_KEY`, la clave publicable de Pollar, las cuentas de Stellar, la red y el id del contrato); la de Resend, cuando el correo exista. Nunca en el repositorio.
 
 ## Lo que ya existe
