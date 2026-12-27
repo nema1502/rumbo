@@ -72,6 +72,11 @@ export function migrationsDir(dialect: Dialect, appDir: string): string {
   return getEnv("RUMBO_PG_MIGRATIONS_DIR") ?? path.join(appDir, "src", "server", "migrations-pg");
 }
 
+/** Los "?" de un IN (...), uno por valor. Con cero valores Postgres no lo acepta: quien llama lo mira antes. */
+export function marks(values: readonly unknown[]): string {
+  return values.map(() => "?").join(", ");
+}
+
 /** Cómo se escribe un parámetro JSON: en Postgres va como texto y se convierte, así ningún driver lo vuelve a codificar. */
 export function jsonParam(db: Db): string {
   return db.dialect === "postgres" ? "CAST(? AS text)::jsonb" : "?";

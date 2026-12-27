@@ -9,7 +9,9 @@ const { getRepo } = await import("../src/server/repo.ts");
 const { getOrCreateScreenKey, regenerateScreenKey, verifyScreenKey } = await import("../src/server/vivo.ts");
 const { getOrCreateOrganizerKey, verifyOrganizerKey } = await import("../src/server/panel.ts");
 const { SCREEN_KEY_QUERY } = await import("../src/lib/pantalla.ts");
+const { chooseGate } = await import("../src/server/presencia/tablas.ts");
 const vivo = await import("../src/app/api/vivo/[slug]/route.ts");
+const dia = await import("../src/app/api/vivo/[slug]/dia/route.ts");
 const sorteo = await import("../src/app/api/vivo/[slug]/sorteo/route.ts");
 const adminStands = await import("../src/app/api/admin/[slug]/stands/route.ts");
 const entrar = await import("../src/app/api/admin/[slug]/entrar/route.ts");
@@ -68,6 +70,20 @@ test("con el enlace del proyector se lee la pantalla en vivo y nada más: ni el 
   // y no cambia el enlace del proyector
   assert.equal((await vivo.POST(await pedido(`http://localhost/x?${SCREEN_KEY_QUERY}=${clave}`, { body: { action: "screen-link" } }), ctx(d.event.slug))).status, 401);
   assert.equal(await getOrCreateScreenKey(d.event.id), clave);
+});
+
+test("la pantalla del evento de muestra se mira sin clave, y no abre nada más; la de los demás la sigue pidiendo", async () => {
+  const muestra = await eventoDePrueba(repo);
+  const conPuerta = await eventoDePrueba(repo);
+  await chooseGate(muestra.event.id, { autoAuthorize: true });
+  await chooseGate(conPuerta.event.id);
+  const get = async (ruta, d) => ruta.GET(await pedido("http://localhost/x", { method: "GET" }), ctx(d.event.slug));
+  for (const ruta of [vivo, dia]) {
+    assert.equal((await get(ruta, muestra)).status, 200);
+    assert.equal((await get(ruta, conPuerta)).status, 401, "elegir la puerta con auspicio no la hace de muestra");
+  }
+  for (const ruta of [sorteo, adminStands]) assert.equal((await get(ruta, muestra)).status, 401);
+  assert.equal((await vivo.POST(await pedido("http://localhost/x", { body: { action: "screen-link" } }), ctx(muestra.event.slug))).status, 401);
 });
 
 test("quien organiza cambia el enlace del proyector: el nuevo abre y el viejo deja de abrir en el acto", async () => {

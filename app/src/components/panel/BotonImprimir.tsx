@@ -1,8 +1,9 @@
 "use client";
-// Abre el diálogo de impresión del navegador. La hoja de impresión está en app/admin/panel.css.
-import type { ReactNode } from "react";
+// Abre el diálogo de impresión del navegador, que también guarda en PDF. La hoja de impresión del informe está en
+// components/report/report-print.css.
+import type { ComponentProps } from "react";
 import { Boton } from "@/components/ui.tsx";
 
-export function BotonImprimir({ children }: { children: ReactNode }) {
-  return <Boton onClick={() => window.print()}>{children}</Boton>;
+export function BotonImprimir(props: Omit<ComponentProps<typeof Boton>, "onClick">) {
+  return <Boton {...props} onClick={() => window.print()} />;
 }

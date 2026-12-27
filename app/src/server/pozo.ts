@@ -32,6 +32,8 @@ export interface PoolView {
   circle: boolean;
   sponsor: string;
   organizer: string;
+  /** El puesto de la puerta que cuenta a la gente. */
+  station: number;
   /** Quién lee a la gente: quien financia, en un puesto propio, o quien cobra, en su puerta. */
   countedBy: "sponsor" | "organizer";
   people: number;
@@ -109,6 +111,7 @@ export async function readPool(contract: string, idText: string): Promise<PoolVi
     circle: asset === CIRCLE_USDC,
     sponsor: String(pool.sponsor),
     organizer: String(pool.organizer),
+    station,
     countedBy: station === DOOR ? "organizer" : "sponsor",
     people,
     maxPeople,

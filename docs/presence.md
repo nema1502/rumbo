@@ -163,7 +163,7 @@ The app does this at its own door, for an event that chose it before publishing.
 ```bash
 pnpm door           # the whole way through the app, by itself: two and a half minutes
 pnpm demo           # or by hand: it also makes a sample event with its pool open, and the pass guides you
-pnpm demo:sponsor   # the same event with twelve sample people, or to finish it if it was cut short
+pnpm demo:sponsor   # the same event with fourteen sample people, or to finish it if it was cut short
 ```
 
 1. When the event is published, the pool contract creates its gate, and the attendees' tickets are born obeying it. The passes of the team work as always.

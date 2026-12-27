@@ -1,0 +1,13 @@
+/* El piso (Ground.tsx): va atrás de todo, y lo que se sale lo corta la escena. */
+.ground {
+  --ground-ring: #1c3252; --ground-mark: #fbf6ec; --ground-floor: #fcf5e8;
+  position: absolute; z-index: -1; left: 50%; top: var(--ground-top, 0px); width: var(--ground, 1300px); max-width: none; height: auto; transform: translateX(-50%);
+}
+.ground-ring { fill: var(--ground-ring); }
+.ground-floor { fill: var(--ground-floor); }
+.ground-marks { fill: none; stroke: var(--ground-mark); opacity: 0.65; }
+/* De noche, y en órbita, que siempre es de noche */
+[data-light="night"] .ground, :root[data-theme="dark"] .ground { --ground-ring: #2b4468; --ground-mark: #c9d3df; --ground-floor: #101d32; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ground { --ground-ring: #2b4468; --ground-mark: #c9d3df; --ground-floor: #101d32; }
+}

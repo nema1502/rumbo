@@ -22,12 +22,13 @@ const { saveBallot } = await import("../src/server/voto/tabla.ts");
 const { publicBallot } = await import("../src/server/voto/lectura.ts");
 const { rumboVote } = await import("../src/server/voto/contrato.ts");
 const T = await import("../src/server/presencia/tablas.ts");
-const { sampleEvent, sampleGuide } = await import("../src/server/presencia/muestra.ts");
+const { sampleEvent, sampleGuide, samplePath, withOneSample } = await import("../src/server/presencia/muestra.ts");
+const { makeT } = await import("../src/i18n/index.ts");
 const { GET: verPase } = await import("../src/app/api/pase/[passId]/route.ts");
 const { guideSteps, guideTable, isGuideOver, nextStation, stationMove } = await import("../src/lib/guia-muestra.ts");
 const { createBallot } = await import("../src/server/voto/votacion.ts");
 const { isLent, lastPass, lendPass, lentPayload, passHref, takeBackPass } = await import("../src/lib/credencial-prestada.ts");
-const { SAMPLE_NAMES, sampleEmail, sampleName } = await import("../src/lib/nombres-muestra.ts");
+const { CHARACTERS, sampleEmail, sampleName } = await import("../src/lib/nombres-muestra.ts");
 const { verifyQrPayloadInBrowser } = await import("../src/lib/qr-verify.ts");
 const { isEmailShaped } = await import("../src/lib/correo.ts");
 
@@ -97,16 +98,42 @@ test("saber que un evento no es el de muestra cuesta una sola consulta", async (
   }
 });
 
-test("sin entradas para el público, la página sigue diciendo Entradas", () => {
+test("en la lista va un solo evento de muestra, el del idioma de quien mira; los de verdad quedan como están", async () => {
+  const muestra = async (lang) => ({ ...(await conPuerta({ auto: true })).event, name: makeT(lang)("muestra.evento.titulo"), published: true });
+  const [es, en] = [await muestra("es"), await muestra("en")];
+  const deVerdad = (await conPuerta({ auto: false })).event;
+  const deSiembra = { ...deVerdad, id: "ev_siembra", slug: "hackaton-comunidad" };
+  const lista = async (lang, eventos) => (await withOneSample(makeT(lang), eventos)).map(({ id }) => id);
+  const todos = [es, deVerdad, deSiembra, en];
+  assert.deepEqual(await lista("es", todos), [es.id, deVerdad.id]);
+  assert.deepEqual(await lista("en", todos), [deVerdad.id, en.id]);
+  assert.deepEqual(await lista("en", [es, deVerdad]), [es.id, deVerdad.id], "si no hay uno en su idioma, el que haya");
+  // El de pnpm seed se prueba con la inscripción de siempre: sale solo donde no hay uno guiado, o si el que había ya terminó.
+  const terminado = { ...es, startsAt: "2026-01-01T12:00:00Z", endsAt: "2026-01-01T20:00:00Z" };
+  assert.deepEqual(await lista("es", [terminado, deSiembra]), [deSiembra.id]);
+});
+
+test("quien todavía no tiene ningún evento va derecho al de muestra que esté abierto", async () => {
+  assert.match(await samplePath(makeT("es")), /^\/e\/.+/);
+});
+
+test("se elige un personaje solo si hay una entrada que se saca de un toque; sin entradas, la página lo dice", () => {
   const pagina = readFileSync(new URL("../src/app/e/[slug]/page.tsx", import.meta.url), "utf8");
-  assert.match(pagina, /\(oneTap\.length === 0 \|\| oneTap\.length < tickets\.length\) && <h2/);
+  assert.match(pagina, /const oneTap = sample \? offers\.filter\(needsNoForm\) : \[\];/);
+  assert.match(pagina, /\{oneTap\.length > 0 \? \(\s+<SampleScene/);
+  assert.match(pagina, /listOnly \? "evento\.porLista" : "evento\.sinEntradas"/);
 });
 
 test("la credencial se presta al navegador solo desde la guía, y la guía sale solo si el servidor la mandó", () => {
   const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), "utf8");
   assert.match(leer("app/p/[passId]/page.tsx"), /view\.live\.gate \? await sampleGuide\(view\) : null/);
-  assert.match(leer("app/p/[passId]/page.tsx"), /guide \? \{ guide, guia: <GuiaMuestra/);
-  for (const ruta of ["components/evento/Credencial.tsx", "components/evento/CredencialAlDia.tsx", "components/evento/QrRotante.tsx", "components/evento/CredencialGuardar.tsx"]) assert.doesNotMatch(leer(ruta), /lendPass|credencial-prestada/);
+  assert.match(leer("app/p/[passId]/page.tsx"), /<Credencial .*\{\.\.\.\(guide \? \{ guide \} : \{\}\)\}/);
+  for (const ruta of ["components/evento/Credencial.tsx", "components/evento/CredencialAlDia.tsx", "components/evento/QrRotante.tsx", "components/evento/CredencialGuardar.tsx", "components/pass/PassScene.tsx"]) assert.doesNotMatch(leer(ruta), /lendPass|credencial-prestada/);
+  // La presta un solo lugar, y ahí no pasa nada si el servidor no mandó la guía.
+  const guia = leer("components/pass/useSampleTour.ts");
+  assert.equal(guia.match(/if \(!isSample\) return;/g).length, 2, "ni la presta ni la devuelve");
+  assert.match(leer("components/pass/PassScene.tsx"), /useLendPass\(tour !== null,/);
+  assert.match(guia, /if \(!guide\) return null;/);
 });
 
 // ---------- El evento de muestra ----------
@@ -212,10 +239,10 @@ test("la credencial prestada es la de ese evento, vale mientras está abierta, y
 });
 
 test("los nombres que se proponen son todos distintos, y su correo no es de nadie", () => {
-  const nombres = Array.from({ length: SAMPLE_NAMES }, (_, n) => sampleName(n));
-  assert.equal(new Set(nombres).size, SAMPLE_NAMES);
+  const nombres = Array.from({ length: 100 }, (_, n) => sampleName(n));
+  for (const lista of [nombres, CHARACTERS]) assert.equal(new Set(lista).size, lista.length);
   assert.equal(sampleEmail("Lía Cóndor", 35), "lia-condor-z@example.com");
-  for (const nombre of nombres) assert.ok(isEmailShaped(sampleEmail(nombre)));
+  for (const nombre of [...nombres, ...CHARACTERS]) assert.ok(isEmailShaped(sampleEmail(nombre)));
 });
 
 // ---------- La votación abierta y el pozo de la corrida ----------

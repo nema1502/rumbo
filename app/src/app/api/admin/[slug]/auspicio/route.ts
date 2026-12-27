@@ -34,7 +34,7 @@ export async function GET(request: NextRequest, { params }: Context) {
   const auth = await authorizePanelRequest(request, slug);
   if (auth.response) return auth.response;
   const state = await sponsorshipState(auth.event.id);
-  if (state?.numbers) await resumeCounting(auth.event.id, state.numbers);
+  if (state?.numbers) resumeCounting(auth.event.id, state.numbers);
   return NextResponse.json({ state }, { headers: NO_STORE });
 }
 

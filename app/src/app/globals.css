@@ -1,5 +1,9 @@
-/* Rumbo · pares de color y reglas de uso en docs/marca.md. */
-:root {
+/* Rumbo: pares de color y reglas de uso en docs/marca.md. */
+@import "../components/aura/motion.css";
+
+/* data-light es para una parte de la página que no sigue el tema: la pantalla en vivo va con la hora del evento. Donde esa parte
+   es la pantalla entera lleva además data-page-light, y la cabecera va con ella. */
+:is([data-light="day"], body:has([data-page-light="day"])), :root {
   /* Día. La línea separa superficies; el borde de control identifica acciones. */
   --papel: #f7f2e8;
   --tarjeta: #ffffff;
@@ -34,8 +38,11 @@
   /* A distancia, el mismo código de color con cualquier tema. */
   --puerta-papel: #f7f2e8;
   --puerta-tinta: #0f1c2e;
-  --puerta-listo: #065549;
+  --puerta-listo: #45e8b4;
   --puerta-repetido: #f5c451;
+  --puerta-no: #981812;
+  --puerta-noche: #0b1422;
+  --puerta-lente: #2b3b57;
   --puerta-equipo: var(--marca-punta);
   --puerta-dieta: var(--puerta-repetido);
   --camara-mira: #ffffff;
@@ -93,7 +100,7 @@
 }
 
 /* Noche elegida y proyección, incluso en un dispositivo en modo día. */
-:root[data-theme="dark"], .vivo {
+:is([data-light="night"], body:has([data-page-light="night"])), :root[data-theme="dark"], .vivo {
   --papel: #0b1626;
   --tarjeta: #13223a;
   --tinta: #f4efe6;
@@ -208,7 +215,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .boton-icono:hover { background: var(--acento-suave); }
 .boton-icono svg { width: 18px; height: 18px; }
-/* El botón del tema muestra la luna de día y el sol de noche */
+/* El botón del tema muestra la luna de día y el sol de noche. Donde la luz la pone el mundo, sobra. */
+body:has([data-page-light]) .boton-icono:has(.solo-dia) { display: none; }
 .solo-noche { display: none; }
 :root[data-theme="dark"] .solo-dia { display: none; }
 :root[data-theme="dark"] .solo-noche { display: block; }
@@ -222,7 +230,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: var(--alto-control); padding: 0 22px; border-radius: 999px; text-decoration: none;
   font: 600 1rem var(--texto); border: 1px solid transparent; cursor: pointer; text-align: center; overflow-wrap: anywhere;
-  transition: background 0.15s var(--suave);
 }
 .boton-primario { background: var(--acento); color: var(--sobre-color); }
 .boton-primario:hover { background: var(--acento-hover); }
@@ -249,8 +256,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tarjeta :where(p) { color: var(--tinta-2); }
 .tarjeta-alzada { box-shadow: var(--sombra); }
 .tarjeta .chip { margin-bottom: 10px; }
-.tarjeta-pie { margin-top: 16px; }
-@media (hover: hover) { a.tarjeta:hover, .tarjeta-enlace:hover { border-color: var(--control); box-shadow: var(--sombra-alzada); } }
+@media (hover: hover) { a.tarjeta:hover { border-color: var(--control); box-shadow: var(--sombra-alzada); } }
 
 /* Campos */
 .campo { display: grid; gap: 6px; }
@@ -310,9 +316,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .enlace { color: var(--tinta-2); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
 .enlace:hover { text-decoration: underline; color: var(--tinta); }
 .linea-fina { border: 0; border-top: 1px solid var(--linea); margin: 0; }
-/* Las puertas de operación al pie del inicio (el panel, el escáner, armar): una línea chica, no compiten con los eventos */
-.inicio-operacion { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; color: var(--apagado); font-size: var(--auxiliar); }
-.inicio-operacion .enlace { font-size: var(--auxiliar); }
 
 /* Pie */
 .pie { border-top: 1px solid var(--linea); padding: 24px 0 36px; color: var(--apagado); font-size: var(--auxiliar); }

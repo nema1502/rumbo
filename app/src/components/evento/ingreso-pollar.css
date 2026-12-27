@@ -1,0 +1,7 @@
+/* Entrar con la cuenta propia: el correo y el código (IngresoPollar.tsx) */
+.cuenta-correo { display: grid; gap: 12px; }
+.cuenta-correo .boton { width: 100%; }
+.cuenta-correo .fila .boton { width: auto; flex: 1 1 160px; }
+/* Lo que está pasando. La zona está siempre en la página, para que el lector de pantalla diga lo que aparece en ella: vacía, no ocupa lugar. */
+.cuenta-estado:empty { position: absolute; }
+.cuenta-estado .aviso { background: var(--tarjeta); }

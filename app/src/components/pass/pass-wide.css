@@ -1,0 +1,47 @@
+/* La escena de la credencial en una pantalla ancha: la brújula a un lado, el nombre enorme al otro, y la isla al pie, de lado a
+   lado. Son las mismas dos posturas de pass.css con otras medidas: acá, las de una compu de 1280 por 800, donde la escena mide 774. */
+@media (min-width: 900px) {
+  .pass {
+    --off: calc(var(--h) - 774px);
+    --dial-x: 29vw;
+    --dial-size: 436px;
+    --dial-top: 90px;
+    --plate: 314px;
+    --corner-x: calc(71vw - 142px);
+    --corner-y: -128px;
+    --corner-size: 0.32;
+    --standing: perspective(362px) translateY(0) rotateX(0deg) scale(1);
+    --lying: perspective(362px) translateY(320px) rotateX(63.2deg) scale(1.48);
+    --shore-x: 28vw;
+    --shore-y: 62px;
+    --shore-size: 0.86;
+  }
+  .pass .scene { --isle: 1120px; --isle-sunk: 60%; }
+
+  .pass-dial { left: var(--dial-x); }
+  .pass-rail { left: var(--dial-x); }
+  .pass-role { left: var(--dial-x); }
+
+  .pass-who { left: 50vw; right: 4vw; top: 150px; gap: 20px; }
+  .pass-who .big-name { font-size: min(var(--wide-name), 11vw); }
+  .pass-line { font-size: 2.2rem; }
+
+  .pass-me { width: 170px; margin-left: -85px; --person: 170px; bottom: calc(var(--foot) + 150px); }
+  .pass-burst { width: 760px; height: 500px; margin: 0 0 -250px -380px; }
+  .pass .pass-tag { bottom: calc(var(--foot) + 100px); font-size: 1.35rem; }
+  .pass-count { left: 6vw; top: 108px; --big: calc(38vw / var(--big-digits)); }
+  .pass-count .big-lead { font-size: 2.2rem; margin-bottom: 14px; }
+
+  .pass-flip { left: calc(var(--dial-x) + var(--corner-x) - 70px); top: 109px; width: 140px; height: 140px; }
+  .pass-flip svg { width: 52px; height: 52px; }
+
+  [data-qr="down"] .pass-rail { transform: translate(21vw, var(--off)); }
+  .pass .scene-isle { transform-origin: 50% 100%; }
+  [data-qr="down"] .scene-isle { transform: translate(-50%, calc(-226px - var(--foot))) scale(0.64); }
+}
+/* Una compu baja: la isla se achica para que entre el número */
+@media (min-width: 900px) and (max-height: 720px) {
+  .pass { --dial-top: 76px; }
+  .pass-who { top: 120px; }
+  [data-qr="down"] .scene-isle { transform: translate(-50%, calc(-226px - var(--foot))) scale(0.5); }
+}
