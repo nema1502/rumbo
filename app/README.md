@@ -446,7 +446,7 @@ El resultado y la lista de anotados se leen del contrato (`lectura.ts`), con una
 
 `pnpm vote` (`scripts/votacion-testnet.mjs`) la corre entera en la red de prueba, sin `.env.local` ni ninguna llave: crea el evento, entran tres personas, se anotan, votan y se cierra, con el enlace de cada transacción. En el medio muestra lo que el contrato rechaza: anotarse sin haber entrado, votar dos veces, cambiar la opción en el camino, votar sin estar en la lista y votar con la votación cerrada. Tarda un minuto y medio.
 
-Dos límites. Los votos salen de a uno por la cola de la cuenta que paga, unos seis segundos cada uno: con cien personas son unos 20 minutos entre anotarse y votar (es una cuenta, no una medida), y a quien espera de más se le contesta `busy` para que el navegador lo mande de nuevo. Y quien aloja la app sí ve la IP y la hora de cada pedido, como en cualquier página: Rumbo no las guarda ni las junta con el voto, pero no puede esconderlas de su proveedor.
+Tres límites. Los votos salen de a uno por la cola de la cuenta que paga, unos seis segundos cada uno: con cien personas son unos 20 minutos entre anotarse y votar (es una cuenta, no una medida), y a quien espera de más se le contesta `busy` para que el navegador lo mande de nuevo. Y quien aloja la app sí ve la IP y la hora de cada pedido, como en cualquier página: Rumbo no las guarda ni las junta con el voto, pero no puede esconderlas de su proveedor. El tercero: el navegador le cree al servidor la lista, la raíz y la respuesta de que el voto se contó, sin compararlas con la red. Qué podría hacer con eso un servidor deshonesto está en los límites del contrato.
 
 ### El QR: `src/server/qr.ts`, `src/lib/qr-codec.ts` y `src/lib/qr-verify.ts`
 

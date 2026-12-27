@@ -2,7 +2,7 @@
 
 What a voter's phone proves without showing it: **I know the two secrets of someone on the list, and this is my number for this vote.** The [`rumbo-vote`](../../contracts/rumbo-vote/README.md) contract checks that proof on Stellar. [En castellano](README.es.md).
 
-It solves one problem. Only people who checked in at an event may vote, and only once, but nobody should learn who chose what. A signature would say who. This proof only says "someone on the list, who has not voted yet".
+It solves one problem. Only people who checked in at an event may vote, and only once, but nobody should learn who chose what. A signature would say who. This proof only says "someone on the list". The number that goes with it lets the contract see if that person already voted, without knowing who.
 
 If you know Semaphore, this is the same pattern: a commitment, a Merkle tree and a nullifier.
 
@@ -44,12 +44,13 @@ The four public signals go in that order, and the contract builds them in the sa
 ## What it guarantees, and what it does not
 
 - **It guarantees** that whoever made the proof knows the secrets behind one commitment under that root, and that the number and the option belong to that proof.
+- **The contract has to check what the circuit cannot:** that the root is one of its own, that `pollId` is its own number, and that `nullifierHash` is below the order of the field. Without the last one, the same proof would count again with that number plus the order. `rumbo-vote` checks the three.
 - **It does not know who should be on the list.** The contract and the door decide that.
 - **It does not hide the option**, only whose it is.
 - **It depends on the key.** Whoever kept the randomness behind it could make false proofs. Today that part has one contribution, ours: see [CEREMONY.md](CEREMONY.md).
 - **Nobody outside the team has audited it.**
 
-What can still give a voter away (few people, voting too soon, the connection) is in the [limits of the contract](../../contracts/rumbo-vote/README.md#what-it-does-not-guarantee).
+What can still give a voter away (few people, voting too soon, the connection, a dishonest server) is in the [limits of the contract](../../contracts/rumbo-vote/README.md#what-it-does-not-guarantee).
 
 ## What it costs
 

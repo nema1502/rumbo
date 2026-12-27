@@ -1,6 +1,6 @@
 # The key ceremony
 
-The secret vote uses Groth16 proofs, and Groth16 needs a key that is made once, with random numbers that everyone must then forget. Whoever kept all of them could make false proofs, which here means inventing votes. This page says how our key was made, what you have to believe, how to check the rest, and how to add your own randomness. [En castellano](CEREMONIA.md).
+The secret vote uses Groth16 proofs, and Groth16 needs a key that is made once, in two phases. Each phase uses random numbers that everyone must then forget. Whoever kept all the numbers of either phase could make false proofs, which here means inventing votes. This page says how our key was made, what you have to believe, how to check the rest, and how to add your own randomness. [En castellano](CEREMONIA.md).
 
 **Today, 27 December 2026, the key has one contribution of its own, and it is ours.** That is enough for a test network. It is not enough for a vote with money or power at stake.
 
@@ -20,13 +20,13 @@ It does not read a deployed contract. `pnpm vote`, in `app/`, covers that side: 
 
 ## What you have to believe
 
-- **Phase 1:** that at least one of the eight people in the public BLS12-381 ceremony forgot their randomness.
+- **Phase 1:** that the randomness of at least one of its eight contributions was forgotten. It is public and we took no part in it. The README of `snarkjs` gives the file and its hash, and does not name who contributed.
 - **Phase 2: that Rumbo forgot its own.** The script took it from the system's generator, kept it in memory and wrote it nowhere. We cannot prove that.
 - **The drand closing does not replace another person.** It is a public number. It stops us from choosing the final key to our liking. It does not cover for a contribution that somebody kept.
 
-**If somebody had kept the phase 2 randomness, they could invent votes.** They could not learn what anyone voted, because the secrecy does not depend on it. And the invented votes would be hard to notice: the contract does not compare the number of votes with the number of people who joined, so you would only see it if there were more votes than people.
+**If somebody had kept the phase 2 randomness, they could invent votes.** If they also carry the votes, as our server does, they could change one before it reaches the chain. They could not learn whose vote is whose: that only needs a well-formed key, which `pnpm verify` checks. And the invented votes would be hard to notice: the contract does not compare the number of votes with the number of people who joined, so you would only see it if there were more votes than people.
 
-One more contribution changes this. The key is safe if **at least one** person or machine really forgot.
+One more contribution changes this. Phase 2 is safe if **at least one** of those who contributed to it, person or machine, really forgot.
 
 ## Anyone can contribute
 
@@ -62,9 +62,9 @@ gh attestation verify voto_contributed.zkey -R nema1502/rumbo --deny-self-hosted
 
 The job changes nothing in the repository. The new key goes in later, through the same steps as any other contribution, and the number of the run stays inside it as the name.
 
-**What it adds:** randomness that was never on a computer of ours. To invent votes, somebody would need our number and also the one from that machine.
+**What it adds:** randomness that was never on a computer of ours. To invent votes through phase 2, somebody would need our number and also the one from that machine.
 
-**What it does not add:** another person. We start the job, because it needs write access to the repository. You have to believe that GitHub destroyed the machine and that nobody looked at its memory. The code that ran is ours and that of `snarkjs`, and you can read it in the signed commit.
+**What it does not add:** another person. We start the job, because it needs write access to the repository. You have to believe that GitHub destroyed the machine and that nobody looked at its memory. The code that ran is ours, which you can read in the signed commit, and that of `snarkjs`, in the version that the commit fixes.
 
 **The published key does not have a GitHub contribution yet.**
 

@@ -2,17 +2,17 @@
 
 [In English](CEREMONY.md)
 
-Groth16 necesita una llave que se arma una vez, con azar que después hay que olvidar. Quien se quede con todo ese azar puede fabricar pruebas falsas. Acá está cómo se hizo, qué hay que creer y cómo comprobar el resto.
+Groth16 necesita una llave que se arma una vez, en dos fases, cada una con azar que después hay que olvidar. Quien se quede con todo el azar de cualquiera de las dos puede fabricar pruebas falsas. Acá está cómo se hizo, qué hay que creer y cómo comprobar el resto.
 
 ## Qué hay que creer, sin vueltas
 
-- **Fase 1:** que al menos una de las ocho personas de la ceremonia pública de BLS12-381 olvidó su azar.
+- **Fase 1:** que se olvidó el azar de al menos uno de sus ocho aportes. Es pública y no participamos. El README de `snarkjs` da el archivo y su hash, y no dice quiénes aportaron.
 - **Fase 2: que Rumbo olvidó el suyo.** Hubo un solo aporte, y fue nuestro. El guion lo sacó del generador del sistema, lo tuvo en la memoria del proceso y no lo escribió en ningún lado, pero eso no se puede demostrar.
 - **El cierre con drand no reemplaza a otra persona.** Es un número público: sirve para que no pudiéramos elegir la llave final a gusto, no para tapar el aporte si alguien lo guardó.
 
-**Si alguien hubiera guardado el azar de la fase 2, podría inventar votos.** No podría saber qué votó nadie: el secreto del voto no depende de ese azar. Y costaría darse cuenta: el contrato no compara cuántos votos hay con cuánta gente se anotó, así que solo se vería si hubiera más votos que personas.
+**Si alguien hubiera guardado el azar de la fase 2, podría inventar votos.** Si además lleva los votos, como nuestro servidor, podría cambiar uno antes de que llegue a la cadena. No podría saber de quién es cada voto: para eso alcanza con que la llave esté bien formada, y eso lo comprueba `pnpm verify`. Y costaría darse cuenta: el contrato no compara cuántos votos hay con cuánta gente se anotó, así que solo se vería si hubiera más votos que personas.
 
-Para una votación con plata o poder en juego hacen falta más aportes, de gente que no sea de Rumbo. Con uno solo que olvide el suyo alcanza.
+Para una votación con plata o poder en juego hacen falta más aportes, de gente que no sea de Rumbo. En la fase 2 alcanza con uno solo que olvide el suyo.
 
 ## Cualquiera puede aportar
 
@@ -48,8 +48,8 @@ gh attestation verify voto_contributed.zkey -R nema1502/rumbo --deny-self-hosted
 
 El trabajo no cambia nada del repositorio. La llave nueva entra después, con los mismos pasos que cualquier otro aporte, y el número de la corrida queda adentro, como nombre.
 
-- **Qué suma:** un azar que nunca estuvo en una computadora nuestra. Para inventar votos haría falta el nuestro y también el de esa máquina.
-- **Qué no suma:** otra persona. El trabajo lo lanzamos nosotros, porque pide permiso de escritura en el repositorio. Hay que creer que GitHub destruyó la máquina y que nadie le miró la memoria. El código que corrió es el nuestro y el de `snarkjs`, y se puede leer en el commit firmado.
+- **Qué suma:** un azar que nunca estuvo en una computadora nuestra. Para inventar votos por la fase 2 haría falta el nuestro y también el de esa máquina.
+- **Qué no suma:** otra persona. El trabajo lo lanzamos nosotros, porque pide permiso de escritura en el repositorio. Hay que creer que GitHub destruyó la máquina y que nadie le miró la memoria. El código que corrió es el nuestro, que se puede leer en el commit firmado, y el de `snarkjs`, en la versión que ese commit deja fija.
 
 **La llave publicada todavía no tiene un aporte de GitHub.**
 

@@ -11,9 +11,11 @@ Cada votación despliega su propio contrato. Votar son dos pasos:
 
 ## Qué garantiza la red
 
+Lo de quién vota y cuántas veces necesita una puerta honesta y una llave de las pruebas honesta. Las dos están en los límites, más abajo.
+
 - **Solo se anotan cuentas que entraron.** La entrada la marca la puerta, no la persona, y la anotación la firma la cuenta.
-- **Una vez cada uno**, aunque tenga dos tipos de credencial. Cada persona tiene un número distinto en cada votación, y ese número se gasta al votar.
-- **El voto no dice de quién es**, tampoco a Rumbo ni a quien organiza: en la cadena queda la opción y una prueba que sirve igual para cualquiera de los que estaban en la lista con la que se armó.
+- **Un voto por cuenta**, aunque tenga dos tipos de credencial. Cada persona tiene un número distinto en cada votación, y ese número se gasta al votar.
+- **El voto que queda en la cadena no dice de quién es.** Lleva la opción y una prueba que sirve igual para cualquiera de los que estaban en la lista con la que se armó. Rumbo y quien organiza no pueden leer ahí nada más que eso.
 - **Quien lleva el voto no lo puede cambiar**: con otra opción, la prueba deja de valer.
 - **Se vota recién cuando hay `min_enrolled` personas anotadas**, y tampoco vale una prueba hecha con la lista de cuando había menos.
 - **Cualquiera recuenta.** El conteo y los compromisos están en la cadena: no hay que pedirle nada a Rumbo.
@@ -22,14 +24,18 @@ Cada votación despliega su propio contrato. Votar son dos pasos:
 
 - **Quién se anotó es público**, con su cuenta y la hora. Lo que no se sabe es qué votó.
 - **Con poca gente, el conteo habla.** Si votan todos lo mismo, se sabe qué votó cada uno. El contrato pide dos personas como mínimo; la app no deja abrir una con menos de cinco y sugiere diez.
-- **Votar apurado delata, aunque haya mucha gente.** Cada voto lleva la raíz con la que se armó, y la raíz dice con cuántos anotados. Si la persona 37 se anota y vota enseguida, su voto sale con la raíz de 37, que existe recién desde que ella se anotó. Por eso la app abre el voto cuando se anotaron cinco personas más, o a los dos a cuatro minutos (al azar) si no viene nadie; quien quiera puede votar igual, avisado. De fondo se arregla en otra versión del contrato: cerrar la lista primero y votar después, todos con la misma raíz.
+- **Votar apurado delata, aunque haya mucha gente.** Cada voto lleva la raíz con la que se armó, y la raíz dice con cuántos anotados. Si la persona 37 se anota y vota enseguida, su voto sale con la raíz de 37, que existe recién desde que ella se anotó. Por eso la app abre el voto cuando se anotaron cinco personas más, o a los dos a cuatro minutos (al azar) si no viene nadie. Eso hace más difícil adivinar, no imposible: si nadie se anotó después, el voto sigue llevando la lista que termina en esa persona. Quien quiera puede votar sin esperar, avisado. De fondo se arregla en otra versión del contrato: cerrar la lista primero y votar después, todos con la misma raíz.
 - **El mínimo cuenta anotados, no desconocidos.** Quien maneja la puerta puede llenar la lista con cuentas propias. Como conoce los números de esas cuentas, descarta sus votos y los que quedan son de muy poca gente.
-- **La conexión también habla.** Quien lleva el voto a la red ve desde qué dirección de internet llegó: que no la guarde hay que creérselo, o mandar el voto por otro lado.
+- **La conexión también habla.** Nuestro servidor, y la empresa que lo aloja, ven la opción, la hora y la dirección de internet de cada voto. Al anotarse vieron la credencial, quizás desde la misma dirección. Rumbo no guarda la dirección, pero hay que creérselo, o mandar el voto por otro lado.
+- **El teléfono le cree a nuestro servidor.** Recibe de Rumbo la página, la lista y su raíz, y no las compara con la cadena. Un servidor deshonesto podría dar una lista falsa, con una sola persona de verdad y el resto inventadas, leer la opción en el voto armado con ella y contestar que la lista era vieja. El teléfono votaría de nuevo con la lista verdadera, y la persona no notaría nada. Una página cambiada también podría leer los secretos.
+- **Los secretos abren el voto.** Quien los consiga puede encontrar ese voto en la cadena, aunque pasen años. La app los borra apenas sabe que el voto quedó contado.
 - **No impide vender el voto.** Quien quiera puede mostrar sus secretos o prestarlos.
 - **Los secretos están solo en el teléfono.** Si se borran antes de votar, esa persona no vota: no se puede anotar de nuevo.
-- **Vota quien tiene la cuenta, y a veces no es la persona.** En la app, quien no entró con Google o con su correo tiene una cuenta de prueba que guarda Rumbo, y la firma el servidor: quien tenga el enlace de esa credencial se puede anotar en su lugar. Quien organiza los tiene, porque los reparte, y Rumbo también. La persona solo ve que su credencial ya se anotó desde otro lado. Con la cuenta propia no pasa: el permiso lo da su dispositivo.
-- **La puerta es de confianza.** Quien tiene la llave de la puerta puede marcar la entrada de cuentas inventadas y hacerlas votar. Se nota en la lista pública de quienes entraron, pero el contrato no lo frena.
-- **La llave de las pruebas tuvo un solo aporte, el nuestro.** Quien hubiera guardado ese azar podría inventar votos, aunque no leer los de nadie. Está contado en [CEREMONIA.md](../../circuits/vote/CEREMONIA.md), que también dice cómo sumar un aporte.
+- **Cuenta cuentas, no personas.** Si la puerta escanea dos credenciales de la misma persona, en dos cuentas, esa persona vota dos veces.
+- **Vota quien tiene la cuenta, y a veces no es la persona.** En la app, quien no entró con Google o con su correo tiene una cuenta de prueba que guarda Rumbo, y la firma el servidor: quien tenga el enlace de esa credencial se puede anotar en su lugar. Quien organiza los tiene, porque los reparte, y Rumbo también. La persona solo ve que su credencial ya se anotó desde otro lado. Con quien entró con Google o con su correo no pasa: tiene que dar el permiso, y nuestro servidor no tiene esa llave. La tiene [Pollar](https://pollar.xyz), que la guarda.
+- **La puerta es de confianza.** Quien tiene la llave de la puerta (en la app, [nuestro servidor](../../docs/threat-model.md)) puede marcar la entrada de cuentas inventadas y hacerlas votar. Se nota en la lista pública de quienes entraron, pero el contrato no lo frena.
+- **La llave de las pruebas tuvo un solo aporte, el nuestro.** Si hubiéramos guardado ese azar, podríamos inventar votos, o cambiar uno mientras lo lleva nuestro servidor. No podríamos saber de quién es cada uno. Está contado en [CEREMONIA.md](../../circuits/vote/CEREMONIA.md), que también dice cómo sumar un aporte.
+- **Quien lleva el voto lo puede tirar**, y antes ve la opción. En la app lo lleva nuestro servidor, y el teléfono le cree la respuesta. Si contestara "contado" sin mandarlo, el teléfono borraría los secretos y esa persona no podría votar de nuevo. Desde afuera solo se verían menos votos que anotados.
 - **La cuenta `admin` puede cerrar cuando quiera**, y entonces puede elegir el momento mirando el conteo.
 - **La pregunta y el texto de las opciones no están en la cadena**, solo cuántas opciones hay.
 - El conteo se puede leer en la cadena mientras se vota, aunque la página de Rumbo lo muestre recién al cerrar. Nadie de afuera auditó este contrato.
@@ -53,7 +59,7 @@ Cada votación despliega su propio contrato. Votar son dos pasos:
 | 1 | `NotCheckedIn` | La cuenta no entró con ese pase |
 | 2 | `AlreadyEnrolled` | Ya se anotó, con este pase o con otro |
 | 3 | `TreeFull` | Ya hay 1.024 personas |
-| 4 | `NotCanonical` | Un número fuera del campo, o un compromiso en cero |
+| 4 | `NotCanonical` | Un compromiso o un número de votante fuera del campo, o un compromiso en cero. Sin esto, la misma prueba contaría otra vez con otro número |
 | 5 | `UnknownRoot` | La raíz no es de esta votación, o se anotaron 32 personas o más desde que se armó la prueba: hay que rehacerla |
 | 6 | `AlreadyVoted` | Esa persona ya votó |
 | 7 | `UnknownOption` | No existe esa opción |
@@ -63,7 +69,7 @@ Cada votación despliega su propio contrato. Votar son dos pasos:
 | 11 | `UnknownPass` | Ese pase no es de este evento |
 | 12 | `BadConfig` | Configuración inválida al desplegar |
 
-Si los bytes de la prueba ni siquiera son puntos de la curva, la que rechaza es la red, con un error de `Crypto` y no con el 8.
+Si los bytes de la prueba ni siquiera son puntos de la curva, la llamada falla sin un número de esta tabla: con un error de `Crypto` de la red, o con `WasmVm` si la segunda coordenada de `a` es demasiado grande. No se cuenta nada.
 
 Los eventos son `Enrolled` (`index`, `commitment`, `root`), `Voted` (`choice`, `nullifier_hash`) y `PollClosed` (`enrolled`, `tally`).
 
@@ -81,7 +87,9 @@ Medido en la red de prueba el 27 de diciembre de 2026. El tope por transacción 
 
 La primera anotación cuesta más porque paga 120 días de guardado del contrato y de la primera página de compromisos. Cada 32 personas se abre otra página, que también se paga entonces. La persona no necesita XLM: en la app lo paga la cuenta patrocinadora.
 
-Todo lo que se escribe queda vivo 120 días. Para guardar un resultado por más tiempo hay que extenderlo antes (`stellar contract extend`, que no pide permiso de nadie). Un número de votante archivado no se puede volver a usar: la red lo restaura, no lo olvida.
+La lista, los votos y el conteo tienen 120 días de guardado desde que se escriben por primera vez. Lo que se escribe después los renueva solo si quedan menos de 30. Hasta que se anota la primera persona, el contrato tiene el mínimo de la red, siete días en la de prueba.
+
+**El contrato no renueva su propio código**, que es de todas las votaciones. Lo tiene que hacer alguien, o queda archivado. Para guardar el código o un resultado por más tiempo está `stellar contract extend`, que no pide permiso de nadie. Un número de votante archivado no se puede volver a usar: la red lo restaura, no lo olvida.
 
 ## Cómo se usa desde otro proyecto
 
@@ -114,7 +122,7 @@ const { proof } = await snarkjs.groth16.fullProve(
 const { a, b, c } = encodeProof(proof); // los bytes que espera el contrato, en hexadecimal
 ```
 
-La transacción de `vote` la tiene que mandar una cuenta que no sea la de quien vota. Está entero en [`scripts/demo-testnet.mjs`](scripts/demo-testnet.mjs).
+La transacción de `vote` la tiene que mandar una cuenta que no sea la de quien vota. `leaves` e `info` se leen de la red, no del servidor de otro, y los secretos se borran cuando el voto ya está en la cadena. Está entero en [`scripts/demo-testnet.mjs`](scripts/demo-testnet.mjs).
 
 ## Cómo se prueba
 
@@ -124,7 +132,7 @@ stellar contract build --package rumbo-vote          # rumbo_vote.wasm, 31,2 KB
 node contracts/rumbo-vote/scripts/demo-testnet.mjs   # la corrida en la red de prueba
 ```
 
-Las pruebas usan el `rumbo-pass` verdadero (`testdata/rumbo_pass.wasm`, el mismo que está en la red) y pruebas de conocimiento cero verdaderas, hechas con la llave publicada (`src/fixtures.rs`, que se rehace con `pnpm fixtures` en `circuits/vote`).
+Las pruebas usan un `rumbo-pass` verdadero (`testdata/rumbo_pass.wasm`, el mismo de la votación de ejemplo; `pnpm vote` usa el más nuevo, que firmó GitHub y tiene otro hash) y pruebas de conocimiento cero verdaderas, hechas con la llave publicada (`src/fixtures.rs`, que se rehace con `pnpm fixtures` en `circuits/vote`).
 
 La corrida quedó en [`demo/transcripcion.txt`](demo/transcripcion.txt) con lo que respondió la red:
 
@@ -134,4 +142,4 @@ La corrida quedó en [`demo/transcripcion.txt`](demo/transcripcion.txt) con lo q
 | Votación de ejemplo | [`CCK25LP3UCRFJ7ZHX7JFSVVQKYA7JKUEHYNJ5BE2NMTDEDR4YZUJIYMO`](https://stellar.expert/explorer/testnet/contract/CCK25LP3UCRFJ7ZHX7JFSVVQKYA7JKUEHYNJ5BE2NMTDEDR4YZUJIYMO) |
 | Pase del evento | [`CDHMJVCYLXWVRM3AMWLD54UAHT6EKB3UHW2RZNXT5WIQTQXVW6GG6ZF5`](https://stellar.expert/explorer/testnet/contract/CDHMJVCYLXWVRM3AMWLD54UAHT6EKB3UHW2RZNXT5WIQTQXVW6GG6ZF5) |
 
-Ese WASM se compiló en una máquina propia (Rust 1.99.0, Stellar CLI 30.0.1) y no tiene la firma de GitHub. El mismo flujo que firma `rumbo-pass` ya compila y firma `rumbo_vote.wasm` cuando corre en `main`, pero el contrato de la red de prueba todavía no es uno de esos.
+Ese WASM se compiló en una máquina propia (Rust 1.99.0, Stellar CLI 30.0.1) y no tiene la firma de GitHub. El mismo flujo que firma `rumbo-pass` ya compila y firma `rumbo_vote.wasm` cuando corre en `main`, pero el contrato de la red de prueba todavía no es uno de esos. No va a dar el mismo hash: ese flujo usa otra versión del CLI y escribe la dirección del repositorio adentro del archivo.

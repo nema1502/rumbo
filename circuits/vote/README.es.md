@@ -21,6 +21,13 @@ Las cuatro públicas van en ese orden, y así las arma el contrato.
 
 **El Poseidon es el de `soroban-poseidon` 28.0.0**, con sus constantes de BLS12-381. El de `circomlibjs` para esa curva usa otras y da otro número. Para comparar: `Poseidon(1, 2) = 0x3fb8310b...e5fa`. En JavaScript está en `scripts/tree.mjs`.
 
+## Qué garantiza y qué no
+
+- **Garantiza** que quien armó la prueba conoce los secretos de un compromiso de ese árbol, y que el número y la opción son de esa prueba. No dice de cuál, pero la opción se ve.
+- **El contrato tiene que mirar lo que el circuito no puede:** que la raíz sea una de las suyas, que `pollId` sea su propio número y que `nullifierHash` sea menor que el orden del campo. Sin lo último, la misma prueba contaría otra vez con ese número más el orden. `rumbo-vote` mira las tres cosas.
+- **Depende de la llave.** Quien hubiera guardado su azar podría hacer pruebas falsas. Hoy esa parte tiene un solo aporte, el nuestro.
+- **Nadie de afuera lo auditó.** Lo que igual puede delatar a quien vota está en los [límites del contrato](../../contracts/rumbo-vote/README.es.md#qué-no-garantiza).
+
 ## Los archivos que usa el navegador
 
 `app/public/voto/`: `voto.wasm` (75 KB) arma los datos, `voto.zkey` (2,34 MB, 1,7 MB comprimido) es la llave para hacer la prueba y `verification_key.json`, la llave para comprobarla. De dónde salió la llave y qué hay que confiar está en [CEREMONIA.md](CEREMONIA.md).

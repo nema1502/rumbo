@@ -44,7 +44,7 @@ Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 
 **Por qué Stellar, y no solo una base de datos.** Una base también puede rechazar un segundo almuerzo. Lo que no puede es dejar que quien pagó los almuerzos los cuente sin confiar en el servidor de quien organiza.
 
 - El contrato rechaza la segunda credencial, la segunda entrada y el segundo canje, los mande quien los mande.
-- Deja votar a una sala sin tener que confiar en quien cuenta. [Un contrato propio](contracts/rumbo-vote/README.es.md) lee quién entró, comprueba una prueba de conocimiento cero (Groth16 sobre BLS12-381) y suma el voto. Nada de lo que queda en la red dice quién eligió qué, y cualquiera puede volver a contar.
+- Deja votar a una sala, y cualquiera puede volver a contar sin preguntarnos nada. [Un contrato propio](contracts/rumbo-vote/README.es.md) lee quién entró, comprueba una prueba de conocimiento cero (Groth16 sobre BLS12-381) y suma el voto. El voto que queda en la red no dice de quién es.
 - La entrada se cobra y se reparte en una operación que ocurre entera o no ocurre. Rumbo nunca tiene la plata.
 - Quien asiste nunca necesita XLM: cada comisión de red la paga el servidor.
 
@@ -145,7 +145,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Inscripción gratis, credencial, puerta, mesas, y lo repetido rechazado por el contrato | **Anda** | Lo comprueba `pnpm verify` |
 | Panel, contraste con la cadena, informe, CSV, importación desde Luma y Bevy, stands, equipos, lista del sorteo, API, servidor MCP | **Anda** | La lista del sorteo se congela con su huella, pero Rumbo no elige al ganador |
 | Escanear sin conexión, y la credencial sin señal | **Anda, probado en Chromium** | Falta probarlo en muchos celulares de verdad, en un lugar de verdad |
-| Votación secreta para quienes entraron | **Anda en la red de prueba** | `pnpm vote` la corre entera. Con poca gente un voto se puede adivinar, los votos salen de a uno, y quien maneja la puerta decide quién entra. Los [límites](contracts/rumbo-vote/README.es.md#qué-no-garantiza) están escritos |
+| Votación secreta para quienes entraron | **Anda en la red de prueba** | `pnpm vote` la corre entera. Con poca gente un voto se puede adivinar. Los votos salen de a uno por nuestro servidor, y el teléfono le tiene que creer. Quien maneja la puerta decide quién entra, y la llave de las pruebas tiene un solo aporte, el nuestro. Los [límites](contracts/rumbo-vote/README.es.md#qué-no-garantiza) están escritos |
 | Entrada paga, repartida en una transacción | **Solo plata de prueba** | Cobra en el USDC que Circle emite en la red de prueba. Cada cuenta nueva lo compra con su XLM de prueba, así que no hay que pedirle nada a nadie |
 | Cuentas para quien no trae una | **Solo de prueba** | Las crea nuestro servidor y guarda la llave. En mainnet no va a ser así ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renovar los datos del contrato antes de que venzan | **Solo de prueba** | Un script que se corre a mano. Probado contra una red simulada |

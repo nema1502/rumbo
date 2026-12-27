@@ -23,7 +23,7 @@ pnpm vote
 
 It takes about a minute and a half on testnet. It creates new accounts, an event and a vote. Four people register and three check in. Those three join the list and vote, the vote closes, and the result is read from the contract. Each transaction is printed with its link to stellar.expert.
 
-It also tries five things the contract has to refuse: joining without having checked in, voting twice, changing the option on the way, voting from a made-up list, and voting after the close. If anything goes differently, it exits with an error.
+It also tries five things the contract has to refuse: joining without having checked in, voting twice, changing the option on the way, voting from a made-up list, and voting after the close. Those are refused in simulation, before they are sent, so they have no link. If anything goes differently, it exits with an error.
 
 ## How it works
 
@@ -37,9 +37,11 @@ The proof itself is explained in [`circuits/vote`](../../circuits/vote/README.md
 
 ## What it guarantees
 
-- **Only accounts that checked in can join.** The door records the check-in, not the person. Joining needs the signature of that account.
+The rules about who votes and how many times need an honest door and an honest proving key. Both are in the limits below.
+
+- **Only accounts that checked in can join.** The check-in is written by the door, and nobody can write their own. Joining needs the signature of that account.
 - **One vote per account**, even with two kinds of ticket for the same event.
-- **The vote does not say whose it is**, not even to Rumbo or the organizer. The chain keeps the option and a proof that fits anyone who was on the list when it was made.
+- **The vote on the chain does not say whose it is.** It has the option and a proof that fits anyone who was on the list when it was made. Rumbo and the organizer cannot read more than that in it.
 - **Whoever carries the vote cannot change it.** With another option, the proof is no longer valid.
 - **No votes before `min_enrolled` people have joined.** A proof made with the shorter list from before that point is refused too.
 - **Anyone can recount.** The count, the votes and the commitments are on the chain.
@@ -50,20 +52,24 @@ Privacy:
 
 - **Who joined is public**, with the account and the time. What they chose is not.
 - **With few people, the count talks.** If everyone chooses the same option, you know what each one voted. The contract asks for at least two people. The app asks for at least five and suggests ten.
-- **Voting right after joining gives you away, even in a big crowd.** Each vote says which version of the list it was made with. If person 37 joins and votes at once, that vote carries the list of 37, which did not exist before they joined. So the app waits until five more people join, or two to four minutes (at random) if nobody does. You can skip the wait, after a warning. The real fix is another version of the contract that closes the list first and opens the vote after.
+- **Voting right after joining gives you away, even in a big crowd.** Each vote says which version of the list it was made with. If person 37 joins and votes at once, that vote carries the list of 37, which did not exist before they joined. So the app waits until five more people join, or two to four minutes (at random) if nobody does. That makes the guess harder, not impossible: if nobody joined after you, your vote still carries the list that ends with you. You can skip the wait, after a warning. The real fix is another version of the contract that closes the list first and opens the vote after.
 - **The minimum counts accounts, not strangers.** Whoever runs the door can fill the list with accounts of their own, recognize those votes, and know that the rest came from very few people.
-- **The connection talks too.** Whoever carries the vote to the network can see the internet address it came from. Rumbo does not store it, but you have to believe that, or send the vote another way.
+- **The connection talks too.** Our server and the company that hosts it see the option, the time and the internet address of each vote. When you joined, they saw your pass, maybe from the same address. Rumbo does not store the address, but you have to believe that, or send the vote another way.
+- **The phone believes our server.** It takes the page, the list and its root from Rumbo, and does not compare them with the chain. A dishonest server could give a false list that has only you and invented people, read the option in the vote made with it, and answer that the list was old. The phone would then vote again with the true list, and you would notice nothing. A changed page could also read your secrets.
+- **Your secrets open your vote.** Whoever gets them can find your vote on the chain, even years later. The app erases them as soon as it knows that the vote was counted.
 
 Who votes:
 
-- **The door is trusted.** Whoever holds the door key can check in invented accounts and make them vote. It shows in the public list of check-ins, but the contract does not stop it.
-- **Sometimes the account is not in the person's hands.** In the app, people who did not sign in with Google or email get a test account that Rumbo keeps, and our server signs for them. Anyone with the link to that pass can join in their place. The organizer has those links, and so does Rumbo. The person only sees that their pass already joined from another device. With an account of their own this does not happen, because their device has to approve.
+- **The door is trusted.** Whoever holds the door key (in the app, [our server](../../docs/threat-model.md)) can check in invented accounts and make them vote. It shows in the public list of check-ins, but the contract does not stop it.
+- **It counts accounts, not people.** If the door scans two passes of the same person, on two accounts, that person votes twice.
+- **Sometimes the account is not in the person's hands.** In the app, people who did not sign in with Google or email get a test account that Rumbo keeps, and our server signs for them. Anyone with the link to that pass can join in their place. The organizer has those links, and so does Rumbo. The person only sees that their pass already joined from another device. This does not happen to people who signed in with Google or email: they have to approve, and our server does not have that key. [Pollar](https://pollar.xyz), which keeps it, does.
 - **It does not stop people from selling their vote.** Anyone can show or lend their secrets.
 - **The secrets live only on the phone.** If they are erased before voting, that person cannot vote, and cannot join again.
 
 The count:
 
-- **The proving key has one contribution, ours.** If we had kept its randomness, we could invent votes, but not read anyone's. See [CEREMONY.md](../../circuits/vote/CEREMONY.md), which also says how you can add yours.
+- **The proving key has one contribution, ours.** If we had kept its randomness, we could invent votes, or change one while our server carries it. We could not read whose they are. See [CEREMONY.md](../../circuits/vote/CEREMONY.md), which also says how you can add yours.
+- **Whoever carries the vote can drop it**, and sees the option first. In the app our server carries it, and the phone believes the answer. If the server said "counted" without sending the vote, the phone would erase the secrets, and that person could not vote again. From outside you would only see fewer votes than people on the list.
 - **The count can be read on the chain while people vote**, even though Rumbo's page shows it only at the end.
 - **The `admin` account can close at any time**, so it can choose the moment while looking at the count.
 - **The question and the names of the options are not on the chain**, only how many options there are.
@@ -82,7 +88,9 @@ Measured on testnet on 27 December 2026. A transaction can use up to 400 million
 
 The first person costs more because that call pays 120 days of storage for the contract and for the first page of commitments. A new page opens every 32 people, and is paid then. Voters need no XLM: in the app, Rumbo's account pays.
 
-Everything written lives for 120 days. To keep a result longer, extend it before that with `stellar contract extend`, which needs nobody's permission. A nullifier that was archived cannot be used again: the network archives it, it does not forget it.
+The list, the votes and the count get 120 days of storage when they are first written. Later writes renew them only when fewer than 30 days are left. Until the first person joins, the contract itself has only the minimum of the network, seven days on testnet.
+
+**The contract does not renew its own code**, which every vote shares. Somebody has to, or it is archived. To keep the code or a result longer, use `stellar contract extend`, which needs nobody's permission. A nullifier that was archived cannot be used again: the network archives it, it does not forget it.
 
 ## Check it yourself
 
@@ -92,7 +100,7 @@ Everything written lives for 120 days. To keep a result longer, extend it before
 | The contract | `cargo test -p rumbo-vote`, from the root: 22 tests. Needs Rust |
 | The proving key | `pnpm install && pnpm verify`, in `circuits/vote` ([what it checks](../../circuits/vote/CEREMONY.md#check-it)) |
 
-The tests use the real `rumbo-pass` contract (`testdata/rumbo_pass.wasm`) and real proofs, made with the published key (`src/fixtures.rs`).
+The tests use a real build of `rumbo-pass` (`testdata/rumbo_pass.wasm`, the one in the sample vote below) and real proofs, made with the published key (`src/fixtures.rs`). `pnpm vote` uses the newer build that GitHub signed, which has another hash.
 
 There is also a run with only the Stellar CLI and no app. [`demo/transcripcion.txt`](demo/transcripcion.txt) has everything the network answered (the comments are in Spanish), and [`deploy/testnet.json`](deploy/testnet.json) has its public data:
 
@@ -104,7 +112,7 @@ There is also a run with only the Stellar CLI and no app. [`demo/transcripcion.t
 | A vote. The transaction does not say who voted | [`e59e3ea2…`](https://stellar.expert/explorer/testnet/tx/e59e3ea201d861a508557646ada6aecee3d1e049ae4e0cd8971800a96572cfd6) |
 | SHA-256 of the WASM (31,220 bytes) | `8f801949fdfc9c50fce3f93d5fd7ec779459db5a6e8eaa3b8a4c9cf99862f8d2` |
 
-**That WASM is not signed by GitHub yet.** We compiled it on our own machine, with Rust 1.99.0 and Stellar CLI 30.0.1. The workflow that signs `rumbo-pass` also builds and signs `rumbo_vote.wasm` when it runs on `main`, but the contract on testnet is not one of those builds.
+**That WASM is not signed by GitHub yet.** We compiled it on our own machine, with Rust 1.99.0 and Stellar CLI 30.0.1. The workflow that signs `rumbo-pass` also builds and signs `rumbo_vote.wasm` when it runs on `main`, but the contract on testnet is not one of those builds. Do not expect the same hash: that workflow uses another version of the CLI and writes the address of the repository inside the file.
 
 To repeat that run:
 
@@ -137,7 +145,7 @@ The events are `Enrolled` (`index`, `commitment`, `root`), `Voted` (`choice`, `n
 | 1 | `NotCheckedIn` | The account did not check in with that pass |
 | 2 | `AlreadyEnrolled` | It already joined, with this pass or another one |
 | 3 | `TreeFull` | There are already 1,024 people |
-| 4 | `NotCanonical` | A number outside the field, or a commitment that is zero |
+| 4 | `NotCanonical` | A commitment or a nullifier hash outside the field, or a commitment that is zero. Without this, the same proof would count again under another number |
 | 5 | `UnknownRoot` | The root is not from this vote, or 32 or more people joined since the proof was made. Make the proof again |
 | 6 | `AlreadyVoted` | That person already voted |
 | 7 | `UnknownOption` | That option does not exist |
@@ -147,7 +155,7 @@ The events are `Enrolled` (`index`, `commitment`, `root`), `Voted` (`choice`, `n
 | 11 | `UnknownPass` | That pass contract is not from this event |
 | 12 | `BadConfig` | Invalid configuration when deploying |
 
-If the bytes of the proof are not even points of the curve, the network refuses them itself, with a `Crypto` error instead of number 8.
+If the bytes of the proof are not even points of the curve, the call fails without a number from this table: with a `Crypto` error from the network, or with `WasmVm` if the second coordinate of `a` is too big. Nothing is counted.
 
 ## Use it without Rumbo
 
@@ -181,4 +189,4 @@ const { proof } = await snarkjs.groth16.fullProve(
 const { a, b, c } = encodeProof(proof); // the bytes the contract expects, in hexadecimal
 ```
 
-Send the `vote` transaction from an account that is not the voter's. Otherwise the transaction itself says who voted. The whole thing is in [`scripts/demo-testnet.mjs`](scripts/demo-testnet.mjs).
+Send the `vote` transaction from an account that is not the voter's. Otherwise the transaction itself says who voted. Read `leaves` and `info` from the network, not from somebody's server, and erase the secrets once the vote is on the chain. The whole thing is in [`scripts/demo-testnet.mjs`](scripts/demo-testnet.mjs).
