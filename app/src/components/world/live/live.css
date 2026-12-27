@@ -211,7 +211,8 @@ body:has(.live) > :is(.cabecera, .pie) { display: none; }
   .live-card:not([data-open]) .live-unfolded { display: none !important; }
   /* Abierta, tocarla en cualquier lado la cierra. */
   .live-card[data-open] { flex: 1 0 100%; order: -1; }
-  .live-card[data-open] .live-fold { position: absolute; inset: 0; opacity: 0; }
+  .live-card[data-open] .live-fold { position: absolute; inset: 0; border-radius: inherit; }
+  .live-card[data-open] .live-fold > * { visibility: hidden; }
   .live-unfolded { padding: 16px 18px 18px; }
   .live-unfolded .live-qr { position: relative; }
   .live-corner .live-qr { display: none; }
@@ -223,6 +224,7 @@ body:has(.live) > :is(.cabecera, .pie) { display: none; }
   .live-side { width: 17em; }
   .live[data-kind="day"] { --foot: 78px; }
   .live-ending ul { gap: 0.3em; margin-top: 0.7em; }
+  .live[data-over][data-kind="live"] .live-foot { justify-items: end; }
 }
 /* En la mano: el número arriba, la isla en el medio y los botones donde llega el pulgar */
 @media (max-width: 600px), (max-width: 860px) and (orientation: portrait) {
@@ -237,7 +239,7 @@ body:has(.live) > :is(.cabecera, .pie) { display: none; }
   .live-now { flex-direction: row-reverse; gap: 9px; margin: 0; }
   .live-now b { font-size: 1.2rem; }
   .live-chip { padding: 0.3em 0.7em; font-size: 0.85rem; }
-  .live-total { grid-column: 1 / -1; order: 3; display: flex; align-items: flex-end; gap: 12px; margin-top: 16px; }
+  .live-total { grid-column: 1 / -1; order: 3; display: flex; align-items: flex-end; gap: 20px; margin-top: 16px; }
   .live-total span { margin: 0; font-size: 1.6rem; line-height: 1.05; }
   .live-total small { display: block; font-size: 1.1rem; }
   .live-ending ul { grid-column: 1 / -1; order: 4; gap: 9px; margin-top: 20px; }
@@ -249,7 +251,10 @@ body:has(.live) > :is(.cabecera, .pie) { display: none; }
   .live-dock { justify-content: center; width: 100%; }
   .live-dock [data-only="wall"] { display: none; }
   .live-dock :is(a, button) { min-width: 50px; height: 52px; }
-  .live-dock [data-main] { flex: 1; }
+  .live-dock [data-main] { flex: 1; white-space: nowrap; }
+  /* Quien organiza tiene más botones: el principal queda con su color y su dibujo. */
+  .live-dock:has(> :nth-child(6)) [data-main] { flex: none; padding: 0; }
+  .live-dock:has(> :nth-child(6)) [data-main] span { display: none; }
   .live-controls { width: 100%; }
   .live[data-kind="day"] { --foot: 90px; }
   .live-player { gap: 4px; padding: 0 8px; border-radius: 28px; }
