@@ -56,6 +56,21 @@ async function hackaton(nombre, { publicar = true } = {}) {
 const equipo = (event, teamName, members, extra = {}) => registerTeam({ slug: event.slug, teamName, members, lang: "es", origin: "http://localhost:3000", ...extra }, repo);
 const miembro = (n) => ({ name: `Integrante ${n} Prueba`, email: `integrante${n}-${Math.random().toString(36).slice(2, 6)}@example.com` });
 
+test("reintentar la inscripción del equipo no vuelve a contar una baja ni le manda correo", async () => {
+  const event = await hackaton("Hackatón con bajas");
+  const gente = [miembro(1), miembro(2)];
+  const { team } = await equipo(event, "Sol", gente);
+  const persona = await repo.getPersonByEmail(gente[0].email);
+  const pase = await repo.findPass(event.id, persona.id);
+  await repo.revokePass(event.id, pase.id);
+  correos.length = 0;
+  const intento = await equipo(event, "Sol", gente);
+  assert.equal(intento.registered, 1);
+  assert.deepEqual(intento.failed, [{ row: 0, reason: "revoked" }]);
+  assert.equal((await repo.listTeamPasses(team.id)).length, 1);
+  assert.ok(!correos.includes(gente[0].email));
+});
+
 test("un equipo se inscribe con su nombre: cada integrante recibe su credencial y su correo, y queda anotado", async () => {
   const event = await hackaton("Hackatón de equipos");
   const gente = [miembro(1), miembro(2), miembro(3)];

@@ -99,3 +99,59 @@ test("quien entró y después fue dado de baja no participa del sorteo, ni con s
   await repo.revokePass(data.event.id, sale.id);
   for (const alcance of ["attendees", "all"]) assert.deepEqual((await freezeRaffleList(data.event, alcance)).participants, [sigue.id], alcance);
 });
+
+const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
+
+test("la baja libera el lugar del equipo y corta el acceso sin borrar al resto", async () => {
+  const { passTeamState, leaveTeamFor } = await import("../src/server/evento/equipo.ts");
+  const data = await eventoDePrueba(repo);
+  const event = await repo.updateEvent(data.event.id, { teamSignup: true });
+  const { team } = await repo.createTeam(event.id, "Sol");
+  const { pass } = await paseDePrueba(repo, data);
+  const { pass: sigue } = await paseDePrueba(repo, data);
+  for (const p of [pass, sigue]) await repo.setPassTeam(p.id, team.id);
+  await repo.revokePass(event.id, pass.id);
+  assert.deepEqual((await repo.listTeamPasses(team.id)).map(p => p.id), [sigue.id]);
+  assert.equal(await repo.getPassTeam(pass.id), null);
+  assert.deepEqual(await repo.listPassTeams(event.id), [{ passId: sigue.id, team }]);
+  const baja = await repo.getPass(pass.id);
+  assert.equal((await passTeamState(repo, event, baja)).allowed, false);
+  assert.deepEqual(await leaveTeamFor(repo, event, baja), { ok: false, error: "not_allowed" });
+  assert.equal((await passTeamState(repo, event, sigue)).team.members.length, 1);
+});
+
+test("una baja bloquea cambios de permiso y alias en stands", async () => {
+  const { recordVisit, answerConsent, setDisplay, getPassRoute, getStandPanel } = await import("../src/server/stands.ts");
+  const data = await eventoDePrueba(repo);
+  const { pass } = await paseDePrueba(repo, data);
+  const stand = await createStand(data.event, { name: "Sol" }, repo);
+  await recordVisit({ standId: stand.id, passId: pass.id, clientId: "visita-sol", scannerId: "sol", scannedAt: new Date().toISOString() }, repo);
+  await repo.revokePass(data.event.id, pass.id);
+  await assert.rejects(answerConsent(pass.id, stand.id, "granted"), { code: "revoked" });
+  await assert.rejects(setDisplay(pass.id, { alias: "Otro" }), { code: "revoked" });
+  assert.equal(await getPassRoute(pass.id), null);
+  assert.equal((await getStandPanel(stand.id)).numbers.waiting, 1);
+});
+
+test("el enlace válido muestra la baja sin QR y las API del pase responden 403; una clave ajena sigue dando 404", async () => {
+  const { loadCredential } = await import("../src/server/evento/credencial.ts");
+  const data = await eventoDePrueba(repo);
+  const { pass } = await paseDePrueba(repo, data);
+  const key = await getOrCreateAccessKey(pass.id);
+  const ctx = { params: Promise.resolve({ passId: pass.id }) };
+  await repo.revokePass(data.event.id, pass.id);
+  assert.deepEqual(await loadCredential(pass.id, key, { chain: false }), { revoked: true, slug: data.event.slug });
+  for (const path of ["", "svg/", "equipo/", "ruta/", "votacion/", "llave/"]) {
+    const api = await import(`../src/app/api/pase/[passId]/${path}route.ts`);
+    for (const method of ["GET", "POST"]) {
+      if (!api[method]) continue;
+      for (const [k, status] of [[key, 403], ["otra", 404]]) {
+        const body = method === "POST" ? { k, action: path === "equipo/" ? "leave" : "display" } : undefined;
+        const request = await pedido(`http://localhost/api/pase/${pass.id}/${path}?k=${k}`, { method, body });
+        const res = await api[method](request, ctx);
+        assert.equal(res.status, status, `${method} ${path}`);
+        if (status === 403) assert.deepEqual(await res.json(), { error: "revoked" });
+      }
+    }
+  }
+});

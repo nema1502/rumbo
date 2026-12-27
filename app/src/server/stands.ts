@@ -38,6 +38,7 @@ const now = () => new Date().toISOString();
 // ---------- Los errores ----------
 
 export type StandsErrorCode =
+  | "revoked"
   | "invalid_name"
   | "invalid_logo"
   | "invalid_benefit"
@@ -471,7 +472,7 @@ async function displayOf(passId: string): Promise<{ alias: string | null; hidden
  */
 export async function getPassRoute(passId: string, repo: Repo = getRepo()): Promise<PassRoute | null> {
   const view = await repo.getPassView(passId);
-  if (!view) return null;
+  if (!view || view.pass.revokedAt) return null;
   const stands = await listStands(view.event.id);
   if (stands.length === 0) return null;
   const visits = new Map((await all("SELECT * FROM stand_visits WHERE pass_id = ?", passId)).map((r) => [str(r.stand_id), rowToVisit(r)]));
@@ -497,6 +498,15 @@ export async function getPassRoute(passId: string, repo: Repo = getRepo()): Prom
   };
 }
 
+// El mismo turno que al registrar la visita: una baja no puede intercalarse antes de la escritura.
+function withRouteAccess<T>(passId: string, change: (tx: Db) => Promise<T>): Promise<T> {
+  return getDb().transaction(async (tx) => {
+    const access = await lockPassForScan(tx, passId);
+    if (access !== "allowed") throw new StandsError(access === "revoked" ? "revoked" : "not_found");
+    return change(tx);
+  });
+}
+
 /**
  * La respuesta de la persona a "¿querés compartir tu contacto con este stand?". Solo ella la da, desde su
  * credencial. "granted" muestra su nombre y su correo en la lista del auspiciante; "declined" los saca de ahí
@@ -504,36 +514,36 @@ export async function getPassRoute(passId: string, repo: Repo = getRepo()): Prom
  */
 export async function answerConsent(passId: string, standId: string, answer: unknown): Promise<StandVisit> {
   if (answer !== "granted" && answer !== "declined") throw new StandsError("invalid_answer");
-  const row = await one("SELECT * FROM stand_visits WHERE pass_id = ? AND stand_id = ?", passId, standId);
-  if (!row) throw new StandsError("no_visit");
-  if (answer === "granted") {
-    // Volver a decir que sí después de un "no" arranca limpio: la calificación y la nota se borraron con el "no" y
-    // no vuelven, ni siquiera una que se haya colado justo entre retirar el permiso y borrar. Si ya era "sí", quedan.
-    await run(
-      `UPDATE stand_visits SET consent = 'granted', consent_at = ?,
-         rating = CASE WHEN consent = 'granted' THEN rating END, note = CASE WHEN consent = 'granted' THEN note END
-       WHERE id = ?`,
-      now(),
-      str(row.id),
-    );
-  } else {
-    await run("UPDATE stand_visits SET consent = 'declined', consent_at = ?, rating = NULL, note = NULL WHERE id = ?", now(), str(row.id));
-  }
-  return rowToVisit((await one("SELECT * FROM stand_visits WHERE id = ?", str(row.id))) as Row);
+  return withRouteAccess(passId, async (tx) => {
+    const row = await tx.one("SELECT id FROM stand_visits WHERE pass_id = ? AND stand_id = ?", [passId, standId]);
+    if (!row) throw new StandsError("no_visit");
+    // Solo se conservan la calificación y la nota si el permiso sigue dado sin interrupción.
+    if (answer === "granted") {
+      await tx.run(
+        `UPDATE stand_visits SET consent = 'granted', consent_at = ?,
+           rating = CASE WHEN consent = 'granted' THEN rating END, note = CASE WHEN consent = 'granted' THEN note END
+         WHERE id = ?`,
+        [now(), str(row.id)],
+      );
+    } else {
+      await tx.run("UPDATE stand_visits SET consent = 'declined', consent_at = ?, rating = NULL, note = NULL WHERE id = ?", [now(), str(row.id)]);
+    }
+    return rowToVisit((await tx.one("SELECT * FROM stand_visits WHERE id = ?", [str(row.id)])) as Row);
+  });
 }
 
 /** Cómo quiere aparecer la persona en la pantalla del evento: con un alias, con su nombre de pila, o sin aparecer. */
 export async function setDisplay(passId: string, input: { alias?: unknown; hidden?: unknown }): Promise<{ alias: string | null; hidden: boolean }> {
   const alias = cleanAlias(input.alias);
   const hidden = input.hidden === true;
-  await run(
-    `INSERT INTO route_display (pass_id, alias, hidden) VALUES (?, ?, ?)
-     ON CONFLICT (pass_id) DO UPDATE SET alias = excluded.alias, hidden = excluded.hidden`,
-    passId,
-    alias,
-    hidden,
-  );
-  return { alias, hidden };
+  return withRouteAccess(passId, async (tx) => {
+    await tx.run(
+      `INSERT INTO route_display (pass_id, alias, hidden) VALUES (?, ?, ?)
+       ON CONFLICT (pass_id) DO UPDATE SET alias = excluded.alias, hidden = excluded.hidden`,
+      [passId, alias, hidden],
+    );
+    return { alias, hidden };
+  });
 }
 
 /**
@@ -620,14 +630,15 @@ export async function getStandPanel(standId: string, repo: Repo = getRepo()): Pr
   if (!stand) throw new StandsError("not_found");
   const event = await repo.getEventById(stand.eventId);
   if (!event) throw new StandsError("not_found");
-  const contacts = (
-    await all(
+  const rows = await all(
     `SELECT v.pass_id, v.scanned_at, v.created_at, v.consent_at, v.rating, v.note, per.name, per.email
      FROM stand_visits v JOIN passes p ON p.id = v.pass_id JOIN persons per ON per.id = p.person_id
      WHERE v.stand_id = ? AND v.consent = 'granted' ORDER BY v.scanned_at DESC`,
-      standId,
-    )
-  ).map(
+    standId,
+  );
+  // Una baja conserva la visita histórica, pero deja de compartir el contacto en el panel y su CSV.
+  const revoked = new Set(await repo.listRevokedPassIds(stand.eventId));
+  const contacts = rows.filter((r) => !revoked.has(str(r.pass_id))).map(
     (r): StandContact => ({
       passId: str(r.pass_id),
       name: str(r.name),
@@ -654,23 +665,26 @@ export async function getStandPanel(standId: string, repo: Repo = getRepo()): Pr
  * si la persona lo retiró entre que se leyó la fila y se guardó la nota, no se guarda nada.
  */
 export async function saveContactNote(standId: string, passId: string, input: { rating?: unknown; note?: unknown }): Promise<StandContact["rating"]> {
-  const row = await one("SELECT * FROM stand_visits WHERE stand_id = ? AND pass_id = ?", standId, passId);
-  if (!row) throw new StandsError("no_visit");
-  if (str(row.consent) !== "granted") throw new StandsError("no_consent");
-  let rating = row.rating === null || row.rating === undefined ? null : num(row.rating);
-  let note = strOrNull(row.note) ?? "";
-  if (input.rating !== undefined) {
-    if (input.rating === null) rating = null;
-    else if (typeof input.rating === "number" && Number.isInteger(input.rating) && input.rating >= 1 && input.rating <= 5) rating = input.rating;
-    else throw new StandsError("invalid_rating");
-  }
-  if (input.note !== undefined) {
-    if (typeof input.note !== "string") throw new StandsError("invalid_note");
-    note = cleanLine(input.note, NOTE_MAX);
-  }
-  const changed = await run("UPDATE stand_visits SET rating = ?, note = ? WHERE id = ? AND consent = 'granted'", rating, note || null, str(row.id));
-  if (changed !== 1) throw new StandsError("no_consent");
-  return rating;
+  return getDb().transaction(async (tx) => {
+    const access = await lockPassForScan(tx, passId);
+    const row = await tx.one("SELECT * FROM stand_visits WHERE stand_id = ? AND pass_id = ?", [standId, passId]);
+    if (!row) throw new StandsError("no_visit");
+    if (access !== "allowed" || str(row.consent) !== "granted") throw new StandsError("no_consent");
+    let rating = row.rating === null || row.rating === undefined ? null : num(row.rating);
+    let note = strOrNull(row.note) ?? "";
+    if (input.rating !== undefined) {
+      if (input.rating === null) rating = null;
+      else if (typeof input.rating === "number" && Number.isInteger(input.rating) && input.rating >= 1 && input.rating <= 5) rating = input.rating;
+      else throw new StandsError("invalid_rating");
+    }
+    if (input.note !== undefined) {
+      if (typeof input.note !== "string") throw new StandsError("invalid_note");
+      note = cleanLine(input.note, NOTE_MAX);
+    }
+    const changed = await tx.run("UPDATE stand_visits SET rating = ?, note = ? WHERE id = ? AND consent = 'granted'", [rating, note || null, str(row.id)]);
+    if (changed !== 1) throw new StandsError("no_consent");
+    return rating;
+  });
 }
 
 /** El CSV de contactos del auspiciante: solo quienes aceptaron, con la misma neutralización de fórmulas que el CSV de quien organiza. */

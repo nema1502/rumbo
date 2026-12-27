@@ -104,17 +104,20 @@ export interface LoadCredentialOptions {
   chain?: boolean;
 }
 
+type CredentialResult = CredentialView | { revoked: true; slug: string } | null;
+
 /** La credencial, si la clave de acceso es la del pase. Si no, null: no se dice si el pase existe. */
-export async function loadCredential(passId: string, key: unknown, options: LoadCredentialOptions = {}): Promise<CredentialView | null> {
+export async function loadCredential(passId: string, key: unknown, options: LoadCredentialOptions = {}): Promise<CredentialResult> {
   if (!(await verifyAccessKey(passId, key))) return null;
   return loadCredentialUnchecked(passId, options);
 }
 
 /** La credencial sin comprobar la clave: para el servidor, después de inscribir. */
-export async function loadCredentialUnchecked(passId: string, { chain: askChain = true }: LoadCredentialOptions = {}): Promise<CredentialView | null> {
+export async function loadCredentialUnchecked(passId: string, { chain: askChain = true }: LoadCredentialOptions = {}): Promise<CredentialResult> {
   const repo = getRepo();
   const view = await repo.getPassView(passId);
   if (!view || view.pass.status === "pending") return null;
+  if (view.pass.revokedAt) return { revoked: true, slug: view.event.slug };
 
   const [checkIns, redemptions, catalog, numbering, team, gate] = await Promise.all([
     repo.listCheckInsForPass(passId),
