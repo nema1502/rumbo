@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { MAX_OPCIONES, MINIMO, abrirVotacion } from "./abrir.ts";
-import type { Propuesta } from "./PropuestaVotacion.tsx";
+import type { Propuesta } from "./propuesta.ts";
 
 /** Con menos de dos opciones no hay nada que elegir: el formulario empieza con dos casilleros vacíos. */
 const VACIAS = ["", ""];

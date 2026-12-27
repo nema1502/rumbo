@@ -4,23 +4,8 @@
 import { useState } from "react";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
-import type { T } from "@/i18n/index.ts";
-import type { BallotTopic } from "@/world/types.ts";
 import { MAX_OPCIONES, MINIMO, abrirVotacion } from "./abrir.ts";
-
-/** Cuántas opciones trae escritas la charla o el próximo tema (mundo.votacion.<tema>.1 a .3). */
-const OPCIONES_ESCRITAS = 3;
-
-export interface Propuesta {
-  pregunta: string;
-  opciones: string[];
-}
-
-/** El mejor proyecto se elige entre los equipos del evento, a medida que se arman. Lo demás viene escrito. */
-export function propuestaDe(tema: BallotTopic, equipos: string[], t: T): Propuesta {
-  const opciones = tema === "project" ? equipos : Array.from({ length: OPCIONES_ESCRITAS }, (_, i) => t(`mundo.votacion.${tema}.${i + 1}`));
-  return { pregunta: t(`mundo.votacion.${tema}`), opciones };
-}
+import type { Propuesta } from "./propuesta.ts";
 
 interface Props {
   slug: string;

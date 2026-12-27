@@ -12,7 +12,8 @@ import type { BallotView } from "@/lib/voto/tipos.ts";
 import type { BallotTopic } from "@/world/types.ts";
 import { FormularioVotacion } from "./FormularioVotacion.tsx";
 import { Numeros } from "./Numeros.tsx";
-import { PropuestaVotacion, propuestaDe } from "./PropuestaVotacion.tsx";
+import { propuestaDe } from "./propuesta.ts";
+import { PropuestaVotacion } from "./PropuestaVotacion.tsx";
 import { useVotacion } from "./useVotacion.ts";
 import "./voto.css";
 
