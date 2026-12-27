@@ -1,6 +1,7 @@
 // "Con vos somos 9": el lugar de una persona entre quienes entraron al evento. Sale de la hora en que la puerta leyó cada
 // credencial (checked_in_at), la misma que usa el informe. Son cuentas: ni nombres, ni quién llegó antes.
-import type { Pass } from "../repo.ts";
+import { earliestIso } from "../../lib/fecha-iso.ts";
+import type { CheckIn, Pass } from "../repo.ts";
 
 export interface Arrival {
   /** Cuántas personas entraron hasta ahora, y cuántas tienen su credencial y todavía no. */
@@ -18,6 +19,24 @@ type Entry = Pick<Pass, "id" | "status" | "checkedInAt">;
 function cameBefore(a: Entry, b: Entry): boolean {
   const gap = Date.parse(a.checkedInAt ?? "") - Date.parse(b.checkedInAt ?? "");
   return gap < 0 || (gap === 0 && a.id < b.id);
+}
+
+type Reading = Pick<CheckIn, "passId" | "scannedAt" | "receivedAt">;
+
+/**
+ * Las credenciales, con las que la puerta ya leyó y la red todavía no confirmó: entran a la hora de su lectura, que es la que les
+ * queda cuando la red contesta. Son unos segundos, justo los de quien vuelve a su credencial apenas la leyeron.
+ */
+export function withReadings(passes: readonly Entry[], readings: readonly Reading[]): Entry[] {
+  const times = new Map<string, string>();
+  for (const { passId, scannedAt, receivedAt } of readings) {
+    const at = earliestIso(scannedAt, receivedAt);
+    times.set(passId, earliestIso(at, times.get(passId) ?? at));
+  }
+  return passes.map((pass) => {
+    const at = times.get(pass.id);
+    return pass.status === "checked_in" || !at ? pass : { id: pass.id, status: "checked_in", checkedInAt: at };
+  });
 }
 
 /** `passes`: las credenciales del evento de `passId`. */

@@ -15,7 +15,7 @@ import { getRouteGoal } from "../stands.ts";
 import { verifyAccessKey } from "./acceso.ts";
 import { benefitPlace } from "./camino.ts";
 import { readContractCapacity, smallestCapacity, type ContractCapacity } from "./cupo.ts";
-import { arrivalOf, type Arrival } from "./llegada.ts";
+import { arrivalOf, withReadings, type Arrival } from "./llegada.ts";
 
 /** Cómo se muestra cada beneficio en la credencial. */
 export type BenefitState = "pendiente" | "canjeado" | "pagada" | "paraRetirar" | "sorteo" | "ganado" | "entregado";
@@ -154,6 +154,9 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
     }
   }
 
+  const isUnconfirmed = view.pass.status !== "checked_in" && checkIns.length > 0;
+  const entries = isUnconfirmed ? withReadings(passes, await repo.listCheckIns(view.event.id)) : passes;
+
   const routePrize = (await getRouteGoal(view.event.id))?.prizeBenefitId ?? null;
   const benefits: CredentialBenefit[] = view.benefits.map((b) => {
     const redeemed = redeemedIds.has(b.id);
@@ -178,7 +181,7 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
     ...passNumber(passes, view.pass, view.event, cupo),
     paid,
     checkedIn,
-    arrival: arrivalOf(passes, passId),
+    arrival: arrivalOf(entries, passId),
     benefits,
     qrPayload: buildPrintedPayload(passId, qrKeys),
     live: { ...buildLiveGrant(passId, qrKeys), ...(gate ? { gate } : {}) },
