@@ -110,14 +110,14 @@ export function BuildStage({ title, initial, greeting = null, firstProblem = nul
       <OpenCard state={state} settings={settings} dispatch={dispatch} onSave={saveAnd} />
       <div className="build-hole" ref={hole} />
       <Compass plan={plan} suggestion={nextSuggestion(state, settings)} onAdd={tapPlace} />
-      <LookButton look={look} isOpen={card === "look"} onOpen={() => dispatch({ type: "openCard", card: "look" })} />
+      <div className="build-side">
+        <PassPreview plan={plan} qr={settings.qr} isTitled />
+        <LookButton look={look} isOpen={card === "look"} onOpen={() => dispatch({ type: "openCard", card: "look" })} />
+      </div>
       <div className="build-bottom">
         <Tray plan={plan} card={card} without={settings.without} dispatch={dispatch} />
         <ActionBar isMoreOpen={card === "more"} isSaving={isSaving} onMore={() => dispatch({ type: "openCard", card: "more" })} onSeePass={() => setPassOpen(true)} onPublish={() => saveAnd("publish")} />
       </div>
-      <aside className="build-side">
-        <PassPreview plan={plan} qr={settings.qr} isTitled />
-      </aside>
       {/* La isla va última: con el teclado se llega primero a la bandeja, que tiene lo mismo. Se dibuja atrás de todo. */}
       <World
         mode="build"
