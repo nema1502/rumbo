@@ -90,7 +90,7 @@ async function getUsdc() {
 async function main() {
   console.log("Rumbo: a sponsor pays an event for each person two phones signed for. Stellar testnet, test money.");
   console.log("Everything is new: the accounts, the event and the pool. Each step prints its transaction.");
-  console.log("The phones here are keys in this script. The app does not ask for the second signature at the door yet.");
+  console.log("The phones here are keys in this script. To see it through the app: pnpm door.");
 
   title("1. The accounts and the money");
   await net.syncClock();
