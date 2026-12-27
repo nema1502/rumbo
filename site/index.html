@@ -343,14 +343,6 @@
           <h3 data-i18n="hace.c4">El panel, en vivo.</h3>
         </li>
       </ul>
-      <div class="tarjeta voto">
-        <span class="voto-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 13V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v9"/><path d="M9.5 7.8l1.8 1.8 3.2-3.4"/><path d="M5 13h14l2 3v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4z"/></svg></span>
-        <div>
-          <span class="etiqueta etiqueta-despues" data-i18n="etiqueta.nuevo">Nuevo</span>
-          <h3 data-i18n="hace.voto.t">Una votación secreta de quienes entraron.</h3>
-          <p data-i18n="hace.voto.p">La abrís desde el panel y vota solo quien entró por la puerta, una vez. Nadie puede saber qué votó cada persona, tampoco Rumbo, y cualquiera comprueba el conteo en Stellar. Con poca gente, el anonimato es más débil.</p>
-        </div>
-      </div>
       <details class="plegable">
         <summary data-i18n="hace.mas">Ver qué hace para cada persona y cada evento</summary>
         <div class="plegado">
@@ -376,7 +368,7 @@
                 <li data-i18n="como.r1.a">Armá el evento y publicá la página, con inscripción gratis o paga.</li>
                 <li data-i18n="como.r1.b">Cobrá en dólares digitales (USDC); el QR del banco viene después. La plata te llega ya repartida (en la red de prueba, a una cuenta de organizador de muestra).</li>
                 <li data-i18n="como.r1.c">Imprimí las credenciales (en SVG) o dejalas en cada celular.</li>
-                <li data-i18n="como.r1.d">Mirá el panel en vivo, abrí una votación y mandale su informe a cada auspiciante.</li>
+                <li data-i18n="como.r1.d">Mirá el panel en vivo y mandale su informe a cada auspiciante.</li>
                 <li data-i18n="como.r1.e">Si tu evento es gratis, Rumbo es gratis. Si cobrás, la comisión queda escrita en el contrato de tu evento, a la vista de cualquiera, y es la misma hasta el final.</li>
               </ul>
             </details>
@@ -420,7 +412,7 @@
             <div class="casos-lista">
               <details class="plegable caso">
                 <summary data-i18n="casos.c1.t">Una hackatón</summary>
-                <p class="plegado" data-i18n="casos.c1.p">Inscripción por equipos, y los desayunos, almuerzos y cenas de cada día con su canje. Credenciales para mentores y jurado. Un sorteo entre quienes entraron, con la lista comprobable y el premio en la credencial de quien ganó, y una votación para el premio del público.</p>
+                <p class="plegado" data-i18n="casos.c1.p">Inscripción por equipos, y los desayunos, almuerzos y cenas de cada día con su canje. Credenciales para mentores y jurado. Un sorteo entre quienes entraron, con la lista comprobable y el premio en la credencial de quien ganó.</p>
               </details>
               <details class="plegable caso">
                 <summary data-i18n="casos.c2.t">Un meetup</summary>
@@ -536,7 +528,6 @@
                 <li data-i18n="crece.e1.d">Check-in y canjes con un escáner que funciona sin conexión</li>
                 <li data-i18n="crece.e1.e">Panel de quien organiza e informe para quien auspicia</li>
                 <li data-i18n="crece.e1.f">Un servidor MCP: el evento se arma desde tu asistente, contándolo en palabras</li>
-                <li data-i18n="crece.e1.g">Una votación secreta de quienes entraron</li>
               </ul>
             </div>
             <div class="dato">
@@ -623,10 +614,6 @@
                 <div><h3 data-i18n="stellar.m2.t">Cualquiera lo puede comprobar</h3><p data-i18n="stellar.m2.p">Las entradas y los canjes se leen en la red, con cuentas y sin nombres. No hace falta pedirle nada a Rumbo.</p></div>
               </div>
               <div class="tarjeta motivo">
-                <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 13V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v9"/><path d="M9.5 7.8l1.8 1.8 3.2-3.4"/><path d="M5 13h14l2 3v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4z"/></svg></div>
-                <div><h3 data-i18n="stellar.m5.t">Un voto secreto</h3><p data-i18n="stellar.m5.p">Cada voto viaja con una prueba de conocimiento cero. El contrato comprueba que es de alguien que entró y que todavía no votó, sin saber de quién.</p></div>
-              </div>
-              <div class="tarjeta motivo">
                 <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
                 <div><h3 data-i18n="stellar.m6.t">Una cuenta que queda</h3><p data-i18n="stellar.m6.p">Se crea sola al entrar con Google o con el correo, y sirve para el próximo evento. Las comisiones de red las paga Rumbo.</p></div>
               </div>
@@ -695,11 +682,10 @@
               </ul>
             </figure>
             <p class="hecho-linea" data-i18n="hecho.linea">Contratos en Soroban y una app en Next.js con Supabase. <a href="https://github.com/nema1502/rumbo/blob/main/docs/stack.md" rel="noopener">El stack, pieza por pieza</a>.</p>
-            <p data-i18n="hecho.bajada">Que un vale se use una sola vez, que la plata llegue repartida y que un voto cuente sin decir de quién es lo garantizan contratos en Stellar. Todo lo demás es una app que cualquiera abre desde el celular.</p>
-            <div class="rejilla rejilla-3 datos">
+            <p data-i18n="hecho.bajada">Que un vale se use una sola vez y que la plata llegue repartida lo garantizan contratos en Stellar. Todo lo demás es una app que cualquiera abre desde el celular.</p>
+            <div class="rejilla rejilla-2 datos">
               <div class="dato"><h4 data-i18n="hecho.d1.t">Con qué se hace</h4><p data-i18n="hecho.d1.p">Contratos en Soroban, una app en Next.js con Supabase debajo, cuentas propias al entrar con Google o con el correo, y un escáner que funciona sin conexión.</p></div>
               <div class="dato"><h4 data-i18n="hecho.d2.t">Nadie necesita XLM</h4><p data-i18n="hecho.d2.p">Las comisiones de red las patrocina Rumbo. La persona entra con Google o con su correo y no ve nada técnico.</p></div>
-              <div class="dato"><h4 data-i18n="hecho.d3.t">El voto, en dos pasos</h4><p data-i18n="hecho.d3.p">Primero te anotás con tu cuenta, y el contrato de la votación comprueba que entraste. Después tu celular arma una prueba de conocimiento cero (Groth16) y el voto sale sin tu cuenta y sin tu nombre.</p></div>
             </div>
           </div>
         </details>
