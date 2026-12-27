@@ -104,6 +104,7 @@ Si el puerto 3000 está ocupado: `pnpm demo --port 3001`. Las variables están e
 pnpm verify     # en rumbo/app, con la demo levantada o sin ella
 pnpm race       # dos mesas, la misma persona, el mismo instante: medio minuto
 pnpm vote       # la votación secreta, con cinco intentos de trampa: un minuto y medio
+pnpm crowd      # veinte personas se inscriben en el mismo momento: menos de un minuto
 ```
 
 Ninguno pide una llave. `pnpm verify` hace el recorrido entero contra testnet en **unos dos minutos y medio**: 97 comprobaciones (100 si tiene que levantar la app) y 11 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
@@ -124,7 +125,7 @@ De esa corrida, apenas pasada la medianoche del 27 de diciembre de 2026 en Boliv
 | Almuerzo, firmado por la puerta | `redeem` | [`dc51bad5…`](https://stellar.expert/explorer/testnet/tx/dc51bad5b802347c8918c3022c343d7f0bfcbdcdc91766f6d1545e64e794b3f9) |
 | Un voto secreto: la transacción no dice quién votó | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 
-**Y la que importa: dos mesas, la misma persona, el mismo instante.** `pnpm race` se saltea la fila de nuestro servidor. Cada mesa manda con su propia cuenta, la red simula las dos transacciones como válidas y salen a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
+**Y la que importa: dos mesas, la misma persona, el mismo instante.** `pnpm race` no pasa por nuestro servidor. Cada mesa manda con su propia cuenta, la red simula las dos transacciones como válidas y salen a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
 
 | Función | Aceptada | Rechazada |
 |---|---|---|
@@ -186,7 +187,8 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Inscripción gratis, credencial, puerta, mesas, y lo repetido rechazado por el contrato | **Anda** | Lo comprueba `pnpm verify` |
 | Panel, contraste con la cadena, informe, CSV, importación desde Luma y Bevy, stands, equipos, lista del sorteo, API, servidor MCP | **Anda** | La lista del sorteo se congela con su huella, pero Rumbo no elige al ganador |
 | Escanear sin conexión, y la credencial sin señal | **Anda, probado en Chromium** | Falta probarlo en muchos celulares de verdad, en un lugar de verdad |
-| Votación secreta para quienes entraron | **Anda en la red de prueba** | `pnpm vote` la corre entera. Con poca gente un voto se puede adivinar. Los votos salen de a uno por nuestro servidor. El teléfono lee la lista en la red, y busca ahí su voto antes de decir que cuenta, pero le tiene que creer a la página que le servimos. Quien maneja la puerta decide quién entra. Para inventar votos haría falta el azar que tiró Rumbo y también el de una máquina de GitHub. Los [límites](contracts/rumbo-vote/README.es.md#qué-no-garantiza) están escritos |
+| Votación secreta para quienes entraron | **Anda en la red de prueba** | `pnpm vote` la corre entera. Con poca gente un voto se puede adivinar. Los votos salen por nuestro servidor. El teléfono lee la lista en la red, y busca ahí su voto antes de decir que cuenta, pero le tiene que creer a la página que le servimos. Quien maneja la puerta decide quién entra. Para inventar votos haría falta el azar que tiró Rumbo y también el de una máquina de GitHub. Los [límites](contracts/rumbo-vote/README.es.md#qué-no-garantiza) están escritos |
+| Más de una transacción a la vez | **Anda en la red de prueba** | El servidor manda por ocho cuentas que se turnan. El 27 de diciembre, ocho personas que se inscribieron en el mismo momento terminaron en 10 segundos, y veinte en 20. Con una sola cuenta eran 44 y 105. Después de las primeras ocho se sigue esperando el turno, unos cinco segundos por tanda. `pnpm crowd` lo vuelve a medir ([#62](https://github.com/nema1502/rumbo/issues/62)) |
 | Entrada paga, repartida en una transacción | **Solo plata de prueba** | Cobra en el USDC que Circle emite en la red de prueba. Cada cuenta nueva lo compra con su XLM de prueba, así que no hay que pedirle nada a nadie |
 | Cuentas para quien no trae una | **Solo de prueba** | Las crea nuestro servidor y guarda la llave. En mainnet no va a ser así ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renovar los datos del contrato antes de que venzan | **Solo de prueba** | Un script que se corre a mano. Probado contra una red simulada |
@@ -194,7 +196,6 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Entrada gratis sin cuenta, en un servidor que tiene ingreso | **Apagado por defecto** | Nada prueba que el correo sea de quien lo escribe: si alguien escribe el tuyo primero, tiene la misma credencial que vas a encontrar en tu cuenta. Por eso `RUMBO_GUEST_SIGNUP` viene apagada |
 | Correo con el enlace de la credencial | **Falta** | El enlace se muestra en pantalla o se baja en CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) |
 | Una llave de la puerta en manos de quien organiza, no de nuestro servidor | **Falta** | Por qué importa: [modelo de amenazas](docs/threat-model.md) |
-| Más de una transacción a la vez | **Falta** | La cadena anota unas 13 por minuto, así que quienes se inscriben en el mismo momento esperan su turno, unos cinco segundos cada quien. La puerta no espera ([#62](https://github.com/nema1502/rumbo/issues/62)) |
 | Mainnet, auditoría externa, devoluciones, cobro en moneda local | **Falta** | El servidor se niega a correr en una red que no sea testnet |
 
 ## Cómo funciona en Stellar

@@ -7,6 +7,7 @@ pnpm install && pnpm demo     # your own copy on testnet, with accounts and cont
 pnpm verify                   # the whole journey against testnet, about two and a half minutes
 pnpm race                     # two tables, the same person, the same instant
 pnpm vote                     # the secret vote, with five attempts to cheat
+pnpm crowd                    # twenty people sign up at the same moment
 pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same tests on Postgres
 ```
 
