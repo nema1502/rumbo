@@ -1,0 +1,116 @@
+/* La entrada a un evento: su página (EventScene.tsx), el personaje de muestra (SampleScene.tsx) y la espera (WaitingScene.tsx). */
+
+/* ---------- Arriba: el nombre, cuándo y dónde ---------- */
+
+.event-head { position: relative; z-index: 1; display: grid; gap: 12px; padding-top: 8px; }
+.event-when { display: flex; flex-wrap: wrap; gap: 0 12px; font: 700 1.06rem/1.35 var(--texto); }
+.event-when span { font-weight: 500; }
+
+/* ---------- La isla de un evento, de borde a borde ---------- */
+
+/* La isla es más ancha que el celular: se corta el aro y se ven todos sus lugares. El frente llega hasta el botón. */
+.event-scene { --isle: 160vw; --isle-sunk: -7%; }
+
+.price-sticker {
+  position: absolute; z-index: 1; right: 12px; top: -26px; display: grid; place-content: center; min-width: 78px; height: 78px; padding: 0 12px; border-radius: 39px; rotate: 9deg;
+  background: var(--amarillo); color: #0f1c2e; box-shadow: 0 0 0 4px #fff7ec, 3px 9px 0 4px rgba(15, 28, 46, 0.18); font: 800 1.12rem/1 var(--display); letter-spacing: -0.03em; text-align: center; pointer-events: none;
+}
+.price-sticker b { font-size: 1.75rem; line-height: 0.9; }
+.price-sticker small { max-width: 5.6em; font: 700 0.66rem/1.05 var(--texto); letter-spacing: 0; }
+/* Cuando la inscripción no es acá, una línea dice quién la lleva */
+.scene-line { padding: 18px 20px; border-radius: 26px; background: var(--tarjeta); text-align: center; font: 700 1.1rem/1.3 var(--texto); text-wrap: balance; }
+
+/* La vista previa de un borrador: el aviso de arriba */
+.event-preview { position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; padding: 8px 20px; background: var(--amarillo); color: #0f1c2e; font-weight: 600; }
+.event-preview .enlace { color: inherit; font-weight: 700; }
+
+/* ---------- El evento de muestra ---------- */
+
+/* La isla va atrás de la persona, que está parada en su brújula, por entrar. Es más ancha que el celular, salvo que el alto no
+   alcance: el aro llega justo hasta abajo de las palabras, y el dibujo se acomoda solo al lugar que queda. */
+.sample-stage { position: relative; isolation: isolate; flex: 1; min-height: 214px; margin-inline: calc(-1 * var(--gap)); }
+.sample-isle { position: absolute; z-index: -1; left: 50%; bottom: -30px; width: 138vw; height: min(105vw, (100% + 26px) * 1.15); transform: translateX(-50%); }
+.sample-isle .flat { height: 100%; }
+.sample-stage .podium { --dial: 214px; --dial-face: #f6ecd6; position: absolute; z-index: -1; left: 0; bottom: -10px; transform: scaleY(0.32); transform-origin: 50% 100%; }
+.sample-me { position: absolute; left: 0; right: 0; bottom: 4px; height: min(223px, 92%); padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+.sample-me .person { width: auto; height: 100%; margin-inline: auto; }
+
+.sample-who { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; }
+.sample-who .my-name { font: 800 2.7rem/0.95 var(--display); letter-spacing: -0.045em; }
+.dice { flex: none; width: 60px; height: 60px; padding: 4px; border: 0; border-radius: 18px; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.dice svg { width: 100%; height: 100%; overflow: visible; rotate: 8deg; }
+.dice-face { fill: #fff7ec; }
+.dice-side { fill: #d9b98a; }
+.dice circle { fill: #0f1c2e; }
+
+/* El almuerzo: una ficha que se toca */
+.extra {
+  align-self: start; justify-self: start; display: flex; align-items: center; gap: 8px; min-height: 50px; margin-top: 10px; padding: 0 16px 0 9px; border: 2.5px solid transparent; border-radius: 25px;
+  background: var(--tarjeta); color: var(--tinta); font: 700 0.97rem/1 var(--texto); white-space: nowrap; cursor: pointer;
+}
+.extra b { font-weight: 600; color: var(--tinta-2); }
+.extra i { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid var(--control); }
+.extra[aria-checked="true"] { border-color: var(--acento); }
+.extra[aria-checked="true"] i { border-color: var(--acento); background: var(--acento); }
+.extra[aria-checked="true"] i::after { content: ""; display: block; width: 7px; height: 13px; margin: 3px auto 0; border: solid var(--sobre-color); border-width: 0 3.5px 3.5px 0; rotate: 42deg; }
+.sample-back { align-self: start; }
+.scene-note { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.scene-note .why > summary { width: 30px; height: 30px; font-size: 1rem; }
+
+/* ---------- La espera ---------- */
+
+/* Mientras se espera no hay nada más para mirar */
+.waiting + .scene-more, body:has(.waiting) > .pie { display: none; }
+.waiting.waiting { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+/* La persona camina adentro de la brújula, con la aguja buscando atrás */
+.waiting .me { --person: 148px; }
+.waiting .my-name { padding-top: 14px; }
+.waiting-status { padding-top: 10px; font: 600 1.12rem/1.3 var(--texto); color: var(--tinta-2); }
+
+/* ---------- Lo que sigue al deslizar ---------- */
+
+.included { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 22px 12px; }
+.included li { display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
+.place-drawing { width: 96px; height: 70px; }
+.included strong { font: 800 1.12rem/1.1 var(--display); letter-spacing: -0.02em; }
+.included b { display: inline-grid; place-content: center; min-width: 1.7em; height: 1.7em; border-radius: 1em; background: var(--tinta); color: var(--papel); font-size: 0.8em; }
+.included li > span { font-size: 0.88rem; line-height: 1.25; color: var(--apagado); }
+
+.tickets { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 14px; }
+.ticket strong { grid-column: 1; font: 800 1.45rem/1.1 var(--display); letter-spacing: -0.03em; }
+.ticket > span { grid-column: 1; color: var(--tinta-2); font-weight: 600; }
+.ticket small { display: block; font-weight: 500; color: var(--apagado); }
+.ticket .boton { grid-column: 2; grid-row: 1 / span 2; }
+.event-about { display: grid; gap: 8px; color: var(--tinta-2); }
+
+.station-codes p { color: var(--tinta-2); font-size: 0.95rem; }
+.station-codes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; min-height: 44px; }
+.station-codes code { font: 700 1.05rem ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: nowrap; }
+
+/* ---------- En una computadora: las palabras a un lado y la isla al otro ---------- */
+
+@media (min-width: 900px) {
+  :is(.event-scene, .sample-scene) { --name-scale: 1.3; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-content: center; column-gap: 32px; padding-inline: max(5vw, calc((100vw - 1240px) / 2)); }
+  :is(.event-scene, .sample-scene) .scene-stage { display: contents; }
+  :is(.event-scene, .sample-scene) :is(.event-head, .sample-who, .extra, .sample-back, .scene-action) { grid-column: 1; }
+  :is(.event-scene, .sample-scene) .scene-action { width: 100%; margin: 0; padding-inline: 0; }
+  .event-scene .scene-action { padding-top: 40px; }
+  .event-scene .scene-isle { left: auto; right: -3vw; bottom: auto; top: 50%; width: min(60vw, 118vh); transform: translateY(-50%); }
+  .sample-stage { grid-column: 2; grid-row: 1 / span 6; align-self: center; margin: 0; min-height: 72vh; }
+  .sample-isle { bottom: 0; width: 58vw; height: 100%; }
+  .sample-me { bottom: 11%; height: 37%; }
+  .sample-stage .podium { --dial: 270px; bottom: 9.4%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Tirar el dado: salta, gira y cae */
+  [data-rolled] { animation: dice-roll 520ms var(--c-asiento); }
+  .dice:active svg { transform: scale(var(--hunde-chico)); }
+  .price-sticker { animation-delay: 500ms; }
+  /* La isla llega con la página, apenas más tarde que las palabras */
+  :is(.event-scene .scene-isle, .sample-isle) > svg { animation: isle-comes 760ms var(--c-asiento) 60ms backwards; }
+}
+@keyframes dice-roll { from { transform: rotate(-300deg); } 45% { transform: translateY(-22px) rotate(-110deg); } }
+@keyframes isle-comes { from { transform: translateY(26px) scale(0.965); } }

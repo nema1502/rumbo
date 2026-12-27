@@ -43,6 +43,19 @@ export function formatEventWhen(lang: Lang, event: EventTimes): EventWhen {
   return { date, time: t("evento.horario", { desde: start, hasta: end }) };
 }
 
+/**
+ * Lo que va debajo del nombre en la página del evento: cuándo empieza y dónde es, en una línea. Mientras está pasando no hace falta
+ * la fecha: dice "Ahora".
+ */
+export function formatEventHeadline(lang: Lang, event: EventTimes & { place: string; venue: string | null }, now = Date.now()): { when: string; where: string } {
+  const isOn = Date.parse(event.startsAt) <= now && event.endsAt !== null && now < Date.parse(event.endsAt);
+  const { date } = formatEventWhen(lang, event);
+  return {
+    when: isOn ? makeT(lang)("aura.evento.ahora") : `${date}, ${formatDate(lang, event.startsAt, event.timezone, hourOptions(lang))}`,
+    where: formatEventWhere(event),
+  };
+}
+
 export function formatEventWhere(event: { place: string; venue: string | null }): string {
   return event.venue ? `${event.venue}, ${event.place}` : event.place;
 }
