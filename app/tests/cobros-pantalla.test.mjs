@@ -107,4 +107,6 @@ test("los colores de los cobros viven en un solo lugar, y todo lo que se lee enc
   for (const texto of ["ticket-tinta", "ticket-tinta-2", "sello"]) medir(texto, "ticket");
   for (const texto of ["mostrador-tinta", "mostrador-tinta-2", "mostrador-alerta"]) medir(texto, "mostrador");
   medir("ticket-tinta", "mostrador-acento");
+  // El ticket se dibuja adentro de la caja y es de papel: ninguna regla de la pantalla entera le cambia la tinta con el tema.
+  for (const archivo of ["caja", "cobro", "pagar"]) assert.doesNotMatch(leer(archivo), /\.(?:caja|cobro|pagar) \.(?:monto-moneda|chico)\b/, archivo);
 });

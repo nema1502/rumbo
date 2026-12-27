@@ -369,6 +369,8 @@ test("el comprobante lo vuelve a abrir quien pagó, y nadie más", async () => {
   assert.equal((await mirar(cobro, ana)).mine, true);
   const ajeno = await mirar(cobro, beto);
   assert.deepEqual([ajeno.phase, ajeno.mine, ajeno.receipt], ["paid", false, null]);
+  const compartido = await mirar(cobro, beto, ana);
+  assert.deepEqual([compartido.passId, compartido.receipt?.cents], [ana.pass.id, 1000], "con las dos credenciales en el mismo celular, sale el de quien pagó");
 });
 
 test("esperar un cambio contesta apenas cambia, y una cuenta que no existe no espera", async () => {

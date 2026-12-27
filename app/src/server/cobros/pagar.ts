@@ -150,7 +150,9 @@ export async function lookAtCharge(code: string, proofs: readonly PassProof[]): 
   const charge = await currentCharge(code);
   if (!charge) return null;
   const nobody: Look = { phase: phaseOf(charge), passId: null, mine: false, balance: null, topUp: 0, receipt: null };
-  for (const proof of proofs.slice(0, MAX_PROOFS)) {
+  // En un mismo celular puede haber dos credenciales del evento: si una de ellas la pagó, es esa la que se muestra.
+  const payerFirst = proofs.slice(0, MAX_PROOFS).sort((a, b) => Number(b.passId === charge.payerPassId) - Number(a.passId === charge.payerPassId));
+  for (const proof of payerFirst) {
     const pass = await provenPass(charge.eventId, proof, lookMessage(code, proof.passId));
     if (!pass) continue;
     if (nobody.phase === "open") await markSeen(code, true);
