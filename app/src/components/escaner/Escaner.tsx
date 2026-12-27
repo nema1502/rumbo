@@ -878,10 +878,12 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     [avisarEntrada, refrescarLocal, sincronizar],
   );
 
-  function enviarTexto(event: FormEvent) {
+  function enviarTexto(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const texto = textoCredencial;
     setTextoCredencial("");
+    // El teclado del celular tapa la parte de abajo del resultado, donde dice la hora: se cierra antes de mostrarlo.
+    event.currentTarget.querySelector("input")?.blur();
     void procesarLectura(texto);
   }
 

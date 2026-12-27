@@ -44,7 +44,12 @@ export function StoryDialog({ sheet, file, film, onBroken, onClose }: StoryDialo
       if (!video || !film) return;
       const url = URL.createObjectURL(film);
       video.src = url;
-      return () => URL.revokeObjectURL(url);
+      return () => {
+        // Si se cierra cuando recién se está abriendo, primero deja de leer: si no, el navegador lo anota como un archivo que falta.
+        video.removeAttribute("src");
+        video.load();
+        URL.revokeObjectURL(url);
+      };
     },
     [film],
   );
