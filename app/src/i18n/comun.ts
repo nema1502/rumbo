@@ -63,6 +63,8 @@ export const comun = {
     "inicio.operacion": "Para quien organiza y para voluntarios:",
     "inicio.escaner": "Escáner del voluntario",
     "inicio.gratis": "Inscripción gratis",
+    "instalar.boton": "Instalar Rumbo en este celular",
+    "instalar.iphone": "Para tener Rumbo como una app en tu iPhone: tocá Compartir y después Agregar a inicio.",
 
     "error.titulo": "Algo salió mal",
     "error.texto": "Probá de nuevo en un momento.",
@@ -133,6 +135,8 @@ export const comun = {
     "inicio.operacion": "For organizers and volunteers:",
     "inicio.escaner": "Volunteer scanner",
     "inicio.gratis": "Free registration",
+    "instalar.boton": "Install Rumbo on this phone",
+    "instalar.iphone": "To keep Rumbo as an app on your iPhone: tap Share, then Add to Home Screen.",
 
     "error.titulo": "Something went wrong",
     "error.texto": "Try again in a moment.",
