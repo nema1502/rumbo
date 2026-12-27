@@ -4,6 +4,7 @@
 // Con otro celular se sigue usando la cámara.
 import { useEffect, useState, type ReactNode } from "react";
 import { Person } from "@/components/aura/Person.tsx";
+import { BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { lentPayload, passHref, type LentPass } from "@/lib/credencial-prestada.ts";
 import type { ScanSnapshot } from "@/lib/escaner-api.ts";
@@ -35,10 +36,9 @@ export function SampleScan({ snapshot, clockOffsetMs, onLent, children }: Props)
     return (
       <div className="esc-muestra esc-muestra-sin">
         <p className="esc-frase">{t("muestra.escaner.ninguna")}</p>
-        {/* Al salir del escáner, el documento nuevo ya no permite usar la cámara. */}
-        <a className="boton boton-secundario" href={pass ? passHref(pass) : `/e/${encodeURIComponent(event.slug)}`}>
+        <BotonEnlace variante="secundario" prefetch={false} href={pass ? passHref(pass) : `/e/${encodeURIComponent(event.slug)}`}>
           {t(pass ? "muestra.escaner.volver" : "muestra.escaner.inscribirme")}
-        </a>
+        </BotonEnlace>
       </div>
     );
   }

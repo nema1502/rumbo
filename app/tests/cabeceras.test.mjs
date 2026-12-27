@@ -1,7 +1,7 @@
 // Las cabeceras de seguridad de las páginas que llevan algo de alguien, y robots.txt: lo que no se indexa, no manda
 // referente (la clave o el código viajan en la dirección) y no se mete en un marco ajeno.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import nextTesting from "next/experimental/testing/server.js";
 import { APP_DIR } from "./lib/entorno.mjs";
@@ -33,10 +33,22 @@ for (const [ruta, referente, camara = "camera=()"] of [
 }
 
 // Permissions-Policy dura todo el documento: Link de Next no lo reemplaza al cambiar de página.
+test("ningún enlace de Next lleva al escáner: se abriría con el permiso de la página de antes, y sin cámara", () => {
+  const carpeta = `${APP_DIR}/src`;
+  const conLink = /<(?:Link|BotonEnlace|MainLink)\b[^>]*\bhref=(?:\{\s*)?["'`]\/scan\b/;
+  const conRouter = /\brouter\.(?:push|replace)\(\s*["'`]\/scan\b/;
+  const pantallas = readdirSync(carpeta, { recursive: true }).filter((archivo) => archivo.endsWith(".tsx"));
+  assert.ok(pantallas.length > 100);
+  const mal = pantallas.filter((archivo) => {
+    const fuente = readFileSync(`${carpeta}/${archivo}`, "utf8");
+    return conLink.test(fuente) || conRouter.test(fuente);
+  });
+  assert.deepEqual(mal, []);
+});
+
 for (const [archivo, enlace] of [
   ["components/album/EventsAlbum.tsx", '<a className="toca" href="/scan">'],
   ["app/stand/[codigo]/page.tsx", '<a className="boton boton-primario boton-grande" href="/scan">'],
-  ["components/escaner/SampleScan.tsx", '<a className="boton boton-secundario" href={pass ? passHref(pass) : `/e/${encodeURIComponent(event.slug)}`}>'],
 ]) {
   test(`el enlace de ${archivo} cambia de documento para aplicar el permiso de cámara`, () => {
     const fuente = readFileSync(`${APP_DIR}/src/${archivo}`, "utf8");
