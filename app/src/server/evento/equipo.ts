@@ -69,7 +69,7 @@ export type TeamError = "not_allowed" | "name" | "name_taken" | "already" | "cod
 export type TeamResult = { ok: true; state: PassTeamState } | { ok: false; error: TeamError };
 
 async function allowed(repo: Repo, event: EventRecord, pass: Pass): Promise<boolean> {
-  if (!event.teamSignup || pass.eventId !== event.id || pass.status === "pending") return false;
+  if (!event.teamSignup || pass.eventId !== event.id || pass.status === "pending" || pass.revokedAt) return false;
   const type = await repo.getTicketType(pass.ticketTypeId);
   return type?.credentialKind === "attendee";
 }
@@ -125,6 +125,7 @@ export async function joinTeamFor(repo: Repo, event: EventRecord, pass: Pass, ra
 
 /** Saca la credencial de su equipo. El equipo que queda vacío se borra, y su nombre vuelve a estar libre. */
 export async function leaveTeamFor(repo: Repo, event: EventRecord, pass: Pass): Promise<TeamResult> {
+  if (!(await allowed(repo, event, pass))) return { ok: false, error: "not_allowed" };
   const team = await repo.getPassTeam(pass.id);
   if (!team || team.eventId !== event.id) return { ok: false, error: "not_in_team" };
   await repo.removePassTeam(pass.id);

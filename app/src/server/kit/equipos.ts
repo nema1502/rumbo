@@ -66,7 +66,7 @@ export type TeamResult =
       registered: number;
       members: TeamMember[];
       /** Los que no se pudieron inscribir: la fila y por qué. Se reintentan con el mismo nombre de equipo. */
-      failed: Array<{ row: number; reason: FailureReason }>;
+      failed: Array<{ row: number; reason: FailureReason | "revoked" }>;
     };
 
 /** Sin espacios de más ni caracteres de formato invisibles (un espacio de ancho cero no hace otro equipo). */
@@ -124,7 +124,7 @@ export async function registerTeam(input: TeamInput, repo: Repo = getRepo()): Pr
 
   const { team } = await repo.createTeam(event.id, teamName);
   const members: TeamMember[] = [];
-  const failed: Array<{ row: number; reason: FailureReason }> = [];
+  const failed: Array<{ row: number; reason: FailureReason | "revoked" }> = [];
   for (const member of rows) {
     const result = await registerForEvent({
       slug: input.slug,
@@ -142,6 +142,10 @@ export async function registerTeam(input: TeamInput, repo: Repo = getRepo()): Pr
         for (const rest of rows.filter((m) => m.row > member.row)) failed.push({ row: rest.row, reason: "too_many" });
         break;
       }
+      continue;
+    }
+    if (result.pass.revokedAt) {
+      failed.push({ row: member.row, reason: "revoked" });
       continue;
     }
     // Quien ya tenía su credencial (se había inscripto solo) queda anotado en el equipo. Su enlace no se muestra: quien

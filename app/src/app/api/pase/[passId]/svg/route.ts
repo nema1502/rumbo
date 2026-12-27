@@ -5,6 +5,8 @@ import { DEFAULT_LANG, LANG_COOKIE, isLang } from "@/i18n/index.ts";
 import { loadCredential } from "@/server/evento/credencial.ts";
 import { renderCredentialSvg } from "@/server/evento/credencial-svg.ts";
 
+import { revoked } from "../revoked.ts";
+
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ passId: string }>;
@@ -14,6 +16,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
   const query = request.nextUrl.searchParams;
   const view = await loadCredential(passId, query.get("k"));
   if (!view) return new Response("Not found", { status: 404 });
+  if ("revoked" in view) return revoked();
 
   const fromQuery = query.get("lang");
   const fromCookie = request.cookies.get(LANG_COOKIE)?.value;
