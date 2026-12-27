@@ -17,7 +17,7 @@
 .viv-dialogo [role="alert"] { color: var(--alerta); font-weight: 600; }
 
 /* Las cifras */
-.viv-cifras { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.viv-cifras { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .viv-cifra {
   display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 6px; padding: 12px 14px 14px; border-radius: 18px;
   background: var(--papel);
