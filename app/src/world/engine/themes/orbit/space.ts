@@ -1,5 +1,4 @@
-// Lo que rodea al asteroide: su panza de roca, el polvo que brilla, las piedras que flotan y, muy atrás, las estrellas, un
-// planeta y una luna.
+// Lo que rodea al asteroide: su panza de roca, el polvo que brilla, las piedras que flotan y, muy atrás, todo lo demás.
 import { Group } from "three";
 import type { WorldUniforms } from "../../ground/glsl.ts";
 import type { Materials } from "../../kit/materials.ts";
@@ -7,42 +6,36 @@ import type { Point } from "../../kit/math.ts";
 import type { Tick } from "../../kit/tick.ts";
 import type { Viewpoint } from "../../view/framing.ts";
 import type { Surroundings } from "../theme.ts";
+import { Backdrop } from "./backdrop.ts";
 import { createBelly } from "./belly.ts";
 import { Dust } from "./dust.ts";
-import { Planets } from "./planets.ts";
 import { Debris } from "./rocks.ts";
-import { Stars } from "./stars.ts";
+
+/** En el vacío una onda llega más lejos que en el agua. */
+const WAVE_REACH = 1.5;
 
 export class Space implements Surroundings {
   readonly object = new Group();
-  private readonly dust: Dust;
+  private readonly backdrop: Backdrop;
   private readonly debris: Debris;
-  private readonly stars = new Stars();
-  private readonly planets: Planets;
+  private readonly dust: Dust;
 
   constructor(uniforms: WorldUniforms, materials: Materials) {
-    this.dust = new Dust(uniforms);
+    this.backdrop = new Backdrop(materials.accent);
     this.debris = new Debris(materials);
-    this.planets = new Planets(materials.accent);
-    this.object.add(
-      this.stars.points,
-      this.planets.object,
-      createBelly(uniforms),
-      this.debris.mesh,
-      this.dust.points,
-    );
+    this.dust = new Dust(uniforms);
+    this.object.add(this.backdrop.object, createBelly(uniforms), this.debris.mesh, this.dust.points);
   }
 
   step(tick: Tick, view: Viewpoint): void {
-    this.dust.step(tick.dt);
+    this.backdrop.step(tick, view);
     this.debris.step(tick);
-    this.stars.step(tick, view);
-    this.planets.step(view);
+    this.dust.step(tick.dt);
   }
 
   /** Donde en el agua se abre una onda, acá el polvo se enciende. */
   ripple(at: Point, reach: number): void {
-    this.dust.wave(at, reach * 1.5);
+    this.dust.wave(at, reach * WAVE_REACH);
   }
 
   /** Allá arriba siempre es de noche: no hay nada que cambiar con la hora. */

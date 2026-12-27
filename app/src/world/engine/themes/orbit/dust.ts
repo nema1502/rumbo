@@ -12,6 +12,8 @@ const RING_GRAINS = 1900;
 const LOOSE_GRAINS = 420;
 /** Manchones grandes y casi transparentes: de lejos, el anillo es una cinta de bruma. */
 const HAZE = 340;
+/** Uno de cada cuatro es dorado. */
+const GOLDEN_SHARE = 0.25;
 /** Entre qué distancias del centro va el anillo. Adentro empieza donde llega la tierra más grande. */
 export const RING = { from: 12.9, to: 18.5 };
 
@@ -45,13 +47,17 @@ void main() {
   at.y += wave * 0.7;
   vec4 seen = modelViewMatrix * vec4(at, 1.0);
   gl_Position = projectionMatrix * seen;
-  float twinkle = 0.6 + 0.4 * sin(uTime * (1.0 + look.y) + look.y * 40.0);
+  // Cada uno titila a su ritmo, y cada tanto da un destello corto.
+  float beat = 0.5 + 0.5 * sin(uTime * (0.7 + look.y) + look.y * 40.0);
+  vHaze = step(1.0, look.x);
+  float glint = pow(beat, 14.0) * (1.0 - vHaze);
   // Sobre la tierra no se posa.
   float outside = 1.0 - smoothstep(-0.9, -0.4, fieldAt(at.xz).r) * step(-1.2, at.y);
-  vGlow = (twinkle + wave * 1.6) * outside;
+  vGlow = (0.5 + 0.5 * beat + glint + wave * 1.6) * outside;
   vWarm = look.z;
-  vHaze = step(1.0, look.x);
-  gl_PointSize = look.x * (1.0 + wave) * uPixels * projectionMatrix[1][1] / -seen.z;
+  float pixels = look.x * (1.0 + wave + glint) * uPixels * projectionMatrix[1][1] / -seen.z;
+  // Más chico que esto, la pantalla lo pierde.
+  gl_PointSize = max(pixels, 1.8);
 }
 `;
 
@@ -66,7 +72,7 @@ void main() {
   float fade = clamp(1.0 - length(gl_PointCoord - 0.5) * 2.0, 0.0, 1.0);
   float grain = smoothstep(0.45, 0.8, fade) * 0.8 + fade * fade * 0.4;
   vec3 color = mix(mix(uCold, uGold, vWarm), uHaze, vHaze);
-  gl_FragColor = vec4(color, mix(grain, fade * fade * 0.062, vHaze) * vGlow);
+  gl_FragColor = vec4(color, mix(grain, fade * fade * 0.074, vHaze) * vGlow);
   #include <colorspace_fragment>
 }
 `;
@@ -108,30 +114,36 @@ export class Dust {
   }
 }
 
-/** El anillo tiene dos carriles más poblados y un hueco en el medio. */
-function ringRadius(): number {
-  const share = Math.random() < 0.55 ? between(0, 0.42) : between(0.52, 1);
-  return RING.from + share * (RING.to - RING.from);
+/** A qué altura y a cuánto del centro va un granito, y su tamaño. */
+interface Grain {
+  height: number;
+  radius: number;
+  size: number;
 }
 
+/** Muchos chiquitos y pocos grandes. */
+const speck = (biggest: number): number => 0.05 + (biggest - 0.05) * Math.random() ** 3;
+
+/** El anillo es finito, y tiene dos carriles poblados con un hueco en el medio. */
+function inRing(size: number): Grain {
+  // Sumando tres azares, casi todos quedan cerca del medio.
+  const spread = between(-1, 1) + between(-1, 1) + between(-1, 1);
+  const share = Math.random() < 0.55 ? between(0, 0.42) : between(0.52, 1);
+  return { height: -0.35 + spread * 0.17, radius: RING.from + share * (RING.to - RING.from), size };
+}
+
+const loose = (): Grain => ({ height: between(-11, 1.5), radius: between(4, 26), size: speck(0.26) });
+
 function grains(): BufferGeometry {
-  const total = RING_GRAINS + LOOSE_GRAINS + HAZE;
-  const place = new Float32Array(total * 3);
-  const look = new Float32Array(total * 3);
-  for (let i = 0; i < total; i++) {
-    const isHaze = i >= RING_GRAINS + LOOSE_GRAINS;
-    const inRing = i < RING_GRAINS || isHaze;
-    // Sumando tres azares, casi todos quedan cerca del medio.
-    const spread = between(-1, 1) + between(-1, 1) + between(-1, 1);
-    const height = inRing ? -0.35 + spread * 0.17 : between(-11, 1.5);
-    const radius = inRing ? ringRadius() : between(4, 26);
-    place.set([between(0, TAU), height, radius], i * 3);
-    // Muchos chiquitos y pocos grandes.
-    const size = isHaze ? between(2, 3.6) : 0.05 + (inRing ? 0.12 : 0.18) * Math.random() ** 3;
-    look.set([size, Math.random(), Math.random() < 0.24 ? 1 : 0], i * 3);
-  }
+  const all = [
+    ...Array.from({ length: RING_GRAINS }, () => inRing(speck(0.21))),
+    ...Array.from({ length: LOOSE_GRAINS }, loose),
+    ...Array.from({ length: HAZE }, () => inRing(between(2, 3.6))),
+  ];
+  const place = all.flatMap(({ height, radius }) => [between(0, TAU), height, radius]);
+  const look = all.flatMap(({ size }) => [size, Math.random(), Math.random() < GOLDEN_SHARE ? 1 : 0]);
   const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(place, 3));
-  geometry.setAttribute("look", new BufferAttribute(look, 3));
+  geometry.setAttribute("position", new BufferAttribute(Float32Array.from(place), 3));
+  geometry.setAttribute("look", new BufferAttribute(Float32Array.from(look), 3));
   return geometry;
 }

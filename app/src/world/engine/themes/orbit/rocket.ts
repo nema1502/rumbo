@@ -1,6 +1,14 @@
 // El cohete de quien auspicia. Da la vuelta por la órbita con la bandera del evento pintada en los costados: de ahí salen
 // las monedas cuando llega la fuente, y ahí vuelve lo que sobró al terminar.
-import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, type BufferGeometry, type MeshBasicMaterial } from "three";
+import {
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  type BufferGeometry,
+  type MeshBasicMaterial,
+} from "three";
 import { Board } from "../../kit/board.ts";
 import { paintCloth, type Dress } from "../../kit/dress.ts";
 import type { Materials } from "../../kit/materials.ts";
