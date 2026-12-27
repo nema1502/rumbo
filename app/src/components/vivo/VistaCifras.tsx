@@ -73,7 +73,11 @@ export function VistaCifras({ slug, live, manages, languageHref, onIsland, onPro
       </header>
 
       {/* Todas en una sola fila: con dos, el ranking y el sorteo se salen del proyector. Con más de tres, más chicas. */}
-      <section className={cifras.length > 2 ? "viv-cifras viv-cifras-muchas" : "viv-cifras"} style={{ "--viv-n": cifras.length + 1 } as CSSProperties} aria-label={t("vivo.titulo")}>
+      <section
+        className={cifras.length > 2 ? "viv-cifras viv-cifras-muchas" : "viv-cifras"}
+        style={{ "--viv-n": cifras.length + 1 } as CSSProperties}
+        aria-label={t("vivo.titulo")}
+      >
         <Cifra
           etiqueta={t("vivo.entraron")}
           valor={vivo.entered}
@@ -129,7 +133,11 @@ function Ruta({ route }: { route: LiveState["route"] }) {
     <section className="viv-tarjeta viv-ruta" aria-labelledby="viv-ruta-titulo">
       <div className="viv-tarjeta-cabecera">
         <h2 id="viv-ruta-titulo">{t("vivo.ruta.titulo")}</h2>
-        <p>{route.target !== null ? t("vivo.ruta.meta", { meta: route.target, total: route.standCount }) : t("vivo.ruta.sinMeta", { total: route.standCount })}</p>
+        <p>
+          {route.target === null
+            ? t("vivo.ruta.sinMeta", { total: route.standCount })
+            : t("vivo.ruta.meta", { meta: route.target, total: route.standCount })}
+        </p>
       </div>
       {route.ranking.length === 0 ? (
         <p className="viv-vacio">{t("vivo.ruta.vacio")}</p>
@@ -145,7 +153,11 @@ function Ruta({ route }: { route: LiveState["route"] }) {
                     <span key={i} className={i < row.visited ? "viv-hito viv-hito-lleno" : "viv-hito"} />
                   ))}
                 </span>
-                {row.completed ? <span className="viv-chip viv-chip-ganado">{t("vivo.ruta.completo")}</span> : <span className="viv-cuenta">{t("vivo.ruta.avance", { n: row.visited, meta })}</span>}
+                {row.completed ? (
+                  <span className="viv-chip viv-chip-ganado">{t("vivo.ruta.completo")}</span>
+                ) : (
+                  <span className="viv-cuenta">{t("vivo.ruta.avance", { n: row.visited, meta })}</span>
+                )}
               </li>
             ))}
           </ol>
@@ -178,7 +190,15 @@ function useFilasQueCaben(cuantas: number) {
   return [ref, filas] as const;
 }
 
-function Cifra({ etiqueta, valor, detalle, tono, total }: { etiqueta: string; valor: number; detalle: string; tono: "verde" | "amarillo"; total: number }) {
+interface CifraProps {
+  etiqueta: string;
+  valor: number;
+  detalle: string;
+  tono: "verde" | "amarillo";
+  total: number;
+}
+
+function Cifra({ etiqueta, valor, detalle, tono, total }: CifraProps) {
   const porcentaje = total > 0 ? Math.min(100, Math.round((valor / total) * 100)) : 0;
   return (
     <div className={`viv-cifra viv-cifra-${tono}`} role="group" aria-label={etiqueta}>
@@ -195,7 +215,8 @@ function Cifra({ etiqueta, valor, detalle, tono, total }: { etiqueta: string; va
 }
 
 /** Entregados y tope de un canje (la cifra de la fila de arriba): "de N" si tiene asignados, o "todavía ninguno". */
-function Entregas({ etiqueta, tally, tono = "verde" }: { etiqueta: string; tally: LiveTally; tono?: "verde" | "amarillo" }) {
+function Entregas({ etiqueta, tally: { delivered, granted }, tono }: Pick<CifraProps, "etiqueta" | "tono"> & { tally: LiveTally }) {
   const t = useT();
-  return <Cifra etiqueta={etiqueta} valor={tally.delivered} detalle={tally.granted > 0 ? t("vivo.de", { total: tally.granted }) : t("vivo.ninguno")} tono={tono} total={tally.granted} />;
+  const detalle = granted > 0 ? t("vivo.de", { total: granted }) : t("vivo.ninguno");
+  return <Cifra etiqueta={etiqueta} valor={delivered} detalle={detalle} tono={tono} total={granted} />;
 }

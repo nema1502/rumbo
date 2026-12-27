@@ -29,7 +29,11 @@ export function EnlaceProyector({ ref, slug, screenKey, onExpired }: EnlaceProye
     setChanging(true);
     setFailed(false);
     try {
-      const response = await fetch(`/api/vivo/${slug}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "screen-link" }) });
+      const response = await fetch(`/api/vivo/${slug}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "screen-link" }),
+      });
       if (response.status === 401) return onExpired();
       if (!response.ok) throw new Error(String(response.status));
       setKey(((await response.json()) as { screenKey: string }).screenKey);
@@ -47,7 +51,12 @@ export function EnlaceProyector({ ref, slug, screenKey, onExpired }: EnlaceProye
         <code>{link}</code>
       </p>
       <div className="viv-acciones">
-        <BotonCopiar texto={link} etiqueta={t("vivo.proyector.copiar")} listo={t("vivo.proyector.copiado")} aria-label={t("vivo.proyector.copiarAria")} />
+        <BotonCopiar
+          texto={link}
+          etiqueta={t("vivo.proyector.copiar")}
+          listo={t("vivo.proyector.copiado")}
+          aria-label={t("vivo.proyector.copiarAria")}
+        />
         <button type="button" className="viv-enlace viv-enlace-chico viv-enlace-boton" onClick={() => void change()} disabled={changing}>
           {t("vivo.proyector.cambiar")}
         </button>

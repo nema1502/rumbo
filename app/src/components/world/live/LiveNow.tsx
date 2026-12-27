@@ -49,7 +49,8 @@ export function LiveNow({ slug, live: { state, connection }, island, manages, la
     actions.push({ icon: "share", label: t("mundo.vivo.proyector"), onPress: onProjector });
   }
   if (fullscreen.available) {
-    actions.push({ icon: "fullscreen", label: t(fullscreen.on ? "mundo.vivo.salirCompleta" : "mundo.vivo.completa"), onPress: fullscreen.toggle, wide: true });
+    const label = t(fullscreen.on ? "mundo.vivo.salirCompleta" : "mundo.vivo.completa");
+    actions.push({ icon: "fullscreen", label, onPress: fullscreen.toggle, wide: true });
   }
   actions.push({ label: t("nav.idioma"), href: languageHref, hrefLang: otherLang(lang) });
   if (manages) actions.push({ icon: "back", label: t("mundo.vivo.panel"), href: `/admin/${slug}` });

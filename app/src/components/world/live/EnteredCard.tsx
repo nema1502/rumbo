@@ -28,7 +28,8 @@ export function EnteredCard({ name, entered, registered, time, status }: Entered
         {/* Con una clave nueva, el número late cada vez que alguien entra. */}
         <strong key={entered}>{formatAmount(lang, entered)}</strong>{" "}
         <span>
-          {t(entered === 1 ? "mundo.vivo.adentro1" : "mundo.vivo.adentro")} <small>{t("mundo.vivo.inscritas", { n: formatAmount(lang, registered) })}</small>
+          {t(entered === 1 ? "mundo.vivo.adentro1" : "mundo.vivo.adentro")}{" "}
+          <small>{t("mundo.vivo.inscritas", { n: formatAmount(lang, registered) })}</small>
         </span>
       </p>
       <p className="live-now">

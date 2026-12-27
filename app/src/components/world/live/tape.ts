@@ -28,7 +28,8 @@ export function lineFor(news: WorldNews, { t, lang, served, sponsor }: TapeConte
   const count = (n: number) => formatAmount(lang, n);
   const say = (key: string, vars?: Record<string, string>) => t(`mundo.vivo.cinta.${key}`, vars);
   /** Un dólar no se dice "1 dólares". */
-  const sayMoney = (key: string, amount: number, vars?: Record<string, string>) => say(amount === 1 ? `${key}1` : key, { monto: formatDollars(lang, amount), ...vars });
+  const sayMoney = (key: string, amount: number, vars?: Record<string, string>) =>
+    say(amount === 1 ? `${key}1` : key, { monto: formatDollars(lang, amount), ...vars });
   switch (news.kind) {
     case "entered":
       return { text: say("entered", { n: count(news.total) }), weight: "small" };
@@ -77,8 +78,9 @@ export function startTape(headline: string): Tape {
 }
 
 function show(tape: Tape, line: TapeLine, now: number): Tape {
+  const shown = { ...tape, line, until: now + STAYS_MS[line.weight], next: null };
   const speaks = line.weight === "big" || now - tape.spokenAt >= SPEAK_EVERY_MS;
-  return { line, until: now + STAYS_MS[line.weight], next: null, ...(speaks ? { spoken: line.text, spokenAt: now } : { spoken: tape.spoken, spokenAt: tape.spokenAt }) };
+  return speaks ? { ...shown, spoken: line.text, spokenAt: now } : shown;
 }
 
 /** Llega una línea: sale ya, si no hay otra que se esté leyendo o si pesa más; si no, espera. */

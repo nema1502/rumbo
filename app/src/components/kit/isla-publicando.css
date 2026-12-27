@@ -18,8 +18,8 @@
   .publicando-luces [aria-hidden]:not(svg) { display: inline; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .publicando-luces [data-state="ahora"] { animation: publicando-late 1.1s ease-in-out infinite alternate; }
+  .publicando-luces [data-state="ahora"] svg { animation: publicando-late 0.8s ease-in-out infinite alternate; }
   .publicando-luces [data-state="lista"] { animation: publicando-prende 0.5s cubic-bezier(0.3, 1.8, 0.5, 1); }
 }
-@keyframes publicando-late { to { opacity: 0.6; } }
+@keyframes publicando-late { to { opacity: 0.35; transform: scale(0.86); } }
 @keyframes publicando-prende { 40% { transform: scale(1.18); } }

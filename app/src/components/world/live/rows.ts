@@ -33,7 +33,8 @@ export function liveRows(t: T, served: readonly Served[], shown: WorldState): Li
   }
   if (shown.stamps > 0) rows.push({ id: "stamps", icon: "booths", label: t("mundo.vivo.sellos"), count: shown.stamps });
   if (shown.raffle && shown.raffle.eligible > 0) {
-    rows.push({ id: "raffle", icon: "raffle", label: t(shown.raffle.frozen ? "mundo.vivo.sorteoCerrado" : "mundo.vivo.enSorteo"), count: shown.raffle.eligible });
+    const label = t(shown.raffle.frozen ? "mundo.vivo.sorteoCerrado" : "mundo.vivo.enSorteo");
+    rows.push({ id: "raffle", icon: "raffle", label, count: shown.raffle.eligible });
   }
   return rows;
 }

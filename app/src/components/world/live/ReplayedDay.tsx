@@ -29,8 +29,11 @@ export function ReplayedDay({ replay, onLeave, ...screen }: ReplayedDayProps) {
   const { timezone } = screen.event;
   // En una hackatón de dos días, la hora sola no dice de cuál es.
   const oneDay = sameDay(replay.clockAt(0), replay.clockAt(replay.seconds), timezone);
-  const time = formatDate(lang, new Date(clock).toISOString(), timezone, { ...(oneDay ? {} : { weekday: "short" }), hour: "2-digit", minute: "2-digit" });
-  const count = (n: number) => formatAmount(lang, n);
+  const parts = { hour: "2-digit", minute: "2-digit" } as const;
+  const time = formatDate(lang, new Date(clock).toISOString(), timezone, oneDay ? parts : { weekday: "short", ...parts });
+
+  const { entered, registered } = now.world;
+  const howItWent = t("mundo.vivo.dia.asiQuedo", { n: formatAmount(lang, entered), total: formatAmount(lang, registered) });
 
   return (
     <LiveIsland
@@ -38,7 +41,7 @@ export function ReplayedDay({ replay, onLeave, ...screen }: ReplayedDayProps) {
       now={now}
       clock={clock}
       time={time}
-      headline={player.over ? t("mundo.vivo.dia.asiQuedo", { n: count(now.world.entered), total: count(now.world.registered) }) : t("mundo.vivo.dia.empieza")}
+      headline={player.over ? howItWent : t("mundo.vivo.dia.empieza")}
       status={
         <span className="live-chip" data-tone="day">
           <Icon name="replay" />

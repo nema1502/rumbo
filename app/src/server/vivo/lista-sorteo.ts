@@ -5,7 +5,10 @@ import { createHash, randomUUID } from "node:crypto";
 import { getDb, jsonParam, readJson, type Db } from "../base/index.ts";
 import type { EventRecord } from "../repo.ts";
 
-/** Quiénes entran en el sorteo: solo las credenciales de asistente (lo de siempre), o todas las que entraron (también oradores, staff, auspiciantes). */
+/**
+ * Quiénes entran en el sorteo: solo las credenciales de asistente (lo de siempre), o todas las que entraron (también
+ * oradores, staff, auspiciantes).
+ */
 export type RaffleScope = "attendees" | "all";
 
 export interface RaffleList {
@@ -41,7 +44,10 @@ function participantsSql(scope: RaffleScope, columns: string): string {
        WHERE p.event_id = ? AND p.status = 'checked_in' AND p.revoked_at IS NULL AND t.credential_kind = 'attendee'`;
 }
 
-/** Los códigos de quienes participan, ordenados. El orden se fija acá y no en la base: el de Postgres depende de su configuración regional, y la huella tiene que dar lo mismo en cualquier motor. */
+/**
+ * Los códigos de quienes participan, ordenados. El orden se fija acá y no en la base: el de Postgres depende de su
+ * configuración regional, y la huella tiene que dar lo mismo en cualquier motor.
+ */
 async function raffleParticipants(eventId: string, scope: RaffleScope): Promise<string[]> {
   const rows = await getDb().all(participantsSql(scope, "p.id"), [eventId]);
   return rows.map((r) => String(r.id)).sort();

@@ -39,7 +39,7 @@ export async function readDay(event: EventRecord): Promise<DayLog> {
     counted: inOrder(counted),
     stamps: inOrder(stamps),
     raffled: inOrder(entries.filter(({ inRaffle }) => inRaffle).map(({ at }) => at)),
-    served: benefits.map(({ id, name, kind, templateKey, delivered }) => ({ id, name, kind, templateKey, delivered, at: inOrder(handed.get(id) ?? []) })),
+    served: benefits.map(({ granted: _, ...benefit }) => ({ ...benefit, at: inOrder(handed.get(benefit.id) ?? []) })),
     voteOpened: sinceOrNull(closings.voteOpened),
     voteClosed: sinceOrNull(closings.voteClosed),
     raffleLocked: sinceOrNull(closings.raffleLocked),

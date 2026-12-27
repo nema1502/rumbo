@@ -32,7 +32,8 @@ export function SponsorCard({ sponsor, entered }: { sponsor: WorldSponsor; enter
         </div>
       </dl>
       <p className="live-counted">
-        {entered > 0 && t("mundo.vivo.auspicio.contadas", { n: formatAmount(lang, counted), total: formatAmount(lang, entered) })} {t("mundo.vivo.auspicio.cuenta")}
+        {entered > 0 && t("mundo.vivo.auspicio.contadas", { n: formatAmount(lang, counted), total: formatAmount(lang, entered) })}{" "}
+        {t("mundo.vivo.auspicio.cuenta")}
       </p>
       <p className="live-note">{t("mundo.vivo.auspicio.prueba")}</p>
     </section>

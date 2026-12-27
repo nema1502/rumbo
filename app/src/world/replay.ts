@@ -143,7 +143,8 @@ function voteWhen(final: WorldVote, log: DayLog, at: number): WorldVote {
   return { status: happened(log.voteOpened, at) ? "open" : "ready", voted: 0, results: null };
 }
 
-const servedWhen = (log: DayLog, at: number): Served[] => log.served.map(({ at: times, ...benefit }) => ({ ...benefit, delivered: countUntil(times, at) }));
+const servedWhen = (log: DayLog, at: number): Served[] =>
+  log.served.map(({ at: times, ...benefit }) => ({ ...benefit, delivered: countUntil(times, at) }));
 
 /** Los totales a una hora del día. */
 function frameWhen(log: DayLog, at: number): ReplayFrame {

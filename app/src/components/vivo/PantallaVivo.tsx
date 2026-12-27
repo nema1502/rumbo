@@ -72,10 +72,24 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
   return (
     <>
       {view === "numbers" && (
-        <VistaCifras slug={slug} live={live} manages={manages} languageHref={languageHref} onIsland={() => setView("island")} onProjector={() => projector.current?.showModal()} />
+        <VistaCifras
+          slug={slug}
+          live={live}
+          manages={manages}
+          languageHref={languageHref}
+          onIsland={() => setView("island")}
+          onProjector={() => projector.current?.showModal()}
+        />
       )}
       {view === "day" && day.replay && (
-        <ReplayedDay replay={day.replay} event={event} capacity={capacity ?? issued} island={island} wall={!manages} onLeave={() => setView("island")} />
+        <ReplayedDay
+          replay={day.replay}
+          event={event}
+          capacity={capacity ?? issued}
+          island={island}
+          wall={!manages}
+          onLeave={() => setView("island")}
+        />
       )}
       {view === "island" && (
         <LiveNow

@@ -132,14 +132,20 @@ function porTipo(tallies: LiveBenefit[], kind: "lunch" | "merch"): LiveTally {
     .reduce((a, b) => ({ delivered: a.delivered + b.delivered, granted: a.granted + b.granted }), { delivered: 0, granted: 0 });
 }
 
+async function countCompletedRoutes(eventId: string, target: number): Promise<number> {
+  const row = await getDb().one(
+    `SELECT COUNT(*) AS n FROM
+       (SELECT pass_id FROM stand_visits WHERE event_id = ? GROUP BY pass_id HAVING COUNT(*) >= ?) AS done`,
+    [eventId, target],
+  );
+  return n(row?.n);
+}
+
 async function routeState(eventId: string, rankingSize: number): Promise<LiveState["route"]> {
   const [stands, goal, ranking] = await Promise.all([listStands(eventId), getRouteGoal(eventId), routeRanking(eventId, rankingSize)]);
   const target = effectiveTarget(goal, stands.length);
-  const done =
-    target === null
-      ? null
-      : await getDb().one("SELECT COUNT(*) AS n FROM (SELECT pass_id FROM stand_visits WHERE event_id = ? GROUP BY pass_id HAVING COUNT(*) >= ?) AS done", [eventId, target]);
-  return { enabled: stands.length > 0, target, standCount: stands.length, completed: n(done?.n), ranking };
+  const completed = target === null ? 0 : await countCompletedRoutes(eventId, target);
+  return { enabled: stands.length > 0, target, standCount: stands.length, completed, ranking };
 }
 
 /** Todo lo que muestra la pantalla en vivo. Son pocas consultas, casi todas de conteo. */

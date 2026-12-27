@@ -5,7 +5,7 @@
 import { useId, useState } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate } from "@/i18n/index.ts";
-import type { LiveState } from "@/server/vivo.ts";
+import type { FrozenRaffle, LiveState } from "@/server/vivo.ts";
 
 interface TarjetaSorteoProps {
   slug: string;
@@ -20,7 +20,6 @@ interface TarjetaSorteoProps {
 
 export function TarjetaSorteo({ slug, raffle, timezone, manages, onChange, onExpired }: TarjetaSorteoProps) {
   const t = useT();
-  const lang = useLang();
   const titleId = useId();
   const [includeAll, setIncludeAll] = useState(false);
   const [changing, setChanging] = useState(false);
@@ -63,19 +62,11 @@ export function TarjetaSorteo({ slug, raffle, timezone, manages, onChange, onExp
         <p className="viv-sorteo-cifra" key={taking}>
           {taking}
         </p>
-        <p className="viv-sorteo-texto">{taking === 0 ? t("vivo.sorteo.ninguna") : t(taking === 1 ? "vivo.sorteo.participa1" : "vivo.sorteo.participan")}</p>
+        <p className="viv-sorteo-texto">
+          {t(taking === 0 ? "vivo.sorteo.ninguna" : taking === 1 ? "vivo.sorteo.participa1" : "vivo.sorteo.participan")}
+        </p>
       </div>
-      {frozen && (
-        <div className="viv-congelada" aria-live="polite">
-          <p className="viv-congelada-texto">
-            {t(frozen.total === 1 ? "vivo.sorteo.congelada1" : "vivo.sorteo.congelada", { hora: formatDate(lang, frozen.at, timezone, { hour: "2-digit", minute: "2-digit" }), n: frozen.total })}
-          </p>
-          <p className="viv-huella">
-            <span className="viv-huella-etiqueta">{t("vivo.sorteo.huella")}</span> <code>{frozen.sha256}</code>
-          </p>
-          <p className="viv-pie">{t("vivo.sorteo.notaCongelada")}</p>
-        </div>
-      )}
+      {frozen && <Congelada frozen={frozen} timezone={timezone} />}
       {!frozen && manages && (
         <label className="viv-opcion">
           <input type="checkbox" checked={includeAll} onChange={(e) => setIncludeAll(e.target.checked)} disabled={changing} />
@@ -104,5 +95,22 @@ export function TarjetaSorteo({ slug, raffle, timezone, manages, onChange, onExp
       {failed && <p className="viv-chip viv-chip-alerta">{t("vivo.sorteo.error")}</p>}
       <p className="viv-pie">{frozen ? t("vivo.sorteo.nota") : `${t("vivo.sorteo.soloAsistentes")} ${t("vivo.sorteo.nota")}`}</p>
     </section>
+  );
+}
+
+/** La lista que se sortea: a qué hora quedó, cuántas personas tiene y su huella, para comprobarla después. */
+function Congelada({ frozen, timezone }: { frozen: FrozenRaffle; timezone: string }) {
+  const t = useT();
+  const lang = useLang();
+  const { at, total, sha256 } = frozen;
+  const hora = formatDate(lang, at, timezone, { hour: "2-digit", minute: "2-digit" });
+  return (
+    <div className="viv-congelada" aria-live="polite">
+      <p className="viv-congelada-texto">{t(total === 1 ? "vivo.sorteo.congelada1" : "vivo.sorteo.congelada", { hora, n: total })}</p>
+      <p className="viv-huella">
+        <span className="viv-huella-etiqueta">{t("vivo.sorteo.huella")}</span> <code>{sha256}</code>
+      </p>
+      <p className="viv-pie">{t("vivo.sorteo.notaCongelada")}</p>
+    </div>
   );
 }
