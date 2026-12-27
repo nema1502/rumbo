@@ -421,7 +421,7 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   }
 
   // Corte barato antes de crear cuentas o pedir una firma. Una importación puede ser del equipo;
-  // en la emisión se controla de nuevo con el tipo definitivo y el turno del evento.
+  // en la emisión se controla de nuevo, con el tipo definitivo y el evento bloqueado.
   if (!existingPass?.issuing && !existingPass?.importRunId && await repo.eventFull(event)) return failed("sold_out", "No quedan lugares en el evento");
 
   if (own && !confirmed) {

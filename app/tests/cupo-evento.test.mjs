@@ -54,6 +54,29 @@ for (const distinta of [false, true]) test(`último lugar simultáneo, entradas 
   assert.equal((await repo.listPasses(event.id)).filter((p) => p.status !== "pending").length, 1);
 });
 
+test("muchas personas a la vez: van juntas a la red, y el cupo no se pasa", async (t) => {
+  const LUGARES = 8;
+  const { event, pedir } = await datos(LUGARES);
+  let enCamino = 0;
+  let maximo = 0;
+  // La red no contesta hasta tener a todas en camino. Con una fila eso no pasa nunca: el tope hace que la prueba falle en vez de colgarse.
+  const llegaronTodas = Promise.withResolvers();
+  const tope = setTimeout(llegaronTodas.resolve, 3_000);
+  t.mock.method(rumboPass, "register", async () => {
+    maximo = Math.max(maximo, ++enCamino);
+    if (enCamino === LUGARES) llegaronTodas.resolve();
+    await llegaronTodas.promise;
+    enCamino--;
+    return { hash: `h${++llamadas}`, number: llamadas };
+  });
+  const resultados = await Promise.all(Array.from({ length: 12 }, (_, i) => pedir(i)));
+  clearTimeout(tope);
+  assert.equal(maximo, LUGARES, "ninguna espera a otra persona");
+  const contar = (que) => resultados.filter((r) => (r.reason ?? r.kind) === que).length;
+  assert.deepEqual([contar("created"), contar("sold_out")], [LUGARES, 4]);
+  assert.equal((await repo.listPasses(event.id)).filter((p) => p.status === "active").length, LUGARES);
+});
+
 test("un contrato lleno no reserva lugar; se puede reintentar con otra entrada", async () => {
   const { event, pedir } = await datos(1);
   const llena = await repo.createTicketType({ eventId: event.id, name: "Llena", contractId: "CLLENO" });

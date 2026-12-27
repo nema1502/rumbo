@@ -49,15 +49,19 @@ async function issueLocked(repo: Repo, pass: Pass, issue: Issue): Promise<Pass> 
   return activate(result.number, result.hash);
 }
 
-/** El turno se renueva sólo durante la emisión, no al esperar al navegador ni al correo.
- * La reserva en la base sobrevive al vencimiento del turno y al reinicio del servidor. */
+/**
+ * El turno es de la credencial, para que no se mande dos veces a la vez, y no del evento: dura lo que tarda la red, y
+ * las personas saldrían de a una. El cupo no lo necesita, porque reserveIssue lo cuenta con el evento bloqueado.
+ * Se renueva sólo durante la emisión, no al esperar al navegador ni al correo. La reserva en la base sobrevive a su
+ * vencimiento y al reinicio del servidor.
+ */
 export async function issuePass(repo: Repo, pass: Pass, issue: Issue): Promise<Pass> {
-  const name = `issue:${pass.eventId}`;
+  const name = `issue:${pass.id}`;
   const start = Date.now();
-  for (;;) {
+  for (let pause = 100; ; pause = Math.min(pause * 2, 800)) {
     const result = await tryExclusive(name, () => issueLocked(repo, pass, issue));
     if (result !== BUSY) return result;
     if (Date.now() - start > 120_000) throw new TurnTimeout(name, Date.now() - start);
-    await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 100));
+    await new Promise((resolve) => setTimeout(resolve, pause + Math.random() * pause));
   }
 }
