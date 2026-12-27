@@ -20,12 +20,12 @@ Asistir es gratis. Hecho para seguir andando si se cae el Wi-Fi del lugar.
 
 ## Probalo ya
 
-**[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, en la red de prueba de Stellar. Sin billetera y sin instalar nada. En cinco minutos hacés de las dos partes en un [evento de muestra](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=es), abierto hasta el 31 de enero:
+**[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, en la red de prueba de Stellar. Sin billetera y sin instalar nada. En cinco a ocho minutos hacés de las dos partes en un [evento de muestra](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=es), abierto hasta el 31 de enero:
 
 1. **Inscribite** con cualquier nombre y un correo `@example.com`. Tarda unos 15 segundos. Tocá **Ver mi credencial** y después **Copiar el código**.
 2. **Hacé de voluntario en la puerta.** En otra pestaña, abrí el [escáner](https://rumbo-eventos.vercel.app/scan?lang=es) con el código `VLDM-CIXS-J7AV`, elegí escribir el código, pegalo y comprobalo. Probá de nuevo: ya entró.
-3. **Entregá la polera.** Cerrá el puesto y abrí el de la polera con `5VRF-TQTO-CBIO`. Copiá tu código otra vez, porque cambia cada 20 segundos. La segunda vez lo rechaza un contrato. (La mesa del almuerzo es `Q5IU-XJPX-EI3D`, para la entrada paga.)
-4. **Votá en secreto**, ahora que entraste: volvé a tu credencial, tocá **Anotarme** y después **Votar**. [Esta página](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es) los cuenta. El voto no lleva ni nombre ni credencial, pero con tan poca gente el orden en que cada quien se anota todavía puede delatar alguno ([por qué](contracts/rumbo-vote/README.es.md#qué-no-garantiza)). Dos de las personas de la lista son de muestra, para que no tengas que esperar a otras.
+3. **Entregá la polera.** Cerrá el puesto y abrí el de la polera con `5VRF-TQTO-CBIO`. Copiá tu código otra vez, porque cambia cada 20 segundos. La segunda vez el escáner lo rechaza en el momento, y si otra mesa lo manda igual, [lo rechaza el contrato](#evidencia-en-testnet). (La mesa del almuerzo es `Q5IU-XJPX-EI3D`, para la entrada paga.)
+4. **Votá en secreto**, ahora que entraste: volvé a tu credencial, tocá **Anotarme**, esperá de dos a cuatro minutos o tocá **Votar ahora igual**, y votá. [Esta página](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es) los cuenta. El voto no lleva ni nombre ni credencial, pero con tan poca gente el orden en que cada quien se anota todavía puede delatar alguno ([por qué](contracts/rumbo-vote/README.es.md#qué-no-garantiza)). Dos de las personas de la lista son de muestra, para que no tengas que esperar a otras.
 5. **Mirá lo que recibe quien auspicia.** [Este informe](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=es) ya cuenta tu entrada y tu polera. Tiene números y ningún nombre, y **Cómo comprobarlo** lleva a los contratos de donde salen.
 
 Estos códigos son públicos a propósito, solo para este evento. ¿Preferís tu propia copia? [Un comando](#cómo-correrlo).
@@ -194,7 +194,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Entrada gratis sin cuenta, en un servidor que tiene ingreso | **Apagado por defecto** | Nada prueba que el correo sea de quien lo escribe: si alguien escribe el tuyo primero, tiene la misma credencial que vas a encontrar en tu cuenta. Por eso `RUMBO_GUEST_SIGNUP` viene apagada |
 | Correo con el enlace de la credencial | **Falta** | El enlace se muestra en pantalla o se baja en CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) |
 | Una llave de la puerta en manos de quien organiza, no de nuestro servidor | **Falta** | Por qué importa: [modelo de amenazas](docs/threat-model.md) |
-| Más de una transacción a la vez | **Falta** | La cadena anota unas 13 por minuto. La puerta no la espera ([#62](https://github.com/nema1502/rumbo/issues/62)) |
+| Más de una transacción a la vez | **Falta** | La cadena anota unas 13 por minuto, así que quienes se inscriben en el mismo momento esperan su turno, unos cinco segundos cada quien. La puerta no espera ([#62](https://github.com/nema1502/rumbo/issues/62)) |
 | Mainnet, auditoría externa, devoluciones, cobro en moneda local | **Falta** | El servidor se niega a correr en una red que no sea testnet |
 
 ## Cómo funciona en Stellar

@@ -1,3 +1,6 @@
+// In English: everything that talks to the Stellar testnet. The RPC and Horizon clients, the sponsor account that pays every
+// fee, how a transaction is simulated, signed, sent and waited for, and the calls to rumbo-pass.
+//
 // Hablar con la red de prueba de Stellar: RPC y Horizon, la cuenta patrocinadora que paga las
 // comisiones de todo, y los helpers del contrato rumbo-pass (contracts/rumbo-pass). Nada de acá
 // corre en el navegador.

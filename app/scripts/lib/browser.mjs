@@ -2,7 +2,7 @@
  * Chrome headless por DevTools Protocol, sin dependencias.
  * Node 22+ trae WebSocket y fetch, así que no hace falta Puppeteer.
  *
- * Lo usan el smoke, todos los auditores y las capturas. Cada Chrome tiene su
+ * Lo usan las capturas, las pruebas de punta a punta y el video. Cada Chrome tiene su
  * perfil temporal, y `close()` lo borra cuando Chrome ya lo soltó: hay que
  * esperarlo (`await browser.close()`) antes de un process.exit.
  */
@@ -60,8 +60,7 @@ export class CDP {
 
   /**
    * Manda un comando y espera la respuesta. Si la página deja de contestar,
-   * falla a los `ms` milisegundos: el 5 de octubre de 2026 el auditor de
-   * emoción se quedó hora y media esperando una respuesta que nunca llegó.
+   * falla a los `ms` milisegundos en vez de esperar para siempre.
    */
   send(method, params = {}, ms = 300_000) {
     const id = ++this.id;
@@ -125,7 +124,7 @@ export class CDP {
 /**
  * Los perfiles temporales de Chrome. Cada uno anota qué proceso de Node lo
  * creó, para que una corrida nueva pueda borrar los que quedaron de corridas
- * cortadas sin tocar los que otra auditoría está usando en paralelo.
+ * cortadas sin tocar los que otra corrida está usando en paralelo.
  */
 const PREFIJO = "rumbo-chrome-";
 const DUENO = "rumbo-dueno";
@@ -199,28 +198,12 @@ export async function launch({ port = Number(process.env.CDP_PORT || 9222), widt
     findChrome(),
     [
       "--headless=new",
-      // Con RUMBO_GPU=1 se usa la placa de video: el motor nuevo dibuja con
-      // WebGL, y sin placa Chrome lo hace por software, a unos 17 cuadros por
-      // segundo. Medir la fluidez así sería medir la computadora del auditor.
-      ...(process.env.RUMBO_GPU === "1" ? ["--enable-gpu", "--ignore-gpu-blocklist"] : ["--disable-gpu"]),
-      // Con RUMBO_SIN_WEBGL=1 el navegador no tiene WebGL, como un equipo
-      // viejo: para comprobar que el sorteo cae solo al motor anterior.
-      ...(process.env.RUMBO_SIN_WEBGL === "1" ? ["--disable-3d-apis"] : []),
+      "--disable-gpu",
       // El idioma de una persona de acá: sin esto el navegador sin interfaz
       // toma el del sistema, y la página elige idioma según el navegador.
       "--lang=es-BO",
       "--no-first-run",
       "--no-default-browser-check",
-      // Sin esto el contexto de audio nace suspendido y no avanza su reloj: el
-      // auditor de sonido mediría todas las notas en el instante cero. En una
-      // sesión real el primer sonido sale de un clic, así que esto se parece
-      // más a la verdad que lo contrario.
-      "--autoplay-policy=no-user-gesture-required",
-      // Y silenciado, porque con lo de arriba solo los seis juegos empiezan a
-      // sonar de verdad por los parlantes de quien esté corriendo la auditoría.
-      // Esto apaga la salida sin apagar el grafo de WebAudio: los osciladores
-      // se siguen creando y el reloj del contexto sigue corriendo, que es lo
-      // único que el auditor de sonido necesita.
       "--mute-audio",
       `--remote-debugging-port=${port}`,
       `--user-data-dir=${profile}`,

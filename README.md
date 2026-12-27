@@ -20,12 +20,12 @@ Free to attend. Built to keep working when the venue Wi-Fi drops.
 
 ## Try it now
 
-**[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, on the Stellar testnet. No wallet and nothing to install. In five minutes you play both sides of a [sample event](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=en), open until 31 January:
+**[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, on the Stellar testnet. No wallet and nothing to install. In five to eight minutes you play both sides of a [sample event](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=en), open until 31 January:
 
 1. **Register** with any name and an `@example.com` address. It takes about 15 seconds. Press **See my pass** and then **Copy the code**.
 2. **Be the volunteer at the door.** In another tab, open the [scanner](https://rumbo-eventos.vercel.app/scan?lang=en) with the code `VLDM-CIXS-J7AV`, choose to type the code, paste it and press **Check**. Try it again: already in.
-3. **Hand out the T-shirt.** Close the station and open the T-shirt stand with `5VRF-TQTO-CBIO`. Copy your code again, because it changes every 20 seconds. The second time it is refused, by a contract. (The lunch table is `Q5IU-XJPX-EI3D`, for the paid ticket.)
-4. **Vote in secret**, now that you are in: go back to your pass, press **Sign me up** and then **Vote**. [This page](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=en) counts them. A vote carries no name and no pass, but with this few voters the order in which people join can still give one away ([why](contracts/rumbo-vote/README.md#what-it-does-not-guarantee)). Two of the people on the list are samples, so that you do not have to wait for others.
+3. **Hand out the T-shirt.** Close the station and open the T-shirt stand with `5VRF-TQTO-CBIO`. Copy your code again, because it changes every 20 seconds. The second time the scanner refuses it on the spot, and if another table sends it anyway, [the contract does](#evidence-on-testnet). (The lunch table is `Q5IU-XJPX-EI3D`, for the paid ticket.)
+4. **Vote in secret**, now that you are in: go back to your pass, press **Sign me up**, wait two to four minutes or press **Vote now anyway**, and vote. [This page](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=en) counts them. A vote carries no name and no pass, but with this few voters the order in which people join can still give one away ([why](contracts/rumbo-vote/README.md#what-it-does-not-guarantee)). Two of the people on the list are samples, so that you do not have to wait for others.
 5. **Open what the sponsor gets.** [This report](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=en) already counts your check-in and your T-shirt. It has numbers and no names, and **How to check it** takes you to the contracts it comes from.
 
 These codes are public on purpose, only for this event. Prefer your own copy? [One command](#how-to-run).
@@ -194,7 +194,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | Free ticket without signing in, on a server that has sign-in | **Off by default** | Nothing proves the email is theirs: whoever types yours first holds the same pass you will find in your account. That is why `RUMBO_GUEST_SIGNUP` comes off |
 | Email with the link to the pass | **Missing** | The link is shown on screen, or downloaded as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) |
 | A door key held by the organizer, not by our server | **Missing** | Why it matters: [threat model](docs/threat-model.md) |
-| More than one transaction at a time | **Missing** | The chain records about 13 per minute. The door does not wait for it ([#62](https://github.com/nema1502/rumbo/issues/62)) |
+| More than one transaction at a time | **Missing** | The chain records about 13 per minute, so people who sign up at the same moment wait their turn, about five seconds each. The door does not wait ([#62](https://github.com/nema1502/rumbo/issues/62)) |
 | Mainnet, an external audit, refunds, payment in local currency | **Missing** | The server refuses to run on any network but testnet |
 
 ## How it works on Stellar
