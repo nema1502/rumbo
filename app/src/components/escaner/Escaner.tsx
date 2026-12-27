@@ -882,6 +882,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     event.preventDefault();
     const texto = textoCredencial;
     setTextoCredencial("");
+    // El teclado del celular tapa la parte de abajo del resultado, donde dice la hora: se cierra antes de mostrarlo.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     void procesarLectura(texto);
   }
 
