@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import "@/components/aura/scene.css";
 import { Why } from "@/components/aura/Why.tsx";
+import { ChargeLink } from "@/components/cobros/ChargeLink.tsx";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import {
@@ -1046,6 +1047,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
                 {t("escaner.puerta.abrir")}
               </Boton>
             )}
+            {puesto.kind === "stand" && !desconectado && <ChargeLink code={sesion.code} />}
           </footer>
         )}
 

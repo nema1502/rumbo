@@ -2,7 +2,7 @@
 // credenciales. Un renglón por cosa, con su número. Lo que no pasó no ocupa lugar. Sin hooks.
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { montoEscrito, ventasEscritas } from "@/components/cobros/Papel.tsx";
+import { salesText, spokenMoney } from "@/components/cobros/words.ts";
 import { formatAmount, formatDate, type Lang, type T } from "@/i18n/index.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import type { SponsorReportData } from "@/server/informe/auspicio.ts";
@@ -54,7 +54,7 @@ export function ReportSections({ t, lang, report: { benefits, stands, sales, tic
       {sales && (
         <section>
           <h3>{t("cobros.informe.titulo")}</h3>
-          <p>{t("cobros.informe.total", { monto: montoEscrito(t, lang, sales.cents), ventas: ventasEscritas(t, sales.count) })}</p>
+          <p>{t("cobros.informe.total", { monto: spokenMoney(t, lang, sales.cents), ventas: salesText(t, sales.count) })}</p>
         </section>
       )}
       {pool && (
