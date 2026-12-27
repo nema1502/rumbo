@@ -1193,7 +1193,7 @@ export class SqlRepo implements Repo {
   async eventFull(event: Pick<EventRecord, "id" | "capacity">): Promise<boolean> {
     if (!event.capacity || event.capacity <= 0) return false;
     const kinds = CREDENTIAL_KINDS.filter(isPublicKind);
-    // El corte temprano también funciona mientras se aplica la 033. Sin ella reserveIssue no emite.
+    // El corte temprano también funciona mientras se aplica la 035. Sin ella reserveIssue no emite.
     const reserved = this.db.dialect === "postgres" ? "to_jsonb(p)->>'issue_id'" : "p.issue_id";
     const count = await this.db.one(
       `SELECT COUNT(*) AS issued FROM passes p JOIN ticket_types t ON t.id = p.ticket_type_id
@@ -1244,7 +1244,7 @@ export class SqlRepo implements Repo {
   async updatePass(id: string, patch: PassPatch): Promise<Pass> {
     if (patch.ticketTypeId !== undefined || patch.importRunId !== undefined) {
       // Tipo e importación cambian juntos o no cambian. Una reserva congela ambos hasta conciliar.
-      // La versión anterior de Postgres no tiene la columna: sin la 033 no se emite ni se reasigna.
+      // La versión anterior de Postgres no tiene la columna: sin la 035 no se emite ni se reasigna.
       if (this.db.dialect === "postgres") {
         const row = await this.db.one("SELECT * FROM passes WHERE id = ?", [id]);
         if (row && !Object.hasOwn(row, "issue_id")) return rowToPass(row);
