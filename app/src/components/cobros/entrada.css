@@ -1,0 +1,20 @@
+/* La entrada a la caja en el panel del stand, y lo vendido en el panel de quien organiza. */
+.entrada-caja { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; padding: 22px 24px; border-radius: 26px; background: var(--mostrador); color: var(--mostrador-tinta); }
+.entrada-caja > div { flex: 1 1 280px; display: grid; gap: 6px; }
+.entrada-caja h2 { font-size: clamp(1.5rem, 5.4vw, 2rem); font-variant-numeric: tabular-nums; }
+.entrada-caja p { color: var(--mostrador-tinta-2); max-width: 52ch; }
+.entrada-caja .boton { flex: 1 1 220px; max-width: 420px; min-height: 68px; border-radius: 24px; background: var(--mostrador-acento); color: var(--ticket-tinta); font: 800 1.3rem/1 var(--display); }
+
+.ventas-stands { display: grid; gap: 16px; }
+.tarjeta.ventas-stands > * { margin: 0; }
+.ventas-stands-total { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 12px; --monto: clamp(3.4rem, 9vw, 5.4rem); }
+.ventas-stands-total p { font-weight: 600; }
+.ventas-stands .monto-moneda { color: var(--tinta-2); }
+.ventas-stands ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.ventas-stands li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; align-items: center; min-height: 54px; padding: 6px 0 10px; }
+/* Lo de cada stand, al lado del que más vendió */
+.ventas-stands li::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 5px; border-radius: 99px; background: linear-gradient(90deg, var(--verde) calc(var(--parte) * 100%), var(--linea) 0); }
+.ventas-stands-nombre { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ventas-stands-cuantas { color: var(--apagado); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.ventas-stands li a, .ventas-stands li strong { font: 800 1.35rem/1 var(--display); font-variant-numeric: tabular-nums; color: var(--tinta); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.ventas-stands li a:hover { color: var(--acento-texto); }

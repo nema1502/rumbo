@@ -1,0 +1,104 @@
+/* La caja del stand (Caja.tsx): a pantalla entera, sin la cabecera ni el pie de la app, con todo lo que se toca abajo. */
+body:has(.caja) > .cabecera, body:has(.caja) > .pie { display: none; }
+.caja {
+  position: fixed; inset: 0; z-index: 20; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  width: 100%; max-width: 620px; margin-inline: auto; background: var(--papel); color: var(--tinta);
+  padding: env(safe-area-inset-top) 16px 0; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.caja button > svg, .caja a > svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.caja button { touch-action: manipulation; }
+
+/* Quién cobra y cuánto lleva hoy */
+.caja-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; padding-top: 6px; }
+.caja-volver, .caja-cambiar { display: grid; place-items: center; min-width: 44px; height: 44px; border: 0; background: none; color: var(--tinta); cursor: pointer; border-radius: 999px; }
+.caja-volver { margin-left: -12px; }
+.caja-volver svg, .caja-cambiar svg { width: 24px; height: 24px; }
+.caja-cambiar { margin-right: -8px; padding: 0 10px; font: 700 1rem var(--texto); }
+.caja-cambiar[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
+.caja-cabeza h1 { flex: 1; min-width: 0; font-size: 1.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caja-hoy { flex-basis: 100%; min-height: 36px; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; color: var(--acento-texto); font: 600 0.98rem/1.3 var(--texto); font-variant-numeric: tabular-nums; text-align: left; }
+.caja-hoy::after { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 0 2px 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+
+/* La cuenta que crece */
+.caja-cuenta { position: relative; min-height: 112px; padding-top: 8px; }
+.caja-monto { animation: cae 0.2s cubic-bezier(0.25, 0.9, 0.3, 1.15); transform-origin: left bottom; }
+@keyframes cae { from { transform: translateY(-9px) scale(1.035); } }
+.caja .monto-moneda { color: var(--tinta-2); }
+.caja-borrar { position: absolute; right: -6px; top: 14px; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 999px; background: none; color: var(--apagado); cursor: pointer; }
+.caja-borrar svg { width: 26px; height: 26px; }
+/* Reserva su lugar siempre: si apareciera recién con el primer toque, la mesa se movería debajo del pulgar */
+.caja-lineas { list-style: none; display: flex; align-items: center; gap: 8px; margin: 10px -16px 0; padding: 0 16px 8px; min-height: 54px; overflow-x: auto; scrollbar-width: none; }
+.caja-pregunta { font: 700 1.3rem/1.15 var(--display); letter-spacing: -0.015em; }
+.caja-lineas button {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px 0 14px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--tinta); color: var(--papel); font: 600 0.98rem var(--texto); white-space: nowrap; animation: cae 0.2s cubic-bezier(0.25, 0.9, 0.3, 1.15);
+}
+.caja-lineas span { display: grid; place-items: center; width: 32px; height: 32px; font-size: 1.35rem; line-height: 1; opacity: 0.75; }
+
+/* La mesa */
+.caja-mesa { min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -16px; padding: 12px 16px 18px; scrollbar-width: none; }
+/* Las pegatinas crecen hasta llenar el lugar, y si sobra quedan abajo, cerca del pulgar */
+.mesa { height: 100%; display: flex; flex-direction: column; }
+/* La primera vez no hay nada que sumar: la pregunta ocupa el lugar del monto */
+.caja-primera { font: 800 clamp(2.5rem, 11.5vw, 3.4rem)/0.98 var(--display); letter-spacing: -0.04em; padding: 14px 0 6px; text-wrap: balance; }
+.caja-primera small { display: block; margin-top: 10px; font: 600 1.1rem/1.35 var(--texto); letter-spacing: 0; color: var(--tinta-2); }
+.mesa-pegatinas { flex: 1; max-height: calc(var(--filas) * 150px); margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: 14px 12px; }
+.mesa-llena .mesa-pegatinas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px 10px; }
+.mesa .pegatina { min-height: 96px; }
+.mesa-llena .pegatina { min-height: 84px; padding: 9px 9px 8px; }
+.mesa .pegatina-nombre { font-size: 1.15rem; }
+.mesa .pegatina-precio { font-size: 1.85rem; }
+.mesa-llena .pegatina-nombre { font-size: 1rem; }
+.mesa-llena .pegatina-precio { font-size: 1.55rem; }
+.pegatina-boton { appearance: none; font: inherit; cursor: pointer; transition: transform 0.13s cubic-bezier(0.3, 0.8, 0.3, 1.3), box-shadow 0.13s; }
+.pegatina-boton:active { transform: rotate(0deg) scale(0.94); box-shadow: 0 1px 1px var(--pega-sombra-fina); }
+.pegatina-va { box-shadow: 0 0 0 3px var(--ticket-tinta), 0 10px 16px -10px var(--pega-sombra); transform: rotate(0deg); }
+.pegatina-boton .pegatina-van { animation: prende 0.22s cubic-bezier(0.25, 0.9, 0.3, 1.5); }
+@keyframes prende { from { transform: scale(0.4); } }
+.mesa-cambiando .pegatina-boton:not(.pegatina-hueco) { outline: 2px dashed var(--control); outline-offset: 4px; }
+/* Las que todavía no están pegadas: solo la silueta, esperando */
+.pegatina-hueco { background: none; border: 3px dashed var(--pega); box-shadow: none; color: var(--tinta); }
+.pegatina-hueco[data-tono="2"] { border-color: var(--verde); }
+.pegatina-hueco[data-tono="4"] { border-color: var(--control); }
+.pegatina-hueco .pegatina-nombre { font-size: 1.3rem; }
+.mesa-vacia .pegatina { min-height: 86px; }
+.pegatina-hueco svg { width: 28px; height: 28px; justify-self: end; align-self: end; color: var(--acento-texto); }
+.pegatina-hueco:active { background: var(--acento-suave); }
+
+.caja-llega .mesa .pegatina { animation: cae-en-la-mesa 0.34s cubic-bezier(0.25, 0.9, 0.3, 1.12) backwards; }
+.caja-llega .mesa .pegatina:nth-child(3n + 2) { animation-delay: 0.05s; }
+.caja-llega .mesa .pegatina:nth-child(3n) { animation-delay: 0.1s; }
+.caja-llega .mesa .pegatina:nth-child(n + 4) { animation-duration: 0.42s; }
+.caja-llega .mesa .pegatina:nth-child(n + 7) { animation-duration: 0.5s; }
+@keyframes cae-en-la-mesa { from { opacity: 0; transform: translateY(-70px) rotate(8deg) scale(1.2); } }
+
+/* El teclado */
+.teclado { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; height: 100%; max-height: 380px; grid-auto-rows: minmax(58px, 1fr); }
+.tecla {
+  border: 0; border-radius: 18px; background: var(--tarjeta); color: var(--tinta); cursor: pointer; display: grid; place-items: center;
+  font: 700 1.9rem/1 var(--display); font-variant-numeric: tabular-nums; transition: transform 0.1s, background 0.1s;
+}
+.tecla:active { background: var(--acento-suave); transform: scale(0.95); }
+.tecla svg { width: 30px; height: 30px; }
+
+/* Lo único que importa abajo */
+.caja-pie { display: grid; gap: 8px; margin: 0 -16px; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--papel); box-shadow: 0 -14px 18px -8px var(--papel); position: relative; }
+.caja-botones { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; }
+.caja-teclas { display: grid; place-items: center; height: 72px; border-radius: 24px; border: 2px solid var(--control); background: none; color: var(--tinta); cursor: pointer; font: 800 1.2rem/1 var(--display); }
+.caja-teclas svg { width: 30px; height: 30px; }
+.caja-cobrar { min-height: 72px; border-radius: 24px; font: 800 1.35rem/1.1 var(--display); letter-spacing: -0.015em; padding: 0 14px; font-variant-numeric: tabular-nums; }
+.caja-cobrar:active:not(:disabled) { transform: scale(0.985); }
+.caja .caja-cobrar[disabled] { background: var(--linea); color: var(--tinta-2); cursor: default; }
+.caja .caja-cobrar[aria-busy="true"] { background: var(--acento); color: var(--sobre-color); justify-content: center; }
+.caja-error { color: var(--alerta); font-weight: 600; font-size: 0.98rem; line-height: 1.35; }
+
+@media (max-height: 700px) {
+  .caja { --monto: clamp(3rem, 15vw, 4.2rem); }
+  .caja-cuenta { min-height: 92px; }
+  .mesa .pegatina { min-height: 88px; }
+  .mesa-llena .pegatina { min-height: 80px; }
+  .caja-teclas, .caja-cobrar { height: 62px; min-height: 62px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .caja-monto, .caja-lineas button, .pegatina-boton .pegatina-van, .caja-llega .mesa .pegatina { animation: none; }
+}

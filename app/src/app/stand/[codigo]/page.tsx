@@ -3,11 +3,13 @@
 // su correo para calificarlos, anotarlos y exportarlos. El código de la puerta o de otra mesa no abre nada acá.
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { EntradaCaja } from "@/components/cobros/EntradaCaja.tsx";
 import { PanelStandCliente } from "@/components/stands/PanelStand.tsx";
 import "@/components/stands/stands.css";
 import "../../admin/panel.css";
 import { BotonEnlace, Pantalla } from "@/components/ui.tsx";
-import { getT } from "@/i18n/server.ts";
+import { getLang, getT } from "@/i18n/server.ts";
+import { chargesEnabled, tillOf } from "@/server/cobros/caja.ts";
 import { authorizeStandCode, getStandPanel } from "@/server/stands.ts";
 
 export const dynamic = "force-dynamic";
@@ -38,5 +40,8 @@ export default async function StandPage({ params }: { params: Params }) {
     );
   }
   const panel = await getStandPanel(auth.stand.id);
-  return <PanelStandCliente codigo={codigo} initial={panel} />;
+  // Cuando el evento ya no cobra, la caja sigue abriendo para quien vendió: ahí están sus ventas y su planilla.
+  const till = chargesEnabled() ? await tillOf(panel.stand, auth.access.event) : null;
+  const caja = till && (till.open || till.all.count > 0) && <EntradaCaja codigo={decodeURIComponent(codigo)} hoy={till.today} t={t} lang={await getLang()} />;
+  return <PanelStandCliente codigo={codigo} initial={panel} caja={caja} />;
 }

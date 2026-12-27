@@ -7,6 +7,7 @@
 import { Chip, type EstadoChip } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate } from "@/i18n/index.ts";
+import { chainIsSolana } from "@/lib/cadena.ts";
 import type { ConsentState, ScanSnapshot } from "@/lib/escaner-api.ts";
 import { formatStationCode } from "@/lib/station-code.ts";
 
@@ -49,6 +50,11 @@ export function ResumenStand({ snapshot, code }: { snapshot: ScanSnapshot; code:
         </ul>
       )}
 
+      {code && !chainIsSolana() && (
+        <a className="boton boton-primario" href={`/stand/${formatStationCode(code)}/cobrar`}>
+          {t("cobros.entrada.cobrar")}
+        </a>
+      )}
       {code && (
         <a className="boton boton-secundario" href={`/stand/${formatStationCode(code)}`}>
           {t("stands.escaner.contactos")}
