@@ -9,7 +9,7 @@ import type { LiveState } from "@/server/vivo.ts";
 import { hourIn } from "@/world/clock.ts";
 import { mealName } from "@/world/tables.ts";
 import type { PlaceId, WorldNews } from "@/world/types.ts";
-import { World, panelLight } from "@/world/World.tsx";
+import { World, skyLight } from "@/world/World.tsx";
 import { Ending } from "./Ending.tsx";
 import { EnteredCount } from "./EnteredCount.tsx";
 import { HandedOut } from "./HandedOut.tsx";
@@ -70,7 +70,8 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
   useSignalBack(isStill, () => say({ text: t("mundo.vivo.cinta.volvio"), weight: "big" }));
 
   const { stage, hole, frame, panels } = useFreeSpace();
-  const light = panelLight(island.look.theme, hourIn(clock, event.timezone));
+  const hour = hourIn(clock, event.timezone);
+  const light = skyLight(island.look.theme, hour, "live");
   const [open, setOpen] = useState<"sponsor" | "vote" | null>(null);
   const toggle = (card: "sponsor" | "vote") => () => setOpen(open === card ? null : card);
   const text = tape.line?.text ?? idle;
@@ -95,7 +96,7 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
             city={event.place}
             look={island.look}
             capacity={capacity}
-            hour={hourIn(clock, event.timezone)}
+            hour={hour}
             places={places}
             options={island.options}
             names={names}

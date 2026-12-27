@@ -18,7 +18,7 @@ export function WakingStage({ plan: { look, hour }, formHref }: WakingStageProps
         <meta httpEquiv="refresh" content={`0;url=${formHref}`} />
       </noscript>
       <div className="world">
-        <FlatSky look={look} light={lightAt(hour)} />
+        <FlatSky look={look} light={lightAt(hour, "build")} />
       </div>
     </div>
   );

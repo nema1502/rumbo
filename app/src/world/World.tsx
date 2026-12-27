@@ -27,14 +27,17 @@ const Backdrop = memo(FlatSky);
 const OPENING_MS = 760;
 const NO_PANELS: readonly Rect[] = [];
 
-/**
- * El dibujo tiene dos luces: el amanecer y el atardecer los hace el motor. Cambia cuando su cielo se oscurece, y no antes: con el
- * cielo todavía rosa, las letras claras no se leían (engine/view/daylight.ts).
- */
-export const lightAt = (hour: number): FlatLight => (hour % 24 >= 6 && hour % 24 < 18.9 ? "day" : "night");
+/** Desde qué hora el cielo del motor es oscuro. Lo que empieza al atardecer se arma con el sol cayendo (engine/view/daylight.ts). */
+const NIGHTFALL: Record<WorldProps["mode"], number> = { live: 18.9, build: 19.75 };
+
+/** El dibujo tiene dos luces: el amanecer y el atardecer los hace el motor. */
+export const lightAt = (hour: number, mode: WorldProps["mode"] = "live"): FlatLight => (hour >= 6 && hour < NIGHTFALL[mode] ? "day" : "night");
 
 /** Con qué colores van los paneles que se apoyan en un mundo: en el espacio es siempre de noche, y en la isla manda la hora. */
 export const panelLight = (theme: ThemeId, hour: number): FlatLight => (theme === "orbit" ? "night" : lightAt(hour));
+
+/** Con qué colores va lo que se escribe directo sobre el cielo: con el cielo todavía rosa, las letras claras no se leen. */
+export const skyLight = (theme: ThemeId, hour: number, mode: WorldProps["mode"]): FlatLight => (theme === "orbit" ? "night" : lightAt(hour, mode));
 
 const isOptional = (id: string): id is OptionalPlaceId => id !== "gate";
 
@@ -118,7 +121,7 @@ export function World(props: WorldProps) {
   const building = mode === "build";
   const open = props.open ?? !building;
   const state = props.state ?? null;
-  const light = lightAt(hour);
+  const light = lightAt(hour, mode);
 
   const { shown, voteOptions, hovered, hear } = useEngineNotes(props);
   const canvasBox = useRef<HTMLDivElement>(null);

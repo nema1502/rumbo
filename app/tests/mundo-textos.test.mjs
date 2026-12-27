@@ -20,6 +20,7 @@ const { citiesFor } = await import("../src/components/world/build/cities.ts");
 const { sampleQr } = await import("../src/components/world/build/sample-qr.ts");
 const { openBuild } = await import("../src/components/world/build/state.ts");
 const { LiveIsland } = await import("../src/components/world/live/LiveIsland.tsx");
+const { Publicando } = await import("../src/components/kit/Publicando.tsx");
 const { TEMPLATE_WORLDS, defaultLook } = await import("../src/world/templates.ts");
 const { DEFAULT_OPTIONS } = await import("../src/world/places.ts");
 
@@ -79,6 +80,33 @@ test("la credencial de muestra se mira y no se lee: lo que trae va en dibujos, y
   }
 });
 
+// ---------- Publicar ----------
+
+function publicar(lang, avance, autoStart = true) {
+  const world = { template: "meetup", look: defaultLook("meetup"), places: TEMPLATE_WORLDS.meetup.places, options: DEFAULT_OPTIONS };
+  const event = { name: "Meetup La Paz", city: "La Paz", capacity: 60, hour: 19, world, credentials: ["Asistente", "Orador"] };
+  return dibujar(Publicando, { slug: "meetup-la-paz", initial: { done: 0, total: 2, publicDone: 0, publicTotal: 1, published: false, ...avance }, autoStart, event }, lang);
+}
+
+test("publicar es una escena con un solo gesto: se pide, se abre la puerta y se comparte", () => {
+  for (const lang of LANGS) {
+    const t = makeT(lang);
+    // Un enlace de otro sitio no publica nada: sin haber tocado "Publicar" al armar, la pantalla lo pregunta.
+    const pregunta = publicar(lang, {}, false);
+    assert.ok(pregunta.includes(t("kit.publicando.confirmarTitulo")) && pregunta.includes(`>${t("kit.publicando.publicar")}</button>`));
+    const abriendo = publicar(lang, {});
+    assert.ok(abriendo.includes(t("kit.publicando.titulo")));
+    assert.doesNotMatch(abriendo, /<button type="button" class="publish-go"/, "mientras abre no hay nada para tocar");
+    const abierta = publicar(lang, { published: true, done: 1, publicDone: 1 });
+    assert.ok(abierta.includes(t("kit.publicando.listo")) && abierta.includes("/e/meetup-la-paz"));
+    assert.equal(abierta.match(/data-state="lista"/g)?.length, 1, "una luz por credencial lista");
+    for (const html of [pregunta, abriendo, abierta]) assert.ok(palabras(sinCarteles(html)) <= POR_PANTALLA, `${lang}: ${aLaVista(sinCarteles(html)).join(" | ")}`);
+  }
+});
+
+/** Un cartel sin número no se ve: lo guarda la hoja de estilos. */
+const sinCarteles = (html) => html.replace(/<li(?=[^>]*data-place)(?![^>]*data-counted)[^>]*>.*?<\/li>/gs, "");
+
 // ---------- La pared ----------
 
 /** Un evento con todo: es lo más que puede llegar a decir una pared. */
@@ -100,8 +128,7 @@ function pared(lang, world, { template = "hackaton", idle = null } = {}) {
 
 /** Lo que guardan las hojas de estilo: un cartel sin número, el nombre del de la fuente y, al terminar, los nombres de todos. */
 function loQueSeVe(html, isOver) {
-  const conNumero = html.replace(/<li(?=[^>]*data-place)(?![^>]*data-counted)[^>]*>.*?<\/li>/gs, "");
-  const sinRepetir = conNumero.replace(/<li[^>]*data-place="(\w+)"[^>]*>.*?<\/li>/gs, (cartel, lugar) => {
+  const sinRepetir = sinCarteles(html).replace(/<li[^>]*data-place="(\w+)"[^>]*>.*?<\/li>/gs, (cartel, lugar) => {
     if (isOver && ["fountain", "raffle"].includes(lugar)) return "";
     return isOver || lugar === "fountain" ? cartel.replace(/<span class="world-sign-name">[^<]*<\/span>/, "") : cartel;
   });

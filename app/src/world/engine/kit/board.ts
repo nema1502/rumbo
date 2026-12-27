@@ -59,7 +59,6 @@ export async function signFontReady(): Promise<void> {
   }
 }
 
-const MAX_LINES = 2;
 /** Las palabras cortas no cierran un renglón: "Hackatón Nacional de" queda mejor sin el "de". */
 const LOOSE_END = /^.{1,3}$/u;
 
@@ -79,8 +78,8 @@ interface Room {
  * más chica entra, va hasta donde alcance y sin partir una palabra: un cartel que no se lee no dice nada.
  */
 export function signLines(text: string, measure: Measure, { maxWidth, maxLetter, minLetter }: Room): { lines: string[]; letter: number } {
-  const linesAt = (words: readonly string[], letter: number) => wrap(words, (line) => measure(line, letter) <= maxWidth);
-  const fits = (lines: readonly string[], letter: number) => lines.length <= MAX_LINES && lines.every((line) => measure(line, letter) <= maxWidth);
+  const linesAt = (words: readonly string[], letter: number) => layOut(words, (line) => measure(line, letter), maxWidth);
+  const fits = (lines: readonly string[], letter: number) => lines.every((line) => measure(line, letter) <= maxWidth);
   let words = text.split(/\s+/).filter(Boolean);
   for (let letter = maxLetter; letter > minLetter; letter *= 0.92) {
     const lines = linesAt(words, letter);
@@ -93,19 +92,14 @@ export function signLines(text: string, measure: Measure, { maxWidth, maxLetter,
   return { lines: linesAt(words, minLetter), letter: minLetter };
 }
 
-function wrap(words: readonly string[], fits: (line: string) => boolean): string[] {
-  const lines: string[] = [];
-  let line = "";
-  for (const word of words) {
-    const longer = line ? `${line} ${word}` : word;
-    if (line && !fits(longer)) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = longer;
-    }
-  }
-  return line ? [...lines, line] : lines;
+/** En un renglón si entra. Si no, en dos lo más parejos que se pueda: "Meetup / La Paz", y no "Meetup La / Paz". */
+function layOut(words: readonly string[], width: (line: string) => number, maxWidth: number): string[] {
+  const whole = words.join(" ");
+  if (words.length === 0) return [];
+  if (words.length === 1 || width(whole) <= maxWidth) return [whole];
+  const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
+  const longest = (lines: readonly string[]) => Math.max(...lines.map(width));
+  return cuts.reduce((best, cut) => (longest(cut) < longest(best) ? cut : best));
 }
 
 /** Escribe un nombre centrado en ese punto. */

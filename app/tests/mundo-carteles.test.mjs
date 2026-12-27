@@ -18,6 +18,8 @@ test("uno mediano pasa a dos renglones antes que achicarse", () => {
   const { lines, letter } = escribir("Hackatón Santa Cruz");
   assert.deepEqual(lines, ["Hackatón", "Santa Cruz"]);
   assert.ok(letter > 70, `${letter}`);
+  // Los dos renglones, lo más parejos que se pueda: así la letra es más grande, y "La Paz" no queda partida.
+  assert.deepEqual(signLines("Meetup La Paz", medir, { ...CARTEL, maxWidth: 400 }).lines, ["Meetup", "La Paz"]);
 });
 
 test("uno larguísimo se corta por palabras, no termina en un «de» y se sigue leyendo", () => {
