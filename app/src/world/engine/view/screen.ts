@@ -1,6 +1,9 @@
 // La pantalla: el programa que dibuja, su nitidez y el compás de los cuadros. Dibuja solo mientras la isla está a la vista.
 import { Mesh, PCFShadowMap, Points, Sprite, WebGLRenderer, type Camera, type Material, type Object3D, type Scene } from "three";
-import type { Quality } from "./quality.ts";
+import { QUALITY_LEVELS, type Quality } from "./quality.ts";
+
+/** Los puntos que se dibujan como mucho, en toda la pantalla: en una pared 4K la diferencia no se ve, y se paga cuatro veces. */
+const MAX_PIXELS = 3_700_000;
 
 export class Screen {
   private readonly renderer: WebGLRenderer;
@@ -11,8 +14,7 @@ export class Screen {
   private request = 0;
   private lastFrame = 0;
   private frames = 0;
-  private shadowEvery = 1;
-
+  private quality: Quality = QUALITY_LEVELS[0]!;
   private readonly ears = new AbortController();
 
   /** `onFrame` recibe cuántos segundos pasaron desde el cuadro anterior. `onLost` avisa que el equipo nos sacó la placa. */
@@ -36,15 +38,16 @@ export class Screen {
     return { width: Math.max(1, clientWidth), height: Math.max(1, clientHeight) };
   }
 
-  setQuality({ pixelRatio, shadowEvery }: Quality): void {
-    this.renderer.setPixelRatio(Math.min(pixelRatio, window.devicePixelRatio));
-    this.shadowEvery = shadowEvery;
+  setQuality(quality: Quality): void {
+    this.quality = quality;
     this.fit();
   }
 
-  /** Toma el tamaño que tiene el lienzo en la página. */
+  /** Toma el tamaño que tiene el lienzo en la página, con la nitidez que se pueda pagar. */
   fit(): void {
     const { width, height } = this.size;
+    const affordable = Math.sqrt(MAX_PIXELS / (width * height));
+    this.renderer.setPixelRatio(Math.min(this.quality.pixelRatio, window.devicePixelRatio, affordable));
     this.renderer.setSize(width, height, false);
   }
 
@@ -54,7 +57,7 @@ export class Screen {
   }
 
   render(scene: Scene, camera: Camera): void {
-    this.renderer.shadowMap.needsUpdate = !this.running || this.frames % this.shadowEvery === 0;
+    this.renderer.shadowMap.needsUpdate = !this.running || this.frames % this.quality.shadowEvery === 0;
     this.frames++;
     this.renderer.render(scene, camera);
   }
