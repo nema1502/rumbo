@@ -27,7 +27,7 @@ and the sponsor pays for each person who came.
 3. **Go back to your pass.** The sun comes up, you cross the bridge, and the sponsor has just paid 1 test USDC for your visit.
 4. **Vote in secret**, and open the report that the sponsor gets: numbers, and no names.
 
-**[Watch a whole day in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en).** 150 made-up people arrive, eat, vote and leave. Each entry, lunch and vote was a real transaction on testnet, sent on 27 December over three hours.
+**[Watch a whole day in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en).** 142 made-up people arrive, eat, vote and leave. It took three hours on 27 December, and [1,115 real transactions on testnet](docs/evidence.md). At the end, the app, the contracts and the balances said the same.
 
 In this event any phone can open the gate, and our server keeps the sponsor's test account. So it shows how it works, not the full guarantee. That one is [`pnpm presence`](docs/presence.md), where each side keeps its own keys.
 
@@ -133,7 +133,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 | Your event is an island: build it by tapping, watch it live, and play the day again | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213) |
 | The day as scenes: the pass at night, the sunrise when you walk in, the gate, the vote and the report. And a new logo | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213), [#207](https://github.com/nema1502/rumbo/pull/207) |
 | A front page that you travel instead of reading | Dec 27 | [[PORTADA]] |
-| A whole day of a sample hackathon, with 150 made-up people | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213) |
+| A whole day of a sample hackathon: 142 made-up people and 1,115 transactions | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213) |
 | The technical paper and its animations | Dec 27 | [#208](https://github.com/nema1502/rumbo/pull/208) |
 | The secret vote: circuit, contract and screens | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 | Presence signed by two phones and the pool that pays for it: two contracts, and the door of the app | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
