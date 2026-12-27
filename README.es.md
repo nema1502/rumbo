@@ -12,11 +12,22 @@ Asistir es gratis. Funciona aunque se caiga el Wi-Fi del lugar.
 [![Red: testnet](https://img.shields.io/badge/red-testnet-69788b?style=flat-square)](#evidencia-en-testnet)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Cómo correrlo](#cómo-correrlo)** | [Comprobalo](#comprobalo-vos) | [Evidencia](#evidencia-en-testnet) | [Lo nuevo de Full Orbit](#hecho-durante-full-orbit-14-al-29-de-diciembre-de-2026) | [Qué anda y qué no](#qué-anda-y-qué-no) | [Arquitectura](docs/architecture.md) | [English](README.md)
+**[Probalo ya](#probalo-ya)** | [Correlo](#cómo-correrlo) | [Comprobalo](#comprobalo-vos) | [Evidencia](#evidencia-en-testnet) | [Lo nuevo de Full Orbit](#hecho-durante-full-orbit-14-al-29-de-diciembre-de-2026) | [Qué anda y qué no](#qué-anda-y-qué-no) | [Arquitectura](docs/architecture.md) | [English](README.md)
 
 <img src="docs/img/event-day-es.webp" alt="Cuatro pantallas de celular: la página del evento con inscripción gratis, la credencial con su QR, el escáner en verde que dice Entró y el escáner en amarillo que dice Ya canjeado" width="100%">
 
 </div>
+
+## Probalo ya
+
+**[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, en la red de prueba de Stellar. Sin billetera y sin instalar nada. En cinco minutos hacés de las dos partes en un [evento de muestra](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=es), abierto hasta el 31 de enero:
+
+1. **Inscribite** con cualquier nombre y un correo `@example.com`. Tu credencial aparece en unos 20 segundos. Tocá **Copiar el código**.
+2. **Hacé de voluntario en la puerta.** En otra pestaña, abrí el [escáner](https://rumbo-eventos.vercel.app/scan?lang=es) con el código `VLDM-CIXS-J7AV`, elegí escribir el código, pegalo y comprobalo. Probá de nuevo: ya entró.
+3. **Entregá la polera.** Cerrá el puesto y abrí el de la polera con `5VRF-TQTO-CBIO`. Copiá tu código otra vez, porque cambia cada 20 segundos. La segunda vez lo rechaza un contrato. (La mesa del almuerzo es `Q5IU-XJPX-EI3D`, para la entrada paga.)
+4. **Votá en secreto**, ahora que entraste: volvé a tu credencial. [Esta página](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es) cuenta los votos, y nada en la red dice quién eligió qué.
+
+Estos códigos son públicos a propósito, solo para este evento. ¿Preferís tu propia copia? [Un comando](#cómo-correrlo).
 
 ## El problema
 
@@ -70,7 +81,7 @@ Después hacé los dos papeles, en unos cinco minutos:
 4. Cerrá el puesto, abrí el del stand de poleras (T-shirt stand) con su código y verificá la credencial (copiá el código otra vez, porque cambia). Probá de nuevo: ya canjeado.
 5. Abrí el panel de quien organiza y tocá **Verificar el registro del evento**: compara el panel con los contratos.
 
-Si el puerto 3000 está ocupado: `pnpm demo --port 3001`. Las variables están explicadas en [`app/.env.example`](app/.env.example), y no hace falta poner ninguna. También hay una [copia publicada](https://rumbo-eventos-app.vercel.app), pero es una versión anterior, del 21 de noviembre, y sus eventos de muestra ya pasaron.
+Si el puerto 3000 está ocupado: `pnpm demo --port 3001`. Las variables están explicadas en [`app/.env.example`](app/.env.example), y no hace falta poner ninguna. La [copia publicada](#probalo-ya) corre este mismo código.
 
 ## Comprobalo vos
 
@@ -88,12 +99,12 @@ De esa corrida, apenas pasada la medianoche del 27 de diciembre de 2026 en Boliv
 
 | Paso | Función del contrato | Transacción |
 |---|---|---|
-| Inscripción gratis | `register` | [`621c54f9…`](https://stellar.expert/explorer/testnet/tx/621c54f970aade9bd3608c433bb7c2dbf1ec536c4c810fcd01551a163cb1cbdd) |
-| Inscripción gratis, firmada con la llave de la propia persona | `register` | [`7eb78da1…`](https://stellar.expert/explorer/testnet/tx/7eb78da15d1df2f29a4a53cb648acafe5d8ebc3883383decb73cffe216071344) |
-| Quien compra cambia 1,39 XLM de prueba por 100 USDC en la propia red de Stellar | path payment | [`cc049516…`](https://stellar.expert/explorer/testnet/tx/cc049516b4854f0c9d637922e0ddf17c382b812b7c4563133635d711bfcefe32) |
-| Entrada paga: 9,75 USDC a quien organiza y 0,25 a Rumbo, a la vez | `buy` | [`7253a394…`](https://stellar.expert/explorer/testnet/tx/7253a3941d905d29978906bc2ad9e0f22208ebdc1165726aa99655dd50036cff) |
-| Entrada al evento, firmada por la puerta | `check_in` | [`c513b148…`](https://stellar.expert/explorer/testnet/tx/c513b148417c1174e334aa4aa22dd1aca71e435f932d57dd7b42f9b353792184) |
-| Almuerzo, firmado por la puerta | `redeem` | [`ed69001b…`](https://stellar.expert/explorer/testnet/tx/ed69001be8314d12259120c00eb914b916bba33d70d26021761e22739d42e335) |
+| Inscripción gratis | `register` | [`d31e2799…`](https://stellar.expert/explorer/testnet/tx/d31e2799db29760c3e3c7fb0de58fbf3521abe7ea4fb71d08aea1b07effdcb58) |
+| Inscripción gratis, firmada con la llave de la propia persona | `register` | [`13b6e9f5…`](https://stellar.expert/explorer/testnet/tx/13b6e9f5bd2076e3d3f19cb8e12404c28851d3e357fb55eabff3ffdb57e24a06) |
+| Quien compra cambia XLM de prueba por 20 USDC en la propia red de Stellar | path payment | [`117c490c…`](https://stellar.expert/explorer/testnet/tx/117c490c7fa07f9a9342ea0d93f70cce2408c96a1aa13b25cabb280b62d4730f) |
+| Entrada paga: 9,75 USDC a quien organiza y 0,25 a Rumbo, a la vez | `buy` | [`58ed1aba…`](https://stellar.expert/explorer/testnet/tx/58ed1aba01462b39c0676edaf7da992be6cedee89582d419c8f432266cd4e217) |
+| Entrada al evento, firmada por la puerta | `check_in` | [`d387230b…`](https://stellar.expert/explorer/testnet/tx/d387230b2559f284d1b9d1eee12ded6569ace7cc40a9aeb0cad9a192417e6bbf) |
+| Almuerzo, firmado por la puerta | `redeem` | [`dc51bad5…`](https://stellar.expert/explorer/testnet/tx/dc51bad5b802347c8918c3022c343d7f0bfcbdcdc91766f6d1545e64e794b3f9) |
 | Un voto secreto: la transacción no dice quién votó | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 
 **Y la que importa: dos mesas, la misma persona, el mismo instante.** Salteamos la fila de nuestro servidor y mandamos dos transacciones válidas a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
@@ -105,8 +116,8 @@ De esa corrida, apenas pasada la medianoche del 27 de diciembre de 2026 en Boliv
 
 | Contrato | Dirección |
 |---|---|
-| `rumbo-pass`, entrada gratis de esa corrida | [`CCRNKJM3JTT3ZHAG5U7T4OA62KQIA6VHC4NWJ67ZQUL4T3W4O5BCITL3`](https://stellar.expert/explorer/testnet/contract/CCRNKJM3JTT3ZHAG5U7T4OA62KQIA6VHC4NWJ67ZQUL4T3W4O5BCITL3) |
-| `rumbo-pass`, entrada paga de esa corrida | [`CCF5YSTHN27MJZYV7OR5XONRPFQ2FTQSRDJP4475YERQYBQSQKIO73OH`](https://stellar.expert/explorer/testnet/contract/CCF5YSTHN27MJZYV7OR5XONRPFQ2FTQSRDJP4475YERQYBQSQKIO73OH) |
+| `rumbo-pass`, entrada gratis de esa corrida | [`CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC`](https://stellar.expert/explorer/testnet/contract/CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC) |
+| `rumbo-pass`, entrada paga de esa corrida | [`CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2`](https://stellar.expert/explorer/testnet/contract/CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2) |
 | `rumbo-pass`, las dos mesas a la vez | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
 | `rumbo-pass`, el despliegue de muestra, solo con la CLI de Stellar | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
 | `rumbo-vote`, la votación de muestra, abierta | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
@@ -122,7 +133,7 @@ gh attestation verify rumbo_pass.wasm -R nema1502/rumbo
 **Contá los almuerzos sin nosotros.** Solo con la [CLI de Stellar](https://developers.stellar.org/docs/tools/cli), preguntale al contrato pago de esa corrida quiénes entraron y qué canjeó cada persona. Lee la red, no nuestro servidor, y no firma nada. La dirección larga es la cuenta de la puerta de ese evento, porque la CLI pide una:
 
 ```bash
-rumbo() { stellar contract invoke --quiet --network testnet --source-account GDFTVD5JHNTK2M27I4UHYJWERIPQ43XKLSKKIQJJEPQLHHQN4TUHINZ5 --id CCF5YSTHN27MJZYV7OR5XONRPFQ2FTQSRDJP4475YERQYBQSQKIO73OH --send no -- "$@"; }
+rumbo() { stellar contract invoke --quiet --network testnet --source-account GDFTVD5JHNTK2M27I4UHYJWERIPQ43XKLSKKIQJJEPQLHHQN4TUHINZ5 --id CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2 --send no -- "$@"; }
 rumbo info
 for who in $(rumbo attendees | tr -d '[]"' | tr , ' '); do rumbo status --who $who; done
 ```
