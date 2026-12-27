@@ -45,6 +45,7 @@ export const aura = {
     "aura.evento.ahora": "Ahora",
     "aura.evento.sumarme": "Sumarme",
     "aura.evento.enEquipo": "En equipo",
+    "aura.evento.sumarnos": "Sumarnos",
 
     "aura.muestra.entrar": "Entrar",
     "aura.muestra.otro": "Darme otro personaje",
@@ -94,6 +95,7 @@ export const aura = {
     "aura.evento.ahora": "On now",
     "aura.evento.sumarme": "Join",
     "aura.evento.enEquipo": "As a team",
+    "aura.evento.sumarnos": "Join",
 
     "aura.muestra.entrar": "Walk in",
     "aura.muestra.otro": "Give me another character",

@@ -99,7 +99,7 @@ test("saber que un evento no es el de muestra cuesta una sola consulta", async (
 
 test("se elige un personaje solo si hay una entrada que se saca de un toque; sin entradas, la página lo dice", () => {
   const pagina = readFileSync(new URL("../src/app/e/[slug]/page.tsx", import.meta.url), "utf8");
-  assert.match(pagina, /const oneTap = sample \? /);
+  assert.match(pagina, /const oneTap = sample \? offers\.filter\(needsNoForm\) : \[\];/);
   assert.match(pagina, /\{oneTap\.length > 0 \? \(\s+<SampleScene/);
   assert.match(pagina, /listOnly \? "evento\.porLista" : "evento\.sinEntradas"/);
 });

@@ -4,31 +4,24 @@
 // organiza.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { hourIn, toneAt } from "@/components/aura/hour.ts";
 import { EventMore, StationCodes, type OtherTicket } from "@/components/entry/EventMore.tsx";
-import { EventScene, PriceSticker } from "@/components/entry/EventScene.tsx";
+import { EventScene } from "@/components/entry/EventScene.tsx";
 import { drawIncluded } from "@/components/entry/included.ts";
-import { MainLink } from "@/components/entry/MainLink.tsx";
+import { JoinButton } from "@/components/entry/JoinButton.tsx";
 import { SampleScene } from "@/components/entry/SampleScene.tsx";
-import { Boton } from "@/components/ui.tsx";
-import { describeIsland } from "@/components/world/cover/describe.ts";
-import { waitingOf } from "@/components/world/cover/event-island.ts";
 import { formatAmount } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
 import { SAMPLE_NAMES } from "@/lib/nombres-muestra.ts";
-import { getTemplate } from "@/lib/plantillas.ts";
 import { guestSignupEnabled, pollarEnabled } from "@/server/accounts.ts";
 import { isSoldOut, readContractCapacity } from "@/server/evento/cupo.ts";
 import { formatEventHeadline, joinList } from "@/server/evento/fecha.ts";
-import { eventIncludes, ticketIncludes } from "@/server/evento/incluye.ts";
+import { eventIncludes, ticketIncludes, type IncludedDetail } from "@/server/evento/incluye.ts";
+import { eventPlace } from "@/server/evento/lugar.tsx";
 import { isListOnly } from "@/server/evento/por-lista.ts";
-import { eventCover } from "@/server/evento/tapa.ts";
 import { panelAccess } from "@/server/panel-sesion.ts";
 import { sampleEvent } from "@/server/presencia/muestra.ts";
 import { getRepo, type EventRecord, type TicketType, type TicketTypeBenefit } from "@/server/repo.ts";
-import { FlatMap } from "@/world/FlatMap.tsx";
-import { defaultLook } from "@/world/templates.ts";
 import { registerAction } from "./inscripcion/actions.ts";
 
 export const dynamic = "force-dynamic";
@@ -47,7 +40,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return isListOnly(event) ? { ...metadata, robots: { index: false, follow: false } } : metadata;
 }
 
-/** Una entrada que se ofrece en la página, con lo que hace falta para su botón. */
+/** Una entrada que se ofrece en la página. */
 interface Offer {
   ticket: TicketType;
   isSoldOut: boolean;
@@ -62,6 +55,9 @@ async function readOffers(event: EventRecord, tickets: readonly TicketType[]): P
 /** La del botón grande: la gratis, si queda lugar; si no, la primera que se pueda sacar. */
 const mainOffer = (offers: readonly Offer[]): Offer | undefined =>
   offers.find(({ ticket, isSoldOut }) => !isSoldOut && ticket.priceUsdc === 0) ?? offers.find(({ isSoldOut }) => !isSoldOut) ?? offers[0];
+
+/** En el evento de muestra se entra desde acá, sin formulario. Con las cuentas de Pollar, solo con la entrada que no la pide. */
+const needsNoForm = ({ ticket, isSoldOut }: Offer): boolean => !isSoldOut && (!pollarEnabled() || (ticket.priceUsdc === 0 && guestSignupEnabled()));
 
 async function benefitsOf(tickets: readonly TicketType[]): Promise<Map<string, TicketTypeBenefit[]>> {
   const repo = getRepo();
@@ -83,36 +79,36 @@ export default async function EventPage({ params, searchParams }: { params: Para
   const tickets = (await repo.listTicketTypes(event.id)).filter((ticket) => isPublicKind(ticket.credentialKind));
   // La inscripción la lleva quien organiza: la página no ofrece ninguna entrada, ni la inscripción por equipos.
   const listOnly = isListOnly(event);
-  const [offers, benefits, catalog, cover, sample] = await Promise.all([
+  const [offers, benefits, catalog, { isle, asleep, ...place }, sample] = await Promise.all([
     listOnly ? [] : readOffers(event, tickets),
     benefitsOf(tickets),
     repo.listBenefits(event.id),
-    eventCover(event),
+    eventPlace(event),
     preview ? null : sampleEvent(event),
   ]);
 
   const path = `/e/${encodeURIComponent(slug)}`;
-  const signUpPath = (ticket: TicketType) => (preview ? null : `${path}/inscripcion?entrada=${encodeURIComponent(ticket.id)}`);
-  const priceOf = (ticket: TicketType) => (ticket.priceUsdc === 0 ? t("pago.gratis") : t("pago.precio", { monto: formatAmount(lang, ticket.priceUsdc) }));
-
-  // En el evento de muestra se entra desde acá, sin formulario. Con las cuentas de Pollar, solo con la entrada que no la pide.
-  const oneTap = sample ? offers.filter(({ ticket, isSoldOut }) => !isSoldOut && (!pollarEnabled() || (ticket.priceUsdc === 0 && guestSignupEnabled()))).map(({ ticket }) => ticket) : [];
+  /** Lo que se necesita de una entrada para ofrecerla. */
+  const shown = ({ ticket: { id, name, priceUsdc }, isSoldOut }: Offer): OtherTicket => ({
+    id,
+    name,
+    price: priceUsdc === 0 ? t("pago.gratis") : t("pago.precio", { monto: formatAmount(lang, priceUsdc) }),
+    isFree: priceUsdc === 0,
+    isSoldOut,
+    href: preview ? null : `${path}/inscripcion?entrada=${encodeURIComponent(id)}`,
+  });
+  const headline = { name: event.name, ...formatEventHeadline(lang, event) };
+  const oneTap = sample ? offers.filter(needsNoForm) : [];
   const main = mainOffer(offers);
-
-  // Si la isla no se pudo leer, sale la de su plantilla, con la puerta sola.
-  const look = cover?.look ?? defaultLook(getTemplate(event.template)?.id ?? null);
-  const places = cover?.places ?? [];
-  const scene = { tone: toneAt(hourIn(event.timezone)), look, headline: { name: event.name, ...formatEventHeadline(lang, event) } };
-  const isle = <FlatMap look={look} places={places} inside={cover?.entered} waiting={cover && waitingOf(cover)} label={cover && describeIsland(t, lang, cover)} />;
+  const others = offers.filter((offer) => (oneTap.length > 0 ? !oneTap.includes(offer) : offer !== main));
 
   // Qué incluye el evento y con qué entrada viene cada cosa (src/server/evento/incluye.ts).
-  const included = drawIncluded(t, eventIncludes(catalog, tickets, benefits).map(({ benefit, detail }) => ({
-    benefit,
-    detail: detail === null ? null : detail.kind === "sorteo" ? t("evento.incluye.sorteo") : t("evento.incluye.con", { entrada: joinList(lang, detail.tickets.map((ticket) => ticket.name)) }),
-  })));
-  const others = offers
-    .filter(({ ticket }) => (oneTap.length > 0 ? !oneTap.includes(ticket) : ticket !== main?.ticket))
-    .map(({ ticket, isSoldOut }): OtherTicket => ({ id: ticket.id, name: ticket.name, price: priceOf(ticket), isFree: ticket.priceUsdc === 0, isSoldOut, href: signUpPath(ticket) }));
+  const sayDetail = (detail: IncludedDetail | null): string | null => {
+    if (detail === null) return null;
+    if (detail.kind === "sorteo") return t("evento.incluye.sorteo");
+    return t("evento.incluye.con", { entrada: joinList(lang, detail.tickets.map(({ name }) => name)) });
+  };
+  const included = drawIncluded(t, eventIncludes(catalog, tickets, benefits).map(({ benefit, detail }) => ({ benefit, detail: sayDetail(detail) })));
 
   return (
     <>
@@ -126,37 +122,28 @@ export default async function EventPage({ params, searchParams }: { params: Para
       )}
       {oneTap.length > 0 ? (
         <SampleScene
-          {...scene}
+          {...place}
+          headline={headline}
+          isle={isle}
+          asleep={asleep}
           eventId={event.id}
           slug={slug}
-          isle={isle}
-          asleep={<FlatMap look={look} places={places} waiting={cover?.registered} open={false} />}
           start={Math.floor(Math.random() * SAMPLE_NAMES)}
-          tickets={oneTap.map((ticket) => ({ id: ticket.id, name: ticket.name, price: priceOf(ticket), isFree: ticket.priceUsdc === 0 }))}
+          tickets={oneTap.map(shown)}
           action={registerAction}
         />
       ) : (
-        <EventScene
-          {...scene}
-          isle={isle}
-          action={
-            main ? (
-              <>
-                {!main.isSoldOut && <PriceSticker t={t} amount={main.ticket.priceUsdc === 0 ? null : formatAmount(lang, main.ticket.priceUsdc)} />}
-                <MainButton label={t(main.isSoldOut ? "evento.entrada.agotada" : main.ticket.priceUsdc === 0 ? "aura.evento.sumarme" : "evento.entrada.comprar")} href={main.isSoldOut ? null : signUpPath(main.ticket)} />
-                {sample && <p className="scene-note">{t("aura.muestra.inventate")}</p>}
-              </>
-            ) : (
-              <p className="scene-line">{t(listOnly ? "evento.porLista" : "evento.sinEntradas")}</p>
-            )
-          }
-        />
+        <EventScene {...place} headline={headline} isle={isle}>
+          {main && <JoinButton t={t} lang={lang} ticket={main.ticket} isSoldOut={main.isSoldOut} href={shown(main).href} />}
+          {!main && <p className="scene-line">{t(listOnly ? "evento.porLista" : "evento.sinEntradas")}</p>}
+          {main && sample && <p className="scene-note">{t("aura.muestra.inventate")}</p>}
+        </EventScene>
       )}
       <EventMore
         t={t}
-        look={look}
+        look={place.look}
         included={included}
-        tickets={others}
+        tickets={others.map(shown)}
         team={event.teamSignup && offers.length > 0 ? { href: preview ? null : `${path}/equipo` } : null}
         description={event.description}
         organizer={event.organizerName}
@@ -165,10 +152,4 @@ export default async function EventPage({ params, searchParams }: { params: Para
       </EventMore>
     </>
   );
-}
-
-/** El botón grande. Sin enlace (agotada, o la vista previa de un borrador) se ve apagado. */
-function MainButton({ label, href }: { label: string; href: string | null }) {
-  if (!href) return <Boton disabled>{label}</Boton>;
-  return <MainLink href={href}>{label}</MainLink>;
 }

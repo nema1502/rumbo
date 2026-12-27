@@ -78,11 +78,11 @@ export function EventMore({ t, look, included, tickets, team, description, organ
               <strong>{t("aura.evento.enEquipo")}</strong>
               {team.href ? (
                 <BotonEnlace href={team.href} variante="secundario">
-                  {t("kit.equipo.boton")}
+                  {t("aura.evento.sumarnos")}
                 </BotonEnlace>
               ) : (
                 <button type="button" className="boton boton-secundario" disabled>
-                  {t("kit.equipo.boton")}
+                  {t("aura.evento.sumarnos")}
                 </button>
               )}
             </li>
