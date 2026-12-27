@@ -2,6 +2,7 @@
 // Lo que se dice en la credencial del final, y sus botones. El dibujo, y todo lo que usa la placa de video, se carga recién cuando
 // hace falta: quien solo muestra su QR en la puerta no lo baja.
 import dynamic from "next/dynamic";
+import { hourIn } from "@/components/aura/hour.ts";
 import type { PassDay } from "@/components/world/path/stops.ts";
 import { useEstadoCredencial } from "@/components/evento/CredencialAlDia.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
@@ -9,7 +10,6 @@ import { formatDate } from "@/i18n/index.ts";
 import type { DatosCredencial } from "@/lib/credencial-local.ts";
 import type { OptionalPlaceId, WorldLook } from "@/world/types.ts";
 import { FULL_GLOW, glowFrom } from "./day.ts";
-import { hourIn } from "./glow/sky.ts";
 import type { PassEvent } from "./PassScene.tsx";
 
 const GlowCard = dynamic(() => import("./glow/GlowCard.tsx").then((m) => m.GlowCard), { ssr: false });
@@ -40,7 +40,7 @@ export function PassFinale({ view, event, day, look, places, others, role, isCom
       places={places}
       others={others}
       place={place}
-      hour={at ? hourIn(event.timezone, at) : MORNING}
+      hour={at ? hourIn(event.timezone, new Date(at)) : MORNING}
       glow={isComplete ? FULL_GLOW : glowFrom(day, view.kind)}
       lead={t("pase.somos")}
       words={{

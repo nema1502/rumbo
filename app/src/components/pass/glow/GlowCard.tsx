@@ -117,7 +117,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
           </p>
         </article>
       </div>
-      <div className="glow-actions">
+      <div className="scene-action glow-actions">
         {action}
         <button type="button" className={`boton ${action ? "boton-secundario" : "boton-primario"}`} onClick={() => void share()}>
           {t("pase.compartir")}
