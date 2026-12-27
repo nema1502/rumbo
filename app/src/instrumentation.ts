@@ -5,5 +5,9 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NEXT_PHASE !== "phase-production-build") {
     const { assertDataConfig } = await import("./server/base/index.ts");
     assertDataConfig();
+    if (process.env.VERCEL_ENV === "production") {
+      const { hasPublicBaseUrl } = await import("./server/env.ts");
+      if (!hasPublicBaseUrl()) throw new Error("NEXT_PUBLIC_BASE_URL debe ser el origen público de la app. Set it to the app's public origin.");
+    }
   }
 }

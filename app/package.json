@@ -11,6 +11,7 @@
   "packageManager": "pnpm@12.11.2",
   "scripts": {
     "demo": "node scripts/demo.mjs",
+    "diagnostico": "node scripts/diagnostico.mjs",
     "verify": "node scripts/e2e-testnet.mjs --auto",
     "dev": "node scripts/copiar-sitio.mjs && next dev",
     "build": "node scripts/copiar-despliegue.mjs && node scripts/copiar-sitio.mjs && next build",

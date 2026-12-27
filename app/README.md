@@ -19,6 +19,8 @@ pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same te
 
 You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). No keys and no wallet: `pnpm demo` writes a `.env.local` with test accounts of your own.
 
+**Before an event (Postgres):** run `pnpm diagnostico --en` with the deployment environment. This [read-only checklist](scripts/DIAGNOSTICO.md) checks testnet, Friendbot, sponsor funds, gate signatures, public links and list-only events. Exit 0 means all checks passed, 1 means at least one failed, 2 means the check could not finish.
+
 ## Where to start reading
 
 | To follow | Start here | Then |

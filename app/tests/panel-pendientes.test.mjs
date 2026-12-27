@@ -2,13 +2,29 @@
 // preparar (una importación a medio mandar) no debe nada, y el panel la cuenta aparte. Sin red: la cadena es de mentira.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { entornoDePrueba, eventoDePrueba } from "./lib/entorno.mjs";
+import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
 const { getPanelState } = await import("../src/server/panel.ts");
 
 const repo = getRepo();
+
+test("solo una lectura pendiente con error de reintento señala demora del servidor", async (t) => {
+  const { rumboPass } = await import("../src/server/stellar.ts");
+  t.mock.method(rumboPass, "info", async () => ({ capacity: 100, issued: 1 }));
+  const d = await eventoDePrueba(repo);
+  const { pass } = await paseDePrueba(repo, d);
+  const row = await repo.recordCheckIn({ eventId: d.event.id, passId: pass.id });
+  const delayed = async () => (await getPanelState(d.event, repo)).syncDelayed;
+  assert.equal(await delayed(), false);
+  await repo.markCheckIn(row.id, { error: "timeout" });
+  assert.equal(await delayed(), true);
+  await repo.markCheckIn(row.id, { error: "NotAuthorized" });
+  assert.equal(await delayed(), false);
+  await repo.markCheckIn(row.id, { synced: true, error: null });
+  assert.equal(await delayed(), false);
+});
 
 /** Un pase que quedó pendiente: sin cuenta y sin anotar en el contrato. */
 async function pendiente(event, ticket, name) {
