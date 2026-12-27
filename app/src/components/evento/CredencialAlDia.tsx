@@ -40,6 +40,9 @@ export function useEstadoCredencial() {
   return useContext(AlDia);
 }
 
+/** Lo que no vino en la respuesta no se anota: así no queda una clave sin nada adentro. */
+const sinVacios = <Datos extends object>(datos: Datos) => Object.fromEntries(Object.entries(datos).filter(([, dato]) => dato)) as Partial<Datos>;
+
 function Check() {
   return (
     <svg className="check" viewBox="0 0 24 24" aria-hidden="true">
@@ -68,11 +71,11 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
       if (!res.ok) return;
       const data = (await res.json()) as EstadoConsultado & { live?: { gate?: LiveGate }; guide?: GuideState };
       if (Array.isArray(data.benefits)) {
-        const gate = data.live?.gate;
-        const { visit, guide } = data;
+        const { visit, arrival, guide } = data;
+        const nuevo = sinVacios({ gate: data.live?.gate, visit, arrival, guide });
         const texto = JSON.stringify([data.checkedIn, data.benefits, guide]);
         if (texto !== ultimo.current.texto) Object.assign(ultimo.current, { texto, cambio: Date.now() });
-        setEstado((antes) => ({ ...combinarEstado(antes, data), consulta, ...(gate ? { gate } : {}), ...(visit ? { visit } : {}), ...(guide ? { guide } : {}) }));
+        setEstado((antes) => ({ ...combinarEstado(antes, data), consulta, ...nuevo }));
       }
     } catch {
       /* sin conexión: queda lo último, y se reintenta en el próximo ciclo */

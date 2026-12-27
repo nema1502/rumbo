@@ -3,10 +3,13 @@
 import type { Pass } from "../repo.ts";
 
 export interface Arrival {
-  /** Cuántas personas entraron hasta ahora. */
+  /** Cuántas personas entraron hasta ahora, y cuántas tienen su credencial y todavía no. */
   inside: number;
+  waiting: number;
   /** Cuántas habían entrado cuando entró esta, contándola. Null si la puerta todavía no la leyó. */
   place: number | null;
+  /** A qué hora la leyó. */
+  at: string | null;
 }
 
 type Entry = Pick<Pass, "id" | "status" | "checkedInAt">;
@@ -23,6 +26,8 @@ export function arrivalOf(passes: readonly Entry[], passId: string): Arrival {
   const mine = entered.find(({ id }) => id === passId);
   return {
     inside: entered.length,
+    waiting: passes.filter(({ status }) => status === "active").length,
     place: mine?.checkedInAt ? entered.filter((other) => cameBefore(other, mine)).length + 1 : null,
+    at: mine?.checkedInAt ?? null,
   };
 }

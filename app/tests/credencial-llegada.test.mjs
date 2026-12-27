@@ -18,14 +18,13 @@ const outside = (id) => ({ id, status: "active", checkedInAt: null });
 
 test("el lugar es el de la hora en que la leyeron, no el orden en que se inscribió", () => {
   const passes = [entered("C", 30), outside("D"), entered("A", 10), entered("B", 20)];
-  assert.deepEqual(arrivalOf(passes, "A"), { inside: 3, place: 1 });
-  assert.deepEqual(arrivalOf(passes, "B"), { inside: 3, place: 2 });
-  assert.deepEqual(arrivalOf(passes, "C"), { inside: 3, place: 3 });
+  assert.deepEqual(arrivalOf(passes, "A"), { inside: 3, waiting: 1, place: 1, at: at(10) });
+  assert.deepEqual(["B", "C"].map((id) => arrivalOf(passes, id).place), [2, 3]);
 });
 
 test("antes de entrar se sabe cuántas personas hay, y no hay lugar que decir", () => {
-  assert.deepEqual(arrivalOf([entered("A", 10), outside("B")], "B"), { inside: 1, place: null });
-  assert.deepEqual(arrivalOf([outside("B")], "B"), { inside: 0, place: null });
+  assert.deepEqual(arrivalOf([entered("A", 10), outside("B")], "B"), { inside: 1, waiting: 1, place: null, at: null });
+  assert.deepEqual(arrivalOf([outside("B"), { ...outside("P"), status: "pending" }], "B"), { inside: 0, waiting: 1, place: null, at: null }, "una inscripción a medias no espera a nadie");
 });
 
 test("dos leídas en el mismo instante tienen cada una su lugar", () => {
@@ -43,11 +42,13 @@ test("llega con la credencial y con la consulta que se repite, y quien entra des
   };
 
   await enter(ana, 5);
-  assert.deepEqual((await ask(beto)).arrival, { inside: 1, place: null });
+  assert.deepEqual((await ask(beto)).arrival, { inside: 1, waiting: 2, place: null, at: null });
   await enter(beto, 9);
   await enter(caro, 12);
   const answer = await ask(beto);
-  assert.deepEqual(answer.arrival, { inside: 3, place: 2 });
+  const { at: readAt, ...counts } = answer.arrival;
+  assert.deepEqual(counts, { inside: 3, waiting: 0, place: 2 });
+  assert.equal(Date.parse(readAt), Date.parse(at(9)));
   assert.deepEqual((await loadCredentialUnchecked(beto.pass.id, { chain: false })).arrival, answer.arrival);
   assert.ok(!/Ana|Caro/.test(JSON.stringify(answer)), "ni quién llegó antes ni quién después");
 
