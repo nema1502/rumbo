@@ -93,6 +93,13 @@ function rethrowWithTlsHint(error: unknown): never {
 }
 
 /**
+ * Una consulta por conexión a la vez. Si no, el driver manda la segunda sin esperar que termine la primera cuando esa no lleva
+ * parámetros, y el pooler, que entre una y otra puede cambiar de servidor, deja a la segunda esperando para siempre: la página
+ * se cuelga. Va aparte porque los tipos del driver no conocen la opción.
+ */
+const ONE_AT_A_TIME = { max_pipeline: 0 };
+
+/**
  * El pool de Postgres. Pocas conexiones por instancia (RUMBO_PG_POOL_MAX, cinco): en Vercel hay muchas
  * instancias y el pooler de Supabase reparte las suyas entre todas. Las que quedan quietas se cierran solas.
  */
@@ -103,6 +110,7 @@ export function openPostgres(url: string, secrets: SecretCodec): Db {
       postgres(url, {
         // El pooler en modo transacción no guarda sentencias preparadas entre una transacción y otra.
         prepare: false,
+        ...ONE_AT_A_TIME,
         max: Number(getEnv("RUMBO_PG_POOL_MAX", "5")),
         idle_timeout: 20,
         connect_timeout: 15,
