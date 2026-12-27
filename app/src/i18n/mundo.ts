@@ -104,6 +104,19 @@ export const mundo = {
     "mundo.bandera.star": "Estrella",
     "mundo.bandera.heart": "Corazón",
 
+    // La votación que queda elegida en la isla, como la muestra el panel. Los proyectos son los equipos del evento
+    "mundo.votacion.project": "¿Cuál es el mejor proyecto?",
+    "mundo.votacion.talk": "¿Cuál fue la mejor charla?",
+    "mundo.votacion.talk.1": "La de la mañana",
+    "mundo.votacion.talk.2": "La del mediodía",
+    "mundo.votacion.talk.3": "La del cierre",
+    "mundo.votacion.topic": "¿De qué hablamos la próxima?",
+    "mundo.votacion.topic.1": "Inteligencia artificial",
+    "mundo.votacion.topic.2": "Diseño",
+    "mundo.votacion.topic.3": "Datos",
+    "mundo.votacion.faltan": "Faltan los proyectos. Si se arman equipos, aparecen solos; si no, los escribís vos.",
+    "mundo.votacion.cambiar": "Cambiar algo",
+
     // Por qué no se pudo guardar una isla (SAVE_ERRORS, en src/world/saving.ts)
     "mundo.guardar.venue": "El nombre del lugar es muy largo: entran 80 letras.",
     "mundo.guardar.logo": "Ese archivo no sirve de logo. Probá con un PNG, un JPG o un WebP.",
@@ -203,6 +216,18 @@ export const mundo = {
     "mundo.bandera.spark": "Spark",
     "mundo.bandera.star": "Star",
     "mundo.bandera.heart": "Heart",
+
+    "mundo.votacion.project": "Which project is the best?",
+    "mundo.votacion.talk": "Which talk was the best?",
+    "mundo.votacion.talk.1": "The morning one",
+    "mundo.votacion.talk.2": "The midday one",
+    "mundo.votacion.talk.3": "The closing one",
+    "mundo.votacion.topic": "What should we talk about next time?",
+    "mundo.votacion.topic.1": "Artificial intelligence",
+    "mundo.votacion.topic.2": "Design",
+    "mundo.votacion.topic.3": "Data",
+    "mundo.votacion.faltan": "The projects are missing. If people form teams, they show up on their own; if not, you write them.",
+    "mundo.votacion.cambiar": "Change something",
 
     "mundo.guardar.venue": "The venue name is too long: up to 80 letters.",
     "mundo.guardar.logo": "That file does not work as a logo. Try a PNG, a JPG or a WebP.",

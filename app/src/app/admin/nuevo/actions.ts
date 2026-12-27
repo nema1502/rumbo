@@ -1,85 +1,78 @@
 "use server";
-// La acción de /admin/nuevo: crea el borrador del evento desde la plantilla y sigue a la pantalla de armarlo. Con
-// la sesión de organizador, el evento queda a nombre de esa cuenta (sin la clave de la casa, con el tope por día) y
-// el panel entra con la sesión; sin ella, pide la clave de la casa y entra con la clave del evento recién creada.
-// Si algo está mal, vuelve al formulario con lo que se había escrito.
+// Las acciones de /admin/nuevo, donde un evento se arma de dos maneras: tocando la isla (publicarMundo) o con el formulario
+// de siempre (crearBorrador). Quién puede crear y con qué topes es lo mismo para las dos (server/kit/crear-evento.ts): con
+// la sesión de organizador el evento queda a nombre de esa cuenta, y el panel entra con la sesión; sin ella, hace falta la
+// clave de la casa donde el servidor la pide, y se entra con la clave del evento recién creada.
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLang } from "@/i18n/server.ts";
-import { checkCreateKey } from "@/server/kit/acceso.ts";
-import { TemplateInputError, createEventFromTemplate, isTemplateId } from "@/server/kit/plantillas.ts";
+import { createEventAs, type Creator } from "@/server/kit/crear-evento.ts";
+import { isTemplateId } from "@/server/kit/plantillas.ts";
+import { rememberPublishIntent } from "@/server/kit/publicar-pedido.ts";
 import { clientKey } from "@/server/limites.ts";
-import { createEventWithAccount, organizerFromCookies } from "@/server/organizador.ts";
+import { organizerFromCookies } from "@/server/organizador.ts";
 import { getOrCreateOrganizerKey } from "@/server/panel.ts";
 import { panelTicket, rememberPanelTicket } from "@/server/panel-sesion.ts";
-import { getRepo } from "@/server/repo.ts";
-import { readDeployInfo } from "@/server/stellar.ts";
-import { solanaEnabled } from "@/server/solana/index.ts";
+import { getRepo, type EventRecord } from "@/server/repo.ts";
+import { createFromPlan, type CreatedIsland } from "@/server/world/drafts.ts";
+import type { WorldPlan } from "@/world/types.ts";
 
 const FIELDS = ["nombre", "cuando", "ciudad", "lugar", "organiza", "cupo"] as const;
 
+/** Quién está pidiendo crear: su cuenta, si entró, y desde dónde. */
+async function creatorOfRequest(key: string): Promise<Creator> {
+  return { organizer: await organizerFromCookies(), key, requester: clientKey(await headers()) };
+}
+
+/**
+ * Sin cuenta, quien crea el evento entra a su panel con la clave que se acaba de armar: la cookie se pone acá mismo, porque
+ * una redirección a /api/.../entrar la resuelve el servidor y el navegador nunca recibiría esa cookie.
+ */
+async function letIntoPanel({ organizer }: Creator, event: EventRecord): Promise<void> {
+  if (!organizer) await rememberPanelTicket(event.slug, panelTicket(event.id, await getOrCreateOrganizerKey(event.id)));
+}
+
+/**
+ * Crea el evento con la isla entera de una vez y, si se pidió, sigue a publicarlo. Si no se pudo, dice por qué
+ * (SAVE_ERRORS, en src/world/saving.ts) y la isla queda como estaba en la pantalla. El plan llega del navegador: lo revisa
+ * createFromPlan.
+ */
+export async function publicarMundo(plan: WorldPlan, publicar: boolean, clave?: string): Promise<Extract<CreatedIsland, { ok: false }>> {
+  const creator = await creatorOfRequest(typeof clave === "string" ? clave.trim() : "");
+  const created = await createFromPlan(getRepo(), creator, plan, await getLang());
+  if (!created.ok) return created;
+  const { event, problem } = created;
+  await letIntoPanel(creator, event);
+  const base = `/admin/${encodeURIComponent(event.slug)}`;
+  if (problem) redirect(`${base}/armar?error=${problem}`);
+  if (publicar !== true) redirect(`${base}/armar?guardado=1`);
+  await rememberPublishIntent(event.id);
+  redirect(`${base}/publicando`);
+}
+
+/** El formulario: crea el borrador desde la plantilla y sigue a armarlo. Si algo está mal, vuelve con lo que se había escrito. */
 export async function crearBorrador(formData: FormData): Promise<void> {
   const field = (name: string) => String(formData.get(name) ?? "").trim();
   const template = field("plantilla");
   if (!isTemplateId(template)) redirect("/admin/nuevo");
 
-  const back = (error: string, extra: Record<string, string> = {}): never => {
-    const params = new URLSearchParams({ plantilla: template, error, ...extra });
+  const creator = await creatorOfRequest(field("clave"));
+  const created = await createEventAs(getRepo(), creator, {
+    template,
+    lang: await getLang(),
+    name: field("nombre"),
+    startsAtLocal: field("cuando"),
+    place: field("ciudad"),
+    venue: field("lugar") || null,
+    organizerName: field("organiza"),
+    capacity: field("cupo") ? Number(field("cupo")) : null,
+  });
+  if (!created.ok) {
+    // Acá la clave tiene su casillero: que falte es lo mismo que una que no abre.
+    const params = new URLSearchParams({ plantilla: template, error: created.error === "cuenta" ? "clave" : created.error });
     for (const name of FIELDS) if (field(name)) params.set(name, field(name));
     redirect(`/admin/nuevo?${params.toString()}`);
-  };
-
-  // Con la cuenta de organizador no hace falta la clave de la casa. Sin ella, la clave con el freno de los códigos
-  // de puesto: con el freno puesto se dice eso y no "clave equivocada".
-  const organizer = await organizerFromCookies();
-  const requester = clientKey(await headers());
-  if (!organizer) {
-    const check = await checkCreateKey(field("clave"), requester);
-    if (check !== "ok") back(check === "blocked" ? "frenado" : "clave");
   }
-
-  const capacity = field("cupo") ? Number(field("cupo")) : null;
-  let slug: string;
-  let eventId: string;
-  try {
-    // En la red de prueba, los pagos van a la cuenta de quien organiza del despliegue de muestra.
-    let organizerAccount: string | null = null;
-    try {
-      // En Solana no hay despliegue de muestra: cobra la tesorería (SOLANA_TREASURY).
-      organizerAccount = solanaEnabled() ? null : (readDeployInfo()?.accounts.organizer ?? null);
-    } catch {
-      organizerAccount = null;
-    }
-    const input = {
-      template,
-      lang: await getLang(),
-      name: field("nombre"),
-      startsAtLocal: field("cuando"),
-      place: field("ciudad"),
-      venue: field("lugar") || null,
-      organizerName: field("organiza"),
-      capacity: capacity === null ? null : capacity,
-      organizerAccount,
-    };
-    let event;
-    if (organizer) {
-      const created = await createEventWithAccount(getRepo(), organizer, input, { requester });
-      // Con el tope (de la cuenta o de la IP), la pantalla ya no muestra el formulario: dice cuándo se libera.
-      if (!created.ok) return back(created.reason === "busy" ? "ocupado" : "tope");
-      event = created.event;
-    } else {
-      event = await createEventFromTemplate(getRepo(), input);
-    }
-    slug = event.slug;
-    eventId = event.id;
-  } catch (error) {
-    if (error instanceof TemplateInputError) return back(error.field);
-    throw error;
-  }
-
-  // Sin cuenta, quien crea el evento entra a su panel con la clave que se acaba de armar: la cookie se pone acá
-  // mismo, porque una redirección a /api/.../entrar la resuelve el servidor y el navegador nunca recibiría esa
-  // cookie. Con la cuenta, el panel entra con la sesión.
-  if (!organizer) await rememberPanelTicket(slug, panelTicket(eventId, await getOrCreateOrganizerKey(eventId)));
-  redirect(`/admin/${encodeURIComponent(slug)}/armar`);
+  await letIntoPanel(creator, created.event);
+  redirect(`/admin/${encodeURIComponent(created.event.slug)}/armar`);
 }

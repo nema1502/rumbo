@@ -62,6 +62,7 @@ import { getEventStandsReport, getStand, getStandReport } from "../stands.ts";
 import { readDeployInfo } from "../stellar.ts";
 import { solanaEnabled } from "../solana/index.ts";
 import { getRaffleList } from "../vivo.ts";
+import { openBooths } from "../world/after-publish.ts";
 
 // ---------- El contexto y los errores ----------
 
@@ -318,6 +319,7 @@ export async function publishDraft(ctx: McpContext, args: EventArgs) {
     throw new McpToolError("publish_failed", `${PUBLISH_MESSAGES[result.reason]}${result.detail ? `: ${result.detail}` : ""}. The event is still a draft; the contracts already created are kept for the next attempt.`);
   }
   const published = (await ctx.repo.getEventById(event.id)) ?? event;
+  await openBooths(published, ctx.lang);
   return {
     ok: true,
     alreadyPublished: false,
