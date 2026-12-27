@@ -118,7 +118,7 @@ Si algo falla, la consola del navegador dice `[pollar] ...` con lo que contestó
 |---|---|
 | `/` | La landing: la fuente es `site/`, y `scripts/copiar-sitio.mjs` la copia a `public/` antes de `pnpm dev`, `pnpm demo` y `pnpm build`. Con `RUMBO_CHAIN=solana`, la lista de eventos |
 | `/numeros` | Los números públicos, también de `site/` |
-| `/eventos` | Los eventos como islas: el que sigue llena la pantalla y los demás van de a dos, cada uno con la luz de su hora. Tocar una mete la cámara en ella, hasta su página |
+| `/eventos` | Los eventos como islas: el que sigue llena la pantalla y los demás van de a dos, cada uno con la luz de su hora. Tocar una mete la cámara en ella, hasta su página. De los eventos de muestra sale uno solo, el del idioma de quien mira; los otros, y el de `pnpm seed` si hay uno guiado, abren con su enlace |
 | `/entrar` | El ingreso, el mismo para quien asiste y para quien organiza: una isla de noche y dos botones, y cada paso te acerca a la puerta |
 | `/cuenta` | Tu álbum: tu próximo evento en grande con "Abrir mi QR", los de antes con la luz de la hora en que llegaste, los que armás, y salir |
 | `/e/<evento>` | La isla del evento de borde a borde, con la gente que ya se inscribió y la luz de la hora, el nombre, cuándo y dónde, y un solo botón: "Sumarme". Al deslizar, lo que incluye en dibujos, las otras entradas y quién organiza. En el evento de muestra se elige un personaje con el dado y se entra sin escribir |
