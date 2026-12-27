@@ -50,8 +50,8 @@ Rumbo es para quienes organizan eventos gratis de comunidad, de 30 a 500 persona
 - **Muestra el día, y lo repite.** En la pared, cada persona que entra cruza el puente hacia la isla. Después, el día entero se vuelve a ver en un minuto.
 
 <p align="center">
-  <img src="docs/img/organizer-panel-es.webp" alt="El panel de quien organiza: 12 credenciales, 10 entradas, la comparación con los contratos y cuánto se entregó de cada beneficio" width="49%">
-  <img src="docs/img/sponsor-report-es.webp" alt="El informe para quien auspicia: refrigerios canjeados, credenciales emitidas, personas que entraron y canjes por beneficio, sin ningún nombre" width="49%">
+  <a href="https://rumbo-eventos.vercel.app/armar?lang=es&plantilla=hackaton"><img src="docs/img/build-es.webp" alt="Armando una hackatón: una isla en el espacio con su puerta, su comida, su café, su sorteo, su escenario, su votación, sus equipos y su auspicio puestos, y dos lugares vacíos para sumar poleras y stands" width="49%"></a>
+  <a href="https://rumbo-eventos.vercel.app/vivo/whole-day?lang=es"><img src="docs/img/live-wall-es.webp" alt="La pared durante el día: 139 personas adentro de 167, llenando la isla, con 101 almuerzos entregados, 79 visitas a los stands, y un auspicio que ya pagó 61 de sus 75 dólares de prueba" width="49%"></a>
 </p>
 
 ## Qué es nuevo y qué no

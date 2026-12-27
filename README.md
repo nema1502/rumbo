@@ -50,8 +50,8 @@ Rumbo is for people who run free community events of 30 to 500 people with a spo
 - **Watch the day, and play it again.** On the wall, each person who checks in crosses the bridge to the island. Later, the whole day plays again in a minute.
 
 <p align="center">
-  <img src="docs/img/organizer-panel-en.webp" alt="The organizer's panel: 12 passes, 10 checked in, the comparison with the contracts, and how much of each benefit was handed out" width="49%">
-  <img src="docs/img/sponsor-report-en.webp" alt="The sponsor report: snacks redeemed, passes issued, people checked in and redemptions by benefit, without any names" width="49%">
+  <a href="https://rumbo-eventos.vercel.app/armar?lang=en&plantilla=hackaton"><img src="docs/img/build-en.webp" alt="Building a hackathon: an island in space with its gate, food, coffee, raffle, stage, vote, teams and sponsor in place, and two empty spots to add T-shirts and booths" width="49%"></a>
+  <a href="https://rumbo-eventos.vercel.app/vivo/whole-day?lang=en"><img src="docs/img/live-wall-en.webp" alt="The wall during the day: 139 people inside of 167, crowding the island, with 101 lunches handed out, 79 visits to the booths, and a sponsor that has paid 61 of its 75 test dollars" width="49%"></a>
 </p>
 
 ## What is new, and what is not
