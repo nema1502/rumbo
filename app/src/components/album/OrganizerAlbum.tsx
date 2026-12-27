@@ -1,4 +1,5 @@
-// La pantalla de /admin para quien ya entró: el evento que sigue de los que arma, con la puerta de su panel, y los demás abajo.
+// La pantalla de /admin para quien ya entró: el evento que sigue de los que arma, con la puerta de su panel, y los demás abajo. Donde
+// no hay cuentas, los de todo el servidor.
 import type { ReactNode } from "react";
 import { SceneMore } from "@/components/aura/Scene.tsx";
 import { CopiarEnlaceDelEvento } from "@/components/panel/EnlaceDelEvento.tsx";
@@ -19,11 +20,13 @@ interface OrganizerAlbumProps {
   now: number;
   events: readonly MyEvent[];
   islands: ReadonlyMap<string, EventIsland>;
+  /** Si en este servidor se puede armar uno nuevo. */
+  canBuild?: boolean;
   /** Quién entró, su cuenta y cómo salir. */
   account: ReactNode;
 }
 
-export function OrganizerAlbum({ t, lang, now, events, islands, account }: OrganizerAlbumProps) {
+export function OrganizerAlbum({ t, lang, now, events, islands, canBuild = true, account }: OrganizerAlbumProps) {
   const [cover, ...others] = inOrder(events, now);
   if (!cover) {
     return (
@@ -31,9 +34,11 @@ export function OrganizerAlbum({ t, lang, now, events, islands, account }: Organ
         <EmptyCover
           title={t("album.vacio")}
           action={
-            <BotonEnlace href="/admin/nuevo" grande>
-              {t("album.armar")}
-            </BotonEnlace>
+            canBuild && (
+              <BotonEnlace href="/admin/nuevo" grande>
+                {t("album.armar")}
+              </BotonEnlace>
+            )
           }
         />
         <SceneMore className="album-more">{account}</SceneMore>
@@ -59,12 +64,14 @@ export function OrganizerAlbum({ t, lang, now, events, islands, account }: Organ
         }
       />
       <SceneMore className="album-more">
-        <IslandGrid title={t(others.length > 0 ? "album.organizas" : "album.mas")}>
-          {others.map((own) => (
-            <OwnTile key={own.event.id} t={t} lang={lang} now={now} island={islands.get(own.event.id)} {...own} />
-          ))}
-          <BuildTile t={t} />
-        </IslandGrid>
+        {(others.length > 0 || canBuild) && (
+          <IslandGrid title={t(others.length > 0 ? "album.organizas" : "album.mas")}>
+            {others.map((own) => (
+              <OwnTile key={own.event.id} t={t} lang={lang} now={now} island={islands.get(own.event.id)} {...own} />
+            ))}
+            {canBuild && <BuildTile t={t} />}
+          </IslandGrid>
+        )}
         {account}
       </SceneMore>
     </>

@@ -1,22 +1,21 @@
 // La puerta de quien organiza: sin sesión, el ingreso (con Google o con el correo, por Pollar); con sesión, el álbum de sus
 // eventos (los propios y los que coorganiza), el lugar para armar otro, y al pie su cuenta, para pasársela a quien lo tiene que
-// sumar. Si llega con ?volver=/admin/<evento> (la sesión venció en el panel,
-// o el panel pidió entrar), después de entrar vuelve ahí; solo a una ruta propia que empiece con /admin/. Con
-// Pollar apagado no hay cuenta de organizador: la lista de paneles, que se abren con la clave de cada evento.
+// sumar. Si llega con ?volver=/admin/<evento> (la sesión venció en el panel, o el panel pidió entrar), después de entrar vuelve
+// ahí; solo a una ruta propia que empiece con /admin/. Con Pollar apagado no hay cuenta de organizador: el mismo álbum con todos
+// los eventos, y cada panel se abre con la clave del suyo.
 import type { Metadata } from "next";
-import Link from "next/link";
 import { OrganizerAlbum } from "@/components/album/OrganizerAlbum.tsx";
 import { Why } from "@/components/aura/Why.tsx";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { CerrarSesion } from "@/components/panel/CerrarSesion.tsx";
 import { EntrarOrganizador } from "@/components/panel/EntrarOrganizador.tsx";
 import { AvisarSesion } from "@/components/cuenta/AvisarSesion.tsx";
-import { BotonEnlace, Pantalla } from "@/components/ui.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
 import { pollarPublishableKey } from "@/server/accounts.ts";
 import { shortAccount } from "@/server/coorganizar.ts";
 import { myEvents } from "@/server/cuenta.ts";
 import { eventIslands } from "@/server/evento/tapa.ts";
+import { createGate } from "@/server/kit/acceso.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 import { safeReturnPath } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -47,20 +46,21 @@ export default async function OrganizerHomePage({ searchParams }: { searchParams
         </>
       );
     }
-    const events = (await repo.listEvents()).filter((event) => event.published);
+    const events = (await repo.listEvents()).filter((event) => event.published).map((event) => ({ event, coorganizes: false }));
     return (
-      <Pantalla titulo={t("panel.cuenta.paneles")} accion={<BotonEnlace href="/">{t("noEncontrado.volver")}</BotonEnlace>}>
-        <p>{t("panel.cuenta.panelesAyuda")}</p>
-        <ul className="lista">
-          {events.map((event) => (
-            <li key={event.id}>
-              <Link className="enlace" href={`/admin/${event.slug}`}>
-                {t("inicio.panelDe", { evento: event.name })}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Pantalla>
+      <OrganizerAlbum
+        t={t}
+        lang={await getLang()}
+        now={Date.now()}
+        events={events}
+        islands={await eventIslands(events.map(({ event }) => event))}
+        canBuild={createGate().open}
+        account={
+          <footer className="album-account">
+            <span>{t("panel.cuenta.panelesAyuda")}</span>
+          </footer>
+        }
+      />
     );
   }
 
