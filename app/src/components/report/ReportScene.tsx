@@ -10,8 +10,7 @@ import "@/components/sponsor/sponsor-scene.css";
 import { formatDate, type Lang, type T } from "@/i18n/index.ts";
 import type { SponsorReportData } from "@/server/informe/auspicio.ts";
 import { ReportPicture } from "./ReportPicture.tsx";
-import { lightGrid } from "./report-view.ts";
-import { ROOM } from "./Lights.tsx";
+import { peoplePerLight } from "./report-view.ts";
 
 interface ReportSceneProps {
   t: T;
@@ -22,9 +21,9 @@ interface ReportSceneProps {
 }
 
 export function ReportScene({ t, lang, report, back }: ReportSceneProps) {
-  const { event, look, generatedAt, signedUp, cameIn, pool } = report;
+  const { event, look, generatedAt, signedUp, pool } = report;
   const day = formatDate(lang, generatedAt, event.timezone, { day: "numeric", month: "short" });
-  const each = lightGrid(signedUp, cameIn, ROOM)?.each ?? 1;
+  const each = peoplePerLight(signedUp);
   const truths = [pool?.sample ? t("pozo.verdad.sample") : pool ? t("pozo.verdad.event") : "", each > 1 ? t("informe.luz", { n: each }) : ""].filter(Boolean);
   const check = (
     <a className="boton boton-primario" href="#comprobar">

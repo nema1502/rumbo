@@ -50,6 +50,8 @@ export function reportFacts({ benefits, headlineId, paid, returned, standVisits,
 
 /** Con más personas que estas, cada luz vale por varias: más chicas ya no se pueden contar. */
 const MOST_LIGHTS = 1200;
+/** Cuántas personas vale cada luz. Casi siempre, una. */
+export const peoplePerLight = (signedUp: number): number => Math.max(1, Math.ceil(signedUp / MOST_LIGHTS));
 
 /** Las filas van de a cinco, diez, quince: así se cuentan de un vistazo. */
 const FIVE = 5;
@@ -59,10 +61,9 @@ export interface LightGrid {
   rows: number;
   /** Cada cuánto va una luz. */
   pitch: number;
-  /** Cuántas hay, cuántas están prendidas y cuántas personas vale cada una. Casi siempre, una. */
+  /** Cuántas hay y cuántas están prendidas. */
   total: number;
   lit: number;
-  each: number;
 }
 
 interface Room {
@@ -75,13 +76,13 @@ interface Room {
 /** Las luces más grandes que entran en ese lugar. Null si no se inscribió nadie. */
 export function lightGrid(signedUp: number, cameIn: number, { width, height, most }: Room): LightGrid | null {
   if (signedUp <= 0) return null;
-  const each = Math.ceil(signedUp / MOST_LIGHTS);
+  const each = peoplePerLight(signedUp);
   const total = Math.ceil(signedUp / each);
   // Redondeado, pero sin mentir en las puntas: si vino alguien hay una prendida, y si faltó alguien, una apagada.
   const lit = cameIn <= 0 ? 0 : cameIn >= signedUp ? total : Math.min(total - 1, Math.max(1, Math.round(cameIn / each)));
   for (let columns = FIVE * Math.ceil(width / most / FIVE); ; columns += FIVE) {
     const pitch = width / columns;
     const rows = Math.ceil(total / columns);
-    if (rows * pitch <= height) return { columns, rows, pitch, total, lit, each };
+    if (rows * pitch <= height) return { columns, rows, pitch, total, lit };
   }
 }

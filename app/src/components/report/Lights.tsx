@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { lightGrid } from "./report-view.ts";
 
 /** El lugar de las luces, en píxeles de un celular de 390. En una pantalla más ancha crecen enteras. */
-export const ROOM = { width: 350, height: 196, most: 39 };
+const ROOM = { width: 350, height: 196, most: 39 };
 /** El radio de cada luz, en lo que va de una a otra. */
 const RADIUS = 0.33;
 

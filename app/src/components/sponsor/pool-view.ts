@@ -58,6 +58,16 @@ export interface DrawnCrowd {
   each: number;
 }
 
+/** still: ahí está. paying: ya es de alguien y se está pagando. leaves: el auspicio cerró recién, y se va. back: ya había vuelto. */
+export type CoinState = "still" | "paying" | "leaves" | "back";
+
+/** En qué está la moneda de cada lugar. `wasClosed`: si el auspicio ya estaba cerrado cuando se abrió la página. */
+export function coinState(place: number, { people, paying }: Pick<DrawnCrowd, "people" | "paying">, { isClosed, wasClosed }: { isClosed: boolean; wasClosed: boolean }): CoinState {
+  if (place < people) return place >= people - paying ? "paying" : "still";
+  if (!isClosed) return "still";
+  return wasClosed ? "back" : "leaves";
+}
+
 export function drawnCrowd({ people, maxPeople, perPerson, pending }: Pick<PoolView, "people" | "maxPeople" | "perPerson" | "pending">): DrawnCrowd {
   const each = Math.max(1, Math.ceil(maxPeople / MOST_DRAWN));
   const places = Math.max(1, Math.ceil(maxPeople / each));

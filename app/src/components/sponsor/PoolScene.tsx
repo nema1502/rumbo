@@ -47,7 +47,10 @@ export function PoolScene({ t, lang, look, event, pool, state, crowd, warnings, 
     <Scene tone="day" look={look} className="sponsor-scene pool" action={back ?? check}>
       <SceneBar event={event} aside={t(`pozo.estado.${state}`)} />
       <h1 className="oculto-visual">{t("pozo.titulo")}</h1>
-      <Big value={pool.people} label={t(pool.people === 1 ? "pozo.contada" : "pozo.contadas")} />
+      {/* La página se actualiza sola: a quien no la ve, le avisa que cambió la cuenta. */}
+      <div className="pool-count" aria-live="polite" aria-atomic="true">
+        <Big value={pool.people} label={t(pool.people === 1 ? "pozo.contada" : "pozo.contadas")} />
+      </div>
       <div className="sponsor-floor">
         <Ground />
         <PaidCrowd crowd={drawn} amount={formatAmount(lang, pool.perPerson)} isClosed={pool.closed} />

@@ -55,9 +55,9 @@ export function ReportSections({ t, lang, report: { benefits, stands, tickets, p
           <h3>{t("informe.auspicio")}</h3>
           {pool.view ? (
             <dl className="check-deal">
-              <Figure value={n(pool.view.people)} label={t("informe.auspicio.contadas")} />
-              <Figure value={n(pool.view.released)} label={t("informe.auspicio.pago")} />
-              <Figure value={n(pool.view.refund)} label={t(pool.view.closed ? "informe.auspicio.volvio" : "informe.auspicio.vuelve")} />
+              <Total value={n(pool.view.people)} label={t("informe.auspicio.contadas")} />
+              <Total value={n(pool.view.released)} label={t("informe.auspicio.pago")} />
+              <Total value={n(pool.view.refund)} label={t(pool.view.closed ? "informe.auspicio.volvio" : "informe.auspicio.vuelve")} />
             </dl>
           ) : (
             <p>{t("informe.auspicio.sinLeer")}</p>
@@ -103,7 +103,7 @@ function Row({ name, value, note, share }: { name: string; value: string; note?:
   );
 }
 
-const Figure = ({ value, label }: { value: string; label: string }) => (
+const Total = ({ value, label }: { value: string; label: string }) => (
   <div>
     <dt>{label}</dt>
     <dd>{value}</dd>

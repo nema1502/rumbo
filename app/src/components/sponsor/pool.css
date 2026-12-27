@@ -26,6 +26,9 @@
 .pool-warning summary::after { content: "?"; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--sobre-color); color: var(--amarillo); font: 800 0.95rem/1 var(--display); }
 .pool-warning p { padding: 0 16px 14px; line-height: 1.4; }
 
+/* Es solo para el lector de pantalla: el número se acomoda como si no estuviera. */
+.pool-count { display: contents; }
+
 @media (min-width: 900px) {
   .pool .sponsor-floor { padding-top: max(110px, 16dvh); }
   .pool .crowd { max-height: calc(100dvh - 340px); }

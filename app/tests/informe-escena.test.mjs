@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { lightGrid, reportFacts } = await import("../src/components/report/report-view.ts");
+const { lightGrid, peoplePerLight, reportFacts } = await import("../src/components/report/report-view.ts");
 
 const beneficio = (id, redeemed, granted = 100) => ({ id, name: id, granted, redeemed });
 const NADA = { benefits: [], headlineId: null, paid: 0, returned: 0, standVisits: 0, repeats: 0 };
@@ -29,17 +29,17 @@ const LUGAR = { width: 350, height: 196, most: 39 };
 test("una luz por persona, prendida si vino, en filas que se cuentan de un vistazo", () => {
   assert.equal(lightGrid(0, 0, LUGAR), null);
   const taller = lightGrid(49, 35, LUGAR);
-  assert.deepEqual([taller.columns, taller.rows, taller.total, taller.lit, taller.each], [10, 5, 49, 35, 1]);
+  assert.deepEqual([taller.columns, taller.rows, taller.total, taller.lit], [10, 5, 49, 35]);
   for (let inscriptas = 1; inscriptas <= 1200; inscriptas++) {
     const luces = lightGrid(inscriptas, inscriptas, LUGAR);
     assert.equal(luces.columns % 5, 0, `${inscriptas}: ${luces.columns} por fila`);
     assert.ok(luces.rows * luces.pitch <= LUGAR.height && luces.pitch <= LUGAR.most, `${inscriptas}: no entran`);
-    assert.deepEqual([luces.total, luces.lit, luces.each], [inscriptas, inscriptas, 1]);
+    assert.deepEqual([luces.total, luces.lit, peoplePerLight(inscriptas)], [inscriptas, inscriptas, 1]);
   }
 });
 
 test("con miles, cada luz vale por varias personas y no miente en las puntas", () => {
   const luces = (vinieron) => lightGrid(5000, vinieron, LUGAR);
   assert.deepEqual([0, 1, 4999, 5000].map((n) => luces(n).lit), [0, 1, 999, 1000]);
-  assert.equal(luces(1).each, 5);
+  assert.equal(peoplePerLight(5000), 5);
 });

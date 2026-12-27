@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { TALL, rowSizes, seatPeople } = await import("../src/components/sponsor/crowd-seats.ts");
-const { MOST_DRAWN, drawnCrowd, poolState, poolWarnings, whoCounted } = await import("../src/components/sponsor/pool-view.ts");
+const { MOST_DRAWN, coinState, drawnCrowd, poolState, poolWarnings, whoCounted } = await import("../src/components/sponsor/pool-view.ts");
 
 const LUGAR = { width: 350, height: 296, most: 78 };
 const suma = (filas) => filas.reduce((total, n) => total + n, 0);
@@ -79,6 +79,14 @@ test("quién leyó a la gente: en los que abre este servidor hay que creerle tam
   assert.equal(whoCounted("organizer", null), "organizer");
   assert.equal(whoCounted("sponsor", { autoAuthorize: false }), "test");
   assert.equal(whoCounted("sponsor", { autoAuthorize: true }), "sample");
+});
+
+test("la moneda de quien vino se queda, la que se está pagando late, y las que sobran se van solo si alguien estaba mirando cuando cerró", () => {
+  const gente = { people: 3, paying: 1 };
+  const monedas = (cierre) => [0, 1, 2, 3, 4].map((lugar) => coinState(lugar, gente, cierre));
+  assert.deepEqual(monedas({ isClosed: false, wasClosed: false }), ["still", "still", "paying", "still", "still"]);
+  assert.deepEqual(monedas({ isClosed: true, wasClosed: false }).slice(3), ["leaves", "leaves"]);
+  assert.deepEqual(monedas({ isClosed: true, wasClosed: true }).slice(3), ["back", "back"]);
 });
 
 test("una figura por persona hasta trescientas; con más, cada una vale por varias y no miente en las puntas", () => {

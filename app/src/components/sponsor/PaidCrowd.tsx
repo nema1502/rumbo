@@ -2,12 +2,12 @@
 // La gente por la que paga un auspicio: cada persona, parada en su moneda. Las monedas sin nadie son la plata que todavía espera
 // a alguien; cuando el auspicio cierra se van, y quedan los lugares, punteados. No se parecen a quienes vinieron, a propósito: son
 // un conteo, y el elenco es siempre el mismo.
-import { useRef, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Figure, PAPER } from "@/components/aura/person/Figure.tsx";
 import { lookOf } from "@/components/aura/person/look.ts";
 import "@/components/aura/person/person.css";
 import { seatPeople, type Seat } from "./crowd-seats.ts";
-import type { DrawnCrowd } from "./pool-view.ts";
+import { coinState, type CoinState, type DrawnCrowd } from "./pool-view.ts";
 import "./crowd.css";
 
 /** El lugar de la foto, en píxeles de un celular de 390. En una pantalla más ancha crece entera. */
@@ -29,20 +29,21 @@ interface PaidCrowdProps {
   isClosed: boolean;
 }
 
-export function PaidCrowd({ crowd: { places, people, paying }, amount, isClosed }: PaidCrowdProps) {
-  // Quienes ya estaban al abrir la página no caen: cae la que entra mientras se mira.
-  const alreadyIn = useRef(people);
+export function PaidCrowd({ crowd, amount, isClosed }: PaidCrowdProps) {
+  const { places, people } = crowd;
+  // Se mueve solo lo que pasa mientras se mira: cae quien entra, y si el auspicio cierra, las monedas que sobraron se van.
+  const [atFirst] = useState({ people, isClosed });
   const { rows, height } = seatPeople(places, people, ROOM);
   const bottom = (COIN.ry + COIN.frontEdge) * rows[0]![0]!.size + 1;
 
   const spot = (seat: Seat, isFront: boolean) => {
-    const isTaken = seat.index < people;
-    const hasCoin = isTaken || !isClosed;
+    const coin = coinState(seat.index, crowd, { isClosed, wasClosed: atFirst.isClosed });
+    const isEmpty = coin === "leaves" || coin === "back";
     return (
       <g key={seat.index} className="crowd-seat" style={{ transform: `translate(${seat.x.toFixed(1)}px, ${seat.y.toFixed(1)}px)` }}>
-        {hasCoin && <Coin size={seat.size} amount={isFront ? amount : null} isPaying={isTaken && seat.index >= people - paying} />}
-        {!hasCoin && <ellipse className="crowd-empty" rx={seat.size * COIN.rx} ry={seat.size * COIN.ry} />}
-        {isTaken && <Standing seat={seat} isNew={seat.index >= alreadyIn.current} />}
+        {isEmpty && <ellipse className="crowd-empty" rx={seat.size * COIN.rx} ry={seat.size * COIN.ry} />}
+        {coin !== "back" && <Coin size={seat.size} amount={isFront ? amount : null} state={coin} />}
+        {seat.index < people && <Standing seat={seat} isNew={seat.index >= atFirst.people} />}
       </g>
     );
   };
@@ -89,11 +90,11 @@ function Standing({ seat: { index, size }, isNew }: { seat: Seat; isNew: boolean
 }
 
 /** `amount` va solo en la fila de adelante: en las otras el canto casi no se ve. */
-function Coin({ size, amount, isPaying }: { size: number; amount: string | null; isPaying: boolean }) {
+function Coin({ size, amount, state }: { size: number; amount: string | null; state: CoinState }) {
   const [rx, ry] = [size * COIN.rx, size * COIN.ry];
   const edge = size * (amount === null ? COIN.edge : COIN.frontEdge);
   return (
-    <g className="crowd-coin" data-paying={isPaying || undefined}>
+    <g className="crowd-coin" data-state={state}>
       <path className="crowd-edge" d={`M${-rx} 0V${edge}A${rx} ${ry} 0 0 0 ${rx} ${edge}V0Z`} />
       <ellipse className="crowd-face" rx={rx} ry={ry} />
       <ellipse className="crowd-rim" rx={rx * 0.8} ry={ry * 0.77} strokeWidth={Math.max(0.6, size * 0.022)} />

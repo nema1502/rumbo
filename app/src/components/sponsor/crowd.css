@@ -5,6 +5,8 @@
 .crowd-rim { fill: none; stroke: #d49a25; opacity: 0.6; }
 .crowd-amount { fill: #0f1c2e; font-family: var(--display); font-weight: 800; text-anchor: middle; font-variant-numeric: tabular-nums; }
 .crowd-empty { fill: none; stroke: var(--control); stroke-width: 1.5; stroke-dasharray: 4 3.4; }
+/* La que volvió a quien la puso ya no está: si alguien estaba mirando, se la ve irse. */
+.crowd-coin[data-state="leaves"] { opacity: 0; }
 /* Son un conteo: quietas. Cien personas parpadeando a la vez distraen, y le piden trabajo al celular para nada. */
 .crowd .person-eyes { animation: none; }
 
@@ -17,7 +19,8 @@
   .crowd-person[data-lands] { transform-box: fill-box; transform-origin: 50% 97%; animation: crowd-lands 700ms both; }
   .crowd-seat:has([data-lands]) .crowd-coin { transform-box: fill-box; transform-origin: 50% 100%; animation: crowd-pressed var(--t-vuelta) var(--c-aguja) 330ms backwards; }
   /* Todavía se le está pagando: su moneda late, como la fuente. */
-  .crowd-coin[data-paying] { animation: crowd-beats 1.4s ease-in-out infinite alternate; }
+  .crowd-coin[data-state="paying"] { animation: crowd-beats 1.4s ease-in-out infinite alternate; }
+  .crowd-coin[data-state="leaves"] { animation: crowd-leaves var(--t-pasa) var(--c-sale) calc(var(--row) * var(--t-fila)); }
 }
 @keyframes crowd-lands {
   0% { transform: translateY(-46vh); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
@@ -29,3 +32,4 @@
 }
 @keyframes crowd-pressed { from { transform: scaleY(0.7); } }
 @keyframes crowd-beats { to { opacity: 0.35; } }
+@keyframes crowd-leaves { from { opacity: 1; } 70% { opacity: 1; } to { opacity: 0; transform: translate(60px, -50vh) rotate(14deg); } }
