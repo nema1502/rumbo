@@ -133,7 +133,7 @@ sequenceDiagram
 
 **7. The check.** Ana presses "verify" in the panel. The server reads `info`, `attendees` and the `status` of each pass from the contracts and compares them with the database. What the chain has and the database lacks is added; what only the database has is listed as pending or as a difference (`refreshFromChain` in [`panel.ts`](../app/src/server/panel.ts)).
 
-**8. The report.** The sponsor gets numbers, never names: how many came in and how many coffees were served. The report in the panel shows only the numbers. The PDF version, made from the console with `pnpm informe`, also lists the contracts and a sample of the transactions, so the sponsor can check them ([`informe.ts`](../app/src/server/informe.ts)).
+**8. The report.** The sponsor gets numbers, never names: how many came in and how many coffees were served. The report in the panel shows only the numbers, and the organizer can send it with a link that needs no key and can be turned off. The PDF version, made from the console with `pnpm informe`, also lists the contracts and a sample of the transactions, so the sponsor can check them ([`informe.ts`](../app/src/server/informe.ts)).
 
 ## 6. What goes on the chain and what does not
 
