@@ -9,6 +9,7 @@ import "@/components/evento/evento.css";
 import { AlInicio } from "@/components/AlInicio.tsx";
 import { VolverAPagar } from "@/components/cobros/VolverAPagar.tsx";
 import { BotonCopiarEnlace } from "@/components/evento/BotonCopiarEnlace.tsx";
+import { DancingMark } from "@/components/marca/DancingMark.tsx";
 import { BotonEnlace, Chip, Pantalla, Tarjeta } from "@/components/ui.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
@@ -50,7 +51,12 @@ export default async function DonePage({ params, searchParams }: { params: Param
 
   return (
     <Pantalla
-      titulo={view.paid ? t("evento.listo.tituloPago") : t("evento.listo.tituloGratis")}
+      titulo={
+        <>
+          {view.paid ? t("evento.listo.tituloPago") : t("evento.listo.tituloGratis")}
+          <DancingMark dancing={false} size={64} />
+        </>
+      }
       bajada={correoReal ? t("evento.listo.texto", { correo: view.person.email }) : enMiCuenta ? t("evento.listo.textoCuenta") : t("evento.listo.textoPrueba")}
       accion={
         <>

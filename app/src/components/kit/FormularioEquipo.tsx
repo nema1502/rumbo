@@ -6,6 +6,7 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import type { TeamFormState } from "@/app/e/[slug]/equipo/actions.ts";
 import { BotonCopiarEnlace } from "@/components/evento/BotonCopiarEnlace.tsx";
+import { Waiting } from "@/components/marca/Waiting.tsx";
 import { Aviso, Boton, BotonEnlace, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 
@@ -61,7 +62,7 @@ function Estado({ error }: { error?: string }) {
   const t = useT();
   return (
     <div aria-live="polite" className="cuenta-estado">
-      {pending ? <Aviso>{t("kit.equipo.esperando")}</Aviso> : error ? <Aviso tono="alerta">{error}</Aviso> : null}
+      {pending ? <Waiting why={t("kit.equipo.esperando")} /> : error ? <Aviso tono="alerta">{error}</Aviso> : null}
     </div>
   );
 }

@@ -7,6 +7,7 @@
 import { useActionState, useState, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
+import { Waiting } from "@/components/marca/Waiting.tsx";
 import { Aviso, Boton, Campo, Tarjeta } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { FormularioConCuenta, type SesionAbierta } from "./FormularioConCuenta.tsx";
@@ -85,7 +86,7 @@ function Estado({ error }: { error?: string }) {
   const t = useT();
   return (
     <div aria-live="polite" className="cuenta-estado">
-      {pending ? <Aviso>{t("evento.form.esperando")}</Aviso> : error ? <Aviso tono="alerta">{error}</Aviso> : null}
+      {pending ? <Waiting why={t("evento.form.esperando")} /> : error ? <Aviso tono="alerta">{error}</Aviso> : null}
     </div>
   );
 }

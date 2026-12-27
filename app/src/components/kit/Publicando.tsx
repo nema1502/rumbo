@@ -6,6 +6,7 @@
 // Un borrador arranca solo únicamente con autoStart (se llegó desde "Publicar el evento", publicar-pedido.ts); si
 // no, la pantalla pide tocar "Publicar el evento": un enlace de otro sitio no publica nada.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DancingMark } from "@/components/marca/DancingMark.tsx";
 import { EnlaceDelEvento } from "@/components/panel/EnlaceDelEvento.tsx";
 import { Aviso, Boton, BotonEnlace, Chip } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
@@ -120,25 +121,27 @@ export function Publicando({ slug, eventName, initial, autoStart }: { slug: stri
           <p className="bajada">{empezado ? t("kit.publicando.bajada") : t("kit.publicando.confirmar")}</p>
         </header>
         <div className="pantalla-cuerpo">
-          {empezado && (
-            // Antes de abrir cuenta solo lo que falta para abrir: las credenciales de quien se inscribe. Mientras un paso
-            // corre, la barra se mueve (cada paso tarda varios segundos y no tiene avance propio que mostrar).
-            <div className="publicando-avance" aria-live="polite">
-              <p className="publicando-cifra">{t("kit.publicando.abriendo", { hechos: avance.publicDone, total: avance.publicTotal })}</p>
-              <div
-                className={corriendo ? "importar-barra barra-en-curso" : "importar-barra"}
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={avance.publicTotal}
-                aria-valuenow={avance.publicDone}
-                aria-label={t("kit.publicando.abriendo", { hechos: avance.publicDone, total: avance.publicTotal })}
-              >
-                <span style={{ width: `${porcentajeAbrir}%` }} />
-                {corriendo && <i aria-hidden="true" />}
-              </div>
-              <p className="chico apagado">{t("kit.publicando.cuanto", { segundos: SEGUNDOS_POR_CREDENCIAL * Math.max(1, avance.publicTotal - avance.publicDone) })}</p>
-            </div>
-          )}
+          {/* Antes de abrir cuenta solo lo que falta para abrir: las credenciales de quien se inscribe. Mientras un paso
+              corre, la marca baila: cada uno tarda varios segundos y no tiene avance propio que mostrar en la barra. */}
+          <div className="publicando-avance espera-zona" aria-live="polite">
+            {empezado && (
+              <>
+                {!problema && <DancingMark dancing={corriendo} size={64} />}
+                <p className="publicando-cifra">{t("kit.publicando.abriendo", { hechos: avance.publicDone, total: avance.publicTotal })}</p>
+                <div
+                  className="importar-barra"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={avance.publicTotal}
+                  aria-valuenow={avance.publicDone}
+                  aria-label={t("kit.publicando.abriendo", { hechos: avance.publicDone, total: avance.publicTotal })}
+                >
+                  <span style={{ width: `${porcentajeAbrir}%` }} />
+                </div>
+                <p className="chico apagado">{t("kit.publicando.cuanto", { segundos: SEGUNDOS_POR_CREDENCIAL * Math.max(1, avance.publicTotal - avance.publicDone) })}</p>
+              </>
+            )}
+          </div>
           {problema === "fallo" && <Aviso tono="alerta">{t("kit.publicando.error")}</Aviso>}
           {problema === "borrador" && <Aviso tono="alerta">{t("kit.publicando.errorBorrador")}</Aviso>}
           {problema === "tope" && <Aviso tono="alerta">{t("kit.publicando.errorTope")}</Aviso>}
@@ -170,6 +173,7 @@ export function Publicando({ slug, eventName, initial, autoStart }: { slug: stri
         </p>
         <h1 ref={titulo} tabIndex={-1} className="a-la-vista">
           {t("kit.publicando.listo")}
+          <DancingMark dancing={false} size={64} />
         </h1>
         <p className="bajada">{t("kit.publicando.listoBajada")}</p>
       </header>

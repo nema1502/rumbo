@@ -17,7 +17,7 @@
 | [Architecture](architecture.md), [threat model](threat-model.md) | How it runs on Stellar, what the network enforces, and what can go wrong / Cómo anda sobre Stellar, qué garantiza la red y qué puede salir mal | en |
 | [Stack](stack.md) | The pieces and why each one, on Stellar / Las piezas y por qué cada una, sobre Stellar | es |
 | [Rumbo on Solana](solana.md) | How the Solana edition works, and its limits / Cómo anda la edición de Solana y sus límites | es |
-| [Brand](marca.md) | Colors, measured contrast, type and tone / Colores, contrastes medidos, tipografía y tono | es |
+| [Brand](marca.md) | The logo, colors, measured contrast, type and tone / El logo, colores, contrastes medidos, tipografía y tono | es |
 | [Reports and certificates](../app/informes/README.md) | How the PDF report and certificates are made / Cómo se arman el informe y los certificados en PDF | es |
 | [Changelog](../CHANGELOG.md) | What changed and when / Qué cambió y cuándo | en, es |
 | [Contributing](../CONTRIBUTING.md) | How to send a change / Cómo mandar un cambio | en, es |
