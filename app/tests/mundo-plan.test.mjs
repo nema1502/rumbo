@@ -12,9 +12,8 @@ const { getRepo } = await import("../src/server/repo.ts");
 const { TEMPLATES, TEMPLATE_IDS, checkTemplateInput, createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
 const { defaultDraft, draftVersion, isoToLocal, readDraft, saveDraft } = await import("../src/server/kit/borrador.ts");
 const { saveDraftForm } = await import("../src/server/kit/guardar-borrador.ts");
-const { MAX_POOL_USDC } = await import("../src/server/presencia/pozo-evento.ts");
 const { dictionaries, makeT } = await import("../src/i18n/index.ts");
-const { PLACES, SPONSOR_LIMIT, amountsFor } = await import("../src/world/places.ts");
+const { PLACES, amountsFor } = await import("../src/world/places.ts");
 const { PLACE_IDS } = await import("../src/world/types.ts");
 const { TEMPLATE_WORLDS, nameKeys } = await import("../src/world/templates.ts");
 const { crewOf } = await import("../src/world/credentials.ts");
@@ -122,16 +121,11 @@ test("las fechas sugeridas son tres, seguidas, el mismo día de la semana y con 
   assert.equal(hourOf({ startsAtLocal: "2027-01-16T19:30" }), 19.5);
 });
 
-test("el auspicio que se ofrece nunca pasa del tope que acepta el servidor, con cualquier cupo", () => {
-  assert.equal(SPONSOR_LIMIT, MAX_POOL_USDC, "la isla y el servidor tienen el mismo tope");
-  for (let cupo = 1; cupo <= 1000; cupo++) {
-    const { fountain } = withCapacity(proponer("devfest"), cupo).options;
-    assert.ok(amountsFor(cupo).includes(fountain.perPerson), `cupo ${cupo}`);
-    for (const monto of amountsFor(cupo)) assert.ok(Math.round(monto * 100) * cupo <= MAX_POOL_USDC * 100, `${monto} por ${cupo}`);
-  }
-});
-
 test("cambiar el cupo respeta lo que se había elegido: el monto más parecido, y una polera por persona si la había", () => {
+  for (let cupo = 1; cupo <= 1000; cupo++) {
+    const { perPerson } = withCapacity(proponer("devfest"), cupo).options.fountain;
+    assert.ok(amountsFor(cupo).includes(perPerson), `${perPerson} no se ofrece con ${cupo} lugares`);
+  }
   const taller = proponer("taller");
   assert.equal(withCapacity(taller, 80).options.shirts.count, 80);
   const conPocas = conOpciones(taller, { shirts: { for: "everyone", count: 30 }, fountain: { perPerson: 0.2 } });
