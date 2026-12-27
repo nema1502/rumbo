@@ -31,12 +31,17 @@ export interface PassPathData {
   isOver: boolean;
 }
 
+/** Las tarjetas de la credencial que saben algo del camino, por el dato que cuentan (card-news.ts). */
+export type CardTopic = "booths" | "team" | "vote";
+
 /** Lo que una credencial sabe de su día. */
 export interface PassDay extends Omit<PassPathData, "look"> {
   checkedIn: boolean;
   /** Su visita contó para el auspicio. */
   isCounted: boolean;
   benefits: readonly CredentialBenefit[];
+  /** Las que están en esta misma pantalla: a esas se puede ir. En la copia para usar sin señal no hay ninguna. */
+  cards: readonly CardTopic[];
 }
 
 // ---------- Lo que sale ----------

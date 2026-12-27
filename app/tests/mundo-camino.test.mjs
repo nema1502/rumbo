@@ -15,7 +15,7 @@ const benefit = (place, more = {}) => ({
 const used = (place, more = {}) => benefit(place, { redeemed: true, state: "canjeado", ...more });
 const RAFFLE = benefit("raffle", { kind: "prize", state: "sorteo", inDraw: true });
 
-const day = (more = {}) => ({ checkedIn: false, isCounted: false, benefits: [], booths: null, team: null, vote: null, isOver: false, ...more });
+const day = (more = {}) => ({ checkedIn: false, isCounted: false, benefits: [], booths: null, team: null, vote: null, isOver: false, cards: [], ...more });
 const inside = (more = {}) => day({ checkedIn: true, ...more });
 const vote = (progress) => ({ vote: { progress, ballotId: "b" } });
 
@@ -25,6 +25,7 @@ const FULL = inside({
   booths: { visited: 0, goal: 3 },
   team: { name: null },
   vote: { progress: "waiting" },
+  cards: ["booths", "team", "vote"],
 });
 
 const ids = (path) => path.stops.map(({ id }) => id);
@@ -150,11 +151,14 @@ test("todo lo que se puede decir de una parada está escrito en los dos idiomas"
   for (const lang of ["es", "en"]) for (const key of keys) assert.ok(mundoCamino[lang][key], `${lang} ${key}`);
 });
 
-test("desde el camino se llega a la votación abierta, y solo si ya puede votar", () => {
-  const linkTo = (some) => tellingOf(pathOf(some).stops.find(({ id }) => id === "vote"), some, true).link?.href;
-  assert.equal(linkTo({ ...FULL, ...vote("open") }), "#voto-b");
-  assert.equal(linkTo({ ...FULL, checkedIn: false, ...vote("open") }), undefined);
-  assert.equal(linkTo({ ...FULL, ...vote("voted") }), undefined);
+test("desde el camino se llega a cada tarjeta que está en la pantalla, y a la votación solo si ya puede votar", () => {
+  const linkTo = (id, some) => tellingOf(pathOf(some).stops.find((stop) => stop.id === id), some, true).link?.href;
+  assert.equal(linkTo("booths", FULL), "#ruta-titulo");
+  assert.equal(linkTo("teams", FULL), "#equipo-titulo");
+  assert.equal(linkTo("booths", { ...FULL, cards: [] }), undefined, "en la copia sin señal esas tarjetas no están");
+  assert.equal(linkTo("vote", { ...FULL, ...vote("open") }), "#voto-b");
+  assert.equal(linkTo("vote", { ...FULL, checkedIn: false, ...vote("open") }), undefined);
+  assert.equal(linkTo("vote", { ...FULL, ...vote("voted") }), undefined);
 });
 
 // ---------- El sendero ----------

@@ -118,7 +118,7 @@ test("cada canje sabe en qué lugar de la isla se busca", () => {
 async function credentialOf(event, pass) {
   const view = await loadCredentialUnchecked(pass.id, { chain: false });
   const path = await passPath(event, await getPassRoute(pass.id), await passTeamState(repo, event, pass));
-  const { stops } = pathOf({ checkedIn: view.checkedIn, isCounted: false, benefits: view.benefits, ...path });
+  const { stops } = pathOf({ checkedIn: view.checkedIn, isCounted: false, benefits: view.benefits, cards: [], ...path });
   return { path, stops: stops.map(({ id, state }) => `${id} ${state}`) };
 }
 

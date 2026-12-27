@@ -16,6 +16,7 @@ export interface Telling {
 }
 
 const say = (path: string, vars?: Vars): Phrase => ({ key: `mundo.camino.${path}`, vars });
+const linkTo = (href: string, path: string): Pick<Telling, "link"> => ({ link: { ...say(path), href } });
 
 export function tellingOf(stop: Stop, day: PassDay, isNext: boolean): Telling {
   const status = statusOf(stop, day, isNext);
@@ -30,23 +31,23 @@ function statusOf({ id, state, used, total }: Stop, { isOver }: PassDay, isNext:
   return say(`estado.${state}`, { n: used, total });
 }
 
-function explain(stop: Stop, { checkedIn, isCounted, booths, team, vote }: PassDay): Omit<Telling, "status"> {
+function explain(stop: Stop, { checkedIn, isCounted, booths, team, vote, cards }: PassDay): Omit<Telling, "status"> {
   switch (stop.id) {
     case "gate":
       return { text: say(!checkedIn ? "gate.antes" : isCounted ? "gate.cuenta" : "gate.listo") };
     case "booths":
       return {
         text: say("booths.sellos", { n: booths?.visited ?? 0, total: booths?.goal ?? 0 }),
-        link: { ...say("booths.ver"), href: "#ruta-titulo" },
+        ...(cards.includes("booths") && linkTo("#ruta-titulo", "booths.ver")),
       };
     case "teams":
       return {
         text: team?.name ? say("teams.listo", { equipo: team.name }) : say("teams.falta"),
-        link: { ...say("teams.ver"), href: "#equipo-titulo" },
+        ...(cards.includes("team") && linkTo("#equipo-titulo", "teams.ver")),
       };
     case "vote": {
       if (vote?.progress !== "open") return { text: say(`vote.${vote?.progress ?? "waiting"}`) };
-      return checkedIn ? { text: say("vote.open"), link: { ...say("vote.ver"), href: `#voto-${vote.ballotId}` } } : { text: say("vote.antes") };
+      return checkedIn ? { text: say("vote.open"), ...linkTo(`#voto-${vote.ballotId}`, "vote.ver") } : { text: say("vote.antes") };
     }
     case "raffle":
       if (stop.total > 0) return { text: say("raffle.gano") };

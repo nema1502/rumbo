@@ -3,9 +3,9 @@
 // equipo y la votación. Cada tarjeta se pone al día sola; si además se lo cuenta al camino, él se pinta en el momento y
 // nadie le pregunta dos veces lo mismo al servidor.
 import { useEffect, useSyncExternalStore } from "react";
-import type { PassPathData } from "./stops.ts";
+import type { CardTopic, PassPathData } from "./stops.ts";
 
-export type CardNews = Partial<Pick<PassPathData, "booths" | "team" | "vote">>;
+export type CardNews = Partial<Pick<PassPathData, CardTopic>>;
 
 const NOTHING: CardNews = {};
 let news = NOTHING;
@@ -26,7 +26,7 @@ export function useCardNews(): CardNews {
 }
 
 /** Lo llama la tarjeta que lo sabe, con lo último que sabe; con undefined, nada. Cuando se va de la pantalla, se olvida. */
-export function useTellPath<Topic extends keyof CardNews>(topic: Topic, value: CardNews[Topic]): void {
+export function useTellPath<Topic extends CardTopic>(topic: Topic, value: CardNews[Topic]): void {
   // Como texto: la tarjeta arma el objeto de nuevo en cada vuelta, y así solo se avisa cuando dice otra cosa.
   const said = value === undefined ? null : JSON.stringify(value);
   useEffect(() => {
