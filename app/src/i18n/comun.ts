@@ -44,6 +44,8 @@ export const comun = {
     "comprobar.evento": "Cada credencial, entrada y canje queda anotado en Stellar, un registro público, sin nombres ni correos. Estos enlaces lo abren en un explorador que no es de Rumbo.",
     "comprobar.credencial": "Tu inscripción quedó anotada en Stellar, un registro público, sin tu nombre ni tu correo. Este enlace la abre en un explorador que no es de Rumbo.",
     "comprobar.abrir": "Ver el registro de {nombre}",
+    "comprobar.canjes": "Ahí, cada check_in es una persona que entró y cada redeem es algo que se entregó. El número del redeem dice qué: {lista}. Cuentan solo los que salieron bien.",
+    "comprobar.canje": "{n} es {nombre}",
     "comprobar.abrirInscripcion": "Ver mi inscripción en el registro",
 
     "cuenta.modoPrueba": "Modo de prueba: tu credencial queda en una cuenta de prueba que guarda este servidor.",
@@ -112,6 +114,8 @@ export const comun = {
     "comprobar.evento": "Every pass, check-in and redemption is written on Stellar, a public record, with no names or emails. These links open it in an explorer that does not belong to Rumbo.",
     "comprobar.credencial": "Your registration is written on Stellar, a public record, without your name or your email. This link opens it in an explorer that does not belong to Rumbo.",
     "comprobar.abrir": "See the record of {nombre}",
+    "comprobar.canjes": "There, each check_in is a person who came in and each redeem is something handed out. The number in the redeem says what: {lista}. Only the ones that went through count.",
+    "comprobar.canje": "{n} is {nombre}",
     "comprobar.abrirInscripcion": "See my registration on the record",
 
     "cuenta.modoPrueba": "Test mode: your pass stays in a test account kept by this server.",

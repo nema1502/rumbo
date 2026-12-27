@@ -863,7 +863,7 @@ function DetalleCadena({ cadena, nombreDe, timezone }: { cadena: EstadoCadena; n
       <Comprobar
         t={t}
         texto={t("comprobar.evento")}
-        enlaces={result.contracts.flatMap((c) => (c.url ? [{ url: c.url, etiqueta: t("comprobar.abrir", { nombre: c.label }) }] : []))}
+        enlaces={result.contracts.flatMap((c) => (c.url ? [{ url: c.url, etiqueta: t("comprobar.abrir", { nombre: c.label }), canjes: c.benefits }] : []))}
       />
       {result.mismatches.length > 0 && (
         <>

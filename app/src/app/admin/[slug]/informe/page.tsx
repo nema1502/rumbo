@@ -13,7 +13,7 @@ import { getLang } from "@/i18n/server.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
-import { getSponsorReport } from "@/server/panel.ts";
+import { contractBenefits, getSponsorReport } from "@/server/panel.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
 import { panelEventBySlug } from "@/server/evento-del-panel.ts";
@@ -46,10 +46,16 @@ export default async function InformePage({ params, searchParams }: { params: Pa
 
   const [report, tickets] = await Promise.all([getSponsorReport(event, repo), repo.listTicketTypes(event.id)]);
   // Cada tipo de entrada tiene su contrato; los que comparten uno van en el mismo enlace.
-  const contracts = [...new Set(tickets.map((ticket) => ticket.contractId).filter((id) => id !== null))].map((id) => ({
-    url: explorerUrl(reportNetwork(), "contract", id),
-    etiqueta: t("comprobar.abrir", { nombre: tickets.filter((ticket) => ticket.contractId === id).map((ticket) => ticket.name).join(", ") }),
-  }));
+  const contracts = await Promise.all(
+    [...new Set(tickets.map((ticket) => ticket.contractId).filter((id) => id !== null))].map(async (id) => {
+      const suyas = tickets.filter((ticket) => ticket.contractId === id);
+      return {
+        url: explorerUrl(reportNetwork(), "contract", id),
+        etiqueta: t("comprobar.abrir", { nombre: suyas.map((ticket) => ticket.name).join(", ") }),
+        canjes: await contractBenefits(suyas, repo),
+      };
+    }),
+  );
   const corte = formatDate(lang, report.generatedAt, event.timezone, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const when = formatEventWhen(lang, event);
   const lugar = formatEventWhere(event);
