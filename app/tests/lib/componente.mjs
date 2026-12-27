@@ -30,7 +30,8 @@ export function componente(path, imports = {}) {
   const loaded = new Map();
   function load(file) {
     if (file.endsWith(".css")) return {};
-    if (!file.endsWith(".tsx")) return require(file);
+    // Lo que usa React se arma acá, con el de mentira. Lo demás (src/lib) lo carga Node tal cual.
+    if (!file.endsWith(".tsx") && !file.startsWith(join(SRC, "components"))) return require(file);
     if (loaded.has(file)) return loaded.get(file);
     const exports = {};
     loaded.set(file, exports);
