@@ -33,7 +33,7 @@
 \RequirePackage{xcolor}
 \RequirePackage{graphicx}
 \RequirePackage{tikz}
-\usetikzlibrary{calc}
+\usetikzlibrary{calc,svg.path}
 \RequirePackage{tcolorbox}
 \tcbuselibrary{skins,raster}
 \RequirePackage{array}
@@ -267,19 +267,15 @@
     \node[anchor=south, inner sep=0, font=\fontsize{7.8}{10}\selectfont\bfseries\color{tinta}] at (\rumbo@t,4.8) {#4};
   \end{tikzpicture}\par}
 
-% ---------- La brújula ----------
-% El símbolo de la marca dibujado como site/assets/logo.svg: el anillo, la aguja girada 35 grados con
-% la punta naranja, y el punto del centro. \rumboBrujula{radio en mm}{color del anillo}{color de la
-% cola}{color del punto}. En el logo, el anillo va al 50 por ciento y la cola al 85: acá esos colores
-% ya vienen mezclados con el fondo.
-\newcommand\rumboBrujula[4]{%
-  \begin{scope}[x=#1mm/29, y=#1mm/29]
-    \draw[color=#2, line width=0.075*#1pt] (0,0) circle[radius=29];
-    \begin{scope}[rotate=-35]
-      \fill[naranja] (0,28) -- (9,0) -- (0,4) -- (-9,0) -- cycle;
-      \fill[#3] (0,-28) -- (-9,0) -- (0,-4) -- (9,0) -- cycle;
-    \end{scope}
-    \fill[#4] (0,0) circle[radius=4];
+% ---------- La marca ----------
+% El logo, dibujado con los mismos trazos que el de la app: los escribe scripts/iconos.mjs en marca/aro.tex.
+% \rumboAro{lado en mm}{color de la tinta}, centrado en el origen. Los trazos vienen en un cuadro de 64 puntos y
+% con la y hacia abajo; un milímetro son 2,845274 puntos.
+\input{marca/aro.tex}
+\newcommand\rumboAro[2]{%
+  \begin{scope}[scale=#1*2.845274/64, yscale=-1, shift={(-32pt,-32pt)}]
+    \fill[#2] \rumboAroTinta;
+    \fill[naranja] \rumboAroPunta;
   \end{scope}}
 
 % ---------- La página: el aviso de ejemplo, la cabecera y el pie ----------
@@ -293,8 +289,8 @@
   }{}}
 
 \newcommand\rumbo@cabeceraYPie{%
-  \node[anchor=west, inner sep=0] at (22,-19.5) {\includegraphics[height=5.6mm]{marca/logo-tinta.pdf}};
-  \node[anchor=west, inner sep=0, font=\rumboCifra\fontsize{12.5}{13}\selectfont\color{tinta}] at (29.3,-19.5) {Rumbo};
+  \begin{scope}[shift={(24.5,-19.5)}]\rumboAro{6.2}{tinta}\end{scope}
+  \node[anchor=west, inner sep=0, font=\rumboCifra\fontsize{12.5}{13}\selectfont\color{tinta}] at (28,-19.5) {Rumbo};
   \node[anchor=east, inner sep=0, text width=110mm, align=right, font=\fontsize{8}{10}\selectfont\color{apagado}] at (188,-19.5) {\V{t.cabecera}};
   \draw[line width=0.4pt, color=lineaPapel] (22,-280.5) -- (188,-280.5);
   \node[anchor=west, inner sep=0, font=\fontsize{7.8}{10}\selectfont\color{apagado}] at (22,-285.5) {\V{t.pie}};
