@@ -1,0 +1,118 @@
+// La hoja de credenciales para imprimir desde el panel (/api/admin/<evento>/credenciales: todas, o solo las
+// pedidas con ?ids=). Como el CSV: pide la clave de organizador, y reusa renderCredentialSvg. Sin red: la hoja
+// lee solo la base, no entra a la cadena por cada pase (para eso está la credencial individual).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
+
+entornoDePrueba();
+const { NextRequest } = await import("next/server");
+const { getRepo } = await import("../src/server/repo.ts");
+const stellar = await import("../src/server/stellar.ts");
+const { getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
+const { GET: credenciales } = await import("../src/app/api/admin/[slug]/credenciales/route.ts");
+
+const repo = getRepo();
+
+// Sin red: una lectura a la cadena contaría como trampa de la hoja (y haría la impresión lentísima).
+let lecturas = 0;
+stellar.rumboPass.status = async () => {
+  lecturas++;
+  return { has_pass: true, number: 1, checked_in: false, redeemed: [] };
+};
+stellar.rumboPass.register = async () => ({ hash: "h", ledger: 1, returnValue: 1, number: ++lecturas });
+
+async function llamar(slug, query) {
+  const request = new NextRequest(`http://localhost/api/admin/${slug}/credenciales${query ? `?${query}` : ""}`, { method: "GET" });
+  const res = await credenciales(request, { params: Promise.resolve({ slug }) });
+  return { status: res.status, tipo: res.headers.get("content-type"), cache: res.headers.get("cache-control"), cuerpo: await res.text() };
+}
+
+const trazoDe = (svg) => /<path d="(M[^"]+)" fill="#0F1C2E"\/>/.exec(svg)?.[1] ?? null;
+
+/** Una credencial de muestra, como la de credencial-svg.test.mjs, solo con el nombre y el QR que interesa. */
+function vistaDeMuestra(nombre, qrPayload) {
+  return {
+    pass: { id: "PASEPRUEBA12" },
+    person: { name: nombre },
+    event: { name: "Evento de prueba", startsAt: "2026-11-22T09:00:00-04:00", endsAt: "2026-11-22T19:00:00-04:00", timezone: "America/La_Paz", place: "Santa Cruz de la Sierra", venue: null },
+    ticketType: { name: "Inscripción" },
+    kind: "attendee",
+    team: null,
+    number: null,
+    total: 1,
+    paid: false,
+    checkedIn: false,
+    benefits: [],
+    qrPayload,
+    live: { passId: "PASEPRUEBA12", key: "", keyId: "" },
+    chainChecked: false,
+  };
+}
+
+test("la hoja completa: sin acceso 401, con acceso una figura por credencial emitida y ninguna lectura a la cadena", async () => {
+  const d = await eventoDePrueba(repo);
+  const ana = await paseDePrueba(repo, d, { name: "Ana Quiroga" });
+  await paseDePrueba(repo, d, { name: "Beto Prueba" });
+  await paseDePrueba(repo, d, { name: "Caro Sosa" });
+  // Una credencial pendiente no se imprime: todavía no existe el pase del que depende su QR.
+  const pendientePersona = await repo.upsertPerson({ name: "Pendiente Hoja", email: "pendiente.hoja@example.com" });
+  await repo.createPass({ eventId: d.event.id, personId: pendientePersona.id, ticketTypeId: d.ticket.id, status: "pending" });
+
+  const sinNada = await llamar(d.event.slug, "");
+  assert.equal(sinNada.status, 401);
+  const mala = await llamar(d.event.slug, "k=CLAVENO");
+  assert.equal(mala.status, 401);
+
+  lecturas = 0;
+  const clave = await getOrCreateOrganizerKey(d.event.id);
+  const hoja = await llamar(d.event.slug, `k=${clave}`);
+  assert.equal(hoja.status, 200);
+  assert.match(hoja.tipo ?? "", /text\/html/);
+  assert.equal(hoja.cache, "no-store");
+  // Tres credenciales, cada una con su SVG de 100 por 150 milímetros, y su nombre.
+  assert.equal([...hoja.cuerpo.matchAll(/<svg\s/g)].length, 3);
+  assert.match(hoja.cuerpo, /viewBox="0 0 400 600"/);
+  assert.match(hoja.cuerpo, /width="100mm"/);
+  assert.match(hoja.cuerpo, /height="150mm"/);
+  for (const nombre of ["Ana Quiroga", "Beto Prueba", "Caro Sosa"]) assert.ok(hoja.cuerpo.includes(nombre), nombre);
+  // El QR de la credencial impresa, el mismo que acepta el escáner en la puerta: la credencial de la hoja dibuja
+  // el mismo trazado que dibuja renderCredentialSvg con ese payload (el QR va como path, no como texto).
+  const { buildPrintedPayload } = await import("../src/server/qr.ts");
+  const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
+  const { renderCredentialSvg } = await import("../src/server/evento/credencial-svg.ts");
+  const payload = buildPrintedPayload(ana.pass.id, await getEventQrKeys(d.event.id));
+  const muestra = renderCredentialSvg(vistaDeMuestra("Ana Quiroga", payload), "es");
+  const hojaCredencial = hoja.cuerpo.slice(hoja.cuerpo.indexOf("Ana Quiroga"));
+  assert.equal(trazoDe(hojaCredencial), trazoDe(muestra), "el QR impreso lleva la firma del pase");
+  // La hoja no entra a la cadena: los estados quedan como están en la base.
+  assert.equal(lecturas, 0, "ninguna consulta a la cadena al armar la hoja");
+});
+
+test("elegidas por ids: esas solas y en el orden pedido; lo que no es de este evento o está pendiente no sale", async () => {
+  const d = await eventoDePrueba(repo);
+  const otra = await eventoDePrueba(repo);
+  const ana = await paseDePrueba(repo, d, { name: "Ana Chica" });
+  const beto = await paseDePrueba(repo, d, { name: "Beto Chico" });
+  await paseDePrueba(repo, otra, { name: "De Otro Evento" });
+  // Pendiente del mismo evento: pedida a propósito, no sale.
+  const persona = await repo.upsertPerson({ name: "Pendiente Pago", email: "pe@example.com" });
+  const pendiente = await repo.createPass({ eventId: d.event.id, personId: persona.id, ticketTypeId: d.ticket.id, status: "pending" });
+
+  const clave = await getOrCreateOrganizerKey(d.event.id);
+  const otraClave = await getOrCreateOrganizerKey(otra.event.id);
+
+  const nadie = await llamar(d.event.slug, `k=${clave}&ids=`);
+  assert.equal(nadie.status, 200);
+  assert.equal([...nadie.cuerpo.matchAll(/<svg\s/g)].length, 0, "ids vacío: hoja sin nadie");
+
+  const elegidas = await llamar(d.event.slug, `k=${clave}&ids=${beto.pass.id},${ana.pass.id},${ana.pass.id}`);
+  assert.equal([...elegidas.cuerpo.matchAll(/<svg\s/g)].length, 2);
+  assert.ok(elegidas.cuerpo.indexOf("Beto Chico") < elegidas.cuerpo.indexOf("Ana Chica"), "en el orden pedido");
+
+  const ajena = await llamar(otra.event.slug, `k=${otraClave}&ids=${ana.pass.id}`);
+  assert.ok(!ajena.cuerpo.includes("Ana Chica"), "un pase de otro evento no sale en su hoja");
+
+  const pendientePedido = await llamar(d.event.slug, `k=${clave}&ids=,${pendiente.id},`);
+  assert.equal([...pendientePedido.cuerpo.matchAll(/<svg\s/g)].length, 0, "una pendiente pedida a propósito no sale");
+});
