@@ -1,7 +1,7 @@
 // El flujo entero de Rumbo contra la red de prueba, con la app levantada, de punta a punta y por la API:
-//   1. el evento de muestra (pnpm seed, sobre una base nueva),
-//   2. una persona se inscribe gratis y otra compra la entrada con almuerzo (10 USDC de prueba, el de Circle, que su cuenta
-//      compró en la red con XLM: la plata sale de su cuenta y llega a quien organiza y a Rumbo en la misma transacción),
+//   1. el evento de muestra (pnpm seed, sobre una base nueva) y las cuentas de prueba que esperan a quien se inscriba,
+//   2. una persona se inscribe gratis y otra compra la entrada con almuerzo (10 USDC de prueba, el de Circle, comprado
+//      en la red con XLM: la plata sale de su cuenta y llega a quien organiza y a Rumbo en la misma transacción),
 //   3. cada una abre su credencial (la página, los datos y el SVG), y el enlace sin clave no abre,
 //   4. el escáner, por su API: la puerta registra a las dos (y la segunda lectura dice "ya entró"), la mesa
 //      del almuerzo canjea el de quien lo pagó, el segundo canje no pasa (ni en el escáner ni en el contrato)
@@ -140,6 +140,7 @@ const { formatStationCode } = await import("../src/lib/station-code.ts");
 const { decideVerdict } = await import("../src/lib/escaner-api.ts");
 const { verifyQrPayload, base64urlToBytes, bytesToBase64url, buildPrintedPayload } = await import("../src/server/qr.ts");
 const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
+const { countSpares, fillSpares, refillBelow, spareTarget } = await import("../src/server/cuentas-listas.ts");
 const { buildLivePayload } = await import("../src/lib/qr-live.ts");
 const { WINDOW_SECONDS } = await import("../src/lib/qr-codec.ts");
 const { CIRCLE_TEST_USDC, rumboPass, getBalance, getHorizon, getTestAsset, initialTestUsdc, readDeployInfo, fromStroops, accountExists, submitClassic } = await import("../src/server/stellar.ts");
@@ -299,7 +300,7 @@ try {
     log(`Test USDC: ${deploy.asset?.code}:${deploy.asset?.issuer} (contract ${deploy.asset?.contract}).`);
     log(
       deploy.asset?.issuer === CIRCLE_TEST_USDC.issuer
-        ? "It is the USDC that Circle issues on the testnet. Each account buys it on the network with the XLM that friendbot gives."
+        ? "It is the USDC that Circle issues on the testnet. It is bought on the network with test XLM."
         : "It is a test USDC of this clone, because Circle's could not be bought when pnpm setup:dev ran.",
     );
   }
@@ -340,6 +341,13 @@ try {
     }
     if (event.contractId === muestra.gratis?.contract) event = await repo.updateEvent(event.id, { contractId: nuevos.gratis });
     check(true, `free contract ${nuevos.gratis} and paid ${nuevos.pago}; the tickets of the event point to them`);
+  }
+  // El servidor las junta al publicar un evento, y este nace publicado.
+  const listas = spareTarget();
+  if (listas > 0) {
+    paso("The test accounts that wait ready for whoever signs up, as when an event is published");
+    await fillSpares(refillBelow(listas), listas);
+    check((await countSpares()) > 0, `${await countSpares()} accounts are already on the testnet: nobody waits while theirs is created`);
   }
   const evento = await pedir(`/api/evento/${SLUG}`);
   check(evento.status === 200 && Array.isArray(evento.cuerpo.tickets), `GET /api/evento/${SLUG} returns the event "${evento.cuerpo.event?.name}"`);
@@ -396,7 +404,7 @@ try {
   const tesoreria = deploy?.accounts.treasury ?? null;
   const antes = { organizador: organizador ? await saldo(organizador) : null, tesoreria: tesoreria ? await saldo(tesoreria) : null };
 
-  paso(`${gratis.nombre} registers for free with POST /api/evento/${SLUG}/inscripcion (it creates a test account and registers it in the contract)`);
+  paso(`${gratis.nombre} registers for free with POST /api/evento/${SLUG}/inscripcion (it takes a test account and registers it in the contract)`);
   let inicio = Date.now();
   const r1 = await json(`/api/evento/${SLUG}/inscripcion`, { ticketTypeId: entradaGratis.id, name: gratis.nombre, email: gratis.correo, lang: "en" });
   check(r1.status === 201 && r1.cuerpo.status === "created", `the pass was created (${r1.status} ${JSON.stringify({ ...r1.cuerpo, url: sinClave(r1.cuerpo.url) })}) in ${((Date.now() - inicio) / 1000).toFixed(0)} s`);

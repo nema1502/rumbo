@@ -33,7 +33,6 @@ export const mundoVivo = {
     "mundo.vivo.voto.secretos": "votos secretos",
     "mundo.vivo.voto.gano": "Ganó",
     "mundo.vivo.voto.empate": "Empate",
-    "mundo.vivo.voto.votos": "{nombre}: {n} votos",
     "mundo.vivo.voto.comprobar": "Comprobalo",
 
     // Cómo terminó
@@ -121,7 +120,6 @@ export const mundoVivo = {
     "mundo.vivo.voto.secretos": "secret votes",
     "mundo.vivo.voto.gano": "Winner",
     "mundo.vivo.voto.empate": "Tie",
-    "mundo.vivo.voto.votos": "{nombre}: {n} votes",
     "mundo.vivo.voto.comprobar": "Check it",
 
     "mundo.vivo.vinieron": "came",
