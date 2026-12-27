@@ -46,7 +46,9 @@ These codes are public on purpose, only for this event. Prefer your own copy? [O
 
 The invitation is solved: Luma does it well, and it scans the door too. The rest of the day still runs on paper and a spreadsheet. Lunch vouchers are paper, T-shirts are a column that somebody ticks by hand, and nobody knows who ate twice. A week later the sponsor gets a number that someone remembers.
 
-Rumbo is for **the people who run free community events of about 50 to 500 people with a sponsor**: meetups, hackathons, university clubs, women-in-tech days, Stellar chapters. For some of them the headcount is money. Stellar's ambassador program, for example, only counts an event with [at least twenty verified attendees](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting).
+Rumbo is for **the people who run free community events of about 50 to 500 people with a sponsor**: meetups, hackathons, university clubs, women-in-tech days, Stellar chapters.
+
+**For some of them the headcount is already money.** Stellar's ambassador program only counts an event with [at least twenty verified attendees](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting), pays for food up to 25 dollars per person, and [can recover the funds](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/budget-setting-and-review) if the report is incomplete. Hacktoberfest pays organizers back [a set amount for each person checked in at the venue](https://hacktoberfest-handbook.mlh.com/reimbursements), up to fifty people. The first asks for documents and spreadsheets, and the second had to build its own check-in.
 
 ## What it does
 

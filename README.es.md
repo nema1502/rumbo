@@ -46,7 +46,9 @@ Estos códigos son públicos a propósito, solo para este evento. ¿Preferís tu
 
 La invitación está resuelta: Luma lo hace bien, y también lee la puerta. El resto del día sigue en papel y en una planilla. Los vales del almuerzo son papelitos, las poleras son una columna que alguien tilda a mano y nadie sabe quién comió dos veces. Una semana después, quien auspicia recibe un número que alguien recuerda.
 
-Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 personas, con alguien que auspicia**: meetups, hackatones, clubes universitarios, días de mujeres en tecnología, capítulos de Stellar. Para algunos, la cantidad de gente es plata. El programa de embajadores de Stellar, por ejemplo, solo cuenta un evento con [al menos veinte asistentes verificados](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting).
+Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 personas, con alguien que auspicia**: meetups, hackatones, clubes universitarios, días de mujeres en tecnología, capítulos de Stellar.
+
+**Para algunos, la cantidad de gente ya es plata.** El programa de embajadores de Stellar solo cuenta un evento con [al menos veinte asistentes verificados](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting), paga la comida hasta 25 dólares por persona y [puede recuperar los fondos](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/budget-setting-and-review) si el informe está incompleto. Hacktoberfest le devuelve a quien organiza [un monto fijo por cada persona que marcó su entrada en el lugar](https://hacktoberfest-handbook.mlh.com/reimbursements), hasta cincuenta. El primero pide documentos y planillas, y el segundo tuvo que hacer su propio control de entrada.
 
 ## Qué hace
 
