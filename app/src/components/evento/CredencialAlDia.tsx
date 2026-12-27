@@ -52,6 +52,8 @@ function Check() {
 export function CredencialAlDia({ passId, accessKey, initial, children }: { passId: string; accessKey: string; initial: EstadoConsultado; children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoConsultado>(() => ({ ...initial, consulta: performance.timeOrigin }));
   const ocupado = useRef(false);
+  const [baja, setBaja] = useState(false);
+  const t = useT();
   const conGuia = initial.guide !== undefined;
   const [deCerca, setDeCerca] = useState(false);
   /** Lo último que contestó el servidor, cuándo cambió y cuándo se le preguntó. */
@@ -65,6 +67,7 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
       // El inicio del pedido, comparable entre pestañas, no el momento en que terminó la descarga.
       const consulta = performance.timeOrigin + performance.now();
       const res = await fetch(`/api/pase/${encodeURIComponent(passId)}?k=${encodeURIComponent(accessKey)}&fuente=base${conGuia ? "&guia=1" : ""}`, { cache: "no-store" });
+      if (res.status === 403 && (await res.json()).error === "revoked") setBaja(true);
       if (!res.ok) return;
       const data = (await res.json()) as EstadoConsultado & { live?: { gate?: LiveGate }; guide?: GuideState };
       if (Array.isArray(data.benefits)) {
@@ -102,6 +105,7 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
     };
   }, [traer, falta, deCerca]);
 
+  if (baja) return <p role="alert">{t("cuenta.existente.baja")}</p>;
   return (
     <SeguirDeCerca.Provider value={setDeCerca}>
       <AlDia.Provider value={estado}>{children}</AlDia.Provider>
