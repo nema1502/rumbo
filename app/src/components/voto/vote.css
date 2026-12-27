@@ -1,7 +1,8 @@
 /* La votación en la credencial: atardece, se toca una bandera, y el voto se dobla, se enciende y sube. Los movimientos salen de
    motion.css; con movimiento reducido cada cosa aparece en su lugar, entera. */
 
-.vote { position: relative; container-type: inline-size; }
+/* Va más abajo que la credencial: hasta que se la mira, el navegador no la dibuja, y la llegada no comparte el celular con ella. */
+.vote { position: relative; container-type: inline-size; content-visibility: auto; contain-intrinsic-size: auto 100vw auto 100dvh; }
 .vote .scene-stage { padding-top: 78px; }
 .vote .why .pop-body { max-height: 78dvh; overflow-y: auto; white-space: normal; }
 

@@ -76,9 +76,12 @@ export function TarjetaVotacion({ ballotId, question, status, passId, accessKey,
   const { fase, ballot, busy, error } = vote;
   const isClosed = ballot?.status === "closed";
   const view = voteView({ fase, busy, isSample, isClosed, needsPeople: vote.needsPeople, isMixed: vote.isMixed, isUncertain: vote.isUncertain });
+  const hasVotedHere = useRef(false);
   useEffect(() => {
-    // En este celular no queda qué eligió, ni en la memoria de la página.
+    if (view === "lantern") hasVotedHere.current = true;
     if (view !== "up") return;
+    if (hasVotedHere.current) tick([12, 70, 24]);
+    // En este celular no queda qué eligió, ni en la memoria de la página.
     setOption(null);
     setPaper((before) => before && { option: 0, label: "" });
   }, [view]);
