@@ -38,8 +38,9 @@ export function Headline({ name, when, where, most = 88 }: EventHeadline & { mos
 
 export function EventScene({ tone, look, headline, isle, children }: EventSceneProps) {
   return (
-    <Scene className="event-scene" menu tone={tone} look={look} isle={isle} action={children}>
+    <Scene className="event-scene" menu tone={tone} look={look} action={children}>
       <Headline {...headline} />
+      <div className="event-isle">{isle}</div>
     </Scene>
   );
 }

@@ -46,8 +46,14 @@
 }
 @supports (animation-timing-function: linear(0, 1)) {
   :root {
-    --c-asiento: linear(0, 0.006 1.5%, 0.025 3.3%, 0.056 5%, 0.101 7%, 0.197 10.5%, 0.521 21.3%, 0.613 24.8%, 0.695 28.2%, 0.76 31.5%, 0.816 34.8%, 0.865 38.3%, 0.905 41.8%, 0.941 46%, 0.969 50.5%, 0.989 55.5%, 1.003 61.3%, 1.011 75.3%, 1);
-    --c-aguja: linear(0, 0.008 1.5%, 0.037 3.3%, 0.083 5%, 0.142 6.8%, 0.288 10.3%, 0.708 19.3%, 0.821 22%, 0.919 24.8%, 0.993 27.3%, 1.053 29.8%, 1.099 32.3%, 1.134 35%, 1.162 39.8%, 1.155 45%, 1.129 49.8%, 1.022 64.5%, 0.981 75%, 0.975 87.3%, 0.99 99.8%, 1);
+    --c-asiento: linear(
+      0, 0.006 1.5%, 0.025 3.3%, 0.056 5%, 0.101 7%, 0.197 10.5%, 0.521 21.3%, 0.613 24.8%, 0.695 28.2%, 0.76 31.5%, 0.816 34.8%, 0.865 38.3%,
+      0.905 41.8%, 0.941 46%, 0.969 50.5%, 0.989 55.5%, 1.003 61.3%, 1.011 75.3%, 1
+    );
+    --c-aguja: linear(
+      0, 0.008 1.5%, 0.037 3.3%, 0.083 5%, 0.142 6.8%, 0.288 10.3%, 0.708 19.3%, 0.821 22%, 0.919 24.8%, 0.993 27.3%, 1.053 29.8%, 1.099 32.3%,
+      1.134 35%, 1.162 39.8%, 1.155 45%, 1.129 49.8%, 1.022 64.5%, 0.981 75%, 0.975 87.3%, 0.99 99.8%, 1
+    );
   }
 }
 
@@ -94,7 +100,15 @@
 @keyframes voltea-sale { to { transform: perspective(700px) rotateY(calc(var(--lado, 1) * 90deg)); } }
 @keyframes voltea-numero { from { transform: perspective(300px) rotateX(90deg); } }
 /* Sale del rumbo de la marca, 35 grados, y vuelve ahí: si la respuesta llega justo, ya está en su lugar. */
-@keyframes busca { 0%, 100% { transform: rotate(35deg); } 17% { transform: rotate(-26deg); } 37% { transform: rotate(98deg); } 54% { transform: rotate(6deg); } 69% { transform: rotate(63deg); } 83% { transform: rotate(20deg); } 92% { transform: rotate(41deg); } }
+@keyframes busca {
+  0%, 100% { transform: rotate(35deg); }
+  17% { transform: rotate(-26deg); }
+  37% { transform: rotate(98deg); }
+  54% { transform: rotate(6deg); }
+  69% { transform: rotate(63deg); }
+  83% { transform: rotate(20deg); }
+  92% { transform: rotate(41deg); }
+}
 @keyframes ola { from { transform: translate(-50%, -50%) scale(0); } to { transform: translate(-50%, -50%) scale(1); } }
 @keyframes sello-cae { from { opacity: 0; transform: scale(1.55) rotate(-14deg); } 12% { opacity: 1; } }
 

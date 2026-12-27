@@ -47,7 +47,7 @@ export function WaitingScene({ look, event, name, seed = name, isle, status, chi
   // El botón que se tocó ya no está: el foco pasa a lo que dice qué se espera.
   useEffect(() => line.current?.focus({ preventScroll: true }), []);
   return (
-    <Scene className="waiting" tone="night" look={look} isle={hasIsle && isle} action={children}>
+    <Scene className="waiting" tone="night" look={look} action={children}>
       <SceneBar event={event} />
       <div className="waiting-wheel" ref={wheel}>
         <Dial needle="search">
@@ -63,6 +63,7 @@ export function WaitingScene({ look, event, name, seed = name, isle, status, chi
           {children ? null : (status ?? t("aura.espera"))}
         </p>
       </div>
+      <div className="waiting-isle">{hasIsle && isle}</div>
     </Scene>
   );
 }

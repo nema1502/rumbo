@@ -11,7 +11,10 @@
 .big-digit i { grid-area: 1 / 1; font-style: normal; }
 .big-old { transform: translateY(-130%); }
 
-.big-name { font-family: var(--display); font-size: calc(var(--name-size) * var(--name-scale, 1)); font-weight: 800; line-height: 0.9; letter-spacing: -0.045em; text-wrap: balance; overflow-wrap: anywhere; margin: 0; }
+.big-name {
+  margin: 0; font-family: var(--display); font-size: calc(var(--name-size) * var(--name-scale, 1)); font-weight: 800; line-height: 0.9;
+  letter-spacing: -0.045em; text-wrap: balance; overflow-wrap: anywhere;
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .big-old { animation: big-old 640ms var(--c-asiento) backwards; }

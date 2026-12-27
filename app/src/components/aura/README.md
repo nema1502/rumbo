@@ -9,6 +9,7 @@ Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de bor
 3. Lo que se puede mostrar no se explica. Lo que cuesta creer va en un `Why`, cerrado.
 4. Se mueve lo que pasó, y nada más. Los movimientos están en `motion.css`: son seis, y una escena nueva usa esos.
 5. Con movimiento reducido se ve entera y quieta; con teclado y con lector de pantalla se hace lo mismo que con el dedo.
+6. Se mira también en 390 por 664, que es lo que queda en un celular con las barras del navegador puestas, y con un nombre largo. Las palabras y el botón no se tapan, y la isla va en el lugar que queda.
 
 ## Las piezas
 
