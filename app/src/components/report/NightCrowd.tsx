@@ -12,6 +12,8 @@ import "./night-crowd.css";
 
 /** El lugar de la foto, en píxeles de un celular de 390. En una pantalla más ancha crece entera. */
 const ROOM = { width: 350, height: 300, most: 78 };
+/** Cuánto sale la luz del lugar de quien la levanta, en anchos de ese lugar. */
+const HAND_OUT = 0.23;
 /** El papel de una persona, igual para la que vino, para su luz y para la que no está: van una encima de la otra. */
 const paper = `0 ${-PAPER.above} ${PAPER.width} ${PAPER.height}`;
 /** Quien no vino no es nadie en particular: siempre la misma silueta. */
@@ -20,7 +22,9 @@ const NOBODY = { ...lookOf(""), hair: "short", skirt: false, wheelchair: false }
 export function NightCrowd({ crowd: { places, people } }: { crowd: Figures }) {
   // Quien no vino también ocupa un lugar de persona: por eso todos cuentan como gente al armar las filas.
   const { rows, height } = seatPeople(places, places, ROOM);
-  const view = `0 ${-Math.ceil(height)} ${ROOM.width} ${Math.ceil(height) + 1}`;
+  // La mano en alto de la última de cada fila sale de su lugar: el papel es más ancho, y ninguna luz se corta.
+  const reach = Math.ceil(rows[0]![0]!.size * HAND_OUT);
+  const view = `0 ${-Math.ceil(height)} ${ROOM.width + reach} ${Math.ceil(height) + 1}`;
   return (
     <div className="crowd night-crowd" aria-hidden="true">
       <svg className="crowd-picture" viewBox={view}>

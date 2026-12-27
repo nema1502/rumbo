@@ -1,11 +1,11 @@
 /* El informe impreso, o guardado en PDF: es lo que se reenvía. Sale en papel blanco y en grises, aunque en la pantalla sea de noche
-   (docs/marca.md): primero qué evento es, después el número con sus luces y, al final, cómo comprobarlo, con cada dirección escrita.
+   (docs/marca.md): primero qué evento es, después el número con su gente y, al final, cómo comprobarlo, con cada dirección escrita.
    Las reglas empiezan con html para ganarles a las de la pantalla, se cargue primero la hoja que se cargue. */
 @media print {
   @page { margin: 15mm 16mm; }
   html body { min-height: 0; font-size: 10.5pt; background: #ffffff; }
   html :is(.cabecera, .pie, .no-imprimir) { display: none; }
-  html .report-sheet :is(.scene-bar, .scene-action, .ground, .flat-sky, .truth-check, .lights-glow, .lights-core, .scene-more .report-about) { display: none; }
+  html .report-sheet :is(.scene-bar, .scene-action, .ground, .flat-sky, .truth-check, .scene-more .report-about) { display: none; }
   html .principal.contenedor { width: 100%; padding: 0; }
   html .report-sheet .solo-impresion { display: block; }
   html .report-sheet > .solo-impresion:last-child { margin-top: 8mm; }
@@ -18,7 +18,7 @@
   .report-letterhead h2 { margin-bottom: 2mm; font-size: 25pt; line-height: 1; letter-spacing: -0.035em; }
 
   /* La escena vuelve a ser una hoja: nada ocupa la pantalla entera, ni flota, ni es de noche. El número a la izquierda, y a la derecha
-     las luces, en tinta, con las tres cosas. */
+     la gente, en grises, con las tres cosas. */
   html .report-sheet :is(.scene, .report-card) {
     --papel: #ffffff; --tinta: #000000; --tinta-2: #222222; --linea: #cccccc; --control: #666666;
     display: grid; grid-template: auto 1fr / 62mm 1fr; column-gap: 10mm; align-items: start; min-height: 0; padding: 0; margin: 9mm 0 10mm;
@@ -29,12 +29,10 @@
   html .report-sheet .big-line { flex-wrap: wrap; gap: 3mm; }
   html .report-sheet .big-label { flex-basis: 100%; max-width: none; padding: 0; font-size: 17pt; }
   html .report-sheet .sponsor-floor { display: block; grid-area: 1 / 2 / 3; padding: 0; }
-  html .report-sheet .lights { width: 100%; max-height: 46mm; }
+  html .night-crowd { --nobody: #666666; --nobody-inside: #ffffff; filter: grayscale(1); }
+  html .night-crowd .crowd-picture { opacity: 0.8; }
   html .report-sheet .truth { grid-area: 2 / 1; width: auto; margin-top: 4mm; }
-  html .lights-bulb { stroke: #000000; stroke-width: calc(var(--pitch) * 0.7); }
-  html .lights-off { stroke: #666666; }
   html .report-facts { margin-top: 5mm; }
-  html .report-facts li { min-height: 11mm; padding: 0; }
   html .report-facts b { font-size: 23pt; }
 
   /* Lo demás, en dos columnas. Cómo comprobarlo va en su propia hoja. */

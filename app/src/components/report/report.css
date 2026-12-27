@@ -45,7 +45,7 @@
 
 /* ---------- En el panel: la misma imagen, en una tarjeta de noche ---------- */
 
-.report-card { position: relative; isolation: isolate; overflow: hidden; padding: 28px 24px 18px; border-radius: 32px; background: var(--papel); color: var(--tinta); }
+.report-card { --crowd-most: 340px; position: relative; isolation: isolate; overflow: hidden; padding: 28px 24px 18px; border-radius: 32px; background: var(--papel); color: var(--tinta); }
 .report-card > .flat-sky { z-index: -1; }
 .report-card .big { --big: 8.6rem; }
 .report-card .sponsor-floor { padding-top: 26px; }
