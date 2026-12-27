@@ -50,6 +50,13 @@ export type TeamFailure =
   /** El evento entra solo por lista: la inscripción la lleva quien organiza. */
   | "list_only";
 
+/** Quien quedó con su credencial en esta inscripción del equipo. */
+export interface TeamMember {
+  name: string;
+  /** Su enlace personal, dentro de la app. Null si ya tenía su credencial: ese enlace es de esa persona y acá no se muestra. */
+  path: string | null;
+}
+
 export type TeamResult =
   | { ok: false; reason: TeamFailure; /** La fila (desde 0) con el problema, si es de una persona. */ row?: number }
   | {
@@ -57,6 +64,7 @@ export type TeamResult =
       team: Team;
       /** Integrantes que ya quedaron con su credencial y anotados en el equipo. */
       registered: number;
+      members: TeamMember[];
       /** Los que no se pudieron inscribir: la fila y por qué. Se reintentan con el mismo nombre de equipo. */
       failed: Array<{ row: number; reason: FailureReason }>;
     };
@@ -115,7 +123,7 @@ export async function registerTeam(input: TeamInput, repo: Repo = getRepo()): Pr
   }
 
   const { team } = await repo.createTeam(event.id, teamName);
-  let registered = 0;
+  const members: TeamMember[] = [];
   const failed: Array<{ row: number; reason: FailureReason }> = [];
   for (const member of rows) {
     const result = await registerForEvent({
@@ -136,9 +144,10 @@ export async function registerTeam(input: TeamInput, repo: Repo = getRepo()): Pr
       }
       continue;
     }
-    // Quien ya tenía su credencial (se había inscripto solo) queda anotado en el equipo; se le reenvía su enlace.
+    // Quien ya tenía su credencial (se había inscripto solo) queda anotado en el equipo. Su enlace no se muestra: quien
+    // escribe el correo de otra persona no puede quedarse con su credencial.
     await repo.setPassTeam(result.pass.id, team.id);
-    registered++;
+    members.push({ name: member.name, path: result.kind === "created" ? `/p/${encodeURIComponent(result.pass.id)}?k=${encodeURIComponent(result.accessKey)}` : null });
   }
-  return { ok: true, team, registered, failed };
+  return { ok: true, team, registered: members.length, members, failed };
 }
