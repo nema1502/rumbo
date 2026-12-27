@@ -1,5 +1,6 @@
-// Los faroles de la votación. Salen del faro, quedan flotando alrededor de la isla, todos iguales, y al cerrar cada uno va
-// a la columna de lo que se votó. Cuándo suben y de a cuántos lo decide day/lantern-release.ts.
+// Los faroles de la votación, que en el espacio son estrellas. Salen de donde se vota, quedan flotando alrededor de la isla,
+// todos iguales, y al cerrar cada uno va a la columna de lo que se votó. Cuándo suben y de a cuántos lo decide
+// day/lantern-release.ts.
 import { BufferAttribute, BufferGeometry, MeshBasicMaterial, Points, PointsMaterial, type Object3D, type Texture } from "three";
 import { LANTERN_WIDTH, type ColumnPlan } from "./day/columns.ts";
 import { Board } from "./kit/board.ts";
@@ -8,15 +9,13 @@ import { GLOW } from "./kit/materials.ts";
 import { approach, polar, type Point3 } from "./kit/math.ts";
 import { between, fraction } from "./kit/random.ts";
 import type { Tick } from "./kit/tick.ts";
-import type { WorldTheme } from "./themes/theme.ts";
+import type { VoteLight } from "./themes/theme.ts";
 
 const LIMIT = 260;
 const ROW_HEIGHT = 0.74;
 /** A qué altura empiezan las columnas, y cuánto se corren hacia el fondo para no tapar la plaza. */
 const COLUMNS_HEIGHT = 5.4;
 const COLUMNS_BACK = 1.5;
-/** Los de adelante flotan casi sobre el agua, para no tapar la isla. */
-const LOW = 1.3;
 
 interface Lantern extends Point3 {
   /** Su sitio en el cielo. */
@@ -32,9 +31,9 @@ interface Lantern extends Point3 {
 }
 
 /** Reparte el cielo sin dejar huecos ni filas: la misma cuenta para el farol 3 y para el 200. */
-function homeOf(index: number): Lantern["home"] {
+function homeOf(index: number, { near, far }: VoteLight["sky"]): Lantern["home"] {
   const angle = index * 2.39996 + 0.6;
-  const radius = 12 + 6.3 * Math.sqrt(fraction(index * 0.618 + 0.13));
+  const radius = near + (far - near) * Math.sqrt(fraction(index * 0.618 + 0.13));
   return { ...polar(angle, radius), y: 5.5 + 5.5 * fraction(index * 0.377 + 0.4), angle };
 }
 
@@ -45,16 +44,20 @@ export class Lanterns {
   private readonly copies: Copies;
   private readonly halo: Points<BufferGeometry, PointsMaterial>;
   private readonly haloAt = new BufferAttribute(new Float32Array(LIMIT * 3), 3);
+  private readonly sky: VoteLight["sky"];
+  private readonly hasFront: boolean;
   /** Hacia dónde miran las columnas: a quien mira la pantalla en ese momento. */
   private facing = 0;
   private plan: ColumnPlan | null = null;
 
-  constructor(theme: WorldTheme) {
-    this.copies = new Copies(theme.createLantern(), this.paper, LIMIT);
+  constructor({ shape, glow, sky, hasFront }: VoteLight) {
+    this.sky = sky;
+    this.hasFront = hasFront;
+    this.copies = new Copies(shape, this.paper, LIMIT);
     this.copies.mesh.renderOrder = 2;
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", this.haloAt);
-    this.halo = new Points(geometry, new PointsMaterial({ map: haloTexture(theme.lanternGlow), size: 15, ...GLOW }));
+    this.halo = new Points(geometry, new PointsMaterial({ map: haloTexture(glow.color), size: glow.size, ...GLOW }));
     this.halo.frustumCulled = false;
     this.halo.renderOrder = 3;
     this.objects = [this.copies.mesh, this.halo];
@@ -68,7 +71,7 @@ export class Lanterns {
   raise(count: number, from: Point3, atOnce: boolean): void {
     for (let i = 0; i < count && this.lanterns.length < LIMIT; i++) {
       const index = this.lanterns.length;
-      const home = homeOf(index);
+      const home = homeOf(index, this.sky);
       this.lanterns.push({
         ...(atOnce ? { x: home.x, y: home.y, z: home.z } : from),
         home,
@@ -119,7 +122,7 @@ export class Lanterns {
         return;
       }
       this.drift(lantern, dt, viewTurn, still);
-      this.place(lantern, i, time);
+      this.place(lantern, i, time, viewTurn);
     });
     this.copies.mesh.count = this.lanterns.length;
     this.copies.mesh.visible = this.lanterns.length > 0;
@@ -145,14 +148,14 @@ export class Lanterns {
     lantern.size = Math.min(1, lantern.size + dt * 1.6);
     lantern.pull = Math.min(1, lantern.pull + dt * 0.55);
     const toColumn = lantern.column !== null && lantern.delay <= 0;
-    const goal = lantern.column && toColumn ? lantern.column : { ...lantern.home, y: heightInSky(lantern.home, viewTurn) };
+    const goal = lantern.column && toColumn ? lantern.column : { ...lantern.home, y: this.heightInSky(lantern.home, viewTurn) };
     const step = still ? 1 : approach((toColumn ? 2.3 : 0.62) * lantern.pull, dt);
     lantern.x += (goal.x - lantern.x) * step;
     lantern.y += (goal.y - lantern.y) * Math.min(1, step * 1.7);
     lantern.z += (goal.z - lantern.z) * step;
   }
 
-  private place({ x, y, z, column, offset, size }: Lantern, index: number, time: number): void {
+  private place({ x, y, z, column, offset, size }: Lantern, index: number, time: number, viewTurn: number): void {
     // En el cielo se mecen; en la columna quedan quietos, para poder contarlos.
     const sway = column ? 0 : 1;
     const at = {
@@ -160,14 +163,21 @@ export class Lanterns {
       y: y + Math.sin(time * 0.8 + offset) * 0.2 * sway,
       z: z + Math.cos(time * 0.31 + offset) * 0.35 * sway,
     };
+    const front = column ? this.facing : viewTurn + Math.sin(time * 0.5 + offset) * 0.45;
     this.copies.put(index, {
       ...at,
       rx: Math.sin(time * 0.9 + offset) * 0.09 * sway,
-      ry: offset,
+      ry: this.hasFront ? front : offset,
       rz: Math.cos(time * 0.7 + offset) * 0.09 * sway,
       size: size * 1.12,
     });
     this.haloAt.setXYZ(index, at.x, at.y + 0.3, at.z);
+  }
+
+  /** Atrás de la isla flotan altos; adelante, bajos. */
+  private heightInSky(home: Lantern["home"], viewTurn: number): number {
+    const behind = 0.5 - 0.5 * Math.cos(home.angle - viewTurn);
+    return this.sky.low + (home.y - this.sky.low) * behind ** 0.8;
   }
 
   private slotAt(plan: ColumnPlan, column: number, slot: number): Point3 {
@@ -186,12 +196,6 @@ export class Lanterns {
     const cos = Math.cos(this.facing);
     return { x: cos * right - sin * COLUMNS_BACK, y: COLUMNS_HEIGHT + up, z: -sin * right - cos * COLUMNS_BACK };
   }
-}
-
-/** Atrás de la isla flotan altos; adelante, casi al ras del agua. */
-function heightInSky(home: Lantern["home"], viewTurn: number): number {
-  const behind = 0.5 - 0.5 * Math.cos(home.angle - viewTurn);
-  return LOW + (home.y - LOW) * behind ** 0.8;
 }
 
 function haloTexture(color: string): Texture {

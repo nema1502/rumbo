@@ -1,5 +1,5 @@
 // Armar la isla: qué lugares hay, cuáles faltan y qué se festeja. Cada festejo dice algo que es verdad: la plata del
-// auspicio la trae el barco de quien auspicia, los equipos son lo que se vota, y la fuente paga por quien pasó la puerta.
+// auspicio la trae quien auspicia, los equipos son lo que se vota, y la fuente paga por quien pasó la puerta.
 import type { OptionalPlaceId, PlaceId } from "../types.ts";
 import type { Island } from "./island.ts";
 import { angleOf } from "./kit/math.ts";
@@ -19,7 +19,7 @@ const PAIRS: readonly (readonly [PlaceId, PlaceId])[] = [
   ["fountain", "gate"],
 ];
 const VISITOR_CHANCE = 0.3;
-const COINS_FROM_BOAT = 8;
+const COINS_BROUGHT = 8;
 
 export class Builder {
   private readonly island: Island;
@@ -65,24 +65,23 @@ export class Builder {
   landed(id: PlaceId): void {
     const { island } = this;
     if (island.still) return;
-    if (id === "fountain") this.fillFromBoat();
+    if (id === "fountain") this.bringCoins();
     for (const pair of PAIRS) if (pair.includes(id)) this.celebrate(pair);
     if (Math.random() > VISITOR_CHANCE) return;
-    island.timeline.after(0.4, () => island.visitor.appear(angleOf(island.vessel.object.position)));
+    island.timeline.after(0.4, () => island.visitor.appear(angleOf(island.vessel.hold)));
   }
 
   private markMissing(): void {
     if (this.marking) this.island.markers.show((id) => !this.island.site(id).placed);
   }
 
-  private fillFromBoat(): void {
+  private bringCoins(): void {
     const { island } = this;
     const to = { ...COIN_SOURCE, y: COIN_SOURCE.y + GROUND_HEIGHT };
-    for (let i = 0; i < COINS_FROM_BOAT; i++) {
+    const onLanded = (): void => island.site("fountain").nudge(0.7);
+    for (let i = 0; i < COINS_BROUGHT; i++) {
       island.timeline.after(0.15 + i * 0.13, () => {
-        const { x, z } = island.vessel.object.position;
-        const onLanded = (): void => island.site("fountain").nudge(0.7);
-        island.coins.toss({ from: { x, y: 0.9, z }, to, seconds: 1.2, arc: 5, onLanded });
+        island.coins.toss({ from: island.vessel.hold, to, seconds: 1.2, arc: 5, onLanded });
       });
     }
   }

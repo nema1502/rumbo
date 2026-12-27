@@ -35,6 +35,10 @@ export interface Person extends Point3 {
   painted: boolean;
   /** Lleva la credencial colgada: ya entró. */
   hasPass: boolean;
+  /** Lo que se usa solo afuera (en el espacio, el casco): 1 es puesto, 0 es que no lo tiene, y en el medio se lo saca. */
+  gear: number;
+  /** A cuánto del piso flota. Al salir para la puerta apoya los pies. */
+  hover: number;
   carrying: "plate" | "cup" | null;
   /** Lo que ya retiró: no vuelve a la misma mesa. */
   served: Set<TableId>;
@@ -76,6 +80,8 @@ export interface Person extends Point3 {
 }
 
 const HOP_GRAVITY = 17;
+/** Lo que tarda en sacarse lo de afuera, en segundos. */
+const GEAR_SECONDS = 2.1;
 /** A menos de esto de un punto del camino, pasa al siguiente. En el último llega más justo. */
 const CORNER = 0.45;
 const ARRIVED = 0.09;
@@ -94,6 +100,8 @@ export function createPerson(role: Role, look: Look, at: Entrance, random: Rando
     look,
     painted: true,
     hasPass: false,
+    gear: 0,
+    hover: 0,
     carrying: null,
     served: new Set(),
     busy: false,
@@ -150,6 +158,8 @@ export function movePerson(person: Person, dt: number): void {
   person.motion = Math.min(1, person.speed / WALKING_SPEED);
   person.gait += dt * person.pace * (person.motion > 0.05 ? 8.2 * (0.6 + person.motion * 0.45) : 1.9);
   person.waving = Math.max(0, person.waving - dt * 0.55);
+  if (person.role === "inside") person.gear = Math.max(0, person.gear - dt / GEAR_SECONDS);
+  if (person.role !== "waiting") person.hover -= person.hover * approach(5, dt);
   bounce(person, dt);
 }
 

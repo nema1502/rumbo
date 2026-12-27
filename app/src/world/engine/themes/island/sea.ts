@@ -1,12 +1,13 @@
 // El mar de la isla: dos manchas de color que se cruzan, más claro cerca de la playa, con su espuma. Todo sale de la
 // grilla de la isla (ground/field.ts): cuando crece la tierra, la espuma se corre con ella.
-import { CircleGeometry, Color, Mesh, MeshLambertMaterial, Vector4 } from "three";
+import { CircleGeometry, Color, Mesh, MeshLambertMaterial } from "three";
 import { colorDeclarations, FIELD_GLSL, type WorldUniforms } from "../../ground/glsl.ts";
 import type { Point } from "../../kit/math.ts";
 import { patchShader } from "../../kit/shader.ts";
 import type { Tick } from "../../kit/tick.ts";
 import { SEA_RADIUS } from "../../layout.ts";
 import { colorAt, type ByMoment } from "../../view/daylight.ts";
+import { Ripples, RIPPLES_GLSL } from "../ripples.ts";
 import type { Surroundings } from "../theme.ts";
 
 const COLOR_NAMES = ["uDeep", "uMiddle", "uShallow", "uFoam"] as const;
@@ -19,17 +20,8 @@ const COLORS: Record<SeaColor, ByMoment<string>> = {
   uFoam: ["#FFF6E8", "#FFFFFF", "#FFE9DC", "#D6D8D9", "#9FC6D6"],
 };
 
-/** Cuántas ondas puede haber a la vez, y qué parte de su camino hacen por segundo. */
-const RIPPLES = 8;
-const RIPPLE_SPEED = 0.75;
-/** Una onda que no está. */
-const IDLE = -1;
-
 const FOAM_GLSL = /* glsl */ `
-#define RIPPLES ${RIPPLES}
 const vec3 LAMP = vec3(1.0, 0.62, 0.28);
-// Cada onda: dónde nació, qué parte del camino lleva (negativo: no hay) y hasta dónde llega.
-uniform vec4 uRipples[RIPPLES];
 
 // La línea de la orilla, que respira.
 float shoreFoam(float shore, float angle, float quick) {
@@ -104,17 +96,16 @@ export class Sea implements Surroundings {
     uShallow: { value: new Color() },
     uFoam: { value: new Color() },
   };
-  private readonly ripples = Array.from({ length: RIPPLES }, () => new Vector4(0, 0, IDLE, 0));
-  private next = 0;
+  private readonly ripples = new Ripples();
 
   constructor(uniforms: WorldUniforms) {
     const material = new MeshLambertMaterial();
     patchShader(material, {
       name: "rumbo-sea",
-      uniforms: { ...uniforms, ...this.colors, uRipples: { value: this.ripples } },
+      uniforms: { ...uniforms, ...this.colors, uRipples: this.ripples.uniform },
       vertex: { common: "varying vec2 vPlace;", begin_vertex: "vPlace = position.xz;" },
       fragment: {
-        common: [FIELD_GLSL, colorDeclarations(COLOR_NAMES), "varying vec2 vPlace;", FOAM_GLSL].join("\n"),
+        common: [FIELD_GLSL, RIPPLES_GLSL, colorDeclarations(COLOR_NAMES), "varying vec2 vPlace;", FOAM_GLSL].join("\n"),
         color_fragment: PAINT_GLSL,
         emissivemap_fragment: "totalEmissiveRadiance += (LAMP * here.b * 0.55 + uFoam * foam * 0.10) * uNight;",
       },
@@ -124,16 +115,11 @@ export class Sea implements Surroundings {
   }
 
   ripple(at: Point, reach: number): void {
-    this.ripples[this.next]!.set(at.x, at.z, 0, reach);
-    this.next = (this.next + 1) % RIPPLES;
+    this.ripples.open(at, reach);
   }
 
   step({ dt }: Tick): void {
-    for (const ripple of this.ripples) {
-      if (ripple.z === IDLE) continue;
-      ripple.z += dt * RIPPLE_SPEED;
-      if (ripple.z > 1) ripple.z = IDLE;
-    }
+    this.ripples.step(dt);
   }
 
   light(moment: number): void {

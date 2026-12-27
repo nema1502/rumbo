@@ -68,7 +68,8 @@ export class Bubbles {
   private place({ sprite, life }: Bubble, person: Person): void {
     const size = SIZE * this.scale * popIn(Math.min(1, life * 6)) * Math.min(1, (1 - life) / 0.12);
     sprite.scale.set(size, size * 1.125, 1);
-    sprite.position.set(person.x, person.y + person.lift + 1.12 * person.look.height + life * 0.25, person.z);
+    const head = person.y + person.lift + person.hover + (1.12 + 0.3 * person.gear) * person.look.height;
+    sprite.position.set(person.x, head + life * 0.25, person.z);
   }
 
   private drawingOf({ icon, background, ink }: BubbleLook): Texture {

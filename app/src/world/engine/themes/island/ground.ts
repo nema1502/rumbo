@@ -10,6 +10,7 @@ export const ground: GroundLook = {
       { from: 0.52, to: 0.78, rise: 0.38 },
     ],
   },
+  edge: -1,
   colors: {
     uPath: "#EADABC",
     uPathWorn: "#E3D1B1",

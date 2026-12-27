@@ -24,8 +24,6 @@ const served = (table: TableId): BubbleLook => ({ icon: table, background: WHITE
 
 /** Cuántas monedas vuelven al barco. Representan lo que sobró: el monto lo dice el cartel. */
 const COINS_BACK = 14;
-/** De dónde salen los faroles: de la linterna del faro. */
-const LANTERN_MOUTH = 4.9;
 /** A menos de esto de la orilla, alguien se mojaría los pies. */
 const SAFE_SHORE = 0.95;
 /** Cuánto se queda el resultado a la vista, en segundos. */
@@ -121,8 +119,7 @@ export class IslandStage implements DayStage {
     if (this.still) return;
     for (let i = 0; i < COINS_BACK; i++) {
       this.timeline.after(0.3 + i * 0.2, () => {
-        const { x, z } = this.island.vessel.object.position;
-        this.island.coins.toss({ from: fromFountain(COIN_SOURCE), to: { x, y: 0.9, z }, seconds: 1.5, arc: 4.5 });
+        this.island.coins.toss({ from: fromFountain(COIN_SOURCE), to: this.island.vessel.hold, seconds: 1.5, arc: 4.5 });
       });
     }
   }
@@ -133,11 +130,11 @@ export class IslandStage implements DayStage {
   }
 
   raiseLanterns(count: number, atOnce: boolean): void {
-    const lighthouse = this.island.site("vote");
-    // Se puede votar sin haber puesto el faro: entonces no hay de dónde salir, y aparecen arriba.
-    const appear = atOnce || !lighthouse.placed;
-    this.island.lanterns.raise(count, { ...lighthouse.point, y: LANTERN_MOUTH }, appear);
-    if (!appear) lighthouse.nudge(1);
+    const votePlace = this.island.site("vote");
+    // Se puede votar sin haber puesto ese lugar: entonces no hay de dónde salir, y aparecen arriba.
+    const appear = atOnce || !votePlace.placed;
+    this.island.lanterns.raise(count, { ...votePlace.point, y: GROUND_HEIGHT + this.island.places.vote.mouth }, appear);
+    if (!appear) votePlace.nudge(1);
   }
 
   clearLanterns(): void {
@@ -168,7 +165,7 @@ export class IslandStage implements DayStage {
   }
 
   milestone(): void {
-    this.island.visitor.appear(angleOf(this.island.vessel.object.position));
+    this.island.visitor.appear(angleOf(this.island.vessel.hold));
   }
 }
 

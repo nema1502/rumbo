@@ -1,4 +1,4 @@
-// Qué contesta la isla cuando la tocan: un lugar rebota, una persona salta y saluda, el agua hace una onda. Lo que eso
+// Qué contesta la isla cuando la tocan: un lugar rebota, una persona salta y saluda, lo de alrededor hace una onda. Lo que eso
 // significa para la página lo decide el motor.
 import type { IconName } from "../../icon-paths.ts";
 import type { PlaceId } from "../../types.ts";
@@ -52,7 +52,7 @@ export class Touch {
   }
 
   private tap(x: number, y: number): void {
-    const { place, person, water } = this.picker.at(x, y);
+    const { place, person, around } = this.picker.at(x, y);
     if (person) this.greet(person);
     if (place) {
       this.island.touch(place);
@@ -60,7 +60,7 @@ export class Touch {
       return;
     }
     if (person) return;
-    this.island.touchWater(water);
+    this.island.touchAround(around);
     this.listener.onGround();
   }
 

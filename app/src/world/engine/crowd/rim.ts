@@ -33,13 +33,21 @@ export function seatAt(index: number, total: number): RimSeat {
   };
 }
 
+/** Cómo se espera afuera: con algo puesto que adentro no hace falta, y a cuánto del piso. */
+interface Outside {
+  geared: boolean;
+  hover: number;
+}
+
 export class Rim {
   private readonly crowd: Crowd;
   private readonly timeline: Timeline;
+  private readonly outside: Outside;
 
-  constructor(crowd: Crowd, timeline: Timeline) {
+  constructor(crowd: Crowd, timeline: Timeline, outside: Outside = { geared: false, hover: 0 }) {
     this.crowd = crowd;
     this.timeline = timeline;
+    this.outside = outside;
   }
 
   /** Deja exactamente a esa cantidad de gente esperando. Quien llega aparece al final, y los demás se corren. */
@@ -111,6 +119,8 @@ export class Rim {
     const person = createPerson("waiting", randomLook(), { x: 0, z: 0, y: RIM_HEIGHT, heading: 0 });
     person.seat = seat;
     person.painted = painted;
+    person.gear = this.outside.geared ? 1 : 0;
+    person.hover = this.outside.hover;
     stand(person, seat);
     person.size.jump(0);
     this.timeline.after(order * 0.006, () => {

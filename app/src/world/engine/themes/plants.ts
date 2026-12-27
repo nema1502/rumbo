@@ -1,10 +1,11 @@
-// Lo que crece en la isla. El tajibo amarillo y el toborochi, el árbol panzón de copa rosada, son de Santa Cruz.
+// Lo que crece alrededor de los lugares, igual en los dos mundos: el tajibo amarillo y el toborochi, el árbol panzón de
+// copa rosada, son de Santa Cruz, y se los lleva también al espacio.
 import type { BufferGeometry, Object3D } from "three";
-import type { Materials } from "../../kit/materials.ts";
-import { TAU } from "../../kit/math.ts";
-import { LEAF, LEAF_LIGHT, ORANGE, STONE, STONE_LIGHT, WOOD, WOOD_DARK, YELLOW } from "../../kit/palette.ts";
-import { ball, cylinder, lathe, sphere, standing } from "../../kit/shapes.ts";
-import type { PlantKind } from "../theme.ts";
+import type { Materials } from "../kit/materials.ts";
+import { TAU } from "../kit/math.ts";
+import { LEAF, LEAF_LIGHT, ORANGE, STONE, STONE_LIGHT, WOOD, WOOD_DARK, YELLOW } from "../kit/palette.ts";
+import { ball, cylinder, lathe, sphere, standing } from "../kit/shapes.ts";
+import type { PlantKind } from "./theme.ts";
 
 const PINK_BARK = "#9A9378";
 const YELLOW_LIGHT = "#F9D67E";

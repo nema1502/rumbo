@@ -10,8 +10,8 @@ export interface Touched {
   /** Un lugar, o la marca de uno que falta. */
   place: PlaceId | null;
   person: Person | null;
-  /** Dónde toca el agua. */
-  water: Point;
+  /** Dónde toca el plano del agua, o del polvo. */
+  around: Point;
 }
 
 /** A la altura del pecho de una persona, y a cuánto del dedo tiene que estar. */
@@ -36,7 +36,7 @@ export class Picker {
   /** `x` e `y`, en píxeles de la ventana. */
   at(x: number, y: number): Touched {
     const place = this.placeAt(x, y);
-    return { place, person: this.personNear(place ? ON_PERSON : NEAR_PERSON), water: this.crossing(0) };
+    return { place, person: this.personNear(place ? ON_PERSON : NEAR_PERSON), around: this.crossing(0) };
   }
 
   placeAt(x: number, y: number): PlaceId | null {

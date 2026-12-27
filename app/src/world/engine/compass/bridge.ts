@@ -1,18 +1,18 @@
-// El puente, del aro a la puerta. Se tiende tabla por tabla cuando abre la inscripción, desde el aro hacia la isla.
+// El puente, del aro a la puerta. Se tiende tabla por tabla cuando abre la inscripción, desde el aro hacia la isla. De qué
+// son las tablas lo dice cada mundo: de madera, o de luz.
 import type { InstancedMesh } from "three";
 import { Copies } from "../kit/copies.ts";
-import type { Materials } from "../kit/materials.ts";
 import { clamp, type Point } from "../kit/math.ts";
-import { CREAM, WOOD, WOOD_DARK } from "../kit/palette.ts";
-import { box, cylinder, merged } from "../kit/shapes.ts";
 import { Spring } from "../kit/spring.ts";
 import type { Tick } from "../kit/tick.ts";
 import type { Timeline } from "../kit/timeline.ts";
 import { GROUND_HEIGHT } from "../layout.ts";
+import type { Plank } from "../themes/theme.ts";
 
 const PLANKS = 17;
 const FIRST_PLANK = 11.35;
-const PLANK_STEP = 0.455;
+/** A cuánto está una tabla de la otra. */
+export const PLANK_STEP = 0.455;
 const START = 11.2;
 const LENGTH = 7.7;
 const HALF_WIDTH = 1.1;
@@ -27,30 +27,26 @@ export function bridgeHeight(z: number): number {
   return GROUND_HEIGHT + RISE * along + Math.sin(along * Math.PI) * ARCH;
 }
 
-const plank = () =>
-  merged([
-    box(1.9, 0.12, 0.4, WOOD, {}, 0.04),
-    // Los postes y el pasamanos de cada lado
-    ...[-0.9, 0.9].flatMap((x) => [
-      cylinder(0.05, 0.05, 0.55, WOOD_DARK, { x }, 6),
-      box(0.05, 0.05, 0.5, CREAM, { x, y: 0.48 }, 0.02),
-    ]),
-  ]);
+/** Cuánto se inclina el puente en ese punto, en radianes. */
+const slopeAt = (z: number): number => Math.atan((bridgeHeight(z - 0.1) - bridgeHeight(z + 0.1)) / 0.2);
 
 export class Bridge {
   readonly mesh: InstancedMesh;
   private readonly copies: Copies;
   private readonly planks = Array.from({ length: PLANKS }, () => new Spring(0, 210, 13));
   private readonly timeline: Timeline;
+  private readonly curved: boolean;
   private readonly onPlank: (z: number) => void;
 
-  /** `onPlank` avisa cuando se apoya una tabla, para que el agua haga su onda. */
-  constructor(materials: Materials, timeline: Timeline, onPlank: (z: number) => void) {
-    this.copies = new Copies(plank(), materials.toy, PLANKS);
+  /** `onPlank` avisa cuando se apoya una tabla, para que lo de abajo haga su onda. */
+  constructor({ shape, material, curved }: Plank, timeline: Timeline, onPlank: (z: number) => void) {
+    this.copies = new Copies(shape, material, PLANKS);
     this.mesh = this.copies.mesh;
-    this.mesh.castShadow = true;
-    this.mesh.receiveShadow = true;
+    // La luz no hace sombra.
+    this.mesh.castShadow = !material.transparent;
+    this.mesh.receiveShadow = !material.transparent;
     this.timeline = timeline;
+    this.curved = curved;
     this.onPlank = onPlank;
   }
 
@@ -70,9 +66,10 @@ export class Bridge {
       const size = Math.max(0, spring.value);
       const z = FIRST_PLANK + i * PLANK_STEP;
       const missing = 1 - Math.min(1, size);
-      // Sube desde el agua, y las tablas de un lado y del otro llegan ladeadas al revés.
+      // Sube desde abajo, y las tablas de un lado y del otro llegan ladeadas al revés.
       const y = bridgeHeight(z) - missing * 1.6;
-      this.copies.put(i, { x: 0, y, z, rz: (1 - size) * (i % 2 ? 0.5 : -0.5), size: Math.min(1.1, size) });
+      const rx = this.curved ? slopeAt(z) : 0;
+      this.copies.put(i, { x: 0, y, z, rx, rz: (1 - size) * (i % 2 ? 0.5 : -0.5), size: Math.min(1.1, size) });
     });
     this.copies.commit();
     this.mesh.visible = this.planks.some((spring) => spring.value > 0.01);
