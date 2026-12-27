@@ -5,6 +5,7 @@
 import type { CredentialKind } from "../../lib/credential-kinds.ts";
 import { buildLiveGrant, buildPrintedPayload, type LiveGrant } from "../qr.ts";
 import { getEventQrKeys } from "../qr-keys.ts";
+import { liveGate } from "../presencia/puerta.ts";
 import { getRepo, type BenefitKind, type EventRecord, type Pass, type PassBenefit, type Person, type Repo, type TicketType } from "../repo.ts";
 import { rumboPass, type PassStatusOnChain } from "../stellar.ts";
 import { getRouteGoal } from "../stands.ts";
@@ -106,12 +107,13 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
   const view = await repo.getPassView(passId);
   if (!view || view.pass.status === "pending") return null;
 
-  const [checkIns, redemptions, catalog, numbering, team] = await Promise.all([
+  const [checkIns, redemptions, catalog, numbering, team, gate] = await Promise.all([
     repo.listCheckInsForPass(passId),
     repo.listRedemptionsForPass(passId),
     repo.listBenefits(view.event.id),
     passNumber(repo, view.pass, view.event, askChain ? view.contractId : null),
     repo.getPassTeam(passId),
+    liveGate(view),
   ]);
 
   const qrKeys = await getEventQrKeys(view.event.id);
@@ -156,7 +158,7 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
     checkedIn,
     benefits,
     qrPayload: buildPrintedPayload(passId, qrKeys),
-    live: buildLiveGrant(passId, qrKeys),
+    live: { ...buildLiveGrant(passId, qrKeys), ...(gate ? { gate } : {}) },
     chainChecked: chain !== null,
   };
 }

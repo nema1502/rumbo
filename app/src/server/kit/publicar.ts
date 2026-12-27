@@ -33,6 +33,8 @@ export interface ContractSpec {
   benefits: number;
   /** La cuenta de quien organiza, a donde van los pagos. Null: la del despliegue de muestra. */
   organizerAccount: string | null;
+  /** La puerta de dos firmas del evento, si tiene (src/server/presencia). Sin ella, la puerta es la cuenta del servidor. */
+  gate?: string;
 }
 
 export interface ContractProvisioner {
@@ -329,7 +331,7 @@ export const networkProvisioner: ContractProvisioner = {
       throw new Error("Falta el despliegue de muestra (contracts/rumbo-pass/deploy/testnet.json) para crear el contrato del evento.");
     }
     const feeBps = Object.values(info.events)[0]?.feeBps ?? DEFAULT_FEE_BPS;
-    const args = constructorArgs(spec, { organizer, treasury, gate, asset: getTestAsset().contract }, feeBps);
+    const args = constructorArgs(spec, { organizer, treasury, gate: spec.gate ?? gate, asset: getTestAsset().contract }, feeBps);
     // Lo que viene después de publicar es gente inscribiéndose.
     prepareChannels();
     return withSponsorLock(async () => {

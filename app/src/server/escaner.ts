@@ -8,7 +8,7 @@
 // puerta, con su espejo en la base. Lo usan las rutas de /api/scan.
 import { randomUUID } from "node:crypto";
 import type { NoteResult, NoteStatus, ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
-import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, manualScannerId, revocationTag } from "../lib/escaner-api.ts";
+import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, accountTag, manualScannerId, revocationTag } from "../lib/escaner-api.ts";
 import { earliestIso, isRealIsoDate } from "../lib/fecha-iso.ts";
 import { isValidPassId } from "../lib/qr-codec.ts";
 import { verifyQrSignature } from "../lib/qr-verify.ts";
@@ -17,6 +17,7 @@ import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { describeForLog } from "./log.ts";
 import { resolveStationCode, type StationAccess } from "./panel.ts";
+import { scanGate } from "./presencia/puerta.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import { issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
 import { normalizeStationCode, stationCodesExpired } from "../lib/station-code.ts";
@@ -84,9 +85,10 @@ function toScanEvent(event: EventRecord, stations: ScanStation[]): ScanEvent {
 /**
  * Todo lo que el escáner necesita para decidir sin red: la clave pública del evento, su puesto y cada pase
  * activo con su nombre, si ya entró y, en una mesa, si trae el beneficio de esa mesa y si ya lo canjeó (según el
- * espejo: lo que algún escáner ya subió, aunque todavía no haya llegado al contrato).
+ * espejo: lo que algún escáner ya subió, aunque todavía no haya llegado al contrato). Si el evento tiene puerta de dos
+ * firmas, también con qué comprobar el QR que firma el celular; `scannerKey` es la llave que mandó este escáner.
  */
-export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<ScanSnapshot> {
+export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKey?: unknown): Promise<ScanSnapshot> {
   const event = access.event;
   if (access.kind === "stand" && access.stand) return await buildStandSnapshot(repo, access);
   // Todo por lote: con trescientos pases son las mismas ocho consultas que con diez.
@@ -112,8 +114,9 @@ export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<
   }
 
   const station = stationOf(access);
-  const [types, teams] = await Promise.all([repo.listTicketTypes(event.id), repo.listPassTeams(event.id)]);
+  const [types, teams, gate] = await Promise.all([repo.listTicketTypes(event.id), repo.listPassTeams(event.id), scanGate(event.id, station.kind === "gate" ? { scannerKey } : null)]);
   const kindOfType = new Map(types.map((t) => [t.id, t.credentialKind] as const));
+  const gated = new Set(types.filter((t) => gate?.passes.includes(t.contractId ?? "")).map((t) => t.id));
   const teamOf = new Map(teams.map((t) => [t.passId, t.team.name] as const));
 
   // Cada puesto baja de cada pase solo lo que necesita para decidir: la puerta, si entró; una mesa, si trae su
@@ -141,6 +144,7 @@ export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<
       team: teamOf.get(pass.id) ?? null,
       // La dieta solo baja a un puesto de comida, y solo de quien come en esa mesa.
       diet: mesa && station.food && benefits.length > 0 ? pass.diet : null,
+      ...(pass.account && gated.has(pass.ticketTypeId) ? { accountTag: accountTag(pass.account) } : {}),
     });
   }
 
@@ -152,7 +156,7 @@ export async function buildSnapshot(repo: Repo, access: StationAccess): Promise<
     stock = { total: access.benefit.stock, left: Math.max(0, access.benefit.stock - used.size), over: Math.max(0, used.size - access.benefit.stock) };
   }
 
-  return { event: toScanEvent(event, stations), station, publicKey: access.publicKey, passes: infos, generatedAt: new Date().toISOString(), stock };
+  return { event: toScanEvent(event, stations), station, publicKey: access.publicKey, passes: infos, generatedAt: new Date().toISOString(), stock, ...(gate ? { gate } : {}) };
 }
 
 /**
@@ -165,6 +169,7 @@ async function buildStandSnapshot(repo: Repo, access: StationAccess): Promise<Sc
   const station = stationOf(access);
   const priorVisits = await standScanVisits(stand.id);
   const revoked = await repo.listRevokedPassIds(access.event.id);
+  const gate = await scanGate(access.event.id, null);
   // La consulta de bajas se hace después de leer las visitas: también cubre una baja entre ambas.
   const excluded = new Set(revoked);
   const visits = priorVisits.filter((v) => !excluded.has(v.passId));
@@ -184,6 +189,7 @@ async function buildStandSnapshot(repo: Repo, access: StationAccess): Promise<Sc
     passes,
     stand: { visits },
     generatedAt: new Date().toISOString(),
+    ...(gate ? { gate } : {}),
   };
 }
 
@@ -756,8 +762,8 @@ export { isRealIsoDate };
 /** Sin NUL ni otros controles: Postgres no los guarda, y en un id o un nombre de escáner no significan nada. */
 const clean = (text: string): string => text.replace(/[\u0000-\u001f\u007f]/g, "");
 
-/** El QR del celular tiene 274 letras y el impreso 112: nada más largo es un QR. */
-const QR_MAX_LENGTH = 320;
+/** El QR del celular tiene 274 letras, o hasta 342 con su propia firma, y el impreso 112: nada más largo es un QR. */
+const QR_MAX_LENGTH = 360;
 
 /** Los ids que el contraste con la cadena usa para lo que trae del contrato ("chain:<pase>:..."): un escáner no los puede ocupar. */
 const RESERVED_CLIENT_ID = /^chain:/i;
