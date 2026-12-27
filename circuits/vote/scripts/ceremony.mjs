@@ -1,4 +1,4 @@
-// La fase 2 de la llave, en dos pasos, para que el cierre no lo elija nadie:
+// La parte propia de la llave (la primera es pública), en dos pasos, para que el cierre no lo elija nadie:
 //
 //   node scripts/ceremony.mjs start [minutos]   aporta y anuncia una ronda futura de drand
 //   node scripts/ceremony.mjs finish            espera esa ronda, cierra y publica los archivos
