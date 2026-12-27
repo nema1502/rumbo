@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import type { NoteResult, NoteStatus, ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
 import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, accountTag, manualScannerId, revocationTag } from "../lib/escaner-api.ts";
 import { earliestIso, isRealIsoDate } from "../lib/fecha-iso.ts";
-import { isValidPassId, type SignedPresence } from "../lib/qr-codec.ts";
+import { isValidPassId, parseQrPayload, type SignedPresence } from "../lib/qr-codec.ts";
 import { verifyQrSignature } from "../lib/qr-verify.ts";
 import { BUSY, LeaseLost, tryExclusive } from "./compartido.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
@@ -789,8 +789,9 @@ export { isRealIsoDate };
 /** Sin NUL ni otros controles: Postgres no los guarda, y en un id o un nombre de escáner no significan nada. */
 const clean = (text: string): string => text.replace(/[\u0000-\u001f\u007f]/g, "");
 
-/** El QR del celular tiene 274 letras, o hasta 342 con su propia firma, y el impreso 112: nada más largo es un QR. */
-const QR_MAX_LENGTH = 360;
+/** El QR del celular tiene 274 letras y el impreso 112: nada más largo es un QR, salvo el que firma el celular, que llega a 342. */
+const QR_MAX_LENGTH = 320;
+const SIGNED_QR_MAX_LENGTH = 360;
 
 /** Los ids que el contraste con la cadena usa para lo que trae del contrato ("chain:<pase>:..."): un escáner no los puede ocupar. */
 const RESERVED_CLIENT_ID = /^chain:/i;
@@ -817,7 +818,7 @@ export function parseScanItems(raw: unknown): ScanItem[] | null {
     const qr = typeof v.qr === "string" ? clean(v.qr).trim().toUpperCase() : "";
     if (!clientId || clientId.length > 64 || RESERVED_CLIENT_ID.test(clientId) || !ACTIONS.has(action) || !isValidPassId(passId) || !isRealIsoDate(scannedAt)) return null;
     if (benefitId !== null && benefitId.length > 64) return null;
-    if (qr.length > QR_MAX_LENGTH) return null;
+    if (qr.length > QR_MAX_LENGTH && (qr.length > SIGNED_QR_MAX_LENGTH || parseQrPayload(qr)?.via !== "signed")) return null;
     // "manual" es lo único que el cliente puede decir de cómo leyó; lo demás lo decide el servidor con el QR.
     const via = v.via === "manual" ? { via: "manual" as const } : {};
     items.push({ clientId, action: action as ScanItem["action"], passId, benefitId, scannedAt, scannerId, ...(qr ? { qr } : {}), ...via, ...parseProof(v.proof) });
