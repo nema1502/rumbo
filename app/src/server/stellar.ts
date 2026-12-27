@@ -36,7 +36,7 @@ import {
   type Transaction,
 } from "@stellar/stellar-sdk";
 import { askWhileBusy } from "../lib/nodo-ocupado.ts";
-import { ChannelPool, channelCount } from "./canales.ts";
+import { ChannelPool, MOVED, channelCount } from "./canales.ts";
 import { serialized } from "./compartido.ts";
 import { assertTestnet, friendbotUrl, getEnv, horizonUrl, repoRoot, requireEnv, rpcUrl } from "./env.ts";
 import { getSolanaPass, isSolanaSignature, solanaEnabled } from "./solana/index.ts";
@@ -135,11 +135,14 @@ declare global {
   var __rumboChannels: { id: string; pool: ChannelPool } | undefined;
 }
 
+/** Lo más que se espera una respuesta del nodo. Sin esto, un pedido que no se contesta deja trabada a su cuenta. */
+const RPC_TIMEOUT_MS = 20_000;
+
 /** El nodo de Stellar. Todo lo que se le pide pasa por httpClient.post: si contesta que está lleno, se le vuelve a preguntar. */
 export function getRpc(): rpc.Server {
   assertTestnet();
   if (!globalThis.__rumboRpc) {
-    const server = new rpc.Server(rpcUrl(), { allowHttp: rpcUrl().startsWith("http://") });
+    const server = new rpc.Server(rpcUrl(), { allowHttp: rpcUrl().startsWith("http://"), timeout: RPC_TIMEOUT_MS });
     const { httpClient } = server;
     const post = httpClient.post.bind(httpClient) as (...args: unknown[]) => Promise<{ data?: unknown }>;
     Object.assign(httpClient, { post: (...args: unknown[]) => askWhileBusy(() => post(...args)) });
@@ -179,11 +182,16 @@ export function getIssuer(): Keypair | null {
 }
 
 /**
- * El turno de la patrocinadora (y el de cada canal) en la base, para cuando hay varias instancias (Postgres). Una transacción tarda
+ * El turno de la patrocinadora en la base, para cuando hay varias instancias (Postgres). Una transacción tarda
  * hasta un minuto en armarse, mandarse y confirmarse: el turno vence a los treinta segundos si nadie lo renueva,
  * se renueva cada diez y quien espera se rinde a los dos minutos (el escáner lo deja para el próximo intento).
  */
 const SPONSOR_TURN = { ttlMs: 30_000, renewMs: 10_000, waitMs: 120_000 };
+/**
+ * El de cada canal dura más que una transacción (TX_TIMEOUT_SECONDS) y lo que pasa entre dos renovaciones: si una
+ * instancia se cae justo después de mandar, otra no toma ese canal mientras la transacción todavía puede entrar.
+ */
+export const CHANNEL_TURN = { ttlMs: 75_000, renewMs: 10_000, waitMs: 120_000 };
 
 /**
  * Una sola transacción de la patrocinadora a la vez: comparte el número de secuencia, y dos
@@ -225,21 +233,29 @@ function channelPool(): ChannelPool | null {
   const sponsor = getSponsor();
   const id = `${sponsor.publicKey()}:${count}`;
   if (globalThis.__rumboChannels?.id !== id) {
-    globalThis.__rumboChannels = { id, pool: new ChannelPool(sponsor, count, { balances: xlmBalances, fund: askFriendbot }, SPONSOR_TURN) };
+    globalThis.__rumboChannels = { id, pool: new ChannelPool(sponsor, count, { balances: xlmBalances, fund: askFriendbot }, CHANNEL_TURN) };
   }
   return globalThis.__rumboChannels.pool;
 }
 
-/** Que los canales se vayan creando, sin esperarlos: al publicar un evento, antes de que alguien se inscriba. */
+/** Que los canales se vayan creando, sin esperarlos: al publicar un evento y al empezar cada inscripción. Nunca falla. */
 export function prepareChannels(): void {
-  void channelPool()?.check();
+  try {
+    void channelPool()?.check();
+  } catch (error) {
+    // Falta la llave de la patrocinadora, o STELLAR_CHANNELS no vale: lo dice la operación que la necesite.
+    console.warn(`[canales] No se pudieron preparar: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
-/** Corre fn con la cuenta que le toca de fuente: un canal libre, o la patrocinadora en su turno si no hay canales. */
+/**
+ * Corre fn con la cuenta que le toca de fuente: un canal libre, o la patrocinadora en su turno si no hay canales. Si
+ * mientras se esperaba ese turno apareció un canal, se va por él.
+ */
 export async function withSource<T>(fn: (source: Keypair) => Promise<T>): Promise<T> {
-  const viaSponsor = () => withSponsorLock(() => fn(getSponsor()));
   const pool = channelPool();
-  return pool ? pool.run(fn, viaSponsor) : viaSponsor();
+  if (!pool) return withSponsorLock(() => fn(getSponsor()));
+  return pool.run(fn, (channelsReady) => withSponsorLock<T | typeof MOVED>(async () => (channelsReady() ? MOVED : fn(getSponsor()))));
 }
 
 export async function accountExists(publicKey: string): Promise<boolean> {
@@ -515,8 +531,12 @@ function errorFromSimulation(sim: rpc.Api.SimulateTransactionErrorResponse): Con
   return new ContractError(`El contrato rechazó la operación: ${sim.error}`, parseContractCode(sim.error) ?? parseContractCode(detail ?? ""), detail);
 }
 
-/** El ledger hasta el que valen las autorizaciones firmadas: unos diez minutos. */
-const AUTH_VALID_LEDGERS = 120;
+/**
+ * Cuántos ledgers vale una autorización que firma el servidor: unos cien segundos, poco más que la transacción que la
+ * lleva. Quien la tenga puede mandarla en otra transacción mientras valga, y con menos ledgers cuesta menos:
+ * https://developers.stellar.org/docs/build/guides/transactions/signing-soroban-invocations
+ */
+const AUTH_VALID_LEDGERS = 20;
 
 /**
  * Declara algo más de lo que gastó la simulación. Entre simular y entrar, otras transacciones pueden agrandar lo que esta
@@ -631,6 +651,11 @@ const sleepMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolv
  *    misma, con espera creciente. Si sigue ocupado, queda como "reintentá después" (un error sin código de
  *    contrato, que el escáner deja pendiente) y avisa con onRejected, porque esa transacción no entró ni va a entrar.
  *  - ERROR: la rechazó.
+ *  - Nada, porque la conexión se cortó: pudo haberla tomado. Se vuelve a mandar la misma, que no la repite
+ *    (https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/sendTransaction), y desde ahí solo vale lo
+ *    que se sepa por su hash: un ERROR de secuencia puede querer decir que la primera ya entró.
+ * No termina hasta saber cómo le fue o hasta que venza, aunque el nodo no conteste: quien llama suelta la cuenta al
+ * volver, y la siguiente transacción saldría con el mismo número de secuencia mientras esta todavía puede entrar.
  */
 export async function sendAndWait(
   server: TxSender,
@@ -640,44 +665,68 @@ export async function sendAndWait(
 ): Promise<TxResult> {
   const delays = options.delaysMs ?? SEND_RETRY_DELAYS_MS;
   const sleep = options.sleep ?? sleepMs;
-  let sent = await server.sendTransaction(built);
+  const hash = Buffer.from(built.hash()).toString("hex");
+  const expiresMs = Number(built.timeBounds?.maxTime ?? 0) * 1000;
+  let cut: unknown = null;
+  const send = async () => {
+    try {
+      return await server.sendTransaction(built);
+    } catch (error) {
+      cut = error;
+      return null;
+    }
+  };
+  let sent = await send();
   for (const delay of delays) {
-    if (sent.status !== "TRY_AGAIN_LATER") break;
+    if (sent && sent.status !== "TRY_AGAIN_LATER") break;
+    if (cut !== null && expiresMs > 0 && Date.now() >= expiresMs) break;
     await sleep(delay);
-    sent = await server.sendTransaction(built);
+    sent = await send();
   }
-  if (sent.status === "TRY_AGAIN_LATER") {
+  if (cut === null && sent?.status === "TRY_AGAIN_LATER") {
     await hooks.onRejected?.();
     throw new ContractError("La red está ocupada y no tomó la transacción: reintentá más tarde", null);
   }
-  if (sent.status === "ERROR") {
+  if (cut === null && sent?.status === "ERROR") {
     const result = sent.errorResult ? sent.errorResult.result.type : sent.status;
     throw new ContractError(`La red no aceptó la transacción (${result})`, null, describeEvents(sent.diagnosticEvents));
   }
 
-  const hash = sent.hash || Buffer.from(built.hash()).toString("hex");
-  let final = await server.pollTransaction(hash, { attempts: 40 });
-  if (final.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
-    // Cuarenta sondeos son unos cuarenta segundos, y la transacción vale sesenta: si la red todavía no sabe de
-    // ella, se espera a que venza antes de darla por perdida (y de soltar el turno de su cuenta). Si no,
-    // la siguiente transacción saldría con el mismo número de secuencia mientras esta todavía puede entrar.
-    const expiresMs = Number(built.timeBounds?.maxTime ?? 0) * 1000;
-    const wait = Math.min(Math.max(0, expiresMs - Date.now()) + 2_000, (TX_TIMEOUT_SECONDS + 5) * 1000);
-    if (expiresMs > 0) {
-      await sleep(wait);
-      final = await server.pollTransaction(hash, { attempts: 1 });
+  // Si el nodo no contesta no se sabe nada, igual que si no la conoce.
+  const ask = async (attempts: number) => {
+    try {
+      const answer = await server.pollTransaction(hash, { attempts });
+      return answer.status === rpc.Api.GetTransactionStatus.NOT_FOUND ? "missing" : answer;
+    } catch (error) {
+      cut = error;
+      return "cut";
     }
+  };
+  let final = await ask(40);
+  while (final === "cut" && Date.now() < expiresMs) {
+    await sleep(1000);
+    final = await ask(Math.min(40, Math.max(1, Math.ceil((expiresMs - Date.now()) / 1000))));
+  }
+  if (typeof final === "string" && expiresMs > 0) {
+    // Cuarenta sondeos son unos cuarenta segundos, y la transacción vale sesenta: si todavía no se sabe de ella, se
+    // espera a que venza antes de darla por perdida.
+    await sleep(Math.min(Math.max(0, expiresMs - Date.now()) + 2_000, (TX_TIMEOUT_SECONDS + 5) * 1000));
+    final = await ask(1);
+    for (let i = 0; i < 3 && final === "cut"; i++) {
+      await sleep(1000);
+      final = await ask(1);
+    }
+  }
+  if (typeof final === "string") {
+    throw new ContractError(`La transacción ${hash} no se confirmó a tiempo`, null, cut === null ? null : cut instanceof Error ? cut.message : String(cut));
   }
   if (final.status === rpc.Api.GetTransactionStatus.SUCCESS) {
     return { hash, ledger: final.ledger, returnValue: final.returnValue ? scValToNative(final.returnValue) : undefined };
   }
-  if (final.status === rpc.Api.GetTransactionStatus.FAILED) {
-    const detail = describeEvents(final.diagnosticEventsXdr);
-    const code = contractCodeOf(final.diagnosticEventsXdr) ?? parseContractCode(detail ?? "");
-    const Failure = code === null ? OutdatedSimulation : ContractError;
-    throw new Failure(`La transacción falló en la red (${final.resultXdr.result.type})`, code, detail);
-  }
-  throw new ContractError(`La transacción ${hash} no se confirmó a tiempo`, null);
+  const detail = describeEvents(final.diagnosticEventsXdr);
+  const code = contractCodeOf(final.diagnosticEventsXdr) ?? parseContractCode(detail ?? "");
+  const Failure = code === null ? OutdatedSimulation : ContractError;
+  throw new Failure(`La transacción falló en la red (${final.resultXdr.result.type})`, code, detail);
 }
 
 /** Cómo terminó una transacción mandada: entró bien, entró y falló, o la red no la conoce (todavía, o nunca). */

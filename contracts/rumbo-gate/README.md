@@ -113,7 +113,7 @@ Fees charged on testnet on 27 December 2026:
 | `set_key` | 0.0326 |
 | `record_many`, three people | 0.0743 |
 
-The code of a contract pays rent too, and that is the expensive part. Keeping it for 180 days cost [24.5 XLM for the gate](https://stellar.expert/explorer/testnet/tx/afafa03e5a1472a026d6e0ea86c586376c5b1f957d09d496bf4173a5e4b76035) and [22.8 for the pool](https://stellar.expert/explorer/testnet/tx/d1cd8c955e18f4a1895ce9cdfe084732a64b596e7fb21caa684fc799c197786a). It is paid once for every event that uses that code. The [upload script](../deploy/upload-presence.mjs) pays it in advance; if nobody did, whoever made the first call would.
+The code of a contract pays rent too, and that is the expensive part. Keeping it for 180 days cost [24.5 XLM for the gate](https://stellar.expert/explorer/testnet/tx/293cd7a21a1cf10e35a52f718f53c95625607ebcae5dd4c22ec88c79ecd44f95) and [22.8 for the pool](https://stellar.expert/explorer/testnet/tx/d1cd8c955e18f4a1895ce9cdfe084732a64b596e7fb21caa684fc799c197786a). It is paid once for every event that uses that code. The [upload script](../deploy/upload-presence.mjs) pays it in advance; if nobody did, whoever made the first call would.
 
 ## Test and build
 
@@ -124,13 +124,14 @@ cargo test -p rumbo-gate      # 17 tests, no network, against the real rumbo-pas
 stellar contract build --locked --package rumbo-gate --meta "source_repo=github:nema1502/rumbo"
 ```
 
-With Rust 1.99.0 and `stellar-cli` 30.0.1 the build gives 14,109 bytes and this SHA-256: `ca62dd4b469b5ec6fcdc10044cf2714f07da889b936b2687a9e6808f0a6bd4a7`. It is the file in [`contracts/wasm/`](../wasm), which the tests use, and the code on testnet. If you change the contract, build it, copy the new file there and run the tests again. [Contracts](../../.github/workflows/contracts.yml) builds it on every pull request and fails if a single byte differs. `rumbo-pass` is built with CLI 28.1.0, because the CLI writes its version inside the WASM.
+On Linux, with Rust 1.99.0 and `stellar-cli` 30.0.1, the build gives 14,109 bytes and this SHA-256: `8540edcd8c6a297d001cca7daf0ef344ad015411fc48cf587c076b2dcf31d58c`. It is the file in [`contracts/wasm/`](../wasm), which the tests use, and the code on testnet. On Windows the same code gives a file of the same size with some functions in another order, so the one that counts is the one GitHub builds. [Contracts](../../.github/workflows/contracts.yml) builds it on every pull request and fails if a single byte differs. If you change the contract, that failed run keeps the new file: save it there and run the tests again. `rumbo-pass` is built with CLI 28.1.0, because the CLI writes its version inside the WASM.
 
 To check what is on the network:
 
 ```bash
-stellar contract fetch --network testnet --id CAOMZGUE3ZCK7QVOP2L6N6H4PIXEBBR4VOJDDVYAE6HD234N43WW6OT4 --out-file gate.wasm
+stellar contract fetch --network testnet --id CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP --out-file gate.wasm
 sha256sum gate.wasm contracts/wasm/rumbo_gate.wasm
+gh attestation verify gate.wasm -R nema1502/rumbo     # GitHub built it from this repository
 ```
 
 The run on testnet, with its links, is in the [README of the pool](../rumbo-pool/README.md#the-run-on-testnet).

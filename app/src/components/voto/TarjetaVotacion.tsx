@@ -27,7 +27,7 @@ type Fase = "cargando" | "sinConexion" | "antes" | "anotarse" | "cuenta" | "otro
 
 const AVANCE: VoteStep[] = ["downloading", "building", "sending", "confirming"];
 const REVISAR_MS = 15_000;
-/** Pasado esto hay fila: anotarse y votar salen de a uno, y cuando lo piden por el micrófono lo hacen todos juntos. */
+/** Pasado esto hay fila: anotarse y votar salen de a ocho (canales.ts), y cuando lo piden por el micrófono lo hacen todos juntos. */
 const LENTO_MS = 12_000;
 
 interface Props {

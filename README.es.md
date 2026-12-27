@@ -27,7 +27,7 @@ Asistir es gratis. Hecho para seguir andando si se cae el Wi-Fi del lugar.
 2. **Hacé de voluntario en la puerta.** En otra pestaña, abrí el [escáner](https://rumbo-eventos.vercel.app/scan?lang=es) con el código `VLDM-CIXS-J7AV`, elegí escribir el código, pegalo y comprobalo. Probá de nuevo: ya entró.
 3. **Entregá la polera.** Cerrá el puesto y abrí el de la polera con `5VRF-TQTO-CBIO`. Copiá tu código otra vez, porque cambia cada 20 segundos. La segunda vez el escáner lo rechaza en el momento, y si otra mesa lo manda igual, [lo rechaza el contrato](#evidencia-en-testnet). (La mesa del almuerzo es `Q5IU-XJPX-EI3D`, para la entrada paga.)
 4. **Votá en secreto**, ahora que entraste: volvé a tu credencial, tocá **Anotarme**, esperá de dos a cuatro minutos o tocá **Votar ahora igual**, y votá. [Esta página](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es) los cuenta. El voto no lleva ni nombre ni credencial, pero con tan poca gente el orden en que cada quien se anota todavía puede delatar alguno ([por qué](contracts/rumbo-vote/README.es.md#qué-no-garantiza)). Dos de las personas de la lista son de muestra, para que no tengas que esperar a otras.
-5. **Mirá lo que recibe quien auspicia.** [Este informe](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=es) ya cuenta tu entrada y tu polera. Tiene números y ningún nombre, y **Cómo comprobarlo** lleva a los contratos de donde salen. También hay [un auspicio que pagó por persona](https://rumbo-eventos.vercel.app/pozo/CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I/1): entraron 50 USDC de prueba, se contaron tres personas y volvieron 35.
+5. **Mirá lo que recibe quien auspicia.** [Este informe](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=es) ya cuenta tu entrada y tu polera. Tiene números y ningún nombre, y **Cómo comprobarlo** lleva a los contratos de donde salen. También hay [un auspicio que pagó por persona](https://rumbo-eventos.vercel.app/pozo/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B/1): entraron 50 USDC de prueba, se contaron tres personas y volvieron 35.
 
 Estos códigos son públicos a propósito, solo para este evento. ¿Preferís tu propia copia? [Un comando](#cómo-correrlo).
 
@@ -133,8 +133,8 @@ Todo es de la madrugada del 27 de diciembre de 2026 en Bolivia. Las primeras sei
 | Entrada al evento, firmada por la puerta | `check_in` | [`d387230b…`](https://stellar.expert/explorer/testnet/tx/d387230b2559f284d1b9d1eee12ded6569ace7cc40a9aeb0cad9a192417e6bbf) |
 | Almuerzo, firmado por la puerta | `redeem` | [`dc51bad5…`](https://stellar.expert/explorer/testnet/tx/dc51bad5b802347c8918c3022c343d7f0bfcbdcdc91766f6d1545e64e794b3f9) |
 | Un voto secreto: la transacción no dice quién votó | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
-| El pozo de quien auspicia: tres personas contadas en una transacción, cada una con la firma de dos celulares | `record_many` | [`4a0fb3ac…`](https://stellar.expert/explorer/testnet/tx/4a0fb3acd143cd32f6a00dabd5e4705b458afba2f9605d7e2aba9805d3636726) |
-| Ese pozo termina, y los 35 USDC que sobran vuelven a quien auspicia | `cancel` | [`8f3fd106…`](https://stellar.expert/explorer/testnet/tx/8f3fd10635c1caf485031c2f83a7b2414821bca6d944e91a7b6911fac2354314) |
+| El pozo de quien auspicia: tres personas contadas en una transacción, cada una con la firma de dos celulares | `record_many` | [`d0e02d1e…`](https://stellar.expert/explorer/testnet/tx/d0e02d1e1a5894d8030be4f5d766c77ad413bba0c1872d6c66f33ea1d3aca3b5) |
+| Ese pozo termina, y los 35 USDC que sobran vuelven a quien auspicia | `cancel` | [`de0c4033…`](https://stellar.expert/explorer/testnet/tx/de0c4033d3208b24ad43745bba3959490f6661caf75b1701ff4483b771d8cd9b) |
 
 **Y la que importa: dos mesas, la misma persona, el mismo instante.** `pnpm race` no pasa por nuestro servidor. Cada mesa manda con su propia cuenta, la red simula las dos transacciones como válidas y salen a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
 
@@ -150,8 +150,8 @@ Todo es de la madrugada del 27 de diciembre de 2026 en Bolivia. Las primeras sei
 | `rumbo-pass`, las dos mesas a la vez | [`CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG`](https://stellar.expert/explorer/testnet/contract/CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG) |
 | `rumbo-pass`, el despliegue de muestra, solo con la CLI de Stellar | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
 | `rumbo-vote`, la votación de muestra, abierta | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
-| `rumbo-pool`, el que publicamos | [`CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I`](https://stellar.expert/explorer/testnet/contract/CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I) |
-| `rumbo-gate`, la puerta de su evento de muestra | [`CAOMZGUE3ZCK7QVOP2L6N6H4PIXEBBR4VOJDDVYAE6HD234N43WW6OT4`](https://stellar.expert/explorer/testnet/contract/CAOMZGUE3ZCK7QVOP2L6N6H4PIXEBBR4VOJDDVYAE6HD234N43WW6OT4) |
+| `rumbo-pool`, el que publicamos | [`CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B`](https://stellar.expert/explorer/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) |
+| `rumbo-gate`, la puerta de su evento de muestra | [`CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP`](https://stellar.expert/explorer/testnet/contract/CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP) |
 | USDC, el que emite Circle en la red de prueba | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 **El código que corre en la red es el de este repositorio, y no hace falta que nos creas.** GitHub lo compiló desde `main`, en [esta corrida pública](https://github.com/nema1502/rumbo/actions/runs/52035919111), y firmó el resultado. Desplegamos esos mismos bytes. Para comprobarlo:
@@ -160,6 +160,8 @@ Todo es de la madrugada del 27 de diciembre de 2026 en Bolivia. Las primeras sei
 stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --out-file rumbo_pass.wasm
 gh attestation verify rumbo_pass.wasm -R nema1502/rumbo
 ```
+
+Sirve igual para todos los contratos de Rumbo de la tabla de arriba, también la votación, el pozo y la puerta: cambiá la dirección.
 
 **Contá los almuerzos sin nosotros.** Solo con la [CLI de Stellar](https://developers.stellar.org/docs/tools/cli), preguntale al contrato pago de esa corrida quiénes entraron y qué canjeó cada persona. Lee la red, no nuestro servidor, y no firma nada. La dirección larga es la cuenta de la puerta de ese evento, porque la CLI pide una:
 
@@ -191,6 +193,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Un enlace propio para que quien auspicia abra el informe, y un comando que manda el mismo almuerzo desde dos mesas en el mismo instante | 27 dic | [#179](https://github.com/nema1502/rumbo/pull/179) |
 | La sesión del panel ya no lleva la clave de quien organiza, y la clave se guarda cifrada | 27 dic | [#180](https://github.com/nema1502/rumbo/pull/180) |
 | La presencia firmada por dos celulares y un pozo que le paga a quien organiza por persona y devuelve lo que sobra: dos contratos, una página pública y un comando | 27 dic | [#185](https://github.com/nema1502/rumbo/pull/185) |
+| Ocho cuentas que se turnan, para que quienes se inscriben gratis en el mismo momento no hagan una sola fila: ocho personas en 10 segundos en vez de 44 | 27 dic | [#186](https://github.com/nema1502/rumbo/pull/186) |
 
 **Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces; la inscripción, la credencial con el QR que rota, el escáner sin conexión, el panel, el informe para quien auspicia, la importación desde Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana. Siete mejoras que Guido escribió entre el 3 y el 6 de diciembre se fusionaron el 26 ([#161](https://github.com/nema1502/rumbo/pull/161)): también son de antes.
 
@@ -205,7 +208,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Escanear sin conexión, y la credencial sin señal | **Anda, probado en Chromium** | Falta probarlo en muchos celulares de verdad, en un lugar de verdad |
 | Votación secreta para quienes entraron | **Anda en la red de prueba** | `pnpm vote` la corre entera. Con poca gente un voto se puede adivinar. Los votos salen por nuestro servidor. El teléfono lee la lista en la red, y busca ahí su voto antes de decir que cuenta, pero le tiene que creer a la página que le servimos. Quien maneja la puerta decide quién entra. Para inventar votos haría falta el azar que tiró Rumbo y también el de una máquina de GitHub. Los [límites](contracts/rumbo-vote/README.es.md#qué-no-garantiza) están escritos |
 | Pozo que paga por cada persona que fue | **Anda en testnet, fuera de la puerta de la app** | `pnpm presence` lo corre entero, y [`/pozo`](docs/presence.md#a-run) muestra cualquiera. No hay pantalla para abrir uno. Nadie que auspicie lo usó: que lo quieran es una hipótesis |
-| Más de una transacción a la vez | **Anda en la red de prueba** | El servidor manda por ocho cuentas que se turnan. El 27 de diciembre, ocho personas que se inscribieron en el mismo momento terminaron en 10 segundos, y veinte en 20. Con una sola cuenta eran 44 y 105. Después de las primeras ocho se sigue esperando el turno, unos cinco segundos por tanda. `pnpm crowd` lo vuelve a medir ([#62](https://github.com/nema1502/rumbo/issues/62)) |
+| Más de una transacción a la vez | **Anda en la red de prueba** | El servidor manda por ocho cuentas que se turnan. El 27 de diciembre, ocho personas que se inscribieron gratis en el mismo momento terminaron en 10 segundos, y veinte en 20. Con una sola cuenta eran 44 y 105. Después de las primeras ocho se sigue esperando el turno, unos cinco segundos por tanda. Las entradas pagas siguen de a una: ocho a la vez tardaron 49 segundos, porque conseguirle el USDC de prueba a cada cuenta va por una sola. `pnpm crowd` lo vuelve a medir ([#62](https://github.com/nema1502/rumbo/issues/62)) |
 | Entrada paga, repartida en una transacción | **Solo plata de prueba** | Cobra en el USDC que Circle emite en la red de prueba. Cada cuenta nueva lo compra con su XLM de prueba, así que no hay que pedirle nada a nadie |
 | Cuentas para quien no trae una | **Solo de prueba** | Las crea nuestro servidor y guarda la llave. En mainnet no va a ser así ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renovar los datos del contrato antes de que venzan | **Solo de prueba** | Un script que se corre a mano. Probado contra una red simulada |
@@ -227,11 +230,12 @@ flowchart LR
 ```
 
 - **Un contrato de Soroban por tipo de entrada**, con el precio, el cupo y la comisión fijos desde que se crea. No tiene dueño ni función para actualizarlo.
+- **Un contrato por votación**, que le pregunta al de la entrada quién vino. **Y dos para quien auspicia**, la puerta y el pozo, que la puerta de la app todavía no usa.
 - **Dos firmas que importan.** Quien asiste autoriza `register` o `buy`. La cuenta de la puerta autoriza `check_in` y `redeem`. El servidor paga las dos cosas.
 - **Los nombres y los correos nunca van a la cadena**, ni siquiera como huella. El contrato ve una cuenta por persona.
 - **Unos 0,05 XLM por persona** en comisiones de red, por una inscripción, una entrada y dos canjes. Medido en testnet. La primera persona de cada contrato cuesta más, unos 0,12 XLM solo la inscripción, porque además renueva el contrato ([las cifras, en inglés](docs/architecture.md#8-measured-costs-and-times)).
 
-El detalle, con cada afirmación enlazada a su archivo, está en **[docs/architecture.md](docs/architecture.md)** (en inglés). El contrato está en [contracts/rumbo-pass](contracts/rumbo-pass/README.es.md).
+El detalle, con cada afirmación enlazada a su archivo, está en **[docs/architecture.md](docs/architecture.md)** (en inglés). Los cuatro contratos están en [`contracts`](contracts), cada uno con su propia página.
 
 ## También en Solana
 
@@ -242,7 +246,7 @@ Stellar es la red principal de Rumbo. También hay una edición en Solana, en de
 ```bash
 cd app
 pnpm typecheck
-pnpm test           # más de 650 pruebas sobre SQLite, sin red
+pnpm test           # más de 900 pruebas sobre SQLite, sin red
 pnpm test:pg        # las mismas pruebas sobre Postgres, con dos motores
 pnpm build
 

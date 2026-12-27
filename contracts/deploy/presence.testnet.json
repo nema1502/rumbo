@@ -4,10 +4,10 @@
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "horizonUrl": "https://horizon-testnet.stellar.org",
   "friendbotUrl": "https://friendbot.stellar.org",
-  "deployedAt": "2026-12-27T07:04:01Z",
+  "deployedAt": "2026-12-27T08:01:16Z",
   "wasm": {
     "gate": {
-      "hash": "ca62dd4b469b5ec6fcdc10044cf2714f07da889b936b2687a9e6808f0a6bd4a7",
+      "hash": "8540edcd8c6a297d001cca7daf0ef344ad015411fc48cf587c076b2dcf31d58c",
       "bytes": 14109
     },
     "pool": {
@@ -27,19 +27,19 @@
     "circle": true
   },
   "pool": {
-    "contract": "CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I",
+    "contract": "CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B",
     "operator": "GDSD43JMYT3OSQH7HFZMU7LHBYAYKT2XTRQ4D4VAYR6M4SC5CF3BFNSD",
-    "explorer": "https://stellar.expert/explorer/testnet/contract/CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I"
+    "explorer": "https://stellar.expert/explorer/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B"
   },
   "sample": {
     "gate": {
-      "contract": "CAOMZGUE3ZCK7QVOP2L6N6H4PIXEBBR4VOJDDVYAE6HD234N43WW6OT4",
-      "closesAt": 1798441377,
-      "explorer": "https://stellar.expert/explorer/testnet/contract/CAOMZGUE3ZCK7QVOP2L6N6H4PIXEBBR4VOJDDVYAE6HD234N43WW6OT4"
+      "contract": "CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP",
+      "closesAt": 1798444814,
+      "explorer": "https://stellar.expert/explorer/testnet/contract/CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP"
     },
     "pass": {
-      "contract": "CDGMU54F6QC4HVX7FWILOUER4OLSV6CZFYLRBT5BI4V23KFQI5UEDV5O",
-      "explorer": "https://stellar.expert/explorer/testnet/contract/CDGMU54F6QC4HVX7FWILOUER4OLSV6CZFYLRBT5BI4V23KFQI5UEDV5O"
+      "contract": "CACGUFKVGA4HRUP7TKP5EJMZL7YINXIE5PZII7AE2NDP4WZKZWTRZFBG",
+      "explorer": "https://stellar.expert/explorer/testnet/contract/CACGUFKVGA4HRUP7TKP5EJMZL7YINXIE5PZII7AE2NDP4WZKZWTRZFBG"
     },
     "accounts": {
       "organizer": "GAVNEFKMNASNLZXGMOCPQYXFHQXP25VPRHZMNPTTXQE3SQ3ZY6XSBOES",
@@ -57,113 +57,102 @@
   "transactions": [
     {
       "what": "upload rumbo_gate.wasm",
-      "hash": "2e4d1ba953af5b85f3ab47b62e43209a2eb1e219f28d15b9f3406b4822975ad2",
+      "hash": "8b683e7a74f1b49f4a19e74fbd5c485f2690684d2f84a5ca4e4bba8e91300a6c",
       "feeStroops": 9966181,
       "declaredInstructions": 16210749
     },
     {
-      "what": "upload rumbo_pool.wasm",
-      "hash": "c933d245eb03d366ee96abad4e4b84e1f4035c528670f49e4178090817b68b0a",
-      "feeStroops": 9283747,
-      "declaredInstructions": 14010794
-    },
-    {
       "what": "keep rumbo_gate.wasm alive for 180 days",
-      "hash": "afafa03e5a1472a026d6e0ea86c586376c5b1f957d09d496bf4173a5e4b76035",
-      "feeStroops": 245173734
-    },
-    {
-      "what": "keep rumbo_pool.wasm alive for 180 days",
-      "hash": "d1cd8c955e18f4a1895ce9cdfe084732a64b596e7fb21caa684fc799c197786a",
-      "feeStroops": 228459199
+      "hash": "293cd7a21a1cf10e35a52f718f53c95625607ebcae5dd4c22ec88c79ecd44f95",
+      "feeStroops": 245173652
     },
     {
       "what": "the sponsor swaps XLM for 50 USDC",
-      "hash": "d2dfdff00305a504fc68d4b3ef840d095f3c558cb518f2d9d38aa7d1a6e3db9c",
+      "hash": "ac11710ee9d811b9b1becfc95d424b8b972a9f4ea434ad913429404eded8e681",
       "feeStroops": 200
     },
     {
       "what": "the organizer accepts it",
-      "hash": "67aeef860ff1f6e93db7e7faef891bae62f9aaab6824ba0882a13973031aee57",
+      "hash": "83b55b38a08abc9c5c8be500d078425a0a0202e9a0a0a68af0ad46eb393a3fbc",
       "feeStroops": 100
     },
     {
       "what": "create the pool contract",
-      "hash": "ec9abe36072d41197896e66621813acb30503b6077344b85d1c8f890e4547cc8",
+      "hash": "a99b6a2a80ec344e7751fae296b224e9b7a9c8b1b122623c6ff681c24449eaf0",
       "feeStroops": 40970,
       "declaredInstructions": 1186258
     },
     {
       "what": "the pool contract creates the gate",
-      "hash": "9bb5af09728b411200c59ab0be8740517bf4079c1f6d158d6495a7451d9d77ce",
+      "hash": "144fd09a2e485c93a978d971b44ea116cf7ced46ec3e8a01088c7991e174cba0",
       "feeStroops": 1811494,
       "declaredInstructions": 2112053
     },
     {
       "what": "create the pass",
-      "hash": "982a029ffeb47b6f1b2d3fbd057b5aab6d7f9aea16b2536e5b242e8ee2ce71f4",
+      "hash": "50581181ed9884a7e14fa5dcb5a16e36b55f9df65765560bb8978379badcef39",
       "feeStroops": 57365,
       "declaredInstructions": 1172572
     },
     {
       "what": "the operator adds the pass to the gate",
-      "hash": "0c45f14e5492d208961f5c7de2c55cc45f390ef4e4c94c818ecde5e296e97289",
+      "hash": "9496ce1ea2e19a0179a3a8cf79ae45df2d7e95459fd71c54584670d3a826a327",
       "feeStroops": 117241,
       "declaredInstructions": 794828
     },
     {
       "what": "attendee 1 registers",
-      "hash": "98a9c3451a52bf2a1f87daa777429eb3144bc89458e130e072e054dd08931ac7",
+      "hash": "8bc39bd9ef47daa67d4eeeb6494402665d6e95d46f0d1f7b1d954c333ceb3d70",
       "feeStroops": 1191019,
       "declaredInstructions": 880735
     },
     {
       "what": "attendee 2 registers",
-      "hash": "39fd3ee2d836a05356200a3f854cdd535225a72f3d4c2f5cb005fac1bec04ab5",
+      "hash": "4ad026ffce1a96c6781a9ae64da49fc16776bfff227e0c783377f6be5014118c",
       "feeStroops": 367357,
       "declaredInstructions": 879612
     },
     {
       "what": "attendee 3 registers",
-      "hash": "bd399466de2623af779556c8d5dc96e09c709d0450e0c96720eab77eb1c8504a",
+      "hash": "55a6d1ccf65bc399dbcc35e670dae12bd8df5807c9feae8b478c6569f378acbd",
       "feeStroops": 367357,
       "declaredInstructions": 879612
     },
     {
       "what": "the sponsor opens a station",
-      "hash": "c3cae38f60a3d4957556de489b1e3a85af1d53068701c4f4e0cf6e499c04235f",
+      "hash": "8bb377f48c6c4375a0e29f785e0fd4f4da3a2062c45a3627e024c1c825b9505b",
       "feeStroops": 320091,
       "declaredInstructions": 894190
     },
     {
       "what": "the sponsor authorizes a scanner",
-      "hash": "b9506b7264501bba6561082bf4c12c7ba26f6b810cc930ae0d6d18b584e091f2",
+      "hash": "10d8d499cf0427a66ae3cac3c074e2b39fa2363319d01cc6cbd27fd43a388bba",
       "feeStroops": 326123,
       "declaredInstructions": 920908
     },
     {
       "what": "the sponsor deposits 50 USDC, 10 of them in advance",
-      "hash": "b4ef6b1fdeb675bf098b7e3f0c3aa36e0d56533b027b2318afe85f86a3e0bab5",
-      "feeStroops": 1039482,
-      "declaredInstructions": 2787169
+      "hash": "dbc079faa1fb972b4768bc56f2dde8b925ca1aa078ec595f31a93f721ed943c5",
+      "feeStroops": 1039481,
+      "declaredInstructions": 2786454
     },
     {
       "what": "three readings signed by both phones",
-      "hash": "4a0fb3acd143cd32f6a00dabd5e4705b458afba2f9605d7e2aba9805d3636726",
-      "feeStroops": 742694,
-      "declaredInstructions": 13199079
+      "hash": "d0e02d1e1a5894d8030be4f5d766c77ad413bba0c1872d6c66f33ea1d3aca3b5",
+      "feeStroops": 742690,
+      "declaredInstructions": 13185733
     },
     {
       "what": "the pool pays for the people counted",
-      "hash": "7208c348b1cea2a306ae5ba2583060cbefdb0f65fc9d3542c4750dfa56a6c452",
-      "feeStroops": 9567,
-      "declaredInstructions": 1860308
+      "hash": "51981e540bee3bbc0979c785674612bb1db611ebb635ca15f81d5427093a6ad3",
+      "feeStroops": 9568,
+      "declaredInstructions": 1865248
     },
     {
       "what": "the organizer ends it early and the rest goes back",
-      "hash": "8f3fd10635c1caf485031c2f83a7b2414821bca6d944e91a7b6911fac2354314",
-      "feeStroops": 9741,
-      "declaredInstructions": 1880758
+      "hash": "de0c4033d3208b24ad43745bba3959490f6661caf75b1701ff4483b771d8cd9b",
+      "feeStroops": 9742,
+      "declaredInstructions": 1885698
     }
   ]
 }

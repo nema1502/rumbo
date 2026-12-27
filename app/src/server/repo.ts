@@ -1427,7 +1427,8 @@ export class SqlRepo implements Repo {
   }
 
   async saveDevAccount(input: Omit<DevAccount, "createdAt">): Promise<DevAccount> {
-    await this.db.run("INSERT INTO dev_accounts (person_id, public_key, secret_key, funded, created_at) VALUES (?, ?, ?, ?, ?)", [
+    // Dos pedidos a la vez de la misma persona: vale la cuenta que se guardó primero, y las dos la usan.
+    await this.db.run("INSERT INTO dev_accounts (person_id, public_key, secret_key, funded, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (person_id) DO NOTHING", [
       input.personId,
       input.publicKey,
       this.db.secrets.sealText(input.secretKey, devSecretContext(input.personId)),
