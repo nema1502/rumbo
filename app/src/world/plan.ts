@@ -127,20 +127,19 @@ export function extrasOf(plan: WorldPlan): WorldExtras {
  */
 export function draftForm(plan: WorldPlan, draft: DraftView, before?: WorldPlan): FormData {
   const form = new FormData();
-  // Una casilla apagada no se manda.
-  const check = (name: string, on: boolean) => {
-    if (on) form.set(name, "on");
-  };
+  // Como en cualquier formulario, una casilla apagada no se manda.
+  const tick = (box: string) => form.set(box, "on");
 
   const crew: readonly Slot[] = crewOf(plan);
   for (const credential of draft.slots) {
-    const { slot, included } = credential;
+    const { slot, name, price, included } = credential;
+    form.set(`nombre.${slot}`, name);
+    if (slot === "attendeePaid") form.set(`precio.${slot}`, String(price));
     // La entrada paga no está en la isla: se prende y se apaga en los detalles.
     const goes = slot === "attendee" || (slot === "attendeePaid" ? included : crew.includes(slot));
-    check(`tipo.${slot}`, goes);
-    form.set(`nombre.${slot}`, credential.name);
-    if (slot === "attendeePaid") form.set(`precio.${slot}`, String(credential.price));
-    if (goes) for (const key of benefitsOf(credential, draft, plan, before)) check(`trae.${slot}.${key}`, true);
+    if (!goes) continue;
+    tick(`tipo.${slot}`);
+    for (const key of benefitsOf(credential, draft, plan, before)) tick(`trae.${slot}.${key}`);
   }
 
   const stock = shownStock(plan);
@@ -151,9 +150,9 @@ export function draftForm(plan: WorldPlan, draft: DraftView, before?: WorldPlan)
     form.set(`bstock.${key}`, String((key in stock ? stock[key] : benefit.stock) ?? ""));
   }
 
-  check("sorteo", hasPlace(plan, "raffle"));
-  check("equipos", hasPlace(plan, "teams"));
-  check("auspicio", hasPlace(plan, "fountain"));
+  if (hasPlace(plan, "raffle")) tick("sorteo");
+  if (hasPlace(plan, "teams")) tick("equipos");
+  if (hasPlace(plan, "fountain")) tick("auspicio");
   form.set("termina", endOf(plan, draft, before));
   return form;
 }
@@ -172,7 +171,7 @@ function benefitsOf(credential: DraftSlotView, draft: DraftView, plan: WorldPlan
   });
 }
 
-/** Cuántos hay de lo que la isla cuenta, por beneficio. Las poleras de quienes ayudan no se cuentan ahí. */
+/** Cuántos hay, por beneficio: el número que la isla muestra es el que se guarda. Las poleras de quienes ayudan no los muestra. */
 function shownStock({ options }: WorldPlan): Record<string, number | null> {
   const { coffee, shirts, raffle } = options;
   return { sponsorCoffee: coffee.cap, prize: raffle.prizes, ...(shirts.for === "everyone" ? { merch: shirts.count } : {}) };

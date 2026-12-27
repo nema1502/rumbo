@@ -57,11 +57,11 @@ export function crewOf(plan: WorldPlan): CrewId[] {
   const helpersGetDinner = hasPlace(plan, "food") && food.dinner === "crew";
   const helpersGetShirts = hasPlace(plan, "shirts") && shirts.for === "crew";
   const nobodyHelps = !roles.some((role) => HELPERS.includes(role));
-  const organizerSteps = nobodyHelps && (helpersGetDinner || helpersGetShirts);
-  return CREW_IDS.filter((role) => roles.includes(role) || (role === "organizer" && organizerSteps));
+  const organizerStepsIn = nobodyHelps && (helpersGetDinner || helpersGetShirts);
+  return CREW_IDS.filter((role) => roles.includes(role) || (role === "organizer" && organizerStepsIn));
 }
 
-// ---------- Al revés ----------
+// ---------- De las credenciales a la isla ----------
 
 interface Credential {
   slot: Slot;
