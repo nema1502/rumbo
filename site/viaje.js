@@ -30,16 +30,29 @@ function andar(escena) {
 
 const lectura = document.querySelector(".lectura");
 const otraVez = lectura.querySelector(".otra-vez");
-const DURA_LA_LECTURA = 4300; // hasta que Lía ya saludó, en ms
+const DURA_LA_LECTURA = 5400; // hasta que se terminó de contarla, en ms
 
-async function mostrarOtraVez() {
+// Cuando Lía se enciende, la frase se da vuelta y la cuenta: es el número que quedó en la isla de arriba, más ella.
+const CON_VOS = { es: "Con vos ya somos", en: "With you, we’re" };
+const conVos = Object.entries(CON_VOS).map(([lang, frase]) => {
+  const vuelta = document.createElement("b");
+  vuelta.lang = lang;
+  vuelta.setAttribute("aria-hidden", "true");
+  vuelta.dataset.frase = frase;
+  return vuelta;
+});
+if (!quieto.matches) lectura.querySelector(".escena-texto > p").append(...conVos);
+
+async function leer() {
+  const [adentro, cupo] = ["#isla-adentro", ".isla-cupo"].map((donde) => Number(document.querySelector(donde).textContent));
+  for (const vuelta of conVos) vuelta.textContent = `${vuelta.dataset.frase} ${Math.min(adentro + 1, cupo)}.`;
   await espera(DURA_LA_LECTURA);
   otraVez.hidden = false;
 }
 otraVez.addEventListener("click", () => {
   otraVez.hidden = true;
   andar(lectura);
-  mostrarOtraVez();
+  leer();
 });
 
 // ---------- 4. Quien auspicia paga por quien fue ----------
@@ -145,7 +158,7 @@ addEventListener("pageshow", (e) => { if (e.persisted) document.querySelector(".
 // ---------- Cuándo pasa cada una ----------
 
 const escenas = [...document.querySelectorAll(".escena")];
-const alPasar = { lectura: mostrarOtraVez, auspicio: contarGente };
+const alPasar = { lectura: leer, auspicio: contarGente };
 let termina = 0; // cuándo termina lo que se está viendo, en ms desde que abrió la página
 
 const vigia = new IntersectionObserver((cambios) => {

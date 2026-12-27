@@ -108,6 +108,9 @@ test("los enlaces de la prueba, de la muestra y del taller son los que tienen qu
     ["/e/hackaton-de-la-comunidad?lang=es", "/e/community-hackathon?lang=en"],
     ["/e/workshop-replay?lang=es", "/e/workshop-replay?lang=en"],
     ["/informe/pYadz0kjGebYgRSBYLTSpw?lang=es", "/informe/pYadz0kjGebYgRSBYLTSpw?lang=en"],
+    ["/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/1?lang=es", "/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/1?lang=en"],
+    ["/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es", "/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=en"],
+    ["/vivo/whole-day?dia=1&amp;lang=es", "/vivo/whole-day?dia=1&amp;lang=en"],
   ]) assert.ok(page.includes(`href="${es}" data-href-en="${en}"`), es);
   for (const tx of ["cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14", "7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2"]) assert.ok(page.includes(`https://stellar.expert/explorer/testnet/tx/${tx}`), tx);
   assert.doesNotMatch(page, /\/e\/hackaton-comunidad\b/, "ese evento es el viejo");
