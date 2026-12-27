@@ -190,10 +190,12 @@ async function main() {
       expect("paying a cancelled bill", `${after.status} ${after.data.error}`, "409 cancelled");
       return "403. And once the booth cancels that bill, nobody can pay it";
     }],
-    ["The booth looks for who bought", async () => {
+    ["The booth and the organizer look for who bought", async () => {
       const everything = JSON.stringify([await good("the till", booth.till), await good("the organizer's panel", `${panel}/ventas?${key}`)]);
       for (const { name, phone } of buyers) if (everything.includes(name) || everything.includes(phone.passId)) throw new Error(`the booth can see that ${name} bought something`);
-      return "no names and no passes: only what was sold, when and for how much";
+      // Quien organiza tiene el enlace de cada credencial: con el código de una cuenta paga podría preguntar de quién es.
+      if (sold.some(({ code }) => everything.includes(code))) throw new Error("the till gives away the codes of the paid bills");
+      return "no names, no passes and no codes to ask with: only what was sold, when and for how much";
     }],
   ];
   for (const [text, attempt] of attempts) {
@@ -219,15 +221,20 @@ async function main() {
   const wrong = [...rows, total].filter((r) => r.count !== r.wanted || r.cents !== r.wantedCents || r.balance !== BigInt(r.wantedCents) * STROOPS_PER_CENT);
   if (wrong.length > 0) throw new Error(`these do not match: ${wrong.map((r) => r.name).join(", ")}`);
 
-  // Cada venta es una transacción distinta que la red aceptó, con un solo pago al stand y por el monto justo.
+  // Cada venta es una transacción distinta que la red aceptó, con un solo pago al stand y por el monto justo. Y no sale de la
+  // cuenta que está en la credencial: quien organiza sabe de quién es cada una, y mirando la red sabría quién compró.
+  const onPasses = new Set((await Promise.all(buyers.map(({ phone }) => repo.getPass(phone.passId)))).map(({ account }) => account));
+  expect("accounts on the passes", onPasses.size, PEOPLE);
   expect("different transactions", new Set(sold.map((s) => s.hash)).size, sold.length);
   const usdc = new Asset(asset.code, asset.issuer);
   await each(sold, 8, async ({ booth: i, cents, hash }) => {
     const found = await until(`transaction ${hash}`, () => net.server.getTransaction(hash), ({ status }) => status !== "NOT_FOUND", 30);
     expect(`transaction ${hash}`, found.status, "SUCCESS");
-    expect(`what ${rows[i].name} received in ${hash}`, paidTo(found, rows[i].account.address, usdc).join(), BigInt(cents) * STROOPS_PER_CENT);
+    const payments = paidTo(found, rows[i].account.address, usdc);
+    expect(`what ${rows[i].name} received in ${hash}`, payments.map(({ amount }) => amount).join(), BigInt(cents) * STROOPS_PER_CENT);
+    if (onPasses.has(payments[0].from)) throw new Error(`${hash} was paid from the account on a pass, which says who bought`);
   });
-  say(`And one by one: ${sold.length} transactions, each with a single transfer to its booth for the exact amount`);
+  say(`And one by one: ${sold.length} transactions, each with a single transfer to its booth for the exact amount, and none from the account on the buyer's pass`);
 
   title("To look at it");
   const best = rows.reduce((a, b) => (b.cents > a.cents ? b : a));
@@ -241,11 +248,11 @@ async function main() {
   return { sales: sold.length, cents: total.cents, refused: attempts.length };
 }
 
-/** Lo que una transacción que la red aceptó le pagó a esa cuenta, en la unidad mínima de ese activo. */
+/** Lo que una transacción que la red aceptó le pagó a esa cuenta, y desde cuál, en la unidad mínima de ese activo. */
 const paidTo = (found, address, usdc) =>
   TransactionBuilder.fromXdr(found.envelopeXdr, net.PASSPHRASE)
     .operations.filter((op) => op.type === "payment" && op.destination === address && op.asset.equals(usdc))
-    .map((op) => BigInt(op.amount.replace(".", "")));
+    .map((op) => ({ from: op.source, amount: BigInt(op.amount.replace(".", "")) }));
 
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"])
   process.on(signal, () => {
