@@ -284,8 +284,8 @@ async function levantarPostgres() {
 // ---------- El flujo ----------
 
 const stamp = Date.now().toString(36);
-const gratis = { nombre: "Valeria Prueba", correo: `e2e-${stamp}-gratis@example.com` };
-const almuerzo = { nombre: "Mateo Prueba", correo: `e2e-${stamp}-almuerzo@example.com` };
+const gratis = { nombre: "Valeria Test", correo: `e2e-${stamp}-gratis@example.com` };
+const almuerzo = { nombre: "Mateo Test", correo: `e2e-${stamp}-almuerzo@example.com` };
 
 try {
   log(`Rumbo, the whole journey on the Stellar testnet. ${new Date().toISOString()}`);
@@ -564,8 +564,8 @@ try {
   check(csv.status === 200 && csv.cuerpo.includes(gratis.correo) && csv.cuerpo.includes(almuerzo.correo) && csv.cuerpo.includes("Entró"), `the CSV for the organizer does have the ${csv.cuerpo.trim().split(/\r?\n/).length - 1} people, with their email and status`);
 
   // 9. La cuenta propia: una llave local hace de la billetera de Pollar (lo que en el navegador firma Pollar)
-  const propia = { nombre: "Lucía Prueba", correo: `e2e-${stamp}-propia@example.com`, llave: Keypair.random() };
-  const propiaPaga = { nombre: "Tomás Prueba", correo: `e2e-${stamp}-propia-paga@example.com`, llave: Keypair.random() };
+  const propia = { nombre: "Lucía Test", correo: `e2e-${stamp}-propia@example.com`, llave: Keypair.random() };
+  const propiaPaga = { nombre: "Tomás Test", correo: `e2e-${stamp}-propia-paga@example.com`, llave: Keypair.random() };
   /** El desafío del servidor, firmado según SEP-53 por la llave: lo que hace client.stellar.sep53.signMessage. */
   const probarCuenta = async (llave) => {
     const d = await json("/api/cuenta/desafio", { publicKey: llave.publicKey(), lang: "es" });
