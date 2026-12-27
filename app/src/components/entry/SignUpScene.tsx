@@ -16,7 +16,7 @@ import type { WorldLook } from "@/world/types.ts";
 import { AskHead } from "./AskHead.tsx";
 import { BigField, PERSON_FIELDS, Wrong } from "./BigField.tsx";
 import { DietChips } from "./DietChips.tsx";
-import { PriceSticker } from "./EventScene.tsx";
+import { PriceSticker } from "./PriceSticker.tsx";
 import { problemWith, type Answers, type QuestionId } from "./questions.ts";
 import { Stage } from "./Stage.tsx";
 import { useRoom } from "./useRoom.ts";
@@ -131,7 +131,14 @@ export function SignUpScene({ tone, look, event, ticket, amount, isle, questions
           {question === "diet" ? (
             <DietChips avoids={answers.avoids} avoidsToo={answers.avoidsToo} onChange={change} />
           ) : (
-            <BigField {...PERSON_FIELDS[question]} field={field} value={answers[question]} example={t(`aura.pregunta.${question}.ejemplo`)} hasError={wrong !== null} onValue={(value) => change({ [question]: value })} />
+            <BigField
+              {...PERSON_FIELDS[question]}
+              field={field}
+              value={answers[question]}
+              example={t(`aura.pregunta.${question}.ejemplo`)}
+              hasError={wrong !== null}
+              onValue={(value) => change({ [question]: value })}
+            />
           )}
           {wrong && <Wrong>{wrong}</Wrong>}
           {asksContact && (

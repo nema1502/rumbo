@@ -31,6 +31,19 @@ const Shine = ({ d, color }: { d: string; color: string }) => <path d={d} fill="
 /** El lado que no recibe luz. */
 const Shadow = ({ d, color }: { d: string; color: string }) => <path d={d} fill={shade(color, 0.78)} opacity=".6" />;
 
+/** Rulos: un montón de círculos, cada uno con su lugar y su tamaño. */
+const Curls = ({ at, ...paint }: { at: readonly (readonly [x: number, y: number, r: number])[]; fill: string; opacity?: number }) => (
+  <g {...paint}>
+    {at.map(([x, y, r]) => (
+      <circle key={`${x} ${y}`} cx={x} cy={y} r={r} />
+    ))}
+  </g>
+);
+
+/** El pañuelo, con el hueco de la cara. */
+const HEADSCARF = "M120 21C162 21 192 52 188 104 184 146 158 170 120 170S56 146 52 104C48 52 78 21 120 21Z";
+const FACE_HOLE = "M120 53C92 53 74 72 74 99S94 148 120 148 166 126 166 99 148 53 120 53Z";
+
 const STYLES: Record<HairStyle, (color: string, dark: string) => ReactNode> = {
   short: (color) => (
     <>
@@ -41,9 +54,9 @@ const STYLES: Record<HairStyle, (color: string, dark: string) => ReactNode> = {
   ),
   curls: (color, dark) => (
     <>
-      <g fill={dark}><circle cx="172" cy="84" r="20" /><circle cx="164" cy="58" r="23" /><circle cx="64" cy="86" r="19" /></g>
-      <g fill={color}><circle cx="73" cy="60" r="23" /><circle cx="94" cy="39" r="24" /><circle cx="122" cy="31" r="25" /><circle cx="148" cy="42" r="23" /><circle cx="100" cy="58" r="18" /><circle cx="138" cy="58" r="18" /><circle cx="119" cy="54" r="18" /></g>
-      <g fill={shade(color, 1.22)} opacity=".5"><circle cx="86" cy="36" r="7" /><circle cx="114" cy="22" r="7" /><circle cx="66" cy="55" r="6" /></g>
+      <Curls fill={dark} at={[[172, 84, 20], [164, 58, 23], [64, 86, 19]]} />
+      <Curls fill={color} at={[[73, 60, 23], [94, 39, 24], [122, 31, 25], [148, 42, 23], [100, 58, 18], [138, 58, 18], [119, 54, 18]]} />
+      <Curls fill={shade(color, 1.22)} opacity={0.5} at={[[86, 36, 7], [114, 22, 7], [66, 55, 6]]} />
     </>
   ),
   long: (color) => (
@@ -84,7 +97,7 @@ const STYLES: Record<HairStyle, (color: string, dark: string) => ReactNode> = {
   ),
   headscarf: (color) => (
     <>
-      <path fillRule="evenodd" d="M120 21C162 21 192 52 188 104 184 146 158 170 120 170S56 146 52 104C48 52 78 21 120 21ZM120 53C92 53 74 72 74 99S94 148 120 148 166 126 166 99 148 53 120 53Z" fill={color} />
+      <path fillRule="evenodd" d={HEADSCARF + FACE_HOLE} fill={color} />
       <Shadow d="M150 26C178 38 191 66 188 104 184 146 158 170 124 170 156 160 178 134 178 98 178 66 168 42 150 26Z" color={color} />
       <Shine d="M74 62C82 48 94 40 108 36" color={color} />
     </>

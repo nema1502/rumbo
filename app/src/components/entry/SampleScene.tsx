@@ -13,6 +13,7 @@ import { useT } from "@/i18n/client.tsx";
 import { passHref } from "@/lib/credencial-prestada.ts";
 import { SAMPLE_NAMES, sampleEmail, sampleName } from "@/lib/nombres-muestra.ts";
 import type { WorldLook } from "@/world/types.ts";
+import { orSay } from "./asking.ts";
 import { Dice } from "./Dice.tsx";
 import { Headline, type EventHeadline } from "./EventScene.tsx";
 import { Stage } from "./Stage.tsx";
@@ -53,7 +54,7 @@ export function SampleScene({ eventId, slug, tone, look, headline, isle, asleep,
   const ticket = (hasExtra && extra) || tickets[0]!;
 
   const [isGone, setGone] = useState(false);
-  const [state, register, isPending] = useActionState(action, {} as FormState);
+  const [state, register, isPending] = useActionState<FormState, FormData>(orSay(action, t("evento.error.red")), {});
   // Si algo falló, se vuelve a la isla con lo que pasó escrito encima del botón.
   useEffect(() => {
     if (state.error) setGone(false);

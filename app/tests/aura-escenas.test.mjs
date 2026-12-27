@@ -160,3 +160,21 @@ test("un equipo sale cuando cada quien que se anotó está completo; los lugares
   assert.equal(firstUnready([ana, beto, NOBODY]), 1);
   assert.equal(firstUnready([NOBODY, NOBODY]), 0, "un equipo sin nadie no sale");
 });
+
+// ---------- Cuando se corta la conexión ----------
+
+const { orSay } = await import("../src/components/entry/asking.ts");
+
+test("si el servidor no contesta se dice y se puede probar de nuevo; el salto a la credencial no es un error", async () => {
+  const calla = { warn: console.warn };
+  console.warn = () => {};
+  try {
+    const cortada = orSay(async () => { throw new TypeError("Failed to fetch"); }, "Probá de nuevo");
+    assert.deepEqual(await cortada({}, new FormData()), { error: "Probá de nuevo" });
+    const salta = orSay(async () => { throw Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;push;/p/ABC;303;" }); }, "Probá de nuevo");
+    await assert.rejects(salta({}, new FormData()), /NEXT_REDIRECT/);
+    assert.deepEqual(await orSay(async () => ({ existing: {} }), "x")({}, new FormData()), { existing: {} });
+  } finally {
+    console.warn = calla.warn;
+  }
+});
