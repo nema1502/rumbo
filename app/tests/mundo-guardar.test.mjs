@@ -167,7 +167,7 @@ test("lo que alguien puede escribir mal se dice con su nombre, y no gasta un tur
     organizer: [con({ organizer: "x".repeat(81) })],
     date: [con({ startsAtLocal: "" }), con({ startsAtLocal: "mañana" }), con({ startsAtLocal: "2027-02-31T09:00" }), con({ startsAtLocal: "2027-01-16T25:00" })],
     capacity: [con({ capacity: 0 }), con({ capacity: 1001 }), con({ capacity: 10.5 }), con({ capacity: Number.NaN }), con({ capacity: null })],
-    logo: [conLogo(comoTexto(Buffer.from("<svg/>"), "image/svg+xml")), conLogo("https://otro.example/logo.png"), conLogo(`/api/logo/${"a".repeat(32)}.png`)],
+    logo: [comoTexto(Buffer.from("<svg/>"), "image/svg+xml"), comoTexto(png(64, 64, { relleno: 45_000 })), "https://otro.example/logo.png", `/api/logo/${"a".repeat(32)}.png`].map(conLogo),
   };
   const ana = await conCuenta();
   for (const [error, cambios] of Object.entries(casos)) {
@@ -203,7 +203,7 @@ test("un plan que no salió de la pantalla no crea nada", async () => {
     conAspecto({ theme: "volcano" }),
     conAspecto({ accent: "url(//otro.example)" }),
     conAspecto({ emblem: null }),
-    conLogo(`data:image/png;base64,${"A".repeat(70_000)}`),
+    conLogo(["data:image/png;base64,AAAA"]),
     ({ options, ...sinOpciones }) => sinOpciones,
     () => null,
     () => "hackaton",
@@ -424,6 +424,23 @@ test("con algo ya preparado, cambiar el aspecto no lo toca; otro cupo prepara de
   const puerta = await getEventGate(event.id);
   assert.deepEqual([await otraVez.contrato(), puerta.contractId, puerta.closesAt, await listGatePasses(event.id)], [null, null, null, []]);
   assert.ok((await abrir(event)).plan.places.includes("fountain"), "el auspicio sigue elegido");
+});
+
+test("cambiar cuándo termina en los detalles prepara otra puerta, y el auspicio sigue elegido aunque su casilla no viaje", async () => {
+  const ana = await conCuenta();
+  const event = await crear(ana, proponer("hackaton"));
+  const listo = await aMedias(await repo.getEventById(event.id));
+  const guardar = async (cambios) => {
+    const form = await formularioDe(event, cambios);
+    // Con la puerta ya creada, la pantalla apaga la casilla: el navegador no la manda.
+    form.delete("auspicio");
+    assert.match((await ana.pide(guardarBorrador, form)).va, /guardado=1/);
+  };
+  await guardar({ "nombre.judge": "Jurado invitado" });
+  assert.deepEqual([(await getEventGate(event.id)).contractId, await listo.contrato()], [listo.puerta, listo.pase], "sin cambiar la fecha no se toca nada");
+  await guardar({ termina: "2027-01-18T20:00" });
+  assert.deepEqual([(await getEventGate(event.id)).contractId, await listo.contrato()], [null, null]);
+  assert.ok((await abrir(event)).plan.places.includes("fountain"));
 });
 
 test("un borrador no suelta credenciales preparadas sin fin: después de tres, el cupo queda como está", async () => {

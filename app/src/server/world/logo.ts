@@ -13,6 +13,8 @@ export interface Logo {
   bytes: Uint8Array<ArrayBuffer>;
 }
 
+/** Lo que ocupa escrito en base64, con su encabezado: uno más largo ni se abre. */
+const MAX_TEXT = Math.ceil(LOGO_MAX_BYTES / 3) * 4 + "data:image/jpeg;base64,".length;
 /** Un archivo de 40 KB puede abrirse en una imagen de miles de millones de puntos, y colgar el celular de quien la mira. */
 const MAX_SIDE = 1024;
 
@@ -23,6 +25,7 @@ interface Size {
 
 /** El archivo que viaja con el plan, como lo da el navegador (data:image/png;base64,...). Null si no sirve de logo. */
 export function decodeLogo(dataUrl: string): Logo | null {
+  if (dataUrl.length > MAX_TEXT) return null;
   const [, base64] = /^data:image\/[a-z]+;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl) ?? [];
   if (!base64) return null;
   const bytes = new Uint8Array(Buffer.from(base64, "base64"));

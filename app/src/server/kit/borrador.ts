@@ -205,7 +205,8 @@ export async function saveDraft(repo: Repo, event: EventRecord, input: DraftInpu
 
   if (outdated) await forgetGateContract(event.id);
   if (choosing) await chooseGate(event.id);
-  else if (input.sponsorPays === false && gate) await unchooseGate(event.id);
+  // La que ya tenía su contrato no se saca: en el formulario su casilla está apagada, y una casilla apagada no viaja.
+  else if (input.sponsorPays === false && gate && !gate.contractId) await unchooseGate(event.id);
   if (event.teamSignup !== input.teamSignup) await repo.updateEvent(event.id, { teamSignup: input.teamSignup });
   if (endsAt && (!event.endsAt || Date.parse(event.endsAt) !== Date.parse(endsAt))) await repo.updateEvent(event.id, { endsAt });
 }

@@ -20,6 +20,8 @@ const { Keypair } = await import("@stellar/stellar-sdk");
 const { getRepo } = await import("../src/server/repo.ts");
 const { readDeployInfo } = await import("../src/server/stellar.ts");
 const { isSolanaAddress, solanaEnabled } = await import("../src/server/solana/index.ts");
+const { saveWorld } = await import("../src/server/world/tables.ts");
+const { defaultLook } = await import("../src/world/templates.ts");
 
 const repo = getRepo();
 const solana = solanaEnabled();
@@ -77,6 +79,8 @@ if (!event) {
     contractId: freeContract,
     capacity: 200,
   });
+  // Se arma a mano y no desde una plantilla, así que su isla se elige acá: la de una hackatón.
+  await saveWorld(event.id, { look: defaultLook("hackaton"), booths: null, topic: null, perPerson: null }, "remove");
   console.log(`Created   The sample event: ${event.name} (/e/${event.slug})`);
 } else {
   const patch = {};

@@ -1,6 +1,6 @@
 // El mundo de un evento, en datos: qué lugares tiene su isla, qué se eligió en cada uno, cómo se ve y qué está pasando.
 // Es lo único que comparten quien lo dibuja (engine/ y FlatMap.tsx), quien lo arma (components/world/build), quien lo
-// proyecta (components/world/live) y el servidor (server/world.ts). Acá no hay textos ni dibujos, solo la forma.
+// proyecta (components/world/live) y el servidor (server/world). Acá no hay textos ni dibujos, solo la forma.
 import type { TemplateId } from "../server/kit/plantillas.ts";
 
 // ---------- Los lugares ----------
@@ -34,7 +34,7 @@ export interface WorldLook {
   theme: ThemeId;
   accent: AccentId;
   emblem: EmblemId;
-  /** La ruta del logo propio, siempre de esta misma app, o null si va el dibujo. */
+  /** El logo propio: su ruta en esta misma app o, mientras se arma, la imagen misma (data:). Null si va el dibujo. */
   logoUrl: string | null;
 }
 
