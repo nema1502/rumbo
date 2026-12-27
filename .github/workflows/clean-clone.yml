@@ -1,0 +1,72 @@
+name: Clean clone
+
+# Lo mismo que hace quien llega por primera vez, en una computadora recién prendida y sin ninguna llave: instalar,
+# pnpm demo, y con la demo corriendo, los comandos del README que lo comprueban todo. En Linux, en macOS y en Windows.
+# Pasa en la red de prueba de Stellar, así que si falla puede ser la red y no el código. Por eso corre una vez por día, y en
+# un pull request solo cuando toca lo que arranca la demo. Para fusionar, el que hay que mirar es "CI".
+on:
+  schedule:
+    - cron: "41 8 * * *" # 04:41 en Bolivia
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/clean-clone.yml
+      - app/scripts/demo.mjs
+      - app/scripts/setup-dev.mjs
+      - app/scripts/seed.mjs
+      - app/scripts/e2e-testnet.mjs
+      - app/scripts/lib/requirements.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clean-clone-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  first-visit:
+    name: Demo and checks on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu, macos, windows]
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          package_json_file: app/package.json
+      # Sin caché, a propósito: es la primera vez que esta computadora ve Rumbo.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: pnpm install
+      - name: pnpm demo
+        run: |
+          pnpm demo > "$RUNNER_TEMP/demo.log" 2>&1 &
+          demo=$!
+          # El enlace del panel lleva la clave de quien organiza. Es la de este clon y se tira al terminar; igual no se muestra.
+          show() { sed 's/k=[^&]*/k=(hidden)/' "$RUNNER_TEMP/demo.log"; }
+          for _ in $(seq 150); do
+            if grep -q "Rumbo is running" "$RUNNER_TEMP/demo.log"; then
+              show
+              exit 0
+            fi
+            kill -0 "$demo" 2> /dev/null || break
+            sleep 4
+          done
+          show
+          echo "::error::pnpm demo did not start"
+          exit 1
+      - run: pnpm verify
+      - run: pnpm race
+      - run: pnpm vote
