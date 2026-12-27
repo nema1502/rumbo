@@ -108,7 +108,10 @@ async function main() {
   const buyers = Array(PEOPLE);
   await each(Array.from({ length: PEOPLE }, (_, i) => String(i + 1).padStart(2, "0")), PEOPLE, async (number, i) => {
     const name = `Visitor ${number}`;
-    const { url, passId } = await good(`${name} signs up`, `/api/evento/${slug}/inscripcion`, { ticketTypeId: ticket.id, name, email: `visitor${number}@example.com`, lang: "en" });
+    const { status, data } = await ask(`/api/evento/${slug}/inscripcion`, { ticketTypeId: ticket.id, name, email: `visitor${number}@example.com`, lang: "en" });
+    if (status === 429) throw new Error("the app takes sixty sign-ups from one connection every ten minutes, and this one used them up. Wait ten minutes, or stop pnpm demo: without it, this command starts an app of its own");
+    if (status >= 300) throw new Error(`${name} signs up: the app answered ${status} ${JSON.stringify(data)}`);
+    const { url, passId } = data;
     const k = new URL(url).searchParams.get("k");
     const { live } = await good(`${name}'s pass`, `/api/pase/${passId}?k=${encodeURIComponent(k)}&fuente=base`);
     buyers[i] = { name, phone: { passId, seed: live.seed }, pass: `/p/${passId}?k=${k}` };
