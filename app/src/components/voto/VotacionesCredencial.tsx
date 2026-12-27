@@ -1,7 +1,6 @@
-// Las votaciones del evento en la credencial. En el servidor solo se mira qué votaciones hay; el resto lo hace el
-// celular (VotacionesAlDia). Envuelve la credencial para poder avisar en su pantalla. En Solana no hay votaciones: sale
-// la credencial sola. Si falla la lectura también, y las votaciones aparecen cuando el celular vuelva a preguntar.
-import type { ReactNode } from "react";
+// Las votaciones del evento en la credencial. En el servidor solo se mira qué votaciones hay; el resto lo hace el celular
+// (VotacionesAlDia). En Solana no hay votaciones. Si falla la lectura no sale ninguna, y aparecen cuando el celular vuelva a
+// preguntar.
 import type { EventCoverData } from "@/components/world/cover/event-island.ts";
 import { pollarPublishableKey } from "@/server/accounts.ts";
 import { eventCover } from "@/server/evento/tapa.ts";
@@ -12,8 +11,8 @@ import { eventBallots } from "@/server/voto/votacion.ts";
 import { VotacionesAlDia } from "./VotacionesAlDia.tsx";
 
 /** `muestra`: solo en el evento de muestra, donde la guía trae a la persona hasta acá y la espera de vuelta. */
-export async function VotacionesCredencial({ eventId, passId, accessKey, checkedIn, muestra, children }: { eventId: string; passId: string; accessKey: string; checkedIn: boolean; muestra?: true; children: ReactNode }) {
-  if (solanaEnabled()) return children;
+export async function VotacionesCredencial({ eventId, passId, accessKey, checkedIn, muestra }: { eventId: string; passId: string; accessKey: string; checkedIn: boolean; muestra?: true }) {
+  if (solanaEnabled()) return null;
   const ballots = await eventBallots(eventId).catch((error: unknown) => {
     console.warn(`[votacion] No se pudieron leer las votaciones de la credencial: ${describeForLog(error)}`);
     return [];
@@ -27,9 +26,7 @@ export async function VotacionesCredencial({ eventId, passId, accessKey, checked
       checkedIn={checkedIn}
       pollarKey={pollarPublishableKey()}
       {...(muestra ? { muestra } : {})}
-    >
-      {children}
-    </VotacionesAlDia>
+    />
   );
 }
 

@@ -8,7 +8,6 @@ export const muestra = {
     // La página del evento
     "muestra.evento.nombre": "Es un nombre inventado, a propósito: el código de la puerta es público y cualquiera puede ver los nombres.",
     "muestra.evento.plata": "Los USDC de prueba los ponemos nosotros: no te cuesta nada.",
-    "muestra.volverA": "Volver a tu credencial ({nombre})",
     "muestra.probalo": "Probalo en el evento",
     "muestra.evento.codigos": "Los códigos de los puestos",
     "muestra.evento.codigosTexto": "Son públicos solo en este evento. Sirven para atender un puesto desde otro celular, en el escáner.",
@@ -51,7 +50,6 @@ export const muestra = {
   en: {
     "muestra.evento.nombre": "It is a made-up name, on purpose: the code of the gate is public and anyone can see the names.",
     "muestra.evento.plata": "We put in the test USDC: it costs you nothing.",
-    "muestra.volverA": "Back to your pass ({nombre})",
     "muestra.probalo": "Try it in the event",
     "muestra.evento.codigos": "The codes of the stations",
     "muestra.evento.codigosTexto": "They are public only in this event. Use them to run a station from another phone, in the scanner.",

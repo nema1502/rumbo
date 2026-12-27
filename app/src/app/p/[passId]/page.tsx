@@ -76,9 +76,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
 
   return (
     <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} {...(guide ? { guide } : {})}>
-      <VotacionesCredencial eventId={event.id} passId={pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})}>
-        {null}
-      </VotacionesCredencial>
+      <VotacionesCredencial eventId={event.id} passId={pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})} />
       <SceneMore>
         {view.path && <PassPath {...view.path} />}
         {guide && <TourFold passId={pass.id} />}

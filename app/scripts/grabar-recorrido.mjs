@@ -685,7 +685,8 @@ async function grabar(lang) {
     await sleep(700);
     await asiste.tocar(opcion2, toques);
     await sleep(900);
-    await asiste.tocar(porTexto(t("voto.tarjeta.votar"), "button"), toques);
+    // Por su lugar y no por su texto: la credencial, más arriba, tiene un botón que dice lo mismo y solo lleva hasta acá.
+    await asiste.tocar(`document.querySelector(".vote .scene-action .boton")`, toques);
     marca("vota");
     const cuenta = porTexto(t("voto.tarjeta.listo"), "p, h2, h3, h4, strong, span");
     if (!(await asiste.waitFor(cuenta, 240_000))) throw new Error(`el voto no llegó: ${(await asiste.eval("document.body.innerText")).slice(0, 400)}`);

@@ -3,7 +3,7 @@
 // pueden votar" las ve aparecer sin recargar, cada una en su escena, abajo de la credencial. Si le falta votar en una, el botón de
 // la credencial lo sabe por card-news.ts. Las cerradas se quedan, con el camino al resultado. Y si se anotó en una y el servidor
 // deja de nombrarla, sigue ahí: que desaparezca sería perder el voto sin enterarse.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useEstadoCredencial } from "@/components/evento/CredencialAlDia.tsx";
 import { useTellPath } from "@/components/world/path/card-news.ts";
 import { voteOf } from "@/components/world/path/from-cards.ts";
@@ -30,10 +30,9 @@ interface Props {
   /** El mundo del evento. Undefined si no se pudo leer, o si la votación se abrió con la credencial ya en pantalla. */
   island?: EventCoverData;
   muestra?: true;
-  children: ReactNode;
 }
 
-export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarKey, island, muestra, children }: Props) {
+export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarKey, island, muestra }: Props) {
   const [estado, setEstado] = useState({ checkedIn, ballots: initial });
   /** La credencial suele enterarse primero de que la puerta la leyó: el botón de votar y la votación aparecen juntos. */
   const { checkedIn: yaEsDeDia } = useEstadoCredencial();
@@ -72,26 +71,21 @@ export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarK
 
   const calladas = anotadas.filter((a) => !estado.ballots.some((b) => b.id === a.id));
   const enOrden = [...estado.ballots.filter((b) => b.status === "open"), ...calladas, ...estado.ballots.filter((b) => b.status === "closed")];
-  return (
-    <>
-      {children}
-      {enOrden.map((b) => (
-        <TarjetaVotacion
-          key={b.id}
-          ballotId={b.id}
-          question={b.question}
-          status={b.status}
-          passId={passId}
-          accessKey={accessKey}
-          checkedIn={estado.checkedIn || yaEsDeDia}
-          pollarKey={pollarKey}
-          island={island}
-          muestra={muestra}
-          onResuelta={() => setResueltas((antes) => [...antes, b.id])}
-        />
-      ))}
-    </>
-  );
+  return enOrden.map((b) => (
+    <TarjetaVotacion
+      key={b.id}
+      ballotId={b.id}
+      question={b.question}
+      status={b.status}
+      passId={passId}
+      accessKey={accessKey}
+      checkedIn={estado.checkedIn || yaEsDeDia}
+      pollarKey={pollarKey}
+      island={island}
+      muestra={muestra}
+      onResuelta={() => setResueltas((antes) => [...antes, b.id])}
+    />
+  ));
 }
 
 /** En las que se anotó desde este navegador y todavía no votó. */
