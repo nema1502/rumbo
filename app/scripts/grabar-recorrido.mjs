@@ -658,18 +658,19 @@ async function grabar(lang) {
     const credencial = await asiste.eval(`location.href`);
     await asiste.ir(credencial);
     const anotarme = porTexto(t("voto.tarjeta.anotarme"), "button");
-    if (!(await asiste.waitFor(anotarme, 60_000))) throw new Error("la credencial no ofrece anotarse en la votación: ¿hay una abierta?");
-    const aLaTarjeta = () => asiste.eval(`(() => { const el = document.querySelector(".voto-tarjeta, [id^=votacion]") ?? ${porTexto(t("voto.tarjeta.titulo"), "p, h2, h3, span")}; const y = el.getBoundingClientRect().top + scrollY - 84; window.scrollTo({ top: y, behavior: "smooth" }); })()`);
+    const opcion2 = `document.querySelectorAll('.vote input[type="radio"]')[1]?.closest("label")`;
+    if (!(await asiste.waitFor(`${anotarme} || ${opcion2}`, 60_000))) throw new Error("la credencial no ofrece votar: ¿hay una votación abierta?");
+    const aLaTarjeta = () => asiste.eval(`(() => { const el = document.querySelector(".vote"); const y = el.getBoundingClientRect().top + scrollY; window.scrollTo({ top: y, behavior: "smooth" }); })()`);
     pistas.asiste = await asiste.grabar(join(dir, "asiste"), pistas.asiste);
     await sleep(300);
     marca("s6");
     await sleep(900);
     await aLaTarjeta();
     await sleep(1100);
-    await asiste.tocar(anotarme, toques);
+    // En el evento de muestra anotarse y votar son un solo gesto: ahí el botón de la lista no está.
+    if (await asiste.eval(`!!(${anotarme})`)) await asiste.tocar(anotarme, toques);
     marca("anota");
     const ahora = porTexto(t("voto.tarjeta.ahoraIgual"), "button");
-    const opcion2 = `document.querySelectorAll('input[type="radio"]')[1]?.closest("label")`;
     if (!(await asiste.waitFor(`${ahora} || ${opcion2}`, 120_000))) throw new Error("no quedó anotada en la votación");
     marca("anotada");
     await sleep(1500);
