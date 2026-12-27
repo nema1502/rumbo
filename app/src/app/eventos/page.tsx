@@ -26,7 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function EventsPage() {
   const lang = await getLang();
   const t = await getT();
-  const events = listedEvents(await getRepo().listEvents());
+  const repo = getRepo();
+  const events = listedEvents(await repo.listEvents());
   const [islands, free] = await Promise.all([eventIslands(events), freeEvents(events)]);
   const gate = createGate();
   const conCuenta = pollarEnabled();
