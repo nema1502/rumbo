@@ -116,7 +116,7 @@ Si algo falla, la consola del navegador dice `[pollar] ...` con lo que contestó
 
 | Pantalla | Qué hace |
 |---|---|
-| `/` | La landing: la fuente es `site/`, y `scripts/copiar-sitio.mjs` la copia a `public/` antes de `pnpm dev`, `pnpm demo` y `pnpm build`. Con `RUMBO_CHAIN=solana`, la lista de eventos |
+| `/` | La landing: la fuente es `site/`, y `scripts/copiar-sitio.mjs` la copia a `public/` antes de `pnpm dev`, `pnpm demo` y `pnpm build`. La isla con que abre y los dibujos de las demás escenas salen de los componentes de la app: si cambian, `node scripts/isla-portada.mjs` y `node scripts/viaje-portada.mjs`, y las pruebas avisan si alguno quedó viejo. Con `RUMBO_CHAIN=solana`, la lista de eventos |
 | `/numeros` | Los números públicos, también de `site/` |
 | `/eventos` | Los eventos como islas: el que sigue llena la pantalla y los demás van de a dos, cada uno con la luz de su hora. Tocar una mete la cámara en ella, hasta su página. De los eventos de muestra sale uno solo, el del idioma de quien mira; los otros, y el de `pnpm seed` si hay uno guiado, abren con su enlace |
 | `/entrar` | El ingreso, el mismo para quien asiste y para quien organiza: una isla de noche y dos botones, y cada paso te acerca a la puerta |
@@ -214,7 +214,7 @@ Un evento se arma tocando, sin llenar nada: se elige el tipo y su isla cae armad
 - **Qué pasa con cada toque** lo decide una función sola, sin pantalla (`state.ts`): tocar un lugar que falta lo pone, tocar uno que está abre su ficha, y sacarlo se puede deshacer. También qué tira el dado, qué sugiere la brújula (lo que alguien sacó no se le vuelve a sugerir) y qué sigue a la ciudad y al cupo. Se prueba en `tests/mundo-armar.test.mjs`.
 - **Casi sin texto.** La isla ya muestra qué es cada cosa: una ficha es una pregunta con sus respuestas, y cómo funciona ese lugar está atrás de su signo de pregunta. `tests/mundo-textos.test.mjs` dibuja cada pantalla en los dos idiomas y no deja pasar de veinte palabras a la vista. Lo que es un dato (un nombre, una fecha, un número) lleva `data-dato` y no se cuenta.
 - **Las fichas** (`cards/`) salen del catálogo de lugares (`src/world/places.ts`): sumar una opción allá la suma en la pantalla. Abajo son casillas de verdad, así que andan con el teclado y con un lector de pantalla.
-- **Dónde va cada panel** lo dice la hoja de estilos (`build.css`), y `.build-hole` es lo que queda libre: `useFreeFrame.ts` lo mide y ahí se acomoda la isla.
+- **Dónde va cada panel** lo dice la hoja de estilos (`build.css`), para tres formas de pantalla: el celular, el celular acostado y la computadora. `.build-hole` es lo que queda libre: `useFreeFrame.ts` lo mide y ahí se acomoda la isla. Una portátil de 1366 por 768 deja unos 650 píxeles de alto, y ahí las fichas tienen que entrar enteras.
 - **La hora** es la de la ciudad del evento, y va en el plan (`timezone`): para una que no se conoce vale la del aparato de quien arma (`cities.ts`).
 - **Sin cuenta.** Hasta publicar o guardar no hay nada en el servidor: lo que se arma queda en la pestaña, una isla por tipo de evento (`tab-memory.ts`), y al volver de entrar está como se lo dejó. El botón de atrás del celular cierra lo que esté abierto antes de salir (`back-stack.ts`). Si algo no se puede (falta entrar, el tope del día), se explica recién ahí (`ProblemDialog.tsx`).
 - **El logo** se achica en el navegador (`logo-file.ts`) hasta que entra en lo que el servidor acepta, y la isla se tiñe del color más parecido de los seis (`logo-color.ts`).
@@ -404,6 +404,8 @@ pnpm e2e:mcp                       # el flujo entero por el servidor MCP (HTTP y
 node scripts/inscribir-prueba.mjs [--pago] [--api http://localhost:3000]   # una inscripción, con todas sus comprobaciones
 node scripts/prueba-escaner.mjs    # el escáner en Chrome sin interfaz, con y sin red, contra pnpm demo prendida en otra terminal (dos minutos y medio)
 node scripts/smoke-contrato.mjs    # los helpers del contrato, de punta a punta
+node scripts/isla-portada.mjs [--tarjeta]   # la isla de la portada (site/), sacada del dibujo de la app; con --tarjeta, también la imagen que sale al compartir el enlace
+node scripts/viaje-portada.mjs     # lo que se ve en las demás escenas de la portada: la persona, la gente del auspicio, los faroles, las islas y el QR
 node scripts/capturas.mjs --base http://localhost:3000 --salida data/capturas   # cada pantalla en tres tamaños y dos idiomas
 node scripts/capturas-stands.mjs   # los stands, la ruta y la pantalla en vivo, sin la red de Stellar (hace falta pnpm build antes)
 pnpm informe -- --datos informes/ejemplo.json --lang es --salida informes/ejemplo-es.pdf      # el informe de ejemplo (hace falta XeLaTeX)
