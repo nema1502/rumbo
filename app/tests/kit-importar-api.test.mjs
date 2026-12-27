@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { APP_DIR, entornoDePrueba } from "./lib/entorno.mjs";
+import { confirmarLista } from "./lib/correos.mjs";
 
 entornoDePrueba();
 const { NextRequest } = await import("next/server");
@@ -113,6 +114,7 @@ test("de la vista a la última tanda: lo que ve la pantalla, paso por paso", asy
   const runId = importado.cuerpo.runId;
   assert.equal(correos.length, 0, "todavía no salió ningún correo");
 
+  await confirmarLista(repo, runId);
   // 3. Las tandas: de a cinco, hasta que no quede ninguna.
   const tandas = [];
   for (let i = 0; i < 10; i++) {

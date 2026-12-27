@@ -131,7 +131,7 @@ The counts and the minutes are real. The people are invented, and so is the spon
   // Ningún correo, tampoco si el entorno es el de una app publicada.
   process.env.RUMBO_MAILER = "dev";
   if (process.env.NODE_ENV === "production") delete process.env.NODE_ENV;
-  globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "none" }) };
+  globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
   say(demo ? `Using the one pnpm demo is running, at ${base}` : `It answers at ${base}`);
 
   const { getDb, closeDb } = await import("../src/server/base/index.ts");

@@ -81,10 +81,11 @@ export function EventsAlbum({ t, lang, now, shelf: { next, also, later, past }, 
         ))}
         <InstallRumbo />
         <nav className="album-doors" aria-label={t("inicio.operacion")}>
-          <Link className="toca" href="/scan" prefetch={false}>
+          {/* El permiso de cámara de /scan requiere cargar un documento nuevo. */}
+          <a className="toca" href="/scan">
             <Icon name="pass" />
             {t("album.escaner")}
-          </Link>
+          </a>
           <Link className="toca" href="/admin" prefetch={false}>
             <Icon name="gate" />
             {t("album.panel")}
