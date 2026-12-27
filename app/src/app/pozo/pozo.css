@@ -6,6 +6,9 @@
 .pozo-montos div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--linea); }
 .pozo-montos dt { color: var(--tinta-2); }
 .pozo-montos dd { margin: 0; font-weight: 700; color: var(--tinta); font-variant-numeric: tabular-nums; text-align: right; }
+/* En el de muestra, un número que cambió cae a su lugar: la página se actualiza sola y así se ve cuál fue */
+.pozo-vivo .pozo-gente strong, .pozo-vivo .pozo-montos dd { animation: pozo-cae 0.5s cubic-bezier(0.3, 0, 0.3, 1.4); }
+@keyframes pozo-cae { from { opacity: 0; transform: translateY(-22px); } }
 .pozo-dato h2 { font-size: 1.05rem; margin: 0 0 4px; }
 .pozo-dato p { margin: 0; }
 .pozo-dato p + h2 { margin-top: 18px; }

@@ -301,7 +301,7 @@ test("un voto cuenta una vez, y cada rechazo dice por qué", async () => {
   assert.equal(status, 200);
   assert.equal(cuerpo.txHash, "a".repeat(64));
   assert.ok(cuerpo.explorerUrl.endsWith(`/tx/${cuerpo.txHash}`));
-  assert.deepEqual((await estado(e.id)).cuerpo.options.map((o) => o.votes), [0, 1, 0], "el resultado se ve enseguida");
+  assert.deepEqual((await estado(e.id)).cuerpo.options.map((o) => o.votes), [null, null, null], "abierta, dice cuántas personas votaron y no cómo va cada opción");
   assert.equal((await estado(e.id)).cuerpo.voted, 1);
   assert.deepEqual(await mandar(e.id, bueno), { status: 409, cuerpo: { error: "already_voted" } });
   assert.deepEqual(await mandar(e.id, voto({ root: "5" })), { status: 409, cuerpo: { error: "stale_root" } });

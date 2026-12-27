@@ -77,6 +77,8 @@ export interface BallotSpec {
   passes: string[];
   options: number;
   minEnrolled: number;
+  /** La cuenta que la puede cerrar. Si no se dice, la que paga: la patrocinadora de este servidor. */
+  admin?: string;
 }
 
 /** El orden del campo escalar de BLS12-381: todo número de la votación es menor. */
@@ -119,14 +121,14 @@ export const rumboVote = {
     const wasmHash = voteWasmHash();
     if (!wasmHash) throw new Error("Falta el despliegue del contrato de las votaciones (contracts/rumbo-vote/deploy/testnet.json).");
     return withSponsorLock(async () => {
-      const admin = getSponsor().publicKey();
-      const account = await getRpc().getAccount(admin);
+      const payer = getSponsor().publicKey();
+      const account = await getRpc().getAccount(payer);
       const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
         .addOperation(
           Operation.createCustomContract({
-            address: new Address(admin),
+            address: new Address(payer),
             wasmHash: Buffer.from(wasmHash, "hex"),
-            constructorArgs: [address(admin), xdr.ScVal.scvVec(spec.passes.map(address)), u32(spec.options), u32(spec.minEnrolled)],
+            constructorArgs: [address(spec.admin ?? payer), xdr.ScVal.scvVec(spec.passes.map(address)), u32(spec.options), u32(spec.minEnrolled)],
             salt: Buffer.from(crypto.getRandomValues(new Uint8Array(32))),
           }),
         )

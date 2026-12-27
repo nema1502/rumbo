@@ -138,7 +138,7 @@ function Ganadora({ ballot }: { ballot: BallotView }) {
   const nombres = new Intl.ListFormat(lang === "es" ? "es" : "en").format(ganadoras.map((o) => o.label));
   return (
     <p>
-      <strong>{ganadoras.length > 1 ? t("voto.panel.empate", { opciones: nombres }) : t("voto.panel.gano", { opcion: label })}</strong> {t(ganadoras.length > 1 ? "voto.panel.empateVotos" : "voto.panel.ganoVotos", { n: votes, total: ballot.voted })}
+      <strong>{ganadoras.length > 1 ? t("voto.panel.empate", { opciones: nombres }) : t("voto.panel.gano", { opcion: label })}</strong> {t(ganadoras.length > 1 ? "voto.panel.empateVotos" : "voto.panel.ganoVotos", { n: votes ?? 0, total: ballot.voted })}
     </p>
   );
 }

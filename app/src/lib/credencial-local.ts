@@ -2,6 +2,7 @@ import { mergeCredentialStatus, type CredentialStatus } from "../components/cred
 import type { Lang } from "../i18n/types.ts";
 import type { CredentialView } from "../server/evento/credencial.ts";
 import { base64urlToBytes, bytesToBase64url, isValidPassId } from "./qr-codec.ts";
+import type { GuideState } from "./guia-muestra.ts";
 import type { LiveGate } from "./qr-live.ts";
 
 // Lista explícita: no guardar la clave del enlace, el QR impreso ni el objeto completo del servidor.
@@ -12,8 +13,8 @@ export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" |
   team?: string | null;
 };
 
-/** `gate`: la puerta del evento, si tiene. Llega con cada consulta porque el pozo se puede abrir con la credencial en pantalla. `visit`: si ya contó. */
-export type EstadoConsultado = CredentialStatus & Pick<CredentialView, "visit"> & { consulta?: number; gate?: LiveGate };
+/** `gate`: la puerta del evento, si tiene. Llega con cada consulta porque el pozo se puede abrir con la credencial en pantalla. `visit`: si ya contó. `guide`: solo en el evento de muestra. */
+export type EstadoConsultado = CredentialStatus & Pick<CredentialView, "visit"> & { consulta?: number; gate?: LiveGate; guide?: GuideState };
 
 export interface Copia {
   consulta?: number;
