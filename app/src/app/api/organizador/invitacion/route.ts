@@ -1,4 +1,4 @@
-// POST /api/organizador/invitacion { token }: "Sumarme al equipo de este evento", desde /admin/invitacion#<ficha>.
+// POST /api/organizador/invitacion { token }: "Sumarme", desde /admin/invitacion#<ficha>.
 // La ficha llega en el cuerpo, nunca en la dirección (coorganizar.ts). Con la sesión de organizador, suma esa cuenta
 // al equipo del evento y gasta la invitación (acceptInvite) y contesta { ok: true, path } con el panel del evento (o
 // el borrador, si no se publicó) y ?equipo=1 para el aviso. Sin sesión, 401 { error: "sesion" }. Si la invitación ya

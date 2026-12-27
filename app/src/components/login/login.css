@@ -37,7 +37,7 @@
    al pie, y no tapan lo que se ve del otro lado. */
 .login-step:is([data-step="google"], [data-step="email"], [data-step="code"], [data-step="account"], [data-step="consent"]) { justify-content: flex-start; padding-top: 22px; }
 .login-step:is([data-step="google"], [data-step="account"], [data-step="consent"]) .scene-action { margin-top: auto; }
-.login-step[data-step="opening"] { padding-bottom: 40px; }
+.login-step:is([data-step="opening"], [role="status"]) { padding-bottom: 40px; }
 /* Lo que se escribe va como en la inscripción (entry/BigField.tsx) */
 .login-form { display: grid; gap: 10px; }
 .login-form .login-line { margin-top: 0; }

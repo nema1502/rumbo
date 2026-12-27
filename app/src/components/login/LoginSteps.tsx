@@ -13,8 +13,8 @@ import type { LoginStep } from "./step.ts";
 
 export interface LoginStepProps {
   ingreso: Ingreso;
-  /** El título del primer paso, y por qué se entra si alguien lo mandó acá (una invitación, el panel de un evento). */
-  title: string;
+  /** El título del primer paso, y por qué se entra si alguien lo mandó acá: el evento de una invitación, y quién invita. */
+  title: ReactNode;
   reason?: string;
   /** Quién es, según Pollar. Al recargar la página ya no lo dice. */
   name: string;

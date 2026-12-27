@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { loginStep } = await import("../src/components/login/step.ts");
+const { inviteStep } = await import("../src/components/login/invite.ts");
 
 const AFUERA = { isInside: false, auth: "idle", hasAccount: false, wantsEmail: false, asksCode: false, asksConsent: false, isOpening: false };
 const paso = (cambios) => loginStep({ ...AFUERA, ...cambios });
@@ -38,4 +39,30 @@ test("con la cuenta: decir que es esa, dar el permiso y esperar a que abra, en e
   assert.equal(paso(conCuenta), "account");
   assert.equal(paso({ ...conCuenta, asksConsent: true }), "consent");
   assert.equal(paso({ ...conCuenta, isOpening: true }), "opening");
+});
+
+const INVITACION = { state: "open", eventName: "Festival del Oriente", ownerName: "Nicolás", role: null, panelPath: null, signedIn: false };
+const invitacion = (cambios, { hasFailed = false, pollarKey = "pk" } = {}) => inviteStep(cambios && { ...INVITACION, ...cambios }, { hasFailed, pollarKey });
+
+test("una invitación que vale: primero se entra, y con la sesión abierta uno se suma", () => {
+  assert.equal(invitacion(null).kind, "looking");
+  assert.deepEqual(invitacion({}), { kind: "signIn", event: "Festival del Oriente", from: "Nicolás", pollarKey: "pk" });
+  assert.deepEqual(invitacion({ signedIn: true, ownerName: null }), { kind: "open", event: "Festival del Oriente", from: null });
+  // Con la sesión ya abierta no hace falta que este Rumbo tenga cuentas para entrar.
+  assert.equal(invitacion({ signedIn: true }, { pollarKey: null }).kind, "open");
+  assert.equal(invitacion({}, { pollarKey: null }).kind, "noAccounts");
+});
+
+test("quien ya está en el equipo pasa a su panel aunque la invitación esté usada; a los demás se les dice por qué no sirve", () => {
+  const adentro = { signedIn: true, role: "coorganizer", panelPath: "/admin/festival" };
+  assert.deepEqual(invitacion({ ...adentro, state: "used" }), { kind: "inside", event: "Festival del Oriente", path: "/admin/festival", isOwner: false });
+  assert.equal(invitacion({ ...adentro, role: "owner" }).isOwner, true);
+  for (const state of ["used", "expired", "revoked", "missing"]) assert.deepEqual(invitacion({ state }), { kind: "gone", state });
+  assert.equal(invitacion({ state: "missing", eventName: null }).kind, "gone");
+});
+
+test("si no se pudo preguntar por la invitación se dice, y no queda buscando", () => {
+  assert.equal(invitacion(null, { hasFailed: true }).kind, "failed");
+  // Un error al sumarse no borra la invitación que ya se veía.
+  assert.equal(invitacion({ signedIn: true }, { hasFailed: true }).kind, "open");
 });

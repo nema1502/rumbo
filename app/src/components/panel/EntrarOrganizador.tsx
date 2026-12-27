@@ -5,7 +5,7 @@
 // que en /admin muestra Mis eventos. Lo usan /admin y las invitaciones, que hablan del panel, y /entrar, que es para todos
 // (general). Acá está lo que pasa; lo que se ve, un paso a la vez, está en components/login.
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useIngresoPollar } from "@/components/evento/IngresoPollar.tsx";
 import { usePollar } from "@/components/evento/usePollar.ts";
 import { LoginScene } from "@/components/login/LoginScene.tsx";
@@ -20,7 +20,8 @@ type Paso = "permiso" | "prueba" | "adentro";
 interface Props {
   pollarKey: string;
   volver?: string | null;
-  /** Por qué se entra, si alguien lo mandó acá: la invitación a un equipo. */
+  /** A qué se entra y por qué, si alguien lo mandó acá: el evento de una invitación, y quién invita. */
+  titulo?: ReactNode;
   motivo?: string;
   /** El ingreso de /entrar, para quien asiste y para quien organiza: el título no habla del panel. */
   general?: boolean;
@@ -28,7 +29,7 @@ interface Props {
   adentro?: boolean;
 }
 
-export function EntrarOrganizador({ pollarKey, volver = null, motivo, general = false, adentro = false }: Props) {
+export function EntrarOrganizador({ pollarKey, volver = null, titulo, motivo, general = false, adentro = false }: Props) {
   const t = useT();
   const lang = useLang();
   const router = useRouter();
@@ -102,7 +103,7 @@ export function EntrarOrganizador({ pollarKey, volver = null, motivo, general = 
         isOpening: paso === "prueba" || paso === "adentro",
       })}
       ingreso={ingreso}
-      title={t(general ? "cuenta.entrar.titulo" : "cuenta.entrar.panel")}
+      title={titulo ?? t(general ? "cuenta.entrar.titulo" : "cuenta.entrar.panel")}
       reason={motivo}
       name={profile?.name ?? ""}
       email={profile?.email ?? ""}

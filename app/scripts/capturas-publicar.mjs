@@ -183,8 +183,8 @@ globalThis.__rumboProvisioner = {
 };
 
 const TEXTOS = {
-  es: { hola: "Hola", pasar: "Entrar", esMia: "Sí, es mía", verComo: "Ver cómo va a quedar", publicado: "Tu evento ya está publicado", equipoListo: "también están listas", tuEquipo: "Tu equipo", crearEnlace: "Crear un enlace de invitación", sumarme: "Sumarme al equipo de este evento", noSirve: "ya no sirve", coorganizas: "Coorganizás", tuCuenta: "Copiar tu cuenta", vista: "Vista previa", publicar: "Publicar el evento", confirmar: "¿Publicamos tu evento?" },
-  en: { hola: "Hi", pasar: "Go in", esMia: "Yes, it's mine", verComo: "See how it will look", publicado: "Your event is published", equipoListo: "ready too", tuEquipo: "Your team", crearEnlace: "Create an invitation link", sumarme: "Join this event's team", noSirve: "no longer works", coorganizas: "Co-organizer", tuCuenta: "Copy your account", vista: "Preview", publicar: "Publish the event", confirmar: "Shall we publish your event?" },
+  es: { hola: "Hola", pasar: "Entrar", esMia: "Sí, es mía", verComo: "Ver cómo va a quedar", publicado: "Tu evento ya está publicado", equipoListo: "también están listas", tuEquipo: "Tu equipo", crearEnlace: "Crear un enlace de invitación", sumarme: "Sumarme", noSirve: "a quien organiza", coorganizas: "Coorganizás", tuCuenta: "Copiar tu cuenta", vista: "Vista previa", publicar: "Publicar el evento", confirmar: "¿Publicamos tu evento?" },
+  en: { hola: "Hi", pasar: "Go in", esMia: "Yes, it's mine", verComo: "See how it will look", publicado: "Your event is published", equipoListo: "ready too", tuEquipo: "Your team", crearEnlace: "Create an invitation link", sumarme: "Join", noSirve: "Ask the organizer", coorganizas: "Co-organizer", tuCuenta: "Copy your account", vista: "Preview", publicar: "Publish the event", confirmar: "Shall we publish your event?" },
 };
 const OTRAS = { camila: { first: "Camila", last: "Rojas", mail: "camila.rojas" }, beto: { first: "Beto", last: "Prueba", mail: "beto.prueba" } };
 
@@ -317,7 +317,7 @@ try {
     const sumarme = await textoVisible(t.sumarme);
     if (!sumarme.ok) problemas.push(`${sufijo}: después de entrar no volvió a la invitación con "Sumarme"`);
     await sleep(300);
-    await capturar(`29-invitacion-con-sesion-${sufijo}`, ".pantalla-accion .boton-primario");
+    await capturar(`29-invitacion-con-sesion-${sufijo}`, ".scene-action .boton-primario");
     await clickTexto(t.sumarme);
     const alPanel = await cdp.waitFor(`location.pathname === ${JSON.stringify(`/admin/${evento.slug}`)}`, 30_000);
     if (!alPanel.ok) problemas.push(`${sufijo}: aceptar no llevó al panel del evento`);
@@ -333,7 +333,7 @@ try {
     await ir(`${BASE}${conIdioma(co.invitePath(vieja.token), lang)}`);
     const vencida = await textoVisible(t.noSirve);
     if (!vencida.ok) problemas.push(`${sufijo}: la invitación vencida no lo dice`);
-    await capturar(`30-invitacion-vencida-${sufijo}`, ".pantalla-accion .boton-primario");
+    await capturar(`30-invitacion-vencida-${sufijo}`, ".scene-action .boton-primario");
 
     paso(`${sufijo}: Mis eventos con uno propio y uno coorganizado`);
     await createEventFromTemplate(repo, plantillaDe(lang, lang === "es" ? `Taller de Beto ${w}` : `Beto workshop ${w}`, beto.id));
