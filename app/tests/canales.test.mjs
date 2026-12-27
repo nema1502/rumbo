@@ -4,16 +4,18 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { Account, Address, Keypair, SorobanDataBuilder, inspectAuthEntry, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { MOTOR, entornoDePrueba } from "./lib/entorno.mjs";
+import { MOTOR, entornoDePrueba, eventoDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 const SPONSOR = Keypair.random();
 const PUERTA = Keypair.random();
-const { ChannelPool, MAX_CHANNELS, channelCount, channelKey } = await import("../src/server/canales.ts");
+const { ChannelPool, MAX_CHANNELS, MOVED, channelCount, channelKey } = await import("../src/server/canales.ts");
 const { acquireLease, releaseLease } = await import("../src/server/compartido.ts");
 const { getDb } = await import("../src/server/base/index.ts");
 const stellar = await import("../src/server/stellar.ts");
 const { rumboVote } = await import("../src/server/voto/contrato.ts");
+const { getRepo } = await import("../src/server/repo.ts");
+const { registerForEvent } = await import("../src/server/evento/inscripcion.ts");
 
 const soloPg = MOTOR === "sqlite" ? { skip: "solo con el motor Postgres (pnpm test:pg)" } : {};
 const TURNO = { ttlMs: 5_000, renewMs: 1_000, waitMs: 10_000 };
@@ -193,6 +195,44 @@ test("si el nodo no contesta por los canales, va por la patrocinadora y el próx
   assert.equal(typeof (await pool.run(contador().trabajo, nadie)), "number");
 });
 
+test("si la consulta de los saldos no se contesta nunca, a los pocos segundos va por la patrocinadora y el próximo vuelve a mirar", async () => {
+  const red = redDeCanales();
+  const { balances } = red.network;
+  red.network.balances = () => new Promise(() => {});
+  const pool = grupo(2, red);
+  const inicio = Date.now();
+  assert.deepEqual(await Promise.all([1, 2, 3].map(() => pool.run(nadie, async () => "patrocinadora"))), Array(3).fill("patrocinadora"));
+  assert.ok(Date.now() - inicio < 5_000, `tardaron ${Date.now() - inicio} ms`);
+  red.network.balances = balances;
+  assert.equal(typeof (await pool.run(contador().trabajo, nadie)), "number");
+});
+
+test("quien espera el turno de la patrocinadora se va por un canal apenas hay uno", async () => {
+  const red = redDeCanales();
+  red.saldos.clear();
+  const pool = grupo(4, red);
+  const visto = contador();
+  let porPatrocinadora = 0;
+  let fila = Promise.resolve();
+  // Como withSource: de a una por la patrocinadora, y al tocarle el turno cada una mira si ya hay canales.
+  const patrocinadora = (hayCanales) =>
+    (fila = fila.then(async () => {
+      if (hayCanales()) return MOVED;
+      porPatrocinadora++;
+      await sleep(40);
+      return "patrocinadora";
+    }));
+  const finales = await Promise.all(Array.from({ length: 8 }, () => pool.run(visto.trabajo, patrocinadora)));
+  assert.equal(porPatrocinadora, 1, "solo la primera");
+  assert.equal(finales.filter((f) => typeof f === "number").length, 7);
+  assert.equal(visto.maximo, 1);
+});
+
+test("el turno de un canal dura más que su transacción: el de una instancia caída no se toma mientras todavía puede entrar", () => {
+  assert.ok(stellar.CHANNEL_TURN.ttlMs >= stellar.TX_TIMEOUT_SECONDS * 1000 + stellar.CHANNEL_TURN.renewMs);
+  assert.ok(stellar.CHANNEL_TURN.waitMs > stellar.CHANNEL_TURN.ttlMs, "y quien espera llega a verlo vencer");
+});
+
 // ---------- Con stellar.ts: qué cuenta manda y quién firma ----------
 
 const CONTRATO = "CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG";
@@ -222,12 +262,13 @@ rpc.Server.prototype.simulateTransaction = async (tx) => ({
 });
 rpc.Server.prototype.sendTransaction = async (tx) => {
   nodo.mandadas.push(tx);
+  if (nodo.cortes-- > 0) throw new Error("se cortó la respuesta (de mentira)");
   return { status: "PENDING", hash: Buffer.from(tx.hash()).toString("hex") };
 };
 rpc.Server.prototype.pollTransaction = async () => nodo.finales.shift() ?? { status: "SUCCESS", ledger: 51, returnValue: xdr.ScVal.scvU32(1) };
 
 beforeEach(() => {
-  Object.assign(nodo, { pide: PUERTA.publicKey(), mandadas: [], finales: [], consultas: 0 });
+  Object.assign(nodo, { pide: PUERTA.publicKey(), mandadas: [], finales: [], consultas: 0, cortes: 0 });
   Object.assign(process.env, { STELLAR_CHANNELS: "8", STELLAR_SPONSOR_SECRET: SPONSOR.secret(), STELLAR_GATE_SECRET: PUERTA.secret() });
   globalThis.__rumboChannels = undefined;
 });
@@ -300,4 +341,71 @@ test("si entró y falló sin un motivo del contrato, se simula y se manda una ve
   nodo.finales = [{ ...falla, diagnosticEventsXdr: [repetida] }];
   await assert.rejects(stellar.rumboPass.checkIn(CONTRATO, SPONSOR.publicKey()), (e) => e.errorName === "AlreadyCheckedIn");
   assert.equal(nodo.mandadas.length, 5);
+});
+
+test("si se corta la respuesta de una, su canal no lo usa nadie más hasta saber cómo terminó", async () => {
+  process.env.STELLAR_CHANNELS = "2";
+  nodo.cortes = 1;
+  const hechas = [];
+  const primera = stellar.rumboPass.checkIn(CONTRATO, SPONSOR.publicKey()).then(() => hechas.push("primera"));
+  while (nodo.mandadas.length === 0) await sleep(5);
+  const [cortada] = nodo.mandadas;
+  for (let i = 0; i < 3; i++) await stellar.rumboPass.checkIn(CONTRATO, SPONSOR.publicKey());
+  assert.deepEqual(hechas, [], "las otras tres no la esperaron");
+  assert.ok(nodo.mandadas.slice(1).every((tx) => tx.source !== cortada.source), "y salieron por el otro canal");
+  await primera;
+  assert.equal(nodo.mandadas.at(-1), cortada, "se volvió a mandar la misma, y salió bien");
+});
+
+test("la firma aparte vale poco más que la transacción que la lleva", async () => {
+  await stellar.rumboPass.checkIn(CONTRATO, SPONSOR.publicKey());
+  const { signatureExpirationLedger } = nodo.mandadas[0].operations[0].auth[0].credentials.value;
+  assert.equal(signatureExpirationLedger, 50 + 20);
+});
+
+test("la inscripción pide los canales antes de crear la cuenta de la persona", async () => {
+  nodo.pide = PUERTA.publicKey();
+  const repo = getRepo();
+  const { event, ticket } = await eventoDePrueba(repo, { beneficio: false });
+  await repo.updateEvent(event.id, { published: true });
+  globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "x" }) };
+  const { register } = stellar.rumboPass;
+  globalThis.__rumboAccounts = {
+    kind: "dev",
+    getForPerson: async () => null,
+    getOrCreateForPerson: async () => {
+      assert.equal(nodo.consultas, 1, "ya se estaban mirando");
+      return PUERTA.publicKey();
+    },
+    authSigner: async () => stellar.keypairSigner(PUERTA),
+  };
+  try {
+    // Dos pedidos a la vez de la misma persona: el contrato acepta uno, y el otro termina después.
+    let segundo = false;
+    stellar.rumboPass.register = async () => {
+      if (segundo) {
+        await sleep(100);
+        throw new stellar.ContractError("ya tiene (de mentira)", 2);
+      }
+      segundo = true;
+      return { hash: "h-bueno", ledger: 1, number: 1 };
+    };
+    stellar.rumboPass.status = async () => ({ has_pass: true, number: 1, checked_in: false, redeemed: [] });
+    const pedir = () => registerForEvent({ slug: event.slug, ticketTypeId: ticket.id, name: "Ana", email: "ana@example.com", lang: "es" });
+    const [a, b] = await Promise.all([pedir(), pedir()]);
+    assert.deepEqual([a.kind, b.kind, a.chainNumber, b.chainNumber], ["created", "created", 1, 1]);
+    assert.equal((await repo.getPassView(a.pass.id)).pass.txHash, "h-bueno", "la credencial conserva el enlace a su transacción");
+  } finally {
+    stellar.rumboPass.register = register;
+    delete globalThis.__rumboAccounts;
+  }
+});
+
+test("dos pedidos a la vez de la misma persona guardan una sola cuenta, y los dos usan esa", async () => {
+  const repo = getRepo();
+  const { id: personId } = await repo.upsertPerson({ name: "Beto", email: "beto@example.com" });
+  const guardar = (k) => repo.saveDevAccount({ personId, publicKey: k.publicKey(), secretKey: k.secret(), funded: false });
+  const [a, b] = await Promise.all([guardar(Keypair.random()), guardar(Keypair.random())]);
+  assert.equal(a.publicKey, b.publicKey);
+  assert.equal(Keypair.fromSecret(b.secretKey).publicKey(), b.publicKey);
 });

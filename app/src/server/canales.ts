@@ -24,6 +24,11 @@ export const CHANNEL_LOW_XLM = 5_000;
 export const CHANNEL_MIN_XLM = 10;
 /** Cada cuánto, como mucho, se miran los saldos. */
 const CHECK_MS = 60_000;
+/** Lo más que se esperan los saldos: sin canales conocidos, la persona espera esa respuesta. */
+const BALANCES_TIMEOUT_MS = 3_000;
+
+/** Lo que contesta la patrocinadora cuando le toca el turno y ya hay un canal listo: no corrió nada, va por el canal. */
+export const MOVED: unique symbol = Symbol("moved");
 
 /** Cuántos canales usa este servidor. Cero: todo va por la patrocinadora. */
 export function channelCount(): number {
@@ -89,9 +94,10 @@ export class ChannelPool {
 
   /**
    * Corre fn con un canal libre. Si no hay ninguno libre, espera al que tenga menos fila; si todavía no hay ninguno
-   * listo, `otherwise` (la patrocinadora). Si fn falla, el error es solo de quien la pidió.
+   * listo, `otherwise` (la patrocinadora), que al tocarle el turno vuelve a mirar con `channelsReady`: así la primera
+   * tanda de un servidor nuevo no hace toda la fila por una sola cuenta. Si fn falla, el error es solo de quien la pidió.
    */
-  async run<T>(fn: (source: Keypair) => Promise<T>, otherwise: () => Promise<T>): Promise<T> {
+  async run<T>(fn: (source: Keypair) => Promise<T>, otherwise: (channelsReady: () => boolean) => Promise<T | typeof MOVED>): Promise<T> {
     const checked = this.check();
     // Solo se espera la respuesta mientras no se conoce ningún canal: es una consulta, no el fondeo.
     if (!this.channels.some((c) => c.ready)) await checked;
@@ -103,12 +109,26 @@ export class ChannelPool {
       if (result !== BUSY) return result; // BUSY: lo tiene otra instancia
     }
     const [shortest] = ready.sort((a, b) => a.waiting - b.waiting);
-    if (!shortest) return otherwise();
+    if (!shortest) {
+      const result = await otherwise(() => {
+        void this.check();
+        return this.channels.some((c) => c.ready);
+      });
+      return result === MOVED ? this.run(fn, otherwise) : result;
+    }
     return inLine(shortest, () => serialized(shortest.name, () => fn(shortest.key), this.turn));
   }
 
+  private balances(addresses: string[]): Promise<Map<string, number>> {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`el nodo no contestó en ${BALANCES_TIMEOUT_MS} ms`)), BALANCES_TIMEOUT_MS);
+    });
+    return Promise.race([this.network.balances(addresses), late]).finally(() => clearTimeout(timer));
+  }
+
   private async look(): Promise<void> {
-    const balances = await this.network.balances(this.channels.map((c) => c.key.publicKey()));
+    const balances = await this.balances(this.channels.map((c) => c.key.publicKey()));
     for (const channel of this.channels) {
       const xlm = balances.get(channel.key.publicKey()) ?? 0;
       channel.ready = xlm >= CHANNEL_MIN_XLM;
@@ -124,7 +144,7 @@ export class ChannelPool {
       // Friendbot contesta un momento antes de que el nodo se entere.
       for (let i = 0; i < 10 && !channel.ready; i++) {
         if (i > 0) await sleep(1000);
-        channel.ready = ((await this.network.balances([address])).get(address) ?? 0) >= CHANNEL_MIN_XLM;
+        channel.ready = ((await this.balances([address])).get(address) ?? 0) >= CHANNEL_MIN_XLM;
       }
     } catch (error) {
       console.warn(`[canales] No se pudo fondear el canal ${address}: ${reason(error)}`);
