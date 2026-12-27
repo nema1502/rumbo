@@ -21,6 +21,7 @@ export function PropuestaVotacion({ slug, propuesta: { pregunta, opciones }, onA
   const [error, setError] = useState<string | null>(null);
   const faltan = opciones.length < 2;
   const sobran = opciones.length > MAX_OPCIONES;
+  const lista = !faltan && !sobran;
 
   async function abrir() {
     if (abriendo || !window.confirm(t("voto.panel.confirmarAbrir"))) return;
@@ -38,15 +39,18 @@ export function PropuestaVotacion({ slug, propuesta: { pregunta, opciones }, onA
       <h3>{pregunta}</h3>
       {faltan && <p className="apagado chico">{t("mundo.votacion.faltan")}</p>}
       {sobran && <p className="apagado chico">{t("voto.panel.muchosEquipos", { n: opciones.length, max: MAX_OPCIONES })}</p>}
-      {!faltan && !sobran && (
-        <ul className="voto-propuesta">
-          {opciones.map((opcion) => (
-            <li key={opcion}>{opcion}</li>
-          ))}
-        </ul>
+      {lista && (
+        <>
+          <ul className="voto-propuesta">
+            {opciones.map((opcion) => (
+              <li key={opcion}>{opcion}</li>
+            ))}
+          </ul>
+          <p className="apagado chico">{t("voto.panel.faltan", { min: MINIMO.sugerido })}</p>
+        </>
       )}
       <div className="fila">
-        {!faltan && !sobran && (
+        {lista && (
           // Mientras se abre no se apaga del todo: un botón apagado pierde el foco de quien lo tocó con el teclado.
           <Boton className="boton-chico" onClick={() => void abrir()} aria-disabled={abriendo} aria-busy={abriendo}>
             {t(abriendo ? "voto.panel.abriendo" : "voto.panel.abrir")}

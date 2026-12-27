@@ -12,12 +12,13 @@ const { getRepo } = await import("../src/server/repo.ts");
 const { TEMPLATE_IDS, createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
 const { chooseGate } = await import("../src/server/presencia/tablas.ts");
 const { createStand, setRouteGoal } = await import("../src/server/stands.ts");
+const { saveBallot } = await import("../src/server/voto/tabla.ts");
 const { eventWorld, eventWorlds } = await import("../src/server/world/event-world.ts");
 const { createBoothsOnce, readWorld, saveWorld } = await import("../src/server/world/tables.ts");
 const { TEMPLATE_WORLDS, defaultLook } = await import("../src/world/templates.ts");
 
 const repo = getRepo();
-const plantilla = (template, extra = {}) => createEventFromTemplate(repo, { template, lang: "es", startsAtLocal: "2027-01-16T09:00", place: "La Paz", organizerName: "La comunidad", ...extra });
+const plantilla = (template) => createEventFromTemplate(repo, { template, lang: "es", startsAtLocal: "2027-01-16T09:00", place: "La Paz", organizerName: "La comunidad" });
 const ISLA = { theme: "orbit", accent: "violet", emblem: "heart", logoUrl: null };
 
 test("un evento de una plantilla que nadie vistió se ve como ella, con los lugares de lo que entrega", async () => {
@@ -71,7 +72,7 @@ test("lo que se eligió en la isla se ve apenas se guarda, y los stands son los 
 
 test("una votación abierta pone el faro, aunque nadie la haya elegido en la isla", async () => {
   const event = await plantilla("taller");
-  await getDb().run("INSERT INTO ballots (id, event_id, contract_id, question, options_json, min_enrolled, created_at) VALUES (?, ?, ?, 'Una pregunta', '[]', 10, ?)", [randomUUID(), event.id, randomUUID(), new Date().toISOString()]);
+  await saveBallot({ eventId: event.id, contractId: `C${randomUUID()}`, question: "¿Cuál?", options: ["Una", "Otra"], minEnrolled: 10, deployTx: null });
   assert.ok((await eventWorld(event)).places.includes("vote"));
 });
 

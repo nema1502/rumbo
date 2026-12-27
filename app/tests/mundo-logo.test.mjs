@@ -42,9 +42,9 @@ test("lo que no es una imagen de las que se aceptan no entra, aunque diga serlo"
   for (const bytes of [png(10, 10).subarray(0, 18), jpg(10, 10).subarray(0, 12), webp(10, 10).subarray(0, 20)]) assert.equal(decodeLogo(comoTexto(bytes)), null);
   // Lo que no viene como lo manda el navegador: una dirección de otro sitio, base64 roto o sin la marca de imagen.
   const bien = png(10, 10).toString("base64");
-  for (const texto of ["https://otro.example/logo.png", "/api/logo/0.png", `data:image/svg+xml;base64,${bien}`, `data:text/html;base64,${bien}`, `data:image/png,${bien}`, `data:image/png;base64,${bien}*`]) {
-    assert.equal(decodeLogo(texto), null, texto.slice(0, 40));
-  }
+  const direcciones = ["https://otro.example/logo.png", "/api/logo/0.png"];
+  const mal = [`data:image/svg+xml;base64,${bien}`, `data:text/html;base64,${bien}`, `data:image/png,${bien}`, `data:image/png;base64,${bien}*`];
+  for (const texto of [...direcciones, ...mal]) assert.equal(decodeLogo(texto), null, texto.slice(0, 40));
 });
 
 test("tiene que pesar poco, y también ser chico cuando se abre", () => {

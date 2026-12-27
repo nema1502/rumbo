@@ -30,7 +30,8 @@ const { guardarMundo } = await import("../src/app/admin/[slug]/armar/actions.ts"
 test("sin la 033 cada evento se ve como su plantilla y se crea igual; con ella, la misma instancia guarda la isla", async () => {
   const repo = getRepo();
   const quien = navegador();
-  const plan = { ...proposePlan("devfest", { t: makeT("es"), city: "La Paz", organizer: "La comunidad", today: new Date("2026-12-27T22:00:00Z") }), look: { theme: "orbit", accent: "pink", emblem: "heart", logoUrl: null } };
+  const look = { theme: "orbit", accent: "pink", emblem: "heart", logoUrl: null };
+  const plan = { ...proposePlan("devfest", { t: makeT("es"), city: "La Paz", organizer: "La comunidad", today: new Date("2026-12-27T22:00:00Z") }), look };
 
   const { resultado: salida, lineas } = await capturarConsola(() => quien.pide(publicarMundo, plan, "publish"));
   assert.match(salida.va, /\/publicando$/);
@@ -46,7 +47,7 @@ test("sin la 033 cada evento se ve como su plantilla y se crea igual; con ella, 
   assert.deepEqual((await migratePostgres(getDb(), migraciones)).applied, ["033-isla.sql"]);
   const { plan: guardado, version } = await openIsland(repo, event, "es");
   assert.deepEqual(guardado.look, deLaPlantilla);
-  const { ok, island } = await quien.pide(guardarMundo, event.id, version, { ...guardado, look: plan.look }, false);
-  assert.deepEqual([ok, island.plan.look, (await eventWorld(event)).look], [true, plan.look, plan.look]);
+  const { ok, island } = await quien.pide(guardarMundo, event.id, version, { ...guardado, look }, false);
+  assert.deepEqual([ok, island.plan.look, (await eventWorld(event)).look], [true, look, look]);
   await closeDb();
 });

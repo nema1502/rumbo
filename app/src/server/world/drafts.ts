@@ -27,8 +27,10 @@ const refuse = (error: SaveError): Refusal => ({ ok: false, error });
 
 /** Los lugares que este servidor no puede cumplir: la votación y el auspicio necesitan sus contratos. La isla no los ofrece. */
 export function missingPlaces(): OptionalPlaceId[] {
-  const isMissing: Partial<Record<OptionalPlaceId, boolean>> = { vote: !canCreateBallots(), fountain: !presenceOffered() };
-  return (["vote", "fountain"] as const).filter((id) => isMissing[id]);
+  const missing: OptionalPlaceId[] = [];
+  if (!canCreateBallots()) missing.push("vote");
+  if (!presenceOffered()) missing.push("fountain");
+  return missing;
 }
 
 const without = (plan: WorldPlan, ids: readonly OptionalPlaceId[]): WorldPlan => ({ ...plan, places: plan.places.filter((id) => !ids.includes(id)) });
@@ -101,9 +103,10 @@ async function fillNewEvent(repo: Repo, event: EventRecord, plan: WorldPlan, log
 // ---------- Guardar ----------
 
 export type SavedIsland = { ok: true; island: OpenedIsland } | Refusal;
+type AlreadyPublished = { ok: false; error: "yaPublicado" };
 
-/** Guarda la isla de un borrador, si sigue como se la mostró (`version`). Con el evento ya publicado contesta "yaPublicado". */
-export async function saveIsland(repo: Repo, event: EventRecord, raw: unknown, version: string, lang: Lang): Promise<SavedIsland | { ok: false; error: "yaPublicado" }> {
+/** Guarda la isla de un borrador, si sigue como se la mostró (`version`). */
+export async function saveIsland(repo: Repo, event: EventRecord, raw: unknown, version: string, lang: Lang): Promise<SavedIsland | AlreadyPublished> {
   // Con el turno de publicar: mientras un paso crea un contrato, el evento no cambia debajo de él.
   const saved = await withPublishTurn(event.id, async () => {
     const fresh = (await repo.getEventById(event.id)) ?? event;

@@ -189,15 +189,15 @@ export async function createStand(
 }
 
 /**
- * Completa los stands del evento hasta que haya `count`, con un número por nombre ("Stand 3"): quién auspicia cada uno se
- * escribe cuando se sabe. Los que ya estaban quedan. Adentro de la transacción de quien llama.
+ * Completa los stands del evento hasta que haya `count`. Se llaman "Auspiciante 3" hasta que se sabe de quién es cada uno.
+ * Los que ya estaban quedan. Adentro de la transacción de quien llama.
  */
 export async function addNumberedStands(tx: Db, eventId: string, count: number, lang: Lang): Promise<void> {
   const already = await tx.one("SELECT COUNT(*) AS n, COALESCE(MAX(sort_order), -1) AS last FROM stands WHERE event_id = ?", [eventId]);
   const first = num(already?.n) + 1;
   for (let n = first; n <= count; n++) {
     const sortOrder = num(already?.last) + 1 + n - first;
-    await tx.run("INSERT INTO stands (id, event_id, name, sort_order, created_at) VALUES (?, ?, ?, ?, ?)", [randomUUID(), eventId, translate(lang, "stands.numero", { n }), sortOrder, now()]);
+    await tx.run("INSERT INTO stands (id, event_id, name, sort_order, created_at) VALUES (?, ?, ?, ?, ?)", [randomUUID(), eventId, translate(lang, "stands.sinNombre", { n }), sortOrder, now()]);
   }
 }
 

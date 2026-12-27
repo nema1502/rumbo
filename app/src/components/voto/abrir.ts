@@ -11,7 +11,8 @@ export type Apertura = "abierta" | "vencida" | { error: string };
 
 export async function abrirVotacion(slug: string, votacion: { question: string; options: string[]; minEnrolled: number }): Promise<Apertura> {
   try {
-    const res = await fetch(`/api/admin/${slug}/votacion`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create", ...votacion }) });
+    const body = JSON.stringify({ action: "create", ...votacion });
+    const res = await fetch(`/api/admin/${slug}/votacion`, { method: "POST", headers: { "content-type": "application/json" }, body });
     if (res.status === 401) return "vencida";
     if (res.ok) return "abierta";
     const { error } = (await res.json().catch(() => ({}))) as { error?: string };
