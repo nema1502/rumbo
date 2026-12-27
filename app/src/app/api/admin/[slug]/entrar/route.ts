@@ -5,7 +5,7 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { findEventBySlug } from "@/server/kit/direccion.ts";
 import { getOrCreateOrganizerKey, verifyOrganizerKey } from "@/server/panel.ts";
-import { PANEL_KEY_QUERY, seeOther, setPanelCookie } from "@/server/panel-sesion.ts";
+import { PANEL_KEY_QUERY, panelTicket, seeOther, setPanelCookie } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ async function enter(request: NextRequest, requested: string, key: string | null
   if (!event) return seeOther(target);
   if (!(await verifyOrganizerKey(event.id, key))) return seeOther(`${target}?error=clave`);
   const response = seeOther(target);
-  setPanelCookie(response, request, event.slug, await getOrCreateOrganizerKey(event.id));
+  setPanelCookie(response, request, event.slug, panelTicket(event.id, await getOrCreateOrganizerKey(event.id)));
   return response;
 }
 
