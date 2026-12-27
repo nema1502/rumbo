@@ -20,5 +20,8 @@ export function emWidth(text: string): number {
   return letters.reduce((total, letter) => total + (WIDTH_OF.get(letter) ?? ANY_OTHER) + TRACKING, 0);
 }
 
+/** El ancho de su palabra más larga: a ese tamaño entran todas, aunque sea una por renglón. */
+export const widestWord = (text: string): number => Math.max(...text.trim().split(/\s+/).map(emWidth));
+
 /** Lo que se dice en voz alta en la fila. */
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? "";

@@ -586,6 +586,8 @@ async function grabar(lang) {
     paso(`4. ${polera.name} sin red: Canjeado y Ya canjeado`);
     marca("s4");
     await sleep(500);
+    await escanea.tocar(`document.querySelector(".esc-menu > summary")`, toques);
+    await sleep(500);
     await escanea.tocar(porTexto(t("escaner.salir")), toques);
     if (!(await escanea.waitFor(`document.querySelector("#esc-codigo")`, 20_000))) throw new Error("no se cerró la Puerta");
     await sleep(400);

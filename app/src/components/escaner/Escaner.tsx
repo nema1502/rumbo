@@ -12,7 +12,9 @@
 // con señal, pregunta ahí antes de decir "Canjeado", para que dos celulares no canjeen lo mismo ni se pasen del tope.
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Aviso, Boton, Campo, Chip, Pantalla } from "@/components/ui.tsx";
+import "@/components/aura/scene.css";
+import { Why } from "@/components/aura/Why.tsx";
+import { Aviso, Boton, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import {
   abrirCola,
@@ -53,6 +55,7 @@ import {
   type SponsorNote,
 } from "@/lib/escaner-anotar.ts";
 import { canjeSinEntrada } from "@/lib/escaner-canje-pendiente.ts";
+import { stationCount } from "@/lib/escaner-conteo.ts";
 import { readRefreshGate } from "@/lib/escaner-refresco.ts";
 import { falloDeRedAlSincronizar } from "@/lib/escaner-timeout.ts";
 import { crearFiltroDeRelecturas } from "@/lib/escaner-relectura.ts";
@@ -64,16 +67,21 @@ import { clockOffset } from "@/lib/qr-live.ts";
 import { measureClockOffset } from "@/lib/reloj.ts";
 import { isLumaCode } from "@/lib/qr-luma.ts";
 import { importEventKey, verifyQrPayloadInBrowser } from "@/lib/qr-verify.ts";
-import { STATION_CODE_LENGTH, normalizeStationCode, parseStationCodeInput, stationCodesExpired } from "@/lib/station-code.ts";
+import { normalizeStationCode, stationCodesExpired } from "@/lib/station-code.ts";
 import { consumirCodigoFragmento, mantenerPantalla, mientrasVisible, urlsRecursosSeguros } from "@/lib/escaner-dispositivo.ts";
 import { prepararRespaldoEd25519 } from "@/lib/ed25519.ts";
 import { Camara, type CameraProblem } from "./Camara.tsx";
 import { Manual } from "./Manual.tsx";
+import { OpenStation, type ClosedNotice } from "./OpenStation.tsx";
 import { ResumenStand } from "./ResumenStand.tsx";
+import type { SampleMoveProps } from "./SampleMove.tsx";
+import { ScanTop } from "./ScanTop.tsx";
+import { Tally } from "./Tally.tsx";
 import { Veredicto } from "./Veredicto.tsx";
 
-// Solo para el evento de muestra: en los demás ni se baja.
-const LeerAbierta = dynamic(() => import("./LeerAbierta.tsx").then((m) => m.LeerAbierta), { ssr: false });
+// Solo para el evento de muestra: en los demás ni se bajan.
+const SampleScan = dynamic(() => import("./SampleScan.tsx").then((m) => m.SampleScan), { ssr: false });
+const SampleMove = dynamic(() => import("./SampleMove.tsx").then((m) => m.SampleMove), { ssr: false });
 
 const SCANNER_ID_KEY = "rumbo.escaner";
 /** Cada cuánto se intenta vaciar la cola cuando hay red. */
@@ -198,7 +206,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   /** El servidor avisó que con lo que esta mesa (u otra) entregó se pasó el tope del beneficio. */
   const [topePasado, setTopePasado] = useState(false);
   /** Por qué se cerró solo el puesto (la clave del texto), para decirlo en la pantalla del código. */
-  const [avisoCierre, setAvisoCierre] = useState<{ texto: "escaner.eventoTerminado" | "escaner.sacadoDelPuesto"; sinMandar: number } | null>(null);
+  const [avisoCierre, setAvisoCierre] = useState<ClosedNotice | null>(null);
 
   const camaraRef = useRef(camara);
   camaraRef.current = camara;
@@ -233,7 +241,9 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     const c = colaRef.current;
     const s = sesionRef.current;
     if (!c || !s) return;
-    setConteo(await c.counts(s.snapshot.event.id));
+    const [cuentas, uso] = await Promise.all([c.counts(s.snapshot.event.id), c.usage(s.snapshot.event.id)]);
+    setConteo(cuentas);
+    setUsoLocal(uso);
   }, []);
 
   /** false si la sesión no sirve: una guardada por una versión anterior no trae la clave pública del evento, o no trae la ficha de sesión. */
@@ -253,6 +263,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       llaveRef.current = await scannerKeyFor(nueva.snapshot);
       claveRef.current = clave;
       sesionRef.current = nueva;
+      // En un puesto recién abierto no se leyó nada: el veredicto del anterior (en el evento de muestra) se va con él.
+      setVeredicto(null);
       setSesion(nueva);
       await refrescarLocal();
       return true;
@@ -273,6 +285,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     detenidoRef.current = false;
     setSesion(null);
     setConteo(EMPTY_COUNTS);
+    setUsoLocal(new Map());
     setVeredicto(null);
     setPuertaManual(false);
     setSesionInvalida(null);
@@ -577,17 +590,14 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   }, [fase, abrirCodigo]);
 
   /** Al puesto que sigue, en el evento de muestra. Lo que falte mandar del anterior sale igual: va con su propia ficha. */
-  function pasarAPuesto(code: string) {
+  async function pasarAPuesto(code: string) {
     canjePendienteRef.current = null;
     relecturasRef.current = null;
     setPuertaManual(false);
     setTopePasado(false);
-    void abrirCodigo(code);
-  }
-
-  function abrirPuesto(event: FormEvent) {
-    event.preventDefault();
-    void abrirCodigo(codigo);
+    await abrirCodigo(code);
+    // Si no se pudo abrir, el motivo está abajo del veredicto.
+    setVeredicto(null);
   }
 
   async function cerrarPuesto() {
@@ -872,88 +882,82 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
 
   if (fase === "cargando") {
     return (
-      <Pantalla titulo={t("escaner.titulo")}>
-        <p className="apagado">{t("estado.cargando")}</p>
-      </Pantalla>
+      <section className="esc-pantalla" data-light="night">
+        <p className="oculto-visual" role="status">
+          {t("estado.cargando")}
+        </p>
+      </section>
     );
   }
 
   if (fase === "elegir" || !sesion) {
-    const codigoListo = parseStationCodeInput(codigo) !== null;
     return (
-      <form onSubmit={abrirPuesto}>
-        <Pantalla
-          titulo={t("escaner.titulo")}
-          bajada={t("escaner.bajada")}
-          accion={
-            <Boton type="submit" grande disabled={abriendo || !codigoListo}>
-              {abriendo ? t("escaner.abriendo") : t("escaner.abrir")}
-            </Boton>
-          }
-          nota={t("escaner.codigoAyuda")}
-        >
-          {!online && <Aviso tono="alerta">{t("escaner.sinRedParaAbrir")}</Aviso>}
-          {avisoCierre && (
-            <Aviso tono={avisoCierre.texto === "escaner.sacadoDelPuesto" ? "alerta" : undefined}>
-              {t(avisoCierre.texto)}
-              {avisoCierre.sinMandar > 0 && ` ${t("escaner.quedanSinMandar", { n: avisoCierre.sinMandar })}`}
-            </Aviso>
-          )}
-          <Campo
-            id="esc-codigo"
-            className="esc-campo-codigo"
-            etiqueta={t("escaner.codigo")}
-            ayuda={codigo.trim() && !codigoListo ? t("escaner.codigoIncompleto") : undefined}
-            error={errorAbrir ?? undefined}
-            value={codigo}
-            onChange={(e) => setCodigo(e.target.value.toUpperCase())}
-            autoFocus
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            inputMode="text"
-            maxLength={STATION_CODE_LENGTH + 4}
-            required
-          />
-          {/* El idioma y el tema van acá y no en la cabecera: recargan la página, y con el puesto abierto no se tocan. */}
-          {ajustes && <div className="fila esc-ajustes">{ajustes}</div>}
-        </Pantalla>
-      </form>
+      <OpenStation
+        code={codigo}
+        isOpening={abriendo}
+        isOffline={!online}
+        error={errorAbrir}
+        closed={avisoCierre}
+        settings={ajustes}
+        onCode={setCodigo}
+        onOpen={() => void abrirCodigo(codigo)}
+      />
     );
   }
 
   const { snapshot } = sesion;
   const puesto = snapshot.station;
-  const sinCamara = camara !== "ok";
-  const escribiendo = modoTexto || sinCamara;
+  const buscando = puertaManual && puesto.kind === "gate";
   const esMuestra = snapshot.sampleStations !== undefined;
   const sinPrender = esMuestra && hayAbierta && !conCamara;
-  /** Un solo aparato: a la vista quedan los botones de la guía, y la cámara trae los demás. */
-  const soloAbierta = sinPrender && !escribiendo;
+  /** Un solo aparato: por la mira se ve la credencial abierta en este navegador, y la cámara queda guardada en el menú. */
+  const soloAbierta = sinPrender && !modoTexto && !buscando;
+  const sinCamara = camara !== "ok" && !soloAbierta;
+  const escribiendo = (modoTexto || sinCamara) && !buscando;
   const letras = waitingLetters(snapshot.gate, llaveRef.current);
   const sobreTope = puesto.kind === "benefit" && (topePasado || (snapshot.stock?.over ?? 0) > 0);
+  const cuenta = stationCount(snapshot, usoLocal);
+  const pasoDeMuestra: SampleMoveProps = {
+    snapshot,
+    last: ultima?.puesto === puesto.id ? ultima.kind : null,
+    isOpening: abriendo,
+    isSaving: conteo.pending > 0 && !desconectado,
+    clockOffsetMs: sesion.clockOffsetMs ?? 0,
+    onRead: (qr) => void procesarLectura(qr),
+    onStation: ({ code }) => void pasarAPuesto(code),
+  };
 
   return (
-    <section className="pantalla esc-pantalla">
-      <header className="esc-cabecera">
-        <p className="esc-evento-nombre chico apagado">{snapshot.event.name}</p>
-        <h1 className="esc-puesto-titulo">{nombrePuesto(puesto)}</h1>
-        {puesto.place && <p className="esc-puesto-lugar chico">{puesto.place}</p>}
-        <div className="fila esc-chips" aria-live="polite">
-          {desconectado && <Chip estado="alerta">{t("estado.sinConexion")}</Chip>}
-          {conteo.pending > 0 ? (
-            <Chip estado="pendiente">{t(conteo.pending === 1 ? "escaner.pendiente1" : "escaner.pendientes", { n: conteo.pending })}</Chip>
-          ) : (
-            !desconectado && <Chip estado="listo">{t("escaner.alDia")}</Chip>
-          )}
-          {conteo.duplicate > 0 && <Chip estado="ganado">{t(conteo.duplicate === 1 ? "escaner.doble1" : "escaner.dobles", { n: conteo.duplicate })}</Chip>}
-          {conteo.rejected > 0 && <Chip estado="alerta">{t(conteo.rejected === 1 ? "escaner.rechazado1" : "escaner.rechazados", { n: conteo.rejected })}</Chip>}
-          {sincronizando && <span className="chico apagado">{t("escaner.sincronizando")}</span>}
-        </div>
-        {letras && <p className="chico">{t("escaner.esperaAutorizacion", { letras })}</p>}
-      </header>
+    <section className="esc-pantalla" data-light="night" data-puesto={puesto.kind}>
+      {!escribiendo && !buscando && !soloAbierta && (
+        <Camara activa={!veredicto} etiqueta={t("escaner.apunta")} onLectura={(texto) => void procesarLectura(texto, true)} onError={setCamara} />
+      )}
+      <ScanTop event={snapshot.event.name} station={nombrePuesto(puesto)} place={puesto.place} counts={conteo} isOffline={desconectado} isSyncing={sincronizando} letters={letras}>
+        {soloAbierta && (
+          <Boton variante="secundario" onClick={() => setConCamara(true)}>
+            {t("escaner.usarCamara")}
+          </Boton>
+        )}
+        {!sinCamara && !soloAbierta && !buscando && (
+          <Boton variante="secundario" onClick={() => { if (modoTexto) setConCamara(true); setModoTexto(!modoTexto); }}>
+            {modoTexto ? t("escaner.usarCamara") : t("escaner.escribir")}
+          </Boton>
+        )}
+        {demo && (
+          <label className="esc-switch">
+            <input type="checkbox" role="switch" checked={simularOffline} onChange={(e) => setSimularOffline(e.target.checked)} />
+            <span className="esc-switch-pista" aria-hidden="true" />
+            <span>{t("escaner.simular")}</span>
+          </label>
+        )}
+        {!sinPrender && (
+          <Boton variante="secundario" onClick={() => void cerrarPuesto()}>
+            {t("escaner.salir")}
+          </Boton>
+        )}
+      </ScanTop>
 
-      <div className={`pantalla-cuerpo esc-cuerpo${puesto.kind === "stand" ? " esc-cuerpo-stand" : ""}`}>
+      <div className="esc-cuerpo">
         {sesionInvalida && (
           <Aviso tono="alerta">
             {t(avisoDeSincronizacion[sesionInvalida].texto)}{" "}
@@ -965,7 +969,10 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           </Aviso>
         )}
         {sobreTope && <Aviso tono="alerta">{t("kit.escaner.topePasado", { beneficio: puesto.name })}</Aviso>}
-        {puertaManual && puesto.kind === "gate" ? (
+        {cola && !cola.persistent && <Aviso>{t("escaner.sinPersistencia")}</Aviso>}
+        {errorAbrir && <Aviso tono="alerta">{errorAbrir}</Aviso>}
+
+        {buscando && (
           <Manual
             token={sesion.token ?? ""}
             enLinea={puedeSincronizar && !fallaRed}
@@ -976,13 +983,18 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
             onVolver={() => setPuertaManual(false)}
             onSacado={() => void cortarPorSacado()}
           />
-        ) : escribiendo ? (
+        )}
+        {escribiendo && (
           <form className="esc-texto" onSubmit={enviarTexto}>
-            {sinCamara && <Aviso tono="alerta">{t(camara === "permiso" ? "escaner.camaraPermiso" : "escaner.camaraNo")}</Aviso>}
+            {sinCamara && (
+              <div className="esc-sin-camara" role="alert">
+                {t("escaner.sinCamara")}
+                <Why title={t("escaner.sinCamara")}>{t(camara === "permiso" ? "escaner.camaraPermiso" : "escaner.camaraNo")}</Why>
+              </div>
+            )}
             <Campo
               id="esc-credencial"
               etiqueta={t("escaner.codigoCredencial")}
-              ayuda={t("escaner.codigoCredencialAyuda")}
               value={textoCredencial}
               onChange={(e) => setTextoCredencial(e.target.value)}
               autoFocus
@@ -993,75 +1005,48 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
             <Boton type="submit" grande disabled={!textoCredencial.trim()}>
               {t("escaner.verificar")}
             </Boton>
+            {sinCamara && (
+              <Boton variante="secundario" onClick={() => { setCamara("ok"); setModoTexto(false); }}>
+                {t("escaner.reintentarCamara")}
+              </Boton>
+            )}
           </form>
-        ) : soloAbierta ? null : (
-          <>
-            <Camara activa={!veredicto} etiqueta={t("escaner.apunta")} onLectura={(texto) => void procesarLectura(texto, true)} onError={setCamara} />
-            <p className="esc-ayuda apagado chico">{t("escaner.apunta")}</p>
-          </>
         )}
-
-        {esMuestra && !puertaManual && (
-          <>
-            <LeerAbierta
-              key={puesto.id}
-              snapshot={snapshot}
-              onAbierta={setHayAbierta}
-              ultima={ultima?.puesto === puesto.id ? ultima.kind : null}
-              cambiando={abriendo}
-              anotando={conteo.pending > 0 && !desconectado}
-              desfaseMs={sesion.clockOffsetMs ?? 0}
-              onLeer={(texto) => void procesarLectura(texto)}
-              onPuesto={({ code }) => pasarAPuesto(code)}
-            />
-            {errorAbrir && <Aviso tono="alerta">{errorAbrir}</Aviso>}
-          </>
+        {esMuestra && !buscando && !conCamara && !modoTexto && (
+          <SampleScan key={puesto.id} snapshot={snapshot} clockOffsetMs={sesion.clockOffsetMs ?? 0} onLent={setHayAbierta}>
+            <Tally count={cuenta} />
+            <div className="esc-accion">
+              <SampleMove {...pasoDeMuestra} />
+            </div>
+          </SampleScan>
         )}
+      </div>
 
-        <div className="esc-acciones" style={puertaManual ? { display: "none" } : undefined}>
-          {puesto.kind === "gate" && !soloAbierta && (
+      {!buscando && !soloAbierta && (
+        <footer className="esc-pie">
+          <Tally count={cuenta} />
+          {puesto.kind === "gate" && (
             <Boton variante="secundario" onClick={() => void abrirManual()}>
               {t("escaner.puerta.abrir")}
             </Boton>
           )}
-          {sinCamara && (
-            <Boton variante="secundario" onClick={() => { setCamara("ok"); setModoTexto(false); }}>
-              {t("escaner.reintentarCamara")}
-            </Boton>
-          )}
-          {soloAbierta && (
-            <Boton variante="secundario" onClick={() => setConCamara(true)}>
-              {t("escaner.usarCamara")}
-            </Boton>
-          )}
-          {!sinCamara && !soloAbierta && (
-            <Boton variante="secundario" onClick={() => { if (modoTexto) setConCamara(true); setModoTexto(!modoTexto); }}>
-              {modoTexto ? t("escaner.usarCamara") : t("escaner.escribir")}
-            </Boton>
-          )}
-          {demo && (
-            <label className="esc-switch">
-              <input type="checkbox" role="switch" checked={simularOffline} onChange={(e) => setSimularOffline(e.target.checked)} />
-              <span className="esc-switch-pista" aria-hidden="true" />
-              <span>{t("escaner.simular")}</span>
-            </label>
-          )}
-        </div>
+        </footer>
+      )}
 
-        {puesto.kind === "stand" && sesion && <ResumenStand snapshot={snapshot} code={desconectado ? null : sesion.code} />}
+      {puesto.kind === "stand" && <ResumenStand snapshot={snapshot} code={desconectado ? null : sesion.code} />}
 
-        {cola && !cola.persistent && <Aviso>{t("escaner.sinPersistencia")}</Aviso>}
-
-        {!sinPrender && (
-          <div className="fila esc-pie">
-            <button type="button" className="enlace" onClick={() => void cerrarPuesto()}>
-              {t("escaner.salir")}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {veredicto && <Veredicto veredicto={veredicto} puesto={puesto} timezone={snapshot.event.timezone} auspicio={auspicio} onCerrar={cerrarVeredicto} onEntregar={canjePendienteRef.current ? entregarIgual : undefined} />}
+      {veredicto && (
+        <Veredicto
+          veredicto={veredicto}
+          puesto={puesto}
+          timezone={snapshot.event.timezone}
+          auspicio={auspicio}
+          count={cuenta}
+          onCerrar={cerrarVeredicto}
+          onEntregar={canjePendienteRef.current && !soloAbierta ? entregarIgual : undefined}
+          step={soloAbierta ? <SampleMove {...pasoDeMuestra} /> : undefined}
+        />
+      )}
     </section>
   );
 }

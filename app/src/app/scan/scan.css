@@ -1,111 +1,213 @@
-/* El escáner del voluntario: la cámara al centro, los estados en chips y el veredicto a pantalla entera.
-   Los tokens son los de globals.css; las clases llevan el prefijo esc-. */
+/* El escáner del voluntario: siempre de noche y de borde a borde. La cámara es el fondo; encima van el puesto, la mira y cuántos hay
+   adentro. El veredicto tapa todo y está entero en el primer cuadro: en la puerta no se anima nada. Los colores son los de
+   globals.css; las clases llevan el prefijo esc-. */
 
-.esc-pantalla { gap: 14px; }
-.esc-cabecera { display: grid; gap: 6px; overflow-wrap: anywhere; }
-.esc-evento-nombre { margin: 0; color: var(--acento-texto); font-weight: 600; }
-.esc-puesto-titulo { font-size: clamp(1.6rem, 4vw, 2.2rem); }
-.esc-puesto-lugar { color: var(--tinta-2); }
-.esc-chips { gap: 8px; min-height: 28px; margin-top: 6px; }
-.esc-cuerpo { gap: 14px; }
+.esc-pantalla {
+  --gap: 20px;
+  position: fixed; inset: 0; z-index: 20; isolation: isolate; overflow: hidden auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: radial-gradient(95% 62% at 50% 42%, var(--puerta-lente), var(--puerta-noche) 78%); color: var(--tinta);
+}
 
-/* La cámara: cuadrada, con una mira y lo de afuera oscurecido */
-.esc-camara { position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: min(58dvh, 520px); border-radius: var(--radio); overflow: hidden; background: var(--puerta-tinta); margin-inline: auto; }
+/* ---------- Arriba: el puesto, y lo demás en un botón ---------- */
+
+.esc-cabecera { flex: none; padding: 62px var(--gap) 0; overflow-wrap: anywhere; }
+.esc-puesto-titulo { font-size: 2.6rem; line-height: 0.95; letter-spacing: -0.04em; }
+.esc-puesto-lugar { margin-top: 6px; color: var(--tinta-2); font-weight: 600; }
+.esc-letras { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; }
+.esc-letras b { font: 800 1.3rem/1 var(--display); letter-spacing: 0.08em; }
+
+/* Lo que falta mandar es un número al lado de los tres puntos. Con todo al día quedan los puntos solos. */
+.esc-menu { position: relative; }
+.esc-menu > summary { display: flex; align-items: center; gap: 8px; width: auto; min-width: 48px; height: 48px; padding: 0 14px; border-radius: 24px; font: 800 1.2rem/1 var(--display); }
+.esc-menu > summary svg { flex: none; }
+.esc-menu-revisar { min-width: 26px; padding: 5px 7px; border-radius: 13px; background: var(--puerta-repetido); color: var(--puerta-tinta); text-align: center; }
+.esc-menu-puntos { flex: none; width: 20px; height: 4px; background: radial-gradient(circle, currentColor 2px, transparent 2.3px) 0 0 / 8px 4px; margin-inline: auto; }
+.esc-menu .pop-body {
+  position: absolute; right: 0; top: calc(100% + 8px); width: min(320px, 100vw - 28px); display: grid; gap: 10px; padding: 18px;
+  border-radius: 28px; background: var(--tarjeta); color: var(--tinta); box-shadow: var(--sombra); white-space: normal;
+}
+.esc-menu .pop-body .boton { width: 100%; }
+.esc-chips { gap: 8px; }
+
+/* ---------- La cámara y la mira ---------- */
+
+.esc-camara { --radio-mira: min(41vw, 22dvh); position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--puerta-noche); }
 .esc-camara video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.esc-mira { position: absolute; inset: 14%; border: 3px solid var(--camara-mira); border-radius: 22px; box-shadow: 0 0 0 999px var(--camara-velo); pointer-events: none; }
-.esc-ayuda { text-align: center; }
+/* Afuera de la mira se oscurece, y más en las puntas: ahí se lee el puesto y el número con cualquier luz. */
+.esc-camara::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(to bottom, var(--puerta-noche) 4%, transparent 30%, transparent 64%, var(--puerta-noche) 98%),
+    radial-gradient(circle at 50% 45%, transparent var(--radio-mira), var(--camara-velo) calc(var(--radio-mira) + 1px));
+}
+.esc-mira { overflow: visible; fill: none; stroke: var(--camara-mira); stroke-width: 6; stroke-linecap: round; }
+.esc-mira-punta { fill: var(--marca-punta); stroke-width: 2; stroke-linejoin: round; }
+.esc-camara .esc-mira { position: absolute; z-index: 1; left: 50%; top: 45%; width: calc(var(--radio-mira) * 2.13); max-width: none; transform: translate(-50%, -50%); }
 
-.esc-acciones { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
-.esc-texto { display: grid; gap: 12px; }
-.esc-texto input { font-family: var(--display); font-size: 1.25rem; letter-spacing: 0.06em; text-transform: uppercase; }
+/* ---------- Lo del medio y lo de abajo ---------- */
+
+.esc-cuerpo { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; width: min(100%, 640px); margin-inline: auto; padding: 16px var(--gap) 0; }
+.esc-cuerpo .aviso { background: var(--tarjeta); }
+.esc-pie { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 12px var(--gap) 22px; }
+.esc-pie .boton { min-height: 60px; padding-inline: 26px; border-color: transparent; font: 800 1.25rem/1 var(--display); }
+
+/* El número grande: el mismo lugar con la cámara y con cada veredicto */
+.esc-cuenta { display: flex; align-items: baseline; gap: 10px; font: 700 1.35rem/1 var(--texto); }
+.esc-cuenta b { margin-left: -0.04em; font: 800 5.6rem/0.76 var(--display); letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
+
+/* El botón, donde llega el pulgar */
+.esc-accion { flex: none; display: grid; gap: 10px; width: min(100%, 640px); margin-inline: auto; padding: 16px var(--gap) 22px; }
+.esc-accion .boton { width: 100%; min-height: 68px; border-radius: 28px; font: 800 1.5rem/1.05 var(--display); letter-spacing: -0.02em; }
+
+/* ---------- Abrir el puesto ---------- */
+
+.esc-abrir-cuerpo { flex: 1; display: grid; align-content: center; justify-items: center; gap: 18px; width: min(100%, 640px); margin-inline: auto; padding: 72px var(--gap) 0; }
+.esc-abrir-cuerpo .aviso { width: 100%; }
 .esc-ajustes { gap: 8px; }
+/* El código se escribe adentro del aro: cada letra prende una de sus doce luces */
+.esc-aro.dial { --dial: min(100vw - 24px, 52dvh, 390px); --dial-face: var(--puerta-noche); }
+.esc-aro .dial-inside { inset: 6%; }
+.esc-aro .dial-tip { opacity: 0; }
+.esc-campo-codigo { width: 100%; gap: 14px; justify-items: center; text-align: center; }
+.esc-campo-codigo label { font: 800 1.9rem/0.95 var(--display); letter-spacing: -0.035em; }
+.esc-campo-codigo input {
+  min-height: 64px; padding: 0; border: 0; border-radius: 0; background: none; caret-color: var(--acento); text-align: center; text-transform: uppercase;
+  font: 800 calc(var(--dial) * 0.086)/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
+}
+.esc-campo-codigo input:focus-visible { outline: none; }
+.esc-campo-codigo ::placeholder { color: var(--control); opacity: 0.6; }
+.esc-campo-codigo .campo-error { max-width: 15em; font-size: 1rem; }
 
-/* El evento de muestra: leer la credencial abierta y pasar al otro puesto */
-.esc-muestra { display: grid; gap: 10px; }
-.esc-muestra > p[role="status"] { color: var(--tinta-2); font-size: 1.05rem; animation: esc-aparece 0.25s var(--suave); }
-.esc-muestra .boton { width: 100%; }
-
-/* El respaldo manual de la puerta: buscar a alguien y marcarle la entrada, o agregarlo */
-.esc-manual { display: grid; gap: 22px; }
-.esc-manual-titulo { font-size: 1.25rem; margin: 0; }
-.esc-manual-buscar, .esc-manual-agregar, .esc-manual-form { display: grid; gap: 12px; }
-.esc-manual-lista { list-style: none; margin: 0; padding: 0; display: grid; }
-.esc-manual-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--linea); }
-.esc-manual-fila:first-child { border-top: 0; }
-.esc-manual-quien { display: grid; gap: 2px; min-width: 0; }
-.esc-manual-quien strong { overflow-wrap: anywhere; }
-.esc-manual-fila .chip, .esc-manual-fila .boton { flex: none; margin: 0; }
+/* Escribir el código de una credencial, si no hay cámara */
+.esc-texto { display: grid; gap: 14px; }
+.esc-texto label { font: 800 1.6rem/1 var(--display); letter-spacing: -0.03em; }
+.esc-sin-camara { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0 10px; font: 800 2.6rem/0.95 var(--display); letter-spacing: -0.04em; }
+.esc-texto input { min-height: 64px; font-family: var(--display); font-size: 1.3rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.esc-texto .boton { width: 100%; }
 
 /* El interruptor de "simular sin conexión" */
-.esc-switch { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-size: 0.95rem; color: var(--tinta-2); }
+.esc-switch { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; font-weight: 600; }
 .esc-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.esc-switch-pista { flex: none; width: 44px; height: 26px; border-radius: 999px; background: var(--control); position: relative; transition: background 0.15s var(--suave); }
-.esc-switch-pista::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--tarjeta); box-shadow: var(--sombra-fina); transition: transform 0.15s var(--suave); }
+.esc-switch-pista { flex: none; width: 44px; height: 26px; border-radius: 999px; background: var(--control); position: relative; }
+.esc-switch-pista::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--tarjeta); }
 .esc-switch input:checked + .esc-switch-pista { background: var(--acento); }
 .esc-switch input:checked + .esc-switch-pista::after { transform: translateX(18px); }
 .esc-switch input:focus-visible + .esc-switch-pista { outline: 3px solid var(--foco); outline-offset: 2px; }
 
-/* El campo del código del puesto */
-.esc-campo-codigo { padding: 16px; border: 1px solid var(--linea); background: var(--tarjeta); border-radius: var(--radio); }
-.esc-campo-codigo label { color: var(--acento-texto); }
-.esc-campo-codigo input { min-height: 60px; padding-inline: 6px; font-family: var(--display); font-size: clamp(1rem, 5vw, 1.5rem); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
+/* ---------- El evento de muestra ---------- */
 
-.esc-pie { justify-content: space-between; }
-.esc-pie .enlace { background: none; border: 0; cursor: pointer; font-size: 0.95rem; }
+/* La persona que llega, vista por la mira, con su credencial en la mano */
+.esc-muestra { flex: 1; display: flex; flex-direction: column; }
+.esc-muestra > .esc-accion { padding-inline: 0; }
+.esc-lente { --lente: min(86vw, 41dvh, 420px); position: relative; flex: none; align-self: center; width: var(--lente); aspect-ratio: 1; margin-top: 4px; }
+.esc-lente .esc-mira { position: absolute; inset: 0; width: 100%; height: 100%; }
+.esc-lente-vista { position: absolute; inset: 3%; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 78%, var(--ring-1) 34%, var(--ring-2) 34.4% 58%, var(--ring-3) 58.4%); }
+.esc-lente-vista .person { position: absolute; left: 50%; top: 5%; width: 78%; transform: translateX(-50%); }
+.esc-en-mano {
+  position: absolute; left: 50%; top: 56%; width: 38%; padding: 6px 6px 5px; border-radius: 17px; transform: translateX(-50%) rotate(-5deg);
+  background: var(--puerta-tinta); color: var(--puerta-papel); text-align: center; box-shadow: var(--sombra);
+}
+.esc-en-mano-qr { border-radius: 12px; overflow: hidden; aspect-ratio: 1; background: var(--fondo-qr); }
+.esc-frase { flex: 1; display: grid; align-content: center; font: 800 clamp(2.7rem, 13vw, 4rem)/0.92 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
+.esc-muestra-sin { flex: none; gap: 16px; padding: 20px; border-radius: 28px; background: var(--tarjeta); }
+.esc-muestra-sin .esc-frase { font-size: 1.6rem; line-height: 1.05; letter-spacing: -0.03em; }
 
-/* El veredicto: a pantalla entera, grande, con color y palabra. Los colores son fijos en los dos temas:
-   verde con el texto en verde sobre un panel de papel (el verde no lleva texto encima), amarillo con tinta,
-   y tinta con papel para lo que no corresponde. */
-.esc-veredicto { position: fixed; inset: 0; z-index: 50; overflow-y: auto; overflow-wrap: anywhere; display: grid; grid-template-rows: 1fr auto; place-items: center; padding: 24px; gap: 16px; animation: esc-aparece 0.18s var(--suave); cursor: pointer; }
-.esc-veredicto-ok { background: var(--puerta-listo); color: var(--puerta-papel); }
-.esc-veredicto-already { background: var(--puerta-repetido); color: var(--puerta-tinta); }
-.esc-veredicto-no { background: var(--puerta-tinta); color: var(--puerta-papel); }
-.esc-veredicto-panel { display: grid; gap: 10px; justify-items: center; text-align: center; width: min(560px, 100%); }
-.esc-veredicto-ok .esc-veredicto-panel { background: var(--puerta-papel); color: var(--puerta-listo); border-radius: 28px; padding: 32px 24px; }
-.esc-veredicto-titulo { font-family: var(--display); font-size: clamp(2.6rem, 11vw, 5.5rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; }
-.esc-veredicto-nombre { font-size: clamp(1.3rem, 4vw, 2rem); font-weight: 600; }
-.esc-veredicto-detalle { font-size: 1.1rem; max-width: 36ch; }
-/* Quién es: un rótulo chico para quien asiste y uno de color para el resto, que es lo primero que se mira en una mesa */
-.esc-veredicto-quien { font-size: 1.05rem; font-weight: 600; }
-.esc-veredicto-quien-staff { background: var(--puerta-equipo); color: var(--puerta-tinta); padding: 4px 18px; border-radius: 999px; font-weight: 700; }
+/* ---------- El veredicto ---------- */
+
+/* A pantalla entera, con color y palabra, y sin ninguna animación. Los colores son fijos en los dos temas. */
+.esc-veredicto {
+  --gap: 20px;
+  position: fixed; inset: 0; z-index: 50; overflow-y: auto; overflow-wrap: anywhere; container-type: inline-size; cursor: pointer;
+  display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.esc-veredicto-ok { --color: var(--puerta-listo); --encima: var(--puerta-papel); }
+.esc-veredicto-already { --color: var(--puerta-repetido); --encima: var(--puerta-tinta); }
+.esc-veredicto-no { --color: var(--puerta-no); --encima: var(--puerta-papel); }
+.esc-veredicto { background: var(--color); color: var(--encima); }
+
+.esc-veredicto-panel { flex: 1 0 auto; display: grid; grid-template-rows: auto 1fr; gap: 18px; padding: 36px var(--gap) 20px; }
+.esc-veredicto-titulo { display: flex; align-items: center; gap: 14px; font-size: 2.9rem; line-height: 0.92; letter-spacing: -0.04em; }
+.esc-veredicto-icono { flex: none; width: 60px; height: 60px; fill: none; stroke: currentColor; stroke-width: 4.8; stroke-linecap: round; stroke-linejoin: round; }
+.esc-veredicto-persona { align-self: center; display: grid; justify-items: start; gap: 12px; }
+/* El nombre que se dice en voz alta, tan grande como entre (--wide sale de sus letras: lib/em-width.ts) */
+.esc-veredicto-pila { margin-left: -0.03em; font: 800 min(52cqw, 27dvh, calc((100cqw - 2 * var(--gap)) / var(--wide)))/0.9 var(--display); letter-spacing: -0.045em; white-space: nowrap; }
+.esc-veredicto-nombre { font: 700 1.7rem/1.15 var(--texto); letter-spacing: -0.01em; }
+.esc-veredicto:not([data-named]) .esc-veredicto-titulo { display: grid; gap: 20px; font-size: min(7.5rem, 22cqw, calc((100cqw - 2 * var(--gap)) / var(--wide))); line-height: 0.88; letter-spacing: -0.045em; }
+.esc-veredicto:not([data-named]) .esc-veredicto-icono { width: 92px; height: 92px; }
+.esc-veredicto-detalle { max-width: 24ch; font: 600 1.5rem/1.22 var(--texto); text-wrap: balance; }
+.esc-veredicto-auspicio, .esc-veredicto-equipo { font: 600 1.15rem/1.3 var(--texto); }
+/* Quién es, si no vino solo a mirar: es lo primero que se busca en una mesa */
+.esc-veredicto-quien { padding: 8px 20px; border-radius: 999px; background: var(--puerta-equipo); color: var(--puerta-tinta); font: 700 1.3rem/1.2 var(--texto); }
 /* La dieta, en grande, en el puesto de comida */
-.esc-veredicto-dieta { font-family: var(--display); font-size: clamp(1.4rem, 5vw, 2.2rem); font-weight: 800; line-height: 1.15; background: var(--puerta-dieta); color: var(--puerta-tinta); border-radius: 18px; padding: 12px 20px; max-width: 100%; overflow-wrap: anywhere; }
-.esc-veredicto-dieta span { display: block; font: 700 0.85rem var(--texto); letter-spacing: 0.06em; text-transform: uppercase; }
-.esc-veredicto-icono { width: clamp(72px, 18vw, 120px); height: auto; }
-.esc-veredicto-via { border: 2px solid currentColor; border-radius: 999px; padding: 2px 16px; font-weight: 700; font-size: 1rem; }
-.esc-veredicto-boton { width: min(560px, 100%); min-height: 56px; padding: 0 32px; border-radius: 999px; border: 2px solid currentColor; background: transparent; color: inherit; font: 600 1.1rem var(--texto); cursor: pointer; }
-.esc-veredicto-boton:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.esc-veredicto-dieta { max-width: 100%; padding: 12px 20px; border-radius: 20px; background: var(--puerta-dieta); color: var(--puerta-tinta); font: 800 clamp(1.7rem, 7cqw, 2.4rem)/1.05 var(--display); }
+.esc-veredicto-dieta span { display: block; font: 700 0.95rem/1.3 var(--texto); }
+.esc-veredicto-via { padding: 5px 16px; border: 2.5px solid currentColor; border-radius: 999px; font-weight: 700; }
 
-@keyframes esc-aparece {
-  from { opacity: 0; transform: scale(0.98); }
+.esc-veredicto-pie { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 0 var(--gap); }
+.esc-veredicto-boton {
+  width: 100%; min-height: 68px; padding: 0 28px; border: 3px solid currentColor; border-radius: 28px; background: none; color: inherit; cursor: pointer;
+  font: 800 1.5rem/1.05 var(--display); letter-spacing: -0.02em; touch-action: manipulation;
 }
+/* Lo que hay que decidir va lleno: entregar igual y, en el evento de muestra, el paso que sigue */
+.esc-veredicto .boton, .esc-veredicto-boton:not(:last-child) { border-color: transparent; background: var(--encima); color: var(--color); }
+.esc-veredicto :is(.esc-veredicto-boton, .boton, summary):focus-visible { outline: 4px solid currentColor; outline-offset: 3px; }
+.esc-veredicto .boton:focus-visible { outline-color: var(--encima); }
+.esc-veredicto .pop > summary { background: color-mix(in srgb, var(--encima) 18%, transparent); color: var(--encima); }
 
-@media (max-width: 560px) {
-  .esc-camara { max-height: 52dvh; }
-  .esc-veredicto { padding: 20px 16px; }
-  .esc-veredicto-ok .esc-veredicto-panel { padding: 28px 18px; }
-}
+/* ---------- El respaldo a mano de la puerta ---------- */
 
-/* Como aplicación instalada no hay barra del navegador: la pantalla aprovecha todo el alto */
-@media (display-mode: standalone) {
-  .esc-camara { max-height: min(62dvh, 560px); }
-}
+.esc-manual { display: grid; gap: 26px; padding-bottom: 24px; }
+.esc-manual-titulo { font-size: 1.6rem; margin: 0; }
+.esc-manual-buscar, .esc-manual-agregar, .esc-manual-form { display: grid; gap: 14px; }
+.esc-manual-buscar .campo input { min-height: 68px; border-radius: 24px; padding-inline: 20px; font: 700 1.5rem/1.1 var(--display); }
+.esc-manual-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.esc-manual-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 72px; padding: 10px 0; border-top: 1px solid var(--linea); }
+.esc-manual-fila:first-child { border-top: 0; }
+.esc-manual-quien { display: grid; gap: 2px; min-width: 0; }
+.esc-manual-quien strong { overflow-wrap: anywhere; font: 800 1.35rem/1.1 var(--display); }
+.esc-manual-fila .chip, .esc-manual-fila .boton { flex: none; margin: 0; }
 
-/* En un stand la cámara es más baja: así el resumen de visitas queda a la vista sin hacer scroll */
-.esc-cuerpo-stand .esc-camara { aspect-ratio: 16 / 10; max-height: 34dvh; }
+/* ---------- El stand: quién pasó y quién aceptó compartir su contacto ---------- */
 
-/* El escáner de un stand: quién pasó y quién aceptó compartir su contacto, debajo de la cámara */
-.esc-stand { display: grid; gap: 12px; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: var(--radio); padding: 16px; }
-.esc-stand-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.esc-stand-cifra { display: grid; gap: 2px; align-content: start; }
-.esc-stand-numero { font-family: var(--display); font-weight: 800; font-size: clamp(1.8rem, 7vw, 2.4rem); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+/* La cámara deja asomar el resumen: se ve quién contestó sin deslizar */
+[data-puesto="stand"] .esc-camara { --radio-mira: min(36vw, 17dvh); bottom: auto; height: 76dvh; }
+[data-puesto="stand"] .esc-mira { top: 56%; }
+[data-puesto="stand"] .esc-camara::after { background: linear-gradient(to bottom, var(--puerta-noche) 12%, transparent 46%, transparent 64%, var(--puerta-noche)); }
+[data-puesto="stand"] .esc-cuerpo { min-height: 38dvh; flex: none; }
+.esc-stand { position: relative; display: grid; gap: 14px; margin-top: 8px; padding: 26px var(--gap) 40px; border-radius: 34px 34px 0 0; background: var(--papel); }
+.esc-stand-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.esc-stand-cifra { display: grid; gap: 4px; align-content: start; }
+.esc-stand-numero { font: 800 3.4rem/0.85 var(--display); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .esc-stand-cifra-verde .esc-stand-numero { color: var(--verde); }
-.esc-stand-cifra-acento .esc-stand-numero { color: var(--acento-texto); }
-.esc-stand-etiqueta { color: var(--tinta-2); font-size: 0.85rem; line-height: 1.25; }
-.esc-stand-regla { color: var(--tinta-2); border-top: 1px solid var(--linea); padding-top: 10px; margin: 0; }
-.esc-stand-titulo { font-family: var(--texto); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--apagado); margin: 0; }
+.esc-stand-etiqueta { color: var(--tinta-2); font-weight: 600; line-height: 1.25; }
 .esc-stand-visitas { list-style: none; margin: 0; padding: 0; display: grid; }
-.esc-stand-visitas li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--linea); }
-.esc-stand-visitas li:first-child { border-top: 0; }
+.esc-stand-visitas li { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--linea); }
 .esc-stand-quien { display: grid; min-width: 0; }
-.esc-stand-quien strong { overflow-wrap: anywhere; font-weight: 600; }
+.esc-stand-quien strong { overflow-wrap: anywhere; font: 800 1.2rem/1.15 var(--display); }
+
+/* ---------- En una laptop o una tablet ---------- */
+
+@media (min-width: 900px) {
+  .esc-pantalla, .esc-veredicto { --gap: 40px; }
+  /* A lo ancho, la persona de un lado y lo que hay que hacer del otro */
+  .esc-cuerpo:has(.esc-lente) { width: min(100%, 1160px); }
+  .esc-muestra { display: grid; grid-template: "lente frase" 1fr "lente cuenta" auto "lente accion" 1fr / auto minmax(340px, 1fr); column-gap: 72px; }
+  .esc-lente { --lente: min(42vw, 66dvh); grid-area: lente; align-self: center; margin-top: 0; }
+  .esc-muestra > .esc-accion { align-self: start; }
+  .esc-frase { align-content: end; padding-bottom: 28px; font-size: min(6.4rem, 8vw); }
+  .esc-muestra-sin { display: flex; }
+  .esc-veredicto { display: grid; grid-template: "panel panel" 1fr "pie accion" auto / 1fr minmax(320px, 460px); }
+  .esc-veredicto-panel { grid-area: panel; }
+  .esc-veredicto-pie { grid-area: pie; padding-bottom: 34px; }
+  .esc-veredicto .esc-accion { grid-area: accion; align-self: end; padding-bottom: 34px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Solo en el evento de muestra: la persona llega a la mira. Con la fila de verdad no se mueve nada. */
+  .esc-lente-vista > * { animation: esc-llega 620ms var(--c-asiento, ease-out) backwards; }
+  .esc-en-mano { animation-delay: 160ms; }
+}
+@keyframes esc-llega { from { translate: 60% 34%; } }
