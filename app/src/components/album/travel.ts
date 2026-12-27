@@ -41,7 +41,10 @@ export function travelToPage(card: Element, push: () => void): boolean {
       setTimeout(done, LIMIT_MS);
       push();
     });
+  // Al moverse las dos fotos queda un borde libre: ahí sigue el cielo de la isla que se tocó, y no el papel de la página.
+  const { style } = document.documentElement;
+  style.setProperty("--travel-sky", card.querySelector(".hour-sky rect")?.getAttribute("fill") ?? "transparent");
   tick();
-  void travel(change, from, () => (isThere ? plazaIn(document.querySelector("main")) : null));
+  void travel(change, from, () => (isThere ? plazaIn(document.querySelector("main")) : null)).finally(() => style.removeProperty("--travel-sky"));
   return true;
 }

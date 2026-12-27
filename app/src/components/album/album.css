@@ -102,5 +102,7 @@
     .island-cover .island-view { animation: isle-lags linear both; animation-timeline: scroll(); animation-range: 0 640px; }
   }
 }
+/* Lo que se ve en los bordes mientras la cámara viaja (travel.ts) */
+:root[data-viaja]::view-transition { background: var(--travel-sky, transparent); }
 @keyframes isle-arrives { from { transform: translate(-50%, 34px) scale(0.965); } }
 @keyframes isle-lags { to { transform: translateY(70px) scale(0.94); } }
