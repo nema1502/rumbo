@@ -9,7 +9,8 @@
 // Se puede correr las veces que haga falta: lo que ya está no se crea ni se paga de nuevo, y si se cortó a la mitad sigue
 // desde ahí. Convive con el evento de muestra de pnpm seed. Usa la base y las llaves de .env.local, y solo la red de prueba. La
 // primera vez tarda unos tres minutos. En Postgres hacen falta las migraciones al día (pnpm db:migrate).
-// Con --from-demo lo llama pnpm demo, con la app ya andando: anota a cuatro personas en vez de doce y no repite los enlaces.
+// Con --from-demo lo llama pnpm demo, que levanta la app al mismo tiempo: anota a cuatro personas en vez de doce y no repite los
+// enlaces.
 import { parseArgs } from "node:util";
 import { Keypair } from "@stellar/stellar-sdk";
 import { APP_DIR, demoBase, loadEnv } from "./lib/env.mjs";
@@ -24,8 +25,11 @@ if (!Number.isInteger(days) || days < 1 || days > 360) {
 }
 process.chdir(APP_DIR);
 loadEnv();
-if (args["from-demo"]) {
-  // La app está mandando con su cuenta al mismo tiempo, y dos procesos no se pueden turnar una: este paga con una propia, nueva.
+// Con pnpm demo prendida, la app manda con su cuenta al mismo tiempo, y dos procesos no se pueden turnar una: este paga con una
+// propia, nueva. La votación queda a nombre de la de la app, que es la que la cierra.
+const ownPayer = args["from-demo"] || ((process.env.RUMBO_REPO || "sqlite") === "sqlite" && demoBase() !== null);
+const appAccount = process.env.STELLAR_SPONSOR_SECRET && Keypair.fromSecret(process.env.STELLAR_SPONSOR_SECRET).publicKey();
+if (ownPayer) {
   process.env.STELLAR_GATE_SECRET ||= process.env.STELLAR_SPONSOR_SECRET;
   process.env.STELLAR_SPONSOR_SECRET = Keypair.random().secret();
 }
@@ -125,8 +129,8 @@ async function prepareEvent(sample) {
   // La polera primero: es la mesa que sigue a la puerta. El número es con el que se canjea en el contrato de cada entrada.
   const benefits = await repo.listBenefits(event.id);
   for (const [sortOrder, kind, [name, station], links] of [[0, "merch", sample.shirt, [free, paid]], [1, "lunch", sample.lunch, [paid]]]) {
-    if (benefits.some((b) => b.kind === kind)) continue;
-    const benefit = await repo.createBenefit({ eventId: event.id, name, kind, station, sortOrder });
+    const benefit = benefits.find((b) => b.kind === kind) ?? (await repo.createBenefit({ eventId: event.id, name, kind, station, sortOrder }));
+    // Unirlo dos veces no hace nada, y así no queda suelto si el guion se cortó justo acá.
     for (const ticket of links) await repo.linkBenefit(ticket.id, benefit.id, sortOrder);
   }
   const [shirt, lunch] = await repo.listBenefits(event.id);
@@ -196,6 +200,12 @@ async function bringPeople({ event, free, paid, shirt, lunch }, people) {
   await record(event, door, entering);
   await record(event, shirts, picking[shirt.id]);
   await record(event, lunches, picking[lunch.id]);
+  // Si un corte cayó entre anotar una entrada y decir que la persona está adentro, acá se completa: sin eso no puede votar.
+  for (const person of people.filter((p) => p.entered)) {
+    if ((await repo.getPass(person.passId)).status === "checked_in") continue;
+    const entry = (await repo.listCheckInsForPass(person.passId)).find((c) => c.synced);
+    if (entry) await repo.updatePass(person.passId, { status: "checked_in", checkedInAt: entry.scannedAt });
+  }
   await countPeople(event.id);
 }
 
@@ -203,7 +213,7 @@ async function bringPeople({ event, free, paid, shirt, lunch }, people) {
 async function openVote(event, sample, voters) {
   let ballot = (await eventBallots(event.id)).find((b) => b.status === "open");
   if (!ballot) {
-    const result = await createBallot(repo, event, { question: sample.question, options: sample.projects, minEnrolled: voters.length + 1 }, voters.length + 1);
+    const result = await createBallot(repo, event, { question: sample.question, options: sample.projects, minEnrolled: voters.length + 1 }, voters.length + 1, appAccount);
     if (!result.ok) throw new Error(`the vote could not be opened (${result.error})`);
     ballot = result.ballot;
   }
@@ -217,7 +227,7 @@ async function openVote(event, sample, voters) {
 
 async function main() {
   if (solanaEnabled()) throw new Error("this event only exists on Stellar, and RUMBO_CHAIN says solana");
-  if (args["from-demo"]) await fundWithFriendbot(getSponsor().publicKey());
+  if (ownPayer) await fundWithFriendbot(getSponsor().publicKey());
   const sample = SAMPLE[args.lang] ?? SAMPLE.en;
   const all = await prepareEvent(sample);
   const { event } = all;

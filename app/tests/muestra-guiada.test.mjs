@@ -25,7 +25,8 @@ const T = await import("../src/server/presencia/tablas.ts");
 const { sampleEvent, sampleGuide } = await import("../src/server/presencia/muestra.ts");
 const { GET: verPase } = await import("../src/app/api/pase/[passId]/route.ts");
 const { guideSteps, guideTable, isGuideOver, nextStation, stationMove } = await import("../src/lib/guia-muestra.ts");
-const { lendPass, lentPass, lentPayload, takeBackPass } = await import("../src/lib/credencial-prestada.ts");
+const { createBallot } = await import("../src/server/voto/votacion.ts");
+const { isLent, lastPass, lendPass, lentPayload, passHref, takeBackPass } = await import("../src/lib/credencial-prestada.ts");
 const { SAMPLE_NAMES, sampleEmail, sampleName } = await import("../src/lib/nombres-muestra.ts");
 const { verifyQrPayloadInBrowser } = await import("../src/lib/qr-verify.ts");
 const { isEmailShaped } = await import("../src/lib/correo.ts");
@@ -96,6 +97,11 @@ test("saber que un evento no es el de muestra cuesta una sola consulta", async (
   }
 });
 
+test("sin entradas para el público, la página sigue diciendo Entradas", () => {
+  const pagina = readFileSync(new URL("../src/app/e/[slug]/page.tsx", import.meta.url), "utf8");
+  assert.match(pagina, /\(oneTap\.length === 0 \|\| oneTap\.length < tickets\.length\) && <h2/);
+});
+
 test("la credencial se presta al navegador solo desde la guía, y la guía sale solo si el servidor la mandó", () => {
   const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), "utf8");
   assert.match(leer("app/p/[passId]/page.tsx"), /view\.live\.gate \? await sampleGuide\(view\) : null/);
@@ -109,7 +115,8 @@ test("el de muestra trae los códigos de todos sus puestos, en su página y en c
   const d = await conPuerta({ auto: true });
   const de = (kind) => d.codes.find((c) => c.kind === kind).code;
   const puestos = [{ code: de("gate"), benefitId: null, name: "" }, { code: de("benefit"), benefitId: d.lunch.id, name: "Almuerzo" }];
-  assert.deepEqual(await sampleEvent(d.event), { stations: puestos, sponsor: d.poolPath });
+  const { stations, sponsor } = await sampleEvent(d.event);
+  assert.deepEqual([stations, sponsor.path], [puestos, d.poolPath]);
   for (const kind of ["gate", "benefit"]) assert.deepEqual((await foto(d, kind)).sampleStations, puestos);
   const sinAbrir = await conPuerta({ auto: true, pozo: false });
   assert.equal((await sampleEvent(sinAbrir.event)).sponsor, null, "sin el auspicio abierto la guía anda igual");
@@ -152,9 +159,9 @@ const pasos = (guia, hecho) => guideSteps({ ...GUIA, ...guia }, { ...NADA, ...he
 
 test("los pasos se tildan con lo que pasa, y el auspicio no frena a los demás", () => {
   assert.deepEqual(pasos(), ["door now", "table later", "sponsor later", "vote later", "report later"]);
-  assert.deepEqual(pasos({}, { checkedIn: true }), ["door done", "table now", "sponsor counting", "vote later", "report later"]);
+  assert.deepEqual(pasos({}, { checkedIn: true }), ["door done", "table now", "sponsor counting", "vote later", "report open"]);
   const polera = [{ id: "polera", redeemed: true }];
-  assert.deepEqual(pasos({}, { checkedIn: true, benefits: polera }), ["door done", "table done", "sponsor counting", "vote now", "report later"]);
+  assert.deepEqual(pasos({}, { checkedIn: true, benefits: polera }), ["door done", "table done", "sponsor counting", "vote now", "report open"], "el informe no espera a que vote");
   const pago = { sponsor: { ...GUIA.sponsor, place: 9 } };
   assert.deepEqual(pasos(pago, { checkedIn: true, benefits: polera, reportSeen: true }), ["door done", "table done", "sponsor done", "vote now", "report done"]);
   const todo = { checkedIn: true, benefits: polera, voted: true, reportSeen: true };
@@ -170,11 +177,13 @@ test("sin auspicio abierto, sin votación o sin informe, la guía sigue sin ese 
   assert.equal(guideTable(PUESTOS, []), null);
 });
 
-test("en el escáner se lee dos veces y se pasa al puesto que sigue", () => {
-  assert.deepEqual([null, null].map((_, i) => stationMove(null, i === 0)), ["read", "read"]);
-  assert.deepEqual([stationMove("ok", true), stationMove("already", true), stationMove("already", false), stationMove("no", false)], ["again", "next", "back", "read"]);
+test("en el escáner se lee dos veces y se pasa al puesto que sigue, y donde no corresponde se vuelve a la guía", () => {
+  assert.deepEqual([stationMove(null, true), stationMove("ok", true), stationMove("already", true), stationMove("already", false)], ["read", "again", "next", "back"]);
+  assert.deepEqual([stationMove("no", true), stationMove("no", false)], ["refused", "refused"]);
   assert.deepEqual([null, "polera", "almuerzo"].map((id) => nextStation(PUESTOS, id).code), ["M", "A", "P"]);
+  assert.deepEqual([null, "polera", "almuerzo"].map((id) => nextStation(PUESTOS, id, ["polera"]).code), ["M", "P", "P"], "con la inscripción gratis no se ofrece la mesa del almuerzo");
   assert.equal(nextStation(PUESTOS.slice(0, 1), null), null, "con un solo puesto no hay a dónde ir");
+  assert.equal(nextStation(PUESTOS, null, []), null, "ni con una entrada que no trae nada");
 });
 
 // ---------- La credencial prestada ----------
@@ -185,18 +194,21 @@ test("la credencial prestada es la de ese evento, vale mientras está abierta, y
   const { live } = await loadCredentialUnchecked(pass.id, { chain: false });
   const guardado = new Map();
   const store = { getItem: (k) => guardado.get(k) ?? null, setItem: (k, v) => void guardado.set(k, v), removeItem: (k) => void guardado.delete(k) };
-  assert.equal(lentPass(store, d.event.id), null);
-  lendPass(store, { eventId: d.event.id, accessKey: "clave", grant: live });
-  assert.equal(lentPass(store, "otro-evento"), null);
+  const ultima = () => lastPass(store, d.event.id);
+  assert.equal(ultima(), null);
+  lendPass(store, { eventId: d.event.id, passId: pass.id, name: "Ana", accessKey: "cl/ave", benefits: [d.lunch.id], grant: live });
+  assert.equal(lastPass(store, "otro-evento"), null);
   const ahora = Date.now();
-  const leida = await verifyQrPayloadInBrowser(await lentPayload(lentPass(store, d.event.id), 1, ahora), await getEventPublicKey(d.event.id), ahora, (await foto(d, "gate")).gate);
+  const leida = await verifyQrPayloadInBrowser(await lentPayload(ultima(), 1, ahora), await getEventPublicKey(d.event.id), ahora, (await foto(d, "gate")).gate);
   assert.deepEqual([leida.ok, leida.passId, leida.via], [true, pass.id, "live"]);
   takeBackPass(store, "OTRA");
-  assert.ok(lentPass(store, d.event.id), "cerrar otra credencial no se lleva esta");
+  assert.ok(isLent(ultima()), "cerrar otra credencial no se lleva esta");
   takeBackPass(store, pass.id);
-  assert.equal(lentPass(store, d.event.id), null);
-  guardado.set([...guardado.keys()][0] ?? "rumbo.muestra.credencial", "{roto");
-  assert.equal(lentPass(store, d.event.id), null);
+  assert.equal(isLent(ultima()), false, "cerrada, ya no se puede leer");
+  assert.ok(!JSON.stringify([...guardado]).includes(live.seed), "y no queda con qué armar su QR");
+  assert.deepEqual([ultima().name, passHref(ultima())], ["Ana", `/p/${pass.id}?k=cl%2Fave`], "pero sí cómo volver a ella");
+  guardado.set([...guardado.keys()][0], "{roto");
+  assert.equal(ultima(), null);
 });
 
 test("los nombres que se proponen son todos distintos, y su correo no es de nadie", () => {
@@ -207,6 +219,16 @@ test("los nombres que se proponen son todos distintos, y su correo no es de nadi
 });
 
 // ---------- La votación abierta y el pozo de la corrida ----------
+
+test("la votación que abre un guion con otra cuenta queda a nombre de la que la va a cerrar", async () => {
+  const d = await conPuerta({ auto: true });
+  const nacidas = [];
+  rumboVote.deploy = async (spec) => (nacidas.push(spec), { contractId: contrato(), hash: "a".repeat(64) });
+  const [event, admin] = [await repo.updateEvent(d.event.id, { published: true }), cuenta()];
+  const abrir = (...extra) => createBallot(repo, event, { question: "¿Cuál?", options: ["Quinua", "Tarpuy"], minEnrolled: 3 }, 3, ...extra);
+  assert.deepEqual([(await abrir()).ok, (await abrir(admin)).ok], [true, true]);
+  assert.deepEqual(nacidas.map((s) => s.admin), [undefined, admin]);
+});
 
 test("con la votación abierta se dice cuántos votaron y no cuántos lleva cada opción; al cerrar, todo", async () => {
   const d = await eventoDePrueba(repo);
