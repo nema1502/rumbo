@@ -1,6 +1,6 @@
 # Las escenas
 
-Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de borde a borde, con su luz, lo que pasa en el medio y un solo botón donde llega el pulgar. Acá están las piezas que comparten; cada parte de la app arma las suyas (`entry` es la entrada a un evento, `pass` la credencial, y así).
+Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de borde a borde, con su luz, lo que pasa en el medio y un solo botón donde llega el pulgar. Acá están las piezas que comparten; cada parte de la app arma las suyas (`entry` es la entrada a un evento, `pass` la credencial, `album` los eventos y la cuenta, `login` el ingreso, `lost` lo que no está).
 
 ## Las reglas
 
@@ -14,7 +14,7 @@ Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de bor
 
 | Pieza | Qué es |
 |---|---|
-| `Scene` | La pantalla entera: el cielo, la isla al pie y el botón. `tone` es la luz: `night`, `dawn` y `accent` son siempre la misma, y `day` sigue al tema de la página |
+| `Scene` | La pantalla entera: el cielo, la isla al pie y el botón. `tone` es la luz: `night`, `dawn` y `accent` son siempre la misma, y `day` sigue al tema de la página. Si dibuja su propio cielo (`album`), `sky` es su color, para la barra del celular |
 | `SceneBar` | Arriba: la marca, el nombre del evento y el menú (idioma, tema e ingreso). Reemplaza a la cabecera |
 | `SceneMore` | La hoja que asoma al pie cuando hay algo más para mirar |
 | `Dial` | El aro de la brújula. Adentro va el QR, o la aguja que busca. `lights` es el avance: una luz por paso, y con todas el aro se cierra |
