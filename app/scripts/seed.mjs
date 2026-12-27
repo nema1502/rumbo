@@ -1,8 +1,10 @@
 // Crea el evento de muestra, "Hackatón de la comunidad", con sus dos entradas (inscripción gratis y
 // "Con almuerzo" a 10 USDC de prueba) y sus tres beneficios, apuntando a los contratos del despliegue
 // (contracts/rumbo-pass/deploy/testnet.json: el gratis y el pago). Se puede correr las veces que haga falta.
+// y una votación del premio del público, abierta (solo en Stellar; hace falta la red y la llave del servidor).
 //   --lang en            los nombres del evento de muestra en inglés (los usan pnpm demo y pnpm e2e); si ya existe, no cambia
-//   --demo               agrega a una persona de ejemplo con su pase, su cuenta de prueba y su inscripción en el contrato
+//   --demo               agrega a una persona de ejemplo con su pase, su cuenta de prueba y su inscripción en el contrato,
+//                        y a dos que ya entraron y se anotaron para votar: con quien esté probando son tres, el mínimo
 //   --refresh            vuelve a apuntar las entradas a los contratos del despliegue actual (si se volvió a desplegar)
 //   --contratos-propios  despliega contratos nuevos solo para este evento, en vez de usar los compartidos del
 //                        despliegue: así cada base (la de quien evalúa, la de producción) tiene los suyos
@@ -39,6 +41,7 @@ const SAMPLE = {
     lunch: ["Almuerzo", "Mesa del almuerzo"],
     shirt: ["Polera talle M", "Stand de la comunidad"],
     prize: ["Premio del sorteo", "Escenario"],
+    question: "¿Qué proyecto se lleva el premio del público?",
   },
   en: {
     name: "Community hackathon",
@@ -49,6 +52,7 @@ const SAMPLE = {
     lunch: ["Lunch", "Lunch table"],
     shirt: ["T-shirt, size M", "Community stand"],
     prize: ["Raffle prize", "Stage"],
+    question: "Which project wins the audience award?",
   },
 };
 const sample = SAMPLE[process.argv[process.argv.indexOf("--lang") + 1]] ?? SAMPLE.es;
@@ -84,6 +88,8 @@ if (!event) {
 }
 
 let tickets = await repo.listTicketTypes(event.id);
+/** Los contratos de las credenciales antes de tocar nada: la votación, abajo, mira si cambiaron. */
+const contractsBefore = JSON.stringify(tickets.map((t) => t.contractId ?? event.contractId));
 if (tickets.length === 0) {
   await repo.createTicketType({ eventId: event.id, name: sample.free, priceUsdc: 0, contractId: freeContract, sortOrder: 0 });
   await repo.createTicketType({ eventId: event.id, name: sample.paid, priceUsdc: 10, contractId: paidContract, sortOrder: 1 });
@@ -163,43 +169,89 @@ if (solana || process.argv.includes("--contratos-propios") || process.argv.inclu
   tickets = await repo.listTicketTypes(event.id);
 }
 
+// Las personas de ejemplo (--demo). Ana todavía no entró: su QR sirve para probar el escáner.
+let demoPerson = null;
 if (process.argv.includes("--demo") && process.exitCode !== 1) {
   const { getAccountProvider } = await import("../src/server/accounts.ts");
   const { buildPrintedPayload } = await import("../src/server/qr.ts");
   const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
   const { rumboPass, isContractError } = await import("../src/server/stellar.ts");
 
-  const person = await repo.upsertPerson({ name: "Ana Quiroga", email: "ana@example.com" });
-  let pass = await repo.findPass(event.id, person.id);
-  if (!pass) {
-    pass = await repo.createPass({ eventId: event.id, personId: person.id, ticketTypeId: freeTicket.id, status: "pending" });
-    await repo.grantTicketBenefits(pass.id);
-  }
-  const accounts = getAccountProvider(repo);
-  console.log(solana ? "Creating the test account of the sample person (on Solana the server pays)..." : "Creating the test account of the sample person (friendbot, trustline and balance)...");
-  const account = await accounts.getOrCreateForPerson(person.id);
-  if (pass.status === "pending") {
-    // Se vuelve a leer: los contratos propios (o los registros de Solana) se crearon arriba.
-    const contract = (await repo.getTicketType(freeTicket.id))?.contractId ?? event.contractId;
-    let txHash = null;
-    let chainNumber = null;
-    if (contract) {
-      try {
-        const result = await rumboPass.register(contract, account, await accounts.authSigner(person.id));
-        txHash = result.hash;
-        chainNumber = result.number;
-        console.log(`Registered in the contract: pass number ${chainNumber}, transaction ${txHash}`);
-      } catch (error) {
-        if (isContractError(error, "AlreadyHasPass")) console.log("The account already had its pass in the contract.");
-        else throw error;
-      }
-    } else {
-      console.log("No contract deployed: the pass is active only in the database.");
+  /** Una persona con su credencial y su inscripción en el contrato. Si ya estaba, la que tenía. */
+  demoPerson = async (name, email) => {
+    const person = await repo.upsertPerson({ name, email });
+    let pass = await repo.findPass(event.id, person.id);
+    if (!pass) {
+      pass = await repo.createPass({ eventId: event.id, personId: person.id, ticketTypeId: freeTicket.id, status: "pending" });
+      await repo.grantTicketBenefits(pass.id);
     }
-    pass = await repo.updatePass(pass.id, { account, status: "active", txHash, chainNumber });
-  }
+    const accounts = getAccountProvider(repo);
+    console.log(solana ? `Creating the test account of ${name} (on Solana the server pays)...` : `Creating the test account of ${name} (friendbot, trustline and balance)...`);
+    const account = await accounts.getOrCreateForPerson(person.id);
+    if (pass.status === "pending") {
+      // Se vuelve a leer: los contratos propios (o los registros de Solana) se crearon arriba.
+      const contract = (await repo.getTicketType(freeTicket.id))?.contractId ?? event.contractId;
+      let txHash = null;
+      let chainNumber = null;
+      if (contract) {
+        try {
+          const result = await rumboPass.register(contract, account, await accounts.authSigner(person.id));
+          txHash = result.hash;
+          chainNumber = result.number;
+          console.log(`Registered in the contract: pass number ${chainNumber}, transaction ${txHash}`);
+        } catch (error) {
+          if (isContractError(error, "AlreadyHasPass")) console.log("The account already had its pass in the contract.");
+          else throw error;
+        }
+      } else {
+        console.log("No contract deployed: the pass is active only in the database.");
+      }
+      pass = await repo.updatePass(pass.id, { account, status: "active", txHash, chainNumber });
+    }
+    return { person, pass, account };
+  };
+  const { person, pass, account } = await demoPerson("Ana Quiroga", "ana@example.com");
   const qr = buildPrintedPayload(pass.id, await getEventQrKeys(event.id));
   console.log(`Sample person: ${person.name} <${person.email}>\n  Pass: ${pass.id}  Account: ${account}\n  QR text of the printed pass: ${qr}`);
+}
+
+// La votación del premio del público. Cada una nace atada a los contratos de las credenciales: si recién cambiaron
+// (--contratos-propios, --refresh), la que había no dejaría anotarse a nadie, así que se cierra y se abre otra.
+// pnpm demo no la abre: con una sola persona probando no se llega al mínimo, y para verla entera está pnpm vote.
+let votacion = null;
+if (!solana && process.exitCode !== 1 && !process.argv.includes("--from-demo")) {
+  const { createBallot, closeBallot, eventBallots } = await import("../src/server/voto/votacion.ts");
+  const contractsNow = JSON.stringify((await repo.listTicketTypes(event.id)).map((t) => t.contractId ?? event.contractId));
+  votacion = (await eventBallots(event.id)).find((b) => b.status === "open") ?? null;
+  if (votacion && contractsNow !== contractsBefore) {
+    await closeBallot(event, votacion.id);
+    votacion = null;
+  }
+  if (!votacion) {
+    console.log("Opening the audience award vote on the testnet...");
+    const result = await createBallot(repo, event, { question: sample.question, options: ["Quinua Labs", "Código Selva", "Los Cóndores"], minEnrolled: 3 }, 3);
+    if (result.ok) votacion = result.ballot;
+    // Sin red, sin la llave del servidor o sin la migración, el evento de muestra sirve igual.
+    else console.log(`  No vote was opened (${result.error}). Open it later from the panel, or run this again.`);
+  }
+  if (votacion && demoPerson) {
+    const { rumboPass, isAlreadyDone } = await import("../src/server/stellar.ts");
+    const { enrollInBallot } = await import("../src/server/voto/anotar.ts");
+    const { hash2, randomNumber } = await import("../src/lib/voto/poseidon.ts");
+    for (const [name, email] of [["Beto Flores", "beto@example.com"], ["Caro Méndez", "caro@example.com"]]) {
+      let { pass, account } = await demoPerson(name, email);
+      if (pass.status !== "checked_in") {
+        const contract = (await repo.getTicketType(pass.ticketTypeId))?.contractId ?? event.contractId;
+        await rumboPass.checkIn(contract, account).catch((error) => {
+          if (!isAlreadyDone(error)) throw error;
+        });
+        pass = await repo.updatePass(pass.id, { status: "checked_in", checkedInAt: new Date().toISOString() });
+      }
+      // Los secretos no se guardan: están para completar el mínimo, y no van a votar.
+      const enrolled = await enrollInBallot(repo, pass, { ballotId: votacion.id, commitment: String(hash2(randomNumber(), randomNumber())) });
+      console.log(enrolled.ok || enrolled.error === "already_enrolled" ? `${name} is checked in and on the list to vote` : `${name} could not join the list to vote (${enrolled.error})`);
+    }
+  }
 }
 
 const base = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
@@ -209,7 +261,7 @@ if (!process.argv.includes("--from-demo")) {
 Done. With pnpm dev:
   Event page:         ${base}/e/${event.slug}
   Organizer's panel:  ${base}/admin/${event.slug}
-  Scanner:            ${base}/scan
+  Scanner:            ${base}/scan${votacion ? `\n  Vote:               ${base}/votacion/${votacion.id}` : ""}
 For the panel's link with its key and the station codes: node scripts/panel-clave.mjs
 `);
 }

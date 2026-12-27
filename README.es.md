@@ -31,6 +31,7 @@ Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 
 - **Maneja la puerta y cada mesa desde los celulares del voluntariado.** Verde, ya usado o no corresponde. Sigue andando sin conexión y sincroniza después.
 - **Entrega cada cosa una sola vez:** almuerzo, café, polera, premio.
 - **Vende una entrada paga, opcional,** en USDC. La parte de quien organiza y la comisión del 2,5 por ciento se reparten en la misma transacción.
+- **Deja votar en secreto a quienes fueron.** Vota solo quien pasó por la puerta, una vez, y el voto no lleva ni nombre ni credencial. La prueba se hace en su propio celular y la comprueba un contrato. Sirve para el premio del público de una hackatón.
 - **Le muestra el día en vivo a quien organiza**, y a quien auspicia le da un informe con números y sin nombres.
 
 <p align="center">
@@ -43,6 +44,7 @@ Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 
 **Por qué Stellar, y no solo una base de datos.** Una base también puede rechazar un segundo almuerzo. Lo que no puede es dejar que quien pagó los almuerzos los cuente sin confiar en el servidor de quien organiza.
 
 - El contrato rechaza la segunda credencial, la segunda entrada y el segundo canje, los mande quien los mande.
+- Deja votar a una sala sin tener que confiar en quien cuenta. [Un contrato propio](contracts/rumbo-vote/README.md) lee quién entró, comprueba una prueba de conocimiento cero (Groth16 sobre BLS12-381) y suma el voto. Nada de lo que queda en la red dice quién eligió qué, y cualquiera puede volver a contar.
 - La entrada se cobra y se reparte en una operación que ocurre entera o no ocurre. Rumbo nunca tiene la plata.
 - Quien asiste nunca necesita XLM: cada comisión de red la paga el servidor.
 
@@ -130,6 +132,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | El CI en paralelo: de seis a diez minutos, a dos | 26 dic | [#158](https://github.com/nema1502/rumbo/pull/158) |
 | Un comando para correrlo, uno para comprobarlo, y la arquitectura y el modelo de amenazas en inglés | 26 dic | [#171](https://github.com/nema1502/rumbo/pull/171) |
 | Las entradas cobran en el USDC de Circle, comprado con XLM en la red, y el contrato en la red es el que firmó GitHub | 26 dic | [#163](https://github.com/nema1502/rumbo/issues/163) |
+| Una votación secreta para quienes entraron: el circuito, el contrato, las pantallas y un comando que la corre en la red de prueba | 26 dic | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.md), [`circuits/vote`](circuits/vote/README.md) |
 
 **Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces; la inscripción, la credencial con el QR que rota, el escáner sin conexión, el panel, el informe para quien auspicia, la importación desde Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana.
 
@@ -142,6 +145,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Inscripción gratis, credencial, puerta, mesas, y lo repetido rechazado por el contrato | **Anda** | Lo comprueba `pnpm verify` |
 | Panel, contraste con la cadena, informe, CSV, importación desde Luma y Bevy, stands, equipos, lista del sorteo, API, servidor MCP | **Anda** | La lista del sorteo se congela con su huella, pero Rumbo no elige al ganador |
 | Escanear sin conexión, y la credencial sin señal | **Anda, probado en Chromium** | Falta probarlo en muchos celulares de verdad, en un lugar de verdad |
+| Votación secreta para quienes entraron | **Anda en la red de prueba** | `pnpm vote` la corre entera. Con poca gente un voto se puede adivinar, los votos salen de a uno, y quien maneja la puerta decide quién entra. Los [límites](contracts/rumbo-vote/README.md) están escritos |
 | Entrada paga, repartida en una transacción | **Solo plata de prueba** | Cobra en el USDC que Circle emite en la red de prueba. Cada cuenta nueva lo compra con su XLM de prueba, así que no hay que pedirle nada a nadie |
 | Cuentas para quien no trae una | **Solo de prueba** | Las crea nuestro servidor y guarda la llave. En mainnet no va a ser así ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renovar los datos del contrato antes de que venzan | **Solo de prueba** | Un script que se corre a mano. Probado contra una red simulada |
@@ -183,7 +187,7 @@ pnpm test:pg        # las mismas pruebas sobre Postgres, con dos motores
 pnpm build
 
 cd ..
-cargo test --workspace     # las 43 pruebas del contrato. Hace falta Rust
+cargo test --workspace     # las pruebas de los contratos. Hace falta Rust
 ```
 
 El [CI](.github/workflows/ci.yml) corre los tipos, el build y las pruebas en los tres motores de base en cada pull request. [Contracts](.github/workflows/contracts.yml) prueba y compila el contrato cuando cambia. Ninguno usa secretos.
@@ -193,6 +197,7 @@ El [CI](.github/workflows/ci.yml) corre los tipos, el build y las pruebas en los
 | Carpeta | Qué hay |
 |---|---|
 | [`contracts/rumbo-pass`](contracts/rumbo-pass/README.es.md) | El contrato, en Rust, y sus pruebas |
+| [`contracts/rumbo-vote`](contracts/rumbo-vote/README.md) | El contrato de la votación, y [`circuits/vote`](circuits/vote/README.md), su circuito y la ceremonia de su llave |
 | [`app`](app/README.md) | La app, en Next.js y TypeScript |
 | [`site`](site) | La landing, [rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app) |
 | [`docs`](docs) | La [arquitectura](docs/architecture.md) y el [modelo de amenazas](docs/threat-model.md), en inglés, y la [guía para quien organiza](docs/guia/organizar.md) |
@@ -209,4 +214,4 @@ Preguntas e ideas: abrí un issue. Para ayudar con el código, empezá por [CONT
 
 ## Licencia
 
-[MIT](LICENSE).
+[MIT](LICENSE), con una excepción: la prueba del voto la hace [snarkjs](https://github.com/iden3/snarkjs), que es GPL-3.0. Corre en su propio Web Worker, y ese archivo se distribuye con GPL-3.0. Su código está en [`app/src/lib/voto`](app/src/lib/voto).

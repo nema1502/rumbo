@@ -31,6 +31,7 @@ Rumbo is for **the people who run free community events of about 50 to 500 peopl
 - **Runs the door and every table from the volunteers' own phones.** Green, already used, or not valid. It keeps working offline and syncs later.
 - **Hands out each thing once:** lunch, coffee, a T-shirt, a prize.
 - **Sells an optional paid ticket** in USDC. The organizer's share and the 2.5 percent fee are split in the same transaction.
+- **Lets the people who came vote, in secret.** Only someone who went through the door can vote, once, and the vote carries no name and no pass. The proof is made on their own phone and a contract checks it. Good for the audience award of a hackathon.
 - **Shows the organizer the day live**, and gives the sponsor a report with numbers and no names.
 
 <p align="center">
@@ -43,6 +44,7 @@ Rumbo is for **the people who run free community events of about 50 to 500 peopl
 **Why Stellar, and not only a database.** A database can refuse a second lunch too. What it cannot do is let the sponsor who paid for the lunches count them without trusting the organizer's server.
 
 - The contract refuses the second pass, the second check-in and the second redemption, whoever sends them.
+- It lets a room vote without trusting whoever counts. [Our own contract](contracts/rumbo-vote/README.md) reads who checked in, verifies a zero-knowledge proof (Groth16 over BLS12-381) and adds the vote. Nothing on the chain says who chose what, and anyone can recount.
 - A ticket is paid and split in one operation that either happens whole or not at all. Rumbo never holds the money.
 - Attendees never need XLM: the server pays every network fee.
 
@@ -130,6 +132,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | CI in parallel: from six to ten minutes down to two | Dec 26 | [#158](https://github.com/nema1502/rumbo/pull/158) |
 | One command to run it, one to verify it, and the architecture and threat model in English | Dec 26 | [#171](https://github.com/nema1502/rumbo/pull/171) |
 | Tickets charge in Circle's testnet USDC, bought with XLM on the network, and the contract on testnet is the build GitHub signed | Dec 26 | [#163](https://github.com/nema1502/rumbo/issues/163) |
+| A secret vote for the people who checked in: circuit, contract, screens, and one command that runs it on testnet | Dec 26 | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.md), [`circuits/vote`](circuits/vote/README.md) |
 
 **What existed before 14 December:** the `rumbo-pass` contract, whose source has not changed since; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition.
 
@@ -142,6 +145,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | Free sign-up, pass, door, tables, repeats refused by the contract | **Works** | `pnpm verify` checks it |
 | Panel, comparison with the chain, sponsor report, CSV, Luma and Bevy import, booths, teams, raffle list, API, MCP server | **Works** | The raffle list is frozen and hashed, but Rumbo does not draw the winner |
 | Offline scanning, and the pass without signal | **Works, tested in Chromium** | Still to be tried on many real phones, at a real venue |
+| Secret vote for the people who checked in | **Works on testnet** | `pnpm vote` runs it whole. With few voters a vote can be guessed, votes go out one at a time, and whoever runs the door decides who gets in. The [limits](contracts/rumbo-vote/README.md) are written down |
 | Paid ticket, split in one transaction | **Test money only** | It charges in the USDC that Circle issues on testnet. New accounts buy it with their test XLM, so there is no faucet to ask |
 | Accounts for people who bring none | **Test only** | Our server creates them and keeps the key. It is not how mainnet will work ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renewing contract data before it expires | **Test only** | A script, run by hand. Tested against a simulated network |
@@ -183,7 +187,7 @@ pnpm test:pg        # the same tests on Postgres, with two engines
 pnpm build
 
 cd ..
-cargo test --workspace     # 43 contract tests. Needs Rust
+cargo test --workspace     # the contract tests. Needs Rust
 ```
 
 [CI](.github/workflows/ci.yml) runs the type check, the build and the tests on the three database engines for every pull request. [Contracts](.github/workflows/contracts.yml) tests and builds the contract when it changes. Neither uses secrets.
@@ -193,6 +197,7 @@ cargo test --workspace     # 43 contract tests. Needs Rust
 | Folder | What is there |
 |---|---|
 | [`contracts/rumbo-pass`](contracts/rumbo-pass/README.md) | The contract, in Rust, and its tests |
+| [`contracts/rumbo-vote`](contracts/rumbo-vote/README.md) | The voting contract, and [`circuits/vote`](circuits/vote/README.md), its circuit and the ceremony of its key |
 | [`app`](app/README.md) | The app, in Next.js and TypeScript (its README is in Spanish) |
 | [`site`](site) | The landing page, [rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app) |
 | [`docs`](docs) | [Architecture](docs/architecture.md), [threat model](docs/threat-model.md) and [guide for organizers](docs/guia/organize.md) |
@@ -209,4 +214,4 @@ Questions and ideas: open an issue. To help with code, start with [CONTRIBUTING.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE), with one exception: the voting proof is made by [snarkjs](https://github.com/iden3/snarkjs), which is GPL-3.0. It runs in its own Web Worker, and that worker bundle is distributed under GPL-3.0. Its source is in [`app/src/lib/voto`](app/src/lib/voto).

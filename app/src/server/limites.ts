@@ -387,3 +387,24 @@ export function eventCreateAttempts(): Limiter {
 export function linkResendAttempts(): Limiter {
   return limiter("link-resend", { windowMs: 10 * MINUTE, perKey: 1, global: Number.MAX_SAFE_INTEGER, lockMs: 10 * MINUTE, maxLockMs: 10 * MINUTE, forgetMs: HOUR });
 }
+
+/**
+ * Anotarse en una votación: diez pedidos por credencial en diez minutos, porque cada uno le pregunta a la red. Acá sí
+ * se sabe quién pide, y no dice nada de su voto: que alguien se anotó es público.
+ */
+export function ballotEnrollAttempts(): Limiter {
+  return limiter("ballot-enroll", { windowMs: 10 * MINUTE, perKey: 10, global: Number.MAX_SAFE_INTEGER, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
+}
+
+/**
+ * Las pruebas falsas que llegaron a la red (cada una le cuesta una consulta), contadas por votación y nunca por quién
+ * las manda: ni la IP ni nada que ate un voto a una persona. Un voto bueno no cuenta, y lo que se rechaza sin
+ * preguntarle a la red (votar.ts) tampoco. Pasadas seiscientas en un minuto, alguien está mandando basura y esa
+ * votación contesta "ocupada" por tres segundos, siempre los mismos, y el navegador de quien vota lo manda de nuevo.
+ * El límite: quien se tome el trabajo de mandar pruebas falsas con la lista verdadera demora la votación mientras
+ * dure. Con cien por segundo está ocupada un tercio del tiempo. Frenarlo sin mirar quién manda es trabajo de la
+ * plataforma.
+ */
+export function ballotJunkVotes(): Limiter {
+  return limiter("ballot-junk", { windowMs: MINUTE, perKey: 600, global: Number.MAX_SAFE_INTEGER, lockMs: 3_000, maxLockMs: 3_000, forgetMs: HOUR });
+}

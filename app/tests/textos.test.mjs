@@ -10,8 +10,9 @@ const { panel } = await import("../src/i18n/panel.ts");
 const { stands } = await import("../src/i18n/stands.ts");
 const { vivo } = await import("../src/i18n/vivo.ts");
 const { verificacion } = await import("../src/i18n/verificacion.ts");
+const { voto } = await import("../src/i18n/voto.ts");
 
-const AREAS = { comun, evento, escaner, panel, stands, vivo, verificacion };
+const AREAS = { comun, evento, escaner, panel, stands, vivo, verificacion, voto };
 
 const todos = (lang) => Object.entries(AREAS).flatMap(([area, dict]) => Object.entries(dict[lang]).map(([clave, texto]) => ({ area, clave, texto })));
 const conPalabra = (lang, re) => todos(lang).filter(({ texto }) => re.test(texto)).map(({ clave, texto }) => `${clave}: ${texto}`);
