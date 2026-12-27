@@ -27,7 +27,7 @@ const { GET: verPase } = await import("../src/app/api/pase/[passId]/route.ts");
 const { guideSteps, guideTable, isGuideOver, nextStation, stationMove } = await import("../src/lib/guia-muestra.ts");
 const { createBallot } = await import("../src/server/voto/votacion.ts");
 const { isLent, lastPass, lendPass, lentPayload, passHref, takeBackPass } = await import("../src/lib/credencial-prestada.ts");
-const { SAMPLE_NAMES, sampleEmail, sampleName } = await import("../src/lib/nombres-muestra.ts");
+const { CHARACTERS, sampleEmail, sampleName } = await import("../src/lib/nombres-muestra.ts");
 const { verifyQrPayloadInBrowser } = await import("../src/lib/qr-verify.ts");
 const { isEmailShaped } = await import("../src/lib/correo.ts");
 
@@ -219,10 +219,10 @@ test("la credencial prestada es la de ese evento, vale mientras está abierta, y
 });
 
 test("los nombres que se proponen son todos distintos, y su correo no es de nadie", () => {
-  const nombres = Array.from({ length: SAMPLE_NAMES }, (_, n) => sampleName(n));
-  assert.equal(new Set(nombres).size, SAMPLE_NAMES);
+  const nombres = Array.from({ length: 100 }, (_, n) => sampleName(n));
+  for (const lista of [nombres, CHARACTERS]) assert.equal(new Set(lista).size, lista.length);
   assert.equal(sampleEmail("Lía Cóndor", 35), "lia-condor-z@example.com");
-  for (const nombre of nombres) assert.ok(isEmailShaped(sampleEmail(nombre)));
+  for (const nombre of [...nombres, ...CHARACTERS]) assert.ok(isEmailShaped(sampleEmail(nombre)));
 });
 
 // ---------- La votación abierta y el pozo de la corrida ----------
