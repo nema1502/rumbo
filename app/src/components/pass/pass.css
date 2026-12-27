@@ -119,13 +119,16 @@
 /* ---------- El botón que levanta el QR ---------- */
 
 .pass-flip {
-  position: absolute; z-index: 5; left: calc(50% + var(--corner-x) - 48px); top: 72px; width: 96px; height: 96px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sobre-color); cursor: pointer;
+  position: absolute; z-index: 4; left: calc(50% + var(--corner-x) - 48px); top: 72px; width: 96px; height: 96px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--sobre-color); cursor: pointer;
   display: grid; place-items: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .pass-flip:focus-visible { border-radius: 50%; }
 .pass-flip svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-[data-qr="up"] .pass-flip { left: auto; right: 14px; width: 52px; height: 52px; background: var(--cream); }
-[data-qr="up"] .pass-flip svg { width: 28px; height: 28px; }
+/* Con el QR levantado va arriba de todo, al lado del menú y con su misma forma: en ninguna pantalla puede tapar una esquina del QR
+   (tests/credencial-medidas.test.mjs). De noche ese es el lugar del dato, y el botón todavía no está. */
+[data-qr="up"] .pass-flip { left: auto; right: calc(env(safe-area-inset-right) + 68px); top: calc(env(safe-area-inset-top) + 10px); width: 44px; height: 44px; background: color-mix(in srgb, var(--tinta) 12%, transparent); color: var(--tinta); }
+[data-qr="up"] .pass-flip svg { width: 26px; height: 26px; }
+[data-qr="up"]:is([data-phase="crossing"], [data-phase="inside"]) .scene-bar-aside { width: 44px; }
 
 /* ---------- Un celular angosto, y uno bajo ---------- */
 

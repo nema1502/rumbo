@@ -34,7 +34,6 @@
 
   .pass-flip { left: calc(var(--dial-x) + var(--corner-x) - 70px); top: 109px; width: 140px; height: 140px; }
   .pass-flip svg { width: 52px; height: 52px; }
-  [data-qr="up"] .pass-flip { left: calc(var(--dial-x) + var(--corner-x) - 30px); right: auto; top: 96px; width: 60px; height: 60px; }
 
   [data-qr="down"] .pass-rail { transform: translate(21vw, var(--off)); }
   .pass .scene-isle { transform-origin: 50% 100%; }
