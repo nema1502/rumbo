@@ -1,7 +1,8 @@
 #![cfg(test)]
-//! Las pruebas de la votación. La puerta es el rumbo-pass verdadero, el mismo WASM
-//! que está en la red de prueba (contracts/rumbo-pass/deploy/testnet.json), y los
-//! votos llevan pruebas verdaderas, hechas con la llave publicada (`fixtures.rs`).
+//! Las pruebas de la votación. La puerta es un rumbo-pass verdadero, el WASM del
+//! evento de la votación de ejemplo (deploy/testnet.json). El que usa hoy la app es
+//! otra compilación del mismo código, la que firmó GitHub, con otro hash. Los votos
+//! llevan pruebas verdaderas, hechas con la llave publicada (`fixtures.rs`).
 
 extern crate std;
 
