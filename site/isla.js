@@ -397,6 +397,7 @@ function poner(tipo) {
   terminarPresentacion();
   for (const caminata of caminatas) caminata.cancel();
   caminatas = new Set();
+  for (const suelta of papel.querySelectorAll(".isla-mas, .isla-moneda, .isla-papelito")) suelta.remove();
   yaEntro = false;
   hoja.innerHTML = ISLAS[tipo];
   dibujo = hoja.firstElementChild;
