@@ -271,7 +271,7 @@ try {
   for (const lang of ["es", "en"]) {
     const persona = lang === "es" ? personaEs : personaEn;
     paso(`Las pantallas en ${lang === "es" ? "castellano" : "inglés"}`);
-    await pantalla("inicio", "/", lang, { accion: ".tarjeta .boton" });
+    await pantalla("inicio", "/eventos", lang, { accion: ".tarjeta .boton" });
     await pantalla("evento", `/e/${SLUG}`, lang, { accion: ".entrada .boton" });
     await pantalla("formulario-gratis", `/e/${SLUG}/inscripcion?entrada=${freeTicket.id}`, lang, { accion: ".pantalla-accion .boton" });
     if (paidTicket) await pantalla("formulario-pago", `/e/${SLUG}/inscripcion?entrada=${paidTicket.id}`, lang, { accion: ".pantalla-accion .boton" });

@@ -1,8 +1,9 @@
-// El inicio: la lista de eventos, cada uno con su página pública. Es para quien se inscribe; las puertas de
+// Los eventos: la lista, cada uno con su página pública (la portada es la landing, site/). Es para quien se inscribe; las puertas de
 // operación (el panel, el escáner, armar un evento) van en una línea chica al pie. Con cuentas de organizador
 // (Pollar), las dos primeras llevan a /admin, que es donde se entra y se crea; sin ellas, al panel de cada evento
 // con su clave, y armar solo si este servidor lo tiene abierto. Los eventos que entran solo por lista no salen acá:
 // su inscripción la lleva quien organiza, y su página se abre con su enlace.
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Aviso, BotonEnlace, Chip, Tarjeta } from "@/components/ui.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
@@ -14,7 +15,12 @@ import { getRepo } from "@/server/repo.ts";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("inicio.titulo"), description: t("inicio.bajada") };
+}
+
+export default async function EventsPage() {
   const lang = await getLang();
   const t = await getT();
   const repo = getRepo();
@@ -24,7 +30,7 @@ export default async function HomePage() {
   const conCuenta = pollarEnabled();
   // La pista para quien desarrolla va a la consola del servidor, no a la pantalla de la gente.
   if (cards.length === 0 && process.env.NODE_ENV !== "production") {
-    console.info("[inicio] Todavía no hay eventos. Para crear el de muestra: pnpm seed");
+    console.info("[eventos] Todavía no hay eventos. Para crear el de muestra: pnpm seed");
   }
 
   return (

@@ -1,4 +1,4 @@
-// Lo que las rutas de la API leen del pedido: el idioma (?lang=, o la cookie que deja el middleware) y de dónde
+// Lo que las rutas de la API leen del pedido: el idioma (?lang=, o la cookie que quedó al elegirlo) y de dónde
 // se pidió (para que en desarrollo los enlaces de los correos y de las respuestas abran en el mismo servidor).
 import type { NextRequest } from "next/server";
 import { DEFAULT_LANG, LANG_COOKIE, LANG_QUERY, isLang, type Lang } from "../i18n/index.ts";
