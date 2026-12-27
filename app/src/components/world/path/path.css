@@ -82,7 +82,10 @@
   [data-awake] .path-you { transition: transform 0.9s var(--suave); }
   [data-awake] .path-place { transition: left 0.7s var(--suave), top 0.7s var(--suave); }
   [data-awake] .path-paint { transition: filter 0.6s var(--suave) 0.4s; }
-  [data-next] .path-spot { animation: path-glow 1.3s ease-in-out infinite alternate; }
+  /* La persona y lo que la espera se mueven un rato al abrir y se quedan quietos: la credencial pasa horas en pantalla, y la
+     batería es de ella */
+  .path .flat-viewer { animation-iteration-count: 6; }
+  [data-next] .path-spot { animation: path-glow 1.3s ease-in-out 9 alternate; }
   [data-fresh] .path-building { animation: path-hop 0.7s var(--suave) 0.5s; transform-origin: 50% 87%; }
   [data-fresh] .path-badge { animation: path-pop 0.5s var(--suave) 0.8s backwards; }
   /* Cae al llegar: la que ya estaba al abrir la credencial no se mueve */

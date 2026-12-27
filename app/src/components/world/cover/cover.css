@@ -35,10 +35,10 @@
 .event-card-text { flex: 1; display: grid; align-content: start; justify-items: start; gap: 6px; padding: 16px 18px 18px; }
 .event-card h2 { margin: 0 0 2px; font-size: 1.35rem; }
 .event-card h2 a { text-decoration: none; }
-/* El enlace cubre toda la tarjeta */
+/* El enlace cubre toda la tarjeta, y su foco la rodea entera, por dentro porque la tarjeta recorta lo que se sale */
 .event-card h2 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radio); }
 .event-card h2 a:focus-visible { outline: none; }
-.event-card:has(a:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
+.event-card h2 a:focus-visible::after { outline: 3px solid var(--foco); outline-offset: -4px; }
 .event-card p { display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
 .event-card p svg { flex: none; width: 18px; height: 18px; margin-top: 0.15em; color: var(--acento-texto); }
 .event-card .chip { margin: 4px 0 0; }

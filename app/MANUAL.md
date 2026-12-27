@@ -118,13 +118,13 @@ Si algo falla, la consola del navegador dice `[pollar] ...` con lo que contestó
 |---|---|
 | `/` | La landing: la fuente es `site/`, y `scripts/copiar-sitio.mjs` la copia a `public/` antes de `pnpm dev`, `pnpm demo` y `pnpm build`. Con `RUMBO_CHAIN=solana`, la lista de eventos |
 | `/numeros` | Los números públicos, también de `site/` |
-| `/eventos` | La lista de eventos |
+| `/eventos` | La lista de eventos, cada uno con su isla de tapa |
 | `/entrar` | El ingreso, el mismo para quien asiste y para quien organiza |
 | `/cuenta` | Mi cuenta: las credenciales de la persona, los eventos que organiza y salir |
-| `/e/<evento>` | El afiche y las entradas, cada una con su único botón |
+| `/e/<evento>` | La isla del evento con la gente que ya se inscribió, el afiche y las entradas, cada una con su único botón |
 | `/e/<evento>/inscripcion?entrada=<id>` | Nombre y correo, y una sola acción: "Confirmar inscripción" o "Pagar 10 USDC de prueba" |
 | `/e/<evento>/listo?pase=<id>&k=<clave>` | "Inscripción lista" o "Entrada paga", y el enlace a la credencial |
-| `/p/<pase>?k=<clave>` | La credencial: el QR que se renueva solo cada 20 segundos (también sin conexión), el nombre, "Credencial N de M", el estado y lo que le toca a la persona. "Descargar en SVG" baja la versión para imprimir, con un QR fijo marcado como impresa |
+| `/p/<pase>?k=<clave>` | La credencial: el QR que se renueva solo cada 20 segundos (también sin conexión), su camino por los lugares del evento, que se pinta cuando la mesa lee el QR, el nombre, "Credencial N de M", el estado y lo que le toca a la persona. "Descargar en SVG" baja la versión para imprimir, con un QR fijo marcado como impresa |
 | `/scan` | El escáner del voluntario: el código del puesto, la cámara, los tres veredictos, la cola local. Instalable, funciona sin red. En la puerta, además, el respaldo manual: buscar a alguien por nombre o correo, marcarle la entrada o agregarlo |
 | `/admin` | Entrar como organizador (con Google o con el correo, por Pollar) y Mis eventos: cada uno con su panel o su borrador, y "Crear evento". Con `?volver=/admin/<evento>`, después de entrar vuelve ahí. Con Pollar apagado, la lista de paneles, que se abren con la clave de cada evento |
 | `/admin/<evento>` | El panel de quien organiza: contadores en vivo, canjes por franja, códigos de puesto, pases, dobles, CSV y el contraste con la cadena. Entra con la clave del evento o con la sesión de la cuenta que lo creó o lo coorganiza. Para la dueña, "Tu equipo". Si quedaron credenciales del equipo por preparar, "Terminar de preparar" |
