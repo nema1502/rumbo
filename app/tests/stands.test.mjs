@@ -147,6 +147,34 @@ test("la meta nunca pide más stands de los que hay, y subirla a quien ya la cum
   await assert.rejects(stands.setRouteGoal(d.event, { target: 1.5 }, repo), (e) => e.code === "invalid_target");
 });
 
+test("una baja después de aceptar retira el contacto del stand sin borrar la visita", async (t) => {
+  const d = await evento();
+  const [stand] = d.stands;
+  const sale = await paseDePrueba(repo, d, { name: "Ana Sale" });
+  const sigue = await paseDePrueba(repo, d, { name: "Bea Sigue" });
+  for (const { pass } of [sale, sigue]) {
+    await visita(stand, pass);
+    await stands.answerConsent(pass.id, stand.id, "granted");
+    await stands.saveContactNote(stand.id, pass.id, { rating: 5, note: "Interés" });
+  }
+  await repo.revokePass(d.event.id, sale.pass.id);
+  await t.test("el panel conserva las dos visitas pero solo muestra el contacto vigente", async () => {
+    const panel = await stands.getStandPanel(stand.id);
+    assert.equal(panel.numbers.visits, 2);
+    assert.deepEqual(panel.contacts.map(c => c.email), [sigue.person.email]);
+  });
+  await t.test("el CSV no entrega ni el correo ni el nombre de la baja", async () => {
+    const csv = await stands.buildContactsCsv(stand.id, "es");
+    assert.ok(csv.includes(sigue.person.email));
+    assert.ok(!csv.includes(sale.person.email));
+    assert.ok(!csv.includes(sale.person.name));
+  });
+  await t.test("solo se pueden anotar contactos vigentes", async () => {
+    assert.equal(await stands.saveContactNote(stand.id, sigue.pass.id, { rating: 4 }), 4);
+    await assert.rejects(stands.saveContactNote(stand.id, sale.pass.id, { rating: 4, note: "Otra" }), { code: "no_consent" });
+  });
+});
+
 test("el consentimiento: sin aceptar no aparece el contacto; aceptar lo muestra y dejar de compartir lo saca", async () => {
   const d = await evento();
   const { pass, person } = await paseDePrueba(repo, d, { name: "Ana María Quiroga", email: "ana.quiroga@example.com" });
