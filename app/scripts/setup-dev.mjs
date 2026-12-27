@@ -44,7 +44,7 @@ const stellar = await import("../src/server/stellar.ts");
 
 const KEYS = [
   ["STELLAR_SPONSOR_SECRET", "Server (pays the network fees)", "sponsor"],
-  ["STELLAR_GATE_SECRET", "Door (signs check-ins and redemptions)", "gate"],
+  ["STELLAR_GATE_SECRET", "Gate (signs check-ins and redemptions)", "gate"],
   ["STELLAR_ISSUER_SECRET", "Issuer of the test USDC", null],
   ["STELLAR_ORGANIZER_SECRET", "Organizer of the sample event", "organizer"],
   ["STELLAR_TREASURY_SECRET", "Rumbo (receives the fee)", "treasury"],
@@ -382,7 +382,7 @@ async function main() {
 Done. What is in .env.local (the secret keys never leave that file):
 
   Server (sponsor):           ${keypairs.STELLAR_SPONSOR_SECRET.publicKey()}
-  Door (gate):                ${keypairs.STELLAR_GATE_SECRET.publicKey()}
+  Gate (gate):                ${keypairs.STELLAR_GATE_SECRET.publicKey()}
   Organizer (organizer):      ${keypairs.STELLAR_ORGANIZER_SECRET.publicKey()}
   Rumbo (treasury):           ${keypairs.STELLAR_TREASURY_SECRET.publicKey()}
   Test USDC:                  ${code}:${issuer.publicKey()}

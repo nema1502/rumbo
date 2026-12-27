@@ -45,7 +45,7 @@ const SAMPLE = {
     description: "A whole day to build as a team. Register for free, or add lunch.",
     organizer: "The community",
     free: "Registration",
-    paid: "With lunch",
+    paid: "Full day",
     lunch: ["Lunch", "Lunch table"],
     shirt: ["T-shirt, size M", "Community stand"],
     prize: ["Raffle prize", "Stage"],
