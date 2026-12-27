@@ -152,10 +152,11 @@ function islandMarkup(id, island) {
       return group({ class: "isla-espera", "data-x": round(figure.x), "data-y": round(figure.y) }, group({}, person));
     });
 
-  /** Lo que anda por el espacio lleva su nombre: en un celular no hay lugar para la luna. */
+  /** La luna, que es lo último que anda por el espacio, lleva su nombre: en un celular no hay lugar para ella. */
   function around(piece) {
-    const names = look.theme === "orbit" ? ["isla-planeta", "isla-luna"] : [];
-    return draw(piece).replace(/<g (?=transform)/g, (open) => (names.length ? `${open}class="${names.shift()}" ` : open));
+    const drawn = draw(piece);
+    const last = drawn.lastIndexOf('<g transform="translate(');
+    return look.theme === "orbit" ? `${drawn.slice(0, last)}<g class="isla-luna" ${drawn.slice(last + 3)}` : drawn;
   }
 
   const ground = [];
