@@ -1,14 +1,13 @@
 "use client";
 // Las votaciones de una credencial abierta, al día solas: quien ya la tiene en el celular cuando el anfitrión dice "ya
-// pueden votar" las ve aparecer sin recargar, cada una en su escena, abajo de la credencial. Si ya entró y le falta votar, además
-// sale el botón al pie de la credencial, salvo que ahí ya haya otro. Las cerradas se quedan, con el camino al resultado. Y si
-// se anotó en una y el servidor deja de nombrarla, sigue ahí: que desaparezca sería perder el voto sin enterarse.
+// pueden votar" las ve aparecer sin recargar, cada una en su escena, abajo de la credencial. Que hay una para votar lo dice la
+// credencial con su botón: acá se le cuenta (useTellPath). Las cerradas se quedan, con el camino al resultado. Y si se anotó en
+// una y el servidor deja de nombrarla, sigue ahí: que desaparezca sería perder el voto sin enterarse.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTellPath } from "@/components/world/path/card-news.ts";
 import { voteOf } from "@/components/world/path/from-cards.ts";
 import type { VoteNow } from "@/components/world/path/stops.ts";
 import type { EventCoverData } from "@/components/world/cover/event-island.ts";
-import { useT } from "@/i18n/client.tsx";
 import { readLocalVote, waitingBallots } from "@/lib/voto/secretos.ts";
 import { TarjetaVotacion } from "./TarjetaVotacion.tsx";
 import "./vote.css";
@@ -34,11 +33,9 @@ interface Props {
 }
 
 export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarKey, island, muestra, children }: Props) {
-  const t = useT();
   const [estado, setEstado] = useState({ checkedIn, ballots: initial });
   /** En las que ya no hay nada que hacer desde acá: votó recién, o se anotó desde otro navegador. */
   const [resueltas, setResueltas] = useState<string[]>([]);
-  const [pendiente, setPendiente] = useState<string | null>(null);
 
   const traer = useCallback(async () => {
     if (document.hidden) return;
@@ -66,8 +63,6 @@ export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarK
   useEffect(() => {
     // Se suman y no se sacan: la que acaba de votar también se queda a la vista.
     setAnotadas((antes) => [...antes, ...sinVotar(passId).filter((a) => !antes.some((b) => b.id === a.id))]);
-    const falta = estado.checkedIn ? estado.ballots.find((b) => b.status === "open" && !resueltas.includes(b.id) && !yaVoto(b.id, passId)) : undefined;
-    setPendiente(falta?.id ?? null);
     setParaElCamino(voteOf(estado.ballots, { hasVoted: (id) => yaVoto(id, passId), isSettled: (id) => resueltas.includes(id) }));
   }, [estado, resueltas, passId]);
   useTellPath("vote", paraElCamino);
@@ -77,12 +72,6 @@ export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarK
   return (
     <>
       {children}
-      {pendiente && !muestra && (
-        // En el evento de muestra el paso que sigue ya lo dice la credencial.
-        <button type="button" className="boton boton-primario vote-call" onClick={() => document.getElementById(`voto-${pendiente}`)?.scrollIntoView({ behavior: "smooth" })}>
-          {t("voto.tarjeta.votar")}
-        </button>
-      )}
       {enOrden.map((b) => (
         <TarjetaVotacion
           key={b.id}

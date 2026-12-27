@@ -30,9 +30,9 @@
 }
 .vote-flags[data-many] .vote-flag, .vote-flags[data-many] .vote-cloth { min-height: 62px; }
 .vote-flags[data-many] { gap: 12px; }
-/* La elegida se adelanta y las demás esperan atrás */
+/* La elegida se adelanta y las demás esperan atrás. Más transparentes no: el nombre se tiene que seguir leyendo sobre el atardecer. */
 .vote-flag:has(:checked) .vote-cloth { transform: scale(1.1); }
-.vote-flags[data-chosen] .vote-flag:not(:has(:checked)) .vote-cloth { transform: scale(0.86); opacity: 0.6; }
+.vote-flags[data-chosen] .vote-flag:not(:has(:checked)) .vote-cloth { transform: scale(0.86); opacity: 0.8; }
 .vote-flag:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 5px; border-radius: 4px; }
 /* Con treinta equipos las banderas siguen al deslizar, y el botón queda a mano */
 .vote .scene-action { position: sticky; bottom: env(safe-area-inset-bottom); }
@@ -111,10 +111,6 @@
 .voto-misma summary { padding: 10px 0; color: var(--acento-texto); font-weight: 700; cursor: pointer; }
 .voto-misma p { margin: 0 0 8px; }
 .voto-misma code { display: block; padding: 10px 12px; border-radius: 12px; background: var(--papel); color: var(--tinta); font: 0.9rem ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
-
-/* Hay una votación abierta y todavía no votó: el botón, al pie de la credencial. Si la credencial ya tiene el suyo, no hace falta. */
-.vote-call { position: absolute; z-index: 6; left: 50%; top: calc(100dvh - 96px); width: min(560px, 100% - 40px); min-height: 68px; border-radius: 28px; transform: translateX(-50%); font: 800 1.5rem/1.05 var(--display); }
-:has(.scene-action) + .vote-call { display: none; }
 
 /* ---------- Se mueve lo que pasa ---------- */
 
