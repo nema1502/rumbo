@@ -1,6 +1,7 @@
 // El informe para quien auspicia, como lo ve quien organiza en su panel: la misma imagen y los mismos números que recibe la otra
 // persona en /informe/<enlace>, adentro de la página del panel. Las acciones las pone la página.
-import { eventColors } from "@/components/aura/Scene.tsx";
+import type { CSSProperties } from "react";
+import { eventColors } from "@/components/aura/event-colors.ts";
 import { ReportCheck } from "@/components/report/ReportCheck.tsx";
 import { ReportPicture } from "@/components/report/ReportPicture.tsx";
 import { ReportSections } from "@/components/report/ReportSections.tsx";
@@ -25,7 +26,7 @@ export async function InformeAuspicio({ event, lang, t }: { event: EventRecord; 
         </p>
         <p className="secundario">{t("informe.corte", { fecha: cutOff })}</p>
       </header>
-      <div className="report-card" data-light="night" style={eventColors(report.look)}>
+      <div className="report-card" data-light="night" style={eventColors(report.look) as CSSProperties}>
         <FlatSky look={report.look} light="night" />
         <ReportPicture t={t} lang={lang} report={report} />
       </div>

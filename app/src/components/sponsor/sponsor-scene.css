@@ -2,7 +2,7 @@
    abajo, sobre el aro, lo que ese número quiere decir. */
 
 /* El número se achica con cada cifra para que lo que cuenta entre siempre al lado, y nunca abajo, donde está el dibujo. */
-.sponsor-scene .big { --big: min(11.5rem, 42dvh - 170px, (100vw - 156px) / (var(--big-digits) * 0.52)); padding-top: 14px; }
+.sponsor-scene .big { --big: min(11.5rem, 42svh - 170px, (100vw - 156px) / (var(--big-digits) * 0.52)); padding-top: 14px; }
 .sponsor-scene .big-line { flex-wrap: nowrap; }
 .sponsor-scene .big-label { max-width: 4.4em; }
 
@@ -20,10 +20,10 @@
   }
   .sponsor-scene .scene-bar { padding-left: max(48px, 50vw - 600px); padding-right: max(48px, 50vw - 600px); }
   .sponsor-scene .scene-stage { display: contents; }
-  .sponsor-scene .big { --big: min(21rem, 52dvh, 28vw / (var(--big-digits) * 0.52)); grid-area: 1 / 1; padding-top: 13vh; }
+  .sponsor-scene .big { --big: min(21rem, 52svh, 28vw / (var(--big-digits) * 0.52)); grid-area: 1 / 1; padding-top: 13vh; }
   .sponsor-scene .big-line { flex-wrap: wrap; gap: 14px; }
   .sponsor-scene .big-label { flex-basis: 100%; max-width: none; font-size: 2.2rem; }
-  .sponsor-floor { --ground: 1120px; --ground-top: max(76px, 12dvh); grid-area: 1 / 2 / 5; padding: max(110px, 16dvh) 0 34px; }
+  .sponsor-floor { --ground: 1120px; --ground-top: max(76px, 12svh); grid-area: 1 / 2 / 5; padding: max(110px, 16svh) 0 34px; }
   .truth { grid-area: 3 / 1; width: min(320px, 100%); }
   .sponsor-scene .scene-note { font-size: 1.05rem; }
   .sponsor-scene .scene-action { grid-area: 4 / 1; width: min(320px, 100%); margin: 0; padding: 14px 0 34px; }

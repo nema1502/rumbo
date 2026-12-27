@@ -16,23 +16,27 @@
 
 /* Los números van en una sola columna: si uno es largo, los otros dos se corren con él. */
 .report-facts { display: grid; grid-template-columns: minmax(74px, auto) 1fr; column-gap: 14px; margin: 0; padding: 0; list-style: none; }
-.report-facts li { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(74px, auto) 1fr; grid-template-columns: subgrid; align-items: center; min-height: 58px; padding: 7px 0; }
+.report-facts li {
+  grid-column: 1 / -1; display: grid; grid-template-columns: minmax(74px, auto) 1fr; grid-template-columns: subgrid;
+  align-items: center; min-height: clamp(42px, 7svh, 58px); padding: 4px 0;
+}
 .report-facts li + li { border-top: 1px solid var(--linea); }
-.report-facts b { font: 800 2.7rem/1 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.report-facts b { font: 800 clamp(2rem, 5.2svh, 2.7rem)/1 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .report-facts li > span { font-weight: 600; line-height: 1.2; }
 .report-facts small { margin-left: 0.5em; font-size: 1em; font-weight: 500; color: var(--tinta-2); white-space: nowrap; }
 
 /* ---------- La escena ---------- */
 
-.report .sponsor-floor { justify-content: center; gap: clamp(20px, 4.4dvh, 40px); padding: 50px 0 4px; }
-.report .lights { max-height: max(120px, 34dvh - 84px); }
+/* En un celular bajito todo se junta un poco, para que el botón quede a la vista. */
+.report .sponsor-floor { justify-content: center; gap: clamp(12px, 6svh - 14px, 38px); padding: clamp(38px, 6svh, 50px) 0 4px; }
+.report .lights { max-height: max(84px, 30svh - 80px); }
 .report-actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
 .report-actions .report-print.boton { width: 68px; padding: 0; border: 2px solid var(--control); border-radius: 50%; background: none; color: var(--tinta); }
 .report-print svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 @media screen and (min-width: 900px) {
-  .report .sponsor-floor { justify-content: center; gap: 30px; padding: max(120px, 17dvh) 0 34px; }
-  .report .lights { max-height: 44dvh; }
+  .report .sponsor-floor { justify-content: center; gap: 30px; padding: max(120px, 17svh) 0 34px; }
+  .report .lights { max-height: 44svh; }
 }
 
 /* ---------- Lo que sigue ---------- */

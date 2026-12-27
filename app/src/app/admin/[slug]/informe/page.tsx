@@ -1,5 +1,5 @@
 // El informe para quien auspicia: números, nunca personas. Lo abre quien organiza con su clave, lo imprime desde el
-// navegador (la hoja de impresión está en ../../panel.css) o se lo pasa a quien auspicia con un enlace (/informe/<enlace>).
+// navegador (components/report/report-print.css) o se lo pasa a quien auspicia con un enlace (/informe/<enlace>).
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
