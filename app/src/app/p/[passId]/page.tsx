@@ -1,12 +1,12 @@
 // La credencial. Se abre con el enlace personal (/p/<pase>?k=<clave>). Primero la escena, con el QR; y al deslizar, la votación y una
 // hoja con lo demás: el camino por la isla, lo que le toca, los stands, el equipo, guardarla, imprimirla y comprobarla.
 import type { Metadata } from "next";
-import { YaTenias } from "@/components/evento/YaTenias.tsx";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import "@/components/evento/evento.css";
 import "@/components/stands/stands.css";
 import { SceneMore } from "@/components/aura/Scene.tsx";
+import { AlreadyIn } from "@/components/entry/AlreadyIn.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
 import { Credencial } from "@/components/evento/Credencial.tsx";
 import { CredencialGuardar } from "@/components/evento/CredencialGuardar.tsx";
@@ -26,6 +26,7 @@ import { passPath } from "@/server/evento/camino.ts";
 import { loadCredential, shownPass } from "@/server/evento/credencial.ts";
 import { passTeamState, type PassTeamState } from "@/server/evento/equipo.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
+import { eventPlace } from "@/server/evento/lugar.tsx";
 import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { sampleGuide } from "@/server/presencia/muestra.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -48,7 +49,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const key = typeof k === "string" ? k : "";
   const view = await loadCredential(passId, key);
   if (!view) notFound();
-  if ("revoked" in view) return <YaTenias slug={view.slug} credencial={{ revoked: true }} conCuenta={false} />;
+  if ("revoked" in view) return <RevokedPass slug={view.slug} />;
 
   const lang = await getLang();
   const t = await getT();
@@ -118,4 +119,11 @@ export default async function PassPage({ params, searchParams }: { params: Param
       </SceneMore>
     </Credencial>
   );
+}
+
+/** El enlace es bueno, pero quien organiza dio de baja esa credencial: se dice, delante de la isla del evento y sin el QR. */
+async function RevokedPass({ slug }: { slug: string }) {
+  const event = await getRepo().getEventBySlug(slug);
+  if (!event) notFound();
+  return <AlreadyIn {...(await eventPlace(event))} event={event.name} name="" pass={{ revoked: true }} hasAccounts={false} back={`/e/${encodeURIComponent(slug)}`} />;
 }
