@@ -22,7 +22,7 @@ function Islet({ id, look }: { id: PlaceId; look: WorldLook }) {
   return (
     <svg className="flat thing-islet" data-world={look.theme} data-accent={look.accent} viewBox="-62 -52 124 86" aria-hidden="true">
       {look.theme === "orbit" ? (
-        <path d="M-52 5C-44 13-33 16-25 25-14 36 6 34 14 26 26 20 44 17 52 5Z" fill={c("shoreDark")} />
+        <path d="M-50 8C-42 14-33 16-26 25-17 36 2 37 11 30 20 25 36 27 38 15Z" fill={c("shoreDark")} />
       ) : (
         <>
           <path d={blotch(-4, 7, 112, 46, 3)} fill={c("shallow")} />
