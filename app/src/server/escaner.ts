@@ -17,7 +17,7 @@ import { BUSY, LeaseLost, tryExclusive } from "./compartido.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { describeForLog } from "./log.ts";
-import { resolveStationCode, type StationAccess } from "./panel.ts";
+import { lookupScanStation, type StationAccess } from "./panel.ts";
 import { noteReading } from "./presencia/contar.ts";
 import { presenceChain } from "./presencia/contrato.ts";
 import { sampleStations } from "./presencia/muestra.ts";
@@ -43,7 +43,7 @@ import {
 /**
  * El puesto que abre un código: la puerta, la mesa de su beneficio o el stand de quien auspicia, o la mesa
  * entera con sus opciones (los canjes que en el panel tienen la misma mesa). Un código de mesa, de canje o de
- * stand cuyo beneficio, mesa o stand no está no cae a la puerta: falla cerrado (resolveStationCode ya lo da por
+ * stand cuyo beneficio, mesa o stand no está no cae a la puerta: falla cerrado (lookupScanStation ya lo da por
  * inexistente; esto es la última puerta, por si llega igual).
  */
 export function stationOf(access: StationAccess): ScanStation {
@@ -744,6 +744,7 @@ export type ScanAuth =
   | { ok: false; response: Response };
 
 const badRequest = (): ScanAuth => ({ ok: false, response: Response.json({ error: "bad_request" }, { status: 400 }) });
+const regrouping = (): ScanAuth => ({ ok: false, response: Response.json({ error: "table_regrouping" }, { status: 409 }) });
 const unauthorized = (error: string): ScanAuth => ({ ok: false, response: Response.json({ error }, { status: 401 }) });
 
 /**
@@ -770,11 +771,11 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
       // Una ficha legítima vale menos que los códigos: si además el evento ya terminó, se dice eso y no "volvé a
       // abrir", que no se puede. Así el celular suelta la lista en vez de guardarla para siempre.
       const vieja = await readScanSession(token, 0);
-      const puesto = vieja ? await resolveStationCode(vieja.code, repo) : null;
+      const puesto = vieja ? await lookupScanStation(vieja.code, repo) : null;
       const termino = puesto !== null && puesto.event.id === vieja?.eventId && stationCodesExpired(puesto.event);
       return unauthorized(termino ? "expired" : "session_expired");
     }
-    const access = await resolveStationCode(session.code, repo);
+    const access = await lookupScanStation(session.code, repo);
     // El código se cambió desde el panel: la sesión que lo llevaba se cierra con él.
     if (!access || access.event.id !== session.eventId) return unauthorized("wrong_code");
     if (stationCodesExpired(access.event)) return unauthorized("expired");
@@ -782,6 +783,7 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
     // distinto de una ficha vencida y de un código cambiado, así el celular sabe que le sacaron sin cambiar el código
     // a los demás. Con cada trabajo con la ficha queda anotada la última vista; la de un sacado no se toca.
     if (session.scannerId && !(await markScannerSeen(session.eventId, session.code, session.scannerId))) return unauthorized("session_revoked");
+    if (access.kind === "regrouping") return regrouping();
     return { ok: true, access, body, session, principal: sessionFingerprint(session.code) };
   }
 
@@ -796,13 +798,14 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
   }
   const code = typeof body.code === "string" ? body.code : "";
   if (!code) return badRequest();
-  const access = await resolveStationCode(code, repo);
+  const access = await lookupScanStation(code, repo);
   if (!access) {
     await noteStationGateFailure(key, "scanner");
     return unauthorized("wrong_code");
   }
   // Los códigos vencen un día después del evento: el código es bueno, así que no cuenta como intento, pero no abre.
   if (stationCodesExpired(access.event)) return unauthorized("expired");
+  if (access.kind === "regrouping") return regrouping();
   return { ok: true, access, body, session: null, principal: sessionFingerprint(normalizeStationCode(code)) };
 }
 

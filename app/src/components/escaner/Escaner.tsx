@@ -399,7 +399,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
        * evento terminó y ya no se puede abrir ningún puesto con ese código. "sacado": quien organiza
        * sacó a este celular del puesto (los demás siguen); lo suyo espera a que lo vuelva a abrir.
        */
-      const enviar = async (grupo: Pick<GrupoParaSincronizar, "code" | "token">, lote: QueueEntry[], conFoto: boolean): Promise<"ok" | SesionInvalida> => {
+      const enviar = async (grupo: Pick<GrupoParaSincronizar, "code" | "token">, lote: QueueEntry[], conFoto: boolean): Promise<"ok" | "reagrupando" | SesionInvalida> => {
         const { status, data } = await postJson<SyncResponse & { error?: string }>(
           "/api/scan/sync",
           {
@@ -410,6 +410,9 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           },
           SYNC_TIMEOUT_MS,
         );
+        // El grupo de canjes no coincide mientras lo editan. No hay acceso ni rechazo
+        // definitivo: probar de nuevo en la próxima vuelta, sin frenar los demás puestos.
+        if (status === 409 && data?.error === "table_regrouping") return "reagrupando";
         const invalida = estadoDeSincronizacion(status, data?.error);
         if (invalida) return invalida;
         if (!data || status !== 200) throw new Error(`HTTP ${status}`);
@@ -443,6 +446,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         let terminado = false;
         do {
           const estado = await enviar(sesionActual, lote.slice(0, porLoteRef.current), conFoto);
+          if (estado === "reagrupando") break;
           if (estado !== "ok") {
             // Si vence el evento, lo pendiente queda para revisar. Si solo cambió el código o venció la ficha,
             // puede salir cuando se vuelva a abrir este puesto.
@@ -483,7 +487,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
               break;
             }
             // La ficha de ese puesto venció (o lo sacaron): lo suyo espera a que se vuelva a abrir ese puesto.
-            if (estado === "vencida" || estado === "sacado") break;
+            if (estado !== "ok") break;
             pendientes = (await listos()).find((g) => g.code === grupo.code)?.entries ?? [];
           }
         }

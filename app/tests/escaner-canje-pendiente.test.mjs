@@ -14,6 +14,9 @@ import * as syncEstado from "../src/lib/escaner-sync-estado.ts";
 import * as qrLuma from "../src/lib/qr-luma.ts";
 import { escaner } from "../src/i18n/escaner.ts";
 import * as stationCode from "../src/lib/station-code.ts";
+import { entornoDePrueba, eventoDePrueba, paseDePrueba, qrImpreso } from "./lib/entorno.mjs";
+
+entornoDePrueba();
 
 // Ejecuta los componentes reales con hooks y dispositivos controlados, sin cámara, red ni reloj real.
 const require = createRequire(import.meta.url);
@@ -282,8 +285,6 @@ for (const [error, aviso, reabre, estado, motivo] of [
 }
 
 test("Entregar igual conserva el mismo canje en la cola real hasta que la puerta permite sincronizarlo una sola vez", async (t) => {
-  const { entornoDePrueba, eventoDePrueba, paseDePrueba, qrImpreso } = await import("./lib/entorno.mjs");
-  entornoDePrueba(); // SQLite aislado en tmpdir; el helper lo elimina al salir.
   const { getRepo } = await import("../src/server/repo.ts");
   const { ensureStationCodes } = await import("../src/server/panel.ts");
   const { networkChain } = await import("../src/server/escaner.ts");
@@ -716,4 +717,74 @@ test("lo pendiente de un puesto del que lo sacaron espera, aunque este celular t
     assert.equal((await s.queue.listPendingAll()).length, 1, "sigue pendiente, no rechazada");
     assert.ok(nodes(s.render()).some((n) => n.type === "Camara"), "la mesa abierta sigue");
   } finally { s.close(); }
+});
+
+
+test("entre las dos ediciones de la mesa, dos celulares en otro puesto esperan y luego suben cada comida una sola vez", async (t) => {
+  const { getRepo } = await import("../src/server/repo.ts");
+  const { ensureStationCodes, regenerateStationCode } = await import("../src/server/panel.ts");
+  const { networkChain } = await import("../src/server/escaner.ts");
+  const open = (await import("../src/app/api/scan/open/route.ts")).POST;
+  const sync = (await import("../src/app/api/scan/sync/route.ts")).POST;
+  const replies = [];
+  const transport = async (url, body) => {
+    const route = url.endsWith("open") ? open : sync;
+    const response = await route(new Request(`http://localhost${url}`, { method: "POST", body: JSON.stringify(body) }));
+    const reply = { status: response.status, data: await response.json() };
+    if (body.items?.length) replies.push(reply);
+    return reply;
+  };
+  const repo = getRepo();
+  const d = await eventoDePrueba(repo, { beneficio: false });
+  const meals = [];
+  for (const name of ["Desayuno", "Almuerzo"]) {
+    const meal = await repo.createBenefit({ eventId: d.event.id, name, kind: "lunch", station: "Patio" });
+    await repo.linkBenefit(d.ticket.id, meal.id, meals.length);
+    meals.push(meal);
+  }
+  const { pass } = await paseDePrueba(repo, d);
+  await repo.updatePass(pass.id, { checkedInAt: new Date().toISOString() });
+  const qr = await qrImpreso(d.event.id, pass.id);
+  const codes = await ensureStationCodes(d.event, repo);
+  const table = codes.find((c) => c.kind === "mesa").code;
+  const gateCode = codes.find((c) => c.kind === "gate").code;
+  const redeem = t.mock.method(networkChain, "redeem", async (_contract, _account, benefit, hooks) => {
+    await hooks.onSubmitted?.(`tx-${benefit}`);
+    return { hash: `tx-${benefit}` };
+  });
+  const phones = [];
+  const fire = (s) => s.fire(s.intervals.find((timer) => timer.active));
+  try {
+    for (const meal of meals) {
+      const scannerId = `phone-${meal.id}`;
+      const { data: photo } = await transport("/api/scan/open", { code: table, scannerId });
+      const { data: door } = await transport("/api/scan/open", { code: gateCode, scannerId });
+      const s = await scanner({ photo: door, code: gateCode, token: door.session.token, transport });
+      phones.push(s);
+      await s.queue.add(colaLib.nuevaEntrada({ eventId: d.event.id, stationId: photo.station.id, code: table, token: photo.session.token, scannerId, passId: pass.id, action: "redeem", benefitId: meal.id, qr }));
+    }
+    await repo.updateBenefit(meals[0].id, { station: "Jardín" });
+    for (const s of phones) await fire(s);
+    for (const s of phones) assert.equal((await s.queue.listPendingAll()).length, 1);
+    assert.deepEqual(replies, Array(2).fill({ status: 409, data: { error: "table_regrouping" } }));
+    assert.equal(redeem.mock.callCount(), 0);
+    assert.deepEqual(await repo.listRedemptions(d.event.id), []);
+    await repo.updateBenefit(meals[1].id, { station: "Jardín" });
+    for (const s of phones) {
+      await fire(s);
+      await fire(s);
+      assert.deepEqual((await s.queue.list(d.event.id)).map((e) => e.status), ["synced"]);
+    }
+    assert.equal(redeem.mock.callCount(), 2);
+    assert.deepEqual((await repo.listRedemptions(d.event.id)).map((r) => r.benefitId).sort(), meals.map((b) => b.id).sort());
+    // Un código sustituido de verdad no está reagrupándose.
+    await regenerateStationCode(d.event, table, repo);
+    const [old] = await phones[0].queue.list(d.event.id);
+    await phones[0].queue.add(colaLib.nuevaEntrada({ ...old, passId: "CCCCCCCC" }));
+    await fire(phones[0]);
+    assert.equal(replies.at(-1).data.error, "wrong_code");
+    assert.equal((await phones[0].queue.list(d.event.id)).find((e) => e.passId === "CCCCCCCC").status, "rejected");
+  } finally {
+    for (const s of phones.reverse()) s.close();
+  }
 });

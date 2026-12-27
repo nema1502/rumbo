@@ -295,6 +295,13 @@ export async function regenerateStationCode(event: EventRecord, input: string, r
 
 /** Para el escáner: a qué evento y puesto corresponde lo que escribió el voluntario, o null. */
 export async function resolveStationCode(input: string, repo: Repo = getRepo()): Promise<StationAccess | null> {
+  const station = await lookupScanStation(input, repo);
+  return station?.kind === "regrouping" ? null : station;
+}
+
+// Los canjes se editan de a uno. Mientras no coincida el grupo exacto, la mesa no da
+// acceso, pero su código sigue existiendo: no hay que descartar lo que quedó en cola.
+export async function lookupScanStation(input: string, repo: Repo): Promise<StationAccess | { kind: "regrouping"; event: EventRecord } | null> {
   const code = normalizeStationCode(input);
   if (!isValidStationCode(code)) return null;
   const db = getDb();
@@ -304,7 +311,7 @@ export async function resolveStationCode(input: string, repo: Repo = getRepo()):
   if (!event) return null;
   const benefits = await repo.listBenefits(event.id);
   const station = rowToStation(row, sharedTables(benefits));
-  if (station.kind === "mesa" && !station.mesa) return null;
+  if (station.kind === "mesa" && !station.mesa) return { kind: "regrouping", event };
   if (!["gate", "benefit", "stand", "mesa"].includes(station.kind)) return null;
   const benefit = station.benefitId ? (benefits.find((b) => b.id === station.benefitId) ?? null) : null;
   // Un código de mesa sin su beneficio (o de la mesa de un beneficio de otro evento) no abre nada: nunca cae a la puerta.
