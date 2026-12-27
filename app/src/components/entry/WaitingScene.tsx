@@ -56,7 +56,7 @@ export function WaitingScene({ look, event, name, seed = name, isle, status, chi
         <BigName as="p" height={104} most={66}>
           {name}
         </BigName>
-        <p className="waiting-status a-la-vista" role="status" tabIndex={-1} ref={line}>
+        <p className="waiting-status over-isle a-la-vista" role="status" tabIndex={-1} ref={line}>
           {/* Si hay algo que contestar, lo dice la pregunta */}
           {children ? null : (status ?? t("aura.espera"))}
         </p>

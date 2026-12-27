@@ -148,7 +148,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
           <BigName height={104} most={66}>
             {name}
           </BigName>
-          {isAtDoor && <p className="pass-line">{t("pase.puerta")}</p>}
+          {isAtDoor && <p className="pass-line over-isle">{t("pase.puerta")}</p>}
           {hasLanded && place !== null && (
             <p className="pass-line">
               {lead} <b data-dato>{place}</b>
@@ -157,7 +157,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
         </div>
         <PassPlate isUp={isUp} />
         {role && <p className="pass-role">{role}</p>}
-        {place !== null && !isUp && <Big className="pass-count" value={hasLanded ? place : others} lead={hasLanded ? lead : t("pase.yaHay")} />}
+        {place !== null && !isUp && <Big className="pass-count" value={hasLanded ? place : others} lead={<span className="over-isle">{hasLanded ? lead : t("pase.yaHay")}</span>} />}
         <div className="pass-me">
           <i className="pass-burst" />
           <Person seed={name} pose={phase === "crossing" && hasLanded ? "wave" : "stand"} glow={glowOf(lights)} />
