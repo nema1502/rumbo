@@ -65,15 +65,39 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Compilar con Stellar CLI 28.1.0
+      # Dos versiones del CLI, porque la que compila queda escrita adentro del WASM y cambia su hash: rumbo-pass y
+      # rumbo-vote siguen con la que ya firmó lo que está en la red, y el SDK 30 de la puerta y el pozo pide el CLI 30.
+      - name: Instalar Stellar CLI 28.1.0 y 30.0.1
         run: |
           rustup toolchain install
-          curl -fsSL https://github.com/stellar/stellar-cli/releases/download/v28.1.0/stellar-cli-28.1.0-x86_64-unknown-linux-gnu.tar.gz -o cli.tar.gz
-          echo 'c1680deee94301d33ada7a17f98411e642a4248c727afbd2e43050d345746462  cli.tar.gz' | sha256sum -c -
-          tar xzf cli.tar.gz stellar
+          fetch() {
+            curl -fsSL "https://github.com/stellar/stellar-cli/releases/download/v$1/stellar-cli-$1-x86_64-unknown-linux-gnu.tar.gz" -o "cli-$1.tar.gz"
+            echo "$2  cli-$1.tar.gz" | sha256sum -c -
+            mkdir -p "cli-$1"
+            tar xzf "cli-$1.tar.gz" -C "cli-$1" stellar
+          }
+          fetch 28.1.0 c1680deee94301d33ada7a17f98411e642a4248c727afbd2e43050d345746462
+          fetch 30.0.1 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
+      - name: Compilar
+        run: |
           # Con source_repo, el CLI y Lab encuentran la firma de GitHub a partir del contrato desplegado (SEP-55)
-          ./stellar contract build --locked --meta "source_repo=github:${GITHUB_REPOSITORY}"
-          sha256sum target/wasm32v1-none/release/rumbo_pass.wasm target/wasm32v1-none/release/rumbo_vote.wasm >> "$GITHUB_STEP_SUMMARY"
+          build() { "./cli-$1/stellar" contract build --locked --package "$2" --meta "source_repo=github:${GITHUB_REPOSITORY}"; }
+          build 28.1.0 rumbo-pass
+          build 28.1.0 rumbo-vote
+          build 30.0.1 rumbo-gate
+          build 30.0.1 rumbo-pool
+          sha256sum target/wasm32v1-none/release/rumbo_*.wasm >> "$GITHUB_STEP_SUMMARY"
+      # Los guardados son los que usan las pruebas y los que están en la red de prueba: tienen que salir de este código.
+      # En una copia ajena no se compara: source_repo lleva otro nombre y el hash cambia.
+      - name: Comparar con los WASM guardados
+        if: github.repository == 'nema1502/rumbo'
+        run: |
+          for name in rumbo_pass rumbo_gate rumbo_pool; do
+            cmp "target/wasm32v1-none/release/$name.wasm" "contracts/wasm/$name.wasm" || {
+              echo "::error::contracts/wasm/$name.wasm no sale de este código. Cómo se rehace: contracts/rumbo-gate/README.md, Build"
+              exit 1
+            }
+          done
       - id: upload
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'nema1502/rumbo'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -82,6 +106,8 @@ jobs:
           path: |
             target/wasm32v1-none/release/rumbo_pass.wasm
             target/wasm32v1-none/release/rumbo_vote.wasm
+            target/wasm32v1-none/release/rumbo_gate.wasm
+            target/wasm32v1-none/release/rumbo_pool.wasm
           if-no-files-found: error
           overwrite: true
 
@@ -105,4 +131,6 @@ jobs:
           subject-path: |
             rumbo_pass.wasm
             rumbo_vote.wasm
+            rumbo_gate.wasm
+            rumbo_pool.wasm
           create-storage-record: false
