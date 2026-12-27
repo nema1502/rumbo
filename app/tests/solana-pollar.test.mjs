@@ -228,6 +228,8 @@ test("Solana recupera una respuesta perdida sin emitir en otra cuenta", async (t
     throw new Error("timeout");
   });
   assert.equal((await (await pedir()).json()).error, "network");
+  t.mock.method(solana, "status", async () => ({ has_pass: false, number: 0 }), { times: 1 });
+  assert.equal((await (await pedir()).json()).error, "network");
   assert.equal((await pedir()).status, 201);
   assert.equal(mock.mock.callCount(), 1);
 });

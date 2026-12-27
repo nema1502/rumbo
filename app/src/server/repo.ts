@@ -1204,8 +1204,8 @@ export class SqlRepo implements Repo {
     return Number(count?.issued) >= event.capacity;
   }
 
-  /** Conteo y reserva se confirman antes de enviar. El reintento sólo puede ir al mismo contrato
-   * con la misma cuenta, donde la emisión es idempotente. No vuelve a gastar su propio lugar. */
+  /** Conteo y reserva se confirman antes de enviar. Al consultar se conserva la ficha
+   * original: una respuesta tardía todavía puede resolver esa emisión. */
   async reserveIssue(pass: Pass, contract: string, account: string): Promise<{ id: string; retry: boolean } | "sold_out" | "changed"> {
     return this.db.transaction(async (tx) => {
       const lock = tx.dialect === "postgres" ? " FOR UPDATE" : ""; // SQLite: BEGIN IMMEDIATE
@@ -1217,15 +1217,15 @@ export class SqlRepo implements Repo {
       const target = JSON.stringify([contract, account]);
       if (current.issuing) {
         if (row.issue_target !== target) return "changed";
-      } else {
-        const repo = new SqlRepo(tx);
-        const type = await repo.getTicketType(current.ticketTypeId);
-        if (!type || type.eventId !== pass.eventId) return "changed";
-        if (isPublicKind(type.credentialKind) && await repo.eventFull({ id: pass.eventId, capacity: numOrNull(event.capacity) })) return "sold_out";
+        return { id: str(row.issue_id), retry: true };
       }
+      const repo = new SqlRepo(tx);
+      const type = await repo.getTicketType(current.ticketTypeId);
+      if (!type || type.eventId !== pass.eventId) return "changed";
+      if (isPublicKind(type.credentialKind) && await repo.eventFull({ id: pass.eventId, capacity: numOrNull(event.capacity) })) return "sold_out";
       const id = randomUUID();
       await tx.run("UPDATE passes SET issue_id = ?, issue_target = ? WHERE id = ?", [id, target, pass.id]);
-      return { id, retry: Boolean(current.issuing) };
+      return { id, retry: false };
     });
   }
 

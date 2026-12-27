@@ -24,12 +24,12 @@ async function issueLocked(repo: Repo, pass: Pass, issue: Issue): Promise<Pass> 
   if (reservation === "changed") throw new Error("La credencial cambió durante la inscripción. Volvé a intentar.");
   const activate = (chainNumber: number, txHash?: string) => repo.settleIssue(pass.id, reservation.id, { account, contactConsent, txHash, chainNumber });
 
-  // Una caída entre la emisión y la activación no libera el lugar. Consultar primero: ni un
-  // segundo pago ni una nueva cuenta. Si aún no figura, sólo se repite en el mismo destino.
+  // Que todavía no figure no descarta un envío en curso. Un reintento sólo consulta:
+  // ni vuelve a emitir ni puede liberar la reserva por el fallo de otra simulación.
   if (reservation.retry || !send) {
     const previous = await status();
     if (previous.has_pass) return activate(previous.number);
-    if (!send) throw new Error("La red todavía no confirma la credencial");
+    throw new Error("La red todavía no confirma la credencial");
   }
   let result;
   try {

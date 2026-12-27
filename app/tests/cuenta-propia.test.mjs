@@ -362,6 +362,10 @@ test("si se perdió la respuesta a la firma, se recupera el pase sin volver a fi
   const submit = t.mock.method(stellar.rumboPass, "submitSigned", async () => { throw new Error("timeout"); });
   const perdido = await firma(d.event.slug, r.cuerpo.requestId, firmada);
   assert.equal(perdido.cuerpo.error, "network");
+  const preparadas = cadena.preparadas.length;
+  t.mock.method(stellar.rumboPass, "status", async () => ({ has_pass: false, number: 0 }), { times: 1 });
+  assert.equal((await iniciar()).cuerpo.error, "network");
+  assert.equal(cadena.preparadas.length, preparadas, "no pide otra firma mientras espera");
   const recuperado = await iniciar();
   assert.equal(recuperado.cuerpo.status, "created");
   assert.equal(submit.mock.callCount(), 1);

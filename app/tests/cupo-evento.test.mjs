@@ -168,16 +168,38 @@ test("una segunda lista no mueve un envío incierto de su tipo ni de su tanda", 
   const importar = (tipo) => prepareImport(repo, event, rows, { mapping: {}, statuses: ["approved"], defaultTypeId: tipo.id });
   const { run } = await importar(ticket);
   let envios = 0;
+  let visible = false;
   const chain = {
     register: async () => { envios++; throw new ContractError("timeout", null); },
-    status: async () => ({ has_pass: true, number: 3 }),
+    status: async () => ({ has_pass: visible, number: visible ? 3 : 0 }),
   };
   const activar = () => activateBatch(repo, event, run.id, 5, { accounts, mailer, chain, lang: "es" });
   assert.equal((await activar()).failed, 1);
+  assert.equal((await activar()).failed, 1);
   assert.equal((await importar(otra)).summary.alreadyHere, 1);
   assert.equal((await pedir(1, otra)).reason, "sold_out");
+  visible = true;
   assert.equal((await activar()).activated, 1);
   assert.equal(envios, 1);
   const [pass] = await repo.listPassesByImportRun(run.id);
   assert.deepEqual([pass.ticketTypeId, pass.chainNumber], [ticket.id, 3]);
+});
+
+test("una emisión incierta aún invisible no se reenvía ni pierde el lugar por otra simulación", async (t) => {
+  const { pedir, ticket, otra } = await datos(1);
+  let visible = false;
+  let intentos = 0;
+  t.mock.method(rumboPass, "register", async (contract) => trackIssuance(async (hooks) => {
+    if (contract !== ticket.contractId) return { hash: "otro", number: 1 };
+    if (++intentos > 1) throw new Error("la segunda simulación falló antes de enviar");
+    await hooks.onSubmitted("original");
+    throw new Error("respuesta perdida");
+  }));
+  t.mock.method(rumboPass, "status", async () => ({ has_pass: visible, number: visible ? 8 : 0 }));
+  assert.equal((await pedir(1)).reason, "network");
+  assert.equal((await pedir(1)).reason, "network");
+  const b = await pedir(2, otra);
+  visible = true;
+  const a = await pedir(1);
+  assert.deepEqual([intentos, b.reason, a.kind, a.chainNumber], [1, "sold_out", "created", 8]);
 });

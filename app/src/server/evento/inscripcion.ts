@@ -506,7 +506,7 @@ async function startOwnAccountRegistration(
   const fn = paid ? "buy" : "register";
   try {
     const chain = ownChain();
-    if (args.pass.issuing && (await chain.status(args.contractId, args.account)).has_pass) {
+    if (args.pass.issuing) {
       return finishRegistration(repo, args, args.contractId, null);
     }
     await chain.ensureAccount(args.account);
