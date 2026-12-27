@@ -229,7 +229,7 @@ body:has(.live) > :is(.cabecera, .pie) { display: none; }
   .live-ending ul { gap: 0.3em; margin-top: 0.7em; }
   .live[data-over][data-kind="live"] .live-foot { justify-items: end; }
 }
-/* En la mano: el número arriba, la isla en el medio y los botones donde llega el pulgar */
+/* En la mano: la isla arriba, el número abajo y los botones donde llega el pulgar */
 @media (max-width: 600px), (max-width: 860px) and (orientation: portrait) {
   .live { --number: 8.4rem; font-size: 1rem; }
   .live-stage { display: flex; flex-direction: column; gap: 10px; padding: max(16px, env(safe-area-inset-top)) var(--edge) max(14px, env(safe-area-inset-bottom)); }
