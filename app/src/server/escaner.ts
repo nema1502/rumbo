@@ -7,6 +7,7 @@
 // sincronización de la cola: cada entrada y cada canje al contrato, firmados por la cuenta de
 // puerta, con su espejo en la base. Lo usan las rutas de /api/scan.
 import { randomUUID } from "node:crypto";
+import type { ScanProof } from "../lib/presencia-lectura.ts";
 import type { NoteResult, NoteStatus, ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
 import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, accountTag, manualScannerId, revocationTag } from "../lib/escaner-api.ts";
 import { earliestIso, isRealIsoDate } from "../lib/fecha-iso.ts";
@@ -226,8 +227,8 @@ export interface ScanChain {
 }
 
 /**
- * La red de prueba de verdad, con la cuenta de puerta. Una credencial que nació con la puerta de dos firmas solo le hace
- * caso a ella: su entrada y sus canjes van por ahí, y los errores vuelven con los mismos nombres.
+ * La red de prueba de verdad, con la cuenta de puerta. Si el contrato de la credencial obedece a una puerta de dos
+ * firmas, la entrada y el canje pasan por ella: con los mismos errores, y sin que nadie más lo note.
  */
 export const networkChain: ScanChain = {
   async checkIn(contractId, account, hooks) {
@@ -376,7 +377,7 @@ export const UNVERIFIED_READ = "lectura sin credencial verificada";
 interface VerifiedRead {
   via: ScanVia;
   scannerId: string;
-  /** Lo que firmó el celular de la persona, si el evento tiene puerta: ya se comparó con su credencial. */
+  /** Lo que firmó el celular de la persona, ya comparado con su credencial. */
   signed?: SignedPresence;
 }
 
@@ -394,18 +395,20 @@ function plainScannerId(scannerId: string): string {
  * ranking de la ruta y hasta ganar su premio. La ventana de tiempo no se exige: la cola puede subir la lectura
  * mucho después. De ahí sale cómo se leyó (el del celular o el impreso). Sin QR solo vale la entrada marcada a mano
  * en la puerta, con el código (o la sesión) de la Puerta: queda como "manual", con el id de escáner que lo dice.
- * Null si la lectura no se puede dar por buena. El QR que firma el celular no lleva firmado de qué credencial es: vale
- * solo si la cuenta y el contrato que sí firmó son los de esa credencial.
+ * El QR que firma el celular no firma de qué pase es: ahí la cuenta y el contrato tienen que ser los de ese pase, o
+ * alguien entraría, canjearía o visitaría un stand con el número de otra persona.
+ * Null si la lectura no se puede dar por buena.
  */
 async function verifiedRead(repo: Repo, event: EventRecord, station: ScanStation, item: ScanItem): Promise<VerifiedRead | null> {
   const scannerId = plainScannerId(item.scannerId);
   if (item.qr) {
-    const checked = await verifyQrSignature(item.qr, await getEventPublicKey(event.id), await scanGate(event.id, null));
-    if (!checked.ok || checked.passId !== item.passId) return null;
-    const { via, signed } = checked;
-    if (!signed) return { via, scannerId };
+    const gate = parseQrPayload(item.qr)?.via === "signed" ? await scanGate(event.id, null) : undefined;
+    const qr = await verifyQrSignature(item.qr, await getEventPublicKey(event.id), gate);
+    if (!qr.ok || qr.passId !== item.passId) return null;
+    if (!qr.signed) return { via: qr.via, scannerId };
     const view = await repo.getPassView(item.passId);
-    return view?.event.id === event.id && view.pass.account === signed.account && view.contractId === signed.pass ? { via, scannerId, signed } : null;
+    if (view?.pass.account !== qr.signed.account || view.contractId !== qr.signed.pass) return null;
+    return { via: qr.via, scannerId, signed: qr.signed };
   }
   if (item.via === "manual" && station.kind === "gate" && item.action === "checkin") return { via: "manual", scannerId: manualScannerId(scannerId) };
   return null;
@@ -775,10 +778,15 @@ export async function openScanSession(auth: Extract<ScanAuth, { ok: true }>): Pr
   return issueScanSession({ eventId, code, scannerId });
 }
 
-/** Anota la llave con que firma el celular que abre o sincroniza la Puerta, si el evento tiene la de dos firmas. */
-export async function noteDoorScanner({ access, body, session }: Extract<ScanAuth, { ok: true }>): Promise<void> {
-  if (access.kind !== "gate") return;
-  await registerScanner(access.event.id, body.scannerKey, session?.scannerId ?? (typeof body.scannerId === "string" ? clean(body.scannerId).slice(0, 64) : ""));
+/**
+ * En la puerta de un evento de dos firmas: anota la llave que manda el celular, para que quien organiza lo autorice.
+ * Devuelve si, después de contestar, hay que contar lo que se pueda.
+ */
+export async function noteScanner({ access, body, session }: Extract<ScanAuth, { ok: true }>, items: readonly ScanItem[] = []): Promise<boolean> {
+  if (access.kind !== "gate") return false;
+  const scannerId = session?.scannerId ?? (typeof body.scannerId === "string" ? clean(body.scannerId).slice(0, 64) : "");
+  await registerScanner(access.event.id, body.scannerKey, scannerId);
+  return body.scannerKey !== undefined || items.some((item) => item.proof);
 }
 
 const ACTIONS = new Set(["checkin", "redeem", "visit"]);
@@ -792,14 +800,17 @@ const clean = (text: string): string => text.replace(/[\u0000-\u001f\u007f]/g, "
 /** El QR del celular tiene 274 letras y el impreso 112: nada más largo es un QR, salvo el que firma el celular, que llega a 342. */
 const QR_MAX_LENGTH = 320;
 const SIGNED_QR_MAX_LENGTH = 360;
+/** Una llave tiene 43 letras y una firma 86. */
+const PROOF_MAX_LENGTH = 100;
 
 /** Los ids que el contraste con la cadena usa para lo que trae del contrato ("chain:<pase>:..."): un escáner no los puede ocupar. */
 const RESERVED_CLIENT_ID = /^chain:/i;
 
-/** La firma del celular que leyó, si vino con su forma. Si no, la lectura vale igual: entra y no cuenta para el auspicio. */
-function parseProof(raw: unknown): Pick<ScanItem, "proof"> {
+/** La firma del celular que leyó. Sin la forma esperada se ignora: esa persona entra igual, y no cuenta para el auspicio. */
+function parseProof(raw: unknown): { proof?: ScanProof } {
   const { key, signature } = (raw ?? {}) as Record<string, unknown>;
-  return typeof key === "string" && typeof signature === "string" && key.length <= 100 && signature.length <= 100 ? { proof: { key, signature } } : {};
+  const short = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= PROOF_MAX_LENGTH;
+  return short(key) && short(signature) ? { proof: { key, signature } } : {};
 }
 
 /** Los registros del pedido, con su forma comprobada. Devuelve null si alguno no tiene la forma esperada. */
