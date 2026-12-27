@@ -908,8 +908,8 @@ async function screenRows(eventId: string, limit: number): Promise<ScreenRow[]> 
   });
 }
 
-/** Los primeros de la ruta, para la pantalla del evento: sin el pase, solo lo que se proyecta. */
-export async function routeRanking(eventId: string, limit = LIVE_RANKING_SIZE): Promise<RankingRow[]> {
-  const target = effectiveTarget(await getRouteGoal(eventId), (await listStands(eventId)).length);
+/** Los primeros de la ruta, para la pantalla del evento: sin el pase, solo lo que se proyecta. `target` es la meta (effectiveTarget). */
+export async function routeRanking(eventId: string, target: number | null, limit = LIVE_RANKING_SIZE): Promise<RankingRow[]> {
+  if (limit === 0) return [];
   return (await screenRows(eventId, limit)).map((r, i) => ({ rank: i + 1, label: r.label, visited: r.visited, completed: target !== null && r.visited >= target }));
 }

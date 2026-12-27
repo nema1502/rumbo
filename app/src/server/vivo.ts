@@ -3,8 +3,8 @@
 // mueven la isla (vivo/isla.ts). Nunca lleva correos: el ranking usa el nombre de pila o el alias que cada persona eligió
 // (src/server/stands.ts). Se pide cada tres segundos: casi todo sale de la base, y lo de la red se recuerda un rato.
 //
-// En la carpeta vivo/ está lo demás: la lista del sorteo, el enlace del proyector, quién puede ver la pantalla y las horas
-// para "El día otra vez".
+// En la carpeta vivo/ está lo demás: la lista del sorteo, el enlace del proyector, quién puede ver la pantalla y qué se le manda,
+// y las horas para "El día otra vez".
 import type { Served } from "../world/tables.ts";
 import type { WorldState } from "../world/types.ts";
 import { getDb } from "./base/index.ts";
@@ -12,7 +12,7 @@ import { isRafflePrize } from "./evento/incluye.ts";
 import type { BenefitKind, EventRecord } from "./repo.ts";
 import { effectiveTarget, getRouteGoal, listStands, routeRanking, LIVE_RANKING_SIZE, type RankingRow } from "./stands.ts";
 import { worldState } from "./vivo/isla.ts";
-import { countRaffleParticipants, getFrozenRaffleList, type RaffleScope } from "./vivo/lista-sorteo.ts";
+import { countRaffleParticipants, getFrozenRaffle, type FrozenRaffle } from "./vivo/lista-sorteo.ts";
 
 export * from "./vivo/lista-sorteo.ts";
 export * from "./vivo/proyector.ts";
@@ -28,14 +28,6 @@ export interface LiveTally {
 export interface LiveBenefit extends Served {
   /** Tope: cuántos corresponden a las credenciales emitidas (el pase pendiente de pago todavía no cuenta). */
   granted: number;
-}
-
-/** La lista congelada, como la ve la pantalla: cuándo, cuántos y la huella. Sin los códigos. */
-export interface FrozenRaffle {
-  at: string;
-  scope: RaffleScope;
-  total: number;
-  sha256: string;
 }
 
 export interface LiveState {
@@ -142,20 +134,20 @@ async function countCompletedRoutes(eventId: string, target: number): Promise<nu
 }
 
 async function routeState(eventId: string, rankingSize: number): Promise<LiveState["route"]> {
-  const [stands, goal, ranking] = await Promise.all([listStands(eventId), getRouteGoal(eventId), routeRanking(eventId, rankingSize)]);
+  const [stands, goal] = await Promise.all([listStands(eventId), getRouteGoal(eventId)]);
   const target = effectiveTarget(goal, stands.length);
-  const completed = target === null ? 0 : await countCompletedRoutes(eventId, target);
+  const [completed, ranking] = await Promise.all([target === null ? 0 : countCompletedRoutes(eventId, target), routeRanking(eventId, target, rankingSize)]);
   return { enabled: stands.length > 0, target, standCount: stands.length, completed, ranking };
 }
 
-/** Todo lo que muestra la pantalla en vivo. Son pocas consultas, casi todas de conteo. */
+/** Todo lo que muestra la pantalla en vivo, leído ahora. Casi todo son conteos. A quien mira se le contesta con liveStateFor (vivo/compartida.ts). */
 export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKING_SIZE): Promise<LiveState> {
   const [passes, { benefits, hasRaffle }, route, eligible, frozen] = await Promise.all([
     countPasses(event.id),
     tallies(event.id),
     routeState(event.id, rankingSize),
     countRaffleParticipants(event.id, "attendees"),
-    getFrozenRaffleList(event),
+    getFrozenRaffle(event.id),
   ]);
   const raffle = hasRaffle || frozen ? { eligible: frozen?.total ?? eligible, frozen: frozen !== null } : null;
   const { slug, name, startsAt, endsAt, timezone, place, venue } = event;
@@ -168,10 +160,7 @@ export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKIN
     merch: porTipo(benefits, "merch"),
     benefits,
     route,
-    raffle: {
-      eligible,
-      frozen: frozen ? { at: frozen.frozenAt ?? frozen.generatedAt, scope: frozen.scope, total: frozen.total, sha256: frozen.sha256 } : null,
-    },
+    raffle: { eligible, frozen },
     world: await worldState(event, { ...passes, served: benefits, raffle }),
   };
 }

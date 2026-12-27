@@ -14,9 +14,9 @@ import { SCREEN_KEY_QUERY, viewFrom, type ScreenAccess } from "@/lib/pantalla.ts
 import { pollarEnabled } from "@/server/accounts.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { getRepo, type EventRecord } from "@/server/repo.ts";
-import { getLiveState, getOrCreateScreenKey, verifyScreenKey } from "@/server/vivo.ts";
+import { getOrCreateScreenKey, verifyScreenKey } from "@/server/vivo.ts";
 import { isSampleScreen } from "@/server/vivo/acceso.ts";
-import { readDay } from "@/server/vivo/dia.ts";
+import { dayFor, liveStateFor, type Viewer } from "@/server/vivo/compartida.ts";
 import { eventWorld } from "@/server/world/event-world.ts";
 
 export const dynamic = "force-dynamic";
@@ -51,9 +51,12 @@ export default async function VivoPage({ params, searchParams }: { params: Param
   return <Screen event={event} acceso={{ kind: "organizer", screenKey: await getOrCreateScreenKey(event.id) }} query={query} />;
 }
 
+const VIEWERS: Record<ScreenAccess["kind"], Viewer> = { organizer: "panel", screen: "screen", sample: "sample" };
+
 async function Screen({ event, acceso, query }: { event: EventRecord; acceso: ScreenAccess; query: Query }) {
   const wanted = viewFrom(query);
-  const [initial, island, day] = await Promise.all([getLiveState(event), eventWorld(event), wanted === "day" ? readDay(event) : null]);
+  const viewer = VIEWERS[acceso.kind];
+  const [initial, island, day] = await Promise.all([liveStateFor(viewer, event), eventWorld(event), wanted === "day" ? dayFor(viewer, event) : null]);
   // Sin nadie adentro todavía no hay un día para repetir.
   const view = day?.entered.length === 0 ? "island" : wanted;
   return <PantallaVivo slug={event.slug} initial={initial} acceso={acceso} island={island} day={day} view={view} />;
