@@ -11,7 +11,8 @@ import { EVENT_TEXT_MAX, TEMPLATES } from "../src/lib/plantillas.ts";
 import { NAME_MAX } from "../src/server/kit/borrador.ts";
 import { TEAM_MAX_MEMBERS } from "../src/server/kit/equipos.ts";
 import { MAX_POOL_USDC } from "../src/server/presencia/pozo-evento.ts";
-import { MIN_ENROLLED_FLOOR, OPTION_MAX, QUESTION_MAX } from "../src/server/voto/votacion.ts";
+import { MINIMO_ANOTADOS } from "../src/lib/voto/minimo.ts";
+import { OPTION_MAX, QUESTION_MAX } from "../src/server/voto/votacion.ts";
 
 const day = planDay(PEOPLE.default, "a-day");
 const of = (plan, kind) => plan.steps.filter((step) => step.kind === kind);
@@ -96,7 +97,7 @@ test("se vota con la votación abierta, con gente suficiente en la lista, y hay 
     assert.equal(votes.length, enrolled.size);
     assert.ok([...enrolled.values()].every((at) => at > MOMENTS.voteOpen));
     for (const { guest, at } of votes) assert.ok(at > enrolled.get(guest) && at < MOMENTS.voteClose);
-    assert.ok(plan.minVoters >= MIN_ENROLLED_FLOOR && [...enrolled.values()].filter((at) => at < votes[0].at).length >= plan.minVoters);
+    assert.ok(plan.minVoters >= MINIMO_ANOTADOS.desde && [...enrolled.values()].filter((at) => at < votes[0].at).length >= plan.minVoters);
     const [first, second] = plan.projects.map((_, choice) => votes.filter((vote) => vote.choice === choice).length).toSorted((a, b) => b - a);
     assert.ok(first > second, `${votes.length} votos: ${first} y ${second}`);
   }

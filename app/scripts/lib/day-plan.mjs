@@ -9,7 +9,7 @@ import { TEMPLATES } from "../../src/lib/plantillas.ts";
 import { MINIMO_ANOTADOS } from "../../src/lib/voto/minimo.ts";
 
 /** Con menos no alcanza para votar en secreto, y con más el auspicio pasa lo que el servidor deja depositar. */
-export const PEOPLE = { min: 12, max: 200, default: 150 };
+export const PEOPLE = { min: 24, max: 200, default: 150 };
 /** Lo que paga el auspicio por cada persona que llega, en USDC de prueba. */
 export const PER_PERSON = "0.5";
 
@@ -161,17 +161,16 @@ function tryAgain(taken, entries, random) {
 function vote(entries, random) {
   const early = entries.filter(({ at }) => at < ENROLL.from - WALK);
   const voters = shuffled(early, random).slice(0, Math.round(entries.length * SHARE.vote));
-  const minVoters = Math.min(ENOUGH_VOTERS, voters.length - 1);
   const ballots = shuffled(split(voters.length, VOTES).flatMap((count, choice) => Array(count).fill(choice)), random);
   const times = spread(voters.length, ENROLL, random);
   const steps = voters.flatMap(({ guest }, i) => {
-    const earliest = Math.max(times[i], times[minVoters - 1]) + WALK;
+    const earliest = Math.max(times[i], times[ENOUGH_VOTERS - 1]) + WALK;
     return [
       { guest, at: times[i], kind: "enroll" },
       { guest, at: earliest + (LAST_VOTE - earliest) * random() ** 1.5, kind: "vote", choice: ballots[i] },
     ];
   });
-  return { minVoters, steps };
+  return { minVoters: ENOUGH_VOTERS, steps };
 }
 
 /** Quienes hacen el evento entran antes de la fila y pasan por las mesas que les tocan. */
