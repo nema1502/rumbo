@@ -1,0 +1,15 @@
+# Documentation / Documentación
+
+| Read this / Leé esto | To know / Para saber | Language |
+|---|---|---|
+| [README](../README.md), [en castellano](../README.es.md) | What Rumbo is and how to try it / Qué es Rumbo y cómo probarlo | en, es |
+| [Guide for organizers](guia/organize.md), [guía para quien organiza](guia/organizar.md) | How to run your event, step by step / Cómo llevar tu evento, paso a paso | en, es |
+| [The app](../app/README.md) | Setup, variables, tests, production and the MCP server / Arranque, variables, pruebas, producción y el servidor MCP | es |
+| [The contract](../contracts/rumbo-pass/README.md) | Functions, errors, what the network enforces and the testnet deployment / Funciones, errores, qué garantiza la red y el despliegue de prueba | es |
+| [Stack](stack.md) | The pieces and why each one, on Stellar / Las piezas y por qué cada una, sobre Stellar | es |
+| [Rumbo on Solana](solana.md) | How the Solana edition works, and its limits / Cómo anda la edición de Solana y sus límites | es |
+| [Brand](marca.md) | Colors, measured contrast, type and tone / Colores, contrastes medidos, tipografía y tono | es |
+| [Reports and certificates](../app/informes/README.md) | How the PDF report and certificates are made / Cómo se arman el informe y los certificados en PDF | es |
+| [Changelog](../CHANGELOG.md) | What changed and when / Qué cambió y cuándo | en, es |
+| [Contributing](../CONTRIBUTING.md) | How to send a change / Cómo mandar un cambio | en, es |
+| [Security](../SECURITY.md) | How to report a problem in private / Cómo avisar una falla en privado | en, es |
