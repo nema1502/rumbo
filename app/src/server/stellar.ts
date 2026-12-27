@@ -203,11 +203,13 @@ export const CHANNEL_TURN = { ttlMs: 75_000, renewMs: 10_000, waitMs: 120_000 };
  * pedidos a la vez lo pisarían (tx_bad_seq). Todo lo que construye y manda con ella pasa por acá.
  * En el proceso van en fila, como siempre; entre instancias, además, cada una espera el turno "sponsor"
  * de la base (src/server/compartido.ts). Con SQLite hay un solo proceso y alcanza con la fila.
+ *
+ * `fn` manda una sola transacción y lee la cuenta en el momento: si el nodo dio un número de secuencia viejo, se corre otra vez.
  */
 export function withSponsorLock<T>(fn: () => Promise<T>): Promise<T> {
   // En Solana no hay número de secuencia que compartir: cada transacción lleva su propio blockhash.
   if (solanaEnabled()) return fn();
-  const turn = () => serialized("sponsor", fn, SPONSOR_TURN);
+  const turn = () => serialized("sponsor", () => withFreshSequence(fn), SPONSOR_TURN);
   const previous = globalThis.__rumboSponsorQueue ?? Promise.resolve();
   const run = previous.then(turn, turn);
   globalThis.__rumboSponsorQueue = run.catch(() => undefined);
@@ -270,12 +272,13 @@ export async function sendingLanes(): Promise<number> {
 
 /**
  * Corre fn con la cuenta que le toca de fuente: un canal libre, o la patrocinadora en su turno si no hay canales. Si
- * mientras se esperaba ese turno apareció un canal, se va por él.
+ * mientras se esperaba ese turno apareció un canal, se va por él. Vale lo mismo que con la patrocinadora: una sola
+ * transacción, que se arma de nuevo si el número de secuencia era viejo.
  */
 export async function withSource<T>(fn: (source: Keypair) => Promise<T>): Promise<T> {
   const pool = channelPool();
   if (!pool) return withSponsorLock(() => fn(getSponsor()));
-  return pool.run(fn, (channelsReady) => withSponsorLock<T | typeof MOVED>(async () => (channelsReady() ? MOVED : fn(getSponsor()))));
+  return pool.run((source) => withFreshSequence(() => fn(source)), (channelsReady) => withSponsorLock<T | typeof MOVED>(async () => (channelsReady() ? MOVED : fn(getSponsor()))));
 }
 
 export async function accountExists(publicKey: string): Promise<boolean> {
@@ -601,6 +604,28 @@ export interface SubmitHooks {
  * A diferencia de un timeout tras enviar, permite soltar la reserva de emisión. */
 export class SubmissionRejected extends ContractError {}
 
+/**
+ * El número de secuencia ya se había usado: el nodo al que se le preguntó por la cuenta todavía no conocía su última transacción. La que
+ * se mandó con ese número no entró ni va a entrar.
+ */
+export class StaleSequence extends SubmissionRejected {}
+
+/** Lo que se espera antes de volver a leer la cuenta: un ledger cierra cada cinco segundos, y los nodos se ponen al día enseguida. */
+const SEQUENCE_DELAYS_MS: readonly number[] = [1000, 3000, 5000];
+
+/** Corre `send` de nuevo mientras el número de secuencia sea viejo. Cada vez lee la cuenta, arma la transacción y la manda. */
+export async function withFreshSequence<T>(send: () => Promise<T>, sleep: (ms: number) => Promise<void> = sleepMs): Promise<T> {
+  for (const delay of SEQUENCE_DELAYS_MS) {
+    try {
+      return await send();
+    } catch (error) {
+      if (!(error instanceof StaleSequence)) throw error;
+    }
+    await sleep(delay);
+  }
+  return send();
+}
+
 /** El gancho corre justo antes del envío, después de preparar, simular y firmar. Si falla, no se manda nada. */
 export async function trackIssuance<T>(fn: (hooks: SubmitHooks) => Promise<T>, hooks: SubmitHooks = {}): Promise<T> {
   let submitted = false;
@@ -700,7 +725,7 @@ const sleepMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolv
  *  - TRY_AGAIN_LATER: está ocupado y no la tomó. No es un error de la transacción: se vuelve a mandar la
  *    misma, con espera creciente. Si sigue ocupado, queda como "reintentá después" (un error sin código de
  *    contrato, que el escáner deja pendiente) y avisa con onRejected, porque esa transacción no entró ni va a entrar.
- *  - ERROR: la rechazó.
+ *  - ERROR: la rechazó. Si fue por un número de secuencia viejo, lanza StaleSequence, y quien la armó arma otra.
  *  - Nada, porque la conexión se cortó: pudo haberla tomado. Se vuelve a mandar la misma, que no la repite
  *    (https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/sendTransaction), y desde ahí solo vale lo
  *    que se sepa por su hash: un ERROR de secuencia puede querer decir que la primera ya entró.
@@ -741,7 +766,8 @@ export async function sendAndWait(
   }
   if (cut === null && sent?.status === "ERROR") {
     const result = sent.errorResult ? sent.errorResult.result.type : sent.status;
-    throw new SubmissionRejected(`La red no aceptó la transacción (${result})`, null, describeEvents(sent.diagnosticEvents));
+    const Failure = result === "txBadSeq" ? StaleSequence : SubmissionRejected;
+    throw new Failure(`La red no aceptó la transacción (${result})`, null, describeEvents(sent.diagnosticEvents));
   }
 
   // Si el nodo no contesta no se sabe nada, igual que si no la conoce. Que no la conozca es definitivo ("expired") recién
@@ -895,7 +921,8 @@ export function submitClassic(operations: xdr.Operation[], signers: Keypair[] = 
       const result = await getHorizon().submitTransaction(tx);
       return { hash: result.hash };
     } catch (error) {
-      throw new Error(`La red rechazó la operación: ${describeHorizonError(error)}`);
+      const message = `La red rechazó la operación: ${describeHorizonError(error)}`;
+      throw message.includes("tx_bad_seq") ? new StaleSequence(message, null) : new Error(message);
     }
   });
 }

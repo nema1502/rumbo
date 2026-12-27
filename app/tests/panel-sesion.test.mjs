@@ -12,15 +12,60 @@ const { getOrCreateOrganizerKey, rotateOrganizerKey, verifyOrganizerKey } = awai
 const { authorizePanelRequest, opensPanel, panelCookieName, panelTicket } = await import("../src/server/panel-sesion.ts");
 const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
 const entrar = await import("../src/app/api/admin/[slug]/entrar/route.ts");
+const salir = await import("../src/app/api/admin/[slug]/salir/route.ts");
 const repo = getRepo();
 const evento = (name) => createEventFromTemplate(repo, { name, template: "meetup", lang: "es", startsAtLocal: "2027-02-01T09:00", place: "Sucre", organizerName: "GDG" });
 const contexto = (slug) => ({ params: Promise.resolve({ slug }) });
 const estado = async (slug, valor) => (await authorizePanelRequest(new NextRequest(`http://localhost/api/admin/${slug}`, { headers: { cookie: `${panelCookieName(slug)}=${valor}` } }), slug)).response?.status ?? 200;
 
-test("después de entrar, la cookie abre el panel y no lleva la clave", async () => {
+for (const [accion, ruta] of [["entrar", entrar], ["salir", salir]]) {
+  test(`otro sitio no puede ${accion} por POST ni cambiar la cookie del panel`, async () => {
+    const { id, slug } = await evento(`Origen ${accion}`);
+    const key = await getOrCreateOrganizerKey(id);
+    const res = await ruta.POST(new NextRequest(`http://localhost/api/admin/${slug}/${accion}`, {
+      method: "POST",
+      headers: { origin: "https://otro.example.com" },
+      body: accion === "entrar" ? new URLSearchParams({ k: key }) : undefined,
+    }), contexto(slug));
+    assert.equal(res.status, 403);
+    assert.equal(res.headers.get("set-cookie"), null);
+    assert.equal(res.headers.get("location"), null);
+    assert.deepEqual(await res.json(), { error: "forbidden" });
+  });
+}
+
+test("desde el propio sitio el formulario abre el panel y salir borra su cookie", async () => {
+  const { id, slug } = await evento("Formulario del panel");
+  const origin = "http://localhost";
+  const url = `${origin}/api/admin/${slug}`;
+  const entrada = await entrar.POST(new NextRequest(`${url}/entrar`, {
+    method: "POST", headers: { origin }, body: new URLSearchParams({ k: await getOrCreateOrganizerKey(id) }),
+  }), contexto(slug));
+  assert.deepEqual([entrada.status, entrada.headers.get("location")], [303, `/admin/${slug}`]);
+  const nombre = panelCookieName(slug);
+  const ficha = entrada.cookies.get(nombre).value;
+  assert.equal(await estado(slug, ficha), 200);
+  const salida = await salir.POST(new NextRequest(`${url}/salir`, {
+    method: "POST", headers: { origin, cookie: `${nombre}=${ficha}` },
+  }), contexto(slug));
+  assert.deepEqual([salida.status, salida.headers.get("location")], [303, `/admin/${slug}`]);
+  assert.equal(salida.cookies.get(nombre).value, "");
+  assert.match(salida.headers.get("set-cookie"), /Max-Age=0/i);
+});
+
+test("un navegador que esconde de dónde viene entra igual si dice que es el mismo sitio, y si no lo dice, no", async () => {
+  const { id, slug } = await evento("Origen escondido");
+  const key = await getOrCreateOrganizerKey(id);
+  const pedir = (headers) => entrar.POST(new NextRequest(`http://localhost/api/admin/${slug}/entrar`, { method: "POST", headers: { origin: "null", ...headers }, body: new URLSearchParams({ k: key }) }), contexto(slug));
+  assert.equal((await pedir({ "sec-fetch-site": "same-origin" })).status, 303);
+  assert.equal((await pedir({ "sec-fetch-site": "cross-site" })).status, 403);
+  assert.equal((await pedir({})).status, 403);
+});
+
+test("después de entrar por un enlace externo, la cookie abre el panel y no lleva la clave", async () => {
   const event = await evento("Sesión uno");
   const key = await getOrCreateOrganizerKey(event.id);
-  const res = await entrar.GET(new NextRequest(`http://localhost/api/admin/${event.slug}/entrar?k=${key}`), contexto(event.slug));
+  const res = await entrar.GET(new NextRequest(`http://localhost/api/admin/${event.slug}/entrar?k=${key}`, { headers: { "sec-fetch-site": "cross-site" } }), contexto(event.slug));
   assert.deepEqual([res.status, res.headers.get("location")], [303, `/admin/${event.slug}`]);
   const galleta = res.headers.get("set-cookie");
   assert.match(galleta, /HttpOnly/i);
