@@ -1,4 +1,5 @@
 "use client";
+import { useTurnstile } from "./Turnstile.tsx";
 // Inscribirse a un evento, sin formulario: una pregunta por pantalla, en letra enorme. La persona espera de madera, sin pintar, y con
 // cada letra de su nombre se pinta una pieza: al terminar, es quien se va a ver en la credencial.
 //
@@ -29,6 +30,7 @@ export interface SignUpProblem {
 }
 
 interface SignUpSceneProps {
+  siteKey: string | null;
   tone: SceneTone;
   look: WorldLook;
   event: string;
@@ -49,7 +51,7 @@ interface SignUpSceneProps {
   busy?: string | null;
   /** Lo que va debajo del botón en cada pregunta, chico. */
   note(question: QuestionId, answers: Answers): ReactNode;
-  onGo(answers: Answers, form: HTMLElement | null): void;
+  onGo(answers: Answers, form: HTMLElement | null, turnstileToken?: string): void;
 }
 
 /** Si algo falló al final se vuelve a la última, y si el servidor no aceptó un dato, a ese. */
@@ -58,8 +60,9 @@ function firstQuestion(questions: readonly QuestionId[], { name }: Answers, prob
   return problem && name ? questions.length - 1 : 0;
 }
 
-export function SignUpScene({ tone, look, event, ticket, amount, isle, questions, answers: known, problem, community, back, busy, note, onGo }: SignUpSceneProps) {
+export function SignUpScene({ siteKey, tone, look, event, ticket, amount, isle, questions, answers: known, problem, community, back, busy, note, onGo }: SignUpSceneProps) {
   const t = useT();
+  const check = useTurnstile(siteKey);
   const [answers, setAnswers] = useState(known);
   const [at, setAt] = useState(() => firstQuestion(questions, known, problem));
   const [wrong, setWrong] = useState<string | null>(problem?.question ? problem.text : null);
@@ -86,6 +89,7 @@ export function SignUpScene({ tone, look, event, ticket, amount, isle, questions
    * lo escrito, y lo repite apenas puede. Como en una acción los cambios esperan su turno, los que se tienen que ver ya van con flushSync.
    */
   const go = (written: FormData) => {
+    if (isLast && check.pending) return;
     const given = question === "diet" ? answers : { ...answers, [question]: String(written.get(PERSON_FIELDS[question].id) ?? "") };
     const trouble = problemWith(question, given);
     flushSync(() => {
@@ -96,7 +100,7 @@ export function SignUpScene({ tone, look, event, ticket, amount, isle, questions
     if (!trouble) tick(isLast ? 14 : undefined);
     if (!trouble && isLast) {
       field.current?.blur();
-      flushSync(() => onGo(given, form.current));
+      flushSync(() => onGo(given, form.current, check.take()));
     } else if (field.current) {
       // El foco pasa en el mismo toque: si no, el iPhone cierra el teclado y hay que volver a abrirlo.
       field.current.focus();
@@ -116,9 +120,10 @@ export function SignUpScene({ tone, look, event, ticket, amount, isle, questions
         action={
           <>
             {problem && !problem.question && <Aviso tono="alerta">{problem.text}</Aviso>}
+            {isLast && check.widget}
             <div className="signup-go">
               {isLast && <PriceSticker t={t} amount={amount} />}
-              <Boton type="submit" disabled={Boolean(busy) && isLast}>
+              <Boton type="submit" disabled={(Boolean(busy) || check.pending) && isLast}>
                 {t(isLast ? (amount === null ? "aura.voy" : "aura.pagar") : "aura.seguir")}
               </Boton>
             </div>

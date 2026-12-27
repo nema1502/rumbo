@@ -24,6 +24,7 @@ import { getOrCreateAccessKey } from "../evento/acceso.ts";
 import { buildPassEmail } from "../evento/correo.ts";
 import { RegistrationNotFound, cleanDiet, hasErrors, passUrl, validateFields } from "../evento/inscripcion.ts";
 import { listOnlyEventAt } from "../evento/por-lista.ts";
+import { verifyTurnstile } from "../turnstile.ts";
 import { getSolanaPass, isSolanaAddress, solanaEnabled } from "./index.ts";
 
 export const POLLAR_SERVER_URL = "https://server.api.pollar.xyz";
@@ -93,6 +94,7 @@ export interface PollarSolanaInput {
   lang: Lang;
   origin?: string | null;
   clientKey?: string | null;
+  turnstileToken?: unknown;
   contactConsent?: boolean;
   diet?: string | null;
 }
@@ -100,6 +102,7 @@ export interface PollarSolanaInput {
 export type PollarSolanaFailure =
   | "disabled"
   | "list_only"
+  | "turnstile"
   | "paid_unsupported"
   | "too_many"
   | "invalid_address"
@@ -143,6 +146,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
   if (!ticketType || ticketType.eventId !== event.id || !isPublicKind(ticketType.credentialKind)) throw new RegistrationNotFound("ticket");
   if (ticketType.priceUsdc > 0) return failed("paid_unsupported", "la entrada paga todavía no se cobra con Pollar en Solana");
 
+  if (!(await verifyTurnstile(input.turnstileToken))) return failed("turnstile", "verificación fallida");
   const attempts = registrationAttempts();
   const requester = input.clientKey ?? "local";
   if ((await attempts.blockedFor(requester)) > 0) return failed("too_many", "demasiados pedidos seguidos");

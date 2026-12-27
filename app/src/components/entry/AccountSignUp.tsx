@@ -14,6 +14,7 @@ import type { SignUpProps } from "./SignUp.tsx";
 import { SignUpScene } from "./SignUpScene.tsx";
 import { SmallPrint } from "./SmallPrint.tsx";
 import { useWalletSignUp, type OpenSession } from "./useWalletSignUp.ts";
+import { Turnstile } from "./Turnstile.tsx";
 import { WaitingScene } from "./WaitingScene.tsx";
 
 interface AccountSignUpProps extends SignUpProps {
@@ -46,15 +47,16 @@ export function AccountSignUp({ pollarKey, session, allowsGuest, ...signUp }: Ac
   if (isGone) {
     return (
       <WaitingScene {...waiting} status={step ? t(`evento.cuenta.paso.${step}`) : undefined}>
+        {signUp.siteKey && account.retryCheck && <Turnstile siteKey={signUp.siteKey} answer={account.retryCheck} />}
         {account.confirmation && <ConfirmacionPollar pedido={account.confirmation} />}
       </WaitingScene>
     );
   }
 
-  const go = (given: Answers, form: HTMLElement | null) => {
+  const go = (given: Answers, form: HTMLElement | null, turnstileToken?: string) => {
     setAnswers(given);
     leave(form, () => setGone(true));
-    void account.signUp({ name: given.name, email: given.email, contact: given.contact, diet: dietText(t, given) });
+    void account.signUp({ turnstileToken, name: given.name, email: given.email, contact: given.contact, diet: dietText(t, given) });
   };
   const why = [
     t(session?.email ? "cuenta.form.correoConfirmado" : "cuenta.form.correoAyuda"),
@@ -64,6 +66,7 @@ export function AccountSignUp({ pollarKey, session, allowsGuest, ...signUp }: Ac
   ];
   return (
     <SignUpScene
+      siteKey={signUp.siteKey}
       {...place}
       ticket={ticket.name}
       amount={ticket.amount}

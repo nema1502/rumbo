@@ -13,6 +13,7 @@ import { GuestSignUp } from "./GuestSignUp.tsx";
 import type { OpenSession } from "./useWalletSignUp.ts";
 
 export interface SignUpProps {
+  siteKey: string | null;
   action: (prev: FormState, form: FormData) => Promise<FormState>;
   slug: string;
   tone: SceneTone;

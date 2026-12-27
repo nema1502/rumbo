@@ -1,4 +1,5 @@
 "use client";
+import { useTurnstile } from "./Turnstile.tsx";
 // El evento de muestra. Inscribirse es elegir a tu personaje: el nombre viene inventado, el dado da otro, y el botón lleva derecho a la
 // credencial. No se escribe nada.
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
@@ -41,11 +42,13 @@ interface SampleSceneProps {
   tickets: readonly SampleTicket[];
   /** Con qué personaje se empieza: lo elige el servidor, así la página no cambia al terminar de cargar. */
   start: number;
+  siteKey: string | null;
   action: (prev: FormState, form: FormData) => Promise<FormState>;
 }
 
-export function SampleScene({ eventId, slug, tone, look, headline, isle, asleep, tickets, start, action }: SampleSceneProps) {
+export function SampleScene({ siteKey, eventId, slug, tone, look, headline, isle, asleep, tickets, start, action }: SampleSceneProps) {
   const t = useT();
+  const check = useTurnstile(siteKey);
   const before = useLastPass(eventId);
   const [turn, setTurn] = useState(0);
   const name = CHARACTERS[(start + turn) % CHARACTERS.length]!;
@@ -70,7 +73,9 @@ export function SampleScene({ eventId, slug, tone, look, headline, isle, asleep,
    * apenas puede. Si tocó varias veces, vale una.
    */
   const enter = (character: FormData) => {
-    if (isSent.current) return;
+    if (isSent.current || check.pending) return;
+    const token = check.take();
+    if (token) character.set("turnstileToken", token);
     isSent.current = true;
     character.set("correo", sampleEmail(name));
     tick(14);
@@ -97,7 +102,8 @@ export function SampleScene({ eventId, slug, tone, look, headline, isle, asleep,
         action={
           <>
             {state.error && <Aviso tono="alerta">{state.error}</Aviso>}
-            <Boton type="submit" grande>
+            {check.widget}
+            <Boton type="submit" grande disabled={check.pending}>
               {t("aura.muestra.entrar")}
             </Boton>
             <div className="scene-note">

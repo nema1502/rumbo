@@ -4,6 +4,8 @@ import type { AreaDictionary } from "./types.ts";
 
 export const comun = {
   es: {
+    "turnstile.pending": "Verificando que sos una persona…",
+    "turnstile.error": "No pudimos verificar que sos una persona. Volvé a intentar.",
     "marca.nombre": "Rumbo",
     "marca.lema": "Tu evento entero en un QR",
     "nav.inicio": "Rumbo, inicio",
@@ -70,6 +72,8 @@ export const comun = {
     "pie.codigo": "El código, en GitHub",
   },
   en: {
+    "turnstile.pending": "Checking that you’re human…",
+    "turnstile.error": "We couldn’t verify that you’re human. Please try again.",
     "marca.nombre": "Rumbo",
     "marca.lema": "Your whole event in one QR code",
     "nav.inicio": "Rumbo, home",
