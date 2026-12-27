@@ -36,7 +36,7 @@ These codes are public on purpose, only for this event. Prefer your own copy? [O
 **New, and built in this hackathon:**
 
 - **The door is the voter list.** Our contract [`rumbo-vote`](contracts/rumbo-vote/README.md) asks [`rumbo-pass`](contracts/rumbo-pass/README.md) if you checked in, and refuses you if you did not. You join with your account and you vote without it, with a zero-knowledge proof made on your own phone.
-- **The sponsor pays for the people who came.** A contract holds the sponsor's USDC and releases it for each person whose presence two phones signed: theirs, and one that the sponsor authorized. What is left goes back. [One command](docs/presence.md) shows it on testnet, with six attempts to cheat, all refused. The app's own door does not use it yet.
+- **The sponsor pays for the people who came.** A contract holds the sponsor's USDC and releases it for each person whose presence two phones signed: theirs, and one that the sponsor authorized. What is left goes back. [One command](docs/presence.md) shows it on testnet, with six attempts to cheat, all refused. The app does it at its own door too, for now with a test account as the sponsor.
 
 **Not new:**
 
@@ -111,12 +111,13 @@ pnpm verify     # in rumbo/app, with or without the demo running
 pnpm race       # two tables, the same person, the same instant: half a minute
 pnpm vote       # the secret vote, with five attempts to cheat: a minute and a half
 pnpm presence   # a sponsor pays per person who came, with six attempts to cheat: three minutes
+pnpm door       # the same at the app's door, from publishing the event to the payment: two and a half minutes
 pnpm crowd      # twenty people sign up at the same moment: under a minute
 ```
 
 None of them needs a key. GitHub runs all of this once a day on a [clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml). `pnpm verify` drives the whole journey against testnet in **about two and a half minutes**: 97 checks (100 if it has to start the app itself) and 11 transactions, each one printed with its link to stellar.expert. Two people register and two pay. The door and the lunch table scan them, repeats are refused, and at the end the panel, the report and the contracts have to say the same.
 
-**A sponsor pays for each person who came.** `pnpm presence` deposits 50 test USDC. For each of three people, their phone and the sponsor's both sign without a connection (in this command the phones are keys inside the script). The contract pays the organizer 15, and the other 35 go back to the sponsor. Six attempts to cheat are really sent, and refused: the server that invents a visit, the organizer who invents a person, the same reading twice, and three more. [How it works, a run with its links, and its limits](docs/presence.md).
+**A sponsor pays for each person who came.** `pnpm presence` deposits 50 test USDC. For each of three people, their phone and the sponsor's both sign without a connection (in this command the phones are keys inside the script). The contract pays the organizer 15, and the other 35 go back to the sponsor. Six attempts to cheat are really sent, and refused: the server that invents a visit, the organizer who invents a person, the same reading twice, and three more. `pnpm door` does it through the app: three people get in, the two who showed their phone count, and the pool pays for them. There, the sponsor is a test account that our server keeps. To walk through that door yourself, run `pnpm demo:sponsor` with `pnpm demo` running. [How it works, a run with its links, and its limits](docs/presence.md).
 
 They all exit with an error if anything fails. The output of our last `pnpm verify` is in [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
 
@@ -193,6 +194,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | A link of their own for the sponsor to open the report, and one command that sends the same lunch from two tables at the same instant | Dec 27 | [#179](https://github.com/nema1502/rumbo/pull/179) |
 | The panel's session no longer carries the organizer's key, and the key is stored encrypted | Dec 27 | [#180](https://github.com/nema1502/rumbo/pull/180) |
 | Presence signed by two phones, and a pool that pays the organizer per person and returns the rest: two contracts, a public page and one command | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185) |
+| The same at the door of the app: the pool opened from the panel, the two phones signing without a connection, and the pass that says the visit counted | Dec 27 | [#184](https://github.com/nema1502/rumbo/issues/184) |
 | Eight accounts that take turns, so that people who sign up for free at the same moment do not wait in one line: eight people in 10 seconds instead of 44 | Dec 27 | [#186](https://github.com/nema1502/rumbo/pull/186) |
 
 **What existed before 14 December:** the `rumbo-pass` contract, whose source has not changed since; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote between 3 and 6 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too.
@@ -207,7 +209,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | Panel, comparison with the chain, sponsor report, CSV, Luma and Bevy import, booths, teams, raffle list, API, MCP server | **Works** | The raffle list is frozen and hashed, but Rumbo does not draw the winner |
 | Offline scanning, and the pass without signal | **Works, tested in Chromium** | Still to be tried on many real phones, at a real venue |
 | Secret vote for the people who checked in | **Works on testnet** | `pnpm vote` runs it whole. With few voters a vote can be guessed. Votes go out through our server. The phone reads the list from the network, and looks for its vote there before saying it counts, but it has to trust the page we serve. Whoever runs the door decides who gets in. To invent votes, somebody would need the randomness that Rumbo threw away and also that of a GitHub machine. The [limits](contracts/rumbo-vote/README.md#what-it-does-not-guarantee) are written down |
-| Pool that pays per person who came | **Works on testnet, outside the app's door** | `pnpm presence` runs it whole, and [`/pozo`](docs/presence.md#a-run) shows any pool. There is no screen to open one. No sponsor has used it: that they want it is a hypothesis |
+| Pool that pays per person who came | **Works on testnet, also at the app's door** | In the app, the sponsor is a test account that our server keeps: they cannot use their own wallet yet, so you still have to trust us and the organizer. `pnpm presence` shows the full guarantee. It is off unless the server turns it on. No sponsor has used it: that they want it is a hypothesis |
 | Paid ticket, split in one transaction | **Test money only** | It charges in the USDC that Circle issues on testnet. New accounts buy it with their test XLM, so there is no faucet to ask |
 | Accounts for people who bring none | **Test only** | Our server creates them and keeps the key. It is not how mainnet will work ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renewing contract data before it expires | **Test only** | A script, run by hand. Tested against a simulated network |
@@ -230,7 +232,7 @@ flowchart LR
 ```
 
 - **One Soroban contract per ticket type**, with its price, capacity and fee fixed when it is created. It has no owner and no upgrade function.
-- **One contract per vote**, which asks the ticket contract who came in. **And two for the sponsor**, the gate and the pool, that the door of the app does not use yet.
+- **One contract per vote**, which asks the ticket contract who came in. **And two for the sponsor**, the gate and the pool, only in the events that chose one.
 - **Two signatures that matter.** The attendee authorizes `register` or `buy`. The door account authorizes `check_in` and `redeem`. The server pays for both.
 - **Names and emails never touch the chain**, not even as a hash. The contract sees one account per person.
 - **About 0.05 XLM per person** in network fees, for a sign-up, a check-in and two redemptions. Measured on testnet. The first person in each contract costs more, about 0.12 XLM for the sign-up alone, because it also renews the contract ([the figures](docs/architecture.md#8-measured-costs-and-times)).

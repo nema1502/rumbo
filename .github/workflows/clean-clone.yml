@@ -17,6 +17,7 @@ on:
       - app/scripts/seed.mjs
       - app/scripts/e2e-testnet.mjs
       - app/scripts/presence.mjs
+      - app/scripts/puerta-testnet.mjs
       - app/scripts/multitud.mjs
       - app/scripts/lib/presence-network.mjs
       - app/scripts/lib/requirements.mjs
@@ -74,4 +75,5 @@ jobs:
       - run: pnpm race
       - run: pnpm vote
       - run: pnpm presence
+      - run: pnpm door
       - run: pnpm crowd
