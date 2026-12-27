@@ -20,9 +20,11 @@ on:
       - app/scripts/puerta-testnet.mjs
       - app/scripts/multitud.mjs
       - app/scripts/replay.mjs
+      - app/scripts/un-dia.mjs
       - app/scripts/prueba-escaner.mjs
       - app/scripts/lib/app-for-run.mjs
       - app/scripts/lib/browser.mjs
+      - app/scripts/lib/day-*.mjs
       - app/scripts/lib/door-phones.mjs
       - app/scripts/lib/presence-network.mjs
       - app/scripts/lib/requirements.mjs
@@ -84,6 +86,9 @@ jobs:
       - run: pnpm door
       - run: pnpm crowd
       - run: pnpm replay
+      # Un día de muestra corto. Si la red lo corta por la mitad, la segunda vez sigue desde donde quedó.
+      - name: pnpm day
+        run: pnpm day --people 24 --minutes 6 || pnpm day --people 24 --minutes 6
       # El escáner en un navegador de verdad, contra la demo que sigue prendida. Solo en Linux, que ya trae Google Chrome.
       # Cada comprobación sale en su línea; si algo falla, además se muestra lo último que dijo la app.
       - name: The scanner in Chrome, with and without a network

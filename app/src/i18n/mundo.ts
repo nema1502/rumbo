@@ -8,7 +8,6 @@ export const mundo = {
     // Los carteles que van pegados a la isla
     "mundo.cartel.cuenta": "{lugar}: {n}",
     "mundo.cartel.poner": "Poner: {lugar}",
-    "mundo.vos": "Vos",
     "mundo.motor.teclas": "Con las flechas la girás, y con más y menos te acercás o te alejás. Todo lo que se toca en la isla está también en los botones.",
 
     // Los lugares: su nombre, el corto de los carteles, y cómo funciona (atrás del signo de pregunta de su ficha)
@@ -123,7 +122,6 @@ export const mundo = {
   en: {
     "mundo.cartel.cuenta": "{lugar}: {n}",
     "mundo.cartel.poner": "Add: {lugar}",
-    "mundo.vos": "You",
     "mundo.motor.teclas": "Arrow keys turn it, plus and minus move closer or away. Everything you can tap on the island is also in the buttons.",
 
     "mundo.lugar.gate.nombre": "The gate",
