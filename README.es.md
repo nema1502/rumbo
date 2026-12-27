@@ -152,13 +152,13 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Esa línea en los cinco flujos principales, con arreglos para el celular | 18 dic | [#123](https://github.com/nema1502/rumbo/pull/123) |
 | La credencial vuelve a abrir sin señal, con el último estado que conoció | 18 dic | [#124](https://github.com/nema1502/rumbo/pull/124) |
 | Un script que encuentra los datos del contrato por vencer y los renueva | 18 dic | [#124](https://github.com/nema1502/rumbo/pull/124) |
-| Una sola web: la landing, los eventos, un solo ingreso y el panel de quien organiza, todo en la misma app | 26 dic | [#173](https://github.com/nema1502/rumbo/pull/173) |
+| Una sola web: la landing, los eventos, un solo ingreso y el panel de quien organiza, todo en la misma app | 26 y 27 dic | [#173](https://github.com/nema1502/rumbo/pull/173) |
 | El CI en paralelo: de seis a diez minutos, a dos | 26 dic | [#158](https://github.com/nema1502/rumbo/pull/158) |
 | Un comando para correrlo, uno para comprobarlo, y la arquitectura y el modelo de amenazas en inglés | 26 dic | [#171](https://github.com/nema1502/rumbo/pull/171) |
-| Las entradas cobran en el USDC de Circle, comprado con XLM en la red, y el contrato en la red es el que firmó GitHub | 26 dic | [#163](https://github.com/nema1502/rumbo/issues/163) |
-| Una votación secreta para quienes entraron: el circuito, el contrato, las pantallas y un comando que la corre en la red de prueba | 26 dic | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.es.md), [`circuits/vote`](circuits/vote/README.es.md) |
+| Las entradas cobran en el USDC de Circle, comprado con XLM en la red, y el contrato en la red es el que firmó GitHub | 26 dic | [#174](https://github.com/nema1502/rumbo/pull/174) |
+| Una votación secreta para quienes entraron: el circuito, el contrato, las pantallas y un comando que la corre en la red de prueba | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 
-**Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces; la inscripción, la credencial con el QR que rota, el escáner sin conexión, el panel, el informe para quien auspicia, la importación desde Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana.
+**Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces; la inscripción, la credencial con el QR que rota, el escáner sin conexión, el panel, el informe para quien auspicia, la importación desde Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana. Siete mejoras que Guido escribió entre el 3 y el 6 de diciembre se fusionaron el 26 ([#161](https://github.com/nema1502/rumbo/pull/161)): también son de antes.
 
 ## Qué anda y qué no
 

@@ -70,6 +70,7 @@ Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparaci�
 ### Cambiado
 
 - Las entradas pagas cobran en el USDC que Circle emite en la red de prueba, en vez de uno nuestro. Las cuentas nuevas lo compran en la propia red con el XLM que les da friendbot ([#174](https://github.com/nema1502/rumbo/pull/174), 26 de diciembre).
+- Inscribirse gratis tarda unos 10 segundos en vez de 16: la cuenta acepta y consigue el USDC recién cuando la persona compra algo ([#173](https://github.com/nema1502/rumbo/pull/173), 27 de diciembre).
 - `pnpm test` corre de a cuatro archivos. Con uno por núcleo se llevaba unos 10 GB de memoria en una computadora de 16 ([#170](https://github.com/nema1502/rumbo/pull/170), 26 de diciembre).
 - Una sola paleta, los mismos controles y una sola brújula para el tema claro, el oscuro y lo impreso, con el contraste medido ([#122](https://github.com/nema1502/rumbo/pull/122)).
 - Esa línea gráfica en crear el evento, su página, el escáner, el panel y la landing, con arreglos para el celular ([#123](https://github.com/nema1502/rumbo/pull/123)).

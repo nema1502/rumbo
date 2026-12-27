@@ -152,13 +152,13 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | That system on the five main flows, with fixes for phones | Dec 18 | [#123](https://github.com/nema1502/rumbo/pull/123) |
 | The pass reopens without signal, with its last known state | Dec 18 | [#124](https://github.com/nema1502/rumbo/pull/124) |
 | A script that finds the contract data about to expire and renews it | Dec 18 | [#124](https://github.com/nema1502/rumbo/pull/124) |
-| One website: the landing page, the events, one sign-in and the organizer's panel, all served by the same app | Dec 26 | [#173](https://github.com/nema1502/rumbo/pull/173) |
+| One website: the landing page, the events, one sign-in and the organizer's panel, all served by the same app | Dec 26 and 27 | [#173](https://github.com/nema1502/rumbo/pull/173) |
 | CI in parallel: from six to ten minutes down to two | Dec 26 | [#158](https://github.com/nema1502/rumbo/pull/158) |
 | One command to run it, one to verify it, and the architecture and threat model in English | Dec 26 | [#171](https://github.com/nema1502/rumbo/pull/171) |
-| Tickets charge in Circle's testnet USDC, bought with XLM on the network, and the contract on testnet is the build GitHub signed | Dec 26 | [#163](https://github.com/nema1502/rumbo/issues/163) |
-| A secret vote for the people who checked in: circuit, contract, screens, and one command that runs it on testnet | Dec 26 | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.md), [`circuits/vote`](circuits/vote/README.md) |
+| Tickets charge in Circle's testnet USDC, bought with XLM on the network, and the contract on testnet is the build GitHub signed | Dec 26 | [#174](https://github.com/nema1502/rumbo/pull/174) |
+| A secret vote for the people who checked in: circuit, contract, screens, and one command that runs it on testnet | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 
-**What existed before 14 December:** the `rumbo-pass` contract, whose source has not changed since; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition.
+**What existed before 14 December:** the `rumbo-pass` contract, whose source has not changed since; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote between 3 and 6 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too.
 
 ## What works and what does not
 
