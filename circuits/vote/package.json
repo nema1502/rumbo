@@ -1,0 +1,15 @@
+{
+  "name": "rumbo-vote-circuit",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "scripts": {
+    "constants": "node scripts/poseidon-constants.mjs",
+    "compile": "node scripts/compile.mjs",
+    "verify": "node scripts/verify.mjs",
+    "fixtures": "node scripts/make-fixtures.mjs"
+  },
+  "devDependencies": {
+    "snarkjs": "0.8.1"
+  }
+}
