@@ -12,7 +12,7 @@ Asistir es gratis. Hecho para seguir andando si se cae el Wi-Fi del lugar.
 [![Red: testnet](https://img.shields.io/badge/red-testnet-69788b?style=flat-square)](#evidencia-en-testnet)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Probalo ya](#probalo-ya)** | [Correlo](#cómo-correrlo) | [Comprobalo](#comprobalo-vos) | [Evidencia](#evidencia-en-testnet) | [Lo nuevo de Full Orbit](#hecho-durante-full-orbit-14-al-29-de-diciembre-de-2026) | [Qué anda y qué no](#qué-anda-y-qué-no) | [Arquitectura](docs/architecture.md) | [English](README.md)
+**[Probalo ya](#probalo-ya)** | [Miralo en 90 segundos](https://rumbo-eventos.vercel.app/assets/mvp-es.mp4) | [Correlo](#cómo-correrlo) | [Comprobalo](#comprobalo-vos) | [Evidencia](#evidencia-en-testnet) | [Lo nuevo de Full Orbit](#hecho-durante-full-orbit-14-al-29-de-diciembre-de-2026) | [Qué anda y qué no](#qué-anda-y-qué-no) | [Arquitectura](docs/architecture.md) | [English](README.md)
 
 <img src="docs/img/event-day-es.webp" alt="Cuatro pantallas de celular: la página del evento con inscripción gratis, la credencial con su QR, el escáner en verde que dice Entró y el escáner en amarillo que dice Ya canjeado" width="100%">
 
