@@ -18,12 +18,12 @@ const FIRST = radians(117);
 /** Da una vuelta en poco más de un minuto. */
 const SPEED = 0.09;
 /** La órbita está inclinada: adelante pasa por abajo del puente, y atrás, por arriba de todo. */
-const MIDDLE = 1;
-const RISE = 3.4;
+const MIDDLE = 1.3;
+const RISE = 3.9;
 const SIZE = 1.3;
 
 /** Un punto de la órbita. `aside` es a cuánto del medio, hacia afuera. */
-const orbitPoint = (angle: number, aside = 0): Point3 => ({
+export const orbitPoint = (angle: number, aside = 0): Point3 => ({
   ...polar(angle, LANE_RADIUS + aside),
   y: MIDDLE - RISE * Math.cos(angle),
 });

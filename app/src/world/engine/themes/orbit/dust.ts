@@ -13,7 +13,7 @@ const LOOSE_GRAINS = 420;
 /** Manchones grandes y casi transparentes: de lejos, el anillo es una cinta de bruma. */
 const HAZE = 340;
 /** Entre qué distancias del centro va el anillo. Adentro empieza donde llega la tierra más grande. */
-const RING = { from: 12.9, to: 18.5 };
+export const RING = { from: 12.9, to: 18.5 };
 
 const VERTEX = /* glsl */ `
 ${FIELD_GLSL}

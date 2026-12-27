@@ -17,31 +17,51 @@ It draws an event as a small island and plays its day on it. It knows nothing ab
    after six seconds: the wall is never late.
 5. `crowd/figures.ts` draws all of them. Each body part is one mesh repeated, so 300 people are about twenty draw calls.
 
-Votes are the exception, on purpose. A vote is secret and the screen is public, so nobody walks to the lighthouse:
-lanterns go up in groups of five, three to seven seconds later (`day/lantern-release.ts`).
+Votes are the exception, on purpose. A vote is secret and the screen is public, so nobody walks to the place where people
+vote: lights go up in groups of five, three to seven seconds later (`day/lantern-release.ts`).
 
 Everything in `day/` and `crowd/` that decides something runs without a screen. `tests/mundo-dia.test.mjs` plays a whole
 day in a fraction of a second and checks that no number runs ahead or falls behind.
+
+## Two worlds
+
+The compass, the places and the people are the same. The rest comes from the event's theme:
+
+| | `themes/island/` | `themes/orbit/`, for hackathons |
+|---|---|---|
+| Ground | an island with a beach | an asteroid: grass, moon sand and bare rock underneath |
+| Around it | the sea | dust that glitters, loose rocks, a ringed planet, a moon and three layers of stars |
+| People who have not come in yet | wait on the rim | float over the rim with a helmet, and take it off at the gate |
+| The way in | a wooden bridge | a bridge of light |
+| Who brings the sponsor's coins | a boat | a rocket that goes all the way around, under the bridge |
+| Every fifty entries | a pink river dolphin jumps | a satellite opens its wings |
+| Where people vote | a lighthouse | an observatory |
+| Each vote | a paper lantern | a star |
+
+`FlatMap.tsx` draws the same two worlds without the engine, because one fades into the other.
 
 ## Where to change things
 
 | To change | Look in |
 |---|---|
 | What can be asked of the engine, and what it reports | `index.ts` |
-| A building: its shape, how it moves, what it does with the options | `places/`, one file each |
+| A building: its shape, how it moves, what it does with the options | `places/`, one file each (two for the vote) |
 | How a place falls, bounces and sinks, and the land that grows under it | `places/site.ts`, `places/land.ts` |
 | Who walks, where to and when | `day/`, `crowd/` |
 | What the camera looks at | `view/shots.ts`, `view/director.ts` |
 | Picture quality on slow machines | `view/quality.ts` |
 | Colors, boxes, flags and other tools shared by all of it | `kit/` |
-| Light, ground, water, and everything around the island | `themes/` |
+| Light, ground, bridge, votes, and everything around the island | `themes/` |
 
 ## Adding a world
 
-A world is a `WorldTheme` (`themes/theme.ts`): its light at five moments of the day, its ground, what surrounds the
-island, who goes around the rim bringing the sponsor's coins, what is on the horizon for each city, and what goes up with
-each vote. Write one next to `themes/island/`, list it in `themes/index.ts`, and nothing else changes. Each world is
-downloaded only when an event uses it. `themes/city.ts`, `themes/skyline.ts` and `themes/lane.ts` are shared.
+A world is a `WorldTheme` (`themes/theme.ts`): each row of the table above, plus its light at five moments of the day and
+what the city of the event stands on. Write one next to `themes/island/`, list it in `themes/index.ts`, and nothing else
+changes. Each world is downloaded only when an event uses it. What several worlds use is directly in `themes/`: the cities,
+the plants, the waves that open when something falls, and the sign of a place that is not there yet.
+
+`tests/mundo-orbita.test.mjs` checks what a new world can break: the ground is at the height where buildings stand, the
+rocket does not hit the bridge, and nobody walks into the event with a helmet on.
 
 ## Rules
 

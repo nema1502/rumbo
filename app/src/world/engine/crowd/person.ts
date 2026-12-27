@@ -82,7 +82,7 @@ export interface Person extends Point3 {
 const HOP_GRAVITY = 17;
 /** Lo que tarda en sacarse lo de afuera, en segundos. */
 const GEAR_SECONDS = 1.5;
-/** Desde acá, viniendo por el puente, ya hay tierra firme: se lo empieza a sacar antes de la puerta, donde se ve. */
+/** A esta distancia del centro termina el puente: ahí se lo empieza a sacar, delante de la puerta, donde se ve. */
 const LANDFALL = 12.4;
 /** A menos de esto de un punto del camino, pasa al siguiente. En el último llega más justo. */
 const CORNER = 0.45;
@@ -165,7 +165,8 @@ export function movePerson(person: Person, dt: number): void {
   bounce(person, dt);
 }
 
-const hasLanded = ({ role, z }: Person): boolean => role === "inside" || (role === "arriving" && z < LANDFALL && z > 0);
+const hasLanded = ({ role, x, z }: Person): boolean =>
+  role === "inside" || (role === "arriving" && Math.hypot(x, z) < LANDFALL);
 
 function walk(person: Person, dt: number): void {
   const next = person.route[0]!;
