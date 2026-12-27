@@ -10,6 +10,7 @@ Everything after commit `ac94e1d` (13 December): [see the full comparison](https
 
 ### Added
 
+- **Rumbo can be installed on a phone, like an app.** With its icon and the whole screen: your account if you signed in, or the list of events if not. The scanner and each pass could already be installed on their own, and those two also open without a connection (27 December).
 - **One website and one sign-in.** The landing page, the events, the scanner, the panel and the pass live at the same address. `/entrar` is the same for attendees and organizers, and `/cuenta` gathers your passes, your events and the button to leave. Only an email that the sign-in service confirms gives access to a pass: typing somebody else's shows nothing ([#173](https://github.com/nema1502/rumbo/pull/173), 27 December).
 - The report and the panel say which number each benefit has in the contract, so a sponsor can count the lunches with the Stellar CLI, without our server ([#173](https://github.com/nema1502/rumbo/pull/173)).
 - The sponsor report can be sent as a link. It opens without a key or an account, shows only numbers, and can be cut off at any time ([#179](https://github.com/nema1502/rumbo/pull/179), 27 December).
@@ -67,6 +68,7 @@ Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparaci�
 
 ### Nuevo
 
+- **Rumbo se puede instalar en el celular, como una app.** Con su ícono y a pantalla entera: abre en tu cuenta si entraste, o en la lista de eventos si no. El escáner y cada credencial ya se podían instalar por su lado, y esos dos además abren sin conexión (27 de diciembre).
 - **Una sola web y un solo ingreso.** La landing, los eventos, el escáner, el panel y la credencial viven en la misma dirección. `/entrar` es el mismo para quien asiste y para quien organiza, y `/cuenta` reúne tus credenciales, tus eventos y el botón de salir. Solo un correo que confirma el servicio de ingreso da acceso a una credencial: escribir el de otra persona no muestra nada ([#173](https://github.com/nema1502/rumbo/pull/173), 27 de diciembre).
 - El informe y el panel dicen qué número tiene cada canje en el contrato, para que quien auspicia cuente los almuerzos con la CLI de Stellar, sin nuestro servidor ([#173](https://github.com/nema1502/rumbo/pull/173)).
 - El informe para quien auspicia se puede mandar con un enlace, que abre sin clave y sin cuenta, muestra solo números y se corta cuando quieras ([#179](https://github.com/nema1502/rumbo/pull/179), 27 de diciembre).
