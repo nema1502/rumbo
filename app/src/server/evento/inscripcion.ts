@@ -302,7 +302,7 @@ async function finishRegistration(
   try {
     pass = await issuePass(repo, args.pass, {
       account, contract: contractId, contactConsent, send,
-      status: () => ownChain().status(contractId, account),
+      status: (who) => ownChain().status(contractId, who),
     });
   } catch (error) {
     if (!(error instanceof IssueChanged) || args.pass.status !== "pending") return chainFailure(error);

@@ -391,3 +391,45 @@ for (const precio of [0, 10]) test(`si lo firmado nunca entró, a los cinco minu
   assert.equal((await firmarYMandar(otra)).status, 201);
   assert.equal(cadena.mandadas.length, antes + 1, "una sola llegó a la red");
 });
+
+test("quien se inscribió sin cuenta y perdió el envío puede seguir con la suya a los cinco minutos; con una entrada paga no, que se cobraría aparte", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const enLaRed = new Set();
+  const consultas = [];
+  t.mock.method(stellar.rumboPass, "status", async (_contrato, cuenta) => (consultas.push(cuenta), { has_pass: enLaRed.has(cuenta), number: 9 }));
+  const cortado = async (_contrato, cuenta) => {
+    cortado.cuenta = cuenta;
+    throw new Error("el servidor se cortó");
+  };
+  t.mock.method(stellar.rumboPass, "register", cortado);
+  t.mock.method(stellar.rumboPass, "buy", cortado);
+  /** Se inscribe sin cuenta, se pierde el envío, y a los cinco minutos vuelve con la suya. */
+  const volverConLaSuya = async (precio, email, { entro = false } = {}) => {
+    const d = await eventoDePrueba(repo, { precio });
+    const llave = Keypair.random();
+    cadena.conLinea.add(llave.publicKey());
+    const conLaSuya = async () => inscripcion({ ...d, email }, d.ticket, await probar(llave));
+    assert.equal((await inscripcion({ ...d, email }, d.ticket, undefined)).cuerpo.error, "network");
+    assert.equal((await conLaSuya()).cuerpo.error, "network", "todavía puede entrar con la otra");
+    if (entro) enLaRed.add(cortado.cuenta);
+    t.mock.timers.tick(ISSUE_EXPIRES_MS + 1);
+    const r = await conLaSuya();
+    const firmar = async () => firma(d.event.slug, r.cuerpo.requestId, await firmarAutorizacion(r.cuerpo.authEntry, llave));
+    return { r, llave, firmar, otra: cortado.cuenta };
+  };
+
+  const gratis = await volverConLaSuya(0, "cambia-de-cuenta@example.org");
+  assert.equal(gratis.r.cuerpo.status, "needs_signature");
+  assert.equal(consultas.at(-1), gratis.otra, "antes se preguntó por la cuenta con la que se había mandado");
+  assert.equal((await gratis.firmar()).status, 201);
+  assert.equal((await repo.getPass(gratis.r.cuerpo.passId)).account, gratis.llave.publicKey());
+
+  const yaEstaba = await volverConLaSuya(0, "ya-estaba@example.org", { entro: true });
+  assert.equal(yaEstaba.r.status, 201, "había entrado: es esa, y no otra más");
+  assert.equal((await repo.getPass(yaEstaba.r.cuerpo.passId)).account, yaEstaba.otra);
+
+  const antes = cadena.mandadas.length;
+  const paga = await volverConLaSuya(10, "paga-con-otra@example.org");
+  assert.equal((await paga.firmar()).cuerpo.error, "network");
+  assert.equal(cadena.mandadas.length, antes, "la compra no se manda desde otra cuenta");
+});

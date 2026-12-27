@@ -217,6 +217,8 @@ export interface IssueReservation {
   /** Ya estaba tomada: hubo un envío antes, y no se sabe cómo terminó. */
   retry: boolean;
   expired: boolean;
+  /** La cuenta para la que se tomó: si aquel envío entró, la credencial es de esa. */
+  account: string;
 }
 
 export interface NewPass {
@@ -533,7 +535,7 @@ export interface Repo {
   eventFull(event: Pick<EventRecord, "id" | "capacity">): Promise<boolean>;
   reserveIssue(pass: Pass, contract: string, account: string): Promise<IssueReservation | "sold_out" | "changed">;
   /** Para volver a mandar con una reserva vencida: es la misma, con la hora de ahora, y el lugar no se suelta. */
-  renewIssue(passId: string, id: string): Promise<void>;
+  renewIssue(passId: string, id: string, contract: string, account: string): Promise<void>;
   settleIssue(passId: string, id: string, activation: PassPatch | null): Promise<Pass>;
   updatePass(id: string, patch: PassPatch): Promise<Pass>;
 
@@ -1235,24 +1237,34 @@ export class SqlRepo implements Repo {
       if (!event || !row || !Object.hasOwn(row, "issue_id")) return "changed";
       const current = rowToPass(row);
       if (current.status !== "pending" || current.eventId !== pass.eventId || current.ticketTypeId !== pass.ticketTypeId || current.importRunId !== pass.importRunId) return "changed";
-      const target = JSON.stringify([contract, account]);
-      if (current.issuing) {
-        if (row.issue_target !== target) return "changed";
-        return { id: str(row.issue_id), retry: true, expired: current.issuing === "expired" };
-      }
       const repo = new SqlRepo(tx);
       const type = await repo.getTicketType(current.ticketTypeId);
       if (!type || type.eventId !== pass.eventId) return "changed";
+      if (current.issuing) {
+        const expired = current.issuing === "expired";
+        const [reservedContract, reservedAccount] = JSON.parse(str(row.issue_target)) as [string, string];
+        // Vencida, la persona puede seguir con otra cuenta: la importaron, y después entró con Google. Con una entrada
+        // paga no, porque el contrato cobra una sola vez por cuenta y no por persona.
+        const canTake = reservedAccount === account || (expired && type.priceUsdc === 0);
+        if (reservedContract !== contract || !canTake) return "changed";
+        return { id: str(row.issue_id), retry: true, expired, account: reservedAccount };
+      }
       if (isPublicKind(type.credentialKind) && await repo.eventFull({ id: pass.eventId, capacity: numOrNull(event.capacity) })) return "sold_out";
       const id = randomUUID();
-      await tx.run("UPDATE passes SET issue_id = ?, issue_target = ?, issue_reserved_at = ? WHERE id = ?", [id, target, now(), pass.id]);
-      return { id, retry: false, expired: false };
+      await tx.run("UPDATE passes SET issue_id = ?, issue_target = ?, issue_reserved_at = ? WHERE id = ?", [id, JSON.stringify([contract, account]), now(), pass.id]);
+      return { id, retry: false, expired: false, account };
     });
   }
 
-  async renewIssue(passId: string, id: string): Promise<void> {
+  async renewIssue(passId: string, id: string, contract: string, account: string): Promise<void> {
     // Solo si sigue vencida: de dos que llegan a la vez, manda uno.
-    const renewed = await this.db.run("UPDATE passes SET issue_reserved_at = ? WHERE id = ? AND status = 'pending' AND issue_id = ? AND issue_reserved_at < ?", [now(), passId, id, issueCutoff()]);
+    const renewed = await this.db.run("UPDATE passes SET issue_target = ?, issue_reserved_at = ? WHERE id = ? AND status = 'pending' AND issue_id = ? AND issue_reserved_at < ?", [
+      JSON.stringify([contract, account]),
+      now(),
+      passId,
+      id,
+      issueCutoff(),
+    ]);
     if (!renewed) throw new Error("La reserva de emisión cambió");
   }
 

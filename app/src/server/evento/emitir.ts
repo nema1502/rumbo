@@ -14,7 +14,7 @@ interface Issue {
   account: string;
   contract: string;
   contactConsent?: boolean;
-  status: () => Promise<{ has_pass: boolean; number: number }>;
+  status: (account: string) => Promise<{ has_pass: boolean; number: number }>;
   /** null si la preparación ya contestó AlreadyHasPass. */
   send: (() => Promise<{ hash: string; number: number }>) | null;
 }
@@ -24,32 +24,32 @@ async function issueLocked(repo: Repo, pass: Pass, issue: Issue): Promise<Pass> 
   const reservation = await repo.reserveIssue(pass, contract, account);
   if (reservation === "sold_out") throw new EventFull();
   if (reservation === "changed") throw new IssueChanged("La credencial cambió durante la inscripción. Volvé a intentar.");
-  const activate = (chainNumber: number, txHash?: string) => repo.settleIssue(pass.id, reservation.id, { account, contactConsent, txHash, chainNumber });
+  const activate = (owner: string, chainNumber: number, txHash?: string) => repo.settleIssue(pass.id, reservation.id, { account: owner, contactConsent, txHash, chainNumber });
 
   // Que todavía no figure no descarta un envío en curso. Un reintento sólo consulta:
   // ni vuelve a emitir ni puede liberar la reserva por el fallo de otra simulación.
-  // Vencida la reserva, ese envío ya no puede entrar, y se manda otra vez sin soltar el lugar. Tampoco así se emite ni se
-  // cobra dos veces: es la misma cuenta en el mismo contrato, que da un solo pase por cuenta y lo mira antes de cobrar.
+  // Vencida la reserva, ese envío ya no puede entrar, y se manda otra vez sin soltar el lugar. Tampoco así se cobra dos
+  // veces: una entrada paga va siempre desde la misma cuenta al mismo contrato, que mira si ya tiene pase antes de cobrar.
   if (reservation.retry || !send) {
-    const previous = await status();
-    if (previous.has_pass) return activate(previous.number);
+    const previous = await status(reservation.account);
+    if (previous.has_pass) return activate(reservation.account, previous.number);
     if (!reservation.expired || !send) throw new Error("La red todavía no confirma la credencial");
-    await repo.renewIssue(pass.id, reservation.id);
+    await repo.renewIssue(pass.id, reservation.id, contract, account);
   }
   let result;
   try {
     result = await send();
   } catch (error) {
     if (isContractError(error, "AlreadyHasPass")) {
-      const previous = await status();
-      if (previous.has_pass) return activate(previous.number);
+      const previous = await status(account);
+      if (previous.has_pass) return activate(account, previous.number);
     } else if (error instanceof SubmissionRejected || error instanceof OutdatedSimulation || error instanceof TurnTimeout || (isContractError(error) && error.code !== null)) {
       // ContractError sin código también puede ser un timeout posterior al envío. TurnTimeout no: quien se cansó de esperar su turno no mandó nada.
       await repo.settleIssue(pass.id, reservation.id, null);
     }
     throw error;
   }
-  return activate(result.number, result.hash);
+  return activate(account, result.number, result.hash);
 }
 
 /**

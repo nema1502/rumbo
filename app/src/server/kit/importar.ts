@@ -704,7 +704,7 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
     await issuePass(repo, pass, {
       account, contract: contractId,
       send: () => deps.chain.register(contractId, account, signer),
-      status: () => deps.chain.status(contractId, account),
+      status: (who) => deps.chain.status(contractId, who),
     });
   } catch (error) {
     if (error instanceof EventFull || isContractError(error, "SoldOut")) return { failed: "sold_out" };

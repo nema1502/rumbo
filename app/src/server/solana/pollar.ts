@@ -213,7 +213,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
       account: address, contract: typeAddress, contactConsent: input.contactConsent === true,
       // El número se lee antes de mandar: el mismo turno por tipo que la inscripción del formulario (rumboPass.register).
       send: () => serialized(`solana-type:${typeAddress}`, () => solana.register(typeAddress, address)),
-      status: () => solana.status(typeAddress, address),
+      status: (who) => solana.status(typeAddress, who),
     });
   } catch (error) {
     if (error instanceof EventFull || isContractError(error, "SoldOut")) return failed("sold_out", describe(error));
