@@ -12,7 +12,7 @@ import { solanaEnabled } from "../solana/index.ts";
 import { cleanLine, type Stand } from "../stands.ts";
 import { chargeAttempts } from "./frenos.ts";
 import { currentCharge } from "./pagar.ts";
-import { addProduct, cancelCharge, changeProduct, chargeTablesReady, countWaiting, dropUnpaid, getStandAccount, listProducts, listSales, listStuck, removeProduct, saveCharge, type Charge, type SalesTally } from "./tablas.ts";
+import { addProduct, cancelCharge, changeProduct, chargeTablesReady, countUnpaid, countWaiting, dropUnpaid, getStandAccount, listProducts, listSales, listStuck, removeProduct, saveCharge, type Charge, type SalesTally } from "./tablas.ts";
 
 export type TillErrorCode = "closed" | "invalid_name" | "invalid_price" | "full" | "not_found" | "empty" | "too_much" | "changed" | "too_many" | "bad_request" | "paying";
 
@@ -129,6 +129,8 @@ export const toOpenCharge = (charge: Charge): OpenCharge => ({ code: charge.code
 const CLIENT_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 /** Cuántos cobros sin pagar puede tener esperando un stand entre todos sus celulares. */
 const MAX_WAITING = 20;
+/** Y cuántos sin pagar guarda un evento entero, con los de la última hora: así armar cobros sin parar no llena la base. */
+const MAX_UNPAID = 20_000;
 /** Lo que nadie pagó se borra una hora después de vencer. */
 const FORGET_MS = 60 * 60_000;
 
@@ -162,8 +164,8 @@ export async function createCharge(stand: Stand, event: EventRecord, input: { cl
   if (cents > MAX_CHARGE_CENTS) throw new TillError("too_much");
   if (cents !== input.cents) throw new TillError("changed");
 
-  await dropUnpaid(stand.id, new Date(Date.now() - FORGET_MS).toISOString());
-  if ((await chargeAttempts().take(stand.id)) > 0 || (await countWaiting(stand.id)) >= MAX_WAITING) throw new TillError("too_many");
+  await dropUnpaid(event.id, new Date(Date.now() - FORGET_MS).toISOString());
+  if ((await chargeAttempts().take(stand.id)) > 0 || (await countWaiting(stand.id)) >= MAX_WAITING || (await countUnpaid(event.id)) >= MAX_UNPAID) throw new TillError("too_many");
   const charge = await saveCharge({ clientId: input.clientId, standId: stand.id, eventId: event.id, items, cents, expiresAt: new Date(Date.now() + CHARGE_TTL_MS).toISOString() });
   // Ese id ya era de otro stand, o de otra cuenta de este: no se le muestra lo ajeno.
   if (charge.standId !== stand.id || charge.cents !== cents) throw new TillError("bad_request");

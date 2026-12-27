@@ -132,16 +132,35 @@ test("no se cobra en un borrador, ni cuando el evento ya terminó, ni sin parar"
   }
 });
 
-test("lo que nadie pagó se borra al rato; lo vendido queda", async () => {
+test("lo que nadie pagó se borra al rato, también lo de un stand que ya no cobra; lo vendido queda", async () => {
   const d = await feria();
   const ana = await persona(d);
   const [vieja, vendida] = [await cobrar(d), await cobrar(d)];
   assert.equal((await pagar(vendida, ana)).ok, true);
   const hace2h = new Date(Date.now() - 2 * 3600_000).toISOString();
   await getDb().run("UPDATE stand_charges SET expires_at = ? WHERE stand_id = ?", [hace2h, d.stand.id]);
-  await cobrar(d);
+  const otro = await stands.createStand(d.event, { name: "Kiosco Kawaii" }, repo);
+  await createCharge(otro, d.event, { clientId: randomUUID(), lines: [], looseCents: 100, cents: 100 });
   assert.equal(await getCharge(vieja.code), null);
   assert.equal((await getCharge(vendida.code)).status, "paid");
+});
+
+test("armar cobros sin parar desde muchos stands no llena la base: un evento guarda hasta veinte mil sin pagar", async () => {
+  const [d, otra] = [await feria(), await feria()];
+  const ana = await persona(d);
+  assert.equal((await pagar(await cobrar(d), ana)).ok, true);
+  const vence = new Date(Date.now() + 60_000).toISOString();
+  const [hora, json] = MOTOR === "sqlite" ? ["?", "'[]'"] : ["CAST(? AS timestamptz)", "'[]'::jsonb"];
+  await getDb().run(
+    `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)
+     INSERT INTO stand_charges (code, client_id, stand_id, event_id, items_json, cents, status, created_at, expires_at)
+     SELECT 'X' || i, 'cliente-' || i, ?, ?, ${json}, 100, 'cancelled', ${hora}, ${hora} FROM n`,
+    [d.stand.id, d.event.id, vence, vence],
+  );
+  await assert.rejects(cobrar(d), conCodigo("too_many"));
+  assert.equal((await cobrar(otra)).phase, "open", "y no le toca a otro evento");
+  await getDb().run("DELETE FROM stand_charges WHERE event_id = ? AND status = 'cancelled'", [d.event.id]);
+  assert.equal((await cobrar(d)).phase, "open");
 });
 
 // ---------- Pagar una sola vez ----------

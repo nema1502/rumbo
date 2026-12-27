@@ -173,9 +173,14 @@ export async function countWaiting(standId: string): Promise<number> {
   return Number((await getDb().one("SELECT COUNT(*) AS n FROM stand_charges WHERE stand_id = ? AND status = 'open' AND expires_at > ?", [standId, now()]))?.n ?? 0);
 }
 
-/** Los cobros que nadie pagó se borran al rato: solo queda lo vendido. Uno que se está pagando no se toca nunca. */
-export async function dropUnpaid(standId: string, expiredBefore: string): Promise<void> {
-  await getDb().run("DELETE FROM stand_charges WHERE stand_id = ? AND status IN ('open', 'cancelled') AND expires_at < ?", [standId, expiredBefore]);
+/** Los cobros que nadie pagó se borran al rato, los de todo el evento: solo queda lo vendido. Uno que se está pagando no se toca nunca. */
+export async function dropUnpaid(eventId: string, expiredBefore: string): Promise<void> {
+  await getDb().run("DELETE FROM stand_charges WHERE event_id = ? AND status IN ('open', 'cancelled') AND expires_at < ?", [eventId, expiredBefore]);
+}
+
+/** Cuántos cobros sin pagar guarda un evento entre todos sus stands, contando los anulados y los que recién vencieron. */
+export async function countUnpaid(eventId: string): Promise<number> {
+  return Number((await getDb().one("SELECT COUNT(*) AS n FROM stand_charges WHERE event_id = ? AND status IN ('open', 'cancelled')", [eventId]))?.n ?? 0);
 }
 
 /** Que alguien tiene la cuenta abierta en su celular, o (con false) que dijo que no. Solo mientras nadie la pague. */

@@ -52,7 +52,8 @@ export type StandsErrorCode =
   | "invalid_rating"
   | "invalid_note"
   | "no_consent"
-  | "has_sales";
+  | "has_sales"
+  | "too_many";
 
 /** Un pedido que no se puede cumplir. `code` es estable, para que la API conteste con él. */
 export class StandsError extends Error {
@@ -84,6 +85,8 @@ export function cleanLine(input: unknown, max: number): string {
 }
 
 export const STAND_NAME_MAX = 60;
+/** Cuántos stands entran en un evento: el doble que en una feria grande. Cada uno abre su cuenta en la red y arma sus cobros. */
+export const MAX_STANDS = 300;
 export const ALIAS_MAX = 20;
 export const NOTE_MAX = 500;
 
@@ -185,7 +188,9 @@ export async function createStand(
   if (!name) throw new StandsError("invalid_name");
   const logoUrl = cleanLogo(input.logoUrl);
   const benefitId = await checkedBenefit(event.id, input.benefitId, repo);
-  const next = num((await one("SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM stands WHERE event_id = ?", event.id))?.n ?? 0);
+  const row = await one("SELECT COUNT(*) AS many, COALESCE(MAX(sort_order), -1) + 1 AS n FROM stands WHERE event_id = ?", event.id);
+  if (num(row?.many ?? 0) >= MAX_STANDS) throw new StandsError("too_many");
+  const next = num(row?.n ?? 0);
   const id = randomUUID();
   await run("INSERT INTO stands (id, event_id, name, logo_url, benefit_id, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", id, event.id, name, logoUrl, benefitId, next, now());
   return (await getStand(id)) as Stand;
