@@ -138,14 +138,19 @@ declare global {
 /** Lo más que se espera una respuesta del nodo. Sin esto, un pedido que no se contesta deja trabada a su cuenta. */
 const RPC_TIMEOUT_MS = 20_000;
 
-/** El nodo de Stellar. Todo lo que se le pide pasa por httpClient.post: si contesta que está lleno, se le vuelve a preguntar. */
+/**
+ * El nodo de Stellar. Lo que se le pregunta pasa por httpClient.post: si contesta que está lleno, se le vuelve a preguntar.
+ * Mandar una transacción no pasa por ahí: un 502 o un 504 puede ser de quien está delante de un nodo que sí la tomó, y eso
+ * lo tiene que saber sendAndWait, que es quien la manda de nuevo.
+ */
 export function getRpc(): rpc.Server {
   assertTestnet();
   if (!globalThis.__rumboRpc) {
     const server = new rpc.Server(rpcUrl(), { allowHttp: rpcUrl().startsWith("http://"), timeout: RPC_TIMEOUT_MS });
     const { httpClient } = server;
     const post = httpClient.post.bind(httpClient) as (...args: unknown[]) => Promise<{ data?: unknown }>;
-    Object.assign(httpClient, { post: (...args: unknown[]) => askWhileBusy(() => post(...args)) });
+    const sends = (body: unknown) => (body as { method?: unknown } | null)?.method === "sendTransaction";
+    Object.assign(httpClient, { post: (...args: unknown[]) => (sends(args[1]) ? post(...args) : askWhileBusy(() => post(...args))) });
     globalThis.__rumboRpc = server;
   }
   return globalThis.__rumboRpc;

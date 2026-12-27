@@ -274,3 +274,26 @@ for (const [caso, { ultimo = alDia, primero = (mandada) => mandada - 3600 }, def
     assert.ok(Date.now() > vence && Date.now() - vence < 15_000, "se sabe apenas venció");
   });
 }
+
+test("si el 504 lo contesta quien está delante del nodo, que después diga ocupado no quiere decir que no entró", async (t) => {
+  const original = globalThis.fetch;
+  globalThis.__rumboRpc = undefined;
+  t.after(() => {
+    globalThis.fetch = original;
+    globalThis.__rumboRpc = undefined;
+  });
+  // El nodo la tomó, y la red contesta TRY_AGAIN_LATER a la misma transacción desde que entró (medido en la red de prueba).
+  let envios = 0;
+  globalThis.fetch = async (_url, init) => {
+    const { id, method } = JSON.parse(init.body);
+    assert.equal(method, "sendTransaction");
+    if (++envios === 1) return new Response("<html>gateway</html>", { status: 504 });
+    return Response.json({ jsonrpc: "2.0", id, result: { status: "TRY_AGAIN_LATER", hash: HASH, latestLedger: 1, latestLedgerCloseTime: "1" } });
+  };
+  const server = stellar.getRpc();
+  const red = { sendTransaction: (tx) => server.sendTransaction(tx), pollTransaction: nodo([]).pollTransaction };
+  const { esperas, sleep } = sinEspera();
+  const final = await sendAndWait(red, transaccion(), { onRejected: () => assert.fail("no se puede decir que no entró") }, { sleep });
+  assert.equal(final.hash, HASH);
+  assert.deepEqual([envios, esperas], [SEND_RETRY_DELAYS_MS.length + 1, [...SEND_RETRY_DELAYS_MS]], "solo sendAndWait la manda de nuevo");
+});
