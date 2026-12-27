@@ -23,6 +23,17 @@ export function figuresFor(people: number, places: number): Figures {
   return { places: drawnPlaces, people: people <= 0 ? 0 : people >= places ? drawnPlaces : near, each };
 }
 
+/** Hasta acá se ven todas las monedas, una por una. */
+const ALL_IN_SIGHT = 100;
+/** Con un tope más grande y poca gente, dibujarlas todas deja a la gente chiquita: asoman las de adelante, en tandas. Así la foto se
+ *  acomoda solo cuando una tanda se está por llenar, y no con cada persona que entra. */
+const BATCHES = [40, 70, 100, 150, MOST_DRAWN];
+
+/** Cuántos lugares se ven de una foto que se está llenando, siempre con alguno libre. Si la gente ya no entra en ninguna tanda, todos. */
+export function placesInSight(people: number, places: number): number {
+  return places <= ALL_IN_SIGHT ? places : Math.min(places, BATCHES.find((batch) => batch >= people * 1.15) ?? places);
+}
+
 // ---------- Dónde se para cada quien ----------
 
 export interface Seat {

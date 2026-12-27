@@ -2,6 +2,7 @@
 // partida en dos, lo que se pagó y lo que vuelve. Lo que cuesta creer se comprueba más abajo (PoolCheck.tsx). Sin hooks.
 import type { ReactNode } from "react";
 import { Big } from "@/components/aura/Big.tsx";
+import { PAPER } from "@/components/aura/person/Figure.tsx";
 import { Scene } from "@/components/aura/Scene.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { formatAmount, type Lang, type T } from "@/i18n/index.ts";
@@ -65,9 +66,21 @@ export function PoolScene({ t, lang, look, event, pool, state, crowd, warnings, 
       ))}
       <Truth check={back ? t("pozo.comprobalo") : undefined}>
         {t(`pozo.verdad.${crowd}`)}
-        {drawn.each > 1 && ` ${t("pozo.figura", { n: drawn.each })}`}
+        {drawn.each > 1 && <Each people={drawn.each} label={t("pozo.figura", { n: drawn.each })} />}
       </Truth>
     </Scene>
+  );
+}
+
+/** Con mucha gente, cada figura vale por varias personas. Se dice con la misma figura de la foto. */
+function Each({ people, label }: { people: number; label: string }) {
+  return (
+    <span className="pool-each" role="img" aria-label={label} title={label}>
+      <svg viewBox={`0 0 ${PAPER.width} ${PAPER.height}`} aria-hidden="true">
+        <use href="#cast-0" />
+      </svg>
+      = {people}
+    </span>
   );
 }
 
