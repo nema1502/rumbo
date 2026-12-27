@@ -341,11 +341,11 @@ export function registrationAttempts(): Limiter {
 }
 
 /**
- * Los desafíos para probar una cuenta propia (cada uno es una fila en la base): sesenta por IP en diez minutos,
- * lo mismo que las inscripciones, porque cada inscripción con la cuenta propia pide uno.
+ * Los desafíos para probar una cuenta propia (cada uno es una fila en la base): ciento veinte por IP en diez minutos,
+ * el doble que las inscripciones, porque quien se inscribe con su cuenta pide uno al entrar y otro al inscribirse.
  */
 export function walletChallengeAttempts(): Limiter {
-  return limiter("wallet-challenge", { windowMs: 10 * MINUTE, perKey: 60, global: 1200, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
+  return limiter("wallet-challenge", { windowMs: 10 * MINUTE, perKey: 120, global: 2400, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
 }
 
 /**
@@ -357,12 +357,12 @@ export function organizerLoginAttempts(): Limiter {
 }
 
 /**
- * Las entradas como organizador, todas (las que salen bien también): veinte por IP por hora, y mil en total. Una
- * cuenta es cualquier llave que firme el desafío, así que sin esto una IP abriría cuentas nuevas en serie, cada una
- * con su propio tope de eventos por día.
+ * Las entradas a una cuenta que salen bien: doscientas por IP por hora, y cinco mil en total. En un evento entra toda
+ * la gente por el mismo wifi, que es una sola IP. El tope queda porque una cuenta es cualquier llave que firme el
+ * desafío: sin él, una IP abriría cuentas nuevas en serie, cada una con su propio tope de eventos por día.
  */
 export function organizerSessionAttempts(): Limiter {
-  return limiter("organizer-session", { windowMs: HOUR, perKey: 20, global: 1000, lockMs: HOUR, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
+  return limiter("organizer-session", { windowMs: HOUR, perKey: 200, global: 5000, lockMs: HOUR, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
 }
 
 /** Cuántos eventos se crean con cuenta desde una misma IP en veinticuatro horas si RUMBO_EVENTS_PER_IP_PER_DAY no dice otra cosa. */

@@ -54,8 +54,9 @@ test("0.12.0 exacto y prompt explícito; inscripción y organizador muestran la 
     assert.match(text, /<ConfirmacionPollar/);
     assert.match(text, /pollar\.confirmar\(/);
     assert.match(text, /prueba\.signerAddress !==/);
-    assert.match(text, /client\.logout\(/);
+    assert.match(text, /cerrarSesion\(/);
   }
+  assert.match(source("lib/cerrar-sesion.ts"), /\.logout\(/);
   const login = source("components/evento/IngresoPollar.tsx");
   assert.match(login, /login\(\{ provider: "google" \}\)/);
   assert.match(login, /login\(\{ provider: "email", email: correoIngreso.trim\(\) \}\)/);

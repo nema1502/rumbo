@@ -1,31 +1,26 @@
 "use client";
-// Cerrar sesión como organizador: primero la cuenta de Pollar en este navegador (si quedara abierta, la próxima
-// persona que use el navegador entraría con un toque, porque Pollar firma el desafío sin preguntar), después la
-// sesión de Rumbo, y de vuelta a /admin. Si Pollar no carga o no contesta, igual se cierra la de Rumbo.
+// Cerrar sesión: la cuenta de Pollar y la de Rumbo en este navegador (lib/cerrar-sesion.ts), y de vuelta a /admin o a
+// donde diga la página. Si la sesión no se pudo cerrar se dice acá, sin irse: en una computadora compartida importa.
 import { useState } from "react";
-import { loadPollar } from "@/components/evento/usePollar.ts";
+import { Aviso } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
+import { cerrarSesion } from "@/lib/cerrar-sesion.ts";
 
-export function CerrarSesion({ pollarKey }: { pollarKey: string | null }) {
+export function CerrarSesion({ pollarKey, destino = "/admin" }: { pollarKey: string | null; /** A dónde se va después. */ destino?: string }) {
   const t = useT();
   const [cerrando, setCerrando] = useState(false);
+  const [fallo, setFallo] = useState(false);
 
   async function cerrar() {
     if (cerrando) return;
     setCerrando(true);
-    if (pollarKey) {
-      try {
-        await (await loadPollar(pollarKey)).logout();
-      } catch (error) {
-        console.warn("[pollar] No se pudo cerrar la cuenta en este navegador", error);
-      }
+    setFallo(false);
+    if (await cerrarSesion(pollarKey)) {
+      window.location.assign(destino);
+      return;
     }
-    try {
-      await fetch("/api/organizador/salir", { method: "POST", credentials: "same-origin" });
-    } catch {
-      /* sin red: /admin dice si la sesión sigue */
-    }
-    window.location.assign("/admin");
+    setFallo(true);
+    setCerrando(false);
   }
 
   return (
@@ -33,7 +28,7 @@ export function CerrarSesion({ pollarKey }: { pollarKey: string | null }) {
       <button type="button" className="enlace" onClick={cerrar} disabled={cerrando} aria-busy={cerrando}>
         {cerrando ? t("panel.cuenta.cerrando") : t("panel.cuenta.salir")}
       </button>
-      <span className="apagado chico">{t("panel.cuenta.salirAyuda")}</span>
+      {fallo ? <Aviso tono="alerta">{t("cuenta.salir.error")}</Aviso> : <span className="apagado chico">{t("panel.cuenta.salirAyuda")}</span>}
     </div>
   );
 }

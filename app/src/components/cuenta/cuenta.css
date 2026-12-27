@@ -1,0 +1,17 @@
+/* El ingreso y Mi cuenta. Los colores vienen de globals.css. */
+.boton-cuenta { white-space: nowrap; }
+@media (max-width: 359px) { .boton-cuenta { padding: 0 8px; } }
+
+/* Una tarjeta que explica algo: su título no compite con el de la pantalla */
+.titulo-tarjeta { font-size: 1.2rem; }
+
+/* La inscripción sin cuenta: el ingreso, antes de los campos */
+.form-entrar { display: grid; gap: 10px; }
+.form-entrar .titulo-tarjeta { margin: 0; }
+/* El correo confirmado no se escribe: se ve como dato, no como campo */
+.form-inscripcion .campo input[readonly] { background: var(--papel); border-color: var(--linea); color: var(--tinta-2); }
+
+/* Mi cuenta: las credenciales y los eventos, uno al lado del otro cuando hay lugar */
+.cuenta-partes { gap: 32px; }
+.cuenta-parte { display: grid; gap: 12px; align-content: start; min-width: 0; }
+@media (min-width: 880px) { .cuenta-partes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; } }

@@ -130,6 +130,14 @@ export function pollarEnabled(): boolean {
   return getEnv("RUMBO_ACCOUNTS") === "pollar" && Boolean(getEnv("NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY"));
 }
 
+/**
+ * Si, con Pollar prendido, la entrada gratis se saca también sin cuenta, con el nombre y el correo: RUMBO_GUEST_SIGNUP=1.
+ * La credencial queda en una cuenta de prueba que guarda el servidor. Apagada, inscribirse pide entrar.
+ */
+export function guestSignupEnabled(): boolean {
+  return getEnv("RUMBO_GUEST_SIGNUP") === "1";
+}
+
 /** La clave publicable de Pollar, para el navegador, o null si Pollar no está prendido. */
 export function pollarPublishableKey(): string | null {
   return pollarEnabled() ? (getEnv("NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY") ?? null) : null;

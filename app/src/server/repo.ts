@@ -481,6 +481,8 @@ export interface Repo {
    * cualquiera que escriba el correo de otra persona la renombraría en todos sus eventos.
    */
   upsertPerson(input: { name: string; email: string }): Promise<Person>;
+  /** Pisa el nombre guardado. Solo con el correo confirmado: upsertPerson no lo cambia, porque el correo lo escribe cualquiera. */
+  setPersonName(id: string, name: string): Promise<void>;
 
   // Pases
   createPass(input: NewPass): Promise<Pass>;
@@ -488,6 +490,8 @@ export interface Repo {
   getPassView(id: string): Promise<PassView | null>;
   findPass(eventId: string, personId: string): Promise<Pass | null>;
   findPassByAccount(eventId: string, account: string): Promise<Pass | null>;
+  /** Los pases de esa persona, y los que están a nombre de esa cuenta, en todos los eventos. */
+  listPassesOf(owner: { personId: string | null; account: string }): Promise<Pass[]>;
   listPasses(eventId: string): Promise<Pass[]>;
   listRevokedPassIds(eventId: string): Promise<string[]>;
   /** null: la base todavía no tiene la migración 026. */
@@ -538,6 +542,11 @@ export interface Repo {
   getWalletLinkByAccount(publicKey: string): Promise<WalletLink | null>;
   /** Liga la cuenta a la persona. Si la persona ya tenía una o la cuenta ya era de otra, no cambia nada y devuelve false. */
   linkWallet(input: { personId: string; provider: WalletProvider; publicKey: string }): Promise<boolean>;
+  /**
+   * Liga la cuenta a la persona y suelta lo que cada una tenía ligado de antes. Solo con el correo confirmado: una liga
+   * vieja pudo nacer de un correo escrito a mano. False si otro pedido se adelantó.
+   */
+  moveWalletLink(input: { personId: string; provider: WalletProvider; publicKey: string }): Promise<boolean>;
   createWalletChallenge(input: { id: string; publicKey: string; message: string; expiresAt: string }): Promise<WalletChallenge>;
   /** Lo marca usado y lo devuelve, solo si es de esa cuenta, no se usó y no venció. Si no, null. */
   useWalletChallenge(id: string, publicKey: string, at?: string): Promise<WalletChallenge | null>;
@@ -1067,6 +1076,10 @@ export class SqlRepo implements Repo {
     return again;
   }
 
+  async setPersonName(id: string, name: string): Promise<void> {
+    if (name.trim()) await this.db.run("UPDATE persons SET name = ? WHERE id = ?", [name.trim(), id]);
+  }
+
   // Pases
 
   async createPass(input: NewPass): Promise<Pass> {
@@ -1111,6 +1124,14 @@ export class SqlRepo implements Repo {
   async findPassByAccount(eventId: string, account: string): Promise<Pass | null> {
     const row = await this.db.one("SELECT * FROM passes WHERE event_id = ? AND account = ?", [eventId, account]);
     return row ? rowToPass(row) : null;
+  }
+
+  async listPassesOf(owner: { personId: string | null; account: string }): Promise<Pass[]> {
+    const rows =
+      owner.personId === null
+        ? await this.db.all("SELECT * FROM passes WHERE account = ? ORDER BY created_at DESC", [owner.account])
+        : await this.db.all("SELECT * FROM passes WHERE person_id = ? OR account = ? ORDER BY created_at DESC", [owner.personId, owner.account]);
+    return rows.map(rowToPass);
   }
 
   /** Postgres se migra aparte del despliegue. Consultar la tabla real, sin cachear la ausencia
@@ -1438,6 +1459,19 @@ export class SqlRepo implements Repo {
       now(),
     ]);
     return changed === 1;
+  }
+
+  async moveWalletLink(input: { personId: string; provider: WalletProvider; publicKey: string }): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      await tx.run("DELETE FROM wallet_links WHERE person_id = ? OR public_key = ?", [input.personId, input.publicKey]);
+      const inserted = await tx.run("INSERT INTO wallet_links (person_id, provider, public_key, linked_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", [
+        input.personId,
+        input.provider,
+        input.publicKey,
+        now(),
+      ]);
+      return inserted === 1;
+    });
   }
 
   async createWalletChallenge(input: { id: string; publicKey: string; message: string; expiresAt: string }): Promise<WalletChallenge> {

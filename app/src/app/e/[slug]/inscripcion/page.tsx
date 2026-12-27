@@ -1,17 +1,22 @@
 // El formulario para una entrada: nombre y correo. Se llega desde el botón de la entrada, con ?entrada=<id>.
-// Con Pollar prendido, antes se entra con Google o con el correo (la clave publicable va al navegador).
+// Con Pollar prendido, antes se entra (/entrar) y acá llegan el nombre y el correo de la sesión: Pollar los tiene solo
+// en memoria, y después de recargar el navegador ya no los sabe. La entrada gratis se puede sacar también sin cuenta,
+// si este servidor lo permite (RUMBO_GUEST_SIGNUP=1).
 // Un evento que entra solo por lista no tiene formulario: vuelve a su página, que dice quién lleva la inscripción.
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import "@/components/evento/evento.css";
+import type { SesionAbierta } from "@/components/evento/FormularioConCuenta.tsx";
 import { FormularioInscripcion } from "@/components/evento/FormularioInscripcion.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
-import { pollarPublishableKey } from "@/server/accounts.ts";
+import { guestSignupEnabled, pollarPublishableKey } from "@/server/accounts.ts";
 import { formatEventWhen, joinList } from "@/server/evento/fecha.ts";
 import { ticketIncludes } from "@/server/evento/incluye.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
+import { organizerFromCookies } from "@/server/organizador.ts";
+import { pollarPerson } from "@/server/pollar-persona.ts";
 import { getRepo } from "@/server/repo.ts";
 import { registerAction } from "./actions.ts";
 import { PollarSolana } from "@/components/evento/PollarSolana.tsx";
@@ -31,6 +36,14 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
   return { title: ticket && ticket.priceUsdc > 0 ? t("evento.form.tituloPago") : t("evento.form.tituloGratis"), robots: { index: false } };
 }
 
+/** De quién es la sesión: su cuenta, y el nombre y el correo que Pollar confirma. Sin el correo, lo escribe la persona. */
+async function openSession(): Promise<SesionAbierta | null> {
+  const organizer = await organizerFromCookies();
+  if (!organizer) return null;
+  const person = await pollarPerson(organizer.publicKey);
+  return { publicKey: organizer.publicKey, name: (person.kind === "confirmed" && person.name) || organizer.name, email: person.kind === "confirmed" ? person.email : null };
+}
+
 export default async function RegistrationPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { slug } = await params;
   const { entrada } = await searchParams;
@@ -47,6 +60,7 @@ export default async function RegistrationPage({ params, searchParams }: { param
   const when = formatEventWhen(lang, event);
   const paid = ticket.priceUsdc > 0;
   const monto = formatAmount(lang, ticket.priceUsdc);
+  const pollarKey = pollarPublishableKey();
 
   return (
     <>
@@ -58,7 +72,9 @@ export default async function RegistrationPage({ params, searchParams }: { param
       paid={paid}
       monto={monto}
       comunidad={event.organizerName}
-      pollarKey={pollarPublishableKey()}
+      pollarKey={pollarKey}
+      sesion={pollarKey ? await openSession() : null}
+      sinCuenta={!paid && guestSignupEnabled()}
       ticket={{
         id: ticket.id,
         name: ticket.name,
