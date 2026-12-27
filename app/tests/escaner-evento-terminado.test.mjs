@@ -11,6 +11,7 @@ import * as refresco from "../src/lib/escaner-refresco.ts";
 import * as escanerTimeout from "../src/lib/escaner-timeout.ts";
 import * as relectura from "../src/lib/escaner-relectura.ts";
 import * as syncEstado from "../src/lib/escaner-sync-estado.ts";
+import * as qrLuma from "../src/lib/qr-luma.ts";
 import * as stationCode from "../src/lib/station-code.ts";
 import { escaner } from "../src/i18n/escaner.ts";
 
@@ -94,6 +95,7 @@ async function scanner({ photo = snapshot(), online = true, preset, desfase = 0,
     "@/lib/escaner-refresco.ts": refresco,
     "@/lib/http.ts": { postJson: (url, body) => track(async () => { requests.push({ url, body }); return servidor(body, url); }) },
     "@/lib/qr-live.ts": { clockOffset: () => 0 },
+    "@/lib/qr-luma.ts": qrLuma,
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
     "@/lib/qr-verify.ts": { importEventKey: () => new Uint8Array(), verifyQrPayloadInBrowser: () => ({ ok: true, passId: pass.id, via: "printed" }) },
     "@/lib/station-code.ts": { ...stationCode },

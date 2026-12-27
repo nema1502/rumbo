@@ -4,6 +4,7 @@
 // contrato y trae lo que falte.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Comprobar } from "@/components/Comprobar.tsx";
 import { Aviso, Boton, BotonEnlace, Campo, Chip, Tarjeta } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import type { Lang } from "@/i18n/index.ts";
@@ -323,8 +324,6 @@ export function PanelCliente({
         />
       </div>
 
-      <DetalleCadena cadena={cadena} nombreDe={nombreDe} timezone={state.event.timezone} />
-
       {state.benefits.length > 0 && (
         <Tarjeta>
           <h2>{t("kit.panel.franjas")}</h2>
@@ -502,6 +501,10 @@ export function PanelCliente({
         </form>
       )}
 
+      {/* Lo que contestó la verificación, pegado a su botón: arriba, junto a los contadores, no se veía que había contestado. */}
+      <div role="status">
+        <DetalleCadena cadena={cadena} nombreDe={nombreDe} timezone={state.event.timezone} />
+      </div>
       <div className="panel-accion">
         <p className="panel-accion-estado" suppressHydrationWarning>
           {cadena.result ? t("panel.cadena.ultima", { fecha: fechaHora(lang, state.event.timezone, cadena.result.syncedAt) }) : t("panel.cadena.nunca")}
@@ -860,6 +863,11 @@ function DetalleCadena({ cadena, nombreDe, timezone }: { cadena: EstadoCadena; n
         <li>{t("panel.cadena.consultados", { n: result.passesChecked })}</li>
         {result.unknownOnChain > 0 && <li>{t("panel.cadena.desconocidos", { n: result.unknownOnChain })}</li>}
       </ul>
+      <Comprobar
+        t={t}
+        texto={t("comprobar.evento")}
+        enlaces={result.contracts.flatMap((c) => (c.url ? [{ url: c.url, etiqueta: t("comprobar.abrir", { nombre: c.label }), canjes: c.benefits }] : []))}
+      />
       {result.mismatches.length > 0 && (
         <>
           <h3>{t("panel.cadena.diferencias")}</h3>

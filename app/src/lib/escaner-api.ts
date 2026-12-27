@@ -277,7 +277,7 @@ export function isRevoked(station: ScanStation, passId: string): boolean {
   return station.revoked?.includes(revocationTag(station.id, passId)) ?? false;
 }
 
-export type NoReason = "revoked" | "invalid" | "expired" | "unknown" | "not_included" | "not_checked_in" | "sold_out";
+export type NoReason = "revoked" | "invalid" | "not_a_code" | "luma" | "expired" | "unknown" | "not_included" | "not_checked_in" | "sold_out";
 
 /**
  * Cómo se leyó la credencial, cuando no es la lectura de siempre del QR del celular: la impresa (el QR fijo,
@@ -328,7 +328,8 @@ export function decideVerdict(
   if (!verification.ok) {
     // Un QR que venció (por ejemplo una captura de pantalla) es de alguien: se dice de quién.
     if (verification.reason === "expired") return { kind: "no", reason: "expired", passId: verification.passId, name: pass?.name ?? null, ...NOBODY };
-    return { kind: "no", reason: "invalid", passId: null, name: null, ...NOBODY };
+    // Un enlace pegado, el número del pase o el QR de otra cosa no son "de otro evento": no son una credencial.
+    return { kind: "no", reason: verification.reason === "malformed" ? "not_a_code" : "invalid", passId: null, name: null, ...NOBODY };
   }
   const passId = verification.passId;
   if (isRevoked(station, passId)) return { kind: "no", reason: "revoked", passId, name: null, ...NOBODY };

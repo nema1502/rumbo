@@ -4,54 +4,56 @@
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "horizonUrl": "https://horizon-testnet.stellar.org",
   "friendbotUrl": "https://friendbot.stellar.org",
-  "deployedAt": "2026-12-27T00:58:52Z",
-  "wasmHash": "8f801949fdfc9c50fce3f93d5fd7ec779459db5a6e8eaa3b8a4c9cf99862f8d2",
-  "wasmBytes": 31220,
+  "deployedAt": "2026-12-27T04:37:02Z",
+  "wasmHash": "1b7722385a0d18a15d72eaa736cc08390d6589c2496733c7ddc7a48233e97a1c",
+  "wasmBytes": 31269,
+  "wasmRun": 52057292319,
+  "wasmCommit": "2e65b0ff93b2cade6928c7af6784f45256fd104a",
   "accounts": {
     "admin": "GDR5VSGBBBPRZB2TWMSAVRMWHGDETXUJEE7VBIE7UG3SCD6SA3RSGOBO",
     "gate": "GBYTTBXOTGXNQBONQZTRBRKRKSDEDAFGC3L5FH3N2WWN3EU2V55R7SXP"
   },
   "pass": {
-    "contract": "CDHMJVCYLXWVRM3AMWLD54UAHT6EKB3UHW2RZNXT5WIQTQXVW6GG6ZF5",
-    "wasmHash": "c942ce0e118545a9bbd5aa25ca8a9c7482715124cc7c7a28470dfaf66dd4fa65",
-    "explorer": "https://stellar.expert/explorer/testnet/contract/CDHMJVCYLXWVRM3AMWLD54UAHT6EKB3UHW2RZNXT5WIQTQXVW6GG6ZF5"
+    "contract": "CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5",
+    "wasmHash": "26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b",
+    "explorer": "https://stellar.expert/explorer/testnet/contract/CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5"
   },
   "polls": {
     "example": {
-      "contract": "CCK25LP3UCRFJ7ZHX7JFSVVQKYA7JKUEHYNJ5BE2NMTDEDR4YZUJIYMO",
-      "pollId": "13162922868064023748109136452120295064082619617621631768216960464752407728427",
+      "contract": "CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB",
+      "pollId": "8801646359898888494572405448603644774699877812874785424103699046304181646801",
       "options": 3,
       "minEnrolled": 3,
-      "explorer": "https://stellar.expert/explorer/testnet/contract/CCK25LP3UCRFJ7ZHX7JFSVVQKYA7JKUEHYNJ5BE2NMTDEDR4YZUJIYMO"
+      "explorer": "https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB"
     }
   },
   "costs": {
     "enroll": [
       {
-        "tx": "b51239446fba92910bd48b9b3b5c517f6bcb9b68066b813f58572e2a8560b19a",
-        "instructions": 14550073,
+        "tx": "f6b655d33165e4bf8384f7047ce0c84cc230335b44ded57369582e2f8de2aadd",
+        "instructions": 14550108,
         "stroops": 3602744
       },
       {
-        "tx": "3ecd04be8505a690cfaa30d7b4a09ebf7a6772a1cf9682b9c6aefe383ee348fc",
-        "instructions": 14529441,
+        "tx": "91bffb9eb7a574fc55f6662886c7c09dc80d9ccbe9c7d6db6790014c678de0a3",
+        "instructions": 14529477,
         "stroops": 245026
       },
       {
-        "tx": "47cb1b30c6557ed793b3235381793b877bc847df6ebe8f66ee8253581ff0b0bd",
-        "instructions": 14528203,
+        "tx": "8a04fcfca31e32e6e6efd0ada64b072d644d86b19020f405fa03bf207580423c",
+        "instructions": 14528238,
         "stroops": 245026
       }
     ],
     "vote": [
       {
-        "tx": "e59e3ea201d861a508557646ada6aecee3d1e049ae4e0cd8971800a96572cfd6",
-        "instructions": 48933114,
+        "tx": "c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26",
+        "instructions": 48933132,
         "stroops": 222028
       },
       {
-        "tx": "1e4cd7d35b661e5542758660bceb683374e0e4667ee9dd65b62fca636079d6db",
-        "instructions": 48933114,
+        "tx": "2320ea837edbc3b98b0e2da16360f7bdbd53ef76dbe6d6ea29b847ae2f309fa4",
+        "instructions": 48933132,
         "stroops": 222028
       }
     ]

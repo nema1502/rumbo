@@ -1,36 +1,58 @@
-// Lo que depende del pedido HTTP para entrar al panel: la cookie con la clave de organizador, cómo se
-// lee en las páginas y en las rutas de la API, y la comprobación que usan las páginas y las rutas. Al panel
-// de un evento se entra de dos maneras: con la clave del evento (el enlace ?k=, que queda en su cookie; sirve
-// para compartirla con quien coorganiza y para el servidor MCP) o con la sesión de la cuenta de organizador
-// que lo creó o lo coorganiza (organizador.ts, coorganizar.ts).
+// Lo que depende del pedido HTTP para entrar al panel: la cookie del panel, cómo se lee en las páginas y en las
+// rutas de la API, y la comprobación que usan las páginas y las rutas. Al panel de un evento se entra de dos
+// maneras: con la clave del evento (el enlace ?k=, que deja una ficha en su cookie; sirve para compartirla con quien
+// coorganiza y para el servidor MCP) o con la sesión de la cuenta de organizador que lo creó o lo coorganiza
+// (organizador.ts, coorganizar.ts).
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { eventRole, type EventRole } from "./coorganizar.ts";
 import { findEventBySlug, oldSlugsOf } from "./kit/direccion.ts";
 import { ORGANIZER_COOKIE, organizerFromRequest, resolveOrganizerSession } from "./organizador.ts";
-import { verifyOrganizerKey } from "./panel.ts";
+import { getOrCreateOrganizerKey, verifyOrganizerKey } from "./panel.ts";
 import { getRepo, type EventRecord, type Organizer } from "./repo.ts";
 
 /** El parámetro con el que la clave llega en el enlace: /admin/<evento>?k=... */
 export const PANEL_KEY_QUERY = "k";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
+const PANEL_COOKIE_PREFIX = "rumbo.panel.";
+
 export function panelCookieName(slug: string): string {
-  return `rumbo.panel.${slug}`;
+  return `${PANEL_COOKIE_PREFIX}${slug}`;
 }
 
-/** La clave que trae el pedido de una página: la cookie de ese evento. */
+/**
+ * Lo que va en la cookie: no es la clave sino una ficha que sale de ella, abre un solo evento y vence a los treinta días.
+ * Quien copie la cookie no tiene la clave, y cambiar la clave cierra todas las sesiones que salieron de la anterior.
+ */
+export function panelTicket(eventId: string, key: string, now: number = Date.now()): string {
+  const expires = Math.floor(now / 1000) + COOKIE_MAX_AGE;
+  return `${expires}.${ticketMac(eventId, key, expires)}`;
+}
+const TICKET_RE = /^(\d{10,11})\.([A-Za-z0-9_-]{43})$/;
+const ticketMac = (eventId: string, key: string, expires: number): string => createHmac("sha256", key).update(`rumbo.panel:${eventId}:${expires}`, "utf8").digest("base64url");
+
+/** Si lo que trae el navegador abre ese panel: la ficha de su cookie, o la clave misma (el enlace ?k=, y las cookies de antes de la ficha). */
+export async function opensPanel(eventId: string, given: string | null | undefined, now: number = Date.now()): Promise<boolean> {
+  const [, expires, mac] = TICKET_RE.exec(given ?? "") ?? [];
+  if (!expires || !mac) return verifyOrganizerKey(eventId, given);
+  if (Number(expires) * 1000 <= now) return false;
+  return timingSafeEqual(Buffer.from(ticketMac(eventId, await getOrCreateOrganizerKey(eventId), Number(expires))), Buffer.from(mac));
+}
+
+/** La ficha que trae el pedido de una página: la cookie de ese evento. */
 export async function panelKeyFromCookies(slug: string): Promise<string | null> {
   return (await cookies()).get(panelCookieName(slug))?.value ?? null;
 }
 
-/** La clave que trae un pedido a la API: ?k= o la cookie. */
+/** Lo que trae un pedido a la API para entrar: la clave en ?k=, o la ficha de la cookie. */
 export function panelKeyFromRequest(request: NextRequest, slug: string): string | null {
   return request.nextUrl.searchParams.get(PANEL_KEY_QUERY) ?? request.cookies.get(panelCookieName(slug))?.value ?? null;
 }
 
-export function setPanelCookie(response: NextResponse, request: NextRequest, slug: string, key: string): void {
-  response.cookies.set(panelCookieName(slug), key, {
+export function setPanelCookie(response: NextResponse, request: NextRequest, slug: string, ticket: string): void {
+  response.cookies.set(panelCookieName(slug), ticket, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
@@ -43,13 +65,20 @@ export function setPanelCookie(response: NextResponse, request: NextRequest, slu
  * Lo mismo, desde una acción de servidor (crear un evento): ahí no hay respuesta propia donde poner la cookie y
  * una redirección a /api/.../entrar la haría el servidor por su cuenta, sin que el navegador la reciba.
  */
-export async function rememberPanelKey(slug: string, key: string): Promise<void> {
+export async function rememberPanelTicket(slug: string, ticket: string): Promise<void> {
   const secure = (await headers()).get("x-forwarded-proto") === "https";
-  (await cookies()).set(panelCookieName(slug), key, { httpOnly: true, sameSite: "lax", path: "/", maxAge: COOKIE_MAX_AGE, secure });
+  (await cookies()).set(panelCookieName(slug), ticket, { httpOnly: true, sameSite: "lax", path: "/", maxAge: COOKIE_MAX_AGE, secure });
 }
 
 export function clearPanelCookie(response: NextResponse, slug: string): void {
   response.cookies.set(panelCookieName(slug), "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
+}
+
+/** Al salir de la cuenta: borra la clave de todos los paneles que este navegador recordaba, no solo la de uno. */
+export function clearPanelCookies(response: NextResponse, request: NextRequest): void {
+  for (const { name } of request.cookies.getAll()) {
+    if (name.startsWith(PANEL_COOKIE_PREFIX)) clearPanelCookie(response, name.slice(PANEL_COOKIE_PREFIX.length));
+  }
 }
 
 /**
@@ -95,7 +124,7 @@ export async function resolvePanelAccess(event: EventRecord, organizerToken: str
   const organizer = (await resolveOrganizerSession(repo, organizerToken))?.organizer ?? null;
   const role = organizer ? await eventRole(organizer, event) : null;
   if (organizer && role) return { via: "organizer", organizer, role };
-  if (await verifyOrganizerKey(event.id, panelKey)) return { via: "key", organizer: null, role: null };
+  if (await opensPanel(event.id, panelKey)) return { via: "key", organizer: null, role: null };
   return null;
 }
 
@@ -138,6 +167,6 @@ export async function authorizePanelRequest(request: NextRequest, slug: string):
   const role = organizer ? await eventRole(organizer, event) : null;
   if (organizer && role) return { event, via: "organizer", organizer, role };
   const key = await eventKeyFromCookies((name) => request.cookies.get(name)?.value, event, panelKeyFromRequest(request, slug));
-  if (await verifyOrganizerKey(event.id, key)) return { event, via: "key", organizer: null, role: null };
+  if (await opensPanel(event.id, key)) return { event, via: "key", organizer: null, role: null };
   return { response: NextResponse.json({ error: "unauthorized" }, { status: 401 }) };
 }

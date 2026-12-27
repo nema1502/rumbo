@@ -39,7 +39,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ fontSize: card.name.length > 40 ? 64 : 80, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.02em" }}>{card.name}</div>
-          <div style={{ display: "flex", fontSize: 36, color: OG_COLORS.acento, fontWeight: 700 }}>{`${card.date} · ${card.time}`}</div>
+          <div style={{ display: "flex", fontSize: 36, color: OG_COLORS.acento, fontWeight: 700 }}>{`${card.date}, ${card.time}`}</div>
           <div style={{ display: "flex", fontSize: 32 }}>{card.where}</div>
         </div>
         <div style={{ display: "flex", fontSize: 28 }}>{card.organizer}</div>

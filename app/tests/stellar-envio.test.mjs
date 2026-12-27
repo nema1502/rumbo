@@ -4,7 +4,7 @@
 // algo para reintentar, no como un error de la transacción). Sin red: el nodo y el reloj son de mentira.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Account, Networks, Operation, TransactionBuilder, rpc } from "@stellar/stellar-sdk";
+import { Account, Networks, Operation, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
 import { entornoDePrueba, eventoDePrueba, paseDePrueba, qrImpreso } from "./lib/entorno.mjs";
 
 entornoDePrueba();
@@ -118,6 +118,17 @@ test("DUPLICATE y la transacción terminó mal: es el error de la transacción, 
     diagnosticEventsXdr: undefined,
   });
   await assert.rejects(sendAndWait(red, transaccion(), {}, { sleep: async () => {} }), (error) => isContractError(error) && /falló en la red/.test(error.message));
+});
+
+test("la transacción entró y el contrato la rechazó: el error dice cuál fue el motivo", async () => {
+  // Los dos últimos eventos de una de verdad: la segunda de dos puertas que leyeron a la vez el mismo pase, el 27 de
+  // diciembre de 2026 en la red de prueba (9780f715793c299f9f2bc46d62bedaead63c964b08d58bf0444a91d9cb717df4).
+  const eventos = [
+    "AAAAAAAAAAAAAAABKAh4IOJY74Yh+70BejsEf2eypFPn3nt8InCXEGoIjAYAAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAAEAAAADgAAADZlc2NhbGF0aW5nIE9rKFNjRXJyb3JUeXBlOjpDb250cmFjdCkgZnJhbWUtZXhpdCB0byBFcnIAAA==",
+    "AAAAAAAAAAAAAAAAAAAAAgAAAAAAAAACAAAADwAAAA5ob3N0X2ZuX2ZhaWxlZAAAAAAAAgAAAAAAAAAEAAAAAQ==",
+  ].map((evento) => xdr.DiagnosticEvent.fromXDR(evento, "base64"));
+  const red = nodo([{ status: "PENDING" }], { status: rpc.Api.GetTransactionStatus.FAILED, resultXdr: { result: { type: "txFailed" } }, diagnosticEventsXdr: eventos });
+  await assert.rejects(sendAndWait(red, transaccion(), {}, { sleep: async () => {} }), (error) => isContractError(error, "AlreadyCheckedIn") && error.code === 4);
 });
 
 test("TRY_AGAIN_LATER: espera y vuelve a mandar la misma transacción hasta que la tomen", async () => {

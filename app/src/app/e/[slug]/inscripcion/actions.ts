@@ -16,6 +16,7 @@ import { getLang } from "@/i18n/server.ts";
 import { isAccountKey, issueChallenge } from "@/server/cuenta-propia.ts";
 import { clientKey, walletChallengeAttempts } from "@/server/limites.ts";
 import { withoutEmails } from "@/server/log.ts";
+import { credentialHref } from "@/server/cuenta.ts";
 import { getRepo } from "@/server/repo.ts";
 import {
   RegistrationNotFound,
@@ -36,8 +37,11 @@ export interface FormState {
   fields?: { name?: string; email?: string };
   /** Lo que la persona escribió (y si marcó la casilla de contacto), para no perderlo. */
   values?: { name: string; email: string; contact?: boolean };
-  /** Ya tenía su credencial: se le mandó el enlace de nuevo a este correo. */
-  existing?: { email: string };
+  /**
+   * Ese correo o esa cuenta ya tenían su credencial en el evento. Con `href`, quien pide probó que es suya y se le
+   * muestra; con `revoked`, es suya y quien organiza la dio de baja. Sin nada, no se sabe quién la pide.
+   */
+  existing?: { href?: string; revoked?: boolean };
 }
 
 /** Con la cuenta propia, además: lo que la cuenta tiene que autorizar, o el USDC de prueba que tiene que aceptar. */
@@ -65,6 +69,7 @@ const FAILURE_KEYS: Record<FailureReason, string> = {
   wallet_invalid: "evento.error.cuentaPrueba",
   wallet_taken: "evento.error.cuentaOtroCorreo",
   wallet_mismatch: "evento.error.correoOtraCuenta",
+  email_unconfirmed: "evento.error.correoSinConfirmar",
   signature_invalid: "evento.error.autorizacion",
   signature_expired: "evento.error.autorizacionVencida",
   ticket_mismatch: "evento.error.entradaPropia",
@@ -87,7 +92,8 @@ function stateFor(t: T, result: RegistrationResult, values: FormState["values"])
       console.warn(`[inscripcion] ${result.reason}: ${withoutEmails(result.detail)}`);
       return { error: t(FAILURE_KEYS[result.reason]), values };
     case "existing":
-      return { existing: { email: result.person.email } };
+      if (result.accessKey) return { existing: { href: credentialHref(result.pass.id, result.accessKey) } };
+      return { existing: result.owner && result.pass.revokedAt ? { revoked: true } : {} };
     case "needs_signature":
       return { needsSignature: result.request, values };
     case "needs_trustline":

@@ -108,6 +108,11 @@ export function readWalletProof(raw: unknown): WalletProof | null {
   return { provider: (text(r.provider) || "pollar") as WalletProvider, publicKey: text(r.publicKey), challengeId: text(r.challengeId), signature: text(r.signature) };
 }
 
+/** Si la prueba tiene la forma de una: proveedor, cuenta, desafío y una firma ed25519. No dice si vale. */
+export function isProofShaped(proof: WalletProof | null): proof is WalletProof {
+  return proof !== null && isWalletProvider(proof.provider) && isAccountKey(proof.publicKey) && proof.challengeId !== "" && Buffer.from(proof.signature, "base64").length === 64;
+}
+
 export type SignedEntryProblem = "malformed" | "changed" | "unsigned" | "other_account" | "bad_signature";
 export type SignedEntryCheck = { ok: true; entry: xdr.SorobanAuthorizationEntry } | { ok: false; problem: SignedEntryProblem };
 

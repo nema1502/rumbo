@@ -60,10 +60,10 @@ const LOCAL_ENV_VALUE = "./data/despliegue-local.json";
 const LOCAL_PATH = resolve(APP_DIR, LOCAL_ENV_VALUE);
 /** El despliegue propio se arma acá y pasa a su lugar recién cuando está entero. */
 const WORK_PATH = join(dirname(LOCAL_PATH), "despliegue-local.en-curso.json");
-/** Los dos contratos de muestra, si el despliegue de muestra no dice cómo son. */
+/** Los dos contratos de muestra. El cupo es el del evento de seed.mjs: la credencial, el panel y el contrato dicen el mismo. */
 const SAMPLE_EVENTS = {
-  paid: { label: "paid", price: 10, capacity: 1000, benefits: 2 },
-  free: { label: "free", price: 0, capacity: 1000, benefits: 1 },
+  paid: { label: "paid", price: 10, capacity: 200, benefits: 2 },
+  free: { label: "free", price: 0, capacity: 200, benefits: 1 },
 };
 
 function readJson(file) {
@@ -213,12 +213,13 @@ async function ownDeployment({ keypairs, usdc }) {
     gate: keypairs.STELLAR_GATE_SECRET.publicKey(),
     sponsor: keypairs.STELLAR_SPONSOR_SECRET.publicKey(),
   };
-  // Cómo es cada contrato de muestra: como en el despliegue de muestra, así el seed y las pruebas andan igual.
+  // Cómo es cada contrato de muestra: precio y beneficios como en el despliegue de muestra, así el seed y las pruebas
+  // andan igual. El cupo no: el de muestra lo comparten muchas corridas y es de mil.
   const specs = {};
   for (const [name, fallback] of Object.entries(SAMPLE_EVENTS)) {
     const from = sample.events?.[name];
     specs[name] = from
-      ? { label: fallback.label, price: stellar.fromStroops(from.price ?? "0"), capacity: Number(from.capacity) || fallback.capacity, benefits: Number(from.benefits ?? fallback.benefits) }
+      ? { label: fallback.label, price: stellar.fromStroops(from.price ?? "0"), capacity: fallback.capacity, benefits: Number(from.benefits ?? fallback.benefits) }
       : fallback;
   }
 
@@ -242,7 +243,7 @@ async function ownDeployment({ keypairs, usdc }) {
       info.treasury === accounts.treasury &&
       info.asset === usdc.contract &&
       info.price === stellar.toStroops(spec.price) &&
-      info.capacity === spec.capacity &&
+      info.capacity >= spec.capacity && // los clones de antes tienen uno de mil, con sus inscripciones: sigue sirviendo
       info.benefits === spec.benefits &&
       info.issued < info.capacity;
     return fits ? info : null;
@@ -251,7 +252,7 @@ async function ownDeployment({ keypairs, usdc }) {
     contract,
     price: stellar.toStroops(spec.price).toString(),
     feeBps: info.fee_bps,
-    capacity: spec.capacity,
+    capacity: info.capacity,
     benefits: spec.benefits,
     explorer: `https://stellar.expert/explorer/testnet/contract/${contract}`,
   });

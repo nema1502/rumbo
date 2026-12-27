@@ -11,6 +11,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { copySite } from "./copiar-sitio.mjs";
 import { APP_DIR, readEnvFile } from "./lib/env.mjs";
 import { RequirementError, nextFreePort, portInUse, requireDependencies, requireNode, requireTestnet, stopTree } from "./lib/requirements.mjs";
 
@@ -147,6 +148,7 @@ async function main() {
   const logFile = "data/demo.log";
   const log = openSync(join(APP_DIR, logFile), "w");
   console.log(`\nStarting the app on port ${port} and compiling its pages (usually under a minute)...`);
+  copySite(); // la landing, que la app sirve en /
   server = spawn(process.execPath, [nextCli, "dev", "-p", String(port)], { cwd: APP_DIR, env: process.env, stdio: ["ignore", log, log], windowsHide: true });
   closeSync(log);
   stateFile = join(APP_DIR, "data", "demo.json");
@@ -167,6 +169,7 @@ async function main() {
   console.log(`
 Rumbo is running, ready in ${seconds()}. Open these:
 
+  Front page          ${base}/
   Event page          ${links.event}
   Scanner             ${links.scanner}
       Gate            ${codeOf("gate")}

@@ -4,35 +4,59 @@
 
 ### Seguí invitando con Luma. Rumbo maneja el día.
 
-La puerta, la comida y el informe para quien auspicia un evento de comunidad, desde un QR, sobre Stellar.<br>
-Asistir es gratis. Funciona aunque se caiga el Wi-Fi del lugar.
+Una sola lectura en la puerta abre el almuerzo, la polera y una votación secreta, y deja una cuenta que quien auspicia puede comprobar. Para eventos de comunidad, sobre Stellar.<br>
+Asistir es gratis. Hecho para seguir andando si se cae el Wi-Fi del lugar.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
 [![Hecho sobre Stellar](https://img.shields.io/badge/hecho%20sobre-Stellar-ffc629?style=flat-square)](https://stellar.org)
 [![Red: testnet](https://img.shields.io/badge/red-testnet-69788b?style=flat-square)](#evidencia-en-testnet)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Cómo correrlo](#cómo-correrlo)** | [Comprobalo](#comprobalo-vos) | [Evidencia](#evidencia-en-testnet) | [Lo nuevo de Full Orbit](#hecho-durante-full-orbit-14-al-29-de-diciembre-de-2026) | [Qué anda y qué no](#qué-anda-y-qué-no) | [Arquitectura](docs/architecture.md) | [English](README.md)
+**[Probalo ya](#probalo-ya)** | [Correlo](#cómo-correrlo) | [Comprobalo](#comprobalo-vos) | [Evidencia](#evidencia-en-testnet) | [Lo nuevo de Full Orbit](#hecho-durante-full-orbit-14-al-29-de-diciembre-de-2026) | [Qué anda y qué no](#qué-anda-y-qué-no) | [Arquitectura](docs/architecture.md) | [English](README.md)
 
 <img src="docs/img/event-day-es.webp" alt="Cuatro pantallas de celular: la página del evento con inscripción gratis, la credencial con su QR, el escáner en verde que dice Entró y el escáner en amarillo que dice Ya canjeado" width="100%">
 
 </div>
 
+## Probalo ya
+
+**[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, en la red de prueba de Stellar. Sin billetera y sin instalar nada. En cinco minutos hacés de las dos partes en un [evento de muestra](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=es), abierto hasta el 31 de enero:
+
+1. **Inscribite** con cualquier nombre y un correo `@example.com`. Tarda unos 15 segundos. Tocá **Ver mi credencial** y después **Copiar el código**.
+2. **Hacé de voluntario en la puerta.** En otra pestaña, abrí el [escáner](https://rumbo-eventos.vercel.app/scan?lang=es) con el código `VLDM-CIXS-J7AV`, elegí escribir el código, pegalo y comprobalo. Probá de nuevo: ya entró.
+3. **Entregá la polera.** Cerrá el puesto y abrí el de la polera con `5VRF-TQTO-CBIO`. Copiá tu código otra vez, porque cambia cada 20 segundos. La segunda vez lo rechaza un contrato. (La mesa del almuerzo es `Q5IU-XJPX-EI3D`, para la entrada paga.)
+4. **Votá en secreto**, ahora que entraste: volvé a tu credencial, tocá **Anotarme** y después **Votar**. [Esta página](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es) los cuenta. El voto no lleva ni nombre ni credencial, pero con tan poca gente el orden en que cada quien se anota todavía puede delatar alguno ([por qué](contracts/rumbo-vote/README.es.md#qué-no-garantiza)). Dos de las personas de la lista son de muestra, para que no tengas que esperar a otras.
+5. **Mirá lo que recibe quien auspicia.** [Este informe](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=es) ya cuenta tu entrada y tu polera. Tiene números y ningún nombre, y **Cómo comprobarlo** lleva a los contratos de donde salen.
+
+Estos códigos son públicos a propósito, solo para este evento. ¿Preferís tu propia copia? [Un comando](#cómo-correrlo).
+
+## Qué es nuevo y qué no
+
+**Lo nuevo, hecho en esta hackatón: la puerta es el padrón.** Nuestro contrato [`rumbo-vote`](contracts/rumbo-vote/README.es.md) le pregunta a [`rumbo-pass`](contracts/rumbo-pass/README.es.md) si entraste, y si no entraste te rechaza. Te anotás con tu cuenta y votás sin ella, con una prueba de conocimiento cero hecha en tu propio celular.
+
+**Lo que no es nuevo:**
+
+- **Leer un QR en la puerta.** [Luma](https://help.luma.com/p/check-in) lo hace, y [pretix](https://pretix.eu/about/en/features/checkin) lo hace sin conexión, con una lista por mesa. Si solo necesitás la puerta, usalos.
+- **La asistencia en Stellar.** [Stellar Passport](https://communityfund.stellar.org/submissions/recNtjEdsDndBoRBD) da sellos en la red por ir a un evento.
+- **El voto secreto en Stellar.** Lo tienen [Booth](https://github.com/stetang98/booth) y [ShadowKit](https://github.com/Batuhan4/shadowKit), con padrones escritos de antemano. Booth congela su lista antes de abrir la votación y ShadowKit esconde el conteo hasta el final, y con pocos votantes los dos guardan el secreto mejor que Rumbo hoy.
+
+**Lo que Rumbo suma es la unión.** Una sola lectura en la puerta abre el almuerzo, la polera y el voto, y ese mismo registro es el que cuenta quien auspicia.
+
 ## El problema
 
-La invitación está resuelta: Luma lo hace bien. El día del evento sigue corriendo en una planilla. Alguien del voluntariado tilda nombres en una hoja compartida hasta que se cae el Wi-Fi, los vales del almuerzo son papelitos y nadie sabe quién comió dos veces. Una semana después, quien auspicia recibe un número que alguien recuerda.
+La invitación está resuelta: Luma lo hace bien, y también lee la puerta. El resto del día sigue en papel y en una planilla. Los vales del almuerzo son papelitos, las poleras son una columna que alguien tilda a mano y nadie sabe quién comió dos veces. Una semana después, quien auspicia recibe un número que alguien recuerda.
 
 Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 personas, con alguien que auspicia**: meetups, hackatones, clubes universitarios, días de mujeres en tecnología, capítulos de Stellar. Para algunos, la cantidad de gente es plata. El programa de embajadores de Stellar, por ejemplo, solo cuenta un evento con [al menos veinte asistentes verificados](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting).
 
 ## Qué hace
 
-- **Trae a tus invitados de Luma**, con el CSV que Luma exporta, o recibe inscripciones en su propia página. Inscribirse es gratis, y nadie necesita billetera ni plata para ir.
+- **Trae a tus invitados de Luma**, con el CSV que Luma exporta, o recibe inscripciones en su propia página. Cada quien tiene su enlace personal, que hoy descargás y mandás vos. A quien llega solo con el QR que le mandó Luma, la puerta lo busca por su nombre. Inscribirse es gratis, y nadie necesita billetera ni plata para ir.
 - **Le da a cada persona una credencial** con un QR que cambia cada 20 segundos: una captura vieja no entra.
 - **Maneja la puerta y cada mesa desde los celulares del voluntariado.** Verde, ya usado o no corresponde. Sigue andando sin conexión y sincroniza después.
 - **Entrega cada cosa una sola vez:** almuerzo, café, polera, premio.
 - **Vende una entrada paga, opcional,** en USDC. La parte de quien organiza y la comisión del 2,5 por ciento se reparten en la misma transacción.
 - **Deja votar en secreto a quienes fueron.** Vota solo quien pasó por la puerta, una vez, y el voto no lleva ni nombre ni credencial. La prueba se hace en su propio celular y la comprueba un contrato. Sirve para el premio del público de una hackatón.
-- **Le muestra el día en vivo a quien organiza**, y a quien auspicia le da un informe con números y sin nombres.
+- **Le muestra el día en vivo a quien organiza**, y a quien auspicia le da el enlace a un informe con números y sin nombres.
 
 <p align="center">
   <img src="docs/img/organizer-panel-es.webp" alt="El panel de quien organiza: 12 credenciales, 10 entraron, el contraste con los contratos y cuánto se entregó de cada cosa" width="49%">
@@ -41,9 +65,11 @@ Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 
 
 <p align="center"><sub>Pantallas reales de la app sobre testnet, con personas de ejemplo.</sub></p>
 
-**Por qué Stellar, y no solo una base de datos.** Una base también puede rechazar un segundo almuerzo. Lo que no puede es dejar que quien pagó los almuerzos los cuente sin confiar en el servidor de quien organiza.
+**Quién paga.** Todavía nadie. Los eventos gratis lo van a usar gratis. Lo primero que vamos a probar es si quien auspicia, o el programa que está detrás del evento, paga por una cuenta que puede comprobar.
 
-- El contrato rechaza la segunda credencial, la segunda entrada y el segundo canje, los mande quien los mande.
+**Por qué Stellar, y no solo una base de datos.** Una base también puede rechazar un segundo almuerzo. Lo que no puede es mostrarle a quien auspicia que nadie cambió la cuenta después. Quien tiene la llave de la puerta todavía puede anotar algo que no pasó, pero nadie puede cambiar en silencio lo que ya quedó anotado.
+
+- El contrato rechaza la segunda credencial, la segunda entrada y el segundo canje, los mande quien los mande. [`pnpm race`](#comprobalo-vos) lo muestra con dos mesas en el mismo instante.
 - Deja votar a una sala, y cualquiera puede volver a contar sin preguntarnos nada. [Un contrato propio](contracts/rumbo-vote/README.es.md) lee quién entró, comprueba una prueba de conocimiento cero (Groth16 sobre BLS12-381) y suma el voto. El voto que queda en la red no dice de quién es.
 - La entrada se cobra y se reparte en una operación que ocurre entera o no ocurre. Rumbo nunca tiene la plata.
 - Quien asiste nunca necesita XLM: cada comisión de red la paga el servidor.
@@ -64,50 +90,54 @@ pnpm install && pnpm demo
 
 Después hacé los dos papeles, en unos cinco minutos:
 
-1. Abrí la página del evento e inscribite con cualquier nombre y correo. No se manda ningún correo, así que sirve una dirección `@example.com`. Tarda entre 15 y 40 segundos, porque crea una cuenta y una transacción de verdad en testnet.
-2. En tu credencial, tocá **Copiar el código**. Abrí el escáner en otra pestaña con el código de la puerta (Gate), pegalo y tocá **Verificar**. Entraste. Probá otra vez: ya entró.
+1. Abrí la página del evento e inscribite con cualquier nombre y correo. No se manda ningún correo, así que sirve una dirección `@example.com`. Tarda entre 10 y 40 segundos, porque crea una cuenta y una transacción de verdad en testnet.
+2. Tocá **Ver mi credencial** y después **Copiar el código**. Abrí el escáner en otra pestaña con el código de la puerta (Gate), pegalo y tocá **Verificar**. Entraste. Probá otra vez: ya entró.
 3. Prendé **Simular sin conexión** y verificá una credencial de nuevo. El escáner decide igual, y sincroniza cuando lo apagás.
 4. Cerrá el puesto, abrí el del stand de poleras (T-shirt stand) con su código y verificá la credencial (copiá el código otra vez, porque cambia). Probá de nuevo: ya canjeado.
 5. Abrí el panel de quien organiza y tocá **Verificar el registro del evento**: compara el panel con los contratos.
 
-Si el puerto 3000 está ocupado: `pnpm demo --port 3001`. Las variables están explicadas en [`app/.env.example`](app/.env.example), y no hace falta poner ninguna. También hay una [copia publicada](https://rumbo-eventos-app.vercel.app), pero es una versión anterior, del 21 de noviembre, y sus eventos de muestra ya pasaron.
+Si el puerto 3000 está ocupado: `pnpm demo --port 3001`. Las variables están explicadas en [`app/.env.example`](app/.env.example), y no hace falta poner ninguna. La [copia publicada](#probalo-ya) corre este mismo código.
 
 ## Comprobalo vos
 
 ```bash
 pnpm verify     # en rumbo/app, con la demo levantada o sin ella
+pnpm race       # dos mesas, la misma persona, el mismo instante: medio minuto
+pnpm vote       # la votación secreta, con cinco intentos de trampa: un minuto y medio
 ```
 
-Hace el recorrido entero contra testnet en **unos dos minutos y medio**: 97 comprobaciones (100 si tiene que levantar la app) y 11 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
+Ninguno pide una llave. `pnpm verify` hace el recorrido entero contra testnet en **unos dos minutos y medio**: 97 comprobaciones (100 si tiene que levantar la app) y 11 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
 
 Si algo falla, termina con error. La salida de nuestra última corrida está en [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
 
 ## Evidencia en testnet
 
-De esa corrida, de la noche del 26 de diciembre de 2026 en Bolivia (el explorador muestra el 27, en UTC):
+De esa corrida, apenas pasada la medianoche del 27 de diciembre de 2026 en Bolivia (04:40 UTC):
 
 | Paso | Función del contrato | Transacción |
 |---|---|---|
-| Inscripción gratis | `register` | [`033b1a6a…`](https://stellar.expert/explorer/testnet/tx/033b1a6a99ecef264369dd8b3176eb68688e21872801474d1702a20d17b09a25) |
-| Inscripción gratis, firmada con la llave de la propia persona | `register` | [`817a7983…`](https://stellar.expert/explorer/testnet/tx/817a79831d7cf476295f16dac9eded31205323bc4fd6975d78c70e3373ab3682) |
-| Quien compra cambia 12,04 XLM de prueba por 20 USDC en la propia red de Stellar | path payment | [`fa6c3a9a…`](https://stellar.expert/explorer/testnet/tx/fa6c3a9aa4d4858a09468e9fd61e351959d251df1a355111d2c836e17d5a831f) |
-| Entrada paga: 9,75 USDC a quien organiza y 0,25 a Rumbo, a la vez | `buy` | [`b89088cb…`](https://stellar.expert/explorer/testnet/tx/b89088cb15b911885f3581332d119d82fd1e0df56f74c024b0e77377d1943714) |
-| Entrada al evento, firmada por la puerta | `check_in` | [`a5cd531a…`](https://stellar.expert/explorer/testnet/tx/a5cd531a6eba48776c92ccb36bb42834de810e5bbc2bae8c7c992636e6961150) |
-| Almuerzo, firmado por la puerta | `redeem` | [`934598a2…`](https://stellar.expert/explorer/testnet/tx/934598a2d47fff8356ee369f812ed0917a1e4c68d1aa0db09e9a86490a2c63a0) |
+| Inscripción gratis | `register` | [`d31e2799…`](https://stellar.expert/explorer/testnet/tx/d31e2799db29760c3e3c7fb0de58fbf3521abe7ea4fb71d08aea1b07effdcb58) |
+| Inscripción gratis, firmada con la llave de la propia persona | `register` | [`13b6e9f5…`](https://stellar.expert/explorer/testnet/tx/13b6e9f5bd2076e3d3f19cb8e12404c28851d3e357fb55eabff3ffdb57e24a06) |
+| Quien compra cambia XLM de prueba por 20 USDC en la propia red de Stellar | path payment | [`117c490c…`](https://stellar.expert/explorer/testnet/tx/117c490c7fa07f9a9342ea0d93f70cce2408c96a1aa13b25cabb280b62d4730f) |
+| Entrada paga: 9,75 USDC a quien organiza y 0,25 a Rumbo, a la vez | `buy` | [`58ed1aba…`](https://stellar.expert/explorer/testnet/tx/58ed1aba01462b39c0676edaf7da992be6cedee89582d419c8f432266cd4e217) |
+| Entrada al evento, firmada por la puerta | `check_in` | [`d387230b…`](https://stellar.expert/explorer/testnet/tx/d387230b2559f284d1b9d1eee12ded6569ace7cc40a9aeb0cad9a192417e6bbf) |
+| Almuerzo, firmado por la puerta | `redeem` | [`dc51bad5…`](https://stellar.expert/explorer/testnet/tx/dc51bad5b802347c8918c3022c343d7f0bfcbdcdc91766f6d1545e64e794b3f9) |
+| Un voto secreto: la transacción no dice quién votó | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 
-**Y la que importa: dos mesas, la misma persona, el mismo instante.** Salteamos la fila de nuestro servidor y mandamos dos transacciones válidas a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
+**Y la que importa: dos mesas, la misma persona, el mismo instante.** `pnpm race` se saltea la fila de nuestro servidor. Cada mesa manda con su propia cuenta, la red simula las dos transacciones como válidas y salen a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
 
 | Función | Aceptada | Rechazada |
 |---|---|---|
-| `check_in` | [`300303c4…`](https://stellar.expert/explorer/testnet/tx/300303c47b709a0526fdae05236e0b8592f305a571dfd4ec3bdfda6b71e8a93d) | [`4e2fe1c4…`](https://stellar.expert/explorer/testnet/tx/4e2fe1c48f839ef2e8cef2200f35769b3a2b5a461fd52ee02ec9ae73d6824ba0), `AlreadyCheckedIn` (#4) |
-| `redeem` | [`bcd83a64…`](https://stellar.expert/explorer/testnet/tx/bcd83a64d2a1c2bf15d73cc8f96975300c47de81934b10474635a05769be6d93) | [`969a72a6…`](https://stellar.expert/explorer/testnet/tx/969a72a6653bacd5e08f874ae8748df243fae484620c03ea60ce22fe205438f7), `AlreadyRedeemed` (#6) |
+| `check_in` | [`8a1d5bdc…`](https://stellar.expert/explorer/testnet/tx/8a1d5bdcc52902e658f1d1b4c876d65b83040eb825a279a0980a599b12abb361) | [`bd7ace47…`](https://stellar.expert/explorer/testnet/tx/bd7ace47531a468b4994a546cce72fb3b30a31d6c977587f1ac6e6faeb14f078), `AlreadyCheckedIn` (#4) |
+| `redeem` | [`cb07497e…`](https://stellar.expert/explorer/testnet/tx/cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14) | [`7226141f…`](https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2), `AlreadyRedeemed` (#6) |
 
 | Contrato | Dirección |
 |---|---|
-| `rumbo-pass`, entrada gratis de esa corrida | [`CD22U3IJNRUHPZ2JJRAGHHVA3WG54GAAVKK44DLZPW3E5Z6OP25ZKYGF`](https://stellar.expert/explorer/testnet/contract/CD22U3IJNRUHPZ2JJRAGHHVA3WG54GAAVKK44DLZPW3E5Z6OP25ZKYGF) |
-| `rumbo-pass`, entrada paga de esa corrida | [`CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY`](https://stellar.expert/explorer/testnet/contract/CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY) |
-| `rumbo-pass`, las dos mesas a la vez | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
+| `rumbo-pass`, entrada gratis de esa corrida | [`CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC`](https://stellar.expert/explorer/testnet/contract/CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC) |
+| `rumbo-pass`, entrada paga de esa corrida | [`CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2`](https://stellar.expert/explorer/testnet/contract/CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2) |
+| `rumbo-pass`, las dos mesas a la vez | [`CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG`](https://stellar.expert/explorer/testnet/contract/CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG) |
 | `rumbo-pass`, el despliegue de muestra, solo con la CLI de Stellar | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
+| `rumbo-vote`, la votación de muestra, abierta | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
 | USDC, el que emite Circle en la red de prueba | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 **El código que corre en la red es el de este repositorio, y no hace falta que nos creas.** GitHub lo compiló desde `main`, en [esta corrida pública](https://github.com/nema1502/rumbo/actions/runs/52035919111), y firmó el resultado. Desplegamos esos mismos bytes. Para comprobarlo:
@@ -116,6 +146,16 @@ De esa corrida, de la noche del 26 de diciembre de 2026 en Bolivia (el explorado
 stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --out-file rumbo_pass.wasm
 gh attestation verify rumbo_pass.wasm -R nema1502/rumbo
 ```
+
+**Contá los almuerzos sin nosotros.** Solo con la [CLI de Stellar](https://developers.stellar.org/docs/tools/cli), preguntale al contrato pago de esa corrida quiénes entraron y qué canjeó cada persona. Lee la red, no nuestro servidor, y no firma nada. La dirección larga es la cuenta de la puerta de ese evento, porque la CLI pide una:
+
+```bash
+rumbo() { stellar contract invoke --quiet --network testnet --source-account GDFTVD5JHNTK2M27I4UHYJWERIPQ43XKLSKKIQJJEPQLHHQN4TUHINZ5 --id CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2 --send no -- "$@"; }
+rumbo info
+for who in $(rumbo attendees | tr -d '[]"' | tr , ' '); do rumbo status --who $who; done
+```
+
+Cada línea es una persona que entró. `redeemed` dice qué se llevó: en este contrato, 0 es el almuerzo y 1 es la polera. El informe para quien auspicia dice qué es cada número en su evento, en **Cómo comprobarlo**.
 
 ## Hecho durante Full Orbit (14 al 29 de diciembre de 2026)
 
@@ -129,12 +169,13 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Esa línea en los cinco flujos principales, con arreglos para el celular | 18 dic | [#123](https://github.com/nema1502/rumbo/pull/123) |
 | La credencial vuelve a abrir sin señal, con el último estado que conoció | 18 dic | [#124](https://github.com/nema1502/rumbo/pull/124) |
 | Un script que encuentra los datos del contrato por vencer y los renueva | 18 dic | [#124](https://github.com/nema1502/rumbo/pull/124) |
+| Una sola web: la landing, los eventos, un solo ingreso y el panel de quien organiza, todo en la misma app | 26 y 27 dic | [#173](https://github.com/nema1502/rumbo/pull/173) |
 | El CI en paralelo: de seis a diez minutos, a dos | 26 dic | [#158](https://github.com/nema1502/rumbo/pull/158) |
 | Un comando para correrlo, uno para comprobarlo, y la arquitectura y el modelo de amenazas en inglés | 26 dic | [#171](https://github.com/nema1502/rumbo/pull/171) |
-| Las entradas cobran en el USDC de Circle, comprado con XLM en la red, y el contrato en la red es el que firmó GitHub | 26 dic | [#163](https://github.com/nema1502/rumbo/issues/163) |
-| Una votación secreta para quienes entraron: el circuito, el contrato, las pantallas y un comando que la corre en la red de prueba | 26 dic | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.es.md), [`circuits/vote`](circuits/vote/README.es.md) |
+| Las entradas cobran en el USDC de Circle, comprado con XLM en la red, y el contrato en la red es el que firmó GitHub | 26 dic | [#174](https://github.com/nema1502/rumbo/pull/174) |
+| Una votación secreta para quienes entraron: el circuito, el contrato, las pantallas y un comando que la corre en la red de prueba | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 
-**Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces; la inscripción, la credencial con el QR que rota, el escáner sin conexión, el panel, el informe para quien auspicia, la importación desde Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana.
+**Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces; la inscripción, la credencial con el QR que rota, el escáner sin conexión, el panel, el informe para quien auspicia, la importación desde Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana. Siete mejoras que Guido escribió entre el 3 y el 6 de diciembre se fusionaron el 26 ([#161](https://github.com/nema1502/rumbo/pull/161)): también son de antes.
 
 ## Qué anda y qué no
 
@@ -150,6 +191,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Cuentas para quien no trae una | **Solo de prueba** | Las crea nuestro servidor y guarda la llave. En mainnet no va a ser así ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renovar los datos del contrato antes de que venzan | **Solo de prueba** | Un script que se corre a mano. Probado contra una red simulada |
 | Entrar con Google o con el correo, con una cuenta tuya | **Depende de [Pollar](https://pollar.xyz)** | Apagado por defecto. `pnpm verify` hace ese camino con una llave local en lugar de la billetera |
+| Entrada gratis sin cuenta, en un servidor que tiene ingreso | **Apagado por defecto** | Nada prueba que el correo sea de quien lo escribe: si alguien escribe el tuyo primero, tiene la misma credencial que vas a encontrar en tu cuenta. Por eso `RUMBO_GUEST_SIGNUP` viene apagada |
 | Correo con el enlace de la credencial | **Falta** | El enlace se muestra en pantalla o se baja en CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) |
 | Una llave de la puerta en manos de quien organiza, no de nuestro servidor | **Falta** | Por qué importa: [modelo de amenazas](docs/threat-model.md) |
 | Más de una transacción a la vez | **Falta** | La cadena anota unas 13 por minuto. La puerta no la espera ([#62](https://github.com/nema1502/rumbo/issues/62)) |
@@ -169,7 +211,7 @@ flowchart LR
 - **Un contrato de Soroban por tipo de entrada**, con el precio, el cupo y la comisión fijos desde que se crea. No tiene dueño ni función para actualizarlo.
 - **Dos firmas que importan.** Quien asiste autoriza `register` o `buy`. La cuenta de la puerta autoriza `check_in` y `redeem`. El servidor paga las dos cosas.
 - **Los nombres y los correos nunca van a la cadena**, ni siquiera como huella. El contrato ve una cuenta por persona.
-- **Unos 0,05 XLM por persona** en comisiones de red, por una inscripción, una entrada y dos canjes. Medido en testnet.
+- **Unos 0,05 XLM por persona** en comisiones de red, por una inscripción, una entrada y dos canjes. Medido en testnet. La primera persona de cada contrato cuesta más, unos 0,12 XLM solo la inscripción, porque además renueva el contrato ([las cifras, en inglés](docs/architecture.md#8-measured-costs-and-times)).
 
 El detalle, con cada afirmación enlazada a su archivo, está en **[docs/architecture.md](docs/architecture.md)** (en inglés). El contrato está en [contracts/rumbo-pass](contracts/rumbo-pass/README.es.md).
 
@@ -199,7 +241,7 @@ El [CI](.github/workflows/ci.yml) corre los tipos, el build y las pruebas en los
 | [`contracts/rumbo-pass`](contracts/rumbo-pass/README.es.md) | El contrato, en Rust, y sus pruebas |
 | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.es.md) | El contrato de la votación, y [`circuits/vote`](circuits/vote/README.es.md), su circuito y la ceremonia de su llave |
 | [`app`](app/README.md) | La app, en Next.js y TypeScript |
-| [`site`](site) | La landing, [rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app) |
+| [`site`](site) | La landing. La app la copia y la sirve en `/` |
 | [`docs`](docs) | La [arquitectura](docs/architecture.md) y el [modelo de amenazas](docs/threat-model.md), en inglés, y la [guía para quien organiza](docs/guia/organizar.md) |
 
 ## Usalo en tu próximo evento

@@ -1,13 +1,19 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
+import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import "./globals.css";
+import "@/components/cuenta/cuenta.css";
 import { Marca } from "@/components/Marca.tsx";
+import { BotonCuenta } from "@/components/cuenta/BotonCuenta.tsx";
 import { FueraDelEscaner } from "@/components/escaner/FueraDelEscaner.tsx";
 import { SelectorIdioma } from "@/components/SelectorIdioma.tsx";
 import { BotonTema } from "@/components/Tema.tsx";
 import { I18nProvider } from "@/i18n/client.tsx";
 import { dictionaries, makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
+import { ACCOUNT_COOKIE } from "@/lib/cuenta.ts";
+import { pollarEnabled } from "@/server/accounts.ts";
 
 // El navegador pide colores literales antes de cargar el CSS: reflejan --papel.
 const papelDia = "#f7f2e8";
@@ -37,6 +43,7 @@ const THEME_SCRIPT = `try{var t=localStorage.getItem("rumbo.theme");if(t==="dark
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const lang = await getLang();
   const t = makeT(lang);
+  const conSesion = (await cookies()).get(ACCOUNT_COOKIE)?.value === "1";
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
@@ -59,6 +66,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <SelectorIdioma />
                   </Suspense>
                   <BotonTema />
+                  {/* Sin Pollar no hay cuenta a la que entrar: el botón no sale (tampoco en Solana). */}
+                  {pollarEnabled() && <BotonCuenta conSesion={conSesion} />}
                 </div>
               </FueraDelEscaner>
             </div>
@@ -69,6 +78,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <footer className="pie">
               <div className="contenedor">
                 <span>{t("pie.hecho")}</span>
+                <Link className="enlace" href="/eventos">
+                  {t("nav.eventos")}
+                </Link>
                 <a className="enlace" href="https://github.com/nema1502/rumbo" rel="noopener">
                   {t("pie.codigo")}
                 </a>

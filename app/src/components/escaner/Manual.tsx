@@ -20,6 +20,8 @@ interface Props {
   snapshot: ScanSnapshot;
   /** Lo que este celular ya registró y todavía no llegó al servidor. */
   local: Map<string, LocalUsage>;
+  /** Se abrió sola: la persona mostró el QR que le mandó Luma. */
+  conQrDeLuma: boolean;
   onMarcar: (match: DoorMatch) => void;
   onVolver: () => void;
   /** El servidor contestó que a este celular lo sacaron del puesto. */
@@ -28,7 +30,7 @@ interface Props {
 
 const DEBOUNCE_MS = 300;
 
-export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver, onSacado }: Props) {
+export function Manual({ token, enLinea, snapshot, local, conQrDeLuma, onMarcar, onVolver, onSacado }: Props) {
   const t = useT();
   const lang = useLang();
   const [consulta, setConsulta] = useState("");
@@ -117,6 +119,7 @@ export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver, on
     <div className="esc-manual">
       <div className="esc-manual-buscar">
         <h2 className="esc-manual-titulo">{t("escaner.buscar.titulo")}</h2>
+        {conQrDeLuma && <Aviso>{t("escaner.buscar.luma")}</Aviso>}
         <Campo
           id="esc-buscar"
           etiqueta={t("escaner.buscar.campo")}

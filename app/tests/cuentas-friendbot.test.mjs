@@ -218,7 +218,9 @@ test("si friendbot contesta, nada cambia: la cuenta no se crea otra vez", async 
     const repo = getRepo();
     const provider = new DevAccountProvider(repo);
     const person = await crearPersona("Friendbot contesta");
-    const cuenta = await provider.getOrCreateForPerson(person.id);
+    await provider.getOrCreateForPerson((await crearPersona("Entrada gratis")).id);
+    assert.equal(mandadas.length, antes, "para una entrada gratis alcanza con la cuenta de friendbot: ninguna transacción de más");
+    const cuenta = await provider.getOrCreateForPerson(person.id, 10);
     const ops = mandadas.at(-1).operations;
     assert.deepEqual(ops.map((o) => o.type), ["changeTrust", "pathPaymentStrictReceive"], "sin createAccount de más");
     assert.equal(ops[0].source, cuenta);
@@ -229,7 +231,7 @@ test("si friendbot contesta, nada cambia: la cuenta no se crea otra vez", async 
     assert.equal(Number(ops[1].sendMax), 12.6, "lo cotizado más un 5 por ciento");
     assert.equal(mandadas.at(-1).signatures.length, 2, "firman la patrocinadora, que paga la comisión, y la cuenta");
     assert.ok(mandadas.length > antes);
-    assert.equal(pedidosFriendbot.length - pedidosAntes, 2, "una para fundWithFriendbot sola y una del proveedor");
+    assert.equal(pedidosFriendbot.length - pedidosAntes, 3, "una para fundWithFriendbot sola y una por cada persona");
   } finally {
     usarFetch(fetchOriginal);
   }
@@ -247,7 +249,7 @@ test("si la cuenta ya existe en la red, no se le crea otra y sigue la línea de 
     const repo = getRepo();
     const provider = new DevAccountProvider(repo);
     const person = await crearPersona("Ya existía");
-    await provider.getOrCreateForPerson(person.id);
+    await provider.getOrCreateForPerson(person.id, 10);
     const ops = mandadas.at(-1).operations;
     assert.deepEqual(ops.map((o) => o.type), ["changeTrust", "pathPaymentStrictReceive"], "la cuenta ya existe: nada que crear");
     assert.ok(mandadas.length > antes);

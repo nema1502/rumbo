@@ -4,6 +4,8 @@
 
 Una votación donde solo votan quienes **entraron** al evento, una vez cada uno, y ningún voto dice de quién es. Para el premio del público de una hackatón o para lo que decide una comunidad. Rust sobre Soroban (`soroban-sdk` 28), con pruebas de conocimiento cero Groth16 sobre BLS12-381.
 
+Hay otras votaciones secretas en Stellar. [Booth](https://github.com/stetang98/booth) congela su padrón antes de abrir la votación, y [ShadowKit](https://github.com/Batuhan4/shadowKit) esconde el conteo hasta que cierra. Con pocos votantes, las dos guardan el secreto mejor que esta ([por qué](#qué-no-garantiza)). Lo que esta suma es la puerta: nadie escribe el padrón. El derecho a votar sale de haber entrado, y lo comprueba un contrato.
+
 Cada votación despliega su propio contrato. Votar son dos pasos:
 
 1. **Anotarse, con firma.** El teléfono inventa dos números secretos y manda solo su hash, el compromiso. El contrato le pregunta al [pase del evento](../rumbo-pass/README.es.md) si esa cuenta entró, y lo guarda.
@@ -92,7 +94,7 @@ La primera anotación cuesta más porque paga 120 días de guardado del contrato
 
 La lista, los votos y el conteo tienen 120 días de guardado desde que se escriben por primera vez. Lo que se escribe después los renueva solo si quedan menos de 30. Hasta que se anota la primera persona, el contrato tiene el mínimo de la red, siete días en la de prueba.
 
-**El contrato no renueva su propio código**, que es de todas las votaciones. Lo tiene que hacer alguien, o queda archivado. Para guardar el código o un resultado por más tiempo está `stellar contract extend`, que no pide permiso de nadie. Un número de votante archivado no se puede volver a usar: la red lo restaura, no lo olvida.
+**El contrato no renueva su propio código**, que es de todas las votaciones. Lo tiene que hacer quien lo sube: el guion de abajo pagó 120 días. Para guardar el código o un resultado por más tiempo está `stellar contract extend`, que no pide permiso de nadie. Un número de votante archivado no se puede volver a usar: la red lo restaura, no lo olvida.
 
 ## Cómo se usa desde otro proyecto
 
@@ -132,17 +134,25 @@ La transacción de `vote` la tiene que mandar una cuenta que no sea la de quien 
 ```bash
 cargo test -p rumbo-vote                             # 22 pruebas
 stellar contract build --package rumbo-vote          # rumbo_vote.wasm, 31,2 KB
-node contracts/rumbo-vote/scripts/demo-testnet.mjs   # la corrida en la red de prueba
+node contracts/rumbo-vote/scripts/demo-testnet.mjs ID_DE_CORRIDA   # la corrida en la red de prueba
 ```
 
-Las pruebas usan un `rumbo-pass` verdadero (`testdata/rumbo_pass.wasm`, el mismo de la votación de ejemplo; `pnpm vote` usa el más nuevo, que firmó GitHub y tiene otro hash) y pruebas de conocimiento cero verdaderas, hechas con la llave publicada (`src/fixtures.rs`, que se rehace con `pnpm fixtures` en `circuits/vote`).
+Las pruebas usan un `rumbo-pass` verdadero (`testdata/rumbo_pass.wasm`, compilado por nosotros desde el mismo código; la votación de ejemplo y `pnpm vote` usan el que firmó GitHub, que tiene otro hash) y pruebas de conocimiento cero verdaderas, hechas con la llave publicada (`src/fixtures.rs`, que se rehace con `pnpm fixtures` en `circuits/vote`).
 
 La corrida quedó en [`demo/transcripcion.txt`](demo/transcripcion.txt) con lo que respondió la red:
 
 | Qué | Dónde |
 |---|---|
-| WASM (sha256) | `8f801949fdfc9c50fce3f93d5fd7ec779459db5a6e8eaa3b8a4c9cf99862f8d2` |
-| Votación de ejemplo | [`CCK25LP3UCRFJ7ZHX7JFSVVQKYA7JKUEHYNJ5BE2NMTDEDR4YZUJIYMO`](https://stellar.expert/explorer/testnet/contract/CCK25LP3UCRFJ7ZHX7JFSVVQKYA7JKUEHYNJ5BE2NMTDEDR4YZUJIYMO) |
-| Pase del evento | [`CDHMJVCYLXWVRM3AMWLD54UAHT6EKB3UHW2RZNXT5WIQTQXVW6GG6ZF5`](https://stellar.expert/explorer/testnet/contract/CDHMJVCYLXWVRM3AMWLD54UAHT6EKB3UHW2RZNXT5WIQTQXVW6GG6ZF5) |
+| WASM (sha256) | `1b7722385a0d18a15d72eaa736cc08390d6589c2496733c7ddc7a48233e97a1c` |
+| Votación de ejemplo | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
+| Pase del evento | [`CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5`](https://stellar.expert/explorer/testnet/contract/CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5) |
 
-Ese WASM se compiló en una máquina propia (Rust 1.99.0, Stellar CLI 30.0.1) y no tiene la firma de GitHub. El mismo flujo que firma `rumbo-pass` ya compila y firma `rumbo_vote.wasm` cuando corre en `main`, pero el contrato de la red de prueba todavía no es uno de esos. No va a dar el mismo hash: ese flujo usa otra versión del CLI y escribe la dirección del repositorio adentro del archivo.
+Ese WASM es el que compiló y firmó GitHub desde `main`, en [esta corrida pública](https://github.com/nema1502/rumbo/actions/runs/52057292319). Para comprobarlo sin creernos, se baja de la red y se le pregunta a GitHub quién lo hizo:
+
+```bash
+stellar contract fetch --network testnet --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --out-file onchain.wasm
+gh attestation verify onchain.wasm -R nema1502/rumbo --deny-self-hosted-runners \
+  --signer-workflow nema1502/rumbo/.github/workflows/contracts.yml --source-ref refs/heads/main
+```
+
+Una compilación propia puede dar otro hash, porque lo cambian el sistema y las herramientas.

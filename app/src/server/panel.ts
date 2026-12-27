@@ -16,6 +16,7 @@ import { isRafflePrize } from "./evento/incluye.ts";
 import { getDb, jsonParam, readJson, type Db } from "./base/index.ts";
 import { shortAccount } from "./coorganizar.ts";
 import { BUSY, tryExclusive } from "./compartido.ts";
+import { explorerUrl, reportNetwork } from "./explorador.ts";
 import { describeForLog } from "./log.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import {
@@ -30,6 +31,7 @@ import {
   type Pass,
   type PassStatus,
   type Repo,
+  type TicketType,
 } from "./repo.ts";
 import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
 import { isListOnly } from "./evento/por-lista.ts";
@@ -50,16 +52,33 @@ const isPendingSync = (row: { synced: boolean; duplicate: boolean; error: string
 /** Quince bytes al azar: veinticuatro letras y números en base32. */
 const ORGANIZER_KEY_BYTES = 15;
 
+/**
+ * Cómo queda la clave en la base. En producción va cifrada (base/cifrado.ts), así una copia de la base no abre los
+ * paneles, y en base64 porque la columna es de texto. En SQLite de desarrollo queda tal cual.
+ */
+const SEALED_KEY = "cifrada:";
+const keyContext = (eventId: string) => `organizer_keys.key:${eventId}`;
+const sealKey = (eventId: string, key: string): string => {
+  const { secrets } = getDb();
+  return secrets.encrypted ? SEALED_KEY + Buffer.from(secrets.sealBytes(Buffer.from(key, "utf8"), keyContext(eventId))).toString("base64") : key;
+};
+const openKey = (eventId: string, stored: string): string =>
+  stored.startsWith(SEALED_KEY) ? Buffer.from(getDb().secrets.openBytes(new Uint8Array(Buffer.from(stored.slice(SEALED_KEY.length), "base64")), keyContext(eventId))).toString("utf8") : stored;
+
 /** La clave con la que se entra al panel del evento. La crea la primera vez que hace falta. */
 export async function getOrCreateOrganizerKey(eventId: string): Promise<string> {
   const db = getDb();
   const select = async () => (await db.one("SELECT key FROM organizer_keys WHERE event_id = ?", [eventId]))?.key as string | undefined;
   const found = await select();
-  if (found) return found;
+  if (found) {
+    // Una clave de antes de que se cifraran: se cifra ahora, la primera vez que se usa.
+    if (db.secrets.encrypted && !found.startsWith(SEALED_KEY)) await db.run("UPDATE organizer_keys SET key = ? WHERE event_id = ? AND key = ?", [sealKey(eventId, found), eventId, found]);
+    return openKey(eventId, found);
+  }
   // Si dos pedidos llegan a la vez, gana el primero y el otro lee la clave que quedó.
   const key = base32Encode(new Uint8Array(randomBytes(ORGANIZER_KEY_BYTES)));
-  await db.run("INSERT INTO organizer_keys (event_id, key, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", [eventId, key, now()]);
-  return (await select()) as string;
+  await db.run("INSERT INTO organizer_keys (event_id, key, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", [eventId, sealKey(eventId, key), now()]);
+  return openKey(eventId, (await select()) as string);
 }
 
 /**
@@ -666,10 +685,16 @@ export interface SponsorReport {
   checkedIn: number;
   ticketTypes: PanelTicketTypeRow[];
   benefits: PanelBenefitRow[];
-  /** El beneficio que abre el informe: el almuerzo, o el primero del catálogo. */
+  /** El beneficio que abre el informe (headlineBenefit). */
   headline: PanelBenefitRow | null;
   /** Intentos de canjear o entrar de nuevo que se rechazaron. */
   duplicatesRejected: number;
+}
+
+/** El almuerzo, si alguien lo tiene; si no, lo que más gente tiene. Un informe no abre con "0 de 0" si hay otra cosa que contar. */
+export function headlineBenefit<B extends Pick<PanelBenefitRow, "kind" | "granted">>(benefits: readonly B[]): B | null {
+  const given = benefits.filter((b) => b.granted > 0).sort((a, b) => b.granted - a.granted);
+  return given.find((b) => b.kind === "lunch") ?? given[0] ?? benefits[0] ?? null;
 }
 
 export async function getSponsorReport(event: EventRecord, repo: Repo = getRepo()): Promise<SponsorReport> {
@@ -682,7 +707,7 @@ export async function getSponsorReport(event: EventRecord, repo: Repo = getRepo(
     checkedIn: state.counters.checkedIn,
     ticketTypes: state.ticketTypes,
     benefits: state.benefits,
-    headline: state.benefits.find((b) => b.kind === "lunch") ?? state.benefits[0] ?? null,
+    headline: headlineBenefit(state.benefits),
     duplicatesRejected: state.duplicates.length,
   };
 }
@@ -791,6 +816,23 @@ export interface ChainMismatch {
   detail: string | null;
 }
 
+/** Con qué número se canjea un beneficio en su contrato: el que se ve en cada redeem del explorador. */
+export interface ContractBenefit {
+  index: number;
+  name: string;
+}
+
+/**
+ * Los números de los beneficios en el contrato de esas entradas (las que comparten uno), en orden. Con ellos
+ * cualquiera cuenta los canjes en el explorador, sin pasar por Rumbo. En Solana no hay llamadas a redeem que contar.
+ */
+export async function contractBenefits(ticketTypes: TicketType[], repo: Repo = getRepo()): Promise<ContractBenefit[]> {
+  if (reportNetwork() === "solana") return [];
+  const names = new Map<number, string>();
+  for (const benefit of (await Promise.all(ticketTypes.map((t) => repo.listTicketTypeBenefits(t.id)))).flat()) names.set(benefit.chainIndex, benefit.name);
+  return [...names].map(([index, name]) => ({ index, name })).sort((a, b) => a.index - b.index);
+}
+
 export interface ChainContractSummary {
   contractId: string;
   /** Los tipos de entrada que viven en ese contrato. */
@@ -801,6 +843,10 @@ export interface ChainContractSummary {
   /** Cuántos de los que entraron según la cadena son pases de este espejo. */
   knownAttendees: number;
   error: string | null;
+  /** Dónde lo ve cualquiera, sin pasar por Rumbo. Falta en las verificaciones guardadas antes de que existiera. */
+  url?: string;
+  /** Qué se entrega con cada número de redeem. Falta en las verificaciones guardadas antes de que existiera. */
+  benefits?: ContractBenefit[];
 }
 
 export interface ChainSyncSummary {
@@ -889,15 +935,18 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
   };
 
   for (const contractId of contractIds) {
-    const label = ticketTypes.filter((t) => (t.contractId ?? event.contractId) === contractId).map((t) => t.name).join(", ") || event.name;
+    const own = ticketTypes.filter((t) => (t.contractId ?? event.contractId) === contractId);
+    const label = own.map((t) => t.name).join(", ") || event.name;
+    const url = explorerUrl(reportNetwork(), "contract", contractId);
     try {
       const [info, attendees] = await Promise.all([rumboPass.info(contractId), rumboPass.attendees(contractId)]);
       const known = attendees.filter((a) => accounts.has(a)).length;
-      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error: null });
+      const benefits = await contractBenefits(own, repo);
+      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error: null, url, benefits });
       summary.unknownOnChain += attendees.length - known;
     } catch (error) {
       logChainError(`contrato ${contractId}`, error);
-      summary.contracts.push({ contractId, label, issued: 0, checkedIn: 0, attendees: 0, knownAttendees: 0, error: CHAIN_UNAVAILABLE });
+      summary.contracts.push({ contractId, label, issued: 0, checkedIn: 0, attendees: 0, knownAttendees: 0, error: CHAIN_UNAVAILABLE, url });
       summary.errors.push(`${label}: ${CHAIN_UNAVAILABLE}`);
     }
   }

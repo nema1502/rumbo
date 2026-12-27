@@ -159,6 +159,15 @@ test("una cuenta nueva compra su saldo con el XLM de friendbot, y con eso ya alc
   cerca(cuentas.get(SPONSOR.publicKey()).xlm, 10_000, "la patrocinadora no puso nada:");
 });
 
+test("quien se inscribió gratis y después compra acepta el USDC y lo consigue en ese momento, en una transacción", async () => {
+  const persona = await crearPersona();
+  const cuenta = await provider.getOrCreateForPerson(persona.id);
+  assert.deepEqual([red.mandadas.length, red.cotizaciones, cuentas.get(cuenta).usdc], [0, 0, null], "gratis: ni una transacción de más, ni se pregunta el precio");
+  assert.equal(await provider.getOrCreateForPerson(persona.id, 10), cuenta);
+  assert.deepEqual(red.mandadas.map(tipos), [["changeTrust", "pathPaymentStrictReceive"]]);
+  cerca(cuentas.get(cuenta).usdc, 20);
+});
+
 test("una entrada más cara que el saldo inicial: compra lo que cuesta la entrada", async () => {
   const cuenta = await provider.getOrCreateForPerson((await crearPersona()).id, 150);
   cerca(cuentas.get(cuenta).usdc, 150);
@@ -170,8 +179,8 @@ for (const [precio, que] of [[null, "nadie vende USDC"], [500, "el precio está 
     const gratis = await crearPersona();
     const cuenta = await provider.getOrCreateForPerson(gratis.id);
     assert.equal((await repo.getDevAccount(gratis.id)).funded, true);
-    assert.deepEqual(tipos(red.mandadas.at(-1)), ["changeTrust"], "la cuenta queda lista, sin saldo");
-    cerca(cuentas.get(cuenta).usdc, 0);
+    assert.equal(red.mandadas.length, 0, "la cuenta queda lista sin mandar nada: el USDC no hace falta");
+    assert.equal(cuentas.get(cuenta).usdc, null);
 
     const paga = await crearPersona();
     await assert.rejects(provider.getOrCreateForPerson(paga.id, 10), stellar.UsdcUnavailable);

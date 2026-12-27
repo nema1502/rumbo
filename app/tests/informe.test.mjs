@@ -9,7 +9,7 @@ import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
 const { buildEventReportData, arrivalsByHour } = await import("../src/server/informe.ts");
-const { buildChapterContactsCsv, listChapterContacts } = await import("../src/server/panel.ts");
+const { buildChapterContactsCsv, contractBenefits, listChapterContacts } = await import("../src/server/panel.ts");
 const { certificateCode, verifyAttendance } = await import("../src/server/verificacion.ts");
 const { buildPrintedPayload, credentialSeed } = await import("../src/server/qr.ts");
 const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
@@ -68,6 +68,22 @@ test("los datos del informe salen del panel y no traen nombres ni correos", asyn
   assert.match(texData, /\\rumboset\{asistencia\.chip\}\{\\rumboChipPendiente\{Le faltan 18 para el mínimo de 20\}\}/);
   assert.match(texData, /\\rumboset\{gasto\.persona\}\{US\\\$\u00A030\}/);
   assert.ok(!texData.includes("Secret"));
+});
+
+test("el informe dice qué se entrega con cada número de redeem, sin repetir los de un contrato compartido", async () => {
+  const repo = getRepo();
+  const { event } = await eventoDePrueba(repo);
+  const [paga, otra] = [await repo.createTicketType({ eventId: event.id, name: "Paga" }), await repo.createTicketType({ eventId: event.id, name: "Otra" })];
+  const almuerzo = await repo.createBenefit({ eventId: event.id, name: "Almuerzo del día", kind: "lunch" });
+  const polera = await repo.createBenefit({ eventId: event.id, name: "Polera azul", kind: "merch" });
+  await repo.createBenefit({ eventId: event.id, name: "Premio sin lugar en el contrato", kind: "prize" });
+  await repo.linkBenefit(paga.id, polera.id, 1);
+  await repo.linkBenefit(paga.id, almuerzo.id, 0);
+  await repo.linkBenefit(otra.id, almuerzo.id, 0);
+  const esperado = [{ index: 0, name: "Almuerzo del día" }, { index: 1, name: "Polera azul" }];
+  assert.deepEqual(await contractBenefits([paga, otra], repo), esperado);
+  assert.deepEqual(await contractBenefits([otra], repo), esperado.slice(0, 1));
+  assert.deepEqual(await contractBenefits([], repo), []);
 });
 
 test("un ejemplo lo dice y no muestra transacciones aunque las traiga", () => {

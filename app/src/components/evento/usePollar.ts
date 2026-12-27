@@ -8,7 +8,10 @@ import { confirmacionesPollar, type Confirmacion, type IntencionPollar } from "@
 
 let shared: { apiKey: string; client: Promise<PollarClient> } | null = null;
 
-/** El cliente de Pollar de esta pestaña. Google vuelve a la raíz de la app, que es lo que tiene permitido la app de Pollar. */
+/**
+ * El cliente de Pollar de esta pestaña. La que abre Google termina en /entrar/listo, que dice que se vuelva a esta:
+ * esa dirección tiene que estar entre las redirecciones permitidas de la app de Pollar.
+ */
 export function loadPollar(apiKey: string): Promise<PollarClient> {
   // Las capturas (scripts/capturas-pollar.mjs) ponen acá un cliente de mentira para mostrar cada estado sin
   // entrar con Google. Solo en desarrollo: en el bundle de producción esta rama no existe.
@@ -18,7 +21,7 @@ export function loadPollar(apiKey: string): Promise<PollarClient> {
   }
   if (shared?.apiKey === apiKey) return shared.client;
   const client = import("@pollar/core").then(
-    ({ PollarClient: Client }) => new Client({ apiKey, stellarNetwork: "testnet", oauthRedirectUri: `${window.location.origin}/`, deviceLabel: "Rumbo", confirmation: "prompt" }),
+    ({ PollarClient: Client }) => new Client({ apiKey, stellarNetwork: "testnet", oauthRedirectUri: `${window.location.origin}/entrar/listo`, deviceLabel: "Rumbo", confirmation: "prompt" }),
   );
   shared = { apiKey, client };
   // Si no cargó (sin conexión), el próximo intento vuelve a probar.

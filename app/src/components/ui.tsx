@@ -29,8 +29,15 @@ export function Boton({ variante = "primario", grande, className, children, type
   );
 }
 
-/** Un enlace que se ve como botón. */
+/** Un enlace que se ve como botón. Al inicio va sin el Link de Next: es la landing, que no es una página de la app. */
 export function BotonEnlace({ variante = "primario", grande, className, children, ...rest }: BotonBase & ComponentPropsWithoutRef<typeof Link>) {
+  if (rest.href === "/") {
+    return (
+      <a className={clasesBoton(variante, grande, className)} href="/">
+        {children}
+      </a>
+    );
+  }
   return (
     <Link className={clasesBoton(variante, grande, className)} {...rest}>
       {children}
