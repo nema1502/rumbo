@@ -69,12 +69,8 @@ async function readHandedOut(eventId: string, read: Read): Promise<Map<string, n
      WHERE event_id = ? AND duplicate = FALSE GROUP BY benefit_id, pass_id`,
     [eventId],
   );
-  const byBenefit = new Map<string, number[]>();
-  for (const row of rows) {
-    const id = String(row.benefit_id);
-    byBenefit.set(id, [...(byBenefit.get(id) ?? []), scanTime(row, read)]);
-  }
-  return byBenefit;
+  const byBenefit = Map.groupBy(rows, (row) => String(row.benefit_id));
+  return new Map([...byBenefit].map(([id, handed]) => [id, handed.map((row) => scanTime(row, read))]));
 }
 
 async function readStamps(eventId: string, read: Read): Promise<number[]> {
