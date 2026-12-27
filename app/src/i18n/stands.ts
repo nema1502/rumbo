@@ -98,6 +98,8 @@ export const stands = {
     "stands.admin.ninguno": "Nada",
     "stands.admin.crear": "Agregar el stand",
     "stands.admin.vacio": "Todavía no hay stands. Agregá el primero.",
+    // Los que nacen al publicar, hasta que alguien les pone el nombre de quien auspicia
+    "stands.numero": "Stand {n}",
     "stands.admin.codigo": "Código del stand",
     "stands.admin.codigoAyuda":
       "Este código es para la gente del auspiciante: abre su escáner, que solo ve a quienes pasan por su stand, y su panel. Si regala algo con mesa de canje, el código de esa mesa está en el panel y es para voluntarios de quien organiza: esa mesa baja la lista de asistentes.",
@@ -233,6 +235,7 @@ export const stands = {
     "stands.admin.ninguno": "Nothing",
     "stands.admin.crear": "Add the booth",
     "stands.admin.vacio": "There are no booths yet. Add the first one.",
+    "stands.numero": "Booth {n}",
     "stands.admin.codigo": "Booth code",
     "stands.admin.codigoAyuda":
       "This code is for the sponsor's people: it opens their scanner, which only sees who stops by their booth, and their panel. If they give something away at a redemption table, that table's code is in the panel and is for the organizer's volunteers: that table downloads the attendee list.",

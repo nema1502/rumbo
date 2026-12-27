@@ -63,7 +63,8 @@ export function crewOf(plan: WorldPlan): CrewId[] {
 
 // ---------- De las credenciales a la isla ----------
 
-interface Credential {
+/** Un tipo de credencial, y las claves de lo que trae. */
+export interface Credential {
   slot: Slot;
   included: boolean;
   benefits: readonly string[];

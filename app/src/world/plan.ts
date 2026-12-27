@@ -5,9 +5,9 @@ import type { T } from "../i18n/index.ts";
 import { EVENT_TEXT_MAX, SLOTS, TEMPLATES, type Slot, type TemplateId } from "../lib/plantillas.ts";
 import type { DraftSlotView, DraftView } from "../server/kit/borrador.ts";
 import type { NewEventFromTemplate } from "../server/kit/plantillas.ts";
-import { crewOf, givenTo, hasPlace, itemOf, placeOf, readCredentials } from "./credentials.ts";
+import { crewOf, givenTo, hasPlace, itemOf, placeOf, readCredentials, type Credential } from "./credentials.ts";
 import { DEFAULT_OPTIONS, amountsFor, suggestedAmount } from "./places.ts";
-import { TEMPLATE_WORLDS, nameKeys, type Weekday } from "./templates.ts";
+import { TEMPLATE_WORLDS, defaultLook, nameKeys, type Weekday } from "./templates.ts";
 import { PLACE_IDS, type BallotTopic, type OptionalPlaceId, type PlaceOptions, type WorldLook, type WorldPlan } from "./types.ts";
 
 // ---------- Lo que propone una plantilla ----------
@@ -25,7 +25,7 @@ export interface Proposal {
 /** Con un toque, el evento entero: todo elegido y listo para publicar. */
 export function proposePlan(template: TemplateId, { t, city, organizer, today, without = [] }: Proposal): WorldPlan {
   const { capacity } = TEMPLATES[template];
-  const { places, weekday, hour, look } = TEMPLATE_WORLDS[template];
+  const { places, weekday, hour } = TEMPLATE_WORLDS[template];
   const [date] = suggestedDates(weekday, today);
   return {
     template,
@@ -37,7 +37,7 @@ export function proposePlan(template: TemplateId, { t, city, organizer, today, w
     capacity,
     places: places.filter((id) => !without.includes(id)),
     options: defaultOptions(template, capacity),
-    look: { ...look, logoUrl: null },
+    look: defaultLook(template),
   };
 }
 
@@ -58,19 +58,17 @@ export function suggestedDates(weekday: Weekday, today: Date): string[] {
   return [0, 7, 14].map((later) => new Date(earliest.getTime() + (wait + later) * DAY_MS).toISOString().slice(0, 10));
 }
 
-/** Lo que viene elegido en cada lugar, esté puesto o no: quien lo suma después lo encuentra como conviene en ese evento. */
-export function defaultOptions(template: TemplateId, capacity: number): PlaceOptions {
+/**
+ * Lo que viene elegido en cada lugar, esté puesto o no: quien lo suma después lo encuentra como conviene en ese evento.
+ * Sin plantilla (un evento armado a mano), lo de todos.
+ */
+export function defaultOptions(template: TemplateId | null, capacity: number): PlaceOptions {
+  const fitted = { ...DEFAULT_OPTIONS, fountain: { perPerson: suggestedAmount(capacity) } };
+  if (!template) return { ...fitted, shirts: { for: "everyone", count: capacity } };
   const { slots } = TEMPLATES[template];
   const { food, roles } = readCredentials(SLOTS.map((slot) => ({ slot, ...slots[slot] })));
   const { options, shirtsFor } = TEMPLATE_WORLDS[template];
-  return {
-    ...DEFAULT_OPTIONS,
-    ...options,
-    food,
-    stage: { roles },
-    shirts: { for: shirtsFor, count: capacity },
-    fountain: { perPerson: suggestedAmount(capacity) },
-  };
+  return { ...fitted, ...options, food, stage: { roles }, shirts: { for: shirtsFor, count: capacity } };
 }
 
 /** Cambia el cupo y lo que depende de él: el auspicio sigue en el tope y, si había una polera por persona, la sigue habiendo. */
@@ -189,6 +187,55 @@ export function endOf(plan: WorldPlan, draft: DraftView, before = plan): string 
 
 // ---------- De lo guardado a la isla ----------
 
+/** Lo que hay guardado en los lugares de un evento, sea un borrador o uno ya publicado (server/world/event-world.ts). */
+export interface SavedPlaces {
+  template: TemplateId | null;
+  capacity: number;
+  credentials: readonly Credential[];
+  /** Cuántos hay de un beneficio, o null si no hay tope. */
+  stockOf(benefitKey: string): number | null;
+  raffle: boolean;
+  teams: boolean;
+  fountain: boolean;
+  vote: boolean;
+  /** Cuántos stands, o null si no hay. */
+  booths: number | null;
+  /** Lo que se había elegido, o null si nadie lo eligió. */
+  topic: BallotTopic | null;
+  perPerson: number | null;
+}
+
+/** Los lugares que se ven, y lo elegido en cada uno. En el que no está, lo que se propone si alguien lo suma. */
+export function shownPlaces(saved: SavedPlaces): Pick<WorldPlan, "places" | "options"> {
+  const { capacity, stockOf } = saved;
+  const defaults = defaultOptions(saved.template, capacity);
+  const { places, food, shirtsFor, roles } = readCredentials(saved.credentials);
+  const isPlaced: Record<OptionalPlaceId, boolean> = {
+    food: places.has("food"),
+    coffee: places.has("coffee"),
+    shirts: places.has("shirts"),
+    booths: saved.booths !== null,
+    raffle: saved.raffle,
+    stage: roles.length > 0,
+    vote: saved.vote,
+    teams: saved.teams,
+    fountain: saved.fountain,
+  };
+  return {
+    places: PLACE_IDS.filter((id) => id !== "gate").filter((id) => isPlaced[id]),
+    options: {
+      food: isPlaced.food ? food : defaults.food,
+      coffee: { cap: stockOf("sponsorCoffee") },
+      shirts: { for: isPlaced.shirts ? shirtsFor : defaults.shirts.for, count: stockOf("merch") ?? defaults.shirts.count },
+      booths: { count: saved.booths ?? defaults.booths.count },
+      raffle: { prizes: stockOf("prize") ?? defaults.raffle.prizes },
+      stage: { roles: isPlaced.stage ? roles : defaults.stage.roles },
+      vote: { topic: saved.topic ?? defaults.vote.topic },
+      fountain: { perPerson: nearestAmount(saved.perPerson ?? defaults.fountain.perPerson, capacity) },
+    },
+  };
+}
+
 /** El evento como está en la base, con la hora de su lugar (isoToLocal). */
 export interface SavedEvent {
   name: string;
@@ -203,20 +250,7 @@ export interface SavedEvent {
 export function planFromDraft(event: SavedEvent, draft: DraftView, extras: WorldExtras | null): WorldPlan {
   const template = draft.template.id;
   const capacity = event.capacity ?? draft.template.capacity;
-  const defaults = defaultOptions(template, capacity);
-  const { places, food, shirtsFor, roles } = readCredentials(draft.slots);
-  const stock = (key: string) => draft.benefits.find((benefit) => benefit.key === key)?.stock ?? null;
-  const isPlaced: Record<OptionalPlaceId, boolean> = {
-    food: places.has("food"),
-    coffee: places.has("coffee"),
-    shirts: places.has("shirts"),
-    booths: extras !== null && extras.booths !== null,
-    raffle: draft.raffle,
-    stage: roles.length > 0,
-    vote: extras !== null && extras.topic !== null,
-    teams: draft.teamSignup,
-    fountain: draft.sponsorPays?.chosen ?? false,
-  };
+  const topic = extras?.topic ?? null;
   return {
     template,
     name: event.name,
@@ -225,17 +259,19 @@ export function planFromDraft(event: SavedEvent, draft: DraftView, extras: World
     venue: event.venue ?? "",
     organizer: event.organizerName,
     capacity,
-    places: PLACE_IDS.filter((id) => id !== "gate").filter((id) => isPlaced[id]),
-    options: {
-      food: isPlaced.food ? food : defaults.food,
-      coffee: { cap: stock("sponsorCoffee") },
-      shirts: { for: isPlaced.shirts ? shirtsFor : defaults.shirts.for, count: stock("merch") ?? defaults.shirts.count },
-      booths: { count: extras?.booths ?? defaults.booths.count },
-      raffle: { prizes: stock("prize") ?? defaults.raffle.prizes },
-      stage: { roles: isPlaced.stage ? roles : defaults.stage.roles },
-      vote: { topic: extras?.topic ?? defaults.vote.topic },
-      fountain: { perPerson: nearestAmount(extras?.perPerson ?? defaults.fountain.perPerson, capacity) },
-    },
-    look: extras?.look ?? { ...TEMPLATE_WORLDS[template].look, logoUrl: null },
+    ...shownPlaces({
+      template,
+      capacity,
+      credentials: draft.slots,
+      stockOf: (key) => draft.benefits.find((benefit) => benefit.key === key)?.stock ?? null,
+      raffle: draft.raffle,
+      teams: draft.teamSignup,
+      fountain: draft.sponsorPays?.chosen ?? false,
+      vote: topic !== null,
+      booths: extras?.booths ?? null,
+      topic,
+      perPerson: extras?.perPerson ?? null,
+    }),
+    look: extras?.look ?? defaultLook(template),
   };
 }
