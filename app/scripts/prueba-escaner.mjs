@@ -1,11 +1,12 @@
 // Prueba de punta a punta del escáner del voluntario, contra la red de prueba y con Chrome sin interfaz:
 //   1. crea cinco personas con su pase y su cuenta de prueba: una inscripción gratis, una entrada con
 //      almuerzo (buy), una tercera que ya entró en el contrato sin pasar por la app (para provocar un "doble"),
-//      una cuarta para el cambio de puesto con pendientes y una quinta para marcar a mano en la puerta,
+//      una cuarta para el cambio de puesto con pendientes y una quinta para marcar a mano en la puerta. Y otras
+//      cinco para la fila de la puerta,
 //   2. abre /scan con el código de la puerta (primero uno equivocado) y escribe las credenciales a mano: el QR
 //      del celular (que rota, se arma en el momento) y el de la credencial impresa (con su etiqueta),
 //   3. con red: entró, ya entró, un QR de hace un minuto que venció, y en la mesa del almuerzo "no corresponde"
-//      (sin entrar, y entrada que no lo incluye),
+//      (sin entrar, y entrada que no lo incluye). Cinco personas leídas sin red salen juntas cuando vuelve,
 //   4. sin red (Network.emulateNetworkConditions offline, también en el service worker): entró, ya entró,
 //      credencial inválida, y la página vuelve a abrir sin red con la sesión y la cola intactas,
 //   5. con red otra vez: la cola se vacía, el doble queda marcado, y el canje del almuerzo (con y sin red, dos veces);
@@ -14,10 +15,12 @@
 //      entrada a mano y agregar a alguien en el momento; en la mesa el buscador no aparece,
 //   7. comprueba en la cadena con status() que la entrada y el canje quedaron, y en la base el espejo,
 //   8. mide las tres pantallas en 1440x900, 973x700 y 390x844 (sin scroll horizontal, acción a la vista).
-// Tarda unos minutos (cada registro es una transacción). Deja capturas en --capturas (por defecto data/capturas-escaner).
-//   node scripts/prueba-escaner.mjs [--base http://127.0.0.1:3000] [--port 9445] [--capturas carpeta]
+// Tarda unos dos minutos (cada registro es una transacción). Deja capturas en --capturas (por defecto data/capturas-escaner).
+//   node scripts/prueba-escaner.mjs [--base http://localhost:3000] [--port 9445] [--capturas carpeta]
+// Sin --base va contra la pnpm demo de este clon, si está prendida. Sin --port, Chrome elige un puerto libre. Si Chrome no
+// está en el lugar de siempre, su ruta va en la variable CHROME.
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APP_DIR, loadEnv } from "./lib/env.mjs";
@@ -30,15 +33,23 @@ const arg = (name, fallback) => {
   const i = process.argv.indexOf(name);
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 };
-const BASE = arg("--base", process.env.NEXT_PUBLIC_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
-const PORT = Number(arg("--port", process.env.CDP_PORT || 9445));
+/** La dirección que pnpm demo deja anotada mientras está prendida. */
+function direccionDeLaDemo() {
+  try {
+    return JSON.parse(readFileSync(join(APP_DIR, "data", "demo.json"), "utf8")).base;
+  } catch {
+    return null;
+  }
+}
+const BASE = arg("--base", direccionDeLaDemo() || process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000").replace(/\/$/, "");
+const PORT = Number(arg("--port", process.env.CDP_PORT || 0));
 const CAPTURAS = arg("--capturas", join(APP_DIR, "data", "capturas-escaner"));
 mkdirSync(CAPTURAS, { recursive: true });
 
 const { getRepo } = await import("../src/server/repo.ts");
 const { getAccountProvider } = await import("../src/server/accounts.ts");
 const stellar = await import("../src/server/stellar.ts");
-const { buildPrintedPayload, buildLiveGrant } = await import("../src/server/qr.ts");
+const { buildPrintedPayload, buildLiveGrant, newEventQrKeys } = await import("../src/server/qr.ts");
 const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
 const { buildLivePayload } = await import("../src/lib/qr-live.ts");
 const { ensureStationCodes } = await import("../src/server/panel.ts");
@@ -101,7 +112,8 @@ async function crearPase(nombre, ticket, fn) {
   const person = await repo.upsertPerson({ name: nombre, email: `escaner-${stamp}-${nombre.split(" ")[0].toLowerCase()}@example.com` });
   let pass = await repo.createPass({ eventId: event.id, personId: person.id, ticketTypeId: ticket.id, status: "pending" });
   await repo.grantTicketBenefits(pass.id);
-  const account = await conReintentos(() => accounts.getOrCreateForPerson(person.id));
+  // La cuenta acepta y compra el USDC recién cuando va a pagar algo: hay que decirle cuánto.
+  const account = await conReintentos(() => accounts.getOrCreateForPerson(person.id, ticket.priceUsdc));
   const contract = ticket.contractId ?? event.contractId;
   const result = await conReintentos(async () => stellar.rumboPass[fn](contract, account, await accounts.authSigner(person.id)));
   pass = await repo.updatePass(pass.id, { account, status: "active", txHash: result.hash, chainNumber: result.number });
@@ -126,6 +138,8 @@ const doble = await crearPase("Sofia Prueba", freeTicket, "register");
 const cambio = await crearPase("Lucia Prueba", freeTicket, "register");
 const manual = await crearPase("Camila Prueba", freeTicket, "register");
 for (const p of [gratis, almuerzo, doble, cambio, manual]) console.log(`  ${p.nombre}: pase ${p.pass.id} número ${p.pass.chainNumber}, QR impreso ${p.qr}`);
+paso("Otras cinco, a la vez, para la fila de la puerta");
+const fila = await Promise.all(["Ana", "Bruno", "Elsa", "Dario", "Irene"].map((nombre) => crearPase(`${nombre} Prueba`, freeTicket, "register")));
 paso("La tercera persona entra directo en el contrato, sin pasar por la app (así el escáner no lo sabe)");
 await conReintentos(() => stellar.rumboPass.checkIn(doble.contract, doble.account));
 
@@ -143,6 +157,8 @@ class Navegador {
         "--no-first-run",
         "--no-default-browser-check",
         "--mute-audio",
+        // Las máquinas de GitHub no dejan que Chrome arme su encierro, y acá solo abre nuestra propia página.
+        ...(process.env.CI && process.platform === "linux" ? ["--no-sandbox"] : []),
         // Una cámara de mentira, con permiso dado: así la pantalla de la cámara se ve y se mide
         "--use-fake-ui-for-media-stream",
         "--use-fake-device-for-media-stream",
@@ -155,10 +171,11 @@ class Navegador {
     );
     const salio = new Promise((r) => proc.once("exit", r));
     for (let i = 0; ; i++) {
-      if (proc.exitCode !== null) throw new Error(`Chrome se cerró al arrancar (¿el puerto ${port} está tomado?)`);
+      if (proc.exitCode !== null) throw new Error(`Chrome se cerró al arrancar${port ? ` (¿el puerto ${port} está tomado?)` : ""}`);
       try {
-        const info = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
-        const ws = new WebSocket(info.webSocketDebuggerUrl);
+        // Chrome anota en su perfil en qué puerto quedó: así no se confunde con otro Chrome que ya esté abierto.
+        const [puerto, ruta] = readFileSync(join(profile, "DevToolsActivePort"), "utf8").split(/\r?\n/);
+        const ws = new WebSocket(`ws://127.0.0.1:${puerto}${ruta}`);
         await new Promise((res, rej) => {
           ws.addEventListener("open", res);
           ws.addEventListener("error", rej);
@@ -423,7 +440,7 @@ try {
   paso("Abrir /scan con el código de la puerta");
   await pagina.ir(`${BASE}/scan?lang=es`);
   check(await pagina.waitFor(`document.querySelector("#esc-codigo")`, 60_000), "la pantalla del código carga");
-  await abrirPuesto(pagina, "ZZZZ-ZZZZ");
+  await abrirPuesto(pagina, "ZZZZ-ZZZZ-ZZZZ");
   check(await pagina.waitFor(`document.querySelector("#esc-codigo-error")`, 15_000), "un código equivocado avisa y no abre");
   await pagina.captura("elegir-1440x900");
   await abrirPuesto(pagina, formatStationCode(gateCode).toLowerCase());
@@ -460,6 +477,25 @@ try {
   check(v?.kind === "no" && v.detalle === `La entrada no incluye ${lunch.name}.`, `entrada sin almuerzo, no corresponde: ${JSON.stringify(v)}`);
   check(await cambiarPuesto(pagina, gateCode, "Puerta"), "de vuelta a la puerta");
 
+  paso("La fila de la puerta: cinco personas leídas sin red salen en un solo pedido cuando vuelve");
+  const pedidos = [];
+  nav.listeners.push((msg) => {
+    if (msg.method !== "Network.requestWillBeSent" || !msg.params.request.url.endsWith("/api/scan/sync")) return;
+    pedidos.push(JSON.parse(msg.params.request.postData ?? '{"items":[]}').items.length);
+  });
+  await offlineTotal(true);
+  await pagina.waitFor(`__esc.chips().includes("Sin conexión")`, 10_000);
+  for (const p of fila) await escanear(pagina, p.qr);
+  check(await pagina.waitFor(`__esc.chips().includes("5 por sincronizar")`, 5_000), "quedan 5 por sincronizar");
+  const vuelve = Date.now();
+  await offlineTotal(false);
+  sync = await esperarSincronizado(pagina);
+  // Cuántas van juntas lo dice el servidor: una por cada cuenta que tenga lista para mandar, y dos si tiene una sola.
+  const juntas = Math.min(fila.length, Math.max(2, await stellar.sendingLanes()));
+  check(sync.ok && Math.max(...pedidos) === juntas, `la fila llegó a la red en ${Math.round((Date.now() - vuelve) / 1000)} s, de a ${juntas}: pedidos de ${pedidos.filter(Boolean).join(", ")}`);
+  const adentro = await stellar.rumboPass.attendees(freeTicket.contractId ?? event.contractId);
+  check(fila.every((p) => adentro.includes(p.account)), "en la cadena, las cinco figuran como entrada");
+
   // ---------- 4. Sin red ----------
   paso("Sin red (la página y el service worker): entra, repite, una credencial falsa, y la página vuelve a abrir");
   const conSw = await offlineTotal(true);
@@ -472,12 +508,14 @@ try {
   check(v?.kind === "already" && v.titulo === "Ya entró" && v.via === "Credencial impresa", `sin red, la segunda vez ya entró: ${JSON.stringify(v)}`);
   v = await escanear(pagina, await doble.vivo());
   check(v?.kind === "ok" && v.titulo === "Entró", `sin red, la persona que ya entró por otro lado parece entrar (el contrato lo va a marcar doble): ${JSON.stringify(v)}`);
-  v = await escanear(pagina, "AAAAAAAA.BBBBBBBBBBBBBBBB");
+  // Bien armada, con el pase de alguien del evento, pero firmada con otra llave.
+  const falsa = buildPrintedPayload(cambio.pass.id, newEventQrKeys());
+  v = await escanear(pagina, falsa);
   check(v?.kind === "no" && v.detalle === "Esta credencial no es de este evento.", `una credencial falsa no corresponde: ${JSON.stringify(v)}`);
   v = await escanear(pagina, "cualquier cosa");
   check(v?.kind === "no", `un texto cualquiera no corresponde: ${JSON.stringify(v)}`);
   await pagina.tamano(390, 844);
-  await capturarVeredicto(pagina, "AAAAAAAA.BBBBBBBBBBBBBBBB", "veredicto-no-corresponde-390x844");
+  await capturarVeredicto(pagina, falsa, "veredicto-no-corresponde-390x844");
   await pagina.captura("puerta-sin-red-390x844");
 
   await pagina.ir(`${BASE}/scan`);
