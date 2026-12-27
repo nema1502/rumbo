@@ -1,8 +1,8 @@
 // Las manos de quien mira: el dedo, el ratón, la rueda y el teclado. Acá se traducen a "girar", "acercar" y "tocar".
 //
 // La isla nunca se queda con la página: el dedo que va de costado la gira, y el que va para arriba o para abajo sigue
-// deslizando la página (touch-action en world.css). La rueda acerca solo si la página no tiene a dónde ir, o con Ctrl.
-// Las flechas la giran cuando la isla tiene el foco, y con Tab se sigue de largo.
+// deslizando la página (touch-action en world.css). Inclinarla es del ratón y de las flechas. La rueda acerca solo si la
+// página no tiene a dónde ir, o con Ctrl. Las flechas la mueven cuando tiene el foco, y con Tab se sigue de largo.
 
 export interface Gestures {
   /** Cuánto girar y cuánto subir, en radianes. */
@@ -60,7 +60,7 @@ export function listenToHands(canvas: HTMLCanvasElement, gestures: Gestures): ()
     travelled += Math.hypot(dx, dy);
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (fingers.size === 2) pinchStep();
-    else if (travelled > TAP_SLOP) gestures.drag(-dx * TURN_PER_PIXEL, dy * TILT_PER_PIXEL);
+    else if (travelled > TAP_SLOP) gestures.drag(-dx * TURN_PER_PIXEL, event.pointerType === "touch" ? 0 : dy * TILT_PER_PIXEL);
   };
 
   const pinchStep = (): void => {
