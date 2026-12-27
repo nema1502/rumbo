@@ -97,8 +97,9 @@ p { margin: 0; }
   border-bottom: 1px solid var(--linea);
 }
 .cabecera .contenedor { display: flex; align-items: center; gap: 16px; min-height: 68px; flex-wrap: wrap; }
-.marca { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; font-family: var(--display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; }
-.marca svg { width: 32px; height: 32px; }
+.marca { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; text-decoration: none; font-family: var(--display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; }
+/* El dibujo trae su propio aire a los costados: así el aro, y no su cuadro, queda alineado con lo de abajo */
+.marca svg { width: 32px; height: 32px; margin-left: -3px; }
 .nav { display: flex; gap: 4px; margin-left: 8px; order: 2; }
 /* Entre 1001 y 1140 px los seis enlaces no entraban en una fila y la cabecera crecía a dos (105 px) */
 @media (min-width: 1001px) and (max-width: 1140px) {
@@ -154,7 +155,7 @@ p { margin: 0; }
 @media (max-width: 400px) {
   .cabecera .contenedor { column-gap: 8px; }
   .acciones { gap: 6px; }
-  .marca { gap: 6px; font-size: 1.18rem; }
+  .marca { gap: 1px; font-size: 1.18rem; }
   .acciones .boton-icono { padding-inline: 8px; }
   /* "Mi cuenta" es más largo que "Entrar": va sin su ícono */
   .boton-entrar[href="/cuenta"] svg { display: none; }
