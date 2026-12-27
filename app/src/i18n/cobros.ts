@@ -77,7 +77,7 @@ export const cobros = {
 
     // Lo que puede salir mal en la caja
     "cobros.error.red": "No salió. La cuenta sigue acá: tocá de nuevo.",
-    "cobros.error.closed": "Este evento ya no cobra.",
+    "cobros.error.closed": "Se cobra con el evento publicado, y hasta un día después de que termina.",
     "cobros.error.changed": "Cambió algo en la mesa. Mirá la cuenta y tocá de nuevo.",
     "cobros.error.too_many": "Hay demasiadas cuentas sin pagar. Esperá un momento.",
     "cobros.error.too_much": "Una cuenta llega hasta 500 dólares de prueba.",
@@ -118,8 +118,7 @@ export const cobros = {
 
     // El comprobante, y la vuelta después de inscribirse
     "cobros.comprobante": "Comprobante",
-    "cobros.comprobante.total": "Total",
-    "cobros.comprobante.queda": "Te quedan {monto}.",
+    "cobros.comprobante.queda": "Ahora tenés {monto}.",
     "cobros.comprobante.ver": "Ver la transferencia",
     "cobros.comprobante.credencial": "Ver mi credencial",
     "cobros.vuelta.espera": "Tenés una cuenta esperando",
@@ -130,7 +129,7 @@ export const cobros = {
     "cobros.panel.titulo": "Lo que vendieron los stands",
     "cobros.panel.total": "en {ventas}",
     "cobros.panel.cuenta": "Ver el saldo de {stand} en el registro público",
-    "cobros.panel.nota": "Cada venta va de la cuenta de quien compra a la del stand. Rumbo no se queda con nada.",
+    "cobros.panel.nota": "Cada venta va de la cuenta de quien compra a la del stand, sin comisión. Son cuentas de prueba y las guarda Rumbo.",
     "cobros.informe.titulo": "Ventas en los stands",
     "cobros.informe.total": "Entre todos los stands se vendieron {monto}, en {ventas}.",
 
@@ -214,7 +213,7 @@ export const cobros = {
 
     // What can go wrong at the till
     "cobros.error.red": "It did not go out. The bill is still here: tap again.",
-    "cobros.error.closed": "This event does not take payments anymore.",
+    "cobros.error.closed": "Booths charge once the event is published, and until a day after it ends.",
     "cobros.error.changed": "Something on the table changed. Check the bill and tap again.",
     "cobros.error.too_many": "There are too many unpaid bills. Wait a moment.",
     "cobros.error.too_much": "A bill goes up to 500 test dollars.",
@@ -255,8 +254,7 @@ export const cobros = {
 
     // The receipt, and the way back after signing up
     "cobros.comprobante": "Receipt",
-    "cobros.comprobante.total": "Total",
-    "cobros.comprobante.queda": "You have {monto} left.",
+    "cobros.comprobante.queda": "You now have {monto}.",
     "cobros.comprobante.ver": "See the transfer",
     "cobros.comprobante.credencial": "See my pass",
     "cobros.vuelta.espera": "You have a bill waiting",
@@ -267,7 +265,7 @@ export const cobros = {
     "cobros.panel.titulo": "What the booths sold",
     "cobros.panel.total": "in {ventas}",
     "cobros.panel.cuenta": "See {stand}'s balance in the public record",
-    "cobros.panel.nota": "Each sale goes from the buyer's account to the booth's. Rumbo keeps nothing.",
+    "cobros.panel.nota": "Each sale goes from the buyer's account to the booth's, with no commission. They are test accounts, and Rumbo keeps them.",
     "cobros.informe.titulo": "Sales at the booths",
     "cobros.informe.total": "All the booths together sold {monto}, in {ventas}.",
 

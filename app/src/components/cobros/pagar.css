@@ -40,8 +40,8 @@ body:has(.recibo) > .cabecera, body:has(.recibo) > .pie { display: none; }
 .recibo-recien { background: var(--papel); }
 .recibo > .inunda { position: fixed; }
 .recibo-ticket { position: relative; z-index: 1; width: min(420px, 100%); margin-block: auto; }
-/* Abajo queda lugar para el sello: pisa apenas el total, nunca lo tapa */
-.recibo .ticket { display: grid; gap: 4px; padding-bottom: calc(84px + var(--diente)); }
+/* Abajo queda lugar para el sello: no tapa ni el total ni que son dólares de prueba */
+.recibo .ticket { display: grid; gap: 4px; padding-bottom: calc(102px + var(--diente)); }
 .recibo h1 { font-size: 2rem; line-height: 1.02; }
 .recibo .se-lleva { margin: 12px 0 18px; }
 .recibo:not(.recibo-recien) .pegatina { animation: none; }
