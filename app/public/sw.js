@@ -3,7 +3,7 @@
 // y las fuentes. Va a la red primero y, si no hay, sirve lo guardado. Lo de /api no pasa por acá:
 // la cola local se encarga de reintentar.
 const CACHE = "rumbo-escaner-v2";
-const NAVIGATE_TIMEOUT_MS = 20000;
+const NAVIGATE_TIMEOUT_MS = 8000;
 const ASSET_TIMEOUT_MS = 15000;
 
 self.addEventListener("install", () => {
@@ -43,10 +43,10 @@ async function warm(urls) {
   );
 }
 
-function fetchWithTimeout(request, ms) {
+function conLimite(red, ms) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("la red no contestó a tiempo")), ms);
-    fetch(request).then(
+    red.then(
       (response) => {
         clearTimeout(timer);
         resolve(response);
@@ -69,21 +69,27 @@ async function networkFirst(request) {
   const navigating = request.mode === "navigate";
   // Los archivos de /_next/static llevan el hash en el nombre; en desarrollo Next les agrega además
   // ?v=<momento de cada render>, así que se buscan sin la consulta.
-  const ignoreSearch = navigating || new URL(request.url).pathname.startsWith("/_next/static/");
+  const { pathname } = new URL(request.url);
+  const ignoreSearch = navigating || pathname.startsWith("/_next/static/");
+  // Lo que lleva su versión en el nombre no cambia: si está guardado, no hace falta preguntarle a nadie.
+  const igual = /^\/(?:_next\/static|letras)\//.test(pathname) && (await cache.match(request, { ignoreVary: true }));
+  if (igual) return igual;
+  const red = fetch(request);
   try {
-    const response = await fetchWithTimeout(request, navigating ? NAVIGATE_TIMEOUT_MS : ASSET_TIMEOUT_MS);
+    const response = await conLimite(red, navigating ? NAVIGATE_TIMEOUT_MS : ASSET_TIMEOUT_MS);
     if (response && (response.ok || response.type === "opaque")) {
       cache.put(request, response.clone()).catch(() => {});
     }
     return response;
-  } catch (error) {
+  } catch {
     const hit = await cache.match(request, { ignoreSearch, ignoreVary: true });
     if (hit) return hit;
     if (navigating) {
       const shell = await cache.match("/scan", { ignoreSearch: true, ignoreVary: true });
       if (shell) return shell;
     }
-    throw error;
+    // Sin nada guardado no hay a qué volver: si la red solo está lenta, se la sigue esperando.
+    return red;
   }
 }
 
