@@ -1,9 +1,11 @@
 "use client";
 // Un borrador que ya está guardado, abierto otra vez como isla. Se arma igual que uno nuevo; al guardar viaja con su huella,
 // para no pisar lo que haya cambiado otra persona del equipo.
+import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useState } from "react";
 import { useT } from "@/i18n/client.tsx";
+import { Icon } from "@/world/icons.tsx";
 import type { SaveError } from "@/world/saving.ts";
 import type { WorldPlan } from "@/world/types.ts";
 import { BuildStage, type BuildSettings } from "./BuildStage.tsx";
@@ -29,11 +31,12 @@ interface EditEventProps {
   settings: BuildSettings;
   /** El formulario de siempre, con todos los detalles. */
   formHref: string;
-  back: ReactNode;
+  /** La lista de eventos, para volver, o null si se entró con la clave de este. */
+  listHref: string | null;
   keep: KeepIsland;
 }
 
-export function EditEvent({ eventId, version: opened, plan, greeting, error, settings, formHref, back, keep }: EditEventProps) {
+export function EditEvent({ eventId, version: opened, plan, greeting, error, settings, formHref, listHref, keep }: EditEventProps) {
   const t = useT();
   const isAwake = useIsAwake();
   const [version, setVersion] = useState(opened);
@@ -63,7 +66,13 @@ export function EditEvent({ eventId, version: opened, plan, greeting, error, set
       firstProblem={error && problemOf(t, { error })}
       isShow={!kept}
       settings={settings}
-      back={back}
+      back={
+        listHref && (
+          <Link className="build-round" href={listHref} aria-label={t("panel.cuenta.misEventos")} title={t("panel.cuenta.misEventos")}>
+            <Icon name="back" />
+          </Link>
+        )
+      }
       save={save}
       onChange={remember}
     />

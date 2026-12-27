@@ -1,7 +1,6 @@
 // Un borrador: el evento ya guardado que todavía nadie ve. Se lo sigue armando desde su isla (EditEvent.tsx), y con
 // ?detalle=1 va el formulario de siempre, entero (Detalles.tsx).
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
 import { EditEvent } from "@/components/world/build/EditEvent.tsx";
@@ -18,7 +17,6 @@ import { readDraft } from "@/server/kit/borrador.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
 import { openIsland } from "@/server/world/drafts.ts";
-import { Icon } from "@/world/icons.tsx";
 import { Detalles } from "./Detalles.tsx";
 import { guardarMundo } from "./actions.ts";
 
@@ -86,13 +84,7 @@ export default async function DraftPage({ params, searchParams }: { params: Para
         takesKey: false,
       }}
       formHref={draftFormHref(slug)}
-      back={
-        access.via === "organizer" && (
-          <Link className="build-round" href="/admin" aria-label={t("panel.cuenta.misEventos")} title={t("panel.cuenta.misEventos")}>
-            <Icon name="back" />
-          </Link>
-        )
-      }
+      listHref={access.via === "organizer" ? "/admin" : null}
       keep={guardarMundo}
     />
   );
