@@ -256,10 +256,12 @@ const confirmar = (nombre, t, tipo, llave, aceptar = true) => resolverConfirmaci
   { cdp, capturar, sinPedidos, proximoPedido, contestar },
   { nombre, autorizar: t.autorizar, cancelar: t.cancelar, tipo, llave, aceptar },
 );
+/** El mismo permiso en el ingreso: ahí se contesta si la cuenta es suya. */
+const confirmarIngreso = (nombre, t, llave, aceptar = true) => confirmar(nombre, { autorizar: t.esMia, cancelar: t.no }, "sep53", llave, aceptar);
 
 const TEXTOS = {
-  es: { google: "Entrar con Google", correo: "Entrar con mi correo", quien: "¿Quién va?", seguir: "Seguir", confirmar: "Voy", pagar: "Pagar", entraPrimero: "Entrá y sumate", abrirla: "Abrirla", autorizar: "Autorizar", cancelar: "Cancelar", cancelada: "Cancelaste el permiso", entrarPanel: "Entrar al panel", misEventos: "Mis eventos", salir: "Cerrar sesión", entrarAca: "Entrar con mi cuenta", continuar: "Continuar", miCuenta: "Mi cuenta", entrar: "Entrar", verla: "Ver mi credencial", otraCuenta: "hay otra cuenta abierta", sinCuenta: "Acá se entra sin cuenta" },
-  en: { google: "Sign in with Google", correo: "Sign in with my email", quien: "Who's going?", seguir: "Next", confirmar: "I'm in", pagar: "Pay", entraPrimero: "Sign in and join", abrirla: "Open it", autorizar: "Authorize", cancelar: "Cancel", cancelada: "You cancelled the permission", entrarPanel: "Open my panel", misEventos: "My events", salir: "Sign out", entrarAca: "Use my account", continuar: "Continue", miCuenta: "My account", entrar: "Sign in", verla: "See my pass", otraCuenta: "Another account is open", sinCuenta: "No account needed here" },
+  es: { correo: "Con mi correo", hola: "Hola", pasar: "Entrar", esMia: "Sí, es mía", no: "No", quien: "¿Quién va?", seguir: "Seguir", confirmar: "Voy", pagar: "Pagar", entraPrimero: "Entrá y sumate", abrirla: "Abrirla", autorizar: "Autorizar", cancelar: "Cancelar", cancelada: "Cancelaste el permiso", salir: "Cerrar sesión", entrarAca: "Entrar con mi cuenta", miCuenta: "Mi cuenta", entrar: "Entrar", miQr: "Abrir mi QR", otraCuenta: "hay otra cuenta abierta", vacia: "Acá va", sinCuenta: "Acá entrás" },
+  en: { correo: "With my email", hola: "Hi", pasar: "Go in", esMia: "Yes, it's mine", no: "No", quien: "Who's going?", seguir: "Next", confirmar: "I'm in", pagar: "Pay", entraPrimero: "Sign in and join", abrirla: "Open it", autorizar: "Authorize", cancelar: "Cancel", cancelada: "You cancelled the permission", salir: "Sign out", entrarAca: "Use my account", miCuenta: "My account", entrar: "Sign in", miQr: "Open my QR", otraCuenta: "Another account is open", vacia: "Your island", sinCuenta: "No account" },
 };
 const PERSONAS = { es: { name: "Lucía Fernández", email: "lucia.fernandez" }, en: { name: "Lucy Fernandez", email: "lucy.fernandez" } };
 const conectada = (llave, perfil, provisioning = "READY") => ({
@@ -294,30 +296,30 @@ try {
       paso(`${sufijo}: entrar, con el SDK falso y sin cuentas reales`);
       await clickTexto(t.entrarAca);
       await esperarRuta("/entrar");
-      const listo = await cdp.waitFor(`[...document.querySelectorAll(".cuenta-acciones button")].length >= 2 && [...document.querySelectorAll(".cuenta-acciones button")].every((b) => !b.disabled)`, 60_000);
+      const listo = await cdp.waitFor(`[...document.querySelectorAll(".login .scene-action button")].length >= 2 && [...document.querySelectorAll(".login .scene-action button")].every((b) => !b.disabled)`, 60_000);
       if (!listo.ok) throw new Error(`${sufijo}: el SDK falso no quedó listo (los botones siguen apagados)`);
-      await capturarTemas(`03-entrar-${sufijo}`, ".cuenta-acciones .boton-primario");
+      await capturarTemas(`03-entrar-${sufijo}`);
       await clickTexto(t.correo);
       await sleep(400);
-      await capturar(`04-correo-${sufijo}`, ".cuenta-correo .boton-primario");
+      await capturar(`04-correo-${sufijo}`, ".login-form .boton-primario");
       await poner({ auth: { step: "opening_oauth", provider: "google" } });
       await sleep(300);
       await capturar(`05-pestana-google-${sufijo}`, null);
       await poner({ auth: { step: "entering_code", clientSessionId: "c", email: `${PERSONAS[lang].email}@example.com` } });
       await sleep(300);
-      await capturar(`06-codigo-${sufijo}`, ".cuenta-correo .boton-primario");
+      await capturar(`06-codigo-${sufijo}`, ".login-form .boton-primario");
       await poner({ auth: { step: "error", previousStep: "verifying_email_code", message: "", errorCode: "EMAIL_CODE_INVALID" } });
       await sleep(300);
-      await capturar(`07-codigo-mal-${sufijo}`, ".cuenta-correo .boton-primario");
+      await capturar(`07-codigo-mal-${sufijo}`, ".login-form .boton-primario");
 
       const perfil = { mail: `${PERSONAS[lang].email}.${w}@example.com`, first: PERSONAS[lang].name.split(" ")[0], last: PERSONAS[lang].name.split(" ")[1] };
       const llave = Keypair.random();
       personas.set(llave.publicKey(), { kind: "confirmed", email: perfil.mail, name: PERSONAS[lang].name, solanaAddress: null });
       await poner(conectada(llave, perfil));
-      await textoVisible(t.continuar);
-      await capturarTemas(`08-continuar-${sufijo}`);
-      await clickTexto(t.continuar);
-      await confirmar(`09-permiso-${sufijo}`, t, "sep53", llave);
+      await textoVisible(t.hola);
+      await capturarTemas(`08-hola-${sufijo}`);
+      await clickTexto(t.pasar);
+      await confirmarIngreso(`09-permiso-${sufijo}`, t, llave);
 
       paso(`${sufijo}: de vuelta en la inscripción gratis, paso por paso`);
       await esperarRuta(inscripcion);
@@ -380,16 +382,15 @@ try {
       const organizer = await repo.getOrganizerByAccount(llave.publicKey());
       const propio = await repo.createEvent({ slug: `meetup-${sufijo}`, name: lang === "es" ? "Encuentro de diciembre" : "December meetup", startsAt: "2026-12-12T19:00:00-04:00", place: "Santa Cruz de la Sierra", organizerName: PERSONAS[lang].name, published: false, organizerId: organizer.id });
       await ir(`${BASE}/cuenta?lang=${lang}`);
-      await textoVisible(t.verla);
+      await textoVisible(t.miQr);
       if ((await cdp.eval(`[...document.querySelectorAll('a[href^="/p/"]')].length`)) !== 2) problemas.push(`${sufijo}: Mi cuenta no muestra las dos credenciales`);
-      await capturarTemas(`21-cuenta-${sufijo}`, ".pantalla-accion .boton");
+      await capturarTemas(`21-cuenta-${sufijo}`);
       personas.set(llave.publicKey(), { kind: "unavailable" });
       await ir(`${BASE}/cuenta?lang=${lang}`);
-      await capturar(`22-cuenta-pollar-no-contesta-${sufijo}`, ".pantalla-accion .boton");
+      await capturar(`22-cuenta-pollar-no-contesta-${sufijo}`);
       await ir(`${BASE}/admin?lang=${lang}`);
-      await textoVisible(t.misEventos);
+      await textoVisible(propio.name);
       await capturar(`23-mis-eventos-${sufijo}`);
-      if (!(await cdp.eval(`document.body.innerText.includes(${JSON.stringify(propio.name)})`))) problemas.push(`${sufijo}: Mis eventos no muestra el evento propio`);
       await ir(`${BASE}/cuenta?lang=${lang}`);
       await poner(conectada(llave, perfil));
       await clickTexto(t.salir);
@@ -404,20 +405,20 @@ try {
       personas.set(nueva.publicKey(), { kind: "no_email" });
       await ir(`${BASE}/admin?lang=${lang}`);
       await poner(conectada(nueva, perfil));
-      await textoVisible(t.entrarPanel);
-      await clickTexto(t.entrarPanel);
-      await confirmar(`24-organizador-cancelar-${sufijo}`, t, "sep53", nueva, false);
+      await textoVisible(t.hola);
+      await clickTexto(t.pasar);
+      await confirmarIngreso(`24-organizador-cancelar-${sufijo}`, t, nueva, false);
       await textoVisible(t.cancelada);
       if (await repo.getOrganizerByAccount(nueva.publicKey())) throw new Error("Cancelar abrió la cuenta de organizador");
-      await clickTexto(t.entrarPanel);
-      await confirmar(`25-organizador-autorizar-${sufijo}`, t, "sep53", nueva);
-      await textoVisible(t.misEventos);
+      await clickTexto(t.pasar);
+      await confirmarIngreso(`25-organizador-autorizar-${sufijo}`, t, nueva);
+      await textoVisible(t.vacia);
       await ir(`${BASE}/cuenta?lang=${lang}`);
-      await textoVisible(t.miCuenta);
+      await textoVisible(t.vacia);
       await capturarTemas(`26-cuenta-vacia-${sufijo}`);
       await ir(`${BASE}/admin?lang=${lang}`);
       await clickTexto(t.salir);
-      if (!(await cdp.waitFor(`!!document.querySelector(".cuenta-organizador .cuenta-acciones")`, 30_000)).ok) {
+      if (!(await cdp.waitFor(`!!document.querySelector(".login .scene-action")`, 30_000)).ok) {
         throw new Error("Cerrar sesión no volvió al ingreso de organizador");
       }
 
