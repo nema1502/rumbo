@@ -169,6 +169,7 @@ async function main() {
   console.log(`
 Rumbo is running, ready in ${seconds()}. Open these:
 
+  Front page          ${base}/
   Event page          ${links.event}
   Scanner             ${links.scanner}
       Gate            ${codeOf("gate")}

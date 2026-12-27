@@ -1,12 +1,12 @@
-// Lo que las rutas de la API leen del pedido: el idioma (?lang=, o la cookie que quedó al elegirlo) y de dónde
+// Lo que las rutas de la API leen del pedido: el idioma (?lang=, la cookie que quedó al elegirlo, o el del navegador) y de dónde
 // se pidió (para que en desarrollo los enlaces de los correos y de las respuestas abran en el mismo servidor).
 import type { NextRequest } from "next/server";
-import { DEFAULT_LANG, LANG_COOKIE, LANG_QUERY, isLang, type Lang } from "../i18n/index.ts";
+import { LANG_COOKIE, LANG_QUERY, isLang, langFromBrowser, type Lang } from "../i18n/index.ts";
 
 export function langOfRequest(request: NextRequest): Lang {
   const fromQuery = request.nextUrl.searchParams.get(LANG_QUERY);
   const fromCookie = request.cookies.get(LANG_COOKIE)?.value;
-  return isLang(fromQuery) ? fromQuery : isLang(fromCookie) ? fromCookie : DEFAULT_LANG;
+  return isLang(fromQuery) ? fromQuery : isLang(fromCookie) ? fromCookie : langFromBrowser(request.headers.get("accept-language"));
 }
 
 /** "http://localhost:3000" o "https://<host>": lo que puso la plataforma, o lo que dice el pedido. */

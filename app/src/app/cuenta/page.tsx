@@ -50,7 +50,7 @@ export default async function AccountPage() {
         </section>
       </div>
       <div className="pantalla-accion">
-        <BotonEnlace href="/admin/nuevo" grande>
+        <BotonEnlace href="/admin/nuevo" grande variante={credentials.length > 0 ? "secundario" : "primario"}>
           {t("panel.cuenta.crear")}
         </BotonEnlace>
         <CerrarSesion pollarKey={pollarPublishableKey()} destino="/" />

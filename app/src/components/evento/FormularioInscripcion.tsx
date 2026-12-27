@@ -4,12 +4,13 @@
 // junto al botón: en un celular, debajo de los campos quedaban fuera de la pantalla y no se veía que algo pasó.
 // Con Pollar prendido (llega su clave publicable), es FormularioConCuenta: primero se entra, y la credencial queda en
 // la cuenta propia de la persona. Si además se puede sacar sin cuenta, el formulario de acá va con el ingreso arriba.
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useState, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
 import { Aviso, Boton, Campo, Tarjeta } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { FormularioConCuenta, type SesionAbierta } from "./FormularioConCuenta.tsx";
+import { VolverAlEvento } from "./VolverAlEvento.tsx";
 import { YaTenias } from "./YaTenias.tsx";
 
 export interface ResumenEntrada {
@@ -43,9 +44,17 @@ interface Props {
 function Campos({ state, comunidad, ayudaCorreo }: { state: FormState; comunidad: string; ayudaCorreo: string }) {
   const { pending } = useFormStatus();
   const t = useT();
+  // Un error vale hasta que la persona toca ese campo o vuelve a mandar: al lado de "Creando tu credencial", parecía que falló.
+  const [tocados, setTocados] = useState<{ de: FormState; campos: string[] }>({ de: state, campos: [] });
+  const campos = tocados.de === state ? tocados.campos : [];
+  const alEscribir = (e: FormEvent<HTMLFieldSetElement>) => {
+    const campo = (e.target as HTMLInputElement).name;
+    if (!campos.includes(campo)) setTocados({ de: state, campos: [...campos, campo] });
+  };
+  const error = (campo: string, texto?: string) => (pending || campos.includes(campo) ? undefined : texto);
   return (
-    <fieldset disabled={pending}>
-      <Campo id="nombre" name="nombre" etiqueta={t("campo.nombre")} autoComplete="name" maxLength={80} defaultValue={state.values?.name ?? ""} error={state.fields?.name} />
+    <fieldset disabled={pending} onInput={alEscribir}>
+      <Campo id="nombre" name="nombre" etiqueta={t("campo.nombre")} autoComplete="name" maxLength={80} defaultValue={state.values?.name ?? ""} error={error("nombre", state.fields?.name)} />
       <Campo
         id="correo"
         name="correo"
@@ -55,7 +64,7 @@ function Campos({ state, comunidad, ayudaCorreo }: { state: FormState; comunidad
         inputMode="email"
         ayuda={ayudaCorreo}
         defaultValue={state.values?.email ?? ""}
-        error={state.fields?.email}
+        error={error("correo", state.fields?.email)}
       />
       <Campo id="dieta" name="dieta" etiqueta={t("kit.dieta.campo")} ayuda={t("kit.dieta.ayuda")} maxLength={120} autoComplete="off" />
       {/* Opcional y desmarcada: solo quien la marca entra en la lista de contactos de la comunidad. */}
@@ -135,6 +144,7 @@ function FormularioDePrueba({ action, slug, eventName, when, ticket, paid, monto
         <Estado error={state.error} />
         <Enviar label={paid ? t("evento.form.confirmarPago", { monto }) : t("evento.form.confirmarGratis")} />
         <p className="nota">{entrar ? t("cuenta.form.sinCuentaNota") : t("cuenta.modoPrueba")}</p>
+        <VolverAlEvento slug={slug} />
       </div>
     </form>
   );

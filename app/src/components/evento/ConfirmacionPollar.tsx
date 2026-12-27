@@ -11,7 +11,11 @@ export function ConfirmacionPollar({ pedido }: { pedido: Confirmacion }) {
   useEffect(() => { region.current?.focus(); }, [pedido]);
   return (
     <div ref={region} tabIndex={-1} role="group" aria-label={t("evento.cuenta.confirmacion.titulo")}>
-      <p>{t(`evento.cuenta.confirmacion.${pedido.tipo}`)}</p>
+      <p>
+        {pedido.tipo === "autorizacion" && pedido.monto
+          ? t("evento.cuenta.confirmacion.autorizacionPaga", { monto: pedido.monto })
+          : t(`evento.cuenta.confirmacion.${pedido.tipo}`)}
+      </p>
       <div className="fila">
         <Boton type="button" grande onClick={pedido.confirmar}>{t("evento.cuenta.confirmacion.aceptar")}</Boton>
         <Boton type="button" variante="secundario" onClick={pedido.cancelar}>{t("evento.cuenta.confirmacion.cancelar")}</Boton>

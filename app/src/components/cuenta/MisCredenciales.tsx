@@ -24,7 +24,7 @@ export async function MisCredenciales({ credenciales, persona }: { credenciales:
         </>
       ) : (
         <ul className="lista">
-          {credenciales.map(({ passId, event, ticketName, holder, checkedIn, href }) => {
+          {credenciales.map(({ passId, event, ticketName, holder, checkedIn, href }, i) => {
             const when = formatEventWhen(lang, event);
             return (
               <li key={passId}>
@@ -40,7 +40,8 @@ export async function MisCredenciales({ credenciales, persona }: { credenciales:
                   <p>{formatEventWhere(event)}</p>
                   <p>{t("cuenta.credenciales.aNombre", { nombre: holder })}</p>
                   <div className="fila tarjeta-pie">
-                    <BotonEnlace href={href} variante="secundario" prefetch={false}>
+                    {/* La del evento más nuevo es a lo que se viene: es la acción principal de la página. */}
+                    <BotonEnlace href={href} variante={i === 0 ? "primario" : "secundario"} prefetch={false}>
                       {t("cuenta.credenciales.ver")}
                     </BotonEnlace>
                   </div>

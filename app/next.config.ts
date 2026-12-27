@@ -1,12 +1,12 @@
 import type { NextConfig } from "next";
 
 // Las páginas y las rutas que llevan algo de alguien (una credencial, el panel de un stand, la pantalla en vivo,
-// el panel, el ingreso, la cuenta, la verificación de un certificado, la API, el escáner) no se indexan, no mandan
+// el panel, el ingreso, la cuenta, la inscripción y su confirmación, la verificación de un certificado, la API, el escáner) no se indexan, no mandan
 // referente (el código o la clave viajan en la dirección) y no se dejan meter en un marco de otro sitio.
 // public/robots.txt dice lo mismo.
-const PRIVATE_PATHS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/api/:path*", "/scan", "/scan/:path*"];
+const PRIVATE_PATHS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
 // De esas, las que tienen formularios: mandan el referente a la propia app (el porqué está más abajo, en headers).
-const SAME_ORIGIN_PATHS = ["/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta"];
+const SAME_ORIGIN_PATHS = ["/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/e/:slug/inscripcion"];
 const PRIVATE_HEADERS = [
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
@@ -20,6 +20,8 @@ const PRIVATE_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // La burbuja de Next en desarrollo tapaba lo que hay abajo a la izquierda, también en pnpm demo.
+  devIndicators: false,
   // La cadena para el navegador sale de la del servidor si no se la define aparte: así nunca difieren y la
   // credencial no da error de hidratación (useT pasa los textos por chainText en los dos lados).
   env: { NEXT_PUBLIC_RUMBO_CHAIN: process.env.NEXT_PUBLIC_RUMBO_CHAIN || process.env.RUMBO_CHAIN || "" },

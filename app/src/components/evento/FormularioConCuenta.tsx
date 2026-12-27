@@ -24,6 +24,7 @@ import { FirmaPollarCancelada } from "@/lib/pollar-confirmacion.ts";
 import { ConfirmacionPollar } from "./ConfirmacionPollar.tsx";
 import type { ResumenEntrada } from "./FormularioInscripcion.tsx";
 import { usePollar } from "./usePollar.ts";
+import { VolverAlEvento } from "./VolverAlEvento.tsx";
 import { YaTenias } from "./YaTenias.tsx";
 
 type Paso = "prueba" | "preparando" | "usdc" | "autorizando" | "anotando";
@@ -141,7 +142,7 @@ export function FormularioConCuenta({ pollarKey, sesion, sinCuenta, slug, eventN
       if (r?.needsSignature) {
         setPaso("autorizando");
         const { authEntry, validUntilLedger } = r.needsSignature;
-        const firmada = await pollar.confirmar({ tipo: "autorizacion", address: wallet.address }, () => client.signAuthEntry(authEntry, { validUntilLedger }));
+        const firmada = await pollar.confirmar({ tipo: "autorizacion", address: wallet.address, ...(paid ? { monto } : {}) }, () => client.signAuthEntry(authEntry, { validUntilLedger }));
         if (firmada.status !== "signed") {
           console.warn("[pollar] La cuenta no autorizó la inscripción", firmada.details ?? firmada.code);
           setEstado({ error: t("evento.cuenta.error.autorizar"), values });
@@ -236,6 +237,7 @@ export function FormularioConCuenta({ pollarKey, sesion, sinCuenta, slug, eventN
             {t("cuenta.form.entrar")}
           </BotonEnlace>
           <p className="nota">{t("evento.cuenta.custodia")}</p>
+          <VolverAlEvento slug={slug} />
         </div>
       </section>
     );
@@ -307,6 +309,7 @@ export function FormularioConCuenta({ pollarKey, sesion, sinCuenta, slug, eventN
           </>
         )}
         <p className="nota">{t("evento.cuenta.custodia")}</p>
+        <VolverAlEvento slug={slug} />
       </div>
     </form>
   );

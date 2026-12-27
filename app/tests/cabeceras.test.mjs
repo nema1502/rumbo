@@ -7,9 +7,9 @@ import { APP_DIR } from "./lib/entorno.mjs";
 
 const { default: config } = await import("../next.config.ts");
 
-const PRIVADAS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/api/:path*", "/scan", "/scan/:path*"];
+const PRIVADAS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
 // Las que tienen formularios que se pueden mandar antes de que cargue la página
-const CON_FORMULARIO = ["/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta"];
+const CON_FORMULARIO = ["/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/e/:slug/inscripcion"];
 
 test("cada ruta privada manda sin referente, sin indexar, sin adivinar el tipo y sin marco", async () => {
   const reglas = await config.headers();

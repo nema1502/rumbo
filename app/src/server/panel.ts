@@ -16,6 +16,7 @@ import { isRafflePrize } from "./evento/incluye.ts";
 import { getDb, jsonParam, readJson, type Db } from "./base/index.ts";
 import { shortAccount } from "./coorganizar.ts";
 import { BUSY, tryExclusive } from "./compartido.ts";
+import { explorerUrl, reportNetwork } from "./explorador.ts";
 import { describeForLog } from "./log.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import {
@@ -801,6 +802,8 @@ export interface ChainContractSummary {
   /** Cuántos de los que entraron según la cadena son pases de este espejo. */
   knownAttendees: number;
   error: string | null;
+  /** Dónde lo ve cualquiera, sin pasar por Rumbo. Falta en las verificaciones guardadas antes de que existiera. */
+  url?: string;
 }
 
 export interface ChainSyncSummary {
@@ -890,14 +893,15 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
 
   for (const contractId of contractIds) {
     const label = ticketTypes.filter((t) => (t.contractId ?? event.contractId) === contractId).map((t) => t.name).join(", ") || event.name;
+    const url = explorerUrl(reportNetwork(), "contract", contractId);
     try {
       const [info, attendees] = await Promise.all([rumboPass.info(contractId), rumboPass.attendees(contractId)]);
       const known = attendees.filter((a) => accounts.has(a)).length;
-      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error: null });
+      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error: null, url });
       summary.unknownOnChain += attendees.length - known;
     } catch (error) {
       logChainError(`contrato ${contractId}`, error);
-      summary.contracts.push({ contractId, label, issued: 0, checkedIn: 0, attendees: 0, knownAttendees: 0, error: CHAIN_UNAVAILABLE });
+      summary.contracts.push({ contractId, label, issued: 0, checkedIn: 0, attendees: 0, knownAttendees: 0, error: CHAIN_UNAVAILABLE, url });
       summary.errors.push(`${label}: ${CHAIN_UNAVAILABLE}`);
     }
   }

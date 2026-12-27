@@ -3,6 +3,7 @@
 // escribió el correo se le dice que entre con esa cuenta (o, sin cuentas en este servidor, que use el enlace que
 // guardó): si no, cualquiera vería la credencial de otra persona.
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
+import { AlInicio } from "@/components/AlInicio.tsx";
 import { BotonEnlace, Pantalla } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { ACCOUNT_PATH, loginHref } from "@/lib/cuenta.ts";
@@ -27,7 +28,9 @@ export function YaTenias({ slug, credencial, conCuenta }: Props) {
             {t("cuenta.credenciales.ver")}
           </BotonEnlace>
         }
-      />
+      >
+        <AlInicio />
+      </Pantalla>
     );
   }
   if (conCuenta && !credencial.revoked) {
@@ -45,7 +48,9 @@ export function YaTenias({ slug, credencial, conCuenta }: Props) {
             </BotonEnlace>
           </>
         }
-      />
+      >
+        <AlInicio />
+      </Pantalla>
     );
   }
   return (
@@ -57,6 +62,8 @@ export function YaTenias({ slug, credencial, conCuenta }: Props) {
           {t("evento.form.volver")}
         </BotonEnlace>
       }
-    />
+    >
+      <AlInicio />
+    </Pantalla>
   );
 }

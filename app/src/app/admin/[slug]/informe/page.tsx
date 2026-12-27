@@ -5,12 +5,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BotonImprimir } from "@/components/panel/BotonImprimir.tsx";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
+import { Comprobar } from "@/components/Comprobar.tsx";
 import { Contador } from "@/components/panel/Contador.tsx";
 import { Aviso, Tarjeta } from "@/components/ui.tsx";
 import { formatDate, makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
+import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { getSponsorReport } from "@/server/panel.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -42,7 +44,12 @@ export default async function InformePage({ params, searchParams }: { params: Pa
     return <AccesoPanel slug={slug} eventName={event.name} t={t} error={query.error === "clave"} next="informe" conCuenta={pollarEnabled()} />;
   }
 
-  const report = await getSponsorReport(event, repo);
+  const [report, tickets] = await Promise.all([getSponsorReport(event, repo), repo.listTicketTypes(event.id)]);
+  // Cada tipo de entrada tiene su contrato; los que comparten uno van en el mismo enlace.
+  const contracts = [...new Set(tickets.map((ticket) => ticket.contractId).filter((id) => id !== null))].map((id) => ({
+    url: explorerUrl(reportNetwork(), "contract", id),
+    etiqueta: t("comprobar.abrir", { nombre: tickets.filter((ticket) => ticket.contractId === id).map((ticket) => ticket.name).join(", ") }),
+  }));
   const corte = formatDate(lang, report.generatedAt, event.timezone, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const when = formatEventWhen(lang, event);
   const lugar = formatEventWhere(event);
@@ -140,6 +147,7 @@ export default async function InformePage({ params, searchParams }: { params: Pa
 
       {report.duplicatesRejected > 0 && <p className="secundario chico">{t("panel.informe.dobles", { n: report.duplicatesRejected })}</p>}
       <p className="apagado chico">{t("panel.informe.nota")}</p>
+      <Comprobar t={t} texto={t("comprobar.evento")} enlaces={contracts} className="no-imprimir" />
       <p className="apagado chico solo-impresion">{t("panel.informe.hecho")}</p>
 
       <div className="panel-accion no-imprimir">

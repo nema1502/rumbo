@@ -159,8 +159,8 @@ function conVariables(variables, fn) {
   }
 }
 
-const pasar = (ruta, { cookie, host = "localhost:3000", method = "GET" } = {}) =>
-  middleware(new NextRequest(`http://localhost:3000${ruta}`, { method, headers: { host, ...(cookie ? { cookie } : {}) } }));
+const pasar = (ruta, { cookie, navegador, host = "localhost:3000", method = "GET" } = {}) =>
+  middleware(new NextRequest(`http://localhost:3000${ruta}`, { method, headers: { host, ...(cookie ? { cookie } : {}), ...(navegador ? { "accept-language": navegador } : {}) } }));
 const idioma = (respuesta) => respuesta.headers.get("x-middleware-request-x-rumbo-lang");
 
 test("el idioma: ?lang= manda, después la cookie, después castellano, y la cookie se guarda solo con ?lang=", () => {
@@ -189,6 +189,19 @@ test("el idioma: ?lang= manda, después la cookie, después castellano, y la coo
     assert.equal(raro.headers.get("set-cookie"), null);
     assert.equal(pasar("/eventos", { cookie: "rumbo.lang=fr" }).headers.get("set-cookie"), null);
   });
+});
+
+test("sin haber elegido, la app sale en el idioma del navegador, con la misma regla que la landing", () => {
+  conVariables({ RUMBO_OLD_HOSTS: undefined }, () => {
+    for (const [navegador, lang] of [["en-US,en;q=0.9,es;q=0.8", "en"], ["es-BO,es;q=0.9,en;q=0.8", "es"], ["ES", "es"], ["pt-BR,pt;q=0.9", "en"], ["*", "es"], ["", "es"]]) {
+      const respuesta = pasar("/e/hackaton-comunidad", { navegador });
+      assert.equal(idioma(respuesta), lang, navegador);
+      assert.equal(respuesta.headers.get("set-cookie"), null, "no lo eligió: no se guarda");
+    }
+    assert.equal(idioma(pasar("/eventos", { navegador: "en-US", cookie: "rumbo.lang=es" })), "es", "lo elegido manda");
+    assert.equal(idioma(pasar("/eventos?lang=es", { navegador: "en-US" })), "es");
+  });
+  assert.match(readFileSync(join(SITE, "rumbo.js"), "utf8"), /navigator\.language \|\| "es"\)\.toLowerCase\(\)\.startsWith\("es"\) \? "es" : "en"/);
 });
 
 test("el middleware mira las páginas, la landing incluida, y no los archivos ni la API", () => {

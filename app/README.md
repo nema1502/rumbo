@@ -46,7 +46,7 @@ En desarrollo conviene un solo servidor por carpeta: dos `next dev` sobre la mis
 
 Todo corre contra la red de prueba de Stellar (testnet): si `STELLAR_NETWORK` dice otra cosa, el servidor no arranca ninguna operación. En la red de prueba la plata no es plata, pero el resto es real: el contrato garantiza que cada entrada y cada canje ocurren una sola vez, el pago llega a quien organiza en la misma transacción que separa la comisión, y quien auspicia ve los canjes.
 
-Lo que hoy es distinto de producción, y la interfaz lo dice ("Modo de prueba: la cuenta la guarda el servidor; con Google o con tu correo, la cuenta es tuya"):
+Lo que hoy es distinto de producción, y la interfaz lo dice ("Modo de prueba: tu credencial queda en una cuenta de prueba que guarda este servidor"):
 
 - **La cuenta de cada persona la crea y la guarda el servidor** (`DevAccountProvider`, tabla `dev_accounts` en la base local): la fondea con friendbot, le agrega la línea de confianza al USDC, cambia un poco de ese XLM por un saldo inicial (`RUMBO_INITIAL_TEST_USDC`, veinte por defecto) y firma por ella cuando el contrato se lo pide. Con Pollar prendido (abajo, "Entrar con Google") la cuenta es de la persona y el servidor no tiene su llave.
 - **El USDC es el que Circle emite en la red de prueba,** y en pantalla se llama "USDC de prueba". No vale nada fuera de ahí. Nadie de acá lo emite: se compra con XLM en la propia red (`buyUsdc`, en `src/server/stellar.ts`), con el precio cotizado antes y un tope. Si en ese momento nadie lo vende, `pnpm setup:dev` arma uno propio y lo dice, y una inscripción gratis sigue igual.

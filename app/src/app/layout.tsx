@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import "./globals.css";
 import "@/components/cuenta/cuenta.css";
@@ -61,12 +62,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <Marca etiqueta={t("nav.inicio")} />
               <FueraDelEscaner>
                 <div className="acciones">
-                  {/* Sin Pollar no hay cuenta a la que entrar: el botón no sale (tampoco en Solana). */}
-                  {pollarEnabled() && <BotonCuenta conSesion={conSesion} />}
                   <Suspense fallback={null}>
                     <SelectorIdioma />
                   </Suspense>
                   <BotonTema />
+                  {/* Sin Pollar no hay cuenta a la que entrar: el botón no sale (tampoco en Solana). */}
+                  {pollarEnabled() && <BotonCuenta conSesion={conSesion} />}
                 </div>
               </FueraDelEscaner>
             </div>
@@ -77,6 +78,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <footer className="pie">
               <div className="contenedor">
                 <span>{t("pie.hecho")}</span>
+                <Link className="enlace" href="/eventos">
+                  {t("nav.eventos")}
+                </Link>
                 <a className="enlace" href="https://github.com/nema1502/rumbo" rel="noopener">
                   {t("pie.codigo")}
                 </a>

@@ -6,6 +6,7 @@ import "@/components/evento/evento.css";
 import "@/components/evento/credencial.css";
 import { CredencialGuardar } from "@/components/evento/CredencialGuardar.tsx";
 import { Credencial } from "@/components/evento/Credencial.tsx";
+import { Comprobar } from "@/components/Comprobar.tsx";
 import { RutaCredencial } from "@/components/stands/RutaCredencial.tsx";
 import "@/components/stands/stands.css";
 import { getLang, getT } from "@/i18n/server.ts";
@@ -15,6 +16,7 @@ import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
 import { InsigniaLinkedIn } from "@/components/evento/InsigniaLinkedIn.tsx";
 import { eventAllies } from "@/server/evento/aliados.ts";
 import { passTeamState, type PassTeamState } from "@/server/evento/equipo.ts";
+import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { getRepo } from "@/server/repo.ts";
 import { loadCredential } from "@/server/evento/credencial.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
@@ -85,6 +87,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
             conEquipos={Boolean(team?.allowed)}
           />
         )}
+        {view.pass.txHash && <Comprobar t={t} texto={t("comprobar.credencial")} enlaces={[{ url: explorerUrl(reportNetwork(), "tx", view.pass.txHash), etiqueta: t("comprobar.abrirInscripcion") }]} />}
       </div>
       <div className="pantalla-accion">
         <a className="boton boton-primario boton-grande" href={download} download={`credencial-${view.pass.id}.svg`}>

@@ -12,7 +12,7 @@ import { verificacion } from "./verificacion.ts";
 import { DEFAULT_LANG, type Lang, type Messages } from "./types.ts";
 import { chainText } from "../lib/cadena.ts";
 
-export { LANGS, DEFAULT_LANG, LANG_COOKIE, LANG_HEADER, LANG_QUERY, isLang } from "./types.ts";
+export { LANGS, DEFAULT_LANG, LANG_COOKIE, LANG_HEADER, LANG_QUERY, isLang, langFromBrowser } from "./types.ts";
 export type { Lang, Messages, AreaDictionary } from "./types.ts";
 
 export const dictionaries: Record<Lang, Messages> = {

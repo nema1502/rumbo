@@ -26,7 +26,8 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: pollarPublishableKey() ? t("panel.cuenta.titulo") : t("panel.cuenta.paneles"), robots: { index: false, follow: false } };
+  const title = !pollarPublishableKey() ? "panel.cuenta.paneles" : (await organizerFromCookies()) ? "panel.cuenta.misEventos" : "panel.cuenta.titulo";
+  return { title: t(title), robots: { index: false, follow: false } };
 }
 
 export default async function OrganizerHomePage({ searchParams }: { searchParams: Search }) {
