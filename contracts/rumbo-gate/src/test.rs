@@ -158,12 +158,16 @@ impl World {
         let phone = phone_key.verifying_key().to_bytes();
         let window = (r.at / WINDOW_SECONDS) as u32;
         let cert = self.message(b"rumbo.gate.cert.v1", &[&account, &raw(&r.pass), &phone]);
-        let here = self.message(b"rumbo.gate.here.v1", &[&account, &window.to_be_bytes()]);
+        let here = self.message(
+            b"rumbo.gate.here.v1",
+            &[&account, &r.station.to_be_bytes(), &window.to_be_bytes()],
+        );
         let reading = self.message(
             b"rumbo.gate.read.v1",
             &[
                 &r.station.to_be_bytes(),
                 &account,
+                &raw(&r.pass),
                 &phone,
                 &window.to_be_bytes(),
                 &r.at.to_be_bytes(),
@@ -280,14 +284,55 @@ fn a_false_signature_reverts_the_whole_call() {
         station: booth,
         ..good.clone()
     });
-    // Cambiar el pase por otro del mismo evento tampoco: va en el certificado.
+    // Cambiar el pase por otro del mismo evento tampoco, ni siquiera con el certificado de ese otro pase.
     let other = w.new_pass();
     pass_wasm::Client::new(&w.env, &other).register(&w.person(1));
     fail(Read {
+        pass: other.clone(),
+        ..good.clone()
+    });
+    let with_other = w.read(Reading {
+        person: 1,
+        station: DOOR,
+        at: good.at,
+        pass: other.clone(),
+    });
+    fail(Read {
         pass: other,
+        cert_sig: with_other.cert_sig,
         ..good.clone()
     });
     assert_eq!(w.client().record(&good), 1);
+}
+
+/// Las firmas quedan públicas al mandarlas. Quien robe un celular autorizado en un puesto no puede juntar las de la
+/// puerta y contar ahí a todo el evento: la de quien asiste dice en qué puesto está.
+#[test]
+fn a_stolen_scanner_cannot_reuse_what_was_signed_at_the_door() {
+    let w = World::new();
+    let booth = w.client().open_station(&Address::generate(&w.env));
+    w.set_key(booth, NOW, NOW + HOUR);
+    for person in 1..=5 {
+        w.register(person);
+        let public = w.at_door(person);
+        assert_eq!(w.code(&public), 0);
+        // El celular robado firma bien su parte, para su puesto. Lo demás sale de la red.
+        let honest = w.read(Reading {
+            person,
+            station: booth,
+            at: public.at,
+            pass: w.pass.clone(),
+        });
+        let stolen = Read {
+            cert_sig: public.cert_sig,
+            phone_sig: public.phone_sig,
+            ..honest.clone()
+        };
+        assert!(w.client().try_record(&stolen).is_err());
+        assert_eq!(w.count(booth), person - 1);
+        // Con la firma que esa persona dio en ese puesto, sí.
+        assert_eq!(w.client().record(&honest), person);
+    }
 }
 
 #[test]
@@ -318,21 +363,26 @@ fn after_closing_nothing_counts_but_people_can_still_enter() {
 }
 
 #[test]
-fn a_gate_closes_in_the_future_and_within_a_year() {
+fn a_gate_closes_within_a_year_and_its_grace_within_a_week() {
     let w = World::new();
-    let open = |closes_at: u64| {
+    let with_grace = |closes_at: u64, grace: u64| {
         let issuer = BytesN::from_array(&w.env, &w.issuer.verifying_key().to_bytes());
-        let args = (&w.organizer, &w.operator, issuer, closes_at, HOUR);
+        let args = (&w.organizer, &w.operator, issuer, closes_at, grace);
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             w.env.register(RumboGate, args)
         }))
         .is_ok()
     };
+    let open = |closes_at: u64| with_grace(closes_at, HOUR);
     assert!(!open(NOW));
     assert!(open(NOW + MAX_OPEN_SECONDS));
     assert!(!open(NOW + MAX_OPEN_SECONDS + 1));
     // La fecha en milisegundos, el error de siempre.
     assert!(!open((NOW + HOUR) * 1000));
+    // Con una gracia sin tope, una llave retirada seguiría sirviendo hasta el cierre.
+    assert!(with_grace(NOW + HOUR, MAX_GRACE_SECONDS));
+    assert!(!with_grace(NOW + HOUR, MAX_GRACE_SECONDS + 1));
+    assert!(!with_grace(NOW + HOUR, u64::MAX));
 }
 
 #[test]
@@ -603,8 +653,16 @@ fn vectors_match_the_contract() {
     let (cert, here, reading) = env.as_contract(&gate, || {
         (
             messages::certificate(&env, &n(&account), &pass, &n(&phone_key)),
-            messages::here(&env, &n(&account), window),
-            messages::reading(&env, station, &n(&account), &n(&phone_key), window, at),
+            messages::here(&env, &n(&account), station, window),
+            messages::reading(
+                &env,
+                station,
+                &n(&account),
+                &pass,
+                &n(&phone_key),
+                window,
+                at,
+            ),
         )
     });
     let line = |key: &SigningKey, message: &Bytes| {

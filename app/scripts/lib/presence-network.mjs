@@ -1,7 +1,7 @@
 // Lo que usan pnpm presence y contracts/deploy/upload-presence.mjs para hablar con la red de prueba: cuentas nuevas,
 // contratos a partir de sus WASM guardados, USDC de Circle y transacciones, también las que el contrato va a rechazar.
 // Los nombres de funciones, argumentos y errores salen de cada WASM. Solo red de prueba, y sin leer ningún .env.
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Account, Address, Asset, Horizon, Networks, Operation, SorobanDataBuilder, TransactionBuilder, contract, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { gateCertificateMessage, hereMessage, readingMessage } from "../../src/lib/presencia-mensajes.ts";
@@ -208,6 +208,12 @@ export async function deploy(signer, code, args) {
   return { ...done, id: scValToNative(done.tx.returnValue) };
 }
 
+/** La puerta de un evento, desplegada por el contrato de los pozos: solo así un pozo la acepta. Firma el servidor. */
+export async function createGate(signer, code, pool, args) {
+  const done = await invoke(signer, code, pool, "create_gate", { salt: randomBytes(32), ...args });
+  return { ...done, id: done.value };
+}
+
 // Para preguntar no hace falta una cuenta que exista.
 const reader = new Account("GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF", "0");
 export const ask = async (operation, code) => simulate(draft(reader, [operation]), code);
@@ -301,8 +307,8 @@ export const acceptAsset = (holder, asset) => sendClassic(holder, Operation.chan
 const sign = (keypair, message) => keypair.sign(Buffer.from(message));
 
 /**
- * Una lectura con sus tres firmas: la del evento (este celular es de esta cuenta), la del celular de quien asiste y la
- * del celular que lee. No usa la red. `at`, en segundos.
+ * Una lectura con sus tres firmas: la del evento (este celular es de esta cuenta), la del celular de quien asiste (estoy
+ * en este puesto) y la del celular que lee. No usa la red. `at`, en segundos.
  */
 export function signReading({ gate, pass, station, eventKey, attendee, phone, scanner, at }) {
   const scope = { networkPassphrase: PASSPHRASE, gate };
@@ -315,10 +321,10 @@ export function signReading({ gate, pass, station, eventKey, attendee, phone, sc
     phone: phoneKey,
     cert_sig: sign(eventKey, gateCertificateMessage(scope, account, pass, phoneKey)),
     window,
-    phone_sig: sign(phone, hereMessage(scope, account, window)),
+    phone_sig: sign(phone, hereMessage(scope, account, station, window)),
     station,
     scanner: scanner.rawPublicKey(),
     at: BigInt(at),
-    scanner_sig: sign(scanner, readingMessage(scope, { station, account, phone: phoneKey, window, at })),
+    scanner_sig: sign(scanner, readingMessage(scope, { station, account, pass, phone: phoneKey, window, at })),
   };
 }

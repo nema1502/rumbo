@@ -11,7 +11,7 @@ crate-type = ["lib", "cdylib"]
 doctest = false
 
 [dependencies]
-# El 30 trae la clave cruda de una cuenta (`to_payload`) y el código de un contrato (`executable`). Va acá y no en el
+# El 30 trae la clave cruda de una cuenta (`to_payload`). Va acá y no en el
 # workspace: rumbo-pass sigue con el suyo, y su WASM es el que ya está desplegado.
 soroban-sdk = { version = "30.1.0", features = ["hazmat-address"] }
 

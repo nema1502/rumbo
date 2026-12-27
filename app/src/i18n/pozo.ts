@@ -27,6 +27,8 @@ export const pozo = {
     "pozo.cierre.vencido": "Dejó de contar el {fecha}. Falta que alguien lo cierre, y puede ser cualquiera.",
     "pozo.cierre.cerrado": "Está cerrado: ya no cuenta a nadie más.",
     "pozo.otraMoneda": "Esta moneda se llama USDC en las pruebas, pero no es la que emite Circle. No le creas al nombre.",
+    "pozo.otroContrato":
+      "Este pozo no es de los que publicó Rumbo. Funciona igual, pero eso no prueba que haya empezado en cero: creele solo si sabés quién lo creó.",
     "pozo.ver": "Ver el pozo en stellar.expert",
     "pozo.partes": "Las partes, en el registro público",
     "pozo.parte.puerta": "La puerta del evento",
@@ -64,6 +66,8 @@ export const pozo = {
     "pozo.cierre.vencido": "It stopped counting on {fecha}. Someone still has to close it, and it can be anyone.",
     "pozo.cierre.cerrado": "It is closed: it counts nobody else.",
     "pozo.otraMoneda": "This currency is called USDC in the tests, but it is not the one Circle issues. Do not trust the name.",
+    "pozo.otroContrato":
+      "This is not one of the pools Rumbo published. It works the same way, but that does not prove it started from zero: trust it only if you know who created it.",
     "pozo.ver": "View the pool on stellar.expert",
     "pozo.partes": "Its parts, on the public record",
     "pozo.parte.puerta": "The door of the event",

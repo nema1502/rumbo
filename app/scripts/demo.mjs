@@ -192,6 +192,7 @@ Try it:
 
 To run the whole journey by itself and see every transaction: pnpm verify, in another terminal.
 To see the secret vote for the people who checked in, and what its contract refuses: pnpm vote (a minute and a half).
+To see a sponsor pay per person, and six attempts to cheat refused: pnpm presence (two and a half minutes).
 The app's log is in app/${logFile}. Ctrl+C stops everything.`);
 
   // While you read that: the pages and routes of the next steps, so that the first click does not wait for them to

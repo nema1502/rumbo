@@ -46,23 +46,24 @@ export function gateCertificateMessage(scope: GateScope, account: string, pass: 
   return concat(head("rumbo.gate.cert.v1", scope), addressBytes(account), addressBytes(pass), phone);
 }
 
-/** La firma el celular de quien asiste, en cada ventana de 20 segundos. 118 bytes. */
-export function hereMessage(scope: GateScope, account: string, window: number): Uint8Array {
-  return concat(head("rumbo.gate.here.v1", scope), addressBytes(account), uint(window, 4));
+/** La firma el celular de quien asiste, en cada ventana de 20 segundos: "estoy en este puesto". 122 bytes. */
+export function hereMessage(scope: GateScope, account: string, station: number, window: number): Uint8Array {
+  return concat(head("rumbo.gate.here.v1", scope), addressBytes(account), uint(station, 4), uint(window, 4));
 }
 
 /** Lo que firma el celular que lee. `at`, en segundos. */
 export interface Reading {
   station: number;
   account: string;
+  pass: string;
   phone: Uint8Array;
   window: number;
   at: number;
 }
 
-/** 162 bytes. */
+/** 194 bytes. */
 export function readingMessage(scope: GateScope, r: Reading): Uint8Array {
-  return concat(head("rumbo.gate.read.v1", scope), uint(r.station, 4), addressBytes(r.account), r.phone, uint(r.window, 4), uint(r.at, 8));
+  return concat(head("rumbo.gate.read.v1", scope), uint(r.station, 4), addressBytes(r.account), addressBytes(r.pass), r.phone, uint(r.window, 4), uint(r.at, 8));
 }
 
 /** La hora de la lectura, en segundos, desde la fecha ISO que guarda la cola. */

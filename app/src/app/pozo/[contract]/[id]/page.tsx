@@ -19,6 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("pozo.titulo") };
 }
 
+/** Con la zona horaria escrita: quien financia puede estar en otro país. */
+const CLOSING_TIME: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" };
+
 /** Los dos contratos están solo en la red de prueba. */
 const explorer = (kind: "contract" | "account", id: string) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
 
@@ -58,6 +61,7 @@ export default async function PoolPage({ params }: { params: Params }) {
         </a>
       }
     >
+      {!pool.published && <Aviso>{t("pozo.otroContrato")}</Aviso>}
       {!pool.circle && <Aviso>{t("pozo.otraMoneda")}</Aviso>}
       <Tarjeta>
         <div className="pozo-gente">
@@ -79,7 +83,7 @@ export default async function PoolPage({ params }: { params: Params }) {
         <h2>{t("pozo.cuenta.titulo")}</h2>
         <p>{t(`pozo.cuenta.${pool.countedBy}`)}</p>
         <h2>{t("pozo.cierre.titulo")}</h2>
-        <p>{t(`pozo.cierre.${state}`, { fecha: formatDate(lang, pool.closesAt) })}</p>
+        <p>{t(`pozo.cierre.${state}`, { fecha: formatDate(lang, pool.closesAt, undefined, CLOSING_TIME) })}</p>
       </Tarjeta>
       <details className="pozo-mas">
         <summary>{t("pozo.partes")}</summary>

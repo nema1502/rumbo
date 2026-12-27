@@ -1,13 +1,17 @@
 // Un pozo de auspicio (contracts/rumbo-pool), leído de la red para la página pública /pozo/<contrato>/<id>. Solo lee: no
-// manda nada, no guarda nada y no usa la base. Antes de creerle a un contrato se mira su código: cualquiera puede
-// desplegar uno que conteste lo que quiera. Los nombres de las personas no están en la red ni acá.
+// manda nada, no guarda nada y no usa la base. Antes de creerle a un contrato se mira su código, porque cualquiera puede
+// desplegar uno que conteste lo que quiera. Eso no alcanza: uno puede llenar su memoria y después cambiarse por el
+// código bueno. Por eso se avisa cuando el pozo no es del contrato que publicó Rumbo. Los nombres de las personas no
+// están en la red ni acá.
 import { Account, BASE_FEE, Contract, StrKey, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { NETWORK_PASSPHRASE, getRpc } from "./stellar.ts";
 import { solanaEnabled } from "./solana/index.ts";
 
 /** El SHA-256 de contracts/wasm/rumbo_pool.wasm y rumbo_gate.wasm. Una prueba los compara con los archivos. */
-export const POOL_WASM = "40d0dfd2c44bde78c00f1ac5a2f27e1e79cdb972e052a74295c0e9c1f000d6c9";
-export const GATE_WASM = "ee74384a901a4f973039d9b6ce33bb32f50449d51586f7d158ed4a9f25795281";
+export const POOL_WASM = "258df9bea403213fe28bb233589a9cc483a4be9d3f6157318c97c76760f8111d";
+export const GATE_WASM = "ca62dd4b469b5ec6fcdc10044cf2714f07da889b936b2687a9e6808f0a6bd4a7";
+/** El contrato de pozos que publicó Rumbo, el de contracts/deploy/presence.testnet.json. */
+export const PUBLISHED_POOL = "CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I";
 /** El contrato del USDC que emite Circle en la red de prueba. */
 export const CIRCLE_USDC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 /** El puesto de la puerta, que administra quien organiza. Los demás que acepta un pozo son de quien financia. */
@@ -18,6 +22,8 @@ const UINT32_MAX = 4_294_967_295;
 
 export interface PoolView {
   contract: string;
+  /** Si es el contrato que publicó Rumbo. Otro con el mismo código pudo empezar con números inventados. */
+  published: boolean;
   gate: string;
   asset: string;
   /** Si el activo es el USDC de Circle. Cualquiera puede emitir otro con el mismo nombre. */
@@ -95,6 +101,7 @@ export async function readPool(contract: string, idText: string): Promise<PoolVi
   const asset = String(config.asset);
   return {
     contract,
+    published: contract === PUBLISHED_POOL,
     gate,
     asset,
     circle: asset === CIRCLE_USDC,

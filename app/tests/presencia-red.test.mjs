@@ -44,8 +44,8 @@ test("una lectura se firma con la red cortada, y las tres firmas son de quien ti
   const account = attendee.publicKey();
   assert.equal(read.window, 89_917_343);
   assert.ok(eventKey.verify(gateCertificateMessage(scope, account, pass, phone.rawPublicKey()), read.cert_sig));
-  assert.ok(phone.verify(hereMessage(scope, account, read.window), read.phone_sig));
-  assert.ok(scanner.verify(readingMessage(scope, { station: 1, account, phone: phone.rawPublicKey(), window: read.window, at: Number(read.at) }), read.scanner_sig));
+  assert.ok(phone.verify(hereMessage(scope, account, 1, read.window), read.phone_sig));
+  assert.ok(scanner.verify(readingMessage(scope, { station: 1, account, pass, phone: phone.rawPublicKey(), window: read.window, at: Number(read.at) }), read.scanner_sig));
 });
 
 test("con la red cortada no sale ningún pedido, y después vuelve", async () => {

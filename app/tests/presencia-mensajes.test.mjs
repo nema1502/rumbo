@@ -17,11 +17,11 @@ const phone = bytes(vectors.here.publicKey);
 const { station, window, at } = vectors;
 const messages = {
   certificate: gateCertificateMessage(scope, account, pass, phone),
-  here: hereMessage(scope, account, window),
-  reading: readingMessage(scope, { station, account, phone, window, at }),
+  here: hereMessage(scope, account, station, window),
+  reading: readingMessage(scope, { station, account, pass, phone, window, at }),
 };
 
-for (const [name, length] of [["certificate", 178], ["here", 118], ["reading", 162]]) {
+for (const [name, length] of [["certificate", 178], ["here", 122], ["reading", 194]]) {
   test(`${name}: los mismos bytes y la misma firma que el contrato, con WebCrypto y con el respaldo`, async () => {
     assert.equal(messages[name].length, length);
     assert.equal(hex(messages[name]), vectors[name].message);

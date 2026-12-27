@@ -2,12 +2,12 @@
 //! El pozo de auspicio: quien financia deposita y el contrato paga por cada persona que contó un puesto.
 //!
 //! Un contrato para todos los pozos, sin dueño, sin comisión y sin forma de actualizarlo. Nadie le pasa una lista
-//! de gente: lee el contador del puesto en la puerta del evento. Cobra siempre quien organiza esa puerta, y lo que
+//! de gente: lee el contador del puesto en la puerta del evento, que despliega él mismo para que nazca vacía. Cobra siempre quien organiza esa puerta, y lo que
 //! sobra vuelve siempre a quien financió. La fecha de corte es la de la puerta: pasada esa hora el contador ya no
 //! se mueve, así que da igual cuándo se cobre o se cierre.
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
-    token::TokenClient, Address, BytesN, Env, Executable,
+    token::TokenClient, Address, BytesN, ContractExecutable, Env, IntoVal, Val,
 };
 
 #[cfg(test)]
@@ -24,6 +24,8 @@ const TTL_EXTEND_TO: u32 = 120 * DAY_LEDGERS;
 pub enum DataKey {
     Config,
     NextPool,
+    /// Una puerta que desplegó este contrato.
+    Gate(Address),
     Pool(u32),
 }
 
@@ -31,9 +33,9 @@ pub enum DataKey {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Config {
     pub asset: Address,
-    /// El código de puerta que se acepta.
+    /// El código de las puertas que despliega.
     pub gate_wasm: BytesN<32>,
-    /// El servidor que tiene que operar esa puerta.
+    /// El servidor que las crea y las opera.
     pub operator: Address,
 }
 
@@ -122,7 +124,6 @@ pub struct GateConfig {
 #[contractclient(name = "GateClient")]
 pub trait Gate {
     fn config(env: Env) -> GateConfig;
-    fn passes(env: Env) -> u32;
     fn station(env: Env, id: u32) -> Station;
 }
 
@@ -144,10 +145,33 @@ impl RumboPool {
         instance.set(&DataKey::NextPool, &1u32);
     }
 
+    /// Despliega la puerta de un evento. Firma `operator`. Con la misma `salt` sale la misma dirección, así que
+    /// repetir una llamada no crea dos.
+    ///
+    /// Mirar el código de una puerta ajena no alcanza: un contrato puede llenar su memoria con contadores y llaves
+    /// inventados y después cambiar su propio código por el bueno. Desplegada desde acá, nace vacía.
+    pub fn create_gate(
+        env: Env,
+        salt: BytesN<32>,
+        organizer: Address,
+        issuer: BytesN<32>,
+        closes_at: u64,
+        grace: u64,
+    ) -> Address {
+        let cfg = config(&env);
+        cfg.operator.require_auth();
+        let gate = env.deployer().with_current_contract(salt).deploy_contract(
+            ContractExecutable::Wasm(cfg.gate_wasm),
+            (organizer, cfg.operator, issuer, closes_at, grace),
+        );
+        keep(&env, &DataKey::Gate(gate.clone()), &());
+        gate
+    }
+
     /// Deposita `per_person * max_people` y paga el anticipo. Firma quien financia.
     ///
-    /// Solo cuenta la puerta o un puesto propio: en uno abierto por quien cobra, las firmas que ya son públicas
-    /// alcanzarían para inventar visitas.
+    /// Solo cuenta la puerta o un puesto propio: uno abierto por quien cobra, con otro nombre, sería lo mismo que
+    /// su puerta sin que se note.
     #[allow(clippy::too_many_arguments)]
     pub fn open(
         env: Env,
@@ -166,16 +190,12 @@ impl RumboPool {
         if per_person <= 0 || max_people == 0 || advance < 0 || advance > total {
             return Err(Error::InvalidTerms);
         }
-        // Primero el código y recién después se le pregunta algo: uno ajeno contestaría cualquier cosa.
-        if gate.executable() != Some(Executable::Wasm(cfg.gate_wasm.clone())) {
+        // A una ajena no se le pregunta nada: contestaría cualquier cosa.
+        if !env.storage().persistent().has(&DataKey::Gate(gate.clone())) {
             return Err(Error::UnknownGate);
         }
         let gate_client = GateClient::new(&env, &gate);
         let gate_config = gate_client.config();
-        // `passes` solo sube con la firma de `operator`: el nombre solo no alcanza.
-        if gate_config.operator != cfg.operator || gate_client.passes() == 0 {
-            return Err(Error::UnknownGate);
-        }
         if gate_config.closes_at <= env.ledger().timestamp() {
             return Err(Error::InvalidTerms);
         }
@@ -272,11 +292,13 @@ fn read_pool(env: &Env, id: u32) -> Result<Pool, Error> {
 }
 
 fn write_pool(env: &Env, id: u32, pool: &Pool) {
-    let entry = DataKey::Pool(id);
-    env.storage().persistent().set(&entry, pool);
-    env.storage()
-        .persistent()
-        .extend_ttl(&entry, TTL_THRESHOLD, TTL_EXTEND_TO);
+    keep(env, &DataKey::Pool(id), pool);
+}
+
+fn keep<V: IntoVal<Env, Val>>(env: &Env, entry: &DataKey, value: &V) {
+    let persistent = env.storage().persistent();
+    persistent.set(entry, value);
+    persistent.extend_ttl(entry, TTL_THRESHOLD, TTL_EXTEND_TO);
     env.storage()
         .instance()
         .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);

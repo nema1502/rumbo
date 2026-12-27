@@ -62,7 +62,7 @@ impl World {
         StellarAssetClient::new(&env, &asset).mint(&sponsor, &(1_000 * USDC));
         let gate_wasm = env.deployer().upload_contract_wasm(gate_wasm::WASM);
         let pool = env.register(RumboPool, (&asset, gate_wasm, &operator));
-        let gate = new_gate(&env, &organizer, &operator);
+        let gate = new_gate(&env, &pool, 1, &organizer);
         let args = (
             &organizer, &operator, &gate, &asset, 0i128, 250u32, 1000u32, 64u32,
         );
@@ -135,7 +135,7 @@ impl World {
             phone_sig: sign(
                 &phone,
                 b"rumbo.gate.here.v1",
-                &[&who, &window.to_be_bytes()],
+                &[&who, &station.to_be_bytes(), &window.to_be_bytes()],
             ),
             scanner_sig: sign(
                 &scanner,
@@ -143,6 +143,7 @@ impl World {
                 &[
                     &station.to_be_bytes(),
                     &who,
+                    &raw(&self.pass),
                     &phone_key,
                     &window.to_be_bytes(),
                     &at.to_be_bytes(),
@@ -159,10 +160,18 @@ impl World {
     }
 }
 
-fn new_gate(env: &Env, organizer: &Address, operator: &Address) -> Address {
-    let issuer = BytesN::from_array(env, &keypair(1, 9).verifying_key().to_bytes());
-    let args = (organizer, operator, issuer, NOW + 48 * HOUR, 24 * HOUR);
-    env.register(gate_wasm::WASM, args)
+fn issuer(env: &Env) -> BytesN<32> {
+    BytesN::from_array(env, &keypair(1, 9).verifying_key().to_bytes())
+}
+
+fn new_gate(env: &Env, pool: &Address, salt: u8, organizer: &Address) -> Address {
+    RumboPoolClient::new(env, pool).create_gate(
+        &BytesN::from_array(env, &[salt; 32]),
+        organizer,
+        &issuer(env),
+        &(NOW + 48 * HOUR),
+        &(24 * HOUR),
+    )
 }
 
 #[test]
@@ -229,7 +238,72 @@ fn it_closes_only_after_the_gate_unless_the_organizer_cancels() {
 }
 
 #[test]
-fn only_a_gate_run_by_rumbo_is_accepted() {
+fn a_gate_born_from_the_pool_starts_empty_and_once() {
+    let w = World::new();
+    let gate = new_gate(&w.env, &w.pool, 2, &w.organizer);
+    let signers: std::vec::Vec<Address> = w.env.auths().into_iter().map(|(who, _)| who).collect();
+    assert_eq!(signers, std::vec![w.operator.clone()]);
+    let client = gate_wasm::Client::new(&w.env, &gate);
+    let config = client.config();
+    assert_eq!(
+        (config.organizer, config.operator),
+        (w.organizer.clone(), w.operator.clone())
+    );
+    assert_eq!(
+        (config.closes_at, config.grace),
+        (NOW + 48 * HOUR, 24 * HOUR)
+    );
+    assert_eq!(client.station(&DOOR).count, 0);
+    // La misma `salt` no crea otra ni pisa la que hay.
+    let again = w.client().try_create_gate(
+        &BytesN::from_array(&w.env, &[2; 32]),
+        &w.sponsor,
+        &issuer(&w.env),
+        &(NOW + HOUR),
+        &0,
+    );
+    assert!(again.is_err());
+    assert_eq!(client.config().organizer, w.organizer);
+}
+
+/// La trampa del código prestado: un contrato que llenó su memoria y recién después se cambió por el código bueno.
+/// Acá se llega al mismo estado escribiéndole la memoria a una puerta legítima que no desplegó el pozo.
+#[test]
+fn the_right_code_with_a_planted_memory_is_refused() {
+    let w = World::new();
+    let args = (
+        &w.organizer,
+        &w.operator,
+        issuer(&w.env),
+        NOW + 48 * HOUR,
+        24 * HOUR,
+    );
+    let planted = w.env.register(gate_wasm::WASM, args);
+    let gate = gate_wasm::Client::new(&w.env, &planted);
+    gate.add_pass(&w.pass);
+    w.env.as_contract(&planted, || {
+        let station = Station {
+            admin: w.sponsor.clone(),
+            count: 10,
+        };
+        // Así escribe la puerta sus puestos: ("Station", 1).
+        let entry = (Symbol::new(&w.env, "Station"), 1u32);
+        w.env.storage().persistent().set(&entry, &station);
+    });
+    // Por fuera es una puerta como cualquiera, con su código, su servidor y un puesto a nombre de quien financia.
+    assert_eq!(planted.executable(), w.gate.executable());
+    assert_eq!(gate.config().operator, w.operator);
+    let station = gate.station(&1);
+    assert_eq!((station.admin, station.count), (w.sponsor.clone(), 10));
+    let opened = w
+        .client()
+        .try_open(&w.sponsor, &planted, &1, &(5 * USDC), &10, &0);
+    assert_eq!(opened, Err(Ok(Error::UnknownGate)));
+    assert_eq!(w.balance(&w.sponsor), 1_000 * USDC);
+}
+
+#[test]
+fn only_a_gate_from_the_pool_is_accepted() {
     let w = World::new();
     let try_open = |gate: &Address, station: u32| {
         w.client()
@@ -237,16 +311,14 @@ fn only_a_gate_run_by_rumbo_is_accepted() {
             .unwrap_err()
             .unwrap()
     };
-    // Otro código.
+    // Un contrato cualquiera, y una puerta creada desde otro contrato de pozos.
     assert_eq!(try_open(&w.pass, DOOR), Error::UnknownGate);
-    // El mismo código, a nombre de otro servidor.
-    let other = Address::generate(&w.env);
-    let fake = new_gate(&w.env, &w.organizer, &other);
-    gate_wasm::Client::new(&w.env, &fake).add_pass(&w.pass);
-    assert_eq!(try_open(&fake, DOOR), Error::UnknownGate);
-    // El mismo código, que nombra al servidor de Rumbo sin que Rumbo lo haya reconocido.
-    let unclaimed = new_gate(&w.env, &w.organizer, &w.operator);
-    assert_eq!(try_open(&unclaimed, DOOR), Error::UnknownGate);
+    let other = w.env.register(
+        RumboPool,
+        (&w.asset, w.client().config().gate_wasm, &w.operator),
+    );
+    let foreign = new_gate(&w.env, &other, 1, &w.organizer);
+    assert_eq!(try_open(&foreign, DOOR), Error::UnknownGate);
     // Un puesto que abrió quien cobra.
     let booth = w.gate().open_station(&w.organizer);
     assert_eq!(try_open(&w.gate, booth), Error::NotYourStation);
@@ -347,7 +419,7 @@ fn a_pool_left_alone_until_it_is_archived_still_pays_back() {
 }
 
 #[test]
-fn opening_and_cancelling_ask_for_a_signature() {
+fn creating_opening_and_cancelling_ask_for_a_signature() {
     let w = World::new();
     let id = w.open(DOOR, 0);
     w.env.set_auths(&[]);
@@ -356,6 +428,12 @@ fn opening_and_cancelling_ask_for_a_signature() {
         .try_open(&w.sponsor, &w.gate, &DOOR, &USDC, &10, &0)
         .is_err());
     assert!(w.client().try_cancel(&id).is_err());
+    let salt = BytesN::from_array(&w.env, &[3; 32]);
+    let closes_at = NOW + HOUR;
+    assert!(w
+        .client()
+        .try_create_gate(&salt, &w.organizer, &issuer(&w.env), &closes_at, &0)
+        .is_err());
 }
 
 #[test]

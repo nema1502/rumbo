@@ -5,7 +5,7 @@
 //   pnpm presence --test-usdc     con un USDC propio en lugar del de Circle
 //
 // Quien financia deposita 50 USDC, tres personas se leen sin conexión, el contrato paga por ellas y lo que sobra
-// vuelve. En el medio se mandan de verdad cinco trampas: cada una tiene que fallar, y por su motivo. También se ve lo
+// vuelve. En el medio se mandan de verdad seis trampas: cada una tiene que fallar, y por su motivo. También se ve lo
 // que el contrato no impide. Todo nace en cada corrida y las llaves se olvidan al terminar: no lee ningún .env ni
 // escribe archivos. Sale con error si algo no dio lo esperado. La salida va en inglés, como la de pnpm demo.
 import { nodeProblem } from "./lib/requirements.mjs";
@@ -13,7 +13,7 @@ import { nodeProblem } from "./lib/requirements.mjs";
 const HELP = `pnpm presence [--fast] [--test-usdc]
 
 A sponsor's USDC deposit pays an event for each person two phones signed for, on the Stellar testnet.
-It creates its own accounts and asks for no keys. It takes about three minutes.
+It creates its own accounts and asks for no keys. It takes about two and a half minutes.
 
   --fast        do not wait for the event to close: the organizer ends it early
   --test-usdc   use a test USDC issued here instead of the one Circle issues on testnet`;
@@ -102,22 +102,23 @@ async function main() {
   const money = await getUsdc();
   await step(money.how, async () => money);
   const token = money.asset.contractId(net.PASSPHRASE);
-  await net.acceptAsset(who.organizer, money.asset);
+  const [pool] = await Promise.all([
+    net.deploy(who.sponsor, code.pool, { asset: token, gate_wasm: Buffer.from(code.gate.hash, "hex"), operator: address.server }),
+    net.acceptAsset(who.organizer, money.asset),
+  ]);
   // Con lo que tardaron esos envíos se calcula cuánto dura el evento: tiene que alcanzar para todo lo que sigue.
   const pace = (Date.now() - sending) / 2000;
-  const lasts = fast ? 3600 : Math.min(420, Math.max(115, Math.ceil(pace * 16)));
+  const lasts = fast ? 3600 : Math.min(440, Math.max(122, Math.ceil(pace * 17)));
 
   title("2. The event and the sponsor's deposit");
-  const closesAt = networkNow() + lasts;
-  const gate = await step(`The gate of the event. It stops counting ${fast ? "in an hour" : `in ${lasts} seconds`}`, () =>
-    net.deploy(who.server, code.gate, { organizer: address.organizer, operator: address.server, issuer: eventKey.rawPublicKey(), closes_at: BigInt(closesAt), grace: BigInt(GRACE) }),
-  );
-  const [pass, pool] = await Promise.all([
-    net.deploy(who.server, code.pass, { organizer: address.organizer, treasury: address.server, gate: gate.id, asset: token, price: 0n, fee_bps: 0, capacity: 100, benefits: 0 }),
-    net.deploy(who.sponsor, code.pool, { asset: token, gate_wasm: Buffer.from(code.gate.hash, "hex"), operator: address.server }),
-  ]);
-  await step("The tickets of the event", async () => pass);
   await step("The contract that holds the pools: no owner, no fee, no upgrade", async () => pool);
+  const closesAt = networkNow() + lasts;
+  const gate = await step(`That contract creates the gate of the event, so it starts empty. It stops counting ${fast ? "in an hour" : `in ${lasts} seconds`}`, () =>
+    net.createGate(who.server, code.pool, pool.id, { organizer: address.organizer, issuer: eventKey.rawPublicKey(), closes_at: BigInt(closesAt), grace: BigInt(GRACE) }),
+  );
+  const pass = await step("The tickets of the event", () =>
+    net.deploy(who.server, code.pass, { organizer: address.organizer, treasury: address.server, gate: gate.id, asset: token, price: 0n, fee_bps: 0, capacity: 100, benefits: 0 }),
+  );
 
   const guests = ["ana", "beto", "caro", "dani", "invented"];
   const [station] = await Promise.all([
@@ -131,7 +132,7 @@ async function main() {
   const authorize = (scanner, until) => invoke(who.sponsor, code.gate, gate.id, "set_key", { station: station.value, key: scanner.rawPublicKey(), from: BigInt(networkNow() - 60), until: BigInt(until) });
   await step("The sponsor authorizes the phone that will read there", () => authorize(scanners.sponsor, closesAt));
   const retiredAt = networkNow() + 15;
-  await step("And another phone, for a few seconds only. It comes back in the fifth attempt", () => authorize(scanners.retired, retiredAt));
+  await step("And another phone, for a few seconds only. It comes back in the last attempt", () => authorize(scanners.retired, retiredAt));
 
   const balances = async () => Promise.all([address.sponsor, pool.id, address.organizer].map((one) => net.balanceOf(token, one)));
   const show = async (label, wanted) => {
@@ -149,7 +150,7 @@ async function main() {
   const base = { gate: gate.id, pass: pass.id, station: station.value, eventKey };
   const reading = (name, scanner = scanners.sponsor, at = networkNow() - 3) => net.signReading({ ...base, attendee: who[name], phone: phones[name], scanner, at });
   const reads = net.offline(() => ["ana", "beto", "caro"].map((name) => reading(name)));
-  say("The phones of Ana, Beto and Caro sign that they are there. The sponsor's phone signs that it read them.");
+  say("The phones of Ana, Beto and Caro sign that they are at the sponsor's station. The sponsor's phone signs that it read them.");
   say(`${reads.length} readings signed with the network cut off. They are kept on the sponsor's phone.`);
 
   title("4. The signal comes back, and the contract pays");
@@ -159,15 +160,16 @@ async function main() {
   expect("the payment", settled.value, 5n * UNIT);
   await show("now", [0, 35, 15]);
 
-  title("5. Five attempts to cheat, sent for real");
+  title("5. Six attempts to cheat, sent for real");
   const dani = reading("dani");
   const record = (read) => call(code.gate, gate.id, "record", { read });
   // Lo que se puede contar se cuenta: si esta lectura no pasara, los rechazos de abajo no probarían nada.
   await net.ask(record(dani), code.gate);
   say("Dani is there and could be counted: an honest reading of Dani passes the simulation. It is not sent.");
-  say("The contract has to refuse all five, each one for its own reason.");
+  say("The contract has to refuse all six, each one for its own reason.");
   const lateBy = retiredAt + GRACE + 2 - networkNow();
   if (lateBy > 0) await net.sleep(lateBy * 1000);
+  const atTheDoor = net.signReading({ ...base, station: 0, attendee: who.dani, phone: phones.dani, scanner: scanners.organizer, at: Number(dani.at) });
   const attempts = [
     {
       text: "Rumbo's server invents a visit: it certifies a phone of its own as Dani's and reads it itself",
@@ -194,6 +196,14 @@ async function main() {
       twin: record(dani),
     },
     {
+      text: "Someone steals the sponsor's phone and uses a signature Dani gave at the door: once sent, those are public",
+      row: "A stolen phone reuses a door signature",
+      from: who.stranger,
+      read: { ...dani, phone_sig: atTheDoor.phone_sig },
+      reason: "false signature (Crypto, InvalidInput)",
+      twin: record(dani),
+    },
+    {
       text: "The phone the sponsor retired reads Dani now, and says it was before",
       row: "A retired phone lies about the time",
       from: who.sponsor,
@@ -212,6 +222,15 @@ async function main() {
     expect(text, done.reason, reason);
     table.push([row, `refused: ${done.reason}`, done.hash]);
   }
+  // En el explorador una transacción fallida solo dice que falló. En una tanda, los códigos son la respuesta.
+  const coded = attempts.filter(({ reason }) => /\(\d+\)$/.test(reason));
+  const codes = coded.map(({ reason }) => Number(reason.match(/\d+/)[0]));
+  const together = await step(
+    `The ${coded.length} that have a code, again and in one call. It goes through, counts nobody and answers ${codes.join(", ")}: the explorer shows it`,
+    () => invoke(who.stranger, code.gate, gate.id, "record_many", { reads: coded.map(({ read }) => read) }),
+    ["Four of those again, in one call", codes.join(", ")],
+  );
+  expect("the codes of the batch", [...together.value].join(), codes.join());
 
   title("6. What the contract does not stop");
   const admitted = await step(
@@ -258,7 +277,7 @@ async function main() {
 
 try {
   await main();
-  console.log(`\nALL AS EXPECTED in ${elapsed().trim()}: 50 USDC in, 15 for three people who came, 35 back, and five attempts to cheat refused.`);
+  console.log(`\nALL AS EXPECTED in ${elapsed().trim()}: 50 USDC in, 15 for three people who came, 35 back, and six attempts to cheat refused.`);
 } catch (error) {
   const cause = net.connectionProblem()?.message;
   console.error(cause ? `\nThe Stellar testnet is not answering: ${cause}\nCheck the connection and https://status.stellar.org, and run it again: every run starts from zero.` : `\nIt did not work. ${error.message}`);

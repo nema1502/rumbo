@@ -117,13 +117,12 @@ const pool = await deploy("create the pool contract", keys.operator, code.pool, 
 
 console.log("\nA sample event: its gate and its pass");
 const closesAt = networkNow() + 24 * HOUR;
-const gate = await deploy("create the gate", keys.operator, code.gate, {
+const { id: gate } = await note("the pool contract creates the gate", net.createGate(keys.operator, code.pool, pool, {
   organizer: address.organizer,
-  operator: address.operator,
   issuer: keys.eventKey.rawPublicKey(),
   closes_at: BigInt(closesAt),
   grace: BigInt(HOUR),
-});
+}));
 const pass = await deploy("create the pass", keys.operator, code.pass, {
   organizer: address.organizer,
   treasury: address.operator,

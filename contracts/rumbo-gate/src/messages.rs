@@ -20,19 +20,23 @@ pub fn certificate(env: &Env, account: &BytesN<32>, pass: &Address, phone: &Byte
     message
 }
 
-/// Lo firma el celular de quien asiste, en cada ventana de 20 segundos. 118 bytes.
-pub fn here(env: &Env, account: &BytesN<32>, window: u32) -> Bytes {
+/// Lo firma el celular de quien asiste, en cada ventana de 20 segundos: "estoy en este puesto". 122 bytes.
+/// Lleva el puesto porque la firma queda pública al mandarla: sin él, quien robe un celular autorizado en otro
+/// puesto podría contar ahí a toda la gente que ya pasó por la puerta.
+pub fn here(env: &Env, account: &BytesN<32>, station: u32, window: u32) -> Bytes {
     let mut message = head(env, b"rumbo.gate.here.v1");
     message.append(account.as_ref());
+    message.extend_from_array(&station.to_be_bytes());
     message.extend_from_array(&window.to_be_bytes());
     message
 }
 
-/// Lo firma el celular que lee. 162 bytes.
+/// Lo firma el celular que lee: a quién, con qué pase, en qué puesto y a qué hora. 194 bytes.
 pub fn reading(
     env: &Env,
     station: u32,
     account: &BytesN<32>,
+    pass: &Address,
     phone: &BytesN<32>,
     window: u32,
     at: u64,
@@ -40,6 +44,7 @@ pub fn reading(
     let mut message = head(env, b"rumbo.gate.read.v1");
     message.extend_from_array(&station.to_be_bytes());
     message.append(account.as_ref());
+    append_contract(&mut message, pass);
     message.append(phone.as_ref());
     message.extend_from_array(&window.to_be_bytes());
     message.extend_from_array(&at.to_be_bytes());

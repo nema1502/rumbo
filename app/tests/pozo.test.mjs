@@ -8,7 +8,7 @@ import { StrKey } from "@stellar/stellar-sdk";
 import { entornoDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
-const { CIRCLE_USDC, GATE_WASM, POOL_WASM, poolNetwork, readPool } = await import("../src/server/pozo.ts");
+const { CIRCLE_USDC, GATE_WASM, POOL_WASM, PUBLISHED_POOL, poolNetwork, readPool } = await import("../src/server/pozo.ts");
 const { pozo } = await import("../src/i18n/pozo.ts");
 
 const contract = (n) => StrKey.encodeContract(Buffer.alloc(32, n));
@@ -85,6 +85,13 @@ test("si cuenta la puerta, se dice que se le cree a quien cobra", async () => {
 test("un activo que se llama USDC y no es el de Circle se avisa", async () => {
   red.config.asset = contract(7);
   assert.equal((await readPool(POOL, "1")).circle, false);
+});
+
+test("el mismo código en otra dirección se avisa: no prueba con qué empezó", async () => {
+  assert.equal((await readPool(POOL, "1")).published, false);
+  assert.equal((await readPool(PUBLISHED_POOL, "1")).published, true);
+  const { wasm, pool } = JSON.parse(readFileSync(new URL("../../contracts/deploy/presence.testnet.json", import.meta.url), "utf8"));
+  assert.deepEqual([pool.contract, wasm.pool.hash, wasm.gate.hash], [PUBLISHED_POOL, POOL_WASM, GATE_WASM]);
 });
 
 test("un contrato con otro código, o un pozo que acepta otra puerta, es como si no existiera", async () => {

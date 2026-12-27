@@ -2,8 +2,8 @@
 //! La puerta de un evento de Rumbo: el `gate` de sus `rumbo-pass`.
 //!
 //! Una presencia cuenta solo con tres firmas: la del evento (esta llave de celular es de esta cuenta), la del
-//! celular de quien asiste y la del celular que la leyó, dado de alta por quien administra ese puesto. Las tres
-//! se pueden hacer sin conexión y mandar después, de a muchas. Quien entra sin su celular pasa por `admit`, con
+//! celular de quien asiste, para ese puesto, y la del celular que la leyó, dado de alta por quien lo administra. Las
+//! tres se pueden hacer sin conexión y mandar después, de a muchas. Quien entra sin su celular pasa por `admit`, con
 //! la firma del servidor: entra igual y no suma.
 //!
 //! Lo que esto no prueba: que cada celular sea de una persona distinta. Quien administra un puesto decide a quién
@@ -26,6 +26,8 @@ pub const CLOCK_AHEAD: u64 = 600;
 /// Lo más lejos que puede quedar el cierre de una puerta. Un pozo no devuelve nada antes de esa hora: sin este tope,
 /// una fecha en milisegundos dejaría la plata trabada miles de años.
 pub const MAX_OPEN_SECONDS: u64 = 366 * 86_400;
+/// Lo más que puede durar la gracia. Sin este tope, retirar la llave de un celular podría no servir de nada.
+pub const MAX_GRACE_SECONDS: u64 = 7 * 86_400;
 const DAY_LEDGERS: u32 = 17_280;
 const TTL_THRESHOLD: u32 = 30 * DAY_LEDGERS;
 const TTL_EXTEND_TO: u32 = 120 * DAY_LEDGERS;
@@ -35,7 +37,6 @@ const TTL_EXTEND_TO: u32 = 120 * DAY_LEDGERS;
 pub enum DataKey {
     Config,
     NextStation,
-    Passes,
     Pass(Address),
     Station(u32),
     Key(u32, BytesN<32>),
@@ -165,6 +166,7 @@ pub struct RumboGate;
 #[contractimpl]
 impl RumboGate {
     /// Nombrar a `operator` no pide su firma: hasta que suma un pase con `add_pass`, acá no se cuenta a nadie.
+    /// Un pozo solo acepta las puertas que despliega su contrato (`create_gate` en `rumbo-pool`).
     pub fn __constructor(
         env: Env,
         organizer: Address,
@@ -174,7 +176,7 @@ impl RumboGate {
         grace: u64,
     ) {
         let now = env.ledger().timestamp();
-        if closes_at <= now || closes_at - now > MAX_OPEN_SECONDS {
+        if closes_at <= now || closes_at - now > MAX_OPEN_SECONDS || grace > MAX_GRACE_SECONDS {
             panic_with_error!(&env, Error::InvalidTerm);
         }
         write_station(
@@ -202,12 +204,7 @@ impl RumboGate {
     /// Suma un `rumbo-pass` del evento. Firma `operator`. No se puede sacar.
     pub fn add_pass(env: Env, pass: Address) {
         config(&env).operator.require_auth();
-        let instance = env.storage().instance();
-        let entry = DataKey::Pass(pass);
-        if !instance.has(&entry) {
-            instance.set(&entry, &());
-            instance.set(&DataKey::Passes, &(count_passes(&env) + 1));
-        }
+        env.storage().instance().set(&DataKey::Pass(pass), &());
     }
 
     /// Abre un puesto propio. Lo puede llamar cualquiera, sin permiso de quien organiza.
@@ -301,11 +298,6 @@ impl RumboGate {
         config(&env)
     }
 
-    /// Cuántos pases sumó `operator`. Con 0, esta puerta no la reconoció nadie.
-    pub fn passes(env: Env) -> u32 {
-        count_passes(&env)
-    }
-
     pub fn station(env: Env, id: u32) -> Result<Station, Error> {
         read_station(&env, id)
     }
@@ -325,10 +317,6 @@ impl RumboGate {
 
 fn config(env: &Env) -> Config {
     env.storage().instance().get(&DataKey::Config).unwrap()
-}
-
-fn count_passes(env: &Env) -> u32 {
-    env.storage().instance().get(&DataKey::Passes).unwrap_or(0)
 }
 
 fn read_station(env: &Env, id: u32) -> Result<Station, Error> {
@@ -441,12 +429,13 @@ fn verify_signatures(env: &Env, cfg: &Config, read: &Read) -> Result<(), Error> 
     let crypto = env.crypto();
     let certificate = messages::certificate(env, &account, &read.pass, &read.phone);
     crypto.ed25519_verify(&cfg.issuer, &certificate, &read.cert_sig);
-    let here = messages::here(env, &account, read.window);
+    let here = messages::here(env, &account, read.station, read.window);
     crypto.ed25519_verify(&read.phone, &here, &read.phone_sig);
     let reading = messages::reading(
         env,
         read.station,
         &account,
+        &read.pass,
         &read.phone,
         read.window,
         read.at,
