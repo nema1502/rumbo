@@ -122,8 +122,13 @@ jobs:
           overwrite: true
 
   # Solo este job puede firmar. No ejecuta código del repositorio ni del artefacto.
+  # Una firma por contrato: el Lab de Stellar mira solo el primer archivo de cada una, y con los cuatro en la misma
+  # mostraba "Unverified Build" en tres.
   provenance:
     needs: wasm
+    strategy:
+      matrix:
+        contract: [rumbo_pass, rumbo_vote, rumbo_gate, rumbo_pool]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'nema1502/rumbo'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -138,9 +143,5 @@ jobs:
           merge-multiple: true
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: |
-            rumbo_pass.wasm
-            rumbo_vote.wasm
-            rumbo_gate.wasm
-            rumbo_pool.wasm
+          subject-path: ${{ matrix.contract }}.wasm
           create-storage-record: false
