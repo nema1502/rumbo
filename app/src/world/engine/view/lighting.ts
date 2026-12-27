@@ -27,11 +27,7 @@ export class Lighting {
     this.onChange = onChange;
     this.moment = moment;
     this.goal = moment;
-    this.sun.castShadow = true;
-    Object.assign(this.sun.shadow.camera, { left: -SHADOW_REACH, right: SHADOW_REACH, top: SHADOW_REACH, bottom: -SHADOW_REACH, near: 4, far: 70 });
-    this.sun.shadow.bias = -0.0006;
-    this.sun.shadow.normalBias = 0.045;
-    this.sun.shadow.radius = 3;
+    this.castShadows();
     this.plaza.position.y = PLAZA_LAMP.height;
     this.objects = [this.sun, this.ambient, this.plaza];
   }
@@ -54,6 +50,17 @@ export class Lighting {
     this.moment += (this.goal - this.moment) * approach(1.6, dt);
     if (Math.abs(this.goal - this.moment) < 0.004) this.moment = this.goal;
     this.apply();
+  }
+
+  private castShadows(): void {
+    const { sun } = this;
+    const edges = { left: -SHADOW_REACH, right: SHADOW_REACH, top: SHADOW_REACH, bottom: -SHADOW_REACH, near: 4, far: 70 };
+    Object.assign(sun.shadow.camera, edges);
+    // Sin este margen, cada superficie se hace sombra a sí misma en rayitas.
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.045;
+    sun.shadow.radius = 3;
+    sun.castShadow = true;
   }
 
   apply(): void {

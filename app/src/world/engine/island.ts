@@ -28,6 +28,7 @@ import { buildPlaces, type PlaceModels } from "./places/index.ts";
 import { Markers } from "./places/markers.ts";
 import { Site, type SiteEvents } from "./places/site.ts";
 import type { PlantKind, Surroundings, Vessel, Visitor, WorldTheme } from "./themes/theme.ts";
+import type { Spot3 } from "./view/framing.ts";
 import { Lighting } from "./view/lighting.ts";
 import { Sky } from "./view/sky.ts";
 
@@ -146,6 +147,17 @@ export class Island implements SiteEvents {
     this.crowd.remove((person) => person.worksAt === site.id);
   }
 
+  /** El punto más alto de un lugar, o de la marca que está en su sitio: ahí va su cartel. */
+  topOf(id: PlaceId): Spot3 {
+    const site = this.site(id);
+    const marker = this.markers.find(id);
+    return site.placed || !marker ? { ...site.point, y: site.top } : { ...marker.point, y: marker.top };
+  }
+
+  isShown(id: PlaceId): boolean {
+    return this.site(id).placed || (this.markers.find(id)?.marker.shown ?? false);
+  }
+
   // ---------- Lo que contesta al tocarlo ----------
 
   touch(id: PlaceId): void {
@@ -242,7 +254,8 @@ export class Island implements SiteEvents {
 
   private bringCrew(site: Site): void {
     for (const { x, z, heading, above } of site.model.crew) {
-      const person = createPerson("crew", crewLook(this.accent), { ...site.toIsland({ x, z }), y: GROUND_HEIGHT, heading: site.facing + heading });
+      const at = { ...site.toIsland({ x, z }), y: GROUND_HEIGHT, heading: site.facing + heading };
+      const person = createPerson("crew", crewLook(this.accent), at);
       person.hasPass = true;
       person.worksAt = site.id;
       person.standsOn = above === undefined ? null : GROUND_HEIGHT + above;

@@ -1,7 +1,6 @@
 // El motor de la isla. Esto es lo único que se importa desde afuera, y siempre con import() adentro de un efecto: pesa, y
 // solo lo necesita quien tiene placa de video (World.tsx).
-import type { WorldNews, WorldProps, WorldState } from "../types.ts";
-import type { OptionalPlaceId, PlaceId, PlaceOptions, Rect, WorldLook } from "../types.ts";
+import type { OptionalPlaceId, PlaceId, PlaceOptions, Rect, WorldLook, WorldNews, WorldProps, WorldState } from "../types.ts";
 import type { Option } from "./day/columns.ts";
 import { Engine } from "./engine.ts";
 import { loadTheme } from "./themes/index.ts";
@@ -71,7 +70,11 @@ export interface WorldEngine {
  * Arma la isla sobre un lienzo y la devuelve lista para mostrar: la placa ya preparó todo y el primer cuadro está dibujado.
  * Pide un lienzo nuevo cada vez, porque al cerrar se suelta la placa y un lienzo no la vuelve a tomar.
  */
-export async function createWorld(canvas: HTMLCanvasElement, setup: WorldSetup, onEvent: (event: WorldEvent) => void): Promise<WorldEngine> {
+export async function createWorld(
+  canvas: HTMLCanvasElement,
+  setup: WorldSetup,
+  onEvent: (event: WorldEvent) => void,
+): Promise<WorldEngine> {
   const engine = new Engine(canvas, await loadTheme(setup.look.theme), setup, onEvent);
   await engine.start();
   return engine;

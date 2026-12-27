@@ -1,60 +1,49 @@
 // El motor de una isla en pantalla: junta la isla con la cámara, las manos de quien mira y el reloj. Lo que se le puede
 // pedir y lo que avisa está contado en index.ts.
-import type { IconName } from "../icon-paths.ts";
 import type { OptionalPlaceId, PlaceId, PlaceOptions, Rect, WorldLook, WorldState } from "../types.ts";
-import { BuildShow } from "./build-show.ts";
-import { hop, wave, type Person } from "./crowd/person.ts";
+import { Builder } from "./builder.ts";
 import { IslandStage } from "./day-stage.ts";
 import { MAX_FIGURES } from "./day/cast.ts";
 import { Day } from "./day/day.ts";
 import type { WorldEngine, WorldEvent, WorldSetup } from "./index.ts";
 import { Island } from "./island.ts";
-import { dressFor, loadLogo } from "./kit/dress.ts";
-import { INK, WHITE } from "./kit/palette.ts";
-import { pick } from "./kit/random.ts";
+import { signFontReady } from "./kit/board.ts";
+import { dressFor, Logos } from "./kit/dress.ts";
+import { angleOf } from "./kit/math.ts";
 import type { WorldTheme } from "./themes/theme.ts";
 import { CameraRig } from "./view/camera.ts";
 import { momentAt, roughMomentAt } from "./view/daylight.ts";
 import { Director } from "./view/director.ts";
-import { listenToHands } from "./view/hands.ts";
-import { Labels, type Anchor } from "./view/labels.ts";
-import { Picker } from "./view/picking.ts";
+import { Labels } from "./view/labels.ts";
 import { QualityWatch } from "./view/quality.ts";
 import { Screen } from "./view/screen.ts";
+import { Touch } from "./view/touch.ts";
 
 /** Un cuadro más largo que esto cuenta como si durara esto: con pasos más grandes, los resortes se descontrolan. */
 const MAX_STEP = 0.05;
 /** Lo que se adelanta el reloj para que todo quede en su lugar: cinco segundos, más de lo que tarda cualquier caída. */
 const SETTLE_STEPS = 100;
-/** Cuando se arma de una, los lugares caen uno atrás del otro. */
-const FIRST_DROP = 0.25;
-const DROP_EVERY = 0.17;
-/** Las marcas de lo que falta aparecen cuando terminó el movimiento. */
-const MARKERS_AFTER = 0.75;
-/** Cada cuánto se mira qué hay abajo del ratón, en milisegundos. */
-const HOVER_EVERY = 60;
 
 export class Engine implements WorldEngine {
   private readonly emit: (event: WorldEvent) => void;
   private readonly building: boolean;
   private readonly island: Island;
   private readonly stage: IslandStage;
-  private readonly show: BuildShow;
+  private readonly builder: Builder;
   private readonly rig = new CameraRig();
   private readonly director: Director;
   private readonly screen: Screen;
-  private readonly picker: Picker;
+  private readonly touch: Touch;
   private readonly labels = new Labels();
   private readonly watch: QualityWatch;
-  private readonly forgetHands: () => void;
+  private readonly logos = new Logos(() => this.repaintCloth());
+  private worn: { name: string; look: WorldLook };
   private day: Day | null = null;
   private opened = false;
   private closed = false;
   /** El reloj de los vaivenes. */
   private time = 0;
   private frames = 0;
-  private hovered: PlaceId | null = null;
-  private hoveredAt = 0;
   /** Con todo quieto: el cuadro que se pidió, y si hace falta adelantar el reloj antes de dibujarlo. */
   private refreshing = 0;
   private unsettled = false;
@@ -62,9 +51,10 @@ export class Engine implements WorldEngine {
   constructor(canvas: HTMLCanvasElement, theme: WorldTheme, setup: WorldSetup, emit: (event: WorldEvent) => void) {
     this.emit = emit;
     this.building = setup.mode === "build";
+    this.worn = { name: setup.name, look: setup.look };
     this.island = new Island(theme, this.momentAt(setup.hour), (id) => this.landed(id));
     this.island.still = setup.still;
-    this.show = new BuildShow(this.island);
+    this.builder = new Builder(this.island, this.building);
     this.director = new Director(this.rig, setup.mode);
     this.stage = new IslandStage(this.island, {
       onResults: (plan) => {
@@ -74,17 +64,17 @@ export class Engine implements WorldEngine {
       viewTurn: () => this.rig.turn,
     });
     this.screen = new Screen(canvas, (elapsed) => this.frame(elapsed), () => this.giveUp());
-    this.picker = new Picker(canvas, this.rig.camera, this.island);
+    this.touch = new Touch(canvas, this.island, this.rig, {
+      onPlace: (id) => this.touchedPlace(id),
+      onGround: () => this.touchedGround(),
+      onHover: (id) => emit({ kind: "hover", id }),
+      onCamera: () => this.refresh(false),
+    });
     // En un celular se empieza un escalón más abajo: subir después se notaría.
     const phone = matchMedia("(pointer: coarse)").matches && this.screen.size.width < 900;
     this.watch = new QualityWatch(phone ? 1 : 0);
-    this.forgetHands = listenToHands(canvas, {
-      drag: (turn, tilt) => this.moveCamera(() => this.rig.drag(turn, tilt)),
-      zoom: (factor) => this.moveCamera(() => this.rig.zoom(factor)),
-      tap: (x, y) => this.tap(x, y),
-      hover: (x, y) => this.hover(x, y),
-    });
     this.furnish(setup);
+    void signFontReady().then(() => this.repaintCloth());
   }
 
   /** Prepara la placa y dibuja el primer cuadro. */
@@ -101,13 +91,8 @@ export class Engine implements WorldEngine {
   // ---------- Lo que se le pide ----------
 
   setPlaces(places: readonly OptionalPlaceId[]): void {
-    const wanted: readonly PlaceId[] = ["gate", ...places];
-    const arriving = wanted.map((id) => this.island.site(id)).filter((site) => !site.placed);
-    const together = arriving.length > 1;
-    arriving.forEach((site, i) => site.place(together ? FIRST_DROP + i * DROP_EVERY : 0));
-    for (const site of this.island.sites) if (!wanted.includes(site.id)) site.remove();
-    this.hideMarkers();
-    this.island.timeline.after(together ? arriving.length * DROP_EVERY + MARKERS_AFTER : MARKERS_AFTER, () => this.showMarkers());
+    this.builder.setPlaces(places);
+    // Con el día en marcha, la gente tiene que saber dónde ya no se puede parar.
     if (this.day) this.stage.survey();
     this.refresh();
   }
@@ -118,9 +103,8 @@ export class Engine implements WorldEngine {
   }
 
   dress(name: string, look: WorldLook): void {
-    this.island.dress(dressFor(name, look, null));
-    this.refresh();
-    if (look.logoUrl) void this.wearLogo(name, look, look.logoUrl);
+    this.worn = { name, look };
+    this.repaintCloth();
   }
 
   setCity(city: string): void {
@@ -143,8 +127,7 @@ export class Engine implements WorldEngine {
     // En vivo ya abrió: la puerta y el puente están puestos desde el primer cuadro.
     if (this.opened || !this.building) return;
     this.opened = true;
-    this.hideMarkers();
-    this.show.open();
+    this.builder.open();
     this.rig.shake(0.5);
     this.director.open();
     this.refresh();
@@ -165,7 +148,7 @@ export class Engine implements WorldEngine {
 
   select(place: PlaceId | null): void {
     this.director.select(place);
-    this.island.compass.point(place && place !== "fountain" ? Math.atan2(this.island.site(place).point.x, this.island.site(place).point.z) : null);
+    this.island.compass.point(place === null || place === "fountain" ? null : angleOf(this.island.site(place).point));
     this.refresh();
   }
 
@@ -175,8 +158,12 @@ export class Engine implements WorldEngine {
   }
 
   pin(target: PlaceId | number, element: HTMLElement | null): void {
-    if (typeof target === "number") this.labels.pin(`column-${target}`, element, () => this.columnAnchor(target), true);
-    else this.labels.pin(target, element, () => this.placeAnchor(target));
+    const { island, rig, labels } = this;
+    if (typeof target === "number") {
+      labels.pin(`column-${target}`, element, () => ({ ...rig.project(island.lanterns.columnFoot(target)), visible: true }), true);
+    } else {
+      labels.pin(target, element, () => ({ ...rig.project(island.topOf(target)), visible: island.isShown(target) }));
+    }
     this.refresh();
   }
 
@@ -199,7 +186,7 @@ export class Engine implements WorldEngine {
   close(): void {
     this.closed = true;
     cancelAnimationFrame(this.refreshing);
-    this.forgetHands();
+    this.touch.stop();
     this.island.timeline.clear();
     this.island.dispose();
     this.screen.close(this.island.scene);
@@ -261,53 +248,25 @@ export class Engine implements WorldEngine {
     this.emit({ kind: "gaveUp" });
   }
 
-  // ---------- Las manos ----------
+  // ---------- Por dentro ----------
 
-  private moveCamera(move: () => void): void {
-    move();
-    this.refresh(false);
-  }
-
-  private tap(x: number, y: number): void {
-    const { place, person, water } = this.picker.at(x, y);
-    if (person) this.greet(person);
-    if (place) {
-      this.island.touch(place);
-      if (!this.building) this.director.visit(place);
-      this.emit({ kind: "place", id: place });
-    } else if (!person) {
-      this.island.touchWater(water);
-      if (!this.building) this.director.leave();
-      this.emit({ kind: "ground" });
-    }
+  private touchedPlace(id: PlaceId): void {
+    // En la pared nadie elige nada: tocar un lugar es mirarlo de cerca un rato.
+    if (!this.building) this.director.visit(id);
+    this.emit({ kind: "place", id });
     this.refresh();
   }
 
-  private hover(x: number, y: number): void {
-    const now = performance.now();
-    if (now - this.hoveredAt < HOVER_EVERY) return;
-    this.hoveredAt = now;
-    const place = this.picker.placeAt(x, y);
-    if (place === this.hovered) return;
-    this.hovered = place;
-    if (place) this.island.nudge(place);
-    this.emit({ kind: "hover", id: place });
+  private touchedGround(): void {
+    if (!this.building) this.director.leave();
+    this.emit({ kind: "ground" });
+    this.refresh();
   }
-
-  /** Tocar a alguien también contesta. */
-  private greet(person: Person): void {
-    hop(person, 4.2);
-    wave(person);
-    const icon = pick<IconName>(["heart", "check", "coffee", "chat"]);
-    this.island.bubbles.show(person, { icon, background: WHITE, ink: INK, seconds: 1.5 });
-  }
-
-  // ---------- Por dentro ----------
 
   /** Lo del principio. En vivo, o con todo quieto, en el primer cuadro ya está cada cosa en su lugar. */
   private furnish(setup: WorldSetup): void {
     this.setOptions(setup.options);
-    this.dress(setup.name, setup.look);
+    this.repaintCloth();
     this.setCity(setup.city);
     this.setCapacity(setup.capacity);
     this.setPlaces(setup.places);
@@ -320,40 +279,20 @@ export class Engine implements WorldEngine {
     if (setup.state) this.receive(setup.state);
   }
 
+  /** El nombre, el color y la bandera: cuando cambian, y otra vez cuando llegan la tipografía o el logo. */
+  private repaintCloth(): void {
+    if (this.closed) return;
+    const { name, look } = this.worn;
+    this.island.dress(dressFor(name, look, this.logos.get(look.logoUrl)));
+    this.refresh();
+  }
+
   private momentAt(hour: number): number {
     return this.building ? roughMomentAt(hour) : momentAt(hour);
   }
 
   private landed(id: PlaceId): void {
     this.rig.shake(0.55);
-    if (this.building) this.show.landed(id);
-  }
-
-  /** Lo que ya está puesto, o lo que se abrió, no tiene marca. */
-  private hideMarkers(): void {
-    this.island.markers.hide((id) => this.opened || !this.building || this.island.site(id).placed);
-  }
-
-  private showMarkers(): void {
-    if (this.building && !this.opened) this.island.markers.show((id) => !this.island.site(id).placed);
-  }
-
-  private async wearLogo(name: string, look: WorldLook, url: string): Promise<void> {
-    const logo = await loadLogo(url);
-    if (!logo || this.closed) return;
-    this.island.dress(dressFor(name, look, logo));
-    this.refresh();
-  }
-
-  private placeAnchor(id: PlaceId): Anchor {
-    const site = this.island.site(id);
-    const marker = this.island.markers.find(id);
-    if (site.placed || !marker) return { ...this.rig.project(site.point.x, site.top, site.point.z), visible: site.placed };
-    return { ...this.rig.project(marker.point.x, marker.top, marker.point.z), visible: marker.marker.shown };
-  }
-
-  private columnAnchor(column: number): Anchor {
-    const { x, y, z } = this.island.lanterns.columnFoot(column);
-    return { ...this.rig.project(x, y, z), visible: true };
+    if (this.building) this.builder.landed(id);
   }
 }

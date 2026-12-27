@@ -5,7 +5,8 @@ import { Copies } from "../kit/copies.ts";
 import type { Dress } from "../kit/dress.ts";
 import type { Materials } from "../kit/materials.ts";
 import { ACCENT, CREAM, GREEN, INK, MINT, SLATE, WHITE, WOOD, WOOD_DARK, YELLOW, type Paint } from "../kit/palette.ts";
-import { box, cylinder, floating, merged, mirrored, prism, rod, sphere, standing, type Corner, type Placement } from "../kit/shapes.ts";
+import { box, cylinder, floating, merged, mirrored, prism, rod, sphere, standing } from "../kit/shapes.ts";
+import type { Corner, Placement } from "../kit/shapes.ts";
 import type { Tick } from "../kit/tick.ts";
 import { PlaceModel, type CrewSpot } from "./model.ts";
 

@@ -1,5 +1,14 @@
 // Los materiales que comparten todos los lugares. Son pocos a propósito: cada uno es un programa más en la placa.
-import { AddEquation, Color, CustomBlending, MeshBasicMaterial, MeshStandardMaterial, OneFactor, SrcAlphaFactor, ZeroFactor } from "three";
+import {
+  AddEquation,
+  Color,
+  CustomBlending,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  OneFactor,
+  SrcAlphaFactor,
+  ZeroFactor,
+} from "three";
 import { ORANGE, SLATE } from "./palette.ts";
 import { patchShader } from "./shader.ts";
 

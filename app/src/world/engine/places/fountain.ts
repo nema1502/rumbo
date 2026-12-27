@@ -176,17 +176,17 @@ class Jets {
 }
 
 function water(): Mesh {
-  const surface = new Mesh(new CylinderGeometry(1.26, 1.26, 0.04, 32), new MeshStandardMaterial({ color: "#5CC4C6", roughness: 0.25 }));
+  const material = new MeshStandardMaterial({ color: "#5CC4C6", roughness: 0.25 });
+  const surface = new Mesh(new CylinderGeometry(1.26, 1.26, 0.04, 32), material);
   surface.position.y = WATER_LEVEL;
   surface.receiveShadow = true;
   return surface;
 }
 
 function jarGlass(): Mesh {
-  const glass = new Mesh(
-    new CylinderGeometry(0.5, 0.46, 1.25, 24, 1, true),
-    new MeshStandardMaterial({ color: "#DDF3F1", transparent: true, opacity: 0.3, roughness: 0.05, side: DoubleSide, depthWrite: false }),
-  );
+  const clear = { transparent: true, opacity: 0.3, depthWrite: false, side: DoubleSide };
+  const material = new MeshStandardMaterial({ color: "#DDF3F1", roughness: 0.05, ...clear });
+  const glass = new Mesh(new CylinderGeometry(0.5, 0.46, 1.25, 24, 1, true), material);
   glass.position.y = 1;
   return glass;
 }

@@ -8,7 +8,9 @@ import { awning } from "./awning.ts";
 import { PlaceModel, type CrewSpot } from "./model.ts";
 import { Smoke } from "./smoke.ts";
 
-const CUP_PROFILE = [[0, 0.3], [0.72, 0.3], [0.86, 0.42], [1.02, 1.1], [1.1, 1.95], [1.04, 2], [0.97, 1.92], [0.93, 1.6], [0, 1.6]] as const;
+const CUP_PROFILE = [
+  [0, 0.3], [0.72, 0.3], [0.86, 0.42], [1.02, 1.1], [1.1, 1.95], [1.04, 2], [0.97, 1.92], [0.93, 1.6], [0, 1.6],
+] as const;
 const FOAM = "#C99A6B";
 
 const kiosk = (): BufferGeometry[] => [

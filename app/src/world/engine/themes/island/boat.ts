@@ -1,5 +1,5 @@
 // El barco de quien auspicia. De ahí salen las monedas cuando llega la fuente, y ahí vuelve lo que sobró al terminar.
-import { DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, type BufferGeometry } from "three";
+import { DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, type BufferGeometry, type Texture } from "three";
 import { Board } from "../../kit/board.ts";
 import { paintMark, type Dress } from "../../kit/dress.ts";
 import { Flag } from "../../kit/flag.ts";
@@ -27,12 +27,12 @@ export class Boat implements Vessel {
   private readonly lane = new Lane();
   private readonly mainsail = new Board(256, 384);
   private readonly sails: Mesh[];
-  private readonly flag = new Flag(new MeshStandardMaterial({ color: YELLOW, side: DoubleSide, roughness: 0.9 }), { width: 0.5, height: 0.26 });
+  private readonly flag = new Flag(clothOf({ color: YELLOW }), { width: 0.5, height: 0.26 });
 
   constructor(materials: Materials) {
-    const main = sail(1.35, 2.05, new MeshStandardMaterial({ map: this.mainsail.texture, side: DoubleSide, roughness: 0.9 }));
+    const main = sail(1.35, 2.05, clothOf({ map: this.mainsail.texture }));
     main.position.set(0.18, 0.66, 0);
-    const jib = sail(-0.85, 1.6, new MeshStandardMaterial({ color: CREAM, side: DoubleSide, roughness: 0.9 }));
+    const jib = sail(-0.85, 1.6, clothOf({ color: CREAM }));
     jib.position.set(0.02, 0.72, 0);
     this.sails = [main, jib];
     this.flag.mesh.position.set(0.1, 2.76, 0);
@@ -57,6 +57,10 @@ export class Boat implements Vessel {
     this.flag.step(time);
   }
 }
+
+/** Tela: se ve de los dos lados. */
+const clothOf = (look: { color?: string; map?: Texture }): MeshStandardMaterial =>
+  new MeshStandardMaterial({ ...look, side: DoubleSide, roughness: 0.9 });
 
 /** Una vela triangular inflada: de largo `foot` sobre la botavara y `luff` por el mástil. */
 function sail(foot: number, luff: number, material: MeshStandardMaterial): Mesh {
