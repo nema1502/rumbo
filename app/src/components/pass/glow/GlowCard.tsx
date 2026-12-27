@@ -4,7 +4,7 @@
 // carga lo que hace falta para eso.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Person } from "@/components/aura/Person.tsx";
-import { eventColors } from "@/components/aura/Scene.tsx";
+import { eventColors } from "@/components/aura/event-colors.ts";
 import { useT } from "@/i18n/client.tsx";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import type { OptionalPlaceId, WorldLook } from "@/world/types.ts";
@@ -117,7 +117,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
           </p>
         </article>
       </div>
-      <div className="glow-actions">
+      <div className="scene-action glow-actions">
         {action}
         <button type="button" className={`boton ${action ? "boton-secundario" : "boton-primario"}`} onClick={() => void share()}>
           {t("pase.compartir")}

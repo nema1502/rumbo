@@ -24,6 +24,7 @@ import { lightCookie } from "@/lib/luz-credencial.ts";
 import type { LiveGrant } from "@/lib/qr-live.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import { defaultLook } from "@/world/templates.ts";
+import type { OptionalPlaceId } from "@/world/types.ts";
 import { doorLight, glowOf, guideLights, justEntered, pathLights, stepToDo } from "./day.ts";
 import { FlipButton } from "./FlipButton.tsx";
 import { PassAction } from "./PassAction.tsx";
@@ -39,7 +40,7 @@ import { useLights } from "./useLights.ts";
 import { useCloseFollow, useLentPass, useSampleTour } from "./useSampleTour.ts";
 
 /** Si no se pudo leer la isla del evento, la credencial sale igual, con una isla sin nada más que su puerta. */
-const NO_PLACES: PassPathData["places"] = [];
+const NO_PLACES: readonly OptionalPlaceId[] = [];
 const NO_PATH: PassPathData = { look: defaultLook(null), places: NO_PLACES, booths: null, team: null, vote: null, isOver: false };
 /** El lugar que tiene el nombre en una pantalla ancha, al lado de la brújula (pass-wide.css). */
 const WIDE_ROOM = { width: 570, height: 270, most: 136 };

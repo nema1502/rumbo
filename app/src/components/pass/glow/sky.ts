@@ -17,12 +17,5 @@ export function skyAt(hour: number): Sky {
   return hour < 6 ? night : (SKIES.find(([until]) => hour < until)?.[1] ?? night);
 }
 
-/** La hora del evento, con decimales, de un instante. */
-export function hourIn(timeZone: string, iso: string): number {
-  const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(new Date(iso));
-  const [hours, minutes] = clock.split(":").map(Number) as [number, number];
-  return hours + minutes / 60;
-}
-
 /** De día y de noche se escribe con otra tinta. */
 export const isDarkSky = (hour: number): boolean => hour >= 17 || hour < 6;

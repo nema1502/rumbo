@@ -1,11 +1,12 @@
 /* La escena de la credencial (PassScene.tsx). Hay dos posturas y una transición entre ellas: con el QR arriba, adentro de la
    brújula, y con el QR abajo, que es el puente. Lo que cambia de postura se mueve con transform y nada más.
 
-   Las medidas son las de un celular de 390 por 844, donde la escena mide 814 de alto. En otro alto, lo de arriba queda arriba y lo
-   de abajo queda abajo: --off es la diferencia. */
+   Las medidas son las de un celular de 390 por 844, donde la escena mide 818 de alto, sin contar la hoja que asoma al pie (--foot).
+   En otro alto, lo de arriba queda arriba y lo de abajo queda abajo: --off es la diferencia. */
 .pass {
-  --h: calc(100dvh - 30px);
-  --off: calc(var(--h) - 814px);
+  --h: 100dvh;
+  --foot: 0px;
+  --off: calc(var(--h) - 818px);
   /* Los colores de la isla que se usan acá (world/flat/palette.ts) */
   --wood: #c98e5c;
   --cream: #fbf6ec;
@@ -21,11 +22,13 @@
   --plate: 294px;
   /* Levantada y acostada. Es el mismo dibujo que se inclina: por eso las dos llevan las mismas funciones. */
   --standing: perspective(277px) translateY(0) rotateX(0deg) scale(1);
-  --lying: perspective(277px) translateY(427px) rotateX(61deg) scale(1.28);
+  --lying: perspective(277px) translateY(431px) rotateX(61.2deg) scale(1.28);
   /* Algo pesado que se suelta: cada vez más rápido, golpea y rebota apenas */
   --c-cae: linear(0, 0.012 10%, 0.06 24%, 0.16 38%, 0.33 52%, 0.57 66%, 0.86 80%, 1 87%, 0.975 91%, 1 95.5%, 0.994 98%, 1);
 }
-.pass .scene { --peek: 30px; --isle: min(138vw, 64svh); min-height: max(var(--h), 600px); margin-bottom: 30px; }
+/* Con la hoja justo después, asoman sus esquinas (scene.css) */
+.pass:has(+ .scene-more) { --h: calc(100dvh - 26px); --foot: 34px; }
+.pass .scene { --isle: min(138vw, 64svh); min-height: calc(max(var(--h), 600px) + var(--foot)); padding-bottom: var(--foot); }
 
 /* ---------- La brújula y la tarjeta del QR ---------- */
 
@@ -54,7 +57,7 @@
 .pass-count { position: absolute; z-index: 1; left: var(--gap); top: 72px; margin: 0; --big: 8.8rem; }
 
 /* La persona, parada en sus pies */
-.pass-me { position: absolute; z-index: 2; left: 50%; bottom: 152px; width: 130px; margin-left: -65px; --person: 130px; transform-origin: 50% 97%; }
+.pass-me { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--foot) + 152px); width: 130px; margin-left: -65px; --person: 130px; transform-origin: 50% 97%; }
 /* De noche espera en la sombra */
 [data-phase="night"] .person { filter: brightness(0.5) saturate(0.75); }
 /* El golpe contra el piso: dos aros de luz que se abren desde los pies */
@@ -64,7 +67,7 @@
 
 /* Su nombre, al pie, cuando el grande quedó tapado por el puente */
 .pass-tag {
-  position: absolute; z-index: 2; left: 50%; bottom: 98px; transform: translateX(-50%); max-width: calc(100% - 2 * var(--gap)); padding: 9px 18px; border-radius: 16px; background: var(--cream); color: var(--sobre-color);
+  position: absolute; z-index: 2; left: 50%; bottom: calc(var(--foot) + 98px); transform: translateX(-50%); max-width: calc(100% - 2 * var(--gap)); padding: 9px 18px; border-radius: 16px; background: var(--cream); color: var(--sobre-color);
   font: 800 min(1.2rem, calc((100vw - 84px) / (var(--letters) * 0.52)))/1.1 var(--display); letter-spacing: -0.02em; white-space: nowrap; visibility: hidden;
 }
 
@@ -105,7 +108,7 @@
 [data-qr="down"] .pass-qr { opacity: 0.17; }
 [data-qr="down"] :is(.pass-who, .pass-role) { visibility: hidden; }
 [data-qr="down"][data-landed] .pass-tag { visibility: visible; }
-[data-qr="down"] .scene-isle { transform: translate(-50%, -270px); }
+[data-qr="down"] .scene-isle { transform: translate(-50%, calc(-270px - var(--foot))); }
 
 /* En el final, la brújula queda arriba de la credencial encendida, con el aro cerrado */
 [data-glowing] .pass-dial { z-index: 4; }
