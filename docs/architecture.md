@@ -17,9 +17,11 @@ The security side has its own page: [threat-model.md](threat-model.md). The Sola
 
 ## 1. Overview
 
-Rumbo is a contract, a web app and a scanner.
+Rumbo is four contracts, a web app and a scanner.
 
-- **The contract**, [`rumbo-pass`](../contracts/rumbo-pass/README.md), holds the rules that must not depend on us: one pass per account, never more passes than the capacity, one check-in, each benefit redeemed once and only after checking in, and a payment that splits itself in the same call.
+- **The ticket contract**, [`rumbo-pass`](../contracts/rumbo-pass/README.md), holds the rules that must not depend on us: one pass per account, never more passes than the capacity, one check-in, each benefit redeemed once and only after checking in, and a payment that splits itself in the same call.
+- **The voting contract**, [`rumbo-vote`](../contracts/rumbo-vote/README.md), lets the people who checked in vote once, in secret. It asks `rumbo-pass` who came in, and checks a zero-knowledge proof made on the voter's phone.
+- **The gate and the pool**, [`rumbo-gate`](../contracts/rumbo-gate/README.md) and [`rumbo-pool`](../contracts/rumbo-pool/README.md), count a person only when two phones signed, and pay the organizer for each one out of a sponsor's deposit. `pnpm presence` runs them on testnet. The door of the app does not use them yet ([what is missing](presence.md#what-is-missing-for-the-app-to-use-it-at-the-door)), so they are not in the drawing.
 - **The app**, in [`app/`](../app), is one Next.js project with the event page, the attendee's pass, the scanner and the organizer's panel. Its server builds every transaction and pays every network fee, so nobody at the event needs XLM.
 - **The scanner** is a page of that app that keeps deciding when the venue Wi-Fi drops, and syncs with the contract later.
 
@@ -35,25 +37,31 @@ flowchart LR
   end
   subgraph Stellar["Stellar testnet"]
     C["rumbo-pass<br/>one contract per ticket type"]
+    W["rumbo-vote<br/>one contract per vote"]
     U["USDC (SAC)<br/>issued by Circle"]
     C -- "buy: two transfers" --> U
+    W -- "did this account check in?" --> C
   end
   A -- "QR, no network needed" --> V
-  A -- "sign up" --> API
+  A -- "sign up, join a vote,<br/>a vote with its proof" --> API
+  A -. "reads the list of voters" .-> W
   V -- "queued scans" --> API
   O --> API
   API -- "register, buy,<br/>check_in, redeem" --> C
+  API -- "enroll, vote" --> W
 ```
 
 An event publishes **one contract per ticket type**, because the price is fixed when the contract is created. All of them come from the same WASM, already uploaded to the testnet ([`publicar.ts`](../app/src/server/kit/publicar.ts)).
 
-The contract is the source of truth for passes, check-ins and redemptions. The database keeps a mirror of them, next to what only the database knows, such as names. The panel can compare the two at any time (section 5, step 7).
+`rumbo-pass` is the source of truth for passes, check-ins and redemptions. The database keeps a mirror of them, next to what only the database knows, such as names. The panel can compare the two at any time (section 5, step 7).
 
 ## 2. What runs today
 
 | Piece | State | Where |
 |---|---|---|
 | Free sign-up, paid ticket with the split, check-in and redemption on `rumbo-pass` | Works on testnet, run end to end by `pnpm verify` | [`stellar.ts`](../app/src/server/stellar.ts), [transcript](../app/demo/e2e-testnet.txt) |
+| Secret vote for the people who checked in | Works on testnet, run end to end by `pnpm vote` | [`rumbo-vote`](../contracts/rumbo-vote/README.md), [`server/voto`](../app/src/server/voto), [`lib/voto`](../app/src/lib/voto) |
+| Presence signed by two phones, and the pool that pays per person | Works on testnet, run end to end by `pnpm presence`. Not at the door of the app yet: there is only a page to look at a pool | [presence.md](presence.md), [`pozo.ts`](../app/src/server/pozo.ts) |
 | Scanner that decides offline and syncs later | Works, tested in Chromium. Not yet tried at a real venue | [`app/src/lib/cola.ts`](../app/src/lib/cola.ts), [`escaner.ts`](../app/src/server/escaner.ts) |
 | Pass that opens offline with its last known state | Works, tested in Chromium. The test on real phones is open ([#45](https://github.com/nema1502/rumbo/issues/45)) | [`credencial-local.ts`](../app/src/lib/credencial-local.ts) |
 | Panel, sponsor report, CSV exports, guest list import from Luma or Bevy | Works | [`panel.ts`](../app/src/server/panel.ts), [`importar.ts`](../app/src/server/kit/importar.ts) |
@@ -68,8 +76,12 @@ The contract is the source of truth for passes, check-ins and redemptions. The d
 
 | Piece | What Rumbo does with it | Why it matters here |
 |---|---|---|
-| **A Soroban contract** (Rust, `soroban-sdk` 28) | Holds each pass and applies the rules of the event | A database can refuse a second lunch too. What it cannot do is let the sponsor who paid for the lunches count them without asking us |
+| **Soroban contracts** (Rust, `soroban-sdk` 28, and 30 for the gate and the pool) | Holds each pass and applies the rules of the event | A database can refuse a second lunch too. What it cannot do is let the sponsor who paid for the lunches count them without asking us |
 | **The Stellar Asset Contract and SEP-41 tokens** | `buy` moves USDC with two `transfer` calls: the price minus the fee to the organizer, the fee to Rumbo | One atomic call. The contract never holds a balance, so there is nothing to withdraw, reconcile or steal from it |
+| **Groth16 over BLS12-381, and Poseidon** (host functions) | `rumbo-vote` checks each proof, and hashes the list of voters | The network itself checks a vote, in about 49 of the 400 million instructions that a transaction can use. The vote does not say whose it is |
+| **Contracts that call contracts** | `rumbo-vote` asks `rumbo-pass` if an account checked in. `rumbo-pool` reads the counter of `rumbo-gate` | Nobody carries a list from one to the other, so there is no list to change on the way |
+| **Ed25519 inside a contract** (`ed25519_verify`) | `rumbo-gate` checks what each phone signed | The phones can sign without a connection, and anyone can send the signatures later |
+| **A contract that creates contracts** | `rumbo-pool` creates the gates that it accepts | A gate born there starts empty. The code of a contract is not proof by itself: it can be replaced after filling its storage with invented numbers |
 | **Contract authorization** (`require_auth`) | The attendee authorizes only `register` or `buy`. The door account authorizes only `check_in` and `redeem`. The server is the source of the transaction and pays | Nobody at the event needs XLM, and paying the fee gives the server no power to sign for the attendee |
 | **SEP-53 signed messages** | A person who brings their own account proves it by signing a single-use challenge | Sign-up without a password, and without trusting an address typed in a browser |
 | **Trustlines** | An account accepts USDC before it can receive or pay with it | It is how classic Stellar assets work. The app adds it as part of the purchase |
@@ -77,7 +89,7 @@ The contract is the source of truth for passes, check-ins and redemptions. The d
 | **Persistent storage with a time to live** | Passes and the attendance list live 120 days from their last write | An event that opens sign-up months ahead has to renew them. `extend_ttl` does it, without any signature |
 | **RPC simulation** | Reads (`status`, `attendees`, `info`) are free, and a call the contract would refuse is caught before it is sent | The scanner learns "already redeemed" without paying for a failed transaction |
 
-The contract also publishes the events `PassIssued`, `CheckedIn` and `Redeemed`, so that anyone can index an event. The app itself does not need them: it reads the three view functions.
+`rumbo-pass` also publishes the events `PassIssued`, `CheckedIn` and `Redeemed`, so that anyone can index an event. The app itself does not need them: it reads the three view functions.
 
 ## 4. Accounts and keys: who signs what
 
@@ -93,7 +105,7 @@ The contract also publishes the events `PassIssued`, `CheckedIn` and `Redeemed`,
 
 Details that matter, all in [`stellar.ts`](../app/src/server/stellar.ts):
 
-- **The contract has no owner function.** The constructor fixes the organizer, treasury, door, asset, price, fee and capacity, and nothing in [`lib.rs`](../contracts/rumbo-pass/src/lib.rs) changes them or upgrades the code. That protects whoever already has a pass. It also means that a leaked door key cannot be replaced on a published event.
+- **`rumbo-pass` has no owner function.** The constructor fixes the organizer, treasury, door, asset, price, fee and capacity, and nothing in [`lib.rs`](../contracts/rumbo-pass/src/lib.rs) changes them or upgrades the code. That protects whoever already has a pass. It also means that a leaked door key cannot be replaced on a published event.
 - **A channel only carries the call.** An account can be the source of [one transaction per ledger](https://developers.stellar.org/docs/build/guides/transactions/channel-accounts), so calls go out through several accounts that take turns ([`canales.ts`](../app/src/server/canales.ts)). When the account that has to authorize a call is also its source, the signature on the transaction is enough. With a channel as the source it is not, so the door, and whoever runs a vote, sign their own authorization, like a person does.
 - **What a person signs is narrow.** With their own account, the server simulates the call and hands over one authorization entry: this contract, this function, this account, a nonce, and an expiry about five minutes ahead. The server accepts back only that same entry, signed by that account (`checkSignedAuthEntry`).
 - **Someone who arrives from an imported list, at the door or in a team gets a test account**, also when Google sign-in is on, because they did not bring one. On mainnet that has to change ([#61](https://github.com/nema1502/rumbo/issues/61)).
@@ -142,6 +154,7 @@ sequenceDiagram
 | On Stellar, public | In the database, private | Only on the phone |
 |---|---|---|
 | The account of each attendee | Name, email, diet, team, contact consent | The queue of scans not yet sent |
+| Who joined a vote, and each vote with its option, but not whose it is | The question of the vote and the names of its options | The secrets of each voter, until their vote is seen on the chain |
 | Pass number, checked in or not, order of arrival | Which person each account belongs to | The snapshot of the station, with the names it needs |
 | Which benefit numbers were redeemed | What each benefit is called | A copy of the pass, encrypted, to reopen it offline |
 | Price, fee, capacity, organizer, treasury, door | Station codes, panel keys, QR keys | |
@@ -231,8 +244,11 @@ The same day, [34 people](https://stellar.expert/explorer/testnet/contract/CBBVR
 |---|---|
 | The rules of an event | [`contracts/rumbo-pass/src/lib.rs`](../contracts/rumbo-pass/src/lib.rs), and its 43 tests in [`test.rs`](../contracts/rumbo-pass/src/test.rs) |
 | How a transaction is built, paid, sent and confirmed | [`app/src/server/stellar.ts`](../app/src/server/stellar.ts), and [`canales.ts`](../app/src/server/canales.ts) for the accounts that take turns |
+| The secret vote | [`rumbo-vote`](../contracts/rumbo-vote/README.md), its circuit in [`circuits/vote`](../circuits/vote/README.md), and [`app/src/lib/voto`](../app/src/lib/voto), which makes the proof on the phone |
+| The gate and the pool | [presence.md](presence.md), then [the gate](../contracts/rumbo-gate/src/lib.rs) and [the pool](../contracts/rumbo-pool/src/lib.rs) |
 | A sign-up, with a test account or your own | [`app/src/server/evento/inscripcion.ts`](../app/src/server/evento/inscripcion.ts) |
 | What the scanner decides, and how it syncs | [`app/src/lib/escaner-api.ts`](../app/src/lib/escaner-api.ts), [`app/src/server/escaner.ts`](../app/src/server/escaner.ts) |
+| Why a contract refuses what it refuses | The tests next to each one: 97 in all, run with `cargo test --workspace` |
 | The whole journey as a script | [`app/scripts/e2e-testnet.mjs`](../app/scripts/e2e-testnet.mjs), run by `pnpm verify` |
 
 Comments in the code are in Spanish, and identifiers are in English.

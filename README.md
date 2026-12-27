@@ -161,6 +161,8 @@ stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRI
 gh attestation verify rumbo_pass.wasm -R nema1502/rumbo
 ```
 
+It works the same for every Rumbo contract in the table above, the vote, the pool and the gate included: change the address.
+
 **Count the lunches without us.** With only the [Stellar CLI](https://developers.stellar.org/docs/tools/cli), ask the paid contract of that run who came in and what each one redeemed. It reads the network, not our server, and signs nothing. The long address is the door account of that event, because the CLI asks for one:
 
 ```bash
@@ -228,11 +230,12 @@ flowchart LR
 ```
 
 - **One Soroban contract per ticket type**, with its price, capacity and fee fixed when it is created. It has no owner and no upgrade function.
+- **One contract per vote**, which asks the ticket contract who came in. **And two for the sponsor**, the gate and the pool, that the door of the app does not use yet.
 - **Two signatures that matter.** The attendee authorizes `register` or `buy`. The door account authorizes `check_in` and `redeem`. The server pays for both.
 - **Names and emails never touch the chain**, not even as a hash. The contract sees one account per person.
 - **About 0.05 XLM per person** in network fees, for a sign-up, a check-in and two redemptions. Measured on testnet. The first person in each contract costs more, about 0.12 XLM for the sign-up alone, because it also renews the contract ([the figures](docs/architecture.md#8-measured-costs-and-times)).
 
-The full picture, with each claim linked to its file, is in **[docs/architecture.md](docs/architecture.md)**. The contract is in [contracts/rumbo-pass](contracts/rumbo-pass/README.md).
+The full picture, with each claim linked to its file, is in **[docs/architecture.md](docs/architecture.md)**. The four contracts are in [`contracts`](contracts), each one with its own page.
 
 ## Also on Solana
 
@@ -243,7 +246,7 @@ Stellar is Rumbo's main network. There is also a Solana edition, on devnet, made
 ```bash
 cd app
 pnpm typecheck
-pnpm test           # over 650 tests on SQLite, no network needed
+pnpm test           # over 900 tests on SQLite, no network needed
 pnpm test:pg        # the same tests on Postgres, with two engines
 pnpm build
 

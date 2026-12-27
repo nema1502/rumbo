@@ -35,7 +35,7 @@ You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation).
 | [`src/server`](src/server) | What runs only on the server. `repo.ts` reads and writes the data, on SQLite or Postgres |
 | [`src/i18n`](src/i18n) | Every text people see, in Spanish and English |
 | [`scripts`](scripts) | The commands above, the sample event and the screenshots |
-| [`tests`](tests) | More than 850 tests that need no network |
+| [`tests`](tests) | More than 900 tests that need no network |
 
 ## A few words of Spanish
 
