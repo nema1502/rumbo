@@ -48,6 +48,7 @@ export function componente(path, imports = {}) {
 
   const main = load(join(SRC, path));
   return {
+    exports: main,
     timers,
     intervals,
     dispose() { for (const slot of slots) slot?.cleanup?.(); },

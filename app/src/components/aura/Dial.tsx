@@ -7,14 +7,14 @@ import "./dial.css";
 export type DialLight = "off" | "next" | "on";
 
 interface DialProps {
-  /** Una luz por paso, desde arriba y hacia la derecha. Sin luces, el aro lleva sus doce marcas. */
+  /** Una luz por paso, desde la punta y hacia la derecha. Sin luces, el aro lleva sus doce marcas. */
   lights?: readonly DialLight[];
   /**
-   * "search": la aguja busca, mientras se espera. "renew": la punta da una vuelta cada 20 segundos, que es lo que vive cada código.
-   * "rest": la punta quieta, en el rumbo de la marca.
+   * "search": la aguja busca, mientras se espera. "renew": la punta queda arriba, como en la mira de la puerta, y el aro da una vuelta
+   * cada 20 segundos, que es lo que vive cada código. "rest": la punta quieta, en el rumbo de la marca.
    */
   needle?: "search" | "renew" | "rest";
-  /** Con "renew", cuántos segundos le quedan al código de ahora: así la punta llega arriba justo cuando cambia. */
+  /** Con "renew", cuántos segundos le quedan al código de ahora: así la marca gruesa llega a la punta justo cuando cambia. */
   secondsLeft?: number;
   className?: string;
   /** Lo que va adentro: un cuadrado de 254, que toca el aro con sus cuatro esquinas. */
@@ -24,27 +24,44 @@ interface DialProps {
 const [OUTER, INNER] = [194, 179];
 const MIDDLE = (OUTER + INNER) / 2;
 const TICKS = 72;
-/** Cada cuántos grados va una marca gruesa cuando no hay luces, y cuánto lugar libre deja una luz a cada lado. */
-const HOUR = 30, CLEAR = 7;
-/** Lo que vive cada código, y lo que tarda la punta en dar la vuelta (WINDOW_SECONDS, en lib/qr-codec.ts). */
-export const TURN_SECONDS = 20;
+/** Lo que vive cada código, y lo que tarda el aro en dar la vuelta (WINDOW_SECONDS, en lib/qr-codec.ts). */
+const TURN_SECONDS = 20;
 
 /** Un punto del aro: los grados van desde arriba y hacia la derecha, como en una brújula. */
 function at(degrees: number, radius: number): string {
   const turn = (degrees * Math.PI) / 180;
   return `${(Math.sin(turn) * radius).toFixed(1)} ${(-Math.cos(turn) * radius).toFixed(1)}`;
 }
-const mark = (degrees: number, from: number, to: number): string => `M${at(degrees, from)}L${at(degrees, to)}`;
-/** Cuántos grados hay entre dos rumbos, por el lado corto. */
-const apart = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180);
+const marks = (all: readonly number[], from: number, to: number): string => all.map((degrees) => `M${at(degrees, from)}L${at(degrees, to)}`).join("");
 
-function Ticks({ steps }: { steps: readonly number[] }) {
+/** Dónde se ve una luz, de arriba hacia abajo por un costado: en el medio la tapa una esquina del QR, y al lado termina la pantalla. */
+const IN_SIGHT = [[0, 30], [60, 64], [116, 120], [150, 180]] as const;
+
+/** A cuántos grados va cada luz: a medio paso, porque arriba está la punta, y corrida hasta donde se la ve. */
+export function bearingsOf(count: number): number[] {
+  return Array.from({ length: count }, (_, i) => {
+    const even = ((i + 0.5) * 360) / count;
+    const fromTop = Math.min(even, 360 - even);
+    const spots = IN_SIGHT.map(([from, to]) => Math.min(to, Math.max(from, fromTop)));
+    const seen = spots.reduce((best, spot) => (Math.abs(spot - fromTop) < Math.abs(best - fromTop) ? spot : best));
+    return even > 180 ? 360 - seen : seen;
+  });
+}
+
+/** El tramo del aro que va de un rumbo al otro. Con una sola luz da la vuelta entera, y le falta un pelo: si no, no se dibuja. */
+function arc(from: number, to: number): string {
+  const sweep = Math.min(359.9, (to - from + 360) % 360 || 360);
+  return `M${at(from, MIDDLE)}A${MIDDLE} ${MIDDLE} 0 ${sweep > 180 ? 1 : 0} 1 ${at(from + sweep, MIDDLE)}`;
+}
+
+/** Las marcas del aro, con una gruesa cada tantos grados. */
+function Ticks({ thickEvery }: { thickEvery: number }) {
   const all = Array.from({ length: TICKS }, (_, i) => (i * 360) / TICKS);
-  const small = all.filter((degrees) => (steps.length > 0 ? steps.every((step) => apart(degrees, step) > CLEAR) : degrees % HOUR !== 0));
+  const isThick = (degrees: number) => degrees % thickEvery === 0;
   return (
     <>
-      <path className="dial-ticks" d={small.map((degrees) => mark(degrees, 184, 189)).join("")} />
-      {steps.length === 0 && <path className="dial-hours" d={all.filter((degrees) => degrees % HOUR === 0).map((degrees) => mark(degrees, 182, 191)).join("")} />}
+      <path className="dial-ticks" d={marks(all.filter((degrees) => !isThick(degrees)), 184, 189)} />
+      <path className="dial-hours" d={marks(all.filter(isThick), 182, 191)} />
     </>
   );
 }
@@ -57,7 +74,7 @@ function Lights({ lights, steps }: { lights: readonly DialLight[]; steps: readon
         // El tramo que va de esta luz a la que sigue. El último cierra la vuelta, y se pinta recién con todas prendidas.
         const next = (i + 1) % steps.length;
         const isPainted = next === 0 ? isClosed : lights[i] === "on" && lights[next] === "on";
-        return <path key={step} className="dial-arc" data-on={isPainted || undefined} pathLength={1} d={`M${at(step, MIDDLE)}A${MIDDLE} ${MIDDLE} 0 0 1 ${at(step + 360 / steps.length, MIDDLE)}`} />;
+        return <path key={step} className="dial-arc" data-on={isPainted || undefined} pathLength={1} d={arc(step, steps[next]!)} />;
       })}
       {steps.map((step, i) => (
         <g key={step} transform={`translate(${at(step, MIDDLE)})`}>
@@ -72,7 +89,7 @@ function Lights({ lights, steps }: { lights: readonly DialLight[]; steps: readon
 }
 
 export function Dial({ lights = [], needle = "rest", secondsLeft, className = "", children }: DialProps) {
-  const steps = lights.map((_, i) => (i * 360) / lights.length);
+  const steps = bearingsOf(lights.length);
   const start = secondsLeft === undefined ? {} : ({ "--dial-start": `${(secondsLeft - TURN_SECONDS).toFixed(1)}s` } as CSSProperties);
   return (
     <div className={`dial ${className}`} data-needle={needle} data-closed={(lights.length > 0 && lights.every((light) => light === "on")) || undefined} style={start}>
@@ -80,7 +97,8 @@ export function Dial({ lights = [], needle = "rest", secondsLeft, className = ""
         <circle className="dial-ring" r={OUTER} />
         <circle className="dial-face" r={INNER} />
         <g className="dial-turns">
-          <Ticks steps={steps} />
+          {/* Con luces, una sola gruesa: la que se ve dar la vuelta */}
+          <Ticks thickEvery={lights.length > 0 ? 360 : 30} />
         </g>
         <Lights lights={lights} steps={steps} />
         {needle === "search" ? (
@@ -90,7 +108,7 @@ export function Dial({ lights = [], needle = "rest", secondsLeft, className = ""
             <circle className="dial-pin" r="11" />
           </g>
         ) : (
-          <path className="dial-tip" d="M0-197 11.5-175 0-180-11.5-175Z" />
+          <path className="dial-tip" d="M0-200 11.5-171 0-177-11.5-171Z" />
         )}
       </svg>
       {children && <div className="dial-inside">{children}</div>}

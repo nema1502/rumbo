@@ -1,7 +1,8 @@
-// El QR de la credencial se lee en cualquier celular: nada le tapa una esquina. Las medidas salen de las hojas de estilo de verdad, así
-// que si alguien mueve algo, se nota acá.
+// El QR de la credencial se lee en cualquier celular: nada le tapa una esquina. Y él no tapa ninguna luz del aro. Las medidas salen de las
+// hojas de estilo de verdad, así que si alguien mueve algo, se nota acá.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { componente } from "./lib/componente.mjs";
 import { styleSheet } from "./lib/hoja-de-estilos.mjs";
 
 const { styleOf, pixels } = styleSheet("components/aura/scene.css", "components/pass/pass.css", "components/pass/pass-wide.css");
@@ -49,5 +50,28 @@ test("la tarjeta del QR entra entera en el ancho de la pantalla, y adentro de su
     const { plate, dial } = boxesOn(screen);
     assert.ok(plate.left >= 0 && plate.right <= screen.width, `${named(screen)}: ${JSON.stringify(plate)}`);
     assert.ok(plate.top > dial.top && plate.bottom < dial.bottom, named(screen));
+  }
+});
+
+test("las luces del aro se ven todas: ni atrás de una esquina del QR, ni pisando la punta, ni afuera de la pantalla", () => {
+  const { bearingsOf } = componente("components/aura/Dial.tsx").exports;
+  /** El aro mide 390 en su papel, y sus luces van en el medio del borde. */
+  const [PAPER, RADIUS, BULB] = [390, 186.5, 7.5];
+  for (const screen of SCREENS.filter(({ width }) => width >= 360)) {
+    const { plate, dial } = boxesOn(screen);
+    const scale = (dial.right - dial.left) / PAPER;
+    const center = { x: (dial.left + dial.right) / 2, y: (dial.top + dial.bottom) / 2 };
+    for (let count = 1; count <= 8; count++) {
+      const bearings = bearingsOf(count);
+      assert.deepEqual(bearings, [...new Set(bearings)].sort((a, b) => a - b), `${count}: en orden y sin repetir`);
+      for (const degrees of bearings) {
+        const turn = (degrees * Math.PI) / 180;
+        const [x, y] = [center.x + Math.sin(turn) * RADIUS * scale, center.y - Math.cos(turn) * RADIUS * scale];
+        const isBehindQr = x > plate.left && x < plate.right && y > plate.top && y < plate.bottom;
+        assert.ok(!isBehindQr, `${named(screen)}, ${count} luces: la de ${degrees} grados queda atrás del QR`);
+        assert.ok(x - BULB * scale >= 0 && x + BULB * scale <= screen.width, `${named(screen)}, ${count} luces: la de ${degrees} grados se sale`);
+        assert.ok(Math.min(degrees, 360 - degrees) >= 15, "arriba está la punta");
+      }
+    }
   }
 });
