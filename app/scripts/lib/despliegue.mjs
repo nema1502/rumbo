@@ -54,13 +54,13 @@ export function deployMode({ sample, keys, configured, localPath, platform = pro
       own,
       sampleServes,
       problem:
-        "las llaves de .env.local son las del despliegue de muestra y RUMBO_DEPLOY_JSON apunta al despliegue propio. Con estas llaves no se arma uno propio: sacá la línea RUMBO_DEPLOY_JSON de .env.local y corré de nuevo.",
+        "the keys in .env.local are the ones of the shared sample deployment, and RUMBO_DEPLOY_JSON points to a deployment of this clone. With these keys it does not make its own: remove the RUMBO_DEPLOY_JSON line from .env.local and run it again.",
     };
   }
   return {
     own,
     sampleServes,
-    problem: `.env.local mezcla llaves del despliegue de muestra (${shared.join(", ")}) con otras que no lo son o que faltan, y con esa mezcla no se arma un despliegue propio. Si esta máquina es la del despliegue de muestra, restaurá su .env.local entero. Si no, borrá de .env.local las cinco líneas STELLAR_*_SECRET y corré de nuevo: se generan las cinco propias.`,
+    problem: `.env.local mixes keys of the shared sample deployment (${shared.join(", ")}) with others that are not, or that are missing, and a deployment cannot be made with that mix. If this machine owns the sample deployment, restore its whole .env.local. If not, delete the five STELLAR_*_SECRET lines from .env.local and run it again: five new ones are created.`,
   };
 }
 

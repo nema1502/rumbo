@@ -12,7 +12,7 @@ export const ENV_EXAMPLE_PATH = join(APP_DIR, ".env.example");
 export function ensureEnvFile() {
   if (!existsSync(ENV_PATH)) {
     copyFileSync(ENV_EXAMPLE_PATH, ENV_PATH);
-    console.log(`Creé ${ENV_PATH} a partir de .env.example`);
+    console.log("Created   app/.env.local from .env.example");
   }
 }
 

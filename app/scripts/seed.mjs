@@ -48,14 +48,14 @@ if (!event) {
     contractId: freeContract,
     capacity: 200,
   });
-  console.log(`Evento creado: ${event.name} (/e/${event.slug})`);
+  console.log(`Created   The sample event: ${event.name} (/e/${event.slug})`);
 } else {
   const patch = {};
   if ((!event.contractId || refresh) && freeContract && event.contractId !== freeContract) patch.contractId = freeContract;
   if (!event.organizerAccount && organizerAccount) patch.organizerAccount = organizerAccount;
   if (Date.parse(event.endsAt ?? event.startsAt) < Date.now()) Object.assign(patch, { startsAt, endsAt });
   if (Object.keys(patch).length > 0) event = await repo.updateEvent(event.id, patch);
-  console.log(`El evento ya existía: ${event.name} (/e/${event.slug})`);
+  console.log(`Exists    The sample event: ${event.name} (/e/${event.slug})`);
 }
 
 let tickets = await repo.listTicketTypes(event.id);
@@ -63,14 +63,14 @@ if (tickets.length === 0) {
   await repo.createTicketType({ eventId: event.id, name: "Inscripción", priceUsdc: 0, contractId: freeContract, sortOrder: 0 });
   await repo.createTicketType({ eventId: event.id, name: "Con almuerzo", priceUsdc: 10, contractId: paidContract, sortOrder: 1 });
   tickets = await repo.listTicketTypes(event.id);
-  console.log("Entradas: Inscripción (gratis) y Con almuerzo (10 USDC de prueba)");
+  console.log("Created   Its tickets: Inscripción (free registration) and Con almuerzo (with lunch, 10 test USDC)");
 }
 const freeTicket = tickets.find((t) => t.priceUsdc === 0) ?? tickets[0];
 const paidTicket = tickets.find((t) => t.priceUsdc > 0) ?? null;
 for (const [ticket, contract] of [[freeTicket, freeContract], [paidTicket, paidContract]]) {
   if (ticket && contract && (!ticket.contractId || refresh) && ticket.contractId !== contract) {
     await repo.updateTicketType(ticket.id, { contractId: contract });
-    console.log(`La entrada "${ticket.name}" apunta ahora al contrato ${contract}`);
+    console.log(`Updated   The ticket "${ticket.name}" now points to the contract ${contract}`);
   }
 }
 
@@ -90,7 +90,7 @@ if (benefits.length === 0) {
     await repo.linkBenefit(paidTicket.id, shirt.id, 1);
   }
   await repo.linkBenefit(freeTicket.id, shirt.id, 0);
-  console.log("Beneficios: almuerzo (con la entrada paga), polera talle M (todos, 25 en total), premio del sorteo (se otorga después)");
+  console.log("Created   Its benefits: lunch (with the paid ticket), a T-shirt (everyone, 25 in all) and the raffle prize (awarded later)");
 }
 
 // Contratos propios: los crea networkProvisioner (el mismo camino que usa el kit al publicar un evento), con el
@@ -104,12 +104,12 @@ if (solana || process.argv.includes("--contratos-propios") || process.argv.inclu
     // En Solana vale solo un registro de Solana: un contrato de Stellar que quedó en la base se reemplaza.
     const own = solana ? isSolanaAddress(ticket.contractId) : Boolean(ticket.contractId && !shared.has(ticket.contractId));
     if (own && !refresh) {
-      console.log(`La entrada "${ticket.name}" ya tiene su propio ${solana ? "registro en Solana" : "contrato"}: ${ticket.contractId}`);
+      console.log(`Exists    The ticket "${ticket.name}" already has its own ${solana ? "registry on Solana" : "contract"}: ${ticket.contractId}`);
       continue;
     }
     // Cuántos canjes tiene el contrato: los beneficios enlazados a la entrada (0 el almuerzo, 1 la polera).
     const benefitsCount = (await repo.listTicketTypeBenefits(ticket.id)).length;
-    console.log(solana ? `Creando el registro de "${ticket.name}" en Solana...` : `Desplegando el contrato propio de "${ticket.name}" en la red de prueba...`);
+    console.log(solana ? `Creating the registry of "${ticket.name}" on Solana...` : `Deploying a contract just for "${ticket.name}" on the testnet...`);
     let contractId;
     try {
       contractId = await networkProvisioner.deploy({ price: ticket.priceUsdc, capacity: event.capacity ?? 200, benefits: benefitsCount, organizerAccount: event.organizerAccount });
@@ -119,21 +119,21 @@ if (solana || process.argv.includes("--contratos-propios") || process.argv.inclu
       const saldo = /insufficient|lamports|balance|saldo|no record of a prior credit/i.test(detail);
       console.error(
         saldo
-          ? `No se pudo crear el registro en Solana: la cuenta del servidor (SOLANA_SECRET_KEY) no tiene SOL para pagar la transacción. Cargale SOL de devnet (https://faucet.solana.com) y volvé a correr pnpm seed.
+          ? `The registry could not be created on Solana: the server account (SOLANA_SECRET_KEY) has no SOL to pay for the transaction. Give it devnet SOL (https://faucet.solana.com) and run pnpm seed again.
   ${detail}`
-          : `No se pudo crear el registro en Solana: ${detail}`,
+          : `The registry could not be created on Solana: ${detail}`,
       );
       process.exitCode = 1;
       break;
     }
     await repo.updateTicketType(ticket.id, { contractId });
     if (ticket.priceUsdc === 0) event = await repo.updateEvent(event.id, { contractId });
-    console.log(`La entrada "${ticket.name}" apunta ahora a su propio ${solana ? "registro" : "contrato"} ${contractId}`);
+    console.log(`Updated   The ticket "${ticket.name}" now points to its own ${solana ? "registry" : "contract"} ${contractId}`);
     if (solana) continue;
     // Con la clave secreta de Pollar, su firmante conoce el contrato nuevo (si no, la inscripción con Google falla).
     const { allowEventContractInPollar } = await import("../src/server/pollar-politica.ts");
     const aviso = await allowEventContractInPollar(contractId, `${event.name}: ${ticket.name}`);
-    console.log(aviso.ok ? `  Pollar ya lo conoce (fila ${aviso.policyId})` : aviso.reason === "not_configured" ? "  Sin POLLAR_SECRET_KEY: a Pollar no se le avisó" : `  Pollar no lo aceptó: ${aviso.detail}`);
+    console.log(aviso.ok ? `  Pollar knows it (row ${aviso.policyId})` : aviso.reason === "not_configured" ? "  No POLLAR_SECRET_KEY: Pollar was not told" : `  Pollar did not accept it: ${aviso.detail}`);
   }
   tickets = await repo.listTicketTypes(event.id);
 }
@@ -151,7 +151,7 @@ if (process.argv.includes("--demo") && process.exitCode !== 1) {
     await repo.grantTicketBenefits(pass.id);
   }
   const accounts = getAccountProvider(repo);
-  console.log(solana ? "Creando la cuenta de prueba de la persona de ejemplo (en Solana paga el servidor)..." : "Creando la cuenta de prueba de la persona de ejemplo (friendbot, línea de confianza y saldo)...");
+  console.log(solana ? "Creating the test account of the sample person (on Solana the server pays)..." : "Creating the test account of the sample person (friendbot, trustline and balance)...");
   const account = await accounts.getOrCreateForPerson(person.id);
   if (pass.status === "pending") {
     // Se vuelve a leer: los contratos propios (o los registros de Solana) se crearon arriba.
@@ -163,27 +163,31 @@ if (process.argv.includes("--demo") && process.exitCode !== 1) {
         const result = await rumboPass.register(contract, account, await accounts.authSigner(person.id));
         txHash = result.hash;
         chainNumber = result.number;
-        console.log(`Inscripta en el contrato: pase número ${chainNumber}, transacción ${txHash}`);
+        console.log(`Registered in the contract: pass number ${chainNumber}, transaction ${txHash}`);
       } catch (error) {
-        if (isContractError(error, "AlreadyHasPass")) console.log("La cuenta ya tenía su pase en el contrato.");
+        if (isContractError(error, "AlreadyHasPass")) console.log("The account already had its pass in the contract.");
         else throw error;
       }
     } else {
-      console.log("Sin contrato desplegado: el pase queda activo solo en la base.");
+      console.log("No contract deployed: the pass is active only in the database.");
     }
     pass = await repo.updatePass(pass.id, { account, status: "active", txHash, chainNumber });
   }
   const qr = buildPrintedPayload(pass.id, await getEventQrKeys(event.id));
-  console.log(`Persona de ejemplo: ${person.name} <${person.email}>\n  Pase: ${pass.id}  Cuenta: ${account}\n  QR de la credencial impresa: ${qr}`);
+  console.log(`Sample person: ${person.name} <${person.email}>\n  Pass: ${pass.id}  Account: ${account}\n  QR text of the printed pass: ${qr}`);
 }
 
 const base = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
-console.log(`
-Listo. Con pnpm dev:
-  El evento:    ${base}/e/${event.slug}
-  El panel:     ${base}/admin/${event.slug}
-  El escáner:   ${base}/scan
+// Con --from-demo (lo llama pnpm demo) no se repiten los enlaces: los muestra la demo, con sus códigos.
+if (!process.argv.includes("--from-demo")) {
+  console.log(`
+Done. With pnpm dev:
+  Event page:         ${base}/e/${event.slug}
+  Organizer's panel:  ${base}/admin/${event.slug}
+  Scanner:            ${base}/scan
+For the panel's link with its key and the station codes: node scripts/panel-clave.mjs
 `);
+}
 
 // Con Postgres el pool deja las conexiones abiertas un rato: se cierra, así el script termina enseguida.
 const { closeDb } = await import("../src/server/base/index.ts");

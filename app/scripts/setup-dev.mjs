@@ -22,11 +22,13 @@ import { KEY_NAMES, deployMode, saysNotOurContract } from "./lib/despliegue.mjs"
 import { APP_DIR, ENV_PATH, loadEnv, readEnvFile, upsertEnv } from "./lib/env.mjs";
 
 process.chdir(APP_DIR);
+/** Lo llama pnpm demo: no repite al final el resumen ni qué correr después, que lo dice la demo. */
+const fromDemo = process.argv.includes("--from-demo");
 const envExisted = existsSync(ENV_PATH);
 loadEnv();
 
 if ((process.env.STELLAR_NETWORK || "testnet") !== "testnet") {
-  console.error(`Este script solo trabaja con la red de prueba (STELLAR_NETWORK=${process.env.STELLAR_NETWORK}).`);
+  console.error(`This script only works with the test network (STELLAR_NETWORK=${process.env.STELLAR_NETWORK}).`);
   process.exit(1);
 }
 
@@ -41,11 +43,11 @@ const { Asset, BASE_FEE, Keypair, Networks, Operation, StrKey, TransactionBuilde
 const stellar = await import("../src/server/stellar.ts");
 
 const KEYS = [
-  ["STELLAR_SPONSOR_SECRET", "El servidor (paga las comisiones de red)", "sponsor"],
-  ["STELLAR_GATE_SECRET", "La puerta (firma check-ins y canjes)", "gate"],
-  ["STELLAR_ISSUER_SECRET", "El emisor del USDC de prueba", null],
-  ["STELLAR_ORGANIZER_SECRET", "Quien organiza el evento de muestra", "organizer"],
-  ["STELLAR_TREASURY_SECRET", "Rumbo (recibe la comisión)", "treasury"],
+  ["STELLAR_SPONSOR_SECRET", "Server (pays the network fees)", "sponsor"],
+  ["STELLAR_GATE_SECRET", "Door (signs check-ins and redemptions)", "gate"],
+  ["STELLAR_ISSUER_SECRET", "Issuer of the test USDC", null],
+  ["STELLAR_ORGANIZER_SECRET", "Organizer of the sample event", "organizer"],
+  ["STELLAR_TREASURY_SECRET", "Rumbo (receives the fee)", "treasury"],
 ];
 
 // ---------- Qué despliegue le sirve a esta máquina ----------
@@ -58,8 +60,8 @@ const LOCAL_PATH = resolve(APP_DIR, LOCAL_ENV_VALUE);
 const WORK_PATH = join(dirname(LOCAL_PATH), "despliegue-local.en-curso.json");
 /** Los dos contratos de muestra, si el despliegue de muestra no dice cómo son. */
 const SAMPLE_EVENTS = {
-  paid: { label: "pago", price: 10, capacity: 1000, benefits: 2 },
-  free: { label: "gratis", price: 0, capacity: 1000, benefits: 1 },
+  paid: { label: "paid", price: 10, capacity: 1000, benefits: 2 },
+  free: { label: "free", price: 0, capacity: 1000, benefits: 1 },
 };
 
 function readJson(file) {
@@ -101,11 +103,11 @@ function describe(error) {
     const code = typeof e === "object" && e.code ? ` (${e.code})` : "";
     if (text || code) parts.push(`${text}${code}`.trim());
   }
-  return parts.join(": ").slice(0, 400) || "sin más detalle";
+  return parts.join(": ").slice(0, 400) || "no more detail";
 }
 
 /** En qué andaba el script, para decirlo si falla. */
-let step = "preparaba las llaves";
+let step = "preparing the keys";
 /** Con despliegue propio: si .env.local ya se escribió, entero. */
 let saved = false;
 
@@ -114,19 +116,19 @@ function fail(error) {
   rmSync(WORK_PATH, { force: true });
   if (own && !saved && !envExisted) rmSync(ENV_PATH, { force: true });
   if (error instanceof SetupError) {
-    console.error(`\nNo pude terminar: ${error.message}`);
+    console.error(`\nSetup could not finish: ${error.message}`);
   } else {
-    console.error(`\nNo pude terminar: algo falló mientras ${step}.`);
+    console.error(`\nSetup could not finish: something failed while ${step}.`);
     console.error(`  ${describe(error)}`);
-    console.error("Casi siempre es la red de prueba de Stellar o friendbot, que a veces no contestan. Esperá un minuto y corré de nuevo: pnpm setup:dev");
+    console.error(`It is almost always the Stellar testnet or friendbot, which sometimes do not answer (https://status.stellar.org). Wait a minute and run ${fromDemo ? "the same command" : "pnpm setup:dev"} again.`);
   }
-  console.error(own && !saved ? "No cambié .env.local ni el despliegue que había: quedó todo como estaba." : "Lo que ya estaba hecho queda hecho: al correr de nuevo sigue desde ahí.");
+  console.error(own && !saved ? "Neither .env.local nor the previous deployment changed: everything is as it was." : "What was already done stays done: the next run continues from there.");
   process.exit(1);
 }
 
 /** Si la red deja un pedido colgado, el script no espera para siempre. */
 const MAX_MINUTES = 5;
-const watchdog = setTimeout(() => fail(new Error(`pasaron ${MAX_MINUTES} minutos y la red no terminó de contestar`)), MAX_MINUTES * 60_000);
+const watchdog = setTimeout(() => fail(new Error(`${MAX_MINUTES} minutes went by and the network did not finish answering`)), MAX_MINUTES * 60_000);
 watchdog.unref();
 
 // ---------- El USDC de prueba ----------
@@ -152,9 +154,9 @@ async function deploySacWithSdk(asset) {
   const prepared = await server.prepareTransaction(tx);
   prepared.sign(sponsor);
   const sent = await server.sendTransaction(prepared);
-  if (sent.status === "ERROR") throw new Error(`La red no aceptó el despliegue del activo: ${sent.errorResult?.result.type}`);
+  if (sent.status === "ERROR") throw new Error(`the network did not accept the deployment of the asset: ${sent.errorResult?.result.type}`);
   const final = await server.pollTransaction(sent.hash, { attempts: 40 });
-  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`El despliegue del activo no se confirmó (${final.status})`);
+  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`the deployment of the asset was not confirmed (${final.status})`);
 }
 
 // ---------- El despliegue propio ----------
@@ -165,9 +167,9 @@ async function deploySacWithSdk(asset) {
  * otra puerta u otro USDC, o si se llenó. `deployed` dice cuáles se desplegaron ahora.
  */
 async function ownDeployment({ keypairs, code, sacId }) {
-  step = "revisaba el despliegue propio";
+  step = "checking this clone's own deployment";
   if (!sample || typeof sample.wasmHash !== "string") {
-    throw new SetupError("para armar el despliegue propio hace falta contracts/rumbo-pass/deploy/testnet.json, que dice qué código de contrato está subido a la red de prueba.");
+    throw new SetupError("a deployment of its own needs contracts/rumbo-pass/deploy/testnet.json, which says what contract code is already on the testnet.");
   }
   const accounts = {
     organizer: keypairs.STELLAR_ORGANIZER_SECRET.publicKey(),
@@ -245,16 +247,16 @@ async function ownDeployment({ keypairs, code, sacId }) {
   if (missing.length > 0) {
     console.log(
       previous
-        ? `\nAl despliegue propio (${LOCAL_ENV_VALUE}) le falta un contrato que sirva con estas llaves: despliego lo que falta`
-        : `\nLas llaves de .env.local no son las del despliegue de muestra: armo un despliegue propio en ${LOCAL_ENV_VALUE}`,
+        ? `\nThis clone's deployment (${LOCAL_ENV_VALUE}) is missing a contract that works with these keys: deploying what is missing`
+        : `\nDeploying two contracts that belong to this clone, written down in ${LOCAL_ENV_VALUE}`,
     );
-    step = "buscaba el código del contrato en la red de prueba";
+    step = "looking for the contract code on the testnet";
     try {
       await stellar.getRpc().getContractWasmByHash(sample.wasmHash, "hex");
     } catch (error) {
       if (error?.code !== 404) throw error;
       throw new SetupError(
-        `el código del contrato (${sample.wasmHash}) no está en la red de prueba. Pasa cuando la red se reinicia: hay que volver a subirlo como dice contracts/rumbo-pass/README.md y traer el testnet.json nuevo.`,
+        `the contract code (${sample.wasmHash}) is not on the testnet. It happens when the testnet is reset: it has to be uploaded again as contracts/rumbo-pass/README.md explains, with the new testnet.json.`,
       );
     }
 
@@ -266,27 +268,27 @@ async function ownDeployment({ keypairs, code, sacId }) {
     const { networkProvisioner } = await import("../src/server/kit/publicar.ts");
     for (const name of missing) {
       const spec = specs[name];
-      step = `desplegaba el contrato ${spec.label} de muestra`;
+      step = `deploying the ${spec.label} sample contract`;
       const contract = await networkProvisioner.deploy({ price: spec.price, capacity: spec.capacity, benefits: spec.benefits, organizerAccount: null });
       const info = await serving(contract, spec);
-      if (!info) throw new Error(`el contrato ${spec.label} recién desplegado (${contract}) no quedó con la puerta y el USDC de esta máquina`);
+      if (!info) throw new Error(`the ${spec.label} contract just deployed (${contract}) does not have the door and the test USDC of this clone`);
       local.events[name] = entry(contract, spec, info);
       writeWork();
-      console.log(`Desplegado  El contrato ${spec.label} de muestra: ${contract}`);
+      console.log(`Deployed  The ${spec.label} sample contract: ${contract}`);
     }
     local.deployedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
     // En el orden del despliegue de muestra, para que los dos archivos se lean igual.
     local.events = Object.fromEntries(Object.keys(specs).map((name) => [name, local.events[name]]));
   }
 
-  step = "guardaba el despliegue propio";
+  step = "saving this clone's deployment";
   if (JSON.stringify(local) !== JSON.stringify(previous)) {
     mkdirSync(dirname(LOCAL_PATH), { recursive: true });
     writeFileSync(WORK_PATH, `${JSON.stringify(local, null, 2)}\n`, "utf8");
     renameSync(WORK_PATH, LOCAL_PATH);
   }
   process.env.RUMBO_DEPLOY_JSON = LOCAL_ENV_VALUE;
-  if (missing.length === 0) console.log(`Ya existía  El despliegue propio: ${LOCAL_ENV_VALUE}`);
+  if (missing.length === 0) console.log(`Exists    This clone's two contracts: ${LOCAL_ENV_VALUE}`);
   return { local, deployed: missing };
 }
 
@@ -306,7 +308,7 @@ async function main() {
   }
   if (Object.keys(generated).length > 0) {
     saveEnv(generated);
-    if (!own) console.log(`Generé ${Object.keys(generated).join(", ")} en .env.local`);
+    if (!own) console.log(`Created   ${Object.keys(generated).join(", ")} in .env.local`);
   }
   const keypairs = Object.fromEntries(KEYS.map(([name]) => [name, Keypair.fromSecret(process.env[name])]));
 
@@ -316,20 +318,20 @@ async function main() {
   for (const [name, description, deployKey] of KEYS) {
     const expected = deployKey ? deploy?.accounts?.[deployKey] : deploy?.asset?.issuer;
     if (expected && expected !== keypairs[name].publicKey()) {
-      console.warn(`Ojo: ${description} en .env.local es ${keypairs[name].publicKey()} y el despliegue del contrato usa ${expected}.`);
+      console.warn(`Warning: ${description} in .env.local is ${keypairs[name].publicKey()}, and the contract deployment uses ${expected}.`);
     }
   }
 
   // 2. Fondear con friendbot
-  step = "fondeaba las cuentas con friendbot";
+  step = "funding the accounts with friendbot";
   for (const [name, description] of KEYS) {
     const keypair = keypairs[name];
     const funded = await stellar.fundWithFriendbot(keypair.publicKey());
-    console.log(`${funded ? "Fondeada  " : "Ya existía"}  ${description}: ${keypair.publicKey()}`);
+    console.log(`${funded ? "Funded  " : "Exists  "}  ${description}: ${keypair.publicKey()}`);
   }
 
   // 3. El USDC de prueba como contrato de activo
-  step = "desplegaba el USDC de prueba";
+  step = "deploying the test USDC";
   const code = deploy?.asset?.code || process.env.STELLAR_ASSET_CODE || "USDC";
   const issuer = keypairs.STELLAR_ISSUER_SECRET;
   const asset = new Asset(code, issuer.publicKey());
@@ -337,14 +339,14 @@ async function main() {
   saveEnv({ STELLAR_ASSET_CODE: code, STELLAR_ASSET_ISSUER: issuer.publicKey(), STELLAR_ASSET_CONTRACT: sacId });
 
   if (await sacExists(sacId)) {
-    console.log(`Ya existía  El contrato del USDC de prueba: ${sacId}`);
+    console.log(`Exists    The test USDC contract: ${sacId}`);
   } else {
     await deploySacWithSdk(asset);
-    console.log(`Desplegado  El contrato del USDC de prueba: ${sacId}`);
+    console.log(`Deployed  The test USDC contract: ${sacId}`);
   }
 
   // 4. Líneas de confianza de quien recibe pagos
-  step = "agregaba las líneas de confianza al USDC de prueba";
+  step = "adding the trustlines to the test USDC";
   const receivers = [keypairs.STELLAR_ORGANIZER_SECRET, keypairs.STELLAR_TREASURY_SECRET];
   const withoutTrustline = [];
   for (const keypair of receivers) {
@@ -355,43 +357,44 @@ async function main() {
       withoutTrustline.map((keypair) => Operation.changeTrust({ asset, source: keypair.publicKey() })),
       withoutTrustline,
     );
-    console.log(`Agregada    La línea de confianza al ${code} de prueba para ${withoutTrustline.length} cuenta(s)`);
+    console.log(`Added     The trustline to the test ${code}, for ${withoutTrustline.length} account(s)`);
   } else {
-    console.log(`Ya tenían   La línea de confianza al ${code} de prueba: quien organiza y Rumbo`);
+    console.log(`Exists    The trustline to the test ${code}: the organizer and Rumbo`);
   }
 
   // 5. El despliegue propio, y recién ahí .env.local
   let ownResult = null;
   if (own) {
     ownResult = await ownDeployment({ keypairs, code, sacId });
-    step = "escribía .env.local";
+    step = "writing .env.local";
     pendingEnv.RUMBO_DEPLOY_JSON = LOCAL_ENV_VALUE;
     const current = readEnvFile();
     const changed = Object.entries(pendingEnv).filter(([name, value]) => current[name] !== value);
     if (changed.length > 0) upsertEnv(Object.fromEntries(changed));
     saved = true;
-    if (Object.keys(generated).length > 0) console.log(`Generé ${Object.keys(generated).join(", ")} en .env.local`);
+    if (Object.keys(generated).length > 0) console.log(`Created   ${Object.keys(generated).length} test keys in app/.env.local, which git ignores`);
   }
 
   // Resumen
+  if (fromDemo) return;
   const events = Object.entries((own ? ownResult.local.events : deploy?.events) ?? {});
   console.log(`
-Listo. Lo que hay en .env.local (las llaves secretas no salen de ahí):
+Done. What is in .env.local (the secret keys never leave that file):
 
-  Servidor (sponsor):         ${keypairs.STELLAR_SPONSOR_SECRET.publicKey()}
-  Puerta (gate):              ${keypairs.STELLAR_GATE_SECRET.publicKey()}
-  Quien organiza (organizer): ${keypairs.STELLAR_ORGANIZER_SECRET.publicKey()}
+  Server (sponsor):           ${keypairs.STELLAR_SPONSOR_SECRET.publicKey()}
+  Door (gate):                ${keypairs.STELLAR_GATE_SECRET.publicKey()}
+  Organizer (organizer):      ${keypairs.STELLAR_ORGANIZER_SECRET.publicKey()}
   Rumbo (treasury):           ${keypairs.STELLAR_TREASURY_SECRET.publicKey()}
-  USDC de prueba:             ${code}:${issuer.publicKey()}
-  Su contrato (SAC):          ${sacId}
-  Contratos rumbo-pass:       ${events.length ? events.map(([name, e]) => `${name} ${e.contract}`).join("\n                              ") : "todavía no (contracts/rumbo-pass/deploy/testnet.json)"}${
-    own ? `\n  Despliegue propio:          ${LOCAL_ENV_VALUE} (RUMBO_DEPLOY_JSON apunta ahí, y git lo ignora)` : ""
+  Test USDC:                  ${code}:${issuer.publicKey()}
+  Its contract (SAC):         ${sacId}
+  rumbo-pass contracts:       ${events.length ? events.map(([name, e]) => `${name} ${e.contract}`).join("\n                              ") : "not yet (contracts/rumbo-pass/deploy/testnet.json)"}${
+    own ? `\n  This clone's deployment:    ${LOCAL_ENV_VALUE} (RUMBO_DEPLOY_JSON points there, and git ignores it)` : ""
   }
 
-Después: pnpm seed (el evento de muestra) y pnpm dev.
+Next: pnpm seed (the sample event) and pnpm dev. Or pnpm demo, which does both.
 `);
   if (ownResult?.deployed.length && seeded) {
-    console.log("Los contratos de muestra son nuevos. Si ya tenías sembrado el evento de muestra: pnpm seed -- --refresh, para que sus entradas apunten a estos.\n");
+    console.log("The sample contracts are new. If the sample event already existed, run pnpm seed --refresh so that its tickets point to them.\n");
   }
 }
 

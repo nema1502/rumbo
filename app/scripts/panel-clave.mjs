@@ -15,7 +15,7 @@ const slug = process.argv[2] ?? "hackaton-comunidad";
 const repo = getRepo();
 const event = await repo.getEventBySlug(slug);
 if (!event) {
-  console.error(`No hay ningún evento con slug "${slug}". Para crear el de muestra: pnpm seed`);
+  console.error(`There is no event with the slug "${slug}". To create the sample one: pnpm seed`);
   process.exit(1);
 }
 
@@ -25,14 +25,14 @@ const benefits = new Map((await repo.listBenefits(event.id)).map((b) => [b.id, b
 const base = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
 console.log(`${event.name}
-  El panel:    ${base}/admin/${event.slug}?k=${key}
-  El informe:  ${base}/admin/${event.slug}/informe
-  (la clave queda en una cookie del navegador; el enlace con ?k= se comparte solo con quien organiza)
+  Organizer's panel:  ${base}/admin/${event.slug}?k=${key}
+  Sponsor report:     ${base}/admin/${event.slug}/informe
+  (the key stays in a browser cookie; the link with ?k= is only for the organizer)
 
-Códigos de puesto: cada voluntario abre ${base}/scan y escribe el suyo.`);
+Station codes: each volunteer opens ${base}/scan and types their own.`);
 for (const station of stations) {
   const nombre =
-    station.kind === "gate" ? "Puerta" : station.kind === "stand" ? `Stand de ${(await getStand(station.standId))?.name ?? station.standId}` : (benefits.get(station.benefitId)?.name ?? station.benefitId);
+    station.kind === "gate" ? "Door" : station.kind === "stand" ? `Stand: ${(await getStand(station.standId))?.name ?? station.standId}` : (benefits.get(station.benefitId)?.name ?? station.benefitId);
   console.log(`  ${formatStationCode(station.code)}  ${nombre}`);
 }
 
