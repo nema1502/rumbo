@@ -942,8 +942,17 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
   };
 
   const network = reportNetwork();
-  const eventGate = network === "solana" ? null : await getEventGate(event.id);
-  const gatePasses = new Set(eventGate?.contractId ? await listGatePasses(event.id) : []);
+  let gateByContract: Map<string, string> | null = null;
+  if (network !== "solana") {
+    try {
+      const gate = (await getEventGate(event.id))?.contractId;
+      gateByContract = gate ? new Map((await listGatePasses(event.id)).map((id) => [id, gate])) : new Map();
+    } catch (error) {
+      // Sin esos datos no sabemos qué puerta corresponde, pero sí podemos leer las cifras.
+      logChainError("puerta del evento", error);
+      summary.errors.push(`gate: ${CHAIN_UNAVAILABLE}`);
+    }
+  }
   for (const contractId of contractIds) {
     const own = ticketTypes.filter((t) => (t.contractId ?? event.contractId) === contractId);
     const label = own.map((t) => t.name).join(", ") || event.name;
@@ -954,8 +963,8 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
       const benefits = await contractBenefits(own, repo);
       // Solo los contratos sumados a la puerta de dos firmas la usan; los demás los firma el servidor.
       let error = null;
-      if (network !== "solana" && info.gate) {
-        const expected = gatePasses.has(contractId) ? eventGate?.contractId : getGate().publicKey();
+      if (gateByContract && info.gate) {
+        const expected = gateByContract.get(contractId) ?? getGate().publicKey();
         if (info.gate !== expected) {
           error = "gate_mismatch";
           summary.errors.push(`${label}: ${error}`);

@@ -29,3 +29,22 @@ test("verificar marca solo la puerta equivocada, conserva los números y reconoc
   assert.equal(result.unknownOnChain, 3);
   assert.deepEqual(await getLastChainSync(event.id), result);
 });
+
+test("si no se puede leer la puerta, la verificación parcial conserva las cifras sin señalar otra puerta", async (t) => {
+  const { getDb } = await import("../src/server/base/index.ts");
+  const repo = getRepo();
+  const { event } = await eventoDePrueba(repo);
+  const db = getDb();
+  const one = db.one.bind(db);
+  t.mock.method(db, "one", async (sql, ...args) => {
+    if (sql.includes("FROM event_gates")) throw new Error("puerta no disponible");
+    return one(sql, ...args);
+  });
+  t.mock.method(rumboPass, "info", async () => ({ gate: "CPUERTA", issued: 4, checked_in: 1 }));
+  t.mock.method(rumboPass, "attendees", async () => ["GASISTENTE"]);
+  const result = await refreshFromChain(event, repo);
+  assert.deepEqual(result.errors, ["gate: unavailable"]);
+  assert.deepEqual(result.contracts.map((c) => [c.error, c.issued, c.checkedIn, c.attendees]), [[null, 4, 1, 1]]);
+  assert.equal(result.unknownOnChain, 1);
+  assert.deepEqual(await getLastChainSync(event.id), result);
+});
