@@ -119,7 +119,7 @@ export function Invitacion({ conSesion, nombre, pollarKey }: { conSesion: boolea
     if (!pollarKey) {
       return <Pantalla titulo={t("panel.invitacion.titulo")} bajada={t("panel.invitacion.sinCuentas")} accion={<BotonEnlace href="/">{t("noEncontrado.volver")}</BotonEnlace>} />;
     }
-    return <EntrarOrganizador pollarKey={pollarKey} bajada={`${quienInvita} ${t("panel.invitacion.entrarPrimero")}`} />;
+    return <EntrarOrganizador pollarKey={pollarKey} motivo={quienInvita} />;
   }
 
   return (

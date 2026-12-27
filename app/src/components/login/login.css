@@ -1,0 +1,77 @@
+/* El ingreso (LoginScene.tsx): la isla de noche, un título enorme y a lo sumo dos botones. */
+
+.login { --isle: min(164vw, 820px); --isle-top: 34px; --near: 1; --gate-y: calc(var(--isle-top) + var(--isle) * 0.581); }
+.login .scene-isle { top: var(--isle-top); bottom: auto; transform: translateX(-50%); }
+
+/* La cámara se acerca a la puerta con cada paso, y gira desde ella (está al 76 % del alto del dibujo). --gate-y es en qué lugar de la
+   pantalla queda la puerta: lo justo para que la isla empiece donde terminan las palabras, que miden --words. */
+.login-island { position: relative; transform-origin: 50% 76.3%; transform: translateY(calc(var(--gate-y) - var(--isle-top) - var(--isle) * 0.581)) scale(var(--near)); }
+.login-search { position: absolute; inset: 0; width: 100%; height: 100%; }
+.login-search .busca { transform-origin: 0 0; }
+/* Quien entró cruza el puente y se pierde adentro */
+.login-guest { --person: 6.4%; position: absolute; left: 46.8%; top: 69%; transform-origin: 50% 100%; transform: translateY(-4%) scale(0.5); opacity: 0; }
+.login:is([class*="login-at-"]) { --gate-y: calc(var(--words) + var(--isle) * 0.48 * var(--near)); }
+.login-at-google { --words: 216px; --near: 1.25; }
+.login-at-email { --words: 360px; --near: 1.12; }
+.login-at-code { --words: 384px; --near: 1.18; }
+.login-at-account { --words: 270px; --near: 1.25; }
+.login-at-consent { --words: 226px; --near: 1.4; }
+.login.login-at-opening { --gate-y: 47dvh; --near: 2.1; }
+
+/* ---------- Las palabras y los botones ---------- */
+
+.login-step { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+.login-step .scene-action { width: 100%; padding-inline: 0; }
+.login-title { white-space: pre-line; font-size: min(4.3rem, 17.2vw); line-height: 0.88; }
+.login-title:focus-visible { outline: none; }
+.login-title .big-name { display: block; }
+.login-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.login-head .why { margin-bottom: 4px; }
+.login-line { margin-top: 12px; font: 600 1.1rem/1.35 var(--texto); color: var(--tinta-2); overflow-wrap: anywhere; }
+.login .boton[disabled] { background: var(--acento); color: var(--sobre-color); }
+.login .boton-secundario[disabled] { background: var(--tarjeta); color: var(--tinta-2); }
+
+/* Después del primer paso las palabras van arriba, sobre el cielo: el teclado tapa la mitad de abajo. Al abrirse la puerta vuelven
+   al pie, y no tapan lo que se ve del otro lado. */
+.login-step:is([data-step="google"], [data-step="email"], [data-step="code"], [data-step="account"], [data-step="consent"]) { justify-content: flex-start; padding-top: 22px; }
+.login-step:is([data-step="google"], [data-step="account"], [data-step="consent"]) .scene-action { margin-top: auto; }
+.login-step[data-step="opening"] { padding-bottom: 40px; }
+.login-form { display: grid; gap: 0; }
+.login-form .login-title { font-size: min(3rem, 12vw); }
+.login-form .boton-grande { width: 100%; min-height: 64px; margin-top: 18px; border-radius: 28px; font: 800 1.4rem/1.05 var(--display); letter-spacing: -0.02em; }
+.login-others { display: flex; justify-content: space-between; }
+.login-other { min-height: 48px; padding: 0 4px; border: 0; background: none; color: inherit; font: 700 1.02rem/1 var(--texto); text-align: left; cursor: pointer; }
+.login-other:hover { text-decoration: underline; text-underline-offset: 5px; }
+
+/* El dato que se escribe: sin caja, sobre la noche, con la línea de la marca */
+.big-field input {
+  width: 100%; height: 84px; padding: 0; border: 0; border-bottom: 4px solid var(--acento); border-radius: 0; outline: none; background: none; color: var(--tinta); caret-color: var(--acento);
+  font-family: var(--display); font-weight: 800; letter-spacing: -0.035em;
+}
+.big-field input::placeholder { color: var(--tinta); opacity: 0.34; }
+.big-field input:focus-visible { border-bottom-width: 7px; outline: none; }
+.big-field input:-webkit-autofill { -webkit-text-fill-color: var(--tinta); transition: background-color 99999s; }
+.big-field input[inputmode="numeric"] { letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.big-field[data-wrong] input { border-color: var(--alerta); }
+.big-field p, .login-problem { margin-top: 10px; font: 700 1rem/1.35 var(--texto); color: var(--alerta); }
+.login-problem { margin: 0; padding: 14px 16px; border-radius: 18px; background: var(--alerta-suave); }
+
+/* La clave del panel, detrás de un toque: abierta, el botón deja su lugar al campo */
+.login-key > summary { list-style: none; }
+.login-key > summary::-webkit-details-marker { display: none; }
+.login-key[open] > summary { display: none; }
+
+@media (min-width: 900px) {
+  .login.login { --isle: min(74vw, 1080px); --isle-top: max(-30px, 46dvh - var(--isle) * 0.42); --gate-y: calc(var(--isle-top) + var(--isle) * 0.581); }
+  .login .scene-isle { left: 68%; }
+  .login .scene-stage { width: min(36vw, 480px); margin-inline: max(40px, 50vw - 540px) auto; padding-inline: 0; }
+  .login .login-step { justify-content: center; padding-top: 0; }
+  .login .login-step .scene-action { margin-top: 14px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-guest { animation: login-crosses 1250ms var(--c-viaja) 160ms backwards; }
+  .login-island { transition: transform 900ms var(--c-viaja); }
+  .big-field input { transition: border-width var(--t-toque) linear; }
+}
+@keyframes login-crosses { from { transform: translateY(130%) scale(1.25); opacity: 1; } 82% { opacity: 1; } }
