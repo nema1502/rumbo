@@ -635,9 +635,11 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
   .portada-texto { display: grid; margin-top: 10px; }
   .portada-texto .cta { order: -1; }
   .portada .bajada { margin-top: 18px; font-size: 1.02rem; }
-  /* El menú de la cabecera son atajos a esta misma página: en el celular ese lugar es para la isla */
+  /* El menú de la cabecera son atajos a esta misma página: en el celular ese lugar es para la isla. Así el botón principal
+     entra también con las barras del navegador a la vista, que en un teléfono dejan unos 660 px */
   .nav { display: none; }
-  .seccion, .demo, .franja-final { scroll-margin-top: 72px; }
+  .cabecera .contenedor { min-height: 58px; padding-top: 0; }
+  .seccion, .demo, .franja-final { scroll-margin-top: 62px; }
   .llamado p { font-size: 1.1rem; }
 }
 @media (max-width: 380px) {
