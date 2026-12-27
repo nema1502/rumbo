@@ -47,7 +47,7 @@ export const island: WorldTheme = {
   light,
   ground,
   rim: { color: NAVY, lights: null },
-  sprinkles: { spray: ["#FFFFFF", "#BFEDEA", "#7ED0CB"], dust: ["#FBF6EC", "#EBD6A8", "#FFFFFF"] },
+  sprinkles: { spray: ["#FFFFFF", "#BFEDEA", "#7ED0CB"], dust: ["#FBF6EC", "#EBD6A8", "#FFFFFF"], sprayGravity: 13 },
   outside: null,
   createSurroundings: (uniforms) => new Sea(uniforms),
   createVessel: (materials) => new Boat(materials),

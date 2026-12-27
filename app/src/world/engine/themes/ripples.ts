@@ -19,6 +19,11 @@ export class Ripples {
   readonly uniform: IUniform<Vector4[]> = { value: Array.from({ length: LIMIT }, () => new Vector4(0, 0, IDLE, 0)) };
   private next = 0;
 
+  /** Si hay alguna abriéndose. */
+  get active(): boolean {
+    return this.uniform.value.some(({ z }) => z !== IDLE);
+  }
+
   open(at: Point, reach: number): void {
     this.uniform.value[this.next]!.set(at.x, at.z, 0, reach);
     this.next = (this.next + 1) % LIMIT;

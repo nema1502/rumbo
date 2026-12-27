@@ -4,9 +4,9 @@
 import { BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Vector2, type WebGLRenderer } from "three";
 import { FIELD_GLSL, type WorldUniforms } from "../../ground/glsl.ts";
 import { GLOW } from "../../kit/materials.ts";
-import { TAU, type Point } from "../../kit/math.ts";
+import { TAU } from "../../kit/math.ts";
 import { between } from "../../kit/random.ts";
-import { Ripples, RIPPLES_GLSL } from "../ripples.ts";
+import { RIPPLES_GLSL, type Ripples } from "../ripples.ts";
 
 const RING_GRAINS = 1900;
 const LOOSE_GRAINS = 420;
@@ -45,7 +45,7 @@ void main() {
   float angle = position.x + uTime * 0.55 / position.z;
   vec3 at = vec3(sin(angle) * position.z, position.y, cos(angle) * position.z);
   float wave = waveAt(at.xz);
-  at.y += wave * 0.7;
+  at.y += wave * 0.9;
   vec4 seen = modelViewMatrix * vec4(at, 1.0);
   gl_Position = projectionMatrix * seen;
   // Cada uno titila a su ritmo, y cada tanto da un destello corto.
@@ -54,9 +54,10 @@ void main() {
   float glint = pow(beat, 14.0) * (1.0 - vHaze);
   // Sobre la tierra no se posa.
   float outside = 1.0 - smoothstep(-0.9, -0.4, fieldAt(at.xz).r) * step(-1.2, at.y);
-  vGlow = (0.5 + 0.5 * beat + glint + wave * 1.6) * outside;
+  vGlow = (0.5 + 0.5 * beat + glint + wave * 4.0) * outside;
   vWarm = look.z;
-  float pixels = look.x * (1.0 + wave + glint) * uPixels * projectionMatrix[1][1] / -seen.z;
+  float swell = 1.0 + glint + wave * 2.5 * (1.0 - vHaze);
+  float pixels = look.x * swell * uPixels * projectionMatrix[1][1] / -seen.z;
   vClose = smoothstep(4.0, 12.0, pixels);
   // Más chico que esto, la pantalla lo pierde.
   gl_PointSize = max(pixels, 1.8);
@@ -83,41 +84,30 @@ void main() {
 }
 `;
 
-export class Dust {
-  readonly points: Points;
-  private readonly ripples = new Ripples();
-
-  constructor(uniforms: WorldUniforms) {
-    const pixels = { value: 1 };
-    const material = new ShaderMaterial({
-      vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
-      uniforms: {
-        ...uniforms,
-        uRipples: this.ripples.uniform,
-        uPixels: pixels,
-        uCold: { value: new Color("#A9C6FF") },
-        uGold: { value: new Color("#FFD890") },
-        uHaze: { value: new Color("#7FA0FF") },
-      },
-      ...GLOW,
-    });
-    this.points = new Points(grains(), material);
-    this.points.frustumCulled = false;
-    // Un punto se mide en puntos de la pantalla, y cuántos hay cambia con la nitidez.
-    const size = new Vector2();
-    this.points.onBeforeRender = (renderer: WebGLRenderer) => {
-      pixels.value = renderer.getDrawingBufferSize(size).y / 2;
-    };
-  }
-
-  wave(at: Point, reach: number): void {
-    this.ripples.open(at, reach);
-  }
-
-  step(dt: number): void {
-    this.ripples.step(dt);
-  }
+/** `ripples` son las ondas que lo encienden al pasar. */
+export function createDust(uniforms: WorldUniforms, ripples: Ripples): Points {
+  const pixels = { value: 1 };
+  const material = new ShaderMaterial({
+    vertexShader: VERTEX,
+    fragmentShader: FRAGMENT,
+    uniforms: {
+      ...uniforms,
+      uRipples: ripples.uniform,
+      uPixels: pixels,
+      uCold: { value: new Color("#A9C6FF") },
+      uGold: { value: new Color("#FFD890") },
+      uHaze: { value: new Color("#7FA0FF") },
+    },
+    ...GLOW,
+  });
+  const dust = new Points(grains(), material);
+  dust.frustumCulled = false;
+  // Un punto se mide en puntos de la pantalla, y cuántos hay cambia con la nitidez.
+  const size = new Vector2();
+  dust.onBeforeRender = (renderer: WebGLRenderer) => {
+    pixels.value = renderer.getDrawingBufferSize(size).y / 2;
+  };
+  return dust;
 }
 
 /** A qué altura y a cuánto del centro va un granito, y su tamaño. */

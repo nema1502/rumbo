@@ -75,10 +75,12 @@ export interface Marker extends Moving {
 /** Lo que puede crecer alrededor de un lugar. */
 export type PlantKind = "palm" | "yellowTree" | "pinkTree" | "bush" | "rock";
 
-/** Los colores de lo que salta: al caer algo al agua y al pegar en el piso. */
+/** Lo que salta alrededor cuando algo cae (en la isla, gotas) y al pegar en el piso (polvo). */
 export interface Sprinkles {
   spray: readonly string[];
   dust: readonly string[];
+  /** Con cuánta fuerza vuelve a caer lo de alrededor. En el espacio, casi nada. */
+  sprayGravity: number;
 }
 
 /** El aro de la brújula. */

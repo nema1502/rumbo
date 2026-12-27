@@ -247,7 +247,9 @@ export class Island implements SiteEvents {
   }
 
   private spray(at: Point, count: number, force: number): void {
-    if (!this.still) this.sparks.burst({ ...at, y: 0.1 }, { colors: this.theme.sprinkles.spray, count, force });
+    if (this.still) return;
+    const { spray, sprayGravity } = this.theme.sprinkles;
+    this.sparks.burst({ ...at, y: 0.1 }, { colors: spray, count, force, gravity: sprayGravity });
   }
 
   private burstDust(site: Site, count: number, force: number): void {

@@ -5,11 +5,13 @@ import type { Materials } from "../../kit/materials.ts";
 import type { Point } from "../../kit/math.ts";
 import type { Tick } from "../../kit/tick.ts";
 import type { Viewpoint } from "../../view/framing.ts";
+import { Ripples } from "../ripples.ts";
 import type { Surroundings } from "../theme.ts";
 import { Backdrop } from "./backdrop.ts";
 import { createBelly } from "./belly.ts";
-import { Dust } from "./dust.ts";
+import { createDust } from "./dust.ts";
 import { Debris } from "./rocks.ts";
+import { Waves } from "./waves.ts";
 
 /** En el vacío una onda llega más lejos que en el agua. */
 const WAVE_REACH = 1.5;
@@ -18,24 +20,31 @@ export class Space implements Surroundings {
   readonly object = new Group();
   private readonly backdrop: Backdrop;
   private readonly debris: Debris;
-  private readonly dust: Dust;
+  private readonly ripples = new Ripples();
+  private readonly waves = new Waves(this.ripples);
 
   constructor(uniforms: WorldUniforms, materials: Materials) {
     this.backdrop = new Backdrop(materials.accent);
     this.debris = new Debris(materials);
-    this.dust = new Dust(uniforms);
-    this.object.add(this.backdrop.object, createBelly(uniforms), this.debris.mesh, this.dust.points);
+    this.object.add(
+      this.backdrop.object,
+      createBelly(uniforms),
+      this.debris.mesh,
+      this.waves.mesh,
+      createDust(uniforms, this.ripples),
+    );
   }
 
   step(tick: Tick, view: Viewpoint): void {
     this.backdrop.step(tick, view);
     this.debris.step(tick);
-    this.dust.step(tick.dt);
+    this.ripples.step(tick.dt);
+    this.waves.step();
   }
 
-  /** Donde en el agua se abre una onda, acá el polvo se enciende. */
+  /** Donde en el agua se abre una onda, acá se abre un aro de luz y el polvo se enciende al paso. */
   ripple(at: Point, reach: number): void {
-    this.dust.wave(at, reach * WAVE_REACH);
+    this.ripples.open(at, reach * WAVE_REACH);
   }
 
   /** Allá arriba siempre es de noche: no hay nada que cambiar con la hora. */

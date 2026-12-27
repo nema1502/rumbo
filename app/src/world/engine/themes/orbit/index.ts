@@ -20,7 +20,7 @@ export const orbit: WorldTheme = {
   light,
   ground,
   rim: { color: "#5674B8", lights: { edge: "#BDEBFF", windows: "#FFE2A8" } },
-  sprinkles: { spray: ["#FFFFFF", "#BFD6FF", "#FFE0A0"], dust: ["#F1ECFA", "#CDC4E0", "#FFFFFF"] },
+  sprinkles: { spray: ["#FFFFFF", "#BFD6FF", "#FFE0A0"], dust: ["#F1ECFA", "#CDC4E0", "#FFFFFF"], sprayGravity: 2 },
   outside: astronaut,
   createSurroundings: (uniforms, materials) => new Space(uniforms, materials),
   createVessel: (materials) => new Rocket(materials),
