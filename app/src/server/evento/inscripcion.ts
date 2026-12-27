@@ -11,7 +11,7 @@
 // en dos pasos, porque el servidor no tiene su llave: registerForEvent liga la cuenta, la deja lista en la red
 // (que exista y, para la entrada paga, que acepte el USDC de prueba y tenga saldo), simula register o buy y
 // devuelve la autorización sin firmar; el navegador la firma con Pollar y completeRegistration la manda, con la
-// comisión pagada por la patrocinadora. El final (el pase activo, los beneficios, la clave y el correo) es el mismo.
+// comisión pagada por el servidor. El final (el pase activo, los beneficios, la clave y el correo) es el mismo.
 //
 // De quién es una credencial. El correo del formulario lo escribe cualquiera, así que solo no alcanza para nada que ya
 // sea de alguien. Dos cosas prueban que una credencial es de quien la pide: que Pollar confirme el correo de su cuenta

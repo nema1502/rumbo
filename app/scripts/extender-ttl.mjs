@@ -3,7 +3,7 @@ import { Contract, Networks, StrKey, nativeToScVal, xdr } from "@stellar/stellar
 
 const HELP = `Uso: node scripts/extender-ttl.mjs [--execute | --help]
 Stellar Testnet: revisa los contratos publicados y sus pases a menos de 30 días.
-Sin argumentos solo consulta. --execute paga extend_ttl con la patrocinadora.
+Sin argumentos solo consulta. --execute paga extend_ttl con las cuentas del servidor.
 Usa el entorno del proceso, sin cargar .env. No restaura datos archivados.
 Salida JSON: 0 completo, 1 datos para revisar, 2 uso o fallo operativo.`;
 

@@ -2,9 +2,9 @@
 //
 //   node scripts/dos-mesas.mjs        (o pnpm race)
 //
-// Rumbo manda de a una transacción, así que en la app dos canjes iguales nunca llegan juntos a la red. Acá se saltea esa
-// fila: cada mesa manda con su propia cuenta, las dos transacciones están bien firmadas y la red las simuló como buenas
-// antes de mandarlas. Salen a la vez, y es el contrato el que acepta una y rechaza la otra. Primero la entrada, después el almuerzo.
+// En la app casi nunca llegan juntos a la red dos canjes iguales: el segundo se corta al simularlo. Acá se arman los dos
+// antes de mandar ninguno: cada mesa manda con su propia cuenta, las dos transacciones están bien firmadas y la red las
+// simuló como buenas. Salen a la vez, y es el contrato el que acepta una y rechaza la otra. Primero la entrada, después el almuerzo.
 //
 // Las cuentas nacen acá, las fondea friendbot y se olvidan al terminar. La base es una carpeta temporal que se borra: no
 // lee .env.local ni toca data/. Tarda menos de un minuto. Sale con error si algo no dio lo esperado. La salida va en

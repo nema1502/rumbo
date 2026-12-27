@@ -119,7 +119,7 @@ async function main() {
     rumboVote.enroll(ballot.contractId, passContract, dani.pass.account, commitmentOf(dani.secrets), { address: dani.pass.account, signAuthEntry: async (entry) => entry }),
   );
 
-  titulo("The votes. The server's account sends them, with no signature and nothing about who votes");
+  titulo("The votes. The server sends them from its own accounts, with no signature and nothing about who votes");
   const [wasm, zkey] = ["public/voto/voto.wasm", "public/voto/voto.zkey"].map((path) => new Uint8Array(read(path)));
   const { leaves, root } = await ballotLeaves(ballot);
   const { pollId } = await rumboVote.info(ballot.contractId);
