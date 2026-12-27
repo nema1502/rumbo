@@ -443,6 +443,7 @@ test("las credenciales de una tanda van juntas a la red, una por canal", async (
   const evento = await eventoPublicado("Juntas");
   const lista = imp.parseGuests("name,email\nAna Uno,j1@example.com\nBeto Dos,j2@example.com\nCaro Tres,j3@example.com\nDani Cuatro,j4@example.com\nEva Cinco,j5@example.com");
   const { run } = await imp.prepareImport(repo, evento.event, lista, opciones(evento));
+  await confirmarLista(repo, run.id);
   const { deps } = dependencias();
   let enCamino = 0;
   let maximo = 0;
