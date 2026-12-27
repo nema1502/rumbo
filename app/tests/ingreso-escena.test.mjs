@@ -1,6 +1,7 @@
 // El ingreso muestra un paso a la vez. Qué paso toca sale de lo que contesta Pollar y de lo que la persona eligió.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { componente, nodes, SCENE_PARTS } from "./lib/componente.mjs";
 
 const { loginStep } = await import("../src/components/login/step.ts");
 const { inviteStep } = await import("../src/components/login/invite.ts");
@@ -65,4 +66,36 @@ test("si no se pudo preguntar por la invitación se dice, y no queda buscando", 
   assert.equal(invitacion(null, { hasFailed: true }).kind, "failed");
   // Un error al sumarse no borra la invitación que ya se veía.
   assert.equal(invitacion({ signedIn: true }, { hasFailed: true }).kind, "open");
+});
+
+/** La puerta del panel de un evento, dibujada: cada pieza con lo que lleva. */
+const puerta = (props) => {
+  const t = (key) => key;
+  const door = componente("components/panel/AccesoPanel.tsx", {
+    ...SCENE_PARTS,
+    "@/components/aura/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
+    "@/components/login/LoginIsland.tsx": { LoginIsland: "LoginIsland" },
+    "@/i18n/client.tsx": { useT: () => t },
+    "next/link": { default: "a" },
+  });
+  // Lo que va adentro de otra pieza sale dos veces: como suyo y como dibujado.
+  const drawn = [...new Set(nodes(door.render("AccesoPanel", { slug: "festival", eventName: "Festival del Oriente", t, ...props })))];
+  return (type) => drawn.filter((node) => node.type === type).map((node) => node.props);
+};
+
+test("la clave del panel es un formulario común detrás de un toque: anda sin JavaScript", () => {
+  const de = puerta({ conCuenta: true, next: "informe" });
+  assert.deepEqual(de("details").map(({ className, open }) => [className, open]), [["login-key", false]]);
+  assert.deepEqual(de("form").map(({ method, action }) => [method, action]), [["post", "/api/admin/festival/entrar"]]);
+  assert.deepEqual(de("input").map(({ name, value }) => [name, value]), [["k", undefined], ["next", "informe"]]);
+  assert.deepEqual(de("a").map(({ href }) => href), [`/admin?volver=${encodeURIComponent("/admin/festival/informe")}`], "con la cuenta se vuelve a donde se iba");
+  assert.equal(puerta({})("a").length, 0, "sin cuentas, la clave es la única puerta");
+});
+
+test("con una clave equivocada la puerta vuelve abierta, con el foco en el campo y el porqué atado a él", () => {
+  const de = puerta({ error: true });
+  assert.equal(de("details")[0].open, true);
+  const [campo] = de("input");
+  assert.deepEqual([campo.autoFocus, campo["aria-invalid"], campo["aria-describedby"]], [true, true, "k-error"]);
+  assert.ok(de("p").some(({ id, role }) => id === "k-error" && role === "alert"));
 });
