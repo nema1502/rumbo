@@ -14,6 +14,11 @@ import { RIM_HEIGHT, RIM_RADIUS } from "../layout.ts";
 
 const POLE_HEIGHT = 6.4;
 const CLOTH = { width: 4.6, height: 3, folds: 14, speed: 0.5 };
+/**
+ * Cuánta luz propia tiene: un reflector al pie, sin gastar otra luz en la placa. De día también, porque el sol le da de
+ * atrás y su color, que es el del evento, se veía sucio.
+ */
+const LIT = { day: 0.3, night: 0.5 };
 
 const pole = (): BufferGeometry[] => [
   cylinder(0.32, 0.4, 0.3, WOOD_DARK, {}, 12),
@@ -24,7 +29,15 @@ const pole = (): BufferGeometry[] => [
 export class EventFlag {
   readonly object = new Group();
   private readonly board = new Board(512, 334);
-  private readonly flag = new Flag(new MeshStandardMaterial({ map: this.board.texture, side: DoubleSide, roughness: 0.85 }), CLOTH);
+  private readonly cloth = new MeshStandardMaterial({
+    map: this.board.texture,
+    emissiveMap: this.board.texture,
+    emissive: "#FFFFFF",
+    emissiveIntensity: 0,
+    side: DoubleSide,
+    roughness: 0.85,
+  });
+  private readonly flag = new Flag(this.cloth, CLOTH);
 
   constructor(materials: Materials) {
     // El dibujo cuenta los rumbos desde el norte, que está al fondo; la isla, desde el frente.
@@ -38,7 +51,8 @@ export class EventFlag {
     this.board.draw((context, width, height) => paintCloth(context, dress, width, height));
   }
 
-  step({ time }: Tick): void {
+  step({ time, night }: Tick): void {
+    this.cloth.emissiveIntensity = LIT.day + (LIT.night - LIT.day) * night;
     this.flag.step(time);
   }
 }
