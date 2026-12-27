@@ -18,7 +18,9 @@ Someone who sponsors a community event usually pays before it, and afterwards ge
 
 ## What exists
 
-[Stellar Passport](https://communityfund.stellar.org/submissions/recNtjEdsDndBoRBD) gives stamps for coming to an event. [ShowUp](https://github.com/bilalabic/showup) returns an attendee's own bond when the organizer signs their check-in. [Trustless Work](https://www.trustlesswork.com) releases escrow by milestone. Here it is the sponsor's money, it moves per person, and it takes the attendee's phone and the one that reads.
+**On NEAR, [ShowUp](https://github.com/Don-Vicks/showup) built the same model** in November 2026, on testnet: a sponsor pledges per guest, each guest signs at the door, the contract pays the host for the people who came, and what is left goes back. Its signed check-in already works in its web app, and its receipt says why each guest counted or not. There, the host registers the key of the door. Here, the sponsor can authorize the phone that reads.
+
+On Stellar we found the pieces, not the whole. [Another project called ShowUp](https://github.com/bilalabic/showup) returns an attendee's own bond when the organizer signs their check-in. [Inowo](https://github.com/inowo-labs/inowo-Contract) holds sponsorships in a contract and pays them out against a published budget. [Trustless Work](https://www.trustlesswork.com) releases escrow by milestone. [Stellar Passport](https://communityfund.stellar.org/submissions/recNtjEdsDndBoRBD) gives stamps for check-ins, booths and workshops.
 
 ## The idea
 
