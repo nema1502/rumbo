@@ -13,6 +13,7 @@ import { useT } from "@/i18n/client.tsx";
 import { cerrarSesion } from "@/lib/cerrar-sesion.ts";
 import { FirmaPollarCancelada, type Confirmacion } from "@/lib/pollar-confirmacion.ts";
 import { authorizesEnroll } from "@/lib/voto/nodo.ts";
+import { isNavigation } from "./asking.ts";
 
 export type WalletStep = "prueba" | "preparando" | "usdc" | "autorizando" | "anotando";
 /** Lo que contestó la persona. La entrada y el evento los pone el hook. */
@@ -56,12 +57,6 @@ const ACCOUNT_WAIT_MS = 90_000;
 /** Cuántas veces se mira si la cuenta ya acepta el USDC de prueba, y cada cuánto. */
 const USDC_TRIES = 8;
 const USDC_EVERY_MS = 3000;
-
-/** El redirect de una acción del servidor no es un error: es la navegación a la credencial. */
-function isNavigation(error: unknown): boolean {
-  const digest = (error as { digest?: unknown } | null)?.digest;
-  return typeof digest === "string" && digest.startsWith("NEXT_REDIRECT");
-}
 
 export function useWalletSignUp({ pollarKey, session, slug, ticketId, amount }: WalletSignUpOptions): WalletSignUp {
   const t = useT();

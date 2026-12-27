@@ -6,6 +6,7 @@ import { startTransition, useActionState, useEffect, useState } from "react";
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
 import { useT } from "@/i18n/client.tsx";
 import { AlreadyIn } from "./AlreadyIn.tsx";
+import { orSay } from "./asking.ts";
 import { eventPath, leave, NOTHING_YET, problemIn } from "./leaving.ts";
 import { dietText, questionsFor, type Answers } from "./questions.ts";
 import type { SignUpProps } from "./SignUp.tsx";
@@ -19,7 +20,7 @@ interface GuestSignUpProps extends SignUpProps {
 
 export function GuestSignUp({ action, slug, tone, look, event, isle, asleep, ticket, hasFood, community, signIn }: GuestSignUpProps) {
   const t = useT();
-  const [state, register, isPending] = useActionState(action, {} as FormState);
+  const [state, register, isPending] = useActionState<FormState, FormData>(orSay(action, t("evento.error.red")), {});
   const [answers, setAnswers] = useState<Answers>(NOTHING_YET);
   const [isGone, setGone] = useState(false);
   // Cualquier respuesta que no sea irse a la credencial vuelve a las preguntas.

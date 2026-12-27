@@ -9,6 +9,7 @@ import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { WorldLook } from "@/world/types.ts";
+import { orSay } from "./asking.ts";
 import { AskHead } from "./AskHead.tsx";
 import { BigField, PERSON_FIELDS, Wrong } from "./BigField.tsx";
 import { eventPath, leave } from "./leaving.ts";
@@ -34,7 +35,7 @@ interface TeamSignUpProps {
 
 export function TeamSignUp({ action, slug, tone, look, event, isle, asleep, size }: TeamSignUpProps) {
   const t = useT();
-  const [state, register, isPending] = useActionState(action, {} as TeamFormState);
+  const [state, register, isPending] = useActionState<TeamFormState, FormData>(orSay(action, t("evento.error.red")), {});
   const [team, setTeam] = useState("");
   const [mates, setMates] = useState<readonly Mate[]>(() => Array.from({ length: size }, () => NOBODY));
   /** A quién se está anotando. Null: todavía falta el nombre del equipo. */
@@ -120,7 +121,18 @@ export function TeamSignUp({ action, slug, tone, look, event, isle, asleep, size
             <AskHead field="equipo" back={back}>
               {t("aura.equipo.nombre")}
             </AskHead>
-            <BigField id="equipo" value={team} example={t("aura.equipo.nombre.ejemplo")} hasError={wrong !== null} autoComplete="off" maxLength={60} onValue={(value) => (setTeam(value), setWrong(null))} />
+            <BigField
+              id="equipo"
+              value={team}
+              example={t("aura.equipo.nombre.ejemplo")}
+              hasError={wrong !== null}
+              autoComplete="off"
+              maxLength={60}
+              onValue={(value) => {
+                setTeam(value);
+                setWrong(null);
+              }}
+            />
             {wrong && <Wrong>{wrong}</Wrong>}
           </div>
         ) : (
@@ -128,8 +140,25 @@ export function TeamSignUp({ action, slug, tone, look, event, isle, asleep, size
             <AskHead field="nombre" back={() => goTo(at === 0 ? null : at - 1)}>
               {t(at === 0 ? "aura.pregunta.name" : "aura.equipo.otra")}
             </AskHead>
-            <BigField {...PERSON_FIELDS.name} autoComplete={at === 0 ? "name" : "off"} most={46} value={mate.name} example={t("kit.equipo.nombrePersona")} hasError={wrong !== null} onValue={(name) => write({ name })} />
-            <BigField {...PERSON_FIELDS.email} autoComplete={at === 0 ? "email" : "off"} aria-label={t("kit.equipo.correoPersona")} most={30} value={mate.email} example={t("aura.pregunta.email.ejemplo")} hasError={wrong !== null} onValue={(email) => write({ email })} />
+            <BigField
+              {...PERSON_FIELDS.name}
+              autoComplete={at === 0 ? "name" : "off"}
+              most={46}
+              value={mate.name}
+              example={t("kit.equipo.nombrePersona")}
+              hasError={wrong !== null}
+              onValue={(name) => write({ name })}
+            />
+            <BigField
+              {...PERSON_FIELDS.email}
+              autoComplete={at === 0 ? "email" : "off"}
+              aria-label={t("kit.equipo.correoPersona")}
+              most={30}
+              value={mate.email}
+              example={t("aura.pregunta.email.ejemplo")}
+              hasError={wrong !== null}
+              onValue={(email) => write({ email })}
+            />
             {wrong && <Wrong>{wrong}</Wrong>}
           </div>
         )}
