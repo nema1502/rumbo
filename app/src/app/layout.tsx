@@ -29,11 +29,15 @@ export const viewport: Viewport = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = makeT(await getLang());
+  const lang = await getLang();
+  const t = makeT(lang);
   return {
     title: { default: "Rumbo", template: "%s | Rumbo" },
     description: t("marca.lema"),
     applicationName: "Rumbo",
+    // Instalado en el celular abre en /inicio. El escáner y la credencial se instalan aparte, cada uno con lo suyo.
+    manifest: `/instalar/rumbo.${lang}.webmanifest`,
+    appleWebApp: { capable: true, title: "Rumbo", statusBarStyle: "default" },
   };
 }
 
