@@ -1,177 +1,201 @@
 <div align="center">
 
-<img src="docs/img/banner.png" alt="Rumbo: todo un evento desde un QR. Tres pantallas de celular: la credencial con su QR, el escáner que dice que entró y el escáner que dice que ya estaba canjeado." width="100%">
-
 # Rumbo
 
-### Eventos de comunidad sobre Solana. Inscripción gratis o entradas pagas, y todo el evento operado desde un QR.
+### Seguí invitando con Luma. Rumbo maneja el día.
+
+La puerta, la comida y el informe para quien auspicia un evento de comunidad, desde un QR, sobre Stellar.<br>
+Asistir es gratis. Funciona aunque se caiga el Wi-Fi del lugar.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
-[![Hecho sobre Solana](https://img.shields.io/badge/hecho%20sobre-Solana-14f195?style=flat-square)](https://solana.com)
-[![Red: devnet](https://img.shields.io/badge/red-devnet-ffc629?style=flat-square)](#evidencia-en-devnet)
+[![Hecho sobre Stellar](https://img.shields.io/badge/hecho%20sobre-Stellar-ffc629?style=flat-square)](https://stellar.org)
+[![Red: testnet](https://img.shields.io/badge/red-testnet-69788b?style=flat-square)](#evidencia-en-testnet)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Demo en vivo](https://rumbo-solana.vercel.app)** | [Video de la demo](https://youtu.be/5msUKPw5pb4) | [English](README.md) | [Probalo](#probalo-vos) | [Para quién es](#hecho-para-los-eventos-de-la-comunidad-de-solana) | [Qué resuelve](#qué-resuelve) | [Lo hecho en la hackatón](#lo-hecho-en-la-hackatón-y-lo-que-existía-antes) | [Cómo funciona en Solana](#cómo-funciona-en-solana) | [Evidencia en devnet](#evidencia-en-devnet) | [Cómo correrlo](#cómo-correrlo) | [Pruebas y CI](#pruebas-y-ci) | [Usalo](#usalo-en-tu-próximo-evento) | [Quiénes](#quiénes)
+**[Cómo correrlo](#cómo-correrlo)** | [Comprobalo](#comprobalo-vos) | [Evidencia](#evidencia-en-testnet) | [Lo nuevo de Full Orbit](#hecho-durante-full-orbit-14-al-29-de-diciembre-de-2026) | [Qué anda y qué no](#qué-anda-y-qué-no) | [Arquitectura](docs/architecture.md) | [English](README.md)
+
+<img src="docs/img/event-day-es.webp" alt="Cuatro pantallas de celular: la página del evento con inscripción gratis, la credencial con su QR, el escáner en verde que dice Entró y el escáner en amarillo que dice Ya canjeado" width="100%">
 
 </div>
 
----
+## El problema
 
-Un evento de comunidad hoy son seis herramientas y una planilla. La inscripción vive en una, las credenciales en otra, los vales del almuerzo son papelitos o una columna que alguien tilda a mano, el merch se vende por mensajes y el informe para quien auspicia se arma de memoria.
+La invitación está resuelta: Luma lo hace bien. El día del evento sigue corriendo en una planilla. Alguien del voluntariado tilda nombres en una hoja compartida hasta que se cae el Wi-Fi, los vales del almuerzo son papelitos y nadie sabe quién comió dos veces. Una semana después, quien auspicia recibe un número que alguien recuerda.
 
-**Rumbo pone todo el evento en un solo lugar.** Inscribirse es gratis, y lo pago (entrada, merch, taller) es opcional. Cada asistente recibe una credencial con un QR. El voluntariado lo escanea para marcar la entrada y para entregar lo que le corresponde a cada persona: el almuerzo, una polera, un premio. Cada entrada y cada canje ocurre una sola vez, y quien auspicia ve exactamente qué se entregó.
+Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 personas, con alguien que auspicia**: meetups, hackatones, clubes universitarios, días de mujeres en tecnología, capítulos de Stellar. Para algunos, la cantidad de gente es plata. El programa de embajadores de Stellar, por ejemplo, solo cuenta un evento con [al menos veinte asistentes verificados](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting).
 
-Rumbo corre en Solana. Su capa de Solana la construimos para la hackatón global de Dev3pack. **No hay programa propio.** Rumbo llama a los programas nativos de Solana (System, Memo y SPL Token) desde TypeScript, y aunque el servidor se equivoque o dos voluntarios escaneen a la vez, la propia red rechaza la segunda inscripción, la segunda entrada y el segundo canje.
+## Qué hace
+
+- **Trae a tus invitados de Luma**, con el CSV que Luma exporta, o recibe inscripciones en su propia página. Inscribirse es gratis, y nadie necesita billetera ni plata para ir.
+- **Le da a cada persona una credencial** con un QR que cambia cada 20 segundos: una captura vieja no entra.
+- **Maneja la puerta y cada mesa desde los celulares del voluntariado.** Verde, ya usado o no corresponde. Sigue andando sin conexión y sincroniza después.
+- **Entrega cada cosa una sola vez:** almuerzo, café, polera, premio.
+- **Vende una entrada paga, opcional,** en USDC. La parte de quien organiza y la comisión del 2,5 por ciento se reparten en la misma transacción.
+- **Le muestra el día en vivo a quien organiza**, y a quien auspicia le da un informe con números y sin nombres.
 
 <p align="center">
-  <img src="docs/img/credential-and-scanner.png" alt="Tres pantallas de celular: la credencial con su QR, el escáner en la puerta que dice que entró, y el escáner que dice que ya estaba canjeado en el segundo intento" width="100%">
-</p>
-<p align="center">
-  <img src="docs/img/organizer-panel.png" alt="El panel de quien organiza con los números en vivo del evento de demostración" width="49%">
-  <img src="docs/img/explorer-history.png" alt="El explorador de Solana con la lista de transacciones de un tipo de credencial, cada una con su memo" width="49%">
+  <img src="docs/img/organizer-panel-es.webp" alt="El panel de quien organiza: 12 credenciales, 10 entraron, el contraste con los contratos y cuánto se entregó de cada cosa" width="49%">
+  <img src="docs/img/sponsor-report-es.webp" alt="El informe para quien auspicia: refrigerios canjeados, credenciales emitidas, cuántos entraron y los canjes por beneficio, sin nombres" width="49%">
 </p>
 
-## Probalo vos
+<p align="center"><sub>Pantallas reales de la app sobre testnet, con personas de ejemplo.</sub></p>
 
-Probá el día del evento en unos tres minutos: hacés de asistente y de voluntario. El evento de demostración está andando en devnet, la red de práctica de Solana, y su puerta está abierta para cualquiera:
+**Por qué Stellar, y no solo una base de datos.** Una base también puede rechazar un segundo almuerzo. Lo que no puede es dejar que quien pagó los almuerzos los cuente sin confiar en el servidor de quien organiza.
 
-1. Abrí el [evento de demostración](https://rumbo-solana.vercel.app/e/rumbo-demo-day) e inscribite como participante. Es gratis y pide un nombre y un correo. La demo no manda correos, así que sirve una dirección `@example.com`.
-2. Recibís tu credencial con su QR, que cambia cada 20 segundos.
-3. En otro dispositivo abrí [el escáner](https://rumbo-solana.vercel.app/scan) y poné el código de la puerta `ZZ3PAXPREA3Y`. Escaneá tu QR y quedás adentro. Escanealo otra vez y la segunda entrada se rechaza. Con un solo dispositivo, tocá "Copiar el código" en la credencial y usá "Escribir el código" en el escáner.
-4. Abrí el escáner de nuevo con el código de la mesa del café `VR3WD5OBFTAK` y escaneá: la primera vez se canjea y la segunda se rechaza.
-5. Cada uno de esos pasos es una transacción con su memo en la [historia de ese tipo de credencial](https://explorer.solana.com/address/HMuiXMVPsSoF2BtBrZTQLajcCpYKxRjoJP5xTSRpjyC4?cluster=devnet).
+- El contrato rechaza la segunda credencial, la segunda entrada y el segundo canje, los mande quien los mande.
+- La entrada se cobra y se reparte en una operación que ocurre entera o no ocurre. Rumbo nunca tiene la plata.
+- Quien asiste nunca necesita XLM: cada comisión de red la paga el servidor.
 
-## Hecho para los eventos de la comunidad de Solana
-
-Rumbo es para quienes organizan los eventos donde una comunidad se encuentra de verdad: meetups, hacker houses, talleres, clubes universitarios y hackatones, como los que arman los capítulos de Superteam y las comunidades locales de Solana en todo el mundo.
-
-- **Una persona que organiza, un puñado de voluntarios, cien personas.** Para ese evento está hecho Rumbo. Se publica en minutos y la puerta funciona desde cualquier celular, aunque se caiga el Wi-Fi del lugar.
-- **Gratis para asistir, como los propios eventos.** Nadie necesita instalar una billetera ni tener plata para entrar. Si alguien ingresa con Google o con su correo, se le crea por detrás una cuenta de Solana y la credencial queda a su nombre.
-- **Todo lo que se entrega queda contado.** El almuerzo, las poleras, el merch y los premios se canjean una vez por persona, así que quien auspicia ve qué se entregó y a cuánta gente.
-- **Entradas pagas donde las tarjetas no funcionan.** En muchos países una comunidad no puede cobrar con tarjeta. Una entrada pagada en USDC (un dólar digital) le llega a quien organiza en una sola transacción, con una comisión de la plataforma de 2,5 por ciento que se reparte en el mismo paso. Hoy corre en devnet, la red de práctica de Solana, con USDC de prueba, así que todavía no se mueve plata real. Las entradas pagas no pasan por el ingreso con Google.
-- **En el idioma de la comunidad.** Toda la app está en castellano y en inglés desde el primer día.
-- **¿Ya tenés tu lista en otro lado?** Importá la lista de asistentes desde Luma y seguí.
-- **Conectalo con tus propias herramientas.** Rumbo tiene una API y un servidor MCP (una forma de que asistentes y agentes de software trabajen con tu evento), gratis para tus propios eventos. Si no programás, podés ignorarlo.
-
-## Qué resuelve
-
-- **Una herramienta para todo el evento:** inscripción, credencial, entrada, canjes, premios, equipos e informe para quien auspicia.
-- **Entradas pagas sin pasarela de pagos:** el precio va a quien organiza y la comisión de la plataforma a la tesorería, en una sola transacción. Si algo falla, no se cobra nada. En devnet, la cuenta de quien compra es una cuenta de prueba cuya llave guarda el servidor, y el servidor le acuña el USDC de prueba que le falta, así que la demo puede comprar con saldo cero.
-- **Por qué una cadena y no una restricción única:** una base de datos también puede rechazar un segundo canje. Lo que no puede es probárselo a alguien de afuera. Quien auspició 100 almuerzos puede contar los canjes en el explorador, donde cada uno es una transacción pública que nadie puede borrar, en vez de confiar en una planilla de quien organiza.
-- **Nada que instalar para quien asiste:** sin billetera y sin saldo. El servidor paga las comisiones y la renta.
-- **Nada personal en la cadena:** los nombres y los correos quedan en la base. La cadena ve una cuenta por persona.
-
-## Lo hecho en la hackatón, y lo que existía antes
-
-**Antes de la hackatón.** La app de eventos: la página pública del evento, la inscripción, la credencial con un QR que rota, el escáner que funciona sin conexión, el panel de quien organiza, los stands de quien auspicia, los equipos, los premios, la insignia para LinkedIn, la importación de la lista de Luma, la API y el servidor MCP. Corría en otra red (la red de prueba de Stellar). Ese contrato sigue en [contracts/rumbo-pass](contracts/rumbo-pass/README.md), y sin `RUMBO_CHAIN` la app sigue corriendo en esa red. En Solana no se usa.
-
-**Durante la hackatón.** Todo lo que hace que corra en Solana:
-
-- Toda la capa de Solana, en `app/src/server/solana/`: los registros de cada tipo, las credenciales, las entradas, los canjes, la compra paga con su reparto, el estado y la lista de quienes entraron.
-- Su cableado en la app, que se elige con `RUMBO_CHAIN=solana`, con enlaces al explorador para direcciones y firmas.
-- Sus pruebas, que corren sin red, y el CI que las corre en cada push y en cada pull request.
-- El ingreso con Pollar en Solana, con Google o con el correo: la credencial gratis queda a nombre de la cuenta de Solana que Pollar le crea a la persona, y el servidor comprueba con Pollar de quién es esa cuenta.
-- El script del recorrido en devnet, `app/scripts/solana-recorrido.mjs`.
-- Esta documentación.
-
-## Cómo funciona en Solana
-
-Cada registro es una cuenta de 1 byte derivada de la llave del servidor, armada con `allocateWithSeed`, que pide la firma del servidor. El System Program no asigna dos veces la misma cuenta, y esa es la garantía. Los conteos (credenciales emitidas, entradas) son el saldo de dos mints SPL por tipo que solo acuña el servidor, nunca lamports, que cualquiera le puede mandar a cualquier cuenta.
-
-| Paso | Qué se crea | Qué hace cumplir la red | Memo |
-|---|---|---|---|
-| Un tipo de credencial nuevo | El registro del tipo, una cuenta derivada. Su configuración (precio, cupo, 64 lugares para canjes, comisión, quién organiza, tesorería) va en el memo de la transacción que lo crea | La dirección del registro es el tipo | La configuración |
-| Inscripción gratis | Una cuenta derivada por credencial. El número de credencial queda en sus lamports | La segunda inscripción de la misma persona falla: la cuenta ya existe | `rumbo\|pass` |
-| Entrada paga | La misma cuenta de credencial, más las transferencias de tokens en la misma transacción: su parte a quien organiza y la comisión a la tesorería, o una sola si no hay comisión o no hay quien organiza aparte (USDC de prueba, un mint SPL de 6 decimales) | Atómico: si falla el pago o la cuenta, no se cobra nada | `rumbo\|buy` |
-| Entrada al evento | Una cuenta derivada por entrada. Las entradas se cuentan en un contador aparte, un mint SPL que solo acuña el servidor, creado justo después del registro | La segunda entrada falla: la cuenta ya existe | `rumbo\|in` |
-| Canje | Una cuenta derivada por credencial y beneficio | El segundo canje del mismo beneficio falla: la cuenta ya existe | `rumbo\|rd` |
-
-Cada transacción que registra algo lleva un memo legible y toca el registro del tipo, así que toda la historia de un tipo se lista en el explorador, en la dirección del registro. Justo después del registro, una segunda transacción crea sus dos contadores, con el memo `rumbo|count`. La única transacción sin memo es la de preparación de una compra, que abre las cuentas de token que falten y no toca el registro.
-
-**Cuánto cuesta.** Medido en devnet: una inscripción gratis es una transacción con 5 instrucciones, una entrada lleva 6 y un canje 4. Cada una le cuesta al servidor unos 0,00066 SOL, que es la renta de una cuenta de 1 byte (655.320 lamports) más la comisión de 5.000 lamports. Un evento de 100 personas que se inscriben, entran y canjean dos veces sale unos 0,26 SOL. Esa renta queda inmovilizada: sin un programa no hay forma de cerrar esas cuentas.
-
-```
-celular de quien asiste     servidor                        Solana devnet
------------------------  ---------------------------  --------------------------------------
- credencial con QR  ---->  revisa cupo y orden     --->  allocateWithSeed + memo
- escaneo del voluntario    paga comisiones y renta       System Program: "ya está en uso"
-                           firma como el servidor        = el segundo intento se rechaza
-                                                         SPL Token: quien organiza + tesorería, una tx
-```
-
-Dos límites, dichos sin vueltas. El servidor revisa el cupo y la regla "entrar antes de canjear" antes de mandar la transacción. La red hace cumplir el "una sola vez", no esas dos reglas. Y todavía no hay programa propio: es el siguiente paso ([#85](https://github.com/nema1502/rumbo/issues/85)), y pasaría esas dos reglas a la cadena. Después viene la insignia de asistencia como un token que no se puede transferir, emitido a la cuenta de la persona al entrar ([#86](https://github.com/nema1502/rumbo/issues/86)). El detalle está en [docs/solana.md](docs/solana.md).
-
-**¿Y si el servidor miente?** Tiene la única llave, así que podría anotar una entrada que no pasó, igual que quien organiza puede mentir en su propia base. Lo que no puede es cambiar el registro después sin que se note. La dirección de cada registro se deriva del tipo de credencial, del paso y de la cuenta de la persona, así que cualquiera puede recalcularla y buscarla, y la transacción que la creó queda en la historia pública.
-
-## Evidencia en devnet
-
-La dirección del servidor firma cada registro, credencial, entrada y canje:
-
-[`44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr`](https://explorer.solana.com/address/44mrvvZBdYQtRoeHtEXh3AaZFenvvU2X9GnRsjW6ShWr?cluster=devnet)
-
-Las transacciones del recorrido (inscripción gratis, entrada paga, entrada al evento, canje y los repetidos rechazados):
-
-| Paso | En el explorador |
-|---|---|
-| Registro de un tipo de credencial gratis (cupo 5, 64 lugares para canjes) | [`2LgVctouTTtkJtUD9xiXmjTNqdBoi5BM8FM18TF7oFaa`](https://explorer.solana.com/address/2LgVctouTTtkJtUD9xiXmjTNqdBoi5BM8FM18TF7oFaa?cluster=devnet) |
-| Inscripción gratis, credencial número 1 | [`4dDdYwtLrG...`](https://explorer.solana.com/tx/4dDdYwtLrGH4KV6FKEdkpHxodkDX8tiWu58SQuzAwmbzHfaKpoaiC3M4Ld4MdjyzdVxPE4RaoE7Pj3JzAfMtzxb6?cluster=devnet) |
-| Entrada por la puerta | [`5oLMaw6b22...`](https://explorer.solana.com/tx/5oLMaw6b22911XCHXHDt47BByzK4746Szh1vZ7YLN84SuzTH9qTi25B166L22t9kpxdiPQvhk22ZCxczhwvN2D6a?cluster=devnet) |
-| Canje del beneficio 0 | [`568WeojdsC...`](https://explorer.solana.com/tx/568WeojdsCKKeZZg2G1Q1g2qVZEuop3AAp2rFQksUNC2642e9p8iazQcFbzVccf3PnNxyx1hpPWhAf85XaPy5Av?cluster=devnet) |
-| Registro de un tipo pago (10 USDC de prueba, comisión de 2,5 por ciento) | [`CSzjA88gdWLqce7C4fZomKSK7AgBPrmXqmx26ARU7FhT`](https://explorer.solana.com/address/CSzjA88gdWLqce7C4fZomKSK7AgBPrmXqmx26ARU7FhT?cluster=devnet) |
-| Entrada paga: 9,75 a quien organiza y 0,25 a la tesorería, en una sola transacción | [`64QxmqXbno...`](https://explorer.solana.com/tx/64QxmqXbno3BAnzZ5oYyEhXTGxtLvyxQf6p6fFZvbTSyhTt7iGmkiAR1gFqLpn13DEV8DWp7j4grTZ4jUQ1HGnEm?cluster=devnet) |
-| Mint del USDC de prueba | [`9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe`](https://explorer.solana.com/address/9qkVKvzU3r8Byxe8g87X2DX4np8en82gvHXfGpzJdUbe?cluster=devnet) |
-
-En la misma corrida se rechazaron la segunda inscripción, la segunda entrada, el segundo canje y un canje antes de entrar. La transcripción entera está en [app/demo/solana-devnet.txt](app/demo/solana-devnet.txt).
+La cadena prueba que algo pasó *una sola vez*. No prueba que alguien estuvo en la sala, porque [hoy la llave de la puerta la tiene nuestro servidor](docs/threat-model.md).
 
 ## Cómo correrlo
 
-La app está en `app/`. Hace falta Node 24 y pnpm.
+Hacen falta [Node 24](https://nodejs.org) y [pnpm](https://pnpm.io/installation). Sin billetera, sin claves de API y sin Rust.
 
 ```bash
 git clone https://github.com/nema1502/rumbo
 cd rumbo/app
-pnpm install
-pnpm setup:dev   # crea tu .env.local con cuentas propias; no copies uno de otra máquina
+pnpm install && pnpm demo
 ```
 
-Poné estas variables en `app/.env.local` (no lo pises con `cp .env.example .env.local` si ya existe):
+**Tarda entre dos y tres minutos la primera vez.** `pnpm demo` crea tus propias cuentas de prueba, las fondea con friendbot, despliega dos contratos para vos en testnet, crea un evento de muestra y levanta la app. Después muestra los enlaces para abrir, con los códigos de la puerta y de las mesas. Si lo corrés de nuevo, hace solo lo que falta. La salida de los comandos está en inglés.
 
-| Variable | Qué hace |
-|---|---|
-| `RUMBO_CHAIN=solana` | El servidor usa la capa de Solana |
-| `NEXT_PUBLIC_RUMBO_CHAIN=solana` | Las páginas nombran a Solana y muestran sus direcciones y enlaces al explorador; si falta, se toma de `RUMBO_CHAIN` al compilar (hay que definirla antes del build) |
-| `SOLANA_RPC_URL` | El endpoint RPC (una URL de devnet) |
-| `SOLANA_SECRET_KEY` | La llave del servidor: el JSON con los 64 bytes (el formato de la CLI de Solana). Firma y paga. Nunca se sube al repositorio |
+Después hacé los dos papeles, en unos cinco minutos:
+
+1. Abrí la página del evento e inscribite con cualquier nombre y correo. No se manda ningún correo, así que sirve una dirección `@example.com`. Tarda entre 15 y 40 segundos, porque crea una cuenta y una transacción de verdad en testnet.
+2. En tu credencial, tocá **Copiar el código**. Abrí el escáner en otra pestaña con el código de la puerta (Gate), pegalo y tocá **Verificar**. Entraste. Probá otra vez: ya entró.
+3. Prendé **Simular sin conexión** y verificá una credencial de nuevo. El escáner decide igual, y sincroniza cuando lo apagás.
+4. Cerrá el puesto, abrí el del stand de poleras (T-shirt stand) con su código y verificá la credencial (copiá el código otra vez, porque cambia). Probá de nuevo: ya canjeado.
+5. Abrí el panel de quien organiza y tocá **Verificar el registro del evento**: compara el panel con los contratos.
+
+Si el puerto 3000 está ocupado: `pnpm demo --port 3001`. Las variables están explicadas en [`app/.env.example`](app/.env.example), y no hace falta poner ninguna. También hay una [copia publicada](https://rumbo-eventos-app.vercel.app), pero es una versión anterior, del 21 de noviembre, y sus eventos de muestra ya pasaron.
+
+## Comprobalo vos
 
 ```bash
-pnpm seed                           # el evento de muestra, con sus registros en Solana
-pnpm dev                            # la app en http://localhost:3000
-node scripts/solana-recorrido.mjs   # el recorrido en devnet, imprime cada firma
+pnpm verify     # en rumbo/app, con la demo levantada o sin ella
 ```
 
-La cuenta del servidor necesita SOL de devnet para las comisiones y la renta (https://faucet.solana.com); sin eso, `pnpm seed` no crea los registros. El USDC de prueba es un mint SPL de 6 decimales en devnet.
+Hace el recorrido entero contra testnet en **unos dos minutos y medio**: 93 comprobaciones (96 si tiene que levantar la app) y 9 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
+
+Si algo falla, termina con error. La salida de nuestra última corrida está en [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
+
+## Evidencia en testnet
+
+De esa corrida, de la noche del 26 de diciembre de 2026 en Bolivia (el explorador muestra el 27, en UTC):
+
+| Paso | Función del contrato | Transacción |
+|---|---|---|
+| Inscripción gratis | `register` | [`99d1356c…`](https://stellar.expert/explorer/testnet/tx/99d1356cc3dc7e06637fe21753a0de34cd1deeb6e8908d111cc3ce8151a40847) |
+| Inscripción gratis, firmada con la llave de la propia persona | `register` | [`29666aba…`](https://stellar.expert/explorer/testnet/tx/29666abac31cf064d339ef8d75a6d7bb2b54761943cd28f691d5ab5912fa52d7) |
+| Entrada paga: 9,75 a quien organiza y 0,25 a Rumbo, a la vez | `buy` | [`bc00dd4b…`](https://stellar.expert/explorer/testnet/tx/bc00dd4b163b0f5fb78324a9211eaf4f4465847bdbfbee4cf6b5c1d823080dc9) |
+| Entrada al evento, firmada por la puerta | `check_in` | [`9bcf0c00…`](https://stellar.expert/explorer/testnet/tx/9bcf0c001524c595cfa8d3540173d52361d99d509ffbc9c2cfba451a9611bc85) |
+| Almuerzo, firmado por la puerta | `redeem` | [`a51c5729…`](https://stellar.expert/explorer/testnet/tx/a51c5729c7e3d6088796130decd5f0a62765b6886d90a08074edaf3810e0706d) |
+
+**Y la que importa: dos mesas, la misma persona, el mismo instante.** Salteamos la fila de nuestro servidor y mandamos dos transacciones válidas a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
+
+| Función | Aceptada | Rechazada |
+|---|---|---|
+| `check_in` | [`300303c4…`](https://stellar.expert/explorer/testnet/tx/300303c47b709a0526fdae05236e0b8592f305a571dfd4ec3bdfda6b71e8a93d) | [`4e2fe1c4…`](https://stellar.expert/explorer/testnet/tx/4e2fe1c48f839ef2e8cef2200f35769b3a2b5a461fd52ee02ec9ae73d6824ba0), `AlreadyCheckedIn` (#4) |
+| `redeem` | [`bcd83a64…`](https://stellar.expert/explorer/testnet/tx/bcd83a64d2a1c2bf15d73cc8f96975300c47de81934b10474635a05769be6d93) | [`969a72a6…`](https://stellar.expert/explorer/testnet/tx/969a72a6653bacd5e08f874ae8748df243fae484620c03ea60ce22fe205438f7), `AlreadyRedeemed` (#6) |
+
+| Contrato | Dirección |
+|---|---|
+| `rumbo-pass`, entrada gratis de esa corrida | [`CCLY3OH44TXKSGFP6TGYKTF5R5XDKX7KKFBWJPQDDZH4KGNCJQ7MVMRU`](https://stellar.expert/explorer/testnet/contract/CCLY3OH44TXKSGFP6TGYKTF5R5XDKX7KKFBWJPQDDZH4KGNCJQ7MVMRU) |
+| `rumbo-pass`, entrada paga de esa corrida | [`CCZASIU7FJMOSCKVOBMABHYWQXS7WUB3TO22R4P3X4HCVHGWAZPYTDKG`](https://stellar.expert/explorer/testnet/contract/CCZASIU7FJMOSCKVOBMABHYWQXS7WUB3TO22R4P3X4HCVHGWAZPYTDKG) |
+| `rumbo-pass`, las dos mesas a la vez | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
+| USDC de prueba (su contrato de activo) | [`CCTPRGKIVCMYZQ7ONRWSYWIJPJ3XDUEYNQQGRLGGGLBQCBQFHWUHLGMH`](https://stellar.expert/explorer/testnet/contract/CCTPRGKIVCMYZQ7ONRWSYWIJPJ3XDUEYNQQGRLGGGLBQCBQFHWUHLGMH) |
+
+## Hecho durante Full Orbit (14 al 29 de diciembre de 2026)
+
+Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UTC-4). Para comprobarlo: [todos los cambios desde el último commit del 13 de diciembre](https://github.com/nema1502/rumbo/compare/ac94e1d...main).
+
+| Qué | Fecha | Dónde |
+|---|---|---|
+| GitHub compila el contrato y firma de dónde salió esa compilación | 18 dic | [#120](https://github.com/nema1502/rumbo/pull/120) |
+| Editar un evento publicado, y dar de baja una credencial sin borrar su historia | 18 dic | [#121](https://github.com/nema1502/rumbo/pull/121) |
+| Una sola línea gráfica, con el contraste medido, de día, de noche y en papel | 18 dic | [#122](https://github.com/nema1502/rumbo/pull/122) |
+| Esa línea en los cinco flujos principales, con arreglos para el celular | 18 dic | [#123](https://github.com/nema1502/rumbo/pull/123) |
+| La credencial vuelve a abrir sin señal, con el último estado que conoció | 18 dic | [#124](https://github.com/nema1502/rumbo/pull/124) |
+| Un script que encuentra los datos del contrato por vencer y los renueva | 18 dic | [#124](https://github.com/nema1502/rumbo/pull/124) |
+| El CI en paralelo: de seis a diez minutos, a dos | 26 dic | [#158](https://github.com/nema1502/rumbo/pull/158) |
+| Un comando para correrlo, uno para comprobarlo, y la arquitectura y el modelo de amenazas en inglés | 26 dic | [#155](https://github.com/nema1502/rumbo/issues/155) |
+
+**Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces; la inscripción, la credencial con el QR que rota, el escáner sin conexión, el panel, el informe para quien auspicia, la importación desde Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana.
+
+## Qué anda y qué no
+
+**Rumbo todavía no operó ningún evento real y no tiene clientes.** Todo está en testnet, con plata de prueba.
+
+| Pieza | Estado | Para saber |
+|---|---|---|
+| Inscripción gratis, credencial, puerta, mesas, y lo repetido rechazado por el contrato | **Anda** | Lo comprueba `pnpm verify` |
+| Panel, contraste con la cadena, informe, CSV, importación desde Luma y Bevy, stands, equipos, lista del sorteo, API, servidor MCP | **Anda** | La lista del sorteo se congela con su huella, pero Rumbo no elige al ganador |
+| Escanear sin conexión, y la credencial sin señal | **Anda, probado en Chromium** | Falta probarlo en muchos celulares de verdad, en un lugar de verdad |
+| Entrada paga, repartida en una transacción | **Solo plata de prueba** | El USDC es nuestro, de prueba, y no vale nada |
+| Cuentas para quien no trae una | **Solo de prueba** | Las crea nuestro servidor y guarda la llave. En mainnet no va a ser así ([#61](https://github.com/nema1502/rumbo/issues/61)) |
+| Renovar los datos del contrato antes de que venzan | **Solo de prueba** | Un script que se corre a mano. Probado contra una red simulada |
+| Entrar con Google o con el correo, con una cuenta tuya | **Depende de [Pollar](https://pollar.xyz)** | Apagado por defecto. `pnpm verify` hace ese camino con una llave local en lugar de la billetera |
+| Correo con el enlace de la credencial | **Falta** | El enlace se muestra en pantalla o se baja en CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) |
+| Una llave de la puerta en manos de quien organiza, no de nuestro servidor | **Falta** | Por qué importa: [modelo de amenazas](docs/threat-model.md) |
+| Más de una transacción a la vez | **Falta** | La cadena anota unas 13 por minuto. La puerta no la espera ([#62](https://github.com/nema1502/rumbo/issues/62)) |
+| Mainnet, auditoría externa, devoluciones, cobro en moneda local | **Falta** | El servidor se niega a correr en una red que no sea testnet |
+
+## Cómo funciona en Stellar
+
+```mermaid
+flowchart LR
+  A["Credencial<br/>QR firmado sin conexión"] -- escaneo --> V["Celular del voluntariado<br/>decide solo y guarda una cola"]
+  V -- "cuando hay señal" --> S["Servidor de Rumbo<br/>paga cada comisión"]
+  S -- "register, buy, check_in, redeem" --> C["Contrato rumbo-pass<br/>uno por tipo de entrada"]
+  C -- "buy: dos transferencias" --> U["USDC (SAC)"]
+  D["Quien auspicia, o cualquiera"] -- "lee info y attendees" --> C
+```
+
+- **Un contrato de Soroban por tipo de entrada**, con el precio, el cupo y la comisión fijos desde que se crea. No tiene dueño ni función para actualizarlo.
+- **Dos firmas que importan.** Quien asiste autoriza `register` o `buy`. La cuenta de la puerta autoriza `check_in` y `redeem`. El servidor paga las dos cosas.
+- **Los nombres y los correos nunca van a la cadena**, ni siquiera como huella. El contrato ve una cuenta por persona.
+- **Unos 0,05 XLM por persona** en comisiones de red, por una inscripción, una entrada y dos canjes. Medido en testnet.
+
+El detalle, con cada afirmación enlazada a su archivo, está en **[docs/architecture.md](docs/architecture.md)** (en inglés). El contrato está en [contracts/rumbo-pass](contracts/rumbo-pass/README.es.md).
+
+## También en Solana
+
+Stellar es la red principal de Rumbo. También hay una edición en Solana, en devnet, hecha en noviembre con los programas nativos de Solana y sin programa propio. Ahí la red rechaza lo repetido, pero el cupo y la regla de "entrar antes de canjear" los cuida nuestro servidor. Es un despliegue aparte, que se elige con `RUMBO_CHAIN=solana`. El detalle está en [docs/solana.md](docs/solana.md).
 
 ## Pruebas y CI
 
 ```bash
 cd app
 pnpm typecheck
-pnpm test        # node --test, con una cadena de mentira en memoria: sin red
-pnpm test:pg     # las mismas pruebas sobre Postgres: pglite y el driver de producción
+pnpm test           # más de 650 pruebas sobre SQLite, sin red
+pnpm test:pg        # las mismas pruebas sobre Postgres, con dos motores
 pnpm build
+
+cd ..
+cargo test --workspace     # las 43 pruebas del contrato. Hace falta Rust
 ```
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre estos pasos, después de `pnpm install --frozen-lockfile`, con Node 24 en cada push a `main` y en cada pull request. No usa secretos, corre con el evento `pull_request` y cancela las corridas viejas de la misma rama.
+El [CI](.github/workflows/ci.yml) corre los tipos, el build y las pruebas en los tres motores de base en cada pull request. [Contracts](.github/workflows/contracts.yml) prueba y compila el contrato cuando cambia. Ninguno usa secretos.
+
+## Dónde está cada cosa
+
+| Carpeta | Qué hay |
+|---|---|
+| [`contracts/rumbo-pass`](contracts/rumbo-pass/README.es.md) | El contrato, en Rust, y sus pruebas |
+| [`app`](app/README.md) | La app, en Next.js y TypeScript |
+| [`site`](site) | La landing, [rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app) |
+| [`docs`](docs) | La [arquitectura](docs/architecture.md) y el [modelo de amenazas](docs/threat-model.md), en inglés, y la [guía para quien organiza](docs/guia/organizar.md) |
 
 ## Usalo en tu próximo evento
 
-Si organizás un meetup, una hacker house, un taller o una hackatón y querés probar Rumbo en el próximo, [abrí un issue](https://github.com/nema1502/rumbo/issues/new) y contanos tres cosas: qué tipo de evento es, más o menos cuánta gente va, y qué parte del día te duele más (la inscripción, la puerta, el almuerzo, los auspiciantes). Te respondemos y te ayudamos a armarlo.
+Si organizás un meetup, un taller o una hackatón y querés probar Rumbo, [abrí un issue](https://github.com/nema1502/rumbo/issues/new) y contanos tres cosas: qué tipo de evento es, más o menos cuánta gente va, y qué parte del día te duele más. Podés seguir con tu página de Luma.
 
 ## Quiénes
 
 Rumbo se hace en Santa Cruz de la Sierra, Bolivia. Lo fundan [Nicolás Emir Mejía Agreda](https://github.com/nema1502), producto y contratos, y [Guido Salazar](https://github.com/GuidoSV7), desarrollo full stack. En marketing y producto está [María Aguilera](https://www.linkedin.com/in/mar%C3%ADa-aguilera-82a494381/).
 
-Preguntas e ideas: abrí un issue.
+Preguntas e ideas: abrí un issue. Para ayudar con el código, empezá por [CONTRIBUTING.md](CONTRIBUTING.md). Para avisar de una falla de seguridad en privado, mirá [SECURITY.md](SECURITY.md).
 
 ## Licencia
 

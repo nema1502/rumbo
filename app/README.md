@@ -9,8 +9,17 @@ Hace falta Node 24 (la versión que fija `package.json`; trae `node:sqlite`) y p
 ```bash
 cd app
 pnpm install
+pnpm demo          # prepara lo que falte, levanta la app y muestra los enlaces y los códigos para probarla (--port 3001 para otro puerto)
+pnpm verify        # en otra terminal: el recorrido entero contra esa app, con cada comprobación y cada transacción de testnet
+```
+
+`pnpm demo` no pide ninguna llave: crea las suyas en la red de prueba, y si falla (sin internet, friendbot caído, el puerto ocupado) dice qué pasó y qué hacer. Correrlo de nuevo sigue desde lo que ya está. Mientras corre, el registro de la app queda en `data/demo.log`. `pnpm verify` usa la app de este clon si está levantada, y si no, la levanta y la baja; deja la transcripción en `data/verify.txt`. La salida de los dos es en inglés.
+
+Lo mismo, paso por paso:
+
+```bash
 pnpm setup:dev     # las llaves del servidor en .env.local, fondeadas con friendbot; el USDC de prueba y su contrato; las líneas de confianza; y un despliegue propio para esas llaves
-pnpm seed          # el evento de muestra, "Hackatón de la comunidad", con sus entradas y beneficios
+pnpm seed          # el evento de muestra, "Hackatón de la comunidad", con sus entradas y beneficios (con --lang en, en inglés: así lo crea pnpm demo)
 pnpm dev           # http://localhost:3000
 ```
 
@@ -23,13 +32,13 @@ Para entregar un cambio, abajo: "Cómo aportar". Después de levantarla:
 - **El evento:** `http://localhost:3000/e/hackaton-comunidad`. "Inscribirme" o "Comprar", nombre y correo, y la credencial tarda entre quince y cuarenta segundos (la red de prueba crea la cuenta, le da saldo y la inscribe en el contrato). El correo con el enlace personal queda en `data/correos/` (la consola dice a qué dominio fue y en qué carpeta está, nunca el enlace).
 - **El panel:** `node scripts/panel-clave.mjs` imprime el enlace del panel con su clave (`/admin/hackaton-comunidad?k=...`) y los códigos de puesto para los voluntarios. El informe para quien auspicia está en `/admin/hackaton-comunidad/informe`.
 - **El escáner:** `http://localhost:3000/scan`, con el código de un puesto. Con la cámara, o sin ella (una laptop, un celular por http): en la credencial, "Copiar el código" (debajo del QR) copia el texto del QR vigente, y en el escáner se pega en "Código de la credencial" y se toca "Verificar". Sin cámara ese campo ya está a la vista; con cámara, se abre con "Escribir el código". El QR cambia solo cada tanto: copiá el código justo antes de pegarlo. El veredicto ("Entró", "Canjeado") queda unos segundos en pantalla y vuelve solo al campo.
-- **Solana:** todo lo de arriba es la red de prueba de Stellar. Para la red de prueba de Solana (devnet), en `.env.local` van además `RUMBO_CHAIN=solana` y `SOLANA_SECRET_KEY` (la llave del servidor: el JSON con los 64 bytes, el formato de la CLI de Solana), con SOL de devnet para pagar (https://faucet.solana.com); después `pnpm seed` crea los registros del evento de muestra en Solana. `pnpm setup:dev` no crea esa llave. El detalle, en el [README](../README.es.md#cómo-correrlo) y en [docs/solana.md](../docs/solana.md).
+- **Solana:** todo lo de arriba es la red de prueba de Stellar. Para la red de prueba de Solana (devnet), en `.env.local` van además `RUMBO_CHAIN=solana` y `SOLANA_SECRET_KEY` (la llave del servidor: el JSON con los 64 bytes, el formato de la CLI de Solana), con SOL de devnet para pagar (https://faucet.solana.com); después `pnpm seed` crea los registros del evento de muestra en Solana. `pnpm setup:dev` no crea esa llave. El detalle, en [docs/solana.md](../docs/solana.md#cómo-correrla).
 
 `pnpm seed -- --demo` agrega además a una persona de ejemplo con su pase y su cuenta de prueba; `node scripts/panel-pases-prueba.mjs` llena el panel con doce personas de prueba, canjes y dobles (solo el espejo, sin tocar la red).
 
 `pnpm seed -- --contratos-propios` despliega en la red de prueba dos contratos solo para el evento de muestra (con el WASM del despliegue, por el mismo camino que usa el kit al publicar) y apunta las entradas a ellos, en vez de a los compartidos de `deploy/testnet.json`. Conviene en toda base que no sea la de desarrollo (la de quien evalúa, la de producción): así el "Verificar el registro del evento" del panel no trae credenciales emitidas desde otras bases contra el mismo contrato. Se despliegan una sola vez; con `--refresh --contratos-propios` se renuevan. Sin la opción, el seed sigue usando los compartidos. Estos contratos, como los de muestra de `pnpm setup:dev` y los de `pnpm e2e -- --contratos nuevos`, nacen con la cuenta justa de canjes y no con lugar de sobra: el lugar para sumar canjes después lo tienen solo los eventos que se publican desde el panel o con el asistente (abajo, "Publicar por pasos"). Un evento real o de ensayo se publica por ahí, no se siembra.
 
-Si los contratos del despliegue no existen (la red de prueba se reinicia cada tanto, la próxima vez el 16 de diciembre de 2026), hay que volver a desplegarlos como dice [contracts/rumbo-pass/README.md](../contracts/rumbo-pass/README.md) y correr `pnpm seed -- --refresh` para que las entradas apunten a los nuevos. Con despliegue propio, cuando el código del contrato ya está subido de nuevo, `pnpm setup:dev` despliega los contratos de muestra que falten, y después va el mismo `pnpm seed -- --refresh`.
+Si los contratos del despliegue no existen (la red de prueba se reinicia cada tanto, y las fechas de 2027 todavía no están anunciadas), hay que volver a desplegarlos como dice [contracts/rumbo-pass/README.md](../contracts/rumbo-pass/README.md) y correr `pnpm seed -- --refresh` para que las entradas apunten a los nuevos. Con despliegue propio, cuando el código del contrato ya está subido de nuevo, `pnpm setup:dev` despliega los contratos de muestra que falten, y después va el mismo `pnpm seed -- --refresh`.
 
 En desarrollo conviene un solo servidor por carpeta: dos `next dev` sobre la misma `app/` se pisan la salida en `.next` y aparecen errores al azar.
 
@@ -341,7 +350,8 @@ pnpm typecheck                     # TypeScript estricto, sin errores
 pnpm test                          # las pruebas sin red (tests/*.test.mjs, con node --test): cada una con su base propia y vacía
 pnpm test:pg                       # las mismas, con la base en Postgres: en PGlite (Postgres en WASM, dentro del proceso) y con el driver de producción por la red
 pnpm build                         # la app entera compila
-pnpm e2e                           # el flujo entero contra la red de prueba, con su propio servidor (abajo)
+pnpm verify                        # el flujo entero contra la red de prueba, con la app levantada o levantándola
+pnpm e2e                           # lo mismo, siempre con su propio servidor, y reescribe demo/e2e-testnet.txt (abajo)
 pnpm e2e -- --motor postgres       # lo mismo, con la base en Postgres
 pnpm e2e:mcp                       # el flujo entero por el servidor MCP (HTTP y stdio) contra la red de prueba, con su propio servidor; deja demo/mcp.txt
 node scripts/inscribir-prueba.mjs [--pago] [--api http://localhost:3000]   # una inscripción, con todas sus comprobaciones
@@ -376,7 +386,7 @@ src/i18n/           los diccionarios por área (comun, evento, escaner, panel) y
 src/server/         lo que corre solo en el servidor: base/ (la base de datos, con SQLite y Postgres), repo, compartido (los turnos entre instancias), accounts, stellar, mailer, qr, qr-keys, env, pedido, evento/, escaner, puerta, panel, stands, informe, embajadores, verificacion, kit/ (plantillas, borrador, publicar, importar, csv, equipos, asistencia), mcp/ (las herramientas y el servidor MCP)
 src/lib/            lo que comparten servidor y navegador: la forma del QR, Ed25519 y la verificación, el QR que rota, el veredicto del escáner, la cola local, la búsqueda, los códigos de puesto, los tipos de credencial
 public/             el service worker del escáner (sw.js) y su manifiesto
-scripts/            setup-dev, seed, e2e-testnet, mcp (el puente por stdio), prueba-mcp, capturas, informe, certificados, paquete-embajadores, las pruebas de cada área y lib/ (env, browser, latex)
+scripts/            demo, setup-dev, seed, e2e-testnet, mcp (el puente por stdio), prueba-mcp, capturas, informe, certificados, paquete-embajadores, las pruebas de cada área y lib/ (env, requirements, browser, latex)
 informes/           las plantillas de XeLaTeX del informe y del certificado, sus textos, las fuentes, la marca y los ejemplos
 tests/              las pruebas sin red (pnpm test): el CSV, los frenos, el escáner y su cola, la firma del QR y su ventana de tiempo, el respaldo de la puerta, el envío de transacciones, los stands, el informe, los errores, los textos, las del kit (kit-*.test.mjs, con los CSV de ejemplo en fixtures/), las del servidor MCP (mcp.test.mjs) y las de Postgres (base-postgres.test.mjs); lib/ arma una base vacía por archivo, con el motor que diga RUMBO_TEST_ENGINE
 demo/               las transcripciones del flujo entero en la red de prueba: por la API (e2e-testnet.txt) y por el servidor MCP (mcp.txt)

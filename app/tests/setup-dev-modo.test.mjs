@@ -53,17 +53,17 @@ test("con RUMBO_DEPLOY_JSON puesto a mano en otro archivo no se arma nada propio
 test("las llaves de muestra con RUMBO_DEPLOY_JSON apuntando a data/ no despliegan: el guion corta y dice qué sacar", () => {
   const r = modo({ keys: DE_MUESTRA, configured: LOCAL });
   assert.deepEqual([r.own, r.sampleServes], [true, true]);
-  assert.match(r.problem, /son las del despliegue de muestra/);
-  assert.match(r.problem, /sacá la línea RUMBO_DEPLOY_JSON de \.env\.local/);
+  assert.match(r.problem, /are the ones of the shared sample deployment/);
+  assert.match(r.problem, /remove the RUMBO_DEPLOY_JSON line from \.env\.local/);
 });
 
 test("un .env.local que mezcla llaves de muestra con propias o con huecos no arma un despliegue propio", () => {
   // La cuenta que paga de muestra, y el resto por generar: lo que queda de copiar un .env.local a medias.
   const soloLaQuePaga = modo({ keys: { ...NINGUNA, sponsor: DE_MUESTRA.sponsor } });
   assert.equal(soloLaQuePaga.own, true);
-  assert.match(soloLaQuePaga.problem, /mezcla llaves del despliegue de muestra \(STELLAR_SPONSOR_SECRET\)/);
-  assert.match(soloLaQuePaga.problem, /borrá de \.env\.local las cinco líneas STELLAR_\*_SECRET/);
-  assert.match(soloLaQuePaga.problem, /restaurá su \.env\.local entero/);
+  assert.match(soloLaQuePaga.problem, /mixes keys of the shared sample deployment \(STELLAR_SPONSOR_SECRET\)/);
+  assert.match(soloLaQuePaga.problem, /delete the five STELLAR_\*_SECRET lines from \.env\.local/);
+  assert.match(soloLaQuePaga.problem, /restore its whole \.env\.local/);
 
   // La de muestra con otro emisor, o sin la puerta.
   assert.match(modo({ keys: { ...DE_MUESTRA, issuer: PROPIAS.issuer } }).problem, /\(STELLAR_SPONSOR_SECRET, STELLAR_GATE_SECRET, STELLAR_ORGANIZER_SECRET, STELLAR_TREASURY_SECRET\)/);
