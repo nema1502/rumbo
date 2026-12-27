@@ -556,14 +556,13 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
   .beneficios .cambia { margin-left: auto; }
 }
 
-/* En celular la credencial va justo debajo de los botones, para que asome en la primera pantalla;
-   los sellos y las notas pasan debajo de ella. */
+/* En celular la credencial va justo debajo de los botones y de la línea que dice que es gratis y que corre en la red
+   de prueba, para que asome en la primera pantalla; "Ver cómo funciona" pasa debajo de ella. */
 @media (max-width: 560px) {
   .portada .contenedor { row-gap: 0; }
   .portada-texto { display: contents; }
   .portada .credencial { order: 1; margin: 26px 0 6px; }
   .portada .ver-video { order: 2; margin-top: 14px; }
-  .portada .confianza { order: 3; }
   /* El sello queda de su tamaño: estirado a todo el ancho parecía un campo de texto */
   .sello-portada { justify-self: start; }
 }

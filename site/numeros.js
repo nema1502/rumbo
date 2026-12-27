@@ -99,6 +99,10 @@ function aplicarIdioma(lang) {
 
 function aplicarTema(tema) {
   document.documentElement.setAttribute("data-theme", tema);
+}
+
+// Se guarda solo lo que alguien eligió, como en la landing.
+function guardarTema(tema) {
   try { localStorage.setItem("rumbo.theme", tema); } catch { /* sin almacenamiento */ }
 }
 
@@ -249,6 +253,7 @@ function dibujar() {
 
 guardarCastellano();
 aplicarTema(leer("theme", "rumbo.theme", () => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark" ? "dark" : "light");
+if (new URLSearchParams(location.search).get("theme")) guardarTema(document.documentElement.getAttribute("data-theme"));
 aplicarIdioma(idiomaInicial());
 
 document.getElementById("idioma").addEventListener("click", () => aplicarIdioma(idioma() === "en" ? "es" : "en"));
@@ -258,6 +263,7 @@ document.getElementById("pie-idioma").addEventListener("click", (e) => {
 });
 document.getElementById("tema").addEventListener("click", () => {
   aplicarTema(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  guardarTema(document.documentElement.getAttribute("data-theme"));
 });
 
 fetch(DATOS, { cache: "no-cache" })

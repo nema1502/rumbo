@@ -16,6 +16,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 else setTimeout(animar);
 
 const EN = {
+  "nav.eventos": "Events",
   "nav.ver": "See it",
   "nav.probar": "Try it",
   "nav.informe": "Reports",
@@ -46,13 +47,13 @@ const EN = {
   "etiqueta.pronto": "Coming soon",
   "etiqueta.diciembre": "Coming later",
   "cta.crear": "Create your event",
-  "cta.probar": "Try the real thing",
+  "cta.probar": "Register for the sample event",
 
   "ver.mas": "See more",
   "ver.ruta": "See the full roadmap",
 
   "portada.titulo": "Your whole event <em>in one QR&nbsp;code</em>.",
-  "portada.bajada": "Rumbo runs the door, the redemptions and the report for community events someone else pays for. Keep inviting on the platform you already use.",
+  "portada.bajada": "The door, the food and the sponsor report of your community event, from one QR code. Keep inviting on the platform you already use.",
   "portada.ver": "See how it works",
   "portada.confianza": "Signing up is free. It runs on Stellar, on the test network today.",
 
@@ -99,7 +100,7 @@ const EN = {
   "sumar.s2": "Door",
   "sumar.s3": "Redemptions",
   "sumar.s4": "Reports",
-  "eventos.ante": "For any event",
+  "eventos.ante": "For community events",
   "eventos.titulo": "Set your event's course.",
   "eventos.linea": "The same pass, the same door.",
   "eventos.e1": "Hackathons",
@@ -161,7 +162,7 @@ const EN = {
   "problema.h6": "Sponsor report",
   "problema.h6b": "assembled from memory",
   "problema.remate.p": "In much of the world charging for tickets by card is not possible: payment gateways do not pay out in that country. Bolivia is one of them.",
-  "como.para": "Rumbo is made for community events of 20 to 500 people with several benefits: hackathons, chapter meetups, conferences, fairs, festivals and theater or film nights.",
+  "como.para": "Rumbo is made for free community events of about 50 to 500 people with a sponsor: hackathons, chapter meetups, conferences, fairs, festivals and theater or film nights.",
   "casos.bajada": "What you do today with a form, a group chat and a spreadsheet, in one place, with what gets handed out under control.",
   "como.r1.n": "If you organize",
   "como.r1.l": "Build the page, get paid and follow it all live.",
@@ -186,7 +187,7 @@ const EN = {
   "como.r4.a": "Offer a benefit, like a coffee for every attendee, and see how many were redeemed.",
   "como.r4.b": "Keep the contact of the people who agree to share it at your booth.",
   "como.r4.c": "Get the report with what was actually delivered.",
-  "casos.titulo": "For a meetup of twenty or a hackathon of three hundred.",
+  "casos.titulo": "For a meetup of fifty people or a hackathon of three hundred.",
   "casos.c1.t": "A hackathon",
   "casos.c1.p": "Team sign-up, and each day's breakfasts, lunches and dinners with their own redemption. Passes for mentors and judges. A draw among the people who checked in, with a list anyone can check and the prize on the winner's pass.",
   "casos.c2.t": "A meetup",
@@ -421,12 +422,17 @@ function aplicarIdioma(lang) {
     const v = lang === "en" ? EN[k] : ES_ARIA[k];
     if (v) el.setAttribute("aria-label", v);
   }
+  // Un enlace que abre algo ya escrito (el issue de "Contanos en GitHub") lleva su versión en inglés al lado.
+  for (const a of document.querySelectorAll("a[data-href-en]")) {
+    a.dataset.hrefEs ??= a.getAttribute("href");
+    a.setAttribute("href", lang === "en" ? a.dataset.hrefEn : a.dataset.hrefEs);
+  }
   document.documentElement.lang = lang;
   document.title = lang === "en" ? "Rumbo: your whole event in one QR code" : "Rumbo: tu evento entero en un QR";
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.setAttribute("content", lang === "en"
-    ? "Rumbo runs the door, the redemptions and the report for community events that someone else pays for. Signing up is free. It runs on Stellar, on the test network today."
-    : "Rumbo maneja la puerta, los canjes y el informe de los eventos de comunidad que otro financia. Inscribirse es gratis. Corre en Stellar, hoy en la red de prueba.");
+    ? "The door, the food and the sponsor report of your community event, from one QR code. Signing up is free. It runs on Stellar, on the test network today."
+    : "La puerta, la comida y el informe para quien auspicia tu evento de comunidad, desde un QR. Inscribirse es gratis. Corre en Stellar, hoy en la red de prueba.");
 
   ajustarVideos(lang);
 
@@ -502,6 +508,10 @@ matchMedia("(max-width: 560px)").addEventListener("change", () => ajustarVideos(
 
 function aplicarTema(tema) {
   document.documentElement.setAttribute("data-theme", tema);
+}
+
+// Se guarda solo lo que alguien eligió: con el del sistema guardado, la app quedaba fija en el tema de esa visita.
+function guardarTema(tema) {
   try { localStorage.setItem("rumbo.theme", tema); } catch { /* sin almacenamiento */ }
 }
 
@@ -538,6 +548,7 @@ ponerCuenta();
 
 const temaInicial = leer("theme", "rumbo.theme", () => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
 aplicarTema(temaInicial === "dark" ? "dark" : "light");
+if (new URLSearchParams(location.search).get("theme")) guardarTema(document.documentElement.getAttribute("data-theme"));
 
 aplicarIdioma(idiomaInicial());
 
@@ -557,6 +568,7 @@ document.getElementById("pie-idioma")?.addEventListener("click", (e) => {
 });
 document.getElementById("tema")?.addEventListener("click", () => {
   aplicarTema(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  guardarTema(document.documentElement.getAttribute("data-theme"));
 });
 
 // El movimiento de la página: cada animación cuenta algo del producto o guía la lectura.
