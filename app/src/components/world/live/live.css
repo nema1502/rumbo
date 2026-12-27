@@ -36,7 +36,8 @@
 
 /* Quiénes entraron: lo que se lee desde la última fila */
 .live-entered h1 { display: flex; align-items: center; gap: 0.45em; font-size: 1.45em; }
-.live-entered h1 svg { width: 1.25em; height: 1.25em; color: var(--tinta); }
+/* En un celular, por la letra, mediría 18 píxeles: con el aro acostado, el logo no baja de 25 (docs/marca.md) */
+.live-entered h1 svg { flex: none; width: max(1.25em, 25px); height: max(1.25em, 25px); color: var(--tinta); }
 .live-entered h1 span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .live-total { margin-top: 0.7em; font-size: 1.12em; font-weight: 600; }
 .live-total strong {

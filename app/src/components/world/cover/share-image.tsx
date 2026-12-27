@@ -12,11 +12,8 @@ const ISLAND_WIDTH = 650;
 const STYLES = {
   page: { width: "100%", height: "100%", display: "flex", alignItems: "center" },
   words: { flex: 1, height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "56px 0 56px 60px" },
-  // El logo va siempre sobre tinta: la brújula tiene el trazo claro
-  brand: {
-    display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 14, padding: "10px 26px 10px 14px", borderRadius: 40,
-    background: OG_COLORS.fondo, color: OG_COLORS.texto, fontSize: 34, fontWeight: 800,
-  },
+  // El logo va siempre sobre tinta, y claro
+  brand: { display: "flex", alignSelf: "flex-start", padding: "12px 22px 12px 18px", borderRadius: 40, background: OG_COLORS.fondo },
   event: { display: "flex", flexDirection: "column", gap: 18 },
   name: { fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.02em" },
   when: { display: "flex", flexDirection: "column", fontSize: 30, fontWeight: 700 },
@@ -41,19 +38,16 @@ interface ShareImageProps {
   card: OgEventCard;
   /** Si no se pudo leer la isla, los datos ocupan toda la imagen. */
   cover: EventCoverData | undefined;
-  /** La brújula del logo. */
-  mark: ReactNode;
+  /** El logo con el nombre, ya dibujado: acá no está nuestra letra. */
+  logo: ReactNode;
 }
 
-export function shareImage({ card, cover, mark }: ShareImageProps) {
+export function shareImage({ card, cover, logo }: ShareImageProps) {
   const { light, ...colors } = backdrop(cover);
   return (
     <div style={{ ...STYLES.page, ...colors }}>
       <div style={STYLES.words}>
-        <div style={STYLES.brand}>
-          {mark}
-          <span>Rumbo</span>
-        </div>
+        <div style={STYLES.brand}>{logo}</div>
         <div style={STYLES.event}>
           <div style={{ ...STYLES.name, fontSize: nameSize(card.name) }}>{card.name}</div>
           <div style={STYLES.when}>

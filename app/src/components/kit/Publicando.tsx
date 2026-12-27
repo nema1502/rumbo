@@ -12,6 +12,7 @@ import { Aviso, Boton, BotonEnlace, Chip } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { PublishProgress } from "@/server/kit/publicar.ts";
 import { IslaPublicando, type PublishedWorld } from "./IslaPublicando.tsx";
+import "@/components/marca/marca.css";
 
 /** Cuántas veces seguidas se reintenta solo un paso que falló antes de ofrecer "Reintentar". */
 const AUTO_RETRIES = 2;
@@ -133,25 +134,26 @@ export function Publicando({ slug, initial, autoStart, event }: PublicandoProps)
           <p className="bajada">{empezado ? t("kit.publicando.bajada") : t("kit.publicando.confirmar")}</p>
         </header>
         <div className="pantalla-cuerpo">
-          {empezado && (
-            // Antes de abrir cuenta solo lo que falta para abrir: las credenciales de quien se inscribe. Mientras un paso
-            // corre, la barra se mueve (cada paso tarda varios segundos y no tiene avance propio que mostrar).
-            <div className="publicando-avance" aria-live="polite">
-              <p className="publicando-cifra">{t("kit.publicando.abriendo", { hechos: avance.publicDone, total: avance.publicTotal })}</p>
-              <div
-                className={corriendo ? "importar-barra barra-en-curso" : "importar-barra"}
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={avance.publicTotal}
-                aria-valuenow={avance.publicDone}
-                aria-label={t("kit.publicando.abriendo", { hechos: avance.publicDone, total: avance.publicTotal })}
-              >
-                <span style={{ width: `${porcentajeAbrir}%` }} />
-                {corriendo && <i aria-hidden="true" />}
-              </div>
-              <p className="chico apagado">{t("kit.publicando.cuanto", { segundos: SEGUNDOS_POR_CREDENCIAL * Math.max(1, avance.publicTotal - avance.publicDone) })}</p>
-            </div>
-          )}
+          {/* Antes de abrir cuenta solo lo que falta para abrir: las credenciales de quien se inscribe. Mientras un paso
+              corre se mueve la isla: cada uno tarda varios segundos y no tiene avance propio que mostrar en la barra. */}
+          <div className="publicando-avance espera-zona" aria-live="polite">
+            {empezado && (
+              <>
+                <p className="publicando-cifra">{t("kit.publicando.abriendo", { hechos: avance.publicDone, total: avance.publicTotal })}</p>
+                <div
+                  className="importar-barra"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={avance.publicTotal}
+                  aria-valuenow={avance.publicDone}
+                  aria-label={t("kit.publicando.abriendo", { hechos: avance.publicDone, total: avance.publicTotal })}
+                >
+                  <span style={{ width: `${porcentajeAbrir}%` }} />
+                </div>
+                <p className="chico apagado">{t("kit.publicando.cuanto", { segundos: SEGUNDOS_POR_CREDENCIAL * Math.max(1, avance.publicTotal - avance.publicDone) })}</p>
+              </>
+            )}
+          </div>
           {problema === "fallo" && <Aviso tono="alerta">{t("kit.publicando.error")}</Aviso>}
           {problema === "borrador" && <Aviso tono="alerta">{t("kit.publicando.errorBorrador")}</Aviso>}
           {problema === "tope" && <Aviso tono="alerta">{t("kit.publicando.errorTope")}</Aviso>}

@@ -3,7 +3,7 @@ import { ACCENTS, shadesOf } from "../../world/flat/palette.ts";
 import type { AccentId, WorldLook } from "../../world/types.ts";
 import type { SceneTone } from "./Scene.tsx";
 
-const [INK, CREAM, TIP] = ["#0f1c2e", "#fff7ec", "#e8541e"] as const;
+const [INK, CREAM] = ["#0f1c2e", "#fff7ec"] as const;
 /** Sobre estos se escribe con tinta, y sobre los otros con crema: es lo que se lee (docs/marca.md). */
 const INK_ON: ReadonlySet<AccentId> = new Set(["orange", "yellow", "pink"]);
 /** El rosado, tal cual, no llega al contraste que hace falta para una letra chica: va un poco más claro. */
@@ -36,8 +36,6 @@ export interface EventColors {
   /** Lo que se escribe sobre el color, y lo que se escribe sobre eso. */
   "--on-event": string;
   "--over-event": string;
-  /** La punta de la marca sobre ese color: sobre el naranja va clara, porque si no desaparece. */
-  "--tip-on-event": string;
 }
 
 export function eventColors({ accent }: { accent: AccentId }): EventColors {
@@ -52,6 +50,5 @@ export function eventColors({ accent }: { accent: AccentId }): EventColors {
     "--event-far": isInk ? base : mix(base, dark, 0.6),
     "--on-event": isInk ? INK : CREAM,
     "--over-event": isInk ? CREAM : INK,
-    "--tip-on-event": isInk ? CREAM : TIP,
   };
 }

@@ -52,10 +52,10 @@ body:has(.scene) > .cabecera, body:has(.scene):not(:has(.scene-more)) > .pie { d
   position: absolute; z-index: 5; left: env(safe-area-inset-left); right: env(safe-area-inset-right); top: env(safe-area-inset-top);
   display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 14px 0 var(--gap, 20px); font: 700 1rem/1.15 var(--texto);
 }
-.scene-bar .marca { flex: none; gap: 8px; font-size: 1.15rem; }
-.scene-bar .marca svg { width: 28px; height: 28px; }
-/* Sobre el naranja, la punta de la marca va clara: si no, desaparece */
-[data-tone="accent"] .scene-bar { --marca-punta: var(--tip-on-event); }
+.scene-bar .marca { flex: none; gap: 1.5px; font-size: 1.15rem; }
+.scene-bar .marca svg { width: 28px; height: 28px; margin: 0 0 3px -2.5px; }
+/* Sobre el color de un evento la marca va con una sola tinta: la punta naranja se perdería en casi todos (docs/marca.md) */
+[data-tone="accent"] .scene-bar { --marca-punta: currentColor; }
 /* Con el nombre del evento al lado, de la marca queda el dibujo */
 .scene-bar[data-named] .marca { font-size: 0; gap: 0; }
 /* Hasta dos renglones: un nombre largo se parte antes que cortarse */

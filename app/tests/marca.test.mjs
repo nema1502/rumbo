@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { CREAM, INK, TIP_COLOR } from "../src/components/marca/aro.ts";
 
 const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
 function colores(selector, fuente = css) {
@@ -88,34 +89,18 @@ function archivo(ruta) {
   return readFileSync(new URL(ruta, import.meta.url), "utf8");
 }
 
-test("los íconos de la app y el escáner coinciden con la marca reducida", () => {
-  const marca = archivo("../../site/assets/mark.svg").trim();
-  for (const ruta of ["../src/app/icon.svg", "../public/scan/icono.svg"]) assert.equal(archivo(ruta).trim(), marca, ruta);
-});
-
-// Comparar el dibujo sin el contenedor, normalizando los atributos JSX y la tinta de cada soporte.
-function brujulas(ruta) {
-  const dibujos = archivo(ruta).match(/<circle cx="32" cy="32" r="29"[^>]*>[\s\S]*?<circle cx="32" cy="32" r="4"[^>]*>/g) ?? [];
-  return dibujos.map((svg) => svg.replaceAll("strokeWidth", "stroke-width")
-    .replaceAll("{OG_COLORS.texto}", '"currentColor"').replaceAll("${color}", "currentColor")
-    .replaceAll("${COLOR.acento}", "#E8541E").replaceAll("var(--marca-punta)", "#E8541E")
-    .replace(/>\s+</g, "><").replaceAll(" />", "/>").replaceAll('opacity="0.', 'opacity=".'));
-}
-
-for (const [ruta, cantidad] of [
-  ["../../site/index.html", 2], ["../../site/numeros.html", 1], ["../../site/og.html", 1],
-  ["../src/components/Marca.tsx", 1], ["../src/app/e/[slug]/opengraph-image.tsx", 1],
-  ["../src/server/evento/credencial-svg.ts", 1], ["../scripts/grabar-recorrido.mjs", 1],
-]) {
-  test(`brújula con eje hueco y punta fija: ${ruta}`, () => {
-    const [logo] = brujulas("../../site/assets/logo.svg");
-    assert.deepEqual(brujulas(ruta), Array(cantidad).fill(logo));
-  });
-}
-
 test("las pantallas usan colores de la paleta compartida", () => {
   for (const ruta of ["app/admin/panel", "app/scan/scan", "components/kit/kit", "components/vivo/vivo", "components/evento/evento", "components/stands/stands"]) {
     const pantalla = readFileSync(new URL(`../src/${ruta}.css`, import.meta.url), "utf8");
     assert.doesNotMatch(pantalla, /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i, ruta);
   }
+});
+
+test("la tinta y la punta que van sueltas son las del tema, y la insignia para LinkedIn lleva los colores de la noche", () => {
+  assert.deepEqual([INK, CREAM, TIP_COLOR].map((color) => color.toLowerCase()), [dia.tinta, noche.tinta, dia["marca-punta"]]);
+  const paleta = archivo("../src/components/evento/InsigniaLinkedIn.tsx").match(/const COLORS = \{(.*)\};/)[1];
+  const colores = [...paleta.matchAll(/(\w+): "(#\w+)"/g)];
+  assert.equal(colores.length, 6);
+  const enCss = (nombre) => nombre.replace(/[A-Z\d]/g, (letra) => `-${letra.toLowerCase()}`);
+  for (const [, nombre, valor] of colores) assert.equal(valor.toLowerCase(), noche[enCss(nombre)], nombre);
 });

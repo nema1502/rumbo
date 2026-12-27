@@ -89,8 +89,11 @@ test("sobre el color de cada evento se lee lo que se escribe, y el botón dado v
     const colors = eventColors({ accent });
     for (const sky of ["--event-near", "--event-far"]) assert.ok(contrast(colors[sky], colors["--on-event"]) >= 4.5, `${accent} ${sky}: ${contrast(colors[sky], colors["--on-event"])}`);
     assert.ok(contrast(colors["--on-event"], colors["--over-event"]) >= 7, accent);
-    assert.ok(contrast(colors["--event-far"], colors["--tip-on-event"]) >= 1.2, `${accent}: la punta de la marca no se ve`);
   }
+});
+
+test("quien usa un lector de pantalla oye qué se está esperando", () => {
+  assert.match(readFileSync(new URL("../src/components/entry/WaitingScene.tsx", import.meta.url), "utf8"), /<p className="waiting-status[^"]*" role="status"/);
 });
 
 test("la barra del celular se pinta del mismo cielo que la escena, y solo la de día sigue al sistema", () => {
