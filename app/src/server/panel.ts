@@ -1,3 +1,6 @@
+// In English: the organizer's panel and the sponsor report, on the server. Access keys, station codes, the numbers, and the
+// comparison with the contracts.
+//
 // El panel de quien organiza y el informe para quien auspicia, del lado del servidor: la clave con la
 // que se entra al panel de cada evento, los códigos de puesto que reciben los voluntarios, los números
 // que salen del espejo en la base y el contraste con la cadena (status, attendees e info del contrato).

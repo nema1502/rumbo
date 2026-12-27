@@ -89,3 +89,13 @@ test("la baja corta fotos, puerta y lecturas nuevas, no los reintentos ya anotad
   assert.equal((await repo.listCheckIns(event.id)).length, 1);
   assert.equal((await repo.listRedemptions(event.id)).length, 1);
 });
+
+test("quien entró y después fue dado de baja no participa del sorteo, ni con solo asistentes ni con todas las credenciales", async () => {
+  const { freezeRaffleList } = await import("../src/server/vivo.ts");
+  const data = await eventoDePrueba(repo, { slug: "baja-sorteo" });
+  const [sigue, sale] = [(await paseDePrueba(repo, data)).pass, (await paseDePrueba(repo, data)).pass];
+  for (const pass of [sigue, sale]) await repo.updatePass(pass.id, { status: "checked_in" });
+  assert.deepEqual((await freezeRaffleList(data.event)).participants, [sigue.id, sale.id].sort());
+  await repo.revokePass(data.event.id, sale.id);
+  for (const alcance of ["attendees", "all"]) assert.deepEqual((await freezeRaffleList(data.event, alcance)).participants, [sigue.id], alcance);
+});

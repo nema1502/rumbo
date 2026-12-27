@@ -1,3 +1,5 @@
+// In English: importing a guest list from Luma, from Bevy or from any spreadsheet with emails, and giving each person a pass.
+//
 // Importar la lista de invitados que exporta Luma o Bevy (o cualquier planilla con una columna de correos) y darle
 // a cada persona su credencial del tipo que corresponda. Va en dos tiempos, porque crear la cuenta de cada persona
 // y anotarla en el contrato son transacciones de unos segundos:

@@ -1,3 +1,6 @@
+// In English: publishing an event. Each ticket type gets its own contract, because the price and the capacity are fixed when a
+// contract is created.
+//
 // Publicar un borrador: cada tipo de entrada necesita su propio contrato (el precio, el cupo y cuántos canjes
 // admite son fijos por contrato), y recién después el evento se ve en la página pública y recibe inscripciones.
 // Cada contrato nace con lugar para CONTRACT_BENEFIT_SLOTS canjes, tenga los que tenga tildados su tipo.

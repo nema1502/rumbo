@@ -49,7 +49,7 @@ En la red de prueba el vale no es plata, pero el almuerzo que se entrega puede s
 ## Lo que ya existe
 
 - El contrato `rumbo-pass`, en la red de prueba, con 43 pruebas ([contracts/rumbo-pass](../contracts/rumbo-pass/README.es.md)). Partió del pase de evento de septiembre de 2026, vivo en la red de prueba: [stellar.expert](https://stellar.expert/explorer/testnet/contract/CDSXJR7MBV3ZLHLQPVTWZYVVP3CNABMGO6RRPLSI2KVFSJ2UX4SUD7DP). Cuatro pases comprados, tres entradas y el segundo intento de entrar rechazado.
-- La app ([app/](../app/README.md)): la página del evento, la inscripción gratis o paga, la credencial con el QR que rota, el escáner sin conexión con su respaldo manual, el panel con el contraste contra la cadena, los stands con su ruta y la pantalla en vivo, la lista del sorteo con su huella, el informe (y el PDF y los certificados desde la consola), el kit con sus plantillas y la importación, y el servidor MCP. Las corridas del flujo entero en la red de prueba están en `app/demo/`.
+- La app ([app/](../app/MANUAL.md)): la página del evento, la inscripción gratis o paga, la credencial con el QR que rota, el escáner sin conexión con su respaldo manual, el panel con el contraste contra la cadena, los stands con su ruta y la pantalla en vivo, la lista del sorteo con su huella, el informe (y el PDF y los certificados desde la consola), el kit con sus plantillas y la importación, y el servidor MCP. Las corridas del flujo entero en la red de prueba están en `app/demo/`.
 - Entrar con Google o con el correo por Pollar, en el código, a falta de la prueba manual con una cuenta de Google real.
 - La marca y la landing ([docs/marca.md](marca.md) y la carpeta `site/`).
 - El lector de CSV.

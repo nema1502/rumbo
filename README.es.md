@@ -12,7 +12,7 @@ Asistir es gratis. Hecho para seguir andando si se cae el Wi-Fi del lugar.
 [![Red: testnet](https://img.shields.io/badge/red-testnet-69788b?style=flat-square)](#evidencia-en-testnet)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Probalo ya](#probalo-ya)** | [Correlo](#cómo-correrlo) | [Comprobalo](#comprobalo-vos) | [Evidencia](#evidencia-en-testnet) | [Lo nuevo de Full Orbit](#hecho-durante-full-orbit-14-al-29-de-diciembre-de-2026) | [Qué anda y qué no](#qué-anda-y-qué-no) | [Arquitectura](docs/architecture.md) | [English](README.md)
+**[Probalo ya](#probalo-ya)** | [Miralo en 90 segundos](https://rumbo-eventos.vercel.app/assets/mvp-es.mp4) | [Correlo](#cómo-correrlo) | [Comprobalo](#comprobalo-vos) | [Evidencia](#evidencia-en-testnet) | [Lo nuevo de Full Orbit](#hecho-durante-full-orbit-14-al-29-de-diciembre-de-2026) | [Qué anda y qué no](#qué-anda-y-qué-no) | [Arquitectura](docs/architecture.md) | [English](README.md)
 
 <img src="docs/img/event-day-es.webp" alt="Cuatro pantallas de celular: la página del evento con inscripción gratis, la credencial con su QR, el escáner en verde que dice Entró y el escáner en amarillo que dice Ya canjeado" width="100%">
 
@@ -20,12 +20,12 @@ Asistir es gratis. Hecho para seguir andando si se cae el Wi-Fi del lugar.
 
 ## Probalo ya
 
-**[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, en la red de prueba de Stellar. Sin billetera y sin instalar nada. En cinco minutos hacés de las dos partes en un [evento de muestra](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=es), abierto hasta el 31 de enero:
+**[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, en la red de prueba de Stellar. Sin billetera y sin instalar nada. En cinco a ocho minutos hacés de las dos partes en un [evento de muestra](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=es), abierto hasta el 31 de enero:
 
 1. **Inscribite** con cualquier nombre y un correo `@example.com`. Tarda unos 15 segundos. Tocá **Ver mi credencial** y después **Copiar el código**.
 2. **Hacé de voluntario en la puerta.** En otra pestaña, abrí el [escáner](https://rumbo-eventos.vercel.app/scan?lang=es) con el código `VLDM-CIXS-J7AV`, elegí escribir el código, pegalo y comprobalo. Probá de nuevo: ya entró.
-3. **Entregá la polera.** Cerrá el puesto y abrí el de la polera con `5VRF-TQTO-CBIO`. Copiá tu código otra vez, porque cambia cada 20 segundos. La segunda vez lo rechaza un contrato. (La mesa del almuerzo es `Q5IU-XJPX-EI3D`, para la entrada paga.)
-4. **Votá en secreto**, ahora que entraste: volvé a tu credencial, tocá **Anotarme** y después **Votar**. [Esta página](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es) los cuenta. El voto no lleva ni nombre ni credencial, pero con tan poca gente el orden en que cada quien se anota todavía puede delatar alguno ([por qué](contracts/rumbo-vote/README.es.md#qué-no-garantiza)). Dos de las personas de la lista son de muestra, para que no tengas que esperar a otras.
+3. **Entregá la polera.** Cerrá el puesto y abrí el de la polera con `5VRF-TQTO-CBIO`. Copiá tu código otra vez, porque cambia cada 20 segundos. La segunda vez el escáner lo rechaza en el momento, y si otra mesa lo manda igual, [lo rechaza el contrato](#evidencia-en-testnet). (La mesa del almuerzo es `Q5IU-XJPX-EI3D`, para la entrada paga.)
+4. **Votá en secreto**, ahora que entraste: volvé a tu credencial, tocá **Anotarme**, esperá de dos a cuatro minutos o tocá **Votar ahora igual**, y votá. [Esta página](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es) los cuenta. El voto no lleva ni nombre ni credencial, pero con tan poca gente el orden en que cada quien se anota todavía puede delatar alguno ([por qué](contracts/rumbo-vote/README.es.md#qué-no-garantiza)). Dos de las personas de la lista son de muestra, para que no tengas que esperar a otras.
 5. **Mirá lo que recibe quien auspicia.** [Este informe](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=es) ya cuenta tu entrada y tu polera. Tiene números y ningún nombre, y **Cómo comprobarlo** lleva a los contratos de donde salen.
 
 Estos códigos son públicos a propósito, solo para este evento. ¿Preferís tu propia copia? [Un comando](#cómo-correrlo).
@@ -46,7 +46,9 @@ Estos códigos son públicos a propósito, solo para este evento. ¿Preferís tu
 
 La invitación está resuelta: Luma lo hace bien, y también lee la puerta. El resto del día sigue en papel y en una planilla. Los vales del almuerzo son papelitos, las poleras son una columna que alguien tilda a mano y nadie sabe quién comió dos veces. Una semana después, quien auspicia recibe un número que alguien recuerda.
 
-Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 personas, con alguien que auspicia**: meetups, hackatones, clubes universitarios, días de mujeres en tecnología, capítulos de Stellar. Para algunos, la cantidad de gente es plata. El programa de embajadores de Stellar, por ejemplo, solo cuenta un evento con [al menos veinte asistentes verificados](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting).
+Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 personas, con alguien que auspicia**: meetups, hackatones, clubes universitarios, días de mujeres en tecnología, capítulos de Stellar.
+
+**Para algunos, la cantidad de gente ya es plata.** El programa de embajadores de Stellar solo cuenta un evento con [al menos veinte asistentes verificados](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting), paga la comida hasta 25 dólares por persona y [puede recuperar los fondos](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/budget-setting-and-review) si el informe está incompleto. Hacktoberfest le devuelve a quien organiza [un monto fijo por cada persona que marcó su entrada en el lugar](https://hacktoberfest-handbook.mlh.com/reimbursements), hasta cincuenta. El primero pide documentos y planillas, y el segundo tuvo que hacer su propio control de entrada.
 
 ## Qué hace
 
@@ -194,7 +196,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Entrada gratis sin cuenta, en un servidor que tiene ingreso | **Apagado por defecto** | Nada prueba que el correo sea de quien lo escribe: si alguien escribe el tuyo primero, tiene la misma credencial que vas a encontrar en tu cuenta. Por eso `RUMBO_GUEST_SIGNUP` viene apagada |
 | Correo con el enlace de la credencial | **Falta** | El enlace se muestra en pantalla o se baja en CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) |
 | Una llave de la puerta en manos de quien organiza, no de nuestro servidor | **Falta** | Por qué importa: [modelo de amenazas](docs/threat-model.md) |
-| Más de una transacción a la vez | **Falta** | La cadena anota unas 13 por minuto. La puerta no la espera ([#62](https://github.com/nema1502/rumbo/issues/62)) |
+| Más de una transacción a la vez | **Falta** | La cadena anota unas 13 por minuto, así que quienes se inscriben en el mismo momento esperan su turno, unos cinco segundos cada quien. La puerta no espera ([#62](https://github.com/nema1502/rumbo/issues/62)) |
 | Mainnet, auditoría externa, devoluciones, cobro en moneda local | **Falta** | El servidor se niega a correr en una red que no sea testnet |
 
 ## Cómo funciona en Stellar
@@ -240,7 +242,7 @@ El [CI](.github/workflows/ci.yml) corre los tipos, el build y las pruebas en los
 |---|---|
 | [`contracts/rumbo-pass`](contracts/rumbo-pass/README.es.md) | El contrato, en Rust, y sus pruebas |
 | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.es.md) | El contrato de la votación, y [`circuits/vote`](circuits/vote/README.es.md), su circuito y la ceremonia de su llave |
-| [`app`](app/README.md) | La app, en Next.js y TypeScript |
+| [`app`](app/MANUAL.md) | La app, en Next.js y TypeScript, con su manual |
 | [`site`](site) | La landing. La app la copia y la sirve en `/` |
 | [`docs`](docs) | La [arquitectura](docs/architecture.md) y el [modelo de amenazas](docs/threat-model.md), en inglés, y la [guía para quien organiza](docs/guia/organizar.md) |
 

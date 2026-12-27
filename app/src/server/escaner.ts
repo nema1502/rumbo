@@ -1,3 +1,6 @@
+// In English: the scanner, on the server. It opens a station with its code, sends the phone what it needs to decide
+// offline, and takes its queue to the contract, each scan once.
+//
 // El escáner del voluntario, del lado del servidor: abrir un puesto con su código (los códigos los
 // emite el panel de quien organiza, src/server/panel.ts: uno por puesto), lo que el escáner baja
 // (la clave pública del evento, su puesto y los pases con lo que traen y lo que ya usaron) y la

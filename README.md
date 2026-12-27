@@ -12,7 +12,7 @@ Free to attend. Built to keep working when the venue Wi-Fi drops.
 [![Network: testnet](https://img.shields.io/badge/network-testnet-69788b?style=flat-square)](#evidence-on-testnet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Try it now](#try-it-now)** | [Run it](#how-to-run) | [Verify it](#verify-it-yourself) | [Evidence](#evidence-on-testnet) | [New in Full Orbit](#built-during-full-orbit-dec-14-to-29-2026) | [What works and what does not](#what-works-and-what-does-not) | [Architecture](docs/architecture.md) | [Español](README.es.md)
+**[Try it now](#try-it-now)** | [Watch it in 90 seconds](https://rumbo-eventos.vercel.app/assets/mvp-en.mp4) | [Run it](#how-to-run) | [Verify it](#verify-it-yourself) | [Evidence](#evidence-on-testnet) | [New in Full Orbit](#built-during-full-orbit-dec-14-to-29-2026) | [What works and what does not](#what-works-and-what-does-not) | [Architecture](docs/architecture.md) | [Español](README.es.md)
 
 <img src="docs/img/event-day-en.webp" alt="Four phone screens: the event page with free registration, the attendee's pass with its QR code, the scanner in green saying Checked in, and the scanner in yellow saying Already redeemed" width="100%">
 
@@ -20,12 +20,12 @@ Free to attend. Built to keep working when the venue Wi-Fi drops.
 
 ## Try it now
 
-**[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, on the Stellar testnet. No wallet and nothing to install. In five minutes you play both sides of a [sample event](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=en), open until 31 January:
+**[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, on the Stellar testnet. No wallet and nothing to install. In five to eight minutes you play both sides of a [sample event](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=en), open until 31 January:
 
 1. **Register** with any name and an `@example.com` address. It takes about 15 seconds. Press **See my pass** and then **Copy the code**.
 2. **Be the volunteer at the door.** In another tab, open the [scanner](https://rumbo-eventos.vercel.app/scan?lang=en) with the code `VLDM-CIXS-J7AV`, choose to type the code, paste it and press **Check**. Try it again: already in.
-3. **Hand out the T-shirt.** Close the station and open the T-shirt stand with `5VRF-TQTO-CBIO`. Copy your code again, because it changes every 20 seconds. The second time it is refused, by a contract. (The lunch table is `Q5IU-XJPX-EI3D`, for the paid ticket.)
-4. **Vote in secret**, now that you are in: go back to your pass, press **Sign me up** and then **Vote**. [This page](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=en) counts them. A vote carries no name and no pass, but with this few voters the order in which people join can still give one away ([why](contracts/rumbo-vote/README.md#what-it-does-not-guarantee)). Two of the people on the list are samples, so that you do not have to wait for others.
+3. **Hand out the T-shirt.** Close the station and open the T-shirt stand with `5VRF-TQTO-CBIO`. Copy your code again, because it changes every 20 seconds. The second time the scanner refuses it on the spot, and if another table sends it anyway, [the contract does](#evidence-on-testnet). (The lunch table is `Q5IU-XJPX-EI3D`, for the paid ticket.)
+4. **Vote in secret**, now that you are in: go back to your pass, press **Sign me up**, wait two to four minutes or press **Vote now anyway**, and vote. [This page](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=en) counts the votes. Yours carries no name and no pass, but with this few voters the order in which people join can still give one away ([why](contracts/rumbo-vote/README.md#what-it-does-not-guarantee)). Two of the people on the list are samples, so that you do not have to wait for others.
 5. **Open what the sponsor gets.** [This report](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=en) already counts your check-in and your T-shirt. It has numbers and no names, and **How to check it** takes you to the contracts it comes from.
 
 These codes are public on purpose, only for this event. Prefer your own copy? [One command](#how-to-run).
@@ -46,7 +46,9 @@ These codes are public on purpose, only for this event. Prefer your own copy? [O
 
 The invitation is solved: Luma does it well, and it scans the door too. The rest of the day still runs on paper and a spreadsheet. Lunch vouchers are paper, T-shirts are a column that somebody ticks by hand, and nobody knows who ate twice. A week later the sponsor gets a number that someone remembers.
 
-Rumbo is for **the people who run free community events of about 50 to 500 people with a sponsor**: meetups, hackathons, university clubs, women-in-tech days, Stellar chapters. For some of them the headcount is money. Stellar's ambassador program, for example, only counts an event with [at least twenty verified attendees](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting).
+Rumbo is for **the people who run free community events of about 50 to 500 people with a sponsor**: meetups, hackathons, university clubs, women-in-tech days, Stellar chapters.
+
+**For some of them the headcount is already money.** Stellar's ambassador program only counts an event with [at least twenty verified attendees](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting), pays for food up to 25 dollars per person, and [can recover the funds](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/budget-setting-and-review) if the report is incomplete. Hacktoberfest pays organizers back [a set amount for each person checked in at the venue](https://hacktoberfest-handbook.mlh.com/reimbursements), up to fifty people. The first asks for documents and spreadsheets, and the second had to build its own check-in.
 
 ## What it does
 
@@ -194,7 +196,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | Free ticket without signing in, on a server that has sign-in | **Off by default** | Nothing proves the email is theirs: whoever types yours first holds the same pass you will find in your account. That is why `RUMBO_GUEST_SIGNUP` comes off |
 | Email with the link to the pass | **Missing** | The link is shown on screen, or downloaded as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) |
 | A door key held by the organizer, not by our server | **Missing** | Why it matters: [threat model](docs/threat-model.md) |
-| More than one transaction at a time | **Missing** | The chain records about 13 per minute. The door does not wait for it ([#62](https://github.com/nema1502/rumbo/issues/62)) |
+| More than one transaction at a time | **Missing** | The chain records about 13 per minute, so people who sign up at the same moment wait their turn, about five seconds each. The door does not wait ([#62](https://github.com/nema1502/rumbo/issues/62)) |
 | Mainnet, an external audit, refunds, payment in local currency | **Missing** | The server refuses to run on any network but testnet |
 
 ## How it works on Stellar
@@ -240,7 +242,7 @@ cargo test --workspace     # the contract tests. Needs Rust
 |---|---|
 | [`contracts/rumbo-pass`](contracts/rumbo-pass/README.md) | The contract, in Rust, and its tests |
 | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.md) | The voting contract, and [`circuits/vote`](circuits/vote/README.md), its circuit and the ceremony of its key |
-| [`app`](app/README.md) | The app, in Next.js and TypeScript (its README is in Spanish) |
+| [`app`](app/README.md) | The app, in Next.js and TypeScript, with a map of the code |
 | [`site`](site) | The landing page. The app copies it and serves it at `/` |
 | [`docs`](docs) | [Architecture](docs/architecture.md), [threat model](docs/threat-model.md) and [guide for organizers](docs/guia/organize.md) |
 

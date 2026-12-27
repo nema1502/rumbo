@@ -1,3 +1,6 @@
+// In English: sign-up, from a name and an email to a pass. It finds or creates the person, gets their account, and calls
+// register or buy.
+//
 // La inscripción: de un nombre y un correo a un pase con su credencial. Lo usan la página del evento
 // (la acción del formulario) y la API. Crea o busca a la persona, le pide su cuenta al AccountProvider,
 // llama a register (gratis) o a buy (paga: la plata sale de la cuenta de la persona y el servidor paga la

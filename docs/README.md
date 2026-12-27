@@ -4,7 +4,8 @@
 |---|---|---|
 | [README](../README.md), [en castellano](../README.es.md) | What Rumbo is and how to try it / Qué es Rumbo y cómo probarlo | en, es |
 | [Guide for organizers](guia/organize.md), [guía para quien organiza](guia/organizar.md) | How to run your event, step by step / Cómo llevar tu evento, paso a paso | en, es |
-| [The app](../app/README.md) | Setup, variables, tests, production and the MCP server / Arranque, variables, pruebas, producción y el servidor MCP | es |
+| [The app](../app/README.md) | A map of the code, and the commands / Un mapa del código y los comandos | en |
+| [The app's manual](../app/MANUAL.md) | Setup, variables, tests, production and the MCP server / Arranque, variables, pruebas, producción y el servidor MCP | es |
 | [The contract](../contracts/rumbo-pass/README.md), [el contrato](../contracts/rumbo-pass/README.es.md) | Functions, errors, what the network enforces and the testnet deployment / Funciones, errores, qué garantiza la red y el despliegue de prueba | en, es |
 | [The secret vote](../contracts/rumbo-vote/README.md), [la votación secreta](../contracts/rumbo-vote/README.es.md) | How to run it, what it guarantees and what it does not / Cómo correrla, qué garantiza y qué no | en, es |
 | [The voting circuit](../circuits/vote/README.md), [el circuito del voto](../circuits/vote/README.es.md) | What the phone proves / Qué prueba el teléfono | en, es |

@@ -48,7 +48,7 @@ cargo test --locked --workspace
 - No keys, `.env` files, CSV files, real names or real emails. In tests, use `example.com`. The same goes for screenshots: no station codes, panel links or credential links.
 - Do not commit changes to `app/demo/*.txt` or `contracts/rumbo-pass/deploy/testnet.json` that a local run left behind.
 
-More detail: [contracts/rumbo-pass/README.md](contracts/rumbo-pass/README.md) and, in Spanish, [app/README.md](app/README.md). The map of the documentation is in [docs/README.md](docs/README.md).
+More detail: [contracts/rumbo-pass/README.md](contracts/rumbo-pass/README.md) and [app/README.md](app/README.md), with a map of the code. The full manual of the app is in Spanish: [app/MANUAL.md](app/MANUAL.md). The map of the documentation is in [docs/README.md](docs/README.md).
 
 Found a security problem? Do not open an issue: see [SECURITY.md](SECURITY.md). Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md). What you contribute is published under the [MIT license](LICENSE).
 
@@ -64,4 +64,4 @@ Para algo más grande que un arreglo chico, abrí primero un issue y lo acordamo
 
 **Entregarlo.** Una rama por issue y un pull request contra `main`, que diga qué cambia y cómo lo probaste. Los textos que ve la gente, en castellano y en inglés en el mismo cambio. Sin llaves, `.env`, archivos CSV, nombres ni correos reales, tampoco en las capturas.
 
-El detalle está en [app/README.md](app/README.md#cómo-aportar). Las fallas de seguridad van por [SECURITY.md](SECURITY.md), no por un issue.
+El detalle está en [app/MANUAL.md](app/MANUAL.md#cómo-aportar). Las fallas de seguridad van por [SECURITY.md](SECURITY.md), no por un issue.

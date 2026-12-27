@@ -23,7 +23,7 @@ What Rumbo protects, from whom, and what you are trusting today. It covers the S
 |---|---|---|---|
 | Door key | Check in and redeem for any pass, in any event of that server | Move money, undo a check-in, take a pass for someone else's account | None for a published event. New events need a new key |
 | Sponsor key | Spend the server's XLM, and so stop the service | Change any event | Replace the account. The contracts do not mention it |
-| Database without `RUMBO_DATA_KEY` | Read names, emails, panel keys, station codes and pass links | Sign QR codes or use test accounts: those keys are encrypted (AES-256-GCM) | Change the panel keys and codes |
+| Database without `RUMBO_DATA_KEY` | Read names, emails, station codes and pass links | Open a panel, sign QR codes or use test accounts: those keys are encrypted (AES-256-GCM) | Change the station codes |
 | Station code | Open that station, see the names it needs, record what it is allowed to: a table only with a real QR, the door also by hand | Open the panel, see emails, redeem at another table | The organizer changes the code, and open sessions close |
 | Volunteer's phone | The same, for that one station | Forge a pass: the phone only holds the event's public key | The same |
 | Pass link | Use that person's pass, until it is used | See or use anyone else's | The organizer revokes the pass, and the door refuses it |
@@ -55,7 +55,7 @@ Nobody is paged. Today a person has to look at the panel.
 1. **A second signature on each check-in**, from the attendee's own device. The server alone could no longer invent an entry for a person who holds their key.
 2. **A door key per event, held by the organizer**, that can be replaced.
 3. **A guarded sign-up for free events**, so that a seat needs the organizer's approval as well.
-4. **Panel keys stored as hashes** ([#129](https://github.com/nema1502/rumbo/issues/129)), and the rest of the [security review of 23 December](https://github.com/nema1502/rumbo/issues/142).
+4. **The rest of the [security review of 23 December](https://github.com/nema1502/rumbo/issues/142).** The panel keys ([#129](https://github.com/nema1502/rumbo/issues/129)) are done: they are encrypted, and the browser gets a pass that expires instead of the key.
 5. **An external audit** before any real money.
 
 The app does not use any of these yet. For the first one, the contract is written and runs on testnet: [`rumbo-gate`](../contracts/rumbo-gate/README.md). Until 1 and 2 are in the app, read a Rumbo attendance count as *the organizer's word, recorded once and impossible to edit quietly*.

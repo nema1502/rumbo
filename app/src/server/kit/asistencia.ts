@@ -4,7 +4,7 @@
 // son de Rumbo; las plataformas que no las conocen las ignoran. Los encabezados son en inglés porque ese es el
 // idioma de esas plataformas, sin importar el de la pantalla.
 //
-// Forma aproximada: no se pudo comparar con una exportación real de Bevy (ver app/README.md).
+// Forma aproximada: no se pudo comparar con una exportación real de Bevy (ver app/MANUAL.md).
 import { csvCell } from "../panel.ts";
 import { getRepo, type EventRecord, type Repo } from "../repo.ts";
 import { nameKey } from "./csv.ts";

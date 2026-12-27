@@ -1,6 +1,7 @@
 // Lo que el celular lee del contrato de la votación en un nodo de Stellar, sin pasar por Rumbo: la lista de quienes se
 // anotaron, y si su voto llegó. Son dos pedidos de lectura, así que va escrito a mano lo justo del formato de la red
 // (XDR) en lugar de bajar el SDK entero, que pesa cientos de veces más. tests/voto-nodo.test.mjs lo compara con el SDK.
+import { isBusyAnswer, isBusyStatus } from "../nodo-ocupado.ts";
 import { timeLimit } from "./archivos.ts";
 
 /** El nodo público de la Stellar Development Foundation. Va escrito acá: si lo dijera el servidor, sería creerle igual. */
@@ -150,7 +151,10 @@ function readValue(base64: string): unknown {
   return value();
 }
 
-async function ask(method: string, params: object, fetchImpl: typeof fetch): Promise<Record<string, unknown>> {
+/** Si el nodo está lleno, se le pregunta dos veces más: la persona está esperando con el celular en la mano. */
+const BUSY_WAITS_MS: readonly number[] = [500, 1500];
+
+async function ask(method: string, params: object, fetchImpl: typeof fetch, waits: readonly number[] = BUSY_WAITS_MS): Promise<Record<string, unknown>> {
   try {
     const response = await fetchImpl(NODE_URL, {
       method: "POST",
@@ -161,7 +165,13 @@ async function ask(method: string, params: object, fetchImpl: typeof fetch): Pro
       cache: "no-store",
       signal: timeLimit(NODE_MAX_MS),
     });
-    const { result } = (await response.json()) as { result?: Record<string, unknown> };
+    const body = (await response.json().catch(() => null)) as { result?: Record<string, unknown> } | null;
+    const [wait, ...rest] = waits;
+    if (wait !== undefined && (isBusyStatus(response.status) || isBusyAnswer(body))) {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      return await ask(method, params, fetchImpl, rest);
+    }
+    const result = body?.result;
     if (response.ok && result && typeof result.latestLedger === "number") return result;
   } catch {
     /* sin conexión, tardó demasiado o no es una respuesta del nodo */

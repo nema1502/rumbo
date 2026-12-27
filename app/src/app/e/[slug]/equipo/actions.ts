@@ -5,7 +5,8 @@ import { headers } from "next/headers";
 import { makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
 import { clientKey } from "@/server/limites.ts";
-import { registerTeam, TEAM_MAX_MEMBERS, type TeamFailure } from "@/server/kit/equipos.ts";
+import { registerTeam, TEAM_MAX_MEMBERS, type TeamFailure, type TeamMember } from "@/server/kit/equipos.ts";
+import { getMailer } from "@/server/mailer.ts";
 
 export interface TeamFormState {
   /** Un error general, ya traducido. */
@@ -14,8 +15,8 @@ export interface TeamFormState {
   rowError?: { row: number; message: string };
   /** Lo que se escribió, para no perderlo. */
   values?: { team: string; members: Array<{ name: string; email: string }> };
-  /** Terminó: el equipo y cuántos quedaron, y cuántos no. */
-  done?: { team: string; registered: number; failed: number };
+  /** Terminó: el equipo, quiénes quedaron con su enlace, cuántos no, y si los enlaces salieron por correo. */
+  done?: { team: string; registered: number; failed: number; members: TeamMember[]; emailed: boolean };
 }
 
 const FAILURE_KEYS: Record<TeamFailure, string> = {
@@ -66,5 +67,6 @@ export async function registerTeamAction(_prev: TeamFormState, formData: FormDat
     const tooMany = result.failed.some((f) => f.reason === "too_many");
     return { error: t(tooMany ? "kit.equipo.errorDemasiados" : "kit.equipo.errorGeneral"), values };
   }
-  return { done: { team: result.team.name, registered: result.registered, failed: result.failed.length } };
+  // Si de este servidor no sale ningún correo, no se dice que salió: cada enlace queda en la pantalla para pasarlo.
+  return { done: { team: result.team.name, registered: result.registered, failed: result.failed.length, members: result.members, emailed: getMailer().kind === "resend" } };
 }

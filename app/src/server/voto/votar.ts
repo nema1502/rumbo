@@ -1,3 +1,5 @@
+// In English: takes a vote to the contract. The server only relays it: it cannot change it, and it does not know whose it is.
+//
 // Mandar un voto a la red. Lo que llega es el voto y su prueba, y nada más: quién lo manda no se pregunta, no se
 // mira y no se guarda. Por eso acá:
 //   - el pedido con cualquier dato de más se rechaza entero, aunque el dato sea inofensivo;

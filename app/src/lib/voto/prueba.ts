@@ -1,3 +1,6 @@
+// In English: builds the zero-knowledge proof that a voter is on the list, without saying who. It runs in a Web Worker, on the
+// voter's phone.
+//
 // Arma la prueba de que quien vota está en la lista, sin decir cuál es. Corre en el Web Worker (prueba.worker.ts) y
 // en las pruebas con Node: el probador y los dos archivos entran por parámetro.
 import { treePath } from "./arbol.ts";

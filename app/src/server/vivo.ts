@@ -175,12 +175,12 @@ export function raffleSha256(participants: string[]): string {
   return createHash("sha256").update(participants.join("\n"), "utf8").digest("hex");
 }
 
-/** De dónde salen quienes participan: las credenciales que entraron, solo las de asistente o todas. */
+/** De dónde salen quienes participan: las credenciales que entraron y no están dadas de baja, solo las de asistente o todas. */
 function participantsSql(scope: RaffleScope, columns: string): string {
   return scope === "all"
-    ? `SELECT ${columns} FROM passes p WHERE p.event_id = ? AND p.status = 'checked_in'`
+    ? `SELECT ${columns} FROM passes p WHERE p.event_id = ? AND p.status = 'checked_in' AND p.revoked_at IS NULL`
     : `SELECT ${columns} FROM passes p JOIN ticket_types t ON t.id = p.ticket_type_id
-       WHERE p.event_id = ? AND p.status = 'checked_in' AND t.credential_kind = 'attendee'`;
+       WHERE p.event_id = ? AND p.status = 'checked_in' AND p.revoked_at IS NULL AND t.credential_kind = 'attendee'`;
 }
 
 /** Los códigos de quienes participan, ordenados. El orden se fija acá y no en la base: el de Postgres depende de su configuración regional, y la huella tiene que dar lo mismo en cualquier motor. */
