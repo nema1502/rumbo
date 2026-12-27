@@ -4,7 +4,8 @@
 import { useState } from "react";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
-import { MAX_OPCIONES, MINIMO, abrirVotacion } from "./abrir.ts";
+import { MINIMO_ANOTADOS } from "@/lib/voto/minimo.ts";
+import { MAX_OPCIONES, abrirVotacion } from "./abrir.ts";
 import type { Propuesta } from "./propuesta.ts";
 
 interface Props {
@@ -27,7 +28,7 @@ export function PropuestaVotacion({ slug, propuesta: { pregunta, opciones }, onA
     if (abriendo || !window.confirm(t("voto.panel.confirmarAbrir"))) return;
     setAbriendo(true);
     setError(null);
-    const salida = await abrirVotacion(slug, { question: pregunta, options: opciones, minEnrolled: MINIMO.sugerido });
+    const salida = await abrirVotacion(slug, { question: pregunta, options: opciones, minEnrolled: MINIMO_ANOTADOS.desde });
     setAbriendo(false);
     if (salida === "abierta") onAbierta();
     else if (salida === "vencida") onVencida();
@@ -46,7 +47,7 @@ export function PropuestaVotacion({ slug, propuesta: { pregunta, opciones }, onA
               <li key={opcion}>{opcion}</li>
             ))}
           </ul>
-          <p className="apagado chico">{t("voto.panel.faltan", { min: MINIMO.sugerido })}</p>
+          <p className="apagado chico">{t("voto.panel.faltan", { min: MINIMO_ANOTADOS.desde })}</p>
         </>
       )}
       <div className="fila">

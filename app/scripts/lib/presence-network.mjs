@@ -4,6 +4,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Account, Address, Asset, Horizon, Networks, Operation, SorobanDataBuilder, TransactionBuilder, contract, rpc, scValToNative } from "@stellar/stellar-sdk";
+import { isBusyAnswer } from "../../src/lib/nodo-ocupado.ts";
 import { gateCertificateMessage, hereMessage, readingMessage } from "../../src/lib/presencia-mensajes.ts";
 
 export const PASSPHRASE = Networks.TESTNET;
@@ -41,6 +42,9 @@ let down = null;
 /** La falla de conexión con que se cortó todo, si la hubo. El SDK la envuelve en errores que no la nombran. */
 export const connectionProblem = () => down;
 
+/** Lleno, el nodo contesta 200 y lo dice adentro: que se vuelva a mandar. */
+const saysBusy = async (response) => isBusyAnswer(await response.clone().json().catch(() => null));
+
 /** Cada pedido espera hasta 20 segundos y se repite tres veces. Repetir un envío no manda dos: el hash es el mismo. */
 globalThis.fetch = async (input, init = {}) => {
   const { host } = new URL(input instanceof Request ? input.url : input);
@@ -50,8 +54,9 @@ globalThis.fetch = async (input, init = {}) => {
     try {
       const signals = [AbortSignal.timeout(REQUEST_TIMEOUT_MS), ...(init.signal ? [init.signal] : [])];
       const response = await realFetch(input, { ...init, signal: AbortSignal.any(signals) });
-      if (response.status !== 429 && response.status < 500) return response;
-      problem = `it answered ${response.status}`;
+      if (response.status === 429 || response.status >= 500) problem = `it answered ${response.status}`;
+      else if (await saysBusy(response)) problem = "it was full";
+      else return response;
     } catch (error) {
       problem = error?.cause?.code ?? error?.name ?? String(error);
     }

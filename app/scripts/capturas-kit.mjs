@@ -259,11 +259,13 @@ async function pantalla(nombre, ruta, lang, accion, { antes = null } = {}) {
     await capturar(`${nombre}-${lang}-${w}x${h}`, accion);
   }
 }
+/** El botón de lo que se hace: en las pantallas de quien organiza, y en las escenas que ve la gente. */
 const ACCION = ".pantalla-accion .boton";
+const EN_ESCENA = ".scene-action .boton";
 
 const T = {
-  es: { revisar: "Revisar la lista", seguir: "Seguir", crear: "Crear el borrador", importar: "Importar", escribir: "Escribir el código", abrir: "Abrir el puesto", cerrar: "Cerrar el puesto", verificar: "Verificar", siguiente: "Siguiente", enviar: "Inscribir al equipo", listo: "Listo" },
-  en: { revisar: "Review the list", seguir: "Continue", crear: "Create the draft", importar: "Import", escribir: "Type the code", abrir: "Open the station", cerrar: "Close the station", verificar: "Check", siguiente: "Next", enviar: "Sign up the team", listo: "Done" },
+  es: { revisar: "Revisar la lista", seguir: "Seguir", crear: "Crear el borrador", importar: "Importar", escribir: "Escribir el código", abrir: "Abrir el puesto", cerrar: "Cerrar el puesto", verificar: "Verificar", siguiente: "Siguiente", listo: "Listo" },
+  en: { revisar: "Review the list", seguir: "Continue", crear: "Create the draft", importar: "Import", escribir: "Type the code", abrir: "Open the station", cerrar: "Close the station", verificar: "Check", siguiente: "Next", listo: "Done" },
 };
 
 async function archivoElegido(ruta) {
@@ -326,21 +328,19 @@ async function vuelta(lang) {
 
   paso(`La página del evento, la inscripción y el equipo en ${lang}`);
   await cdp.send("Network.clearBrowserCookies");
-  await pantalla("evento-hackaton", `/e/${eventoH.slug}`, lang, ".entrada .boton");
-  await pantalla("inscripcion-dieta", `/e/${eventoH.slug}/inscripcion?entrada=${datosLang.ticketGratis.id}`, lang, ACCION);
-  await pantalla("equipo", `/e/${eventoH.slug}/equipo`, lang, ACCION);
+  await pantalla("evento-hackaton", `/e/${eventoH.slug}`, lang, EN_ESCENA);
+  await pantalla("inscripcion-dieta", `/e/${eventoH.slug}/inscripcion?entrada=${datosLang.ticketGratis.id}`, lang, EN_ESCENA);
+  await pantalla("equipo", `/e/${eventoH.slug}/equipo`, lang, EN_ESCENA);
   // Un error de verdad: sin nombre de equipo.
   await tamano(1440, 900);
   await ir(`/e/${eventoH.slug}/equipo`, lang);
-  await set("#nombre0", "Ana Prueba");
-  await set("#correo0", "ana.prueba@example.com");
-  await clickTexto(t.enviar);
-  await cdp.waitFor(`document.querySelector(".aviso-alerta")`, 30_000);
-  await enDosTamanos("equipo-error", lang, ACCION);
+  await cdp.eval(`document.querySelector(${JSON.stringify(EN_ESCENA)}).click()`);
+  await cdp.waitFor(`document.querySelector(".ask-wrong")`, 30_000);
+  await enDosTamanos("equipo-error", lang, EN_ESCENA);
 
   paso(`La credencial en ${lang}`);
-  await pantalla("credencial-jurado", `/p/${datosLang.jurado.id}?k=${encodeURIComponent(await datosLang.claveDe(datosLang.jurado))}`, lang, ACCION);
-  await pantalla("credencial-participante", `/p/${datosLang.participante.id}?k=${encodeURIComponent(await datosLang.claveDe(datosLang.participante))}`, lang, ACCION);
+  await pantalla("credencial-jurado", `/p/${datosLang.jurado.id}?k=${encodeURIComponent(await datosLang.claveDe(datosLang.jurado))}`, lang, ".credencial-qr");
+  await pantalla("credencial-participante", `/p/${datosLang.participante.id}?k=${encodeURIComponent(await datosLang.claveDe(datosLang.participante))}`, lang, ".credencial-qr");
 
   paso(`El escáner en ${lang}`);
   await tamano(1440, 900);

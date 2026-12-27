@@ -26,7 +26,7 @@ export function PathDetail({ t, stop, telling: { status, text, link } }: { t: T;
           {given.map(({ id: benefitId, name, redeemed, station }) => (
             <li key={benefitId}>
               <span>{name}</span>
-              <span>{redeemed ? t("mundo.camino.estado.done") : station?.trim() || t("evento.credencial.sinMesa")}</span>
+              <span>{redeemed ? t("mundo.camino.estado.done") : station}</span>
             </li>
           ))}
         </ul>

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ResultadoVotacion } from "@/components/voto/ResultadoVotacion.tsx";
 import { getT } from "@/i18n/server.ts";
+import { eventCover } from "@/server/evento/tapa.ts";
 import { describeForLog } from "@/server/log.ts";
 import { getRepo } from "@/server/repo.ts";
 import { publicBallot } from "@/server/voto/lectura.ts";
@@ -23,9 +24,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function BallotPage({ params }: { params: Params }) {
   const ballot = await findBallot((await params).id);
   if (!ballot) notFound();
-  const initial = await publicBallot(getRepo(), ballot).catch((error: unknown) => {
-    console.warn(`[votacion] No se pudo leer la votación ${ballot.id}: ${describeForLog(error)}`);
-    return null;
-  });
-  return <ResultadoVotacion id={ballot.id} initial={initial} />;
+  const repo = getRepo();
+  const event = await repo.getEventById(ballot.eventId);
+  const [initial, island] = await Promise.all([
+    publicBallot(repo, ballot).catch((error: unknown) => {
+      console.warn(`[votacion] No se pudo leer la votación ${ballot.id}: ${describeForLog(error)}`);
+      return null;
+    }),
+    event ? eventCover(event) : undefined,
+  ]);
+  return <ResultadoVotacion id={ballot.id} initial={initial} island={island} />;
 }

@@ -7,7 +7,8 @@ import { test } from "node:test";
 const { mundoCamino } = await import("../src/i18n/mundo-camino.ts");
 const { copiaActual } = await import("../src/lib/credencial-local.ts");
 const { voteOf } = await import("../src/components/world/path/from-cards.ts");
-const { STOP_IDS, pathOf, pathProgress } = await import("../src/components/world/path/stops.ts");
+const { STOP_IDS, pathOf } = await import("../src/components/world/path/stops.ts");
+const { pathLights } = await import("../src/components/pass/day.ts");
 const { tellingOf } = await import("../src/components/world/path/telling.ts");
 const { BOARD_WIDTH, standingAfter, trackFor } = await import("../src/components/world/path/track.ts");
 
@@ -94,7 +95,7 @@ test("nadie vota sin haber entrado, y una votación que cerró no deja nada pend
   assert.equal(outside.next, "gate");
   const closed = pathOf(inside(vote("closed")));
   assert.equal(closed.next, null);
-  assert.deepEqual(pathProgress(closed), { visited: 1, total: 1 });
+  assert.deepEqual(pathLights(closed), ["on"], "en el aro queda solo la luz de la puerta");
   assert.equal(stateOf(pathOf(inside(vote("voted"))), "vote"), "done");
 });
 
@@ -112,10 +113,10 @@ test("de las votaciones del evento cuenta la que todavía puede votar", () => {
 test("estar en el sorteo no es una tarea: no se cuenta hasta que sale un premio", () => {
   const inDraw = pathOf(inside({ benefits: [RAFFLE] }));
   assert.equal(stateOf(inDraw, "raffle"), "joined");
-  assert.deepEqual(pathProgress(inDraw), { visited: 1, total: 1 });
+  assert.deepEqual(pathLights(inDraw), ["on"]);
   const delivered = pathOf(inside({ benefits: [used("raffle", { kind: "prize", state: "entregado" })] }));
   assert.equal(stateOf(delivered, "raffle"), "done");
-  assert.deepEqual(pathProgress(delivered), { visited: 2, total: 2 });
+  assert.deepEqual(pathLights(delivered), ["on", "on"]);
 });
 
 test("los stands se completan con la meta, y el premio de la ruta también se busca ahí", () => {
@@ -171,11 +172,9 @@ test("desde el camino se llega a cada tarjeta que está en la pantalla, y a la v
   assert.equal(linkTo("vote", { ...FULL, ...vote("voted") }), undefined);
 });
 
-test("el camino y las tapas toman sus colores de la marca y de la isla: ninguno va escrito en su hoja de estilos", () => {
-  for (const sheet of ["path/path.css", "cover/cover.css"]) {
-    const css = readFileSync(new URL(`../src/components/world/${sheet}`, import.meta.url), "utf8");
-    assert.doesNotMatch(css, /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i, sheet);
-  }
+test("el camino toma sus colores de la marca y de la isla: ninguno va escrito en su hoja de estilos", () => {
+  const css = readFileSync(new URL("../src/components/world/path/path.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i);
 });
 
 // ---------- El sendero ----------

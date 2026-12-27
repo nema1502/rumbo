@@ -25,7 +25,9 @@ test("cada ruta privada manda sin referente, sin indexar, sin adivinar el tipo y
   assert.equal(de("/p/:path*")["Content-Security-Policy"], "img-src 'self' data:");
   // lo que ya estaba sigue
   assert.deepEqual(config.serverExternalPackages, ["@stellar/stellar-sdk", "postgres", "@solana/web3.js", "@solana/spl-token"]);
+  // con todas las funciones viajan estos tres y nada más; las letras de las imágenes de compartir van solo con ellas (og-evento.test.mjs)
   assert.deepEqual(config.outputFileTracingIncludes["/**"], ["./deploy/testnet.json", "./deploy/rumbo-vote.json", "./certs/*.crt"]);
+  assert.deepEqual(Object.keys(config.outputFileTracingIncludes), ["/**", "/**/opengraph-image*"]);
   assert.equal(config.poweredByHeader, false);
 });
 

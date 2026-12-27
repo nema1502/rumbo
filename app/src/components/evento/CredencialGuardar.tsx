@@ -1,8 +1,13 @@
 "use client";
+// Guarda la credencial en este celular, para que abra sin señal, y dice cómo dejarla a mano. Se guarda sola, se abra o no la
+// explicación, y otra vez cada vez que cambia algo.
 import { useEffect, useRef, useState } from "react";
 import { useCardNews } from "@/components/world/path/card-news.ts";
+import { Pop } from "@/components/aura/Pop.tsx";
+import { ToolFace } from "@/components/pass/ToolFace.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { copiaActual, guardar, type Copia } from "@/lib/credencial-local.ts";
+import { Icon } from "@/world/icons.tsx";
 import { useEstadoCredencial } from "./CredencialAlDia.tsx";
 
 async function preparar() {
@@ -48,13 +53,14 @@ export function CredencialGuardar({ copia, clave }: { copia: Copia; clave: strin
   }, [copia, clave, estado, noticias]);
 
   return (
-    <aside className="tarjeta credencial-guardar chico">
+    <Pop className="why tool" label={t("pase.hoja.guardar")} icon={<ToolFace icon={<Icon name="noSignal" />}>{t("pase.hoja.senal")}</ToolFace>}>
       {id && <link rel="manifest" href={`/p/inicio/${id}/manifest.webmanifest`} />}
-      <strong role="status">
-        {t(id ? "evento.credencial.guardada" : id === null ? "evento.credencial.noGuardada" : "evento.credencial.guardando")}
-      </strong>
-      {id && <p>{t("evento.credencial.inicio")}</p>}
-      {id !== null && <p>{t("evento.credencial.interno")}</p>}
-    </aside>
+      <strong className="why-title">{t("pase.hoja.guardar")}</strong>
+      <div className="why-text">
+        <p role="status">{t(id ? "evento.credencial.guardada" : id === null ? "evento.credencial.noGuardada" : "evento.credencial.guardando")}</p>
+        {id && <p>{t("evento.credencial.inicio")}</p>}
+        {id !== null && <p>{t("evento.credencial.interno")}</p>}
+      </div>
+    </Pop>
   );
 }

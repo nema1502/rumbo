@@ -4,7 +4,7 @@
 // Solo en el evento de muestra: la credencial abierta se presta al escáner de este mismo navegador, para que una persona con un
 // solo aparato haga los dos lados. No se copia el texto del QR, que vence a los 20 segundos y en un celular la pestaña de atrás
 // queda congelada: se deja lo mismo con lo que la credencial lo arma, y el escáner lo arma en el momento, con la llave que
-// este navegador ya tenía. La presta solo la guía (components/evento/GuiaMuestra.tsx), que en otro evento no existe.
+// este navegador ya tenía. La presta solo el recorrido del evento de muestra (components/pass/useSampleTour.ts), que en otro no existe.
 import { certifiedPhone, currentPayload } from "./qr-celular.ts";
 import type { LiveGrant } from "./qr-live.ts";
 

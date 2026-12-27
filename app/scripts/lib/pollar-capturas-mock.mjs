@@ -68,11 +68,13 @@ export function instalarPollarFalso(window) {
 }
 export const POLLAR_FALSO = `(${instalarPollarFalso.toString()})(window)`;
 
-export const ACCION_CONFIRMACION = '.pantalla-accion [role="group"] .boton-primario';
+/** Donde se da el permiso: en la inscripción va adentro de la zona del botón, y en el ingreso es esa zona. */
+const PERMISO = ':is(.scene-action [role="group"], .scene-action[role="group"], .pantalla-accion [role="group"])';
+export const ACCION_CONFIRMACION = `${PERMISO} .boton-primario`;
 /** La misma secuencia en Chrome y en Node: ver permiso, capturarlo, pulsar y recién entonces responder.
  * SEP-53 y Soroban usan el permiso local de Rumbo; la línea usa onConfirmationRequest del falso. */
 export async function resolverConfirmacion({ cdp, capturar, sinPedidos, proximoPedido, contestar }, { nombre, autorizar, cancelar, tipo, llave, aceptar = true }) {
-  const buttons = '[...document.querySelectorAll(\'.pantalla-accion [role="group"] button\')]';
+  const buttons = `[...document.querySelectorAll(${JSON.stringify(`${PERMISO} button`)})]`;
   const find = `${buttons}.find((b) => !b.disabled && b.textContent.trim() === ${JSON.stringify(aceptar ? autorizar : cancelar)})`;
   if (!(await cdp.waitFor(`!!(${find})`, 30_000)).ok) throw new Error(`${nombre}: no apareció el permiso`);
   sinPedidos();

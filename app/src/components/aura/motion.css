@@ -1,0 +1,164 @@
+/*
+  El movimiento de Rumbo. Lo trae globals.css, así que vale en toda la app.
+
+  Una sola idea: en Rumbo todo es de madera y de papel, y se mueve como la aguja de una brújula. Sale rápido, se pasa apenas,
+  vuelve y se queda quieto. Son seis verbos, y lo que no está acá no se mueve:
+
+  1. SE HUNDE     lo que se toca, en el mismo cuadro.                               Solo, en los botones. Para lo demás, .toca
+  2. LLEGA        lo nuevo: sube 16 px y se asienta, en fila de a cinco.            Solo, en las pantallas. Para lo demás, .llegan
+  3. SE DA VUELTA lo que cambia de cara: una pieza, un número.                      .voltea y .voltea-numero
+  4. VIAJA        la cámara, de una pantalla a otra. El mundo queda, se mueve uno.  travel(), wave() y jump(), en camera.ts
+  5. BUSCA        la aguja, mientras el servidor contesta.                          .busca, y sola en un botón con aria-busy="true"
+  6. PASÓ         la ola y el sello: solo lo que el servidor confirmó, y una vez.   .ola y .sello-cae
+
+  Y dos silencios. En la puerta (/scan), nada: el verde está entero en el primer cuadro. En reposo, nada tampoco.
+
+  Todo es transform y opacity, que un celular barato mueve sin preguntarle al procesador. La única excepción es la ola que cambia
+  la luz de una pantalla entera, que la recorta (clip-path).
+*/
+
+:root {
+  /* Cuánto dura cada verbo */
+  --t-toque: 70ms;
+  --t-suelta: 240ms;
+  --t-sale: 90ms;
+  --t-vuelta: 460ms;
+  --t-llega: 480ms;
+  --t-viaja: 560ms;
+  --t-ola: 620ms;
+  --t-pasa: 900ms;
+  --t-busca: 3200ms;
+  /* Lo que espera cada uno en la fila al que tiene adelante */
+  --t-fila: 45ms;
+
+  /* Cuánto se hunde lo que se toca: lo chico más, lo grande casi nada */
+  --hunde-chico: 0.9;
+  --hunde: 0.965;
+  --hunde-grande: 0.985;
+
+  /* Cómo. El asiento (se pasa 1 %) es para lo que pesa: pantallas, paneles, tarjetas. La aguja (se pasa 16 %), para lo chico
+     y para el sello. Son un resorte de verdad, muestreado; la línea de arriba es para el navegador que no conoce linear(). */
+  --c-sale: cubic-bezier(0.4, 0, 1, 1);
+  --c-viaja: cubic-bezier(0.32, 0.72, 0, 1);
+  --c-cruza: cubic-bezier(0.7, 0, 0.2, 1);
+  --c-asiento: cubic-bezier(0.2, 0.7, 0.1, 1.02);
+  --c-aguja: cubic-bezier(0.5, 1.7, 0.1, 1);
+}
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --c-asiento: linear(
+      0, 0.006 1.5%, 0.025 3.3%, 0.056 5%, 0.101 7%, 0.197 10.5%, 0.521 21.3%, 0.613 24.8%, 0.695 28.2%, 0.76 31.5%, 0.816 34.8%, 0.865 38.3%,
+      0.905 41.8%, 0.941 46%, 0.969 50.5%, 0.989 55.5%, 1.003 61.3%, 1.011 75.3%, 1
+    );
+    --c-aguja: linear(
+      0, 0.008 1.5%, 0.037 3.3%, 0.083 5%, 0.142 6.8%, 0.288 10.3%, 0.708 19.3%, 0.821 22%, 0.919 24.8%, 0.993 27.3%, 1.053 29.8%, 1.099 32.3%,
+      1.134 35%, 1.162 39.8%, 1.155 45%, 1.129 49.8%, 1.022 64.5%, 0.981 75%, 0.975 87.3%, 0.99 99.8%, 1
+    );
+  }
+}
+
+/* ---------- 1. Se hunde ---------- */
+/* El hundido reemplaza al parpadeo gris que pone el celular, y no espera a ver si viene un segundo toque. */
+.boton, .boton-icono, .tarjeta-toca, .toca { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .boton, .boton-icono, .tarjeta-toca, .toca { transition: transform var(--t-suelta) var(--c-asiento), background-color var(--t-sale) linear; }
+  :is(.boton, .toca):active { transform: scale(var(--hunde)); transition-duration: var(--t-toque); }
+  .boton-icono:active { transform: scale(var(--hunde-chico)); transition-duration: var(--t-toque); }
+  .tarjeta-toca:active { transform: scale(var(--hunde-grande)); transition-duration: var(--t-toque); }
+
+  /* ---------- 2. Llega ---------- */
+  /* Va en los hijos y nunca en el envoltorio: con transform, un envoltorio se lleva a lo que es fixed (la pantalla en vivo). Y con
+     "backwards", no "both": al terminar, cada uno queda libre. Sin fundido: solo sube. En la puerta no se mueve nada. */
+  :is(.pantalla:not(.esc-pantalla), .panel, .informe, .llegan) > *, .lista > li { animation: llega var(--t-llega) var(--c-asiento) backwards; }
+  :is(.pantalla, .panel, .informe, .llegan) > :nth-child(2), .lista > li:nth-child(2) { animation-delay: var(--t-fila); }
+  :is(.pantalla, .panel, .informe, .llegan) > :nth-child(3), .lista > li:nth-child(3) { animation-delay: calc(2 * var(--t-fila)); }
+  :is(.pantalla, .panel, .informe, .llegan) > :nth-child(4), .lista > li:nth-child(4) { animation-delay: calc(3 * var(--t-fila)); }
+  :is(.pantalla, .panel, .informe, .llegan) > :nth-child(n + 5), .lista > li:nth-child(n + 5) { animation-delay: calc(4 * var(--t-fila)); }
+  /* El botón de abajo y la imagen que manda ya están: ni el pulgar ni el ojo los persiguen. */
+  .pantalla > .pantalla-accion, .panel > .panel-accion, [data-fija] { animation: none !important; }
+
+  /* ---------- 3. Se da vuelta ---------- */
+  /* Como una hoja de papel: el dibujo nuevo entra de canto y se abre. En React alcanza con cambiarle la key. */
+  .voltea { animation: voltea var(--t-vuelta) var(--c-aguja) backwards; }
+  .voltea-numero { display: inline-block; animation: voltea-numero var(--t-vuelta) var(--c-aguja) backwards; }
+
+  /* ---------- 5. Busca ---------- */
+  .busca { animation: busca var(--t-busca) ease-in-out infinite; }
+
+  /* ---------- 6. Pasó ---------- */
+  /* La ola es un círculo que crece, y no un recorte: así no le pide nada al procesador. Se le dice de dónde sale (--x, --y). */
+  .ola { animation: ola var(--t-ola) var(--c-viaja) both; }
+  .sello-cae { animation: sello-cae var(--t-pasa) var(--c-aguja) backwards; }
+}
+@keyframes llega { from { transform: translateY(16px); } }
+@keyframes voltea { from { transform: perspective(700px) rotateY(-90deg); } }
+@keyframes voltea-numero { from { transform: perspective(300px) rotateX(90deg); } }
+/* Sale del rumbo de la marca, 35 grados, y vuelve ahí: si la respuesta llega justo, ya está en su lugar. */
+@keyframes busca {
+  0%, 100% { transform: rotate(35deg); }
+  17% { transform: rotate(-26deg); }
+  37% { transform: rotate(98deg); }
+  54% { transform: rotate(6deg); }
+  69% { transform: rotate(63deg); }
+  83% { transform: rotate(20deg); }
+  92% { transform: rotate(41deg); }
+}
+@keyframes ola { from { transform: translate(-50%, -50%) scale(0); } to { transform: translate(-50%, -50%) scale(1); } }
+@keyframes sello-cae { from { opacity: 0; transform: scale(1.55) rotate(-14deg); } 12% { opacity: 1; } }
+
+/* La ola mide más de dos pantallas, para que llegue a la esquina desde donde salga. El color es el del evento. */
+.ola { position: absolute; left: var(--x, 50%); top: var(--y, 50%); width: 240vmax; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+
+/* Un botón que espera sigue naranja: la aguja busca adentro, y el texto dice qué se espera. */
+.boton[aria-busy="true"] { background: var(--acento); color: var(--sobre-color); cursor: progress; }
+.boton[aria-busy="true"]::before {
+  content: ""; flex: none; width: 0.62em; height: 1.5em; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: linear-gradient(currentColor 50%, color-mix(in srgb, currentColor 35%, transparent) 50%);
+}
+@media (prefers-reduced-motion: no-preference) { .boton[aria-busy="true"]::before { animation: busca var(--t-busca) ease-in-out infinite; } }
+
+/* ---------- 4. Viaja ---------- */
+/* Lo pide camera.ts con document.startViewTransition. Donde el navegador no lo tiene, la pantalla nueva aparece y llega con la
+   regla 2. La primera línea alcanza para ir de la portada, que es un HTML aparte, a la app. */
+@view-transition { navigation: auto; }
+
+/* Si a un celular lento le falta una de las dos fotos, atrás hay papel y no un blanco que encandila. */
+::view-transition { background: var(--papel); }
+
+/* Sin nada en común, la nueva aparece encima de la vieja, y sus partes llegan con la regla 2. La vieja no se apaga antes: entre
+   una y otra quedaría un cuadro en blanco. */
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation: none; }
+::view-transition-new(root) { animation: vt-entra 180ms linear both; }
+@keyframes vt-entra { from { opacity: 0; } }
+
+/* Con algo en común, la cámara se mete ahí. Las dos pantallas son dos fotos de lo mismo a distinta distancia: se agrandan
+   juntas, cada cuadro coinciden, y la nueva aparece encima. Las medidas las pone camera.ts. */
+:is([data-viaja="acerca"], [data-viaja="aleja"])::view-transition-old(root) { transform-origin: 0 0; animation: camara-sale var(--t-viaja) var(--c-camara) both; }
+:is([data-viaja="acerca"], [data-viaja="aleja"])::view-transition-new(root) { transform-origin: 0 0; animation: camara-entra var(--t-viaja) var(--c-camara) both, vt-entra 170ms 30ms linear both; }
+/* Al alejarse la vieja se achica: va arriba y se apaga sobre la nueva, que ya llena la pantalla. */
+[data-viaja="aleja"]::view-transition-old(root) { z-index: 1; animation: camara-sale var(--t-viaja) var(--c-camara) both, vt-sale 170ms 30ms linear both; }
+[data-viaja="aleja"]::view-transition-new(root) { animation: camara-entra var(--t-viaja) var(--c-camara) both; }
+@keyframes vt-sale { to { opacity: 0; } }
+@keyframes camara-sale { to { transform: translate(var(--sale-x), var(--sale-y)) scale(var(--sale-s)); } }
+@keyframes camara-entra { from { transform: translate(var(--entra-x), var(--entra-y)) scale(var(--entra-s)); } }
+
+/* La ola que cambia la luz: sale de donde se le dice y llega hasta la esquina. Mientras dura, nadie viaja aparte. */
+[data-viaja="ola"] * { view-transition-name: none !important; }
+:is([data-viaja="ola"], [data-viaja="salto"])::view-transition-new(root) { animation: amanece var(--t-ola) var(--c-viaja) both; }
+/* El salto: mientras la luz cambia, la persona va de donde estaba a donde queda. Es lo único que viaja aparte: cada cosa más es otra
+   foto que el celular tiene que mover. */
+[data-viaja="salto"] .me { view-transition-name: me; }
+[data-viaja="salto"]::view-transition-group(me) { animation-duration: 720ms; animation-timing-function: var(--c-aguja); }
+@keyframes amanece { from { clip-path: circle(0 at var(--ola-x) var(--ola-y)); } to { clip-path: circle(var(--ola-r) at var(--ola-x) var(--ola-y)); } }
+
+/* ---------- Quieto y hermoso ---------- */
+/* Lo que cambia, cambia de una vez y queda en su lugar. globals.css ya baja la duración a casi nada, y faltaban dos cosas:
+   una sola vuelta (algo infinito titilaría) y ninguna espera (lo que está en la fila se quedaba corrido hasta su turno). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-delay: 0s !important; }
+  @view-transition { navigation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  /* La aguja que esperaba queda en el rumbo de la marca. */
+  .busca, .boton[aria-busy="true"]::before { transform: rotate(35deg); }
+}

@@ -1,8 +1,5 @@
-/* El camino de quien asiste, debajo del QR de su credencial. Los colores del dibujo son los de su isla (world.css). */
+/* El camino de quien asiste, en la hoja de su credencial. Los colores del dibujo son los de su isla (world.css). */
 .path { display: grid; gap: 10px; min-width: 0; }
-.path-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.tarjeta .path-header h2 { margin: 0; font-size: 1.2rem; }
-.path-header span { color: var(--apagado); font-weight: 600; font-size: var(--auxiliar); }
 
 /* ---------- El tablero ---------- */
 
@@ -59,21 +56,10 @@
 }
 .path-detail-name { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .path-detail-name strong { color: var(--tinta); font: 800 1.1rem/1.2 var(--display); letter-spacing: -0.01em; }
-.tarjeta .path-detail .chip { margin: 0; }
+.path-detail .chip { margin: 0; }
 .path-detail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .path-detail li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
 .path-detail .enlace { justify-self: start; padding: 0; margin-bottom: -10px; color: var(--acento-texto); }
-
-/* ---------- Dónde va en la credencial: siempre debajo del QR ---------- */
-
-@media (max-width: 719px) {
-  .credencial-pantalla .path { order: -1; }
-}
-@media (min-width: 720px) {
-  .credencial-cuerpo:has(> .path) { grid-template-rows: auto 1fr; }
-  .credencial-cuerpo > .path { grid-area: 2 / 1; align-self: start; }
-  .credencial-cuerpo > .path + .credencial-datos { grid-area: 1 / 2 / span 2; }
-}
 
 /* ---------- Lo que se mueve: solo cuando la mesa leyó el QR ---------- */
 

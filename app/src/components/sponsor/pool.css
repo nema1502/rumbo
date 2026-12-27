@@ -1,0 +1,59 @@
+/* La página de un auspicio (PoolScene.tsx). Lo que comparte con el informe, en sponsor-scene.css; la gente y sus monedas, en crowd.css. */
+
+/* El aire de arriba es el del aro. Llena, la foto lo pisa con las cabezas de atrás. En un celular bajito se achica, para que el botón
+   quede a la vista, y también si abajo hay algo más. */
+.pool .sponsor-floor { padding-top: 24px; }
+.pool { --crowd-most: max(140px, 49svh - 103px - var(--below, 0px)); }
+.pool:has(.truth-check) { --below: 24px; }
+.pool:has(.pool-warning) { --below: 54px; }
+.pool:has(.pool-warning + .pool-warning) { --below: 108px; }
+
+.pool-bar { display: flex; gap: 5px; height: clamp(22px, 3.6svh, 30px); margin-top: 10px; }
+/* El canto de abajo es el mismo de las monedas: es algo que pesa, y se ve también con un color claro. */
+.pool-bar i { flex: 1 1 0; min-width: 6px; border-radius: 9px; background: var(--event); box-shadow: inset 0 -6px 0 color-mix(in srgb, var(--event) 45%, var(--event-dark)); }
+.pool-bar [data-part="paying"] { opacity: 0.55; }
+.pool-bar [data-part="back"] { background: none; border: 2px dashed var(--control); box-shadow: none; }
+
+.pool-sums { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; margin: 10px 0 0; }
+.pool-sums dt { font: 600 1rem/1.2 var(--texto); color: var(--tinta-2); }
+.pool-sums dd { margin: 0; font: 800 clamp(2.4rem, 6.4svh, 3.4rem)/0.95 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.pool-sums [data-part="back"] { margin-left: auto; text-align: right; }
+
+/* Los avisos van en amarillo y con el porqué adentro: son lo primero que alguien tiene que saber. */
+.pool-warning { margin-top: 10px; border-radius: 18px; background: var(--amarillo); color: var(--sobre-color); font-size: 0.98rem; }
+.pool-warning summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 16px; font-weight: 700; cursor: pointer; list-style: none; }
+.pool-warning summary::-webkit-details-marker { display: none; }
+.pool-warning summary::after {
+  content: "?"; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--sobre-color); color: var(--amarillo); font: 800 0.95rem/1 var(--display);
+}
+.pool-warning p { padding: 0 16px 14px; line-height: 1.4; }
+
+/* Es solo para el lector de pantalla: el número se acomoda como si no estuviera. */
+.pool-count { display: contents; }
+
+@media screen and (min-width: 900px) {
+  .pool .sponsor-floor { padding-top: max(110px, 16svh); }
+  .pool { --crowd-most: calc(100svh - 340px); }
+  .pool-sums dd { font-size: 4.4rem; }
+  .pool-warning { grid-column: 1; max-width: 320px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Cuando entra alguien, una moneda pasa de un bloque al otro. */
+  .pool-bar i { transition: flex-grow var(--t-llega) var(--c-asiento); }
+  .pool-bar [data-part="paying"] { animation: crowd-beats 1.4s ease-in-out infinite alternate; }
+}
+
+/* En papel: con tinta y sin el cielo ni los botones, aunque en la pantalla sea de noche. */
+@media print {
+  .scene.pool { --papel: #ffffff; --tinta: #000000; --tinta-2: #222222; --control: #666666; min-height: 0; background: none; color-scheme: light; }
+  .pool :is(.scene-bar, .scene-action, .flat-sky, .ground) { display: none; }
+  .pool-bar i { print-color-adjust: exact; }
+}
+
+/* Stellar no contestó (PoolOffline.tsx) */
+.pool-offline .scene-stage { justify-content: center; gap: 14px; padding-bottom: 24px; }
+.pool-offline .dial { --dial: min(300px, 40svh); margin-bottom: 18px; }
+.pool-offline h1 { font-size: 3.2rem; line-height: 0.92; }
+.pool-offline p { color: var(--tinta-2); font-size: 1.1rem; }

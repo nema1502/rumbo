@@ -60,7 +60,8 @@ export function Publicando({ slug, initial, autoStart, event }: PublicandoProps)
   const estado = published ? "listo" : problema ? "todaviaNo" : empezado ? "titulo" : "confirmarTitulo";
   return (
     <section className="publish" data-light={light} data-page-light={light} data-open={published || undefined}>
-      <header>
+      {/* Lo que va pasando se anuncia solo, y la zona está desde antes de tocar Publicar. */}
+      <header aria-live="polite">
         {/* Baila mientras se prepara la inscripción, y se planta cuando abre (docs/marca.md). */}
         {empezado && !(problema && !published) && <DancingMark dancing={!published && corriendo} size={60} />}
         <p data-dato>{name}</p>

@@ -93,7 +93,7 @@ test("fragmento: normaliza doce caracteres, borra antes de usar, no acepta longi
 test("fragmento: abre una vez por el POST existente, después de restaurar la sesión; nunca calienta el hash", async () => {
   const codigo = await fuente("Escaner");
   assert.match(codigo, /consumirCodigoFragmento\(location, history\)/);
-  assert.match(codigo, /fase !== "elegir"/);
+  assert.match(codigo, /fase !== "abriendo"/);
   assert.match(codigo, /codigoEnlaceRef.current = null;\s*setCodigo\(code\);\s*void abrirCodigo\(code\)/);
   assert.match(codigo, /postJson[^\n]*\("\/api\/scan\/open", \{ code, scannerId \}/);
   assert.doesNotMatch(codigo, /location\.href|console\.(log|warn|error)/);
@@ -104,8 +104,8 @@ test("warm: excluye APIs, credenciales en fragmentos y orígenes ajenos; conserv
   assert.equal(typeof dispositivo.urlsRecursosSeguros, "function");
   assert.deepEqual(dispositivo.urlsRecursosSeguros([
     "/scan", "/_next/static/chunks/respaldo.js", "/api/scan/open", "/scan#ABCD-EFGH-JKLM",
-    "https://ajeno.test/track", "https://fonts.gstatic.com/fuente.woff2", "/_next/static/chunks/respaldo.js",
-  ], "https://rumbo.test"), ["https://rumbo.test/scan", "https://rumbo.test/_next/static/chunks/respaldo.js", "https://fonts.gstatic.com/fuente.woff2"]);
+    "https://ajeno.test/track", "/letras/inter-1.woff2", "/_next/static/chunks/respaldo.js",
+  ], "https://rumbo.test"), ["https://rumbo.test/scan", "https://rumbo.test/_next/static/chunks/respaldo.js", "https://rumbo.test/letras/inter-1.woff2"]);
 });
 
 test("al abrir prepara el respaldo antes de escanear y vuelve a calentar sus chunks", async () => {

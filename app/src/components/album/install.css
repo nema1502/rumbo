@@ -1,0 +1,18 @@
+/* Instalar Rumbo (InstallRumbo.tsx): un atardecer, un celular y su ícono recién puesto. */
+.install {
+  display: grid; grid-template-columns: 138px minmax(0, 1fr); align-items: center; gap: 20px; overflow: hidden; min-height: 214px; padding: 0 20px 0 22px; border-radius: 30px;
+  background: radial-gradient(circle at 24% 118%, #ffe09a 0 60px, #f59a54 60.5px 112px, #dc6a4f 112.5px 172px, #a34d6d 172.5px 246px, #6d3f73 246.5px); color: #fff7ec;
+}
+.install-phone {
+  align-self: end; display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; height: 186px; padding: 28px 14px 0; align-content: start;
+  border: 7px solid #0f1c2e; border-bottom: 0; border-radius: 30px 30px 0 0; background: #24375a;
+}
+.install-phone i { aspect-ratio: 1; border-radius: 9px; background: #3b5380; }
+.install-icon { display: grid; place-items: center; aspect-ratio: 1; border-radius: 9px; scale: 1.5; z-index: 1; background: #0f1c2e; color: #fff7ec; box-shadow: 0 5px 14px rgba(5, 12, 24, 0.55); }
+.install-icon svg { width: 76%; height: 76%; }
+.install-words { display: grid; justify-items: start; gap: 14px; }
+.install h2 { font-size: 2rem; line-height: 0.95; letter-spacing: -0.04em; }
+.install ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font: 700 1.02rem/1.2 var(--texto); }
+.install li { display: flex; align-items: center; gap: 10px; }
+.install li svg { flex: none; width: 26px; height: 26px; padding: 4px; border-radius: 8px; background: #fff7ec; color: #0f1c2e; stroke-width: 2.4; }
+.install .boton { background: #fff7ec; color: #0f1c2e; font-weight: 700; }

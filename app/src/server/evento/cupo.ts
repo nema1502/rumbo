@@ -74,7 +74,7 @@ export function isSoldOut(cupo: ContractCapacity | null): boolean {
  * emite más. Un lugar reservado por una inscripción que no terminó no cuenta: si la cortó el servidor, el lugar vuelve
  * cuando otra persona lo pide (emitir.ts), y para pedirlo la entrada tiene que seguir a la vista.
  */
-export async function soldOutTickets(repo: Repo, event: EventRecord, tickets: TicketType[]): Promise<Set<string>> {
+export async function soldOutTickets(repo: Repo, event: EventRecord, tickets: readonly TicketType[]): Promise<Set<string>> {
   const full = await repo.eventFull(event, "issued");
   const soldOut = await Promise.all(tickets.map(async (ticket) => full || isSoldOut(await readContractCapacity(ticket.contractId ?? event.contractId))));
   return new Set(tickets.filter((_, i) => soldOut[i]).map((ticket) => ticket.id));

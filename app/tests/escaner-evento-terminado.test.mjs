@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { test } from "node:test";
-import ts from "typescript";
+import { SCENE_PARTS, componente, nodes } from "./lib/componente.mjs";
 import * as colaLib from "../src/lib/cola.ts";
 import * as api from "../src/lib/escaner-api.ts";
 import * as anotar from "../src/lib/escaner-anotar.ts";
@@ -19,33 +17,7 @@ import { escaner } from "../src/i18n/escaner.ts";
 // servidor (401 expired), no el reloj del celular: si no queda nada por mandar ni por revisar, el puesto se cierra
 // solo y se avisa; si queda algo, sigue a la vista, ya sin la lista. Sin cámara ni red: el mismo arnés del escáner
 // (tests/escaner-canje-pendiente.test.mjs), con los códigos de puesto reales (station-code.ts).
-const require = createRequire(import.meta.url);
 const tick = () => new Promise((resolve) => setImmediate(resolve));
-
-function componente(path, imports, initial = []) {
-  const slots = [...initial], effects = [], timers = [], intervals = [];
-  let index = 0;
-  const react = {
-    useState(value) { const i = index++; if (!(i in slots)) slots[i] = value; return [slots[i], (v) => { slots[i] = typeof v === "function" ? v(slots[i]) : v; }]; },
-    useRef(value) { const i = index++; return slots[i] ??= { current: value }; },
-    useCallback(fn, deps) { const i = index++; const old = slots[i]; if (!old || deps.some((d, j) => d !== old.deps[j])) slots[i] = { deps, fn }; return slots[i].fn; },
-    useEffect(fn, deps) { const i = index++; const old = slots[i]; if (!old || deps.some((d, j) => d !== old.deps[j])) { old?.cleanup?.(); slots[i] = { deps }; effects.push(() => { slots[i].cleanup = fn(); }); } },
-  };
-  const jsx = (type, props) => ({ type, props });
-  const source = ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const exports = {};
-  const timer = (fn, ms) => { const t = { fn, ms, active: true }; timers.push(t); return t; };
-  new Function("require", "exports", "setTimeout", "clearTimeout", "setInterval", "clearInterval", source)(
-    (name) => name === "react" ? react : name === "react/jsx-runtime" ? { jsx, jsxs: jsx } : name in imports ? imports[name] : require(name),
-    exports, timer, (t) => { t.active = false; }, (fn, ms) => { const t = { fn, ms, active: true }; intervals.push(t); return t; }, (t) => { t.active = false; },
-  );
-  return { timers, intervals, dispose() { for (const slot of slots) slot?.cleanup?.(); }, render(name, props = {}) { index = 0; const tree = exports[name](props); while (effects.length) effects.shift()(); return tree; } };
-}
-
-function nodes(tree) {
-  if (!tree || typeof tree !== "object") return [];
-  return [tree, ...[tree.props?.children].flat(Infinity).flatMap(nodes)];
-}
 
 const station = { id: "lunch", kind: "benefit", name: "Almuerzo", place: null, food: true };
 const pass = { id: "AAAAAAAA", name: "Ana Prueba", benefits: [station.id], checkedInAt: "2026-01-01T09:00:00Z", redeemed: {} };
@@ -80,8 +52,9 @@ async function scanner({ photo = snapshot(), online = true, preset, desfase = 0,
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: online } });
   globalThis.window = { addEventListener() {}, removeEventListener() {} };
   if (preset) await preset(queue);
-  const view = componente("../src/components/escaner/Escaner.tsx", {
-    "@/components/ui.tsx": { Aviso: "Aviso", Boton: "Boton", Campo: "Campo", Chip: "Chip", Pantalla: "Pantalla" },
+  const view = componente("components/escaner/Escaner.tsx", {
+    ...SCENE_PARTS,
+    "@/components/ui.tsx": { Aviso: "Aviso", Boton: "Boton", Campo: "Campo", Chip: "Chip" },
     "@/i18n/client.tsx": { useT: () => (key) => escaner.es[key] ?? key, useLang: () => "es" },
     "@/lib/cola.ts": { ...colaLib, abrirCola: async () => queue },
     "@/lib/escaner-api.ts": api,

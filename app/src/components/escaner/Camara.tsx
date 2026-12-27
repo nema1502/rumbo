@@ -1,10 +1,11 @@
 "use client";
-// La cámara del celular leyendo QR con jsQR. Dibuja cada cuadro en un lienzo escondido y lo decodifica
-// unas ocho veces por segundo. Cuando hay una lectura la avisa y, mientras `activa` sea false (el
-// veredicto está en pantalla), sigue filmando pero no decodifica.
-import jsQR from "jsqr";
+// La cámara del celular leyendo QR (qr-camara.ts), de borde a borde y con la mira encima. Dibuja lo de la mira en un
+// lienzo escondido y lo decodifica unas ocho veces por segundo. Cuando hay una lectura la avisa y, mientras
+// `activa` sea false (el veredicto está en pantalla), sigue filmando pero no decodifica.
 import { useEffect, useRef } from "react";
 import { mientrasVisible } from "@/lib/escaner-dispositivo.ts";
+import { DECODE_SIDE, aimSquare, lookAt, readFrame } from "@/lib/qr-camara.ts";
+import { Aim } from "./Aim.tsx";
 
 export type CameraProblem = "permiso" | "sinCamara";
 
@@ -17,8 +18,6 @@ interface Props {
 
 /** Cada cuántos milisegundos se intenta leer un QR. */
 const SCAN_EVERY_MS = 120;
-/** El ancho máximo del cuadro que se decodifica: alcanza para un QR y no cansa al celular. */
-const MAX_DECODE_WIDTH = 640;
 
 export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -38,6 +37,7 @@ export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
       let stream: MediaStream | null = null;
       let frame = 0;
       let ultimo = 0;
+      let intento = 0;
       const parar = () => {
         cancelAnimationFrame(frame);
         stream?.getTracks().forEach((track) => track.stop());
@@ -52,15 +52,15 @@ export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
         const width = video.videoWidth;
         const height = video.videoHeight;
         if (!width || !height) return;
-        const scale = Math.min(1, MAX_DECODE_WIDTH / width);
-        canvas.width = Math.round(width * scale);
-        canvas.height = Math.round(height * scale);
+        const box = video.getBoundingClientRect();
+        const aim = video.parentElement?.querySelector(".esc-mira")?.getBoundingClientRect() ?? box;
+        canvas.width = canvas.height = DECODE_SIDE;
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         if (!ctx) return;
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const code = jsQR(image.data, image.width, image.height, { inversionAttempts: "dontInvert" });
-        if (code?.data) onLecturaRef.current(code.data);
+        ctx.setTransform(...lookAt(aimSquare({ width, height }, box, aim), intento++));
+        ctx.drawImage(video, 0, 0, width, height);
+        const text = readFrame(ctx.getImageData(0, 0, DECODE_SIDE, DECODE_SIDE));
+        if (text) onLecturaRef.current(text);
       }
 
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -93,7 +93,7 @@ export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
     <div className="esc-camara">
       <video ref={videoRef} aria-label={etiqueta} playsInline muted autoPlay />
       <canvas ref={canvasRef} hidden />
-      <div className="esc-mira" aria-hidden="true" />
+      <Aim />
     </div>
   );
 }

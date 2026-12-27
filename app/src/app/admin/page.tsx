@@ -1,21 +1,21 @@
-// La puerta de quien organiza: sin sesión, "Entrar como organizador" (con Google o con el correo, por Pollar);
-// con sesión, "Mis eventos" (los propios y los que coorganiza, con su etiqueta, y arriba su cuenta para pasársela a
-// quien lo tiene que sumar) y "Crear evento". Si llega con ?volver=/admin/<evento> (la sesión venció en el panel,
-// o el panel pidió entrar), después de entrar vuelve ahí; solo a una ruta propia que empiece con /admin/. Con
-// Pollar apagado no hay cuenta de organizador: la lista de paneles, que se abren con la clave de cada evento.
+// La puerta de quien organiza: sin sesión, el ingreso (con Google o con el correo, por Pollar); con sesión, el álbum de sus
+// eventos (los propios y los que coorganiza), el lugar para armar otro, y al pie su cuenta, para pasársela a quien lo tiene que
+// sumar. Si llega con ?volver=/admin/<evento> (la sesión venció en el panel, o el panel pidió entrar), después de entrar vuelve
+// ahí; solo a una ruta propia que empiece con /admin/. Con Pollar apagado no hay cuenta de organizador: el mismo álbum con todos
+// los eventos, y cada panel se abre con la clave del suyo.
 import type { Metadata } from "next";
-import Link from "next/link";
-import "@/components/evento/evento.css";
+import { OrganizerAlbum } from "@/components/album/OrganizerAlbum.tsx";
+import { Why } from "@/components/aura/Why.tsx";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { CerrarSesion } from "@/components/panel/CerrarSesion.tsx";
 import { EntrarOrganizador } from "@/components/panel/EntrarOrganizador.tsx";
-import { MisEventos } from "@/components/panel/MisEventos.tsx";
 import { AvisarSesion } from "@/components/cuenta/AvisarSesion.tsx";
-import { BotonEnlace, Chip, Pantalla, Tarjeta } from "@/components/ui.tsx";
-import { getT } from "@/i18n/server.ts";
+import { getLang, getT } from "@/i18n/server.ts";
 import { pollarPublishableKey } from "@/server/accounts.ts";
 import { shortAccount } from "@/server/coorganizar.ts";
 import { myEvents } from "@/server/cuenta.ts";
+import { eventIslands } from "@/server/evento/tapa.ts";
+import { createGate } from "@/server/kit/acceso.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 import { safeReturnPath } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -46,54 +46,54 @@ export default async function OrganizerHomePage({ searchParams }: { searchParams
         </>
       );
     }
-    const events = (await repo.listEvents()).filter((event) => event.published);
+    const events = (await repo.listEvents()).filter((event) => event.published).map((event) => ({ event, coorganizes: false }));
     return (
-      <Pantalla titulo={t("panel.cuenta.paneles")} accion={<BotonEnlace href="/">{t("noEncontrado.volver")}</BotonEnlace>}>
-        <p>{t("panel.cuenta.panelesAyuda")}</p>
-        <ul className="lista">
-          {events.map((event) => (
-            <li key={event.id}>
-              <Link className="enlace" href={`/admin/${event.slug}`}>
-                {t("inicio.panelDe", { evento: event.name })}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Pantalla>
+      <OrganizerAlbum
+        t={t}
+        lang={await getLang()}
+        now={Date.now()}
+        events={events}
+        islands={await eventIslands(events.map(({ event }) => event))}
+        canBuild={createGate().open}
+        account={
+          <footer className="album-account">
+            <span>{t("panel.cuenta.panelesAyuda")}</span>
+          </footer>
+        }
+      />
     );
   }
 
   const events = await myEvents(repo, organizer);
+  const [lang, islands] = await Promise.all([getLang(), eventIslands(events.map(({ event }) => event))]);
   return (
-    <section className="pantalla pantalla-ancha mis-eventos">
+    <>
       <AvisarSesion abierta />
-      <header className="pantalla-cabecera">
-        <p className="panel-sobre">{organizer.name ? t("panel.cuenta.quien", { nombre: organizer.name }) : t("panel.cuenta.quienSinNombre")}</p>
-        <h1>{t("panel.cuenta.misEventos")}</h1>
-        <p className="bajada">{t("panel.cuenta.misEventosBajada")}</p>
-      </header>
-      <div className="pantalla-cuerpo">
-        <div className="mi-cuenta">
-          <span>
-            {t("panel.cuenta.tuCuenta")} <code title={organizer.publicKey}>{shortAccount(organizer.publicKey)}</code>
-          </span>
-          <BotonCopiar texto={organizer.publicKey} etiqueta={t("panel.cuenta.copiarCuenta")} listo={t("panel.puestos.copiado")} />
-          <span className="chico apagado">{t("panel.cuenta.copiarCuentaAyuda")}</span>
-        </div>
-        <MisEventos eventos={events} />
-        {/* Lo que viene para los capítulos de Stellar, dicho como promesa: todavía no existe. */}
-        <Tarjeta className="proximamente">
-          <Chip estado="neutro">{t("panel.cuenta.proximamente")}</Chip>
-          <h2>{t("panel.cuenta.cierreTitulo")}</h2>
-          <p>{t("panel.cuenta.cierreTexto")}</p>
-        </Tarjeta>
-      </div>
-      <div className="pantalla-accion">
-        <BotonEnlace href="/admin/nuevo" grande>
-          {t("panel.cuenta.crear")}
-        </BotonEnlace>
-        <CerrarSesion pollarKey={pollarPublishableKey()} />
-      </div>
-    </section>
+      <OrganizerAlbum
+        t={t}
+        lang={lang}
+        now={Date.now()}
+        events={events}
+        islands={islands}
+        account={
+          <footer className="album-account">
+            <span data-dato>{organizer.name || t("panel.cuenta.quienSinNombre")}</span>
+            <span className="album-key">
+              <code title={organizer.publicKey}>{shortAccount(organizer.publicKey)}</code>
+              <BotonCopiar texto={organizer.publicKey} etiqueta={t("panel.cuenta.copiarCuenta")} listo={t("panel.puestos.copiado")} />
+              <Why title={t("panel.cuenta.copiarCuenta")}>{t("panel.cuenta.copiarCuentaAyuda")}</Why>
+            </span>
+            {/* Lo que viene para los capítulos de Stellar, dicho como promesa: todavía no existe. */}
+            <details className="comprobar">
+              <summary>
+                {t("panel.cuenta.proximamente")}: {t("panel.cuenta.cierreTitulo")}
+              </summary>
+              <p>{t("panel.cuenta.cierreTexto")}</p>
+            </details>
+            <CerrarSesion pollarKey={pollarPublishableKey()} />
+          </footer>
+        }
+      />
+    </>
   );
 }

@@ -43,14 +43,14 @@ No se estira. No se gira: la aguja va siempre a 35 grados. No cambia el naranja 
 
 ### En movimiento
 
-La marca baila mientras algo se está anotando, y se planta cuando quedó. Es lo que se ve al inscribirse, al publicar un evento y al votar, que tardan unos segundos porque hay que esperar a la red.
+Mientras algo se está anotando, la aguja se mueve; cuando quedó, se planta. Es lo que se ve en los segundos que tarda la red. En una escena va en grande: la aguja busca adentro del aro (`Dial`, en `app/src/components/aura/`). Donde no hay una escena, baila el logo.
 
 ![La marca gira inclinada, como un trompo, y se detiene en la posición del logo](marca/baila.svg)
 
 - Se mueve solo si se está esperando algo de verdad. Si ya quedó, está quieta.
 - Al lado siempre dice qué se espera y por qué: quien usa un lector de pantalla no la ve bailar. `Waiting`, en `app/src/components/marca/`, no se puede usar sin ese texto.
 - Quien pidió menos movimiento en su teléfono la ve quieta y entera.
-- En la puerta no baila. Ahí el verde tiene que estar entero en el primer instante.
+- En la puerta no baila: el verde tiene que estar entero en el primer instante. La aguja busca solo mientras el puesto se abre, y en el evento de muestra frena arriba y es la punta de la mira.
 
 ### Un aro por evento
 
@@ -126,7 +126,7 @@ Cada evento es una isla adentro de la brújula, y quien organiza le elige el col
 
 ### Puerta, proyección y papel
 
-- Escáner: el veredicto ocupa la pantalla, con ícono de 72 a 120 px y palabra de 2,6 a 5,5 rem en peso 800. No se atenúan el nombre ni las aclaraciones. En ambos temas, **entró** usa `puerta-listo` #065549 sobre `puerta-papel` #F7F2E8 (7,83) e invierte el par para el botón. **Ya entró** usa `puerta-tinta` #0F1C2E sobre `puerta-repetido` #F5C451 (10,52); **no corresponde**, papel sobre tinta (15,35). Equipo: tinta sobre naranja fijo (4,66).
+- Escáner: es siempre de noche (`puerta-noche` #0B1422), y el veredicto ocupa la pantalla con un color, una palabra y el nombre tan grande como entre. No se anima nada, ni se atenúan el nombre y las aclaraciones. En ambos temas, **entró** es `puerta-tinta` #0F1C2E sobre `puerta-listo` #45E8B4 (10,98); **ya entró**, tinta sobre `puerta-repetido` #F5C451 (10,52), y **no corresponde**, `puerta-papel` #F7F2E8 sobre `puerta-no` #981812 (7,61). El botón lleno invierte el par. Equipo: tinta sobre naranja fijo (4,66). Quien espera en el fondo de la fila tiene que ver sobre todo el verde: contra la noche del escáner contrasta 11,83, el amarillo 11,34 y el rojo 2,18. Tira a turquesa para que quien no distingue el verde del rojo lo separe del amarillo, y aun así lo dicen siempre la palabra y el dibujo.
 - Proyección: `.vivo` siempre toma la paleta noche. El premio usa amarillo sobre amarillo suave (7,12). Las cifras son tabulares.
 - Barras del panel sobre `linea` (mínimo 3:1, día/noche): `acento-texto` 4,77/4,66, `verde` 5,03/5,45 y `amarillo-barra` (#926400/#F5C451) 3,94/6,17.
 - Informe impreso: blanco y escala de grises, aun desde noche; tinta negra (21), secundaria #222222 (15,91) y ayuda #444444 (9,74). El panel conserva el pie del informe y quita navegación y botones. El QR y los logos de aliados siempre se apoyan en blanco, incluso en pantalla.
@@ -139,6 +139,7 @@ En `app/src/components/ui.tsx`, `Boton` y `BotonEnlace` comparten alto mínimo d
 
 - **Títulos:** Bricolage Grotesque, pesos 700 y 800, con el interletrado un poco cerrado (-0,02 em). En la app, interlineado 1,12; título de 2 a 3 rem y sección de 1,5 a 2,1 rem.
 - **Texto:** Inter, pesos 400, 500 y 600; 700 para destacar estados en la app. Cuerpo de 17 px en escritorio y 16 px en celular, interlineado 1,55.
+- Las dos las sirve Rumbo, con su licencia al lado (`app/public/letras/`): ninguna pantalla le pide nada a otro servidor para dibujarse.
 - Si las fuentes no cargan, el sistema las reemplaza por su sans serif y la página se sigue leyendo igual.
 - En las credenciales impresas, el nombre de la persona se lee a dos metros, y el QR tiene margen blanco de al menos dos módulos alrededor.
 

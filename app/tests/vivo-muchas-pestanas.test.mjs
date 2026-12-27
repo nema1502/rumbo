@@ -49,6 +49,9 @@ async function conAlguien() {
 test("cincuenta pantallas a la vez leen la base como una, y a los dos segundos se vuelve a leer", async () => {
   const d = await conAlguien();
   const query = `?${SCREEN_KEY_QUERY}=${await getOrCreateScreenKey(d.event.id)}`;
+  // En Postgres, el servidor mira una vez en su vida qué tablas hay: que lo haga antes de contar.
+  await pedir(vivo, d.event, query);
+  mock.timers.tick(2001);
   // Lo que cuesta saber si puede mirar se paga siempre; los números, una sola vez.
   const una = await consultas(() => pedir(vivo, d.event, query));
   const permiso = await consultas(() => pedir(vivo, d.event, query));
