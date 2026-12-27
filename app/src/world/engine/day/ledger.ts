@@ -2,7 +2,8 @@
 // entraron cuatro, son cuatro hechos, y a cada uno le toca su persona. Sin un hecho, nadie camina.
 //
 // También decide cuándo sube el número que se muestra: cuando la persona llega, o a los seis segundos si se demoró. La
-// pantalla nunca adelanta un número, y nunca lo atrasa más que eso. Acá no hay dibujo: se prueba solo (tests/mundo-dia).
+// pantalla nunca adelanta un número, y nunca lo atrasa más que eso. Nadie va a una mesa antes de haber cruzado el puente:
+// esa entrega espera a que se vea entrar a quien la retira. Acá no hay dibujo: se prueba solo (tests/mundo-dia).
 import { sponsorWith } from "../../totals.ts";
 import { TABLE_IDS, type TableId, type WorldSponsor, type WorldState } from "../../types.ts";
 import type { Random } from "../kit/random.ts";
@@ -17,7 +18,7 @@ export interface Fact {
   kind: FactKind;
   /** Cuándo sale alguien a hacerlo. */
   startsAt: number;
-  /** Cuándo sube el número aunque no haya llegado. */
+  /** Cuándo sube el número aunque no haya llegado. Infinito mientras espera a que alguien más entre. */
   deadline: number;
   started: boolean;
 }
@@ -107,9 +108,29 @@ export class Ledger {
 
   /** Los hechos a los que les toca empezar. Cada uno sale una sola vez. */
   due(now: number): Fact[] {
-    const due = this.facts.filter((fact) => !fact.started && fact.startsAt <= now).sort((a, b) => a.startsAt - b.startsAt);
-    for (const fact of due) fact.started = true;
-    return due;
+    const waiting = this.facts.filter((fact) => !fact.started && fact.startsAt <= now).sort((a, b) => a.startsAt - b.startsAt);
+    return waiting.filter((fact) => {
+      if (!this.hasSomeoneFor(fact.kind)) {
+        fact.deadline = Infinity;
+        return false;
+      }
+      fact.started = true;
+      // El que esperó tiene sus seis segundos desde ahora.
+      if (fact.deadline === Infinity) fact.deadline = now + PATIENCE_SECONDS;
+      return true;
+    });
+  }
+
+  /**
+   * Si entre la gente que ya se vio entrar hay a quien le toque. A cada quien le toca uno, o más si hay varios stands o la mesa
+   * da dos cosas. Un evento que entrega sin tener puerta no tiene con qué comparar.
+   */
+  private hasSomeoneFor(kind: FactKind): boolean {
+    const { entered } = this.current;
+    if (kind === "entered" || entered === 0) return true;
+    const each = Math.max(1, Math.ceil(tallyOf(this.current)[kind] / entered));
+    const onTheirWay = this.facts.filter((fact) => fact.started && fact.kind === kind).length;
+    return this.seen[kind] + onTheirWay < each * this.seen.entered;
   }
 
   /** Los que ya esperaron demasiado a su persona. */
@@ -149,7 +170,7 @@ export class Ledger {
 
   /** Los totales, con los números que la isla ya mostró. */
   get shown(): WorldState {
-    const { handed, sponsor, vote } = this.current;
+    const { handed, sponsor, vote, raffle } = this.current;
     const shownHanded: WorldState["handed"] = {};
     for (const table of TABLE_IDS) if (handed[table] !== undefined) shownHanded[table] = this.seen[table];
     return {
@@ -159,6 +180,8 @@ export class Ledger {
       handed: shownHanded,
       sponsor: sponsor && this.shownSponsor(sponsor),
       vote: vote && { ...vote, voted: this.lanterns.raised },
+      // La lista viva del sorteo es la gente que entró. La que ya se cerró es la que es.
+      raffle: raffle && !raffle.frozen ? { ...raffle, eligible: Math.min(raffle.eligible, this.seen.entered) } : raffle,
     };
   }
 

@@ -52,7 +52,8 @@ test("con auspicio y votación: lo que puso, lo que pagó por cada persona conta
   await abrirVotacion(d.event, ["Agua clara", "Mapa de ferias"], [6, 3]);
   const { sponsor, vote } = await mundo(d.event);
   assert.deepEqual(sponsor, { perPerson: 2, deposited: 20, paid: 6, returned: 14, counted: 3, closed: false }, "una persona leída dos veces es una");
-  assert.deepEqual(vote, { status: "open", voted: 5, results: null }, "votaron nueve: el último no se ve");
+  assert.deepEqual([vote.status, vote.voted, vote.results], ["open", 5, null], "votaron nueve: el último no se ve");
+  assert.ok(vote.id && vote.question, "la pared dice qué se pregunta, y con su código se llega al resultado");
 });
 
 test("con un anticipo, eso ya está pagado aunque no haya llegado nadie", async () => {
@@ -76,7 +77,7 @@ test("a la red se le pregunta una vez cada treinta segundos, no en cada pedido",
   assert.deepEqual(red.preguntas, { pozo: 1, votacion: 1 });
   pasan(3);
   const despues = await mundo(d.event);
-  assert.deepEqual(despues.vote, { status: "open", voted: 15, results: null });
+  assert.deepEqual([despues.vote.status, despues.vote.voted, despues.vote.results], ["open", 15, null]);
   assert.deepEqual(despues.sponsor, { perPerson: 1, deposited: 10, paid: 4, returned: 6, counted: 4, closed: true });
   assert.deepEqual(red.preguntas, { pozo: 2, votacion: 2 });
 });
@@ -113,7 +114,8 @@ test("al cerrar, el resultado sale en el acto y entero, aunque lo último leído
   votacion.votar([5, 3]);
   await votacion.cerrar();
   const { vote } = await mundo(d.event);
-  assert.deepEqual(vote, { status: "closed", voted: 8, results: [{ label: "Agua clara", votes: 5 }, { label: "Mapa de ferias", votes: 3 }] });
+  assert.deepEqual([vote.status, vote.voted], ["closed", 8]);
+  assert.deepEqual(vote.results, [{ label: "Agua clara", votes: 5 }, { label: "Mapa de ferias", votes: 3 }]);
 });
 
 test("en la hackatón, la comida es la de la franja de ahora y no la suma", async () => {

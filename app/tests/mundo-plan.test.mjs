@@ -15,9 +15,9 @@ const { saveDraftForm } = await import("../src/server/kit/guardar-borrador.ts");
 const { dictionaries, makeT } = await import("../src/i18n/index.ts");
 const { PLACES, amountsFor } = await import("../src/world/places.ts");
 const { PLACE_IDS } = await import("../src/world/types.ts");
-const { TEMPLATE_WORLDS, nameKeys } = await import("../src/world/templates.ts");
+const { NAMES_EACH, TEMPLATE_WORLDS, nameKeys } = await import("../src/world/templates.ts");
 const { crewOf } = await import("../src/world/credentials.ts");
-const { draftForm, endOf, extrasOf, hourOf, newEventInput, planFromDraft, proposePlan, suggestedDates, suggestedName, withCapacity } = await import("../src/world/plan.ts");
+const { draftForm, endOf, extrasOf, hourOf, newEventInput, nextDateLike, planFromDraft, proposePlan, suggestedDates, suggestedName, withCapacity } = await import("../src/world/plan.ts");
 
 const repo = getRepo();
 const t = makeT("es");
@@ -87,14 +87,15 @@ test("cada plantilla propone un evento entero, que se puede crear sin tocar nada
   assert.deepEqual(TEMPLATE_IDS.filter((id) => TEMPLATE_WORLDS[id].look.theme === "orbit"), ["build-with-ai", "hackaton"]);
 });
 
-test("los nombres sugeridos existen en los dos idiomas, entran en el largo permitido y el dado da la vuelta", () => {
+test("los nombres sugeridos existen en los dos idiomas, son todos distintos y entran en el largo permitido", () => {
   for (const id of TEMPLATE_IDS) {
     for (const lang of ["es", "en"]) {
       for (const key of nameKeys(id)) assert.ok(dictionaries[lang][key], `${lang} ${key}`);
-      const nombres = [0, 1, 2, 3].map((tiro) => suggestedName(makeT(lang), id, "Tarija", tiro));
+      const nombres = nameKeys(id).map((_, tiro) => suggestedName(makeT(lang), id, "Tarija", tiro));
       assert.match(nombres[0], /Tarija/);
-      assert.equal(nombres[3], nombres[0]);
-      assert.equal(new Set(nombres).size, 3, `${lang} ${id}`);
+      assert.equal(nombres.length, NAMES_EACH);
+      assert.equal(new Set(nombres).size, NAMES_EACH, `${lang} ${id}`);
+      assert.equal(suggestedName(makeT(lang), id, "Tarija", NAMES_EACH), nombres[0], "después del último se empieza de nuevo");
     }
     // Sin ciudad todavía, o con una larguísima, el nombre sigue sirviendo para crear el evento.
     for (const city of ["", "x".repeat(80)]) {
@@ -115,6 +116,9 @@ test("las fechas sugeridas son tres, seguidas, el mismo día de la semana y con 
       assert.deepEqual([fechas[1] - fechas[0], fechas[2] - fechas[1]], [7 * 24 * 3600 * 1000, 7 * 24 * 3600 * 1000]);
     }
   }
+  // Un borrador que se retoma cuando su día ya pasó: el mismo día de la semana y a la misma hora, de acá a dos semanas.
+  assert.equal(nextDateLike("2026-11-19T19:30", HOY), "2027-01-14T19:30");
+  assert.equal(nextDateLike("2026-12-13T10:00", HOY), "2027-01-10T10:00");
   // Un meetup va un jueves a la noche; los demás, un sábado.
   assert.equal(proponer("meetup").startsAtLocal, "2027-01-14T19:00");
   assert.equal(proponer("hackaton").startsAtLocal, "2027-01-16T09:00");

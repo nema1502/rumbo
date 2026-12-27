@@ -12,19 +12,19 @@ interface MoreCardProps {
 
 export function MoreCard({ onSave, onClose }: MoreCardProps) {
   const t = useT();
-  const option = (next: SaveNext, icon: IconName, title: string, help: string) => (
+  const option = (next: SaveNext, icon: IconName, title: string, help?: string) => (
     <button type="button" className="build-option" onClick={() => onSave(next)}>
       <Icon name={icon} />
       <span>
         <strong>{t(title)}</strong>
-        <small>{t(help)}</small>
+        {help && <small>{t(help)}</small>}
       </span>
     </button>
   );
   return (
     <Card icon="list" title={t("mundo.armar.opciones")} onClose={onClose}>
       {option("keep", "clock", "mundo.armar.guardar", "mundo.armar.guardarAyuda")}
-      {option("details", "tools", "mundo.armar.detalles", "mundo.armar.detallesAyuda")}
+      {option("details", "tools", "mundo.armar.detalles")}
     </Card>
   );
 }

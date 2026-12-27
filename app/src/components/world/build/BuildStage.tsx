@@ -7,12 +7,13 @@ import { useLang, useT } from "@/i18n/client.tsx";
 import { TEMPLATES } from "@/lib/plantillas.ts";
 import { hourOf } from "@/world/plan.ts";
 import type { SaveNext } from "@/world/saving.ts";
-import { PLACE_IDS, type OptionalPlaceId, type PlaceId, type WorldPlan } from "@/world/types.ts";
-import { World } from "@/world/World.tsx";
+import { PLACE_IDS, type OptionalPlaceId, type PlaceId, type Sight, type WorldPlan } from "@/world/types.ts";
+import { World, panelLight } from "@/world/World.tsx";
 import { ActionBar } from "./ActionBar.tsx";
+import { useBackToClose } from "./back-stack.ts";
 import { Compass } from "./Compass.tsx";
 import { EventHead } from "./EventHead.tsx";
-import { LookButton } from "./LookButton.tsx";
+import { LookButton, PassButton } from "./LookButton.tsx";
 import { Modal } from "./Modal.tsx";
 import { NoticeBar } from "./NoticeBar.tsx";
 import { PassPreview } from "./PassPreview.tsx";
@@ -22,7 +23,7 @@ import { OpenCard } from "./cards/OpenCard.tsx";
 import { placesSentence } from "./place-text.ts";
 import type { QrDrawing } from "./sample-qr.ts";
 import { ASKED_BY, type SaveIsland, type SaveProblem } from "./saving.ts";
-import { nextSuggestion, openBuild, reduceBuild, type BuildAction, type BuildState, type Notice } from "./state.ts";
+import { nextSuggestion, openBuild, reduceBuild, type BuildAction, type BuildRules, type BuildState, type CardId, type Notice } from "./state.ts";
 import { useFocusCare } from "./useFocusCare.ts";
 import { useFreeFrame } from "./useFreeFrame.ts";
 import { useLanding } from "./useLanding.ts";
@@ -42,11 +43,11 @@ export interface BuildSettings {
   lastsMs: number | null;
   /** A dónde se entra con la cuenta y de vuelta acá, o null donde no hay cuentas. */
   signInHref: string | null;
-  /** Si en vez de una cuenta sirve la clave de la casa. */
+  /** Si se ofrece escribir la clave de la casa. */
   takesKey: boolean;
 }
 
-interface BuildStageProps {
+interface BuildStageProps extends Pick<BuildRules, "zoneFor"> {
   /** El título, que solo se escucha: recibe el foco cuando se llega desde otra parte de la misma página. */
   title?: Ref<HTMLHeadingElement>;
   initial: WorldPlan;
@@ -64,18 +65,25 @@ interface BuildStageProps {
   onChange(plan: WorldPlan): void;
 }
 
+/** Qué se mira de cerca con cada ficha abierta: su lugar, o la bandera mientras se la elige. */
+function sightOf(card: CardId | null): Sight | null {
+  if (card === "look") return "flag";
+  return PLACE_IDS.find((id) => id === card) ?? null;
+}
+
 export function BuildStage(props: BuildStageProps) {
-  const { title, initial, greeting = null, firstProblem = null, isShow, settings, back, save, onChange } = props;
+  const { title, initial, greeting = null, firstProblem = null, isShow, settings, zoneFor, back, save, onChange } = props;
   const t = useT();
   const lang = useLang();
-  const reduce = (before: BuildState, action: BuildAction) => reduceBuild(before, action, { t, ...settings });
+  const reduce = (before: BuildState, action: BuildAction) => reduceBuild(before, action, { t, zoneFor, ...settings });
   const [state, dispatch] = useReducer(reduce, initial, (plan) => openBuild(plan, greeting));
   const { plan, card, notice } = state;
   const { template, look, places } = plan;
 
   const stage = useRef<HTMLDivElement>(null);
   const [hole, frame] = useFreeFrame();
-  const landed = useLanding(places, isShow);
+  const [isSettled, setSettled] = useState(false);
+  const landed = useLanding(places, isShow, isSettled);
   useFocusCare(stage, card, notice);
   useEffect(() => {
     if (plan !== initial) onChange(plan);
@@ -98,35 +106,49 @@ export function BuildStage(props: BuildStageProps) {
     });
   };
 
+  const closeCard = () => dispatch({ type: "closeCard" });
+  const closeWindow = () => {
+    setPassOpen(false);
+    setProblem(null);
+  };
+  useBackToClose(card !== null, closeCard);
+  useBackToClose(isPassOpen || problem !== null, closeWindow);
+
   const tapPlace = useCallback((id: PlaceId) => dispatch({ type: "tapPlace", id }), []);
+  const light = panelLight(look.theme, hourOf(plan));
+  const passButton = <PassButton look={look} qr={settings.qr} onOpen={() => setPassOpen(true)} />;
   return (
-    <div className="build" ref={stage} data-card={card ?? undefined} onKeyDown={(event) => event.key === "Escape" && dispatch({ type: "closeCard" })}>
+    <div
+      className="build"
+      ref={stage}
+      data-light={light}
+      data-page-light={light}
+      data-card={card ?? undefined}
+      onKeyDown={(event) => event.key === "Escape" && closeCard()}
+    >
       <h1 className="oculto-visual" ref={title} tabIndex={-1}>
         {t("mundo.armar.isla", { tipo: t(TEMPLATES[template].nameKey) })}
       </h1>
       <EventHead plan={plan} card={card} back={back} isNameAsked={notice?.kind === "missing" && notice.field === "name"} dispatch={dispatch} />
-      <NoticeBar notice={notice} template={template} dispatch={dispatch} />
       <OpenCard state={state} settings={settings} dispatch={dispatch} onSave={saveAnd} />
       <div className="build-hole" ref={hole} />
       <Compass plan={plan} suggestion={nextSuggestion(state, settings)} onAdd={tapPlace} />
       <div className="build-side">
-        <PassPreview plan={plan} qr={settings.qr} isTitled />
+        {passButton}
         <LookButton look={look} isOpen={card === "look"} onOpen={() => dispatch({ type: "openCard", card: "look" })} />
       </div>
+      <NoticeBar notice={notice} template={template} dispatch={dispatch} />
       <div className="build-bottom">
         <Tray plan={plan} card={card} without={settings.without} dispatch={dispatch} />
-        <ActionBar
-          isMoreOpen={card === "more"}
-          isSaving={isSaving}
-          onMore={() => dispatch({ type: "openCard", card: "more" })}
-          onSeePass={() => setPassOpen(true)}
-          onPublish={() => saveAnd("publish")}
-        />
+        <ActionBar isMoreOpen={card === "more"} isSaving={isSaving} onMore={() => dispatch({ type: "openCard", card: "more" })} onPublish={() => saveAnd("publish")}>
+          {passButton}
+        </ActionBar>
       </div>
       {/* La isla va última: con el teclado se llega primero a la bandeja, que tiene lo mismo. Se dibuja atrás de todo. */}
       <World
         mode="build"
         name={plan.name}
+        template={template}
         city={plan.city}
         look={look}
         capacity={plan.capacity}
@@ -134,23 +156,18 @@ export function BuildStage(props: BuildStageProps) {
         places={landed}
         options={plan.options}
         frame={frame}
-        selected={PLACE_IDS.find((id) => id === card) ?? null}
+        selected={sightOf(card)}
         label={t("mundo.armar.dibujo", { evento: plan.name, lugares: placesSentence(t, lang, template, ["gate", ...places]) })}
         onPlace={tapPlace}
+        onSettled={() => setSettled(true)}
       />
       {isPassOpen && (
-        <Modal title={t("mundo.armar.pase.titulo")} onClose={() => setPassOpen(false)}>
+        <Modal title={t("mundo.armar.pase.titulo")} onClose={closeWindow} isBare>
           <PassPreview plan={plan} qr={settings.qr} />
         </Modal>
       )}
       {problem && (
-        <ProblemDialog
-          problem={problem}
-          settings={settings}
-          isSaving={isSaving}
-          onKey={(key) => saveAnd(wanted.current, key)}
-          onClose={() => setProblem(null)}
-        />
+        <ProblemDialog problem={problem} settings={settings} isSaving={isSaving} onKey={(key) => saveAnd(wanted.current, key)} onClose={closeWindow} />
       )}
     </div>
   );

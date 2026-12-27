@@ -16,7 +16,7 @@ export interface SaveProblem {
 export type SaveIsland = (plan: WorldPlan, next: SaveNext, key?: string) => Promise<SaveProblem | null>;
 
 /** Lo que se completa tocando la isla no se explica en una ventana: se abre su ficha, con el foco en ese campo. */
-export const ASKED_BY: Partial<Record<SaveError, MissingField>> = { name: "name", place: "city", organizer: "organizer" };
+export const ASKED_BY: Partial<Record<SaveError, MissingField>> = { name: "name", place: "city", organizer: "organizer", date: "date" };
 
 function reachedText(t: T, quota: QuotaReached): string {
   if (quota.reason === "global") return t("panel.cuenta.topeGlobal");

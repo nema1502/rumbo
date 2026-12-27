@@ -16,6 +16,7 @@ import { panelEventBySlug } from "@/server/evento-del-panel.ts";
 import { readDraft } from "@/server/kit/borrador.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
+import { hasEnded } from "@/server/vivo/isla.ts";
 import { openIsland } from "@/server/world/drafts.ts";
 import { Detalles } from "./Detalles.tsx";
 import { guardarMundo } from "./actions.ts";
@@ -71,6 +72,7 @@ export default async function DraftPage({ params, searchParams }: { params: Para
       eventId={event.id}
       version={version}
       plan={plan}
+      isPast={hasEnded(event)}
       greeting={greetingFor(t, event.name, query)}
       error={isSaveError(error) ? error : null}
       settings={{

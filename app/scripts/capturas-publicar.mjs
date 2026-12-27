@@ -183,8 +183,8 @@ globalThis.__rumboProvisioner = {
 };
 
 const TEXTOS = {
-  es: { hola: "Hola", pasar: "Entrar", esMia: "Sí, es mía", verComo: "Ver cómo va a quedar", publicado: "Tu evento ya está publicado", equipoListo: "también están listas", tuEquipo: "Tu equipo", crearEnlace: "Crear un enlace de invitación", sumarme: "Sumarme", noSirve: "a quien organiza", coorganizas: "Coorganizás", tuCuenta: "Copiar tu cuenta", vista: "Vista previa", publicar: "Publicar el evento", confirmar: "¿Publicamos tu evento?" },
-  en: { hola: "Hi", pasar: "Go in", esMia: "Yes, it's mine", verComo: "See how it will look", publicado: "Your event is published", equipoListo: "ready too", tuEquipo: "Your team", crearEnlace: "Create an invitation link", sumarme: "Join", noSirve: "Ask the organizer", coorganizas: "Co-organizer", tuCuenta: "Copy your account", vista: "Preview", publicar: "Publish the event", confirmar: "Shall we publish your event?" },
+  es: { hola: "Hola", pasar: "Entrar", esMia: "Sí, es mía", verComo: "Ver cómo va a quedar", publicado: "Ya se pueden inscribir", equipoListo: "también están listas", tuEquipo: "Tu equipo", crearEnlace: "Crear un enlace de invitación", sumarme: "Sumarme", noSirve: "a quien organiza", coorganizas: "Coorganizás", tuCuenta: "Copiar tu cuenta", vista: "Vista previa", confirmar: "¿Publicamos?" },
+  en: { hola: "Hi", pasar: "Go in", esMia: "Yes, it's mine", verComo: "See how it will look", publicado: "Sign-ups are open", equipoListo: "ready too", tuEquipo: "Your team", crearEnlace: "Create an invitation link", sumarme: "Join", noSirve: "Ask the organizer", coorganizas: "Co-organizer", tuCuenta: "Copy your account", vista: "Preview", confirmar: "Shall we publish?" },
 };
 const OTRAS = { camila: { first: "Camila", last: "Rojas", mail: "camila.rojas" }, beto: { first: "Beto", last: "Prueba", mail: "beto.prueba" } };
 
@@ -266,23 +266,24 @@ try {
     if (!confirmar.ok) problemas.push(`${sufijo}: /publicando sin venir del borrador no pidió confirmar`);
     await sleep(1500);
     if (contratos !== antes || (await repo.getEventById(evento.id)).published) problemas.push(`${sufijo}: /publicando arrancó sola sin venir del borrador`);
-    await capturar(`23a-publicando-confirmar-${sufijo}`, ".pantalla-accion .boton-primario");
-    await clickTexto(t.publicar);
-    const medio = await cdp.waitFor(`document.querySelector(".publicando-cifra")`, 20_000);
+    await capturar(`23a-publicando-confirmar-${sufijo}`, ".publish-go");
+    await cdp.eval(`document.querySelector(".publish-go").click()`);
+    const medio = await cdp.waitFor(`document.querySelector(".publish-lights")`, 20_000);
     if (!medio.ok) problemas.push(`${sufijo}: la pantalla de publicar no mostró el avance`);
     await sleep(600);
-    await capturar(`23-publicando-medio-${sufijo}`, ".pantalla-accion .boton");
+    // Mientras se prepara no hay nada que tocar: se mira la isla y las luces.
+    await capturar(`23-publicando-medio-${sufijo}`, ".publish-lights");
     const abierto = await textoVisible(t.publicado);
     if (!abierto.ok) problemas.push(`${sufijo}: la pantalla no dijo que el evento quedó publicado`);
-    await cdp.waitFor(`document.querySelector(".publicando-equipo .barra")`, 10_000);
+    await cdp.waitFor(`document.querySelector(".publish[data-open] .publish-go")`, 10_000);
     await sleep(300);
-    await capturar(`24-publicado-equipo-en-curso-${sufijo}`, ".enlace-evento .boton-primario");
+    await capturar(`24-publicado-equipo-en-curso-${sufijo}`, ".publish-go");
     // El enlace entero a la vista: termina con la dirección elegida, sin cortarse.
-    const entero = await cdp.eval(`(() => { const el = document.querySelector(".enlace-evento-url"); return !!el && el.scrollWidth <= el.clientWidth + 1 && el.textContent.endsWith(${JSON.stringify(`/e/${evento.slug}`)}); })()`);
+    const entero = await cdp.eval(`(() => { const el = document.querySelector(".publish-url"); return !!el && el.scrollWidth <= el.clientWidth + 1 && el.textContent.endsWith(${JSON.stringify(`/e/${evento.slug}`)}); })()`);
     if (!entero) problemas.push(`${sufijo}: el enlace publicado no se ve entero`);
     const listo = await cdp.waitFor(`document.body.innerText.includes(${JSON.stringify(t.equipoListo)})`, 60_000);
     if (!listo.ok) problemas.push(`${sufijo}: las credenciales del equipo no terminaron`);
-    await capturar(`25-publicado-final-${sufijo}`, ".enlace-evento .boton-primario");
+    await capturar(`25-publicado-final-${sufijo}`, ".publish-go");
 
     paso(`${sufijo}: el panel con Tu equipo`);
     const ana = await repo.upsertOrganizer({ publicKey: Keypair.random().publicKey(), provider: "pollar", name: lang === "es" ? "Ana Quiroga" : "Ann Quiroga" });

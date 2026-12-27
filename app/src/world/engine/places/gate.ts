@@ -104,7 +104,7 @@ export class Gate extends PlaceModel {
       context.fillStyle = dress.accent;
       context.fillRect(0, 0, width, height);
       context.fillStyle = dress.onAccent;
-      writeCentered(context, dress.name, { x: width / 2, y: height / 2, maxWidth: width * 0.9, maxLetter: height * 0.55 });
+      writeCentered(context, dress.name, { x: width / 2, y: height / 2, maxWidth: width * 0.9, maxLetter: height * 0.55, minLetter: height * 0.3 });
     });
     this.cloth.draw((context, width, height) => paintCloth(context, dress, width, height));
   }

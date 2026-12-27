@@ -6,8 +6,9 @@
 //                             acto. Pide lo mismo que el panel
 import { NextResponse, type NextRequest } from "next/server";
 import { authorizePanelRequest } from "@/server/panel-sesion.ts";
-import { getLiveState, regenerateScreenKey } from "@/server/vivo.ts";
+import { regenerateScreenKey } from "@/server/vivo.ts";
 import { authorizeScreenRequest } from "@/server/vivo/acceso.ts";
+import { liveStateFor } from "@/server/vivo/compartida.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 export async function GET(request: NextRequest, { params }: Context) {
   const auth = await authorizeScreenRequest(request, (await params).slug);
   if (auth.response) return auth.response;
-  return NextResponse.json(await getLiveState(auth.event), { headers: NO_STORE });
+  return NextResponse.json(await liveStateFor(auth.viewer, auth.event), { headers: NO_STORE });
 }
 
 export async function POST(request: NextRequest, { params }: Context) {

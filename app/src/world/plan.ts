@@ -3,6 +3,7 @@
 // No usa nada del navegador ni del servidor: corre en los dos, y se prueba solo (tests/mundo-plan.test.mjs).
 import type { T } from "../i18n/index.ts";
 import { EVENT_TEXT_MAX, SLOTS, TEMPLATES, type Slot, type TemplateId } from "../lib/plantillas.ts";
+import { DEFAULT_TIME_ZONE } from "../lib/zona.ts";
 import type { DraftSlotView, DraftView } from "../server/kit/borrador.ts";
 import type { NewEventFromTemplate } from "../server/kit/plantillas.ts";
 import { crewOf, givenTo, hasPlace, itemOf, placeOf, readCredentials, type Credential } from "./credentials.ts";
@@ -15,6 +16,8 @@ import { PLACE_IDS, type BallotTopic, type OptionalPlaceId, type PlaceOptions, t
 export interface Proposal {
   t: T;
   city: string;
+  /** La zona de esa ciudad. */
+  timezone?: string;
   organizer: string;
   /** Hoy: desde acá se cuentan las fechas que se proponen. */
   today: Date;
@@ -23,7 +26,7 @@ export interface Proposal {
 }
 
 /** Con un toque, el evento entero: todo elegido y listo para publicar. */
-export function proposePlan(template: TemplateId, { t, city, organizer, today, without = [] }: Proposal): WorldPlan {
+export function proposePlan(template: TemplateId, { t, city, timezone = DEFAULT_TIME_ZONE, organizer, today, without = [] }: Proposal): WorldPlan {
   const { capacity } = TEMPLATES[template];
   const { places, weekday, hour } = TEMPLATE_WORLDS[template];
   const [date] = suggestedDates(weekday, today);
@@ -31,6 +34,7 @@ export function proposePlan(template: TemplateId, { t, city, organizer, today, w
     template,
     name: suggestedName(t, template, city),
     startsAtLocal: `${date}T${String(hour).padStart(2, "0")}:00`,
+    timezone,
     city,
     venue: "",
     organizer,
@@ -56,6 +60,12 @@ export function suggestedDates(weekday: Weekday, today: Date): string[] {
   const earliest = new Date(today.getTime() + LEAD_DAYS * DAY_MS);
   const wait = (weekday - earliest.getUTCDay() + 7) % 7;
   return [0, 7, 14].map((later) => new Date(earliest.getTime() + (wait + later) * DAY_MS).toISOString().slice(0, 10));
+}
+
+/** La próxima fecha que cae en el mismo día de la semana y a la misma hora: para un borrador que se retoma cuando su día ya pasó. */
+export function nextDateLike(startsAtLocal: string, today: Date): string {
+  const weekday = new Date(`${startsAtLocal.slice(0, 10)}T00:00Z`).getUTCDay() as Weekday;
+  return `${suggestedDates(weekday, today)[0]}${startsAtLocal.slice(10)}`;
 }
 
 /**
@@ -92,11 +102,11 @@ export function hourOf({ startsAtLocal }: Pick<WorldPlan, "startsAtLocal">): num
 
 // ---------- De la isla a lo que se guarda ----------
 
-type NewEventInput = Pick<NewEventFromTemplate, "template" | "name" | "startsAtLocal" | "place" | "venue" | "organizerName" | "capacity">;
+type NewEventInput = Pick<NewEventFromTemplate, "template" | "name" | "startsAtLocal" | "timezone" | "place" | "venue" | "organizerName" | "capacity">;
 
 /** Lo que pide crear el evento (createEventFromTemplate). El idioma y las cuentas los pone el servidor. */
-export function newEventInput({ template, name, startsAtLocal, city, venue, organizer, capacity }: WorldPlan): NewEventInput {
-  return { template, name, startsAtLocal, place: city, venue: venue || null, organizerName: organizer, capacity };
+export function newEventInput({ template, name, startsAtLocal, timezone, city, venue, organizer, capacity }: WorldPlan): NewEventInput {
+  return { template, name, startsAtLocal, timezone, place: city, venue: venue || null, organizerName: organizer, capacity };
 }
 
 /** Lo que se elige en la isla y el borrador no guarda: va en event_worlds. En null, ese lugar no está puesto. */
@@ -247,6 +257,7 @@ export function shownPlaces(saved: SavedPlaces): Pick<WorldPlan, "places" | "opt
 export interface SavedEvent {
   name: string;
   startsAtLocal: string;
+  timezone: string;
   place: string;
   venue: string | null;
   organizerName: string;
@@ -262,6 +273,7 @@ export function planFromDraft(event: SavedEvent, draft: DraftView, extras: World
     template,
     name: event.name,
     startsAtLocal: event.startsAtLocal,
+    timezone: event.timezone,
     city: event.place,
     venue: event.venue ?? "",
     organizer: event.organizerName,

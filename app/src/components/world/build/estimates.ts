@@ -1,6 +1,5 @@
 // Las cuentas que se dicen antes de publicar: cuánta gente ayudando hace falta ese día, y cuánto pagaría el auspicio. Son
 // una orientación, dicha como tal: lo que pase lo cuentan la puerta y las mesas.
-import type { Lang } from "../../../i18n/index.ts";
 import { TABLE_IDS, type WorldPlan } from "../../../world/types.ts";
 
 /** Con más gente que esto, una sola persona en la puerta arma fila. */
@@ -30,12 +29,4 @@ export function sponsorForecast({ capacity, options }: Pick<WorldPlan, "capacity
   const { perPerson } = options.fountain;
   const come = Math.round(capacity * SHOW_UP);
   return { come, pays: come * perPerson, returns: (capacity - come) * perPerson };
-}
-
-/** Un monto como se escribe un precio: "80" o "0,50". */
-export function formatDollars(lang: Lang, amount: number): string {
-  const cents = Math.round(amount * 100);
-  const decimals = cents % 100 === 0 ? 0 : 2;
-  const locale = lang === "es" ? "es-BO" : "en-US";
-  return (cents / 100).toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }

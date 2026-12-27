@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { capturarConsola, entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
+import { comoTexto, jpg, png, webp } from "./lib/imagenes.mjs";
 
 entornoDePrueba();
 const { getDb } = await import("../src/server/base/index.ts");
@@ -14,7 +15,9 @@ const { eventCover, eventIslands, freeEvents, withEmbeddedLogo } = await import(
 const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
 const { createStand, getPassRoute, setRouteGoal } = await import("../src/server/stands.ts");
 const { rumboPass } = await import("../src/server/stellar.ts");
+const { decodeLogo } = await import("../src/server/world/logo.ts");
 const { saveWorld } = await import("../src/server/world/tables.ts");
+const { ATTEMPTS } = await import("../src/components/world/build/logo-file.ts");
 const { pathOf } = await import("../src/components/world/path/stops.ts");
 const { defaultLook } = await import("../src/world/templates.ts");
 
@@ -26,8 +29,6 @@ rumboPass.info = rumboPass.status = async () => {
 
 const plantilla = (template, startsAtLocal = "2027-01-16T09:00") => createEventFromTemplate(repo, { template, lang: "es", startsAtLocal, place: "La Paz", organizerName: "La comunidad" });
 const LOOK = { theme: "orbit", accent: "blue", emblem: "star", logoUrl: null };
-/** El PNG más chico que hay: un punto transparente. */
-const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
 // ---------- La tapa ----------
 
@@ -86,16 +87,20 @@ test("si la isla no se puede leer, el evento sale igual y sin tapa", async () =>
   }
 });
 
-test("la imagen de compartir lleva el logo adentro; si no lo puede dibujar, la bandera queda con su dibujo", async () => {
+test("todo logo que sale del navegador llega a la imagen de compartir; uno viejo en WebP deja el dibujo de la bandera", async () => {
   const event = await plantilla("taller");
-  const withLogo = async (type, bytes) => {
-    await saveWorld(event.id, { look: LOOK, booths: null, topic: null, perPerson: null }, { type, bytes: new Uint8Array(bytes) });
+  const sharedLook = async (logo) => {
+    await saveWorld(event.id, { look: LOOK, booths: null, topic: null, perPerson: null }, decodeLogo(logo));
     const cover = await eventCover(event);
-    assert.match(cover.look.logoUrl, new RegExp(`^/api/logo/.+\\.${type}$`));
+    assert.match(cover.look.logoUrl, /^\/api\/logo\//);
     return (await withEmbeddedLogo(cover)).look;
   };
-  assert.deepEqual(await withLogo("png", PNG), { ...LOOK, logoUrl: `data:image/png;base64,${PNG.toString("base64")}` });
-  assert.deepEqual(await withLogo("webp", PNG), LOOK);
+  const files = { "image/png": png(64, 64), "image/jpeg": jpg(64, 64) };
+  for (const type of new Set(ATTEMPTS.map((attempt) => attempt.type))) {
+    const logo = comoTexto(files[type], type);
+    assert.deepEqual(await sharedLook(logo), { ...LOOK, logoUrl: logo }, type);
+  }
+  assert.deepEqual(await sharedLook(comoTexto(webp(64, 64))), LOOK);
 });
 
 // ---------- El camino de la credencial ----------

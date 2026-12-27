@@ -8,7 +8,7 @@ import { getEventPool, isOpen } from "../presencia/tablas.ts";
 import type { EventRecord } from "../repo.ts";
 import { getLiveState } from "../vivo.ts";
 import { eventBallots } from "../voto/votacion.ts";
-import { getFrozenRaffleList } from "./lista-sorteo.ts";
+import { getFrozenRaffle } from "./lista-sorteo.ts";
 
 /** Un instante, en milisegundos. Uno que no se puede leer vale como el inicio del evento: cuenta igual, y no rompe el día. */
 type Read = (value: unknown) => number;
@@ -89,14 +89,14 @@ type Closings = Record<"voteOpened" | "voteClosed" | "raffleLocked" | "raffleDra
 async function readClosings(event: EventRecord, read: Read): Promise<Closings> {
   const [[ballot], raffle, drawn] = await Promise.all([
     eventBallots(event.id),
-    getFrozenRaffleList(event),
+    getFrozenRaffle(event.id),
     getDb().one("SELECT MAX(created_at) AS at FROM raffle_winners WHERE event_id = ?", [event.id]),
   ]);
   const readOrNull = (value: unknown): number | null => (value === null || value === undefined ? null : read(value));
   return {
     voteOpened: readOrNull(ballot?.createdAt),
     voteClosed: readOrNull(ballot?.closedAt),
-    raffleLocked: readOrNull(raffle?.frozenAt),
+    raffleLocked: readOrNull(raffle?.at),
     raffleDrawn: readOrNull(drawn?.at),
   };
 }

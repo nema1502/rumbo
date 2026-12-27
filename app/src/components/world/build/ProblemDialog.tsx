@@ -40,16 +40,10 @@ export function ProblemDialog({ problem, settings, isSaving, onKey, onClose }: P
     }
     return (
       <Modal title={t("mundo.armar.entrar.titulo")} onClose={onClose}>
-        <p>{t("mundo.armar.entrar.texto")}</p>
         <BotonEnlace href={signInHref} grande>
           {t("mundo.armar.entrar.boton")}
         </BotonEnlace>
-        {keyForm && (
-          <details open={isAboutKey}>
-            <summary>{t("mundo.armar.entrar.clave")}</summary>
-            {keyForm}
-          </details>
-        )}
+        {keyForm}
       </Modal>
     );
   }

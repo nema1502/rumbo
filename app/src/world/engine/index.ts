@@ -1,6 +1,6 @@
 // El motor de la isla. Esto es lo único que se importa desde afuera, y siempre con import() adentro de un efecto: pesa, y
 // solo lo necesita quien tiene placa de video (World.tsx).
-import type { OptionalPlaceId, PlaceId, PlaceOptions, Rect, WorldLook, WorldNews, WorldProps, WorldState } from "../types.ts";
+import { THEME_IDS, type OptionalPlaceId, type PlaceId, type PlaceOptions, type Rect, type Sight, type WorldLook, type WorldNews, type WorldProps, type WorldState } from "../types.ts";
 import type { Option } from "./day/columns.ts";
 import { Engine } from "./engine.ts";
 import { loadTheme } from "./themes/index.ts";
@@ -38,6 +38,8 @@ export type WorldEvent =
   | { kind: "shown"; state: WorldState }
   /** El resultado de la votación está a la vista, en columnas. Null cuando se va. */
   | { kind: "results"; options: readonly Option[] | null }
+  /** En su paseo, la cámara se acercó a un lugar. Null cuando vuelve a la isla entera. */
+  | { kind: "closeUp"; place: PlaceId | null }
   /** La máquina no llega, o perdió la placa: conviene volver al dibujo. */
   | { kind: "gaveUp" };
 
@@ -55,10 +57,14 @@ export interface WorldEngine {
   open(): void;
   /** Llegan totales nuevos. */
   receive(state: WorldState): void;
-  /** Mira de cerca un lugar. Con null, la isla entera. */
-  select(place: PlaceId | null): void;
+  /** Mira de cerca un lugar o la bandera. Con null, la isla entera. */
+  select(sight: Sight | null): void;
   /** El hueco que dejan los paneles, o null si la isla tiene toda la pantalla. */
   setFrame(frame: Rect | null): void;
+  /** Dónde está cada panel: el cartel que cae atrás de uno se apaga. */
+  setPanels(panels: readonly Rect[]): void;
+  /** Un festejo: papelitos sobre la plaza, y toda la gente salta. */
+  celebrate(): void;
   /** Pega un elemento de la página a un lugar, o a una columna del resultado, para que lo siga. Con null lo suelta. */
   pin(target: PlaceId | number, element: HTMLElement | null): void;
   setStill(still: boolean): void;
@@ -68,9 +74,12 @@ export interface WorldEngine {
   close(): void;
 }
 
+/** Baja los mundos antes de que hagan falta: el primero que se elija ya está. */
+export const loadWorlds = (): Promise<unknown> => Promise.all(THEME_IDS.map(loadTheme));
+
 /**
- * Arma la isla sobre un lienzo y la devuelve lista para mostrar: la placa ya preparó todo y el primer cuadro está dibujado.
- * Pide un lienzo nuevo cada vez, porque al cerrar se suelta la placa y un lienzo no la vuelve a tomar.
+ * Arma la isla sobre un lienzo y la devuelve lista para mostrar: la placa ya preparó todo, cada lugar está puesto y el primer
+ * cuadro está dibujado. Pide un lienzo nuevo cada vez, porque al cerrar se suelta la placa y un lienzo no la vuelve a tomar.
  */
 export async function createWorld(
   canvas: HTMLCanvasElement,

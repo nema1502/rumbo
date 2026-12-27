@@ -1,5 +1,6 @@
 "use client";
-// Los botones del final: publicar, que es a lo que se vino, y a los costados lo demás.
+// Los botones del final: publicar, que es a lo que se vino, y al costado lo demás.
+import type { ReactNode } from "react";
 import { useT } from "@/i18n/client.tsx";
 import { Icon } from "@/world/icons.tsx";
 import { openerId } from "./state.ts";
@@ -8,11 +9,12 @@ interface ActionBarProps {
   isMoreOpen: boolean;
   isSaving: boolean;
   onMore(): void;
-  onSeePass(): void;
   onPublish(): void;
+  /** La credencial, que en el celular va acá. */
+  children: ReactNode;
 }
 
-export function ActionBar({ isMoreOpen, isSaving, onMore, onSeePass, onPublish }: ActionBarProps) {
+export function ActionBar({ isMoreOpen, isSaving, onMore, onPublish, children }: ActionBarProps) {
   const t = useT();
   return (
     <div className="build-actions">
@@ -25,12 +27,9 @@ export function ActionBar({ isMoreOpen, isSaving, onMore, onSeePass, onPublish }
         aria-expanded={isMoreOpen}
         onClick={onMore}
       >
-        <Icon name="list" />
+        <Icon name="dots" strokeWidth="3.4" />
       </button>
-      {/* En la computadora la credencial está siempre a la vista: este botón es del celular. */}
-      <button type="button" className="build-round build-see-pass" aria-label={t("mundo.armar.pase.ver")} onClick={onSeePass}>
-        <Icon name="pass" />
-      </button>
+      {children}
       <button type="button" className="build-go" aria-disabled={isSaving} onClick={onPublish}>
         {t(isSaving ? "mundo.armar.unMomento" : "mundo.armar.publicar")}
       </button>

@@ -1,12 +1,11 @@
 "use client";
-// La brújula, que es la marca de Rumbo: siempre dice para dónde conviene seguir. La aguja apunta al lugar que sugiere, y
-// tocarla lo pone. No cuenta cuánto falta: una isla con tres lugares está tan lista como una con nueve.
+// La brújula: siempre dice para dónde conviene seguir. La aguja apunta al lugar que sugiere, y tocarla lo pone. No cuenta cuánto falta: una isla con tres lugares está tan lista como una con nueve.
 import { useT } from "@/i18n/client.tsx";
 import { PLACES } from "@/world/places.ts";
 import type { OptionalPlaceId, WorldPlan } from "@/world/types.ts";
-import { placeText } from "./place-text.ts";
+import { placeText } from "@/world/place-text.ts";
 
-/** El rumbo de la marca, para cuando no hay nada que sugerir. */
+/** Hacia dónde apunta la aguja del logo, para cuando no hay nada que sugerir. */
 const HEADING = 35;
 
 /** Los ángulos de la isla cuentan desde el frente; una aguja, desde el norte. La fuente está en el centro: no hay a dónde apuntar. */

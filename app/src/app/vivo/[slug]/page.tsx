@@ -14,9 +14,9 @@ import { SCREEN_KEY_QUERY, viewFrom, type ScreenAccess } from "@/lib/pantalla.ts
 import { pollarEnabled } from "@/server/accounts.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { getRepo, type EventRecord } from "@/server/repo.ts";
-import { getLiveState, getOrCreateScreenKey, verifyScreenKey } from "@/server/vivo.ts";
+import { getOrCreateScreenKey, verifyScreenKey } from "@/server/vivo.ts";
 import { isSampleScreen } from "@/server/vivo/acceso.ts";
-import { readDay } from "@/server/vivo/dia.ts";
+import { dayFor, liveStateFor, type Viewer } from "@/server/vivo/compartida.ts";
 import { eventWorld } from "@/server/world/event-world.ts";
 
 export const dynamic = "force-dynamic";
@@ -24,9 +24,15 @@ export const dynamic = "force-dynamic";
 type Params = Promise<{ slug: string }>;
 type Query = Record<string, string | string[] | undefined>;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getT();
-  return { title: t("vivo.titulo"), robots: { index: false, follow: false } };
+/** La pared de un evento de muestra se comparte: lleva su nombre y su imagen. De las demás no se dice nada afuera. */
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const [{ slug }, t] = await Promise.all([params, getT()]);
+  const title = t("vivo.titulo");
+  const robots = { index: false, follow: false };
+  const event = await getRepo().getEventBySlug(slug);
+  if (!event || !event.published || !(await isSampleScreen(event.id))) return { title, robots };
+  const images = [`/e/${encodeURIComponent(slug)}/opengraph-image`];
+  return { title: event.name, robots, openGraph: { title: event.name, description: title, type: "website", images } };
 }
 
 export default async function VivoPage({ params, searchParams }: { params: Params; searchParams: Promise<Query> }) {
@@ -51,9 +57,12 @@ export default async function VivoPage({ params, searchParams }: { params: Param
   return <Screen event={event} acceso={{ kind: "organizer", screenKey: await getOrCreateScreenKey(event.id) }} query={query} />;
 }
 
+const VIEWERS: Record<ScreenAccess["kind"], Viewer> = { organizer: "panel", screen: "screen", sample: "sample" };
+
 async function Screen({ event, acceso, query }: { event: EventRecord; acceso: ScreenAccess; query: Query }) {
   const wanted = viewFrom(query);
-  const [initial, island, day] = await Promise.all([getLiveState(event), eventWorld(event), wanted === "day" ? readDay(event) : null]);
+  const viewer = VIEWERS[acceso.kind];
+  const [initial, island, day] = await Promise.all([liveStateFor(viewer, event), eventWorld(event), wanted === "day" ? dayFor(viewer, event) : null]);
   // Sin nadie adentro todavía no hay un día para repetir.
   const view = day?.entered.length === 0 ? "island" : wanted;
   return <PantallaVivo slug={event.slug} initial={initial} acceso={acceso} island={island} day={day} view={view} />;

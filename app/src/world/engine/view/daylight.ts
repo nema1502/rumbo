@@ -31,9 +31,14 @@ export function momentAt(hour: number): number {
   return lerp(from, to, (time - fromHour) / (toHour - fromHour));
 }
 
-/** El momento mientras se arma: de día, de tarde o de noche. La hora justa ahí no dice nada, y un mediodía se ve mejor. */
+/** Lo que empieza a esta hora se arma con el sol cayendo, aunque ese día ya sea de noche: es la luz más linda que tiene. */
+const SUNSET_HOURS = { from: 17.5, until: 19.75 };
+const SUNSET = 2.2;
+
+/** El momento mientras se arma: de día, de tarde, al atardecer o de noche. La hora justa ahí no dice nada. */
 export function roughMomentAt(hour: number): number {
-  if (hour >= 18.5 || hour < 6.5) return LAST_MOMENT;
+  if (hour >= SUNSET_HOURS.from && hour <= SUNSET_HOURS.until) return SUNSET;
+  if (hour > SUNSET_HOURS.until || hour < 6.5) return LAST_MOMENT;
   return hour >= 14 ? 1.15 : 1;
 }
 

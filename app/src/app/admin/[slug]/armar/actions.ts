@@ -31,7 +31,7 @@ export async function guardarMundo(eventId: string, version: string, plan: World
   // No se lo manda a entrar: perdería lo que armó. La pantalla se lo pide.
   if (!(await panelAccess(event))) return { ok: false, error: "sesion" };
   const base = `/admin/${encodeURIComponent(event.slug)}`;
-  const saved = await saveIsland(repo, event, plan, version, await getLang());
+  const saved = await saveIsland(repo, event, { raw: plan, version, publishing: publicar === true }, await getLang());
   if (!saved.ok) {
     if (saved.error === "yaPublicado") redirect(base);
     return { ok: false, error: saved.error };

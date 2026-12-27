@@ -3,8 +3,8 @@
 import type { Lang, T } from "../../../i18n/index.ts";
 import { TEMPLATES, benefitDef, slotName } from "../../../lib/plantillas.ts";
 import { joinList } from "../../../server/evento/fecha.ts";
-import { crewOf, givenTo, hasPlace } from "../../../world/credentials.ts";
-import { MEAL_IDS, placeKey } from "../../../world/places.ts";
+import { givenTo, hasPlace } from "../../../world/credentials.ts";
+import { MEAL_IDS } from "../../../world/places.ts";
 import type { OptionalPlaceId, WorldPlan } from "../../../world/types.ts";
 import { lowerFirst } from "./place-text.ts";
 
@@ -39,6 +39,7 @@ export function passLines(t: T, lang: Lang, plan: WorldPlan): PassLine[] {
     ["booths", hasPlace(plan, "booths") && t("mundo.armar.pase.stands", { n: plan.options.booths.count })],
     ["vote", hasPlace(plan, "vote") && t("mundo.armar.pase.voto")],
     ["raffle", hasPlace(plan, "raffle") && t("mundo.armar.pase.sorteo")],
+    ["fountain", hasPlace(plan, "fountain") && t("mundo.armar.pase.auspicio")],
   ];
   return lines.flatMap(([place, text]) => (text ? [{ place, text }] : []));
 }
@@ -46,10 +47,4 @@ export function passLines(t: T, lang: Lang, plan: WorldPlan): PassLine[] {
 /** Cómo se llama la credencial de quien asiste: "Participante" en la hackatón, "Asistente" en lo demás. */
 export function attendeeName(lang: Lang, { template }: WorldPlan): string {
   return slotName(TEMPLATES[template], "attendee", lang);
-}
-
-/** Quién más lleva credencial, como frase, o null si nadie más. */
-export function crewSentence(t: T, lang: Lang, plan: WorldPlan): string | null {
-  const crew = crewOf(plan).map((role) => lowerFirst(t(placeKey("stage", "roles", role))));
-  return crew.length === 0 ? null : t("mundo.armar.pase.tambien", { quienes: joinList(lang, crew) });
 }

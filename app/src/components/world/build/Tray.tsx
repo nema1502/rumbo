@@ -2,8 +2,9 @@
 // La bandeja: todo lo que puede tener la isla, siempre a mano. Tocar lo que falta lo pone; tocar lo que está abre su ficha.
 import { useT } from "@/i18n/client.tsx";
 import { Icon } from "@/world/icons.tsx";
+import { placeText } from "@/world/place-text.ts";
+import { placeIcon } from "@/world/places.ts";
 import { PLACE_IDS, type OptionalPlaceId, type WorldPlan } from "@/world/types.ts";
-import { placeText } from "./place-text.ts";
 import { openerId, type BuildAction, type CardId } from "./state.ts";
 
 interface TrayProps {
@@ -34,11 +35,13 @@ export function Tray({ plan, card, without, dispatch }: TrayProps) {
               onClick={() => dispatch({ type: "tapPlace", id })}
             >
               <span className="build-piece-face">
-                <Icon name={id} />
-                {/* La marca se vuelve a dibujar cuando cambia, y ahí salta. */}
-                <span className="build-piece-mark" key={isPlaced ? "check" : "plus"}>
-                  <Icon name={isPlaced ? "check" : "plus"} />
-                </span>
+                <Icon name={placeIcon(id, plan.look.theme)} />
+                {/* Lo que falta lleva un más. Lo que está no lleva un tilde: parecería que tocarlo lo saca, y abre su ficha. */}
+                {!isPlaced && (
+                  <span className="build-piece-mark">
+                    <Icon name="plus" />
+                  </span>
+                )}
               </span>
               <span aria-hidden="true">{name}</span>
             </button>

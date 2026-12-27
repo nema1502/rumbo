@@ -1,8 +1,9 @@
 /* Rumbo: pares de color y reglas de uso en docs/marca.md. */
 @import "../components/aura/motion.css";
 
-/* data-light es para una parte de la página que no sigue el tema: la pantalla en vivo va con la hora del evento. */
-[data-light="day"], :root {
+/* data-light es para una parte de la página que no sigue el tema: la pantalla en vivo va con la hora del evento. Donde esa parte
+   es la pantalla entera lleva además data-page-light, y la cabecera va con ella. */
+:is([data-light="day"], body:has([data-page-light="day"])), :root {
   /* Día. La línea separa superficies; el borde de control identifica acciones. */
   --papel: #f7f2e8;
   --tarjeta: #ffffff;
@@ -99,7 +100,7 @@
 }
 
 /* Noche elegida y proyección, incluso en un dispositivo en modo día. */
-[data-light="night"], :root[data-theme="dark"], .vivo {
+:is([data-light="night"], body:has([data-page-light="night"])), :root[data-theme="dark"], .vivo {
   --papel: #0b1626;
   --tarjeta: #13223a;
   --tinta: #f4efe6;
@@ -214,7 +215,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .boton-icono:hover { background: var(--acento-suave); }
 .boton-icono svg { width: 18px; height: 18px; }
-/* El botón del tema muestra la luna de día y el sol de noche */
+/* El botón del tema muestra la luna de día y el sol de noche. Donde la luz la pone el mundo, sobra. */
+body:has([data-page-light]) .boton-icono:has(.solo-dia) { display: none; }
 .solo-noche { display: none; }
 :root[data-theme="dark"] .solo-dia { display: none; }
 :root[data-theme="dark"] .solo-noche { display: block; }

@@ -45,9 +45,9 @@ export function EnlaceProyector({ ref, slug, screenKey, onExpired }: EnlaceProye
   }
 
   return (
-    <Dialogo ref={ref} titulo={t("vivo.proyector.titulo")}>
+    <Dialogo ref={ref} titulo={t("mundo.vivo.proyector")}>
       <p>{t("vivo.proyector.ayuda")}</p>
-      <p className="viv-proyector-enlace">
+      <p className="viv-proyector-enlace" data-dato>
         <code>{link}</code>
       </p>
       <div className="viv-acciones">
@@ -57,14 +57,11 @@ export function EnlaceProyector({ ref, slug, screenKey, onExpired }: EnlaceProye
           listo={t("vivo.proyector.copiado")}
           aria-label={t("vivo.proyector.copiarAria")}
         />
-        <button type="button" className="viv-enlace viv-enlace-chico viv-enlace-boton" onClick={() => void change()} disabled={changing}>
+        <button type="button" className="viv-enlace" onClick={() => void change()} disabled={changing}>
           {t("vivo.proyector.cambiar")}
         </button>
-        <button type="button" className="viv-enlace viv-enlace-chico viv-enlace-boton" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>
-          {t("vivo.proyector.cerrar")}
-        </button>
       </div>
-      {failed && <p className="viv-chip viv-chip-alerta">{t("vivo.proyector.error")}</p>}
+      {failed && <p role="alert">{t("vivo.proyector.error")}</p>}
     </Dialogo>
   );
 }

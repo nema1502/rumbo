@@ -1,23 +1,23 @@
-// La cinta andando: recibe lo que va pasando y cambia de línea cuando toca (tape.ts dice cuándo).
+// La cinta andando: recibe lo que va pasando, y cada línea se va cuando le toca (tape.ts dice cuándo).
 import { useCallback, useEffect, useState } from "react";
 import { hear, startTape, turn, type Tape, type TapeLine } from "./tape.ts";
 
-/** Empieza con `headline`, y vuelve a empezar cada vez que cambia: al abrir la pantalla, al repetir el día, al terminar. */
-export function useTape(headline: string): { tape: Tape; say(line: TapeLine): void } {
-  const [tape, setTape] = useState(() => startTape(headline));
-  const [started, setStarted] = useState(headline);
-  if (started !== headline) {
-    setStarted(headline);
-    setTape(startTape(headline));
+/** Empieza callada y vuelve a empezar cuando cambia `intro`, que se dice solo en voz alta: al abrir, o al repetir el día. */
+export function useTape(intro: string): { tape: Tape; say(line: TapeLine): void } {
+  const [tape, setTape] = useState(() => startTape(intro));
+  const [started, setStarted] = useState(intro);
+  if (started !== intro) {
+    setStarted(intro);
+    setTape(startTape(intro));
   }
 
-  const { next, until } = tape;
+  const { line, until } = tape;
   useEffect(() => {
-    if (!next) return;
+    if (!line) return;
     const timer = setTimeout(() => setTape((now) => turn(now, Date.now())), Math.max(0, until - Date.now()));
     return () => clearTimeout(timer);
-  }, [next, until]);
+  }, [line, until]);
 
-  const say = useCallback((line: TapeLine) => setTape((now) => hear(now, line, Date.now())), []);
+  const say = useCallback((next: TapeLine) => setTape((now) => hear(now, next, Date.now())), []);
   return { tape, say };
 }

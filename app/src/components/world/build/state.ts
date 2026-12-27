@@ -4,7 +4,7 @@ import { LANGS, makeT, type Lang, type T } from "../../../i18n/index.ts";
 import { suggestedName, withCapacity } from "../../../world/plan.ts";
 import type { Range } from "../../../world/places.ts";
 import { TEMPLATE_WORLDS, nameKeys } from "../../../world/templates.ts";
-import type { OptionalPlaceId, PlaceId, PlaceOptions, WorldLook, WorldPlan } from "../../../world/types.ts";
+import { ACCENT_IDS, EMBLEM_IDS, THEME_IDS, type OptionalPlaceId, type PlaceId, type PlaceOptions, type WorldLook, type WorldPlan } from "../../../world/types.ts";
 
 // ---------- La forma ----------
 
@@ -13,7 +13,7 @@ export type CardId = PlaceId | "people" | "when" | "where" | "look" | "more";
 
 /** El botón que abre cada ficha: al cerrarla, el foco vuelve ahí. */
 export const openerId = (card: CardId): string => `build-open-${card}`;
-/** El dado que propone otro nombre: si se deshace, el foco vuelve ahí y no al campo, que en el celular abriría el teclado. */
+/** El dado: si se deshace una tirada, el foco vuelve ahí y no al campo del nombre, que en el celular abriría el teclado. */
 export const DICE_ID = "build-dice";
 
 /** Dos lugares que se ayudan. Se dice una vez, al ponerlos juntos, porque así funciona Rumbo. */
@@ -25,16 +25,18 @@ const PAIRS = [
 export type PairId = (typeof PAIRS)[number]["id"];
 
 /** Lo que el servidor puede pedir antes de guardar, y se completa en algún lugar de la pantalla. */
-export type MissingField = "name" | "city" | "organizer";
+export type MissingField = "name" | "city" | "organizer" | "date";
 
 /** Lo último que pasó: se dice en la pantalla y se lo dice al lector de pantalla. */
 export type Notice =
   | { kind: "placed"; place: OptionalPlaceId; pair: PairId | null }
   | { kind: "removed"; place: OptionalPlaceId; undo: WorldPlan }
-  | { kind: "renamed"; undo: WorldPlan }
+  | { kind: "rolled"; undo: WorldPlan }
   | { kind: "needsOne"; place: PlaceId }
   | { kind: "missing"; field: MissingField }
-  | { kind: "restored" | "saved" }
+  /** Se sigue con lo que había quedado en la pestaña. Deshacerlo es empezar de cero, con lo que propone la plantilla. */
+  | { kind: "restored"; undo?: WorldPlan }
+  | { kind: "saved" }
   /** Algo que ya viene dicho por la página. */
   | { kind: "message"; text: string };
 
@@ -56,7 +58,13 @@ export interface BuildRules {
   without: readonly OptionalPlaceId[];
   /** Los que ya no se pueden sacar: un borrador a medio publicar con la fuente se queda con ella. */
   fixed: readonly OptionalPlaceId[];
+  /** Qué hora es en una ciudad. Null si el evento ya está guardado: su zona no cambia. */
+  zoneFor: ((city: string) => string) | null;
 }
+
+/** Lo que sale en una tirada: un número de 0 a 1 por cada cosa que cambia. */
+export type Luck = Record<"name" | "theme" | "accent" | "emblem", number>;
+export const throwDice = (): Luck => ({ name: Math.random(), theme: Math.random(), accent: Math.random(), emblem: Math.random() });
 
 /** Lo que se escribe o se elige entero, sin nada que revisar. */
 type FreeChange = Partial<Pick<WorldPlan, "name" | "startsAtLocal" | "venue" | "organizer">>;
@@ -72,20 +80,29 @@ export type BuildAction =
   | { type: "setCity"; city: string }
   | { type: "setCapacity"; capacity: number }
   | { type: "write"; change: FreeChange }
-  | { type: "rollName" }
+  | { type: "roll"; luck: Luck }
   | { type: "askFor"; field: MissingField }
   | { type: "dismissNotice" }
   | { type: "saved" };
 
 export function openBuild(plan: WorldPlan, notice: Notice | null = null): BuildState {
-  return { plan, card: null, notice, logo: plan.look.logoUrl, declined: [] };
+  return { plan, card: notice?.kind === "missing" ? CARD_FOR[notice.field] : null, notice, logo: plan.look.logoUrl, declined: [] };
 }
 
 // ---------- Lo que se puede elegir para el evento entero ----------
 
 /** El tope es el del servidor (MAX_CAPACITY). La isla dibuja hasta trescientas personas y el número dice el total. */
 export const CAPACITY_RANGE: Range = { min: 10, max: 1000, step: 10 };
-export const CAPACITY_CHIPS: readonly number[] = [30, 60, 120, 200, 300, 500];
+
+const every = (step: number, from: number, to: number): number[] => Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);
+/** Las paradas de la barra: de a diez hasta cien, y después más largas. En un evento de quinientos, diez más no cambian nada. */
+export const CAPACITY_STOPS: readonly number[] = [...every(10, 10, 100), ...every(20, 120, 300), ...every(50, 350, 1000)];
+
+/** La parada más cercana a un cupo cualquiera. */
+export function nearestStop(capacity: number): number {
+  const distance = (stop: number) => Math.abs(stop - capacity);
+  return CAPACITY_STOPS.reduce((best, stop, i) => (distance(stop) < distance(CAPACITY_STOPS[best]!) ? i : best), 0);
+}
 
 /** Un paso de más o de menos. Cae siempre en un número redondo, y lo que ya estaba pasado del tope puede bajar. */
 export function stepped(value: number, { min, max, step }: Range, direction: 1 | -1): number {
@@ -115,7 +132,7 @@ export function inLanguage(plan: WorldPlan, lang: Lang): WorldPlan {
 }
 
 /** Dónde se completa cada cosa. El nombre está siempre a la vista: no tiene ficha. */
-const CARD_FOR: Record<MissingField, CardId | null> = { name: null, city: "where", organizer: "gate" };
+const CARD_FOR: Record<MissingField, CardId | null> = { name: null, city: "where", organizer: "gate", date: "when" };
 
 // ---------- Lo que pasa al tocar ----------
 
@@ -151,21 +168,36 @@ function setOptions(state: BuildState, place: PlaceId, options: PlaceOptions): B
   return withPlan(state, { ...state.plan, options });
 }
 
-/** El nombre sugerido lleva la ciudad y la sigue. El que escribió la persona no se toca. */
-function setCity(state: BuildState, city: string, { t }: BuildRules): BuildState {
+/** El nombre sugerido lleva la ciudad y la sigue. El que escribió la persona no se toca. La hora pasa a ser la de esa ciudad. */
+function setCity(state: BuildState, city: string, { t, zoneFor }: BuildRules): BuildState {
   const { plan } = state;
-  const moved = { ...plan, city };
+  const moved = { ...plan, city, timezone: zoneFor?.(city) ?? plan.timezone };
   const turn = suggestedNames(t, plan).indexOf(plan.name);
   return withPlan(state, turn < 0 ? moved : { ...moved, name: suggestedName(t, plan.template, city, turn) });
 }
 
-/** El dado propone el nombre que sigue. Si había uno escrito a mano, se puede volver atrás. */
-function rollName(state: BuildState, { t }: BuildRules): BuildState {
+/** De una lista, cualquiera menos el que está: así cada tirada cambia algo. */
+function another<V>(values: readonly V[], now: V, luck: number): V {
+  const others = values.filter((value) => value !== now);
+  return others[Math.floor(luck * others.length)] ?? now;
+}
+
+/** Cada cuántas tiradas cambia también el mundo: en todas marearía. */
+const NEW_WORLD_CHANCE = 1 / 3;
+
+/** El dado tira la isla entera: el nombre, el color, la bandera y, a veces, el mundo. Lo que es de la persona se queda. */
+function roll(state: BuildState, luck: Luck, { t }: BuildRules): BuildState {
   const { plan } = state;
-  const turn = suggestedNames(t, plan).indexOf(plan.name);
-  const isOwn = turn < 0 && plan.name.trim() !== "";
-  const next = { ...plan, name: suggestedName(t, plan.template, plan.city, turn + 1) };
-  return withPlan(state, next, isOwn ? { kind: "renamed", undo: plan } : null);
+  const names = suggestedNames(t, plan);
+  const isOwnName = plan.name.trim() !== "" && !names.includes(plan.name);
+  const look: WorldLook = {
+    theme: luck.theme < NEW_WORLD_CHANCE ? another(THEME_IDS, plan.look.theme, 0) : plan.look.theme,
+    accent: another(ACCENT_IDS, plan.look.accent, luck.accent),
+    emblem: another(EMBLEM_IDS, plan.look.emblem, luck.emblem),
+    logoUrl: plan.look.logoUrl,
+  };
+  const name = isOwnName ? plan.name : another(names, plan.name, luck.name);
+  return withPlan(state, { ...plan, name, look }, { kind: "rolled", undo: plan });
 }
 
 function setLook(state: BuildState, change: Partial<WorldLook>): BuildState {
@@ -180,7 +212,7 @@ export function reduceBuild(state: BuildState, action: BuildAction, rules: Build
     case "removePlace":
       return removePlace(state, action.id, rules);
     case "undo":
-      return state.notice && "undo" in state.notice ? withPlan(state, state.notice.undo) : state;
+      return state.notice && "undo" in state.notice && state.notice.undo ? withPlan(state, state.notice.undo) : state;
     case "openCard":
       return { ...state, card: state.card === action.card ? null : action.card, notice: null };
     case "closeCard":
@@ -195,8 +227,8 @@ export function reduceBuild(state: BuildState, action: BuildAction, rules: Build
       return withPlan(state, withCapacity(state.plan, action.capacity));
     case "write":
       return withPlan(state, { ...state.plan, ...action.change });
-    case "rollName":
-      return rollName(state, rules);
+    case "roll":
+      return roll(state, action.luck, rules);
     case "askFor":
       return { ...state, card: CARD_FOR[action.field], notice: { kind: "missing", field: action.field } };
     case "dismissNotice":

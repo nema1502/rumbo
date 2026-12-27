@@ -2,11 +2,11 @@
 // se los lee como si fueran UTC, para que ningún navegador los vuelva a correr.
 import { formatDate, type Lang, type T } from "../../../i18n/index.ts";
 
-/** Las horas que se ofrecen con un toque. */
+/** Las horas que se ofrecen con un toque, cada una con la luz que va a tener la isla. */
 export const HOURS = [
-  { id: "morning", time: "09:00" },
-  { id: "afternoon", time: "15:00" },
-  { id: "evening", time: "19:00" },
+  { id: "morning", time: "09:00", icon: "sun" },
+  { id: "afternoon", time: "15:00", icon: "dusk" },
+  { id: "evening", time: "19:00", icon: "moon" },
 ] as const;
 
 export const dayOf = (local: string): string => local.slice(0, 10);
