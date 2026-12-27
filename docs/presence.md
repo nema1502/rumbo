@@ -87,26 +87,26 @@ With `--fast` it does not wait for the event to close: the organizer ends it ear
 
 ## A run
 
-27 December 2026, from a clean clone, in 170 seconds. Every link opens the transaction, the failed ones too.
+27 December 2026, on a clean Linux machine of GitHub ([its log](https://github.com/nema1502/rumbo/actions/runs/52079052061/job/161031180609)), in 165 seconds. Every link opens the transaction, the failed ones too.
 
 | Step | What the network answered | Transaction |
 |---|---|---|
-| The sponsor swaps XLM for 50 USDC | 50 USDC received | [`6c5d5e6a`](https://stellar.expert/explorer/testnet/tx/6c5d5e6a7c632ccbbff6eb3f4c9e8ba2b65ff8f50f6c797992096b6b95993e67) |
-| The pool contract creates the gate of the event | a gate that starts empty | [`1268861f`](https://stellar.expert/explorer/testnet/tx/1268861f298e21fb74b552eca00386c44159344352bfb129dd0d4607de98d506) |
-| The sponsor opens a station of their own | allowed, without asking anyone | [`5f45633f`](https://stellar.expert/explorer/testnet/tx/5f45633fb28e2b893839c5c626f02011ff35f25e16e08577b0c431beabb4def5) |
-| The sponsor deposits 50 USDC | 10 paid to the organizer in advance | [`a9a06f01`](https://stellar.expert/explorer/testnet/tx/a9a06f01d79898f8799271ccb13cbb3fd82f42e2d3e2e7b6922a8bddc14444ab) |
-| Three people counted, in one transaction | three codes, all 0 (0 means counted) | [`b29515b0`](https://stellar.expert/explorer/testnet/tx/b29515b0b87c49861447f769883618023acb8c3dc62608f2298b0352fa2a7884) |
-| The pool pays for them | 5 USDC to the organizer | [`a09a1e76`](https://stellar.expert/explorer/testnet/tx/a09a1e7628a8c5e7a08a0658882ab7ce2cea35b0e0ebe7c64684c913b96461a0) |
-| The server invents a visit | refused, `UnknownKey` (102) | [`4e3da88f`](https://stellar.expert/explorer/testnet/tx/4e3da88f8267bdac8da8895fa269d10c6a12b512c19692a9ee816a3a4ea2fead) |
-| The organizer invents a person | refused, `UnknownKey` (102) | [`205360cd`](https://stellar.expert/explorer/testnet/tx/205360cd9e3e2397b131fbd1312a56f204eca3ea3497fe5b2fa6d697564dd5a8) |
-| The same person twice | refused, `AlreadySeen` (101) | [`7aaedf59`](https://stellar.expert/explorer/testnet/tx/7aaedf59c58a322774eaf17188ab44e918eea7167a55255e25c58c0c4a780aa4) |
-| Someone else's signature | refused, `Error(Crypto, InvalidInput)` | [`fe53c428`](https://stellar.expert/explorer/testnet/tx/fe53c428b04a3f2e03d5104809cc61de5447fc841b8c2f7240949ad5995d26d5) |
-| A stolen phone reuses a door signature | refused, `Error(Crypto, InvalidInput)` | [`fb7a5243`](https://stellar.expert/explorer/testnet/tx/fb7a52435ca528f38231b11c68d261b53a2594d1571191a3fc6aa38491f2485c) |
-| A retired phone lies about the time | refused, `LateRead` (111) | [`9df02cb5`](https://stellar.expert/explorer/testnet/tx/9df02cb5944ab9376f0bdb2d2ac2b38efdaaca193a3ddda034b6576a438cf4ca) |
-| **The four that have a code, again in one call** | **102, 102, 101, 111: nobody counted. The explorer shows the codes** | [`2a5d01ea`](https://stellar.expert/explorer/testnet/tx/2a5d01eade3424a1c2efb1b3982d45ecd0803349eced49c517846e3030185824) |
-| The server lets Dani in with one signature | allowed, and not counted | [`1e77e240`](https://stellar.expert/explorer/testnet/tx/1e77e2409cc92bf8f86afcda9fe70ea8f02a46721af70eace98f2e76ec282f73) |
-| The organizer counts an invented person at their own door | allowed: it is their door | [`702f9eb4`](https://stellar.expert/explorer/testnet/tx/702f9eb4ab52793fc94d9ea35e8335ee5c5460eaeaaf92a92417b69349c97826) |
-| Anyone closes the pool after the event | 35 USDC back to the sponsor | [`e63061e7`](https://stellar.expert/explorer/testnet/tx/e63061e742319d8c1a9c1ee585d28155cc68a530d0990775f8ee2ee70b4654eb) |
+| The sponsor swaps XLM for 50 USDC | 50 USDC received | [`b40f815b`](https://stellar.expert/explorer/testnet/tx/b40f815b86c987b7f3edd032afa30667984c3f6d450b9cb723606d2844da1d75) |
+| The pool contract creates the gate of the event | a gate that starts empty | [`638bf5fc`](https://stellar.expert/explorer/testnet/tx/638bf5fc7a2d750b62e254394a27a348af0537191715e54278f44852c0304204) |
+| The sponsor opens a station of their own | allowed, without asking anyone | [`4ba9e253`](https://stellar.expert/explorer/testnet/tx/4ba9e25396221b08e5595eb9be42c2d9b955c139267b79c575928ba19bba2b0e) |
+| The sponsor deposits 50 USDC | 10 paid to the organizer in advance | [`d1f66019`](https://stellar.expert/explorer/testnet/tx/d1f6601909b452e953e6e82c38161408a0f14994ca4f5cf6e9d96b63409cdb06) |
+| Three people counted, in one transaction | three codes, all 0 (0 means counted) | [`a9f832d5`](https://stellar.expert/explorer/testnet/tx/a9f832d5c3cc65c6680a29c8ea2a09a1406027949436a1b60ce1c89c660b5ff5) |
+| The pool pays for them | 5 USDC to the organizer | [`e46a1838`](https://stellar.expert/explorer/testnet/tx/e46a18386093157579869a04d3ad56fac1801c8d306388ae133c3f4007698a74) |
+| The server invents a visit | refused, `UnknownKey` (102) | [`2c8cc025`](https://stellar.expert/explorer/testnet/tx/2c8cc025f7dbb9e6d2a43f23875fbe79d8fb3deccdc09ff853d92c451f61ea20) |
+| The organizer invents a person | refused, `UnknownKey` (102) | [`b35d719e`](https://stellar.expert/explorer/testnet/tx/b35d719ea53f6f7fab8da40f43beebad9b19da501b6d90d2077622690ee84e96) |
+| The same person twice | refused, `AlreadySeen` (101) | [`903b2545`](https://stellar.expert/explorer/testnet/tx/903b25457ce4031c5e0586991b547c9f740b1f2210b30fc8a7f79d97bb1ea5e8) |
+| Someone else's signature | refused, `Error(Crypto, InvalidInput)` | [`8c8df37b`](https://stellar.expert/explorer/testnet/tx/8c8df37b9ea161abda1570e1084bb02dc866cde91a38c3fbd71ce33bdeb3701a) |
+| A stolen phone reuses a door signature | refused, `Error(Crypto, InvalidInput)` | [`c4a982f3`](https://stellar.expert/explorer/testnet/tx/c4a982f3475134cc7332641ddaed47b20004044dfd8b5de2113a47967eddf21f) |
+| A retired phone lies about the time | refused, `LateRead` (111) | [`8c3bd0c6`](https://stellar.expert/explorer/testnet/tx/8c3bd0c679767a3578bf8102ace77d00f7a75b8b78dd3dffda7defb940cbefee) |
+| **The four that have a code, again in one call** | **102, 102, 101, 111: nobody counted. The explorer shows the codes** | [`cdbee508`](https://stellar.expert/explorer/testnet/tx/cdbee50820923134a31ebd35e886436702f5b81e9e8726a778784d0b74dd1fc1) |
+| The server lets Dani in with one signature | allowed, and not counted | [`bd0090cd`](https://stellar.expert/explorer/testnet/tx/bd0090cdb358384c2b071d49f863fe9bb1fa45b733a2ff8a60128b1c1f32993e) |
+| The organizer counts an invented person at their own door | allowed: it is their door | [`1bf1f375`](https://stellar.expert/explorer/testnet/tx/1bf1f375a1ba4d1681767ab721e421d1d96669085789d7712d85390abb0fa7da) |
+| Anyone closes the pool after the event | 35 USDC back to the sponsor | [`da805705`](https://stellar.expert/explorer/testnet/tx/da805705b19a3e09edd58ff89e8f9be38a9db6c3a07d33efbdde76f50a8f13aa) |
 
 | USDC | Sponsor | Pool | Organizer |
 |---|---|---|---|
@@ -118,12 +118,12 @@ With `--fast` it does not wait for the event to close: the organizer ends it ear
 
 | Contract | Address |
 |---|---|
-| The pool | [`CD7SRAD54HPQ4H5JQPUYFAFD33PHK7GJ7M5U242OCZXE5I6DFEX5TWGR`](https://stellar.expert/explorer/testnet/contract/CD7SRAD54HPQ4H5JQPUYFAFD33PHK7GJ7M5U242OCZXE5I6DFEX5TWGR) |
-| The gate of the event | [`CBHRYJQBEHSJYSM35AVY7ULXVQNOUYV77D2WUZMBT47OCGWKIQDW3NG2`](https://stellar.expert/explorer/testnet/contract/CBHRYJQBEHSJYSM35AVY7ULXVQNOUYV77D2WUZMBT47OCGWKIQDW3NG2) |
-| Its tickets | [`CCOMJZSLYQ67YSR2WFRHZBCRY6V5RQ2G3D6FOHZFSNX5F4PVDTS633ZD`](https://stellar.expert/explorer/testnet/contract/CCOMJZSLYQ67YSR2WFRHZBCRY6V5RQ2G3D6FOHZFSNX5F4PVDTS633ZD) |
+| The pool | [`CD3AJMXAD57GJQ527ZK473FQJ5CIET3DTZIDIRW46KVMB7FEGQALQ6NC`](https://stellar.expert/explorer/testnet/contract/CD3AJMXAD57GJQ527ZK473FQJ5CIET3DTZIDIRW46KVMB7FEGQALQ6NC) |
+| The gate of the event | [`CBPAABUF6NRAAOWBLHFRHX3F52FQ42XDUVYYC6HHTNJPEUZYVL5RKRYR`](https://stellar.expert/explorer/testnet/contract/CBPAABUF6NRAAOWBLHFRHX3F52FQ42XDUVYYC6HHTNJPEUZYVL5RKRYR) |
+| Its tickets | [`CB3DAVFEGY2KNAPVJGU524S2ILYY7PDJVWR25IXOPV3MPTOHUNJ2BSUC`](https://stellar.expert/explorer/testnet/contract/CB3DAVFEGY2KNAPVJGU524S2ILYY7PDJVWR25IXOPV3MPTOHUNJ2BSUC) |
 | USDC, the one Circle issues on testnet | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
-In a copy of the app, `/pozo/CD7SRAD54HPQ4H5JQPUYFAFD33PHK7GJ7M5U242OCZXE5I6DFEX5TWGR/1` shows the same pool, read from the network, in English and in Spanish. It warns that this pool is not in the contract we published: every run creates its own, and equal code does not prove that a contract started empty. [Why](../contracts/rumbo-pool/README.md#why-the-pool-creates-the-gates). The Solana edition does not have it.
+In a copy of the app, `/pozo/CD3AJMXAD57GJQ527ZK473FQJ5CIET3DTZIDIRW46KVMB7FEGQALQ6NC/1` shows the same pool, read from the network, in English and in Spanish. It warns that this pool is not in the contract we published: every run creates its own, and equal code does not prove that a contract started empty. [Why](../contracts/rumbo-pool/README.md#why-the-pool-creates-the-gates). The Solana edition does not have it.
 
 ## The limits
 
