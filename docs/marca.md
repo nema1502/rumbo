@@ -20,11 +20,14 @@ Se llama Aro: el aro del evento, acostado, y la aguja que lo atraviesa. El aro y
 |---|---|---|
 | Junto al nombre | Aro, y "Rumbo" en la tipografía de los títulos con peso 800. El dibujo mide poco más de dos R de alto y va casi pegado, porque ya trae su aire | [día](marca/aro-con-nombre.svg), [noche](marca/aro-con-nombre-noche.svg) |
 | Solo | Aro | [día](marca/aro.svg), [noche](marca/aro-noche.svg) |
-| En pantalla, a 24 píxeles o menos: la pestaña, una lista | Firme, que es el mismo aro visto de frente. Acostado, a ese tamaño, se empasta | [día](marca/firme.svg), [noche](marca/firme-noche.svg) |
-| Con un solo color: un sello, un grabado, o sobre naranja, donde la punta no se vería | El de una tinta, con la aguja en una sola pieza | [Aro](marca/aro-una-tinta.svg), [Firme](marca/firme-una-tinta.svg) |
+| En pantalla, a 24 píxeles o menos, como en una lista | Firme, que es el mismo aro visto de frente. Acostado, a ese tamaño, se empasta | [día](marca/firme.svg), [noche](marca/firme-noche.svg) |
+| En la pestaña del navegador | Firme claro sobre el cuadro de tinta, al 95 %. Suelto se perdería: la barra puede ser oscura aunque el tema sea claro | [Ícono](../app/src/app/icon.svg) |
+| Con un solo color: un sello, un grabado, o sobre el color de un evento | El de una tinta, con la aguja en una sola pieza | [Aro](marca/aro-una-tinta.svg), [Firme](marca/firme-una-tinta.svg) |
 | En el celular, con la app instalada | Aro claro sobre un cuadro de tinta. Android recorta el ícono con la forma que quiere, así que hay uno más chico, que entra en el círculo que promete no tocar | [Ícono](../app/public/scan/icono.svg), [el que recorta Android](../app/public/instalar/icono-lleno-512.png) |
 
-Impreso va siempre Aro, aunque mida menos de un centímetro: una impresora tiene muchos más puntos que una pantalla.
+- La palabra va centrada con el aro y no con la aguja, que asoma más por arriba: su línea de base está a 47,7 de 64 contando desde el borde de arriba del dibujo, y del aro a la R hay 11,7 de 64.
+- La punta naranja va solo sobre papel, blanco, tinta o noche. Sobre el color de un evento, cualquiera sea, el logo lleva una sola tinta: la misma del texto que va ahí.
+- En papel va Aro desde 6 milímetros de alto, porque una impresora tiene muchos más puntos que una pantalla. Más chico, Firme.
 
 ### El aire
 
@@ -57,7 +60,7 @@ Con un solo aro, es el logo. La aguja puede llevar más: uno por cada evento al 
 
 ### De dónde sale cada archivo
 
-El dibujo está en un solo lugar, `app/src/components/marca/aro.ts`, y no son trazos copiados: se calculan. Por eso el logo quieto y el que baila son el mismo. La app lo usa con `LogoRumbo`, que elige Aro o Firme según el tamaño y toma los colores del tema.
+El dibujo está en un solo lugar, `app/src/components/marca/aro.ts`, y no son trazos copiados: se calculan. Por eso el logo quieto y el que baila son el mismo. La app lo usa con `LogoRumbo`, que elige Aro o Firme según el tamaño y toma los colores del tema. Donde no está nuestra letra, como en la imagen que sale al compartir un evento o en la credencial que alguien imprime, va el logo con el nombre ya dibujado, que está al lado, en `wordmark.ts`.
 
 Lo que no lo puede importar (la pestaña, los íconos de la app instalada, el HTML de la landing, los documentos en LaTeX y las imágenes de esta guía) lo escribe un guion. Desde `app`:
 
@@ -65,6 +68,8 @@ Lo que no lo puede importar (la pestaña, los íconos de la app instalada, el HT
 node scripts/iconos.mjs            # escribe lo que no está al día
 node scripts/iconos.mjs --check    # solo lo lista
 ```
+
+El mismo guion les pone `?v=aro` a las direcciones de esos archivos en la landing, porque el navegador los guarda un día: si cambia el logo, se cambia esa palabra. Lo único que no dibuja es `site/assets/og.png`, que es una foto de `site/og.html` de 1200 por 630.
 
 `tests/marca.test.mjs` falla si alguno quedó viejo o si la marca anterior vuelve a aparecer en cualquier lado.
 
