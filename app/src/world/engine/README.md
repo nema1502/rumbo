@@ -27,7 +27,7 @@ day in a fraction of a second and checks that no number runs ahead or falls behi
 
 The compass, the places and the people are the same. The rest comes from the event's theme:
 
-| | `themes/island/` | `themes/orbit/`, for hackathons |
+| | `themes/island/` | `themes/orbit/`, where hackathons start |
 |---|---|---|
 | Ground | an island with a beach | an asteroid: grass, moon sand and bare rock underneath |
 | Around it | the sea | dust that glitters, loose rocks, a ringed planet, a moon and three layers of stars |
