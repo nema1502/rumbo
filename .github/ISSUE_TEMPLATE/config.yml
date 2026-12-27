@@ -3,7 +3,7 @@ blank_issues_enabled: true
 contact_links:
   - name: Security problem / Falla de seguridad
     url: https://github.com/nema1502/rumbo/security/advisories/new
-    about: Private report, only the maintainers read it / Reporte privado, solo lo leen quienes mantienen el proyecto
+    about: Private report, not a public issue / Reporte privado, no un issue público
   - name: Guide for organizers / Guía para quien organiza
     url: https://github.com/nema1502/rumbo/tree/main/docs/guia
     about: How to run an event with Rumbo / Cómo llevar un evento con Rumbo

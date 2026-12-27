@@ -58,10 +58,10 @@ Found a security problem? Do not open an issue: see [SECURITY.md](SECURITY.md). 
 
 Para algo más grande que un arreglo chico, abrí primero un issue y lo acordamos antes de escribir código. Vale en castellano o en inglés.
 
-**Levantarla.** Node 24 y el pnpm que fija `app/package.json`; Rust, solo para el contrato. Desde `app/`: `pnpm install`, `pnpm setup:dev`, `pnpm seed` y `pnpm dev`. Los dos del medio usan la red de prueba de Stellar; si uno se corta, correlo de nuevo. Nunca copies un `.env.local` de otra máquina.
+**Levantar la app.** Node 24 y el pnpm que fija `app/package.json`; Rust, solo para el contrato. Desde `app/`: `pnpm install`, `pnpm setup:dev`, `pnpm seed` y `pnpm dev`. Los dos del medio usan la red de prueba de Stellar; si uno se corta, correlo de nuevo. Nunca copies un `.env.local` de otra máquina.
 
-**Probarla.** Antes de cada pull request, `pnpm typecheck`, `pnpm test` y `pnpm build`; si tocaste la base, también `pnpm test:pg`. Todo junto, con el contrato incluido: `bash scripts/check.sh` desde la raíz (en Windows, con Git Bash).
+**Probar el cambio.** Antes de cada pull request, `pnpm typecheck`, `pnpm test` y `pnpm build`; si tocaste la base, también `pnpm test:pg`. Todo junto, con el contrato incluido: `bash scripts/check.sh` desde la raíz (en Windows, con Git Bash).
 
-**Entregarla.** Una rama por issue y un pull request contra `main`, que diga qué cambia y cómo lo probaste. Los textos que ve la gente, en castellano y en inglés en el mismo cambio. Sin llaves, `.env`, archivos CSV, nombres ni correos reales, tampoco en las capturas.
+**Entregarlo.** Una rama por issue y un pull request contra `main`, que diga qué cambia y cómo lo probaste. Los textos que ve la gente, en castellano y en inglés en el mismo cambio. Sin llaves, `.env`, archivos CSV, nombres ni correos reales, tampoco en las capturas.
 
 El detalle está en [app/README.md](app/README.md#cómo-aportar). Las fallas de seguridad van por [SECURITY.md](SECURITY.md), no por un issue.

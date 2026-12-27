@@ -4,9 +4,9 @@
 
 ## How to report a problem
 
-Do not open a public issue. Go to the **Security** tab of this repository and choose **Report a vulnerability**, or use [the form directly](https://github.com/nema1502/rumbo/security/advisories/new). Only the maintainers can read it.
+Do not open a public issue. Go to the **Security** tab of this repository and choose **Report a vulnerability**, or use [the form directly](https://github.com/nema1502/rumbo/security/advisories/new). Only the person who administers the repository, and whoever they add to the report, can read it. You need a GitHub account.
 
-Tell us what you did, what happened and what you expected. If the report needs a key, a station code or a link to someone's credential, blur it: we do not need the real one.
+Try things on your own copy or on the demo event, not on someone else's event. Tell us what you did, what happened and what you expected. If the report needs a key, a station code or a link to someone's credential, blur it: we do not need the real one.
 
 There is no bounty program. We are a small team, so we do not promise a response time.
 
@@ -27,9 +27,9 @@ There is no bounty program. We are a small team, so we do not promise a response
 
 ## Cómo avisar
 
-No abras un issue público. Entrá a la pestaña **Security** de este repositorio y elegí **Report a vulnerability**, o andá [directo al formulario](https://github.com/nema1502/rumbo/security/advisories/new). Solo lo leen quienes mantienen el proyecto.
+No abras un issue público. Entrá a la pestaña **Security** de este repositorio y elegí **Report a vulnerability**, o andá [directo al formulario](https://github.com/nema1502/rumbo/security/advisories/new). Solo lo leen quien administra el repositorio y las personas que sume al reporte. Hace falta una cuenta de GitHub.
 
-Contá qué hiciste, qué pasó y qué esperabas. Si hace falta mostrar una llave, un código de puesto o el enlace de una credencial, tapalo: el verdadero no lo necesitamos.
+Probá en tu propia copia o en el evento de demostración, no en el evento de otra persona. Contá qué hiciste, qué pasó y qué esperabas. Si hace falta mostrar una llave, un código de puesto o el enlace de una credencial, tapalo: el verdadero no lo necesitamos.
 
 No hay recompensas. Somos un equipo chico y no prometemos un plazo de respuesta.
 
