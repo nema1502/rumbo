@@ -53,7 +53,7 @@ export default async function PoolPage({ params }: { params: Params }) {
 
   // Lo que se sabe por haberlo abierto acá: de qué contrato es, y de quién es de verdad la cuenta que auspicia.
   const [known, own] = await Promise.all([pool.published || isOwnPoolContract(contract), ownPool(pool.gate, pool.sponsor)]);
-  if (own) await resumeCounting(own.eventId, pool);
+  if (own) resumeCounting(own.eventId, pool);
   const event = own && (await getRepo().getEventById(own.eventId));
   // De un evento que entra solo por lista no se dice nada: ni el nombre ni cómo es su isla.
   const shown = event && !isListOnly(event) ? event : null;

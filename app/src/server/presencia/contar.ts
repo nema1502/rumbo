@@ -8,7 +8,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import type { ScanItem } from "../../lib/escaner-api.ts";
 import { checkProof } from "../../lib/presencia-lectura.ts";
 import type { SignedPresence } from "../../lib/qr-codec.ts";
-import { tryExclusive } from "../compartido.ts";
+import { BUSY, tryExclusive } from "../compartido.ts";
 import { describeForLog } from "../log.ts";
 import { ContractError, NETWORK_PASSPHRASE, keypairSigner } from "../stellar.ts";
 import { ALREADY_SEEN, COUNTED, READINGS_PER_TX, presenceChain } from "./contrato.ts";
@@ -66,7 +66,8 @@ export async function noteReading(eventId: string, item: Pick<ScanItem, "clientI
 
 /**
  * Manda lo que se pueda contar y le cobra al pozo. Se llama después de contestar (al abrir o sincronizar la puerta, al
- * autorizar un celular y al abrir el pozo): sin nada pendiente solo mira la base. Nunca lanza, y de a uno por evento.
+ * autorizar un celular y al abrir el pozo): sin nada pendiente solo mira la base. Nunca lanza, y de a uno por evento: a quien
+ * entra mientras se cuenta a otra persona lo cuenta quien tiene el turno, que al soltarlo mira otra vez.
  * `owed`: ya se sabe que el pozo debe algo, de un cobro que se cortó. `ledgerMs` lo cambian las pruebas.
  */
 export async function countPeople(eventId: string, { owed = false, ledgerMs = LEDGER_MS }: { owed?: boolean; ledgerMs?: number } = {}): Promise<void> {
@@ -74,21 +75,29 @@ export async function countPeople(eventId: string, { owed = false, ledgerMs = LE
     const [gate, pool] = await Promise.all([getEventGate(eventId), getEventPool(eventId)]);
     if (!gate?.contractId || !gate.poolContract || !isOpen(pool)) return;
     const { contractId, poolContract, autoAuthorize } = gate;
-    await tryExclusive(`presence:${eventId}`, async () => {
-      if (autoAuthorize) {
-        for (const { key, status } of await listScannerKeys(eventId)) if (status === "waiting") await authorizeScanner(eventId, key);
-      }
-      let { counted, unknown } = await sendReady(eventId, contractId);
-      // Quien prueba el evento de muestra lee una vez y cierra la pestaña: puede no haber otro pedido que lo cuente.
-      for (let i = 0; i < LEDGERS_TO_WAIT && unknown > 0; i++) {
-        await new Promise((resolve) => setTimeout(resolve, ledgerMs));
-        const again = await sendReady(eventId, contractId);
-        counted += again.counted;
-        unknown = again.unknown;
-      }
-      const paid = counted > 0 || owed ? await presenceChain().pool.settle(poolContract, pool.poolId) : null;
-      if (paid) await markEventPool(eventId, { paidTx: paid.hash });
-    });
+    /** Cada lectura se intenta una vez por llamada: la que la red no quiso contar espera a la próxima. */
+    const tried = new Set<string>();
+    for (let owes = owed; ; owes = false) {
+      const left = (await listReadyPresences(eventId, { anyScanner: autoAuthorize })).filter(({ clientId }) => !tried.has(clientId));
+      if (left.length === 0 && !owes) return;
+      for (const { clientId } of left) tried.add(clientId);
+      const turn = await tryExclusive(`presence:${eventId}`, async () => {
+        if (autoAuthorize) {
+          for (const { key, status } of await listScannerKeys(eventId)) if (status === "waiting") await authorizeScanner(eventId, key);
+        }
+        let { counted, unknown } = await sendReady(eventId, contractId);
+        // Quien prueba el evento de muestra lee una vez y cierra la pestaña: puede no haber otro pedido que lo cuente.
+        for (let i = 0; i < LEDGERS_TO_WAIT && unknown > 0; i++) {
+          await new Promise((resolve) => setTimeout(resolve, ledgerMs));
+          const again = await sendReady(eventId, contractId);
+          counted += again.counted;
+          unknown = again.unknown;
+        }
+        const paid = counted > 0 || owes ? await presenceChain().pool.settle(poolContract, pool.poolId) : null;
+        if (paid) await markEventPool(eventId, { paidTx: paid.hash });
+      });
+      if (turn === BUSY) return;
+    }
   } catch (error) {
     warn("No se pudo contar o cobrar lo pendiente", eventId, error);
   }

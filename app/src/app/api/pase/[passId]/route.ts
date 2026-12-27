@@ -4,11 +4,14 @@
 // evento de muestra, trae además por dónde va en la guía.
 import { NextResponse, type NextRequest } from "next/server";
 import { loadCredential } from "@/server/evento/credencial.ts";
+import { countAfterReply } from "@/server/presencia/despues.ts";
 import { sampleGuide } from "@/server/presencia/muestra.ts";
 
 import { revoked } from "./revoked.ts";
 
 export const dynamic = "force-dynamic";
+// Contestar tarda poco. Lo que puede quedar después es contar esta visita, que habla con la red de prueba.
+export const maxDuration = 300;
 
 type Params = Promise<{ passId: string }>;
 
@@ -20,6 +23,8 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
   if ("revoked" in view) return revoked();
 
   const guide = searchParams.get("guia") === "1" && view.live.gate ? await sampleGuide(view) : null;
+  // Si contar su visita se cortó en el camino, la retoma la misma persona, que la está esperando con la credencial abierta.
+  if (view.checkedIn && guide?.sponsor?.place === null && !guide.sponsor.closed) countAfterReply(view.event.id);
   return NextResponse.json(
     {
       passId: view.pass.id,

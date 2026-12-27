@@ -347,11 +347,14 @@ export async function hasReading(eventId: string, passId: string): Promise<boole
   return (await getDb().one("SELECT 1 AS yes FROM presences WHERE event_id = ? AND pass_id = ?", [eventId, passId])) !== null;
 }
 
-/** Las que se pueden mandar: esperan, y su celular ya está autorizado (o lo estuvo: lo leído antes de retirarlo vale). */
-export async function listReadyPresences(eventId: string): Promise<ReadyPresence[]> {
+/**
+ * Las que se pueden mandar: esperan, y su celular ya está autorizado (o lo estuvo: lo leído antes de retirarlo vale). Con
+ * `anyScanner`, también las de un celular que todavía espera: en el evento de muestra se autoriza solo.
+ */
+export async function listReadyPresences(eventId: string, { anyScanner = false } = {}): Promise<ReadyPresence[]> {
   const rows = await getDb().all(
     `SELECT r.*, k.valid_until FROM presences r JOIN scanner_keys k ON k.event_id = r.event_id AND k.public_key = r.scanner_key
-     WHERE r.event_id = ? AND r.status = 'waiting' AND k.valid_from IS NOT NULL ORDER BY r.created_at, r.client_id`,
+     WHERE r.event_id = ? AND r.status = 'waiting' ${anyScanner ? "" : "AND k.valid_from IS NOT NULL "}ORDER BY r.created_at, r.client_id`,
     [eventId],
   );
   return rows.map((row) => ({ clientId: String(row.client_id), passId: String(row.pass_id), scannerKey: String(row.scanner_key), reading: readJson<SignedReading>(row.reading_json), validUntil: text(row.valid_until) }));
