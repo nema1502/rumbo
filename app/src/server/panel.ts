@@ -52,16 +52,33 @@ const isPendingSync = (row: { synced: boolean; duplicate: boolean; error: string
 /** Quince bytes al azar: veinticuatro letras y números en base32. */
 const ORGANIZER_KEY_BYTES = 15;
 
+/**
+ * Cómo queda la clave en la base. En producción va cifrada (base/cifrado.ts), así una copia de la base no abre los
+ * paneles, y en base64 porque la columna es de texto. En SQLite de desarrollo queda tal cual.
+ */
+const SEALED_KEY = "cifrada:";
+const keyContext = (eventId: string) => `organizer_keys.key:${eventId}`;
+const sealKey = (eventId: string, key: string): string => {
+  const { secrets } = getDb();
+  return secrets.encrypted ? SEALED_KEY + Buffer.from(secrets.sealBytes(Buffer.from(key, "utf8"), keyContext(eventId))).toString("base64") : key;
+};
+const openKey = (eventId: string, stored: string): string =>
+  stored.startsWith(SEALED_KEY) ? Buffer.from(getDb().secrets.openBytes(new Uint8Array(Buffer.from(stored.slice(SEALED_KEY.length), "base64")), keyContext(eventId))).toString("utf8") : stored;
+
 /** La clave con la que se entra al panel del evento. La crea la primera vez que hace falta. */
 export async function getOrCreateOrganizerKey(eventId: string): Promise<string> {
   const db = getDb();
   const select = async () => (await db.one("SELECT key FROM organizer_keys WHERE event_id = ?", [eventId]))?.key as string | undefined;
   const found = await select();
-  if (found) return found;
+  if (found) {
+    // Una clave de antes de que se cifraran: se cifra ahora, la primera vez que se usa.
+    if (db.secrets.encrypted && !found.startsWith(SEALED_KEY)) await db.run("UPDATE organizer_keys SET key = ? WHERE event_id = ? AND key = ?", [sealKey(eventId, found), eventId, found]);
+    return openKey(eventId, found);
+  }
   // Si dos pedidos llegan a la vez, gana el primero y el otro lee la clave que quedó.
   const key = base32Encode(new Uint8Array(randomBytes(ORGANIZER_KEY_BYTES)));
-  await db.run("INSERT INTO organizer_keys (event_id, key, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", [eventId, key, now()]);
-  return (await select()) as string;
+  await db.run("INSERT INTO organizer_keys (event_id, key, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", [eventId, sealKey(eventId, key), now()]);
+  return openKey(eventId, (await select()) as string);
 }
 
 /**
