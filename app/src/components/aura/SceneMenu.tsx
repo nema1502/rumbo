@@ -6,6 +6,7 @@ import { esEscaner } from "@/components/escaner/ruta.ts";
 import { SelectorIdioma } from "@/components/SelectorIdioma.tsx";
 import { BotonTema } from "@/components/Tema.tsx";
 import { useT } from "@/i18n/client.tsx";
+import { MenuIcon } from "./MenuIcon.tsx";
 import { Pop } from "./Pop.tsx";
 
 /** Lo que va adentro del menú. El layout pone lo mismo que en la cabecera, con el ingreso si este servidor lo tiene. */
@@ -26,15 +27,7 @@ export function SceneMenu() {
   // En el escáner no va nada que saque de la página: con la fila adelante se toca sin querer (FueraDelEscaner.tsx).
   if (esEscaner(usePathname())) return null;
   return (
-    <Pop
-      className="scene-menu"
-      label={t("aura.menu")}
-      icon={
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 9h14M5 15h14" />
-        </svg>
-      }
-    >
+    <Pop className="scene-menu" label={t("aura.menu")} icon={<MenuIcon />}>
       {items}
     </Pop>
   );
