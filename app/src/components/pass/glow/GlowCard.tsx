@@ -35,7 +35,7 @@ interface GlowCardProps {
   words: StoryWords;
   /** Lo que se lee sobre el número acá: "Con vos somos". */
   lead: string;
-  /** Lo que se lee arriba: "Hiciste los dos lados." */
+  /** Lo que se lee arriba: "Un QR. Todo el evento." */
   title?: string;
   /** El otro botón, al lado de compartir. */
   action?: ReactNode;
