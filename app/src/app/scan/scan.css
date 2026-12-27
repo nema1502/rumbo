@@ -26,9 +26,10 @@
 .esc-letras { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; }
 .esc-letras b { font: 800 1.3rem/1 var(--display); letter-spacing: 0.08em; }
 
-/* El botón de las demás escenas. Lo que falta mandar es un número al lado de las rayas. */
+/* El botón redondo de las demás escenas, que se estira si falta mandar algo: el número va al lado de las rayas. Lleva también la
+   clase de scene.css porque, al compilar, esa hoja queda después de esta. */
 .esc-menu { position: relative; }
-.esc-menu > summary { display: flex; align-items: center; gap: 8px; width: auto; min-width: 48px; height: 48px; padding: 0 14px; border-radius: 24px; font: 800 1.2rem/1 var(--display); }
+.esc-menu.pop > summary { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 11px; border-radius: 22px; font: 800 1.2rem/1 var(--display); }
 .esc-menu > summary svg { flex: none; }
 .esc-menu-revisar { min-width: 26px; padding: 5px 7px; border-radius: 13px; background: var(--puerta-repetido); color: var(--puerta-tinta); text-align: center; }
 .esc-menu .pop-body {
@@ -119,7 +120,7 @@
   background: var(--puerta-tinta); color: var(--puerta-papel); text-align: center; box-shadow: var(--sombra);
 }
 .esc-en-mano-qr { border-radius: 12px; overflow: hidden; aspect-ratio: 1; background: var(--fondo-qr); }
-.esc-frase { flex: 1; display: grid; align-content: center; font: 800 clamp(2.7rem, 13vw, 4rem)/0.92 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
+.esc-frase { flex: 1; display: grid; align-content: center; font: 800 clamp(2.3rem, min(13vw, 6dvh), 4rem)/0.92 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
 .esc-muestra-sin { flex: none; gap: 16px; padding: 20px; border-radius: 28px; background: var(--tarjeta); }
 .esc-muestra-sin .esc-frase { font-size: 1.6rem; line-height: 1.05; letter-spacing: -0.03em; }
 
@@ -203,7 +204,6 @@
 /* La mira se achica para que el botón entre sin deslizar */
 @media (max-height: 640px) {
   .esc-lente { --lente: min(86vw, 34dvh); }
-  .esc-frase { font-size: 2.3rem; }
   .esc-pantalla .esc-cuenta b { font-size: 4rem; }
 }
 

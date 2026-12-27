@@ -50,7 +50,7 @@ Mientras algo se está anotando, la aguja se mueve; cuando quedó, se planta. Es
 - Se mueve solo si se está esperando algo de verdad. Si ya quedó, está quieta.
 - Al lado siempre dice qué se espera y por qué: quien usa un lector de pantalla no la ve bailar. `Waiting`, en `app/src/components/marca/`, no se puede usar sin ese texto.
 - Quien pidió menos movimiento en su teléfono la ve quieta y entera.
-- En la puerta no baila. Ahí el verde tiene que estar entero en el primer instante.
+- En la puerta no baila: el verde tiene que estar entero en el primer instante. La aguja busca solo mientras el puesto se abre, y en el evento de muestra frena arriba y es la punta de la mira.
 
 ### Un aro por evento
 
