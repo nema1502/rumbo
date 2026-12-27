@@ -107,7 +107,7 @@ export function SampleScene({ eventId, slug, tone, look, headline, isle, asleep,
         <Headline {...headline} most={62} />
         <Stage isle={isle}>
           <button type="button" className="stage-who" onClick={roll} tabIndex={-1} aria-hidden="true">
-            <Person key={turn} className={`me ${flip}`} seed={name} pose={turn > 0 ? "wave" : "stand"} />
+            <Person key={turn} className={`me ${flip}`} seed={name} pose="wave" />
           </button>
         </Stage>
         <div className="sample-who">

@@ -32,7 +32,8 @@
   [data-pose="walk"] .person-arm-r { animation: person-swing 760ms ease-in-out -760ms infinite alternate; }
   [data-pose="walk"][data-seated] .person-moves { animation-duration: 1100ms; }
 
-  [data-pose="wave"] .person-arm-r { animation: person-wave 520ms ease-in-out infinite alternate; }
+  /* Saluda un rato y se queda con la mano en alto: en reposo no se mueve nada */
+  [data-pose="wave"] .person-arm-r { animation: person-wave 520ms ease-in-out 7 alternate; }
 }
 @keyframes person-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.08); } }
 @keyframes person-lit { from { transform: scale(0.6); opacity: 0; } }

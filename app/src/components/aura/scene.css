@@ -86,6 +86,8 @@ body:has(.scene) > .cabecera, body:has(.scene):not(:has(.scene-more)) > .pie { d
 .pop:not([open]) > .pop-body { display: none; }
 
 .scene-menu { position: relative; flex: none; }
+/* Una escena que siempre tiene la misma luz no cambia con el tema: el botón no va, porque no haría nada */
+.scene:not([data-tone="day"]) .scene-menu .boton-icono:has(.solo-dia) { display: none; }
 .scene-menu .pop-body { position: absolute; right: 0; top: calc(100% + 8px); display: grid; justify-items: end; gap: 8px; }
 .scene-menu .boton-icono { height: 48px; min-width: 48px; border-color: transparent; font-size: 1rem; box-shadow: 0 6px 18px -8px rgba(15, 28, 46, 0.6); }
 

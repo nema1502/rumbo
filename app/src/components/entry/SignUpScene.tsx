@@ -107,6 +107,7 @@ export function SignUpScene({ tone, look, event, ticket, amount, isle, questions
         className="signup-scene"
         tone={tone}
         look={look}
+        label={t(amount === null ? "evento.form.tituloGratis" : "evento.form.tituloPago")}
         action={
           <>
             {problem && !problem.question && <Aviso tono="alerta">{problem.text}</Aviso>}

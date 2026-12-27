@@ -654,19 +654,12 @@ test("el texto de la página existe en los dos idiomas y dice quién lleva la in
 test("el aviso que vuelve del servidor se muestra junto al botón, que es lo que queda a la vista en un celular", () => {
   // Quien tenía la inscripción abierta de antes recibe "la lleva quien organiza". Debajo de los campos, en
   // un celular quedaba fuera de la pantalla, tapado por el botón fijo: va adentro de la zona del botón, antes que él.
-  const preguntas = readFileSync(join(APP_DIR, "src", "components", "entry", "SignUpScene.tsx"), "utf8");
-  const zona = preguntas.slice(preguntas.indexOf("action={"));
-  assert.ok(zona.indexOf("{problem.text}") > 0 && zona.indexOf("{problem.text}") < zona.indexOf('<Boton type="submit"'), "el aviso va antes del botón");
-  assert.match(readFileSync(join(APP_DIR, "src", "components", "entry", "leaving.ts"), "utf8"), /return error \? \{ text: error \} : null;/);
-  for (const [archivo, boton] of [["kit/FormularioEquipo.tsx", "<Enviar />"]]) {
-    const fuente = readFileSync(join(APP_DIR, "src", "components", ...archivo.split("/")), "utf8");
-    const formulario = fuente.slice(fuente.lastIndexOf("<form action={formAction}"));
-    const accion = formulario.indexOf('<div className="pantalla-accion">');
-    const estado = formulario.indexOf("<Estado error={state.error} />");
-    assert.ok(accion > 0 && estado > accion && formulario.indexOf(boton) > estado, `${archivo}: el aviso no está junto al botón, antes que él`);
-    assert.equal(formulario.slice(0, accion).includes("state.error"), false, `${archivo}: queda un aviso de error entre los campos`);
-    assert.match(fuente, /<div aria-live="polite" className="cuenta-estado">\s+\{pending \? <Aviso>.*<\/Aviso> : error \? <Aviso tono="alerta">\{error\}<\/Aviso> : null\}/, archivo);
+  for (const [archivo, aviso] of [["SignUpScene.tsx", "{problem.text}"], ["TeamSignUp.tsx", "{state.error}"]]) {
+    const fuente = readFileSync(join(APP_DIR, "src", "components", "entry", archivo), "utf8");
+    const zona = fuente.slice(fuente.indexOf("        action={"));
+    assert.ok(zona.indexOf(aviso) > 0 && zona.indexOf(aviso) < zona.indexOf('<Boton type="submit"'), `${archivo}: el aviso no está junto al botón, antes que él`);
   }
+  assert.match(readFileSync(join(APP_DIR, "src", "components", "entry", "leaving.ts"), "utf8"), /return error \? \{ text: error \} : null;/);
 });
 
 test("el panel de un evento que entra solo por lista lo dice arriba, en los dos idiomas, y no anuncia que recibe inscripciones", () => {

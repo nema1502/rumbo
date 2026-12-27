@@ -12,6 +12,9 @@
 /* La isla es más ancha que el celular: se corta el aro y se ven todos sus lugares. El frente llega hasta el botón. */
 .event-scene { --isle: 160vw; --isle-sunk: -7%; }
 
+/* Mientras llega la otra pantalla, la aguja busca adentro del botón (MainLink.tsx) */
+.button-needle { flex: none; width: 0.62em; height: 1.5em; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: linear-gradient(currentColor 50%, color-mix(in srgb, currentColor 35%, transparent) 50%); }
+
 .price-sticker {
   position: absolute; z-index: 1; right: 12px; top: -26px; display: grid; place-content: center; min-width: 78px; height: 78px; padding: 0 12px; border-radius: 39px; rotate: 9deg;
   background: var(--amarillo); color: #0f1c2e; box-shadow: 0 0 0 4px #fff7ec, 3px 9px 0 4px rgba(15, 28, 46, 0.18); font: 800 1.12rem/1 var(--display); letter-spacing: -0.03em; text-align: center; pointer-events: none;
@@ -87,6 +90,18 @@ button.stage-who { width: 100%; cursor: pointer; }
 .chip-big[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
 input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(--acento); outline: none; }
 
+/* Un equipo: parados en fila, y quien se está anotando, un paso adelante */
+.lineup { display: flex; justify-content: center; align-items: flex-end; bottom: 10px; height: min(170px, 74%); }
+.lineup > * { flex: 0 1 78px; width: 78px; height: 74%; padding: 0; border: 0; background: none; cursor: pointer; }
+.lineup > :disabled { cursor: default; }
+.lineup > [aria-current] { z-index: 1; flex-basis: 96px; height: 100%; margin-inline: 4px; }
+.lineup .person { margin-inline: 50%; transform: translateX(-50%); }
+.ask-done { font: 700 1.2rem/1.25 var(--texto); }
+.ask .ask-field + .ask-field { height: 52px; margin-top: 4px; border-bottom-width: 3px; }
+.team-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.team-links li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.team-links strong { flex: 1 1 100%; font: 800 1.35rem/1.1 var(--display); letter-spacing: -0.03em; }
+
 .signup-go { position: relative; }
 .signup-go .price-sticker { top: -40px; right: 0; }
 .scene-note .enlace { min-height: 32px; padding: 0 6px; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
@@ -96,9 +111,13 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
 /* Mientras se espera no hay nada más para mirar */
 .waiting + .scene-more, body:has(.waiting) > .pie { display: none; }
 .waiting.waiting { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
-/* La persona camina adentro de la brújula, con la aguja buscando atrás */
+/* Todo mide lo mismo y está en el mismo lugar que en la credencial (pass.css): cuando llega, lo único que cambia es que en la brújula
+   hay un QR. La persona camina adentro, con la aguja buscando atrás. */
+.waiting { --isle: min(138vw, 64svh); }
+.waiting .scene-isle { bottom: 30px; }
+.waiting .dial { --dial: 410px; --dial-face: #15294a; margin-top: 2px; }
 .waiting .me { --person: 148px; }
-.waiting .my-name { padding-top: 14px; }
+.waiting .my-name { padding-top: 12px; }
 /* Lo que la cuenta tiene que autorizar va en su hoja: encima de la isla no se leería */
 .waiting .scene-action > [role="group"] { display: grid; gap: 14px; padding: 20px; border-radius: 30px; background: var(--tarjeta); font: 600 1.05rem/1.4 var(--texto); outline: none; }
 .waiting .scene-action .fila { display: grid; gap: 10px; }
