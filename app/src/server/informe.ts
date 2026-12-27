@@ -183,8 +183,9 @@ export async function buildEventReportData(event: EventRecord, repo: Repo = getR
   const proofUrl = winner?.proofUrl ?? null;
   const raffle: EventReportData["raffle"] = proofUrl || state.benefits.some((b) => b.kind === "prize" && b.granted > 0) ? { proofUrl } : null;
   if (raffle && state.raffle && winner) {
-    // La misma fila que eligió el panel, aun si dos ganadores comparten hora o comprobante.
-    const row = await getDb().one("SELECT list_sha256 FROM raffle_winners WHERE benefit_id = ? AND pass_id = ?", [state.raffle.prize.id, winner.passId]);
+    // La misma fila que eligió el panel, aun si dos ganadores comparten hora o comprobante. Va entera porque, hasta que se aplique la
+    // migración 042, la columna de la huella no está: el informe sale igual, sin ella.
+    const row = await getDb().one("SELECT * FROM raffle_winners WHERE benefit_id = ? AND pass_id = ?", [state.raffle.prize.id, winner.passId]);
     if (row?.list_sha256) raffle.sha256 = String(row.list_sha256);
   }
 

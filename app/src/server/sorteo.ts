@@ -93,11 +93,12 @@ export async function recordRaffleWinner(repo: Repo, event: EventRecord, input: 
         await dbRepo.linkBenefit(pass.ticketTypeId, prize.id, index);
       }
       await dbRepo.grantBenefit(pass.id, prize.id, "raffle");
-      await tx.run(
-        `INSERT INTO raffle_winners (benefit_id, pass_id, event_id, proof_url, created_at, list_sha256, list_frozen_at, list_total)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [prize.id, pass.id, event.id, proofUrl, new Date().toISOString(), frozen.sha256, frozen.frozenAt, frozen.total],
-      );
+      const winner = [prize.id, pass.id];
+      const saved = await tx.one("INSERT INTO raffle_winners (benefit_id, pass_id, event_id, proof_url, created_at) VALUES (?, ?, ?, ?, ?) RETURNING *", [...winner, event.id, proofUrl, new Date().toISOString()]);
+      // Postgres se migra aparte del despliegue. Sin la 042 se anota igual: la lista ya no cambia, y su huella la pone la migración.
+      if (saved && Object.hasOwn(saved, "list_sha256")) {
+        await tx.run("UPDATE raffle_winners SET list_sha256 = ?, list_frozen_at = ?, list_total = ? WHERE benefit_id = ? AND pass_id = ?", [frozen.sha256, frozen.frozenAt, frozen.total, ...winner]);
+      }
       return { ok: true, passId: pass.id, benefit: prize };
     });
   });
