@@ -23,10 +23,11 @@ interface Props {
   accessKey: string;
   checkedIn: boolean;
   pollarKey: string | null;
+  muestra?: true;
   children: ReactNode;
 }
 
-export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarKey, children }: Props) {
+export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarKey, muestra, children }: Props) {
   const t = useT();
   const [estado, setEstado] = useState({ checkedIn, ballots: initial });
   /** En las que ya no hay nada que hacer desde acá: votó recién, o se anotó desde otro navegador. */
@@ -73,7 +74,7 @@ export function VotacionesAlDia({ initial, passId, accessKey, checkedIn, pollarK
       )}
       {children}
       {enOrden.map((b) => (
-        <TarjetaVotacion key={b.id} ballotId={b.id} question={b.question} status={b.status} passId={passId} accessKey={accessKey} checkedIn={estado.checkedIn} pollarKey={pollarKey} onResuelta={() => setResueltas((antes) => [...antes, b.id])} />
+        <TarjetaVotacion key={b.id} ballotId={b.id} question={b.question} status={b.status} passId={passId} accessKey={accessKey} checkedIn={estado.checkedIn} pollarKey={pollarKey} muestra={muestra} onResuelta={() => setResueltas((antes) => [...antes, b.id])} />
       ))}
     </>
   );

@@ -20,6 +20,7 @@ import { describeForLog } from "./log.ts";
 import { resolveStationCode, type StationAccess } from "./panel.ts";
 import { noteReading } from "./presencia/contar.ts";
 import { presenceChain } from "./presencia/contrato.ts";
+import { sampleStations } from "./presencia/muestra.ts";
 import { registerScanner, scanGate } from "./presencia/puerta.ts";
 import { gateOfPass } from "./presencia/tablas.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
@@ -162,7 +163,7 @@ export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKe
     stock = { total: access.benefit.stock, left: Math.max(0, access.benefit.stock - used.size), over: Math.max(0, used.size - access.benefit.stock) };
   }
 
-  return { event: toScanEvent(event, stations), station, publicKey: access.publicKey, passes: infos, generatedAt: new Date().toISOString(), stock, ...(gate ? { gate } : {}) };
+  return { event: toScanEvent(event, stations), station, publicKey: access.publicKey, passes: infos, generatedAt: new Date().toISOString(), stock, ...(gate ? { gate } : {}), ...(gate?.sample ? { sampleStations: await sampleStations(event.id, access.benefits) } : {}) };
 }
 
 /**

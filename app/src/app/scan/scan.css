@@ -20,6 +20,11 @@
 .esc-texto input { font-family: var(--display); font-size: 1.25rem; letter-spacing: 0.06em; text-transform: uppercase; }
 .esc-ajustes { gap: 8px; }
 
+/* El evento de muestra: leer la credencial abierta y pasar al otro puesto */
+.esc-muestra { display: grid; gap: 10px; }
+.esc-muestra > p[role="status"] { color: var(--tinta-2); font-size: 1.05rem; animation: esc-aparece 0.25s var(--suave); }
+.esc-muestra .boton { width: 100%; }
+
 /* El respaldo manual de la puerta: buscar a alguien y marcarle la entrada, o agregarlo */
 .esc-manual { display: grid; gap: 22px; }
 .esc-manual-titulo { font-size: 1.25rem; margin: 0; }

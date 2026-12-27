@@ -6,7 +6,7 @@ import { ResultadoVotacion } from "@/components/voto/ResultadoVotacion.tsx";
 import { getT } from "@/i18n/server.ts";
 import { describeForLog } from "@/server/log.ts";
 import { getRepo } from "@/server/repo.ts";
-import { ballotState } from "@/server/voto/lectura.ts";
+import { publicBallot } from "@/server/voto/lectura.ts";
 import { findBallot } from "@/server/voto/votacion.ts";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function BallotPage({ params }: { params: Params }) {
   const ballot = await findBallot((await params).id);
   if (!ballot) notFound();
-  const initial = await ballotState(getRepo(), ballot).catch((error: unknown) => {
+  const initial = await publicBallot(getRepo(), ballot).catch((error: unknown) => {
     console.warn(`[votacion] No se pudo leer la votación ${ballot.id}: ${describeForLog(error)}`);
     return null;
   });

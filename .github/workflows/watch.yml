@@ -40,7 +40,8 @@ jobs:
           }
           check "/" "Rumbo"
           check "/eventos?lang=en" "Pick an event to sign up"
-          check "/e/hackaton-comunidad?lang=en" "Community hackathon"
+          # Lo dicen los dos eventos de muestra que pasan por esta dirección: "Community hackathon" y "Sample hackathon"
+          check "/e/hackaton-comunidad?lang=en" "hackathon"
           check "/entrar?lang=en" "Sign in with Google"
           exit "$failed"
 
