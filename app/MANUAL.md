@@ -373,6 +373,28 @@ Ejemplo semanal de cron **no instalado**, solo para un entorno con las variables
 15 4 * * 1 cd /ruta/rumbo/app && node scripts/extender-ttl.mjs --execute
 ```
 
+## Guardar la evidencia de un evento (Stellar Testnet)
+
+La red de prueba se reinicia cada tanto y se lleva los contratos, las cuentas y las transacciones. Antes de eso, desde `app/`:
+
+```sh
+node scripts/evidencia.mjs --evento <slug> --salida ~/evidencia-rumbo/<slug>
+```
+
+Solo lee: la base (SQLite o Postgres, la del entorno o la de `.env.local`) y la red. Deja `evidencia.json`, que no se pisa: por cada contrato del evento, también los que ya no usa ninguna entrada, sus datos, quiénes entraron y en qué orden, el estado de cada credencial, y cada inscripción, entrada y canje con su transacción, su ledger, su hora y su resultado. Antes hay que sincronizar lo que esté pendiente. Los `totals` tienen que coincidir con el panel; un contrato compartido puede traer además gente de otros eventos.
+
+No lleva nombres, correos ni códigos, pero las cuentas y las transacciones se pueden relacionar entre sí: guardala en una carpeta privada, fuera del repositorio. Si la red contesta mal un momento, insiste. Si Horizon ya no tiene una transacción, lo dice y no guarda nada, en vez de dejar un hueco.
+
+### Save receipts / Guardar recibos
+
+```bash
+node scripts/evidencia-guardar.mjs --evento muestra --archivo ~/evidencia-rumbo/muestra/evidencia.json
+```
+
+This separate step **writes to the database**. From `app/`, set the database environment explicitly (no automatic file loading; apply migration 040 first on Postgres). Use only your own trusted, complete export after final sync. The import checks event hashes, operation types and receipt fields, not file authenticity. After Stellar confirms a testnet reset, repeat the command adding `--reinicio-confirmado YYYY-MM-DDTHH:mm:ssZ` with the actual UTC reset time. All receipts must predate it. This permanently replaces certificate links and panel verification with saved records for that event. A timeout, missing transaction or expired history is **not** confirmation.
+
+Este paso separado **escribe en la base**. Desde `app/`, configurá las variables de la base explícitamente (no carga archivos de configuración; en Postgres aplicá antes la migración 040). Usá solo tu propia copia completa y confiable tras la última sincronización. Se comprueban las huellas del evento, los tipos de operación y los datos de los recibos, no la autenticidad del archivo. Cuando Stellar confirme el reinicio de la red de prueba, repetí el comando agregando `--reinicio-confirmado YYYY-MM-DDTHH:mm:ssZ` con la hora UTC real del reinicio. Todos los recibos deben ser anteriores. Para ese evento, los datos guardados reemplazan de forma permanente los enlaces de los certificados y la verificación del panel. Una demora, una operación que no aparece o un historial vencido **no** confirman un reinicio.
+
 ## Probarlo
 
 **Batería completa desde la raíz del repo:** `bash scripts/check.sh`. Hace falta

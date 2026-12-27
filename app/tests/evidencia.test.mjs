@@ -96,6 +96,35 @@ test("muestra: todos los contratos, estados y hashes, sin datos personales ni ca
   assert.deepEqual(readFileSync(options.file), before);
 });
 
+test("si la red contesta mal un momento, insiste; si la transacción ya no está, lo dice y no guarda nada", async (t) => {
+  const { exportEvidence } = await import("../scripts/lib/evidencia.mjs");
+  const { final } = await import("../scripts/lib/patience.mjs");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const clock = setInterval(() => t.mock.timers.tick(60_000), 1);
+  t.after(() => clearInterval(clock));
+  const options = fixture(t);
+  const flaky = (work) => {
+    let failures = 2;
+    return async (...args) => {
+      if (failures-- > 0) throw new Error("503");
+      return work(...args);
+    };
+  };
+  const notes = [];
+  const chain = { ...options.chain, status: flaky(options.chain.status) };
+  await exportEvidence({ ...options, chain, transaction: flaky(options.transaction), note: (text) => notes.push(text) });
+  assert.equal(notes.length, 4);
+
+  let asked = 0;
+  const gone = async () => {
+    asked++;
+    throw final("ya no está");
+  };
+  await assert.rejects(exportEvidence({ ...options, output: `${options.output}-2`, transaction: gone }), /ya no está/);
+  assert.equal(asked, 1);
+  assert.deepEqual(readdirSync(join(options.file, "..")).sort(), ["rumbo.db", "salida"]);
+});
+
 test("sin respuesta de Horizon no deja una copia incompleta", async (t) => {
   const { exportEvidence } = await import("../scripts/lib/evidencia.mjs");
   const options = fixture(t);
