@@ -15,11 +15,11 @@
 // indice-<idioma>.csv privado (pase, nombre, correo, archivo) para mandarlos. --base es la dirección pública de la app: el QR
 // apunta ahí (por defecto NEXT_PUBLIC_BASE_URL).
 import { availableParallelism } from "node:os";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { APP_DIR } from "./lib/env.mjs";
-import { certificateIndex } from "./lib/certificados-indice.mjs";
+import { writeCertificateIndex } from "./lib/certificados-indice.mjs";
 import { renderCertificado } from "./lib/certificado-pdf.mjs";
 import { chooseNameFonts, findFallbackFont, readFontCoverage } from "./lib/fuentes.mjs";
 import { openEvent, reportFromFile } from "./lib/informe-datos.mjs";
@@ -93,7 +93,7 @@ try {
     for (const p of problems) warnings.push(`${a.passId} (${a.name}): ${p}`);
     return file;
   });
-  writeFileSync(join(dir, `indice-${lang}.csv`), certificateIndex(attendees, files, lang), { mode: 0o600 });
+  writeCertificateIndex(dir, attendees, files, lang);
   console.log(`${files.length} certificados en ${dir} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
   if (unwritable.length > 0) {
     console.warn(

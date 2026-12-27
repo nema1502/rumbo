@@ -78,7 +78,7 @@ export async function verifyAttendance(passId: string, code: string | null | und
   const given = (code ?? "").trim().toUpperCase();
   if (!isValidPassId(id) || !CODE_RE.test(given)) return { found: false };
   const view = await repo.getPassView(id);
-  if (!view) return { found: false };
+  if (!view || view.pass.revokedAt) return { found: false };
   const expected = certificateCode(id, (await getEventQrKeys(view.event.id)).credentialRoot);
   if (!constantTimeEqual(expected, given)) return { found: false };
 
@@ -112,7 +112,7 @@ export interface CertificateAttendee {
 /** Quienes entraron al evento, con el código de verificación de cada certificado. */
 export async function listCertificateAttendees(event: EventRecord, repo: Repo = getRepo()): Promise<CertificateAttendee[]> {
   const key = (await getEventQrKeys(event.id)).credentialRoot;
-  const passes = (await repo.listPasses(event.id)).filter((p) => p.status === "checked_in");
+  const passes = (await repo.listPasses(event.id)).filter((p) => p.status === "checked_in" && !p.revokedAt);
   const roles = new Map((await repo.listTicketTypes(event.id)).map((ticket) => [ticket.id, ticket.credentialKind]));
   const out: CertificateAttendee[] = [];
   for (const pass of passes) {

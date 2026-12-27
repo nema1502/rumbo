@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { chmodSync, lstatSync, mkdirSync, readFileSync, readdirSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
 import { buildCertificadoTex } from "../scripts/lib/certificado-pdf.mjs";
 import { CREDENTIAL_KINDS } from "../src/lib/credential-kinds.ts";
 
-entornoDePrueba();
+const temp = entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
 const { certificateHref, listCertificateAttendees, verifyAttendance } = await import("../src/server/verificacion.ts");
 
@@ -46,4 +48,41 @@ test("el índice privado conserva el archivo de cada correo, escapa fórmulas y 
   const attendees = [{ passId: "A", name: "Ana, Paz", email: "+ana@example.com" }, { passId: "B", name: "Beto" }];
   assert.equal(certificateIndex(attendees, ["a.pdf", "b.pdf"], "es"), `\uFEFFpase,nombre,correo,archivo\r\nA,"Ana, Paz",'+ana@example.com,a.pdf\r\nB,Beto,,b.pdf\r\n`);
   assert.match(certificateIndex([], [], "en"), /pass,name,email,file/);
+});
+
+test("al dar de baja un pase que entró, ni el lote ni el enlace anterior entregan su certificado", async () => {
+  const repo = getRepo();
+  const datos = await eventoDePrueba(repo);
+  const { pass } = await paseDePrueba(repo, datos);
+  await repo.updatePass(pass.id, { status: "checked_in" });
+  const [issued] = await listCertificateAttendees(datos.event, repo);
+  assert.equal(await repo.revokePass(datos.event.id, pass.id), true);
+  assert.equal(await certificateHref(await repo.getPass(pass.id)), null);
+  assert.deepEqual(await verifyAttendance(pass.id, issued.code, repo), { found: false });
+  assert.deepEqual(await listCertificateAttendees(datos.event, repo), []);
+});
+
+test("regenerar el índice reemplaza archivos legibles y enlaces sin cambiar los permisos de la carpeta", async () => {
+  const { writeCertificateIndex } = await import("../scripts/lib/certificados-indice.mjs");
+  const dir = join(temp, "salida");
+  mkdirSync(dir);
+  chmodSync(dir, 0o755);
+  const file = join(dir, "indice-es.csv");
+  const other = join(dir, "otro.csv");
+  writeFileSync(other, "intacto");
+  writeFileSync(file, "anterior");
+  chmodSync(file, 0o644);
+  for (const link of [false, true]) {
+    if (link) {
+      unlinkSync(file);
+      symlinkSync(other, file);
+    }
+    writeCertificateIndex(dir, [{ passId: "A", name: "Ana", email: "ana@example.com" }], ["a.pdf"], "es");
+    assert.ok(lstatSync(file).isFile());
+    assert.equal(lstatSync(file).mode & 0o777, 0o600);
+    assert.equal(lstatSync(dir).mode & 0o777, 0o755);
+    assert.match(readFileSync(file, "utf8"), /ana@example.com/);
+    assert.equal(readFileSync(other, "utf8"), "intacto");
+    assert.deepEqual(readdirSync(dir).sort(), ["indice-es.csv", "otro.csv"]);
+  }
 });
