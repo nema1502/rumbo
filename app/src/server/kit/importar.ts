@@ -17,6 +17,7 @@
 import { translate, type Lang } from "../../i18n/index.ts";
 import { isPublicKind, type CredentialKind } from "../../lib/credential-kinds.ts";
 import { getAccountProvider, type AccountProvider } from "../accounts.ts";
+import { EventFull, issuePass } from "../evento/emitir.ts";
 import { NAME_MAX, passUrl } from "../evento/inscripcion.ts";
 import { EMAIL_MAX, isEmailShaped } from "../../lib/correo.ts";
 import { BUSY, tryExclusive } from "../compartido.ts";
@@ -414,7 +415,7 @@ export interface ImportSummary {
 /**
  * Por qué no se pudo preparar una credencial. own_account: la persona ya entró a Rumbo con su cuenta propia y ese
  * mismo correo, y el servidor no firma por ella; reintentar no lo arregla, hay que importarla con otro correo.
- * sold_out: no quedan lugares en el contrato. no_contract: su tipo de entrada no tiene contrato y no se pudo crear.
+ * sold_out: no quedan lugares en el evento o el contrato. no_contract: su tipo de entrada no tiene contrato y no se pudo crear.
  * error: otra cosa (la red que no contesta); se reintenta.
  */
 export type ImportFailureReason = "own_account" | "sold_out" | "no_contract" | "error";
@@ -673,6 +674,7 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
   // La persona ya tiene su cuenta propia (la misma pregunta que hace registerForEvent): el servidor no puede firmar
   // por ella, y otra cuenta le daría otro pase. Reintentar no lo arregla: se la importa con otro correo.
   if (await repo.getWalletLink(person.id)) return { failed: "own_account" };
+  if (isPublicKind(ticketType.credentialKind) && await repo.eventFull(event)) return { failed: "sold_out" };
   let contractId: string;
   try {
     // El de su tipo, o uno nuevo ahora si el evento abrió antes de que le llegara el turno (las credenciales del equipo).
@@ -682,27 +684,23 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
     return { failed: "no_contract" };
   }
 
-  let account: string;
-  let txHash: string | null = null;
-  let chainNumber: number | null = null;
   try {
-    account = await deps.accounts.getOrCreateForPerson(person.id);
-    try {
-      const result = await deps.chain.register(contractId, account, await deps.accounts.authSigner(person.id));
-      txHash = result.hash;
-      chainNumber = result.number;
-    } catch (error) {
-      // La cuenta ya tenía su lugar en el contrato (un intento anterior que no llegó a guardarse): se toma de ahí.
-      if (!isContractError(error, "AlreadyHasPass")) throw error;
-      chainNumber = (await deps.chain.status(contractId, account)).number;
-    }
+    const account = await deps.accounts.getOrCreateForPerson(person.id);
+    await issuePass(repo, pass, async () => {
+      try {
+        const result = await deps.chain.register(contractId, account, await deps.accounts.authSigner(person.id));
+        return { account, txHash: result.hash, chainNumber: result.number };
+      } catch (error) {
+        if (!isContractError(error, "AlreadyHasPass")) throw error;
+        return { account, txHash: null, chainNumber: (await deps.chain.status(contractId, account)).number };
+      }
+    });
   } catch (error) {
-    // Cupo lleno, la red que no contesta: queda pendiente y se reintenta. En el registro va el id de la persona, nunca su correo.
+    if (error instanceof EventFull || isContractError(error, "SoldOut")) return { failed: "sold_out" };
     console.warn(`[importar] No se pudo preparar la credencial del pase ${pass.id}: ${describeForLog(error)}`);
-    return { failed: isContractError(error, "SoldOut") ? "sold_out" : "error" };
+    return { failed: "error" };
   }
 
-  await repo.updatePass(pass.id, { account, status: "active", txHash, chainNumber });
   await repo.grantTicketBenefits(pass.id);
   const url = passUrl(pass.id, await getOrCreateAccessKey(pass.id), deps.lang, deps.origin);
   try {

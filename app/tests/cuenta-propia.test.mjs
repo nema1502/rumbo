@@ -330,3 +330,22 @@ test("con Pollar prendido, quien se inscribe sola tiene que traer su cuenta; con
     }
   }
 });
+
+test("la firma no reserva lugar: al completarla se controla el cupo antes de mandar", async () => {
+  const d = await eventoDePrueba(repo);
+  await repo.updateEvent(d.event.id, { capacity: 1 });
+  const iniciar = async (email) => {
+    const llave = Keypair.random();
+    const r = await inscripcion({ ...d, email }, d.ticket, await probar(llave));
+    assert.equal(r.status, 202);
+    const firmada = await firmarAutorizacion(r.cuerpo.authEntry, llave);
+    return () => firma(d.event.slug, r.cuerpo.requestId, firmada);
+  };
+  const a = await iniciar("firma-a@example.org");
+  const b = await iniciar("firma-b@example.org");
+  const antes = cadena.mandadas.length;
+  assert.equal((await b()).status, 201);
+  const rechazo = await a();
+  assert.deepEqual([rechazo.status, rechazo.cuerpo.error], [409, "sold_out"]);
+  assert.equal(cadena.mandadas.length, antes + 1);
+});

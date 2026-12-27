@@ -5,7 +5,7 @@
 // las mismas sentencias para los dos motores: SQLite en el desarrollo y las pruebas, Postgres (Supabase) en
 // producción. Nombres y correos viven acá, nunca en la cadena.
 import { randomUUID } from "node:crypto";
-import { CREDENTIAL_KINDS, isCredentialKind, type CredentialKind } from "../lib/credential-kinds.ts";
+import { CREDENTIAL_KINDS, isPublicKind, isCredentialKind, type CredentialKind } from "../lib/credential-kinds.ts";
 import type { ScanVia } from "../lib/escaner-api.ts";
 import { isReadableDate, isRealIsoDate } from "../lib/fecha-iso.ts";
 import { getDb, jsonParam, readJson, type Db, type Row, type SqlValue } from "./base/index.ts";
@@ -509,6 +509,8 @@ export interface Repo {
   revokePass(eventId: string, passId: string): Promise<boolean | null>;
   /** Los pases del evento con su persona, en una sola consulta (el escáner, la puerta, el panel y los CSV). */
   listPassesWithPerson(eventId: string): Promise<Array<{ pass: Pass; person: Person }>>;
+  eventFull(event: Pick<EventRecord, "id" | "capacity">): Promise<boolean>;
+  admitPass(pass: Pass, activation?: PassPatch): Promise<Pass | "sold_out" | "changed">;
   updatePass(id: string, patch: PassPatch): Promise<Pass>;
 
   // Beneficios de cada pase
@@ -1181,6 +1183,36 @@ export class SqlRepo implements Repo {
       pass: rowToPass(row),
       person: { id: str(row.person_id), name: str(row.person_name), email: str(row.person_email), createdAt: str(row.person_created_at) },
     }));
+  }
+
+  /** La baja no deshace la emisión. Los pendientes (lista, firma o fallo) todavía no cuentan. */
+  async eventFull(event: Pick<EventRecord, "id" | "capacity">): Promise<boolean> {
+    if (!event.capacity || event.capacity <= 0) return false;
+    const kinds = CREDENTIAL_KINDS.filter(isPublicKind);
+    const count = await this.db.one(
+      `SELECT COUNT(*) AS issued FROM passes p JOIN ticket_types t ON t.id = p.ticket_type_id
+       WHERE p.event_id = ? AND p.status <> 'pending' AND t.credential_kind IN (${kinds.map(() => "?").join(", ")})`,
+      [event.id, ...kinds],
+    );
+    return Number(count?.issued) >= event.capacity;
+  }
+
+  /** Bajo el turno de emisión del evento: antes de mandar y, con la respuesta, al activar.
+   * El segundo control y la escritura son indivisibles incluso si se perdió el turno de red. */
+  async admitPass(pass: Pass, activation?: PassPatch): Promise<Pass | "sold_out" | "changed"> {
+    return this.db.transaction(async (tx) => {
+      const lock = tx.dialect === "postgres" ? " FOR UPDATE" : ""; // SQLite: BEGIN IMMEDIATE
+      const event = await tx.one(`SELECT capacity FROM events WHERE id = ?${lock}`, [pass.eventId]);
+      const row = await tx.one(`SELECT * FROM passes WHERE id = ?${lock}`, [pass.id]);
+      if (!event || !row) return "changed";
+      const current = rowToPass(row);
+      if (current.status !== "pending" || current.ticketTypeId !== pass.ticketTypeId || current.importRunId !== pass.importRunId) return "changed";
+      const repo = new SqlRepo(tx);
+      const type = await repo.getTicketType(current.ticketTypeId);
+      if (!type || type.eventId !== pass.eventId) return "changed";
+      if (isPublicKind(type.credentialKind) && await repo.eventFull({ id: pass.eventId, capacity: numOrNull(event.capacity) })) return "sold_out";
+      return activation ? repo.updatePass(pass.id, activation) : current;
+    });
   }
 
   async updatePass(id: string, patch: PassPatch): Promise<Pass> {

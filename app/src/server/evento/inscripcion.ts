@@ -37,6 +37,7 @@ import { ensureTicketTypeContract } from "../kit/publicar.ts";
 import { NETWORK_PASSPHRASE, UsdcUnavailable, chargesOtherAsset, getTestAsset, isContractError, prepareChannels, rumboPass, walletChain } from "../stellar.ts";
 import { solanaEnabled } from "../solana/index.ts";
 import { getOrCreateAccessKey } from "./acceso.ts";
+import { EventFull, issuePass } from "./emitir.ts";
 import { buildPassEmail } from "./correo.ts";
 import { listOnlyEventAt } from "./por-lista.ts";
 
@@ -251,7 +252,7 @@ function ownChain(): OwnAccountChain {
 /** Lo que dijo el contrato (o la red) al inscribir, como motivo de la inscripción que no salió. AlreadyHasPass se trata aparte. */
 function chainFailure(error: unknown): RegistrationResult {
   if (error instanceof UsdcUnavailable) return failed("no_usdc", `${error.message} (${error.reason})`);
-  if (isContractError(error, "SoldOut")) return failed("sold_out", describe(error));
+  if (error instanceof EventFull || isContractError(error, "SoldOut")) return failed("sold_out", describe(error));
   if (isContractError(error, "NotPaid")) return failed("not_paid", describe(error));
   if (isContractError(error, "NotFree") || isContractError(error, "NotConfigured")) return failed("misconfigured", describe(error));
   return failed("network", describe(error));
@@ -291,26 +292,34 @@ async function reserved(repo: Repo, args: { event: EventRecord; person: Person; 
 /** El final de toda inscripción que salió: el pase activo con su cuenta, los beneficios, la clave y el correo. */
 async function finishRegistration(
   repo: Repo,
-  args: { event: EventRecord; person: Person; pass: Pass; ticketType: TicketType; account: string; txHash: string | null; chainNumber: number | null; contactConsent: boolean; lang: Lang; origin?: string | null },
+  args: { event: EventRecord; person: Person; pass: Pass; ticketType: TicketType; account: string; contactConsent: boolean; lang: Lang; origin?: string | null },
+  contractId: string,
+  send: (() => Promise<{ hash: string; number: number }>) | null,
 ): Promise<RegistrationResult> {
-  // La casilla de contacto se guarda con la inscripción que termina. A quien ya tenía su credencial no se le
-  // cambia (resendExisting): si no, cualquiera que escriba su correo podría marcarla por otra persona.
-  // Sin txHash (el contrato dijo que ya tenía pase) no se toca el guardado: puede ser el de otro pedido a la vez.
-  const pass = await repo.updatePass(args.pass.id, { account: args.account, status: "active", txHash: args.txHash ?? undefined, chainNumber: args.chainNumber, contactConsent: args.contactConsent });
+  const { account, contactConsent } = args;
+  let pass: Pass;
+  try {
+    pass = await issuePass(repo, args.pass, async () => {
+      try {
+        if (send) {
+          const result = await send();
+          return { account, contactConsent, txHash: result.hash, chainNumber: result.number };
+        }
+      } catch (error) {
+        // Un intento anterior llegó al contrato pero no a la base. No se compra otra vez.
+        if (!isContractError(error, "AlreadyHasPass")) throw error;
+      }
+      const status = await ownChain().status(contractId, account);
+      return { account, contactConsent, txHash: null, chainNumber: status.number };
+    });
+  } catch (error) {
+    return chainFailure(error);
+  }
   await repo.grantTicketBenefits(pass.id);
   const accessKey = await getOrCreateAccessKey(pass.id);
   const url = await sendPassEmail({ event: args.event, person: args.person, pass, ticketType: args.ticketType, lang: args.lang, origin: args.origin });
   const paid = args.ticketType.priceUsdc > 0;
-  return { kind: "created", pass, person: args.person, event: args.event, ticketType: args.ticketType, accessKey, url, paid, txHash: pass.txHash, chainNumber: args.chainNumber };
-}
-
-/** La cuenta ya tenía su pase en el contrato (una inscripción anterior que no llegó a guardarse): el número sale de ahí. */
-async function chainNumberFromStatus(contractId: string, account: string): Promise<number | RegistrationResult> {
-  try {
-    return (await ownChain().status(contractId, account)).number;
-  } catch (statusError) {
-    return failed("network", describe(statusError));
-  }
+  return { kind: "created", pass, person: args.person, event: args.event, ticketType: args.ticketType, accessKey, url, paid, txHash: pass.txHash, chainNumber: pass.chainNumber };
 }
 
 /**
@@ -408,6 +417,10 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
     if (taken) return taken;
   }
 
+  // Corte barato antes de crear cuentas o pedir una firma. Una importación puede ser del equipo;
+  // en la emisión se controla de nuevo con el tipo definitivo y el turno del evento.
+  if (!existingPass?.importRunId && await repo.eventFull(event)) return failed("sold_out", "No quedan lugares en el evento");
+
   if (own && !confirmed) {
     // Antes de tocar a la persona: una cuenta de otra persona no cambia ni su nombre.
     const linked = await repo.getWalletLinkByAccount(own);
@@ -485,21 +498,10 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
     return chainFailure(error);
   }
 
-  let txHash: string | null = null;
-  let chainNumber: number | null = null;
-  try {
+  return finishRegistration(repo, { ...common, pass, account }, contractId, async () => {
     const signer = await accounts.authSigner(person.id);
-    const result = paid ? await rumboPass.buy(contractId, account, signer) : await rumboPass.register(contractId, account, signer);
-    txHash = result.hash;
-    chainNumber = result.number;
-  } catch (error) {
-    if (!isContractError(error, "AlreadyHasPass")) return chainFailure(error);
-    const number = await chainNumberFromStatus(contractId, account);
-    if (typeof number !== "number") return number;
-    chainNumber = number;
-  }
-
-  return finishRegistration(repo, { ...common, pass, account, txHash, chainNumber });
+    return paid ? rumboPass.buy(contractId, account, signer) : rumboPass.register(contractId, account, signer);
+  });
 }
 
 /**
@@ -544,9 +546,7 @@ async function startOwnAccountRegistration(
     };
   } catch (error) {
     if (!isContractError(error, "AlreadyHasPass")) return chainFailure(error);
-    const number = await chainNumberFromStatus(args.contractId, args.account);
-    if (typeof number !== "number") return number;
-    return finishRegistration(repo, { ...args, txHash: null, chainNumber: number });
+    return finishRegistration(repo, args, args.contractId, null);
   }
 }
 
@@ -593,15 +593,8 @@ export async function completeRegistration(input: CompletionInput): Promise<Regi
   if ((await repo.getWalletLink(person.id))?.publicKey !== account) return failed("signature_expired", "la persona ya no tiene ligada esa cuenta");
 
   const common = { event, person, pass: view.pass, ticketType, account: request.publicKey, contactConsent: view.pass.contactConsent, lang: input.lang, origin: input.origin };
-  try {
-    const result = await ownChain().submitSigned(request.contractId, request.fn, request.publicKey, check.entry);
-    return finishRegistration(repo, { ...common, txHash: result.hash, chainNumber: result.number });
-  } catch (error) {
-    if (!isContractError(error, "AlreadyHasPass")) return chainFailure(error);
-    const number = await chainNumberFromStatus(request.contractId, request.publicKey);
-    if (typeof number !== "number") return number;
-    return finishRegistration(repo, { ...common, txHash: null, chainNumber: number });
-  }
+  if (request.contractId !== view.contractId) return failed("signature_expired", "la entrada cambió mientras se firmaba");
+  return finishRegistration(repo, common, request.contractId, () => ownChain().submitSigned(request.contractId, request.fn, request.publicKey, check.entry));
 }
 
 // ---------- Las puertas públicas ----------

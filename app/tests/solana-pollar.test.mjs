@@ -198,3 +198,18 @@ test("los textos nuevos están en castellano y en inglés", () => {
   assert.deepEqual(es.sort(), en.sort());
   void registrationAttempts;
 });
+
+test("Solana también corta por cupo del evento antes de registrar", async () => {
+  const { event, gratis } = await eventoPublicado();
+  await repo.updateEvent(event.id, { capacity: 1 });
+  const pedir = (email) => {
+    const address = direccion();
+    duenos.set(address, { userId: address, email, name: "Prueba Solana" });
+    return llamar(event.slug, { ticketTypeId: gratis.id, address });
+  };
+  assert.equal((await pedir("uno@example.org")).status, 201);
+  const antes = llamadas.length;
+  const rechazo = await pedir("dos@example.org");
+  assert.deepEqual([rechazo.status, (await rechazo.json()).error], [409, "sold_out"]);
+  assert.equal(llamadas.length, antes);
+});

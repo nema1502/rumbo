@@ -18,6 +18,7 @@ import { getMailer } from "../mailer.ts";
 import { getRepo, normalizeEmail, type EventRecord, type Pass, type Person, type TicketType } from "../repo.ts";
 import { ensureTicketTypeContract } from "../kit/publicar.ts";
 import { isContractError } from "../stellar.ts";
+import { EventFull, issuePass } from "../evento/emitir.ts";
 import { getOrCreateAccessKey } from "../evento/acceso.ts";
 import { buildPassEmail } from "../evento/correo.ts";
 import { RegistrationNotFound, cleanDiet, hasErrors, passUrl, validateFields } from "../evento/inscripcion.ts";
@@ -174,6 +175,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
     return { kind: "existing", email };
   }
 
+  if (!existingPass?.importRunId && await repo.eventFull(event)) return failed("sold_out", "No quedan lugares en el evento");
   const person = await repo.upsertPerson({ name, email });
   let pass = existingPass ?? (await repo.findPass(event.id, person.id));
   if (!pass) {
@@ -204,24 +206,22 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
   }
 
   const solana = getSolanaPass();
-  let txHash: string | null = null;
-  let chainNumber: number | null = null;
   try {
-    const result = await solana.register(typeAddress, address);
-    txHash = result.hash;
-    chainNumber = result.number;
+    pass = await issuePass(repo, pass, async () => {
+      const patch = { account: address, contactConsent: input.contactConsent === true };
+      try {
+        const result = await solana.register(typeAddress, address);
+        return { ...patch, txHash: result.hash, chainNumber: result.number };
+      } catch (error) {
+        if (!isContractError(error, "AlreadyHasPass")) throw error;
+        return { ...patch, txHash: null, chainNumber: (await solana.status(typeAddress, address)).number };
+      }
+    });
   } catch (error) {
-    if (isContractError(error, "SoldOut")) return failed("sold_out", describe(error));
-    if (!isContractError(error, "AlreadyHasPass")) return failed("network", describe(error));
-    // Una inscripción anterior llegó a la red y no a la base: el número sale de la red.
-    try {
-      chainNumber = (await solana.status(typeAddress, address)).number;
-    } catch (statusError) {
-      return failed("network", describe(statusError));
-    }
+    if (error instanceof EventFull || isContractError(error, "SoldOut")) return failed("sold_out", describe(error));
+    return failed("network", describe(error));
   }
-
-  pass = await repo.updatePass(pass.id, { account: address, status: "active", txHash, chainNumber, contactConsent: input.contactConsent === true });
+  const { txHash, chainNumber } = pass;
   await repo.grantTicketBenefits(pass.id);
   const url = await sendPassEmail({ event, person, pass, ticketType, lang: input.lang, origin: input.origin });
   return { kind: "created", pass, person, event, ticketType, url, txHash, chainNumber };
