@@ -110,3 +110,14 @@
 .album-account > span { min-width: 0; overflow-wrap: anywhere; }
 .album-key { display: flex; align-items: center; gap: 8px; }
 .album-account > .comprobar { flex-basis: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* La isla llega con la pantalla, y se asienta: pesa más que las letras, y tarda un poco más. */
+  .island-cover .scene-isle { animation: isle-arrives 760ms var(--c-asiento) backwards; }
+  /* Al deslizar se queda un poco atrás: hay aire entre ella, las letras y quien está parada adelante. Lo mueve la placa de video. */
+  @supports (animation-timeline: scroll()) {
+    .island-cover .island-view { animation: isle-lags linear both; animation-timeline: scroll(); animation-range: 0 640px; }
+  }
+}
+@keyframes isle-arrives { from { transform: translate(-50%, 34px) scale(0.965); } }
+@keyframes isle-lags { to { transform: translateY(70px) scale(0.94); } }

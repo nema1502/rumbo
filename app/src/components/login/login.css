@@ -9,7 +9,7 @@
 .login-search { position: absolute; inset: 0; width: 100%; height: 100%; }
 .login-search .busca { transform-origin: 0 0; }
 /* Quien entró cruza el puente y se pierde adentro */
-.login-guest { --person: 6.4%; position: absolute; left: 46.8%; top: 69%; transform-origin: 50% 100%; transform: translateY(-4%) scale(0.5); opacity: 0; }
+.login-guest { --person: 6.4%; position: absolute; left: 46.8%; top: 69%; transform-origin: 50% 100%; transform: translateY(-20%) scale(0.46); opacity: 0; }
 .login:is([class*="login-at-"]) { --gate-y: calc(var(--words) + var(--isle) * 0.48 * var(--near)); }
 .login-at-google { --words: 216px; --near: 1.25; }
 .login-at-email { --words: 310px; --near: 1.12; }
@@ -64,7 +64,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .login-guest { animation: login-crosses 1250ms var(--c-viaja) 160ms backwards; }
+  .login-guest { animation: login-crosses 1600ms cubic-bezier(0.35, 0.2, 0.55, 1) 160ms backwards; }
   .login-island { transition: transform 900ms var(--c-viaja); }
+  @starting-style { .login-island { transform: translateY(40px) scale(0.95); } }
 }
 @keyframes login-crosses { from { transform: translateY(130%) scale(1.25); opacity: 1; } 82% { opacity: 1; } }
