@@ -10,7 +10,7 @@ import { createPlanet } from "./planet.ts";
 import { Stars } from "./stars.ts";
 
 /** Dónde van, dicho desde la isla y mirando desde el frente: a la derecha, arriba y hacia quien mira. */
-const PLANET = { x: -15.5, y: -10, z: -36, radius: 4.9 };
+const PLANET = { x: -15.5, y: -11, z: -36, radius: 4.9 };
 const MOON = { x: 24.5, y: -23.5, z: -5, radius: 2.2 };
 /** En un celular la pantalla corta a los costados: el planeta se acerca al medio, para que entre. */
 const PLANET_X_ON_PHONE = -8;
