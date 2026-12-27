@@ -1,0 +1,64 @@
+// La gente de la isla dibujada: una figura por persona, ni una más. Adentro, quienes entraron; en el aro, quienes faltan.
+import type { FlatColor, Paint } from "./palette.ts";
+import { RING, TILT, bearing, round, type Point } from "./view.ts";
+
+/** Con más gente que esta el dibujo ya no suma nada: los números dicen el total. */
+const MOST = 300;
+const CLOTHES: readonly FlatColor[] = ["accent", "teal", "gold", "sky", "cream", "accentLight", "bloom"];
+const SKINS: readonly FlatColor[] = ["wood", "skin", "woodDark", "coffee"];
+/** El ángulo que reparte puntos en un círculo sin que se encimen ni se note un orden: el de las semillas del girasol. */
+const SUNFLOWER = 137.508;
+
+export interface Figure extends Point {
+  key: string;
+  /** Su lugar en la fila: de ahí salen su ropa y su cara, para que cada quien se vea siempre igual. */
+  index: number;
+}
+
+/** Dónde se para cada persona que entró: alrededor del centro, y más lejos cuantas más son. */
+export function insideFigures(count: number): Figure[] {
+  const shown = Math.min(MOST, count);
+  const spread = Math.max(80, shown);
+  return Array.from({ length: shown }, (_, index) => {
+    const spot = bearing(index * SUNFLOWER, 32 + 58 * Math.sqrt((index + 0.5) / spread));
+    return { key: `in ${index}`, index, ...spot };
+  });
+}
+
+/** Con más gente que esta, una sola fila en el aro se vuelve una soga: van dos, intercaladas. */
+const MOST_IN_A_ROW = 110;
+
+/** Quienes faltan esperan sobre el aro, repartidos en toda la vuelta desde el frente. */
+export function waitingFigures(count: number): Figure[] {
+  const shown = Math.min(MOST, count);
+  const rows = shown > MOST_IN_A_ROW ? 2 : 1;
+  const middle = (RING.outer + RING.inner) / 2;
+  return Array.from({ length: shown }, (_, index) => {
+    const row = rows === 1 ? 0 : index % 2 === 0 ? 5 : -5;
+    const spot = bearing(180 + ((index + 0.5) / shown) * 360, middle + row);
+    return { key: `out ${index}`, index, x: spot.x, y: spot.y + 2 };
+  });
+}
+
+/** Una persona de cuatro o cinco píxeles: el cuerpo y la cabeza. Sin pintar si todavía es un lugar libre. */
+export function Person({ c, figure, painted }: { c: Paint; figure: Figure; painted: boolean }) {
+  const { x, y, index } = figure;
+  const [body, head] = painted ? [CLOTHES[(index * 3) % CLOTHES.length]!, SKINS[(index * 5) % SKINS.length]!] : (["blank", "blankLight"] as const);
+  return (
+    <>
+      <path d={`M${round(x)} ${round(y - 2.4)}v-3.6`} stroke={c(body)} strokeWidth="6" strokeLinecap="round" />
+      <circle cx={round(x)} cy={round(y - 10.4)} r="3" fill={c(head)} />
+    </>
+  );
+}
+
+/** Los que están de un lado del aro: atrás se dibujan antes que la isla, y adelante, después. */
+export function RingCrowd({ c, figures, side, painted }: { c: Paint; figures: readonly Figure[]; side: "back" | "front"; painted: boolean }) {
+  const here = figures.filter(({ y }) => y < 0 === (side === "back"));
+  return here
+    .toSorted((a, b) => a.y - b.y)
+    .map((figure) => <Person key={figure.key} c={c} figure={figure} painted={painted} />);
+}
+
+/** Cuánto se achata un círculo en el piso, para las sombras y los halos. */
+export const flat = (radius: number): { rx: number; ry: number } => ({ rx: radius, ry: round(radius * TILT) });
