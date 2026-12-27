@@ -9,12 +9,11 @@ import { planColumns, type ColumnPlan } from "./day/columns.ts";
 import type { DayStage } from "./day/stage.ts";
 import type { BubbleLook } from "./effects/bubbles.ts";
 import type { Island } from "./island.ts";
-import { angleOf, type Point } from "./kit/math.ts";
+import { angleOf, type Point, type Point3 } from "./kit/math.ts";
 import { CONFETTI, INK, MINT, WHITE, YELLOW } from "./kit/palette.ts";
 import type { Timeline } from "./kit/timeline.ts";
 import { GROUND_HEIGHT } from "./layout.ts";
 import { COIN_SOURCE, COIN_TARGET } from "./places/fountain.ts";
-import type { Spot3 } from "./view/framing.ts";
 
 /** El naranja que se lee sobre blanco (--acento-texto). */
 const ORANGE_INK = "#AC390B";
@@ -174,4 +173,4 @@ export class IslandStage implements DayStage {
 }
 
 /** Lo de la fuente está dicho desde su piso; las monedas vuelan por toda la isla. */
-const fromFountain = ({ x, y, z }: Spot3): Spot3 => ({ x, y: y + GROUND_HEIGHT, z });
+const fromFountain = ({ x, y, z }: Point3): Point3 => ({ x, y: y + GROUND_HEIGHT, z });

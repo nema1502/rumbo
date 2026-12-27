@@ -5,7 +5,7 @@ import { LANTERN_WIDTH, type ColumnPlan } from "./day/columns.ts";
 import { Board } from "./kit/board.ts";
 import { Copies } from "./kit/copies.ts";
 import { GLOW } from "./kit/materials.ts";
-import { approach, polar } from "./kit/math.ts";
+import { approach, polar, type Point3 } from "./kit/math.ts";
 import { between, fraction } from "./kit/random.ts";
 import type { Tick } from "./kit/tick.ts";
 import type { WorldTheme } from "./themes/theme.ts";
@@ -18,17 +18,11 @@ const COLUMNS_BACK = 1.5;
 /** Los de adelante flotan casi sobre el agua, para no tapar la isla. */
 const LOW = 1.3;
 
-interface Spatial {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface Lantern extends Spatial {
+interface Lantern extends Point3 {
   /** Su sitio en el cielo. */
-  home: Spatial & { angle: number };
+  home: Point3 & { angle: number };
   /** Su sitio en una columna, si el resultado está a la vista. */
-  column: Spatial | null;
+  column: Point3 | null;
   /** Cuánto falta para que salga, o para que vaya a su columna. */
   delay: number;
   /** De 0 a 1: cuánto se infló y cuánto tomó envión. */
@@ -71,7 +65,7 @@ export class Lanterns {
   }
 
   /** Suben `count` más desde `from`. Con `atOnce` ya están arriba: la votación empezó antes de abrir la pantalla. */
-  raise(count: number, from: Spatial, atOnce: boolean): void {
+  raise(count: number, from: Point3, atOnce: boolean): void {
     for (let i = 0; i < count && this.lanterns.length < LIMIT; i++) {
       const index = this.lanterns.length;
       const home = homeOf(index);
@@ -111,7 +105,7 @@ export class Lanterns {
   }
 
   /** El pie de una columna: ahí va su cartel. */
-  columnFoot(column: number): Spatial {
+  columnFoot(column: number): Point3 {
     return this.onScreenPlane(this.plan ? this.columnCenter(this.plan, column) : 0, -0.15);
   }
 
@@ -176,7 +170,7 @@ export class Lanterns {
     this.haloAt.setXYZ(index, at.x, at.y + 0.3, at.z);
   }
 
-  private slotAt(plan: ColumnPlan, column: number, slot: number): Spatial {
+  private slotAt(plan: ColumnPlan, column: number, slot: number): Point3 {
     const inRow = (slot % plan.perRow) - (plan.perRow - 1) / 2;
     const row = Math.floor(slot / plan.perRow);
     return this.onScreenPlane(this.columnCenter(plan, column) + inRow * LANTERN_WIDTH, 0.55 + row * ROW_HEIGHT);
@@ -187,7 +181,7 @@ export class Lanterns {
   }
 
   /** Un punto del plano de las columnas, que mira a la cámara: `right` hacia la derecha de la pantalla y `up` hacia arriba. */
-  private onScreenPlane(right: number, up: number): Spatial {
+  private onScreenPlane(right: number, up: number): Point3 {
     const sin = Math.sin(this.facing);
     const cos = Math.cos(this.facing);
     return { x: cos * right - sin * COLUMNS_BACK, y: COLUMNS_HEIGHT + up, z: -sin * right - cos * COLUMNS_BACK };

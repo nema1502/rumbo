@@ -1,11 +1,12 @@
 // La isla con playa: el mundo de los meetups, los talleres y casi todos los eventos.
-import { cylinder, lathe, merged } from "../../kit/shapes.ts";
+import { LEAF_LIGHT, NAVY, SAND } from "../../kit/palette.ts";
+import { ball, cylinder, lathe, merged } from "../../kit/shapes.ts";
+import { cityOn } from "../city.ts";
 import type { WorldTheme } from "../theme.ts";
 import { Boat } from "./boat.ts";
 import { Buoy } from "./buoy.ts";
 import { Dolphin } from "./dolphin.ts";
 import { ground } from "./ground.ts";
-import { createHorizon } from "./horizon.ts";
 import { light } from "./light.ts";
 import { createPlant } from "./plants.ts";
 import { Sea } from "./sea.ts";
@@ -24,16 +25,23 @@ const createLantern = () =>
     cylinder(0.05, 0.05, 0.04, "#FFF3D0", { y: -0.03 }, 8),
   ]);
 
+/** La islita de atrás, donde va la ciudad. */
+const islet = () => [
+  ball(1, SAND, { sx: 2.5, sy: 0.32, sz: 1.7 }),
+  ball(0.95, LEAF_LIGHT, { y: 0.14, sx: 2.2, sy: 0.34, sz: 1.45 }),
+];
+
 export const island: WorldTheme = {
   id: "island",
   light,
   ground,
+  rim: NAVY,
   sprinkles: { spray: ["#FFFFFF", "#BFEDEA", "#7ED0CB"], dust: ["#FBF6EC", "#EBD6A8", "#FFFFFF"] },
   createSurroundings: (uniforms) => new Sea(uniforms),
   createVessel: (materials) => new Boat(materials),
   createVisitor: (materials, onSplash) => new Dolphin(materials, onSplash),
   createMarker: (place, materials) => new Buoy(place, materials),
-  createHorizon,
+  createHorizon: (city, materials) => cityOn(islet(), city, materials, createPlant),
   createPlant,
   createLantern,
   lanternGlow: "#FFC46E",

@@ -1,17 +1,13 @@
-// La islita de atrás, con lo que tiene la ciudad del evento: el Illimani, el Cerro Rico, la torre blanca de Sucre.
+// Lo que tiene la ciudad del evento y se ve a lo lejos: el Illimani, el Cerro Rico, la torre blanca de Sucre. Es igual en
+// todos los mundos; cada uno dice sobre qué se apoya: una islita, una roca que flota.
 import { Group, type BufferGeometry, type Object3D } from "three";
-import type { Materials } from "../../kit/materials.ts";
-import { ACCENT, ACCENT_SOFT, CREAM, LEAF, LEAF_LIGHT, SAND, SLATE, WHITE, WOOD_DARK, YELLOW } from "../../kit/palette.ts";
-import { ball, box, cone, floating, sphere } from "../../kit/shapes.ts";
-import { skylineOf, type Skyline } from "../skyline.ts";
-import { createPlant } from "./plants.ts";
+import type { Materials } from "../kit/materials.ts";
+import { ACCENT, ACCENT_SOFT, CREAM, LEAF, LEAF_LIGHT, SLATE, WHITE, WOOD_DARK, YELLOW } from "../kit/palette.ts";
+import { ball, box, cone, floating, sphere } from "../kit/shapes.ts";
+import { skylineOf, type Skyline } from "./skyline.ts";
+import type { PlantKind } from "./theme.ts";
 
 const STONE_BLUE = "#9FB3C8";
-
-const islet = (): BufferGeometry[] => [
-  ball(1, SAND, { sx: 2.5, sy: 0.32, sz: 1.7 }),
-  ball(0.95, LEAF_LIGHT, { y: 0.14, sx: 2.2, sy: 0.34, sz: 1.45 }),
-];
 
 /** Una casita con su techo a cuatro aguas. */
 const house = (x: number, y: number, z: number, size: number, wall: string, turn = 0): BufferGeometry[] => [
@@ -102,7 +98,7 @@ const BUILT: Record<Skyline, () => BufferGeometry[]> = {
   town,
 };
 
-type Tree = readonly [kind: "palm" | "yellowTree" | "bush", x: number, y: number, z: number, size: number];
+type Tree = readonly [kind: PlantKind, x: number, y: number, z: number, size: number];
 const TREES: Partial<Record<Skyline, readonly Tree[]>> = {
   trees: [
     ["yellowTree", -1, 0.3, 0.1, 1.25],
@@ -114,10 +110,16 @@ const TREES: Partial<Record<Skyline, readonly Tree[]>> = {
   town: [["yellowTree", 1.15, 0.3, 0.7, 0.8]],
 };
 
-export function createHorizon(city: string, materials: Materials): Object3D {
+/** Una ciudad sobre su base, con las plantas de ese mundo. */
+export function cityOn(
+  base: readonly BufferGeometry[],
+  city: string,
+  materials: Materials,
+  createPlant: (kind: PlantKind, materials: Materials) => Object3D,
+): Object3D {
   const skyline = skylineOf(city);
   const group = new Group();
-  group.add(floating([...islet(), ...BUILT[skyline]()], materials.toy));
+  group.add(floating([...base, ...BUILT[skyline]()], materials.toy));
   for (const [kind, x, y, z, size] of TREES[skyline] ?? []) {
     const tree = createPlant(kind, materials);
     tree.position.set(x, y, z);

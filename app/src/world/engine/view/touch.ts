@@ -25,6 +25,7 @@ const HOVER_EVERY = 60;
 export class Touch {
   /** Deja de escuchar. */
   readonly stop: () => void;
+  private readonly canvas: HTMLCanvasElement;
   private readonly island: Island;
   private readonly picker: Picker;
   private readonly listener: TouchListener;
@@ -32,6 +33,7 @@ export class Touch {
   private hoveredAt = 0;
 
   constructor(canvas: HTMLCanvasElement, island: Island, rig: CameraRig, listener: TouchListener) {
+    this.canvas = canvas;
     this.island = island;
     this.listener = listener;
     this.picker = new Picker(canvas, rig.camera, island);
@@ -69,6 +71,7 @@ export class Touch {
     const place = this.picker.placeAt(x, y);
     if (place === this.hovered) return;
     this.hovered = place;
+    this.canvas.style.cursor = place ? "pointer" : "";
     if (place) this.island.nudge(place);
     this.listener.onHover(place);
   }

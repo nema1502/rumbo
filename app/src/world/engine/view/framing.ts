@@ -1,15 +1,9 @@
 // A qué distancia hay que ponerse para que algo entre entero en el hueco que dejan los paneles, y cuánto hay que correr la
 // imagen para que quede centrado ahí. Son solo cuentas: sirven para cualquier pantalla y se prueban sin placa.
-import { TAU } from "../kit/math.ts";
-
-export interface Spot3 {
-  x: number;
-  y: number;
-  z: number;
-}
+import { TAU, type Point3 } from "../kit/math.ts";
 
 /** Un círculo acostado, a cierta altura. Con uno o varios se dice qué tiene que entrar en la imagen. */
-export interface Disc extends Spot3 {
+export interface Disc extends Point3 {
   radius: number;
 }
 
@@ -41,7 +35,7 @@ interface Seen {
 
 const SAMPLES = 24;
 
-function seenFrom({ turn, tilt }: Angle, target: Spot3, { x, y, z }: Spot3): Seen {
+function seenFrom({ turn, tilt }: Angle, target: Point3, { x, y, z }: Point3): Seen {
   const [dx, dy, dz] = [x - target.x, y - target.y, z - target.z];
   const nearer = dx * Math.sin(turn) + dz * Math.cos(turn);
   return {
@@ -51,7 +45,7 @@ function seenFrom({ turn, tilt }: Angle, target: Spot3, { x, y, z }: Spot3): See
   };
 }
 
-const rimOf = ({ x, y, z, radius }: Disc): Spot3[] =>
+const rimOf = ({ x, y, z, radius }: Disc): Point3[] =>
   Array.from({ length: SAMPLES }, (_, i) => {
     const angle = (i / SAMPLES) * TAU;
     return { x: x + Math.sin(angle) * radius, y, z: z + Math.cos(angle) * radius };
@@ -65,7 +59,7 @@ function edgesFrom(distance: number, points: readonly Seen[]) {
 }
 
 /** `room` es el hueco libre, también en altos de pantalla: una pantalla entera de 1440 por 900 mide 1,6 por 1. */
-export function frameDiscs(discs: readonly Disc[], target: Spot3, angle: Angle, room: { width: number; height: number }): Framing {
+export function frameDiscs(discs: readonly Disc[], target: Point3, angle: Angle, room: { width: number; height: number }): Framing {
   const points = discs.flatMap(rimOf).map((point) => seenFrom(angle, target, point));
   const nearest = Math.max(...points.map(({ toward }) => toward));
   // Cuanto más lejos, más chico: se busca por mitades la distancia justa.

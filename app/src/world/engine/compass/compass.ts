@@ -29,8 +29,8 @@ function markAt(index: number): BufferGeometry {
   return box(width, 0.05, length, color, { y: 0.755, z: 20.3 - inset }, 0.02).rotateY((index / MARKS) * TAU);
 }
 
-const bezel = (): BufferGeometry[] => [
-  lathe([[18.75, -0.5], [18.75, 0.62], [18.9, 0.78], [20.45, 0.78], [20.62, 0.62], [20.62, -0.5], [18.75, -0.5]], NAVY, {}, 128),
+const bezel = (color: string): BufferGeometry[] => [
+  lathe([[18.75, -0.5], [18.75, 0.62], [18.9, 0.78], [20.45, 0.78], [20.62, 0.62], [20.62, -0.5], [18.75, -0.5]], color, {}, 128),
   ...Array.from({ length: MARKS }, (_, i) => markAt(i)),
 ];
 
@@ -54,13 +54,14 @@ export class Compass {
   private goal = RUMBO;
   private hubSize = 1;
 
-  constructor(materials: Materials) {
+  /** `rim` es el color del aro: lo elige cada mundo. */
+  constructor(materials: Materials, rim: string) {
     this.needle = floating([...needleHalf(ORANGE, 0), ...needleHalf(NAVY, Math.PI)], materials.toy);
     this.needle.castShadow = false;
     this.needle.position.y = GROUND_HEIGHT + 0.01;
     this.hub = floating(hub(), materials.toy);
     this.hub.position.y = GROUND_HEIGHT + 0.02;
-    this.object.add(floating(bezel(), materials.toy), this.needle, this.hub);
+    this.object.add(floating(bezel(rim), materials.toy), this.needle, this.hub);
   }
 
   /** Hacia dónde apunta. Sin nada, el rumbo del logo. */

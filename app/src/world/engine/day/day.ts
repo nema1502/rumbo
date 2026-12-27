@@ -146,13 +146,17 @@ export class Day {
       this.stage.celebrate(winner);
       this.applaud(winner);
       for (let i = 0; i < 6; i++) timeline.after(i * 0.45, () => jumpForJoy(winner));
-      timeline.after(9, () => (winner.busy = false));
+      timeline.after(9, () => {
+        winner.busy = false;
+        this.cast.sendToRest(winner);
+      });
     });
   }
 
   private applaud(winner: Person): void {
-    for (const person of this.stage.crowd.only("inside")) {
-      if (person !== winner && Math.random() < 0.7) this.stage.timeline.after(between(0, 0.9), () => hop(person, between(2.5, 4)));
+    const { crowd, timeline } = this.stage;
+    for (const person of crowd.only("inside")) {
+      if (person !== winner && Math.random() < 0.7) timeline.after(between(0, 0.9), () => hop(person, between(2.5, 4)));
     }
   }
 

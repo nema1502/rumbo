@@ -47,11 +47,10 @@ export class Spots {
     const free = this.spots.filter((spot) => !spot.taken);
     // Con la isla llena, se acomoda en cualquier parte de la plaza.
     if (free.length === 0) return polar(between(0, TAU), between(2.4, 5));
-    const near = Math.random() < 0.6;
-    const cost = (spot: Point): number => (near ? distance(spot, person) : Math.random());
-    // Se miran unos pocos y no todos: si no, quienes entran seguidos se paran en fila.
-    const some = Array.from({ length: 12 }, () => pick(free) ?? free[0]!).sort((a, b) => cost(a) - cost(b));
-    const spot = some[0]!;
+    // El más cercano de unos pocos, y no de todos: si no, quienes entran seguidos se paran en fila.
+    const tries = Math.random() < 0.6 ? 12 : 1;
+    const some = Array.from({ length: tries }, () => pick(free) ?? free[0]!);
+    const spot = some.reduce((best, other) => (distance(other, person) < distance(best, person) ? other : best));
     spot.taken = person;
     return { x: spot.x, z: spot.z };
   }
