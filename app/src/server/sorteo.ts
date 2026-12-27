@@ -93,7 +93,11 @@ export async function recordRaffleWinner(repo: Repo, event: EventRecord, input: 
         await dbRepo.linkBenefit(pass.ticketTypeId, prize.id, index);
       }
       await dbRepo.grantBenefit(pass.id, prize.id, "raffle");
-      await tx.run("INSERT INTO raffle_winners (benefit_id, pass_id, event_id, proof_url, created_at) VALUES (?, ?, ?, ?, ?)", [prize.id, pass.id, event.id, proofUrl, new Date().toISOString()]);
+      await tx.run(
+        `INSERT INTO raffle_winners (benefit_id, pass_id, event_id, proof_url, created_at, list_sha256, list_frozen_at, list_total)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [prize.id, pass.id, event.id, proofUrl, new Date().toISOString(), frozen.sha256, frozen.frozenAt, frozen.total],
+      );
       return { ok: true, passId: pass.id, benefit: prize };
     });
   });
