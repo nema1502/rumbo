@@ -399,6 +399,20 @@ test("el aviso accionable conserva el nombre, no vence y el botón no propaga el
   assert.equal(view.timers.filter((t) => t.active).length, 1, "el aviso normal todavía se cierra solo");
 });
 
+test("el veredicto del evento de muestra espera su botón, y el teclado no se va a lo que quedó atrás", () => {
+  let closed = 0, focused = 0, prevented = 0;
+  const view = componente("components/escaner/Veredicto.tsx", { ...SCENE_PARTS, "@/i18n/client.tsx": i18n });
+  const tree = view.render("Veredicto", { count: { kind: "inside", value: 9 }, veredicto: { kind: "ok", action: "checkin", name: pass.name, passId: pass.id }, puesto: station, timezone: "UTC", onCerrar: () => closed++, step: "el paso que sigue" });
+  assert.equal(view.timers.filter((t) => t.active).length, 0);
+  assert.equal(tree.props.onClick, undefined, "un toque suelto no se saltea el paso");
+  const only = { focus: () => focused++ };
+  const press = (key) => tree.props.onKeyDown({ key, target: only, shiftKey: false, currentTarget: { querySelectorAll: () => [only] }, preventDefault: () => prevented++, stopPropagation() {} });
+  press("Tab");
+  assert.deepEqual([focused, prevented], [1, 1]);
+  press("Escape");
+  assert.equal(closed, 1);
+});
+
 // #19: la puerta avisa cada entrada a /api/scan/anotar apenas dice "Entró", sin esperar la respuesta. La cola y el
 // sync siguen igual, con el mismo clientId (la ruta y el sync de verdad: tests/escaner-anotar.test.mjs).
 const gate = () => snapshot({ station: api.GATE_STATION });

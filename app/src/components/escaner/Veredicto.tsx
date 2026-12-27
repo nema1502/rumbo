@@ -101,9 +101,9 @@ export function Veredicto({ veredicto, puesto, timezone, auspicio, count, onCerr
   const { credential, team } = veredicto;
   const left = veredicto.kind === "ok" ? (veredicto.left ?? null) : null;
 
-  /** Con Entregar igual hay que decidir: Escape lo cierra y la tecla Tab no se sale de los dos botones. */
+  /** Mientras espera que se decida, Escape lo cierra y la tecla Tab no se va a lo que quedó atrás. */
   function keepInside(event: KeyboardEvent<HTMLDivElement>) {
-    if (!onEntregar) return;
+    if (!waits) return;
     if (event.key === "Escape") {
       event.stopPropagation();
       onCerrar();
