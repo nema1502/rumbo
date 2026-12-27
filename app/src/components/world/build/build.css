@@ -1,6 +1,6 @@
 /* La pantalla de armar (BuildStage.tsx): la isla atrás de todo y los paneles alrededor. La grilla dice dónde va cada uno, y
-   .build-hole es lo que queda libre: ahí se acomoda la isla. Primero el celular; a partir de 900 px, la computadora. Con el
-   celular acostado no entra todo, y ahí se desliza. Los colores van con la luz del mundo (data-light, en globals.css). */
+   .build-hole es lo que queda libre: ahí se acomoda la isla. Primero el celular; a partir de 900 px, la computadora; y al final, el
+   celular acostado. Los colores van con la luz del mundo (data-light, en globals.css). */
 
 .build {
   --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -215,7 +215,7 @@ body:has(.build) .marca {
 
 /* ---------- La computadora ---------- */
 
-@media (min-width: 900px) {
+@media (min-width: 900px) and (min-height: 501px) {
   body:has(.build) .cabecera .contenedor { width: calc(100% - 48px); }
   .build {
     grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto; column-gap: 20px;
@@ -258,6 +258,44 @@ body:has(.build) .marca {
 
   .build[data-card] .build-hole { grid-column: 2 / 4; }
   .build[data-card] :is(.build-look, .build-bottom) { visibility: visible; }
+}
+
+/* ---------- Un celular acostado ---------- */
+
+/* Sobra ancho y falta alto: arriba va todo en una fila, abajo la bandeja en otra, y la ficha a un costado, de punta a punta. */
+@media (min-width: 600px) and (max-height: 500px) {
+  body:has(.build) .cabecera { display: none; }
+  .build, .build[data-card] { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .build {
+    --card: min(400px, 48vw);
+    overflow: hidden; padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .build-head { display: flex; align-items: flex-start; padding: 0; }
+  .build-title { flex: 1; }
+  .build-basics { flex: none; }
+  .build-compass { margin: 0 0 8px; }
+  .build-side { grid-area: 2 / 1; align-self: end; justify-self: end; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .build-side > .build-look { margin: 0; }
+  .build-side > .build-badge { display: grid; }
+  .build-actions > .build-badge { display: none; }
+  .build-notice { margin-bottom: 8px; }
+
+  .build-bottom { justify-self: stretch; display: flex; align-items: center; width: auto; border-radius: 26px; box-shadow: var(--panel-shadow); }
+  .build-tray, .build-tray:not(:has(> :nth-child(9))) {
+    flex: 1; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 7px 0 5px 6px;
+  }
+  .build-piece { font-size: 0.7rem; }
+  .build-piece-face { width: 44px; height: 44px; }
+  .build-actions { gap: 8px; padding: 0 8px; }
+  .build-go { min-height: 50px; padding: 0 22px; }
+
+  .build[data-card] :is(.build-head, .build-side) { visibility: hidden; }
+  .build[data-card] .build-hole { grid-area: 1 / 1 / 4 / 2; margin-left: calc(var(--card) + 10px); }
+}
+/* En los más angostos los nombres se tocarían: quedan los dibujos. */
+@media (min-width: 600px) and (max-width: 759px) and (max-height: 500px) {
+  .build-piece > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .build-piece-face { width: 40px; height: 40px; }
 }
 
 @media (hover: hover) {
