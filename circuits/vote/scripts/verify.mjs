@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import * as snarkjs from "snarkjs";
 import { compile, drandRound, path, phase1, repo, sha256File } from "./common.mjs";
+import { ceremonyLog, showsStep } from "./transcript.mjs";
 import { verifyingKeyFile, verifyingKeySource } from "./verifying-key.mjs";
 
 const announcement = JSON.parse(readFileSync(path("ceremony-announcement.json"), "utf8"));
@@ -27,21 +28,20 @@ const initial = path("build/verify_0000.zkey");
 await snarkjs.zKey.newZKey(r1cs, ptau, initial);
 check("la llave inicial es la que se anunció", sha256File(initial) === announcement.initialZkeySha256);
 
-// Lo mismo que `snarkjs zkey verify`, leyendo lo que dice de cada aporte.
-const said = [];
-const listen = (message) => said.push(message);
-const logger = { info: listen, warn: listen, error: listen, debug: () => {} };
-check("la llave publicada sale del circuito y de la fase 1", await snarkjs.zKey.verifyFromR1cs(r1cs, ptau, zkey, logger));
-const log = said.join("\n").replaceAll(/\s+/g, "");
-check("tiene el aporte anunciado", log.includes(announcement.contributionHash));
-
-const { round, iterationsExp, roundTime } = announcement.beacon;
-const { randomness } = await drandRound(round);
-check(
-  `se cerró con la ronda ${round} de drand`,
-  log.includes(`Beacongenerator:${randomness}`) && log.includes(`BeaconiterationsExp:${iterationsExp}`),
-);
-check("el anuncio dice una hora anterior a la ronda", new Date(announcement.announcedAt) < new Date(roundTime));
+// Lo mismo que `snarkjs zkey verify`, leyendo lo que dice de cada paso.
+const { ok, log, contributions } = await ceremonyLog(r1cs, ptau, zkey);
+check("la llave publicada sale del circuito y de la fase 1", ok);
+const steps = [...announcement.steps, { kind: "beacon", ...announcement.beacon, announcedAt: announcement.announcedAt }];
+check(`tiene ${steps.length} pasos y ninguno más`, contributions.length === steps.length);
+for (const step of steps) {
+  if (step.kind === "contribution") {
+    check(`tiene el aporte de ${step.name}`, showsStep(log, step));
+    continue;
+  }
+  const { randomness } = await drandRound(step.round);
+  check(`se cerró con la ronda ${step.round} de drand`, showsStep(log, step, randomness));
+  check("esa ronda se anunció antes de que saliera", new Date(step.announcedAt) < new Date(step.roundTime));
+}
 
 const vk = await snarkjs.zKey.exportVerificationKey(zkey);
 check(
