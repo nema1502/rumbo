@@ -2,6 +2,9 @@
 // nuevo lo que falló, y hacer varias cosas a la vez sin pasarse.
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Un error que no se arregla probando de nuevo. */
+export const final = (message) => Object.assign(new Error(message), { final: true });
+
 /** Hace `work` con cada uno, de a `lanes`. */
 export async function each(list, lanes, work) {
   const left = [...list];

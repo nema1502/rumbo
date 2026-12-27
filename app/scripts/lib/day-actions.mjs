@@ -8,7 +8,7 @@ import { DAY_TEXT } from "./day-text.mjs";
 import { raffleOf } from "./day-raffle.mjs";
 import { voteOf } from "./day-vote.mjs";
 import { phoneKey } from "./door-phones.mjs";
-import { lanesOf } from "./patience.mjs";
+import { final, lanesOf } from "./patience.mjs";
 import { certified, readPass } from "./stations.mjs";
 
 /** Cuántas cosas van a la red a la vez: una por cada cuenta con la que manda el servidor. */
@@ -18,9 +18,14 @@ const DOOR_PHONES = 2;
 
 /** La puerta, las mesas por la clave de su canje, y los stands, como los conoce el escáner. */
 async function openStations(repo, event) {
-  const [stations, benefits, stands] = [await scanStations(repo, event.id), await repo.listBenefits(event.id), await listStands(event.id)];
-  const tables = benefits.map(({ id, templateKey }) => [templateKey, stations.find((station) => station.id === id)]);
-  return { door: stations.find(({ kind }) => kind === "gate"), tables: Object.fromEntries(tables), stands: stands.map(({ id, name }) => ({ id, kind: "stand", name, place: null })) };
+  const stations = await scanStations(repo, event.id);
+  const benefits = await repo.listBenefits(event.id);
+  const stands = await listStands(event.id);
+  return {
+    door: stations.find(({ kind }) => kind === "gate"),
+    tables: Object.fromEntries(benefits.map(({ id, templateKey }) => [templateKey, stations.find((station) => station.id === id)])),
+    stands: stands.map(({ id, name }) => ({ id, kind: "stand", name, place: null })),
+  };
 }
 
 /**
@@ -42,6 +47,17 @@ function countingFor(eventId) {
   };
 }
 
+/** Lo que los puestos ya registraron y la red confirmó, por su id, y las credenciales con una lectura guardada para contar. */
+async function whatHappened(repo, event) {
+  const rows = [...(await repo.listCheckIns(event.id)), ...(await repo.listRedemptions(event.id))];
+  const visits = await getDb().all("SELECT client_id FROM stand_visits WHERE event_id = ?", [event.id]);
+  const readings = await getDb().all("SELECT DISTINCT pass_id FROM presences WHERE event_id = ? AND status <> 'invalid'", [event.id]);
+  return {
+    settled: new Set([...rows.filter((row) => row.synced || row.duplicate).map((row) => row.clientId), ...visits.map((row) => String(row.client_id))]),
+    read: new Set(readings.map((row) => String(row.pass_id))),
+  };
+}
+
 /** `counts` es lo que pasó hasta ahora; `act` hace pasar algo del plan (day-plan.mjs), y `isDone` dice si ya había pasado. */
 export async function dayActions({ repo, event, plan, passes, lang, keyFor, seedFor, insist, say }) {
   const lane = lanesOf(LANES);
@@ -53,25 +69,27 @@ export async function dayActions({ repo, event, plan, passes, lang, keyFor, seed
   const counts = { enter: 0, take: 0, again: 0, visit: 0, enroll: 0, vote: 0 };
 
   /** El id de lo que registra un puesto. Es siempre el mismo: por él se sabe si ya pasó, y el servidor no lo anota dos veces. */
-  const idOf = ({ guest, kind, table, stand }) => ["day", passes[guest].id, kind, table ?? stand].filter((part) => part !== undefined).join("-");
+  const idOf = ({ guest, kind, table = "", stand = "" }) => `day-${passes[guest].id}-${kind}-${table}${stand}`;
 
   /**
    * Un puesto lee a esa persona ahora, y lo leído llega a la red cuando la red conteste: la hora que queda es la de la lectura,
    * como en un escáner sin señal. Quien vuelve por lo mismo se lee con otro celular, que no sabe que ya retiró.
    */
   async function scan(step, station) {
-    const { guest, kind, table } = step;
+    const { guest, kind, table = station.kind } = step;
     const passId = passes[guest].id;
-    const scannerId = `${table ?? station.kind}-${kind === "again" ? 2 : 1 + (guest % DOOR_PHONES)}`;
+    const reader = guest % DOOR_PHONES;
     const item = await insist("reading a pass", async () => {
-      const phones = kind === "enter" ? { phone: await certified(repo, passId, phoneKey(keyFor(`phone-${guest}`))), reader: doorKeys[guest % DOOR_PHONES] } : {};
-      return readPass(event, station, { passId, clientId: idOf(step), scannerId, ...phones });
+      const reading = { passId, clientId: idOf(step), scannerId: `${table}-${kind === "again" ? "other" : reader + 1}` };
+      if (kind !== "enter") return readPass(event, station, reading);
+      const phone = await certified(repo, passId, phoneKey(keyFor(`phone-${guest}`)));
+      return readPass(event, station, { ...reading, phone, reader: doorKeys[reader] });
     });
-    await insist(kind === "enter" ? "the door" : (station.name ?? "a table"), async () => {
+    await insist({ gate: "the door", benefit: "a table", stand: "a stand" }[station.kind], async () => {
       const [{ status, error }] = await lane(() => processScanItems(repo, event, station, [item], networkChain));
-      if (status === "retry") throw new Error(error);
-      if (status === "rejected") throw Object.assign(new Error(`the server refused it: ${error}`), { final: true });
-      if (status === "synced" && kind === "again") throw Object.assign(new Error("the contract let somebody take the same thing twice"), { final: true });
+      if (status === "retry") throw new Error("the network did not confirm a reading");
+      if (status === "rejected") throw final(`the server refused it: ${error}`);
+      if (status === "synced" && kind === "again") throw final("the contract let somebody take the same thing twice");
     });
   }
 
@@ -99,25 +117,24 @@ export async function dayActions({ repo, event, plan, passes, lang, keyFor, seed
     },
     async raffleDraw() {
       const { proof, round } = await raffle.draw();
-      say(`The raffle is drawn with round ${round} of drand, the first one after the list was locked: ${proof}`);
+      say(`The raffle is drawn with round ${round} of drand, published after the list was locked: ${proof}`);
     },
     async prize() {
       const guest = passes.findIndex(({ id }) => id === raffle.result().passId);
       // Si ganó alguien que entró a mirar, el premio lo retira esa persona.
       if (guest < 0) return say("Somebody who came to look won the raffle. The prize waits for them at the table");
-      await scan({ guest, kind: "prize" }, (await openStations(repo, event)).tables.prize);
+      const { tables: now } = await insist("the prize table", () => openStations(repo, event));
+      await scan({ guest, kind: "prize" }, now.prize);
       say("Whoever won picks up the prize");
     },
   };
 
   // Lo que ya había pasado cuando arrancó este guion.
-  const settled = new Set([...(await repo.listCheckIns(event.id)), ...(await repo.listRedemptions(event.id))].filter((row) => row.synced || row.duplicate).map((row) => row.clientId));
-  for (const row of await getDb().all("SELECT client_id FROM stand_visits WHERE event_id = ?", [event.id])) settled.add(String(row.client_id));
-  const read = new Set((await getDb().all("SELECT DISTINCT pass_id FROM presences WHERE event_id = ? AND status <> 'invalid'", [event.id])).map((row) => String(row.pass_id)));
+  const { settled, read } = await whatHappened(repo, event);
   const over = vote.ballot()?.status === "closed";
   const wasDone = {
-    // Entrar y contar son dos cosas: si el corte cayó en el medio, la puerta la vuelve a leer.
-    enter: (step) => settled.has(idOf(step)) && read.has(passes[step.guest].id),
+    // Entrar y contar son dos cosas: si el corte cayó en el medio, la puerta la vuelve a leer. Quienes hacen el evento no cuentan.
+    enter: (step) => settled.has(idOf(step)) && (step.guest >= plan.guests.length || read.has(passes[step.guest].id)),
     enroll: ({ guest }) => over || vote.isEnrolled(guest),
     // Qué votó cada quien no está en ningún lado: se vuelve a mandar, y el contrato contesta que ya votó.
     vote: () => over,
@@ -125,9 +142,10 @@ export async function dayActions({ repo, event, plan, passes, lang, keyFor, seed
     voteClose: () => over,
     raffleLock: raffle.isLocked,
     raffleDraw: () => raffle.result() !== null,
-    prize: () => [...settled].some((id) => id?.endsWith("-prize")),
+    prize: () => [...settled].some((id) => id?.endsWith("-prize-")),
   };
-  const done = new Set(plan.steps.filter((step) => (wasDone[step.kind] ?? (() => settled.has(idOf(step))))(step)));
+  const wasSettled = (step) => settled.has(idOf(step));
+  const done = new Set(plan.steps.filter((step) => (wasDone[step.kind] ?? wasSettled)(step)));
   for (const { kind } of done) if (kind in counts) counts[kind]++;
 
   return {

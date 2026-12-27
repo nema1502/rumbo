@@ -21,7 +21,8 @@ const balance = async (account) => usdc((await getBalance(account, getTestAsset(
 /** El auspicio de un evento, con su página y cómo leerlo de la red. */
 export async function sponsorshipOf(eventId) {
   const [gate, pool] = await Promise.all([getEventGate(eventId), getEventPool(eventId)]);
-  return { ...pool, gate: gate.contractId, contract: gate.poolContract, path: `/pozo/${gate.poolContract}/${pool.poolId}`, read: () => readPool(gate.poolContract, String(pool.poolId)) };
+  const contract = gate.poolContract;
+  return { ...pool, gate: gate.contractId, contract, path: `/pozo/${contract}/${pool.poolId}`, read: () => readPool(contract, String(pool.poolId)) };
 }
 
 /**
@@ -46,16 +47,19 @@ export async function closeSponsorship(event, organizer, insist) {
   return insist("the sponsor's balance", async () => usdc((await balance(pool.sponsor)) - before));
 }
 
-/** Cuántas veces se entregó cada cosa, según el contrato de cada credencial. */
+/** Cuántas veces se entregó cada cosa, según el contrato de cada credencial: ahí un canje es un número. */
 async function handedOnChain(repo, event) {
+  const types = new Map();
+  for (const { id, contractId } of await repo.listTicketTypes(event.id)) {
+    const benefits = await repo.listTicketTypeBenefits(id);
+    types.set(id, { contractId, benefitOf: new Map(benefits.map((benefit) => [benefit.chainIndex, benefit.id])) });
+  }
   const handed = new Map();
-  const types = new Map((await repo.listTicketTypes(event.id)).map((type) => [type.id, type]));
-  const names = new Map();
-  for (const { id } of types.values()) names.set(id, new Map((await repo.listTicketTypeBenefits(id)).map((benefit) => [benefit.chainIndex, benefit.id])));
-  await each((await repo.listPasses(event.id)).filter(({ account }) => account), LANES, async ({ account, ticketTypeId }) => {
-    const { redeemed } = await rumboPass.status(types.get(ticketTypeId).contractId, account);
-    for (const index of redeemed) {
-      const benefit = names.get(ticketTypeId).get(index);
+  const passes = (await repo.listPasses(event.id)).filter(({ account }) => account);
+  await each(passes, LANES, async ({ account, ticketTypeId }) => {
+    const { contractId, benefitOf } = types.get(ticketTypeId);
+    for (const index of (await rumboPass.status(contractId, account)).redeemed) {
+      const benefit = benefitOf.get(index);
       handed.set(benefit, (handed.get(benefit) ?? 0) + 1);
     }
   });
@@ -70,21 +74,28 @@ export async function compare(repo, event, ballot, organizer, returned) {
   if (check.errors.length > 0) throw new Error(`the network did not answer for ${check.errors.length} of the passes and contracts`);
   const { world, benefits } = await getLiveState(event);
   if (!world.sponsor || !world.vote) throw new Error("the wall did not get its numbers from the network");
-  const report = await buildEventReportData(event, repo);
+  const { duplicates } = await buildEventReportData(event, repo);
+  const { counted } = await presenceCounts(event.id);
+
   const pool = await sponsorshipOf(event.id);
-  const [chain, station, vote, handed, paid] = [await pool.read(), await presenceChain().gate.station(pool.gate, pool.station), await rumboVote.info(ballot.contractId), await handedOnChain(repo, event), await balance(organizer.publicKey())];
+  const chain = await pool.read();
+  const station = await presenceChain().gate.station(pool.gate, pool.station);
+  const vote = await rumboVote.info(ballot.contractId);
+  const handed = await handedOnChain(repo, event);
+  const paid = await balance(organizer.publicKey());
+
   const rows = [
     ["Passes", world.registered, sum(check.contracts.map(({ issued }) => issued))],
     ["People in", world.entered, sum(check.contracts.map(({ checkedIn }) => checkedIn))],
     ...benefits.map(({ id, name, delivered }) => [name, delivered, handed.get(id) ?? 0]),
-    ["People counted by two phones", (await presenceCounts(event.id)).counted, station.count],
+    ["People counted by two phones", counted, station.count],
     ["USDC paid to the organizer", world.sponsor.paid, usdc(chain.released), paid],
     ["USDC back to the sponsor", world.sponsor.returned, usdc(chain.refund), returned],
     ...world.vote.results.map(({ label, votes }, i) => [`Votes for ${label}`, votes, vote.tally[i]]),
   ];
-  const different = rows.filter(([, app, ...others]) => others.some((value) => value !== null && value !== undefined && value !== app)).map(([what]) => what);
-  const problems = [...different, ...check.mismatches.map(({ passId, reason }) => `${passId} (${reason})`)];
+  const isDifferent = ([, app, ...others]) => others.some((value) => value !== null && value !== undefined && value !== app);
+  const problems = [...rows.filter(isDifferent).map(([what]) => what), ...check.mismatches.map(({ passId, reason }) => `${passId} (${reason})`)];
   if (!chain.closed) problems.push("the sponsorship is still open");
   if (!vote.closed) problems.push("the vote is still open");
-  return { rows, problems, refused: report.duplicates.redemptions, world };
+  return { rows, problems, refused: duplicates.redemptions, world };
 }

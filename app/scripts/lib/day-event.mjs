@@ -8,6 +8,7 @@ import { shareReport } from "../../src/server/informe/compartido.ts";
 import { defaultDraft, isoToLocal, saveDraft } from "../../src/server/kit/borrador.ts";
 import { changeEventSlug } from "../../src/server/kit/direccion.ts";
 import { registerTeam } from "../../src/server/kit/equipos.ts";
+import { activateBatch, defaultImportDeps, parseGuests, prepareImport } from "../../src/server/kit/importar.ts";
 import { createEventFromTemplate, getTemplate } from "../../src/server/kit/plantillas.ts";
 import { publishEvent } from "../../src/server/kit/publicar.ts";
 import { ensureStationCodes } from "../../src/server/panel.ts";
@@ -16,9 +17,9 @@ import { chooseGate } from "../../src/server/presencia/tablas.ts";
 import { fundWithFriendbot, getTestAsset, submitClassic, walletChain } from "../../src/server/stellar.ts";
 import { openBooths } from "../../src/server/world/after-publish.ts";
 import { saveWorld } from "../../src/server/world/tables.ts";
-import { PER_PERSON, STANDS, TABLES } from "./day-plan.mjs";
+import { PER_PERSON, STANDS, givenTo } from "./day-plan.mjs";
 import { DAY_TEXT } from "./day-text.mjs";
-import { each } from "./patience.mjs";
+import { each, final } from "./patience.mjs";
 
 /** Lugares de más, para quien entre a mirar y quiera inscribirse también. */
 export const SEATS_TO_SPARE = 50;
@@ -30,7 +31,6 @@ const LOOK = { theme: "orbit", accent: "violet", emblem: "code", logoUrl: null }
 /** Cuántas personas se inscriben a la vez: una por cada cuenta con la que manda el servidor. */
 const LANES = 8;
 
-const final = (message) => Object.assign(new Error(message), { final: true });
 const localTime = (ms) => isoToLocal(new Date(ms).toISOString(), TIMEZONE);
 
 /** El evento de esa dirección, si lo hizo este guion. Uno ajeno no se toca. */
@@ -58,12 +58,10 @@ export async function createEvent(repo, { slug, lang, people, organizer }) {
   return repo.getEventBySlug(slug);
 }
 
-/** Lo que propone la plantilla para un solo día: sin las comidas del segundo ni la cena, y con polera para todas las personas. */
+/** Lo que propone la plantilla para un solo día: sin las comidas del segundo ni la cena, y con polera para quien se inscribe. */
 function oneDay(lang) {
   const draft = defaultDraft(getTemplate("hackaton"), lang);
-  const given = TABLES.map(({ key }) => key);
-  for (const slot of Object.values(draft.slots)) slot.benefits = slot.benefits.filter((key) => given.includes(key));
-  draft.slots.attendee.benefits = given;
+  for (const [name, slot] of Object.entries(draft.slots)) slot.benefits = givenTo(name);
   for (const [key, [name, place]] of Object.entries(DAY_TEXT[lang].tables)) draft.benefits[key] = { name, place, stock: null };
   return draft;
 }
@@ -110,14 +108,41 @@ export async function openSponsorship(event, people, insist) {
   });
 }
 
+/** La credencial de cada persona, por su correo. Las que quedaron a medias no están. */
+async function passesByEmail(repo, event) {
+  const all = await repo.listPassesWithPerson(event.id);
+  return new Map(all.filter(({ pass }) => pass.status !== "pending").map(({ pass, person }) => [person.email, pass]));
+}
+
+/**
+ * Quienes hacen el evento reciben su credencial como en la app: quien organiza importa una lista de cada clase, y las listas van a
+ * la vez. Devuelve las credenciales en el orden en que vinieron.
+ */
+export async function inviteCrew(repo, event, crew, { lang, insist }) {
+  const types = await repo.listTicketTypes(event.id);
+  const already = await passesByEmail(repo, event);
+  const invite = async ([slot, people]) => {
+    if (people.every(({ email }) => already.has(email))) return;
+    const { id: defaultTypeId } = types.find((type) => type.templateSlot === slot);
+    const list = parseGuests(["name,email", ...people.map(({ name, email }) => `${name},${email}`)].join("\n"));
+    const { run } = await prepareImport(repo, event, list, { statuses: ["approved"], mapping: {}, defaultTypeId });
+    await insist("inviting the crew", async () => {
+      const { remaining } = await activateBatch(repo, event, run.id, people.length, defaultImportDeps(lang));
+      if (remaining > 0) throw new Error(`${remaining} of them do not have their pass yet`);
+    });
+  };
+  await Promise.all([...Map.groupBy(crew, ({ slot }) => slot)].map(invite));
+  const passes = await passesByEmail(repo, event);
+  return crew.map(({ email }) => passes.get(email));
+}
+
 /**
  * Inscribe a quien falte, de a ocho pedidos: cada equipo se inscribe junto, y el resto va por su cuenta. Devuelve la credencial de
  * cada persona, en el orden de la lista.
  */
 export async function registerEveryone(repo, event, { guests, teams }, { slug, lang, insist, onProgress }) {
   const ticket = (await repo.listTicketTypes(event.id)).find((type) => type.credentialKind === "attendee" && type.priceUsdc === 0);
-  const readPasses = async () => new Map((await repo.listPassesWithPerson(event.id)).filter(({ pass }) => pass.status !== "pending").map(({ pass, person }) => [person.email, pass]));
-  const already = await readPasses();
+  const already = await passesByEmail(repo, event);
   const inTeam = new Set((await repo.listPassTeams(event.id)).map(({ passId }) => passId));
   const isReady = (n, needsTeam) => already.has(guests[n].email) && (!needsTeam || inTeam.has(already.get(guests[n].email).id));
 
@@ -141,6 +166,6 @@ export async function registerEveryone(repo, event, { guests, teams }, { slug, l
   };
   await each([...together, ...alone], LANES, (one) => insist("registering", () => (one.members ? enrollTogether(one) : enrollAlone(one))));
 
-  const passes = await readPasses();
+  const passes = await passesByEmail(repo, event);
   return guests.map(({ email }) => passes.get(email));
 }

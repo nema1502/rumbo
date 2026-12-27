@@ -5,6 +5,7 @@
 // sale siempre el mismo día, y por eso una corrida que se cortó sabe qué le falta sin haber anotado nada en ningún lado.
 import { createHash } from "node:crypto";
 import { sampleName } from "../../src/lib/nombres-muestra.ts";
+import { TEMPLATES } from "../../src/lib/plantillas.ts";
 
 /** Con menos no alcanza para votar en secreto, y con más el auspicio pasa lo que el servidor deja depositar. */
 export const PEOPLE = { min: 12, max: 200, default: 150 };
@@ -13,6 +14,13 @@ export const PER_PERSON = "0.5";
 
 /** De quienes se inscriben, cuántas van. Y de las que van, cuántas votan, y cuántas quieren retirar algo dos veces. */
 const SHARE = { come: 5 / 6, vote: 0.56, tryAgain: 0.07, inTeams: 0.55 };
+
+/**
+ * Quienes hacen el evento, además de la gente que se inscribe: cuántas personas de cada credencial de la plantilla por cada cien
+ * inscriptas, y una por lo menos. Van todas, y llegan al abrir.
+ */
+const CREW = { mentor: 3, judge: 2, volunteer: 3, organizer: 1, sponsor: 1 };
+const CREW_ARRIVES = { from: 0, to: 0.012 };
 
 /** La llegada: la fila de la apertura, la mañana, y quienes llegan tarde. Qué parte de la gente, y entre qué horas. */
 const ARRIVALS = [
@@ -94,6 +102,15 @@ function invent(n) {
   return { n, name: `${first} ${family} ${second}`, email: `${plain}.${n + 1}@example.com` };
 }
 
+function callCrew(people) {
+  const slots = Object.entries(CREW).flatMap(([slot, share]) => Array(Math.max(1, Math.round((people * share) / 100))).fill(slot));
+  return slots.map((slot, i) => ({ ...invent(people + i), slot }));
+}
+
+/** Lo que trae cada credencial en las mesas de ese día. Quien se inscribe retira de todas. */
+const EVERY_TABLE = TABLES.map(({ key }) => key);
+export const givenTo = (slot) => (slot === "attendee" ? EVERY_TABLE : EVERY_TABLE.filter((key) => TEMPLATES.hackaton.slots[slot].benefits.includes(key)));
+
 /** Los equipos: de dos a cinco personas cada uno, y tres por lo menos. */
 function teamUp(people, random) {
   const count = Math.min(TEAMS.length, Math.max(3, Math.round(people * 0.12)));
@@ -110,8 +127,8 @@ function arrive(people, random) {
   return coming.map((guest, i) => ({ guest, at: times[i], kind: "enter" }));
 }
 
-function visitTables(entries, random) {
-  return TABLES.flatMap(({ key, from, to, share, soon }) =>
+function visitTables(entries, random, given = EVERY_TABLE) {
+  return TABLES.filter(({ key }) => given.includes(key)).flatMap(({ key, from, to, share, soon }) =>
     entries.flatMap(({ guest, at }) => {
       const earliest = Math.max(from, at + WALK);
       const latest = soon ? Math.min(to, earliest + soon) : to;
@@ -156,20 +173,30 @@ function vote(entries, random) {
   return { minVoters, steps };
 }
 
+/** Quienes hacen el evento entran antes de la fila y pasan por las mesas que les tocan. */
+function crewDay(crew, random) {
+  const times = spread(crew.length, CREW_ARRIVES, random);
+  const entries = shuffled(crew, random).map(({ n, slot }, i) => ({ guest: n, at: times[i], kind: "enter", slot }));
+  return entries.flatMap(({ slot, ...entry }) => [entry, ...visitTables([entry], random, givenTo(slot))]);
+}
+
 /**
- * El día entero: la gente, los equipos, los proyectos que se votan y todo lo que pasa, en orden. Cada cosa dice a qué hora
- * (`at`, de 0 a 1), qué es (`kind`) y de quién (`guest`, su lugar en la lista). Lo que no es de nadie es un momento del evento.
+ * El día entero: la gente que se inscribe (`guests`), quienes hacen el evento (`crew`), los equipos, los proyectos que se votan y
+ * todo lo que pasa, en orden. Cada cosa dice a qué hora (`at`, de 0 a 1), qué es (`kind`) y de quién (`guest`, su número). Lo que
+ * no es de nadie es un momento del evento.
  */
 export function planDay(people, seed) {
   const random = randomFrom(seed);
+  const crew = callCrew(people);
   const teams = teamUp(people, random);
   const entries = arrive(people, random);
   const taken = visitTables(entries, random);
   const { minVoters, steps: votes } = vote(entries, random);
   const moments = Object.entries(MOMENTS).map(([kind, at]) => ({ at, kind }));
-  const steps = [...entries, ...taken, ...tryAgain(taken, entries, random), ...visitStands(entries, random), ...votes, ...moments];
+  const steps = [...entries, ...taken, ...tryAgain(taken, entries, random), ...visitStands(entries, random), ...votes, ...crewDay(crew, random), ...moments];
   return {
     guests: Array.from({ length: people }, (_, n) => invent(n)),
+    crew,
     teams,
     projects: teams.slice(0, VOTES.length).map(({ name }) => name),
     minVoters,

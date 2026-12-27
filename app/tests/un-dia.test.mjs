@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { liveDay, resumeAt } from "../scripts/lib/day-clock.mjs";
 import { MOMENTS, PEOPLE, PER_PERSON, STANDS, TABLES, planDay } from "../scripts/lib/day-plan.mjs";
-import { roundAfter, winnerOf } from "../scripts/lib/day-raffle.mjs";
+import { publishedAt, roundAfter, winnerOf } from "../scripts/lib/day-raffle.mjs";
 import { DAY_TEXT } from "../scripts/lib/day-text.mjs";
 import { isEmailShaped } from "../src/lib/correo.ts";
 import { EVENT_TEXT_MAX, TEMPLATES } from "../src/lib/plantillas.ts";
@@ -26,11 +26,23 @@ test("con la misma semilla es el mismo día, y con otra es otro", () => {
 
 test("de 150 personas llegan 125 y votan 70, y nadie llega dos veces", () => {
   assert.equal(day.guests.length, 150);
-  assert.equal(of(day, "enter").length, 125);
+  assert.equal(of(day, "enter").filter(({ guest }) => guest < 150).length, 125);
   assert.equal(of(day, "vote").length, 70);
   for (const plan of everyDay) {
     const entered = of(plan, "enter").map(({ guest }) => guest);
     assert.equal(new Set(entered).size, entered.length);
+  }
+});
+
+test("quienes hacen el evento van todas, llegan al abrir y retiran solo lo que trae su credencial", () => {
+  assert.equal(day.crew.length, 17);
+  for (const plan of everyDay) {
+    assert.deepEqual([...new Set(plan.crew.map(({ slot }) => slot))], ["mentor", "judge", "volunteer", "organizer", "sponsor"]);
+    for (const { n, slot } of plan.crew) {
+      const own = plan.steps.filter(({ guest }) => guest === n);
+      assert.ok(own[0].kind === "enter" && own[0].at < 0.02);
+      assert.ok(own.slice(1).every(({ kind, table }) => kind === "take" && TEMPLATES.hackaton.slots[slot].benefits.includes(table)));
+    }
   }
 });
 
@@ -99,11 +111,13 @@ test("el día tiene cada momento que cuenta El día otra vez", () => {
 });
 
 test("la gente y los equipos son inventados, y no se repiten", () => {
-  const { guests, teams, projects } = planDay(PEOPLE.max, "names");
-  assert.equal(new Set(guests.map(({ name }) => name)).size, PEOPLE.max);
-  assert.equal(new Set(guests.map(({ email }) => email)).size, PEOPLE.max);
-  assert.ok(guests.every(({ email }) => isEmailShaped(email) && email.endsWith("@example.com")));
-  assert.ok(guests.every(({ name }) => new Set(name.split(" ")).size === 3), "dos apellidos distintos");
+  const { guests, crew, teams, projects } = planDay(PEOPLE.max, "names");
+  const people = [...guests, ...crew];
+  assert.equal(new Set(people.map(({ name }) => name)).size, people.length);
+  assert.equal(new Set(people.map(({ email }) => email)).size, people.length);
+  assert.ok(people.every(({ n }, i) => n === i));
+  assert.ok(people.every(({ email }) => isEmailShaped(email) && email.endsWith("@example.com")));
+  assert.ok(people.every(({ name }) => new Set(name.split(" ")).size === 3), "dos apellidos distintos");
   assert.equal(new Set(teams.map(({ name }) => name.toLowerCase())).size, teams.length);
   assert.ok(projects.every((name) => name.length <= OPTION_MAX));
   for (const plan of everyDay) {
@@ -114,11 +128,12 @@ test("la gente y los equipos son inventados, y no se repiten", () => {
 });
 
 /** Corre un plan corto con un reloj de verdad, sin red: anota lo que pasó, en el orden en que terminó. */
-async function runShort(steps, { from, doneBefore = [], act = async () => undefined, lengthMs = 200 } = {}) {
+async function runShort(steps, { from, doneBefore = [], act = async () => undefined, lengthMs = 200, napMs } = {}) {
   const [happened, failed, ends] = [[], [], []];
   await liveDay(steps, {
     from,
     lengthMs,
+    napMs,
     isDone: (step) => doneBefore.includes(step),
     act: async (step) => {
       await act(step);
@@ -178,11 +193,25 @@ test("si un momento del día se demora, lo que sigue se corre lo mismo y el even
   assert.ok(ends.at(-1) - ends[0] >= 145);
 });
 
+test("si la computadora se duerme, al despertar el día sigue a su ritmo y no pasa todo junto", async () => {
+  const steps = [0.1, 0.4, 0.7].map((at, i) => ({ id: i, guest: i, kind: "enter", at }));
+  const times = [];
+  const running = runShort(steps, { act: async () => void times.push(Date.now()), napMs: 60 });
+  // El proceso quieto 300 ms, más de lo que dura el día: nada pudo correr en el medio.
+  setTimeout(() => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300), 40);
+  const { happened, ends } = await running;
+  assert.deepEqual(happened, [0, 1, 2]);
+  assert.ok(times[1] - times[0] >= 250 && times[2] - times[1] >= 55, times.map((at) => at - times[0]).join());
+  assert.ok(ends.at(-1) - ends[0] >= 200);
+});
+
 test("quién gana el sorteo sale de una ronda posterior a la lista congelada, y siempre es la misma persona", () => {
   // La ronda 35197816 salió a las 1798396812 en punto: la que sigue es la de tres segundos después.
   assert.equal(roundAfter(1798396812 * 1000), 35197817);
   assert.equal(roundAfter(1798396814_999), 35197817);
   assert.equal(roundAfter(1798396815_000), 35197818);
+  assert.equal(publishedAt(35197817), 1798396815_000);
+  for (const ms of [0, 1, 1500, 2999]) assert.ok(publishedAt(roundAfter(1798396812_000 + ms)) > 1798396812_000 + ms);
   const people = ["A", "B", "C", "D", "E"];
   assert.equal(winnerOf("07", people), "C");
   assert.equal(winnerOf("0a29a6b44c71190c5e792c127228ed055740c9631b1380cd00ebbc843c776c18", people), people[Number(0x0a29a6b44c71190c5e792c127228ed055740c9631b1380cd00ebbc843c776c18n % 5n)]);
