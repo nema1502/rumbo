@@ -13,6 +13,8 @@ export type CardId = PlaceId | "people" | "when" | "where" | "look" | "more";
 
 /** El botón que abre cada ficha: al cerrarla, el foco vuelve ahí. */
 export const openerId = (card: CardId): string => `build-open-${card}`;
+/** El dado que propone otro nombre: si se deshace, el foco vuelve ahí y no al campo, que en el celular abriría el teclado. */
+export const DICE_ID = "build-dice";
 
 /** Dos lugares que se ayudan. Se dice una vez, al ponerlos juntos, porque así funciona Rumbo. */
 const PAIRS = [
