@@ -18,7 +18,7 @@
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { cloneElement } from "react";
+import { cloneElement, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import "./lib/componentes.mjs";
 
@@ -28,6 +28,7 @@ const { coastline } = await import("../src/world/flat/coast.ts");
 const { RingCrowd } = await import("../src/world/flat/Crowd.tsx");
 const { Flag } = await import("../src/world/flat/Marks.tsx");
 const { cssName, shadesOf } = await import("../src/world/flat/palette.ts");
+const { Surroundings } = await import("../src/world/flat/Surroundings.tsx");
 const { RING, TILT, VIEW, placeBox, placeOnPaper, round } = await import("../src/world/flat/view.ts");
 
 export const SITE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "site");
@@ -132,22 +133,29 @@ function islandMarkup(id, island) {
     const common = { "data-y": round(Number(y)), style: `--n:${["gate", ...places].indexOf(place)}` };
     return group(plant ? { class: "isla-planta", ...common } : { class: "isla-lugar", "data-lugar": place, ...common }, content);
   }
-  function waiting(person) {
-    const { x, y } = person.props.figure;
-    return group({ class: "isla-espera", "data-x": round(x), "data-y": round(y) }, group({}, draw(person)));
+  /** Quienes esperan más cerca del puente, cada uno en su pieza: después camina por su cuenta. En el espacio, con su casco. */
+  const waiting = ({ figures, ...props }) =>
+    figures.filter(({ y }) => y > 0).sort((a, b) => a.y - b.y).slice(entered - capacity).map((figure) => {
+      const person = draw(createElement(RingCrowd, { ...props, figures: [figure] })).replace("<g ", '<g class="isla-casco" ');
+      return group({ class: "isla-espera", "data-x": round(figure.x), "data-y": round(figure.y) }, group({}, person));
+    });
+
+  /** Lo que anda por el espacio lleva su nombre: en un celular no hay lugar para la luna. */
+  function around(piece) {
+    const names = look.theme === "orbit" ? ["isla-planeta", "isla-luna"] : [];
+    return draw(piece).replace(/<g (?=transform)/g, (open) => (names.length ? `${open}class="${names.shift()}" ` : open));
   }
 
-  // El planeta y la luna llevan su nombre: en un celular no hay lugar para la luna, y el planeta no se tiene que pegar al título.
-  const named = (markup) => markup.replace('<g transform="translate(-172 -128)">', '<g class="isla-planeta" transform="translate(-172 -128)">').replace('<g transform="translate(192 118)">', '<g class="isla-luna" transform="translate(192 118)">');
   const ground = [];
   let traveller = "";
   let queue = [];
   for (const piece of pieces) {
     if (Array.isArray(piece)) ground.push(...piece.filter((item) => item?.key).map(standing).filter(Boolean));
-    else if (piece.type === RingCrowd) queue = piece.props.side === "front" ? RingCrowd(piece.props).slice(entered - capacity).map(waiting) : queue;
+    else if (piece.type === RingCrowd) queue = piece.props.side === "front" ? waiting(piece.props) : queue;
     else if (piece.type === "g") traveller = draw(piece);
     else if (piece.type === Flag) ground.push(group({ class: "isla-bandera" }, draw(piece)));
-    else ground.push(named(draw(piece)));
+    else if (piece.type === Surroundings) ground.push(around(piece));
+    else ground.push(draw(piece));
   }
   if (inside.size !== entered || queue.length !== capacity - entered) throw new Error(`${id}: no dan las cuentas. Adentro hay ${inside.size} y esperan ${queue.length}.`);
 

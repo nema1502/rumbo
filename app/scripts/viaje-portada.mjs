@@ -84,13 +84,16 @@ const island = ({ look, places, capacity, entered }, light = "day") =>
 /** La foto del taller, repartida en sus filas. Cada archivo mide lo mismo que la foto entera: se encima uno arriba del otro. */
 function crowdRows() {
   const { signedUp, cameIn, amount } = WORKSHOP;
-  const photo = alone(draw(createElement(PaidCrowd, { crowd: { places: signedUp, people: cameIn, paying: 0, each: 1 }, amount, isClosed: true })).replaceAll(' class="crowd-row"', ' data-fila=""').replace(/ data-fila="" style="[^"]*"/g, ' id="fila"'));
-  const [, open, defs, rest] = /^(<svg[^>]*>)<defs>([\s\S]*?)<\/defs>([\s\S]*)<\/svg>\s*$/.exec(photo);
+  const photo = draw(createElement(PaidCrowd, { crowd: { places: signedUp, people: cameIn, paying: 0, each: 1 }, amount, isClosed: true }));
+  const [, open, defs, seats] = /(<svg class="crowd-picture"[^>]*>)<defs>([\s\S]*?)<\/defs>([\s\S]*?)<\/svg>/.exec(photo);
   const cast = Object.fromEntries([...defs.matchAll(/<symbol id="([\w-]+)"[\s\S]*?<\/symbol>/g)].map(([symbol, id]) => [id, symbol]));
-  // La app las dibuja de atrás para adelante. Acá la 1 es la de adelante.
-  return rest.split('<g id="fila">').slice(1).reverse().map((row) => {
-    const used = [...new Set([...row.matchAll(/href="#([\w-]+)"/g)].map(([, id]) => id))];
-    return `${open}<defs>${used.map((id) => cast[id]).join("")}</defs><g>${row}</svg>\n`;
+  // Cada lugar dice dónde va, y los de una fila están a la misma altura. La app dibuja de atrás para adelante; acá la 1 es la de adelante.
+  const rows = {};
+  const [, ...placed] = seats.split(/<g class="crowd-seat" style="transform:translate\(([-\d.]+)px, ([-\d.]+)px\)">/);
+  for (let i = 0; i < placed.length; i += 3) (rows[`y${placed[i + 1]}`] ??= []).unshift(`<g transform="translate(${placed[i]} ${placed[i + 1]})">${placed[i + 2]}`);
+  return Object.values(rows).reverse().map((row) => {
+    const used = [...new Set([...row.join("").matchAll(/href="#([\w-]+)"/g)].map(([, id]) => id))];
+    return alone(`${open}<defs>${used.map((id) => cast[id]).join("")}</defs>${row.join("")}</svg>`);
   });
 }
 
