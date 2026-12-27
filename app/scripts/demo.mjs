@@ -221,7 +221,7 @@ async function main() {
 Rumbo is running, ready in ${seconds()}.
 
 ${guidedReady ? `Start here            ${guidedUrl}
-  In about two minutes you play both sides: you sign up with a made-up name, run the door, hand out the T-shirt, see a
+  In about two minutes you play both sides: you sign up with a made-up name, run the gate, hand out the T-shirt, see a
   sponsor pay for your visit and vote. The pass guides you, with nothing to copy. Its panel: ${guidedPanel}` : `The guided sample event is not ready yet. If it gets ready, this will say so, and it opens at ${guidedUrl}`}
 
 There is also a plain event, with no guide and no sponsor. The commands below use it:
