@@ -4,12 +4,13 @@
 import { useQr } from "@/components/evento/QrRotante.tsx";
 import { useT } from "@/i18n/client.tsx";
 
-export function PassPlate() {
+/** Con el QR abajo es un puente: no hay nada para leer ahí. */
+export function PassPlate({ isUp }: { isUp: boolean }) {
   const t = useT();
   const { svg, fallo, lugar } = useQr();
   return (
     <div className="pass-rail">
-      <div ref={lugar} className="pass-plate credencial-qr" role="img" aria-label={t(svg ? "evento.credencial.qr" : "evento.credencial.preparando")}>
+      <div ref={lugar} className="pass-plate credencial-qr" role="img" aria-hidden={!isUp} aria-label={t(svg ? "evento.credencial.qr" : "evento.credencial.preparando")}>
         {svg && <div className="pass-qr" dangerouslySetInnerHTML={{ __html: svg }} />}
       </div>
       {fallo && (

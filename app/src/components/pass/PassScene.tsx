@@ -29,11 +29,13 @@ import { doorLight, glowOf, guideLights, justEntered, pathLights, stepToDo } fro
 import { FlipButton } from "./FlipButton.tsx";
 import { PassAction } from "./PassAction.tsx";
 import { PassFinale } from "./PassFinale.tsx";
+import { PassNews } from "./PassNews.tsx";
 import { PassPlate } from "./PassPlate.tsx";
 import "./pass.css";
 import "./pass-wide.css";
 import { SponsorCoin } from "./SponsorCoin.tsx";
 import { StepsList } from "./StepsList.tsx";
+import { useActionFocus } from "./useActionFocus.ts";
 import { useArrival } from "./useArrival.ts";
 import { useFinale } from "./useFinale.ts";
 import { useLights } from "./useLights.ts";
@@ -79,7 +81,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   useLentPass(tour !== null, { eventId: event.id, name, grant, accessKey });
   useCloseFollow(tour !== null && !tour.isOver, scene);
 
-  const { phase, isUp, hasLanded, flip } = useArrival({
+  const { phase, isUp, hasLanded, isNews, flip } = useArrival({
     checkedIn,
     opensAtNight,
     dial,
@@ -104,8 +106,6 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   const isNight = phase === "night";
   /** Mientras llega no hay nada que tocar: el botón de lo que sigue aparece cuando ya pisó. */
   const isArriving = checkedIn && !hasLanded;
-  /** El lector de pantalla cuenta la llegada cuando pasa, y no al volver a abrir. */
-  const isNews = hasLanded && phase !== "inside";
   const { inside = 0, waiting = 0, place = null } = arrival ?? {};
   /** Quienes ya estaban, sin contarla. */
   const others = place === null ? inside : place - 1;
@@ -120,6 +120,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   // En un evento de verdad, mirando la isla, lo que queda por hacer es mostrarla.
   const canShare = tour === null && accessKey !== "" && !isUp && hasLanded;
   const hasAction = !isArriving && !isGlowing && (step || ballotId || canShare);
+  useActionFocus(scene, hasAction ? (step?.id ?? ballotId ?? "share") : null);
 
   // La isla son cientos de piezas: se arma de nuevo solo si cambió algo de ella, y no con cada paso de la llegada.
   const isle = useMemo(
@@ -156,7 +157,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
             </p>
           )}
         </div>
-        <PassPlate />
+        <PassPlate isUp={isUp} />
         {role && <p className="pass-role">{role}</p>}
         {place !== null && !isUp && <Big className="pass-count" value={hasLanded ? place : others} lead={hasLanded ? lead : t("pase.yaHay")} />}
         <div className="pass-me">
@@ -164,15 +165,13 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
           <Person seed={name} pose={phase === "crossing" && hasLanded ? "wave" : "stand"} glow={glowOf(lights)} />
           {visit && hasLanded && <SponsorCoin visit={visit} isNew={!openedWithVisit.current} fountain={fountain} />}
         </div>
-        <p className="pass-tag" data-dato aria-hidden="true" style={{ "--letters": name.length } as CSSProperties}>
+        <h1 className="pass-tag" data-dato style={{ "--letters": name.length } as CSSProperties}>
           {name}
-        </p>
+        </h1>
         {isGlowing && <PassFinale view={view} event={event} day={day} look={look} places={places} others={others} role={role} isComplete={Boolean(tour?.isOver)} />}
         {(phase === "crossing" || phase === "inside") && <FlipButton isUp={isUp} isReady={phase === "inside"} onFlip={() => (finale.close(), flip())} />}
         {tour && <StepsList tour={tour} lights={lights} />}
-        <p className="oculto-visual" role="status">
-          {isNews && (place === null ? t("pase.aviso.adentro") : t("pase.aviso.entraste", { n: place }))}
-        </p>
+        <PassNews hasArrived={isNews} place={place} isPaid={hasLanded && !openedWithVisit.current} />
       </Scene>
     </div>
   );

@@ -7,6 +7,7 @@
 .glow-aura { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; }
 /* Las puntas de la rosa llegan hasta acá: las letras las apartan con el color del cielo */
 .glow-title { position: relative; z-index: 1; padding: 78px 130px 0 20px; font: 800 2.55rem/0.94 var(--display); letter-spacing: -0.045em; text-shadow: 0 0 2px var(--sky), 0 0 4px var(--sky), 0 0 8px var(--sky), 0 0 14px var(--sky); }
+.glow-title:focus-visible { outline: none; }
 /* Sin título, la credencial baja lo mismo: arriba a la derecha está la brújula */
 .glow-stage:not(.glow-title + *) { margin-top: 150px; }
 .glow-stage { position: relative; flex: 1; display: grid; place-content: center; perspective: calc(1150 * var(--u)); }
@@ -28,7 +29,7 @@
 .glow-number { height: calc(170 * var(--u)); display: grid; place-items: center; font-size: calc(var(--digits) * var(--u)); line-height: 0.8; letter-spacing: -0.045em; color: #f5c451; }
 [data-accent="yellow"] .glow-number { color: #1c3252; }
 .glow-person { left: 50%; bottom: calc(54 * var(--u)); width: calc(108 * var(--u)); margin-left: calc(-54 * var(--u)); --person: calc(108 * var(--u)); }
-.glow-name {
+.glow .glow-name {
   left: 50%; bottom: calc(-24 * var(--u)); transform: translateX(-50%); width: max-content; max-width: calc(300 * var(--u)); padding: calc(10 * var(--u)) calc(18 * var(--u)) calc(11 * var(--u)); border-radius: calc(18 * var(--u));
   background: #fff7ec; color: #0f1c2e; text-align: center; white-space: nowrap; font: 800 calc(var(--name) * var(--u))/1.02 var(--display); letter-spacing: -0.025em;
 }

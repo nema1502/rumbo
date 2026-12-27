@@ -57,6 +57,8 @@ export interface ArrivalState {
   isUp: boolean;
   /** Ya pisó: el número cambia y se prenden las luces. */
   hasLanded: boolean;
+  /** Llegó con la página abierta. Al volver a abrirla ya no es noticia. */
+  isNews: boolean;
   /** Levanta el QR o lo vuelve a bajar. De noche está siempre levantado. */
   flip: () => void;
 }
@@ -67,6 +69,7 @@ export function useArrival({ checkedIn, opensAtNight, restsUp, crosses, dial }: 
   const [phase, setPhase] = useState<Phase>(isIn ? "inside" : "night");
   const [isUp, setUp] = useState(!isIn || restsUp);
   const [hasLanded, setLanded] = useState(isIn);
+  const [openedInside] = useState(isIn);
   const hasStarted = useRef(isIn);
   const willCross = useRef(crosses);
   willCross.current = crosses;
@@ -94,5 +97,5 @@ export function useArrival({ checkedIn, opensAtNight, restsUp, crosses, dial }: 
   }, [checkedIn, isLate, dial]);
 
   const flip = useCallback(() => setUp((up) => !up), []);
-  return { phase, isUp, hasLanded, flip };
+  return { phase, isUp, hasLanded, isNews: hasLanded && !openedInside, flip };
 }

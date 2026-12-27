@@ -79,18 +79,31 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
     };
   }, [make]);
 
+  // Tapó el botón que se acababa de tocar: el foco pasa a lo que llegó, si la persona no está en otra parte de la página.
+  useEffect(() => {
+    const here = document.activeElement;
+    if (here !== document.body && !here?.matches("#guia")) return;
+    root.current?.querySelector<HTMLElement>(".glow-title, .glow-actions .boton")?.focus({ preventScroll: true });
+  }, []);
+
   const share = async () => {
     if (!story) setStory(await make().catch(() => null));
     setOpen(true);
   };
 
   const plate = nameOnPlate(words.name);
+  // La página tiene un solo título principal: el del final, o el nombre
+  const Name = title ? "p" : "h1";
   const { ink, edge } = lettersOn(look.accent);
   const style = { ...eventColors(look), "--sky": sky[0], "--ink": ink, "--edge": edge, "--digits": numberSize(words.number.length), "--name": plate.size } as CSSProperties;
   return (
     <div ref={root} className="glow" style={style} data-light={lightOf(hour)}>
       <canvas className="glow-aura" aria-hidden="true" />
-      {title && <h2 className="glow-title">{title}</h2>}
+      {title && (
+        <h1 className="glow-title" tabIndex={-1}>
+          {title}
+        </h1>
+      )}
       <div className="glow-stage">
         <GlowFrame accent={look.accent} sky={sky} glow={glow} />
         <article className="glow-card" data-accent={look.accent}>
@@ -110,12 +123,12 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
           <div className="glow-person">
             <Person seed={words.name} pose="wave" glow={4} />
           </div>
-          <p className="glow-name" data-dato>
+          <Name className="glow-name" data-dato>
             {plate.lines.map((line) => (
               <span key={line}>{line}</span>
             ))}
             {words.role && <small>{words.role}</small>}
-          </p>
+          </Name>
         </article>
       </div>
       <div className="scene-action glow-actions">

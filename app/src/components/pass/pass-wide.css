@@ -28,7 +28,7 @@
 
   .pass-me { width: 170px; margin-left: -85px; --person: 170px; bottom: calc(var(--foot) + 150px); }
   .pass-burst { width: 760px; height: 500px; margin: 0 0 -250px -380px; }
-  .pass-tag { bottom: calc(var(--foot) + 100px); font-size: 1.35rem; }
+  .pass .pass-tag { bottom: calc(var(--foot) + 100px); font-size: 1.35rem; }
   .pass-count { left: 6vw; top: 108px; --big: calc(38vw / var(--big-digits)); }
   .pass-count .big-lead { font-size: 2.2rem; margin-bottom: 14px; }
 

@@ -64,8 +64,8 @@
 .pass-burst { left: 50%; bottom: 3%; width: 520px; height: 340px; margin: 0 0 -170px -260px; opacity: 0; }
 .pass-burst::after { content: ""; inset: 70px; border: 16px solid var(--cream); }
 
-/* Su nombre, al pie, cuando el grande quedó tapado por el puente */
-.pass-tag {
+/* Su nombre, al pie, cuando el grande quedó tapado por el puente: siempre se ve uno de los dos */
+.pass .pass-tag {
   position: absolute; z-index: 2; left: 50%; bottom: calc(var(--foot) + 98px); transform: translateX(-50%); max-width: calc(100% - 2 * var(--gap)); padding: 9px 18px; border-radius: 16px; background: var(--cream); color: var(--sobre-color);
   font: 800 min(1.2rem, calc((100vw - 84px) / (var(--letters) * 0.52)))/1.1 var(--display); letter-spacing: -0.02em; white-space: nowrap; visibility: hidden;
 }
@@ -109,8 +109,9 @@
 [data-qr="down"][data-landed] .pass-tag { visibility: visible; }
 [data-qr="down"] .scene-isle { transform: translate(-50%, calc(-270px - var(--foot))); }
 
-/* En el final, la brújula queda arriba de la credencial encendida, con el aro cerrado */
+/* En el final, la brújula queda arriba de la credencial encendida, con el aro cerrado. Lo que tapó no se toca ni se lee. */
 [data-glowing] .pass-dial { z-index: 4; }
+.pass[data-glowing] :is(.pass-me, .pass-count, .pass-tag, .pass-rail) { visibility: hidden; }
 
 /* ---------- El botón que levanta el QR ---------- */
 
@@ -165,6 +166,7 @@
   [data-qr="down"] :is(.pass-plate::before, .pass-qr) { transition-delay: 400ms; }
   [data-qr="down"] :is(.pass-who, .pass-role) { transition: visibility 0s 190ms; }
   .pass-tag { transition: transform var(--t-llega) var(--c-asiento); }
+  .pass[data-glowing] :is(.pass-me, .pass-count, .pass-tag, .pass-rail) { transition: visibility 0s 620ms; }
   .pass:not([data-landed]) .pass-tag { transform: translate(-50%, 16px); }
   .pass-fountain[data-busy] { animation: pass-pours 1.5s ease-in-out infinite; }
   .pass-coin[data-new] span { animation: pass-shows 200ms 900ms linear backwards; }
