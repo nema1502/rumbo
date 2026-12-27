@@ -79,7 +79,8 @@ export function LookCard({ plan, logo, dispatch }: LookCardProps) {
             <img src={logo} alt="" />
           </label>
         )}
-        <LogoUpload isChange={logo !== null} onLogo={(logoUrl) => change({ logoUrl })} />
+        {/* La isla se tiñe del color del logo, si tiene uno. Después se puede elegir otro. */}
+        <LogoUpload isChange={logo !== null} onLogo={({ logoUrl, accent }) => change({ logoUrl, accent: accent ?? look.accent })} />
       </fieldset>
       <p className="build-note">{t("mundo.armar.look.frase")}</p>
     </Card>
