@@ -86,7 +86,7 @@
 
 /* La cinta: lo último que pasó */
 .live-tape { position: relative; min-height: 2.6em; text-align: center; font: 700 clamp(1.05rem, 1.55vw, 2.1rem)/1.25 var(--display); text-wrap: balance; }
-.live-tape span { display: inline-block; padding: 0.5em 1.15em; border-radius: 1.7em; background: var(--tarjeta); box-shadow: var(--sombra); }
+.live-tape span { display: inline-block; max-width: 30em; padding: 0.5em 1.15em; border-radius: 1.7em; background: var(--tarjeta); box-shadow: var(--sombra); }
 .live-tape[data-coin] span::before {
   content: ""; display: inline-block; width: 0.62em; height: 0.62em; margin-right: 0.5em; border-radius: 50%;
   background: var(--amarillo); box-shadow: inset 0 0 0 2px var(--amarillo-barra);
@@ -126,13 +126,28 @@
 
 .live-toast { position: fixed; z-index: 120; top: 18px; left: 50%; translate: -50% 0; padding: 12px 22px; border-radius: 999px; background: var(--tinta); color: var(--papel); font-weight: 600; box-shadow: var(--sombra); }
 
-@media (hover: hover) and (min-width: 861px) {
+@media (hover: hover) and (min-width: 601px) {
   .live-dock[data-hidden]:not(:has(:focus-visible)) { opacity: 0; }
   .live:has(.live-dock[data-hidden]:not(:has(:focus-visible))) { cursor: none; }
 }
 
+/* Un celular acostado: las mismas tres columnas, con lo que se lee de un vistazo */
+@media (max-height: 520px) and (min-width: 601px) {
+  .live { font-size: 0.8rem; }
+  .live-stage { grid-template-columns: 15em minmax(0, 1fr) 15em; }
+  .live-card { padding: 0.6em 1em; border-radius: 18px; }
+  .live-total { margin-top: 0.4em; }
+  .live-total strong { font-size: 3rem; }
+  .live-total span { margin-top: 0.4em; }
+  .live-now { margin-top: 0.4em; padding-top: 0.4em; }
+  .live-handed li { padding: 0.25em 0; }
+  .live-sponsor h2 + p, .live-sponsor .live-bar, .live-counted { display: none; }
+  .live-tape { font-size: 0.95rem; }
+  .live-dock :is(a, button) { min-height: 40px; padding: 0 12px; }
+}
+
 /* En el celular: una sola columna, la isla en el medio y los botones al alcance del pulgar */
-@media (max-width: 860px) {
+@media (max-width: 600px), (max-width: 860px) and (orientation: portrait) {
   .live-stage { display: flex; flex-direction: column; gap: 8px; }
   .live-side, .live-middle { display: contents; }
   .live-card { position: relative; padding: 0.7em 1em; border-radius: 20px; }

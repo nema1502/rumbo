@@ -56,9 +56,6 @@ export function VistaCifras({ slug, live, manages, languageHref, onIsland, onPro
           <a className="viv-enlace" href={languageHref} hrefLang={otherLang(lang)} aria-label={t("nav.idiomaAria")}>
             {t("nav.idioma")}
           </a>
-          <button type="button" className="viv-enlace viv-enlace-boton" onClick={onIsland} data-arrive>
-            {t("mundo.vivo.verIsla")}
-          </button>
           {manages && (
             <>
               <button type="button" className="viv-enlace viv-enlace-boton" onClick={onProjector}>
@@ -100,6 +97,10 @@ export function VistaCifras({ slug, live, manages, languageHref, onIsland, onPro
       <p className="viv-actualiza">
         {connection === "offline" ? t("vivo.sinConexion") : t("vivo.actualiza")}
         {canjesDeMas > 0 && `. ${t("vivo.canjesDeMas", { n: canjesDeMas })}`}
+        {". "}
+        <button type="button" className="viv-ver-isla" onClick={onIsland} data-arrive>
+          {t("mundo.vivo.verIsla")}
+        </button>
       </p>
     </div>
   );

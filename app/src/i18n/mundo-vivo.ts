@@ -88,7 +88,8 @@ export const mundoVivo = {
     "mundo.vivo.dia.vote": "Votación",
     "mundo.vivo.dia.raffle": "Sorteo",
     "mundo.vivo.dia.end": "Cierre",
-    "mundo.vivo.dia.empieza": "Así fue el día. Ya vienen llegando.",
+    "mundo.vivo.dia.empieza": "Así fue el día, con sus horas de verdad.",
+    "mundo.vivo.dia.asiIba": "Así iba a las {hora}.",
     "mundo.vivo.dia.asiQuedo": "Así quedó el día: entraron {n} de {total}.",
 
     // La isla mientras se publica
@@ -176,7 +177,8 @@ export const mundoVivo = {
     "mundo.vivo.dia.vote": "Vote",
     "mundo.vivo.dia.raffle": "Raffle",
     "mundo.vivo.dia.end": "Close",
-    "mundo.vivo.dia.empieza": "This is how the day went. Here they come.",
+    "mundo.vivo.dia.empieza": "This is how the day went, at its real times.",
+    "mundo.vivo.dia.asiIba": "This is how it was at {hora}.",
     "mundo.vivo.dia.asiQuedo": "How the day turned out: {n} of {total} came in.",
 
     "mundo.vivo.publicar.cerrada": "The island of {evento}, with its gate closed until sign-ups open.",

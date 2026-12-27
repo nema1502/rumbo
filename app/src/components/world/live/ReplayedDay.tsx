@@ -34,6 +34,7 @@ export function ReplayedDay({ replay, onLeave, ...screen }: ReplayedDayProps) {
 
   const { entered, registered } = now.world;
   const howItWent = t("mundo.vivo.dia.asiQuedo", { n: formatAmount(lang, entered), total: formatAmount(lang, registered) });
+  const soFar = player.playing ? t("mundo.vivo.dia.empieza") : t("mundo.vivo.dia.asiIba", { hora: time });
 
   return (
     <LiveIsland
@@ -41,7 +42,7 @@ export function ReplayedDay({ replay, onLeave, ...screen }: ReplayedDayProps) {
       now={now}
       clock={clock}
       time={time}
-      headline={player.over ? howItWent : t("mundo.vivo.dia.empieza")}
+      headline={player.over ? howItWent : soFar}
       status={
         <span className="live-chip" data-tone="day">
           <Icon name="replay" />
