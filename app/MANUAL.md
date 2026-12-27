@@ -395,7 +395,7 @@ src/i18n/           los diccionarios por área (comun, evento, escaner, panel) y
 src/server/         lo que corre solo en el servidor: base/ (la base de datos, con SQLite y Postgres), repo, compartido (los turnos entre instancias), accounts, stellar, mailer, qr, qr-keys, env, pedido, evento/, escaner, puerta, panel, stands, informe, embajadores, verificacion, kit/ (plantillas, borrador, publicar, importar, csv, equipos, asistencia), mcp/ (las herramientas y el servidor MCP)
 src/lib/            lo que comparten servidor y navegador: la forma del QR, Ed25519 y la verificación, el QR que rota, el veredicto del escáner, la cola local, la búsqueda, los códigos de puesto, los tipos de credencial
 public/             el service worker del escáner (sw.js) y su manifiesto
-scripts/            demo, setup-dev, seed, e2e-testnet, votacion-testnet, mcp (el puente por stdio), prueba-mcp, capturas, informe, certificados, paquete-embajadores, las pruebas de cada área y lib/ (env, requirements, browser, latex)
+scripts/            demo, setup-dev, seed, e2e-testnet, votacion-testnet, presence, mcp (el puente por stdio), prueba-mcp, capturas, informe, certificados, paquete-embajadores, las pruebas de cada área y lib/ (env, requirements, browser, latex)
 informes/           las plantillas de XeLaTeX del informe y del certificado, sus textos, las fuentes, la marca y los ejemplos
 tests/              las pruebas sin red (pnpm test): el CSV, los frenos, el escáner y su cola, la firma del QR y su ventana de tiempo, el respaldo de la puerta, el envío de transacciones, los stands, el informe, los errores, los textos, las del kit (kit-*.test.mjs, con los CSV de ejemplo en fixtures/), las del servidor MCP (mcp.test.mjs) y las de Postgres (base-postgres.test.mjs); lib/ arma una base vacía por archivo, con el motor que diga RUMBO_TEST_ENGINE
 demo/               las transcripciones del flujo entero en la red de prueba: por la API (e2e-testnet.txt) y por el servidor MCP (mcp.txt)
@@ -456,6 +456,12 @@ El resultado y la lista de anotados se leen del contrato (`lectura.ts`), con una
 `pnpm vote` (`scripts/votacion-testnet.mjs`) la corre entera en la red de prueba, sin `.env.local` ni ninguna llave: crea el evento, entran tres personas, se anotan, votan y se cierra, con el enlace de cada transacción. En el medio muestra lo que el contrato rechaza: anotarse sin haber entrado, votar dos veces, cambiar la opción en el camino, votar sin estar en la lista y votar con la votación cerrada. Tarda un minuto y medio.
 
 Tres límites. Los votos salen de a uno por la cola de la cuenta que paga, unos seis segundos cada uno: con cien personas son unos 20 minutos entre anotarse y votar (es una cuenta, no una medida), y a quien espera de más se le contesta `busy` para que el navegador lo mande de nuevo. Y quien aloja la app sí ve la IP y la hora de cada pedido, como en cualquier página: Rumbo no las guarda ni las junta con el voto, pero no puede esconderlas de su proveedor. El tercero: el navegador le sigue creyendo a la página que le sirve la app, y hasta anotarse, también la dirección del contrato: la credencial la muestra para compararla con otra persona. Qué podría hacer con eso un servidor deshonesto está en los límites del contrato.
+
+### El pozo de quien auspicia: `src/server/pozo.ts` y `scripts/presence.mjs`
+
+Quien auspicia deposita USDC y un contrato lo libera por cada persona cuya presencia firmaron dos celulares. Está explicado en [docs/presence.md](../docs/presence.md), en inglés. **La puerta de la app todavía no lo usa:** sigue registrando con una sola firma, la del servidor.
+
+`pnpm presence` lo corre entero en la red de prueba, sin `.env.local` ni ninguna llave: entran 50 USDC, dos celulares firman por cada una de tres personas, el contrato paga 15 y devuelve 35. Manda además seis trampas, y el contrato las rechaza. Tarda unos tres minutos; con `--fast`, menos de dos. Con `--test-usdc` usa un USDC propio. La página `/pozo/<contrato>/<número>` muestra cualquier pozo, leído de la red en el momento, y avisa si no es del contrato que publicamos.
 
 ### El QR: `src/server/qr.ts`, `src/lib/qr-codec.ts` y `src/lib/qr-verify.ts`
 

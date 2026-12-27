@@ -101,7 +101,7 @@ What this does not solve:
 | The pool pays 5 more | [`7208c348`](https://stellar.expert/explorer/testnet/tx/7208c348b1cea2a306ae5ba2583060cbefdb0f65fc9d3542c4750dfa56a6c452) | 0.0010 |
 | The organizer ends it early and 35 go back | [`8f3fd106`](https://stellar.expert/explorer/testnet/tx/8f3fd10635c1caf485031c2f83a7b2414821bca6d944e91a7b6911fac2354314) | 0.0010 |
 
-The public data is in [`presence.testnet.json`](../deploy/presence.testnet.json). To read the pool yourself:
+The public data is in [`presence.testnet.json`](../deploy/presence.testnet.json). [This page](https://rumbo-eventos.vercel.app/pozo/CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I/1?lang=en) reads the pool from the network. To read it yourself:
 
 ```bash
 stellar contract invoke --network testnet --send no \

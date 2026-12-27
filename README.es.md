@@ -26,13 +26,16 @@ Asistir es gratis. Hecho para seguir andando si se cae el Wi-Fi del lugar.
 2. **Hacé de voluntario en la puerta.** En otra pestaña, abrí el [escáner](https://rumbo-eventos.vercel.app/scan?lang=es) con el código `VLDM-CIXS-J7AV`, elegí escribir el código, pegalo y comprobalo. Probá de nuevo: ya entró.
 3. **Entregá la polera.** Cerrá el puesto y abrí el de la polera con `5VRF-TQTO-CBIO`. Copiá tu código otra vez, porque cambia cada 20 segundos. La segunda vez el escáner lo rechaza en el momento, y si otra mesa lo manda igual, [lo rechaza el contrato](#evidencia-en-testnet). (La mesa del almuerzo es `Q5IU-XJPX-EI3D`, para la entrada paga.)
 4. **Votá en secreto**, ahora que entraste: volvé a tu credencial, tocá **Anotarme**, esperá de dos a cuatro minutos o tocá **Votar ahora igual**, y votá. [Esta página](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es) los cuenta. El voto no lleva ni nombre ni credencial, pero con tan poca gente el orden en que cada quien se anota todavía puede delatar alguno ([por qué](contracts/rumbo-vote/README.es.md#qué-no-garantiza)). Dos de las personas de la lista son de muestra, para que no tengas que esperar a otras.
-5. **Mirá lo que recibe quien auspicia.** [Este informe](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=es) ya cuenta tu entrada y tu polera. Tiene números y ningún nombre, y **Cómo comprobarlo** lleva a los contratos de donde salen.
+5. **Mirá lo que recibe quien auspicia.** [Este informe](https://rumbo-eventos.vercel.app/informe/IPmRW6dRkaGp74nTrFREmQ?lang=es) ya cuenta tu entrada y tu polera. Tiene números y ningún nombre, y **Cómo comprobarlo** lleva a los contratos de donde salen. También hay [un auspicio que pagó por persona](https://rumbo-eventos.vercel.app/pozo/CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I/1): entraron 50 USDC de prueba, se contaron tres personas y volvieron 35.
 
 Estos códigos son públicos a propósito, solo para este evento. ¿Preferís tu propia copia? [Un comando](#cómo-correrlo).
 
 ## Qué es nuevo y qué no
 
-**Lo nuevo, hecho en esta hackatón: la puerta es el padrón.** Nuestro contrato [`rumbo-vote`](contracts/rumbo-vote/README.es.md) le pregunta a [`rumbo-pass`](contracts/rumbo-pass/README.es.md) si entraste, y si no entraste te rechaza. Te anotás con tu cuenta y votás sin ella, con una prueba de conocimiento cero hecha en tu propio celular.
+**Lo nuevo, hecho en esta hackatón:**
+
+- **La puerta es el padrón.** Nuestro contrato [`rumbo-vote`](contracts/rumbo-vote/README.es.md) le pregunta a [`rumbo-pass`](contracts/rumbo-pass/README.es.md) si entraste, y si no entraste te rechaza. Te anotás con tu cuenta y votás sin ella, con una prueba de conocimiento cero hecha en tu propio celular.
+- **Quien auspicia paga por la gente que fue.** Un contrato guarda el USDC de quien auspicia y lo libera por cada persona cuya presencia firmaron dos celulares: el suyo, y uno que autorizó quien auspicia. Lo que sobra vuelve. [Un comando](docs/presence.md) lo muestra en la red de prueba, con seis intentos de trampa, todos rechazados. La puerta de la app todavía no lo usa.
 
 **Lo que no es nuevo:**
 
@@ -69,7 +72,7 @@ Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 
 
 **Quién paga.** Todavía nadie. Los eventos gratis lo van a usar gratis. Lo primero que vamos a probar es si quien auspicia, o el programa que está detrás del evento, paga por una cuenta que puede comprobar.
 
-**Por qué Stellar, y no solo una base de datos.** Una base también puede rechazar un segundo almuerzo. Lo que no puede es mostrarle a quien auspicia que nadie cambió la cuenta después. Quien tiene la llave de la puerta todavía puede anotar algo que no pasó, pero nadie puede cambiar en silencio lo que ya quedó anotado.
+**Por qué Stellar, y no solo una base de datos.** Una base también puede rechazar un segundo almuerzo. Lo que no puede es mostrarle a quien auspicia que nadie cambió la cuenta después. Quien tiene la llave de la puerta todavía puede anotar algo que no pasó, pero nadie puede cambiar en silencio lo que ya quedó anotado. Para quien auspicia y quiere más que eso, [la segunda firma](docs/presence.md) es la suya.
 
 - El contrato rechaza la segunda credencial, la segunda entrada y el segundo canje, los mande quien los mande. [`pnpm race`](#comprobalo-vos) lo muestra con dos mesas en el mismo instante.
 - Deja votar a una sala, y cualquiera puede volver a contar sin preguntarnos nada. [Un contrato propio](contracts/rumbo-vote/README.es.md) lee quién entró, comprueba una prueba de conocimiento cero (Groth16 sobre BLS12-381) y suma el voto. El voto que queda en la red no dice de quién es.
@@ -106,15 +109,18 @@ Si el puerto 3000 está ocupado: `pnpm demo --port 3001`. Las variables están e
 pnpm verify     # en rumbo/app, con la demo levantada o sin ella
 pnpm race       # dos mesas, la misma persona, el mismo instante: medio minuto
 pnpm vote       # la votación secreta, con cinco intentos de trampa: un minuto y medio
+pnpm presence   # quien auspicia paga por cada persona que fue, con seis intentos de trampa: tres minutos
 ```
 
 Ninguno pide una llave. `pnpm verify` hace el recorrido entero contra testnet en **unos dos minutos y medio**: 97 comprobaciones (100 si tiene que levantar la app) y 11 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
 
-Si algo falla, termina con error. La salida de nuestra última corrida está en [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
+**Quien auspicia paga por cada persona que fue.** `pnpm presence` deposita 50 USDC de prueba. Por cada una de tres personas firman, sin conexión, su celular y el de quien auspicia (en este comando los celulares son llaves dentro del guion). El contrato le paga 15 a quien organiza y los otros 35 vuelven a quien auspicia. Seis intentos de trampa se mandan de verdad y no pasan: el servidor que inventa una visita, quien organiza que inventa una persona, la misma lectura dos veces, y tres más. [Cómo funciona, una corrida con sus enlaces y sus límites](docs/presence.md), en inglés.
+
+Si algo falla, todos terminan con error. La salida de nuestro último `pnpm verify` está en [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
 
 ## Evidencia en testnet
 
-De esa corrida, apenas pasada la medianoche del 27 de diciembre de 2026 en Bolivia (04:40 UTC):
+Todo es de la madrugada del 27 de diciembre de 2026 en Bolivia. Las primeras seis son de esa corrida de `pnpm verify` (04:40 UTC), el voto es de la votación de muestra, y el pozo es el que publicamos:
 
 | Paso | Función del contrato | Transacción |
 |---|---|---|
@@ -125,6 +131,8 @@ De esa corrida, apenas pasada la medianoche del 27 de diciembre de 2026 en Boliv
 | Entrada al evento, firmada por la puerta | `check_in` | [`d387230b…`](https://stellar.expert/explorer/testnet/tx/d387230b2559f284d1b9d1eee12ded6569ace7cc40a9aeb0cad9a192417e6bbf) |
 | Almuerzo, firmado por la puerta | `redeem` | [`dc51bad5…`](https://stellar.expert/explorer/testnet/tx/dc51bad5b802347c8918c3022c343d7f0bfcbdcdc91766f6d1545e64e794b3f9) |
 | Un voto secreto: la transacción no dice quién votó | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
+| El pozo de quien auspicia: tres personas contadas en una transacción, cada una con la firma de dos celulares | `record_many` | [`4a0fb3ac…`](https://stellar.expert/explorer/testnet/tx/4a0fb3acd143cd32f6a00dabd5e4705b458afba2f9605d7e2aba9805d3636726) |
+| Ese pozo termina, y los 35 USDC que sobran vuelven a quien auspicia | `cancel` | [`8f3fd106…`](https://stellar.expert/explorer/testnet/tx/8f3fd10635c1caf485031c2f83a7b2414821bca6d944e91a7b6911fac2354314) |
 
 **Y la que importa: dos mesas, la misma persona, el mismo instante.** `pnpm race` se saltea la fila de nuestro servidor. Cada mesa manda con su propia cuenta, la red simula las dos transacciones como válidas y salen a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
 
@@ -140,6 +148,8 @@ De esa corrida, apenas pasada la medianoche del 27 de diciembre de 2026 en Boliv
 | `rumbo-pass`, las dos mesas a la vez | [`CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG`](https://stellar.expert/explorer/testnet/contract/CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG) |
 | `rumbo-pass`, el despliegue de muestra, solo con la CLI de Stellar | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
 | `rumbo-vote`, la votación de muestra, abierta | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
+| `rumbo-pool`, el que publicamos | [`CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I`](https://stellar.expert/explorer/testnet/contract/CCXJUNYWESNDM55NCOXIN7MSPKHHRYYNZXTOL2QHTZ56ASUHEMZ3I64I) |
+| `rumbo-gate`, la puerta de su evento de muestra | [`CAOMZGUE3ZCK7QVOP2L6N6H4PIXEBBR4VOJDDVYAE6HD234N43WW6OT4`](https://stellar.expert/explorer/testnet/contract/CAOMZGUE3ZCK7QVOP2L6N6H4PIXEBBR4VOJDDVYAE6HD234N43WW6OT4) |
 | USDC, el que emite Circle en la red de prueba | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 **El código que corre en la red es el de este repositorio, y no hace falta que nos creas.** GitHub lo compiló desde `main`, en [esta corrida pública](https://github.com/nema1502/rumbo/actions/runs/52035919111), y firmó el resultado. Desplegamos esos mismos bytes. Para comprobarlo:
@@ -176,6 +186,9 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Un comando para correrlo, uno para comprobarlo, y la arquitectura y el modelo de amenazas en inglés | 26 dic | [#171](https://github.com/nema1502/rumbo/pull/171) |
 | Las entradas cobran en el USDC de Circle, comprado con XLM en la red, y el contrato en la red es el que firmó GitHub | 26 dic | [#174](https://github.com/nema1502/rumbo/pull/174) |
 | Una votación secreta para quienes entraron: el circuito, el contrato, las pantallas y un comando que la corre en la red de prueba | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
+| Un enlace propio para que quien auspicia abra el informe, y un comando que manda el mismo almuerzo desde dos mesas en el mismo instante | 27 dic | [#179](https://github.com/nema1502/rumbo/pull/179) |
+| La sesión del panel ya no lleva la clave de quien organiza, y la clave se guarda cifrada | 27 dic | [#180](https://github.com/nema1502/rumbo/pull/180) |
+| La presencia firmada por dos celulares y un pozo que le paga a quien organiza por persona y devuelve lo que sobra: dos contratos, una página pública y un comando | 27 dic | [#184](https://github.com/nema1502/rumbo/pull/184) |
 
 **Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces; la inscripción, la credencial con el QR que rota, el escáner sin conexión, el panel, el informe para quien auspicia, la importación desde Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana. Siete mejoras que Guido escribió entre el 3 y el 6 de diciembre se fusionaron el 26 ([#161](https://github.com/nema1502/rumbo/pull/161)): también son de antes.
 
@@ -189,6 +202,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, en hora de Bolivia (UT
 | Panel, contraste con la cadena, informe, CSV, importación desde Luma y Bevy, stands, equipos, lista del sorteo, API, servidor MCP | **Anda** | La lista del sorteo se congela con su huella, pero Rumbo no elige al ganador |
 | Escanear sin conexión, y la credencial sin señal | **Anda, probado en Chromium** | Falta probarlo en muchos celulares de verdad, en un lugar de verdad |
 | Votación secreta para quienes entraron | **Anda en la red de prueba** | `pnpm vote` la corre entera. Con poca gente un voto se puede adivinar. Los votos salen de a uno por nuestro servidor. El teléfono lee la lista en la red, y busca ahí su voto antes de decir que cuenta, pero le tiene que creer a la página que le servimos. Quien maneja la puerta decide quién entra. Para inventar votos haría falta el azar que tiró Rumbo y también el de una máquina de GitHub. Los [límites](contracts/rumbo-vote/README.es.md#qué-no-garantiza) están escritos |
+| Pozo que paga por cada persona que fue | **Anda en testnet, fuera de la puerta de la app** | `pnpm presence` lo corre entero, y [`/pozo`](docs/presence.md#a-run) muestra cualquiera. No hay pantalla para abrir uno. Nadie que auspicie lo usó: que lo quieran es una hipótesis |
 | Entrada paga, repartida en una transacción | **Solo plata de prueba** | Cobra en el USDC que Circle emite en la red de prueba. Cada cuenta nueva lo compra con su XLM de prueba, así que no hay que pedirle nada a nadie |
 | Cuentas para quien no trae una | **Solo de prueba** | Las crea nuestro servidor y guarda la llave. En mainnet no va a ser así ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renovar los datos del contrato antes de que venzan | **Solo de prueba** | Un script que se corre a mano. Probado contra una red simulada |
@@ -242,6 +256,7 @@ El [CI](.github/workflows/ci.yml) corre los tipos, el build y las pruebas en los
 |---|---|
 | [`contracts/rumbo-pass`](contracts/rumbo-pass/README.es.md) | El contrato, en Rust, y sus pruebas |
 | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.es.md) | El contrato de la votación, y [`circuits/vote`](circuits/vote/README.es.md), su circuito y la ceremonia de su llave |
+| [`contracts/rumbo-gate`](contracts/rumbo-gate/README.md), [`contracts/rumbo-pool`](contracts/rumbo-pool/README.md) | La presencia firmada por dos celulares y el pozo que paga por ella. [En una página](docs/presence.md), en inglés |
 | [`app`](app/MANUAL.md) | La app, en Next.js y TypeScript, con su manual |
 | [`site`](site) | La landing. La app la copia y la sirve en `/` |
 | [`docs`](docs) | La [arquitectura](docs/architecture.md) y el [modelo de amenazas](docs/threat-model.md), en inglés, y la [guía para quien organiza](docs/guia/organizar.md) |
