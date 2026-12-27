@@ -240,7 +240,7 @@ El [CI](.github/workflows/ci.yml) corre los tipos, el build y las pruebas en los
 |---|---|
 | [`contracts/rumbo-pass`](contracts/rumbo-pass/README.es.md) | El contrato, en Rust, y sus pruebas |
 | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.es.md) | El contrato de la votación, y [`circuits/vote`](circuits/vote/README.es.md), su circuito y la ceremonia de su llave |
-| [`app`](app/README.md) | La app, en Next.js y TypeScript |
+| [`app`](app/MANUAL.md) | La app, en Next.js y TypeScript, con su manual |
 | [`site`](site) | La landing. La app la copia y la sirve en `/` |
 | [`docs`](docs) | La [arquitectura](docs/architecture.md) y el [modelo de amenazas](docs/threat-model.md), en inglés, y la [guía para quien organiza](docs/guia/organizar.md) |
 
