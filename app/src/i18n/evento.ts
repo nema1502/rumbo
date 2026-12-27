@@ -91,6 +91,8 @@ export const evento = {
     // Lo que puede salir mal
     "evento.error.sinLugares": "No quedan lugares para esta entrada.",
     "evento.error.sinPago": "No se pudo cobrar la entrada. Probá de nuevo en un momento.",
+    "evento.error.sinUsdc": "No pudimos conseguir el USDC de prueba para pagar esta entrada. No se te cobró nada. Probá de nuevo en unos minutos.",
+    "evento.error.otroUsdc": "Esta entrada se publicó con un USDC de prueba que ya no se usa, y no se puede comprar. No se te cobró nada. Avisale a quien organiza.",
     "evento.error.red": "No pudimos confirmar la inscripción. Probá de nuevo en un momento.",
     "evento.error.entrada": "Esa entrada no existe.",
     "evento.error.configuracion": "Esta entrada no está lista para inscripciones. Avisale a quien organiza.",
@@ -303,6 +305,8 @@ export const evento = {
 
     "evento.error.sinLugares": "There are no spots left for this ticket.",
     "evento.error.sinPago": "We could not charge the ticket. Try again in a moment.",
+    "evento.error.sinUsdc": "We could not get the test USDC to pay for this ticket. You were not charged. Try again in a few minutes.",
+    "evento.error.otroUsdc": "This ticket was published with a test USDC that is no longer in use, so it cannot be bought. You were not charged. Let the organizer know.",
     "evento.error.red": "We could not confirm your registration. Try again in a moment.",
     "evento.error.entrada": "That ticket does not exist.",
     "evento.error.configuracion": "This ticket is not ready for registration. Let the organizer know.",

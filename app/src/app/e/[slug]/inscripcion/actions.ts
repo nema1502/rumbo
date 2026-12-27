@@ -60,6 +60,8 @@ const FIELD_KEYS: Record<FieldError, string> = {
 const FAILURE_KEYS: Record<FailureReason, string> = {
   sold_out: "evento.error.sinLugares",
   not_paid: "evento.error.sinPago",
+  no_usdc: "evento.error.sinUsdc",
+  other_asset: "evento.error.otroUsdc",
   network: "evento.error.red",
   misconfigured: "evento.error.configuracion",
   too_many: "evento.error.demasiados",

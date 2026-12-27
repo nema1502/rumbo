@@ -106,29 +106,18 @@ The tests ([`src/test.rs`](src/test.rs)) cover every function and every error. A
 
 Each push to `main` that touches the contract runs [Contracts](../../.github/workflows/contracts.yml). After the tests, GitHub compiles the WASM and signs where that build came from (a provenance attestation of `rumbo_pass.wasm`). A pull request goes through format, lint, tests and the same build, but nothing is kept or signed. GitHub has no Stellar keys and deploys nothing.
 
-**The contracts on testnet today have no attestation.** Their code was uploaded on 4 November 2026, before this existed. The next deployment made with `scripts/demo_testnet.sh` will use the signed build and write down its run and commit in `deploy/testnet.json`.
+**The sample contracts on testnet are that signed build.** `deploy/testnet.json` writes down the run ([`52035919111`](https://github.com/nema1502/rumbo/actions/runs/52035919111)), the commit (`e590e21`) and the SHA-256 of the WASM: `26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b`.
 
-What you can do today is compile it yourself and compare. The same source can give a different hash with another system or toolchain:
-
-| Build | SHA-256 of the WASM |
-|---|---|
-| On testnet, the `rumbo-pass` contracts linked from this repository | `c942ce0e118545a9bbd5aa25ca8a9c7482715124cc7c7a28470dfaf66dd4fa65` |
-| Ours, 26 Dec 2026: Windows, Rust 1.99.0, `stellar-cli` 30.0.1, `stellar contract build --locked` | the same |
-| GitHub, 19 Dec 2026 (UTC): Linux, `stellar-cli` 28.1.0, signed | `ace920d81864570642e71d31dcef24fc379646e6453a3d1f73962d565854699b` |
-
-To read the bytes that are on the network:
+To check it without trusting us, read the bytes that are on the network and ask GitHub who built them:
 
 ```bash
-stellar contract fetch --network testnet --id CONTRACT_ID --out-file onchain.wasm
+stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --out-file onchain.wasm
 sha256sum onchain.wasm
-```
-
-Once a deployment comes from a signed build, this also checks who built it:
-
-```bash
 gh attestation verify onchain.wasm -R nema1502/rumbo --deny-self-hosted-runners \
   --signer-workflow nema1502/rumbo/.github/workflows/contracts.yml --source-ref refs/heads/main
 ```
+
+Your own build can give another hash, because the system and the toolchain change it. On Windows, with Rust 1.99.0 and `stellar-cli` 30.0.1, the same source gives `c942ce0e…4fa65`. That is why the signed build is the one to compare with.
 
 ## The run on testnet
 
@@ -144,15 +133,15 @@ bash scripts/demo_testnet.sh RUN_ID
 
 Then it makes three purchases, two check-ins and a lunch, and tries everything the contract has to refuse: buying twice (#2), checking yourself in (#8), entering twice (#4), redeeming twice (#6), redeeming without entering (#5), a benefit that does not exist (#7), buying in a free event (#10) and registering for free in a paid one (#9). It never prints a secret key. If the CLI is not in the PATH, set `STELLAR=/path/to/stellar`.
 
-The last full run is from 4 November 2026, from before the signed builds. Its output is in [`demo/transcripcion.txt`](demo/transcripcion.txt) (in Spanish), and its public data in [`deploy/testnet.json`](deploy/testnet.json):
+The last full run is from 26 December 2026, with the signed build and the USDC that Circle issues on testnet. Its output is in [`demo/transcripcion.txt`](demo/transcripcion.txt), and its public data in [`deploy/testnet.json`](deploy/testnet.json):
 
 | What | Where |
 |---|---|
-| Paid event | [`CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH`](https://stellar.expert/explorer/testnet/contract/CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH) |
-| Free event | [`CDKAPFK7NM4MCITFNAOTOBRTCFALZVL3MU7V7N3PTY7LURHSMNTMU2E5`](https://stellar.expert/explorer/testnet/contract/CDKAPFK7NM4MCITFNAOTOBRTCFALZVL3MU7V7N3PTY7LURHSMNTMU2E5) |
-| Test USDC contract | [`CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ`](https://stellar.expert/explorer/testnet/contract/CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ) |
+| Paid event | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
+| Free event | [`CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM`](https://stellar.expert/explorer/testnet/contract/CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM) |
+| USDC, Circle's on testnet | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
-In that run the organizer received 29.25 test USDC, Rumbo 0.75, and the contract ended with 0.
+In that run the organizer received 29.25 USDC, Rumbo 0.75, and the contract ended with 0. The buyers got their USDC on the network itself, with the XLM that friendbot gave them.
 
 ## Using it from an app
 

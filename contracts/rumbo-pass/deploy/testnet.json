@@ -4,13 +4,15 @@
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "horizonUrl": "https://horizon-testnet.stellar.org",
   "friendbotUrl": "https://friendbot.stellar.org",
-  "deployedAt": "2026-11-04T05:23:25Z",
-  "wasmHash": "c942ce0e118545a9bbd5aa25ca8a9c7482715124cc7c7a28470dfaf66dd4fa65",
-  "wasmBytes": 11230,
+  "deployedAt": "2026-12-27T01:35:16Z",
+  "wasmHash": "26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b",
+  "wasmCommit": "e590e21182c88d46456896c6fcfdb05a1ec50022",
+  "wasmRun": "52035919111",
+  "wasmBytes": 11279,
   "asset": {
     "code": "USDC",
-    "issuer": "GCJU3JEKQOU5A3S7ILVXXVBKZBIOPBXW4ZO2LDSGYCZT3WDRTPEOKYOL",
-    "contract": "CAIOVRPPUFGPHOHBIEFCUJEW6773TH7NXRYSLYSHPJYC33LR4T2JHRGZ",
+    "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
     "decimals": 7,
     "name": { "es": "USDC de prueba", "en": "test USDC" }
   },
@@ -22,20 +24,20 @@
   },
   "events": {
     "paid": {
-      "contract": "CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH",
+      "contract": "CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S",
       "price": "100000000",
       "feeBps": 250,
       "capacity": 1000,
       "benefits": 2,
-      "explorer": "https://stellar.expert/explorer/testnet/contract/CDKKJV3QFG4RBYLRIRTWMXFBAQVY5NP3THXBNDT7PX7ICWSCN3GCZ5UH"
+      "explorer": "https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S"
     },
     "free": {
-      "contract": "CDKAPFK7NM4MCITFNAOTOBRTCFALZVL3MU7V7N3PTY7LURHSMNTMU2E5",
+      "contract": "CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM",
       "price": "0",
       "feeBps": 250,
       "capacity": 1000,
       "benefits": 1,
-      "explorer": "https://stellar.expert/explorer/testnet/contract/CDKAPFK7NM4MCITFNAOTOBRTCFALZVL3MU7V7N3PTY7LURHSMNTMU2E5"
+      "explorer": "https://stellar.expert/explorer/testnet/contract/CBF2R7H3VB7YC2F47PAUFVM6PS4A6KCQ3JHQJYV4UI5T3VQJJYOR7GYM"
     }
   },
   "demoAccounts": {

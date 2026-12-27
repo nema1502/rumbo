@@ -27,7 +27,7 @@ import { getMailer } from "../mailer.ts";
 import { pollarPerson } from "../pollar-persona.ts";
 import { emailKey, getRepo, normalizeEmail, type EventRecord, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
 import { ensureTicketTypeContract } from "../kit/publicar.ts";
-import { NETWORK_PASSPHRASE, getTestAsset, isContractError, rumboPass, walletChain } from "../stellar.ts";
+import { NETWORK_PASSPHRASE, UsdcUnavailable, chargesOtherAsset, getTestAsset, isContractError, rumboPass, walletChain } from "../stellar.ts";
 import { solanaEnabled } from "../solana/index.ts";
 import { getOrCreateAccessKey } from "./acceso.ts";
 import { buildPassEmail } from "./correo.ts";
@@ -95,6 +95,10 @@ export function cleanDiet(raw: string | null | undefined): string | null {
 export type FailureReason =
   | "sold_out"
   | "not_paid"
+  /** No se consiguió el USDC de prueba para pagar la entrada: nadie lo vende, el precio está fuera de lugar o la red no contesta. */
+  | "no_usdc"
+  /** El contrato de la entrada cobra con otro USDC que el de este Rumbo (el evento se publicó antes de cambiarlo). */
+  | "other_asset"
   | "network"
   | "misconfigured"
   | "too_many"
@@ -237,6 +241,7 @@ function ownChain(): OwnAccountChain {
 
 /** Lo que dijo el contrato (o la red) al inscribir, como motivo de la inscripción que no salió. AlreadyHasPass se trata aparte. */
 function chainFailure(error: unknown): RegistrationResult {
+  if (error instanceof UsdcUnavailable) return failed("no_usdc", `${error.message} (${error.reason})`);
   if (isContractError(error, "SoldOut")) return failed("sold_out", describe(error));
   if (isContractError(error, "NotPaid")) return failed("not_paid", describe(error));
   if (isContractError(error, "NotFree") || isContractError(error, "NotConfigured")) return failed("misconfigured", describe(error));
@@ -432,6 +437,11 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
       paid = own.priceUsdc > 0;
     }
   }
+  if (paid) {
+    // Antes de crear una cuenta o de comprar USDC. Si la red no contesta no se decide nada: sigue, y lo dice la compra.
+    const other = await chargesOtherAsset(contractId).catch(() => false);
+    if (other) return failed("other_asset", `el contrato ${contractId} no cobra con el USDC de este Rumbo (${getTestAsset().contract})`);
+  }
   const diet = cleanDiet(input.diet);
   if (diet && pass.diet !== diet) pass = await repo.updatePass(pass.id, { diet });
   const contactConsent = input.contactConsent === true;
@@ -449,9 +459,9 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   const accounts = getAccountProvider(repo);
   let account: string;
   try {
-    account = await accounts.getOrCreateForPerson(person.id);
+    account = await accounts.getOrCreateForPerson(person.id, paid ? ticketType.priceUsdc : 0);
   } catch (error) {
-    return failed("network", describe(error));
+    return chainFailure(error);
   }
 
   let txHash: string | null = null;
