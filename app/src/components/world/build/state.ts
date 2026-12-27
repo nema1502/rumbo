@@ -1,6 +1,5 @@
-// Lo que decide la pantalla de armar: qué se pone, qué se saca, qué se sugiere, qué se puede deshacer y qué falta para
-// publicar. Es una función sola, sin pantalla ni navegador: BuildStage.tsx la usa con useReducer, y se prueba entera en
-// tests/mundo-armar.test.mjs.
+// Lo que decide la pantalla de armar: qué se pone, qué se saca, qué se sugiere y qué se puede deshacer. Es una función sola,
+// sin pantalla ni navegador: BuildStage.tsx la usa con useReducer, y se prueba entera en tests/mundo-armar.test.mjs.
 import type { T } from "../../../i18n/index.ts";
 import { suggestedName, withCapacity } from "../../../world/plan.ts";
 import type { Range } from "../../../world/places.ts";
@@ -10,7 +9,10 @@ import type { OptionalPlaceId, PlaceId, PlaceOptions, WorldLook, WorldPlan } fro
 // ---------- La forma ----------
 
 /** Las fichas que se abren: la de cada lugar, y las de lo que vale para el evento entero. */
-export type CardId = PlaceId | "people" | "when" | "where" | "look";
+export type CardId = PlaceId | "people" | "when" | "where" | "look" | "more";
+
+/** El botón que abre cada ficha: al cerrarla, el foco vuelve ahí. */
+export const openerId = (card: CardId): string => `build-open-${card}`;
 
 /** Dos lugares que se ayudan. Se dice una vez, al ponerlos juntos, porque así funciona Rumbo. */
 const PAIRS = [
@@ -20,7 +22,7 @@ const PAIRS = [
 ] as const satisfies readonly { id: string; places: readonly PlaceId[] }[];
 export type PairId = (typeof PAIRS)[number]["id"];
 
-/** Lo que hace falta para publicar y nadie puede elegir por la persona. */
+/** Lo que el servidor puede pedir antes de guardar, y se completa en algún lugar de la pantalla. */
 export type MissingField = "name" | "city" | "organizer";
 
 /** Lo último que pasó: se dice en la pantalla y se lo dice al lector de pantalla. */
@@ -81,9 +83,6 @@ export function openBuild(plan: WorldPlan, notice: Notice | null = null): BuildS
 export const CAPACITY_RANGE: Range = { min: 10, max: 1000, step: 10 };
 export const CAPACITY_CHIPS: readonly number[] = [30, 60, 120, 200, 300, 500];
 
-/** Lo más corto que puede ser un nombre, como en el servidor (checkEventBasics). */
-export const NAME_MIN = 3;
-
 /** Un paso de más o de menos. Cae siempre en un número redondo, y lo que ya estaba pasado del tope puede bajar. */
 export function stepped(value: number, { min, max, step }: Range, direction: 1 | -1): number {
   const next = direction === 1 ? (Math.floor(value / step) + 1) * step : (Math.ceil(value / step) - 1) * step;
@@ -100,14 +99,6 @@ export function nextSuggestion({ plan, declined }: BuildState, { without }: Pick
 
 function suggestedNames(t: T, { template, city }: WorldPlan): string[] {
   return nameKeys(template).map((_, turn) => suggestedName(t, template, city, turn));
-}
-
-/** Lo primero que falta, en el orden en que se ve en la pantalla. */
-export function missingField({ name, city, organizer }: WorldPlan): MissingField | null {
-  if (name.trim().length < NAME_MIN) return "name";
-  if (!city.trim()) return "city";
-  if (!organizer.trim()) return "organizer";
-  return null;
 }
 
 /** Dónde se completa cada cosa. El nombre está siempre a la vista: no tiene ficha. */

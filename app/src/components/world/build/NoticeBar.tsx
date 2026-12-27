@@ -1,0 +1,59 @@
+"use client";
+// Lo último que pasó, dicho en una línea. El lector de pantalla se entera de todo; en la pantalla aparece solo lo que no se
+// ve en la isla: por qué dos lugares van bien juntos, lo que falta, o que algo se puede deshacer.
+import { useEffect, useRef } from "react";
+import { useT } from "@/i18n/client.tsx";
+import type { T } from "@/i18n/index.ts";
+import type { TemplateId } from "@/lib/plantillas.ts";
+import { placeText } from "./place-text.ts";
+import type { BuildAction, Notice } from "./state.ts";
+
+/** Lo que se tarda en leer una línea con calma y llegar al botón. */
+const SHOWN_MS = 7000;
+
+function noticeText(t: T, template: TemplateId, notice: Notice): string {
+  switch (notice.kind) {
+    case "placed":
+      return notice.pair ? t(`mundo.armar.aviso.${notice.pair}`) : t("mundo.armar.aviso.placed", { lugar: placeText(t, template, notice.place, "nombre") });
+    case "removed":
+      return t("mundo.armar.aviso.removed", { lugar: placeText(t, template, notice.place, "nombre") });
+    case "needsOne":
+      return t(`mundo.armar.aviso.needsOne.${notice.place}`);
+    case "missing":
+      return t(`mundo.armar.aviso.missing.${notice.field}`);
+    default:
+      return t(`mundo.armar.aviso.${notice.kind}`);
+  }
+}
+
+/** Que un lugar cayó en la isla ya se ve: eso se dice en voz alta y nada más. */
+const isSeen = (notice: Notice): boolean => notice.kind === "placed" && notice.pair === null;
+
+interface NoticeBarProps {
+  notice: Notice | null;
+  template: TemplateId;
+  dispatch(action: BuildAction): void;
+}
+
+export function NoticeBar({ notice, template, dispatch }: NoticeBarProps) {
+  const t = useT();
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setInterval(() => {
+      // Mientras alguien está por tocar "Deshacer", espera.
+      if (!bar.current?.matches(":hover, :focus-within")) dispatch({ type: "dismissNotice" });
+    }, SHOWN_MS);
+    return () => clearInterval(timer);
+  }, [notice, dispatch]);
+  return (
+    <div className="build-notice" ref={bar} data-shown={(notice !== null && !isSeen(notice)) || undefined}>
+      <p role="status">{notice && noticeText(t, template, notice)}</p>
+      {notice && "undo" in notice && (
+        <button type="button" onClick={() => dispatch({ type: "undo" })}>
+          {t("mundo.armar.deshacer")}
+        </button>
+      )}
+    </div>
+  );
+}

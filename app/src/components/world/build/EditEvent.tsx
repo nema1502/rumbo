@@ -1,0 +1,56 @@
+"use client";
+// Un borrador que ya está guardado, abierto otra vez como isla. Se arma igual que uno nuevo; al guardar viaja con su huella,
+// para no pisar lo que haya cambiado otra persona del equipo.
+import { unstable_rethrow } from "next/navigation";
+import { useCallback, useState, type ReactNode } from "react";
+import { useT } from "@/i18n/client.tsx";
+import type { SaveError } from "@/world/saving.ts";
+import type { WorldPlan } from "@/world/types.ts";
+import { BuildStage, type BuildSettings } from "./BuildStage.tsx";
+import { WakingStage } from "./WakingStage.tsx";
+import { problemOf, type SaveIsland } from "./saving.ts";
+import type { Notice } from "./state.ts";
+import { forgetPlan, recallPlan, rememberPlan } from "./tab-memory.ts";
+import { useIsAwake } from "./useIsAwake.ts";
+
+/** La acción del servidor que guarda un borrador. Si se pidió publicar y salió bien no contesta: lleva a la página que sigue. */
+export type KeepIsland = (eventId: string, version: string, plan: WorldPlan, publish: boolean) => Promise<{ ok: true; island: { version: string } } | { ok: false; error: SaveError }>;
+
+interface EditEventProps {
+  eventId: string;
+  /** La huella del borrador como se abrió. */
+  version: string;
+  plan: WorldPlan;
+  greeting: Notice | null;
+  settings: BuildSettings;
+  /** El formulario de siempre, con todos los detalles. */
+  formHref: string;
+  back: ReactNode;
+  keep: KeepIsland;
+}
+
+export function EditEvent({ eventId, version: opened, plan, greeting, settings, formHref, back, keep }: EditEventProps) {
+  const t = useT();
+  const isAwake = useIsAwake();
+  const [version, setVersion] = useState(opened);
+  const remember = useCallback((now: WorldPlan) => rememberPlan({ event: eventId, base: version }, now), [eventId, version]);
+  if (!isAwake) return <WakingStage look={plan.look} formHref={formHref} />;
+
+  const save: SaveIsland = async (now, next) => {
+    try {
+      const saved = await keep(eventId, version, now, next === "publish");
+      if (!saved.ok) return problemOf(t, saved);
+      forgetPlan({ event: eventId, base: version });
+      setVersion(saved.island.version);
+      if (next === "details") location.assign(formHref);
+      return null;
+    } catch (error) {
+      // Irse a publicar también llega como un error: ese es de Next.
+      unstable_rethrow(error);
+      return problemOf(t, { error: "general" });
+    }
+  };
+
+  const kept = recallPlan({ event: eventId, base: opened });
+  return <BuildStage initial={kept ?? plan} greeting={kept ? { kind: "restored" } : greeting} isShow={!kept} settings={settings} back={back} save={save} onChange={remember} />;
+}

@@ -1,20 +1,24 @@
 // Lo que decide la pantalla de armar: qué pasa al tocar un lugar, qué se sugiere, qué se deshace, qué sigue a la ciudad y al
-// cupo, qué falta para publicar, qué dice la credencial de muestra y qué recuerda la pestaña.
+// cupo, qué se pide si algo falta, qué dice la credencial de muestra y qué recuerda la pestaña.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { entornoDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
-const { makeT } = await import("../src/i18n/index.ts");
+const { dictionaries, makeT } = await import("../src/i18n/index.ts");
 const { TEMPLATE_IDS } = await import("../src/lib/plantillas.ts");
-const { MAX_CAPACITY, TemplateInputError, checkTemplateInput } = await import("../src/server/kit/plantillas.ts");
+const { MAX_CAPACITY, checkTemplateInput } = await import("../src/server/kit/plantillas.ts");
+const { safeReturnPath } = await import("../src/server/panel-sesion.ts");
+const { SAVE_ERRORS } = await import("../src/world/saving.ts");
 const { PLACES, amountsFor } = await import("../src/world/places.ts");
 const { newEventInput, proposePlan } = await import("../src/world/plan.ts");
 const { TEMPLATE_WORLDS } = await import("../src/world/templates.ts");
+const { buildHref, signInHref, templateIn } = await import("../src/components/world/build/address.ts");
 const { citiesFor } = await import("../src/components/world/build/cities.ts");
 const { formatDollars, helpersNeeded, sponsorForecast } = await import("../src/components/world/build/estimates.ts");
 const { attendeeName, crewSentence, passLines } = await import("../src/components/world/build/pass.ts");
-const { CAPACITY_CHIPS, CAPACITY_RANGE, NAME_MIN, missingField, nextSuggestion, openBuild, reduceBuild, stepped } = await import("../src/components/world/build/state.ts");
+const { CAPACITY_CHIPS, CAPACITY_RANGE, nextSuggestion, openBuild, reduceBuild, stepped } = await import("../src/components/world/build/state.ts");
+const { problemOf, quotaText } = await import("../src/components/world/build/saving.ts");
 const { NEW_EVENT, forgetPlan, recallPlan, rememberPlan } = await import("../src/components/world/build/tab-memory.ts");
 const { clock, endSentence, shortDay } = await import("../src/components/world/build/when.ts");
 
@@ -141,20 +145,7 @@ test("los cupos que se ofrecen los acepta el servidor, y el auspicio entra en el
   }
 });
 
-// ---------- Lo que falta para publicar ----------
-
-test("lo que falta se pide de a una cosa, y es lo mismo que pide el servidor", () => {
-  const casos = { name: { name: "Yo" }, city: { city: " " }, organizer: { organizer: "" } };
-  const delServidor = { name: "name", city: "place", organizer: "organizer" };
-  for (const [campo, cambio] of Object.entries(casos)) {
-    const plan = { ...proponer("meetup"), ...cambio };
-    assert.equal(missingField(plan), campo);
-    assert.throws(() => checkTemplateInput({ ...newEventInput(plan), lang: "es" }), (error) => error instanceof TemplateInputError && error.field === delServidor[campo]);
-  }
-  const justo = { ...proponer("meetup"), name: "x".repeat(NAME_MIN) };
-  assert.equal(missingField(justo), null);
-  assert.equal(checkTemplateInput({ ...newEventInput(justo), lang: "es" }).name.length, NAME_MIN);
-});
+// ---------- Lo que frena una publicación ----------
 
 test("pedir lo que falta abre la ficha donde se completa", () => {
   const pedir = (field) => jugar(abrir("meetup"), [{ type: "askFor", field }]);
@@ -162,6 +153,25 @@ test("pedir lo que falta abre la ficha donde se completa", () => {
   assert.equal(pedir("city").card, "where");
   assert.equal(pedir("name").card, null, "el nombre está siempre a la vista");
   assert.deepEqual(pedir("city").notice, { kind: "missing", field: "city" });
+});
+
+test("lo que contesta el servidor se explica en palabras; el tope dice además cuándo se libera", () => {
+  for (const [error, clave] of Object.entries(SAVE_ERRORS)) assert.deepEqual(problemOf(t, { error }), { error, text: dictionaries.es[clave] }, error);
+  const HORA = 3600_000;
+  assert.equal(quotaText(t, { ok: false, reason: "quota", limit: 3, freesInMs: 5.2 * HORA }), "Ya creaste 3 eventos en las últimas veinticuatro horas, el máximo por cuenta. Vas a poder crear otro en unas 6 horas.");
+  assert.match(quotaText(t, { ok: false, reason: "quota", limit: 1, freesInMs: HORA / 2 }), /^Ya creaste un evento .* menos de una hora\.$/);
+  assert.match(quotaText(t, { ok: false, reason: "ip", freesInMs: HORA }), /^Desde esta conexión/);
+  assert.match(quotaText(t, { ok: false, reason: "global", freesInMs: HORA }), /^Hoy ya se crearon en Rumbo/);
+});
+
+test("para entrar con la cuenta se vuelve a la misma isla, y la dirección dice de qué tipo es", () => {
+  for (const id of TEMPLATE_IDS) {
+    const vuelta = new URLSearchParams(signInHref(buildHref(id)).split("?")[1]).get("volver");
+    assert.equal(safeReturnPath(vuelta), vuelta, id);
+    assert.equal(templateIn(new URL(vuelta, "http://rumbo.test").search), id);
+  }
+  assert.equal(templateIn("?plantilla=otra"), null);
+  assert.equal(templateIn(""), null);
 });
 
 // ---------- El logo ----------
