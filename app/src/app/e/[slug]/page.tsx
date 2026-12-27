@@ -14,7 +14,7 @@ import { getLang, getT } from "@/i18n/server.ts";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
 import { CHARACTERS } from "@/lib/nombres-muestra.ts";
 import { guestSignupEnabled, pollarEnabled } from "@/server/accounts.ts";
-import { isSoldOut, readContractCapacity } from "@/server/evento/cupo.ts";
+import { soldOutTickets } from "@/server/evento/cupo.ts";
 import { formatEventHeadline, formatEventWhen, joinList } from "@/server/evento/fecha.ts";
 import { eventIncludes, ticketIncludes, type IncludedDetail } from "@/server/evento/incluye.ts";
 import { eventPlace } from "@/server/evento/lugar.tsx";
@@ -46,10 +46,10 @@ interface Offer {
   isSoldOut: boolean;
 }
 
-/** Si el contrato de una entrada ya no emite más, se dice que está agotada (se lee una vez por minuto, no en cada carga). */
+/** Si se llenó el evento, o el contrato de una entrada ya no emite más, se dice que está agotada. */
 async function readOffers(event: EventRecord, tickets: readonly TicketType[]): Promise<Offer[]> {
-  const capacities = await Promise.all(tickets.map((ticket) => readContractCapacity(ticket.contractId ?? event.contractId)));
-  return tickets.map((ticket, i) => ({ ticket, isSoldOut: isSoldOut(capacities[i] ?? null) }));
+  const soldOut = await soldOutTickets(getRepo(), event, tickets);
+  return tickets.map((ticket) => ({ ticket, isSoldOut: soldOut.has(ticket.id) }));
 }
 
 /** La del botón grande: la gratis, si queda lugar; si no, la primera que se pueda sacar. */
