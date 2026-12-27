@@ -4,7 +4,14 @@
 
 Una votación donde solo votan quienes **entraron** al evento, una vez cada uno, y ningún voto dice de quién es. Para el premio del público de una hackatón o para lo que decide una comunidad. Rust sobre Soroban (`soroban-sdk` 28), con pruebas de conocimiento cero Groth16 sobre BLS12-381.
 
-Hay otras votaciones secretas en Stellar. [Booth](https://github.com/stetang98/booth) congela su padrón antes de abrir la votación, y [ShadowKit](https://github.com/Batuhan4/shadowKit) esconde el conteo hasta que cierra. Con pocos votantes, las dos guardan el secreto mejor que esta ([por qué](#qué-no-garantiza)). Lo que esta suma es la puerta: nadie escribe el padrón. El derecho a votar sale de haber entrado, y lo comprueba un contrato.
+Hay otras votaciones secretas en Stellar. [Booth](https://github.com/stetang98/booth) congela su padrón antes de abrir la votación, y [ShadowKit](https://github.com/Batuhan4/shadowKit) esconde el conteo hasta que cierra. Cada una tapa una fuga que esta todavía tiene ([cuáles](#qué-no-garantiza)). Con pocos votantes, el conteo final delata votos en las tres. Lo que esta suma es la puerta: nadie escribe el padrón. El derecho a votar sale de haber entrado, y lo comprueba un contrato.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/img/secret-vote-es-still.webp">
+  <img src="../../docs/img/secret-vote-es.webp" width="100%" alt="Dieciséis personas que entraron por la puerta están paradas en círculo, y cada una deja un sello en el piso. Un voto prueba que es de alguna de las dieciséis, y no dice de cuál. La misma persona vota otra vez, sale el mismo número, y no pasa. Al final cualquiera puede contar los votos, y ninguno dice de quién es.">
+</picture>
+
+[Qué es cada dibujo en el código, y qué deja afuera](../../docs/animations/README.md#how-a-vote-can-be-secret-and-its-result-checked), en inglés.
 
 Cada votación despliega su propio contrato. Votar son dos pasos:
 
@@ -25,7 +32,7 @@ Lo de quién vota y cuántas veces necesita una puerta honesta y una llave de la
 ## Qué no garantiza
 
 - **Quién se anotó es público**, con su cuenta y la hora. Lo que no se sabe es qué votó.
-- **Con poca gente, el conteo habla.** Si votan todos lo mismo, se sabe qué votó cada uno. El contrato pide dos personas como mínimo; la app no deja abrir una con menos de cinco y sugiere diez.
+- **Con poca gente, el conteo habla.** Si votan todos lo mismo, se sabe qué votó cada uno. El contrato pide dos personas como mínimo; la app no deja abrir una con menos de diez y sugiere veinte ([cuánta gente hace falta](../../docs/paper/README.md#the-two-calculations)).
 - **Rumbo podría abrir una votación solo para vos.** Hasta que te anotás, la dirección del contrato la dice nuestro servidor. Un servidor que mienta podría darte otra, con la misma pregunta y una lista llena de cuentas suyas, y ahí sabría qué elegiste. En la cadena esa votación se ve tan verdadera como las demás, así que el teléfono no la distingue. Tu credencial muestra el identificador de la votación: comparalo con el del teléfono de otra persona, no solo con nuestra página. De fondo se arregla en los contratos: el evento tendría que decir cuáles son sus votaciones.
 - **Votar apurado delata, aunque haya mucha gente.** Cada voto lleva la raíz con la que se armó, y la raíz dice con cuántos anotados. Si la persona 37 se anota y vota enseguida, su voto sale con la raíz de 37, que existe recién desde que ella se anotó. Por eso la app abre el voto cuando se anotaron cinco personas más, o a los dos a cuatro minutos (al azar) si no viene nadie. Eso hace más difícil adivinar, no imposible: si nadie se anotó después, el voto sigue llevando la lista que termina en esa persona. Además, cuándo se anota cada una lo decide nuestro servidor, que podría espaciarlas para que pase eso. Quien quiera puede votar sin esperar, avisado. De fondo se arregla en otra versión del contrato: cerrar la lista primero y votar después, todos con la misma raíz.
 - **El mínimo cuenta anotados, no desconocidos.** Quien maneja la puerta puede llenar la lista con cuentas propias. Como conoce los números de esas cuentas, descarta sus votos y los que quedan son de muy poca gente.
