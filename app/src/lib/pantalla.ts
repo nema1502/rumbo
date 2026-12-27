@@ -6,9 +6,10 @@ export const SCREEN_KEY_QUERY = "pantalla";
 
 /**
  * Quién abrió la pantalla en vivo: quien organiza, con su clave del panel (ve el enlace del proyector y maneja el
- * sorteo), o el proyector, con su propio enlace (solo mira: sin el panel ni los botones del sorteo).
+ * sorteo), o el proyector, con su propio enlace (solo mira: sin el panel ni los botones del sorteo). La de un evento de
+ * muestra la mira cualquiera, sin enlace especial.
  */
-export type ScreenAccess = { kind: "organizer"; screenKey: string } | { kind: "screen"; key: string };
+export type ScreenAccess = { kind: "organizer"; screenKey: string } | { kind: "screen"; key: string } | { kind: "sample" };
 
 /** Qué se ve: la isla con lo que está pasando, las cifras grandes, o "El día otra vez". */
 export type ScreenView = "island" | "numbers" | "day";

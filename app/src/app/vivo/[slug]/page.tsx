@@ -1,7 +1,8 @@
 // La pantalla en vivo, para proyectar en el evento: su isla con la gente que va entrando, lo que entrega cada mesa, el
 // auspicio y la votación. Con un botón, las cifras grandes de siempre (?vista=cifras) o "El día otra vez" (?dia=1). Se
 // actualiza sola cada tres segundos. La abre quien organiza con su clave (la misma del panel) y desde ahí copia el enlace
-// para el proyector (?pantalla=...), que muestra la pantalla y nada más: esa computadora no lleva la clave del panel.
+// para el proyector (?pantalla=...), que muestra la pantalla y nada más: esa computadora no lleva la clave del panel. La de un
+// evento de muestra se abre sin clave.
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
@@ -14,6 +15,7 @@ import { pollarEnabled } from "@/server/accounts.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { getRepo, type EventRecord } from "@/server/repo.ts";
 import { getLiveState, getOrCreateScreenKey, verifyScreenKey } from "@/server/vivo.ts";
+import { isSampleScreen } from "@/server/vivo/acceso.ts";
 import { readDay } from "@/server/vivo/dia.ts";
 import { eventWorld } from "@/server/world/event-world.ts";
 
@@ -41,8 +43,9 @@ export default async function VivoPage({ params, searchParams }: { params: Param
   const key = query[PANEL_KEY_QUERY];
   if (typeof key === "string" && key) redirect(`/api/admin/${slug}/entrar?k=${encodeURIComponent(key)}&next=vivo`);
 
-  const t = await getT();
   if (!(await panelAccess(event))) {
+    if (await isSampleScreen(event.id)) return <Screen event={event} acceso={{ kind: "sample" }} query={query} />;
+    const t = await getT();
     return <AccesoPanel slug={slug} eventName={event.name} t={t} error={query.error === "clave"} next="vivo" conCuenta={pollarEnabled()} />;
   }
   return <Screen event={event} acceso={{ kind: "organizer", screenKey: await getOrCreateScreenKey(event.id) }} query={query} />;
