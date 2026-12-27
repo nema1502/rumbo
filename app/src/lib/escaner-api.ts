@@ -225,6 +225,14 @@ export interface NoteResult {
  */
 export const SYNC_BATCH_SIZE = 2;
 
+/**
+ * Cuántos van en el próximo pedido. Si algo quedó sin confirmar, la red está lenta y no se sube: así, después de un
+ * pedido que se cortó por tiempo, el celular sigue de a pocos hasta que uno salga entero.
+ */
+export function nextBatchSize(current: number, { results, batch = current }: Pick<SyncResponse, "results" | "batch">): number {
+  return results.some((r) => r.status === "retry") ? Math.min(current, batch) : batch;
+}
+
 // ---------- La puerta, a mano ----------
 // Solo el código del puesto Puerta abre estas dos rutas (src/server/puerta.ts). Lo que se marca a mano va por
 // la cola de siempre; lo que lo distingue es el id del escáner.

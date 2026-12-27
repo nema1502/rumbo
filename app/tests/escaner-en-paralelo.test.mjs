@@ -13,7 +13,7 @@ const { ContractError, rumboPass, sendingLanes } = await import("../src/server/s
 const { processScanItems } = await import("../src/server/escaner.ts");
 const { ensureStationCodes } = await import("../src/server/panel.ts");
 const { createStand } = await import("../src/server/stands.ts");
-const { GATE_STATION, STOCK_EXCEEDED, SYNC_BATCH_SIZE } = await import("../src/lib/escaner-api.ts");
+const { GATE_STATION, STOCK_EXCEEDED, SYNC_BATCH_SIZE, nextBatchSize } = await import("../src/lib/escaner-api.ts");
 const { POST: sync } = await import("../src/app/api/scan/sync/route.ts");
 
 const repo = getRepo();
@@ -157,6 +157,15 @@ test("con tope, los canjes que entran a la vez avisan justo los que se pasaron",
 });
 
 // ---------- Cuántos puede mandar el escáner la próxima vez ----------
+
+test("el escáner sube a lo que dice el servidor solo si el pedido salió entero", () => {
+  const results = (...estados) => estados.map((status, i) => ({ clientId: `${i}`, status, txHash: null, error: null }));
+  assert.equal(nextBatchSize(2, { results: results("synced", "duplicate", "rejected"), batch: 8 }), 8);
+  assert.equal(nextBatchSize(2, { results: results("synced", "retry"), batch: 8 }), 2, "con la red lenta sigue de a pocos");
+  assert.equal(nextBatchSize(8, { results: results("retry"), batch: 2 }), 2, "bajar, baja siempre");
+  assert.equal(nextBatchSize(8, { results: results("synced", "retry"), batch: 8 }), 8);
+  assert.equal(nextBatchSize(4, { results: [] }), 4, "si no viene, sigue con lo que sabía");
+});
 
 /** Un servidor con ocho canales pedidos, de los que hay `listos`. Al mirarlos aparecen `alMirar`. */
 function canales(listos, alMirar = listos) {

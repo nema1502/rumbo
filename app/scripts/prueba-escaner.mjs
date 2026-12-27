@@ -15,10 +15,10 @@
 //      entrada a mano y agregar a alguien en el momento; en la mesa el buscador no aparece,
 //   7. comprueba en la cadena con status() que la entrada y el canje quedaron, y en la base el espejo,
 //   8. mide las tres pantallas en 1440x900, 973x700 y 390x844 (sin scroll horizontal, acción a la vista).
-// Tarda unos dos minutos (cada registro es una transacción). Deja capturas en --capturas (por defecto data/capturas-escaner).
-//   node scripts/prueba-escaner.mjs [--base http://localhost:3000] [--port 9445] [--capturas carpeta]
-// Sin --base va contra la pnpm demo de este clon, si está prendida. Sin --port, Chrome elige un puerto libre. Si Chrome no
-// está en el lugar de siempre, su ruta va en la variable CHROME.
+// Tarda unos dos minutos y medio (cada registro es una transacción). Deja capturas en --capturas (por defecto data/capturas-escaner).
+//   node scripts/prueba-escaner.mjs [--base http://localhost:3000] [--capturas carpeta]
+// Sin --base va contra la pnpm demo de este clon, si está prendida. Si Chrome no está en el lugar de siempre, su
+// ruta va en la variable CHROME.
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -42,7 +42,6 @@ function direccionDeLaDemo() {
   }
 }
 const BASE = arg("--base", direccionDeLaDemo() || process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000").replace(/\/$/, "");
-const PORT = Number(arg("--port", process.env.CDP_PORT || 0));
 const CAPTURAS = arg("--capturas", join(APP_DIR, "data", "capturas-escaner"));
 mkdirSync(CAPTURAS, { recursive: true });
 
@@ -146,7 +145,7 @@ await conReintentos(() => stellar.rumboPass.checkIn(doble.contract, doble.accoun
 // ---------- Chrome, por el protocolo de DevTools ----------
 
 class Navegador {
-  static async abrir(port) {
+  static async abrir() {
     const profile = mkdtempSync(join(tmpdir(), "rumbo-escaner-"));
     const proc = spawn(
       findChrome(),
@@ -162,7 +161,8 @@ class Navegador {
         // Una cámara de mentira, con permiso dado: así la pantalla de la cámara se ve y se mide
         "--use-fake-ui-for-media-stream",
         "--use-fake-device-for-media-stream",
-        `--remote-debugging-port=${port}`,
+        // El puerto lo elige Chrome, y lo anota en su perfil: así no se confunde con otro Chrome que ya esté abierto.
+        "--remote-debugging-port=0",
         `--user-data-dir=${profile}`,
         "--window-size=1440,900",
         "about:blank",
@@ -170,29 +170,38 @@ class Navegador {
       { stdio: "ignore" },
     );
     const salio = new Promise((r) => proc.once("exit", r));
-    for (let i = 0; ; i++) {
-      if (proc.exitCode !== null) throw new Error(`Chrome se cerró al arrancar${port ? ` (¿el puerto ${port} está tomado?)` : ""}`);
+    /** Cierra Chrome y borra su perfil cuando ya soltó los archivos. */
+    const soltar = async () => {
+      proc.kill();
+      await Promise.race([salio, sleep(5000)]);
       try {
-        // Chrome anota en su perfil en qué puerto quedó: así no se confunde con otro Chrome que ya esté abierto.
+        rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+      } catch {
+        /* queda para la próxima */
+      }
+    };
+    for (let i = 0; ; i++) {
+      if (proc.exitCode !== null || i > 100) {
+        await soltar();
+        throw new Error(proc.exitCode !== null ? "Chrome se cerró al arrancar" : "Chrome no expuso DevTools");
+      }
+      try {
         const [puerto, ruta] = readFileSync(join(profile, "DevToolsActivePort"), "utf8").split(/\r?\n/);
         const ws = new WebSocket(`ws://127.0.0.1:${puerto}${ruta}`);
         await new Promise((res, rej) => {
           ws.addEventListener("open", res);
           ws.addEventListener("error", rej);
         });
-        return new Navegador(ws, proc, profile, salio);
+        return new Navegador(ws, soltar);
       } catch {
-        if (i > 100) throw new Error("Chrome no expuso DevTools");
         await sleep(200);
       }
     }
   }
 
-  constructor(ws, proc, profile, salio) {
+  constructor(ws, soltar) {
     this.ws = ws;
-    this.proc = proc;
-    this.profile = profile;
-    this.salio = salio;
+    this.soltar = soltar;
     this.id = 0;
     this.pending = new Map();
     this.listeners = [];
@@ -235,17 +244,7 @@ class Navegador {
     } catch {
       /* ya cerrado */
     }
-    try {
-      this.proc.kill();
-    } catch {
-      /* ya cerrado */
-    }
-    await Promise.race([this.salio, sleep(5000)]);
-    try {
-      rmSync(this.profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
-    } catch {
-      /* queda para la próxima */
-    }
+    await this.soltar();
   }
 }
 
@@ -413,7 +412,7 @@ async function esperarSincronizado(pagina, ms = 120_000) {
   return { ok, chips: await pagina.eval(`__esc.chips()`) };
 }
 
-const nav = await Navegador.abrir(PORT);
+const nav = await Navegador.abrir();
 let swSession = null;
 let pagina;
 

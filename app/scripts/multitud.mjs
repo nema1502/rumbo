@@ -70,7 +70,7 @@ const { registerForEvent } = await import("../src/server/evento/inscripcion.ts")
 const { ensureStationCodes } = await import("../src/server/panel.ts");
 const { buildPrintedPayload } = await import("../src/server/qr.ts");
 const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
-const { SYNC_BATCH_SIZE } = await import("../src/lib/escaner-api.ts");
+const { SYNC_BATCH_SIZE, nextBatchSize } = await import("../src/lib/escaner-api.ts");
 const { abrirCola, nuevaEntrada } = await import("../src/lib/cola.ts");
 // Las rutas importan con "@/", que resuelve Next: acá lo resuelve lo mismo que en las pruebas.
 register("../tests/lib/alias.mjs", import.meta.url);
@@ -116,9 +116,10 @@ async function puerta(event, contrato, gente) {
   for (let pedidos = 0, pendientes; (pendientes = await cola.listPending(event.id)).length > 0; pedidos++) {
     if (pedidos > people * 3) throw new Error(`${pendientes.length} check-ins never reached the network`);
     const lote = pendientes.slice(0, porLote);
-    const { results, batch } = await pedir(sincronizar, { token: session.token, snapshot: false, items: lote });
+    const respuesta = await pedir(sincronizar, { token: session.token, snapshot: false, items: lote });
+    const { results } = respuesta;
     ultima = segundos();
-    porLote = batch ?? porLote;
+    porLote = nextBatchSize(porLote, respuesta);
     for (const r of results) {
       const { name } = quien.get(lote.find((e) => e.clientId === r.clientId).passId);
       if (r.status === "retry") {

@@ -30,6 +30,7 @@ import {
   SYNC_BATCH_SIZE,
   decideVerdict,
   isRevoked,
+  nextBatchSize,
   whoIs,
   type DoorMatch,
   type LocalUsage,
@@ -346,7 +347,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         const invalida = estadoDeSincronizacion(status, data?.error);
         if (invalida) return invalida;
         if (!data || status !== 200) throw new Error(`HTTP ${status}`);
-        if (data.batch) porLoteRef.current = data.batch;
+        porLoteRef.current = nextBatchSize(porLoteRef.current, data);
         for (const result of data.results) {
           hechos.add(result.clientId);
           if (result.status === "retry") {
