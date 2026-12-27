@@ -3,7 +3,7 @@
 // La página genérica busca la copia en el almacenamiento del origen, no en este worker.
 const CACHE = "rumbo-credencial-v1";
 const SHELL = "/p/guardada";
-const STATIC = /^\/_next\/static\/.+\.(?:js|css)$/;
+const STATIC = /^\/(?:_next\/static\/.+\.(?:js|css)|letras\/.+\.woff2)$/;
 
 async function preparar() {
   const cache = await caches.open(CACHE);
@@ -11,7 +11,7 @@ async function preparar() {
   if (!response.ok || !response.headers.get("Content-Type")?.includes("text/html")) throw new Error("shell");
   const html = await response.clone().text();
   const recursos = new Set();
-  for (const [, ruta] of html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)) {
+  for (const [, ruta] of html.matchAll(/(?:src|href)="(\/(?:_next\/static|letras)\/[^"]+)"/g)) {
     const url = new URL(ruta, self.location.origin);
     if (url.origin === self.location.origin && STATIC.test(url.pathname) && !url.searchParams.has("k")) recursos.add(url.href);
   }

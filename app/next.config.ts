@@ -53,6 +53,8 @@ const nextConfig: NextConfig = {
     return [
       // Los videos y las imágenes de la landing cambian poco: un día en el navegador, como cuando iba aparte.
       { source: "/assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
+      // Las letras llevan su versión en el nombre: se bajan una vez.
+      { source: "/letras/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       ...PRIVATE_PATHS.map((source) => ({ source, headers: PRIVATE_HEADERS })),
       // El panel, el ingreso y la cuenta tienen formularios que se pueden mandar antes de que cargue la página. Con
       // no-referrer el navegador los manda con Origin: null, y Next contesta 500. same-origin manda el origen a la

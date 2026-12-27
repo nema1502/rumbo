@@ -61,8 +61,7 @@ function fetchWithTimeout(request, ms) {
 
 function isCacheable(request, url) {
   if (request.method !== "GET") return false;
-  if (url.origin === self.location.origin) return !url.pathname.startsWith("/api/");
-  return url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
+  return url.origin === self.location.origin && !url.pathname.startsWith("/api/");
 }
 
 async function networkFirst(request) {
