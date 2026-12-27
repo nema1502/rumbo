@@ -2,13 +2,15 @@
 // Los carteles de los lugares, pegados a la isla. Cada uno cubre su edificio: tocar la mesa es tocar su cartel. Van en
 // HTML y no adentro del dibujo para que la letra mida lo mismo en un celular y en la pared, y para que se llegue a todos
 // con el teclado.
+import type { CSSProperties } from "react";
 import { useT } from "@/i18n/client.tsx";
+import type { T } from "@/i18n/index.ts";
 import { Icon } from "./icons.tsx";
 import { placeKey } from "./places.ts";
 import type { PlaceId } from "./types.ts";
 import { usePinned, type Pin } from "./usePinned.ts";
 
-/** Una caja del escenario, en porcentajes: sale del dibujo (flat/view.ts) o de la cámara del motor. */
+/** Una caja del dibujo, en porcentajes (flat/view.ts). */
 export interface SignBox {
   left: number;
   top: number;
@@ -36,27 +38,36 @@ interface PlaceSignsProps {
   onPlace?(id: PlaceId): void;
 }
 
+const onStage = ({ left, top, width, height }: SignBox): CSSProperties => ({ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` });
+
+/** Lo que dice el cartel con todas las letras, para quien no lo ve: "Comida: 92" o "Poner: Poleras". */
+function spokenSign(t: T, name: string, { count, offered }: Sign): string {
+  if (offered) return t("mundo.cartel.poner", { lugar: name });
+  return count === undefined ? name : t("mundo.cartel.cuenta", { lugar: name, n: count });
+}
+
 export function PlaceSigns({ signs, selected, hovered = null, pin, onPlace }: PlaceSignsProps) {
   return (
     <ul className="world-signs">
-      {signs.map((sign) => (
-        <PlaceSign key={sign.id} sign={sign} selected={selected === sign.id} hovered={hovered === sign.id} pin={pin} onPlace={onPlace} />
+      {signs.map((place) => (
+        <PlaceSign key={place.id} place={place} selected={selected === place.id} hovered={hovered === place.id} pin={pin} onPlace={onPlace} />
       ))}
     </ul>
   );
 }
 
 interface PlaceSignProps extends Pick<PlaceSignsProps, "pin" | "onPlace"> {
-  sign: Sign;
+  place: Sign;
   selected: boolean;
   hovered: boolean;
 }
 
-function PlaceSign({ sign: { id, box, count, offered = false }, selected, hovered, pin, onPlace }: PlaceSignProps) {
+function PlaceSign({ place, selected, hovered, pin, onPlace }: PlaceSignProps) {
   const t = useT();
+  const { id, box, count, offered = false } = place;
   const element = usePinned<HTMLLIElement>(pin, id);
   const name = t(placeKey(id, "corto"));
-  const spoken = offered ? t("mundo.cartel.poner", { lugar: name }) : count === undefined ? name : t("mundo.cartel.cuenta", { lugar: name, n: count });
+  const spoken = spokenSign(t, name, place);
   const sign = (
     <span className="world-sign" aria-hidden="true">
       <Icon name={offered ? "plus" : id} />
@@ -64,9 +75,8 @@ function PlaceSign({ sign: { id, box, count, offered = false }, selected, hovere
       {count !== undefined && <b>{count}</b>}
     </span>
   );
-  const place = { left: `${box.left}%`, top: `${box.top}%`, width: `${box.width}%`, height: `${box.height}%` };
   return (
-    <li ref={element} style={pin ? undefined : place} data-counted={count !== undefined || undefined} data-hovered={hovered || undefined}>
+    <li ref={element} style={pin ? undefined : onStage(box)} data-counted={count !== undefined || undefined} data-hovered={hovered || undefined}>
       {onPlace ? (
         <button type="button" className="world-place" aria-label={spoken} aria-pressed={offered ? undefined : selected} onClick={() => onPlace(id)}>
           {sign}

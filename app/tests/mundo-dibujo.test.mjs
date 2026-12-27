@@ -9,7 +9,8 @@ const { ACCENTS, cssName, paintFor, shadesOf } = await import("../src/world/flat
 const { VIEW, placeBox, placeOnPaper } = await import("../src/world/flat/view.ts");
 const { ACCENT_IDS, PLACE_IDS, THEME_IDS } = await import("../src/world/types.ts");
 
-const css = readFileSync(new URL("../src/world/world.css", import.meta.url), "utf8");
+// En Windows, Git puede dejar el archivo con otro fin de línea.
+const css = readFileSync(new URL("../src/world/world.css", import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const ALL = PLACE_IDS.filter((id) => id !== "gate");
 
 /** Los colores de un bloque de world.css: { "--w-ink": ["#1c3252", "#0d1b30"] }. */
@@ -33,6 +34,11 @@ test("world.css y la paleta dicen los mismos colores, de día y de noche", () =>
       assert.deepEqual(written, wanted, `${theme} ${accent}`);
     }
   }
+});
+
+test("docs/marca.md publica los colores que se pueden elegir", () => {
+  const brand = readFileSync(new URL("../../docs/marca.md", import.meta.url), "utf8");
+  for (const id of ACCENT_IDS) assert.ok(brand.includes(ACCENTS[id].accent.map((color) => color.toUpperCase()).join(" | ")), id);
 });
 
 test("con la luz de la página los colores son variables; con la luz fija van escritos", () => {

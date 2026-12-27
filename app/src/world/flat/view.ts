@@ -38,6 +38,9 @@ export function bearing(degrees: number, radius: number): Point {
   return { x: Math.sin(radians) * radius, y: -Math.cos(radians) * radius * TILT };
 }
 
+/** Un círculo acostado en el piso, para una elipse. */
+export const lying = (radius: number): { rx: number; ry: number } => ({ rx: radius, ry: round(radius * TILT) });
+
 /** Una caja del dibujo, en porcentajes: así vale para cualquier tamaño. */
 interface Box {
   left: number;
@@ -52,6 +55,20 @@ function boxAround({ x, y }: Point, width: number, rise: number, below: number):
     top: ((y - rise - VIEW.y) / VIEW.height) * 100,
     width: (width / VIEW.width) * 100,
     height: ((rise + below) / VIEW.height) * 100,
+  };
+}
+
+/** El mástil de la bandera, plantado en el medio del aro, y lo que mide la tela por dentro, contada desde la punta. */
+export const FLAG = { base: bearing(HEADING, (RING.outer + RING.inner) / 2), mast: 66, logo: { x: 8, y: 10, width: 52, height: 30 } };
+
+/** La caja donde va el logo propio, en la tela de la bandera. */
+export function flagLogoBox(): Box {
+  const { base, mast, logo } = FLAG;
+  return {
+    left: ((base.x + logo.x - VIEW.x) / VIEW.width) * 100,
+    top: ((base.y - mast + logo.y - VIEW.y) / VIEW.height) * 100,
+    width: (logo.width / VIEW.width) * 100,
+    height: (logo.height / VIEW.height) * 100,
   };
 }
 
@@ -72,6 +89,9 @@ export function buoyOnPaper(id: PlaceId): Point {
 export function buoyBox(id: PlaceId): Box {
   return boxAround(buoyOnPaper(id), 44, 36, 10);
 }
+
+/** El giro que reparte puntos en un círculo sin que se encimen ni se note un orden: el de las semillas del girasol. */
+export const SUNFLOWER = 137.508;
 
 /** Un decimal alcanza para un dibujo y achica lo que viaja. */
 export const round = (value: number): number => Math.round(value * 10) / 10;

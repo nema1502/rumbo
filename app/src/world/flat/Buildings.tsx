@@ -266,7 +266,10 @@ function Fountain({ c }: BuildingProps) {
       <ellipse cy="-3" rx="21" ry="8.4" fill={c("water")} />
       <path d="M-15-1c4 4 12 5 17 4M8-8c4 0 7 1 9 3" fill="none" stroke={c("waterLight")} strokeWidth="1.5" strokeLinecap="round" />
       <path d="M-3.5-2-2.5-18H2.5L3.5-2Z" fill={c("creamShade")} />
-      <path d="M-12-20C-19-19-19-8-17-4M12-20C19-19 19-8 17-4M-7-17C-11-15-11-7-10-1M7-17C11-15 11-7 10-1" fill="none" stroke={c("waterLight")} strokeWidth="1.9" strokeLinecap="round" />
+      <g fill="none" stroke={c("waterLight")} strokeWidth="1.9" strokeLinecap="round">
+        <path d="M-12-20C-19-19-19-8-17-4M-7-17C-11-15-11-7-10-1" />
+        <path d="M12-20C19-19 19-8 17-4M7-17C11-15 11-7 10-1" />
+      </g>
       <path d="M-13.5-22C-12-15-5-14 0-14S12-15 13.5-22Z" fill={c("cream")} />
       <path d="M5-14.3C9-15.5 12.5-17 13.5-22H8C8-18 7-15.5 5-14.3Z" fill={c("creamShade")} />
       <ellipse cy="-22" rx="13.5" ry="4.6" fill={c("creamShade")} />
