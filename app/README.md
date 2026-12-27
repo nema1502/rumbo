@@ -11,6 +11,7 @@ pnpm presence                 # a sponsor pays per person who came, with six att
 pnpm door                     # the same through the app: from publishing the event to the payment
 pnpm demo:sponsor             # the guided sample event of pnpm demo, with twelve sample people. Safe to repeat
 pnpm replay                   # a replay, with invented people, of a real workshop that did not use Rumbo
+pnpm day                      # a whole day of a sample hackathon: 150 invented people in three hours
 pnpm crowd                    # twenty people sign up at the same moment, then one phone checks them all in
 pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same tests on Postgres
 ```
