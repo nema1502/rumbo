@@ -34,16 +34,18 @@ The counts and minutes are in [one small file](../app/scripts/data/workshop-2026
 ## The run
 
 <!-- live-run -->
-27 December 2026, from zero, with each minute of that day in one second: 260 seconds in total. [This page](https://rumbo-eventos.vercel.app/pozo/CAVCKRMJW23IMESLMFCANLQVYQ7MM6OOJHKTDPTN5YM5OUPGN23F5FCE/1?lang=en) reads its pool from the network. It shows any pool, so it does not say that this one is a replay: the 35 people it counts are invented.
+27 December 2026, on [the published app](https://rumbo-eventos.vercel.app/e/workshop-replay?lang=en), at the real pace: 96 minutes from the first entry to the last one, and 104 with the preparations. These are the pages it left: [the pool](https://rumbo-eventos.vercel.app/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/1?lang=en), read from the network, and [the report](https://rumbo-eventos.vercel.app/informe/pYadz0kjGebYgRSBYLTSpw?lang=en) that a sponsor would get. The 35 people they count are invented.
 
 | What | How many | On the network |
 |---|---|---|
-| Passes, for invented guests | 49 | [`CCVTADKVFW3MD6VU7JKPH6KXDXALVQ5QXNIGLMWCKELA7WQMIIDDENQA`](https://stellar.expert/explorer/testnet/contract/CCVTADKVFW3MD6VU7JKPH6KXDXALVQ5QXNIGLMWCKELA7WQMIIDDENQA) |
-| Entries repeated. The link is the first one | 35 | [`b454f434`](https://stellar.expert/explorer/testnet/tx/b454f434b71796fc83ed54806cc71d9953dd8e4ce74759ef9e10ebf2bb8523d1) |
-| Counted by two phones | 35 | [`CASRXMMR4ACSK5R26LJD6QJKSXMD3G4E6LX334KXZ2K76E2ANEOJU3XG`](https://stellar.expert/explorer/testnet/contract/CASRXMMR4ACSK5R26LJD6QJKSXMD3G4E6LX334KXZ2K76E2ANEOJU3XG) |
-| Deposited in the pool, 1 USDC per person | 49 USDC | [`CAVCKRMJW23IMESLMFCANLQVYQ7MM6OOJHKTDPTN5YM5OUPGN23F5FCE`](https://stellar.expert/explorer/testnet/contract/CAVCKRMJW23IMESLMFCANLQVYQ7MM6OOJHKTDPTN5YM5OUPGN23F5FCE) |
-| Paid to the organizer, in 6 payments. The link is the biggest one, for 26 people | 35 USDC | [`bae3f0e9`](https://stellar.expert/explorer/testnet/tx/bae3f0e92f8b73272d93288bd4b9788732c5795880f51fff286374dc419062c6) |
-| Back to the sponsor | 14 USDC | [`f88246ab`](https://stellar.expert/explorer/testnet/tx/f88246ab765377b65cb5e99d5464f638d3b65dcc15089c85ac23760dc08079c1) |
+| Passes, for invented guests | 49 | [`CD6YVUFNIBYEE6ES6IORCVYBXSJG4XDL74Z5Y2PE5QA6OUPQ42556HZN`](https://stellar.expert/explorer/testnet/contract/CD6YVUFNIBYEE6ES6IORCVYBXSJG4XDL74Z5Y2PE5QA6OUPQ42556HZN) |
+| Entries repeated. The link is the first one | 35 | [`555ed3f8`](https://stellar.expert/explorer/testnet/tx/555ed3f88af4f20e3496406c4e6a39b79e4958370e603ce77f55850f83b7737b) |
+| Counted by two phones | 35 | [`CBPU7TXVGZDUGJJIOFCPTGHOI6IUGWUK4QMR6BZUT53YD4SUKMH4B4IK`](https://stellar.expert/explorer/testnet/contract/CBPU7TXVGZDUGJJIOFCPTGHOI6IUGWUK4QMR6BZUT53YD4SUKMH4B4IK) |
+| Deposited in the pool, 1 USDC per person | 49 USDC | [`CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3`](https://stellar.expert/explorer/testnet/contract/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3) |
+| Paid to the organizer as people came in, in 31 payments. The link is one of them, for 2 people | 35 USDC | [`9dc3aad5`](https://stellar.expert/explorer/testnet/tx/9dc3aad51c0e4d4caffd91dc9deb48922af9e1a643c8b5743a12e354867e1e3f) |
+| Back to the sponsor | 14 USDC | [`e0188f1e`](https://stellar.expert/explorer/testnet/tx/e0188f1e86e69f06cd42ffc544750437097d259f4d74b1ff16c5135f2362eac6) |
+
+The busiest minute had 8 entries, and by its end the pool had paid for 27 of the 29 people inside.
 <!-- /live-run -->
 
 The command compares three sources, and it ends with an error if one number is different: what the app shows, what the contracts say, and the balances of the accounts.
