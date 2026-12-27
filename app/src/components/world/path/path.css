@@ -6,10 +6,7 @@
 
 /* ---------- El tablero ---------- */
 
-.path-board {
-  position: relative; border-radius: 18px; overflow: hidden; isolation: isolate; container-type: inline-size;
-  --path-label: var(--w-day, #0f1c2e) var(--w-night, #f4efe6);
-}
+.path-board { position: relative; border-radius: 18px; overflow: hidden; isolation: isolate; container-type: inline-size; }
 .path-ground { position: absolute; inset: 0; width: 100%; height: 100%; }
 .path-places { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
 
@@ -29,7 +26,7 @@
 .path-building { width: var(--path-building); overflow: visible; }
 .path-spot { fill: var(--w-path); }
 .path-name {
-  padding: 0.1em 0.6em; border-radius: 999px; white-space: nowrap; color: var(--path-label);
+  padding: 0.1em 0.6em; border-radius: 999px; white-space: nowrap; color: var(--tinta);
   font: 700 0.82rem/1.35 var(--texto);
 }
 @supports (width: 1cqw) {
@@ -51,7 +48,7 @@
 .path-place:is([data-state="idle"], [data-state="ready"]) .path-paint { filter: grayscale(1) opacity(0.6); }
 .path-place[data-next] .path-paint { filter: none; }
 .path-place[data-next] .path-spot { fill: var(--w-bulb); stroke: var(--w-point); stroke-width: 3; stroke-dasharray: 7 5; stroke-linecap: round; }
-.path-place[data-next] .path-name { background: var(--w-point); color: #0f1c2e; }
+.path-place[data-next] .path-name { background: var(--w-point); color: var(--sobre-color); }
 .path-place:not([data-next]) .path-stop[aria-pressed="true"] .path-name { background: var(--w-cream); color: var(--w-ink); }
 
 /* ---------- Lo que hay en la parada elegida ---------- */

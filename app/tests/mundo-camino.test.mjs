@@ -1,6 +1,7 @@
 // El camino de una credencial: qué lugares le tocan, en qué orden van, cuál la espera y qué se dice de cada uno. Y el
 // sendero: cada parada en su sitio del tablero, sin encimarse, y lo pintado hasta donde llegó la persona.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const { mundoCamino } = await import("../src/i18n/mundo-camino.ts");
@@ -159,6 +160,13 @@ test("desde el camino se llega a cada tarjeta que está en la pantalla, y a la v
   assert.equal(linkTo("vote", { ...FULL, ...vote("open") }), "#voto-b");
   assert.equal(linkTo("vote", { ...FULL, checkedIn: false, ...vote("open") }), undefined);
   assert.equal(linkTo("vote", { ...FULL, ...vote("voted") }), undefined);
+});
+
+test("el camino y las tapas toman sus colores de la marca y de la isla: ninguno va escrito en su hoja de estilos", () => {
+  for (const sheet of ["path/path.css", "cover/cover.css"]) {
+    const css = readFileSync(new URL(`../src/components/world/${sheet}`, import.meta.url), "utf8");
+    assert.doesNotMatch(css, /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i, sheet);
+  }
 });
 
 // ---------- El sendero ----------
