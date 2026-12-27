@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import "@/components/evento/evento.css";
 import "@/app/admin/panel.css";
+import { InstalarRumbo } from "@/components/InstalarRumbo.tsx";
 import { AvisarSesion } from "@/components/cuenta/AvisarSesion.tsx";
 import { MisCredenciales } from "@/components/cuenta/MisCredenciales.tsx";
 import { CerrarSesion } from "@/components/panel/CerrarSesion.tsx";
@@ -38,6 +39,7 @@ export default async function AccountPage() {
         <p className="panel-sobre">{quien ? t("panel.cuenta.quien", { nombre: quien }) : t("panel.cuenta.entrasteSinCorreo")}</p>
         <h1>{t("cuenta.titulo")}</h1>
         <p className="bajada">{t("cuenta.bajada")}</p>
+        <InstalarRumbo />
       </header>
       <div className="pantalla-cuerpo cuenta-partes">
         <section className="cuenta-parte" aria-labelledby="mis-credenciales">

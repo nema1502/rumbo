@@ -5,6 +5,7 @@
 // su inscripción la lleva quien organiza, y su página se abre con su enlace.
 import type { Metadata } from "next";
 import Link from "next/link";
+import { InstalarRumbo } from "@/components/InstalarRumbo.tsx";
 import { Aviso, BotonEnlace, Chip, Tarjeta } from "@/components/ui.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
@@ -38,6 +39,7 @@ export default async function EventsPage() {
       <header className="pantalla-cabecera">
         <h1>{t("inicio.titulo")}</h1>
         <p className="bajada">{t("inicio.bajada")}</p>
+        <InstalarRumbo />
       </header>
       <div className="pantalla-cuerpo">
         {cards.length === 0 ? (

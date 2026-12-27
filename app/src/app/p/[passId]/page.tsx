@@ -30,7 +30,8 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t("evento.credencial.titulo"), robots: { index: false, follow: false } };
+  // Instalar esta página instala esta credencial: su manifiesto lo pone CredencialGuardar, y no el de toda la app.
+  return { title: t("evento.credencial.titulo"), robots: { index: false, follow: false }, manifest: null };
 }
 
 export default async function PassPage({ params, searchParams }: { params: Params; searchParams: Search }) {
