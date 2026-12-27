@@ -1,7 +1,7 @@
 "use client";
 // Una ventana encima de la isla, para lo que hay que resolver antes de seguir. Es un <dialog> del navegador: el foco no se
 // escapa, Escape la cierra, y al cerrarse el foco vuelve a donde estaba.
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from "react";
 import { useT } from "@/i18n/client.tsx";
 import { Icon } from "@/world/icons.tsx";
 
@@ -12,9 +12,12 @@ export function Modal({ title, onClose, children }: { title: string; onClose(): 
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
   }, []);
+  // Tocar afuera es tocar el propio dialog: lo de adentro lo cubre un div.
+  const closeFromOutside = (event: MouseEvent<HTMLDialogElement>) => {
+    if (event.target === event.currentTarget) event.currentTarget.close();
+  };
   return (
-    // Tocar afuera es tocar el propio dialog: lo de adentro lo cubre un div.
-    <dialog className="build-modal" ref={dialog} aria-labelledby={titleId} onClose={onClose} onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}>
+    <dialog className="build-modal" ref={dialog} aria-labelledby={titleId} onClose={onClose} onClick={closeFromOutside}>
       <div>
         <form method="dialog" className="build-modal-head">
           <h2 id={titleId}>{title}</h2>

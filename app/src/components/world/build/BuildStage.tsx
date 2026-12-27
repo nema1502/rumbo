@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState, useTransition, type ReactNode, type Ref } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { TEMPLATES } from "@/lib/plantillas.ts";
-import { joinList } from "@/server/evento/fecha.ts";
 import { hourOf } from "@/world/plan.ts";
 import type { SaveNext } from "@/world/saving.ts";
 import { PLACE_IDS, type OptionalPlaceId, type PlaceId, type WorldPlan } from "@/world/types.ts";
@@ -20,7 +19,7 @@ import { PassPreview } from "./PassPreview.tsx";
 import { ProblemDialog } from "./ProblemDialog.tsx";
 import { Tray } from "./Tray.tsx";
 import { OpenCard } from "./cards/OpenCard.tsx";
-import { placeText } from "./place-text.ts";
+import { placesSentence } from "./place-text.ts";
 import type { QrDrawing } from "./sample-qr.ts";
 import { ASKED_BY, type SaveIsland, type SaveProblem } from "./saving.ts";
 import { nextSuggestion, openBuild, reduceBuild, type BuildAction, type BuildState, type Notice } from "./state.ts";
@@ -65,7 +64,8 @@ interface BuildStageProps {
   onChange(plan: WorldPlan): void;
 }
 
-export function BuildStage({ title, initial, greeting = null, firstProblem = null, isShow, settings, back, save, onChange }: BuildStageProps) {
+export function BuildStage(props: BuildStageProps) {
+  const { title, initial, greeting = null, firstProblem = null, isShow, settings, back, save, onChange } = props;
   const t = useT();
   const lang = useLang();
   const reduce = (before: BuildState, action: BuildAction) => reduceBuild(before, action, { t, ...settings });
@@ -99,7 +99,6 @@ export function BuildStage({ title, initial, greeting = null, firstProblem = nul
   };
 
   const tapPlace = useCallback((id: PlaceId) => dispatch({ type: "tapPlace", id }), []);
-  const onIsland = (["gate", ...places] as const).map((id) => placeText(t, template, id, "nombre"));
   return (
     <div className="build" ref={stage} data-card={card ?? undefined} onKeyDown={(event) => event.key === "Escape" && dispatch({ type: "closeCard" })}>
       <h1 className="oculto-visual" ref={title} tabIndex={-1}>
@@ -116,7 +115,13 @@ export function BuildStage({ title, initial, greeting = null, firstProblem = nul
       </div>
       <div className="build-bottom">
         <Tray plan={plan} card={card} without={settings.without} dispatch={dispatch} />
-        <ActionBar isMoreOpen={card === "more"} isSaving={isSaving} onMore={() => dispatch({ type: "openCard", card: "more" })} onSeePass={() => setPassOpen(true)} onPublish={() => saveAnd("publish")} />
+        <ActionBar
+          isMoreOpen={card === "more"}
+          isSaving={isSaving}
+          onMore={() => dispatch({ type: "openCard", card: "more" })}
+          onSeePass={() => setPassOpen(true)}
+          onPublish={() => saveAnd("publish")}
+        />
       </div>
       {/* La isla va última: con el teclado se llega primero a la bandeja, que tiene lo mismo. Se dibuja atrás de todo. */}
       <World
@@ -130,7 +135,7 @@ export function BuildStage({ title, initial, greeting = null, firstProblem = nul
         options={plan.options}
         frame={frame}
         selected={PLACE_IDS.find((id) => id === card) ?? null}
-        label={t("mundo.armar.dibujo", { evento: plan.name, lugares: joinList(lang, onIsland) })}
+        label={t("mundo.armar.dibujo", { evento: plan.name, lugares: placesSentence(t, lang, template, ["gate", ...places]) })}
         onPlace={tapPlace}
       />
       {isPassOpen && (
@@ -139,7 +144,13 @@ export function BuildStage({ title, initial, greeting = null, firstProblem = nul
         </Modal>
       )}
       {problem && (
-        <ProblemDialog problem={problem} settings={settings} isSaving={isSaving} onKey={(key) => saveAnd(wanted.current, key)} onClose={() => setProblem(null)} />
+        <ProblemDialog
+          problem={problem}
+          settings={settings}
+          isSaving={isSaving}
+          onKey={(key) => saveAnd(wanted.current, key)}
+          onClose={() => setProblem(null)}
+        />
       )}
     </div>
   );

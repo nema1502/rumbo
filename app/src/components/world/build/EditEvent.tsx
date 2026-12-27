@@ -13,8 +13,10 @@ import type { Notice } from "./state.ts";
 import { forgetPlan, recallPlan, rememberPlan } from "./tab-memory.ts";
 import { useIsAwake } from "./useIsAwake.ts";
 
-/** La acción del servidor que guarda un borrador. Si se pidió publicar y salió bien no contesta: lleva a la página que sigue. */
-export type KeepIsland = (eventId: string, version: string, plan: WorldPlan, publish: boolean) => Promise<{ ok: true; island: { version: string } } | { ok: false; error: SaveError }>;
+/** Lo que contesta el servidor al guardar un borrador: su huella nueva, o por qué no se pudo. */
+type KeptIsland = { ok: true; island: { version: string } } | { ok: false; error: SaveError };
+/** La acción que lo guarda. Si se pidió publicar y salió bien no contesta: lleva a la página que sigue. */
+export type KeepIsland = (eventId: string, version: string, plan: WorldPlan, publish: boolean) => Promise<KeptIsland>;
 
 interface EditEventProps {
   eventId: string;
@@ -46,9 +48,9 @@ export function EditEvent({ eventId, version: opened, plan, greeting, error, set
       setVersion(saved.island.version);
       if (next === "details") location.assign(formHref);
       return null;
-    } catch (error) {
+    } catch (failure) {
       // Irse a publicar también llega como un error: ese es de Next.
-      unstable_rethrow(error);
+      unstable_rethrow(failure);
       return problemOf(t, { error: "general" });
     }
   };

@@ -35,6 +35,15 @@ export function OpenCard({ state, settings, dispatch, onSave }: OpenCardProps) {
       return <MoreCard onSave={onSave} onClose={() => dispatch({ type: "closeCard" })} />;
     default:
       // Una por lugar: al pasar de uno a otro se abre de nuevo, con su foco.
-      return <PlaceCard key={card} id={card} plan={plan} isFixed={settings.fixed.some((id) => id === card)} isAsked={asked === "organizer"} dispatch={dispatch} />;
+      return (
+        <PlaceCard
+          key={card}
+          id={card}
+          plan={plan}
+          isFixed={settings.fixed.some((id) => id === card)}
+          isAsked={asked === "organizer"}
+          dispatch={dispatch}
+        />
+      );
   }
 }

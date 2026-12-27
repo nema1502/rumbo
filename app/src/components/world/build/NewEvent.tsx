@@ -48,7 +48,7 @@ export function NewEvent({ template: asked, organizer, settings, create }: NewEv
       forgetPlan(NEW_EVENT);
       goTo(chosen);
     };
-    return <ChooseEvent title={title} kept={kept} onChoose={start} onResume={() => kept && goTo(kept.template)} />;
+    return <ChooseEvent title={title} kept={kept} without={settings.without} onChoose={start} onResume={() => kept && goTo(kept.template)} />;
   }
   if (!isAwake) return <WakingStage look={{ ...TEMPLATE_WORLDS[template].look, logoUrl: null }} formHref={newFormHref(template)} />;
 
@@ -59,9 +59,9 @@ export function NewEvent({ template: asked, organizer, settings, create }: NewEv
       const refused = await create(plan, next, key);
       remember(plan);
       return problemOf(t, refused);
-    } catch (error) {
+    } catch (failure) {
       // Irse a la página que sigue también llega como un error: ese es de Next.
-      unstable_rethrow(error);
+      unstable_rethrow(failure);
       remember(plan);
       return problemOf(t, { error: "general" });
     }
@@ -70,7 +70,8 @@ export function NewEvent({ template: asked, organizer, settings, create }: NewEv
   const { hasAccounts, ...shared } = settings;
   const { days, hours } = TEMPLATES[template];
   const isKept = kept?.template === template;
-  const propose = () => proposePlan(template, { t, city: settings.cities[0], organizer, today: new Date(settings.today), without: settings.without });
+  const { cities, today, without } = settings;
+  const propose = () => proposePlan(template, { t, city: cities[0], organizer, today: new Date(today), without });
   return (
     <BuildStage
       key={template}

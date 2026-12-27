@@ -33,7 +33,14 @@ export function EventHead({ plan, card, back, isNameAsked, dispatch }: EventHead
     event.currentTarget.blur();
   };
   const basic = (id: CardId, icon: IconName, text: ReactNode, label?: string) => (
-    <button type="button" id={openerId(id)} className="build-basic" aria-label={label} aria-expanded={card === id} onClick={() => dispatch({ type: "openCard", card: id })}>
+    <button
+      type="button"
+      id={openerId(id)}
+      className="build-basic"
+      aria-label={label}
+      aria-expanded={card === id}
+      onClick={() => dispatch({ type: "openCard", card: id })}
+    >
       <Icon name={icon} />
       <span>{text}</span>
     </button>

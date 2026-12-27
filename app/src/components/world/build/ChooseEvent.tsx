@@ -6,7 +6,7 @@ import { useT } from "@/i18n/client.tsx";
 import { TEMPLATES, type TemplateId } from "@/lib/plantillas.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import { TEMPLATE_WORLDS } from "@/world/templates.ts";
-import type { WorldPlan } from "@/world/types.ts";
+import type { OptionalPlaceId, WorldPlan } from "@/world/types.ts";
 import { newIslandHref } from "./address.ts";
 import { openFrom } from "./open-from.ts";
 import "./choose.css";
@@ -19,11 +19,13 @@ interface ChooseEventProps {
   title: Ref<HTMLHeadingElement>;
   /** La isla que quedó a medio armar en esta pestaña. */
   kept: WorldPlan | null;
+  /** Los lugares que este servidor no puede cumplir: las islas se muestran sin ellos. */
+  without: readonly OptionalPlaceId[];
   onChoose(template: TemplateId): void;
   onResume(): void;
 }
 
-export function ChooseEvent({ title, kept, onChoose, onResume }: ChooseEventProps) {
+export function ChooseEvent({ title, kept, without, onChoose, onResume }: ChooseEventProps) {
   const t = useT();
   const follow = (event: MouseEvent<HTMLAnchorElement>, open: () => void) => {
     // Con Ctrl o con la rueda se pide otra pestaña: de eso se ocupa el navegador.
@@ -55,7 +57,7 @@ export function ChooseEvent({ title, kept, onChoose, onResume }: ChooseEventProp
             <li key={id}>
               <a href={newIslandHref(id)} onClick={(event) => follow(event, () => onChoose(id))}>
                 <span className="choose-picture">
-                  <FlatMap mini cover look={{ ...look, logoUrl: null }} places={places} />
+                  <FlatMap mini cover look={{ ...look, logoUrl: null }} places={places.filter((place) => !without.includes(place))} />
                 </span>
                 <strong>{t(TEMPLATES[id].nameKey)}</strong>
                 <small>{t("mundo.armar.personas", { n: TEMPLATES[id].capacity })}</small>

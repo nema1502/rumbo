@@ -16,7 +16,15 @@ export function ActionBar({ isMoreOpen, isSaving, onMore, onSeePass, onPublish }
   const t = useT();
   return (
     <div className="build-actions">
-      <button type="button" id={openerId("more")} className="build-round" aria-label={t("mundo.armar.opciones")} title={t("mundo.armar.opciones")} aria-expanded={isMoreOpen} onClick={onMore}>
+      <button
+        type="button"
+        id={openerId("more")}
+        className="build-round"
+        aria-label={t("mundo.armar.opciones")}
+        title={t("mundo.armar.opciones")}
+        aria-expanded={isMoreOpen}
+        onClick={onMore}
+      >
         <Icon name="list" />
       </button>
       {/* En la computadora la credencial está siempre a la vista: este botón es del celular. */}

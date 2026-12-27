@@ -14,7 +14,8 @@ const SHOWN_MS = 7000;
 function noticeText(t: T, template: TemplateId, notice: Notice): string {
   switch (notice.kind) {
     case "placed":
-      return notice.pair ? t(`mundo.armar.aviso.${notice.pair}`) : t("mundo.armar.aviso.placed", { lugar: placeText(t, template, notice.place, "nombre") });
+      if (notice.pair) return t(`mundo.armar.aviso.${notice.pair}`);
+      return t("mundo.armar.aviso.placed", { lugar: placeText(t, template, notice.place, "nombre") });
     case "removed":
       return t("mundo.armar.aviso.removed", { lugar: placeText(t, template, notice.place, "nombre") });
     case "needsOne":

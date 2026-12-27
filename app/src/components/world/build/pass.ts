@@ -6,13 +6,12 @@ import { joinList } from "../../../server/evento/fecha.ts";
 import { crewOf, givenTo, hasPlace } from "../../../world/credentials.ts";
 import { MEAL_IDS, placeKey } from "../../../world/places.ts";
 import type { OptionalPlaceId, WorldPlan } from "../../../world/types.ts";
+import { lowerFirst } from "./place-text.ts";
 
 export interface PassLine {
   place: OptionalPlaceId;
   text: string;
 }
-
-const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** Lo que se come, como frase: "Desayuno, almuerzo y cena, cada día". Null si a quien asiste no le toca nada. */
 function mealsLine(t: T, lang: Lang, plan: WorldPlan, given: ReadonlySet<string>): string | null {

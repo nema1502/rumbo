@@ -63,7 +63,7 @@ export function PickerChip({ type, name, label, value, min, isOn, onPick }: Pick
   };
   return (
     <label className="build-chip" data-on={isOn || undefined}>
-      <input type={type} aria-label={name} value={value} min={min} onChange={pick} onClick={(event) => event.currentTarget.showPicker()} />
+      <input type={type} aria-label={name} value={value} min={min} onChange={pick} onClick={(event) => event.currentTarget.showPicker?.()} />
       <span>{label}</span>
     </label>
   );
@@ -89,8 +89,13 @@ export function Stepper({ legend, value, range, onChange }: StepperProps) {
     if (Number.isInteger(next) && next >= range.min && next <= top) onChange(next);
   };
   // En el tope quedan apagados pero no deshabilitados: deshabilitar un botón le saca el foco a quien lo está usando.
-  const stepButton = (direction: 1 | -1, atLimit: boolean) => (
-    <button type="button" aria-label={t(direction === 1 ? "mundo.armar.mas" : "mundo.armar.menos", { n: range.step })} aria-disabled={atLimit} onClick={() => onChange(stepped(value, range, direction))}>
+  const stepButton = (direction: 1 | -1, isAtLimit: boolean) => (
+    <button
+      type="button"
+      aria-label={t(direction === 1 ? "mundo.armar.mas" : "mundo.armar.menos", { n: range.step })}
+      aria-disabled={isAtLimit}
+      onClick={() => onChange(stepped(value, range, direction))}
+    >
       <Icon name={direction === 1 ? "plus" : "minus"} />
     </button>
   );
@@ -99,7 +104,16 @@ export function Stepper({ legend, value, range, onChange }: StepperProps) {
       <label htmlFor={id}>{legend}</label>
       <div className="build-stepper">
         {stepButton(-1, value <= range.min)}
-        <input id={id} type="number" inputMode="numeric" min={range.min} max={top} value={draft ?? value} onChange={type} onBlur={() => setDraft(null)} />
+        <input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          min={range.min}
+          max={top}
+          value={draft ?? value}
+          onChange={type}
+          onBlur={() => setDraft(null)}
+        />
         {stepButton(1, value >= top)}
       </div>
       <span className="oculto-visual" role="status">

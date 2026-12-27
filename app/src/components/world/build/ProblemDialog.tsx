@@ -77,7 +77,16 @@ function KeyForm({ problem, isSaving, onKey }: { problem?: string; isSaving: boo
   return (
     <form className="build-key" onSubmit={send}>
       {problem && <Aviso tono="alerta">{problem}</Aviso>}
-      <Campo id="build-key" etiqueta={t("kit.datos.clave")} ayuda={t("kit.datos.claveAyuda")} type="password" autoComplete="off" required value={key} onChange={(event) => setKey(event.target.value)} />
+      <Campo
+        id="build-key"
+        etiqueta={t("kit.datos.clave")}
+        ayuda={t("kit.datos.claveAyuda")}
+        type="password"
+        autoComplete="off"
+        required
+        value={key}
+        onChange={(event) => setKey(event.target.value)}
+      />
       <Boton type="submit" variante="secundario" aria-busy={isSaving}>
         {t(isSaving ? "mundo.armar.unMomento" : "mundo.armar.publicar")}
       </Boton>

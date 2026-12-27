@@ -41,7 +41,13 @@ export function LookCard({ plan, logo, dispatch }: LookCardProps) {
         {ACCENT_IDS.map((accent) => (
           // "flat" trae los colores del evento (world.css): el mismo naranja que el techo de la puerta.
           <label key={accent} className="flat" data-accent={accent} title={t(`mundo.color.${accent}`)}>
-            <input type="radio" name="build-accent" aria-label={t(`mundo.color.${accent}`)} checked={look.accent === accent} onChange={() => change({ accent })} />
+            <input
+              type="radio"
+              name="build-accent"
+              aria-label={t(`mundo.color.${accent}`)}
+              checked={look.accent === accent}
+              onChange={() => change({ accent })}
+            />
             <span />
           </label>
         ))}
@@ -63,7 +69,13 @@ export function LookCard({ plan, logo, dispatch }: LookCardProps) {
         ))}
         {logo && (
           <label title={t("mundo.armar.look.logo")}>
-            <input type="radio" name="build-flag" aria-label={t("mundo.armar.look.logo")} checked={look.logoUrl !== null} onChange={() => change({ logoUrl: logo })} />
+            <input
+              type="radio"
+              name="build-flag"
+              aria-label={t("mundo.armar.look.logo")}
+              checked={look.logoUrl !== null}
+              onChange={() => change({ logoUrl: logo })}
+            />
             <img src={logo} alt="" />
           </label>
         )}

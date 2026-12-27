@@ -30,9 +30,10 @@ export function WhereCard({ plan, cities, isAsked, dispatch }: WhereCardProps) {
     setWritten(value);
     dispatch({ type: "setCity", city: value });
   };
+  const chips = cities.map((id) => ({ id, label: id, isOn: id === city && written === "" }));
   return (
     <Card icon="pin" title={t("mundo.armar.donde.titulo")} onClose={() => dispatch({ type: "closeCard" })}>
-      <Chips legend={t("mundo.armar.donde.titulo")} isTitled kind="one" chips={cities.map((id) => ({ id, label: id, isOn: id === city && written === "" }))} onPick={pick} />
+      <Chips legend={t("mundo.armar.donde.titulo")} isTitled kind="one" chips={chips} onPick={pick} />
       <Campo
         id="build-city"
         etiqueta={t("mundo.armar.donde.otra")}

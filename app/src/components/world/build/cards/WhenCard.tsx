@@ -24,9 +24,12 @@ export function WhenCard({ plan, today, lastsMs, dispatch }: WhenCardProps) {
   const { template, startsAtLocal } = plan;
   const day = dayOf(startsAtLocal);
   const time = timeOf(startsAtLocal);
-  const change = (next: { day?: string; time?: string }) => dispatch({ type: "write", change: { startsAtLocal: `${next.day ?? day}T${next.time ?? time}` } });
+  const change = (next: { day?: string; time?: string }) => {
+    dispatch({ type: "write", change: { startsAtLocal: `${next.day ?? day}T${next.time ?? time}` } });
+  };
 
   const days = suggestedDates(TEMPLATE_WORLDS[template].weekday, new Date(today));
+  const dayChips = days.map((id) => ({ id, label: shortDay(lang, id), isOn: id === day }));
   const isOtherDay = !days.includes(day);
   const isOtherTime = !HOURS.some((hour) => hour.time === time);
   const hourChips = HOURS.map(({ id, time: at }) => ({
@@ -41,7 +44,7 @@ export function WhenCard({ plan, today, lastsMs, dispatch }: WhenCardProps) {
 
   return (
     <Card icon="calendar" title={t("mundo.armar.cuando.titulo")} onClose={() => dispatch({ type: "closeCard" })}>
-      <Chips legend={t("mundo.armar.cuando.titulo")} isTitled kind="one" chips={days.map((id) => ({ id, label: shortDay(lang, id), isOn: id === day }))} onPick={(id) => change({ day: id })}>
+      <Chips legend={t("mundo.armar.cuando.titulo")} isTitled kind="one" chips={dayChips} onPick={(id) => change({ day: id })}>
         <PickerChip
           type="date"
           name={t("mundo.armar.cuando.otroDia")}

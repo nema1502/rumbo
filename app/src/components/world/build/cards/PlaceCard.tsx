@@ -65,7 +65,8 @@ function ChoiceField({ id, choice, plan, dispatch }: ChoiceFieldProps) {
     return <Stepper legend={legend} value={choice.read(options)} range={choice} onChange={write} />;
   }
   if (choice.kind === "amount") {
-    const chips = amountsFor(capacity).map((amount): ChipItem => ({ id: String(amount), label: formatDollars(lang, amount), isOn: choice.read(options) === amount }));
+    const chosen = choice.read(options);
+    const chips = amountsFor(capacity).map((amount): ChipItem => ({ id: String(amount), label: formatDollars(lang, amount), isOn: amount === chosen }));
     const pick = (amount: string) => dispatch({ type: "setOptions", place: id, options: choice.write(options, Number(amount)) });
     return <Chips legend={legend} kind="one" chips={chips} onPick={pick} />;
   }
