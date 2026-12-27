@@ -18,16 +18,18 @@ Rust on Soroban, with `soroban-sdk` 30. It runs on testnet and has not been audi
 | Who signs | What it says | Bytes |
 |---|---|---|
 | The event key, on the server | This phone belongs to this account, with this pass | 178 |
-| The attendee's phone, every 20 seconds | I am showing my QR now, at this event | 118 |
-| The phone that reads | I read this account and this phone, at this station, at this time | 162 |
+| The attendee's phone, every 20 seconds | I am at this station now | 122 |
+| The phone that reads | I read this account, this ticket and this phone, at this station, at this time | 194 |
 
 Ed25519 over bytes of fixed length. All three start with a label, the network and the address of the gate, so a signature is worthless on another network, at another event or as another kind of message. The layout is in [`messages.rs`](src/messages.rs), its mirror for the browser in [`presencia-mensajes.ts`](../../app/src/lib/presencia-mensajes.ts), and [`vectors.json`](vectors.json) ties the two: both test suites read it.
+
+The attendee signs for one station because signatures are public once they are sent. Without it, whoever stole a scanner of one station could count there everybody who had signed at the door. The price is a step for the attendee: at a booth, they pick it on their ticket before showing the QR. That screen is not built.
 
 ## Functions
 
 | Function | Who signs the call | What it does | Errors |
 |---|---|---|---|
-| `__constructor(organizer, operator, issuer, closes_at, grace)` | the deployer | Fixes the configuration and opens station 0. `operator` is the event's server, `issuer` the event key. `closes_at` is at most 366 days away | 109 |
+| `__constructor(organizer, operator, issuer, closes_at, grace)` | the deployer | Fixes the configuration and opens station 0. `operator` is the event's server, `issuer` the event key. `closes_at` is at most 366 days away, and `grace` at most 7 days | 109 |
 | `add_pass(pass)` | `operator` | Accepts a ticket contract. It cannot be removed | |
 | `open_station(admin) -> u32` | `admin` | Opens a station. Returns its number | |
 | `set_key(station, key, from, until)` | the station's admin | Authorizes a phone or changes its hours. To retire it, `until` = now | 108, 109 |
@@ -35,9 +37,11 @@ Ed25519 over bytes of fixed length. All three start with a label, the network an
 | `record_many(reads) -> Vec<u32>` | nobody | The same for many. One code per reading, 0 if it counted | returned per reading |
 | `admit(entries) -> Vec<u32>` | `operator` | Checks people in with one signature: a printed QR, a search by name. **Adds to no counter** | returned per person: 1, 4, 100 |
 | `redeem(pass, attendee, benefit)` | `operator` | Redeems a benefit on the pass | 1, 5, 6, 7, 100 |
-| `config`, `passes`, `station(id)`, `key(station, key)`, `presence(station, attendee)` | nobody, they are reads | | 108 in `station` |
+| `config`, `station(id)`, `key(station, key)`, `presence(station, attendee)` | nobody, they are reads | | 108 in `station` |
 
 No function changes the configuration, lowers a counter or upgrades the code.
+
+**A gate with this code is not proof by itself.** On Stellar a contract can fill its storage with anything and then replace its own code with this one, so the hash matches and the counters are invented. That is why a pool accepts only the gates that its own contract created, with [`create_gate`](../rumbo-pool/README.md#functions): those start empty.
 
 ## Errors
 
@@ -69,7 +73,7 @@ Codes 1 to 7 are the ones of `rumbo-pass`. They are never renumbered.
 | Rumbo's server (`operator` and event key) | Let someone in with one signature | Add to any counter: it has no authorized scanner |
 | The organizer | Count invented people at their own door | Count anyone at a station that somebody else opened |
 | Who runs a station | Count fewer people than came | Take back a reading that was already counted |
-| A stolen scanner | Sign for that station until its key is retired, and then only with earlier hours until `grace` runs out | Count without the attendee's phone and certificate |
+| A stolen scanner | Read for that station until its key is retired, and then only with earlier hours until `grace` runs out | Reuse what people signed at another station, or count someone whose phone did not sign for this one |
 | Anyone | Send readings that both phones signed | Change a byte of them, or count them twice |
 
 The first row holds while the organizer keeps their own key. If the server keeps it for them, as with the test accounts of a local copy, the server can also authorize a scanner.
@@ -78,8 +82,8 @@ What this does not solve:
 
 - At their own door, the organizer can invent people with a computer: they have the links of their guest list.
 - At somebody else's station, the organizer can still bring people with several phones. The counter counts tickets, not identity documents.
-- The attendee's signature says "I am at this event now", not at which station. Who runs a station could count there someone they saw signing at the door a few seconds earlier.
-- Rumbo's server can delay readings or not send them. It cannot invent them without an authorized key, and anyone who holds them can send them.
+- **A sponsor's scanner key in the hands of the organizer is worth as much as the organizer's own door.** With the links of the guest list they can sign for the attendees too. The sponsor has to retire that key, and until `grace` runs out it can still count people with an earlier hour.
+- Rumbo's server can delay readings or not send them. It cannot invent them without an authorized key, and anyone who holds them can send them. It can also refuse to certify a phone, and then that person cannot be counted at all.
 - Rumbo would serve the page that signs, and certifies which key belongs to whom. A malicious version could sign more than it should. The code is open; that lowers the risk, it does not remove it.
 - The time of a reading is declared by the phone that reads. It is believed until the grace of its key runs out.
 - Accounts and times are public. There are never names or emails, but whoever knows someone's account sees when they came in.
@@ -94,7 +98,7 @@ Ten readings with 900 people already inside, measured against the compiled contr
 
 | Resource | Used | Limit of one transaction |
 |---|---|---|
-| Instructions | 62.8 million | 400 million |
+| Instructions | 63.0 million | 400 million |
 | Memory | 21.1 MB | 41.9 MB |
 | Bytes written | 43,924 | 132,096 |
 | Bytes of events | 3,880 | 16,384 |
@@ -103,29 +107,29 @@ Fees charged on testnet on 27 December 2026:
 
 | Call | XLM |
 |---|---|
-| Create the gate | 0.1035 |
-| `add_pass` | 0.0177 |
+| Create the gate, from the pool contract | 0.1811 |
+| `add_pass` | 0.0117 |
 | `open_station` | 0.0320 |
 | `set_key` | 0.0326 |
-| `record_many`, three people | 0.0741 |
+| `record_many`, three people | 0.0743 |
 
-The code of a contract pays rent too, and that is the expensive part: 16.5 XLM for 120 days, charged to whoever makes the first call. The [upload script](../deploy/upload-presence.mjs) pays it in advance.
+The code of a contract pays rent too, and that is the expensive part. Keeping it for 180 days cost [24.5 XLM for the gate](https://stellar.expert/explorer/testnet/tx/afafa03e5a1472a026d6e0ea86c586376c5b1f957d09d496bf4173a5e4b76035) and [22.8 for the pool](https://stellar.expert/explorer/testnet/tx/d1cd8c955e18f4a1895ce9cdfe084732a64b596e7fb21caa684fc799c197786a). It is paid once for every event that uses that code. The [upload script](../deploy/upload-presence.mjs) pays it in advance; if nobody did, whoever made the first call would.
 
 ## Test and build
 
 From the root of the repository:
 
 ```bash
-cargo test -p rumbo-gate      # 16 tests, no network, against the real rumbo-pass
+cargo test -p rumbo-gate      # 17 tests, no network, against the real rumbo-pass
 stellar contract build --locked --package rumbo-gate --meta "source_repo=github:nema1502/rumbo"
 ```
 
-With Rust 1.99.0 and `stellar-cli` 30.0.1 the build gives 14,320 bytes and this SHA-256: `ee74384a901a4f973039d9b6ce33bb32f50449d51586f7d158ed4a9f25795281`. It is the file in [`contracts/wasm/`](../wasm), which the tests use, and the code on testnet. If you change the contract, build it, copy the new file there and run the tests again. [Contracts](../../.github/workflows/contracts.yml) builds it on every pull request and fails if a single byte differs. `rumbo-pass` is built with CLI 28.1.0, because the CLI writes its version inside the WASM.
+With Rust 1.99.0 and `stellar-cli` 30.0.1 the build gives 14,109 bytes and this SHA-256: `ca62dd4b469b5ec6fcdc10044cf2714f07da889b936b2687a9e6808f0a6bd4a7`. It is the file in [`contracts/wasm/`](../wasm), which the tests use, and the code on testnet. If you change the contract, build it, copy the new file there and run the tests again. [Contracts](../../.github/workflows/contracts.yml) builds it on every pull request and fails if a single byte differs. `rumbo-pass` is built with CLI 28.1.0, because the CLI writes its version inside the WASM.
 
 To check what is on the network:
 
 ```bash
-stellar contract fetch --network testnet --id CAYZ2LICGEDJFBPFQ4EN6TD4HLVUGRJ7O662ANNFA6NU2KOAPPBA3P3U --out-file gate.wasm
+stellar contract fetch --network testnet --id CAOMZGUE3ZCK7QVOP2L6N6H4PIXEBBR4VOJDDVYAE6HD234N43WW6OT4 --out-file gate.wasm
 sha256sum gate.wasm contracts/wasm/rumbo_gate.wasm
 ```
 

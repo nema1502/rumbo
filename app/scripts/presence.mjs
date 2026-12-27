@@ -13,7 +13,7 @@ import { nodeProblem } from "./lib/requirements.mjs";
 const HELP = `pnpm presence [--fast] [--test-usdc]
 
 A sponsor's USDC deposit pays an event for each person two phones signed for, on the Stellar testnet.
-It creates its own accounts and asks for no keys. It takes about two and a half minutes.
+It creates its own accounts and asks for no keys. It takes about three minutes.
 
   --fast        do not wait for the event to close: the organizer ends it early
   --test-usdc   use a test USDC issued here instead of the one Circle issues on testnet`;
