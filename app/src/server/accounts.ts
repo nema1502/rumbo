@@ -13,6 +13,7 @@ import { solanaEnabled } from "./solana/index.ts";
 import {
   accountExists,
   buyUsdc,
+  existingAccounts,
   fundWithFriendbot,
   getSponsor,
   getTestAsset,
@@ -88,13 +89,13 @@ export class DevAccountProvider implements AccountProvider {
     if (solanaEnabled()) return account.publicKey;
     const keypair = Keypair.fromSecret(account.secretKey);
     let hasUsdc = false;
-    if (!account.funded) {
-      // Una de repuesto ya está en la red. Si no está (la red de prueba se reinició), se crea como cualquier otra.
-      const exists = spare !== null && (await accountExists(account.publicKey));
-      if (!exists) hasUsdc = await this.setUpOnChain(keypair, usdc);
-      await this.repo.markDevAccountFunded(personId);
-      await refillSpares({ suspect: spare !== null && !exists });
-    }
+    // Un reinicio borra tanto las cuentas ya entregadas como las de repuesto. getAccount del SDK también
+    // dice «no existe» si el nodo falla: antes de recrearla, confirmamos la ausencia con getLedgerEntries.
+    const prepared = account.funded || spare !== null;
+    const missing = prepared && !(await accountExists(account.publicKey)) && !(await existingAccounts([account.publicKey])).has(account.publicKey);
+    if (!prepared || missing) hasUsdc = await this.setUpOnChain(keypair, usdc);
+    if (!account.funded) await this.repo.markDevAccountFunded(personId);
+    if (!account.funded || missing) await refillSpares({ suspect: missing });
     // Una de repuesto no tiene XLM para comprar su saldo inicial. Se lo lleva igual que cualquier cuenta nueva: lo paga la patrocinadora.
     const minimum = spare ? Math.max(initialTestUsdc(), usdc) : usdc;
     if (usdc > 0 && !hasUsdc) await walletChain.topUpTestUsdc(account.publicKey, minimum, keypair);

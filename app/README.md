@@ -19,6 +19,17 @@ pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same te
 
 You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). No keys and no wallet: `pnpm demo` writes a `.env.local` with test accounts of your own.
 
+## After a Stellar testnet reset / Después de un reinicio de la red de prueba
+
+The database survives, but testnet loses the accounts, contracts and test USDC. Keep the database. When someone signs up again with the same email, Rumbo recreates their missing test account with the same key.
+
+La base queda, pero la red pierde las cuentas, los contratos y el USDC de prueba. Conservá la base. Cuando alguien se vuelve a inscribir con el mismo correo, Rumbo vuelve a crear su cuenta de prueba con la misma llave si ya no existe.
+
+1. From the repository root, run `contracts/rumbo-pass/scripts/demo_testnet.sh` to rebuild the test deployment. / Desde la raíz del repo, ejecutá `contracts/rumbo-pass/scripts/demo_testnet.sh` para rearmar el despliegue de prueba.
+2. Deploy the app with the new `contracts/rumbo-pass/deploy/testnet.json`. / Desplegá la app con el nuevo `contracts/rumbo-pass/deploy/testnet.json`.
+3. From `app/`, run `pnpm seed -- --refresh --contratos-propios` to give the sample event new contracts. / Desde `app/`, ejecutá `pnpm seed -- --refresh --contratos-propios` para darle contratos nuevos al evento de muestra.
+4. On each development machine, run `pnpm setup:dev` from `app/`. / En cada máquina de desarrollo, ejecutá `pnpm setup:dev` desde `app/`.
+
 ## Where to start reading
 
 | To follow | Start here | Then |
