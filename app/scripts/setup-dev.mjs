@@ -1,24 +1,27 @@
 // Prepara el entorno de desarrollo en la red de prueba de Stellar:
-//   1. genera en .env.local las llaves que falten (servidor, puerta, emisor del USDC de prueba, quien organiza, Rumbo),
-//   2. fondea cada cuenta con friendbot,
-//   3. despliega el USDC de prueba como contrato de activo (SAC), si no está,
+//   1. genera en .env.local las llaves que falten (servidor, puerta, quien organiza, Rumbo),
+//   2. fondea cada cuenta con friendbot, y recarga a la que paga si le queda poco,
+//   3. comprueba que el USDC de Circle de la red de prueba se puede comprar con el XLM de friendbot,
 //   4. deja con línea de confianza a quien organiza y a Rumbo, para que puedan recibir el pago,
 //   5. y, si las llaves no son las del despliegue de muestra, arma un despliegue propio (abajo).
 // Se puede correr las veces que haga falta: solo hace lo que falta. Nunca toca otra red que la de prueba.
 //
 // El despliegue de muestra (contracts/rumbo-pass/deploy/testnet.json) sirve solo con las llaves de quien lo desplegó:
-// sus contratos aceptan esa puerta y cobran en el USDC de ese emisor. Con esas llaves en .env.local, este script usa
-// su activo y sus cuentas, como siempre. Con otras (un clon nuevo), la entrada se rechazaría y el canje no tendría
-// quien lo firme, así que arma un despliegue propio: escribe data/despliegue-local.json con la misma forma (el mismo
-// código de contrato, que ya está subido a la red de prueba, el USDC de prueba y las cuentas de esta máquina),
+// sus contratos aceptan esa puerta. Con esas llaves en .env.local, este script usa sus cuentas, como siempre. Con otras
+// (un clon nuevo), la entrada se rechazaría y el canje no tendría quien lo firme, así que arma un despliegue propio:
+// escribe data/despliegue-local.json con la misma forma (el mismo código de contrato, que ya está subido a la red de
+// prueba, el mismo USDC de Circle y las cuentas de esta máquina),
 // despliega un contrato gratis y uno pago con el mismo desplegador que usa la app al publicar un evento, y deja
 // RUMBO_DEPLOY_JSON apuntando ahí. Todo queda en data/, que git ignora.
+//
+// Si el USDC de Circle no se consigue (nadie lo vende, el precio está fuera de lugar), el clon emite uno propio, lo dice
+// en una línea y todo lo demás sigue igual: ahí aparece STELLAR_ISSUER_SECRET. La próxima corrida vuelve a probar.
 //
 // Con despliegue propio, .env.local se escribe una sola vez y al final. Si la red de prueba o friendbot no contestan,
 // queda como estaba y alcanza con correr de nuevo.
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { KEY_NAMES, deployMode, saysNotOurContract } from "./lib/despliegue.mjs";
+import { KEY_NAMES, deployMode, saysNotOurContract, usdcOfClone } from "./lib/despliegue.mjs";
 import { APP_DIR, ENV_PATH, loadEnv, readEnvFile, upsertEnv } from "./lib/env.mjs";
 
 process.chdir(APP_DIR);
@@ -45,7 +48,6 @@ const stellar = await import("../src/server/stellar.ts");
 const KEYS = [
   ["STELLAR_SPONSOR_SECRET", "Server (pays the network fees)", "sponsor"],
   ["STELLAR_GATE_SECRET", "Gate (signs check-ins and redemptions)", "gate"],
-  ["STELLAR_ISSUER_SECRET", "Issuer of the test USDC", null],
   ["STELLAR_ORGANIZER_SECRET", "Organizer of the sample event", "organizer"],
   ["STELLAR_TREASURY_SECRET", "Rumbo (receives the fee)", "treasury"],
 ];
@@ -77,6 +79,7 @@ const sample = readJson(SAMPLE_PATH);
 // El de muestra, si sirve con estas llaves; si no, uno propio. Y con qué llaves no se arma uno propio (lib/despliegue.mjs).
 const mode = deployMode({
   sample,
+  circle: stellar.CIRCLE_TEST_USDC.issuer,
   keys: Object.fromEntries(Object.entries(KEY_NAMES).map(([name, envName]) => [name, publicOf(envName)])),
   configured: process.env.RUMBO_DEPLOY_JSON ? resolve(APP_DIR, process.env.RUMBO_DEPLOY_JSON) : null,
   localPath: LOCAL_PATH,
@@ -133,6 +136,39 @@ watchdog.unref();
 
 // ---------- El USDC de prueba ----------
 
+/** Lo que cuesta una entrada de muestra: con esto se comprueba que el USDC de Circle se puede comprar. */
+const SAMPLE_PRICE = 10;
+
+/**
+ * El USDC con el que cobra el despliegue propio. El de Circle si se puede comprar ahora con XLM; si no, uno que emite
+ * este clon con una llave suya, y lo dice en una línea. La app hace lo mismo con los dos (buyUsdc, src/server/stellar.ts).
+ */
+async function chooseUsdc() {
+  const circle = stellar.CIRCLE_TEST_USDC;
+  let problem = null;
+  let price = null;
+  try {
+    price = (await stellar.quoteUsdc(SAMPLE_PRICE, new Asset(circle.code, circle.issuer))).xlm / SAMPLE_PRICE;
+  } catch (error) {
+    if (!(error instanceof stellar.UsdcUnavailable)) throw error;
+    problem = error.reason;
+  }
+  if (usdcOfClone({ problem, previous: readJson(LOCAL_PATH)?.asset?.issuer ?? null, circle: circle.issuer }) === "circle") {
+    console.log(price === null ? "Kept      Circle's test USDC: its price did not load now, and it is what this clone already used" : `Exists    Circle's test USDC: ${price.toFixed(2)} test XLM each on the testnet now`);
+    return { code: circle.code, issuer: circle.issuer, contract: circle.contract };
+  }
+  const why = { no_path: "nobody sells it on the testnet right now", price: "its price on the testnet is out of range right now" }[problem] ?? "its price on the testnet did not load";
+  console.log(`Fallback  Circle's test USDC cannot be bought (${why}): this clone issues a test USDC of its own, and the rest works the same`);
+  if (!process.env.STELLAR_ISSUER_SECRET) saveEnv({ STELLAR_ISSUER_SECRET: Keypair.random().secret() });
+  const issuer = Keypair.fromSecret(process.env.STELLAR_ISSUER_SECRET).publicKey();
+  await stellar.fundWithFriendbot(issuer);
+  const asset = new Asset(circle.code, issuer);
+  const contract = asset.contractId(Networks.TESTNET);
+  if (!(await sacExists(contract))) await deploySacWithSdk(asset);
+  console.log(`Deployed  The test USDC of this clone: ${contract}`);
+  return { code: circle.code, issuer, contract };
+}
+
 async function sacExists(sacId) {
   try {
     await stellar.getRpc().getContractData(sacId, xdr.ScVal.scvLedgerKeyContractInstance(), rpc.Durability.Persistent);
@@ -166,7 +202,7 @@ async function deploySacWithSdk(asset) {
  * Lo que ya había y sirve se queda: un contrato se vuelve a desplegar solo si falta, si es de otro código, si acepta
  * otra puerta u otro USDC, o si se llenó. `deployed` dice cuáles se desplegaron ahora.
  */
-async function ownDeployment({ keypairs, code, sacId }) {
+async function ownDeployment({ keypairs, usdc }) {
   step = "checking this clone's own deployment";
   if (!sample || typeof sample.wasmHash !== "string") {
     throw new SetupError("a deployment of its own needs contracts/rumbo-pass/deploy/testnet.json, which says what contract code is already on the testnet.");
@@ -204,7 +240,7 @@ async function ownDeployment({ keypairs, code, sacId }) {
       info.gate === accounts.gate &&
       info.organizer === accounts.organizer &&
       info.treasury === accounts.treasury &&
-      info.asset === sacId &&
+      info.asset === usdc.contract &&
       info.price === stellar.toStroops(spec.price) &&
       info.capacity === spec.capacity &&
       info.benefits === spec.benefits &&
@@ -230,7 +266,7 @@ async function ownDeployment({ keypairs, code, sacId }) {
     deployedAt: previous?.deployedAt ?? null,
     wasmHash: sample.wasmHash,
     wasmBytes: sample.wasmBytes,
-    asset: { code, issuer: keypairs.STELLAR_ISSUER_SECRET.publicKey(), contract: sacId, decimals: stellar.ASSET_DECIMALS, name: sample.asset?.name },
+    asset: { code: usdc.code, issuer: usdc.issuer, contract: usdc.contract, decimals: stellar.ASSET_DECIMALS, name: sample.asset?.name },
     accounts,
     events: {},
   };
@@ -316,7 +352,7 @@ async function main() {
   // Con despliegue propio no hay nada que avisar: se arma con las de .env.local.
   const deploy = own ? null : stellar.readDeployInfo();
   for (const [name, description, deployKey] of KEYS) {
-    const expected = deployKey ? deploy?.accounts?.[deployKey] : deploy?.asset?.issuer;
+    const expected = deploy?.accounts?.[deployKey];
     if (expected && expected !== keypairs[name].publicKey()) {
       console.warn(`Warning: ${description} in .env.local is ${keypairs[name].publicKey()}, and the contract deployment uses ${expected}.`);
     }
@@ -329,21 +365,13 @@ async function main() {
     const funded = await stellar.fundWithFriendbot(keypair.publicKey());
     console.log(`${funded ? "Funded  " : "Exists  "}  ${description}: ${keypair.publicKey()}`);
   }
+  await stellar.keepSponsorFunded();
 
-  // 3. El USDC de prueba como contrato de activo
-  step = "deploying the test USDC";
-  const code = deploy?.asset?.code || process.env.STELLAR_ASSET_CODE || "USDC";
-  const issuer = keypairs.STELLAR_ISSUER_SECRET;
-  const asset = new Asset(code, issuer.publicKey());
-  const sacId = asset.contractId(Networks.TESTNET);
-  saveEnv({ STELLAR_ASSET_CODE: code, STELLAR_ASSET_ISSUER: issuer.publicKey(), STELLAR_ASSET_CONTRACT: sacId });
-
-  if (await sacExists(sacId)) {
-    console.log(`Exists    The test USDC contract: ${sacId}`);
-  } else {
-    await deploySacWithSdk(asset);
-    console.log(`Deployed  The test USDC contract: ${sacId}`);
-  }
+  // 3. El USDC con el que se cobra: con despliegue propio se elige; si no, el del despliegue que se usa
+  step = "looking for the test USDC";
+  const usdc = own ? await chooseUsdc() : stellar.getTestAsset();
+  const asset = new Asset(usdc.code, usdc.issuer);
+  saveEnv({ STELLAR_ASSET_CODE: usdc.code, STELLAR_ASSET_ISSUER: usdc.issuer, STELLAR_ASSET_CONTRACT: usdc.contract });
 
   // 4. Líneas de confianza de quien recibe pagos
   step = "adding the trustlines to the test USDC";
@@ -357,15 +385,15 @@ async function main() {
       withoutTrustline.map((keypair) => Operation.changeTrust({ asset, source: keypair.publicKey() })),
       withoutTrustline,
     );
-    console.log(`Added     The trustline to the test ${code}, for ${withoutTrustline.length} account(s)`);
+    console.log(`Added     The trustline to the test ${usdc.code}, for ${withoutTrustline.length} account(s)`);
   } else {
-    console.log(`Exists    The trustline to the test ${code}: the organizer and Rumbo`);
+    console.log(`Exists    The trustline to the test ${usdc.code}: the organizer and Rumbo`);
   }
 
   // 5. El despliegue propio, y recién ahí .env.local
   let ownResult = null;
   if (own) {
-    ownResult = await ownDeployment({ keypairs, code, sacId });
+    ownResult = await ownDeployment({ keypairs, usdc });
     step = "writing .env.local";
     pendingEnv.RUMBO_DEPLOY_JSON = LOCAL_ENV_VALUE;
     const current = readEnvFile();
@@ -385,8 +413,8 @@ Done. What is in .env.local (the secret keys never leave that file):
   Gate (gate):                ${keypairs.STELLAR_GATE_SECRET.publicKey()}
   Organizer (organizer):      ${keypairs.STELLAR_ORGANIZER_SECRET.publicKey()}
   Rumbo (treasury):           ${keypairs.STELLAR_TREASURY_SECRET.publicKey()}
-  Test USDC:                  ${code}:${issuer.publicKey()}
-  Its contract (SAC):         ${sacId}
+  Test USDC:                  ${usdc.code}:${usdc.issuer}${usdc.issuer === stellar.CIRCLE_TEST_USDC.issuer ? " (Circle's)" : ""}
+  Its contract (SAC):         ${usdc.contract}
   rumbo-pass contracts:       ${events.length ? events.map(([name, e]) => `${name} ${e.contract}`).join("\n                              ") : "not yet (contracts/rumbo-pass/deploy/testnet.json)"}${
     own ? `\n  This clone's deployment:    ${LOCAL_ENV_VALUE} (RUMBO_DEPLOY_JSON points there, and git ignores it)` : ""
   }
