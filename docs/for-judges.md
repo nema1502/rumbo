@@ -15,9 +15,9 @@ For the judges of Stellar Hacks: Full Orbit, or for anyone who wants to see it i
 
 **Working product.** Eight commands run on testnet and fail if a number is off: `pnpm verify` is the whole journey, and `pnpm presence` and `pnpm vote` really send the attempts to cheat. GitHub runs them once a day [on a clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml).
 
-**Innovation.** Two things that we did not find on Stellar: [the gate is the voter list](../contracts/rumbo-vote/README.md), and [a sponsor pays for each person that two phones signed for](presence.md). The README says [who did parts of it before](../README.md#what-is-new-and-what-is-not), and where.
+**Innovation.** Two things that we did not find on Stellar: [the gate is the voter list](../contracts/rumbo-vote/README.md), and [a sponsor pays for each person that two phones signed for](presence.md). And [who did parts of it before](alternatives.md).
 
-**Market fit.** It is for people who run free community events of 30 to 500 people with a sponsor. One of us runs them. We [replayed one of our own workshops](replay.md): 49 confirmed, 35 came, and the sponsor would have paid for 35. **Nobody outside the team has used Rumbo yet**, and that a sponsor would pay this way is a guess that we want to test.
+**Market fit.** It is for people who run free community events of 30 to 500 people with a sponsor. One of us runs them. We [replayed one of our own workshops](replay.md): 49 confirmed, 35 came, and the sponsor would have paid for 35. **Nobody outside the team has used Rumbo yet**, and that a sponsor would pay this way is a guess that we want to test. [Who has this problem, with sources](why.md).
 
 **Code quality.** Good places to start: [`rumbo-vote`](../contracts/rumbo-vote/src/lib.rs) and [`rumbo-gate`](../contracts/rumbo-gate/src/lib.rs), the [voting circuit](../circuits/vote/voto.circom), the [architecture](architecture.md), where every claim links to its file, and the [threat model](threat-model.md), which says who you still have to trust. Comments in the app are in Spanish, like the team; names, contracts and documents are in English.
 
