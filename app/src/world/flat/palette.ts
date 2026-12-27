@@ -88,7 +88,7 @@ const INK_ON_ACCENT: Shade = ["#0f1c2e", "#0f1c2e"];
 export const ACCENTS: Record<AccentId, Record<AccentShade, Shade>> = {
   orange: {
     accent: ["#e8541e", "#d6521f"], accentDark: ["#b93e12", "#97340f"], accentLight: ["#ff9265", "#ef8659"],
-    onAccent: CREAM_ON_ACCENT, tint: ["#ffe5d7", "#282737"],
+    onAccent: CREAM_ON_ACCENT, tint: ["#ffe5d7", "#222741"],
   },
   green: {
     accent: ["#12806c", "#11786a"], accentDark: ["#075c50", "#07493f"], accentLight: ["#48d4b9", "#3bbfa6"],
@@ -104,11 +104,11 @@ export const ACCENTS: Record<AccentId, Record<AccentShade, Shade>> = {
   },
   pink: {
     accent: ["#d9467f", "#cb4479"], accentDark: ["#a82d5d", "#87244b"], accentLight: ["#f7a0c1", "#e48bae"],
-    onAccent: CREAM_ON_ACCENT, tint: ["#fce0ea", "#282641"],
+    onAccent: CREAM_ON_ACCENT, tint: ["#fce0ea", "#282645"],
   },
   yellow: {
     accent: ["#f5c451", "#eab63f"], accentDark: ["#cf951c", "#ab7a17"], accentLight: ["#ffe3a0", "#f7d58a"],
-    onAccent: INK_ON_ACCENT, tint: ["#ffedbd", "#2a303c"],
+    onAccent: INK_ON_ACCENT, tint: ["#ffedbd", "#262e42"],
   },
 };
 

@@ -58,6 +58,20 @@ function boxAround({ x, y }: Point, width: number, rise: number, below: number):
   };
 }
 
+/** El mástil de la bandera, plantado en el medio del aro, y lo que mide la tela por dentro, contada desde la punta. */
+export const FLAG = { base: bearing(HEADING, (RING.outer + RING.inner) / 2), mast: 66, logo: { x: 8, y: 10, width: 52, height: 30 } };
+
+/** La caja donde va el logo propio, en la tela de la bandera. */
+export function flagLogoBox(): Box {
+  const { base, mast, logo } = FLAG;
+  return {
+    left: ((base.x + logo.x - VIEW.x) / VIEW.width) * 100,
+    top: ((base.y - mast + logo.y - VIEW.y) / VIEW.height) * 100,
+    width: (logo.width / VIEW.width) * 100,
+    height: (logo.height / VIEW.height) * 100,
+  };
+}
+
 /** La caja de un lugar: de la punta de lo que hay ahí hasta el piso. De arriba cuelga su cartel. */
 export function placeBox(id: PlaceId): Box {
   return boxAround(placeOnPaper(id), 60, PLACES[id].height * RISE + 8, 10);

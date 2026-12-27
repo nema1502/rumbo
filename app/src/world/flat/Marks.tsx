@@ -4,7 +4,7 @@ import { ICONS } from "../icon-paths.ts";
 import { PLACES, placePoint } from "../places.ts";
 import type { PlaceId, ThemeId, WorldLook } from "../types.ts";
 import type { Paint } from "./palette.ts";
-import { HEADING, RING, bearing, buoyOnPaper, lying, onPaper, placeOnPaper, round } from "./view.ts";
+import { FLAG, buoyOnPaper, lying, onPaper, placeOnPaper, round } from "./view.ts";
 
 /** Un dibujo de línea (icon-paths.ts) centrado en el 0, 0. */
 function LineIcon({ d, size, color, weight = 2 }: { d: string; size: number; color: string; weight?: number }) {
@@ -15,14 +15,13 @@ function LineIcon({ d, size, color, weight = 2 }: { d: string; size: number; col
   );
 }
 
-const MAST = 66;
 /** En chico la tela crece y el mástil se acorta: si no, la bandera se saldría del papel. */
 const MINI_MAST = 47;
 
 /** La bandera va plantada en el aro, ahí donde apunta la aguja: el rumbo de hoy es este evento. */
 export function Flag({ c, look, mini }: { c: Paint; look: WorldLook; mini: boolean }) {
-  const { x, y } = bearing(HEADING, (RING.outer + RING.inner) / 2);
-  const mast = mini ? MINI_MAST : MAST;
+  const { x, y } = FLAG.base;
+  const mast = mini ? MINI_MAST : FLAG.mast;
   // El logo va sobre una tela clara: no se sabe de qué color es.
   const [cloth, fold] = look.logoUrl ? (["cream", "creamShade"] as const) : (["accent", "accentDark"] as const);
   return (
@@ -34,7 +33,7 @@ export function Flag({ c, look, mini }: { c: Paint; look: WorldLook; mini: boole
         <path d="M2 4C14-2 26 10 40 5S58 2 66 6V46C56 41 46 49 34 45S12 40 2 45Z" fill={c(cloth)} />
         <path d="M45 3.7C40 14 50 28 44 45.5 52 43 58 42 66 46V6C58 2 52 2 45 3.7Z" fill={c(fold)} opacity=".45" />
         {look.logoUrl ? (
-          <image href={look.logoUrl} x="8" y="10" width="52" height="30" preserveAspectRatio="xMidYMid meet" />
+          <image href={look.logoUrl} {...FLAG.logo} preserveAspectRatio="xMidYMid meet" />
         ) : (
           <g transform="translate(34 25)">
             <LineIcon d={ICONS[look.emblem]} size={30} color={c("onAccent")} weight={2.3} />
