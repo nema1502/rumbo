@@ -45,6 +45,7 @@ import type { QrVerification } from "@/lib/qr-codec.ts";
 import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 import { clockOffset } from "@/lib/qr-live.ts";
 import { measureClockOffset } from "@/lib/reloj.ts";
+import { isLumaCode } from "@/lib/qr-luma.ts";
 import { importEventKey, verifyQrPayloadInBrowser } from "@/lib/qr-verify.ts";
 import { STATION_CODE_LENGTH, normalizeStationCode, parseStationCodeInput, stationCodesExpired } from "@/lib/station-code.ts";
 import { consumirCodigoFragmento, mantenerPantalla, mientrasVisible, urlsRecursosSeguros } from "@/lib/escaner-dispositivo.ts";
@@ -163,6 +164,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const [textoCredencial, setTextoCredencial] = useState("");
   const [camara, setCamara] = useState<"ok" | CameraProblem>("ok");
   const [puertaManual, setPuertaManual] = useState(false);
+  /** La búsqueda se abrió sola porque la persona mostró el QR que le mandó Luma. */
+  const [conQrDeLuma, setConQrDeLuma] = useState(false);
   const [usoLocal, setUsoLocal] = useState<Map<string, LocalUsage>>(new Map());
   /** El servidor avisó que con lo que esta mesa (u otra) entregó se pasó el tope del beneficio. */
   const [topePasado, setTopePasado] = useState(false);
@@ -584,6 +587,16 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       const relecturas = (relecturasRef.current ??= crearFiltroDeRelecturas());
       procesandoRef.current = true;
       try {
+        // El QR que manda Luma no dice quién es. En la puerta se abre la búsqueda por nombre, que anda también sin conexión.
+        if (isLumaCode(limpio)) {
+          if (s.snapshot.station.kind !== "gate") {
+            vibrar("no");
+            return setVeredicto({ kind: "no", reason: "luma", passId: null, name: null, credential: null, team: null, diet: null });
+          }
+          setUsoLocal(await c.usage(s.snapshot.event.id));
+          setConQrDeLuma(true);
+          return setPuertaManual(true);
+        }
         // La hora del servidor, si este celular tiene la suya desfasada: el QR que rota vale por su ventana de tiempo.
         const at = Date.now() + (s.clockOffsetMs ?? 0);
         const verification = await verifyQrPayloadInBrowser(limpio, key, at);
@@ -710,6 +723,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   async function abrirManual() {
     const s = sesionRef.current;
     if (s && colaRef.current) setUsoLocal(await colaRef.current.usage(s.snapshot.event.id));
+    setConQrDeLuma(false);
     setPuertaManual(true);
   }
 
@@ -867,6 +881,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
             enLinea={puedeSincronizar && !fallaRed}
             snapshot={snapshot}
             local={usoLocal}
+            conQrDeLuma={conQrDeLuma}
             onMarcar={(match) => void marcarAMano(match)}
             onVolver={() => setPuertaManual(false)}
             onSacado={() => void cortarPorSacado()}
