@@ -59,8 +59,8 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
   const { tape, say } = useTape(intro);
   const [closeUp, setCloseUp] = useState<PlaceId | null>(null);
   const [winner, setWinner] = useForAWhile<number>(WINNER_MS);
-  /** Alguien pudo volver la línea del día para atrás: quien ganó todavía no ganó. */
-  const winnerNow = winner !== null && world.raffle?.winner === winner ? winner : null;
+  /** Alguien pudo volver la línea del día para atrás, y entonces nadie ganó todavía. Y en la foto del final ya está dicho. */
+  const winnerNow = winner !== null && !isOver && world.raffle?.winner === winner ? winner : null;
   const tell = (news: WorldNews) => {
     // Con el final a la vista ya está todo dicho.
     if (isOver) return;
