@@ -38,6 +38,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { APP_DIR, loadEnv, readEnvFile } from "./lib/env.mjs";
 import { pageText } from "./lib/page-text.mjs";
 import { RequirementError, nextFreePort, portInUse, requireDependencies, requireNode, requireTestnet } from "./lib/requirements.mjs";
@@ -355,6 +356,14 @@ try {
   // 2. Las inscripciones
   const activo = getTestAsset();
   const saldo = async (cuenta) => Number((await getBalance(cuenta, activo.asset)) ?? 0);
+  /** El saldo después de un pago. Horizon se entera unos segundos más tarde que la red: si en veinte no llegó, va el que haya. */
+  const saldoCuando = async (cuenta, llego) => {
+    for (const tope = Date.now() + 20_000; ; await sleep(1000)) {
+      const ahora = await saldo(cuenta);
+      if (llego(ahora) || Date.now() > tope) return ahora;
+    }
+  };
+  const igualA = (esperado) => (ahora) => Math.abs(ahora - esperado) < 1e-6;
   const elUsdc = activo.issuer === CIRCLE_TEST_USDC.issuer ? "Circle's test USDC" : "the test USDC of this clone";
   /** De dónde salió el USDC de una cuenta: el cambio por XLM en la red (o el envío de quien lo emite), leído de Horizon. */
   const deDonde = async (cuenta, quien) => {
@@ -405,7 +414,12 @@ try {
   check(pasePago?.status === "active" && Boolean(pasePago.account), `pass ${pasePago?.id} is active, with its account ${pasePago?.account}`);
   if (pasePago?.txHash) tx(`paid ticket of ${almuerzo.nombre} (buy, pass number ${pasePago.chainNumber})`, pasePago.txHash);
   const clavePago = await getAccessKey(pasePago.id);
-  const despues = { organizador: organizador ? await saldo(organizador) : null, tesoreria: tesoreria ? await saldo(tesoreria) : null, comprador: await saldo(pasePago.account) };
+  const inicial = Math.max(initialTestUsdc(), precio);
+  const despues = {
+    organizador: organizador ? await saldoCuando(organizador, igualA(antes.organizador + precio - comision)) : null,
+    tesoreria: tesoreria ? await saldoCuando(tesoreria, igualA(antes.tesoreria + comision)) : null,
+    comprador: await saldoCuando(pasePago.account, igualA(inicial - precio)),
+  };
   if (antes.organizador !== null) {
     check(Math.abs(despues.organizador - antes.organizador - (precio - comision)) < 1e-6, `the organizer received ${precio - comision} test USDC in the same transaction (from ${antes.organizador} to ${despues.organizador})`);
   }
@@ -414,7 +428,6 @@ try {
   }
   if (pasePago?.txHash && organizador && tesoreria) await reparto(pasePago.txHash);
   await deDonde(pasePago.account, almuerzo.nombre);
-  const inicial = Math.max(initialTestUsdc(), precio);
   check(Math.abs(despues.comprador - (inicial - precio)) < 1e-6, `the buyer has ${despues.comprador} test USDC left (they had ${inicial})`);
   const infoPago = await rumboPass.info(contratoPago);
   check(fromStroops(infoPago.price) === precio && infoPago.fee_bps === feeBps, `the paid contract charges ${fromStroops(infoPago.price)} test USDC with a ${infoPago.fee_bps / 100}% fee, and anyone can read that`);
@@ -653,7 +666,7 @@ try {
   const w3 = await inscribirPropia(propiaPaga, entradaPaga, (await probarCuenta(propiaPaga.llave)).wallet);
   check(w3.status === 202 && w3.cuerpo.status === "needs_signature" && w3.cuerpo.fn === "buy", `with the trustline, the authorization of buy to sign (${w3.cuerpo.status}, in ${((Date.now() - inicio) / 1000).toFixed(0)} s)`);
   // El de Circle lo compra la patrocinadora, que le manda lo justo; uno propio lo manda su emisor, como a cualquiera.
-  const recibido = await saldo(propiaPaga.llave.publicKey());
+  const recibido = await saldoCuando(propiaPaga.llave.publicKey(), (ahora) => ahora >= precio);
   check(recibido >= precio, `the account received ${recibido} test USDC to pay with`);
   await deDonde(propiaPaga.llave.publicKey(), propiaPaga.nombre);
   inicio = Date.now();
@@ -662,7 +675,11 @@ try {
   const pasePropioPago = f2.cuerpo.passId ? await repo.getPass(f2.cuerpo.passId) : null;
   check(pasePropioPago?.status === "active" && pasePropioPago.account === propiaPaga.llave.publicKey(), `pass ${pasePropioPago?.id} is active in their own account`);
   if (pasePropioPago?.txHash) tx(`paid ticket of ${propiaPaga.nombre} with their own account (buy, authorized by their key, pass number ${pasePropioPago.chainNumber})`, pasePropioPago.txHash);
-  const despuesPropia = { organizador: organizador ? await saldo(organizador) : null, tesoreria: tesoreria ? await saldo(tesoreria) : null, comprador: await saldo(propiaPaga.llave.publicKey()) };
+  const despuesPropia = {
+    organizador: organizador ? await saldoCuando(organizador, igualA(antesPropia.organizador + precio - comision)) : null,
+    tesoreria: tesoreria ? await saldoCuando(tesoreria, igualA(antesPropia.tesoreria + comision)) : null,
+    comprador: await saldoCuando(propiaPaga.llave.publicKey(), igualA(recibido - precio)),
+  };
   if (antesPropia.organizador !== null) check(Math.abs(despuesPropia.organizador - antesPropia.organizador - (precio - comision)) < 1e-6, `the organizer received ${precio - comision} test USDC in the same transaction`);
   if (antesPropia.tesoreria !== null) check(Math.abs(despuesPropia.tesoreria - antesPropia.tesoreria - comision) < 1e-6, `Rumbo received its fee of ${comision} test USDC`);
   if (pasePropioPago?.txHash && organizador && tesoreria) await reparto(pasePropioPago.txHash);
