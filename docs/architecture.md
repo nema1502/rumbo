@@ -159,10 +159,10 @@ No name, email or hash of them is ever sent to the network. An account is still 
 | The RPC node is busy (`TRY_AGAIN_LATER`) | The same signed transaction is sent again, with growing waits of up to 23 seconds in all. After that it stays pending | `sendAndWait` in [`stellar.ts`](../app/src/server/stellar.ts) |
 | A redemption arrives before that person's entry | The contract answers `NotCheckedIn`. It is kept and retried after the entry | `syncRedeem` |
 | The payment cannot be made | `NotPaid`, the whole call is undone, and there is no pass | `pay` in [`lib.rs`](../contracts/rumbo-pass/src/lib.rs) |
-| Two server instances want to send at once | Each sending account has its own turn: a row in the database with a 30-second lease, renewed while the work goes on. An instance that finds one taken tries another. If an instance dies, the lease expires | [`canales.ts`](../app/src/server/canales.ts), [`compartido.ts`](../app/src/server/compartido.ts) |
-| Nobody knows whether a transaction went in | Its account waits until that transaction expires, a minute after it was built, before sending another. The other accounts go on | `sendAndWait` |
+| Two server instances want to send at once | Each sending account has its own turn: a row in the database with a lease, renewed while the work goes on. An instance that finds one taken tries another. If an instance dies, the lease expires: after 75 seconds for a channel, longer than its transaction can still go in, and after 30 for the sponsor | [`canales.ts`](../app/src/server/canales.ts), [`compartido.ts`](../app/src/server/compartido.ts) |
+| The connection to the node is cut, and nobody knows whether a call to a contract went in | The same signed transaction is sent again, which cannot repeat it, and the server keeps asking for its hash. Its account sends nothing else until there is an answer or the transaction expires, a minute after it was built. The other accounts go on | `sendAndWait` |
 | The contract changed between the simulation and the ledger, because others got in first | Each call declares more than the simulation used: 25% more instructions and 2 KB more to write. If it still fails without a reason from the contract, it is simulated and sent once more | `leaveRoom` and `invoke` in [`stellar.ts`](../app/src/server/stellar.ts) |
-| A channel does not exist yet, or runs out of XLM | Friendbot funds it in the background. Meanwhile the others are used, or the sponsor if there is none | [`canales.ts`](../app/src/server/canales.ts) |
+| A channel does not exist yet, or runs out of XLM | Friendbot funds it in the background. Meanwhile the others are used, or the sponsor if there is none. Whoever is waiting for the sponsor moves to a channel as soon as one is ready | [`canales.ts`](../app/src/server/canales.ts) |
 | Publishing stops halfway | Each contract is saved as it is created, and the next attempt continues from there | `publishStep` in [`publicar.ts`](../app/src/server/kit/publicar.ts) |
 | The database falls behind the chain | "Verify" in the panel brings back the check-ins and redemptions it is missing. Names cannot be rebuilt from the chain | `refreshFromChain` |
 | A pass is about to be archived | [`extender-ttl.mjs`](../app/scripts/extender-ttl.mjs) lists what expires within 30 days and renews it with `--execute`. It does not run on its own, it has only been tested against a simulated RPC, and nothing restores a pass already archived | `extend_ttl` in the contract |
@@ -191,7 +191,7 @@ Since 27 December each call declares some room to spare, and part of that is cha
 
 Mainnet costs have not been measured, and network settings can differ.
 
-**Many people at the same moment.** Measured on testnet on 27 December 2026 with `pnpm crowd`, one run of each. Everybody starts at once, on a new contract, and the time includes creating each person's account with friendbot:
+**Many people at the same moment.** Measured on testnet on 27 December 2026 with `pnpm crowd`, one run of each. Everybody starts at once, on a new contract, the ticket is free, and the time includes creating each person's account with friendbot:
 
 | People | Sending accounts | First one done | Last one done | Ledgers |
 |---|---|---|---|---|
@@ -199,6 +199,10 @@ Mainnet costs have not been measured, and network settings can differ.
 | 8 | 8 | 9.0 s | 10.0 s | [1](https://stellar.expert/explorer/testnet/contract/CAA26NPQWMJQO6IR7TDDUJTAG3VU5PK64FFQ3HRKAK4BDKBD4I4AOOS7) |
 | 20 | 1, as it was before | 9.6 s | 105.1 s | 20 |
 | 20 | 8 | 9.7 s | 20.2 s | [3](https://stellar.expert/explorer/testnet/contract/CA6DN2Y5YBT3HAQJE5DLARKHP2U6IYOJ2Y5RDSPJHWZL5LQBZIJPTGSK) |
+
+**Paid tickets still go one by one.** The purchase itself goes out through a channel, but before it each account needs its test USDC, and that goes through the sponsor. Eight purchases at the same moment, with the eight channels ready, finished between 14.4 and 49.3 s.
+
+**On a server that has just started**, when its channels do not exist yet, eight free sign-ups at once finished between 9.3 and 19.5 s.
 
 The same day, [34 people](https://stellar.expert/explorer/testnet/contract/CBBVROLXGEUPHB7ET7PLJ2TLOJZFTAVTOMSNW4LHKCK24YZDL6NT6FM7) whose accounts already existed took 24.4 s to register, 25.5 s to check in, 24.3 s to redeem and 24.3 s to join a vote, all sent at once: five ledgers for each step, and none failed. In two more runs with 35 people, three of the 32 who joined a vote together failed the first time, because the list of the vote had moved on to a new page. The second attempt went in, on its own.
 
@@ -216,7 +220,7 @@ The same day, [34 people](https://stellar.expert/explorer/testnet/contract/CBBVR
 - **Capacity is counted per ticket type**, not per event: a free and a paid ticket in an event for 80 allow up to 80 of each ([#135](https://github.com/nema1502/rumbo/issues/135)).
 - **One door account per contract**, and it cannot be changed after publishing.
 - **1,000 people per ticket type**, because the attendance list is a single storage entry. A test fills it and measures the last check-in at about 44 KB, against a limit of 64 KB.
-- **Eight transactions at a time.** That is about 80 per minute, from the 34 check-ins above. If 300 people came in at once, the chain would need about four minutes to write them all: that is a calculation, not a measurement. `STELLAR_CHANNELS` goes up to 16, which we have not measured. Creating contracts and accounts still goes one at a time, through the sponsor.
+- **Eight transactions at a time.** That is about 80 per minute, from the 34 check-ins above. If 300 people came in at once, the chain would need about four minutes to write them all: that is a calculation, not a measurement. `STELLAR_CHANNELS` goes up to 16, which we have not measured. Creating contracts and getting the test USDC for a paid ticket still go one at a time, through the sponsor.
 - **No refunds and no cancellation on the chain.** The organizer already has the money when the pass is issued. Revoking a pass from the panel stops it at the door, but does not touch the contract.
 - **The organizer cannot choose the receiving account from the interface yet.** Sales go to the organizer account of the deployment.
 - **Not audited, and testnet only.** The testnet runs protocol 30, and the contract is still built with the SDK for protocol 28 ([#154](https://github.com/nema1502/rumbo/issues/154)).
