@@ -17,9 +17,8 @@ import { getLang, getT } from "@/i18n/server.ts";
 import { kindLabelKey } from "@/lib/credential-kinds.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { listTeam } from "@/server/coorganizar.ts";
-import { MAX_DURATION_MS, draftVersion, isoToLocal, readDraft, type DraftSlotView } from "@/server/kit/borrador.ts";
+import { MAX_DURATION_MS, draftStations, draftVersion, isoToLocal, readDraft, type DraftSlotView } from "@/server/kit/borrador.ts";
 import { SLUG_MAX, SLUG_MIN } from "@/server/kit/direccion.ts";
-import { templateStations } from "@/server/kit/plantillas.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
 import { guardarBorrador } from "./actions.ts";
@@ -84,7 +83,7 @@ export default async function DraftPage({ params, searchParams }: { params: Para
 
   const benefitName = (benefitKey: string) => draft.benefits.find((b) => b.key === benefitKey)?.name ?? benefitKey;
   const used = new Set(draft.slots.filter((s) => s.included).flatMap((s) => s.benefits));
-  const stations = templateStations(draft.template, lang, draft.raffle);
+  const stations = draftStations(draft, lang);
   const errorKey = typeof query.error === "string" ? ERRORS[query.error] : undefined;
   const slugError = typeof query.error === "string" && query.error.startsWith("direccion-") ? errorKey : undefined;
   // Con un problema de la dirección, el campo vuelve con lo que se probó (y el aviso lo nombra), no con la de antes.
