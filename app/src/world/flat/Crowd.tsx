@@ -1,13 +1,12 @@
 // La gente de la isla dibujada: una figura por persona, ni una más. Adentro, quienes entraron; en el aro, quienes faltan.
 import type { FlatColor, Paint } from "./palette.ts";
-import { RING, TILT, bearing, round, type Point } from "./view.ts";
+import type { RingSide } from "./Compass.tsx";
+import { RING, SUNFLOWER, bearing, round, type Point } from "./view.ts";
 
 /** Con más gente que esta el dibujo ya no suma nada: los números dicen el total. */
 const MOST = 300;
 const CLOTHES: readonly FlatColor[] = ["accent", "teal", "gold", "sky", "cream", "accentLight", "bloom"];
 const SKINS: readonly FlatColor[] = ["wood", "skin", "woodDark", "coffee"];
-/** El ángulo que reparte puntos en un círculo sin que se encimen ni se note un orden: el de las semillas del girasol. */
-const SUNFLOWER = 137.508;
 
 export interface Figure extends Point {
   key: string;
@@ -53,12 +52,9 @@ export function Person({ c, figure, painted }: { c: Paint; figure: Figure; paint
 }
 
 /** Los que están de un lado del aro: atrás se dibujan antes que la isla, y adelante, después. */
-export function RingCrowd({ c, figures, side, painted }: { c: Paint; figures: readonly Figure[]; side: "back" | "front"; painted: boolean }) {
-  const here = figures.filter(({ y }) => y < 0 === (side === "back"));
-  return here
-    .toSorted((a, b) => a.y - b.y)
+export function RingCrowd({ c, figures, side, painted }: { c: Paint; figures: readonly Figure[]; side: RingSide; painted: boolean }) {
+  return figures
+    .filter(({ y }) => y < 0 === (side === "back"))
+    .sort((a, b) => a.y - b.y)
     .map((figure) => <Person key={figure.key} c={c} figure={figure} painted={painted} />);
 }
-
-/** Cuánto se achata un círculo en el piso, para las sombras y los halos. */
-export const flat = (radius: number): { rx: number; ry: number } => ({ rx: radius, ry: round(radius * TILT) });
