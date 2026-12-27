@@ -9,7 +9,9 @@ const reply = (message: ProofReply) => postMessage(message);
 async function download(path: string): Promise<Uint8Array> {
   const response = await fetch(path, { credentials: "omit", referrerPolicy: "no-referrer" }).catch(() => null);
   if (!response?.ok) throw new ProofError("download");
-  return new Uint8Array(await response.arrayBuffer().catch(() => Promise.reject(new ProofError("download"))));
+  const body = await response.arrayBuffer().catch(() => null);
+  if (!body) throw new ProofError("download");
+  return new Uint8Array(body);
 }
 
 addEventListener("message", async (event: MessageEvent<ProofRequest>) => {

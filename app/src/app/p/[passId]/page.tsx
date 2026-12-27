@@ -13,6 +13,7 @@ import { QrRotante } from "@/components/evento/QrRotante.tsx";
 import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
 import { InsigniaLinkedIn } from "@/components/evento/InsigniaLinkedIn.tsx";
+import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
 import { eventAllies } from "@/server/evento/aliados.ts";
 import { passTeamState, type PassTeamState } from "@/server/evento/equipo.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -69,6 +70,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
             }}
           />
         </Credencial>
+        <VotacionesCredencial eventId={view.event.id} passId={view.pass.id} accessKey={key} checkedIn={view.checkedIn} />
         {allies && <AliadosEvento grupos={allies} etiqueta={t("evento.aliados.titulo")} />}
         {route && <RutaCredencial passId={view.pass.id} accessKey={key} initial={route} />}
         {team?.allowed && <EquipoCredencial passId={view.pass.id} accessKey={key} initial={team} />}

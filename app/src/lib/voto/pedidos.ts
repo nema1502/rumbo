@@ -4,7 +4,9 @@
 import { commitmentOf } from "./secretos.ts";
 import type { BallotView, ProofProblem, ProofRequest, ProofStep, VoteBody, VoterSecrets } from "./tipos.ts";
 
-export type EnrollProblem = "not_checked_in" | "closed" | "full" | "sign_required" | "other_device" | "general";
+export type EnrollProblem = "not_checked_in" | "pending" | "closed" | "full" | "other_device" | "signature_invalid" | "general";
+/** Con la cuenta propia (Google o el correo) vuelve lo que su cuenta tiene que autorizar, y se repite el pedido con eso. */
+export type EnrollResult = { ok: true } | { ok: false; problem: EnrollProblem } | { ok: false; problem: "sign_required"; authEntry: string; validUntilLedger: number };
 export type VoteProblem = "closed" | "too_few" | "invalid" | "busy" | "not_in_list" | "download" | "general";
 export type VoteStep = ProofStep | "sending";
 type Fetch = typeof fetch;
@@ -24,39 +26,56 @@ export async function fetchBallot(id: string, fetchImpl: Fetch = fetch): Promise
   return (await response.json()) as BallotView;
 }
 
-/** La lista pública de quienes se anotaron, entera y en orden. */
-export async function fetchLeaves(id: string, fetchImpl: Fetch = fetch): Promise<string[]> {
+/** La lista pública de quienes se anotaron, entera y en orden, y la raíz que le corresponde. */
+export async function fetchList(id: string, fetchImpl: Fetch = fetch): Promise<{ leaves: string[]; root: string }> {
   const response = await fetchImpl(`${ballotUrl(id)}/hojas`, ANONYMOUS);
   if (!response.ok) throw new Error(String(response.status));
-  return ((await response.json()) as { leaves: string[] }).leaves;
+  return (await response.json()) as { leaves: string[]; root: string };
 }
 
-/** Si los secretos de este navegador ya están en la lista. */
+/** Si los secretos de este navegador ya están en la lista. Se busca acá: al servidor no se le pregunta por uno. */
 export async function isEnrolled(id: string, secrets: VoterSecrets, fetchImpl: Fetch = fetch): Promise<boolean> {
-  return (await fetchLeaves(id, fetchImpl)).includes(commitmentOf(secrets));
+  return (await fetchList(id, fetchImpl)).leaves.includes(commitmentOf(secrets));
 }
 
-const ENROLL_PROBLEMS: readonly string[] = ["not_checked_in", "closed", "full", "sign_required"];
+interface EnrollRequest {
+  passId: string;
+  accessKey: string;
+  ballotId: string;
+  secrets: VoterSecrets;
+  /** Solo en el segundo paso de la cuenta propia. */
+  signedAuthEntry?: string;
+}
 
-/** Anota a la persona de esta credencial. Solo viaja el compromiso. */
-export async function enroll(
-  { passId, accessKey, ballotId, secrets }: { passId: string; accessKey: string; ballotId: string; secrets: VoterSecrets },
-  fetchImpl: Fetch = fetch,
-): Promise<"ok" | EnrollProblem> {
+/** Anota a la persona de esta credencial. De los secretos solo viaja el compromiso. */
+export async function enroll({ passId, accessKey, ballotId, secrets, signedAuthEntry }: EnrollRequest, fetchImpl: Fetch = fetch): Promise<EnrollResult> {
+  const failed = (problem: EnrollProblem): EnrollResult => ({ ok: false, problem });
   try {
     const response = await fetchImpl(`/api/pase/${encodeURIComponent(passId)}/votacion?k=${encodeURIComponent(accessKey)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ballotId, commitment: commitmentOf(secrets) }),
+      body: JSON.stringify({ ballotId, commitment: commitmentOf(secrets), signedAuthEntry }),
       cache: "no-store",
     });
-    if (response.ok) return "ok";
-    const { error } = (await response.json().catch(() => ({}))) as { error?: string };
-    // Anotada con estos mismos secretos (el pedido anterior llegó y su respuesta no) o desde otro navegador.
-    if (error === "already_enrolled") return (await isEnrolled(ballotId, secrets, fetchImpl)) ? "ok" : "other_device";
-    return error && ENROLL_PROBLEMS.includes(error) ? (error as EnrollProblem) : "general";
+    if (response.ok) return { ok: true };
+    const data = (await response.json().catch(() => ({}))) as { error?: string; pending?: boolean; authEntry?: string; validUntilLedger?: number };
+    switch (data.error) {
+      case "sign_required":
+        return data.authEntry && data.validUntilLedger ? { ok: false, problem: "sign_required", authEntry: data.authEntry, validUntilLedger: data.validUntilLedger } : failed("general");
+      case "not_checked_in":
+        return failed(data.pending ? "pending" : "not_checked_in");
+      // El servidor ya miró si era este mismo compromiso (un pedido anterior que llegó sin que volviera la respuesta).
+      case "already_enrolled":
+        return failed("other_device");
+      case "closed":
+      case "full":
+      case "signature_invalid":
+        return failed(data.error);
+      default:
+        return failed("general");
+    }
   } catch {
-    return "general";
+    return failed("general");
   }
 }
 
@@ -99,13 +118,13 @@ export async function castVote({ ballotId, secrets, choice, onStep, prove, fetch
       if (i > 0) await wait(800 * i);
       const ballot = await fetchBallot(ballotId, fetchImpl);
       if (!ballot || ballot.status === "closed") return "closed";
-      const leaves = await fetchLeaves(ballotId, fetchImpl);
+      const { leaves, root } = await fetchList(ballotId, fetchImpl);
       // El mínimo se cuenta en la lista que se bajó y no en el número que dice el servidor: con una lista corta, el
       // voto se podría adivinar.
       if (leaves.length < ballot.minEnrolled) return "too_few";
       let vote: VoteBody;
       try {
-        vote = await prove({ ...secrets, leaves, root: ballot.root, pollId: ballot.pollId, choice }, onStep);
+        vote = await prove({ ...secrets, leaves, root, pollId: ballot.pollId, choice }, onStep);
       } catch (error) {
         const problem = (error as { problem?: ProofProblem }).problem;
         if (problem === "download") return "download";
