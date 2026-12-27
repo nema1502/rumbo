@@ -17,6 +17,8 @@
    abajo de las palabras: en un celular bajo se achica, y nunca les pasa por atrás. */
 .event-isle { position: relative; z-index: -1; flex: 1; min-height: 190px; margin-inline: calc(-1 * var(--gap)); }
 .event-isle > svg { position: absolute; left: 50%; bottom: 0; width: 160vw; max-width: none; height: min(122vw, 128%); translate: -50% 22%; }
+/* Sin nadie parado adelante la isla queda más abajo, y al atardecer el sol va con ella */
+@media (max-width: 899px) { .event-scene[data-tone="dusk"] { --rings-at: 50% 58%; } }
 
 /* Mientras llega la otra pantalla, la aguja busca adentro del botón (MainLink.tsx) */
 .button-needle {
@@ -163,7 +165,8 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
 .waiting .scene-action { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 .waiting .scene-action > [role="group"] { display: grid; gap: 14px; padding: 20px; border-radius: 30px; background: var(--tarjeta); font: 600 1.05rem/1.4 var(--texto); outline: none; }
 .waiting .scene-action .fila { display: grid; gap: 10px; }
-.waiting-status { font: 600 1.12rem/1.3 var(--texto); color: var(--tinta-2); }
+/* En una pantalla baja el planeta llega hasta acá: la línea lleva alrededor el color de la noche */
+.waiting-status { font: 600 1.12rem/1.3 var(--texto); color: var(--tinta-2); text-shadow: 3px 0 var(--papel), -3px 0 var(--papel), 0 3px var(--papel), 0 -3px var(--papel), 2px 2px var(--papel), -2px 2px var(--papel), 2px -2px var(--papel), -2px -2px var(--papel); }
 
 /* ---------- Lo que sigue al deslizar ---------- */
 
