@@ -5,7 +5,8 @@
 // minutos: una parte va por reloj, con los ratos vacíos recortados, y la otra por cuánto pasó, para que cada persona tenga
 // su momento de cruzar el puente.
 import { handedOut, tableOf, type Served } from "./tables.ts";
-import type { WorldSponsor, WorldState, WorldVote } from "./types.ts";
+import { sponsorWith } from "./totals.ts";
+import type { WorldState, WorldVote } from "./types.ts";
 
 /** Las horas de un evento: en segundos desde `startedAt`, y cada lista en orden. Ninguna dice de quién es. */
 export interface DayLog {
@@ -136,13 +137,6 @@ function countUntil(times: readonly number[], at: number): number {
 
 const happened = (moment: number | null, at: number): boolean => moment !== null && moment <= at;
 
-/** El auspicio cuando había contado a menos gente. Con un anticipo mayor que lo ganado, lo pagado no cambia. */
-function sponsorWhen(final: WorldSponsor, counted: number): WorldSponsor {
-  const paidAhead = final.paid > final.perPerson * final.counted;
-  const paid = paidAhead ? final.paid : final.perPerson * counted;
-  return { ...final, counted, paid, returned: final.deposited - paid, closed: false };
-}
-
 /** Los votos no tienen hora, y no se inventa ni se cuenta: salen todos juntos, con el resultado. */
 function voteWhen(final: WorldVote, log: DayLog, at: number): WorldVote {
   if (happened(log.voteClosed, at)) return final;
@@ -161,7 +155,7 @@ function frameWhen(log: DayLog, at: number): ReplayFrame {
     entered: countUntil(log.entered, at),
     handed: handedOut(served),
     stamps: countUntil(log.stamps, at),
-    sponsor: final.sponsor && sponsorWhen(final.sponsor, Math.min(countUntil(log.counted, at), final.sponsor.counted)),
+    sponsor: final.sponsor && { ...sponsorWith(final.sponsor, Math.min(countUntil(log.counted, at), final.sponsor.counted)), closed: false },
     vote: final.vote && voteWhen(final.vote, log, at),
     raffle: final.raffle && {
       eligible: locked ? final.raffle.eligible : countUntil(log.raffled, at),

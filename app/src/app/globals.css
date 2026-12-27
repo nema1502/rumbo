@@ -1,5 +1,6 @@
 /* Rumbo · pares de color y reglas de uso en docs/marca.md. */
-:root {
+/* data-light es para una parte de la página que no sigue el tema: la pantalla en vivo va con la hora del evento. */
+[data-light="day"], :root {
   /* Día. La línea separa superficies; el borde de control identifica acciones. */
   --papel: #f7f2e8;
   --tarjeta: #ffffff;
@@ -93,7 +94,7 @@
 }
 
 /* Noche elegida y proyección, incluso en un dispositivo en modo día. */
-:root[data-theme="dark"], .vivo {
+[data-light="night"], :root[data-theme="dark"], .vivo {
   --papel: #0b1626;
   --tarjeta: #13223a;
   --tinta: #f4efe6;

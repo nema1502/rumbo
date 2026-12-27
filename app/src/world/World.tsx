@@ -25,7 +25,7 @@ const Backdrop = memo(FlatSky);
 const FADE_MS = 520;
 
 /** El dibujo tiene dos luces. El amanecer y el atardecer los hace el motor. */
-const lightAt = (hour: number): FlatLight => (hour % 24 >= 6.5 && hour % 24 < 18.5 ? "day" : "night");
+export const lightAt = (hour: number): FlatLight => (hour % 24 >= 6.5 && hour % 24 < 18.5 ? "day" : "night");
 
 const isOptional = (id: string): id is OptionalPlaceId => id !== "gate";
 
@@ -64,7 +64,7 @@ function useDelayed(value: boolean, ms: number): boolean {
 }
 
 export function World(props: WorldProps) {
-  const { mode, name, city, look, places, options, capacity, hour, state, frame, selected = null, label, onPlace, onNews, onShown } = props;
+  const { mode, name, city, look, places, options, capacity, hour, state, frame, selected = null, still = false, label, onPlace, onNews, onShown } = props;
   const building = mode === "build";
   const open = props.open ?? !building;
   const light = lightAt(hour);
@@ -86,7 +86,8 @@ export function World(props: WorldProps) {
   );
 
   const canvasBox = useRef<HTMLDivElement>(null);
-  const setup = { mode, name, city, look, capacity, hour, places, options, open, state: state ?? null, still: useStill() };
+  const reduced = useStill();
+  const setup = { mode, name, city, look, capacity, hour, places, options, open, state: state ?? null, still: reduced || still };
   const engine = useWorldEngine(canvasBox, { ...setup, frame: frame ?? null, selected, label }, hear);
   const settled = useDelayed(engine !== null, FADE_MS);
   const pin = useMemo<Pin | undefined>(() => (engine && settled ? (target, element) => engine.pin(target, element) : undefined), [engine, settled]);

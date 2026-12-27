@@ -1,0 +1,52 @@
+"use client";
+// "El día otra vez": la misma pantalla en vivo, con las horas de verdad de ese evento contadas en un minuto. Es lo que mira
+// quien no estuvo, quien auspicia y quien quiere saber cómo fue.
+import { useMemo } from "react";
+import { useLang, useT } from "@/i18n/client.tsx";
+import { formatAmount, formatDate } from "@/i18n/index.ts";
+import { Icon } from "@/world/icons.tsx";
+import type { Replay } from "@/world/replay.ts";
+import { useStill } from "@/world/useWorldEngine.ts";
+import { DayPlayer } from "./DayPlayer.tsx";
+import { LiveIsland, type LiveIslandProps } from "./LiveIsland.tsx";
+import { usePlayer } from "./usePlayer.ts";
+
+/** Cada cuántos segundos la isla recibe totales nuevos. Más seguido no se nota, y hace trabajar de más. */
+const STEP_SECONDS = 0.5;
+
+interface ReplayedDayProps extends Pick<LiveIslandProps, "event" | "capacity" | "island" | "wall"> {
+  replay: Replay;
+  onLeave(): void;
+}
+
+export function ReplayedDay({ replay, onLeave, ...screen }: ReplayedDayProps) {
+  const t = useT();
+  const lang = useLang();
+  const player = usePlayer(replay.seconds, useStill());
+  const step = player.over ? replay.seconds : Math.floor(player.second / STEP_SECONDS) * STEP_SECONDS;
+  const now = useMemo(() => replay.at(step), [replay, step]);
+  const clock = replay.clockAt(player.second);
+  const count = (n: number) => formatAmount(lang, n);
+
+  return (
+    <LiveIsland
+      {...screen}
+      now={now}
+      clock={clock}
+      headline={player.over ? t("mundo.vivo.dia.asiQuedo", { n: count(now.world.entered), total: count(now.world.registered) }) : t("mundo.vivo.dia.empieza")}
+      status={
+        <span className="live-chip" data-tone="day">
+          <Icon name="replay" />
+          {t("mundo.vivo.dia")}
+        </span>
+      }
+    >
+      <DayPlayer
+        replay={replay}
+        player={player}
+        time={formatDate(lang, new Date(clock).toISOString(), screen.event.timezone, { hour: "2-digit", minute: "2-digit" })}
+        onLeave={onLeave}
+      />
+    </LiveIsland>
+  );
+}
