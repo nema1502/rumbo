@@ -80,10 +80,11 @@ test("los enlaces de la prueba, de la muestra y del taller son los que tienen qu
   ]) assert.ok(page.includes(`href="${es}" data-href-en="${en}"`), es);
   for (const tx of ["cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14", "7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2"]) assert.ok(page.includes(`https://stellar.expert/explorer/testnet/tx/${tx}`), tx);
   assert.doesNotMatch(page, /\/e\/hackaton-comunidad\b/, "ese evento es el viejo");
-  // Cada ficha abre una hoja que existe, y ninguna hoja queda sin su ficha
-  const [cards, sheets] = [/popovertarget="(\w+)"/g, /<section class="hoja" id="(\w+)"/g].map((pattern) => [...page.matchAll(pattern)].map(([, id]) => id).sort());
-  assert.deepEqual(cards, sheets);
+  // Cada ficha abre una hoja que existe, ninguna hoja queda sin su ficha, y todas se cierran también con un botón
+  const [cards, sheets, closers] = [/popovertarget="(\w+)">/g, /<section class="hoja" id="(\w+)"/g, /popovertarget="(\w+)" popovertargetaction="hide"/g].map((pattern) => [...page.matchAll(pattern)].map(([, id]) => id).sort());
   assert.equal(cards.length, 7);
+  assert.deepEqual(cards, sheets);
+  assert.deepEqual(closers, sheets);
 });
 
 test("los dibujos de las escenas pesan poco, no traen nada de afuera y se bajan recién cuando se acercan", () => {

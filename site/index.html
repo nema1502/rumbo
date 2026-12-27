@@ -202,7 +202,7 @@
       </div>
       <div class="portada-texto">
         <div class="cta">
-          <a class="boton boton-primario" href="/armar?tipo=hackaton" data-armar><span lang="es">Armá tu <span data-tipo>hackatón</span></span><span lang="en">Build your <span data-tipo>hackathon</span></span></a>
+          <a class="boton boton-primario con-sello" href="/armar?tipo=hackaton" data-armar><span lang="es">Armá tu <span data-tipo>hackatón</span></span><span lang="en">Build your <span data-tipo>hackathon</span></span> <span class="gratis"><span lang="es">Gratis</span><span lang="en">Free</span></span></a>
           <a class="boton boton-secundario" href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><span lang="es">Entrá a uno de muestra</span><span lang="en">Try a sample event</span></a>
         </div>
         <p class="sello-stellar">
@@ -307,7 +307,10 @@
     </div>
     <div class="faroles">
       <!-- faroles -->
-<i style="--x:53.9;--y:55.0;--z:0.89"></i><i style="--x:39.2;--y:49.9;--z:0.86"></i><i style="--x:61.8;--y:40.0;--z:0.82"></i><i style="--x:45.9;--y:74.1;--z:0.97"></i><i style="--x:41.0;--y:30.0;--z:0.77"></i><i style="--x:69.9;--y:58.0;--z:0.90"></i><i style="--x:29.0;--y:64.2;--z:0.93"></i><i style="--x:60.0;--y:21.9;--z:0.74"></i><i style="--x:58.2;--y:85.5;--z:1.03"></i><i style="--x:25.9;--y:34.6;--z:0.79"></i><i style="--x:78.3;--y:41.1;--z:0.82"></i><i style="--x:32.9;--y:85.2;--z:1.02"></i><i style="--x:45.4;--y:11.0;--z:0.69"></i><i style="--x:75.5;--y:75.4;--z:0.98"></i><i style="--x:15.9;--y:54.8;--z:0.89"></i><i style="--x:74.6;--y:17.9;--z:0.72"></i><i style="--x:48.9;--y:100.0;--z:1.09"></i><i style="--x:25.5;--y:15.3;--z:0.71"></i><i style="--x:88.3;--y:55.1;--z:0.89"></i><i style="--x:17.9;--y:82.3;--z:1.01"></i><i style="--x:58.2;--y:0.0;--z:0.64"></i><i style="--x:71.3;--y:99.6;--z:1.09"></i><i style="--x:9.3;--y:36.4;--z:0.80"></i>
+<div style="--tanda:0"><i style="--x:53.9;--y:55.0;--z:0.89"></i><i style="--x:41.0;--y:30.0;--z:0.77"></i><i style="--x:58.2;--y:85.5;--z:1.03"></i><i style="--x:45.4;--y:11.0;--z:0.69"></i><i style="--x:48.9;--y:100.0;--z:1.09"></i><i style="--x:58.2;--y:0.0;--z:0.64"></i></div>
+<div style="--tanda:1"><i style="--x:39.2;--y:49.9;--z:0.86"></i><i style="--x:69.9;--y:58.0;--z:0.90"></i><i style="--x:25.9;--y:34.6;--z:0.79"></i><i style="--x:75.5;--y:75.4;--z:0.98"></i><i style="--x:25.5;--y:15.3;--z:0.71"></i><i style="--x:71.3;--y:99.6;--z:1.09"></i></div>
+<div style="--tanda:2"><i style="--x:61.8;--y:40.0;--z:0.82"></i><i style="--x:29.0;--y:64.2;--z:0.93"></i><i style="--x:78.3;--y:41.1;--z:0.82"></i><i style="--x:15.9;--y:54.8;--z:0.89"></i><i style="--x:88.3;--y:55.1;--z:0.89"></i><i style="--x:9.3;--y:36.4;--z:0.80"></i></div>
+<div style="--tanda:3"><i style="--x:45.9;--y:74.1;--z:0.97"></i><i style="--x:60.0;--y:21.9;--z:0.74"></i><i style="--x:32.9;--y:85.2;--z:1.02"></i><i style="--x:74.6;--y:17.9;--z:0.72"></i><i style="--x:17.9;--y:82.3;--z:1.01"></i></div>
 <!-- /faroles -->
     </div>
     <div class="lamina">
@@ -367,6 +370,7 @@
     </div>
     <div class="hojas">
       <section class="hoja" id="stellar" popover aria-labelledby="stellar-titulo">
+        <button type="button" class="cerrar" popovertarget="stellar" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
         <h2 id="stellar-titulo"><span lang="es">Por qué Stellar</span><span lang="en">Why Stellar</span></h2>
         <p lang="es">Cada entrada, canje y venta queda en Stellar una sola vez, y cualquiera lo comprueba. Hoy, en la red de prueba.</p>
         <p lang="en">Every ticket, redemption and sale goes on Stellar once, for anyone to check. On the test network today.</p>
@@ -418,6 +422,7 @@
         <p lang="en">Today it runs on the test network, with test USDC. The booth-route prize is the exception: that redemption lives in the database, not on the ledger.</p>
       </section>
       <section class="hoja" id="hecho" popover aria-labelledby="hecho-titulo">
+        <button type="button" class="cerrar" popovertarget="hecho" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
         <h2 id="hecho-titulo"><span lang="es">Cómo está hecho</span><span lang="en">How it is built</span></h2>
         <p lang="es">Contratos en Soroban y una app en Next.js con Supabase. <a href="https://github.com/nema1502/rumbo/blob/main/docs/stack.md" rel="noopener">El stack, pieza por pieza</a>.</p>
         <p lang="en">Soroban contracts and a Next.js app on Supabase. <a href="https://github.com/nema1502/rumbo/blob/main/docs/stack.md" rel="noopener">The stack, piece by piece</a> (in Spanish).</p>
@@ -521,6 +526,8 @@
             <dd lang="en">First you sign up with your account, and the voting contract checks that you came in. Then your phone builds a zero-knowledge proof (Groth16) and the vote goes out without your account and without your name.</dd>
           </div>
         </dl>
+        <p lang="es">La puerta es el padrón: vota quien entró, una sola vez. El voto no dice de quién es, y cualquiera puede contar el resultado.</p>
+        <p lang="en">The door is the voter list: only people who checked in can vote, once. The vote does not say whose it is, and anyone can count the result.</p>
         <p lang="es">Con pocos votantes, alguien todavía puede adivinar. <a href="/votacion/c088025f-8254-4ae7-aecc-bee9894bb128">Abrí una votación de muestra</a>, o leé <a href="https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.es.md" rel="noopener">cómo funciona el voto</a>.</p>
         <p lang="en">With few voters, someone could still guess. <a href="/votacion/c088025f-8254-4ae7-aecc-bee9894bb128">Open a sample vote</a>, or read <a href="https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.md" rel="noopener">how the vote works</a>.</p>
         <h3 lang="es">Abierto y conectado</h3>
@@ -567,11 +574,12 @@
         </dl>
       </section>
       <section class="hoja" id="eventos" popover aria-labelledby="eventos-titulo">
+        <button type="button" class="cerrar" popovertarget="eventos" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
         <h2 id="eventos-titulo"><span lang="es">Para quién es</span><span lang="en">Who it is for</span></h2>
-        <p lang="es">Rumbo está pensado para eventos gratis de comunidad, de unas 50 a 500 personas, con alguien que auspicia: hackatones, meetups y capítulos de una comunidad.</p>
-        <p lang="en">Rumbo is made for free community events of about 50 to 500 people with a sponsor: hackathons, meetups and community chapters.</p>
-        <p lang="es">De unas 30 a 500 personas, con alguien que auspicia. La gente se inscribe acá, gratis.<br>¿Ya tenés tu lista, en Luma o en una planilla? La subís. Cada credencial la mandás vos.</p>
-        <p lang="en">About 30 to 500 people, with a sponsor. People sign up here, for free.<br>Already have a guest list, on Luma or in a spreadsheet? Upload it. You send each pass yourself.</p>
+        <p lang="es">Rumbo está pensado para eventos gratis de comunidad, de unas 30 a 500 personas, con alguien que auspicia: hackatones, meetups y capítulos de una comunidad.</p>
+        <p lang="en">Rumbo is made for free community events of about 30 to 500 people with a sponsor: hackathons, meetups and community chapters.</p>
+        <p lang="es">La gente se inscribe acá, gratis. ¿Ya tenés tu lista, en Luma o en una planilla? La subís. Cada credencial la mandás vos.</p>
+        <p lang="en">People sign up here, for free. Already have a guest list, on Luma or in a spreadsheet? Upload it. You send each pass yourself.</p>
         <p lang="es">Hoy un evento de comunidad son seis herramientas y una planilla, y en muchos países no se puede cobrar.</p>
         <p lang="en">Today a community event takes six tools and a spreadsheet, and in many countries you cannot charge for tickets.</p>
         <ul>
@@ -643,8 +651,8 @@
           <li lang="en">Offer a benefit, like a coffee for every attendee, and see how many were redeemed.</li>
           <li lang="es">Te quedás con el contacto de quienes aceptan compartirlo en tu stand.</li>
           <li lang="en">Keep the contact of the people who agree to share it at your booth.</li>
-          <li lang="es">Recibís el informe con lo que de verdad se entregó.</li>
-          <li lang="en">Get the report with what was actually delivered.</li>
+          <li lang="es">Recibís el informe, que se arma solo: cuántos entraron y qué se entregó, sin ningún nombre.</li>
+          <li lang="en">Get the report, which builds itself: how many checked in and what was handed out, with no names.</li>
           <li lang="es">Pagás por la gente que fue: tu aporte espera en un contrato y lo que sobra vuelve. Hoy corre en la red de prueba, con una cuenta de prueba.</li>
           <li lang="en">Pay for the people who came: your money waits in a contract and what is left comes back. Today it runs on the test network, with a test account.</li>
         </ul>
@@ -698,6 +706,7 @@
         <p lang="en"><a href="https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting" rel="noopener">What the ambassador program asks for</a></p>
       </section>
       <section class="hoja" id="negocio" popover aria-labelledby="negocio-titulo">
+        <button type="button" class="cerrar" popovertarget="negocio" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
         <h2 id="negocio-titulo"><span lang="es">Quién paga</span><span lang="en">Who pays</span></h2>
         <p lang="es">Las comunidades casi no tienen plata. Por eso paga otro.</p>
         <p lang="en">Communities have almost no money. So someone else pays.</p>
@@ -795,6 +804,7 @@
         <p lang="en">Nobody pays anything today: it all runs on the test network. Prices will be set with the first communities that use it.</p>
       </section>
       <section class="hoja" id="viene" popover aria-labelledby="viene-titulo">
+        <button type="button" class="cerrar" popovertarget="viene" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
         <h2 id="viene-titulo"><span lang="es">Qué anda y qué falta</span><span lang="en">What works, what is missing</span></h2>
         <h3 lang="es">Ya anda: lo que usa una comunidad</h3>
         <h3 lang="en">Live now: what one community uses</h3>
@@ -860,6 +870,7 @@
         <p lang="en">Open core, hosted service. People learn Stellar by adapting the code, and Rumbo will charge for the hosted service.</p>
       </section>
       <section class="hoja" id="principios" popover aria-labelledby="principios-titulo">
+        <button type="button" class="cerrar" popovertarget="principios" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
         <h2 id="principios-titulo"><span lang="es">Lo que Rumbo nunca hace</span><span lang="en">What Rumbo never does</span></h2>
         <dl>
           <div>
@@ -901,6 +912,7 @@
         </dl>
       </section>
       <section class="hoja" id="contanos" popover aria-labelledby="contanos-titulo">
+        <button type="button" class="cerrar" popovertarget="contanos" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
         <h2 id="contanos-titulo"><span lang="es">Contanos de tu evento</span><span lang="en">Tell us about your event</span></h2>
         <p lang="es">¿Organizás un evento en 2027? Queremos armarlo con vos.</p>
         <p lang="en">Organizing an event in 2027? We want to build it with you.</p>

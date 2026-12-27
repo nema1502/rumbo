@@ -43,8 +43,8 @@ export const ISLANDS = {
 /** Adónde lleva el QR en cada idioma. */
 const SAMPLE = { es: "https://rumbo-eventos.vercel.app/e/hackaton-de-la-comunidad", en: "https://rumbo-eventos.vercel.app/e/community-hackathon" };
 
-/** Cuántos faroles hay en el cielo de la portada antes de que alguien suelte el suyo. */
-const LANTERNS = 23;
+/** Cuántos faroles hay en el cielo de la portada antes de que alguien suelte el suyo, y en cuántas tandas suben. */
+const LANTERNS = 23, GROUPS = 4;
 
 const TIP = "#e8541e";
 const { "--event": RIBBON } = eventColors({ accent: "orange" });
@@ -122,8 +122,9 @@ export function sceneFiles(site = SITE) {
   const spots = lanternSky(LANTERNS);
   const [top, bottom] = [Math.min(...spots.map(({ y }) => y)), Math.max(...spots.map(({ y }) => y))];
   const lanterns = spots.map(({ x, y, scale }) => `<i style="--x:${x.toFixed(1)};--y:${(((y - top) / (bottom - top)) * 100).toFixed(1)};--z:${scale.toFixed(2)}"></i>`);
+  const groups = Array.from({ length: GROUPS }, (_, group) => `<div style="--tanda:${group}">${lanterns.filter((_, i) => i % GROUPS === group).join("")}</div>`);
   const page = readFileSync(join(site, "index.html"), "utf8");
-  files["index.html"] = between(between(page, "lia", [person({ glow: 4, className: "lia" })]), "faroles", [lanterns.join("")]);
+  files["index.html"] = between(between(page, "lia", [person({ glow: 4, className: "lia" })]), "faroles", groups);
   return files;
 }
 

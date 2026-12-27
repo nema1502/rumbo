@@ -52,12 +52,13 @@ body { background: var(--noche); overflow-x: hidden; overflow-x: clip; }
   width: min(1380px, 100% - 2 * max(16px, 4vw)); min-height: 64px; margin-inline: auto; background: none; border: 0; color: #f4efe6;
 }
 .cabecera .marca { margin-right: auto; }
-.cabecera .boton-icono { background: rgb(255 255 255 / 0.12); border-color: transparent; color: inherit; font-size: 0.95rem; }
-.cabecera .boton-icono:hover { background: rgb(255 255 255 / 0.24); }
+.cabecera .boton-icono { background: #34436a; border-color: transparent; color: inherit; font-size: 0.95rem; }
+.cabecera .boton-icono:hover { background: #4b5b84; }
 .cabecera .boton-icono svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 /* Con el mundo de día (meetup y taller), la tinta es la del día */
 body:has(.portada[data-world="island"]) .cabecera { color: #0f1c2e; }
 body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb(15 28 46 / 0.1); }
+body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { background: rgb(15 28 46 / 0.2); }
 
 .salto { position: absolute; z-index: 20; left: 16px; top: 8px; padding: 12px 18px; border-radius: 999px; background: #f4efe6; color: #0f1c2e; font-weight: 600; transform: translateY(-80px); }
 .salto:focus { transform: none; }
@@ -72,6 +73,13 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb
 .boton-secundario { border-color: currentColor; color: inherit; }
 .boton-secundario:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+/* El sello, como el de la app: pegado en la esquina del botón */
+.gratis {
+  position: absolute; right: -1.3rem; top: -1.05rem; display: grid; place-items: center; width: 3.9rem; height: 3.9rem; border: 3px solid #fff7ec; border-radius: 50%; background: #f5c451; color: #0f1c2e;
+  font: 800 1rem/1 var(--display); transform: rotate(10deg);
+}
+.portada .cta .con-sello { position: relative; padding-right: 3.4rem; }
 
 .a-mano { position: fixed; z-index: 9; top: max(12px, env(safe-area-inset-top)); right: 16px; min-height: 48px; padding: 0 20px; font-size: 1.05rem; box-shadow: 0 8px 24px -10px rgb(5 12 24 / 0.7); visibility: hidden; transform: translateY(-80px); }
 .a-mano.visible { visibility: visible; transform: none; }
@@ -119,7 +127,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb
 /* El elegido va lleno, en la tinta del cielo que toque, para no competir con el botón principal */
 .isla-tipos button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
 .isla-tipos svg, .isla-pausa svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.isla-nota { margin-top: 10px; text-align: center; font-size: 0.92rem; color: var(--tinta-2); text-wrap: balance; }
+.isla-nota { max-width: calc(100vw - 36px); margin: 10px auto 0; text-align: center; font-size: 0.92rem; color: var(--tinta-2); text-wrap: balance; }
 .isla-pausa { appearance: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--control); border-radius: 50%; background: none; color: var(--tinta-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .isla-pausa svg { width: 16px; height: 16px; stroke-width: 3; }
 .isla-pausa .seguir { fill: currentColor; }
@@ -154,7 +162,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb
 }
 .isla-moneda { position: absolute; z-index: 2; width: 1.15rem; height: 1.15rem; margin: -0.6rem 0 0 -0.575rem; border-radius: 50%; background: #f5c451; box-shadow: inset 0 0 0 3px #d49a25; pointer-events: none; animation: saltar-moneda 900ms both; }
 .isla-papelito { position: absolute; z-index: 3; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; }
-.isla-cuenta.llena b { color: #f5c451; }
+.isla-cuenta.llena b { color: var(--acento-texto); }
 @keyframes saltar-moneda {
   from { transform: translateY(6px) scale(0.4); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
   45% { transform: translateY(-3.2rem) scale(1) rotateY(360deg); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
@@ -214,7 +222,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb
   .portada h1 { margin-bottom: 0; font-size: clamp(2.1rem, 10vw, 4rem); }
   .isla { --ancho: min(120vw, 46rem, max(17rem, 100svh - 324px) * 1.3137); grid-area: auto; margin-inline: calc(50% - var(--ancho) / 2); }
   /* El título, y desde los tipos de evento para abajo */
-  .portada > .estrellas { --abajo: calc(170px + min(82vw, 82svh - 270px)); --sin-letras: linear-gradient(#000 40px, transparent 60px 186px, #000 214px var(--abajo), transparent calc(var(--abajo) + 20px) calc(var(--abajo) + 300px), #000 calc(var(--abajo) + 330px)); }
+  .portada > .estrellas { --abajo: calc(170px + min(82vw, 82svh - 270px)); --sin-letras: linear-gradient(transparent 186px, #000 214px var(--abajo), transparent calc(var(--abajo) + 20px) calc(var(--abajo) + 300px), #000 calc(var(--abajo) + 330px)); }
   .portada-texto { justify-items: center; }
   .portada .cta { justify-content: center; }
 }
@@ -234,7 +242,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb
   .isla-pausa { position: absolute; left: calc(50% - 50vw + 8px); bottom: calc(100% + 4px); }
   .portada-texto { margin-top: 14px; gap: 14px; justify-items: stretch; text-align: center; }
   .portada .cta { display: grid; gap: 10px; }
-  .portada .cta .boton { min-height: 62px; font-size: 1.35rem; }
+  .portada .cta .boton, .portada .cta .con-sello { min-width: min(76vw, 21rem); min-height: 62px; padding-inline: 22px; font-size: 1.35rem; }
   .portada .sello-stellar { justify-self: center; }
 }
 @media (max-width: 380px) {
@@ -250,8 +258,11 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb
   /* Un poco menos que la pantalla, en un celular largo: asoma la que sigue, y dan ganas de bajar */
   --alto: clamp(746 * var(--u), 100svh, 820 * var(--u));
   position: relative; isolation: isolate; overflow: hidden; overflow: clip; display: flex; flex-direction: column; min-height: var(--alto); text-align: center; color: var(--tinta);
+  /* La que todavía está lejos no se dibuja: así la isla se pinta antes */
+  content-visibility: auto; contain-intrinsic-size: auto var(--alto);
 }
 .escena h2 { font: 800 calc(66 * var(--u))/0.9 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
+.escena h2 > [lang] { display: block; }
 .escena h2 em { display: inline-block; font-style: normal; }
 .escena-texto { position: relative; z-index: 3; padding: calc(84 * var(--u)) var(--margen) 0; }
 .escena-texto > p { margin-top: calc(14 * var(--u)); font: 600 max(1.05rem, 20 * var(--u))/1.3 var(--texto); text-wrap: balance; }
@@ -277,7 +288,8 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb
 }
 
 /* ---------- 2. Una lectura ---------- */
-.lectura { background: var(--noche); }
+/* El borde es el aro de la brújula: asoma al pie de la portada, y dice que hay más */
+.lectura { background: var(--noche); box-shadow: inset 0 calc(7 * var(--u)) 0 #3c5c99; }
 .lectura .lamina { height: calc(570 * var(--l)); }
 .lectura .alba { --alba-y: calc(var(--alto) + 60 * var(--u)); --alba: calc(var(--alto) - 176 * var(--u)); }
 .lectura-isla { left: calc(-45 * var(--l)); top: calc(18 * var(--l)); width: calc(480 * var(--l)); height: auto; }
@@ -313,7 +325,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb
 .lia .person-eyes { transform-origin: 120px 95px; }
 
 .otra-vez {
-  position: absolute; z-index: 4; right: var(--margen); bottom: max(20px, env(safe-area-inset-bottom)); display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%;
+  position: absolute; z-index: 4; right: var(--margen); bottom: calc(var(--curva) + 14px); display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%;
   background: #0f1c2e; color: #f4efe6; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .otra-vez[hidden] { display: none; }
@@ -367,13 +379,14 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb
 .voto .lamina { height: calc(330 * var(--l)); }
 .voto-isla { left: calc(-60 * var(--l)); top: 0; width: calc(510 * var(--l)); height: auto; }
 .faroles { position: absolute; z-index: -1; left: 50%; top: calc(256 * var(--u)); width: calc(390 * var(--u)); height: calc(236 * var(--u)); transform: translateX(-50%); }
-.faroles i { position: absolute; will-change: transform; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(54 * var(--u) * var(--z)); aspect-ratio: 180 / 190; margin: calc(-27 * var(--u) * var(--z)) 0 0 calc(-27 * var(--u) * var(--z)); background: url("assets/viaje/farol.svg") center / contain no-repeat; }
+.faroles > div { position: absolute; inset: 0; }
+.faroles i { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(54 * var(--u) * var(--z)); aspect-ratio: 180 / 190; margin: calc(-27 * var(--u) * var(--z)) 0 0 calc(-27 * var(--u) * var(--z)); background: url("assets/viaje/farol.svg") center / contain no-repeat; }
 
 .banderas { inset: auto 0 calc(20 * var(--l)); display: flex; justify-content: center; gap: calc(9 * var(--l)); }
 html:not(.js) .banderas { display: none; }
 .banderas button {
-  appearance: none; position: relative; min-width: calc(112 * var(--l)); min-height: max(48px, 54 * var(--l)); padding: 0 calc(20 * var(--l)) 0 calc(11 * var(--l)); border: 0; background: var(--tela); color: #0f1c2e; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-  font: 800 calc(16.5 * var(--l))/1 var(--display); letter-spacing: -0.005em; white-space: nowrap; clip-path: polygon(0 0, 100% 0, calc(100% - 12 * var(--l)) 50%, 100% 100%, 0 100%); box-shadow: inset calc(5 * var(--l)) 0 0 #8f5b3a;
+  appearance: none; position: relative; min-width: calc(108 * var(--l)); min-height: max(48px, 54 * var(--l)); padding: 0 calc(16 * var(--l)) 0 calc(11 * var(--l)); border: 0; background: var(--tela); color: #0f1c2e; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  font: 800 calc(15.8 * var(--l))/1 var(--display); letter-spacing: -0.005em; white-space: nowrap; clip-path: polygon(0 0, 100% 0, calc(100% - 12 * var(--l)) 50%, 100% 100%, 0 100%); box-shadow: inset calc(5 * var(--l)) 0 0 #8f5b3a;
 }
 .banderas button:nth-child(1) { --tela: #ff7a45; }
 .banderas button:nth-child(2) { --tela: #48d4b9; }
@@ -381,7 +394,7 @@ html:not(.js) .banderas { display: none; }
 /* Ya votó: la bandera se dobló y es un farol. Las otras se van: se vota una sola vez. */
 .banderas[data-voto] button { visibility: hidden; opacity: 0; transition: opacity 0.3s, visibility 0s 0.3s; }
 /* El farol nuevo pasa por delante de los demás */
-.faroles i:last-child { z-index: 1; }
+.faroles > i { z-index: 1; }
 .banderas button:focus-visible { outline: 0; box-shadow: inset 0 0 0 4px #0f1c2e, inset 0 0 0 7px #fff; }
 
 /* ---------- 6. Tu evento también es un mundo ---------- */
@@ -413,10 +426,10 @@ html:not(.js) .banderas { display: none; }
 .creditos::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 240vw; height: max(240vw, 100% + 40px); border: calc(12 * var(--u)) solid #2c4778; border-radius: 50%; background: var(--noche); transform: translateX(-50%); }
 .equipo { list-style: none; margin: 0 auto; padding: 0; width: min(100%, 30rem); }
 .equipo li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; font: 600 max(0.84rem, 13.5 * var(--u))/1.2 var(--texto); color: #c9c2b5; text-align: right; }
-.equipo a { flex: none; padding: 6px 0; font: 800 max(1.02rem, 17.5 * var(--u))/1.1 var(--display); letter-spacing: 0; color: #f4efe6; text-decoration: none; }
+.equipo a { flex: none; padding: 6px 0; font: 800 max(1rem, 16.8 * var(--u))/1.1 var(--display); letter-spacing: 0; color: #f4efe6; text-decoration: none; }
 .equipo a:hover { text-decoration: underline; }
-.fichas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: calc(20 * var(--u)) auto; max-width: 46rem; }
-.fichas button { appearance: none; min-height: 46px; padding: 0 15px; border: 0; border-radius: 999px; background: #f4efe6; color: #0f1c2e; font: 600 0.95rem var(--texto); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.fichas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 7px; margin: calc(20 * var(--u)) auto; max-width: 46rem; }
+.fichas button { appearance: none; min-height: 46px; padding: 0 13px; border: 0; border-radius: 999px; background: #f4efe6; color: #0f1c2e; font: 600 0.95rem var(--texto); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .fichas button:hover { background: #f5c451; }
 .final .pie { border: 0; padding: 0; color: #acb8c9; font-size: 0.88rem; }
 .final .pie nav { justify-content: center; gap: 0 10px; margin-top: 4px; }
@@ -482,7 +495,7 @@ html:not(.js) .banderas { display: none; }
     & .haz { animation: haz 520ms 420ms linear both var(--anda); }
     & .alba { animation: amanece 1250ms 960ms cubic-bezier(0.45, 0.05, 0.2, 1) both var(--anda); }
     & .aro { animation: aro-se-acuesta 760ms 1420ms var(--asiento) both var(--anda); }
-    & .aro-punta { animation: vuelta 20s linear infinite var(--anda); }
+    & .aro-punta { animation: vuelta 2200ms linear both var(--anda); }
     & .lectura-isla { transform-origin: 50% 53.85%; animation: isla-asoma 760ms 1420ms var(--asiento) both var(--anda); }
     & .credencial { animation: puente 640ms 1500ms var(--cae) both var(--anda); }
     & .credencial::before { animation: aparece 260ms 1880ms both var(--anda); }
@@ -512,8 +525,8 @@ html:not(.js) .banderas { display: none; }
     & dl > div:last-child { animation: aparece 400ms 1720ms both var(--anda); }
   }
 
-  /* 5. Los faroles suben, cada uno a su altura */
-  .js .voto .faroles i { animation: sube 3200ms calc(var(--z) * 1800ms - 900ms) cubic-bezier(0.2, 0.6, 0.2, 1) both var(--anda); }
+  /* 5. Los faroles suben, de a tandas */
+  .js .voto .faroles > div { animation: sube 3000ms calc(var(--tanda) * 420ms) cubic-bezier(0.2, 0.6, 0.2, 1) both var(--anda); }
 
   /* 6. Las islas salen del agua */
   .js .mundos li a { animation: sale-del-agua 700ms var(--aguja) both var(--anda); }
@@ -559,7 +572,7 @@ html:not(.js) .banderas { display: none; }
 }
 @keyframes haz { 0% { opacity: 0; transform: translateY(-98px); } 12% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; transform: translateY(98px); } }
 @keyframes amanece { from { --alba: calc(-90 * var(--u)); --alba-y: calc(var(--alto) - var(--curva) - 365 * var(--l, var(--u))); } }
-@keyframes vuelta { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes vuelta { from { transform: rotate(0deg); } to { transform: rotate(40deg); } }
 @keyframes aro-se-acuesta { from { transform: none; opacity: 1; } 55% { opacity: 1; } 85% { opacity: 0; } }
 @keyframes isla-asoma { from { transform: translateY(calc(-10 * var(--l))) scale(0.729, 1.105); opacity: 0; } 40% { opacity: 1; } }
 @keyframes puente { from { transform: var(--parado); } }
@@ -590,14 +603,30 @@ html:not(.js) .banderas { display: none; }
 }
 @keyframes fila { from { transform: translateY(-70%); opacity: 0; } 30% { opacity: 1; } }
 @keyframes se-llena { from { clip-path: inset(0 100% 0 0 round 18px); } to { clip-path: inset(0 0 0 0 round 18px); } }
-@keyframes sube { from { transform: translateY(calc(420 * var(--u))) scale(0.5); opacity: 0; } 25% { opacity: 1; } }
+@keyframes sube { from { transform: translateY(calc(300 * var(--u))) scale(0.8); opacity: 0; } 30% { opacity: 1; } }
 @keyframes flamea { from { transform: scaleY(0) rotate(-8deg); } }
 @keyframes sale-del-agua { from { transform: translateY(26%) scale(0.72); opacity: 0; } 25% { opacity: 1; } }
 @keyframes asoma-la-isla { from { transform: translateY(52%); } }
 
 /* ---------- Las hojas para leer con tiempo ---------- */
-.hoja { margin: auto auto 0; width: min(760px, 100vw - 16px); max-height: min(86dvh, 900px); padding: 30px clamp(20px, 5vw, 44px) 44px; border: 0; border-radius: 34px 34px 0 0; background: var(--papel); color: var(--tinta); text-align: left; overflow-y: auto; overscroll-behavior: contain; }
-.hoja::backdrop { background: rgb(8 14 28 / 0.6); }
+.hoja {
+  margin: auto auto 0; width: min(760px, 100vw - 16px); max-height: min(86dvh, 900px); padding: 30px clamp(20px, 5vw, 44px) 44px; border: 0; border-radius: 34px 34px 0 0;
+  background: var(--papel); color: var(--tinta); text-align: left; overflow-y: auto; overscroll-behavior: contain;
+}
+.hoja::backdrop { background: rgb(8 14 28 / 0.66); }
+.cerrar { appearance: none; position: sticky; z-index: 1; top: 0; float: right; display: grid; place-items: center; width: 48px; height: 48px; margin: -10px -10px 0 10px; border: 0; border-radius: 50%; background: #0f1c2e; color: #f7f2e8; cursor: pointer; }
+.cerrar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .hoja, .hoja::backdrop { transition: transform 0.42s var(--asiento), opacity 0.3s, display 0.42s allow-discrete, overlay 0.42s allow-discrete; }
+  .hoja { transform: translateY(105%); }
+  .hoja:popover-open { transform: none; }
+  .hoja::backdrop { opacity: 0; }
+  .hoja:popover-open::backdrop { opacity: 1; }
+  @starting-style {
+    .hoja:popover-open { transform: translateY(105%); }
+    .hoja:popover-open::backdrop { opacity: 0; }
+  }
+}
 .hoja h2 { margin-bottom: 18px; font: 800 2.2rem/1 var(--display); letter-spacing: -0.04em; }
 .hoja h3 { margin: 26px 0 8px; font: 800 1.35rem/1.1 var(--display); letter-spacing: -0.025em; }
 .hoja p, .hoja li, .hoja dd { color: var(--tinta-2); }
@@ -607,6 +636,22 @@ html:not(.js) .banderas { display: none; }
 .hoja dt { font-weight: 600; color: var(--tinta); }
 .hoja dd { margin: 2px 0 0; }
 .hoja a:not(.boton) { color: var(--acento-texto); font-weight: 600; }
+/* El diagrama entra donde se lo puede leer; en el celular, lo mismo está contado en una lista */
 .arquitectura { margin: 16px 0; }
 .arquitectura-svg { display: none; }
 .arquitectura-lista { margin: 0; padding-left: 20px; }
+@media (min-width: 1000px) {
+  #hecho { width: min(1080px, 94vw); }
+  #hecho > :not(.arquitectura, .cerrar) { max-width: 46rem; }
+  .arquitectura-svg { display: block; width: 100%; height: auto; }
+  .arquitectura-lista { display: none; }
+}
+.arq-nodo rect { fill: #ffffff; stroke: var(--linea); stroke-width: 1.5; }
+.arq-nodo-app rect { stroke: var(--acento); stroke-width: 2.5; }
+.arq-nodo-contrato rect { fill: var(--tinta); stroke: var(--tinta); }
+.arq-titulo { font: 800 19px var(--display); fill: var(--tinta); }
+.arq-sub { font: 400 13px var(--texto); fill: var(--tinta-2); }
+.arq-nodo-contrato text { fill: var(--papel); }
+.arq-flechas { color: var(--tinta-2); }
+.arq-flechas path { fill: none; stroke: currentColor; stroke-width: 2.5; marker-end: url(#flecha); }
+.arq-etiquetas text { font: 600 13px var(--texto); fill: var(--acento-texto); }

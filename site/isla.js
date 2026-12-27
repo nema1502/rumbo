@@ -216,8 +216,12 @@ function pagar() {
 function sumar() {
   numero.textContent = ++adentro;
   repetir(numero, "sube");
-  if (contando === "gate") contar("gate");
-  if (adentro === cupo) festejar();
+  if (contando === "gate") {
+    yaEntro = true;
+    contar("gate");
+    callarSolo();
+  }
+  if (adentro === cupo) setTimeout(festejar, 250);
   else if (adentro >= Number(dibujo.dataset.adentro) + 2) presentar(); // la primera entra sin nada que la tape
 }
 
@@ -240,6 +244,7 @@ function festejar() {
   terminarPresentacion();
   aviso.textContent = texto("lleno");
   cuenta.classList.add("llena");
+  contar("stage", texto("lleno"), "");
   if (!hayMovimiento()) return;
   dibujo.querySelectorAll(".isla-lugar").forEach((pieza, i) => setTimeout(repetir, i * 90, pieza, "salta"));
   const [x, y, ancho] = CAJAS.stage;
@@ -277,20 +282,20 @@ function ponerLugares() {
   }));
 }
 
-/** Lo que dice un lugar. La puerta, cuando la tocaste, contesta con la cuenta. */
-let tocoLaPuerta = false;
+/** Lo que dice un lugar. La puerta, cuando pasó quien hiciste entrar, contesta con la cuenta. */
+let yaEntro = false;
 function fraseDe(lugar) {
-  if (lugar !== "gate" || !tocoLaPuerta) return texto(lugar)[1];
+  if (lugar !== "gate" || !yaEntro) return texto(lugar)[1];
   return adentro === cupo ? texto("lleno") : decir("entro", { n: adentro, cupo });
 }
 
 /** El globo de un lugar. El de la puerta va al costado, para no tapar a quien entra, y los del fondo cuentan lo suyo por debajo. */
-function contar(lugar) {
+function contar(lugar, titulo = texto(lugar)[0], frase = fraseDe(lugar)) {
   const [x, y, ancho, alto] = CAJAS[lugar];
   const lado = lugar === "gate" ? "costado" : y < 35 ? "abajo" : "arriba";
   const nombre = document.createElement("b");
-  nombre.textContent = texto(lugar)[0];
-  globo.replaceChildren(nombre, fraseDe(lugar));
+  nombre.textContent = titulo;
+  globo.replaceChildren(nombre, frase);
   globo.dataset.lado = lado;
   globo.style.setProperty("--x", `${lado === "costado" ? x : x + ancho / 2}cqw`);
   globo.style.setProperty("--y", `${{ costado: y + alto * 0.55, abajo: y + alto, arriba: y }[lado]}%`);
@@ -301,6 +306,11 @@ function callar() {
   clearTimeout(seCalla);
   globo.hidden = true;
   contando = null;
+}
+/** Con el dedo nada avisa que ya se leyó: el globo se va solo. */
+function callarSolo() {
+  clearTimeout(seCalla);
+  if (conElDedo.matches) seCalla = setTimeout(callar, 4000);
 }
 /** El lugar cuenta lo suyo y pega un saltito: así se sabe cuál es. */
 function senalar(lugar) {
@@ -353,12 +363,11 @@ lista.addEventListener("click", (e) => {
   if (!lugar) return;
   terminarPresentacion();
   if (lugar === "gate") {
-    tocoLaPuerta = entrar(APURO) || adentro === cupo;
+    entrar(APURO);
     aviso.textContent = esperan.length ? decir("entro", { n: cupo - esperan.length, cupo }) : texto("lleno");
   }
   senalar(lugar);
-  // Con el dedo nada avisa que ya se leyó: el globo se va solo.
-  if (conElDedo.matches) seCalla = setTimeout(callar, 4000);
+  callarSolo();
 });
 // Con el teclado, los lugares son una sola parada del tabulador: adentro se pasa de uno a otro con las flechas.
 lista.addEventListener("focusin", (e) => {
@@ -386,7 +395,7 @@ function poner(tipo) {
   terminarPresentacion();
   for (const caminata of caminatas) caminata.cancel();
   caminatas = new Set();
-  tocoLaPuerta = false;
+  yaEntro = false;
   hoja.innerHTML = ISLAS[tipo];
   dibujo = hoja.firstElementChild;
   dibujo.classList.add("cae");
