@@ -12,11 +12,22 @@ Free to attend. Works when the venue Wi-Fi drops.
 [![Network: testnet](https://img.shields.io/badge/network-testnet-69788b?style=flat-square)](#evidence-on-testnet)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Run it](#how-to-run)** | [Verify it](#verify-it-yourself) | [Evidence](#evidence-on-testnet) | [New in Full Orbit](#built-during-full-orbit-dec-14-to-29-2026) | [What works and what does not](#what-works-and-what-does-not) | [Architecture](docs/architecture.md) | [Español](README.es.md)
+**[Try it now](#try-it-now)** | [Run it](#how-to-run) | [Verify it](#verify-it-yourself) | [Evidence](#evidence-on-testnet) | [New in Full Orbit](#built-during-full-orbit-dec-14-to-29-2026) | [What works and what does not](#what-works-and-what-does-not) | [Architecture](docs/architecture.md) | [Español](README.es.md)
 
 <img src="docs/img/event-day-en.webp" alt="Four phone screens: the event page with free registration, the attendee's pass with its QR code, the scanner in green saying Checked in, and the scanner in yellow saying Already redeemed" width="100%">
 
 </div>
+
+## Try it now
+
+**[rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app)**, on the Stellar testnet. No wallet and nothing to install. In five minutes you play both sides of a [sample event](https://rumbo-eventos.vercel.app/e/hackaton-comunidad?lang=en), open until 31 January:
+
+1. **Register** with any name and an `@example.com` address. It takes about 15 seconds. Press **See my pass** and then **Copy the code**.
+2. **Be the volunteer at the door.** In another tab, open the [scanner](https://rumbo-eventos.vercel.app/scan?lang=en) with the code `VLDM-CIXS-J7AV`, choose to type the code, paste it and press **Check**. Try it again: already in.
+3. **Hand out the T-shirt.** Close the station and open the T-shirt stand with `5VRF-TQTO-CBIO`. Copy your code again, because it changes every 20 seconds. The second time it is refused, by a contract. (The lunch table is `Q5IU-XJPX-EI3D`, for the paid ticket.)
+4. **Vote in secret**, now that you are in: go back to your pass. [This page](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=en) counts the votes, and nothing on the network says who chose what.
+
+These codes are public on purpose, only for this event. Prefer your own copy? [One command](#how-to-run).
 
 ## The problem
 
@@ -64,13 +75,13 @@ pnpm install && pnpm demo
 
 Then play both sides, about five minutes:
 
-1. Open the event page and register with any name and email. No email is sent, so an `@example.com` address is fine. It takes 15 to 40 seconds, because it creates a real account and a real transaction on testnet.
-2. On your pass, press **Copy the code**. Open the scanner in another tab with the Gate code, paste it and press **Check**. You are in. Try again: already in.
+1. Open the event page and register with any name and email. No email is sent, so an `@example.com` address is fine. It takes 10 to 40 seconds, because it creates a real account and a real transaction on testnet.
+2. Press **See my pass** and then **Copy the code**. Open the scanner in another tab with the Gate code, paste it and press **Check**. You are in. Try again: already in.
 3. Turn on **Simulate offline** and check a pass again. The scanner still decides, and syncs when you turn it off.
 4. Close the station, open the T-shirt stand with its code and check the pass (copy the code again, because it changes). Try again: already redeemed.
 5. Open the organizer's panel and press **Verify the event record**: it compares the panel with the contracts.
 
-If port 3000 is taken: `pnpm demo --port 3001`. The variables are explained in [`app/.env.example`](app/.env.example), and you do not have to set any. There is also a [hosted copy](https://rumbo-eventos-app.vercel.app), but it is an older build, from 21 November, and its sample events are over.
+If port 3000 is taken: `pnpm demo --port 3001`. The variables are explained in [`app/.env.example`](app/.env.example), and you do not have to set any. The [hosted copy](#try-it-now) runs this same code.
 
 ## Verify it yourself
 
@@ -84,16 +95,16 @@ It exits with an error if anything fails. The output of our last run is in [`app
 
 ## Evidence on testnet
 
-From that run, on the night of 26 December 2026 in Bolivia (the explorer shows 27 December, in UTC):
+From that run, just after midnight on 27 December 2026 in Bolivia (04:06 UTC):
 
 | Step | Contract call | Transaction |
 |---|---|---|
-| Free registration | `register` | [`033b1a6a…`](https://stellar.expert/explorer/testnet/tx/033b1a6a99ecef264369dd8b3176eb68688e21872801474d1702a20d17b09a25) |
-| Free registration, signed by the attendee's own key | `register` | [`817a7983…`](https://stellar.expert/explorer/testnet/tx/817a79831d7cf476295f16dac9eded31205323bc4fd6975d78c70e3373ab3682) |
-| The buyer turns 12.04 test XLM into 20 USDC on Stellar's own exchange | path payment | [`fa6c3a9a…`](https://stellar.expert/explorer/testnet/tx/fa6c3a9aa4d4858a09468e9fd61e351959d251df1a355111d2c836e17d5a831f) |
-| Paid ticket: 9.75 USDC to the organizer and 0.25 to Rumbo, at once | `buy` | [`b89088cb…`](https://stellar.expert/explorer/testnet/tx/b89088cb15b911885f3581332d119d82fd1e0df56f74c024b0e77377d1943714) |
-| Check-in, signed by the door | `check_in` | [`a5cd531a…`](https://stellar.expert/explorer/testnet/tx/a5cd531a6eba48776c92ccb36bb42834de810e5bbc2bae8c7c992636e6961150) |
-| Lunch, signed by the door | `redeem` | [`934598a2…`](https://stellar.expert/explorer/testnet/tx/934598a2d47fff8356ee369f812ed0917a1e4c68d1aa0db09e9a86490a2c63a0) |
+| Free registration | `register` | [`d31e2799…`](https://stellar.expert/explorer/testnet/tx/d31e2799db29760c3e3c7fb0de58fbf3521abe7ea4fb71d08aea1b07effdcb58) |
+| Free registration, signed by the attendee's own key | `register` | [`13b6e9f5…`](https://stellar.expert/explorer/testnet/tx/13b6e9f5bd2076e3d3f19cb8e12404c28851d3e357fb55eabff3ffdb57e24a06) |
+| The buyer turns test XLM into 20 USDC on Stellar's own exchange | path payment | [`117c490c…`](https://stellar.expert/explorer/testnet/tx/117c490c7fa07f9a9342ea0d93f70cce2408c96a1aa13b25cabb280b62d4730f) |
+| Paid ticket: 9.75 USDC to the organizer and 0.25 to Rumbo, at once | `buy` | [`58ed1aba…`](https://stellar.expert/explorer/testnet/tx/58ed1aba01462b39c0676edaf7da992be6cedee89582d419c8f432266cd4e217) |
+| Check-in, signed by the door | `check_in` | [`d387230b…`](https://stellar.expert/explorer/testnet/tx/d387230b2559f284d1b9d1eee12ded6569ace7cc40a9aeb0cad9a192417e6bbf) |
+| Lunch, signed by the door | `redeem` | [`dc51bad5…`](https://stellar.expert/explorer/testnet/tx/dc51bad5b802347c8918c3022c343d7f0bfcbdcdc91766f6d1545e64e794b3f9) |
 | A secret vote: the transaction does not say who voted | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 
 **And the one that matters: two tables, the same person, the same instant.** We skipped our server's queue and sent two valid transactions at once. The contract accepted one and refused the other, in the same ledger:
@@ -105,8 +116,8 @@ From that run, on the night of 26 December 2026 in Bolivia (the explorer shows 2
 
 | Contract | Address |
 |---|---|
-| `rumbo-pass`, free ticket of that run | [`CD22U3IJNRUHPZ2JJRAGHHVA3WG54GAAVKK44DLZPW3E5Z6OP25ZKYGF`](https://stellar.expert/explorer/testnet/contract/CD22U3IJNRUHPZ2JJRAGHHVA3WG54GAAVKK44DLZPW3E5Z6OP25ZKYGF) |
-| `rumbo-pass`, paid ticket of that run | [`CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY`](https://stellar.expert/explorer/testnet/contract/CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY) |
+| `rumbo-pass`, free ticket of that run | [`CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC`](https://stellar.expert/explorer/testnet/contract/CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC) |
+| `rumbo-pass`, paid ticket of that run | [`CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2`](https://stellar.expert/explorer/testnet/contract/CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2) |
 | `rumbo-pass`, the two tables at once | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
 | `rumbo-pass`, the sample deployment with the Stellar CLI only | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
 | `rumbo-vote`, the sample vote, left open | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
@@ -118,6 +129,16 @@ From that run, on the night of 26 December 2026 in Bolivia (the explorer shows 2
 stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --out-file rumbo_pass.wasm
 gh attestation verify rumbo_pass.wasm -R nema1502/rumbo
 ```
+
+**Count the lunches without us.** With only the [Stellar CLI](https://developers.stellar.org/docs/tools/cli), ask the paid contract of that run who came in and what each one redeemed. It reads the network, not our server, and signs nothing. The long address is the door account of that event, because the CLI asks for one:
+
+```bash
+rumbo() { stellar contract invoke --quiet --network testnet --source-account GDFTVD5JHNTK2M27I4UHYJWERIPQ43XKLSKKIQJJEPQLHHQN4TUHINZ5 --id CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2 --send no -- "$@"; }
+rumbo info
+for who in $(rumbo attendees | tr -d '[]"' | tr , ' '); do rumbo status --who $who; done
+```
+
+Each line is one person who came in. `redeemed` lists what they took: in this contract, 0 is Lunch and 1 is T-shirt. The sponsor report says what each number is for its own event, under **How to check it**.
 
 ## Built during Full Orbit (Dec 14 to 29, 2026)
 
@@ -131,12 +152,13 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | That system on the five main flows, with fixes for phones | Dec 18 | [#123](https://github.com/nema1502/rumbo/pull/123) |
 | The pass reopens without signal, with its last known state | Dec 18 | [#124](https://github.com/nema1502/rumbo/pull/124) |
 | A script that finds the contract data about to expire and renews it | Dec 18 | [#124](https://github.com/nema1502/rumbo/pull/124) |
+| One website: the landing page, the events, one sign-in and the organizer's panel, all served by the same app | Dec 26 and 27 | [#173](https://github.com/nema1502/rumbo/pull/173) |
 | CI in parallel: from six to ten minutes down to two | Dec 26 | [#158](https://github.com/nema1502/rumbo/pull/158) |
 | One command to run it, one to verify it, and the architecture and threat model in English | Dec 26 | [#171](https://github.com/nema1502/rumbo/pull/171) |
-| Tickets charge in Circle's testnet USDC, bought with XLM on the network, and the contract on testnet is the build GitHub signed | Dec 26 | [#163](https://github.com/nema1502/rumbo/issues/163) |
-| A secret vote for the people who checked in: circuit, contract, screens, and one command that runs it on testnet | Dec 26 | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.md), [`circuits/vote`](circuits/vote/README.md) |
+| Tickets charge in Circle's testnet USDC, bought with XLM on the network, and the contract on testnet is the build GitHub signed | Dec 26 | [#174](https://github.com/nema1502/rumbo/pull/174) |
+| A secret vote for the people who checked in: circuit, contract, screens, and one command that runs it on testnet | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 
-**What existed before 14 December:** the `rumbo-pass` contract, whose source has not changed since; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition.
+**What existed before 14 December:** the `rumbo-pass` contract, whose source has not changed since; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote between 3 and 6 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too.
 
 ## What works and what does not
 
@@ -152,6 +174,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | Accounts for people who bring none | **Test only** | Our server creates them and keeps the key. It is not how mainnet will work ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renewing contract data before it expires | **Test only** | A script, run by hand. Tested against a simulated network |
 | Sign-in with Google or email, with an account that is yours | **Depends on [Pollar](https://pollar.xyz)** | Off by default. `pnpm verify` runs that path with a local key instead of the wallet |
+| Free ticket without signing in, on a server that has sign-in | **Off by default** | Nothing proves the email is theirs: whoever types yours first holds the same pass you will find in your account. That is why `RUMBO_GUEST_SIGNUP` comes off |
 | Email with the link to the pass | **Missing** | The link is shown on screen, or downloaded as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) |
 | A door key held by the organizer, not by our server | **Missing** | Why it matters: [threat model](docs/threat-model.md) |
 | More than one transaction at a time | **Missing** | The chain records about 13 per minute. The door does not wait for it ([#62](https://github.com/nema1502/rumbo/issues/62)) |
@@ -171,7 +194,7 @@ flowchart LR
 - **One Soroban contract per ticket type**, with its price, capacity and fee fixed when it is created. It has no owner and no upgrade function.
 - **Two signatures that matter.** The attendee authorizes `register` or `buy`. The door account authorizes `check_in` and `redeem`. The server pays for both.
 - **Names and emails never touch the chain**, not even as a hash. The contract sees one account per person.
-- **About 0.05 XLM per person** in network fees, for a sign-up, a check-in and two redemptions. Measured on testnet.
+- **About 0.05 XLM per person** in network fees, for a sign-up, a check-in and two redemptions. Measured on testnet. The first person in each contract costs more, about 0.12 XLM for the sign-up alone, because it also renews the contract ([the figures](docs/architecture.md#8-measured-costs-and-times)).
 
 The full picture, with each claim linked to its file, is in **[docs/architecture.md](docs/architecture.md)**. The contract is in [contracts/rumbo-pass](contracts/rumbo-pass/README.md).
 
@@ -201,7 +224,7 @@ cargo test --workspace     # the contract tests. Needs Rust
 | [`contracts/rumbo-pass`](contracts/rumbo-pass/README.md) | The contract, in Rust, and its tests |
 | [`contracts/rumbo-vote`](contracts/rumbo-vote/README.md) | The voting contract, and [`circuits/vote`](circuits/vote/README.md), its circuit and the ceremony of its key |
 | [`app`](app/README.md) | The app, in Next.js and TypeScript (its README is in Spanish) |
-| [`site`](site) | The landing page, [rumbo-eventos.vercel.app](https://rumbo-eventos.vercel.app) |
+| [`site`](site) | The landing page. The app copies it and serves it at `/` |
 | [`docs`](docs) | [Architecture](docs/architecture.md), [threat model](docs/threat-model.md) and [guide for organizers](docs/guia/organize.md) |
 
 ## Use it at your next event

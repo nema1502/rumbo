@@ -171,6 +171,10 @@ test("el veredicto distingue la impresa, el QR vencido y el que no es de este ev
   assert.deepEqual(visto(vivo), { kind: "ok", action: "checkin", passId: passA, name: "Ana Prueba", ...quien });
   assert.deepEqual(visto(vencido), { kind: "no", reason: "expired", passId: passA, name: "Ana Prueba", ...nadie });
   assert.deepEqual(visto(ajeno), { kind: "no", reason: "invalid", passId: null, name: null, ...nadie });
+  // Lo que se pega por error (el enlace de la credencial, su número, cualquier texto) no es "de otro evento".
+  for (const texto of [`https://example.com/p/${passA}?k=clave`, passA, "hello"]) {
+    assert.deepEqual(visto(await verificar(texto)), { kind: "no", reason: "not_a_code", passId: null, name: null, ...nadie }, texto);
+  }
   const yaEntro = decideVerdict(printed, GATE_STATION, { ...pase, checkedInAt: "2026-11-22T09:10:00-04:00" }, undefined);
   assert.equal(yaEntro.kind, "already");
   assert.equal(yaEntro.via, "printed");

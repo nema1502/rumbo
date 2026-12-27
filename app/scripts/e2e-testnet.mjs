@@ -195,7 +195,7 @@ async function esperarServidor(ms = 180_000) {
   while (Date.now() - inicio < ms) {
     if (servidor && servidor.exitCode !== null) throw new Error(`the server stopped while starting (code ${servidor.exitCode}); see app/${relative(APP_DIR, logServidor).replace(/\\/g, "/")}`);
     try {
-      const res = await fetch(`${BASE}/`, { signal: AbortSignal.timeout(10_000) });
+      const res = await fetch(`${BASE}/eventos`, { signal: AbortSignal.timeout(10_000) });
       if (res.ok) return;
     } catch {
       /* todavía no levantó */
@@ -385,7 +385,7 @@ try {
 
   paso(`${gratis.nombre} registers for free with POST /api/evento/${SLUG}/inscripcion (it creates a test account and registers it in the contract)`);
   let inicio = Date.now();
-  const r1 = await json(`/api/evento/${SLUG}/inscripcion`, { ticketTypeId: entradaGratis.id, name: gratis.nombre, email: gratis.correo, lang: "es" });
+  const r1 = await json(`/api/evento/${SLUG}/inscripcion`, { ticketTypeId: entradaGratis.id, name: gratis.nombre, email: gratis.correo, lang: "en" });
   check(r1.status === 201 && r1.cuerpo.status === "created", `the pass was created (${r1.status} ${JSON.stringify({ ...r1.cuerpo, url: sinClave(r1.cuerpo.url) })}) in ${((Date.now() - inicio) / 1000).toFixed(0)} s`);
   const paseGratis = await repo.getPass(r1.cuerpo.passId);
   check(paseGratis?.status === "active" && Boolean(paseGratis.account), `pass ${paseGratis?.id} is active, with its account ${paseGratis?.account}`);
@@ -398,7 +398,7 @@ try {
 
   paso(`${almuerzo.nombre} buys the ticket with lunch: buy, with ${entradaPaga.priceUsdc} test USDC from their account`);
   inicio = Date.now();
-  const r2 = await json(`/api/evento/${SLUG}/inscripcion`, { ticketTypeId: entradaPaga.id, name: almuerzo.nombre, email: almuerzo.correo, lang: "es" });
+  const r2 = await json(`/api/evento/${SLUG}/inscripcion`, { ticketTypeId: entradaPaga.id, name: almuerzo.nombre, email: almuerzo.correo, lang: "en" });
   check(r2.status === 201 && r2.cuerpo.status === "created" && r2.cuerpo.paid === true, `it was paid and the pass was created (${r2.status}) in ${((Date.now() - inicio) / 1000).toFixed(0)} s`);
   const pasePago = await repo.getPass(r2.cuerpo.passId);
   check(pasePago?.status === "active" && Boolean(pasePago.account), `pass ${pasePago?.id} is active, with its account ${pasePago?.account}`);
@@ -585,26 +585,26 @@ try {
   const entrar = await fetch(`${BASE}/api/admin/${SLUG}/entrar?k=${clavePanel}&next=informe`, { redirect: "manual" });
   const cookie = entrar.headers.get("set-cookie")?.split(";")[0] ?? "";
   check(entrar.status === 303 && cookie.startsWith(`rumbo.panel.${SLUG}=`), "entering with the key leaves the cookie of the panel and goes on to the report");
-  const informe = await pedir(`/admin/${SLUG}/informe`, { headers: { cookie } });
-  const titular = `${lunch.name}: ${c.lunch.redeemed} de ${c.lunch.granted} canjeados`;
-  check(informe.status === 200 && informe.cuerpo.includes(titular), `the report says "${titular}" (${c.lunch.redeemed} of ${c.lunch.granted} lunches redeemed)`);
+  const informe = await pedir(`/admin/${SLUG}/informe?lang=en`, { headers: { cookie } });
+  const titular = `${lunch.name}: ${c.lunch.redeemed} of ${c.lunch.granted} redeemed`;
+  check(informe.status === 200 && informe.cuerpo.includes(titular), `the report says "${titular}"`);
   check(!informe.cuerpo.includes(gratis.nombre) && !informe.cuerpo.includes(almuerzo.nombre) && !informe.cuerpo.includes("@example.com"), "the report has no names and no emails");
-  const csv = await pedir(`/api/admin/${SLUG}/csv`, { headers: { cookie } });
-  check(csv.status === 200 && csv.cuerpo.includes(gratis.correo) && csv.cuerpo.includes(almuerzo.correo) && csv.cuerpo.includes("Entró"), `the CSV for the organizer does have the ${csv.cuerpo.trim().split(/\r?\n/).length - 1} people, with their email and status`);
+  const csv = await pedir(`/api/admin/${SLUG}/csv`, { headers: { cookie: `${cookie}; rumbo.lang=en` } });
+  check(csv.status === 200 && csv.cuerpo.includes(gratis.correo) && csv.cuerpo.includes(almuerzo.correo) && csv.cuerpo.includes("Checked in"), `the CSV for the organizer does have the ${csv.cuerpo.trim().split(/\r?\n/).length - 1} people, with their email and status`);
 
   // 9. La cuenta propia: una llave local hace de la billetera de Pollar (lo que en el navegador firma Pollar)
   const propia = { nombre: "Lucía Test", correo: `e2e-${stamp}-propia@example.com`, llave: Keypair.random() };
   const propiaPaga = { nombre: "Tomás Test", correo: `e2e-${stamp}-propia-paga@example.com`, llave: Keypair.random() };
   /** El desafío del servidor, firmado según SEP-53 por la llave: lo que hace client.stellar.sep53.signMessage. */
   const probarCuenta = async (llave) => {
-    const d = await json("/api/cuenta/desafio", { publicKey: llave.publicKey(), lang: "es" });
+    const d = await json("/api/cuenta/desafio", { publicKey: llave.publicKey(), lang: "en" });
     const firma = d.cuerpo.message ? Buffer.from(llave.sign(sep53Digest(d.cuerpo.message))).toString("base64") : "";
     return { status: d.status, wallet: { provider: "pollar", publicKey: llave.publicKey(), challengeId: d.cuerpo.challengeId, signature: firma } };
   };
   /** La autorización firmada por la llave: lo que hace client.signAuthEntry(entry, { validUntilLedger }). */
   const autorizar = async (cuerpo, llave) => (await authorizeEntry(xdr.SorobanAuthorizationEntry.fromXdr(cuerpo.authEntry, "base64"), llave, cuerpo.validUntilLedger, Networks.TESTNET)).toXdr("base64");
-  const inscribirPropia = (persona, entrada, wallet) => json(`/api/evento/${SLUG}/inscripcion`, { ticketTypeId: entrada.id, name: persona.nombre, email: persona.correo, lang: "es", wallet });
-  const firmar = (requestId, signedAuthEntry) => json(`/api/evento/${SLUG}/inscripcion/firma`, { requestId, signedAuthEntry, lang: "es" });
+  const inscribirPropia = (persona, entrada, wallet) => json(`/api/evento/${SLUG}/inscripcion`, { ticketTypeId: entrada.id, name: persona.nombre, email: persona.correo, lang: "en", wallet });
+  const firmar = (requestId, signedAuthEntry) => json(`/api/evento/${SLUG}/inscripcion/firma`, { requestId, signedAuthEntry, lang: "en" });
 
   paso(`${propia.nombre} registers for free with their own account: a local key plays the part of the Pollar wallet, and the account does not exist on the network yet`);
   check(!(await accountExists(propia.llave.publicKey())), `the account ${propia.llave.publicKey()} does not exist on the network`);

@@ -16,6 +16,7 @@ import { isRafflePrize } from "./evento/incluye.ts";
 import { getDb, jsonParam, readJson, type Db } from "./base/index.ts";
 import { shortAccount } from "./coorganizar.ts";
 import { BUSY, tryExclusive } from "./compartido.ts";
+import { explorerUrl, reportNetwork } from "./explorador.ts";
 import { describeForLog } from "./log.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import {
@@ -30,6 +31,7 @@ import {
   type Pass,
   type PassStatus,
   type Repo,
+  type TicketType,
 } from "./repo.ts";
 import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
 import { isListOnly } from "./evento/por-lista.ts";
@@ -791,6 +793,23 @@ export interface ChainMismatch {
   detail: string | null;
 }
 
+/** Con qué número se canjea un beneficio en su contrato: el que se ve en cada redeem del explorador. */
+export interface ContractBenefit {
+  index: number;
+  name: string;
+}
+
+/**
+ * Los números de los beneficios en el contrato de esas entradas (las que comparten uno), en orden. Con ellos
+ * cualquiera cuenta los canjes en el explorador, sin pasar por Rumbo. En Solana no hay llamadas a redeem que contar.
+ */
+export async function contractBenefits(ticketTypes: TicketType[], repo: Repo = getRepo()): Promise<ContractBenefit[]> {
+  if (reportNetwork() === "solana") return [];
+  const names = new Map<number, string>();
+  for (const benefit of (await Promise.all(ticketTypes.map((t) => repo.listTicketTypeBenefits(t.id)))).flat()) names.set(benefit.chainIndex, benefit.name);
+  return [...names].map(([index, name]) => ({ index, name })).sort((a, b) => a.index - b.index);
+}
+
 export interface ChainContractSummary {
   contractId: string;
   /** Los tipos de entrada que viven en ese contrato. */
@@ -801,6 +820,10 @@ export interface ChainContractSummary {
   /** Cuántos de los que entraron según la cadena son pases de este espejo. */
   knownAttendees: number;
   error: string | null;
+  /** Dónde lo ve cualquiera, sin pasar por Rumbo. Falta en las verificaciones guardadas antes de que existiera. */
+  url?: string;
+  /** Qué se entrega con cada número de redeem. Falta en las verificaciones guardadas antes de que existiera. */
+  benefits?: ContractBenefit[];
 }
 
 export interface ChainSyncSummary {
@@ -889,15 +912,18 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
   };
 
   for (const contractId of contractIds) {
-    const label = ticketTypes.filter((t) => (t.contractId ?? event.contractId) === contractId).map((t) => t.name).join(", ") || event.name;
+    const own = ticketTypes.filter((t) => (t.contractId ?? event.contractId) === contractId);
+    const label = own.map((t) => t.name).join(", ") || event.name;
+    const url = explorerUrl(reportNetwork(), "contract", contractId);
     try {
       const [info, attendees] = await Promise.all([rumboPass.info(contractId), rumboPass.attendees(contractId)]);
       const known = attendees.filter((a) => accounts.has(a)).length;
-      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error: null });
+      const benefits = await contractBenefits(own, repo);
+      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error: null, url, benefits });
       summary.unknownOnChain += attendees.length - known;
     } catch (error) {
       logChainError(`contrato ${contractId}`, error);
-      summary.contracts.push({ contractId, label, issued: 0, checkedIn: 0, attendees: 0, knownAttendees: 0, error: CHAIN_UNAVAILABLE });
+      summary.contracts.push({ contractId, label, issued: 0, checkedIn: 0, attendees: 0, knownAttendees: 0, error: CHAIN_UNAVAILABLE, url });
       summary.errors.push(`${label}: ${CHAIN_UNAVAILABLE}`);
     }
   }

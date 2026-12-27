@@ -15,8 +15,10 @@ import { getRepo, type EventRecord, type Organizer } from "./repo.ts";
 export const PANEL_KEY_QUERY = "k";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
+const PANEL_COOKIE_PREFIX = "rumbo.panel.";
+
 export function panelCookieName(slug: string): string {
-  return `rumbo.panel.${slug}`;
+  return `${PANEL_COOKIE_PREFIX}${slug}`;
 }
 
 /** La clave que trae el pedido de una página: la cookie de ese evento. */
@@ -50,6 +52,13 @@ export async function rememberPanelKey(slug: string, key: string): Promise<void>
 
 export function clearPanelCookie(response: NextResponse, slug: string): void {
   response.cookies.set(panelCookieName(slug), "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
+}
+
+/** Al salir de la cuenta: borra la clave de todos los paneles que este navegador recordaba, no solo la de uno. */
+export function clearPanelCookies(response: NextResponse, request: NextRequest): void {
+  for (const { name } of request.cookies.getAll()) {
+    if (name.startsWith(PANEL_COOKIE_PREFIX)) clearPanelCookie(response, name.slice(PANEL_COOKIE_PREFIX.length));
+  }
 }
 
 /**

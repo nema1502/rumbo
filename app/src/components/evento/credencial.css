@@ -8,6 +8,9 @@
   color: var(--tinta); background: var(--papel); border-radius: var(--radio-chico);
 }
 .credencial-mesa { display: block; font-weight: 400; color: var(--tinta-2); font-size: var(--auxiliar); }
+/* El nombre del canje no baja de ocho letras de ancho: si el estado no entra al lado, va en el renglón de abajo */
+.credencial-pantalla .credencial-beneficios li { flex-wrap: wrap; }
+.credencial-pantalla .credencial-beneficios li > :first-child { flex: 1 1 8rem; }
 .credencial-guardar { display: grid; gap: 8px; }
 .credencial-guardar strong { color: var(--acento-texto); }
 /* El selector global recarga sin el fragmento local; la copia conserva el idioma en que se guardó. */
@@ -22,5 +25,4 @@ body:has(.credencial-local) .cabecera a[hreflang] { display: none; }
   /* En pantallas angostas el QR va primero, incluso con nombres y sedes de varias líneas. */
   .credencial-pantalla .credencial-cuerpo { display: contents; }
   .credencial-pantalla .credencial-qr-bloque { order: -1; width: min(100%, 300px, 64svh); }
-  .credencial-pantalla .credencial-beneficios li { flex-wrap: wrap; }
 }

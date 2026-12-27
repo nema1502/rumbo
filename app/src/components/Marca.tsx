@@ -1,7 +1,6 @@
 "use client";
 // La marca: la brújula junto al nombre (docs/marca.md). El anillo y la aguja de atrás toman el
 // color del texto; la punta siempre es naranja.
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SVGProps } from "react";
 import { esEscaner } from "@/components/escaner/ruta.ts";
@@ -19,7 +18,10 @@ export function LogoRumbo(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-/** El enlace de la cabecera: la brújula y "Rumbo", de vuelta al inicio. En el escáner va sola, sin enlace. */
+/**
+ * El enlace de la cabecera: la brújula y "Rumbo", de vuelta al inicio. En el escáner va sola, sin enlace. Es un enlace
+ * común y no un Link de Next: el inicio es la landing, un HTML aparte (next.config.ts), y no una página de la app.
+ */
 export function Marca({ etiqueta }: { etiqueta: string }) {
   if (esEscaner(usePathname())) {
     return (
@@ -30,9 +32,9 @@ export function Marca({ etiqueta }: { etiqueta: string }) {
     );
   }
   return (
-    <Link className="marca" href="/" aria-label={etiqueta}>
+    <a className="marca" href="/" aria-label={etiqueta}>
       <LogoRumbo />
       Rumbo
-    </Link>
+    </a>
   );
 }

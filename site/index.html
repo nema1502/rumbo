@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Rumbo: tu evento entero en un QR</title>
-  <meta name="description" content="Para cualquier evento de comunidad: inscribí gratis o traé tu lista de inscriptos. La credencial con QR, la puerta, los canjes y el informe, resueltos. Hecho con Stellar.">
+  <meta name="description" content="La puerta, la comida y el informe para quien auspicia tu evento de comunidad, desde un QR. Inscribirse es gratis. Corre en Stellar, hoy en la red de prueba.">
   <meta name="theme-color" content="#0f1c2e">
   <link rel="canonical" href="https://rumbo-eventos.vercel.app/">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Rumbo: tu evento entero en un QR">
-  <meta property="og:description" content="Para cualquier evento de comunidad: inscribí gratis o traé tu lista de inscriptos. La credencial con QR, la puerta, los canjes y el informe, resueltos. Hecho con Stellar.">
+  <meta property="og:description" content="La puerta, la comida y el informe para quien auspicia tu evento de comunidad, desde un QR. Inscribirse es gratis. Corre en Stellar, hoy en la red de prueba.">
   <meta property="og:url" content="https://rumbo-eventos.vercel.app/">
   <meta property="og:site_name" content="Rumbo">
   <meta property="og:image" content="https://rumbo-eventos.vercel.app/assets/og.png">
@@ -60,13 +60,14 @@
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>
         <span class="texto-boton" data-i18n="nav.github">GitHub</span>
       </a>
-      <a class="boton-icono boton-entrar" href="https://rumbo-eventos-app.vercel.app/admin">
+      <a class="boton-icono boton-entrar" href="/entrar" data-cuenta>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
         <span data-i18n="nav.entrar">Entrar</span>
       </a>
-      <a class="boton boton-primario boton-cabecera" href="https://rumbo-eventos-app.vercel.app/admin/nuevo" data-i18n="cta.crear">Creá tu evento</a>
+      <a class="boton boton-primario boton-cabecera" href="/admin/nuevo" data-i18n="cta.crear">Creá tu evento</a>
     </div>
     <nav class="nav" aria-label="Secciones" data-i18n-aria="aria.secciones">
+      <a href="/eventos" data-i18n="nav.eventos">Eventos</a>
       <a href="#ver" data-i18n="nav.ver">Cómo se ve</a>
       <a href="#probar" data-i18n="nav.probar">Probalo</a>
       <a href="#informe" data-i18n="nav.informe">Informes</a>
@@ -86,13 +87,13 @@
           <img class="logo-oscuro" src="assets/stellar-logo-blanco.svg" alt="Stellar" width="84" height="30">
         </p>
         <h1 data-i18n="portada.titulo">Tu evento entero <em>en&nbsp;un&nbsp;QR</em>.</h1>
-        <p class="bajada" data-i18n="portada.bajada">Inscribí gratis o traé tu lista de inscriptos. El día del evento y el informe, resueltos.</p>
+        <p class="bajada" data-i18n="portada.bajada">La puerta, la comida y el informe para quien auspicia tu evento de comunidad, desde un QR. Seguí invitando con tu plataforma de siempre.</p>
         <div class="cta">
-          <a class="boton boton-primario" href="https://rumbo-eventos-app.vercel.app/admin/nuevo" data-i18n="cta.crear">Creá tu evento</a>
-          <a class="boton boton-secundario" href="https://rumbo-eventos-app.vercel.app/e/hackaton-comunidad" data-i18n="cta.probar">Probala de verdad</a>
+          <a class="boton boton-primario" href="/admin/nuevo" data-i18n="cta.crear">Creá tu evento</a>
+          <a class="boton boton-secundario" href="/e/hackaton-comunidad" data-i18n="cta.probar">Inscribite en el evento de muestra</a>
         </div>
         <a class="ver-video" href="#ver"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span data-i18n="portada.ver">Ver cómo funciona</span></a>
-        <p class="confianza"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="portada.confianza">Inscribirse es gratis. La primera versión ya anda, en modo de prueba.</span></p>
+        <p class="confianza"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="portada.confianza">Inscribirse es gratis. Corre en Stellar, hoy en la red de prueba.</span></p>
       </div>
       <div class="credencial" aria-label="Una credencial de muestra" data-i18n-aria="aria.credencial">
         <div class="credencial-cabecera">
@@ -165,7 +166,7 @@
       </figure>
       <div class="cta cta-seccion cta-centro">
         <a class="boton boton-primario" href="#probar"><span data-i18n="ver.probalo">Probalo vos, acá mismo</span></a>
-        <a class="boton boton-secundario" href="https://rumbo-eventos-app.vercel.app/e/hackaton-comunidad" data-i18n="cta.probar">Probala de verdad</a>
+        <a class="boton boton-secundario" href="/e/hackaton-comunidad" data-i18n="cta.probar">Inscribite en el evento de muestra</a>
       </div>
     </div>
   </section>
@@ -175,7 +176,7 @@
       <div class="encabezado">
         <p class="antetitulo" data-i18n="sumar.ante">Con lo que ya usás</p>
         <h2 data-i18n="sumar.titulo">No tenés que cambiar de plataforma.</h2>
-        <p data-i18n="sumar.linea">Seguí con tu plataforma y traé tu lista, o inscribí gratis acá.</p>
+        <p data-i18n="sumar.linea">Traé tu lista, o inscribí gratis acá.</p>
       </div>
       <div class="sumar-flujo" aria-hidden="true">
         <div class="sumar-entradas">
@@ -202,9 +203,9 @@
   <section class="seccion" id="eventos">
     <div class="contenedor">
       <div class="encabezado encabezado-centro">
-        <p class="antetitulo" data-i18n="eventos.ante">Para cualquier evento</p>
+        <p class="antetitulo" data-i18n="eventos.ante">Para eventos de comunidad</p>
         <h2 data-i18n="eventos.titulo">Sé el rumbo de tu evento.</h2>
-        <p data-i18n="eventos.linea">Una hackatón, una feria o un festival: la misma credencial, la misma puerta.</p>
+        <p data-i18n="eventos.linea">La misma credencial, la misma puerta.</p>
       </div>
       <ul class="eventos">
         <li class="tarjeta evento" style="--n:0">
@@ -239,7 +240,7 @@
         </li>
       </ul>
       <div class="cta cta-seccion cta-centro">
-        <a class="boton boton-primario" href="https://rumbo-eventos-app.vercel.app/admin/nuevo" data-i18n="cta.crear">Creá tu evento</a>
+        <a class="boton boton-primario" href="/admin/nuevo" data-i18n="cta.crear">Creá tu evento</a>
       </div>
     </div>
   </section>
@@ -250,7 +251,7 @@
         <div class="encabezado">
           <p class="antetitulo" data-i18n="informe.ante">Informes</p>
           <h2 data-i18n="informe.titulo">El informe se arma solo.</h2>
-          <p data-i18n="informe.linea">Imaginá que tenés que rendir tu evento: ya está contado.</p>
+          <p data-i18n="informe.linea">Cuando tengas que rendir tu evento, ya está contado.</p>
         </div>
         <div class="informe-tarjetas">
           <div class="tarjeta informe-tarjeta">
@@ -261,10 +262,9 @@
           <div class="tarjeta informe-tarjeta">
             <span class="etiqueta etiqueta-despues" data-i18n="etiqueta.parte">Ya anda en parte</span>
             <h3 data-i18n="informe.b.t">Para embajadores de Stellar</h3>
-            <p data-i18n="informe.b.p">Hoy, los verificados y el mínimo de veinte, desde tu asistente. El informe en el panel, próximamente.</p>
+            <p data-i18n="informe.b.p">Hoy, el mínimo de veinte verificados, desde tu asistente. En el panel, próximamente.</p>
           </div>
         </div>
-        <p class="pronto"><span class="etiqueta etiqueta-pronto" data-i18n="etiqueta.pronto">Próximamente</span> <span data-i18n="informe.pronto">El cierre del evento, en Word para editar y mandar.</span></p>
         <details class="plegable">
           <summary data-i18n="ver.mas">Ver más</summary>
           <div class="plegado">
@@ -281,7 +281,7 @@
       <figure class="informe-vivo" aria-label="Un informe de ejemplo que se arma solo" data-i18n-aria="aria.informe">
         <div class="inf-hoja">
           <div class="inf-cabeza">
-            <div><span class="inf-titulo" data-i18n="inf.titulo">Informe del evento</span><span class="inf-evento" data-i18n="inf.evento">Meetup del capítulo, noviembre</span></div>
+            <div><span class="inf-titulo" data-i18n="inf.titulo">Informe del evento</span><span class="inf-evento" data-i18n="inf.evento">Meetup de un capítulo</span></div>
             <span class="chip chip-ejemplo" data-i18n="cred.ejemplo">Ejemplo</span>
           </div>
           <ul class="inf-filas">
@@ -295,7 +295,7 @@
           </div>
           <ul class="inf-sellos">
             <li style="--n:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="inf.s1">Veinte o más asistentes verificados</span></li>
-            <li style="--n:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="inf.s2">Fila lista para la planilla del capítulo</span></li>
+            <li style="--n:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="inf.s2">Sin nombres ni correos</span></li>
           </ul>
         </div>
       </figure>
@@ -307,14 +307,14 @@
       <div class="encabezado">
         <p class="antetitulo" data-pb="ante">Probalo</p>
         <h2 data-pb="titulo">Hacé de cuenta que estás en el evento.</h2>
-        <p data-pb="bajada">Tocá y recorré un evento entero: te inscribís gratis, entrás, canjeás y el panel se entera al instante.</p>
+        <p data-pb="bajada">Recorré un evento entero: te inscribís gratis, entrás, canjeás y el panel se entera.</p>
       </div>
       <div class="pb-guia demo" id="pb-guia"></div>
       <div class="pb-escenario demo" id="pb-escenario"></div>
     </div>
     <div class="contenedor pb-real" id="mvp">
-      <p data-pb="real">Y esto ya anda: mirá la app de verdad, grabada de punta a punta.</p>
-      <a class="boton boton-primario" href="https://rumbo-eventos-app.vercel.app/e/hackaton-comunidad" data-pb="realProbar">Probala de verdad</a>
+      <p data-pb="real">Y esto ya anda: la app de verdad, grabada con un evento de muestra.</p>
+      <a class="boton boton-primario" href="/e/hackaton-comunidad" data-pb="realProbar">Probala de verdad</a>
       <a class="boton boton-secundario" id="mvp-abrir" href="assets/mvp-es.mp4"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span data-pb="realVer">Ver el video</span></a>
       <video id="mvp-video" class="pb-real-video" controls playsinline preload="none" width="1920" height="1080" aria-label="La app de Rumbo andando, de la inscripción al panel" hidden tabindex="-1"></video>
     </div>
@@ -344,6 +344,14 @@
           <h3 data-i18n="hace.c4">El panel, en vivo.</h3>
         </li>
       </ul>
+      <div class="tarjeta voto">
+        <span class="voto-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 13V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v9"/><path d="M9.5 7.8l1.8 1.8 3.2-3.4"/><path d="M5 13h14l2 3v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4z"/></svg></span>
+        <div>
+          <span class="etiqueta etiqueta-despues" data-i18n="etiqueta.nuevo">Nuevo</span>
+          <h3 data-i18n="hace.voto.t">Una votación secreta de quienes entraron.</h3>
+          <p data-i18n="hace.voto.p">La abrís desde el panel y vota solo quien entró por la puerta, una vez. Nadie puede saber qué votó cada persona, tampoco Rumbo, y cualquiera comprueba el conteo en Stellar. Con poca gente, el anonimato es más débil.</p>
+        </div>
+      </div>
       <details class="plegable">
         <summary data-i18n="hace.mas">Ver qué hace para cada persona y cada evento</summary>
         <div class="plegado">
@@ -357,7 +365,7 @@
             <div class="herramienta"><span data-i18n="problema.h6">Informe para quien auspicia</span><span data-i18n="problema.h6b">armado de memoria</span></div>
           </div>
           <p data-i18n="problema.remate.p">En buena parte del mundo cobrar entradas con tarjeta no es posible: las pasarelas no pagan en ese país. Bolivia es uno de ellos.</p>
-          <p data-i18n="como.para">Rumbo está pensado para eventos de comunidad de 20 a 500 personas con varios beneficios: hackatones, meetups de capítulos, conferencias, ferias, festivales y noches de teatro o de cine.</p>
+          <p data-i18n="como.para">Rumbo está pensado para eventos gratis de comunidad, de unas 50 a 500 personas, con alguien que auspicia: hackatones, meetups de capítulos, conferencias, ferias, festivales y noches de teatro o de cine.</p>
           <p data-i18n="casos.bajada">Lo que hoy hacés con un formulario, un grupo de chat y una planilla, en un solo lugar, y con lo que se entrega bajo control.</p>
           <div class="rejilla rejilla-4 roles">
             <details class="tarjeta rol">
@@ -369,7 +377,7 @@
                 <li data-i18n="como.r1.a">Armá el evento y publicá la página, con inscripción gratis o paga.</li>
                 <li data-i18n="como.r1.b">Cobrá en dólares digitales (USDC); el QR del banco viene después. La plata te llega ya repartida (en la red de prueba, a una cuenta de organizador de muestra).</li>
                 <li data-i18n="como.r1.c">Imprimí las credenciales (en SVG) o dejalas en cada celular.</li>
-                <li data-i18n="como.r1.d">Mirá el panel en vivo y mandale su informe a cada auspiciante.</li>
+                <li data-i18n="como.r1.d">Mirá el panel en vivo, abrí una votación y mandale su informe a cada auspiciante.</li>
                 <li data-i18n="como.r1.e">Si tu evento es gratis, Rumbo es gratis. Si cobrás, la comisión queda escrita en el contrato de tu evento, a la vista de cualquiera, y es la misma hasta el final.</li>
               </ul>
             </details>
@@ -379,7 +387,7 @@
                 <span class="rol-linea"><span data-i18n="como.r2.l">Sin contraseña nueva, y con la credencial en el celular.</span> <span class="ver" data-i18n="ver.mas">Ver más</span></span>
               </summary>
               <ul class="plegado">
-                <li data-i18n="como.r2.a">Entrás con Google o con un código a tu correo. Sin contraseña nueva (la huella del celular, una passkey, viene después).</li>
+                <li data-i18n="como.r2.a">Donde está prendido el ingreso, entrás con Google o con un código a tu correo. Sin contraseña nueva (la huella del celular, una passkey, viene después).</li>
                 <li data-i18n="como.r2.b">Recibís un enlace personal a tu credencial (el correo viene después). Nunca llaves ni contraseñas.</li>
                 <li data-i18n="como.r2.c">Tenés tu credencial en el celular y ves lo que te toca.</li>
                 <li data-i18n="como.r2.d">Si pagaste y el evento se cancela, el pago protegido (próximamente) te va a devolver la plata solo.</li>
@@ -409,11 +417,11 @@
             </details>
           </div>
           <div class="casos" id="casos">
-            <h3 data-i18n="casos.titulo">Para un meetup de veinte o una hackatón de trescientas.</h3>
+            <h3 data-i18n="casos.titulo">Para un meetup de cincuenta personas o una hackatón de trescientas.</h3>
             <div class="casos-lista">
               <details class="plegable caso">
                 <summary data-i18n="casos.c1.t">Una hackatón</summary>
-                <p class="plegado" data-i18n="casos.c1.p">Inscripción por equipos, y los desayunos, almuerzos y cenas de cada día con su canje. Credenciales para mentores y jurado. Un sorteo entre quienes entraron, con la lista comprobable; el premio va a entrar a la credencial de quien ganó.</p>
+                <p class="plegado" data-i18n="casos.c1.p">Inscripción por equipos, y los desayunos, almuerzos y cenas de cada día con su canje. Credenciales para mentores y jurado. Un sorteo entre quienes entraron, con la lista comprobable y el premio en la credencial de quien ganó, y una votación para el premio del público.</p>
               </details>
               <details class="plegable caso">
                 <summary data-i18n="casos.c2.t">Un meetup</summary>
@@ -425,15 +433,15 @@
               </details>
               <details class="plegable caso">
                 <summary data-i18n="casos.c4.t">Una comunidad</summary>
-                <p class="plegado" data-i18n="casos.c4.p">Hoy la portada lista los eventos. Más adelante, una comunidad con calendario: todos los eventos de un GDG, de un capítulo o de una universidad en una sola página, con la gente que ya vino y su historial de asistencia.</p>
+                <p class="plegado" data-i18n="casos.c4.p">Hoy hay <a href="/eventos">una página con los eventos publicados</a>. Más adelante, una comunidad con calendario: todos los eventos de un GDG, de un capítulo o de una universidad en una sola página, con la gente que ya vino y su historial de asistencia.</p>
               </details>
             </div>
           </div>
         </div>
       </details>
       <div class="cta cta-seccion">
-        <a class="boton boton-primario" href="https://rumbo-eventos-app.vercel.app/admin/nuevo" data-i18n="cta.crear">Creá tu evento</a>
-        <a class="boton boton-secundario" href="https://rumbo-eventos-app.vercel.app/e/hackaton-comunidad" data-i18n="cta.probar">Probala de verdad</a>
+        <a class="boton boton-primario" href="/admin/nuevo" data-i18n="cta.crear">Creá tu evento</a>
+        <a class="boton boton-secundario" href="/e/hackaton-comunidad" data-i18n="cta.probar">Inscribite en el evento de muestra</a>
       </div>
     </div>
   </section>
@@ -451,7 +459,7 @@
         </div>
         <div class="tarjeta motivo">
           <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
-          <div><span class="etiqueta etiqueta-diciembre" data-i18n="etiqueta.diciembre">Viene después</span><h3 data-i18n="pagos.c.t">Si cobrás</h3><p data-i18n="pagos.c.p">La plata te llega ya repartida.</p></div>
+          <div><span class="etiqueta etiqueta-diciembre" data-i18n="etiqueta.prueba">En la red de prueba</span><h3 data-i18n="pagos.c.t">Si cobrás</h3><p data-i18n="pagos.c.p">En USDC, y te llega ya repartido.</p></div>
         </div>
         <div class="tarjeta motivo">
           <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v7h-4"/></svg></div>
@@ -479,23 +487,23 @@
             <div class="dato"><h4 data-i18n="pagos.m3.t">Sin plata en el medio</h4><p data-i18n="pagos.m3.p">El contrato reparte en la misma operación lo de quien organiza y la comisión. Rumbo nunca tiene la plata, y si el evento se cancela, el pago protegido (próximamente) la va a devolver solo.</p></div>
           </div>
           <p data-i18n="pagos.bajada">En buena parte de Latinoamérica no se puede cobrar con las pasarelas con tarjeta, y las locales piden empresa, papeles y días de espera. Acá la plata va de quien compra a quien organiza en una sola operación.</p>
-          <p data-i18n="paga.bajada">Los eventos gratis son gratis, y por ahí llega la gente. La comisión aparece cuando hay plata de por medio, y quien auspicia paga por saber qué pasó con lo que puso.</p>
+          <p data-i18n="paga.bajada">Los eventos gratis son gratis, y por ahí llega la gente. La comisión aparece cuando hay plata de por medio, y la idea es que quien auspicia pague por saber qué pasó con lo que puso.</p>
           <div class="rejilla rejilla-4 datos">
             <div class="dato"><h4 data-i18n="paga.c1.t">Si vendés entradas</h4><p data-i18n="paga.c1.p">Una comisión por entrada paga, escrita en el contrato del evento. Se cobra en la misma operación: nadie tiene la plata en el medio.</p></div>
             <div class="dato"><h4 data-i18n="paga.c8.t">Si vendés merch o talleres</h4><p data-i18n="paga.c8.p">La misma comisión que una entrada. Lo que el evento vende (la polera, el kit del taller) va dentro de una entrada paga y entra a la credencial como un canje más.</p></div>
             <div class="dato"><h4 data-i18n="paga.c2.t">Si auspiciás</h4><p data-i18n="paga.c2.p">Por campaña: "un café para cada asistente", con canje verificado, informe y los contactos del stand de quienes aceptan compartirlos.</p></div>
             <div class="dato"><h4 data-i18n="paga.c3.t">Los eventos grandes</h4><p data-i18n="paga.c3.p">Los que cobran entradas o tienen auspicio: por persona, con credenciales, escáneres, varios días y tipos de entrada, e informes. Un evento gratis de comunidad no paga aunque sea grande.</p></div>
-            <div class="dato"><h4 data-i18n="paga.c7.t">Si organizás seguido</h4><p data-i18n="paga.c7.p">Pensamos un plan mensual accesible, en USDC o en bolivianos, con más cupo, tu marca en la página y el historial de tu gente. Las comunidades chicas siguen gratis.</p></div>
+            <div class="dato"><h4 data-i18n="paga.c7.t">Si organizás seguido</h4><p data-i18n="paga.c7.p">Pensamos un plan mensual accesible, en USDC o en bolivianos, con tu marca en la página y el historial de tu gente. Las comunidades chicas siguen gratis.</p></div>
             <div class="dato"><h4 data-i18n="paga.c4.t">Las redes de comunidades</h4><p data-i18n="paga.c4.p">Más adelante, una licencia por red, para todos sus capítulos, con los datos agregados. Es la forma de crecer sin vender de a uno.</p></div>
             <div class="dato"><h4 data-i18n="paga.c5.t">Otras apps y agentes</h4><p data-i18n="paga.c5.p">Por uso, más adelante, cuando creen eventos a volumen por la API, pagando centavos en USDC. Para tus propios eventos, la API y el MCP son gratis.</p></div>
-            <div class="dato"><h4 data-i18n="paga.c6.t">Las comunidades chicas</h4><p data-i18n="paga.c6.p">Gratis, con un tope de personas por evento que se fija con las primeras comunidades. Así empieza cualquier comunidad, y así se corre la voz.</p></div>
+            <div class="dato"><h4 data-i18n="paga.c6.t">Las comunidades chicas</h4><p data-i18n="paga.c6.p">Gratis. Así empieza cualquier comunidad, y así se corre la voz.</p></div>
           </div>
-          <p data-i18n="paga.nota">Los precios se fijan con las primeras comunidades que lo usen, no antes.</p>
+          <p data-i18n="paga.nota">Hoy nadie paga nada: todo corre en la red de prueba. Los precios se fijan con las primeras comunidades que lo usen.</p>
         </div>
       </details>
       <div class="llamado">
         <p data-i18n="llamado.p">¿Organizás un evento en 2027? Queremos armarlo con vos.</p>
-        <a class="boton boton-primario" href="https://github.com/nema1502/rumbo/issues/new?title=Mi%20evento%20de%202027&body=Comunidad%3A%20%0AFecha%20y%20ciudad%3A%20%0ACu%C3%A1ntas%20personas%3A%20%0AQu%C3%A9%20se%20entrega%20(almuerzo%2C%20merch%2C%20premios)%3A%20" rel="noopener" data-i18n="llamado.boton">Contanos en GitHub</a>
+        <a class="boton boton-primario" href="https://github.com/nema1502/rumbo/issues/new?title=Mi%20evento%20de%202027&body=Comunidad%3A%20%0AFecha%20y%20ciudad%3A%20%0ACu%C3%A1ntas%20personas%3A%20%0AQu%C3%A9%20se%20entrega%20(almuerzo%2C%20merch%2C%20premios)%3A%20" data-href-en="https://github.com/nema1502/rumbo/issues/new?title=My%202027%20event&body=Community%3A%20%0ADate%20and%20city%3A%20%0AHow%20many%20people%3A%20%0AWhat%20you%20hand%20out%20(lunch%2C%20merch%2C%20prizes)%3A%20" rel="noopener" data-i18n="llamado.boton">Contanos en GitHub</a>
       </div>
     </div>
   </section>
@@ -511,9 +519,9 @@
         <li class="tarjeta viene-item"><span class="viene-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2-5h14l2 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8M10 20v-4h4v4"/></svg></span><span class="etiqueta etiqueta-pronto" data-i18n="etiqueta.pronto">Próximamente</span><h3 data-i18n="viene.v6.t">Stands que venden con el mismo&nbsp;QR</h3></li>
         <li class="tarjeta viene-item"><span class="viene-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M3 7h18v4H3zM12 7v14"/><path d="M12 7C10.5 4 7 3.5 7 5.5S10 7 12 7zm0 0c1.5-3 5-3.5 5-1.5S14 7 12 7z"/></svg></span><span class="etiqueta etiqueta-pronto" data-i18n="etiqueta.pronto">Próximamente</span><h3 data-i18n="viene.v7.t">Regalos, cada uno con su QR</h3></li>
         <li class="tarjeta viene-item"><span class="viene-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v7h-4"/></svg></span><span class="etiqueta etiqueta-pronto" data-i18n="etiqueta.pronto">Próximamente</span><h3 data-i18n="viene.v2.t">El QR de tu banco</h3></li>
-        <li class="tarjeta viene-item"><span class="viene-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></span><span class="etiqueta etiqueta-pronto" data-i18n="etiqueta.pronto">Próximamente</span><h3 data-i18n="viene.v3.t">Dinámicas en redes, validadas con&nbsp;QR</h3></li>
+        <li class="tarjeta viene-item"><span class="viene-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span><span class="etiqueta etiqueta-pronto" data-i18n="etiqueta.pronto">Próximamente</span><h3 data-i18n="viene.v3.t">La credencial, por&nbsp;correo</h3></li>
         <li class="tarjeta viene-item"><span class="viene-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16"/><path d="M2 21h20M14 12h.01"/></svg></span><span class="etiqueta etiqueta-pronto" data-i18n="etiqueta.pronto">Próximamente</span><h3 data-i18n="viene.v4.t">Puertas grandes, sin cola</h3></li>
-        <li class="tarjeta viene-item viene-destacado"><span class="viene-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span class="etiqueta etiqueta-diciembre" data-i18n="etiqueta.diciembre">Viene después</span><h3 data-i18n="viene.v5.t">Pagos con plata de verdad</h3><p data-i18n="viene.v5.p">Cobrá desde cualquier país, con la plata ya repartida.</p></li>
+        <li class="tarjeta viene-item viene-destacado"><span class="viene-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span class="etiqueta etiqueta-diciembre" data-i18n="etiqueta.diciembre">Viene después</span><h3 data-i18n="viene.v5.t">Pagos con plata de verdad</h3></li>
       </ol>
       <details class="plegable">
         <summary data-i18n="ver.ruta">Ver la hoja de ruta completa</summary>
@@ -521,7 +529,7 @@
           <p data-i18n="crece.porque">Las comunidades traen a quienes auspician, los eventos que cobran traen a las redes, y las redes traen a las plataformas que quieren construir encima.</p>
           <div class="rejilla rejilla-3 datos ruta">
             <div class="dato">
-              <h4><span data-i18n="crece.e1.tag">Primero</span>: <span data-i18n="crece.e1.t">Una comunidad</span></h4>
+              <h4><span data-i18n="crece.e1.tag">Ya anda</span>: <span data-i18n="crece.e1.t">Lo que usa una comunidad</span></h4>
               <ul>
                 <li data-i18n="crece.e1.a">Página del evento con inscripción gratis o paga</li>
                 <li data-i18n="crece.e1.b">Plantillas, e importar tu lista de inscriptos</li>
@@ -529,6 +537,7 @@
                 <li data-i18n="crece.e1.d">Check-in y canjes con un escáner que funciona sin conexión</li>
                 <li data-i18n="crece.e1.e">Panel de quien organiza e informe para quien auspicia</li>
                 <li data-i18n="crece.e1.f">Un servidor MCP: el evento se arma desde tu asistente, contándolo en palabras</li>
+                <li data-i18n="crece.e1.g">Una votación secreta de quienes entraron</li>
               </ul>
             </div>
             <div class="dato">
@@ -536,7 +545,6 @@
               <ul>
                 <li data-i18n="crece.e2.a">Pago protegido con reembolso automático</li>
                 <li data-i18n="crece.e2.b">El correo con la credencial, y después webhooks y avisos por Telegram</li>
-                <li data-i18n="crece.e2.c">El premio de un sorteo entrando a la credencial de quien ganó</li>
                 <li data-i18n="crece.e2.d">Entrar con una passkey (la huella del celular)</li>
                 <li data-i18n="crece.e2.e">Credencial en Apple y Google Wallet</li>
               </ul>
@@ -552,7 +560,7 @@
               </ul>
             </div>
           </div>
-          <p data-i18n="crece.alojado">Quienes programan en un GDG o en WTM aprenden Stellar adaptando el sistema de su propio evento. El servicio alojado va a ser lo cómodo: el armado del evento, los correos, el tiempo real, los pagos y los informes.</p>
+          <p data-i18n="crece.alojado">Quien programa puede aprender Stellar adaptando el sistema de su propio evento. El servicio alojado va a ser lo cómodo: el armado del evento, los correos, el tiempo real, los pagos y los informes.</p>
           <div class="remate remate-claro">
             <strong data-i18n="crece.remate.t">Núcleo abierto, servicio alojado.</strong>
             <p data-i18n="crece.remate.p">Se aprende Stellar adaptando el código, y se va a cobrar el servicio alojado.</p>
@@ -571,13 +579,13 @@
           <img class="logo-oscuro" src="assets/stellar-logo-blanco.svg" alt="Stellar" width="126" height="45" loading="lazy">
         </p>
         <h2 data-i18n="stellar.titulo">Cada entrada deja su huella.</h2>
-        <p data-i18n="stellar.linea">Cada entrada, canje y venta queda anotada en Stellar: nadie la borra ni la cuenta dos veces.</p>
+        <p data-i18n="stellar.linea">Cada entrada, canje y venta queda en Stellar una sola vez, y cualquiera lo comprueba.</p>
         <ul class="stellar-gana">
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="stellar.g1">Quien auspicia ve lo que de verdad se entregó.</span></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="stellar.g2">Quien asiste entra con Google o con su correo.</span></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="stellar.g3">Quien organiza va a cobrar desde cualquier país.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="stellar.g2">Quien asiste no necesita billetera: alcanza con su correo.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="stellar.g3">Quien organiza cobra en USDC, ya repartido.</span></li>
         </ul>
-        <p class="estado" data-i18n="stellar.estado">Primera versión, en modo de prueba. El código es abierto.</p>
+        <p class="estado" data-i18n="stellar.estado">Hoy, en la red de prueba.</p>
       </div>
       <figure class="huella" aria-label="Lo que queda anotado en Stellar durante un evento de ejemplo" data-i18n-aria="aria.huella">
         <div class="huella-hoja">
@@ -591,7 +599,7 @@
             <li style="--n:2"><span class="huella-que" data-i18n="huella.f3">Polera, talle M</span><span class="chip chip-listo"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="huella.e3">vendida</span></span></li>
             <li class="huella-repetido" style="--n:3"><span class="huella-que" data-i18n="huella.f4">Almuerzo, otra vez</span><span class="chip chip-pendiente" data-i18n="huella.e4">ya se canjeó</span></li>
           </ol>
-          <p class="huella-pie" data-i18n="huella.pie">Sin nombres ni correos: solo el número. Cada una, por una fracción de centavo.</p>
+          <p class="huella-pie" data-i18n="huella.pie">Sin nombres ni correos.</p>
         </div>
       </figure>
       <div class="stellar-pliegues">
@@ -600,31 +608,31 @@
           <div class="plegado">
             <div class="rejilla rejilla-3 motivos">
               <div class="tarjeta motivo">
-                <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
-                <p data-i18n="stellar.v1"><strong>Cobrar desde cualquier país,</strong> con la comisión separada en la misma operación.</p>
+                <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div>
+                <p data-i18n="stellar.v1"><strong>Contratos propios de cada evento,</strong> uno por tipo de entrada, con el precio, el cupo y la comisión fijos desde el principio.</p>
+              </div>
+              <div class="tarjeta motivo">
+                <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h6M9 12c4 0 4-6 8-6h3M9 12c4 0 4 6 8 6h3"/><path d="M17.5 3.5L20 6l-2.5 2.5M17.5 15.5L20 18l-2.5 2.5"/></svg></div>
+                <p data-i18n="stellar.v2"><strong>Entradas en USDC, repartidas en la misma operación:</strong> lo de quien organiza y la comisión. El contrato nunca se queda con la plata.</p>
               </div>
               <div class="tarjeta motivo">
                 <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4z"/><path d="M13 7v10"/></svg></div>
-                <p data-i18n="stellar.v2"><strong>Vales de un solo uso,</strong> con cada canje de la credencial anotado en la cadena, no en una planilla.</p>
+                <p data-i18n="stellar.v3"><strong>Entrar y canjear, una sola vez:</strong> el segundo intento lo rechaza el contrato, aunque dos personas escaneen a la vez.</p>
+              </div>
+              <div class="tarjeta motivo">
+                <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L21 21M8.2 11.2l2 2 3.6-4"/></svg></div>
+                <div><h3 data-i18n="stellar.m2.t">Cualquiera lo puede comprobar</h3><p data-i18n="stellar.m2.p">Las entradas y los canjes se leen en la red, con cuentas y sin nombres. No hace falta pedirle nada a Rumbo.</p></div>
+              </div>
+              <div class="tarjeta motivo">
+                <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 13V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v9"/><path d="M9.5 7.8l1.8 1.8 3.2-3.4"/><path d="M5 13h14l2 3v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4z"/></svg></div>
+                <div><h3 data-i18n="stellar.m5.t">Un voto secreto</h3><p data-i18n="stellar.m5.p">Cada voto viaja con una prueba de conocimiento cero. El contrato comprueba que es de alguien que entró y que todavía no votó, sin saber de quién.</p></div>
               </div>
               <div class="tarjeta motivo">
                 <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
-                <p data-i18n="stellar.v3"><strong>Una cuenta que queda</strong> para el próximo evento, sin necesitar XLM.</p>
-              </div>
-              <div class="tarjeta motivo">
-                <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div>
-                <div><h3 data-i18n="stellar.m2.t">Pagos protegidos, próximamente</h3><p data-i18n="stellar.m2.p">La entrada va a quedar en un contrato hasta que el evento ocurra. Si se cancela, el reembolso sale solo.</p></div>
-              </div>
-              <div class="tarjeta motivo">
-                <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></div>
-                <div><h3 data-i18n="stellar.m5.t">Pagos a oradores y voluntarios, más adelante</h3><p data-i18n="stellar.m5.p">Van a salir a cualquier país, en un clic. Sin cuentas bancarias de por medio ni comisiones de giro.</p></div>
-              </div>
-              <div class="tarjeta motivo">
-                <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></div>
-                <div><h3 data-i18n="stellar.m6.t">Una API que otras apps van a pagar por uso</h3><p data-i18n="stellar.m6.p">Más adelante, otras plataformas y agentes van a crear eventos, credenciales y vales a volumen, pagando centavos en USDC con x402. Para tus propios eventos, la API y el MCP son gratis.</p></div>
+                <div><h3 data-i18n="stellar.m6.t">Una cuenta que queda</h3><p data-i18n="stellar.m6.p">Donde está prendido el ingreso con Google o con el correo, se crea sola al entrar y sirve para el próximo evento. Las comisiones de red las paga Rumbo.</p></div>
               </div>
             </div>
-            <p><span data-i18n="stellar.bajada">Para contar almuerzos alcanza una planilla. Esto es lo que suma Stellar.</span> <span data-i18n="stellar.nota">En la red de prueba el vale no es plata, pero el almuerzo sí es real. El premio de la ruta de stands es la excepción: ese canje lo guarda la base, no la cadena.</span></p>
+            <p><span data-i18n="stellar.bajada">Para contar almuerzos alcanza una planilla. Esto es lo que suma Stellar.</span> <span data-i18n="stellar.nota">Hoy corre en la red de prueba, con USDC de prueba. El premio de la ruta de stands es la excepción: ese canje lo guarda la base, no la cadena.</span></p>
           </div>
         </details>
         <details class="plegable" id="hecho">
@@ -687,12 +695,12 @@
                 <li data-i18n="arq.l4">El escáner del voluntario valida el QR sin red y sincroniza después. Quien organiza recibe la plata al momento (en la red de prueba, a una cuenta de organizador de muestra) y quien auspicia ve los canjes.</li>
               </ul>
             </figure>
-            <p class="hecho-linea" data-i18n="hecho.linea">Un contrato en Soroban y una app en Next.js con Supabase. <a href="https://github.com/nema1502/rumbo/blob/main/docs/stack.md" rel="noopener">El stack, pieza por pieza</a>.</p>
-            <p data-i18n="hecho.bajada">Lo que garantiza que un vale se use una sola vez y que la plata llegue repartida vive en un contrato en Stellar. Todo lo demás es una app que cualquiera abre desde el celular.</p>
+            <p class="hecho-linea" data-i18n="hecho.linea">Contratos en Soroban y una app en Next.js con Supabase. <a href="https://github.com/nema1502/rumbo/blob/main/docs/stack.md" rel="noopener">El stack, pieza por pieza</a>.</p>
+            <p data-i18n="hecho.bajada">Que un vale se use una sola vez, que la plata llegue repartida y que un voto cuente sin decir de quién es lo garantizan contratos en Stellar. Todo lo demás es una app que cualquiera abre desde el celular.</p>
             <div class="rejilla rejilla-3 datos">
-              <div class="dato"><h4 data-i18n="hecho.d1.t">Con qué se hace</h4><p data-i18n="hecho.d1.p">Un contrato en Soroban, una app en Next.js con Supabase debajo, cuentas propias al entrar con Google o con el correo, con las comisiones patrocinadas, y un escáner que funciona sin conexión.</p></div>
+              <div class="dato"><h4 data-i18n="hecho.d1.t">Con qué se hace</h4><p data-i18n="hecho.d1.p">Contratos en Soroban, una app en Next.js con Supabase debajo, cuentas propias al entrar con Google o con el correo, y un escáner que funciona sin conexión.</p></div>
               <div class="dato"><h4 data-i18n="hecho.d2.t">Nadie necesita XLM</h4><p data-i18n="hecho.d2.p">Las comisiones de red las patrocina Rumbo. La persona entra con Google o con su correo y no ve nada técnico.</p></div>
-              <div class="dato"><h4 data-i18n="hecho.d3.t">Ya hay una semilla</h4><p data-i18n="hecho.d3.p">El contrato parte de un pase de evento escrito en septiembre de 2026 para Stellar Elite Bolivia, con nueve pruebas y una corrida en la red de prueba.</p></div>
+              <div class="dato"><h4 data-i18n="hecho.d3.t">El voto, en dos pasos</h4><p data-i18n="hecho.d3.p">Primero te anotás con tu cuenta, y el contrato de la votación comprueba que entraste. Después tu celular arma una prueba de conocimiento cero (Groth16) y el voto sale sin tu cuenta y sin tu nombre.</p></div>
             </div>
           </div>
         </details>
@@ -709,12 +717,12 @@
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span data-i18n="abierto.c6">Código abierto</span></li>
             </ul>
             <div class="rejilla rejilla-3 datos">
-              <div class="dato"><h4 data-i18n="abierto.m1.t">API, y webhooks después</h4><p data-i18n="abierto.m1.p">Inscribí gente y leé check-ins y canjes desde tu sistema; para crear eventos, el servidor MCP. Gratis para tus propios eventos; las plataformas que crean eventos a volumen van a pagar por uso.</p></div>
+              <div class="dato"><h4 data-i18n="abierto.m1.t">API, y webhooks después</h4><p data-i18n="abierto.m1.p">Cargá tu lista y leé las entradas y los canjes desde tu sistema, con la clave de tu evento; para crear eventos, el servidor MCP. Gratis para tus propios eventos; las plataformas que crean eventos a volumen van a pagar por uso.</p></div>
               <div class="dato"><h4 data-i18n="abierto.m2.t">Un servidor MCP</h4><p data-i18n="abierto.m2.p">El asistente que ya usás arma el evento, carga la lista y te lee los números y el informe, con las mismas herramientas que usa la app.</p></div>
               <div class="dato"><h4 data-i18n="abierto.m3.t">Importar y exportar</h4><p data-i18n="abierto.m3.p">Traé tu lista de inscriptos de la plataforma que ya usás o de una planilla, y llevate todo a CSV cuando quieras (Google Sheets, después).</p></div>
               <div class="dato"><h4 data-i18n="abierto.m4.t">Avisos donde está la gente</h4><p data-i18n="abierto.m4.p">La credencial, los recordatorios y los cambios de último momento van a llegar por correo, al calendario y por Telegram; hoy el enlace queda en pantalla y, al importar una lista, se baja en CSV.</p></div>
-              <div class="dato"><h4 data-i18n="abierto.m5.t">Lista comprobable para sortear</h4><p data-i18n="abierto.m5.p">La lista de quienes de verdad vinieron se congela con una huella que cualquiera puede recalcular, y el sorteo se hace sobre ella; el premio va a entrar a la credencial de quien ganó.</p></div>
-              <div class="dato"><h4 data-i18n="abierto.m6.t">Código abierto con MIT</h4><p data-i18n="abierto.m6.p">El contrato, el escáner y la plantilla del evento están en GitHub. Cualquier comunidad los monta, los adapta y aprende Stellar con su propio evento.</p></div>
+              <div class="dato"><h4 data-i18n="abierto.m5.t">Lista comprobable para sortear</h4><p data-i18n="abierto.m5.p">La lista de quienes de verdad vinieron se congela con una huella que cualquiera puede recalcular. El sorteo se hace afuera, sobre esa lista, y el premio entra a la credencial de quien ganó.</p></div>
+              <div class="dato"><h4 data-i18n="abierto.m6.t">Código abierto con MIT</h4><p data-i18n="abierto.m6.p">Los contratos, el escáner y la plantilla del evento están en GitHub. Cualquier comunidad los puede montar, adaptar y usar para aprender Stellar con su propio evento.</p></div>
             </div>
           </div>
         </details>
@@ -762,13 +770,13 @@
       </p>
       <p class="final-lema" data-i18n="final.lema">Sé el rumbo de tu evento.</p>
       <h2 data-i18n="final.titulo">Tu próximo evento, <em>en&nbsp;un&nbsp;QR</em>.</h2>
-      <p data-i18n="final.linea">Inscribirse es gratis. Se arma en dos minutos.</p>
+      <p data-i18n="final.linea">Inscribirse es gratis. Se arma desde una plantilla.</p>
       <div class="cta cta-centro">
-        <a class="boton boton-primario" href="https://rumbo-eventos-app.vercel.app/admin/nuevo" data-i18n="cta.crear">Creá tu evento</a>
-        <a class="boton boton-secundario" href="https://rumbo-eventos-app.vercel.app/e/hackaton-comunidad" data-i18n="cta.probar">Probala de verdad</a>
-        <a class="boton boton-secundario" href="https://github.com/nema1502/rumbo/issues/new?title=Mi%20evento%20de%202027&body=Comunidad%3A%20%0AFecha%20y%20ciudad%3A%20%0ACu%C3%A1ntas%20personas%3A%20%0AQu%C3%A9%20se%20entrega%20(almuerzo%2C%20merch%2C%20premios)%3A%20" rel="noopener" data-i18n="llamado.boton">Contanos en GitHub</a>
+        <a class="boton boton-primario" href="/admin/nuevo" data-i18n="cta.crear">Creá tu evento</a>
+        <a class="boton boton-secundario" href="/e/hackaton-comunidad" data-i18n="cta.probar">Inscribite en el evento de muestra</a>
+        <a class="boton boton-secundario" href="https://github.com/nema1502/rumbo/issues/new?title=Mi%20evento%20de%202027&body=Comunidad%3A%20%0AFecha%20y%20ciudad%3A%20%0ACu%C3%A1ntas%20personas%3A%20%0AQu%C3%A9%20se%20entrega%20(almuerzo%2C%20merch%2C%20premios)%3A%20" data-href-en="https://github.com/nema1502/rumbo/issues/new?title=My%202027%20event&body=Community%3A%20%0ADate%20and%20city%3A%20%0AHow%20many%20people%3A%20%0AWhat%20you%20hand%20out%20(lunch%2C%20merch%2C%20prizes)%3A%20" rel="noopener" data-i18n="llamado.boton">Contanos en GitHub</a>
       </div>
-      <p class="final-entrar"><span data-i18n="final.entrar">¿Ya tenés un evento?</span> <a href="https://rumbo-eventos-app.vercel.app/admin" data-i18n="final.entrarLink">Entrá como organizador</a></p>
+      <p class="final-entrar"><span data-i18n="final.entrar">¿Ya tenés un evento?</span> <a href="/admin" data-i18n="final.entrarLink">Entrá como organizador</a></p>
     </div>
   </section>
 </main>
@@ -784,7 +792,8 @@
       <span data-i18n="pie.hecho">Desde Bolivia. Código abierto, con licencia MIT.</span>
     </div>
     <nav aria-label="Enlaces" data-i18n-aria="aria.enlaces">
-      <a href="https://rumbo-eventos-app.vercel.app/admin" data-i18n="nav.entrar">Entrar</a>
+      <a href="/entrar" data-i18n="nav.entrar" data-cuenta>Entrar</a>
+      <a href="/eventos" data-i18n="pie.eventos">Eventos</a>
       <a class="solo-es" href="https://github.com/nema1502/rumbo/blob/main/docs/guia/organizar.md" rel="noopener">Guía para organizar</a>
       <a class="solo-en" href="https://github.com/nema1502/rumbo/blob/main/docs/guia/organize.md" rel="noopener" lang="en">Organizer guide</a>
       <a href="#stellar" data-i18n="pie.stellar">Por qué Stellar</a>
@@ -799,7 +808,7 @@
 </footer>
 
 <div class="barra-movil" id="barra-movil" aria-hidden="true">
-  <a class="boton boton-primario" href="https://rumbo-eventos-app.vercel.app/admin/nuevo" tabindex="-1" data-i18n="cta.crear">Creá tu evento</a>
+  <a class="boton boton-primario" href="/admin/nuevo" tabindex="-1" data-i18n="cta.crear">Creá tu evento</a>
 </div>
 
 <script src="rumbo.js" onerror="document.documentElement.classList.remove('js')"></script>

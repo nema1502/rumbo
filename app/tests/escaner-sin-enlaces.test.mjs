@@ -36,7 +36,7 @@ test("en el escáner la marca va sola, sin enlace a la portada", async () => {
   assert.match(marca, /^"use client";/);
   assert.match(marca, /esEscaner\(usePathname\(\)\)/);
   // fuera del escáner sigue siendo el enlace al inicio; en el escáner, un elemento sin href
-  assert.match(marca, /<Link className="marca" href="\/"/);
+  assert.match(marca, /<a className="marca" href="\/"/);
   assert.match(marca, /<span className="marca">/);
 });
 

@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { AlInicio } from "@/components/AlInicio.tsx";
 import { AlaVista } from "@/components/kit/AlaVista.tsx";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
 import { CompartirPanel } from "@/components/panel/CompartirPanel.tsx";
@@ -115,6 +116,8 @@ export default async function DraftPage({ params, searchParams }: { params: Para
         <button type="submit" name="accion" value="guardar" className="oculto-visual" tabIndex={-1} aria-hidden="true">
           {t("kit.armar.guardar")}
         </button>
+        {/* Recién creado: se llega con el desplazamiento del formulario de antes. */}
+        {!query.equipo && !query.guardado && !query.error && <AlInicio />}
         {(query.equipo === "1" || query.guardado === "1" || (errorKey && !slugError)) && (
           // Se vuelve acá con el scroll de donde estaba el botón, al pie: el aviso se pone a la vista. La key cambia en
           // cada llegada, así se pone a la vista también al guardar dos veces seguidas.

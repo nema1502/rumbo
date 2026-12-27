@@ -3,7 +3,8 @@
 //   - se crea o se actualiza su cuenta de organizador (tabla organizers: la clave pública, quién la custodia y el
 //     nombre que dio Pollar; nunca el correo);
 //   - se abre una sesión de treinta días: una ficha de 128 bits al azar viaja en la cookie "rumbo.organizador" y en
-//     la base queda solo su huella (SHA-256), así quien lea la base no tiene con qué entrar;
+//     la base queda solo su huella (SHA-256), así quien lea la base no tiene con qué entrar. Al lado va
+//     "rumbo.cuenta", que el navegador puede leer y solo avisa que hay una sesión (lib/cuenta.ts);
 //   - sus eventos se abren con la sesión, además de con la clave por evento de siempre (panel-sesion.ts);
 //   - crea eventos sin la clave de la casa, con un tope por cuenta y por día (RUMBO_EVENTS_PER_DAY) y otro por IP
 //     (RUMBO_EVENTS_PER_IP_PER_DAY), porque las cuentas son gratis.
@@ -11,6 +12,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextRequest, NextResponse } from "next/server";
+import { ACCOUNT_COOKIE } from "../lib/cuenta.ts";
 import { verifyWalletProof, type ProofCheck, type WalletProof } from "./cuenta-propia.ts";
 import { BUSY, tryExclusive } from "./compartido.ts";
 import { claimAccountGrants, eventRole, type EventRole } from "./coorganizar.ts";
@@ -107,10 +109,18 @@ export function setOrganizerCookie(response: NextResponse, request: NextRequest,
     maxAge: SESSION_TTL_MS / 1000,
     secure: request.nextUrl.protocol === "https:",
   });
+  response.cookies.set(ACCOUNT_COOKIE, "1", {
+    httpOnly: false,
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_TTL_MS / 1000,
+    secure: request.nextUrl.protocol === "https:",
+  });
 }
 
 export function clearOrganizerCookie(response: NextResponse): void {
   response.cookies.set(ORGANIZER_COOKIE, "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
+  response.cookies.set(ACCOUNT_COOKIE, "", { httpOnly: false, sameSite: "lax", path: "/", maxAge: 0 });
 }
 
 /** Cierra la sesión de esa ficha (si existe). La cookie la borra quien contesta. */

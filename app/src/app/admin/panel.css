@@ -77,7 +77,7 @@
 .doble-que { color: var(--tinta-2); }
 
 /* La lista de pases */
-.pases-cabecera { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.pases-cabecera { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
 .pases-cabecera h2 { margin-right: auto; }
 .pases-cabecera .campo { flex: 1 1 200px; max-width: 320px; }
 .pases-cabecera .campo input { min-height: 44px; padding: 8px 14px; }
@@ -119,8 +119,8 @@
   border: 1px solid var(--linea); background: var(--papel); color: var(--tinta); font-family: ui-monospace, monospace; font-size: 0.9rem;
 }
 .panel-salir button.enlace, .mis-eventos button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
-/* Mis eventos: "Crear evento" al pie, con "Salir" al lado */
-.mis-eventos .pantalla-accion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+/* Mis eventos: "Crear evento" al pie, con "Salir" al lado. Con fondo pleno, lo que pasa por detrás no se ve cortado */
+.mis-eventos .pantalla-accion { background: var(--papel); border-top: 1px solid var(--linea); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .mis-eventos .pantalla-accion .boton { flex: 1 1 260px; }
 
 /* Entrar con la clave */

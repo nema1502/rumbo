@@ -541,7 +541,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     // celular con el código de su puesto y se manda solo la próxima vez que haya un puesto abierto acá.
     if (conteo.pending > 0 && enLineaRef.current) await sincronizar();
     const quedan = sesionRef.current && colaRef.current ? (await colaRef.current.counts(sesionRef.current.snapshot.event.id)).pending : 0;
-    if (quedan > 0 && !window.confirm(t("escaner.salirConPendientes", { n: quedan }))) return;
+    if (quedan > 0 && !window.confirm(quedan === 1 ? t("escaner.salirConPendiente1") : t("escaner.salirConPendientes", { n: quedan }))) return;
     await soltarPuesto();
   }
 

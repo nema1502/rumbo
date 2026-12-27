@@ -16,7 +16,7 @@ const { getDb } = await import("../src/server/base/index.ts");
 const propia = await import("../src/server/cuenta-propia.ts");
 const org = await import("../src/server/organizador.ts");
 const co = await import("../src/server/coorganizar.ts");
-const { organizerLoginAttempts, organizerSessionAttempts, walletChallengeAttempts, eventCreateAttempts } = await import("../src/server/limites.ts");
+const { LOGIN_FAILURES_PER_IP, organizerLoginAttempts, organizerSessionAttempts, walletChallengeAttempts, eventCreateAttempts } = await import("../src/server/limites.ts");
 const { authorizePanelRequest } = await import("../src/server/panel-sesion.ts");
 const { getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
 const { POST: pedirDesafio } = await import("../src/app/api/cuenta/desafio/route.ts");
@@ -173,7 +173,8 @@ test("aceptar fichas que no existen frena a esa IP como las entradas fallidas", 
   const dueña = await cuenta("Dueña Prueba");
   const ana = await cuenta("Ana Prueba");
   const event = await eventoDe(dueña);
-  for (let i = 0; i < 12; i++) await aceptar(randomBytes(18).toString("base64url"), ana, "190.0.0.77");
+  for (let i = 0; i < LOGIN_FAILURES_PER_IP - 1; i++) await organizerLoginAttempts().note("190.0.0.77");
+  await aceptar(randomBytes(18).toString("base64url"), ana, "190.0.0.77");
   const buena = await co.createInvite(event, dueña.organizer);
   const frenada = await aceptar(buena.token, ana, "190.0.0.77");
   assert.deepEqual([frenada.status, frenada.error], [429, "demasiados"], "frenada");
@@ -216,7 +217,8 @@ test("la ficha de la invitación nunca va en una dirección: ni en el enlace (ru
 test("preguntar por fichas que no existen frena a esa IP, como aceptarlas", async () => {
   const dueña = await cuenta("Dueña Prueba");
   const event = await eventoDe(dueña);
-  for (let i = 0; i < 12; i++) await estado(randomBytes(18).toString("base64url"), null, "190.0.0.88");
+  for (let i = 0; i < LOGIN_FAILURES_PER_IP - 1; i++) await organizerLoginAttempts().note("190.0.0.88");
+  await estado(randomBytes(18).toString("base64url"), null, "190.0.0.88");
   const buena = await co.createInvite(event, dueña.organizer);
   assert.equal((await estado(buena.token, null, "190.0.0.88")).status, 429);
   assert.equal((await estado(buena.token, null, "190.0.0.89")).cuerpo.state, "open");

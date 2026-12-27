@@ -97,12 +97,17 @@ export class DevAccountProvider implements AccountProvider {
    * inscripción no se corta por friendbot. Esa cuenta no tiene con qué comprar y queda sin saldo inicial: si después
    * compra una entrada, topUpTestUsdc le consigue lo que le falte.
    *
+   * Para una entrada gratis (usdc 0) alcanza con que la cuenta exista, y con friendbot ya existe: no hay plata que mover,
+   * y la persona espera un bloque menos. Si después compra algo, topUpTestUsdc agrega la línea de confianza y el saldo.
+   *
    * No poder comprar USDC nunca frena la cuenta. Devuelve si quedó con su saldo.
    */
   private async setUpOnChain(keypair: Keypair, usdc: number): Promise<boolean> {
     const address = keypair.publicKey();
     let hayQueCrearla = false;
     let recienFondeada = false;
+    // Corre a la vez que friendbot, y nunca falla.
+    const patrocinadora = keepSponsorFunded();
     try {
       recienFondeada = await fundWithFriendbot(address);
     } catch (error) {
@@ -110,7 +115,8 @@ export class DevAccountProvider implements AccountProvider {
       // Por si igual llegó a existir mientras tanto (friendbot lento, u otro pedido): no vaya a crearla dos veces.
       hayQueCrearla = !(await accountExists(address));
     }
-    await keepSponsorFunded();
+    await patrocinadora;
+    if (usdc <= 0 && !hayQueCrearla) return false;
 
     let compra: UsdcPurchase | null = null;
     const saldo = Math.max(initialTestUsdc(), usdc);
@@ -172,6 +178,14 @@ export function pollarEnabled(): boolean {
   // En Solana el modo de cuentas es siempre el de prueba: Pollar custodia cuentas de Stellar.
   if (solanaEnabled()) return false;
   return getEnv("RUMBO_ACCOUNTS") === "pollar" && Boolean(getEnv("NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY"));
+}
+
+/**
+ * Si, con Pollar prendido, la entrada gratis se saca también sin cuenta, con el nombre y el correo: RUMBO_GUEST_SIGNUP=1.
+ * La credencial queda en una cuenta de prueba que guarda el servidor. Apagada, inscribirse pide entrar.
+ */
+export function guestSignupEnabled(): boolean {
+  return getEnv("RUMBO_GUEST_SIGNUP") === "1";
 }
 
 /** La clave publicable de Pollar, para el navegador, o null si Pollar no está prendido. */

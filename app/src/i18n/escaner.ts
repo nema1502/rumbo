@@ -43,6 +43,7 @@ export const escaner = {
     "escaner.sincronizando": "Sincronizando",
     "escaner.simular": "Simular sin conexión",
     "escaner.salir": "Cerrar el puesto",
+    "escaner.salirConPendiente1": "Hay 1 registro que todavía no llegó al servidor. Queda guardado en este celular y se manda solo la próxima vez que abras un puesto acá; si el código de su puesto cambió, solo al abrir ese mismo puesto con el nuevo. ¿Cerrás igual?",
     "escaner.salirConPendientes": "Hay {n} registros que todavía no llegaron al servidor. Quedan guardados en este celular y se mandan solos la próxima vez que abras un puesto acá; si el código de su puesto cambió, solo al abrir ese mismo puesto con el nuevo. ¿Cerrás igual?",
     "escaner.sinPersistencia": "Este navegador no guarda la cola: si cerrás la página, lo que falte sincronizar se pierde.",
 
@@ -55,6 +56,7 @@ export const escaner = {
     "escaner.elDia": "el {fecha}",
     "escaner.motivo.revoked": "Esta credencial está dada de baja.",
     "escaner.motivo.invalid": "Esta credencial no es de este evento.",
+    "escaner.motivo.not_a_code": "Esto no es el código de una credencial. En la credencial está el QR, y abajo Copiar el código.",
     "escaner.motivo.unknown": "Esta credencial no está cargada acá. Con conexión se actualiza sola.",
     "escaner.motivo.not_included": "La entrada no incluye {beneficio}.",
     "escaner.motivo.not_checked_in": "Primero tiene que pasar por la puerta.",
@@ -141,6 +143,7 @@ export const escaner = {
     "escaner.sincronizando": "Syncing",
     "escaner.simular": "Simulate offline",
     "escaner.salir": "Close the station",
+    "escaner.salirConPendiente1": "1 record has not reached the server yet. It stays on this phone and goes out on its own the next time you open a station here; if its station's code changed, only when you open that same station with the new one. Close anyway?",
     "escaner.salirConPendientes": "{n} records have not reached the server yet. They stay on this phone and go out on their own the next time you open a station here; if their station's code changed, only when you open that same station with the new one. Close anyway?",
     "escaner.sinPersistencia": "This browser does not keep the queue: if you close the page, anything left to sync is lost.",
 
@@ -153,6 +156,7 @@ export const escaner = {
     "escaner.elDia": "on {fecha}",
     "escaner.motivo.revoked": "This pass was revoked.",
     "escaner.motivo.invalid": "This pass is not from this event.",
+    "escaner.motivo.not_a_code": "This is not the code of a pass. The pass shows the QR, with Copy the code below it.",
     "escaner.motivo.unknown": "This pass is not loaded here. It updates on its own when online.",
     "escaner.motivo.not_included": "This ticket does not include {beneficio}.",
     "escaner.motivo.not_checked_in": "They need to check in at the gate first.",
