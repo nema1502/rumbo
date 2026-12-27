@@ -1,0 +1,13 @@
+/* Cuando algo no está (LostScene.tsx) */
+.lost-line { margin-top: 12px; font: 600 1.15rem/1.35 var(--texto); color: var(--tinta-2); text-wrap: balance; }
+.lost-needle { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) { .lost-needle { animation: lost-needle 3.8s ease-in-out both; } }
+@keyframes lost-needle { from { transform: rotate(-28deg); } 18% { transform: rotate(96deg); } 34% { transform: rotate(-12deg); } 52% { transform: rotate(238deg); } 68% { transform: rotate(148deg); } 82% { transform: rotate(194deg); } 92% { transform: rotate(175deg); } }
+
+/* La copia de este celular, sin señal: una marca chica al pie, encima de la credencial */
+.offline-mark {
+  position: fixed; z-index: 6; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 44px; padding-left: 14px; border-radius: 22px;
+  background: #f5c451; color: #0f1c2e; font: 700 0.95rem/1 var(--texto); white-space: nowrap;
+}
+.offline-mark > svg { width: 20px; height: 20px; stroke-width: 2.4; }
+.offline-mark .why > summary { background: none; color: inherit; }
