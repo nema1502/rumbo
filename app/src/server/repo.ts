@@ -404,7 +404,7 @@ export interface OrganizerSession {
 }
 
 /** Lo que se anota de cada evento (024-registro-evento.sql). Ni nombres ni correos de quienes asisten. */
-export type EventActionKind = "station_code" | "import" | "stand_created" | "stand_changed" | "stand_deleted" | "panel_key";
+export type EventActionKind = "station_code" | "scanner_removed" | "import" | "stand_created" | "stand_changed" | "stand_deleted" | "panel_key";
 
 /** Cómo se entró al panel para hacerlo: con la cuenta de organizador, o con la clave del evento. */
 export type EventActionVia = "organizer" | "key";

@@ -11,6 +11,7 @@
 // para que una señal mala no le sume espera a cada persona. Los tiempos viven acá, no en el componente.
 import type { QueueEntry } from "./cola.ts";
 import type { NoteRequest, NoteResult, ScanItem } from "./escaner-api.ts";
+import { fueSacado } from "./escaner-sync-estado.ts";
 
 /** Lo que espera el aviso. Nadie lo espera en pantalla: solo corta un pedido colgado en un wifi sin salida. */
 export const NOTE_TIMEOUT_MS = 8_000;
@@ -45,10 +46,11 @@ export const ADMIT_QUIET_MS = 20_000;
 
 /**
  * Lo que dijo el servidor del canje. ok: admitido, sigue y va a la cola. already: ese pase ya canjeó ese beneficio
- * (`at`, la hora); no se guarda. sold_out: no quedan; no se guarda. seguir: no preguntó o no decidió (sin respuesta,
+ * (`at`, la hora); no se guarda. sold_out: no quedan; no se guarda. sacado: a este celular lo sacaron del puesto; no
+ * se entrega ni se guarda. seguir: no preguntó o no decidió (sin respuesta,
  * rechazado, un error): como hoy, verde y a la cola, y el sync decide.
  */
-export type RespuestaCanje = { kind: "revoked" } | { kind: "ok" } | { kind: "already"; at: string } | { kind: "sold_out" } | { kind: "seguir" };
+export type RespuestaCanje = { kind: "revoked" } | { kind: "ok" } | { kind: "already"; at: string } | { kind: "sold_out" } | { kind: "sacado" } | { kind: "seguir" };
 
 export interface ConsultaDeCanje {
   /** Pregunta por un canje ya armado (el mismo registro que después va a la cola). Nunca rechaza. */
@@ -75,6 +77,7 @@ export function consultaDeCanje({ timeoutMs = ADMIT_TIMEOUT_MS, quietMs = ADMIT_
           quietUntil = now() + quietMs;
           return { kind: "seguir" };
         }
+        if (fueSacado(reply.status, reply.data)) return { kind: "sacado" };
         const data = reply.status === 200 ? reply.data : null;
         if (!data || data.clientId !== entry.clientId) return { kind: "seguir" };
         if (data.status === "rejected" && data.revoked) return { kind: "revoked" };

@@ -1,0 +1,44 @@
+name: Something is broken / Algo falla
+description: Tell us what happened / Contanos qué pasó
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Leave out keys, station codes, panel or credential links, and real names or emails.
+        Este issue es público. No pongas llaves, códigos de puesto, enlaces del panel o de credenciales, ni nombres o correos reales.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? / ¿Qué pasó y qué esperabas?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it / Pasos para verlo
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where / Dónde
+      options:
+        - Event page or sign-up / Página del evento o inscripción
+        - Credential / Credencial
+        - Scanner / Escáner
+        - Organizer panel / Panel de quien organiza
+        - Contract / Contrato
+        - Local setup / Arranque en tu máquina
+        - Something else / Otra cosa
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, browser or versions / Celular, navegador o versiones
+      placeholder: Android 15, Chrome / Node 24, Windows 11

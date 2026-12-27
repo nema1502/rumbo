@@ -1,0 +1,6 @@
+# La misma versión de Rust en cada máquina y en el CI. rustup la instala sola la primera vez que se usa cargo acá.
+[toolchain]
+channel = "1.99.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32v1-none"]

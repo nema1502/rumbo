@@ -104,7 +104,7 @@ The tests ([`src/test.rs`](src/test.rs)) cover every function and every error. A
 
 ## From GitHub to the network: checking the WASM
 
-Each push to `main` that touches the contract runs [Contracts](../../.github/workflows/contracts.yml). After the tests, GitHub compiles the WASM and signs where that build came from (a provenance attestation of `rumbo_pass.wasm`). A pull request never signs anything. GitHub has no Stellar keys and deploys nothing.
+Each push to `main` that touches the contract runs [Contracts](../../.github/workflows/contracts.yml). After the tests, GitHub compiles the WASM and signs where that build came from (a provenance attestation of `rumbo_pass.wasm`). A pull request goes through format, lint, tests and the same build, but nothing is kept or signed. GitHub has no Stellar keys and deploys nothing.
 
 **The contracts on testnet today have no attestation.** Their code was uploaded on 4 November 2026, before this existed. The next deployment made with `scripts/demo_testnet.sh` will use the signed build and write down its run and commit in `deploy/testnet.json`.
 

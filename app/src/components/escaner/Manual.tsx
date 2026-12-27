@@ -9,6 +9,7 @@ import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate } from "@/i18n/index.ts";
 import { isSearchable, resolverBusquedaDePuerta, searchSnapshotByName, type AvisoBusquedaPuerta } from "@/lib/busqueda.ts";
 import type { DoorAddError, DoorAddResponse, DoorMatch, DoorSearchResponse, LocalUsage, ScanSnapshot } from "@/lib/escaner-api.ts";
+import { fueSacado } from "@/lib/escaner-sync-estado.ts";
 import { errorAlAgregarEnPuerta } from "@/lib/escaner-timeout.ts";
 import { OPEN_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 
@@ -21,11 +22,13 @@ interface Props {
   local: Map<string, LocalUsage>;
   onMarcar: (match: DoorMatch) => void;
   onVolver: () => void;
+  /** El servidor contestó que a este celular lo sacaron del puesto. */
+  onSacado: () => void;
 }
 
 const DEBOUNCE_MS = 300;
 
-export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver }: Props) {
+export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver, onSacado }: Props) {
   const t = useT();
   const lang = useLang();
   const [consulta, setConsulta] = useState("");
@@ -38,6 +41,8 @@ export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver }: 
   const localRef = useRef(local);
   snapshotRef.current = snapshot;
   localRef.current = local;
+  const onSacadoRef = useRef(onSacado);
+  onSacadoRef.current = onSacado;
 
   const [agregando, setAgregando] = useState(false);
   const [nombre, setNombre] = useState("");
@@ -67,6 +72,7 @@ export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver }: 
       try {
         const { status, data } = await postJson<DoorSearchResponse>("/api/scan/buscar", { token, query: consulta }, OPEN_TIMEOUT_MS);
         if (mia !== secuencia.current) return;
+        if (fueSacado(status, data)) return onSacadoRef.current();
         const { matches, aviso } = resolverBusquedaDePuerta(status, data, buscarAca);
         if (matches !== null) setResultados(matches);
         setAvisoBusqueda(aviso);
@@ -89,6 +95,7 @@ export function Manual({ token, enLinea, snapshot, local, onMarcar, onVolver }: 
     setErrorAgregar(null);
     try {
       const { status, data } = await postJson<DoorAddResponse>("/api/scan/agregar", { token, name: nombre, email: correo, lang }, SYNC_TIMEOUT_MS);
+      if (fueSacado(status, data)) return onSacado();
       if (data && data.kind !== "error" && data.match) {
         // Quien ya estaba inscripta vuelve igual, para marcarle la entrada.
         onMarcar(data.match);
