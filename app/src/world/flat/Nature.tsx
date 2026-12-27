@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { PlaceId, ThemeId } from "../types.ts";
 import type { Paint } from "./palette.ts";
 import { Shadow } from "./Shadow.tsx";
+import { round } from "./view.ts";
 
 export type PlantId = "palm" | "tajibo" | "toborochi" | "bush" | "rock";
 
@@ -76,7 +77,7 @@ export function gardenOf(id: PlaceId, at: { x: number; y: number }, c: Paint): G
   return GARDEN[id].map(([plant, dx, dy, size]) => {
     const Plant = PLANTS[plant];
     const [x, y] = [at.x + dx, at.y + dy];
-    return { key: `${id} ${plant}`, x, y, draw: <g transform={`translate(${x} ${y}) scale(${size})`}><Plant c={c} /></g> };
+    return { key: `${id} ${plant}`, x, y, draw: <g transform={`translate(${round(x)} ${round(y)}) scale(${size})`}><Plant c={c} /></g> };
   });
 }
 

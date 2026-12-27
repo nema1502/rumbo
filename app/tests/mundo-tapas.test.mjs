@@ -137,7 +137,8 @@ test("el camino de una hackatón sale entero de lo que la credencial ya trae", a
   await createTeamFor(repo, event, pass, "Los Andes");
   await createStand(event, { name: "Acme" });
   await setRouteGoal(event, { target: 1 });
-  const { path, stops } = await credentialOf(event, (await repo.getPass(pass.id)));
+  const { path: { places, ...path }, stops } = await credentialOf(event, (await repo.getPass(pass.id)));
+  assert.deepEqual([...places].sort(), [...(await eventCover(event)).places].sort(), "la isla de la credencial es la del evento");
   assert.deepEqual(path, { look: LOOK, booths: { visited: 0, goal: 1 }, team: { name: "Los Andes" }, vote: { progress: "waiting" }, isOver: false });
   assert.deepEqual(stops, ["gate done", "food started", "teams done", "coffee ready", "booths ready", "vote idle", "raffle joined"]);
 });
@@ -145,5 +146,7 @@ test("el camino de una hackatón sale entero de lo que la credencial ya trae", a
 test("cuando el evento ya pasó, el camino no espera una votación que no se abrió", async () => {
   const event = await plantilla("meetup", "2026-01-15T19:00");
   await saveWorld(event.id, { look: LOOK, booths: null, topic: "topic", perPerson: null }, "keep");
-  assert.deepEqual(await passPath(event, null, null), { look: LOOK, booths: null, team: null, vote: null, isOver: true });
+  const { places, ...path } = await passPath(event, null, null);
+  assert.ok(places.includes("vote"), "en la isla, la votación sigue estando");
+  assert.deepEqual(path, { look: LOOK, booths: null, team: null, vote: null, isOver: true });
 });

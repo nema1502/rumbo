@@ -81,20 +81,20 @@ Codes stop working one day after the event ends.
 ## The gate with the scanner
 
 1. On the phone, open the page from the message, type the station code and tap **Open the station**. The first time it needs a connection.
-2. Point the camera at the QR code on the pass. If the camera doesn't open, tap **Type the code** and paste the code the person copies from their pass.
+2. Point the camera at the QR code on the pass. At the bottom is how many people are inside. If the camera doesn't open, paste right there the code the person copies from their pass; it's also under the three dots, in **Type the code**.
 3. The whole screen tells you what to do:
    - **Checked in**, in green: go ahead.
-   - **Already checked in**, with the time: that pass already went through the gate. It's almost always the same person scanned twice.
-   - **Not valid here**, with the reason: for example, the pass is from another event or the QR code expired. The QR code changes on its own, so an old screenshot won't work: ask them to open their pass again.
+   - **Already in**, in yellow and with the time: that pass already went through the gate. It's almost always the same person scanned twice.
+   - **Not valid here**, in red and with the reason: for example, the pass is from another event or the QR code expired. The QR code changes on its own, so an old screenshot won't work: ask them to open their pass again.
 4. Tap **Next** and move on to the next person.
 
 A printed pass works too: the scanner reads it the same way and notes it.
 
 ### If someone doesn't have their pass at hand
 
-At the gate, **Find or add someone** opens the list:
+At the gate, **Search** opens the list:
 
-- **Search the list**: type at least three letters of the name, or the full email, and tap **Check in**.
+- **To find someone**: type at least three letters of the name, or the full email, and tap **Check in**.
 - **Add at the gate**: for someone who wasn't signed up, with their name and email, if the event has a free ticket and spots are left. Tap **Add and check in**.
 
 ## A table with the scanner
@@ -113,10 +113,10 @@ With signal, the table checks before saying **Redeemed**, so two phones don't ha
 
 Once the station is open, the scanner keeps working even with no connection: it decides on the spot, with the list it downloaded when it opened.
 
-- The top shows **Offline** and how many records are **waiting to sync**.
-- When the signal is back, they go out on their own. **All synced** means they all arrived.
+- At the top, next to the three dots, you see that there's no signal and how many records are still to be sent. Tap it to read it in words.
+- When the signal is back, they go out on their own. With no number there, they all arrived.
 - With no connection, the gate searches by name only, in the list saved on that phone. Adding someone new needs a connection.
-- Before you **Close the station**, wait until it says **All synced**. If you close anyway, what's missing stays saved on that phone and goes out the next time a station is opened there.
+- Before you **Close the station**, which is under the three dots, wait until it says **All synced** there. If you close anyway, what's missing stays saved on that phone and goes out the next time a station is opened there.
 
 If two phones with no signal record the same thing, the panel shows it under **Duplicates, review** once they're back online.
 

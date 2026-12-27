@@ -213,7 +213,7 @@ async function escaner(lang, persona) {
   await cdp.waitFor(`document.querySelector("#esc-codigo")`, 30_000);
   for (const [w, h] of TAMANOS) {
     await tamano(w, h);
-    await capturar(`escaner-codigo-${lang}-${w}x${h}`, { accion: ".pantalla-accion .boton" });
+    await capturar(`escaner-codigo-${lang}-${w}x${h}`, { accion: ".esc-abrir .boton-primario" });
   }
   await tamano(1440, 900);
   await set("#esc-codigo", gateCode);
@@ -276,8 +276,8 @@ try {
     await pantalla("formulario-gratis", `/e/${SLUG}/inscripcion?entrada=${freeTicket.id}`, lang, { accion: ".scene-action .boton" });
     if (paidTicket) await pantalla("formulario-pago", `/e/${SLUG}/inscripcion?entrada=${paidTicket.id}`, lang, { accion: ".scene-action .boton" });
     if (persona) {
-      await pantalla("credencial", `/p/${persona.pass.id}?k=${encodeURIComponent(persona.key)}`, lang, { accion: ".pantalla-accion .boton" });
-      if (conCanjes) await pantalla("credencial-con-canjes", `/p/${conCanjes.pass.id}?k=${encodeURIComponent(conCanjes.key)}`, lang, { accion: ".pantalla-accion .boton" });
+      await pantalla("credencial", `/p/${persona.pass.id}?k=${encodeURIComponent(persona.key)}`, lang, { accion: ".credencial-qr" });
+      if (conCanjes) await pantalla("credencial-con-canjes", `/p/${conCanjes.pass.id}?k=${encodeURIComponent(conCanjes.key)}`, lang, { accion: ".credencial-qr" });
       await pantalla("credencial-no-abre", `/p/${persona.pass.id}`, lang, { accion: ".pantalla-accion .boton" });
     }
 
@@ -305,7 +305,7 @@ try {
   const nocturnas = [TAMANOS[0], TAMANOS[2]];
   await pantalla("evento", `/e/${SLUG}`, "es", { accion: ".scene-action .boton", tamanos: nocturnas });
   await pantalla("formulario-gratis", `/e/${SLUG}/inscripcion?entrada=${freeTicket.id}`, "es", { accion: ".scene-action .boton", tamanos: nocturnas });
-  if (personaEs) await pantalla("credencial", `/p/${personaEs.pass.id}?k=${encodeURIComponent(personaEs.key)}`, "es", { accion: ".pantalla-accion .boton", tamanos: nocturnas });
+  if (personaEs) await pantalla("credencial", `/p/${personaEs.pass.id}?k=${encodeURIComponent(personaEs.key)}`, "es", { accion: ".credencial-qr", tamanos: nocturnas });
   await pantalla("panel", `/admin/${SLUG}`, "es", { accion: null, tamanos: nocturnas, antes: () => cdp.waitFor(`document.querySelector(".panel")`, 30_000) });
   await pantalla("informe", `/admin/${SLUG}/informe`, "es", { accion: ".panel-accion .boton", tamanos: nocturnas });
   if (quiero("escaner-codigo")) {
@@ -317,7 +317,7 @@ try {
     }
     for (const [w, h] of nocturnas) {
       await tamano(w, h);
-      await capturar(`escaner-codigo-es-${w}x${h}`, { accion: ".pantalla-accion .boton" });
+      await capturar(`escaner-codigo-es-${w}x${h}`, { accion: ".esc-abrir .boton-primario" });
     }
   }
   await tema(false);

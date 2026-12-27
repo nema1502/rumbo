@@ -8,8 +8,7 @@ import { combinarEstado, type EstadoConsultado } from "@/lib/credencial-local.ts
 import type { GuideState } from "@/lib/guia-muestra.ts";
 import type { LiveGate } from "@/lib/qr-live.ts";
 import { Chip, type EstadoChip } from "@/components/ui.tsx";
-import { useLang, useT } from "@/i18n/client.tsx";
-import { formatAmount } from "@/i18n/index.ts";
+import { useT } from "@/i18n/client.tsx";
 import type { BenefitState } from "@/server/evento/credencial.ts";
 
 const POLL_MS = 60_000;
@@ -39,6 +38,9 @@ export const useSeguirDeCerca = () => useContext(SeguirDeCerca);
 export function useEstadoCredencial() {
   return useContext(AlDia);
 }
+
+/** Lo que no vino en la respuesta no se anota: así no queda una clave sin nada adentro. */
+const sinVacios = <Datos extends object>(datos: Datos) => Object.fromEntries(Object.entries(datos).filter(([, dato]) => dato)) as Partial<Datos>;
 
 function Check() {
   return (
@@ -71,11 +73,11 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
       if (!res.ok) return;
       const data = (await res.json()) as EstadoConsultado & { live?: { gate?: LiveGate }; guide?: GuideState };
       if (Array.isArray(data.benefits)) {
-        const gate = data.live?.gate;
-        const { visit, guide } = data;
+        const { visit, arrival, guide } = data;
+        const nuevo = sinVacios({ gate: data.live?.gate, visit, arrival, guide });
         const texto = JSON.stringify([data.checkedIn, data.benefits, guide]);
         if (texto !== ultimo.current.texto) Object.assign(ultimo.current, { texto, cambio: Date.now() });
-        setEstado((antes) => ({ ...combinarEstado(antes, data), consulta, ...(gate ? { gate } : {}), ...(visit ? { visit } : {}), ...(guide ? { guide } : {}) }));
+        setEstado((antes) => ({ ...combinarEstado(antes, data), consulta, ...nuevo }));
       }
     } catch {
       /* sin conexión: queda lo último, y se reintenta en el próximo ciclo */
@@ -110,34 +112,6 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
     <SeguirDeCerca.Provider value={setDeCerca}>
       <AlDia.Provider value={estado}>{children}</AlDia.Provider>
     </SeguirDeCerca.Provider>
-  );
-}
-
-/** El chip del estado: entró, o la inscripción (paga o gratis). */
-export function EstadoCredencial({ paid }: { paid: boolean }) {
-  const t = useT();
-  const { checkedIn } = useContext(AlDia);
-  return (
-    <Chip estado="listo">
-      {checkedIn && <Check />}
-      {checkedIn ? t("estado.entro") : paid ? t("evento.credencial.paga") : t("evento.credencial.inscripta")}
-    </Chip>
-  );
-}
-
-/** Que su visita contó para el auspicio, con la página donde se ve lo que pagó. En los demás eventos, nada. */
-export function VisitaContada() {
-  const t = useT();
-  const lang = useLang();
-  const { visit } = useContext(AlDia);
-  if (!visit) return null;
-  return (
-    <p className="chico">
-      {t("pozo.visita", { monto: formatAmount(lang, visit.perPerson), maximo: visit.maxPeople })}{" "}
-      <a className="enlace" href={visit.path}>
-        {t("pozo.visitaVer")}
-      </a>
-    </p>
   );
 }
 

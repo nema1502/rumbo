@@ -1,6 +1,6 @@
 # El escáner del voluntario
 
-La página `/scan`: el voluntario escribe el código de su puesto (la puerta, la mesa del almuerzo, el stand de la polera; quien organiza se lo manda desde el panel) y desde ahí lee credenciales con la cámara del celular. Cada lectura da uno de tres veredictos a pantalla entera: verde (entró, canjeado), amarillo (ya entró, ya canjeado, con la hora) y neutro (no corresponde, con el motivo). Funciona sin red una vez que el puesto se abrió con conexión, y se puede instalar en la pantalla de inicio.
+La página `/scan`: el voluntario escribe el código de su puesto (la puerta, la mesa del almuerzo, el stand de la polera; quien organiza se lo manda desde el panel) y desde ahí lee credenciales con la cámara del celular. Cada lectura da uno de tres veredictos a pantalla entera, sin ninguna animación: verde (entró, canjeado), amarillo (ya entró, ya canjeado, con la hora) y rojo (no corresponde, con el motivo). El nombre va tan grande como entre (`src/lib/em-width.ts`), y abajo, siempre en el mismo lugar, cuántas personas hay adentro (`src/lib/escaner-conteo.ts`): cuenta también lo que este celular leyó y todavía no mandó. Funciona sin red una vez que el puesto se abrió con conexión, y se puede instalar en la pantalla de inicio.
 
 Después de un veredicto verde o amarillo, la cámara ignora el mismo pase durante 15 segundos, aunque el QR haya rotado. «No corresponde» y la lectura escrita no activan ese filtro; tras «Entregar igual», el filtro corre desde el verde confirmado.
 
@@ -25,7 +25,7 @@ Si falla, **Probar la cámara de nuevo** vuelve a pedirla. Permití la cámara e
 
 ## El respaldo manual de la puerta
 
-Solo en el puesto Puerta (con el código de un puesto de mesa, el botón no aparece y el servidor contesta 403). El botón "Buscar o agregar a alguien" abre dos cosas, en `src/components/escaner/Manual.tsx`:
+Solo en el puesto Puerta (con el código de un puesto de mesa, el botón no aparece y el servidor contesta 403). El botón "Buscar" abre dos cosas, en `src/components/escaner/Manual.tsx`:
 
 - **Buscar** por nombre (tres letras como mínimo) o por el correo entero (`POST /api/scan/buscar`): muestra hasta ocho personas con el correo tapado, dominio incluido (`a***@e***.com`), y "Marcar la entrada" para quien todavía no entró (o "Entró a las 09:12" para quien sí). Marcar la entrada no pide red: entra a la misma cola que una lectura, sin QR y marcada como manual, y se ve en verde con la etiqueta "Marcada a mano". En el espejo queda como entrada manual (`via = 'manual'`, con el id de escáner `manual:puerta:<celular>` que pone el servidor), con su puesto y su hora. Sin red, el buscador sigue, pero solo por nombre y con la lista que ya bajó el celular.
 - **Agregar en la puerta** (`POST /api/scan/agregar`): nombre y correo, e inscripción gratis en el momento, con la misma inscripción de siempre (la credencial le llega al correo), y la entrada queda marcada. Pide red y tarda unos segundos, porque crea la cuenta y la inscribe en el contrato. Quien ya estaba inscripto con ese correo vuelve igual, para marcarle la entrada.

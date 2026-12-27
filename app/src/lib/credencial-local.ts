@@ -6,8 +6,8 @@ import { base64urlToBytes, bytesToBase64url, isValidPassId } from "./qr-codec.ts
 import type { GuideState } from "./guia-muestra.ts";
 import type { LiveGate } from "./qr-live.ts";
 
-// Lista explícita: no guardar la clave del enlace, el QR impreso ni el objeto completo del servidor.
-export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" | "paid" | "checkedIn" | "benefits" | "visit" | "path"> & {
+// Lista explícita: no guardar la clave del enlace, el QR impreso ni el objeto completo del servidor (shownPass).
+export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" | "paid" | "checkedIn" | "arrival" | "benefits" | "visit" | "path"> & {
   pass: { id: string; diet?: string | null };
   person: { name: string };
   ticketType: { name: string };
@@ -15,7 +15,7 @@ export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" |
 };
 
 /** `gate`: la puerta del evento, si tiene. Llega con cada consulta porque el pozo se puede abrir con la credencial en pantalla. `visit`: si ya contó. `guide`: solo en el evento de muestra. */
-export type EstadoConsultado = CredentialStatus & Pick<CredentialView, "visit"> & { consulta?: number; gate?: LiveGate; guide?: GuideState };
+export type EstadoConsultado = CredentialStatus & Pick<CredentialView, "visit" | "arrival"> & { consulta?: number; gate?: LiveGate; guide?: GuideState };
 
 export interface Copia {
   consulta?: number;
@@ -67,9 +67,9 @@ export function combinarEstado(antes: CredentialStatus, nuevo: CredentialStatus)
 
 // El mismo estado combinado que se ve en la tarjeta, nunca la respuesta completa de la API. `noticias`: lo que las tarjetas de
 // los stands, el equipo y la votación le contaron al camino; en la copia no están, así que va lo último que dijeron.
-export function copiaActual(copia: Copia, { benefits, checkedIn, consulta, gate }: EstadoConsultado, noticias: CardNews = {}): Copia {
+export function copiaActual(copia: Copia, { benefits, checkedIn, consulta, gate, arrival }: EstadoConsultado, noticias: CardNews = {}): Copia {
   const { path } = copia.view;
-  const view = { ...copia.view, benefits, checkedIn, ...(path ? { path: { ...path, ...noticias } } : {}) };
+  const view = { ...copia.view, benefits, checkedIn, ...(arrival ? { arrival } : {}), ...(path ? { path: { ...path, ...noticias } } : {}) };
   return { ...copia, ...(gate ? { live: { ...copia.live, gate } } : {}), consulta, view };
 }
 

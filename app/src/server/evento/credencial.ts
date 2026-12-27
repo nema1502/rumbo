@@ -3,17 +3,19 @@
 // con status() en la cadena (con un tope de tiempo: si la red no contesta, vale el espejo). La credencial abierta
 // se pone al día sola cada minuto con { chain: false }: esa consulta repetida lee solo la base, nunca la red.
 import type { PassPathData } from "../../components/world/path/stops.ts";
+import type { DatosCredencial } from "../../lib/credencial-local.ts";
 import type { CredentialKind } from "../../lib/credential-kinds.ts";
 import type { PlaceId } from "../../world/types.ts";
 import { buildLiveGrant, buildPrintedPayload, type LiveGrant } from "../qr.ts";
 import { getEventQrKeys } from "../qr-keys.ts";
 import { countedVisit, liveGate, type CountedVisit } from "../presencia/puerta.ts";
-import { getRepo, type BenefitKind, type EventRecord, type Pass, type PassBenefit, type Person, type Repo, type TicketType } from "../repo.ts";
+import { getRepo, type BenefitKind, type EventRecord, type Pass, type PassBenefit, type Person, type TicketType } from "../repo.ts";
 import { rumboPass, type PassStatusOnChain } from "../stellar.ts";
 import { getRouteGoal } from "../stands.ts";
 import { verifyAccessKey } from "./acceso.ts";
 import { benefitPlace } from "./camino.ts";
-import { readContractCapacity, smallestCapacity } from "./cupo.ts";
+import { readContractCapacity, smallestCapacity, type ContractCapacity } from "./cupo.ts";
+import { arrivalOf, type Arrival } from "./llegada.ts";
 
 /** Cómo se muestra cada beneficio en la credencial. */
 export type BenefitState = "pendiente" | "canjeado" | "pagada" | "paraRetirar" | "sorteo" | "ganado" | "entregado";
@@ -48,6 +50,8 @@ export interface CredentialView {
   total: number;
   paid: boolean;
   checkedIn: boolean;
+  /** "Ya hay 8" y, cuando la puerta la lee, "Con vos somos 9". Falta en las copias que un celular guardó antes. */
+  arrival?: Arrival;
   benefits: CredentialBenefit[];
   /** Lo que va dentro del QR de la credencial impresa: "<pase>.<firma>", fijo. */
   qrPayload: string;
@@ -59,6 +63,11 @@ export interface CredentialView {
   path?: PassPathData;
   /** Si la cadena contestó. Si no, lo que se ve es solo el espejo. */
   chainChecked: boolean;
+}
+
+/** Lo que viaja a la pantalla, y a la copia que guarda el celular: una lista explícita, sin el correo de nadie ni el QR impreso. */
+export function shownPass({ pass, person, ticketType, kind, number, total, paid, checkedIn, arrival, benefits, visit, path }: CredentialView): DatosCredencial {
+  return { pass: { id: pass.id }, person: { name: person.name }, ticketType: { name: ticketType.name }, kind, number, total, paid, checkedIn, arrival, benefits, visit, path };
 }
 
 const CHAIN_TIMEOUT_MS = 4000;
@@ -89,8 +98,7 @@ export function benefitState(benefit: Pick<PassBenefit, "kind" | "source">, rede
  * es el de la base, o el del contrato de la entrada si es menor (se recuerda un minuto); sin cupo fijado, las
  * credenciales emitidas (o el número, si es mayor).
  */
-async function passNumber(repo: Repo, pass: Pass, event: EventRecord, contractId: string | null): Promise<{ number: number | null; total: number }> {
-  const [all, cupo] = await Promise.all([repo.listPasses(pass.eventId), readContractCapacity(contractId)]);
+function passNumber(all: readonly Pass[], pass: Pass, event: EventRecord, cupo: ContractCapacity | null): { number: number | null; total: number } {
   const issued = all.filter((p) => p.status !== "pending").length;
   const number = pass.chainNumber !== null && pass.chainNumber > 0 ? pass.chainNumber : null;
   return { number, total: smallestCapacity(event.capacity, cupo) ?? Math.max(issued, number ?? 0, 1) };
@@ -119,11 +127,12 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
   if (!view || view.pass.status === "pending") return null;
   if (view.pass.revokedAt) return { revoked: true, slug: view.event.slug };
 
-  const [checkIns, redemptions, catalog, numbering, team, gate] = await Promise.all([
+  const [checkIns, redemptions, catalog, passes, cupo, team, gate] = await Promise.all([
     repo.listCheckInsForPass(passId),
     repo.listRedemptionsForPass(passId),
     repo.listBenefits(view.event.id),
-    passNumber(repo, view.pass, view.event, askChain ? view.contractId : null),
+    repo.listPasses(view.event.id),
+    readContractCapacity(askChain ? view.contractId : null),
     repo.getPassTeam(passId),
     liveGate(view),
   ]);
@@ -166,10 +175,10 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
     ticketType: view.ticketType,
     kind: view.ticketType.credentialKind,
     team: team?.name ?? null,
-    number: numbering.number,
-    total: numbering.total,
+    ...passNumber(passes, view.pass, view.event, cupo),
     paid,
     checkedIn,
+    arrival: arrivalOf(passes, passId),
     benefits,
     qrPayload: buildPrintedPayload(passId, qrKeys),
     live: { ...buildLiveGrant(passId, qrKeys), ...(gate ? { gate } : {}) },

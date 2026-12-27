@@ -18,10 +18,15 @@ test("la cabecera de la app esconde el idioma, el tema y el pie en el escáner",
   const bloques = [...layout.matchAll(/<FueraDelEscaner>([\s\S]*?)<\/FueraDelEscaner>/g)].map((m) => m[1]);
   assert.ok(bloques.length > 0, "el layout usa FueraDelEscaner");
   const fuera = bloques.join("\n");
-  for (const pieza of ["<SelectorIdioma", "<BotonTema", "<footer"]) {
-    assert.ok(fuera.includes(pieza), `${pieza} va dentro de FueraDelEscaner`);
-    assert.equal(layout.split(pieza).length - 1, fuera.split(pieza).length - 1, `${pieza} no aparece fuera de FueraDelEscaner`);
+  // El idioma, el tema y el ingreso se escriben una vez, en `acciones`, y van en la cabecera y en el menú de las escenas.
+  const acciones = layout.match(/const acciones = \(([\s\S]*?)\n  \);/)?.[1] ?? "";
+  for (const pieza of ["<SelectorIdioma", "<BotonTema"]) {
+    assert.ok(acciones.includes(pieza), `${pieza} va en acciones`);
+    assert.equal(layout.split(pieza).length, 2, `${pieza} no aparece en otro lado`);
   }
+  const usos = layout.split("{acciones}").length - 1;
+  assert.deepEqual([usos, fuera.includes("{acciones}"), layout.includes("<SceneMenuItems items={acciones}>")], [2, true, true]);
+  assert.equal(layout.split("<footer").length, fuera.split("<footer").length, "el pie tampoco sale en el escáner");
   // la marca sigue en todas las páginas
   assert.match(layout, /<Marca /);
 
@@ -46,7 +51,8 @@ test("el idioma y el tema están en la pantalla de abrir el puesto, y no con el 
   const fin = escaner.indexOf("const { snapshot } = sesion;");
   assert.ok(inicio > 0 && fin > inicio);
   const abrir = escaner.slice(inicio, fin);
-  assert.match(abrir, /\{ajustes && <div className="fila esc-ajustes">\{ajustes\}<\/div>\}/);
+  assert.match(abrir, /<OpenStation[^>]*settings=\{ajustes\}/);
+  assert.match(await fuente("components/escaner/OpenStation.tsx"), /settings && <div className="fila esc-ajustes">\{settings\}<\/div>/);
   const abierto = escaner.slice(fin);
   assert.doesNotMatch(abierto, /ajustes|<SelectorIdioma|<BotonTema|href=/);
   // la página arma los ajustes y se los pasa al escáner; Escaner.tsx no los importa
@@ -55,4 +61,15 @@ test("el idioma y el tema están en la pantalla de abrir el puesto, y no con el 
   assert.match(pagina, /<BotonTema \/>/);
   assert.match(pagina, /<Escaner demo=\{demo === "1"\} ajustes=\{ajustes\} \/>/);
   assert.doesNotMatch(escaner, /SelectorIdioma|BotonTema/);
+});
+
+test("arriba, en el escáner, no va el menú de las escenas: saca de la página", async () => {
+  assert.match(await fuente("components/aura/SceneMenu.tsx"), /if \(esEscaner\(usePathname\(\)\)\) return null;/);
+});
+
+test("el veredicto está entero en el primer cuadro: en la puerta no se anima nada", async () => {
+  const estilos = await fuente("app/scan/scan.css");
+  const animado = [...estilos.matchAll(/([^{}]+)\{[^{}]*(?:animation|transition)[^{}]*\}/g)].map(([, selector]) => selector.trim().split("\n").at(-1).trim());
+  // Lo único que se mueve es la persona que llega a la mira, y eso es solo del evento de muestra.
+  assert.deepEqual(animado, [".esc-lente-vista > *", ".esc-en-mano"]);
 });
