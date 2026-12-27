@@ -200,7 +200,7 @@ test("una entrada de la lista que se llama como un tipo de acá va a ese tipo", 
 test("la vista previa avisa cuando el nombre ya tiene credencial con otro correo, y calla si es la misma persona", async () => {
   const evento = await eventoPublicado("Nombre con otro correo");
   // Elena ya tiene credencial en este evento con otro correo: la lista la trae también, con su correo nuevo.
-  const elena = await repo.upsertPerson({ name: "Elena Condori", email: "elena@otro.example.com" });
+  const elena = await repo.upsertPerson({ name: "Elena Condori", email: "elena.otro@example.com" });
   await repo.createPass({ eventId: evento.event.id, personId: elena.id, ticketTypeId: evento.porKind.attendee.id, status: "active", account: "GELENA" });
   // Jorge ya tiene la suya, con el mismo correo que trae la lista: esa no se avisa.
   const jorge = await repo.upsertPerson({ name: "Jorge Mamani", email: "jorge.mamani@example.com" });
@@ -216,12 +216,12 @@ test("la vista previa avisa cuando el nombre ya tiene credencial con otro correo
 test("el aviso del nombre repetido no cuenta una credencial dada de baja ni una inscripción a medio firmar", async () => {
   const evento = await eventoPublicado("Nombre con baja");
   // El caso de siempre: cambió de correo, se dio de baja la vieja y la lista vuelve a entrar con el correo nuevo.
-  const elena = await repo.upsertPerson({ name: "Elena Condori", email: "elena@viejo.example.com" });
+  const elena = await repo.upsertPerson({ name: "Elena Condori", email: "elena.vieja@example.com" });
   const vieja = await repo.createPass({ eventId: evento.event.id, personId: elena.id, ticketTypeId: evento.porKind.attendee.id, status: "active", account: "GELENAVIEJA" });
   assert.equal((await imp.previewGuests(repo, evento.event, LUMA())).buckets.approved.sameNameOtherEmail, 1, "antes de la baja se avisa");
   assert.equal(await repo.revokePass(evento.event.id, vieja.id), true);
   // Jorge empezó a inscribirse por la página con otro correo y no terminó: todavía no tiene credencial.
-  const jorge = await repo.upsertPerson({ name: "Jorge Mamani", email: "jorge@otro.example.com" });
+  const jorge = await repo.upsertPerson({ name: "Jorge Mamani", email: "jorge.otro@example.com" });
   await repo.createPass({ eventId: evento.event.id, personId: jorge.id, ticketTypeId: evento.porKind.attendee.id, status: "pending", account: "GJORGEOTRO" });
 
   const vista = await imp.previewGuests(repo, evento.event, LUMA());
