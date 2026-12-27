@@ -1,6 +1,7 @@
 "use client";
-// La pantalla en vivo: grande, oscura y con letra enorme, para proyectar. Tres cifras (quienes entraron, los
-// almuerzos y la merch entregados), el ranking de la ruta de stands y el espacio del sorteo. Pide los números
+// La pantalla en vivo: grande, oscura y con letra enorme, para proyectar. Una cifra de quienes entraron, una por
+// cada canje que no es premio (hasta seis), el ranking de la ruta de stands (que no se dibuja sin stands) y el
+// espacio del sorteo. Pide los números
 // cada tres segundos mientras la pestaña está a la vista. Nunca muestra correos: el ranking usa el nombre de
 // pila o el alias que cada persona eligió. La lista del sorteo se congela desde acá: desde ese momento la que
 // se proyecta (con su huella) es la que se sortea, aunque alguien entre después. La misma pantalla tiene dos
@@ -20,6 +21,8 @@ import type { LiveState, LiveTally } from "@/server/vivo.ts";
 const POLL_MS = 3000;
 const MAX_FILAS = 8;
 const MIN_FILAS = 3;
+// Cuántas cifras de canje caben en la fila: hasta seis; si hay más, el panel las cuenta de a uno.
+const MAX_CIFRAS = 6;
 
 type Conexion = "ok" | "sinConexion" | "vencida";
 
@@ -191,40 +194,43 @@ export function PantallaVivo({ slug, initial, acceso }: { slug: string; initial:
           tono="verde"
           total={vivo.capacity ?? vivo.issued}
         />
-        <Entregas etiqueta={t("vivo.almuerzos")} tally={vivo.lunch} />
-        <Entregas etiqueta={t("vivo.merch")} tally={vivo.merch} tono="amarillo" />
+        {/* Una cifra por cada canje que no es premio, con su nombre y su tope; la fila acepta hasta seis. */}
+        {vivo.benefits.slice(0, MAX_CIFRAS).map((canje) => (
+          <Entregas key={canje.id} etiqueta={canje.name} tally={canje} tono={canje.kind === "merch" ? "amarillo" : "verde"} />
+        ))}
       </section>
 
       <div className="viv-columnas">
-        <section className="viv-tarjeta viv-ruta" aria-labelledby="viv-ruta-titulo">
-          <div className="viv-tarjeta-cabecera">
-            <h2 id="viv-ruta-titulo">{t("vivo.ruta.titulo")}</h2>
-            {route.enabled && <p>{route.target !== null ? t("vivo.ruta.meta", { meta: route.target, total: route.standCount }) : t("vivo.ruta.sinMeta", { total: route.standCount })}</p>}
-          </div>
-          {!route.enabled ? (
-            <p className="viv-vacio">{t("vivo.ruta.sinStands")}</p>
-          ) : route.ranking.length === 0 ? (
-            <p className="viv-vacio">{t("vivo.ruta.vacio")}</p>
-          ) : (
-            <div className="viv-ranking-caja" ref={cajaRef}>
-            <ol className="viv-ranking">
-              {route.ranking.slice(0, filas).map((row) => (
-                <li key={row.rank} className={row.completed ? "viv-completo" : undefined}>
-                  <span className="viv-puesto">{row.rank}</span>
-                  <span className="viv-nombre">{row.label ?? t("vivo.anonimo")}</span>
-                  <span className="viv-avance" role="img" aria-label={t("vivo.ruta.avance", { n: Math.min(row.visited, meta), meta })}>
-                    {Array.from({ length: meta }, (_, i) => (
-                      <span key={i} className={i < row.visited ? "viv-hito viv-hito-lleno" : "viv-hito"} />
-                    ))}
-                  </span>
-                  {row.completed ? <span className="viv-chip viv-chip-ganado">{t("vivo.ruta.completo")}</span> : <span className="viv-cuenta">{t("vivo.ruta.avance", { n: row.visited, meta })}</span>}
-                </li>
-              ))}
-            </ol>
+        {/* Sin stands, la tarjeta de la ruta no se dibuja: la columna del sorteo queda sola. */}
+        {route.enabled && (
+          <section className="viv-tarjeta viv-ruta" aria-labelledby="viv-ruta-titulo">
+            <div className="viv-tarjeta-cabecera">
+              <h2 id="viv-ruta-titulo">{t("vivo.ruta.titulo")}</h2>
+              <p>{route.target !== null ? t("vivo.ruta.meta", { meta: route.target, total: route.standCount }) : t("vivo.ruta.sinMeta", { total: route.standCount })}</p>
             </div>
-          )}
-          {route.enabled && route.target !== null && <p className="viv-pie">{t("vivo.ruta.completaron", { n: route.completed })}</p>}
-        </section>
+            {route.ranking.length === 0 ? (
+              <p className="viv-vacio">{t("vivo.ruta.vacio")}</p>
+            ) : (
+              <div className="viv-ranking-caja" ref={cajaRef}>
+              <ol className="viv-ranking">
+                {route.ranking.slice(0, filas).map((row) => (
+                  <li key={row.rank} className={row.completed ? "viv-completo" : undefined}>
+                    <span className="viv-puesto">{row.rank}</span>
+                    <span className="viv-nombre">{row.label ?? t("vivo.anonimo")}</span>
+                    <span className="viv-avance" role="img" aria-label={t("vivo.ruta.avance", { n: Math.min(row.visited, meta), meta })}>
+                      {Array.from({ length: meta }, (_, i) => (
+                        <span key={i} className={i < row.visited ? "viv-hito viv-hito-lleno" : "viv-hito"} />
+                      ))}
+                    </span>
+                    {row.completed ? <span className="viv-chip viv-chip-ganado">{t("vivo.ruta.completo")}</span> : <span className="viv-cuenta">{t("vivo.ruta.avance", { n: row.visited, meta })}</span>}
+                  </li>
+                ))}
+              </ol>
+              </div>
+            )}
+            {route.target !== null && <p className="viv-pie">{t("vivo.ruta.completaron", { n: route.completed })}</p>}
+          </section>
+        )}
 
         <section className="viv-tarjeta viv-sorteo" aria-labelledby="viv-sorteo-titulo">
           <div className="viv-tarjeta-cabecera">
@@ -328,6 +334,7 @@ function Cifra({ etiqueta, valor, detalle, tono, total }: { etiqueta: string; va
   );
 }
 
+/** Entregados y tope de un canje (la cifra de la fila de arriba): "de N" si tiene asignados, o "todavía ninguno". */
 function Entregas({ etiqueta, tally, tono = "verde" }: { etiqueta: string; tally: LiveTally; tono?: "verde" | "amarillo" }) {
   const t = useT();
   return <Cifra etiqueta={etiqueta} valor={tally.delivered} detalle={tally.granted > 0 ? t("vivo.de", { total: tally.granted }) : t("vivo.ninguno")} tono={tono} total={tally.granted} />;
