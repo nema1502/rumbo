@@ -6,7 +6,7 @@ A hackathon wants its audience to choose a winner. With a web form, people who n
 
 [Rumbo](../../README.md) runs community events. Volunteers scan each person at the door, and that check-in is written in a contract, [`rumbo-pass`](../rumbo-pass/README.md). `rumbo-vote` reads it. If you checked in, you can vote, once, and the vote does not say it is yours.
 
-There are other secret votes on Stellar. [Booth](https://github.com/stetang98/booth) freezes its voter list before the vote opens, and [ShadowKit](https://github.com/Batuhan4/shadowKit) hides the count until the vote closes. With few voters, both keep the secret better than this one ([why](#what-it-does-not-guarantee)). What this one adds is the door: nobody writes the voter list. The right to vote comes from having checked in, and a contract checks it.
+There are other secret votes on Stellar. [Booth](https://github.com/stetang98/booth) freezes its voter list before the vote opens, and [ShadowKit](https://github.com/Batuhan4/shadowKit) hides the count until the vote closes. Each one closes a leak that this one still has ([which ones](#what-it-does-not-guarantee)). With few voters, the final count gives votes away in all three. What this one adds is the door: nobody writes the voter list. The right to vote comes from having checked in, and a contract checks it.
 
 It runs on testnet. Nobody outside the team has audited it.
 

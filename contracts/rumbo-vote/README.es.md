@@ -4,7 +4,7 @@
 
 Una votación donde solo votan quienes **entraron** al evento, una vez cada uno, y ningún voto dice de quién es. Para el premio del público de una hackatón o para lo que decide una comunidad. Rust sobre Soroban (`soroban-sdk` 28), con pruebas de conocimiento cero Groth16 sobre BLS12-381.
 
-Hay otras votaciones secretas en Stellar. [Booth](https://github.com/stetang98/booth) congela su padrón antes de abrir la votación, y [ShadowKit](https://github.com/Batuhan4/shadowKit) esconde el conteo hasta que cierra. Con pocos votantes, las dos guardan el secreto mejor que esta ([por qué](#qué-no-garantiza)). Lo que esta suma es la puerta: nadie escribe el padrón. El derecho a votar sale de haber entrado, y lo comprueba un contrato.
+Hay otras votaciones secretas en Stellar. [Booth](https://github.com/stetang98/booth) congela su padrón antes de abrir la votación, y [ShadowKit](https://github.com/Batuhan4/shadowKit) esconde el conteo hasta que cierra. Cada una tapa una fuga que esta todavía tiene ([cuáles](#qué-no-garantiza)). Con pocos votantes, el conteo final delata votos en las tres. Lo que esta suma es la puerta: nadie escribe el padrón. El derecho a votar sale de haber entrado, y lo comprueba un contrato.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/img/secret-vote-es-still.webp">
