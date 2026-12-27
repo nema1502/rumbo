@@ -7,6 +7,7 @@ import { useLang, useT } from "@/i18n/client.tsx";
 import { TEMPLATES } from "@/lib/plantillas.ts";
 import { joinList } from "@/server/evento/fecha.ts";
 import { hourOf } from "@/world/plan.ts";
+import type { SaveNext } from "@/world/saving.ts";
 import { PLACE_IDS, type OptionalPlaceId, type PlaceId, type WorldPlan } from "@/world/types.ts";
 import { World } from "@/world/World.tsx";
 import { ActionBar } from "./ActionBar.tsx";
@@ -21,7 +22,7 @@ import { Tray } from "./Tray.tsx";
 import { OpenCard } from "./cards/OpenCard.tsx";
 import { placeText } from "./place-text.ts";
 import type { QrDrawing } from "./sample-qr.ts";
-import { ASKED_BY, type SaveIsland, type SaveNext, type SaveProblem } from "./saving.ts";
+import { ASKED_BY, type SaveIsland, type SaveProblem } from "./saving.ts";
 import { nextSuggestion, openBuild, reduceBuild, type BuildAction, type BuildState, type Notice } from "./state.ts";
 import { useFocusCare } from "./useFocusCare.ts";
 import { useFreeFrame } from "./useFreeFrame.ts";
@@ -52,6 +53,8 @@ interface BuildStageProps {
   initial: WorldPlan;
   /** Algo para decir al abrir: que la isla está como se la dejó, por ejemplo. */
   greeting?: Notice | null;
+  /** Algo que ya no se pudo hacer antes de llegar acá. */
+  firstProblem?: SaveProblem | null;
   /** Si al abrir los lugares caen de a uno. */
   isShow: boolean;
   settings: BuildSettings;
@@ -62,7 +65,7 @@ interface BuildStageProps {
   onChange(plan: WorldPlan): void;
 }
 
-export function BuildStage({ title, initial, greeting = null, isShow, settings, back, save, onChange }: BuildStageProps) {
+export function BuildStage({ title, initial, greeting = null, firstProblem = null, isShow, settings, back, save, onChange }: BuildStageProps) {
   const t = useT();
   const lang = useLang();
   const reduce = (before: BuildState, action: BuildAction) => reduceBuild(before, action, { t, ...settings });
@@ -79,7 +82,7 @@ export function BuildStage({ title, initial, greeting = null, isShow, settings, 
   }, [plan, initial, onChange]);
 
   const [isPassOpen, setPassOpen] = useState(false);
-  const [problem, setProblem] = useState<SaveProblem | null>(null);
+  const [problem, setProblem] = useState(firstProblem);
   const [isSaving, startSaving] = useTransition();
   /** Lo que se quiso hacer: después de escribir la clave se sigue desde ahí. */
   const wanted = useRef<SaveNext>("publish");

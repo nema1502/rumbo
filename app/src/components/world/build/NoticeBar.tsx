@@ -21,6 +21,8 @@ function noticeText(t: T, template: TemplateId, notice: Notice): string {
       return t(`mundo.armar.aviso.needsOne.${notice.place}`);
     case "missing":
       return t(`mundo.armar.aviso.missing.${notice.field}`);
+    case "message":
+      return notice.text;
     default:
       return t(`mundo.armar.aviso.${notice.kind}`);
   }

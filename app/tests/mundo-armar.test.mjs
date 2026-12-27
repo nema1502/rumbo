@@ -13,7 +13,7 @@ const { SAVE_ERRORS } = await import("../src/world/saving.ts");
 const { PLACES, amountsFor } = await import("../src/world/places.ts");
 const { newEventInput, proposePlan } = await import("../src/world/plan.ts");
 const { TEMPLATE_WORLDS } = await import("../src/world/templates.ts");
-const { buildHref, signInHref, templateIn } = await import("../src/components/world/build/address.ts");
+const { newIslandHref, signInHref, templateIn } = await import("../src/components/world/build/address.ts");
 const { citiesFor } = await import("../src/components/world/build/cities.ts");
 const { formatDollars, helpersNeeded, sponsorForecast } = await import("../src/components/world/build/estimates.ts");
 const { attendeeName, crewSentence, passLines } = await import("../src/components/world/build/pass.ts");
@@ -166,7 +166,7 @@ test("lo que contesta el servidor se explica en palabras; el tope dice además c
 
 test("para entrar con la cuenta se vuelve a la misma isla, y la dirección dice de qué tipo es", () => {
   for (const id of TEMPLATE_IDS) {
-    const vuelta = new URLSearchParams(signInHref(buildHref(id)).split("?")[1]).get("volver");
+    const vuelta = new URLSearchParams(signInHref(newIslandHref(id)).split("?")[1]).get("volver");
     assert.equal(safeReturnPath(vuelta), vuelta, id);
     assert.equal(templateIn(new URL(vuelta, "http://rumbo.test").search), id);
   }

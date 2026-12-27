@@ -5,22 +5,22 @@ import { unstable_rethrow } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useT } from "@/i18n/client.tsx";
 import { TEMPLATES, type TemplateId } from "@/lib/plantillas.ts";
-import type { CreateQuota } from "@/server/organizador.ts";
+import type { QuotaReached } from "@/server/kit/crear-evento.ts";
 import { Icon } from "@/world/icons.tsx";
 import { proposePlan } from "@/world/plan.ts";
-import type { SaveError } from "@/world/saving.ts";
+import type { SaveError, SaveNext } from "@/world/saving.ts";
 import { TEMPLATE_WORLDS } from "@/world/templates.ts";
 import type { WorldPlan } from "@/world/types.ts";
 import { BuildStage, type BuildSettings } from "./BuildStage.tsx";
 import { ChooseEvent } from "./ChooseEvent.tsx";
 import { WakingStage } from "./WakingStage.tsx";
-import { buildHref, detailsHref, signInHref, templateIn } from "./address.ts";
-import { problemOf, type SaveIsland, type SaveNext } from "./saving.ts";
+import { newFormHref, newIslandHref, signInHref, templateIn } from "./address.ts";
+import { problemOf, type SaveIsland } from "./saving.ts";
 import { NEW_EVENT, forgetPlan, recallPlan, rememberPlan } from "./tab-memory.ts";
 import { useIsAwake } from "./useIsAwake.ts";
 
 /** La acción del servidor que crea el evento con la isla entera. Si sale bien no contesta: lleva a la página que sigue. */
-export type CreateIsland = (plan: WorldPlan, next: SaveNext, key?: string) => Promise<{ error: SaveError; quota?: Extract<CreateQuota, { ok: false }> }>;
+export type CreateIsland = (plan: WorldPlan, next: SaveNext, key?: string) => Promise<{ error: SaveError; quota?: QuotaReached }>;
 
 interface NewEventProps {
   /** El tipo de evento que trae la dirección, o null para elegirlo. */
@@ -48,7 +48,7 @@ export function NewEvent({ template: asked, organizer, settings, create }: NewEv
     };
     return <ChooseEvent title={title} kept={kept} onChoose={start} onResume={() => kept && goTo(kept.template)} />;
   }
-  if (!isAwake) return <WakingStage look={{ ...TEMPLATE_WORLDS[template].look, logoUrl: null }} formHref={detailsHref(template)} />;
+  if (!isAwake) return <WakingStage look={{ ...TEMPLATE_WORLDS[template].look, logoUrl: null }} formHref={newFormHref(template)} />;
 
   const save: SaveIsland = async (plan, next, key) => {
     // Si sale bien, la isla ya es un evento y en la pestaña sobra. Si no, sigue ahí para cuando se vuelva de entrar.
@@ -75,7 +75,7 @@ export function NewEvent({ template: asked, organizer, settings, create }: NewEv
       initial={isKept ? withOrganizer(kept, organizer) : proposePlan(template, { t, city: settings.cities[0], organizer, today: new Date(settings.today), without: settings.without })}
       greeting={isKept ? { kind: "restored" } : null}
       isShow={!isKept}
-      settings={{ ...shared, fixed: [], lastsMs: ((days - 1) * 24 + hours) * HOUR_MS, signInHref: hasAccounts ? signInHref(buildHref(template)) : null }}
+      settings={{ ...shared, fixed: [], lastsMs: ((days - 1) * 24 + hours) * HOUR_MS, signInHref: hasAccounts ? signInHref(newIslandHref(template)) : null }}
       back={
         <button type="button" className="build-round" aria-label={t("mundo.armar.volver")} title={t("mundo.armar.volver")} onClick={() => goTo(null)}>
           <Icon name="back" />
@@ -112,7 +112,7 @@ function useTemplateInAddress(asked: TemplateId | null): [TemplateId | null, (ne
     return () => removeEventListener("popstate", follow);
   }, []);
   const goTo = (next: TemplateId | null) => {
-    history.pushState(null, "", buildHref(next));
+    history.pushState(null, "", newIslandHref(next));
     setTemplate(next);
   };
   return [template, goTo];

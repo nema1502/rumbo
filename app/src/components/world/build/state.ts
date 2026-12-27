@@ -32,7 +32,9 @@ export type Notice =
   | { kind: "renamed"; undo: WorldPlan }
   | { kind: "needsOne"; place: PlaceId }
   | { kind: "missing"; field: MissingField }
-  | { kind: "restored" | "saved" };
+  | { kind: "restored" | "saved" }
+  /** Algo que ya viene dicho por la página. */
+  | { kind: "message"; text: string };
 
 export interface BuildState {
   plan: WorldPlan;

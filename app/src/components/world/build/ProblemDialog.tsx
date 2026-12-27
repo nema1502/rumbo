@@ -33,7 +33,8 @@ export function ProblemDialog({ problem, settings, isSaving, onKey, onClose }: P
     if (!signInHref) {
       return (
         <Modal title={t("mundo.armar.problema")} onClose={onClose}>
-          {keyForm || <p>{t("kit.datos.cerrado")}</p>}
+          {/* Sin cuentas ni clave, en este servidor nadie crea eventos. */}
+          {keyForm || <p>{error === "cuenta" ? t("kit.datos.cerrado") : text}</p>}
         </Modal>
       );
     }

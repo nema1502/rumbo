@@ -2,7 +2,7 @@
 // Lo que no es publicar: dejarlo para después, o afinar lo que la isla no muestra.
 import { useT } from "@/i18n/client.tsx";
 import { Icon, type IconName } from "@/world/icons.tsx";
-import type { SaveNext } from "../saving.ts";
+import type { SaveNext } from "@/world/saving.ts";
 import { Card } from "./Card.tsx";
 
 interface MoreCardProps {

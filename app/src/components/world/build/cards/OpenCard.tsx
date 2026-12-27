@@ -1,7 +1,7 @@
 "use client";
 // La ficha que está abierta. Cada una es una pregunta con sus respuestas para tocar.
 import type { BuildSettings } from "../BuildStage.tsx";
-import type { SaveNext } from "../saving.ts";
+import type { SaveNext } from "@/world/saving.ts";
 import type { BuildAction, BuildState } from "../state.ts";
 import { LookCard } from "./LookCard.tsx";
 import { MoreCard } from "./MoreCard.tsx";

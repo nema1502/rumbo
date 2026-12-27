@@ -22,6 +22,8 @@ interface EditEventProps {
   version: string;
   plan: WorldPlan;
   greeting: Notice | null;
+  /** Lo que no se pudo guardar al crearlo: el evento está, y se sigue desde acá. */
+  error: SaveError | null;
   settings: BuildSettings;
   /** El formulario de siempre, con todos los detalles. */
   formHref: string;
@@ -29,7 +31,7 @@ interface EditEventProps {
   keep: KeepIsland;
 }
 
-export function EditEvent({ eventId, version: opened, plan, greeting, settings, formHref, back, keep }: EditEventProps) {
+export function EditEvent({ eventId, version: opened, plan, greeting, error, settings, formHref, back, keep }: EditEventProps) {
   const t = useT();
   const isAwake = useIsAwake();
   const [version, setVersion] = useState(opened);
@@ -52,5 +54,16 @@ export function EditEvent({ eventId, version: opened, plan, greeting, settings, 
   };
 
   const kept = recallPlan({ event: eventId, base: opened });
-  return <BuildStage initial={kept ?? plan} greeting={kept ? { kind: "restored" } : greeting} isShow={!kept} settings={settings} back={back} save={save} onChange={remember} />;
+  return (
+    <BuildStage
+      initial={kept ?? plan}
+      greeting={kept ? { kind: "restored" } : greeting}
+      firstProblem={error && problemOf(t, { error })}
+      isShow={!kept}
+      settings={settings}
+      back={back}
+      save={save}
+      onChange={remember}
+    />
+  );
 }

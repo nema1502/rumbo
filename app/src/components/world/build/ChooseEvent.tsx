@@ -7,7 +7,7 @@ import { TEMPLATES, type TemplateId } from "@/lib/plantillas.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import { TEMPLATE_WORLDS } from "@/world/templates.ts";
 import type { WorldPlan } from "@/world/types.ts";
-import { buildHref } from "./address.ts";
+import { newIslandHref } from "./address.ts";
 import { openFrom } from "./open-from.ts";
 import "./choose.css";
 
@@ -38,7 +38,7 @@ export function ChooseEvent({ title, kept, onChoose, onResume }: ChooseEventProp
       </h1>
       <p>{t("mundo.armar.queBajada")}</p>
       {kept && (
-        <a className="choose-kept" href={buildHref(kept.template)} onClick={(event) => follow(event, onResume)}>
+        <a className="choose-kept" href={newIslandHref(kept.template)} onClick={(event) => follow(event, onResume)}>
           <span className="choose-picture">
             <FlatMap mini cover look={kept.look} places={kept.places} />
           </span>
@@ -53,7 +53,7 @@ export function ChooseEvent({ title, kept, onChoose, onResume }: ChooseEventProp
           const { look, places } = TEMPLATE_WORLDS[id];
           return (
             <li key={id}>
-              <a href={buildHref(id)} onClick={(event) => follow(event, () => onChoose(id))}>
+              <a href={newIslandHref(id)} onClick={(event) => follow(event, () => onChoose(id))}>
                 <span className="choose-picture">
                   <FlatMap mini cover look={{ ...look, logoUrl: null }} places={places} />
                 </span>
