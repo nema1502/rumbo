@@ -105,6 +105,11 @@ test("lo que piden las dos páginas de la landing está en lo que se copia", () 
     const pedidos = [...html.matchAll(/\s(?:src|poster|data-src|href)="\/?([\w-][\w./-]*\.[a-z0-9]+)(?:\?v=\w+)?"/g)].map((m) => m[1]);
     assert.ok(pedidos.length > 5, pagina);
     for (const ruta of pedidos) {
+      // Las letras son las mismas de la app, y ya están en su carpeta pública: no hay que copiarlas.
+      if (ruta.startsWith("letras/")) {
+        assert.ok(existsSync(join(APP_DIR, "public", ruta)), `${pagina}: no existe ${ruta}`);
+        continue;
+      }
       assert.ok(existsSync(join(SITE, ruta)), `${pagina}: no existe ${ruta}`);
       assert.ok(SITE_ENTRIES.includes(ruta.split("/")[0]), `${pagina}: ${ruta} no se copia`);
     }

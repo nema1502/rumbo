@@ -27,7 +27,7 @@
 .island-cover .scene-stage { justify-content: flex-end; padding-bottom: 26px; }
 .island-cover-words { position: relative; padding-top: calc(var(--isle) * 0.72); }
 .island-cover-words p { font: 700 1.1rem/1.2 var(--texto); }
-.island-cover-words h2 { margin-top: 6px; letter-spacing: 0; }
+.island-cover-words h2 { margin-top: 6px; }
 
 /* La tapa lleva la luz de su hora, pero la hoja de abajo sigue al tema: acá el botón del tema sí hace algo (scene.css lo saca). */
 .scene.island-cover:not([data-tone="day"]) .scene-menu .boton-icono:has(.solo-dia) { display: inline-flex; }

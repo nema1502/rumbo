@@ -642,7 +642,7 @@ test("ninguna ruta ni acción inscribe por su cuenta: todas pasan por una puerta
     assert.match(readFileSync(join(src, ...pantalla.split("/")), "utf8"), /\bisListOnly\(event\)/, `${pantalla} no mira la lista`);
   }
   const lista = readFileSync(join(src, "app", "eventos", "page.tsx"), "utf8");
-  assert.match(lista, /const events = listedEvents\(await repo\.listEvents\(\)\);/, "la lista de eventos no se arma con listedEvents");
+  assert.match(lista, /const events = await withOneSample\(t, listedEvents\(await repo\.listEvents\(\)\)\);/, "la lista de eventos no se arma con listedEvents");
   assert.equal(lista.match(/repo\.(listEvents\w*|getEvent\w*)\(/g)?.length, 1, "la lista de eventos los trae por otro lado, sin pasar por listedEvents");
 });
 
