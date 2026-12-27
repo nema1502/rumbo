@@ -1,22 +1,37 @@
 // Los pedidos de la votación desde el navegador. Dos caminos que no se tocan: anotarse va con la credencial de la
 // persona; leer la votación y votar van sin nada que diga quién es (sin cookies, sin la página de origen, sin la
 // credencial ni el correo).
+//
+// Al servidor no se le cree ni la lista ni la respuesta. La lista con la que se arma el voto se lee en la red (nodo.ts):
+// con una inventada, donde una sola persona fuera de verdad, el servidor sabría de quién es el voto que recibe. Y un
+// voto cuenta recién cuando se lo ve en la red, porque ahí se borra lo único con lo que se puede mandar de nuevo.
 import { timeLimit } from "./archivos.ts";
+import { MIX_PEOPLE } from "./mezcla.ts";
+import { NodeError, chainBallot, chainHasVote, chainLeaves, type ChainBallot } from "./nodo.ts";
+import { hash2 } from "./poseidon.ts";
 import { commitmentOf } from "./secretos.ts";
 import type { BallotView, ProofProblem, ProofRequest, ProofStep, VoteBody, VoterSecrets } from "./tipos.ts";
 
 export type EnrollProblem = "not_checked_in" | "pending" | "closed" | "full" | "other_device" | "signature_invalid" | "busy" | "blocked" | "general";
 /** Con la cuenta propia (Google o el correo) vuelve lo que su cuenta tiene que autorizar, y se repite el pedido con eso. */
 export type EnrollResult = { ok: true } | { ok: false; problem: EnrollProblem } | { ok: false; problem: "sign_required"; authEntry: string; validUntilLedger: number };
-/** "not_sent": falló antes de mandar nada. "general" y "busy": pudo haber llegado, y no se sabe (isUncertain). */
-export type VoteProblem = "closed" | "too_few" | "invalid" | "busy" | "not_in_list" | "download" | "not_sent" | "general";
+/**
+ * Antes de mandar nada: "not_sent" (falló), "node" (la red no contesta) y "mismatch" (el servidor dice otra cosa que la
+ * red). Después de mandarlo (isUncertain): "unconfirmed" (el servidor dice que está y en la red no aparece),
+ * "unchecked" (la red no contesta), "invalid", "busy" y "general".
+ */
+export type VoteProblem = "closed" | "too_few" | "not_in_list" | "download" | "not_sent" | "node" | "mismatch" | "unconfirmed" | "unchecked" | "invalid" | "busy" | "general";
 /** "already": la red ya tenía un voto de este navegador. Solo quien llama sabe si era este mismo. */
 export type VoteResult = "ok" | "already" | VoteProblem;
-export type VoteStep = ProofStep | "sending";
+export type VoteStep = ProofStep | "sending" | "confirming";
 type Fetch = typeof fetch;
 
-/** El voto pudo haber llegado: hasta saberlo, solo se puede mandar de nuevo el mismo. */
-export const isUncertain = (result: VoteResult): boolean => result === "general" || result === "busy";
+const UNCERTAIN: VoteResult[] = ["unconfirmed", "unchecked", "invalid", "busy", "general"];
+/**
+ * El voto salió de este celular y en la red no aparece: solo se puede mandar de nuevo el mismo. Vale también si el
+ * servidor dijo que no servía: quien lo tiene lo podría mandar después.
+ */
+export const isUncertain = (result: VoteResult): boolean => UNCERTAIN.includes(result);
 
 const ANONYMOUS: RequestInit = { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" };
 const TRIES = 4;
@@ -28,6 +43,9 @@ const ENTRY_WAIT_MS = 2_500;
 const BUSY_TRIES = 3;
 /** Entre armar el voto y mandarlo se espera un poco, al azar: que la hora no diga quién tocó el botón recién. */
 const SEND_JITTER_MS = 5_000;
+/** Cuántas veces se busca el voto en la red, y cada cuánto: el nodo que contesta puede ir unos segundos atrás. */
+const CONFIRM_TRIES = 5;
+const CONFIRM_WAIT_MS = 1_500;
 /** Lo que se lee tarda poco: si no llega en esto, la señal está colgada. */
 const READ_MAX_MS = 20_000;
 
@@ -51,12 +69,33 @@ export async function fetchList(id: string, fetchImpl: Fetch = fetch): Promise<{
 
 /**
  * Cuántas personas se anotaron después de quien tiene estos secretos, o null si no está en la lista. Se busca acá: al
- * servidor no se le pregunta por uno.
+ * servidor no se le pregunta por uno. Mientras falte gente alcanza con lo que dice el servidor; cuando dice que ya hay
+ * bastante para mezclar el voto se cuenta en la red, porque votar antes de tiempo lo delata.
  */
-export async function peopleAfter(id: string, secrets: VoterSecrets, fetchImpl: Fetch = fetch): Promise<number | null> {
-  const { leaves } = await fetchList(id, fetchImpl);
-  const mine = leaves.indexOf(commitmentOf(secrets));
-  return mine < 0 ? null : leaves.length - 1 - mine;
+export async function peopleAfter(id: string, contractId: string, secrets: VoterSecrets, fetchImpl: Fetch = fetch): Promise<number | null> {
+  const commitment = commitmentOf(secrets);
+  const after = (leaves: string[]) => (leaves.includes(commitment) ? leaves.length - 1 - leaves.indexOf(commitment) : null);
+  const said = after((await fetchList(id, fetchImpl)).leaves);
+  if (said === null || said < MIX_PEOPLE) return said;
+  try {
+    const { enrolled } = await chainBallot(contractId, fetchImpl);
+    return after(await chainLeaves(contractId, enrolled, fetchImpl)) ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Qué pasó en la red con el voto de estos secretos: "counted" si está, "closed" si la votación cerró sin él (ya no va
+ * a entrar nunca) y "open" si todavía puede entrar. Lanza NodeError si la red no contesta: entonces no se borra nada.
+ */
+export async function voteOnChain(contractId: string, secrets: VoterSecrets, fetchImpl: Fetch = fetch): Promise<{ state: "counted" | "closed" | "open"; chain: ChainBallot }> {
+  const chain = await chainBallot(contractId, fetchImpl);
+  const { counted, ledger } = await chainHasVote(contractId, String(hash2(BigInt(secrets.nullifier), BigInt(chain.pollId))), fetchImpl);
+  if (counted) return { state: "counted", chain };
+  // Contestan varios nodos: si el segundo iba atrás del que la vio cerrada, el último voto podría faltarle.
+  if (chain.closed && ledger < chain.ledger) throw new NodeError("los nodos no están al día");
+  return { state: chain.closed ? "closed" : "open", chain };
 }
 
 interface EnrollRequest {
@@ -114,6 +153,8 @@ async function enrollOnce({ passId, accessKey, ballotId, secrets, signedAuthEntr
 
 export interface CastVoteOptions {
   ballotId: string;
+  /** El contrato guardado al anotarse. El que diga el servidor ahora tiene que ser el mismo. */
+  contractId: string;
   secrets: VoterSecrets;
   choice: number;
   onStep: (step: VoteStep) => void;
@@ -142,42 +183,78 @@ async function sendVote(ballotId: string, vote: VoteBody, fetchImpl: Fetch, wait
   }
 }
 
-/** Vota: baja la lista entera, arma la prueba en este celular y manda el voto sin nada que diga quién es. */
-export async function castVote({ ballotId, secrets, choice, onStep, prove, fetchImpl = fetch, wait = pause }: CastVoteOptions): Promise<VoteResult> {
+/** Si lo que dice el servidor no puede ser cierto con lo que hay en la red. */
+function differs(contractId: string, chain: ChainBallot, leaves: string[], ballot: BallotView | null, list: { leaves: string[]; root: string }): boolean {
+  if (!ballot || ballot.contractId !== contractId || ballot.pollId !== chain.pollId || ballot.minEnrolled !== chain.minEnrolled) return true;
+  if (ballot.status === "closed" && !chain.closed) return true;
+  // El servidor puede ir unos segundos atrás, y faltarle quien se anotó recién. Sobrarle gente, o traer a otra, no.
+  if (list.leaves.length > leaves.length || list.leaves.some((leaf, i) => leaf !== leaves[i])) return true;
+  return list.leaves.length === leaves.length && list.root !== chain.root;
+}
+
+/** Busca el voto en la red unas veces. Lanza NodeError si no contestó ninguna. */
+async function confirmVote(contractId: string, secrets: VoterSecrets, fetchImpl: Fetch, wait: (ms: number) => Promise<void>): Promise<"counted" | "closed" | "open"> {
+  let seen: "closed" | "open" | null = null;
+  for (let i = 0; i < CONFIRM_TRIES; i++) {
+    if (i > 0) await wait(CONFIRM_WAIT_MS);
+    const state = await voteOnChain(contractId, secrets, fetchImpl).then((r) => r.state, () => null);
+    if (state === "counted" || state === "closed") return state;
+    seen ??= state;
+  }
+  if (seen === null) throw new NodeError("el nodo no contestó");
+  return seen;
+}
+
+/** Vota: lee la lista entera en la red, arma la prueba en este celular, manda el voto sin nada que diga quién es y lo busca en la red. */
+export async function castVote({ ballotId, contractId, secrets, choice, onStep, prove, fetchImpl = fetch, wait = pause }: CastVoteOptions): Promise<VoteResult> {
   let last: VoteProblem = "not_sent";
-  let sending = false;
+  /** Ya salió un voto de este celular: desde ahí, si no está en la red, no se sabe. */
+  let left = false;
   try {
     for (let i = 0; i < TRIES; i++) {
       if (i > 0) await wait(800 * i);
-      const ballot = await fetchBallot(ballotId, fetchImpl);
-      if (!ballot || ballot.status === "closed") return "closed";
-      const { leaves, root } = await fetchList(ballotId, fetchImpl);
-      // El mínimo se cuenta en la lista que se bajó y no en el número que dice el servidor: con una lista corta, el
-      // voto se podría adivinar.
-      if (leaves.length < ballot.minEnrolled) return "too_few";
+      // Primero el servidor y después la red: así, si alguien se anota en el medio, no parece que el servidor lo inventó.
+      const [ballot, list] = await Promise.all([fetchBallot(ballotId, fetchImpl), fetchList(ballotId, fetchImpl)]);
+      const { state, chain } = await voteOnChain(contractId, secrets, fetchImpl);
+      if (state === "counted") return "already";
+      if (state === "closed") return "closed";
+      const leaves = await chainLeaves(contractId, chain.enrolled, fetchImpl);
+      if (differs(contractId, chain, leaves, ballot, list)) {
+        // Con otro contrato no hay nada que esperar. Lo demás puede ser un nodo que va atrás: se mira de nuevo.
+        last = "mismatch";
+        if (ballot && ballot.contractId !== contractId) break;
+        continue;
+      }
+      // El mínimo se cuenta en la lista de la red: con una lista corta, el voto se podría adivinar.
+      if (leaves.length < chain.minEnrolled) {
+        last = "too_few";
+        break;
+      }
       let vote: VoteBody;
       try {
-        vote = await prove({ ...secrets, leaves, root, pollId: ballot.pollId, choice }, onStep);
+        vote = await prove({ nullifier: secrets.nullifier, trapdoor: secrets.trapdoor, leaves, root: chain.root, pollId: chain.pollId, choice }, onStep);
       } catch (error) {
         const problem = (error as { problem?: ProofProblem }).problem;
-        if (problem === "download") return "download";
-        if (problem !== "stale_list" && problem !== "not_in_list") return "not_sent";
         // Alguien se anotó entre un pedido y el otro, o la anotación propia todavía no aparece: se prueba de nuevo.
-        last = problem === "not_in_list" ? "not_in_list" : "not_sent";
-        continue;
+        last = problem === "download" || problem === "not_in_list" ? problem : "not_sent";
+        if (problem === "stale_list" || problem === "not_in_list") continue;
+        break;
       }
       onStep("sending");
       await wait(Math.random() * SEND_JITTER_MS);
-      sending = true;
-      const result = await sendVote(ballotId, vote, fetchImpl, wait);
-      if (result !== "stale_root") return result;
-      // Con la lista vieja no entró: este voto no está en ningún lado.
-      sending = false;
-      last = "not_sent";
+      left = true;
+      const answer = await sendVote(ballotId, vote, fetchImpl, wait).catch(() => "general" as const);
+      // Dice que la lista era vieja. Se arma de nuevo con la de la red, y antes se mira que este voto no haya entrado.
+      if (answer === "stale_root") continue;
+      onStep("confirming");
+      const arrived = await confirmVote(contractId, secrets, fetchImpl, wait);
+      if (arrived === "counted") return answer === "ok" ? "ok" : "already";
+      if (arrived === "closed") return "closed";
+      return answer === "invalid" || answer === "busy" || answer === "general" ? answer : "unconfirmed";
     }
-    return last;
-  } catch {
-    // Se cortó. Si el voto ya había salido no se sabe si llegó; si no, seguro que no.
-    return sending ? "general" : "not_sent";
+    return left ? "general" : last;
+  } catch (error) {
+    if (error instanceof NodeError) return left ? "unchecked" : "node";
+    return left ? "general" : "not_sent";
   }
 }
