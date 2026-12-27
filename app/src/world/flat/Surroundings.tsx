@@ -76,7 +76,7 @@ function Sea({ c, mini }: { c: Paint; mini: boolean }) {
 function Planets({ c }: { c: Paint }) {
   return (
     <>
-      <g transform="translate(-112 -120) scale(1.55)">
+      <g className="flat-planet" transform="translate(-112 -120) scale(1.55)">
         <circle r="26" fill={c("accentLight")} opacity=".16" />
         <circle r="21" fill={c("accent")} />
         <path d="M-18.5-6C-8-2 8-2 18.5-6M-17.5 8C-8 12 8 12 17.5 8" fill="none" stroke={c("accentLight")} strokeWidth="4" strokeLinecap="round" opacity=".7" />

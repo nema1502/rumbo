@@ -27,7 +27,7 @@ export function Big({ value, lead, label, className = "" }: BigProps) {
       <span className="big-line">
         <b className="big-number" data-dato>
           <span className="oculto-visual">{to}</span>
-          <span aria-hidden="true">
+          <span aria-hidden="true" data-shown={to}>
             {[...to].map((digit, i) => {
               const old = before[before.length - to.length + i]!;
               const isNew = old !== digit;
