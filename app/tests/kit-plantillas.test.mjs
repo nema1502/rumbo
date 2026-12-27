@@ -7,7 +7,7 @@ import { entornoDePrueba } from "./lib/entorno.mjs";
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
 const plantillas = await import("../src/server/kit/plantillas.ts");
-const { saveDraft, readDraft, defaultDraft, parseDraftForm, DraftError } = await import("../src/server/kit/borrador.ts");
+const { saveDraft, readDraft, defaultDraft, draftStations, parseDraftForm, DraftError } = await import("../src/server/kit/borrador.ts");
 const { publishEvent } = await import("../src/server/kit/publicar.ts");
 const { translate } = await import("../src/i18n/index.ts");
 
@@ -230,7 +230,11 @@ test("cualquier plantilla acepta todas las comidas, aunque no las proponga: un m
   const { porLugar, benefits } = await cargar(event);
   assert.deepEqual(porLugar.attendee.canjes, comidas);
   assert.equal(benefits.find((b) => b.templateKey === "breakfast").station, "Mesa del desayuno");
-  assert.deepEqual((await readDraft(repo, event, "es")).slots[0].benefits, comidas);
+  // Los puestos que anuncia el borrador son los de lo que se eligió, no los que proponía la plantilla.
+  const despues = await readDraft(repo, event, "es");
+  assert.deepEqual(despues.slots[0].benefits, comidas);
+  assert.deepEqual(draftStations(antes, "es").map((s) => s.name), ["Puerta", "Refrigerio", "Polera", "Polera de staff", "Café del auspiciante", "Premio del sorteo"]);
+  assert.deepEqual(draftStations(despues, "es").map((s) => s.name), ["Puerta", "Desayuno", "Almuerzo", "Refrigerio", "Cena"]);
 });
 
 test("publicar prepara el contrato de cada entrada y deja el evento a la vista; sin red, con un falso", async () => {

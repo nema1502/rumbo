@@ -4,7 +4,7 @@
 // falta, cambia lo que cambió y borra lo que se apagó. Los números de canje de cada tipo (0, 1, 2...) se
 // asignan por orden, que es como los pide el contrato de cada entrada.
 import { createHash } from "node:crypto";
-import type { Lang } from "../../i18n/index.ts";
+import { translate, type Lang } from "../../i18n/index.ts";
 import { isPublicKind } from "../../lib/credential-kinds.ts";
 import { chooseGate, getEventGate, presenceOffered, unchooseGate } from "../presencia/tablas.ts";
 import type { Benefit, EventRecord, Repo, TicketType } from "../repo.ts";
@@ -287,6 +287,17 @@ export async function readDraft(repo: Repo, event: EventRecord, lang: Lang): Pro
   const gate = await getEventGate(event.id);
   const sponsorPays = gate || presenceOffered() ? { chosen: gate !== null, fixed: Boolean(gate?.contractId) } : null;
   return { template: spec, teamSignup: event.teamSignup, raffle, sponsorPays, endsAtLocal, slots, benefits: benefitViews };
+}
+
+/** Lo que se va a entregar con este borrador: los canjes que alguien recibe y, si hay sorteo, el premio. */
+export function benefitsInUse(draft: DraftView): DraftBenefitView[] {
+  const received = new Set(draft.slots.filter((s) => s.included).flatMap((s) => s.benefits));
+  return draft.benefits.filter((b) => (b.perCredential ? received.has(b.key) : draft.raffle));
+}
+
+/** Los puestos que va a tener el escáner con este borrador: la puerta y uno por cada cosa que se entrega. */
+export function draftStations(draft: DraftView, lang: Lang): Array<{ name: string; place: string | null }> {
+  return [{ name: translate(lang, "kit.puesto.puerta"), place: null }, ...benefitsInUse(draft).map(({ name, place }) => ({ name, place }))];
 }
 
 /**

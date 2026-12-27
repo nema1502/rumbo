@@ -180,6 +180,8 @@ test("get_event: un borrador solo se ve con su clave; publicar pide la clave y c
   assert.equal(visto.datos.event.published, false);
   assert.equal(visto.datos.tickets.length, 6, "con la clave se ven también las credenciales por invitación");
   assert.ok(visto.datos.links.review.includes(`?k=${key}`));
+  // Los puestos son los de lo que se entrega en este evento, tal como quedó guardado: la puerta y uno por canje.
+  assert.deepEqual(visto.datos.stations.map((s) => s.name), ["Puerta", ...visto.datos.benefits.map((b) => b.name)]);
 
   // Publicar: sin clave no, con otra clave no, con la clave sí.
   const sinClave = await anonimo.llamar("publish_event", { event: slug });

@@ -17,7 +17,7 @@ import { RESEND_BATCH_SIZE, resendCredentialLinks } from "../evento/recordatorio
 import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { buildEventReportData } from "../informe.ts";
 import { createGate, verifyCreateKey } from "../kit/acceso.ts";
-import { readDraft } from "../kit/borrador.ts";
+import { benefitsInUse, draftStations, readDraft } from "../kit/borrador.ts";
 import { findEventBySlug } from "../kit/direccion.ts";
 import {
   BATCH_SIZE,
@@ -48,7 +48,6 @@ import {
   TemplateInputError,
   benefitDef,
   createEventFromTemplate,
-  getTemplate,
   slotName,
   templateStations,
   type TemplateError,
@@ -143,8 +142,6 @@ async function describeDraft(ctx: McpContext, event: EventRecord, lang: Lang) {
   const draft = await readDraft(ctx.repo, event, lang);
   if (!draft) return null;
   const name = (key: string) => draft.benefits.find((b) => b.key === key)?.name ?? key;
-  // El borrador trae también lo que se podría sumar, como un desayuno en un meetup. Acá va solo lo que alguien recibe.
-  const received = new Set(draft.slots.filter((s) => s.included).flatMap((s) => s.benefits));
   return {
     template: draft.template.id,
     teamSignup: draft.teamSignup,
@@ -157,10 +154,9 @@ async function describeDraft(ctx: McpContext, event: EventRecord, lang: Lang) {
       priceUsdc: s.slot === "attendeePaid" ? s.price : 0,
       benefits: s.benefits.map(name),
     })),
-    benefits: draft.benefits
-      .filter((b) => received.has(b.key) || !b.perCredential)
-      .map((b) => ({ key: b.key, name: b.name, place: b.place, stock: b.stock, perCredential: b.perCredential })),
-    stations: templateStations(draft.template, lang, draft.raffle),
+    // Sin lo que se podría sumar y nadie recibe, como el desayuno de un meetup: el agente lo contaría como puesto.
+    benefits: benefitsInUse(draft).map((b) => ({ key: b.key, name: b.name, place: b.place, stock: b.stock, perCredential: b.perCredential })),
+    stations: draftStations(draft, lang),
   };
 }
 
@@ -362,10 +358,7 @@ export async function getEvent(ctx: McpContext, args: EventArgs & { lang?: Lang 
         benefits: ticketIncludes(await ctx.repo.listTicketTypeBenefits(t.id)).map((b) => ({ id: b.id, name: b.name, kind: b.kind })),
       })),
   );
-  const spec = getTemplate(event.template);
-  const stations = spec
-    ? templateStations(spec, lang)
-    : [{ name: translate(lang, "kit.puesto.puerta"), place: null as string | null }, ...benefits.map((b) => ({ name: b.name, place: b.station }))];
+  const stations = [{ name: translate(lang, "kit.puesto.puerta"), place: null as string | null }, ...benefits.map((b) => ({ name: b.name, place: b.station }))];
   return {
     event: eventSummary(event),
     tickets,
