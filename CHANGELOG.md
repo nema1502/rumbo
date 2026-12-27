@@ -29,6 +29,7 @@ Everything after commit `ac94e1d` (13 December): [see the full comparison](https
 
 ### Changed
 
+- **People who sign up for free at the same moment no longer wait for each other one by one.** The calls to the contracts go out through eight accounts that take turns, instead of one. Measured on testnet with free sign-ups: eight people at once, from 44 to 10 seconds; twenty, from 105 to 20. Paid tickets still go one by one, because getting each account its test USDC goes through a single account: eight at once took 49 seconds. `pnpm crowd` measures it without any key, and `STELLAR_CHANNELS` says how many accounts there are ([#62](https://github.com/nema1502/rumbo/issues/62), 27 December).
 - Signing up for free takes about 10 seconds instead of 16: the account accepts and gets the USDC only when the person buys something ([#173](https://github.com/nema1502/rumbo/pull/173), 27 December).
 - Paid tickets charge in the USDC that Circle issues on testnet, instead of one of our own. New accounts buy it on the network with the XLM that friendbot gives them ([#174](https://github.com/nema1502/rumbo/pull/174), 26 December).
 - `pnpm test` runs four files at a time. One per processor core took about 10 GB of memory on a 16-core computer ([#170](https://github.com/nema1502/rumbo/pull/170), 26 December).
@@ -82,6 +83,7 @@ Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparaci�
 
 ### Cambiado
 
+- **Quienes se inscriben gratis en el mismo momento ya no se esperan de a uno.** Las llamadas a los contratos salen por ocho cuentas que se turnan, en vez de una. Medido en la red de prueba con inscripciones gratis: ocho personas a la vez, de 44 a 10 segundos; veinte, de 105 a 20. Las entradas pagas siguen de a una, porque conseguirle el USDC de prueba a cada cuenta va por una sola: ocho a la vez tardaron 49 segundos. `pnpm crowd` lo mide sin ninguna llave, y `STELLAR_CHANNELS` dice cuántas cuentas son ([#62](https://github.com/nema1502/rumbo/issues/62), 27 de diciembre).
 - Las entradas pagas cobran en el USDC que Circle emite en la red de prueba, en vez de uno nuestro. Las cuentas nuevas lo compran en la propia red con el XLM que les da friendbot ([#174](https://github.com/nema1502/rumbo/pull/174), 26 de diciembre).
 - Inscribirse gratis tarda unos 10 segundos en vez de 16: la cuenta acepta y consigue el USDC recién cuando la persona compra algo ([#173](https://github.com/nema1502/rumbo/pull/173), 27 de diciembre).
 - `pnpm test` corre de a cuatro archivos. Con uno por núcleo se llevaba unos 10 GB de memoria en una computadora de 16 ([#170](https://github.com/nema1502/rumbo/pull/170), 26 de diciembre).

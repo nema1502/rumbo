@@ -111,6 +111,7 @@ pnpm verify     # in rumbo/app, with or without the demo running
 pnpm race       # two tables, the same person, the same instant: half a minute
 pnpm vote       # the secret vote, with five attempts to cheat: a minute and a half
 pnpm presence   # a sponsor pays per person who came, with six attempts to cheat: three minutes
+pnpm crowd      # twenty people sign up at the same moment: under a minute
 ```
 
 None of them needs a key. GitHub runs all of this once a day on a [clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml). `pnpm verify` drives the whole journey against testnet in **about two and a half minutes**: 97 checks (100 if it has to start the app itself) and 11 transactions, each one printed with its link to stellar.expert. Two people register and two pay. The door and the lunch table scan them, repeats are refused, and at the end the panel, the report and the contracts have to say the same.
@@ -135,7 +136,7 @@ All of it is from the early hours of 27 December 2026 in Bolivia. The first six 
 | A sponsor's pool: three people counted in one transaction, each with the signatures of two phones | `record_many` | [`d0e02d1e…`](https://stellar.expert/explorer/testnet/tx/d0e02d1e1a5894d8030be4f5d766c77ad413bba0c1872d6c66f33ea1d3aca3b5) |
 | That pool ends, and the 35 USDC left go back to the sponsor | `cancel` | [`de0c4033…`](https://stellar.expert/explorer/testnet/tx/de0c4033d3208b24ad43745bba3959490f6661caf75b1701ff4483b771d8cd9b) |
 
-**And the one that matters: two tables, the same person, the same instant.** `pnpm race` skips our server's queue. Each table sends with its own account, the network simulates both transactions as valid, and they go out at once. The contract accepted one and refused the other, in the same ledger:
+**And the one that matters: two tables, the same person, the same instant.** `pnpm race` goes around our server. Each table sends with its own account, the network simulates both transactions as valid, and they go out at once. The contract accepted one and refused the other, in the same ledger:
 
 | Call | Accepted | Refused |
 |---|---|---|
@@ -190,6 +191,7 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | A link of their own for the sponsor to open the report, and one command that sends the same lunch from two tables at the same instant | Dec 27 | [#179](https://github.com/nema1502/rumbo/pull/179) |
 | The panel's session no longer carries the organizer's key, and the key is stored encrypted | Dec 27 | [#180](https://github.com/nema1502/rumbo/pull/180) |
 | Presence signed by two phones, and a pool that pays the organizer per person and returns the rest: two contracts, a public page and one command | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185) |
+| Eight accounts that take turns, so that people who sign up for free at the same moment do not wait in one line: eight people in 10 seconds instead of 44 | Dec 27 | [#186](https://github.com/nema1502/rumbo/pull/186) |
 
 **What existed before 14 December:** the `rumbo-pass` contract, whose source has not changed since; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote between 3 and 6 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too.
 
@@ -202,16 +204,16 @@ Rumbo existed before this hackathon. This is what is new, in Bolivia time (UTC-4
 | Free sign-up, pass, door, tables, repeats refused by the contract | **Works** | `pnpm verify` checks it |
 | Panel, comparison with the chain, sponsor report, CSV, Luma and Bevy import, booths, teams, raffle list, API, MCP server | **Works** | The raffle list is frozen and hashed, but Rumbo does not draw the winner |
 | Offline scanning, and the pass without signal | **Works, tested in Chromium** | Still to be tried on many real phones, at a real venue |
-| Secret vote for the people who checked in | **Works on testnet** | `pnpm vote` runs it whole. With few voters a vote can be guessed. Votes go out one at a time through our server. The phone reads the list from the network, and looks for its vote there before saying it counts, but it has to trust the page we serve. Whoever runs the door decides who gets in. To invent votes, somebody would need the randomness that Rumbo threw away and also that of a GitHub machine. The [limits](contracts/rumbo-vote/README.md#what-it-does-not-guarantee) are written down |
+| Secret vote for the people who checked in | **Works on testnet** | `pnpm vote` runs it whole. With few voters a vote can be guessed. Votes go out through our server. The phone reads the list from the network, and looks for its vote there before saying it counts, but it has to trust the page we serve. Whoever runs the door decides who gets in. To invent votes, somebody would need the randomness that Rumbo threw away and also that of a GitHub machine. The [limits](contracts/rumbo-vote/README.md#what-it-does-not-guarantee) are written down |
 | Pool that pays per person who came | **Works on testnet, outside the app's door** | `pnpm presence` runs it whole, and [`/pozo`](docs/presence.md#a-run) shows any pool. There is no screen to open one. No sponsor has used it: that they want it is a hypothesis |
 | Paid ticket, split in one transaction | **Test money only** | It charges in the USDC that Circle issues on testnet. New accounts buy it with their test XLM, so there is no faucet to ask |
 | Accounts for people who bring none | **Test only** | Our server creates them and keeps the key. It is not how mainnet will work ([#61](https://github.com/nema1502/rumbo/issues/61)) |
 | Renewing contract data before it expires | **Test only** | A script, run by hand. Tested against a simulated network |
 | Sign-in with Google or email, with an account that is yours | **Depends on [Pollar](https://pollar.xyz)** | Off by default. `pnpm verify` runs that path with a local key instead of the wallet |
 | Free ticket without signing in, on a server that has sign-in | **Off by default** | Nothing proves the email is theirs: whoever types yours first holds the same pass you will find in your account. That is why `RUMBO_GUEST_SIGNUP` comes off |
+| More than one transaction at a time | **Works on testnet** | The server sends through eight accounts that take turns. On 27 December, eight people who signed up for free at the same moment were done in 10 seconds, and twenty in 20. With one account it was 44 and 105. After the first eight, people still wait their turn, about five seconds per group. Paid tickets still go one by one: eight at once took 49 seconds, because getting each account its test USDC goes through a single account. `pnpm crowd` measures it again ([#62](https://github.com/nema1502/rumbo/issues/62)) |
 | Email with the link to the pass | **Missing** | The link is shown on screen, or downloaded as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) |
 | A door key held by the organizer, not by our server | **Missing** | Why it matters: [threat model](docs/threat-model.md) |
-| More than one transaction at a time | **Missing** | The chain records about 13 per minute, so people who sign up at the same moment wait their turn, about five seconds each. The door does not wait ([#62](https://github.com/nema1502/rumbo/issues/62)) |
 | Mainnet, an external audit, refunds, payment in local currency | **Missing** | The server refuses to run on any network but testnet |
 
 ## How it works on Stellar

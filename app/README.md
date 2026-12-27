@@ -8,6 +8,7 @@ pnpm verify                   # the whole journey against testnet, about two and
 pnpm race                     # two tables, the same person, the same instant
 pnpm vote                     # the secret vote, with five attempts to cheat
 pnpm presence                 # a sponsor pays per person who came, with six attempts to cheat
+pnpm crowd                    # twenty people sign up at the same moment
 pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same tests on Postgres
 ```
 

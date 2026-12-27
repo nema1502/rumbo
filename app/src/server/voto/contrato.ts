@@ -1,10 +1,10 @@
 // El contrato de una votación (contracts/rumbo-vote), con los mismos helpers que rumbo-pass (src/server/stellar.ts):
-// la cuenta patrocinadora arma, paga y manda todo, de a una transacción por vez.
+// el servidor arma, paga y manda todo. Crear la votación va por la patrocinadora; lo demás, por los canales (canales.ts).
 //
 //   enroll   lo firma la persona: es público que se anotó, y el contrato comprueba que entró al evento.
 //   vote     no lo firma nadie: lleva una prueba de que quien vota está en la lista, sin decir quién es. Como la
-//            manda y la paga la patrocinadora, en la red todos los votos salen de la misma cuenta.
-//   close    lo firma la administradora, que es la misma patrocinadora: alcanza con la firma del sobre.
+//            manda y la paga un canal del servidor, elegido al azar, la cuenta de la que sale no dice nada de quien vota.
+//   close    lo firma la administradora, que es la patrocinadora.
 import { Address, BASE_FEE, Operation, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import {
   ContractError,
@@ -14,6 +14,7 @@ import {
   getSponsor,
   invoke,
   invokePresigned,
+  keypairSigner,
   prepareExternalAuth,
   readContract,
   submitSponsored,
@@ -148,7 +149,7 @@ export const rumboVote = {
   async submitEnroll(contractId: string, pass: string, attendee: string, commitment: string, entry: xdr.SorobanAuthorizationEntry): Promise<{ index: number }> {
     return { index: Number((await invokePresigned(contractId, "enroll", enrollArgs(pass, attendee, commitment), [entry])).returnValue) };
   },
-  /** Prueba el voto contra la red sin mandarlo. Si no va a entrar, lanza el motivo. No gasta el turno de la patrocinadora. */
+  /** Prueba el voto contra la red sin mandarlo. Si no va a entrar, lanza el motivo. No ocupa ningún canal. */
   async check(contractId: string, vote: VoteBody): Promise<void> {
     await readContract(contractId, "vote", voteArgs(vote));
   },
@@ -156,7 +157,7 @@ export const rumboVote = {
     return invoke(contractId, "vote", voteArgs(vote), [], hooks);
   },
   close(contractId: string): Promise<TxResult> {
-    return invoke(contractId, "close", []);
+    return invoke(contractId, "close", [], [keypairSigner(getSponsor())]);
   },
   async info(contractId: string): Promise<BallotOnChain> {
     const value = (await readContract(contractId, "info")) as Record<string, unknown>;

@@ -11,7 +11,7 @@
 // en dos pasos, porque el servidor no tiene su llave: registerForEvent liga la cuenta, la deja lista en la red
 // (que exista y, para la entrada paga, que acepte el USDC de prueba y tenga saldo), simula register o buy y
 // devuelve la autorización sin firmar; el navegador la firma con Pollar y completeRegistration la manda, con la
-// comisión pagada por la patrocinadora. El final (el pase activo, los beneficios, la clave y el correo) es el mismo.
+// comisión pagada por el servidor. El final (el pase activo, los beneficios, la clave y el correo) es el mismo.
 //
 // De quién es una credencial. El correo del formulario lo escribe cualquiera, así que solo no alcanza para nada que ya
 // sea de alguien. Dos cosas prueban que una credencial es de quien la pide: que Pollar confirme el correo de su cuenta
@@ -34,7 +34,7 @@ import { getMailer } from "../mailer.ts";
 import { pollarPerson } from "../pollar-persona.ts";
 import { emailKey, getRepo, normalizeEmail, type EventRecord, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
 import { ensureTicketTypeContract } from "../kit/publicar.ts";
-import { NETWORK_PASSPHRASE, UsdcUnavailable, chargesOtherAsset, getTestAsset, isContractError, rumboPass, walletChain } from "../stellar.ts";
+import { NETWORK_PASSPHRASE, UsdcUnavailable, chargesOtherAsset, getTestAsset, isContractError, prepareChannels, rumboPass, walletChain } from "../stellar.ts";
 import { solanaEnabled } from "../solana/index.ts";
 import { getOrCreateAccessKey } from "./acceso.ts";
 import { buildPassEmail } from "./correo.ts";
@@ -295,12 +295,13 @@ async function finishRegistration(
 ): Promise<RegistrationResult> {
   // La casilla de contacto se guarda con la inscripción que termina. A quien ya tenía su credencial no se le
   // cambia (resendExisting): si no, cualquiera que escriba su correo podría marcarla por otra persona.
-  const pass = await repo.updatePass(args.pass.id, { account: args.account, status: "active", txHash: args.txHash, chainNumber: args.chainNumber, contactConsent: args.contactConsent });
+  // Sin txHash (el contrato dijo que ya tenía pase) no se toca el guardado: puede ser el de otro pedido a la vez.
+  const pass = await repo.updatePass(args.pass.id, { account: args.account, status: "active", txHash: args.txHash ?? undefined, chainNumber: args.chainNumber, contactConsent: args.contactConsent });
   await repo.grantTicketBenefits(pass.id);
   const accessKey = await getOrCreateAccessKey(pass.id);
   const url = await sendPassEmail({ event: args.event, person: args.person, pass, ticketType: args.ticketType, lang: args.lang, origin: args.origin });
   const paid = args.ticketType.priceUsdc > 0;
-  return { kind: "created", pass, person: args.person, event: args.event, ticketType: args.ticketType, accessKey, url, paid, txHash: args.txHash, chainNumber: args.chainNumber };
+  return { kind: "created", pass, person: args.person, event: args.event, ticketType: args.ticketType, accessKey, url, paid, txHash: pass.txHash, chainNumber: args.chainNumber };
 }
 
 /** La cuenta ya tenía su pase en el contrato (una inscripción anterior que no llegó a guardarse): el número sale de ahí. */
@@ -345,6 +346,8 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   let ticketType = await repo.getTicketType(input.ticketTypeId);
   // Las credenciales de oradores, jurado, voluntarios y demás se entregan por invitación: no se piden desde la página.
   if (!ticketType || ticketType.eventId !== event.id || !isPublicKind(ticketType.credentialKind)) throw new RegistrationNotFound("ticket");
+  // En un servidor nuevo, los canales se crean mientras friendbot crea la cuenta de la persona.
+  prepareChannels();
   // El de la entrada, o el del evento. Si el evento abrió antes de que esta entrada tuviera el suyo, se crea ahora.
   let contractId = await ensureTicketTypeContract(repo, event, ticketType);
   let paid = ticketType.priceUsdc > 0;

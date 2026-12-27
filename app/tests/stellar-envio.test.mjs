@@ -204,3 +204,52 @@ test("el escáner deja pendiente un registro cuando la red está ocupada, y olvi
   assert.equal(segundo.txHash, "h-entro");
   assert.equal(intento, 2);
 });
+
+// ---------- La conexión se corta: no se sabe si la transacción entró ----------
+
+const ENTRO = { status: rpc.Api.GetTransactionStatus.SUCCESS, ledger: 80, returnValue: undefined };
+const corte = () => {
+  throw new Error("se cortó la conexión (de mentira)");
+};
+/** Una transacción que vence, como las de verdad, y un reloj que avanza con cada espera. */
+function conReloj(t) {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const tx = new TransactionBuilder(new Account("GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF", "100"), { fee: "100", networkPassphrase: Networks.TESTNET })
+    .addOperation(Operation.bumpSequence({ bumpTo: "200" }))
+    .setTimeout(stellar.TX_TIMEOUT_SECONDS)
+    .build();
+  return { tx, vence: Number(tx.timeBounds.maxTime) * 1000, sleep: async (ms) => t.mock.timers.tick(ms) };
+}
+
+test("si se corta la respuesta al mandarla, se manda la misma otra vez y se sigue por su hash", async (t) => {
+  const { tx, sleep } = conReloj(t);
+  // Llegó a la red y ya entró: la segunda vez el nodo contesta DUPLICATE, o que su número de secuencia ya pasó.
+  for (const segunda of [{ status: "DUPLICATE" }, { status: "ERROR", errorResult: { result: { type: "txBadSeq" } } }]) {
+    const red = nodo([], ENTRO);
+    const mandadas = [];
+    red.sendTransaction = async (mandada) => (mandadas.push(mandada), mandadas.length === 1 ? corte() : segunda);
+    const final = await sendAndWait(red, tx, { onRejected: () => assert.fail("no se puede decir que no entró") }, { sleep });
+    assert.equal(final.ledger, 80, segunda.status);
+    assert.deepEqual(mandadas, [tx, tx], "la misma, sin armar otra");
+  }
+});
+
+test("si se corta la respuesta al preguntar cómo terminó, se vuelve a preguntar", async (t) => {
+  const { tx, sleep } = conReloj(t);
+  const red = nodo([{ status: "PENDING" }]);
+  let veces = 0;
+  red.pollTransaction = async () => (++veces < 4 ? corte() : ENTRO);
+  assert.equal((await sendAndWait(red, tx, {}, { sleep })).ledger, 80);
+  assert.deepEqual([veces, red.visto.envios], [4, 1]);
+});
+
+test("con el nodo cortado del todo, la cuenta no se suelta hasta que la transacción venció", async (t) => {
+  const { tx, vence, sleep } = conReloj(t);
+  const red = nodo([]);
+  red.sendTransaction = async () => corte();
+  red.pollTransaction = async () => corte();
+  const inicio = Date.now();
+  await assert.rejects(sendAndWait(red, tx, {}, { sleep }), (error) => /no se confirmó a tiempo/.test(error.message) && /se cortó/.test(error.detail));
+  assert.ok(Date.now() > vence, "esperó a que venza");
+  assert.ok(Date.now() - inicio < 75_000, "y no mucho más");
+});

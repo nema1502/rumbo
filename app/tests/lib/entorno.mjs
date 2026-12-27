@@ -57,6 +57,8 @@ export function entornoDePrueba() {
   process.env.STELLAR_NETWORK = "testnet";
   // Que ninguna prueba hable con la red por accidente: sin llaves, cualquier operación falla enseguida.
   for (const name of ["STELLAR_SPONSOR_SECRET", "STELLAR_GATE_SECRET", "STELLAR_ISSUER_SECRET"]) delete process.env[name];
+  // Los canales se fondean solos con friendbot: los prende solo la prueba que trae una red de mentira para ellos.
+  process.env.STELLAR_CHANNELS = "1";
   process.on("exit", () => {
     try {
       rmSync(datos, { recursive: true, force: true });
