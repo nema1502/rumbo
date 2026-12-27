@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import "../verificacion.css";
 import { BotonEnlace, Chip, Pantalla, Tarjeta } from "@/components/ui.tsx";
+import { Recibo } from "@/components/verificacion/Recibo.tsx";
 import { formatDate } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { formatEventWhere } from "@/server/evento/fecha.ts";
@@ -75,11 +76,17 @@ export default async function VerificationPage({ params, searchParams }: { param
           </p>
         )}
       </Tarjeta>
-      {!result.txUrl && <p className="apagado chico">{t("verificacion.confirmando")}</p>}
-      <details className="verificacion-como">
-        <summary>{t("verificacion.como")}</summary>
-        <p className="apagado chico">{t("verificacion.comoTexto")}</p>
-      </details>
+      {result.archivedReceipt ? (
+        <>
+          <p>{t("verificacion.reinicio")}</p>
+          <Recibo receipt={result.archivedReceipt} lang={lang} timezone={event.timezone} />
+        </>
+      ) : result.txUrl ? (
+        <details className="verificacion-como">
+          <summary>{t("verificacion.como")}</summary>
+          <p className="apagado chico">{t("verificacion.comoTexto")}</p>
+        </details>
+      ) : <p className="apagado chico">{t("verificacion.confirmando")}</p>}
     </Pantalla>
   );
 }

@@ -15,6 +15,10 @@ export const verificacion = {
     "verificacion.organiza": "Organiza {comunidad}",
     "verificacion.ver": "Ver la entrada en el registro público",
     "verificacion.confirmando": "La entrada está registrada y su anotación pública todavía se está confirmando. Volvé a abrir este enlace en un rato.",
+    "verificacion.reinicio": "Rumbo anotó la entrada antes del reinicio de la red de prueba. El registro público ya no está disponible. Esta es la copia que guardó Rumbo.",
+    "verificacion.recibo": "Registro n.º {numero} · {fecha} · Resultado de la operación: {resultado}.",
+    "verificacion.aceptada": "aceptada",
+    "verificacion.fallida": "fallida",
     "verificacion.como": "Cómo se comprueba",
     "verificacion.comoTexto":
       "La puerta del evento anotó esta entrada en Stellar, un registro público, una sola vez por persona. El enlace abre esa anotación en stellar.expert, un explorador que no depende de Rumbo ni de quien organiza. Ahí no hay nombres ni correos: el nombre está solo en el certificado y en esta página.",
@@ -33,6 +37,10 @@ export const verificacion = {
     "verificacion.organiza": "Organized by {comunidad}",
     "verificacion.ver": "View the check-in on the public record",
     "verificacion.confirmando": "The check-in is recorded and its public entry is still being confirmed. Open this link again in a while.",
+    "verificacion.reinicio": "Rumbo recorded this check-in before the test network reset. The public record is no longer available. This is the copy Rumbo saved.",
+    "verificacion.recibo": "Record no. {numero} · {fecha} · Operation result: {resultado}.",
+    "verificacion.aceptada": "accepted",
+    "verificacion.fallida": "failed",
     "verificacion.como": "How it is checked",
     "verificacion.comoTexto":
       "The event's gate recorded this check-in on Stellar, a public record, once per person. The link opens that entry on stellar.expert, an explorer that does not depend on Rumbo or the organizer. There are no names or emails there: the name is only on the certificate and on this page.",

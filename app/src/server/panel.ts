@@ -6,6 +6,7 @@
 // que salen del espejo en la base y el contraste con la cadena (status, attendees e info del contrato).
 // No importa nada de Next, así los scripts también lo pueden usar; lo que depende del pedido HTTP
 // (la cookie, las respuestas) está en panel-sesion.ts. Las tablas propias están en migrations/003-panel.sql.
+import { archivedReceipt, type ArchivedReceipt } from "./evidencia.ts";
 import { eventEditForm } from "./editar-evento.ts";
 import { teamCode } from "./evento/equipo.ts";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
@@ -398,6 +399,7 @@ export interface PanelState {
   /** Los códigos de puesto para los voluntarios: la puerta y una mesa por beneficio. */
   stations: PanelStation[];
   lastChainSync: ChainSyncSummary | null;
+  archivedReceipt: ArchivedReceipt | null;
   /** El evento entra solo por lista (RUMBO_LIST_ONLY_EVENTS): nadie se inscribe por su cuenta, y el panel lo dice. */
   listOnly: boolean;
   /** Los canjes que cuentan como dinámicas: los que sumó quien organiza, los que no vienen de la plantilla. */
@@ -592,7 +594,8 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   });
 
   // "de 200 lugares": el cupo de la base, o el del contrato si es menor (se recuerda un minuto, no se lee en cada pedido).
-  const capacity = smallestCapacity(event.capacity, ...(await Promise.all(ticketTypes.map((t) => readContractCapacity(t.contractId ?? event.contractId)))));
+  const archived = await archivedReceipt(event.id);
+  const capacity = archived ? event.capacity : smallestCapacity(event.capacity, ...(await Promise.all(ticketTypes.map((t) => readContractCapacity(t.contractId ?? event.contractId)))));
 
   // Las dinámicas son los canjes que sumó quien organiza (no vienen de la plantilla y no son el premio del sorteo).
   const dynamics: PanelDynamic[] = benefits.filter((b) => b.templateKey === null && b.kind !== "prize").map((b) => ({ id: b.id, name: b.name }));
@@ -655,7 +658,8 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     passes: panelPasses,
     duplicates,
     stations,
-    lastChainSync: await getLastChainSync(event.id),
+    archivedReceipt: archived,
+    lastChainSync: archived ? null : await getLastChainSync(event.id),
     listOnly: isListOnly(event),
     dynamics,
     teams,
