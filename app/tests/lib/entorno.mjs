@@ -59,6 +59,8 @@ export function entornoDePrueba() {
   for (const name of ["STELLAR_SPONSOR_SECRET", "STELLAR_GATE_SECRET", "STELLAR_ISSUER_SECRET"]) delete process.env[name];
   // Los canales se fondean solos con friendbot: los prende solo la prueba que trae una red de mentira para ellos.
   process.env.STELLAR_CHANNELS = "1";
+  // Y las cuentas de repuesto se crean solas: lo mismo.
+  process.env.STELLAR_SPARE_ACCOUNTS = "0";
   process.on("exit", () => {
     try {
       rmSync(datos, { recursive: true, force: true });

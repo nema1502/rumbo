@@ -6,6 +6,7 @@
 // guarda la llave); PollarAccountProvider la de la cuenta propia, con Google o con el correo (RUMBO_ACCOUNTS=pollar
 // y la clave publicable de Pollar). Las passkeys quedan como esqueleto con TODO.
 import { Keypair, Operation, xdr, type Transaction } from "@stellar/stellar-sdk";
+import { refillSpares, takeSpareAccount } from "./cuentas-listas.ts";
 import { assertTestnet, getEnv } from "./env.ts";
 import { getRepo, type Repo } from "./repo.ts";
 import { solanaEnabled } from "./solana/index.ts";
@@ -52,9 +53,9 @@ const FRIENDBOT_SPENDABLE_XLM = 9_990;
 /**
  * SOLO PARA LA RED DE PRUEBA. NUNCA EN PRODUCCIÓN.
  *
- * El servidor crea la cuenta de Stellar de cada persona, la fondea con friendbot, le agrega la línea
- * de confianza al USDC de prueba, cambia un poco de ese XLM por USDC y guarda la llave secreta en la
- * base local (tabla dev_accounts). Firma por la persona cuando el contrato se lo pide.
+ * El servidor le da a cada persona una de las cuentas de repuesto (cuentas-listas.ts) y, si no quedan, la crea con
+ * friendbot. Si la entrada es paga, le agrega la línea de confianza al USDC de prueba y le consigue el saldo. Guarda la
+ * llave secreta en la base local (tabla dev_accounts) y firma por la persona cuando el contrato se lo pide.
  *
  * Nada de esto vale con plata real: en producción la cuenta es de la persona (Google con Pollar, o
  * una passkey) y el servidor no tiene su llave. La interfaz lo dice: "Modo de prueba: la cuenta la
@@ -75,6 +76,8 @@ export class DevAccountProvider implements AccountProvider {
 
   async getOrCreateForPerson(personId: string, usdc = 0): Promise<string> {
     let account = await this.repo.getDevAccount(personId);
+    const spare = account ? null : await takeSpareAccount(personId);
+    account ??= spare;
     if (!account) {
       const keypair = Keypair.random();
       // Se guarda antes de tocar la red: si algo falla a mitad de camino, el próximo intento sigue desde acá.
@@ -86,10 +89,15 @@ export class DevAccountProvider implements AccountProvider {
     const keypair = Keypair.fromSecret(account.secretKey);
     let hasUsdc = false;
     if (!account.funded) {
-      hasUsdc = await this.setUpOnChain(keypair, usdc);
+      // Una de repuesto ya está en la red. Si no está (la red de prueba se reinició), se crea como cualquier otra.
+      const exists = spare !== null && (await accountExists(account.publicKey));
+      if (!exists) hasUsdc = await this.setUpOnChain(keypair, usdc);
       await this.repo.markDevAccountFunded(personId);
+      await refillSpares({ suspect: spare !== null && !exists });
     }
-    if (usdc > 0 && !hasUsdc) await walletChain.topUpTestUsdc(account.publicKey, usdc, keypair);
+    // Una de repuesto no tiene XLM para comprar su saldo inicial. Se lo lleva igual que cualquier cuenta nueva: lo paga la patrocinadora.
+    const minimum = spare ? Math.max(initialTestUsdc(), usdc) : usdc;
+    if (usdc > 0 && !hasUsdc) await walletChain.topUpTestUsdc(account.publicKey, minimum, keypair);
     return account.publicKey;
   }
 

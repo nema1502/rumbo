@@ -85,7 +85,7 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
     async typed(qr) {
       nodes(render()).find((n) => n.type === "Boton" && n.props.children === escaner.es["escaner.escribir"]).props.onClick();
       nodes(render()).find((n) => n.type === "Campo" && n.props.id === "esc-credencial").props.onChange({ target: { value: qr } });
-      nodes(render()).find((n) => n.type === "form" && n.props.className === "esc-texto").props.onSubmit({ preventDefault() {} });
+      nodes(render()).find((n) => n.type === "form" && n.props.className === "esc-texto").props.onSubmit({ preventDefault() {}, currentTarget: { querySelector: () => ({ blur: () => (this.keyboardClosed = true) }) } });
       await settle();
       for (let i = 0; i < 200 && !this.verdict(); i++) { await new Promise((resolve) => setTimeout(resolve, 25)); await settle(); }
       return this.verdict();
@@ -168,6 +168,7 @@ for (const [label, options] of [["online", {}], ["offline", { online: false }], 
       // Escrito a mano no hay filtro: el canje confirmado ya cuenta como entregado.
       const repeated = await s.typed("ANOTHER-QR-SAME-PASS");
       assert.equal(repeated.veredicto.kind, "already");
+      assert.equal(s.keyboardClosed, true, "el teclado del celular no tapa el resultado");
       assert.equal(repeated.onEntregar, undefined);
       assert.equal((await s.queue.list("event")).length, 1);
     } finally { s.close(); }

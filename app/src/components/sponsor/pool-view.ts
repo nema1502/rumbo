@@ -2,7 +2,7 @@
 // que avisar antes de creerle, y a cuánta gente se dibuja. Los números son los que leyó la red (server/pozo.ts).
 import type { PoolView } from "../../server/pozo.ts";
 import { stationCodesExpireAt } from "../../lib/station-code.ts";
-import { figuresFor, type Figures } from "./crowd-seats.ts";
+import { figuresFor, placesInSight, type Figures } from "./crowd-seats.ts";
 
 /** open: cuenta y paga. full: llegó a su tope. due: pasó la fecha y falta que alguien lo cierre. closed: lo que sobró ya volvió. */
 export type PoolState = "open" | "full" | "due" | "closed";
@@ -53,6 +53,8 @@ export function whoCounted(countedBy: PoolView["countedBy"], own: { autoAuthoriz
 export interface DrawnCrowd extends Figures {
   /** De esas personas, a cuántas todavía se les está pagando: las últimas. */
   paying: number;
+  /** Quedan más lugares que los que se ven: las monedas de atrás se pierden de vista. */
+  goesOn: boolean;
 }
 
 /** still: ahí está. paying: ya es de alguien y se está pagando. leaves: el auspicio cerró recién, y se va. back: ya había vuelto. */
@@ -66,7 +68,8 @@ export function coinState(place: number, { people, paying }: Pick<DrawnCrowd, "p
 }
 
 export function drawnCrowd({ people, maxPeople, perPerson, pending }: Pick<PoolView, "people" | "maxPeople" | "perPerson" | "pending">): DrawnCrowd {
-  const drawn = figuresFor(people, maxPeople);
+  const inSight = placesInSight(people, maxPeople);
+  const drawn = figuresFor(people, inSight);
   const unpaid = perPerson > 0 ? Math.ceil(pending / perPerson / drawn.each) : 0;
-  return { ...drawn, paying: Math.min(drawn.people, unpaid) };
+  return { ...drawn, paying: Math.min(drawn.people, unpaid), goesOn: inSight < maxPeople };
 }

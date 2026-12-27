@@ -7,6 +7,7 @@ import { entornoDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 const { dictionaries, makeT } = await import("../src/i18n/index.ts");
+const { emWidth } = await import("../src/lib/em-width.ts");
 const { TEMPLATE_IDS } = await import("../src/lib/plantillas.ts");
 const { MAX_CAPACITY, checkTemplateInput } = await import("../src/server/kit/plantillas.ts");
 const { safeReturnPath } = await import("../src/server/panel-sesion.ts");
@@ -290,6 +291,16 @@ test("los colores de la pantalla son los de la marca: ninguno está escrito a ma
   for (const hoja of ["build", "choose", "cards/cards"]) {
     const css = readFileSync(new URL(`../src/components/world/build/${hoja}.css`, import.meta.url), "utf8");
     assert.doesNotMatch(css, /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i, hoja);
+  }
+});
+
+test("el título de elegir entra con aire en un celular, en los dos idiomas", () => {
+  const css = readFileSync(new URL("../src/components/world/build/choose.css", import.meta.url), "utf8");
+  const [, alto] = css.match(/--title: (\d+);/);
+  for (const [idioma, textos] of Object.entries(dictionaries)) {
+    // Un título es más ancho que el nombre enorme de la puerta, que es con el que se midió cada letra.
+    const ancho = emWidth(textos["mundo.armar.que"]) * 1.13 * Number(alto);
+    assert.ok(ancho <= 390 - 2 * 20, `${idioma}: mide ${Math.round(ancho)} de 390`);
   }
 });
 
