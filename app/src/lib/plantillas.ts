@@ -57,7 +57,7 @@ export interface TemplateSpec {
   capacity: number;
   /** Se inscribe por equipos (la hackatón). */
   teamSignup: boolean;
-  /** Todos los beneficios que alguna credencial de la plantilla puede traer, en orden. */
+  /** Todos los beneficios que se pueden elegir al armar, en orden: los que la plantilla propone y los que no. */
   benefitOrder: string[];
   slots: Record<Slot, SlotSpec>;
 }
@@ -170,9 +170,6 @@ function build(recipe: Recipe): TemplateSpec {
     organizer: { included: recipe.on.includes("organizer"), benefits: [...dinnerOf("organizer", staffMeals), "staffMerch"] },
     sponsor: { included: recipe.on.includes("sponsor"), benefits: [...sponsorMeals, "sponsorCoffee"] },
   };
-  // El orden de los beneficios: las comidas por día y franja, y después lo demás.
-  const used = new Set<string>(SLOTS.flatMap((slot) => slots[slot].benefits));
-  const ordered = [...mealKeys(days, MEAL_BASES).filter((k) => used.has(k)), ...["merch", "staffMerch", "sponsorCoffee"].filter((k) => used.has(k)), "prize"];
   return {
     id: recipe.id,
     nameKey: `kit.plantilla.${recipe.id}.nombre`,
@@ -181,7 +178,8 @@ function build(recipe: Recipe): TemplateSpec {
     hours: recipe.hours,
     capacity: recipe.capacity,
     teamSignup: recipe.teamSignup ?? false,
-    benefitOrder: ordered,
+    // Las comidas van todas, por día y franja, aunque la plantilla no las proponga: un meetup puede dar desayuno.
+    benefitOrder: [...mealKeys(days, MEAL_BASES), "merch", "staffMerch", "sponsorCoffee", "prize"],
     slots,
   };
 }

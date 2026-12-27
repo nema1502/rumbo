@@ -149,9 +149,11 @@ test("sin la clave de la casa no se crea nada; con la clave queda el borrador, s
 
   // Como un servidor que recibió la clave de la casa en la cabecera, sin pasarla en cada llamada.
   const conCasa = await cliente({ createKey: CLAVE_CASA });
-  const otro = await conCasa.llamar("create_event_draft", { ...BASICOS, name: "Segundo borrador" });
+  const otro = await conCasa.llamar("create_event_draft", { ...BASICOS, name: "Segundo borrador", template: "meetup" });
   assert.equal(otro.error, false);
   assert.equal(otro.datos.event.slug, "segundo-borrador");
+  // El meetup podría dar desayuno, almuerzo y cena, pero no los propone: el agente no los tiene que contar como puestos.
+  assert.deepEqual(otro.datos.draft.benefits.map((b) => b.key), ["snack", "merch", "staffMerch", "sponsorCoffee", "prize"]);
   await conCasa.cerrar();
   await cerrar();
 });

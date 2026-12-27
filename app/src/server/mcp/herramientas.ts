@@ -143,6 +143,8 @@ async function describeDraft(ctx: McpContext, event: EventRecord, lang: Lang) {
   const draft = await readDraft(ctx.repo, event, lang);
   if (!draft) return null;
   const name = (key: string) => draft.benefits.find((b) => b.key === key)?.name ?? key;
+  // El borrador trae también lo que se podría sumar, como un desayuno en un meetup. Acá va solo lo que alguien recibe.
+  const received = new Set(draft.slots.filter((s) => s.included).flatMap((s) => s.benefits));
   return {
     template: draft.template.id,
     teamSignup: draft.teamSignup,
@@ -155,7 +157,9 @@ async function describeDraft(ctx: McpContext, event: EventRecord, lang: Lang) {
       priceUsdc: s.slot === "attendeePaid" ? s.price : 0,
       benefits: s.benefits.map(name),
     })),
-    benefits: draft.benefits.map((b) => ({ key: b.key, name: b.name, place: b.place, stock: b.stock, perCredential: b.perCredential })),
+    benefits: draft.benefits
+      .filter((b) => received.has(b.key) || !b.perCredential)
+      .map((b) => ({ key: b.key, name: b.name, place: b.place, stock: b.stock, perCredential: b.perCredential })),
     stations: templateStations(draft.template, lang, draft.raffle),
   };
 }
