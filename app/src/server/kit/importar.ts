@@ -26,7 +26,7 @@ import { describeForLog } from "../log.ts";
 import { getMailer, type Mailer } from "../mailer.ts";
 import { csvCell, recordPanelAction, type PanelActor } from "../panel.ts";
 import { emailKey, normalizeEmail, type EventRecord, type ImportRun, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
-import { isContractError, rumboPass } from "../stellar.ts";
+import { isContractError, rumboPass, sendingLanes } from "../stellar.ts";
 import { buildImportedEmail } from "./correo.ts";
 import { ensureTicketTypeContract, type ContractProvisioner } from "./publicar.ts";
 import { CsvLimitError, cell, decodeText, detectSource, emailColumn, findColumn, fixCase, nameKey, parseTable, statusColumn, type Table } from "./csv.ts";
@@ -543,6 +543,8 @@ export interface ImportDeps {
   origin?: string | null;
   /** Quién crea el contrato de un tipo que todavía no lo tiene (ensureTicketTypeContract). Sin él, el de este proceso. */
   provisioner?: ContractProvisioner;
+  /** Cuántas credenciales van a la vez. Sin decirlo, una por canal (sendingLanes). */
+  lanes?: number;
 }
 
 declare global {
@@ -578,8 +580,8 @@ export const MAX_BATCH_SIZE = 20;
 /**
  * Activa una tanda de credenciales pendientes de la importación: cuenta, contrato, canjes y correo. Una sola
  * tanda de cada importación a la vez, aunque la pidan dos pestañas o caigan en dos instancias del servidor: la
- * otra recibe "busy" y la pantalla la vuelve a pedir en un momento. Una tanda de cinco tarda menos de dos
- * minutos; el turno se renueva mientras dura y, si la instancia se cae, vence solo.
+ * otra recibe "busy" y la pantalla la vuelve a pedir en un momento. Las credenciales de la tanda salen juntas, una
+ * por canal; el turno se renueva mientras dura y, si la instancia se cae, vence solo.
  */
 export async function activateBatch(repo: Repo, event: EventRecord, runId: string, size: number, deps: ImportDeps): Promise<BatchResult> {
   const pendingOf = async (): Promise<Pass[]> => (await repo.listPassesByImportRun(runId)).filter((p) => p.status === "pending");
@@ -634,8 +636,15 @@ async function runBatch(repo: Repo, event: EventRecord, runId: string, size: num
   const result: BatchResult = { processed: batch.length, activated: 0, emailsSent: 0, emailsFailed: 0, linkOnly: 0, failed: 0, remaining: 0, untried: 0, busy: false };
   const failedNow: string[] = [];
   const whyNow: Record<string, ImportFailureReason> = {};
-  for (const pass of batch) {
-    const outcome = await activateOne(repo, event, pass, deps);
+  // De a una, una lista de doscientas personas tarda veinte minutos. Los carriles comparten la fila: cada uno toma la que sigue.
+  const outcomes: Outcome[] = [];
+  const queue = batch.entries();
+  const lane = async () => {
+    for (const [place, pass] of queue) outcomes[place] = await activateOne(repo, event, pass, deps);
+  };
+  await Promise.all(Array.from({ length: deps.lanes ?? (await sendingLanes()) }, lane));
+  for (const [place, pass] of batch.entries()) {
+    const outcome = outcomes[place];
     if (typeof outcome === "object") {
       result.failed++;
       failedNow.push(pass.id);
