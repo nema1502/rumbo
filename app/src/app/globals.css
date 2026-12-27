@@ -179,6 +179,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* "Cómo comprobarlo": plegado, para quien quiera mirar lo que quedó escrito en la red */
 .comprobar { font-size: 0.95rem; color: var(--tinta-2); }
 .comprobar summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--acento-texto); }
+.comprobar summary::after { content: ""; width: 7px; height: 7px; margin: -4px 0 0 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.comprobar[open] summary::after { margin-top: 3px; transform: rotate(-135deg); }
 .comprobar ul { list-style: none; margin: 8px 0 0; padding: 0; }
 .comprobar li .enlace { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
 

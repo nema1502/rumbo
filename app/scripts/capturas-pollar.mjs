@@ -377,10 +377,10 @@ try {
       await ir(`${BASE}/cuenta?lang=${lang}`);
       await textoVisible(t.verla);
       if ((await cdp.eval(`[...document.querySelectorAll('a[href^="/p/"]')].length`)) !== 2) problemas.push(`${sufijo}: Mi cuenta no muestra las dos credenciales`);
-      await capturarTemas(`21-cuenta-${sufijo}`);
+      await capturarTemas(`21-cuenta-${sufijo}`, ".pantalla-accion .boton");
       personas.set(llave.publicKey(), { kind: "unavailable" });
       await ir(`${BASE}/cuenta?lang=${lang}`);
-      await capturar(`22-cuenta-pollar-no-contesta-${sufijo}`);
+      await capturar(`22-cuenta-pollar-no-contesta-${sufijo}`, ".pantalla-accion .boton");
       await ir(`${BASE}/admin?lang=${lang}`);
       await textoVisible(t.misEventos);
       await capturar(`23-mis-eventos-${sufijo}`);
@@ -392,7 +392,7 @@ try {
       if ((await cookies()).includes("rumbo.cuenta")) problemas.push(`${sufijo}: al salir quedó la cookie que avisa la sesión`);
       await ir(`${BASE}/cuenta?lang=${lang}`);
       await esperarRuta("/entrar");
-      if ((await boton()) !== t.entrar) problemas.push(`${sufijo}: después de salir, la cabecera no dice ${t.entrar}`);
+      if ((await boton()) !== null) problemas.push(`${sufijo}: en /entrar, la cabecera ofrece entrar otra vez`);
 
       paso(`${sufijo}: una cuenta nueva, por el ingreso de organizador: cancelar, autorizar y salir`);
       const nueva = Keypair.random();

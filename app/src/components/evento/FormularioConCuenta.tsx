@@ -230,6 +230,7 @@ export function FormularioConCuenta({ pollarKey, sesion, sinCuenta, slug, eventN
         <div className="pantalla-cuerpo">
           {resumen}
           <p className="secundario">{sesion ? t("cuenta.form.otraCuenta") : t("cuenta.form.entrarBajada")}</p>
+          <VolverAlEvento slug={slug} />
         </div>
         <div className="pantalla-accion">
           {error}
@@ -237,7 +238,6 @@ export function FormularioConCuenta({ pollarKey, sesion, sinCuenta, slug, eventN
             {t("cuenta.form.entrar")}
           </BotonEnlace>
           <p className="nota">{t("evento.cuenta.custodia")}</p>
-          <VolverAlEvento slug={slug} />
         </div>
       </section>
     );
@@ -287,6 +287,7 @@ export function FormularioConCuenta({ pollarKey, sesion, sinCuenta, slug, eventN
             </span>
           </label>
         </fieldset>
+        <VolverAlEvento slug={slug} />
       </div>
       <div className="pantalla-accion">
         {/* Cada paso, junto al botón: siempre a la vista, también en el celular. */}
@@ -309,7 +310,6 @@ export function FormularioConCuenta({ pollarKey, sesion, sinCuenta, slug, eventN
           </>
         )}
         <p className="nota">{t("evento.cuenta.custodia")}</p>
-        <VolverAlEvento slug={slug} />
       </div>
     </form>
   );

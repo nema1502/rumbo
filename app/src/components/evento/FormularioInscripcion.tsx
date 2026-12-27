@@ -139,12 +139,12 @@ function FormularioDePrueba({ action, slug, eventName, when, ticket, paid, monto
         </Tarjeta>
         {entrar}
         <Campos state={state} comunidad={comunidad} ayudaCorreo={entrar ? t("cuenta.form.correoAyuda") : t("evento.form.correoAyuda")} />
+        <VolverAlEvento slug={slug} />
       </div>
       <div className="pantalla-accion">
         <Estado error={state.error} />
         <Enviar label={paid ? t("evento.form.confirmarPago", { monto }) : t("evento.form.confirmarGratis")} />
         <p className="nota">{entrar ? t("cuenta.form.sinCuentaNota") : t("cuenta.modoPrueba")}</p>
-        <VolverAlEvento slug={slug} />
       </div>
     </form>
   );
