@@ -92,7 +92,7 @@ pnpm day --people 12 --minutes 6    # a short one, to try it
 
 Its wall is at `/vivo/whole-day` while it runs. When it ends, `/vivo/whole-day?dia=1` repeats the day in one minute. Anyone can open both, because it is a sample event.
 
-- **Nobody chooses who wins the raffle, and neither does the script.** First the list of the people who came is locked, with its fingerprint. Then comes the number: the first round that [drand](https://docs.drand.love), a public source of random numbers, publishes ten seconds later. That number modulo the length of the list, counting from zero, is the winner's place on it. The organizer's panel links to the round.
+- **Nobody chooses who wins the raffle, and neither does the script.** First the list of the people who came is locked, with its fingerprint. Then comes the number: the first round that [drand](https://docs.drand.love), a public source of random numbers, publishes ten seconds later. That number modulo the length of the list, counting from zero, is the winner's place on it. The number is public. The list has the codes of the passes, and only the organizer can download it: a visitor cannot check the winner alone.
 - **Some people try to take their lunch or their T-shirt twice.** The contract refuses, and the report counts it.
 - **If it is cut, the same command continues** from the last thing that happened. Nobody registers, enters, eats, votes or is paid for twice. If the testnet stops answering for a while, the readings wait, as in the real scanner.
 - At the end it compares the app, the contracts and the balances, like the replay, and it ends with an error if one number is different.
