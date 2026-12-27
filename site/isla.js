@@ -507,22 +507,35 @@ document.addEventListener("visibilitychange", () => seguir());
 document.addEventListener("rumbo:pausa", (e) => { pausado = e.detail; seguir(); });
 quieto.addEventListener("change", () => seguir());
 
+const cuadro = () => new Promise(requestAnimationFrame);
+
+/**
+ * La placa de video prepara cada tipo de degradado la primera vez que lo pinta, y ese rato (hasta dos décimas) no se mueve nada: se
+ * trababa el amanecer. Se los hace preparar acá, en siete puntitos y antes de que caiga la isla.
+ */
+async function prepararLosCielos() {
+  const muestras = crear("div", "muestras", { "aria-hidden": "true" });
+  for (let i = 0; i < 7; i++) muestras.append(crear("i", ""));
+  portada.append(muestras);
+  for (let i = 0; i < 4; i++) await cuadro(); // el cuarto cuadro recién sale cuando esos ya se pintaron
+  muestras.remove();
+}
+
 // La isla cae cuando la página terminó de armarse, así no se ve a saltos. Con una red lenta no espera más.
 let cayo = false;
-function caer() {
+async function caer() {
   if (cayo) return;
   cayo = true;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    contarTandas();
-    dibujo.classList.add("cae");
-    presentarAlCaer();
-    setTimeout(bajarLasOtras, CAIDA); // para que ya estén cuando se toque un tipo
-    new IntersectionObserver((cambios) => {
-      aLaVista = cambios.at(-1).isIntersecting; // si llegan varios juntos, vale el último
-      isla.classList.toggle("dormida", !aLaVista);
-      seguir(adentro === Number(dibujo.dataset.adentro) ? CAIDA : CADA);
-    }, { threshold: 0.25 }).observe(papel);
-  }));
+  if (!quieto.matches) await prepararLosCielos();
+  contarTandas();
+  dibujo.classList.add("cae");
+  presentarAlCaer();
+  setTimeout(bajarLasOtras, CAIDA); // para que ya estén cuando se toque un tipo
+  new IntersectionObserver((cambios) => {
+    aLaVista = cambios.at(-1).isIntersecting; // si llegan varios juntos, vale el último
+    isla.classList.toggle("dormida", !aLaVista);
+    seguir(adentro === Number(dibujo.dataset.adentro) ? CAIDA : CADA);
+  }, { threshold: 0.25 }).observe(papel);
 }
 if (document.readyState === "complete") caer();
 else addEventListener("load", caer);

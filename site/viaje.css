@@ -121,6 +121,14 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .portada > .cielo { opacity: 0; }
 .portada[data-world="orbit"] > .cielo[data-world="orbit"], .portada[data-world="island"] > .cielo[data-world="island"] { opacity: 1; }
 
+/* Los cielos de más abajo, en puntitos: con pocos, algunos y muchos colores, con curva y sin ella. Para prepararlos (isla.js) */
+.muestras { position: absolute; left: 0; top: 0; display: flex; will-change: transform; }
+.muestras i { width: 2px; height: 2px; background: radial-gradient(#16264a, #17274b, transparent); }
+.muestras i:nth-child(3n + 2) { background: radial-gradient(#16264a, #17274b, #16264a, #17274b, #16264a, #17274b); }
+.muestras i:nth-child(3n) { background: radial-gradient(#16264a, #17274b, #16264a, #17274b, #16264a, #17274b, #16264a, #17274b, #16264a, transparent); }
+.muestras i:nth-child(n + 4) { border-radius: 1px 1px 0 0; }
+.muestras i:last-child { background: linear-gradient(#16264a, #17274b, #16264a, #17274b, #16264a, transparent); }
+
 /* La isla es lo más grande que se pueda, con el aro entero: sale de su columna hasta casi el borde de la pantalla */
 .isla { --ancho: max(26rem, min((50% + 4vw - 16px) * 2.134, (100svh - 176px - var(--curva)) * 1.31)); grid-area: 1 / 2 / span 2; place-self: center; position: relative; width: var(--ancho); container-type: inline-size; }
 .isla-papel { position: relative; aspect-ratio: 444 / 338; container-type: inline-size; }
