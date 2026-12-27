@@ -1,5 +1,5 @@
 // El informe para quien auspicia: números, nunca personas. Lo abre quien organiza con su clave, lo imprime desde el
-// navegador (la hoja de impresión está en ../../panel.css) o se lo pasa a quien auspicia con un enlace (/informe/<enlace>).
+// navegador (components/report/report-print.css) o se lo pasa a quien auspicia con un enlace (/informe/<enlace>).
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -39,14 +39,14 @@ export default async function InformePage({ params, searchParams }: { params: Pa
 
   const token = await reportToken(event.id);
   return (
-    <section className="informe">
+    <section className="informe report-sheet">
       <InformeAuspicio event={event} lang={lang} t={t} />
       <CompartirInforme slug={slug} inicial={token ? reportPath(token) : null} />
       <div className="panel-accion no-imprimir">
         <Link className="enlace" href={`/admin/${slug}`}>
           {t("panel.informe.volver")}
         </Link>
-        <BotonImprimir>{t("panel.informe.imprimir")}</BotonImprimir>
+        <BotonImprimir>{t("informe.imprimir")}</BotonImprimir>
       </div>
     </section>
   );

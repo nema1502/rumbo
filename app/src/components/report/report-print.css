@@ -1,0 +1,67 @@
+/* El informe impreso, o guardado en PDF: es lo que se reenvía. Sale en papel blanco y en grises, aunque en la pantalla sea de noche
+   (docs/marca.md): primero qué evento es, después el número con sus luces y, al final, cómo comprobarlo, con cada dirección escrita.
+   Las reglas empiezan con html para ganarles a las de la pantalla, se cargue primero la hoja que se cargue. */
+@media print {
+  @page { margin: 15mm 16mm; }
+  html body { min-height: 0; font-size: 10.5pt; background: #ffffff; }
+  html :is(.cabecera, .pie, .no-imprimir) { display: none; }
+  html .report-sheet :is(.scene-bar, .scene-action, .ground, .flat-sky, .truth-check, .lights-glow, .lights-core, .scene-more .report-about) { display: none; }
+  html .principal.contenedor { width: 100%; padding: 0; }
+  html .report-sheet .solo-impresion { display: block; }
+  html .report-sheet > .solo-impresion:last-child { margin-top: 8mm; }
+  html .report-sheet * { animation: none !important; }
+
+  /* Qué es y de qué evento */
+  .report-letterhead > svg { float: left; width: 24px; height: 24px; margin-right: 8px; }
+  .report-letterhead > p { font: 700 11pt/24px var(--texto); }
+  .report-letterhead .report-about { margin-top: 7mm; gap: 0; }
+  .report-letterhead h2 { margin-bottom: 2mm; font-size: 25pt; line-height: 1; letter-spacing: -0.035em; }
+
+  /* La escena vuelve a ser una hoja: nada ocupa la pantalla entera, ni flota, ni es de noche. El número a la izquierda, y a la derecha
+     las luces, en tinta, con las tres cosas. */
+  html .report-sheet :is(.scene, .report-card) {
+    --papel: #ffffff; --tinta: #000000; --tinta-2: #222222; --linea: #cccccc; --control: #666666;
+    display: grid; grid-template: auto 1fr / 62mm 1fr; column-gap: 10mm; align-items: start; min-height: 0; padding: 0; margin: 9mm 0 10mm;
+    overflow: visible; border-radius: 0; background: none; color: #000000; color-scheme: light;
+  }
+  html .report-sheet .scene-stage { display: contents; }
+  html .report-sheet .big { --big: 118pt; grid-area: 1 / 1; padding: 0; }
+  html .report-sheet .big-line { flex-wrap: wrap; gap: 3mm; }
+  html .report-sheet .big-label { flex-basis: 100%; max-width: none; padding: 0; font-size: 17pt; }
+  html .report-sheet .sponsor-floor { display: block; grid-area: 1 / 2 / 3; padding: 0; }
+  html .report-sheet .lights { width: 100%; max-height: 46mm; }
+  html .report-sheet .truth { grid-area: 2 / 1; width: auto; margin-top: 4mm; }
+  html .lights-bulb { stroke: #000000; stroke-width: calc(var(--pitch) * 0.7); }
+  html .lights-off { stroke: #666666; }
+  html .report-facts { margin-top: 5mm; }
+  html .report-facts li { min-height: 11mm; padding: 0; }
+  html .report-facts b { font-size: 23pt; }
+
+  /* Lo demás, en dos columnas. Cómo comprobarlo va en su propia hoja. */
+  html .report-sheet .scene-more { margin: 0; padding: 0; border-radius: 0; background: none; }
+  html .report-sheet .scene-more::before { display: none; }
+  html .report-sheet :is(.scene-more-inside, .report-inside, .report-check) { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm 10mm; width: 100%; margin: 0; }
+  html .report-sheet .check { font-size: 10.5pt; }
+  html .report-sheet .check :is(h2, .report-check, .report-wide, .solo-impresion) { grid-column: 1 / -1; }
+  html .report-check { break-before: page; }
+  html .report-sheet .check h2 { font-size: 25pt; }
+  html .report-sheet .check h3 { font-size: 14pt; }
+  html .report-sheet .check :is(section, li, .report-contract) { break-inside: avoid; }
+  html .report-sheet .check section { gap: 2.5mm; align-content: start; }
+  html .report-rows li { padding: 2mm 0; }
+  html .report-sheet :is(.report-count b, .check-deal dd) { font-size: 19pt; }
+  html .report-share { height: 6px; }
+  html .report-share rect:last-child { fill: #000000; }
+  html .check-deal dt { font-size: 9pt; }
+  html .report-sheet .check p code { background: #eeeeee; }
+  html .report-sheet .check-proofs li { grid-template-columns: 20px 1fr; gap: 8px; }
+  html .report-sheet .check-proofs svg { width: 20px; height: 20px; margin-top: 0; padding: 3px; border: 1px solid #000000; background: none; stroke: #000000; }
+
+  /* Un enlace en papel no se toca: va su dirección. */
+  html .report-sheet .check-out.check-out {
+    display: block; min-height: 0; padding: 0; border: 0; background: none; color: #000000;
+    font: 700 10.5pt/1.4 var(--texto); letter-spacing: 0; text-align: left; text-decoration: none;
+  }
+  html .report-sheet .check-out svg { display: none; }
+  html .report-sheet .check-out::after { content: attr(href); display: block; font-weight: 400; font-size: 8.5pt; overflow-wrap: anywhere; }
+}

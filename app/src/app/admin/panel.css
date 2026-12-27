@@ -131,26 +131,10 @@
 .acceso-con-clave summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--acento-texto); }
 .acceso-con-clave[open] summary { margin-bottom: 4px; }
 
-/* El informe para quien auspicia. Ninguna tarjeta puede ensanchar la página: una tabla más ancha que
-   el celular se desplaza dentro de su tarjeta. */
-.informe { width: min(760px, 100%); margin-inline: auto; display: grid; gap: 20px; }
+/* La página del informe para quien auspicia. Lo que se ve adentro, y cómo se imprime, está en components/report. */
+.informe { width: min(760px, 100%); margin-inline: auto; display: grid; gap: 28px; }
 .informe > * { min-width: 0; }
-.informe .tarjeta { overflow-x: auto; }
 .informe .pantalla-cabecera h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
-.informe-titular {
-  background: var(--tarjeta); border: 1px solid var(--linea); border-radius: var(--radio);
-  padding: 26px 28px; display: grid; gap: 12px;
-}
-.informe-titular strong {
-  font-family: var(--display); font-size: clamp(1.5rem, 3.4vw, 2.2rem); font-weight: 800;
-  letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance;
-}
-.informe-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.tabla { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-.tabla th, .tabla td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--linea); }
-.tabla thead th { border-top: 0; padding-top: 0; color: var(--apagado); font-weight: 600; font-size: 0.85rem; }
-.tabla .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.solo-impresion { display: none; }
 
 @media (max-width: 900px) {
   .contadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -172,24 +156,16 @@
   .puesto { grid-template-columns: minmax(0, 1fr) auto; }
   .codigo { font-size: 1rem; letter-spacing: 0.04em; padding: 4px 8px; }
   .puesto .boton { grid-column: 1 / -1; width: 100%; }
-  .informe-cifras { grid-template-columns: 1fr; }
-  .informe-titular { padding: 20px; }
-  /* Las tablas del informe entran en 390 px sin desplazarse: letra apenas menor y celdas más juntas */
-  .tabla { font-size: 0.85rem; }
-  .tabla th, .tabla td { padding: 8px; }
-  .tabla th:first-child, .tabla td:first-child { padding-left: 0; }
-  .tabla th:last-child, .tabla td:last-child { padding-right: 0; }
 }
 
-/* Impreso: en blanco y negro, sin la cabecera ni los botones, con el pie de Rumbo */
+/* Impreso: en blanco y negro, sin la cabecera ni los botones. El informe tiene su propia hoja (components/report/report-print.css). */
 @media print {
   .barra > span { background: var(--tinta-2); }
   body { font-size: 12pt; }
   body::before, .cabecera, .pie, .no-imprimir { display: none !important; }
   .principal { padding: 0; }
-  .informe { width: 100%; }
-  .tarjeta, .contador, .informe-titular { box-shadow: none; break-inside: avoid; }
-  .solo-impresion { display: block; }
+  .informe { display: block; width: 100%; }
+  .tarjeta, .contador { box-shadow: none; break-inside: avoid; }
   @page { margin: 18mm; }
 }
 

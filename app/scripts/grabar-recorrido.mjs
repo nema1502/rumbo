@@ -722,14 +722,14 @@ async function grabar(lang) {
     paso("8. El informe que recibe quien auspicia");
     const enlaceInforme = reportPath(await shareReport(event.id));
     await escritorio.ir(`${PANEL}${enlaceInforme}?lang=${lang}`);
-    if (!(await escritorio.waitFor(`document.querySelector(".informe-titular")`, 30_000))) throw new Error("el informe no cargó");
+    if (!(await escritorio.waitFor(`document.querySelector(".report .big")`, 30_000))) throw new Error("el informe no cargó");
     datos.urlInforme = await escritorio.eval(`location.host + location.pathname`);
     await sleep(900);
     pistas.escritorio = await escritorio.grabar(join(dir, "escritorio"), pistas.escritorio);
     await sleep(300);
     marca("s8");
     await sleep(2300);
-    await escritorio.eval(`(() => { const el = [...document.querySelectorAll(".informe h2")].at(-1); window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 150, behavior: "smooth" }); })()`);
+    await escritorio.eval(`(() => { const el = [...document.querySelectorAll(".report-sheet h2")].at(-1); window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 150, behavior: "smooth" }); })()`);
     await sleep(3000);
     marca("s8fin");
     await escritorio.parar();

@@ -1,0 +1,70 @@
+/* El informe para quien auspicia (ReportScene.tsx, y la página del panel). Cómo se imprime, en report-print.css. */
+
+/* Lo que sale solo en el papel */
+.report-sheet .solo-impresion { display: none; }
+
+/* ---------- Las luces: una por persona. Doradas de noche, como la guirnalda de la isla ---------- */
+
+.lights { display: block; width: 100%; height: auto; overflow: visible; fill: none; stroke-linecap: round; }
+.lights-glow { stroke: #ffab40; stroke-width: calc(var(--pitch) * 1.7); opacity: 0.13; }
+.lights-glow[data-near] { stroke-width: calc(var(--pitch) * 1.02); opacity: 0.24; }
+.lights-bulb { stroke: #ffc94d; stroke-width: calc(var(--pitch) * 0.66); }
+.lights-core { stroke: #fff3d2; stroke-width: calc(var(--pitch) * 0.36); }
+.lights-off { stroke: var(--control); stroke-width: 1.4; }
+
+/* ---------- Las tres cosas ---------- */
+
+/* Los números van en una sola columna: si uno es largo, los otros dos se corren con él. */
+.report-facts { display: grid; grid-template-columns: minmax(74px, auto) 1fr; column-gap: 14px; margin: 0; padding: 0; list-style: none; }
+.report-facts li {
+  grid-column: 1 / -1; display: grid; grid-template-columns: minmax(74px, auto) 1fr; grid-template-columns: subgrid;
+  align-items: center; min-height: clamp(42px, 7svh, 58px); padding: 4px 0;
+}
+.report-facts li + li { border-top: 1px solid var(--linea); }
+.report-facts b { font: 800 clamp(2rem, 5.2svh, 2.7rem)/1 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.report-facts li > span { font-weight: 600; line-height: 1.2; }
+.report-facts small { margin-left: 0.5em; font-size: 1em; font-weight: 500; color: var(--tinta-2); white-space: nowrap; }
+
+/* ---------- La escena ---------- */
+
+/* En un celular bajito todo se junta un poco, para que el botón quede a la vista. */
+.report .sponsor-floor { justify-content: center; gap: clamp(12px, 6svh - 14px, 38px); padding: clamp(38px, 6svh, 50px) 0 4px; }
+.report .lights { max-height: max(84px, 30svh - 80px); }
+.report-actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.report-actions .report-print.boton { width: 68px; padding: 0; border: 2px solid var(--control); border-radius: 50%; background: none; color: var(--tinta); }
+.report-print svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+@media screen and (min-width: 900px) {
+  .report .sponsor-floor { justify-content: center; gap: 30px; padding: max(120px, 17svh) 0 34px; }
+  .report .lights { max-height: 44svh; }
+}
+
+/* ---------- Lo que sigue ---------- */
+
+.report-about { display: grid; gap: 4px; color: var(--tinta-2); }
+.report-about h2 { margin-bottom: 8px; color: var(--tinta); }
+.report-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.report-rows li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 16px; padding: 12px 0; border-top: 1px solid var(--linea); font-weight: 600; }
+.report-rows li:first-child { border-top: 0; }
+.report-count { font-weight: 500; color: var(--tinta-2); white-space: nowrap; }
+.report-count b { margin-right: 0.08em; color: var(--tinta); font: 800 2.1rem/1 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.report-share { grid-column: 1 / -1; width: 100%; height: 10px; border-radius: 5px; }
+.report-share rect:first-child { fill: var(--linea); }
+.report-share rect:last-child { fill: var(--verde); }
+:is(.report-check, .report-inside) { display: grid; gap: 28px; }
+.report-contract { display: grid; gap: 4px; }
+.report-contract .check-out:not(.boton) { justify-self: start; text-align: left; }
+
+/* ---------- En el panel: la misma imagen, en una tarjeta de noche ---------- */
+
+.report-card { position: relative; isolation: isolate; overflow: hidden; padding: 28px 24px 18px; border-radius: 32px; background: var(--papel); color: var(--tinta); }
+.report-card > .flat-sky { z-index: -1; }
+.report-card .big { --big: 8.6rem; }
+.report-card .sponsor-floor { gap: 22px; padding-top: 26px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Se prenden por filas, y el resplandor llega cuando ya están todas. */
+  .lights-row { animation: lights-on 240ms linear calc(var(--row) * var(--t-fila) + 160ms) backwards; }
+  .lights-glow { animation: lights-on 700ms linear 420ms backwards; }
+}
+@keyframes lights-on { from { opacity: 0; } }
