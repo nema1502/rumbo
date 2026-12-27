@@ -28,10 +28,13 @@ async function issueLocked(repo: Repo, pass: Pass, issue: Issue): Promise<Pass> 
 
   // Que todavía no figure no descarta un envío en curso. Un reintento sólo consulta:
   // ni vuelve a emitir ni puede liberar la reserva por el fallo de otra simulación.
+  // Vencida la reserva, ese envío ya no puede entrar, y se manda otra vez sin soltar el lugar. Tampoco así se emite ni se
+  // cobra dos veces: es la misma cuenta en el mismo contrato, que da un solo pase por cuenta y lo mira antes de cobrar.
   if (reservation.retry || !send) {
     const previous = await status();
     if (previous.has_pass) return activate(previous.number);
-    throw new Error("La red todavía no confirma la credencial");
+    if (!reservation.expired || !send) throw new Error("La red todavía no confirma la credencial");
+    await repo.renewIssue(pass.id, reservation.id);
   }
   let result;
   try {

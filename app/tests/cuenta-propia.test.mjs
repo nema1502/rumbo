@@ -10,7 +10,7 @@ import { entornoDePrueba, eventoDePrueba, pedido } from "./lib/entorno.mjs";
 entornoDePrueba();
 process.env.RUMBO_TRUSTED_IP_HEADER = "x-real-ip";
 const { Address, Keypair, Networks, StrKey, authorizeEntry, xdr } = await import("@stellar/stellar-sdk");
-const { getRepo } = await import("../src/server/repo.ts");
+const { getRepo, ISSUE_EXPIRES_MS } = await import("../src/server/repo.ts");
 const stellar = await import("../src/server/stellar.ts");
 const propia = await import("../src/server/cuenta-propia.ts");
 const { registrationAttempts, walletChallengeAttempts } = await import("../src/server/limites.ts");
@@ -369,4 +369,25 @@ test("si se perdió la respuesta a la firma, se recupera el pase sin volver a fi
   const recuperado = await iniciar();
   assert.equal(recuperado.cuerpo.status, "created");
   assert.equal(submit.mock.callCount(), 1);
+});
+
+for (const precio of [0, 10]) test(`si lo firmado nunca entró, a los cinco minutos se pide otra firma, con la entrada ${precio ? "paga" : "gratis"}`, async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const d = await eventoDePrueba(repo, { precio });
+  await repo.updateEvent(d.event.id, { capacity: 1 });
+  const llave = Keypair.random();
+  cadena.conLinea.add(llave.publicKey());
+  const iniciar = async () => inscripcion({ ...d, email: `firma-vencida-${precio}@example.org` }, d.ticket, await probar(llave));
+  const firmarYMandar = async (r) => firma(d.event.slug, r.cuerpo.requestId, await firmarAutorizacion(r.cuerpo.authEntry, llave));
+  t.mock.method(stellar.rumboPass, "status", async () => ({ has_pass: false, number: 0 }));
+  t.mock.method(stellar.rumboPass, "submitSigned", async () => { throw new Error("el servidor se cortó antes de que llegue"); }, { times: 1 });
+
+  assert.equal((await firmarYMandar(await iniciar())).cuerpo.error, "network");
+  const antes = cadena.mandadas.length;
+  assert.equal((await iniciar()).cuerpo.error, "network", "todavía puede entrar: no se pide otra firma");
+  t.mock.timers.tick(ISSUE_EXPIRES_MS + 1);
+  const otra = await iniciar();
+  assert.deepEqual([otra.status, otra.cuerpo.status, otra.cuerpo.fn], [202, "needs_signature", precio ? "buy" : "register"]);
+  assert.equal((await firmarYMandar(otra)).status, 201);
+  assert.equal(cadena.mandadas.length, antes + 1, "una sola llegó a la red");
 });

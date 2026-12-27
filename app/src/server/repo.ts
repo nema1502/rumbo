@@ -196,8 +196,27 @@ export interface Pass {
   diet: string | null;
   /** La importación de lista de la que salió, o null si se inscribió sola. */
   importRunId: string | null;
-  /** Enviándose o pendiente de conciliación. No se exponen ni la ficha ni el destino. */
-  issuing?: true;
+  /**
+   * Enviándose o pendiente de conciliación. Vencida (ISSUE_EXPIRES_MS), si la red no tiene la credencial se puede mandar de
+   * nuevo. No se exponen ni la ficha ni el destino.
+   */
+  issuing?: "sent" | "expired";
+}
+
+/**
+ * Cuánto se espera a que aparezca una credencial que se mandó. Una transacción de Stellar vale un minuto
+ * (TX_TIMEOUT_SECONDS), y una de Solana, uno o dos: la que después de esto no figura en la red ya no va a entrar.
+ */
+export const ISSUE_EXPIRES_MS = 5 * 60_000;
+
+/** Las reservas tomadas antes de esta hora están vencidas. */
+const issueCutoff = (): string => new Date(Date.now() - ISSUE_EXPIRES_MS).toISOString();
+
+export interface IssueReservation {
+  id: string;
+  /** Ya estaba tomada: hubo un envío antes, y no se sabe cómo terminó. */
+  retry: boolean;
+  expired: boolean;
 }
 
 export interface NewPass {
@@ -512,7 +531,9 @@ export interface Repo {
   /** Los pases del evento con su persona, en una sola consulta (el escáner, la puerta, el panel y los CSV). */
   listPassesWithPerson(eventId: string): Promise<Array<{ pass: Pass; person: Person }>>;
   eventFull(event: Pick<EventRecord, "id" | "capacity">): Promise<boolean>;
-  reserveIssue(pass: Pass, contract: string, account: string): Promise<{ id: string; retry: boolean } | "sold_out" | "changed">;
+  reserveIssue(pass: Pass, contract: string, account: string): Promise<IssueReservation | "sold_out" | "changed">;
+  /** Para volver a mandar con una reserva vencida: es la misma, con la hora de ahora, y el lugar no se suelta. */
+  renewIssue(passId: string, id: string): Promise<void>;
   settleIssue(passId: string, id: string, activation: PassPatch | null): Promise<Pass>;
   updatePass(id: string, patch: PassPatch): Promise<Pass>;
 
@@ -767,7 +788,7 @@ function rowToPass(row: Row): Pass {
     contactConsentAt: strOrNull(row.contact_consent_at),
     diet: strOrNull(row.diet),
     importRunId: strOrNull(row.import_run_id),
-    ...(row.issue_id ? { issuing: true as const } : {}),
+    ...(row.issue_id ? { issuing: str(row.issue_reserved_at) < issueCutoff() ? ("expired" as const) : ("sent" as const) } : {}),
   };
 }
 
@@ -1206,7 +1227,7 @@ export class SqlRepo implements Repo {
 
   /** Conteo y reserva se confirman antes de enviar. Al consultar se conserva la ficha
    * original: una respuesta tardía todavía puede resolver esa emisión. */
-  async reserveIssue(pass: Pass, contract: string, account: string): Promise<{ id: string; retry: boolean } | "sold_out" | "changed"> {
+  async reserveIssue(pass: Pass, contract: string, account: string): Promise<IssueReservation | "sold_out" | "changed"> {
     return this.db.transaction(async (tx) => {
       const lock = tx.dialect === "postgres" ? " FOR UPDATE" : ""; // SQLite: BEGIN IMMEDIATE
       const event = await tx.one(`SELECT capacity FROM events WHERE id = ?${lock}`, [pass.eventId]);
@@ -1217,23 +1238,29 @@ export class SqlRepo implements Repo {
       const target = JSON.stringify([contract, account]);
       if (current.issuing) {
         if (row.issue_target !== target) return "changed";
-        return { id: str(row.issue_id), retry: true };
+        return { id: str(row.issue_id), retry: true, expired: current.issuing === "expired" };
       }
       const repo = new SqlRepo(tx);
       const type = await repo.getTicketType(current.ticketTypeId);
       if (!type || type.eventId !== pass.eventId) return "changed";
       if (isPublicKind(type.credentialKind) && await repo.eventFull({ id: pass.eventId, capacity: numOrNull(event.capacity) })) return "sold_out";
       const id = randomUUID();
-      await tx.run("UPDATE passes SET issue_id = ?, issue_target = ? WHERE id = ?", [id, target, pass.id]);
-      return { id, retry: false };
+      await tx.run("UPDATE passes SET issue_id = ?, issue_target = ?, issue_reserved_at = ? WHERE id = ?", [id, target, now(), pass.id]);
+      return { id, retry: false, expired: false };
     });
+  }
+
+  async renewIssue(passId: string, id: string): Promise<void> {
+    // Solo si sigue vencida: de dos que llegan a la vez, manda uno.
+    const renewed = await this.db.run("UPDATE passes SET issue_reserved_at = ? WHERE id = ? AND status = 'pending' AND issue_id = ? AND issue_reserved_at < ?", [now(), passId, id, issueCutoff()]);
+    if (!renewed) throw new Error("La reserva de emisión cambió");
   }
 
   /** No hay hueco entre soltar la reserva y activar. Una respuesta demorada no toca otro intento. */
   async settleIssue(passId: string, id: string, activation: PassPatch | null): Promise<Pass> {
     return this.db.transaction(async (tx) => {
       const row = await tx.one(
-        "UPDATE passes SET issue_id = NULL, issue_target = NULL WHERE id = ? AND status = 'pending' AND issue_id = ? RETURNING *",
+        "UPDATE passes SET issue_id = NULL, issue_target = NULL, issue_reserved_at = NULL WHERE id = ? AND status = 'pending' AND issue_id = ? RETURNING *",
         [passId, id],
       );
       if (!row) throw new Error("La reserva de emisión cambió");
@@ -1243,7 +1270,8 @@ export class SqlRepo implements Repo {
 
   async updatePass(id: string, patch: PassPatch): Promise<Pass> {
     if (patch.ticketTypeId !== undefined || patch.importRunId !== undefined) {
-      // Tipo e importación cambian juntos o no cambian. Una reserva congela ambos hasta conciliar.
+      // Tipo e importación cambian juntos o no cambian. Una reserva congela ambos hasta conciliar. Vencida, otra importación
+      // la puede retomar, pero con el tipo que tenía: si la credencial llegó a la red, está en ese contrato.
       // La versión anterior de Postgres no tiene la columna: sin la 035 no se emite ni se reasigna.
       if (this.db.dialect === "postgres") {
         const row = await this.db.one("SELECT * FROM passes WHERE id = ?", [id]);
@@ -1251,9 +1279,9 @@ export class SqlRepo implements Repo {
       }
       const onlyOwn = patch.importRunId === undefined ? " AND import_run_id IS NULL" : "";
       const changed = await this.db.run(
-        `UPDATE passes SET ticket_type_id = COALESCE(?, ticket_type_id), import_run_id = COALESCE(?, import_run_id)
-         WHERE id = ? AND status = 'pending' AND issue_id IS NULL${onlyOwn}`,
-        [patch.ticketTypeId ?? null, patch.importRunId ?? null, id],
+        `UPDATE passes SET ticket_type_id = CASE WHEN issue_id IS NULL THEN COALESCE(?, ticket_type_id) ELSE ticket_type_id END, import_run_id = COALESCE(?, import_run_id)
+         WHERE id = ? AND status = 'pending' AND (issue_id IS NULL OR issue_reserved_at < ?)${onlyOwn}`,
+        [patch.ticketTypeId ?? null, patch.importRunId ?? null, id, issueCutoff()],
       );
       if (!changed) {
         const pass = await this.getPass(id);

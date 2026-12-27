@@ -3,13 +3,13 @@ import { test } from "node:test";
 import { MOTOR, entornoDePrueba, eventoDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
-const { getRepo } = await import("../src/server/repo.ts");
+const { getRepo, ISSUE_EXPIRES_MS } = await import("../src/server/repo.ts");
 const { registerForEvent } = await import("../src/server/evento/inscripcion.ts");
 const { addAtDoor } = await import("../src/server/puerta.ts");
 const { prepareImport, parseGuests, activateBatch } = await import("../src/server/kit/importar.ts");
 const { closeDb } = await import("../src/server/base/index.ts");
 const { TurnTimeout } = await import("../src/server/compartido.ts");
-const { rumboPass, ContractError, trackIssuance } = await import("../src/server/stellar.ts");
+const { rumboPass, ContractError, SubmissionRejected, trackIssuance } = await import("../src/server/stellar.ts");
 let repo = getRepo();
 const accounts = { kind: "dev", getOrCreateForPerson: async (id) => `G${id}`, authSigner: async () => ({}) };
 const mailer = { kind: "dev", send: async () => ({ id: "1" }) };
@@ -236,4 +236,101 @@ test("una emisión incierta aún invisible no se reenvía ni pierde el lugar por
   visible = true;
   const a = await pedir(1);
   assert.deepEqual([intentos, b.reason, a.kind, a.chainNumber], [1, "sold_out", "created", 8]);
+});
+
+// ---------- Cuando nadie resolvió la reserva ----------
+
+/** Un reloj que solo avanza cuando la prueba lo dice. */
+function conReloj(t) {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  return { pasan: (ms) => t.mock.timers.tick(ms), vence: () => t.mock.timers.tick(ISSUE_EXPIRES_MS + 1) };
+}
+
+test("lo que nunca entró se manda de nuevo a los cinco minutos, y en el medio nadie toma ese lugar", async (t) => {
+  const reloj = conReloj(t);
+  const { otra, pedir } = await datos(1);
+  const enLaRed = new Set();
+  let envios = 0;
+  t.mock.method(rumboPass, "register", async (contract, account) => {
+    if (++envios < 3) throw new Error("el servidor se cortó antes de que llegue");
+    enLaRed.add(account);
+    return { hash: "h-tercera", number: 1 };
+  });
+  t.mock.method(rumboPass, "status", async (contract, account) => ({ has_pass: enLaRed.has(account), number: 1 }));
+
+  assert.equal((await pedir(1)).reason, "network");
+  reloj.pasan(ISSUE_EXPIRES_MS - 1_000);
+  assert.deepEqual([(await pedir(1)).reason, envios], ["network", 1], "todavía puede entrar: solo pregunta");
+  reloj.vence();
+  assert.equal((await pedir(2, otra)).reason, "sold_out", "vencida, la reserva sigue ocupando su lugar");
+  assert.deepEqual([(await pedir(1)).reason, envios], ["network", 2], "se mandó otra vez, y también se perdió");
+  assert.deepEqual([(await pedir(1)).reason, envios], ["network", 2], "los cinco minutos se cuentan desde el último envío");
+  reloj.vence();
+  const final = await pedir(1);
+  assert.deepEqual([final.kind, final.pass.txHash, envios], ["created", "h-tercera", 3]);
+  assert.equal((await pedir(2, otra)).reason, "sold_out");
+});
+
+test("una entrada paga se cobra una sola vez, aunque la respuesta se pierda y la red tarde en mostrarla", async (t) => {
+  const reloj = conReloj(t);
+  const { event, pedir } = await datos(5);
+  const paga = await repo.createTicketType({ eventId: event.id, name: "Paga", priceUsdc: 10, contractId: "CPAGA" });
+  // Como el contrato de verdad: un pase por cuenta, y lo mira antes de cobrar.
+  const pases = new Set();
+  const cobros = [];
+  t.mock.method(rumboPass, "buy", async (contract, account) => {
+    if (pases.has(contract + account)) throw new ContractError("AlreadyHasPass", 2);
+    pases.add(contract + account);
+    cobros.push(account);
+    throw new Error("la compra entró, y la respuesta se perdió");
+  });
+  let atrasado = true;
+  t.mock.method(rumboPass, "status", async (contract, account) => ({ has_pass: !atrasado && pases.has(contract + account), number: 1 }));
+
+  assert.equal((await pedir(1, paga)).reason, "network");
+  assert.equal((await pedir(1, paga)).reason, "network");
+  assert.equal(rumboPass.buy.mock.callCount(), 1, "el reintento pregunta, no compra");
+  reloj.vence();
+  assert.equal((await pedir(1)).reason, "ticket_mismatch", "ni vencida se cambia por otra entrada, que se cobraría aparte");
+  // Lo peor que puede pasar: contesta un nodo atrasado y se manda la compra otra vez. La frena el contrato.
+  assert.equal((await pedir(1, paga)).reason, "network");
+  assert.equal(rumboPass.buy.mock.callCount(), 2);
+  atrasado = false;
+  const final = await pedir(1, paga);
+  assert.deepEqual([final.kind, final.paid, cobros.length], ["created", true, 1]);
+});
+
+test("a los cinco minutos otra lista retoma lo que quedó sin resolver, con la entrada que ya tenía", async (t) => {
+  const reloj = conReloj(t);
+  const { event, ticket, otra } = await datos(1);
+  const rows = parseGuests("name,email\nVera Lista,vera@example.org");
+  const importar = (tipo) => prepareImport(repo, event, rows, { mapping: {}, statuses: ["approved"], defaultTypeId: tipo.id });
+  const enviados = [];
+  const chain = {
+    register: async (contract) => {
+      enviados.push(contract);
+      if (enviados.length === 1) throw new Error("el servidor se cortó antes de que llegue");
+      return { hash: "h", number: 1 };
+    },
+    status: async () => ({ has_pass: false, number: 0 }),
+  };
+  const activar = (run) => activateBatch(repo, event, run.id, 5, { accounts, mailer, chain, lang: "es" });
+  assert.equal((await activar((await importar(ticket)).run)).failed, 1);
+  assert.equal((await importar(otra)).summary.alreadyHere, 1, "todavía puede entrar: no se la toca");
+  reloj.vence();
+  const { run, summary } = await importar(otra);
+  assert.deepEqual([summary.resumed, summary.alreadyHere, summary.byType], [1, 0, { [ticket.id]: 1 }]);
+  assert.equal((await activar(run)).activated, 1);
+  assert.deepEqual(enviados, [ticket.contractId, ticket.contractId], "la credencial podía estar en ese contrato, y ahí se mandó de nuevo");
+});
+
+test("si la red asegura que no entró, el lugar se suelta en el momento", async (t) => {
+  const { pedir, otra, ticket } = await datos(1);
+  t.mock.method(rumboPass, "register", (contract) => trackIssuance(async (hooks) => {
+    await hooks.onSubmitted("h");
+    if (contract === ticket.contractId) throw new SubmissionRejected("venció sin entrar", null);
+    return { hash: "h", number: 1 };
+  }));
+  assert.equal((await pedir(1)).reason, "network");
+  assert.equal((await pedir(2, otra)).kind, "created");
 });

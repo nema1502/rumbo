@@ -265,8 +265,8 @@ async function lookupKnown(repo: Repo, event: EventRecord, parsed: ParsedGuests)
   return { personOf, passOf, emailsOfName };
 }
 
-/** Un pase pendiente que dejó una importación que se cortó: nadie lo va a activar salvo que otra importación lo retome. */
-const isResumable = (pass: Pass | undefined): pass is Pass => pass !== undefined && pass.status === "pending" && !pass.issuing && pass.importRunId !== null;
+/** Un pase pendiente que dejó una importación que se cortó: nadie lo va a activar salvo que otra importación lo retome. Con un envío en curso todavía no. */
+const isResumable = (pass: Pass | undefined): pass is Pass => pass !== undefined && pass.status === "pending" && pass.issuing !== "sent" && pass.importRunId !== null;
 
 // ---------- La vista previa ----------
 
@@ -502,14 +502,15 @@ export async function prepareImport(repo: Repo, event: EventRecord, parsed: Pars
       continue;
     }
     if (existing) {
-      // Quedó pendiente de una importación que se cortó: pasa a esta, con la entrada y la dieta de esta lista.
+      // Quedó pendiente de una importación que se cortó: pasa a esta, con la entrada y la dieta de esta lista. Si llegó a
+      // mandarse, conserva la entrada que tenía.
       const resumed = await repo.updatePass(existing.id, { importRunId: run.id, ticketTypeId: type.id, ...(row.diet ? { diet: row.diet } : {}) });
       if (resumed.importRunId !== run.id) {
         summary.alreadyHere++;
         continue;
       }
       summary.resumed++;
-      count(type);
+      count(typeById.get(resumed.ticketTypeId) ?? type);
       continue;
     }
     const person = knownPerson ?? (await repo.upsertPerson({ name: row.name, email }));

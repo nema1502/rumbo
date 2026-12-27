@@ -519,7 +519,9 @@ async function startOwnAccountRegistration(
   try {
     const chain = ownChain();
     if (args.pass.issuing) {
-      return finishRegistration(repo, args, args.contractId, null);
+      // Lo que mandó otro intento puede haber entrado. Si no figura y ya venció, hace falta otra firma.
+      const recovered = await finishRegistration(repo, args, args.contractId, null);
+      if (recovered.kind === "created" || args.pass.issuing !== "expired") return recovered;
     }
     await chain.ensureAccount(args.account);
     if (paid) {
