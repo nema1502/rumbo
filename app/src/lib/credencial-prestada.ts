@@ -11,11 +11,28 @@ import type { LiveGrant } from "./qr-live.ts";
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const KEY = "rumbo.muestra.credencial";
 
-export interface LentPass {
+/** La última credencial de muestra de este navegador. */
+export interface SamplePass {
   eventId: string;
+  passId: string;
+  /** El nombre inventado con el que entró. */
+  name: string;
   /** La clave del enlace de la credencial, para volver a ella. */
   accessKey: string;
-  grant: LiveGrant;
+  /** Lo que trae su entrada: a las otras mesas no tiene a qué ir. */
+  benefits: string[];
+  /** Con lo que se arma su QR. Está solo mientras la credencial está abierta. */
+  grant?: LiveGrant;
+}
+export type LentPass = SamplePass & { grant: LiveGrant };
+
+function read(store: Store): SamplePass | null {
+  try {
+    const pass = JSON.parse(store.getItem(KEY) ?? "null") as SamplePass | null;
+    return pass?.passId ? pass : null;
+  } catch {
+    return null;
+  }
 }
 
 export function lendPass(store: Store, pass: LentPass): void {
@@ -26,27 +43,36 @@ export function lendPass(store: Store, pass: LentPass): void {
   }
 }
 
-/** La credencial se cerró. Si después se abrió otra, la prestada es esa y no se toca. */
+/** La credencial se cerró: ya no se puede leer, y queda cómo volver a ella. Si después se abrió otra, no se toca. */
 export function takeBackPass(store: Store, passId: string): void {
+  const pass = read(store);
+  if (pass?.passId !== passId) return;
+  const { grant: _, ...rest } = pass;
   try {
-    if (JSON.parse(store.getItem(KEY) ?? "null")?.grant?.passId === passId) store.removeItem(KEY);
+    store.setItem(KEY, JSON.stringify(rest));
   } catch {
-    /* no había nada que se entienda */
+    /* no se pudo guardar cuando se prestó, y tampoco ahora */
   }
 }
 
-/** La credencial de ese evento que está abierta en este navegador, o null. */
-export function lentPass(store: Store, eventId: string): LentPass | null {
-  try {
-    const pass = JSON.parse(store.getItem(KEY) ?? "null") as LentPass | null;
-    return pass?.eventId === eventId && pass.grant?.passId ? pass : null;
-  } catch {
-    return null;
-  }
+/** La última credencial de ese evento en este navegador, abierta o no, o null. */
+export function lastPass(store: Store, eventId: string): SamplePass | null {
+  const pass = read(store);
+  return pass?.eventId === eventId ? pass : null;
+}
+
+export const isLent = (pass: SamplePass | null): pass is LentPass => Boolean(pass?.grant);
+
+export const passHref = ({ passId, accessKey }: SamplePass): string => `/p/${encodeURIComponent(passId)}?k=${encodeURIComponent(accessKey)}`;
+
+/** Vuelve a la credencial. A esta pestaña la abrió la guía: al cerrarla queda la credencial. Si no se puede, se va a ella desde acá. */
+export function backToPass(pass: SamplePass): void {
+  if (isLent(pass)) window.close();
+  setTimeout(() => location.assign(passHref(pass)), isLent(pass) ? 300 : 0);
 }
 
 /** El texto del QR de este instante. `station`: el puesto que cuenta gente, si el escáner lo sabe y la credencial todavía no. */
-export async function lentPayload({ grant, accessKey }: LentPass, station: number | null, nowMs: number): Promise<string> {
+export async function lentPayload({ grant, accessKey }: Pick<LentPass, "grant" | "accessKey">, station: number | null, nowMs: number): Promise<string> {
   const gate = grant.gate && { ...grant.gate, station: station ?? grant.gate.station };
   const phone = gate ? await certifiedPhone(grant.passId, gate.account, accessKey) : null;
   return currentPayload(grant, gate, phone === "retry" ? null : phone, nowMs);

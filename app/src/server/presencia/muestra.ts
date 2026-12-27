@@ -8,12 +8,10 @@ import { listStationCodes } from "../panel.ts";
 import { getRepo, type Benefit, type EventRecord, type PassView } from "../repo.ts";
 import { fromStroops } from "../stellar.ts";
 import { eventBallots } from "../voto/votacion.ts";
-import { countedPlace, getEventGate, getEventPool, isOpen, presenceCounts, type EventGate, type OpenPool } from "./tablas.ts";
+import { countedPlace, getEventGate, getEventPool, isOpen, presenceCounts, type OpenPool } from "./tablas.ts";
 
 /** Pasado esto desde que entró, si no contó es que se leyó sin las dos firmas. */
 const COUNTING_MS = 2 * 60_000;
-
-const poolPath = (gate: EventGate, pool: OpenPool) => `/pozo/${gate.poolContract}/${pool.poolId}`;
 
 /** Los puestos con su código, en el orden del evento: la puerta y sus mesas. Se llama solo con el evento de muestra. */
 export async function sampleStations(eventId: string, benefits: readonly Benefit[]): Promise<SampleStation[]> {
@@ -30,8 +28,8 @@ export async function sampleStations(eventId: string, benefits: readonly Benefit
 
 export interface SampleEvent {
   stations: SampleStation[];
-  /** La página del auspicio, o null si todavía no abrió. */
-  sponsor: string | null;
+  /** La página del auspicio y su pozo, o null si todavía no abrió. */
+  sponsor: { path: string; pool: OpenPool } | null;
 }
 
 /** Null en cualquier evento que no sea el de muestra: el código de un puesto no se le muestra a nadie. */
@@ -39,28 +37,26 @@ export async function sampleEvent(event: EventRecord): Promise<SampleEvent | nul
   const gate = await getEventGate(event.id);
   if (!gate?.autoAuthorize || stationCodesExpired(event)) return null;
   const [pool, stations] = await Promise.all([getEventPool(event.id), getRepo().listBenefits(event.id).then((b) => sampleStations(event.id, b))]);
-  return { stations, sponsor: gate.poolContract && isOpen(pool) ? poolPath(gate, pool) : null };
+  return { stations, sponsor: gate.poolContract && isOpen(pool) ? { path: `/pozo/${gate.poolContract}/${pool.poolId}`, pool } : null };
 }
 
 /** La puerta y la página del auspicio, con el auspicio ya abierto: lo que anuncia quien publica el evento de muestra. */
 export async function sampleDoor(event: EventRecord): Promise<{ code: string; path: string } | null> {
   const sample = await sampleEvent(event);
   const door = sample?.stations.find((s) => s.benefitId === null);
-  return sample?.sponsor && door ? { code: formatStationCode(door.code), path: sample.sponsor } : null;
+  return sample?.sponsor && door ? { code: formatStationCode(door.code), path: sample.sponsor.path } : null;
 }
 
 /** Por dónde va esta credencial en la guía. Null si el evento no es el de muestra. */
 export async function sampleGuide({ event, pass }: Pick<PassView, "event" | "pass">): Promise<GuideState | null> {
   const sample = await sampleEvent(event);
   if (!sample) return null;
-  const [pool, place, counts, ballots, token] = await Promise.all([getEventPool(event.id), countedPlace(event.id, pass.id), presenceCounts(event.id), eventBallots(event.id), reportToken(event.id)]);
+  const [place, counts, ballots, token] = await Promise.all([countedPlace(event.id, pass.id), presenceCounts(event.id), eventBallots(event.id), reportToken(event.id)]);
+  const { path, pool } = sample.sponsor ?? {};
   const late = pass.checkedInAt !== null && Date.now() - Date.parse(pass.checkedInAt) > COUNTING_MS;
   return {
     stations: sample.stations,
-    sponsor:
-      sample.sponsor && isOpen(pool)
-        ? { path: sample.sponsor, perPerson: fromStroops(pool.perPerson), place, closed: place !== null ? null : counts.counted >= pool.maxPeople ? "full" : late ? "missed" : null }
-        : null,
+    sponsor: path && pool ? { path, perPerson: fromStroops(pool.perPerson), place, closed: place !== null ? null : counts.counted >= pool.maxPeople ? "full" : late ? "missed" : null } : null,
     ballot: ballots.find((b) => b.status === "open")?.id ?? null,
     report: token && reportPath(token),
   };

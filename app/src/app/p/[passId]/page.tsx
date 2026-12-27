@@ -64,8 +64,8 @@ export default async function PassPage({ params, searchParams }: { params: Param
   return (
     <section className="pantalla credencial-pantalla">
       <div className="pantalla-cuerpo">
-        <VotacionesCredencial eventId={view.event.id} passId={view.pass.id} accessKey={key} checkedIn={view.checkedIn}>
-          <Credencial view={view} evento={view.event.name} detalle={detalle} t={t} qr={<QrRotante grant={view.live} accessKey={key} />} accessKey={key} {...(guide ? { guide, guia: <GuiaMuestra eventId={view.event.id} grant={view.live} accessKey={key} /> } : {})}>
+        <VotacionesCredencial eventId={view.event.id} passId={view.pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})}>
+          <Credencial view={view} evento={view.event.name} detalle={detalle} t={t} qr={<QrRotante grant={view.live} accessKey={key} />} accessKey={key} {...(guide ? { guide, guia: <GuiaMuestra eventId={view.event.id} name={view.person.name} grant={view.live} accessKey={key} /> } : {})}>
             <p className="apagado chico credencial-ayuda">{t("evento.credencial.mostra")}</p>
             <CredencialGuardar
               clave={key}

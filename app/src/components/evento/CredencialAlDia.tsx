@@ -16,7 +16,7 @@ const POLL_MS = 60_000;
 /** Recién leída en un evento con auspicio: falta poco para que cuente, y se dice apenas pasa. */
 const POLL_COUNTING_MS = 15_000;
 /** Con la guía del evento de muestra a la vista: los pasos se tildan apenas pasan. */
-const POLL_GUIDE_MS = 4_000;
+const POLL_GUIDE_MS = 5_000;
 /** Y si en este rato no cambió nada, vuelve al minuto: una pestaña olvidada no le sigue preguntando al servidor. */
 const GUIDE_QUIET_MS = 3 * 60_000;
 
@@ -93,6 +93,8 @@ export function CredencialAlDia({ passId, accessKey, initial, children }: { pass
       ultimo.current.cambio = Date.now();
       void traer();
     };
+    // La guía recién apareció, o se volvió a ella después de votar: no espera a la próxima vuelta.
+    if (deCerca) alVolver();
     document.addEventListener("visibilitychange", alVolver);
     return () => {
       clearInterval(timer);

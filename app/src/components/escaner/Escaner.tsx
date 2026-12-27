@@ -1052,11 +1052,13 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
 
         {cola && !cola.persistent && <Aviso>{t("escaner.sinPersistencia")}</Aviso>}
 
-        <div className="fila esc-pie">
-          <button type="button" className="enlace" onClick={() => void cerrarPuesto()}>
-            {t("escaner.salir")}
-          </button>
-        </div>
+        {!sinPrender && (
+          <div className="fila esc-pie">
+            <button type="button" className="enlace" onClick={() => void cerrarPuesto()}>
+              {t("escaner.salir")}
+            </button>
+          </div>
+        )}
       </div>
 
       {veredicto && <Veredicto veredicto={veredicto} puesto={puesto} timezone={snapshot.event.timezone} auspicio={auspicio} onCerrar={cerrarVeredicto} onEntregar={canjePendienteRef.current ? entregarIgual : undefined} />}

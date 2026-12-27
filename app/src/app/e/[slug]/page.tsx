@@ -124,8 +124,14 @@ export default async function EventPage({ params, searchParams }: { params: Para
         )}
       </header>
       <div className="evento-entradas">
+        {sample && oneTap.length === 0 && (
+          <Aviso>
+            {t("muestra.evento.texto")} {t("muestra.evento.inventado")}
+          </Aviso>
+        )}
         {oneTap.length > 0 && (
           <EntrarDeMuestra
+            eventId={event.id}
             slug={slug}
             action={sampleRegisterAction}
             start={Math.floor(Math.random() * SAMPLE_NAMES)}
@@ -144,7 +150,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
             })}
           />
         )}
-        {oneTap.length < tickets.length && <h2 className="evento-subtitulo">{t("evento.entradas")}</h2>}
+        {(oneTap.length === 0 || oneTap.length < tickets.length) && <h2 className="evento-subtitulo">{t("evento.entradas")}</h2>}
         {listOnly ? (
           <Aviso>{t("evento.porLista")}</Aviso>
         ) : tickets.length === 0 ? (

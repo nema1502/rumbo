@@ -5,13 +5,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
-import { lentPass, lentPayload, type LentPass } from "@/lib/credencial-prestada.ts";
+import { backToPass, isLent, lastPass, lentPayload, passHref, type SamplePass } from "@/lib/credencial-prestada.ts";
 import type { ScanSnapshot, Verdict } from "@/lib/escaner-api.ts";
 import { nextStation, stationMove, type SampleStation } from "@/lib/guia-muestra.ts";
 
-const abiertaDe = (eventId: string): LentPass | null => {
+const guardadaDe = (eventId: string): SamplePass | null => {
   try {
-    return lentPass(localStorage, eventId);
+    return lastPass(localStorage, eventId);
   } catch {
     return null;
   }
@@ -34,17 +34,20 @@ interface Props {
 
 export function LeerAbierta({ snapshot, onAbierta, ultima, cambiando, anotando, desfaseMs, onLeer, onPuesto }: Props) {
   const t = useT();
-  const [abierta, setAbierta] = useState<LentPass | null>(null);
+  /** La última credencial de este navegador, y si está abierta. */
+  const [pase, setPase] = useState<SamplePass | null>(null);
+  const abierta = isLent(pase);
   const [falta, setFalta] = useState(false);
   const { event, station, gate, sampleStations = [] } = snapshot;
-  const move = stationMove(ultima, station.kind === "gate");
-  const siguiente = nextStation(sampleStations, station.kind === "gate" ? null : station.id);
+  const enPuerta = station.kind === "gate";
+  const siguiente = nextStation(sampleStations, enPuerta ? null : station.id, pase?.benefits);
+  const move = stationMove(ultima, enPuerta && siguiente !== null);
 
   useEffect(() => {
     const mirar = () => {
-      const pase = abiertaDe(event.id);
-      setAbierta(pase);
-      onAbierta(pase !== null);
+      const guardada = guardadaDe(event.id);
+      setPase(guardada);
+      onAbierta(isLent(guardada));
     };
     mirar();
     window.addEventListener("storage", mirar);
@@ -56,20 +59,15 @@ export function LeerAbierta({ snapshot, onAbierta, ultima, cambiando, anotando, 
   }, [event.id, onAbierta]);
 
   const leer = useCallback(async () => {
-    const pase = abiertaDe(event.id);
-    setFalta(!pase);
-    if (pase) onLeer(await lentPayload(pase, gate?.station ?? null, Date.now() + desfaseMs));
+    const guardada = guardadaDe(event.id);
+    setFalta(!isLent(guardada));
+    if (isLent(guardada)) onLeer(await lentPayload(guardada, gate?.station ?? null, Date.now() + desfaseMs));
   }, [event.id, gate?.station, desfaseMs, onLeer]);
 
-  /** La pestaña la abrió la guía: al cerrarla se vuelve a la credencial. Si el navegador no deja, se va a ella desde acá. */
-  function volver() {
-    if (!abierta) return;
-    window.close();
-    setTimeout(() => location.assign(`/p/${encodeURIComponent(abierta.grant.passId)}?k=${encodeURIComponent(abierta.accessKey)}`), 300);
-  }
-
+  const tocaLeer = move === "read" || move === "again";
+  const tocaVolver = move === "back" || move === "refused";
   const paraLeer = (
-    <Boton key="leer" grande={move === "read" || move === "again"} variante={abierta && (move === "read" || move === "again") ? "primario" : "secundario"} disabled={cambiando} onClick={() => void leer()}>
+    <Boton key="leer" grande={tocaLeer} variante={abierta && tocaLeer ? "primario" : "secundario"} disabled={cambiando} onClick={() => void leer()}>
       {t(ultima === "ok" || ultima === "already" ? "muestra.escaner.otraVez" : "muestra.escaner.leer")}
     </Boton>
   );
@@ -78,8 +76,8 @@ export function LeerAbierta({ snapshot, onAbierta, ultima, cambiando, anotando, 
       {t("muestra.escaner.siguiente", { puesto: siguiente.name || t("escaner.puerta") })}
     </Boton>
   );
-  const paraVolver = abierta && move === "back" && (
-    <Boton key="volver" grande disabled={anotando} aria-busy={anotando} onClick={volver}>
+  const paraVolver = abierta && (
+    <Boton key="volver" grande={tocaVolver} variante={tocaVolver ? "primario" : "secundario"} disabled={anotando} aria-busy={anotando} onClick={() => backToPass(pase)}>
       {t(anotando ? "muestra.escaner.anotando" : "muestra.escaner.volver")}
     </Boton>
   );
@@ -91,12 +89,12 @@ export function LeerAbierta({ snapshot, onAbierta, ultima, cambiando, anotando, 
           {t(`muestra.escaner.${move}`)}
         </p>
       )}
-      {move === "back" ? [paraVolver, paraLeer, paraSeguir] : move === "next" ? [paraSeguir, paraLeer] : [paraLeer, paraSeguir]}
-      {falta && !abierta && (
+      {tocaVolver ? [paraVolver, paraLeer, paraSeguir] : move === "next" ? [paraSeguir, paraLeer, paraVolver] : [paraLeer, paraSeguir, paraVolver]}
+      {!abierta && (falta || pase) && (
         <Aviso tono="alerta">
           {t("muestra.escaner.ninguna")}{" "}
-          <a className="enlace" href={`/e/${encodeURIComponent(event.slug)}`}>
-            {t("muestra.escaner.inscribirme")}
+          <a className="enlace" href={pase ? passHref(pase) : `/e/${encodeURIComponent(event.slug)}`}>
+            {pase ? t("muestra.volverA", { nombre: pase.name }) : t("muestra.escaner.inscribirme")}
           </a>
         </Aviso>
       )}

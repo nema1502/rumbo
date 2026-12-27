@@ -26,6 +26,7 @@
 .guia-paso p { font-size: 0.95rem; line-height: 1.45; }
 .guia-paso .boton { margin: 4px 0; min-height: 48px; }
 .guia-pasos li[data-estado="now"] .boton { width: 100%; }
+.guia-fin { display: grid; gap: 12px; margin: 8px 0; padding-top: 14px; border-top: 1px solid var(--linea); }
 /* El pago: la moneda al lado de la cuenta de gente */
 .guia-pago { display: flex; align-items: center; gap: 14px; min-height: 48px; }
 .guia-moneda { flex: none; min-width: 44px; height: 44px; padding: 0 6px; border-radius: 22px; display: grid; place-items: center; background: var(--amarillo); color: var(--sobre-color); border: 2px solid var(--amarillo-barra); font-family: var(--display); font-weight: 800; font-size: 1.1rem; }

@@ -40,7 +40,7 @@ function yaVoto(ballotId: string | null | undefined, passId: string): boolean {
 /** El final de las claves de texto de cada paso. */
 const TEXTO: Record<GuideStepId, string> = { door: "puerta", table: "mesa", sponsor: "auspicio", vote: "voto", report: "informe" };
 
-export function GuiaMuestra({ eventId, grant, accessKey }: { eventId: string; grant: LiveGrant; accessKey: string }) {
+export function GuiaMuestra({ eventId, name, grant, accessKey }: { eventId: string; name: string; grant: LiveGrant; accessKey: string }) {
   const t = useT();
   const lang = useLang();
   const { checkedIn, benefits, guide, gate = grant.gate, consulta } = useEstadoCredencial();
@@ -69,18 +69,22 @@ export function GuiaMuestra({ eventId, grant, accessKey }: { eventId: string; gr
     // Con cada consulta: el voto lo anota la tarjeta de más abajo.
   }, [ballot, passId, consulta]);
 
+  // Se presta con cada consulta y se devuelve solo al irse: si se devolviera entre una y otra, un escáner a la vista en otra
+  // ventana creería que se cerró y prendería la cámara.
   useEffect(() => {
-    const prestar = () => lendPass(localStorage, { eventId, accessKey, grant: { ...grant, ...(gate ? { gate } : {}) } });
-    const devolver = () => takeBackPass(localStorage, passId);
+    const prestar = () => lendPass(localStorage, { eventId, passId, name, accessKey, benefits: benefits.map((b) => b.id), grant: { ...grant, ...(gate ? { gate } : {}) } });
     prestar();
     window.addEventListener("pageshow", prestar);
+    return () => window.removeEventListener("pageshow", prestar);
+  }, [eventId, passId, name, accessKey, benefits, grant, gate]);
+  useEffect(() => {
+    const devolver = () => takeBackPass(localStorage, passId);
     window.addEventListener("pagehide", devolver);
     return () => {
-      window.removeEventListener("pageshow", prestar);
       window.removeEventListener("pagehide", devolver);
       devolver();
     };
-  }, [eventId, accessKey, grant, gate, passId]);
+  }, [passId]);
 
   const terminada = isGuideOver(steps);
   const siguiendo = !notas.cerrada && !terminada;
@@ -109,7 +113,7 @@ export function GuiaMuestra({ eventId, grant, accessKey }: { eventId: string; gr
 
   if (notas.cerrada) {
     return (
-      <Boton variante="secundario" className="guia-abrir" onClick={() => anotar({ cerrada: false })}>
+      <Boton id="guia" variante="secundario" className="guia-abrir a-la-vista" onClick={() => anotar({ cerrada: false })}>
         {t("muestra.guia.abrir")}
       </Boton>
     );
@@ -123,12 +127,12 @@ export function GuiaMuestra({ eventId, grant, accessKey }: { eventId: string; gr
     if (status === "counting") return t("muestra.auspicio.contando");
     if (status === "missed") return t(`muestra.auspicio.${sponsor?.closed}`);
     if (id === "sponsor" && status === "later") return t("muestra.auspicio.texto", datos);
-    if (status !== "now") return null;
+    if (status !== "now" && status !== "open") return null;
     return t(id === "door" && !sponsor ? "muestra.puerta.sinAuspicio" : `muestra.${TEXTO[id]}.texto`);
   };
 
   return (
-    <section ref={caja} className="tarjeta tarjeta-alzada guia" aria-labelledby="guia-titulo">
+    <section ref={caja} id="guia" className="tarjeta tarjeta-alzada guia a-la-vista" aria-labelledby="guia-titulo">
       <header className="guia-cabeza">
         <h2 id="guia-titulo">{t(terminada ? "muestra.guia.fin" : "muestra.guia.titulo")}</h2>
         <button type="button" className="guia-cerrar" aria-label={t("muestra.guia.cerrar")} title={t("muestra.guia.cerrar")} onClick={() => anotar({ cerrada: true })}>
@@ -142,6 +146,7 @@ export function GuiaMuestra({ eventId, grant, accessKey }: { eventId: string; gr
           const { id, status, href } = step;
           const hecho = status === "done";
           const texto = detalle(step);
+          const conBoton = status === "now" || status === "open" || (id === "sponsor" && (hecho || status === "missed"));
           return (
             <li key={id} data-estado={status} data-nuevo={hecho && !deAntes.includes(id) ? "" : undefined} aria-current={status === "now" ? "step" : undefined}>
               <span className="guia-marca" aria-hidden="true">
@@ -151,11 +156,16 @@ export function GuiaMuestra({ eventId, grant, accessKey }: { eventId: string; gr
                 <strong>{t(`muestra.${TEXTO[id]}.${hecho ? "hecho" : "titulo"}`, datos)}</strong>
                 {texto && <p>{texto}</p>}
                 {hecho && id === "sponsor" && sponsor?.place && <Pago monto={datos.monto} place={sponsor.place} />}
-                {(status === "now" || (id === "sponsor" && (hecho || status === "missed"))) && (
+                {conBoton && id === "vote" && (
+                  // Sin cambiar la dirección: con un #ancla de por medio, Atrás no volvía a mostrar la credencial.
+                  <Boton onClick={() => document.getElementById(href.slice(1))?.scrollIntoView()}>{t("muestra.voto.boton")}</Boton>
+                )}
+                {conBoton && id !== "vote" && (
                   <a
                     className={`boton ${status === "now" ? "boton-primario" : "boton-secundario"}`}
                     href={href}
-                    {...(id === "vote" ? {} : { target: "_blank", rel: "noopener" })}
+                    target="_blank"
+                    rel="noopener"
                     onClick={id === "report" ? () => anotar({ informe: true }) : undefined}
                   >
                     {t(`muestra.${TEXTO[id]}.boton`, datos)}
@@ -166,6 +176,14 @@ export function GuiaMuestra({ eventId, grant, accessKey }: { eventId: string; gr
           );
         })}
       </ol>
+      {terminada && (
+        <div className="guia-fin">
+          <p>{t("muestra.guia.finTexto")}</p>
+          <a className="boton boton-primario" href="/admin/nuevo">
+            {t("muestra.guia.finBoton")}
+          </a>
+        </div>
+      )}
     </section>
   );
 }

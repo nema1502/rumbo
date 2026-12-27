@@ -44,8 +44,11 @@ export interface GuideProgress {
 }
 
 export type GuideStepId = "door" | "table" | "sponsor" | "vote" | "report";
-/** "now": el que toca. "counting": pasa solo, hay que esperar. "missed": ya no va a pasar, y no frena a los demás. */
-export type GuideStepStatus = "done" | "now" | "later" | "counting" | "missed";
+/**
+ * "now": el que toca. "open": se puede hacer ya, aunque toque otro. "counting": pasa solo, hay que esperar. "missed": ya no va
+ * a pasar, y no frena a los demás.
+ */
+export type GuideStepStatus = "done" | "now" | "open" | "later" | "counting" | "missed";
 export interface GuideStep {
   id: GuideStepId;
   status: GuideStepStatus;
@@ -72,25 +75,30 @@ export function guideSteps({ stations, sponsor, ballot, report }: GuideState, { 
   ];
   // El auspicio no se toca: paga solo, mientras la persona sigue con lo demás.
   const now = steps.find((s) => !s.done && s.id !== "sponsor");
-  return steps.map(({ id, done, href }) => ({
-    id,
-    href,
-    status: done ? "done" : id === "sponsor" && checkedIn ? (sponsor?.closed ? "missed" : "counting") : id === now?.id ? "now" : "later",
-  }));
+  const statusOf = ({ id, done }: (typeof steps)[number]): GuideStepStatus => {
+    if (done) return "done";
+    if (id === "sponsor" && checkedIn) return sponsor?.closed ? "missed" : "counting";
+    if (id === now?.id) return "now";
+    // Votar lleva su espera, y no todos quieren: el informe no depende de eso.
+    return id === "report" && checkedIn ? "open" : "later";
+  };
+  return steps.map((step) => ({ id: step.id, href: step.href, status: statusOf(step) }));
 }
 
 export const isGuideOver = (steps: readonly GuideStep[]): boolean => steps.every((s) => s.status === "done" || s.status === "missed");
 
-/** El puesto que sigue. Después del último, vuelve a la puerta. */
-export function nextStation(stations: readonly SampleStation[], currentBenefitId: string | null): SampleStation | null {
-  const next = stations[(stations.findIndex((s) => s.benefitId === currentBenefitId) + 1) % stations.length];
-  return next && next.benefitId !== currentBenefitId ? next : null;
+/** El puesto que sigue, salteando las mesas de lo que esa entrada no trae (`mine`, si se sabe). Después del último, la puerta. */
+export function nextStation(stations: readonly SampleStation[], currentBenefitId: string | null, mine: readonly string[] | null = null): SampleStation | null {
+  const at = stations.findIndex((s) => s.benefitId === currentBenefitId);
+  const rest = [...stations.slice(at + 1), ...stations.slice(0, Math.max(at, 0))];
+  return rest.find((s) => s.benefitId === null || !mine || mine.includes(s.benefitId)) ?? null;
 }
 
-/** Lo que conviene hacer en un puesto según la última lectura: leer, leer otra vez para ver que no pasa, y seguir. */
-export type StationMove = "read" | "again" | "next" | "back";
-export function stationMove(lastVerdict: "ok" | "already" | "no" | null, isDoor: boolean): StationMove {
-  if (lastVerdict === null || lastVerdict === "no") return "read";
+/** Lo que conviene hacer en un puesto según la última lectura: leer, leer otra vez para ver que no pasa, y seguir o volver. */
+export type StationMove = "read" | "again" | "next" | "back" | "refused";
+export function stationMove(lastVerdict: "ok" | "already" | "no" | null, goesOn: boolean): StationMove {
+  if (lastVerdict === null) return "read";
+  if (lastVerdict === "no") return "refused";
   if (lastVerdict === "ok") return "again";
-  return isDoor ? "next" : "back";
+  return goesOn ? "next" : "back";
 }

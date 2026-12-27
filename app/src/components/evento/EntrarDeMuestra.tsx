@@ -5,7 +5,9 @@ import { useActionState, useState } from "react";
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
+import { passHref } from "@/lib/credencial-prestada.ts";
 import { SAMPLE_NAMES, sampleEmail, sampleName } from "@/lib/nombres-muestra.ts";
+import { useLastPass } from "./VolverACredencial.tsx";
 
 export interface EntradaDeMuestra {
   id: string;
@@ -19,6 +21,7 @@ export interface EntradaDeMuestra {
 }
 
 interface Props {
+  eventId: string;
   slug: string;
   tickets: EntradaDeMuestra[];
   /** Con qué nombre se empieza: lo elige el servidor, así la página no cambia al terminar de cargar. */
@@ -26,8 +29,9 @@ interface Props {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
 }
 
-export function EntrarDeMuestra({ slug, tickets, start, action }: Props) {
+export function EntrarDeMuestra({ eventId, slug, tickets, start, action }: Props) {
   const t = useT();
+  const anterior = useLastPass(eventId);
   const [n, setN] = useState(start);
   const [elegida, setElegida] = useState(tickets[0]!);
   const [state, inscribir, esperando] = useActionState(async (prev: FormState, form: FormData) => {
@@ -38,6 +42,11 @@ export function EntrarDeMuestra({ slug, tickets, start, action }: Props) {
     <form action={inscribir} className="tarjeta tarjeta-alzada entrar-muestra" aria-busy={esperando}>
       <h2>{t("muestra.evento.titulo")}</h2>
       <p>{t("muestra.evento.texto")}</p>
+      {anterior && (
+        <a className="boton boton-secundario" href={passHref(anterior)}>
+          {t("muestra.volverA", { nombre: anterior.name })}
+        </a>
+      )}
       <input type="hidden" name="evento" value={slug} />
       <input type="hidden" name="entrada" value={elegida.id} />
       <input type="hidden" name="nombre" value={sampleName(n)} />
@@ -63,6 +72,7 @@ export function EntrarDeMuestra({ slug, tickets, start, action }: Props) {
           ))}
         </fieldset>
       )}
+      {!elegida.free && <p className="chico">{t("muestra.evento.plata")}</p>}
       {state.error && !esperando && <Aviso tono="alerta">{state.error}</Aviso>}
       <Boton type="submit" grande disabled={esperando}>
         {esperando ? t("evento.form.enviando") : elegida.action}
