@@ -11,9 +11,12 @@ interface DialProps {
   lights?: readonly DialLight[];
   /**
    * "search": la aguja busca, mientras se espera. "renew": la punta queda arriba, como en la mira de la puerta, y el aro da una vuelta
-   * cada 20 segundos, que es lo que vive cada código. "rest": la punta quieta, en el rumbo de la marca.
+   * cada 20 segundos, que es lo que vive cada código. "rest": la punta quieta, en el rumbo de la marca. "seek": con un QR que espera a que
+   * lo lean, la punta busca a esa persona, y con "aim" ya la encontró.
    */
-  needle?: "search" | "renew" | "rest";
+  needle?: "search" | "renew" | "rest" | "seek" | "aim";
+  /** Hay un QR adentro, o lo hubo recién: las luces van corridas hasta donde se ven. */
+  hasQr?: boolean;
   /** Con "renew", cuántos segundos le quedan al código de ahora: así la marca gruesa llega a la punta justo cuando cambia. */
   secondsLeft?: number;
   className?: string;
@@ -77,7 +80,8 @@ function Lights({ lights, steps }: { lights: readonly DialLight[]; steps: readon
         // El tramo que va de esta luz a la que sigue. El último cierra la vuelta, y se pinta recién con todas prendidas.
         const next = (i + 1) % steps.length;
         const isPainted = next === 0 ? isClosed : lights[i] === "on" && lights[next] === "on";
-        return <path key={step} className="dial-arc" data-on={isPainted || undefined} pathLength={1} d={arc(step, steps[next]!)} />;
+        const isGoing = lights[i] === "on" && lights[next] === "next";
+        return <path key={step} className="dial-arc" data-on={isPainted || undefined} data-going={isGoing || undefined} pathLength={1} d={arc(step, steps[next]!)} />;
       })}
       {steps.map((step, i) => (
         <g key={step} transform={`translate(${at(step, MIDDLE)})`}>
@@ -91,8 +95,8 @@ function Lights({ lights, steps }: { lights: readonly DialLight[]; steps: readon
   );
 }
 
-export function Dial({ lights = [], needle = "rest", secondsLeft, className = "", children }: DialProps) {
-  const steps = needle === "renew" ? aroundQr(lights.length) : evenly(lights.length);
+export function Dial({ lights = [], needle = "rest", hasQr = needle === "renew", secondsLeft, className = "", children }: DialProps) {
+  const steps = hasQr ? aroundQr(lights.length) : evenly(lights.length);
   const start = secondsLeft === undefined ? {} : ({ "--dial-start": `${(secondsLeft - TURN_SECONDS).toFixed(1)}s` } as CSSProperties);
   return (
     <div className={`dial ${className}`} data-needle={needle} data-closed={(lights.length > 0 && lights.every((light) => light === "on")) || undefined} style={start}>
