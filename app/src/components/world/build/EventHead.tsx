@@ -9,6 +9,9 @@ import { DICE_ID, openerId, type BuildAction, type CardId } from "./state.ts";
 import { focusOn } from "./useFocusCare.ts";
 import { clock, dayOf, shortDay, timeOf } from "./when.ts";
 
+/** Desde cuántas letras un nombre va más chico, para no tapar la isla. */
+const LONG_NAME = 40;
+
 interface EventHeadProps {
   plan: WorldPlan;
   card: CardId | null;
@@ -53,7 +56,7 @@ export function EventHead({ plan, card, back, isNameAsked, dispatch }: EventHead
       <div className="build-title">
         {back}
         {/* El campo crece con lo escrito: la etiqueta repite el texto para darle el alto (build.css). */}
-        <label className="build-name" data-text={name}>
+        <label className="build-name" data-text={name} data-long={name.length > LONG_NAME || undefined}>
           <span className="oculto-visual">{t("mundo.armar.nombre")}</span>
           <textarea
             rows={1}
