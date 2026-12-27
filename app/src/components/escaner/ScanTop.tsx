@@ -2,6 +2,7 @@
 // Lo de arriba del escáner: el puesto, grande, y un solo botón con todo lo demás (lo que falta mandar, escribir el código, cerrar el
 // puesto). Con todo al día ahí no hay nada para leer: quien atiende tiene una fila adelante.
 import type { MouseEvent, ReactNode } from "react";
+import { MenuIcon } from "@/components/aura/MenuIcon.tsx";
 import { Pop } from "@/components/aura/Pop.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { Why } from "@/components/aura/Why.tsx";
@@ -13,6 +14,8 @@ import { Icon } from "@/world/icons.tsx";
 interface Props {
   event: string;
   station: string;
+  /** La escena ya lo dice en grande: arriba queda solo para el lector de pantalla. */
+  isStationSaid?: boolean;
   place: string | null;
   counts: QueueCounts;
   isOffline: boolean;
@@ -31,7 +34,7 @@ function closeAfterTap({ target, currentTarget }: MouseEvent<HTMLElement>): void
   menu?.querySelector("summary")?.focus();
 }
 
-export function ScanTop({ event, station, place, counts, isOffline, isSyncing, letters, children }: Props) {
+export function ScanTop({ event, station, isStationSaid = false, place, counts, isOffline, isSyncing, letters, children }: Props) {
   const t = useT();
   const status = statusOf({ counts, isOffline, isSyncing });
   const said = status.map(({ key, n }) => ({ key, text: t(key, { n }) }));
@@ -45,7 +48,7 @@ export function ScanTop({ event, station, place, counts, isOffline, isSyncing, l
           {toReview}
         </b>
       )}
-      <span className="esc-menu-puntos" />
+      <MenuIcon />
     </>
   );
   return (
@@ -67,8 +70,8 @@ export function ScanTop({ event, station, place, counts, isOffline, isSyncing, l
           </Pop>
         }
       />
-      <h1 className="esc-puesto-titulo">{station}</h1>
-      {place && (
+      <h1 className={isStationSaid ? "oculto-visual" : "esc-puesto-titulo"}>{station}</h1>
+      {place && !isStationSaid && (
         <p className="esc-puesto-lugar" data-dato>
           {place}
         </p>

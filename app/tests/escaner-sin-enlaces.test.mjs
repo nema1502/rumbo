@@ -1,5 +1,5 @@
 // En /scan no queda nada que saque al voluntario del escáner (issue #35): la marca va sin enlace, sin pie y
-// sin los botones de idioma y tema en la cabecera. El idioma y el tema quedan en la pantalla de abrir el puesto.
+// sin los botones de idioma y tema en la cabecera. El idioma queda en el menú de la pantalla de abrir el puesto.
 // Las demás páginas siguen con su cabecera y su pie.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -45,20 +45,21 @@ test("en el escáner la marca va sola, sin enlace a la portada", async () => {
   assert.match(marca, /<span className="marca">/);
 });
 
-test("el idioma y el tema están en la pantalla de abrir el puesto, y no con el puesto abierto", async () => {
+test("el idioma está en el menú de la pantalla de abrir el puesto, y no con el puesto abierto", async () => {
   const escaner = await fuente("components/escaner/Escaner.tsx");
   const inicio = escaner.indexOf('if (fase === "elegir" || !sesion)');
   const fin = escaner.indexOf("const { snapshot } = sesion;");
   assert.ok(inicio > 0 && fin > inicio);
   const abrir = escaner.slice(inicio, fin);
   assert.match(abrir, /<OpenStation[^>]*settings=\{ajustes\}/);
-  assert.match(await fuente("components/escaner/OpenStation.tsx"), /settings && <div className="fila esc-ajustes">\{settings\}<\/div>/);
+  assert.match(await fuente("components/escaner/OpenStation.tsx"), /<Pop className="scene-menu"[^\n]*>\s*\{settings\}\s*<\/Pop>/);
   const abierto = escaner.slice(fin);
   assert.doesNotMatch(abierto, /ajustes|<SelectorIdioma|<BotonTema|href=/);
   // la página arma los ajustes y se los pasa al escáner; Escaner.tsx no los importa
   const pagina = await fuente("app/scan/page.tsx");
   assert.match(pagina, /<SelectorIdioma \/>/);
-  assert.match(pagina, /<BotonTema \/>/);
+  // El escáner es siempre de noche: el botón del tema no cambiaría nada.
+  assert.doesNotMatch(pagina, /BotonTema/);
   assert.match(pagina, /<Escaner demo=\{demo === "1"\} ajustes=\{ajustes\} \/>/);
   assert.doesNotMatch(escaner, /SelectorIdioma|BotonTema/);
 });
@@ -70,6 +71,6 @@ test("arriba, en el escáner, no va el menú de las escenas: saca de la página"
 test("el veredicto está entero en el primer cuadro: en la puerta no se anima nada", async () => {
   const estilos = await fuente("app/scan/scan.css");
   const animado = [...estilos.matchAll(/([^{}]+)\{[^{}]*(?:animation|transition)[^{}]*\}/g)].map(([, selector]) => selector.trim().split("\n").at(-1).trim());
-  // Lo único que se mueve es la persona que llega a la mira, y eso es solo del evento de muestra.
-  assert.deepEqual(animado, [".esc-lente-vista > *", ".esc-en-mano"]);
+  // Lo único que se mueve es la aguja que frena y la persona que llega a la mira, y eso es solo del evento de muestra.
+  assert.deepEqual(animado, [".esc-lente .esc-mira-punta", ".esc-lente-vista > *", ".esc-en-mano"]);
 });

@@ -13,6 +13,9 @@ import { renderQrSvg } from "@/lib/qr-svg.ts";
 import { Aim } from "./Aim.tsx";
 import { useLentPass } from "./useLentPass.ts";
 
+/** Las dos piezas del evento de muestra se bajan juntas. */
+export { SampleMove } from "./SampleMove.tsx";
+
 interface Props {
   snapshot: ScanSnapshot;
   clockOffsetMs: number;
@@ -25,13 +28,10 @@ interface Props {
 export function SampleScan({ snapshot, clockOffsetMs, onLent, children }: Props) {
   const t = useT();
   const { event, station, gate } = snapshot;
-  const { pass, lent, isUnknown } = useLentPass(event.id);
+  const { pass, lent } = useLentPass(event.id);
   const isOpen = lent !== null;
-  useEffect(() => {
-    if (!isUnknown) onLent(isOpen);
-  }, [isUnknown, isOpen, onLent]);
+  useEffect(() => onLent(isOpen), [isOpen, onLent]);
 
-  if (isUnknown) return null;
   if (!lent) {
     return (
       <div className="esc-muestra esc-muestra-sin">
@@ -52,7 +52,7 @@ export function SampleScan({ snapshot, clockOffsetMs, onLent, children }: Props)
         </div>
         <Aim />
       </div>
-      <p className="esc-frase">{t(station.kind === "gate" ? "muestra.escaner.puerta" : "muestra.escaner.mesa")}</p>
+      <p className="esc-frase">{station.kind === "gate" ? t("muestra.escaner.puerta") : station.name}</p>
       {children}
     </div>
   );
@@ -77,6 +77,8 @@ function PassInHand({ pass, station, clockOffsetMs }: { pass: LentPass; station:
       clearTimeout(timer);
     };
   }, [pass, station, clockOffsetMs]);
+  // Llega con el QR ya puesto, y no en blanco.
+  if (!qr) return null;
   return (
     <div className="esc-en-mano" aria-hidden="true">
       <div className="esc-en-mano-qr" dangerouslySetInnerHTML={{ __html: qr }} />

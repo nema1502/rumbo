@@ -1,6 +1,7 @@
 "use client";
 // Solo en el evento de muestra: la última credencial de este navegador, y si sigue abierta en la otra pestaña. Se pone al día sola:
-// la persona va y viene entre las dos.
+// la persona va y viene entre las dos. Lo que la usa se dibuja solo en el navegador (loadSample, en Escaner.tsx), así que se mira
+// ya en el primer dibujo.
 import { useCallback, useEffect, useState } from "react";
 import { isLent, lastPass, type LentPass, type SamplePass } from "@/lib/credencial-prestada.ts";
 
@@ -17,14 +18,12 @@ export interface LentState {
   pass: SamplePass | null;
   /** La misma, si está abierta: con ella se arma su QR. */
   lent: LentPass | null;
-  /** Todavía no se miró: el servidor no lo sabe, y el navegador recién al montar. */
-  isUnknown: boolean;
   /** La mira en este instante, para leerla: se pudo cerrar recién. */
   look: () => LentPass | null;
 }
 
 export function useLentPass(eventId: string): LentState {
-  const [pass, setPass] = useState<SamplePass | null | undefined>(undefined);
+  const [pass, setPass] = useState(() => read(eventId));
   const look = useCallback(() => {
     const last = read(eventId);
     // Lo mismo que ya se sabía no vuelve a dibujar nada.
@@ -33,7 +32,6 @@ export function useLentPass(eventId: string): LentState {
   }, [eventId]);
 
   useEffect(() => {
-    look();
     window.addEventListener("storage", look);
     document.addEventListener("visibilitychange", look);
     return () => {
@@ -42,5 +40,5 @@ export function useLentPass(eventId: string): LentState {
     };
   }, [look]);
 
-  return { pass: pass ?? null, lent: isLent(pass ?? null) ? (pass as LentPass) : null, isUnknown: pass === undefined, look };
+  return { pass, lent: isLent(pass) ? pass : null, look };
 }

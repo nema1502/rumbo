@@ -3,6 +3,8 @@
 // y el puesto se abre con el aro completo. Hace falta conexión esta única vez.
 import type { FormEvent, ReactNode } from "react";
 import { Dial, type DialLight } from "@/components/aura/Dial.tsx";
+import { MenuIcon } from "@/components/aura/MenuIcon.tsx";
+import { Pop } from "@/components/aura/Pop.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { Why } from "@/components/aura/Why.tsx";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
@@ -21,7 +23,7 @@ interface Props {
   isOffline: boolean;
   error: string | null;
   closed: ClosedNotice | null;
-  /** El idioma y el tema van acá y no con el puesto abierto: recargan la página, y con la fila adelante no se tocan. */
+  /** El idioma va acá y no con el puesto abierto: recarga la página, y con la fila adelante no se toca. */
   settings: ReactNode;
   onCode: (code: string) => void;
   onOpen: () => void;
@@ -42,7 +44,13 @@ export function OpenStation({ code, isOpening, isOffline, error, closed, setting
   };
   return (
     <form className="esc-pantalla esc-abrir" data-light="night" onSubmit={open}>
-      <SceneBar aside={settings && <div className="fila esc-ajustes">{settings}</div>} />
+      <SceneBar
+        aside={
+          <Pop className="scene-menu" label={t("aura.menu")} icon={<MenuIcon />}>
+            {settings}
+          </Pop>
+        }
+      />
       <h1 className="oculto-visual">{t("escaner.titulo")}</h1>
       <div className="esc-abrir-cuerpo">
         {isOffline && <Aviso tono="alerta">{t("escaner.sinRedParaAbrir")}</Aviso>}

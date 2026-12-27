@@ -93,7 +93,7 @@ test("fragmento: normaliza doce caracteres, borra antes de usar, no acepta longi
 test("fragmento: abre una vez por el POST existente, después de restaurar la sesión; nunca calienta el hash", async () => {
   const codigo = await fuente("Escaner");
   assert.match(codigo, /consumirCodigoFragmento\(location, history\)/);
-  assert.match(codigo, /fase !== "elegir"/);
+  assert.match(codigo, /fase !== "abriendo"/);
   assert.match(codigo, /codigoEnlaceRef.current = null;\s*setCodigo\(code\);\s*void abrirCodigo\(code\)/);
   assert.match(codigo, /postJson[^\n]*\("\/api\/scan\/open", \{ code, scannerId \}/);
   assert.doesNotMatch(codigo, /location\.href|console\.(log|warn|error)/);

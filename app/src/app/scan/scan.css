@@ -1,5 +1,5 @@
-/* El escáner del voluntario: siempre de noche y de borde a borde. La cámara es el fondo; encima van el puesto, la mira y cuántos hay
-   adentro. El veredicto tapa todo y está entero en el primer cuadro: en la puerta no se anima nada. Los colores son los de
+/* El escáner del voluntario: siempre de noche y de borde a borde. La cámara es el fondo, y encima van el puesto, la mira y cuántos hay
+   adentro; sin cámara, el fondo es el cielo de papel de las demás escenas. El veredicto tapa todo y está entero en el primer cuadro: en la puerta no se anima nada. Los colores son los de
    globals.css; las clases llevan el prefijo esc-. */
 
 .esc-pantalla {
@@ -7,7 +7,15 @@
   position: fixed; inset: 0; z-index: 20; isolation: isolate; overflow: hidden auto; overscroll-behavior: contain;
   display: flex; flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background: radial-gradient(95% 62% at 50% 42%, var(--puerta-lente), var(--puerta-noche) 78%); color: var(--tinta);
+  background: var(--puerta-noche); color: var(--tinta);
+}
+/* La luz sale de la mira, en aros recortados. Es una sombra: no agranda la página, y queda atrás de lo que se lee. */
+:is(.esc-lente, .esc-aro)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%;
+  box-shadow:
+    0 0 0 9vmin var(--puerta-lente),
+    0 0 0 30vmin color-mix(in srgb, var(--puerta-lente) 62%, var(--puerta-noche)),
+    0 0 0 58vmin color-mix(in srgb, var(--puerta-lente) 28%, var(--puerta-noche));
 }
 
 /* ---------- Arriba: el puesto, y lo demás en un botón ---------- */
@@ -18,14 +26,13 @@
 .esc-letras { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; }
 .esc-letras b { font: 800 1.3rem/1 var(--display); letter-spacing: 0.08em; }
 
-/* Lo que falta mandar es un número al lado de los tres puntos. Con todo al día quedan los puntos solos. */
+/* El botón de las demás escenas. Lo que falta mandar es un número al lado de las rayas. */
 .esc-menu { position: relative; }
 .esc-menu > summary { display: flex; align-items: center; gap: 8px; width: auto; min-width: 48px; height: 48px; padding: 0 14px; border-radius: 24px; font: 800 1.2rem/1 var(--display); }
 .esc-menu > summary svg { flex: none; }
 .esc-menu-revisar { min-width: 26px; padding: 5px 7px; border-radius: 13px; background: var(--puerta-repetido); color: var(--puerta-tinta); text-align: center; }
-.esc-menu-puntos { flex: none; width: 20px; height: 4px; background: radial-gradient(circle, currentColor 2px, transparent 2.3px) 0 0 / 8px 4px; margin-inline: auto; }
 .esc-menu .pop-body {
-  position: absolute; right: 0; top: calc(100% + 8px); width: min(320px, 100vw - 28px); display: grid; gap: 10px; padding: 18px;
+  position: absolute; right: 0; top: calc(100% + 8px); width: min(320px, 100vw - 28px); display: grid; gap: 10px; padding: 14px;
   border-radius: 28px; background: var(--tarjeta); color: var(--tinta); box-shadow: var(--sombra); white-space: normal;
 }
 .esc-menu-acciones { display: grid; gap: 10px; }
@@ -66,7 +73,6 @@
 
 .esc-abrir-cuerpo { flex: 1; display: grid; align-content: center; justify-items: center; gap: 18px; width: min(100%, 640px); margin-inline: auto; padding: 72px var(--gap) 0; }
 .esc-abrir-cuerpo .aviso { width: 100%; }
-.esc-ajustes { gap: 8px; }
 /* El código se escribe adentro del aro: cada letra prende una de sus doce luces */
 .esc-aro.dial { --dial: min(100vw - 24px, 52dvh, 390px); --dial-face: var(--puerta-noche); }
 .esc-aro .dial-inside { inset: 6%; }
@@ -102,12 +108,14 @@
 /* La persona que llega, vista por la mira, con su credencial en la mano */
 .esc-muestra { flex: 1; display: flex; flex-direction: column; }
 .esc-muestra > .esc-accion { padding-inline: 0; }
-.esc-lente { --lente: min(86vw, 41dvh, 420px); position: relative; flex: none; align-self: center; width: var(--lente); aspect-ratio: 1; margin-top: 4px; }
+.esc-lente { --lente: min(90vw, 44dvh, 420px); position: relative; flex: none; align-self: center; width: var(--lente); aspect-ratio: 1; margin-top: 4px; }
 .esc-lente .esc-mira { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Mientras se abre, la aguja busca con el mismo aro que va a tener la mira */
+.esc-lente .dial { --dial: calc(var(--lente) * 0.96); position: absolute; inset: 2%; margin: 0; }
 .esc-lente-vista { position: absolute; inset: 3%; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 78%, var(--ring-1) 34%, var(--ring-2) 34.4% 58%, var(--ring-3) 58.4%); }
 .esc-lente-vista .person { position: absolute; left: 50%; top: 5%; width: 78%; transform: translateX(-50%); }
 .esc-en-mano {
-  position: absolute; left: 50%; top: 56%; width: 38%; padding: 6px 6px 5px; border-radius: 17px; transform: translateX(-50%) rotate(-5deg);
+  position: absolute; left: 50%; top: 54.5%; width: 35%; padding: 6px 6px 5px; border-radius: 17px; transform: translateX(-50%) rotate(-5deg);
   background: var(--puerta-tinta); color: var(--puerta-papel); text-align: center; box-shadow: var(--sombra);
 }
 .esc-en-mano-qr { border-radius: 12px; overflow: hidden; aspect-ratio: 1; background: var(--fondo-qr); }
@@ -124,7 +132,8 @@
   display: flex; flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-.esc-veredicto-ok { --color: var(--puerta-listo); --encima: var(--puerta-papel); }
+/* El verde es el más claro de los tres: es el que se tiene que ver desde el fondo de la fila (docs/marca.md). */
+.esc-veredicto-ok { --color: var(--puerta-listo); --encima: var(--puerta-tinta); }
 .esc-veredicto-already { --color: var(--puerta-repetido); --encima: var(--puerta-tinta); }
 .esc-veredicto-no { --color: var(--puerta-no); --encima: var(--puerta-papel); }
 .esc-veredicto { background: var(--color); color: var(--encima); }
@@ -134,7 +143,7 @@
 .esc-veredicto-icono { flex: none; width: 60px; height: 60px; fill: none; stroke: currentColor; stroke-width: 4.8; stroke-linecap: round; stroke-linejoin: round; }
 .esc-veredicto-persona { align-self: center; display: grid; justify-items: start; gap: 12px; }
 /* El nombre que se dice en voz alta, tan grande como entre (--wide sale de sus letras: lib/em-width.ts) */
-.esc-veredicto-pila { margin-left: -0.03em; font: 800 min(52cqw, 27dvh, calc((100cqw - 2 * var(--gap)) / var(--wide)))/0.9 var(--display); letter-spacing: -0.045em; white-space: nowrap; }
+.esc-veredicto-pila { display: block; margin: 0 0 0.12em -0.03em; font: 800 min(52cqw, 27dvh, calc((100cqw - 2 * var(--gap)) / var(--wide)))/0.9 var(--display); letter-spacing: -0.045em; white-space: nowrap; }
 .esc-veredicto-nombre { font: 700 1.7rem/1.15 var(--texto); letter-spacing: -0.01em; }
 .esc-veredicto:not([data-named]) .esc-veredicto-titulo { display: grid; gap: 20px; font-size: min(7.5rem, 22cqw, calc((100cqw - 2 * var(--gap)) / var(--wide))); line-height: 0.88; letter-spacing: -0.045em; }
 .esc-veredicto:not([data-named]) .esc-veredicto-icono { width: 92px; height: 92px; }
@@ -143,7 +152,7 @@
 /* Quién es, si no vino solo a mirar: es lo primero que se busca en una mesa */
 .esc-veredicto-quien { padding: 8px 20px; border-radius: 999px; background: var(--puerta-equipo); color: var(--puerta-tinta); font: 700 1.3rem/1.2 var(--texto); }
 /* La dieta, en grande, en el puesto de comida */
-.esc-veredicto-dieta { max-width: 100%; padding: 12px 20px; border-radius: 20px; background: var(--puerta-dieta); color: var(--puerta-tinta); font: 800 clamp(1.7rem, 7cqw, 2.4rem)/1.05 var(--display); }
+.esc-veredicto-dieta { max-width: 100%; padding: 12px 20px; border-radius: 20px; background: var(--puerta-tinta); color: var(--puerta-dieta); font: 800 clamp(1.7rem, 7cqw, 2.4rem)/1.05 var(--display); }
 .esc-veredicto-dieta span { display: block; font: 700 0.95rem/1.3 var(--texto); }
 .esc-veredicto-via { padding: 5px 16px; border: 2.5px solid currentColor; border-radius: 999px; font-weight: 700; }
 
@@ -189,6 +198,15 @@
 .esc-stand-quien { display: grid; min-width: 0; }
 .esc-stand-quien strong { overflow-wrap: anywhere; font: 800 1.2rem/1.15 var(--display); }
 
+/* ---------- En un celular chico, o con las barras del navegador puestas ---------- */
+
+/* La mira se achica para que el botón entre sin deslizar */
+@media (max-height: 640px) {
+  .esc-lente { --lente: min(86vw, 34dvh); }
+  .esc-frase { font-size: 2.3rem; }
+  .esc-pantalla .esc-cuenta b { font-size: 4rem; }
+}
+
 /* ---------- En una laptop o una tablet ---------- */
 
 @media (min-width: 900px) {
@@ -207,8 +225,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Solo en el evento de muestra: la persona llega a la mira. Con la fila de verdad no se mueve nada. */
+  /* Solo en el evento de muestra: la aguja que buscaba frena arriba y es la punta de la mira (Opening.tsx), y la persona llega.
+     Con la fila de verdad no se mueve nada. */
+  .esc-lente .esc-mira-punta { transform-origin: 50% 50%; animation: esc-frena var(--t-pasa) var(--c-aguja) backwards; }
   .esc-lente-vista > * { animation: esc-llega 620ms var(--c-asiento, ease-out) backwards; }
   .esc-en-mano { animation-delay: 160ms; }
 }
+@keyframes esc-frena { from { transform: rotate(var(--heading, 35deg)); } }
 @keyframes esc-llega { from { translate: 60% 34%; } }

@@ -13,7 +13,7 @@
 //   9. la transacción de la inscripción en stellar.expert, con el hash que quedó en la base.
 // La cámara del escáner es la de mentira de Chrome (--use-file-for-fake-video-capture) leyendo un .y4m que este
 // script reescribe en el lugar: cuando el voluntario "apunta", el archivo pasa a tener una captura del QR que la
-// credencial muestra en ese momento, y el escáner lo decodifica con jsQR como con una cámara de verdad. Cada
+// credencial muestra en ese momento, y el escáner lo lee como con una cámara de verdad. Cada
 // veredicto se lee de la pantalla y, si no es el esperado, la corrida se corta: no se arma ningún resultado.
 // Después compone cada cuadro (los dos celulares sobre el fondo de la marca, o la ventana, con un título por
 // escena) en un Chrome aparte y lo codifica con ffmpeg. Las esperas largas (crear la cuenta, que rote el QR, que

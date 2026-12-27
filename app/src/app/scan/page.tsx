@@ -3,7 +3,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SelectorIdioma } from "@/components/SelectorIdioma.tsx";
-import { BotonTema } from "@/components/Tema.tsx";
 import { Escaner } from "@/components/escaner/Escaner.tsx";
 import { getT } from "@/i18n/server.ts";
 import "./scan.css";
@@ -25,14 +24,11 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
  */
 export default async function ScanPage({ searchParams }: Props) {
   const { demo } = await searchParams;
-  // El idioma y el tema: el escáner los muestra solo en la pantalla de abrir el puesto.
+  // El idioma, en el menú de la pantalla de abrir el puesto. El tema no está: el escáner es siempre de noche.
   const ajustes = (
-    <>
-      <Suspense fallback={null}>
-        <SelectorIdioma />
-      </Suspense>
-      <BotonTema />
-    </>
+    <Suspense fallback={null}>
+      <SelectorIdioma />
+    </Suspense>
   );
   return <Escaner demo={demo === "1"} ajustes={ajustes} />;
 }
