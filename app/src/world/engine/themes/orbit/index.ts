@@ -19,7 +19,7 @@ export const orbit: WorldTheme = {
   id: "orbit",
   light,
   ground,
-  rim: { color: "#5674B8", glow: "#BDEBFF" },
+  rim: { color: "#5674B8", lights: { edge: "#BDEBFF", windows: "#FFE2A8" } },
   sprinkles: { spray: ["#FFFFFF", "#BFD6FF", "#FFE0A0"], dust: ["#F1ECFA", "#CDC4E0", "#FFFFFF"] },
   outside: astronaut,
   createSurroundings: (uniforms, materials) => new Space(uniforms, materials),

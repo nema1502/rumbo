@@ -2,8 +2,8 @@
 // edificios, cada dibujo está parado en el 0, 0.
 import type { ReactNode } from "react";
 import type { PlaceId, ThemeId } from "../types.ts";
-import { Shadow } from "./Buildings.tsx";
 import type { Paint } from "./palette.ts";
+import { Shadow } from "./Shadow.tsx";
 
 type PlantId = "palm" | "tajibo" | "toborochi" | "bush" | "rock";
 
@@ -93,9 +93,11 @@ function Boat({ c }: { c: Paint }) {
   );
 }
 
+/** Va dando la vuelta: por eso la estela se dobla. */
 function Rocket({ c }: { c: Paint }) {
   return (
-    <g transform="rotate(38)">
+    <g transform="rotate(-52)">
+      <path d="M-2.6 14C-6 30-14 44-27 55-12 46-1 32 2.6 14Z" fill={c("bulb")} opacity=".3" />
       <path d="M-3.5 11C-3 17 0 22 0 22S3 17 3.5 11Z" fill={c("gold")} />
       <path d="M-6 3-12 12-5 10ZM6 3 12 12 5 10Z" fill={c("accentDark")} />
       <path d="M-7 10C-9-3-5-15 0-20 5-15 9-3 7 10Z" fill={c("cream")} />

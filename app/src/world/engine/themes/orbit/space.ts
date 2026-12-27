@@ -5,7 +5,7 @@ import type { WorldUniforms } from "../../ground/glsl.ts";
 import type { Materials } from "../../kit/materials.ts";
 import type { Point } from "../../kit/math.ts";
 import type { Tick } from "../../kit/tick.ts";
-import type { Angle } from "../../view/framing.ts";
+import type { Viewpoint } from "../../view/framing.ts";
 import type { Surroundings } from "../theme.ts";
 import { createBelly } from "./belly.ts";
 import { Dust } from "./dust.ts";
@@ -33,7 +33,7 @@ export class Space implements Surroundings {
     );
   }
 
-  step(tick: Tick, view: Angle): void {
+  step(tick: Tick, view: Viewpoint): void {
     this.dust.step(tick.dt);
     this.debris.step(tick);
     this.stars.step(tick, view);

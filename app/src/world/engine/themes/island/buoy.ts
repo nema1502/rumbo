@@ -7,7 +7,7 @@ import { between } from "../../kit/random.ts";
 import { cylinder, floating, lathe } from "../../kit/shapes.ts";
 import { Spring } from "../../kit/spring.ts";
 import type { Tick } from "../../kit/tick.ts";
-import { signFor } from "../marker-sign.ts";
+import { signWith } from "../marker-sign.ts";
 import type { Marker } from "../theme.ts";
 
 const float = (): BufferGeometry[] => [
@@ -26,7 +26,7 @@ export class Buoy implements Marker {
 
   constructor(place: PlaceId, materials: Materials) {
     this.float = floating(float(), materials.toy);
-    this.object.add(this.float, signFor(place, { fill: CREAM, border: ORANGE }));
+    this.object.add(this.float, signWith(place, { fill: CREAM, border: ORANGE }));
     this.object.visible = false;
   }
 

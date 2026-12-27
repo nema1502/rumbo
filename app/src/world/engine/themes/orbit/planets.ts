@@ -13,11 +13,15 @@ import {
   type Object3D,
 } from "three";
 import { GLOW } from "../../kit/materials.ts";
-import type { Angle } from "../../view/framing.ts";
+import { lerp, smoothstep } from "../../kit/math.ts";
+import type { Viewpoint } from "../../view/framing.ts";
 import { createNebulas } from "./nebulas.ts";
 
 /** Dónde van, dicho desde la isla y mirando desde el frente: a la derecha, arriba y hacia quien mira. */
 const PLANET = { x: -15.5, y: -10, z: -36, radius: 4.9 };
+/** En un celular la pantalla corta a los costados: el planeta se acerca al medio, para que entre. */
+const PLANET_NARROW_X = -8;
+const NARROW = { from: 1.1, to: 0.5 };
 const MOON = { x: 24.5, y: -23.5, z: -5, radius: 2.2 };
 /** Al girar la cámara, qué parte del giro se corren. No dan la vuelta: van para un lado y vuelven. */
 const DRIFT = 0.13;
@@ -100,7 +104,7 @@ const RINGS_VERTEX = /* glsl */ `
 varying float vAway;
 varying vec3 vFromCenter;
 void main() {
-  vAway = length(position.xy);
+  vAway = length(position.xz);
   vec4 seen = modelViewMatrix * vec4(position, 1.0);
   // En tamaños del planeta, para saber qué parte del anillo queda en su sombra.
   vFromCenter = (seen.xyz - (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz) / length(modelViewMatrix[0].xyz);
@@ -127,19 +131,21 @@ void main() {
 
 export class Planets {
   readonly object = new Group();
+  private readonly planet: Object3D;
 
   constructor(accent: IUniform<Color>) {
-    const planet = createPlanet({ uAccent: accent });
-    planet.position.set(PLANET.x, PLANET.y, PLANET.z);
-    planet.scale.setScalar(PLANET.radius);
+    this.planet = createPlanet({ uAccent: accent });
+    this.planet.position.set(PLANET.x, PLANET.y, PLANET.z);
+    this.planet.scale.setScalar(PLANET.radius);
     const rock = { uRock: { value: new Color("#A79CC6") } };
     const moon = new Mesh(new SphereGeometry(MOON.radius, 32, 24), ballMaterial(MOON_FRAGMENT, rock));
     moon.position.set(MOON.x, MOON.y, MOON.z);
-    this.object.add(createNebulas(), planet, moon);
+    this.object.add(createNebulas(), this.planet, moon);
   }
 
-  step({ turn }: Angle): void {
+  step({ turn, aspect }: Viewpoint): void {
     this.object.rotation.y = turn - DRIFT * Math.sin(turn);
+    this.planet.position.x = lerp(PLANET_NARROW_X, PLANET.x, smoothstep(NARROW.to, NARROW.from, aspect));
   }
 }
 

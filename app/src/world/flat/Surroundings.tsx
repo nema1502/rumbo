@@ -72,17 +72,18 @@ function Sea({ c, mini }: { c: Paint; mini: boolean }) {
   );
 }
 
-/** Un planeta con anillo, del color del evento, y una luna. Van afuera del aro, lejos. */
+/** Un planeta con anillo, del color del evento, que asoma por atrás del aro, y una luna. */
 function Planets({ c }: { c: Paint }) {
   return (
     <>
-      <g transform="translate(-172 -128)">
+      <g transform="translate(-112 -120) scale(1.55)">
+        <circle r="26" fill={c("accentLight")} opacity=".16" />
         <circle r="21" fill={c("accent")} />
         <path d="M-18.5-6C-8-2 8-2 18.5-6M-17.5 8C-8 12 8 12 17.5 8" fill="none" stroke={c("accentLight")} strokeWidth="4" strokeLinecap="round" opacity=".7" />
         <path d="M6-20A21 21 0 0 1 6 20 26 26 0 0 0 6-20Z" fill={c("accentDark")} />
         <path d="M-18-10C-34-2-38 6-33 10-24 17 24 3 33-9 37-15 30-18 17-13" fill="none" stroke={c("creamShade")} strokeWidth="3.4" strokeLinecap="round" />
       </g>
-      <g transform="translate(192 118)">
+      <g transform="translate(193 119) scale(1.3)">
         <circle r="13" fill={c("shoreDark")} />
         <path d="M-9-9A13 13 0 0 1 9 9 16 16 0 0 0-9-9Z" fill={c("shore")} opacity=".5" />
         <path d="M-4 3h.1M4 6h.1M-1-5h.1" stroke={c("shore")} strokeWidth="4" strokeLinecap="round" opacity=".6" />

@@ -28,7 +28,7 @@ import { buildPlaces, type PlaceModels } from "./places/index.ts";
 import { Markers } from "./places/markers.ts";
 import { Site, type SiteEvents } from "./places/site.ts";
 import type { PlantKind, Surroundings, Vessel, Visitor, WorldTheme } from "./themes/theme.ts";
-import type { Angle } from "./view/framing.ts";
+import type { Viewpoint } from "./view/framing.ts";
 import { Lighting } from "./view/lighting.ts";
 import { Sky } from "./view/sky.ts";
 
@@ -189,7 +189,7 @@ export class Island implements SiteEvents {
   // ---------- El tiempo ----------
 
   /** Avanza un cuadro. `view` es desde dónde se mira: los faroles de adelante flotan más bajo. */
-  step(tick: Tick, view: Angle): void {
+  step(tick: Tick, view: Viewpoint): void {
     const { dt, time, still } = tick;
     this.timeline.advance(dt);
     this.terrain.uniforms.uTime.value = time;

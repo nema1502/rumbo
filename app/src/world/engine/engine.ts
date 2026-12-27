@@ -206,7 +206,7 @@ export class Engine implements WorldEngine {
     const { still, lighting } = this.island;
     if (!still) this.time += dt;
     this.day?.step(dt, elapsed);
-    this.island.step({ dt, time: this.time, night: lighting.night, still }, this.rig.angle);
+    this.island.step({ dt, time: this.time, night: lighting.night, still }, this.rig.viewpoint);
     this.director.step(dt, still, (id) => this.island.site(id).placed);
     this.rig.step(dt, still);
   }

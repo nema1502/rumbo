@@ -12,7 +12,7 @@ import type { Point, Point3 } from "../kit/math.ts";
 import type { Tick } from "../kit/tick.ts";
 import type { VotePlace } from "../places/vote.ts";
 import type { ByMoment } from "../view/daylight.ts";
-import type { Angle } from "../view/framing.ts";
+import type { Viewpoint } from "../view/framing.ts";
 
 export interface ThemeLight {
   /**
@@ -44,7 +44,7 @@ export interface Moving {
 export interface Surroundings {
   readonly object: Object3D;
   /** `view` es desde dónde se mira: lo que está muy lejos se corre apenas al girar. */
-  step(tick: Tick, view: Angle): void;
+  step(tick: Tick, view: Viewpoint): void;
   /** Una onda que se abre desde ese punto, hasta `reach`. */
   ripple(at: Point, reach: number): void;
   /** Los colores de esa hora. */
@@ -84,8 +84,8 @@ export interface Sprinkles {
 /** El aro de la brújula. */
 export interface RimLook {
   color: string;
-  /** Una línea de luz en cada borde, para que se recorte contra la noche. Null si no lleva. */
-  glow: string | null;
+  /** Una línea en cada borde y ventanitas en las paredes, para que se recorte contra la noche. Null si no lleva luces. */
+  lights: { edge: string; windows: string } | null;
 }
 
 /** Una tabla del puente: ocupa el ancho del paso y se repite hasta la puerta. Con un material transparente, es de luz. */

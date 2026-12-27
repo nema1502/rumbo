@@ -54,7 +54,9 @@ vec3 soilColor(float shore, float wide, float fine) {
   vec3 moon = mix(uMoonDark, uMoon, smoothstep(-0.2, 0.12, shore));
   moon = mix(moon, uMoonDark, max(0.0, -pit) * 0.75);
   moon = mix(moon, uMoonLight, max(0.0, pit) * 0.8 + step(0.72, fine) * 0.2 * level);
-  moon = mix(uRock * 0.86, moon, smoothstep(-0.2, -0.12, shore + (fine - 0.5) * 0.12));
+  // Hacia abajo se va volviendo la roca de la panza.
+  vec3 rock = uRock * mix(0.5, 0.92, smoothstep(-0.5, -0.24, shore));
+  moon = mix(rock, moon, smoothstep(-0.24, -0.1, shore + (fine - 0.5) * 0.14));
   vec3 grass = mix(uGrassDark, uGrass, smoothstep(0.35, 0.65, wide * 0.7 + fine * 0.3));
   grass = mix(grass, uGrassLight, smoothstep(0.80, 0.84, fine) * 0.5);
   // El escalón: ahí el pasto termina en una franja más oscura.

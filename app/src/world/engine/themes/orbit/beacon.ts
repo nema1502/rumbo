@@ -1,5 +1,6 @@
 // La baliza de un lugar que todavía no está: flota en el vacío sobre su propia luz y muestra qué se puede poner ahí.
 import { CylinderGeometry, Group, type BufferGeometry, type Mesh, type MeshBasicMaterial } from "three";
+import { placeIcon } from "../../../places.ts";
 import type { PlaceId } from "../../../types.ts";
 import type { Materials } from "../../kit/materials.ts";
 import { ACCENT, ACCENT_SOFT, CREAM, INK, SLATE, WHITE } from "../../kit/palette.ts";
@@ -8,7 +9,7 @@ import { cylinder, floating, lathe } from "../../kit/shapes.ts";
 import { Spring } from "../../kit/spring.ts";
 import type { Tick } from "../../kit/tick.ts";
 import { beam } from "../../places/beam.ts";
-import { signFor } from "../marker-sign.ts";
+import { signWith } from "../marker-sign.ts";
 import type { Marker } from "../theme.ts";
 
 const pad = (): BufferGeometry[] => [
@@ -28,7 +29,8 @@ export class Beacon implements Marker {
 
   constructor(place: PlaceId, materials: Materials) {
     this.light = beam(new CylinderGeometry(0.34, 0.62, 1.5, 20, 6, true).translate(0, -0.9, 0), 1.7, "#A9F0FF");
-    this.object.add(floating(pad(), materials.toy), this.light, signFor(place, { fill: WHITE, border: INK, dashed: true }));
+    const sign = signWith(placeIcon(place, "orbit"), { fill: WHITE, border: INK, dashed: true });
+    this.object.add(floating(pad(), materials.toy), this.light, sign);
     this.object.visible = false;
   }
 

@@ -5,7 +5,7 @@ import { BufferAttribute, BufferGeometry, Points, ShaderMaterial, Vector2, type 
 import { GLOW } from "../../kit/materials.ts";
 import { between } from "../../kit/random.ts";
 import type { Tick } from "../../kit/tick.ts";
-import type { Angle } from "../../view/framing.ts";
+import type { Viewpoint } from "../../view/framing.ts";
 
 /** Cada capa: cuántas hay, de qué tamaño (en píxeles) y cuánto se corre al dar una vuelta entera. */
 const LAYERS = [
@@ -71,7 +71,7 @@ export class Stars {
     };
   }
 
-  step({ time }: Tick, { turn, tilt }: Angle): void {
+  step({ time }: Tick, { turn, tilt }: Viewpoint): void {
     this.time.value = time;
     // Al girar hacia un lado, el cielo se corre hacia el otro.
     this.turned.value.set(-turn / 6.283, -tilt / 6.283);
