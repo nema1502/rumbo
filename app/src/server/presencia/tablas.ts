@@ -100,6 +100,14 @@ export async function unchooseGate(eventId: string): Promise<boolean> {
   return (await tablesReady()) && (await getDb().run("DELETE FROM event_gates WHERE event_id = ? AND contract_id IS NULL", [eventId])) > 0;
 }
 
+/** La puerta de un borrador vuelve a quedar elegida y sin crear. Las credenciales que pasaban por ella se sueltan aparte. */
+export async function forgetGateContract(eventId: string): Promise<void> {
+  await getDb().transaction(async (tx) => {
+    await tx.run("DELETE FROM gate_passes WHERE event_id = ?", [eventId]);
+    await tx.run("UPDATE event_gates SET contract_id = NULL, pool_contract = NULL, closes_at = NULL WHERE event_id = ?", [eventId]);
+  });
+}
+
 export async function setGateContract(eventId: string, gate: { contractId: string; poolContract: string; closesAt: string }): Promise<void> {
   await getDb().run("UPDATE event_gates SET contract_id = ?, pool_contract = ?, closes_at = ? WHERE event_id = ? AND contract_id IS NULL", [gate.contractId, gate.poolContract, gate.closesAt, eventId]);
 }

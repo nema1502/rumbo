@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { translate, type Lang } from "../i18n/index.ts";
 import type { ConsentState, ScanStandVisit, ScanVia } from "../lib/escaner-api.ts";
 import { isLocalLogoPath, localLogoOrNull } from "../lib/logo.ts";
-import { getDb, type Row, type SqlValue } from "./base/index.ts";
+import { getDb, type Db, type Row, type SqlValue } from "./base/index.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { csvCell, ensureStationCodes, regenerateStationCode, resolveStationCode, type StationAccess, type StationStand } from "./panel.ts";
@@ -186,6 +186,19 @@ export async function createStand(
   const id = randomUUID();
   await run("INSERT INTO stands (id, event_id, name, logo_url, benefit_id, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", id, event.id, name, logoUrl, benefitId, next, now());
   return (await getStand(id)) as Stand;
+}
+
+/**
+ * Completa los stands del evento hasta que haya `count`, con un número por nombre ("Stand 3"): quién auspicia cada uno se
+ * escribe cuando se sabe. Los que ya estaban quedan. Adentro de la transacción de quien llama.
+ */
+export async function addNumberedStands(tx: Db, eventId: string, count: number, lang: Lang): Promise<void> {
+  const already = await tx.one("SELECT COUNT(*) AS n, COALESCE(MAX(sort_order), -1) AS last FROM stands WHERE event_id = ?", [eventId]);
+  const first = num(already?.n) + 1;
+  for (let n = first; n <= count; n++) {
+    const sortOrder = num(already?.last) + 1 + n - first;
+    await tx.run("INSERT INTO stands (id, event_id, name, sort_order, created_at) VALUES (?, ?, ?, ?, ?)", [randomUUID(), eventId, translate(lang, "stands.numero", { n }), sortOrder, now()]);
+  }
 }
 
 /** Cambia el nombre, el logo o el beneficio de un stand. Lo que no viene, queda como estaba. */

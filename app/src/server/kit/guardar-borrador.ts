@@ -4,7 +4,7 @@
 import type { Lang } from "../../i18n/index.ts";
 import { BUSY } from "../compartido.ts";
 import type { EventRecord, Repo } from "../repo.ts";
-import { DraftError, draftVersion, parseDraftForm, saveDraft } from "./borrador.ts";
+import { DraftError, draftVersion, parseDraftForm, saveDraft, type DraftErrorCode } from "./borrador.ts";
 import { changeEventSlug, type SlugProblem } from "./direccion.ts";
 import type { TemplateSpec } from "./plantillas.ts";
 import { withPublishTurn } from "./publicar.ts";
@@ -26,17 +26,27 @@ export async function saveDraftForm(repo: Repo, event: EventRecord, spec: Templa
     const fresh = (await repo.getEventById(event.id)) ?? event;
     if (fresh.published) return { ok: false, slug: fresh.slug, error: "yaPublicado" };
     if (shown !== (await draftVersion(repo, fresh))) return { ok: false, slug: fresh.slug, error: "cambiado" };
-    try {
-      await saveDraft(repo, fresh, parseDraftForm(form, spec), lang);
-    } catch (error) {
-      if (error instanceof DraftError) return { ok: false, slug: fresh.slug, error: error.code };
-      console.error("[armar]", error);
-      return { ok: false, slug: fresh.slug, error: "general" };
-    }
+    const problem = await writeDraft(repo, fresh, spec, form, lang);
+    if (problem) return { ok: false, slug: fresh.slug, error: problem };
     const wanted = form.get("direccion");
     if (typeof wanted !== "string" || wanted.trim() === "" || wanted.trim().toLowerCase() === fresh.slug) return { ok: true, slug: fresh.slug, moved: false };
     const changed = await changeEventSlug(fresh, wanted);
     if (!changed.ok) return { ok: false, slug: fresh.slug, error: `direccion-${changed.problem satisfies SlugProblem}`, tried: wanted.trim().slice(0, 80) };
     return { ok: true, slug: changed.slug, moved: changed.slug !== fresh.slug };
   });
+}
+
+/**
+ * Deja guardado lo que dice el formulario, con el turno de publicar ya tomado y la huella ya mirada. Lo usa también la isla
+ * (world/drafts.ts), que guarda más cosas en el mismo turno. Devuelve por qué no se pudo, o null si quedó.
+ */
+export async function writeDraft(repo: Repo, event: EventRecord, spec: TemplateSpec, form: FormLike, lang: Lang): Promise<DraftErrorCode | "general" | null> {
+  try {
+    await saveDraft(repo, event, parseDraftForm(form, spec), lang);
+    return null;
+  } catch (error) {
+    if (error instanceof DraftError) return error.code;
+    console.error("[armar]", error);
+    return "general";
+  }
 }

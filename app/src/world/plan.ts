@@ -141,11 +141,14 @@ export function draftForm(plan: WorldPlan, draft: DraftView, before?: WorldPlan)
   }
 
   const stock = shownStock(plan);
+  const opened = before ? shownStock(before) : {};
   for (const benefit of draft.benefits) {
     const { key } = benefit;
     form.set(`bnombre.${key}`, benefit.name);
     form.set(`blugar.${key}`, benefit.place);
-    form.set(`bstock.${key}`, String((key in stock ? stock[key] : benefit.stock) ?? ""));
+    // El número que nadie movió queda como estaba: si en los detalles no tenía tope, la isla mostraba uno de propuesta.
+    const moved = key in stock && stock[key] !== opened[key];
+    form.set(`bstock.${key}`, String((moved ? stock[key] : benefit.stock) ?? ""));
   }
 
   if (hasPlace(plan, "raffle")) tick("sorteo");
@@ -169,10 +172,14 @@ function benefitsOf(credential: DraftSlotView, draft: DraftView, plan: WorldPlan
   });
 }
 
-/** Cuántos hay, por beneficio: el número que la isla muestra es el que se guarda. Las poleras de quienes ayudan no los muestra. */
-function shownStock({ options }: WorldPlan): Record<string, number | null> {
-  const { coffee, shirts, raffle } = options;
-  return { sponsorCoffee: coffee.cap, prize: raffle.prizes, ...(shirts.for === "everyone" ? { merch: shirts.count } : {}) };
+/** Cuántos hay, por beneficio, en los lugares que están: el número que la isla muestra. El de las poleras de quienes ayudan no lo muestra. */
+function shownStock(plan: WorldPlan): Record<string, number | null> {
+  const { coffee, shirts, raffle } = plan.options;
+  return {
+    ...(hasPlace(plan, "coffee") ? { sponsorCoffee: coffee.cap } : {}),
+    ...(hasPlace(plan, "shirts") && shirts.for === "everyone" ? { merch: shirts.count } : {}),
+    ...(hasPlace(plan, "raffle") ? { prize: raffle.prizes } : {}),
+  };
 }
 
 /** Un "AAAA-MM-DDTHH:mm" como número, para sumar y restar sin que importe la zona horaria. */

@@ -8,6 +8,7 @@ import { Aviso, Boton, Campo, Chip, Tarjeta } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount, formatDate } from "@/i18n/index.ts";
 import type { SponsorshipState } from "@/server/presencia/pozo-evento.ts";
+import type { PanelProposal } from "@/server/world/after-publish.ts";
 import "./auspicio.css";
 
 const REFRESCO_MS = 15_000;
@@ -21,12 +22,14 @@ interface Props {
   timezone: string;
   /** El cupo del evento, para proponer hasta cuánta gente paga. */
   capacity: number | null;
+  /** Los montos que se eligieron al armar la isla. Null si no se eligieron. */
+  proposal: PanelProposal["sponsor"];
   /** Cuánta gente entró, cuente o no. */
   entered: number;
   onVencida: () => void;
 }
 
-export function AuspicioPanel({ slug, initial, timezone, capacity, entered, onVencida }: Props) {
+export function AuspicioPanel({ slug, initial, timezone, capacity, proposal, entered, onVencida }: Props) {
   const t = useT();
   const lang = useLang();
   const [state, setState] = useState(initial);
@@ -86,7 +89,7 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, entered, onVe
       <p className="chico">{t("panel.auspicio.bajada")}</p>
       <p className="chico">{t("panel.auspicio.prueba")}</p>
       {state.status !== "open" ? (
-        <FormularioAuspicio key={state.status} state={state} capacity={capacity} abriendo={enCurso === "open"} onAbrir={(terms) => void pedir({ action: "open", ...terms })} />
+        <FormularioAuspicio key={state.status} state={state} capacity={capacity} proposal={proposal} abriendo={enCurso === "open"} onAbrir={(terms) => void pedir({ action: "open", ...terms })} />
       ) : (
         <>
           {numbers ? (
@@ -161,12 +164,20 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, entered, onVe
   );
 }
 
-function FormularioAuspicio({ state, capacity, abriendo, onAbrir }: { state: SponsorshipState; capacity: number | null; abriendo: boolean; onAbrir: (terms: { perPerson: string; maxPeople: number; advance: string }) => void }) {
+interface FormularioProps extends Pick<Props, "capacity" | "proposal"> {
+  state: SponsorshipState;
+  abriendo: boolean;
+  onAbrir: (terms: { perPerson: string; maxPeople: number; advance: string }) => void;
+}
+
+function FormularioAuspicio({ state, capacity, proposal, abriendo, onAbrir }: FormularioProps) {
   const t = useT();
   const lang = useLang();
   const empezado = state.status === "opening";
-  const [porPersona, setPorPersona] = useState(String(state.terms?.perPerson ?? 1));
-  const [maximo, setMaximo] = useState(String(state.terms?.maxPeople ?? Math.min(capacity ?? 50, 50)));
+  // Primero lo que ya se mandó, después lo que se eligió en la isla y, si no hay nada, un monto para empezar.
+  const terms = state.terms ?? proposal ?? { perPerson: 1, maxPeople: Math.min(capacity ?? 50, 50) };
+  const [porPersona, setPorPersona] = useState(String(terms.perPerson));
+  const [maximo, setMaximo] = useState(String(terms.maxPeople));
   const [anticipo, setAnticipo] = useState(String(state.terms?.advance ?? 0));
   const total = Number(porPersona.trim().replace(",", ".")) * Number(maximo);
 
