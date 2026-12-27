@@ -77,3 +77,22 @@ It needs Node 24, and no keys. It takes about five minutes, and each minute of t
 | `--base https://...` | A published app. The terminal needs the database and the keys of that app |
 
 At the end, the organizer closes the pool before its date, so that the 14 USDC go back at once. Without that, [anyone can close it](../contracts/rumbo-pool/README.md#functions) when the door of the event closes.
+
+## A whole day, with a crowd
+
+That workshop was small. To see a full day, `pnpm day` runs a sample hackathon: 150 people register, 125 come, and most of them arrive in the first half hour. They have coffee, lunch and a T-shirt, visit three stands, and vote for the audience award. Another 17 run the event: mentors, judges, volunteers, organizers and sponsors. A sponsor pays 0.5 test USDC for each of the 125, not for the ones who run it, and gets the rest back.
+
+**The people, the teams, the sponsor and what they vote for are invented. The script decides it, always the same for the same address.** What is real is what the app does with it: the script calls the same functions, on the Stellar testnet, and every hour is the one when it happened. A day of three hours takes three hours.
+
+```bash
+pnpm setup:dev                      # once, for test accounts of your own
+pnpm day                            # 150 people in three hours
+pnpm day --people 12 --minutes 6    # a short one, to try it
+```
+
+Its wall is at `/vivo/whole-day` while it runs. When it ends, `/vivo/whole-day?dia=1` repeats the day in one minute. Anyone can open both, because it is a sample event.
+
+- **Nobody chooses who wins the raffle, and neither does the script.** First the list of the people who came is locked, with its fingerprint. Then comes the number: the first round that [drand](https://docs.drand.love), a public source of random numbers, publishes ten seconds later. That number modulo the length of the list, counting from zero, is the winner's place on it. The number is public. The list has the codes of the passes, and only the organizer can download it: a visitor cannot check the winner alone.
+- **Some people try to take their lunch or their T-shirt twice.** The contract refuses, and the report counts it.
+- **If it is cut, the same command continues** from the last thing that happened. Nobody registers, enters, eats, votes or is paid for twice. If the testnet stops answering for a while, the readings wait, as in the real scanner.
+- At the end it compares the app, the contracts and the balances, like the replay, and it ends with an error if one number is different.
