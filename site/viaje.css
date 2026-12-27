@@ -196,7 +196,8 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 
 /* La isla se arma sola, solo con CSS: --n es el turno de cada lugar. Con JavaScript espera a que la página esté lista (la clase cae). */
 @media screen and (prefers-reduced-motion: no-preference) {
-  .isla-tipos button { transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s var(--suave); }
+  /* Recién cuando cae la isla: antes, el navegador muestra por un instante el gris que les pone él */
+  .isla:has(.cae) .isla-tipos button { transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s var(--suave); }
   .isla-tipos button:active { transform: scale(0.95); }
   .isla-lugar, .isla-planta, .isla-bandera { transform-box: fill-box; transform-origin: 50% 100%; }
   .isla-lugar { animation: caer 0.72s both; animation-delay: calc(var(--n) * 90ms + 200ms); }
