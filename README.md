@@ -153,7 +153,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 **Rumbo has not run a live event yet, and has no customers.** It runs on testnet only, with test money and no external audit.
 
 - **Works:** everything in the list above, and also the API, the MCP server, booths, teams and the raffle list.
-- **Works, but you have to know:** our server holds the door key and, in the app, the sponsor's test account. With few voters, a secret vote can be guessed. Offline scanning was tested in Chrome, not yet on many real phones at a real venue. Sign-in with Google depends on [Pollar](https://pollar.xyz).
+- **Works, but you have to know:** our server holds the door key and, in the app, the sponsor's test account. With few voters, a secret vote can be guessed, so the app asks for ten at least. Offline scanning was tested in Chrome, not yet on many real phones at a real venue. Sign-in with Google depends on [Pollar](https://pollar.xyz).
 - **Missing:** the email with the pass, a sponsor who signs with their own wallet, a door key that the organizer holds, refunds, payment in local currency, and mainnet.
 
 [The full list](docs/status.md), piece by piece, and the [threat model](docs/threat-model.md).
