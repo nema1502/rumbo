@@ -98,6 +98,16 @@ jobs:
               exit 1
             }
           done
+      # Windows y Linux pueden dar bytes distintos con el mismo código, y mandan los de acá: si no coinciden, quedan para
+      # bajarlos, guardarlos en contracts/wasm y volver a subirlos a la red de prueba.
+      - name: Dejar los compilados si no coinciden
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm-de-esta-corrida
+          path: target/wasm32v1-none/release/rumbo_*.wasm
+          if-no-files-found: ignore
+          retention-days: 5
       - id: upload
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'nema1502/rumbo'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
