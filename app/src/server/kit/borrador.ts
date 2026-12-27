@@ -5,6 +5,8 @@
 // asignan por orden, que es como los pide el contrato de cada entrada.
 import { createHash } from "node:crypto";
 import type { Lang } from "../../i18n/index.ts";
+import { isPublicKind } from "../../lib/credential-kinds.ts";
+import { chooseGate, getEventGate, presenceOffered, unchooseGate } from "../presencia/tablas.ts";
 import type { Benefit, EventRecord, Repo, TicketType } from "../repo.ts";
 import { MAX_DISCARDED, countDiscardedContracts } from "./contratos-del-evento.ts";
 import {
@@ -41,6 +43,8 @@ export interface DraftInput {
   raffle: boolean;
   slots: Partial<Record<Slot, DraftSlotInput>>;
   benefits: Record<string, DraftBenefitInput>;
+  /** Si un auspicio va a poder pagar por cada persona que venga (presencia/). Si falta, queda como está. */
+  sponsorPays?: boolean;
   /** Cuándo termina ("2026-11-28T18:00", en la zona del evento). Si falta, el final queda como está. */
   endsAtLocal?: string;
 }
@@ -135,6 +139,12 @@ export async function saveDraft(repo: Repo, event: EventRecord, input: DraftInpu
     wanted.push({ slot, name, price, benefits });
   }
 
+  // La puerta de dos firmas queda fija en el contrato de cada credencial de asistente: elegirla con alguna ya preparada
+  // es como cambiarle el precio. Sin la opción a la vista no se elige, diga lo que diga el formulario.
+  const gate = await getEventGate(event.id);
+  const choosing = input.sponsorPays === true && !gate && presenceOffered();
+  const losesContract = (type: TicketType) => choosing && isPublicKind(type.credentialKind);
+
   // Un publicar que quedó a medias pudo preparar algunas credenciales (cada una con su contrato, con el precio y los
   // canjes fijos). Cambiarles eso, o apagarlas, deja su contrato sin usar y el paso siguiente crea otro: después de
   // MAX_DISCARDED, lo ya preparado queda como está hasta publicar.
@@ -143,7 +153,7 @@ export async function saveDraft(repo: Repo, event: EventRecord, input: DraftInpu
     if (!type.templateSlot || !type.contractId) continue;
     const w = wanted.find((x) => x.slot === type.templateSlot);
     const benefitCount = w ? w.benefits.filter((key) => benefitDef(key, lang, spec.id)).length : 0;
-    if (!w || type.priceUsdc !== w.price || (await repo.listTicketTypeBenefits(type.id)).length !== benefitCount) discarding++;
+    if (!w || losesContract(type) || type.priceUsdc !== w.price || (await repo.listTicketTypeBenefits(type.id)).length !== benefitCount) discarding++;
   }
   if (discarding > 0 && (await countDiscardedContracts(event.id)) + discarding > MAX_DISCARDED) throw new DraftError("preparadas");
 
@@ -178,7 +188,7 @@ export async function saveDraft(repo: Repo, event: EventRecord, input: DraftInpu
     // contrato (todavía sin nadie inscripto: es un borrador) se deja y al publicar se crea otro. Si cambian los
     // canjes se hace lo mismo, aunque un contrato nuevo nace con lugar de sobra (CONTRACT_BENEFIT_SLOTS en
     // publicar.ts): uno preparado antes de eso nació con la cuenta justa, y acá no se sabe cuál es cuál.
-    const stale = current?.contractId ? current.priceUsdc !== w.price || (await repo.listTicketTypeBenefits(current.id)).length !== w.benefits.filter((key) => benefitByKey.has(key)).length : false;
+    const stale = current?.contractId ? losesContract(current) || current.priceUsdc !== w.price || (await repo.listTicketTypeBenefits(current.id)).length !== w.benefits.filter((key) => benefitByKey.has(key)).length : false;
     if (current) type = await repo.updateTicketType(current.id, { name: w.name, priceUsdc: w.price, sortOrder: index, credentialKind: SLOT_KIND[w.slot], ...(stale ? { contractId: null } : {}) });
     else type = await repo.createTicketType({ eventId: event.id, name: w.name, priceUsdc: w.price, sortOrder: index, credentialKind: SLOT_KIND[w.slot], templateSlot: w.slot });
     await repo.clearTicketTypeBenefits(type.id);
@@ -190,6 +200,8 @@ export async function saveDraft(repo: Repo, event: EventRecord, input: DraftInpu
   for (const [slot, type] of existingTypes) if (!keep.has(slot)) await repo.deleteTicketType(type.id);
   for (const [key, benefit] of existingBenefits) if (!needed.has(key)) await repo.deleteBenefit(benefit.id);
 
+  if (choosing) await chooseGate(event.id);
+  else if (input.sponsorPays === false && gate) await unchooseGate(event.id);
   if (event.teamSignup !== input.teamSignup) await repo.updateEvent(event.id, { teamSignup: input.teamSignup });
   if (endsAt && (!event.endsAt || Date.parse(event.endsAt) !== Date.parse(endsAt))) await repo.updateEvent(event.id, { endsAt });
 }
@@ -223,6 +235,8 @@ export interface DraftView {
   endsAtLocal: string;
   /** Si hay sorteo: si el premio está guardado. */
   raffle: boolean;
+  /** El auspicio que paga por persona: si está elegido, y si ya no se puede sacar. Null donde no se ofrece. */
+  sponsorPays: { chosen: boolean; fixed: boolean } | null;
   slots: DraftSlotView[];
   benefits: DraftBenefitView[];
 }
@@ -270,7 +284,9 @@ export async function readDraft(repo: Repo, event: EventRecord, lang: Lang): Pro
   }
   const endsAtLocal = event.endsAt ? isoToLocal(event.endsAt, event.timezone) : "";
   const raffle = benefitByKey.has("prize");
-  return { template: spec, teamSignup: event.teamSignup, raffle, endsAtLocal, slots, benefits: benefitViews };
+  const gate = await getEventGate(event.id);
+  const sponsorPays = gate || presenceOffered() ? { chosen: gate !== null, fixed: Boolean(gate?.contractId) } : null;
+  return { template: spec, teamSignup: event.teamSignup, raffle, sponsorPays, endsAtLocal, slots, benefits: benefitViews };
 }
 
 /**
@@ -292,7 +308,8 @@ export async function draftVersion(repo: Repo, event: EventRecord): Promise<stri
     .map((b) => [b.templateKey, b.name, b.station, b.stock]);
   const endsAt = event.endsAt ? Date.parse(event.endsAt) : null;
   const raffle = benefits.some((b) => b.templateKey === "prize");
-  const snapshot = { slug: event.slug, teamSignup: event.teamSignup, raffle, endsAt, types: typeRows, benefits: benefitRows };
+  const gate = (await getEventGate(event.id)) ? { sponsorPays: true } : {};
+  const snapshot = { slug: event.slug, teamSignup: event.teamSignup, raffle, endsAt, types: typeRows, benefits: benefitRows, ...gate };
   return createHash("sha256").update(JSON.stringify(snapshot), "utf8").digest("hex").slice(0, 32);
 }
 
@@ -317,7 +334,7 @@ function parseNumber(text: string): number | null {
 /**
  * Lee el formulario de /admin/<evento>/armar. Los campos se llaman `tipo.<lugar>` (la casilla de incluir),
  * `nombre.<lugar>`, `precio.<lugar>`, `trae.<lugar>.<beneficio>`, `bnombre.<beneficio>`, `blugar.<beneficio>`,
- * `bstock.<beneficio>`, `equipos`, `sorteo` y `termina`. Un stock que no es un entero positivo se pasa tal cual (NaN) para que
+ * `bstock.<beneficio>`, `equipos`, `sorteo`, `auspicio` y `termina`. Un stock que no es un entero positivo se pasa tal cual (NaN) para que
  * saveDraft lo rechace.
  */
 export function parseDraftForm(form: FormLike, spec: TemplateSpec): DraftInput {
@@ -337,5 +354,5 @@ export function parseDraftForm(form: FormLike, spec: TemplateSpec): DraftInput {
     benefits[key] = { name: field(form, `bnombre.${key}`), place: field(form, `blugar.${key}`), stock: parseNumber(field(form, `bstock.${key}`)) };
   }
   const endsAtLocal = field(form, "termina").trim();
-  return { teamSignup: field(form, "equipos") === "on", raffle: field(form, "sorteo") === "on", slots, benefits, ...(endsAtLocal ? { endsAtLocal } : {}) };
+  return { teamSignup: field(form, "equipos") === "on", raffle: field(form, "sorteo") === "on", sponsorPays: field(form, "auspicio") === "on", slots, benefits, ...(endsAtLocal ? { endsAtLocal } : {}) };
 }

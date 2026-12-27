@@ -294,6 +294,7 @@ const PUBLISH_MESSAGES: Record<PublishFailure, string> = {
   no_free_attendee: "The draft needs a free attendee registration (paid tickets are optional).",
   no_capacity: `The event needs a capacity between 1 and ${MAX_CAPACITY}.`,
   too_many_contracts: "This draft already created too many contracts while it was being changed mid-publish; leave the prepared passes as they were and publish.",
+  gate_date: "The sponsorship per person needs an event that has not ended and is less than a year away: turn it off in the draft.",
   deploy_failed: "Deploying a contract on the test network failed",
   busy: "Someone else is publishing this event right now; try again in a moment.",
 };

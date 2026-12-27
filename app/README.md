@@ -8,6 +8,8 @@ pnpm verify                   # the whole journey against testnet, about two and
 pnpm race                     # two tables, the same person, the same instant
 pnpm vote                     # the secret vote, with five attempts to cheat
 pnpm presence                 # a sponsor pays per person who came, with six attempts to cheat
+pnpm door                     # the same through the app: from publishing the event to the payment
+pnpm demo:sponsor             # a sample event to walk through that door yourself, with pnpm demo running
 pnpm crowd                    # twenty people sign up at the same moment, then one phone checks them all in
 pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same tests on Postgres
 ```
@@ -23,7 +25,7 @@ You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation).
 | **A secret vote** | [`TarjetaVotacion.tsx`](src/components/voto/TarjetaVotacion.tsx), on the pass | [`lib/voto`](src/lib/voto) builds the proof on the phone and reads the list from a Stellar node. [`server/voto`](src/server/voto) only relays the vote to the contract |
 | **What the organizer sees** | [`PanelCliente.tsx`](src/components/panel/PanelCliente.tsx) | [`panel.ts`](src/server/panel.ts) has the numbers, and the comparison with the contracts |
 | **What the sponsor sees** | [`informe/[token]/page.tsx`](src/app/informe/%5Btoken%5D/page.tsx) | [`InformeAuspicio.tsx`](src/components/panel/InformeAuspicio.tsx): numbers, never people |
-| **A sponsor's pool** | [`pozo/[contract]/[id]/page.tsx`](src/app/pozo/%5Bcontract%5D/%5Bid%5D/page.tsx), a public page | [`pozo.ts`](src/server/pozo.ts) reads it from the network. The door of the app does not use two signatures yet: [what is missing](../docs/presence.md#what-is-missing-for-the-app-to-use-it-at-the-door) |
+| **A sponsor's pool** | [`pozo/[contract]/[id]/page.tsx`](src/app/pozo/%5Bcontract%5D/%5Bid%5D/page.tsx), a public page | [`pozo.ts`](src/server/pozo.ts) reads it from the network. [`presencia/`](src/server/presencia) creates the gate, opens the pool, counts and gets paid; [`AuspicioPanel.tsx`](src/components/panel/AuspicioPanel.tsx) is its card in the panel. [How far it goes](../docs/presence.md#at-the-door-of-the-app) |
 
 ## The folders
 

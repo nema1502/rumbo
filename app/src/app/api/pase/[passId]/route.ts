@@ -28,6 +28,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
       // El QR fijo de la credencial impresa, y lo que el celular necesita para armar el que rota cada 20 segundos.
       qr: view.qrPayload,
       live: view.live,
+      ...(view.visit ? { visit: view.visit } : {}),
       chainChecked: view.chainChecked,
     },
     { headers: { "Cache-Control": "no-store" } },

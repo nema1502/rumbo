@@ -4,23 +4,33 @@
 // y la siguiente. Si el reloj del celular está desfasado, se corrige con la hora del servidor (src/lib/reloj.ts):
 // al abrir, cada minuto mientras la pantalla está a la vista, al volver a ella y apenas se nota que el reloj
 // saltó (el monotónico no salta: si los dos avanzaron distinto, el de pared se movió).
+// En un evento con puerta de dos firmas, apenas puede, el QR lo firma este celular (src/lib/qr-celular.ts).
 // Debajo, "Copiar el código" copia el texto del QR vigente: con eso un escáner sin cámara (una laptop, un
 // celular por http) lo pega en "Escribir el código".
 import { useEffect, useRef, useState } from "react";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { WINDOW_SECONDS, msUntilNextWindow, windowOf } from "@/lib/qr-codec.ts";
-import { buildLivePayload, type LiveGrant } from "@/lib/qr-live.ts";
+import { certifiedPhone, currentPayload, type CertifiedPhone } from "@/lib/qr-celular.ts";
+import type { LiveGrant } from "@/lib/qr-live.ts";
 import { mantenerPantalla } from "@/lib/escaner-dispositivo.ts";
 import { renderQrSvg } from "@/lib/qr-svg.ts";
 import { CLOCK_REMEASURE_MS, clockJumpSince, clockMark, measureClockOffset } from "@/lib/reloj.ts";
+import { useEstadoCredencial } from "./CredencialAlDia.tsx";
 
 const CHECK_EVERY_MS = 500;
 /** Cuánto dura la marca de "Copiado". */
 const COPIED_MS = 2000;
+/** Cada cuánto se vuelve a pedir el certificado de este celular si el servidor no contestó. */
+const CERTIFY_AGAIN_MS = 30_000;
 
-export function QrRotante({ grant }: { grant: LiveGrant }) {
+/** `accessKey`: la clave del enlace, para certificar este celular. La copia guardada no la tiene. */
+export function QrRotante({ grant, accessKey = "" }: { grant: LiveGrant; accessKey?: string }) {
   const t = useT();
+  const { gate = grant.gate } = useEstadoCredencial();
+  const puerta = useRef(gate);
+  puerta.current = gate;
+  const celular = useRef<CertifiedPhone | null>(null);
   const [svg, setSvg] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
   /** La ventana que se está mostrando y cuántos milisegundos le quedaban cuando se armó, para la barra. */
@@ -48,6 +58,31 @@ export function QrRotante({ grant }: { grant: LiveGrant }) {
     };
   }, []);
 
+  // Se pide aunque todavía no haya pozo: si después se queda sin señal, ya lo tiene.
+  const account = gate?.account;
+  useEffect(() => {
+    if (!account) return;
+    let vivo = true;
+    let reloj: ReturnType<typeof setTimeout> | undefined;
+    const certificar = async () => {
+      const listo = await certifiedPhone(grant.passId, account, accessKey);
+      if (!vivo) return;
+      if (listo === "retry") {
+        reloj = setTimeout(() => void certificar(), CERTIFY_AGAIN_MS);
+        return;
+      }
+      celular.current = listo;
+      // Que el próximo chequeo arme el QR de nuevo, sin esperar a que cambie la ventana.
+      actual.current = -1;
+    };
+    void certificar();
+    return () => {
+      vivo = false;
+      clearTimeout(reloj);
+      celular.current = null;
+    };
+  }, [grant.passId, account, accessKey]);
+
   useEffect(() => {
     let vivo = true;
     let midiendo = false;
@@ -74,7 +109,7 @@ export function QrRotante({ grant }: { grant: LiveGrant }) {
       if (numero === actual.current) return;
       actual.current = numero;
       try {
-        const texto = await buildLivePayload(grant, ahora);
+        const texto = await currentPayload(grant, puerta.current, celular.current, ahora);
         if (!vivo) return;
         contenido.current = texto;
         setSvg(renderQrSvg(texto, { cellSize: 4, margin: 2 }));

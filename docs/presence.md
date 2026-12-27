@@ -12,13 +12,15 @@ pnpm presence
 
 It needs Node 24. It does not need a `.env` file, a database, Rust or any key, and it takes about three minutes.
 
+The door of the app does it too, with a test account as the sponsor: `pnpm door` runs it, and [this section](#at-the-door-of-the-app) says how far it goes.
+
 ## The problem
 
 Someone who sponsors a community event usually pays before it, and afterwards gets photos and a spreadsheet written by the same people who received the money. If fewer people came, nothing comes back. If more came, the organizer cannot prove it. That is how we see it from organizing events: **we have not tested it with sponsors, and no event has been paid this way.** This is a hypothesis with a working test behind it.
 
 ## What exists
 
-**On NEAR, [ShowUp](https://github.com/Don-Vicks/showup) built the same model** in November 2026, on testnet: a sponsor pledges per guest, each guest signs at the door, the contract pays the host for the people who came, and what is left goes back. Its signed check-in already works in its web app, and its receipt says why each guest counted or not. There, the host registers the key of the door. Here, the sponsor can authorize the phone that reads.
+**On NEAR, [ShowUp](https://github.com/Don-Vicks/showup) built the same model** in November 2026, on testnet: a sponsor pledges per guest, each guest signs at the door, the contract pays the host for the people who came, and what is left goes back. Its signed check-in already works in its web app, and its receipt says why each guest counted or not. There, the host registers the key of the door. Here, the contract lets the sponsor authorize the phone that reads. In our app, for now, the sponsor is a test account that our server keeps.
 
 On Stellar we found the pieces, not the whole. [Another project called ShowUp](https://github.com/bilalabic/showup) returns an attendee's own bond when the organizer signs their check-in. [Inowo](https://github.com/inowo-labs/inowo-Contract) holds sponsorships in a contract and pays them out against a published budget. [Trustless Work](https://www.trustlesswork.com) releases escrow by milestone. [Stellar Passport](https://communityfund.stellar.org/submissions/recNtjEdsDndBoRBD) gives stamps for check-ins, booths and workshops.
 
@@ -136,7 +138,7 @@ In a copy of the app, `/pozo/CD3AJMXAD57GJQ527ZK473FQJ5CIET3DTZIDIRW46KVMB7FEGQA
 5. Rumbo would serve the page that signs, and it certifies which key belongs to whom. A malicious version could sign more than it should. The code is open: that lowers the risk, it does not remove it.
 6. The time of a reading is declared by the phone that reads. It is believed until the grace of its key runs out, a week at most.
 7. An event that moves to another date keeps the date of its gate. After it, people enter with one signature and do not count. The pool has to be cancelled and another one opened.
-8. Everything about a pool is public: how much each brand put in, and at what time each account was read. There are never names or emails, but whoever knows whose account it is can see when they came.
+8. Everything about a pool is public: how much each brand put in, and at what time each account was read. There are never names or emails, but whoever knows whose account it is can see when they came. The QR that the phone signs carries that account.
 9. Someone who does not open their ticket on their phone enters anyway and does not count. With an imported guest list that can be most people.
 10. A QR shown over a video call works for about 40 seconds.
 11. The rest does not go back by itself: someone has to ask the contract to close, and it can be anyone.
@@ -145,16 +147,47 @@ In a copy of the app, `/pozo/CD3AJMXAD57GJQ527ZK473FQJ5CIET3DTZIDIRW46KVMB7FEGQA
 14. Equal code does not prove an honest pool contract. The one to use is [the one we published](../contracts/rumbo-pool/README.md#the-run-on-testnet), or one you saw being created.
 15. No audit, and testnet only.
 
-## What is missing for the app to use it at the door
+## At the door of the app
 
-**Today the app checks people in with one signature, the server's.** The contracts and this command work; the door of the app does not use them yet. What is left, tracked in [#184](https://github.com/nema1502/rumbo/issues/184):
+The app does this at its own door, for an event that chose it before publishing. Nothing changes for the other events. It is off unless the server has `RUMBO_PRESENCE=1`; `pnpm demo` turns it on.
 
-- The attendee's phone creates its own key and shows a QR with its certificate, also without a connection. At a booth, the person picks the booth on their ticket first, because the signature says at which station they are.
-- The scanner creates its key, signs each reading and keeps it until there is a signal.
-- The organizer, or the sponsor, authorizes the scanners from a screen. With their own account, the wallet has to be able to sign that call, which we have not tested.
-- When an event is published, the pool contract creates its gate, and it is added to the tickets.
-- The server sends the readings in batches of ten. If one signature is false, it sends that batch again one by one.
-- Screens to open a pool, to collect and to close it. Today there is only the page to look at one.
-- A test of the new QR with real phones: low brightness, reflections and broken glass.
+**The sponsor there is a test account that our server keeps.** So the app shows how it works, and you still have to trust the server and the organizer. The full guarantee, a sponsor's key that nobody else has, is what `pnpm presence` shows.
 
-The bytes that each phone signs are already the same in the contract and in TypeScript. They are in [`presencia-mensajes.ts`](../app/src/lib/presencia-mensajes.ts), and both sides are tested against [the same file](../contracts/rumbo-gate/vectors.json).
+```bash
+pnpm door           # the whole way through the app, by itself: two and a half minutes
+pnpm demo           # or by hand: the app, and then, in another terminal,
+pnpm demo:sponsor   # a sample event with its pool open. It prints the link, and the page says the three steps
+```
+
+1. When the event is published, the pool contract creates its gate, and the attendees' tickets are born obeying it. The passes of the team work as always.
+2. The organizer opens one pool from the panel: how much per person, for how many people, and the advance. The sponsor's account opens its own station and deposits.
+3. The attendee's phone makes a key, and the event certifies it once. From then on its QR carries the signature "I am at this station", also without a connection. The scanner signs each reading with a key of its own.
+4. The person gets in with the server's signature, as always, and at once. Counting them comes after and never delays anyone: the readings wait until the organizer authorizes that phone in the panel, comparing six letters. Then the server sends them in batches of ten, and the pool pays.
+5. The pass tells the person that their visit counted. The page of the pool names the event, updates by itself and links to the last payment.
+
+Whoever shows a printed pass, is marked by hand, or uses a browser that cannot keep a key gets in anyway and does not count.
+
+`pnpm door` publishes an event, opens a pool of 5 test USDC and registers three people. A phone at the door reads them without a connection: two with both signatures and one with the printed pass. All three get in. Two count, and only after the organizer authorizes that phone. Four times it compares the app, the contract and the balances. It also makes eight attempts to cheat, each of which has to fail for its own reason. If `pnpm demo` is running it uses that app; if not, it starts one with new accounts. The phones are keys inside the script, running the code of the real ones. We also did the journey by clicking in Chrome, with both phones offline.
+
+In the sample event of `pnpm demo:sponsor`, any phone that opens the door counts without being authorized, so that one person can try it alone. Its door code is public on purpose. Only that command can make such an event, and its pages say so.
+
+### What to know before using it
+
+- **The signed QR carries the whole account of the person.** The contract needs it. The pass shows that same QR at tables and booths, so whoever reads it there can look up what that account did on the network, even if the person did not agree to share their contact. The scanner of the door and of the tables also keeps the last 12 letters of each account.
+- The QR does not sign the number of the pass, because the contract does not ask for it. The scanner compares the account with the list it downloaded, and remembers the ones it read. With an old list, two phones at the door without a connection can let the same new person in twice, as with the usual QR. A booth learns it only when the server refuses the visit.
+- A pass can be opened on five phones or browsers. The sixth shows the usual QR: that person gets in and does not count.
+- Removing a phone from the door also retires it from the sponsorship. Changing the code of the door does not: the phones that were authorized have to be retired one by one.
+- The money of a pool cannot be changed once it is open, and the app has no button to close it. After the event, anyone can ask the contract to close it.
+- The app buys at least 20 test USDC for the sponsor's account, even if the deposit is smaller. The rest stays in that account.
+
+## What is missing
+
+Tracked in [#184](https://github.com/nema1502/rumbo/issues/184):
+
+- That the sponsor opens the pool and authorizes the phones with their own wallet. We have not tested whether wallets can sign those calls.
+- More than one pool per event, and counting at the booths and not only at the door.
+- Closing a pool from the app.
+- Reading again someone who came in with a printed pass, so that they count.
+- A test of the new QR with real phones: low brightness, reflections and broken glass. It has 333 letters instead of 274, and we have only read it from a clean picture, in Chrome.
+
+The bytes that each phone signs are the same in the contract and in TypeScript. They are in [`presencia-mensajes.ts`](../app/src/lib/presencia-mensajes.ts), and both sides are tested against [the same file](../contracts/rumbo-gate/vectors.json).
