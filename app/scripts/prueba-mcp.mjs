@@ -4,7 +4,8 @@
 //      crea nada; con ella queda el borrador y su enlace) y lo publica en la red de prueba: un contrato por credencial;
 //   2. por stdio, con el puente (scripts/mcp.mjs) apuntando a ese servidor con la clave de organizador, como desde
 //      la máquina de quien organiza: importa el CSV de ejemplo de Luma (la vista previa, y después de a tandas, con
-//      la cuenta y la inscripción en el contrato de cada persona), reenvía los enlaces y lee el estado;
+//      la cuenta y la inscripción en el contrato de cada persona), reenvía los enlaces a quienes confirmaron su correo y
+//      lee el estado;
 //   3. dos personas entran por la puerta (la API del escáner), y el asistente lee el estado, la lista del sorteo con
 //      su huella, el informe para quien auspicia y el resumen para el programa de embajadores.
 // Deja la transcripción, con los ids de los contratos y de las transacciones, en demo/mcp.txt. Ninguna clave va ahí.
@@ -274,17 +275,23 @@ try {
   const pases = await repo.listPassesByImportRun(importado.datos.run_id);
   for (const p of pases) if (p.txHash && !pasesTanda1.some((q) => q.id === p.id)) tx(`inscripción importada, pase ${p.id} (register, número ${p.chainNumber})`, p.txHash);
   check(pases.every((p) => p.status === "active" && p.account), `los ${pases.length} pases quedaron activos, cada uno con su cuenta en la red de prueba`);
-  const correos = readdirSync(join(APP_DIR, DATOS, "correos"));
-  const textos = correos.map((f) => readFileSync(join(APP_DIR, DATOS, "correos", f), "utf8"));
-  check(correos.length === 9 && textos.every((t) => t.includes("/p/") && t.includes("?k=")), `${correos.length} correos con el enlace personal quedaron en ${DATOS}/correos`);
-  check(textos.every((t) => !/\bS[A-Z2-7]{55}\b/.test(t)), "ningún correo lleva una llave secreta");
+  const correos = () => readdirSync(join(APP_DIR, DATOS, "correos")).sort().map((f) => readFileSync(join(APP_DIR, DATOS, "correos", f), "utf8"));
+  const pedidos = correos();
+  check(pedidos.length === 9 && pedidos.every((t) => t.includes("/confirmar") && !t.includes("/p/")), `${pedidos.length} correos piden confirmar la dirección, todavía sin el enlace, en ${DATOS}/correos`);
+  const sinConfirmar = await herramienta(puente, "resend_links", { event: slug });
+  check(sinConfirmar.datos.sent === 0 && sinConfirmar.datos.held === 9 && correos().length === 9, "sin confirmar no se le insiste a nadie");
+  const respuestas = [];
+  for (const texto of pedidos) respuestas.push((await post("/api/confirmar", { token: /\/confirmar\?lang=\w+#([\w-]{43})/.exec(texto)?.[1] })).status);
+  const enlaces = correos().slice(9);
+  check(respuestas.every((status) => status === 200) && enlaces.length === 9 && enlaces.every((t) => t.includes("/p/") && t.includes("?k=")), `al confirmar, cada quien recibe su enlace personal: ${enlaces.length} correos`);
+  check(correos().every((t) => !/\bS[A-Z2-7]{55}\b/.test(t)), "ningún correo lleva una llave secreta");
 
   paso("El recordatorio: reenviar el enlace a quienes todavía no entraron, con el freno de diez minutos");
   const reenvio = await herramienta(puente, "resend_links", { event: slug });
   check(!reenvio.error && reenvio.datos.eligible === 9 && reenvio.datos.sent === 9, `resend_links: ${reenvio.datos.sent} reenviados de ${reenvio.datos.eligible}`);
   const reenvio2 = await herramienta(puente, "resend_links", { event: slug });
   check(reenvio2.datos.sent === 0 && reenvio2.datos.skipped === 9, `otra vez enseguida: ${reenvio2.datos.sent} reenviados, ${reenvio2.datos.skipped} frenados (hace menos de diez minutos)`);
-  check(readdirSync(join(APP_DIR, DATOS, "correos")).length === 18, "en el disco hay 18 correos: los 9 de la importación y los 9 del recordatorio");
+  check(correos().length === 27, "en el disco hay 27 correos: los 9 pedidos de confirmación, los 9 enlaces y los 9 del recordatorio");
 
   paso("El estado antes del evento, por el puente");
   const estado0 = await herramienta(puente, "event_status", { event: slug });
