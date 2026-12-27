@@ -23,9 +23,10 @@
 //
 //   node scripts/grabar-recorrido.mjs --base http://127.0.0.1:3000 [--lang es,en] [--port 9481]
 //        [--salida ../site/assets] [--trabajo data/recorrido] [--fase todo|grabar|componer] [--crf 28]
-//        [--nombre-es "Valentina Rojas"] [--nombre-en "Lucía Vargas"] [--host rumbo-eventos.vercel.app]
+//        [--nombre-es "Valentina Rojas"] [--nombre-en "Lucía Vargas"] [--panel https://rumbo-eventos.vercel.app]
 //
-// --host es la dirección que muestra la ventana del panel y del informe, si se graba contra otra dirección de la misma versión.
+// --panel es de dónde se abren el panel y el informe, si no es de --base: lo publicado, cuando lo demás se graba contra otra
+// dirección de la misma versión y la misma base.
 //
 // Hace falta el servidor levantado (next start) con la misma base que este script, el evento de muestra (pnpm seed) con su
 // votación abierta y ffmpeg (FFMPEG=<ruta>, o en el PATH). Tarda unos dos minutos por idioma en grabar (cada
@@ -55,7 +56,7 @@ const TRABAJO = resolve(opcion("--trabajo", join(APP_DIR, "data", "recorrido")))
 const FASE = opcion("--fase", "todo");
 const CRF = Number(opcion("--crf", 28));
 const SLUG = opcion("--slug", "hackaton-comunidad");
-const HOST = opcion("--host", null);
+const PANEL = opcion("--panel", BASE).replace(/\/+$/, "");
 const NOMBRES = { es: opcion("--nombre-es", "Valentina Rojas"), en: opcion("--nombre-en", "Lucía Vargas") };
 const FPS = 30;
 // Los cuadros llegan en JPEG (rango completo, matriz BT.601): el video sale en rango limitado y BT.709, con
@@ -350,7 +351,7 @@ const TEXTOS = {
       5: { paso: "Paso 5", titulo: ["Vuelve la red", "y se sincroniza sola"], sub: "Lo pendiente llega al contrato sin tocar nada." },
       6: { paso: "Paso 6", titulo: ["Quien entró,", "vota en secreto"], sub: "El voto no lleva su nombre ni su credencial.", anota: "Primero se anota con su credencial. Después vota sin ella.", espera: "Su celular arma una prueba, y un contrato la comprueba." },
       7: { paso: "Paso 7", titulo: "El panel lo cuenta en vivo", sub: (n) => `Quien organiza ve que ${n} entró y retiró su polera.` },
-      8: { paso: "Paso 8", titulo: "Quien auspicia abre su informe", sub: "Con un enlace: números, y ningún nombre." },
+      8: { paso: "Paso 8", titulo: "El informe de quien auspicia", sub: "Lo abre con un enlace: números, y ningún nombre." },
       9: { paso: "Paso 9", titulo: "Y queda en Stellar", sub: (n) => `La inscripción de ${n} en stellar.expert, en la red de prueba.` },
     },
     lema: ["Tu evento entero ", "en un QR."],
@@ -567,7 +568,7 @@ async function grabar(lang) {
     await apuntar();
     await esperarVeredicto("ok", t("escaner.entro"));
     marca("v1");
-    await sleep(1700);
+    await sleep(1300);
     await siguiente();
     marca("v1fin");
     await sleep(800);
@@ -575,7 +576,7 @@ async function grabar(lang) {
     await apuntar();
     datos.yaEntro = await esperarVeredicto("already", t("escaner.yaEntro"));
     marca("v2");
-    await sleep(2300);
+    await sleep(1700);
     marca("s3fin");
     await siguiente();
     if (!(await sincronizado())) throw new Error(`la entrada no llegó al servidor: ${(await chips()).join(" | ")}`);
@@ -607,7 +608,7 @@ async function grabar(lang) {
     const canje = await esperarVeredicto("ok", t("escaner.canjeado"));
     if (canje.detalle !== polera.name) throw new Error(`el canje dice "${canje.detalle}"`);
     marca("v3");
-    await sleep(1700);
+    await sleep(1300);
     await siguiente();
     marca("v3fin");
     const pendiente = await chips();
@@ -618,7 +619,7 @@ async function grabar(lang) {
     await apuntar();
     await esperarVeredicto("already", t("escaner.yaCanjeado"));
     marca("v4");
-    await sleep(2300);
+    await sleep(1700);
     marca("s4fin");
     await siguiente();
     await sleep(400);
@@ -687,10 +688,10 @@ async function grabar(lang) {
 
     // 7. El panel
     paso("7. El panel de quien organiza");
-    await escritorio.ir(`${BASE}/admin/${SLUG}?k=${encodeURIComponent(clavePanel)}&lang=${lang}`);
+    await escritorio.ir(`${PANEL}/admin/${SLUG}?k=${encodeURIComponent(clavePanel)}&lang=${lang}`);
     if (!(await escritorio.waitFor(`document.querySelector(".panel")`, 30_000))) throw new Error("el panel no cargó");
     await sleep(1500);
-    datos.urlPanel = `${HOST ?? (await escritorio.eval(`location.host`))}/admin/${SLUG}`;
+    datos.urlPanel = await escritorio.eval(`location.host + location.pathname`);
     pistas.escritorio = await escritorio.grabar(join(dir, "escritorio"));
     await sleep(300);
     marca("s7");
@@ -710,9 +711,9 @@ async function grabar(lang) {
     // 8. El informe para quien auspicia: lo que abre el enlace, sin la sesión del panel
     paso("8. El informe que recibe quien auspicia");
     const enlaceInforme = reportPath(await shareReport(event.id));
-    await escritorio.ir(`${BASE}${enlaceInforme}?lang=${lang}`);
+    await escritorio.ir(`${PANEL}${enlaceInforme}?lang=${lang}`);
     if (!(await escritorio.waitFor(`document.querySelector(".informe-titular")`, 30_000))) throw new Error("el informe no cargó");
-    datos.urlInforme = `${HOST ?? (await escritorio.eval(`location.host`))}${enlaceInforme}`;
+    datos.urlInforme = await escritorio.eval(`location.host + location.pathname`);
     await sleep(900);
     pistas.escritorio = await escritorio.grabar(join(dir, "escritorio"), pistas.escritorio);
     await sleep(300);
@@ -781,7 +782,7 @@ function montar(g) {
   };
   const tramos = (lista) => lista.filter((c) => c.a > c.de);
   return [
-    { tipo: "portada", dur: 3000 },
+    { tipo: "portada", dur: 2600 },
     {
       tipo: "uno",
       ...E[1],
@@ -798,7 +799,10 @@ function montar(g) {
       ...E[3],
       clips: tramos([
         { de: m.s3, a: m.v1fin + 300 },
-        { de: m.v1fin + 300, a: m.s3fin, sub: E[3].segunda },
+        { de: m.v1fin + 300, a: m.apunta2 + 400, sub: E[3].segunda },
+        // El escáner ignora un rato la misma credencial recién leída: esa espera se acelera.
+        ...rapido(m.apunta2 + 400, m.v2 - 300, { sub: E[3].segunda }, 1300),
+        { de: m.v2 - 300, a: m.s3fin, sub: E[3].segunda },
       ]),
     },
     {
@@ -808,7 +812,9 @@ function montar(g) {
       clips: tramos([
         { de: m.s4, a: m.offline },
         { de: m.offline, a: m.v3fin + 300, sub: E[4].corte },
-        { de: m.v3fin + 300, a: m.s4fin, sub: E[4].segunda },
+        { de: m.v3fin + 300, a: m.apunta4 + 400, sub: E[4].segunda },
+        ...rapido(m.apunta4 + 400, m.v4 - 300, { sub: E[4].segunda }, 1300),
+        { de: m.v4 - 300, a: m.s4fin, sub: E[4].segunda },
       ]),
     },
     {
@@ -831,7 +837,7 @@ function montar(g) {
     { tipo: "escritorio", ...E[7], sub: E[7].sub(g.nombre.split(" ")[0]), url: g.urlPanel, clips: [{ de: m.s7, a: m.s7fin }] },
     { tipo: "escritorio", ...E[8], url: g.urlInforme, clips: [{ de: m.s8, a: m.s8fin }] },
     { tipo: "escritorio", ...E[9], sub: E[9].sub(g.nombre.split(" ")[0]), url: g.urlExpert, clips: [{ de: m.s9, a: m.s9fin }] },
-    { tipo: "cierre", dur: 4000 },
+    { tipo: "cierre", dur: 3200 },
   ]
     .map((e) => ({ ...e, clips: e.clips?.map((c) => ({ x: 1, ...c })) }))
     .map((e) => ({ ...e, dur: e.dur ?? e.clips.reduce((s, c) => s + (c.a - c.de) / c.x, 0) }));

@@ -190,6 +190,7 @@ const EN = {
   "como.r4.a": "Offer a benefit, like a coffee for every attendee, and see how many were redeemed.",
   "como.r4.b": "Keep the contact of the people who agree to share it at your booth.",
   "como.r4.c": "Get the report with what was actually delivered.",
+  "como.r4.d": "Coming next: pay only for the people who came. Your money waits in a contract and what is left comes back. It already runs on the test network.",
   "casos.titulo": "For a meetup of fifty people or a hackathon of three hundred.",
   "casos.c1.t": "A hackathon",
   "casos.c1.p": "Team sign-up, and each day's breakfasts, lunches and dinners with their own redemption. Passes for mentors and judges. A draw among the people who checked in, with a list anyone can check and the prize on the winner's pass, and a vote for the audience award.",
