@@ -15,6 +15,8 @@ interface WaitingSceneProps {
   look: WorldLook;
   event: string;
   name: string;
+  /** Quién camina, si no es quien dice el nombre: en un equipo, su primer integrante. */
+  seed?: string;
   /** La isla que duerme, abajo. */
   isle: ReactNode;
   /** Qué se está haciendo. Sin nada, que se está preparando el lugar. */
@@ -23,7 +25,7 @@ interface WaitingSceneProps {
   children?: ReactNode;
 }
 
-export function WaitingScene({ look, event, name, isle, status, children }: WaitingSceneProps) {
+export function WaitingScene({ look, event, name, seed = name, isle, status, children }: WaitingSceneProps) {
   const t = useT();
   const line = useRef<HTMLParagraphElement>(null);
   // El botón que se tocó ya no está: el foco pasa a lo que dice qué se espera.
@@ -32,11 +34,14 @@ export function WaitingScene({ look, event, name, isle, status, children }: Wait
     <Scene className="waiting" tone="night" look={look} isle={isle} action={children}>
       <SceneBar event={event} />
       <Dial needle="search">
-        <Person className="me" seed={name} pose="walk" />
+        <Person className="me" seed={seed} pose="walk" />
       </Dial>
-      <BigName as="p" className="my-name">{name}</BigName>
+      <BigName as="p" className="my-name" height={104} most={66}>
+        {name}
+      </BigName>
       <p className="waiting-status a-la-vista" role="status" tabIndex={-1} ref={line}>
-        {status ?? t("aura.espera")}
+        {/* Si hay algo que contestar, lo dice la pregunta */}
+        {children ? null : (status ?? t("aura.espera"))}
       </p>
     </Scene>
   );

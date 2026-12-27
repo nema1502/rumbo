@@ -4,7 +4,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { FlatSky } from "@/world/FlatMap.tsx";
 import type { WorldLook } from "@/world/types.ts";
-import { eventColors } from "./event-colors.ts";
+import { BrowserTint } from "./BrowserTint.tsx";
+import { eventColors, skyColors } from "./event-colors.ts";
 import { SceneBar } from "./SceneBar.tsx";
 import "./scene.css";
 
@@ -40,6 +41,7 @@ export function Scene({ tone, look, isle, action, menu = false, label, className
   const hasRings = tone === "dawn" || tone === "accent";
   return (
     <section className={`scene ${className}`} data-tone={tone} data-light={inkFor(tone, look)} style={eventColors(look) as CSSProperties} aria-label={label}>
+      <BrowserTint {...skyColors(tone, look)} />
       {hasRings ? <i className="scene-rings" /> : <FlatSky look={look} />}
       {isle && <div className="scene-isle">{isle}</div>}
       {menu && <SceneBar />}

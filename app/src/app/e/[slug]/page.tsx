@@ -8,8 +8,9 @@ import { hourIn, toneAt } from "@/components/aura/hour.ts";
 import { EventMore, StationCodes, type OtherTicket } from "@/components/entry/EventMore.tsx";
 import { EventScene, PriceSticker } from "@/components/entry/EventScene.tsx";
 import { drawIncluded } from "@/components/entry/included.ts";
+import { MainLink } from "@/components/entry/MainLink.tsx";
 import { SampleScene } from "@/components/entry/SampleScene.tsx";
-import { Boton, BotonEnlace } from "@/components/ui.tsx";
+import { Boton } from "@/components/ui.tsx";
 import { describeIsland } from "@/components/world/cover/describe.ts";
 import { waitingOf } from "@/components/world/cover/event-island.ts";
 import { formatAmount } from "@/i18n/index.ts";
@@ -28,7 +29,7 @@ import { sampleEvent } from "@/server/presencia/muestra.ts";
 import { getRepo, type EventRecord, type TicketType, type TicketTypeBenefit } from "@/server/repo.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import { defaultLook } from "@/world/templates.ts";
-import { sampleRegisterAction } from "./inscripcion/actions.ts";
+import { registerAction } from "./inscripcion/actions.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -132,7 +133,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
           asleep={<FlatMap look={look} places={places} waiting={cover?.registered} open={false} />}
           start={Math.floor(Math.random() * SAMPLE_NAMES)}
           tickets={oneTap.map((ticket) => ({ id: ticket.id, name: ticket.name, price: priceOf(ticket), isFree: ticket.priceUsdc === 0 }))}
-          action={sampleRegisterAction}
+          action={registerAction}
         />
       ) : (
         <EventScene
@@ -169,5 +170,5 @@ export default async function EventPage({ params, searchParams }: { params: Para
 /** El botón grande. Sin enlace (agotada, o la vista previa de un borrador) se ve apagado. */
 function MainButton({ label, href }: { label: string; href: string | null }) {
   if (!href) return <Boton disabled>{label}</Boton>;
-  return <BotonEnlace href={href}>{label}</BotonEnlace>;
+  return <MainLink href={href}>{label}</MainLink>;
 }

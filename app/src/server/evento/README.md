@@ -1,13 +1,13 @@
 # La inscripción y la credencial
 
-Lo que pasa entre la página pública del evento y la credencial con QR. Las pantallas viven en `src/app/e/[slug]` (el afiche, el formulario y la confirmación) y `src/app/p/[passId]` (la credencial); los componentes en `src/components/evento`; los textos en `src/i18n/evento.ts`.
+Lo que pasa entre la página pública del evento y la credencial con QR. Las pantallas viven en `src/app/e/[slug]` (el evento y la inscripción) y `src/app/p/[passId]` (la credencial); los componentes en `src/components/entry` (el evento, la inscripción y la espera) y `src/components/evento`; los textos en `src/i18n/aura.ts` y `src/i18n/evento.ts`.
 
 ## El recorrido
 
-1. `/e/<evento>` muestra la isla del evento con la gente que ya se inscribió, el afiche (nombre, fecha, lugar, qué incluye) y una tarjeta por entrada, cada una con su único botón: "Inscribirme" si es gratis, "Comprar" si es paga (debajo, "o con el QR del banco" queda deshabilitado y marcado "pronto").
-2. `/e/<evento>/inscripcion?entrada=<id>` pide el nombre y el correo. Una sola acción: "Confirmar inscripción" o "Pagar 10 USDC de prueba". Mientras la red confirma, el botón dice "Creando tu credencial".
-3. La acción del formulario (`inscripcion/actions.ts`) llama a `publicRegistration` (`inscripcion.ts`), la puerta pública: mira si el evento entra solo por lista (abajo) y, si no, sigue con `registerForEvent`, que crea o busca a la persona, le pide su cuenta al `AccountProvider`, llama a `register` (gratis) o a `buy` (paga: la plata sale de la cuenta de la persona y el servidor paga la comisión de red), guarda el pase, le da los beneficios de su entrada, crea la clave de acceso y prepara el correo con el enlace personal (sale cuando el servicio de correo exista; mientras tanto, el enlace queda en la pantalla de confirmación).
-4. `/e/<evento>/listo?pase=<id>&k=<clave>` dice "Inscripción lista" o "Entrada paga" y lleva a la credencial.
+1. `/e/<evento>` es la isla del evento de borde a borde, con la gente que ya se inscribió y la luz de la hora, y un solo botón: el de la entrada gratis, si hay. Al deslizar: lo que incluye, en dibujos, y las otras entradas (las pagas dicen que pagar con el QR del banco llega pronto).
+2. `/e/<evento>/inscripcion?entrada=<id>` hace una pregunta por pantalla (`components/entry/questions.ts` dice cuáles): quién va, su correo y, si el evento da de comer, qué no come. Mientras la red confirma, la aguja busca y dice "Preparando tu lugar".
+3. La acción del formulario (`inscripcion/actions.ts`) llama a `publicRegistration` (`inscripcion.ts`), la puerta pública: mira si el evento entra solo por lista (abajo) y, si no, sigue con `registerForEvent`, que crea o busca a la persona, le pide su cuenta al `AccountProvider`, llama a `register` (gratis) o a `buy` (paga: la plata sale de la cuenta de la persona y el servidor paga la comisión de red), guarda el pase, le da los beneficios de su entrada, crea la clave de acceso y prepara el correo con el enlace personal (sale cuando el servicio de correo exista).
+4. De ahí se va derecho a la credencial. `/e/<evento>/listo`, que antes era una pantalla en el medio, queda para quien guardó ese enlace.
 5. `/p/<id>?k=<clave>` es la credencial: el evento, el nombre, "Credencial N de M", el estado (inscripción lista, entrada paga o ya entró), el QR grande, que se renueva solo cada 20 segundos (lo arma el celular, sin red, con lo que la credencial recibe al abrirse: `QrRotante.tsx`), su camino por los lugares del evento y lo que le toca a la persona con su chip. "Descargar en SVG" baja la versión para imprimir (100 por 150 milímetros), con un QR fijo marcado como "Credencial impresa".
 
 ## La clave de acceso

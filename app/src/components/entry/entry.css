@@ -1,4 +1,5 @@
-/* La entrada a un evento: su página (EventScene.tsx), el personaje de muestra (SampleScene.tsx) y la espera (WaitingScene.tsx). */
+/* La entrada a un evento: su página (EventScene.tsx), el personaje de muestra (SampleScene.tsx), la inscripción (SignUpScene.tsx) y
+   la espera (WaitingScene.tsx). */
 
 /* ---------- Arriba: el nombre, cuándo y dónde ---------- */
 
@@ -10,6 +11,9 @@
 
 /* La isla es más ancha que el celular: se corta el aro y se ven todos sus lugares. El frente llega hasta el botón. */
 .event-scene { --isle: 160vw; --isle-sunk: -7%; }
+
+/* Mientras llega la otra pantalla, la aguja busca adentro del botón (MainLink.tsx) */
+.button-needle { flex: none; width: 0.62em; height: 1.5em; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: linear-gradient(currentColor 50%, color-mix(in srgb, currentColor 35%, transparent) 50%); }
 
 .price-sticker {
   position: absolute; z-index: 1; right: 12px; top: -26px; display: grid; place-content: center; min-width: 78px; height: 78px; padding: 0 12px; border-radius: 39px; rotate: 9deg;
@@ -24,17 +28,20 @@
 .event-preview { position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; padding: 8px 20px; background: var(--amarillo); color: #0f1c2e; font-weight: 600; }
 .event-preview .enlace { color: inherit; font-weight: 700; }
 
-/* ---------- El evento de muestra ---------- */
+/* ---------- La persona, parada delante de la isla (Stage.tsx) ---------- */
 
 /* La isla va atrás de la persona, que está parada en su brújula, por entrar. Es más ancha que el celular, salvo que el alto no
    alcance: el aro llega justo hasta abajo de las palabras, y el dibujo se acomoda solo al lugar que queda. */
-.sample-stage { position: relative; isolation: isolate; flex: 1; min-height: 214px; margin-inline: calc(-1 * var(--gap)); }
-.sample-isle { position: absolute; z-index: -1; left: 50%; bottom: -30px; width: 138vw; height: min(105vw, (100% + 26px) * 1.15); transform: translateX(-50%); }
-.sample-isle .flat { height: 100%; }
-.sample-stage .podium { --dial: 214px; --dial-face: #f6ecd6; position: absolute; z-index: -1; left: 0; bottom: -10px; transform: scaleY(0.32); transform-origin: 50% 100%; }
-.sample-me { position: absolute; left: 0; right: 0; bottom: 4px; height: min(223px, 92%); padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.stage { position: relative; isolation: isolate; flex: 1; min-height: 214px; margin-inline: calc(-1 * var(--gap)); }
+.stage-isle { position: absolute; z-index: -1; left: 50%; bottom: -30px; width: 138vw; height: min(105vw, (100% + 26px) * 1.15); transform: translateX(-50%); }
+.stage-isle .flat { height: 100%; }
+.stage .podium { --dial: 214px; --dial-face: #f6ecd6; position: absolute; z-index: -1; left: 0; bottom: -10px; transform: scaleY(0.32); transform-origin: 50% 100%; }
+.stage-who { position: absolute; left: 0; right: 0; bottom: 4px; height: min(223px, 92%); padding: 0; border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button.stage-who { width: 100%; cursor: pointer; }
 
-.sample-me .person { width: auto; height: 100%; margin-inline: auto; }
+.stage-who .person { width: auto; height: 100%; margin-inline: auto; }
+
+/* ---------- El evento de muestra ---------- */
 
 .sample-who { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; }
 .sample-who .my-name { font: 800 2.7rem/0.95 var(--display); letter-spacing: -0.045em; }
@@ -58,14 +65,62 @@
 .scene-note { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .scene-note .why > summary { width: 30px; height: 30px; font-size: 1rem; }
 
+/* ---------- La inscripción: una pregunta por pantalla ---------- */
+
+/* Con el teclado abierto la escena mide lo que queda arriba de él (useRoom.ts) */
+.signup-scene { min-height: var(--room, 100dvh); }
+@media (max-width: 899px) { .signup-scene .stage { min-height: 150px; } }
+.ask { position: relative; z-index: 1; display: grid; gap: 6px; padding-top: 6px; }
+.ask-head { display: flex; align-items: center; gap: 4px; margin-left: -12px; min-height: 48px; }
+.ask-head label { font: 800 1.45rem/1.1 var(--display); letter-spacing: -0.03em; }
+.ask-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.ask-back svg { stroke-width: 2.8; }
+.ask-field {
+  width: 100%; height: 70px; padding: 0; border: 0; border-bottom: 4px solid color-mix(in srgb, var(--tinta) 22%, transparent); border-radius: 0; background: none; color: var(--tinta); caret-color: var(--acento);
+  font-family: var(--display); font-weight: 800; letter-spacing: -0.045em; outline: none;
+}
+.ask-field::placeholder { color: var(--tinta); opacity: 0.32; }
+.ask-field:focus { border-bottom-color: var(--acento); }
+.ask-field[aria-invalid] { border-bottom-color: var(--alerta); }
+.ask-wrong { font: 700 1rem/1.3 var(--texto); color: var(--alerta); }
+
+/* Las fichas de lo que no come: grandes, y se tocan */
+.ask-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+.chip-big { min-height: 48px; padding: 0 18px; border: 2.5px solid transparent; border-radius: 24px; background: var(--tarjeta); color: var(--tinta); font: 800 1.12rem/1 var(--display); letter-spacing: -0.02em; cursor: pointer; }
+.chip-big[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
+input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(--acento); outline: none; }
+
+/* Un equipo: parados en fila, y quien se está anotando, un paso adelante */
+.lineup { display: flex; justify-content: center; align-items: flex-end; bottom: 10px; height: min(170px, 74%); }
+.lineup > * { flex: 0 1 78px; width: 78px; height: 74%; padding: 0; border: 0; background: none; cursor: pointer; }
+.lineup > :disabled { cursor: default; }
+.lineup > [aria-current] { z-index: 1; flex-basis: 96px; height: 100%; margin-inline: 4px; }
+.lineup .person { margin-inline: 50%; transform: translateX(-50%); }
+.ask-done { font: 700 1.2rem/1.25 var(--texto); }
+.ask .ask-field + .ask-field { height: 52px; margin-top: 4px; border-bottom-width: 3px; }
+.team-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.team-links li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.team-links strong { flex: 1 1 100%; font: 800 1.35rem/1.1 var(--display); letter-spacing: -0.03em; }
+
+.signup-go { position: relative; }
+.signup-go .price-sticker { top: -40px; right: 0; }
+.scene-note .enlace { min-height: 32px; padding: 0 6px; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+
 /* ---------- La espera ---------- */
 
 /* Mientras se espera no hay nada más para mirar */
 .waiting + .scene-more, body:has(.waiting) > .pie { display: none; }
 .waiting.waiting { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
-/* La persona camina adentro de la brújula, con la aguja buscando atrás */
+/* Todo mide lo mismo y está en el mismo lugar que en la credencial (pass.css): cuando llega, lo único que cambia es que en la brújula
+   hay un QR. La persona camina adentro, con la aguja buscando atrás. */
+.waiting { --isle: min(138vw, 64svh); }
+.waiting .scene-isle { bottom: 30px; }
+.waiting .dial { --dial: 410px; --dial-face: #15294a; margin-top: 2px; }
 .waiting .me { --person: 148px; }
-.waiting .my-name { padding-top: 14px; }
+.waiting .my-name { padding-top: 12px; }
+/* Lo que la cuenta tiene que autorizar va en su hoja: encima de la isla no se leería */
+.waiting .scene-action > [role="group"] { display: grid; gap: 14px; padding: 20px; border-radius: 30px; background: var(--tarjeta); font: 600 1.05rem/1.4 var(--texto); outline: none; }
+.waiting .scene-action .fila { display: grid; gap: 10px; }
 .waiting-status { padding-top: 10px; font: 600 1.12rem/1.3 var(--texto); color: var(--tinta-2); }
 
 /* ---------- Lo que sigue al deslizar ---------- */
@@ -92,16 +147,21 @@
 /* ---------- En una computadora: las palabras a un lado y la isla al otro ---------- */
 
 @media (min-width: 900px) {
-  :is(.event-scene, .sample-scene) { --name-scale: 1.3; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-content: center; column-gap: 32px; padding-inline: max(5vw, calc((100vw - 1240px) / 2)); }
-  :is(.event-scene, .sample-scene) .scene-stage { display: contents; }
-  :is(.event-scene, .sample-scene) :is(.event-head, .sample-who, .extra, .sample-back, .scene-action) { grid-column: 1; }
-  :is(.event-scene, .sample-scene) .scene-action { width: 100%; margin: 0; padding-inline: 0; }
-  .event-scene .scene-action { padding-top: 40px; }
+  :is(.event-scene, .sample-scene, .signup-scene) {
+    --name-scale: 1.3;
+    display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); grid-template-rows: 1fr repeat(5, auto) 1fr; column-gap: 32px; padding-inline: max(5vw, calc((100vw - 1240px) / 2));
+  }
+  /* El primer renglón y el último se llevan lo que sobra: las palabras quedan a media altura */
+  :is(.event-scene, .sample-scene, .signup-scene)::before { content: ""; grid-area: 1 / 1; }
+  :is(.event-scene, .sample-scene, .signup-scene) .scene-stage { display: contents; }
+  :is(.event-scene, .sample-scene, .signup-scene) :is(.event-head, .ask, .sample-who, .extra, .sample-back, .scene-action) { grid-column: 1; }
+  :is(.event-scene, .sample-scene, .signup-scene) .scene-action { width: 100%; margin: 0; padding-inline: 0; }
+  :is(.event-scene, .signup-scene) .scene-action { padding-top: 40px; }
   .event-scene .scene-isle { left: auto; right: -3vw; bottom: auto; top: 50%; width: min(60vw, 118vh); transform: translateY(-50%); }
-  .sample-stage { grid-column: 2; grid-row: 1 / span 6; align-self: center; margin: 0; min-height: 72vh; }
-  .sample-isle { bottom: 0; width: 58vw; height: 100%; }
-  .sample-me { bottom: 11%; height: 37%; }
-  .sample-stage .podium { --dial: 270px; bottom: 9.4%; }
+  .stage { grid-column: 2; grid-row: 1 / -1; align-self: center; margin: 0; min-height: 72vh; }
+  .stage-isle { bottom: 0; width: 58vw; height: 100%; }
+  .stage-who { bottom: 11%; height: 37%; }
+  .stage .podium { --dial: 270px; bottom: 9.4%; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -110,7 +170,13 @@
   .dice:active svg { transform: scale(var(--hunde-chico)); }
   .price-sticker { animation-delay: 500ms; }
   /* La isla llega con la página, apenas más tarde que las palabras */
-  :is(.event-scene .scene-isle, .sample-isle) > svg { animation: isle-comes 760ms var(--c-asiento) 60ms backwards; }
+  :is(.event-scene .scene-isle, .stage-isle) > svg { animation: isle-comes 760ms var(--c-asiento) 60ms backwards; }
 }
+/* Con cada letra se pinta una pieza: la persona da un saltito y queda */
+@media (prefers-reduced-motion: no-preference) {
+  .painted { transform-origin: 50% 96%; animation: painted 280ms var(--c-aguja); }
+  .ask { animation: llega var(--t-llega) var(--c-asiento) backwards; }
+}
+@keyframes painted { from { transform: scale(1.05, 0.94); } }
 @keyframes dice-roll { from { transform: rotate(-300deg); } 45% { transform: translateY(-22px) rotate(-110deg); } }
 @keyframes isle-comes { from { transform: translateY(26px) scale(0.965); } }

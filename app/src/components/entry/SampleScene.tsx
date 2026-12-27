@@ -4,7 +4,6 @@
 import { startTransition, useActionState, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
 import { jump, tick } from "@/components/aura/camera.ts";
-import { Dial } from "@/components/aura/Dial.tsx";
 import { Person } from "@/components/aura/Person.tsx";
 import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
 import { Why } from "@/components/aura/Why.tsx";
@@ -16,6 +15,7 @@ import { SAMPLE_NAMES, sampleEmail, sampleName } from "@/lib/nombres-muestra.ts"
 import type { WorldLook } from "@/world/types.ts";
 import { Dice } from "./Dice.tsx";
 import { Headline, type EventHeadline } from "./EventScene.tsx";
+import { Stage } from "./Stage.tsx";
 import { WaitingScene } from "./WaitingScene.tsx";
 import "./entry.css";
 
@@ -105,13 +105,11 @@ export function SampleScene({ eventId, slug, tone, look, headline, isle, asleep,
         }
       >
         <Headline {...headline} most={62} />
-        <div className="sample-stage">
-          <div className="sample-isle">{isle}</div>
-          <Dial className="podium" />
-          <button type="button" className="sample-me" onClick={roll} tabIndex={-1} aria-hidden="true">
-            <Person key={turn} className={`me ${flip}`} seed={name} pose={turn > 0 ? "wave" : "stand"} />
+        <Stage isle={isle}>
+          <button type="button" className="stage-who" onClick={roll} tabIndex={-1} aria-hidden="true">
+            <Person key={turn} className={`me ${flip}`} seed={name} pose="wave" />
           </button>
-        </div>
+        </Stage>
         <div className="sample-who">
           <strong className="my-name" aria-live="polite" data-dato>
             <span key={turn} className={turn > 0 ? "voltea-numero" : undefined}>{name}</span>
