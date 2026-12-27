@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import "./globals.css";
 import "@/components/cuenta/cuenta.css";
+import { Arrival } from "@/components/album/Arrival.tsx";
 import { SceneMenuItems } from "@/components/aura/SceneMenu.tsx";
 import { Marca } from "@/components/Marca.tsx";
 import { BotonCuenta } from "@/components/cuenta/BotonCuenta.tsx";
@@ -86,6 +87,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <main className="contenedor principal">
             <SceneMenuItems items={acciones}>{children}</SceneMenuItems>
           </main>
+          <Arrival />
           {/* En el escáner no va el pie ni lo de la cabecera que saca de la página (FueraDelEscaner.tsx). */}
           <FueraDelEscaner>
             <footer className="pie">

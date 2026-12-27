@@ -1,0 +1,109 @@
+/* El álbum: los eventos como islas que se tocan (/eventos y /cuenta). Sin tarjetas: la figurita es la isla con el cielo de su hora. */
+
+/* ---------- La isla con su cielo ---------- */
+
+.island-view { position: relative; display: block; }
+.island-view .hour-sky { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.island-view .flat { position: relative; overflow: visible; }
+
+/* La figurita: el cielo se corta en sus esquinas redondas. */
+.island-small { overflow: hidden; border-radius: 26px; aspect-ratio: 1.14; isolation: isolate; }
+.island-small .hour-sky, .island-small .flat { position: absolute; inset: 0; height: 100%; overflow: hidden; }
+
+/* La que todavía espera duerme: con sus colores de noche (world.css dice qué hace cada variable) y sin una sola luz prendida. */
+.island-view.island-view[data-asleep] .flat { --w-day: var(--w-nothing,); --w-night: initial; --w-glow: 0; --w-window: #22324b; --w-bulb: #8d93a3; }
+
+/* ---------- El cielo de la hora ---------- */
+
+.hour-sky { --star: #ffd45f; }
+.hour-sky .hour-stars { opacity: 0; }
+.hour-sky[data-part="dawn"] { --sky: #fbd0b0; --halo-1: #fddcc0; --halo-2: #fee9d0; --halo-3: #fff5e0; }
+.hour-sky[data-part="day"] { --halo-1: #ffffff40; --halo-2: #ffffff66; --halo-3: #ffffff99; }
+.hour-sky[data-part="day"][data-accent="orange"] { --sky: #ffdcc9; }
+.hour-sky[data-part="day"][data-accent="green"] { --sky: #cdeee2; }
+.hour-sky[data-part="day"][data-accent="blue"] { --sky: #cfe2fa; }
+.hour-sky[data-part="day"][data-accent="violet"] { --sky: #ddd2f8; }
+.hour-sky[data-part="day"][data-accent="pink"] { --sky: #fbd2e1; }
+.hour-sky[data-part="day"][data-accent="yellow"] { --sky: #ffe7a8; }
+.hour-sky[data-part="dusk"] { --sky: #6d3f73; --halo-1: #a34d6d; --halo-2: #dc6a4f; --halo-3: #f59a54; --star: #ffe09a; }
+.hour-sky[data-part="night"] { --sky: #1c2645; --halo-1: #22305a; --halo-2: #2a3b6b; --halo-3: #35497d; --star: #f4efe6; }
+.hour-sky[data-part="night"] .hour-stars { opacity: 0.7; }
+
+/* En el espacio el cielo siempre es oscuro: lo que cambia es de qué lado viene la luz. */
+.hour-sky[data-world="orbit"] .hour-stars { opacity: 0.85; }
+.hour-sky[data-world="orbit"]:is([data-part="day"], [data-part="dawn"]) { --sky: #1b2f63; --halo-1: #26407f; --halo-2: #3a5aa3; --halo-3: #6c8ed0; --star: #fff3cf; }
+.hour-sky[data-world="orbit"][data-part="dusk"] { --sky: #2c2253; --halo-1: #4d2f69; --halo-2: #8a4068; --halo-3: #d8694f; }
+.hour-sky[data-world="orbit"][data-part="night"] { --sky: #0a1428; --halo-1: #101f3f; --halo-2: #172a54; --halo-3: #22386a; }
+
+/* ---------- La tapa ---------- */
+
+/* La isla va arriba, entera y de borde a borde, y las palabras abajo, cerca del pulgar. La hoja con las demás asoma al pie. */
+.scene.island-cover { --isle: min(114vw, 620px); --isle-top: 54px; }
+.scene.island-cover:has(+ .scene-more) { min-height: calc(100dvh - max(150px, 19dvh)); }
+.island-cover .scene-isle { left: var(--isle-at, 50%); top: var(--isle-top); bottom: auto; transform: translateX(-50%); }
+.island-cover .scene-stage { justify-content: flex-end; padding-bottom: 26px; }
+.island-cover-words { position: relative; padding-top: calc(var(--isle) * 0.72); }
+.island-cover-words p { font: 700 1.1rem/1.2 var(--texto); }
+.island-cover-words h2 { margin-top: 6px; letter-spacing: 0; }
+
+/* El enlace cubre la tapa entera: se toca en cualquier lado. La marca y el menú quedan arriba (scene.css). */
+.island-cover-link { text-decoration: none; }
+.island-cover-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.island-cover:has(.island-cover-link) .island-cover-words { position: static; }
+.island-cover-link:focus-visible { outline: none; }
+.island-cover-link:focus-visible::after { outline: 4px solid var(--foco); outline-offset: -8px; border-radius: 34px; }
+
+.island-cover-link { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.island-cover-go { flex: none; width: 64px; height: 64px; }
+
+/* El sello, pegado sobre el aro, un poco torcido como lo deja la mano */
+.free-stamp {
+  position: absolute; left: calc(var(--isle-at, 50%) + var(--isle) * 0.178); top: calc(var(--isle-top) + var(--isle) * 0.56); display: grid; place-content: center; width: 96px; height: 96px; border-radius: 50%; rotate: 9deg;
+  background: var(--event); color: var(--on-event); box-shadow: 0 0 0 5px #fff7ec, 5px 12px 0 5px rgba(15, 28, 46, 0.18); font: 800 1.5rem/1 var(--display); letter-spacing: -0.04em;
+}
+.free-tag { position: absolute; left: 9px; bottom: 9px; padding: 5px 11px 6px; border-radius: 999px; rotate: -4deg; background: #fff7ec; color: #0f1c2e; font: 800 0.95rem/1 var(--display); letter-spacing: -0.02em; pointer-events: none; }
+
+/* Vos, parada sobre el aro, afuera de la puerta */
+.cover-person { --person: calc(var(--isle) * 0.255); position: absolute; left: calc(var(--isle-at, 50%) + var(--isle) * 0.155); top: calc(var(--isle-top) + var(--isle) * 0.3); }
+
+/* Vacío no hay nada que asome: la tapa es la pantalla entera */
+.scene.empty-cover:has(+ .scene-more) { min-height: calc(100dvh + 8px); }
+.empty-cover-title { white-space: pre-line; font-size: min(4.4rem, 17.4vw); line-height: 0.86; }
+
+/* En una pantalla ancha, las palabras a la izquierda y la isla a la derecha */
+@media (min-width: 900px) {
+  .scene.island-cover { --isle: min(56vw, 92dvh, 860px); --isle-at: 68%; --isle-top: max(24px, 40dvh - var(--isle) * 0.42); }
+  .island-cover :is(.scene-stage, .scene-action) { width: min(33vw, 440px); margin-inline: max(40px, 50vw - 540px) auto; padding-inline: 0; }
+  .island-cover-words { padding-top: 0; }
+  .island-cover .scene-action { padding-bottom: 12dvh; }
+  .island-cover:not(:has(.scene-action)) .scene-stage { padding-bottom: 14dvh; }
+}
+
+/* ---------- La grilla ---------- */
+
+.album-more .scene-more-inside { width: min(1080px, 100% - 40px); gap: 34px; }
+.island-shelf h2 { margin-bottom: 14px; font-size: 1.7rem; letter-spacing: -0.035em; }
+.island-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; margin: 0; padding: 0; list-style: none; }
+.island-tile { position: relative; content-visibility: auto; contain-intrinsic-size: auto 230px; }
+.island-tile a { display: grid; text-decoration: none; border-radius: 26px; }
+.island-tile-picture { position: relative; display: block; }
+.island-tile strong { margin: 10px 4px 0; font: 800 1.2rem/1.08 var(--display); letter-spacing: -0.025em; overflow-wrap: anywhere; }
+.island-tile small { margin: 3px 4px 0; font: 500 0.95rem/1.3 var(--texto); color: var(--apagado); }
+.island-corner { position: absolute; right: 8px; top: 8px; }
+.boton.share-event { min-height: 44px; width: 44px; padding: 0; border: 0; background: #fff7ec; color: #0f1c2e; }
+.share-event svg { width: 20px; height: 20px; stroke-width: 2.4; }
+/* El lugar vacío: un pedazo de noche, siempre el mismo, para que se note que falta algo ahí. */
+.island-missing { background: #0f1c36; }
+.island-view.island-missing.island-missing .flat { --w-day: var(--w-nothing,); --w-night: initial; }
+
+/* Las puertas de quien trabaja en el evento, al final */
+.album-doors { display: flex; flex-wrap: wrap; gap: 10px; }
+.album-doors a { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px 0 16px; border-radius: 26px; background: color-mix(in srgb, var(--tinta) 8%, transparent); font: 700 1.02rem/1 var(--texto); text-decoration: none; }
+@media (min-width: 720px) { .island-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Lo último: qué puede faltar, quién entró y cómo salir */
+.album-notice { display: flex; align-items: center; gap: 12px; font: 700 1.1rem/1.2 var(--texto); }
+.album-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding-top: 18px; border-top: 1px solid var(--linea); font-weight: 600; }
+.album-account > span { min-width: 0; overflow-wrap: anywhere; }
+.album-key { display: flex; align-items: center; gap: 8px; }
+.album-account > .comprobar { flex-basis: 100%; }
