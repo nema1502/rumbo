@@ -121,7 +121,7 @@ Your own build can give another hash, because the system and the toolchain chang
 
 ## The run on testnet
 
-The quickest way to see the contract work is `pnpm verify`, from `app/`. It deploys two contracts of your own and drives them through the app ([how to run it](../../README.md#verify-it-yourself)).
+The quickest way to see the contract work is `pnpm verify`, from `app/`. It deploys two contracts of your own and drives them through the app ([how to run it](../../README.md#how-to-run)).
 
 [`scripts/demo_testnet.sh`](scripts/demo_testnet.sh) does it without the app, only with the Stellar CLI. It takes the signed build of a green run on `main`, checks it before touching Stellar, and deploys a paid and a free event:
 

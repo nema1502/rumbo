@@ -1,0 +1,65 @@
+# Evidence on testnet
+
+Everything here can be opened in the explorer, or read from the network with the Stellar CLI. To make new evidence of your own, run the commands in the [README](../README.md#how-to-run): each one prints its transactions.
+
+All of it is from the early hours of 27 December 2026 in Bolivia. The first six are from that `pnpm verify` run (04:40 UTC), the vote is from the sample vote, and the pool is the one we published:
+
+| Step | Contract call | Transaction |
+|---|---|---|
+| Free registration | `register` | [`d31e2799…`](https://stellar.expert/explorer/testnet/tx/d31e2799db29760c3e3c7fb0de58fbf3521abe7ea4fb71d08aea1b07effdcb58) |
+| Free registration, signed by the attendee's own key | `register` | [`13b6e9f5…`](https://stellar.expert/explorer/testnet/tx/13b6e9f5bd2076e3d3f19cb8e12404c28851d3e357fb55eabff3ffdb57e24a06) |
+| The buyer turns test XLM into 20 USDC on Stellar's own exchange | path payment | [`117c490c…`](https://stellar.expert/explorer/testnet/tx/117c490c7fa07f9a9342ea0d93f70cce2408c96a1aa13b25cabb280b62d4730f) |
+| Paid ticket: 9.75 USDC to the organizer and 0.25 to Rumbo, at once | `buy` | [`58ed1aba…`](https://stellar.expert/explorer/testnet/tx/58ed1aba01462b39c0676edaf7da992be6cedee89582d419c8f432266cd4e217) |
+| Check-in, signed by the door | `check_in` | [`d387230b…`](https://stellar.expert/explorer/testnet/tx/d387230b2559f284d1b9d1eee12ded6569ace7cc40a9aeb0cad9a192417e6bbf) |
+| Lunch, signed by the door | `redeem` | [`dc51bad5…`](https://stellar.expert/explorer/testnet/tx/dc51bad5b802347c8918c3022c343d7f0bfcbdcdc91766f6d1545e64e794b3f9) |
+| A secret vote: the transaction does not say who voted | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
+| A sponsor's pool: three people counted in one transaction, each with the signatures of two phones | `record_many` | [`d0e02d1e…`](https://stellar.expert/explorer/testnet/tx/d0e02d1e1a5894d8030be4f5d766c77ad413bba0c1872d6c66f33ea1d3aca3b5) |
+| That pool ends, and the 35 USDC left go back to the sponsor | `cancel` | [`de0c4033…`](https://stellar.expert/explorer/testnet/tx/de0c4033d3208b24ad43745bba3959490f6661caf75b1701ff4483b771d8cd9b) |
+
+**And the one that matters: two tables, the same person, the same instant.** `pnpm race` goes around our server. Each table sends with its own account, the network simulates both transactions as valid, and they go out at once. The contract accepted one and refused the other, in the same ledger:
+
+| Call | Accepted | Refused |
+|---|---|---|
+| `check_in` | [`8a1d5bdc…`](https://stellar.expert/explorer/testnet/tx/8a1d5bdcc52902e658f1d1b4c876d65b83040eb825a279a0980a599b12abb361) | [`bd7ace47…`](https://stellar.expert/explorer/testnet/tx/bd7ace47531a468b4994a546cce72fb3b30a31d6c977587f1ac6e6faeb14f078), `AlreadyCheckedIn` (#4) |
+| `redeem` | [`cb07497e…`](https://stellar.expert/explorer/testnet/tx/cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14) | [`7226141f…`](https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2), `AlreadyRedeemed` (#6) |
+
+**A whole day, on 27 December, from 16:04 to 19:04 in Bolivia.** `pnpm day` ran a sample hackathon on the published site, at the pace of a real one: made-up people, and each entry, meal, vote and payment sent when it happened: **1,115 transactions in three hours**. 167 passes, 142 people in, 415 things handed out, 9 attempts to take something twice that the contract refused, 70 secret votes, and 125 people that two phones signed for: the sponsor paid 62.50 test USDC for them, and 12.50 went back. At the end, the command compared the app, the contracts and the balances, line by line, and they said the same. [Watch it again in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en), or read it from the network:
+
+| Contract of that day | Address | In Stellar's Lab |
+|---|---|---|
+| `rumbo-pass`, the participants: who came in, and what each one took | [`CB2VQT7ICA3GVVMFCALQZCMUZNCOBDTKL2XUUAWON6ZYXXC27DGWU2CR`](https://stellar.expert/explorer/testnet/contract/CB2VQT7ICA3GVVMFCALQZCMUZNCOBDTKL2XUUAWON6ZYXXC27DGWU2CR) | [Lab](https://lab.stellar.org/r/testnet/contract/CB2VQT7ICA3GVVMFCALQZCMUZNCOBDTKL2XUUAWON6ZYXXC27DGWU2CR) |
+| `rumbo-gate`, the people that two phones signed for | [`CAQIU4GMRBZFSTV27S3V2OSA4DSTTLGHLIUMO2SYD3ZZU6STIJQ6FUW6`](https://stellar.expert/explorer/testnet/contract/CAQIU4GMRBZFSTV27S3V2OSA4DSTTLGHLIUMO2SYD3ZZU6STIJQ6FUW6) | [Lab](https://lab.stellar.org/r/testnet/contract/CAQIU4GMRBZFSTV27S3V2OSA4DSTTLGHLIUMO2SYD3ZZU6STIJQ6FUW6) |
+| `rumbo-pool`, the sponsor's money: [its page](https://rumbo-eventos.vercel.app/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/4?lang=en) | [`CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3`](https://stellar.expert/explorer/testnet/contract/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3) | [Lab](https://lab.stellar.org/r/testnet/contract/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3) |
+| `rumbo-vote`, the vote for the audience award | [`CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT`](https://stellar.expert/explorer/testnet/contract/CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT) | [Lab](https://lab.stellar.org/r/testnet/contract/CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT) |
+
+The contracts of the first table, and the ones we use everywhere:
+
+| Contract | Address | In Stellar's Lab |
+|---|---|---|
+| `rumbo-pass`, free ticket of that run | [`CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC`](https://stellar.expert/explorer/testnet/contract/CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC) | [Lab](https://lab.stellar.org/r/testnet/contract/CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC) |
+| `rumbo-pass`, paid ticket of that run | [`CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2`](https://stellar.expert/explorer/testnet/contract/CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2) | [Lab](https://lab.stellar.org/r/testnet/contract/CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2) |
+| `rumbo-pass`, the two tables at once | [`CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG`](https://stellar.expert/explorer/testnet/contract/CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG) | [Lab](https://lab.stellar.org/r/testnet/contract/CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG) |
+| `rumbo-pass`, the sample deployment with the Stellar CLI only | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) | [Lab](https://lab.stellar.org/r/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
+| `rumbo-vote`, the sample vote, left open | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) | [Lab](https://lab.stellar.org/r/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
+| `rumbo-pool`, the one we published | [`CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B`](https://stellar.expert/explorer/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) | [Lab](https://lab.stellar.org/r/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) |
+| `rumbo-gate`, the door of its sample event | [`CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP`](https://stellar.expert/explorer/testnet/contract/CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP) | [Lab](https://lab.stellar.org/r/testnet/contract/CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP) |
+| USDC, the one Circle issues on testnet | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | |
+
+**The code on the network is the code in this repository, and you do not have to believe us.** GitHub compiled it from `main`, in [this public run](https://github.com/nema1502/rumbo/actions/runs/52035919111), and signed the result. We deployed those exact bytes. Stellar's own Lab checks that signature: open any contract of ours there, with the links above, and it says **Verified Build**, with a link to this repository. To check it yourself:
+
+```bash
+stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --out-file rumbo_pass.wasm
+gh attestation verify rumbo_pass.wasm -R nema1502/rumbo
+```
+
+It works the same for every Rumbo contract in the table above, the vote, the pool and the gate included: change the address.
+
+**Count the lunches without us.** With only the [Stellar CLI](https://developers.stellar.org/docs/tools/cli), ask the paid contract of that run who came in and what each one redeemed. It reads the network, not our server, and signs nothing. The long address is the door account of that event, because the CLI asks for one:
+
+```bash
+rumbo() { stellar contract invoke --quiet --network testnet --source-account GDFTVD5JHNTK2M27I4UHYJWERIPQ43XKLSKKIQJJEPQLHHQN4TUHINZ5 --id CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2 --send no -- "$@"; }
+rumbo info
+for who in $(rumbo attendees | tr -d '[]"' | tr , ' '); do rumbo status --who $who; done
+```
+
+Each line is one person who came in. `redeemed` lists what they took: in this contract, 0 is Lunch and 1 is T-shirt. The sponsor report says what each number is for its own event, under **How to check it**.
