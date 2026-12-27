@@ -19,7 +19,10 @@ function stars(count: number, seed: number): string {
   }).join("");
 }
 
-const CLOUDS = `${blotch(-196, -132, 96, 26, 4)}${blotch(-158, -146, 70, 24, 1)}${blotch(196, 128, 92, 24, 6)}${blotch(330, -90, 130, 34, 2)}${blotch(-340, 60, 130, 32, 3)}`;
+const CLOUDS = [
+  [-196, -132, 96, 26], [-158, -146, 70, 24], [196, 128, 92, 24], [330, -90, 130, 34], [-340, 60, 130, 32],
+  [-560, -280, 240, 54], [-470, -300, 170, 48], [520, -330, 260, 56], [600, 240, 280, 60], [-600, 330, 260, 58],
+].map(([x = 0, y = 0, width = 0, height = 0], i) => blotch(x, y, width, height, i + 1)).join("");
 const NEBULAS = `${blotch(-150, -70, 420, 230, 2)}${blotch(190, 110, 400, 210, 5)}${blotch(-420, 210, 420, 260, 7)}${blotch(480, -190, 460, 260, 3)}`;
 
 /** El fondo de una tapa: el color del evento con unas nubes o, en órbita, la noche con sus estrellas. */

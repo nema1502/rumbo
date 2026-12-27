@@ -1,0 +1,44 @@
+// Lo que dicen los totales de un evento: el número que lleva cada lugar y qué pasó entre un momento y el siguiente. No
+// dibuja nada: lo usan la isla sin motor, los paneles y las pruebas.
+import { TABLE_IDS, type PlaceId, type WorldNews, type WorldState } from "./types.ts";
+
+/** El número del cartel de cada lugar. Falta el que no tiene nada para contar todavía. */
+export function placeCounts(state: WorldState): Partial<Record<PlaceId, number>> {
+  const counts: Partial<Record<PlaceId, number>> = { gate: state.entered, ...state.handed };
+  if (state.stamps > 0) counts.booths = state.stamps;
+  if (state.vote && state.vote.status !== "ready") counts.vote = state.vote.voted;
+  return counts;
+}
+
+/** Las noticias que se dan con un total. */
+type CountedNews = Extract<WorldNews, { total: number }>["kind"];
+
+/**
+ * Lo que pasó entre dos totales, en el orden en que se cuenta. Va una noticia por cosa, con el total nuevo: si en tres
+ * segundos entraron cuatro personas, alcanza con decirlo una vez. Un total que baja es una corrección y no se anuncia.
+ */
+export function newsBetween(before: WorldState, after: WorldState): WorldNews[] {
+  const news: WorldNews[] = [];
+  const grew = (kind: CountedNews, was = 0, now = 0) => {
+    if (now > was) news.push({ kind, total: now });
+  };
+  grew("entered", before.entered, after.entered);
+  grew("counted", before.sponsor?.counted, after.sponsor?.counted);
+  for (const table of TABLE_IDS) grew(table, before.handed[table], after.handed[table]);
+  grew("stamp", before.stamps, after.stamps);
+
+  const status = after.vote?.status;
+  const statusChanged = status !== before.vote?.status;
+  if (statusChanged && status === "open") news.push({ kind: "voteOpened" });
+  // Al cerrar, el resultado es la noticia: los últimos votos ya están contados ahí.
+  if (statusChanged && status === "closed") news.push({ kind: "voteClosed" });
+  else grew("voted", before.vote?.voted, after.vote?.voted);
+
+  if (after.raffle?.frozen && !before.raffle?.frozen) news.push({ kind: "raffleLocked", eligible: after.raffle.eligible });
+  const winner = after.raffle?.winner ?? null;
+  if (winner !== null && winner !== (before.raffle?.winner ?? null)) news.push({ kind: "raffleWinner", pass: winner });
+
+  if (after.sponsor?.closed && !before.sponsor?.closed) news.push({ kind: "sponsorClosed", returned: after.sponsor.returned });
+  if (after.ended && !before.ended) news.push({ kind: "ended" });
+  return news;
+}

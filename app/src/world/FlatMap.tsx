@@ -100,12 +100,21 @@ export function FlatMap(props: FlatMapProps) {
           </g>
         </g>
       )}
-      {offered.map((id) => <Buoy key={id} c={c} id={id} />)}
+      {offered.map((id) => <Buoy key={id} c={c} id={id} theme={look.theme} />)}
       {standing.toSorted((a, b) => a.y - b.y).map(({ key, draw }) => <g key={key}>{draw}</g>)}
       <Ring c={c} side="front" mini={mini} />
       <RingCrowd c={c} figures={outside} side="front" painted={painted} />
       {present.map((id) => counts[id] !== undefined && <CountBadge key={id} c={c} id={id} count={counts[id]} scale={scale} />)}
       {viewer && <ViewerPin c={c} id={viewer} scale={scale} />}
+    </svg>
+  );
+}
+
+/** El cielo solo, para el fondo de una pantalla entera: con el dibujo encima, o con el motor. */
+export function FlatSky({ look, light = "auto" }: { look: WorldLook; light?: FlatLight }) {
+  return (
+    <svg className="flat flat-sky" data-world={look.theme} data-accent={look.accent} viewBox="-700 -450 1400 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <Sky theme={look.theme} c={paintFor(look, light)} mini={false} />
     </svg>
   );
 }

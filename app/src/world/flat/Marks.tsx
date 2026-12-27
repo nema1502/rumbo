@@ -1,12 +1,11 @@
 // Lo que se pone encima de la isla para decir algo: la bandera del evento, el lugar que sigue, dónde está quien mira,
 // los números y lo que todavía se puede sumar.
 import { ICONS } from "../icon-paths.ts";
-import { PLACES } from "../places.ts";
-import type { PlaceId, WorldLook } from "../types.ts";
+import { PLACES, placePoint } from "../places.ts";
+import type { PlaceId, ThemeId, WorldLook } from "../types.ts";
 import { flat } from "./Crowd.tsx";
 import type { Paint } from "./palette.ts";
-import { HEADING, RING, bearing, onPaper, placeOnPaper, round } from "./view.ts";
-import { placePoint } from "../places.ts";
+import { HEADING, RING, bearing, buoyOnPaper, onPaper, placeOnPaper, round } from "./view.ts";
 
 function LineIcon({ d, size, color, weight = 2 }: { d: string; size: number; color: string; weight?: number }) {
   const scale = size / 24;
@@ -46,7 +45,7 @@ export function NextHalo({ c, id }: { c: Paint; id: PlaceId }) {
   const { x, y } = placeOnPaper(id);
   return (
     <g transform={`translate(${round(x)} ${round(y)})`} className="flat-next">
-      <ellipse {...flat(39)} fill={c("point")} opacity=".28" />
+      <ellipse {...flat(39)} fill={c("bulb")} opacity=".6" />
       <ellipse {...flat(39)} fill="none" stroke={c("point")} strokeWidth="3.4" strokeDasharray="9 7" strokeLinecap="round" />
     </g>
   );
@@ -89,12 +88,12 @@ export function CountBadge({ c, id, count, scale }: { c: Paint; id: PlaceId; cou
   );
 }
 
-/** Lo que se puede sumar espera en el agua, sin pintar, en la dirección donde iría su lugar. */
-export function Buoy({ c, id }: { c: Paint; id: PlaceId }) {
-  const { x, y } = buoySpot(id);
+/** Lo que se puede sumar espera en el agua, sin pintar. */
+export function Buoy({ c, id, theme }: { c: Paint; id: PlaceId; theme: ThemeId }) {
+  const { x, y } = buoyOnPaper(id);
   return (
     <g transform={`translate(${x} ${y})`}>
-      <ellipse cy="4" {...flat(17)} fill={c("foam")} opacity=".5" />
+      {theme === "island" && <ellipse cy="4" {...flat(17)} fill={c("foam")} opacity=".5" />}
       <path d="M-11-3 -8 5H8L11-3Z" fill={c("accent")} />
       <circle cy="-15" r="15.5" fill={c("foam")} stroke={c("ink")} strokeWidth="1.6" strokeDasharray="4 4" />
       <g transform="translate(0 -15)">
@@ -102,11 +101,4 @@ export function Buoy({ c, id }: { c: Paint; id: PlaceId }) {
       </g>
     </g>
   );
-}
-
-/** A mitad de camino entre la costa y el aro. */
-export function buoySpot(id: PlaceId): { x: number; y: number } {
-  const { angle } = PLACES[id];
-  const spot = bearing(180 - angle, 162);
-  return { x: round(spot.x), y: round(spot.y) };
 }
