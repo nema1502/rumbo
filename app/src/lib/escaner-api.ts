@@ -277,7 +277,7 @@ export function isRevoked(station: ScanStation, passId: string): boolean {
   return station.revoked?.includes(revocationTag(station.id, passId)) ?? false;
 }
 
-export type NoReason = "revoked" | "invalid" | "not_a_code" | "expired" | "unknown" | "not_included" | "not_checked_in" | "sold_out";
+export type NoReason = "revoked" | "invalid" | "not_a_code" | "luma" | "expired" | "unknown" | "not_included" | "not_checked_in" | "sold_out";
 
 /**
  * Cómo se leyó la credencial, cuando no es la lectura de siempre del QR del celular: la impresa (el QR fijo,

@@ -124,6 +124,8 @@ If two phones with no signal record the same thing, the panel shows it under **D
 
 The panel updates itself every five seconds: how many passes there are, how many people checked in, how many redemptions each time slot had and how much of each thing is left. From there you can also find someone by name, copy their link, export the list and get the report for sponsors.
 
+**To send the report to a sponsor,** open it and press **Create the link**. The link needs no key and no account, shows only those numbers, always up to date, and **Stop sharing** turns it off.
+
 ![The sample event's panel](img/en-panel.png)
 
 ## Stands

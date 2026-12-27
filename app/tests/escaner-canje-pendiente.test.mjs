@@ -11,6 +11,7 @@ import * as refresco from "../src/lib/escaner-refresco.ts";
 import * as escanerTimeout from "../src/lib/escaner-timeout.ts";
 import * as relectura from "../src/lib/escaner-relectura.ts";
 import * as syncEstado from "../src/lib/escaner-sync-estado.ts";
+import * as qrLuma from "../src/lib/qr-luma.ts";
 import { escaner } from "../src/i18n/escaner.ts";
 import * as stationCode from "../src/lib/station-code.ts";
 
@@ -82,6 +83,7 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
     "@/lib/http.ts": { postJson: (url, body, ms) => url.endsWith("anotar") ? (requests.push({ url, body, ms }), noteReply(url, body, queue)) : track(async () => { requests.push({ url, body }); if (transport) return transport(url, body); if (url.endsWith("open")) { if (fresh instanceof Error) throw fresh; return { status: 200, data: fresh }; } return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } }; }) },
 
     "@/lib/qr-live.ts": { clockOffset: () => 0 },
+    "@/lib/qr-luma.ts": qrLuma,
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
     "@/lib/qr-verify.ts": { importEventKey: qrVerifier?.importEventKey ?? (() => new Uint8Array()), verifyQrPayloadInBrowser: (text, key, at) => track(async () => { verified.push(text); return qrVerifier ? qrVerifier.verifyQrPayloadInBrowser(text, key, at) : verification; }) },
     "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s, parseStationCodeInput: stationCode.parseStationCodeInput, stationCodesExpired: stationCode.stationCodesExpired },
@@ -463,6 +465,31 @@ test("la puerta, al marcar a mano, también avisa a anotar sin esperar, sin QR y
       { token: "session", item: { clientId: entry.clientId, action: "checkin", passId: pass.id, benefitId: null, scannedAt: entry.scannedAt, scannerId: "phone", via: "manual" } },
     ]);
   } finally { s.close(); }
+});
+
+test("el QR que manda Luma: la puerta abre la búsqueda por nombre, la mesa dice de quién es ese código, y nada se anota", async () => {
+  const luma = "https://luma.com/check-in/evt-abc123?pk=g-abc123";
+  const manual = (s) => nodes(s.render()).find((n) => n.type === "Manual")?.props;
+  const puerta = await scanner({ photo: gate(), online: false });
+  try {
+    nodes(puerta.render()).find((n) => n.type === "Camara").props.onLectura(luma);
+    await until(puerta, () => manual(puerta));
+    assert.equal(manual(puerta).conQrDeLuma, true, "la búsqueda dice por qué se abrió");
+    assert.equal(puerta.verdict(), undefined);
+    // De ahí se le marca la entrada como a cualquiera que no tiene su credencial a mano.
+    manual(puerta).onVolver();
+    nodes(puerta.render()).find((n) => n.type === "Boton" && n.props.children === escaner.es["escaner.puerta.abrir"]).props.onClick();
+    await until(puerta, () => manual(puerta));
+    assert.equal(manual(puerta).conQrDeLuma, false, "abierta con el botón, no habla de Luma");
+    assert.deepEqual([puerta.verified, (await puerta.queue.list("event")).length], [[], 0]);
+  } finally { puerta.close(); }
+
+  const mesa = await scanner();
+  try {
+    const { veredicto } = await mesa.scan(luma);
+    assert.deepEqual([veredicto.kind, veredicto.reason, veredicto.passId], ["no", "luma", null]);
+    assert.deepEqual([mesa.verified, (await mesa.queue.list("event")).length], [[], 0]);
+  } finally { mesa.close(); }
 });
 
 test("si el aviso a anotar falla, la entrada sigue en la cola y el veredicto no cambia", async () => {

@@ -124,6 +124,8 @@ Si dos celulares sin señal registran lo mismo, el panel lo muestra en **Dobles,
 
 El panel se actualiza solo cada cinco segundos: cuántas credenciales hay, cuántas personas entraron, cuántos canjes hubo en cada franja y cuánto queda de cada cosa. Desde ahí también buscás a alguien por su nombre, copiás su enlace, exportás la lista y sacás el informe para quien auspicia.
 
+**Para mandarle el informe a quien auspicia,** abrilo y tocá **Hacer el enlace**. El enlace no pide clave ni cuenta, muestra solo esos números, siempre al día, y **Dejar de compartir** lo apaga.
+
 ![El panel del evento de muestra](img/es-panel.png)
 
 ## Los stands

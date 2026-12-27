@@ -668,10 +668,16 @@ export interface SponsorReport {
   checkedIn: number;
   ticketTypes: PanelTicketTypeRow[];
   benefits: PanelBenefitRow[];
-  /** El beneficio que abre el informe: el almuerzo, o el primero del catálogo. */
+  /** El beneficio que abre el informe (headlineBenefit). */
   headline: PanelBenefitRow | null;
   /** Intentos de canjear o entrar de nuevo que se rechazaron. */
   duplicatesRejected: number;
+}
+
+/** El almuerzo, si alguien lo tiene; si no, lo que más gente tiene. Un informe no abre con "0 de 0" si hay otra cosa que contar. */
+export function headlineBenefit<B extends Pick<PanelBenefitRow, "kind" | "granted">>(benefits: readonly B[]): B | null {
+  const given = benefits.filter((b) => b.granted > 0).sort((a, b) => b.granted - a.granted);
+  return given.find((b) => b.kind === "lunch") ?? given[0] ?? benefits[0] ?? null;
 }
 
 export async function getSponsorReport(event: EventRecord, repo: Repo = getRepo()): Promise<SponsorReport> {
@@ -684,7 +690,7 @@ export async function getSponsorReport(event: EventRecord, repo: Repo = getRepo(
     checkedIn: state.counters.checkedIn,
     ticketTypes: state.ticketTypes,
     benefits: state.benefits,
-    headline: state.benefits.find((b) => b.kind === "lunch") ?? state.benefits[0] ?? null,
+    headline: headlineBenefit(state.benefits),
     duplicatesRejected: state.duplicates.length,
   };
 }

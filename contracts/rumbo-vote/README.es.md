@@ -4,6 +4,8 @@
 
 Una votación donde solo votan quienes **entraron** al evento, una vez cada uno, y ningún voto dice de quién es. Para el premio del público de una hackatón o para lo que decide una comunidad. Rust sobre Soroban (`soroban-sdk` 28), con pruebas de conocimiento cero Groth16 sobre BLS12-381.
 
+Hay otras votaciones secretas en Stellar. [Booth](https://github.com/stetang98/booth) congela su padrón antes de abrir la votación, y [ShadowKit](https://github.com/Batuhan4/shadowKit) esconde el conteo hasta que cierra. Con pocos votantes, las dos guardan el secreto mejor que esta ([por qué](#qué-no-garantiza)). Lo que esta suma es la puerta: nadie escribe el padrón. El derecho a votar sale de haber entrado, y lo comprueba un contrato.
+
 Cada votación despliega su propio contrato. Votar son dos pasos:
 
 1. **Anotarse, con firma.** El teléfono inventa dos números secretos y manda solo su hash, el compromiso. El contrato le pregunta al [pase del evento](../rumbo-pass/README.es.md) si esa cuenta entró, y lo guarda.
@@ -135,7 +137,7 @@ stellar contract build --package rumbo-vote          # rumbo_vote.wasm, 31,2 KB
 node contracts/rumbo-vote/scripts/demo-testnet.mjs ID_DE_CORRIDA   # la corrida en la red de prueba
 ```
 
-Las pruebas usan un `rumbo-pass` verdadero (`testdata/rumbo_pass.wasm`, el mismo de la votación de ejemplo; `pnpm vote` usa el más nuevo, que firmó GitHub y tiene otro hash) y pruebas de conocimiento cero verdaderas, hechas con la llave publicada (`src/fixtures.rs`, que se rehace con `pnpm fixtures` en `circuits/vote`).
+Las pruebas usan un `rumbo-pass` verdadero (`testdata/rumbo_pass.wasm`, compilado por nosotros desde el mismo código; la votación de ejemplo y `pnpm vote` usan el que firmó GitHub, que tiene otro hash) y pruebas de conocimiento cero verdaderas, hechas con la llave publicada (`src/fixtures.rs`, que se rehace con `pnpm fixtures` en `circuits/vote`).
 
 La corrida quedó en [`demo/transcripcion.txt`](demo/transcripcion.txt) con lo que respondió la red:
 

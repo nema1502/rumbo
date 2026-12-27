@@ -6,7 +6,7 @@ A hackathon wants its audience to choose a winner. With a web form, people who n
 
 [Rumbo](../../README.md) runs community events. Volunteers scan each person at the door, and that check-in is written in a contract, [`rumbo-pass`](../rumbo-pass/README.md). `rumbo-vote` reads it. If you checked in, you can vote, once, and the vote does not say it is yours.
 
-There are other anonymous votes on Stellar. What this one adds is the door: the right to vote comes from having checked in, and a contract checks it.
+There are other secret votes on Stellar. [Booth](https://github.com/stetang98/booth) freezes its voter list before the vote opens, and [ShadowKit](https://github.com/Batuhan4/shadowKit) hides the count until the vote closes. With few voters, both keep the secret better than this one ([why](#what-it-does-not-guarantee)). What this one adds is the door: nobody writes the voter list. The right to vote comes from having checked in, and a contract checks it.
 
 It runs on testnet. Nobody outside the team has audited it.
 
@@ -103,7 +103,7 @@ The list, the votes and the count get 120 days of storage when they are first wr
 | The contract | `cargo test -p rumbo-vote`, from the root: 22 tests. Needs Rust |
 | The proving key | `pnpm install && pnpm verify`, in `circuits/vote` ([what it checks](../../circuits/vote/CEREMONY.md#check-it)) |
 
-The tests use a real build of `rumbo-pass` (`testdata/rumbo_pass.wasm`, the one in the sample vote below) and real proofs, made with the published key (`src/fixtures.rs`). `pnpm vote` uses the newer build that GitHub signed, which has another hash.
+The tests use a real build of `rumbo-pass` (`testdata/rumbo_pass.wasm`, our own build of the same source) and real proofs, made with the published key (`src/fixtures.rs`). The sample vote below and `pnpm vote` use the build that GitHub signed, which has another hash.
 
 There is also a run with only the Stellar CLI and no app. [`demo/transcripcion.txt`](demo/transcripcion.txt) has everything the network answered, and [`deploy/testnet.json`](deploy/testnet.json) has its public data:
 
