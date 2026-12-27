@@ -171,6 +171,7 @@ export const panel = {
     "panel.acceso.error": "Esa clave no abre este panel.",
     "panel.acceso.salir": "Salir del panel",
     "panel.acceso.bajadaCuenta": "El panel de {evento} es para quien organiza. Entrá con la cuenta con la que creaste el evento.",
+    "panel.acceso.cuenta": "Entrá con la cuenta con la que creaste el evento.",
     "panel.acceso.ayudaCuenta": "La clave está en el enlace que te pasó quien creó el evento.",
 
     "panel.cuenta.titulo": "Entrar como organizador",
@@ -512,6 +513,7 @@ export const panel = {
     "panel.acceso.error": "That key does not open this panel.",
     "panel.acceso.salir": "Leave the panel",
     "panel.acceso.bajadaCuenta": "The panel for {evento} is for the organizer. Sign in with the account you created the event with.",
+    "panel.acceso.cuenta": "Sign in with the account you created the event with.",
     "panel.acceso.ayudaCuenta": "The key is in the link the event's creator shared with you.",
 
     "panel.cuenta.titulo": "Sign in as organizer",

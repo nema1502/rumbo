@@ -2,7 +2,6 @@
 // navegador (components/report/report-print.css) o se lo pasa a quien auspicia con un enlace (/informe/<enlace>).
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { BotonImprimir } from "@/components/panel/BotonImprimir.tsx";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
 import { CompartirInforme } from "@/components/panel/CompartirInforme.tsx";
@@ -11,7 +10,6 @@ import { makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { reportPath, reportToken } from "@/server/informe/compartido.ts";
-import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { panelEventBySlug } from "@/server/evento-del-panel.ts";
 
 export const dynamic = "force-dynamic";
@@ -26,15 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function InformePage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const event = await panelEventBySlug(slug, "/informe", query);
-
-  const key = query[PANEL_KEY_QUERY];
-  if (typeof key === "string" && key) redirect(`/api/admin/${slug}/entrar?k=${encodeURIComponent(key)}&next=informe`);
+  const { event, access, eventName } = await panelEventBySlug(slug, "/informe", query);
 
   const lang = await getLang();
   const t = makeT(lang);
-  if (!(await panelAccess(event))) {
-    return <AccesoPanel slug={slug} eventName={event.name} t={t} error={query.error === "clave"} next="informe" conCuenta={pollarEnabled()} />;
+  if (!access) {
+    return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} next="informe" conCuenta={pollarEnabled()} />;
   }
 
   const token = await reportToken(event.id);
