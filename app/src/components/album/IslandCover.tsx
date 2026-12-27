@@ -5,8 +5,9 @@ import { BigName } from "@/components/aura/BigName.tsx";
 import { Scene } from "@/components/aura/Scene.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import type { EventIsland } from "@/components/world/cover/event-island.ts";
+import { isDarkSky, skyAt } from "./hour.ts";
 import { IslandLink } from "./IslandLink.tsx";
-import { BARE_ISLAND, IslandView, isDarkSky } from "./IslandView.tsx";
+import { ASLEEP_AT, BARE_ISLAND, IslandView } from "./IslandView.tsx";
 
 interface IslandCoverProps {
   /** El título de la página, para quien la escucha. A la vista está el evento. */
@@ -27,13 +28,16 @@ interface IslandCoverProps {
 }
 
 export function IslandCover({ title, name, when, island, hour, inside, waiting, stamp, href, action }: IslandCoverProps) {
+  const { look } = island ?? BARE_ISLAND;
+  const skyHour = hour ?? ASLEEP_AT;
   // Con la flecha al lado, el nombre tiene menos lugar.
   const bigName = <BigName as="strong" width={href ? 280 : 350} height={150} most={68}>{name}</BigName>;
   return (
     <Scene
       className="island-cover"
-      tone={isDarkSky(island, hour) ? "night" : "dawn"}
-      look={(island ?? BARE_ISLAND).look}
+      tone={isDarkSky(look, skyHour) ? "night" : "dawn"}
+      look={look}
+      sky={skyAt(look, skyHour).sky}
       isle={<IslandView island={island} hour={hour} inside={inside} waiting={waiting} />}
       action={action}
     >

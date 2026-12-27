@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { shelve, isOn, isOver } = await import("../src/components/album/shelf.ts");
-const { eventHour, partOf, starAt } = await import("../src/components/album/hour.ts");
+const { eventHour, isDarkSky, partOf, skyAt, starAt } = await import("../src/components/album/hour.ts");
 const { clockAt, shortWhen } = await import("../src/components/album/when.ts");
 const { makeT } = await import("../src/i18n/index.ts");
+const { ACCENT_IDS, THEME_IDS } = await import("../src/world/types.ts");
 
 const BOLIVIA = "America/La_Paz";
 const evento = (name, startsAt, endsAt = null) => ({ name, startsAt, endsAt, timezone: BOLIVIA });
@@ -98,4 +99,25 @@ test("el sol sale por la izquierda, al mediodía está arriba y se va por la der
   assert.ok(starAt(19.5).x < -150 && starAt(5.4).x > 150, "la luna hace el mismo camino");
   // En el papel de la isla lo de arriba es negativo: a ninguna hora queda abajo del aro.
   for (let hora = 0; hora < 24; hora += 0.25) assert.ok(starAt(hora).y <= -78, `las ${hora}`);
+});
+
+function luminancia(hex) {
+  const [r, g, b] = hex.slice(1).match(/../g).map((par) => {
+    const c = parseInt(par, 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+test("a cualquier hora y con cualquier color, lo que se escribe sobre el cielo se lee", () => {
+  const [TINTA, CREMA] = ["#0f1c2e", "#f4efe6"];
+  for (const theme of THEME_IDS) {
+    for (const accent of ACCENT_IDS) {
+      for (let hora = 0; hora < 24; hora += 0.5) {
+        const [fondo, letra] = [skyAt({ theme, accent }, hora).sky, isDarkSky({ theme }, hora) ? CREMA : TINTA].map(luminancia);
+        const contraste = (Math.max(fondo, letra) + 0.05) / (Math.min(fondo, letra) + 0.05);
+        assert.ok(contraste >= 7, `${theme} ${accent} a las ${hora}: ${contraste.toFixed(2)}`);
+      }
+    }
+  }
 });

@@ -13,28 +13,6 @@
 /* La que todavía espera duerme: con sus colores de noche (world.css dice qué hace cada variable) y sin una sola luz prendida. */
 .island-view.island-view[data-asleep] .flat { --w-day: var(--w-nothing,); --w-night: initial; --w-glow: 0; --w-window: #22324b; --w-bulb: #8d93a3; }
 
-/* ---------- El cielo de la hora ---------- */
-
-.hour-sky { --star: #ffd45f; }
-.hour-sky .hour-stars { opacity: 0; }
-.hour-sky[data-part="dawn"] { --sky: #fbd0b0; --halo-1: #fddcc0; --halo-2: #fee9d0; --halo-3: #fff5e0; }
-.hour-sky[data-part="day"] { --halo-1: #ffffff40; --halo-2: #ffffff66; --halo-3: #ffffff99; }
-.hour-sky[data-part="day"][data-accent="orange"] { --sky: #ffdcc9; }
-.hour-sky[data-part="day"][data-accent="green"] { --sky: #cdeee2; }
-.hour-sky[data-part="day"][data-accent="blue"] { --sky: #cfe2fa; }
-.hour-sky[data-part="day"][data-accent="violet"] { --sky: #ddd2f8; }
-.hour-sky[data-part="day"][data-accent="pink"] { --sky: #fbd2e1; }
-.hour-sky[data-part="day"][data-accent="yellow"] { --sky: #ffe7a8; }
-.hour-sky[data-part="dusk"] { --sky: #6d3f73; --halo-1: #a34d6d; --halo-2: #dc6a4f; --halo-3: #f59a54; --star: #ffe09a; }
-.hour-sky[data-part="night"] { --sky: #1c2645; --halo-1: #22305a; --halo-2: #2a3b6b; --halo-3: #35497d; --star: #f4efe6; }
-.hour-sky[data-part="night"] .hour-stars { opacity: 0.7; }
-
-/* En el espacio el cielo siempre es oscuro: lo que cambia es de qué lado viene la luz. */
-.hour-sky[data-world="orbit"] .hour-stars { opacity: 0.85; }
-.hour-sky[data-world="orbit"]:is([data-part="day"], [data-part="dawn"]) { --sky: #1b2f63; --halo-1: #26407f; --halo-2: #3a5aa3; --halo-3: #6c8ed0; --star: #fff3cf; }
-.hour-sky[data-world="orbit"][data-part="dusk"] { --sky: #2c2253; --halo-1: #4d2f69; --halo-2: #8a4068; --halo-3: #d8694f; }
-.hour-sky[data-world="orbit"][data-part="night"] { --sky: #111f45; --halo-1: #162852; --halo-2: #1d3363; --halo-3: #294279; }
-
 /* ---------- La tapa ---------- */
 
 /* La isla va arriba, entera y de borde a borde, y las palabras abajo, cerca del pulgar. La hoja con las demás asoma al pie. */
@@ -45,6 +23,11 @@
 .island-cover-words { position: relative; padding-top: calc(var(--isle) * 0.72); }
 .island-cover-words p { font: 700 1.1rem/1.2 var(--texto); }
 .island-cover-words h2 { margin-top: 6px; letter-spacing: 0; }
+
+/* La tapa lleva la luz de su hora, pero la hoja de abajo sigue al tema: acá el botón del tema sí hace algo (scene.css lo saca). */
+.scene.island-cover:not([data-tone="day"]) .scene-menu .boton-icono:has(.solo-dia) { display: inline-flex; }
+/* Y como el menú no llega hasta la hoja, abrirlo no tapa sus esquinas */
+.scene.island-cover:has(.pop[open]) { z-index: auto; }
 
 /* El enlace cubre la tapa entera: se toca en cualquier lado. La marca y el menú quedan arriba (scene.css). */
 .island-cover-link { text-decoration: none; }
