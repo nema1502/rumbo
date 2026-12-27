@@ -1,11 +1,12 @@
 "use client";
-// Armar una votación: la pregunta, de dos a ocho opciones y desde cuánta gente se puede votar. Al abrirla ya no se
+// Armar una votación: la pregunta, de dos a treinta y dos opciones y desde cuánta gente se puede votar. Al abrirla ya no se
 // cambia, así que se pide confirmar.
 import { useState, type FormEvent } from "react";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 
-const MAX_OPCIONES = 8;
+/** El tope del contrato y del servidor (OPTIONS_MAX): alcanza para los equipos de una hackatón. */
+const MAX_OPCIONES = 32;
 const MINIMO = { desde: 3, hasta: 1024, sugerido: 5 };
 
 interface Props {
