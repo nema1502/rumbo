@@ -2,7 +2,9 @@
 // El estado sale del espejo de la base y, cuando la base dice que algo todavía no pasó, se confirma
 // con status() en la cadena (con un tope de tiempo: si la red no contesta, vale el espejo). La credencial abierta
 // se pone al día sola cada minuto con { chain: false }: esa consulta repetida lee solo la base, nunca la red.
+import type { PassPathData } from "../../components/world/path/stops.ts";
 import type { CredentialKind } from "../../lib/credential-kinds.ts";
+import type { PlaceId } from "../../world/types.ts";
 import { buildLiveGrant, buildPrintedPayload, type LiveGrant } from "../qr.ts";
 import { getEventQrKeys } from "../qr-keys.ts";
 import { countedVisit, liveGate, type CountedVisit } from "../presencia/puerta.ts";
@@ -10,6 +12,7 @@ import { getRepo, type BenefitKind, type EventRecord, type Pass, type PassBenefi
 import { rumboPass, type PassStatusOnChain } from "../stellar.ts";
 import { getRouteGoal } from "../stands.ts";
 import { verifyAccessKey } from "./acceso.ts";
+import { benefitPlace } from "./camino.ts";
 import { readContractCapacity, smallestCapacity } from "./cupo.ts";
 
 /** Cómo se muestra cada beneficio en la credencial. */
@@ -24,6 +27,8 @@ export interface CredentialBenefit {
   redeemed: boolean;
   /** Está en el catálogo del evento pero no en este pase: un premio que todavía se sortea. */
   inDraw: boolean;
+  /** En qué lugar de la isla se busca, o null si no es de ninguno. Falta en las copias que un celular guardó antes. */
+  place?: PlaceId | null;
 }
 
 export interface CredentialView {
@@ -50,6 +55,8 @@ export interface CredentialView {
   live: LiveGrant;
   /** Solo si el evento tiene un auspicio que paga por persona y esta ya contó. */
   visit?: CountedVisit;
+  /** Para el camino que va debajo del QR. Lo suma la página: la consulta de cada minuto no lo necesita. */
+  path?: PassPathData;
   /** Si la cadena contestó. Si no, lo que se ve es solo el espejo. */
   chainChecked: boolean;
 }
@@ -135,17 +142,18 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
     }
   }
 
+  const routePrize = (await getRouteGoal(view.event.id))?.prizeBenefitId ?? null;
   const benefits: CredentialBenefit[] = view.benefits.map((b) => {
     const redeemed = redeemedIds.has(b.id);
-    return { id: b.id, name: b.name, kind: b.kind, station: b.station, state: benefitState(b, redeemed, paid), redeemed, inDraw: false };
+    const place = benefitPlace(b, view.event, routePrize);
+    return { id: b.id, name: b.name, kind: b.kind, station: b.station, state: benefitState(b, redeemed, paid), redeemed, inDraw: false, place };
   });
   // Los premios del catálogo que este pase no tiene todavía: están en el sorteo. El de la ruta de stands no:
   // ese se gana visitando stands y la credencial lo cuenta aparte, en su ruta.
   const granted = new Set(view.benefits.map((b) => b.id));
-  const routePrize = (await getRouteGoal(view.event.id))?.prizeBenefitId;
   for (const b of catalog) {
     // Solo el premio que vino con la plantilla (el del sorteo): un premio sumado para los equipos aparece cuando se gana.
-    if (b.kind === "prize" && b.templateKey !== null && b.id !== routePrize && !granted.has(b.id)) benefits.push({ id: b.id, name: b.name, kind: b.kind, station: b.station, state: "sorteo", redeemed: false, inDraw: true });
+    if (b.kind === "prize" && b.templateKey !== null && b.id !== routePrize && !granted.has(b.id)) benefits.push({ id: b.id, name: b.name, kind: b.kind, station: b.station, state: "sorteo", redeemed: false, inDraw: true, place: "raffle" });
   }
 
   return {

@@ -1,0 +1,147 @@
+// La tapa de cada evento: su isla y cuánta gente hay, en su página, en la lista y en la imagen de compartir. Y lo que el
+// servidor le da al camino de una credencial. Si la isla no se puede leer, todo lo demás sale igual.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { capturarConsola, entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
+
+entornoDePrueba();
+const { getDb } = await import("../src/server/base/index.ts");
+const { getRepo } = await import("../src/server/repo.ts");
+const { loadCredentialUnchecked } = await import("../src/server/evento/credencial.ts");
+const { benefitPlace, passPath } = await import("../src/server/evento/camino.ts");
+const { createTeamFor, passTeamState } = await import("../src/server/evento/equipo.ts");
+const { eventCover, eventIslands, freeEvents, withEmbeddedLogo } = await import("../src/server/evento/tapa.ts");
+const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
+const { createStand, getPassRoute, setRouteGoal } = await import("../src/server/stands.ts");
+const { rumboPass } = await import("../src/server/stellar.ts");
+const { saveWorld } = await import("../src/server/world/tables.ts");
+const { pathOf } = await import("../src/components/world/path/stops.ts");
+const { defaultLook } = await import("../src/world/templates.ts");
+
+const repo = getRepo();
+// Ninguna de estas pruebas habla con la red: el cupo y el estado salen de la base.
+rumboPass.info = rumboPass.status = async () => {
+  throw new Error("sin red");
+};
+
+const plantilla = (template, startsAtLocal = "2027-01-16T09:00") => createEventFromTemplate(repo, { template, lang: "es", startsAtLocal, place: "La Paz", organizerName: "La comunidad" });
+const LOOK = { theme: "orbit", accent: "blue", emblem: "star", logoUrl: null };
+/** El PNG más chico que hay: un punto transparente. */
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+
+// ---------- La tapa ----------
+
+test("la tapa cuenta a quienes tienen su credencial y a quienes ya entraron, y no a quien dejó el pago a medias", async () => {
+  const d = await eventoDePrueba(repo);
+  const ana = await paseDePrueba(repo, d);
+  await repo.updatePass(ana.pass.id, { status: "checked_in" });
+  for (let i = 0; i < 2; i++) await paseDePrueba(repo, d);
+  const beto = await repo.upsertPerson({ name: "Beto", email: "beto@example.com" });
+  await repo.createPass({ eventId: d.event.id, personId: beto.id, ticketTypeId: d.ticket.id, status: "pending" });
+  assert.deepEqual(await eventCover(d.event), { look: defaultLook(null), places: ["food"], registered: 3, entered: 1 });
+});
+
+test("la lista trae las islas y las entradas gratis con las mismas consultas, sean dos eventos o cinco", async () => {
+  const gratis = await eventoDePrueba(repo);
+  const pago = await eventoDePrueba(repo, { precio: 10 });
+  // Una credencial de quien ayuda no cuesta, y no por eso la inscripción es gratis.
+  await repo.createTicketType({ eventId: pago.event.id, name: "Jurado", credentialKind: "judge" });
+  const others = [await plantilla("meetup"), await plantilla("hackaton"), await plantilla("iwd")];
+
+  const db = getDb();
+  const original = { all: db.all, one: db.one };
+  const queriesFor = async (events) => {
+    let count = 0;
+    for (const method of ["all", "one"]) db[method] = (...args) => (count++, original[method].apply(db, args));
+    try {
+      return { islands: await eventIslands(events), free: await freeEvents(events), count };
+    } finally {
+      Object.assign(db, original);
+    }
+  };
+  const two = await queriesFor([gratis.event, pago.event]);
+  const five = await queriesFor([gratis.event, pago.event, ...others]);
+  assert.equal(five.count, two.count);
+  assert.deepEqual([...two.free], [gratis.event.id]);
+  assert.equal(five.islands.size, 5);
+  assert.equal(five.islands.get(others[1].id).look.theme, "orbit", "la hackatón nace en órbita");
+  assert.deepEqual([await eventIslands([]), await freeEvents([])], [new Map(), new Set()]);
+});
+
+test("si la isla no se puede leer, el evento sale igual y sin tapa", async () => {
+  const { event } = await eventoDePrueba(repo);
+  const db = getDb();
+  const original = db.all;
+  db.all = async () => {
+    throw new Error("la base no contesta");
+  };
+  try {
+    const { resultado, lineas } = await capturarConsola(async () => [await eventCover(event), await eventIslands([event]), await passPath(event, null, null)]);
+    assert.deepEqual(resultado, [undefined, new Map(), undefined]);
+    assert.equal(lineas.length, 3, "queda anotado para quien opera");
+  } finally {
+    db.all = original;
+  }
+});
+
+test("la imagen de compartir lleva el logo adentro; si no lo puede dibujar, la bandera queda con su dibujo", async () => {
+  const event = await plantilla("taller");
+  const withLogo = async (type, bytes) => {
+    await saveWorld(event.id, { look: LOOK, booths: null, topic: null, perPerson: null }, { type, bytes: new Uint8Array(bytes) });
+    const cover = await eventCover(event);
+    assert.match(cover.look.logoUrl, new RegExp(`^/api/logo/.+\\.${type}$`));
+    return (await withEmbeddedLogo(cover)).look;
+  };
+  assert.deepEqual(await withLogo("png", PNG), { ...LOOK, logoUrl: `data:image/png;base64,${PNG.toString("base64")}` });
+  assert.deepEqual(await withLogo("webp", PNG), LOOK);
+});
+
+// ---------- El camino de la credencial ----------
+
+test("cada canje sabe en qué lugar de la isla se busca", () => {
+  const withTeams = { teamSignup: true };
+  const byHand = { teamSignup: false };
+  const place = (event, benefit) => benefitPlace({ id: "x", kind: "other", templateKey: null, source: "ticket", ...benefit }, event, "route-prize");
+  assert.equal(place(withTeams, { templateKey: "breakfast-2" }), "food");
+  assert.equal(place(withTeams, { templateKey: "sponsorCoffee" }), "coffee");
+  assert.equal(place(withTeams, { templateKey: "staffMerch", kind: "merch" }), "shirts");
+  assert.equal(place(withTeams, { templateKey: "prize", kind: "prize", source: "raffle" }), "raffle");
+  assert.equal(place(withTeams, { kind: "prize", source: "manual" }), "teams", "el premio que se sumó para los equipos");
+  assert.equal(place(withTeams, { id: "route-prize", kind: "prize", source: "manual" }), "booths");
+  assert.equal(place(withTeams, { kind: "other" }), null, "un canje suelto no es de ningún lugar");
+  assert.equal(place(byHand, { kind: "lunch" }), "food");
+  assert.equal(place(byHand, { kind: "merch" }), "shirts");
+  assert.equal(place(byHand, { kind: "prize", source: "raffle" }), "raffle");
+});
+
+/** La credencial como la arma su página: con el camino. */
+async function credentialOf(event, pass) {
+  const view = await loadCredentialUnchecked(pass.id, { chain: false });
+  const path = await passPath(event, await getPassRoute(pass.id), await passTeamState(repo, event, pass));
+  const { stops } = pathOf({ checkedIn: view.checkedIn, isCounted: false, benefits: view.benefits, cards: [], ...path });
+  return { path, stops: stops.map(({ id, state }) => `${id} ${state}`) };
+}
+
+test("el camino de una hackatón sale entero de lo que la credencial ya trae", async () => {
+  const event = await plantilla("hackaton");
+  await saveWorld(event.id, { look: LOOK, booths: null, topic: "project", perPerson: null }, "keep");
+  const ticket = (await repo.listTicketTypes(event.id)).find(({ templateSlot }) => templateSlot === "attendee");
+  const { pass } = await paseDePrueba(repo, { event, ticket });
+  assert.deepEqual((await credentialOf(event, pass)).stops, ["gate ready", "food idle", "coffee idle", "teams ready", "vote idle", "raffle idle"]);
+
+  const breakfast = (await repo.listPassBenefits(pass.id)).find(({ templateKey }) => templateKey === "breakfast-1");
+  await repo.recordCheckIn({ clientId: "a", eventId: event.id, passId: pass.id });
+  await repo.recordRedemption({ clientId: "b", eventId: event.id, passId: pass.id, benefitId: breakfast.id });
+  await createTeamFor(repo, event, pass, "Los Andes");
+  await createStand(event, { name: "Acme" });
+  await setRouteGoal(event, { target: 1 });
+  const { path, stops } = await credentialOf(event, (await repo.getPass(pass.id)));
+  assert.deepEqual(path, { look: LOOK, booths: { visited: 0, goal: 1 }, team: { name: "Los Andes" }, vote: { progress: "waiting" }, isOver: false });
+  assert.deepEqual(stops, ["gate done", "food started", "teams done", "coffee ready", "booths ready", "vote idle", "raffle joined"]);
+});
+
+test("cuando el evento ya pasó, el camino no espera una votación que no se abrió", async () => {
+  const event = await plantilla("meetup", "2026-01-15T19:00");
+  await saveWorld(event.id, { look: LOOK, booths: null, topic: "topic", perPerson: null }, "keep");
+  assert.deepEqual(await passPath(event, null, null), { look: LOOK, booths: null, team: null, vote: null, isOver: true });
+});

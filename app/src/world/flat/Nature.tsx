@@ -5,9 +5,9 @@ import type { PlaceId, ThemeId } from "../types.ts";
 import { Shadow } from "./Buildings.tsx";
 import type { Paint } from "./palette.ts";
 
-type PlantId = "palm" | "tajibo" | "toborochi" | "bush" | "rock";
+export type PlantId = "palm" | "tajibo" | "toborochi" | "bush" | "rock";
 
-const PLANTS: Record<PlantId, (props: { c: Paint }) => ReactNode> = {
+export const PLANTS: Record<PlantId, (props: { c: Paint }) => ReactNode> = {
   palm: ({ c }) => (
     <>
       <Shadow c={c} width={9} height={3} />

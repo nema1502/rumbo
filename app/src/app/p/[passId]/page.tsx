@@ -21,6 +21,7 @@ import { passTeamState, type PassTeamState } from "@/server/evento/equipo.ts";
 import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { getRepo } from "@/server/repo.ts";
 import { loadCredential } from "@/server/evento/credencial.ts";
+import { passPath } from "@/server/evento/camino.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import { sampleGuide } from "@/server/presencia/muestra.ts";
 import { getPassRoute } from "@/server/stands.ts";
@@ -60,6 +61,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
   } catch (error) {
     console.warn("[equipo] No se pudo leer el equipo de la credencial:", error instanceof Error ? error.message : error);
   }
+  view.path = await passPath(view.event, route, team);
 
   return (
     <section className="pantalla credencial-pantalla">
@@ -74,6 +76,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
                 view: {
                   pass: { id: view.pass.id }, person: { name: view.person.name }, ticketType: { name: view.ticketType.name },
                   kind: view.kind, number: view.number, total: view.total, paid: view.paid, checkedIn: view.checkedIn, benefits: view.benefits,
+                  path: view.path,
                 },
               }}
             />

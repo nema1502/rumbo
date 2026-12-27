@@ -2,14 +2,17 @@
 // borrador) y el enlace para compartir. La muestran Mis eventos (/admin) y Mi cuenta (/cuenta).
 import { CopiarEnlaceDelEvento } from "@/components/panel/EnlaceDelEvento.tsx";
 import { Aviso, BotonEnlace, Chip, Tarjeta } from "@/components/ui.tsx";
+import { EventBanner } from "@/components/world/cover/EventBanner.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
 import type { MyEvent } from "@/server/cuenta.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
+import { eventIslands } from "@/server/evento/tapa.ts";
 
 export async function MisEventos({ eventos }: { eventos: MyEvent[] }) {
   const lang = await getLang();
   const t = await getT();
   if (eventos.length === 0) return <Aviso>{t("panel.cuenta.vacio")}</Aviso>;
+  const islands = await eventIslands(eventos.map(({ event }) => event));
   return (
     <ul className="lista">
       {eventos.map(({ event, coorganizes }) => {
@@ -18,6 +21,7 @@ export async function MisEventos({ eventos }: { eventos: MyEvent[] }) {
         return (
           <li key={event.id}>
             <Tarjeta>
+              <EventBanner island={islands.get(event.id)} />
               <p className="fila">
                 <Chip estado={event.published ? "listo" : "pendiente"}>{event.published ? t("panel.cuenta.publicado") : t("panel.cuenta.borrador")}</Chip>
                 {coorganizes && <Chip estado="neutro">{t("panel.cuenta.coorganizas")}</Chip>}
