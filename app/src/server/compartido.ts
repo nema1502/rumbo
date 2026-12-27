@@ -5,6 +5,7 @@
 //   - "sponsor": la cuenta patrocinadora arma, firma y manda una transacción a la vez, y espera a que entre,
 //     porque todas comparten su número de secuencia (stellar.ts, withSponsorLock). Quien llega después espera.
 //   - "channel:<n>": lo mismo para cada canal, las cuentas por las que salen las llamadas a los contratos (canales.ts).
+//   - "spare-accounts": las cuentas de repuesto se reponen de a una tanda (cuentas-listas.ts).
 //   - "scan:<clientId>": el mismo registro del escáner no va dos veces a la vez a la cadena (escaner.ts).
 //   - "issue:<pase>": la misma credencial no se manda dos veces a la vez (evento/emitir.ts). Las de otras personas no esperan.
 //   - "solana-type:<tipo>": en Solana, las de un mismo tipo van de a una, porque el número se lee antes de mandar (stellar.ts).

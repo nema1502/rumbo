@@ -18,6 +18,7 @@
 import { Address, Operation, TransactionBuilder, BASE_FEE, nativeToScVal } from "@stellar/stellar-sdk";
 import { isPublicKind } from "../../lib/credential-kinds.ts";
 import { BUSY, tryExclusive } from "../compartido.ts";
+import { refillSpares } from "../cuentas-listas.ts";
 import { allowEventContractInPollar, type AllowOutcome } from "../pollar-politica.ts";
 import { presenceChain } from "../presencia/contrato.ts";
 import { GateDateInvalid, ensureEventGate } from "../presencia/pozo-evento.ts";
@@ -358,6 +359,7 @@ export const networkProvisioner: ContractProvisioner = {
     const args = constructorArgs(spec, { organizer, treasury, gate: spec.gate ?? gate, asset: getTestAsset().contract }, feeBps);
     // Lo que viene después de publicar es gente inscribiéndose.
     prepareChannels();
+    await refillSpares();
     return withSponsorLock(async () => {
       const sponsor = getSponsor();
       const account = await getRpc().getAccount(sponsor.publicKey());

@@ -4,8 +4,9 @@
 //   node scripts/multitud.mjs                 (o pnpm crowd) veinte personas
 //   node scripts/multitud.mjs --people 8      otra cantidad
 //   node scripts/multitud.mjs --channels 1    todo por una sola cuenta, de a una: como era antes
+//   node scripts/multitud.mjs --spares 0      sin cuentas de repuesto: a cada persona se la crea friendbot, como era antes
 //
-// Usa el mismo código del servidor que el formulario: a cada persona le crea su cuenta, la anota en el contrato y le
+// Usa el mismo código del servidor que el formulario: a cada persona le da su cuenta, la anota en el contrato y le
 // guarda su credencial. Dice a qué segundo terminó cada una y en qué ledger entró. Al final lee del contrato que cada
 // cuenta tiene su pase, y que no hay dos con el mismo número.
 //
@@ -13,7 +14,7 @@
 // rutas (/api/scan/open y /api/scan/sync) y de a cuantas le diga el servidor. Dice a qué segundo supo el celular que cada
 // una entró, y al final el contrato tiene que tener adentro exactamente a esas personas.
 //
-// Las cuentas nacen acá, las fondea friendbot y se olvidan al terminar. La base es una carpeta temporal que se borra: no
+// Las cuentas nacen acá y se olvidan al terminar. La base es una carpeta temporal que se borra: no
 // lee .env.local ni toca data/. Sale con error si algo no dio lo esperado. La salida va en inglés, como la de pnpm demo
 // y pnpm verify.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -24,23 +25,27 @@ import { parseArgs } from "node:util";
 import { Keypair } from "@stellar/stellar-sdk";
 import { APP_DIR } from "./lib/env.mjs";
 
-const USO = "Usage: pnpm crowd [--people 20] [--channels 8]\n  --people    how many sign up at once and then go through one door, from 2 to 50\n  --channels  how many accounts the server sends with, from 1 to 16 (1: one transaction at a time)";
+const USO = `Usage: pnpm crowd [--people 20] [--channels 8] [--spares 40]
+  --people    how many sign up at once and then go through one door, from 2 to 50
+  --channels  how many accounts the server sends with, from 1 to 16 (1: one transaction at a time)
+  --spares    how many accounts wait ready for them, from 0 to 100 (0: friendbot creates each one when they arrive)`;
 function leerOpciones() {
   try {
-    const { values } = parseArgs({ options: { people: { type: "string", default: "20" }, channels: { type: "string", default: "8" }, help: { type: "boolean" } } });
+    const { values } = parseArgs({ options: { people: { type: "string", default: "20" }, channels: { type: "string", default: "8" }, spares: { type: "string", default: "40" }, help: { type: "boolean" } } });
     if (values.help) {
       console.log(USO);
       process.exit(0);
     }
-    const [people, channels] = [Number(values.people), Number(values.channels)];
-    if (Number.isInteger(people) && people >= 2 && people <= 50 && Number.isInteger(channels) && channels >= 1 && channels <= 16) return { people, channels };
+    const [people, channels, spares] = [values.people, values.channels, values.spares].map(Number);
+    const between = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+    if (between(people, 2, 50) && between(channels, 1, 16) && between(spares, 0, 100)) return { people, channels, spares };
   } catch {
     // Una opción que no existe: se muestra el uso.
   }
   console.error(USO);
   process.exit(2);
 }
-const { people, channels } = leerOpciones();
+const { people, channels, spares } = leerOpciones();
 process.chdir(APP_DIR);
 
 // Una sola cuenta nueva hace de servidor, de puerta y de quien organiza. Del despliegue de muestra sale solo qué código
@@ -58,10 +63,12 @@ Object.assign(process.env, {
   STELLAR_NETWORK: "testnet",
   STELLAR_SPONSOR_SECRET: servidor.secret(),
   STELLAR_CHANNELS: String(channels),
+  STELLAR_SPARE_ACCOUNTS: String(spares),
 });
 
 const { accountExists, fundWithFriendbot, getRpc, rumboPass } = await import("../src/server/stellar.ts");
 const { channelCount, channelKey } = await import("../src/server/canales.ts");
+const { countSpares } = await import("../src/server/cuentas-listas.ts");
 const { getRepo } = await import("../src/server/repo.ts");
 const { closeDb } = await import("../src/server/base/index.ts");
 const { explorerUrl } = await import("../src/server/explorador.ts");
@@ -153,7 +160,7 @@ async function main() {
   const { id: eventId } = await repo.createEvent({ slug: "multitud", name: "A crowd", startsAt: new Date().toISOString(), place: "Santa Cruz de la Sierra", organizerName: "The community", capacity: people });
   const event = await repo.updateEvent(eventId, { published: true });
   const ticket = await repo.createTicketType({ eventId, name: "Registration", priceUsdc: 0 });
-  // Lo que hace "Publicar": crea el contrato y, de paso, los canales.
+  // Lo que hace "Publicar": crea el contrato y, de paso, los canales y las cuentas de repuesto.
   const contrato = await ensureTicketTypeContract(repo, event, ticket);
   console.log(`\n  The event is published, with its own contract:\n  ${explorerUrl("testnet", "contract", contrato)}`);
 
@@ -161,7 +168,12 @@ async function main() {
   for (let i = 0; i < 40 && !(await Promise.all(canales.map(accountExists))).every(Boolean); i++) await sleep(1000);
   console.log(canales.length > 0 ? `  The server sends with ${canales.length} accounts that take turns.` : "  The server sends with one account, so one transaction at a time.");
 
-  console.log(`\n  Go. The clock starts for everybody at once, and counts creating the account of each person too.\n`);
+  for (let i = 0; i < 40 && (await countSpares()) < spares; i++) await sleep(1000);
+  const esperan = await countSpares();
+  if (esperan < spares) throw new Error(`only ${esperan} of the ${spares} spare accounts are ready`);
+  console.log(spares > 0 ? `  ${plural(spares, "account is", "accounts are")} already on the network, waiting for whoever comes.` : "  No account is ready: friendbot creates each one when its person arrives.");
+
+  console.log(`\n  Go. The clock starts for everybody at once, and counts getting each person their account too.\n`);
   const inicio = Date.now();
   const segundos = () => (Date.now() - inicio) / 1000;
   const finales = await Promise.all(
