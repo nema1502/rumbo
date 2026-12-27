@@ -30,6 +30,7 @@ export const escaner = {
     "escaner.cuenta.visits": "visitas",
     "escaner.cuenta.visits1": "visita",
     "escaner.menu": "Este puesto",
+    "escaner.celular": "Este celular:",
 
     "escaner.apunta": "Apuntá la cámara al QR de la credencial",
     "escaner.camaraNo": "No se pudo abrir la cámara. Cerrá otras apps que la usen y abrí esta página con HTTPS en el navegador del celular. Probá de nuevo o tocá Copiar el código en la credencial y pegalo acá.",
@@ -147,6 +148,7 @@ export const escaner = {
     "escaner.cuenta.visits": "visits",
     "escaner.cuenta.visits1": "visit",
     "escaner.menu": "This station",
+    "escaner.celular": "This phone:",
 
     "escaner.apunta": "Point the camera at the QR code on the pass",
     "escaner.camaraNo": "Could not open the camera. Close other apps using it and open this page over HTTPS in your phone browser. Try again or tap Copy the code on the pass and paste it here.",

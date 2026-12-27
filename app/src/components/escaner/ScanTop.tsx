@@ -14,6 +14,7 @@ import { Icon } from "@/world/icons.tsx";
 interface Props {
   event: string;
   station: string;
+  scannerId: string;
   /** La escena ya lo dice en grande: arriba queda solo para el lector de pantalla. */
   isStationSaid?: boolean;
   place: string | null;
@@ -34,7 +35,7 @@ function closeAfterTap({ target, currentTarget }: MouseEvent<HTMLElement>): void
   menu?.querySelector("summary")?.focus();
 }
 
-export function ScanTop({ event, station, isStationSaid = false, place, counts, isOffline, isSyncing, letters, children }: Props) {
+export function ScanTop({ event, station, scannerId, isStationSaid = false, place, counts, isOffline, isSyncing, letters, children }: Props) {
   const t = useT();
   const status = statusOf({ counts, isOffline, isSyncing });
   const said = status.map(({ key, n }) => ({ key, text: t(key, { n }) }));
@@ -56,18 +57,24 @@ export function ScanTop({ event, station, isStationSaid = false, place, counts, 
       <SceneBar
         event={event}
         aside={
-          <Pop className="esc-menu" label={[t("escaner.menu"), ...said.map(({ text }) => text)].join(". ")} icon={mark}>
-            <div className="fila esc-chips">
-              {status.map(({ key, look }, i) => (
-                <Chip key={key} estado={look}>
-                  {said[i]?.text}
-                </Chip>
-              ))}
-            </div>
-            <div className="esc-menu-acciones" onClick={closeAfterTap}>
-              {children}
-            </div>
-          </Pop>
+          <span className="esc-barra">
+            <span className="esc-celular">
+              <span>{t("escaner.celular")}</span>
+              <span data-dato>{scannerId.slice(0, 8)}</span>
+            </span>
+            <Pop className="esc-menu" label={[t("escaner.menu"), ...said.map(({ text }) => text)].join(". ")} icon={mark}>
+              <div className="fila esc-chips">
+                {status.map(({ key, look }, i) => (
+                  <Chip key={key} estado={look}>
+                    {said[i]?.text}
+                  </Chip>
+                ))}
+              </div>
+              <div className="esc-menu-acciones" onClick={closeAfterTap}>
+                {children}
+              </div>
+            </Pop>
+          </span>
         }
       />
       <h1 className={isStationSaid ? "oculto-visual" : "esc-puesto-titulo"}>{station}</h1>
