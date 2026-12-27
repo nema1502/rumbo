@@ -1,6 +1,5 @@
 // La brújula de Rumbo, que es la mesa donde está todo: el aro que rodea a la isla y, en el centro, la plaza con su rosa,
 // su aguja y su guirnalda.
-import type { ThemeId } from "../types.ts";
 import type { Paint } from "./palette.ts";
 import { HEADING, RING, TILT, bearing, lying, round, type Point } from "./view.ts";
 
@@ -31,8 +30,8 @@ function halfEdge(side: RingSide, radius: number): string {
   return `M${-radius} 0A${radius} ${round(radius * TILT)} 0 0 ${side === "back" ? 1 : 0} ${radius} 0`;
 }
 
-/** En el espacio el aro tiene luces: una línea en cada borde y ventanitas en la pared que se ve de cada lado. */
-function RingLights({ c, side }: { c: Paint; side: RingSide }) {
+/** Las luces del aro en el espacio: una línea en cada borde y ventanitas en la pared que se ve de cada lado. */
+export function RingLights({ c, side }: { c: Paint; side: RingSide }) {
   const wall = side === "back" ? RING.inner : RING.outer;
   return (
     <g fill="none">
@@ -51,7 +50,7 @@ function halfRing(side: RingSide): string {
 }
 
 /** El aro va en dos mitades: la de atrás se dibuja antes que la isla y la de adelante, después. */
-export function Ring({ c, theme, side, mini }: { c: Paint; theme: ThemeId; side: RingSide; mini: boolean }) {
+export function Ring({ c, side, mini }: { c: Paint; side: RingSide; mini: boolean }) {
   // Las dos de los costados quedan justo en el corte: van con la mitad de adelante.
   const isHere = (mark: number) => Math.cos((mark * 2 * Math.PI) / RING_MARKS) > 0.001 === (side === "back");
   const isQuarter = (mark: number) => mark % MARKS_PER_QUARTER === 0;
@@ -63,7 +62,6 @@ export function Ring({ c, theme, side, mini }: { c: Paint; theme: ThemeId; side:
       <path d={halfRing(side)} fill={c("ring")} />
       {!mini && <path d={small} stroke={c("tick")} strokeWidth="1.3" opacity=".75" />}
       <path d={quarters} stroke={c("point")} strokeWidth={mini ? 6 : 4} />
-      {theme === "orbit" && !mini && <RingLights c={c} side={side} />}
     </>
   );
 }

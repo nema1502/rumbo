@@ -3,7 +3,7 @@
 // colores que siguen al tema, y en una imagen, island-picture.tsx.
 import type { ReactNode } from "react";
 import { BUILDINGS } from "./Buildings.tsx";
-import { Plaza, Ring } from "./Compass.tsx";
+import { Plaza, Ring, RingLights } from "./Compass.tsx";
 import { Person, RingCrowd, insideFigures, waitingFigures } from "./Crowd.tsx";
 import { Bridge, Land, Shallows } from "./Land.tsx";
 import { Buoy, CountBadge, Flag, NextHalo, ViewerPin } from "./Marks.tsx";
@@ -61,6 +61,7 @@ export function FlatMap(props: FlatMapProps) {
   const present: PlaceId[] = ["gate", ...places];
   const outside = waitingFigures(waiting);
   const traveller = TRAVELLER[look.theme];
+  const hasRingLights = look.theme === "orbit" && !mini;
   const land = { c, theme: look.theme, places, mini };
 
   const standing: Standing[] = present.flatMap((id) => {
@@ -86,7 +87,8 @@ export function FlatMap(props: FlatMapProps) {
       {cover && <Sky theme={look.theme} c={c} mini={mini} />}
       <Surroundings theme={look.theme} c={c} mini={mini} />
       <Shallows {...land} />
-      <Ring c={c} theme={look.theme} side="back" mini={mini} />
+      <Ring c={c} side="back" mini={mini} />
+      {hasRingLights && <RingLights c={c} side="back" />}
       <RingCrowd c={c} theme={look.theme} figures={outside} side="back" painted={painted} />
       <Flag c={c} look={look} mini={mini} />
       <Land {...land} />
@@ -102,7 +104,8 @@ export function FlatMap(props: FlatMapProps) {
       )}
       {offered.map((id) => <Buoy key={id} c={c} id={id} theme={look.theme} />)}
       {standing.sort((a, b) => a.y - b.y).map(({ key, draw }) => <g key={key}>{draw}</g>)}
-      <Ring c={c} theme={look.theme} side="front" mini={mini} />
+      <Ring c={c} side="front" mini={mini} />
+      {hasRingLights && <RingLights c={c} side="front" />}
       <RingCrowd c={c} theme={look.theme} figures={outside} side="front" painted={painted} />
       {present.map((id) => counts[id] !== undefined && <CountBadge key={id} c={c} id={id} theme={look.theme} count={counts[id]} scale={scale} />)}
       {viewer && <ViewerPin c={c} id={viewer} scale={scale} overBadge={counts[viewer] !== undefined} />}
