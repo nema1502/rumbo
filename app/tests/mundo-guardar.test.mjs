@@ -164,7 +164,7 @@ test("lo que alguien puede escribir mal se dice con su nombre, y no gasta un tur
     place: [con({ city: " " }), con({ city: "x".repeat(81) })],
     venue: [con({ venue: "x".repeat(81) })],
     organizer: [con({ organizer: "x".repeat(81) })],
-    date: [con({ startsAtLocal: "" }), con({ startsAtLocal: "mañana" })],
+    date: [con({ startsAtLocal: "" }), con({ startsAtLocal: "mañana" }), con({ startsAtLocal: "2027-02-31T09:00" }), con({ startsAtLocal: "2027-01-16T25:00" })],
     capacity: [con({ capacity: 0 }), con({ capacity: 1001 }), con({ capacity: 10.5 }), con({ capacity: Number.NaN }), con({ capacity: null })],
     logo: [conAspecto({ logoUrl: comoTexto(Buffer.from("<svg/>"), "image/svg+xml") }), conAspecto({ logoUrl: "https://otro.example/logo.png" }), conAspecto({ logoUrl: `/api/logo/${"a".repeat(32)}.png` })],
   };

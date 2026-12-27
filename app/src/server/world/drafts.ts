@@ -27,8 +27,10 @@ const refuse = (error: SaveError): Refusal => ({ ok: false, error });
 
 /** Los lugares que este servidor no puede cumplir: la votación y el auspicio necesitan sus contratos. La isla no los ofrece. */
 export function missingPlaces(): OptionalPlaceId[] {
-  const isMissing: Partial<Record<OptionalPlaceId, boolean>> = { vote: !canCreateBallots(), fountain: !presenceOffered() };
-  return (["vote", "fountain"] as const).filter((id) => isMissing[id]);
+  const missing: OptionalPlaceId[] = [];
+  if (!canCreateBallots()) missing.push("vote");
+  if (!presenceOffered()) missing.push("fountain");
+  return missing;
 }
 
 const without = (plan: WorldPlan, ids: readonly OptionalPlaceId[]): WorldPlan => ({ ...plan, places: plan.places.filter((id) => !ids.includes(id)) });
