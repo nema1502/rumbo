@@ -4,8 +4,8 @@
 
 ### Seguí invitando con Luma. Rumbo maneja el día.
 
-La puerta, la comida y el informe para quien auspicia un evento de comunidad, desde un QR, sobre Stellar.<br>
-Asistir es gratis. Funciona aunque se caiga el Wi-Fi del lugar.
+Una sola lectura en la puerta abre el almuerzo, la polera y una votación secreta, y deja una cuenta que quien auspicia puede comprobar. Para eventos de comunidad, sobre Stellar.<br>
+Asistir es gratis. Hecho para seguir andando si se cae el Wi-Fi del lugar.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
 [![Hecho sobre Stellar](https://img.shields.io/badge/hecho%20sobre-Stellar-ffc629?style=flat-square)](https://stellar.org)
@@ -25,19 +25,31 @@ Asistir es gratis. Funciona aunque se caiga el Wi-Fi del lugar.
 1. **Inscribite** con cualquier nombre y un correo `@example.com`. Tarda unos 15 segundos. Tocá **Ver mi credencial** y después **Copiar el código**.
 2. **Hacé de voluntario en la puerta.** En otra pestaña, abrí el [escáner](https://rumbo-eventos.vercel.app/scan?lang=es) con el código `VLDM-CIXS-J7AV`, elegí escribir el código, pegalo y comprobalo. Probá de nuevo: ya entró.
 3. **Entregá la polera.** Cerrá el puesto y abrí el de la polera con `5VRF-TQTO-CBIO`. Copiá tu código otra vez, porque cambia cada 20 segundos. La segunda vez lo rechaza un contrato. (La mesa del almuerzo es `Q5IU-XJPX-EI3D`, para la entrada paga.)
-4. **Votá en secreto**, ahora que entraste: volvé a tu credencial. [Esta página](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es) cuenta los votos, y nada en la red dice quién eligió qué.
+4. **Votá en secreto**, ahora que entraste: volvé a tu credencial. [Esta página](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=es) los cuenta. El voto no lleva ni nombre ni credencial, pero con tan poca gente el orden en que cada quien se anota todavía puede delatar alguno ([por qué](contracts/rumbo-vote/README.es.md#qué-no-garantiza)). Dos de las personas de la lista son de muestra, para que no tengas que esperar a otras.
 
 Estos códigos son públicos a propósito, solo para este evento. ¿Preferís tu propia copia? [Un comando](#cómo-correrlo).
 
+## Qué es nuevo y qué no
+
+**Lo nuevo, hecho en esta hackatón: la puerta es el padrón.** Nuestro contrato [`rumbo-vote`](contracts/rumbo-vote/README.es.md) le pregunta a [`rumbo-pass`](contracts/rumbo-pass/README.es.md) si entraste, y si no entraste te rechaza. Te anotás con tu cuenta y votás sin ella, con una prueba de conocimiento cero hecha en tu propio celular.
+
+**Lo que no es nuevo:**
+
+- **Leer un QR en la puerta.** [Luma](https://help.luma.com/p/check-in) lo hace, y [pretix](https://pretix.eu/about/en/features/checkin) lo hace sin conexión, con una lista por mesa. Si solo necesitás la puerta, usalos.
+- **La asistencia en Stellar.** [Stellar Passport](https://communityfund.stellar.org/submissions/recNtjEdsDndBoRBD) da sellos en la red por ir a un evento.
+- **El voto secreto en Stellar.** Lo tienen [Booth](https://github.com/stetang98/booth) y [ShadowKit](https://github.com/Batuhan4/shadowKit), con padrones escritos de antemano. Booth congela su lista antes de abrir la votación y ShadowKit esconde el conteo hasta el final, y con pocos votantes los dos guardan el secreto mejor que Rumbo hoy.
+
+**Lo que Rumbo suma es la unión.** Una sola lectura en la puerta abre el almuerzo, la polera y el voto, y ese mismo registro es el que cuenta quien auspicia.
+
 ## El problema
 
-La invitación está resuelta: Luma lo hace bien. El día del evento sigue corriendo en una planilla. Alguien del voluntariado tilda nombres en una hoja compartida hasta que se cae el Wi-Fi, los vales del almuerzo son papelitos y nadie sabe quién comió dos veces. Una semana después, quien auspicia recibe un número que alguien recuerda.
+La invitación está resuelta: Luma lo hace bien, y también lee la puerta. El resto del día sigue en papel y en una planilla. Los vales del almuerzo son papelitos, las poleras son una columna que alguien tilda a mano y nadie sabe quién comió dos veces. Una semana después, quien auspicia recibe un número que alguien recuerda.
 
 Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 personas, con alguien que auspicia**: meetups, hackatones, clubes universitarios, días de mujeres en tecnología, capítulos de Stellar. Para algunos, la cantidad de gente es plata. El programa de embajadores de Stellar, por ejemplo, solo cuenta un evento con [al menos veinte asistentes verificados](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting).
 
 ## Qué hace
 
-- **Trae a tus invitados de Luma**, con el CSV que Luma exporta, o recibe inscripciones en su propia página. Inscribirse es gratis, y nadie necesita billetera ni plata para ir.
+- **Trae a tus invitados de Luma**, con el CSV que Luma exporta, o recibe inscripciones en su propia página. Cada quien tiene su enlace personal, que hoy descargás y mandás vos. A quien llega solo con el QR que le mandó Luma, la puerta lo busca por su nombre. Inscribirse es gratis, y nadie necesita billetera ni plata para ir.
 - **Le da a cada persona una credencial** con un QR que cambia cada 20 segundos: una captura vieja no entra.
 - **Maneja la puerta y cada mesa desde los celulares del voluntariado.** Verde, ya usado o no corresponde. Sigue andando sin conexión y sincroniza después.
 - **Entrega cada cosa una sola vez:** almuerzo, café, polera, premio.
@@ -52,9 +64,11 @@ Rumbo es para **quienes organizan eventos gratis de comunidad, de unas 50 a 500 
 
 <p align="center"><sub>Pantallas reales de la app sobre testnet, con personas de ejemplo.</sub></p>
 
-**Por qué Stellar, y no solo una base de datos.** Una base también puede rechazar un segundo almuerzo. Lo que no puede es dejar que quien pagó los almuerzos los cuente sin confiar en el servidor de quien organiza.
+**Quién paga.** Todavía nadie. Los eventos gratis lo van a usar gratis. Lo primero que vamos a probar es si quien auspicia, o el programa que está detrás del evento, paga por una cuenta que puede comprobar.
 
-- El contrato rechaza la segunda credencial, la segunda entrada y el segundo canje, los mande quien los mande.
+**Por qué Stellar, y no solo una base de datos.** Una base también puede rechazar un segundo almuerzo. Lo que no puede es mostrarle a quien auspicia que nadie cambió la cuenta después. Quien tiene la llave de la puerta todavía puede anotar algo que no pasó, pero nadie puede cambiar en silencio lo que ya quedó anotado.
+
+- El contrato rechaza la segunda credencial, la segunda entrada y el segundo canje, los mande quien los mande. [`pnpm race`](#comprobalo-vos) lo muestra con dos mesas en el mismo instante.
 - Deja votar a una sala, y cualquiera puede volver a contar sin preguntarnos nada. [Un contrato propio](contracts/rumbo-vote/README.es.md) lee quién entró, comprueba una prueba de conocimiento cero (Groth16 sobre BLS12-381) y suma el voto. El voto que queda en la red no dice de quién es.
 - La entrada se cobra y se reparte en una operación que ocurre entera o no ocurre. Rumbo nunca tiene la plata.
 - Quien asiste nunca necesita XLM: cada comisión de red la paga el servidor.
@@ -87,9 +101,11 @@ Si el puerto 3000 está ocupado: `pnpm demo --port 3001`. Las variables están e
 
 ```bash
 pnpm verify     # en rumbo/app, con la demo levantada o sin ella
+pnpm race       # dos mesas, la misma persona, el mismo instante: medio minuto
+pnpm vote       # la votación secreta, con cinco intentos de trampa: un minuto y medio
 ```
 
-Hace el recorrido entero contra testnet en **unos dos minutos y medio**: 97 comprobaciones (100 si tiene que levantar la app) y 11 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
+Ninguno pide una llave. `pnpm verify` hace el recorrido entero contra testnet en **unos dos minutos y medio**: 97 comprobaciones (100 si tiene que levantar la app) y 11 transacciones, cada una con su enlace a stellar.expert. Dos personas se inscriben gratis y dos pagan. La puerta y la mesa del almuerzo las escanean, lo repetido se rechaza, y al final el panel, el informe y los contratos tienen que decir lo mismo.
 
 Si algo falla, termina con error. La salida de nuestra última corrida está en [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
 
@@ -107,18 +123,18 @@ De esa corrida, apenas pasada la medianoche del 27 de diciembre de 2026 en Boliv
 | Almuerzo, firmado por la puerta | `redeem` | [`dc51bad5…`](https://stellar.expert/explorer/testnet/tx/dc51bad5b802347c8918c3022c343d7f0bfcbdcdc91766f6d1545e64e794b3f9) |
 | Un voto secreto: la transacción no dice quién votó | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 
-**Y la que importa: dos mesas, la misma persona, el mismo instante.** Salteamos la fila de nuestro servidor y mandamos dos transacciones válidas a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
+**Y la que importa: dos mesas, la misma persona, el mismo instante.** `pnpm race` se saltea la fila de nuestro servidor. Cada mesa manda con su propia cuenta, la red simula las dos transacciones como válidas y salen a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
 
 | Función | Aceptada | Rechazada |
 |---|---|---|
-| `check_in` | [`300303c4…`](https://stellar.expert/explorer/testnet/tx/300303c47b709a0526fdae05236e0b8592f305a571dfd4ec3bdfda6b71e8a93d) | [`4e2fe1c4…`](https://stellar.expert/explorer/testnet/tx/4e2fe1c48f839ef2e8cef2200f35769b3a2b5a461fd52ee02ec9ae73d6824ba0), `AlreadyCheckedIn` (#4) |
-| `redeem` | [`bcd83a64…`](https://stellar.expert/explorer/testnet/tx/bcd83a64d2a1c2bf15d73cc8f96975300c47de81934b10474635a05769be6d93) | [`969a72a6…`](https://stellar.expert/explorer/testnet/tx/969a72a6653bacd5e08f874ae8748df243fae484620c03ea60ce22fe205438f7), `AlreadyRedeemed` (#6) |
+| `check_in` | [`8a1d5bdc…`](https://stellar.expert/explorer/testnet/tx/8a1d5bdcc52902e658f1d1b4c876d65b83040eb825a279a0980a599b12abb361) | [`bd7ace47…`](https://stellar.expert/explorer/testnet/tx/bd7ace47531a468b4994a546cce72fb3b30a31d6c977587f1ac6e6faeb14f078), `AlreadyCheckedIn` (#4) |
+| `redeem` | [`cb07497e…`](https://stellar.expert/explorer/testnet/tx/cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14) | [`7226141f…`](https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2), `AlreadyRedeemed` (#6) |
 
 | Contrato | Dirección |
 |---|---|
 | `rumbo-pass`, entrada gratis de esa corrida | [`CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC`](https://stellar.expert/explorer/testnet/contract/CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC) |
 | `rumbo-pass`, entrada paga de esa corrida | [`CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2`](https://stellar.expert/explorer/testnet/contract/CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2) |
-| `rumbo-pass`, las dos mesas a la vez | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
+| `rumbo-pass`, las dos mesas a la vez | [`CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG`](https://stellar.expert/explorer/testnet/contract/CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG) |
 | `rumbo-pass`, el despliegue de muestra, solo con la CLI de Stellar | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
 | `rumbo-vote`, la votación de muestra, abierta | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
 | USDC, el que emite Circle en la red de prueba | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |

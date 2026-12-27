@@ -4,8 +4,8 @@
 
 ### Keep Luma for the invitation. Rumbo runs the day.
 
-The door, the food and the sponsor report of a community event, from one QR code, on Stellar.<br>
-Free to attend. Works when the venue Wi-Fi drops.
+One scan at the door opens the lunch, the T-shirt and a secret vote, and leaves a count the sponsor can check. For community events, on Stellar.<br>
+Free to attend. Built to keep working when the venue Wi-Fi drops.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
 [![Built on Stellar](https://img.shields.io/badge/built%20on-Stellar-ffc629?style=flat-square)](https://stellar.org)
@@ -25,19 +25,31 @@ Free to attend. Works when the venue Wi-Fi drops.
 1. **Register** with any name and an `@example.com` address. It takes about 15 seconds. Press **See my pass** and then **Copy the code**.
 2. **Be the volunteer at the door.** In another tab, open the [scanner](https://rumbo-eventos.vercel.app/scan?lang=en) with the code `VLDM-CIXS-J7AV`, choose to type the code, paste it and press **Check**. Try it again: already in.
 3. **Hand out the T-shirt.** Close the station and open the T-shirt stand with `5VRF-TQTO-CBIO`. Copy your code again, because it changes every 20 seconds. The second time it is refused, by a contract. (The lunch table is `Q5IU-XJPX-EI3D`, for the paid ticket.)
-4. **Vote in secret**, now that you are in: go back to your pass. [This page](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=en) counts the votes, and nothing on the network says who chose what.
+4. **Vote in secret**, now that you are in: go back to your pass. [This page](https://rumbo-eventos.vercel.app/votacion/c088025f-8254-4ae7-aecc-bee9894bb128?lang=en) counts them. A vote carries no name and no pass, but with this few voters the order in which people join can still give one away ([why](contracts/rumbo-vote/README.md#what-it-does-not-guarantee)). Two of the people on the list are samples, so that you do not have to wait for others.
 
 These codes are public on purpose, only for this event. Prefer your own copy? [One command](#how-to-run).
 
+## What is new, and what is not
+
+**New, and built in this hackathon: the door is the voter list.** Our contract [`rumbo-vote`](contracts/rumbo-vote/README.md) asks [`rumbo-pass`](contracts/rumbo-pass/README.md) if you checked in, and refuses you if you did not. You join with your account and you vote without it, with a zero-knowledge proof made on your own phone.
+
+**Not new:**
+
+- **Scanning a QR at the door.** [Luma](https://help.luma.com/p/check-in) does it, and [pretix](https://pretix.eu/about/en/features/checkin) does it offline, with one list per table. If the door is all you need, use them.
+- **Attendance on Stellar.** [Stellar Passport](https://communityfund.stellar.org/submissions/recNtjEdsDndBoRBD) gives on-chain stamps for coming to an event.
+- **Secret ballots on Stellar.** [Booth](https://github.com/stetang98/booth) and [ShadowKit](https://github.com/Batuhan4/shadowKit) have them, for voter lists written beforehand. Booth freezes its list before the vote opens and ShadowKit hides the count until the end, and with few voters both keep the secret better than we do today.
+
+**What Rumbo adds is the join.** One scan at the door opens the lunch, the T-shirt and the ballot, and that same record is what the sponsor counts.
+
 ## The problem
 
-The invitation is solved: Luma does it well. The day itself still runs on a spreadsheet. A volunteer ticks names on a shared sheet until the Wi-Fi drops, lunch vouchers are paper, and nobody knows who ate twice. A week later the sponsor gets a number that someone remembers.
+The invitation is solved: Luma does it well, and it scans the door too. The rest of the day still runs on paper and a spreadsheet. Lunch vouchers are paper, T-shirts are a column that somebody ticks by hand, and nobody knows who ate twice. A week later the sponsor gets a number that someone remembers.
 
 Rumbo is for **the people who run free community events of about 50 to 500 people with a sponsor**: meetups, hackathons, university clubs, women-in-tech days, Stellar chapters. For some of them the headcount is money. Stellar's ambassador program, for example, only counts an event with [at least twenty verified attendees](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting).
 
 ## What it does
 
-- **Brings your guests from Luma**, from the CSV that Luma exports, or takes sign-ups on its own page. Signing up is free, and nobody needs a wallet or any money to attend.
+- **Brings your guests from Luma**, from the CSV that Luma exports, or takes sign-ups on its own page. Each guest gets a personal link, which today you download and send yourself. Whoever comes only with the QR that Luma sent them is found by name at the door. Signing up is free, and nobody needs a wallet or any money to attend.
 - **Gives each person a pass** with a QR that changes every 20 seconds, so an old screenshot does not get in.
 - **Runs the door and every table from the volunteers' own phones.** Green, already used, or not valid. It keeps working offline and syncs later.
 - **Hands out each thing once:** lunch, coffee, a T-shirt, a prize.
@@ -52,9 +64,11 @@ Rumbo is for **the people who run free community events of about 50 to 500 peopl
 
 <p align="center"><sub>Real screens of the app on testnet, with sample people.</sub></p>
 
-**Why Stellar, and not only a database.** A database can refuse a second lunch too. What it cannot do is let the sponsor who paid for the lunches count them without trusting the organizer's server.
+**Who pays.** Nobody yet. Free events will use it for free. The first thing we will test is whether the sponsor, or the program behind the event, pays for a count they can check.
 
-- The contract refuses the second pass, the second check-in and the second redemption, whoever sends them.
+**Why Stellar, and not only a database.** A database can refuse a second lunch too. What it cannot do is show the sponsor that nobody changed the count afterwards. Whoever holds the door key can still record something that did not happen, but nobody can quietly edit what was recorded.
+
+- The contract refuses the second pass, the second check-in and the second redemption, whoever sends them. [`pnpm race`](#verify-it-yourself) shows it with two tables at the same instant.
 - It lets a room vote, and lets anyone recount without asking us. [Our own contract](contracts/rumbo-vote/README.md) reads who checked in, verifies a zero-knowledge proof (Groth16 over BLS12-381) and adds the vote. The vote on the chain does not say whose it is.
 - A ticket is paid and split in one operation that either happens whole or not at all. Rumbo never holds the money.
 - Attendees never need XLM: the server pays every network fee.
@@ -87,9 +101,11 @@ If port 3000 is taken: `pnpm demo --port 3001`. The variables are explained in [
 
 ```bash
 pnpm verify     # in rumbo/app, with or without the demo running
+pnpm race       # two tables, the same person, the same instant: half a minute
+pnpm vote       # the secret vote, with five attempts to cheat: a minute and a half
 ```
 
-It drives the whole journey against testnet in **about two and a half minutes**: 97 checks (100 if it has to start the app itself) and 11 transactions, each one printed with its link to stellar.expert. Two people register and two pay. The door and the lunch table scan them, repeats are refused, and at the end the panel, the report and the contracts have to say the same.
+None of them needs a key. `pnpm verify` drives the whole journey against testnet in **about two and a half minutes**: 97 checks (100 if it has to start the app itself) and 11 transactions, each one printed with its link to stellar.expert. Two people register and two pay. The door and the lunch table scan them, repeats are refused, and at the end the panel, the report and the contracts have to say the same.
 
 It exits with an error if anything fails. The output of our last run is in [`app/demo/e2e-testnet.txt`](app/demo/e2e-testnet.txt).
 
@@ -107,18 +123,18 @@ From that run, just after midnight on 27 December 2026 in Bolivia (04:40 UTC):
 | Lunch, signed by the door | `redeem` | [`dc51bad5…`](https://stellar.expert/explorer/testnet/tx/dc51bad5b802347c8918c3022c343d7f0bfcbdcdc91766f6d1545e64e794b3f9) |
 | A secret vote: the transaction does not say who voted | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 
-**And the one that matters: two tables, the same person, the same instant.** We skipped our server's queue and sent two valid transactions at once. The contract accepted one and refused the other, in the same ledger:
+**And the one that matters: two tables, the same person, the same instant.** `pnpm race` skips our server's queue. Each table sends with its own account, the network simulates both transactions as valid, and they go out at once. The contract accepted one and refused the other, in the same ledger:
 
 | Call | Accepted | Refused |
 |---|---|---|
-| `check_in` | [`300303c4…`](https://stellar.expert/explorer/testnet/tx/300303c47b709a0526fdae05236e0b8592f305a571dfd4ec3bdfda6b71e8a93d) | [`4e2fe1c4…`](https://stellar.expert/explorer/testnet/tx/4e2fe1c48f839ef2e8cef2200f35769b3a2b5a461fd52ee02ec9ae73d6824ba0), `AlreadyCheckedIn` (#4) |
-| `redeem` | [`bcd83a64…`](https://stellar.expert/explorer/testnet/tx/bcd83a64d2a1c2bf15d73cc8f96975300c47de81934b10474635a05769be6d93) | [`969a72a6…`](https://stellar.expert/explorer/testnet/tx/969a72a6653bacd5e08f874ae8748df243fae484620c03ea60ce22fe205438f7), `AlreadyRedeemed` (#6) |
+| `check_in` | [`8a1d5bdc…`](https://stellar.expert/explorer/testnet/tx/8a1d5bdcc52902e658f1d1b4c876d65b83040eb825a279a0980a599b12abb361) | [`bd7ace47…`](https://stellar.expert/explorer/testnet/tx/bd7ace47531a468b4994a546cce72fb3b30a31d6c977587f1ac6e6faeb14f078), `AlreadyCheckedIn` (#4) |
+| `redeem` | [`cb07497e…`](https://stellar.expert/explorer/testnet/tx/cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14) | [`7226141f…`](https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2), `AlreadyRedeemed` (#6) |
 
 | Contract | Address |
 |---|---|
 | `rumbo-pass`, free ticket of that run | [`CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC`](https://stellar.expert/explorer/testnet/contract/CAT77DLPOLUHEH3JZNLMMEG2RWCJSUGOND4XTGA2SIK63HAY4NDQEZPC) |
 | `rumbo-pass`, paid ticket of that run | [`CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2`](https://stellar.expert/explorer/testnet/contract/CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2) |
-| `rumbo-pass`, the two tables at once | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
+| `rumbo-pass`, the two tables at once | [`CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG`](https://stellar.expert/explorer/testnet/contract/CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG) |
 | `rumbo-pass`, the sample deployment with the Stellar CLI only | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
 | `rumbo-vote`, the sample vote, left open | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
 | USDC, the one Circle issues on testnet | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |

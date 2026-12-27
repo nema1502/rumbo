@@ -54,7 +54,7 @@ const EN = {
   "ver.ruta": "See the full roadmap",
 
   "portada.titulo": "Your whole event <em>in one QR&nbsp;code</em>.",
-  "portada.bajada": "The door, the food and the sponsor report of your community event, from one QR code. Keep inviting on the platform you already use.",
+  "portada.bajada": "The door, the food, the vote and the sponsor report of your community event, from one QR code. Keep inviting on the platform you already use.",
   "portada.ver": "See how it works",
   "portada.confianza": "Signing up is free. It runs on Stellar, on the test network today.",
 
@@ -102,7 +102,7 @@ const EN = {
   "sumar.s3": "Redemptions",
   "sumar.s4": "Reports",
   "eventos.ante": "For community events",
-  "eventos.titulo": "Set your event's course.",
+  "eventos.titulo": "One pass for every kind of event.",
   "eventos.linea": "The same pass, the same door.",
   "eventos.e1": "Hackathons",
   "eventos.e1c": "Saturday lunch",
@@ -149,7 +149,7 @@ const EN = {
   "hace.c3": "Each redemption, only once.",
   "hace.c4": "The dashboard, live.",
   "hace.voto.t": "A secret vote for people who checked in.",
-  "hace.voto.p": "You open it from the dashboard. Only people who came through the door can vote, once each. Nobody can tell who voted for what, not even Rumbo, and anyone can check the count on Stellar. With few people, anonymity is weaker.",
+  "hace.voto.p": "You open it from the dashboard. Only people who came through the door can vote, once each. The vote carries no name and no pass, and anyone can check the count on Stellar. With few voters, someone could still guess.",
   "hace.mas": "See what it does for each person and each event",
   "como.bajada": "Today a community event takes six tools and a spreadsheet, and in many countries you cannot charge for tickets.",
   "problema.h1": "Registration",
@@ -285,7 +285,7 @@ const EN = {
 
   "stellar.titulo": "Every ticket leaves its mark.",
   "stellar.linea": "Every ticket, redemption and sale goes on Stellar once, for anyone to check.",
-  "stellar.g1": "Sponsors see what was really handed out.",
+  "stellar.g1": "Sponsors see a count nobody can change afterwards.",
   "stellar.g2": "Attendees need no wallet: an email is enough.",
   "stellar.g3": "Organizers get paid in USDC, already split.",
   "huella.titulo": "Recorded on Stellar",
@@ -439,8 +439,8 @@ function aplicarIdioma(lang) {
   document.title = lang === "en" ? "Rumbo: your whole event in one QR code" : "Rumbo: tu evento entero en un QR";
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.setAttribute("content", lang === "en"
-    ? "The door, the food and the sponsor report of your community event, from one QR code. Signing up is free. It runs on Stellar, on the test network today."
-    : "La puerta, la comida y el informe para quien auspicia tu evento de comunidad, desde un QR. Inscribirse es gratis. Corre en Stellar, hoy en la red de prueba.");
+    ? "The door, the food, the vote and the sponsor report of your community event, from one QR code. Signing up is free. It runs on Stellar, on the test network today."
+    : "La puerta, la comida, el voto y el informe para quien auspicia tu evento de comunidad, desde un QR. Inscribirse es gratis. Corre en Stellar, hoy en la red de prueba.");
 
   ajustarVideos(lang);
 
