@@ -107,8 +107,8 @@ async function scanner({ photo = snapshot(), online = true, preset, desfase = 0,
   const aviso = escaner.es["escaner.eventoTerminado"];
   return {
     queue, requests,
-    avisoTerminado: () => tree().some((n) => n.type === "Aviso" && n.props.children === aviso),
-    queAviso: () => tree().find((n) => n.type === "Aviso" && n.props.children === aviso)?.props?.children,
+    avisoTerminado: () => tree().some((n) => n.type === "Aviso" && [n.props.children].flat().includes(aviso)),
+    queAviso: () => tree().filter((n) => n.type === "Aviso").flatMap((n) => n.props.children).find((texto) => texto === aviso),
     escaneando: () => tree().some((n) => n.type === "Camara"),
     async cerca() { await settle(); return tree(); },
     close() { view.dispose(); if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; globalThis.location = oldLocation; globalThis.history = oldHistory; },

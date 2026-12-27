@@ -109,7 +109,7 @@ export const panel = {
     "panel.puestos.sacar": "Sacar",
     "panel.puestos.sacando": "Sacando",
     "panel.puestos.sacarAria": "Sacar al celular {celular} de {puesto}",
-    "panel.puestos.confirmarSacar": "¿Sacar al celular {celular} de {puesto}? Su ficha deja de valer en el acto y los demás celulares del puesto siguen andando. Si ese celular vuelve a abrir el puesto con el código, vuelve a estar dentro.",
+    "panel.puestos.confirmarSacar": "¿Sacar al celular {celular} de {puesto}? Deja de registrar en cuanto tenga señal, y los demás celulares del puesto siguen. Si puede, pedile antes que sincronice: lo que tenga sin mandar no sale hasta que vuelva a abrir el puesto. Con el código puede volver a entrar: si el celular se perdió, o no querés que vuelva, cambiá el código.",
     "panel.puestos.sacado": "Sacado",
     "panel.puestos.errorSacar": "No se pudo sacar. Probá de nuevo.",
 
@@ -152,6 +152,7 @@ export const panel = {
     "panel.actividad.conClave": "con la clave",
     "panel.actividad.cuentaSinNombre": "una cuenta del equipo",
     "panel.actividad.station_code": "Pidió un código de puesto nuevo",
+    "panel.actividad.scanner_removed": "Sacó un celular de un puesto",
     "panel.actividad.import": "Importó la lista",
     "panel.actividad.stand_created": "Sumó un stand",
     "panel.actividad.stand_changed": "Cambió un stand",
@@ -424,7 +425,7 @@ export const panel = {
     "panel.puestos.sacar": "Remove",
     "panel.puestos.sacando": "Removing",
     "panel.puestos.sacarAria": "Remove phone {celular} from {puesto}",
-    "panel.puestos.confirmarSacar": "Remove phone {celular} from {puesto}? Their session stops working right away and the other phones at the station keep going. If that phone opens the station again with the code, it is allowed back in.",
+    "panel.puestos.confirmarSacar": "Remove phone {celular} from {puesto}? It stops recording as soon as it has signal, and the other phones at the station keep going. If possible, ask them to sync first: anything not sent stays there until that phone opens the station again. With the code it can come back in: if the phone was lost, or you do not want it back, change the code.",
     "panel.puestos.sacado": "Removed",
     "panel.puestos.errorSacar": "Could not remove them. Try again.",
 
@@ -467,6 +468,7 @@ export const panel = {
     "panel.actividad.conClave": "with the key",
     "panel.actividad.cuentaSinNombre": "a team account",
     "panel.actividad.station_code": "Asked for a new station code",
+    "panel.actividad.scanner_removed": "Removed a phone from a station",
     "panel.actividad.import": "Imported the list",
     "panel.actividad.stand_created": "Added a stand",
     "panel.actividad.stand_changed": "Changed a stand",

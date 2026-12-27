@@ -11,9 +11,9 @@ import { entornoDePrueba, eventoDePrueba, paseDePrueba, pedido, qrImpreso } from
 entornoDePrueba();
 process.env.RUMBO_TRUSTED_IP_HEADER = "x-real-ip";
 const { getRepo } = await import("../src/server/repo.ts");
-const { ensureStationCodes, getOrCreateOrganizerKey, getPanelState } = await import("../src/server/panel.ts");
+const { ensureStationCodes, getOrCreateOrganizerKey, getPanelState, regenerateStationCode } = await import("../src/server/panel.ts");
 const { abrirCola, nuevaEntrada } = await import("../src/lib/cola.ts");
-const { revokeScanner, scannerSessionsByEvent } = await import("../src/server/sesion-escaner.ts");
+const { SEEN_EVERY_MS, markScannerSeen, revokeScanner, scannerSessionsByEvent } = await import("../src/server/sesion-escaner.ts");
 const rutas = {
   open: (await import("../src/app/api/scan/open/route.ts")).POST,
   sync: (await import("../src/app/api/scan/sync/route.ts")).POST,
@@ -139,4 +139,45 @@ test("la baja borra en el celular la foto del evento guardada, sin tocar los reg
   await cola.clearSession();
   assert.equal(await cola.getSession(), null, "la foto del evento y su ficha quedan borradas");
   assert.deepEqual((await cola.listPendingAll()).map((e) => e.clientId), [entrada.clientId], "lo pendiente de la cola queda, y sale cuando vuelva a abrir el puesto");
+});
+
+test("la ficha no cambia de celular: pedir otra con otro id sigue siendo del mismo, y quien abre sin decir su id también queda en el panel", async () => {
+  const d = await evento();
+  const uno = (await abrir(d.puerta, "10.0.0.1", "celu-1")).cuerpo.session.token;
+  const otra = (await llamar("open", { token: uno, scannerId: "celu-9" }, "10.0.0.1")).cuerpo.session.token;
+  assert.equal(await revokeScanner(d.event.id, d.puerta, "celu-1"), true);
+  assert.deepEqual(await llamar("sync", { token: otra, snapshot: false, items: [] }, "10.0.0.1"), { status: 401, cuerpo: { error: "session_revoked" } });
+  const enLaPuerta = async () => (await scannerSessionsByEvent(d.event.id)).filter((s) => s.code === d.puerta).map((s) => s.scannerId);
+  assert.deepEqual(await enLaPuerta(), ["celu-1"], "celu-9 no aparece como uno más");
+
+  const sinId = (await llamar("open", { code: d.puerta }, "10.0.0.3")).cuerpo.session.token;
+  const nuevo = (await enLaPuerta()).find((id) => id !== "celu-1");
+  assert.ok(nuevo, "se le puso un id y quedó anotado");
+  await revokeScanner(d.event.id, d.puerta, nuevo);
+  assert.equal((await llamar("sync", { token: sinId, snapshot: false, items: [] }, "10.0.0.3")).status, 401);
+});
+
+test("la última vista se escribe cada tanto, no en cada pedido; la baja se mira siempre", async () => {
+  const d = await evento();
+  const t0 = Date.now();
+  const vista = async () => Date.parse((await scannerSessionsByEvent(d.event.id))[0].lastSeenAt);
+  assert.equal(await markScannerSeen(d.event.id, d.puerta, "celu-1", t0), true);
+  assert.equal(await markScannerSeen(d.event.id, d.puerta, "celu-1", t0 + 5_000), true);
+  assert.equal(await vista(), t0);
+  assert.equal(await markScannerSeen(d.event.id, d.puerta, "celu-1", t0 + SEEN_EVERY_MS), true);
+  assert.equal(await vista(), t0 + SEEN_EVERY_MS);
+  await revokeScanner(d.event.id, d.puerta, "celu-1");
+  assert.equal(await markScannerSeen(d.event.id, d.puerta, "celu-1", t0 + SEEN_EVERY_MS + 1), false);
+});
+
+test("sacar un celular queda anotado en lo que se hizo en el panel, y cambiar el código se lleva la lista de celulares", async () => {
+  const d = await evento();
+  await abrir(d.puerta, "10.0.0.1", "celu-1");
+  const clave = await getOrCreateOrganizerKey(d.event.id);
+  const { cuerpo } = await sacar(d, { code: d.puerta, scannerId: "celu-1" }, clave);
+  assert.ok(JSON.stringify(cuerpo.state).includes('"scanner_removed"'));
+  const nuevo = await regenerateStationCode(d.event, d.puerta, repo);
+  const puesto = (await getPanelState(d.event)).stations.find((s) => s.code === nuevo.code);
+  assert.deepEqual(puesto.scanners, []);
+  assert.deepEqual((await scannerSessionsByEvent(d.event.id)).filter((s) => s.code === d.puerta), []);
 });

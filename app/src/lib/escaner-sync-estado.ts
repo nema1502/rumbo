@@ -14,3 +14,8 @@ export function estadoDeSincronizacion(status: number, error?: string): SesionIn
   if (status === 401 || status === 404) return "cerrado";
   return null;
 }
+
+/** Quien organiza sacó a este celular del puesto: cualquier pedido con su ficha contesta esto. */
+export function fueSacado(status: number, data: unknown): boolean {
+  return estadoDeSincronizacion(status, (data as { error?: string } | null)?.error) === "sacado";
+}

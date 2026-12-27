@@ -84,7 +84,7 @@ export function sessionFingerprint(secret: string): string {
 // ---------- Quién está en cada puesto ----------
 
 // La ficha firmada no vive en ningún lado: si quien organiza saca a un celular del puesto, hay que tenerlo anotado en
-// la base (migrations/021-sesiones-escaneres.sql) para que su ficha — que vale hasta seis horas — deje de servir sin
+// la base (migrations/028-sesiones-escaneres.sql) para que su ficha, que vale hasta treinta y seis horas, deje de servir sin
 // cambiar el código a todo el puesto. Cada fila es un celular en un puesto: la primera y la última vez que habló con
 // el servidor, y la hora en que lo sacaron (revoked_at). Volver a abrir el puesto con el código lo vuelve a dejar
 // entrar (el upsert de reabrir borra la baja); su ficha, en cambio, contesta 401, así que el celular sabe que le
@@ -102,6 +102,22 @@ export interface ScannerSessionRow {
   revokedAt: string | null;
 }
 
+/** Cada cuánto se vuelve a escribir la última vista de un celular que no para de hablar con el servidor. */
+export const SEEN_EVERY_MS = 30_000;
+
+let hayTabla = false;
+
+/**
+ * Postgres se migra aparte del despliegue: sin la 028 todavía, el escáner y el panel siguen como antes, sin lista de
+ * celulares. Se recuerda que la tabla está, nunca que falta. SQLite migra al abrir.
+ */
+async function conTabla(): Promise<boolean> {
+  if (hayTabla) return true;
+  const db = getDb();
+  hayTabla = db.dialect !== "postgres" || (await db.one("SELECT to_regclass('scanner_sessions') IS NOT NULL AS si"))?.si === true;
+  return hayTabla;
+}
+
 const iso = (n: number): string => new Date(n).toISOString();
 
 /**
@@ -110,10 +126,13 @@ const iso = (n: number): string => new Date(n).toISOString();
  * última vista. Si nunca lo anotaron (una base renovada, una ficha de antes), lo deja anotado y vuelve "true".
  */
 export async function markScannerSeen(eventId: string, code: string, scannerId: string, now: number = Date.now()): Promise<boolean> {
+  if (!(await conTabla())) return true;
   const db = getDb();
-  const row = await db.one("SELECT revoked_at FROM scanner_sessions WHERE event_id = ? AND code = ? AND scanner_id = ?", [eventId, code, scannerId]);
+  const row = await db.one("SELECT revoked_at, last_seen_at FROM scanner_sessions WHERE event_id = ? AND code = ? AND scanner_id = ?", [eventId, code, scannerId]);
   if (!row) return await reopenScanner(eventId, code, scannerId, now);
   if (row.revoked_at) return false;
+  // La baja se mira en cada pedido; la vista no hace falta escribirla en cada uno: son dos por persona en la fila.
+  if (now - Date.parse(String(row.last_seen_at)) < SEEN_EVERY_MS) return true;
   await db.run("UPDATE scanner_sessions SET last_seen_at = ? WHERE event_id = ? AND code = ? AND scanner_id = ?", [iso(now), eventId, code, scannerId]);
   return true;
 }
@@ -123,6 +142,7 @@ export async function markScannerSeen(eventId: string, code: string, scannerId: 
  * en ahora. Es el único camino que borra una baja: quien tiene el código formal vuelve a entrar, su ficha vieja no.
  */
 export async function reopenScanner(eventId: string, code: string, scannerId: string, now: number = Date.now()): Promise<boolean> {
+  if (!(await conTabla())) return true;
   const at = iso(now);
   const changed = await getDb().run(
     `INSERT INTO scanner_sessions (event_id, code, scanner_id, first_seen_at, last_seen_at, revoked_at) VALUES (?, ?, ?, ?, ?, NULL)
@@ -137,6 +157,7 @@ export async function reopenScanner(eventId: string, code: string, scannerId: st
  * estaba anotado y no le habían sacado ya (sacar dos veces es lo mismo que una y no lo mueve otra vez).
  */
 export async function revokeScanner(eventId: string, code: string, scannerId: string, now: number = Date.now()): Promise<boolean> {
+  if (!(await conTabla())) return false;
   const changed = await getDb().run(
     "UPDATE scanner_sessions SET revoked_at = ? WHERE event_id = ? AND code = ? AND scanner_id = ? AND revoked_at IS NULL",
     [iso(now), eventId, code, scannerId],
@@ -144,8 +165,14 @@ export async function revokeScanner(eventId: string, code: string, scannerId: st
   return changed > 0;
 }
 
+/** Olvida a los celulares de un código que se cambió: no van a ningún puesto nuevo, y su baja no queda huérfana. */
+export async function forgetScanners(eventId: string, code: string): Promise<void> {
+  if (await conTabla()) await getDb().run("DELETE FROM scanner_sessions WHERE event_id = ? AND code = ?", [eventId, code]);
+}
+
 /** Los celulares de un evento, por puesto, del más reciente al más viejo; los sacados al final, por la hora de su baja. */
 export async function scannerSessionsByEvent(eventId: string): Promise<ScannerSessionRow[]> {
+  if (!(await conTabla())) return [];
   const rows = await getDb().all(
     "SELECT code, scanner_id, first_seen_at, last_seen_at, revoked_at FROM scanner_sessions WHERE event_id = ? ORDER BY last_seen_at DESC",
     [eventId],

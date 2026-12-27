@@ -1,9 +1,9 @@
 // POST /api/admin/<evento>/escaneres: sacar a un celular de su puesto sin cambiar el código a los demás.
 // Cuerpo: { code, scannerId }. La ficha de ese celular deja de valer en el acto (sus pedidos contestan
 // 401 session_revoked) y los demás celulares del puesto siguen. Devuelve el estado del panel, con el
-// celular fuera. Pide la clave de organizador, como el resto de las rutas.
+// celular fuera. Pide la clave de organizador, como el resto de las rutas. Queda anotado quién lo pidió (recordPanelAction).
 import { NextResponse, type NextRequest } from "next/server";
-import { getPanelState } from "@/server/panel.ts";
+import { getPanelState, recordPanelAction } from "@/server/panel.ts";
 import { authorizePanelRequest } from "@/server/panel-sesion.ts";
 import { revokeScanner } from "@/server/sesion-escaner.ts";
 import { normalizeStationCode } from "@/lib/station-code.ts";
@@ -30,5 +30,6 @@ export async function POST(request: NextRequest, { params }: Context) {
   const code = normalizeStationCode(body.code);
   const hecho = await revokeScanner(auth.event.id, code, scannerId);
   if (!hecho) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  await recordPanelAction(auth.event, auth, "scanner_removed");
   return NextResponse.json({ state: await getPanelState(auth.event) }, { headers: { "Cache-Control": "no-store" } });
 }

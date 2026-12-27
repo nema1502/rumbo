@@ -84,7 +84,7 @@ async function scanner({ photo = snapshot(), fresh = photo, online = true, verif
     "@/lib/qr-live.ts": { clockOffset: () => 0 },
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
     "@/lib/qr-verify.ts": { importEventKey: qrVerifier?.importEventKey ?? (() => new Uint8Array()), verifyQrPayloadInBrowser: (text, key, at) => track(async () => { verified.push(text); return qrVerifier ? qrVerifier.verifyQrPayloadInBrowser(text, key, at) : verification; }) },
-    "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s, stationCodesExpired: stationCode.stationCodesExpired },
+    "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s, parseStationCodeInput: stationCode.parseStationCodeInput, stationCodesExpired: stationCode.stationCodesExpired },
     // Pantalla, visibilidad y enlace del puesto (#20) tienen sus propias pruebas en escaner-dispositivo.test.mjs.
     "@/lib/escaner-dispositivo.ts": { consumirCodigoFragmento: () => null, mantenerPantalla: () => () => {}, mientrasVisible: () => () => {}, urlsRecursosSeguros: (urls) => [...urls] },
     "@/lib/ed25519.ts": { prepararRespaldoEd25519: async () => true },
@@ -608,5 +608,63 @@ test("un veredicto que no es verde en la mesa no pregunta: ya canjeado por este 
     const again = await s.typed("ANOTHER-QR-SAME-PASS");
     assert.equal(again.veredicto.kind, "already");
     assert.equal(asks(s).length, 1);
+  } finally { s.close(); }
+});
+
+// Sacar a un celular del puesto (#53): con el componente real, después de session_revoked no se entrega nada más.
+const SACADO = { status: 401, data: { error: "session_revoked" } };
+const pasada = async (s) => { for (let i = 0; i < 4; i++) { s.render(); await tick(); await tick(); } };
+const seguro = async (s) => {
+  const tree = nodes(s.render());
+  assert.equal(tree.some((n) => n.type === "Camara"), false, "sin cámara");
+  assert.equal(tree.some((n) => n.type === "Veredicto"), false, "sin veredicto en pantalla");
+  assert.ok(tree.some((n) => n.type === "Campo" && n.props.id === "esc-codigo"), "la pantalla del código");
+  assert.ok(JSON.stringify(tree.find((n) => n.type === "Aviso")).includes(escaner.es["escaner.sacadoDelPuesto"]));
+  assert.equal(await s.queue.getSession(), null, "la lista de personas se borró");
+};
+
+test("si la sincronización dice que lo sacaron, el puesto se corta: una lectura que la cámara ya tenía no entrega ni anota nada", async () => {
+  let sacado = false;
+  const llegada = { ...pass, checkedInAt: new Date().toISOString() };
+  const photo = snapshot({ passes: [llegada] });
+  const s = await scanner({
+    photo,
+    transport: (url, body) => sacado ? SACADO : { status: 200, data: { results: (body.items ?? []).map((i) => ({ clientId: i.clientId, status: "retry", error: "x", txHash: null })), snapshot: null } },
+  });
+  try {
+    await s.queue.add(colaLib.nuevaEntrada({ eventId: "event", stationId: station.id, code: "MESAMESAMESA", token: "session", action: "redeem", passId: "CCCCCCCC", benefitId: station.id, scannerId: "phone", qr: "Q" }));
+    const camara = nodes(s.render()).find((n) => n.type === "Camara").props;
+    sacado = true;
+    await s.fire(s.intervals.find((t) => t.active));
+    await seguro(s);
+    assert.ok(JSON.stringify(nodes(s.render()).find((n) => n.type === "Aviso")).includes("Sin mandar todavía"), "dice que quedó algo sin mandar");
+    camara.onLectura("OTRO-QR");
+    await pasada(s);
+    assert.deepEqual((await s.queue.listPendingAll()).map((e) => e.passId), ["CCCCCCCC"], "la cola quedó como estaba");
+    await seguro(s);
+  } finally { s.close(); }
+});
+
+test("si la pregunta antes de Canjeado dice que lo sacaron, no hay verde ni se guarda el canje", async () => {
+  const photo = snapshot({ passes: [{ ...pass, checkedInAt: new Date().toISOString() }] });
+  const s = await scanner({ photo, noteReply: async () => SACADO });
+  try {
+    nodes(s.render()).find((n) => n.type === "Camara").props.onLectura("QR");
+    await pasada(s);
+    await seguro(s);
+    assert.deepEqual(await s.queue.list("event"), []);
+  } finally { s.close(); }
+});
+
+test("lo pendiente de un puesto del que lo sacaron espera, aunque este celular tenga abierto otro", async () => {
+  const s = await scanner({
+    transport: (url, body) => body.token === "ficha-puerta" ? SACADO : { status: 200, data: { results: [], snapshot: null } },
+  });
+  try {
+    await s.queue.add(colaLib.nuevaEntrada({ eventId: "event", stationId: "gate", code: "PUERTAPUERTA", token: "ficha-puerta", action: "checkin", passId: "CCCCCCCC", benefitId: null, scannerId: "phone", qr: "Q" }));
+    await s.fire(s.intervals.find((t) => t.active));
+    assert.ok(s.requests.some((r) => r.body.token === "ficha-puerta"), "se intentó mandar");
+    assert.equal((await s.queue.listPendingAll()).length, 1, "sigue pendiente, no rechazada");
+    assert.ok(nodes(s.render()).some((n) => n.type === "Camara"), "la mesa abierta sigue");
   } finally { s.close(); }
 });

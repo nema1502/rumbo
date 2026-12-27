@@ -3,6 +3,7 @@
 // (la clave pública del evento, su puesto y los pases con lo que traen y lo que ya usaron) y la
 // sincronización de la cola: cada entrada y cada canje al contrato, firmados por la cuenta de
 // puerta, con su espejo en la base. Lo usan las rutas de /api/scan.
+import { randomUUID } from "node:crypto";
 import type { NoteResult, NoteStatus, ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
 import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, manualScannerId, revocationTag } from "../lib/escaner-api.ts";
 import { earliestIso, isRealIsoDate } from "../lib/fecha-iso.ts";
@@ -727,17 +728,21 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
   }
   // Los códigos vencen un día después del evento: el código es bueno, así que no cuenta como intento, pero no abre.
   if (stationCodesExpired(access.event)) return unauthorized("expired");
-  // Abrir el puesto con el código anota el celular (y le borra una baja anterior: quien formaliza con el
-  // código vuelve a entrar). Con eso lista el panel quienes están en cada puesto, y les puede sacar de a uno.
-  const scannerId = typeof body.scannerId === "string" ? clean(body.scannerId).slice(0, 64) : "";
-  if (scannerId) await reopenScanner(access.event.id, normalizeStationCode(code), scannerId);
   return { ok: true, access, body, session: null, principal: sessionFingerprint(normalizeStationCode(code)) };
 }
 
 /** La ficha de sesión para la foto que se devuelve al abrir un puesto: el escáner la manda en vez del código desde ahí. */
 export async function openScanSession(auth: Extract<ScanAuth, { ok: true }>): Promise<{ token: string; expiresAt: string }> {
-  const scannerId = typeof auth.body.scannerId === "string" ? clean(auth.body.scannerId).slice(0, 64) : (auth.session?.scannerId ?? "");
-  return issueScanSession({ eventId: auth.access.event.id, code: auth.session?.code ?? normalizeStationCode(String(auth.body.code ?? "")), scannerId });
+  const eventId = auth.access.event.id;
+  // Con la ficha, el celular es el de la ficha, diga lo que diga el cuerpo: si no, uno pide otra con otro id y sacarlo
+  // del puesto no le hace nada.
+  if (auth.session?.scannerId) return issueScanSession({ eventId, code: auth.session.code, scannerId: auth.session.scannerId });
+  // Con el código queda anotado (y se le borra una baja anterior: quien tiene el código vuelve a entrar). Con eso el
+  // panel lista quiénes están en cada puesto y los puede sacar de a uno; al que no dice su id se le pone uno.
+  const code = auth.session?.code ?? normalizeStationCode(String(auth.body.code ?? ""));
+  const scannerId = (typeof auth.body.scannerId === "string" ? clean(auth.body.scannerId).slice(0, 64) : "") || randomUUID().slice(0, 8);
+  await reopenScanner(eventId, code, scannerId);
+  return issueScanSession({ eventId, code, scannerId });
 }
 
 const ACTIONS = new Set(["checkin", "redeem", "visit"]);

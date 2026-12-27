@@ -35,7 +35,7 @@ import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
 import { isListOnly } from "./evento/por-lista.ts";
 import { pollarRejected } from "./kit/publicar.ts";
 import { isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
-import { scannerSessionsByEvent } from "./sesion-escaner.ts";
+import { forgetScanners, scannerSessionsByEvent } from "./sesion-escaner.ts";
 
 // ---------- La base ----------
 // Las tablas del panel (003-panel.sql) viven en la base de siempre (src/server/base), con el resto.
@@ -231,8 +231,7 @@ export async function regenerateStationCode(event: EventRecord, input: string, _
   const createdAt = now();
   const changed = await db.run("UPDATE station_codes SET code = ?, created_at = ? WHERE code = ? AND event_id = ?", [fresh, createdAt, code, event.id]);
   if (!changed) return null;
-  // Los celulares anotados en el código viejo no van a ningún puesto nuevo: se van con él (y su baja no queda huérfana).
-  await db.run("DELETE FROM scanner_sessions WHERE event_id = ? AND code = ?", [event.id, code]);
+  await forgetScanners(event.id, code);
   return { ...rowToStation(row), code: fresh, createdAt };
 }
 

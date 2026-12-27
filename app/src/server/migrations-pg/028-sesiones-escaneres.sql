@@ -1,4 +1,4 @@
--- Los celulares (escáneres) de cada puesto, con su ficha de sesión anotada en la base. Ver migrations/021.
+-- Los celulares (escáneres) de cada puesto, con su ficha de sesión anotada en la base. Ver migrations/028.
 CREATE TABLE IF NOT EXISTS scanner_sessions (
   event_id text NOT NULL REFERENCES events(id) ON DELETE CASCADE,
   code text NOT NULL,
