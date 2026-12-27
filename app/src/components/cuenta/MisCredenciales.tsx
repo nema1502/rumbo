@@ -1,14 +1,17 @@
 // Las credenciales de quien entró, cada una con su enlace. Si Pollar no pudo confirmar el correo se dice arriba: las
 // que faltan no se perdieron, solo no se pueden mostrar sin saber de quién son.
 import { Aviso, BotonEnlace, Chip, Tarjeta } from "@/components/ui.tsx";
+import { EventBanner } from "@/components/world/cover/EventBanner.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
 import type { MyCredential } from "@/server/cuenta.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
+import { eventIslands } from "@/server/evento/tapa.ts";
 import type { PollarPerson } from "@/server/pollar-persona.ts";
 
 export async function MisCredenciales({ credenciales, persona }: { credenciales: MyCredential[]; persona: PollarPerson["kind"] }) {
   const lang = await getLang();
   const t = await getT();
+  const islands = await eventIslands(credenciales.map(({ event }) => event));
   return (
     <>
       {(persona === "unavailable" || persona === "unknown") && <Aviso>{t("cuenta.credenciales.sinRespuesta")}</Aviso>}
@@ -29,6 +32,7 @@ export async function MisCredenciales({ credenciales, persona }: { credenciales:
             return (
               <li key={passId}>
                 <Tarjeta>
+                  <EventBanner island={islands.get(event.id)} />
                   <p className="fila">
                     <Chip estado="listo">{checkedIn ? t("estado.entro") : t("cuenta.credenciales.lista")}</Chip>
                     <Chip>{ticketName}</Chip>

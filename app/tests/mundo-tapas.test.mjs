@@ -10,7 +10,7 @@ const { getRepo } = await import("../src/server/repo.ts");
 const { loadCredentialUnchecked } = await import("../src/server/evento/credencial.ts");
 const { benefitPlace, passPath } = await import("../src/server/evento/camino.ts");
 const { createTeamFor, passTeamState } = await import("../src/server/evento/equipo.ts");
-const { describeEvents, eventCover, withEmbeddedLogo } = await import("../src/server/evento/tapa.ts");
+const { eventCover, eventIslands, freeEvents, withEmbeddedLogo } = await import("../src/server/evento/tapa.ts");
 const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
 const { createStand, getPassRoute, setRouteGoal } = await import("../src/server/stands.ts");
 const { rumboPass } = await import("../src/server/stellar.ts");
@@ -54,7 +54,7 @@ test("la lista trae las islas y las entradas gratis con las mismas consultas, se
     let count = 0;
     for (const method of ["all", "one"]) db[method] = (...args) => (count++, original[method].apply(db, args));
     try {
-      return { ...(await describeEvents(events)), count };
+      return { islands: await eventIslands(events), free: await freeEvents(events), count };
     } finally {
       Object.assign(db, original);
     }
@@ -65,7 +65,7 @@ test("la lista trae las islas y las entradas gratis con las mismas consultas, se
   assert.deepEqual([...two.free], [gratis.event.id]);
   assert.equal(five.islands.size, 5);
   assert.equal(five.islands.get(others[1].id).look.theme, "orbit", "la hackatón nace en órbita");
-  assert.deepEqual(await describeEvents([]), { islands: new Map(), free: new Set() });
+  assert.deepEqual([await eventIslands([]), await freeEvents([])], [new Map(), new Set()]);
 });
 
 test("si la isla no se puede leer, el evento sale igual y sin tapa", async () => {
@@ -76,9 +76,9 @@ test("si la isla no se puede leer, el evento sale igual y sin tapa", async () =>
     throw new Error("la base no contesta");
   };
   try {
-    const { resultado, lineas } = await capturarConsola(async () => [await eventCover(event), await passPath(event, null, null)]);
-    assert.deepEqual(resultado, [undefined, undefined]);
-    assert.equal(lineas.length, 2, "queda anotado para quien opera");
+    const { resultado, lineas } = await capturarConsola(async () => [await eventCover(event), await eventIslands([event]), await passPath(event, null, null)]);
+    assert.deepEqual(resultado, [undefined, new Map(), undefined]);
+    assert.equal(lineas.length, 3, "queda anotado para quien opera");
   } finally {
     db.all = original;
   }

@@ -12,7 +12,7 @@ import { getLang, getT } from "@/i18n/server.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import { listedEvents } from "@/server/evento/por-lista.ts";
-import { describeEvents } from "@/server/evento/tapa.ts";
+import { eventIslands, freeEvents } from "@/server/evento/tapa.ts";
 import { createGate } from "@/server/kit/acceso.ts";
 import { getRepo } from "@/server/repo.ts";
 
@@ -27,7 +27,7 @@ export default async function EventsPage() {
   const lang = await getLang();
   const t = await getT();
   const events = listedEvents(await getRepo().listEvents());
-  const { islands, free } = await describeEvents(events);
+  const [islands, free] = await Promise.all([eventIslands(events), freeEvents(events)]);
   const gate = createGate();
   const conCuenta = pollarEnabled();
   // La pista para quien desarrolla va a la consola del servidor, no a la pantalla de la gente.

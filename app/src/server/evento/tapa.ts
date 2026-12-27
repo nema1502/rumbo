@@ -31,23 +31,22 @@ async function countPeople(eventId: string): Promise<Pick<EventCoverData, "regis
   return { entered, registered: rows.reduce((total, { n }) => total + Number(n), 0) };
 }
 
-// ---------- La lista de eventos ----------
+// ---------- Las listas de eventos ----------
+// Son siempre las mismas consultas, sean tres eventos o trescientos.
 
-/** Lo que la lista dice de cada evento, por su id. Son siempre las mismas consultas, sean tres eventos o trescientos. */
-export interface ListedEvents {
-  islands: ReadonlyMap<string, EventIsland>;
-  /** Los que tienen una entrada gratis para quien se inscribe solo. */
-  free: ReadonlySet<string>;
+/** La isla de cada evento, por su id. */
+export async function eventIslands(events: readonly EventRecord[]): Promise<ReadonlyMap<string, EventIsland>> {
+  return (await orNothing(() => eventWorlds(events))) ?? new Map();
 }
 
-export async function describeEvents(events: readonly EventRecord[]): Promise<ListedEvents> {
-  if (events.length === 0) return { islands: new Map(), free: new Set() };
-  const ids = events.map(({ id }) => id);
-  const [islands, freeRows] = await Promise.all([
-    orNothing(() => eventWorlds(events)),
-    getDb().all(`SELECT DISTINCT event_id FROM ticket_types WHERE price_usdc = 0 AND credential_kind = 'attendee' AND event_id IN (${marks(ids)})`, ids),
-  ]);
-  return { islands: islands ?? new Map(), free: new Set(freeRows.map((row) => String(row.event_id))) };
+/** Los eventos que tienen una entrada gratis para quien se inscribe solo. */
+export async function freeEvents(events: readonly EventRecord[]): Promise<ReadonlySet<string>> {
+  if (events.length === 0) return new Set();
+  const rows = await getDb().all(
+    `SELECT DISTINCT event_id FROM ticket_types WHERE price_usdc = 0 AND credential_kind = 'attendee' AND event_id IN (${marks(events)})`,
+    events.map(({ id }) => id),
+  );
+  return new Set(rows.map((row) => String(row.event_id)));
 }
 
 // ---------- La imagen de compartir ----------

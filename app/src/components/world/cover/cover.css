@@ -17,6 +17,14 @@
   .evento:not(:has(> .vista-previa)) .event-cover { margin-top: -16px; }
 }
 
+/* ---------- La franja de una tarjeta: llega a sus bordes, así que va corrida lo que mide el relleno de .tarjeta ---------- */
+
+.event-banner { margin: -24px -24px 16px; border-radius: calc(var(--radio) - 1px) calc(var(--radio) - 1px) 0 0; overflow: hidden; }
+.event-banner .flat { height: 128px; }
+@media (max-width: 560px) {
+  .event-banner { margin: -18px -18px 14px; }
+}
+
 /* ---------- La lista de eventos ---------- */
 
 .event-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); }
