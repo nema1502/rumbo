@@ -7,7 +7,7 @@
 //     mal escrito, la raíz inventada y el voto repetido se contestan acá, sin costo, y no le quitan nada a nadie;
 //   - la base no se escribe con un voto bueno: el resultado vive en el contrato;
 //   - en el registro del servidor no va ningún detalle del voto, ni siquiera cuando algo falla.
-// Los votos salen de a uno, por la misma cola de la patrocinadora que usan la puerta y las inscripciones.
+// Los votos salen por los mismos canales que usan la puerta y las inscripciones (canales.ts), varios a la vez.
 import type { VoteBody } from "../../lib/voto/tipos.ts";
 import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { ballotJunkVotes } from "../limites.ts";

@@ -29,7 +29,7 @@ flowchart LR
   V["Volunteer's phone<br/>scanner, local queue"]
   O["Organizer<br/>panel and report"]
   subgraph App["Rumbo server (Next.js)"]
-    API["Routes and server actions<br/>keys: sponsor, door"]
+    API["Routes and server actions<br/>keys: sponsor, channels, door"]
     DB[("Database<br/>names, emails,<br/>mirror of the chain")]
     API <--> DB
   end
@@ -86,13 +86,15 @@ The contract also publishes the events `PassIssued`, `CheckedIn` and `Redeemed`,
 | **Attendee, own account** | The person's wallet provider (Pollar), never our server | Authorize `register` and `buy` for itself | Mark its own entry, or redeem for itself |
 | **Attendee, test account** | Our server, encrypted in Postgres and in clear in the local SQLite. Testnet only | The same, signed by the server for the person | The same |
 | **Door** (`gate`) | Our server. One door key for all the events of that server | `check_in` and `redeem`, on every contract created with it | Issue a pass to someone else's account, move money, undo anything |
-| **Sponsor** | Our server | Pay the network fees, create contracts and accounts | Nothing in the contract: no function gives it a role |
+| **Sponsor** | Our server | Create contracts and accounts, buy the test USDC, and pay for that | Nothing in `rumbo-pass`, unless the same key is also the door. In a vote, it is the account that closes it |
+| **Channels** (eight) | Our server. Their keys are derived from the sponsor's, so there is nothing else to store | Be the source of the calls to the contracts, and pay their fees | Anything else: no contract knows them |
 | **Organizer** (receives the sales) | In this testnet setup, a key in the server's environment | Receive the ticket price minus the fee | Change the contract |
 | **Treasury** (Rumbo's fee) | In this testnet setup, a key in the server's environment | Receive the fee | Change the contract |
 
 Details that matter, all in [`stellar.ts`](../app/src/server/stellar.ts):
 
 - **The contract has no owner function.** The constructor fixes the organizer, treasury, door, asset, price, fee and capacity, and nothing in [`lib.rs`](../contracts/rumbo-pass/src/lib.rs) changes them or upgrades the code. That protects whoever already has a pass. It also means that a leaked door key cannot be replaced on a published event.
+- **A channel only carries the call.** An account can be the source of [one transaction per ledger](https://developers.stellar.org/docs/build/guides/transactions/channel-accounts), so calls go out through several accounts that take turns ([`canales.ts`](../app/src/server/canales.ts)). When the account that has to authorize a call is also its source, the signature on the transaction is enough. With a channel as the source it is not, so the door, and whoever runs a vote, sign their own authorization, like a person does.
 - **What a person signs is narrow.** With their own account, the server simulates the call and hands over one authorization entry: this contract, this function, this account, a nonce, and an expiry about five minutes ahead. The server accepts back only that same entry, signed by that account (`checkSignedAuthEntry`).
 - **Someone who arrives from an imported list, at the door or in a team gets a test account**, also when Google sign-in is on, because they did not bring one. On mainnet that has to change ([#61](https://github.com/nema1502/rumbo/issues/61)).
 
@@ -157,7 +159,10 @@ No name, email or hash of them is ever sent to the network. An account is still 
 | The RPC node is busy (`TRY_AGAIN_LATER`) | The same signed transaction is sent again, with growing waits of up to 23 seconds in all. After that it stays pending | `sendAndWait` in [`stellar.ts`](../app/src/server/stellar.ts) |
 | A redemption arrives before that person's entry | The contract answers `NotCheckedIn`. It is kept and retried after the entry | `syncRedeem` |
 | The payment cannot be made | `NotPaid`, the whole call is undone, and there is no pass | `pay` in [`lib.rs`](../contracts/rumbo-pass/src/lib.rs) |
-| Two server instances want to send at once | The sponsor's turn is a row in the database with a 30-second lease, renewed while the work goes on. If an instance dies, the lease expires | [`compartido.ts`](../app/src/server/compartido.ts) |
+| Two server instances want to send at once | Each sending account has its own turn: a row in the database with a 30-second lease, renewed while the work goes on. An instance that finds one taken tries another. If an instance dies, the lease expires | [`canales.ts`](../app/src/server/canales.ts), [`compartido.ts`](../app/src/server/compartido.ts) |
+| Nobody knows whether a transaction went in | Its account waits until that transaction expires, a minute after it was built, before sending another. The other accounts go on | `sendAndWait` |
+| The contract changed between the simulation and the ledger, because others got in first | Each call declares more than the simulation used: 25% more instructions and 2 KB more to write. If it still fails without a reason from the contract, it is simulated and sent once more | `leaveRoom` and `invoke` in [`stellar.ts`](../app/src/server/stellar.ts) |
+| A channel does not exist yet, or runs out of XLM | Friendbot funds it in the background. Meanwhile the others are used, or the sponsor if there is none | [`canales.ts`](../app/src/server/canales.ts) |
 | Publishing stops halfway | Each contract is saved as it is created, and the next attempt continues from there | `publishStep` in [`publicar.ts`](../app/src/server/kit/publicar.ts) |
 | The database falls behind the chain | "Verify" in the panel brings back the check-ins and redemptions it is missing. Names cannot be rebuilt from the chain | `refreshFromChain` |
 | A pass is about to be archived | [`extender-ttl.mjs`](../app/scripts/extender-ttl.mjs) lists what expires within 30 days and renews it with `--execute`. It does not run on its own, it has only been tested against a simulated RPC, and nothing restores a pass already archived | `extend_ttl` in the contract |
@@ -176,13 +181,26 @@ Measured on testnet on 26 December 2026 (the explorer shows 27 December, in UTC)
 
 (`buy` comes from the two purchases of a separate walkthrough.)
 
+Since 27 December each call declares some room to spare, and part of that is charged. With 34 people that day, `register` cost 0.0372 XLM, `check_in` about 0.0085 and `redeem` 0.0023.
+
 - **Per person:** someone who signs up, checks in and redeems two benefits costs about **0.050 XLM** in fees. For 100 people that is about 5 XLM.
 - **Why signing up is the expensive step:** it writes a new pass and pays its storage for 120 days in advance. The first one also renews the contract and its code.
 - **Check-in grows slowly**, by about 0.000002 XLM for each person already inside, because the list is stored as one entry.
 - **Accounts are apart.** On testnet, friendbot funds the test accounts. When someone's own account does not exist yet, the sponsor creates it with 2 XLM, which stay in that account.
-- **Time:** between 4 and 5.5 seconds per transaction, from building it to seeing it confirmed. The server sends one at a time, so the chain records about 13 per minute. The door does not wait for it: the verdict comes from the phone.
+- **Time:** between 4 and 5.5 seconds per transaction, from building it to seeing it confirmed. The door does not wait for it: the verdict comes from the phone.
 
 Mainnet costs have not been measured, and network settings can differ.
+
+**Many people at the same moment.** Measured on testnet on 27 December 2026 with `pnpm crowd`, one run of each. Everybody starts at once, on a new contract, and the time includes creating each person's account with friendbot:
+
+| People | Sending accounts | First one done | Last one done | Ledgers |
+|---|---|---|---|---|
+| 8 | 1, as it was before | 9.8 s | 44.3 s | 8 |
+| 8 | 8 | 9.0 s | 10.0 s | [1](https://stellar.expert/explorer/testnet/contract/CAA26NPQWMJQO6IR7TDDUJTAG3VU5PK64FFQ3HRKAK4BDKBD4I4AOOS7) |
+| 20 | 1, as it was before | 9.6 s | 105.1 s | 20 |
+| 20 | 8 | 9.7 s | 20.2 s | [3](https://stellar.expert/explorer/testnet/contract/CA6DN2Y5YBT3HAQJE5DLARKHP2U6IYOJ2Y5RDSPJHWZL5LQBZIJPTGSK) |
+
+The same day, [34 people](https://stellar.expert/explorer/testnet/contract/CBBVROLXGEUPHB7ET7PLJ2TLOJZFTAVTOMSNW4LHKCK24YZDL6NT6FM7) whose accounts already existed took 24.4 s to register, 25.5 s to check in, 24.3 s to redeem and 24.3 s to join a vote, all sent at once: five ledgers for each step, and none failed. In two more runs with 35 people, three of the 32 who joined a vote together failed the first time, because the list of the vote had moved on to a new page. The second attempt went in, on its own.
 
 **Two tables at the same instant.** To see the rule work without our server in the way, we skipped its queue and sent two valid transactions for the same person at once, paid by different accounts. Both pairs landed in the same ledger, and the contract accepted one of each:
 
@@ -198,7 +216,7 @@ Mainnet costs have not been measured, and network settings can differ.
 - **Capacity is counted per ticket type**, not per event: a free and a paid ticket in an event for 80 allow up to 80 of each ([#135](https://github.com/nema1502/rumbo/issues/135)).
 - **One door account per contract**, and it cannot be changed after publishing.
 - **1,000 people per ticket type**, because the attendance list is a single storage entry. A test fills it and measures the last check-in at about 44 KB, against a limit of 64 KB.
-- **One transaction at a time.** If 300 people come in within ten minutes, the chain needs about 23 to write them all. More source accounts would fix it ([#62](https://github.com/nema1502/rumbo/issues/62)).
+- **Eight transactions at a time.** That is about 80 per minute, from the 34 check-ins above. If 300 people came in at once, the chain would need about four minutes to write them all: that is a calculation, not a measurement. `STELLAR_CHANNELS` goes up to 16, which we have not measured. Creating contracts and accounts still goes one at a time, through the sponsor.
 - **No refunds and no cancellation on the chain.** The organizer already has the money when the pass is issued. Revoking a pass from the panel stops it at the door, but does not touch the contract.
 - **The organizer cannot choose the receiving account from the interface yet.** Sales go to the organizer account of the deployment.
 - **Not audited, and testnet only.** The testnet runs protocol 30, and the contract is still built with the SDK for protocol 28 ([#154](https://github.com/nema1502/rumbo/issues/154)).
@@ -208,7 +226,7 @@ Mainnet costs have not been measured, and network settings can differ.
 | To understand | Read |
 |---|---|
 | The rules of an event | [`contracts/rumbo-pass/src/lib.rs`](../contracts/rumbo-pass/src/lib.rs), and its 43 tests in [`test.rs`](../contracts/rumbo-pass/src/test.rs) |
-| How a transaction is built, paid, sent and confirmed | [`app/src/server/stellar.ts`](../app/src/server/stellar.ts) |
+| How a transaction is built, paid, sent and confirmed | [`app/src/server/stellar.ts`](../app/src/server/stellar.ts), and [`canales.ts`](../app/src/server/canales.ts) for the accounts that take turns |
 | A sign-up, with a test account or your own | [`app/src/server/evento/inscripcion.ts`](../app/src/server/evento/inscripcion.ts) |
 | What the scanner decides, and how it syncs | [`app/src/lib/escaner-api.ts`](../app/src/lib/escaner-api.ts), [`app/src/server/escaner.ts`](../app/src/server/escaner.ts) |
 | The whole journey as a script | [`app/scripts/e2e-testnet.mjs`](../app/scripts/e2e-testnet.mjs), run by `pnpm verify` |

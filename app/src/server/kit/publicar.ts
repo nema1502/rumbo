@@ -22,7 +22,7 @@ import { allowEventContractInPollar, type AllowOutcome } from "../pollar-politic
 import { MAX_DISCARDED, countEventContracts, noteEventContract } from "./contratos-del-evento.ts";
 import type { EventRecord, PollarNotice, Repo, TicketType } from "../repo.ts";
 import { getSolanaPass, solanaEnabled } from "../solana/index.ts";
-import { NETWORK_PASSPHRASE, TX_TIMEOUT_SECONDS, getRpc, getSponsor, getTestAsset, readDeployInfo, submitSponsored, toStroops, withSponsorLock } from "../stellar.ts";
+import { NETWORK_PASSPHRASE, TX_TIMEOUT_SECONDS, getRpc, getSponsor, getTestAsset, prepareChannels, readDeployInfo, submitSponsored, toStroops, withSponsorLock } from "../stellar.ts";
 
 /** Lo que fija el contrato de una entrada al crearse. */
 export interface ContractSpec {
@@ -330,6 +330,8 @@ export const networkProvisioner: ContractProvisioner = {
     }
     const feeBps = Object.values(info.events)[0]?.feeBps ?? DEFAULT_FEE_BPS;
     const args = constructorArgs(spec, { organizer, treasury, gate, asset: getTestAsset().contract }, feeBps);
+    // Lo que viene después de publicar es gente inscribiéndose.
+    prepareChannels();
     return withSponsorLock(async () => {
       const sponsor = getSponsor();
       const account = await getRpc().getAccount(sponsor.publicKey());

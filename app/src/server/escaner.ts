@@ -246,7 +246,7 @@ async function previousAttempt(row: CheckIn, chain: ScanChain): Promise<"none" |
 /**
  * Lleva al contrato lo que el escáner registró, en orden: primero las entradas, después los canjes,
  * cada grupo por hora de lectura. Cada registro es una transacción firmada por la puerta y pagada
- * por la patrocinadora; su espejo queda en la base con el clientId, así reintentar no duplica.
+ * por el servidor; su espejo queda en la base con el clientId, así reintentar no duplica.
  * Un código de puerta solo registra entradas y el de una mesa solo canjes de su beneficio: lo demás
  * se rechaza.
  */

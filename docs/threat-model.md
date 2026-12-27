@@ -22,7 +22,7 @@ What Rumbo protects, from whom, and what you are trusting today. It covers the S
 | What | What the thief can do | What they cannot do | Way out |
 |---|---|---|---|
 | Door key | Check in and redeem for any pass, in any event of that server | Move money, undo a check-in, take a pass for someone else's account | None for a published event. New events need a new key |
-| Sponsor key | Spend the server's XLM, and so stop the service | Change any event | Replace the account. The contracts do not mention it |
+| Sponsor key | Spend the server's XLM, also that of the channel accounts, whose keys come from this one, and so stop the service | Change any event | Replace the account. The contracts do not mention it |
 | Database without `RUMBO_DATA_KEY` | Read names, emails, station codes and pass links | Open a panel, sign QR codes or use test accounts: those keys are encrypted (AES-256-GCM) | Change the station codes |
 | Station code | Open that station, see the names it needs, record what it is allowed to: a table only with a real QR, the door also by hand | Open the panel, see emails, redeem at another table | The organizer changes the code, and open sessions close |
 | Volunteer's phone | The same, for that one station | Forge a pass: the phone only holds the event's public key | The same |
