@@ -196,6 +196,8 @@ export interface Pass {
   diet: string | null;
   /** La importación de lista de la que salió, o null si se inscribió sola. */
   importRunId: string | null;
+  /** Enviándose o pendiente de conciliación. No se exponen ni la ficha ni el destino. */
+  issuing?: true;
 }
 
 export interface NewPass {
@@ -510,7 +512,8 @@ export interface Repo {
   /** Los pases del evento con su persona, en una sola consulta (el escáner, la puerta, el panel y los CSV). */
   listPassesWithPerson(eventId: string): Promise<Array<{ pass: Pass; person: Person }>>;
   eventFull(event: Pick<EventRecord, "id" | "capacity">): Promise<boolean>;
-  admitPass(pass: Pass, activation?: PassPatch): Promise<Pass | "sold_out" | "changed">;
+  reserveIssue(pass: Pass, contract: string, account: string): Promise<{ id: string; retry: boolean } | "sold_out" | "changed">;
+  settleIssue(passId: string, id: string, activation: PassPatch | null): Promise<Pass>;
   updatePass(id: string, patch: PassPatch): Promise<Pass>;
 
   // Beneficios de cada pase
@@ -764,6 +767,7 @@ function rowToPass(row: Row): Pass {
     contactConsentAt: strOrNull(row.contact_consent_at),
     diet: strOrNull(row.diet),
     importRunId: strOrNull(row.import_run_id),
+    ...(row.issue_id ? { issuing: true as const } : {}),
   };
 }
 
@@ -1185,46 +1189,79 @@ export class SqlRepo implements Repo {
     }));
   }
 
-  /** La baja no deshace la emisión. Los pendientes (lista, firma o fallo) todavía no cuentan. */
+  /** La baja no deshace la emisión. Sólo los pendientes que ya se están enviando ocupan lugar. */
   async eventFull(event: Pick<EventRecord, "id" | "capacity">): Promise<boolean> {
     if (!event.capacity || event.capacity <= 0) return false;
     const kinds = CREDENTIAL_KINDS.filter(isPublicKind);
+    // El corte temprano también funciona mientras se aplica la 033. Sin ella reserveIssue no emite.
+    const reserved = this.db.dialect === "postgres" ? "to_jsonb(p)->>'issue_id'" : "p.issue_id";
     const count = await this.db.one(
       `SELECT COUNT(*) AS issued FROM passes p JOIN ticket_types t ON t.id = p.ticket_type_id
-       WHERE p.event_id = ? AND p.status <> 'pending' AND t.credential_kind IN (${kinds.map(() => "?").join(", ")})`,
+       WHERE p.event_id = ? AND (p.status <> 'pending' OR ${reserved} IS NOT NULL)
+         AND t.credential_kind IN (${kinds.map(() => "?").join(", ")})`,
       [event.id, ...kinds],
     );
     return Number(count?.issued) >= event.capacity;
   }
 
-  /** Bajo el turno de emisión del evento: antes de mandar y, con la respuesta, al activar.
-   * El segundo control y la escritura son indivisibles incluso si se perdió el turno de red. */
-  async admitPass(pass: Pass, activation?: PassPatch): Promise<Pass | "sold_out" | "changed"> {
+  /** Conteo y reserva se confirman antes de enviar. El reintento sólo puede ir al mismo contrato
+   * con la misma cuenta, donde la emisión es idempotente. No vuelve a gastar su propio lugar. */
+  async reserveIssue(pass: Pass, contract: string, account: string): Promise<{ id: string; retry: boolean } | "sold_out" | "changed"> {
     return this.db.transaction(async (tx) => {
       const lock = tx.dialect === "postgres" ? " FOR UPDATE" : ""; // SQLite: BEGIN IMMEDIATE
       const event = await tx.one(`SELECT capacity FROM events WHERE id = ?${lock}`, [pass.eventId]);
       const row = await tx.one(`SELECT * FROM passes WHERE id = ?${lock}`, [pass.id]);
-      if (!event || !row) return "changed";
+      if (!event || !row || !Object.hasOwn(row, "issue_id")) return "changed";
       const current = rowToPass(row);
-      if (current.status !== "pending" || current.ticketTypeId !== pass.ticketTypeId || current.importRunId !== pass.importRunId) return "changed";
-      const repo = new SqlRepo(tx);
-      const type = await repo.getTicketType(current.ticketTypeId);
-      if (!type || type.eventId !== pass.eventId) return "changed";
-      if (isPublicKind(type.credentialKind) && await repo.eventFull({ id: pass.eventId, capacity: numOrNull(event.capacity) })) return "sold_out";
-      return activation ? repo.updatePass(pass.id, activation) : current;
+      if (current.status !== "pending" || current.eventId !== pass.eventId || current.ticketTypeId !== pass.ticketTypeId || current.importRunId !== pass.importRunId) return "changed";
+      const target = JSON.stringify([contract, account]);
+      if (current.issuing) {
+        if (row.issue_target !== target) return "changed";
+      } else {
+        const repo = new SqlRepo(tx);
+        const type = await repo.getTicketType(current.ticketTypeId);
+        if (!type || type.eventId !== pass.eventId) return "changed";
+        if (isPublicKind(type.credentialKind) && await repo.eventFull({ id: pass.eventId, capacity: numOrNull(event.capacity) })) return "sold_out";
+      }
+      const id = randomUUID();
+      await tx.run("UPDATE passes SET issue_id = ?, issue_target = ? WHERE id = ?", [id, target, pass.id]);
+      return { id, retry: Boolean(current.issuing) };
+    });
+  }
+
+  /** No hay hueco entre soltar la reserva y activar. Una respuesta demorada no toca otro intento. */
+  async settleIssue(passId: string, id: string, activation: PassPatch | null): Promise<Pass> {
+    return this.db.transaction(async (tx) => {
+      const row = await tx.one(
+        "UPDATE passes SET issue_id = NULL, issue_target = NULL WHERE id = ? AND status = 'pending' AND issue_id = ? RETURNING *",
+        [passId, id],
+      );
+      if (!row) throw new Error("La reserva de emisión cambió");
+      return activation ? new SqlRepo(tx).updatePass(passId, { ...activation, status: "active" }) : rowToPass(row);
     });
   }
 
   async updatePass(id: string, patch: PassPatch): Promise<Pass> {
-    if (patch.ticketTypeId !== undefined) {
-      // La entrada solo cambia mientras el pase está pendiente: una vez activo, el contrato ya es el de su entrada.
-      // Y si el pase salió de una importación, solo lo cambia otra importación (viene con importRunId): la página
-      // pública no le cambia el tipo a quien se importó como oradora o jurado.
+    if (patch.ticketTypeId !== undefined || patch.importRunId !== undefined) {
+      // Tipo e importación cambian juntos o no cambian. Una reserva congela ambos hasta conciliar.
+      // La versión anterior de Postgres no tiene la columna: sin la 033 no se emite ni se reasigna.
+      if (this.db.dialect === "postgres") {
+        const row = await this.db.one("SELECT * FROM passes WHERE id = ?", [id]);
+        if (row && !Object.hasOwn(row, "issue_id")) return rowToPass(row);
+      }
       const onlyOwn = patch.importRunId === undefined ? " AND import_run_id IS NULL" : "";
-      await this.db.run(`UPDATE passes SET ticket_type_id = ? WHERE id = ? AND status = 'pending'${onlyOwn}`, [patch.ticketTypeId, id]);
+      const changed = await this.db.run(
+        `UPDATE passes SET ticket_type_id = COALESCE(?, ticket_type_id), import_run_id = COALESCE(?, import_run_id)
+         WHERE id = ? AND status = 'pending' AND issue_id IS NULL${onlyOwn}`,
+        [patch.ticketTypeId ?? null, patch.importRunId ?? null, id],
+      );
+      if (!changed) {
+        const pass = await this.getPass(id);
+        if (!pass) throw new Error(`No existe el pase ${id}`);
+        return pass;
+      }
     }
     const columns: Record<string, SqlValue> = {};
-    if (patch.importRunId !== undefined) columns.import_run_id = patch.importRunId;
     if (patch.account !== undefined) columns.account = patch.account;
     if (patch.diet !== undefined) columns.diet = patch.diet;
     if (patch.status !== undefined) {

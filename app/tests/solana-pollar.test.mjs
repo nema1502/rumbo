@@ -213,3 +213,21 @@ test("Solana también corta por cupo del evento antes de registrar", async () =>
   assert.deepEqual([rechazo.status, (await rechazo.json()).error], [409, "sold_out"]);
   assert.equal(llamadas.length, antes);
 });
+
+
+test("Solana recupera una respuesta perdida sin emitir en otra cuenta", async (t) => {
+  const { event, gratis } = await eventoPublicado();
+  await repo.updateEvent(event.id, { capacity: 1 });
+  const address = direccion();
+  duenos.set(address, { userId: address, email: "timeout@example.org", name: "Prueba Solana" });
+  const pedir = () => llamar(event.slug, { ticketTypeId: gratis.id, address });
+  const solana = globalThis.__rumboSolanaPass;
+  const enviar = solana.register;
+  const mock = t.mock.method(solana, "register", async (...args) => {
+    await enviar(...args);
+    throw new Error("timeout");
+  });
+  assert.equal((await (await pedir()).json()).error, "network");
+  assert.equal((await pedir()).status, 201);
+  assert.equal(mock.mock.callCount(), 1);
+});

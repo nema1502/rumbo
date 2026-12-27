@@ -349,3 +349,20 @@ test("la firma no reserva lugar: al completarla se controla el cupo antes de man
   assert.deepEqual([rechazo.status, rechazo.cuerpo.error], [409, "sold_out"]);
   assert.equal(cadena.mandadas.length, antes + 1);
 });
+
+
+test("si se perdió la respuesta a la firma, se recupera el pase sin volver a firmar", async (t) => {
+  const d = await eventoDePrueba(repo);
+  await repo.updateEvent(d.event.id, { capacity: 1 });
+  const llave = Keypair.random();
+  const datos = { ...d, email: "firma-timeout@example.org" };
+  const iniciar = async () => inscripcion(datos, d.ticket, await probar(llave));
+  const r = await iniciar();
+  const firmada = await firmarAutorizacion(r.cuerpo.authEntry, llave);
+  const submit = t.mock.method(stellar.rumboPass, "submitSigned", async () => { throw new Error("timeout"); });
+  const perdido = await firma(d.event.slug, r.cuerpo.requestId, firmada);
+  assert.equal(perdido.cuerpo.error, "network");
+  const recuperado = await iniciar();
+  assert.equal(recuperado.cuerpo.status, "created");
+  assert.equal(submit.mock.callCount(), 1);
+});

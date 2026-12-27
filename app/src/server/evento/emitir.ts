@@ -1,5 +1,6 @@
 import { BUSY, TurnTimeout, tryExclusive } from "../compartido.ts";
 import type { Pass, Repo } from "../repo.ts";
+import { isContractError, OutdatedSimulation, SubmissionRejected } from "../stellar.ts";
 
 export class EventFull extends Error {
   constructor() {
@@ -7,31 +8,52 @@ export class EventFull extends Error {
   }
 }
 
-interface Issued {
+interface Issue {
   account: string;
-  txHash: string | null;
-  chainNumber: number | null;
+  contract: string;
   contactConsent?: boolean;
+  status: () => Promise<{ has_pass: boolean; number: number }>;
+  /** null si la preparación ya contestó AlreadyHasPass. */
+  send: (() => Promise<{ hash: string; number: number }>) | null;
 }
 
-function admitted(result: Pass | "sold_out" | "changed"): Pass {
-  if (result === "sold_out") throw new EventFull();
-  if (result === "changed") throw new Error("La credencial cambió durante la inscripción. Volvé a intentar.");
-  return result;
+async function issueLocked(repo: Repo, pass: Pass, issue: Issue): Promise<Pass> {
+  const { account, contract, contactConsent, status, send } = issue;
+  const reservation = await repo.reserveIssue(pass, contract, account);
+  if (reservation === "sold_out") throw new EventFull();
+  if (reservation === "changed") throw new Error("La credencial cambió durante la inscripción. Volvé a intentar.");
+  const activate = (chainNumber: number, txHash?: string) => repo.settleIssue(pass.id, reservation.id, { account, contactConsent, txHash, chainNumber });
+
+  // Una caída entre la emisión y la activación no libera el lugar. Consultar primero: ni un
+  // segundo pago ni una nueva cuenta. Si aún no figura, sólo se repite en el mismo destino.
+  if (reservation.retry || !send) {
+    const previous = await status();
+    if (previous.has_pass) return activate(previous.number);
+    if (!send) throw new Error("La red todavía no confirma la credencial");
+  }
+  let result;
+  try {
+    result = await send();
+  } catch (error) {
+    if (isContractError(error, "AlreadyHasPass")) {
+      const previous = await status();
+      if (previous.has_pass) return activate(previous.number);
+    } else if (error instanceof SubmissionRejected || error instanceof OutdatedSimulation || (isContractError(error) && error.code !== null)) {
+      // ContractError sin código también puede ser un timeout posterior al envío.
+      await repo.settleIssue(pass.id, reservation.id, null);
+    }
+    throw error;
+  }
+  return activate(result.number, result.hash);
 }
 
-/** El turno renovable reserva el último lugar mientras responde la red, no una transacción SQL.
- * Nunca espera al navegador ni al correo. Si falla, el pase pendiente no ocupa lugar y se suelta
- * el turno en finally (si cae el proceso, vence solo). tryExclusive cubre también SQLite. */
-export async function issuePass(repo: Repo, pass: Pass, send: () => Promise<Issued>): Promise<Pass> {
+/** El turno se renueva sólo durante la emisión, no al esperar al navegador ni al correo.
+ * La reserva en la base sobrevive al vencimiento del turno y al reinicio del servidor. */
+export async function issuePass(repo: Repo, pass: Pass, issue: Issue): Promise<Pass> {
   const name = `issue:${pass.eventId}`;
   const start = Date.now();
   for (;;) {
-    const result = await tryExclusive(name, async () => {
-      admitted(await repo.admitPass(pass));
-      const issued = await send();
-      return admitted(await repo.admitPass(pass, { ...issued, txHash: issued.txHash ?? undefined, status: "active" }));
-    });
+    const result = await tryExclusive(name, () => issueLocked(repo, pass, issue));
     if (result !== BUSY) return result;
     if (Date.now() - start > 120_000) throw new TurnTimeout(name, Date.now() - start);
     await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 100));

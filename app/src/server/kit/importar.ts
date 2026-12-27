@@ -266,7 +266,7 @@ async function lookupKnown(repo: Repo, event: EventRecord, parsed: ParsedGuests)
 }
 
 /** Un pase pendiente que dejó una importación que se cortó: nadie lo va a activar salvo que otra importación lo retome. */
-const isResumable = (pass: Pass | undefined): pass is Pass => pass !== undefined && pass.status === "pending" && pass.importRunId !== null;
+const isResumable = (pass: Pass | undefined): pass is Pass => pass !== undefined && pass.status === "pending" && !pass.issuing && pass.importRunId !== null;
 
 // ---------- La vista previa ----------
 
@@ -503,7 +503,11 @@ export async function prepareImport(repo: Repo, event: EventRecord, parsed: Pars
     }
     if (existing) {
       // Quedó pendiente de una importación que se cortó: pasa a esta, con la entrada y la dieta de esta lista.
-      await repo.updatePass(existing.id, { importRunId: run.id, ticketTypeId: type.id, ...(row.diet ? { diet: row.diet } : {}) });
+      const resumed = await repo.updatePass(existing.id, { importRunId: run.id, ticketTypeId: type.id, ...(row.diet ? { diet: row.diet } : {}) });
+      if (resumed.importRunId !== run.id) {
+        summary.alreadyHere++;
+        continue;
+      }
       summary.resumed++;
       count(type);
       continue;
@@ -674,7 +678,7 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
   // La persona ya tiene su cuenta propia (la misma pregunta que hace registerForEvent): el servidor no puede firmar
   // por ella, y otra cuenta le daría otro pase. Reintentar no lo arregla: se la importa con otro correo.
   if (await repo.getWalletLink(person.id)) return { failed: "own_account" };
-  if (isPublicKind(ticketType.credentialKind) && await repo.eventFull(event)) return { failed: "sold_out" };
+  if (!pass.issuing && isPublicKind(ticketType.credentialKind) && await repo.eventFull(event)) return { failed: "sold_out" };
   let contractId: string;
   try {
     // El de su tipo, o uno nuevo ahora si el evento abrió antes de que le llegara el turno (las credenciales del equipo).
@@ -686,14 +690,11 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
 
   try {
     const account = await deps.accounts.getOrCreateForPerson(person.id);
-    await issuePass(repo, pass, async () => {
-      try {
-        const result = await deps.chain.register(contractId, account, await deps.accounts.authSigner(person.id));
-        return { account, txHash: result.hash, chainNumber: result.number };
-      } catch (error) {
-        if (!isContractError(error, "AlreadyHasPass")) throw error;
-        return { account, txHash: null, chainNumber: (await deps.chain.status(contractId, account)).number };
-      }
+    const signer = await deps.accounts.authSigner(person.id);
+    await issuePass(repo, pass, {
+      account, contract: contractId,
+      send: () => deps.chain.register(contractId, account, signer),
+      status: () => deps.chain.status(contractId, account),
     });
   } catch (error) {
     if (error instanceof EventFull || isContractError(error, "SoldOut")) return { failed: "sold_out" };

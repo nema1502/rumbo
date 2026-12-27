@@ -299,18 +299,9 @@ async function finishRegistration(
   const { account, contactConsent } = args;
   let pass: Pass;
   try {
-    pass = await issuePass(repo, args.pass, async () => {
-      try {
-        if (send) {
-          const result = await send();
-          return { account, contactConsent, txHash: result.hash, chainNumber: result.number };
-        }
-      } catch (error) {
-        // Un intento anterior llegó al contrato pero no a la base. No se compra otra vez.
-        if (!isContractError(error, "AlreadyHasPass")) throw error;
-      }
-      const status = await ownChain().status(contractId, account);
-      return { account, contactConsent, txHash: null, chainNumber: status.number };
+    pass = await issuePass(repo, args.pass, {
+      account, contract: contractId, contactConsent, send,
+      status: () => ownChain().status(contractId, account),
     });
   } catch (error) {
     return chainFailure(error);
@@ -419,7 +410,7 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
 
   // Corte barato antes de crear cuentas o pedir una firma. Una importación puede ser del equipo;
   // en la emisión se controla de nuevo con el tipo definitivo y el turno del evento.
-  if (!existingPass?.importRunId && await repo.eventFull(event)) return failed("sold_out", "No quedan lugares en el evento");
+  if (!existingPass?.issuing && !existingPass?.importRunId && await repo.eventFull(event)) return failed("sold_out", "No quedan lugares en el evento");
 
   if (own && !confirmed) {
     // Antes de tocar a la persona: una cuenta de otra persona no cambia ni su nombre.
@@ -454,6 +445,7 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   if (pass.ticketTypeId !== ticketType.id) {
     // Quedó una inscripción empezada con otra entrada (la red falló a mitad de camino): sigue con la de ahora.
     pass = await repo.updatePass(pass.id, { ticketTypeId: ticketType.id });
+    if (pass.issuing && !pass.importRunId) return failed("ticket_mismatch", "la credencial ya se está emitiendo con otra entrada");
     if (pass.ticketTypeId !== ticketType.id) {
       // La credencial vino de una importación (una oradora, un jurado) y conserva su entrada: la inscripción sigue
       // con esa, su contrato y su precio, no con la que eligió en la página. Si la suya es paga y eligió la gratis,
@@ -491,17 +483,14 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   if (await repo.getWalletLink(person.id)) return failed("wallet_required", `la persona ${person.id} tiene cuenta propia: se inscribe ella`);
 
   const accounts = getAccountProvider(repo);
-  let account: string;
   try {
-    account = await accounts.getOrCreateForPerson(person.id, paid ? ticketType.priceUsdc : 0);
+    const account = await accounts.getOrCreateForPerson(person.id, paid ? ticketType.priceUsdc : 0);
+    const signer = await accounts.authSigner(person.id);
+    return finishRegistration(repo, { ...common, pass, account }, contractId, () =>
+      paid ? rumboPass.buy(contractId, account, signer) : rumboPass.register(contractId, account, signer));
   } catch (error) {
     return chainFailure(error);
   }
-
-  return finishRegistration(repo, { ...common, pass, account }, contractId, async () => {
-    const signer = await accounts.authSigner(person.id);
-    return paid ? rumboPass.buy(contractId, account, signer) : rumboPass.register(contractId, account, signer);
-  });
 }
 
 /**
@@ -517,6 +506,9 @@ async function startOwnAccountRegistration(
   const fn = paid ? "buy" : "register";
   try {
     const chain = ownChain();
+    if (args.pass.issuing && (await chain.status(args.contractId, args.account)).has_pass) {
+      return finishRegistration(repo, args, args.contractId, null);
+    }
     await chain.ensureAccount(args.account);
     if (paid) {
       if (!(await chain.hasTestTrustline(args.account))) {

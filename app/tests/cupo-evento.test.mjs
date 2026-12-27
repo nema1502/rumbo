@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { entornoDePrueba, eventoDePrueba } from "./lib/entorno.mjs";
+import { MOTOR, entornoDePrueba, eventoDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
 const { registerForEvent } = await import("../src/server/evento/inscripcion.ts");
 const { addAtDoor } = await import("../src/server/puerta.ts");
 const { prepareImport, parseGuests, activateBatch } = await import("../src/server/kit/importar.ts");
-const { rumboPass, ContractError } = await import("../src/server/stellar.ts");
-const repo = getRepo();
+const { closeDb } = await import("../src/server/base/index.ts");
+const { rumboPass, ContractError, trackIssuance } = await import("../src/server/stellar.ts");
+let repo = getRepo();
 const accounts = { kind: "dev", getOrCreateForPerson: async (id) => `G${id}`, authSigner: async () => ({}) };
 const mailer = { kind: "dev", send: async () => ({ id: "1" }) };
 globalThis.__rumboAccounts = accounts;
@@ -77,14 +78,14 @@ test("la lista pendiente no bloquea la puerta; equipo aparte, asistentes sin lug
   assert.equal((await activateBatch(repo, event, run.id, 5, deps)).activated, 0);
 });
 
-test("incluso sin el turno de red, dos activaciones no pueden confirmar el mismo lugar", async () => {
+test("incluso sin el turno de red, dos reservas no pueden tomar el mismo lugar", async () => {
   const { event, ticket, otra, persona } = await datos(1);
   const pases = await Promise.all([ticket, otra].map(async (tipo, i) => {
     const person = await repo.upsertPerson(persona(i));
     return repo.createPass({ eventId: event.id, personId: person.id, ticketTypeId: tipo.id });
   }));
-  const results = await Promise.all(pases.map((p) => repo.admitPass(p, { status: "active" })));
-  assert.deepEqual(results.map((r) => r.status ?? r).sort(), ["active", "sold_out"]);
+  const results = await Promise.all(pases.map((p) => repo.reserveIssue(p, p.ticketTypeId, p.personId)));
+  assert.deepEqual(results.map((r) => r.id ? "reserved" : r).sort(), ["reserved", "sold_out"]);
 });
 
 test("una lista y una inscripción pública compiten por el mismo último lugar", async () => {
@@ -100,4 +101,83 @@ test("una lista y una inscripción pública compiten por el mismo último lugar"
   assert.equal(llamadas, antes + 1);
   if (batch.activated) assert.equal(directa.reason, "sold_out");
   else assert.deepEqual(Object.values((await repo.getImportRun(run.id)).summary.failedWhy), ["sold_out"]);
+});
+
+test("un segundo pedido del mismo correo no cambia la entrada mientras se emite", async (t) => {
+  const { event, ticket, otra, pedir } = await datos(1);
+  const started = Promise.withResolvers();
+  const resume = Promise.withResolvers();
+  const enviados = [];
+  t.mock.method(rumboPass, "register", async (contract) => {
+    enviados.push(contract);
+    started.resolve();
+    await resume.promise;
+    return { hash: "ok", number: 1 };
+  });
+  const a = pedir(1);
+  await started.promise;
+  const b = pedir(1, otra);
+  await Promise.race([b, new Promise((resolve) => setTimeout(resolve, 500))]);
+  const [pendiente] = await repo.listPasses(event.id);
+  resume.resolve();
+  const [primera, segunda] = await Promise.all([a, b]);
+  assert.deepEqual(enviados, [ticket.contractId]);
+  assert.equal(pendiente.ticketTypeId, ticket.id);
+  assert.equal(primera.kind, "created");
+  assert.notEqual(segunda.kind, "created");
+});
+
+test("timeout después de emitir: otro contrato no toma el lugar y el reintento recupera sin reenviar", async (t) => {
+  const { event, ticket, otra, pedir } = await datos(1);
+  const enviados = [];
+  t.mock.method(rumboPass, "register", async (contract, account) => {
+    enviados.push([contract, account]);
+    if (contract === ticket.contractId) throw new Error("timeout después de emitir");
+    return { hash: "otro", number: 1 };
+  });
+  t.mock.method(rumboPass, "status", async (contract, account) => {
+    assert.deepEqual([contract, account], enviados[0]);
+    return { has_pass: true, number: 7 };
+  });
+  assert.equal((await pedir(1)).reason, "network");
+  if (MOTOR === "sqlite") {
+    await closeDb();
+    repo = getRepo();
+  }
+  assert.equal((await pedir(1, otra)).reason, "ticket_mismatch");
+  const b = await pedir(2, otra);
+  const retry = await pedir(1);
+  assert.deepEqual([b.reason, retry.kind, retry.chainNumber, enviados.length], ["sold_out", "created", 7, 1]);
+  assert.equal((await repo.listPasses(event.id)).filter((p) => p.status === "active").length, 1);
+});
+
+test("un error previo al envío no deja una reserva huérfana", async (t) => {
+  const { pedir, otra, ticket } = await datos(1);
+  t.mock.method(rumboPass, "register", async (contract) => trackIssuance(async (hooks) => {
+    if (contract === ticket.contractId) throw new Error("no se pudo simular");
+    await hooks.onSubmitted("h");
+    return { hash: "h", number: 1 };
+  }));
+  assert.equal((await pedir(1)).reason, "network");
+  assert.equal((await pedir(2, otra)).kind, "created");
+});
+
+test("una segunda lista no mueve un envío incierto de su tipo ni de su tanda", async () => {
+  const { event, ticket, otra, pedir } = await datos(1);
+  const rows = parseGuests("name,email\nVera Lista,vera@example.org");
+  const importar = (tipo) => prepareImport(repo, event, rows, { mapping: {}, statuses: ["approved"], defaultTypeId: tipo.id });
+  const { run } = await importar(ticket);
+  let envios = 0;
+  const chain = {
+    register: async () => { envios++; throw new ContractError("timeout", null); },
+    status: async () => ({ has_pass: true, number: 3 }),
+  };
+  const activar = () => activateBatch(repo, event, run.id, 5, { accounts, mailer, chain, lang: "es" });
+  assert.equal((await activar()).failed, 1);
+  assert.equal((await importar(otra)).summary.alreadyHere, 1);
+  assert.equal((await pedir(1, otra)).reason, "sold_out");
+  assert.equal((await activar()).activated, 1);
+  assert.equal(envios, 1);
+  const [pass] = await repo.listPassesByImportRun(run.id);
+  assert.deepEqual([pass.ticketTypeId, pass.chainNumber], [ticket.id, 3]);
 });

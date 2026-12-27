@@ -580,6 +580,21 @@ export interface SubmitHooks {
   onRejected?: () => void | Promise<void>;
 }
 
+/** No se llegó a enviar o el nodo rechazó la transacción de forma definitiva. A diferencia
+ * de un timeout tras enviar, permite soltar la reserva de emisión. */
+export class SubmissionRejected extends ContractError {}
+
+/** El gancho corre justo antes del envío, después de preparar, simular y firmar. */
+export async function trackIssuance<T>(fn: (hooks: SubmitHooks) => Promise<T>): Promise<T> {
+  let submitted = false;
+  try {
+    return await fn({ onSubmitted: () => { submitted = true; } });
+  } catch (error) {
+    if (submitted || (isContractError(error) && error.code !== null)) throw error;
+    throw new SubmissionRejected(error instanceof Error ? error.message : String(error), null);
+  }
+}
+
 /** Cuánto vale una transacción armada: después de esto la red ya no la incluye. */
 export const TX_TIMEOUT_SECONDS = 60;
 
@@ -700,11 +715,11 @@ export async function sendAndWait(
   }
   if (cut === null && sent?.status === "TRY_AGAIN_LATER") {
     await hooks.onRejected?.();
-    throw new ContractError("La red está ocupada y no tomó la transacción: reintentá más tarde", null);
+    throw new SubmissionRejected("La red está ocupada y no tomó la transacción: reintentá más tarde", null);
   }
   if (cut === null && sent?.status === "ERROR") {
     const result = sent.errorResult ? sent.errorResult.result.type : sent.status;
-    throw new ContractError(`La red no aceptó la transacción (${result})`, null, describeEvents(sent.diagnosticEvents));
+    throw new SubmissionRejected(`La red no aceptó la transacción (${result})`, null, describeEvents(sent.diagnosticEvents));
   }
 
   // Si el nodo no contesta no se sabe nada, igual que si no la conoce.
@@ -1184,17 +1199,17 @@ export const rumboPass = {
     // En Solana la inscripción gratis la firma solo el servidor: la persona no firma nada.
     // El número y el cupo se leen antes de mandar: entre instancias, un turno por tipo en la base.
     if (solanaEnabled()) return serialized(`solana-type:${contractId}`, () => getSolanaPass().register(contractId, attendee), SPONSOR_TURN);
-    const result = await invoke(contractId, CONTRACT_FN.register, [addressArg(attendee)], [signer]);
+    const result = await trackIssuance((hooks) => invoke(contractId, CONTRACT_FN.register, [addressArg(attendee)], [signer], hooks));
     return { ...result, number: Number(result.returnValue) };
   },
   /** Entrada paga: cobra en USDC de prueba y reparte en la misma operación. Firma quien compra. Devuelve el número de pase. */
   async buy(contractId: string, buyer: string, signer: AuthSigner): Promise<TxResult & { number: number }> {
     if (solanaEnabled()) {
       const seed = signer.secretSeed;
-      if (!seed) throw new Error(`En Solana la compra la firma quien compra: falta la semilla de la cuenta ${buyer}`);
+      if (!seed) throw new SubmissionRejected(`En Solana la compra la firma quien compra: falta la semilla de la cuenta ${buyer}`, null);
       return serialized(`solana-type:${contractId}`, () => getSolanaPass().buy(contractId, buyer, seed), SPONSOR_TURN);
     }
-    const result = await invoke(contractId, CONTRACT_FN.buy, [addressArg(buyer)], [signer]);
+    const result = await trackIssuance((hooks) => invoke(contractId, CONTRACT_FN.buy, [addressArg(buyer)], [signer], hooks));
     return { ...result, number: Number(result.returnValue) };
   },
   /**
@@ -1208,7 +1223,7 @@ export const rumboPass = {
   /** Paso 2: con la autorización ya firmada por la persona, el servidor arma, paga y manda. Devuelve el número de pase. */
   async submitSigned(contractId: string, fn: "register" | "buy", account: string, entry: xdr.SorobanAuthorizationEntry): Promise<TxResult & { number: number }> {
     if (solanaEnabled()) throw new Error(SOLANA_NO_OWN_ACCOUNT);
-    const result = await invokePresigned(contractId, CONTRACT_FN[fn], [addressArg(account)], [entry]);
+    const result = await trackIssuance((hooks) => invokePresigned(contractId, CONTRACT_FN[fn], [addressArg(account)], [entry], hooks));
     return { ...result, number: Number(result.returnValue) };
   },
   /** La entrada, una sola vez. La marca la puerta. Devuelve en qué lugar entró (el primero es 1). */

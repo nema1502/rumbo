@@ -175,7 +175,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
     return { kind: "existing", email };
   }
 
-  if (!existingPass?.importRunId && await repo.eventFull(event)) return failed("sold_out", "No quedan lugares en el evento");
+  if (!existingPass?.issuing && !existingPass?.importRunId && await repo.eventFull(event)) return failed("sold_out", "No quedan lugares en el evento");
   const person = await repo.upsertPerson({ name, email });
   let pass = existingPass ?? (await repo.findPass(event.id, person.id));
   if (!pass) {
@@ -188,6 +188,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
   }
   if (pass.ticketTypeId !== ticketType.id) {
     pass = await repo.updatePass(pass.id, { ticketTypeId: ticketType.id });
+    if (pass.issuing && !pass.importRunId) return failed("ticket_mismatch", "la credencial ya se está emitiendo con otra entrada");
     if (pass.ticketTypeId !== ticketType.id) {
       // Una credencial importada conserva su entrada: si es paga, no se la inscribe gratis.
       const own = await repo.getTicketType(pass.ticketTypeId);
@@ -207,15 +208,10 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
 
   const solana = getSolanaPass();
   try {
-    pass = await issuePass(repo, pass, async () => {
-      const patch = { account: address, contactConsent: input.contactConsent === true };
-      try {
-        const result = await solana.register(typeAddress, address);
-        return { ...patch, txHash: result.hash, chainNumber: result.number };
-      } catch (error) {
-        if (!isContractError(error, "AlreadyHasPass")) throw error;
-        return { ...patch, txHash: null, chainNumber: (await solana.status(typeAddress, address)).number };
-      }
+    pass = await issuePass(repo, pass, {
+      account: address, contract: typeAddress, contactConsent: input.contactConsent === true,
+      send: () => solana.register(typeAddress, address),
+      status: () => solana.status(typeAddress, address),
     });
   } catch (error) {
     if (error instanceof EventFull || isContractError(error, "SoldOut")) return failed("sold_out", describe(error));
