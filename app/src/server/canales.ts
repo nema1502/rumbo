@@ -92,6 +92,11 @@ export class ChannelPool {
     return this.checking;
   }
 
+  /** Cuántos canales se pueden usar ahora: los que existen y tienen para la comisión. */
+  get readyCount(): number {
+    return this.channels.filter((c) => c.ready).length;
+  }
+
   /**
    * Corre fn con un canal libre. Si no hay ninguno libre, espera al que tenga menos fila; si todavía no hay ninguno
    * listo, `otherwise` (la patrocinadora), que al tocarle el turno vuelve a mirar con `channelsReady`: así la primera

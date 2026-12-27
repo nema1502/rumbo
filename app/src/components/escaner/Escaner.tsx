@@ -30,6 +30,7 @@ import {
   SYNC_BATCH_SIZE,
   decideVerdict,
   isRevoked,
+  nextBatchSize,
   whoIs,
   type DoorMatch,
   type LocalUsage,
@@ -57,7 +58,7 @@ import { crearFiltroDeRelecturas } from "@/lib/escaner-relectura.ts";
 import { avisoDeSincronizacion, estadoDeSincronizacion, fueSacado, type SesionInvalida } from "@/lib/escaner-sync-estado.ts";
 import type { DeviceKey } from "@/lib/presencia-lectura.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
-import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
+import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, RequestTimeout, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 import { clockOffset } from "@/lib/qr-live.ts";
 import { measureClockOffset } from "@/lib/reloj.ts";
 import { isLumaCode } from "@/lib/qr-luma.ts";
@@ -202,6 +203,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const llaveRef = useRef<DeviceKey | null>(null);
   const enLineaRef = useRef(true);
   const sincronizandoRef = useRef(false);
+  /** Cuántos registros van por pedido: lo dice el servidor en cada respuesta. */
+  const porLoteRef = useRef(SYNC_BATCH_SIZE);
   const procesandoRef = useRef(false);
   // Conserva el QR y la hora que se verificaron, no lo que la cámara vea al confirmar.
   const canjePendienteRef = useRef<{ verification: QrVerification; qr: string; at: number; eventId: string; stationId: string; desdeCamara: boolean } | null>(null);
@@ -367,6 +370,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         const invalida = estadoDeSincronizacion(status, data?.error);
         if (invalida) return invalida;
         if (!data || status !== 200) throw new Error(`HTTP ${status}`);
+        porLoteRef.current = nextBatchSize(porLoteRef.current, data);
         for (const result of data.results) {
           hechos.add(result.clientId);
           if (result.status === "retry") {
@@ -392,7 +396,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         let conFoto = necesitaRefresh || esStand;
         let terminado = false;
         do {
-          const estado = await enviar(sesionActual, lote.slice(0, SYNC_BATCH_SIZE), conFoto);
+          const estado = await enviar(sesionActual, lote.slice(0, porLoteRef.current), conFoto);
           if (estado !== "ok") {
             // Si vence el evento, lo pendiente queda para revisar. Si solo cambió el código o venció la ficha,
             // puede salir cuando se vuelva a abrir este puesto.
@@ -420,7 +424,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         for (const grupo of (await listos()).filter((g) => !g.actual)) {
           let pendientes = grupo.entries;
           while (pendientes.length > 0 && enLineaRef.current) {
-            const estado = await enviar(grupo, pendientes.slice(0, SYNC_BATCH_SIZE), false);
+            const estado = await enviar(grupo, pendientes.slice(0, porLoteRef.current), false);
             if (estado === "eventoVencido") {
               await rechazarVencidos((g) => !g.actual && g.code === grupo.code);
               break;
@@ -445,6 +449,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         setFallaRed(false);
       } catch (error) {
         setFallaRed(await falloDeRedAlSincronizar(error));
+        // No terminó a tiempo: con la red lenta, uno grande puede no terminar nunca. Se vuelve a empezar de a pocos.
+        if (error instanceof RequestTimeout) porLoteRef.current = SYNC_BATCH_SIZE;
       } finally {
         sincronizandoRef.current = false;
         setSincronizando(false);

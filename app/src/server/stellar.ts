@@ -249,6 +249,21 @@ export function prepareChannels(): void {
 }
 
 /**
+ * Cuántas llamadas a los contratos pueden salir a la vez desde este servidor: una por canal listo, o una sola si van
+ * por la patrocinadora. Nunca falla: si algo está mal puesto, lo dice la llamada que lo necesite.
+ */
+export async function sendingLanes(): Promise<number> {
+  try {
+    const pool = channelPool();
+    // Un servidor recién prendido todavía no miró sus canales.
+    if (pool && pool.readyCount === 0) await pool.check();
+    return Math.max(1, pool?.readyCount ?? 1);
+  } catch {
+    return 1;
+  }
+}
+
+/**
  * Corre fn con la cuenta que le toca de fuente: un canal libre, o la patrocinadora en su turno si no hay canales. Si
  * mientras se esperaba ese turno apareció un canal, se va por él.
  */

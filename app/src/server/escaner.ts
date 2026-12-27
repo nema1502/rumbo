@@ -25,7 +25,7 @@ import { gateOfPass } from "./presencia/tablas.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import { issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
 import { normalizeStationCode, stationCodesExpired } from "../lib/station-code.ts";
-import { ClientIdTaken, RevokedPass, InvalidScannedAt, type CheckIn, type EventRecord, type PassBenefit, type PassView, type Repo, type SyncMark } from "./repo.ts";
+import { ClientIdTaken, RevokedPass, InvalidScannedAt, type CheckIn, type EventRecord, type PassView, type Repo, type SyncMark } from "./repo.ts";
 import { claimRoutePrize, isRoutePrize, recordVisit, StandsError, standScanVisits } from "./stands.ts";
 import {
   PERMANENT_CONTRACT_ERRORS,
@@ -270,6 +270,9 @@ async function previousAttempt(row: CheckIn, chain: ScanChain): Promise<"none" |
  * por el servidor; su espejo queda en la base con el clientId, así reintentar no duplica.
  * Un código de puerta solo registra entradas y el de una mesa solo canjes de su beneficio: lo demás
  * se rechaza.
+ *
+ * Salen hasta `lanes` a la vez (sendingLanes en stellar.ts); con una, de a uno, en ese mismo orden. Lo de una misma
+ * persona y lo de un mismo clientId no va nunca a la vez: espera su turno. Contesta en el orden de siempre.
  */
 export async function processScanItems(
   repo: Repo,
@@ -277,6 +280,7 @@ export async function processScanItems(
   station: ScanStation,
   items: ScanItem[],
   chain: ScanChain = networkChain,
+  lanes = 1,
 ): Promise<ScanItemResult[]> {
   const order: Record<ScanItem["action"], number> = { checkin: 0, redeem: 1, visit: 2 };
   const ordered = [...items].sort((a, b) => {
@@ -284,7 +288,22 @@ export async function processScanItems(
     return a.scannedAt.localeCompare(b.scannedAt);
   });
   const results: ScanItemResult[] = [];
-  for (const item of ordered) results.push(await processOne(repo, event, station, item, chain));
+  const waiting = [...ordered.keys()];
+  const busy = new Set<string>();
+  const lane = async () => {
+    for (;;) {
+      const next = waiting.findIndex((i) => !busy.has(ordered[i].passId) && !busy.has(ordered[i].clientId));
+      // Lo que quede es de alguien que está yendo por otro carril, y ese mismo carril lo toma al terminar.
+      if (next < 0) return;
+      const [place] = waiting.splice(next, 1);
+      const item = ordered[place];
+      busy.add(item.passId).add(item.clientId);
+      results[place] = await processOne(repo, event, station, item, chain);
+      busy.delete(item.passId);
+      busy.delete(item.clientId);
+    }
+  };
+  await Promise.all(Array.from({ length: lanes }, lane));
   return results;
 }
 
@@ -328,7 +347,8 @@ async function processOne(repo: Repo, event: EventRecord, station: ScanStation, 
     return outcome === BUSY ? result("retry", null, "en curso") : outcome;
   } catch (error) {
     if (error instanceof LeaseLost) return result("retry", null, "en curso");
-    throw error;
+    // La base no contestó al tomar el turno: se reintenta este, sin perder la respuesta de los que van al lado.
+    return result("retry", null, describe(error));
   }
 }
 
@@ -568,12 +588,15 @@ async function syncRedeem(repo: Repo, event: EventRecord, item: ScanItem, view: 
     scannedAt: item.scannedAt,
     via: read.via,
   });
-  if (row.synced) return withStockCheck(repo, benefit, { clientId: item.clientId, status: "synced", txHash: row.txHash, error: null });
+  // El tope no se puede hacer cumplir desde acá: cada mesa decide sin red y la polera ya se entregó. Si con este canje
+  // se pasó, queda sincronizado igual, con el aviso STOCK_EXCEEDED, que el escáner muestra y el panel cuenta.
+  const warning = benefit.stock !== null && (row.used ?? 0) > benefit.stock ? STOCK_EXCEEDED : null;
+  if (row.synced) return { clientId: item.clientId, status: "synced", txHash: row.txHash, error: warning };
   if (row.duplicate) return { clientId: item.clientId, status: "duplicate", txHash: row.txHash, error: row.error };
 
   const done = async (hash: string): Promise<ScanItemResult> => {
     await repo.markRedemption(row.id, { synced: true, txHash: hash, error: null });
-    return withStockCheck(repo, benefit, { clientId: item.clientId, status: "synced", txHash: hash, error: null });
+    return { clientId: item.clientId, status: "synced", txHash: hash, error: warning };
   };
   const previous = row.txHash;
   const before = await previousAttempt(row, chain);
@@ -671,17 +694,6 @@ async function admitRedeem(repo: Repo, event: EventRecord, item: ScanItem, view:
   if (admission.status === "duplicate") return { ...result("already"), at: admission.at };
   if (admission.status === "exhausted") return result("sold_out");
   return result("rejected", UNKNOWN_PASS);
-}
-
-/**
- * El tope de un beneficio no se puede hacer cumplir desde el servidor: cada mesa decide sin red y la polera ya se
- * entregó. Lo que sí se puede es detectarlo: si con este canje los no dobles superan el tope, el canje queda
- * sincronizado (pasó) pero con el aviso STOCK_EXCEEDED, que el escáner muestra y el panel cuenta.
- */
-async function withStockCheck(repo: Repo, benefit: PassBenefit, result: ScanItemResult): Promise<ScanItemResult> {
-  if (benefit.stock === null || result.status !== "synced") return result;
-  const redeemed = await repo.countRedeemed(benefit.id);
-  return redeemed > benefit.stock ? { ...result, error: STOCK_EXCEEDED } : result;
 }
 
 // ---------- Los pedidos de /api/scan ----------

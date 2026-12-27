@@ -10,7 +10,7 @@ pnpm vote                     # the secret vote, with five attempts to cheat
 pnpm presence                 # a sponsor pays per person who came, with six attempts to cheat
 pnpm door                     # the same through the app: from publishing the event to the payment
 pnpm demo:sponsor             # a sample event to walk through that door yourself, with pnpm demo running
-pnpm crowd                    # twenty people sign up at the same moment
+pnpm crowd                    # twenty people sign up at the same moment, then one phone checks them all in
 pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same tests on Postgres
 ```
 

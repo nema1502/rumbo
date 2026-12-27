@@ -283,6 +283,14 @@ export interface Redemption extends CheckIn {
   benefitId: string;
 }
 
+export interface RecordedRedemption extends Redemption {
+  /**
+   * Cuántas personas llevan canjeado ese beneficio, con esta adentro. Se cuenta en el mismo turno en que se anota: dos
+   * canjes a la vez leen números distintos, y el que pasa el tope es uno. No viene en lo que trae el contraste.
+   */
+  used?: number;
+}
+
 export interface NewRedemption extends NewCheckIn {
   benefitId: string;
 }
@@ -520,7 +528,7 @@ export interface Repo {
 
   // Canjes (espejo de la cadena)
   /** Registra el canje, o devuelve el que ya tenía ese clientId. Si el clientId es de otro pase, evento o beneficio, lanza ClientIdTaken. */
-  recordRedemption(input: NewRedemption, source?: "scan" | "chain"): Promise<Redemption>;
+  recordRedemption(input: NewRedemption, source?: "scan" | "chain"): Promise<RecordedRedemption>;
   /**
    * Reserva un canje pendiente de forma atómica: mismo pase/beneficio no doble, o sin stock, no insertan.
    * Pase y beneficio deben ser del evento (invalid si no). Cuenta personas, como countRedeemed; null no tiene tope.
@@ -1318,12 +1326,16 @@ export class SqlRepo implements Repo {
     return rowToRedemption(existing);
   }
 
-  async recordRedemption(input: NewRedemption, source: "scan" | "chain" = "scan"): Promise<Redemption> {
+  async recordRedemption(input: NewRedemption, source: "scan" | "chain" = "scan"): Promise<RecordedRedemption> {
     // El contraste con la cadena recupera historia, no admite una lectura nueva.
     if (source === "chain") return this.saveRedemption(input, true);
     return this.db.transaction(async (tx) => {
+      const repo = new SqlRepo(tx);
       const access = await lockPassForScan(tx, input.passId);
-      return new SqlRepo(tx).saveRedemption(input, access === "allowed");
+      // Pase y después beneficio, como admitRedemption. SQLite ya tomó el turno de escritura.
+      if (tx.dialect === "postgres") await tx.one("SELECT id FROM benefits WHERE id = ? FOR UPDATE", [input.benefitId]);
+      const row = await repo.saveRedemption(input, access === "allowed");
+      return { ...row, used: await repo.countRedeemed(input.benefitId) };
     });
   }
 
