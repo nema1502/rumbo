@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { appClient, appLog, http, ownApp, runningDemo, stopApp, until } from "./lib/app-for-run.mjs";
 import { APP_DIR, loadEnv } from "./lib/env.mjs";
+import { each, patiently as insist } from "./lib/patience.mjs";
 import { REPLAY_TEXT } from "./lib/replay-text.mjs";
 import { nodeProblem, requireDependencies, requireTestnet } from "./lib/requirements.mjs";
 
@@ -87,30 +88,8 @@ const guests = Array.from({ length: day.confirmed }, (_, i) => {
 /** Quién entra en qué minuto: los primeros 35, en orden. Los otros 14 tienen su pase y no van. */
 const arrivals = day.entries.flatMap(({ minute, people: count }) => Array(count).fill(minute)).map((minute, i) => ({ ...guests[i], minute }));
 
-/** Hace `work` con cada uno, de a `lanes`. */
-async function each(list, lanes, work) {
-  const left = [...list];
-  await Promise.all(Array.from({ length: lanes }, async () => {
-    for (let one; (one = left.shift()); ) await work(one);
-  }));
-}
-
 /** Una app publicada puede frenar los pedidos unos diez minutos: a esa se le insiste más. */
-const TRIES = args.base ? 16 : 8;
-
-/** Prueba con calma, varias veces. Lo que dice que no de verdad (`final`) no se repite. */
-async function patiently(what, work) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await work();
-    } catch (error) {
-      if (error.final || attempt === TRIES) throw error;
-      const seconds = Math.max(error.wait ?? 0, Math.min(60, 2 ** attempt));
-      note(`${what}: ${String(error.message).split("\n")[0]}. Trying again in ${seconds} s`);
-      await sleep(seconds * 1000);
-    }
-  }
-}
+const patiently = (what, work) => insist(what, work, { tries: args.base ? 16 : 8, note });
 
 /** Una app publicada le pone un control de seguridad a quien manda ráfagas: afuera, un pedido cada tres segundos. */
 const pause = args.base && !/^https?:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(args.base) ? 3000 : 0;
