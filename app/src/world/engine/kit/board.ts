@@ -44,16 +44,39 @@ export function strokeIcon(context: CanvasRenderingContext2D, path: string, x: n
   context.restore();
 }
 
+/** La letra de los títulos de la app (docs/marca.md), en ese tamaño. */
+function signFont(size: number): string {
+  const family = getComputedStyle(document.documentElement).getPropertyValue("--display");
+  return `800 ${size}px ${family || "system-ui, sans-serif"}`;
+}
+
+/** Un lienzo no espera a la tipografía: si todavía no llegó, escribe con otra. Esto la pide, y después hay que repintar. */
+export async function signFontReady(): Promise<void> {
+  try {
+    await document.fonts.load(signFont(48));
+  } catch {
+    // Sin conexión a la tipografía queda la del sistema.
+  }
+}
+
 const MAX_LINES = 2;
 const MIN_LETTER = 18;
 
+/** Dónde va un texto y cuánto lugar tiene. */
+interface TextBox {
+  x: number;
+  y: number;
+  maxWidth: number;
+  /** La letra más grande que puede llevar, en píxeles. */
+  maxLetter: number;
+}
+
 /** Escribe un texto centrado, en uno o dos renglones, con la letra más grande que entre. */
-export function writeCentered(context: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, maxLetter: number): void {
-  const family = getComputedStyle(document.documentElement).getPropertyValue("--display") || "system-ui, sans-serif";
+export function writeCentered(context: CanvasRenderingContext2D, text: string, { x, y, maxWidth, maxLetter }: TextBox): void {
   let letter = maxLetter;
   let lines: string[] = [];
   for (;;) {
-    context.font = `800 ${letter}px ${family}`;
+    context.font = signFont(letter);
     lines = linesOf(context, text, maxWidth);
     const fits = lines.length <= MAX_LINES && lines.every((line) => context.measureText(line).width <= maxWidth);
     if (fits || letter < MIN_LETTER) break;

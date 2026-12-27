@@ -171,7 +171,7 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
 
 /* Ya se fundieron: el papel deja de existir y los carteles pasan a medirse contra la pantalla. A cada uno lo mueve el
    motor, y el toque le llega al lienzo, que sabe si fue en el lugar o en una persona. Con el teclado siguen siendo botones. */
-.world[data-engine="on"] :is(.world-frame, .world-paper) { display: contents; }
+.world[data-engine="on"] :is(.world-frame, .world-paper) { display: contents; container-type: normal; }
 .world[data-engine="on"] .world-signs { z-index: 1; }
 .world[data-engine="on"] .world-signs li { left: 0; top: 0; }
 .world[data-engine="on"] .world-place { width: auto; height: auto; pointer-events: none; }

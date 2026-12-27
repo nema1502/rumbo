@@ -3,12 +3,13 @@ import { MeshStandardMaterial, Vector3, type InstancedMesh } from "three";
 import { Copies } from "../kit/copies.ts";
 import { YELLOW } from "../kit/palette.ts";
 import { merged, rod } from "../kit/shapes.ts";
+import type { Spot3 } from "../view/framing.ts";
 
 const LIMIT = 36;
 
-export interface Throw {
-  from: { x: number; y: number; z: number };
-  to: { x: number; y: number; z: number };
+interface Throw {
+  from: Spot3;
+  to: Spot3;
   seconds: number;
   /** Cuánto sube el arco. */
   arc: number;
@@ -52,8 +53,9 @@ export class Coins {
       }
       const { from, to, progress, arc } = flight;
       this.position.copy(from).lerp(to, progress);
+      this.position.y += Math.sin(progress * Math.PI) * arc;
       const { x, y, z } = this.position;
-      this.copies.put(i, { x, y: y + Math.sin(progress * Math.PI) * arc, z, rx: progress * 14, ry: 0.6, rz: progress * 5, size: 1.25 });
+      this.copies.put(i, { x, y, z, rx: progress * 14, ry: 0.6, rz: progress * 5, size: 1.25 });
     });
     this.copies.commit();
   }

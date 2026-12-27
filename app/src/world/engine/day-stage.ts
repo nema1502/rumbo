@@ -14,6 +14,7 @@ import { CONFETTI, INK, MINT, WHITE, YELLOW } from "./kit/palette.ts";
 import type { Timeline } from "./kit/timeline.ts";
 import { GROUND_HEIGHT } from "./layout.ts";
 import { COIN_SOURCE, COIN_TARGET } from "./places/fountain.ts";
+import type { Spot3 } from "./view/framing.ts";
 
 /** El naranja que se lee sobre blanco (--acento-texto). */
 const ORANGE_INK = "#AC390B";
@@ -26,6 +27,8 @@ const served = (table: TableId): BubbleLook => ({ icon: table, background: WHITE
 const COINS_BACK = 14;
 /** De dónde salen los faroles: de la linterna del faro. */
 const LANTERN_MOUTH = 4.9;
+/** A menos de esto de la orilla, alguien se mojaría los pies. */
+const SAFE_SHORE = 0.95;
 /** Cuánto se queda el resultado a la vista, en segundos. */
 const RESULTS_SECONDS = 17;
 
@@ -64,7 +67,8 @@ export class IslandStage implements DayStage {
   survey(): void {
     const { terrain, sites } = this.island;
     terrain.upload();
-    this.spots.survey((point) => terrain.field.shoreAt(point.x, point.z) > SAFE_SHORE && !sites.some((site) => site.blocks(point)));
+    const isDry = ({ x, z }: Point): boolean => terrain.field.shoreAt(x, z) > SAFE_SHORE;
+    this.spots.survey((point) => isDry(point) && !sites.some((site) => site.blocks(point)));
   }
 
   has(place: PlaceId): boolean {
@@ -99,8 +103,8 @@ export class IslandStage implements DayStage {
     const { fountain } = this.island.places;
     fountain.toss();
     this.island.coins.toss({
-      from: onGround(COIN_SOURCE),
-      to: onGround(COIN_TARGET),
+      from: fromFountain(COIN_SOURCE),
+      to: fromFountain(COIN_TARGET),
       seconds: 0.95,
       arc: 1.5,
       onLanded: () => {
@@ -119,7 +123,7 @@ export class IslandStage implements DayStage {
     for (let i = 0; i < COINS_BACK; i++) {
       this.timeline.after(0.3 + i * 0.2, () => {
         const { x, z } = this.island.vessel.object.position;
-        this.island.coins.toss({ from: onGround(COIN_SOURCE), to: { x, y: 0.9, z }, seconds: 1.5, arc: 4.5 });
+        this.island.coins.toss({ from: fromFountain(COIN_SOURCE), to: { x, y: 0.9, z }, seconds: 1.5, arc: 4.5 });
       });
     }
   }
@@ -130,9 +134,11 @@ export class IslandStage implements DayStage {
   }
 
   raiseLanterns(count: number, atOnce: boolean): void {
-    const { point } = this.island.site("vote");
-    this.island.lanterns.raise(count, { x: point.x, y: LANTERN_MOUTH, z: point.z }, atOnce);
-    if (!atOnce) this.island.site("vote").nudge(1);
+    const lighthouse = this.island.site("vote");
+    // Se puede votar sin haber puesto el faro: entonces no hay de dónde salir, y aparecen arriba.
+    const appear = atOnce || !lighthouse.placed;
+    this.island.lanterns.raise(count, { ...lighthouse.point, y: LANTERN_MOUTH }, appear);
+    if (!appear) lighthouse.nudge(1);
   }
 
   clearLanterns(): void {
@@ -157,8 +163,9 @@ export class IslandStage implements DayStage {
   }
 
   celebrate(person: Person): void {
+    const head = { x: person.x, y: 1.6, z: person.z };
     this.island.bubbles.show(person, WINNER);
-    this.island.sparks.burst({ x: person.x, y: 1.6, z: person.z }, { colors: CONFETTI, count: 80, force: 6.5, paper: true, lasting: 3, gravity: 7 });
+    this.island.sparks.burst(head, { colors: CONFETTI, count: 80, force: 6.5, paper: true, lasting: 3, gravity: 7 });
   }
 
   milestone(): void {
@@ -166,8 +173,5 @@ export class IslandStage implements DayStage {
   }
 }
 
-/** A menos de esto de la orilla, se mojaría los pies. */
-const SAFE_SHORE = 0.95;
-
 /** Lo de la fuente está dicho desde su piso; las monedas vuelan por toda la isla. */
-const onGround = ({ x, y, z }: { x: number; y: number; z: number }) => ({ x, y: y + GROUND_HEIGHT, z });
+const fromFountain = ({ x, y, z }: Spot3): Spot3 => ({ x, y: y + GROUND_HEIGHT, z });

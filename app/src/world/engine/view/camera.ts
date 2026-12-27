@@ -3,7 +3,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import type { Rect } from "../../types.ts";
 import { approach, clamp, turnBetween } from "../kit/math.ts";
-import { DISTANCE, FIELD_OF_VIEW, frameDiscs } from "./framing.ts";
+import { DISTANCE, FIELD_OF_VIEW, frameDiscs, type Spot3 } from "./framing.ts";
 import { FLAT_MAP_VIEW, type Shot } from "./shots.ts";
 
 const TILT = { min: 0.26, max: 1.42 };
@@ -103,7 +103,7 @@ export class CameraRig {
   }
 
   /** Dónde cae en la pantalla un punto de la isla, en píxeles. */
-  project(x: number, y: number, z: number): { x: number; y: number } {
+  project({ x, y, z }: Spot3): { x: number; y: number } {
     this.projected.set(x, y, z).project(this.camera);
     return { x: (this.projected.x * 0.5 + 0.5) * this.size.width, y: (0.5 - this.projected.y * 0.5) * this.size.height };
   }

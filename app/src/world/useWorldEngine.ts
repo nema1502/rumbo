@@ -7,8 +7,9 @@ import type { PlaceId, Rect } from "./types.ts";
 export interface EngineInputs extends WorldSetup {
   frame: Rect | null;
   selected: PlaceId | null;
-  /** Lo que dice el lector de pantalla. */
+  /** Lo que dice el lector de pantalla: qué es, y cómo se la mueve con el teclado. */
   label: string;
+  help: string;
 }
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
@@ -28,7 +29,11 @@ export const useStill = (): boolean =>
   );
 
 /** Devuelve el motor cuando ya mostró su primer cuadro, o null: todavía no, no hay placa, o la máquina no llegó. */
-export function useWorldEngine(host: RefObject<HTMLElement | null>, inputs: EngineInputs, onEvent: (event: WorldEvent) => void): WorldEngine | null {
+export function useWorldEngine(
+  host: RefObject<HTMLElement | null>,
+  inputs: EngineInputs,
+  onEvent: (event: WorldEvent) => void,
+): WorldEngine | null {
   const [engine, setEngine] = useState<WorldEngine | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
   const latest = useRef({ inputs, onEvent });
@@ -79,7 +84,7 @@ export function useWorldEngine(host: RefObject<HTMLElement | null>, inputs: Engi
 
 /** Le pasa al motor lo que cambió, y nada más. */
 function useUpdates(engine: WorldEngine | null, host: RefObject<HTMLElement | null>, inputs: EngineInputs): void {
-  const { name, look, city, capacity, hour, places, options, open, state, still, frame, selected, label } = inputs;
+  const { name, look, city, capacity, hour, places, options, open, state, still, frame, selected, label, help } = inputs;
   useEffect(() => engine?.setPlaces(places), [engine, places]);
   useEffect(() => engine?.setOptions(options), [engine, options]);
   useEffect(() => engine?.dress(name, look), [engine, name, look]);
@@ -95,8 +100,10 @@ function useUpdates(engine: WorldEngine | null, host: RefObject<HTMLElement | nu
     if (state) engine?.receive(state);
   }, [engine, state]);
   useEffect(() => {
-    host.current?.querySelector("canvas")?.setAttribute("aria-label", label);
-  }, [engine, host, label]);
+    const canvas = host.current?.querySelector("canvas");
+    canvas?.setAttribute("aria-label", label);
+    canvas?.setAttribute("aria-description", help);
+  }, [engine, host, label, help]);
 
   // Quien mide sus paneles manda un rectángulo nuevo cada vez, aunque diga lo mismo.
   const { x = 0, y = 0, width = 0, height = 0 } = frame ?? {};

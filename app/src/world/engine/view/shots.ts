@@ -30,21 +30,25 @@ const RIM_HEAD = RIM_HEIGHT + 1.2;
 const FLAG_TOP: Disc = { ...polar(radians(180 - HEADING), RIM_RADIUS), y: RIM_HEIGHT + 6.4, radius: 1.5 };
 
 /**
- * La isla entera. Con toda la pantalla entran el aro y la bandera. Con paneles alrededor, el aro pasa un poco por detrás
- * de ellos. En un celular se corta a los costados: lo que importa es que la isla llene el ancho.
+ * La isla entera. Con toda la pantalla entran el aro y la bandera. Con paneles alrededor, el aro pasa por detrás de ellos:
+ * `framed` dice hasta dónde tiene que verse. En un celular se corta a los costados: lo que importa es que la isla llene
+ * el ancho.
  */
-const WHOLE: Record<Room, readonly Disc[]> = {
-  open: [{ ...CENTER, y: RIM_HEAD, radius: 20.4 }, { ...CENTER, y: 0, radius: 20.6 }, FLAG_TOP],
-  framed: [{ ...CENTER, y: RIM_HEAD, radius: 19 }],
-  narrow: [{ ...CENTER, radius: 13.4 }],
-};
-const wholeIsland = (room: Room, tilt: number, turn?: number): Shot => ({ discs: WHOLE[room], target: CENTER, tilt, turn });
+function wholeIsland(room: Room, framed: number, tilt: number, turn?: number): Shot {
+  const discs: Record<Room, readonly Disc[]> = {
+    open: [{ ...CENTER, y: RIM_HEAD, radius: 20.4 }, { ...CENTER, y: 0, radius: 20.6 }, FLAG_TOP],
+    framed: [{ ...CENTER, y: RIM_HEAD, radius: framed }],
+    narrow: [{ ...CENTER, radius: 13.4 }],
+  };
+  return { discs: discs[room], target: CENTER, tilt, turn };
+}
 
 /** Cómo se ve el dibujo plano. El motor empieza desde acá, así uno se funde con el otro. */
 export const FLAT_MAP_VIEW = { tilt: 0.74, turn: 0 };
 
-export const buildShot = (room: Room): Shot => wholeIsland(room, 0.72, -0.5);
-export const liveShot = (room: Room, tilt = 0.7, turn?: number): Shot => wholeIsland(room, tilt, turn);
+/** Al armar importa quienes esperan en el aro; en vivo, lo que pasa en la isla. */
+export const buildShot = (room: Room): Shot => wholeIsland(room, 18.6, 0.72, -0.5);
+export const liveShot = (room: Room, tilt = 0.7, turn?: number): Shot => wholeIsland(room, 16.4, tilt, turn);
 export const LIVE_TURN = 0.42;
 
 /** Abrió la inscripción: la puerta, el puente y la gente que espera de ese lado. */

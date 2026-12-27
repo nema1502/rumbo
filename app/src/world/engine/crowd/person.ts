@@ -83,7 +83,13 @@ const ARRIVED = 0.09;
 /** La velocidad a la que el paso se ve natural. */
 const WALKING_SPEED = 1.8;
 
-export function createPerson(role: Role, look: Look, at: Point & { y: number; heading: number }, random: Random = Math.random): Person {
+/** Dónde aparece, y hacia dónde mira. */
+interface Entrance extends Point {
+  y: number;
+  heading: number;
+}
+
+export function createPerson(role: Role, look: Look, at: Entrance, random: Random = Math.random): Person {
   return {
     ...at,
     role,
