@@ -15,7 +15,7 @@ const { Keypair } = await import("@stellar/stellar-sdk");
 const { getRepo } = await import("../src/server/repo.ts");
 const propia = await import("../src/server/cuenta-propia.ts");
 const org = await import("../src/server/organizador.ts");
-const { organizerLoginAttempts, organizerSessionAttempts, eventCreateAttempts, walletChallengeAttempts, stationCodeAttempts } = await import("../src/server/limites.ts");
+const { LOGIN_FAILURES_PER_IP, organizerLoginAttempts, organizerSessionAttempts, eventCreateAttempts, walletChallengeAttempts, stationCodeAttempts } = await import("../src/server/limites.ts");
 const { authorizePanelRequest } = await import("../src/server/panel-sesion.ts");
 const { getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
 const { POST: pedirDesafio } = await import("../src/app/api/cuenta/desafio/route.ts");
@@ -200,7 +200,7 @@ test("salir borra la sesión y la cookie, y vuelve a /admin", async () => {
   assert.equal((await salir(await pedido("http://localhost/api/organizador/salir"))).status, 303);
 });
 
-test("una prueba que no vale no entra: el desafío usado dos veces, la firma de otra cuenta, un cuerpo sin cuenta; y a los diez intentos la IP queda frenada", async () => {
+test("una prueba que no vale no entra: el desafío usado dos veces, la firma de otra cuenta, un cuerpo sin cuenta; y con demasiados intentos la IP queda frenada", async () => {
   const llave = Keypair.random();
   const prueba = await probar(llave);
   const r1 = await entrar(await pedido("http://localhost/api/organizador/entrar", { ip: "10.9.9.9", body: { wallet: prueba } }));
@@ -212,12 +212,14 @@ test("una prueba que no vale no entra: el desafío usado dos veces, la firma de 
   const ajena = await entrarCon(llave, { ip: "10.9.9.9", firmaCon: Keypair.random() });
   assert.deepEqual([ajena.status, ajena.cuerpo, ajena.token], [401, { error: "wallet" }, null]);
   const sinCuenta = await entrar(await pedido("http://localhost/api/organizador/entrar", { ip: "10.9.9.9", body: { name: "Nadie" } }));
-  assert.equal(sinCuenta.status, 401);
+  assert.equal(sinCuenta.status, 400);
   for (const cuerpo of [null, [], "texto"]) {
     const res = await entrar(await pedido("http://localhost/api/organizador/entrar", { ip: "10.9.9.9", body: cuerpo }));
     assert.deepEqual([res.status, await res.json()], [400, { error: "invalid_json" }]);
   }
-  for (let i = 0; i < 7; i++) assert.equal((await entrarCon(llave, { ip: "10.9.9.9", firmaCon: Keypair.random() })).status, 401);
+  // Con el de recién van dos; una prueba que falla más y la IP llega al tope.
+  for (let i = 0; i < LOGIN_FAILURES_PER_IP - 3; i++) await organizerLoginAttempts().note("10.9.9.9");
+  assert.equal((await entrarCon(llave, { ip: "10.9.9.9", firmaCon: Keypair.random() })).status, 401);
   const frenada = await entrarCon(llave, { ip: "10.9.9.9" });
   assert.deepEqual([frenada.status, frenada.cuerpo], [429, { error: "too_many" }], "frenada: ni la prueba buena entra");
   assert.equal((await entrarCon(llave, { ip: "10.9.9.10" })).status, 200, "otra IP sigue");
@@ -332,7 +334,11 @@ test("la pantalla de crear sabe cuándo se libera el tope de la cuenta", async (
 });
 
 test("entrar como organizador también tiene su freno por IP, aunque las pruebas salgan bien: cuentas nuevas en serie no", async () => {
-  for (let i = 0; i < 20; i++) assert.equal((await entrarCon(Keypair.random(), { ip: "190.0.0.60" })).status, 200, `entrada ${i + 1}`);
+  for (let i = 0; i < 200; i++) {
+    // Los desafíos tienen su propio freno, que acá no se prueba.
+    if (i % 50 === 0) await walletChallengeAttempts().clear();
+    assert.equal((await entrarCon(Keypair.random(), { ip: "190.0.0.60" })).status, 200, `entrada ${i + 1}`);
+  }
   const frenada = await entrarCon(Keypair.random(), { ip: "190.0.0.60" });
   assert.deepEqual([frenada.status, frenada.cuerpo, frenada.token], [429, { error: "too_many" }, null]);
   assert.equal((await entrarCon(Keypair.random(), { ip: "190.0.0.61" })).status, 200, "otra IP sigue");

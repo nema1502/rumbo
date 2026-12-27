@@ -290,13 +290,36 @@ export function limiter(name: string, limits: AttemptLimits): Limiter {
   return found;
 }
 
-/**
- * Los códigos de puesto equivocados: ocho por IP en diez minutos, y después una espera que crece (diez
- * minutos, veinte, cuarenta, hasta un día). Cincuenta equivocados en total en diez minutos encienden la
- * alarma global. Con códigos de sesenta bits, ni a ese ritmo ni desde muchas IP se adivina uno.
- */
+/** 24 códigos equivocados por IP o 150 en total en diez minutos; espera de 10, 20 y hasta 30 minutos. */
+export const STATION_CODE_ATTEMPT_LIMITS = {
+  windowMs: 10 * MINUTE,
+  perKey: 24,
+  global: 150,
+  lockMs: 10 * MINUTE,
+  maxLockMs: 30 * MINUTE,
+  forgetMs: 24 * HOUR,
+} as const;
+
+/** Conserva el freno original de la clave de creación, incluidos los bloqueos ya guardados. */
 export function stationCodeAttempts(): Limiter {
   return limiter("station-code", { windowMs: 10 * MINUTE, perKey: 8, global: 50, lockMs: 10 * MINUTE, maxLockMs: 24 * HOUR, forgetMs: 24 * HOUR });
+}
+
+export function scannerStationCodeAttempts(): Limiter {
+  return limiter("scanner-station-code", STATION_CODE_ATTEMPT_LIMITS);
+}
+
+/** Los dos tipos de intento siguen contando, sin extender el bloqueo del otro por un intento que ya no admitiría. */
+export async function noteStationGateFailure(key: string, source: "scanner" | "create-key"): Promise<void> {
+  const scanner = scannerStationCodeAttempts();
+  const creation = stationCodeAttempts();
+  if (source === "scanner") {
+    await creation.take(key);
+    await scanner.note(key);
+  } else {
+    await creation.note(key);
+    await scanner.take(key);
+  }
 }
 
 /**
@@ -318,28 +341,33 @@ export function registrationAttempts(): Limiter {
 }
 
 /**
- * Los desafíos para probar una cuenta propia (cada uno es una fila en la base): sesenta por IP en diez minutos,
- * lo mismo que las inscripciones, porque cada inscripción con la cuenta propia pide uno.
+ * Los desafíos para probar una cuenta propia (cada uno es una fila en la base): ciento veinte por IP en diez minutos,
+ * el doble que las inscripciones, porque quien se inscribe con su cuenta pide uno al entrar y otro al inscribirse.
  */
 export function walletChallengeAttempts(): Limiter {
-  return limiter("wallet-challenge", { windowMs: 10 * MINUTE, perKey: 60, global: 1200, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
+  return limiter("wallet-challenge", { windowMs: 10 * MINUTE, perKey: 120, global: 2400, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
 }
 
+/** Cuántas entradas fallidas caben por IP antes de frenarla. */
+export const LOGIN_FAILURES_PER_IP = 120;
+
 /**
- * Las entradas como organizador que fallan (una prueba que no vale): diez por IP en diez minutos y después una
- * espera que crece. Cada intento gasta además un desafío, que ya tiene su propio freno (walletChallengeAttempts).
+ * Las entradas a una cuenta que fallan (una prueba que no vale, una invitación que no existe): ciento veinte por IP en
+ * diez minutos, lo mismo que los desafíos, y después una espera que crece. Una IP es el wifi entero de un evento: con un
+ * tope de diez, una sola persona dejaba sin ingreso a todas. No hace falta más bajo: una firma o una ficha de invitación
+ * no se adivinan probando, y cada intento de entrar gasta además un desafío, que tiene su propio freno.
  */
 export function organizerLoginAttempts(): Limiter {
-  return limiter("organizer-login", { windowMs: 10 * MINUTE, perKey: 10, global: 200, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
+  return limiter("organizer-login", { windowMs: 10 * MINUTE, perKey: LOGIN_FAILURES_PER_IP, global: 2400, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
 }
 
 /**
- * Las entradas como organizador, todas (las que salen bien también): veinte por IP por hora, y mil en total. Una
- * cuenta es cualquier llave que firme el desafío, así que sin esto una IP abriría cuentas nuevas en serie, cada una
- * con su propio tope de eventos por día.
+ * Las entradas a una cuenta que salen bien: doscientas por IP por hora, y cinco mil en total. En un evento entra toda
+ * la gente por el mismo wifi, que es una sola IP. El tope queda porque una cuenta es cualquier llave que firme el
+ * desafío: sin él, una IP abriría cuentas nuevas en serie, cada una con su propio tope de eventos por día.
  */
 export function organizerSessionAttempts(): Limiter {
-  return limiter("organizer-session", { windowMs: HOUR, perKey: 20, global: 1000, lockMs: HOUR, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
+  return limiter("organizer-session", { windowMs: HOUR, perKey: 200, global: 5000, lockMs: HOUR, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
 }
 
 /** Cuántos eventos se crean con cuenta desde una misma IP en veinticuatro horas si RUMBO_EVENTS_PER_IP_PER_DAY no dice otra cosa. */
@@ -363,4 +391,48 @@ export function eventCreateAttempts(): Limiter {
 /** El reenvío del enlace a un correo que ya tenía su credencial: uno cada diez minutos por correo y evento. */
 export function linkResendAttempts(): Limiter {
   return limiter("link-resend", { windowMs: 10 * MINUTE, perKey: 1, global: Number.MAX_SAFE_INTEGER, lockMs: 10 * MINUTE, maxLockMs: 10 * MINUTE, forgetMs: HOUR });
+}
+
+/**
+ * Anotarse en una votación: diez pedidos por credencial en diez minutos, porque cada uno le pregunta a la red. Acá sí
+ * se sabe quién pide, y no dice nada de su voto: que alguien se anotó es público.
+ */
+export function ballotEnrollAttempts(): Limiter {
+  return limiter("ballot-enroll", { windowMs: 10 * MINUTE, perKey: 10, global: Number.MAX_SAFE_INTEGER, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
+}
+
+/**
+ * Certificar el celular de una credencial: treinta pedidos por credencial en diez minutos. Cinco celulares es el tope de
+ * verdad (presencia/tablas.ts); esto frena a quien pide el mismo certificado sin parar, que cuesta una firma cada vez.
+ */
+export function phoneCertificateAttempts(): Limiter {
+  return limiter("phone-certificate", { windowMs: 10 * MINUTE, perKey: 30, global: Number.MAX_SAFE_INTEGER, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
+}
+
+/** Los celulares nuevos que se anotan en la puerta de un evento: cien por evento en una hora. Anotarse pide solo el código de la puerta. */
+export function newScannerKeys(): Limiter {
+  return limiter("scanner-key", { windowMs: HOUR, perKey: 100, global: 1000, lockMs: HOUR, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
+}
+
+/** Y quince por conexión y evento: menos de los que caben en espera (MAX_WAITING_SCANNERS), para que una sola no la llene. */
+export function newScannerKeysFrom(): Limiter {
+  return limiter("scanner-key-from", { windowMs: HOUR, perKey: 15, global: Number.MAX_SAFE_INTEGER, lockMs: HOUR, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
+}
+
+/** Lo que el panel manda a la red por el pozo (abrirlo, autorizar, descartar o retirar un celular): cuarenta por evento en diez minutos. */
+export function sponsorshipActions(): Limiter {
+  return limiter("sponsorship", { windowMs: 10 * MINUTE, perKey: 40, global: 600, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
+}
+
+/**
+ * Las pruebas falsas que llegaron a la red (cada una le cuesta una consulta), contadas por votación y nunca por quién
+ * las manda: ni la IP ni nada que ate un voto a una persona. Un voto bueno no cuenta, y lo que se rechaza sin
+ * preguntarle a la red (votar.ts) tampoco. Pasadas seiscientas en un minuto, alguien está mandando basura y esa
+ * votación contesta "ocupada" por tres segundos, siempre los mismos, y el navegador de quien vota lo manda de nuevo.
+ * El límite: quien se tome el trabajo de mandar pruebas falsas con la lista verdadera demora la votación mientras
+ * dure. Con cien por segundo está ocupada un tercio del tiempo. Frenarlo sin mirar quién manda es trabajo de la
+ * plataforma.
+ */
+export function ballotJunkVotes(): Limiter {
+  return limiter("ballot-junk", { windowMs: MINUTE, perKey: 600, global: Number.MAX_SAFE_INTEGER, lockMs: 3_000, maxLockMs: 3_000, forgetMs: HOUR });
 }

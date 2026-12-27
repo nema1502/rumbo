@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
 
 // Las páginas y las rutas que llevan algo de alguien (una credencial, el panel de un stand, la pantalla en vivo,
-// el panel, la verificación de un certificado, la API, el escáner) no se indexan, no mandan referente (el código o
-// la clave viajan en la dirección) y no se dejan meter en un marco de otro sitio. public/robots.txt dice lo mismo.
-const PRIVATE_PATHS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/admin/:path*", "/api/:path*", "/scan", "/scan/:path*"];
+// el informe compartido, el panel, el ingreso, la cuenta, la inscripción y su confirmación, la verificación de un certificado, la API, el escáner) no se indexan, no mandan
+// referente (el código o la clave viajan en la dirección) y no se dejan meter en un marco de otro sitio.
+// public/robots.txt dice lo mismo.
+const PRIVATE_PATHS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/informe/:path*", "/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
+// De esas, las que tienen formularios: mandan el referente a la propia app (el porqué está más abajo, en headers).
+const SAME_ORIGIN_PATHS = ["/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/e/:slug/inscripcion"];
 const PRIVATE_HEADERS = [
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
@@ -17,6 +20,8 @@ const PRIVATE_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // La burbuja de Next en desarrollo tapaba lo que hay abajo a la izquierda, también en pnpm demo.
+  devIndicators: false,
   // La cadena para el navegador sale de la del servidor si no se la define aparte: así nunca difieren y la
   // credencial no da error de hidratación (useT pasa los textos por chainText en los dos lados).
   env: { NEXT_PUBLIC_RUMBO_CHAIN: process.env.NEXT_PUBLIC_RUMBO_CHAIN || process.env.RUMBO_CHAIN || "" },
@@ -28,13 +33,31 @@ const nextConfig: NextConfig = {
   // Lo público del despliegue del contrato (la copia que arma scripts/copiar-despliegue.mjs en pnpm build) viaja
   // con cada función: en Vercel la app lo lee con RUMBO_DEPLOY_JSON=./deploy/testnet.json para publicar eventos nuevos.
   // El certificado de la autoridad de la base viaja igual: RUMBO_PG_CA puede ser la ruta a ese archivo.
-  outputFileTracingIncludes: { "/**": ["./deploy/testnet.json", "./certs/*.crt"] },
+  outputFileTracingIncludes: { "/**": ["./deploy/testnet.json", "./deploy/rumbo-vote.json", "./certs/*.crt"] },
+  // La portada y los números son la landing: archivos de public/ que copia scripts/copiar-sitio.mjs desde site/. La
+  // edición de Solana (RUMBO_CHAIN=solana) no la lleva: ahí el inicio es la lista de eventos.
+  async rewrites() {
+    const solana = (process.env.RUMBO_CHAIN ?? "").trim().toLowerCase() === "solana";
+    return {
+      beforeFiles: solana
+        ? [{ source: "/", destination: "/eventos" }]
+        : [
+            { source: "/", destination: "/index.html" },
+            { source: "/numeros", destination: "/numeros.html" },
+          ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
+      // Los videos y las imágenes de la landing cambian poco: un día en el navegador, como cuando iba aparte.
+      { source: "/assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
       ...PRIVATE_PATHS.map((source) => ({ source, headers: PRIVATE_HEADERS })),
-      // /admin tiene formularios que se pueden mandar antes de que cargue la página. Con no-referrer el navegador los
-      // manda con Origin: null, y Next contesta 500. same-origin manda el origen a la propia app y nada a otros sitios.
-      { source: "/admin/:path*", headers: [{ key: "Referrer-Policy", value: "same-origin" }] },
+      // El panel, el ingreso y la cuenta tienen formularios que se pueden mandar antes de que cargue la página. Con
+      // no-referrer el navegador los manda con Origin: null, y Next contesta 500. same-origin manda el origen a la
+      // propia app y nada a otros sitios.
+      ...SAME_ORIGIN_PATHS.map((source) => ({ source, headers: [{ key: "Referrer-Policy", value: "same-origin" }] })),
       // La vista previa de un borrador (/e/<evento>?vista=1) es solo para quien organiza: como las páginas privadas.
       { source: "/e/:slug", has: [{ type: "query" as const, key: "vista" }], headers: PRIVATE_HEADERS },
       // La credencial solo muestra imágenes propias (el QR va dibujado, el logo de un stand es una ruta de la app):

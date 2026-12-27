@@ -11,7 +11,7 @@ import { TemplateInputError, createEventFromTemplate, isTemplateId } from "@/ser
 import { clientKey } from "@/server/limites.ts";
 import { createEventWithAccount, organizerFromCookies } from "@/server/organizador.ts";
 import { getOrCreateOrganizerKey } from "@/server/panel.ts";
-import { rememberPanelKey } from "@/server/panel-sesion.ts";
+import { panelTicket, rememberPanelTicket } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
 import { readDeployInfo } from "@/server/stellar.ts";
 import { solanaEnabled } from "@/server/solana/index.ts";
@@ -80,6 +80,6 @@ export async function crearBorrador(formData: FormData): Promise<void> {
   // Sin cuenta, quien crea el evento entra a su panel con la clave que se acaba de armar: la cookie se pone acá
   // mismo, porque una redirección a /api/.../entrar la resuelve el servidor y el navegador nunca recibiría esa
   // cookie. Con la cuenta, el panel entra con la sesión.
-  if (!organizer) await rememberPanelKey(slug, await getOrCreateOrganizerKey(eventId));
+  if (!organizer) await rememberPanelTicket(slug, panelTicket(eventId, await getOrCreateOrganizerKey(eventId)));
   redirect(`/admin/${encodeURIComponent(slug)}/armar`);
 }

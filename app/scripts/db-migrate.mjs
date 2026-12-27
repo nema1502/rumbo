@@ -14,7 +14,7 @@ loadEnv();
 
 const url = process.env.DATABASE_URL;
 if (!url) {
-  console.error("Falta DATABASE_URL: la cadena del pooler de Supabase en modo transacción (puerto 6543). Ver app/README.md, \"En producción\".");
+  console.error("Falta DATABASE_URL: la cadena del pooler de Supabase en modo transacción (puerto 6543). Ver app/MANUAL.md, \"En producción\".");
   process.exit(1);
 }
 

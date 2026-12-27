@@ -16,19 +16,30 @@ interface BotonBase {
   children: ReactNode;
 }
 
+function clasesBoton(variante: Variante, grande?: boolean, className?: string) {
+  return clases("boton", `boton-${variante}`, grande && "boton-grande", className);
+}
+
 /** Un botón. Por defecto es la acción principal (naranja con tinta encima). */
 export function Boton({ variante = "primario", grande, className, children, type = "button", ...rest }: BotonBase & ComponentPropsWithoutRef<"button">) {
   return (
-    <button type={type} className={clases("boton", `boton-${variante}`, grande && "boton-grande", className)} {...rest}>
+    <button type={type} className={clasesBoton(variante, grande, className)} {...rest}>
       {children}
     </button>
   );
 }
 
-/** Un enlace que se ve como botón. */
+/** Un enlace que se ve como botón. Al inicio va sin el Link de Next: es la landing, que no es una página de la app. */
 export function BotonEnlace({ variante = "primario", grande, className, children, ...rest }: BotonBase & ComponentPropsWithoutRef<typeof Link>) {
+  if (rest.href === "/") {
+    return (
+      <a className={clasesBoton(variante, grande, className)} href="/">
+        {children}
+      </a>
+    );
+  }
   return (
-    <Link className={clases("boton", `boton-${variante}`, grande && "boton-grande", className)} {...rest}>
+    <Link className={clasesBoton(variante, grande, className)} {...rest}>
       {children}
     </Link>
   );

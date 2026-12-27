@@ -1,0 +1,67 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "friendbotUrl": "https://friendbot.stellar.org",
+  "deployedAt": "2026-12-27T04:37:02Z",
+  "wasmHash": "1b7722385a0d18a15d72eaa736cc08390d6589c2496733c7ddc7a48233e97a1c",
+  "wasmBytes": 31269,
+  "wasmRun": 52057292319,
+  "wasmCommit": "2e65b0ff93b2cade6928c7af6784f45256fd104a",
+  "accounts": {
+    "admin": "GDR5VSGBBBPRZB2TWMSAVRMWHGDETXUJEE7VBIE7UG3SCD6SA3RSGOBO",
+    "gate": "GBYTTBXOTGXNQBONQZTRBRKRKSDEDAFGC3L5FH3N2WWN3EU2V55R7SXP"
+  },
+  "pass": {
+    "contract": "CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5",
+    "wasmHash": "26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b",
+    "explorer": "https://stellar.expert/explorer/testnet/contract/CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5"
+  },
+  "polls": {
+    "example": {
+      "contract": "CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB",
+      "pollId": "8801646359898888494572405448603644774699877812874785424103699046304181646801",
+      "options": 3,
+      "minEnrolled": 3,
+      "explorer": "https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB"
+    }
+  },
+  "costs": {
+    "enroll": [
+      {
+        "tx": "f6b655d33165e4bf8384f7047ce0c84cc230335b44ded57369582e2f8de2aadd",
+        "instructions": 14550108,
+        "stroops": 3602744
+      },
+      {
+        "tx": "91bffb9eb7a574fc55f6662886c7c09dc80d9ccbe9c7d6db6790014c678de0a3",
+        "instructions": 14529477,
+        "stroops": 245026
+      },
+      {
+        "tx": "8a04fcfca31e32e6e6efd0ada64b072d644d86b19020f405fa03bf207580423c",
+        "instructions": 14528238,
+        "stroops": 245026
+      }
+    ],
+    "vote": [
+      {
+        "tx": "c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26",
+        "instructions": 48933132,
+        "stroops": 222028
+      },
+      {
+        "tx": "2320ea837edbc3b98b0e2da16360f7bdbd53ef76dbe6d6ea29b847ae2f309fa4",
+        "instructions": 48933132,
+        "stroops": 222028
+      }
+    ]
+  },
+  "demoAccounts": {
+    "ana": "GBP5BPRHHHF273RCOF64E6BQGFJITP66PJ64V3PY6EGSOZJY34RT3OVK",
+    "beto": "GD3W3L2NHGF2A77KOJEGHLDD7SDRV4CA4BYZJGXN4IRDLENUMWPRWLYS",
+    "caro": "GDQQ3GWK5LRKCUCK7ENCT2SL65GLMPCX4V4JMW2FKPCSSSIUZ7OBHBT2",
+    "dani": "GCRMR76CU4WBYIGYVL2KD2WLK24VARWXLXUJQZRTTFIU4OLMFQXBQMXE"
+  }
+}

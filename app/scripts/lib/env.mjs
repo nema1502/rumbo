@@ -12,7 +12,7 @@ export const ENV_EXAMPLE_PATH = join(APP_DIR, ".env.example");
 export function ensureEnvFile() {
   if (!existsSync(ENV_PATH)) {
     copyFileSync(ENV_EXAMPLE_PATH, ENV_PATH);
-    console.log(`Creé ${ENV_PATH} a partir de .env.example`);
+    console.log("Created   app/.env.local from .env.example");
   }
 }
 
@@ -20,6 +20,15 @@ export function ensureEnvFile() {
 export function loadEnv() {
   ensureEnvFile();
   process.loadEnvFile(ENV_PATH);
+}
+
+/** La dirección de la app de pnpm demo de este clon, si dejó dicho que está corriendo; si no, null. */
+export function demoBase() {
+  try {
+    return JSON.parse(readFileSync(join(APP_DIR, "data", "demo.json"), "utf8")).base;
+  } catch {
+    return null;
+  }
 }
 
 /** Lee las variables del archivo como objeto, sin tocar process.env. */

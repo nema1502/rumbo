@@ -7,8 +7,10 @@
 //   3. el escáner abre la Puerta con su código y la cámara lee ese QR: "Entró", y la segunda vez "Ya entró",
 //   4. la mesa de la polera (la entrada gratis la incluye) con la red cortada: "Canjeado" y "Ya canjeado",
 //   5. vuelve la red y la cola se vacía sola,
-//   6. el panel de quien organiza con lo que pasó, y
-//   7. la transacción de la inscripción en stellar.expert, con el hash que quedó en la base.
+//   6. la votación secreta: se anota desde su credencial y vota, con la prueba hecha en su celular,
+//   7. el panel de quien organiza con lo que pasó,
+//   8. el informe que recibe quien auspicia, con su enlace, y
+//   9. la transacción de la inscripción en stellar.expert, con el hash que quedó en la base.
 // La cámara del escáner es la de mentira de Chrome (--use-file-for-fake-video-capture) leyendo un .y4m que este
 // script reescribe en el lugar: cuando el voluntario "apunta", el archivo pasa a tener una captura del QR que la
 // credencial muestra en ese momento, y el escáner lo decodifica con jsQR como con una cámara de verdad. Cada
@@ -21,10 +23,13 @@
 //
 //   node scripts/grabar-recorrido.mjs --base http://127.0.0.1:3000 [--lang es,en] [--port 9481]
 //        [--salida ../site/assets] [--trabajo data/recorrido] [--fase todo|grabar|componer] [--crf 28]
-//        [--nombre-es "Valentina Rojas"] [--nombre-en "Lucía Vargas"]
+//        [--nombre-es "Valentina Rojas"] [--nombre-en "Lucía Vargas"] [--panel https://rumbo-eventos.vercel.app]
 //
-// Hace falta el servidor levantado (next start) con la misma carpeta de datos que este script, el evento de
-// muestra (pnpm seed) y ffmpeg (FFMPEG=<ruta>, o en el PATH). Tarda unos dos minutos por idioma en grabar (cada
+// --panel es de dónde se abren el panel y el informe, si no es de --base: lo publicado, cuando lo demás se graba contra otra
+// dirección de la misma versión y la misma base.
+//
+// Hace falta el servidor levantado (next start) con la misma base que este script, el evento de muestra (pnpm seed) con su
+// votación abierta y ffmpeg (FFMPEG=<ruta>, o en el PATH). Tarda unos dos minutos por idioma en grabar (cada
 // paso por la cadena es una transacción) y otros dos o tres en componer. Con --fase componer se rearma el
 // video con lo ya grabado en --trabajo, sin tocar la red.
 import { spawn } from "node:child_process";
@@ -51,6 +56,7 @@ const TRABAJO = resolve(opcion("--trabajo", join(APP_DIR, "data", "recorrido")))
 const FASE = opcion("--fase", "todo");
 const CRF = Number(opcion("--crf", 28));
 const SLUG = opcion("--slug", "hackaton-comunidad");
+const PANEL = opcion("--panel", BASE).replace(/\/+$/, "");
 const NOMBRES = { es: opcion("--nombre-es", "Valentina Rojas"), en: opcion("--nombre-en", "Lucía Vargas") };
 const FPS = 30;
 // Los cuadros llegan en JPEG (rango completo, matriz BT.601): el video sale en rango limitado y BT.709, con
@@ -257,9 +263,9 @@ class Pagina {
   rect(expresion) {
     return this.eval(`(() => { const el = ${expresion}; if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`);
   }
-  /** Un toque de verdad (mouse apretado y soltado en el centro del elemento), anotado para dibujarlo. */
+  /** Un toque de verdad (mouse apretado y soltado en el centro del elemento), anotado para dibujarlo. Si otra cosa lo tapa (la barra fija de abajo), primero se desplaza. */
   async tocar(expresion, toques) {
-    await this.eval(`(() => { const el = ${expresion}; if (!el) return false; const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ block: "center" }); return true; })()`);
+    await this.eval(`(() => { const el = ${expresion}; if (!el) return false; const r = el.getBoundingClientRect(); const arriba = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (r.top < 0 || r.bottom > innerHeight || !arriba || !(el.contains(arriba) || arriba.contains(el))) el.scrollIntoView({ block: "center" }); return true; })()`);
     await sleep(120);
     const r = await this.rect(expresion);
     if (!r) throw new Error(`${this.nombre}: no encontré ${expresion}`);
@@ -343,8 +349,10 @@ const TEXTOS = {
       3: { paso: "Paso 3", titulo: ["En la puerta,", "un celular escanea"], sub: "El voluntario abre la Puerta con un código. Sin instalar nada.", segunda: "La segunda vez, el escáner lo dice en grande." },
       4: { paso: "Paso 4", titulo: ["Sin conexión,", "el canje sigue"], sub: "Ahora atiende la mesa de la polera.", corte: "Se corta la red y la fila no para.", segunda: "Una sola polera por persona." },
       5: { paso: "Paso 5", titulo: ["Vuelve la red", "y se sincroniza sola"], sub: "Lo pendiente llega al contrato sin tocar nada." },
-      6: { paso: "Paso 6", titulo: "El panel lo cuenta en vivo", sub: (n) => `Quien organiza ve que ${n} entró y retiró su polera.` },
-      7: { paso: "Paso 7", titulo: "Y queda en Stellar", sub: (n) => `La inscripción de ${n} en stellar.expert, en la red de prueba.` },
+      6: { paso: "Paso 6", titulo: ["Quien entró,", "vota en secreto"], sub: "El voto no lleva su nombre ni su credencial.", anota: "Primero se anota con su credencial. Después vota sin ella.", espera: "Su celular arma una prueba, y un contrato la comprueba." },
+      7: { paso: "Paso 7", titulo: "El panel lo cuenta en vivo", sub: (n) => `Quien organiza ve que ${n} entró y retiró su polera.` },
+      8: { paso: "Paso 8", titulo: "El informe de quien auspicia", sub: "Lo abre con un enlace: números, y ningún nombre." },
+      9: { paso: "Paso 9", titulo: "Y queda en Stellar", sub: (n) => `La inscripción de ${n} en stellar.expert, en la red de prueba.` },
     },
     lema: ["Tu evento entero ", "en un QR."],
   },
@@ -361,8 +369,10 @@ const TEXTOS = {
       3: { paso: "Step 3", titulo: ["At the door,", "a phone scans"], sub: "The volunteer opens the Gate with a code. Nothing to install.", segunda: "The second time, the scanner says so, big." },
       4: { paso: "Step 4", titulo: ["Offline,", "redeeming still works"], sub: "Now at the T-shirt table.", corte: "The network drops and the line keeps moving.", segunda: "One T-shirt per person." },
       5: { paso: "Step 5", titulo: ["Back online,", "it syncs by itself"], sub: "What was pending reaches the contract on its own." },
-      6: { paso: "Step 6", titulo: "The dashboard counts it live", sub: (n) => `The organizer sees that ${n} checked in and got her T-shirt.` },
-      7: { paso: "Step 7", titulo: "And it is on Stellar", sub: (n) => `${n}'s sign-up on stellar.expert, on the testnet.` },
+      6: { paso: "Step 6", titulo: ["Checked in?", "Vote in secret"], sub: "The vote carries no name and no pass.", anota: "First she joins with her pass. Then she votes without it.", espera: "Her phone builds a proof, and a contract checks it." },
+      7: { paso: "Step 7", titulo: "The dashboard counts it live", sub: (n) => `The organizer sees that ${n} checked in and got her T-shirt.` },
+      8: { paso: "Step 8", titulo: "The sponsor opens the report", sub: "With a link: numbers, and no names." },
+      9: { paso: "Step 9", titulo: "And it is on Stellar", sub: (n) => `${n}'s sign-up on stellar.expert, on the testnet.` },
     },
     lema: ["Your whole event ", "in one QR."],
   },
@@ -374,6 +384,7 @@ async function grabar(lang) {
   const { getRepo } = await import("../src/server/repo.ts");
   const { ensureStationCodes, getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
   const { formatStationCode } = await import("../src/lib/station-code.ts");
+  const { reportPath, shareReport } = await import("../src/server/informe/compartido.ts");
   const { makeT } = await import("../src/i18n/index.ts");
   const stellar = await import("../src/server/stellar.ts");
   const t = makeT(lang);
@@ -557,7 +568,7 @@ async function grabar(lang) {
     await apuntar();
     await esperarVeredicto("ok", t("escaner.entro"));
     marca("v1");
-    await sleep(1700);
+    await sleep(1300);
     await siguiente();
     marca("v1fin");
     await sleep(800);
@@ -565,7 +576,7 @@ async function grabar(lang) {
     await apuntar();
     datos.yaEntro = await esperarVeredicto("already", t("escaner.yaEntro"));
     marca("v2");
-    await sleep(2300);
+    await sleep(1700);
     marca("s3fin");
     await siguiente();
     if (!(await sincronizado())) throw new Error(`la entrada no llegó al servidor: ${(await chips()).join(" | ")}`);
@@ -597,7 +608,7 @@ async function grabar(lang) {
     const canje = await esperarVeredicto("ok", t("escaner.canjeado"));
     if (canje.detalle !== polera.name) throw new Error(`el canje dice "${canje.detalle}"`);
     marca("v3");
-    await sleep(1700);
+    await sleep(1300);
     await siguiente();
     marca("v3fin");
     const pendiente = await chips();
@@ -608,7 +619,7 @@ async function grabar(lang) {
     await apuntar();
     await esperarVeredicto("already", t("escaner.yaCanjeado"));
     marca("v4");
-    await sleep(2300);
+    await sleep(1700);
     marca("s4fin");
     await siguiente();
     await sleep(400);
@@ -640,15 +651,50 @@ async function grabar(lang) {
     console.log(`  pase ${passId}: ${JSON.stringify(datos.hashes)}; en la cadena ${JSON.stringify(datos.cadena)}`);
     if (!pase.txHash || !enCadena.checked_in || !enCadena.redeemed.length) throw new Error("la cadena no tiene la entrada o el canje");
 
-    // 6. El panel
-    paso("6. El panel de quien organiza");
-    await escritorio.ir(`${BASE}/admin/${SLUG}?k=${encodeURIComponent(clavePanel)}&lang=${lang}`);
+    // 6. La votación
+    paso("6. La votación secreta");
+    const credencial = await asiste.eval(`location.href`);
+    await asiste.ir(credencial);
+    const anotarme = porTexto(t("voto.tarjeta.anotarme"), "button");
+    if (!(await asiste.waitFor(anotarme, 60_000))) throw new Error("la credencial no ofrece anotarse en la votación: ¿hay una abierta?");
+    const aLaTarjeta = () => asiste.eval(`(() => { const el = document.querySelector(".voto-tarjeta, [id^=votacion]") ?? ${porTexto(t("voto.tarjeta.titulo"), "p, h2, h3, span")}; const y = el.getBoundingClientRect().top + scrollY - 84; window.scrollTo({ top: y, behavior: "smooth" }); })()`);
+    pistas.asiste = await asiste.grabar(join(dir, "asiste"), pistas.asiste);
+    await sleep(300);
+    marca("s6");
+    await sleep(900);
+    await aLaTarjeta();
+    await sleep(1100);
+    await asiste.tocar(anotarme, toques);
+    marca("anota");
+    const ahora = porTexto(t("voto.tarjeta.ahoraIgual"), "button");
+    const opcion2 = `document.querySelectorAll('input[type="radio"]')[1]?.closest("label")`;
+    if (!(await asiste.waitFor(`${ahora} || ${opcion2}`, 120_000))) throw new Error("no quedó anotada en la votación");
+    marca("anotada");
+    await sleep(1500);
+    if (await asiste.eval(`!!(${ahora})`)) await asiste.tocar(ahora, toques);
+    if (!(await asiste.waitFor(opcion2, 20_000))) throw new Error("no aparecieron las opciones");
+    await sleep(700);
+    await asiste.tocar(opcion2, toques);
+    await sleep(900);
+    await asiste.tocar(porTexto(t("voto.tarjeta.votar"), "button"), toques);
+    marca("vota");
+    const cuenta = porTexto(t("voto.tarjeta.listo"), "p, h2, h3, h4, strong, span");
+    if (!(await asiste.waitFor(cuenta, 240_000))) throw new Error(`el voto no llegó: ${(await asiste.eval("document.body.innerText")).slice(0, 400)}`);
+    marca("voto");
+    console.log(`  anotada en ${Math.round((m.anotada - m.anota) / 1000)} s, voto contado en ${Math.round((m.voto - m.vota) / 1000)} s`);
+    await sleep(2600);
+    marca("s6fin");
+    await asiste.parar();
+
+    // 7. El panel
+    paso("7. El panel de quien organiza");
+    await escritorio.ir(`${PANEL}/admin/${SLUG}?k=${encodeURIComponent(clavePanel)}&lang=${lang}`);
     if (!(await escritorio.waitFor(`document.querySelector(".panel")`, 30_000))) throw new Error("el panel no cargó");
     await sleep(1500);
     datos.urlPanel = await escritorio.eval(`location.host + location.pathname`);
     pistas.escritorio = await escritorio.grabar(join(dir, "escritorio"));
     await sleep(300);
-    marca("s6");
+    marca("s7");
     await sleep(2400);
     const buscador = `document.querySelector(${JSON.stringify(`input[placeholder="${t("panel.pases.buscar")}"]`)})`;
     await escritorio.eval(`(() => { const el = ${buscador}; const arriba = document.querySelector("header")?.getBoundingClientRect().height ?? 70; window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - arriba - 28, behavior: "smooth" }); })()`);
@@ -659,11 +705,27 @@ async function grabar(lang) {
     const filas = await escritorio.eval(`document.body.innerText.includes(${JSON.stringify(nombre)})`);
     if (!filas) throw new Error("el panel no muestra a la persona");
     await sleep(2500);
-    marca("s6fin");
+    marca("s7fin");
     await escritorio.parar();
 
-    // 7. stellar.expert
-    paso("7. La inscripción en stellar.expert");
+    // 8. El informe para quien auspicia: lo que abre el enlace, sin la sesión del panel
+    paso("8. El informe que recibe quien auspicia");
+    const enlaceInforme = reportPath(await shareReport(event.id));
+    await escritorio.ir(`${PANEL}${enlaceInforme}?lang=${lang}`);
+    if (!(await escritorio.waitFor(`document.querySelector(".informe-titular")`, 30_000))) throw new Error("el informe no cargó");
+    datos.urlInforme = await escritorio.eval(`location.host + location.pathname`);
+    await sleep(900);
+    pistas.escritorio = await escritorio.grabar(join(dir, "escritorio"), pistas.escritorio);
+    await sleep(300);
+    marca("s8");
+    await sleep(2300);
+    await escritorio.eval(`(() => { const el = [...document.querySelectorAll(".informe h2")].at(-1); window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 150, behavior: "smooth" }); })()`);
+    await sleep(3000);
+    marca("s8fin");
+    await escritorio.parar();
+
+    // 9. stellar.expert
+    paso("9. La inscripción en stellar.expert");
     const { userAgent } = await nav.send("Browser.getVersion");
     await escritorio.send("Network.setUserAgentOverride", { userAgent: userAgent.replace("HeadlessChrome", "Chrome") });
     const hash = pase.txHash;
@@ -677,9 +739,9 @@ async function grabar(lang) {
     await sleep(1200);
     pistas.escritorio = await escritorio.grabar(join(dir, "escritorio"), pistas.escritorio);
     await sleep(300);
-    marca("s7");
+    marca("s9");
     await sleep(4500);
-    marca("s7fin");
+    marca("s9fin");
     await escritorio.parar();
     const { data } = await escritorio.send("Page.captureScreenshot", { format: "png" });
     writeFileSync(join(dir, "expert.png"), Buffer.from(data, "base64"));
@@ -720,7 +782,7 @@ function montar(g) {
   };
   const tramos = (lista) => lista.filter((c) => c.a > c.de);
   return [
-    { tipo: "portada", dur: 3000 },
+    { tipo: "portada", dur: 2600 },
     {
       tipo: "uno",
       ...E[1],
@@ -737,7 +799,10 @@ function montar(g) {
       ...E[3],
       clips: tramos([
         { de: m.s3, a: m.v1fin + 300 },
-        { de: m.v1fin + 300, a: m.s3fin, sub: E[3].segunda },
+        { de: m.v1fin + 300, a: m.apunta2 + 400, sub: E[3].segunda },
+        // El escáner ignora un rato la misma credencial recién leída: esa espera se acelera.
+        ...rapido(m.apunta2 + 400, m.v2 - 300, { sub: E[3].segunda }, 1300),
+        { de: m.v2 - 300, a: m.s3fin, sub: E[3].segunda },
       ]),
     },
     {
@@ -747,7 +812,9 @@ function montar(g) {
       clips: tramos([
         { de: m.s4, a: m.offline },
         { de: m.offline, a: m.v3fin + 300, sub: E[4].corte },
-        { de: m.v3fin + 300, a: m.s4fin, sub: E[4].segunda },
+        { de: m.v3fin + 300, a: m.apunta4 + 400, sub: E[4].segunda },
+        ...rapido(m.apunta4 + 400, m.v4 - 300, { sub: E[4].segunda }, 1300),
+        { de: m.v4 - 300, a: m.s4fin, sub: E[4].segunda },
       ]),
     },
     {
@@ -756,9 +823,21 @@ function montar(g) {
       ...E[5],
       clips: tramos([{ de: m.s5, a: m.online + 1400 }, ...rapido(m.online + 1400, m.sync - 700, {}, 2400), { de: m.sync - 700, a: m.s5fin }]),
     },
-    { tipo: "escritorio", ...E[6], sub: E[6].sub(g.nombre.split(" ")[0]), url: g.urlPanel, clips: [{ de: m.s6, a: m.s6fin }] },
-    { tipo: "escritorio", ...E[7], sub: E[7].sub(g.nombre.split(" ")[0]), url: g.urlExpert, clips: [{ de: m.s7, a: m.s7fin }] },
-    { tipo: "cierre", dur: 4000 },
+    {
+      tipo: "uno",
+      ...E[6],
+      clips: tramos([
+        { de: m.s6, a: m.anota + 600, sub: E[6].anota },
+        ...rapido(m.anota + 600, m.anotada - 200, { sub: E[6].anota }, 1500),
+        { de: m.anotada - 200, a: m.vota + 700 },
+        ...rapido(m.vota + 700, m.voto - 300, { sub: E[6].espera }, 2800),
+        { de: m.voto - 300, a: m.s6fin },
+      ]),
+    },
+    { tipo: "escritorio", ...E[7], sub: E[7].sub(g.nombre.split(" ")[0]), url: g.urlPanel, clips: [{ de: m.s7, a: m.s7fin }] },
+    { tipo: "escritorio", ...E[8], url: g.urlInforme, clips: [{ de: m.s8, a: m.s8fin }] },
+    { tipo: "escritorio", ...E[9], sub: E[9].sub(g.nombre.split(" ")[0]), url: g.urlExpert, clips: [{ de: m.s9, a: m.s9fin }] },
+    { tipo: "cierre", dur: 3200 },
   ]
     .map((e) => ({ ...e, clips: e.clips?.map((c) => ({ x: 1, ...c })) }))
     .map((e) => ({ ...e, dur: e.dur ?? e.clips.reduce((s, c) => s + (c.a - c.de) / c.x, 0) }));
@@ -780,7 +859,7 @@ function cuadroEn(cuadros, t) {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/><g transform="rotate(35 32 32)"><path d="M32 4 L41 32 L32 28 L23 32 Z" fill="#E8541E"/><path d="M32 60 L23 32 L32 36 L41 32 Z" fill="currentColor" opacity=".85"/></g><circle cx="32" cy="32" r="4" fill="currentColor"/></svg>`;
+const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="4" opacity=".75"/><g transform="rotate(35 32 32)"><path d="M32 4 L41 32 L32 28 L23 32 Z" fill="#E8541E"/><path d="M32 60 L23 32 L32 36 L41 32 Z" fill="currentColor" opacity=".85"/></g><circle cx="32" cy="32" r="4" fill="none" stroke="currentColor" stroke-width="3"/></svg>`;
 
 function paginaMontaje() {
   const fuente = (archivo) => pathToFileURL(join(FUENTES, archivo)).href;

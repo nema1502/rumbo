@@ -1,0 +1,210 @@
+# Run of 2026-12-27 on the Stellar testnet
+# The code is the one GitHub built and signed: run 52057292319, commit 2e65b0ff93b2cade6928c7af6784f45256fd104a
+
+# A free event, with the rumbo-pass contract
+
+$ stellar contract upload --wasm rumbo_pass.wasm --source rv-admin --network testnet
+ℹ️  Skipping install because wasm already installed
+26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b
+
+$ stellar contract deploy --wasm-hash 26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b --source rv-admin --network testnet -- --organizer GDR5VSGBBBPRZB2TWMSAVRMWHGDETXUJEE7VBIE7UG3SCD6SA3RSGOBO --treasury GDR5VSGBBBPRZB2TWMSAVRMWHGDETXUJEE7VBIE7UG3SCD6SA3RSGOBO --gate GBYTTBXOTGXNQBONQZTRBRKRKSDEDAFGC3L5FH3N2WWN3EU2V55R7SXP --asset CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC --price 0 --fee_bps 0 --capacity 1000 --benefits 0
+ℹ️  Deploying contract using wasm hash 26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 9c93098b1436fbc81253ee1bc2cd3dcb5dbdfb05e1250d75a2b5bc176cc194a5
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/9c93098b1436fbc81253ee1bc2cd3dcb5dbdfb05e1250d75a2b5bc176cc194a5
+🔗 https://lab.stellar.org/r/testnet/contract/CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5
+✅ Deployed!
+CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5
+
+$ stellar contract invoke --id CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 --source rv-admin --auto-sign --network testnet -- register --attendee rv-ana
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 4cf477a62be4361455132ff6b390a4e5311d03f6f60292c20ab6e97b513debe6
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/4cf477a62be4361455132ff6b390a4e5311d03f6f60292c20ab6e97b513debe6
+📅 CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 - Success - Event: PassIssued (pass_issued), attendee: "GBP5BPRHHHF273RCOF64E6BQGFJITP66PJ64V3PY6EGSOZJY34RT3OVK", number: 1, paid: "0", fee: "0"
+1
+
+$ stellar contract invoke --id CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 --source rv-admin --auto-sign --network testnet -- register --attendee rv-beto
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 174eb0e4bfc3e8186ff7e42e91c98d90c89e594f6b4927dcfc2a6f603efb20dd
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/174eb0e4bfc3e8186ff7e42e91c98d90c89e594f6b4927dcfc2a6f603efb20dd
+📅 CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 - Success - Event: PassIssued (pass_issued), attendee: "GD3W3L2NHGF2A77KOJEGHLDD7SDRV4CA4BYZJGXN4IRDLENUMWPRWLYS", number: 2, paid: "0", fee: "0"
+2
+
+$ stellar contract invoke --id CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 --source rv-admin --auto-sign --network testnet -- register --attendee rv-caro
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: bb8a0ae681074fcd17de4b07825dbcb0552ec21c2a2002a9593a8f722359010d
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/bb8a0ae681074fcd17de4b07825dbcb0552ec21c2a2002a9593a8f722359010d
+📅 CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 - Success - Event: PassIssued (pass_issued), attendee: "GDQQ3GWK5LRKCUCK7ENCT2SL65GLMPCX4V4JMW2FKPCSSSIUZ7OBHBT2", number: 3, paid: "0", fee: "0"
+3
+
+$ stellar contract invoke --id CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 --source rv-admin --auto-sign --network testnet -- register --attendee rv-dani
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 4c373ff2c9565ab53aa4ea0bc771b96fc1f9e2d02ed37a866fa9dd297f3d9b50
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/4c373ff2c9565ab53aa4ea0bc771b96fc1f9e2d02ed37a866fa9dd297f3d9b50
+📅 CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 - Success - Event: PassIssued (pass_issued), attendee: "GCRMR76CU4WBYIGYVL2KD2WLK24VARWXLXUJQZRTTFIU4OLMFQXBQMXE", number: 4, paid: "0", fee: "0"
+4
+
+# Ana, Beto and Caro walk in. Dani registered but never came
+
+$ stellar contract invoke --id CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 --source rv-admin --auto-sign --network testnet -- check_in --attendee rv-ana --by rv-gate
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: f4ffcda29106f20e0a517356559771923770650185eb990ebc28fb933e21c757
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/f4ffcda29106f20e0a517356559771923770650185eb990ebc28fb933e21c757
+📅 CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 - Success - Event: CheckedIn (checked_in), attendee: "GBP5BPRHHHF273RCOF64E6BQGFJITP66PJ64V3PY6EGSOZJY34RT3OVK", arrival: 1
+1
+
+$ stellar contract invoke --id CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 --source rv-admin --auto-sign --network testnet -- check_in --attendee rv-beto --by rv-gate
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 181cd0c2736be063ede5a8f952ad0f6a0a23728a3105d4b95f2b61a0358c5f29
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/181cd0c2736be063ede5a8f952ad0f6a0a23728a3105d4b95f2b61a0358c5f29
+📅 CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 - Success - Event: CheckedIn (checked_in), attendee: "GD3W3L2NHGF2A77KOJEGHLDD7SDRV4CA4BYZJGXN4IRDLENUMWPRWLYS", arrival: 2
+2
+
+$ stellar contract invoke --id CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 --source rv-admin --auto-sign --network testnet -- check_in --attendee rv-caro --by rv-gate
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 6d7286807f9f04567d82342639864f29102f704a8d27d08b8e09804545bbd15f
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/6d7286807f9f04567d82342639864f29102f704a8d27d08b8e09804545bbd15f
+📅 CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 - Success - Event: CheckedIn (checked_in), attendee: "GDQQ3GWK5LRKCUCK7ENCT2SL65GLMPCX4V4JMW2FKPCSSSIUZ7OBHBT2", arrival: 3
+3
+
+# The vote: three options, and nobody votes until three people are on the list
+
+$ stellar contract upload --wasm rumbo_vote.wasm --source rv-admin --network testnet
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 0c6683e155e169ef9856ac674bc907594e0ec7c47842310e8e562249a4227dad
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/0c6683e155e169ef9856ac674bc907594e0ec7c47842310e8e562249a4227dad
+1b7722385a0d18a15d72eaa736cc08390d6589c2496733c7ddc7a48233e97a1c
+
+# The code all the votes share stays alive for 120 days
+
+$ stellar contract extend --wasm-hash 1b7722385a0d18a15d72eaa736cc08390d6589c2496733c7ddc7a48233e97a1c --ledgers-to-extend 2073600 --durability persistent --source rv-admin --network testnet
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 1d2b6a383f694267397364ebf077f4df6df740bebaf0d13edb38c44e844371c0
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/1d2b6a383f694267397364ebf077f4df6df740bebaf0d13edb38c44e844371c0
+New ttl ledger: 8538105
+
+$ stellar contract deploy --wasm-hash 1b7722385a0d18a15d72eaa736cc08390d6589c2496733c7ddc7a48233e97a1c --source rv-admin --network testnet -- --admin GDR5VSGBBBPRZB2TWMSAVRMWHGDETXUJEE7VBIE7UG3SCD6SA3RSGOBO --passes ["CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5"] --options 3 --min_enrolled 3
+ℹ️  Deploying contract using wasm hash 1b7722385a0d18a15d72eaa736cc08390d6589c2496733c7ddc7a48233e97a1c
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 67148e7be0925c0dd95f930af8d86ad12d19a18679a2dcc9fd6025fd851dff38
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/67148e7be0925c0dd95f930af8d86ad12d19a18679a2dcc9fd6025fd851dff38
+🔗 https://lab.stellar.org/r/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB
+✅ Deployed!
+CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --network testnet --send=no -- info
+{"admin":"GDR5VSGBBBPRZB2TWMSAVRMWHGDETXUJEE7VBIE7UG3SCD6SA3RSGOBO","closed":false,"enrolled":0,"min_enrolled":3,"options":3,"passes":["CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5"],"poll_id":"8801646359898888494572405448603644774699877812874785424103699046304181646801","root":"13916937046501108967048154641689659101970478684843793251827738918983778486795","tally":[0,0,0],"votes":0}
+
+# Ana and Beto join the list. Each one signs
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --auto-sign --network testnet -- enroll --pass CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 --attendee rv-ana --commitment 11986627405857489694379719977970856193552852603699895032757519648471997979
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: f6b655d33165e4bf8384f7047ce0c84cc230335b44ded57369582e2f8de2aadd
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/f6b655d33165e4bf8384f7047ce0c84cc230335b44ded57369582e2f8de2aadd
+📅 CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB - Success - Event: Enrolled (enrolled), index: 0, commitment: "11986627405857489694379719977970856193552852603699895032757519648471997979", root: "23926407207359620812798177638927186726289314634838497981577083816387821367490"
+0
+# ana joins the list: 14550108 instructions, 0.3602744 XLM, transaction f6b655d33165e4bf8384f7047ce0c84cc230335b44ded57369582e2f8de2aadd
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --auto-sign --network testnet -- enroll --pass CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 --attendee rv-beto --commitment 16112295514152731411632263691810060596628675809748625577243240065463671957752
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 91bffb9eb7a574fc55f6662886c7c09dc80d9ccbe9c7d6db6790014c678de0a3
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/91bffb9eb7a574fc55f6662886c7c09dc80d9ccbe9c7d6db6790014c678de0a3
+📅 CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB - Success - Event: Enrolled (enrolled), index: 1, commitment: "16112295514152731411632263691810060596628675809748625577243240065463671957752", root: "18253834855330321264169084463045122218655109500901566572772352619932410016452"
+1
+# beto joins the list: 14529477 instructions, 0.0245026 XLM, transaction 91bffb9eb7a574fc55f6662886c7c09dc80d9ccbe9c7d6db6790014c678de0a3
+
+# Ana tries to vote with two people on the list: too few (TooFew, #10)
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --network testnet --send=no -- leaves --from 0 --count 256
+["11986627405857489694379719977970856193552852603699895032757519648471997979","16112295514152731411632263691810060596628675809748625577243240065463671957752"]
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --auto-sign --network testnet -- vote --root 18253834855330321264169084463045122218655109500901566572772352619932410016452 --nullifier_hash 39201132927137877949611168188716251482609039597134102840029914217239821677598 --choice 1 --proof {"a":"175c84ac799bde93cdbbd7d29a2c2ee1be3c4e291c5a3ba9b0f0216655cbf67491843dc38cff593ef77a0d73c913d90116ad4421735dc7c9b63e4a6e1e1058625fbabe65ee75ba48312cf923bcd783982bc4f49a3f3ba6dbaa70098caa5e2c93","b":"073610c0b2e66fb4df63b7860947aae8eaaeee84982818a6821c3f818fe12a9da0f0948e31fd4528cb3f9864068eadf9069d291f354a94989b468e04d8da6379a6624c47faf741fb7cb27fc685f498eb56d49c249f4cbef53c8d787a84a70554078f842ae48886f3cefa88e5885a51aee6e4df8b8b55a3508e7302de11ceb615567123557368e513854018781e36bb84110b1dae69c0d6ddfb127ecc7972bfcbb90309dc90d8459584a3603dab1fcbc9300396b881b573868b79ff2cbbb7b09b","c":"129f24a6e9860a4a850de7e9490a3714942426aaf5d3bb1a4eec926893dc47a05805a368e3ef18cb90ed06e91ec915480d79ad5742e7e04627e0e46006f842f78fcd46a0017efe3cd5bb340ff13236ccb7c0b6ac72779b5962038e8c8783cad8"}
+❌ error: transaction simulation failed: HostError: Error(Contract, #10)
+
+# Caro joins the list
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --auto-sign --network testnet -- enroll --pass CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 --attendee rv-caro --commitment 41925124201804082682016902796095993165665552187230473419111343248050332760359
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 8a04fcfca31e32e6e6efd0ada64b072d644d86b19020f405fa03bf207580423c
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/8a04fcfca31e32e6e6efd0ada64b072d644d86b19020f405fa03bf207580423c
+📅 CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB - Success - Event: Enrolled (enrolled), index: 2, commitment: "41925124201804082682016902796095993165665552187230473419111343248050332760359", root: "17709457566006376295445469915763993957146459403071889216037042982619522543712"
+2
+# caro joins the list: 14528238 instructions, 0.0245026 XLM, transaction 8a04fcfca31e32e6e6efd0ada64b072d644d86b19020f405fa03bf207580423c
+
+# Dani never walked in, so they cannot join (NotCheckedIn, #1)
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --auto-sign --network testnet -- enroll --pass CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5 --attendee rv-dani --commitment 235445247288944173086990701836803109187458362972948813018994194109034429200
+❌ error: transaction simulation failed: HostError: Error(Contract, #1)
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --network testnet --send=no -- leaves --from 0 --count 256
+["11986627405857489694379719977970856193552852603699895032757519648471997979","16112295514152731411632263691810060596628675809748625577243240065463671957752","41925124201804082682016902796095993165665552187230473419111343248050332760359"]
+
+# Ana votes for option 1. rv-admin sends the transaction, and it does not say who voted
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --auto-sign --network testnet -- vote --root 17709457566006376295445469915763993957146459403071889216037042982619522543712 --nullifier_hash 39201132927137877949611168188716251482609039597134102840029914217239821677598 --choice 1 --proof {"a":"14ca639ca70323b311360aa3943858941e7f49cb4efbea5533b7e82584cc60f6d06dc2b5e1d64ce672e80a77c30100cd02f091b42dab72cdc92816e71dde1c85828250a80bc9103a9216db5c23da8adf2706d3279a89e1ae15d362972f2edf07","b":"0bb6fd2cdfdb88d430157ffe80c9c1fa5d214c5240370bd6e288402e7ef7e1845f48ae2399b8fe17dfcb8826f2aac55402f9b08bea49ca4ad7799a44745a9436513063c8053b805d34afdc6ffc0abd98bfa6789098aae650498a015743008213192cb2143b3a6b429259596d830999c14b5136301ae66355291873fb93bf0fef6c1c263b8fd9e2764b0763b7cdeec99312a926693b04fd369976673ef8ce10cad70b01107136e204ce65642608fc7b396210bbb00cb502e8ab5b59ba152fa2b9","c":"17d0f093f89a99adfb85210b155d0cbc5e050864b4bfe83416f59fad8f9fae6de872ec07bb2ced0a6533d7e2c93c02f713335a3691790936b7c21e791a8d14b7470b0d6b89c2e7e03d489f730d7ecb2f9241f99f7278ab143768a046947ede83"}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26
+📅 CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB - Success - Event: Voted (voted), choice: 1, nullifier_hash: "39201132927137877949611168188716251482609039597134102840029914217239821677598"
+null
+# a vote: 48933132 instructions, 0.0222028 XLM, transaction c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26
+
+# Ana tries to vote again, with a new and valid proof (AlreadyVoted, #6)
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --auto-sign --network testnet -- vote --root 17709457566006376295445469915763993957146459403071889216037042982619522543712 --nullifier_hash 39201132927137877949611168188716251482609039597134102840029914217239821677598 --choice 0 --proof {"a":"115777d65078d382d35a8bc54ff4fac00178e25f82ae7e6345bfee58024ee55e5d115da32ca4f42f78af68cad44bb4b512b3f73aee7cfd2177d72886f4879d25531361fcaf091cbfba715f8ba8490bdda0d1d58c4bd557acc1f696b0c78789a9","b":"1912ad8acd315caa3b4ad4324497bc41d829f71f28570439aba9936b640507064d4963063dc456a2ea0a954e489dbc460f277afce77157609909476f0a951024d263c55c72902fbcf63acacc2bad30305f576b99217eb16a702abf3793c4c80a0293e985eab4a3c2fd82f2616f2b4936a52a5306a570070a10391a05d69ddae7d9d67b02d6372e379bc489bdb9c348c60a1a5a6e82d43bc801977079be9ccc14a50500f8eb89853584647258211485cffa6de3822f7ee509fafcc33d53ada135","c":"0e44555fe10519cc448f40d79bb2f4af958b8e0eca0c51c56d5b91e174d44d7965a2aab37a1d86546eb8a2c534fcd8dc0d5e48169731353cea590465c3dec2ad26417f096fce6a038df913db35aa6973afedeef8b0335bc023e24e20b7f487b4"}
+❌ error: transaction simulation failed: HostError: Error(Contract, #6)
+
+# Beto's vote with the option changed on the way (InvalidProof, #8), and then untouched
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --auto-sign --network testnet -- vote --root 17709457566006376295445469915763993957146459403071889216037042982619522543712 --nullifier_hash 17137546474955914066018111186625205473099001344532129168641881015713470015016 --choice 2 --proof {"a":"024d28b96bbb385378a178c7cbd24968f715523314b88a89a2bc31ed4a3c3423110c060a98f3cbbec33110534bf78f570df7c5e80967466cdc8d80606d7b53d166f3bdaeb0d9e6fa51e7865ba653d9f3292343694f4d239608cbb4808a2fad49","b":"0a4252cd93a3dfca9b5734a1265b9a6e354ca574bcfd80775e63466c0ba1427545b5679b2fdb6eb93f53388d679b96f819209d2c3fe39e5c780c9fa1c3bfe7b6c7e99f12607cd5e9a76d8cd08d7f5123a43db8f2e276ac3869648695ff0ab7720bfe90e930ab107523b537a46f9a47979b6fe2826a51f3f5a1391308e4992cf68da860bc0fb1f4b601842a7594bd93f0000b52177d7a1602a5aeefb1b3b7044ba5875a16747bb50b89d8b30e81612d20d7080f1fecac7c786c9f9f3244142a8b","c":"0dfb73dc7c7f843452bb4e42ad7c569d3782b7150eb20920bd5541294d573f3af5181e676cca8e52377ec49ff0de68c80807b72e13196c23014d5e1580ea96cc6cc44f1d5b1703809f72e12359e6a6b098e870c611611aba99513097f4059b7e"}
+❌ error: transaction simulation failed: HostError: Error(Contract, #8)
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --auto-sign --network testnet -- vote --root 17709457566006376295445469915763993957146459403071889216037042982619522543712 --nullifier_hash 17137546474955914066018111186625205473099001344532129168641881015713470015016 --choice 0 --proof {"a":"024d28b96bbb385378a178c7cbd24968f715523314b88a89a2bc31ed4a3c3423110c060a98f3cbbec33110534bf78f570df7c5e80967466cdc8d80606d7b53d166f3bdaeb0d9e6fa51e7865ba653d9f3292343694f4d239608cbb4808a2fad49","b":"0a4252cd93a3dfca9b5734a1265b9a6e354ca574bcfd80775e63466c0ba1427545b5679b2fdb6eb93f53388d679b96f819209d2c3fe39e5c780c9fa1c3bfe7b6c7e99f12607cd5e9a76d8cd08d7f5123a43db8f2e276ac3869648695ff0ab7720bfe90e930ab107523b537a46f9a47979b6fe2826a51f3f5a1391308e4992cf68da860bc0fb1f4b601842a7594bd93f0000b52177d7a1602a5aeefb1b3b7044ba5875a16747bb50b89d8b30e81612d20d7080f1fecac7c786c9f9f3244142a8b","c":"0dfb73dc7c7f843452bb4e42ad7c569d3782b7150eb20920bd5541294d573f3af5181e676cca8e52377ec49ff0de68c80807b72e13196c23014d5e1580ea96cc6cc44f1d5b1703809f72e12359e6a6b098e870c611611aba99513097f4059b7e"}
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 2320ea837edbc3b98b0e2da16360f7bdbd53ef76dbe6d6ea29b847ae2f309fa4
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/2320ea837edbc3b98b0e2da16360f7bdbd53ef76dbe6d6ea29b847ae2f309fa4
+📅 CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB - Success - Event: Voted (voted), choice: 0, nullifier_hash: "17137546474955914066018111186625205473099001344532129168641881015713470015016"
+null
+# a vote: 48933132 instructions, 0.0222028 XLM, transaction 2320ea837edbc3b98b0e2da16360f7bdbd53ef76dbe6d6ea29b847ae2f309fa4
+
+# Eva is not on the list, and makes one up that includes them (UnknownRoot, #5)
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --auto-sign --network testnet -- vote --root 39466503199969143034336747382742135202303593309468943440608464754643248261440 --nullifier_hash 29669973471792021630479464641406443360160624918153478550675209668616589630111 --choice 1 --proof {"a":"1115e2cd5602918b56528342bb0d95a2284abb2a722e673626b8798d2e9eb1503b730010a99311631e5f4c5ead153bb0157959ad1e9095898c2ff59ad97d72eeca0f26be0b6348e85b5ee3f32bd47dba13b8580b73d3789918dc05cf7980d778","b":"033b03e2770825336c72f497b10c8ad24d13cab5cae7123d946d8225b89006dd2011fe326cba7fa09cef8d6bfce4fba70623fa3be2d7c7b7171032074d695b5b27f7a4348c257bf5c5312fc2fb694cd1807dff3d9a0a328f0092d118153be5fb1252b015721e94ea288bbc14bdebef8f1a14fe1f6203a85e21e672718305ed500da4561882cc944786844ac3137d627f0aacf97a30a23dd028c140087d005fbf4512b8f623057b760d971aefaef1a4b403df964dbc3f0add600c96f259b54668","c":"0910c7232bf6c77b83df26066851cb527d0a98bdf685329eb7a140a284d52aa2e998eb357f8d8216ec7efd4fe32b8af50f711bf0aeac0749657729ba63e25c3d0268844eea10901da810055ef4ee066141c6369936a1458f3525099aaf47668d"}
+❌ error: transaction simulation failed: HostError: Error(Contract, #5)
+
+# The state, read from the contract. The vote stays open
+
+$ stellar contract invoke --id CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB --source rv-admin --network testnet --send=no -- info
+{"admin":"GDR5VSGBBBPRZB2TWMSAVRMWHGDETXUJEE7VBIE7UG3SCD6SA3RSGOBO","closed":false,"enrolled":3,"min_enrolled":3,"options":3,"passes":["CD4NKQPK2KB4PTFVEI6VW62VOZ2SWR3W55VUTIFV5B6FVXASZVICONX5"],"poll_id":"8801646359898888494572405448603644774699877812874785424103699046304181646801","root":"17709457566006376295445469915763993957146459403071889216037042982619522543712","tally":[1,1,0],"votes":2}

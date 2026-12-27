@@ -1,3 +1,6 @@
+// In English: sign-up, from a name and an email to a pass. It finds or creates the person, gets their account, and calls
+// register or buy.
+//
 // La inscripción: de un nombre y un correo a un pase con su credencial. Lo usan la página del evento
 // (la acción del formulario) y la API. Crea o busca a la persona, le pide su cuenta al AccountProvider,
 // llama a register (gratis) o a buy (paga: la plata sale de la cuenta de la persona y el servidor paga la
@@ -8,18 +11,30 @@
 // en dos pasos, porque el servidor no tiene su llave: registerForEvent liga la cuenta, la deja lista en la red
 // (que exista y, para la entrada paga, que acepte el USDC de prueba y tenga saldo), simula register o buy y
 // devuelve la autorización sin firmar; el navegador la firma con Pollar y completeRegistration la manda, con la
-// comisión pagada por la patrocinadora. El final (el pase activo, los beneficios, la clave y el correo) es el mismo.
+// comisión pagada por el servidor. El final (el pase activo, los beneficios, la clave y el correo) es el mismo.
+//
+// De quién es una credencial. El correo del formulario lo escribe cualquiera, así que solo no alcanza para nada que ya
+// sea de alguien. Dos cosas prueban que una credencial es de quien la pide: que Pollar confirme el correo de su cuenta
+// (pollar-persona.ts), o que la credencial esté a nombre de la cuenta con la que firmó. Con una de las dos se le
+// muestra su enlace; sin ninguna se le dice que ya existe, y nada más. Y una credencial que reservó una importación
+// (una oradora, el jurado) la activa solo quien tiene ese correo confirmado. Con Pollar prendido, además, no se inscribe
+// a una cuenta que Pollar no conoce (una llave armada afuera firma igual de bien y pondría el correo de cualquiera), y
+// sin el correo confirmado no se muestra el nombre que Rumbo ya tenía guardado para ese correo.
+// Lo que queda: si alguien saca primero una credencial con un correo ajeno sin confirmarlo (con RUMBO_GUEST_SIGNUP=1),
+// cuando llega la dueña las dos tienen la misma. El README lo dice, y por eso esa variable viene apagada.
 import type { Lang } from "../../i18n/types.ts";
+import { isEmailShaped } from "../../lib/correo.ts";
 import { isPublicKind } from "../../lib/credential-kinds.ts";
-import { getAccountProvider, pollarEnabled } from "../accounts.ts";
+import { getAccountProvider, guestSignupEnabled, pollarEnabled } from "../accounts.ts";
 import { AUTH_REQUEST_TTL_MS, checkSignedAuthEntry, newOpaqueId, verifyWalletProof, type WalletProof } from "../cuenta-propia.ts";
 import { baseUrl } from "../env.ts";
 import { linkResendAttempts, registrationAttempts } from "../limites.ts";
 import { describeForLog } from "../log.ts";
 import { getMailer } from "../mailer.ts";
-import { getRepo, normalizeEmail, type EventRecord, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
+import { pollarPerson } from "../pollar-persona.ts";
+import { emailKey, getRepo, normalizeEmail, type EventRecord, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
 import { ensureTicketTypeContract } from "../kit/publicar.ts";
-import { NETWORK_PASSPHRASE, getTestAsset, isContractError, rumboPass, walletChain } from "../stellar.ts";
+import { NETWORK_PASSPHRASE, UsdcUnavailable, chargesOtherAsset, getTestAsset, isContractError, prepareChannels, rumboPass, walletChain } from "../stellar.ts";
 import { solanaEnabled } from "../solana/index.ts";
 import { getOrCreateAccessKey } from "./acceso.ts";
 import { buildPassEmail } from "./correo.ts";
@@ -37,8 +52,6 @@ export interface FieldErrors {
 }
 
 export const NAME_MAX = 80;
-export const EMAIL_MAX = 120;
-export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function validateFields(fields: RegistrationFields): FieldErrors {
   const errors: FieldErrors = {};
@@ -48,7 +61,7 @@ export function validateFields(fields: RegistrationFields): FieldErrors {
   else if (name.length < 2) errors.name = "corto";
   else if (name.length > NAME_MAX) errors.name = "largo";
   if (!email) errors.email = "obligatorio";
-  else if (email.length > EMAIL_MAX || !EMAIL_RE.test(email)) errors.email = "invalido";
+  else if (!isEmailShaped(email)) errors.email = "invalido";
   return errors;
 }
 
@@ -71,7 +84,8 @@ export interface RegistrationInput extends RegistrationFields {
   /** La prueba de que la cuenta propia (Pollar) es de quien se inscribe. Con ella, la inscripción va en dos pasos. */
   wallet?: WalletProof | null;
   /**
-   * La persona se inscribe sola (el formulario, la API). Con Pollar prendido tiene que traer su cuenta propia.
+   * La persona se inscribe sola (el formulario, la API). Con Pollar prendido tiene que traer su cuenta propia, salvo
+   * para la entrada gratis con RUMBO_GUEST_SIGNUP=1.
    * Quien inscribe a otras (un equipo) no: esas personas siguen con la cuenta de prueba.
    */
   selfService?: boolean;
@@ -88,6 +102,10 @@ export function cleanDiet(raw: string | null | undefined): string | null {
 export type FailureReason =
   | "sold_out"
   | "not_paid"
+  /** No se consiguió el USDC de prueba para pagar la entrada: nadie lo vende, el precio está fuera de lugar o la red no contesta. */
+  | "no_usdc"
+  /** El contrato de la entrada cobra con otro USDC que el de este Rumbo (el evento se publicó antes de cambiarlo). */
+  | "other_asset"
   | "network"
   | "misconfigured"
   | "too_many"
@@ -99,6 +117,8 @@ export type FailureReason =
   | "wallet_taken"
   /** Ese correo ya está ligado a otra cuenta. */
   | "wallet_mismatch"
+  /** Ese correo ya es de alguien en Rumbo, con otro nombre, y quien pide no lo confirmó. */
+  | "email_unconfirmed"
   /** La autorización firmada no es la que se dio a firmar, o la firma no vale. */
   | "signature_invalid"
   /** El pedido de firma venció o ya se usó: hay que empezar de nuevo. */
@@ -130,7 +150,11 @@ export type RegistrationResult =
       txHash: string | null;
       chainNumber: number | null;
     }
-  | { kind: "existing"; pass: Pass; person: Person; event: EventRecord; ticketType: TicketType }
+  /**
+   * Ya había una credencial. `owner` dice si quien pide probó que es suya; con eso, y si no se la dio de baja, viene
+   * `accessKey` para mostrársela. Sin eso no se le da nada: pudo escribir el correo de otra persona.
+   */
+  | { kind: "existing"; pass: Pass; person: Person; event: EventRecord; ticketType: TicketType; owner: boolean; accessKey: string | null }
   /** Falta que la persona firme en su dispositivo: el navegador firma `request` y llama a completeRegistration. */
   | { kind: "needs_signature"; pass: Pass; person: Person; event: EventRecord; ticketType: TicketType; request: SignatureRequest }
   /** La entrada paga necesita que la cuenta acepte el USDC de prueba: el navegador lo pide (setTrustline) y vuelve a empezar. */
@@ -226,6 +250,7 @@ function ownChain(): OwnAccountChain {
 
 /** Lo que dijo el contrato (o la red) al inscribir, como motivo de la inscripción que no salió. AlreadyHasPass se trata aparte. */
 function chainFailure(error: unknown): RegistrationResult {
+  if (error instanceof UsdcUnavailable) return failed("no_usdc", `${error.message} (${error.reason})`);
   if (isContractError(error, "SoldOut")) return failed("sold_out", describe(error));
   if (isContractError(error, "NotPaid")) return failed("not_paid", describe(error));
   if (isContractError(error, "NotFree") || isContractError(error, "NotConfigured")) return failed("misconfigured", describe(error));
@@ -233,19 +258,34 @@ function chainFailure(error: unknown): RegistrationResult {
 }
 
 /**
- * Quien ya tiene su credencial recibe el enlace de nuevo por correo, y nada más: la pantalla no se la muestra a
- * quien escriba el correo de otra persona. El enlace se reenvía una vez cada diez minutos por correo y evento,
- * para que nadie use el formulario para llenarle el correo a otra persona.
+ * Quien ya tiene su credencial recibe el enlace de nuevo por correo. La pantalla se la muestra solo a quien probó que
+ * es suya (`owner`), y no a quien escriba el correo de otra persona; una dada de baja no se le muestra a nadie. El
+ * enlace se reenvía una vez cada diez minutos por correo y evento, para que nadie use el formulario para llenarle el
+ * correo a otra persona.
  */
-async function resendExisting(repo: Repo, args: { event: EventRecord; person: Person; pass: Pass; ticketType: TicketType; lang: Lang; origin?: string | null }): Promise<RegistrationResult> {
+async function resendExisting(
+  repo: Repo,
+  args: { event: EventRecord; person: Person; pass: Pass; ticketType: TicketType; lang: Lang; origin?: string | null },
+  owner: boolean,
+): Promise<RegistrationResult> {
   const ticketType = (await repo.getTicketType(args.pass.ticketTypeId)) ?? args.ticketType;
   const resend = linkResendAttempts();
   const resendKey = `${args.event.id}:${args.person.id}`;
-  if ((await resend.blockedFor(resendKey)) === 0) {
+  if (!args.pass.revokedAt && (await resend.blockedFor(resendKey)) === 0) {
     await resend.note(resendKey);
     await sendPassEmail({ ...args, ticketType });
   }
-  return { kind: "existing", pass: args.pass, person: args.person, event: args.event, ticketType };
+  const accessKey = owner && !args.pass.revokedAt ? await getOrCreateAccessKey(args.pass.id) : null;
+  return { kind: "existing", pass: args.pass, person: args.person, event: args.event, ticketType, owner, accessKey };
+}
+
+/**
+ * Una credencial que reservó una importación y todavía no se activó, pedida por alguien que no confirmó ese correo: se
+ * contesta que ya existe y no se toca nada. Ni se activa, ni se liga la cuenta, ni se crea su clave.
+ */
+async function reserved(repo: Repo, args: { event: EventRecord; person: Person; pass: Pass; ticketType: TicketType }): Promise<RegistrationResult> {
+  const ticketType = (await repo.getTicketType(args.pass.ticketTypeId)) ?? args.ticketType;
+  return { kind: "existing", pass: args.pass, person: args.person, event: args.event, ticketType, owner: false, accessKey: null };
 }
 
 /** El final de toda inscripción que salió: el pase activo con su cuenta, los beneficios, la clave y el correo. */
@@ -255,12 +295,13 @@ async function finishRegistration(
 ): Promise<RegistrationResult> {
   // La casilla de contacto se guarda con la inscripción que termina. A quien ya tenía su credencial no se le
   // cambia (resendExisting): si no, cualquiera que escriba su correo podría marcarla por otra persona.
-  const pass = await repo.updatePass(args.pass.id, { account: args.account, status: "active", txHash: args.txHash, chainNumber: args.chainNumber, contactConsent: args.contactConsent });
+  // Sin txHash (el contrato dijo que ya tenía pase) no se toca el guardado: puede ser el de otro pedido a la vez.
+  const pass = await repo.updatePass(args.pass.id, { account: args.account, status: "active", txHash: args.txHash ?? undefined, chainNumber: args.chainNumber, contactConsent: args.contactConsent });
   await repo.grantTicketBenefits(pass.id);
   const accessKey = await getOrCreateAccessKey(pass.id);
   const url = await sendPassEmail({ event: args.event, person: args.person, pass, ticketType: args.ticketType, lang: args.lang, origin: args.origin });
   const paid = args.ticketType.priceUsdc > 0;
-  return { kind: "created", pass, person: args.person, event: args.event, ticketType: args.ticketType, accessKey, url, paid, txHash: args.txHash, chainNumber: args.chainNumber };
+  return { kind: "created", pass, person: args.person, event: args.event, ticketType: args.ticketType, accessKey, url, paid, txHash: pass.txHash, chainNumber: args.chainNumber };
 }
 
 /** La cuenta ya tenía su pase en el contrato (una inscripción anterior que no llegó a guardarse): el número sale de ahí. */
@@ -274,10 +315,17 @@ async function chainNumberFromStatus(contractId: string, account: string): Promi
 
 /**
  * Liga la cuenta propia a la persona, o dice por qué no: una cuenta es de una sola persona y una persona tiene una
- * sola cuenta propia (el contrato da un pase por cuenta, y dos personas con la misma cuenta se pisarían).
+ * sola cuenta propia (el contrato da un pase por cuenta, y dos personas con la misma cuenta se pisarían). Con el correo
+ * confirmado, una liga que choca se mueve: la de antes pudo nacer de un correo escrito a mano, y dejarla trabaría para
+ * siempre a la dueña del correo.
  */
-async function linkOwnAccount(repo: Repo, person: Person, account: string): Promise<RegistrationResult | null> {
+async function linkOwnAccount(repo: Repo, person: Person, account: string, confirmed: boolean): Promise<RegistrationResult | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
+    if (confirmed) {
+      if ((await repo.getWalletLink(person.id))?.publicKey === account) return null;
+      if (await repo.moveWalletLink({ personId: person.id, provider: "pollar", publicKey: account })) return null;
+      continue;
+    }
     const ofAccount = await repo.getWalletLinkByAccount(account);
     if (ofAccount && ofAccount.personId !== person.id) return failed("wallet_taken", `la cuenta ${account} ya es de otra persona`);
     const ofPerson = await repo.getWalletLink(person.id);
@@ -298,10 +346,11 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   let ticketType = await repo.getTicketType(input.ticketTypeId);
   // Las credenciales de oradores, jurado, voluntarios y demás se entregan por invitación: no se piden desde la página.
   if (!ticketType || ticketType.eventId !== event.id || !isPublicKind(ticketType.credentialKind)) throw new RegistrationNotFound("ticket");
+  // En un servidor nuevo, los canales se crean mientras friendbot crea la cuenta de la persona.
+  prepareChannels();
   // El de la entrada, o el del evento. Si el evento abrió antes de que esta entrada tuviera el suyo, se crea ahora.
   let contractId = await ensureTicketTypeContract(repo, event, ticketType);
   let paid = ticketType.priceUsdc > 0;
-  const email = normalizeEmail(input.email);
   const name = input.name.trim();
 
   // El freno: cada inscripción nueva crea una cuenta, la fondea y manda una transacción que paga el
@@ -321,28 +370,74 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
     const proof = await verifyWalletProof(repo, input.wallet);
     if (!proof.ok) return failed("wallet_invalid", `la prueba de la cuenta no vale (${proof.why})`);
     own = proof.publicKey;
-  } else if (input.selfService && pollarEnabled()) {
+  } else if (input.selfService && pollarEnabled() && (paid || !guestSignupEnabled())) {
     return failed("wallet_required", "con Pollar prendido, quien se inscribe entra con su cuenta");
+  }
+
+  // El correo que vale: el que Pollar confirma para esa cuenta o, si no lo confirma, el que escribió la persona.
+  const identity = own ? await pollarPerson(own) : null;
+  if (own && identity?.kind === "unknown") return failed("wallet_invalid", `Pollar no conoce la cuenta ${own}`);
+  const confirmed = identity?.kind === "confirmed";
+  const email = confirmed ? identity.email : normalizeEmail(input.email);
+  const selected = ticketType;
+
+  /** Lo que se contesta si ese pase ya es de alguien, o null si es una inscripción que se puede seguir. */
+  const alreadyTaken = async (person: Person, pass: Pass): Promise<RegistrationResult | null> => {
+    if (pass.status === "pending") {
+      return pass.importRunId && input.selfService && !confirmed ? reserved(repo, { event, person, pass, ticketType: selected }) : null;
+    }
+    const sameEmail = confirmed && emailKey(person.email) === emailKey(email);
+    if (sameEmail) await repo.setPersonName(person.id, name);
+    const owner = sameEmail || (own !== null && pass.account === own);
+    const current = sameEmail ? ((await repo.getPersonById(person.id)) ?? person) : person;
+    return resendExisting(repo, { event, person: current, pass, ticketType: selected, lang: input.lang, origin: input.origin }, owner);
+  };
+
+  // La cuenta ya tiene su credencial en este evento, aunque la haya sacado con otro correo: es esa, y no otra más.
+  const ofAccount = own ? await repo.findPassByAccount(event.id, own) : null;
+  const accountHolder = ofAccount && ofAccount.status !== "pending" ? await repo.getPersonById(ofAccount.personId) : null;
+  if (ofAccount && accountHolder) {
+    const taken = await alreadyTaken(accountHolder, ofAccount);
+    if (taken) return taken;
   }
 
   const known = await repo.getPersonByEmail(email);
   const existingPass = known ? await repo.findPass(event.id, known.id) : null;
-  if (known && existingPass && existingPass.status !== "pending") {
-    return resendExisting(repo, { event, person: known, pass: existingPass, ticketType, lang: input.lang, origin: input.origin });
+  if (known && existingPass) {
+    const taken = await alreadyTaken(known, existingPass);
+    if (taken) return taken;
   }
 
-  if (own) {
+  if (own && !confirmed) {
     // Antes de tocar a la persona: una cuenta de otra persona no cambia ni su nombre.
-    const ofAccount = await repo.getWalletLinkByAccount(own);
-    if (ofAccount && ofAccount.personId !== known?.id) return failed("wallet_taken", `la cuenta ${own} ya es de otra persona`);
+    const linked = await repo.getWalletLinkByAccount(own);
+    if (linked && linked.personId !== known?.id) return failed("wallet_taken", `la cuenta ${own} ya es de otra persona`);
   }
 
-  const person = await repo.upsertPerson({ name, email });
+  // La credencial lleva el nombre guardado de la persona: a quien escribió un correo ajeno le mostraría de quién es.
+  // Si lo único que tiene es esta inscripción a medias, el nombre lo puso quien la empezó y se puede corregir.
+  if (input.selfService && pollarEnabled() && !confirmed && known && known.name !== name) {
+    const passes = await repo.listPassesOf({ personId: known.id, account: "" });
+    if (!existingPass || existingPass.importRunId || passes.length > 1) return failed("email_unconfirmed", `la persona ${known.id} ya está con otro nombre`);
+    await repo.setPersonName(known.id, name);
+  }
+
+  let person = await repo.upsertPerson({ name, email });
+  if (confirmed && person.name !== name) {
+    await repo.setPersonName(person.id, name);
+    person = (await repo.getPersonById(person.id)) ?? person;
+  }
   if (own) {
-    const problem = await linkOwnAccount(repo, person, own);
+    const problem = await linkOwnAccount(repo, person, own, confirmed);
     if (problem) return problem;
   }
-  let pass = existingPass ?? (await findOrCreatePass(repo, event, person, ticketType));
+  let pass = existingPass;
+  if (!pass) {
+    pass = await findOrCreatePass(repo, event, person, ticketType);
+    // Entre la lectura de arriba y esta pudo aparecer: otro pedido con el mismo correo, o una importación.
+    const taken = await alreadyTaken(person, pass);
+    if (taken) return taken;
+  }
   if (pass.ticketTypeId !== ticketType.id) {
     // Quedó una inscripción empezada con otra entrada (la red falló a mitad de camino): sigue con la de ahora.
     pass = await repo.updatePass(pass.id, { ticketTypeId: ticketType.id });
@@ -363,6 +458,11 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
       paid = own.priceUsdc > 0;
     }
   }
+  if (paid) {
+    // Antes de crear una cuenta o de comprar USDC. Si la red no contesta no se decide nada: sigue, y lo dice la compra.
+    const other = await chargesOtherAsset(contractId).catch(() => false);
+    if (other) return failed("other_asset", `el contrato ${contractId} no cobra con el USDC de este Rumbo (${getTestAsset().contract})`);
+  }
   const diet = cleanDiet(input.diet);
   if (diet && pass.diet !== diet) pass = await repo.updatePass(pass.id, { diet });
   const contactConsent = input.contactConsent === true;
@@ -380,9 +480,9 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   const accounts = getAccountProvider(repo);
   let account: string;
   try {
-    account = await accounts.getOrCreateForPerson(person.id);
+    account = await accounts.getOrCreateForPerson(person.id, paid ? ticketType.priceUsdc : 0);
   } catch (error) {
-    return failed("network", describe(error));
+    return chainFailure(error);
   }
 
   let txHash: string | null = null;
@@ -477,7 +577,20 @@ export async function completeRegistration(input: CompletionInput): Promise<Regi
   if (!view) return failed("misconfigured", `no existe el pase ${request.passId}`);
   const { event, person, ticketType } = view;
   if (input.slug !== undefined && input.slug !== event.slug) return failed("signature_expired", "el pedido de firma es de otro evento");
-  if (view.pass.status !== "pending") return resendExisting(repo, { event, person, pass: view.pass, ticketType, lang: input.lang, origin: input.origin });
+  // La firma ya probó que la cuenta es de quien manda esto. Mientras firmaba pudo cambiar todo lo demás.
+  const account = request.publicKey;
+  const emailConfirmed = async () => {
+    const identity = await pollarPerson(account);
+    return identity.kind === "confirmed" && emailKey(identity.email) === emailKey(person.email);
+  };
+  if (view.pass.status !== "pending") {
+    const owner = view.pass.account === account || (await emailConfirmed());
+    return resendExisting(repo, { event, person, pass: view.pass, ticketType, lang: input.lang, origin: input.origin }, owner);
+  }
+  // Una importación reservó ese correo para alguien (una oradora): la activa solo quien lo tiene confirmado.
+  if (view.pass.importRunId && !(await emailConfirmed())) return reserved(repo, { event, person, pass: view.pass, ticketType });
+  // La dueña del correo entró con su cuenta y la liga se movió a la suya: este pedido era de la cuenta de antes.
+  if ((await repo.getWalletLink(person.id))?.publicKey !== account) return failed("signature_expired", "la persona ya no tiene ligada esa cuenta");
 
   const common = { event, person, pass: view.pass, ticketType, account: request.publicKey, contactConsent: view.pass.contactConsent, lang: input.lang, origin: input.origin };
   try {

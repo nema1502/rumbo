@@ -4,20 +4,23 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   min-height: calc(100dvh - var(--alto-cabecera) - 72px);
 }
 .panel-cabecera { display: grid; gap: 8px; }
 .panel-sobre {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0;
-  color: var(--tinta-2); font-weight: 600; font-size: 0.95rem;
+  color: var(--acento-texto); font-weight: 700; font-size: 0.95rem;
 }
 /* Con la cuenta: la vuelta a Mis eventos, arriba del nombre del evento (con el blanco de toque entero) */
 .panel-mis-eventos { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0 -6px; font-weight: 600; }
 .panel-mis-eventos::before { content: "←"; margin-right: 6px; }
-.panel-cabecera h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); }
-.panel-cabecera .bajada { color: var(--tinta-2); }
-.panel h2 { font-size: 1.25rem; }
+.panel-cabecera h1 { font-size: var(--titulo); overflow-wrap: anywhere; }
+.panel-cabecera .bajada { color: var(--tinta-2); line-height: 1.4; }
+.panel-enlace-evento { border-top: 1px solid var(--linea); padding-top: 12px; }
+.panel-enlace-evento .enlace-evento-url { background: var(--tarjeta); word-break: normal; }
+.panel-enlace-evento .enlace-evento-acciones { gap: 8px 12px; }
+.panel h2 { font-size: 1.5rem; }
 .tarjeta > .chico { margin-bottom: 12px; }
 
 /* Los cuatro contadores, cada uno con su barra */
@@ -33,9 +36,9 @@
 }
 .contador-detalle, .contador-extra { color: var(--apagado); font-size: 0.9rem; }
 .barra { height: 8px; border-radius: 999px; background: var(--linea); overflow: hidden; margin-top: 6px; }
-.barra > span { display: block; height: 100%; border-radius: 999px; background: var(--acento); transition: width 0.4s var(--suave); }
+.barra > span { display: block; height: 100%; border-radius: 999px; background: var(--acento-texto); transition: width 0.4s var(--suave); }
 .barra-verde > span { background: var(--verde); }
-.barra-amarillo > span { background: var(--amarillo); }
+.barra-amarillo > span { background: var(--amarillo-barra); }
 
 /* Lo que trajo el último contraste con la cadena */
 .cadena-detalle { display: grid; gap: 6px; }
@@ -58,6 +61,11 @@
 }
 .puesto-nombre { font-weight: 600; display: block; }
 .puesto-donde { color: var(--apagado); font-size: 0.85rem; display: block; }
+/* Los celulares anotados en el puesto, para sacar a alguno sin cambiar el código a los demás */
+.puesto-celulares { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--linea); }
+.puesto-celulares ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.puesto-celular { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 6px 0; }
+.puesto-celular-id { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-weight: 600; }
 .boton-chico { min-height: 40px; padding: 0 14px; font-size: 0.9rem; }
 /* En el celular, ningún botón por debajo de los 44 px que pide un dedo */
 @media (max-width: 560px) { .boton-chico { min-height: 44px; } }
@@ -69,7 +77,7 @@
 .doble-que { color: var(--tinta-2); }
 
 /* La lista de pases */
-.pases-cabecera { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.pases-cabecera { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
 .pases-cabecera h2 { margin-right: auto; }
 .pases-cabecera .campo { flex: 1 1 200px; max-width: 320px; }
 .pases-cabecera .campo input { min-height: 44px; padding: 8px 14px; }
@@ -87,7 +95,7 @@
 .pase-entrada { grid-area: entrada; color: var(--tinta-2); font-size: 0.95rem; }
 .pase-estado { grid-area: estado; }
 .pase-canjes { grid-area: canjes; display: flex; flex-wrap: wrap; gap: 6px; }
-.pase-accion { grid-area: accion; }
+.pase-accion { grid-area: accion; display: grid; gap: 6px; max-width: 180px; }
 
 /* La acción principal abajo, fija, con un degradado corto que no tapa el contenido (el informe: Imprimir) */
 .panel-accion {
@@ -111,8 +119,8 @@
   border: 1px solid var(--linea); background: var(--papel); color: var(--tinta); font-family: ui-monospace, monospace; font-size: 0.9rem;
 }
 .panel-salir button.enlace, .mis-eventos button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
-/* Mis eventos: "Crear evento" al pie, con "Salir" al lado */
-.mis-eventos .pantalla-accion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+/* Mis eventos: "Crear evento" al pie, con "Salir" al lado. Con fondo pleno, lo que pasa por detrás no se ve cortado */
+.mis-eventos .pantalla-accion { background: var(--papel); border-top: 1px solid var(--linea); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .mis-eventos .pantalla-accion .boton { flex: 1 1 260px; }
 
 /* Entrar con la clave */
@@ -155,7 +163,9 @@
   }
 }
 @media (max-width: 560px) {
-  .contador { padding: 14px 16px; }
+  .contadores { gap: 10px; }
+  .contador { padding: 12px; overflow-wrap: anywhere; }
+  .contador-etiqueta { line-height: 1.25; }
   .contador-valor { font-size: 2rem; }
   .panel-accion .boton { width: 100%; }
   .panel-accion-estado { display: none; }
@@ -173,11 +183,7 @@
 
 /* Impreso: en blanco y negro, sin la cabecera ni los botones, con el pie de Rumbo */
 @media print {
-  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
-    --papel: #fff; --tarjeta: #fff; --tinta: #000; --tinta-2: #222; --apagado: #444; --linea: #bbb;
-    --verde: #1a5c50; --acento: #333; --amarillo: #777;
-    color-scheme: light;
-  }
+  .barra > span { background: var(--tinta-2); }
   body { font-size: 12pt; }
   body::before, .cabecera, .pie, .no-imprimir { display: none !important; }
   .principal { padding: 0; }

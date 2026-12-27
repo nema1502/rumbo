@@ -1,18 +1,25 @@
+// In English: the organizer's panel and the sponsor report, on the server. Access keys, station codes, the numbers, and the
+// comparison with the contracts.
+//
 // El panel de quien organiza y el informe para quien auspicia, del lado del servidor: la clave con la
 // que se entra al panel de cada evento, los códigos de puesto que reciben los voluntarios, los números
 // que salen del espejo en la base y el contraste con la cadena (status, attendees e info del contrato).
 // No importa nada de Next, así los scripts también lo pueden usar; lo que depende del pedido HTTP
 // (la cookie, las respuestas) está en panel-sesion.ts. Las tablas propias están en migrations/003-panel.sql.
+import { eventEditForm } from "./editar-evento.ts";
 import { teamCode } from "./evento/equipo.ts";
-import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { translate, type Lang } from "../i18n/index.ts";
 import type { CredentialKind } from "../lib/credential-kinds.ts";
 import type { ScanVia } from "../lib/escaner-api.ts";
 import { localLogoOrNull } from "../lib/logo.ts";
 import { base32Encode, bytesToBase64url } from "../lib/qr-codec.ts";
 import { STATION_CODE_LENGTH, isValidStationCode, normalizeStationCode } from "../lib/station-code.ts";
+import { isRafflePrize } from "./evento/incluye.ts";
 import { getDb, jsonParam, readJson, type Db } from "./base/index.ts";
+import { shortAccount } from "./coorganizar.ts";
 import { BUSY, tryExclusive } from "./compartido.ts";
+import { explorerUrl, reportNetwork } from "./explorador.ts";
 import { describeForLog } from "./log.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import {
@@ -20,15 +27,20 @@ import {
   getRepo,
   type Benefit,
   type BenefitKind,
+  type EventActionKind,
+  type EventActionVia,
   type EventRecord,
   type GrantSource,
   type Pass,
   type PassStatus,
   type Repo,
+  type TicketType,
 } from "./repo.ts";
 import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
 import { isListOnly } from "./evento/por-lista.ts";
+import { pollarRejected } from "./kit/publicar.ts";
 import { isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
+import { forgetScanners, scannerSessionsByEvent } from "./sesion-escaner.ts";
 
 // ---------- La base ----------
 // Las tablas del panel (003-panel.sql) viven en la base de siempre (src/server/base), con el resto.
@@ -43,16 +55,33 @@ const isPendingSync = (row: { synced: boolean; duplicate: boolean; error: string
 /** Quince bytes al azar: veinticuatro letras y números en base32. */
 const ORGANIZER_KEY_BYTES = 15;
 
+/**
+ * Cómo queda la clave en la base. En producción va cifrada (base/cifrado.ts), así una copia de la base no abre los
+ * paneles, y en base64 porque la columna es de texto. En SQLite de desarrollo queda tal cual.
+ */
+const SEALED_KEY = "cifrada:";
+const keyContext = (eventId: string) => `organizer_keys.key:${eventId}`;
+const sealKey = (eventId: string, key: string): string => {
+  const { secrets } = getDb();
+  return secrets.encrypted ? SEALED_KEY + Buffer.from(secrets.sealBytes(Buffer.from(key, "utf8"), keyContext(eventId))).toString("base64") : key;
+};
+const openKey = (eventId: string, stored: string): string =>
+  stored.startsWith(SEALED_KEY) ? Buffer.from(getDb().secrets.openBytes(new Uint8Array(Buffer.from(stored.slice(SEALED_KEY.length), "base64")), keyContext(eventId))).toString("utf8") : stored;
+
 /** La clave con la que se entra al panel del evento. La crea la primera vez que hace falta. */
 export async function getOrCreateOrganizerKey(eventId: string): Promise<string> {
   const db = getDb();
   const select = async () => (await db.one("SELECT key FROM organizer_keys WHERE event_id = ?", [eventId]))?.key as string | undefined;
   const found = await select();
-  if (found) return found;
+  if (found) {
+    // Una clave de antes de que se cifraran: se cifra ahora, la primera vez que se usa.
+    if (db.secrets.encrypted && !found.startsWith(SEALED_KEY)) await db.run("UPDATE organizer_keys SET key = ? WHERE event_id = ? AND key = ?", [sealKey(eventId, found), eventId, found]);
+    return openKey(eventId, found);
+  }
   // Si dos pedidos llegan a la vez, gana el primero y el otro lee la clave que quedó.
   const key = base32Encode(new Uint8Array(randomBytes(ORGANIZER_KEY_BYTES)));
-  await db.run("INSERT INTO organizer_keys (event_id, key, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", [eventId, key, now()]);
-  return (await select()) as string;
+  await db.run("INSERT INTO organizer_keys (event_id, key, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", [eventId, sealKey(eventId, key), now()]);
+  return openKey(eventId, (await select()) as string);
 }
 
 /**
@@ -70,6 +99,30 @@ export async function verifyOrganizerKey(eventId: string, key: string | null | u
   const expected = Buffer.from(await getOrCreateOrganizerKey(eventId), "utf8");
   const given = Buffer.from(key.trim().toUpperCase(), "utf8");
   return expected.length === given.length && timingSafeEqual(expected, given);
+}
+
+// ---------- Lo que se hizo en cada evento ----------
+
+/** Cuántas acciones muestra el panel. */
+const PANEL_ACTIONS = 30;
+
+/** Quién hizo algo en el panel: con la cuenta de organizador, o con la clave (organizer null). Es la forma de PanelAccess. */
+export interface PanelActor {
+  via: EventActionVia;
+  organizer: { id: string } | null;
+}
+
+/**
+ * Anota lo que se acaba de hacer en el panel (event_actions, 024-registro-evento.sql). Se llama después de que la acción salió bien.
+ * Si anotarlo falla, la acción ya está hecha: queda dicho en el registro del servidor y no se contesta con un error.
+ */
+export async function recordPanelAction(event: EventRecord, actor: PanelActor, action: EventActionKind, repo: Repo = getRepo()): Promise<void> {
+  const organizerId = actor.via === "organizer" ? (actor.organizer?.id ?? null) : null;
+  try {
+    await repo.recordEventAction({ eventId: event.id, action, via: organizerId ? "organizer" : "key", organizerId });
+  } catch (error) {
+    console.error(`[panel] No se pudo anotar ${action} del evento ${event.id}: ${describeForLog(error)}`);
+  }
 }
 
 // ---------- Los códigos de puesto ----------
@@ -93,7 +146,20 @@ export interface StationCode {
   createdAt: string;
 }
 
-/** Un código de puesto con cómo se llama y dónde está, para mostrarlo. */
+/** Un celular de voluntario que se anotó en un puesto con su ficha de sesión (sesion-escaner.ts). */
+export interface PanelScanner {
+  /** El id que se da el celular (lo escribe el escáner al abrir el puesto) o el que trae la ficha. */
+  scannerId: string;
+  /** La primera y la última vez que este celular habló con el servidor con la ficha de ese puesto. */
+  firstSeenAt: string;
+  lastSeenAt: string;
+  /** Cuándo lo sacó quien organiza del puesto, o null si sigue dentro. */
+  revokedAt: string | null;
+}
+
+/**
+ * Un código de puesto con cómo se llama y dónde está, para mostrarlo.
+ */
 export interface PanelStation extends StationCode {
   /** El nombre del beneficio; null para la puerta (la interfaz pone "Puerta") y para un stand. En una mesa entera, los nombres de los canjes que abre. */
   benefitName: string | null;
@@ -101,6 +167,8 @@ export interface PanelStation extends StationCode {
   standName: string | null;
   /** Dónde se canjea: la mesa que el beneficio dijo, o la mesa entera si el código abre sus canjes juntos. */
   station: string | null;
+  /** Los celulares que están (o estuvieron) en el puesto: el panel puede sacar a uno sin cambiar el código a los demás. */
+  scanners: PanelScanner[];
 }
 
 /** El stand que abre un código de puesto de tipo "stand". */
@@ -119,19 +187,39 @@ export interface StationAccess {
   stand: StationStand | null;
   /** Los canjes que abre el código de una mesa entera (los que tienen la misma mesa); vacío en los demás códigos. */
   mesaBenefits: Benefit[];
+  mesaKey: string | null;
   /** El catálogo entero del evento, para que el escáner sepa qué puede ver en una credencial. */
   benefits: Benefit[];
   /** La clave pública del evento en base64url: con ella el escáner verifica los QR sin red (la privada no sale del servidor). */
   publicKey: string;
 }
 
-const rowToStation = (row: Record<string, unknown>): StationCode => ({
+// El nombre agrupa, pero no identifica: renombrar o reordenar no cambia los permisos.
+// Si cambian los integrantes, el código anterior no autoriza el grupo nuevo.
+function sharedTables(benefits: Benefit[]): Map<string, string> {
+  const groups = new Map<string, string[]>();
+  for (const b of benefits) {
+    if (!b.station) continue;
+    const ids = groups.get(b.station) ?? [];
+    ids.push(b.id);
+    groups.set(b.station, ids);
+  }
+  const tables = new Map<string, string>();
+  for (const [name, ids] of groups) {
+    if (ids.length < 2) continue;
+    const key = createHash("sha256").update(JSON.stringify(ids.sort())).digest("base64url");
+    tables.set(key, name);
+  }
+  return tables;
+}
+
+const rowToStation = (row: Record<string, unknown>, tables: Map<string, string>): StationCode => ({
   code: String(row.code),
   eventId: String(row.event_id),
-  kind: String(row.kind) as StationKind,
+  kind: row.mesa_key != null ? "mesa" : String(row.kind) as StationKind,
   benefitId: row.benefit_id === null || row.benefit_id === undefined ? null : String(row.benefit_id),
   standId: row.stand_id === null || row.stand_id === undefined ? null : String(row.stand_id),
-  mesa: row.mesa === null || row.mesa === undefined ? null : String(row.mesa),
+  mesa: tables.get(String(row.mesa_key)) ?? null,
   createdAt: String(row.created_at),
 });
 
@@ -143,28 +231,30 @@ async function newStationCode(db: Db): Promise<string> {
   }
 }
 
-export async function listStationCodes(eventId: string): Promise<StationCode[]> {
+export async function listStationCodes(eventId: string, tables?: Map<string, string>): Promise<StationCode[]> {
   const rows = await getDb().all("SELECT * FROM station_codes WHERE event_id = ? ORDER BY CASE kind WHEN 'gate' THEN 0 WHEN 'benefit' THEN 1 ELSE 2 END, created_at", [eventId]);
-  return rows.map(rowToStation);
+  const names = tables ?? sharedTables(await getRepo().listBenefits(eventId));
+  return rows.map((row) => rowToStation(row, names)).filter((c) => c.kind !== "mesa" || c.mesa !== null);
 }
 
 /** Los códigos de puesto del evento: uno para la puerta, uno por canje, uno por stand y uno por mesa compartida. Crea los que falten. */
 export async function ensureStationCodes(event: EventRecord, repo: Repo = getRepo()): Promise<StationCode[]> {
   const db = getDb();
-  const existing = await listStationCodes(event.id);
+  const benefits = await repo.listBenefits(event.id);
+  const tables = sharedTables(benefits);
+  const existing = await listStationCodes(event.id, tables);
   // ON CONFLICT: si dos pedidos abren el panel a la vez, el segundo no choca con el código que ya creó el primero.
-  const insert = async (kind: StationKind, benefitId: string | null, standId: string | null, mesa: string | null = null) =>
-    db.run("INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", [
+  const insert = async (kind: Exclude<StationKind, "mesa">, benefitId: string | null, standId: string | null, mesaKey: string | null = null) =>
+    db.run("INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", [
       await newStationCode(db),
       event.id,
       kind,
       benefitId,
       standId,
-      mesa,
+      mesaKey,
       now(),
     ]);
   if (!existing.some((c) => c.kind === "gate")) await insert("gate", null, null);
-  const benefits = await repo.listBenefits(event.id);
   for (const benefit of benefits) {
     if (!existing.some((c) => c.kind === "benefit" && c.benefitId === benefit.id)) await insert("benefit", benefit.id, null);
   }
@@ -175,12 +265,10 @@ export async function ensureStationCodes(event: EventRecord, repo: Repo = getRep
   }
   // Una mesa que comparten dos o más canjes abre con un solo código, y el escáner elige qué se entrega. Los
   // códigos por canje quedan: los que ya repartieron las fichas con el de antes siguen valiendo.
-  const mesas = [...new Set(benefits.map((b) => b.station).filter((m): m is string => Boolean(m)))];
-  for (const mesa of mesas) {
-    if (benefits.filter((b) => b.station === mesa).length < 2) continue;
-    if (!existing.some((c) => c.kind === "mesa" && c.mesa === mesa)) await insert("mesa", null, null, mesa);
+  for (const [key, name] of tables) {
+    if (!existing.some((c) => c.kind === "mesa" && c.mesa === name)) await insert("benefit", null, null, key);
   }
-  return listStationCodes(event.id);
+  return listStationCodes(event.id, tables);
 }
 
 /**
@@ -194,10 +282,15 @@ export async function regenerateStationCode(event: EventRecord, input: string, r
   const db = getDb();
   const row = await db.one("SELECT * FROM station_codes WHERE code = ? AND event_id = ?", [code, event.id]);
   if (!row) return null;
-  const old = rowToStation(row);
-  await db.run("DELETE FROM station_codes WHERE code = ? AND event_id = ?", [code, event.id]);
-  const fresh = await ensureStationCodes(event, repo);
-  return fresh.find((c) => c.kind === old.kind && c.benefitId === old.benefitId && c.standId === old.standId && c.mesa === old.mesa) ?? null;
+  const old = rowToStation(row, sharedTables(await repo.listBenefits(event.id)));
+  if (old.kind === "mesa" && !old.mesa) return null;
+  // Una sola escritura: si falla el reemplazo sigue el anterior. Si otro pedido ya lo cambió, no pisamos el nuevo.
+  const fresh = await newStationCode(db);
+  const createdAt = now();
+  const changed = await db.run("UPDATE station_codes SET code = ?, created_at = ? WHERE code = ? AND event_id = ?", [fresh, createdAt, code, event.id]);
+  if (!changed) return null;
+  await forgetScanners(event.id, code);
+  return { ...old, code: fresh, createdAt };
 }
 
 /** Para el escáner: a qué evento y puesto corresponde lo que escribió el voluntario, o null. */
@@ -207,10 +300,12 @@ export async function resolveStationCode(input: string, repo: Repo = getRepo()):
   const db = getDb();
   const row = await db.one("SELECT * FROM station_codes WHERE code = ?", [code]);
   if (!row) return null;
-  const station = rowToStation(row);
-  const event = await repo.getEventById(station.eventId);
+  const event = await repo.getEventById(String(row.event_id));
   if (!event) return null;
   const benefits = await repo.listBenefits(event.id);
+  const station = rowToStation(row, sharedTables(benefits));
+  if (station.kind === "mesa" && !station.mesa) return null;
+  if (!["gate", "benefit", "stand", "mesa"].includes(station.kind)) return null;
   const benefit = station.benefitId ? (benefits.find((b) => b.id === station.benefitId) ?? null) : null;
   // Un código de mesa sin su beneficio (o de la mesa de un beneficio de otro evento) no abre nada: nunca cae a la puerta.
   if (station.kind === "benefit" && !benefit) return null;
@@ -223,7 +318,7 @@ export async function resolveStationCode(input: string, repo: Repo = getRepo()):
   // Una mesa entera abre sus canjes juntos: si ya no queda ninguno con esa mesa, el código se cierra.
   const mesaBenefits = station.kind === "mesa" ? benefits.filter((b) => b.station === station.mesa) : [];
   if (station.kind === "mesa" && mesaBenefits.length === 0) return null;
-  return { event, kind: station.kind, benefit, stand, mesaBenefits, benefits, publicKey: bytesToBase64url(await getEventPublicKey(event.id)) };
+  return { event, kind: station.kind, benefit, stand, mesaBenefits, mesaKey: station.kind === "mesa" ? String(row.mesa_key) : null, benefits, publicKey: bytesToBase64url(await getEventPublicKey(event.id)) };
 }
 
 // ---------- El estado del panel ----------
@@ -261,6 +356,7 @@ export interface PanelPass {
   /** El equipo, si el evento se inscribe por equipos. */
   team: string | null;
   status: PassStatus;
+  revokedAt?: string | null;
   /** Si el pase tiene cuenta en la cadena (y por eso se puede contrastar). */
   onChain: boolean;
   createdAt: string;
@@ -292,8 +388,12 @@ export interface Tally {
 export interface PanelCounters {
   /** Credenciales emitidas: pases activos o que ya entraron. */
   issued: number;
-  /** Pases que todavía no se activaron (el pago no terminó). */
+  /** Pases que todavía no se activaron: la suma de los dos de abajo. */
   pending: number;
+  /** De esos, los de entradas pagas: el pago no terminó. */
+  pendingPayment: number;
+  /** De esos, los de entradas gratis: nadie debe nada, falta prepararles la cuenta y anotarlos (una importación a medio mandar). */
+  pendingSetup: number;
   capacity: number | null;
   checkedIn: number;
   lunch: Tally;
@@ -325,6 +425,7 @@ export interface PanelTicketTypeRow {
 }
 
 export interface PanelState {
+  edit: ReturnType<typeof eventEditForm>;
   generatedAt: string;
   event: PanelEvent;
   counters: PanelCounters;
@@ -343,6 +444,45 @@ export interface PanelState {
   dynamics: PanelDynamic[];
   /** Los equipos de la hackatón, de más dinámicas canjeadas a menos. */
   teams: PanelTeamRow[];
+  /** El sorteo, si el evento tiene premio del sorteo: si la lista está congelada y quién ganó (src/server/sorteo.ts). */
+  raffle: PanelRaffle | null;
+  /** Lo que se hizo en el panel (un código nuevo, una importación, un stand, la clave), lo último primero. */
+  actions: PanelAction[];
+  /**
+   * Los tipos de credencial cuyo contrato Pollar no aceptó (kit/publicar.ts): quien se inscribe con Google ahí ve
+   * "Tu cuenta no autorizó la inscripción". El panel los lista con "Reintentar" (POST /api/admin/<evento>/pollar).
+   */
+  pollarRejected: PanelPollarRejected[];
+}
+
+export interface PanelAction {
+  id: string;
+  action: EventActionKind;
+  via: EventActionVia;
+  /** La cuenta de organizador abreviada; null si se hizo con la clave (o la cuenta ya no está). */
+  by: string | null;
+  at: string;
+}
+
+export interface PanelPollarRejected {
+  id: string;
+  name: string;
+}
+
+export interface PanelRaffle {
+  prize: { id: string; name: string; stock: number | null };
+  /** Si la pantalla en vivo ya congeló la lista: sin eso no se anota a nadie. */
+  frozen: boolean;
+  winners: PanelRaffleWinner[];
+}
+
+export interface PanelRaffleWinner {
+  passId: string;
+  name: string;
+  proofUrl: string;
+  at: string;
+  /** Si ya retiró el premio en la mesa. */
+  redeemed: boolean;
 }
 
 export interface PanelDynamic {
@@ -409,6 +549,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
       kind: ticketTypeById.get(pass.ticketTypeId)?.credentialKind ?? "attendee",
       team: teamOf.get(pass.id) ?? null,
       status: pass.status,
+      revokedAt: pass.revokedAt,
       onChain: Boolean(pass.account),
       createdAt: pass.createdAt,
       checkedInAt: pass.checkedInAt,
@@ -476,11 +617,20 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   ].sort((a, b) => b.scannedAt.localeCompare(a.scannedAt));
 
   const standNames = new Map((await getDb().all("SELECT id, name FROM stands WHERE event_id = ?", [event.id])).map((s) => [String(s.id), String(s.name)]));
-  const stations: PanelStation[] = (await listStationCodes(event.id)).map((c) => {
+  // Los celulares de cada puesto, del más reciente al más viejo, con los que le sacaron al final. Una sola lectura
+  // para todo el evento: el panel se pide cada cinco segundos.
+  const scannersPorCodigo = new Map<string, PanelScanner[]>();
+  for (const s of await scannerSessionsByEvent(event.id)) {
+    const list = scannersPorCodigo.get(s.code);
+    const row: PanelScanner = { scannerId: s.scannerId, firstSeenAt: s.firstSeenAt, lastSeenAt: s.lastSeenAt, revokedAt: s.revokedAt };
+    if (list) list.push(row);
+    else scannersPorCodigo.set(s.code, [row]);
+  }
+  const stations: PanelStation[] = (await listStationCodes(event.id, sharedTables(benefits))).map((c) => {
     const benefit = c.benefitId ? benefitById.get(c.benefitId) : undefined;
     // En una mesa entera, el panel le pone los nombres de los canjes que abre al código (y la mesa como dónde).
     const nombresDeMesa = c.kind === "mesa" ? benefits.filter((b) => b.station === c.mesa).map((b) => b.name).join(", ") : null;
-    return { ...c, benefitName: c.kind === "mesa" ? nombresDeMesa : (benefit?.name ?? null), standName: c.standId ? (standNames.get(c.standId) ?? null) : null, station: c.kind === "mesa" ? (c.mesa ?? null) : (benefit?.station ?? null) };
+    return { ...c, scanners: scannersPorCodigo.get(c.code) ?? [], benefitName: c.kind === "mesa" ? nombresDeMesa : (benefit?.name ?? null), standName: c.standId ? (standNames.get(c.standId) ?? null) : null, station: c.kind === "mesa" ? (c.mesa ?? null) : (benefit?.station ?? null) };
   });
 
   // "de 200 lugares": el cupo de la base, o el del contrato si es menor (se recuerda un minuto, no se lee en cada pedido).
@@ -506,12 +656,35 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   const teams = [...teamsById.values()].sort((a, b) => b.dynamicsWon - a.dynamicsWon || a.name.localeCompare(b.name, "es"));
   for (const team of teams) team.members.sort((a, b) => a.name.localeCompare(b.name, "es"));
 
+  // El sorteo: las tablas de la lista congelada (014) y de quién ganó (025) se leen acá, sin importar vivo.ts ni sorteo.ts.
+  const rafflePrize = benefits.find(isRafflePrize);
+  let raffle: PanelRaffle | null = null;
+  if (rafflePrize) {
+    const db = getDb();
+    const frozen = (await db.one("SELECT 1 AS yes FROM raffle_lists WHERE event_id = ? LIMIT 1", [event.id])) !== null;
+    const rows = await db.all("SELECT pass_id, proof_url, created_at FROM raffle_winners WHERE benefit_id = ? ORDER BY created_at", [rafflePrize.id]);
+    const winners = rows.map((w) => {
+      const pass = passById.get(String(w.pass_id));
+      return {
+        passId: String(w.pass_id),
+        name: pass?.name ?? String(w.pass_id),
+        proofUrl: String(w.proof_url),
+        at: String(w.created_at),
+        redeemed: pass?.benefits.some((b) => b.benefitId === rafflePrize.id && b.redeemed) ?? false,
+      };
+    });
+    raffle = { prize: { id: rafflePrize.id, name: rafflePrize.name, stock: rafflePrize.stock }, frozen, winners };
+  }
+
   const state: PanelState = {
     generatedAt: now(),
     event: toPanelEvent(event),
+    edit: eventEditForm(event),
     counters: {
       issued: issuedPasses.length,
       pending: panelPasses.length - issuedPasses.length,
+      pendingPayment: ticketTypeRows.filter((t) => t.priceUsdc > 0).reduce((n, t) => n + t.pending, 0),
+      pendingSetup: ticketTypeRows.filter((t) => t.priceUsdc <= 0).reduce((n, t) => n + t.pending, 0),
       capacity,
       checkedIn: panelPasses.filter((p) => p.status === "checked_in").length,
       lunch: tally("lunch"),
@@ -528,6 +701,15 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     listOnly: isListOnly(event),
     dynamics,
     teams,
+    raffle,
+    actions: (await repo.listEventActions(event.id, PANEL_ACTIONS)).map((a) => ({
+      id: a.id,
+      action: a.action,
+      via: a.via,
+      by: a.via === "organizer" && a.organizerPublicKey ? shortAccount(a.organizerPublicKey) : null,
+      at: a.createdAt,
+    })),
+    pollarRejected: pollarRejected(ticketTypes).map((t) => ({ id: t.id, name: t.name })),
   };
   return { state, emails };
 }
@@ -549,10 +731,16 @@ export interface SponsorReport {
   checkedIn: number;
   ticketTypes: PanelTicketTypeRow[];
   benefits: PanelBenefitRow[];
-  /** El beneficio que abre el informe: el almuerzo, o el primero del catálogo. */
+  /** El beneficio que abre el informe (headlineBenefit). */
   headline: PanelBenefitRow | null;
   /** Intentos de canjear o entrar de nuevo que se rechazaron. */
   duplicatesRejected: number;
+}
+
+/** El almuerzo, si alguien lo tiene; si no, lo que más gente tiene. Un informe no abre con "0 de 0" si hay otra cosa que contar. */
+export function headlineBenefit<B extends Pick<PanelBenefitRow, "kind" | "granted">>(benefits: readonly B[]): B | null {
+  const given = benefits.filter((b) => b.granted > 0).sort((a, b) => b.granted - a.granted);
+  return given.find((b) => b.kind === "lunch") ?? given[0] ?? benefits[0] ?? null;
 }
 
 export async function getSponsorReport(event: EventRecord, repo: Repo = getRepo()): Promise<SponsorReport> {
@@ -565,7 +753,7 @@ export async function getSponsorReport(event: EventRecord, repo: Repo = getRepo(
     checkedIn: state.counters.checkedIn,
     ticketTypes: state.ticketTypes,
     benefits: state.benefits,
-    headline: state.benefits.find((b) => b.kind === "lunch") ?? state.benefits[0] ?? null,
+    headline: headlineBenefit(state.benefits),
     duplicatesRejected: state.duplicates.length,
   };
 }
@@ -603,6 +791,43 @@ export async function buildPassesCsv(event: EventRecord, lang: Lang, repo: Repo 
   return `﻿${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }
 
+/** La hora de una lectura en la zona del evento, como la lee una hoja de cálculo: 2026-12-05 12:31:04. */
+function localTime(iso: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")}:${part("second")}`;
+}
+
+/**
+ * Los canjes, uno por fila y en el orden en que se leyeron: canje, credencial, nombre, correo, hora en la zona
+ * del evento, mesa del beneficio, cómo se leyó y transacción. Los dobles no entran. Con marca de orden para Excel.
+ */
+export async function buildRedemptionsCsv(event: EventRecord, lang: Lang, repo: Repo = getRepo()): Promise<string> {
+  const [benefits, withPerson, redemptions] = await Promise.all([repo.listBenefits(event.id), repo.listPassesWithPerson(event.id), repo.listRedemptions(event.id)]);
+  const benefitById = new Map(benefits.map((b) => [b.id, b]));
+  const personOf = new Map(withPerson.map((w) => [w.pass.id, w.person] as const));
+  const t = (key: string) => translate(lang, key);
+  const header = ["canje", "pase", "nombre", "correo", "hora", "mesa", "via", "transaccion"].map((k) => t(`panel.csv.${k}`));
+  const rows = redemptions
+    .filter((r) => !r.duplicate)
+    .sort((a, b) => a.scannedAt.localeCompare(b.scannedAt))
+    .map((r) => {
+      const benefit = benefitById.get(r.benefitId);
+      const person = personOf.get(r.passId);
+      return [
+        benefit?.name ?? "",
+        r.passId,
+        person?.name ?? "",
+        person?.email ?? "",
+        localTime(r.scannedAt, event.timezone),
+        benefit?.station ?? "",
+        r.via ? t(`panel.csv.via.${r.via}`) : "",
+        r.txHash ?? "",
+      ];
+    });
+  return `﻿${[header, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
+}
+
 /**
  * Quienes aceptaron que la comunidad que organiza les escriba (la casilla opcional de la inscripción),
  * con su correo. Solo las credenciales emitidas: una inscripción que no terminó no cuenta. Lo usa el
@@ -637,6 +862,23 @@ export interface ChainMismatch {
   detail: string | null;
 }
 
+/** Con qué número se canjea un beneficio en su contrato: el que se ve en cada redeem del explorador. */
+export interface ContractBenefit {
+  index: number;
+  name: string;
+}
+
+/**
+ * Los números de los beneficios en el contrato de esas entradas (las que comparten uno), en orden. Con ellos
+ * cualquiera cuenta los canjes en el explorador, sin pasar por Rumbo. En Solana no hay llamadas a redeem que contar.
+ */
+export async function contractBenefits(ticketTypes: TicketType[], repo: Repo = getRepo()): Promise<ContractBenefit[]> {
+  if (reportNetwork() === "solana") return [];
+  const names = new Map<number, string>();
+  for (const benefit of (await Promise.all(ticketTypes.map((t) => repo.listTicketTypeBenefits(t.id)))).flat()) names.set(benefit.chainIndex, benefit.name);
+  return [...names].map(([index, name]) => ({ index, name })).sort((a, b) => a.index - b.index);
+}
+
 export interface ChainContractSummary {
   contractId: string;
   /** Los tipos de entrada que viven en ese contrato. */
@@ -647,6 +889,10 @@ export interface ChainContractSummary {
   /** Cuántos de los que entraron según la cadena son pases de este espejo. */
   knownAttendees: number;
   error: string | null;
+  /** Dónde lo ve cualquiera, sin pasar por Rumbo. Falta en las verificaciones guardadas antes de que existiera. */
+  url?: string;
+  /** Qué se entrega con cada número de redeem. Falta en las verificaciones guardadas antes de que existiera. */
+  benefits?: ContractBenefit[];
 }
 
 export interface ChainSyncSummary {
@@ -735,15 +981,18 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
   };
 
   for (const contractId of contractIds) {
-    const label = ticketTypes.filter((t) => (t.contractId ?? event.contractId) === contractId).map((t) => t.name).join(", ") || event.name;
+    const own = ticketTypes.filter((t) => (t.contractId ?? event.contractId) === contractId);
+    const label = own.map((t) => t.name).join(", ") || event.name;
+    const url = explorerUrl(reportNetwork(), "contract", contractId);
     try {
       const [info, attendees] = await Promise.all([rumboPass.info(contractId), rumboPass.attendees(contractId)]);
       const known = attendees.filter((a) => accounts.has(a)).length;
-      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error: null });
+      const benefits = await contractBenefits(own, repo);
+      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error: null, url, benefits });
       summary.unknownOnChain += attendees.length - known;
     } catch (error) {
       logChainError(`contrato ${contractId}`, error);
-      summary.contracts.push({ contractId, label, issued: 0, checkedIn: 0, attendees: 0, knownAttendees: 0, error: CHAIN_UNAVAILABLE });
+      summary.contracts.push({ contractId, label, issued: 0, checkedIn: 0, attendees: 0, knownAttendees: 0, error: CHAIN_UNAVAILABLE, url });
       summary.errors.push(`${label}: ${CHAIN_UNAVAILABLE}`);
     }
   }
@@ -794,7 +1043,7 @@ async function reconcilePass(pass: Pass, status: PassStatusOnChain, repo: Repo, 
     const real = checkIns.filter((c) => !c.duplicate);
     if (real.length === 0) {
       try {
-        const added = await repo.recordCheckIn({ clientId: `chain:${pass.id}:checkin`, eventId: pass.eventId, passId: pass.id, scannerId: CHAIN_SCANNER_ID });
+        const added = await repo.recordCheckIn({ clientId: `chain:${pass.id}:checkin`, eventId: pass.eventId, passId: pass.id, scannerId: CHAIN_SCANNER_ID }, "chain");
         await repo.markCheckIn(added.id, { synced: true });
         summary.checkInsAdded++;
       } catch (error) {
@@ -827,7 +1076,7 @@ async function reconcilePass(pass: Pass, status: PassStatusOnChain, repo: Repo, 
           passId: pass.id,
           benefitId: benefit.id,
           scannerId: CHAIN_SCANNER_ID,
-        });
+        }, "chain");
         await repo.markRedemption(added.id, { synced: true });
         summary.redemptionsAdded++;
       } catch (error) {

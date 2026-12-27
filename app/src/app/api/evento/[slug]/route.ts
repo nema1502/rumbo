@@ -1,9 +1,10 @@
-// GET /api/evento/<slug>: lo público del evento, sus entradas (con lo que incluye cada una) y su catálogo
+// GET /api/evento/<slug>: lo público del evento, sus entradas (con lo que incluye cada una, sin el premio del sorteo) y su catálogo
 // de beneficios. Sin cuentas ni contratos: eso vive en el servidor. Si el evento entra solo por lista
 // (RUMBO_LIST_ONLY_EVENTS), event.registration dice "list_only": la inscripción la lleva quien organiza y
 // POST .../inscripcion contesta 403. En los demás eventos ese campo no viene.
 import { NextResponse, type NextRequest } from "next/server";
 import { isPublicKind } from "@/lib/credential-kinds.ts";
+import { ticketIncludes } from "@/server/evento/incluye.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { getRepo } from "@/server/repo.ts";
 
@@ -25,7 +26,7 @@ export async function GET(_request: NextRequest, { params }: { params: Params })
       name: ticket.name,
       priceUsdc: ticket.priceUsdc,
       free: ticket.priceUsdc === 0,
-      benefits: (await repo.listTicketTypeBenefits(ticket.id)).map((b) => ({ id: b.id, name: b.name, kind: b.kind })),
+      benefits: ticketIncludes(await repo.listTicketTypeBenefits(ticket.id)).map((b) => ({ id: b.id, name: b.name, kind: b.kind })),
     })),
   );
 

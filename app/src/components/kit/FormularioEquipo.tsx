@@ -5,6 +5,7 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import type { TeamFormState } from "@/app/e/[slug]/equipo/actions.ts";
+import { BotonCopiarEnlace } from "@/components/evento/BotonCopiarEnlace.tsx";
 import { Aviso, Boton, BotonEnlace, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 
@@ -84,9 +85,30 @@ export function FormularioEquipo({ action, slug, eventName, rows }: Props) {
       <section className="pantalla equipo">
         <header className="pantalla-cabecera">
           <h1>{t("kit.equipo.listoTitulo")}</h1>
-          <p className="bajada">{t("kit.equipo.listoTexto", { n: state.done.registered, equipo: state.done.team })}</p>
+          <p className="bajada">{t(state.done.emailed ? "kit.equipo.listoTexto" : "kit.equipo.listoSinCorreo", { n: state.done.registered, equipo: state.done.team })}</p>
         </header>
-        <div className="pantalla-cuerpo">{state.done.failed > 0 && <Aviso tono="alerta">{t("kit.equipo.listoParcial", { n: state.done.failed })}</Aviso>}</div>
+        <div className="pantalla-cuerpo">
+          {state.done.failed > 0 && <Aviso tono="alerta">{t("kit.equipo.listoParcial", { n: state.done.failed })}</Aviso>}
+          {!state.done.emailed && (
+            <ul className="equipo-enlaces">
+              {state.done.members.map((member, i) => (
+                <li key={i} className="equipo-integrante">
+                  <strong>{member.name}</strong>
+                  {member.path ? (
+                    <div className="equipo-enlace">
+                      <a className="enlace" href={member.path}>
+                        {t("evento.listo.ver")}
+                      </a>
+                      <BotonCopiarEnlace href={member.path} etiqueta={t("evento.listo.copiar")} listo={t("evento.listo.copiado")} />
+                    </div>
+                  ) : (
+                    <p className="apagado chico">{t("kit.equipo.listoYaTenia")}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <div className="pantalla-accion">
           <BotonEnlace href={`/e/${slug}`} grande>
             {t("kit.equipo.volver")}

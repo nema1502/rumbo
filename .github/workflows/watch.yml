@@ -1,0 +1,68 @@
+name: Watch
+
+# Dos veces por día abre las páginas públicas y busca lo que tienen que decir. Sirve para dos cosas: la base que
+# usamos se pausa sola después de siete días sin uso, y si la web se cae queremos enterarnos por GitHub.
+# La lista de eventos y la página de un evento leen la base. /api/hora no sirve para esto: contesta sin tocarla.
+# Son cuatro pedidos por vez, a propósito: con cuarenta seguidos, Vercel empieza a pedir que se pruebe que somos un navegador.
+# GitHub apaga las tareas programadas de un repo público a los sesenta días sin movimiento.
+on:
+  schedule:
+    - cron: "17 11,23 * * *" # 07:17 y 19:17 en Bolivia
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Address to check, without a trailing slash"
+        default: "https://rumbo-eventos.vercel.app"
+
+permissions: {}
+
+jobs:
+  pages:
+    name: Public pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Each page answers and says what it should
+        env:
+          BASE: ${{ inputs.base || 'https://rumbo-eventos.vercel.app' }}
+        run: |
+          failed=0
+          check() { # the path, and a text that has to be on the page
+            for attempt in 1 2 3; do
+              if curl -fsSL --max-time 30 "$BASE$1" | grep -cF "$2" > /dev/null; then
+                echo "ok: $1"
+                return
+              fi
+              sleep 15
+            done
+            echo "::error::$BASE$1 does not answer, or does not say \"$2\""
+            failed=1
+          }
+          check "/" "Rumbo"
+          check "/eventos?lang=en" "Pick an event to sign up"
+          # Lo dicen los dos eventos de muestra que pasan por esta dirección: "Community hackathon" y "Sample hackathon"
+          check "/e/hackaton-comunidad?lang=en" "hackathon"
+          check "/entrar?lang=en" "Sign in with Google"
+          exit "$failed"
+
+  dependencies:
+    name: No critical vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      # Lee el archivo de versiones: no hace falta instalar nada.
+      - run: pnpm audit --prod --audit-level=critical

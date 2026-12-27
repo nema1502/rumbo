@@ -1,28 +1,43 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
+import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import "./globals.css";
+import "@/components/cuenta/cuenta.css";
 import { Marca } from "@/components/Marca.tsx";
+import { BotonCuenta } from "@/components/cuenta/BotonCuenta.tsx";
+import { FueraDelEscaner } from "@/components/escaner/FueraDelEscaner.tsx";
 import { SelectorIdioma } from "@/components/SelectorIdioma.tsx";
 import { BotonTema } from "@/components/Tema.tsx";
 import { I18nProvider } from "@/i18n/client.tsx";
 import { dictionaries, makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
+import { ACCOUNT_COOKIE } from "@/lib/cuenta.ts";
+import { pollarEnabled } from "@/server/accounts.ts";
+
+// El navegador pide colores literales antes de cargar el CSS: reflejan --papel.
+const papelDia = "#f7f2e8";
+const papelNoche = "#0b1626";
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f2e8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1626" },
+    { media: "(prefers-color-scheme: light)", color: papelDia },
+    { media: "(prefers-color-scheme: dark)", color: papelNoche },
   ],
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = makeT(await getLang());
+  const lang = await getLang();
+  const t = makeT(lang);
   return {
     title: { default: "Rumbo", template: "%s | Rumbo" },
     description: t("marca.lema"),
     applicationName: "Rumbo",
+    // Instalado en el celular abre en /inicio. El escáner y la credencial se instalan aparte, cada uno con lo suyo.
+    manifest: `/instalar/rumbo.${lang}.webmanifest`,
+    appleWebApp: { capable: true, title: "Rumbo", statusBarStyle: "default" },
   };
 }
 
@@ -32,13 +47,14 @@ const THEME_SCRIPT = `try{var t=localStorage.getItem("rumbo.theme");if(t==="dark
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const lang = await getLang();
   const t = makeT(lang);
+  const conSesion = (await cookies()).get(ACCOUNT_COOKIE)?.value === "1";
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
@@ -48,23 +64,33 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <header className="cabecera">
             <div className="contenedor">
               <Marca etiqueta={t("nav.inicio")} />
-              <div className="acciones">
-                <Suspense fallback={null}>
-                  <SelectorIdioma />
-                </Suspense>
-                <BotonTema />
-              </div>
+              <FueraDelEscaner>
+                <div className="acciones">
+                  <Suspense fallback={null}>
+                    <SelectorIdioma />
+                  </Suspense>
+                  <BotonTema />
+                  {/* Sin Pollar no hay cuenta a la que entrar: el botón no sale (tampoco en Solana). */}
+                  {pollarEnabled() && <BotonCuenta conSesion={conSesion} />}
+                </div>
+              </FueraDelEscaner>
             </div>
           </header>
           <main className="contenedor principal">{children}</main>
-          <footer className="pie">
-            <div className="contenedor">
-              <span>{t("pie.hecho")}</span>
-              <a className="enlace" href="https://github.com/nema1502/rumbo" rel="noopener">
-                {t("pie.codigo")}
-              </a>
-            </div>
-          </footer>
+          {/* En el escáner no va el pie ni lo de la cabecera que saca de la página (FueraDelEscaner.tsx). */}
+          <FueraDelEscaner>
+            <footer className="pie">
+              <div className="contenedor">
+                <span>{t("pie.hecho")}</span>
+                <Link className="enlace" href="/eventos">
+                  {t("nav.eventos")}
+                </Link>
+                <a className="enlace" href="https://github.com/nema1502/rumbo" rel="noopener">
+                  {t("pie.codigo")}
+                </a>
+              </div>
+            </footer>
+          </FueraDelEscaner>
         </I18nProvider>
       </body>
     </html>

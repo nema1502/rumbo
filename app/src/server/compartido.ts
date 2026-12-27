@@ -4,9 +4,13 @@
 //
 //   - "sponsor": la cuenta patrocinadora arma, firma y manda una transacción a la vez, y espera a que entre,
 //     porque todas comparten su número de secuencia (stellar.ts, withSponsorLock). Quien llega después espera.
+//   - "channel:<n>": lo mismo para cada canal, las cuentas por las que salen las llamadas a los contratos (canales.ts).
 //   - "scan:<clientId>": el mismo registro del escáner no va dos veces a la vez a la cadena (escaner.ts).
 //   - "import:<id>": una sola tanda de cada importación a la vez (kit/importar.ts).
 //   - "publish:<evento>": un solo "Publicar" por evento a la vez (kit/publicar.ts).
+//   - "presence:<evento>": las lecturas con dos firmas de un evento se mandan de a una tanda (presencia/contar.ts).
+//   - "pool:<evento>": un solo "Abrir" por evento a la vez, para no depositar dos veces (presencia/pozo-evento.ts).
+//   - "pool-contract": el contrato de pozos de este servidor se crea una sola vez (presencia/contrato.ts).
 //
 // Por qué un turno con vencimiento y no pg_advisory_xact_lock: ese candado vive mientras dure la transacción, y
 // acá la transacción duraría lo que tarda la red de Stellar (hasta un minuto). Con el pooler en modo transacción

@@ -88,53 +88,97 @@ test("los canjes con la misma mesa abren con un solo código, que trae sus canje
   assert.ok(!codigos.some((c) => c.kind === "mesa"), "sin mesa compartida, no hay código de mesa");
 });
 
-test("la base deja entrar kind 'mesa' con su mesa, sin códigos de mesa dobles ni tipos inventados", async () => {
+// Reproduce resolveStationCode + stationOf de ce57f88: un kind desconocido caía a la puerta.
+async function puestoAnterior(db, code) {
+  const row = await db.one("SELECT * FROM station_codes WHERE code = ?", [code]);
+  if (!row) return null;
+  if (row.kind === "benefit") return row.benefit_id || null;
+  if (row.kind === "stand") return row.stand_id || null;
+  return "gate";
+}
+
+async function probarMigracion(db, eventId, code) {
+  assert.equal(await puestoAnterior(db, code), null, "al volver al despliegue anterior el código no abre nada");
+  const insert = () => db.run("INSERT INTO station_codes (code, event_id, kind, mesa_key, created_at) SELECT 'ZZZZZZZZMMMM', event_id, 'benefit', mesa_key, created_at FROM station_codes WHERE code = ?", [code]);
+  await assert.rejects(insert(), undefined, "una mesa, un código por evento");
+  await assert.rejects(db.run("UPDATE station_codes SET kind = 'gate' WHERE code = ?", [code]));
+  await assert.rejects(db.run("INSERT INTO station_codes (code, event_id, kind, created_at) VALUES ('ZZZZZZZZOOOO', ?, 'mesa', ?)", [eventId, ahora()]));
+}
+
+test("rollback: el despliegue anterior no abre la mesa como puerta", async () => {
   const d = await mesaDePrueba();
-  const db = getDb();
-  const falla = (sql, params, porque) => assert.rejects(db.run(sql, params), undefined, porque);
-  await falla(
-    `INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa, created_at) VALUES ('ZZZZZZZZMMMM', ?, 'mesa', NULL, NULL, ?, ?)`,
-    [d.event.id, "Mesa 1", ahora()],
-    "una mesa, un código por evento",
-  );
-  await falla(
-    `INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa, created_at) VALUES ('ZZZZZZZZPPPP', ?, 'puerta', NULL, NULL, NULL, ?)`,
-    [d.event.id, ahora()],
-    "el tipo es uno de cuatro",
-  );
-  await falla(
-    `INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa, created_at) VALUES ('ZZZZZZZZOOOO', ?, 'mesa', NULL, NULL, NULL, ?)`,
-    [d.event.id, ahora()],
-    "un código de mesa lleva su mesa",
-  );
+  await probarMigracion(getDb(), d.event.id, d.mesa.code);
+  assert.equal(await puestoAnterior(getDb(), d.codigos.find((c) => c.kind === "gate").code), "gate");
 });
 
-test("las migraciones de Postgres dejan entrar kind 'mesa', con el índice por mesa y la restricción de tipos", async () => {
+test("Postgres: índice de mesa y rollback cerrado", async () => {
   const db = openPglite(null, plainSecrets);
   try {
     await migratePostgres(db, MIGRACIONES_PG);
     await db.run("INSERT INTO events (id, slug, name, starts_at, place, organizer_name, created_at) VALUES ('e1', 'una-mesa', 'Una mesa', '2026-11-22T09:00:00-04:00', 'Santa Cruz', 'La comunidad', ?)", [ahora()]);
-    await db.run("INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa, created_at) VALUES ('AAAAMMMMPPPP', 'e1', 'mesa', NULL, NULL, 'Mesa 1', ?)", [ahora()]);
-    await db.run("INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa, created_at) VALUES ('AAAAMMMM2222', 'e1', 'mesa', NULL, NULL, 'Mesa 2', ?)", [ahora()]);
-    await db.run("INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa, created_at) VALUES ('AAAAGGGGUUUU', 'e1', 'gate', NULL, NULL, NULL, ?)", [ahora()]);
-    await assert.rejects(
-      db.run("INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa, created_at) VALUES ('AAAAMMMM9999', 'e1', 'mesa', NULL, NULL, 'Mesa 1', ?)", [ahora()]),
-      undefined,
-      "una mesa, un código por evento",
-    );
-    await assert.rejects(
-      db.run("INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa, created_at) VALUES ('AAAASPPP2222', 'e1', 'mesa', NULL, NULL, NULL, ?)", [ahora()]),
-      undefined,
-      "un código de mesa lleva su mesa",
-    );
-    await assert.rejects(
-      db.run("INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa, created_at) VALUES ('AAAAPPPP1111', 'e1', 'puerta', NULL, NULL, NULL, ?)", [ahora()]),
-      undefined,
-      "el tipo es uno de cuatro",
-    );
+    await db.run("INSERT INTO station_codes (code, event_id, kind, mesa_key, created_at) VALUES ('AAAAMMMMPPPP', 'e1', 'benefit', 'grupo', ?)", [ahora()]);
+    await probarMigracion(db, "e1", "AAAAMMMMPPPP");
   } finally {
     await db.close();
   }
+});
+
+test("dos celulares sin señal: baja en ambas opciones y dos colas que sobreviven al cambio de nombre", async () => {
+  const { abrirCola, nuevaEntrada, agruparParaSincronizar } = await import("../src/lib/cola.ts");
+  const d = await eventoDePrueba(repo, { beneficio: false });
+  const comidas = [];
+  for (const name of ["Desayuno", "Almuerzo"]) {
+    const b = await repo.createBenefit({ eventId: d.event.id, name, kind: "lunch", station: "Patio" });
+    await repo.linkBenefit(d.ticket.id, b.id, comidas.length);
+    comidas.push(b);
+  }
+  const { code } = (await ensureStationCodes(d.event, repo)).find((c) => c.kind === "mesa");
+  const { pass } = await paseDePrueba(repo, d, { name: "Ana", account: "GANA8880" });
+  const baja = (await paseDePrueba(repo, d, { name: "Baja", account: "GBAJA888" })).pass;
+  await repo.updatePass(pass.id, { checkedInAt: ahora() });
+  await repo.updatePass(baja.id, { checkedInAt: ahora(), diet: "privada" });
+  await repo.revokePass(d.event.id, baja.id);
+  const celulares = [];
+  for (const comida of comidas) {
+    const scannerId = `celu-${comida.name}`;
+    const { cuerpo: foto } = await llamar("open", { code, scannerId });
+    assert.ok(!JSON.stringify(foto).includes(baja.id));
+    assert.ok(!JSON.stringify(foto).includes("privada"));
+    const opcion = estacionDeOpcion(foto.station, comida.id);
+    const leer = (p) => decideVerdict({ ok: true, passId: p.id, via: "printed" }, opcion, foto.passes.find((v) => v.id === p.id));
+    assert.equal(leer(baja).reason, "revoked");
+    assert.equal(leer(pass).kind, "ok");
+    const entrada = nuevaEntrada({ eventId: d.event.id, stationId: foto.station.id, code, token: foto.session.token, scannerId, passId: pass.id, action: "redeem", benefitId: opcion.id, qr: await qrDe(d, pass) });
+    const cola = await abrirCola();
+    await cola.add(entrada);
+    celulares.push({ scannerId, cola });
+  }
+  for (const b of comidas) await repo.updateBenefit(b.id, { station: "Jardín" });
+  const mesa = (await ensureStationCodes(d.event, repo)).find((c) => c.kind === "mesa");
+  assert.deepEqual([mesa.code, mesa.mesa], [code, "Jardín"]);
+  for (const { scannerId, cola } of celulares) {
+    const pendientes = await cola.list(d.event.id);
+    assert.equal(pendientes.length, 1);
+    const { cuerpo: foto } = await llamar("open", { token: pendientes[0].token, scannerId });
+    assert.equal(foto.station.id, pendientes[0].stationId);
+    const [grupo] = agruparParaSincronizar(pendientes, { code, token: foto.session.token, eventId: d.event.id, stationId: foto.station.id });
+    assert.equal(grupo.token, foto.session.token);
+    const station = stationOf(await resolveStationCode(grupo.code, repo));
+    const [result] = await processScanItems(repo, d.event, station, grupo.entries, red);
+    assert.equal(result.status, "synced");
+    await cola.update(result.clientId, { status: result.status });
+    assert.equal((await cola.list(d.event.id))[0].status, "synced");
+  }
+  assert.deepEqual((await repo.listRedemptions(d.event.id)).map((r) => r.benefitId).sort(), comidas.map((b) => b.id).sort());
+});
+
+test("el código no sigue al nombre si la mesa cambia de canjes", async () => {
+  const d = await mesaDePrueba();
+  await repo.updateBenefit(d.taza.id, { station: "Mesa 1" });
+  const nueva = (await ensureStationCodes(d.event, repo)).filter((c) => c.kind === "mesa");
+  assert.equal(nueva.length, 1);
+  assert.notEqual(nueva[0].code, d.mesa.code);
+  assert.equal(await resolveStationCode(d.mesa.code, repo), null);
 });
 
 test("abrir la mesa con el código baja solo sus canjes: el selector trae a los tres con su tope, y la dieta de quien come ahí", async () => {

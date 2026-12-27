@@ -56,7 +56,14 @@ fn setup_with(price: i128, fee_bps: u32, capacity: u32, benefits: u32) -> Setup 
             benefits,
         ),
     );
-    Setup { env, contract, organizer, treasury, gate, asset }
+    Setup {
+        env,
+        contract,
+        organizer,
+        treasury,
+        gate,
+        asset,
+    }
 }
 
 /// Una cuenta de persona (G...), como las de verdad: en la lista de quienes
@@ -102,11 +109,16 @@ mod picky {
 
         pub fn mint(env: Env, to: Address, amount: i128) {
             let balance = Self::balance(env.clone(), to.clone());
-            env.storage().persistent().set(&Key::Balance(to), &(balance + amount));
+            env.storage()
+                .persistent()
+                .set(&Key::Balance(to), &(balance + amount));
         }
 
         pub fn balance(env: Env, id: Address) -> i128 {
-            env.storage().persistent().get(&Key::Balance(id)).unwrap_or(0)
+            env.storage()
+                .persistent()
+                .get(&Key::Balance(id))
+                .unwrap_or(0)
         }
 
         pub fn transfer(env: Env, from: Address, to: MuxedAddress, amount: i128) {
@@ -120,9 +132,13 @@ mod picky {
             if from_balance < amount {
                 panic_with_error!(&env, TokenError::NotEnough);
             }
-            env.storage().persistent().set(&Key::Balance(from), &(from_balance - amount));
+            env.storage()
+                .persistent()
+                .set(&Key::Balance(from), &(from_balance - amount));
             let to_balance = Self::balance(env.clone(), to.clone());
-            env.storage().persistent().set(&Key::Balance(to), &(to_balance + amount));
+            env.storage()
+                .persistent()
+                .set(&Key::Balance(to), &(to_balance + amount));
         }
     }
 }
@@ -144,13 +160,32 @@ fn picky_sale(refuse_treasury: bool) -> PickySale {
     let organizer = Address::generate(&env);
     let treasury = Address::generate(&env);
     let gate = Address::generate(&env);
-    let refused = if refuse_treasury { treasury.clone() } else { Address::generate(&env) };
+    let refused = if refuse_treasury {
+        treasury.clone()
+    } else {
+        Address::generate(&env)
+    };
     let asset = env.register(picky::PickyToken, (refused,));
     let contract = env.register(
         RumboPass,
-        (organizer.clone(), treasury.clone(), gate, asset.clone(), PRICE, FEE_BPS, 10u32, 2u32),
+        (
+            organizer.clone(),
+            treasury.clone(),
+            gate,
+            asset.clone(),
+            PRICE,
+            FEE_BPS,
+            10u32,
+            2u32,
+        ),
     );
-    PickySale { env, contract, organizer, treasury, asset }
+    PickySale {
+        env,
+        contract,
+        organizer,
+        treasury,
+        asset,
+    }
 }
 
 /// Un evento pago con dos beneficios: el almuerzo y la polera.
@@ -194,17 +229,22 @@ impl Setup {
 
     /// Cuántos ledgers de vida le quedan a una entrada persistente del contrato.
     fn ttl(&self, key: &DataKey) -> u32 {
-        self.env.as_contract(&self.contract, || self.env.storage().persistent().get_ttl(key))
+        self.env.as_contract(&self.contract, || {
+            self.env.storage().persistent().get_ttl(key)
+        })
     }
 
     /// Cuántos ledgers de vida le quedan a la instancia del contrato.
     fn instance_ttl(&self) -> u32 {
-        self.env.as_contract(&self.contract, || self.env.storage().instance().get_ttl())
+        self.env
+            .as_contract(&self.contract, || self.env.storage().instance().get_ttl())
     }
 
     /// Pasan `days` días de ledgers.
     fn wait_days(&self, days: u32) {
-        self.env.ledger().with_mut(|li| li.sequence_number += days * DAY_LEDGERS);
+        self.env
+            .ledger()
+            .with_mut(|li| li.sequence_number += days * DAY_LEDGERS);
     }
 }
 
@@ -394,8 +434,14 @@ fn one_enters_through_the_gate_and_only_once() {
 
     assert_eq!(s.client().check_in(&a, &s.gate), 1);
     assert_eq!(s.client().check_in(&b, &s.gate), 2);
-    assert_eq!(s.client().try_check_in(&a, &s.gate), Err(Ok(Error::AlreadyCheckedIn)));
-    assert_eq!(s.client().try_check_in(&b, &s.gate), Err(Ok(Error::AlreadyCheckedIn)));
+    assert_eq!(
+        s.client().try_check_in(&a, &s.gate),
+        Err(Ok(Error::AlreadyCheckedIn))
+    );
+    assert_eq!(
+        s.client().try_check_in(&b, &s.gate),
+        Err(Ok(Error::AlreadyCheckedIn))
+    );
 
     assert!(s.client().status(&a).checked_in);
     assert!(s.client().status(&b).checked_in);
@@ -409,12 +455,18 @@ fn nobody_marks_their_own_entry() {
     let a = s.person();
     s.client().register(&a);
     // aunque la persona firme, su propia cuenta no marca la entrada: la marca solo la puerta
-    assert_eq!(s.client().try_check_in(&a, &a), Err(Ok(Error::NotAuthorized)));
+    assert_eq!(
+        s.client().try_check_in(&a, &a),
+        Err(Ok(Error::NotAuthorized))
+    );
     assert!(!s.client().status(&a).checked_in);
     assert_eq!(s.client().attendees().len(), 0);
     assert_eq!(s.client().info().checked_in, 0);
     // y como no entró, tampoco canjea nada
-    assert_eq!(s.client().try_redeem(&a, &LUNCH), Err(Ok(Error::NotCheckedIn)));
+    assert_eq!(
+        s.client().try_redeem(&a, &LUNCH),
+        Err(Ok(Error::NotCheckedIn))
+    );
 }
 
 #[test]
@@ -443,9 +495,15 @@ fn nobody_else_marks_an_entry() {
     let a = s.person();
     s.client().register(&a);
     let stranger = s.person();
-    assert_eq!(s.client().try_check_in(&a, &stranger), Err(Ok(Error::NotAuthorized)));
+    assert_eq!(
+        s.client().try_check_in(&a, &stranger),
+        Err(Ok(Error::NotAuthorized))
+    );
     // ni quien organiza, si no es la cuenta de puerta
-    assert_eq!(s.client().try_check_in(&a, &s.organizer), Err(Ok(Error::NotAuthorized)));
+    assert_eq!(
+        s.client().try_check_in(&a, &s.organizer),
+        Err(Ok(Error::NotAuthorized))
+    );
     assert!(!s.client().status(&a).checked_in);
     assert_eq!(s.client().attendees().len(), 0);
 }
@@ -465,9 +523,15 @@ fn the_entry_is_signed_by_the_gate() {
 fn without_a_pass_there_is_no_entry() {
     let s = free(10);
     let intruder = s.person();
-    assert_eq!(s.client().try_check_in(&intruder, &s.gate), Err(Ok(Error::NoPass)));
+    assert_eq!(
+        s.client().try_check_in(&intruder, &s.gate),
+        Err(Ok(Error::NoPass))
+    );
     // por su cuenta ni siquiera llega a mirar el pase: quien marca no es la puerta
-    assert_eq!(s.client().try_check_in(&intruder, &intruder), Err(Ok(Error::NotAuthorized)));
+    assert_eq!(
+        s.client().try_check_in(&intruder, &intruder),
+        Err(Ok(Error::NotAuthorized))
+    );
     assert!(!s.client().status(&intruder).has_pass);
     assert_eq!(s.client().attendees().len(), 0);
 }
@@ -494,10 +558,16 @@ fn a_benefit_is_redeemed_once_per_pass() {
     let s = free(10);
     let a = s.inside();
     s.client().redeem(&a, &LUNCH);
-    assert_eq!(s.client().try_redeem(&a, &LUNCH), Err(Ok(Error::AlreadyRedeemed)));
+    assert_eq!(
+        s.client().try_redeem(&a, &LUNCH),
+        Err(Ok(Error::AlreadyRedeemed))
+    );
     // otro beneficio del mismo pase, sí
     s.client().redeem(&a, &SHIRT);
-    assert_eq!(s.client().try_redeem(&a, &SHIRT), Err(Ok(Error::AlreadyRedeemed)));
+    assert_eq!(
+        s.client().try_redeem(&a, &SHIRT),
+        Err(Ok(Error::AlreadyRedeemed))
+    );
     assert_eq!(s.client().status(&a).redeemed, vec![&s.env, LUNCH, SHIRT]);
 }
 
@@ -516,7 +586,10 @@ fn no_redeem_before_entering() {
     let s = free(10);
     let a = s.person();
     s.client().register(&a);
-    assert_eq!(s.client().try_redeem(&a, &LUNCH), Err(Ok(Error::NotCheckedIn)));
+    assert_eq!(
+        s.client().try_redeem(&a, &LUNCH),
+        Err(Ok(Error::NotCheckedIn))
+    );
     s.client().check_in(&a, &s.gate);
     s.client().redeem(&a, &LUNCH);
     assert_eq!(s.client().status(&a).redeemed, vec![&s.env, LUNCH]);
@@ -526,7 +599,10 @@ fn no_redeem_before_entering() {
 fn no_redeem_without_a_pass() {
     let s = free(10);
     let intruder = s.person();
-    assert_eq!(s.client().try_redeem(&intruder, &LUNCH), Err(Ok(Error::NoPass)));
+    assert_eq!(
+        s.client().try_redeem(&intruder, &LUNCH),
+        Err(Ok(Error::NoPass))
+    );
 }
 
 #[test]
@@ -539,7 +615,10 @@ fn unknown_benefits_are_rejected() {
     // un evento sin beneficios no canjea nada
     let none = setup_with(0, 0, 10, 0);
     let b = none.inside();
-    assert_eq!(none.client().try_redeem(&b, &LUNCH), Err(Ok(Error::NoSuchBenefit)));
+    assert_eq!(
+        none.client().try_redeem(&b, &LUNCH),
+        Err(Ok(Error::NoSuchBenefit))
+    );
 }
 
 #[test]
@@ -605,7 +684,11 @@ fn the_event_and_its_passes_are_kept_alive_on_request() {
     assert_eq!(s.instance_ttl(), 20 * DAY_LEDGERS);
 
     // a tiene pase, stranger no: se extiende uno solo, más la instancia y la lista
-    assert_eq!(s.client().extend_ttl(&vec![&s.env, a.clone(), stranger.clone()]), 1);
+    assert_eq!(
+        s.client()
+            .extend_ttl(&vec![&s.env, a.clone(), stranger.clone()]),
+        1
+    );
     assert_eq!(s.ttl(&DataKey::Pass(a.clone())), TTL_EXTEND_TO);
     assert_eq!(s.ttl(&DataKey::Attendees), TTL_EXTEND_TO);
     assert_eq!(s.instance_ttl(), TTL_EXTEND_TO);
@@ -624,13 +707,24 @@ fn keeping_the_event_alive_needs_no_signature_and_changes_nothing() {
     let s = free(10);
     let a = s.inside();
     s.client().redeem(&a, &LUNCH);
-    let before = (s.client().status(&a), s.client().attendees(), s.client().info());
+    let before = (
+        s.client().status(&a),
+        s.client().attendees(),
+        s.client().info(),
+    );
     s.wait_days(95);
     // nadie firma nada: cualquiera puede pagar la renta del evento
     s.env.set_auths(&[]);
     assert_eq!(s.client().extend_ttl(&vec![&s.env, a.clone()]), 1);
     assert_eq!(s.env.auths().len(), 0);
-    assert_eq!((s.client().status(&a), s.client().attendees(), s.client().info()), before);
+    assert_eq!(
+        (
+            s.client().status(&a),
+            s.client().attendees(),
+            s.client().info()
+        ),
+        before
+    );
     // sin pases en el pedido, igual extiende la instancia y la lista
     s.wait_days(95);
     assert_eq!(s.client().extend_ttl(&vec![&s.env]), 0);
@@ -658,7 +752,12 @@ fn status_of_an_unknown_account_is_empty() {
     let st = s.client().status(&s.person());
     assert_eq!(
         st,
-        PassStatus { has_pass: false, number: 0, checked_in: false, redeemed: vec![&s.env] }
+        PassStatus {
+            has_pass: false,
+            number: 0,
+            checked_in: false,
+            redeemed: vec![&s.env]
+        }
     );
 }
 
@@ -760,9 +859,15 @@ fn the_list_holds_a_full_house_at_the_maximum_capacity() {
     let used = s.env.cost_estimate().resources();
     std::println!(
         "la entrada mil: {} instrucciones, {} bytes de memoria, {} bytes escritos",
-        used.instructions, used.mem_bytes, used.write_bytes
+        used.instructions,
+        used.mem_bytes,
+        used.write_bytes
     );
-    assert!(used.write_bytes < ENTRY_SIZE_LIMIT, "la lista llena no entra en una entrada: {} bytes", used.write_bytes);
+    assert!(
+        used.write_bytes < ENTRY_SIZE_LIMIT,
+        "la lista llena no entra en una entrada: {} bytes",
+        used.write_bytes
+    );
 
     let list = s.client().attendees();
     assert_eq!(list.len(), MAX_CAPACITY);
@@ -777,11 +882,19 @@ fn without_its_configuration_the_contract_answers_with_a_code() {
     let a = s.buyer();
     // en la red no pasa (el constructor siempre configura), pero si faltara la configuración,
     // cada función responde NotConfigured en vez de romperse sin código
-    s.env.as_contract(&s.contract, || s.env.storage().instance().remove(&DataKey::Config));
+    s.env.as_contract(&s.contract, || {
+        s.env.storage().instance().remove(&DataKey::Config)
+    });
     assert_eq!(s.client().try_register(&a), Err(Ok(Error::NotConfigured)));
     assert_eq!(s.client().try_buy(&a), Err(Ok(Error::NotConfigured)));
-    assert_eq!(s.client().try_check_in(&a, &s.gate), Err(Ok(Error::NotConfigured)));
-    assert_eq!(s.client().try_redeem(&a, &LUNCH), Err(Ok(Error::NotConfigured)));
+    assert_eq!(
+        s.client().try_check_in(&a, &s.gate),
+        Err(Ok(Error::NotConfigured))
+    );
+    assert_eq!(
+        s.client().try_redeem(&a, &LUNCH),
+        Err(Ok(Error::NotConfigured))
+    );
     assert_eq!(s.client().try_info(), Err(Ok(Error::NotConfigured)));
     assert_eq!(s.balance(&a), PRICE * 5);
 }

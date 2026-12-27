@@ -84,7 +84,7 @@ test("una importación que se cortó a mitad de las tandas se retoma con la sigu
 
   // Se cerró la pestaña (el id de la importación se perdió) y se vuelve a subir el mismo archivo.
   const vista = await imp.previewGuests(repo, ev.event, parsed);
-  assert.deepEqual(vista.buckets.approved, { valid: 7, invalidEmail: 0, duplicatesInFile: 0, alreadyHere: 5, resumable: 7 });
+  assert.deepEqual(vista.buckets.approved, { valid: 7, invalidEmail: 0, duplicatesInFile: 0, alreadyHere: 5, resumable: 7, sameNameOtherEmail: 0 });
   const p2 = await imp.prepareImport(repo, ev.event, parsed, opciones(ev));
   assert.deepEqual([p2.summary.created, p2.summary.resumed, p2.summary.alreadyHere], [7, 7, 5]);
   assert.equal((await repo.listPasses(ev.event.id)).length, 12, "ninguna credencial de más");

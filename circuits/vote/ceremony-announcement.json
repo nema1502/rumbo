@@ -1,0 +1,36 @@
+{
+  "circuitR1csSha256": "62943fcef242ce1880212f93f5f23cfda56b878cd6fe7bd021b8f0371748ad3a",
+  "phase1": {
+    "url": "https://circom.info/pot28_bls12381_0008_prepared_12.ptau",
+    "blake2b": "195a798f0f3ba1554a8602d95a0d3b463b908e825a0209f210624ab6a0f629efcd7921477a9f9fb1ba487bcdc47292db64d773cf62b5883afbc94c3eb31667b7"
+  },
+  "initialZkeySha256": "11a260d4506f57618a1cf2eb757265ba248e18bc030de20ab2403552946a9eb1",
+  "steps": [
+    {
+      "kind": "contribution",
+      "name": "Rumbo",
+      "hash": "7b69375f96a3edbbffc325018b92807e853998d8d8994e9a87c839b4af467eaf3eb5dec4418371fbf181e62073a1a8b6e75d9a85490dd43e4756af4f85c3dc53"
+    },
+    {
+      "kind": "beacon",
+      "drandChain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+      "round": 35176321,
+      "roundTime": "2026-12-27T00:45:27.000Z",
+      "iterationsExp": 10,
+      "announcedAt": "2026-12-27T00:36:24.878Z"
+    },
+    {
+      "kind": "contribution",
+      "name": "GitHub Actions, run 52052207114",
+      "hash": "1ccfa8a16820b0eb41b5995a706c4955c843da549ac96aba4c20f96ddb2aeb3084e807a58877cce90adb655076b736cdbd76bc0811e5081696b9b5009da4b78d"
+    }
+  ],
+  "contributedZkeySha256": "2bcb82d6dc5bce122dc0c35cba81486ecf591841b5c7aa6bc481c6d2a4ac0c0c",
+  "beacon": {
+    "drandChain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+    "round": 35180048,
+    "roundTime": "2026-12-27T03:51:48.000Z",
+    "iterationsExp": 10
+  },
+  "announcedAt": "2026-12-27T03:44:47.281Z"
+}

@@ -372,7 +372,7 @@ try {
     await capturar(`16-nuevo-clave-${sufijo}`, ".pantalla-accion .boton-primario");
 
     paso(`${sufijo}: el inicio`);
-    await ir(`${BASE}/?lang=${lang}`);
+    await ir(`${BASE}/eventos?lang=${lang}`);
     await textoVisible(t.comoOrganizador);
     await bajarA(".inicio-operacion");
     await sleep(300);
@@ -392,7 +392,7 @@ try {
       const paneles = await textoVisible(t.paneles);
       if (!paneles.ok) problemas.push(`${sufijo}: con Pollar apagado /admin no muestra los paneles`);
       await capturar(`18-sin-pollar-admin-${sufijo}`, ".pantalla-accion .boton-primario");
-      await ir(`${BASE}/?lang=${lang}`);
+      await ir(`${BASE}/eventos?lang=${lang}`);
       await textoVisible(t.panelDeQuien);
       if (await cdp.eval(`document.body.innerText.includes(${JSON.stringify(t.comoOrganizador)})`)) problemas.push(`${sufijo}: con Pollar apagado el inicio invita a entrar como organizador`);
       await bajarA(".inicio-operacion");

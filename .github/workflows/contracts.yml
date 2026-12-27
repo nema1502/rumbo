@@ -1,0 +1,146 @@
+name: Contracts
+
+# Formato, lint, pruebas y compilación a WASM de los contratos, solo cuando cambia algo de contracts/, del workspace
+# de Cargo o de la versión de Rust. Sin red de Stellar ni llaves: las pruebas corren contra el entorno de soroban-sdk.
+# En main, además, se guarda el WASM y se firma de dónde salió.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "contracts/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/workflows/contracts.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "contracts/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/workflows/contracts.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contracts-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cargo:
+    name: Cargo tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # La versión, los componentes y el objetivo salen de rust-toolchain.toml
+      - name: Install Rust
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Lint
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --locked
+
+  # En cada PR, para ver que compila. Solo lo que sale de main se guarda.
+  wasm:
+    name: WASM build
+    needs: cargo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Dos versiones del CLI, porque la que compila queda escrita adentro del WASM y cambia su hash: rumbo-pass y
+      # rumbo-vote siguen con la que ya firmó lo que está en la red, y el SDK 30 de la puerta y el pozo pide el CLI 30.
+      - name: Instalar Stellar CLI 28.1.0 y 30.0.1
+        run: |
+          rustup toolchain install
+          fetch() {
+            curl -fsSL "https://github.com/stellar/stellar-cli/releases/download/v$1/stellar-cli-$1-x86_64-unknown-linux-gnu.tar.gz" -o "cli-$1.tar.gz"
+            echo "$2  cli-$1.tar.gz" | sha256sum -c -
+            mkdir -p "cli-$1"
+            tar xzf "cli-$1.tar.gz" -C "cli-$1" stellar
+          }
+          fetch 28.1.0 c1680deee94301d33ada7a17f98411e642a4248c727afbd2e43050d345746462
+          fetch 30.0.1 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
+      - name: Compilar
+        run: |
+          # Con source_repo, el CLI y Lab encuentran la firma de GitHub a partir del contrato desplegado (SEP-55)
+          build() { "./cli-$1/stellar" contract build --locked --package "$2" --meta "source_repo=github:${GITHUB_REPOSITORY}"; }
+          build 28.1.0 rumbo-pass
+          build 28.1.0 rumbo-vote
+          build 30.0.1 rumbo-gate
+          build 30.0.1 rumbo-pool
+          sha256sum target/wasm32v1-none/release/rumbo_*.wasm >> "$GITHUB_STEP_SUMMARY"
+      # Los guardados son los que usan las pruebas y los que están en la red de prueba: tienen que salir de este código.
+      # En una copia ajena no se compara: source_repo lleva otro nombre y el hash cambia.
+      - name: Comparar con los WASM guardados
+        if: github.repository == 'nema1502/rumbo'
+        run: |
+          for name in rumbo_pass rumbo_gate rumbo_pool; do
+            cmp "target/wasm32v1-none/release/$name.wasm" "contracts/wasm/$name.wasm" || {
+              echo "::error::contracts/wasm/$name.wasm no sale de este código. Cómo se rehace: contracts/rumbo-gate/README.md, Build"
+              exit 1
+            }
+          done
+      # Windows y Linux pueden dar bytes distintos con el mismo código, y mandan los de acá: si no coinciden, quedan para
+      # bajarlos, guardarlos en contracts/wasm y volver a subirlos a la red de prueba.
+      - name: Dejar los compilados si no coinciden
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm-de-esta-corrida
+          path: target/wasm32v1-none/release/rumbo_*.wasm
+          if-no-files-found: ignore
+          retention-days: 5
+      - id: upload
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'nema1502/rumbo'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rumbo-pass
+          path: |
+            target/wasm32v1-none/release/rumbo_pass.wasm
+            target/wasm32v1-none/release/rumbo_vote.wasm
+            target/wasm32v1-none/release/rumbo_gate.wasm
+            target/wasm32v1-none/release/rumbo_pool.wasm
+          if-no-files-found: error
+          overwrite: true
+
+  # Solo este job puede firmar. No ejecuta código del repositorio ni del artefacto.
+  provenance:
+    needs: wasm
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'nema1502/rumbo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.wasm.outputs.artifact }}
+          merge-multiple: true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            rumbo_pass.wasm
+            rumbo_vote.wasm
+            rumbo_gate.wasm
+            rumbo_pool.wasm
+          create-storage-record: false

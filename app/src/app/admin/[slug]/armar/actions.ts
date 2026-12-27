@@ -13,7 +13,7 @@ import { BUSY } from "@/server/compartido.ts";
 import { saveDraftForm } from "@/server/kit/guardar-borrador.ts";
 import { getTemplate } from "@/server/kit/plantillas.ts";
 import { PUBLISH_INTENT_COOKIE } from "@/server/kit/publicar-pedido.ts";
-import { panelAccess, panelKeyFromCookies, rememberPanelKey } from "@/server/panel-sesion.ts";
+import { panelAccess, panelKeyFromCookies, rememberPanelTicket } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
 import { cookies, headers } from "next/headers";
 
@@ -44,8 +44,8 @@ export async function guardarBorrador(formData: FormData): Promise<void> {
   }
   if (saved.moved && access.via === "key") {
     // La clave del panel vive en una cookie con el nombre del evento: con la dirección nueva, se guarda con la nueva.
-    const key = await panelKeyFromCookies(event.slug);
-    if (key) await rememberPanelKey(saved.slug, key);
+    const ticket = await panelKeyFromCookies(event.slug);
+    if (ticket) await rememberPanelTicket(saved.slug, ticket);
   }
   if (action === "vista") redirect(`/e/${encodeURIComponent(saved.slug)}?vista=1`);
   if (action !== "publicar") redirect(`${now}/armar?guardado=1${saved.moved ? "&movida=1" : ""}`);

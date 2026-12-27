@@ -2,14 +2,16 @@
 // El formulario de inscripción: nombre y correo, y una sola acción. Mientras la red confirma (unos
 // segundos) el botón espera y lo dice. Los errores vuelven de la acción del servidor, ya traducidos, y se muestran
 // junto al botón: en un celular, debajo de los campos quedaban fuera de la pantalla y no se veía que algo pasó.
-// Con Pollar prendido (llega su clave publicable), es FormularioConCuenta: primero se entra con Google o con el
-// correo, y la credencial queda en la cuenta propia de la persona.
-import { useActionState } from "react";
+// Con Pollar prendido (llega su clave publicable), es FormularioConCuenta: primero se entra, y la credencial queda en
+// la cuenta propia de la persona. Si además se puede sacar sin cuenta, el formulario de acá va con el ingreso arriba.
+import { useActionState, useState, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
 import { Aviso, Boton, Campo, Tarjeta } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
-import { FormularioConCuenta, YaTenias } from "./FormularioConCuenta.tsx";
+import { FormularioConCuenta, type SesionAbierta } from "./FormularioConCuenta.tsx";
+import { VolverAlEvento } from "./VolverAlEvento.tsx";
+import { YaTenias } from "./YaTenias.tsx";
 
 export interface ResumenEntrada {
   id: string;
@@ -33,14 +35,26 @@ interface Props {
   comunidad: string;
   /** La clave publicable de Pollar, si está prendido: entonces se entra con Google o con el correo. */
   pollarKey?: string | null;
+  /** Quien ya entró a Rumbo en este navegador. */
+  sesion?: SesionAbierta | null;
+  /** Con Pollar prendido, si esta entrada se puede sacar también sin cuenta. */
+  sinCuenta?: boolean;
 }
 
-function Campos({ state, comunidad }: { state: FormState; comunidad: string }) {
+function Campos({ state, comunidad, ayudaCorreo }: { state: FormState; comunidad: string; ayudaCorreo: string }) {
   const { pending } = useFormStatus();
   const t = useT();
+  // Un error vale hasta que la persona toca ese campo o vuelve a mandar: al lado de "Creando tu credencial", parecía que falló.
+  const [tocados, setTocados] = useState<{ de: FormState; campos: string[] }>({ de: state, campos: [] });
+  const campos = tocados.de === state ? tocados.campos : [];
+  const alEscribir = (e: FormEvent<HTMLFieldSetElement>) => {
+    const campo = (e.target as HTMLInputElement).name;
+    if (!campos.includes(campo)) setTocados({ de: state, campos: [...campos, campo] });
+  };
+  const error = (campo: string, texto?: string) => (pending || campos.includes(campo) ? undefined : texto);
   return (
-    <fieldset disabled={pending}>
-      <Campo id="nombre" name="nombre" etiqueta={t("campo.nombre")} autoComplete="name" maxLength={80} defaultValue={state.values?.name ?? ""} error={state.fields?.name} />
+    <fieldset disabled={pending} onInput={alEscribir}>
+      <Campo id="nombre" name="nombre" etiqueta={t("campo.nombre")} autoComplete="name" maxLength={80} defaultValue={state.values?.name ?? ""} error={error("nombre", state.fields?.name)} />
       <Campo
         id="correo"
         name="correo"
@@ -48,9 +62,9 @@ function Campos({ state, comunidad }: { state: FormState; comunidad: string }) {
         etiqueta={t("campo.correo")}
         autoComplete="email"
         inputMode="email"
-        ayuda={t("evento.form.correoAyuda")}
+        ayuda={ayudaCorreo}
         defaultValue={state.values?.email ?? ""}
-        error={state.fields?.email}
+        error={error("correo", state.fields?.email)}
       />
       <Campo id="dieta" name="dieta" etiqueta={t("kit.dieta.campo")} ayuda={t("kit.dieta.ayuda")} maxLength={120} autoComplete="off" />
       {/* Opcional y desmarcada: solo quien la marca entra en la lista de contactos de la comunidad. */}
@@ -87,16 +101,23 @@ function Enviar({ label }: { label: string }) {
 }
 
 export function FormularioInscripcion(props: Props) {
-  if (props.pollarKey) return <FormularioConCuenta {...props} pollarKey={props.pollarKey} />;
-  return <FormularioDePrueba {...props} />;
+  if (!props.pollarKey) return <FormularioDePrueba {...props} />;
+  return (
+    <FormularioConCuenta
+      {...props}
+      pollarKey={props.pollarKey}
+      sesion={props.sesion ?? null}
+      sinCuenta={props.sinCuenta ? (entrar) => <FormularioDePrueba {...props} entrar={entrar} /> : null}
+    />
+  );
 }
 
-/** El modo de prueba: la cuenta la crea y la guarda el servidor. */
-function FormularioDePrueba({ action, slug, eventName, when, ticket, paid, monto, comunidad }: Props) {
+/** El modo de prueba: la cuenta la crea y la guarda el servidor. Con `entrar`, arriba va el ingreso con cuenta. */
+function FormularioDePrueba({ action, slug, eventName, when, ticket, paid, monto, comunidad, entrar }: Props & { entrar?: ReactNode }) {
   const t = useT();
   const [state, formAction] = useActionState(action, {} as FormState);
 
-  if (state.existing) return <YaTenias slug={slug} correo={state.existing.email} />;
+  if (state.existing) return <YaTenias slug={slug} credencial={state.existing} conCuenta={Boolean(entrar)} />;
 
   return (
     <form action={formAction} className="pantalla form-inscripcion" noValidate>
@@ -116,12 +137,14 @@ function FormularioDePrueba({ action, slug, eventName, when, ticket, paid, monto
           {ticket.includes && <p>{ticket.includes}</p>}
           {paid && <p>{t("evento.form.pagoNota")}</p>}
         </Tarjeta>
-        <Campos state={state} comunidad={comunidad} />
+        {entrar}
+        <Campos state={state} comunidad={comunidad} ayudaCorreo={entrar ? t("cuenta.form.correoAyuda") : t("evento.form.correoAyuda")} />
+        <VolverAlEvento slug={slug} />
       </div>
       <div className="pantalla-accion">
         <Estado error={state.error} />
         <Enviar label={paid ? t("evento.form.confirmarPago", { monto }) : t("evento.form.confirmarGratis")} />
-        <p className="nota">{t("cuenta.modoPrueba")}</p>
+        <p className="nota">{entrar ? t("cuenta.form.sinCuentaNota") : t("cuenta.modoPrueba")}</p>
       </div>
     </form>
   );

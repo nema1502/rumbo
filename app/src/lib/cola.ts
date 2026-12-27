@@ -1,3 +1,6 @@
+// In English: the scanner's local queue, in the phone's IndexedDB. It keeps the open station, and every scan that has not reached
+// the server yet.
+//
 // La cola local del escáner del voluntario. Vive en IndexedDB, en el celular, y guarda dos cosas:
 // la sesión del puesto (el código con que se abrió y la foto del evento: su clave pública, el puesto y los
 // pases), para seguir trabajando y hasta volver a abrir la página sin red; y cada entrada o canje
@@ -84,14 +87,14 @@ const SESSION_KEY = "actual";
 const now = () => new Date().toISOString();
 const byScannedAt = (a: QueueEntry, b: QueueEntry) => a.scannedAt.localeCompare(b.scannedAt);
 
-function request<T>(req: IDBRequest<T>): Promise<T> {
+export function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error("IndexedDB fallo al leer o escribir"));
   });
 }
 
-function done(tx: IDBTransaction): Promise<void> {
+export function done(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error ?? new Error("IndexedDB fallo al leer o escribir"));

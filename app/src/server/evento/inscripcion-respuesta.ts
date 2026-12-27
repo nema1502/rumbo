@@ -7,6 +7,8 @@ import type { FailureReason, RegistrationResult } from "./inscripcion.ts";
 export const FAILURE_STATUS: Record<FailureReason, number> = {
   sold_out: 409,
   not_paid: 402,
+  no_usdc: 503,
+  other_asset: 409,
   network: 502,
   misconfigured: 500,
   too_many: 429,
@@ -14,6 +16,7 @@ export const FAILURE_STATUS: Record<FailureReason, number> = {
   wallet_invalid: 401,
   wallet_taken: 409,
   wallet_mismatch: 409,
+  email_unconfirmed: 409,
   signature_invalid: 400,
   signature_expired: 410,
   ticket_mismatch: 409,

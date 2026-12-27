@@ -13,7 +13,7 @@
 // mucho), 422 invalid, self o already al autorizar, 404 si lo que se quiere sacar o anular no existe.
 import { NextResponse, type NextRequest } from "next/server";
 import { authorizeAccount, createInvite, invitePath, listTeam, removeCoorganizer, revokeGrant, revokeInvite } from "@/server/coorganizar.ts";
-import { rotateOrganizerKey } from "@/server/panel.ts";
+import { recordPanelAction, rotateOrganizerKey } from "@/server/panel.ts";
 import { authorizePanelRequest } from "@/server/panel-sesion.ts";
 import { fromOwnSite } from "@/server/pedido.ts";
 
@@ -74,6 +74,7 @@ export async function POST(request: NextRequest, { params }: Context) {
     }
     case "cambiarClave": {
       await rotateOrganizerKey(event.id);
+      await recordPanelAction(event, { via: "organizer", organizer: owner }, "panel_key");
       return json({ rotated: true, team: await listTeam(event) });
     }
     default:

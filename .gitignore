@@ -26,6 +26,8 @@ Thumbs.db
 # Datos locales de la app en modo de prueba (la base SQLite y los correos que
 # se escriben a disco). Nada de esto se versiona.
 data/
+# Estos sí: las cuentas y los minutos que usa pnpm replay, sin datos de nadie (lo cuida tests/taller-repetido.test.mjs).
+!app/scripts/data/
 
 # Instantáneas que escribe el SDK de Soroban al correr las pruebas
 test_snapshots/
@@ -36,3 +38,17 @@ app/next-env.d.ts
 
 # La copia del despliegue del contrato que arma pnpm build para Vercel (scripts/copiar-despliegue.mjs)
 app/deploy/
+
+# La copia de la landing que arman pnpm dev y pnpm build (scripts/copiar-sitio.mjs). El original es site/
+app/public/index.html
+app/public/numeros.html
+app/public/styles.css
+app/public/demo.css
+app/public/numeros.css
+app/public/rumbo.js
+app/public/demo.js
+app/public/numeros.js
+app/public/favicon.ico
+app/public/sitemap.xml
+app/public/assets/
+app/public/datos/

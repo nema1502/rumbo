@@ -11,6 +11,7 @@ import { isPublicKind } from "../../lib/credential-kinds.ts";
 import { formatStationCode } from "../../lib/station-code.ts";
 import { chapterSummary } from "../embajadores.ts";
 import { baseUrl } from "../env.ts";
+import { ticketIncludes } from "../evento/incluye.ts";
 import { isListOnly } from "../evento/por-lista.ts";
 import { RESEND_BATCH_SIZE, resendCredentialLinks } from "../evento/recordatorio.ts";
 import { explorerUrl, reportNetwork } from "../explorador.ts";
@@ -155,7 +156,7 @@ async function describeDraft(ctx: McpContext, event: EventRecord, lang: Lang) {
       benefits: s.benefits.map(name),
     })),
     benefits: draft.benefits.map((b) => ({ key: b.key, name: b.name, place: b.place, stock: b.stock, perCredential: b.perCredential })),
-    stations: templateStations(draft.template, lang),
+    stations: templateStations(draft.template, lang, draft.raffle),
   };
 }
 
@@ -293,6 +294,7 @@ const PUBLISH_MESSAGES: Record<PublishFailure, string> = {
   no_free_attendee: "The draft needs a free attendee registration (paid tickets are optional).",
   no_capacity: `The event needs a capacity between 1 and ${MAX_CAPACITY}.`,
   too_many_contracts: "This draft already created too many contracts while it was being changed mid-publish; leave the prepared passes as they were and publish.",
+  gate_date: "The sponsorship per person needs an event that has not ended and is less than a year away: turn it off in the draft.",
   deploy_failed: "Deploying a contract on the test network failed",
   busy: "Someone else is publishing this event right now; try again in a moment.",
 };
@@ -353,7 +355,7 @@ export async function getEvent(ctx: McpContext, args: EventArgs & { lang?: Lang 
         free: t.priceUsdc === 0,
         publicRegistration: isPublicKind(t.credentialKind) && !isListOnly(event),
         ...(organizer ? { contractId: t.contractId ?? event.contractId } : {}),
-        benefits: (await ctx.repo.listTicketTypeBenefits(t.id)).map((b) => ({ id: b.id, name: b.name, kind: b.kind })),
+        benefits: ticketIncludes(await ctx.repo.listTicketTypeBenefits(t.id)).map((b) => ({ id: b.id, name: b.name, kind: b.kind })),
       })),
   );
   const spec = getTemplate(event.template);

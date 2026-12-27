@@ -90,12 +90,12 @@ function qrPath(payload: string, x: number, y: number, size: number, quiet = 2):
 function compass(x: number, y: number, size: number, color: string): string {
   const s = size / 64;
   return `<g transform="translate(${x} ${y}) scale(${s.toFixed(4)})" aria-hidden="true">
-    <circle cx="32" cy="32" r="29" fill="none" stroke="${color}" stroke-width="3" opacity="0.5"/>
+    <circle cx="32" cy="32" r="29" fill="none" stroke="${color}" stroke-width="4" opacity="0.75"/>
     <g transform="rotate(35 32 32)">
       <path d="M32 4 L41 32 L32 28 L23 32 Z" fill="${COLOR.acento}"/>
       <path d="M32 60 L23 32 L32 36 L41 32 Z" fill="${color}" opacity="0.85"/>
     </g>
-    <circle cx="32" cy="32" r="4" fill="${color}"/>
+    <circle cx="32" cy="32" r="4" fill="none" stroke="${color}" stroke-width="3"/>
   </g>`;
 }
 
@@ -164,13 +164,16 @@ export function renderCredentialSvg(view: CredentialView, lang: Lang): string {
     .map((b, i) => {
       const y = rowStart + i * rowH;
       const label = t(`evento.beneficio.${b.state}`);
+      // Con un estado corto entra más del nombre y del puesto antes de cortar.
+      const largo = Math.min(46, 52 - label.length);
+      const nombre = b.station ? `${wrapText(b.name, largo - 17, 1)[0]}, ${b.station}` : b.name;
       const pill =
         b.state === "ganado"
           ? `<rect x="${right - label.length * 6.4 - 14}" y="${y - 12}" width="${label.length * 6.4 + 14}" height="17" rx="8.5" fill="${COLOR.amarillo}"/>`
           : "";
       return (
         `${pill}\n  ` +
-        text(left, y, wrapText(b.name, 34, 1)[0] ?? "", `font-family="${FONT_TEXT}" font-weight="500" font-size="12" fill="${COLOR.tinta}"`) +
+        text(left, y, wrapText(nombre, largo, 1)[0] ?? "", `font-family="${FONT_TEXT}" font-weight="500" font-size="12" fill="${COLOR.tinta}"`) +
         "\n  " +
         text(right - (b.state === "ganado" ? 7 : 0), y, label, `font-family="${FONT_TEXT}" font-weight="700" font-size="11" text-anchor="end" fill="${STATE_COLOR[b.state]}"`)
       );
@@ -203,5 +206,63 @@ export function renderCredentialSvg(view: CredentialView, lang: Lang): string {
   ${noBenefits}
   ${text(center, footerY, t("evento.credencial.mostra"), `font-family="${FONT_TEXT}" font-size="10.5" text-anchor="middle" fill="${COLOR.apagado}"`)}
 </svg>
+`;
+}
+
+/**
+ * La hoja de credenciales para imprimir desde el navegador: las credenciales de siempre (renderCredentialSvg,
+ * 100 por 150 milímetros cada una, dos por hoja A4, una fila de dos por página) adentro de una sola página con
+ * fondo claro y un botón que abre el diálogo de impresión. Las credenciales llevan su propio papel delante
+ * (#F7F2E8), así que se imprimen tal cual; el fondo de la hoja queda claro aunque un SVG del futuro sea oscuro.
+ * Sale por partes (la cabecera, una por fila de dos, el cierre) para mandarla a medida que se arma.
+ */
+export function* credentialSheetParts(views: CredentialView[], lang: Lang): Generator<string, void> {
+  const t = makeT(lang);
+  // Cada credencial trae su clipPath con id="band": en una sola página los ids se repiten y el navegador
+  // resuelve todos los url(#band) contra el primero, y las esquinas de la banda quedan desalineadas.
+  // Cada una con su id.
+  const deUna = (view: CredentialView, index: number) =>
+    renderCredentialSvg(view, lang).replace('id="band"', `id="band-${index}"`).replace("url(#band)", `url(#band-${index})`);
+  const nombre = views[0]?.event.name;
+  yield `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeXml(nombre ? `${nombre}, ${t("evento.credencial.titulo")}` : t("evento.credencial.titulo"))}</title>
+<style>
+  :root { color-scheme: light; }
+  html { background: ${COLOR.papel}; }
+  body { margin: 0; padding: 24px 0 32px; font-family: ${FONT_TEXT}; }
+  .barra { display: flex; align-items: center; justify-content: center; gap: 14px; max-width: 210mm; margin: 0 auto 18px; padding: 0 4mm; box-sizing: border-box; }
+  .barra button { font: inherit; font-weight: 700; border: none; border-radius: 10px; background: ${COLOR.acento}; color: #fff; padding: 11px 26px; cursor: pointer; }
+  .barra button:hover { filter: brightness(1.06); }
+  .barra .n { color: ${COLOR.apagado}; font-size: 14px; }
+  .pareja { display: flex; justify-content: center; gap: 6mm; margin: 0 0 8mm; }
+  .credencial { width: 100mm; height: 150mm; background: ${COLOR.papel}; box-shadow: 0 2px 12px rgba(15, 28, 46, 0.18); }
+  .credencial svg { display: block; }
+  @page { size: A4 portrait; margin: 10mm 0; }
+  @media print {
+    html { background: ${COLOR.papel}; }
+    body { padding: 0; }
+    .barra { display: none; }
+    .credencial { box-shadow: none; }
+    .pareja { gap: 5mm; margin: 0; break-after: page; }
+    .pareja:last-of-type { break-after: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="barra">
+  <button onclick="window.print()">${escapeXml(t("panel.informe.imprimir"))}</button>
+  <span class="n">${escapeXml(t("panel.contador.credenciales"))}: ${views.length}</span>
+</div>
+`;
+  for (let i = 0; i < views.length; i += 2) {
+    const par = views.slice(i, i + 2).map((view, k) => `<div class="credencial">${deUna(view, i + k)}</div>`).join("");
+    yield `<div class="pareja">${par}</div>\n`;
+  }
+  yield `</body>
+</html>
 `;
 }

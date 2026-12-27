@@ -85,7 +85,7 @@
 .pb-auto .pb-i { fill: currentColor; stroke-width: 1.6; }
 /* La tira En vivo: en el celular dice lo que pasó en los otros roles; en escritorio lo muestran las miniaturas */
 .pb-tira { display: none; align-items: flex-start; gap: 8px; min-height: 2.7em; margin: 0; color: var(--tinta-2); font-size: .84rem; line-height: 1.35; }
-.pb-tira b { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--verde-suave, #0b7a681f); color: var(--verde-chip, #0a7060); font-size: .74rem; }
+.pb-tira b { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--verde-suave); color: var(--verde-chip); font-size: .74rem; }
 
 /* Las pestañas de rol */
 .pb-roles { display: grid; grid-auto-flow: column; gap: 4px; max-width: 100%; padding: 4px; border-radius: 999px; }
@@ -97,9 +97,6 @@
 .pb-tel { width: 370px; max-width: 100%; height: 640px; padding: 10px; border: 1px solid #2c3b53; border-radius: 52px; background: #0f1a2b; box-shadow: var(--sombra); }
 .pb-tel.pb-ancho { width: 560px; border-radius: 38px; }
 .pb-pantalla {
-  --papel: #f7f2e8; --tarjeta: #fff; --tinta: #0f1c2e; --tinta-2: #3d4b5f; --apagado: #5b6675; --linea: #0f1c2e1f;
-  --acento: #e8541e; --acento-texto: #c2410c; --acento-chip: #b43a0a; --acento-suave: #e8541e1f;
-  --verde: #0b7a68; --verde-chip: #0a7060; --verde-suave: #0b7a681f; color-scheme: light;
   position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 42px; clip-path: inset(0 round 42px);
   background: var(--papel); color: var(--tinta); font-size: 15px; line-height: 1.4; container-type: inline-size;
 }
@@ -152,8 +149,8 @@
 .pb-banner svg { width: 100%; height: 100%; }
 .pb-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .pb-campo { display: grid; gap: 4px; color: var(--tinta-2); font-size: .85rem; }
-.pb-campo input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid #0f1c2e4d; border-radius: 12px; background: #fff; color: var(--tinta); font: 500 1rem var(--texto); }
-.pb-campo input::placeholder { color: #6b7684; }
+.pb-campo input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--control); border-radius: 14px; background: var(--tarjeta); color: var(--tinta); font: 500 1rem var(--texto); }
+.pb-campo input::placeholder { color: var(--apagado); }
 .pb-item { display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linea); }
 .pb-correo { padding: 10px 12px; font-size: .88rem; font-weight: 600; }
 .pb-correo .pb-i { color: var(--acento-texto); }
@@ -238,7 +235,7 @@
 .pb-panel, .pb-izq, .pb-der { display: grid; gap: 12px; align-content: start; }
 @container (min-width: 500px) { .pb-panel { grid-template-columns: 1fr 1fr; gap: 20px; padding-top: 12px; } }
 .pb-cab { align-items: flex-start; }
-.pb-vivo { width: fit-content; background: var(--verde-suave, #0b7a681f); color: var(--verde-chip, #0a7060); }
+.pb-vivo { width: fit-content; background: var(--verde-suave); color: var(--verde-chip); }
 .pb-cifras { display: grid; gap: 10px; margin: 4px 0 0; padding: 0; list-style: none; }
 .pb-cifras li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 8px; color: var(--tinta-2); font-size: .9rem; }
 .pb-cifras i, .pb-barrita { position: relative; grid-column: 1 / -1; height: 6px; margin: 2px 0 4px; border-radius: 3px; background: var(--linea); overflow: hidden; }
@@ -329,9 +326,9 @@
   .pb-guia .pb-auto { padding: 0; }
   .pb-guia-texto { font-size: 1.02rem; }
 }
-/* A 320 px "Quien organiza" no entraba en su pestaña: las etiquetas pueden partirse en dos líneas */
-@media (max-width: 340px) {
-  .pb-rol { padding: 2px 4px; font-size: .82rem; white-space: normal; line-height: 1.1; text-wrap: balance; }
+/* También con la letra de sistema, las tres opciones quedan dentro de la pantalla. */
+@media (max-width: 400px) {
+  .pb-roles .pb-rol { overflow-wrap: anywhere; padding: 2px 4px; font-size: .82rem; white-space: normal; line-height: 1.1; text-wrap: balance; }
 }
 
 /* Movimiento: solo transform y opacity */

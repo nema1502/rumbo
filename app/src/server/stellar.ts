@@ -1,11 +1,14 @@
-// Hablar con la red de prueba de Stellar: RPC y Horizon, la cuenta patrocinadora que paga las
+// In English: everything that talks to the Stellar testnet. The RPC and Horizon clients, the server's accounts that pay
+// every fee, how a transaction is simulated, signed, sent and waited for, and the calls to rumbo-pass.
+//
+// Hablar con la red de prueba de Stellar: RPC y Horizon, las cuentas del servidor que pagan las
 // comisiones de todo, y los helpers del contrato rumbo-pass (contracts/rumbo-pass). Nada de acá
 // corre en el navegador.
 //
-// Cómo se paga una operación del contrato: la transacción la arma y la firma el servidor (la cuenta
-// patrocinadora es la fuente y paga la comisión); lo que el contrato le pide a la persona
-// (register, buy) se firma como autorización aparte, con su cuenta. Así ninguna cuenta de persona
-// necesita XLM. check_in y redeem los firma la cuenta de puerta (gate).
+// Cómo se paga una operación del contrato: la transacción la arma y la firma el servidor. La fuente, que
+// paga la comisión, es un canal (canales.ts) o la patrocinadora. Lo que el contrato le pide a la persona
+// (register, buy) o a la puerta (check_in, redeem) se firma como autorización aparte, con su cuenta. Así
+// ninguna cuenta de persona necesita XLM.
 //
 // Cada evento tiene su propio contrato, con el precio fijo: por eso los helpers reciben el id del
 // contrato (viene del tipo de entrada, o del evento). El despliegue de muestra deja dos, uno gratis
@@ -29,8 +32,11 @@ import {
   rpc,
   scValToNative,
   xdr,
+  type SorobanDataBuilder,
   type Transaction,
 } from "@stellar/stellar-sdk";
+import { askWhileBusy } from "../lib/nodo-ocupado.ts";
+import { ChannelPool, MOVED, channelCount } from "./canales.ts";
 import { serialized } from "./compartido.ts";
 import { assertTestnet, friendbotUrl, getEnv, horizonUrl, repoRoot, requireEnv, rpcUrl } from "./env.ts";
 import { getSolanaPass, isSolanaSignature, solanaEnabled } from "./solana/index.ts";
@@ -48,7 +54,12 @@ export const CONTRACT_FN = {
   attendees: "attendees",
   info: "info",
 } as const;
-export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN];
+/** Las funciones del contrato de una votación (contracts/rumbo-vote). Las usa src/server/voto/contrato.ts. */
+export type VoteFn = "enroll" | "vote" | "close" | "info" | "enrollment" | "leaves";
+/** Las de la puerta de dos firmas y las del pozo (contracts/rumbo-gate y rumbo-pool). Las usa src/server/presencia/contrato.ts. */
+export type GateFn = "add_pass" | "open_station" | "set_key" | "record_many" | "admit" | "redeem" | "station" | "presence";
+export type PoolFn = "create_gate" | "open" | "settle";
+export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN] | VoteFn | GateFn | PoolFn;
 
 /** Los errores del contrato. Los códigos son parte de la interfaz y no se renumeran. */
 export const CONTRACT_ERRORS = {
@@ -121,11 +132,22 @@ declare global {
   var __rumboRpc: rpc.Server | undefined;
   var __rumboHorizon: Horizon.Server | undefined;
   var __rumboSponsorQueue: Promise<unknown> | undefined;
+  var __rumboChannels: { id: string; pool: ChannelPool } | undefined;
 }
 
+/** Lo más que se espera una respuesta del nodo. Sin esto, un pedido que no se contesta deja trabada a su cuenta. */
+const RPC_TIMEOUT_MS = 20_000;
+
+/** El nodo de Stellar. Todo lo que se le pide pasa por httpClient.post: si contesta que está lleno, se le vuelve a preguntar. */
 export function getRpc(): rpc.Server {
   assertTestnet();
-  globalThis.__rumboRpc ??= new rpc.Server(rpcUrl(), { allowHttp: rpcUrl().startsWith("http://") });
+  if (!globalThis.__rumboRpc) {
+    const server = new rpc.Server(rpcUrl(), { allowHttp: rpcUrl().startsWith("http://"), timeout: RPC_TIMEOUT_MS });
+    const { httpClient } = server;
+    const post = httpClient.post.bind(httpClient) as (...args: unknown[]) => Promise<{ data?: unknown }>;
+    Object.assign(httpClient, { post: (...args: unknown[]) => askWhileBusy(() => post(...args)) });
+    globalThis.__rumboRpc = server;
+  }
   return globalThis.__rumboRpc;
 }
 
@@ -135,7 +157,10 @@ export function getHorizon(): Horizon.Server {
   return globalThis.__rumboHorizon;
 }
 
-/** La cuenta del servidor: paga las comisiones de red y es la fuente de todas las transacciones. */
+/**
+ * La cuenta del servidor: crea los contratos y las cuentas, y manda las operaciones clásicas. De su semilla salen los
+ * canales (canales.ts), por donde van las llamadas a los contratos.
+ */
 export function getSponsor(): Keypair {
   assertTestnet();
   return Keypair.fromSecret(requireEnv("STELLAR_SPONSOR_SECRET"));
@@ -147,7 +172,10 @@ export function getGate(): Keypair {
   return secret ? Keypair.fromSecret(secret) : getSponsor();
 }
 
-/** El emisor del USDC de prueba, si tenemos su llave (para darle saldo a las cuentas nuevas). */
+/**
+ * El emisor de un USDC de prueba propio, si este servidor tiene su llave. El de siempre es el de Circle, que se compra
+ * (más abajo): esta llave existe solo donde pnpm setup:dev tuvo que armar uno propio porque el otro no se conseguía.
+ */
 export function getIssuer(): Keypair | null {
   const secret = getEnv("STELLAR_ISSUER_SECRET");
   return secret ? Keypair.fromSecret(secret) : null;
@@ -159,6 +187,11 @@ export function getIssuer(): Keypair | null {
  * se renueva cada diez y quien espera se rinde a los dos minutos (el escáner lo deja para el próximo intento).
  */
 const SPONSOR_TURN = { ttlMs: 30_000, renewMs: 10_000, waitMs: 120_000 };
+/**
+ * El de cada canal dura más que una transacción (TX_TIMEOUT_SECONDS) y lo que pasa entre dos renovaciones: si una
+ * instancia se cae justo después de mandar, otra no toma ese canal mientras la transacción todavía puede entrar.
+ */
+export const CHANNEL_TURN = { ttlMs: 75_000, renewMs: 10_000, waitMs: 120_000 };
 
 /**
  * Una sola transacción de la patrocinadora a la vez: comparte el número de secuencia, y dos
@@ -176,6 +209,70 @@ export function withSponsorLock<T>(fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/** El XLM de esas cuentas, en un solo pedido al nodo. Las que no existen no vienen. */
+async function xlmBalances(addresses: string[]): Promise<Map<string, number>> {
+  const keys = new Map(
+    addresses.map((address) => {
+      const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrPublicKey() }));
+      return [key.toXdr("base64"), { address, key }];
+    }),
+  );
+  const { entries } = await getRpc().getLedgerEntries(...[...keys.values()].map(({ key }) => key));
+  const balances = new Map<string, number>();
+  for (const { key, val } of entries) {
+    const known = keys.get(key.toXdr("base64"));
+    if (known && val.type === "account") balances.set(known.address, fromStroops(val.value.balance));
+  }
+  return balances;
+}
+
+/** Los canales de esta patrocinadora, o null si no se usan (STELLAR_CHANNELS en 0 o 1, o Solana). */
+function channelPool(): ChannelPool | null {
+  const count = solanaEnabled() ? 0 : channelCount();
+  if (count === 0) return null;
+  const sponsor = getSponsor();
+  const id = `${sponsor.publicKey()}:${count}`;
+  if (globalThis.__rumboChannels?.id !== id) {
+    globalThis.__rumboChannels = { id, pool: new ChannelPool(sponsor, count, { balances: xlmBalances, fund: askFriendbot }, CHANNEL_TURN) };
+  }
+  return globalThis.__rumboChannels.pool;
+}
+
+/** Que los canales se vayan creando, sin esperarlos: al publicar un evento y al empezar cada inscripción. Nunca falla. */
+export function prepareChannels(): void {
+  try {
+    void channelPool()?.check();
+  } catch (error) {
+    // Falta la llave de la patrocinadora, o STELLAR_CHANNELS no vale: lo dice la operación que la necesite.
+    console.warn(`[canales] No se pudieron preparar: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/**
+ * Cuántas llamadas a los contratos pueden salir a la vez desde este servidor: una por canal listo, o una sola si van
+ * por la patrocinadora. Nunca falla: si algo está mal puesto, lo dice la llamada que lo necesite.
+ */
+export async function sendingLanes(): Promise<number> {
+  try {
+    const pool = channelPool();
+    // Un servidor recién prendido todavía no miró sus canales.
+    if (pool && pool.readyCount === 0) await pool.check();
+    return Math.max(1, pool?.readyCount ?? 1);
+  } catch {
+    return 1;
+  }
+}
+
+/**
+ * Corre fn con la cuenta que le toca de fuente: un canal libre, o la patrocinadora en su turno si no hay canales. Si
+ * mientras se esperaba ese turno apareció un canal, se va por él.
+ */
+export async function withSource<T>(fn: (source: Keypair) => Promise<T>): Promise<T> {
+  const pool = channelPool();
+  if (!pool) return withSponsorLock(() => fn(getSponsor()));
+  return pool.run(fn, (channelsReady) => withSponsorLock<T | typeof MOVED>(async () => (channelsReady() ? MOVED : fn(getSponsor()))));
+}
+
 export async function accountExists(publicKey: string): Promise<boolean> {
   try {
     await getRpc().getAccount(publicKey);
@@ -185,14 +282,37 @@ export async function accountExists(publicKey: string): Promise<boolean> {
   }
 }
 
+/** El tiempo límite del pedido a friendbot, en ms. Se puede subir con STELLAR_FRIENDBOT_TIMEOUT_MS. */
+export const FRIENDBOT_TIMEOUT_MS = 10_000;
+
+export function friendbotTimeoutMs(): number {
+  const ms = Number(getEnv("STELLAR_FRIENDBOT_TIMEOUT_MS", String(FRIENDBOT_TIMEOUT_MS)));
+  return Number.isFinite(ms) && ms > 0 ? ms : FRIENDBOT_TIMEOUT_MS;
+}
+
 /** Fondea una cuenta de la red de prueba. Devuelve false si ya existía. */
 export async function fundWithFriendbot(publicKey: string): Promise<boolean> {
   assertTestnet();
   if (await accountExists(publicKey)) return false;
-  const response = await fetch(`${friendbotUrl()}?addr=${encodeURIComponent(publicKey)}`);
+  return askFriendbot(publicKey);
+}
+
+/**
+ * Le pide XLM a friendbot: 10.000 para una cuenta nueva, y otros tantos para una que ya existe y tiene menos que eso.
+ * Devuelve false si la cuenta ya tenía lo suyo.
+ */
+async function askFriendbot(publicKey: string): Promise<boolean> {
+  let response: Response;
+  try {
+    response = await fetch(`${friendbotUrl()}?addr=${encodeURIComponent(publicKey)}`, { signal: AbortSignal.timeout(friendbotTimeoutMs()) });
+  } catch (error) {
+    throw new Error(
+      `Friendbot no contestó en ${friendbotTimeoutMs()} ms: ${friendbotUrl()}${error instanceof Error ? ` (${error.message})` : ""}`,
+    );
+  }
   if (!response.ok) {
     const text = await response.text();
-    if (/createAccountAlreadyExist|already/i.test(text)) return false;
+    if (/createAccountAlreadyExist|already/i.test(text)) return false; // también "already funded to starting balance"
     throw new Error(`Friendbot no pudo fondear ${publicKey}: ${response.status} ${text.slice(0, 200)}`);
   }
   return true;
@@ -278,18 +398,26 @@ export interface TestAsset {
   asset: Asset;
 }
 
+/** El USDC que Circle emite en la red de prueba (https://developers.circle.com/stablecoins/usdc-contract-addresses). */
+export const CIRCLE_TEST_USDC = {
+  code: "USDC",
+  issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  contract: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+} as const;
+
 /**
- * El USDC de prueba: lo que dice el despliegue del contrato; si falta, lo que dice app/.env.local
- * (STELLAR_ASSET_CODE, STELLAR_ASSET_ISSUER, STELLAR_ASSET_CONTRACT) o la llave del emisor.
+ * El USDC con el que cobra este Rumbo: el que dice el despliegue del contrato; si falta, el de app/.env.local
+ * (STELLAR_ASSET_CODE, STELLAR_ASSET_ISSUER, STELLAR_ASSET_CONTRACT); y sin configurar nada, el de Circle.
  */
 export function getTestAsset(): TestAsset {
   const deploy = readDeployInfo();
-  const code = deploy?.asset?.code ?? getEnv("STELLAR_ASSET_CODE", "USDC");
-  const issuer = deploy?.asset?.issuer ?? getEnv("STELLAR_ASSET_ISSUER") ?? getIssuer()?.publicKey() ?? null;
-  if (!issuer) throw new Error("Falta el emisor del USDC de prueba: STELLAR_ISSUER_SECRET en app/.env.local, o el despliegue del contrato. Corré: pnpm setup:dev");
+  const { code, issuer } = deploy?.asset ?? {
+    code: getEnv("STELLAR_ASSET_CODE", CIRCLE_TEST_USDC.code),
+    issuer: getEnv("STELLAR_ASSET_ISSUER", CIRCLE_TEST_USDC.issuer),
+  };
   const asset = new Asset(code, issuer);
-  const contract = deploy?.asset?.contract ?? getEnv("STELLAR_ASSET_CONTRACT") ?? asset.contractId(NETWORK_PASSPHRASE);
-  return { code, issuer, contract, asset };
+  const contract = deploy?.asset ? deploy.asset.contract : getEnv("STELLAR_ASSET_CONTRACT");
+  return { code, issuer, contract: contract ?? asset.contractId(NETWORK_PASSPHRASE), asset };
 }
 
 /**
@@ -338,6 +466,8 @@ export interface TxResult {
 export class ContractError extends Error {
   readonly code: ContractErrorCode | null;
   readonly errorName: ContractErrorName | null;
+  /** El número como lo dio la red, también si es de un contrato que no es rumbo-pass. */
+  readonly rawCode: number | null;
   readonly detail: string | null;
 
   constructor(message: string, code: number | null, detail: string | null = null) {
@@ -346,6 +476,7 @@ export class ContractError extends Error {
     this.name = "ContractError";
     this.code = known;
     this.errorName = known ? CONTRACT_ERRORS[known] : null;
+    this.rawCode = code;
     this.detail = detail;
   }
 
@@ -362,6 +493,12 @@ export function isContractError(error: unknown, name?: ContractErrorName): error
 export function isAlreadyDone(error: unknown): boolean {
   return isContractError(error) && (error.errorName === "AlreadyCheckedIn" || error.errorName === "AlreadyRedeemed" || error.errorName === "AlreadyHasPass");
 }
+
+/**
+ * La transacción entró y falló sin que el contrato diera un motivo: lo que se simuló ya no era lo que había en la red
+ * (creció una lista, o tocó escribir en otra página). No dejó nada hecho, así que se puede simular y mandar de nuevo.
+ */
+export class OutdatedSimulation extends ContractError {}
 
 function parseContractCode(text: string): number | null {
   const match = /Error\(Contract, #(\d+)\)/.exec(text);
@@ -383,15 +520,51 @@ function describeEvents(events: xdr.DiagnosticEvent[] | undefined): string | nul
   return parts.length ? parts.join(" | ") : null;
 }
 
+/**
+ * El código del contrato con el que terminó una transacción que entró y falló. No está en los datos de los eventos sino en
+ * los temas de "host_fn_failed", que es el cierre de la llamada de afuera: un error de otro contrato, como el del USDC, no
+ * se confunde con uno del nuestro. Sin esto, dos canjes a la vez dejaban al segundo como "error desconocido".
+ */
+function contractCodeOf(events: xdr.DiagnosticEvent[] | undefined): number | null {
+  for (const event of events ?? []) {
+    try {
+      const body = event.event.body;
+      if (body.type !== "v0") continue;
+      const [name, error] = body.v0.topics.map((topic) => scValToNative(topic) as unknown);
+      if (name !== "host_fn_failed") continue;
+      const { type, code } = (error ?? {}) as { type?: unknown; code?: unknown };
+      return type === "contract" && typeof code === "number" ? code : null;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
 function errorFromSimulation(sim: rpc.Api.SimulateTransactionErrorResponse): ContractError {
   const detail = describeEvents(sim.events);
   return new ContractError(`El contrato rechazó la operación: ${sim.error}`, parseContractCode(sim.error) ?? parseContractCode(detail ?? ""), detail);
 }
 
-/** El ledger hasta el que valen las autorizaciones firmadas: unos diez minutos. */
-const AUTH_VALID_LEDGERS = 120;
-/** Un margen sobre la comisión mínima que calcula la simulación. Lo que sobra se devuelve. */
-const RESOURCE_FEE_MARGIN = 1.2;
+/**
+ * Cuántos ledgers vale una autorización que firma el servidor: unos cien segundos, poco más que la transacción que la
+ * lleva. Quien la tenga puede mandarla en otra transacción mientras valga, y con menos ledgers cuesta menos:
+ * https://developers.stellar.org/docs/build/guides/transactions/signing-soroban-invocations
+ */
+const AUTH_VALID_LEDGERS = 20;
+
+/**
+ * Declara algo más de lo que gastó la simulación. Entre simular y entrar, otras transacciones pueden agrandar lo que esta
+ * escribe (check_in reescribe la lista de quienes entraron, unos 44 bytes por persona), y lo que se pasa de lo declarado
+ * la red lo corta. Con más recursos sube la comisión mínima, así que sube también la comisión:
+ * https://developers.stellar.org/docs/learn/fundamentals/contract-development/contract-interactions/transaction-simulation#resources
+ */
+function leaveRoom(data: SorobanDataBuilder): bigint {
+  const { resources, resourceFee } = data.build();
+  const fee = (resourceFee * 5n) / 4n + 50_000n;
+  data.setResources(Math.ceil(Number(resources.instructions) * 1.25), Number(resources.diskReadBytes), Number(resources.writeBytes) + 2048).setResourceFee(fee);
+  return fee;
+}
 
 /** Lo que quien manda una operación quiere saber en el camino. */
 export interface SubmitHooks {
@@ -412,22 +585,22 @@ export const TX_TIMEOUT_SECONDS = 60;
 
 /**
  * Simula, firma las autorizaciones de cada cuenta con su firmante, arma la transacción con la
- * comisión de la simulación, la firma con la patrocinadora, la manda y espera el resultado.
- * La transacción tiene que tener a la patrocinadora como fuente y una sola operación de contrato.
- * Quien la construyó ya consumió un número de secuencia: construir y mandar van dentro de withSponsorLock.
+ * comisión de la simulación, la firma con `source`, la manda y espera el resultado. La transacción tiene que tener a
+ * `source` como fuente (la patrocinadora, si no se dice) y una sola operación de contrato. Quien la construyó ya
+ * consumió un número de secuencia: construir y mandar van dentro de withSource, o de withSponsorLock.
  *
  * Con `presigned`, las autorizaciones ya vienen firmadas desde otro dispositivo (la cuenta propia de la
  * persona, con Pollar): van en la operación desde la simulación, que entonces las verifica (enforce), y
- * nadie más firma nada salvo la patrocinadora el sobre.
+ * nadie más firma nada salvo la fuente el sobre.
  */
 export async function submitSponsored(
   tx: Transaction,
   signers: AuthSigner[] = [],
   hooks: SubmitHooks = {},
   presigned: xdr.SorobanAuthorizationEntry[] = [],
+  source: Keypair = getSponsor(),
 ): Promise<TxResult> {
   const server = getRpc();
-  const sponsor = getSponsor();
   const op = tx.operations[0];
   if (!op || op.type !== "invokeHostFunction" || tx.operations.length !== 1) {
     throw new Error("submitSponsored espera una transacción con una sola operación de contrato");
@@ -457,16 +630,14 @@ export async function submitSponsored(
           }),
         );
 
-  const resourceFee = Math.ceil(Number(sim.minResourceFee) * RESOURCE_FEE_MARGIN);
-  sim.transactionData.setResourceFee(resourceFee);
-  sim.minResourceFee = String(resourceFee);
+  sim.minResourceFee = String(leaveRoom(sim.transactionData));
 
   const built = rpc
     .assembleTransaction(tx, sim)
     .clearOperations()
     .addOperation(Operation.invokeHostFunction({ source: op.source, func: op.func, auth }))
     .build();
-  built.sign(sponsor);
+  built.sign(source);
   await hooks.onSubmitted?.(Buffer.from(built.hash()).toString("hex"));
 
   return sendAndWait(server, built, hooks);
@@ -495,6 +666,11 @@ const sleepMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolv
  *    misma, con espera creciente. Si sigue ocupado, queda como "reintentá después" (un error sin código de
  *    contrato, que el escáner deja pendiente) y avisa con onRejected, porque esa transacción no entró ni va a entrar.
  *  - ERROR: la rechazó.
+ *  - Nada, porque la conexión se cortó: pudo haberla tomado. Se vuelve a mandar la misma, que no la repite
+ *    (https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/sendTransaction), y desde ahí solo vale lo
+ *    que se sepa por su hash: un ERROR de secuencia puede querer decir que la primera ya entró.
+ * No termina hasta saber cómo le fue o hasta que venza, aunque el nodo no conteste: quien llama suelta la cuenta al
+ * volver, y la siguiente transacción saldría con el mismo número de secuencia mientras esta todavía puede entrar.
  */
 export async function sendAndWait(
   server: TxSender,
@@ -504,42 +680,68 @@ export async function sendAndWait(
 ): Promise<TxResult> {
   const delays = options.delaysMs ?? SEND_RETRY_DELAYS_MS;
   const sleep = options.sleep ?? sleepMs;
-  let sent = await server.sendTransaction(built);
+  const hash = Buffer.from(built.hash()).toString("hex");
+  const expiresMs = Number(built.timeBounds?.maxTime ?? 0) * 1000;
+  let cut: unknown = null;
+  const send = async () => {
+    try {
+      return await server.sendTransaction(built);
+    } catch (error) {
+      cut = error;
+      return null;
+    }
+  };
+  let sent = await send();
   for (const delay of delays) {
-    if (sent.status !== "TRY_AGAIN_LATER") break;
+    if (sent && sent.status !== "TRY_AGAIN_LATER") break;
+    if (cut !== null && expiresMs > 0 && Date.now() >= expiresMs) break;
     await sleep(delay);
-    sent = await server.sendTransaction(built);
+    sent = await send();
   }
-  if (sent.status === "TRY_AGAIN_LATER") {
+  if (cut === null && sent?.status === "TRY_AGAIN_LATER") {
     await hooks.onRejected?.();
     throw new ContractError("La red está ocupada y no tomó la transacción: reintentá más tarde", null);
   }
-  if (sent.status === "ERROR") {
+  if (cut === null && sent?.status === "ERROR") {
     const result = sent.errorResult ? sent.errorResult.result.type : sent.status;
     throw new ContractError(`La red no aceptó la transacción (${result})`, null, describeEvents(sent.diagnosticEvents));
   }
 
-  const hash = sent.hash || Buffer.from(built.hash()).toString("hex");
-  let final = await server.pollTransaction(hash, { attempts: 40 });
-  if (final.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
-    // Cuarenta sondeos son unos cuarenta segundos, y la transacción vale sesenta: si la red todavía no sabe de
-    // ella, se espera a que venza antes de darla por perdida (y de soltar el turno de la patrocinadora). Si no,
-    // la siguiente transacción saldría con el mismo número de secuencia mientras esta todavía puede entrar.
-    const expiresMs = Number(built.timeBounds?.maxTime ?? 0) * 1000;
-    const wait = Math.min(Math.max(0, expiresMs - Date.now()) + 2_000, (TX_TIMEOUT_SECONDS + 5) * 1000);
-    if (expiresMs > 0) {
-      await sleep(wait);
-      final = await server.pollTransaction(hash, { attempts: 1 });
+  // Si el nodo no contesta no se sabe nada, igual que si no la conoce.
+  const ask = async (attempts: number) => {
+    try {
+      const answer = await server.pollTransaction(hash, { attempts });
+      return answer.status === rpc.Api.GetTransactionStatus.NOT_FOUND ? "missing" : answer;
+    } catch (error) {
+      cut = error;
+      return "cut";
     }
+  };
+  let final = await ask(40);
+  while (final === "cut" && Date.now() < expiresMs) {
+    await sleep(1000);
+    final = await ask(Math.min(40, Math.max(1, Math.ceil((expiresMs - Date.now()) / 1000))));
+  }
+  if (typeof final === "string" && expiresMs > 0) {
+    // Cuarenta sondeos son unos cuarenta segundos, y la transacción vale sesenta: si todavía no se sabe de ella, se
+    // espera a que venza antes de darla por perdida.
+    await sleep(Math.min(Math.max(0, expiresMs - Date.now()) + 2_000, (TX_TIMEOUT_SECONDS + 5) * 1000));
+    final = await ask(1);
+    for (let i = 0; i < 3 && final === "cut"; i++) {
+      await sleep(1000);
+      final = await ask(1);
+    }
+  }
+  if (typeof final === "string") {
+    throw new ContractError(`La transacción ${hash} no se confirmó a tiempo`, null, cut === null ? null : cut instanceof Error ? cut.message : String(cut));
   }
   if (final.status === rpc.Api.GetTransactionStatus.SUCCESS) {
     return { hash, ledger: final.ledger, returnValue: final.returnValue ? scValToNative(final.returnValue) : undefined };
   }
-  if (final.status === rpc.Api.GetTransactionStatus.FAILED) {
-    const detail = describeEvents(final.diagnosticEventsXdr);
-    throw new ContractError(`La transacción falló en la red (${final.resultXdr.result.type})`, parseContractCode(detail ?? ""), detail);
-  }
-  throw new ContractError(`La transacción ${hash} no se confirmó a tiempo`, null);
+  const detail = describeEvents(final.diagnosticEventsXdr);
+  const code = contractCodeOf(final.diagnosticEventsXdr) ?? parseContractCode(detail ?? "");
+  const Failure = code === null ? OutdatedSimulation : ContractError;
+  throw new Failure(`La transacción falló en la red (${final.resultXdr.result.type})`, code, detail);
 }
 
 /** Cómo terminó una transacción mandada: entró bien, entró y falló, o la red no la conoce (todavía, o nunca). */
@@ -554,19 +756,30 @@ export async function transactionOutcome(hash: string): Promise<TxOutcome> {
   return "missing";
 }
 
-/** Construye una transacción de contrato con la patrocinadora como fuente. Consume un número de secuencia. */
-export async function buildInvoke(contractId: string, fn: ContractFn, args: xdr.ScVal[]): Promise<Transaction> {
-  const sponsor = getSponsor();
-  const account = await getRpc().getAccount(sponsor.publicKey());
+/** Construye una transacción de contrato con esa cuenta como fuente. Consume un número de secuencia. */
+export async function buildInvoke(contractId: string, fn: ContractFn, args: xdr.ScVal[], source: Keypair = getSponsor()): Promise<Transaction> {
+  const account = await getRpc().getAccount(source.publicKey());
   return new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(new Contract(requireContractId(contractId)).call(fn, ...args))
     .setTimeout(TX_TIMEOUT_SECONDS)
     .build();
 }
 
-/** Construye, firma y manda una operación del contrato, en orden con las demás de la patrocinadora. */
-export function invoke(contractId: string, fn: ContractFn, args: xdr.ScVal[], signers: AuthSigner[] = [], hooks: SubmitHooks = {}): Promise<TxResult> {
-  return withSponsorLock(async () => submitSponsored(await buildInvoke(contractId, fn, args), signers, hooks));
+/**
+ * Construye, firma y manda una operación del contrato, a la vez que otras (withSource). La cuenta fuente cambia: toda
+ * cuenta a la que el contrato le pida autorización tiene que venir en `signers`, también las del servidor. Si lo que se
+ * simuló quedó viejo, prueba una vez más.
+ */
+export function invoke(contractId: string, fn: ContractFn, args: xdr.ScVal[], signers: AuthSigner[] = [], hooks: SubmitHooks = {}, presigned: xdr.SorobanAuthorizationEntry[] = []): Promise<TxResult> {
+  return withSource(async (source) => {
+    const attempt = async () => submitSponsored(await buildInvoke(contractId, fn, args, source), signers, hooks, presigned, source);
+    try {
+      return await attempt();
+    } catch (error) {
+      if (!(error instanceof OutdatedSimulation)) throw error;
+      return attempt();
+    }
+  });
 }
 
 /**
@@ -585,7 +798,7 @@ export interface PreparedAuth {
 
 /**
  * Simula la operación para saber qué le va a pedir el contrato a `address`, sin firmar ni mandar nada (no
- * gasta el número de secuencia de la patrocinadora: va fuera del turno). Pide las credenciales de antes de
+ * gasta ningún número de secuencia: va fuera de todo turno). Pide las credenciales de antes de
  * CAP-71 (useUpgradedAuth false), las que entiende cualquier billetera; la red acepta las dos. La operación
  * tiene que pedirle autorización a esa cuenta y a ninguna otra.
  */
@@ -603,9 +816,9 @@ export async function prepareExternalAuth(contractId: string, fn: ContractFn, ar
   return { entryXdr: withAddress[0]!.toXdr("base64"), validUntilLedger: sim.latestLedger + EXTERNAL_AUTH_VALID_LEDGERS, latestLedger: sim.latestLedger };
 }
 
-/** Manda una operación del contrato con autorizaciones ya firmadas por otro dispositivo, en orden con las demás. */
+/** Manda una operación del contrato con autorizaciones ya firmadas por otro dispositivo. */
 export function invokePresigned(contractId: string, fn: ContractFn, args: xdr.ScVal[], presigned: xdr.SorobanAuthorizationEntry[], hooks: SubmitHooks = {}): Promise<TxResult> {
-  return withSponsorLock(async () => submitSponsored(await buildInvoke(contractId, fn, args), [], hooks, presigned));
+  return invoke(contractId, fn, args, [], hooks, presigned);
 }
 
 /** Lee del contrato sin mandar nada: simula y devuelve el valor convertido. */
@@ -666,10 +879,202 @@ export async function getBalance(publicKey: string, asset: Asset): Promise<strin
   return balance ? balance.balance : null;
 }
 
+/** El XLM que una cuenta puede gastar: su saldo sin la reserva que la red le pide ni lo que ya ofreció en venta. */
+export async function spendableXlm(publicKey: string): Promise<number> {
+  const account = await getHorizon().loadAccount(publicKey);
+  const native = account.balances.find((b) => b.asset_type === "native");
+  const entries = 2 + account.subentry_count + account.num_sponsoring - account.num_sponsored;
+  return Number(native?.balance ?? 0) - Number(native && "selling_liabilities" in native ? native.selling_liabilities : 0) - entries * 0.5;
+}
+
+// ---------- La patrocinadora, que no se quede sin XLM ----------
+
+/** Con menos que esto, la patrocinadora le pide otros 10.000 XLM a friendbot. */
+export const SPONSOR_LOW_XLM = 5_000;
+/** Lo que la patrocinadora no gasta en USDC: es lo que paga la comisión de cada inscripción, entrada y canje. */
+export const SPONSOR_FLOOR_XLM = 1_000;
+/** Lo más que la patrocinadora pone en una sola compra de USDC. */
+export const SPONSOR_MAX_PURCHASE_XLM = 1_000;
+/** Cada cuánto, como mucho, se mira el saldo de la patrocinadora. */
+const SPONSOR_CHECK_MS = 60_000;
+let sponsorCheckedAt = 0;
+
+/**
+ * SOLO RED DE PRUEBA. Si a la patrocinadora le queda poco XLM, friendbot la recarga. Mira una vez por minuto como
+ * mucho, y nunca falla: si friendbot no contesta queda en el registro y se vuelve a intentar con la próxima cuenta.
+ */
+export async function keepSponsorFunded(): Promise<void> {
+  if (Date.now() - sponsorCheckedAt < SPONSOR_CHECK_MS) return;
+  sponsorCheckedAt = Date.now();
+  try {
+    assertTestnet();
+    const sponsor = getSponsor().publicKey();
+    const xlm = await spendableXlm(sponsor);
+    if (xlm >= SPONSOR_LOW_XLM) return;
+    if (await askFriendbot(sponsor)) console.warn(`[cuentas] A la patrocinadora le quedaban ${xlm.toFixed(0)} XLM: friendbot la recargó`);
+  } catch (error) {
+    console.warn(`[cuentas] No se pudo revisar o recargar el saldo de la patrocinadora: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+// ---------- El USDC de prueba, comprado con XLM ----------
+//
+// Nadie de acá emite el USDC de Circle. En la red de prueba se consigue como en la de verdad: cambiando otra cosa por
+// él. El XLM lo da friendbot, y un pago con conversión (path payment) lo cambia en el momento contra las ofertas y los
+// pozos de liquidez de la propia red: se fija lo exacto que llega y un tope de lo que se paga.
+
+/** Cuánto USDC de prueba recibe una cuenta nueva: dos entradas de muestra. Se cambia con RUMBO_INITIAL_TEST_USDC. */
+export function initialTestUsdc(): number {
+  const amount = Number(getEnv("RUMBO_INITIAL_TEST_USDC", "20"));
+  return Number.isFinite(amount) && amount > 0 ? amount : 0;
+}
+
+/** Lo que se acepta pagar por encima de la cotización: el precio se puede mover entre cotizar y comprar. */
+export const USDC_PRICE_MARGIN = 1.05;
+/** Con más XLM que esto por cada USDC, el precio está fuera de lugar y no se compra (el 26-dic-2026 eran 0,6). */
+export const MAX_XLM_PER_USDC = 20;
+/** Lo que se espera una cotización, y cuántas veces se pide si la red no contesta. */
+const QUOTE_TIMEOUT_MS = 6_000;
+const QUOTE_ATTEMPTS = 2;
+
+/** no_path: nadie vende. price: el precio está fuera de lugar. no_funds: quien paga no tiene XLM. network: la red no contestó. */
+export type UsdcProblem = "no_path" | "price" | "no_funds" | "network";
+
+/** No se pudo conseguir USDC de prueba. Es de la red de prueba y de su mercado: no dice nada del evento ni de la persona. */
+export class UsdcUnavailable extends Error {
+  readonly reason: UsdcProblem;
+  constructor(reason: UsdcProblem, message: string) {
+    super(message);
+    this.name = "UsdcUnavailable";
+    this.reason = reason;
+  }
+}
+
+const amountText = (stroops: bigint): string => `${stroops / 10n ** BigInt(ASSET_DECIMALS)}.${String(stroops % 10n ** BigInt(ASSET_DECIMALS)).padStart(ASSET_DECIMALS, "0")}`;
+
+export interface UsdcQuote {
+  /** Lo que cuesta ahora, en XLM. */
+  xlm: number;
+  /** Lo más que se paga, con el margen, como lo pide la operación ("12.6382413"). */
+  sendMax: string;
+  /** Los activos por los que pasa el cambio. Vacío, va directo. */
+  path: Asset[];
+}
+
+/** Cuánto XLM cuesta ahora recibir `amount` del USDC de prueba. Lanza UsdcUnavailable si no hay camino o el precio no sirve. */
+export async function quoteUsdc(amount: number, asset: Asset = getTestAsset().asset): Promise<UsdcQuote> {
+  assertTestnet();
+  const query = new URLSearchParams({
+    source_assets: "native",
+    destination_asset_type: asset.getAssetType(),
+    destination_asset_code: asset.getCode(),
+    destination_asset_issuer: asset.getIssuer() ?? "",
+    destination_amount: amountText(toStroops(amount)),
+  });
+  type PathAsset = { asset_type: string; asset_code?: string; asset_issuer?: string };
+  type PathRecord = { source_asset_type: string; source_amount: string; path: PathAsset[] };
+  let records: PathRecord[] | null = null;
+  let problem = "";
+  for (let attempt = 0; records === null && attempt < QUOTE_ATTEMPTS; attempt++) {
+    try {
+      const response = await fetch(`${horizonUrl()}/paths/strict-receive?${query}`, { signal: AbortSignal.timeout(QUOTE_TIMEOUT_MS) });
+      if (response.ok) records = ((await response.json()) as { _embedded: { records: PathRecord[] } })._embedded.records;
+      else problem = `contestó ${response.status}`;
+    } catch (error) {
+      problem = error instanceof Error ? error.message : String(error);
+    }
+  }
+  if (records === null) throw new UsdcUnavailable("network", `Horizon no dio el precio del USDC de prueba: ${problem}`);
+  const best = records.filter((r) => r.source_asset_type === "native" && Number(r.source_amount) > 0).sort((a, b) => Number(a.source_amount) - Number(b.source_amount))[0];
+  if (!best) throw new UsdcUnavailable("no_path", `Nadie cambia XLM por ${amount} ${asset.getCode()}:${asset.getIssuer()} en la red de prueba`);
+  const xlm = Number(best.source_amount);
+  if (xlm / amount > MAX_XLM_PER_USDC) throw new UsdcUnavailable("price", `Recibir ${amount} USDC de prueba cuesta ${xlm} XLM: el precio está fuera de lugar`);
+  return {
+    xlm,
+    sendMax: (xlm * USDC_PRICE_MARGIN).toFixed(ASSET_DECIMALS),
+    path: best.path.map((step) => (step.asset_type === "native" ? Asset.native() : new Asset(step.asset_code!, step.asset_issuer!))),
+  };
+}
+
+/** La operación que le deja USDC a una cuenta, y la llave que la firma. Se manda con submitClassic, sola o con otras. */
+export interface UsdcPurchase {
+  operation: xdr.Operation;
+  signer: Keypair;
+}
+
+/** El emisor, si el USDC de este Rumbo es uno propio: entonces no hay nada que comprar, lo manda él. */
+export function ownUsdcIssuer(): Keypair | null {
+  const issuer = getIssuer();
+  return issuer && issuer.publicKey() === getTestAsset().issuer ? issuer : null;
+}
+
+/**
+ * La única forma en que una cuenta consigue USDC de prueba: `payer` cambia su XLM por lo exacto que tiene que llegar a
+ * `destination`. La cuenta que recibe ya tiene que aceptar el USDC (o hacerlo antes, en la misma transacción).
+ * `available` es el XLM que se sabe que tiene quien paga (el de una cuenta que friendbot acaba de crear); si no, se
+ * mira. Lanza UsdcUnavailable sin haber tocado nada.
+ */
+export async function buyUsdc(args: { destination: string; amount: number; payer: Keypair; available?: number }): Promise<UsdcPurchase> {
+  const { destination, payer } = args;
+  const test = getTestAsset();
+  const amount = amountText(toStroops(args.amount));
+  const issuer = ownUsdcIssuer();
+  if (issuer) return { operation: Operation.payment({ destination, asset: test.asset, amount, source: issuer.publicKey() }), signer: issuer };
+
+  const quote = await quoteUsdc(args.amount, test.asset);
+  const cost = Number(quote.sendMax);
+  const paysSponsor = payer.publicKey() === getSponsor().publicKey();
+  if (paysSponsor) {
+    if (cost > SPONSOR_MAX_PURCHASE_XLM) throw new UsdcUnavailable("no_funds", `${amount} USDC cuestan ${cost} XLM, más de lo que la patrocinadora pone en una compra`);
+    await keepSponsorFunded();
+  }
+  let available: number;
+  try {
+    available = args.available ?? (await spendableXlm(payer.publicKey()));
+  } catch (error) {
+    throw new UsdcUnavailable("network", `No se pudo leer el saldo de ${payer.publicKey()}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (available - (paysSponsor ? SPONSOR_FLOOR_XLM : 0) < cost) {
+    throw new UsdcUnavailable("no_funds", `${payer.publicKey()} tiene ${available} XLM para gastar y ${amount} USDC cuestan hasta ${cost}`);
+  }
+  return {
+    operation: Operation.pathPaymentStrictReceive({
+      sendAsset: Asset.native(),
+      sendMax: quote.sendMax,
+      destination,
+      destAsset: test.asset,
+      destAmount: amount,
+      path: quote.path,
+      source: payer.publicKey(),
+    }),
+    signer: payer,
+  };
+}
+
+/** Si la red contestó que la transacción clásica no entra (con su código): seguro que no entró, y se puede mandar otra. */
+const wasRejected = (error: unknown): boolean => error instanceof Error && /"transaction":"tx_/.test(error.message);
+
+/** El activo con el que cobra cada contrato. No cambia nunca: se pregunta una vez por proceso. */
+const contractAssets = new Map<string, string>();
+
+/**
+ * Si un contrato cobra con otro activo que el de este Rumbo: es el caso de un evento que se publicó antes de cambiar de
+ * USDC. Ahí nadie puede comprar, porque las cuentas reciben el USDC de ahora. Lanza si la red no contesta.
+ */
+export async function chargesOtherAsset(contractId: string): Promise<boolean> {
+  if (solanaEnabled()) return false;
+  let asset = contractAssets.get(contractId);
+  if (!asset) {
+    asset = (await rumboPass.info(contractId)).asset;
+    contractAssets.set(contractId, asset);
+  }
+  return asset !== getTestAsset().contract;
+}
+
 /**
  * Con qué XLM arranca la cuenta propia que crea la patrocinadora cuando Pollar todavía no la creó: la reserva
  * de la cuenta (1) y la de una línea de confianza (0,5), con algo de sobra. La firma del contrato no gasta XLM
- * de la persona: la comisión la paga siempre la patrocinadora.
+ * de la persona: la comisión la paga siempre el servidor.
  */
 export const NEW_ACCOUNT_XLM = "2";
 
@@ -699,6 +1104,7 @@ export const walletChain = {
     // En Solana la cuenta de la persona no necesita existir: paga todo el servidor.
     if (solanaEnabled()) return false;
     if (await accountExists(address)) return false;
+    await keepSponsorFunded();
     try {
       await submitClassic([Operation.createAccount({ destination: address, startingBalance: NEW_ACCOUNT_XLM })]);
       return true;
@@ -713,29 +1119,47 @@ export const walletChain = {
     return hasTrustline(address, getTestAsset().asset);
   },
   /**
-   * SOLO RED DE PRUEBA, como el saldo inicial del modo de prueba: si a la cuenta no le alcanza para la
-   * entrada, el emisor le manda USDC de prueba (RUMBO_INITIAL_TEST_USDC, o lo que falte si es más). Sin la
-   * llave del emisor no hace nada, y el contrato después dice que no se pudo cobrar.
+   * SOLO RED DE PRUEBA. Que a la cuenta le alcance para la entrada: si le falta USDC de prueba, se compra. Con la llave
+   * de la cuenta (`owner`, el modo de prueba) lo paga con su propio XLM y se lleva el saldo inicial. Si no le alcanza,
+   * o es una cuenta propia (el servidor no puede firmar por ella), lo paga la patrocinadora y le manda lo justo.
+   * Lanza UsdcUnavailable si no hubo forma.
    */
-  async topUpTestUsdc(address: string, minimum: number): Promise<void> {
+  async topUpTestUsdc(address: string, minimum: number, owner?: Keypair): Promise<void> {
     // En Solana la compra misma acuña el saldo de prueba que le falta a quien compra.
     if (solanaEnabled()) return;
     assertTestnet();
-    const test = getTestAsset();
-    const balance = Number((await getBalance(address, test.asset)) ?? 0);
-    if (balance >= minimum) return;
-    const issuer = getIssuer();
-    if (!issuer || issuer.publicKey() !== test.issuer) {
-      console.warn(`[cuentas] La cuenta ${address} no tiene saldo para la entrada y no tengo la llave del emisor ${test.issuer} (STELLAR_ISSUER_SECRET).`);
-      return;
+    const { asset } = getTestAsset();
+    const balance = await getBalance(address, asset);
+    const missing = fromStroops(toStroops(minimum) - toStroops(balance ?? "0"));
+    if (missing <= 0) return;
+    // Una cuenta de antes de cambiar de USDC todavía no acepta el de ahora.
+    const accept = owner && balance === null ? [Operation.changeTrust({ asset, source: address })] : [];
+    const attempts: { payer: Keypair; amount: number }[] = [
+      ...(owner ? [{ payer: owner, amount: Math.max(initialTestUsdc(), missing) }] : []),
+      // Dos veces: si el precio se movió más que el margen, la segunda va con el precio nuevo.
+      { payer: getSponsor(), amount: missing },
+      { payer: getSponsor(), amount: missing },
+    ];
+    let problem: unknown;
+    for (const { payer, amount } of attempts) {
+      try {
+        const purchase = await buyUsdc({ destination: address, amount, payer });
+        await submitClassic([...accept, purchase.operation], owner && owner !== purchase.signer ? [owner, purchase.signer] : [purchase.signer]);
+        return;
+      } catch (error) {
+        problem = error;
+        // Sin mercado o sin red, otra cuenta que pague no cambia nada.
+        if (error instanceof UsdcUnavailable) {
+          if (error.reason === "no_funds" && payer === owner) continue;
+          throw error;
+        }
+        if (wasRejected(error)) continue;
+        // La red no dijo cómo terminó: se mira si llegó antes de rendirse, y no se compra dos veces.
+        if (await settledAnyway(async () => Number((await getBalance(address, asset)) ?? 0) >= minimum)) return;
+        break;
+      }
     }
-    const amount = Math.max(Number(getEnv("RUMBO_INITIAL_TEST_USDC", "100")), minimum - balance);
-    try {
-      await submitClassic([Operation.payment({ destination: address, asset: test.asset, amount: amount.toFixed(ASSET_DECIMALS), source: issuer.publicKey() })], [issuer]);
-    } catch (error) {
-      if (await settledAnyway(async () => Number((await getBalance(address, test.asset)) ?? 0) >= minimum)) return;
-      throw error;
-    }
+    throw new UsdcUnavailable("network", problem instanceof Error ? problem.message : String(problem));
   },
 };
 
@@ -747,10 +1171,8 @@ const SOLANA_NO_OWN_ACCOUNT = "En Solana no hay cuenta propia que firme en su di
 const addressArg = (address: string): xdr.ScVal => new Address(address).toScVal();
 const u32Arg = (value: number): xdr.ScVal => nativeToScVal(value, { type: "u32" });
 
-function gateSigners(): AuthSigner[] {
-  const gate = getGate();
-  return gate.publicKey() === getSponsor().publicKey() ? [] : [keypairSigner(gate)];
-}
+/** La puerta firma aparte, aunque sea la misma patrocinadora: la fuente suele ser un canal. Si es ella, alcanza con el sobre. */
+const gateSigners = (): AuthSigner[] => [keypairSigner(getGate())];
 
 /**
  * Las funciones del contrato, con la firma que les corresponde. El primer argumento es siempre el
@@ -783,7 +1205,7 @@ export const rumboPass = {
     if (solanaEnabled()) return Promise.reject(new Error(SOLANA_NO_OWN_ACCOUNT));
     return prepareExternalAuth(contractId, CONTRACT_FN[fn], [addressArg(account)], account);
   },
-  /** Paso 2: con la autorización ya firmada por la persona, la patrocinadora arma, paga y manda. Devuelve el número de pase. */
+  /** Paso 2: con la autorización ya firmada por la persona, el servidor arma, paga y manda. Devuelve el número de pase. */
   async submitSigned(contractId: string, fn: "register" | "buy", account: string, entry: xdr.SorobanAuthorizationEntry): Promise<TxResult & { number: number }> {
     if (solanaEnabled()) throw new Error(SOLANA_NO_OWN_ACCOUNT);
     const result = await invokePresigned(contractId, CONTRACT_FN[fn], [addressArg(account)], [entry]);
@@ -802,7 +1224,7 @@ export const rumboPass = {
   },
   /**
    * Mantiene vivo el evento: la instancia, la lista de quienes entraron y el pase de cada cuenta de
-   * `holders` quedan con 120 días de vida. No pide firma; la paga la patrocinadora. Hace falta antes
+   * `holders` quedan con 120 días de vida. No pide firma; la paga el servidor. Hace falta antes
    * de un evento que abrió la inscripción con más de 120 días de anticipación. Devuelve cuántos pases extendió.
    */
   async extendTtl(contractId: string, holders: string[]): Promise<TxResult & { extended: number }> {

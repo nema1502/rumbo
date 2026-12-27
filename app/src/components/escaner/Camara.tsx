@@ -4,6 +4,7 @@
 // veredicto está en pantalla), sigue filmando pero no decodifica.
 import jsQR from "jsqr";
 import { useEffect, useRef } from "react";
+import { mientrasVisible } from "@/lib/escaner-dispositivo.ts";
 
 export type CameraProblem = "permiso" | "sinCamara";
 
@@ -33,30 +34,35 @@ export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
-    let stream: MediaStream | null = null;
-    let frame = 0;
-    let cancelado = false;
-    let ultimo = 0;
+    return mientrasVisible(async (vigente) => {
+      let stream: MediaStream | null = null;
+      let frame = 0;
+      let ultimo = 0;
+      const parar = () => {
+        cancelAnimationFrame(frame);
+        stream?.getTracks().forEach((track) => track.stop());
+        if (video.srcObject === stream) video.srcObject = null;
+      };
 
-    function tick(t: number) {
-      frame = requestAnimationFrame(tick);
-      if (!activaRef.current || t - ultimo < SCAN_EVERY_MS || !video || !canvas || video.readyState < 2) return;
-      ultimo = t;
-      const width = video.videoWidth;
-      const height = video.videoHeight;
-      if (!width || !height) return;
-      const scale = Math.min(1, MAX_DECODE_WIDTH / width);
-      canvas.width = Math.round(width * scale);
-      canvas.height = Math.round(height * scale);
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      if (!ctx) return;
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const code = jsQR(image.data, image.width, image.height, { inversionAttempts: "dontInvert" });
-      if (code?.data) onLecturaRef.current(code.data);
-    }
+      function tick(t: number) {
+        if (!vigente()) return;
+        frame = requestAnimationFrame(tick);
+        if (!activaRef.current || t - ultimo < SCAN_EVERY_MS || !video || !canvas || video.readyState < 2) return;
+        ultimo = t;
+        const width = video.videoWidth;
+        const height = video.videoHeight;
+        if (!width || !height) return;
+        const scale = Math.min(1, MAX_DECODE_WIDTH / width);
+        canvas.width = Math.round(width * scale);
+        canvas.height = Math.round(height * scale);
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(image.data, image.width, image.height, { inversionAttempts: "dontInvert" });
+        if (code?.data) onLecturaRef.current(code.data);
+      }
 
-    async function arrancar() {
       if (!navigator.mediaDevices?.getUserMedia) {
         onErrorRef.current("sinCamara");
         return;
@@ -68,28 +74,19 @@ export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
         });
       } catch (error) {
         const name = error instanceof DOMException ? error.name : "";
-        onErrorRef.current(name === "NotAllowedError" || name === "SecurityError" ? "permiso" : "sinCamara");
+        if (vigente()) onErrorRef.current(name === "NotAllowedError" || name === "SecurityError" ? "permiso" : "sinCamara");
         return;
       }
-      if (cancelado || !video) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
+      if (!vigente()) return parar;
       video.srcObject = stream;
-      try {
-        await video.play();
-      } catch {
-        /* autoplay bloqueado: el usuario toca y arranca */
-      }
+      // No retiene la limpieza esperando play(): puede quedar pendiente al ocultar la página.
+      void video.play().catch(() => {
+        parar();
+        if (vigente()) onErrorRef.current("sinCamara");
+      });
       frame = requestAnimationFrame(tick);
-    }
-
-    void arrancar();
-    return () => {
-      cancelado = true;
-      cancelAnimationFrame(frame);
-      stream?.getTracks().forEach((track) => track.stop());
-    };
+      return parar;
+    });
   }, []);
 
   return (

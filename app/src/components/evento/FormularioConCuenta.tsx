@@ -1,11 +1,13 @@
 "use client";
-// La inscripción con la cuenta propia: entrar con Google o con el correo (Pollar crea la cuenta de Stellar y
-// custodia la llave), y después el nombre y el correo ya escritos, y una sola acción. Al confirmar:
+// La inscripción con la cuenta propia. Se entra en /entrar, igual que para todo lo demás, y se vuelve acá con la
+// sesión abierta: el nombre y el correo ya escritos, y una sola acción. Sin sesión, o si la cuenta de Pollar abierta en
+// este navegador no es la de la sesión, se ofrece entrar: nadie se inscribe con la cuenta de otra persona. Al confirmar:
 //   1. la cuenta prueba que es de quien entró: firma el desafío del servidor (SEP-53);
 //   2. el servidor prepara la inscripción; para la entrada paga, la cuenta primero acepta el USDC de prueba;
 //   3. la cuenta autoriza lo que el evento le pide (signAuthEntry), y el servidor lo manda pagando la comisión.
 // Cada paso se dice en palabras simples mientras pasa. Nada de esto le pide plata a la persona por la comisión.
-import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { PollarClient } from "@pollar/core";
 import {
   walletChallengeAction,
@@ -16,14 +18,31 @@ import {
 } from "@/app/e/[slug]/inscripcion/actions.ts";
 import { Aviso, Boton, BotonEnlace, Campo, Tarjeta } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
+import { cerrarSesion } from "@/lib/cerrar-sesion.ts";
+import { loginHref } from "@/lib/cuenta.ts";
+import { FirmaPollarCancelada } from "@/lib/pollar-confirmacion.ts";
+import { ConfirmacionPollar } from "./ConfirmacionPollar.tsx";
 import type { ResumenEntrada } from "./FormularioInscripcion.tsx";
-import { AccionesIngreso, FormulariosCorreo, useIngresoPollar } from "./IngresoPollar.tsx";
 import { usePollar } from "./usePollar.ts";
+import { VolverAlEvento } from "./VolverAlEvento.tsx";
+import { YaTenias } from "./YaTenias.tsx";
+import { authorizesEnroll } from "@/lib/voto/nodo.ts";
 
 type Paso = "prueba" | "preparando" | "usdc" | "autorizando" | "anotando";
 
+/** Quien entró a Rumbo en este navegador, como lo sabe el servidor. */
+export interface SesionAbierta {
+  publicKey: string;
+  name: string;
+  /** El correo que confirma Pollar: vale ese y no se escribe otro. Null si no lo pudo confirmar. */
+  email: string | null;
+}
+
 interface Props {
   pollarKey: string;
+  sesion: SesionAbierta | null;
+  /** El formulario sin cuenta, si esta entrada se puede sacar así. Recibe el ingreso, que va arriba de los campos. */
+  sinCuenta: ((entrar: ReactNode) => ReactNode) | null;
   slug: string;
   eventName: string;
   when: string;
@@ -45,30 +64,14 @@ function esNavegacion(error: unknown): boolean {
   return typeof digest === "string" && digest.startsWith("NEXT_REDIRECT");
 }
 
-export function YaTenias({ slug, correo }: { slug: string; correo: string }) {
+export function FormularioConCuenta({ pollarKey, sesion, sinCuenta, slug, eventName, when, ticket, paid, monto, comunidad }: Props) {
   const t = useT();
-  return (
-    <section className="pantalla">
-      <header className="pantalla-cabecera">
-        <h1>{t("evento.existente.titulo")}</h1>
-        <p className="bajada">{t("evento.existente.texto", { correo })}</p>
-      </header>
-      <div className="pantalla-cuerpo" />
-      <div className="pantalla-accion">
-        <BotonEnlace href={`/e/${slug}`} grande>
-          {t("evento.form.volver")}
-        </BotonEnlace>
-      </div>
-    </section>
-  );
-}
-
-export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, paid, monto, comunidad }: Props) {
-  const t = useT();
-  const pollar = usePollar(pollarKey);
-  const { client, wallet, provisioning, profile } = pollar;
-  // Entrar (Google, o el correo y su código) es lo mismo que para la cuenta de organizador: IngresoPollar.tsx.
-  const ingreso = useIngresoPollar(pollar);
+  const router = useRouter();
+  // Sin sesión no hace falta cargar Pollar: se entra en /entrar.
+  const pollar = usePollar(sesion ? pollarKey : null);
+  const { client, provisioning } = pollar;
+  // La cuenta que firma tiene que ser la de la sesión.
+  const wallet = sesion && pollar.wallet?.address === sesion.publicKey ? pollar.wallet : null;
   const [paso, setPaso] = useState<Paso | null>(null);
   const [estado, setEstado] = useState<WalletFormState>({});
   const [esperaVencida, setEsperaVencida] = useState(false);
@@ -80,7 +83,7 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
     return () => clearTimeout(id);
   }, [provisioning]);
 
-  if (estado.existing) return <YaTenias slug={slug} correo={estado.existing.email} />;
+  if (estado.existing) return <YaTenias slug={slug} credencial={estado.existing} conCuenta />;
 
   const ocupado = paso !== null;
   const creandoCuenta = wallet !== null && provisioning === "CREATING" && !esperaVencida;
@@ -90,7 +93,7 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
     setPaso("prueba");
     const desafio = await walletChallengeAction(address);
     if ("error" in desafio) return { error: desafio.error };
-    const prueba = await c.stellar.sep53.signMessage(desafio.message);
+    const prueba = await pollar.confirmar({ tipo: "prueba", address }, () => c.stellar.sep53.signMessage(desafio.message));
     if (prueba.status !== "signed" || prueba.signerAddress !== address) {
       console.warn("[pollar] La cuenta no firmó el desafío", prueba.status === "error" ? (prueba.details ?? prueba.code) : "otra cuenta");
       return { error: t("evento.cuenta.error.prueba") };
@@ -120,8 +123,10 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
       for (let intento = 0; r?.needsTrustline && intento < INTENTOS_USDC; intento++) {
         setPaso("usdc");
         if (intento === 0) {
-          const linea = await client.setTrustline({ code: r.needsTrustline.code, issuer: r.needsTrustline.issuer });
+          const asset = { code: r.needsTrustline.code, issuer: r.needsTrustline.issuer };
+          const linea = await pollar.confirmar({ tipo: "usdc", address: wallet.address, ...asset }, () => client.setTrustline(asset));
           if (linea.status === "error") {
+            if (linea.code === "SDK_CONFIRMATION_DECLINED") throw new FirmaPollarCancelada();
             console.warn("[pollar] No se pudo agregar la línea de confianza", linea.details);
             setEstado({ error: t("evento.cuenta.error.usdc"), values });
             return;
@@ -137,7 +142,13 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
       }
       if (r?.needsSignature) {
         setPaso("autorizando");
-        const firmada = await client.signAuthEntry(r.needsSignature.authEntry, { validUntilLedger: r.needsSignature.validUntilLedger });
+        const { authEntry, validUntilLedger } = r.needsSignature;
+        // El permiso de la inscripción no puede servir para anotar a nadie en una votación.
+        if (authorizesEnroll(authEntry)) {
+          setEstado({ error: t("evento.cuenta.error.autorizar"), values });
+          return;
+        }
+        const firmada = await pollar.confirmar({ tipo: "autorizacion", address: wallet.address, ...(paid ? { monto } : {}) }, () => client.signAuthEntry(authEntry, { validUntilLedger }));
         if (firmada.status !== "signed") {
           console.warn("[pollar] La cuenta no autorizó la inscripción", firmada.details ?? firmada.code);
           setEstado({ error: t("evento.cuenta.error.autorizar"), values });
@@ -158,23 +169,22 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
         throw error;
       }
       console.warn("[pollar] La inscripción se cortó", error);
-      setEstado({ error: t("evento.error.red"), values });
+      setEstado({ error: t(error instanceof FirmaPollarCancelada ? "evento.cuenta.confirmacion.cancelada" : "evento.error.red"), values });
     } finally {
       if (!navegando) setPaso(null);
     }
   }
 
   async function salir() {
-    if (!client) return;
-    setEstado({});
-    ingreso.reiniciar();
-    await client.logout().catch(() => undefined);
+    const salida = await cerrarSesion(pollarKey);
+    if (salida === "cerrada") router.refresh();
+    else setEstado({ error: t(salida === "abierta" ? "cuenta.salir.error" : "cuenta.salir.pollarAbierta") });
   }
 
   const cabecera = (
     <header className="pantalla-cabecera">
       <h1>{paid ? t("evento.form.tituloPago") : t("evento.form.tituloGratis")}</h1>
-      <p className="bajada">{wallet ? t("evento.form.bajada") : paid ? t("evento.cuenta.bajadaPago") : t("evento.cuenta.bajadaGratis")}</p>
+      <p className="bajada">{sesion ? t("evento.form.bajada") : paid ? t("evento.cuenta.bajadaPago") : t("evento.cuenta.bajadaGratis")}</p>
     </header>
   );
   const resumen = (
@@ -189,17 +199,50 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
     </Tarjeta>
   );
 
-  // Todavía no entró: Google, o el correo con un código.
+  // La cuenta de la sesión se está abriendo: Pollar la retoma al cargar.
+  if (sesion && !wallet && !pollar.ready && !pollar.loadFailed) {
+    return (
+      <section className="pantalla form-inscripcion">
+        {cabecera}
+        <div className="pantalla-cuerpo">{resumen}</div>
+        <div className="pantalla-accion">
+          <div aria-live="polite" className="cuenta-estado">
+            <Aviso>{t("evento.cuenta.cargando")}</Aviso>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // Hay que entrar primero, y después se vuelve a esta misma entrada.
   if (!wallet) {
+    const error = estado.error && <Aviso tono="alerta">{estado.error}</Aviso>;
+    const entrar = loginHref(`/e/${slug}/inscripcion?entrada=${encodeURIComponent(ticket.id)}`);
+    if (sinCuenta) {
+      return sinCuenta(
+        <Tarjeta className="form-entrar">
+          <h2 className="titulo-tarjeta">{t("cuenta.form.conCuentaTitulo")}</h2>
+          <p>{sesion ? t("cuenta.form.otraCuenta") : t("cuenta.form.conCuenta")}</p>
+          {error}
+          <BotonEnlace href={entrar} variante="secundario">
+            {t("cuenta.form.entrar")}
+          </BotonEnlace>
+        </Tarjeta>,
+      );
+    }
     return (
       <section className="pantalla form-inscripcion">
         {cabecera}
         <div className="pantalla-cuerpo">
           {resumen}
-          <FormulariosCorreo ingreso={ingreso} pollar={pollar} />
+          <p className="secundario">{sesion ? t("cuenta.form.otraCuenta") : t("cuenta.form.entrarBajada")}</p>
+          <VolverAlEvento slug={slug} />
         </div>
         <div className="pantalla-accion">
-          <AccionesIngreso ingreso={ingreso} pollar={pollar} />
+          {error}
+          <BotonEnlace href={entrar} grande>
+            {t("cuenta.form.entrar")}
+          </BotonEnlace>
           <p className="nota">{t("evento.cuenta.custodia")}</p>
         </div>
       </section>
@@ -207,27 +250,26 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
   }
 
   // Ya entró: el nombre y el correo vienen de su cuenta, y una sola acción.
-  const quien = profile?.email || "";
+  const correo = sesion?.email ?? null;
   return (
     <form onSubmit={inscribirme} className="pantalla form-inscripcion" noValidate>
       {cabecera}
       <div className="pantalla-cuerpo">
         {resumen}
         <Aviso tono="listo" className="cuenta-entro">
-          <span>{quien ? t("evento.cuenta.entraste", { correo: quien }) : t("evento.cuenta.entrasteSinCorreo")}</span>
+          <span>{correo ? t("evento.cuenta.entraste", { correo }) : t("evento.cuenta.entrasteSinCorreo")}</span>
           <button type="button" className="enlace" onClick={salir} disabled={ocupado}>
             {t("evento.cuenta.salir")}
           </button>
         </Aviso>
-        {/* La clave remonta los campos cuando llega el perfil, para que aparezcan escritos. */}
-        <fieldset disabled={ocupado} key={quien || "sin-perfil"}>
+        <fieldset disabled={ocupado}>
           <Campo
             id="nombre"
             name="nombre"
             etiqueta={t("campo.nombre")}
             autoComplete="name"
             maxLength={80}
-            defaultValue={estado.values?.name ?? profile?.name ?? ""}
+            defaultValue={estado.values?.name ?? sesion?.name ?? ""}
             error={estado.fields?.name}
           />
           <Campo
@@ -237,8 +279,9 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
             etiqueta={t("campo.correo")}
             autoComplete="email"
             inputMode="email"
-            ayuda={t("evento.form.correoAyuda")}
-            defaultValue={estado.values?.email ?? quien}
+            ayuda={correo ? t("cuenta.form.correoConfirmado") : t("cuenta.form.correoAyuda")}
+            readOnly={correo !== null}
+            defaultValue={correo ?? estado.values?.email ?? ""}
             error={estado.fields?.email}
           />
           <Campo id="dieta" name="dieta" etiqueta={t("kit.dieta.campo")} ayuda={t("kit.dieta.ayuda")} maxLength={120} autoComplete="off" />
@@ -250,21 +293,28 @@ export function FormularioConCuenta({ pollarKey, slug, eventName, when, ticket, 
             </span>
           </label>
         </fieldset>
+        <VolverAlEvento slug={slug} />
       </div>
       <div className="pantalla-accion">
         {/* Cada paso, junto al botón: siempre a la vista, también en el celular. */}
-        <div aria-live="polite" className="cuenta-estado">
-          {paso ? (
-            <Aviso>{t(`evento.cuenta.paso.${paso}`)}</Aviso>
-          ) : estado.error ? (
-            <Aviso tono="alerta">{estado.error}</Aviso>
-          ) : creandoCuenta ? (
-            <Aviso>{t("evento.cuenta.creandoCuenta")}</Aviso>
-          ) : null}
-        </div>
-        <Boton type="submit" grande disabled={ocupado || creandoCuenta} aria-busy={ocupado || undefined}>
-          {ocupado ? t("evento.form.enviando") : paid ? t("evento.form.confirmarPago", { monto }) : t("evento.form.confirmarGratis")}
-        </Boton>
+        {pollar.confirmacion ? (
+          <ConfirmacionPollar pedido={pollar.confirmacion} />
+        ) : (
+          <>
+            <div aria-live="polite" className="cuenta-estado">
+              {paso ? (
+                <Aviso>{t(`evento.cuenta.paso.${paso}`)}</Aviso>
+              ) : estado.error ? (
+                <Aviso tono="alerta">{estado.error}</Aviso>
+              ) : creandoCuenta ? (
+                <Aviso>{t("evento.cuenta.creandoCuenta")}</Aviso>
+              ) : null}
+            </div>
+            <Boton type="submit" grande disabled={ocupado || creandoCuenta} aria-busy={ocupado || undefined}>
+              {ocupado ? t("evento.form.enviando") : paid ? t("evento.form.confirmarPago", { monto }) : t("evento.form.confirmarGratis")}
+            </Boton>
+          </>
+        )}
         <p className="nota">{t("evento.cuenta.custodia")}</p>
       </div>
     </form>

@@ -2,10 +2,11 @@
 # contracts/. La app web vive en app/ y no pasa por acá.
 [workspace]
 resolver = "2"
-members = ["contracts/*"]
+members = ["contracts/rumbo-*"]
 
 [workspace.dependencies]
 soroban-sdk = "28.0.0"
+soroban-poseidon = "28.0.0"
 
 # El perfil con el que se compila el WASM que se despliega: chico y sin símbolos,
 # con las comprobaciones de desborde encendidas.

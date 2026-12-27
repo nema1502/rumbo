@@ -99,7 +99,7 @@ async function esperarServidor(ms = 180_000) {
   while (Date.now() - inicio < ms) {
     if (servidor && servidor.exitCode !== null) throw new Error(`el servidor se cerró al arrancar (código ${servidor.exitCode}); ver ${relative(APP_DIR, logServidor)}`);
     try {
-      const res = await fetch(`${BASE}/`, { signal: AbortSignal.timeout(10_000) });
+      const res = await fetch(`${BASE}/eventos`, { signal: AbortSignal.timeout(10_000) });
       if (res.ok) return;
     } catch {
       /* todavía no levantó */

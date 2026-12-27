@@ -9,6 +9,7 @@
 // Solo arman equipo las credenciales de participante (no mentoras, jurado, voluntarias ni auspicio), activas, de un
 // evento con inscripción por equipos (la plantilla de hackatón la trae).
 import { createHmac } from "node:crypto";
+import { isRafflePrize } from "./incluye.ts";
 import { getEnv } from "../env.ts";
 import { TEAM_MAX_MEMBERS, TEAM_NAME_MAX, TEAM_NAME_MIN } from "../kit/equipos.ts";
 import { teamCodeAttempts } from "../limites.ts";
@@ -173,7 +174,7 @@ export async function grantPrizeToTeam(repo: Repo, event: EventRecord, teamId: s
   const team = await repo.getTeam(teamId);
   const benefit = await repo.getBenefit(benefitId);
   if (!team || team.eventId !== event.id || !benefit || benefit.eventId !== event.id) return { ok: false, error: "not_found" };
-  if (benefit.kind !== "prize") return { ok: false, error: "not_prize" };
+  if (benefit.kind !== "prize" || isRafflePrize(benefit)) return { ok: false, error: "not_prize" };
   let granted = 0;
   for (const pass of await repo.listTeamPasses(team.id)) {
     if (pass.status === "pending") continue;

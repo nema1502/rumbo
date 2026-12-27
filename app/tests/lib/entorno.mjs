@@ -57,6 +57,8 @@ export function entornoDePrueba() {
   process.env.STELLAR_NETWORK = "testnet";
   // Que ninguna prueba hable con la red por accidente: sin llaves, cualquier operación falla enseguida.
   for (const name of ["STELLAR_SPONSOR_SECRET", "STELLAR_GATE_SECRET", "STELLAR_ISSUER_SECRET"]) delete process.env[name];
+  // Los canales se fondean solos con friendbot: los prende solo la prueba que trae una red de mentira para ellos.
+  process.env.STELLAR_CHANNELS = "1";
   process.on("exit", () => {
     try {
       rmSync(datos, { recursive: true, force: true });
@@ -72,8 +74,11 @@ export function mananaALas9() {
   return `${bolivia.toISOString().slice(0, 10)}T09:00:00-04:00`;
 }
 
+// Dos eventos creados en el mismo milisegundo tenían el mismo nombre en la dirección: el número los separa.
+let eventos = 0;
+
 /** Un evento con una entrada (gratis o paga), su contrato de mentira y, si se pide, un beneficio canjeable. */
-export async function eventoDePrueba(repo, { slug = `prueba-${Date.now().toString(36)}`, precio = 0, beneficio = true } = {}) {
+export async function eventoDePrueba(repo, { slug = `prueba-${Date.now().toString(36)}-${++eventos}`, precio = 0, beneficio = true } = {}) {
   const event = await repo.createEvent({ slug, name: "Evento de prueba", startsAt: mananaALas9(), place: "Santa Cruz", organizerName: "La comunidad", contractId: "CPRUEBA" });
   const ticket = await repo.createTicketType({ eventId: event.id, name: precio ? "Con almuerzo" : "Inscripción", priceUsdc: precio, contractId: "CPRUEBA" });
   let lunch = null;

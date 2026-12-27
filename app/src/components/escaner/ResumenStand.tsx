@@ -13,7 +13,7 @@ import { formatStationCode } from "@/lib/station-code.ts";
 const CHIP: Record<ConsentState, EstadoChip> = { pending: "pendiente", granted: "listo", declined: "neutro" };
 const RECENT = 4;
 
-export function ResumenStand({ snapshot, code }: { snapshot: ScanSnapshot; code: string }) {
+export function ResumenStand({ snapshot, code }: { snapshot: ScanSnapshot; code: string | null }) {
   const t = useT();
   const lang = useLang();
   const visits = snapshot.stand?.visits ?? [];
@@ -49,9 +49,11 @@ export function ResumenStand({ snapshot, code }: { snapshot: ScanSnapshot; code:
         </ul>
       )}
 
-      <a className="boton boton-secundario" href={`/stand/${formatStationCode(code)}`}>
-        {t("stands.escaner.contactos")}
-      </a>
+      {code && (
+        <a className="boton boton-secundario" href={`/stand/${formatStationCode(code)}`}>
+          {t("stands.escaner.contactos")}
+        </a>
+      )}
     </section>
   );
 }

@@ -6,12 +6,15 @@ import { test } from "node:test";
 const { comun } = await import("../src/i18n/comun.ts");
 const { evento } = await import("../src/i18n/evento.ts");
 const { escaner } = await import("../src/i18n/escaner.ts");
+const { muestra } = await import("../src/i18n/muestra.ts");
 const { panel } = await import("../src/i18n/panel.ts");
+const { pozo } = await import("../src/i18n/pozo.ts");
 const { stands } = await import("../src/i18n/stands.ts");
 const { vivo } = await import("../src/i18n/vivo.ts");
 const { verificacion } = await import("../src/i18n/verificacion.ts");
+const { voto } = await import("../src/i18n/voto.ts");
 
-const AREAS = { comun, evento, escaner, panel, stands, vivo, verificacion };
+const AREAS = { comun, evento, escaner, panel, stands, vivo, verificacion, voto, pozo, muestra };
 
 const todos = (lang) => Object.entries(AREAS).flatMap(([area, dict]) => Object.entries(dict[lang]).map(([clave, texto]) => ({ area, clave, texto })));
 const conPalabra = (lang, re) => todos(lang).filter(({ texto }) => re.test(texto)).map(({ clave, texto }) => `${clave}: ${texto}`);
@@ -20,6 +23,13 @@ test("cada área tiene las mismas claves en castellano y en inglés", () => {
   for (const [area, dict] of Object.entries(AREAS)) {
     assert.deepEqual(Object.keys(dict.en).sort(), Object.keys(dict.es).sort(), `el área ${area} no tiene las mismas claves en los dos idiomas`);
   }
+});
+
+test("el panel separa lo que falta pagar de lo que falta preparar, en los dos idiomas", () => {
+  assert.equal(panel.es["panel.contador.pendientesDePago"], "Pendientes de pago: {n}");
+  assert.equal(panel.en["panel.contador.pendientesDePago"], "Payment pending: {n}");
+  assert.equal(panel.es["panel.contador.sinTerminarDePreparar"], "Sin terminar de preparar: {n}");
+  assert.equal(panel.en["panel.contador.sinTerminarDePreparar"], "Still being set up: {n}");
 });
 
 test("el panel no habla de la cadena: dice el registro del evento", () => {

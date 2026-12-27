@@ -15,6 +15,12 @@ export function isValidStationCode(code: string): boolean {
   return STATION_CODE_RE.test(code);
 }
 
+/** Interpreta lo escrito en el escáner sin borrar caracteres ambiguos como 1. */
+export function parseStationCodeInput(input: string): string | null {
+  const code = input.toUpperCase().replace(/[\s-]/g, "").replace(/0/g, "O").replace(/8/g, "B");
+  return isValidStationCode(code) ? code : null;
+}
+
 /** Como se muestra y se dicta: "ABCD-EFGH-JKLM". */
 export function formatStationCode(code: string): string {
   const clean = normalizeStationCode(code);

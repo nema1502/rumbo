@@ -17,9 +17,9 @@ import type { ConsentState, ScanStandVisit, ScanVia } from "../lib/escaner-api.t
 import { isLocalLogoPath, localLogoOrNull } from "../lib/logo.ts";
 import { getDb, type Row, type SqlValue } from "./base/index.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
-import { clientKey, stationCodeAttempts } from "./limites.ts";
-import { csvCell, ensureStationCodes, resolveStationCode, type StationAccess, type StationStand } from "./panel.ts";
-import { ClientIdTaken, checkedScannedAt, getRepo, type EventRecord, type Repo } from "./repo.ts";
+import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
+import { csvCell, ensureStationCodes, regenerateStationCode, resolveStationCode, type StationAccess, type StationStand } from "./panel.ts";
+import { ClientIdTaken, checkedScannedAt, lockPassForScan, getRepo, type EventRecord, type Repo } from "./repo.ts";
 import { isReadableDate } from "../lib/fecha-iso.ts";
 
 // ---------- La base ----------
@@ -218,8 +218,10 @@ export async function deleteStand(standId: string): Promise<void> {
 export async function regenerateStandCode(event: EventRecord, standId: string, repo: Repo = getRepo()): Promise<string> {
   const stand = await getStand(standId);
   if (!stand || stand.eventId !== event.id) throw new StandsError("not_found");
-  await run("DELETE FROM station_codes WHERE kind = 'stand' AND stand_id = ?", standId);
-  const code = (await ensureStationCodes(event, repo)).find((c) => c.kind === "stand" && c.standId === standId)?.code;
+  const old = await one("SELECT code FROM station_codes WHERE kind = 'stand' AND stand_id = ? AND event_id = ?", standId, event.id);
+  const code = old
+    ? (await regenerateStationCode(event, str(old.code), repo))?.code
+    : (await ensureStationCodes(event, repo)).find((c) => c.kind === "stand" && c.standId === standId)?.code;
   if (!code) throw new StandsError("not_found");
   return code;
 }
@@ -389,26 +391,24 @@ export async function recordVisit(
   const pass = await repo.getPass(input.passId);
   if (!pass || pass.eventId !== stand.eventId || pass.status === "pending") throw new StandsError("not_found");
 
-  if (input.clientId) {
-    const prior = await one("SELECT * FROM stand_visits WHERE client_id = ?", input.clientId);
-    if (prior && (str(prior.stand_id) !== stand.id || str(prior.pass_id) !== pass.id)) throw new ClientIdTaken(input.clientId);
-  }
   const before = await visitCount(pass.id);
-  const at = now();
-  await run(
-    `INSERT INTO stand_visits (id, client_id, stand_id, event_id, pass_id, scanner_id, scanned_at, received_at, via, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-    randomUUID(),
-    input.clientId ?? null,
-    stand.id,
-    stand.eventId,
-    pass.id,
-    input.scannerId ?? null,
-    scannedAt,
-    at,
-    input.via ?? null,
-    at,
-  );
+  await getDb().transaction(async (tx) => {
+    const access = await lockPassForScan(tx, pass.id, stand.eventId);
+    if (input.clientId) {
+      const prior = await tx.one("SELECT * FROM stand_visits WHERE client_id = ?", [input.clientId]);
+      if (prior) {
+        if (str(prior.stand_id) !== stand.id || str(prior.pass_id) !== pass.id) throw new ClientIdTaken(input.clientId);
+        return;
+      }
+    }
+    if (access !== "allowed") throw new StandsError("not_found");
+    const at = now();
+    await tx.run(
+      `INSERT INTO stand_visits (id, client_id, stand_id, event_id, pass_id, scanner_id, scanned_at, received_at, via, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+      [randomUUID(), input.clientId ?? null, stand.id, stand.eventId, pass.id, input.scannerId ?? null, scannedAt, at, input.via ?? null, at],
+    );
+  });
   const visit = rowToVisit((await one("SELECT * FROM stand_visits WHERE stand_id = ? AND pass_id = ?", stand.id, pass.id)) as Row);
   const visited = await visitCount(pass.id);
   const goal = await getRouteGoal(stand.eventId);
@@ -675,17 +675,17 @@ export type StandAuth = { ok: true; access: StationAccess; stand: StationStand }
 
 /**
  * Abre el panel de un stand con su código de puesto. Los códigos equivocados se cuentan por quién pide, con el
- * mismo freno que el escáner (stationCodeAttempts): probar a la fuerza no sirve. El código de la puerta o de una
+ * mismo freno que el escáner (scannerStationCodeAttempts): probar a la fuerza no sirve. El código de la puerta o de una
  * mesa de canje no abre un stand.
  */
 export async function authorizeStandCode(code: string, headers: { get(name: string): string | null }, repo: Repo = getRepo()): Promise<StandAuth> {
-  const attempts = stationCodeAttempts();
+  const attempts = scannerStationCodeAttempts();
   const key = clientKey(headers);
   const wait = await attempts.blockedFor(key);
   if (wait > 0) return { ok: false, reason: "blocked", retryAfterSeconds: Math.ceil(wait / 1000) };
   const access = await resolveStationCode(code, repo);
   if (!access || access.kind !== "stand" || !access.stand) {
-    await attempts.note(key);
+    await noteStationGateFailure(key, "scanner");
     return { ok: false, reason: "wrong", retryAfterSeconds: 0 };
   }
   return { ok: true, access, stand: access.stand };

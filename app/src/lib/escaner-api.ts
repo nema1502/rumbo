@@ -1,3 +1,6 @@
+// In English: what the scanner and the server say to each other, and the verdict of each scan, which the phone decides without a
+// network.
+//
 // Lo que comparten el servidor y el escáner del voluntario: la forma de lo que viaja por /api/scan
 // y el veredicto de cada lectura, que se decide en el navegador, sin red.
 //
@@ -6,8 +9,13 @@
 // clave pública del evento (para verificar las credenciales), su puesto y la lista de pases con lo que trae
 // cada uno y lo que ya se usó. Después decide solo. Lo que registra va a una cola local
 // (src/lib/cola.ts) y, cuando hay red, a /api/scan/sync, que lo lleva al contrato con la cuenta de puerta.
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import type { CredentialKind } from "./credential-kinds.ts";
+import type { SampleStation } from "./guia-muestra.ts";
+import type { ScanProof } from "./presencia-lectura.ts";
 import type { QrVerification } from "./qr-codec.ts";
+import type { QrGate } from "./qr-verify.ts";
 
 export type StationKind = "gate" | "benefit" | "stand" | "mesa";
 
@@ -25,7 +33,11 @@ export interface ScanMesaOption {
 
 /** Un puesto: la puerta (check-in), la mesa de un beneficio (canje), el stand de quien auspicia (visita) o una mesa entera (un código para los canjes que comparten mesa). */
 export interface ScanStation {
-  /** "gate" para la puerta; el id del beneficio para un puesto de canje; el id del stand para un stand; la mesa para una mesa entera. */
+  /** Solo en la foto del puesto: huellas de bajas, nunca los ids o datos personales. */
+  revoked?: string[];
+  /** La opción usa las huellas calculadas con el id de la mesa, no el del canje. */
+  revocationScope?: string;
+  /** "gate" para la puerta; el id del beneficio para un puesto de canje; el id del stand para un stand; en una mesa compartida, la clave estable del grupo. */
   id: string;
   kind: StationKind;
   /** El nombre del beneficio, de quien auspicia o de la mesa. Para la puerta va vacío: el escáner lo traduce. */
@@ -45,6 +57,8 @@ export interface ScanEvent {
   slug: string;
   name: string;
   startsAt: string;
+  /** Cuándo termina el evento, o null si no se puso. Una foto guardada antes de #68 no lo trae: ahí no se sabe. */
+  endsAt?: string | null;
   timezone: string;
   place: string;
   /** Todos los puestos del evento, para mostrar; el del voluntario es el de la foto. */
@@ -71,6 +85,30 @@ export interface ScanPassInfo {
    * entera de qué otros stands visitó la persona. Las fotos viejas, guardadas antes de los stands, no lo traen.
    */
   visited?: Record<string, string>;
+  /** Solo en un evento con puerta: el final de la cuenta de esta entrada. El QR que firma el celular tiene que ser de esa (claimsAnotherPass). */
+  accountTag?: string;
+}
+
+/** Cuántas letras de la cuenta viajan en la foto: alcanzan para que la de otra persona no coincida. */
+const ACCOUNT_TAG_LENGTH = 12;
+export const accountTag = (account: string): string => account.slice(-ACCOUNT_TAG_LENGTH);
+
+/**
+ * La puerta del evento, si tiene. Viaja en todos los puestos desde que se publica, aunque no haya pozo: el QR firmado
+ * por el celular se muestra igual en la puerta, en las mesas y en los stands, y todos tienen que poder comprobarlo.
+ */
+export interface ScanGate extends QrGate {
+  /** El puesto que cuenta a la gente para el auspicio. Null si no hay pozo, y siempre en las mesas y los stands. */
+  station: number | null;
+  /**
+   * Cómo está la llave de este celular. "none": no mandó ninguna; "waiting": espera que quien organiza la autorice;
+   * "active": sus lecturas cuentan; "retired": ya no cuentan. Con cualquiera de las cuatro, la gente entra igual.
+   */
+  key: "none" | "waiting" | "active" | "retired";
+  /** Si el auspicio ya llegó a su tope de personas: desde ahí la gente entra igual y no se paga por ella. */
+  full?: boolean;
+  /** Solo en el evento de muestra. */
+  sample?: true;
 }
 
 /** Cómo contestó una persona a "¿querés compartir tu contacto con este stand?". */
@@ -105,6 +143,10 @@ export interface ScanSnapshot {
    * dos mesas sin red entregaron de más, por cuántas se pasó (`over`; una foto vieja no lo trae).
    */
   stock?: { total: number; left: number; over?: number } | null;
+  /** Solo si el evento tiene puerta. */
+  gate?: ScanGate;
+  /** Solo en el evento de muestra: sus puestos con sus códigos, para pasar de uno a otro sin escribirlos. */
+  sampleStations?: SampleStation[];
   /**
    * Solo al abrir el puesto: la ficha de sesión firmada por el servidor, atada al código y a este celular, que el
    * escáner manda desde ahí en vez del código (sync, buscar, agregar), y hasta cuándo vale (treinta y seis horas).
@@ -143,6 +185,8 @@ export interface ScanItem {
    * el código (o la sesión) de la Puerta. El id de escáner lo marca el servidor ("manual:puerta:<celular>").
    */
   via?: "manual";
+  /** En la puerta, si el QR lo firmó el celular y este también tiene su llave: la firma de esta lectura. */
+  proof?: ScanProof;
 }
 
 /**
@@ -174,6 +218,8 @@ export interface OpenRequest {
   token?: string;
   /** Al abrir: el id de este celular, que queda en la ficha. */
   scannerId?: string;
+  /** En la puerta de un evento que tiene puerta: la llave pública de este celular, en base64url. Va al abrir y al sincronizar. */
+  scannerKey?: string;
 }
 
 export interface SyncRequest extends OpenRequest {
@@ -188,12 +234,55 @@ export interface SyncRequest extends OpenRequest {
 
 export interface SyncResponse {
   results: ScanItemResult[];
+  /**
+   * Cuántos registros puede mandar el escáner la próxima vez: los que este servidor lleva a la red a la vez. No viene
+   * si no se mandó nada, ni en un stand, ni de un servidor anterior: ahí sigue con lo que sabía (SYNC_BATCH_SIZE).
+   */
+  batch?: number;
   /** La foto fresca, si se pidió (o si el pedido no dijo nada). */
   snapshot: ScanSnapshot | null;
 }
 
-/** Cuántos registros manda el escáner por vez. Cada uno es una transacción en la red de prueba. */
-export const SYNC_BATCH_SIZE = 5;
+/**
+ * Lo que se manda a `POST /api/scan/anotar`. La puerta, apenas muestra "Entró" y sin esperar la respuesta: una entrada
+ * (leída con el QR o marcada a mano), para que el servidor la anote en el espejo sin ir a la cadena y la mesa la vea
+ * enseguida. Una mesa, con señal, antes de mostrar "Canjeado": el canje, para que el servidor lo admita de una sola
+ * vez (que nadie más haya canjeado ese beneficio con ese pase y que queden unidades). El registro va a la cola y el
+ * sync lo lleva al contrato después, con el mismo clientId.
+ */
+export interface NoteRequest extends OpenRequest {
+  item: ScanItem;
+}
+
+/**
+ * noted: quedó anotada (o ya lo estaba); rejected: el sync tampoco la registraría; retry: falló el servidor, la lleva
+ * el sync. Solo para un canje: already, ese pase ya canjeó ese beneficio (con la hora, en `at`); sold_out, no quedan.
+ */
+export type NoteStatus = "noted" | "rejected" | "retry" | "already" | "sold_out";
+
+export interface NoteResult {
+  clientId: string;
+  status: NoteStatus;
+  /** Rechazo definitivo para una mesa que aún tiene la foto anterior. */
+  revoked?: boolean;
+  error: string | null;
+  /** Con `already`: la hora de lectura del canje que ya estaba. */
+  at?: string;
+}
+
+/**
+ * Cuántos registros manda el escáner por vez mientras el servidor no le diga otra cosa (`batch`). Cada uno es una
+ * transacción en la red de prueba, y con una sola cuenta van de a una: con más, el pedido no terminaría a tiempo.
+ */
+export const SYNC_BATCH_SIZE = 2;
+
+/**
+ * Cuántos van en el próximo pedido. Si algo quedó sin confirmar, la red está lenta y no se sube: así, después de un
+ * pedido que se cortó por tiempo, el celular sigue de a pocos hasta que uno salga entero.
+ */
+export function nextBatchSize(current: number, { results, batch = current }: Pick<SyncResponse, "results" | "batch">): number {
+  return results.some((r) => r.status === "retry") ? Math.min(current, batch) : batch;
+}
 
 // ---------- La puerta, a mano ----------
 // Solo el código del puesto Puerta abre estas dos rutas (src/server/puerta.ts). Lo que se marca a mano va por
@@ -234,7 +323,7 @@ export interface DoorAddRequest extends OpenRequest {
   email: string;
 }
 
-export type DoorAddError = "invalid_name" | "invalid_email" | "no_free_ticket" | "sold_out" | "too_many" | "failed";
+export type DoorAddError = "revoked" | "invalid_name" | "invalid_email" | "no_free_ticket" | "sold_out" | "too_many" | "wallet_required" | "failed";
 
 export type DoorAddResponse = { kind: "added" | "existing"; match: DoorMatch } | { kind: "error"; error: DoorAddError };
 
@@ -248,7 +337,17 @@ export interface LocalUsage {
   visited?: Record<string, string>;
 }
 
-export type NoReason = "invalid" | "expired" | "unknown" | "not_included" | "not_checked_in" | "sold_out";
+// Puerta y stands aceptan firmas válidas incluso sin ficha local. Para distinguir una baja
+// de un alta reciente, llevan huellas por puesto (sin revelar el listado a los stands).
+export function revocationTag(stationId: string, passId: string): string {
+  return bytesToHex(sha256(new TextEncoder().encode(`rumbo.baja:${stationId}:${passId}`)));
+}
+
+export function isRevoked(station: ScanStation, passId: string): boolean {
+  return station.revoked?.includes(revocationTag(station.revocationScope ?? station.id, passId)) ?? false;
+}
+
+export type NoReason = "revoked" | "invalid" | "not_a_code" | "luma" | "expired" | "unknown" | "not_included" | "not_checked_in" | "sold_out";
 
 /**
  * Cómo se leyó la credencial, cuando no es la lectura de siempre del QR del celular: la impresa (el QR fijo,
@@ -283,7 +382,7 @@ export function estacionDeOpcion(mesa: ScanStation, opcionId: string | null | un
   if (mesa.kind !== "mesa" || !mesa.options?.length) return null;
   const opcion = opcionId === undefined || opcionId === null ? mesa.options[0] : mesa.options.find((o) => o.id === opcionId);
   if (!opcion) return null;
-  return { id: opcion.id, kind: "benefit", name: opcion.name, place: mesa.place ?? mesa.name, ...(opcion.food ? { food: true } : {}) };
+  return { id: opcion.id, kind: "benefit", name: opcion.name, place: mesa.place ?? mesa.name, ...(mesa.revoked ? { revoked: mesa.revoked, revocationScope: mesa.id } : {}), ...(opcion.food ? { food: true } : {}) };
 }
 
 /** Quién es la persona para el veredicto: su credencial, su equipo y, solo en un puesto de comida, su dieta. */
@@ -313,9 +412,11 @@ export function decideVerdict(
   if (!verification.ok) {
     // Un QR que venció (por ejemplo una captura de pantalla) es de alguien: se dice de quién.
     if (verification.reason === "expired") return { kind: "no", reason: "expired", passId: verification.passId, name: pass?.name ?? null, ...NOBODY };
-    return { kind: "no", reason: "invalid", passId: null, name: null, ...NOBODY };
+    // Un enlace pegado, el número del pase o el QR de otra cosa no son "de otro evento": no son una credencial.
+    return { kind: "no", reason: verification.reason === "malformed" ? "not_a_code" : "invalid", passId: null, name: null, ...NOBODY };
   }
   const passId = verification.passId;
+  if (isRevoked(station, passId)) return { kind: "no", reason: "revoked", passId, name: null, ...NOBODY };
   const name = pass?.name ?? null;
   const checkedInAt = pass?.checkedInAt ?? local?.checkedInAt ?? null;
   const via: { via?: ReadVia } = verification.via === "printed" ? { via: "printed" } : {};

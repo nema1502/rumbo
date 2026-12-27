@@ -171,9 +171,9 @@ test("la vista previa cuenta, por estado, quiénes entrarían, y propone el tipo
   const vista = await imp.previewGuests(repo, evento.event, LUMA());
   assert.equal(vista.source, "luma");
   assert.equal(vista.total, 16);
-  assert.deepEqual(vista.buckets.approved, { valid: 9, invalidEmail: 3, duplicatesInFile: 1, alreadyHere: 0, resumable: 0 });
-  assert.deepEqual(vista.buckets.pending, { valid: 2, invalidEmail: 0, duplicatesInFile: 0, alreadyHere: 0, resumable: 0 });
-  assert.deepEqual(vista.buckets.declined, { valid: 1, invalidEmail: 0, duplicatesInFile: 0, alreadyHere: 0, resumable: 0 });
+  assert.deepEqual(vista.buckets.approved, { valid: 9, invalidEmail: 3, duplicatesInFile: 1, alreadyHere: 0, resumable: 0, sameNameOtherEmail: 0 });
+  assert.deepEqual(vista.buckets.pending, { valid: 2, invalidEmail: 0, duplicatesInFile: 0, alreadyHere: 0, resumable: 0, sameNameOtherEmail: 0 });
+  assert.deepEqual(vista.buckets.declined, { valid: 1, invalidEmail: 0, duplicatesInFile: 0, alreadyHere: 0, resumable: 0, sameNameOtherEmail: 0 });
   assert.deepEqual(vista.sample.length, 3, "las tres primeras filas, para ver cómo se leyeron");
   assert.ok(vista.sample.every((f) => f.name && f.email));
   const entradas = Object.fromEntries(vista.tickets.map((e) => [e.label, e]));
@@ -195,6 +195,37 @@ test("una entrada de la lista que se llama como un tipo de acá va a ese tipo", 
   assert.equal(imp.suggestType("Auspiciante", evento.types).id, evento.porKind.sponsor.id);
   assert.equal(imp.suggestType("Entrada general", evento.types).id, evento.porKind.attendee.id);
   assert.equal(imp.suggestKind("Early Bird"), null);
+});
+
+test("la vista previa avisa cuando el nombre ya tiene credencial con otro correo, y calla si es la misma persona", async () => {
+  const evento = await eventoPublicado("Nombre con otro correo");
+  // Elena ya tiene credencial en este evento con otro correo: la lista la trae también, con su correo nuevo.
+  const elena = await repo.upsertPerson({ name: "Elena Condori", email: "elena.otro@example.com" });
+  await repo.createPass({ eventId: evento.event.id, personId: elena.id, ticketTypeId: evento.porKind.attendee.id, status: "active", account: "GELENA" });
+  // Jorge ya tiene la suya, con el mismo correo que trae la lista: esa no se avisa.
+  const jorge = await repo.upsertPerson({ name: "Jorge Mamani", email: "jorge.mamani@example.com" });
+  await repo.createPass({ eventId: evento.event.id, personId: jorge.id, ticketTypeId: evento.porKind.attendee.id, status: "active", account: "GJORGE" });
+
+  const vista = await imp.previewGuests(repo, evento.event, LUMA());
+  assert.equal(vista.buckets.approved.sameNameOtherEmail, 1, "solo Elena: mismo nombre, otro correo");
+  assert.equal(vista.buckets.approved.alreadyHere, 1, "Jorge ya está y se cuenta como ya está, sin aviso");
+  assert.equal(vista.buckets.pending.sameNameOtherEmail, 0);
+  assert.equal(vista.buckets.declined.sameNameOtherEmail, 0);
+});
+
+test("el aviso del nombre repetido no cuenta una credencial dada de baja ni una inscripción a medio firmar", async () => {
+  const evento = await eventoPublicado("Nombre con baja");
+  // El caso de siempre: cambió de correo, se dio de baja la vieja y la lista vuelve a entrar con el correo nuevo.
+  const elena = await repo.upsertPerson({ name: "Elena Condori", email: "elena.vieja@example.com" });
+  const vieja = await repo.createPass({ eventId: evento.event.id, personId: elena.id, ticketTypeId: evento.porKind.attendee.id, status: "active", account: "GELENAVIEJA" });
+  assert.equal((await imp.previewGuests(repo, evento.event, LUMA())).buckets.approved.sameNameOtherEmail, 1, "antes de la baja se avisa");
+  assert.equal(await repo.revokePass(evento.event.id, vieja.id), true);
+  // Jorge empezó a inscribirse por la página con otro correo y no terminó: todavía no tiene credencial.
+  const jorge = await repo.upsertPerson({ name: "Jorge Mamani", email: "jorge.otro@example.com" });
+  await repo.createPass({ eventId: evento.event.id, personId: jorge.id, ticketTypeId: evento.porKind.attendee.id, status: "pending", account: "GJORGEOTRO" });
+
+  const vista = await imp.previewGuests(repo, evento.event, LUMA());
+  assert.equal(vista.buckets.approved.sameNameOtherEmail, 0);
 });
 
 // ---------- Importar ----------
@@ -422,4 +453,53 @@ test("lo que no se puede importar: un borrador, un tipo de pago o un tipo que no
   assert.equal(await codigo(evento.event, opciones(evento, { defaultTypeId: pago.id })), "paid_type");
   assert.equal(await codigo(evento.event, opciones(evento, { mapping: { general: pago.id } })), null, "un mapa sin esa entrada no molesta");
   assert.equal((await repo.listPasses(evento.event.id)).length, 1, "lo anterior no creó nada, salvo la última, que sí era válida");
+});
+
+test("quien ya entró a Rumbo con su cuenta propia queda informado como tal, y las demás se activan", async (t) => {
+  const evento = await eventoPublicado("Cuenta propia");
+  // Rosa entró a Rumbo con su cuenta propia y viene primera en la lista con ese mismo correo: el servidor no firma por ella.
+  const rosa = await repo.upsertPerson({ name: "Rosa Propia", email: "rosa.propia@example.com" });
+  assert.equal(await repo.linkWallet({ personId: rosa.id, provider: "pollar", publicKey: `G${"R".repeat(55)}` }), true);
+  const lista = imp.parseGuests("name,email\nRosa Propia,rosa.propia@example.com\nAna Uno,p1@example.com\nBeto Dos,p2@example.com");
+  const { run } = await imp.prepareImport(repo, evento.event, lista, opciones(evento));
+  const { deps, registros } = dependencias();
+
+  // Si dos pases nacen en el mismo milisegundo, la base desempata por id al azar. Para esta prueba Rosa va primera.
+  const listar = repo.listPassesByImportRun.bind(repo);
+  t.mock.method(repo, "listPassesByImportRun", async (id) => {
+    const pases = await listar(id);
+    return pases.sort((a, b) => Number(b.personId === rosa.id) - Number(a.personId === rosa.id));
+  });
+
+  // De a una: la primera tanda falla con Rosa, y todavía quedan dos sin intentar, así que la pantalla sigue.
+  const primera = await imp.activateBatch(repo, evento.event, run.id, 1, deps);
+  assert.deepEqual([primera.activated, primera.failed, primera.remaining, primera.untried], [0, 1, 3, 2]);
+  const resto = await imp.activateBatch(repo, evento.event, run.id, 5, deps);
+  assert.deepEqual([resto.activated, resto.failed, resto.remaining, resto.untried], [2, 1, 1, 0]);
+  assert.equal(registros.length, 2, "a la cuenta de Rosa no se la anota con otra firma");
+
+  const { summary, remaining } = await imp.importStatus(repo, run.id);
+  assert.equal(remaining, 1);
+  assert.equal(summary.activated, 2);
+  assert.deepEqual(summary.failures, [{ name: "Rosa Propia", email: "rosa.propia@example.com", reason: "own_account" }]);
+  assert.equal(summary.failedWhy, undefined, "la cocina de las tandas no sale");
+});
+
+test("una falla de la red queda con su motivo, y deja de figurar cuando la persona se activa", async () => {
+  const evento = await eventoPublicado("Motivos");
+  const lista = imp.parseGuests("name,email\nAna Uno,m1@example.com");
+  const { run } = await imp.prepareImport(repo, evento.event, lista, opciones(evento));
+  await imp.activateBatch(repo, evento.event, run.id, 5, dependencias({ falla: () => true }).deps);
+  assert.deepEqual((await imp.importStatus(repo, run.id)).summary.failures, [{ name: "Ana Uno", email: "m1@example.com", reason: "error" }]);
+  await imp.activateBatch(repo, evento.event, run.id, 5, dependencias().deps);
+  assert.deepEqual((await imp.importStatus(repo, run.id)).summary.failures, []);
+});
+
+test("cada motivo de falla tiene su texto en castellano y en inglés", async () => {
+  const { kit } = await import("../src/i18n/kit.ts");
+  for (const reason of ["own_account", "sold_out", "no_contract", "error"]) {
+    for (const lang of ["es", "en"]) assert.ok(kit[lang][`kit.importar.falla.${reason}`], `${lang} ${reason}`);
+  }
+  assert.match(kit.es["kit.importar.falla.own_account"], /otro correo/);
+  assert.match(kit.en["kit.importar.falla.own_account"], /another email/);
 });

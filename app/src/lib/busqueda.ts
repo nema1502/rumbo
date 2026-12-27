@@ -1,6 +1,18 @@
 // La búsqueda de la puerta: sin mayúsculas ni tildes. La usan el servidor (por nombre o correo, con red,
 // src/server/puerta.ts) y el escáner (solo por nombre, en la lista que ya bajó, sin red).
-import type { DoorMatch, ScanPassInfo } from "./escaner-api.ts";
+import type { DoorMatch, DoorSearchResponse, ScanPassInfo } from "./escaner-api.ts";
+
+export type AvisoBusquedaPuerta = "escaner.buscar.demasiadas" | "escaner.buscar.error";
+
+export function resolverBusquedaDePuerta(
+  status: number,
+  respuesta: DoorSearchResponse | null,
+  buscarLocal: () => DoorMatch[],
+): { matches: DoorMatch[] | null; aviso: AvisoBusquedaPuerta | null } {
+  if (status === 429) return { matches: buscarLocal(), aviso: "escaner.buscar.demasiadas" };
+  if (status === 200 && respuesta) return { matches: respuesta.matches, aviso: null };
+  return { matches: null, aviso: "escaner.buscar.error" };
+}
 
 export const SEARCH_MIN_LENGTH = 3;
 export const SEARCH_MAX_RESULTS = 8;

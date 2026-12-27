@@ -600,8 +600,14 @@ test("un evento que no está en la lista se inscribe como siempre aunque otro es
   assert.equal(api.status, 201, JSON.stringify(api.cuerpo));
   const form = await porFormulario(abierto.slug, abierto.gratis.id, correo("abierto-form"));
   assert.match(form.redirige ?? "", new RegExp(`^/e/${abierto.slug}/listo\\?pase=`));
-  const equipo = await registerTeam({ slug: abierto.slug, teamName: "Los Abiertos", members: [{ name: "Integrante Uno", email: correo("abierto-eq") }], lang: "es" }, repo);
+  const uno = correo("abierto-eq");
+  const equipo = await registerTeam({ slug: abierto.slug, teamName: "Los Abiertos", members: [{ name: "Integrante Uno", email: uno }], lang: "es" }, repo);
   assert.deepEqual([equipo.ok, equipo.registered], [true, 1]);
+  // De este servidor no salen correos: cada enlace vuelve para mostrarlo, menos el de quien ya tenía su credencial.
+  assert.match(equipo.members[0].path, /^\/p\/[A-Z2-7]+\?k=[A-Za-z0-9_-]{22}$/);
+  const otraVez = await registerTeam({ slug: abierto.slug, teamName: "Los Abiertos", members: [{ name: "Integrante Uno", email: uno }, { name: "Integrante Dos", email: correo("abierto-eq2") }], lang: "es" }, repo);
+  assert.equal(otraVez.ok, true, JSON.stringify(otraVez));
+  assert.deepEqual(otraVez.members.map((m) => [m.name, m.path === null]), [["Integrante Uno", true], ["Integrante Dos", false]]);
 });
 
 // ---------- Que no aparezca otra puerta sin el freno ----------
@@ -630,14 +636,14 @@ test("ninguna ruta ni acción inscribe por su cuenta: todas pasan por una puerta
   const equipos = readFileSync(join(src, "server", "kit", "equipos.ts"), "utf8");
   assert.ok(equipos.indexOf("listOnlyEventAt(repo, input.slug)") > 0 && equipos.indexOf("listOnlyEventAt(repo, input.slug)") < equipos.indexOf("registerForEvent({"), "los equipos miran la lista antes de inscribir");
 
-  // Y las pantallas que ofrecen inscribirse miran la lista: la página del evento y los dos formularios. El inicio
-  // arma su lista con listedEvents, que se prueba con datos más arriba, y no trae eventos por otro lado.
+  // Y las pantallas que ofrecen inscribirse miran la lista: la página del evento y los dos formularios. La lista de
+  // eventos se arma con listedEvents, que se prueba con datos más arriba, y no trae eventos por otro lado.
   for (const pantalla of ["app/e/[slug]/page.tsx", "app/e/[slug]/inscripcion/page.tsx", "app/e/[slug]/equipo/page.tsx"]) {
     assert.match(readFileSync(join(src, ...pantalla.split("/")), "utf8"), /\bisListOnly\(event\)/, `${pantalla} no mira la lista`);
   }
-  const inicio = readFileSync(join(src, "app", "page.tsx"), "utf8");
-  assert.match(inicio, /const events = listedEvents\(await repo\.listEvents\(\)\);/, "el inicio no arma su lista con listedEvents");
-  assert.equal(inicio.match(/repo\.(listEvents\w*|getEvent\w*)\(/g)?.length, 1, "el inicio trae eventos por otro lado, sin pasar por listedEvents");
+  const lista = readFileSync(join(src, "app", "eventos", "page.tsx"), "utf8");
+  assert.match(lista, /const events = listedEvents\(await repo\.listEvents\(\)\);/, "la lista de eventos no se arma con listedEvents");
+  assert.equal(lista.match(/repo\.(listEvents\w*|getEvent\w*)\(/g)?.length, 1, "la lista de eventos los trae por otro lado, sin pasar por listedEvents");
 });
 
 test("el texto de la página existe en los dos idiomas y dice quién lleva la inscripción", () => {

@@ -1,0 +1,76 @@
+// El panel edita un evento publicado sin tocar el contrato ni salir a la red.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { entornoDePrueba, MOTOR } from "./lib/entorno.mjs";
+
+entornoDePrueba();
+const { NextRequest } = await import("next/server");
+const { getRepo } = await import("../src/server/repo.ts");
+const { getOrCreateOrganizerKey, getPanelState } = await import("../src/server/panel.ts");
+const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
+const { PATCH } = await import("../src/app/api/admin/[slug]/route.ts");
+const repo = getRepo();
+
+// SQLite conserva el texto con desfase. En ambos motores Postgres, timestamptz vuelve en UTC.
+function storedTime(iso) {
+  return MOTOR === "sqlite" ? iso : new Date(iso).toISOString();
+}
+
+async function setup(name, endsAt = null) {
+  const draft = await createEventFromTemplate(repo, { name, template: "meetup", lang: "es", startsAtLocal: "2027-02-01T09:00", place: "Sucre", organizerName: "GDG" });
+  const event = await repo.updateEvent(draft.id, { published: true, endsAt });
+  const key = await getOrCreateOrganizerKey(event.id);
+  const { edit } = await getPanelState(event);
+  async function save(changes, k = key) {
+    const request = new NextRequest(`http://localhost/api/admin/${event.slug}?k=${k}`, { method: "PATCH", body: JSON.stringify({ ...edit, ...changes }) });
+    const res = await PATCH(request, { params: Promise.resolve({ slug: event.slug }) });
+    return { status: res.status, body: await res.json() };
+  }
+  return { event, save, edit };
+}
+
+test("pide acceso al panel y rechaza todo el cambio si falla un dato", async () => {
+  const { event, save } = await setup("Acceso panel");
+  for (const key of ["", "incorrecta"]) assert.equal((await save({ name: "Otro" }, key)).status, 401);
+  for (const bad of [
+    { name: " ab " }, { place: " " }, { place: "x".repeat(81) }, { venue: "x".repeat(81) }, { description: null },
+    { startsAtLocal: "2027-02-30T12:00" }, { endsAtLocal: "2027-02-01T09:00" }, { endsAtLocal: "2027-02-08T09:01" },
+  ]) assert.equal((await save({ name: "Otro", ...bad })).status, 422);
+  assert.deepEqual(await repo.getEventById(event.id), event);
+});
+
+test("avisa antes de mover el vencimiento y solo acepta el que se mostró", async () => {
+  const { event, edit, save } = await setup("Horario panel");
+  assert.equal(edit.startsAtLocal, "2027-02-01T09:00");
+  const types = await repo.listTicketTypes(event.id);
+  const changes = { name: " Otro ", description: "Nueva", startsAtLocal: "2027-02-02T10:00", endsAtLocal: "2027-02-02T17:00", place: " La Paz ", venue: " Aula 1 ", capacity: 1, published: false, contractId: "C123" };
+  const warning = await save(changes);
+  assert.equal(warning.status, 409);
+  assert.equal(warning.body.expiresAt, Date.parse("2027-02-03T17:00:00-04:00"));
+  const confirmExpiry = warning.body.expiresAt;
+  assert.equal((await save({ ...changes, confirmExpiry, endsAtLocal: "2027-02-02T18:00" })).status, 409);
+  assert.deepEqual(await repo.getEventById(event.id), event);
+  assert.equal((await save({ ...changes, confirmExpiry })).status, 200);
+  assert.equal((await save({ name: "Pestaña vieja" })).status, 409);
+  const updated = await repo.getEventById(event.id);
+  assert.deepEqual(updated, {
+    ...event, name: "Otro", description: "Nueva", place: "La Paz", venue: "Aula 1",
+    startsAt: storedTime("2027-02-02T10:00:00-04:00"), endsAt: storedTime("2027-02-02T17:00:00-04:00"),
+  });
+  const { edit: reopened } = await getPanelState(updated);
+  assert.equal(reopened.startsAtLocal, changes.startsAtLocal);
+  assert.equal(reopened.endsAtLocal, changes.endsAtLocal);
+  assert.deepEqual(await repo.listTicketTypes(event.id), types);
+});
+
+test("mover solo el inicio conserva el final exacto y no pide confirmar si el vencimiento es el mismo", async () => {
+  const { event, save } = await setup("Cambio de inicio", "2027-02-01T17:00:30-04:00");
+  assert.equal((await save({ startsAtLocal: "2027-02-01T10:00" })).status, 200);
+  assert.deepEqual(await repo.getEventById(event.id), { ...event, startsAt: storedTime("2027-02-01T10:00:00-04:00") });
+});
+
+test("sin cambio de vencimiento guarda sin aviso", async () => {
+  const { event, save } = await setup("Nombre panel");
+  assert.equal((await save({ name: "Corregido" })).status, 200);
+  assert.deepEqual(await repo.getEventById(event.id), { ...event, name: "Corregido" });
+});

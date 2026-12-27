@@ -277,11 +277,14 @@ export function slotName(spec: TemplateSpec, slot: Slot, lang: Lang): string {
   return own ? translate(lang, own) : translate(lang, `kit.tipo.${SLOT_KIND[slot]}`);
 }
 
-/** Los puestos del escáner que la plantilla arma, con su lugar: la puerta y uno por cada beneficio de las credenciales encendidas. */
-export function templateStations(spec: TemplateSpec, lang: Lang): Array<{ name: string; place: string | null }> {
+/**
+ * Los puestos del escáner que la plantilla arma, con su lugar: la puerta, uno por cada beneficio de las credenciales
+ * encendidas y, si hay sorteo, el de los premios.
+ */
+export function templateStations(spec: TemplateSpec, lang: Lang, raffle = true): Array<{ name: string; place: string | null }> {
   const keys = new Set<string>();
   for (const slot of SLOTS) if (spec.slots[slot].included) for (const key of spec.slots[slot].benefits) keys.add(key);
-  keys.add("prize");
+  if (raffle) keys.add("prize");
   const stations: Array<{ name: string; place: string | null }> = [{ name: translate(lang, "kit.puesto.puerta"), place: null }];
   for (const key of spec.benefitOrder) {
     if (!keys.has(key)) continue;
@@ -434,10 +437,7 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
   const spec = TEMPLATES[input.template];
   const lang = input.lang;
   const timezone = input.timezone ?? "America/La_Paz";
-  const name = (input.name ?? "").trim() || translate(lang, spec.nameKey);
-  if (name.length < 3 || name.length > 80) throw new TemplateInputError("name");
-  const place = input.place.trim();
-  if (!place || place.length > 80) throw new TemplateInputError("place");
+  const { name, place } = checkEventBasics(input.name?.trim() || translate(lang, spec.nameKey), input.place);
   const organizerName = input.organizerName.trim();
   if (!organizerName || organizerName.length > 80) throw new TemplateInputError("organizer");
   const startsAt = localToIso(input.startsAtLocal, timezone);
@@ -449,6 +449,15 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
   const endLocal = addHours(input.startsAtLocal, (spec.days - 1) * 24 + spec.hours);
   const endsAt = localToIso(endLocal, timezone);
   return { spec, lang, timezone, name, place, organizerName, startsAt, endsAt, capacity };
+}
+
+/** Datos comunes a la creación con plantilla y a la edición desde el panel. */
+export function checkEventBasics(rawName: string, rawPlace: string) {
+  const name = rawName.trim();
+  if (name.length < 3 || name.length > 80) throw new TemplateInputError("name");
+  const place = rawPlace.trim();
+  if (!place || place.length > 80) throw new TemplateInputError("place");
+  return { name, place };
 }
 
 function addHours(local: string, hours: number): string {

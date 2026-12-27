@@ -1,5 +1,5 @@
-// La pantalla en vivo para proyectar en el evento: los números que sube a la sala (quienes entraron, los
-// almuerzos y la merch entregados, el ranking de la ruta de stands) y la lista de quienes participan en el
+// La pantalla en vivo para proyectar en el evento: los números que sube a la sala (quienes entraron, cada canje
+// que no es premio con sus entregados y su tope, el ranking de la ruta de stands) y la lista de quienes participan en el
 // sorteo. Todo sale de la base, sin la red de Stellar, y nunca lleva correos: el ranking usa el nombre de pila
 // o el alias que cada persona eligió (src/server/stands.ts).
 //
@@ -9,14 +9,25 @@
 // aunque alguien entre después.
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { base32Encode } from "../lib/qr-codec.ts";
-import { getDb, jsonParam, readJson } from "./base/index.ts";
-import type { EventRecord } from "./repo.ts";
+import { getDb, jsonParam, readJson, type Db } from "./base/index.ts";
+import type { BenefitKind, EventRecord } from "./repo.ts";
 import { effectiveTarget, getRouteGoal, listStands, routeRanking, LIVE_RANKING_SIZE, type RankingRow } from "./stands.ts";
 
 export interface LiveTally {
   /** Entregados hasta ahora. */
   delivered: number;
   /** Cuántos corresponden a las credenciales emitidas. */
+  granted: number;
+}
+
+/** Un canje del evento (que no sea premio), con su cuenta para la pantalla. */
+export interface LiveBenefit {
+  id: string;
+  name: string;
+  kind: Exclude<BenefitKind, "prize">;
+  /** Entregados hasta ahora: cuántas personas distintas lo canjearon. */
+  delivered: number;
+  /** Tope: cuántos corresponden a las credenciales emitidas (el pase pendiente de pago todavía no cuenta). */
   granted: number;
 }
 
@@ -39,8 +50,12 @@ export interface LiveState {
   capacity: number | null;
   /** Personas que entraron. */
   entered: number;
+  /** El resumen de los almuerzos: entregados y tope, sumando cada canje de ese tipo. */
   lunch: LiveTally;
+  /** El resumen de la merch: igual, entre todos los canjes de ese tipo. */
   merch: LiveTally;
+  /** Cada canje que no es premio, en el orden de la base: la pantalla dibuja una cifra por canje. */
+  benefits: LiveBenefit[];
   route: {
     enabled: boolean;
     /** La meta efectiva ("4"), o null si no hay meta. */
@@ -60,21 +75,42 @@ export interface LiveState {
 
 const n = (value: unknown): number => Number(value ?? 0);
 
-async function tally(eventId: string, kind: "lunch" | "merch"): Promise<LiveTally> {
+/**
+ * La cuenta por canje del evento: para cada uno, cuántas personas distintas lo canjearon (entregados) y cuántos
+ * lo tienen asignado entre las credenciales emitidas (el tope: un pase pendiente de pago todavía no lo tiene).
+ */
+async function tallies(eventId: string): Promise<LiveBenefit[]> {
   const db = getDb();
-  const granted = await db.one(
-    `SELECT COUNT(*) AS n FROM pass_benefits pb
-     JOIN benefits b ON b.id = pb.benefit_id JOIN passes p ON p.id = pb.pass_id
-     WHERE b.event_id = ? AND b.kind = ? AND p.status != 'pending'`,
-    [eventId, kind],
-  );
-  const delivered = await db.one(
-    `SELECT COUNT(*) AS n FROM (
-       SELECT DISTINCT r.pass_id, r.benefit_id FROM redemptions r JOIN benefits b ON b.id = r.benefit_id
-       WHERE r.event_id = ? AND b.kind = ? AND r.duplicate = FALSE) AS delivered`,
-    [eventId, kind],
-  );
-  return { delivered: n(delivered?.n), granted: n(granted?.n) };
+  const [benefits, granted, delivered] = await Promise.all([
+    db.all("SELECT id, name, kind FROM benefits WHERE event_id = ? AND kind != 'prize' ORDER BY sort_order, name", [eventId]),
+    db.all(
+      `SELECT b.id AS id, COUNT(*) AS n FROM pass_benefits pb
+       JOIN benefits b ON b.id = pb.benefit_id JOIN passes p ON p.id = pb.pass_id
+       WHERE b.event_id = ? AND p.status != 'pending' GROUP BY b.id`,
+      [eventId],
+    ),
+    db.all(
+      `SELECT b.id AS id, COUNT(DISTINCT r.pass_id) AS n FROM redemptions r JOIN benefits b ON b.id = r.benefit_id
+       WHERE r.event_id = ? AND r.duplicate = FALSE GROUP BY b.id`,
+      [eventId],
+    ),
+  ]);
+  const entregados = new Map(granted.map((r) => [String(r.id), n(r.n)]));
+  const canjeados = new Map(delivered.map((r) => [String(r.id), n(r.n)]));
+  return benefits.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    kind: r.kind === "lunch" || r.kind === "merch" ? r.kind : "other",
+    delivered: canjeados.get(String(r.id)) ?? 0,
+    granted: entregados.get(String(r.id)) ?? 0,
+  }));
+}
+
+/** El resumen por tipo (lunch, merch), sumando lo de cada canje: el mismo número que se contaba a mano por tipo. */
+function porTipo(tallies: LiveBenefit[], kind: "lunch" | "merch"): LiveTally {
+  return tallies
+    .filter((b) => b.kind === kind)
+    .reduce((a, b) => ({ delivered: a.delivered + b.delivered, granted: a.granted + b.granted }), { delivered: 0, granted: 0 });
 }
 
 /** Todo lo que muestra la pantalla en vivo. Se pide cada tres segundos: son pocas consultas, todas de conteo. */
@@ -93,6 +129,7 @@ export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKIN
       ? 0
       : n((await db.one("SELECT COUNT(*) AS n FROM (SELECT pass_id FROM stand_visits WHERE event_id = ? GROUP BY pass_id HAVING COUNT(*) >= ?) AS done", [event.id, target]))?.n);
   const entered = n(counts?.entered);
+  const canjes = await tallies(event.id);
   const frozen = await getFrozenRaffleList(event);
   return {
     generatedAt: new Date().toISOString(),
@@ -100,8 +137,9 @@ export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKIN
     issued: n(counts?.issued),
     capacity: event.capacity,
     entered,
-    lunch: await tally(event.id, "lunch"),
-    merch: await tally(event.id, "merch"),
+    lunch: porTipo(canjes, "lunch"),
+    merch: porTipo(canjes, "merch"),
+    benefits: canjes,
     route: { enabled: stands.length > 0, target, standCount: stands.length, completed, ranking: await routeRanking(event.id, rankingSize) },
     raffle: {
       eligible: await countRaffleParticipants(event.id, "attendees"),
@@ -137,12 +175,12 @@ export function raffleSha256(participants: string[]): string {
   return createHash("sha256").update(participants.join("\n"), "utf8").digest("hex");
 }
 
-/** De dónde salen quienes participan: las credenciales que entraron, solo las de asistente o todas. */
+/** De dónde salen quienes participan: las credenciales que entraron y no están dadas de baja, solo las de asistente o todas. */
 function participantsSql(scope: RaffleScope, columns: string): string {
   return scope === "all"
-    ? `SELECT ${columns} FROM passes p WHERE p.event_id = ? AND p.status = 'checked_in'`
+    ? `SELECT ${columns} FROM passes p WHERE p.event_id = ? AND p.status = 'checked_in' AND p.revoked_at IS NULL`
     : `SELECT ${columns} FROM passes p JOIN ticket_types t ON t.id = p.ticket_type_id
-       WHERE p.event_id = ? AND p.status = 'checked_in' AND t.credential_kind = 'attendee'`;
+       WHERE p.event_id = ? AND p.status = 'checked_in' AND p.revoked_at IS NULL AND t.credential_kind = 'attendee'`;
 }
 
 /** Los códigos de quienes participan, ordenados. El orden se fija acá y no en la base: el de Postgres depende de su configuración regional, y la huella tiene que dar lo mismo en cualquier motor. */
@@ -176,34 +214,47 @@ export async function buildRaffleList(event: EventRecord, scope: RaffleScope = "
   };
 }
 
+/** Congelar, descongelar y anotar ganador comparten el candado del evento incluso sin lista.
+ * SQLite ya serializa las transacciones; en Postgres la fila del evento existe aunque cambie la lista. */
+export function withRaffleTransaction<T>(event: EventRecord, fn: (tx: Db) => Promise<T>): Promise<T> {
+  return getDb().transaction(async (tx) => {
+    if (tx.dialect === "postgres") await tx.one("SELECT id FROM events WHERE id = ? FOR UPDATE", [event.id]);
+    return fn(tx);
+  });
+}
+
 /**
  * Congela la lista: la de este momento queda guardada con su hora y su huella, y desde ahora es la que se
  * proyecta y la que se exporta, aunque alguien entre después. Congelar de nuevo la reemplaza (la anterior queda
  * guardada, pero ya no se muestra).
  */
 export async function freezeRaffleList(event: EventRecord, scope: RaffleScope = "attendees"): Promise<RaffleList> {
-  const db = getDb();
   const list = await buildRaffleList(event, scope);
-  await db.run(`INSERT INTO raffle_lists (id, event_id, frozen_at, scope, total, participants, sha256) VALUES (?, ?, ?, ?, ?, ${jsonParam(db)}, ?)`, [
-    randomUUID(),
-    event.id,
-    list.generatedAt,
-    scope,
-    list.total,
-    JSON.stringify(list.participants),
-    list.sha256,
-  ]);
-  return { ...list, frozenAt: list.generatedAt };
+  return withRaffleTransaction(event, async (tx) => {
+    // La última congelada debe ganar incluso si las dos llegaron en el mismo milisegundo.
+    const previous = await tx.one("SELECT frozen_at FROM raffle_lists WHERE event_id = ? ORDER BY frozen_at DESC LIMIT 1", [event.id]);
+    const frozenAt = new Date(Math.max(Date.now(), previous ? Date.parse(String(previous.frozen_at)) + 1 : 0)).toISOString();
+    await tx.run(`INSERT INTO raffle_lists (id, event_id, frozen_at, scope, total, participants, sha256) VALUES (?, ?, ?, ?, ?, ${jsonParam(tx)}, ?)`, [
+      randomUUID(),
+      event.id,
+      frozenAt,
+      scope,
+      list.total,
+      JSON.stringify(list.participants),
+      list.sha256,
+    ]);
+    return { ...list, generatedAt: frozenAt, frozenAt };
+  });
 }
 
 /** Vuelve a la lista viva: se borran las congeladas del evento. Para cuando se congeló antes de tiempo. */
 export async function thawRaffleList(event: EventRecord): Promise<void> {
-  await getDb().run("DELETE FROM raffle_lists WHERE event_id = ?", [event.id]);
+  await withRaffleTransaction(event, (tx) => tx.run("DELETE FROM raffle_lists WHERE event_id = ?", [event.id]));
 }
 
 /** La última lista congelada del evento, o null si no hay ninguna. */
-export async function getFrozenRaffleList(event: EventRecord): Promise<RaffleList | null> {
-  const row = await getDb().one("SELECT * FROM raffle_lists WHERE event_id = ? ORDER BY frozen_at DESC LIMIT 1", [event.id]);
+export async function getFrozenRaffleList(event: EventRecord, db: Db = getDb()): Promise<RaffleList | null> {
+  const row = await db.one("SELECT * FROM raffle_lists WHERE event_id = ? ORDER BY frozen_at DESC LIMIT 1", [event.id]);
   if (!row) return null;
   const at = String(row.frozen_at);
   return {

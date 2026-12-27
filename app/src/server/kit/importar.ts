@@ -1,3 +1,5 @@
+// In English: importing a guest list from Luma, from Bevy or from any spreadsheet with emails, and giving each person a pass.
+//
 // Importar la lista de invitados que exporta Luma o Bevy (o cualquier planilla con una columna de correos) y darle
 // a cada persona su credencial del tipo que corresponda. Va en dos tiempos, porque crear la cuenta de cada persona
 // y anotarla en el contrato son transacciones de unos segundos:
@@ -15,12 +17,13 @@
 import { translate, type Lang } from "../../i18n/index.ts";
 import { isPublicKind, type CredentialKind } from "../../lib/credential-kinds.ts";
 import { getAccountProvider, type AccountProvider } from "../accounts.ts";
-import { EMAIL_MAX, EMAIL_RE, NAME_MAX, passUrl } from "../evento/inscripcion.ts";
+import { NAME_MAX, passUrl } from "../evento/inscripcion.ts";
+import { EMAIL_MAX, isEmailShaped } from "../../lib/correo.ts";
 import { BUSY, tryExclusive } from "../compartido.ts";
 import { getOrCreateAccessKey } from "../evento/acceso.ts";
 import { describeForLog } from "../log.ts";
 import { getMailer, type Mailer } from "../mailer.ts";
-import { csvCell } from "../panel.ts";
+import { csvCell, recordPanelAction, type PanelActor } from "../panel.ts";
 import { emailKey, normalizeEmail, type EventRecord, type ImportRun, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
 import { isContractError, rumboPass } from "../stellar.ts";
 import { buildImportedEmail } from "./correo.ts";
@@ -236,6 +239,8 @@ export function suggestType(label: string | null | undefined, types: TicketType[
 interface Known {
   personOf: Map<string, Person>;
   passOf: Map<string, Pass>;
+  /** Los correos (emailKey) de quienes ya tienen credencial en el evento, por su nombre (nameKey). */
+  emailsOfName: Map<string, string[]>;
 }
 
 async function lookupKnown(repo: Repo, event: EventRecord, parsed: ParsedGuests): Promise<Known> {
@@ -244,8 +249,19 @@ async function lookupKnown(repo: Repo, event: EventRecord, parsed: ParsedGuests)
     personOf.set(emailKey(person.email), person);
   }
   const passOf = new Map<string, Pass>();
-  for (const { pass } of await repo.listPassesWithPerson(event.id)) passOf.set(pass.personId, pass);
-  return { personOf, passOf };
+  const emailsOfName = new Map<string, string[]>();
+  for (const { pass, person } of await repo.listPassesWithPerson(event.id)) {
+    passOf.set(pass.personId, pass);
+    // Ni una credencial dada de baja ni una inscripción a medio firmar: el aviso habla de credenciales que valen.
+    if (pass.revokedAt || (pass.status === "pending" && !isResumable(pass))) continue;
+    // Otra persona de este evento puede tener el mismo nombre: se anotan todos sus correos.
+    const name = nameKey(person.name);
+    const holderEmailKey = emailKey(person.email);
+    const holders = emailsOfName.get(name) ?? [];
+    if (!holders.includes(holderEmailKey)) holders.push(holderEmailKey);
+    emailsOfName.set(name, holders);
+  }
+  return { personOf, passOf, emailsOfName };
 }
 
 /** Un pase pendiente que dejó una importación que se cortó: nadie lo va a activar salvo que otra importación lo retome. */
@@ -261,6 +277,8 @@ export interface StatusBucket {
   alreadyHere: number;
   /** De las válidas, las que quedaron pendientes de una importación anterior que se cortó: se retoman. */
   resumable: number;
+  /** De las válidas, las que comparten nombre con una credencial de este evento que tiene otro correo. */
+  sameNameOtherEmail: number;
 }
 
 export interface GuestPreview {
@@ -284,7 +302,7 @@ export interface GuestPreview {
 export const PREVIEW_SAMPLE = 3;
 
 function isValidEmail(email: string): boolean {
-  return email.length <= EMAIL_MAX && EMAIL_RE.test(email);
+  return isEmailShaped(email);
 }
 
 /** Qué pasaría con cada fila: sin crear nada. Es lo que se muestra antes de importar. */
@@ -295,7 +313,7 @@ export async function previewGuests(repo: Repo, event: EventRecord, parsed: Pars
   const seen = new Set<string>();
   const tickets = new Map<string, { label: string; count: number }>();
   for (const row of parsed.rows) {
-    const bucket = (buckets[row.status] ??= { valid: 0, invalidEmail: 0, duplicatesInFile: 0, alreadyHere: 0, resumable: 0 });
+    const bucket = (buckets[row.status] ??= { valid: 0, invalidEmail: 0, duplicatesInFile: 0, alreadyHere: 0, resumable: 0, sameNameOtherEmail: 0 });
     const email = normalizeEmail(row.email);
     if (!isValidEmail(email)) {
       bucket.invalidEmail++;
@@ -315,6 +333,10 @@ export async function previewGuests(repo: Repo, event: EventRecord, parsed: Pars
     }
     bucket.valid++;
     if (pass) bucket.resumable++;
+    // La credencial nueva se reconoce por el correo: si su nombre ya tiene una con otro correo, puede quedarse
+    // con dos. La que es la misma persona y el mismo correo no se avisa (o ya está, o se retoma).
+    const holders = known.emailsOfName.get(nameKey(row.name));
+    if (holders && !holders.includes(key)) bucket.sameNameOtherEmail++;
     const label = labelKey(row.ticketLabel);
     const entry = tickets.get(label) ?? { label: row.ticketLabel ?? "", count: 0 };
     entry.count++;
@@ -344,6 +366,8 @@ export interface ImportOptions {
   mapping: Record<string, string>;
   /** El tipo para quienes no traen entrada o traen una que no está en `mapping`. */
   defaultTypeId: string;
+  /** Quién importa, para lo que se hizo en el evento. Sin decirlo (el servidor MCP, que entra con la clave), con la clave. */
+  actor?: PanelActor;
 }
 
 export type ImportOptionsCode = "draft" | "no_type" | "bad_type" | "paid_type" | "no_contract";
@@ -383,6 +407,22 @@ export interface ImportSummary {
   linkOnly: number;
   /** Intentos que no pudieron preparar la credencial (se reintentan). */
   failed: number;
+  /** Quiénes siguen sin credencial porque su último intento falló, y por qué. Lo arma importStatus; no se guarda así. */
+  failures?: ImportFailure[];
+}
+
+/**
+ * Por qué no se pudo preparar una credencial. own_account: la persona ya entró a Rumbo con su cuenta propia y ese
+ * mismo correo, y el servidor no firma por ella; reintentar no lo arregla, hay que importarla con otro correo.
+ * sold_out: no quedan lugares en el contrato. no_contract: su tipo de entrada no tiene contrato y no se pudo crear.
+ * error: otra cosa (la red que no contesta); se reintenta.
+ */
+export type ImportFailureReason = "own_account" | "sold_out" | "no_contract" | "error";
+
+export interface ImportFailure {
+  name: string;
+  email: string;
+  reason: ImportFailureReason;
 }
 
 const emptySummary = (source: string, read: number): ImportSummary => ({
@@ -481,7 +521,9 @@ export async function prepareImport(repo: Repo, event: EventRecord, parsed: Pars
     count(type);
   }
   summary.duplicates = summary.duplicatesInFile + summary.alreadyHere;
-  return { run: await repo.updateImportRun(run.id, { ...summary }), summary };
+  const saved = await repo.updateImportRun(run.id, { ...summary });
+  await recordPanelAction(event, options.actor ?? { via: "key", organizer: null }, "import", repo);
+  return { run: saved, summary };
 }
 
 // ---------- Mandar las credenciales en tandas ----------
@@ -519,6 +561,8 @@ export interface BatchResult {
   failed: number;
   /** Cuántas siguen pendientes. */
   remaining: number;
+  /** De las pendientes, las que todavía no se intentaron: mientras haya, la pantalla sigue pidiendo tandas. */
+  untried: number;
   /** Otra tanda de esta importación está corriendo: se vuelve a pedir en un momento. */
   busy: boolean;
 }
@@ -535,7 +579,11 @@ export const MAX_BATCH_SIZE = 20;
 export async function activateBatch(repo: Repo, event: EventRecord, runId: string, size: number, deps: ImportDeps): Promise<BatchResult> {
   const pendingOf = async (): Promise<Pass[]> => (await repo.listPassesByImportRun(runId)).filter((p) => p.status === "pending");
   const outcome = await tryExclusive(`import:${runId}`, () => runBatch(repo, event, runId, size, deps, pendingOf));
-  if (outcome === BUSY) return { processed: 0, activated: 0, emailsSent: 0, emailsFailed: 0, linkOnly: 0, failed: 0, remaining: (await pendingOf()).length, busy: true };
+  if (outcome === BUSY) {
+    // No se sabe cuántas faltan intentar sin la otra tanda: se cuentan todas, y la pantalla igual vuelve a pedir.
+    const remaining = (await pendingOf()).length;
+    return { processed: 0, activated: 0, emailsSent: 0, emailsFailed: 0, linkOnly: 0, failed: 0, remaining, untried: remaining, busy: true };
+  }
   return outcome;
 }
 
@@ -548,6 +596,16 @@ const RETRY_LAST = "retryLast";
 function retryLastOf(summary: unknown): string[] {
   const ids = (summary as Record<string, unknown> | null)?.[RETRY_LAST];
   return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+}
+
+/** Por qué falló cada una de esas credenciales (id del pase → motivo). Viaja igual que RETRY_LAST; importStatus lo convierte en nombres. */
+const FAILED_WHY = "failedWhy";
+const FAILURE_REASONS: readonly ImportFailureReason[] = ["own_account", "sold_out", "no_contract", "error"];
+
+function failedWhyOf(summary: unknown): Record<string, ImportFailureReason> {
+  const raw = (summary as Record<string, unknown> | null)?.[FAILED_WHY];
+  if (!raw || typeof raw !== "object") return {};
+  return Object.fromEntries(Object.entries(raw).filter((e): e is [string, ImportFailureReason] => FAILURE_REASONS.includes(e[1] as ImportFailureReason)));
 }
 
 /**
@@ -566,14 +624,17 @@ async function runBatch(repo: Repo, event: EventRecord, runId: string, size: num
   const run = await repo.getImportRun(runId);
   if (!run || run.eventId !== event.id) throw new Error(`No existe la importación ${runId} en este evento`);
   const failedBefore = retryLastOf(run.summary);
+  const whyBefore = failedWhyOf(run.summary);
   const batch = importQueue(await pendingOf(), failedBefore).slice(0, Math.max(1, Math.min(size, MAX_BATCH_SIZE)));
-  const result: BatchResult = { processed: batch.length, activated: 0, emailsSent: 0, emailsFailed: 0, linkOnly: 0, failed: 0, remaining: 0, busy: false };
+  const result: BatchResult = { processed: batch.length, activated: 0, emailsSent: 0, emailsFailed: 0, linkOnly: 0, failed: 0, remaining: 0, untried: 0, busy: false };
   const failedNow: string[] = [];
+  const whyNow: Record<string, ImportFailureReason> = {};
   for (const pass of batch) {
     const outcome = await activateOne(repo, event, pass, deps);
-    if (outcome === "failed") {
+    if (typeof outcome === "object") {
       result.failed++;
       failedNow.push(pass.id);
+      whyNow[pass.id] = outcome.failed;
     } else {
       result.activated++;
       if (outcome === "emailed") result.emailsSent++;
@@ -586,6 +647,9 @@ async function runBatch(repo: Repo, event: EventRecord, runId: string, size: num
   // Las de esta tanda que fallaron pasan al final de la fila; las que fallaron antes y no se tocaron conservan su lugar.
   const tried = new Set(batch.map((p) => p.id));
   const retryLast = [...failedBefore.filter((id) => !tried.has(id) && stillPending.has(id)), ...failedNow];
+  const failedWhy = Object.fromEntries(retryLast.map((id) => [id, whyNow[id] ?? whyBefore[id] ?? "error"] as const));
+  const failedOnce = new Set(retryLast);
+  result.untried = [...stillPending].filter((id) => !failedOnce.has(id)).length;
   const summary = run.summary as unknown as ImportSummary;
   await repo.updateImportRun(runId, {
     ...summary,
@@ -596,22 +660,26 @@ async function runBatch(repo: Repo, event: EventRecord, runId: string, size: num
     // Lo que falló y sigue pendiente es lo que falló en la última tanda: se vuelve a intentar.
     failed: result.failed,
     [RETRY_LAST]: retryLast,
+    [FAILED_WHY]: failedWhy,
   });
   return result;
 }
 
-type Outcome = "emailed" | "link_only" | "email_failed" | "failed";
+type Outcome = "emailed" | "link_only" | "email_failed" | { failed: ImportFailureReason };
 
 async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: ImportDeps): Promise<Outcome> {
   const [person, ticketType] = await Promise.all([repo.getPersonById(pass.personId), repo.getTicketType(pass.ticketTypeId)]);
-  if (!person || !ticketType) return "failed";
+  if (!person || !ticketType) return { failed: "error" };
+  // La persona ya tiene su cuenta propia (la misma pregunta que hace registerForEvent): el servidor no puede firmar
+  // por ella, y otra cuenta le daría otro pase. Reintentar no lo arregla: se la importa con otro correo.
+  if (await repo.getWalletLink(person.id)) return { failed: "own_account" };
   let contractId: string;
   try {
     // El de su tipo, o uno nuevo ahora si el evento abrió antes de que le llegara el turno (las credenciales del equipo).
     contractId = await ensureTicketTypeContract(repo, event, ticketType, deps.provisioner);
   } catch (error) {
     console.warn(`[importar] El tipo ${ticketType.id} todavía no tiene contrato: ${describeForLog(error)}`);
-    return "failed";
+    return { failed: "no_contract" };
   }
 
   let account: string;
@@ -631,7 +699,7 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
   } catch (error) {
     // Cupo lleno, la red que no contesta: queda pendiente y se reintenta. En el registro va el id de la persona, nunca su correo.
     console.warn(`[importar] No se pudo preparar la credencial del pase ${pass.id}: ${describeForLog(error)}`);
-    return "failed";
+    return { failed: isContractError(error, "SoldOut") ? "sold_out" : "error" };
   }
 
   await repo.updatePass(pass.id, { account, status: "active", txHash, chainNumber });
@@ -647,14 +715,21 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
   }
 }
 
-/** Cuántas credenciales de la importación siguen pendientes, y su resumen. */
+/** Cuántas credenciales de la importación siguen pendientes, y su resumen, con quiénes fallaron y por qué. */
 export async function importStatus(repo: Repo, runId: string): Promise<{ summary: ImportSummary; remaining: number } | null> {
   const run = await repo.getImportRun(runId);
   if (!run) return null;
-  const remaining = (await repo.listPassesByImportRun(runId)).filter((p) => p.status === "pending").length;
-  // La fila de las que fallaron es de la cocina de las tandas: no va a la pantalla ni al asistente.
-  const { [RETRY_LAST]: _queue, ...summary } = run.summary as Record<string, unknown>;
-  return { summary: summary as unknown as ImportSummary, remaining };
+  const pending = (await repo.listPassesByImportRun(runId)).filter((p) => p.status === "pending");
+  // La fila de las que fallaron es de la cocina de las tandas: no va a la pantalla ni al asistente. Sí van sus nombres y el motivo.
+  const { [RETRY_LAST]: _queue, [FAILED_WHY]: _why, ...summary } = run.summary as Record<string, unknown>;
+  const why = failedWhyOf(run.summary);
+  const failures: ImportFailure[] = [];
+  for (const id of retryLastOf(run.summary)) {
+    const pass = pending.find((p) => p.id === id);
+    const person = pass ? await repo.getPersonById(pass.personId) : null;
+    if (person) failures.push({ name: person.name, email: person.email, reason: why[id] ?? "error" });
+  }
+  return { summary: { ...(summary as unknown as ImportSummary), failures }, remaining: pending.length };
 }
 
 // ---------- Los enlaces, para quien organiza ----------
