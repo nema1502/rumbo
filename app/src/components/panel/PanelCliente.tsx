@@ -23,6 +23,7 @@ import { EditarEvento } from "./EditarEvento.tsx";
 import { EnlaceDelEvento } from "./EnlaceDelEvento.tsx";
 import { Contador } from "./Contador.tsx";
 import { TuEquipo } from "./TuEquipo.tsx";
+import { VotacionPanel } from "@/components/voto/VotacionPanel.tsx";
 
 const POLL_MS = 5000;
 const LOCALES: Record<Lang, string> = { es: "es-BO", en: "en-US" };
@@ -337,6 +338,8 @@ export function PanelCliente({
       )}
 
       {(state.teams?.length ?? 0) > 0 && <EquiposPanel state={state} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
+
+      <VotacionPanel slug={slug} equipos={(state.teams ?? []).map((e) => e.name)} onVencida={() => setConexion("vencida")} />
 
       {state.raffle && <SorteoPanel raffle={state.raffle} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
 

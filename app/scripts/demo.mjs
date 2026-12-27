@@ -191,6 +191,7 @@ Try it:
   5. The panel shows it all, and compares it with what the contract says.
 
 To run the whole journey by itself and see every transaction: pnpm verify, in another terminal.
+To see the secret vote for the people who checked in, and what its contract refuses: pnpm vote (a minute and a half).
 The app's log is in app/${logFile}. Ctrl+C stops everything.`);
 
   // While you read that: the pages and routes of the next steps, so that the first click does not wait for them to

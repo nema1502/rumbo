@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
   // Lo público del despliegue del contrato (la copia que arma scripts/copiar-despliegue.mjs en pnpm build) viaja
   // con cada función: en Vercel la app lo lee con RUMBO_DEPLOY_JSON=./deploy/testnet.json para publicar eventos nuevos.
   // El certificado de la autoridad de la base viaja igual: RUMBO_PG_CA puede ser la ruta a ese archivo.
-  outputFileTracingIncludes: { "/**": ["./deploy/testnet.json", "./certs/*.crt"] },
+  outputFileTracingIncludes: { "/**": ["./deploy/testnet.json", "./deploy/rumbo-vote.json", "./certs/*.crt"] },
   // La portada y los números son la landing: archivos de public/ que copia scripts/copiar-sitio.mjs desde site/. La
   // edición de Solana (RUMBO_CHAIN=solana) no la lleva: ahí el inicio es la lista de eventos.
   async rewrites() {

@@ -9,6 +9,7 @@ import { panel } from "./panel.ts";
 import { stands } from "./stands.ts";
 import { vivo } from "./vivo.ts";
 import { verificacion } from "./verificacion.ts";
+import { voto } from "./voto.ts";
 import { DEFAULT_LANG, type Lang, type Messages } from "./types.ts";
 import { chainText } from "../lib/cadena.ts";
 
@@ -16,8 +17,8 @@ export { LANGS, DEFAULT_LANG, LANG_COOKIE, LANG_HEADER, LANG_QUERY, isLang, lang
 export type { Lang, Messages, AreaDictionary } from "./types.ts";
 
 export const dictionaries: Record<Lang, Messages> = {
-  es: { ...comun.es, ...cuenta.es, ...evento.es, ...escaner.es, ...panel.es, ...stands.es, ...vivo.es, ...verificacion.es, ...kit.es },
-  en: { ...comun.en, ...cuenta.en, ...evento.en, ...escaner.en, ...panel.en, ...stands.en, ...vivo.en, ...verificacion.en, ...kit.en },
+  es: { ...comun.es, ...cuenta.es, ...evento.es, ...escaner.es, ...panel.es, ...stands.es, ...vivo.es, ...verificacion.es, ...kit.es, ...voto.es },
+  en: { ...comun.en, ...cuenta.en, ...evento.en, ...escaner.en, ...panel.en, ...stands.en, ...vivo.en, ...verificacion.en, ...kit.en, ...voto.en },
 };
 
 /** Variables para los textos con huecos: "{monto} USDC de prueba" con { monto: 10 }. */
