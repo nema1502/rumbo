@@ -3,6 +3,7 @@
 // bajadas como PNG. No llevan el QR ni el enlace de la credencial, que son la entrada y su clave: se pueden publicar
 // sin riesgo. El equipo se pide al servidor en el momento, así sale con el nombre y las personas de ahora.
 import { useState } from "react";
+import { ARO, BOX, CREAM, TIP_COLOR, draw } from "@/components/marca/aro.ts";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { PassTeamState } from "@/server/evento/equipo.ts";
@@ -155,9 +156,20 @@ async function dibujar(opciones: { etiqueta: string; titulo: string; subtitulo: 
       fy += alto + 26;
     }
   }
+  // El logo de Rumbo, al lado del pie: un canvas entiende los mismos trazos que un SVG.
+  const logo = 56;
+  const { ink, tip } = draw(ARO);
+  ctx.save();
+  ctx.translate(x - 5, LADO - 57 - logo / 2);
+  ctx.scale(logo / BOX, logo / BOX);
+  ctx.fillStyle = CREAM;
+  ctx.fill(new Path2D(ink));
+  ctx.fillStyle = TIP_COLOR;
+  ctx.fill(new Path2D(tip));
+  ctx.restore();
   ctx.fillStyle = "#8b8ba0";
   ctx.font = `400 26px ${texto}`;
-  ctx.fillText(opciones.pie, x, LADO - 48);
+  ctx.fillText(opciones.pie, x + logo + 6, LADO - 48);
 
   return new Promise((res) => canvas.toBlob((b) => res(b), "image/png"));
 }

@@ -5,22 +5,20 @@ import { notFound } from "next/navigation";
 import { ImageResponse } from "next/og";
 import { OG_COLORS, ogEventCard } from "@/lib/og/evento.ts";
 import { getRepo } from "@/server/repo.ts";
+import { ARO, draw } from "@/components/marca/aro.ts";
 
 export const dynamic = "force-dynamic";
 export const alt = "Rumbo";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-/** La brújula del logo (site/assets/logo.svg): anillo, aguja con la punta naranja girada 35 grados y el eje hueco. */
+/** El logo, sin el aire que el dibujo trae a los costados: cuánto se separa del nombre lo dice quien lo pone. */
 function Brujula() {
+  const { ink, tip } = draw(ARO);
   return (
-    <svg width="56" height="56" viewBox="0 0 64 64">
-      <circle cx="32" cy="32" r="29" fill="none" stroke={OG_COLORS.texto} strokeWidth="4" opacity=".75" />
-      <g transform="rotate(35 32 32)">
-        <path d="M32 4 L41 32 L32 28 L23 32 Z" fill="#E8541E" />
-        <path d="M32 60 L23 32 L32 36 L41 32 Z" fill={OG_COLORS.texto} opacity=".85" />
-      </g>
-      <circle cx="32" cy="32" r="4" fill="none" stroke={OG_COLORS.texto} strokeWidth="3" />
+    <svg width="45" height="56" viewBox="5 0 51 64">
+      <path d={ink} fill={OG_COLORS.texto} />
+      <path d={tip} fill={OG_COLORS.acento} />
     </svg>
   );
 }
