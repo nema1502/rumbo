@@ -124,7 +124,8 @@
   display: flex; flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-.esc-veredicto-ok { --color: var(--puerta-listo); --encima: var(--puerta-papel); }
+/* El verde es el más claro de los tres: es el que se tiene que ver desde el fondo de la fila (docs/marca.md). */
+.esc-veredicto-ok { --color: var(--puerta-listo); --encima: var(--puerta-tinta); }
 .esc-veredicto-already { --color: var(--puerta-repetido); --encima: var(--puerta-tinta); }
 .esc-veredicto-no { --color: var(--puerta-no); --encima: var(--puerta-papel); }
 .esc-veredicto { background: var(--color); color: var(--encima); }
@@ -134,7 +135,7 @@
 .esc-veredicto-icono { flex: none; width: 60px; height: 60px; fill: none; stroke: currentColor; stroke-width: 4.8; stroke-linecap: round; stroke-linejoin: round; }
 .esc-veredicto-persona { align-self: center; display: grid; justify-items: start; gap: 12px; }
 /* El nombre que se dice en voz alta, tan grande como entre (--wide sale de sus letras: lib/em-width.ts) */
-.esc-veredicto-pila { margin-left: -0.03em; font: 800 min(52cqw, 27dvh, calc((100cqw - 2 * var(--gap)) / var(--wide)))/0.9 var(--display); letter-spacing: -0.045em; white-space: nowrap; }
+.esc-veredicto-pila { display: block; margin: 0 0 0.12em -0.03em; font: 800 min(52cqw, 27dvh, calc((100cqw - 2 * var(--gap)) / var(--wide)))/0.9 var(--display); letter-spacing: -0.045em; white-space: nowrap; }
 .esc-veredicto-nombre { font: 700 1.7rem/1.15 var(--texto); letter-spacing: -0.01em; }
 .esc-veredicto:not([data-named]) .esc-veredicto-titulo { display: grid; gap: 20px; font-size: min(7.5rem, 22cqw, calc((100cqw - 2 * var(--gap)) / var(--wide))); line-height: 0.88; letter-spacing: -0.045em; }
 .esc-veredicto:not([data-named]) .esc-veredicto-icono { width: 92px; height: 92px; }
@@ -143,7 +144,7 @@
 /* Quién es, si no vino solo a mirar: es lo primero que se busca en una mesa */
 .esc-veredicto-quien { padding: 8px 20px; border-radius: 999px; background: var(--puerta-equipo); color: var(--puerta-tinta); font: 700 1.3rem/1.2 var(--texto); }
 /* La dieta, en grande, en el puesto de comida */
-.esc-veredicto-dieta { max-width: 100%; padding: 12px 20px; border-radius: 20px; background: var(--puerta-dieta); color: var(--puerta-tinta); font: 800 clamp(1.7rem, 7cqw, 2.4rem)/1.05 var(--display); }
+.esc-veredicto-dieta { max-width: 100%; padding: 12px 20px; border-radius: 20px; background: var(--puerta-tinta); color: var(--puerta-dieta); font: 800 clamp(1.7rem, 7cqw, 2.4rem)/1.05 var(--display); }
 .esc-veredicto-dieta span { display: block; font: 700 0.95rem/1.3 var(--texto); }
 .esc-veredicto-via { padding: 5px 16px; border: 2.5px solid currentColor; border-radius: 999px; font-weight: 700; }
 

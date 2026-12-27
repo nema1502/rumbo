@@ -42,18 +42,16 @@ function Sign({ kind }: { kind: Verdict["kind"] }) {
   );
 }
 
-/** El nombre que se dice en voz alta, y abajo el completo. */
+/** El nombre que se dice en voz alta, gigante, y abajo lo que le sigue. */
 function Name({ name }: { name: string }) {
   const called = firstName(name);
   return (
-    <>
-      <p className="esc-veredicto-pila" style={{ "--wide": emWidth(called) } as CSSProperties} aria-hidden="true" data-dato>
+    <p className="esc-veredicto-nombre" data-dato>
+      <b className="esc-veredicto-pila" style={{ "--wide": emWidth(called) } as CSSProperties}>
         {called}
-      </p>
-      <p className={`esc-veredicto-nombre${called === name.trim() ? " oculto-visual" : ""}`} data-dato>
-        {name}
-      </p>
-    </>
+      </b>
+      {name.trim().slice(called.length)}
+    </p>
   );
 }
 

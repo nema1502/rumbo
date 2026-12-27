@@ -382,7 +382,8 @@ test("el aviso accionable conserva el nombre, no vence y el botón no propaga el
   const props = { count: { kind: "handed", value: 4 }, veredicto: { kind: "no", reason: "not_checked_in", name: pass.name, passId: pass.id }, puesto: station, timezone: "UTC", onCerrar: () => closed++, onEntregar: () => delivered++ };
   const tree = view.render("Veredicto", props);
   assert.equal(view.timers.filter((t) => t.active).length, 0);
-  assert.ok(nodes(tree).some((n) => n.props.children === pass.name));
+  const name = nodes(tree).find((n) => n.props.className === "esc-veredicto-nombre");
+  assert.deepEqual([nodes(name).find((n) => n.type === "b").props.children, name.props.children.at(-1)], ["Ana", " Prueba"], "el que se dice en voz alta, y el resto una sola vez");
   const button = nodes(tree).find((n) => n.type === "button" && n.props.children === "Entregar igual");
   assert.ok(button);
   button.props.onClick({ stopPropagation: () => stopped++ });
