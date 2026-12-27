@@ -1,38 +1,66 @@
-/* La hoja de la credencial: fichas que se abren (Fold.tsx), y lo que va adentro de cada una. Los tokens vienen de globals.css. */
+/* La hoja de la credencial (PassSheet.tsx): lo que aparece al deslizar. Es de noche siempre, como la escena: los colores los da su
+   data-light, y los dibujos de la isla van con sus luces prendidas (world.css). */
+.pass-sheet { --air: 30px; padding-bottom: calc(40px + env(safe-area-inset-bottom)); color: var(--tinta); }
+.pass-sheet > .scene-more-inside { gap: var(--air); }
+.pass-sheet .flat { --w-day: var(--w-nothing,); --w-night: initial; }
+/* La página termina en la hoja */
+body:has(.pass-sheet) > .pie { display: none; }
 
-.fold { border-radius: 24px; background: var(--tarjeta); }
-.fold > summary {
-  display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 18px 10px 12px; border-radius: 24px; list-style: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+/* ---------- Lo que le toca: cada cosa en su pedacito de isla (MyThings.tsx) ---------- */
+
+.things { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: 26px 16px; }
+.things li { position: relative; display: grid; align-content: start; justify-items: center; gap: 6px; text-align: center; container-type: inline-size; }
+.thing-islet { display: block; width: 100%; max-width: 360px; height: auto; overflow: visible; }
+.things strong { font: 800 1.5rem/0.95 var(--display); letter-spacing: -0.04em; overflow-wrap: anywhere; text-wrap: balance; }
+.things li:only-child strong { font-size: 2.9rem; }
+.things li > :is(b, span:not(.thing-stamp)) { color: var(--tinta-2); font-weight: 600; }
+.things li > b { color: var(--amarillo); }
+/* El sello: ya la retiró, y se entrega una sola vez */
+.thing-stamp {
+  position: absolute; right: 7%; top: 2%; display: grid; place-items: center; width: 58px; aspect-ratio: 1; border-radius: 50%; rotate: 11deg;
+  background: var(--amarillo); color: var(--sobre-color); box-shadow: 0 0 0 4px #fff7ec; outline: 2px dashed currentColor; outline-offset: -8px;
 }
+.thing-stamp svg { width: 54%; height: 54%; stroke-width: 3.6; }
+@supports (width: 1cqw) { .thing-stamp { width: clamp(52px, 29cqw, 104px); } }
+
+/* ---------- El talón, con sus dos mordidas (PassStub.tsx) ---------- */
+
+.stub {
+  display: grid; gap: 6px; padding: 20px 30px 22px; border-radius: 22px; background: var(--event-far); color: var(--on-event); font: 600 1rem/1.35 var(--texto);
+  --bite: #0000 11px, #000 11.6px;
+  mask: radial-gradient(circle at 0 50%, var(--bite)) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, var(--bite)) right / 51% 100% no-repeat;
+}
+.stub strong { font: 800 1.3rem/1.15 var(--display); letter-spacing: -0.02em; }
+
+/* ---------- Llevársela: tres redondeles ---------- */
+
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tools :is(a.tool, button.tool, .tool > summary) {
+  display: grid; align-content: start; justify-items: center; gap: 10px; width: 100%; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 24px; background: none; color: var(--tinta);
+  font: 700 1rem/1.15 var(--texto); text-align: center; text-decoration: none; text-wrap: balance; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.tools .tool i { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--tarjeta); }
+.tools .tool i svg { width: 30px; height: 30px; stroke-width: 2.2; }
+.tools .tool:hover i { background: var(--linea); }
+
+/* ---------- Lo demás: una línea que se abre (Fold.tsx) ---------- */
+
+.fold { border-top: 1.5px solid var(--linea); }
+.fold + .fold { margin-top: calc(-1 * var(--air, 0px)); }
+.fold:last-child { border-bottom: 1.5px solid var(--linea); }
+.fold > summary { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 6px 10px 0; list-style: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .fold > summary::-webkit-details-marker { display: none; }
-.fold > summary:focus-visible { border-radius: 24px; }
-.fold h2 { font-size: 1.25rem; font-weight: 800; }
-.fold-icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; background: var(--acento-suave); color: var(--acento-chip); }
-.fold-note { margin-left: auto; min-width: 0; max-width: 9em; text-align: right; color: var(--apagado); font-weight: 600; font-size: 0.95rem; line-height: 1.2; overflow-wrap: anywhere; }
+.fold > summary:focus-visible { border-radius: 14px; }
+.fold h2 { font-size: 1.35rem; font-weight: 800; }
+.fold-icon { flex: none; display: grid; place-items: center; width: 30px; color: var(--acento-texto); }
+.fold-icon svg { stroke-width: 2.2; }
+.fold-note { margin-left: auto; min-width: 0; max-width: 9em; text-align: right; color: var(--apagado); font-weight: 600; font-size: 0.95rem; line-height: 1.2; overflow-wrap: break-word; }
 /* La flecha: gira al abrirse */
 .fold > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 0; border: solid var(--apagado); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .fold > summary:not(:has(.fold-note))::after { margin-left: auto; }
 .fold[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
-.fold-inside { display: grid; gap: 14px; justify-items: start; padding: 6px 18px 20px; color: var(--tinta-2); }
+.fold-inside { display: grid; gap: 14px; justify-items: start; padding: 2px 0 24px; color: var(--tinta-2); }
 .fold-inside > :is(ul, form, div, details) { width: 100%; }
-.scene-more-inside:has(.fold) { gap: 12px; }
-.scene-more-inside > .path { margin-bottom: 14px; }
-
-/* Lo que le toca: siempre con palabra y color */
-.credencial-beneficios { list-style: none; margin: 0; padding: 0; display: grid; }
-.credencial-beneficios li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--linea); color: var(--tinta); font-weight: 600; }
-.credencial-beneficios li > :first-child { flex: 1 1 8rem; }
-.credencial-beneficios .chip { margin: 0; flex: none; }
-.credencial-mesa { display: block; font-weight: 400; color: var(--tinta-2); font-size: var(--auxiliar); }
-.chip .check { width: 14px; height: 14px; stroke: currentColor; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-
-/* La guía del evento de muestra */
-.tour { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; counter-reset: tour; }
-.tour li { position: relative; display: grid; gap: 2px; justify-items: start; padding-left: 46px; counter-increment: tour; }
-.tour li::before { content: counter(tour); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--linea); color: var(--tinta-2); font: 800 1rem/1 var(--display); }
-.tour li[data-done]::before { content: ""; background: var(--amarillo); }
-.tour svg { position: absolute; left: 6px; top: 6px; width: 20px; height: 20px; color: var(--sobre-color); stroke-width: 3; }
-.tour strong { color: var(--tinta); line-height: 1.3; }
 
 /* Tu equipo */
 .equipo-nombre { font: 800 1.5rem/1.1 var(--display); color: var(--tinta); overflow-wrap: anywhere; }

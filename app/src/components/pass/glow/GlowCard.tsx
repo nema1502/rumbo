@@ -37,9 +37,11 @@ interface GlowCardProps {
   title?: string;
   /** El otro botón, al lado de compartir. */
   action?: ReactNode;
+  /** Una línea debajo de los botones. */
+  foot?: ReactNode;
 }
 
-export function GlowCard({ look, places, others, place, hour, glow, words, lead, title, action }: GlowCardProps) {
+export function GlowCard({ look, places, others, place, hour, glow, words, lead, title, action, foot }: GlowCardProps) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const light = useRef<GlowHandle | null>(null);
@@ -97,7 +99,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
   const { ink, edge } = lettersOn(look.accent);
   const style = { ...eventColors(look), "--sky": sky[0], "--ink": ink, "--edge": edge, "--digits": numberSize(words.number.length), "--name": plate.size } as CSSProperties;
   return (
-    <div ref={root} className="glow" style={style} data-light={lightOf(hour)}>
+    <div ref={root} className="glow" style={style} data-light={lightOf(hour)} data-foot={foot ? "" : undefined}>
       <canvas className="glow-aura" aria-hidden="true" />
       {title && (
         <h1 className="glow-title" tabIndex={-1}>
@@ -136,6 +138,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
         <button type="button" className={`boton ${action ? "boton-secundario" : "boton-primario"}`} onClick={() => void share()}>
           {t("pase.compartir")}
         </button>
+        {foot}
       </div>
       {isOpen && story && <StoryDialog {...story} onClose={() => setOpen(false)} />}
     </div>

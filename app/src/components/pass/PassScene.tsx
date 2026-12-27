@@ -140,7 +140,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
             <i ref={fountain} className="pass-fountain" data-busy={isCounting || undefined} />
           </>
         }
-        action={hasAction && <PassAction step={step} ballotId={ballotId} onReport={tour?.seeReport} onShare={canShare ? () => (keep(), finale.open()) : undefined} />}
+        action={hasAction && <PassAction step={step} table={tour?.table} ballotId={ballotId} onReport={tour?.seeReport} onShare={canShare ? () => (keep(), finale.open()) : undefined} />}
       >
         <SceneBar event={event.name} aside={isNight && others > 0 && t("pase.adentro", { n: others })} />
         <div ref={dial} className="pass-dial">

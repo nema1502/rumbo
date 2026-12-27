@@ -121,7 +121,7 @@ function stateOf({ used, total, isOpen }: Tally): StopState {
 /** Las copias que un celular guardó antes de que hubiera camino no dicen dónde se entrega cada cosa. */
 const PLACE_OF_KIND: Partial<Record<CredentialBenefit["kind"], StopId>> = { lunch: "food", merch: "shirts", prize: "raffle" };
 
-const placeOf = ({ place, kind }: CredentialBenefit): PlaceId | null => (place === undefined ? (PLACE_OF_KIND[kind] ?? null) : place);
+export const placeOf = ({ place, kind }: CredentialBenefit): PlaceId | null => (place === undefined ? (PLACE_OF_KIND[kind] ?? null) : place);
 
 function stopAt(id: StopId, day: PassDay): Stop | null {
   const benefits = day.benefits.filter((benefit) => placeOf(benefit) === id);
@@ -149,10 +149,4 @@ export function pathOf(day: PassDay): Path {
   const stops = STOP_IDS.map((id) => stopAt(id, day)).filter((stop) => stop !== null);
   const walked = stops.filter(isWalked);
   return { stops: [...walked, ...stops.filter((stop) => !isWalked(stop))], walked: walked.length, next: nextOf(stops, day) };
-}
-
-/** Cuántos lugares visitó, de los que tienen algo para hacer. */
-export function pathProgress({ stops }: Path): { visited: number; total: number } {
-  const withSomething = stops.filter(({ total }) => total > 0);
-  return { visited: withSomething.filter(isWalked).length, total: withSomething.length };
 }

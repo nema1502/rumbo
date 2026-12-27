@@ -59,6 +59,12 @@ export function PassFinale({ view, event, day, look, places, others, role, isCom
             {t("pase.armar")}
           </a>
         ),
+        // Lo abre en la hoja, que está más abajo en esta página
+        foot: (
+          <a className="glow-check" href="#comprobar">
+            {t("pase.hoja.comprobar")}
+          </a>
+        ),
       })}
     />
   );

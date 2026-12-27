@@ -1,11 +1,11 @@
 // La credencial. Se abre con el enlace personal (/p/<pase>?k=<clave>). Primero la escena, con el QR; y al deslizar, la votación y una
-// hoja con lo demás: el camino por la isla, lo que le toca, los stands, el equipo, guardarla, imprimirla y comprobarla.
+// hoja con lo demás: el camino por la isla, lo que le toca, los stands, el equipo, guardarla, imprimirla y comprobarla. En el evento de
+// muestra no va el camino: ahí la guía es el aro, con una luz por paso.
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import "@/components/evento/evento.css";
 import "@/components/stands/stands.css";
-import { SceneMore } from "@/components/aura/Scene.tsx";
 import { AlreadyIn } from "@/components/entry/AlreadyIn.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
 import { Credencial } from "@/components/evento/Credencial.tsx";
@@ -14,8 +14,10 @@ import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
 import { InsigniaLinkedIn } from "@/components/evento/InsigniaLinkedIn.tsx";
 import { CopyCode } from "@/components/pass/CopyCode.tsx";
 import { Fold } from "@/components/pass/Fold.tsx";
-import { PassDetails } from "@/components/pass/PassDetails.tsx";
-import { TourFold } from "@/components/pass/TourFold.tsx";
+import { MyThings } from "@/components/pass/MyThings.tsx";
+import { PassSheet } from "@/components/pass/PassSheet.tsx";
+import { PassStub } from "@/components/pass/PassStub.tsx";
+import { ToolFace } from "@/components/pass/ToolFace.tsx";
 import { RutaCredencial } from "@/components/stands/RutaCredencial.tsx";
 import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
 import { PassPath } from "@/components/world/path/PassPath.tsx";
@@ -31,6 +33,8 @@ import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { sampleGuide } from "@/server/presencia/muestra.ts";
 import { getRepo } from "@/server/repo.ts";
 import { getPassRoute } from "@/server/stands.ts";
+import { Icon } from "@/world/icons.tsx";
+import { defaultLook } from "@/world/templates.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +75,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
     console.warn("[equipo] No se pudo leer el equipo de la credencial:", error instanceof Error ? error.message : error);
   }
   view.path = await passPath(event, route, team);
+  const look = view.path?.look ?? defaultLook(null);
   const shown = shownPass(view);
   // Si la puerta la leyó con la página cerrada, se abre como quedó, de noche, y amanece ahí.
   const deNoche = view.checkedIn && isNightCookie((await cookies()).get(LIGHT_COOKIE)?.value);
@@ -78,10 +83,10 @@ export default async function PassPage({ params, searchParams }: { params: Param
   return (
     <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} {...(guide ? { guide } : {})}>
       <VotacionesCredencial eventId={event.id} passId={pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})} />
-      <SceneMore>
-        {view.path && <PassPath {...view.path} />}
-        {guide && <TourFold passId={pass.id} />}
-        <PassDetails when={detalle} ticket={ticketType.name} number={view.number} total={view.total} team={view.team} diet={pass.diet} />
+      <PassSheet look={look}>
+        {view.path && !guide && <PassPath {...view.path} />}
+        <MyThings look={look} />
+        <PassStub when={detalle} ticket={ticketType.name} number={view.number} total={view.total} team={view.team} diet={pass.diet} />
         {route && <RutaCredencial passId={pass.id} accessKey={key} initial={route} />}
         {team?.allowed && <EquipoCredencial passId={pass.id} accessKey={key} initial={team} />}
         {allies && (
@@ -97,18 +102,15 @@ export default async function PassPage({ params, searchParams }: { params: Param
             conEquipos={Boolean(team?.allowed)}
           />
         )}
-        <CredencialGuardar clave={key} copia={{ lang, evento: event.name, detalle, live, view: shown }} />
-        <Fold icon="paper" title={t("pase.hoja.imprimir")}>
-          <p>{t("evento.credencial.imprimir")}</p>
-          <a className="boton boton-secundario" href={download} download={`credencial-${pass.id}.svg`}>
-            {t("evento.credencial.descargar")}
+        <div className="tools">
+          <CredencialGuardar clave={key} copia={{ lang, evento: event.name, detalle, live, view: shown }} />
+          <a className="tool" href={download} download={`credencial-${pass.id}.svg`} title={t("evento.credencial.descargar")}>
+            <ToolFace icon={<Icon name="paper" />}>{t("pase.hoja.imprimir")}</ToolFace>
           </a>
-        </Fold>
-        <Fold icon="list" title={t("pase.hoja.codigo")}>
           <CopyCode />
-        </Fold>
+        </div>
         {pass.txHash && (
-          <Fold icon="check" title={t("pase.hoja.comprobar")}>
+          <Fold icon="check" title={t("pase.hoja.comprobar")} titleId="comprobar">
             <p>{t("comprobar.credencial")}</p>
             <a className="enlace" href={explorerUrl(reportNetwork(), "tx", pass.txHash)} target="_blank" rel="noopener noreferrer">
               {t("comprobar.abrirInscripcion")}
@@ -116,7 +118,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
           </Fold>
         )}
         {allies && <AliadosEvento grupos={allies} etiqueta={t("evento.aliados.titulo")} />}
-      </SceneMore>
+      </PassSheet>
     </Credencial>
   );
 }
