@@ -241,7 +241,7 @@ test("rechaza un enlace al comprobante con usuario y clave", async () => {
   const d = await evento();
   const ana = await entro(d, "Ana Gana");
   await freezeRaffleList(d.event);
-  for (const proofUrl of ["https://usuario:clave@sorteo.example/comprobante", "https://usuario@sorteo.example/comprobante", "https://:clave@sorteo.example/x"]) {
+  for (const proofUrl of ["https://usuario:clave@example.org/comprobante", "https://usuario@example.org/comprobante", "https://:clave@example.org/x"]) {
     assert.deepEqual(await ganador(d, { code: ana.id, proofUrl }), { status: 400, cuerpo: { error: "proof" } }, proofUrl);
   }
   assert.equal((await repo.listPassBenefits(ana.id)).some((b) => b.id === d.prize.id), false);

@@ -45,15 +45,15 @@ Contraste WCAG en sRGB: (luminancia más alta + 0,05) / (más baja + 0,05), redo
 
 `--sobre-color` es tinta fija #0F1C2E, no el texto claro nocturno. El verde de la interfaz es texto o punto, no fondo para texto corriente. Los estados siempre llevan palabra y color.
 
-| Texto / fondo | Día | Noche |
+| Texto / fondo | Día (y su contraste) | Noche (y su contraste) |
 |---|---|---|
-| `sobre-color` / `acento` | #E8541E de fondo · 4,66 | #FF7A45 de fondo · 6,63 |
-| `sobre-color` / `acento-hover` | #F36B34 de fondo · 5,68 | #FF9265 de fondo · 7,79 |
-| `sobre-color` / `amarillo` | #F5C451 de fondo · 10,52 | Igual |
-| Pendiente: `acento-chip` / `acento-suave` | #923009 / #FFE5D7 · 6,58 | #FFAB83 / #492C29 · 6,81 |
-| Listo o canjeado: `verde-chip` / `verde-suave` | #075C50 / #D8F2E9 · 6,70 | #68E3C8 / #103B3C · 7,83 |
-| Ganado: `tinta` / `amarillo-suave` | #FFEDBD de fondo · 14,77 | #44371F de fondo · 10,12 |
-| Error: `alerta` / `alerta-suave` | #FFE5E1 de fondo · 6,29 | #48232E de fondo · 6,59 |
+| `sobre-color` / `acento` | #E8541E de fondo (4,66) | #FF7A45 de fondo (6,63) |
+| `sobre-color` / `acento-hover` | #F36B34 de fondo (5,68) | #FF9265 de fondo (7,79) |
+| `sobre-color` / `amarillo` | #F5C451 de fondo (10,52) | Igual |
+| Pendiente: `acento-chip` / `acento-suave` | #923009 / #FFE5D7 (6,58) | #FFAB83 / #492C29 (6,81) |
+| Listo o canjeado: `verde-chip` / `verde-suave` | #075C50 / #D8F2E9 (6,70) | #68E3C8 / #103B3C (7,83) |
+| Ganado: `tinta` / `amarillo-suave` | #FFEDBD de fondo (14,77) | #44371F de fondo (10,12) |
+| Error: `alerta` / `alerta-suave` | #FFE5E1 de fondo (6,29) | #48232E de fondo (6,59) |
 | Neutro o deshabilitado: `tinta-2` / `linea` | 7,42 | 5,67 |
 
 ### Puerta, proyección y papel

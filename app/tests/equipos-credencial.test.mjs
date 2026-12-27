@@ -141,7 +141,7 @@ test("por la ruta de la credencial: con su clave se arma y se suma, sin la clave
 
 test("el panel junta los equipos con sus dinámicas: solo los canjes que sumó quien organiza, sin dobles, de más a menos", async () => {
   const d = await hackaton();
-  const polera = await repo.createBenefit({ eventId: d.event.id, name: "Polera Nodo Cero", kind: "merch", station: "Seguir en Instagram", stock: 50 });
+  const polera = await repo.createBenefit({ eventId: d.event.id, name: "Polera del evento", kind: "merch", station: "Seguir en Instagram", stock: 50 });
   const desayuno = await repo.createBenefit({ eventId: d.event.id, name: "Desayuno", kind: "other", station: "Mesa del desayuno", templateKey: "breakfast-1" });
   await repo.linkBenefit(d.participante.id, desayuno.id, 0);
   await repo.linkBenefit(d.participante.id, polera.id, 1);
@@ -158,7 +158,7 @@ test("el panel junta los equipos con sus dinámicas: solo los canjes que sumó q
   await canje(b1.pass, polera); // doble: no suma
   await canje(sola.pass, polera); // sin equipo: no está en ningún equipo
   const panel = await getPanelState(d.event, repo);
-  assert.deepEqual(panel.dynamics, [{ id: polera.id, name: "Polera Nodo Cero" }], "el desayuno de la plantilla no es una dinámica");
+  assert.deepEqual(panel.dynamics, [{ id: polera.id, name: "Polera del evento" }], "el desayuno de la plantilla no es una dinámica");
   assert.deepEqual(panel.teams.map((t) => [t.name, t.dynamicsWon, t.byDynamic[polera.id] ?? 0, t.members.length]), [
     ["Equipo A", 2, 2, 2],
     ["Equipo B", 1, 1, 1],
