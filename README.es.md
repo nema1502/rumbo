@@ -94,6 +94,7 @@ De esa corrida, de la noche del 26 de diciembre de 2026 en Bolivia (el explorado
 | Entrada paga: 9,75 USDC a quien organiza y 0,25 a Rumbo, a la vez | `buy` | [`b89088cb…`](https://stellar.expert/explorer/testnet/tx/b89088cb15b911885f3581332d119d82fd1e0df56f74c024b0e77377d1943714) |
 | Entrada al evento, firmada por la puerta | `check_in` | [`a5cd531a…`](https://stellar.expert/explorer/testnet/tx/a5cd531a6eba48776c92ccb36bb42834de810e5bbc2bae8c7c992636e6961150) |
 | Almuerzo, firmado por la puerta | `redeem` | [`934598a2…`](https://stellar.expert/explorer/testnet/tx/934598a2d47fff8356ee369f812ed0917a1e4c68d1aa0db09e9a86490a2c63a0) |
+| Un voto secreto: la transacción no dice quién votó | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 
 **Y la que importa: dos mesas, la misma persona, el mismo instante.** Salteamos la fila de nuestro servidor y mandamos dos transacciones válidas a la vez. El contrato aceptó una y rechazó la otra, en el mismo ledger:
 
@@ -108,6 +109,7 @@ De esa corrida, de la noche del 26 de diciembre de 2026 en Bolivia (el explorado
 | `rumbo-pass`, entrada paga de esa corrida | [`CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY`](https://stellar.expert/explorer/testnet/contract/CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY) |
 | `rumbo-pass`, las dos mesas a la vez | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
 | `rumbo-pass`, el despliegue de muestra, solo con la CLI de Stellar | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
+| `rumbo-vote`, la votación de muestra, abierta | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
 | USDC, el que emite Circle en la red de prueba | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 **El código que corre en la red es el de este repositorio, y no hace falta que nos creas.** GitHub lo compiló desde `main`, en [esta corrida pública](https://github.com/nema1502/rumbo/actions/runs/52035919111), y firmó el resultado. Desplegamos esos mismos bytes. Para comprobarlo:

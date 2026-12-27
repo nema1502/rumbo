@@ -94,6 +94,7 @@ From that run, on the night of 26 December 2026 in Bolivia (the explorer shows 2
 | Paid ticket: 9.75 USDC to the organizer and 0.25 to Rumbo, at once | `buy` | [`b89088cb…`](https://stellar.expert/explorer/testnet/tx/b89088cb15b911885f3581332d119d82fd1e0df56f74c024b0e77377d1943714) |
 | Check-in, signed by the door | `check_in` | [`a5cd531a…`](https://stellar.expert/explorer/testnet/tx/a5cd531a6eba48776c92ccb36bb42834de810e5bbc2bae8c7c992636e6961150) |
 | Lunch, signed by the door | `redeem` | [`934598a2…`](https://stellar.expert/explorer/testnet/tx/934598a2d47fff8356ee369f812ed0917a1e4c68d1aa0db09e9a86490a2c63a0) |
+| A secret vote: the transaction does not say who voted | `vote` | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 
 **And the one that matters: two tables, the same person, the same instant.** We skipped our server's queue and sent two valid transactions at once. The contract accepted one and refused the other, in the same ledger:
 
@@ -108,6 +109,7 @@ From that run, on the night of 26 December 2026 in Bolivia (the explorer shows 2
 | `rumbo-pass`, paid ticket of that run | [`CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY`](https://stellar.expert/explorer/testnet/contract/CCWKXJ4SRSEZ4ZN3ATRGNMPLPHRFS4NDLIL6HD275BZ4XYZZ7ZMX7MTY) |
 | `rumbo-pass`, the two tables at once | [`CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ`](https://stellar.expert/explorer/testnet/contract/CCATYFW652NMLZV7HQVG4DL33DKROYGJG2PX4UIWRF27DCQTFX7OTFQZ) |
 | `rumbo-pass`, the sample deployment with the Stellar CLI only | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
+| `rumbo-vote`, the sample vote, left open | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
 | USDC, the one Circle issues on testnet | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 
 **The code on the network is the code in this repository, and you do not have to believe us.** GitHub compiled it from `main`, in [this public run](https://github.com/nema1502/rumbo/actions/runs/52035919111), and signed the result. We deployed those exact bytes. To check it:

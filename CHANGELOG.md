@@ -10,7 +10,10 @@ Everything after commit `ac94e1d` (13 December): [see the full comparison](https
 
 ### Added
 
-- GitHub builds the contract on `main` and signs where that build came from. The testnet script checks the origin, the commit and the hash before it uses the file ([#120](https://github.com/nema1502/rumbo/pull/120)). The sample contracts in `contracts/rumbo-pass/deploy/testnet.json` are from 4 November, before this existed, so no signature covers them.
+- **A secret vote for the people who checked in.** A new contract, `rumbo-vote`, reads who went through the door, checks a zero-knowledge proof made on the voter's phone and counts the vote, once per person. It comes with its circuit, the ceremony of its key, the screens for the organizer and the attendee, a public results page, and `pnpm vote`, which runs it whole on testnet ([#175](https://github.com/nema1502/rumbo/pull/175), 26 December). The key then took a second contribution, made and signed on a GitHub machine, and the phone stopped trusting our server: it reads the list from a Stellar node and looks for its own vote there ([#176](https://github.com/nema1502/rumbo/pull/176), 27 December).
+- **`pnpm demo` starts everything from a clean clone** and `pnpm verify` runs the whole journey on testnet and fails if anything is off. The README opens with Stellar, and the architecture and threat model are in English ([#171](https://github.com/nema1502/rumbo/pull/171), 26 December).
+- From the panel, remove one phone from a station without changing its code, and open a sheet with every credential to print. The scanner forgets the guest list when the server says the event is over. The live screen counts every redemption. An account is created even if friendbot does not answer. Written by Guido between 3 and 6 December and merged on the 26th with fixes on top ([#161](https://github.com/nema1502/rumbo/pull/161)).
+- GitHub builds the contract on `main` and signs where that build came from. The testnet script checks the origin, the commit and the hash before it uses the file ([#120](https://github.com/nema1502/rumbo/pull/120)). Since 26 December the sample contracts on testnet are that signed build ([#174](https://github.com/nema1502/rumbo/pull/174)).
 - Organizers can edit a published event from the panel, with a warning when the change moves the expiry of the station codes ([#121](https://github.com/nema1502/rumbo/pull/121)).
 - Organizers can cancel a credential without erasing its history. It needs migration 026; without it the scanner keeps working and the option stays off ([#121](https://github.com/nema1502/rumbo/pull/121)).
 - An attendee can reopen their credential with no signal, and the last known entry and redemptions stay on screen ([#124](https://github.com/nema1502/rumbo/pull/124)). Tested in Chromium; the test on real phones, opening the link from chat and mail apps, is still open in [#45](https://github.com/nema1502/rumbo/issues/45).
@@ -19,6 +22,8 @@ Everything after commit `ac94e1d` (13 December): [see the full comparison](https
 
 ### Changed
 
+- Paid tickets charge in the USDC that Circle issues on testnet, instead of one of our own. New accounts buy it on the network with the XLM that friendbot gives them ([#174](https://github.com/nema1502/rumbo/pull/174), 26 December).
+- `pnpm test` runs four files at a time. One per processor core took about 10 GB of memory on a 16-core computer ([#170](https://github.com/nema1502/rumbo/pull/170), 26 December).
 - One palette, one set of controls and one compass for light mode, dark mode and print, with measured contrast ([#122](https://github.com/nema1502/rumbo/pull/122)).
 - That look applied to creating an event, the event page, the scanner, the panel and the landing page, with fixes for phones ([#123](https://github.com/nema1502/rumbo/pull/123)).
 - CI runs the type check, the build and the tests on each database engine at the same time instead of in a row ([#158](https://github.com/nema1502/rumbo/pull/158), 26 December).
@@ -48,7 +53,10 @@ Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparaci�
 
 ### Nuevo
 
-- GitHub compila el contrato en `main` y firma de dónde salió esa compilación. El script de testnet comprueba el origen, el commit y el hash antes de usar el archivo ([#120](https://github.com/nema1502/rumbo/pull/120)). Los contratos de muestra de `contracts/rumbo-pass/deploy/testnet.json` son del 4 de noviembre, de antes de esto: ninguna firma los cubre.
+- **Una votación secreta para quienes entraron.** Un contrato nuevo, `rumbo-vote`, lee quién pasó por la puerta, comprueba una prueba de conocimiento cero hecha en el celular de quien vota y cuenta el voto, una vez por persona. Viene con su circuito, la ceremonia de su llave, las pantallas para quien organiza y para quien asiste, una página pública con el resultado y `pnpm vote`, que la corre entera en la red de prueba ([#175](https://github.com/nema1502/rumbo/pull/175), 26 de diciembre). Después la llave sumó un segundo aporte, hecho y firmado en una máquina de GitHub, y el celular dejó de creerle a nuestro servidor: lee la lista en un nodo de Stellar y busca ahí su propio voto ([#176](https://github.com/nema1502/rumbo/pull/176), 27 de diciembre).
+- **`pnpm demo` levanta todo desde un clon limpio** y `pnpm verify` hace el recorrido entero en la red de prueba y termina con error si algo no da. El README abre con Stellar, y la arquitectura y el modelo de amenazas están en inglés ([#171](https://github.com/nema1502/rumbo/pull/171), 26 de diciembre).
+- Desde el panel se saca un solo celular de un puesto sin cambiar su código, y se abre una hoja con todas las credenciales para imprimir. El escáner olvida la lista de personas cuando el servidor dice que el evento terminó. La pantalla en vivo cuenta todos los canjes. La cuenta de una persona se crea aunque friendbot no conteste. Lo escribió Guido entre el 3 y el 6 de diciembre, y se fusionó el 26 con arreglos encima ([#161](https://github.com/nema1502/rumbo/pull/161)).
+- GitHub compila el contrato en `main` y firma de dónde salió esa compilación. El script de testnet comprueba el origen, el commit y el hash antes de usar el archivo ([#120](https://github.com/nema1502/rumbo/pull/120)). Desde el 26 de diciembre, los contratos de muestra en la red de prueba son esa compilación firmada ([#174](https://github.com/nema1502/rumbo/pull/174)).
 - Quien organiza edita un evento ya publicado desde el panel, con un aviso si el cambio mueve el vencimiento de los códigos de puesto ([#121](https://github.com/nema1502/rumbo/pull/121)).
 - Quien organiza da de baja una credencial sin borrar su historial. Necesita la migración 026; sin ella el escáner sigue andando y la opción queda apagada ([#121](https://github.com/nema1502/rumbo/pull/121)).
 - La persona vuelve a abrir su credencial sin señal, y en pantalla quedan la última entrada y los últimos canjes conocidos ([#124](https://github.com/nema1502/rumbo/pull/124)). Probado en Chromium; la prueba en celulares de verdad, abriendo el enlace desde un chat o el correo, sigue abierta en [#45](https://github.com/nema1502/rumbo/issues/45).
@@ -57,6 +65,8 @@ Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparaci�
 
 ### Cambiado
 
+- Las entradas pagas cobran en el USDC que Circle emite en la red de prueba, en vez de uno nuestro. Las cuentas nuevas lo compran en la propia red con el XLM que les da friendbot ([#174](https://github.com/nema1502/rumbo/pull/174), 26 de diciembre).
+- `pnpm test` corre de a cuatro archivos. Con uno por núcleo se llevaba unos 10 GB de memoria en una computadora de 16 ([#170](https://github.com/nema1502/rumbo/pull/170), 26 de diciembre).
 - Una sola paleta, los mismos controles y una sola brújula para el tema claro, el oscuro y lo impreso, con el contraste medido ([#122](https://github.com/nema1502/rumbo/pull/122)).
 - Esa línea gráfica en crear el evento, su página, el escáner, el panel y la landing, con arreglos para el celular ([#123](https://github.com/nema1502/rumbo/pull/123)).
 - El CI corre a la vez los tipos, el build y las pruebas en cada motor de base, en vez de todo en fila ([#158](https://github.com/nema1502/rumbo/pull/158), 26 de diciembre).
