@@ -25,7 +25,9 @@ import { EditarEvento } from "./EditarEvento.tsx";
 import { EnlaceDelEvento } from "./EnlaceDelEvento.tsx";
 import { Contador } from "./Contador.tsx";
 import { TuEquipo } from "./TuEquipo.tsx";
+import { VentasStands } from "@/components/cobros/VentasStands.tsx";
 import { VotacionPanel } from "@/components/voto/VotacionPanel.tsx";
+import type { EventSales } from "@/server/cobros/ventas.ts";
 
 const POLL_MS = 5000;
 const LOCALES: Record<Lang, string> = { es: "es-BO", en: "en-US" };
@@ -61,6 +63,7 @@ export function PanelCliente({
   pollarKey = null,
   equipo = null,
   auspicio = null,
+  ventas = null,
 }: {
   slug: string;
   initial: PanelState;
@@ -76,6 +79,8 @@ export function PanelCliente({
   equipo?: EventTeam | null;
   /** El auspicio que paga por persona, si el evento nació con esa opción. */
   auspicio?: SponsorshipState | null;
+  /** Lo que vendieron los stands, si el evento tiene stands. */
+  ventas?: EventSales | null;
 }) {
   const t = useT();
   const lang = useLang();
@@ -345,6 +350,8 @@ export function PanelCliente({
       {(state.teams?.length ?? 0) > 0 && <EquiposPanel state={state} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
 
       {auspicio && <AuspicioPanel slug={slug} initial={auspicio} timezone={event.timezone} capacity={counters.capacity} entered={counters.checkedIn} onVencida={() => setConexion("vencida")} />}
+
+      {ventas && <VentasStands slug={slug} initial={ventas} />}
 
       <VotacionPanel slug={slug} equipos={(state.teams ?? []).map((e) => e.name)} onVencida={() => setConexion("vencida")} />
 

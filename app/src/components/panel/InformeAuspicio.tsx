@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { Comprobar } from "@/components/Comprobar.tsx";
 import { Contador } from "@/components/panel/Contador.tsx";
+import { montoEscrito, ventasEscritas } from "@/components/cobros/Papel.tsx";
 import { Aviso, Tarjeta } from "@/components/ui.tsx";
 import { formatAmount, formatDate, type Lang, type T } from "@/i18n/index.ts";
+import { salesTotal } from "@/server/cobros/ventas.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { contractBenefits, getSponsorReport } from "@/server/panel.ts";
@@ -15,7 +17,7 @@ const porcentaje = (parte: number, total: number) => (total > 0 ? Math.round((pa
 
 export async function InformeAuspicio({ event, lang, t }: { event: EventRecord; lang: Lang; t: T }) {
   const repo = getRepo();
-  const [report, tickets, pozo] = await Promise.all([getSponsorReport(event, repo), repo.listTicketTypes(event.id), eventPoolNumbers(event.id)]);
+  const [report, tickets, pozo, ventas] = await Promise.all([getSponsorReport(event, repo), repo.listTicketTypes(event.id), eventPoolNumbers(event.id), salesTotal(event.id)]);
   // Cada tipo de entrada tiene su contrato; los que comparten uno van en el mismo enlace.
   const contracts = await Promise.all(
     [...new Set(tickets.map((ticket) => ticket.contractId).filter((id) => id !== null))].map(async (id) => {
@@ -77,6 +79,13 @@ export async function InformeAuspicio({ event, lang, t }: { event: EventRecord; 
           <Link className="enlace no-imprimir" href={pozo.path} prefetch={false}>
             {t("panel.auspicio.ver")}
           </Link>
+        </Tarjeta>
+      )}
+
+      {ventas && (
+        <Tarjeta>
+          <h2>{t("cobros.informe.titulo")}</h2>
+          <p>{t("cobros.informe.total", { monto: montoEscrito(t, lang, ventas.cents), ventas: ventasEscritas(t, ventas.count) })}</p>
         </Tarjeta>
       )}
 
