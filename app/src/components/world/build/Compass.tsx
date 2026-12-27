@@ -4,7 +4,7 @@
 import { useT } from "@/i18n/client.tsx";
 import { PLACES } from "@/world/places.ts";
 import type { OptionalPlaceId, WorldPlan } from "@/world/types.ts";
-import { placeText } from "./place-text.ts";
+import { placeText } from "@/world/place-text.ts";
 
 /** El rumbo de la marca, para cuando no hay nada que sugerir. */
 const HEADING = 35;

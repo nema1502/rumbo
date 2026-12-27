@@ -1,5 +1,5 @@
-// Lo que decide la pantalla de armar: qué pasa al tocar un lugar, qué se sugiere, qué se deshace, qué sigue a la ciudad y al
-// cupo, qué se pide si algo falta, qué dice la credencial de muestra y qué recuerda la pestaña.
+// Lo que decide la pantalla de armar: qué pasa al tocar un lugar, qué tira el dado, qué se sugiere, qué se deshace, qué sigue a
+// la ciudad y al cupo, qué se pide si algo falta, qué dice la credencial de muestra y qué recuerda la pestaña.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -15,16 +15,16 @@ const { PLACES, amountsFor } = await import("../src/world/places.ts");
 const { newEventInput, proposePlan } = await import("../src/world/plan.ts");
 const { TEMPLATE_WORLDS } = await import("../src/world/templates.ts");
 const { newIslandHref, signInHref, templateIn } = await import("../src/components/world/build/address.ts");
-const { citiesFor } = await import("../src/components/world/build/cities.ts");
+const { citiesFor, zoneOf } = await import("../src/components/world/build/cities.ts");
 const { formatDollars, helpersNeeded, sponsorForecast } = await import("../src/components/world/build/estimates.ts");
-const { attendeeName, crewSentence, passLines } = await import("../src/components/world/build/pass.ts");
-const { CAPACITY_CHIPS, CAPACITY_RANGE, inLanguage, nextSuggestion, openBuild, reduceBuild, stepped } = await import("../src/components/world/build/state.ts");
+const { attendeeName, passLines } = await import("../src/components/world/build/pass.ts");
+const { CAPACITY_RANGE, CAPACITY_STOPS, inLanguage, nearestStop, nextSuggestion, openBuild, reduceBuild, stepped } = await import("../src/components/world/build/state.ts");
 const { problemOf, quotaText } = await import("../src/components/world/build/saving.ts");
-const { NEW_EVENT, forgetPlan, recallPlan, rememberPlan } = await import("../src/components/world/build/tab-memory.ts");
+const { forgetPlan, newEventSlot, recallPlan, rememberPlan } = await import("../src/components/world/build/tab-memory.ts");
 const { clock, endSentence, shortDay } = await import("../src/components/world/build/when.ts");
 
 const t = makeT("es");
-const REGLAS = { t, without: [], fixed: [] };
+const REGLAS = { t, without: [], fixed: [], zoneFor: () => "America/La_Paz" };
 const proponer = (plantilla, extra = {}) => proposePlan(plantilla, { t, city: "La Paz", organizer: "Mi comunidad", today: new Date("2026-12-27T22:00:00Z"), ...extra });
 
 /** Toca una cosa atrás de la otra, como en la pantalla. */
@@ -117,21 +117,43 @@ test("el nombre sugerido sigue a la ciudad; el que se escribió queda como está
 });
 
 test("al cambiar de idioma, el nombre sugerido cambia con él y el propio no", () => {
-  const tirado = jugar(abrir("meetup"), [{ type: "rollName" }]).plan;
+  const tirado = { ...abrir("meetup").plan, name: "Noche de comunidad" };
   assert.equal(inLanguage(tirado, "en").name, "Community night");
   assert.equal(inLanguage(inLanguage(tirado, "en"), "es").name, tirado.name);
   const propio = { ...tirado, name: "Jueves de datos" };
   assert.equal(inLanguage(propio, "en"), propio);
 });
 
-test("el dado da la vuelta entre tres nombres, y si pisa uno escrito a mano se puede volver atrás", () => {
-  const tirar = { type: "rollName" };
-  const nombres = [1, 2, 3].map((veces) => jugar(abrir("meetup"), Array(veces).fill(tirar)).plan.name);
-  assert.deepEqual(nombres, ["Noche de comunidad", "Charlas y algo rico", "Meetup La Paz"]);
-  const propio = jugar(abrir("meetup"), [{ type: "write", change: { name: "Jueves de datos" } }, tirar]);
-  assert.equal(propio.plan.name, "Meetup La Paz");
-  assert.equal(jugar(propio, [{ type: "undo" }]).plan.name, "Jueves de datos");
-  assert.equal(jugar(abrir("meetup"), [tirar]).notice, null, "cambiar una sugerencia por otra no borra nada de nadie");
+test("la hora del evento es la de su ciudad: Bogotá no usa la de Santa Cruz, esté donde esté quien arma", () => {
+  const zoneFor = (city) => zoneOf(city, "America/Bogota");
+  assert.equal(jugar(abrir("meetup"), [{ type: "setCity", city: "Bogotá" }], { ...REGLAS, zoneFor }).plan.timezone, "America/Bogota");
+  assert.equal(jugar(abrir("meetup"), [{ type: "setCity", city: " potosi" }], { ...REGLAS, zoneFor }).plan.timezone, "America/La_Paz");
+  // La zona de un evento que ya está guardado no cambia.
+  const guardado = openBuild({ ...proponer("meetup"), timezone: "America/Lima" });
+  assert.equal(jugar(guardado, [{ type: "setCity", city: "Tarija" }], { ...REGLAS, zoneFor: null }).plan.timezone, "America/Lima");
+});
+
+test("el dado tira la isla entera: siempre cambian el nombre, el color y la bandera, y se puede volver atrás", () => {
+  for (const suerte of [0, 0.34, 0.5, 0.999]) {
+    const antes = abrir("hackaton");
+    const despues = jugar(antes, [{ type: "roll", luck: { name: suerte, theme: suerte, accent: suerte, emblem: suerte } }]);
+    for (const cosa of ["accent", "emblem"]) assert.notEqual(despues.plan.look[cosa], antes.plan.look[cosa], `${cosa} con ${suerte}`);
+    assert.notEqual(despues.plan.name, antes.plan.name, `el nombre con ${suerte}`);
+    assert.equal(despues.plan.look.theme === antes.plan.look.theme, suerte >= 1 / 3, "el mundo cambia una vez de cada tres");
+    assert.deepEqual([despues.plan.places, despues.plan.options, despues.plan.capacity], [antes.plan.places, antes.plan.options, antes.plan.capacity]);
+    assert.deepEqual(jugar(despues, [{ type: "undo" }]).plan, antes.plan);
+  }
+});
+
+test("el dado no pisa lo que es de la persona: ni el nombre que escribió, ni su logo", () => {
+  const logo = "data:image/webp;base64,AAAA";
+  const propio = jugar(abrir("meetup"), [{ type: "write", change: { name: "Jueves de datos" } }, { type: "setLook", look: { logoUrl: logo } }]);
+  const tirado = jugar(propio, [{ type: "roll", luck: { name: 0.5, theme: 0.9, accent: 0.5, emblem: 0.5 } }]);
+  assert.deepEqual([tirado.plan.name, tirado.plan.look.logoUrl], ["Jueves de datos", logo]);
+  assert.notEqual(tirado.plan.look.accent, propio.plan.look.accent);
+  // Con el nombre borrado sí sale uno: es lo que hace falta para publicar.
+  const sinNombre = jugar(abrir("meetup"), [{ type: "write", change: { name: " " } }, { type: "roll", luck: { name: 0, theme: 0.9, accent: 0, emblem: 0 } }]);
+  assert.equal(sinNombre.plan.name, "Meetup La Paz");
 });
 
 test("más y menos caen en números redondos y no se pasan", () => {
@@ -145,9 +167,17 @@ test("más y menos caen en números redondos y no se pasan", () => {
   assert.equal(stepped(500, { min: 10, max: 300, step: 10 }, -1), 490);
 });
 
+test("la barra del cupo va de punta a punta, siempre para arriba, y cae en la parada más cercana", () => {
+  assert.deepEqual([CAPACITY_STOPS[0], CAPACITY_STOPS.at(-1)], [CAPACITY_RANGE.min, CAPACITY_RANGE.max]);
+  assert.deepEqual(CAPACITY_STOPS, [...new Set(CAPACITY_STOPS)].sort((a, b) => a - b));
+  for (const [cupo, parada] of [[10, 10], [47, 50], [200, 200], [309, 300], [333, 350], [1000, 1000], [2500, 1000]]) {
+    assert.equal(CAPACITY_STOPS[nearestStop(cupo)], parada, `${cupo}`);
+  }
+});
+
 test("los cupos que se ofrecen los acepta el servidor, y el auspicio entra en el tope con todos", () => {
   assert.equal(CAPACITY_RANGE.max, MAX_CAPACITY);
-  for (const capacity of CAPACITY_CHIPS) {
+  for (const capacity of CAPACITY_STOPS) {
     const { plan } = jugar(abrir("hackaton"), [{ type: "setCapacity", capacity }]);
     assert.equal(checkTemplateInput({ ...newEventInput(plan), lang: "es" }).capacity, capacity);
     assert.ok(amountsFor(capacity).includes(plan.options.fountain.perPerson), `${capacity}`);
@@ -161,6 +191,9 @@ test("pedir lo que falta abre la ficha donde se completa", () => {
   assert.equal(pedir("organizer").card, "gate");
   assert.equal(pedir("city").card, "where");
   assert.equal(pedir("name").card, null, "el nombre está siempre a la vista");
+  assert.equal(pedir("date").card, "when");
+  // Un borrador que se abre con la fecha pasada ya viene con la ficha del día abierta.
+  assert.equal(openBuild(proponer("meetup"), { kind: "missing", field: "date" }).card, "when");
   assert.deepEqual(pedir("city").notice, { kind: "missing", field: "city" });
 });
 
@@ -196,19 +229,17 @@ test("al volver a un dibujo, el logo subido se puede elegir de nuevo", () => {
 
 test("la credencial de muestra dice lo que cada persona recibe de verdad", () => {
   const lineas = (plan) => passLines(t, "es", plan).map(({ text }) => text);
-  assert.deepEqual(lineas(proponer("hackaton")), ["Desayuno, almuerzo, refrigerio y cena, cada día", "Café", "Tu equipo", "Tu voto secreto", "Entrás al sorteo"]);
+  assert.deepEqual(lineas(proponer("hackaton")), ["Desayuno, almuerzo, refrigerio y cena, cada día", "Café", "Tu equipo", "Tu voto secreto", "Entrás al sorteo", "Tu visita cuenta para el auspicio"]);
   assert.deepEqual(lineas(proponer("taller")), ["Refrigerio", "Café", "Kit del taller"]);
   // La cena y las poleras de quienes ayudan no son de quien asiste.
-  assert.deepEqual(lineas(proponer("devfest")), ["Almuerzo y refrigerio", "Café", "Ruta de 5 stands", "Entrás al sorteo"]);
+  assert.deepEqual(lineas(proponer("devfest")), ["Almuerzo y refrigerio", "Café", "Ruta de 5 stands", "Entrás al sorteo", "Tu visita cuenta para el auspicio"]);
   assert.deepEqual(lineas({ ...proponer("devfest"), places: [] }), []);
   const pocas = { ...proponer("iwd"), places: ["shirts"] };
   pocas.options = { ...pocas.options, shirts: { for: "everyone", count: 80 } };
   assert.deepEqual(lineas(pocas), ["Polera, hay 80"]);
 });
 
-test("dice quién más lleva credencial, y si no hay nadie más, nada", () => {
-  assert.equal(crewSentence(t, "es", proponer("hackaton")), "También hay credencial para mentoría, jurado, voluntariado, organización y quien auspicia.");
-  assert.equal(crewSentence(t, "es", { ...proponer("meetup"), places: ["coffee"] }), null);
+test("la credencial lleva el nombre de quien la va a usar", () => {
   assert.equal(attendeeName("es", proponer("hackaton")), "Participante");
   assert.equal(attendeeName("en", proponer("meetup")), "Attendee");
 });
@@ -219,7 +250,7 @@ test("cuánta gente ayudando hace falta: la puerta y una en cada mesa", () => {
 });
 
 test("el ejemplo del auspicio suma: lo que paga y lo que vuelve es lo que se puso", () => {
-  for (const capacity of CAPACITY_CHIPS) {
+  for (const capacity of CAPACITY_STOPS) {
     const { plan } = jugar(abrir("hackaton"), [{ type: "setCapacity", capacity }]);
     const { come, pays, returns } = sponsorForecast(plan);
     assert.ok(come < capacity && returns > 0);
@@ -271,15 +302,19 @@ function conPestania(guardado = new Map()) {
   return guardado;
 }
 
-test("la pestaña devuelve la isla como estaba, cada evento la suya", () => {
+test("la pestaña devuelve la isla como estaba: espiar otro tipo de evento no borra la que se venía armando", () => {
   conPestania();
-  const plan = proponer("hackaton");
-  assert.equal(recallPlan(NEW_EVENT), null);
-  rememberPlan(NEW_EVENT, plan);
-  assert.deepEqual(recallPlan(NEW_EVENT), plan);
+  const [hackaton, taller] = [newEventSlot("hackaton"), newEventSlot("taller")];
+  const mia = { ...proponer("hackaton"), name: "La mía" };
+  assert.equal(recallPlan(hackaton), null);
+  rememberPlan(hackaton, mia);
+  rememberPlan(taller, proponer("taller"));
+  assert.deepEqual(recallPlan(hackaton), mia);
+  assert.deepEqual(recallPlan(taller), proponer("taller"));
   assert.equal(recallPlan({ event: "ev_1", base: "a" }), null);
-  forgetPlan(NEW_EVENT);
-  assert.equal(recallPlan(NEW_EVENT), null);
+  forgetPlan(taller);
+  assert.equal(recallPlan(taller), null);
+  assert.deepEqual(recallPlan(hackaton), mia, "publicar una no se lleva la otra");
 });
 
 test("si alguien del equipo cambió el borrador, lo de esta pestaña no se usa", () => {
@@ -291,15 +326,16 @@ test("si alguien del equipo cambió el borrador, lo de esta pestaña no se usa",
 
 test("lo guardado por otra versión, o roto, se ignora; sin lugar para guardar se sigue armando", () => {
   const guardado = conPestania();
-  guardado.set("rumbo.isla.nuevo", JSON.stringify({ version: 0, base: null, plan: { template: "otro" } }));
-  assert.equal(recallPlan(NEW_EVENT), null);
-  guardado.set("rumbo.isla.nuevo", "{roto");
-  assert.equal(recallPlan(NEW_EVENT), null);
+  const lugar = newEventSlot("meetup");
+  guardado.set("rumbo.isla.nuevo.meetup", JSON.stringify({ version: 1, base: null, plan: { template: "meetup" } }));
+  assert.equal(recallPlan(lugar), null);
+  guardado.set("rumbo.isla.nuevo.meetup", "{roto");
+  assert.equal(recallPlan(lugar), null);
   const lleno = () => {
     throw new Error("QuotaExceededError");
   };
   Object.defineProperty(globalThis, "sessionStorage", { value: { getItem: lleno, setItem: lleno, removeItem: lleno }, configurable: true });
-  rememberPlan(NEW_EVENT, proponer("meetup"));
-  forgetPlan(NEW_EVENT);
-  assert.equal(recallPlan(NEW_EVENT), null);
+  rememberPlan(lugar, proponer("meetup"));
+  forgetPlan(lugar);
+  assert.equal(recallPlan(lugar), null);
 });

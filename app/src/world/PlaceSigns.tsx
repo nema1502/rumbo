@@ -5,8 +5,10 @@
 import type { CSSProperties } from "react";
 import { useT } from "@/i18n/client.tsx";
 import type { T } from "@/i18n/index.ts";
+import type { TemplateId } from "@/lib/plantillas.ts";
 import { Icon } from "./icons.tsx";
-import { placeIcon, placeKey } from "./places.ts";
+import { placeText } from "./place-text.ts";
+import { placeIcon } from "./places.ts";
 import type { PlaceId, ThemeId } from "./types.ts";
 import { usePinned, type Pin } from "./usePinned.ts";
 
@@ -30,6 +32,7 @@ export interface Sign {
 interface PlaceSignsProps {
   signs: readonly Sign[];
   theme: ThemeId;
+  template: TemplateId | null;
   selected: PlaceId | null;
   /** Con el motor el ratón va al lienzo: él dice en qué lugar está parado. */
   hovered?: PlaceId | null;
@@ -37,6 +40,8 @@ interface PlaceSignsProps {
   pin?: Pin;
   /** Si falta, los carteles se leen y no se tocan: así van en la pared. */
   onPlace?(id: PlaceId): void;
+  /** Lo mismo ya está en otros botones: con Tab no se pasa por acá, que sería recorrerlo dos veces. */
+  isRepeated?: boolean;
 }
 
 const onStage = ({ left, top, width, height }: SignBox): CSSProperties => ({ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` });
@@ -57,17 +62,17 @@ export function PlaceSigns({ signs, selected, hovered = null, ...shared }: Place
   );
 }
 
-interface PlaceSignProps extends Pick<PlaceSignsProps, "theme" | "pin" | "onPlace"> {
+interface PlaceSignProps extends Pick<PlaceSignsProps, "theme" | "template" | "pin" | "onPlace" | "isRepeated"> {
   place: Sign;
   selected: boolean;
   hovered: boolean;
 }
 
-function PlaceSign({ place, theme, selected, hovered, pin, onPlace }: PlaceSignProps) {
+function PlaceSign({ place, theme, template, selected, hovered, pin, onPlace, isRepeated }: PlaceSignProps) {
   const t = useT();
   const { id, box, count, offered = false } = place;
   const element = usePinned<HTMLLIElement>(pin, id);
-  const name = t(placeKey(id, "corto"));
+  const name = placeText(t, template, id, "corto");
   const spoken = spokenSign(t, name, place);
   const sign = (
     <span className="world-sign" aria-hidden="true">
@@ -79,7 +84,14 @@ function PlaceSign({ place, theme, selected, hovered, pin, onPlace }: PlaceSignP
   return (
     <li ref={element} style={pin ? undefined : onStage(box)} data-counted={count !== undefined || undefined} data-hovered={hovered || undefined}>
       {onPlace ? (
-        <button type="button" className="world-place" aria-label={spoken} aria-pressed={offered ? undefined : selected} onClick={() => onPlace(id)}>
+        <button
+          type="button"
+          className="world-place"
+          tabIndex={isRepeated ? -1 : undefined}
+          aria-label={spoken}
+          aria-pressed={offered ? undefined : selected}
+          onClick={() => onPlace(id)}
+        >
           {sign}
         </button>
       ) : (

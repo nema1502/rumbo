@@ -30,28 +30,29 @@ export function WhereCard({ plan, cities, isAsked, dispatch }: WhereCardProps) {
     setWritten(value);
     dispatch({ type: "setCity", city: value });
   };
-  const chips = cities.map((id) => ({ id, label: id, isOn: id === city && written === "" }));
+  const chips = cities.map((id) => ({ id, label: <span data-dato>{id}</span>, isOn: id === city && written === "" }));
   return (
     <Card icon="pin" title={t("mundo.armar.donde.titulo")} onClose={() => dispatch({ type: "closeCard" })}>
-      <Chips legend={t("mundo.armar.donde.titulo")} isTitled kind="one" chips={chips} onPick={pick} />
-      <Campo
-        id="build-city"
-        etiqueta={t("mundo.armar.donde.otra")}
-        value={written}
-        maxLength={EVENT_TEXT_MAX}
-        autoComplete="address-level2"
-        onChange={(event) => write(event.target.value)}
-        data-asked={isAsked || undefined}
-      />
-      <Campo
-        id="build-venue"
-        etiqueta={t("mundo.armar.donde.lugar")}
-        ayuda={t("mundo.armar.donde.lugarAyuda")}
-        value={venue}
-        maxLength={EVENT_TEXT_MAX}
-        autoComplete="off"
-        onChange={(event) => dispatch({ type: "write", change: { venue: event.target.value } })}
-      />
+      <Chips legend={t("mundo.armar.donde.ciudad")} kind="one" chips={chips} onPick={pick} />
+      <div className="build-pair">
+        <Campo
+          id="build-city"
+          etiqueta={t("mundo.armar.donde.otra")}
+          value={written}
+          maxLength={EVENT_TEXT_MAX}
+          autoComplete="address-level2"
+          onChange={(event) => write(event.target.value)}
+          data-asked={isAsked || undefined}
+        />
+        <Campo
+          id="build-venue"
+          etiqueta={t("mundo.armar.donde.lugar")}
+          value={venue}
+          maxLength={EVENT_TEXT_MAX}
+          autoComplete="off"
+          onChange={(event) => dispatch({ type: "write", change: { venue: event.target.value } })}
+        />
+      </div>
     </Card>
   );
 }

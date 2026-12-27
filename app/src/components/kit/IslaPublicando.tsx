@@ -37,6 +37,7 @@ export function IslaPublicando({ event, progress, working }: IslaPublicandoProps
       <World
         mode="build"
         name={name}
+        template={world.template}
         city={city}
         look={world.look}
         capacity={capacity}

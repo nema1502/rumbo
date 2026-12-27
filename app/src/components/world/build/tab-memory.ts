@@ -1,9 +1,10 @@
-// La isla que quedó a medio armar en esta pestaña. Se la guarda en cada cambio, para que ir a entrar con la cuenta, cambiar
-// de idioma o recargar no borre nada. Es solo una red: lo que tiene que durar lo guarda el servidor.
+// Las islas que quedaron a medio armar en esta pestaña. Se guardan en cada cambio, para que ir a entrar con la cuenta, cambiar
+// de idioma, espiar otro tipo de evento o recargar no borre nada. Es solo una red: lo que tiene que durar lo guarda el servidor.
+import type { TemplateId } from "../../../lib/plantillas.ts";
 import type { WorldPlan } from "../../../world/types.ts";
 
 /** Hay que subirla si cambia la forma del plan: lo que dejó otra versión de la página no se lee. */
-const VERSION = 1;
+const VERSION = 2;
 
 /** Qué se está armando: un evento que todavía no existe, o un borrador. */
 export interface TabSlot {
@@ -12,7 +13,8 @@ export interface TabSlot {
   base: string | null;
 }
 
-export const NEW_EVENT: TabSlot = { event: "nuevo", base: null };
+/** Un evento que todavía no existe. Hay un lugar por tipo: mirar un taller no borra la hackatón que se venía armando. */
+export const newEventSlot = (template: TemplateId): TabSlot => ({ event: `nuevo.${template}`, base: null });
 
 interface Saved {
   version: number;

@@ -14,6 +14,8 @@ import { readWorlds, type SavedWorld } from "./tables.ts";
 
 /** Lo que piden World y FlatMap para dibujarla. */
 export interface EventWorld {
+  /** Qué tipo de evento es, o null si se armó a mano: dice cómo se llama cada lugar. */
+  template: TemplateId | null;
   look: WorldLook;
   places: OptionalPlaceId[];
   options: PlaceOptions;
@@ -103,7 +105,7 @@ function worldOf(event: EventRecord, saved: SavedEvents): EventWorld {
     topic: world?.topic ?? null,
     perPerson: world?.perPerson ?? null,
   });
-  return { ...shown, look: world?.look ?? defaultLook(template?.id ?? null) };
+  return { ...shown, template: template?.id ?? null, look: world?.look ?? defaultLook(template?.id ?? null) };
 }
 
 /**

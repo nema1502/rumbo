@@ -20,7 +20,9 @@ const chipOf = (place, field, id) => choiceOf(place, field).chips.find((chip) =>
 
 /** Todas las claves que la pantalla puede pedir de un lugar. */
 function keysOf(id) {
-  const keys = ["nombre", "corto", "frase", ...(PLACES[id].note ? ["nota"] : [])].map((text) => placeKey(id, text));
+  const keys = ["nombre", "corto", "ayuda"].map((text) => placeKey(id, text));
+  // En un taller, donde irían las poleras va el kit, y se lo llama como lo que es (place-text.ts).
+  if (id === "shirts") keys.push("mundo.lugar.kits.nombre", "mundo.lugar.kits.corto", "mundo.lugar.kits.ayuda");
   for (const choice of PLACES[id].choices) {
     keys.push(placeKey(id, choice.field));
     for (const chip of choice.chips ?? []) keys.push(placeKey(id, choice.field, chip.id));

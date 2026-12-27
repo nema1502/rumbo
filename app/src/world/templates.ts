@@ -89,7 +89,10 @@ export function defaultLook(template: TemplateId | null): WorldLook {
   return { ...(template ? TEMPLATE_WORLDS[template].look : PLAIN_LOOK), logoUrl: null };
 }
 
+/** Cuántos nombres tiene el dado para cada tipo de evento. */
+export const NAMES_EACH = 12;
+
 /** Las claves de los nombres que se proponen (i18n/mundo-armar.ts). Solo la primera lleva la ciudad. */
 export function nameKeys(template: TemplateId): string[] {
-  return [1, 2, 3].map((n) => `mundo.nombre.${template}.${n}`);
+  return Array.from({ length: NAMES_EACH }, (_, i) => `mundo.nombre.${template}.${i + 1}`);
 }

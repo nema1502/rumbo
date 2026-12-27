@@ -67,6 +67,7 @@ export function LiveIsland({ event, capacity, island, now, clock, time, headline
           <World
             mode="live"
             name={event.name}
+            template={island.template}
             city={event.place}
             look={island.look}
             capacity={capacity}

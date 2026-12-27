@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client.tsx";
 import type { T } from "@/i18n/index.ts";
 import type { TemplateId } from "@/lib/plantillas.ts";
-import { placeText } from "./place-text.ts";
+import { Icon } from "@/world/icons.tsx";
+import { placeText } from "@/world/place-text.ts";
+import { lowerFirst } from "./place-text.ts";
 import { DICE_ID, openerId, type BuildAction, type Notice } from "./state.ts";
 import { focusOn } from "./useFocusCare.ts";
 
@@ -18,7 +20,7 @@ function noticeText(t: T, template: TemplateId, notice: Notice): string {
       if (notice.pair) return t(`mundo.armar.aviso.${notice.pair}`);
       return t("mundo.armar.aviso.placed", { lugar: placeText(t, template, notice.place, "nombre") });
     case "removed":
-      return t("mundo.armar.aviso.removed", { lugar: placeText(t, template, notice.place, "nombre") });
+      return t("mundo.armar.aviso.removed", { lugar: lowerFirst(placeText(t, template, notice.place, "nombre")) });
     case "needsOne":
       return t(`mundo.armar.aviso.needsOne.${notice.place}`);
     case "missing":
@@ -60,8 +62,9 @@ export function NoticeBar({ notice, template, dispatch }: NoticeBarProps) {
         {notice && noticeText(t, template, notice)}
       </p>
       <div className="build-notice" ref={bar} data-shown={(shown !== null && shown === notice) || undefined}>
-        <p aria-hidden="true">{shown && noticeText(t, template, shown)}</p>
-        {shown && "undo" in shown && (
+        {/* Que salió otra isla se ve en toda la pantalla: ahí va solo cómo volver. */}
+        {shown?.kind !== "rolled" && <p aria-hidden="true">{shown && noticeText(t, template, shown)}</p>}
+        {shown && "undo" in shown && shown.undo && (
           <button
             type="button"
             onClick={() => {
@@ -70,7 +73,8 @@ export function NoticeBar({ notice, template, dispatch }: NoticeBarProps) {
               focusOn(shown.kind === "removed" ? openerId(shown.place) : DICE_ID);
             }}
           >
-            {t("mundo.armar.deshacer")}
+            {shown.kind !== "restored" && <Icon name="undo" />}
+            {t(shown.kind === "restored" ? "mundo.armar.deCero" : "mundo.armar.deshacer")}
           </button>
         )}
       </div>

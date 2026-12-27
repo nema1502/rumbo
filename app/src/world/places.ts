@@ -121,39 +121,35 @@ export interface Place {
   distance: number;
   /** La altura de lo que hay ahí, en las mismas unidades: arriba va su cartel. */
   height: number;
-  /** Si además de su frase tiene una nota con lo que conviene saber (mundo.lugar.<lugar>.nota). */
-  note: boolean;
   choices: readonly Choice[];
 }
 
 /** Los ángulos están elegidos para que ningún lugar tape a otro, con la isla entera o a medio armar. */
 export const PLACES: Record<PlaceId, Place> = {
-  gate: { angle: 0, distance: 9.6, height: 3.9, note: true, choices: [] },
+  gate: { angle: 0, distance: 9.6, height: 3.9, choices: [] },
   food: {
     angle: 42,
     distance: 8.5,
     height: 3.6,
-    note: false,
     choices: [many(field("food", "meals"), MEAL_IDS), one(field("food", "dinner"), DINNER_IDS)],
   },
-  coffee: { angle: 82, distance: 8.3, height: 3.2, note: false, choices: [one(field("coffee", "cap"), COFFEE_CAPS)] },
+  coffee: { angle: 82, distance: 8.3, height: 3.2, choices: [one(field("coffee", "cap"), COFFEE_CAPS)] },
   shirts: {
     angle: -80,
     distance: 8.3,
     height: 3.2,
-    note: false,
     choices: [
       one(field("shirts", "for"), SHIRTS_FOR),
       // Las de quienes ayudan no se cuentan: hay una para cada quien.
       count(field("shirts", "count"), SHIRTS_RANGE, (options) => options.shirts.for === "everyone"),
     ],
   },
-  booths: { angle: -41, distance: 8.6, height: 2.8, note: true, choices: [count(field("booths", "count"), BOOTHS_RANGE)] },
-  raffle: { angle: 119, distance: 8.4, height: 3.3, note: true, choices: [one(field("raffle", "prizes"), RAFFLE_PRIZES)] },
-  stage: { angle: 163, distance: 8.9, height: 4.2, note: false, choices: [many(field("stage", "roles"), CREW_IDS)] },
-  vote: { angle: -157, distance: 9.9, height: 5.4, note: true, choices: [one(field("vote", "topic"), BALLOT_TOPICS)] },
-  teams: { angle: -119, distance: 8.4, height: 2.6, note: false, choices: [] },
-  fountain: { angle: 0, distance: 0, height: 3.4, note: true, choices: [amount(field("fountain", "perPerson"))] },
+  booths: { angle: -41, distance: 8.6, height: 2.8, choices: [count(field("booths", "count"), BOOTHS_RANGE)] },
+  raffle: { angle: 119, distance: 8.4, height: 3.3, choices: [one(field("raffle", "prizes"), RAFFLE_PRIZES)] },
+  stage: { angle: 163, distance: 8.9, height: 4.2, choices: [many(field("stage", "roles"), CREW_IDS)] },
+  vote: { angle: -157, distance: 9.9, height: 5.4, choices: [one(field("vote", "topic"), BALLOT_TOPICS)] },
+  teams: { angle: -119, distance: 8.4, height: 2.6, choices: [] },
+  fountain: { angle: 0, distance: 0, height: 3.4, choices: [amount(field("fountain", "perPerson"))] },
 };
 
 /** El dibujo de línea de un lugar. Donde se vota, en la isla hay un faro y en el espacio, un observatorio. */
@@ -183,7 +179,7 @@ export const DEFAULT_OPTIONS: Readonly<PlaceOptions> = {
 /**
  * La clave de un texto de un lugar en i18n/mundo.ts: placeKey("food", "nombre") es el nombre de la comida;
  * placeKey("food", "meals"), la pregunta de las comidas, y placeKey("food", "meals", "lunch"), la ficha del almuerzo.
- * Todo lugar tiene "nombre", "corto" y "frase"; "nota", los que la llevan (Place.note).
+ * Todo lugar tiene "nombre", "corto" y "ayuda". En un taller, las poleras son los kits (placeText, en place-text.ts).
  */
 export function placeKey(id: PlaceId, ...path: string[]): string {
   return ["mundo.lugar", id, ...path].join(".");

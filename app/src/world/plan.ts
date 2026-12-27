@@ -62,6 +62,12 @@ export function suggestedDates(weekday: Weekday, today: Date): string[] {
   return [0, 7, 14].map((later) => new Date(earliest.getTime() + (wait + later) * DAY_MS).toISOString().slice(0, 10));
 }
 
+/** La próxima fecha que cae en el mismo día de la semana y a la misma hora: para un borrador que se retoma cuando su día ya pasó. */
+export function nextDateLike(startsAtLocal: string, today: Date): string {
+  const weekday = new Date(`${startsAtLocal.slice(0, 10)}T00:00Z`).getUTCDay() as Weekday;
+  return `${suggestedDates(weekday, today)[0]}${startsAtLocal.slice(10)}`;
+}
+
 /**
  * Lo que viene elegido en cada lugar, esté puesto o no: quien lo suma después lo encuentra como conviene en ese evento.
  * Sin plantilla (un evento armado a mano), lo de todos.

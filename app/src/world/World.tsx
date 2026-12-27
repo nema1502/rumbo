@@ -3,9 +3,10 @@
 // (components/world/build) y quien proyecta (components/world/live) usan este componente y no saben con qué se dibuja.
 //
 // Primero sale el dibujo, que viaja con la página y se ve al instante. Si el equipo tiene placa de video, el motor se baja
-// aparte y, cuando mostró su primer cuadro, uno se funde con el otro. Si no la tiene, o la máquina no llega, queda el
-// dibujo, con los mismos números. Los carteles son siempre los mismos botones: el foco no se pierde al cambiar.
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+// aparte y, cuando tiene su primer cuadro, se abre en un círculo desde el medio de la brújula: nunca se ven dos islas a la vez.
+// Si no la tiene, o la máquina no llega, queda el dibujo, con los mismos números. Los carteles son siempre los mismos botones:
+// el foco no se pierde al cambiar.
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useT } from "@/i18n/client.tsx";
 import type { WorldEvent } from "./engine/index.ts";
 import { FlatMap, FlatSky } from "./FlatMap.tsx";
@@ -13,7 +14,7 @@ import type { FlatLight } from "./flat/palette.ts";
 import { buoyBox, placeBox } from "./flat/view.ts";
 import { PlaceSigns, type Sign } from "./PlaceSigns.tsx";
 import { newsBetween, placeCounts } from "./totals.ts";
-import { PLACE_IDS, type OptionalPlaceId, type PlaceId, type WorldProps, type WorldState } from "./types.ts";
+import { PLACE_IDS, type OptionalPlaceId, type PlaceId, type Rect, type ThemeId, type WorldProps, type WorldState } from "./types.ts";
 import type { Pin } from "./usePinned.ts";
 import { useStill, useWorldEngine } from "./useWorldEngine.ts";
 import { VoteColumns } from "./VoteColumns.tsx";
@@ -22,11 +23,15 @@ import { VoteColumns } from "./VoteColumns.tsx";
 const Drawing = memo(FlatMap);
 const Backdrop = memo(FlatSky);
 
-/** Lo que tarda el dibujo en fundirse con el motor. Es la transición de world.css, con un poco de aire. */
-const FADE_MS = 520;
+/** Lo que tarda en abrirse el círculo. Es la transición de world.css, con un poco de aire. */
+const OPENING_MS = 760;
+const NO_PANELS: readonly Rect[] = [];
 
 /** El dibujo tiene dos luces. El amanecer y el atardecer los hace el motor. */
 export const lightAt = (hour: number): FlatLight => (hour % 24 >= 6.5 && hour % 24 < 18.5 ? "day" : "night");
+
+/** Con qué colores van los paneles que se apoyan en un mundo: en el espacio es siempre de noche, y en la isla manda la hora. */
+export const panelLight = (theme: ThemeId, hour: number): FlatLight => (theme === "orbit" ? "night" : lightAt(hour));
 
 const isOptional = (id: string): id is OptionalPlaceId => id !== "gate";
 
@@ -54,7 +59,7 @@ function useNews({ state, onNews, onShown }: Pick<WorldProps, "state" | "onNews"
 }
 
 /** Lo que el motor va diciendo y la página muestra: los números que ya se vieron, el resultado y dónde está el ratón. */
-function useEngineNotes({ onPlace, onNews, onShown }: Pick<WorldProps, "onPlace" | "onNews" | "onShown">) {
+function useEngineNotes({ onPlace, onNews, onShown, onCloseUp }: Pick<WorldProps, "onPlace" | "onNews" | "onShown" | "onCloseUp">) {
   const [shown, setShown] = useState<WorldState | null>(null);
   const [voteOptions, setVoteOptions] = useState<VoteOptions>(null);
   const [hovered, setHovered] = useState<PlaceId | null>(null);
@@ -64,13 +69,25 @@ function useEngineNotes({ onPlace, onNews, onShown }: Pick<WorldProps, "onPlace"
       if (event.kind === "news") onNews?.(event.news);
       if (event.kind === "hover") setHovered(event.id);
       if (event.kind === "results") setVoteOptions(event.options);
+      if (event.kind === "closeUp") onCloseUp?.(event.place);
       if (event.kind !== "shown") return;
       setShown(event.state);
       onShown?.(event.state);
     },
-    [onPlace, onNews, onShown],
+    [onPlace, onNews, onShown, onCloseUp],
   );
   return { shown, voteOptions, hovered, hear };
+}
+
+/** Avisa una vez, cuando ya se ve lo que se va a ver. */
+function useSettledNotice(isSettled: boolean, onSettled: WorldProps["onSettled"]): void {
+  const tell = useRef(onSettled);
+  useEffect(() => {
+    tell.current = onSettled;
+  });
+  useEffect(() => {
+    if (isSettled) tell.current?.();
+  }, [isSettled]);
 }
 
 /** Verdadero un rato después de que lo es `value`, y falso enseguida. */
@@ -84,8 +101,12 @@ function useDelayed(value: boolean, ms: number): boolean {
   return value && late;
 }
 
+/** Desde dónde se abre el motor: el medio del hueco donde está la isla. */
+const openingFrom = (frame: Rect | undefined): CSSProperties | undefined =>
+  frame && ({ "--world-x": `${frame.x + frame.width / 2}px`, "--world-y": `${frame.y + frame.height / 2}px` } as CSSProperties);
+
 export function World(props: WorldProps) {
-  const { mode, name, city, look, places, options, capacity, hour, frame, selected = null, label, onPlace } = props;
+  const { mode, name, template, city, look, places, options, capacity, hour, frame, panels = NO_PANELS, selected = null, party = false, label, onPlace } = props;
   const t = useT();
   const building = mode === "build";
   const open = props.open ?? !building;
@@ -98,12 +119,13 @@ export function World(props: WorldProps) {
   // Se ofrece lo que falta solo donde se lo puede tocar: mientras se publica, la isla se mira.
   const offering = building && onPlace !== undefined;
   const setup = { mode, name, city, look, capacity, hour, places, options, open, state, still, offering };
-  const around = { frame: frame ?? null, selected, label, help: t("mundo.motor.teclas") };
-  const engine = useWorldEngine(canvasBox, { ...setup, ...around }, hear);
+  const around = { frame: frame ?? null, panels, selected, party, label, help: t("mundo.motor.teclas") };
+  const { engine, isComing } = useWorldEngine(canvasBox, { ...setup, ...around }, hear);
   useNews(props, engine !== null);
+  useSettledNotice(!isComing, props.onSettled);
 
-  // Mientras se funden, los carteles siguen en el dibujo. Después los lleva el motor.
-  const settled = useDelayed(engine !== null, FADE_MS);
+  // Mientras se abre el motor, los carteles siguen en el dibujo. Después los lleva él.
+  const settled = useDelayed(engine !== null, OPENING_MS);
   const pin = useMemo<Pin | undefined>(
     () => (engine && settled ? (target, element) => engine.pin(target, element) : undefined),
     [engine, settled],
@@ -121,9 +143,10 @@ export function World(props: WorldProps) {
     if (id === "gate" || places.includes(id)) return [{ id, box: placeBox(id), count: counts[id] }];
     return offering ? [{ id, box: buoyBox(id), offered: true }] : [];
   });
+  const place = selected === "flag" ? null : selected;
 
   return (
-    <div className="world" data-engine={settled ? "on" : engine ? "arriving" : undefined}>
+    <div className="world" data-engine={settled ? "on" : engine ? "arriving" : undefined} style={openingFrom(frame)}>
       <Backdrop look={look} light={light} />
       <div className="world-frame" style={frame && { left: frame.x, top: frame.y, width: frame.width, height: frame.height }}>
         <div className="world-paper">
@@ -136,12 +159,12 @@ export function World(props: WorldProps) {
               waiting={building || !state ? capacity : Math.max(0, state.registered - state.entered)}
               painted={open}
               open={open}
-              next={selected}
+              next={place}
               light={light}
               label={label}
             />
           )}
-          <PlaceSigns signs={signs} theme={look.theme} selected={selected} hovered={hovered} pin={pin} onPlace={onPlace} />
+          <PlaceSigns signs={signs} theme={look.theme} template={template} selected={place} hovered={hovered} pin={pin} onPlace={onPlace} isRepeated={building} />
         </div>
       </div>
       <div className="world-canvas" ref={canvasBox} tabIndex={-1} />

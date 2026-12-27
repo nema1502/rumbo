@@ -1,6 +1,9 @@
 "use client";
 // Qué día y a qué hora. Se ofrecen tres fechas del día de la semana que más le conviene a ese tipo de evento.
+import type { ReactNode } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
+import { DEFAULT_TIME_ZONE, placeOfZone } from "@/lib/zona.ts";
+import { Icon } from "@/world/icons.tsx";
 import { suggestedDates } from "@/world/plan.ts";
 import { TEMPLATE_WORLDS } from "@/world/templates.ts";
 import type { WorldPlan } from "@/world/types.ts";
@@ -21,7 +24,7 @@ interface WhenCardProps {
 export function WhenCard({ plan, today, lastsMs, dispatch }: WhenCardProps) {
   const t = useT();
   const lang = useLang();
-  const { template, startsAtLocal } = plan;
+  const { template, startsAtLocal, timezone } = plan;
   const day = dayOf(startsAtLocal);
   const time = timeOf(startsAtLocal);
   const change = (next: { day?: string; time?: string }) => {
@@ -32,23 +35,26 @@ export function WhenCard({ plan, today, lastsMs, dispatch }: WhenCardProps) {
   const dayChips = days.map((id) => ({ id, label: shortDay(lang, id), isOn: id === day }));
   const isOtherDay = !days.includes(day);
   const isOtherTime = !HOURS.some((hour) => hour.time === time);
-  const hourChips = HOURS.map(({ id, time: at }) => ({
+  const hourChips = HOURS.map(({ id, icon, time: at }) => ({
     id: at,
     isOn: at === time,
+    name: t(`mundo.armar.cuando.${id}`, { hora: clock(lang, at) }),
     label: (
-      <>
-        {t(`mundo.armar.cuando.${id}`)} <small>{clock(lang, at)}</small>
-      </>
+      <WithIcon icon={icon}>
+        <span data-dato>{clock(lang, at)}</span>
+      </WithIcon>
     ),
   }));
+  /** La hora del evento es la de su ciudad. Solo hace falta decirlo si no es la de siempre. */
+  const zone = timezone === DEFAULT_TIME_ZONE ? null : t("mundo.armar.cuando.zona", { lugar: placeOfZone(timezone) });
 
   return (
     <Card icon="calendar" title={t("mundo.armar.cuando.titulo")} onClose={() => dispatch({ type: "closeCard" })}>
-      <Chips legend={t("mundo.armar.cuando.titulo")} isTitled kind="one" chips={dayChips} onPick={(id) => change({ day: id })}>
+      <Chips legend={t("mundo.armar.cuando.titulo")} kind="one" chips={dayChips} onPick={(id) => change({ day: id })}>
         <PickerChip
           type="date"
           name={t("mundo.armar.cuando.otroDia")}
-          label={isOtherDay ? shortDay(lang, day) : t("mundo.armar.cuando.otroDia")}
+          label={<WithIcon icon="calendar">{isOtherDay ? shortDay(lang, day) : t("mundo.armar.cuando.otroDia")}</WithIcon>}
           value={day}
           min={dayOf(today)}
           isOn={isOtherDay}
@@ -59,13 +65,26 @@ export function WhenCard({ plan, today, lastsMs, dispatch }: WhenCardProps) {
         <PickerChip
           type="time"
           name={t("mundo.armar.cuando.otraHora")}
-          label={isOtherTime ? clock(lang, time) : t("mundo.armar.cuando.otraHora")}
+          label={<WithIcon icon="clock">{isOtherTime ? clock(lang, time) : t("mundo.armar.cuando.otraHora")}</WithIcon>}
           value={time}
           isOn={isOtherTime}
           onPick={(value) => change({ time: value })}
         />
       </Chips>
-      {lastsMs !== null && <p className="build-note">{endSentence(t, lang, startsAtLocal, lastsMs)}</p>}
+      {(lastsMs !== null || zone) && (
+        <p className="build-note">
+          {lastsMs !== null && endSentence(t, lang, startsAtLocal, lastsMs)} {zone}
+        </p>
+      )}
     </Card>
+  );
+}
+
+function WithIcon({ icon, children }: { icon: "sun" | "dusk" | "moon" | "calendar" | "clock"; children: ReactNode }) {
+  return (
+    <span className="build-chip-pair">
+      <Icon name={icon} />
+      {children}
+    </span>
   );
 }
