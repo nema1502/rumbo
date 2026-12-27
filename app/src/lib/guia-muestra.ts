@@ -2,7 +2,7 @@
 // drawn, so any screen can show the same path.
 //
 // La guía del evento de muestra: qué pasos tiene, cuáles están hechos y cuál toca. Acá no se dibuja nada: hoy la muestran la
-// credencial (components/pass/day.ts) y el escáner (components/escaner/LeerAbierta.tsx), y sirve para otra pantalla.
+// credencial (components/pass/day.ts) y el escáner (components/escaner/SampleMove.tsx), y sirve para otra pantalla.
 
 /** Un puesto del evento de muestra, con su código a la vista: es público a propósito. */
 export interface SampleStation {

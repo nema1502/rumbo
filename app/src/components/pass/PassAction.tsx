@@ -2,9 +2,7 @@
 // El único botón de la credencial: lo que sigue. Siempre en el mismo lugar, donde llega el pulgar.
 import { useT } from "@/i18n/client.tsx";
 import type { GuideStep } from "@/lib/guia-muestra.ts";
-
-/** Lleva a la tarjeta de votar, que está más abajo en esta misma página. Sin cambiar la dirección: con un #ancla de por medio, Atrás no volvía a la credencial. */
-const goTo = (anchor: string) => document.getElementById(anchor.slice(1))?.scrollIntoView();
+import { goTo } from "./go-to.ts";
 
 interface PassActionProps {
   /** El paso que toca en el evento de muestra. */
@@ -18,10 +16,11 @@ interface PassActionProps {
 
 export function PassAction({ step, ballotId, onReport, onShare }: PassActionProps) {
   const t = useT();
-  const vote = step?.id === "vote" ? step.href : ballotId ? `#voto-${ballotId}` : null;
+  // La votación está más abajo, en esta misma página
+  const vote = step?.id === "vote" ? step.href.slice(1) : ballotId ? `voto-${ballotId}` : null;
   if (vote) {
     return (
-      <button type="button" className="boton boton-primario" onClick={() => goTo(vote)}>
+      <button type="button" className="boton boton-primario" onClick={(event) => void goTo(vote, event.currentTarget)}>
         {t("pase.boton.vote")}
       </button>
     );

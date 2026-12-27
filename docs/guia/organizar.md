@@ -81,20 +81,20 @@ Los códigos dejan de servir un día después de que termina el evento.
 ## La puerta con el escáner
 
 1. En el celular, abrí la página que llegó en el mensaje, escribí el código del puesto y tocá **Abrir el puesto**. La primera vez hace falta conexión.
-2. Apuntá la cámara al QR de la credencial. Si la cámara no abre, tocá **Escribir el código** y pegá el código que la persona copia desde su credencial.
+2. Apuntá la cámara al QR de la credencial. Abajo está cuántas personas hay adentro. Si la cámara no abre, pegá ahí mismo el código que la persona copia desde su credencial; también está en el botón de los tres puntos, en **Escribir el código**.
 3. La pantalla entera dice qué hacer:
    - **Entró**, en verde: adelante.
-   - **Ya entró**, con la hora: esa credencial ya pasó por la puerta. Casi siempre es la misma persona escaneada dos veces.
-   - **No corresponde**, con el motivo: por ejemplo, que la credencial no es de este evento o que el QR venció. El QR cambia solo, así que una captura de pantalla vieja no sirve: pedile que abra de nuevo su credencial.
+   - **Ya entró**, en amarillo y con la hora: esa credencial ya pasó por la puerta. Casi siempre es la misma persona escaneada dos veces.
+   - **No corresponde**, en rojo y con el motivo: por ejemplo, que la credencial no es de este evento o que el QR venció. El QR cambia solo, así que una captura de pantalla vieja no sirve: pedile que abra de nuevo su credencial.
 4. Tocá **Siguiente** y pasá a la próxima persona.
 
 La credencial impresa también sirve: el escáner la lee igual y lo anota.
 
 ### Si alguien no tiene su credencial a mano
 
-En la puerta, **Buscar o agregar a alguien** abre la lista:
+En la puerta, **Buscar** abre la lista:
 
-- **Buscar en la lista**: escribí al menos tres letras del nombre, o el correo completo, y tocá **Marcar la entrada**.
+- **Para encontrar a alguien**: escribí al menos tres letras del nombre, o el correo completo, y tocá **Marcar la entrada**.
 - **Agregar en la puerta**: para quien no estaba inscripto, con su nombre y su correo, si el evento tiene una entrada gratis y quedan lugares. Tocá **Agregar y marcar la entrada**.
 
 ## Una mesa con el escáner
@@ -113,10 +113,10 @@ Con señal, la mesa pregunta antes de decir **Canjeado**, así dos celulares no 
 
 Una vez abierto el puesto, el escáner sigue funcionando aunque se quede sin conexión: decide en el momento, con la lista que bajó al abrirlo.
 
-- Arriba aparece **Sin conexión** y cuántos registros quedan **por sincronizar**.
-- Cuando vuelve la señal, se mandan solos. **Todo sincronizado** quiere decir que ya llegaron todos.
+- Arriba, al lado de los tres puntos, aparece que no hay señal y cuántos registros faltan mandar. Tocalo para leerlo con palabras.
+- Cuando vuelve la señal, se mandan solos. Sin ningún número ahí, ya llegaron todos.
 - Sin conexión, en la puerta se busca solo por nombre, en la lista guardada en ese celular. Agregar a alguien nuevo necesita conexión.
-- Antes de **Cerrar el puesto**, esperá a que diga **Todo sincronizado**. Si cerrás igual, lo que falta queda guardado en ese celular y se manda la próxima vez que se abra un puesto ahí.
+- Antes de **Cerrar el puesto**, que está en los tres puntos, esperá a que ahí diga **Todo sincronizado**. Si cerrás igual, lo que falta queda guardado en ese celular y se manda la próxima vez que se abra un puesto ahí.
 
 Si dos celulares sin señal registran lo mismo, el panel lo muestra en **Dobles, revisar** cuando vuelven a tener conexión.
 

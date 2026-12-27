@@ -282,7 +282,7 @@ window.__esc = {
   },
   filas() { return [...document.querySelectorAll(".esc-manual-fila")].map((r) => r.innerText.replace(/\\s+/g, " ").trim()); },
   medir() {
-    const accion = document.querySelector(".pantalla-accion .boton, .esc-texto .boton-primario, .esc-camara, .esc-veredicto-boton");
+    const accion = document.querySelector(".esc-abrir .boton-primario, .esc-texto .boton-primario, .esc-camara, .esc-veredicto-boton");
     const r = accion?.getBoundingClientRect();
     return {
       scrollAncho: document.documentElement.scrollWidth,
@@ -344,7 +344,7 @@ class Pagina {
     for (let i = 1; ; i++) {
       await this.send("Page.navigate", { url });
       await this.waitFor(`document.readyState === "complete" && window.__esc`, 60_000);
-      const esNuestra = await this.eval(`!!document.querySelector(".pantalla") && !/^(404|500)/.test(document.title)`).catch(() => false);
+      const esNuestra = await this.eval(`!!document.querySelector(".esc-pantalla") && !/^(404|500)/.test(document.title)`).catch(() => false);
       if (esNuestra || i >= intentos) return;
       console.log(`  (la página no cargó bien, intento ${i + 1} en 3 s)`);
       await sleep(3000);
@@ -558,11 +558,11 @@ try {
   await offlineTotal(false);
 
   paso("El respaldo manual de la puerta: buscar, marcar a mano y agregar en el momento (solo en la puerta)");
-  const hayBuscar = `[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Buscar o agregar a alguien")`;
+  const hayBuscar = `[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Buscar")`;
   check(!(await pagina.eval(hayBuscar)), "en la mesa del almuerzo no aparece el buscador de la puerta");
   check(await cambiarPuesto(pagina, gateCode, "Puerta"), "la puerta");
-  check(await pagina.eval(hayBuscar), "en la puerta aparece \"Buscar o agregar a alguien\"");
-  await pagina.eval(`__esc.clickText("Buscar o agregar a alguien")`);
+  check(await pagina.eval(hayBuscar), "en la puerta aparece \"Buscar\"");
+  await pagina.eval(`__esc.clickText("Buscar")`);
   check(await pagina.waitFor(`document.querySelector("#esc-buscar")`, 10_000), "se abre el buscador");
   await pagina.eval(`__esc.set("#esc-buscar", "ca")`);
   await sleep(700);
@@ -589,7 +589,7 @@ try {
     `el espejo la tiene como manual, con su puesto y su hora (${espejoManual[0]?.scannerId}, ${espejoManual[0]?.scannedAt})`,
   );
   check((await stellar.rumboPass.status(manual.contract, manual.account)).checked_in === true, `en la cadena, ${manual.nombre} figura como entrada`);
-  await pagina.eval(`__esc.clickText("Buscar o agregar a alguien")`);
+  await pagina.eval(`__esc.clickText("Buscar")`);
   await pagina.waitFor(`document.querySelector("#esc-buscar")`, 10_000);
   await pagina.eval(`__esc.set("#esc-buscar", ${JSON.stringify(manual.person.email)})`); // por el correo entero, que es único de esta corrida
   check(await pagina.waitFor(`__esc.filas().length === 1 && __esc.filas()[0].includes("Entró a las")`, 15_000), "buscada otra vez (por correo), ya figura como entrada con la hora");
@@ -622,7 +622,7 @@ try {
   check(await cambiarPuesto(pagina, gateCode, "Puerta"), "la puerta otra vez");
   await offlineTotal(true);
   await pagina.waitFor(`__esc.chips().includes("Sin conexión")`, 10_000);
-  await pagina.eval(`__esc.clickText("Buscar o agregar a alguien")`);
+  await pagina.eval(`__esc.clickText("Buscar")`);
   await pagina.waitFor(`document.querySelector("#esc-buscar")`, 10_000);
   await pagina.eval(`__esc.set("#esc-buscar", "mateo")`);
   check(await pagina.waitFor(`__esc.filas().some((f) => f.includes(${JSON.stringify(almuerzo.nombre)}) && f.includes("Entró a las"))`, 15_000), "sin red, el buscador sigue: busca por nombre en la lista que ya bajó");
@@ -699,7 +699,7 @@ try {
   await pagina.tamano(1440, 900);
   await pagina.ir(`${BASE}/scan?lang=en`);
   check(await pagina.waitFor(`__esc.text("h1") === "Scanner"`, 30_000), "la pantalla del código sale en inglés");
-  check(await pagina.waitFor(`__esc.text(".pantalla-accion .boton") === "Open the station"`, 5_000), "y el botón también");
+  check(await pagina.waitFor(`__esc.text(".esc-abrir .boton-primario") === "Open the station"`, 5_000), "y el botón también");
 
   const erroresReales = pagina.errores.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch|Failed to load resource|NetworkError|Load failed/i.test(e));
   check(erroresReales.length === 0, `sin errores de consola fuera de los de red cortada (${pagina.errores.length} en total, ${erroresReales.length} reales)`);

@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { APP_DIR } from "./lib/entorno.mjs";
 
 const { voto } = await import("../src/i18n/voto.ts");
+const { shortErrorKey } = await import("../src/lib/voto/escena.ts");
 const con = (lang, re) => Object.entries(voto[lang]).filter(([, texto]) => re.test(texto)).map(([clave, texto]) => `${clave}: ${texto}`);
 
 test("a la gente no se le habla de pruebas, claves ni compromisos", () => {
@@ -27,8 +28,12 @@ test("toda clave voto.* que usa el código existe, también las que se arman por
   const dir = join(APP_DIR, "src", "components", "voto");
   const codigo = readdirSync(dir).filter((n) => /\.tsx?$/.test(n)).map((n) => readFileSync(join(dir, n), "utf8")).join("\n");
   const usadas = new Set([...codigo.matchAll(/["'`](voto\.[A-Za-z0-9_.]+)["'`]/g)].map((m) => m[1]));
-  for (const paso of ["downloading", "building", "sending", "confirming"]) usadas.add(`voto.tarjeta.avance.${paso}`);
-  for (const p of ["not_checked_in", "pending", "full", "signature_invalid", "blocked", "too_few", "invalid", "busy", "not_in_list", "download", "not_sent", "node", "mismatch", "unconfirmed", "unchecked", "general"]) usadas.add(`voto.error.${p}`);
+  for (const paso of ["enrolling", "downloading", "building", "sending", "confirming"]) usadas.add(`voto.tarjeta.avance.${paso}`);
+  // Lo que puede fallar: lo que contesta pedidos.ts y lo que ve useVoto.ts. Cada cosa tiene su texto corto y el entero.
+  const fallas = ["not_checked_in", "pending", "full", "signature_invalid", "blocked", "too_few", "invalid", "busy", "not_in_list", "download", "not_sent", "node", "mismatch", "unconfirmed", "unchecked", "general"];
+  const propias = [...readFileSync(join(dir, "useVoto.ts"), "utf8").matchAll(/setError\(([^\n]*)\);/g)].flatMap(([, valor]) => [...valor.matchAll(/(?<!=== )"(\w+)"/g)].map((m) => m[1]));
+  assert.ok(propias.includes("elegir") && propias.includes("guardar"), "la prueba lee lo que falla en el navegador");
+  for (const p of [...fallas, ...propias]) usadas.add(`voto.error.${p}`).add(shortErrorKey(p));
   for (const p of ["gente", "puerta", "enlace", "misma", "llave", "internet"]) usadas.add(`voto.publica.limites.${p}`);
   for (const p of ["quien", "seVe", "noSeVe"]) for (const q of ["titulo", "texto"]) usadas.add(`voto.publica.${p}.${q}`);
   for (const p of ["not_published", "too_many"]) usadas.add(`voto.panel.error.${p}`);

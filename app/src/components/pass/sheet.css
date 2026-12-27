@@ -51,6 +51,3 @@
 
 /* La copia guardada conserva el idioma en que se guardó: cambiarlo recargaría la página sin lo que la abre */
 .credencial-local .scene-menu a[hreflang] { display: none; }
-
-/* La votación abierta ya la dice el botón de la escena */
-.pass ~ .voto-aviso { display: none; }

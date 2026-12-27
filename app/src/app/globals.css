@@ -39,6 +39,9 @@
   --puerta-tinta: #0f1c2e;
   --puerta-listo: #065549;
   --puerta-repetido: #f5c451;
+  --puerta-no: #981812;
+  --puerta-noche: #0b1422;
+  --puerta-lente: #2b3b57;
   --puerta-equipo: var(--marca-punta);
   --puerta-dieta: var(--puerta-repetido);
   --camara-mira: #ffffff;

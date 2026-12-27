@@ -213,7 +213,7 @@ async function escaner(lang, persona) {
   await cdp.waitFor(`document.querySelector("#esc-codigo")`, 30_000);
   for (const [w, h] of TAMANOS) {
     await tamano(w, h);
-    await capturar(`escaner-codigo-${lang}-${w}x${h}`, { accion: ".pantalla-accion .boton" });
+    await capturar(`escaner-codigo-${lang}-${w}x${h}`, { accion: ".esc-abrir .boton-primario" });
   }
   await tamano(1440, 900);
   await set("#esc-codigo", gateCode);
@@ -317,7 +317,7 @@ try {
     }
     for (const [w, h] of nocturnas) {
       await tamano(w, h);
-      await capturar(`escaner-codigo-es-${w}x${h}`, { accion: ".pantalla-accion .boton" });
+      await capturar(`escaner-codigo-es-${w}x${h}`, { accion: ".esc-abrir .boton-primario" });
     }
   }
   await tema(false);

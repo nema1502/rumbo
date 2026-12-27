@@ -71,7 +71,7 @@ Cada evento es una isla adentro de la brújula, y quien organiza le elige el col
 
 ### Puerta, proyección y papel
 
-- Escáner: el veredicto ocupa la pantalla, con ícono de 72 a 120 px y palabra de 2,6 a 5,5 rem en peso 800. No se atenúan el nombre ni las aclaraciones. En ambos temas, **entró** usa `puerta-listo` #065549 sobre `puerta-papel` #F7F2E8 (7,83) e invierte el par para el botón. **Ya entró** usa `puerta-tinta` #0F1C2E sobre `puerta-repetido` #F5C451 (10,52); **no corresponde**, papel sobre tinta (15,35). Equipo: tinta sobre naranja fijo (4,66).
+- Escáner: es siempre de noche (`puerta-noche` #0B1422), y el veredicto ocupa la pantalla con un color, una palabra y el nombre tan grande como entre. No se anima nada, ni se atenúan el nombre y las aclaraciones. En ambos temas, **entró** es `puerta-papel` #F7F2E8 sobre `puerta-listo` #065549 (7,83); **ya entró**, `puerta-tinta` #0F1C2E sobre `puerta-repetido` #F5C451 (10,52), y **no corresponde**, papel sobre `puerta-no` #981812 (7,61). El botón lleno invierte el par. Equipo: tinta sobre naranja fijo (4,66).
 - Proyección: `.vivo` siempre toma la paleta noche. El premio usa amarillo sobre amarillo suave (7,12). Las cifras son tabulares.
 - Barras del panel sobre `linea` (mínimo 3:1, día/noche): `acento-texto` 4,77/4,66, `verde` 5,03/5,45 y `amarillo-barra` (#926400/#F5C451) 3,94/6,17.
 - Informe impreso: blanco y escala de grises, aun desde noche; tinta negra (21), secundaria #222222 (15,91) y ayuda #444444 (9,74). El panel conserva el pie del informe y quita navegación y botones. El QR y los logos de aliados siempre se apoyan en blanco, incluso en pantalla.

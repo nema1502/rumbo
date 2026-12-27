@@ -1,10 +1,11 @@
 "use client";
-// La cámara del celular leyendo QR con jsQR. Dibuja cada cuadro en un lienzo escondido y lo decodifica
-// unas ocho veces por segundo. Cuando hay una lectura la avisa y, mientras `activa` sea false (el
-// veredicto está en pantalla), sigue filmando pero no decodifica.
+// La cámara del celular leyendo QR con jsQR, de borde a borde y con la mira encima. Dibuja cada cuadro en un
+// lienzo escondido y lo decodifica unas ocho veces por segundo. Cuando hay una lectura la avisa y, mientras
+// `activa` sea false (el veredicto está en pantalla), sigue filmando pero no decodifica.
 import jsQR from "jsqr";
 import { useEffect, useRef } from "react";
 import { mientrasVisible } from "@/lib/escaner-dispositivo.ts";
+import { Aim } from "./Aim.tsx";
 
 export type CameraProblem = "permiso" | "sinCamara";
 
@@ -93,7 +94,7 @@ export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
     <div className="esc-camara">
       <video ref={videoRef} aria-label={etiqueta} playsInline muted autoPlay />
       <canvas ref={canvasRef} hidden />
-      <div className="esc-mira" aria-hidden="true" />
+      <Aim />
     </div>
   );
 }
