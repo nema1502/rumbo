@@ -15,9 +15,12 @@ import { getOrCreateOrganizerKey } from "@/server/panel.ts";
 import { panelTicket, rememberPanelTicket } from "@/server/panel-sesion.ts";
 import { getRepo, type EventRecord } from "@/server/repo.ts";
 import { createFromPlan, type CreatedIsland } from "@/server/world/drafts.ts";
+import type { SaveNext } from "@/world/saving.ts";
 import type { WorldPlan } from "@/world/types.ts";
 
 const FIELDS = ["nombre", "cuando", "ciudad", "lugar", "organiza", "cupo"] as const;
+/** A dónde se sigue con el evento recién creado, desde /admin/<evento>. */
+const NEXT_PAGE: Record<SaveNext, string> = { publish: "/publicando", keep: "/armar?guardado=1", details: "/armar?detalle=1" };
 
 /** Quién está pidiendo crear: su cuenta, si entró, y desde dónde. */
 async function creatorOfRequest(key: string): Promise<Creator> {
@@ -33,11 +36,11 @@ async function letIntoPanel({ organizer }: Creator, event: EventRecord): Promise
 }
 
 /**
- * Crea el evento con la isla entera de una vez y, si se pidió, sigue a publicarlo. Si no se pudo, dice por qué
- * (SAVE_ERRORS, en src/world/saving.ts) y la isla queda como estaba en la pantalla. El plan llega del navegador: lo revisa
- * createFromPlan.
+ * Crea el evento con la isla entera de una vez y sigue a donde se pidió: a publicarlo, por ejemplo. Si no se pudo, dice por
+ * qué (SAVE_ERRORS, en src/world/saving.ts) y la isla queda como estaba en la pantalla. El plan llega del navegador: lo
+ * revisa createFromPlan.
  */
-export async function publicarMundo(plan: WorldPlan, publicar: boolean, clave?: string): Promise<Extract<CreatedIsland, { ok: false }>> {
+export async function publicarMundo(plan: WorldPlan, next: SaveNext, clave?: string): Promise<Extract<CreatedIsland, { ok: false }>> {
   const creator = await creatorOfRequest(typeof clave === "string" ? clave.trim() : "");
   const created = await createFromPlan(getRepo(), creator, plan, await getLang());
   if (!created.ok) return created;
@@ -45,12 +48,11 @@ export async function publicarMundo(plan: WorldPlan, publicar: boolean, clave?: 
   await letIntoPanel(creator, event);
   const base = `/admin/${encodeURIComponent(event.slug)}`;
   if (problem) redirect(`${base}/armar?error=${problem}`);
-  if (publicar !== true) redirect(`${base}/armar?guardado=1`);
-  await rememberPublishIntent(event.id);
-  redirect(`${base}/publicando`);
+  if (next === "publish") await rememberPublishIntent(event.id);
+  redirect(base + (Object.hasOwn(NEXT_PAGE, next) ? NEXT_PAGE[next] : NEXT_PAGE.keep));
 }
 
-/** El formulario: crea el borrador desde la plantilla y sigue a armarlo. Si algo está mal, vuelve con lo que se había escrito. */
+/** El formulario: crea el borrador desde la plantilla y sigue en el de los detalles. Si algo está mal, vuelve con lo que se había escrito. */
 export async function crearBorrador(formData: FormData): Promise<void> {
   const field = (name: string) => String(formData.get(name) ?? "").trim();
   const template = field("plantilla");
@@ -74,5 +76,5 @@ export async function crearBorrador(formData: FormData): Promise<void> {
     redirect(`/admin/nuevo?${params.toString()}`);
   }
   await letIntoPanel(creator, created.event);
-  redirect(`/admin/${encodeURIComponent(created.event.slug)}/armar`);
+  redirect(`/admin/${encodeURIComponent(created.event.slug)}${NEXT_PAGE.details}`);
 }

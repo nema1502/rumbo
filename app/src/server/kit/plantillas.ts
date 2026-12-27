@@ -2,6 +2,7 @@
 // Todo es solo una propuesta: el evento nace como borrador y se edita en /admin/<evento>/armar (borrador.ts).
 import { randomBytes } from "node:crypto";
 import { translate, type Lang } from "../../i18n/index.ts";
+import { isRealIsoDate } from "../../lib/fecha-iso.ts";
 import { EVENT_TEXT_MAX, TEMPLATES, isMealKey, type TemplateId } from "../../lib/plantillas.ts";
 import type { Benefit, EventRecord, Repo } from "../repo.ts";
 import { defaultDraft, saveDraft } from "./borrador.ts";
@@ -166,7 +167,8 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
   const organizerName = input.organizerName.trim();
   if (!organizerName || organizerName.length > EVENT_TEXT_MAX) throw new TemplateInputError("organizer");
   const startsAt = localToIso(input.startsAtLocal, timezone);
-  if (!startsAt) throw new TemplateInputError("date");
+  // Un 31 de febrero tiene la forma de una fecha, pero Postgres no lo guarda.
+  if (!startsAt || !isRealIsoDate(startsAt)) throw new TemplateInputError("date");
   const capacity = input.capacity ?? spec.capacity;
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > MAX_CAPACITY) throw new TemplateInputError("capacity");
 

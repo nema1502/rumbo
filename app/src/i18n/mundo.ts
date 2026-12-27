@@ -115,6 +115,7 @@ export const mundo = {
     "mundo.votacion.topic.2": "Diseño",
     "mundo.votacion.topic.3": "Datos",
     "mundo.votacion.faltan": "Faltan los proyectos. Si se arman equipos, aparecen solos; si no, los escribís vos.",
+    "mundo.votacion.escribir": "Escribir los proyectos",
     "mundo.votacion.cambiar": "Cambiar algo",
 
     // Por qué no se pudo guardar una isla (SAVE_ERRORS, en src/world/saving.ts)
@@ -227,6 +228,7 @@ export const mundo = {
     "mundo.votacion.topic.2": "Design",
     "mundo.votacion.topic.3": "Data",
     "mundo.votacion.faltan": "The projects are missing. If people form teams, they show up on their own; if not, you write them.",
+    "mundo.votacion.escribir": "Write the projects",
     "mundo.votacion.cambiar": "Change something",
 
     "mundo.guardar.venue": "The venue name is too long: up to 80 letters.",

@@ -57,7 +57,7 @@ const suyos = (cuenta) => repo.listEventsByOrganizer(cuenta.organizer.id);
 
 /** Crea el evento como al tocar "Guardar y seguir después" y lo vuelve a abrir. */
 async function crear(cuenta, plan) {
-  const salida = await cuenta.pide(publicarMundo, plan, false);
+  const salida = await cuenta.pide(publicarMundo, plan, "keep");
   const [event] = await suyos(cuenta);
   assert.deepEqual(salida, { va: `/admin/${event.slug}/armar?guardado=1` });
   return event;
@@ -77,7 +77,7 @@ test("un toque en Publicar crea el evento con toda su isla, a nombre de la cuent
     const ana = await conCuenta();
     const plan = proponer(plantilla);
     const pedido = { ...plan, venue: "Biblioteca", places: [...new Set([...plan.places, "booths"])], look: { theme: "orbit", accent: "green", emblem: "star", logoUrl: LOGO } };
-    const salida = await ana.pide(publicarMundo, pedido, true);
+    const salida = await ana.pide(publicarMundo, pedido, "publish");
 
     const [event] = await suyos(ana);
     assert.deepEqual(salida, { va: `/admin/${event.slug}/publicando` });
@@ -95,7 +95,7 @@ test("un toque en Publicar crea el evento con toda su isla, a nombre de la cuent
 
 test("guardar para seguir después no publica nada, y un evento sin cuenta queda abierto en el navegador que lo creó", async () => {
   const nadie = navegador();
-  const { va } = await nadie.pide(publicarMundo, proponer("meetup", { name: "Meetup sin cuenta" }), false);
+  const { va } = await nadie.pide(publicarMundo, proponer("meetup", { name: "Meetup sin cuenta" }), "keep");
   const event = await repo.getEventBySlug(va.split("/")[2]);
   assert.equal(va, `/admin/${event.slug}/armar?guardado=1`);
   assert.deepEqual([event.organizerId, nadie.cookies.get(PUBLISH_INTENT_COOKIE)], [null, undefined]);
@@ -103,6 +103,11 @@ test("guardar para seguir después no publica nada, y un evento sin cuenta queda
   const { plan, version } = await abrir(event);
   assert.equal((await nadie.pide(guardarMundo, event.id, version, { ...plan, name: "Otro nombre" }, false)).ok, true);
   assert.deepEqual(await navegador().pide(guardarMundo, event.id, version, plan, false), { ok: false, error: "sesion" });
+
+  // "Todos los detalles" también guarda antes de irse. Cualquier otro pedido se queda en la isla: publicar se pide con todas las letras.
+  assert.match((await nadie.pide(publicarMundo, proponer("meetup"), "details")).va, /\/armar\?detalle=1$/);
+  for (const raro of [undefined, true, "toString", { publish: 1 }]) assert.match((await nadie.pide(publicarMundo, proponer("meetup"), raro)).va, /\/armar\?guardado=1$/);
+  assert.equal(nadie.cookies.get(PUBLISH_INTENT_COOKIE), undefined);
 });
 
 test("sin escribir quién organiza va lo que la cuenta usó en su último evento, y si es el primero, su nombre", async () => {
@@ -111,7 +116,7 @@ test("sin escribir quién organiza va lo que la cuenta usó en su último evento
   assert.equal((await crear(ana, proponer("taller", { organizer: "", city: "Tarija" }))).organizerName, "Ana Organiza");
   await repo.updateEvent((await suyos(ana))[0].id, { organizerName: "Comunidad del sur" });
   assert.deepEqual(await usualAnswers(repo, ana.organizer), { city: "Tarija", organizer: "Comunidad del sur" });
-  assert.deepEqual(await navegador().pide(publicarMundo, proponer("taller", { organizer: " " }), false), { ok: false, error: "organizer" });
+  assert.deepEqual(await navegador().pide(publicarMundo, proponer("taller", { organizer: " " }), "keep"), { ok: false, error: "organizer" });
   assert.deepEqual(await usualAnswers(repo, null), { city: "", organizer: "" });
 });
 
@@ -121,19 +126,19 @@ test("donde hace falta la clave de la casa, sin cuenta se pide entrar; y eso no 
   process.env.RUMBO_CREATE_KEY = "la-clave-de-la-casa";
   const plan = proponer("meetup");
   const nadie = navegador({ ip: "10.0.9.1" });
-  for (let i = 0; i < 12; i++) assert.deepEqual(await nadie.pide(publicarMundo, plan, true), { ok: false, error: "cuenta" });
-  assert.match((await nadie.pide(publicarMundo, plan, true, "la-clave-de-la-casa")).va, /publicando$/);
-  for (let i = 0; i < 8; i++) assert.deepEqual(await nadie.pide(publicarMundo, plan, true, `intento-${i}`), { ok: false, error: "clave" });
-  assert.deepEqual(await nadie.pide(publicarMundo, plan, true, "la-clave-de-la-casa"), { ok: false, error: "frenado" });
+  for (let i = 0; i < 12; i++) assert.deepEqual(await nadie.pide(publicarMundo, plan, "publish"), { ok: false, error: "cuenta" });
+  assert.match((await nadie.pide(publicarMundo, plan, "publish", "la-clave-de-la-casa")).va, /publicando$/);
+  for (let i = 0; i < 8; i++) assert.deepEqual(await nadie.pide(publicarMundo, plan, "publish", `intento-${i}`), { ok: false, error: "clave" });
+  assert.deepEqual(await nadie.pide(publicarMundo, plan, "publish", "la-clave-de-la-casa"), { ok: false, error: "frenado" });
   // Con una cuenta no hace falta ninguna clave.
-  assert.match((await (await conCuenta()).pide(publicarMundo, plan, true)).va, /publicando$/);
+  assert.match((await (await conCuenta()).pide(publicarMundo, plan, "publish")).va, /publicando$/);
 });
 
 test("con el tope del día alcanzado no se crea nada, y se dice cuándo se libera", async () => {
   process.env.RUMBO_EVENTS_PER_DAY = "1";
   const ana = await conCuenta();
   await crear(ana, proponer("meetup"));
-  const { ok, error, quota } = await ana.pide(publicarMundo, proponer("meetup"), true);
+  const { ok, error, quota } = await ana.pide(publicarMundo, proponer("meetup"), "publish");
   assert.deepEqual([ok, error, quota.reason, quota.limit], [false, "tope", "quota", 1]);
   assert.ok(quota.freesInMs > 23 * 3_600_000);
   assert.equal((await suyos(ana)).length, 1);
@@ -141,7 +146,7 @@ test("con el tope del día alcanzado no se crea nada, y se dice cuándo se liber
 
 test("dos toques seguidos en Publicar crean un solo evento", async () => {
   const ana = await conCuenta();
-  const salidas = await Promise.all([1, 2].map(() => ana.pide(publicarMundo, proponer("meetup"), true)));
+  const salidas = await Promise.all([1, 2].map(() => ana.pide(publicarMundo, proponer("meetup"), "publish")));
   assert.equal(salidas.filter((salida) => salida.va).length, 1);
   assert.deepEqual(salidas.find((salida) => !salida.va), { ok: false, error: "ocupado" });
   assert.equal((await suyos(ana)).length, 1);
@@ -151,6 +156,7 @@ test("dos toques seguidos en Publicar crean un solo evento", async () => {
 
 const cambiar = (lugar, valores) => (plan) => ({ ...plan, options: { ...plan.options, [lugar]: valores } });
 const conAspecto = (valores) => (plan) => ({ ...plan, look: { ...plan.look, ...valores } });
+const conLogo = (logoUrl) => conAspecto({ logoUrl });
 const con = (valores) => (plan) => ({ ...plan, ...valores });
 
 test("lo que alguien puede escribir mal se dice con su nombre, y no gasta un turno del tope", async () => {
@@ -159,16 +165,19 @@ test("lo que alguien puede escribir mal se dice con su nombre, y no gasta un tur
     place: [con({ city: " " }), con({ city: "x".repeat(81) })],
     venue: [con({ venue: "x".repeat(81) })],
     organizer: [con({ organizer: "x".repeat(81) })],
-    date: [con({ startsAtLocal: "" }), con({ startsAtLocal: "mañana" })],
+    date: [con({ startsAtLocal: "" }), con({ startsAtLocal: "mañana" }), con({ startsAtLocal: "2027-02-31T09:00" }), con({ startsAtLocal: "2027-01-16T25:00" })],
     capacity: [con({ capacity: 0 }), con({ capacity: 1001 }), con({ capacity: 10.5 }), con({ capacity: Number.NaN }), con({ capacity: null })],
-    logo: [conAspecto({ logoUrl: comoTexto(Buffer.from("<svg/>"), "image/svg+xml") }), conAspecto({ logoUrl: "https://otro.example/logo.png" }), conAspecto({ logoUrl: `/api/logo/${"a".repeat(32)}.png` })],
+    logo: [conLogo(comoTexto(Buffer.from("<svg/>"), "image/svg+xml")), conLogo("https://otro.example/logo.png"), conLogo(`/api/logo/${"a".repeat(32)}.png`)],
   };
   const ana = await conCuenta();
   for (const [error, cambios] of Object.entries(casos)) {
-    for (const cambio of cambios) assert.deepEqual(await ana.pide(publicarMundo, cambio(proponer("meetup")), true), { ok: false, error }, `${error}: ${cambio(proponer("meetup")).name}`);
+    for (const [i, cambio] of cambios.entries()) {
+      assert.deepEqual(await ana.pide(publicarMundo, cambio(proponer("meetup")), "publish"), { ok: false, error }, `${error}, caso ${i}`);
+    }
   }
   assert.deepEqual(await suyos(ana), []);
-  assert.equal(await eventCreateAttempts().blockedFor("10.1.1.7"), 0);
+  process.env.RUMBO_EVENTS_PER_DAY = "1";
+  assert.match((await ana.pide(publicarMundo, proponer("meetup"), "publish")).va, /publicando$/, "su único turno del día sigue ahí");
 });
 
 test("un plan que no salió de la pantalla no crea nada", async () => {
@@ -194,14 +203,16 @@ test("un plan que no salió de la pantalla no crea nada", async () => {
     conAspecto({ theme: "volcano" }),
     conAspecto({ accent: "url(//otro.example)" }),
     conAspecto({ emblem: null }),
-    conAspecto({ logoUrl: `data:image/png;base64,${"A".repeat(70_000)}` }),
+    conLogo(`data:image/png;base64,${"A".repeat(70_000)}`),
     ({ options, ...sinOpciones }) => sinOpciones,
     () => null,
     () => "hackaton",
     () => [],
   ];
   const ana = await conCuenta();
-  for (const [i, inventar] of inventados.entries()) assert.deepEqual(await ana.pide(publicarMundo, inventar(proponer("meetup")), true), { ok: false, error: "general" }, `caso ${i}`);
+  for (const [i, inventar] of inventados.entries()) {
+    assert.deepEqual(await ana.pide(publicarMundo, inventar(proponer("meetup")), "publish"), { ok: false, error: "general" }, `caso ${i}`);
+  }
   assert.deepEqual(await suyos(ana), []);
 });
 
@@ -223,8 +234,9 @@ test("cambiar todo en la isla lo cambia todo en el evento, y la pantalla sigue c
   const event = await crear(ana, proponer("devfest"));
   const abierta = await abrir(event);
   const sinCena = cambiar("food", { meals: ["breakfast"], dinner: "no" })(abierta.plan);
+  const datos = { name: "DevFest del sur", city: "Tarija", venue: "", organizer: "GDG Tarija", startsAtLocal: "2027-02-06T08:30" };
   const look = { theme: "orbit", accent: "pink", emblem: "heart", logoUrl: LOGO };
-  const nueva = withCapacity({ ...sinCena, name: "DevFest del sur", city: "Tarija", venue: "", organizer: "GDG Tarija", startsAtLocal: "2027-02-06T08:30", places: ["food", "vote", "booths"], look }, 80);
+  const nueva = withCapacity({ ...sinCena, ...datos, places: ["food", "vote", "booths"], look }, 80);
 
   const { ok, island } = await ana.pide(guardarMundo, event.id, abierta.version, nueva, false);
   assert.equal(ok, true);
@@ -239,7 +251,7 @@ test("cambiar todo en la isla lo cambia todo en el evento, y la pantalla sigue c
   // Con la huella nueva se sigue: el logo queda sin volver a mandarlo, y sacarlo lo saca.
   const otra = await ana.pide(guardarMundo, event.id, island.version, { ...island.plan, name: "DevFest Tarija" }, false);
   assert.equal(otra.island.plan.look.logoUrl, island.plan.look.logoUrl);
-  const sinLogo = await ana.pide(guardarMundo, event.id, otra.island.version, conAspecto({ logoUrl: null })(otra.island.plan), false);
+  const sinLogo = await ana.pide(guardarMundo, event.id, otra.island.version, conLogo(null)(otra.island.plan), false);
   assert.equal(sinLogo.island.plan.look.logoUrl, null);
   assert.deepEqual(await ana.pide(guardarMundo, event.id, sinLogo.island.version, sinLogo.island.plan, true), { va: `/admin/${event.slug}/publicando` });
 });
@@ -351,15 +363,17 @@ test("el formulario de siempre crea, vuelve con el error a la vista y sigue a ar
     return f;
   };
   const nadie = navegador({ ip: "10.0.9.2" });
-  const errores = { "": "clave", mala: "clave" };
-  for (const [clave, error] of Object.entries(errores)) assert.match((await nadie.pide(crearBorrador, form({ clave }))).va, new RegExp(`^/admin/nuevo\\?plantilla=taller&error=${error}&nombre=Taller\\+de\\+siempre`));
+  for (const clave of ["", "mala"]) {
+    const { va } = await nadie.pide(crearBorrador, form({ clave }));
+    assert.match(va, /^\/admin\/nuevo\?plantilla=taller&error=clave&nombre=Taller\+de\+siempre/, `con la clave "${clave}"`);
+  }
   assert.match((await nadie.pide(crearBorrador, form({ clave: "la-clave-de-la-casa", ciudad: "" }))).va, /error=place/);
-  assert.deepEqual(await nadie.pide(crearBorrador, form({ clave: "la-clave-de-la-casa" })), { va: "/admin/taller-de-siempre/armar" });
+  assert.deepEqual(await nadie.pide(crearBorrador, form({ clave: "la-clave-de-la-casa" })), { va: "/admin/taller-de-siempre/armar?detalle=1" });
   assert.deepEqual(await nadie.pide(crearBorrador, form({ plantilla: "boda" })), { va: "/admin/nuevo" });
 
   process.env.RUMBO_EVENTS_PER_DAY = "1";
   const ana = await conCuenta();
-  assert.match((await ana.pide(crearBorrador, form({ nombre: "Con cuenta" }))).va, /\/armar$/);
+  assert.match((await ana.pide(crearBorrador, form({ nombre: "Con cuenta" }))).va, /\/armar\?detalle=1$/);
   assert.match((await ana.pide(crearBorrador, form({ nombre: "Uno más" }))).va, /error=tope/);
 });
 
@@ -367,9 +381,11 @@ test("el formulario de los detalles sigue guardando y publicando, y no toca el a
   const ana = await conCuenta();
   const event = await crear(ana, { ...proponer("devfest"), look: { theme: "orbit", accent: "blue", emblem: "spark", logoUrl: LOGO } });
   const antes = await readWorld(event);
-  assert.deepEqual(await ana.pide(guardarBorrador, await formularioDe(event, { "nombre.speaker": "Oradoras" })), { va: `/admin/${event.slug}/armar?guardado=1` });
+  assert.deepEqual(await ana.pide(guardarBorrador, await formularioDe(event, { "nombre.speaker": "Oradoras" })), { va: `/admin/${event.slug}/armar?detalle=1&guardado=1` });
   assert.deepEqual(await readWorld(event), antes);
   assert.equal((await readDraft(repo, event, "es")).slots.find((s) => s.slot === "speaker").name, "Oradoras");
+  const { va } = await ana.pide(guardarBorrador, await formularioDe(event, { direccion: "Ñandú" }));
+  assert.equal(va, `/admin/${event.slug}/armar?detalle=1&error=direccion-formato&direccion=%C3%91and%C3%BA`);
   assert.deepEqual(await ana.pide(guardarBorrador, await formularioDe(event, {}, "publicar")), { va: `/admin/${event.slug}/publicando` });
   assert.equal(ana.cookies.get(PUBLISH_INTENT_COOKIE).value, event.id);
 });
