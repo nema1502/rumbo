@@ -118,7 +118,8 @@ export function useCaja(codigo: string, ficha: string, initial: Till) {
       let known: ChargePhase | "" = "";
       while (alive && !(known && isSettled(known))) {
         try {
-          const { status, data: next } = await pedir<PhaseNow>(`/api/pagar/${code}${known && `?desde=${known}`}`, { timeoutMs: WAIT_TIMEOUT_MS, stop: stop.signal });
+          const url: string = `/api/pagar/${code}${known && `?desde=${known}`}`;
+          const { status, data: next } = await pedir<PhaseNow>(url, { timeoutMs: WAIT_TIMEOUT_MS, stop: stop.signal });
           if (!alive) return;
           if (status === 404) return close();
           if (status !== 200) throw new Error(String(status));
