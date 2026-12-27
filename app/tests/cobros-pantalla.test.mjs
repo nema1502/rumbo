@@ -101,6 +101,11 @@ test("el QR lleva la dirección tal cual, y es chico: se lee de lejos", () => {
   assert.ok(Number(lado) / 4 - 6 <= 33, `${Number(lado) / 4 - 6} módulos de lado`);
 });
 
+test("cada pantalla de los cobros trae sus colores: la credencial, donde se ofrece volver a la cuenta, no los tiene de ningún otro lado", () => {
+  const leer = (archivo) => readFileSync(new URL(`../src/components/cobros/${archivo}`, import.meta.url), "utf8");
+  for (const pieza of ["Papel.tsx", "VolverAPagar.tsx"]) assert.match(leer(pieza), /^import "\.\/pegatinas\.css";$/m, pieza);
+});
+
 test("los colores de los cobros viven en un solo lugar, y todo lo que se lee encima de ellos se lee", () => {
   const leer = (archivo) => readFileSync(new URL(`../src/components/cobros/${archivo}.css`, import.meta.url), "utf8");
   for (const archivo of ["caja", "cobro", "pagar", "entrada"]) assert.doesNotMatch(leer(archivo), /#[a-f\d]{3,8}\b|(?:rgba?|hsla?)\(/i, archivo);

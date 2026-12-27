@@ -8,6 +8,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client.tsx";
 import { pendingBill } from "@/lib/cobros/este-celular.ts";
 import { guardar, type Copia } from "@/lib/credencial-local.ts";
+// Los colores de los cobros. La página de la credencial no los trae de ningún otro lado.
+import "./pegatinas.css";
 import "./pagar.css";
 
 interface Props {
