@@ -111,7 +111,8 @@ body:has(.scene) > .cabecera, body:has(.scene):not(:has(.scene-more)) > .pie { d
 
 @media (prefers-reduced-motion: no-preference) {
   .pop > summary { transition: transform var(--t-suelta) var(--c-asiento); }
-  .pop > summary:active { transform: scale(var(--hunde-chico)); transition-duration: var(--t-toque); }
+  /* Abierto no se hunde: con transform, el botón que mide la pantalla entera mediría 44 px, y tocar afuera no lo cerraría */
+  .pop:not([open]) > summary:active { transform: scale(var(--hunde-chico)); transition-duration: var(--t-toque); }
   .why[open] > .pop-body { animation: why-llega var(--t-llega) var(--c-asiento) backwards; }
 }
 @keyframes why-llega { from { transform: translateY(110%); } }
