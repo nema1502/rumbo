@@ -6,11 +6,18 @@ import "@/world/world.css";
 import type { IncludedThing } from "./included.ts";
 import "./entry.css";
 
+interface PlaceDrawingProps {
+  id: PlaceId;
+  look: WorldLook;
+  /** Lo que dice el lector de pantalla, si al lado no está escrito qué es. */
+  label?: string;
+}
+
 /** Un lugar de la isla, solo: parado en su papel. */
-export function PlaceDrawing({ id, look }: { id: PlaceId; look: WorldLook }) {
+export function PlaceDrawing({ id, look, label }: PlaceDrawingProps) {
   const Building = BUILDINGS[id];
   return (
-    <svg className="flat place-drawing" data-world={look.theme} data-accent={look.accent} viewBox="-40 -50 80 58" aria-hidden="true">
+    <svg className="flat place-drawing" data-world={look.theme} data-accent={look.accent} viewBox="-40 -50 80 58" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
       <Building c={paintFor(look, "auto")} emblem={look.emblem} open />
     </svg>
   );

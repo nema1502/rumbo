@@ -11,7 +11,7 @@ import { useLastPass } from "@/components/evento/VolverACredencial.tsx";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { passHref } from "@/lib/credencial-prestada.ts";
-import { SAMPLE_NAMES, sampleEmail, sampleName } from "@/lib/nombres-muestra.ts";
+import { CHARACTERS, sampleEmail } from "@/lib/nombres-muestra.ts";
 import type { WorldLook } from "@/world/types.ts";
 import { orSay } from "./asking.ts";
 import { Dice } from "./Dice.tsx";
@@ -48,7 +48,7 @@ export function SampleScene({ eventId, slug, tone, look, headline, isle, asleep,
   const t = useT();
   const before = useLastPass(eventId);
   const [turn, setTurn] = useState(0);
-  const name = sampleName((start + turn) % SAMPLE_NAMES);
+  const name = CHARACTERS[(start + turn) % CHARACTERS.length]!;
   // Sin la entrada con extra elegida va la primera, que es la gratis.
   const extra = tickets.length > 1 ? tickets.find((ticket) => !ticket.isFree) : undefined;
   const [hasExtra, setExtra] = useState(false);
