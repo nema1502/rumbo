@@ -737,7 +737,7 @@ function credencialViva(quieto) {
     enPantalla = si;
     if (si) tarjeta.classList.add("entra");
     seguir();
-  }, 0.25);
+  }, 0.1); // en el celular, al abrir la página, asoma apenas
   document.addEventListener("visibilitychange", seguir);
 }
 
