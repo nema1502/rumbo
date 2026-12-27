@@ -38,6 +38,7 @@
   --texto: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
+.portada[data-world="orbit"],
 :root[data-theme="dark"], .seccion-demo {
   --papel: #0b1626;
   --tarjeta: #13223a;
@@ -133,11 +134,11 @@ p { margin: 0; }
 .boton-icono:hover { background: var(--acento-suave); }
 .boton-icono svg { width: 18px; height: 18px; }
 /* Entrar a la app: con contorno del acento, siempre a la vista; la única acción llena de la primera pantalla
-   es "Probalo ahora" */
+   es "Armá el tuyo" */
 .boton-entrar { border: 1.5px solid var(--acento-texto); color: var(--acento-texto); padding: 0 14px 0 12px; font-weight: 700; }
 .boton-entrar:hover { background: var(--acento-suave); }
 .boton-entrar svg { width: 18px; height: 18px; }
-/* En la computadora, después de la portada, "Probalo ahora" queda a mano en la cabecera (en el celular lo trae
+/* En la computadora, después de la portada, "Armá el tuyo" queda a mano en la cabecera (en el celular lo trae
    la barra de abajo). Se esconde mientras se ve otro botón principal, igual que la barra. */
 .acciones .boton-cabecera { display: none; min-height: 44px; padding: 0 16px; font-size: 0.9rem; }
 @media (min-width: 1001px) { .con-crear .acciones .boton-cabecera { display: inline-flex; } }
@@ -199,19 +200,125 @@ p { margin: 0; }
 .estado::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 8px; height: 8px; border-radius: 50%; background: var(--amarillo); }
 .estado a { color: var(--tinta-2); }
 
-/* Portada */
-.portada { padding: clamp(28px, 4.4vw, 80px) 0 clamp(32px, 3.6vw, 52px); overflow-x: clip; }
-.portada .contenedor { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
-.antetitulo { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; color: var(--acento-texto); margin-bottom: 20px; }
-.antetitulo::before { content: ""; width: 28px; height: 2px; background: var(--acento); border-radius: 2px; }
-.portada h1 { margin-bottom: 22px; font-size: clamp(2.3rem, 4.7vw, 4.1rem); }
+/* Portada: la isla de un evento, con su cielo detrás de todo. isla.css trae los colores del dibujo, que cambian con el mundo
+   (data-world), con el color del evento (data-accent) y con el tema. En órbita es de noche en los dos temas: ahí las letras
+   usan la paleta de la noche, que está arriba. */
+.portada { position: relative; isolation: isolate; overflow: clip; padding: clamp(16px, 2.2vw, 36px) 0 clamp(20px, 2.2vw, 34px); background: var(--w-tint); color: var(--tinta); }
+.portada[data-world="orbit"] { background: var(--w-deep); }
+.portada .contenedor { display: grid; grid-template-columns: min(40vw, 29rem) minmax(0, 1fr); }
+.portada-titulo { align-self: end; }
+.portada-texto { align-self: start; }
+.portada h1 { margin-bottom: 20px; font-size: clamp(2.3rem, 4.5vw, 4rem); }
 .portada h1 em { font-style: normal; color: var(--acento-texto); }
 .bajada { font-size: clamp(1.1rem, 1.6vw, 1.3rem); color: var(--tinta-2); max-width: 36rem; text-wrap: pretty; }
+.portada .bajada { font-size: clamp(1.05rem, 1.5vw, 1.25rem); }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.portada .cta { gap: 10px; }
+.portada .cta .boton { padding-inline: 18px; }
+.confianza { margin-top: 18px; color: var(--tinta-2); font-size: 0.95rem; text-wrap: balance; }
+.antetitulo { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; color: var(--acento-texto); margin-bottom: 20px; }
+.antetitulo::before { content: ""; width: 28px; height: 2px; background: var(--acento); border-radius: 2px; }
+
+/* Los dos cielos están siempre, y se ve el del mundo que toca. Atrás de las letras las estrellas casi no se ven: una justo
+   al lado de una palabra parece un punto o un acento. */
+.cielo { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; }
+.portada[data-world="orbit"] > .cielo[data-world="orbit"], .portada[data-world="island"] > .cielo[data-world="island"] { opacity: 1; }
+@media (min-width: 861px) {
+  .cielo { -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.3) 36%, #000 52%); mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.3) 36%, #000 52%); }
+}
+
+/* La isla se sale un poco de su columna, hacia el borde de la pantalla */
+.isla {
+  --ancho: clamp(30rem, min(54vw, (100svh - 215px) * 1.31), 56rem);
+  grid-area: 1 / 2 / span 2; align-self: center; position: relative; width: var(--ancho); margin-left: -0.5rem;
+}
+.isla-papel { position: relative; aspect-ratio: 444 / 338; container-type: inline-size; }
+.isla-hoja, .isla-dibujo, .isla-dibujo > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
+.isla-cuenta {
+  position: absolute; z-index: 2; left: 55.5%; top: 1%; transform: translateX(-50%); display: flex; align-items: baseline; gap: 0.4em;
+  white-space: nowrap; font: 600 clamp(0.98rem, 1.35vw, 1.25rem)/1 var(--texto); color: var(--tinta-2);
+}
+.isla-cuenta b { min-width: 1.2em; text-align: right; font: 800 2.1em/1 var(--display); letter-spacing: -0.02em; color: var(--tinta); }
+
+/* Los tipos de evento: el elegido va lleno, en la tinta del cielo que toque, para no competir con el botón principal */
+.isla-mandos { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: -14px; }
+.isla-tipos { display: flex; gap: 8px; }
+.isla-tipos button {
+  appearance: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px 0 14px; border-radius: 999px;
+  border: 1.5px solid var(--control); background: var(--tarjeta); color: var(--tinta); font: 700 1rem var(--texto); cursor: pointer; touch-action: manipulation;
+}
+.isla-tipos button:hover { border-color: var(--tinta); }
+.isla-tipos button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.isla-tipos svg { width: 20px; height: 20px; flex: none; }
+.isla-nota { margin-top: 8px; text-align: center; font-size: 0.88rem; color: var(--apagado); }
+
+/* Cada lugar se toca o se elige con las flechas, y su globo cuenta qué pasa ahí. Las medidas salen del dibujo (isla.js) */
+.isla-lugares button { position: absolute; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.isla-globo {
+  --lado: clamp(var(--borde, 17cqw), var(--x), 100cqw - var(--borde, 17cqw));
+  position: absolute; z-index: 4; left: var(--lado); bottom: calc(100% - var(--y)); transform: translate(-50%, -10px);
+  width: max-content; max-width: 15rem; padding: 10px 14px 11px; border-radius: 16px; background: var(--tinta); color: var(--papel);
+  box-shadow: var(--sombra-alzada); font-size: 0.92rem; line-height: 1.35; text-align: left; text-wrap: pretty;
+}
+.isla-globo[hidden] { display: none; }
+.isla-globo b { display: block; font: 700 1.02rem/1.25 var(--display); }
+.isla-globo::after {
+  content: ""; position: absolute; left: calc(50% + var(--x) - var(--lado)); bottom: -5px; width: 12px; height: 12px; margin-left: -6px;
+  background: inherit; transform: rotate(45deg); border-radius: 2px;
+}
+.isla-globo.abajo { bottom: auto; top: var(--y); transform: translate(-50%, 6px); }
+.isla-globo.abajo::after { bottom: auto; top: -5px; }
+.isla-mas { position: absolute; z-index: 3; opacity: 0; font: 800 clamp(1.1rem, 2cqw + 0.6rem, 1.7rem)/1 var(--display); color: var(--amarillo); pointer-events: none; }
+.portada[data-world="island"] .isla-mas { color: var(--acento-texto); }
+
+/* La isla se arma sola. Es solo CSS: la que viene en la página cae al abrir, y la que trae isla.js, al tocar su botón.
+   --n es el turno de cada lugar; las medidas son las del dibujo, así que valen para cualquier tamaño. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .portada, .portada :is(h1 em, .bajada, .confianza, .isla-cuenta, .isla-cuenta b, .isla-nota, .boton-secundario, .sello-portada) { transition: color 0.45s ease, background-color 0.45s ease; }
+  .cielo { transition: opacity 0.45s ease; }
+  .isla-tipos button { transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s var(--suave); }
+  .isla-tipos button:active { transform: scale(0.95); }
+  .isla-dibujo.se-va { animation: irse 0.3s ease both; pointer-events: none; }
+  .se-va + .isla-dibujo { animation: aparecer 0.36s ease; }
+  .isla-lugar, .isla-planta, .isla-bandera { transform-box: fill-box; transform-origin: 50% 100%; }
+  .isla-lugar { animation: caer 0.72s both; animation-delay: calc(var(--n) * 90ms + 300ms); }
+  .isla-planta { animation: brotar 0.45s var(--suave) both; animation-delay: calc(var(--n) * 90ms + 770ms); }
+  .isla-bandera { animation: izar 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) 1.05s both; }
+  .isla-lugar.salta { animation: saltar 0.5s var(--suave); }
+  /* La gente llega en tres tandas */
+  .isla-persona, .isla-espera { animation: llegar 1ms 1.25s both; }
+  :is(.isla-persona, .isla-espera):nth-child(3n) { animation-delay: 1.4s; }
+  :is(.isla-persona, .isla-espera):nth-child(3n + 1) { animation-delay: 1.55s; }
+  .isla-persona.llego, .isla-espera.anda { animation: none; }
+  .anda > g { animation: paso 0.3s ease-in-out infinite alternate; }
+  .isla-viajero { animation: derivar 7s ease-in-out infinite alternate; }
+  .pausado :is(.isla-viajero, .anda > g) { animation-play-state: paused; }
+  .isla-cuenta b.sube { animation: latido 0.5s var(--suave); }
+  .isla-mas.sube { animation: volar 1.1s var(--suave); }
+  .isla-globo { animation: asomar 0.22s var(--suave); }
+}
+@keyframes caer {
+  0% { transform: translateY(-190px); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.85, 0.6); }
+  15% { opacity: 1; }
+  60% { transform: none; }
+  70% { transform: scale(1.12, 0.84); }
+  84% { transform: translateY(-6px) scale(0.97, 1.04); }
+  100% { transform: none; }
+}
+@keyframes brotar { from { transform: scale(0); } 65% { transform: scale(1.14); } to { transform: none; } }
+@keyframes izar { from { transform: scale(1, 0); } to { transform: none; } }
+@keyframes saltar { 30% { transform: translateY(-13px) scale(0.96, 1.06); } 62% { transform: scale(1.08, 0.9); } 100% { transform: none; } }
+@keyframes llegar { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes paso { to { transform: translateY(-2.6px); } }
+@keyframes derivar { from { transform: translate(-1.2%, 0.5%); } to { transform: translate(1.4%, -0.7%); } }
+@keyframes latido { 35% { transform: scale(1.22); } }
+@keyframes volar { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); } 25% { opacity: 1; transform: translate(-50%, -60%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -190%); } }
+@keyframes asomar { from { opacity: 0; transform: translate(-50%, 0) scale(0.94); } }
+@keyframes irse { to { opacity: 0; } }
 
 @keyframes flotar {
-  0%, 100% { transform: rotate(-2deg) translateY(0); }
-  50% { transform: rotate(-2deg) translateY(-10px); }
+  0%, 100% { transform: rotate(2deg) translateY(0); }
+  50% { transform: rotate(2deg) translateY(-8px); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .credencial { animation: flotar 7s ease-in-out infinite; }
@@ -223,29 +330,25 @@ p { margin: 0; }
   background: var(--tarjeta);
   border: 1px solid var(--linea);
   border-radius: 28px;
-  padding: 24px;
+  padding: 20px 22px 22px;
   box-shadow: var(--sombra);
-  max-width: 420px;
-  margin-inline: auto;
-  transform: rotate(-2deg);
+  transform: rotate(2deg);
 }
 .credencial::after {
   content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 28px; pointer-events: none;
   background: linear-gradient(135deg, var(--acento-suave), transparent 55%);
 }
-.credencial-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.credencial-evento { font-family: var(--display); font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; }
-.credencial-tipo { color: var(--apagado); font-size: 0.9rem; margin-top: 2px; }
-.credencial-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
-.credencial-numero { font-size: 0.8rem; color: var(--apagado); white-space: nowrap; }
-.credencial-persona { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
-.credencial-qr { width: 112px; height: 112px; border-radius: 14px; background: #fff; padding: 6px; border: 1px solid var(--linea); flex: none; }
+.credencial-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.credencial-evento { font: 800 1.2rem/1.2 var(--display); letter-spacing: -0.02em; }
+.credencial-tipo { color: var(--apagado); font-size: 0.88rem; margin-top: 4px; }
+.credencial-persona { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.credencial-qr { width: 92px; height: 92px; border-radius: 14px; background: #fff; padding: 6px; border: 1px solid var(--linea); flex: none; }
 .credencial-qr img { width: 100%; height: 100%; }
 .credencial-nombre { font-family: var(--display); font-weight: 700; font-size: 1.5rem; letter-spacing: -0.02em; }
 .credencial-estado { color: var(--verde-chip); font-weight: 600; font-size: 0.95rem; margin-top: 4px; display: flex; align-items: center; gap: 6px; }
 .credencial-estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); }
-.beneficios { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 8px; }
-.beneficios li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--papel); font-size: 0.95rem; }
+.beneficios { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
+.beneficios li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 14px; background: var(--papel); font-size: 0.95rem; }
 /* Lo que cambia en la credencial: las versiones de cada estado ocupan el mismo lugar, así el cambio no mueve
    nada. Se ve la que tiene la clase ve; en el HTML la trae el estado final. */
 .cambia { display: inline-grid; justify-items: end; align-items: center; flex: none; }
@@ -359,8 +462,7 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
   .demo-pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
-  .portada .contenedor { grid-template-columns: minmax(0, 1fr); }
-  .credencial { transform: none; animation: none; max-width: 460px; margin-top: 8px; }
+  .credencial { transform: none; animation: none; }
   .cabecera .contenedor { row-gap: 0; }
   .nav { order: 4; width: 100%; margin-left: 0; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
   .nav::-webkit-scrollbar { display: none; }
@@ -378,7 +480,7 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
   .rejilla-4 { grid-template-columns: 1fr; }
   .cta .boton { width: 100%; }
   .credencial { padding: 18px; }
-  .credencial-qr { width: 96px; height: 96px; }
+  .credencial-evento { font-size: 1.1rem; }
   .texto-boton { display: none; }
   /* En el celular la cabecera no entra con todo: GitHub sigue en el pie y "Entrar" queda a la vista */
   .boton-github { display: none; }
@@ -397,8 +499,8 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
 @keyframes palabra { from { opacity: 0; transform: translateY(0.3em); } }
 @keyframes aparecer { from { opacity: 0; } }
 @keyframes entrar-cred {
-  from { opacity: 0; transform: translateX(var(--desde-x, 48px)) rotate(var(--desde-giro, 4deg)); }
-  to { opacity: 1; transform: translateX(0) rotate(var(--giro, -2deg)); }
+  from { opacity: 0; transform: translateX(var(--desde-x, 48px)) rotate(var(--desde-giro, 6deg)); }
+  to { opacity: 1; transform: translateX(0) rotate(var(--giro, 2deg)); }
 }
 @keyframes acercar { from { transform: translateY(14px); } }
 @keyframes pop { from { opacity: 0; transform: scale(0.4); } 60% { opacity: 1; transform: scale(1.12); } to { transform: scale(1); } }
@@ -498,42 +600,79 @@ html:not([lang="en"]) .pie .solo-en, html[lang="en"] .pie .solo-es { display: no
 
 /* En una laptop baja, la portada entera (con su botón) entra en la primera pantalla. */
 @media (max-height: 700px) and (min-width: 861px) {
-  .portada { padding-top: 24px; padding-bottom: 32px; }
-  .portada h1 { font-size: clamp(2rem, 4.2vw, 3rem); margin-bottom: 16px; }
+  .portada { padding-block: 14px 18px; }
+  .portada h1 { font-size: clamp(2rem, 4.2vw, 3rem); margin-bottom: 14px; }
 }
 
-/* En celular: la credencial asoma debajo de los botones, y el menú avisa que sigue hacia la derecha. */
+/* En una columna la portada se lee como la pantalla de inicio de un juego: el título, la isla, qué armar y el botón. */
+@media (max-width: 860px) {
+  .cielo { -webkit-mask-image: var(--cielo-celular); mask-image: var(--cielo-celular); --cielo-celular: linear-gradient(rgb(0 0 0 / 0.25) 110px, #000 180px, #000 60%, rgb(0 0 0 / 0.25) 72%); }
+  .portada .contenedor { grid-template-columns: minmax(0, 1fr); text-align: center; }
+  .portada-titulo { display: contents; }
+  .portada h1 { margin-bottom: 0; }
+  /* El sello va al final: lo primero que se ve es qué es esto, la isla y el botón */
+  .portada .sello-portada { order: 1; justify-self: center; margin: 16px 0 0; }
+  .isla { --ancho: min(120vw, 40rem); grid-area: auto; margin-inline: calc(50% - var(--ancho) / 2); }
+  .portada-texto { margin-top: 18px; }
+  .bajada { margin-inline: auto; }
+  .cta { justify-content: center; }
+}
 @media (max-width: 560px) {
-  .portada { padding-top: 20px; padding-bottom: 28px; }
-  .portada .contenedor { gap: 20px; }
-  .nav a { padding-inline: 10px; }
-  .nav { padding-right: 40px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+  .portada { padding: 14px 0 26px; }
+  .portada h1 { font-size: clamp(1.9rem, 8.9vw, 2.5rem); line-height: 1.08; }
+  .isla { margin-top: 2px; }
+  .isla-cuenta { font-size: 0.95rem; top: 2.5%; }
+  .isla-tipos { gap: 6px; }
+  .isla-tipos button { min-height: 46px; padding: 0 12px 0 9px; gap: 5px; font-size: 0.95rem; }
+  .isla-tipos svg { width: 18px; height: 18px; }
+  .isla-nota { margin-top: 6px; font-size: 0.8rem; }
+  .isla-globo { --borde: 33cqw; max-width: 12.5rem; padding: 8px 12px 9px; font-size: 0.86rem; line-height: 1.3; }
+  /* Al lado de los botones no entra: va arriba de ellos, en el rincón que el aro deja libre */
+  .isla-pausa { position: absolute; left: calc(50% - 50vw + 8px); bottom: calc(100% + 4px); }
+  .portada .cta { margin-top: 0; gap: 8px; }
+  .portada-texto { display: grid; margin-top: 10px; }
+  .portada-texto .cta { order: -1; }
+  .portada .bajada { margin-top: 18px; font-size: 1.02rem; }
+  /* El menú de la cabecera son atajos a esta misma página: en el celular ese lugar es para la isla */
+  .nav { display: none; }
+  .seccion, .demo, .franja-final { scroll-margin-top: 72px; }
   .llamado p { font-size: 1.1rem; }
 }
+@media (max-width: 380px) {
+  .isla-tipos svg { display: none; }
+  .isla-tipos button { padding-inline: 14px; }
+}
 
-/* El botón para pausar la credencial (y el punto del diagrama): solo aparece cuando hay movimiento. */
-.credencial-pausa { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linea); background: transparent; color: var(--tinta-2); display: grid; place-items: center; padding: 0; cursor: pointer; }
-.credencial-pausa[hidden] { display: none; }
-.credencial-pausa svg { width: 13px; height: 13px; fill: currentColor; }
-.credencial-pausa .seguir, .credencial-pausa[aria-pressed="true"] .pausar { display: none; }
-.credencial-pausa[aria-pressed="true"] .seguir { display: block; }
-.credencial-pausa:hover { color: var(--tinta); border-color: var(--tinta-2); }
-.credencial-pausa:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+/* Con el celular acostado, la isla entra entera en el alto que hay */
+@media (max-width: 860px) and (max-height: 500px) { .isla { --ancho: min(70vw, 27rem); } }
+
+/* Los botones de pausa (el de la isla y el de la credencial) detienen los dos lo mismo: todo lo que se mueve en bucle. */
+.boton-pausa { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--control); background: var(--tarjeta); color: var(--tinta-2); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.boton-pausa[hidden] { display: none; }
+.boton-pausa svg { width: 14px; height: 14px; fill: currentColor; }
+.boton-pausa .seguir, .boton-pausa[aria-pressed="true"] .pausar { display: none; }
+.boton-pausa[aria-pressed="true"] .seguir { display: block; }
+.boton-pausa:hover { color: var(--tinta); border-color: var(--tinta-2); }
+.credencial-pausa { margin-left: auto; border-color: var(--linea); background: transparent; }
+
+/* Lo que cuenta es quién fue: la franja dice que nadie almuerza dos veces, y la credencial, apoyada encima, lo muestra */
+.quien-fue { display: grid; gap: 18px; margin-bottom: clamp(20px, 2vw, 26px); }
+.quien-fue .encabezado, .quien-fue .una-vez { margin-bottom: 0; }
+@media (min-width: 861px) {
+  .quien-fue { --credencial: 25rem; grid-template-columns: minmax(0, 1fr) var(--credencial) 36px; gap: 0; }
+  .quien-fue .encabezado { grid-area: 1 / 1; }
+  .quien-fue .una-vez { grid-area: 2 / 1 / auto / -1; align-self: center; display: block; padding: 26px calc(var(--credencial) + 36px + 28px) 16px 30px; }
+  .quien-fue .una-vez > p:first-child { font-size: clamp(1.35rem, 2.1vw, 1.8rem); line-height: 1.2; letter-spacing: -0.02em; }
+  .quien-fue .credencial { grid-area: 1 / 2 / span 2; }
+}
+
+/* Solo para quien escucha la página */
+.oculto-visual { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* En un celular chico, el chip baja a su propia línea en vez de partir la etiqueta. */
 @media (max-width: 360px) {
   .beneficios li { flex-wrap: wrap; }
   .beneficios .cambia { margin-left: auto; }
-}
-
-/* En celular la credencial va justo debajo de los botones y de la línea que dice que es gratis y que corre en la red
-   de prueba, para que asome apenas se baja. */
-@media (max-width: 560px) {
-  .portada .contenedor { row-gap: 0; }
-  .portada-texto { display: contents; }
-  .portada .credencial { order: 1; margin: 26px 0 6px; }
-  /* El sello queda de su tamaño: estirado a todo el ancho parecía un campo de texto */
-  .sello-portada { justify-self: start; }
 }
 
 /* Lo plegado: un enlace discreto con una flecha chica que gira al abrir. Funciona sin JS, y lo de
@@ -682,16 +821,12 @@ div.plegado > p { max-width: 52rem; }
 /* El sello "Hecho con Stellar": el logo oficial, sin tocar, el negro en el tema claro y el blanco en el oscuro */
 .sello-stellar { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; font-size: 0.95rem; color: var(--tinta-2); }
 .sello-stellar img { height: 30px; width: auto; flex: none; }
-:root[data-theme="dark"] .logo-claro, :root:not([data-theme="dark"]) .logo-oscuro { display: none; }
+:root[data-theme="dark"] .logo-claro, :root:not([data-theme="dark"]) .logo-oscuro, .portada[data-world="orbit"] .logo-claro { display: none; }
+.portada[data-world="orbit"] .sello-portada .logo-oscuro { display: block; }
 .sello-portada { margin-bottom: 18px; padding: 4px 6px 4px 14px; border-radius: 999px; background: var(--tarjeta); border: 1px solid var(--linea); box-shadow: var(--sombra-fina); }
 .sello-portada img { height: 38px; }
 .sello-grande { font-size: 1.05rem; }
 .sello-grande img { height: 46px; }
-
-/* Portada: lo que hay que saber antes de probar, en dos renglones */
-.confianza { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 6px; color: var(--tinta-2); font-size: 0.95rem; max-width: 36rem; }
-.confianza li { display: flex; align-items: flex-start; gap: 8px; }
-.confianza svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--verde-chip); }
 
 /* Llamadas al pie de cada sección */
 .cta-seccion { margin-top: clamp(22px, 3vw, 32px); }
@@ -772,11 +907,11 @@ div.plegado > p { max-width: 52rem; }
 /* Qué hace: las dos cosas que dependen de haber ido, cada una con dos pantallas de la app, y debajo el canje repetido */
 .cosa { padding: 24px 24px 20px; display: flex; flex-direction: column; align-items: flex-start; }
 .cosa h3 { margin: 12px 0 8px; font-size: clamp(1.3rem, 2.1vw, 1.55rem); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
-.cels { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 500px; margin: auto auto 0; padding-top: 20px; }
+.cels { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 452px; margin: auto auto 0; padding-top: 20px; }
 .cel { margin: 0; }
 .cel img { width: 100%; height: auto; border-radius: 22px; border: 5px solid #24344b; background: #24344b; }
 :root[data-theme="dark"] .cel img { border-color: var(--linea); }
-.cel figcaption { margin-top: 8px; text-align: center; font-size: 0.9rem; font-weight: 600; line-height: 1.3; color: var(--tinta); }
+.cel figcaption { margin-top: 8px; text-align: center; font-size: 0.86rem; font-weight: 600; line-height: 1.3; color: var(--tinta); text-wrap: balance; }
 .cosa .cosa-nota { margin-top: 14px; font-size: 0.9rem; color: var(--apagado); }
 .cosa-nota a { color: var(--acento-texto); font-weight: 600; }
 .dos { row-gap: 16px; }
@@ -790,7 +925,7 @@ div.plegado > p { max-width: 52rem; }
 @media (min-width: 861px) {
   .cosa h3 { max-width: 15em; }
   .cosa { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; justify-items: start; align-content: start; }
-  .cels { justify-self: center; }
+  .cels { justify-self: center; margin-top: 0; }
 }
 @media (max-width: 560px) {
   .cosa { padding: 18px 16px 16px; }
@@ -830,34 +965,18 @@ div.plegado > p { max-width: 52rem; }
 }
 @media (max-width: 700px) { .stellar-pliegues { grid-template-columns: minmax(0, 1fr); } }
 
-/* Para quién: tres tipos de evento, cada uno con algo que se entrega o se cuenta */
+/* Para quién */
+.seccion#eventos { padding-block: clamp(26px, 3vw, 40px); }
+#eventos .encabezado-centro { margin-bottom: 0; }
 #eventos .encabezado-centro p { margin-inline: auto; }
-#eventos .plegable { margin-top: 14px; }
-.eventos { list-style: none; margin: 0 auto; padding: 0; max-width: 960px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.evento { padding: 16px 18px; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 6px 14px; align-items: center; }
-.evento h3 { margin: 0; font-size: 1.05rem; line-height: 1.25; align-self: end; }
-.evento-icono { grid-row: span 2; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--acento-suave); color: var(--acento-texto); }
-.evento-icono svg { width: 26px; height: 26px; }
-.evento-canje { justify-self: start; align-self: start; display: inline-flex; align-items: center; gap: 4px; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .evento { transition: transform 0.25s var(--suave), box-shadow 0.25s var(--suave); }
-  .evento:hover { transform: translateY(-4px); box-shadow: var(--sombra-alzada); }
-  .evento:hover .evento-icono { animation: latido 0.6s var(--suave); }
-}
-@keyframes latido { 40% { transform: scale(1.12) rotate(-6deg); } }
-@media (max-width: 860px) { .eventos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) {
-  .eventos { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .evento { padding: 12px 14px; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; }
-  .evento-icono { width: 44px; height: 44px; border-radius: 14px; }
-  .evento-icono svg { width: 22px; height: 22px; }
-}
+#eventos .plegable { margin-top: 10px; text-align: center; }
+#eventos .plegado { text-align: left; }
 
 /* Equipo */
 #principios { margin-top: 12px; }
 
 /* La franja final */
-.franja-final { padding: clamp(48px, 7vw, 96px) 0; background: var(--acento-suave); border-top: 1px solid var(--linea); text-align: center; }
+.franja-final { padding: clamp(44px, 4.2vw, 56px) 0; background: var(--acento-suave); border-top: 1px solid var(--linea); text-align: center; }
 .franja-final .contenedor { display: grid; justify-items: center; gap: 14px; }
 .franja-final h2 { font-size: clamp(2rem, 5vw, 3.6rem); }
 .franja-final h2 em { font-style: normal; color: var(--acento-texto); }

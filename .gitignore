@@ -41,9 +41,12 @@ app/deploy/
 app/public/index.html
 app/public/numeros.html
 app/public/styles.css
+app/public/isla.css
 app/public/demo.css
 app/public/numeros.css
 app/public/rumbo.js
+app/public/islas.js
+app/public/isla.js
 app/public/demo.js
 app/public/numeros.js
 app/public/favicon.ico

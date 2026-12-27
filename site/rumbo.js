@@ -29,8 +29,9 @@ const EN = {
   "aria.inicio": "Rumbo, home",
   "aria.tema": "Switch theme",
   "aria.secciones": "Sections",
+  "aria.tipos": "What are you building?",
   "aria.credencial": "A sample pass",
-  "aria.pausar": "Pause the pass animation",
+  "aria.pausar": "Pause the animations",
   "aria.videos": "Which video to watch",
   "aria.corte": "The Rumbo app running: the pass, the door, an offline redemption and the dashboard",
   "aria.video": "Animation of the Rumbo flow",
@@ -41,16 +42,22 @@ const EN = {
   "sello.hecho": "Built on",
   "etiqueta.anda": "Live now",
   "etiqueta.prueba": "Works on testnet today",
-  "cta.crear": "Create your event",
-  "cta.probar": "Try it now",
+  "cta.armar": "Build yours",
+  "cta.muestra": "Try a sample event",
 
   "ver.mas": "See more",
   "ver.ruta": "What works and what is missing",
 
   "portada.titulo": "Build your&nbsp;event like a&nbsp;game.<br><em>Rumbo runs the&nbsp;day.</em>",
-  "portada.bajada": "One scan at the door opens the lunch, the T-shirt and a secret vote, and the sponsor pays for each person who came.",
+  "portada.bajada": "One scan at the door opens the lunch, the T\u2011shirt and a secret vote, and the sponsor pays for each person who came.",
   "portada.confianza": "Free to attend. It runs on Stellar, on the test network today.",
-  "portada.otra": "Already have a guest list? Upload it. You send each pass yourself.",
+
+  "isla.de": "of",
+  "isla.adentro": "inside",
+  "isla.hackaton": "Hackathon",
+  "isla.meetup": "Meetup",
+  "isla.taller": "Workshop",
+  "isla.nota": "This is a sample, with made-up people.",
 
   "cred.evento": "Community hackathon",
   "cred.tipo": "General admission",
@@ -90,13 +97,7 @@ const EN = {
   "demo.nota": "A hand-made animation of the idea: not a recording.",
 
   "eventos.titulo": "For free community events.",
-  "eventos.linea": "About 30 to 500 people, with a sponsor.<br>People sign up here, for free. Already inviting on Luma? Bring your list.",
-  "eventos.e1": "Hackathons",
-  "eventos.e1c": "Saturday lunch",
-  "eventos.e2": "Meetups",
-  "eventos.e2c": "Sponsor's coffee",
-  "eventos.e3": "Community chapters",
-  "eventos.e3c": "Attendance anyone can check",
+  "eventos.linea": "About 30 to 500 people, with a sponsor. People sign up here, for free.<br>Already have a guest list, on Luma or in a spreadsheet? Upload it. You send each pass yourself.",
 
   "informe.titulo": "The report builds itself.",
   "informe.linea": "The sponsor gets how many people checked in and what was handed out, with no names.",
@@ -354,7 +355,7 @@ const EN = {
   "principios.p6.p": "The redemption contract, the scanner and the event template are open source under MIT. The hosted service is what Rumbo will charge for.",
 
   "final.titulo": "Set your event's course.",
-  "final.linea": "Free to attend. You build your event from a template.",
+  "final.linea": "Free to attend. Free to build too, with no account until you publish.",
   "final.entrar": "Already have an event?",
   "final.entrarLink": "Sign in as an organizer",
 
@@ -558,6 +559,7 @@ function animar() {
   for (const f of [
     () => entradaPortada(quieto.matches),
     revelarAlRecorrer,
+    () => pausa(quieto),
     () => credencialViva(quieto),
     () => arquitecturaViva(quieto),
     pestanasDelVideo,
@@ -651,7 +653,23 @@ function revelarAlRecorrer() {
   bloques.forEach((el) => io.observe(el));
 }
 
-// La credencial de la portada cuenta su historia: Ana entra y el auspicio paga por ella, y con eso
+// Los botones de pausa, el de la isla y el de la credencial, hacen lo mismo: detienen todo lo que se mueve en bucle, también
+// el punto que recorre el diagrama. Con movimiento reducido no hay nada que pausar.
+function pausa(quieto) {
+  const botones = document.querySelectorAll(".boton-pausa");
+  const mostrar = () => botones.forEach((boton) => { boton.hidden = quieto.matches; });
+  let pausado = false;
+  botones.forEach((boton) => boton.addEventListener("click", () => {
+    pausado = !pausado;
+    botones.forEach((otro) => otro.setAttribute("aria-pressed", String(pausado)));
+    document.documentElement.classList.toggle("pausado", pausado);
+    document.dispatchEvent(new CustomEvent("rumbo:pausa", { detail: pausado }));
+  }));
+  quieto.addEventListener("change", mostrar);
+  mostrar();
+}
+
+// La credencial cuenta su historia: Ana entra y el auspicio paga por ella, y con eso
 // se abre lo suyo; almuerza, en la mesa le dicen que no a un segundo almuerzo, retira la polera y vota; se
 // sostiene y vuelve a empezar. Cada parte lleva en data-paso el paso en que cambia, y cada estado, en data-en,
 // los pasos en que se ve: sin este script queda el del final (la clase ve del HTML). Se pausa fuera de la pantalla y con la pestaña oculta.
@@ -660,7 +678,6 @@ function credencialViva(quieto) {
   if (!tarjeta) return;
   const partes = tarjeta.querySelectorAll("[data-paso]");
   const estados = [...tarjeta.querySelectorAll("[data-en]")].map((el) => [el, el.dataset.en.split(",").map(Number)]);
-  const boton = tarjeta.querySelector(".credencial-pausa");
   // Cuánto dura cada paso, en ms: el inicial incluye el fundido de entrada; con la vuelta, 13 s.
   const ESPERAS = [2200, 2300, 1600, 2200, 1500, 2700];
   const FIN = ESPERAS.length - 1;
@@ -722,25 +739,14 @@ function credencialViva(quieto) {
   quieto.addEventListener("change", () => {
     detener();
     poner(quieto.matches ? FIN : 0, false);
-    if (boton) boton.hidden = quieto.matches;
     seguir();
   });
-  // El botón de pausar: detiene la credencial y también el punto que recorre el diagrama.
-  if (boton) {
-    boton.hidden = quieto.matches;
-    boton.addEventListener("click", () => {
-      pausado = !pausado;
-      boton.setAttribute("aria-pressed", String(pausado));
-      document.documentElement.classList.toggle("pausado", pausado);
-      document.dispatchEvent(new CustomEvent("rumbo:pausa", { detail: pausado }));
-      seguir();
-    });
-  }
+  document.addEventListener("rumbo:pausa", (e) => { pausado = e.detail; seguir(); });
   observar(tarjeta, (si) => {
     enPantalla = si;
     if (si) tarjeta.classList.add("entra");
     seguir();
-  }, 0.1); // en el celular, al abrir la página, asoma apenas
+  }, 0.1);
   document.addEventListener("visibilitychange", seguir);
 }
 
@@ -966,7 +972,7 @@ function informeVivo(quieto) {
   }, 0.45);
 }
 
-// En el celular, una barra fija con "Probalo ahora" aparece después de la portada y se esconde
+// En el celular, una barra fija con "Armá el tuyo" aparece después de la portada y se esconde
 // cuando se ve la franja final. También se corre mientras el teléfono de la maqueta está en pantalla:
 // ahí la guía va pegada arriba y el teléfono necesita todo el alto que queda. Y mientras se ve el botón
 // principal de una sección, para no mostrar el mismo botón dos veces o dos naranjas llenos que compiten.

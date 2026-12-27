@@ -38,6 +38,28 @@ test("la portada usa los mismos pares de contraste que la app", () => {
   }
 });
 
+test("las letras de la portada se leen sobre el cielo de cada isla, de día y de noche", () => {
+  const [isla, sitio] = [archivo("../../site/isla.css"), archivo("../../site/styles.css")];
+  const claro = colores(":root, .pb-pantalla {", sitio);
+  const oscuro = { ...claro, ...colores(':root[data-theme="dark"], .seccion-demo {', sitio) };
+  // En órbita las letras son siempre las de la noche: ver "Portada", en styles.css
+  const cielos = [
+    ['[data-world="orbit"]{', "w-deep", oscuro, oscuro],
+    ...[...new Set([...archivo("../../site/islas.js").matchAll(/data-accent=\\"(\w+)\\"/g)].map((m) => m[1]))].map((color) => [`[data-accent="${color}"]{`, "w-tint", claro, oscuro]),
+  ];
+  assert.equal(cielos.length, 3);
+  for (const [selector, fondo, deDia, deNoche] of cielos) {
+    for (const [bloque, letras] of [[selector, deDia], [`:root[data-theme="dark"] ${selector}`, deNoche]]) {
+      const cielo = colores(bloque, isla)[fondo];
+      for (const [nombre, minimo] of [["tinta", 4.5], ["tinta-2", 4.5], ["apagado", 4.5], ["acento-texto", 4.5], ["control", 3], ["foco", 3]]) {
+        const [a, b] = [letras[nombre], cielo].map(luminancia);
+        const razon = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        assert.ok(razon >= minimo, `${nombre} sobre ${bloque} ${cielo}: ${razon}`);
+      }
+    }
+  }
+});
+
 for (const [nombre, tema] of Object.entries({ dia, noche, impresion })) {
   test(`contraste: ${nombre}`, () => {
     assert.ok(tema.papel && tema.tarjeta && tema.tinta);
