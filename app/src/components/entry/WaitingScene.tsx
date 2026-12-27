@@ -2,7 +2,7 @@
 // Los segundos que tarda el servidor en anotar a alguien: de noche, la aguja busca y la persona camina adentro de su brújula, que se
 // puede hacer girar con el dedo. Queda en el mismo lugar que la credencial: cuando llega, lo único que cambia es que hay un QR.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { nameSize } from "@/components/aura/big-name.ts";
+import { nameSize, WIDE_ROOM } from "@/components/aura/big-name.ts";
 import { BigName } from "@/components/aura/BigName.tsx";
 import { isStill } from "@/components/aura/camera.ts";
 import { Dial } from "@/components/aura/Dial.tsx";
@@ -28,8 +28,6 @@ interface WaitingSceneProps {
   children?: ReactNode;
 }
 
-/** El lugar del nombre en una pantalla ancha, al lado de la brújula: el mismo que en la credencial (PassScene.tsx). */
-const WIDE_ROOM = { width: 570, height: 270, most: 136 };
 /** La isla se dibuja cuando la persona ya cayó: así el salto no comparte el cuadro con cientos de trazos, y en un celular barato no se corta. */
 const ISLE_AFTER_MS = 760;
 
