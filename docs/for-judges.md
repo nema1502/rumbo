@@ -9,15 +9,15 @@ For the judges of Stellar Hacks: Full Orbit, or for anyone who wants to see it i
 | 1 | [Watch a whole day](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en) | 142 made-up people arrive, eat, vote and make the sponsor pay, in a minute. Behind it there are [1,115 real transactions on testnet](evidence.md) |
 | 1 | [Build your own](https://rumbo-eventos.vercel.app/armar?lang=en) | Tap "Hackathon": an island appears with its gate, food, vote and sponsor already in place. It asks for an account only when you publish |
 | 1 | [Open the pool in Stellar's Lab](https://lab.stellar.org/r/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) | **Verified Build**: the code on the network is the one GitHub compiled from this repository. The [other three contracts](evidence.md) too |
-| 4 | `git clone https://github.com/nema1502/rumbo && cd rumbo/app && pnpm install && pnpm demo` | All of it on your computer, with contracts of your own on testnet. No keys to ask for |
+| 3 | `git clone https://github.com/nema1502/rumbo && cd rumbo/app && pnpm install && pnpm demo` | All of it on your computer, with contracts of your own on testnet. No keys to ask for |
 | 1 | `pnpm race`, in another terminal | Two tables send the same lunch at the same instant. The contract accepts one and refuses the other, in the same ledger |
-| 2 | [What works and what does not](status.md) | The honest list, piece by piece |
+| 1 | [What works and what does not](status.md) | The honest list, piece by piece |
 
 ## By criterion
 
 **Working product.** Eight commands run on testnet and fail if a number is off. `pnpm verify` is the whole journey. `pnpm presence` [really sends its six attempts to cheat](presence.md#a-run), and `pnpm vote` [two of its five](evidence.md): they are on the network as failed transactions, each with its reason. GitHub runs all eight once a day [on a clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml).
 
-**Innovation.** Two things that we did not find on Stellar: [the gate is the voter list](../contracts/rumbo-vote/README.md), and [a sponsor pays for each person that two phones signed for](presence.md), with a key that only the sponsor has: without a phone that they authorized, neither the organizer nor we can add anyone. And [who did parts of it before](alternatives.md).
+**Innovation.** Two things that we did not find on Stellar: [the gate is the voter list](../contracts/rumbo-vote/README.md), and [a sponsor pays for each person that two phones signed for](presence.md), with a key made on the sponsor's phone: without a phone that this key authorized, neither the organizer nor we can add anyone ([what you still have to trust](presence.md#at-the-door-of-the-app)). And [who did parts of it before](alternatives.md).
 
 **Market fit.** It is for people who run free community events of 30 to 500 people with a sponsor. One of us runs them. We [replayed one of our own workshops](replay.md): 49 confirmed, 35 came, and the sponsor would have paid for 35. [Two programs already pay per person who came](why.md#who-already-pays-per-person-who-came), one on its own closed platform and the other on trust. **Nobody outside the team has used Rumbo yet**, and that a sponsor would pay this way is a guess that we want to test. [Who has this problem, with sources](why.md), and [how Rumbo would pay for itself](why.md#how-it-would-pay-for-itself).
 
