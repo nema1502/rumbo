@@ -1,5 +1,5 @@
 // Qué pasa en el video para compartir, cuadro por cuadro. Es el día de la persona contado con la luz: se junta en el medio, y cada
-// cosa que hizo prende lo suyo, de a una; cae el número de llegada, la credencial juega con la luz y la persona saluda. Lo que no pasó
+// cosa que hizo prende lo suyo, de a una; cae el número de llegada, la credencial juega con la luz y el viento le mueve la ropa a la persona. Lo que no pasó
 // no se prende. Acá no se dibuja nada, y se prueba solo (tests/credencial-video.test.mjs).
 import type { Glow } from "../day.ts";
 import { NEEDLE } from "./layout.ts";
@@ -25,12 +25,12 @@ export interface Moment {
   seal: number;
   /** El destello del golpe del sello, de 1 a 0. */
   flash: number;
-  /** Cuánto hace que la persona saluda, en segundos. */
-  greets: number;
+  /** Cuánto hace que el viento le mueve la ropa a la persona, en segundos. */
+  sways: number;
 }
 
 /** Entera y quieta, como en la imagen. El video empieza y termina así: es su tapa, y al repetirse no salta. */
-export const stillOf = (glow: Glow): Moment => ({ glow, wave: 9999, front: 0, needle: NEEDLE.turn, stamp: 1, turn: [0, 0], size: 1, seal: 1, flash: 0, greets: 0 });
+export const stillOf = (glow: Glow): Moment => ({ glow, wave: 9999, front: 0, needle: NEEDLE.turn, stamp: 1, turn: [0, 0], size: 1, seal: 1, flash: 0, sways: 0 });
 
 /** Cuál de las cinco son las luces del marco. */
 const LAMPS = 2;
@@ -44,7 +44,8 @@ export function climbing(): (lights: readonly Spring[]) => number[] {
 /** En segundos: quieta, la luz que se junta, la ola con la que vuelve a salir y lo que tarda cada cosa en prenderse. */
 const [HOLD, GATHER, WAVE, EACH] = [0.4, 0.34, 1.1, 0.3];
 /** Con el número ya estampado, cuánto juega con la luz, y cuánto se queda quieta al final. */
-const [PLAY, REST] = [3.12, 0.4];
+export const PLAY = 3.12;
+const REST = 0.4;
 /** El sello cae con la credencial ya en juego: cuándo, contado desde ahí, cuánto tarda, de qué tamaño baja y cuánto dura su destello. */
 const [SEAL_AT, SEAL_FALL, SEAL_FROM, SEAL_FLASH] = [1, 0.4, 3.4, 0.3];
 /** Del centro de la credencial a la esquina más lejana. */
@@ -102,7 +103,7 @@ export function* momentsOf(glow: Glow, hasNumber: boolean, hasSeal = false): Gen
       size: size.value,
       seal: fallen < 0 ? 0 : fallen >= 1 ? 1 : SEAL_FROM + (1 - SEAL_FROM) * fallen ** 2,
       flash: hasSeal && t >= lands ? Math.max(0, 1 - (t - lands) / SEAL_FLASH) : 0,
-      greets: Math.max(0, Math.min(PLAY, t - plays)),
+      sways: Math.max(0, Math.min(PLAY, t - plays)),
     };
   }
 }

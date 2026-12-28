@@ -17,6 +17,7 @@ export const INCLUSION_FEE = "1000000";
 declare global {
   var __rumboRpc: rpc.Server | undefined;
   var __rumboHorizon: Horizon.Server | undefined;
+  var __rumboLedger: number | undefined;
 }
 
 /** Lo más que se espera una respuesta del nodo. Sin esto, un pedido que no se contesta deja trabada a su cuenta. */
@@ -39,6 +40,16 @@ export function getRpc(): rpc.Server {
   }
   return globalThis.__rumboRpc;
 }
+
+/**
+ * El último ledger donde este proceso vio entrar algo. El nodo público son varios detrás de una sola dirección, y no van todos a la par:
+ * el que contesta puede venir uno o dos ledgers atrás de lo que otro ya confirmó.
+ */
+export const sawLedger = (ledger: number): void => {
+  if (ledger > (globalThis.__rumboLedger ?? 0)) globalThis.__rumboLedger = ledger;
+};
+/** Si lo contestó un nodo que todavía no llegó hasta ahí. Su "no" no vale: quizás no conoce lo que se hizo recién. */
+export const isBehind = (latestLedger: number): boolean => latestLedger < (globalThis.__rumboLedger ?? 0);
 
 export function getHorizon(): Horizon.Server {
   assertTestnet();

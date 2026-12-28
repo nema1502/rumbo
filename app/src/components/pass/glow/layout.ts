@@ -40,8 +40,15 @@ export const LOW_ECLIPSE: Middle = { ...ECLIPSE, y: -43, number: -39, lead: { to
 /** De qué tamaño va el número: lo más grande que entra. */
 export const numberSize = (digits: number, { three }: Middle): number => (digits > 3 ? 112 : digits > 2 ? three : 200);
 
-/** La persona, parada adelante de la isla: cuánto mide de ancho y dónde pisa. */
-export const PERSON = { width: 108, feet: 192 } as const;
+/** La persona, parada adelante de la isla: cuánto mide de ancho y dónde pisa. Va del papel del nombre al pie del número, sin taparlo. */
+export const PERSON = { width: 136, feet: 221 } as const;
+/** Desde dónde puede empezar su cabeza. */
+const UNDER_NUMBER = 25;
+/** Con el nombre en dos renglones, o con lo que hace abajo, su papel es más alto: pisa más arriba y va un poco más chica. */
+export function standing(lines: number, hasRole: boolean): { width: number; feet: number } {
+  const feet = PERSON.feet - (lines - 1) * 17 - (hasRole ? 18 : 0);
+  return { feet, width: (PERSON.width * (feet - UNDER_NUMBER)) / (PERSON.feet - UNDER_NUMBER) };
+}
 
 /** El medio del aro que la rodea, contado desde el borde de la credencial. */
 export const HOOP = 17.5;
