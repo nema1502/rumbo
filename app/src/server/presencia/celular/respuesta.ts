@@ -25,7 +25,7 @@ function explain(error: unknown): SponsorError {
   return error instanceof ContractError && error.rawCode === TRANSFER_FAILED ? "organizer" : "network";
 }
 
-export const STATUS: Record<SponsorError, number> = { bad_request: 400, signature: 403, closed: 404, taken: 409, busy: 409, not_read: 409, organizer: 409, too_many: 429, full_today: 429, usdc: 502, network: 502 };
+export const STATUS: Record<SponsorError, number> = { bad_request: 400, signature: 403, closed: 404, taken: 409, changed: 409, busy: 409, not_read: 409, organizer: 409, too_many: 429, full_today: 429, usdc: 502, network: 502 };
 
 /** Quien pide, si la cuenta es suya. `isLooking`: mirar no gasta de su tope. */
 export async function callerOf(caller: Partial<SponsorCaller>, deal: Deal, isLooking: boolean): Promise<string> {

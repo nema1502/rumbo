@@ -4,6 +4,7 @@
 // llave está en este celular: el enlace solo no alcanza, y quien organiza, que también lo tiene, no puede autorizar a nadie.
 import { bytesToBase64url } from "../qr-codec.ts";
 import { knownDeviceKey } from "../llave-dispositivo.ts";
+import { deviceLetters } from "../presencia-lectura.ts";
 import { createDesk, type DeskOptions, type Doing } from "./desk.ts";
 import { hasSponsorKeys } from "./phone-keys.ts";
 import type { EventSponsorAction, EventSponsorState } from "./types.ts";
@@ -25,6 +26,7 @@ export type EventSponsor = ReturnType<typeof createEventSponsor>;
 
 export function createEventSponsor({ token, eventId, onChange, url = `/api/auspiciar/${token}`, ...options }: DeskOptions & { token: string; eventId: string; onChange?(view: EventSponsorView): void }) {
   const { deal } = options;
+  const { perPerson, maxPeople, advance } = deal;
   let view: EventSponsorView = { state: null, doing: null, changing: null, isUnsaved: false };
   const show = (change: Partial<EventSponsorView>) => {
     view = { ...view, ...change };
@@ -33,7 +35,9 @@ export function createEventSponsor({ token, eventId, onChange, url = `/api/auspi
   const desk = createDesk<EventSponsorState, EventSponsorAction>({
     ...options,
     url,
-    onAnswer: ({ state }) => show({ state }),
+    begin: { action: "start", shown: { perPerson, maxPeople, advance } },
+    // Las seis letras salen acá, de la llave que se va a firmar: si valieran las que dice el servidor, podría mostrar un celular y autorizar otro.
+    onAnswer: ({ state }) => show({ state: state && { ...state, phones: state.phones.map((phone) => ({ ...phone, letters: deviceLetters(phone.key) })) } }),
     onDoing: (doing) => show({ doing: view.changing ? null : doing }),
   });
 
@@ -58,7 +62,7 @@ export function createEventSponsor({ token, eventId, onChange, url = `/api/auspi
       show({ changing: key });
       try {
         const ask = () => desk.ask({ action: "phone", key, counts });
-        await desk.signAll(await ask(), ask, { key, counts });
+        await desk.signAll(await ask(), ask, { steps: ["phone"], phone: { key, counts } });
       } finally {
         show({ changing: null, doing: null });
       }

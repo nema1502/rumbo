@@ -13,6 +13,7 @@ import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import type { Deal } from "@/lib/sponsor/types.ts";
 import type { WorldLook } from "@/world/types.ts";
+import { Reload } from "./Reload.tsx";
 import type { SeatTrouble } from "./seat-view.ts";
 import "./seat.css";
 
@@ -65,12 +66,16 @@ export function DealScene({ tone, look, event, isle, deal, isHalf, isLooking, is
   ) : (
     <>
       {trouble && <Aviso tono="alerta">{t(`auspicia.falla.${trouble}`)}</Aviso>}
-      {/* Un formulario, y no onClick: lo que se toca antes de que la página despierte no se pierde. */}
-      <form ref={form} action={() => form.current ? onDeposit(form.current) : undefined}>
-        <Boton type="submit" disabled={isLooking} aria-busy={isLooking || undefined}>
-          {isLooking ? t("auspicia.trato.buscando") : isHalf ? t("auspicia.trato.seguir") : t("auspicia.trato.boton", { n: total })}
-        </Boton>
-      </form>
+      {trouble === "changed" ? (
+        <Reload />
+      ) : (
+        // Un formulario, y no onClick: lo que se toca antes de que la página despierte no se pierde.
+        <form ref={form} action={() => form.current ? onDeposit(form.current) : undefined}>
+          <Boton type="submit" disabled={isLooking} aria-busy={isLooking || undefined}>
+            {isLooking ? t("auspicia.trato.buscando") : isHalf ? t("auspicia.trato.seguir") : t("auspicia.trato.boton", { n: total })}
+          </Boton>
+        </form>
+      )}
       <div className="scene-note">
         <span>{t("auspicia.trato.nota")}</span>
         <Why title={t("auspicia.llave.titulo")}>

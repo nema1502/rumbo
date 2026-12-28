@@ -117,6 +117,9 @@ export async function createGame(game: Terms & { eventId: string; account: strin
   return (await openGame(game.eventId, game.account)) as TakenSponsor;
 }
 
+/** El juego que abrió ese auspicio en esa puerta, o null. */
+export const gameAt = (gate: string, poolId: number) => oneSponsor("kind = 'game' AND pool_id = ? AND event_id = (SELECT event_id FROM event_gates WHERE contract_id = ?)", [poolId, gate]);
+
 export async function gamesSince(iso: string): Promise<number> {
   return Number((await getDb().one("SELECT COUNT(*) AS n FROM phone_sponsors WHERE kind = 'game' AND created_at > ?", [iso]))?.n ?? 0);
 }
@@ -135,9 +138,9 @@ export async function saveInvite(eventId: string, token: string, terms: Terms): 
   await getDb().run("UPDATE phone_sponsors SET per_person = ?, max_people = ?, advance = ? WHERE kind = 'event' AND event_id = ? AND account IS NULL", [Number(terms.perPerson), terms.maxPeople, Number(terms.advance), eventId]);
 }
 
-/** La toma el celular de quien auspicia. Es de quien llega primero: false si ya la tenía otro. */
-export async function takeInvite(id: string, account: string): Promise<boolean> {
-  return (await getDb().run("UPDATE phone_sponsors SET account = ? WHERE id = ? AND (account IS NULL OR account = ?)", [account, id, account])) > 0;
+/** La toma el celular de quien auspicia, con los montos que vio. False: ya la tenía otro, o los montos cambiaron recién. */
+export async function takeInvite({ id, perPerson, maxPeople, advance }: PhoneSponsor, account: string): Promise<boolean> {
+  return (await getDb().run("UPDATE phone_sponsors SET account = ? WHERE id = ? AND (account IS NULL OR account = ?) AND per_person = ? AND max_people = ? AND advance = ?", [account, id, account, Number(perPerson), maxPeople, Number(advance)])) > 0;
 }
 
 /** La corta, si la plata no se puso ni está en camino. */

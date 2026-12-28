@@ -20,6 +20,7 @@ const { getRepo } = await import("../src/server/repo.ts");
 const T = await import("../src/server/presencia/tablas.ts");
 const { sponsorshipState } = await import("../src/server/presencia/pozo-evento.ts");
 const { invitedTo, phoneTablesReady } = await import("../src/server/presencia/celular/tablas.ts");
+const { cancelInvite } = await import("../src/server/presencia/celular/invitacion.ts");
 
 test("un auspicio abierto antes de la 044 queda igual, y después puede haber otro sin llave", { skip: MOTOR === "postgres" && "la base de esa corrida ya viene migrada" }, async (t) => {
   t.after(closeDb);
@@ -34,6 +35,7 @@ test("un auspicio abierto antes de la 044 queda igual, y después puede haber ot
   if (MOTOR !== "sqlite") {
     assert.deepEqual([await phoneTablesReady(), await invitedTo(event.id)], [false, null]);
     assert.equal((await sponsorshipState(event.id, { chain: false })).authorizedBy, "panel");
+    assert.deepEqual(await cancelInvite(event.id), { ok: false, error: "no_gate" });
   }
 
   process.env[variable] = todas;

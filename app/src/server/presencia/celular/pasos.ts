@@ -194,11 +194,15 @@ export async function askAboutPhone(from: TakenSponsor, deal: Deal, term: KeyTer
  * Manda lo que firmó el celular, si es lo que se le dio a firmar y la firma es de su cuenta. Lo que ya se hizo se saltea: puede haber
  * llegado desde otra pestaña. Si algo no entró, lanza por qué, y nextToSign lo vuelve a pedir. Se llama con el turno de esa persona.
  */
-export async function sendSigned(from: TakenSponsor, deal: Deal, signed: readonly Signed[]): Promise<void> {
+export async function sendSigned(from: TakenSponsor, deal: Deal, signed: unknown): Promise<void> {
+  if (!isSigned(signed)) throw new Refused("bad_request");
   const { sponsor, steps } = await catchUp(from);
   const results = await Promise.allSettled(signed.map((one) => sendOne(sponsor, deal, steps, one)));
   for (const result of results) if (result.status === "rejected") throw result.reason;
 }
+
+/** Son dos como mucho: los que nextToSign pide juntos. */
+const isSigned = (raw: unknown): raw is Signed[] => Array.isArray(raw) && raw.length <= 2 && raw.every((one) => typeof one === "object" && one !== null);
 
 async function sendOne(sponsor: TakenSponsor, deal: Deal, steps: Map<string, SponsorStep>, { step, key, signature: text }: Signed): Promise<void> {
   const name = step === "phone" ? phoneStep(String(key)) : step;

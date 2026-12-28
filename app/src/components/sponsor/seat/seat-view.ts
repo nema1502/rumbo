@@ -56,6 +56,6 @@ export type SeatTrouble = "network" | "offline" | "busy" | "usdc" | "organizer" 
 export function troubleOf(error: SponsorFailed["error"], isClosing = false): SeatTrouble {
   if (error === "offline" || error === "busy" || error === "usdc" || error === "organizer") return error;
   if (error === "too_many" || error === "full_today") return "many";
-  if (error === "wont_sign") return "changed";
+  if (error === "wont_sign" || error === "changed") return "changed";
   return isClosing && error === "bad_request" ? "early" : "network";
 }

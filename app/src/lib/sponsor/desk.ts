@@ -33,12 +33,21 @@ export interface DeskOptions {
   wait?(ms: number): Promise<void>;
 }
 
-interface Desk<State> extends DeskOptions {
+interface Desk<State, Action> extends DeskOptions {
   url: string;
+  /** El pedido con que se empieza a poner la plata. */
+  begin: Action;
   /** Con cada respuesta que trae cómo quedó, también si algo falló. */
   onAnswer(answer: SponsorAnswer<State>): void;
   onDoing(doing: Doing): void;
 }
+
+/** Lo que se tocó: qué pasos se firman con ese toque y, si es sobre un celular, cuál y para qué. */
+export interface Touch {
+  steps: ReadonlyArray<SignRequest["step"]>;
+  phone?: { key: string; counts: boolean };
+}
+const PUT_MONEY: Touch["steps"] = ["money", "station", "deposit"];
 
 const TIMEOUT_MS = 100_000;
 /** Con otra pestaña en lo mismo se espera un rato, y si la red no contesta se insiste, antes de decir que no se pudo. */
@@ -59,7 +68,7 @@ const loadSigning = () =>
 /** Adelantar trabajo nunca falla: si algo no se puede, lo dice el toque. */
 const quietly = (work: Promise<unknown>): Promise<void> => work.then(() => undefined, () => undefined);
 
-export function createDesk<State extends { station: number | null }, Action extends { action: string }>({ deal, url, fetchImpl, keys: given, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), onAnswer, onDoing }: Desk<State>) {
+export function createDesk<State extends { station: number | null }, Action extends { action: string }>({ deal, url, begin, fetchImpl, keys: given, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), onAnswer, onDoing }: Desk<State, Action>) {
   /** Cuánto se le suma al reloj de este celular para tener la hora del servidor. */
   let clock = 0;
   let mine: Promise<{ keys: SponsorKeys; caller: SponsorCaller }> | null = null;
@@ -94,11 +103,12 @@ export function createDesk<State extends { station: number | null }, Action exte
     }
   }
 
-  /** Firma lo que pide esa respuesta, y lo que pidan las que siguen, hasta que no falte nada. `phone`: el celular que se tocó. */
-  async function signAll(first: SponsorAnswer<State>, again: () => Promise<SponsorAnswer<State>>, phone?: { key: string; counts: boolean }): Promise<void> {
+  /** Firma lo que pide esa respuesta, y lo que pidan las que siguen, hasta que no falte nada. Con un paso que no es de ese toque no firma ninguno. */
+  async function signAll(first: SponsorAnswer<State>, again: () => Promise<SponsorAnswer<State>>, { steps, phone }: Touch): Promise<void> {
     const { signRequest, WontSign } = await loadSigning();
     const { keys } = await identity();
     const sign = async (requests: SignRequest[], station: number | null): Promise<Signed[]> => {
+      if (!requests.every(({ step }) => steps.includes(step))) throw new SponsorFailed("wont_sign");
       try {
         return await Promise.all(requests.map((request) => signRequest(request, { deal, account: keys.account, station, phone }, keys.sign)));
       } catch (error) {
@@ -121,7 +131,7 @@ export function createDesk<State extends { station: number | null }, Action exte
   /** Empieza, o sigue lo que estaba a medias. Quien toca el botón mientras se prepara su cuenta espera eso, y no pide dos veces. */
   const start = () =>
     (starting ??= (async () => {
-      const answer = await ask({ action: "start" } as unknown as Action);
+      const answer = await ask(begin);
       begun = { answer, at: Date.now() };
       return answer;
     })().finally(() => (starting = null)));
@@ -138,12 +148,12 @@ export function createDesk<State extends { station: number | null }, Action exte
     /** Crea su cuenta en la red antes de que toque el botón. */
     prepare: () => quietly(start()),
     /** Pone la plata: firma cada paso que falta. Los dos usos empiezan igual. */
-    async deposit(phone?: { key: string; counts: boolean }): Promise<void> {
+    async deposit(phone?: Touch["phone"]): Promise<void> {
       onDoing("account");
       try {
         const ready = begun && begun.answer.sign.length > 0 && Date.now() - begun.at < STILL_GOOD_MS ? begun.answer : null;
         begun = null;
-        await signAll(ready ?? (await start()), start, phone);
+        await signAll(ready ?? (await start()), start, phone ? { steps: [...PUT_MONEY, "phone"], phone } : { steps: PUT_MONEY });
       } finally {
         begun = null;
         onDoing(null);
