@@ -8,6 +8,7 @@ import { createHmac } from "node:crypto";
 import type { CredentialKind } from "../lib/credential-kinds.ts";
 import { earliestIso } from "../lib/fecha-iso.ts";
 import { base32Encode, constantTimeEqual, isValidPassId } from "../lib/qr-codec.ts";
+import { archivedReceipt, type ArchivedReceipt } from "./evidencia.ts";
 import { baseUrl } from "./env.ts";
 import { getEventQrKeys } from "./qr-keys.ts";
 import { explorerUrl, reportNetwork, type ReportNetwork } from "./explorador.ts";
@@ -49,6 +50,7 @@ export type AttendanceVerification =
       checkedInAt: string | null;
       /** El enlace a la transacción de entrada en stellar.expert, si ya llegó al contrato. */
       txUrl: string | null;
+      archivedReceipt: ArchivedReceipt | null;
       network: ReportNetwork;
     };
 
@@ -85,6 +87,7 @@ export async function verifyAttendance(passId: string, code: string | null | und
   const network = reportNetwork();
   const checkedIn = view.pass.status === "checked_in";
   const entry = checkedIn ? await firstEntry(id, view.pass.checkedInAt, repo) : { at: null, txHash: null };
+  const archived = entry.txHash ? await archivedReceipt(view.event.id, entry.txHash) : null;
   const { name, startsAt, endsAt, timezone, place, venue, organizerName } = view.event;
   return {
     found: true,
@@ -93,7 +96,8 @@ export async function verifyAttendance(passId: string, code: string | null | und
     role: view.ticketType.credentialKind,
     checkedIn,
     checkedInAt: entry.at,
-    txUrl: entry.txHash ? explorerUrl(network, "tx", entry.txHash) : null,
+    archivedReceipt: archived,
+    txUrl: entry.txHash && !archived ? explorerUrl(network, "tx", entry.txHash) : null,
     network,
   };
 }

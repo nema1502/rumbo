@@ -4,6 +4,7 @@
 // contrato y trae lo que falte.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Recibo } from "@/components/verificacion/Recibo.tsx";
 import { Comprobar } from "@/components/Comprobar.tsx";
 import { Aviso, Boton, BotonEnlace, Campo, Chip, Tarjeta } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
@@ -526,17 +527,26 @@ export function PanelCliente({
       )}
 
       {/* Lo que contestó la verificación, pegado a su botón: arriba, junto a los contadores, no se veía que había contestado. */}
-      <div role="status">
-        <DetalleCadena cadena={cadena} nombreDe={nombreDe} timezone={state.event.timezone} />
-      </div>
-      <div className="panel-accion">
-        <p className="panel-accion-estado" suppressHydrationWarning>
-          {cadena.result ? t("panel.cadena.ultima", { fecha: fechaHora(lang, state.event.timezone, cadena.result.syncedAt) }) : t("panel.cadena.nunca")}
-        </p>
-        <Boton onClick={actualizarDesdeCadena} disabled={cadena.busy} aria-busy={cadena.busy}>
-          {cadena.busy ? t("panel.cadena.trabajando") : t("panel.cadena.boton")}
-        </Boton>
-      </div>
+      {state.archivedReceipt ? (
+        <Tarjeta className="cadena-detalle">
+          <p>{t("panel.cadena.reinicio")}</p>
+          <Recibo receipt={state.archivedReceipt} lang={lang} timezone={state.event.timezone} />
+        </Tarjeta>
+      ) : (
+        <>
+          <div role="status">
+            <DetalleCadena cadena={cadena} nombreDe={nombreDe} timezone={state.event.timezone} />
+          </div>
+          <div className="panel-accion">
+            <p className="panel-accion-estado" suppressHydrationWarning>
+              {cadena.result ? t("panel.cadena.ultima", { fecha: fechaHora(lang, state.event.timezone, cadena.result.syncedAt) }) : t("panel.cadena.nunca")}
+            </p>
+            <Boton onClick={actualizarDesdeCadena} disabled={cadena.busy} aria-busy={cadena.busy}>
+              {cadena.busy ? t("panel.cadena.trabajando") : t("panel.cadena.boton")}
+            </Boton>
+          </div>
+        </>
+      )}
     </section>
   );
 }

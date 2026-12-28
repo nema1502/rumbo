@@ -388,6 +388,18 @@ Solo lee: la base (SQLite o Postgres, la del entorno o la de `.env.local`) y la 
 
 No lleva nombres, correos ni códigos, pero las cuentas y las transacciones se pueden relacionar entre sí: guardala en una carpeta privada, fuera del repositorio. Si la red contesta mal un momento, insiste. Si Horizon ya no tiene una transacción, lo dice y no guarda nada, en vez de dejar un hueco.
 
+### Guardar los recibos, para después del reinicio
+
+La verificación de un certificado y el panel llevan a la red, y después de un reinicio ahí ya no hay nada. Con el archivo de arriba, los recibos quedan en la base:
+
+```sh
+node scripts/evidencia-guardar.mjs --evento <slug> --archivo ~/evidencia-rumbo/<slug>/evidencia.json
+```
+
+**Escribe en la base**, la de las variables del entorno: no lee `.env.local`. En Postgres hace falta la migración `040-evidencia.sql`; sin ella, la verificación y el panel andan como siempre. Comprueba que el archivo sea de ese evento y esté completo, pero no quién lo hizo: usá solo el tuyo.
+
+Guardarlos no cambia nada a la vista. Cuando Stellar confirme el reinicio, se corre de nuevo con `--reinicio-confirmado AAAA-MM-DDTHH:MM:SSZ`, la hora UTC en que fue. Desde ahí, y sin vuelta atrás, los certificados de ese evento muestran lo guardado en lugar del enlace, y el panel deja de ofrecer la verificación. Que la red tarde, o que una transacción no aparezca, no es un reinicio.
+
 ## Probarlo
 
 **Batería completa desde la raíz del repo:** `bash scripts/check.sh`. Hace falta
