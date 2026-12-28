@@ -18,7 +18,8 @@
 //   --seguir                 no repite lo que ya quedó: para retomar si se cortó
 //   --pieza video,bucle      cuáles se arman: video, bucle y vertical
 //   --salida <carpeta>       dónde quedan. Si no se dice, en data/video/listo
-//   --musica <archivo>       le pone música al video y al vertical. Sin esto van en silencio, y se entienden igual
+//   --musica <archivo>       le pone música al video o al vertical. Si cada uno lleva la suya, se corre una vez por cada uno, con
+//                            --lang y --pieza. Sin esto van en silencio, y se entienden igual
 //
 // En orden: lib/video/takes.mjs dice qué se filma, lib/video/stage/scenes.js cómo se ve cada escena, y lib/video/words.mjs qué se
 // lee. Hacen falta Chrome y ffmpeg (FFMPEG=<ruta>, o en el PATH), y no hace falta ninguna clave. Tarda unos quince minutos por idioma.
@@ -53,7 +54,8 @@ const { values: options } = parseArgs({
 /** El evento de muestra de siempre, en cada idioma. */
 const SAMPLE = { en: "community-hackathon", es: "hackaton-de-la-comunidad" };
 
-/** De qué tomas sale cada escena, y en el video parado cuáles cambian. Con --escena se puede nombrar una escena o una toma. */
+/** De qué tomas sale cada escena, y en el video parado cuáles cambian: las que no tienen ninguna se dibujan enteras. Con --escena se
+ *  puede nombrar una escena o una toma. */
 const SCENES = {
   problem: [], intro: ["build"], build: ["build"], gate: ["gate"], again: ["gate"], sponsor: ["gate", "crowd"], vote: ["vote"], wall: ["wall"], race: ["race", "gate"], end: [],
   phones: ["gate"],
