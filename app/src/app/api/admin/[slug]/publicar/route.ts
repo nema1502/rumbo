@@ -9,6 +9,7 @@
 // si el despliegue falló. Apenas el evento abre se crean los stands que se eligieron en su isla (world/after-publish.ts). El primer paso
 // borra la cookie de "Publicar el evento" (publicar-pedido.ts).
 import { NextResponse, type NextRequest } from "next/server";
+import { solanaConfigured } from "@/server/red-evento.ts";
 import { publishStep } from "@/server/kit/publicar.ts";
 import { PUBLISH_INTENT_COOKIE } from "@/server/kit/publicar-pedido.ts";
 import { authorizePanelRequest } from "@/server/panel-sesion.ts";
@@ -34,7 +35,11 @@ export async function POST(request: NextRequest, { params }: Context) {
   }
   // Un borrador que se retoma después de su día: publicarlo abriría la inscripción de algo que ya terminó.
   if (!auth.event.published && hasEnded(auth.event)) return NextResponse.json({ error: "past_date" }, { status: 422, headers: NO_STORE });
-  const step = await publishStep(getRepo(), auth.event);
+  const chain = request.headers.get("x-rumbo-chain") ?? undefined;
+  if ((chain !== undefined && chain !== "stellar" && chain !== "solana") || (chain === "solana" && !solanaConfigured())) {
+    return NextResponse.json({ error: "network_unavailable" }, { status: 422, headers: NO_STORE });
+  }
+  const step = await publishStep(getRepo(), auth.event, undefined, chain);
   let response: NextResponse;
   if (!step.ok) {
     if (step.reason === "deploy_failed") console.error(`[publicar] No se pudo preparar una credencial de ${slug}: ${step.detail ?? ""}`);

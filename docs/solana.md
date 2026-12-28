@@ -2,7 +2,13 @@
 
 Cómo guarda Rumbo en Solana las inscripciones, las entradas y los canjes sin un programa propio. La red principal de Rumbo es Stellar ([docs/architecture.md](architecture.md), en inglés): esta es una segunda edición, en devnet, hecha para la hackatón de Dev3pack, de noviembre de 2026. El resto de la app (escáner sin conexión, panel, importación de la lista de Luma, equipos, premios, insignia para LinkedIn, API y servidor MCP) es la misma de siempre y se describe en [docs/stack.md](stack.md), escrito para la edición de Stellar.
 
-El código vive en `app/src/server/solana/`. Su interfaz es `index.ts`; la app usa la cadena solo a través de lo que ese archivo exporta. Para un tipo de credencial ya publicado, `rumboPass` elige la red por la dirección del contrato. Cambiar `RUMBO_CHAIN` no convierte los contratos existentes a otra red. Los enlaces a contratos y transacciones reconocibles también siguen el identificador. Esto no configura proveedores ni habilita por sí solo la creación de eventos en otra red.
+El código vive en `app/src/server/solana/`. Su interfaz es `index.ts`; la app usa la cadena solo a través de lo que ese archivo exporta. Para un tipo de credencial ya publicado, `rumboPass` elige la red por la dirección del contrato. Cambiar `RUMBO_CHAIN` no convierte los contratos existentes a otra red. Los enlaces a contratos y transacciones reconocibles también siguen el identificador. La dirección no configura proveedores por sí sola.
+
+## Elegir al publicar
+
+En la web de Stellar, si el servidor tiene configurada la cuenta de Solana, quien organiza puede elegir la red de prueba antes del primer paso de publicación. Stellar queda seleccionada por defecto. Sin configuración adicional no aparece el selector. Una puerta de dos firmas requiere Stellar. La edición anterior con `RUMBO_CHAIN=solana` sigue siendo exclusiva de Solana.
+
+La pantalla manda `x-rumbo-chain: stellar` o `x-rumbo-chain: solana` en el POST de publicación. Una opción desconocida o Solana sin configurar devuelve 422 (`network_unavailable`). El primer contrato fija la red: los reintentos y las credenciales del equipo usan esa misma red aunque se cierre la pestaña. No hace falta migrar los borradores. La verificación de la red de prueba sigue siendo obligatoria al operar.
 
 ## La idea
 

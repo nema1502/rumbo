@@ -3,7 +3,7 @@
 // apenas están las de quienes se inscriben, la puerta se abre, hay papelitos y queda un solo botón: compartir. Las del equipo se
 // siguen preparando mientras tanto, sin frenar nada. Cómo se piden los pasos está en usePublicar.ts.
 import Link from "next/link";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DancingMark } from "@/components/marca/DancingMark.tsx";
 import { useFreeFrame } from "@/components/world/build/useFreeFrame.ts";
 import { useT } from "@/i18n/client.tsx";
@@ -35,12 +35,14 @@ interface PublicandoProps {
   slug: string;
   initial: PublishProgress;
   autoStart: boolean;
+  chooseNetwork?: boolean;
   event: PublishedWorld;
 }
 
-export function Publicando({ slug, initial, autoStart, event }: PublicandoProps) {
+export function Publicando({ slug, initial, autoStart, chooseNetwork, event }: PublicandoProps) {
   const t = useT();
-  const { avance, problema, corriendo, empezado, seguir } = usePublicar(slug, initial, autoStart);
+  const [chain, setChain] = useState<"stellar" | "solana">("stellar");
+  const { avance, problema, corriendo, empezado, seguir } = usePublicar(slug, initial, autoStart && !chooseNetwork, chooseNetwork ? chain : undefined);
   const { name, city, capacity, hour, world, credentials } = event;
   const { published } = avance;
   const [hueco, frame] = useFreeFrame();
@@ -75,6 +77,17 @@ export function Publicando({ slug, initial, autoStart, event }: PublicandoProps)
       <footer>
         {empezado && <Luces credentials={credentials} avance={avance} corriendo={corriendo} />}
         {problema && <Tropiezo problema={problema} yaAbrio={published} borrador={borrador} onSeguir={() => void seguir()} />}
+        {chooseNetwork && !empezado && (
+          <fieldset>
+            <legend>{t("kit.publicando.red")}</legend>
+            {(["stellar", "solana"] as const).map((value) => (
+              <label key={value}>
+                <input type="radio" name="chain" value={value} checked={chain === value} onChange={() => setChain(value)} />
+                {value === "stellar" ? "Stellar" : "Solana"}
+              </label>
+            ))}
+          </fieldset>
+        )}
         {!empezado && (
           <button type="button" className="publish-go" onClick={() => void seguir()}>
             {t("kit.publicando.publicar")}
@@ -171,6 +184,7 @@ function Tropiezo({ problema, yaAbrio, borrador, onSeguir }: TropiezoProps) {
     fallo: [yaAbrio ? "kit.publicando.errorEquipo" : "kit.publicando.error", boton("kit.publicando.reintentar", onSeguir)],
     // Al recargar, la página pide entrar de nuevo y después sigue desde donde quedó.
     sesion: ["kit.publicando.errorSesion", boton("kit.publicando.entrar", () => location.reload())],
+    red: ["kit.publicando.errorRed", boton("kit.publicando.reintentar", () => location.reload())],
     pasada: ["kit.publicando.errorPasada", volver("kit.publicando.otraFecha")],
     fecha: ["kit.publicando.errorFecha", volver("kit.publicando.volverBorrador")],
     borrador: ["kit.publicando.errorBorrador", volver("kit.publicando.volverBorrador")],

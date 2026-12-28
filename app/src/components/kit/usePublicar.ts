@@ -10,8 +10,8 @@ const AUTO_RETRIES = 2;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Por qué se detuvo. Cada uno tiene su frase y su salida en Publicando.tsx. */
-export type Problema = "fallo" | "borrador" | "tope" | "fecha" | "pasada" | "sesion";
-const POR_MOTIVO: Partial<Record<PublishFailure | "past_date", Problema>> = { too_many_contracts: "tope", gate_date: "fecha", past_date: "pasada" };
+export type Problema = "fallo" | "borrador" | "tope" | "fecha" | "pasada" | "sesion" | "red";
+const POR_MOTIVO: Partial<Record<PublishFailure | "past_date" | "network_unavailable", Problema>> = { too_many_contracts: "tope", gate_date: "fecha", past_date: "pasada", network_unavailable: "red" };
 
 interface Publicacion {
   avance: PublishProgress;
@@ -25,7 +25,7 @@ interface Publicacion {
 
 const pendiente = ({ published, done, total }: PublishProgress) => !published || done < total;
 
-export function usePublicar(slug: string, initial: PublishProgress, autoStart: boolean): Publicacion {
+export function usePublicar(slug: string, initial: PublishProgress, autoStart: boolean, chain?: "stellar" | "solana"): Publicacion {
   const [avance, setAvance] = useState(initial);
   const [problema, setProblema] = useState<Problema | null>(null);
   const [corriendo, setCorriendo] = useState(false);
@@ -42,7 +42,7 @@ export function usePublicar(slug: string, initial: PublishProgress, autoStart: b
     let fallos = 0;
     try {
       while (vivo.current) {
-        const res = await fetch(`/api/admin/${encodeURIComponent(slug)}/publicar`, { method: "POST", cache: "no-store" }).catch(() => null);
+        const res = await fetch(`/api/admin/${encodeURIComponent(slug)}/publicar`, { method: "POST", cache: "no-store", headers: chain ? { "x-rumbo-chain": chain } : undefined }).catch(() => null);
         if (res?.ok) {
           fallos = 0;
           const actual = (await res.json()) as PublishProgress;
@@ -57,7 +57,7 @@ export function usePublicar(slug: string, initial: PublishProgress, autoStart: b
         }
         if (res?.status === 401) return setProblema("sesion");
         if (res?.status === 422) {
-          const { error } = (await res.json().catch(() => ({}))) as { error?: PublishFailure | "past_date" };
+          const { error } = (await res.json().catch(() => ({}))) as { error?: PublishFailure | "past_date" | "network_unavailable" };
           return setProblema((error && POR_MOTIVO[error]) ?? "borrador");
         }
         if (++fallos > AUTO_RETRIES) return setProblema("fallo");
@@ -67,7 +67,7 @@ export function usePublicar(slug: string, initial: PublishProgress, autoStart: b
       enCurso.current = false;
       if (vivo.current) setCorriendo(false);
     }
-  }, [slug]);
+  }, [slug, chain]);
 
   useEffect(() => {
     vivo.current = true;
