@@ -44,6 +44,8 @@ En el equipo hay quien organizó [18 eventos de comunidad](https://luma.com/user
 
 La lista de ese día también dice 35. Pero esa lista la escribe quien organiza, y en un trato así es también quien cobra. **Acá firman dos celulares por cada persona.**
 
+Pagar por quien fue no lo inventamos nosotros. MLH les devuelve la plata a quienes organizan sus eventos de Hacktoberfest [por cada entrada verificada](https://hacktoberfest-handbook.mlh.com/reimbursements), solo en su propia plataforma. Una [oferta de Microsoft para comunidades](https://plainsightevents.com/microsoft) cubre la comida a 15 dólares por persona, y pide el número y una foto. A ese precio, los 14 lugares vacíos de aquel sábado son 210 dólares.
+
 Rumbo es para quienes organizan eventos gratis de comunidad, de 30 a 500 personas, con alguien que auspicia: meetups, hackatones, clubes universitarios, capítulos de Stellar. [Quién más tiene este problema, y qué sigue siendo una hipótesis](docs/why.md), en inglés.
 
 ## Qué hace

@@ -44,6 +44,8 @@ One of us has hosted [18 community events](https://luma.com/user/usr-SGB2SamT5N1
 
 That day's guest list also says 35. But the organizer writes that list, and in a deal like this one the organizer is also who gets paid. **Here, two phones sign for each person.**
 
+Paying per person who came is not our idea. MLH pays the organizers of its Hacktoberfest events back [for each verified check-in](https://hacktoberfest-handbook.mlh.com/reimbursements), only on its own platform. A [Microsoft offer for user groups](https://plainsightevents.com/microsoft) covers food at 15 dollars per person, and asks for the number and a photo. At that price, the 14 empty seats of that Saturday are 210 dollars.
+
 Rumbo is for people who run free community events of 30 to 500 people with a sponsor: meetups, hackathons, university clubs, Stellar chapters. [Who else has this problem, and what is still a guess](docs/why.md).
 
 ## What it does
