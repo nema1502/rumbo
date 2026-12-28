@@ -34,7 +34,7 @@ writeFileSync(join(datos, "despliegue.json"), JSON.stringify({ wasmHash, asset, 
 for (const name of Object.keys(process.env)) if (/^(RUMBO|STELLAR|SOLANA|POLLAR|NEXT_PUBLIC|DATABASE)_/.test(name)) delete process.env[name];
 Object.assign(process.env, { RUMBO_REPO: "sqlite", RUMBO_DATA_DIR: datos, RUMBO_DEPLOY_JSON: join(datos, "despliegue.json"), STELLAR_NETWORK: "testnet", STELLAR_SPONSOR_SECRET: servidor.secret(), STELLAR_SPARE_ACCOUNTS: "0" });
 
-const { getRpc, fundWithFriendbot, rumboPass } = await import("../src/server/stellar.ts");
+const { getRpc, fundWithFriendbot, isAlreadyDone, rumboPass } = await import("../src/server/stellar.ts");
 const { getRepo } = await import("../src/server/repo.ts");
 const { closeDb } = await import("../src/server/base/index.ts");
 const { explorerUrl } = await import("../src/server/explorador.ts");
@@ -57,9 +57,11 @@ globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcom
 // Cada transacción que entró a un ledger pasa por acá, también si falló: así cada paso muestra las suyas, y no solo las que
 // devuelve. Una que venció sin entrar no está en la red, y su enlace no llevaría a nada.
 const landed = [];
+const asked = new Set();
 const rpc = getRpc();
 const find = rpc.getTransaction.bind(rpc);
 rpc.getTransaction = async (hash) => {
+  asked.add(hash);
   const found = await find(hash);
   if (found.status !== "NOT_FOUND" && !landed.includes(hash)) landed.push(hash);
   return found;
@@ -68,6 +70,13 @@ rpc.getTransaction = async (hash) => {
 const segundos = () => `${String(Math.round((Date.now() - T0) / 1000)).padStart(3)} s`;
 const titulo = (texto) => console.log(`\n${texto}`);
 const enlace = (hash) => console.log(`          ${explorerUrl("testnet", "tx", hash)}`);
+
+/** Los enlaces de lo que entró a la red desde `since`. Por lo que no se confirmó a tiempo se pregunta una vez más. */
+async function showLinks(since) {
+  await Promise.all([...asked].filter((hash) => !landed.includes(hash)).map((hash) => rpc.getTransaction(hash).catch(() => undefined)));
+  asked.clear();
+  landed.slice(since).forEach(enlace);
+}
 
 /** La red de prueba a veces contesta tarde: se insiste, cada vez con más espera. Lo que dice que no de verdad (`final`) no se repite. */
 async function insist(what, work) {
@@ -80,7 +89,7 @@ async function insist(what, work) {
 
 /** Un paso que tiene que salir bien. Si son varios trabajos van a la vez, y se insiste con cada uno por su lado. */
 async function paso(texto, ...works) {
-  const antes = landed.length;
+  const since = landed.length;
   const [result] = await Promise.all(
     works.map((work) =>
       insist(texto, async () => {
@@ -92,7 +101,7 @@ async function paso(texto, ...works) {
     ),
   );
   console.log(`  [${segundos()}] ${texto}`);
-  landed.slice(antes).forEach(enlace);
+  await showLinks(since);
   return result;
 }
 
@@ -100,10 +109,11 @@ const numberOf = (reason) => Object.keys(VOTE_ERRORS).find((n) => VOTE_ERRORS[n]
 
 /** Una trampa que se manda de verdad: queda en la red como transacción fallida, y de ahí se lee por qué. */
 async function sentAndRefused(text, reason, attempt) {
-  const hash = await insist(text, () => sendRefusedVote({ ...attempt, reason }));
+  const since = landed.length;
+  await insist(text, () => sendRefusedVote({ ...attempt, reason }));
   console.log(`  [${segundos()}] REFUSED  ${text}`);
   console.log(`          Sent for real. The network says why it failed: ${reason} (#${numberOf(reason)})`);
-  enlace(hash);
+  await showLinks(since);
 }
 
 /** Una que no se manda: se le pregunta a la red, que la corta al simularla. */
@@ -149,8 +159,13 @@ async function main() {
   }
   const { ana, beto, caro, dani } = Object.fromEntries(Object.entries(gente).map(([name, g]) => [name.toLowerCase(), g]));
   const passContract = (await repo.getTicketType(ticket.id)).contractId;
+  // Acá nadie más las hace entrar: si al insistir el contrato contesta que ya entró, fue el intento anterior, y lo que llegó tarde
+  // fue su confirmación.
+  const alreadyIn = (error) => {
+    if (!isAlreadyDone(error)) throw error;
+  };
   for (const g of [ana, beto, caro]) {
-    await paso(`${g.name} walks in: checked in at the door`, () => rumboPass.checkIn(passContract, g.pass.account));
+    await paso(`${g.name} walks in: checked in at the door`, () => rumboPass.checkIn(passContract, g.pass.account).catch(alreadyIn));
     g.pass = await repo.updatePass(g.pass.id, { status: "checked_in" });
   }
 
@@ -170,31 +185,41 @@ async function main() {
     if (list.leaves.length !== 3) throw new Error(`three people joined, and it has ${list.leaves.length}`);
     return list;
   });
-  const { pollId } = await rumboVote.info(ballot.contractId);
+  const { pollId } = await insist("The number of the vote", () => rumboVote.info(ballot.contractId));
   const probar = (g, choice, lista = { leaves, root }) => buildVote(groth16, wasm, zkey, { ...g.secrets, ...lista, pollId, choice });
   const comprobar = (vote) => () => rumboVote.check(ballot.contractId, vote);
+  // Como al entrar: si al insistir ya votó, fue el intento anterior.
+  const cast = (vote) => async () => {
+    const answer = await relayVote(ballot, vote);
+    return answer.error === "already_voted" ? { ok: true } : answer;
+  };
 
   const voto = await probar(ana, 1);
   const good = await insist("The simulation of a good vote", () => simulateGoodVote(ballot.contractId, voto, outsider));
   const cheat = { contractId: ballot.contractId, good, from: outsider };
   await sentAndRefused("The outsider carries Ana's vote, and changes the option on the way", "InvalidProof", { ...cheat, vote: { ...voto, choice: 0 } });
-  await paso("A vote", () => relayVote(ballot, voto));
+  await paso("A vote", cast(voto));
   await sentAndRefused("Ana votes again, with another proof and another option", "AlreadyVoted", { ...cheat, vote: await probar(ana, 0) });
   // Dani arma su propia lista con su número adentro: la prueba es buena, pero para una lista que el contrato no conoce.
   const inventada = [...leaves, commitmentOf(dani.secrets)];
   await askedAndRefused("Dani is not on the list, and makes one up that includes them", "UnknownRoot", comprobar(await probar(dani, 0, { leaves: inventada, root: String(treePath(inventada.map(BigInt), 0).root) })));
   const others = [await probar(beto, 1), await probar(caro, 0)];
-  await paso("Two more votes, at the same time", ...others.map((vote) => () => relayVote(ballot, vote)));
+  await paso("Two more votes, at the same time", ...others.map(cast));
   await paso("It closes", () => closeBallot(event, ballot.id));
   await askedAndRefused("A vote after closing", "Closed", comprobar(voto));
 
   titulo("The result, read from the contract");
-  const estado = await ballotState(repo, ballot);
+  const estado = await insist("The result", async () => {
+    // Si la red no contesta, ballotState da lo último que supo, que es de antes de los dos últimos votos.
+    const state = await ballotState(repo, ballot);
+    if (state.voted !== 3) throw new Error(`three people voted, and the last answer from the network says ${state.voted}`);
+    return state;
+  });
   for (const { label, votes } of estado.options) console.log(`  ${label}: ${votes}`);
   console.log(`  ${estado.enrolled} people on the list, ${estado.voted} votes`);
   console.log(`  The vote:    ${estado.explorerUrl}`);
   console.log(`  The passes:  ${explorerUrl("testnet", "contract", passContract)}`);
-  if (estado.options.map((o) => o.votes).join() !== "1,2" || estado.voted !== 3) throw new Error("the count is not the expected one (1 and 2)");
+  if (estado.options.map((o) => o.votes).join() !== "1,2") throw new Error("the count is not the expected one (1 and 2)");
 }
 
 let failed = null;
