@@ -6,7 +6,7 @@ import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs
 
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
-const { getPanelState } = await import("../src/server/panel.ts");
+const { getPanelState, getSponsorReport } = await import("../src/server/panel.ts");
 
 const repo = getRepo();
 
@@ -39,6 +39,26 @@ test("un pase pendiente de una entrada gratis no cae en la cuenta de pago: se cu
   assert.equal(counters.pendingPayment, 0);
   assert.equal(counters.pendingSetup, 1);
   assert.equal(counters.pending, 1, "el total de pendientes sigue igual");
+});
+
+test("una baja no libera cupo, una invitación no lo ocupa y solo un pendiente reservado lo ocupa", async () => {
+  const event = await repo.createEvent({ slug: "cupo-panel", name: "Taller", organizerName: "Grupo", place: "Sucre", startsAt: "2027-02-01T09:00:00-04:00", capacity: 2 });
+  const ticket = await repo.createTicketType({ eventId: event.id, name: "General", priceUsdc: 0 });
+  const staff = await repo.createTicketType({ eventId: event.id, name: "Equipo", credentialKind: "volunteer", priceUsdc: 0 });
+  const { pass } = await paseDePrueba(repo, { event, ticket });
+  await repo.revokePass(event.id, pass.id);
+  const pending = await pendiente(event, ticket, "Pendiente");
+  const counts = async () => {
+    const { counters } = await getPanelState(event);
+    return [counters.issued, counters.occupied, counters.capacity, counters.pending, await repo.eventFull(event)];
+  };
+  assert.deepEqual(await counts(), [0, 1, 2, 1, false]);
+  await paseDePrueba(repo, { event, ticket: staff });
+  assert.deepEqual(await counts(), [1, 1, 2, 1, false]);
+  await repo.reserveIssue(pending, ticket.id, pending.personId);
+  assert.deepEqual(await counts(), [1, 2, 2, 1, true]);
+  const report = await getSponsorReport(event);
+  assert.deepEqual([report.issued, report.occupied, report.capacity], [1, 2, 2]);
 });
 
 test("con una entrada paga y una gratis, cada pendiente va a su cuenta", async () => {
