@@ -4,7 +4,7 @@ For the judges of Stellar Hacks: Full Orbit, or for anyone who wants to see it i
 
 | Minutes | Do this | What you see |
 |---|---|---|
-| 1 | [Play the sample event](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en) | You walk in, run the gate, the sponsor pays 1 test USDC for your visit, you vote in secret, and you open the sponsor's report |
+| 1 | [Play the sample event](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en) | You get a pass, run the gate, the sponsor pays 1 test USDC for your visit, you vote in secret, and you open the sponsor's report |
 | 1 | [Watch a whole day](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en) | 142 made-up people arrive, eat, vote and make the sponsor pay, in a minute. Behind it there are [1,115 real transactions on testnet](evidence.md) |
 | 1 | [Build your own](https://rumbo-eventos.vercel.app/armar?lang=en) | Tap "Hackathon": an island appears with its gate, food, vote and sponsor already in place. It asks for an account only when you publish |
 | 1 | [Open the pool in Stellar's Lab](https://lab.stellar.org/r/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) | **Verified Build**: the code on the network is the one GitHub compiled from this repository. The [other three contracts](evidence.md) too |
@@ -18,7 +18,7 @@ For the judges of Stellar Hacks: Full Orbit, or for anyone who wants to see it i
 
 **Innovation.** Two things that we did not find on Stellar: [the gate is the voter list](../contracts/rumbo-vote/README.md), and [a sponsor pays for each person that two phones signed for](presence.md). And [who did parts of it before](alternatives.md).
 
-**Market fit.** It is for people who run free community events of 30 to 500 people with a sponsor. One of us runs them. We [replayed one of our own workshops](replay.md): 49 confirmed, 35 came, and the sponsor would have paid for 35. [Two programs already pay per person who came](why.md#who-already-pays-per-person-who-came), one on its own closed platform and the other on trust. **Nobody outside the team has used Rumbo yet**, and that a sponsor would pay this way is a guess that we want to test. [Who has this problem, with sources](why.md).
+**Market fit.** It is for people who run free community events of 30 to 500 people with a sponsor. One of us runs them. We [replayed one of our own workshops](replay.md): 49 confirmed, 35 came, and the sponsor would have paid for 35. [Two programs already pay per person who came](why.md#who-already-pays-per-person-who-came), one on its own closed platform and the other on trust. **Nobody outside the team has used Rumbo yet**, and that a sponsor would pay this way is a guess that we want to test. [Who has this problem, with sources](why.md), and [how Rumbo would pay for itself](why.md#how-it-would-pay-for-itself).
 
 **Code quality.** Good places to start: [`rumbo-vote`](../contracts/rumbo-vote/src/lib.rs) and [`rumbo-gate`](../contracts/rumbo-gate/src/lib.rs), the [voting circuit](../circuits/vote/voto.circom), the [architecture](architecture.md), where every claim links to its file, the [technical paper](paper/rumbo.pdf), and the [threat model](threat-model.md), which says who you still have to trust. Comments in the app are in Spanish, like the team; names, contracts and documents are in English.
 
