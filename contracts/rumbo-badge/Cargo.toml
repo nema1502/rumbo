@@ -1,0 +1,19 @@
+[package]
+name = "rumbo-badge"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+description = "La insignia de haber estado en un evento de Rumbo: la da la puerta, y nadie más."
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+# El mismo SDK que la puerta y el pozo. Va acá y no en el workspace: rumbo-pass sigue con el suyo, y su WASM es el que ya
+# está desplegado.
+soroban-sdk = "30.1.0"
+
+[dev-dependencies]
+soroban-sdk = { version = "30.1.0", features = ["testutils"] }
