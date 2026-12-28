@@ -99,7 +99,9 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
       <div className="fila">
         {initial && !href && !status && <strong>{t("perfil.apagado")}</strong>}
         {href && <a className="enlace" href={href}>{t("perfil.ver")}</a>}
-        <button type="button" className="boton boton-secundario" disabled={busy} onClick={() => send("DELETE")}>{t("perfil.apagar")}</button>
+        {(href || (!initial && status !== "apagado") || status === "error") && (
+          <button type="button" className="boton boton-secundario" disabled={busy} onClick={() => send("DELETE")}>{t("perfil.apagar")}</button>
+        )}
       </div>
       <div role="status" className={feedbackClass}>{disabling && feedback}</div>
       {initial && (

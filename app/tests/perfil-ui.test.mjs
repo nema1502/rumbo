@@ -65,6 +65,8 @@ function editar(initial) {
 test("publicar envía solo lo marcado, para esta cuenta; un cambio borra el éxito anterior", async (ctx) => {
   const fetch = ctx.mock.method(globalThis, "fetch", async () => Response.json({ ok: true, href: "/perfil/opaco" }));
   const ver = editar(editor);
+  const canDisable = () => ver().some(({ props }) => props.children === t("perfil.apagar"));
+  assert.equal(canDisable(), false);
   const checks = () => ver().filter(({ props }) => props.type === "checkbox");
   assert.ok(checks().length >= 2 && checks().every(({ props }) => !props.checked));
   const name = ver().find(({ type, props }) => type === "input" && props.maxLength === 60);
@@ -79,6 +81,8 @@ test("publicar envía solo lo marcado, para esta cuenta; un cambio borra el éxi
   const [url, init] = fetch.mock.calls[0].arguments;
   assert.equal(url, "/api/cuenta/perfil");
   assert.equal(init.method, "PUT");
+  assert.equal(init.headers.get("x-rumbo-profile"), "new");
+  assert.ok(canDisable());
   assert.equal(new Headers(init.headers).get("x-rumbo-account"), "cuenta-sintetica");
   assert.deepEqual(JSON.parse(init.body), { name: "Sol", bio: "", community: "", passIds: ["p"], eventIds: [] });
   const saved = () => ver().some(({ props }) => props.children === t("perfil.guardado"));
