@@ -230,9 +230,10 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
   .waiting-wheel { position: absolute; left: 29vw; top: 90px; width: 436px; margin-left: -218px; }
   .scene.waiting .dial { --dial: 436px; margin: 0; }
   .waiting-who { position: absolute; left: 50vw; right: 4vw; top: 150px; gap: 20px; padding: 0; }
-  .waiting-who .big-name { font-size: min(var(--wide-name), 11vw); }
+  .waiting-who .big-name { font-size: var(--wide-name); }
   .waiting-status { font-size: 1.6rem; }
 }
+@media (min-width: 900px) and (max-height: 759px) { .waiting-isle > svg { bottom: calc(var(--tall) * -0.68 - 8px); } }
 @media (min-width: 900px) and (max-height: 720px) {
   .waiting-wheel { top: 76px; }
   .waiting-who { top: 120px; }
