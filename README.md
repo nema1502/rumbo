@@ -62,6 +62,7 @@ Rumbo is for people who run free community events of 30 to 500 people with a spo
 - **Hand out each thing once.** A contract refuses the second lunch, whoever sends it.
 - **Let the people who came vote in secret**, with a proof made on their own phone.
 - **Let the sponsor pay per person who came.** You send them a link. From their own phone they put the USDC in a contract, and choose which phones can count. What is left goes back.
+- **Take your badge home, like a POAP.** There is no link to claim it: the contract asks the door if it read you, and [nobody else can have one](docs/badge.md).
 - **Watch the day, and play it again.** On the wall, each person who checks in crosses the bridge to the island. Later, the whole day plays again in a minute.
 
 <p align="center">
@@ -76,7 +77,7 @@ Two things that we did not find on Stellar, both built in this hackathon:
 - **The door is the voter list.** Nobody writes it. Our contract [`rumbo-vote`](contracts/rumbo-vote/README.md) asks [`rumbo-pass`](contracts/rumbo-pass/README.md) if you checked in, and refuses you if you did not. The vote does not say whose it is.
 - **The sponsor pays for the people who came, and authorizes the phones that count them,** from their own phone, with a key that our server never sees. A person counts only when [two phones signed](docs/presence.md), theirs and the one that read them. Both can do it without a connection.
 
-The parts are not new. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll and others did some of them before, and [this is who did what](docs/alternatives.md). **What Rumbo adds is the join:** one scan at the door lets you take the lunch, lets you vote, and counts you for the sponsor. And anyone can count it on Stellar.
+The parts are not new. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll and others did some of them before, and [this is who did what](docs/alternatives.md). **What Rumbo adds is the join:** one scan at the door lets you take the lunch, lets you vote, counts you for the sponsor, and leaves you a badge. And anyone can count it on Stellar.
 
 ## How to run
 
@@ -90,7 +91,7 @@ pnpm install && pnpm demo
 
 It takes a minute or two. It creates test accounts, contracts and a sample event of your own on testnet, and prints the links to open. If port 3000 is taken: `pnpm demo --port 3001`.
 
-Then check what we say. Each command runs against Stellar testnet and exits with an error if anything is off. The first five link to their transactions. The last three send too many, and compare the totals with the contracts:
+Then check what we say. Each command runs against Stellar testnet and exits with an error if anything is off. The first six link to their transactions. The last three send too many, and compare the totals with the contracts:
 
 | Command | What it shows | Takes |
 |---|---|---|
@@ -99,6 +100,7 @@ Then check what we say. Each command runs against Stellar testnet and exits with
 | `pnpm vote` | The secret vote, with five attempts to cheat: two are sent for real and refused, and the other three are only asked | 1 min 40 s |
 | `pnpm presence` | The sponsor pays per person, and each side keeps its own keys. Six attempts to cheat, sent for real and refused | 3 min |
 | `pnpm door` | The same, at the door of the app, also with a sponsor whose key only their phone has. Fourteen attempts to cheat: three go out to the network and count nobody, and the rest are stopped before | 5 min |
+| `pnpm badge` | A badge that only the people the door let in can have. Five attempts to cheat, sent for real and refused | 1 min |
 | `pnpm crowd` | Twenty people sign up at the same moment, and one phone reads them all | 1 min |
 | `pnpm replay` | A real workshop, again: 49 confirmed, 35 checked in, 35 USDC paid. Invented names | 4 min |
 | `pnpm day --people 24 --minutes 6` | A whole hackathon with made-up people, to watch on the wall. With no options, 150 people in three hours | 8 min |
@@ -115,9 +117,11 @@ GitHub runs all of them on a [clean Linux, macOS and Windows machine](https://gi
 | Three people counted for the sponsor, each with the signatures of two phones | [`d0e02d1e…`](https://stellar.expert/explorer/testnet/tx/d0e02d1e1a5894d8030be4f5d766c77ad413bba0c1872d6c66f33ea1d3aca3b5) |
 | A sponsor puts in 5 USDC, with a key that our server never saw | [`643abb53…`](https://stellar.expert/explorer/testnet/tx/643abb53d52e5c5edce739f985b056e25095cc5f05f9c02eabd31e80dc02456e) |
 | Our server says that somebody else came. The contract answers 102, a phone it does not know, and counts nobody. The explorer says Successful, because the contract did answer: the 102 is at the end of the call | [`62eeed48…`](https://stellar.expert/explorer/testnet/tx/62eeed484c0e2142898f180b556019c54e3bd77741805ae3219cf3356239b40d) |
+| Ana was read at the door. A stranger sends her badge to the network, and it is hers | [`79a1303b…`](https://stellar.expert/explorer/testnet/tx/79a1303bb1ab9f8b2ee6aee3ed1aa463422dd7af024655b72375cfc178978083) |
+| Beto has a ticket and stayed at home. He asks for his badge, and the contract refuses | [`4ff00cdd…`](https://stellar.expert/explorer/testnet/tx/4ff00cdd1321ace54434f4b5bad7a34482cf55e3405513501d4d806dbcafe279) |
 | The sponsorship ends, and what is left goes back | [`de0c4033…`](https://stellar.expert/explorer/testnet/tx/de0c4033d3208b24ad43745bba3959490f6661caf75b1701ff4483b771d8cd9b) |
 
-The code on the network is the build that GitHub made from this repository, and signed: Stellar's own Lab marks all four contracts as a **Verified Build**. The orange **Unverified Source Code** next to it [appears on every contract that names its repository](https://github.com/stellar/laboratory/blob/main/src/app/%28sidebar%29/smart-contracts/contract-explorer/components/ContractInfo.tsx#L403). [The full evidence](docs/evidence.md) shows how to check it, and how to count the lunches with the Stellar CLI and without us.
+The code on the network is the build that GitHub made from this repository, and signed: Stellar's own Lab marks all five contracts as a **Verified Build**. The orange **Unverified Source Code** next to it [appears on every contract that names its repository](https://github.com/stellar/laboratory/blob/main/src/app/%28sidebar%29/smart-contracts/contract-explorer/components/ContractInfo.tsx#L403). [The full evidence](docs/evidence.md) shows how to check it, and how to count the lunches with the Stellar CLI and without us.
 
 ## How it works on Stellar
 
@@ -129,12 +133,13 @@ flowchart LR
   P -- "pays and splits" --> U["USDC (SAC)"]
   S -- "a proof, no name" --> W["rumbo-vote"]
   W -- "did they check in?" --> P
+  B["rumbo-badge<br/>one per person who came"] -- "did they check in?" --> P
   S -- "readings with two signatures" --> G["rumbo-gate"]
   O["rumbo-pool<br/>the sponsor's USDC"] -- "how many came?" --> G
   O -- "pays per person" --> U
 ```
 
-- **Four small contracts in Rust**, that cannot be upgraded. Each one has [its own page](contracts).
+- **Five small contracts in Rust**, that cannot be upgraded. Each one has [its own page](contracts).
 - **Names and emails never touch the chain**, not even as a hash.
 - **Attendees never need XLM.** The server pays every fee, about 0.05 XLM per person on testnet.
 - **What the chain proves is "once", and who counted.** It does not prove by itself that someone was in the room: [who you still have to trust](docs/threat-model.md).
@@ -184,7 +189,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
   - Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few.
   - With few voters, a secret vote can be guessed, so the app asks for ten at least.
   - Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on an iPhone, or on many phones at a real venue.
-  - The sponsor's page was tried in Chrome, at the size of a phone, not yet on a real one.
+  - The sponsor's page and the badge were tried in Chrome, at the size of a phone, not yet on a real one.
   - Sign-in with Google depends on [Pollar](https://pollar.xyz).
 - **Missing:** the email with the pass (today it goes out on WhatsApp, or as a link), a sponsor who signs with a wallet they already have (today the page makes them a key), a door key that the organizer holds, refunds, payment in local currency, and mainnet.
 
@@ -192,9 +197,9 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 
 ## Find your way around
 
-[`contracts`](contracts) has the four contracts, and [`circuits/vote`](circuits/vote/README.md) the circuit of the vote. [`app`](app/README.md) is the app, in Next.js and TypeScript, with a map of the code. [`site`](site) is the landing page. [`docs`](docs) has the rest, with a [guide for organizers](docs/guia/organize.md). There is also a [Solana edition](docs/solana.md), on devnet, made in November.
+[`contracts`](contracts) has the five contracts, and [`circuits/vote`](circuits/vote/README.md) the circuit of the vote. [`app`](app/README.md) is the app, in Next.js and TypeScript, with a map of the code. [`site`](site) is the landing page. [`docs`](docs) has the rest, with a [guide for organizers](docs/guia/organize.md). There is also a [Solana edition](docs/solana.md), on devnet, made in November.
 
-`pnpm test` runs over 1,800 tests without a network, `pnpm test:pg` the same ones on Postgres, and `cargo test --workspace` the 97 of the contracts. [CI](.github/workflows/ci.yml) runs the first two on every pull request, and [the last one](.github/workflows/contracts.yml) when a contract changes, without secrets.
+`pnpm test` runs over 1,800 tests without a network, `pnpm test:pg` the same ones on Postgres, and `cargo test --workspace` the 110 of the contracts. [CI](.github/workflows/ci.yml) runs the first two on every pull request, and [the last one](.github/workflows/contracts.yml) when a contract changes, without secrets.
 
 ## Use it at your next event
 

@@ -17,11 +17,12 @@ The security side has its own page: [threat-model.md](threat-model.md). The Sola
 
 ## 1. Overview
 
-Rumbo is four contracts, a web app and a scanner.
+Rumbo is five contracts, a web app and a scanner.
 
 - **The ticket contract**, [`rumbo-pass`](../contracts/rumbo-pass/README.md), holds the rules that must not depend on us: one pass per account, never more passes than the capacity, one check-in, each benefit redeemed once and only after checking in, and a payment that splits itself in the same call.
 - **The voting contract**, [`rumbo-vote`](../contracts/rumbo-vote/README.md), lets the people who checked in vote once, in secret. It asks `rumbo-pass` who came in, and checks a zero-knowledge proof made on the voter's phone.
 - **The gate and the pool**, [`rumbo-gate`](../contracts/rumbo-gate/README.md) and [`rumbo-pool`](../contracts/rumbo-pool/README.md), count a person only when two phones signed, and pay the organizer for each one out of a sponsor's deposit. `pnpm presence` runs them on testnet, and `pnpm door` does it through the app. An event uses them only if its organizer chose it before publishing, so they are not in the drawing: there, the door calls `rumbo-gate`, and the gate calls `rumbo-pass` ([how it goes at the door](presence.md#at-the-door-of-the-app)).
+- **The badge**, [`rumbo-badge`](../contracts/rumbo-badge/README.md), gives one to each account that `rumbo-pass` says checked in, and to nobody else. It has no owner, and anyone can send the transaction ([how it goes](badge.md)). It is not in the drawing either: it only reads `rumbo-pass`.
 - **The app**, in [`app/`](../app), is one Next.js project with the event page, the attendee's pass, the scanner and the organizer's panel. Its server builds every transaction and pays every network fee, so nobody at the event needs XLM.
 - **The scanner** is a page of that app that keeps deciding when the venue Wi-Fi drops, and syncs with the contract later.
 
@@ -87,11 +88,12 @@ An organizer does not fill in a form. They tap "Hackathon" and an island drops i
 
 | Piece | What Rumbo does with it | Why it matters here |
 |---|---|---|
-| **Soroban contracts** (Rust, `soroban-sdk` 28, and 30 for the gate and the pool) | Holds each pass and applies the rules of the event | A database can refuse a second lunch too. What it cannot do is let the sponsor who paid for the lunches count them without asking us |
+| **Soroban contracts** (Rust, `soroban-sdk` 28, and 30 for the gate, the pool and the badge) | Holds each pass and applies the rules of the event | A database can refuse a second lunch too. What it cannot do is let the sponsor who paid for the lunches count them without asking us |
 | **The Stellar Asset Contract and SEP-41 tokens** | `buy` moves USDC with two `transfer` calls: the price minus the fee to the organizer, the fee to Rumbo | One atomic call. The contract never holds a balance, so there is nothing to withdraw, reconcile or steal from it |
 | **Groth16 over BLS12-381, and Poseidon** (host functions) | `rumbo-vote` checks each proof, and hashes the list of voters | The network itself checks a vote, in about 49 of the 400 million instructions that a transaction can use. The vote does not say whose it is |
-| **Contracts that call contracts** | `rumbo-vote` asks `rumbo-pass` if an account checked in. `rumbo-pool` reads the counter of `rumbo-gate` | Nobody carries a list from one to the other, so there is no list to change on the way |
+| **Contracts that call contracts** | `rumbo-vote` and `rumbo-badge` ask `rumbo-pass` if an account checked in. `rumbo-pool` reads the counter of `rumbo-gate` | Nobody carries a list from one to the other, so there is no list to change on the way |
 | **Ed25519 inside a contract** (`ed25519_verify`) | `rumbo-gate` checks what each phone signed | The phones can sign without a connection, and anyone can send the signatures later |
+| **SEP-50, the draft for non-fungible tokens** | `rumbo-badge` answers what a wallet asks: who has it, the name of the collection and where its card is. It moves once, and it refuses every permission to move it | The badge shows up in a wallet that is not ours, and a badge that cannot be sold still says who came |
 | **A contract that creates contracts** | `rumbo-pool` creates the gates that it accepts | A gate born there starts empty. The code of a contract is not proof by itself: it can be replaced after filling its storage with invented numbers |
 | **Contract authorization** (`require_auth`) | The attendee authorizes only `register` or `buy`. The door account authorizes only `check_in` and `redeem`. The server is the source of the transaction and pays | Nobody at the event needs XLM, and paying the fee gives the server no power to sign for the attendee |
 | **SEP-53 signed messages** | A person who brings their own account proves it by signing a single-use challenge | Sign-up without a password, and without trusting an address typed in a browser |
@@ -288,9 +290,10 @@ A phone sends one request, waits for the answer and sends the next. The first on
 | How a transaction is built, paid, sent and confirmed | [`app/src/server/stellar.ts`](../app/src/server/stellar.ts) is the way in. [`llamadas.ts`](../app/src/server/stellar/llamadas.ts) builds and signs a call, [`turnos.ts`](../app/src/server/stellar/turnos.ts) picks the account that pays, and [`envio.ts`](../app/src/server/stellar/envio.ts) sends it and waits. [`canales.ts`](../app/src/server/canales.ts) has the accounts that take turns, and [`cuentas-listas.ts`](../app/src/server/cuentas-listas.ts) the ones that wait ready |
 | The secret vote | [`rumbo-vote`](../contracts/rumbo-vote/README.md), its circuit in [`circuits/vote`](../circuits/vote/README.md), and [`app/src/lib/voto`](../app/src/lib/voto), which makes the proof on the phone |
 | The gate and the pool | [presence.md](presence.md), then [the gate](../contracts/rumbo-gate/src/lib.rs) and [the pool](../contracts/rumbo-pool/src/lib.rs) |
+| The badge | [badge.md](badge.md), then [the contract](../contracts/rumbo-badge/src/lib.rs) and [`app/src/server/insignia`](../app/src/server/insignia) |
 | A sign-up, with a test account or your own | [`app/src/server/evento/inscripcion.ts`](../app/src/server/evento/inscripcion.ts) |
 | What the scanner decides, and how it syncs | [`app/src/lib/escaner-api.ts`](../app/src/lib/escaner-api.ts), [`app/src/server/escaner.ts`](../app/src/server/escaner.ts) |
-| Why a contract refuses what it refuses | The tests next to each one: 97 in all, run with `cargo test --workspace` |
+| Why a contract refuses what it refuses | The tests next to each one: 110 in all, run with `cargo test --workspace` |
 | The whole journey as a script | [`app/scripts/e2e-testnet.mjs`](../app/scripts/e2e-testnet.mjs), run by `pnpm verify` |
 
 File names and comments are in Spanish, and function names in English: [what the words mean](../app/README.md#a-few-words-of-spanish).

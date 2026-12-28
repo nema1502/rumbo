@@ -62,6 +62,7 @@ Rumbo es para quienes organizan eventos gratis de comunidad, de 30 a 500 persona
 - **Entrega cada cosa una sola vez.** Un contrato rechaza el segundo almuerzo, lo mande quien lo mande.
 - **Deja votar en secreto a quienes fueron**, con una prueba hecha en su propio celular.
 - **Quien auspicia paga por cada persona que fue.** Le mandás un enlace. Desde su propio celular pone el USDC en un contrato y elige qué celulares pueden contar. Lo que sobra vuelve.
+- **Te llevás tu insignia, como un POAP.** No hay enlace para pedirla: el contrato le pregunta a la puerta si te leyó, y [nadie más la puede tener](docs/badge.md) (en inglés).
 - **Muestra el día, y lo repite.** En la pared, cada persona que entra cruza el puente hacia la isla. Después, el día entero se vuelve a ver en un minuto.
 
 <p align="center">
@@ -76,7 +77,7 @@ Dos cosas que no encontramos en Stellar, las dos hechas en esta hackatón:
 - **La puerta es el padrón.** Nadie lo escribe. Nuestro contrato [`rumbo-vote`](contracts/rumbo-vote/README.es.md) le pregunta a [`rumbo-pass`](contracts/rumbo-pass/README.es.md) si entraste, y si no entraste te rechaza. El voto no dice de quién es.
 - **Quien auspicia paga por la gente que fue, y autoriza los celulares que la cuentan,** desde el suyo, con una llave que nuestro servidor nunca ve. Una persona cuenta solo si [firmaron dos celulares](docs/presence.md), el suyo y el que la leyó. Los dos lo pueden hacer sin conexión.
 
-Las partes no son nuevas. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll y otros hicieron algunas antes, y [acá está quién hizo qué](docs/alternatives.md), en inglés. **Lo que Rumbo suma es la unión:** una sola lectura en la puerta te deja retirar el almuerzo, te deja votar y te cuenta para quien auspicia. Y cualquiera lo puede contar en Stellar.
+Las partes no son nuevas. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll y otros hicieron algunas antes, y [acá está quién hizo qué](docs/alternatives.md), en inglés. **Lo que Rumbo suma es la unión:** una sola lectura en la puerta te deja retirar el almuerzo, te deja votar, te cuenta para quien auspicia y te deja una insignia. Y cualquiera lo puede contar en Stellar.
 
 ## Correlo
 
@@ -90,7 +91,7 @@ pnpm install && pnpm demo
 
 Tarda uno o dos minutos. Crea cuentas de prueba, contratos y un evento de muestra tuyo en la red de prueba, e imprime los enlaces para abrir. Si el puerto 3000 está ocupado: `pnpm demo --port 3001`.
 
-Después comprobá lo que decimos. Cada comando corre contra la red de prueba de Stellar y termina con error si algo no da. Los cinco primeros enlazan sus transacciones. Los tres últimos mandan demasiadas, y comparan los totales con los contratos:
+Después comprobá lo que decimos. Cada comando corre contra la red de prueba de Stellar y termina con error si algo no da. Los seis primeros enlazan sus transacciones. Los tres últimos mandan demasiadas, y comparan los totales con los contratos:
 
 | Comando | Qué muestra | Tarda |
 |---|---|---|
@@ -99,6 +100,7 @@ Después comprobá lo que decimos. Cada comando corre contra la red de prueba de
 | `pnpm vote` | La votación secreta, con cinco intentos de trampa: dos se mandan de verdad y quedan rechazados, y los otros tres solo se preguntan | 1 min 40 s |
 | `pnpm presence` | Quien auspicia paga por persona, y cada parte guarda sus llaves. Seis intentos de trampa, mandados de verdad y rechazados | 3 min |
 | `pnpm door` | Lo mismo, en la puerta de la app, también con alguien que auspicia y tiene su llave solo en su celular. Catorce intentos de trampa: tres salen a la red y no cuentan a nadie, y los demás se frenan antes | 5 min |
+| `pnpm badge` | Una insignia que solo puede tener quien pasó por la puerta. Cinco intentos de trampa, mandados de verdad y rechazados | 1 min |
 | `pnpm crowd` | Veinte personas se inscriben en el mismo momento, y un solo celular las lee a todas | 1 min |
 | `pnpm replay` | Un taller de verdad, otra vez: confirmaron 49, entraron 35, se pagan 35 USDC. Con nombres inventados | 4 min |
 | `pnpm day --people 24 --minutes 6` | Una hackatón entera con gente inventada, para mirar en la pared. Sin opciones, 150 personas en tres horas | 8 min |
@@ -115,9 +117,11 @@ GitHub los corre todos en una [máquina limpia de Linux, de macOS y de Windows](
 | Tres personas contadas para quien auspicia, cada una con la firma de dos celulares | [`d0e02d1e…`](https://stellar.expert/explorer/testnet/tx/d0e02d1e1a5894d8030be4f5d766c77ad413bba0c1872d6c66f33ea1d3aca3b5) |
 | Quien auspicia pone 5 USDC, con una llave que nuestro servidor nunca vio | [`643abb53…`](https://stellar.expert/explorer/testnet/tx/643abb53d52e5c5edce739f985b056e25095cc5f05f9c02eabd31e80dc02456e) |
 | Nuestro servidor dice que vino alguien más. El contrato contesta 102, no conoce ese celular, y no cuenta a nadie. El explorador dice Successful, porque el contrato contestó: el 102 está al final de la llamada | [`62eeed48…`](https://stellar.expert/explorer/testnet/tx/62eeed484c0e2142898f180b556019c54e3bd77741805ae3219cf3356239b40d) |
+| La puerta leyó a Ana. Un extraño manda su insignia a la red, y es de ella | [`79a1303b…`](https://stellar.expert/explorer/testnet/tx/79a1303bb1ab9f8b2ee6aee3ed1aa463422dd7af024655b72375cfc178978083) |
+| Beto sacó su entrada y se quedó en su casa. Pide su insignia, y el contrato la rechaza | [`4ff00cdd…`](https://stellar.expert/explorer/testnet/tx/4ff00cdd1321ace54434f4b5bad7a34482cf55e3405513501d4d806dbcafe279) |
 | Termina el auspicio, y lo que sobra vuelve | [`de0c4033…`](https://stellar.expert/explorer/testnet/tx/de0c4033d3208b24ad43745bba3959490f6661caf75b1701ff4483b771d8cd9b) |
 
-El código que está en la red es el que compiló GitHub desde este repositorio, y lo firmó: el propio Lab de Stellar marca los cuatro contratos como **Verified Build**. El cartel naranja de al lado, **Unverified Source Code**, [le sale a todo contrato que dice cuál es su repositorio](https://github.com/stellar/laboratory/blob/main/src/app/%28sidebar%29/smart-contracts/contract-explorer/components/ContractInfo.tsx#L403). [La evidencia completa](docs/evidence.md), en inglés, muestra cómo comprobarlo, y cómo contar los almuerzos con la CLI de Stellar y sin nosotros.
+El código que está en la red es el que compiló GitHub desde este repositorio, y lo firmó: el propio Lab de Stellar marca los cinco contratos como **Verified Build**. El cartel naranja de al lado, **Unverified Source Code**, [le sale a todo contrato que dice cuál es su repositorio](https://github.com/stellar/laboratory/blob/main/src/app/%28sidebar%29/smart-contracts/contract-explorer/components/ContractInfo.tsx#L403). [La evidencia completa](docs/evidence.md), en inglés, muestra cómo comprobarlo, y cómo contar los almuerzos con la CLI de Stellar y sin nosotros.
 
 ## Cómo funciona en Stellar
 
@@ -129,12 +133,13 @@ flowchart LR
   P -- "cobra y reparte" --> U["USDC (SAC)"]
   S -- "una prueba, sin nombre" --> W["rumbo-vote"]
   W -- "¿entró?" --> P
+  B["rumbo-badge<br/>una por persona que fue"] -- "¿entró?" --> P
   S -- "lecturas con dos firmas" --> G["rumbo-gate"]
   O["rumbo-pool<br/>el USDC de quien auspicia"] -- "¿cuánta gente fue?" --> G
   O -- "paga por persona" --> U
 ```
 
-- **Cuatro contratos chicos en Rust**, que no se pueden actualizar. Cada uno tiene [su propia página](contracts).
+- **Cinco contratos chicos en Rust**, que no se pueden actualizar. Cada uno tiene [su propia página](contracts).
 - **Los nombres y los correos nunca tocan la cadena**, ni siquiera como hash.
 - **Quien asiste nunca necesita XLM.** El servidor paga cada comisión, unos 0,05 XLM por persona en la red de prueba.
 - **Lo que prueba la cadena es "una sola vez", y quién contó.** No prueba por sí sola que alguien estuvo en el lugar: [a quién hay que creerle todavía](docs/threat-model.md).
@@ -184,7 +189,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
   - Para quien auspicia cuentan solo las personas que abren su credencial en su propio celular: con una lista importada pueden ser pocas.
   - Con pocos votantes, un voto secreto se puede adivinar: por eso la app pide diez como mínimo.
   - El escáner sin conexión se probó en Chrome y en [un Android de verdad](https://github.com/nema1502/rumbo/issues/165), todavía no en un iPhone ni en muchos celulares en un lugar de verdad.
-  - La página de quien auspicia se probó en Chrome, con el tamaño de un celular, todavía no en uno de verdad.
+  - La página de quien auspicia y la insignia se probaron en Chrome, con el tamaño de un celular, todavía no en uno de verdad.
   - El ingreso con Google depende de [Pollar](https://pollar.xyz).
 - **Falta:** el correo con la credencial (hoy sale por WhatsApp, o como un enlace), que quien auspicia firme con una billetera que ya tiene (hoy la página le crea una llave), una llave de la puerta que guarde quien organiza, devoluciones, pagos en moneda local y la red principal.
 
@@ -192,9 +197,9 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 
 ## Dónde está cada cosa
 
-[`contracts`](contracts) tiene los cuatro contratos, y [`circuits/vote`](circuits/vote/README.es.md), el circuito del voto. [`app`](app/MANUAL.md) es la app, en Next.js y TypeScript, con su manual. [`site`](site) es la portada. [`docs`](docs) tiene el resto, con una [guía para quien organiza](docs/guia/organizar.md). También hay una [edición de Solana](docs/solana.md), en devnet, hecha en noviembre.
+[`contracts`](contracts) tiene los cinco contratos, y [`circuits/vote`](circuits/vote/README.es.md), el circuito del voto. [`app`](app/MANUAL.md) es la app, en Next.js y TypeScript, con su manual. [`site`](site) es la portada. [`docs`](docs) tiene el resto, con una [guía para quien organiza](docs/guia/organizar.md). También hay una [edición de Solana](docs/solana.md), en devnet, hecha en noviembre.
 
-`pnpm test` corre más de 1.800 pruebas sin red, `pnpm test:pg` las mismas sobre Postgres, y `cargo test --workspace` las 97 de los contratos. El [CI](.github/workflows/ci.yml) corre las dos primeras en cada pull request, y [las últimas](.github/workflows/contracts.yml) cuando cambia un contrato, sin secretos.
+`pnpm test` corre más de 1.800 pruebas sin red, `pnpm test:pg` las mismas sobre Postgres, y `cargo test --workspace` las 110 de los contratos. El [CI](.github/workflows/ci.yml) corre las dos primeras en cada pull request, y [las últimas](.github/workflows/contracts.yml) cuando cambia un contrato, sin secretos.
 
 ## Usalo en tu próximo evento
 

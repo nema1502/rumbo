@@ -4,6 +4,18 @@
 
 What changed for the people who use Rumbo or build on it. Dates are in Bolivia time (UTC-4). Each section says which commits it covers.
 
+## 0.3.0, 28 December 2026
+
+Also made for Stellar Hacks: Full Orbit. Everything after [v0.2.0](https://github.com/nema1502/rumbo/releases/tag/v0.2.0).
+
+### Added
+
+- **Whoever came to the event takes a badge home, like a POAP.** There is no link to claim it. At the end your pass lights up and a medal lands on it, with the island of the event and your number: it is already on Stellar. A new contract, `rumbo-badge`, asks the event's own if the door read you, and gives one per pass. It has no owner, so not even our server can give one away. Tap the medal to check it on Stellar, to send its page, which never says your name, or to take it to your own wallet, once. `pnpm badge` runs it whole on testnet with five attempts to cheat, sent for real and refused ([how it works](docs/badge.md)). It needs migration 049; without it there are no badges and everything else works.
+
+### Fixed
+
+- A printed credential says the whole date of an event of several days, and the sheet no longer leaves a blank page at the end. Guido found both by printing them for real ([#168](https://github.com/nema1502/rumbo/issues/168)).
+
 ## 0.2.0, from 14 to 28 December 2026
 
 Made for Stellar Hacks: Full Orbit. Everything after commit `ac94e1d` (13 December): [see the full comparison](https://github.com/nema1502/rumbo/compare/ac94e1d...v0.2.0). Pull requests #120 to #124 were merged on the night of 18 December, which is already 19 December in UTC.
@@ -90,6 +102,18 @@ The starting point, up to commit `ac94e1d`.
 # Cambios
 
 Qué cambió para quien usa Rumbo o construye encima. Las fechas son de Bolivia (UTC-4). Cada sección dice qué commits abarca.
+
+## 0.3.0, 28 de diciembre de 2026
+
+También para Stellar Hacks: Full Orbit. Todo lo que vino después de la [v0.2.0](https://github.com/nema1502/rumbo/releases/tag/v0.2.0).
+
+### Nuevo
+
+- **Quien fue al evento se lleva su insignia, como un POAP.** No hay enlace para pedirla. Al final tu credencial se enciende y le cae una medalla, con la isla del evento y tu número: ya está en Stellar. Un contrato nuevo, `rumbo-badge`, le pregunta al del evento si la puerta te leyó, y da una por credencial. No tiene dueño, así que ni nuestro servidor puede regalar una. Tocás la medalla para comprobarla en Stellar, para mandar su página, que nunca dice tu nombre, o para llevártela a tu billetera, una sola vez. `pnpm badge` lo corre entero en la red de prueba, con cinco intentos de trampa mandados de verdad y rechazados ([cómo funciona](docs/badge.md), en inglés). Necesita la migración 049; sin ella no hay insignias, y lo demás anda igual.
+
+### Arreglado
+
+- La credencial impresa dice entera la fecha de un evento de varios días, y la hoja ya no deja una página en blanco al final. Las dos cosas las encontró Guido imprimiéndolas de verdad ([#168](https://github.com/nema1502/rumbo/issues/168)).
 
 ## 0.2.0, del 14 al 28 de diciembre de 2026
 
