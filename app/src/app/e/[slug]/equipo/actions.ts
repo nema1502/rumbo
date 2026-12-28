@@ -6,7 +6,6 @@ import { makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
 import { clientKey } from "@/server/limites.ts";
 import { registerTeam, TEAM_MAX_MEMBERS, type TeamFailure, type TeamMember } from "@/server/kit/equipos.ts";
-import { getMailer } from "@/server/mailer.ts";
 
 export interface TeamFormState {
   /** Un error general, ya traducido. */
@@ -68,6 +67,6 @@ export async function registerTeamAction(_prev: TeamFormState, formData: FormDat
     const tooMany = result.failed.some((f) => f.reason === "too_many");
     return { error: t(tooMany ? "kit.equipo.errorDemasiados" : "kit.equipo.errorGeneral"), values };
   }
-  // Si de este servidor no sale ningún correo, no se dice que salió: cada enlace queda en la pantalla para pasarlo.
-  return { done: { team: result.team.name, registered: result.registered, failed: result.failed.length, members: result.members, emailed: getMailer().kind === "resend" } };
+  // Resend sigue desactivado. Elegir el proveedor no confirma que los enlaces hayan salido.
+  return { done: { team: result.team.name, registered: result.registered, failed: result.failed.length, members: result.members, emailed: false } };
 }

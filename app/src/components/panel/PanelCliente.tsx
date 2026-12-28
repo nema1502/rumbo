@@ -25,6 +25,7 @@ import { CompartirPanel } from "./CompartirPanel.tsx";
 import { EditarEvento } from "./EditarEvento.tsx";
 import { EnlaceDelEvento } from "./EnlaceDelEvento.tsx";
 import { Contador } from "./Contador.tsx";
+import { CasillaImpresion, ImprimirElegidas } from "./ImprimirPases.tsx";
 import { TuEquipo } from "./TuEquipo.tsx";
 import { VotacionPanel } from "@/components/voto/VotacionPanel.tsx";
 
@@ -87,6 +88,7 @@ export function PanelCliente({
   const [conexion, setConexion] = useState<Conexion>("ok");
   const [cadena, setCadena] = useState<EstadoCadena>({ busy: false, result: initial.lastChainSync, error: null });
   const [query, setQuery] = useState("");
+  const [elegidas, setElegidas] = useState(() => new Set<string>());
   const [origin, setOrigin] = useState("");
   /** El código de puesto que se está cambiando, y si el último cambio falló. */
   const [cambiando, setCambiando] = useState<string | null>(null);
@@ -211,6 +213,15 @@ export function PanelCliente({
     }
   }
 
+  function elegirPase(id: string, marcada: boolean) {
+    setElegidas((antes) => {
+      const nuevas = new Set(antes);
+      if (marcada) nuevas.add(id);
+      else nuevas.delete(id);
+      return nuevas;
+    });
+  }
+
   const q = normalizeSearch(query);
   const visibles = useMemo(
     () => (q ? state.passes.filter((p) => normalizeSearch(p.name).includes(q) || p.id.toLowerCase().includes(q)) : state.passes),
@@ -249,6 +260,7 @@ export function PanelCliente({
           </span>
           {state.pendingSync > 0 && <Chip estado="pendiente">{t("panel.porSincronizar", { n: state.pendingSync })}</Chip>}
         </p>
+        {state.syncDelayed && <p className="chico">{t("panel.demoraServidor")}</p>}
         <h1>{event.name}</h1>
         <p className="bajada">
           {when.date}, {when.time}, {lugar}. {t("panel.bajada")}
@@ -495,10 +507,11 @@ export function PanelCliente({
         ) : (
           <ul className="tabla-pases">
             {visibles.map((pass) => (
-              <FilaPase key={pass.id} pass={pass} slug={slug} onVencida={() => setConexion("vencida")} />
+              <FilaPase key={pass.id} pass={pass} slug={slug} elegida={elegidas.has(pass.id)} onElegir={elegirPase} onVencida={() => setConexion("vencida")} />
             ))}
           </ul>
         )}
+        <ImprimirElegidas slug={slug} passes={state.passes} elegidas={elegidas} onDesmarcar={() => setElegidas(new Set())} />
       </section>
 
       {/* Con la clave se sale de este panel; con la cuenta se cierra la sesión en este navegador (Mis eventos queda arriba). */}
@@ -727,7 +740,13 @@ function SumarCanje({ slug, tipos, onGuardado, onVencida }: { slug: string; tipo
   );
 }
 
-function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; onVencida: () => void }) {
+function FilaPase({ pass, slug, elegida, onElegir, onVencida }: {
+  pass: PanelPass;
+  slug: string;
+  elegida: boolean;
+  onElegir: (id: string, marcada: boolean) => void;
+  onVencida: () => void;
+}) {
   const t = useT();
   const [baja, setBaja] = useState<"lista" | "enviando" | "hecha" | "error">("lista");
 
@@ -741,6 +760,7 @@ function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; on
         body: JSON.stringify({ passId: pass.id }),
       });
       if (res.status === 401) onVencida();
+      if (res.ok) onElegir(pass.id, false);
       setBaja(res.ok ? "hecha" : "error");
     } catch {
       setBaja("error");
@@ -749,7 +769,10 @@ function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; on
 
   return (
     <li className="pase-fila">
-      <span className="pase-nombre">{pass.name} <small className="apagado">{pass.id}</small></span>
+      <label className="pase-nombre">
+        {baja !== "hecha" && <CasillaImpresion pass={pass} elegida={elegida} onElegir={onElegir} />}
+        <span>{pass.name} <small className="apagado">{pass.id}</small></span>
+      </label>
       <span className="pase-entrada">
         {pass.kind === "attendee" ? pass.ticketTypeName : t(kindLabelKey(pass.kind))}
         {pass.team && <span className="apagado chico"> {t("kit.panel.equipo", { nombre: pass.team })}</span>}
@@ -841,9 +864,11 @@ function DetalleCadena({ cadena, nombreDe, timezone }: { cadena: EstadoCadena; n
   if (!result) return null;
   // "Coincide" solo si se pudo leer todo y no quedó nada afuera: con una consulta fallida o con entradas del
   // contrato que no son de este panel, decirlo sería mentir.
-  const parcial = result.errors.length > 0 || result.contracts.some((c) => c.error !== null);
+  const puertas = result.contracts.filter((c) => c.error === "gate_mismatch").length;
+  const parcial = result.errors.length > puertas || result.contracts.some((c) => c.error !== null && c.error !== "gate_mismatch");
   const coincide =
     !parcial &&
+    puertas === 0 &&
     result.unknownOnChain === 0 &&
     result.checkInsAdded === 0 &&
     result.redemptionsAdded === 0 &&
@@ -864,12 +889,15 @@ function DetalleCadena({ cadena, nombreDe, timezone }: { cadena: EstadoCadena; n
               entradas: result.checkInsAdded,
               canjes: result.redemptionsAdded,
               pendientes: result.pendingSync,
-              diferencias: result.mismatches.length,
+              diferencias: result.mismatches.length + puertas,
             })}
       </p>
       <ul>
         {result.contracts.map((c) => (
-          <li key={c.contractId}>{c.error ? `${c.label}: ${t("panel.cadena.error")}` : t("panel.cadena.contrato", { nombre: c.label, emitidos: c.issued, entraron: c.checkedIn })}</li>
+          <li key={c.contractId}>
+            {c.error && c.error !== "gate_mismatch" ? `${c.label}: ${t("panel.cadena.error")}` : t("panel.cadena.contrato", { nombre: c.label, emitidos: c.issued, entraron: c.checkedIn })}
+            {c.error === "gate_mismatch" && <strong> {t("panel.cadena.puerta")}</strong>}
+          </li>
         ))}
         <li>{t("panel.cadena.consultados", { n: result.passesChecked })}</li>
         {result.unknownOnChain > 0 && <li>{t("panel.cadena.desconocidos", { n: result.unknownOnChain })}</li>}

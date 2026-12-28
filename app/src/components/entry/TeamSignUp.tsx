@@ -15,6 +15,7 @@ import { AskHead } from "./AskHead.tsx";
 import { BigField, PERSON_FIELDS, Wrong } from "./BigField.tsx";
 import { eventPath, leave } from "./leaving.ts";
 import { Lineup } from "./Lineup.tsx";
+import { AskWhy } from "./SmallPrint.tsx";
 import { Stage } from "./Stage.tsx";
 import { firstUnready, mateProblem, NOBODY, type Mate } from "./team.ts";
 import { TeamDone } from "./TeamDone.tsx";
@@ -119,6 +120,11 @@ export function TeamSignUp({ siteKey, action, slug, tone, look, event, isle, asl
               <Boton variante="secundario" onClick={addMate}>
                 {t("aura.equipo.sumar")}
               </Boton>
+            )}
+            {at !== null && (
+              <div className="scene-note">
+                <AskWhy why={[t("aura.equipo.correos")]} />
+              </div>
             )}
           </>
         }

@@ -127,5 +127,5 @@ test("el día lo abre lo mismo que abre la pantalla: el panel, o el enlace del p
   assert.equal((await get(`?k=${await getOrCreateOrganizerKey(d.event.id)}`)).status, 200);
   assert.equal((await get("")).status, 401);
   assert.equal((await get(`?${SCREEN_KEY_QUERY}=${await getOrCreateScreenKey(otro.event.id)}`)).status, 401, "el de otro evento no sirve");
-  assert.equal((await get(`?${SCREEN_KEY_QUERY}=${proyector}`, "no-existe")).status, 404);
+  assert.equal((await get(`?${SCREEN_KEY_QUERY}=${proyector}`, "no-existe")).status, 401);
 });

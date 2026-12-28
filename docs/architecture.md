@@ -59,7 +59,7 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 
 | Piece | State | Where |
 |---|---|---|
-| Free sign-up, paid ticket with the split, check-in and redemption on `rumbo-pass` | Works on testnet, run end to end by `pnpm verify` | [`stellar.ts`](../app/src/server/stellar.ts), [transcript](../app/demo/e2e-testnet.txt) |
+| Free sign-up, paid ticket with the split, check-in and redemption on `rumbo-pass` | Works on testnet, run end to end by `pnpm verify` | [`rumbo-pass.ts`](../app/src/server/stellar/rumbo-pass.ts), [transcript](../app/demo/e2e-testnet.txt) |
 | Secret vote for the people who checked in | Works on testnet, run end to end by `pnpm vote` | [`rumbo-vote`](../contracts/rumbo-vote/README.md), [`server/voto`](../app/src/server/voto), [`lib/voto`](../app/src/lib/voto) |
 | Presence signed by two phones, and the pool that pays per person | Works on testnet, run end to end by `pnpm presence`, and at the door of the app by `pnpm door`. In the app the sponsor is a test account that our server keeps, and it is off unless `RUMBO_PRESENCE=1` | [presence.md](presence.md), [`server/presencia`](../app/src/server/presencia), [`pozo.ts`](../app/src/server/pozo.ts) |
 | Scanner that decides offline and syncs later | Works, tested in Chromium with [a script](../app/scripts/prueba-escaner.mjs) that cuts the network halfway. Not yet tried at a real venue | [`app/src/lib/cola.ts`](../app/src/lib/cola.ts), [`escaner.ts`](../app/src/server/escaner.ts) |
@@ -70,7 +70,7 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 | Raffle: freezes the list of who checked in, with its SHA-256, and records the winner | Works. Rumbo does not draw: the draw happens elsewhere | [`vivo/lista-sorteo.ts`](../app/src/server/vivo/lista-sorteo.ts), [`sorteo.ts`](../app/src/server/sorteo.ts) |
 | API and MCP server (a way for software assistants to work with an event) | Works | [`app/src/server/mcp/`](../app/src/server/mcp) |
 | Google or email sign-in, with an account whose key our server never sees | Implemented. Depends on [Pollar](https://pollar.xyz). `pnpm verify` runs the same path with a local key in place of the wallet | [`cuenta-propia.ts`](../app/src/server/cuenta-propia.ts) |
-| Email with the link to the pass | Missing. The link is shown on screen, and the organizer can download all of them as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) | [`mailer.ts`](../app/src/server/mailer.ts) |
+| Email with the link to the pass | Missing: no email goes out yet. What it needs is in: a new address confirms itself first, and there are daily limits per address and per event. People copy their link from the pass, and the organizer can download all of them as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) | [`mailer.ts`](../app/src/server/mailer.ts) |
 | Mainnet, real money, refunds, payment in local currency | Missing. The server refuses to run on any other network | `assertTestnet` in [`env.ts`](../app/src/server/env.ts) |
 
 ### Every event is an island
@@ -114,7 +114,7 @@ An organizer does not fill in a form. They tap "Hackathon" and an island drops i
 | **Organizer** (receives the sales) | In this testnet setup, a key in the server's environment | Receive the ticket price minus the fee | Change the contract |
 | **Treasury** (Rumbo's fee) | In this testnet setup, a key in the server's environment | Receive the fee | Change the contract |
 
-Details that matter, all in [`stellar.ts`](../app/src/server/stellar.ts):
+Details that matter. The code starts at [`stellar.ts`](../app/src/server/stellar.ts), which says what is in each file of [`stellar/`](../app/src/server/stellar):
 
 - **`rumbo-pass` has no owner function.** The constructor fixes the organizer, treasury, door, asset, price, fee and capacity, and nothing in [`lib.rs`](../contracts/rumbo-pass/src/lib.rs) changes them or upgrades the code. That protects whoever already has a pass. It also means that a leaked door key cannot be replaced on a published event.
 - **A channel only carries the call.** An account can be the source of [one transaction per ledger](https://developers.stellar.org/docs/build/guides/transactions/channel-accounts), so calls go out through several accounts that take turns ([`canales.ts`](../app/src/server/canales.ts)). When the account that has to authorize a call is also its source, the signature on the transaction is enough. With a channel as the source it is not, so the door, and whoever runs a vote, sign their own authorization, like a person does.
@@ -181,13 +181,13 @@ No name, email or hash of them is ever sent to the network. An account is still 
 | The venue has no signal | The scanner verifies the QR and decides with its own list and its own queue. The queue survives closing the page | [`cola.ts`](../app/src/lib/cola.ts), [`sw.js`](../app/public/sw.js) |
 | Two tables without signal serve the same person | Both show green, because neither can know. On sync the contract refuses the second (`AlreadyRedeemed`) and the panel lists it under "Duplicates, review". It is detected, not prevented | `syncRedeem` in [`escaner.ts`](../app/src/server/escaner.ts) |
 | The transaction is sent and the answer never arrives | The hash is stored before sending. The next attempt asks the network how that hash ended before sending another, so a cut never turns into a false duplicate | `previousAttempt` in [`escaner.ts`](../app/src/server/escaner.ts) |
-| The RPC node is busy (`TRY_AGAIN_LATER`) | The same signed transaction is sent again, with growing waits of up to 23 seconds in all. After that it stays pending | `sendAndWait` in [`stellar.ts`](../app/src/server/stellar.ts) |
+| The RPC node is busy (`TRY_AGAIN_LATER`) | The same signed transaction is sent again, with growing waits of up to 23 seconds in all. After that it stays pending | `sendAndWait` in [`envio.ts`](../app/src/server/stellar/envio.ts) |
 | A redemption arrives before that person's entry | The contract answers `NotCheckedIn`. It is kept and retried after the entry | `syncRedeem` |
 | One check-in of a batch does not go in | The others do. That one stays in the phone's queue and is tried again | `processScanItems` |
 | The payment cannot be made | `NotPaid`, the whole call is undone, and there is no pass | `pay` in [`lib.rs`](../contracts/rumbo-pass/src/lib.rs) |
 | Two server instances want to send at once | Each sending account has its own turn: a row in the database with a lease, renewed while the work goes on. An instance that finds one taken tries another. If an instance dies, the lease expires: after 75 seconds for a channel, longer than its transaction can still go in, and after 30 for the sponsor | [`canales.ts`](../app/src/server/canales.ts), [`compartido.ts`](../app/src/server/compartido.ts) |
 | The connection to the node is cut, and nobody knows whether a call to a contract went in | The same signed transaction is sent again, which cannot repeat it, and the server keeps asking for its hash. Its account sends nothing else until there is an answer or the transaction expires, a minute after it was built. The other accounts go on | `sendAndWait` |
-| The contract changed between the simulation and the ledger, because others got in first | Each call declares more than the simulation used: 25% more instructions and 2 KB more to write. If it still fails without a reason from the contract, it is simulated and sent once more | `leaveRoom` and `invoke` in [`stellar.ts`](../app/src/server/stellar.ts) |
+| The contract changed between the simulation and the ledger, because others got in first | Each call declares more than the simulation used: 25% more instructions and 2 KB more to write. If it still fails without a reason from the contract, it is simulated and sent once more | `leaveRoom` and `invoke` in [`llamadas.ts`](../app/src/server/stellar/llamadas.ts) |
 | No test account is ready, or the testnet was reset and they are gone | Friendbot creates the account, and that person waits for one more ledger. A sign-up never stops because of this. The accounts that the network no longer knows are dropped and replaced | [`cuentas-listas.ts`](../app/src/server/cuentas-listas.ts) |
 | A channel does not exist yet, or runs out of XLM | Friendbot funds it in the background. Meanwhile the others are used, or the sponsor if there is none. Whoever is waiting for the sponsor moves to a channel as soon as one is ready | [`canales.ts`](../app/src/server/canales.ts) |
 | Publishing stops halfway | Each contract is saved as it is created, and the next attempt continues from there | `publishStep` in [`publicar.ts`](../app/src/server/kit/publicar.ts) |
@@ -284,7 +284,7 @@ A phone sends one request, waits for the answer and sends the next. The first on
 | To understand | Read |
 |---|---|
 | The rules of an event | [`contracts/rumbo-pass/src/lib.rs`](../contracts/rumbo-pass/src/lib.rs), and its 43 tests in [`test.rs`](../contracts/rumbo-pass/src/test.rs) |
-| How a transaction is built, paid, sent and confirmed | [`app/src/server/stellar.ts`](../app/src/server/stellar.ts), with [`canales.ts`](../app/src/server/canales.ts) for the accounts that take turns and [`cuentas-listas.ts`](../app/src/server/cuentas-listas.ts) for the ones that wait ready |
+| How a transaction is built, paid, sent and confirmed | [`app/src/server/stellar.ts`](../app/src/server/stellar.ts) is the way in. [`llamadas.ts`](../app/src/server/stellar/llamadas.ts) builds and signs a call, [`turnos.ts`](../app/src/server/stellar/turnos.ts) picks the account that pays, and [`envio.ts`](../app/src/server/stellar/envio.ts) sends it and waits. [`canales.ts`](../app/src/server/canales.ts) has the accounts that take turns, and [`cuentas-listas.ts`](../app/src/server/cuentas-listas.ts) the ones that wait ready |
 | The secret vote | [`rumbo-vote`](../contracts/rumbo-vote/README.md), its circuit in [`circuits/vote`](../circuits/vote/README.md), and [`app/src/lib/voto`](../app/src/lib/voto), which makes the proof on the phone |
 | The gate and the pool | [presence.md](presence.md), then [the gate](../contracts/rumbo-gate/src/lib.rs) and [the pool](../contracts/rumbo-pool/src/lib.rs) |
 | A sign-up, with a test account or your own | [`app/src/server/evento/inscripcion.ts`](../app/src/server/evento/inscripcion.ts) |

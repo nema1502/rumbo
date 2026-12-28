@@ -1,0 +1,1 @@
+ALTER TABLE events ADD COLUMN IF NOT EXISTS list_only boolean NOT NULL DEFAULT false;

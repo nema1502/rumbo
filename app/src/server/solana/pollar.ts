@@ -15,7 +15,7 @@ import { serialized } from "../compartido.ts";
 import { getEnv } from "../env.ts";
 import { linkResendAttempts, registrationAttempts } from "../limites.ts";
 import { describeForLog } from "../log.ts";
-import { getMailer } from "../mailer.ts";
+import { sendGuarded } from "../mailer.ts";
 import { getRepo, normalizeEmail, type EventRecord, type Pass, type Person, type TicketType } from "../repo.ts";
 import { ensureTicketTypeContract } from "../kit/publicar.ts";
 import { isContractError } from "../stellar.ts";
@@ -126,7 +126,7 @@ function describe(error: unknown): string {
 async function sendPassEmail(args: { event: EventRecord; person: Person; pass: Pass; ticketType: TicketType; lang: Lang; origin?: string | null }): Promise<string> {
   const url = passUrl(args.pass.id, await getOrCreateAccessKey(args.pass.id), args.lang, args.origin);
   try {
-    await getMailer().send(buildPassEmail({ event: args.event, person: args.person, ticketType: args.ticketType, url, lang: args.lang }));
+    await sendGuarded(buildPassEmail({ event: args.event, person: args.person, ticketType: args.ticketType, url, lang: args.lang }), args.event.id, args.pass.id, args.lang);
   } catch (error) {
     console.warn(`[pollar-solana] No se pudo mandar el correo de la persona ${args.person.id} (pase ${args.pass.id}): ${describeForLog(error)}`);
   }
@@ -211,7 +211,7 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
     return failed("network", describe(error));
   }
 
-  const solana = getSolanaPass();
+  const solana = await getSolanaPass();
   try {
     pass = await issuePass(repo, pass, {
       account: address, contract: typeAddress, contactConsent: input.contactConsent === true,

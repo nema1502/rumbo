@@ -21,6 +21,7 @@ import { crearBorrador } from "./actions.ts";
 const ERRORS: Record<string, string> = {
   name: "kit.datos.errorNombre",
   place: "kit.datos.errorCiudad",
+  venue: "mundo.guardar.venue",
   organizer: "kit.datos.errorOrganiza",
   date: "kit.datos.errorFecha",
   capacity: "kit.datos.errorCupo",

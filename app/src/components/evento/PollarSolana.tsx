@@ -194,6 +194,7 @@ function IngresoSolana({ siteKey, pollarKey, slug, ticketId }: { siteKey: string
             <Boton type="submit" grande disabled={check.pending || !estado.address || enviando || !nombre.trim()} aria-busy={enviando || undefined}>
               {t("evento.pollarSolana.confirmar")}
             </Boton>
+            <a className="enlace" href="/privacidad" target="_blank" rel="noopener">{t("nav.privacidad")}</a>
             <button
               type="button"
               className="enlace"

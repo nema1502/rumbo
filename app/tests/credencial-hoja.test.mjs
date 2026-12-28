@@ -31,6 +31,25 @@ test("lo que falta retirar dice dónde, y lo que la mesa entregó lleva su sello
   assert.ok(!textOf(given).includes("Stand 2"), "ya no hace falta ir");
 });
 
+test("en Comprobalo vos están la inscripción, la entrada y lo que retiró: cada una recién cuando la red la confirma, y nada de eso a la vista", () => {
+  const [registration, entry, shirt] = ["register", "check_in", "redeem"].map((name) => `https://example.com/tx/${name}`);
+  const links = (all) => all.filter(({ type }) => type === "a").map(({ props }) => [props.children, props.href, props.target, props.rel]);
+  const records = (estado) => {
+    const component = componente("components/pass/Records.tsx", { "@/components/evento/CredencialAlDia.tsx": { useEstadoCredencial: () => estado }, "@/i18n/client.tsx": { useT: () => (key) => key } });
+    return links(nodes(component.render("Records", { registration })));
+  };
+  const outside = [["comprobar.inscripcion", registration, "_blank", "noopener noreferrer"]];
+  assert.deepEqual(records({ checkedIn: false, benefits: [thing()] }), outside);
+  const given = thing({ redeemed: true, state: "canjeado" });
+  assert.deepEqual(records({ checkedIn: true, arrival: {}, benefits: [given] }), outside, "ya pasó, pero la red todavía no lo dijo");
+  const inside = records({ checkedIn: true, arrival: { txUrl: entry }, benefits: [{ ...given, txUrl: shirt }, thing({ id: "otra", name: "Almuerzo" })] });
+  assert.deepEqual(inside.map(([name, url]) => [name, url]), [["comprobar.inscripcion", registration], ["comprobar.entrada", entry], [given.name, shirt]]);
+  // En la isla de cada cosa sigue el sello solo.
+  const stamped = sheetWith({ ...given, txUrl: shirt });
+  assert.ok(isStamped(stamped));
+  assert.deepEqual(links(stamped), []);
+});
+
 test("se escribe solo lo que no se ve: que está pagada, que está en el sorteo o que la ganó", () => {
   const said = (state, more = {}) => textOf(sheetWith(thing({ state, ...more }))).filter((text) => text.startsWith("evento.beneficio."));
   assert.deepEqual([said("pagada"), said("sorteo", { inDraw: true }), said("ganado")], [["evento.beneficio.pagada"], ["evento.beneficio.sorteo"], ["evento.beneficio.ganado"]]);
