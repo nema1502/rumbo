@@ -1,3 +1,4 @@
+import { prepararSeparacion } from "../metricas-foto.ts";
 import { randomUUID } from "node:crypto";
 import type { Db } from "../base/index.ts";
 
@@ -50,6 +51,7 @@ export async function borrarPase(tx: Db, passId: string, etapa: "dieta" | "datos
     // No reutilizar el alta por correo: este sustituto no tiene buzón ni clave de búsqueda.
     const sustituto = randomUUID();
     await tx.run("INSERT INTO persons (id, name, email, email_key, created_at) VALUES (?, '', ?, NULL, ?)", [sustituto, marca, ahora]);
+    await prepararSeparacion(tx, passId);
     await tx.run("UPDATE passes SET person_id = ? WHERE id = ?", [sustituto, passId]);
   } else {
     // Conservar el id y las referencias de wallet_links y dev_accounts, no los datos de contacto.

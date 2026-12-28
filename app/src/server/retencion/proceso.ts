@@ -3,7 +3,7 @@ import { stationCodesExpireAt } from "../../lib/station-code.ts";
 import { avisarRetencion } from "./aviso.ts";
 import { borrarPase } from "./borrar.ts";
 import { retentionInstalled } from "./schema.ts";
-import { antesDeBorrar } from "./historico.ts";
+import { guardarDias } from "../metricas-foto.ts";
 
 const dia = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -96,7 +96,8 @@ export async function procesarEvento(id: string, opciones: Opciones = {}) {
       const aviso = await tx.one(`SELECT sent_at FROM retention_notices WHERE event_id = ? AND phase = ?
         AND due_at = ? AND owner_id = ?`, [id, etapa, iso(plazo), titular]);
       if (!aviso?.sent_at || !(Date.parse(String(aviso.sent_at)) + dia <= ahora)) continue;
-      if (!resultado.borrados) await antesDeBorrar(tx, ahora);
+      // La primera escritura de borrado requiere la foto. Sin 038/045 falla toda la transacción.
+      if (!resultado.borrados) await guardarDias(tx, ahora);
       for (const pase of pases) {
         await borrarPase(tx, pase, etapa, iso(ahora));
         resultado.borrados++;
