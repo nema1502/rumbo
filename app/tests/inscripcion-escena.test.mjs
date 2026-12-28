@@ -85,6 +85,37 @@ test("lo escrito antes de que la página despierte vale: la inscripción sigue c
   assert.deepEqual(given, [["Ana Quispe", "ana@example.com"]]);
 });
 
+test("el cuadro se monta al pedir el nombre y Voy usa ese comprobante después del correo", (t) => {
+  const sent = [];
+  let verify;
+  window.turnstile = {
+    ready() { throw new Error("turnstile.ready() is not compatible with async script loading"); },
+    render(_, options) { verify = options.callback; return "id"; },
+    remove() {},
+  };
+  t.after(() => { delete window.turnstile; });
+  const person = open("SignUpScene.tsx", "SignUpScene", {
+    siteKey: "publica", event: "Feria", ticket: null, amount: null, questions: ["name", "email"],
+    answers: { name: "", email: "", avoids: [], avoidsToo: "", contact: false },
+    problem: null, note: () => null, onGo: (_, form, token) => sent.push(token),
+  });
+  const first = nodes(person.render());
+  const script = first.find(({ type }) => type === "Script");
+  assert.ok(script, "el cuadro debe estar en la primera pregunta");
+  first.find(({ type, props }) => type === "div" && props.ref).props.ref.current = {};
+  script.props.onReady();
+  nodes(person.render());
+  person.render(); // Corre el efecto del cuadro que nodes acaba de montar.
+  verify("temprano");
+  person.send({ nombre: "A" });
+  assert.ok(person.shows("evento.form.nombreCorto"));
+  person.send({ nombre: "Ana Quispe" });
+  assert.ok(person.shows("aura.pregunta.email"));
+  assert.deepEqual(sent, []);
+  person.send({ correo: "ana@example.com" });
+  assert.deepEqual(sent, ["temprano"]);
+});
+
 test("el nombre del equipo, igual", () => {
   const team = open("TeamSignUp.tsx", "TeamSignUp", { slug: "feria", event: "Feria", size: 3, action: async () => ({}) });
   team.send({ equipo: "L" });

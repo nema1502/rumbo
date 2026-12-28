@@ -73,7 +73,7 @@ El script inscribe a una persona de prueba, lee `status()` en la cadena, verific
 
 ## Freno contra bots (opcional)
 
-Nico: para activarlo, creá un widget de Turnstile en Cloudflare para los dominios del evento y configurá **las dos** variables del servidor: `TURNSTILE_SITE_KEY` (pública) y `TURNSTILE_SECRET_KEY` (secreta, nunca con prefijo `NEXT_PUBLIC_`). Reiniciá el despliegue. Si falta cualquiera, no se carga el cuadro ni se pide la prueba. Antes del evento comprobá que el navegador pueda cargar el script y el marco de `https://challenges.cloudflare.com`.
+Nico: para activarlo, creá un widget de Turnstile en Cloudflare para los dominios del evento y configurá **las dos** variables del servidor: `TURNSTILE_SITE_KEY` (pública) y `TURNSTILE_SECRET_KEY` (secreta, nunca con prefijo `NEXT_PUBLIC_`). Reiniciá el despliegue. Si falta cualquiera, no se carga el cuadro ni se pide la prueba. Antes de activarlo, hacé una inscripción completa en un navegador con las claves de prueba de Cloudflare. Comprobá que el script y el marco de `https://challenges.cloudflare.com` carguen desde la primera pregunta y que al tocar «Voy» se envíe el comprobante.
 
 Se verifica una vez por inscripción pública (una por equipo). En los POST de inscripción, incluido `/pollar`, mandá `turnstileToken` en el JSON. Dura cinco minutos y se usa una sola vez: cada reintento necesita otro, también al aceptar USDC. La firma final no lo pide. Si enviás un comprobante inválido (incluso vacío), devuelve 403 `turnstile` sin crear cuenta. No afecta la importación ni el alta en la puerta.
 

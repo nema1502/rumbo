@@ -5,11 +5,11 @@ import { componente, nodes } from "./lib/componente.mjs";
 const client = { useLang: () => "es", useT: () => (key) => key };
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
-function widget(fails = false) {
+function widget(fails = false, lang = "es") {
   const view = componente("components/entry/Turnstile.tsx", {
     "next/script": { default: "Script" },
     "@/components/ui.tsx": { Aviso: "Aviso" },
-    "@/i18n/client.tsx": client,
+    "@/i18n/client.tsx": { ...client, useLang: () => lang },
   });
   let options, token;
   const answer = (value) => { token = value; };
@@ -18,7 +18,7 @@ function widget(fails = false) {
   first.find(({ type }) => type === "div").props.ref.current = {};
   const script = first.find(({ type }) => type === "Script").props;
   globalThis.window = { turnstile: {
-    ready: (start) => start(),
+    ready() { throw new Error("turnstile.ready() is not compatible with async script loading"); },
     render(_, callbacks) {
       if (fails) throw new Error("No se pudo dibujar el cuadro");
       options = callbacks;
@@ -28,8 +28,18 @@ function widget(fails = false) {
   } };
   script.onReady();
   draw();
+  if (!fails) assert.ok(options, "onReady debe dibujar el cuadro con el script async");
   return { view, options, script, pending: () => draw().some(({ props }) => props.children === "turnstile.pending") };
 }
+
+test("con el script async, onReady dibuja el cuadro en el idioma de la página", () => {
+  for (const lang of ["es", "en"]) {
+    const { options, view } = widget(false, lang);
+    assert.equal(options.language, lang);
+    assert.equal(options.sitekey, "publica");
+    view.dispose();
+  }
+});
 
 test("si tarda un segundo aparece el aviso, hasta que contesta", () => {
   const { pending, view, options } = widget();

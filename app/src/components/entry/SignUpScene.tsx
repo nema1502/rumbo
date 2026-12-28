@@ -119,7 +119,7 @@ export function SignUpScene({ siteKey, tone, look, event, ticket, amount, isle, 
         action={
           <>
             {problem && !problem.question && <Aviso tono="alerta">{problem.text}</Aviso>}
-            {isLast && check.widget}
+            {check.widget}
             <div className="signup-go">
               {isLast && <PriceSticker t={t} amount={amount} />}
               <Boton type="submit" disabled={Boolean(busy) && isLast}>

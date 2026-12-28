@@ -5,7 +5,6 @@ import { useLang, useT } from "@/i18n/client.tsx";
 
 type Answer = (token: string | null) => void;
 type Api = {
-  ready(callback: () => void): void;
   render(element: HTMLElement, options: Record<string, unknown>): string;
   remove(id: string): void;
 };
@@ -35,7 +34,7 @@ export function Turnstile({ siteKey, answer, pending = true }: { siteKey: string
   }, [waiting]);
 
   useEffect(() => {
-    if (!api) return;
+    if (!api || !container.current) return;
     let active = true;
     let id: string | undefined;
     const fail = () => {
@@ -43,28 +42,21 @@ export function Turnstile({ siteKey, answer, pending = true }: { siteKey: string
       setFailed(true);
       answer(null);
     };
-    const render = () => {
-      if (!active || !container.current) return;
-      try {
-        id = api.render(container.current, {
-          sitekey: siteKey,
-          language: lang,
-          appearance: "interaction-only",
-          "response-field": false,
-          callback: (token: string) => {
-            if (!active) return;
-            setFailed(false);
-            answer(token);
-          },
-          "expired-callback": () => active && answer(null),
-          "error-callback": fail,
-        });
-      } catch {
-        fail();
-      }
-    };
+    // onReady ya esperó al script async; turnstile.ready() no admite ese modo.
     try {
-      api.ready(render);
+      id = api.render(container.current, {
+        sitekey: siteKey,
+        language: lang,
+        appearance: "interaction-only",
+        "response-field": false,
+        callback: (token: string) => {
+          if (!active) return;
+          setFailed(false);
+          answer(token);
+        },
+        "expired-callback": () => active && answer(null),
+        "error-callback": fail,
+      });
     } catch {
       fail();
     }
