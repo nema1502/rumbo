@@ -48,6 +48,13 @@
 .seat-phones li > span:not(.door-letters) { grid-column: 1; grid-row: 2; font-weight: 600; color: var(--tinta-2); }
 .seat-phones .boton { grid-column: 2; grid-row: 1 / span 2; padding-inline: 18px; white-space: nowrap; }
 .seat-ways { display: flex; flex-wrap: wrap; gap: 10px; }
+/* En un celular angosto entran las seis letras y el botón, también mientras dice "Autorizando" */
+@media (max-width: 379px) {
+  .seat-phones li { column-gap: 10px; }
+  .seat-phones .door-letters { gap: 2px; }
+  .seat-phones .door-letters b { width: 25px; font-size: 1.2rem; }
+  .seat-phones .boton { padding-inline: 12px; }
+}
 
 @media (min-width: 900px) {
   .seat-deal .big { --big: min(16rem, 34svh); }
