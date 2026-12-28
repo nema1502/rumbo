@@ -16,7 +16,7 @@ import type { T } from "@/i18n/index.ts";
 
 interface AccesoPanelProps {
   slug: string;
-  eventName: string;
+  eventName?: string;
   t: T;
   /** Si la clave que se probó no sirvió. */
   error?: boolean;
@@ -81,7 +81,7 @@ export function AccesoPanel({ slug, eventName, t, error = false, next, conCuenta
         <div className="login-head">
           <h1 className="login-title">{t("panel.acceso.titulo")}</h1>
           <Why title={t("panel.acceso.clave")}>
-            {conCuenta && <p>{t("panel.acceso.bajadaCuenta", { evento: eventName })}</p>}
+            {conCuenta && <p>{eventName ? t("panel.acceso.bajadaCuenta", { evento: eventName }) : t("panel.acceso.cuenta")}</p>}
             <p>{t(conCuenta ? "panel.acceso.ayudaCuenta" : "panel.acceso.ayuda")}</p>
           </Why>
         </div>

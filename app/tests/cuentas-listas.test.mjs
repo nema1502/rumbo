@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { beforeEach, test } from "node:test";
 import { Account, Horizon, Keypair, rpc, xdr } from "@stellar/stellar-sdk";
-import { APP_DIR, MOTOR, capturarConsola, entornoDePrueba } from "./lib/entorno.mjs";
+import { APP_DIR, MOTOR, capturarConsola, entornoDePrueba, mananaALas9 } from "./lib/entorno.mjs";
 
 const datos = entornoDePrueba();
 const SPONSOR = Keypair.random();
@@ -25,7 +25,9 @@ const { DevAccountProvider } = await import("../src/server/accounts.ts");
 const { channelKey } = await import("../src/server/canales.ts");
 const { BUSY } = await import("../src/server/compartido.ts");
 const { MAX_SPARES, countSpares, fillSpares, refillBelow, refillSpares, spareTarget, takeSpareAccount } = await import("../src/server/cuentas-listas.ts");
-const { networkProvisioner } = await import("../src/server/kit/publicar.ts");
+const { networkProvisioner, publishEvent } = await import("../src/server/kit/publicar.ts");
+const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
+const { publicRegistration } = await import("../src/server/evento/inscripcion.ts");
 
 const soloPg = MOTOR === "sqlite" ? { skip: "solo con el motor Postgres (pnpm test:pg)" } : {};
 const repo = getRepo();
@@ -47,7 +49,8 @@ const red = {};
 const claveDe = (address) => xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrPublicKey() })).toXdr("base64");
 
 rpc.Server.prototype.getAccount = async (address) => {
-  if (!cuentas.has(address)) throw new Error(`${address} no existe (de mentira)`);
+  if (red.caida) throw new Error("el nodo no contesta (de mentira)");
+  if (!cuentas.has(address)) throw new Error(`Account not found: ${address}`);
   return new Account(address, "100");
 };
 rpc.Server.prototype.getLedgerEntries = async (...keys) => {
@@ -198,6 +201,54 @@ test("la entrada paga acepta el USDC y lo recibe en una sola transacción, que p
 
 // ---------- La red de prueba se reinició ----------
 
+test("con el mismo correo se inscribe después del reinicio sin cambiar de cuenta", async (t) => {
+  const persona = { name: "Persona Prueba", email: "reinicio@example.com" };
+  const { id } = await repo.upsertPerson(persona);
+  await fillSpares(40, 40);
+  const cuenta = await cuentaPara(id);
+  await yaContestado();
+  assert.equal((await repo.getDevAccount(id)).funded, true);
+  cuentas.delete(cuenta);
+
+  const evento = await createEventFromTemplate(repo, { template: "hackaton", lang: "es", name: "Después del reinicio", startsAtLocal: mananaALas9().slice(0, 16), place: "Santa Cruz", organizerName: "La comunidad" });
+  assert.equal((await publishEvent(repo, evento, { deploy: async () => "CREINICIO" })).ok, true);
+  const entrada = (await repo.listTicketTypes(evento.id)).find((tipo) => tipo.templateSlot === "attendee");
+  t.mock.method(stellar.rumboPass, "status", async () => ({ has_pass: false }));
+  t.mock.method(stellar.rumboPass, "register", async (_, address) => {
+    if (!cuentas.has(address)) throw new Error("La cuenta no existe");
+    return { hash: "h", ledger: 1, returnValue: 1, number: 1 };
+  });
+  const resultado = await enUnPedido(() => publicRegistration({ ...persona, slug: evento.slug, ticketTypeId: entrada.id, lang: "es", selfService: true }));
+  assert.equal(resultado.kind, "created");
+  assert.equal(resultado.pass.account, cuenta);
+  await yaContestado();
+  assert.deepEqual(red.friendbot, [cuenta]);
+  assert.equal(await cuentaPara(id), cuenta);
+  assert.equal(red.friendbot.length, 1);
+  assert.equal(await countSpares(), 39);
+});
+
+test("si el nodo no contesta se sigue con la cuenta que hay: ni se vuelve a fondear ni se toma otra", async () => {
+  await fillSpares(40, 40);
+  const [id, nueva] = await personas(2);
+  const cuenta = await cuentaPara(id);
+  red.caida = true;
+  assert.equal(await cuentaPara(id), cuenta);
+  await cuentaPara(nueva);
+  assert.deepEqual(red.friendbot, []);
+  assert.equal(await countSpares(), 38);
+});
+
+test("saber si la cuenta sigue en la red es una sola pregunta, se inscriba por primera vez o vuelva", async () => {
+  await fillSpares(40, 40);
+  const id = await persona();
+  for (const vez of ["primera", "otra"]) {
+    red.consultas = 0;
+    await cuentaPara(id);
+    assert.equal(red.consultas, 1, vez);
+  }
+});
+
 test("si la red de prueba se reinició, la persona tiene su cuenta igual, y las que quedaban se cambian por otras", async () => {
   await fillSpares(40, 40);
   const viejas = await deRepuesto();
@@ -224,7 +275,7 @@ test("se reponen recién cuando quedan menos de quince, hasta cuarenta, en una s
   await fillSpares(16, 16);
   await cuentaPara(await persona());
   await yaContestado();
-  assert.deepEqual([await countSpares(), red.tandas.length, red.consultas], [15, 1, 0], "con quince no se hace nada, ni se le pregunta al nodo");
+  assert.deepEqual([await countSpares(), red.tandas.length, red.consultas], [15, 1, 1], "con quince no se hace nada: al nodo se le pregunta solo por la cuenta de esa persona");
   await cuentaPara(await persona());
   await yaContestado();
   assert.equal(await countSpares(), 40);
