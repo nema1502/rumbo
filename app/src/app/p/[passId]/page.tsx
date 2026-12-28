@@ -25,7 +25,7 @@ import { RutaCredencial } from "@/components/stands/RutaCredencial.tsx";
 import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
 import { PassPath } from "@/components/world/path/PassPath.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
-import { LIGHT_COOKIE, isNightCookie } from "@/lib/luz-credencial.ts";
+import { LIGHT_COOKIE, isNightCookie, litInCookie } from "@/lib/luz-credencial.ts";
 import { credentialHref } from "@/server/cuenta.ts";
 import { eventAllies } from "@/server/evento/aliados.ts";
 import { passPath } from "@/server/evento/camino.ts";
@@ -88,7 +88,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const deNoche = view.checkedIn && isNightCookie(light);
 
   return (
-    <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} {...(guide ? { guide } : {})}>
+    <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} litBefore={litInCookie(light)} {...(guide ? { guide } : {})}>
       <VotacionesCredencial eventId={event.id} passId={pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})} />
       <PassSheet look={look}>
         {view.path && !guide && <PassPath {...view.path} />}
