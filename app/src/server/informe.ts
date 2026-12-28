@@ -4,7 +4,7 @@
 // scripts/informe.mjs, scripts/paquete-embajadores.mjs y, sumado entre eventos, scripts/pagina-publica.mjs;
 // el JSON que devuelve es el mismo que acepta `--datos`.
 import { getDb } from "./base/index.ts";
-import { reportNetwork, type ReportNetwork } from "./explorador.ts";
+import { eventReportNetwork, type ReportNetwork } from "./explorador.ts";
 import { getLastChainSync, getPanelState } from "./panel.ts";
 import { getRepo, type BenefitKind, type EventRecord, type Repo } from "./repo.ts";
 import { getEventStandsReport } from "./stands.ts";
@@ -121,7 +121,6 @@ export async function buildEventReportData(event: EventRecord, repo: Repo = getR
     repo.listPasses(event.id),
     repo.listRedemptions(event.id),
   ]);
-  const network = reportNetwork();
 
   // La primera entrada de cada pase que entró (las dobles no cuentan).
   const checkedIn = new Set(state.passes.filter((p) => p.status === "checked_in").map((p) => p.id));
@@ -193,7 +192,7 @@ export async function buildEventReportData(event: EventRecord, repo: Repo = getR
   return {
     version: REPORT_VERSION,
     generatedAt: state.generatedAt,
-    network,
+    network: eventReportNetwork(contractIds),
     event: { slug: e.slug, name: e.name, community: e.organizerName, startsAt: e.startsAt, endsAt: e.endsAt, timezone: e.timezone, place: e.place, venue: e.venue, capacity: e.capacity },
     issued: state.counters.issued,
     pending: state.counters.pending,

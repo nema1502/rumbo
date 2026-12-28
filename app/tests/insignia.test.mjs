@@ -346,3 +346,8 @@ test("lo que se le manda al contrato es lo que pide, con sus nombres y en su ord
 test("el código que se crea es el que está guardado en el repositorio", () => {
   assert.equal(createHash("sha256").update(readFileSync("../contracts/wasm/rumbo_badge.wasm")).digest("hex"), BADGE_WASM);
 });
+
+test("un evento mixto con pases Solana no entrega insignias Stellar", async () => {
+  const view = await repo.getPassView((await alguien(await unEvento())).id);
+  assert.deepEqual(await giveBadge({ ...view, contractId: "2".repeat(44) }), { state: "off" });
+});

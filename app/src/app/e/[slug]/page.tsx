@@ -26,6 +26,7 @@ import { isListOnly } from "@/server/evento/por-lista.ts";
 import { panelAccess } from "@/server/panel-sesion.ts";
 import { sampleEvent } from "@/server/presencia/muestra.ts";
 import { getRepo, type EventRecord, type TicketType, type TicketTypeBenefit } from "@/server/repo.ts";
+import { isSolanaAddress } from "@/server/solana/index.ts";
 import { registerAction } from "./inscripcion/actions.ts";
 
 export const dynamic = "force-dynamic";
@@ -59,9 +60,6 @@ async function readOffers(event: EventRecord, tickets: readonly TicketType[]): P
 /** La del botón grande: la gratis, si queda lugar; si no, la primera que se pueda sacar. */
 const mainOffer = (offers: readonly Offer[]): Offer | undefined =>
   offers.find(({ ticket, isSoldOut }) => !isSoldOut && ticket.priceUsdc === 0) ?? offers.find(({ isSoldOut }) => !isSoldOut) ?? offers[0];
-
-/** En el evento de muestra se entra desde acá, sin formulario. Con las cuentas de Pollar, solo con la entrada que no la pide. */
-const needsNoForm = ({ ticket, isSoldOut }: Offer): boolean => !isSoldOut && (!pollarEnabled() || (ticket.priceUsdc === 0 && guestSignupEnabled()));
 
 async function benefitsOf(tickets: readonly TicketType[]): Promise<Map<string, TicketTypeBenefit[]>> {
   const repo = getRepo();
@@ -108,6 +106,9 @@ export default async function EventPage({ params, searchParams }: { params: Para
   // De un evento que se repitió con nombres inventados, el nombre va corto, y que es una repetición, escrito abajo.
   const replayed = replayedEvent(event.name);
   const headline = { name: replayed ?? event.name, ...formatEventHeadline(lang, event) };
+  // La muestra permite entrar directamente cuando la entrada no exige una cuenta de Stellar.
+  const needsNoForm = ({ ticket, isSoldOut }: Offer): boolean =>
+    !isSoldOut && (isSolanaAddress(ticket.contractId ?? event.contractId) || !pollarEnabled() || (ticket.priceUsdc === 0 && guestSignupEnabled()));
   const oneTap = sample ? offers.filter(needsNoForm) : [];
   const main = mainOffer(offers);
   const others = offers.filter((offer) => (oneTap.length > 0 ? !oneTap.includes(offer) : offer !== main));

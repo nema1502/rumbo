@@ -19,6 +19,7 @@ import { isFoodBenefit } from "@/server/kit/plantillas.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 import { pollarPerson } from "@/server/pollar-persona.ts";
 import { getRepo } from "@/server/repo.ts";
+import { isSolanaAddress } from "@/server/solana/index.ts";
 import { solanaPollarKey } from "@/server/solana/pollar.ts";
 import { registerAction } from "./actions.ts";
 
@@ -54,8 +55,9 @@ export default async function RegistrationPage({ params, searchParams }: { param
   const ticket = typeof entrada === "string" ? await repo.getTicketType(entrada) : null;
   if (!ticket || ticket.eventId !== event.id || !isPublicKind(ticket.credentialKind)) redirect(`/e/${encodeURIComponent(slug)}`);
 
-  const pollarKey = pollarPublishableKey();
-  const solanaKey = solanaPollarKey();
+  const solana = isSolanaAddress(ticket.contractId ?? event.contractId);
+  const pollarKey = solana ? null : pollarPublishableKey();
+  const solanaKey = solana ? solanaPollarKey() : null;
   const [lang, place, benefits, tickets, session] = await Promise.all([
     getLang(),
     eventPlace(event),
