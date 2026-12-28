@@ -2,7 +2,7 @@
 // El lugar de quien auspicia, con la plata puesta: cuánta gente contó, cada una parada en una moneda suya, y cuánto le vuelve, en vivo. Y una
 // sola cosa para hacer: autorizar el celular de la puerta que pide contar, pedir lo que sobra cuando termina, o mirar la página pública.
 // Cerrado, lo que manda es lo que volvió.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Big } from "@/components/aura/Big.tsx";
 import { Scene } from "@/components/aura/Scene.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
@@ -18,7 +18,7 @@ import { drawnCrowd } from "../pool-view.ts";
 import { Truth } from "../Truth.tsx";
 import { DoorPhoneAsk } from "./DoorPhoneAsk.tsx";
 import { Reload } from "./Reload.tsx";
-import type { SeatGesture, SeatTrouble } from "./seat-view.ts";
+import { isSwapped, type SeatGesture, type SeatTrouble } from "./seat-view.ts";
 import "../pool.css";
 import "../sponsor-scene.css";
 import "./seat.css";
@@ -62,6 +62,13 @@ export function SeatScene({ look, event, deal, state, gesture, isKnown, isOver, 
   useEffect(() => {
     if (document.activeElement === document.body) title.current?.focus({ preventScroll: true });
   }, [gesture.kind, asked?.key]);
+  const compared = useRef<string | null>(null);
+  const [swapped, setSwapped] = useState<string | null>(null);
+  useEffect(() => {
+    if (!asked) return;
+    if (isSwapped(compared.current, asked.key, state.phones)) setSwapped(asked.key);
+    compared.current = asked.key;
+  }, [asked, state.phones]);
   /** Lo que está pasando, si no se ve solo. */
   const news = (): string | null => {
     if (isClosed) return null;
@@ -81,6 +88,7 @@ export function SeatScene({ look, event, deal, state, gesture, isKnown, isOver, 
           key={asked.key}
           letters={asked.letters}
           isOwn={asked.key === ownPhone}
+          isSwapped={asked.key === swapped}
           isChanging={changing === asked.key}
           onCount={() => changing === null && onPhone(asked.key, true)}
           onNotThat={() => onNotThat(asked.key)}

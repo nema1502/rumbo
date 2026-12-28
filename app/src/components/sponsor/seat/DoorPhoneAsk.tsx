@@ -23,17 +23,19 @@ export const Letters = ({ children: letters }: { children: string }) => (
 interface DoorPhoneAskProps {
   letters: string;
   isOwn: boolean;
+  /** Apareció en lugar de otro que se estaba comparando: hay que volver a mirar las letras. */
+  isSwapped: boolean;
   isChanging: boolean;
   onCount: () => void;
   onNotThat: () => void;
 }
 
-export function DoorPhoneAsk({ letters, isOwn, isChanging, onCount, onNotThat }: DoorPhoneAskProps) {
+export function DoorPhoneAsk({ letters, isOwn, isSwapped, isChanging, onCount, onNotThat }: DoorPhoneAskProps) {
   const t = useT();
   const isSettled = useSettled(letters, RESTS_MS);
   return (
     <section className="door-ask">
-      <p>{t(isOwn ? "auspicia.puerta.propio" : "auspicia.puerta.pregunta")}</p>
+      <p>{t(isOwn ? "auspicia.puerta.propio" : isSwapped ? "auspicia.puerta.cambio" : "auspicia.puerta.pregunta")}</p>
       <Letters>{letters}</Letters>
       <Boton onClick={() => isSettled && onCount()} aria-busy={isChanging || undefined} aria-disabled={!isSettled} data-rests={!isSettled || undefined}>
         {t(isChanging ? "auspicia.puerta.contando" : "auspicia.puerta.contar")}

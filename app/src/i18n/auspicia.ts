@@ -61,6 +61,8 @@ export const auspicia = {
 
     // Un celular de la puerta pide contar
     "auspicia.puerta.pregunta": "¿El celular de la puerta dice esto?",
+    // Quien organiza sacó de la puerta el que se estaba comparando, y este es otro
+    "auspicia.puerta.cambio": "Es otro. ¿El de la puerta dice esto?",
     "auspicia.puerta.propio": "Este mismo celular atiende la puerta.",
     "auspicia.puerta.contar": "Que cuente",
     "auspicia.puerta.contando": "Autorizando",
@@ -154,6 +156,7 @@ export const auspicia = {
     "auspicia.lugar.comprobar": "Check it yourself",
 
     "auspicia.puerta.pregunta": "Is this on the door’s phone?",
+    "auspicia.puerta.cambio": "A different one. Is this on the door’s phone?",
     "auspicia.puerta.propio": "This same phone runs the door.",
     "auspicia.puerta.contar": "Let it count",
     "auspicia.puerta.contando": "Authorizing",

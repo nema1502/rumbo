@@ -9,10 +9,11 @@ import { entornoDePrueba } from "./lib/entorno.mjs";
 import { aLaVista, dibujar as dibujarSuelto, palabras as cuantas } from "./lib/dibujar.mjs";
 
 entornoDePrueba();
-const { gestureOf, lightsOf, sceneOf, troubleOf } = await import("../src/components/sponsor/seat/seat-view.ts");
+const { gestureOf, isSwapped, lightsOf, sceneOf, troubleOf } = await import("../src/components/sponsor/seat/seat-view.ts");
 const { DealScene } = await import("../src/components/sponsor/seat/DealScene.tsx");
 const { PuttingScene } = await import("../src/components/sponsor/seat/PuttingScene.tsx");
 const { SeatScene } = await import("../src/components/sponsor/seat/SeatScene.tsx");
+const { DoorPhoneAsk } = await import("../src/components/sponsor/seat/DoorPhoneAsk.tsx");
 const { DealMore, SeatMore } = await import("../src/components/sponsor/seat/SeatMore.tsx");
 const { defaultLook } = await import("../src/world/templates.ts");
 const { dictionaries } = await import("../src/i18n/index.ts");
@@ -118,6 +119,16 @@ test("si lo que llegó cambió, el botón vuelve a mirar: tocar el mismo fallar�
 test("el botón que autoriza un celular aparece un momento después que sus letras", () => {
   const html = dibujar(SeatScene, { ...LUGAR, gesture: { kind: "phone", phone: PHONE } });
   assert.match(html, /<button[^>]*aria-disabled="true"[^>]*data-rests="true"[^>]*>Que cuente</);
+});
+
+test("si sacan de la puerta el celular que se está comparando y aparece otro, se dice que es otro", () => {
+  const otro = { ...PHONE, key: "otra", letters: "PLT4WA" };
+  assert.equal(isSwapped("una", "otra", [otro]), true, "quien organiza lo descartó");
+  assert.equal(isSwapped("una", "otra", [PHONE, otro]), false, "se dijo que no era, o ya cuenta: sigue en la lista");
+  assert.deepEqual([isSwapped(null, "una", [PHONE]), isSwapped("una", "una", [PHONE])], [false, false]);
+  const pregunta = { letters: PHONE.letters, isOwn: false, isChanging: false, onCount() {}, onNotThat() {} };
+  assert.ok(dibujar(DoorPhoneAsk, { ...pregunta, isSwapped: true }).includes("Es otro. ¿El de la puerta dice esto?"));
+  assert.ok(dibujar(DoorPhoneAsk, { ...pregunta, isSwapped: false }).includes("¿El celular de la puerta dice esto?"));
 });
 
 test("el anticipo, que no vuelve, se dice antes de poner la plata", () => {

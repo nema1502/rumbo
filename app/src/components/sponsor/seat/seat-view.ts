@@ -41,6 +41,12 @@ export function gestureOf({ phase, isMine, phones }: Pick<EventSponsorState, "ph
   return phone ? { kind: "phone", phone } : { kind: "check" };
 }
 
+/**
+ * Si el celular por el que se pregunta ahora apareció en lugar de otro (`before`) que nadie contestó: quien organiza lo sacó de la puerta
+ * mientras se lo comparaba. El que se autorizó y el que no era siguen en la lista.
+ */
+export const isSwapped = (before: string | null, now: string, phones: ReadonlyArray<Pick<DoorPhone, "key">>): boolean => before !== null && before !== now && !phones.some(({ key }) => key === before);
+
 const STEPS = ["account", "station", "deposit"] as const;
 
 /** Las tres luces del aro mientras se guarda la plata: lo que ya está, lo que se está haciendo y lo que falta. Con las tres, se cierra. */
