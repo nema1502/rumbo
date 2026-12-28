@@ -14,7 +14,7 @@ import {
   isContractError,
   parseContractCode,
 } from "./errores.ts";
-import { getRpc } from "./red.ts";
+import { getRpc, sawLedger } from "./red.ts";
 
 export interface TxResult {
   hash: string;
@@ -155,6 +155,7 @@ export async function sendAndWait(
   if (typeof final === "string") {
     throw new ContractError(`La transacción ${hash} no se confirmó a tiempo`, null, cut === null ? null : cut instanceof Error ? cut.message : String(cut));
   }
+  sawLedger(final.ledger);
   if (final.status === rpc.Api.GetTransactionStatus.SUCCESS) {
     return { hash, ledger: final.ledger, returnValue: final.returnValue ? scValToNative(final.returnValue) : undefined };
   }

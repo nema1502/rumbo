@@ -12,11 +12,13 @@ Also made for Stellar Hacks: Full Orbit. Everything after [v0.2.0](https://githu
 
 - **Whoever came to the event takes a badge home, like a POAP.** There is no link to claim it. When you light up your pass, which the sample event does by itself at the end, a medal lands on it with the island of the event and your number: it is already on Stellar. A new contract, `rumbo-badge`, asks the event's own if the door read you, and gives one per pass. Nobody has a special permission on it. Tap the medal to check it on Stellar, to send its page, which never says your name, or to take it to your own wallet, once. `pnpm badge` runs it whole on testnet with five attempts to cheat, sent for real and refused ([how it works](docs/badge.md)). It needs migration 049; without it there are no badges and everything else works.
 - **The lit pass is black.** The light of the hour you arrived comes out from behind it, and the gold shines against it. One tap changes the finish: the color of the event, or chrome. The pass turns around, your choice stays, and the picture and the video that you share go out with it, and with your medal.
+- **The video of the product shows the badge.** The door reads you, your pass lights up, and the medal lands, bigger than the phone. It is filmed on the published app, like the rest.
 
 ### Fixed
 
 - A printed credential says the whole date of an event of several days, and the sheet no longer leaves a blank page at the end. Guido found both by printing them for real ([#168](https://github.com/nema1502/rumbo/issues/168)).
 - On an iPhone the sky of each screen now reaches Safari's bars, which since iOS 26 take the color of the page. And the button no longer covers a person with a long name. Both came up when we played the whole sample event on Apple's simulator ([#165](https://github.com/nema1502/rumbo/issues/165)).
+- A check-in right after a sign-up is no longer lost. The public Stellar node is several machines, and the one that answers can be a few seconds behind: it said that the person had no pass, and their check-in stayed as rejected. Now the server asks again. So do the commands of this repository: `pnpm race` could stop for this on a clean machine.
 
 ## 0.2.0, from 14 to 28 December 2026
 
@@ -113,11 +115,13 @@ También para Stellar Hacks: Full Orbit. Todo lo que vino después de la [v0.2.0
 
 - **Quien fue al evento se lleva su insignia, como un POAP.** No hay enlace para pedirla. Cuando encendés tu credencial, y en el evento de muestra se enciende sola al final, le cae una medalla con la isla del evento y tu número: ya está en Stellar. Un contrato nuevo, `rumbo-badge`, le pregunta al del evento si la puerta te leyó, y da una por credencial. Nadie tiene un permiso especial en él. Tocás la medalla para comprobarla en Stellar, para mandar su página, que nunca dice tu nombre, o para llevártela a tu billetera, una sola vez. `pnpm badge` lo corre entero en la red de prueba, con cinco intentos de trampa mandados de verdad y rechazados ([cómo funciona](docs/badge.md), en inglés). Necesita la migración 049; sin ella no hay insignias, y lo demás anda igual.
 - **La credencial encendida es negra.** La luz de la hora en que llegaste sale de atrás, y el oro brilla contra ella. Con un toque cambia de acabado: el color del evento, o cromo. La credencial da una vuelta, lo que elegiste queda, y la imagen y el video para compartir salen así, y con tu medalla.
+- **El video del producto muestra la insignia.** La puerta te lee, tu credencial se enciende y la medalla cae, más grande que el celular. Está filmado en la app publicada, como el resto.
 
 ### Arreglado
 
 - La credencial impresa dice entera la fecha de un evento de varios días, y la hoja ya no deja una página en blanco al final. Las dos cosas las encontró Guido imprimiéndolas de verdad ([#168](https://github.com/nema1502/rumbo/issues/168)).
 - En un iPhone, el cielo de cada pantalla llega hasta las barras de Safari, que desde iOS 26 toman el color de la página. Y el botón ya no tapa a una persona con el nombre largo. Las dos cosas aparecieron al recorrer el evento de muestra entero en el simulador de Apple ([#165](https://github.com/nema1502/rumbo/issues/165)).
+- Una entrada marcada apenas alguien se inscribe ya no se pierde. El nodo público de Stellar son varias máquinas, y la que contesta puede venir unos segundos atrasada: decía que esa persona no tenía credencial, y su entrada quedaba rechazada. Ahora el servidor vuelve a preguntar. Los comandos de este repositorio también: por esto `pnpm race` se podía cortar en una máquina limpia.
 
 ## 0.2.0, del 14 al 28 de diciembre de 2026
 
