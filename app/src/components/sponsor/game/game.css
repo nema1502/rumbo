@@ -1,0 +1,225 @@
+/* El juego de /auspiciar (GameScenes.tsx). El frasco y las monedas son los mismos en todas las escenas: lo que cambia es dónde están, y eso
+   lo dicen las variables de cada paso. Se mide en centésimos de lo que queda entre las
+   palabras y el botón (--v) y del ancho (--w), así entra igual en un celular bajo. */
+
+.game { --v: calc((100svh - 326px) / 100); --w: 1vw; outline: none; }
+.game-scene .scene-stage { padding-inline: 0; }
+.game-words { position: relative; z-index: 6; display: grid; justify-items: center; gap: 8px; padding: 6px var(--gap) 0; text-align: center; }
+.game-words h1 { font-size: clamp(2.6rem, min(14.2vw, 8.2svh), 4.2rem); line-height: 0.9; letter-spacing: -0.05em; text-wrap: balance; }
+.game-line { max-width: 19em; font: 600 1.14rem/1.3 var(--texto); text-wrap: balance; }
+
+.game-stage { position: relative; flex: 1; min-height: 0; margin-top: 8px; }
+.game-scene .scene-action { min-height: 118px; align-content: start; }
+
+/* ---------- Dónde va cada cosa ---------- */
+
+.game-stage { --jar: min(calc(45 * var(--v)), calc(64 * var(--w))); --jar-x: 50%; --jar-y: calc(43 * var(--v)); --ground-top: calc(100% - 60 * var(--v)); }
+.step-arrive .game-stage { --jar: min(calc(31 * var(--v)), calc(44 * var(--w))); --jar-x: 24%; --jar-y: calc(64 * var(--v)); --ground-top: calc(100% - 70 * var(--v)); }
+:is(.step-trap, .step-trying, .step-refused) .game-stage { --jar: min(calc(56 * var(--v)), calc(58 * var(--w))); --jar-x: 27%; --jar-y: calc(10 * var(--v)); --ground-top: calc(100% - 50 * var(--v)); --fake-x: calc(var(--jar-x) + 0.4167 * var(--jar) + 10.4 * var(--v)); }
+
+.game-jar { position: absolute; z-index: 3; left: var(--jar-x); bottom: var(--jar-y); height: var(--jar); aspect-ratio: 200 / 240; transform: translateX(-50%); }
+.game-jar > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* Leyendo, el botón descansa medio segundo: sigue del mismo color */
+.game-scene .boton[aria-disabled="true"] { background: var(--acento); color: var(--sobre-color); cursor: default; }
+
+/* ---------- El frasco ---------- */
+
+.game { --glass: rgba(217, 245, 242, 0.16); --glass-side: rgba(143, 184, 240, 0.2); --glass-line: #f4efe6; --glass-shine: rgba(255, 255, 255, 0.78); }
+.game-scene[data-tone="dawn"] { --glass: rgba(255, 255, 255, 0.62); --glass-side: rgba(94, 195, 204, 0.32); --glass-line: #1c3252; --glass-shine: #ffffff; }
+.jar-shadow { fill: #050c18; opacity: 0.3; }
+.jar-glass { fill: var(--glass); }
+.jar-side { fill: var(--glass-side); }
+.jar-line { fill: none; stroke: var(--glass-line); stroke-width: 6; stroke-linejoin: round; }
+.jar-lip { fill: var(--glass-line); }
+.jar-shine { fill: none; stroke: var(--glass-shine); stroke-width: 9; stroke-linecap: round; }
+.jar-lock-face { fill: #fbf6ec; }
+.jar-lock-ring { fill: none; stroke: #1c3252; stroke-width: 6; }
+.jar-lock-north { fill: var(--marca-punta); }
+.jar-lock-south { fill: #1c3252; }
+
+/* Cada vez que lo empujan, el aro lo para */
+.game-jar::after { content: ""; position: absolute; inset: -7% -9%; border: calc(var(--jar) * 0.026) dashed var(--marca-punta); border-radius: 34%; opacity: 0; }
+
+/* ---------- Las monedas ---------- */
+
+.game-coin { position: absolute; display: block; width: var(--coin); height: var(--coin); font-style: normal; perspective: 600px; }
+.game-coin b {
+  display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; rotate: var(--tilt, 0deg);
+  background: radial-gradient(circle, #f5c451 0 58%, #d49a25 58.5% 64%, #f5c451 64.5%); box-shadow: 0 calc(var(--coin) * 0.07) 0 #b77f16, inset 0 0 0 calc(var(--coin) * 0.03) #ffe08a;
+  color: #7a4f06; font: 800 calc(var(--coin) * 0.5)/1 var(--display); letter-spacing: -0.04em;
+}
+/* Ya se movió, y la red todavía no contestó: se la ve a medias, y late */
+.game-coin:not([data-firm]) b { opacity: 0.55; }
+
+.game-jar .game-coin { --coin: calc(var(--jar) * 0.262); }
+.game-jar [data-coin="0"] { left: 22%; top: 45%; --tilt: -14deg; }
+.game-jar [data-coin="1"] { left: 48.5%; top: 43%; --tilt: 10deg; }
+.game-jar [data-coin="2"] { left: 12.5%; top: 65.5%; --tilt: 8deg; }
+.game-jar [data-coin="3"] { left: 35%; top: 67%; --tilt: -6deg; }
+.game-jar [data-coin="4"] { left: 57%; top: 65.5%; --tilt: 16deg; }
+
+/* ---------- La mano ---------- */
+
+.game-hand { --hand: min(calc(48 * var(--v)), calc(70 * var(--w))); position: absolute; z-index: 2; left: 50%; bottom: calc(var(--hand) * -0.36); width: var(--hand); aspect-ratio: 300 / 340; transform: translateX(-50%); }
+.game-hand > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hand-finger, .hand-palm { fill: #c58a5e; }
+.hand-finger { fill: #b37b51; }
+.hand-fold { fill: none; stroke: #9a6540; stroke-width: 4; stroke-linecap: round; opacity: 0.7; }
+.hand-sleeve { fill: #0e8a72; }
+.hand-cuff { fill: #f5c451; }
+.game-hand .game-coin { --coin: calc(var(--hand) * 0.27); top: 15%; }
+.game-hand [data-coin="0"] { left: 11%; top: 19%; --tilt: -16deg; }
+.game-hand [data-coin="1"] { left: 24%; top: 13%; --tilt: -8deg; }
+.game-hand [data-coin="2"] { left: 37%; top: 11%; --tilt: 0deg; }
+.game-hand [data-coin="3"] { left: 50%; top: 13%; --tilt: 8deg; }
+.game-hand [data-coin="4"] { left: 63%; top: 19%; --tilt: 16deg; }
+
+/* ---------- Quien organiza ---------- */
+
+.game-organizer { position: absolute; z-index: 2; left: 76%; bottom: calc(62 * var(--v)); height: calc(31 * var(--v)); aspect-ratio: 240 / 352; transform: translateX(-50%); }
+.game-organizer-moves { height: 100%; }
+.game-organizer .person { width: auto; height: 100%; }
+.game-tag { position: absolute; left: 50%; top: calc(100% + calc(1 * var(--v))); padding: 3px 10px 4px; border-radius: 99px; background: #1c3252; color: #f4efe6; font: 700 0.82rem/1.2 var(--texto); white-space: nowrap; transform: translateX(-50%); }
+.game-pile { position: absolute; right: 78%; bottom: 2%; width: 0; height: 0; }
+.game-pile .game-coin { --coin: min(calc(8.6 * var(--v)), 44px); right: 0; bottom: 0; }
+.game-pile [data-coin="1"] { bottom: calc(var(--coin) * 0.56); right: 5px; }
+.game-pile [data-coin="2"] { bottom: calc(var(--coin) * 1.12); right: -2px; }
+
+/* ---------- Quien llega ---------- */
+
+.game-bridge {
+  position: absolute; z-index: 1; left: 50%; bottom: -150px; width: min(calc(76 * var(--w)), 420px); height: calc(calc(68 * var(--v)) + 150px); transform: translateX(-50%);
+  clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%); background: repeating-linear-gradient(#d9a877 0 26px, #b57a4a 26px 30px);
+}
+.game-guest { position: absolute; z-index: 4; left: 50%; bottom: calc(1 * var(--v)); height: calc(63 * var(--v)); aspect-ratio: 240 / 352; transform: translateX(-50%); }
+.game-guest-walks { height: 100%; }
+.game-guest .person { width: auto; height: 100%; }
+.game-phone { position: absolute; left: 50%; top: 55%; width: 50%; padding: 5px; border-radius: 15px; background: #0f1c2e; box-shadow: 0 8px 0 rgba(15, 28, 46, 0.18); transform: translateX(-50%) rotate(-4deg); }
+.game-phone > div { border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: #ffffff; }
+.game-phone svg { display: block; width: 100%; height: 100%; }
+.game-guest .esc-mira { position: absolute; left: 50%; top: 72.5%; width: 98%; height: auto; overflow: visible; fill: none; stroke: #ffffff; stroke-width: 11; stroke-linecap: round; transform: translate(-50%, -50%); }
+.game-guest .esc-mira-punta { fill: var(--marca-punta); stroke-width: 3; stroke-linejoin: round; }
+.game-guest[data-leaving] { z-index: 5; opacity: 0; pointer-events: none; }
+.game-guest[data-leaving] .esc-mira { stroke: var(--puerta-listo); }
+/* El verde de la puerta, entero y en el primer cuadro */
+.game-green { position: absolute; inset: 0; z-index: -1; background: var(--puerta-listo); opacity: 0; pointer-events: none; }
+
+/* ---------- La trampa ---------- */
+
+:is(.step-trap, .step-trying, .step-refused) .game-organizer { left: calc(var(--fake-x) + 19 * var(--v)); bottom: calc(13 * var(--v)); height: calc(47 * var(--v)); z-index: 2; }
+:is(.step-trap, .step-trying, .step-refused) .game-tag { left: auto; right: 34%; top: auto; bottom: calc(100% + calc(1 * var(--v))); transform: none; }
+:is(.step-trap, .step-trying, .step-refused) .game-pile { display: none; }
+/* Pegada al frasco, y quien organiza atrás, empujando */
+.game-fake { position: absolute; z-index: 4; left: var(--fake-x); bottom: calc(10 * var(--v)); height: calc(51 * var(--v)); aspect-ratio: 240 / 352; transform: translateX(-50%); }
+.game-fake-moves { height: 100%; transform-origin: 50% 96%; }
+.game-fake .person { width: auto; height: 100%; }
+
+/* La red dijo que no: rojo entero, la palabra gigante, y el frasco ni se movió */
+.game-red { --from: 27% 66%; position: absolute; inset: 0; z-index: -1; background: repeating-conic-gradient(from 4deg at var(--from), #8a130e 0 9deg, var(--puerta-no) 9deg 18deg); pointer-events: none; }
+.step-refused .game-words { gap: 6px; }
+.step-refused .game-no { font-size: min(62vw, 31svh, 21rem); line-height: 0.72; letter-spacing: -0.045em; }
+.step-refused .game-line { font-size: 1.3rem; font-weight: 700; }
+.game-proof { min-height: 44px; padding: 10px 0; color: inherit; font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.step-refused .game-fake { left: calc(var(--fake-x) + 6 * var(--v)); bottom: 0; }
+.step-refused .game-fake-moves { transform: translateY(-4%) rotate(163deg); transform-origin: 50% 62%; }
+.step-refused .game-fake .person-shadow { opacity: 0; }
+.step-refused .game-organizer { opacity: 0; }
+.step-refused .ground { --ground-floor: #6f0f0b; --ground-ring: #4e0906; --ground-mark: #ffb9a8; }
+.step-refused .boton-primario { background: #f7f2e8; color: #7c120d; }
+
+/* ---------- Mientras contesta la red, y cuando no puede ---------- */
+
+.game-trouble h1 { outline: none; }
+
+.game-waits { display: grid; gap: 8px; min-height: 68px; align-content: center; }
+.game-waiting { justify-self: center; padding: 12px 22px 14px; border-radius: 99px; background: color-mix(in srgb, var(--papel) 88%, transparent); text-align: center; font: 800 1.3rem/1.2 var(--display); letter-spacing: -0.02em; }
+/* Va encima de la manga: la tapa, como la tapaba el botón */
+.game-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 12px 8px 10px; border-radius: 28px; background: color-mix(in srgb, var(--papel) 88%, transparent); list-style: none; }
+.game-steps li { display: grid; justify-items: center; gap: 5px; font: 700 0.95rem/1.2 var(--texto); opacity: 0.5; }
+.game-steps svg { width: 52px; height: 52px; fill: var(--tinta); }
+.medal-ring { fill: none; stroke: currentColor; stroke-width: 3; stroke-dasharray: 5 4.2; }
+.game-steps [data-is] { opacity: 1; }
+.game-steps [data-is="done"] .medal-ring { fill: #f5c451; stroke: #f5c451; stroke-dasharray: none; }
+.game-steps [data-is="done"] svg { fill: #0f1c2e; }
+
+/* ---------- En una computadora: las palabras y el botón a la izquierda, lo que pasa a la derecha ---------- */
+
+@media screen and (min-width: 900px) {
+  .game { --v: calc((100svh - 120px) / 100); --w: calc(min(620px, 48vw) / 100); }
+  .scene.game-scene { display: grid; grid-template-columns: minmax(0, 1fr) min(620px, 48vw); grid-template-rows: 1fr auto; column-gap: 48px; padding-inline: max(48px, 50vw - 620px); }
+  .game-scene .scene-bar { padding-inline: max(48px, 50vw - 620px); }
+  .game-scene .scene-stage { display: contents; }
+  .game-words { grid-area: 1 / 1; align-self: end; justify-items: start; gap: 18px; padding: 0 0 28px; text-align: left; }
+  .game-words h1 { max-width: 5.2em; font-size: min(6.4rem, 7vw); }
+  .game-stage { --ground: 1120px; }
+  .game-red { --from: 62% 66%; }
+  .game-line { font-size: 1.5rem; }
+  .game-scene .scene-action { grid-area: 2 / 1; width: min(380px, 100%); min-height: 34svh; margin: 0; padding: 0; }
+  .game-stage { grid-area: 1 / 2 / 3; margin: 72px 0 0; }
+  .game-hand { bottom: calc(var(--hand) * -0.25); }
+  .step-refused .game-no { font-size: min(24rem, 27vw); }
+  .step-refused .game-line { font-size: 1.7rem; }
+  .game-steps { justify-items: start; }
+  .game-waits { justify-items: start; align-content: start; }
+}
+
+/* ---------- Lo que se mueve ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .game-jar, .game-organizer { transition: left var(--t-viaja) var(--c-viaja), bottom var(--t-viaja) var(--c-viaja), height var(--t-viaja) var(--c-viaja); }
+  .jar-lock-needle[data-turned] { animation: jar-turns 900ms var(--c-aguja); }
+  .game-coin:not([data-firm]) b { animation: game-beats 700ms ease-in-out infinite alternate; }
+  .game-hand { animation: hand-comes 640ms var(--c-asiento) backwards; }
+  .game-organizer-moves[data-glad] { animation: organizer-hops 520ms ease-out 640ms backwards; }
+
+  .game-guest:not([data-leaving]) { animation: guest-comes 680ms var(--c-asiento) backwards; }
+  .game-guest[data-next] { animation-delay: 360ms; }
+  .game-guest:not([data-leaving]) .game-phone { animation: phone-up 460ms var(--c-aguja) 480ms backwards; }
+  .game-guest:not([data-leaving]) .esc-mira { animation: aim-lands 420ms var(--c-asiento) 560ms backwards; }
+  .game-guest[data-leaving] { animation: guest-goes 860ms var(--c-viaja) both; }
+  .game-guest[data-leaving] .esc-mira { animation: aim-opens 420ms ease-out both; }
+  .game-green { animation: green-goes 620ms ease-out both; }
+
+  .game-fake { animation: fake-comes 620ms var(--c-asiento) backwards; }
+  .step-trying .game-fake-moves { animation: fake-tries 980ms ease-in infinite; }
+  .step-trying .game-organizer-moves { animation: organizer-pushes 980ms ease-in infinite; }
+  .step-trying .game-jar::after { animation: jar-holds 980ms ease-out infinite; }
+  .step-refused .game-organizer { animation: organizer-leaves 640ms ease-in both; }
+  .step-refused .game-fake { animation: none; }
+  .step-refused .game-fake-moves { animation: fake-flies 1250ms both; }
+  .step-refused .game-no { animation: no-lands 460ms var(--c-asiento) backwards; }
+  .step-refused .game-line, .step-refused .game-proof { animation: llega var(--t-llega) var(--c-asiento) 520ms backwards; }
+  .game-red { animation: red-comes 380ms var(--c-viaja) both; }
+
+  .game-steps [data-is="now"] svg { animation: game-beats 760ms ease-in-out infinite alternate; }
+  .game-steps [data-is="done"] svg { animation: sello-cae 620ms var(--c-aguja) backwards; }
+  .game-waiting { animation: game-waits 900ms ease-in-out infinite alternate; }
+  .step-back .game-jar .game-coin b { animation: coin-jitters 520ms ease-in-out infinite alternate; }
+}
+@keyframes game-beats { to { opacity: 0.35; } }
+@keyframes game-waits { from { color: color-mix(in srgb, var(--tinta) 55%, transparent); } }
+@keyframes jar-turns { from { transform: rotate(-360deg); } }
+@keyframes hand-comes { from { transform: translate(-50%, 70%); } }
+@keyframes organizer-hops { 0%, 100% { transform: none; } 40% { transform: translateY(-9%); } }
+@keyframes guest-comes { from { transform: translate(-50%, 34%) scale(1.3); opacity: 0; } 30% { opacity: 1; } }
+@keyframes phone-up { from { transform: translate(-50%, 46%) rotate(-24deg) scale(0.4); } }
+@keyframes aim-lands { from { transform: translate(-50%, -50%) scale(1.7); opacity: 0; } }
+@keyframes aim-opens { from { transform: translate(-50%, -50%); opacity: 1; } to { transform: translate(-50%, -50%) scale(1.9); opacity: 0; } }
+@keyframes guest-goes { 0% { transform: translateX(-50%); opacity: 1; } 28% { transform: translate(-50%, -3%); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(-50%, -62%) scale(0.22); opacity: 0; } }
+@keyframes green-goes { 0%, 34% { opacity: 1; } }
+@keyframes fake-comes { from { transform: translate(60%, 0); } }
+@keyframes fake-tries { 0%, 100% { transform: none; } 18% { transform: translate(7%, 0) rotate(4deg); } 34% { transform: translate(-25%, -3%) rotate(-12deg); animation-timing-function: ease-out; } 52% { transform: translate(5%, 0) rotate(7deg); } 70% { transform: none; } }
+@keyframes jar-holds { 0%, 33% { opacity: 0; transform: scale(0.94); } 36% { opacity: 1; transform: none; } 74%, 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes organizer-leaves { from { opacity: 1; transform: translateX(-50%); } 80% { opacity: 1; } to { opacity: 0; transform: translate(130%, -14%) rotate(42deg); } }
+@keyframes organizer-pushes { 0%, 100% { transform: none; } 18% { transform: translateX(9%) rotate(3deg); } 34% { transform: translateX(-24%) rotate(-7deg); } 54% { transform: translateX(8%) rotate(5deg); } 72% { transform: none; } }
+@keyframes red-comes { from { clip-path: circle(0 at var(--from)); } to { clip-path: circle(150% at var(--from)); } }
+@keyframes no-lands { from { transform: scale(2.2); opacity: 0; } 40% { opacity: 1; } }
+@keyframes fake-flies {
+  0% { transform: translate(-46%, 0) rotate(-8deg); animation-timing-function: cubic-bezier(0.1, 0.7, 0.4, 1); }
+  46% { transform: translate(8%, -96%) rotate(420deg); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  74% { transform: translateY(-4%) rotate(523deg); animation-timing-function: ease-out; }
+  86% { transform: translateY(-13%) rotate(514deg); animation-timing-function: ease-in; }
+  100% { transform: translateY(-4%) rotate(523deg); }
+}
+@keyframes coin-jitters { from { transform: translateY(0); } to { transform: translateY(-5%) rotate(3deg); } }

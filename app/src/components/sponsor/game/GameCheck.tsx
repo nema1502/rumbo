@@ -1,0 +1,43 @@
+"use client";
+// Lo que sigue al deslizar el final del juego: cada cosa que pasó, en el registro público, con su enlace; qué quedó probado, y qué hay
+// que creerle todavía a Rumbo.
+import Link from "next/link";
+import { Boton } from "@/components/ui.tsx";
+import { useT } from "@/i18n/client.tsx";
+import type { GameState } from "@/lib/sponsor/types.ts";
+import { OutLink, Proofs } from "../check-parts.tsx";
+import { comeIn } from "./steps.ts";
+
+const seeTx = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+
+export function GameCheck({ state: { txs, people, cheat, path }, onAgain }: { state: GameState; onAgain(): void }) {
+  const t = useT();
+  const happened: Array<[what: string, hash: string | null | undefined]> = [
+    [t("auspiciar.ver.deposito"), txs.deposit],
+    ...comeIn(people).map(({ name, txHash }): [string, string | null] => [t("auspiciar.ver.persona", { nombre: name }), txHash]),
+    [t("auspiciar.ver.pago"), txs.paid],
+    ...(cheat ? [[t("auspiciar.ver.rechazo", { nombre: cheat.name }), cheat.txHash] as [string, string]] : []),
+    [t("auspiciar.ver.vuelta"), txs.back],
+  ];
+  return (
+    <>
+      <h2 id="comprobar">{t("auspiciar.ver.titulo")}</h2>
+      <section>
+        <p>{t("auspiciar.ver.texto")}</p>
+        <ol className="game-record">
+          {happened.map(([what, hash]) => (hash ? <li key={what}><OutLink href={seeTx(hash)}>{what}</OutLink></li> : null))}
+        </ol>
+        {path && (
+          <Link className="check-event" href={path}>
+            {t("auspiciar.ver.pozo")}
+          </Link>
+        )}
+      </section>
+      <Proofs title={t("auspiciar.ver.probado")} items={[t("auspiciar.ver.probado.llave"), t("auspiciar.ver.probado.trampa")]} areTrue />
+      <Proofs title={t("auspiciar.ver.creer")} items={[t("auspiciar.ver.creer.pagina"), t("auspiciar.ver.creer.gente")]} />
+      <Boton variante="secundario" grande onClick={onAgain}>
+        {t("auspiciar.fin.otra")}
+      </Boton>
+    </>
+  );
+}
