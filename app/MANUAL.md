@@ -4,6 +4,14 @@
 
 La página pública del evento, la inscripción gratis o la entrada paga, la credencial con QR, el escáner del voluntario y el panel de quien organiza con el informe para quien auspicia. Next.js 15 con TypeScript, CSS propio con la marca ([docs/marca.md](../docs/marca.md)) y la red de prueba de Stellar debajo, con el contrato [rumbo-pass](../contracts/rumbo-pass/README.md). La arquitectura está en [docs/stack.md](../docs/stack.md).
 
+## Borrado y copias de seguridad
+
+El borrado está apagado. Las copias de seguridad conservan los datos hasta que vence el plazo de cada copia, configurado por quien administra el almacenamiento o su proveedor. Rumbo no fija ese plazo ni borra las copias. Antes de activar la tarea, confirmá y anotá para cada ubicación el plazo efectivo, quién elimina las copias y la fecha de vencimiento de la última que contiene los datos. Si falta esa información, no actives el borrado.
+
+Al restaurar una copia, mantenela aislada y volvé a aplicar los borrados posteriores antes de habilitar el acceso o los envíos. Si no podés reconstruir esos pedidos, no la pongas en servicio.
+
+En Vercel no arranca ningún temporizador. Solo una tarea externa puede ejecutar `node scripts/retencion.mjs --run` desde `app/`. Si falta quien organiza, no hay dirección confirmada o falla el aviso, no se autoriza ese borrado. El resumen cuenta el evento en `errores` y la tarea termina con código 1. Revisá la titularidad y el correo; no reenvíes el aviso a otra persona.
+
 ## Levantarla desde cero
 
 Hace falta Node 24 (la versión que fija `package.json`; trae `node:sqlite`) y pnpm. Rust y `stellar-cli` solo hacen falta para compilar o desplegar el contrato: la app usa el código de contrato que ya está subido a la red de prueba, el que describe [contracts/rumbo-pass/deploy/testnet.json](../contracts/rumbo-pass/deploy/testnet.json).

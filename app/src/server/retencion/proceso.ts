@@ -74,7 +74,7 @@ async function plan(db: Db, id: string, ahora: number, lock = false) {
 }
 
 export async function procesarEvento(id: string, opciones: Opciones = {}) {
-  const resultado = { estado: "apagado", dieta: 0, datos: 0, solicitud: 0, avisos: 0, borrados: 0 };
+  const resultado = { estado: "apagado", avisoFallido: false, dieta: 0, datos: 0, solicitud: 0, avisos: 0, borrados: 0 };
   if (!opciones.simular && !habilitado()) return resultado;
   const db = opciones.db ?? getDb();
   if (!await retentionInstalled(db)) throw new Error("Falta la migración 046");
@@ -83,7 +83,11 @@ export async function procesarEvento(id: string, opciones: Opciones = {}) {
   resultado.estado = opciones.simular ? "simulación" : "activo";
   for (const { etapa, plazo, pases } of grupos.values()) {
     resultado[etapa] += pases.length;
-    if (opciones.simular || (!titular && !opciones.enviar)) continue;
+    if (opciones.simular) continue;
+    if (!titular && !opciones.enviar) {
+      resultado.avisoFallido = true;
+      continue;
+    }
     // Reservar el envío sin mantener una conexión ocupada mientras responde el proveedor.
     const params = [id, etapa, iso(plazo), titular, iso(ahora)];
     const reservado = await db.run(`INSERT INTO retention_notices (event_id, phase, due_at, owner_id, claimed_at)
@@ -96,6 +100,7 @@ export async function procesarEvento(id: string, opciones: Opciones = {}) {
       const enviadoEn = opciones.ahora ?? Date.now();
       resultado.avisos += await db.run("UPDATE retention_notices SET sent_at = ? WHERE " + condicion, [iso(enviadoEn), ...params]);
     } else {
+      resultado.avisoFallido = true;
       await db.run("DELETE FROM retention_notices WHERE " + condicion, params);
     }
   }

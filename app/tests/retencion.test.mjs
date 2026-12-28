@@ -27,8 +27,8 @@ test("apagado y simulación no escriben ni envían; un aviso fallido no da permi
   assert.equal(enviar.mock.callCount(), 0);
   process.env.RUMBO_RETENTION = "enabled";
   enviar.mock.mockImplementation(async () => false);
-  await correr(100);
-  await correr(102);
+  assert.equal((await correr(100)).avisoFallido, true);
+  assert.equal((await correr(102)).avisoFallido, true);
   assert.equal((await leer()).diet, "sin leche");
   assert.equal(await db.one("SELECT 1 FROM retention_notices WHERE event_id = ?", [event.id]), null);
 });

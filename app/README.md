@@ -86,7 +86,9 @@ node scripts/retencion.mjs --keep-name SLUG PASS_ID  # keep the certificate name
 node scripts/retencion.mjs --hide-name SLUG PASS_ID  # hide the certificate name
 ```
 
-**Activation.** Only Nico sets `RUMBO_RETENTION=enabled`, after Resend confirms real notices (#60) and, where metrics are installed, historical totals are protected (#148). Once enabled, a persistent Node server runs the job hourly. On ephemeral hosts, an external scheduler must run `node scripts/retencion.mjs --run` hourly from `app/`.
+A missing organizer, unconfirmed address or failed notice blocks that deletion. `--run` counts the affected event once in `errores` and exits with status 1. Check the organizer's verified address and delivery before retrying. Dry runs do not check delivery.
+
+**Activation.** Only Nico sets `RUMBO_RETENTION=enabled`, after Resend confirms real notices (#60) and, where metrics are installed, historical totals are protected (#148). Once enabled, a persistent Node server runs the job hourly. On Vercel the automatic job never starts. On Vercel and other ephemeral hosts, an external scheduler must run `node scripts/retencion.mjs --run` hourly from `app/`.
 
 ## After a testnet reset
 

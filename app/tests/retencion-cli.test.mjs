@@ -20,6 +20,29 @@ function ejecutarCon(env, ...args) {
 const vacio = { status: 0, stdout: '{"simular":true,"eventos":0,"dieta":0,"datos":0,"solicitud":0,"avisos":0,"borrados":0,"errores":0}\n', stderr: "" };
 const incompatible = { status: 1, stdout: "", stderr: "Revisá la base y el pedido. / Check the database and request.\n" };
 
+test("Vercel no inicia el recorrido automático aunque esté habilitado", async t => {
+  const { getDb } = await import("../src/server/base/index.ts");
+  const { programarRetencion } = await import("../src/server/retencion/tarea.ts");
+  const listar = t.mock.method(getDb(), "all", () => new Promise(() => {}));
+  const previo = process.env.VERCEL;
+  try {
+    process.env.VERCEL = "1";
+    process.env.RUMBO_RETENTION = "enabled";
+    programarRetencion();
+    assert.equal(listar.mock.callCount(), 0);
+  } finally {
+    delete process.env.RUMBO_RETENTION;
+    if (previo === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = previo;
+  }
+});
+
+test("el manual exige confirmar la caducidad de copias antes de activar", () => {
+  const manual = readFileSync(new URL("../MANUAL.md", import.meta.url), "utf8");
+  assert.match(manual, /copias de seguridad.*plazo.*proveedor/i);
+  assert.match(manual, /restaurar.*borrados/i);
+});
+
 test("la simulación no crea la carpeta ni la base", () => {
   const datos = join(dir, "vacia");
   mkdirSync(datos);
@@ -85,10 +108,10 @@ test("la CLI registra el pedido verificado sin imprimirlo y no borra sin correo"
     assert.deepEqual(ejecutar(op, datos.event.slug, pass.id), pedido);
   }
   for (const simular of [true, false]) {
-    const resumen = { simular, eventos: 1, dieta: 0, datos: 0, solicitud: 1, avisos: 0, borrados: 0, errores: 0 };
+    const resumen = { simular, eventos: 1, dieta: 0, datos: 0, solicitud: 1, avisos: 0, borrados: 0, errores: simular ? 0 : 1 };
     const archivos = ["rumbo.db", "rumbo.db-wal"].map(nombre => join(dir, nombre));
     const antes = archivos.map(ruta => readFileSync(ruta));
-    assert.deepEqual(ejecutar(simular ? "--dry-run" : "--run"), { status: 0, stdout: JSON.stringify(resumen) + "\n", stderr: "" });
+    assert.deepEqual(ejecutar(simular ? "--dry-run" : "--run"), { status: simular ? 0 : 1, stdout: JSON.stringify(resumen) + "\n", stderr: "" });
     if (simular) archivos.forEach((ruta, i) => assert.ok(antes[i].equals(readFileSync(ruta))));
     assert.equal((await repo.getPersonById(person.id)).email, person.email);
   }

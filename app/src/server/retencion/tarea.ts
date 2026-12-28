@@ -15,6 +15,7 @@ export async function recorrerEventos(simular: boolean) {
         const datos = simular ? await conLectura(procesar, null) : await procesar(getDb());
         if (!datos) throw new Error("Base no disponible");
         total.eventos++;
+        if (datos.avisoFallido) total.errores++;
         for (const campo of ["dieta", "datos", "solicitud", "avisos", "borrados"] as const) total[campo] += datos[campo];
       } catch {
         total.errores++;
@@ -27,7 +28,7 @@ export async function recorrerEventos(simular: boolean) {
 
 let iniciado = false;
 export function programarRetencion() {
-  if (iniciado || process.env.RUMBO_RETENTION !== "enabled") return;
+  if (iniciado || process.env.VERCEL === "1" || process.env.RUMBO_RETENTION !== "enabled") return;
   iniciado = true;
   async function ciclo() {
     try {
