@@ -83,7 +83,7 @@ const { abrirCola, nuevaEntrada } = await import("../src/lib/cola.ts");
 register("../tests/lib/alias.mjs", import.meta.url);
 const { POST: abrirPuesto } = await import("../src/app/api/scan/open/route.ts");
 const { POST: sincronizar } = await import("../src/app/api/scan/sync/route.ts");
-globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "sin-correo" }) };
+globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;

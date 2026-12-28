@@ -40,7 +40,8 @@ import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
 import { settleInterrupted } from "./evento/emitir.ts";
 import { isListOnly } from "./evento/por-lista.ts";
 import { pollarRejected } from "./kit/publicar.ts";
-import { isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
+import { getEventGate, listGatePasses } from "./presencia/tablas.ts";
+import { getGate, isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
 import { forgetScanners, scannerSessionsByEvent } from "./sesion-escaner.ts";
 
 // ---------- La base ----------
@@ -526,8 +527,9 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   });
   panelPasses.sort((a, b) => a.name.localeCompare(b.name, "es") || a.createdAt.localeCompare(b.createdAt));
 
-  // Las bajas quedan en la lista para gestionar el evento, pero no suman en sus cifras.
-  const countedPasses = panelPasses.filter((p) => !p.revokedAt);
+  // La baja impide usos futuros, pero no borra la asistencia ni los canjes de quien entró.
+  const counts = (p: PanelPass) => !p.revokedAt || p.status === "checked_in";
+  const countedPasses = panelPasses.filter(counts);
   const issuedPasses = countedPasses.filter((p) => p.status !== "pending");
   const benefitRows: PanelBenefitRow[] = benefits.map((b) => {
     // Una baja no devuelve a la mesa lo que ya se entregó: el stock conserva todas las entregas.
@@ -538,7 +540,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
       kind: b.kind,
       station: b.station,
       granted: issuedPasses.filter((p) => p.benefits.some((pb) => pb.benefitId === b.id)).length,
-      redeemed: deliveries.filter((p) => !p.revokedAt).length,
+      redeemed: deliveries.filter(counts).length,
       duplicates: redemptions.filter((r) => r.duplicate && r.benefitId === b.id).length,
       stock: b.stock,
       remaining: b.stock === null ? null : Math.max(0, b.stock - deliveries.length),
@@ -942,15 +944,36 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
     errors: [],
   };
 
+  const network = reportNetwork();
+  let gateByContract: Map<string, string> | null = null;
+  if (network !== "solana") {
+    try {
+      const gate = (await getEventGate(event.id))?.contractId;
+      gateByContract = gate ? new Map((await listGatePasses(event.id)).map((id) => [id, gate])) : new Map();
+    } catch (error) {
+      // Sin esos datos no sabemos qué puerta corresponde, pero sí podemos leer las cifras.
+      logChainError("puerta del evento", error);
+      summary.errors.push(`gate: ${CHAIN_UNAVAILABLE}`);
+    }
+  }
   for (const contractId of contractIds) {
     const own = ticketTypes.filter((t) => (t.contractId ?? event.contractId) === contractId);
     const label = own.map((t) => t.name).join(", ") || event.name;
-    const url = explorerUrl(reportNetwork(), "contract", contractId);
+    const url = explorerUrl(network, "contract", contractId);
     try {
       const [info, attendees] = await Promise.all([rumboPass.info(contractId), rumboPass.attendees(contractId)]);
       const known = attendees.filter((a) => accounts.has(a)).length;
       const benefits = await contractBenefits(own, repo);
-      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error: null, url, benefits });
+      // Solo los contratos sumados a la puerta de dos firmas la usan; los demás los firma el servidor.
+      let error = null;
+      if (gateByContract && info.gate) {
+        const expected = gateByContract.get(contractId) ?? getGate().publicKey();
+        if (info.gate !== expected) {
+          error = "gate_mismatch";
+          summary.errors.push(`${label}: ${error}`);
+        }
+      }
+      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error, url, benefits });
       summary.unknownOnChain += attendees.length - known;
     } catch (error) {
       logChainError(`contrato ${contractId}`, error);

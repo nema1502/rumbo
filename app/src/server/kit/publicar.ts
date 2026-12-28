@@ -26,7 +26,7 @@ import { addGatePass, getEventGate } from "../presencia/tablas.ts";
 import { MAX_DISCARDED, countEventContracts, noteEventContract } from "./contratos-del-evento.ts";
 import type { EventRecord, PollarNotice, Repo, TicketType } from "../repo.ts";
 import { getSolanaPass, solanaEnabled } from "../solana/index.ts";
-import { NETWORK_PASSPHRASE, TX_TIMEOUT_SECONDS, getRpc, getSponsor, getTestAsset, prepareChannels, readDeployInfo, submitSponsored, toStroops, withSponsorLock } from "../stellar.ts";
+import { NETWORK_PASSPHRASE, TX_TIMEOUT_SECONDS, getGate, getRpc, getSponsor, getTestAsset, prepareChannels, readDeployInfo, submitSponsored, toStroops, withSponsorLock } from "../stellar.ts";
 
 /** Lo que fija el contrato de una entrada al crearse. */
 export interface ContractSpec {
@@ -337,7 +337,7 @@ export const DEFAULT_FEE_BPS = 250;
  * cupo y los canjes en el memo de su creación. No hay despliegue de muestra ni Pollar.
  */
 async function deployOnSolana(spec: ContractSpec): Promise<string> {
-  return getSolanaPass().deploy({ price: spec.price, capacity: spec.capacity, benefits: spec.benefits, feeBps: DEFAULT_FEE_BPS, organizer: spec.organizerAccount });
+  return (await getSolanaPass()).deploy({ price: spec.price, capacity: spec.capacity, benefits: spec.benefits, feeBps: DEFAULT_FEE_BPS, organizer: spec.organizerAccount });
 }
 
 export const networkProvisioner: ContractProvisioner = {
@@ -354,6 +354,10 @@ export const networkProvisioner: ContractProvisioner = {
     const { treasury, gate } = info?.accounts ?? {};
     if (!info || !wasmHash || !organizer || !treasury || !gate) {
       throw new Error("Falta el despliegue de muestra (contracts/rumbo-pass/deploy/testnet.json) para crear el contrato del evento.");
+    }
+    // La puerta de dos firmas es un contrato del evento, no la cuenta que firma en el servidor.
+    if (spec.gate == null && gate !== getGate().publicKey()) {
+      throw new Error("La puerta del despliegue no coincide con la del servidor.");
     }
     const feeBps = Object.values(info.events)[0]?.feeBps ?? DEFAULT_FEE_BPS;
     const args = constructorArgs(spec, { organizer, treasury, gate: spec.gate ?? gate, asset: getTestAsset().contract }, feeBps);

@@ -4,14 +4,12 @@ import type { NextConfig } from "next";
 // el informe compartido, el panel, el ingreso, la cuenta, la inscripción y su confirmación, la verificación de un certificado, la API, el escáner) no se indexan, no mandan
 // referente (el código o la clave viajan en la dirección) y no se dejan meter en un marco de otro sitio.
 // public/robots.txt dice lo mismo.
-const PRIVATE_PATHS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/informe/:path*", "/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
+const PRIVATE_PATHS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/informe/:path*", "/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
 // De esas, las que tienen formularios: mandan el referente a la propia app (el porqué está más abajo, en headers).
-const SAME_ORIGIN_PATHS = ["/admin/:path*", "/entrar", "/entrar/:path*", "/cuenta", "/e/:slug/inscripcion"];
+const SAME_ORIGIN_PATHS = ["/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/inscripcion"];
 const PRIVATE_HEADERS = [
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
 ];
 
 // La base (src/server/base): node:sqlite se carga en tiempo de ejecución con process.getBuiltinModule, así que
@@ -55,6 +53,17 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Primero la protección común; las rutas privadas ajustan el referente más abajo.
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=()" },
+        ],
+      },
+      { source: "/scan/:path*", headers: [{ key: "Permissions-Policy", value: "camera=(self)" }] },
       // Los videos y las imágenes de la landing cambian poco: un día en el navegador, como cuando iba aparte.
       { source: "/assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
       // Las letras llevan su versión en el nombre: se bajan una vez.
@@ -68,6 +77,8 @@ const nextConfig: NextConfig = {
       // no-referrer el navegador los manda con Origin: null, y Next contesta 500. same-origin manda el origen a la
       // propia app y nada a otros sitios.
       ...SAME_ORIGIN_PATHS.map((source) => ({ source, headers: [{ key: "Referrer-Policy", value: "same-origin" }] })),
+      // La pantalla en vivo también se abre con la clave del panel, y con el mismo formulario.
+      { source: "/vivo/:path*", headers: [{ key: "Referrer-Policy", value: "same-origin" }] },
       // La vista previa de un borrador (/e/<evento>?vista=1) es solo para quien organiza: como las páginas privadas.
       { source: "/e/:slug", has: [{ type: "query" as const, key: "vista" }], headers: PRIVATE_HEADERS },
       // La credencial solo muestra imágenes propias (el QR va dibujado, el logo de un stand es una ruta de la app):

@@ -31,7 +31,7 @@ Los dos scripts se pueden correr las veces que haga falta: solo hacen lo que fal
 
 Para entregar un cambio, abajo: "Cómo aportar". Después de levantarla:
 
-- **El evento:** `http://localhost:3000/e/hackaton-comunidad`. "Sumarme" (o, al deslizar, "Comprar"), una pregunta por pantalla, y la credencial tarda entre quince y cuarenta segundos (la red de prueba crea la cuenta, le da saldo y la inscribe en el contrato). El correo con el enlace personal queda en `data/correos/` (la consola dice a qué dominio fue y en qué carpeta está, nunca el enlace).
+- **El evento:** `http://localhost:3000/e/hackaton-comunidad`. "Sumarme" (o, al deslizar, "Comprar"), una pregunta por pantalla, y la credencial tarda entre quince y cuarenta segundos (la red de prueba crea la cuenta, le da saldo y la inscribe en el contrato). En la credencial, deslizá para ver "Copiar el enlace". El primer correo pide confirmar la dirección y queda en `data/correos/` (la consola dice a qué dominio fue y en qué carpeta está, nunca el enlace).
 - **El panel:** `node scripts/panel-clave.mjs` imprime el enlace del panel con su clave (`/admin/hackaton-comunidad?k=...`) y los códigos de puesto para los voluntarios. El informe para quien auspicia está en `/admin/hackaton-comunidad/informe`.
 - **El escáner:** `http://localhost:3000/scan`, con el código de un puesto. Con la cámara, o sin ella (una laptop, un celular por http): en la credencial, "Copiar el código" (al deslizar) copia el texto del QR vigente, y en el escáner se pega en "Código de la credencial" y se toca "Verificar". Sin cámara ese campo ya está a la vista; con cámara, se abre con "Escribir el código". El QR cambia solo cada tanto: copiá el código justo antes de pegarlo. El veredicto ("Entró", "Canjeado") queda unos segundos en pantalla y vuelve solo al campo.
 - **Solana:** todo lo de arriba es la red de prueba de Stellar. Para la red de prueba de Solana (devnet), en `.env.local` van además `RUMBO_CHAIN=solana` y `SOLANA_SECRET_KEY` (la llave del servidor: el JSON con los 64 bytes, el formato de la CLI de Solana), con SOL de devnet para pagar (https://faucet.solana.com); después `pnpm seed` crea los registros del evento de muestra en Solana. `pnpm setup:dev` no crea esa llave. El detalle, en [docs/solana.md](../docs/solana.md#cómo-correrla).
@@ -42,7 +42,7 @@ Para entregar un cambio, abajo: "Cómo aportar". Después de levantarla:
 
 `pnpm seed -- --contratos-propios` despliega en la red de prueba dos contratos solo para el evento de muestra (con el WASM del despliegue, por el mismo camino que usa el kit al publicar) y apunta las entradas a ellos, en vez de a los compartidos de `deploy/testnet.json`. Conviene en toda base que no sea la de desarrollo (la de quien evalúa, la de producción): así el "Verificar el registro del evento" del panel no trae credenciales emitidas desde otras bases contra el mismo contrato. Se despliegan una sola vez; con `--refresh --contratos-propios` se renuevan. Sin la opción, el seed sigue usando los compartidos. Estos contratos, como los de muestra de `pnpm setup:dev` y los de `pnpm e2e -- --contratos nuevos`, nacen con la cuenta justa de canjes y no con lugar de sobra: el lugar para sumar canjes después lo tienen solo los eventos que se publican desde el panel o con el asistente (abajo, "Publicar por pasos"). Un evento real o de ensayo se publica por ahí, no se siembra.
 
-Si los contratos del despliegue no existen (la red de prueba se reinicia cada tanto, y las fechas de 2027 todavía no están anunciadas), hay que volver a desplegarlos como dice [contracts/rumbo-pass/README.md](../contracts/rumbo-pass/README.md) y correr `pnpm seed -- --refresh` para que las entradas apunten a los nuevos. Con despliegue propio, cuando el código del contrato ya está subido de nuevo, `pnpm setup:dev` despliega los contratos de muestra que falten, y después va el mismo `pnpm seed -- --refresh`.
+Si los contratos del despliegue no existen (la red de prueba se reinicia cada tanto, y las fechas de 2027 todavía no están anunciadas), hay que volver a desplegarlos y correr `pnpm seed -- --refresh` para que las entradas apunten a los nuevos: los pasos, con los de la votación y el auspicio, están en [README.md](README.md#after-a-testnet-reset). Las cuentas de prueba vuelven solas: quien se inscribe de nuevo recibe la misma, creada otra vez. Con despliegue propio, cuando el código del contrato ya está subido de nuevo, `pnpm setup:dev` despliega los contratos de muestra que falten, y después va el mismo `pnpm seed -- --refresh`.
 
 En desarrollo conviene un solo servidor por carpeta: dos `next dev` sobre la misma `app/` se pisan la salida en `.next` y aparecen errores al azar.
 
@@ -78,7 +78,7 @@ Cómo va una inscripción:
 2. **Probar que la cuenta es suya.** El servidor da un desafío de un solo uso que vence a los cinco minutos (`POST /api/cuenta/desafio`, o la acción del formulario); el navegador lo firma con `client.stellar.sep53.signMessage` y el servidor verifica la firma ed25519 sobre `SHA-256("Stellar Signed Message:\n" + mensaje)` con esa clave pública (`src/server/cuenta-propia.ts`). Recién ahí la persona queda ligada a la cuenta, con el proveedor `pollar` (tabla `wallet_links`). Una cuenta es de una sola persona y una persona tiene una sola cuenta propia: el contrato da un pase por cuenta.
 3. **La cuenta en la red.** Si Pollar todavía no la creó, la crea la patrocinadora con 2 XLM (`walletChain.ensureAccount`). Para la entrada paga, la cuenta tiene que aceptar el USDC de prueba: el servidor contesta `needs_trustline` y el navegador lo pide con `client.setTrustline`; en la red de prueba, si no le alcanza, la patrocinadora compra lo que falta y se lo manda.
 4. **Autorizar sin pagar comisión.** El servidor simula `register` o `buy` con la patrocinadora como fuente y devuelve la autorización de la persona sin firmar (con las credenciales de antes de CAP-71, las que entiende cualquier billetera), y la guarda como pedido de un solo uso (`wallet_auth_requests`). El navegador la firma con `client.signAuthEntry(entry, { validUntilLedger })` (unos cinco minutos) y la devuelve (`POST /api/evento/<slug>/inscripcion/firma`, o la acción del formulario). El servidor revisa que sea la misma que dio a firmar, de esa cuenta y con una firma que valga, y la manda con el envío de siempre, que ya trata `DUPLICATE` y `TRY_AGAIN_LATER`. Nada personal va a la cadena: el contrato, la función, la cuenta y un nonce.
-5. **El final** es el de siempre: el pase activo con la cuenta de la persona, sus beneficios, su clave y el correo con el enlace.
+5. **El final** es el de siempre: el pase activo con la cuenta de la persona, sus beneficios y su clave. Podés copiar el enlace desde la credencial. Para recibirlo por correo, primero hay que confirmar la dirección en Rumbo, incluso si ya entraste con Google.
 
 La API sigue igual para el modo de prueba. Con la cuenta propia, `POST /api/evento/<slug>/inscripcion` lleva además `wallet: { provider: "pollar", publicKey, challengeId, signature }` y contesta 202 con `needs_signature` (`requestId`, `authEntry`, `validUntilLedger`, `fn`) o `needs_trustline` (`asset`). Con Pollar prendido, sin `wallet` contesta 401 `wallet_required`. Quien inscribe a otras personas (un equipo, la puerta, una lista importada) no puede firmar por ellas: esas siguen, solo en la red de prueba, con la cuenta de prueba que guarda el servidor. `POLLAR_APP_ID` y `POLLAR_SECRET_KEY` se quedan en el servidor y esta inscripción no los usa.
 
@@ -103,7 +103,7 @@ Lo probado de la inscripción: el lado del servidor de punta a punta contra la r
 2. `pnpm seed -- --refresh`, para que el evento de muestra apunte a los contratos del despliegue actual (tienen cupo de mil; si algún día se llenan con las corridas de prueba, `pnpm seed -- --contratos-nuevos` le despliega un contrato gratis y uno pago nuevos, en medio minuto).
 3. `pnpm dev`, y abrir `http://localhost:3000/e/hackaton-comunidad` (con `localhost`, que es el dominio que tiene permitido la app de Pollar; `127.0.0.1:3000` también está permitido).
 4. "Sumarme", "Entrar" y "Entrar con Google". Se abre una pestaña con Google: elegir la cuenta. Esa pestaña termina en `/entrar/listo` y se puede cerrar. En la pestaña de la inscripción tiene que estar tu nombre ya escrito y, debajo del botón, tu correo. Si dice "Estamos creando tu cuenta de Stellar", esperar unos segundos.
-5. "Voy". Autorizar la firma que prueba que la cuenta es tuya y después la que autoriza la inscripción, leyendo el motivo en el mismo lugar del botón. Entre ambas se ve "Preparando tu inscripción"; al terminar, "Anotándote en el evento" y la credencial. Probar también **Cancelar**: no debe continuar ese paso y debe dejar reintentar. El correo con el enlace queda en `data/correos/`.
+5. "Voy". Autorizar la firma que prueba que la cuenta es tuya y después la que autoriza la inscripción, leyendo el motivo en el mismo lugar del botón. Entre ambas se ve "Preparando tu inscripción"; al terminar, "Anotándote en el evento" y la credencial. Probar también **Cancelar**: no debe continuar ese paso y debe dejar reintentar. En desarrollo, si la dirección es nueva, abrí el enlace del primer correo de `data/correos/` y tocá "Confirmar". Recién entonces se guarda el correo con el enlace.
 6. La credencial quedó en la cuenta de Pollar: `node -e "const {DatabaseSync}=require('node:sqlite');console.log(new DatabaseSync('data/rumbo.db').prepare('SELECT w.public_key, w.provider, p.account, p.tx_hash FROM wallet_links w JOIN passes p ON p.person_id = w.person_id').all())"` muestra la cuenta ligada (la misma que el panel de Pollar le da a ese usuario), la del pase y la transacción, que se puede abrir en `https://stellar.expert/explorer/testnet/tx/<tx_hash>`.
 7. La entrada paga: volver al evento, deslizar, "Comprar" en "Con almuerzo", decir qué no comés y "Pagar". Si falta la línea de confianza, autorizar que la cuenta reciba USDC de prueba (no paga todavía la entrada). Después el servidor le da saldo de prueba, vuelve a probar la cuenta y pide autorizar la inscripción con el pago indicado.
 8. Con el correo: "Salir", entrar otra vez con otro correo que no tenga Google, "Entrar con mi correo", el código que llega y "Entrar".
@@ -116,10 +116,11 @@ Si algo falla, la consola del navegador dice `[pollar] ...` con lo que contestó
 
 | Pantalla | Qué hace |
 |---|---|
-| `/` | La landing: la fuente es `site/`, y `scripts/copiar-sitio.mjs` la copia a `public/` antes de `pnpm dev`, `pnpm demo` y `pnpm build`. Con `RUMBO_CHAIN=solana`, la lista de eventos |
+| `/` | La landing: la fuente es `site/`, y `scripts/copiar-sitio.mjs` la copia a `public/` antes de `pnpm dev`, `pnpm demo` y `pnpm build`. La isla con que abre y los dibujos de las demás escenas salen de los componentes de la app: si cambian, `node scripts/isla-portada.mjs` y `node scripts/viaje-portada.mjs`, y las pruebas avisan si alguno quedó viejo. Con `RUMBO_CHAIN=solana`, la lista de eventos |
 | `/numeros` | Los números públicos, también de `site/` |
 | `/eventos` | Los eventos como islas: el que sigue llena la pantalla y los demás van de a dos, cada uno con la luz de su hora. Tocar una mete la cámara en ella, hasta su página. De los eventos de muestra sale uno solo, el del idioma de quien mira; los otros, y el de `pnpm seed` si hay uno guiado, abren con su enlace |
 | `/entrar` | El ingreso, el mismo para quien asiste y para quien organiza: una isla de noche y dos botones, y cada paso te acerca a la puerta |
+| `/confirmar#<ficha>` | Adonde lleva el pedido de confirmar un correo (abajo, "Los correos"). Un solo botón: al tocarlo se abre la puerta de la isla. Con el correo apagado nadie llega acá |
 | `/cuenta` | Tu álbum: tu próximo evento en grande con "Abrir mi QR", los de antes con la luz de la hora en que llegaste, los que armás, y salir |
 | `/e/<evento>` | La isla del evento de borde a borde, con la gente que ya se inscribió y la luz de la hora, el nombre, cuándo y dónde, y un solo botón: "Sumarme". Al deslizar, lo que incluye en dibujos, las otras entradas y quién organiza. En el evento de muestra se elige un personaje con el dado y se entra sin escribir |
 | `/e/<evento>/inscripcion?entrada=<id>` | Una pregunta por pantalla: quién va, su correo y, si el evento da de comer, qué no come. Con cada letra del nombre se pinta una pieza de su personaje. Termina en "Voy" o "Pagar", y de ahí derecho a la credencial |
@@ -151,6 +152,7 @@ Cada parte tiene su guía: [la inscripción y la credencial](src/server/evento/R
 |---|---|
 | `GET /api/evento/<evento>` | Lo público del evento, sus entradas y su catálogo de beneficios |
 | `POST /api/evento/<evento>/inscripcion` | Inscribe o cobra, igual que el formulario |
+| `POST /api/confirmar` | Confirma una dirección de correo con la ficha del pedido (en el cuerpo) y manda el enlace que esperaba. 400 si venció o ya se usó, sin decir cuál. Solo desde la propia app |
 | `GET /api/pase/<pase>?k=<clave>` y `/svg` | La credencial como datos, y para imprimir |
 | `POST /api/scan/open` y `/api/scan/sync` | El escáner: abrir el puesto con su código (recibe la foto del evento y una ficha de sesión de treinta y seis horas, atada al código), y subir la cola con esa ficha. Los códigos vencen un día después del evento |
 | `POST /api/scan/anotar` | La puerta avisa cada entrada apenas dice "Entró", sin esperar: el servidor la comprueba como el sync y la anota en el espejo sin ir a la cadena, así la mesa ya la ve. Una mesa, con señal, pregunta ahí por cada canje antes de decir "Canjeado": el servidor lo admite de una sola vez y contesta ok, "ya canjeado" con su hora o "no quedan" (sin respuesta en 2,5 s, la mesa sigue como sin red). El sync lo lleva al contrato después, con el mismo `clientId` |
@@ -212,7 +214,7 @@ Un evento se arma tocando, sin llenar nada: se elige el tipo y su isla cae armad
 - **Qué pasa con cada toque** lo decide una función sola, sin pantalla (`state.ts`): tocar un lugar que falta lo pone, tocar uno que está abre su ficha, y sacarlo se puede deshacer. También qué tira el dado, qué sugiere la brújula (lo que alguien sacó no se le vuelve a sugerir) y qué sigue a la ciudad y al cupo. Se prueba en `tests/mundo-armar.test.mjs`.
 - **Casi sin texto.** La isla ya muestra qué es cada cosa: una ficha es una pregunta con sus respuestas, y cómo funciona ese lugar está atrás de su signo de pregunta. `tests/mundo-textos.test.mjs` dibuja cada pantalla en los dos idiomas y no deja pasar de veinte palabras a la vista. Lo que es un dato (un nombre, una fecha, un número) lleva `data-dato` y no se cuenta.
 - **Las fichas** (`cards/`) salen del catálogo de lugares (`src/world/places.ts`): sumar una opción allá la suma en la pantalla. Abajo son casillas de verdad, así que andan con el teclado y con un lector de pantalla.
-- **Dónde va cada panel** lo dice la hoja de estilos (`build.css`), y `.build-hole` es lo que queda libre: `useFreeFrame.ts` lo mide y ahí se acomoda la isla.
+- **Dónde va cada panel** lo dice la hoja de estilos (`build.css`), para tres formas de pantalla: el celular, el celular acostado y la computadora. `.build-hole` es lo que queda libre: `useFreeFrame.ts` lo mide y ahí se acomoda la isla. Una portátil de 1366 por 768 deja unos 650 píxeles de alto, y ahí las fichas tienen que entrar enteras.
 - **La hora** es la de la ciudad del evento, y va en el plan (`timezone`): para una que no se conoce vale la del aparato de quien arma (`cities.ts`).
 - **Sin cuenta.** Hasta publicar o guardar no hay nada en el servidor: lo que se arma queda en la pestaña, una isla por tipo de evento (`tab-memory.ts`), y al volver de entrar está como se lo dejó. El botón de atrás del celular cierra lo que esté abierto antes de salir (`back-stack.ts`). Si algo no se puede (falta entrar, el tope del día), se explica recién ahí (`ProblemDialog.tsx`).
 - **El logo** se achica en el navegador (`logo-file.ts`) hasta que entra en lo que el servidor acepta, y la isla se tiñe del color más parecido de los seis (`logo-color.ts`).
@@ -247,7 +249,7 @@ Cada tipo de entrada es un tipo de credencial: asistente, oradora u orador, ment
 `/admin/<evento>/importar` (el evento tiene que estar publicado): se sube el CSV, se revisa lo que se leyó (con las tres primeras filas tal como se leyeron, para que se note un archivo con las tildes rotas), se eligen los estados que entran (por defecto, aprobadas o confirmadas) y qué credencial recibe cada tipo de entrada de la lista, y se importa. Cada persona recibe su enlace (por correo cuando el servicio exista; mientras tanto, se baja en CSV), **de a tandas de cinco** (la pantalla las pide una tras otra con su barra de avance). Al final: "Importadas 142, salteadas 6 duplicadas, 3 con correo inválido". Una credencial que no se pudo preparar queda pendiente y pasa al final de la fila, así no frena a las que vienen atrás; se vuelve a intentar cuando ya salieron las demás. La que no sale nunca es la de quien ya entró alguna vez con su cuenta propia con ese correo: el servidor no firma por esa persona. Con Pollar prendido conviene cruzar la lista con esas personas antes de importar, y a ellas importarlas con otro correo.
 
 - **Si se corta, se retoma.** La pantalla recuerda la importación en curso en ese navegador y, al volver, ofrece seguirla. Y si se perdió (otra computadora, otro navegador), volver a subir el mismo archivo retoma lo que quedó pendiente: la vista previa lo dice ("quedaron pendientes de una importación anterior") y esas credenciales pasan a la importación nueva, sin crear ninguna de más.
-- **Sin servicio de correo, los enlaces se bajan.** Mientras el servidor no tenga con qué mandar correos (hoy, en producción: Resend está por hacer), la importación prepara igual cada credencial y cuenta aparte "con enlace, sin correo"; "Descargar enlaces (CSV)" baja nombre, correo y enlace personal para mandarlos a mano. Nunca se anuncia un correo que no salió.
+- **Sin servicio de correo, los enlaces se bajan.** Mientras el servidor no tenga con qué mandar correos (hoy, en producción: Resend está por hacer), la importación prepara igual cada credencial y cuenta aparte "con credencial y enlace, pero sin correo". Cuando lo tenga, cuenta también los enlaces que esperan una confirmación o el día siguiente. En los dos casos, "Descargar enlaces (CSV)" baja nombre, correo y enlace personal para mandarlos a mano. Nunca se anuncia un correo que no salió.
 - Una persona no se duplica: el mismo correo dos veces en el archivo entra una vez (sin importar mayúsculas, espacios, caracteres invisibles ni, en Gmail, los puntos o lo que sigue a un "+"), y quien ya tiene credencial en el evento no se toca (ni su entrada, ni sus canjes, ni su tipo): **volver a importar no pisa los check-ins ya hechos**. A quien ya existía como persona no se le cambia el nombre, y una credencial importada como oradora o jurado no pasa a asistente si esa persona después se inscribe por la página: queda inscripta en el contrato de su propia entrada, con sus beneficios (y si la suya es una entrada paga y eligió la gratis, se le pide que elija la suya).
 - El lector se planta ante un archivo roto o armado para hacerlo trabajar de más: más de 1000 letras en una celda, más de 100 columnas o más de 5000 filas se rechazan con un aviso claro (partir el archivo), las líneas vacías no cuentan como filas y una coma final en cada fila no corre las columnas.
 - La cuenta de Stellar se crea igual que en la inscripción; a la cadena no va ningún dato personal.
@@ -373,6 +375,18 @@ Ejemplo semanal de cron **no instalado**, solo para un entorno con las variables
 15 4 * * 1 cd /ruta/rumbo/app && node scripts/extender-ttl.mjs --execute
 ```
 
+## Guardar la evidencia de un evento (Stellar Testnet)
+
+La red de prueba se reinicia cada tanto y se lleva los contratos, las cuentas y las transacciones. Antes de eso, desde `app/`:
+
+```sh
+node scripts/evidencia.mjs --evento <slug> --salida ~/evidencia-rumbo/<slug>
+```
+
+Solo lee: la base (SQLite o Postgres, la del entorno o la de `.env.local`) y la red. Deja `evidencia.json`, que no se pisa: por cada contrato del evento, también los que ya no usa ninguna entrada, sus datos, quiénes entraron y en qué orden, el estado de cada credencial, y cada inscripción, entrada y canje con su transacción, su ledger, su hora y su resultado. Antes hay que sincronizar lo que esté pendiente. Los `totals` tienen que coincidir con el panel; un contrato compartido puede traer además gente de otros eventos.
+
+No lleva nombres, correos ni códigos, pero las cuentas y las transacciones se pueden relacionar entre sí: guardala en una carpeta privada, fuera del repositorio. Si la red contesta mal un momento, insiste. Si Horizon ya no tiene una transacción, lo dice y no guarda nada, en vez de dejar un hueco.
+
 ## Probarlo
 
 **Batería completa desde la raíz del repo:** `bash scripts/check.sh`. Hace falta
@@ -402,6 +416,8 @@ pnpm e2e:mcp                       # el flujo entero por el servidor MCP (HTTP y
 node scripts/inscribir-prueba.mjs [--pago] [--api http://localhost:3000]   # una inscripción, con todas sus comprobaciones
 node scripts/prueba-escaner.mjs    # el escáner en Chrome sin interfaz, con y sin red, contra pnpm demo prendida en otra terminal (dos minutos y medio)
 node scripts/smoke-contrato.mjs    # los helpers del contrato, de punta a punta
+node scripts/isla-portada.mjs [--tarjeta]   # la isla de la portada (site/), sacada del dibujo de la app; con --tarjeta, también la imagen que sale al compartir el enlace
+node scripts/viaje-portada.mjs     # lo que se ve en las demás escenas de la portada: la persona, la gente del auspicio, los faroles, las islas y el QR
 node scripts/capturas.mjs --base http://localhost:3000 --salida data/capturas   # cada pantalla en tres tamaños y dos idiomas
 node scripts/capturas-stands.mjs   # los stands, la ruta y la pantalla en vivo, sin la red de Stellar (hace falta pnpm build antes)
 pnpm informe -- --datos informes/ejemplo.json --lang es --salida informes/ejemplo-es.pdf      # el informe de ejemplo (hace falta XeLaTeX)
@@ -563,6 +579,14 @@ Solo con la sesión (o el código) del puesto Puerta (los demás reciben 403). `
 
 ### Los correos: `src/server/mailer.ts`
 
+El envío real sigue apagado ([#60](https://github.com/nema1502/rumbo/issues/60)), y por eso hoy nadie espera nada: cada persona ve su credencial en el momento, y quien organiza copia el enlace de cualquiera desde el panel o baja todos en CSV. En desarrollo los correos quedan en `data/correos/`. El primero a una dirección nueva pide confirmarla: abrí su enlace, tocá "Confirmar", y recién ahí se escribe el segundo, con el enlace personal.
+
+- **Todo sale por `sendGuarded`**: inscripciones, importaciones, reenvíos y recordatorios. Donde no hay con qué mandar (en producción hoy, y en los guiones que inventan gente, con `kind: "none"`) contesta `not_configured` antes de mirar la base.
+- **Los topes**, por día UTC: **3 intentos por dirección entre todos los eventos** (la misma `emailKey` de las inscripciones) y **100 por evento**. La confirmación también cuenta, así que cada persona nueva gasta dos del evento. Los dos cupos se reservan juntos antes de mandar, y valen igual con varios servidores a la vez. Un envío que falló sin saberse si llegó gasta el intento. Para los reenvíos sigue además el freno de diez minutos por persona y evento.
+- **La confirmación** es una sola por dirección, sin el nombre del evento ni el enlace. La ficha va después del `#`, vence a los siete días y sirve una vez, con el botón de `/confirmar`: abrir la página no confirma nada. Mientras vale no sale ningún otro correo para esa dirección. Si venció, o si su envío falló, la próxima inscripción o el próximo reenvío manda otra. Confirmar es para recibir correos: no inicia sesión.
+- **Qué se cuenta.** En una importación, `linkOnly` son los enlaces que no salieron porque no hay servicio de correo, y `emailsHeld` los que esperan una confirmación o el día siguiente. En `resend_links` son `notConfigured` y `held`.
+- **La migración `037-correo.sql`** agrega dos tablas y no toca lo que había: nadie se da por confirmado. Guardan huellas de las direcciones y de las fichas, nunca el texto de un correo. Con el correo apagado se puede desplegar antes de aplicarla.
+
 `Mailer.send({ to, subject, text, html? })` devuelve un resultado honesto: `{ outcome: "sent" }` si de verdad salió, `{ outcome: "not_configured" }` si en este servidor no hay con qué mandarlo (y entonces el enlace se muestra en pantalla, o quien organiza lo baja en CSV desde la importación). `DevMailer` escribe cada correo en `data/correos/` en desarrollo (al registro va solo el dominio y la carpeta: nunca el enlace personal ni el correo) y en producción no manda nada y contesta `not_configured`; `ResendMailer` es un esqueleto que también contesta `not_configured`. Armar el correo nunca tira un error: si ni la carpeta se puede escribir, se degrada a "no configurado". Nunca llaves ni contraseñas en un correo.
 
 ## Las variables
@@ -589,7 +613,7 @@ La app corre en Vercel y la base es Postgres en Supabase, por el pooler en modo 
 `vercel.json` fija la región `pdx1` (Oregón), la misma de la base en Supabase (`us-west-2`), y el preset de Next.
 
 1. **El proyecto.** Crear el proyecto en Supabase y copiar la cadena del pooler en modo transacción (Connect, Transaction pooler) y el certificado de su autoridad (`RUMBO_PG_CA`). Generar la llave con `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"` y guardarla también en un gestor de contraseñas: si se pierde, las llaves de los QR y las cuentas guardadas no se recuperan.
-2. **Migrar.** Desde `app/`: `DATABASE_URL=<la cadena> RUMBO_PG_CA=<el .crt> pnpm db:migrate`. Aplica lo que falte, en orden, y se puede correr las veces que haga falta. Deja el acceso por fila prendido en todas las tablas y cerradas las funciones y las secuencias (las de hoy y las que vengan) para las llaves de la API: por la API pública de Supabase no se ve ni se ejecuta nada, y la app entra como dueña de las tablas. Antes de desplegar un cambio que trae una migración nueva, se migra primero.
+2. **Migrar.** Antes, una copia (abajo, "Copias de la base"). Desde `app/`: `DATABASE_URL=<la cadena> RUMBO_PG_CA=<el .crt> pnpm db:migrate`. Aplica lo que falte, en orden, y se puede correr las veces que haga falta. Deja el acceso por fila prendido en todas las tablas y cerradas las funciones y las secuencias (las de hoy y las que vengan) para las llaves de la API: por la API pública de Supabase no se ve ni se ejecuta nada, y la app entra como dueña de las tablas. Antes de desplegar un cambio que trae una migración nueva, se migra primero.
 3. **Desplegar.** En el proyecto de Vercel de la app, con la carpeta raíz en `app`, cargar las variables para producción y desplegar; o desde esta carpeta, con `pnpm dlx vercel deploy --prod` después de `pnpm build` (`.vercelignore` dice qué no viaja: la base local, los correos y `.env.local`; y deja viajar `deploy/testnet.json`). Como `package.json` fija la versión de pnpm en `packageManager`, la variable `ENABLE_EXPERIMENTAL_COREPACK=1` en Vercel hace que instale esa misma versión. Al levantar, cada instancia comprueba `DATABASE_URL` y `RUMBO_DATA_KEY` (`src/instrumentation.ts`): si falta algo, no arranca y el registro dice qué.
 
 **Cupo por evento (#135).** Con dos lugares, una entrada pública gratis y una paga pueden ocupar uno cada una; la tercera inscripción recibe `sold_out` (409). Cada contrato conserva además su tope. Las credenciales de equipo (oradores, voluntarios y demás tipos no públicos) van aparte. Las entradas públicas de quienes se inscriben en grupo sí cuentan. Cuentan las activas y las que ya pasaron por la puerta, incluso después de una baja. Una fila importada sin enviar, una firma pendiente y un rechazo definitivo no bloquean lugares. Una firma puede volver cuando ya se llenó el evento.
@@ -608,11 +632,34 @@ Sin cupo definido sigue valiendo el límite de cada contrato. Las pruebas aislad
 
 **Cuentas de repuesto (036-cuentas-de-repuesto.sql).** Se puede desplegar antes o después de migrar: sin la 036 cada cuenta la crea friendbot, como siempre, y al aplicarla se empiezan a juntar solas, sin reiniciar la app. Después de migrar conviene llenarlas a mano, con las variables de producción en el entorno: `pnpm spares`. Así quien llega primero ya encuentra una.
 
-**El correo real queda para Resend.** Mientras no esté, en producción ningún correo sale y nada se anuncia como enviado: la inscripción muestra el enlace en pantalla, y la importación cuenta "con enlace, sin correo" y ofrece "Descargar enlaces (CSV)" para mandarlos a mano. `RUMBO_MAILER=dev` en producción no escribe archivos ni deja el enlace en el registro.
+**El correo real queda para Resend.** Mientras no esté, en producción ningún correo sale y nada se anuncia como enviado: cada persona copia su enlace desde la credencial, y la importación cuenta "con credencial y enlace, pero sin correo" y ofrece "Descargar enlaces (CSV)" para mandarlos a mano. `RUMBO_MAILER=dev` en producción no escribe archivos ni deja el enlace en el registro.
 
 **Un límite conocido:** la clave del panel de cada evento (`organizer_keys.key`), los códigos de puesto (`station_codes.code`) y la clave de acceso de cada credencial (`pass_access.access_key`) se guardan en claro en la base (las sesiones de organizador, no: solo su huella). Quien lea la base (una copia de seguridad, la consola de Supabase) tiene con qué abrir cualquier panel, puesto o credencial. Guardarlas como huella (y comparar la huella) es un rediseño de esas tres tablas y de cómo se muestran las claves a quien organiza; queda anotado, no hecho.
 
 Para probar el motor de producción en esta máquina, sin Supabase: `pnpm db:local` levanta un Postgres local (PGlite servido por la red) y dice su `DATABASE_URL`; después, `pnpm db:migrate` y `pnpm dev` con `RUMBO_REPO=postgres`, esa `DATABASE_URL` y una `RUMBO_DATA_KEY`.
+
+### Copias de la base
+
+Una copia antes de cada migración y otra al cerrar cada evento. Si algo borra de más, la red no alcanza para rearmarlo: quién es cada persona y las claves de cada credencial viven solo en la base.
+
+`pnpm db:copia <archivo>` guarda los datos de las tablas de Rumbo, de una sola foto, en un archivo cifrado (AES-256-GCM). `pnpm db:restaurar <archivo>` comprueba que sirve: la carga en un Postgres vacío de tu máquina, al que le arma las tablas con las mismas migraciones. No acepta una base de afuera ni una con datos, y si algo falla no queda nada a medias. Los dos dicen cuántas filas son, y tiene que ser el mismo número. Ninguno escribe datos sin cifrar en el disco.
+
+La llave de las copias (`RUMBO_BACKUP_KEY`) es otra que la de la app: 32 bytes al azar en base64, que se generan una vez, como los de `RUMBO_DATA_KEY`, y se guardan en el gestor de contraseñas, lejos de los archivos. No va en `.env.local`. Con `read -rs` se la escribe a ciegas: no se ve ni queda en el historial (en Windows, en Git Bash).
+
+```bash
+read -rs RUMBO_BACKUP_KEY && export RUMBO_BACKUP_KEY
+read -rs DATABASE_URL && export DATABASE_URL    # la cadena de producción
+export RUMBO_PG_CA=./certs/supabase-root-2021.crt
+mkdir -p "$HOME/copias-rumbo" && chmod 700 "$HOME/copias-rumbo"
+pnpm db:copia "$HOME/copias-rumbo/2026-12-29.rumbo"
+unset DATABASE_URL
+
+# Para comprobarla, en otra terminal: pnpm db:local --datos memoria (al cerrarlo no queda nada). Y en esta:
+export RUMBO_RESTORE_URL=postgres://postgres@127.0.0.1:5433/postgres
+pnpm db:restaurar "$HOME/copias-rumbo/2026-12-29.rumbo"
+```
+
+La carpeta es una solo de tu usuario, fuera del repositorio y de lo que se sincroniza con la nube: el comando se fija y, si no, dice por qué. Aunque vaya cifrada, una copia lleva datos de personas: no se manda ni se adjunta. Lo que la app ya guardaba cifrado sigue cifrado con `RUMBO_DATA_KEY`, así que sin esa llave las cuentas y los QR de una copia no se recuperan.
 
 ## Lo que falta
 

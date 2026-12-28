@@ -32,7 +32,7 @@ async function fixture(slug, organizerId) {
   return { event, ticket, pass };
 }
 
-test("día de Bolivia, totales del panel, sin ensayo ni datos personales, y bajas retroactivas", async (t) => {
+test("día de Bolivia, totales del panel, sin ensayo ni datos personales, y bajas que conservan las entradas y los canjes", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse(`${last}T03:30:00Z`) });
   const owner = await repo.upsertOrganizer({ publicKey: "organiza", provider: "pollar" });
   await repo.upsertOrganizer({ publicKey: "sin-evento", provider: "pollar" });
@@ -54,7 +54,8 @@ test("día de Bolivia, totales del panel, sin ensayo ni datos personales, y baja
   t.mock.timers.tick(86400000);
   const { counters } = await getPanelState(event);
   assert.equal(counters.issued, 2);
-  assert.deepEqual(await getMetrics(first, last), {
+  const before = await getMetrics(first, last);
+  assert.deepEqual(before, {
     timezone: "America/La_Paz", chain: "stellar", days: [{ day: first, ...day1 }, { day: last, ...day2 }],
     totals: { ...day1, people: 3, issued: counters.issued, imported: 1, pending: counters.pending, checkedIn: counters.checkedIn, redemptions: counters.lunch.redeemed },
     attendance: [{ day: last, issued: 2, checkedIn: 1, ratio: 0.5 }],
@@ -66,12 +67,9 @@ test("día de Bolivia, totales del panel, sin ensayo ni datos personales, y baja
   process.env.RUMBO_CHAIN = "solana";
   const after = await getMetrics(first, last);
   assert.equal(after.chain, "solana");
-  assert.deepEqual(after.totals, { ...day2, organizers: 2, creators: 1, events: 1, published: 1, frozenLists: 2 });
-  assert.deepEqual(after.attendance, [{ day: last, issued: 1, checkedIn: 0, ratio: 0 }]);
-  const { issued, pending, checkedIn, redemptions } = after.totals;
-  assert.deepEqual(panel.counters, {
-    ...counters, issued, pending, checkedIn, lunch: { granted: 0, redeemed: redemptions }, prizes: { granted: 0, redeemed: 0 },
-  });
+  assert.deepEqual(after, { ...before, chain: "solana" });
+  const { issued, pending } = after.totals;
+  assert.deepEqual(panel.counters, counters);
   assert.equal(panel.benefits.find((b) => b.kind === "lunch").remaining, 0, "la baja no repone el almuerzo entregado");
   assert.equal(panel.ticketTypes[0].issued, issued);
   assert.equal(panel.ticketTypes[0].pending, pending);
