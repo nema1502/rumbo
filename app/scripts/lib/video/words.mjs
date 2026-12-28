@@ -4,7 +4,7 @@
 // acento. `tall` es el mismo texto partido para el video parado.
 export const WORDS = {
   en: {
-    signedUp: { wide: ["49 signed up."], tall: ["49", "signed up."] },
+    signedUp: { wide: ["49 confirmed."], tall: ["49", "confirmed."] },
     came: { wide: ["35 came."], tall: ["35", "came."] },
     empty: { wide: ["Sponsors pay", "for *empty* *seats.*"], tall: ["Sponsors pay", "for *empty* *seats.*"] },
     build: { wide: ["Build", "your", "*event*"], tall: ["Build", "your *event*"] },
@@ -22,7 +22,7 @@ export const WORDS = {
     built: "Built on Stellar. Test money.",
   },
   es: {
-    signedUp: { wide: ["Se anotaron 49."], tall: ["Se anotaron", "49."] },
+    signedUp: { wide: ["Confirmaron 49."], tall: ["Confirmaron", "49."] },
     came: { wide: ["Fueron 35."], tall: ["Fueron", "35."] },
     empty: { wide: ["El auspicio paga", "*lugares* *vacíos.*"], tall: ["El auspicio paga", "*lugares* *vacíos.*"] },
     build: { wide: ["Armá", "tu", "*evento*"], tall: ["Armá", "tu *evento*"] },
