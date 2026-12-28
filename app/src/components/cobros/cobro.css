@@ -37,12 +37,12 @@
 
 .paid.flat { --gap: 20px; position: relative; display: flex; flex-direction: column; min-height: 100%; padding: calc(26px + env(safe-area-inset-top)) var(--gap) 0; background: var(--puerta-listo); color: var(--puerta-tinta); cursor: pointer; overflow: hidden; }
 .paid-price { --room: min(100vw, 1100px) - 46px; --most: 36dvh; margin: 5dvh 0 0; }
-.paid .booth { --booth: min(330px, 84vw, 40dvh); margin: auto auto 0; }
+.paid .booth { --booth: min(440px, 84vw, 40dvh); margin: auto auto 0; }
 .paid .bill-jar { width: 28cqw; margin-left: auto; }
 .paid .bill-jar .jar { --jar: 28cqw; }
 .paid .bill-jar b { font-size: 6.4cqw; }
 .bill-coin { --coin: 13cqw; position: absolute; left: 50%; top: 2cqw; margin-left: -6.5cqw; opacity: 0; }
-.paid .scene-action { padding: 0 0 calc(20px + env(safe-area-inset-bottom)); margin-top: -4cqw; }
+.paid .scene-action { padding: 0 0 calc(20px + env(safe-area-inset-bottom)); margin-top: -16px; }
 .paid-go { background: var(--puerta-tinta); color: var(--puerta-listo); }
 .paid-go:focus-visible { outline: 4px solid currentColor; outline-offset: 3px; outline-color: var(--puerta-tinta); }
 
