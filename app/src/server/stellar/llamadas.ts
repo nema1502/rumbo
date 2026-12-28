@@ -20,7 +20,7 @@ import { getEnv } from "../env.ts";
 import { requireContractId } from "./despliegue.ts";
 import { TX_TIMEOUT_SECONDS, sendAndWait, type SubmitHooks, type TxResult } from "./envio.ts";
 import { ContractError, OutdatedSimulation, errorFromSimulation } from "./errores.ts";
-import { NETWORK_PASSPHRASE, getRpc, getSponsor } from "./red.ts";
+import { INCLUSION_FEE, NETWORK_PASSPHRASE, getRpc, getSponsor } from "./red.ts";
 import { withSource } from "./turnos.ts";
 
 /** Los nombres de las funciones del contrato, en un solo lugar. */

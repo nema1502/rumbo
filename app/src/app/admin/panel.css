@@ -99,7 +99,11 @@
 .pase-entrada { grid-area: entrada; color: var(--tinta-2); font-size: 0.95rem; }
 .pase-estado { grid-area: estado; }
 .pase-canjes { grid-area: canjes; display: flex; flex-wrap: wrap; gap: 6px; }
-.pase-accion { grid-area: accion; display: grid; gap: 6px; max-width: 180px; }
+/* WhatsApp en su renglón; copiar y dar de baja abajo, a la par donde entran */
+.pase-accion { grid-area: accion; display: flex; flex-wrap: wrap; gap: 6px; max-width: 150px; }
+.pase-accion .boton { flex: 1 0 auto; max-width: 100%; }
+.pase-accion > .boton:first-child { flex-basis: 100%; }
+@media (min-width: 1100px) { .pase-accion { max-width: 270px; } }
 /* Las elegidas para imprimir: a la vista mientras se recorre la lista, sin tapar lo que tiene el foco del teclado */
 .tabla-pases :is(input, button) { scroll-margin-bottom: 100px; }
 .pases-elegidas {
@@ -147,6 +151,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "nombre estado" "entrada estado" "canjes canjes" "accion accion";
   }
+  .pase-accion { max-width: none; }
 }
 @media (max-width: 560px) {
   .contadores { gap: 10px; }
