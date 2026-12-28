@@ -4,10 +4,11 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from "react";
 import { useEstadoCredencial, useSeguirDeCerca } from "@/components/evento/CredencialAlDia.tsx";
 import { useCardNews } from "@/components/world/path/card-news.ts";
-import { browserStore, keeps, tabStore } from "@/lib/browser-store.ts";
+import { browserStore, keeps } from "@/lib/browser-store.ts";
 import { arrivePass, leavePass, lendPass, takeBackPass } from "@/lib/credencial-prestada.ts";
 import { guideSteps, guideTable, isGuideOver, type GuideState, type GuideStep, type GuideStepId } from "@/lib/guia-muestra.ts";
 import type { LiveGrant } from "@/lib/qr-live.ts";
+import type { PassLink } from "@/lib/station-code.ts";
 import { readLocalVote } from "@/lib/voto/secretos.ts";
 
 /** Lo que solo sabe este navegador: que votó, y que abrió el informe. */
@@ -40,7 +41,7 @@ export interface SampleTour {
 }
 
 /** Por dónde va la guía, o null si el evento no es el de muestra. */
-export function useSampleTour(passId: string): SampleTour | null {
+export function useSampleTour({ passId, accessKey }: PassLink): SampleTour | null {
   const { checkedIn, benefits, guide, consulta } = useEstadoCredencial();
   const [memory, setMemory] = useState(NOTHING_YET);
   const ballot = guide?.ballot;
@@ -71,7 +72,7 @@ export function useSampleTour(passId: string): SampleTour | null {
     // Está a la vista: la abrió recién, volvió en esta misma pestaña, o se cerró la que tenía adelante. Si venía del informe ya lo vio,
     // aunque el navegador no haya podido anotarlo. Lo que quedó de otra credencial no le toca a esta.
     const arrive = () => {
-      if (!document.hidden && arrivePass(tabStore(), passId) === "report") noteReport();
+      if (!document.hidden && arrivePass(passId) === "report") noteReport();
     };
     arrive();
     document.addEventListener("visibilitychange", arrive);
@@ -80,7 +81,7 @@ export function useSampleTour(passId: string): SampleTour | null {
 
   if (!guide) return null;
   // Donde no se guarda nada no se puede votar: la guía sigue sin ese paso.
-  const steps = guideSteps(isForgetful ? { ...guide, ballot: null } : guide, { checkedIn, benefits, ...memory });
+  const steps = guideSteps(isForgetful ? { ...guide, ballot: null } : guide, { checkedIn, benefits, ...memory }, { passId, accessKey });
   return { steps, isOver: isGuideOver(steps), table: guideTable(guide.stations, benefits)?.name ?? "", perPerson: guide.sponsor?.perPerson ?? 0, seeReport };
 }
 
@@ -93,8 +94,8 @@ interface LendOptions {
 
 /**
  * Le presta la credencial al escáner de este navegador (lib/credencial-prestada.ts) mientras está abierta: así una persona sola hace
- * los dos lados. Solo en el evento de muestra (`isSample`). Devuelve lo que se llama al salir por un botón de la guía: si lo que sigue
- * se abre en esta misma pestaña, la credencial se cierra, y el escáner tiene que saber cuál era.
+ * los dos lados. Solo en el evento de muestra (`isSample`). Devuelve lo que se llama al salir por un botón de la guía: si el auspicio o
+ * el informe se abren en esta misma pestaña, tienen que saber a cuál volver. Al escáner se lo dice su enlace.
  */
 export function useLendPass(isSample: boolean, { eventId, name, grant, accessKey }: LendOptions): (by: GuideStepId) => void {
   const { benefits, gate = grant.gate } = useEstadoCredencial();
@@ -121,7 +122,7 @@ export function useLendPass(isSample: boolean, { eventId, name, grant, accessKey
       takeBack();
     };
   }, [isSample, passId]);
-  return useCallback((by) => (isSample ? leavePass(tabStore(), pass, by) : undefined), [isSample, pass]);
+  return useCallback((by) => (isSample && (by === "sponsor" || by === "report") ? leavePass(pass, by) : undefined), [isSample, pass]);
 }
 
 /** Con la escena a la vista y algo por pasar, la credencial se pone al día más seguido. */
