@@ -9,7 +9,10 @@ export type ReportNetwork = "testnet" | "public" | "solana";
 
 /** La red del servidor como la nombra el explorador. */
 export function reportNetwork(): ReportNetwork {
-  if (solanaEnabled()) return "solana";
+  return solanaEnabled() ? "solana" : stellarNetwork();
+}
+
+function stellarNetwork(): "testnet" | "public" {
   const network = getEnv("STELLAR_NETWORK", "testnet").toLowerCase();
   return network === "testnet" ? "testnet" : "public";
 }
@@ -24,6 +27,8 @@ export function isSolanaId(id: string): boolean {
  * identificador con forma de Solana va siempre al explorador de Solana, aunque el servidor ya corra en otra red.
  */
 export function explorerUrl(network: ReportNetwork, kind: "contract" | "tx", id: string): string {
+  const stellar = kind === "tx" ? /^[0-9a-f]{64}$/i.test(id) : /^C[A-Z2-7]{55}$/.test(id);
+  if (network === "solana" && stellar) network = stellarNetwork();
   if (network === "solana" || isSolanaId(id)) return solanaExplorerUrl(kind === "tx" ? "tx" : "address", id);
   return `https://stellar.expert/explorer/${network}/${kind}/${encodeURIComponent(id)}`;
 }

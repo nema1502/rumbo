@@ -192,8 +192,8 @@ test("en Solana las cuentas son las de prueba aunque estén las variables de Pol
   assert.equal(await walletChain.hasTestTrustline("G-no-importa"), true);
   await walletChain.topUpTestUsdc("G-no-importa", 10);
   assert.equal(await withSponsorLock(async () => 42), 42);
-  await assert.rejects(rumboPass.prepare("x", "register", "G"), /Solana/);
-  await assert.rejects(rumboPass.submitSigned("x", "buy", "G", null), /Solana/);
+  await assert.rejects(rumboPass.prepare("2".repeat(44), "register", "G"), /Solana/);
+  await assert.rejects(rumboPass.submitSigned("2".repeat(44), "buy", "G", null), /Solana/);
   for (const name of Object.keys(process.env)) assert.ok(!/^STELLAR_.*SECRET$/.test(name), name);
 });
 

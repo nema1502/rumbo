@@ -2,7 +2,7 @@
 
 Cómo guarda Rumbo en Solana las inscripciones, las entradas y los canjes sin un programa propio. La red principal de Rumbo es Stellar ([docs/architecture.md](architecture.md), en inglés): esta es una segunda edición, en devnet, hecha para la hackatón de Dev3pack, de noviembre de 2026. El resto de la app (escáner sin conexión, panel, importación de la lista de Luma, equipos, premios, insignia para LinkedIn, API y servidor MCP) es la misma de siempre y se describe en [docs/stack.md](stack.md), escrito para la edición de Stellar.
 
-El código vive en `app/src/server/solana/`. Su interfaz es `index.ts`; la app usa la cadena solo a través de lo que ese archivo exporta, y se elige con `RUMBO_CHAIN=solana`.
+El código vive en `app/src/server/solana/`. Su interfaz es `index.ts`; la app usa la cadena solo a través de lo que ese archivo exporta. Para un tipo de credencial ya publicado, `rumboPass` elige la red por la dirección del contrato. Cambiar `RUMBO_CHAIN` no convierte los contratos existentes a otra red. Los enlaces a contratos y transacciones reconocibles también siguen el identificador. Esto no configura proveedores ni habilita por sí solo la creación de eventos en otra red.
 
 ## La idea
 
@@ -134,7 +134,7 @@ Poné estas variables en `app/.env.local` (no lo pises con `cp .env.example .env
 
 | Variable | Qué hace |
 |---|---|
-| `RUMBO_CHAIN=solana` | El servidor usa la capa de Solana |
+| `RUMBO_CHAIN=solana` | Configura la edición de Solana, sin cambiar la red de los contratos existentes |
 | `NEXT_PUBLIC_RUMBO_CHAIN=solana` | Las páginas nombran a Solana y muestran sus direcciones y enlaces al explorador; si falta, se toma de `RUMBO_CHAIN` al compilar (hay que definirla antes del build) |
 | `SOLANA_RPC_URL` | El endpoint RPC (una URL de devnet) |
 | `SOLANA_SECRET_KEY` | La llave del servidor: el JSON con los 64 bytes (el formato de la CLI de Solana). Firma y paga. Nunca se sube al repositorio |
