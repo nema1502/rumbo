@@ -2,7 +2,6 @@
 // Un código que no abre ninguna caja: está mal escrito, quien organiza lo cambió, o el stand ya no está. Queda su lugar, punteado.
 import { Scene } from "@/components/aura/Scene.tsx";
 import { Ground } from "@/components/sponsor/Ground.tsx";
-import { BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { defaultLook } from "@/world/templates.ts";
 import { EmptyLot } from "./booth/EmptyLot.tsx";
@@ -19,9 +18,10 @@ export function ClosedBooth({ isBlocked = false }: { isBlocked?: boolean }) {
       look={defaultLook(null)}
       menu
       action={
-        <BotonEnlace href="/scan" grande>
+        // Un enlace común: el permiso de la cámara del escáner llega con la página, y el enlace de Next no la cambia.
+        <a className="boton boton-primario" href="/scan">
           {t("cobros.cerrada.boton")}
-        </BotonEnlace>
+        </a>
       }
     >
       <div className="fair">
