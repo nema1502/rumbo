@@ -1,0 +1,46 @@
+/* El certificado (Certificado.tsx). En una pantalla ancha y en papel es la hoja apaisada del PDF, con sus medidas: van en cqw, una por
+   cada centésima del ancho, así crece y se achica entera. En un celular se lee parada, con el aro asomando por el borde. */
+.certificado-pagina { container: certificado / inline-size; display: grid; justify-items: center; gap: 24px; width: 100%; max-width: clamp(640px, (100svh - 210px) * 297 / 210, 1120px); margin-inline: auto; padding-bottom: 32px; }
+.certificado-pagina > .boton { position: relative; }
+.certificado { position: relative; overflow: hidden; width: 100%; padding: 34px 28px 30px; border-radius: 26px; background: var(--papel); color: var(--tinta); box-shadow: var(--sombra); overflow-wrap: anywhere; }
+.certificado::before { content: ""; position: absolute; inset: 11px; border: 1px solid color-mix(in srgb, var(--tinta) 16%, transparent); border-radius: 16px; pointer-events: none; }
+.certificado p { margin: 0; text-wrap: balance; }
+.certificado-aro { position: absolute; top: 24px; right: -20cqw; width: 64cqw; height: auto; }
+.certificado-marca { display: flex; align-items: center; gap: 0.3em; font: 800 1.35rem/1 var(--display); letter-spacing: -0.04em; }
+.certificado-marca svg { width: 1.7em; height: auto; }
+.certificado-texto { position: relative; display: grid; gap: 10px; margin-top: 47cqw; color: var(--tinta-2); font-size: 1.05rem; line-height: 1.35; }
+.certificado .certificado-sobre { color: var(--acento-texto); font-weight: 700; }
+.certificado h1 { margin: 0; color: var(--tinta); font: 800 calc(14.5cqw * var(--name))/0.94 var(--display); letter-spacing: -0.05em; word-spacing: 0.08em; text-wrap: balance; }
+.certificado h2 { margin: 0; color: var(--tinta); font: 800 calc(8cqw * var(--event))/1 var(--display); letter-spacing: -0.04em; word-spacing: 0.08em; text-wrap: balance; }
+/* En el celular el QR es el sello, abajo a la derecha: se toca. Lo escrito al lado es para el papel. */
+.certificado h2 + p { min-height: 78px; padding-right: 92px; }
+.certificado-prueba { position: absolute; right: 28px; bottom: 30px; color: var(--acento-texto); text-decoration: none; }
+.certificado-prueba svg { display: block; width: 78px; height: auto; background: var(--fondo-qr); fill: var(--tinta); }
+.certificado-prueba > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.certificado-prueba strong { color: var(--tinta); }
+
+@container certificado (min-width: 640px) {
+  .certificado { display: flex; flex-direction: column; aspect-ratio: 297 / 210; padding: 7.4cqw 8.75cqw 8.2cqw; border-radius: 1.6cqw; }
+  .certificado::before { inset: 3.4cqw; border-radius: 1.35cqw; }
+  .certificado-aro { top: 20.5cqw; right: 8.1cqw; width: 22.2cqw; }
+  .certificado-marca { font-size: 2.26cqw; }
+  .certificado-texto { gap: 0; width: 60cqw; margin: 5.2cqw 0 auto; font-size: 1.55cqw; }
+  .certificado .certificado-sobre { margin-bottom: 2.4cqw; font-size: 1.43cqw; }
+  .certificado h1 { margin: 1.2cqw 0 1.7cqw; font-size: calc(5.46cqw * var(--name)); line-height: 1.02; }
+  .certificado h2 { margin: 0.6cqw 0 0.9cqw; font-size: calc(2.85cqw * var(--event)); line-height: 1.1; }
+  .certificado h2 + p { min-height: 0; padding: 0; font-size: 1.37cqw; }
+  .certificado-prueba { position: relative; right: auto; bottom: auto; display: flex; align-items: center; gap: 2.4cqw; font-size: 1.31cqw; line-height: 1.35; }
+  .certificado-prueba svg { flex: none; width: 12.1cqw; }
+  .certificado-prueba > span { position: static; display: grid; gap: 0.35cqw; width: auto; height: auto; clip-path: none; }
+  .certificado-prueba small { max-width: 39cqw; margin-top: 0.3cqw; color: var(--apagado); font-size: 1.02cqw; line-height: 1.4; }
+}
+
+/* En papel, o guardado en PDF: la hoja sola, sin márgenes y con sus colores. */
+@media print {
+  @page certificado { size: A4 landscape; margin: 0; }
+  html:has(.certificado) :is(.cabecera, .pie, .certificado-pagina > .boton) { display: none; }
+  html:has(.certificado) body { min-height: 0; }
+  html:has(.certificado) .principal.contenedor { width: 100%; max-width: none; margin: 0; padding: 0; }
+  html .certificado-pagina { page: certificado; display: block; max-width: none; padding: 0; }
+  html .certificado { aspect-ratio: 297 / 209; border-radius: 0; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid; }
+}

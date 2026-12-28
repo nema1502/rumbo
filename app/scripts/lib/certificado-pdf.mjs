@@ -1,6 +1,7 @@
 // El certificado de asistencia en PDF: de una persona que entró (su nombre, su pase, su código de
 // verificación) a datos.tex para app/informes/certificado.tex, con el QR dibujado en TikZ.
 import qrcode from "qrcode-generator";
+import { isCredentialKind } from "../../src/lib/credential-kinds.ts";
 import { fallbackFontLine } from "./fuentes.mjs";
 import { TexData, compileTemplate } from "./latex.mjs";
 import { formatos, textos } from "./informe-pdf.mjs";
@@ -26,8 +27,6 @@ export function qrTikzPath(text) {
   }
   return { size: n, path: parts.join(" ") };
 }
-
-const ROLES = new Set(["attendee", "speaker", "mentor", "volunteer"]);
 
 /** La duración del evento en horas y medias horas, si termina el mismo día. */
 function duracion(t, lang, startsAt, endsAt) {
@@ -71,7 +70,7 @@ export function buildCertificadoTex({ event, attendee, url, lang, example = fals
   const largo = [...attendee.name].length;
   const [tn, in_] = largo <= 22 ? [46, 48] : largo <= 32 ? [38, 40] : largo <= 44 ? [31, 33] : [25, 27];
   d.raw("cert.tamNombre", tn).raw("cert.interNombre", in_);
-  const role = ROLES.has(attendee.role) ? attendee.role : "attendee";
+  const role = isCredentialKind(attendee.role) ? attendee.role : "attendee";
   d.text("cert.rol", t(`cert.rol.${role}`));
   d.text("cert.evento", event.name);
   const largoEvento = [...event.name].length;

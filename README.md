@@ -42,6 +42,10 @@ Inviting people is easy. The rest of the day still runs on paper and a spreadshe
 
 One of us has hosted [18 community events](https://luma.com/user/usr-SGB2SamT5N12kpW) since October 2025. At the workshop of 22 August, **49 guests were confirmed and 35 were checked in**. [We replayed that Saturday on Rumbo](docs/replay.md), with invented names: a sponsor who pays per person pays for 35, and the money of the other 14 goes back.
 
+That day's guest list also says 35. But the organizer writes that list, and in a deal like this one the organizer is also who gets paid. **Here, two phones sign for each person.**
+
+Paying per person who came is not our idea. MLH pays the organizers of its Hacktoberfest events back [for each verified check-in](https://hacktoberfest-handbook.mlh.com/reimbursements), only on its own platform. A [Microsoft offer for user groups](https://plainsightevents.com/microsoft) covers food at 15 dollars per person, and asks for the number and a photo. At that price, the 14 empty seats of that Saturday are 210 dollars.
+
 Rumbo is for people who run free community events of 30 to 500 people with a sponsor: meetups, hackathons, university clubs, Stellar chapters. [Who else has this problem, and what is still a guess](docs/why.md).
 
 ## What it does
@@ -159,8 +163,8 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 **Rumbo has not run a live event yet, and has no customers.** It runs on testnet only, with test money and no external audit.
 
 - **Works:** everything in the list above, and also the API, the MCP server, booths, teams and the raffle list.
-- **Works, but you have to know:** our server holds the door key and, in the app, the sponsor's test account. With few voters, a secret vote can be guessed, so the app asks for ten at least. Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on an iPhone, or on many phones at a real venue. Sign-in with Google depends on [Pollar](https://pollar.xyz).
-- **Missing:** the email with the pass, a sponsor who signs with their own wallet, a door key that the organizer holds, refunds, payment in local currency, and mainnet.
+- **Works, but you have to know:** our server holds the door key and, in the app, the sponsor's test account. Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few. With few voters, a secret vote can be guessed, so the app asks for ten at least. Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on an iPhone, or on many phones at a real venue. Sign-in with Google depends on [Pollar](https://pollar.xyz).
+- **Missing:** the email with the pass (today it goes out on WhatsApp, or as a link), a sponsor who signs with their own wallet, a door key that the organizer holds, refunds, payment in local currency, and mainnet.
 
 [The full list](docs/status.md), piece by piece, and the [threat model](docs/threat-model.md).
 

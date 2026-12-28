@@ -4,7 +4,7 @@
 // algo para reintentar, no como un error de la transacción). Sin red: el nodo y el reloj son de mentira.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Account, Keypair, Networks, Operation, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
+import { Account, Keypair, Networks, Operation, StrKey, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
 import { entornoDePrueba, eventoDePrueba, paseDePrueba, qrImpreso } from "./lib/entorno.mjs";
 
 entornoDePrueba();
@@ -13,7 +13,7 @@ const { getRepo } = await import("../src/server/repo.ts");
 const { processScanItems } = await import("../src/server/escaner.ts");
 const { GATE_STATION } = await import("../src/lib/escaner-api.ts");
 
-const { sendAndWait, withFreshSequence, withSource, SEND_RETRY_DELAYS_MS, ContractError, StaleSequence, SubmissionRejected, isContractError } = stellar;
+const { sendAndWait, withFreshSequence, withSource, SEND_RETRY_DELAYS_MS, ContractError, ExpiredTransaction, StaleSequence, SubmissionRejected, isContractError } = stellar;
 
 /**
  * Una transacción cualquiera, armada pero no mandada a ninguna parte (solo hace falta su hash). Sin vencimiento,
@@ -188,6 +188,26 @@ test("cualquier otro rechazo no se repite", async () => {
   let armadas = 0;
   await assert.rejects(withFreshSequence(async () => { armadas++; throw new ContractError("ya entró", 4); }, async () => {}), /ya entró/);
   assert.equal(armadas, 1);
+});
+
+test("si venció sin entrar se arma otra, una sola vez más: ya hubo que esperar un minuto", async () => {
+  const vencida = () => { throw new ExpiredTransaction("no entró", null); };
+  let armadas = 0;
+  assert.equal(await withFreshSequence(async () => (++armadas === 1 ? vencida() : "entró"), async () => {}), "entró");
+  assert.equal(armadas, 2);
+  armadas = 0;
+  // Si la segunda tampoco entra, se dice que no entró: la reserva de quien se inscribía se puede soltar.
+  await assert.rejects(withFreshSequence(async () => { armadas++; vencida(); }, async () => {}), (error) => error instanceof SubmissionRejected);
+  assert.equal(armadas, 2);
+});
+
+test("cada llamada a un contrato ofrece más que el mínimo: con la red llena, el mínimo queda afuera", async (t) => {
+  process.env.STELLAR_SPONSOR_SECRET = Keypair.random().secret();
+  const antes = globalThis.__rumboRpc;
+  t.after(() => { globalThis.__rumboRpc = antes; });
+  globalThis.__rumboRpc = { getAccount: async (cuenta) => new Account(cuenta, "100") };
+  const contrato = StrKey.encodeContract(Buffer.alloc(32, 7));
+  assert.equal(Number((await stellar.buildInvoke(contrato, "attendees", [])).fee), 100_000);
 });
 
 test("quien manda por un canal o por la patrocinadora no se entera de que el primer número era viejo", async () => {
