@@ -92,6 +92,13 @@ const OPENS_WITH = 3;
 const AT_ONCE = 4;
 const RETRY_MS = 6000;
 const TRIES = 6;
+const insist = (what, work) => patiently(what, work, { tries: TRIES, note: console.log });
+/** Lo que contestó que no: si fue la red o alguien más tenía el turno, se prueba de nuevo; lo demás no se arregla insistiendo. */
+function orFail(result, message) {
+  const reason = result.error ?? result.reason;
+  if (!result.ok) throw Object.assign(new Error(`${message} (${reason}). ${result.detail ?? ""}`.trim()), { final: !["network", "busy", "usdc", "deploy_failed"].includes(reason) });
+  return result;
+}
 
 const repo = getRepo();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -194,12 +201,10 @@ const seedFor = (who) => createHmac("sha256", process.env.STELLAR_GATE_SECRET ||
 async function openVote(event, sample) {
   let ballot = (await eventBallots(event.id)).find((b) => b.status === "open");
   if (!ballot) {
-    const result = await createBallot(repo, event, { question: sample.question, options: sample.projects, minEnrolled: OPENS_WITH }, OPENS_WITH, appAccount);
-    if (!result.ok) throw new Error(`the vote could not be opened (${result.error})`);
-    ballot = result.ballot;
+    const terms = { question: sample.question, options: sample.projects, minEnrolled: OPENS_WITH };
+    ({ ballot } = await insist("the vote", async () => orFail(await createBallot(repo, event, terms, OPENS_WITH, appAccount), "the vote could not be opened")));
   }
   const passes = {};
-  const insist = (what, work) => patiently(what, work, { tries: TRIES, note: console.log });
   const vote = await voteOf({ repo, event, passes, seedFor, insist, lane: lanesOf(AT_ONCE) });
   /** De a una, porque cada una cambia la lista. */
   async function join(people) {
@@ -220,20 +225,19 @@ async function openVote(event, sample) {
 
 async function main() {
   if (solanaEnabled()) throw new Error("this event only exists on Stellar, and RUMBO_CHAIN says solana");
-  if (ownPayer) await fundWithFriendbot(getSponsor().publicKey());
+  if (ownPayer) await insist("the test account", () => fundWithFriendbot(getSponsor().publicKey()));
   const sample = SAMPLE[args.lang] ?? SAMPLE.en;
   const all = await prepareEvent(sample);
   const { event } = all;
   await ensureStationCodes(event, repo);
   console.log("Publishing it: the contract of its door and the ones of its passes...");
-  const published = await publishEvent(repo, event);
-  if (!published.ok) throw new Error(`it could not be published (${published.reason}). ${published.detail ?? ""}`);
+  await insist("publishing", async () => orFail(await publishEvent(repo, await repo.getEventById(event.id)), "it could not be published"));
   console.log(`Published /e/${event.slug}`);
   const report = reportPath(await shareReport(event.id));
 
   console.log("Opening the pool: a test sponsor buys the USDC, opens its station and deposits...");
-  const opened = await openEventPool(event, { perPerson: "1", maxPeople: PLACES, advance: "0" }, { mostUsdc: PLACES });
-  if (!opened.ok) throw new Error(`the pool could not be opened (${opened.error}). Run this again: it continues from where it was`);
+  // Cada paso queda anotado: probar de nuevo sigue desde ahí.
+  await insist("the pool", async () => orFail(await openEventPool(event, { perPerson: "1", maxPeople: PLACES, advance: "0" }, { mostUsdc: PLACES }), "the pool could not be opened"));
   console.log("Opened    The sponsorship: 1 test USDC per person");
   // Con dos anotadas, quien llega ya puede votar: es la tercera.
   const [first, others] = [PEOPLE.slice(0, OPENS_WITH - 1), PEOPLE.slice(OPENS_WITH - 1)];

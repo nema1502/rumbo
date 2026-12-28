@@ -107,6 +107,7 @@ export { deployInfoPath, readDeployInfo, requireContractId, resolveContractId, t
 export {
   CONTRACT_ERRORS,
   ContractError,
+  ExpiredTransaction,
   OutdatedSimulation,
   PERMANENT_CONTRACT_ERRORS,
   StaleSequence,
@@ -119,4 +120,4 @@ export {
 } from "./stellar/errores.ts";
 
 // El nodo, Horizon y las llaves del servidor.
-export { NETWORK_PASSPHRASE, getGate, getHorizon, getRpc, getSponsor } from "./stellar/red.ts";
+export { INCLUSION_FEE, NETWORK_PASSPHRASE, getGate, getHorizon, getRpc, getSponsor } from "./stellar/red.ts";
