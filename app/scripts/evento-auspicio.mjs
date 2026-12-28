@@ -38,7 +38,7 @@ if (ownPayer) {
 globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
 
 const { closeDb, dataEngine } = await import("../src/server/base/index.ts");
-const { getRepo } = await import("../src/server/repo.ts");
+const { getRepo, GUIDED_SAMPLE, GUIDED_CAPACITY: CAPACITY } = await import("../src/server/repo.ts");
 const { fundWithFriendbot, getSponsor, sendingLanes } = await import("../src/server/stellar.ts");
 const { solanaEnabled } = await import("../src/server/solana/index.ts");
 const { publishEvent } = await import("../src/server/kit/publicar.ts");
@@ -52,7 +52,6 @@ const { countPeople } = await import("../src/server/presencia/contar.ts");
 const { sampleDoor } = await import("../src/server/presencia/muestra.ts");
 const { openEventPool } = await import("../src/server/presencia/pozo-evento.ts");
 const { sampleName } = await import("../src/lib/nombres-muestra.ts");
-const { makeT } = await import("../src/i18n/index.ts");
 const { formatStationCode, stationCodesExpired } = await import("../src/lib/station-code.ts");
 const { MINIMO_ANOTADOS } = await import("../src/lib/voto/minimo.ts");
 const { voteOf } = await import("./lib/day-vote.mjs");
@@ -62,9 +61,7 @@ const { certified, readPass } = await import("./lib/stations.mjs");
 
 const SAMPLE = {
   es: {
-    name: makeT("es")("muestra.evento.titulo"),
-    description: "Un evento de muestra, para probar Rumbo de los dos lados: quien llega y quien atiende.",
-    organizer: "La comunidad",
+    ...GUIDED_SAMPLE.es,
     free: "Inscripción",
     paid: "Con almuerzo",
     shirt: ["Polera", "Stand de la comunidad"],
@@ -73,9 +70,7 @@ const SAMPLE = {
     projects: ["Quinua Labs", "Código Selva", "Los Cóndores"],
   },
   en: {
-    name: makeT("en")("muestra.evento.titulo"),
-    description: "A sample event, to try both sides of Rumbo: the people who arrive and the people at the door.",
-    organizer: "The community",
+    ...GUIDED_SAMPLE.en,
     free: "Registration",
     paid: "With lunch",
     shirt: ["T-shirt", "Community stand"],
@@ -84,7 +79,6 @@ const SAMPLE = {
     projects: ["Quinua Labs", "Jungle Code", "The Condors"],
   },
 };
-const CAPACITY = 500;
 const LUNCH_PRICE = 10;
 /** Cada visita ocupa un lugar del auspicio, y el evento de muestra publicado lo prueba mucha gente. */
 const PLACES = args["from-demo"] ? 100 : 400;

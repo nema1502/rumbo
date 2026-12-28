@@ -45,7 +45,8 @@ test("la creación directa de muestras no cuenta ni al publicar y editar", async
 
 test("retomar muestras anteriores exige prueba, no solo la dirección", async () => {
   const before = await totals();
-  const guided = await repo.createEvent({ ...input, slug: "pasa-por-la-puerta" });
+  const guided = await repo.createEvent({ ...input, slug: "pasa-por-la-puerta", name: "Sample hackathon", organizerName: "The community", capacity: 500,
+    description: "A sample event, to try both sides of Rumbo: the people who arrive and the people at the door." });
   const replay = await repo.createEvent({ ...input, slug: "workshop-replay", organizerAccount: organizer.publicKey() });
   assert.equal(await repo.resumeSample(guided.id, { guided: true }), false);
   assert.equal(await repo.resumeSample(replay.id, { organizerAccount: "otro" }), false);
@@ -53,6 +54,14 @@ test("retomar muestras anteriores exige prueba, no solo la dirección", async ()
   await chooseGate(guided.id, { autoAuthorize: true });
   assert.equal(await repo.resumeSample(guided.id, { guided: true }), true);
   assert.equal(await repo.resumeSample(replay.id, { organizerAccount: organizer.publicKey() }), true);
+  assert.deepEqual(await totals(), before);
+});
+
+test("la puerta automática no convierte un evento publicado en la muestra guiada", async () => {
+  const real = await repo.createEvent({ ...input, slug: "puerta-publica", capacity: 500, published: true });
+  await chooseGate(real.id, { autoAuthorize: true });
+  const before = await totals();
+  assert.equal(await repo.resumeSample(real.id, { guided: true }), false);
   assert.deepEqual(await totals(), before);
 });
 

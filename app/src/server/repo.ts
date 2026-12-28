@@ -5,6 +5,7 @@
 // las mismas sentencias para los dos motores: SQLite en el desarrollo y las pruebas, Postgres (Supabase) en
 // producción. Nombres y correos viven acá, nunca en la cadena.
 import { randomUUID } from "node:crypto";
+import { muestra } from "../i18n/muestra.ts";
 import { CREDENTIAL_KINDS, isPublicKind, isCredentialKind, type CredentialKind } from "../lib/credential-kinds.ts";
 import type { ScanVia } from "../lib/escaner-api.ts";
 import { isReadableDate, isRealIsoDate } from "../lib/fecha-iso.ts";
@@ -76,6 +77,20 @@ export interface NewEvent {
 export type EventPatch = Partial<Omit<NewEvent, "slug" | "countsInMetrics">>;
 
 type SampleProof = { organizerAccount: string } | { guided: true } | { seedContract: string | null };
+
+export const GUIDED_CAPACITY = 500;
+export const GUIDED_SAMPLE = {
+  es: {
+    name: muestra.es["muestra.evento.titulo"],
+    description: "Un evento de muestra, para probar Rumbo de los dos lados: quien llega y quien atiende.",
+    organizer: "La comunidad",
+  },
+  en: {
+    name: muestra.en["muestra.evento.titulo"],
+    description: "A sample event, to try both sides of Rumbo: the people who arrive and the people at the door.",
+    organizer: "The community",
+  },
+} as const;
 
 /** La identidad que usa seed tanto al crear la muestra como al reconocer una instalación anterior. */
 export const SEED_SLUG = "hackaton-comunidad";
@@ -979,7 +994,11 @@ export class SqlRepo implements Repo {
       params.push(proof.organizerAccount);
     } else if ("guided" in proof) {
       // Si se cortó antes de crear la puerta, solo se retoma si ya nació excluida.
-      condition = "NOT counts_in_metrics OR EXISTS (SELECT 1 FROM event_gates WHERE event_id = events.id AND auto_authorize)";
+      condition = `NOT counts_in_metrics OR (capacity = ?
+        AND ((name = ? AND description = ? AND organizer_name = ?) OR (name = ? AND description = ? AND organizer_name = ?))
+        AND EXISTS (SELECT 1 FROM event_gates WHERE event_id = events.id AND auto_authorize))`;
+      params.push(GUIDED_CAPACITY);
+      for (const sample of [GUIDED_SAMPLE.es, GUIDED_SAMPLE.en]) params.push(sample.name, sample.description, sample.organizer);
     } else {
       // El contrato puede haber cambiado (--refresh), ser propio o faltar. En ese caso
       // exigimos las dos entradas originales además de los textos, en el mismo idioma.
