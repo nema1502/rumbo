@@ -125,6 +125,6 @@ cargo test -p rumbo-pool      # 15 tests, no network, against the real gate and 
 stellar contract build --locked --package rumbo-pool --meta "source_repo=github:nema1502/rumbo"
 ```
 
-With Rust 1.99.0 and `stellar-cli` 30.0.1 the build gives 12,016 bytes and this SHA-256: `258df9bea403213fe28bb233589a9cc483a4be9d3f6157318c97c76760f8111d`. It is the code on testnet, and [Contracts](../../.github/workflows/contracts.yml) builds it again on every pull request and compares every byte with [`contracts/wasm/`](../wasm).
+With Rust 1.99.0 and `stellar-cli` 30.0.1 the build gives 12,016 bytes and this SHA-256: `258df9bea403213fe28bb233589a9cc483a4be9d3f6157318c97c76760f8111d`. It is the code on testnet, and [Contracts](../../.github/workflows/contracts.yml) builds it again on every pull request that touches the contracts, and compares every byte with [`contracts/wasm/`](../wasm).
 
 One test goes through 24 combinations of advance and visits and checks, each time, that what went in is what came out.

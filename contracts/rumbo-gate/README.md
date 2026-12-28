@@ -124,7 +124,7 @@ cargo test -p rumbo-gate      # 17 tests, no network, against the real rumbo-pas
 stellar contract build --locked --package rumbo-gate --meta "source_repo=github:nema1502/rumbo"
 ```
 
-On Linux, with Rust 1.99.0 and `stellar-cli` 30.0.1, the build gives 14,109 bytes and this SHA-256: `8540edcd8c6a297d001cca7daf0ef344ad015411fc48cf587c076b2dcf31d58c`. It is the file in [`contracts/wasm/`](../wasm), which the tests use, and the code on testnet. On Windows the same code gives a file of the same size with some functions in another order, so the one that counts is the one GitHub builds. [Contracts](../../.github/workflows/contracts.yml) builds it on every pull request and fails if a single byte differs. If you change the contract, that failed run keeps the new file: save it there and run the tests again. `rumbo-pass` is built with CLI 28.1.0, because the CLI writes its version inside the WASM.
+On Linux, with Rust 1.99.0 and `stellar-cli` 30.0.1, the build gives 14,109 bytes and this SHA-256: `8540edcd8c6a297d001cca7daf0ef344ad015411fc48cf587c076b2dcf31d58c`. It is the file in [`contracts/wasm/`](../wasm), which the tests use, and the code on testnet. On Windows the same code gives a file of the same size with some functions in another order, so the one that counts is the one GitHub builds. [Contracts](../../.github/workflows/contracts.yml) builds it on every pull request that touches the contracts, and fails if a single byte differs. If you change the contract, that failed run keeps the new file: save it there and run the tests again. `rumbo-pass` is built with CLI 28.1.0, because the CLI writes its version inside the WASM.
 
 To check what is on the network:
 
