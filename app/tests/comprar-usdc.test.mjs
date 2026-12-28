@@ -50,6 +50,10 @@ Horizon.Server.prototype.loadAccount = async (address) => {
   const linea = c.usdc === null ? [] : [{ asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: CIRCLE_TEST_USDC.issuer, balance: c.usdc.toFixed(7) }];
   return { subentry_count: linea.length, num_sponsoring: 0, num_sponsored: 0, balances: [...linea, { asset_type: "native", balance: c.xlm.toFixed(7), selling_liabilities: "0.0000000" }] };
 };
+/** Horizon deja de esperar a los treinta segundos, sin saber si la transacción va a entrar. */
+const seCanso = () => Object.assign(new Error("timeout"), { response: { status: 504, data: { detail: "Your transaction submission request has timed out" } } });
+// Cuando Horizon se cansa se le pregunta al nodo, que la conoce: acá todo lo que se manda entra.
+rpc.Server.prototype.pollTransaction = async () => ({ status: rpc.Api.GetTransactionStatus.SUCCESS, ledger: 1 });
 const rechazo = (...operations) => Object.assign(new Error("Request failed with status code 400"), { response: { status: 400, data: { extras: { result_codes: { transaction: "tx_failed", operations } } } } });
 Horizon.Server.prototype.submitTransaction = async (tx) => {
   const alEntrar = red.alEntrar;
@@ -250,13 +254,35 @@ test("si la respuesta se corta pero la compra entró, no se compra dos veces", a
   const submit = Horizon.Server.prototype.submitTransaction;
   Horizon.Server.prototype.submitTransaction = async (tx) => {
     await submit(tx);
-    throw Object.assign(new Error("timeout"), { response: { status: 504, data: { detail: "Your transaction submission request has timed out" } } });
+    throw seCanso();
   };
   try {
     await stellar.walletChain.topUpTestUsdc(llave.publicKey(), 10);
   } finally {
     Horizon.Server.prototype.submitTransaction = submit;
   }
+  assert.equal(compras().length, 1);
+  cerca(cuentas.get(llave.publicKey()).usdc, 10);
+});
+
+test("con la red llena, si Horizon se cansa de esperar y la transacción venció afuera, se manda otra", async () => {
+  const llave = cuentaPropia();
+  const { submitTransaction: submit } = Horizon.Server.prototype;
+  const { pollTransaction: poll } = rpc.Server.prototype;
+  let cansado = 0;
+  Horizon.Server.prototype.submitTransaction = async (tx) => {
+    if (cansado++ === 0) throw seCanso();
+    return submit(tx);
+  };
+  // El nodo ya vio cerrar un ledger después del vencimiento, y no la conoce: no entró ni va a entrar.
+  rpc.Server.prototype.pollTransaction = async () => ({ status: rpc.Api.GetTransactionStatus.NOT_FOUND, latestLedgerCloseTime: Date.now() / 1000 + 3600, oldestLedgerCloseTime: 1 });
+  try {
+    await stellar.walletChain.topUpTestUsdc(llave.publicKey(), 10);
+  } finally {
+    Horizon.Server.prototype.submitTransaction = submit;
+    rpc.Server.prototype.pollTransaction = poll;
+  }
+  assert.equal(cansado, 2);
   assert.equal(compras().length, 1);
   cerca(cuentas.get(llave.publicKey()).usdc, 10);
 });
