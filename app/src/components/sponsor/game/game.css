@@ -2,13 +2,13 @@
    lo dicen las variables de cada paso. Se mide en centésimos de lo que queda entre las
    palabras y el botón (--v) y del ancho (--w), así entra igual en un celular bajo. */
 
-.game { --v: calc((100svh - 326px) / 100); --w: 1vw; outline: none; }
+.game { --v: max(2.4px, (100svh - 326px) / 100); --w: 1vw; outline: none; }
 .game-scene .scene-stage { padding-inline: 0; }
 .game-words { position: relative; z-index: 6; display: grid; justify-items: center; gap: 8px; padding: 6px var(--gap) 0; text-align: center; }
 .game-words h1 { font-size: clamp(2.6rem, min(14.2vw, 8.2svh), 4.2rem); line-height: 0.9; letter-spacing: -0.05em; text-wrap: balance; }
 .game-line { max-width: 19em; font: 600 1.14rem/1.3 var(--texto); text-wrap: balance; }
 
-.game-stage { position: relative; flex: 1; min-height: 0; margin-top: 8px; }
+.game-stage { position: relative; flex: 1; min-height: 240px; margin-top: 8px; }
 .game-scene .scene-action { min-height: 118px; align-content: start; }
 
 /* ---------- Dónde va cada cosa ---------- */
@@ -35,6 +35,8 @@
 .jar-shine { fill: none; stroke: var(--glass-shine); stroke-width: 9; stroke-linecap: round; }
 .jar-lock-face { fill: #fbf6ec; }
 .jar-lock-ring { fill: none; stroke: #1c3252; stroke-width: 6; }
+/* En reposo mira al rumbo de la marca */
+.jar-lock-needle { transform: rotate(35deg); }
 .jar-lock-north { fill: var(--marca-punta); }
 .jar-lock-south { fill: #1c3252; }
 
@@ -69,11 +71,11 @@
 .hand-sleeve { fill: #0e8a72; }
 .hand-cuff { fill: #f5c451; }
 .game-hand .game-coin { --coin: calc(var(--hand) * 0.27); top: 15%; }
-.game-hand [data-coin="0"] { left: 11%; top: 19%; --tilt: -16deg; }
-.game-hand [data-coin="1"] { left: 24%; top: 13%; --tilt: -8deg; }
-.game-hand [data-coin="2"] { left: 37%; top: 11%; --tilt: 0deg; }
-.game-hand [data-coin="3"] { left: 50%; top: 13%; --tilt: 8deg; }
-.game-hand [data-coin="4"] { left: 63%; top: 19%; --tilt: 16deg; }
+.game-hand [data-coin="0"] { left: 11%; top: 19%; --tilt: -16deg; --n: 0; }
+.game-hand [data-coin="1"] { left: 24%; top: 13%; --tilt: -8deg; --n: 1; }
+.game-hand [data-coin="2"] { left: 37%; top: 11%; --tilt: 0deg; --n: 2; }
+.game-hand [data-coin="3"] { left: 50%; top: 13%; --tilt: 8deg; --n: 3; }
+.game-hand [data-coin="4"] { left: 63%; top: 19%; --tilt: 16deg; --n: 4; }
 
 /* ---------- Quien organiza ---------- */
 
@@ -155,7 +157,8 @@
   .scene.game-scene { display: grid; grid-template-columns: minmax(0, 1fr) min(620px, 48vw); grid-template-rows: 1fr auto; column-gap: 48px; padding-inline: max(48px, 50vw - 620px); }
   .game-scene .scene-bar { padding-inline: max(48px, 50vw - 620px); }
   .game-scene .scene-stage { display: contents; }
-  .game-words { grid-area: 1 / 1; align-self: end; justify-items: start; gap: 18px; padding: 0 0 28px; text-align: left; }
+  .game-says { grid-area: 1 / 1; align-self: end; }
+  .game-words { justify-items: start; gap: 18px; padding: 0 0 28px; text-align: left; }
   .game-words h1 { max-width: 5.2em; font-size: min(6.4rem, 7vw); }
   .game-stage { --ground: 1120px; }
   .game-red { --from: 62% 66%; }
@@ -165,8 +168,8 @@
   .game-hand { bottom: calc(var(--hand) * -0.25); }
   .step-refused .game-no { font-size: min(24rem, 27vw); }
   .step-refused .game-line { font-size: 1.7rem; }
-  .game-steps { justify-items: start; }
-  .game-waits { justify-items: start; align-content: start; }
+  .game-waits { align-content: start; }
+  .game-waiting { justify-self: start; }
 }
 
 /* ---------- Lo que se mueve ---------- */
@@ -200,11 +203,14 @@
   .game-steps [data-is="now"] svg { animation: game-beats 760ms ease-in-out infinite alternate; }
   .game-steps [data-is="done"] svg { animation: sello-cae 620ms var(--c-aguja) backwards; }
   .game-waiting { animation: game-waits 900ms ease-in-out infinite alternate; }
+  /* Mientras contesta la red: la cerradura busca, y las monedas están por salir */
+  :is(.step-putting, .step-back) .jar-lock-needle { animation: busca var(--t-busca) ease-in-out infinite; }
+  .step-putting .game-hand .game-coin b { animation: coin-hops 1.5s ease-in-out infinite; animation-delay: calc(var(--n) * 130ms); }
   .step-back .game-jar .game-coin b { animation: coin-jitters 520ms ease-in-out infinite alternate; }
 }
 @keyframes game-beats { to { opacity: 0.35; } }
 @keyframes game-waits { from { color: color-mix(in srgb, var(--tinta) 55%, transparent); } }
-@keyframes jar-turns { from { transform: rotate(-360deg); } }
+@keyframes jar-turns { from { transform: rotate(-325deg); } }
 @keyframes hand-comes { from { transform: translate(-50%, 70%); } }
 @keyframes organizer-hops { 0%, 100% { transform: none; } 40% { transform: translateY(-9%); } }
 @keyframes guest-comes { from { transform: translate(-50%, 34%) scale(1.3); opacity: 0; } 30% { opacity: 1; } }
@@ -227,4 +233,5 @@
   86% { transform: translateY(-13%) rotate(514deg); animation-timing-function: ease-in; }
   100% { transform: translateY(-4%) rotate(523deg); }
 }
+@keyframes coin-hops { 0%, 42%, 100% { transform: none; } 20% { transform: translateY(-20%) rotate(4deg); } }
 @keyframes coin-jitters { from { transform: translateY(0); } to { transform: translateY(-5%) rotate(3deg); } }

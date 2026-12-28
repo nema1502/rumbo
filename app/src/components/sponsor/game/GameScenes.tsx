@@ -95,11 +95,14 @@ export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gest
   useActionFocus(root, button[step] ? step : null);
 
   return (
-    <div ref={root} tabIndex={-1} className="game" onPointerDown={step === "put" ? onPrepare : undefined}>
+    <div ref={root} tabIndex={-1} className="game">
       <Scene tone={TONES[step]} look={look} className={`game-scene step-${step}`} action={button[step] ?? <Waiting t={t} step={step} doing={doing} state={state} isUnsaved={isUnsaved} />}>
         <SceneBar aside={t("auspiciar.prueba")} />
-        <Words step={step} state={state} last={last} />
-        <div className="game-stage">
+        {/* Lo que cambia arriba lo oye también quien no lo ve */}
+        <div className="game-says" aria-live="polite">
+          <Words step={step} state={state} last={last} />
+        </div>
+        <div className="game-stage" onPointerDown={step === "put" ? onPrepare : undefined}>
           <Ground />
           {(step === "put" || step === "putting" || step === "back") && (
             <Hand>
@@ -197,7 +200,7 @@ function Words({ step, state, last }: { step: Step; state: GameState | null; las
   if (step === "refused") {
     const { txHash } = state?.cheat ?? {};
     return (
-      <header className="game-words" role="alert">
+      <header className="game-words">
         <h1 className="game-no">{t("auspiciar.trampa.no")}</h1>
         <p className="game-line">{t("auspiciar.trampa.porque")}</p>
         {txHash && (

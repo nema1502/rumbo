@@ -34,7 +34,7 @@ export const auspiciar = {
     "auspiciar.trampa.probando": "Está probando",
     "auspiciar.trampa.no": "No",
     "auspiciar.trampa.porque": "Tu celular no la leyó.",
-    "auspiciar.trampa.ver": "Stellar lo rechazó",
+    "auspiciar.trampa.ver": "Stellar no la contó",
     "auspiciar.trampa.seguir": "Terminar",
 
     // 4. Lo que vuelve
@@ -57,6 +57,7 @@ export const auspiciar = {
     "auspiciar.ver.deposito": "Tu plata entró al frasco",
     "auspiciar.ver.persona": "Vino {nombre}",
     "auspiciar.ver.rechazo": "Quisieron sumar a {nombre}, y no",
+    "auspiciar.ver.rechazo.porque": "Ahí la respuesta es {n}: la puerta no conoce el celular que la leyó.",
     "auspiciar.ver.pago": "Se le pagó a quien organiza",
     "auspiciar.ver.vuelta": "Te volvió lo que sobraba",
     "auspiciar.ver.pozo": "La página de tu auspicio",
@@ -112,7 +113,7 @@ export const auspiciar = {
     "auspiciar.trampa.probando": "They are trying",
     "auspiciar.trampa.no": "No",
     "auspiciar.trampa.porque": "Your phone never scanned them.",
-    "auspiciar.trampa.ver": "Stellar refused it",
+    "auspiciar.trampa.ver": "Stellar did not count them",
     "auspiciar.trampa.seguir": "Finish",
 
     "auspiciar.vuelve.titulo": "What’s left is yours.",
@@ -132,6 +133,7 @@ export const auspiciar = {
     "auspiciar.ver.deposito": "Your money went into the jar",
     "auspiciar.ver.persona": "{nombre} came",
     "auspiciar.ver.rechazo": "They tried to add {nombre}, and could not",
+    "auspiciar.ver.rechazo.porque": "The answer there is {n}: the gate does not know the phone that read them.",
     "auspiciar.ver.pago": "The organizer got paid",
     "auspiciar.ver.vuelta": "What was left came back",
     "auspiciar.ver.pozo": "The page of your sponsorship",

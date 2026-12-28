@@ -28,6 +28,7 @@ export function GameCheck({ state: { txs, people, cheat, path }, onAgain }: { st
         <ol className="game-record">
           {happened.map(([what, hash]) => (hash ? <li key={what}><OutLink href={seeTx(hash)}>{what}</OutLink></li> : null))}
         </ol>
+        {cheat && <p>{t("auspiciar.ver.rechazo.porque", { n: cheat.code })}</p>}
         {path && (
           <Link className="check-event" href={path}>
             {t("auspiciar.ver.pozo")}

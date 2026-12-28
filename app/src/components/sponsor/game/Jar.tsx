@@ -30,11 +30,9 @@ export function Jar({ children, label, turns, jar }: JarProps) {
         <g className="jar-lock" transform="translate(100 60)">
           <circle className="jar-lock-face" r="21" />
           <circle className="jar-lock-ring" r="21" />
-          <g transform="rotate(35)">
-            <g key={turns} className="jar-lock-needle" data-turned={turns > 0 || undefined}>
-              <path className="jar-lock-north" d="M0-16 6 0H-6Z" />
-              <path className="jar-lock-south" d="M0 16-6 0H6Z" />
-            </g>
+          <g key={turns} className="jar-lock-needle" data-turned={turns > 0 || undefined}>
+            <path className="jar-lock-north" d="M0-16 6 0H-6Z" />
+            <path className="jar-lock-south" d="M0 16-6 0H6Z" />
           </g>
         </g>
       </svg>
