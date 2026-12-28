@@ -2,11 +2,13 @@
 // El lugar de quien auspicia, del lado de la pantalla: qué se está haciendo, cómo va el evento y qué no se pudo. Las llaves, las firmas y
 // la red están en lib/sponsor/event.ts; en qué escena va, en seat-view.ts.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { wave } from "@/components/aura/camera.ts";
+import { isStill, tick, wave } from "@/components/aura/camera.ts";
 import { createEventSponsor, SponsorFailed, type EventSponsor, type EventSponsorView } from "@/lib/sponsor/event.ts";
 import type { Deal, EventSponsorState } from "@/lib/sponsor/types.ts";
 import { troubleOf, type SeatTrouble } from "./seat-view.ts";
 
+/** Lo que se queda a la vista el aro cerrado, con la plata ya adentro, antes de que amanezca. */
+const LANDED_MS = 700;
 const NOTHING_YET: EventSponsorView = { state: null, doing: null, changing: null, isUnsaved: false };
 /** Cada cuánto se mira cómo va: la gente cae en su moneda mientras se la está mirando. Mientras se la suma, más seguido. */
 const LOOK_MS = 4_000;
@@ -26,6 +28,8 @@ export function useSeat({ token, eventId, deal, first }: SeatOptions) {
   const sponsor = useRef<EventSponsor>(null);
   const [view, setView] = useState(NOTHING_YET);
   const [isKnown, setKnown] = useState(false);
+  /** La plata acaba de entrar, y se cierra el aro. */
+  const [hasLanded, setLanded] = useState(false);
   /** Quien organiza cortó el enlace con la página abierta. */
   const [isCut, setCut] = useState(false);
   const [trouble, setTrouble] = useState<SeatTrouble | null>(null);
@@ -38,17 +42,26 @@ export function useSeat({ token, eventId, deal, first }: SeatOptions) {
 
   useEffect(() => {
     let isIn = false;
+    let isDawning = false;
     const own = createEventSponsor({
       token,
       eventId,
       deal,
       onChange(next) {
         if (sponsor.current !== own) return;
-        // Con la plata adentro amanece, desde la moneda. Lo que cambie mientras tanto no se pisa: se dibuja lo último.
-        const coin = !isIn && next.doing && next.state?.phase === "open" ? document.querySelector(".seat-coin") : null;
+        // Con la plata adentro se cierra el aro y amanece, desde la moneda. Lo que cambie mientras tanto no lo corta: se dibuja con él.
+        const coin = !isIn && next.state?.phase === "open" ? document.querySelector(".seat-coin") : null;
         isIn = next.state?.phase === "open";
-        if (coin) void wave(() => setView(own.view), coin);
-        else setView(next);
+        if (coin) {
+          isDawning = true;
+          setLanded(true);
+          tick([10, 50, 20]);
+          const dawn = () => {
+            isDawning = false;
+            setView(own.view);
+          };
+          setTimeout(() => sponsor.current === own && void wave(dawn, coin), isStill() ? 0 : LANDED_MS);
+        } else if (!isDawning) setView(next);
       },
     });
     sponsor.current = own;
@@ -110,6 +123,7 @@ export function useSeat({ token, eventId, deal, first }: SeatOptions) {
   return {
     state,
     doing: view.doing,
+    hasLanded,
     changing: view.changing,
     isUnsaved: view.isUnsaved,
     isKnown,

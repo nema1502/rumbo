@@ -37,7 +37,7 @@ export function SponsorSeat({ path, event, look, tone, isle, ...options }: Spons
   if (seat.isCut) return <LostScene title={t("auspicia.cortado.titulo")} line={t("auspicia.cortado.texto")} />;
   switch (scene) {
     case "putting":
-      return <PuttingScene look={look} event={event.name} total={formatAmount(lang, state.deposit)} doing={seat.doing} />;
+      return <PuttingScene look={look} event={event.name} total={formatAmount(lang, state.deposit)} doing={seat.doing} hasLanded={seat.hasLanded} />;
     case "late":
       return <LostScene title={t("auspicia.tarde.titulo")} line={t("auspicia.tarde.texto")} />;
     case "other":

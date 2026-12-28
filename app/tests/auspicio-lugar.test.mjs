@@ -54,7 +54,8 @@ test("una sola cosa para hacer: autorizar al que pide contar, pedir lo que sobra
 });
 
 test("las luces del aro son los pasos que se hicieron de verdad", () => {
-  assert.deepEqual([null, "account", "station", "deposit"].map(lightsOf), [["next", "off", "off"], ["next", "off", "off"], ["on", "next", "off"], ["on", "on", "next"]]);
+  assert.deepEqual(lightsOf("deposit", true), ["on", "on", "on"], "con la plata adentro se cierra");
+  assert.deepEqual([null, "account", "station", "deposit"].map((doing) => lightsOf(doing)), [["next", "off", "off"], ["next", "off", "off"], ["on", "next", "off"], ["on", "on", "next"]]);
 });
 
 test("cada cosa que puede fallar tiene su frase en los dos idiomas", () => {
@@ -77,7 +78,7 @@ for (const lang of ["es", "en"]) {
     const escenas = {
       "el trato": dibujar(DealScene, TRATO, lang),
       "a medias": dibujar(DealScene, { ...TRATO, isHalf: true }, lang),
-      "guardando": dibujar(PuttingScene, { look, event: "Noche de demos", total: "20", doing: "station" }, lang),
+      "guardando": dibujar(PuttingScene, { look, event: "Noche de demos", total: "20", doing: "station", hasLanded: false }, lang),
       "sin nadie en la puerta": dibujar(SeatScene, LUGAR, lang),
       "un celular pide contar": dibujar(SeatScene, { ...LUGAR, state: { ...STATE, phones: [PHONE] }, gesture: { kind: "phone", phone: PHONE } }, lang),
       "sumando a quienes ya entraron": dibujar(SeatScene, { ...LUGAR, isCounting: true, state: { ...STATE, phones: [{ ...PHONE, status: "active" }] } }, lang),

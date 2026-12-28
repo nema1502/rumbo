@@ -17,9 +17,11 @@ interface PuttingSceneProps {
   /** Lo que se está poniendo, ya escrito. */
   total: string;
   doing: Doing;
+  /** Ya entró: falta que amanezca. */
+  hasLanded: boolean;
 }
 
-export function PuttingScene({ look, event, total, doing }: PuttingSceneProps) {
+export function PuttingScene({ look, event, total, doing, hasLanded }: PuttingSceneProps) {
   const t = useT();
   const line = useRef<HTMLParagraphElement>(null);
   // El botón que se tocó ya no está: el foco pasa a lo que dice qué se espera.
@@ -27,15 +29,15 @@ export function PuttingScene({ look, event, total, doing }: PuttingSceneProps) {
   return (
     <Scene tone="night" look={look} className="seat-putting">
       <SceneBar event={event} />
-      <Dial needle="search" lights={lightsOf(doing)}>
+      <Dial needle="search" lights={lightsOf(doing, hasLanded)}>
         <b className="seat-coin" data-dato>
           {total}
         </b>
       </Dial>
       <p className="seat-doing a-la-vista" role="status" tabIndex={-1} ref={line}>
-        {t(`auspicia.poniendo.${doing ?? "account"}`)}
+        {t(`auspicia.poniendo.${hasLanded ? "listo" : (doing ?? "account")}`)}
       </p>
-      <p className="scene-note">{t("auspicia.poniendo.espera")}</p>
+      <p className="scene-note">{hasLanded ? "\u00a0" : t("auspicia.poniendo.espera")}</p>
     </Scene>
   );
 }

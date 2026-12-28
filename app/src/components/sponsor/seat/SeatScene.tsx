@@ -76,7 +76,7 @@ export function SeatScene({ look, event, deal, state, gesture, isKnown, isOver, 
           onNotThat={() => onNotThat(asked.key)}
         />
       ) : gesture.kind === "close" ? (
-        <Boton onClick={() => !isClosing && onClose()} aria-disabled={isClosing || undefined} aria-busy={isClosing || undefined}>
+        <Boton onClick={() => !isClosing && onClose()} aria-busy={isClosing || undefined}>
           {t(isClosing ? "auspicia.lugar.volviendo" : "auspicia.lugar.recuperar")}
         </Boton>
       ) : (

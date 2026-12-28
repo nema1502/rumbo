@@ -30,7 +30,7 @@ export function DoorPhoneAsk({ letters, isOwn, isChanging, onCount, onNotThat }:
     <section className="door-ask">
       <p>{t(isOwn ? "auspicia.puerta.propio" : "auspicia.puerta.pregunta")}</p>
       <Letters>{letters}</Letters>
-      <Boton onClick={onCount} aria-disabled={isChanging || undefined} aria-busy={isChanging || undefined}>
+      <Boton onClick={onCount} aria-busy={isChanging || undefined}>
         {t(isChanging ? "auspicia.puerta.contando" : "auspicia.puerta.contar")}
       </Boton>
       {!isOwn && !isChanging && (

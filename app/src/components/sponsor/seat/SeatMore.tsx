@@ -89,7 +89,7 @@ export function SeatMore({ event, path, phones, changing, isOver, onPhone }: Sea
                   <Boton
                     variante="secundario"
                     onClick={() => changing === null && onPhone(key, !counts)}
-                    aria-disabled={changing !== null || undefined}
+                    aria-disabled={(changing !== null && !isChanging) || undefined}
                     aria-busy={isChanging || undefined}
                     aria-label={t(counts ? "auspicia.puerta.retirarAria" : "auspicia.puerta.contarAria", { letras: letters })}
                   >

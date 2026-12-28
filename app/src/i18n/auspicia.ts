@@ -38,6 +38,7 @@ export const auspicia = {
     "auspicia.poniendo.account": "Haciendo tu llave",
     "auspicia.poniendo.station": "Abriendo tu puesto en la puerta",
     "auspicia.poniendo.deposit": "Guardando tu plata",
+    "auspicia.poniendo.listo": "Ya está adentro",
     "auspicia.poniendo.espera": "Unos segundos.",
 
     // Su lugar
@@ -80,7 +81,7 @@ export const auspicia = {
 
     // Cuando no es acá
     "auspicia.otro.titulo": "Lo lleva otro celular",
-    "auspicia.otro.texto": "Este auspicio se maneja desde donde se puso la plata, en ese mismo navegador.",
+    "auspicia.otro.texto": "Se maneja desde el navegador donde se puso la plata.",
     "auspicia.otro.ver": "Ver el auspicio",
     "auspicia.cortado.titulo": "Este enlace ya no vale",
     "auspicia.cortado.texto": "Pedile otro a quien organiza.",
@@ -128,6 +129,7 @@ export const auspicia = {
     "auspicia.poniendo.account": "Making your key",
     "auspicia.poniendo.station": "Opening your place at the door",
     "auspicia.poniendo.deposit": "Locking your money in",
+    "auspicia.poniendo.listo": "It is in",
     "auspicia.poniendo.espera": "A few seconds.",
 
     "auspicia.lugar.pagaste": "You paid",
@@ -166,7 +168,7 @@ export const auspicia = {
     "auspicia.creer.pagina": "Rumbo, which serves this page: you trust it to do what it shows. The code is open.",
 
     "auspicia.otro.titulo": "Another phone runs this",
-    "auspicia.otro.texto": "This sponsorship is run from where the money was put in, in that same browser.",
+    "auspicia.otro.texto": "Open it in the browser where the money was put in.",
     "auspicia.otro.ver": "See the sponsorship",
     "auspicia.cortado.titulo": "This link is no longer valid",
     "auspicia.cortado.texto": "Ask the organizer for another one.",

@@ -43,9 +43,9 @@ export function gestureOf({ phase, isMine, phones }: Pick<EventSponsorState, "ph
 
 const STEPS = ["account", "station", "deposit"] as const;
 
-/** Las tres luces del aro mientras se guarda la plata: lo que ya está, lo que se está haciendo y lo que falta. */
-export function lightsOf(doing: Doing): Array<"on" | "next" | "off"> {
-  const now = STEPS.indexOf(doing ?? "account");
+/** Las tres luces del aro mientras se guarda la plata: lo que ya está, lo que se está haciendo y lo que falta. Con las tres, se cierra. */
+export function lightsOf(doing: Doing, hasLanded = false): Array<"on" | "next" | "off"> {
+  const now = hasLanded ? STEPS.length : STEPS.indexOf(doing ?? "account");
   return STEPS.map((_, step) => (step < now ? "on" : step === now ? "next" : "off"));
 }
 
