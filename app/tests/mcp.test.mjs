@@ -319,7 +319,7 @@ for (const lang of ["es", "en"]) test(`resend_links ${lang}: 429 y resultados mi
   assert.deepEqual([mixto.sent, mixto.failed, mixto.held], [1, 1, 1]);
   assert.match(mixto.next, error);
   assert.match(mixto.next, lang === "es" ? /Enlaces enviados: 1/ : /Links sent: 1/);
-  assert.match(mixto.next, lang === "es" ? /dirección excluida\): 1/ : /excluded address\): 1/);
+  assert.match(mixto.next, lang === "es" ? /correo excluido\): 1/ : /excluded recipient\): 1/);
   sinPersonas(mixto.next, "resultado mixto");
 });
 
@@ -336,7 +336,7 @@ test("resend_links reenvía a quien no entró y respeta el freno de diez minutos
   // Sin confirmar no se le insiste a nadie, y se dice por qué.
   const antesDeConfirmar = await llamar("resend_links", { event: slug });
   assert.deepEqual([antesDeConfirmar.datos.sent, antesDeConfirmar.datos.held, antesDeConfirmar.datos.skipped], [0, 9, 0]);
-  assert.match(antesDeConfirmar.datos.next, /En espera \(confirmación, límite o dirección excluida\): 9/);
+  assert.match(antesDeConfirmar.datos.next, /En espera \(confirmación, límite o correo excluido\): 9/);
   assert.match(antesDeConfirmar.datos.next, /copiar los enlaces desde el panel/);
   assert.equal(correos.length - inicio, 9);
   for (const mail of correos.slice(inicio)) assert.ok((await confirmRecipient(mail.text.split("#")[1])).matches(mail.to));
