@@ -64,7 +64,7 @@ More in English: [the architecture](../docs/architecture.md), [the threat model]
 
 ## Attendee data after an event
 
-**Deletion is irreversible and off by default.** From `app/`, preview what would be erased with `node scripts/retencion.mjs --dry-run`. It works while deletion is off, sends no mail and writes nothing.
+**Deletion is irreversible and off by default.** From `app/`, preview what would be erased with `node scripts/retencion.mjs --dry-run`. It works while deletion is off, sends no mail and does not create, migrate or update the database. Use SQLite or PostgreSQL with migration 044. Preview refuses existing persistent PGlite clusters because opening them may write to disk.
 
 Count from the event's end, or from `stationCodesExpireAt` if no end is set. Before any deletion, Rumbo gives the organizer time to download the spreadsheet: it waits at least 24 hours after confirmation that the notice was sent. No confirmed notice, no deletion.
 
@@ -72,7 +72,7 @@ Count from the event's end, or from `stationCodesExpireAt` if no end is set. Bef
 |---|---|
 | After 7 days | Dietary information |
 | After 90 days | Name, email and contact details shared with booths |
-| On an earlier request | The attendee's data, only after the event ends and subject to the same notice period |
+| On an earlier request | The attendee's data, even before the event ends, subject to the same notice period |
 
 If the attendee agreed to community emails, the community keeps their name and email until they ask to leave. This does not extend the deadlines for dietary information or booth contacts. The certificate stays valid without a name unless the attendee separately chooses to keep the name visible. Deletion leaves panel and report totals, other events, the public record and previously downloaded files unchanged.
 

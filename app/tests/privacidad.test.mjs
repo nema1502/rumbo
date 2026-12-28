@@ -140,12 +140,12 @@ for (const lang of ["es", "en"]) {
     const reglas = lang === "es" ? [
       /apagado por defecto/, /7 días.*lo que no comés/, /90 días.*nombre.*correo.*stands/,
       /24 horas.*aviso a quien organiza/, /comunidad.*hasta que pidas salir/,
-      /En cualquier momento.*quien organiza.*cuando termine el evento/,
+      /En cualquier momento.*quien organiza.*incluso antes de que termine el evento/,
       /certificado sigue siendo válido sin tu nombre.*elegís conservarlo/, /registro público.*archivos.*bajó/,
     ] : [
       /off by default/, /7 days.*what you don't eat/, /90 days.*name.*email.*booths/,
       /24 hours.*notice to the organizer/, /community.*until you ask to leave/,
-      /at any time.*organizer.*after the event ends/,
+      /at any time.*organizer.*even before the event ends/,
       /certificate stays valid without your name.*choose to keep it/, /public record.*files.*downloaded/,
     ];
     for (const regla of reglas) assert.match(dice, regla);

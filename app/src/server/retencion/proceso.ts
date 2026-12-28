@@ -8,7 +8,7 @@ import { antesDeBorrar } from "./historico.ts";
 const dia = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString();
 type Etapa = "dieta" | "datos" | "solicitud";
-type Opciones = { ahora?: number; simular?: boolean; enviar?: typeof avisarRetencion };
+type Opciones = { ahora?: number; simular?: boolean; enviar?: typeof avisarRetencion; db?: Db };
 const habilitado = () => process.env.RUMBO_RETENTION === "enabled";
 const bloqueo = (db: Db) => db.dialect === "postgres" ? " FOR UPDATE" : "";
 
@@ -64,7 +64,7 @@ async function plan(db: Db, id: string, ahora: number, lock = false) {
 export async function procesarEvento(id: string, opciones: Opciones = {}) {
   const resultado = { estado: "apagado", dieta: 0, datos: 0, solicitud: 0, avisos: 0, borrados: 0 };
   if (!opciones.simular && !habilitado()) return resultado;
-  const db = getDb();
+  const db = opciones.db ?? getDb();
   if (!await retentionInstalled(db)) throw new Error("Falta la migración 044");
   const ahora = opciones.ahora ?? Date.now();
   const { titular, grupos } = await plan(db, id, ahora);
