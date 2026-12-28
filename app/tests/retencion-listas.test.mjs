@@ -123,3 +123,24 @@ test("desde la 046 anterior, actualizar conserva los pases y habilita la protecc
   assert.equal((await importar(a, csv)).summary.alreadyHere, 1);
   assert.equal((await repo.listPasses(a.event.id)).length, 1);
 });
+
+test("una lista con tipo inválido no guarda las filas anteriores", async () => {
+  const { event, ticket } = await eventoDePrueba(repo);
+  const csv = parseGuests("Name,Email,Ticket\nOne,one@example.com,Normal\nTwo,two@example.com,VIP");
+  await assert.rejects(prepareImport(repo, event, csv, {
+    statuses: ["approved"], defaultTypeId: ticket.id, mapping: { vip: "missing" },
+  }), { code: "bad_type", message: "No se puede importar: bad_type" });
+  assert.deepEqual(await repo.listPasses(event.id), []);
+  assert.equal(await repo.getPersonByEmail("one@example.com"), null);
+});
+
+test("sin llaves no deja una importación vacía", async () => {
+  const a = await eventoDePrueba(repo);
+  const { person, pass } = await paseDePrueba(repo, a);
+  await borrar(pass.id);
+  await db.run("DELETE FROM event_qr_keys WHERE event_id=?", [a.event.id]);
+  const runs = () => db.all("SELECT * FROM import_runs WHERE event_id=?", [a.event.id]);
+  const before = await runs();
+  await assert.rejects(importar(a, lista(person.email)), { message: "Faltan las llaves del evento" });
+  assert.deepEqual(await runs(), before);
+});

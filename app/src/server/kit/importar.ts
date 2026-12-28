@@ -487,7 +487,7 @@ async function prepareRows(repo: Repo, event: EventRecord, parsed: ParsedGuests,
   const fallback = resolve(options.defaultTypeId);
   const selected = new Set(options.statuses);
 
-  const run = await repo.createImportRun({ eventId: event.id, source: parsed.source, summary: {} });
+  const rows: { row: ParsedGuests["rows"][number]; type: TicketType; email: string; key: string }[] = [];
   const summary = emptySummary(parsed.source, parsed.rows.length);
   const seen = new Set<string>();
   const count = (type: TicketType) => {
@@ -512,6 +512,13 @@ async function prepareRows(repo: Repo, event: EventRecord, parsed: ParsedGuests,
     seen.add(key);
     const mapped = options.mapping[labelKey(row.ticketLabel)];
     const type = mapped ? resolve(mapped) : fallback;
+    rows.push({ row, type, email, key });
+  }
+  // Antes de escribir, validar también las llaves de las marcas. El resultado no
+  // reemplaza la comprobación bajo bloqueo: entre dos filas puede haber una baja.
+  await repo.listImportDuplicates(event.id, rows.map(({ email }) => email));
+  const run = await repo.createImportRun({ eventId: event.id, source: parsed.source, summary: {} });
+  for (const { row, type, email, key } of rows) {
     // La lista puede interrumpirse: confirmar cada fila y volver a comprobar la marca
     // con el evento bloqueado. Una persona de la vista previa pudo cambiar entre filas.
     await repo.withImportLock(event.id, async tx => {
