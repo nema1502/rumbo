@@ -195,6 +195,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 :is(.portada-linea, .sello-stellar) .suena { color: var(--suena, var(--acento-texto)); }
 [data-paso]::after { content: ""; position: absolute; inset: auto 0 -0.14em; height: 0.13em; border-radius: 9px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; }
 .suena::after { transform: none; }
+@media (hover: hover) { :is(.portada-linea [data-paso]:hover, .sello-stellar:hover [data-paso]) { color: var(--suena, var(--acento-texto)); } } /* se tocan */
 
 /* Una ficha por cada persona que entra: vuela de la puerta a la cuenta */
 .isla-mas {
