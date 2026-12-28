@@ -20,7 +20,7 @@ import { getEnv } from "../env.ts";
 import { requireContractId } from "./despliegue.ts";
 import { TX_TIMEOUT_SECONDS, sendAndWait, type SubmitHooks, type TxResult } from "./envio.ts";
 import { ContractError, OutdatedSimulation, errorFromSimulation } from "./errores.ts";
-import { NETWORK_PASSPHRASE, getRpc, getSponsor } from "./red.ts";
+import { INCLUSION_FEE, NETWORK_PASSPHRASE, getRpc, getSponsor } from "./red.ts";
 import { withSource } from "./turnos.ts";
 
 /** Los nombres de las funciones del contrato, en un solo lugar. */
@@ -136,13 +136,6 @@ export async function submitSponsored(
 
   return sendAndWait(server, built, hooks);
 }
-
-/**
- * Lo más que se ofrece por entrar a un ledger, en stroops: una milésima de XLM. La red cobra lo que hace falta en ese momento, casi
- * siempre el mínimo, que son 100: https://developers.stellar.org/docs/learn/fundamentals/fees-resource-limits-metering#inclusion-fee
- * Ofreciendo solo el mínimo, con la red cargada la transacción quedaba afuera hasta vencer, y la persona esperaba un minuto para nada.
- */
-export const INCLUSION_FEE = "10000";
 
 /** Construye una transacción de contrato con esa cuenta como fuente. Consume un número de secuencia. */
 export async function buildInvoke(contractId: string, fn: ContractFn, args: xdr.ScVal[], source: Keypair = getSponsor()): Promise<Transaction> {

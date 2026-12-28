@@ -25,7 +25,6 @@ export { chargesOtherAsset, rumboPass, type EventInfoOnChain, type PassStatusOnC
 export {
   CONTRACT_FN,
   EXTERNAL_AUTH_VALID_LEDGERS,
-  INCLUSION_FEE,
   buildInvoke,
   invoke,
   invokePresigned,
@@ -120,4 +119,4 @@ export {
 } from "./stellar/errores.ts";
 
 // El nodo, Horizon y las llaves del servidor.
-export { NETWORK_PASSPHRASE, getGate, getHorizon, getRpc, getSponsor } from "./stellar/red.ts";
+export { INCLUSION_FEE, NETWORK_PASSPHRASE, getGate, getHorizon, getRpc, getSponsor } from "./stellar/red.ts";
