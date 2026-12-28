@@ -85,12 +85,14 @@ export interface ScanGate extends QrGate {
   /** El puesto que cuenta a la gente para el auspicio. Null si no hay pozo, y siempre en las mesas y los stands. */
   station: number | null;
   /**
-   * Cómo está la llave de este celular. "none": no mandó ninguna; "waiting": espera que quien organiza la autorice;
+   * Cómo está la llave de este celular. "none": no mandó ninguna; "waiting": espera que la autoricen;
    * "active": sus lecturas cuentan; "retired": ya no cuentan. Con cualquiera de las cuatro, la gente entra igual.
    */
   key: "none" | "waiting" | "active" | "retired";
   /** Si el auspicio ya llegó a su tope de personas: desde ahí la gente entra igual y no se paga por ella. */
   full?: boolean;
+  /** Los celulares los autoriza quien auspicia, con su llave, y no quien organiza. */
+  sponsorDecides?: true;
   /** Solo en el evento de muestra. */
   sample?: true;
 }

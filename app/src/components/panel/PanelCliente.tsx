@@ -364,7 +364,7 @@ export function PanelCliente({
 
       {(state.teams?.length ?? 0) > 0 && <EquiposPanel state={state} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
 
-      {auspicio && <AuspicioPanel slug={slug} initial={auspicio} timezone={event.timezone} capacity={counters.capacity} proposal={propuesta?.sponsor ?? null} entered={counters.checkedIn} onVencida={() => setConexion("vencida")} />}
+      {auspicio && <AuspicioPanel slug={slug} evento={event.name} initial={auspicio} timezone={event.timezone} capacity={counters.capacity} proposal={propuesta?.sponsor ?? null} entered={counters.checkedIn} onVencida={() => setConexion("vencida")} />}
 
       <VotacionPanel slug={slug} equipos={(state.teams ?? []).map((e) => e.name)} tema={propuesta?.topic ?? null} onVencida={() => setConexion("vencida")} />
 

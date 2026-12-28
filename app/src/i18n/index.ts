@@ -1,6 +1,8 @@
 // Une los diccionarios de las áreas y da el helper t(clave) a partir de un idioma.
 // En el servidor se usa getT() de ./server.ts; en el cliente, useT() de ./client.tsx.
 import { aura } from "./aura.ts";
+import { auspicia } from "./auspicia.ts";
+import { auspiciar } from "./auspiciar.ts";
 import { comun } from "./comun.ts";
 import { cuenta } from "./cuenta.ts";
 import { evento } from "./evento.ts";
@@ -26,7 +28,7 @@ export { LANGS, DEFAULT_LANG, LANG_COOKIE, LANG_HEADER, LANG_QUERY, isLang, lang
 export type { Lang, Messages, AreaDictionary } from "./types.ts";
 
 const AREAS: readonly AreaDictionary[] = [
-  comun, cuenta, evento, escaner, panel, stands, vivo, verificacion, kit, voto, pozo, informe, muestra, mundo, mundoArmar, mundoVivo, mundoCamino, aura, pase,
+  comun, cuenta, evento, escaner, panel, stands, vivo, verificacion, kit, voto, pozo, informe, muestra, mundo, mundoArmar, mundoVivo, mundoCamino, aura, pase, auspicia, auspiciar,
 ];
 
 const allAreas = (lang: Lang): Messages => AREAS.reduce<Messages>((all, area) => ({ ...all, ...area[lang] }), {});

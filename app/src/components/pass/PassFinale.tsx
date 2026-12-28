@@ -3,6 +3,7 @@
 // hace falta: quien solo muestra su QR en la puerta no lo baja.
 import dynamic from "next/dynamic";
 import type { PassDay } from "@/components/world/path/stops.ts";
+import { GameDoorIfOpen } from "@/components/sponsor/game/GameDoorIfOpen.tsx";
 import { useEstadoCredencial } from "@/components/evento/CredencialAlDia.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate } from "@/i18n/index.ts";
@@ -61,9 +62,12 @@ export function PassFinale({ view, event, day, look, places, others, role, isCom
         ),
         // Lo abre en la hoja, que está más abajo en esta página
         foot: (
-          <a className="glow-check" href="#comprobar">
-            {t("pase.hoja.comprobar")}
-          </a>
+          <div className="glow-feet">
+            <a className="glow-check" href="#comprobar">
+              {t("pase.hoja.comprobar")}
+            </a>
+            <GameDoorIfOpen />
+          </div>
         ),
       })}
     />

@@ -82,6 +82,7 @@ export const escaner = {
     // La puerta de un evento con un auspicio que paga por persona
     "escaner.autorizar": "Autorizar este celular",
     "escaner.esperaAutorizacion": "Mandale estas letras a quien organiza, para que autorice este celular: {letras}. Mientras tanto la gente entra igual, y cuenta para el auspicio cuando lo autoricen.",
+    "escaner.esperaAQuienAuspicia": "Mandale estas letras a quien auspicia, para que autorice este celular: {letras}. Mientras tanto la gente entra igual, y cuenta cuando lo autorice.",
     "escaner.auspicio.cuenta": "Cuenta para el auspicio",
     "escaner.auspicio.cuentaAlAutorizar": "Cuenta cuando autoricen este celular",
     "escaner.auspicio.completo": "El auspicio ya está completo",
@@ -199,6 +200,7 @@ export const escaner = {
     // The gate of an event with a sponsor that pays per person
     "escaner.autorizar": "Authorize this phone",
     "escaner.esperaAutorizacion": "Send these letters to the organizer, to authorize this phone: {letras}. Meanwhile, people still get in, and they count for the sponsor once it is authorized.",
+    "escaner.esperaAQuienAuspicia": "Send these letters to the sponsor, to authorize this phone: {letras}. Meanwhile, people still get in, and they count once it is authorized.",
     "escaner.auspicio.cuenta": "Counts for the sponsor",
     "escaner.auspicio.cuentaAlAutorizar": "Counts once this phone is authorized",
     "escaner.auspicio.completo": "The sponsorship is already full",

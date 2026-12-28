@@ -14,7 +14,7 @@ It is written in LaTeX, and the figures are drawn with TikZ. Everything it takes
 
 ## The attempts to cheat, to open from here
 
-GitHub does not follow the links inside a PDF: to use them, download it. These are the ones of Table 2, on the Stellar testnet. They last until its next reset, and `pnpm presence` makes new ones.
+GitHub does not follow the links inside a PDF: to use them, download it. These are the ones of Table 2, on the Stellar testnet. They last until its next reset, and `pnpm presence` makes new ones. On the page that opens, the double arrow next to the call says why it was refused.
 
 | Who tries | What the network answered |
 |---|---|
@@ -22,7 +22,7 @@ GitHub does not follow the links inside a PDF: to use them, download it. These a
 | The organizer, with an invented guest | [Refused](https://stellar.expert/explorer/testnet/tx/b35d719ea53f6f7fab8da40f43beebad9b19da501b6d90d2077622690ee84e96), `UnknownKey` (102) |
 | Anyone, sending a reading again | [Refused](https://stellar.expert/explorer/testnet/tx/903b25457ce4031c5e0586991b547c9f740b1f2210b30fc8a7f79d97bb1ea5e8), `AlreadySeen` (101) |
 | A thief with the sponsor's phone, and what people signed at the door | [Refused](https://stellar.expert/explorer/testnet/tx/c4a982f3475134cc7332641ddaed47b20004044dfd8b5de2113a47967eddf21f): the signature is false |
-| The first three again, and a retired phone that lies about the time | [One call that answers](https://stellar.expert/explorer/testnet/tx/cdbee50820923134a31ebd35e886436702f5b81e9e8726a778784d0b74dd1fc1) `102, 102, 101, 111`. The explorer shows these codes, and not the ones above |
+| The first three again, and a retired phone that lies about the time | [One call that answers](https://stellar.expert/explorer/testnet/tx/cdbee50820923134a31ebd35e886436702f5b81e9e8726a778784d0b74dd1fc1) `102, 102, 101, 111`: nobody was counted |
 | The organizer, with an invented guest, at their own door | [Counted](https://stellar.expert/explorer/testnet/tx/1bf1f375a1ba4d1681767ab721e421d1d96669085789d7712d85390abb0fa7da). It is their door, and that is why a sponsor should open a station of their own |
 
 ## Compile it
