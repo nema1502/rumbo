@@ -284,7 +284,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .isla-tipos [data-lado="izquierda"] { left: calc(50% - 50vw + 8px); }
   .isla-tipos [data-lado="derecha"] { right: calc(50% - 50vw + 8px); }
   /* Las estrellas, solo alrededor de la isla */
-  .portada > .estrellas { --sin-letras: linear-gradient(transparent 186px, #000 214px calc(100svh - 214px), transparent calc(100svh - 190px)); }
+  .portada > .estrellas { --sin-letras: linear-gradient(transparent 190px, #000 216px calc(81svh - 84px), transparent calc(81svh - 58px)); }
   .portada-texto { justify-items: center; }
   .portada-linea { max-width: 22em; font-size: clamp(1rem, 2.4svh, 1.25rem); line-height: 1.28; } /* siempre en dos renglones: a los costados están las otras islas */
   .portada .sello-stellar { margin-top: clamp(5px, 1svh, 12px); font-size: 0.95rem; }
