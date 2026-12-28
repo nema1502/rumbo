@@ -462,12 +462,12 @@ export interface Prepared {
  */
 export async function prepareImport(repo: Repo, event: EventRecord, parsed: ParsedGuests, options: ImportOptions): Promise<Prepared> {
   if (!event.published) throw new ImportOptionsError("draft");
-  const prepared = await repo.withImportLock(event.id, tx => prepareLocked(tx, event, parsed, options));
+  const prepared = await prepareRows(repo, event, parsed, options);
   await recordPanelAction(event, options.actor ?? { via: "key", organizer: null }, "import", repo);
   return prepared;
 }
 
-async function prepareLocked(repo: Repo, event: EventRecord, parsed: ParsedGuests, options: ImportOptions): Promise<Prepared> {
+async function prepareRows(repo: Repo, event: EventRecord, parsed: ParsedGuests, options: ImportOptions): Promise<Prepared> {
   const types = await repo.listTicketTypes(event.id);
   const typeById = new Map(types.map((t) => [t.id, t] as const));
   const resolve = (id: string | undefined): TicketType => {
@@ -480,7 +480,6 @@ async function prepareLocked(repo: Repo, event: EventRecord, parsed: ParsedGuest
   const fallback = resolve(options.defaultTypeId);
   const selected = new Set(options.statuses);
 
-  const known = await lookupKnown(repo, event, parsed);
   const run = await repo.createImportRun({ eventId: event.id, source: parsed.source, summary: {} });
   const summary = emptySummary(parsed.source, parsed.rows.length);
   const seen = new Set<string>();
@@ -506,37 +505,30 @@ async function prepareLocked(repo: Repo, event: EventRecord, parsed: ParsedGuest
     seen.add(key);
     const mapped = options.mapping[labelKey(row.ticketLabel)];
     const type = mapped ? resolve(mapped) : fallback;
-    // Quien ya está en el evento queda como estaba. Quien ya existe como persona (de otro evento) conserva su nombre.
-    const knownPerson = known.personOf.get(key);
-    const existing = knownPerson ? known.passOf.get(knownPerson.id) : undefined;
-    if (known.duplicates.has(key) || (existing && !isResumable(existing))) {
-      summary.alreadyHere++;
-      continue;
-    }
-    if (existing) {
-      // Quedó pendiente de una importación que se cortó: pasa a esta, con la entrada y la dieta de esta lista. Si llegó a
-      // mandarse, conserva la entrada que tenía.
-      const resumed = await repo.updatePass(existing.id, { importRunId: run.id, ticketTypeId: type.id, ...(row.diet ? { diet: row.diet } : {}) });
-      if (resumed.importRunId !== run.id) {
+    // La lista puede interrumpirse: confirmar cada fila y volver a comprobar la marca
+    // con el evento bloqueado. Una persona de la vista previa pudo cambiar entre filas.
+    await repo.withImportLock(event.id, async tx => {
+      if ((await tx.listImportDuplicates(event.id, [email])).has(key)) {
         summary.alreadyHere++;
-        continue;
+        return;
       }
-      summary.resumed++;
-      count(typeById.get(resumed.ticketTypeId) ?? type);
-      continue;
-    }
-    const person = knownPerson ?? (await repo.upsertPerson({ name: row.name, email }));
-    try {
-      await repo.createPass({ eventId: event.id, personId: person.id, ticketTypeId: type.id, status: "pending", diet: row.diet, importRunId: run.id });
-    } catch (error) {
-      // Dos importaciones a la vez con la misma persona: la otra ganó.
-      if (await repo.findPass(event.id, person.id)) {
+      const person = await tx.getPersonByEmail(email) ?? await tx.upsertPerson({ name: row.name, email });
+      const existing = await tx.findPass(event.id, person.id);
+      if (existing) {
+        if (isResumable(existing)) {
+          const resumed = await tx.updatePass(existing.id, { importRunId: run.id, ticketTypeId: type.id, ...(row.diet ? { diet: row.diet } : {}) });
+          if (resumed.importRunId === run.id) {
+            summary.resumed++;
+            count(typeById.get(resumed.ticketTypeId) ?? type);
+            return;
+          }
+        }
         summary.alreadyHere++;
-        continue;
+        return;
       }
-      throw error;
-    }
-    count(type);
+      await tx.createPass({ eventId: event.id, personId: person.id, ticketTypeId: type.id, status: "pending", diet: row.diet, importRunId: run.id });
+      count(type);
+    });
   }
   summary.duplicates = summary.duplicatesInFile + summary.alreadyHere;
   const saved = await repo.updateImportRun(run.id, { ...summary });

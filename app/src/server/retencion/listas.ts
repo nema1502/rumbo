@@ -18,6 +18,14 @@ export async function recordarEnLista(tx: Db, eventId: string, email: string): P
 export async function repetidosEnLista(db: Db, eventId: string, emails: readonly string[]): Promise<Set<string>> {
   const result = new Set<string>();
   if (!await retentionInstalled(db)) return result;
+  if (emails.length === 1) {
+    const keys = await findEventQrKeys(eventId, db);
+    if (keys) {
+      const key = emailKey(emails[0]);
+      if (await db.one("SELECT 1 FROM retention_list_tags WHERE event_id = ? AND tag = ?", [eventId, tag(keys.credentialRoot, key)])) result.add(key);
+      return result;
+    }
+  }
   const rows = await db.all("SELECT tag FROM retention_list_tags WHERE event_id = ?", [eventId]);
   if (!rows.length) return result;
   const keys = await findEventQrKeys(eventId, db);

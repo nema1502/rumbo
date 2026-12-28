@@ -100,17 +100,23 @@ test("una importación que se cortó a mitad de las tandas se retoma con la sigu
 test("si prepareImport se cae a la mitad, lo que alcanzó a dejar pendiente lo retoma el reintento", async () => {
   const ev = await eventoPublicado("Se cae a la mitad");
   const parsed = imp.parseGuests(lista(10, "caida"));
-  const original = repo.createPass.bind(repo);
+  // El alta se hace con el repositorio de la transacción, no con la conexión exterior.
+  const original = repo.withImportLock;
   let cuenta = 0;
-  repo.createPass = async (input) => {
-    if (++cuenta === 7) throw new Error("la conexión con la base se cortó");
-    return original(input);
-  };
+  repo.withImportLock = (id, prepare) => original.call(repo, id, async tx => {
+    const create = tx.createPass.bind(tx);
+    tx.createPass = async input => {
+      if (++cuenta === 7) throw new Error("la conexión con la base se cortó");
+      return create(input);
+    };
+    return prepare(tx);
+  });
   try {
     await assert.rejects(imp.prepareImport(repo, ev.event, parsed, opciones(ev)), /se cortó/);
   } finally {
-    repo.createPass = original;
+    repo.withImportLock = original;
   }
+  assert.equal(cuenta, 7);
   assert.equal((await repo.listPasses(ev.event.id)).length, 6);
   const reintento = await imp.prepareImport(repo, ev.event, parsed, opciones(ev));
   assert.deepEqual([reintento.summary.created, reintento.summary.resumed, reintento.summary.alreadyHere], [10, 6, 0]);
