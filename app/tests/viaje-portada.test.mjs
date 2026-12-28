@@ -106,6 +106,23 @@ test("se lee de un vistazo: hasta 35 palabras en la primera pantalla y hasta 250
   assert.ok(visibleWords(first, "en").includes("game."), "la cuenta no está leyendo la página");
 });
 
+test("la primera pantalla dice de qué se trata, qué hace Stellar y que la gente es inventada, y lo primero que ofrece es probarlo", () => {
+  const first = page.slice(page.indexOf("<main>"), page.indexOf("</section>"));
+  const [, line] = /<p class="portada-linea">([\s\S]*?)<\/p>/.exec(first);
+  // Cada pedazo de la frase se enciende cuando la aguja señala dónde pasa: isla.js
+  for (const step of ["gate", "food", "fountain"]) assert.equal(line.split(`data-paso="${step}"`).length - 1, 2, `${step}: una vez por idioma`);
+  const says = (lang) => new RegExp(`<span lang="${lang}">([\\s\\S]*?)</span>\\s*(?:<span lang|$)`).exec(line)[1].replace(/<[^>]*>/g, "");
+  assert.match(says("es"), /escaneo.*almuerzo.*auspicio paga por persona/);
+  assert.match(says("en"), /scan.*lunch.*[Ss]ponsors pay for who came/);
+  assert.match(first, /class="sello-stellar"[\s\S]*?Lo cuenta[\s\S]*?Counted on[\s\S]*?alt="Stellar"/);
+  assert.match(first, /gente inventada[\s\S]*made-up guests/);
+  const [play, build] = [...first.matchAll(/<a class="boton [\s\S]*?<\/a>/g)].map(([link]) => link);
+  assert.match(play, /boton-primario[\s\S]*en un minuto[\s\S]*in a minute/);
+  assert.match(build, /href="\/armar" data-armar[\s\S]*Gratis[\s\S]*Free/);
+  // La pausa va en la cabecera: ahí ningún globo de la isla la tapa
+  assert.match(page.slice(page.indexOf("<header"), page.indexOf("</header>")), /class="boton-icono isla-pausa"/);
+});
+
 test("los enlaces de la prueba, de la muestra y del taller son los que tienen que ser, en cada idioma", () => {
   for (const [es, en] of [
     ["/e/hackaton-de-la-comunidad?lang=es", "/e/community-hackathon?lang=en"],
