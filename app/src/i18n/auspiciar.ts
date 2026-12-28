@@ -19,7 +19,7 @@ export const auspiciar = {
     "auspiciar.guardando.key": "Tu llave",
     "auspiciar.guardando.post": "Tu puesto",
     "auspiciar.guardando.money": "Tu plata",
-    "auspiciar.guardando.listo": "Ya está adentro.",
+    "auspiciar.guardando.lento": "Stellar tiene mucha gente ahora.",
 
     // 2. Leer
     "auspiciar.leer.titulo": "Llegó {nombre}.",
@@ -100,7 +100,7 @@ export const auspiciar = {
     "auspiciar.guardando.key": "Your key",
     "auspiciar.guardando.post": "Your gate",
     "auspiciar.guardando.money": "Your money",
-    "auspiciar.guardando.listo": "It is in.",
+    "auspiciar.guardando.lento": "Stellar is busy right now.",
 
     "auspiciar.leer.titulo": "{nombre} is here.",
     "auspiciar.leer.texto": "Scan their QR and one coin goes.",
