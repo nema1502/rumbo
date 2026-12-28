@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
+
+entornoDePrueba();
+const { getRepo } = await import("../src/server/repo.ts");
+const { getDb } = await import("../src/server/base/index.ts");
+const { getMetrics } = await import("../src/server/metricas.ts");
+const { freezeRaffleList } = await import("../src/server/vivo/lista-sorteo.ts");
+const { recordRaffleWinner } = await import("../src/server/sorteo.ts");
+const repo = getRepo(), db = getDb();
+
+test("la foto y la separación se revierten juntas; el mes cerrado y los días vivos no duplican personas ni sorteos", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2025-02-01T03:30:00Z") });
+  const a = await eventoDePrueba(repo, { beneficio: false }), b = await eventoDePrueba(repo);
+  const { person, pass } = await paseDePrueba(repo, a);
+  const other = await paseDePrueba(repo, a);
+  const anonymous = await repo.upsertPerson({ name: "Anónimo", email: "anon@example.com" });
+  for (const id of [pass.id, other.pass.id]) await repo.updatePass(id, { status: "checked_in" });
+  await repo.createBenefit({ eventId: a.event.id, name: "Premio", kind: "prize", templateKey: "prize", stock: 2 });
+  await freezeRaffleList(a.event);
+  const win = async (code) => assert.ok((await recordRaffleWinner(repo, a.event, { code, proofUrl: "https://example.com/" }, async () => 1)).ok);
+  await win(pass.id);
+  t.mock.timers.tick(1800000);
+  await repo.createPass({ eventId: b.event.id, ticketTypeId: b.ticket.id, personId: person.id, status: "active" });
+  await win(other.pass.id);
+  const january = () => getMetrics("2025-01-01", "2025-01-31");
+  const both = () => getMetrics("2025-01-31", "2025-02-01");
+  const month = await january(), before = await both();
+  assert.equal(month.totals.people, 2);
+  assert.deepEqual(before.days.map(d => [d.people, d.raffleEvents]), [[2, 1], [0, 1]]);
+  assert.equal(before.totals.raffleEvents, 1);
+  const { guardarDias, prepararSeparacion } = await import("../src/server/metricas-foto.ts");
+  const split = async (tx) => {
+    await guardarDias(tx, Date.now());
+    await prepararSeparacion(tx, pass.id);
+    await tx.run("UPDATE passes SET person_id = ? WHERE id = ?", [anonymous.id, pass.id]);
+  };
+  await assert.rejects(db.transaction(async tx => {
+    await split(tx);
+    throw new Error("interrumpido");
+  }), /interrumpido/);
+  assert.equal((await repo.getPass(pass.id)).personId, person.id);
+  assert.deepEqual(await both(), before);
+  await repo.updateEvent(a.event.id, { published: false });
+  const unpublished = await january();
+  assert.equal(unpublished.totals.published, month.totals.published - 1);
+  await repo.updateEvent(a.event.id, { published: true });
+  await db.transaction(split);
+  assert.deepEqual(await both(), before);
+  await repo.updateEvent(a.event.id, { published: false });
+  await db.transaction(split);
+  assert.deepEqual(await january(), month);
+  assert.deepEqual(await both(), before);
+  await paseDePrueba(repo, b);
+  await db.run("UPDATE events SET counts_in_metrics = FALSE WHERE id = ?", [a.event.id]);
+  assert.deepEqual(await january(), month);
+  const closed = await getMetrics("2025-01-31", "2025-01-31");
+  assert.equal(closed.days[0].raffleEvents, 1);
+  assert.equal(closed.totals.raffleEvents, 1);
+  await db.run("UPDATE events SET counts_in_metrics = TRUE WHERE id = ?", [a.event.id]);
+  const mixed = await both();
+  assert.equal(mixed.days[1].people, 1);
+  t.mock.timers.tick(86400000);
+  await db.transaction(tx => guardarDias(tx, Date.now()));
+  assert.deepEqual(await both(), mixed);
+  await paseDePrueba(repo, b);
+  assert.equal((await getMetrics("2025-02-02", "2025-02-02")).totals.people, 1);
+});
+
+test("separar dos inscripciones del día abierto no crea una persona hoy ni al cerrar", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2025-03-02T03:30:00Z") });
+  const { guardarDias, prepararSeparacion } = await import("../src/server/metricas-foto.ts");
+  const a = await eventoDePrueba(repo), b = await eventoDePrueba(repo);
+  const { person, pass } = await paseDePrueba(repo, a);
+  await repo.createPass({ eventId: b.event.id, ticketTypeId: b.ticket.id, personId: person.id, status: "active" });
+  const anonymous = await repo.upsertPerson({ name: "Anónimo", email: "anon-hoy@example.com" });
+  const today = () => getMetrics("2025-03-01", "2025-03-01");
+  const before = await today();
+  assert.equal(before.totals.people, 1);
+  await db.transaction(async tx => {
+    await guardarDias(tx, Date.now());
+    await prepararSeparacion(tx, pass.id);
+    await tx.run("UPDATE passes SET person_id = ? WHERE id = ?", [anonymous.id, pass.id]);
+  });
+  assert.deepEqual(await today(), before);
+  t.mock.timers.tick(1800000);
+  await db.transaction(tx => guardarDias(tx, Date.now()));
+  assert.deepEqual(await today(), before);
+  await paseDePrueba(repo, b);
+  t.mock.timers.tick(86400000);
+  await db.transaction(tx => guardarDias(tx, Date.now()));
+  const result = await getMetrics("2025-03-01", "2025-03-02");
+  assert.deepEqual(result.days.map(d => d.people), [1, 1]);
+});
