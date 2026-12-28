@@ -298,6 +298,29 @@ class Page {
     if (release) await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
   }
 
+  /**
+   * Toca algo que se abre en otra pestaña, y se queda del otro lado. Sin interfaz Chrome no le avisa a esta página que la taparon, y hay
+   * cosas que pasan justo al volver: se lo dice esto. Devuelve qué se abrió, y cómo cerrarlo y volver.
+   */
+  async leaveBy(selector, what) {
+    await this.tap(selector);
+    const tell = (expression) => this.eval(`(${expression}, void document.dispatchEvent(new Event("visibilitychange")))`);
+    for (let tries = 0; tries < 100; tries++) {
+      const { targetInfos } = await this.chrome.send("Target.getTargets");
+      const other = targetInfos.find(({ openerId, type, url }) => openerId === this.target && type === "page" && url && url !== "about:blank");
+      if (other) {
+        await tell('Object.defineProperty(document, "hidden", { configurable: true, get: () => true })');
+        const back = async () => {
+          await this.chrome.send("Target.closeTarget", { targetId: other.targetId });
+          await tell("delete document.hidden");
+        };
+        return { url: other.url, back };
+      }
+      await sleep(200);
+    }
+    throw new Error(`${this.name}: no se abrió ${what} en otra pestaña`);
+  }
+
   /** Lleva el ratón hasta un punto, frenando al llegar. */
   async glide(to, ms = 600) {
     const from = this.pointer.at(-1) ?? { x: this.view.width * 0.62, y: this.view.height * 0.78 };

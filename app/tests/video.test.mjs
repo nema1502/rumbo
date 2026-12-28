@@ -21,6 +21,7 @@ test("cada escena dice cinco palabras o menos, y lo mismo a lo ancho que en el p
       assert.equal(read(text.wide), read(text.tall), `${lang}, ${scene}`);
     }
     assert.ok(count(`${read(words.scan.wide)} ${read(words.inside.wide)}`) <= 5, `${lang}: la lectura y la entrada van en la misma escena`);
+    assert.ok(count(`${read(words.youWereThere.wide)} ${read(words.onStellar.wide)}`) <= 5, `${lang}: las dos frases de la medalla van en la misma escena`);
   }
 });
 
@@ -58,6 +59,18 @@ test("la música dura lo que el video, sale al volumen de las plataformas, y el 
   assert.ok(loud(0, 3.5) < 1, "no satura");
   assert.ok(loud(NO, NO + 0.05) > 0.3, "el golpe cae en su segundo");
   assert.ok(loud(NO + 0.4, NO + 0.8) < 0.001, "y después no suena nada");
+});
+
+test("antes de que pegue la medalla no suena casi nada, y el golpe se lleva todo", () => {
+  const RATE = 48_000;
+  const [HIT, seconds] = [2, 5];
+  const { sides } = perform({
+    seconds,
+    cuts: [{ scene: "badge", from: 0 }],
+    beats: [[0, "door"], [0.75, "ignite"], [HIT, "strike"], [3.5, "opens"]].map(([t, kind]) => ({ t, scene: "badge", kind })),
+  });
+  const power = (from, to) => sides.reduce((sum, side) => sum + side.slice(from * RATE, to * RATE).reduce((all, value) => all + value * value, 0), 0) / (to - from);
+  assert.ok(power(HIT, HIT + 0.15) > 100 * power(HIT - 0.9, HIT - 0.6), "veinte decibeles, o más");
 });
 
 test("si algo cae en el video y no tiene sonido, el montaje se corta y lo dice", () => {

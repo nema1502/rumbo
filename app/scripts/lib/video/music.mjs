@@ -226,6 +226,11 @@ const knock = remember((freq, seed) =>
   finish(felt(struck(freq, [[1, 0.9, 0.15], [1.53, 0.8, 0.12], [2.42, 1, 0.11], [3.71, 0.8, 0.08], [5.2, 0.45, 0.05], [7.3, 0.2, 0.025], [0.5, 0.45, 0.17]], 0.4, 0.0012), { level: 2.2, cut: 2800, seconds: 0.004, seed })),
 );
 
+/** Una campana de oro, con la tercera mayor adentro para que no pelee con el acorde: la medalla. */
+const bell = remember((freq) =>
+  finish(felt(struck(freq, [[0.5, 0.55, 2.6], [1, 1, 2.4], [1.25, 0.34, 1.7], [1.5, 0.4, 1.5], [2, 0.62, 1.3], [2.52, 0.3, 0.8], [3.01, 0.34, 0.6], [4.02, 0.26, 0.42], [5.43, 0.16, 0.22]], 2.8, 0.0014), { level: 1.4, cut: 3200, seconds: 0.004, seed: 41 })),
+);
+
 /** Un golpe en el pecho: el corazón del pulso. Lleva algo de medios para que se note en un parlante chico. `fall`: en cuánto se apaga. */
 const heartbeat = remember((fall = 0.11) => {
   const sound = struck(196, [[1, 0.36, 0.1], [1.6, 0.17, 0.06]], fall * 4.5, 0.003);
@@ -535,6 +540,10 @@ const SCENES = {
   // En secreto: bajito, y el farol se lleva todo para arriba
   vote: { chords: [["vi", 16], ["IV", 16], ["sus", 8]], pattern: "sparse", sings: 0.4, pulse: [0.6, 0.75], palm: [0.2, 0.45], heart: [0.5, 0.6], bass: [0.35, 0.4], choir: [0.65, 0.95], light: [0, 0.3] },
   "vote/lantern": { chords: [["I", 12], ["IV", 12]], pulse: [0, 0.3], bass: [0.35, 0.35], harp: [0.3, 0.55], choir: [1.3, 1.35], light: [0.75, 1] },
+  // La credencial se enciende, y todo se va callando: el acorde queda pidiendo. La medalla le contesta
+  badge: { chords: [["sus", 32]], pattern: "sparse", pulse: [0.4, 0.25], heart: [0.45, 0.45], choir: [0.75, 0.16], light: [0.2, 0] },
+  "badge/strike": { chords: [["I", 16]], pulse: [0.5, 0.75], bass: [0.6, 0.6], heart: [0.5, 0.75], harp: [0.3, 0.5], choir: [1.5, 1.05], light: [1, 0.7] },
+  "badge/opens": { chords: [["IV", 8], ["sus", 4]], pulse: [0.85, 0.95], palm: [0.6, 0.9], bass: [0.8, 0.9], heart: [0.8, 0.95], seeds: [0.3, 0.7], harp: [0.5, 0.75], choir: [1.15, 1.2], light: [0.75, 0.95] },
   // El día entero otra vez: todo junto
   wall: { chords: [["I", 8], ["V", 8]], pulse: [0.9, 0.95], palm: [0.75, 0.9], bass: [0.95, 1], heart: [0.95, 1], seeds: [0.6, 0.8], harp: [0.6, 0.8], choir: [0.95, 1], light: [0.6, 0.8] },
   "wall/rush": { chords: [["vi", 8], ["IV", 8]], pattern: "rising", claps: [0.8, 1], pulse: [1, 1.05], palm: [1, 1.2], bass: [1, 1.05], heart: [1, 1], seeds: [0.8, 1.1], harp: [0.8, 1], choir: [1, 1.1], light: [0.75, 0.9] },
@@ -548,9 +557,9 @@ const SCENES = {
   "end/hit": { chords: [["home", 64]], choir: [1.9, 0.35], light: [0.9, 0.3] },
 };
 /** Antes de estos golpes la marcha contiene la respiración: cuánto, en segundos. Así caen más limpios. */
-const HUSH = { "gate/green": 0.26, "sponsor/coin": 0.3, "wall/space": 0.2 };
+const HUSH = { "gate/green": 0.26, "sponsor/coin": 0.3, "badge/strike": 0.8, "wall/space": 0.2 };
 /** Estos golpes ya traen su acorde: la marcha no lo repite encima. */
-const FULL = new Set(["intro/hit", "gate/green", "gate/dawn", "sponsor/coin", "sponsor/gold", "wall/space", "wall/hit"]);
+const FULL = new Set(["intro/hit", "gate/green", "gate/dawn", "sponsor/coin", "sponsor/gold", "badge/strike", "badge/opens", "wall/space", "wall/hit"]);
 /** Donde se corta todo. */
 const CUTS = "again/no";
 
@@ -563,6 +572,8 @@ const MELODY = {
   "gate/dawn": [[4, 12, 3.6], [8, 15, 3.6], [12, 16, 3.6], [16, 17, 7.4], [24, 16, 3.6], [28, 15, 3.6], [32, 16, 3.8]],
   "sponsor/gold": [[0, 15, 3.6], [4, 20, 3.6], [8, 19, 5.5], [14, 16, 1.8], [16, 17, 7]],
   vote: [[0, 13, 7], [16, 12, 7]],
+  "badge/strike": [[4, 15, 1.8], [6, 17, 5]],
+  "badge/opens": [[0, 20, 5.5], [6, 19, 1.8], [8, 16, 3.8]],
   wall: [[0, 17, 5.5], [6, 19, 1.8], [8, 16, 5.5], [14, 14, 1.8]],
   "wall/rush": [[0, 15, 3.6], [4, 17, 3.6], [8, 20, 5.5], [14, 19, 1.8]],
   "wall/columns": [[0, 19, 5.5], [6, 17, 1.8], [8, 16, 3.6], [12, 19, 3.6]],
@@ -736,6 +747,39 @@ const HITS = {
     [[0, 12, 0.46], [4, 15, 0.46], [8, 17, 0.46], [12, 19, 1.35]].forEach(([after, degree, length], i) => blow(degree, t + after * step, Math.min(length, until - t - after * step), mix(0.75, 1, i / 3), i % 2 ? 0.32 : -0.32));
     // Los otros faroles, lejos
     [24, 26, 22, 27, 24].forEach((degree, i) => t + (5 + i * 4) * step < until && lay("chime", vibraphone(note(degree)), t + (5 + i * 4) * step, { gain: 0.2, pan: i % 2 ? 0.5 : -0.5, send: 0.9 }));
+  },
+  // ---------- La medalla
+  // Un eco de cuando la puerta dijo que sí
+  "badge/door"(t) {
+    beat(t, 0.7);
+    [12, 17].forEach((degree, i) => lay("chime", vibraphone(note(degree)), t, { gain: i ? 0.42 : 0.3, pan: -0.25, send: 0.3 }));
+  },
+  // Las lámparas se prenden de a una, y se callan. Lo que cae viene creciendo desde lejos, y justo antes del golpe no hay nada
+  ignite(t) {
+    const strikes = nextOf("strike", t);
+    beat(t, 0.6);
+    [12, 15, 17, 20].forEach((degree, i) => lay("chime", vibraphone(note(degree), 0.24), t + (i * step) / 2, { gain: mix(0.3, 0.16, i / 3), pan: i % 2 ? 0.4 : -0.4, send: 0.35 }));
+    const [pull, still] = [0.62, 0.09];
+    lay("wind", wind(pull, { from: 260, to: 3800, q: 0.9, peak: 0.95, seed: 81 }), strikes - still - pull, { gain: 1.25, send: 0.05 });
+    voiced("sus", 290, 900).forEach((freq, i) => lay("chime", backwards(freq, pull), strikes - still - pull, { gain: 0.26, pan: i % 2 ? 0.4 : -0.4, send: 0.05 }));
+  },
+  strike(t) {
+    beat(t, 1.05);
+    lay("bass", bass(73.416, 1.5, 0.6), t, { gain: 0.95, send: 0.1 });
+    lay("knock", knock(196, 13), t, { gain: 0.42, send: 0.3 });
+    strum("I", t, 0.86, { every: 0.014 });
+    chord("I", t, 0.44);
+    lay("chime", bell(note(8)), t, { gain: 0.95, send: 0.6 });
+    lay("chime", vibraphone(note(17)), t, { gain: 0.5, pan: 0.2, send: 0.6 });
+    // El polvo de oro
+    run([29, 27, 26, 24, 23, 22, 20, 19], t + step, 0.4, step / 2);
+  },
+  opens(t) {
+    beat(t, 0.9);
+    strum("IV", t, 0.8);
+    chord("IV", t, 0.45);
+    lay("chime", vibraphone(note(20)), t, { gain: 0.6, pan: 0.15, send: 0.5 });
+    lay("wind", wind(1, { from: 420, to: 2800, q: 0.7, peak: 0.3, rise: 0.2, seed: 85 }), t, { gain: 0.8, send: 0.5 });
   },
   // ---------- El día entero
   space(t) {
