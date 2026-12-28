@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
@@ -92,4 +93,31 @@ test("las llaves se crean en la transacción y siguen siendo las mismas para el 
   const publica = await getEventPublicKey(event.id);
   assert.deepEqual((await getEventQrKeys(event.id)).publicKey, publica);
   assert.deepEqual((await findEventQrKeys(event.id)).publicKey, publica);
+});
+
+test("una restauración sin llaves no permite borrar ni importar con marcas anteriores", async () => {
+  const a = await eventoDePrueba(repo);
+  const old = await paseDePrueba(repo, a);
+  const next = await paseDePrueba(repo, a);
+  await borrar(old.pass.id);
+  await db.run("DELETE FROM event_qr_keys WHERE event_id = ?", [a.event.id]);
+  await assert.rejects(borrar(next.pass.id), /Faltan las llaves/);
+  assert.equal(await findEventQrKeys(a.event.id), null);
+  assert.equal((await repo.getPersonById(next.person.id)).email, next.person.email);
+  await assert.rejects(importar(a, lista(old.person.email)), /Faltan las llaves/);
+});
+
+test("desde la 046 anterior, actualizar conserva los pases y habilita la protección de listas", async () => {
+  const a = await eventoDePrueba(repo);
+  const p = await paseDePrueba(repo, a);
+  const dir = new URL("../src/server/migrations" + (db.dialect === "sqlite" ? "" : "-pg") + "/", import.meta.url);
+  await db.exec("DROP TABLE IF EXISTS retention_list_tags");
+  for (const file of readdirSync(dir).filter(f => f.startsWith("047-") && f.endsWith(".sql"))) {
+    await db.exec(readFileSync(new URL(file, dir), "utf8"));
+  }
+  const csv = lista(p.person.email);
+  assert.equal((await previewGuests(repo, a.event, csv)).buckets.approved.alreadyHere, 1);
+  await borrar(p.pass.id);
+  assert.equal((await importar(a, csv)).summary.alreadyHere, 1);
+  assert.equal((await repo.listPasses(a.event.id)).length, 1);
 });

@@ -66,7 +66,7 @@ More in English: [the architecture](../docs/architecture.md), [the threat model]
 
 ## Attendee data after an event
 
-**Deletion is irreversible and off by default.** From `app/`, preview what would be erased with `node scripts/retencion.mjs --dry-run`. It works while deletion is off, sends no mail and does not create, migrate or update the database. Use SQLite or PostgreSQL with migration 046. Preview refuses existing persistent PGlite clusters because opening them may write to disk.
+**Deletion is irreversible and off by default.** From `app/`, preview what would be erased with `node scripts/retencion.mjs --dry-run`. It works while deletion is off, sends no mail and does not create, migrate or update the database. Use SQLite or PostgreSQL with migrations 046 and 047. Apply 047 before upgrading even if 046 is already installed. Previously erased addresses cannot be reconstructed; exclude them from source lists before import. Preview refuses existing persistent PGlite clusters because opening them may write to disk.
 
 Count from the event's end, or from `stationCodesExpireAt` if no end is set. Before any deletion, Rumbo gives the organizer time to download the spreadsheet: it waits at least 24 hours after confirmation that the notice was sent. No confirmed notice, no deletion.
 
@@ -88,7 +88,7 @@ node scripts/retencion.mjs --hide-name SLUG PASS_ID  # hide the certificate name
 
 A missing organizer, unconfirmed address or failed notice blocks that deletion. `--run` counts the affected event once in `errores` and exits with status 1. Check the organizer's verified address and delivery before retrying. Dry runs do not check delivery.
 
-**Repeat guest lists.** A keyed marker scoped to one event prevents a repeated CSV from recreating an erased attendee. Treat it as pseudonymous, not anonymous: someone with the event key and a candidate address can check a match. Keep it only for list suppression, never export it or use it for cross-event matching. Before enabling retention, confirm the lifetime of the event and its import capability. Removing the marker while imports are still possible can recreate a pass.
+**Repeat guest lists.** A keyed marker scoped to one event prevents a repeated CSV from recreating an erased attendee. Treat it as pseudonymous, not anonymous: someone with the event key and a candidate address can check a match. Restore event keys and markers together before restarting. Keep it only for list suppression, never export it or use it for cross-event matching. Before enabling retention, confirm the lifetime of the event and its import capability. Removing the marker while imports are still possible can recreate a pass.
 
 **Activation.** Only Nico sets `RUMBO_RETENTION=enabled`, after Resend confirms real notices (#60) and, where metrics are installed, historical totals are protected (#148). Once enabled, a persistent Node server runs the job hourly. On Vercel the automatic job never starts. On Vercel and other ephemeral hosts, an external scheduler must run `node scripts/retencion.mjs --run` hourly from `app/`.
 

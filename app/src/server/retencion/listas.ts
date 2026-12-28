@@ -9,7 +9,11 @@ function tag(root: Uint8Array, key: string): string {
 }
 
 export async function recordarEnLista(tx: Db, eventId: string, email: string): Promise<void> {
-  const { credentialRoot } = await getEventQrKeys(eventId, tx);
+  const existing = await findEventQrKeys(eventId, tx);
+  if (!existing && await tx.one("SELECT 1 FROM retention_list_tags WHERE event_id = ? LIMIT 1", [eventId])) {
+    throw new Error("Faltan las llaves del evento");
+  }
+  const { credentialRoot } = existing ?? await getEventQrKeys(eventId, tx);
   await tx.run("INSERT INTO retention_list_tags (event_id, tag) VALUES (?, ?) ON CONFLICT DO NOTHING",
     [eventId, tag(credentialRoot, emailKey(email))]);
 }
