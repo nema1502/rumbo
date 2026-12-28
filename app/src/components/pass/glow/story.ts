@@ -2,13 +2,12 @@
 // de la credencial, ni nada que sirva para entrar.
 import { MEDAL, SILHOUETTE } from "@/components/badge/Medal.tsx";
 import { ARO, BOX, TIP_COLOR, draw } from "@/components/marca/aro.ts";
-import { ACCENTS } from "@/world/flat/palette.ts";
-import type { WorldLook } from "@/world/types.ts";
+import type { Dress } from "./finish.ts";
 import type { GlowPaint } from "./glow.ts";
+
 import { CARD, ISLE, NUMBER_Y, PERSON, SEAL, eventOnCard, nameOnPlate, numberSize, plateTop } from "./layout.ts";
 import type { Moment } from "./moments.ts";
 import { pictureOf, withMargin } from "./picture.ts";
-import { lettersOn, type SkyLight } from "./sky.ts";
 
 export const STORY = { width: 1080, height: 1920 } as const;
 
@@ -56,24 +55,21 @@ function paintLit(pen: Pen, paint: GlowPaint): void {
 }
 
 /** Sin ella: el mismo marco y la misma isla, planos. */
-async function paintFlat(pen: Pen, root: HTMLElement, { accent }: WorldLook, sky: readonly string[], number: string): Promise<void> {
-  const shades = ACCENTS[accent];
-  pen.fillStyle = sky[0]!;
+async function paintFlat(pen: Pen, root: HTMLElement, { sky, stamp }: Dress, number: string): Promise<void> {
+  pen.fillStyle = sky[0];
   pen.fillRect(0, 0, WIDE, TALL);
   const frame = root.querySelector<SVGSVGElement>(".glow-frame")!;
   const box = withMargin(frame, FRAME_MARGIN);
   const [w, h] = [box.width * UNIT, box.height * UNIT];
   pen.drawImage(await pictureOf(frame, w * DENSITY, box), SPOT.x - w / 2, SPOT.y - h / 2, w, h);
-  pen.fillStyle = shades.accent[0];
-  pen.beginPath();
-  pen.roundRect(SPOT.x - SPOT.width / 2, TOP, SPOT.width, BOTTOM - TOP, CARD.round * UNIT);
-  pen.fill();
-  const isle = await pictureOf(root.querySelector<SVGSVGElement>(".glow-isle svg")!, ISLE.width * UNIT * DENSITY);
+  const ground = await pictureOf(root.querySelector<SVGSVGElement>(".glow-ground")!, SPOT.width * DENSITY);
+  pen.drawImage(ground, SPOT.x - SPOT.width / 2, TOP, SPOT.width, BOTTOM - TOP);
+  const isle = await pictureOf(root.querySelector<SVGSVGElement>(".glow-isle[data-worn] svg")!, ISLE.width * UNIT * DENSITY);
   pen.drawImage(isle, SPOT.x + ISLE.x * UNIT, SPOT.y + ISLE.y * UNIT, ISLE.width * UNIT, ISLE.height * UNIT);
   pen.font = `800 ${numberSize(number.length) * UNIT}px ${DISPLAY}`;
   pen.textAlign = "center";
   pen.textBaseline = "middle";
-  pen.fillStyle = accent === "yellow" ? INK : "#f5c451";
+  pen.fillStyle = stamp[1];
   pen.fillText(number, SPOT.x, SPOT.y + NUMBER_Y * UNIT);
   pen.textBaseline = "alphabetic";
 }
@@ -132,8 +128,7 @@ export async function sealNow(medal: SVGSVGElement, { name, role }: StoryWords, 
 }
 
 /** Lo que se lee sobre el arcoíris, con su borde. */
-export function writeWords(pen: Pen, { accent }: WorldLook, words: StoryWords): void {
-  const { ink, edge } = lettersOn(accent);
+export function writeWords(pen: Pen, { ink, edge }: Dress, words: StoryWords): void {
   const write = (text: string, x: number, y: number, font: string, align: CanvasTextAlign) => {
     [pen.font, pen.textAlign, pen.lineWidth, pen.lineJoin] = [font, align, 5, "round"];
     [pen.strokeStyle, pen.fillStyle] = [edge, ink];
@@ -141,6 +136,7 @@ export function writeWords(pen: Pen, { accent }: WorldLook, words: StoryWords): 
     pen.fillText(text, x, y);
   };
   const [left, right] = [SPOT.x - SPOT.width / 2 + 18, SPOT.x + SPOT.width / 2 - 18];
+
   const { lines, size } = eventOnCard(words.event);
   const px = size * UNIT;
   lines.forEach((line, i) => write(line, left, TOP + 18 + px * (0.86 + i * 1.06), `800 ${px}px ${DISPLAY}`, "left"));
@@ -150,18 +146,19 @@ export function writeWords(pen: Pen, { accent }: WorldLook, words: StoryWords): 
 }
 
 /** El nombre, sobre su papel, a caballo del borde. */
-export function writeName(pen: Pen, { name, role }: StoryWords): void {
+export function writeName(pen: Pen, { tag }: Dress, { name, role }: StoryWords): void {
   const { lines, size } = nameOnPlate(name);
   const px = size * UNIT;
   pen.font = `800 ${px}px ${DISPLAY}`;
   const width = Math.max(120, ...lines.map((line) => pen.measureText(line).width)) + 40;
   const height = 24 + lines.length * px * 1.02 + (role ? 18 : 0);
   const top = BOTTOM + 24 - height;
-  pen.fillStyle = PAPER;
+  [pen.fillStyle, pen.strokeStyle, pen.lineWidth] = [tag.paper, tag.line, 1.5];
   pen.beginPath();
   pen.roundRect(SPOT.x - width / 2, top, width, height, 17);
   pen.fill();
-  pen.fillStyle = INK;
+  pen.stroke();
+  pen.fillStyle = tag.ink;
   pen.textAlign = "center";
   lines.forEach((line, i) => pen.fillText(line, SPOT.x, top + 12 + px * (0.82 + i * 1.02)));
   if (!role) return;
@@ -175,7 +172,7 @@ const [LOGO, GAP, FOOT] = [30, 6, 652];
 const [ADDRESS, ADDRESS_ROOM] = [16, WIDE - 60 - LOGO - GAP];
 
 /** De dónde salió, para quien la recibe: la marca y la dirección, abajo de todo. */
-export function writeSource(pen: Pen, sky: readonly string[], light: SkyLight): void {
+export function writeSource(pen: Pen, { sky, light }: Dress): void {
   const ink = light === "night" ? PAPER : INK;
   [pen.font, pen.textAlign, pen.lineJoin] = [`700 ${ADDRESS}px ${TEXT}`, "left", "round"];
   const wide = pen.measureText(location.host).width;
@@ -183,7 +180,7 @@ export function writeSource(pen: Pen, sky: readonly string[], light: SkyLight): 
   pen.font = `700 ${ADDRESS * scale}px ${TEXT}`;
   const left = SPOT.x - (LOGO + GAP + wide * scale) / 2;
   // Atrás pasan los rayos del aura: las letras los apartan con el color del cielo
-  [pen.strokeStyle, pen.lineWidth, pen.fillStyle] = [sky[0]!, 6, ink];
+  [pen.strokeStyle, pen.lineWidth, pen.fillStyle] = [sky[0], 6, ink];
   pen.strokeText(location.host, left + LOGO + GAP, FOOT);
   pen.fillText(location.host, left + LOGO + GAP, FOOT);
   const mark = draw(ARO);
@@ -198,29 +195,27 @@ export function writeSource(pen: Pen, sky: readonly string[], light: SkyLight): 
 }
 
 export interface StoryOptions {
-  look: WorldLook;
-  sky: readonly string[];
-  /** La luz de ese cielo: con qué tinta se escribe encima. */
-  light: SkyLight;
+  /** El acabado que tiene puesto. */
+  dress: Dress;
   words: StoryWords;
   /** La luz, si este celular pudo prenderla. */
   paint: GlowPaint | null;
 }
 
 /** `root` es la credencial del final, como está en la página (GlowCard.tsx). */
-export async function paintStory(root: HTMLElement, { look, sky, light, words, paint }: StoryOptions): Promise<HTMLCanvasElement> {
+export async function paintStory(root: HTMLElement, { dress, words, paint }: StoryOptions): Promise<HTMLCanvasElement> {
   await Promise.all([document.fonts.load(`800 60px ${DISPLAY}`), document.fonts.load(`700 20px ${TEXT}`)]);
   const sheet = Object.assign(document.createElement("canvas"), STORY);
   const pen = sheet.getContext("2d")!;
   pen.scale(DENSITY, DENSITY);
   if (paint) paintLit(pen, paint);
-  else await paintFlat(pen, root, look, sky, words.number);
+  else await paintFlat(pen, root, dress, words.number);
   (await personNow(personIn(root), DENSITY))(pen);
-  writeWords(pen, look, words);
-  writeName(pen, words);
+  writeWords(pen, dress, words);
+  writeName(pen, dress, words);
   const medal = sealIn(root);
   if (medal) (await sealNow(medal, words, DENSITY))(pen);
-  writeSource(pen, sky, light);
+  writeSource(pen, dress);
   return sheet;
 }
 

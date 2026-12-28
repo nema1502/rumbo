@@ -49,7 +49,7 @@ export function Seal({ passId, accessKey, event, when, face, own, stage }: SealP
     if (step !== "waits") hasFallen.current = true;
   }, [step, hasFallen]);
   // La imagen y el video para compartir la llevan, y se arman cuando nada se mueve
-  useEffect(() => onMove(isReady && !isDown), [onMove, isReady, isDown]);
+  useEffect(() => onMove(step === "falls" || (isReady && !isDown)), [onMove, step, isReady, isDown]);
   useEffect(() => {
     if (hasBadge || !isComing) onKnown(hasBadge);
   }, [onKnown, hasBadge, isComing]);
