@@ -422,9 +422,9 @@ export function sponsor(root, { takes, words }, frame) {
   // La moneda cae justo a los dos segundos, y en el parado, a uno y medio
   const starts = coin - pick(700, 200);
   const time = cutting([[0, starts], [ENDS, starts + ENDS * 1000]]);
-  // Primero las monedas de adelante, y después cuántas personas son
+  // Primero las monedas de adelante, y después cuántas personas son. Abajo de todo asoma la hoja de la página: queda afuera
   const camera = pick(
-    [[OPENS + 0.3, { x: 1040, y: 560, zoom: 1.95 }], [OPENS + 2.1, { x: 720, y: 405, zoom: 1 }], [ENDS, { x: 720, y: 405, zoom: 1.035 }, (k) => k]],
+    [[OPENS + 0.3, { x: 1040, y: 560, zoom: 1.95 }], [OPENS + 2.1, { x: 720, y: 394, zoom: 1.03 }], [ENDS, { x: 720, y: 389, zoom: 1.062 }, (k) => k]],
     [[OPENS + 0.3, { x: 195, y: 520, zoom: 1.6 }], [OPENS + 1.3, { x: 195, y: 400, zoom: 1 }], [ENDS, { x: 195, y: 400, zoom: 1.03 }, (k) => k]],
   );
   const told = pick(OPENS + 1.8, OPENS + 1.1);
