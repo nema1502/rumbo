@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { attendanceLabels, metricas, percent } from "@/i18n/metricas.ts";
-import { LANG_COOKIE, LANG_HEADER } from "@/i18n/types.ts";
+import { langOfRequest } from "@/server/pedido.ts";
 import { teamAccess, teamMetrics } from "@/server/metricas-acceso.ts";
 import { eventTable } from "@/server/metricas.ts";
 import { csvCell } from "@/server/panel.ts";
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   if (params.get("formato") === "csv") {
     if (!await teamAccess(request)) return notFound();
-    const lang = (request.headers.get(LANG_HEADER) ?? request.cookies.get(LANG_COOKIE)?.value) === "en" ? "en" : "es";
+    const lang = langOfRequest(request);
     const events = await eventTable(params.get("dias"));
     const rows = events.map((e) => [e.title ?? metricas[lang].draft, e.issued, e.checkedIn, percent(lang, e.ratio)]);
     const csv = [attendanceLabels(lang), ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");

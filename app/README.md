@@ -22,7 +22,7 @@ You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation).
 
 ## Team metrics
 
-With Pollar enabled, set `RUMBO_TEAM_ACCOUNTS` on the server to a comma-separated list of public Stellar account addresses. Sign in as an organizer with a listed account to open `/metricas` or `GET /api/metricas` (today's figures, Bolivia time). An empty list or a single invalid entry disables both routes and triggers a server warning. Remove an account from the server setting to revoke access. This grants no access to event panels or attendee lists.
+Apply migrations 038 and 039 before setting `RUMBO_TEAM_ACCOUNTS`. With Pollar enabled, set `RUMBO_TEAM_ACCOUNTS` on the server to a comma-separated list of public Stellar account addresses. Sign in as an organizer with a listed account to open `/metricas` or `GET /api/metricas` (today's figures, Bolivia time). An empty list or a single invalid entry disables both routes and triggers a server warning. Remove an account from the server setting to revoke access. This grants no access to event panels or attendee lists.
 
 `/metricas?dias=7` compares the last 7, 30 (default) or 90 days including today with the preceding period. The daily browser estimate cannot be added across days. A period that starts before the first recorded visit has no visit total. Download attendance for events ending in the period at `/api/metricas?formato=csv&dias=7`; drafts have no name.
 

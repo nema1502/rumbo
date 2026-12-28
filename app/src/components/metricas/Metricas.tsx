@@ -36,8 +36,8 @@ export function Metricas({ data, lang }: { data: Dashboard; lang: Lang }) {
       </nav>
     </div>
     <div>
-      <strong>{date.formatRange(new Date(days[0].day), new Date(last.day))} · {t.comparison} ({days.length})</strong>
-      <p className="apagado chico">{t.today}: {show(last.events)} · {data.chain === "stellar" ? "Stellar" : "Solana"}</p>
+      <strong>{date.formatRange(new Date(days[0].day), new Date(last.day))}<br />{t.comparison} ({days.length})</strong>
+      <p className="apagado chico">{t.today}: {show(last.events)}<br />{data.chain === "stellar" ? "Stellar" : "Solana"}</p>
     </div>
     <div className="metricas-grid">
       {highlights.map((key) => {

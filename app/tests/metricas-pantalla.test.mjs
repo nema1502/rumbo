@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { StrKey } from "@stellar/stellar-sdk";
@@ -5,6 +6,11 @@ import { entornoDePrueba, paseDePrueba, pedido } from "./lib/entorno.mjs";
 import { dibujar } from "./lib/dibujar.mjs";
 
 entornoDePrueba();
+
+test("la guía pide las dos migraciones antes de habilitar el panel", () => {
+  const guide = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  assert.match(guide, /038.*039.*before.*RUMBO_TEAM_ACCOUNTS/i);
+});
 const { getMetrics, dashboard } = await import("../src/server/metricas.ts");
 const { getRepo } = await import("../src/server/repo.ts");
 const { countPublic, countLogin } = await import("../src/server/contar.ts");
@@ -28,6 +34,7 @@ test("sin datos, períodos acotados, tablas y cambios sin divisiones por cero", 
       assert.match(html, lang === "es" ? /sin dato/ : /no data/);
       assert.match(html, new RegExp(`href="\\?dias=${size}" aria-current="page"`));
       assert.equal(html.match(/<time /g)?.length, size);
+      assert.doesNotMatch(html, /·/);
       assert.doesNotMatch(html, /NaN|Infinity|undefined|\/admin\//);
     }
   }
@@ -92,6 +99,14 @@ test("período anterior, visitas, recorrido, asistencia y descarga solo del equi
       assert.match(csv, /"'=1,""a""",1,1,100/);
       assert.match(csv, /Borrador,0,0,sin dato/);
       assert.doesNotMatch(csv, /privado|Oculto/);
+      const english = await GET(await pedido("https://example.com/api/metricas?formato=csv&dias=7", {
+        method: "GET", headers: { cookie, "accept-language": "en-US" },
+      }));
+      assert.equal(english.status, 200);
+      const download = await english.text();
+      assert.match(download, /^Event,Sign-ups,Attended,Rate\r\n/);
+      assert.match(download, /Draft,0,0,no data/);
+      assert.doesNotMatch(download, /privado|Oculto/);
     }
   }
 });
