@@ -13,7 +13,7 @@
 .bill .scene-bar .marca { cursor: default; }
 .bill-price { --room: min(100vw, 560px) - 150px; --most: min(8.4rem, 16dvh); align-self: flex-start; margin-top: 6px; }
 .bill-things { align-self: flex-start; max-width: 100%; margin: 12px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.02rem/1.25 var(--texto); color: var(--tinta-2); }
-.bill .dial { --dial: var(--ring); --dial-face: var(--aro-de-noche); margin-top: 10px; }
+.bill .scene .dial { --dial: var(--ring); --dial-face: var(--aro-de-noche); margin-top: 10px; }
 .bill .dial-inside { inset: calc((100% - var(--plate)) / 2); }
 .bill-qr { width: 100%; padding: 2.4%; border-radius: 22px; background: var(--fondo-qr); }
 .bill-qr svg { display: block; width: 100%; height: auto; }
@@ -35,7 +35,7 @@
 
 /* ---------- Pagado ---------- */
 
-.paid { --gap: 20px; position: relative; display: flex; flex-direction: column; min-height: 100%; padding: calc(26px + env(safe-area-inset-top)) var(--gap) 0; background: var(--puerta-listo); color: var(--puerta-tinta); cursor: pointer; overflow: hidden; }
+.paid.flat { --gap: 20px; position: relative; display: flex; flex-direction: column; min-height: 100%; padding: calc(26px + env(safe-area-inset-top)) var(--gap) 0; background: var(--puerta-listo); color: var(--puerta-tinta); cursor: pointer; overflow: hidden; }
 .paid-price { --room: min(100vw, 1100px) - 46px; --most: 36dvh; margin: 5dvh 0 0; }
 .paid .booth { --booth: min(330px, 84vw, 40dvh); margin: auto auto 0; }
 .paid .bill-jar { width: 28cqw; margin-left: auto; }
@@ -67,7 +67,7 @@
   .bill .scene { display: grid; grid-template: 1fr auto auto auto auto auto 1fr / minmax(0, 1fr) auto; column-gap: 60px; padding-inline: var(--edge) calc(var(--edge) + 20px); }
   .bill .scene-bar { padding-inline: var(--edge); }
   .bill .scene-stage { display: contents; }
-  .bill .dial { grid-area: 1 / 2 / -1; align-self: center; margin: 0; }
+  .bill .scene .dial { grid-area: 1 / 2 / -1; align-self: center; margin: 0; }
   .bill .price-line { grid-area: 2 / 1; margin: 0; }
   .bill-price { --room: 40vw; --most: min(15rem, 30dvh); }
   .bill-things { grid-area: 3 / 1; }
@@ -76,8 +76,8 @@
   .bill .scene-action { grid-area: 6 / 1; width: min(360px, 100%); margin: 0; padding: 22px 0 0; }
   .bill .scene-isle { display: none; }
 
-  .paid { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) min(480px, 40vw); column-gap: 40px; padding: 40px max(48px, 50vw - 620px) 0; }
-  .paid-title { font-size: 4rem; }
+  .paid.flat { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) min(480px, 40vw); column-gap: 40px; padding: 40px max(48px, 50vw - 620px) 0; }
+  .paid .paid-title { font-size: 4rem; }
   .paid .price-line { grid-area: 2 / 1; align-self: center; }
   .paid-price { --room: min(56vw, 760px); --most: 52dvh; margin: 0; }
   .paid .booth { --booth: 100%; grid-area: 1 / 2 / -1; align-self: end; margin: 0; }

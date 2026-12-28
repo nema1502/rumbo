@@ -1,6 +1,6 @@
 /* La pantalla de quien paga (PayScene.tsx): el stand que le cobra, parado en el aro del evento; adelante, su personaje con la moneda en la
    mano y su nombre. Todo se acomoda al lugar que queda entre la barra y el botón, así entra también con las barras del navegador. */
-.pay { --rings-at: 50% 34%; }
+.scene.pay { --rings-at: 50% 34%; }
 .pay .scene-stage { padding-top: calc(58px + env(safe-area-inset-top)); }
 .fair {
   /* --high es lo que queda entre la barra de arriba y el botón. De ahí salen el stand y la persona, y dónde pisa cada uno. */
@@ -71,7 +71,7 @@
 /* ---------- En una computadora: el nombre y el botón a un lado, y la feria al otro ---------- */
 
 @media (min-width: 900px) {
-  .scene.pay { --edge: max(48px, 50vw - 620px); --rings-at: 68% 46%; padding: 0; }
+  section.scene.pay { --edge: max(48px, 50vw - 620px); --rings-at: 68% 46%; padding: 0; }
   .pay .scene-stage { width: 100%; padding: 0; }
   .pay .scene-bar { padding-inline: var(--edge); }
   .fair {

@@ -16,8 +16,8 @@ body:has(.till) > .cabecera, body:has(.till) > .pie { display: none; }
 }
 .till-sign h1 { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: calc(var(--name-size) * var(--sign, 1)); line-height: 1; letter-spacing: -0.045em; }
 .till-sign img { flex: none; width: 42px; height: 42px; padding: 3px; border-radius: 12px; object-fit: contain; background: var(--fondo-logo); }
-.till-menu > summary { background: color-mix(in srgb, var(--paint-ink) 14%, transparent); color: inherit; }
-.till-menu .pop-body { width: min(290px, 100vw - 24px); display: grid; }
+.till-sign .till-menu > summary { background: color-mix(in srgb, var(--paint-ink) 14%, transparent); color: inherit; }
+.till-menu[open] > .pop-body { width: min(290px, 100vw - 24px); display: grid; }
 .till-menu .boton { width: 100%; min-height: 56px; border-color: transparent; background: color-mix(in srgb, var(--tinta) 9%, transparent); font: 800 1.15rem/1.1 var(--display); letter-spacing: -0.02em; }
 .till-menu-row { display: flex; gap: 8px; }
 .till-sign + .awning { --awning: 40px; }
@@ -91,6 +91,7 @@ body:has(.till) > .cabecera, body:has(.till) > .pie { display: none; }
 .till-sheet::backdrop { background: var(--velo); }
 .till-sheet-inside { position: relative; display: grid; gap: 14px; padding: 18px var(--gap, 16px) calc(16px + env(safe-area-inset-bottom)); }
 .round-button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--tinta) 12%, transparent); color: inherit; cursor: pointer; }
+.scene-bar .round-button { color: inherit; }
 .till-close { position: absolute; z-index: 2; right: 12px; top: 12px; }
 .new-good { display: grid; justify-items: center; }
 .new-good .good { width: min(150px, 20dvh); }

@@ -10,7 +10,7 @@
 .bill-waits .boton { grid-column: 1 / -1; min-height: 68px; border-radius: 28px; font: 800 1.5rem/1.05 var(--display); letter-spacing: -0.02em; }
 
 .going-back { position: fixed; z-index: 25; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; padding: 24px; background: var(--papel); color: var(--tinta); }
-.going-back .dial { --dial: min(330px, 84vw); --dial-face: var(--aro-de-noche); margin: 0; }
+.going-back .dial[data-needle] { --dial: min(330px, 84vw); --dial-face: var(--aro-de-noche); margin: 0; }
 .going-back .coin { --coin: 84px; }
 .going-back p { margin: 0; font: 800 clamp(2rem, 9.5vw, 3rem)/0.98 var(--display); letter-spacing: -0.04em; text-align: center; text-wrap: balance; }
 
