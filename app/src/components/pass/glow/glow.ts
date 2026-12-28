@@ -36,6 +36,8 @@ export interface GlowHandle extends GlowPaint {
   copy(): (Pick<GlowPaint, "at"> & { close(): void }) | null;
   /** Si está quieta: lo que cuesta, se hace en ese momento. */
   isResting(): boolean;
+  /** Algo le pegó: las luces prendidas crecen de golpe, y se asientan solas. */
+  strike(): void;
   close(): void;
 }
 
@@ -45,6 +47,8 @@ const LAMP: Lean = [-0.3, -0.55];
 export const MOST_LEAN = 13;
 /** Lo que el arte se sale de la credencial, en trescientosavos: la isla es más ancha que ella. */
 export const BLEED = 28;
+/** Con cuánta fuerza crecen las luces con un golpe: llegan a un cuarto más. */
+const STRUCK = 4.5;
 const WAVE_MS = 1100;
 /** El número cae un poco después de que se hizo la luz. */
 const STAMP_AT_MS = 420;
@@ -177,6 +181,11 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
   };
   return {
     isResting: () => ticking === 0,
+    strike() {
+      if (isStill()) return;
+      for (const light of lights) if (light.target > 0) light.velocity += STRUCK;
+      wake();
+    },
     restore,
     at: (size, at) => paintAt({ aura, art, auraCanvas, artCanvas, relief, glow }, size, at),
     copy() {

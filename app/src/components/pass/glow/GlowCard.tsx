@@ -14,13 +14,35 @@ import { filmStory } from "./film.ts";
 import "./glow.css";
 import { mountGlow, type GlowHandle } from "./glow.ts";
 import { GlowFrame } from "./GlowFrame.tsx";
-import { nameOnPlate, numberSize } from "./layout.ts";
+import { eventOnCard, nameOnPlate, numberSize, plateTop } from "./layout.ts";
 import { lettersOn, lightOf, skyAt } from "./sky.ts";
-import { paintStory, storyFile, type StoryWords } from "./story.ts";
+import { paintStory, sealIn, storyFile, type StoryWords } from "./story.ts";
 import { StoryDialog } from "./StoryDialog.tsx";
 
 /** La imagen, y después el video, se arman un rato después de que todo quedó quieto: así ya están cuando los piden. */
 const PREPARE_MS = 1800;
+
+/** Cada cuánto se fija de nuevo si ya puede. */
+const RETRY_MS = 500;
+
+/** Lo que la credencial y su sello (badge/Seal.tsx) se cuentan. */
+export interface SealStage {
+  /** La historia está abierta, y tapa la credencial: el sello espera. */
+  isCovered: boolean;
+  /** Ya se sabe si hay insignia: la imagen y el video la llevan. */
+  onKnown: (hasSeal: boolean) => void;
+  /** Está por caer, o cayendo: lo que cuesta espera, para no trabarla. */
+  onMove: (isMoving: boolean) => void;
+  /** Pegó: la luz lo siente. */
+  strike: () => void;
+}
+
+/** La imagen, y si lleva el sello. */
+interface Story {
+  sheet: HTMLCanvasElement;
+  file: File;
+  hasSeal: boolean;
+}
 
 interface GlowCardProps {
   look: WorldLook;
@@ -41,56 +63,87 @@ interface GlowCardProps {
   action?: ReactNode;
   /** Una línea debajo de los botones. */
   foot?: ReactNode;
+  /** El sello de haber estado, que se pega abajo a la izquierda. */
+  seal?: (stage: SealStage) => ReactNode;
 }
 
-export function GlowCard({ look, places, others, place, hour, glow, words, lead, title, action, foot }: GlowCardProps) {
+export function GlowCard({ look, places, others, place, hour, glow, words, lead, title, action, foot, seal }: GlowCardProps) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const paint = useRef<GlowHandle | null>(null);
-  const [story, setStory] = useState<{ sheet: HTMLCanvasElement; file: File } | null>(null);
+  const [story, setStory] = useState<Story | null>(null);
+  const taken = useRef<Story | null>(null);
   const [film, setFilm] = useState<File | null>(null);
   const [isOpen, setOpen] = useState(false);
   /** Con la historia abierta la credencial queda tapada, y el video ya no espera a que esté quieta. */
   const isCovered = useRef(false);
+  /** Ya se probó prender la luz, haya podido o no. */
+  const [isLit, setLit] = useState(false);
+  /** Null mientras no se sabe: la imagen y el video lo esperan, para no hacerse dos veces. */
+  const [hasSeal, setHasSeal] = useState<boolean | null>(seal ? null : false);
+  const isSealMoving = useRef(false);
   const [sky, light] = [skyAt(hour), lightOf(hour)];
   // Lo que se pinta no cambia mientras está a la vista: se toma lo que había al abrirla.
   const drawn = useRef({ look, sky, light, place, glow, words });
 
   const make = useCallback(async () => {
+    const hasSeal = sealIn(root.current!) !== null;
     const sheet = await paintStory(root.current!, { ...drawn.current, paint: paint.current });
-    return { sheet, file: await storyFile(sheet) };
+    return { sheet, file: await storyFile(sheet), hasSeal };
+  }, []);
+  const keep = useCallback((next: Story | null) => {
+    taken.current = next;
+    setStory(next);
   }, []);
 
   useEffect(() => {
     let isGone = false;
-    let timer: ReturnType<typeof setTimeout>;
-    const gone = new AbortController();
-    const prepare = async () => {
-      if (isGone) return;
-      if (paint.current && !paint.current.isResting()) return void (timer = setTimeout(() => void prepare(), 500));
-      const ready = await make().catch(() => null);
-      if (isGone) return;
-      setStory(ready);
-      if (!paint.current || isStill()) return;
-      const isFree = () => isCovered.current || Boolean(paint.current?.isResting());
-      const moving = await filmStory(root.current!, { ...drawn.current, paint: paint.current, isFree, signal: gone.signal }).catch(() => null);
-      if (!isGone) setFilm(moving);
-    };
     void mountGlow(root.current!, drawn.current)
       .catch(() => null)
       .then((handle) => {
         if (isGone) return handle?.close();
         paint.current = handle;
-        timer = setTimeout(() => void prepare(), PREPARE_MS);
+        setLit(true);
       });
+    return () => {
+      isGone = true;
+      paint.current?.close();
+      paint.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isLit || hasSeal === null) return;
+    let isGone = false;
+    const gone = new AbortController();
+    const isQuiet = () => !isSealMoving.current && (paint.current?.isResting() ?? true);
+    const prepare = async () => {
+      if (isGone) return;
+      // La que se está mirando no se cambia por otra: si le falta el sello, se hace de nuevo cuando la cierre
+      const hasTaken = taken.current?.hasSeal === hasSeal;
+      if (!isQuiet() || (isCovered.current && taken.current && !hasTaken)) return void (timer = setTimeout(() => void prepare(), RETRY_MS));
+      if (!hasTaken) {
+        const ready = await make().catch(() => null);
+        if (isGone) return;
+        setFilm(null);
+        keep(ready);
+      }
+      if (!paint.current || isStill()) return;
+      const isFree = () => isCovered.current || isQuiet();
+      const medal = taken.current?.hasSeal ? sealIn(root.current!) : null;
+      const moving = await filmStory(root.current!, { ...drawn.current, paint: paint.current, medal, isFree, signal: gone.signal }).catch(() => null);
+      if (!isGone) setFilm(moving);
+    };
+    let timer = setTimeout(() => void prepare(), PREPARE_MS);
     return () => {
       isGone = true;
       gone.abort();
       clearTimeout(timer);
-      paint.current?.close();
-      paint.current = null;
     };
-  }, [make]);
+  }, [isLit, hasSeal, make, keep]);
+
+  /** Son siempre las mismas: el sello no vuelve a caer porque se abra la historia. */
+  const calls = useMemo(() => ({ onKnown: setHasSeal, onMove: (isMoving: boolean) => void (isSealMoving.current = isMoving), strike: () => paint.current?.strike() }), []);
 
   // Tapó el botón que se acababa de tocar: el foco pasa a lo que llegó, si la persona no está en otra parte de la página.
   useEffect(() => {
@@ -100,7 +153,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
   }, []);
 
   const share = async () => {
-    if (!story) setStory(await make().catch(() => null));
+    if (!story) keep(await make().catch(() => null));
     isCovered.current = true;
     setOpen(true);
   };
@@ -108,10 +161,11 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
   const isle = useMemo(() => <FlatMap look={look} places={places} inside={others} light="day" paperFlag />, [look, places, others]);
 
   const plate = nameOnPlate(words.name);
+  const heading = eventOnCard(words.event);
   // La página tiene un solo título principal: el del final, o el nombre
   const Name = title ? "p" : "h1";
   const { ink, edge } = lettersOn(look.accent);
-  const style = { ...eventColors(look), "--sky": sky[0], "--ink": ink, "--edge": edge, "--digits": numberSize(words.number.length), "--name": plate.size } as CSSProperties;
+  const style = { ...eventColors(look), "--sky": sky[0], "--ink": ink, "--edge": edge, "--digits": numberSize(words.number.length), "--name": plate.size, "--heading": heading.size, "--plate": plateTop(plate.lines.length, Boolean(words.role)) } as CSSProperties;
   return (
     <div ref={root} className="glow" style={style} data-light={light} data-foot={foot ? "" : undefined}>
       <canvas className="glow-aura" aria-hidden="true" />
@@ -125,7 +179,11 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
         <article className="glow-card" data-accent={look.accent}>
           <div className="glow-isle">{isle}</div>
           <canvas className="glow-art" aria-hidden="true" />
-          <p className="glow-event" data-dato>{words.event}</p>
+          <p className="glow-event" data-dato>
+            {heading.lines.map((line) => (
+              <span key={line}>{line} </span>
+            ))}
+          </p>
           <p className="glow-when" data-dato>
             <span>{words.date}</span> <b>{words.time}</b>
           </p>
@@ -143,6 +201,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
             ))}
             {words.role && <small>{words.role}</small>}
           </Name>
+          {seal?.({ ...calls, isCovered: isOpen })}
         </article>
       </div>
       <div className="scene-action glow-actions">

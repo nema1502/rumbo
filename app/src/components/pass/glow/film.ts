@@ -8,7 +8,7 @@ import { MOST_LEAN, type GlowHandle } from "./glow.ts";
 import { FPS, momentsOf, type Moment } from "./moments.ts";
 import { isSound, mp4, type Frame, type Made } from "./mp4.ts";
 import { openPane } from "./pane.ts";
-import { SPOT, TALL, UNIT, WIDE, personIn, personNow, placeArt, writeName, writeSource, writeWords, type Pen, type StoryOptions } from "./story.ts";
+import { SPOT, TALL, UNIT, WIDE, personIn, personNow, placeArt, sealNow, writeName, writeSource, writeWords, type Pen, type StoryOptions } from "./story.ts";
 
 /** Los dos lados son múltiplos de 16. Hay celulares que recortan lo que sobra, y 1080 no lo es. */
 const SIZE = { width: 720, height: 1280 } as const;
@@ -77,13 +77,15 @@ async function configFor(): Promise<VideoEncoderConfig | null> {
 export interface FilmOptions extends Pick<StoryOptions, "look" | "sky" | "light" | "words"> {
   paint: GlowHandle;
   glow: Glow;
+  /** La medalla de haber estado, si la imagen la lleva: el video empieza igual que ella. */
+  medal: SVGSVGElement | null;
   /** Si la placa está libre. Mientras no, el video espera: lo que se ve va primero. */
   isFree: () => boolean;
   signal: AbortSignal;
 }
 
 /** Se hace después de la imagen (story.ts), que ya trajo las letras. Null si este navegador no sabe, o si ya no hace falta. */
-export async function filmStory(root: HTMLElement, { look, sky, light, words, paint: shown, glow, isFree, signal }: FilmOptions): Promise<File | null> {
+export async function filmStory(root: HTMLElement, { look, sky, light, words, paint: shown, glow, medal, isFree, signal }: FilmOptions): Promise<File | null> {
   const config = await configFor();
   const paint = config && shown.copy();
   const film = paint && openPane(document.createElement("canvas"), FILM);
@@ -104,6 +106,7 @@ export async function filmStory(root: HTMLElement, { look, sky, light, words, pa
   try {
     encoder.configure(config);
     const personAt = await greeting(personIn(root));
+    const stick = medal && (await sealNow(medal, words, DENSITY));
     // El pie no se inclina con la credencial: va atrás, con su luz
     const [back, card, text] = [sheetOf(), sheetOf(), sheetOf()];
     const foot = sheetOf();
@@ -114,7 +117,7 @@ export async function filmStory(root: HTMLElement, { look, sky, light, words, pa
     film.set({ uCenter: [SPOT.x * DENSITY, SPOT.y * DENSITY] });
     const points = new Uint8Array(SIZE.width * SIZE.height * 1.5);
     let i = 0;
-    for (const moment of momentsOf(glow, words.number !== "")) {
+    for (const moment of momentsOf(glow, words.number !== "", medal !== null)) {
       do await wait(isFree() ? 0 : 150);
       while (!signal.aborted && !hasFailed && (encoder.encodeQueueSize > 2 || !isFree()));
       if (signal.aborted || hasFailed) return null;
@@ -123,6 +126,7 @@ export async function filmStory(root: HTMLElement, { look, sky, light, words, pa
       placeArt(card, lit);
       personAt(moment.greets)(card);
       card.drawImage(text.canvas, 0, 0, WIDE, TALL);
+      stick?.(card, moment);
       for (const layer of [lit.aura, foot.canvas]) back.drawImage(layer, 0, 0, WIDE, TALL);
       film.picture("uBack", back.canvas);
       film.picture("uCard", card.canvas);

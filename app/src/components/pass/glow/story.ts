@@ -1,10 +1,12 @@
 // La imagen para compartir: 1080 por 1920, armada en el celular con lo mismo que se ve en la pantalla. No lleva el QR, ni el enlace
 // de la credencial, ni nada que sirva para entrar.
+import { MEDAL, SILHOUETTE } from "@/components/badge/Medal.tsx";
 import { ARO, BOX, TIP_COLOR, draw } from "@/components/marca/aro.ts";
 import { ACCENTS } from "@/world/flat/palette.ts";
 import type { WorldLook } from "@/world/types.ts";
 import type { GlowPaint } from "./glow.ts";
-import { CARD, ISLE, NUMBER_Y, PERSON, nameOnPlate, numberSize } from "./layout.ts";
+import { CARD, ISLE, NUMBER_Y, PERSON, SEAL, eventOnCard, nameOnPlate, numberSize, plateTop } from "./layout.ts";
+import type { Moment } from "./moments.ts";
 import { pictureOf, withMargin } from "./picture.ts";
 import { lettersOn, type SkyLight } from "./sky.ts";
 
@@ -39,15 +41,6 @@ const TEXT = '"Inter", system-ui, sans-serif';
 const [INK, PAPER] = ["#0f1c2e", "#fff7ec"];
 
 export type Pen = CanvasRenderingContext2D;
-
-/** Parte un nombre en dos renglones parejos, si no entra en uno. */
-function balanced(pen: Pen, text: string, most: number): string[] {
-  const words = text.split(" ");
-  if (words.length === 1 || pen.measureText(text).width <= most) return [text];
-  const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
-  const widest = (lines: string[]) => Math.max(...lines.map((line) => pen.measureText(line).width));
-  return splits.sort((a, b) => widest(a) - widest(b))[0]!;
-}
 
 /** El arte de la credencial, en su lugar. */
 export function placeArt(pen: Pen, { art, bleed }: ReturnType<GlowPaint["at"]>): void {
@@ -96,6 +89,48 @@ export async function personNow(person: SVGSVGElement, density: number): Promise
 }
 export const personIn = (root: HTMLElement): SVGSVGElement => root.querySelector<SVGSVGElement>(".glow-person svg")!;
 
+/** El dibujo de la medalla ya está en la página, pegado o esperando para caer (badge/Seal.tsx). Null si no hay. */
+export const sealIn = (root: HTMLElement): SVGSVGElement | null => root.querySelector<SVGSVGElement>(".seal-medal .medal");
+/** El borde de calcomanía de la medalla se sale un poco de su papel, y tiene que entrar entera en la imagen. */
+const [SEAL_MARGIN, SEAL_EDGE] = [8, 8];
+/** Cuánto gira mientras baja, en grados, y desde qué altura. */
+const [SEAL_SPIN, SEAL_LIFT] = [62, 70];
+
+/** El sello de haber estado, en su esquina o cayendo hacia ella. */
+export async function sealNow(medal: SVGSVGElement, { name, role }: StoryWords, density: number): Promise<(pen: Pen, moment?: Pick<Moment, "seal" | "flash">) => void> {
+  const side = SEAL.size * UNIT;
+  const box = withMargin(medal, SEAL_MARGIN);
+  const wide = (side * box.width) / medal.viewBox.baseVal.width;
+  const picture = await createImageBitmap(await pictureOf(medal, wide * density * 1.5, box));
+  const x = Math.max(SPOT.x - SPOT.width / 2 + SEAL.x * UNIT, side / 2 + SEAL_EDGE);
+  const y = BOTTOM - (plateTop(nameOnPlate(name).lines.length, Boolean(role)) + 2) * UNIT - side / 2;
+  return (pen, { seal, flash } = { seal: 1, flash: 0 }) => {
+    if (seal <= 0) return;
+    const above = Math.max(0, seal - 1);
+    pen.save();
+    pen.translate(x, y);
+    // Su sombra, y el destello del golpe
+    pen.fillStyle = `rgba(8, 15, 27, ${(0.42 * Math.min(1, seal)) / (1 + 3 * above)})`;
+    pen.beginPath();
+    pen.arc(0, side * 0.05, side * 0.41 * Math.min(1, seal), 0, 2 * Math.PI);
+    pen.fill();
+    if (flash > 0) {
+      // El mismo de la página: la silueta de la medalla, que se estira hasta el doble
+      const stretch = (side / (2 * MEDAL.reach)) * (2 - flash);
+      pen.save();
+      pen.rotate((SEAL.tilt * Math.PI) / 180);
+      pen.scale(stretch, stretch);
+      pen.fillStyle = `rgba(255, 240, 189, ${flash})`;
+      pen.fill(new Path2D(SILHOUETTE));
+      pen.restore();
+    }
+    pen.translate(above * SEAL_LIFT * 0.6, -above * SEAL_LIFT);
+    pen.rotate(((SEAL.tilt - above * SEAL_SPIN) * Math.PI) / 180);
+    pen.drawImage(picture, (-wide * seal) / 2, (-wide * seal) / 2, wide * seal, wide * seal);
+    pen.restore();
+  };
+}
+
 /** Lo que se lee sobre el arcoíris, con su borde. */
 export function writeWords(pen: Pen, { accent }: WorldLook, words: StoryWords): void {
   const { ink, edge } = lettersOn(accent);
@@ -106,10 +141,10 @@ export function writeWords(pen: Pen, { accent }: WorldLook, words: StoryWords): 
     pen.fillText(text, x, y);
   };
   const [left, right] = [SPOT.x - SPOT.width / 2 + 18, SPOT.x + SPOT.width / 2 - 18];
-  const title = `800 21px ${DISPLAY}`;
-  pen.font = title;
-  balanced(pen, words.event, 158).forEach((line, i) => write(line, left, TOP + 36 + i * 22.5, title, "left"));
-  write(words.time, right, TOP + 57, title, "right");
+  const { lines, size } = eventOnCard(words.event);
+  const px = size * UNIT;
+  lines.forEach((line, i) => write(line, left, TOP + 18 + px * (0.86 + i * 1.06), `800 ${px}px ${DISPLAY}`, "left"));
+  write(words.time, right, TOP + 57, `800 21px ${DISPLAY}`, "right");
   write(words.date, right, TOP + 33, `700 14.5px ${TEXT}`, "right");
   if (words.number) write(words.lead, SPOT.x, TOP + 102, `800 23px ${DISPLAY}`, "center");
 }
@@ -183,6 +218,8 @@ export async function paintStory(root: HTMLElement, { look, sky, light, words, p
   (await personNow(personIn(root), DENSITY))(pen);
   writeWords(pen, look, words);
   writeName(pen, words);
+  const medal = sealIn(root);
+  if (medal) (await sealNow(medal, words, DENSITY))(pen);
   writeSource(pen, sky, light);
   return sheet;
 }

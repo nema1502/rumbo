@@ -43,3 +43,28 @@ export function nameOnPlate(name: string): { lines: string[]; size: number } {
   const lines = cut === undefined ? [name] : [name.slice(0, cut), name.slice(cut + 1)];
   return { lines, size: Math.min(lines.length > 1 ? 23 : 30, Math.floor(NAME_ROOM / Math.max(...lines.map(emWidth)))) };
 }
+
+/** El lugar del nombre del evento, arriba a la izquierda, y lo que puede bajar antes de tocar lo que va sobre el número. */
+const EVENT_ROOM = 172;
+const [EVENT_SIZE, THREE_LINES] = [22, 19];
+/** `emWidth` cuenta las letras más apretadas de lo que van acá. */
+const LOOSE = 0.025;
+
+/** El nombre del evento, entero y lo más grande que entre: en uno o dos renglones, o en tres más chicos. */
+export function eventOnCard(name: string): { lines: string[]; size: number } {
+  const words = name.trim().split(/\s+/);
+  const wide = (line: string) => emWidth(line) + line.length * LOOSE;
+  const cuts = (count: number, rest: readonly string[]): string[][] =>
+    count === 1 ? [[rest.join(" ")]] : rest.slice(1).flatMap((_, i) => cuts(count - 1, rest.slice(i + 1)).map((lines) => [rest.slice(0, i + 1).join(" "), ...lines]));
+  const fits = [1, 2, 3].flatMap((count) =>
+    cuts(count, words).map((lines) => ({ lines, size: Math.floor(10 * Math.min(count === 3 ? THREE_LINES : EVENT_SIZE, EVENT_ROOM / Math.max(...lines.map(wide)))) / 10 })),
+  );
+  // Con menos renglones primero: a igual tamaño gana el de menos, y entre esos el más parejo
+  return fits.sort((a, b) => b.size - a.size || a.lines.length - b.lines.length || Math.max(...a.lines.map(wide)) - Math.max(...b.lines.map(wide)))[0]!;
+}
+
+/** El sello de haber estado, a caballo del borde de la izquierda y encima del papel del nombre: cuánto mide, dónde va su centro, contado desde el borde, y cuánto queda torcido. */
+export const SEAL = { size: 138, x: 4, tilt: -9 } as const;
+
+/** Hasta dónde sube el papel del nombre desde el borde de abajo: el sello va encima, sin taparlo. */
+export const plateTop = (lines: number, hasRole: boolean): number => 18 + (lines - 1) * 24 + (hasRole ? 18 : 0);
