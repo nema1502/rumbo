@@ -43,6 +43,7 @@ function pantalla(lang, revoked = false) {
     "@/server/evento/lugar.tsx": { eventPlace: () => ({}) },
     "@/server/repo.ts": { getRepo: () => ({ getEventBySlug: slug => slug === event.slug ? event : null }) },
     "@/server/stands.ts": { getPassRoute: () => null },
+    "@/server/verificacion.ts": { certificateHref: async () => null },
     "@/world/templates.ts": { defaultLook: () => ({}) },
     "@/server/mailer.ts": { getMailer: () => ({ kind: "resend" }) },
   };

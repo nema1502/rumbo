@@ -6,7 +6,11 @@ export const panel = {
   es: {
     "panel.titulo": "Panel de quien organiza",
     "panel.editar": "Editar el evento",
+    "panel.editar.porLista": "Solo por lista",
+    "panel.editar.porListaAyuda": "El evento no sale en el inicio y nadie se inscribe por su cuenta. Podés importar la lista o agregar personas en la puerta.",
+    "panel.editar.porListaServidor": "El servidor también exige lista. Aunque desmarques la casilla, la inscripción pública seguirá cerrada hasta que quiten el evento de la configuración del servidor.",
     "panel.editar.descripcion": "Descripción",
+    "panel.editar.listaNoDisponible": "Solo por lista todavía no está disponible. No se guardaron los cambios.",
     "panel.editar.errorDescripcion": "La descripción es muy larga. Usá hasta 2000 caracteres.",
     "panel.editar.zona": "Horarios en la zona del evento: {zona}.",
     "panel.editar.vence": "Si guardás este cambio, los códigos de puesto vencerán el {fecha} ({zona}).",
@@ -75,6 +79,7 @@ export const panel = {
     "panel.contador.sinTerminarDePreparar": "Sin terminar de preparar: {n}",
     "panel.contador.ninguno": "Todavía ninguno",
 
+    "panel.cadena.reinicio": "El registro público se reinició y ya no muestra este evento. Rumbo guardó una copia de esta operación:",
     "panel.cadena.boton": "Verificar el registro del evento",
     "panel.cadena.trabajando": "Verificando el registro del evento",
     "panel.cadena.nunca": "Todavía no se verificó el registro del evento.",
@@ -355,7 +360,11 @@ export const panel = {
   en: {
     "panel.titulo": "Organizer panel",
     "panel.editar": "Edit the event",
+    "panel.editar.porLista": "List only",
+    "panel.editar.porListaAyuda": "The event stays off the home page and nobody can sign up on their own. You can import the list or add people at the door.",
+    "panel.editar.porListaServidor": "The server also requires a list. Even if you uncheck this box, public registration will stay closed until the event is removed from the server settings.",
     "panel.editar.descripcion": "Description",
+    "panel.editar.listaNoDisponible": "List-only registration is not available yet. No changes were saved.",
     "panel.editar.errorDescripcion": "The description is too long. Use up to 2000 characters.",
     "panel.editar.zona": "Times are in the event’s time zone: {zona}.",
     "panel.editar.vence": "If you save this change, station codes will expire on {fecha} ({zona}).",
@@ -424,6 +433,7 @@ export const panel = {
     "panel.contador.sinTerminarDePreparar": "Still being set up: {n}",
     "panel.contador.ninguno": "None yet",
 
+    "panel.cadena.reinicio": "The public record was reset and no longer shows this event. Rumbo saved a copy of this operation:",
     "panel.cadena.boton": "Verify the event record",
     "panel.cadena.trabajando": "Verifying the event record",
     "panel.cadena.nunca": "The event record has not been verified yet.",

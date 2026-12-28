@@ -26,6 +26,7 @@ export const vivo = {
     "vivo.sorteo.nota":
       "Participa quien entró. Al cerrarla, quien entre después ya no suma: la lista que se ve es la que se sortea. Lleva solo códigos de credencial, sin nombres ni correos, y una huella para comprobar que es la misma.",
     "vivo.sorteo.huella": "Huella",
+    "vivo.sorteo.ganador": "Ya se anotó un ganador. La lista no se puede cambiar.",
     "vivo.sorteo.error": "No se pudo cambiar la lista. Probá de nuevo.",
 
     "vivo.proyector.ayuda": "Abrilo en la otra computadora.",
@@ -60,6 +61,7 @@ export const vivo = {
     "vivo.sorteo.nota":
       "Whoever came in takes part. Once it's locked, people who come in later don't count: the list you see is the one raffled. It has only pass codes, no names or emails, and a fingerprint to check it's the same one.",
     "vivo.sorteo.huella": "Fingerprint",
+    "vivo.sorteo.ganador": "A winner has already been recorded. The list can’t be changed.",
     "vivo.sorteo.error": "The list couldn't be changed. Try again.",
 
     "vivo.proyector.ayuda": "Open it on the other computer.",

@@ -4,6 +4,21 @@ import { Why } from "@/components/aura/Why.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { Answers, QuestionId } from "./questions.ts";
 
+/** Por qué se pide cada cosa, y a dónde van los datos. En otra pestaña: lo que ya se contestó no se pierde. */
+export function AskWhy({ why }: { why: readonly string[] }) {
+  const t = useT();
+  return (
+    <Why title={t("aura.porque")}>
+      {why.map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+      <a className="enlace" href="/privacidad" target="_blank" rel="noopener">
+        {t("nav.privacidad")}
+      </a>
+    </Why>
+  );
+}
+
 export function SmallPrint({ question, answers, why }: { question: QuestionId; answers: Answers; why: readonly string[] }) {
   const t = useT();
   if (question === "name") return null;
@@ -12,11 +27,7 @@ export function SmallPrint({ question, answers, why }: { question: QuestionId; a
   return (
     <>
       {line && <span>{t(line)}</span>}
-      <Why title={t("aura.porque")}>
-        {why.map((text) => (
-          <p key={text}>{text}</p>
-        ))}
-      </Why>
+      <AskWhy why={why} />
     </>
   );
 }

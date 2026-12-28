@@ -45,7 +45,7 @@ La isla de cada evento es también su tapa: en la lista, en su página y en la i
 
 ## Los eventos que entran solo por lista
 
-Hay eventos cuya inscripción corre por fuera (otra plataforma, un formulario propio) y acá solo se importa la lista aprobada. Se anotan en `RUMBO_LIST_ONLY_EVENTS` (el final de su `/e/<evento>`, separados por coma; ver `.env.example`) y `por-lista.ts` los reconoce. Para esos eventos:
+Hay eventos cuya inscripción corre por fuera (otra plataforma, un formulario propio) y acá solo se importa la lista aprobada. En el panel del evento publicado, marcá **Editar el evento → Solo por lista** y guardá. La casilla se guarda en `events.list_only`. Si todavía falta la migración 043 en Postgres, se pueden crear y editar eventos normalmente, pero al intentar activar la casilla el panel responde `503 { error: "unavailable" }` sin guardar ningún cambio. Después de migrar se puede activar sin reiniciar. `por-lista.ts` también respeta `RUMBO_LIST_ONLY_EVENTS` para los eventos de antes: basta con una de las dos condiciones. Para esos eventos:
 
 - No salen en el inicio, y su página muestra el afiche con una línea en lugar de las entradas: "La inscripción a este evento la lleva quien organiza". Se abre con su enlace y no se ofrece a los buscadores. `/e/<evento>/inscripcion` y `/e/<evento>/equipo` vuelven a esa página.
 - Ninguna puerta pública inscribe: el formulario, el formulario con la cuenta propia y su paso de firma, el de equipos y la API (`403 { error: "list_only" }`, también en `.../inscripcion/firma`) contestan que no, sin guardar nada. Vale igual si se entra por una dirección vieja del evento: primero se resuelve el evento y después se mira su dirección de ahora.
