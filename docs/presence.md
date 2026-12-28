@@ -183,7 +183,7 @@ pnpm demo:sponsor   # the same event with fourteen sample people, or to finish i
 
 Whoever shows a printed pass, is marked by hand, or uses a browser that cannot keep a key gets in anyway and does not count.
 
-`pnpm door` publishes an event, opens a pool of 5 test USDC with the test account and registers three people. A phone at the door reads them without a connection: two with both signatures and one with the printed pass. All three get in. Two count, and only after that phone is authorized. Then it plays the game and sponsors another event with a key of its own, and checks that the key is in no request. It compares the app, the contract and the balances along the way, and makes fourteen attempts to cheat, each of which has to fail for its own reason. If `pnpm demo` is running it uses that app; if not, it starts one with new accounts. The phones are keys inside the script, running the code of the real ones. We also did the journey by clicking in Chrome, with both phones offline.
+`pnpm door` publishes an event, opens a pool of 5 test USDC with the test account and registers three people. A phone at the door reads them without a connection: two with both signatures and one with the printed pass. All three get in. Two count, and only after that phone is authorized. Then it plays the game and sponsors another event with a key of its own, and checks that the key is in no request. It compares the app, the contract and the balances along the way, and makes fourteen attempts to cheat, each of which has to fail for its own reason. Three go out to the network. Twice, our server's own account tries to authorize a phone at the sponsor's station, and the transaction fails. Once, it sends somebody who never came, and the contract answers 102 and counts nobody. The contract turns down two more when it is asked, and the app the other nine: those leave no transaction. If `pnpm demo` is running it uses that app; if not, it starts one with new accounts. The phones are keys inside the script, running the code of the real ones. We also did the journey by clicking in Chrome, with both phones offline.
 
 In the sample event, any phone that opens the door counts without being authorized, so that one person can try it alone. The codes of its stations are public on purpose. Its pass lends itself to the scanner of the same browser: the scanner builds the QR of that moment with the key that the browser already had, and reads it like the camera would, with both signatures. If the browser has a single tab, like the ones inside other apps, going to the scanner closes the pass, and the scanner opens it again with the key of its link. The first people in it were added by the script, with real transactions. Only that script can make such an event, and its pages say so. In any other event the pass keeps nothing for the scanner, and only the organizer sees the station codes, in their panel.
 
@@ -191,6 +191,7 @@ In the sample event, any phone that opens the door counts without being authoriz
 
 - **The signed QR carries the whole account of the person.** The contract needs it. The pass shows that same QR at tables and booths, so whoever reads it there can look up what that account did on the network, even if the person did not agree to share their contact. The scanner of the door and of the tables also keeps the last 12 letters of each account.
 - The QR does not sign the number of the pass, because the contract does not ask for it. The scanner compares the account with the list it downloaded, and remembers the ones it read. With an old list, two phones at the door without a connection can let the same new person in twice, as with the usual QR. A booth learns it only when the server refuses the visit.
+- From the panel, a pool holds 100 test USDC at most.
 - A pass can be opened on five phones or browsers. The sixth shows the usual QR: that person gets in and does not count.
 - **The link is for the first phone that uses it, and the organizer has it too.** If they use it themselves, they sponsor their own event, and can count invented people. A sponsor who was sent that link notices, because it no longer works for them. Anyone else has to ask them: the page of the pool says that we do not check it.
 - **The sponsor's key lives in one browser, and there is no copy.** Whoever clears its data can no longer authorize phones, nor use what comes back, and Safari clears it by itself after seven days without a visit. The page says so before they put the money in, and does not take it in a browser that cannot keep a key.
@@ -201,7 +202,7 @@ In the sample event, any phone that opens the door counts without being authoriz
 
 ## What is missing
 
-Tracked in [#184](https://github.com/nema1502/rumbo/issues/184):
+Not done yet:
 
 - That the sponsor signs with a wallet they already have, instead of a key made in their browser, so that losing the browser does not lose the key. We have not tested whether wallets can sign those calls.
 - More than one pool per event, and counting at the booths and not only at the door.
