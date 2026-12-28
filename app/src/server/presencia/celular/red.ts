@@ -8,7 +8,6 @@
 // a la vez el que se simuló ya es de otra persona. Acá se declaran también los números que vienen (roomForOthers): si no, por cada
 // cierre de la red entraría una sola.
 import {
-  BASE_FEE,
   Keypair,
   Operation,
   Transaction,
@@ -23,6 +22,7 @@ import type { SignedReading } from "../../../lib/presencia-lectura.ts";
 import { MAX_CHANNELS } from "../../canales.ts";
 import {
   ContractError,
+  INCLUSION_FEE,
   NETWORK_PASSPHRASE,
   OutdatedSimulation,
   SubmissionRejected,
@@ -81,8 +81,15 @@ async function despiteLag<T>(ask: () => Promise<T>, isBehind: (error: unknown) =
   }
 }
 
+/**
+ * Lo que el contrato numera, y cuánto pesa cada anotación, en bytes. Las que ya existen al entrar la red las cuenta como escritas aunque
+ * nadie las toque: medido con veinticuatro puestos a la vez, sin este lugar una de cada cuatro transacciones se cortaba.
+ */
+const NUMBERED = { Station: 160, Pool: 700 };
+type Numbered = keyof typeof NUMBERED;
+
 /** Declara también los `MAX_CHANNELS` números que siguen al que tocó: son los que otras personas pueden tomar antes. */
-function roomForOthers(data: SorobanDataBuilder, counted: "Station" | "Pool"): void {
+function roomForOthers(data: SorobanDataBuilder, counted: Numbered): void {
   for (const key of data.getReadWrite()) {
     if (key.type !== "contractData") continue;
     const { contract, key: name, durability } = key.value;
@@ -96,17 +103,16 @@ function roomForOthers(data: SorobanDataBuilder, counted: "Station" | "Pool"): v
   }
 }
 
-/** Los números declarados de más cuestan trabajo aunque no se usen: con lo que gastó la simulación, la red corta la transacción. */
+/** Mirar los números declarados de más también cuesta trabajo, y con lo que gastó la simulación la red corta la transacción. */
 const ROOM_INSTRUCTIONS = 5_000_000;
 /** Con qué se paga todo eso: centésimas de XLM de prueba. */
 const ROOM_FEE = 200_000n;
 
-function leaveRoom(data: SorobanDataBuilder, counted: "Station" | "Pool" | null): void {
+function leaveRoom(data: SorobanDataBuilder, counted: Numbered | null): void {
   if (counted) roomForOthers(data, counted);
   const { resources, resourceFee } = data.build();
-  data
-    .setResources(Math.ceil(Number(resources.instructions) * 1.25) + ROOM_INSTRUCTIONS, Number(resources.diskReadBytes), Number(resources.writeBytes) + 2048)
-    .setResourceFee((resourceFee * 5n) / 4n + ROOM_FEE);
+  const writes = Number(resources.writeBytes) + 2048 + (counted ? MAX_CHANNELS * NUMBERED[counted] : 0);
+  data.setResources(Math.ceil(Number(resources.instructions) * 1.25) + ROOM_INSTRUCTIONS, Number(resources.diskReadBytes), writes).setResourceFee((resourceFee * 5n) / 4n + ROOM_FEE);
 }
 
 interface SignedCall {
@@ -116,7 +122,7 @@ interface SignedCall {
   /** La autorización, con la firma del celular adentro. */
   entry: xdr.SorobanAuthorizationEntry;
   /** Lo que esta llamada numera, si toma el número que sigue. */
-  counted?: "Station" | "Pool";
+  counted?: Numbered;
 }
 
 /** Manda una llamada autorizada por un celular. La simulación ya comprueba su firma: una que no vale no gasta nada. */
@@ -126,7 +132,7 @@ function sendCall({ contract, fn, args, entry, counted }: SignedCall, hooks: Sub
   return withSource(async (source) => {
     const attempt = async () => {
       const server = getRpc();
-      const tx = new TransactionBuilder(await server.getAccount(source.publicKey()), { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE }).addOperation(operation).setTimeout(TX_TIMEOUT_SECONDS).build();
+      const tx = new TransactionBuilder(await server.getAccount(source.publicKey()), { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE }).addOperation(operation).setTimeout(TX_TIMEOUT_SECONDS).build();
       let seen = 0;
       // El rechazo puede ser de un nodo que todavía no vio la cuenta, el USDC o el puesto. Una firma vencida ya no va a valer.
       const simulation = await despiteLag(async () => {
