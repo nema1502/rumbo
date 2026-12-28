@@ -79,8 +79,19 @@ import { ScanTop } from "./ScanTop.tsx";
 import { Tally } from "./Tally.tsx";
 import { Veredicto } from "./Veredicto.tsx";
 
-/** Lo del evento de muestra: en los demás ni se baja. Sin señal y sin tenerlo guardado, el puesto anda igual, con la cámara. */
-const loadSample = () => import("./SampleScan.tsx").catch(() => null);
+/**
+ * Lo del evento de muestra: en los demás ni se baja. Llega con la credencial de quien atiende ya abierta, si vino en esta misma
+ * pestaña. Sin señal y sin tenerlo guardado, el puesto anda igual, con la cámara.
+ */
+async function loadSample(eventId: string) {
+  try {
+    const sample = await import("./SampleScan.tsx");
+    await sample.reopenPass(eventId);
+    return sample;
+  } catch {
+    return null;
+  }
+}
 
 const SCANNER_ID_KEY = "rumbo.escaner";
 /** Cada cuánto se intenta vaciar la cola cuando hay red. */
@@ -263,7 +274,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       await prepararRespaldoEd25519(RESPALDO_ESPERA_MS);
       registrarServiceWorker();
       // La pantalla de la muestra se baja antes de mostrarla: la mira aparece entera, sin un vacío en el medio.
-      const [llave, muestra] = await Promise.all([scannerKeyFor(nueva.snapshot), nueva.snapshot.sampleStations ? loadSample() : null]);
+      const [llave, muestra] = await Promise.all([scannerKeyFor(nueva.snapshot), nueva.snapshot.sampleStations ? loadSample(nueva.snapshot.event.id) : null]);
       setSample(muestra);
       llaveRef.current = llave;
       claveRef.current = clave;
@@ -878,6 +889,20 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     [avisarEntrada, refrescarLocal, sincronizar],
   );
 
+  /** Solo en el evento de muestra: de la cámara, o de escribir un código, a la credencial que estaba en la mira. */
+  function volverALaMira() {
+    setConCamara(false);
+    setModoTexto(false);
+  }
+
+  function fallaCamara(problema: CameraProblem) {
+    setCamara(problema);
+    if (!sample || !hayAbierta) return;
+    // Con una credencial abierta en este mismo navegador la cámara no hace falta: se dice, y se vuelve a ella.
+    setErrorAbrir(t("escaner.sinCamara"));
+    volverALaMira();
+  }
+
   function enviarTexto(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const texto = textoCredencial;
@@ -937,7 +962,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       {/* Mientras el veredicto espera una decisión, lo de atrás no se toca ni se lee. */}
       <section className="esc-pantalla" data-light="night" data-puesto={puesto.kind} inert={Boolean(veredicto && (paso || onEntregar))}>
         {!escribiendo && !buscando && !soloAbierta && (
-          <Camara activa={!veredicto} etiqueta={t("escaner.apunta")} onLectura={(texto) => void procesarLectura(texto, true)} onError={setCamara} />
+          <Camara activa={!veredicto} etiqueta={t("escaner.apunta")} onLectura={(texto) => void procesarLectura(texto, true)} onError={fallaCamara} />
         )}
         <ScanTop
           event={snapshot.event.name}
@@ -951,8 +976,13 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           isSponsorDeciding={snapshot.gate?.sponsorDecides}
         >
           {soloAbierta && (
-            <Boton variante="secundario" onClick={() => setConCamara(true)}>
+            <Boton variante="secundario" onClick={() => { setErrorAbrir(null); setConCamara(true); }}>
               {t("escaner.usarCamara")}
+            </Boton>
+          )}
+          {sample && conCamara && (
+            <Boton variante="secundario" onClick={volverALaMira}>
+              {t("muestra.escaner.leer")}
             </Boton>
           )}
           {!sinCamara && !soloAbierta && !buscando && (
@@ -986,7 +1016,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
             </Aviso>
           )}
           {sobreTope && <Aviso tono="alerta">{t("kit.escaner.topePasado", { beneficio: puesto.name })}</Aviso>}
-          {cola && !cola.persistent && <Aviso>{t("escaner.sinPersistencia")}</Aviso>}
+          {/* El de muestra espera a que todo llegue antes de volver: ahí no hay nada que se pueda perder */}
+          {cola && !cola.persistent && !soloAbierta && <Aviso>{t("escaner.sinPersistencia")}</Aviso>}
           {errorAbrir && <Aviso tono="alerta">{errorAbrir}</Aviso>}
 
           {buscando && (
@@ -1014,7 +1045,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
                 etiqueta={t("escaner.codigoCredencial")}
                 value={textoCredencial}
                 onChange={(e) => setTextoCredencial(e.target.value)}
-                autoFocus
+                autoFocus={!sample || modoTexto}
                 autoCapitalize="characters"
                 autoComplete="off"
                 spellCheck={false}

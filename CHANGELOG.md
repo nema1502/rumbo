@@ -2,11 +2,11 @@
 
 [En castellano, abajo](#cambios)
 
-What changed for the people who use Rumbo or build on it. Dates are in Bolivia time (UTC-4). Nothing is tagged yet, so each section says which commits it covers.
+What changed for the people who use Rumbo or build on it. Dates are in Bolivia time (UTC-4). Each section says which commits it covers.
 
-## Unreleased, since 14 December 2026
+## 0.2.0, from 14 to 28 December 2026
 
-Everything after commit `ac94e1d` (13 December): [see the full comparison](https://github.com/nema1502/rumbo/compare/ac94e1d...main). Pull requests #120 to #124 were merged on the night of 18 December, which is already 19 December in UTC.
+Made for Stellar Hacks: Full Orbit. Everything after commit `ac94e1d` (13 December): [see the full comparison](https://github.com/nema1502/rumbo/compare/ac94e1d...v0.2.0). Pull requests #120 to #124 were merged on the night of 18 December, which is already 19 December in UTC.
 
 ### Added
 
@@ -38,17 +38,23 @@ Everything after commit `ac94e1d` (13 December): [see the full comparison](https
 - A script that reports which contracts and passes are about to expire on Stellar testnet. It sends transactions only with `--execute` ([#124](https://github.com/nema1502/rumbo/pull/124)). Tested against a simulated RPC, not yet with real transactions.
 - CI also checks the format, the lint and the WASM build of the contract on every pull request that touches it, with a fixed Rust version. Contribution guide, security policy, code of conduct, templates and this file.
 - **Each pass goes out on WhatsApp.** In the panel, each person has a button that sends it with the message already written: their name, the event and their link. And from their own pass, people send the link to their own chat, so that they do not lose it. Rumbo never asks for a phone number (27 December).
+- **Whoever came in has a certificate.** Their pass links to it, ready to print, with their name, their role and a QR that checks it. A revoked pass stops checking ([#241](https://github.com/nema1502/rumbo/pull/241), 27 December).
+- **Sign-up only for the people on your list** is one switch in the panel, saved with each event. Before, it was a setting of the whole server. It needs migration 043 ([#251](https://github.com/nema1502/rumbo/pull/251), 27 December).
+- **What happened at an event survives a reset of testnet.** Its contracts, states and receipts can be exported, and the report keeps them if the network starts over. It needs migration 040 ([#234](https://github.com/nema1502/rumbo/pull/234), [#248](https://github.com/nema1502/rumbo/pull/248), 27 December).
+- For whoever runs the server: `pnpm diagnostico --en` says if it is ready for an event, and `pnpm db:copia` writes an encrypted backup ([#243](https://github.com/nema1502/rumbo/pull/243), [#226](https://github.com/nema1502/rumbo/pull/226), 27 December).
 - What email needs before it is switched on ([#60](https://github.com/nema1502/rumbo/issues/60)). No email goes out yet, and nothing changes for anybody. When it does, a new address first gets one message that asks to confirm it, without the link or the name of the event, and nobody gets more than three a day. In development those messages are files in `app/data/correos`. It needs migration 037 ([#214](https://github.com/nema1502/rumbo/pull/214), 27 December).
 
 ### Changed
 
 - **The fonts come from Rumbo, not from Google.** On a Wi-Fi that connects but does not answer, the usual one at an event, every page waited for them and stayed blank. Now it shows right away, and no other server learns who opens their pass (27 December).
 - **The scanner reads what it could not:** a phone held diagonally, at arm's length, in the sun, at night or with its screen dimmed. Green is now the brightest of the three answers, because it is the one people look for from the back of the line. The page is also 29 KB lighter (27 December).
+- **The sample event also works in a browser with a single tab,** like the ones inside other apps. There, opening the gate closed your pass, and the scanner found nothing to read. Now the scanner opens your pass again, and when you go back the day breaks in front of you (27 December).
 - **If two people walk in seconds apart, the sponsor counts both.** The second one waited for a third person to come in. And if the network drops right then, the person's own open pass picks it up again (27 December).
 - **A new vote asks for at least ten people on the list, and the panel suggests twenty.** It accepted five, and with five votes in an even race the result tells how everyone voted one time in sixteen: [the calculation](docs/paper/README.md#the-two-calculations). Votes that were already open keep their minimum, and the sample events still open with three (27 December).
 - **Once the raffle has a winner, its list stays as it was.** Nobody can open or replace it, and the winner keeps its SHA-256, which the PDF report shows next to the proof. It needs migration 042: until then everything works, without that line in the report ([#229](https://github.com/nema1502/rumbo/pull/229), 27 December).
 - While a vote is open, its public page and `/api/votacion/<id>` say how many people voted, and no longer how many votes each option has. The page says that anyone can still read the count on the public record. The organizer's panel shows it as before (27 December).
 - The page of the published pool of `pnpm presence` says that a program made up its people and phones (27 December).
+- `pnpm vote` sends two of its five attempts to cheat for real, around the server: a vote with the option changed on the way, and a second vote from the same person. They stay on testnet as failed transactions, and the command reads there why each one failed. The other three are only asked, and it says so. [The first two](docs/evidence.md) can be opened (27 December).
 - **People who sign up for free at the same moment no longer wait for each other one by one.** The calls to the contracts go out through eight accounts that take turns, instead of one. Measured on testnet with free sign-ups: eight people at once, from 44 to 10 seconds; twenty, from 105 to 20. Paid tickets still go one by one, because getting each account its test USDC goes through a single account: eight at once took 49 seconds. `pnpm crowd` measures it without any key, and `STELLAR_CHANNELS` says how many accounts there are ([#62](https://github.com/nema1502/rumbo/issues/62), 27 December).
 - **One phone at the door gets its queue onto the chain about five times faster.** It sent its check-ins one by one, about 12 per minute, although the server could already send eight at a time. Now the server tells the phone how many it can take. Measured on testnet with one phone: twenty people, from 99.7 to 19.5 seconds, and fifty in 33.2. It matters for the vote, which only takes people whose check-in is on the chain. `pnpm crowd` measures this part too ([#62](https://github.com/nema1502/rumbo/issues/62), 27 December).
 - **Signing up for free takes about four seconds instead of ten.** Your account used to be created while you waited, and then the contract wrote you down: two ledgers. Now the server keeps forty test accounts already created, you take one, and wait only for the contract. It creates more after it answers, so nobody waits for that either. If none is left, or the testnet was reset, friendbot creates yours as before. Measured on testnet, five sign-ups one by one: from 9.9 to 3.5 seconds on average, and paid tickets from 13.7 to 11.2. Twenty people at once: the first one from 9.4 to 3.5, the last one from 20.0 to 14.3. `pnpm spares` creates them by hand before an event, and `STELLAR_SPARE_ACCOUNTS` says how many there are. On Postgres it needs migration 036; without it, everything works as before (27 December).
@@ -80,11 +86,11 @@ The starting point, up to commit `ac94e1d`.
 
 # Cambios
 
-Qué cambió para quien usa Rumbo o construye encima. Las fechas son de Bolivia (UTC-4). Todavía no hay versiones etiquetadas: cada sección dice qué commits abarca.
+Qué cambió para quien usa Rumbo o construye encima. Las fechas son de Bolivia (UTC-4). Cada sección dice qué commits abarca.
 
-## Sin publicar, desde el 14 de diciembre de 2026
+## 0.2.0, del 14 al 28 de diciembre de 2026
 
-Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparación completa](https://github.com/nema1502/rumbo/compare/ac94e1d...main). Los pull requests #120 a #124 se fusionaron la noche del 18 de diciembre, que en UTC ya era 19.
+Hecho para Stellar Hacks: Full Orbit. Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparación completa](https://github.com/nema1502/rumbo/compare/ac94e1d...v0.2.0). Los pull requests #120 a #124 se fusionaron la noche del 18 de diciembre, que en UTC ya era 19.
 
 ### Nuevo
 
@@ -116,17 +122,23 @@ Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparaci�
 - Un script que informa qué contratos y pases están por vencer en la testnet de Stellar. Solo manda transacciones con `--execute` ([#124](https://github.com/nema1502/rumbo/pull/124)). Probado con un RPC simulado, todavía no con transacciones reales.
 - El CI comprueba también el formato, el lint y la compilación a WASM del contrato en cada pull request que lo toca, con la versión de Rust fijada. Guía para aportar, política de seguridad, código de conducta, plantillas y este archivo.
 - **Cada credencial sale por WhatsApp.** En el panel, cada persona tiene un botón que la manda con el mensaje ya escrito: su nombre, el evento y su enlace. Y desde su credencial, cada quien se manda el enlace a su propio chat, para no perderlo. Rumbo nunca pide un teléfono (27 de diciembre).
+- **Quien entró tiene su certificado.** Su credencial lo enlaza, listo para imprimir, con su nombre, su rol y un QR que lo comprueba. El de una credencial dada de baja deja de valer ([#241](https://github.com/nema1502/rumbo/pull/241), 27 de diciembre).
+- **La inscripción solo para la gente de tu lista** es una casilla del panel, y se guarda con cada evento. Antes era una opción de todo el servidor. Necesita la migración 043 ([#251](https://github.com/nema1502/rumbo/pull/251), 27 de diciembre).
+- **Lo que pasó en un evento sobrevive a un reinicio de la red de prueba.** Sus contratos, sus estados y sus recibos se exportan, y el informe los conserva si la red empieza de cero. Necesita la migración 040 ([#234](https://github.com/nema1502/rumbo/pull/234), [#248](https://github.com/nema1502/rumbo/pull/248), 27 de diciembre).
+- Para quien lleva el servidor: `pnpm diagnostico` dice si está listo para un evento, y `pnpm db:copia` guarda una copia cifrada ([#243](https://github.com/nema1502/rumbo/pull/243), [#226](https://github.com/nema1502/rumbo/pull/226), 27 de diciembre).
 - Lo que el correo necesita antes de prenderse ([#60](https://github.com/nema1502/rumbo/issues/60)). Todavía no sale ninguno, y no cambia nada para nadie. Cuando salgan, una dirección nueva recibe primero un solo mensaje que pide confirmarla, sin el enlace ni el nombre del evento, y nadie recibe más de tres por día. En desarrollo esos mensajes son archivos en `app/data/correos`. Necesita la migración 037 ([#214](https://github.com/nema1502/rumbo/pull/214), 27 de diciembre).
 
 ### Cambiado
 
 - **Las letras las sirve Rumbo, y no Google.** Con un wifi que conecta y no contesta, el típico de un evento, todas las páginas las esperaban y quedaban en blanco. Ahora se ven enseguida, y ningún otro servidor se entera de quién abre su credencial (27 de diciembre).
 - **El escáner lee lo que antes no podía:** un celular en diagonal, con el brazo estirado, al sol, de noche o con la pantalla sin brillo. El verde es ahora la más clara de las tres respuestas, porque es la que se busca desde el fondo de la fila. La página además pesa 29 KB menos (27 de diciembre).
+- **El evento de muestra anda también en un navegador de una sola pestaña,** como los que vienen adentro de otras apps. Ahí, abrir la puerta cerraba tu credencial, y el escáner no encontraba nada que leer. Ahora el escáner la vuelve a abrir, y cuando volvés amanece adelante tuyo (27 de diciembre).
 - **Si dos personas entran con segundos de diferencia, el auspicio cuenta a las dos.** La segunda esperaba a que entrara una tercera. Y si la red se corta justo ahí, lo retoma su propia credencial abierta (27 de diciembre).
 - **Una votación nueva pide al menos diez personas en la lista, y el panel sugiere veinte.** Antes aceptaba cinco, y con cinco votos en una votación pareja, una de cada dieciséis veces el resultado dice qué votó cada persona: [la cuenta](docs/paper/README.md#the-two-calculations). Las que ya estaban abiertas siguen con su mínimo, y los eventos de muestra abren con tres (27 de diciembre).
 - **Cuando el sorteo ya tiene ganador, su lista queda como estaba.** Nadie la puede abrir ni cambiar, y el ganador guarda su SHA-256, que el informe en PDF muestra al lado del comprobante. Necesita la migración 042: hasta entonces todo anda, sin ese renglón en el informe ([#229](https://github.com/nema1502/rumbo/pull/229), 27 de diciembre).
 - Mientras una votación está abierta, su página pública y `/api/votacion/<id>` dicen cuántas personas votaron, y ya no cuántos votos lleva cada opción. La página avisa que cualquiera puede leer el conteo en el registro público. El panel de quien organiza lo muestra como antes (27 de diciembre).
 - La página del pozo publicado de `pnpm presence` dice que a sus personas y a sus celulares los hizo un programa (27 de diciembre).
+- `pnpm vote` manda de verdad dos de sus cinco intentos de trampa, sin pasar por el servidor: un voto con la opción cambiada en el camino y un segundo voto de la misma persona. Quedan en la red de prueba como transacciones fallidas, y el comando lee de ahí por qué falló cada una. Los otros tres solo se preguntan, y lo dice. [Los dos primeros](docs/evidence.md) se pueden abrir (27 de diciembre).
 - **Quienes se inscriben gratis en el mismo momento ya no se esperan de a uno.** Las llamadas a los contratos salen por ocho cuentas que se turnan, en vez de una. Medido en la red de prueba con inscripciones gratis: ocho personas a la vez, de 44 a 10 segundos; veinte, de 105 a 20. Las entradas pagas siguen de a una, porque conseguirle el USDC de prueba a cada cuenta va por una sola: ocho a la vez tardaron 49 segundos. `pnpm crowd` lo mide sin ninguna llave, y `STELLAR_CHANNELS` dice cuántas cuentas son ([#62](https://github.com/nema1502/rumbo/issues/62), 27 de diciembre).
 - Las entradas pagas cobran en el USDC que Circle emite en la red de prueba, en vez de uno nuestro. Las cuentas nuevas lo compran en la propia red con el XLM que les da friendbot ([#174](https://github.com/nema1502/rumbo/pull/174), 26 de diciembre).
 - **Un solo celular en la puerta lleva su cola a la red unas cinco veces más rápido.** Mandaba las entradas de a una, unas 12 por minuto, aunque el servidor ya podía mandar ocho a la vez. Ahora el servidor le dice al celular cuántas puede llevar. Medido en la red de prueba con un celular: veinte personas, de 99,7 a 19,5 segundos, y cincuenta en 33,2. Importa para la votación, que solo anota a quien ya tiene su entrada en la red. `pnpm crowd` mide también esta parte ([#62](https://github.com/nema1502/rumbo/issues/62), 27 de diciembre).

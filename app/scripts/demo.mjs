@@ -21,8 +21,10 @@ import { RequirementError, nextFreePort, portInUse, requireDependencies, require
 const SLUG = "hackaton-comunidad";
 /** The guided one, where one person plays both sides. */
 const GUIDED = "pasa-por-la-puerta";
-/** How long the links wait for the guided event once the app is ready. */
-const GUIDED_WAIT_MS = 15_000;
+/** How long the links wait for the guided event once the app is ready: it is the one to open first, and it waits for the testnet. */
+const GUIDED_WAIT_MS = 90_000;
+/** After this, the terminal says what it is waiting for. */
+const GUIDED_QUIET_MS = 3_000;
 const HELP = `pnpm demo [--port 3000]
 
 Prepares whatever is missing (testnet accounts, contracts, the sample event), starts Rumbo and prints the links to open.
@@ -208,7 +210,7 @@ async function main() {
   const log = openSync(join(APP_DIR, logFile), "w");
   console.log(`\nStarting the app on port ${port} and compiling its pages (usually under a minute)...`);
   copySite(); // la landing, que la app sirve en /
-  server = spawn(process.execPath, [nextCli, "dev", "-p", String(port)], { cwd: APP_DIR, env: process.env, stdio: ["ignore", log, log], windowsHide: true });
+  server = spawn(process.execPath, [nextCli, "dev", "--turbopack", "-p", String(port)], { cwd: APP_DIR, env: process.env, stdio: ["ignore", log, log], windowsHide: true });
   closeSync(log);
   stateFile = join(APP_DIR, "data", "demo.json");
   writeFileSync(stateFile, `${JSON.stringify({ base, pid: process.pid })}\n`, "utf8");
@@ -221,7 +223,9 @@ async function main() {
   await waitForPage(`${base}/`, { logFile });
   for (const url of Object.values(links)) await waitForPage(url, { attempts: 10, logFile });
   const guidedUrl = `${base}/e/${GUIDED}?lang=en`;
+  const waiting = setTimeout(() => console.log("The app is ready. Finishing the sample event to open first..."), GUIDED_QUIET_MS);
   let guidedReady = await Promise.race([published, new Promise((late) => setTimeout(() => late(false), GUIDED_WAIT_MS).unref())]);
+  clearTimeout(waiting);
   let guidedPanel = null;
   if (guidedReady) {
     try {
@@ -289,6 +293,7 @@ The app's log is in app/${logFile}. Ctrl+C stops everything.`);
     `/e/${SLUG}/inscripcion?entrada=${tickets[0].id}&lang=en`,
     `/api/evento/${SLUG}/inscripcion`,
     "/p/none?lang=en",
+    "/confirmar?lang=en",
     "/api/pase/none",
     "/api/scan/open",
     "/api/scan/anotar",
