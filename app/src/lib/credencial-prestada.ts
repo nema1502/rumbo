@@ -9,8 +9,8 @@
 // este navegador ya tenía. La presta solo el recorrido del evento de muestra (components/pass/useSampleTour.ts), que en otro no existe.
 //
 // Con una sola pestaña (el navegador que traen adentro otras apps), abrir el escáner cierra la credencial, y lo prestado se va con
-// ella. El escáner la vuelve a abrir, como la abriría su enlace, porque el que lo trajo dice de cuál viene (lib/station-code.ts). La
-// tiene en la memoria de esa página, y no la guarda.
+// ella. Con dos, la que quedó tapada puede estar dormida, y lo prestado vence. En los dos casos el escáner la vuelve a abrir, como la
+// abriría su enlace, porque el que lo trajo dice de cuál viene (lib/station-code.ts). La tiene en la memoria de esa página, y no la guarda.
 import { browserStore, keepsCookies, tabStore, type Store } from "./browser-store.ts";
 import type { GuideStepId } from "./guia-muestra.ts";
 import { getJson } from "./http.ts";
@@ -24,6 +24,8 @@ const LAST = "rumbo.muestra.credencial";
 const TRAIL = "rumbo.muestra.viene";
 /** Una vuelta por la puerta y la mesa, con tiempo de sobra. */
 const A_WHILE_MS = 15 * 60_000;
+/** Cada cuánto la credencial abierta renueva lo prestado, también tapada. */
+export const RENEW_MS = A_WHILE_MS / 3;
 const REOPEN_MS = 8_000;
 
 /** Una credencial de muestra de este navegador. De la que se conoce solo por su enlace, el nombre y lo que trae se saben al abrirla. */
@@ -73,6 +75,11 @@ export function lendPass(store: Store | null, pass: LentPass, nowMs = Date.now()
   write(store, LAST, { ...pass, until: nowMs + A_WHILE_MS });
 }
 
+/** Sigue abierta, aunque nadie la mire. Si después se abrió otra, la prestada es esa. */
+export function renewPass(store: Store | null, pass: LentPass, nowMs = Date.now()): void {
+  if (read<SamplePass>(store, LAST)?.passId === pass.passId) lendPass(store, pass, nowMs);
+}
+
 /** La credencial se cerró: ya no se puede leer, y queda cómo volver a ella. Si después se abrió otra, no se toca. */
 export function takeBackPass(store: Store | null, passId: string): void {
   const pass = read<SamplePass>(store, LAST);
@@ -81,12 +88,14 @@ export function takeBackPass(store: Store | null, passId: string): void {
 
 /** La última credencial de ese evento en este navegador, abierta o no, o null. */
 export function lastPass(store: Store | null, eventId: string, nowMs = Date.now()): SamplePass | null {
-  const pass = read<SamplePass>(store, LAST);
-  if (!pass?.passId || pass.eventId !== eventId) return null;
-  if (!pass.grant || isLent(pass, nowMs)) return pass;
-  // Se cerró sin avisar: lo que sirve para armar su QR se borra apenas alguien lo mira.
-  takeBackPass(store, pass.passId);
-  return closed(pass);
+  let pass = read<SamplePass>(store, LAST);
+  if (!pass?.passId) return null;
+  // Se cerró sin avisar: lo que sirve para armar su QR se borra apenas alguien mira, aunque sea desde otro evento de muestra.
+  if (pass.grant && !isLent(pass, nowMs)) {
+    pass = closed(pass);
+    write(store, LAST, pass);
+  }
+  return pass.eventId === eventId ? pass : null;
 }
 
 // ---------- Para esta misma pestaña ----------
@@ -149,8 +158,8 @@ async function ask({ passId, accessKey }: PassLink): Promise<void> {
 let asking: Promise<void> | null = null;
 
 /**
- * En el escáner: que la credencial de la que viene esté abierta. Si se cerró al venir, se la vuelve a pedir al servidor. Si no contesta,
- * queda el botón para volver. `link`: lo que decía el enlace que lo abrió.
+ * En el escáner: que la credencial de la que viene esté abierta. Si no se la puede leer, porque se cerró al venir o porque venció lo
+ * prestado, se la vuelve a pedir al servidor. Si no contesta, queda el botón para volver. `link`: lo que decía el enlace que lo abrió.
  */
 export async function reopenPass(eventId: string, link: (PassLink & { by: "door" | "table" }) | null = null): Promise<void> {
   if (link) {

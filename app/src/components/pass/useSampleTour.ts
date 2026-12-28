@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type RefObject } from "react
 import { useEstadoCredencial, useSeguirDeCerca } from "@/components/evento/CredencialAlDia.tsx";
 import { useCardNews } from "@/components/world/path/card-news.ts";
 import { browserStore, keeps } from "@/lib/browser-store.ts";
-import { arrivePass, leavePass, lendPass, takeBackPass } from "@/lib/credencial-prestada.ts";
+import { RENEW_MS, arrivePass, leavePass, lendPass, renewPass, takeBackPass } from "@/lib/credencial-prestada.ts";
 import { guideSteps, guideTable, isGuideOver, type GuideState, type GuideStep, type GuideStepId } from "@/lib/guia-muestra.ts";
 import type { LiveGrant } from "@/lib/qr-live.ts";
 import type { PassLink } from "@/lib/station-code.ts";
@@ -111,7 +111,12 @@ export function useLendPass(isSample: boolean, { eventId, name, grant, accessKey
     const lend = () => lendPass(browserStore(), pass);
     lend();
     window.addEventListener("pageshow", lend);
-    return () => window.removeEventListener("pageshow", lend);
+    // Tapada no le pregunta nada al servidor: sin esto, lo prestado vencería con la credencial todavía abierta.
+    const timer = setInterval(() => renewPass(browserStore(), pass), RENEW_MS);
+    return () => {
+      window.removeEventListener("pageshow", lend);
+      clearInterval(timer);
+    };
   }, [isSample, pass]);
   useEffect(() => {
     if (!isSample) return;

@@ -1,10 +1,10 @@
 // El evento de muestra con un solo aparato: quien tiene la credencial atiende también la puerta. En un navegador con una sola pestaña,
-// como los que vienen adentro de otras apps, abrir el escáner cierra la credencial, y el escáner la vuelve a abrir. Lo que se comprueba es
-// quién puede leerla, dónde y hasta cuándo, qué queda guardado, y que siempre se pueda volver. Sin red: la credencial la contesta la ruta
-// de verdad, y las pestañas son de mentira.
+// como los que vienen adentro de otras apps, abrir el escáner cierra la credencial, y el escáner la vuelve a abrir. Con dos, la que
+// quedó tapada se puede dormir. Lo que se comprueba es quién puede leerla, dónde y hasta cuándo, qué queda guardado, y que siempre se
+// pueda volver. Sin red: la credencial la contesta la ruta de verdad, y las pestañas son de mentira.
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { componente } from "./lib/componente.mjs";
+import { componente, nodes } from "./lib/componente.mjs";
 import { entornoDePrueba, eventoDePrueba, paseDePrueba, pedido } from "./lib/entorno.mjs";
 
 entornoDePrueba();
@@ -174,16 +174,74 @@ test("si el servidor no contesta, no hay ninguna credencial abierta, y queda có
   }
 });
 
-test("lo prestado vence: un navegador que se cierra de golpe no avisa, y no deja con qué armar el QR", async () => {
-  const { eventId, live, pase } = await persona();
+// ---------- Con la credencial abierta en otra pestaña ----------
+
+test("si la otra pestaña se durmió, lo prestado vence, y el escáner que salió de ella la vuelve a pedir", async () => {
+  const { eventId, pedidos, live, pase, enlace } = await persona();
+  const nav = navegador();
+  (await nav.pestana().abre()).lendPass(browserStore(), pase);
+  const suelto = await nav.pestana().abre();
+  const escaner = await nav.pestana().abre();
+  await escaner.reopenPass(eventId, enlace());
+  assert.deepEqual([seLee(escaner, eventId), pedidos.length], [true, 0], "está abierta: no hace falta pedirla");
+
+  pasaron = UN_RATO;
+  await suelto.reopenPass(eventId);
+  assert.equal(seLee(suelto, eventId), false, "el que no salió de ella no la abre");
+  assert.ok(!nav.guardado().includes(live.seed), "y lo vencido se borra apenas alguien lo mira");
+  await escaner.reopenPass(eventId);
+  assert.deepEqual([seLee(escaner, eventId), pedidos.length], [true, 1]);
+  pasaron += UN_RATO;
+  await escaner.reopenPass(eventId);
+  assert.deepEqual([seLee(escaner, eventId), pedidos.length], [true, 2], "y otra vez, mientras esa página siga ahí");
+});
+
+test("lo vencido se borra también si lo que se mira es otro evento de muestra", async () => {
+  const { live, pase } = await persona();
   const nav = navegador();
   const pagina = await nav.pestana().abre();
   pagina.lendPass(browserStore(), pase);
-  assert.ok(seLee(pagina, eventId));
   pasaron = UN_RATO;
-  assert.equal(seLee(pagina, eventId), false);
-  assert.ok(!nav.guardado().includes(live.seed), "se borra apenas alguien la mira");
-  assert.equal(pagina.passHref(pagina.lastPass(browserStore(), eventId)), pagina.passHref(pase));
+  assert.equal(pagina.lastPass(browserStore(), "otro-evento"), null);
+  assert.ok(!nav.guardado().includes(live.seed));
+  assert.equal(pagina.passHref(pagina.lastPass(browserStore(), pase.eventId)), pagina.passHref(pase), "y se sabe volver a ella");
+});
+
+test("abierta y tapada, la credencial renueva lo prestado; pero si después se abrió otra, la prestada es esa", async () => {
+  const { eventId, pase } = await persona();
+  const pagina = await navegador().pestana().abre();
+  const estado = { checkedIn: false, benefits: [], guide: {} };
+  const guia = componente("components/pass/useSampleTour.ts", { "@/lib/credencial-prestada.ts": pagina, "@/components/evento/CredencialAlDia.tsx": { useEstadoCredencial: () => estado }, "@/components/world/path/card-news.ts": {} });
+  const useLendPass = guia.exports.useLendPass;
+  guia.exports.abierta = () => useLendPass(true, pase);
+  guia.render("abierta");
+  const [reloj] = guia.intervals;
+  assert.ok(reloj.ms < UN_RATO / 2);
+  for (let i = 0; i < 6; i++) { pasaron += reloj.ms; reloj.fn(); }
+  assert.ok(seLee(pagina, eventId), "media hora después sigue prestada");
+  pagina.lendPass(browserStore(), { ...pase, passId: "OTRA" });
+  reloj.fn();
+  assert.equal(pagina.knownPass(eventId).passId, "OTRA");
+});
+
+test("al tocar leer, el escáner mira en ese instante: si lo prestado venció, la vuelve a pedir y la lee", async () => {
+  const { eventId, pedidos, pase, enlace } = await persona();
+  const nav = navegador();
+  (await nav.pestana().abre()).lendPass(browserStore(), pase);
+  const pagina = await nav.pestana().abre();
+  await pagina.reopenPass(eventId, enlace());
+  const leidas = [];
+  const paso = componente("components/escaner/SampleMove.tsx", { "@/lib/credencial-prestada.ts": pagina, "@/components/ui.tsx": { Boton: "Boton" }, "@/i18n/client.tsx": { useT: () => (key) => key } });
+  const snapshot = { event: { id: eventId }, station: { id: null, kind: "gate", name: "" }, sampleStations: [] };
+  const toca = async () => {
+    const boton = nodes(paso.render("SampleMove", { snapshot, last: null, clockOffsetMs: 0, onRead: (qr) => leidas.push(qr) })).find((n) => n.type === "Boton");
+    boton.props.onClick();
+    for (let i = 0; i < 200 && leidas.length === 0; i++) await espera(5);
+  };
+  pasaron = UN_RATO;
+  await toca();
+  const { ok, passId } = await verifyQrPayloadInBrowser(leidas[0], await getEventPublicKey(eventId), Date.now());
+  assert.deepEqual([ok, passId, pedidos.length], [true, pase.passId, 1]);
 });
 
 // ---------- Volver ----------
