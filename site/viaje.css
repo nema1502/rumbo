@@ -119,8 +119,9 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .portada-texto { align-self: start; display: grid; justify-items: start; }
 /* Qué resuelve y, pegado, qué hace Stellar. El pedazo que la aguja está señalando se enciende. */
 .portada-linea { position: relative; z-index: 2; font: 600 max(1.15rem, 28 * var(--u))/1.3 var(--texto); letter-spacing: -0.015em; }
-.portada-linea [data-paso] { white-space: nowrap; }
-.portada .sello-stellar { position: relative; z-index: 2; margin-top: calc(14 * var(--u)); gap: 9px; font-size: max(1.05rem, 21 * var(--u)); }
+.portada-linea [data-paso] { white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.portada .sello-stellar { appearance: none; position: relative; z-index: 2; margin-top: calc(14 * var(--u)); padding: 0; border: 0; border-radius: 8px; background: none; gap: 6px; font: 600 max(1.05rem, 21 * var(--u))/1.2 var(--texto); white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.portada .sello-stellar::before { content: ""; position: absolute; inset: -4px -12px -8px; } /* así se lo toca con el pulgar */
 .portada .sello-stellar img { height: max(26px, 31 * var(--u)); }
 .portada .cta { justify-content: flex-start; margin-top: calc(28 * var(--u)); }
 .portada[data-world="orbit"] .logo-claro { display: none; }
@@ -288,7 +289,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .portada > .estrellas { --sin-letras: linear-gradient(transparent 190px, #000 216px calc(81svh - 84px), transparent calc(81svh - 58px)); }
   .portada-texto { justify-items: center; }
   .portada-linea { max-width: 22em; font-size: clamp(1rem, 2.4svh, 1.25rem); line-height: 1.28; } /* siempre en dos renglones: a los costados están las otras islas */
-  .portada .sello-stellar { margin-top: clamp(5px, 1svh, 12px); font-size: 0.95rem; }
+  .portada .sello-stellar { margin-top: clamp(5px, 1svh, 12px); gap: 3px; font-size: 0.95rem; }
   .portada .sello-stellar img { height: 24px; }
   .portada .cta { justify-content: center; margin-top: clamp(12px, 2.2svh, 22px); }
 }
@@ -304,10 +305,12 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .jugar svg { width: 2.5rem; height: 2.5rem; padding: 0.5rem; }
   .jugar > [lang] { font-size: 1.5em; white-space: nowrap; }
   .con-sello [data-tipo] { display: block; }
-  .gratis { top: -1.4rem; right: 0.3rem; width: auto; height: auto; padding: 0.3rem 0.62rem 0.36rem; border-width: 2.5px; border-radius: 99px; font-size: 0.86rem; transform: rotate(7deg); }
+  .gratis { top: -1.05rem; right: 0.3rem; width: auto; height: auto; padding: 0.3rem 0.62rem 0.36rem; border-width: 2.5px; border-radius: 99px; font-size: 0.86rem; transform: rotate(7deg); }
 }
 @media (max-width: 380px) {
   .portada-linea { font-size: 0.95rem; }
+  .portada .sello-stellar { font-size: 0.88rem; }
+  .portada .sello-stellar img { height: 22px; }
   .portada .cta { gap: 8px; }
   .portada .cta .boton { font-size: 1.06rem; }
   .portada .cta .jugar { font-size: 0.96rem; }

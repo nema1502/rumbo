@@ -89,7 +89,7 @@ function visibleWords(html, lang) {
   for (const [token, close, name, rest] of html.matchAll(/<!--[\s\S]*?-->|<(\/?)([\w-]+)([^>]*)>|[^<]+/g)) {
     if (token.startsWith("<!--")) continue;
     if (!name) {
-      if (!open.some(({ hides }) => hides)) words.push(...token.replaceAll("&nbsp;", " ").split(/\s+/).filter((word) => /\p{L}/u.test(word)));
+      if (!open.some(({ hides }) => hides)) words.push(...token.replaceAll("&nbsp;", " ").replaceAll("&amp;", "&").split(/\s+/).filter((word) => /\p{L}/u.test(word)));
     } else if (close) open.splice(open.findLastIndex((tag) => tag.name === name));
     else if (!rest.endsWith("/") && !/^(?:img|br|meta|link)$/.test(name)) open.push({ name, hides: isHidden(token) });
   }
@@ -106,16 +106,18 @@ test("se lee de un vistazo: hasta 35 palabras en la primera pantalla y hasta 250
   assert.ok(visibleWords(first, "en").includes("game."), "la cuenta no está leyendo la página");
 });
 
-test("la primera pantalla dice de qué se trata, qué hace Stellar y que la gente es inventada, y lo primero que ofrece es probarlo", () => {
+test("la primera pantalla dice de qué se trata, qué hace Stellar y que todo es de prueba, y lo primero que ofrece es probarlo", () => {
   const first = page.slice(page.indexOf("<main>"), page.indexOf("</section>"));
   const [, line] = /<p class="portada-linea">([\s\S]*?)<\/p>/.exec(first);
   // Cada pedazo de la frase se enciende cuando la aguja señala dónde pasa: isla.js
   for (const step of ["gate", "food", "fountain"]) assert.equal(line.split(`data-paso="${step}"`).length - 1, 2, `${step}: una vez por idioma`);
   const says = (lang) => new RegExp(`<span lang="${lang}">([\\s\\S]*?)</span>\\s*(?:<span lang|$)`).exec(line)[1].replace(/<[^>]*>/g, "");
-  assert.match(says("es"), /escaneo.*almuerzo.*auspicio paga por persona/);
+  assert.match(says("es"), /escaneo.*almuerzo.*auspicio paga por quien vino/);
   assert.match(says("en"), /scan.*lunch.*[Ss]ponsors pay for who came/);
-  assert.match(first, /class="sello-stellar"[\s\S]*?Lo cuenta[\s\S]*?Counted on[\s\S]*?alt="Stellar"/);
-  assert.match(first, /gente inventada[\s\S]*made-up guests/);
+  // Stellar cuenta y también paga, y hoy es la red de prueba. El sello abre la hoja que lo explica
+  assert.match(first, /class="sello-stellar" popovertarget="stellar"[\s\S]*?Contado y pagado en[\s\S]*?Counted &amp; paid on[\s\S]*?alt="Stellar"[\s\S]*?de prueba[\s\S]*?testnet/);
+  // La gente de la isla es inventada, y se lee al lado de la cuenta
+  assert.match(first, /class="isla-cuenta"[\s\S]*?adentro, de juego[\s\S]*?in, all pretend/);
   const [play, build] = [...first.matchAll(/<a class="boton [\s\S]*?<\/a>/g)].map(([link]) => link);
   assert.match(play, /boton-primario[\s\S]*Probalo <small>1 minuto<[\s\S]*Play it <small>1 minute</);
   assert.match(build, /href="\/armar" data-armar[\s\S]*Gratis[\s\S]*Free/);
@@ -153,8 +155,8 @@ test("los enlaces de la prueba, de la muestra y del taller son los que tienen qu
   assert.doesNotMatch(page, /\/e\/hackaton-comunidad\b/, "ese evento es el viejo");
   // Cada botón abre una hoja que existe, ninguna queda sin el suyo, y todas se cierran también con un botón
   const [cards, sheets, closers] = [/popovertarget="(\w+)">/g, /<section class="hoja" id="(\w+)"/g, /popovertarget="(\w+)" popovertargetaction="hide"/g].map((pattern) => [...page.matchAll(pattern)].map(([, id]) => id).sort());
-  assert.equal(cards.length, 8, "las siete del final y la del taller");
-  assert.deepEqual(cards, sheets);
+  assert.equal(cards.length, 9, "las siete del final, la del taller y, otra vez, la de Stellar en la primera pantalla");
+  assert.deepEqual([...new Set(cards)], sheets);
   assert.deepEqual(closers, sheets);
 });
 
