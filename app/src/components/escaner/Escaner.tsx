@@ -259,6 +259,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   /** Qué canje de la mesa se entrega ahora (el selector). Las lecturas leen eleccionRef, no el estado, para no quedar viejas dentro de su callback. */
   const [eleccion, setEleccion] = useState<string | null>(null);
   const eleccionRef = useRef<string | null>(null);
+  const [leyendoMesa, setLeyendoMesa] = useState(false);
 
   const puedeSincronizar = online && !simularOffline;
   enLineaRef.current = puedeSincronizar;
@@ -721,6 +722,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       if (!s || !c || !key || !limpio || procesandoRef.current || canjePendienteRef.current) return;
       const relecturas = (relecturasRef.current ??= crearFiltroDeRelecturas());
       procesandoRef.current = true;
+      const esMesa = s.snapshot.station.kind === "mesa";
+      if (esMesa) setLeyendoMesa(true);
       try {
         // El QR que manda Luma no dice quién es. En la puerta se abre la búsqueda por nombre, que anda también sin conexión.
         if (isLumaCode(limpio)) {
@@ -828,6 +831,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         setUltima({ puesto: station.id, kind: resultado.kind });
       } finally {
         procesandoRef.current = false;
+        if (esMesa) setLeyendoMesa(false);
       }
     },
     [cortarPorSacado, guardarLectura, pedirFoto],
@@ -1043,7 +1047,11 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
               <select
                 id="esc-mesa-opcion"
                 value={eleccion ?? ""}
+                disabled={leyendoMesa || Boolean(canjePendienteRef.current)}
                 onChange={(e) => {
+                  // También cubre el toque que llega antes de que se dibuje el selector deshabilitado.
+                  if (procesandoRef.current || canjePendienteRef.current) return;
+                  cerrarVeredicto();
                   eleccionRef.current = e.target.value;
                   setEleccion(e.target.value);
                   guardarOpcion(sesionRef.current?.snapshot.event.id ?? snapshot.event.id, mesaCruda.id, e.target.value);
