@@ -2,7 +2,7 @@
 // Un dato, escrito en enorme: la letra se achica lo justo para que entre en su renglón. Es un campo común del navegador, así que el
 // teclado, el autocompletado y el lector de pantalla son los de siempre.
 import type { ComponentPropsWithoutRef, Ref } from "react";
-import { nameSize } from "@/components/aura/big-name.ts";
+import { nameSize } from "@/components/scene/big-name.ts";
 import "./entry.css";
 
 interface BigFieldProps extends Omit<ComponentPropsWithoutRef<"input">, "value" | "onChange" | "style"> {

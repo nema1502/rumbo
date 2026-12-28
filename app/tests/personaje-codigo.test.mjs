@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as person from "../src/components/aura/person/look.ts";
+import * as person from "../src/components/scene/person/look.ts";
 
 const { lookOf, characterOf, characterCounts, encodeCharacter, decodeCharacter } = person;
 

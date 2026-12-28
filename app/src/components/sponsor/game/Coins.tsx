@@ -2,7 +2,7 @@
 // Las monedas del juego. Cada una está en un lugar (su mano, el frasco, quien organiza) y, cuando cambia, vuela desde donde se la vio
 // por última vez: es siempre la misma moneda.
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import { isStill, tick } from "@/components/aura/camera.ts";
+import { isStill, tick } from "@/components/scene/camera.ts";
 import type { PlacedCoin } from "./steps.ts";
 
 /** Dónde estaba cada moneda antes de cambiar de lugar. */

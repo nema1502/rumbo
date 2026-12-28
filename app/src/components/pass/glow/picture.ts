@@ -30,7 +30,7 @@ async function packLogos(drawing: SVGSVGElement): Promise<void> {
   }
 }
 
-/** Lo que hay que sumarle a la caja de un dibujo que se sale de ella: el aura del personaje, las puntas de la rosa. */
+/** Lo que hay que sumarle a la caja de un dibujo que se sale de ella: el resplandor del personaje, las puntas de la rosa. */
 export const withMargin = ({ viewBox }: SVGSVGElement, margin: number): DOMRect => {
   const { x, y, width, height } = viewBox.baseVal;
   return new DOMRect(x - margin, y - margin, width + 2 * margin, height + 2 * margin);

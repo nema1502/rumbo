@@ -1,8 +1,8 @@
 // El informe que recibe quien auspicia, en una imagen: es de noche, y cada persona que vino levanta su luz. Debajo, tres cosas con su
 // número. Ningún nombre. Lo demás sigue al deslizar (ReportSections.tsx). Sin hooks.
 import type { ReactNode } from "react";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { BotonImprimir } from "@/components/panel/BotonImprimir.tsx";
 import { Ground } from "@/components/sponsor/Ground.tsx";
 import { Truth } from "@/components/sponsor/Truth.tsx";

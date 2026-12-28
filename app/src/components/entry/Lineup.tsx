@@ -1,7 +1,7 @@
 "use client";
 // El equipo, parado en fila delante de la isla: quienes ya tienen nombre, pintados, y los lugares libres, de madera. Se toca a uno para
 // escribir sus datos.
-import { Person } from "@/components/aura/Person.tsx";
+import { Person } from "@/components/scene/Person.tsx";
 import { useT } from "@/i18n/client.tsx";
 import "./entry.css";
 

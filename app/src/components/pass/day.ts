@@ -30,7 +30,7 @@ export function pathLights({ stops, next }: Path): Light[] {
 /** Sin camino que leer, el aro tiene una sola luz: la puerta. */
 export const doorLight = (checkedIn: boolean): Light[] => [checkedIn ? "on" : "next"];
 
-/** El aura del personaje, de 0 a 4 bandas. Al entrar se enciende con dos, y suma una con cada cosa que hace: con tres, está entera. */
+/** El resplandor del personaje, de 0 a 4 bandas. Al entrar se enciende con dos, y suma una con cada cosa que hace: con tres, está entero. */
 export function glowOf(lights: readonly Light[]): 0 | 2 | 3 | 4 {
   const done = lights.filter((light) => light === "on").length;
   if (done === 0) return 0;

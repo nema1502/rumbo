@@ -2,8 +2,8 @@
 // Ya cerró: quién ganó, tan grande como entre, bajo la luz del faro. Las demás van abajo con lo suyo, sin barras: con el número al
 // lado del nombre alcanza.
 import type { Ref } from "react";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import { isSecret } from "@/lib/voto/mezcla.ts";

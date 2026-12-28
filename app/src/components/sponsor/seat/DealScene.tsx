@@ -2,10 +2,10 @@
 // Lo primero que ve quien auspicia: cuánto paga por persona y hasta cuántas, sobre la isla del evento, con la fuente esperando su plata. Y
 // un botón. Lo que hay que saber antes de tocarlo, que la llave queda en este navegador, está al lado.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Big } from "@/components/aura/Big.tsx";
-import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { Big } from "@/components/scene/Big.tsx";
+import { Scene, type SceneTone } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import "@/components/entry/entry.css";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { Aviso, Boton } from "@/components/ui.tsx";

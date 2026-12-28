@@ -3,7 +3,7 @@
 // misma persona, con su credencial en la mano, y un botón la lee por el mismo camino que una lectura de la cámara (SampleMove.tsx).
 // Con otro celular se sigue usando la cámara.
 import { useEffect, useState, type ReactNode } from "react";
-import { Person } from "@/components/aura/Person.tsx";
+import { Person } from "@/components/scene/Person.tsx";
 import { BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { lentPayload, passHref, type LentPass } from "@/lib/credencial-prestada.ts";
