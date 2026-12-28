@@ -9,13 +9,14 @@
 //   quien auspicia           open_station, set_key y open. Con la cuenta de prueba, acá; con su celular, en celular/red.ts.
 //   nadie                    record_many, que lleva adentro las firmas de los celulares, y settle.
 import { randomBytes } from "node:crypto";
-import { Address, BASE_FEE, type Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Address, type Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import type { SignedReading } from "../../lib/presencia-lectura.ts";
 import { stationCodesExpireAt } from "../../lib/station-code.ts";
 import { serialized } from "../compartido.ts";
 import { GATE_WASM, POOL_WASM, type poolNetwork } from "../pozo.ts";
 import {
   ContractError,
+  INCLUSION_FEE,
   NETWORK_PASSPHRASE,
   TX_TIMEOUT_SECONDS,
   getGate,
@@ -177,7 +178,7 @@ export const rumboPool = {
   async deploy(asset: string): Promise<string> {
     return withSponsorLock(async () => {
       const creator = getSponsor().publicKey();
-      const tx = new TransactionBuilder(await getRpc().getAccount(creator), { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+      const tx = new TransactionBuilder(await getRpc().getAccount(creator), { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
         .addOperation(
           Operation.createCustomContract({
             address: new Address(creator),
