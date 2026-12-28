@@ -4,8 +4,8 @@
 
 ### Build your event like a game. Rumbo runs the day.
 
-One scan at the door opens the lunch, the T-shirt and a secret vote.<br>
-The sponsor pays for each person who came, counted only by phones that the sponsor chose.
+One scan at the door unlocks lunch, the T-shirt and a secret vote.<br>
+The sponsor pays for each person who came, in test USDC on Stellar, counted only by phones that the sponsor chose.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
 [![Clean clone on Linux, macOS and Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml)
@@ -30,7 +30,7 @@ The sponsor pays for each person who came, counted only by phones that the spons
 3. **Go back to your pass.** The sun comes up, you cross the bridge, and the sponsor has just paid 1 test USDC for your visit.
 4. **Vote in secret**, and open the report that the sponsor gets: numbers, and no names.
 
-<img src="docs/img/event-day-en.webp" alt="Six phone screens of the same person: the event as an island, the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Stellar doesn't say which one is yours" width="100%">
+<img src="docs/img/event-day-en.webp" alt="Six phone screens: the event as an island, and then the day of one person: the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Stellar doesn't say which one is yours" width="100%">
 
 **[Now be the sponsor](https://rumbo-eventos.vercel.app/auspiciar?lang=en).** Put in 5 test USDC from your phone, with a key that is made there and never reaches our server. Each person you scan costs you one. Then the organizer tries to add somebody who never came, and Stellar answers that it does not know that phone.
 
@@ -50,6 +50,8 @@ That day's guest list also says 35. But the organizer writes that list, and in a
 
 Paying per person who came is not our idea. MLH pays the organizers of its Hacktoberfest events back [for each verified check-in](https://hacktoberfest-handbook.mlh.com/reimbursements), only on its own platform. A [Microsoft offer for user groups](https://plainsightevents.com/microsoft) covers food at 15 dollars per person, and asks for the number and a photo. At that price, the 14 empty seats of that Saturday are 210 dollars.
 
+**Stellar has this problem too.** Its ambassador program allows [up to 25 dollars of food and drink per person](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/budget-setting-and-review), and counts an event only with [at least twenty verified attendees](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting). What a chapter uploads today is photos, and spreadsheets with the emails of the people who came. No chapter uses Rumbo yet.
+
 Rumbo is for people who run free community events of 30 to 500 people with a sponsor: meetups, hackathons, university clubs, Stellar chapters. [Who else has this problem, and what is still a guess](docs/why.md).
 
 ## What it does
@@ -59,7 +61,7 @@ Rumbo is for people who run free community events of 30 to 500 people with a spo
 - **Run the door and every table from the volunteers' phones**, with a QR that changes every 20 seconds. If the Wi-Fi drops, it keeps working and syncs later.
 - **Hand out each thing once.** A contract refuses the second lunch, whoever sends it.
 - **Let the people who came vote in secret**, with a proof made on their own phone.
-- **Make the sponsor pay per person who came.** You send them a link. From their own phone they put the USDC in a contract, and choose which phones can count. What is left goes back.
+- **Let the sponsor pay per person who came.** You send them a link. From their own phone they put the USDC in a contract, and choose which phones can count. What is left goes back.
 - **Watch the day, and play it again.** On the wall, each person who checks in crosses the bridge to the island. Later, the whole day plays again in a minute.
 
 <p align="center">
@@ -112,10 +114,10 @@ GitHub runs all of them on a [clean Linux, macOS and Windows machine](https://gi
 | A secret vote, that does not say whose it is | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 | Three people counted for the sponsor, each with the signatures of two phones | [`d0e02d1e…`](https://stellar.expert/explorer/testnet/tx/d0e02d1e1a5894d8030be4f5d766c77ad413bba0c1872d6c66f33ea1d3aca3b5) |
 | A sponsor puts in 5 USDC, with a key that our server never saw | [`643abb53…`](https://stellar.expert/explorer/testnet/tx/643abb53d52e5c5edce739f985b056e25095cc5f05f9c02eabd31e80dc02456e) |
-| Our server says that somebody else came. The contract answers 102, a phone it does not know, and counts nobody | [`62eeed48…`](https://stellar.expert/explorer/testnet/tx/62eeed484c0e2142898f180b556019c54e3bd77741805ae3219cf3356239b40d) |
+| Our server says that somebody else came. The contract answers 102, a phone it does not know, and counts nobody. The explorer says Successful, because the contract did answer: the 102 is at the end of the call | [`62eeed48…`](https://stellar.expert/explorer/testnet/tx/62eeed484c0e2142898f180b556019c54e3bd77741805ae3219cf3356239b40d) |
 | The sponsorship ends, and what is left goes back | [`de0c4033…`](https://stellar.expert/explorer/testnet/tx/de0c4033d3208b24ad43745bba3959490f6661caf75b1701ff4483b771d8cd9b) |
 
-The code on the network is the build that GitHub made from this repository, and signed: Stellar's own Lab marks all four contracts as a **Verified Build**. [The full evidence](docs/evidence.md) shows how to check it, and how to count the lunches with the Stellar CLI and without us.
+The code on the network is the build that GitHub made from this repository, and signed: Stellar's own Lab marks all four contracts as a **Verified Build**. The orange **Unverified Source Code** next to it [appears on every contract that names its repository](https://github.com/stellar/laboratory/blob/main/src/app/%28sidebar%29/smart-contracts/contract-explorer/components/ContractInfo.tsx#L403). [The full evidence](docs/evidence.md) shows how to check it, and how to count the lunches with the Stellar CLI and without us.
 
 ## How it works on Stellar
 
@@ -148,6 +150,12 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 | **The sponsor pays from their own phone, with a key that our server never sees.** And a game where the sponsor is you | Dec 27 and 28 | [#260](https://github.com/nema1502/rumbo/pull/260) |
 | Two contracts that count a person only if two phones signed, and pay the organizer for each one. And the door of the app, that uses them | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | A secret vote for the people who came in: circuit, contract and screens | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
+
+<details>
+<summary><b>The other twelve changes, with their dates and pull requests</b></summary>
+
+| What | When | Where |
+|---|---|---|
 | Your event is an island: build it by tapping, watch it live, and play the day again | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213) |
 | Every screen as a scene: the pass at night, the sunrise when you walk in, the gate, the vote and the report. A front page that you travel instead of reading, and a new logo | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213), [#242](https://github.com/nema1502/rumbo/pull/242), [#207](https://github.com/nema1502/rumbo/pull/207) |
 | One website, one sign-in, and a sample event that you can play | Dec 26 and 27 | [#173](https://github.com/nema1502/rumbo/pull/173), [#200](https://github.com/nema1502/rumbo/pull/200) |
@@ -161,6 +169,8 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 | Safer by default: an email is confirmed once and has daily limits, a page shows who sees what of you, only the scanner can ask for the camera, and publishing checks who holds the door key | Dec 27 | [#214](https://github.com/nema1502/rumbo/pull/214), [#218](https://github.com/nema1502/rumbo/pull/218), [#219](https://github.com/nema1502/rumbo/pull/219), [#221](https://github.com/nema1502/rumbo/pull/221), [#223](https://github.com/nema1502/rumbo/pull/223), [#230](https://github.com/nema1502/rumbo/pull/230) |
 | One command to run it, others to check it, and GitHub doing both on three systems | Dec 26 and 27 | [#158](https://github.com/nema1502/rumbo/pull/158), [#171](https://github.com/nema1502/rumbo/pull/171), [#183](https://github.com/nema1502/rumbo/pull/183) |
 
+</details>
+
 **What existed before 14 December:** the `rumbo-pass` contract, whose code has not changed since, only its comments; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote between 3 and 6 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too.
 
 ## What works and what does not
@@ -168,7 +178,14 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 **Rumbo has not run a live event yet, and has no customers.** It runs on testnet only, with test money and no external audit.
 
 - **Works:** everything in the list above, and also the API, the MCP server, booths, teams and the raffle list.
-- **Works, but you have to know:** our server holds the door key. In the sample event, and in an event where you do not invite the sponsor, it also keeps the sponsor's test account. When you do, their key lives in one browser, without a copy, and we do not check who opened the link. Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few. With few voters, a secret vote can be guessed, so the app asks for ten at least. Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on an iPhone, or on many phones at a real venue. The sponsor's page was tried in Chrome, at the size of a phone, not yet on a real one. Sign-in with Google depends on [Pollar](https://pollar.xyz).
+- **Works, but you have to know:**
+  - Our server holds the door key. In the sample event, and in an event where you do not invite the sponsor, it also keeps the sponsor's test account.
+  - When you invite the sponsor, their key lives in one browser, without a copy, and we do not check who opened the link.
+  - Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few.
+  - With few voters, a secret vote can be guessed, so the app asks for ten at least.
+  - Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on an iPhone, or on many phones at a real venue.
+  - The sponsor's page was tried in Chrome, at the size of a phone, not yet on a real one.
+  - Sign-in with Google depends on [Pollar](https://pollar.xyz).
 - **Missing:** the email with the pass (today it goes out on WhatsApp, or as a link), a sponsor who signs with a wallet they already have (today the page makes them a key), a door key that the organizer holds, refunds, payment in local currency, and mainnet.
 
 [The full list](docs/status.md), piece by piece, and the [threat model](docs/threat-model.md).
