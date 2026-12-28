@@ -211,7 +211,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
   const isles = useMemo(
     () => [...new Set([wornIsle, nextIsle])].sort().map((light) => (
       <div key={light} className="glow-isle" data-light={light} data-worn={light === wornIsle ? "" : undefined}>
-        <FlatMap look={look} places={places} inside={others} light={light} paperFlag={light === "day"} />
+        <FlatMap look={look} places={places} inside={others} hasGate={false} light={light} paperFlag={light === "day"} />
       </div>
     )),
     [look, places, others, wornIsle, nextIsle],

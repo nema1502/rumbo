@@ -106,7 +106,7 @@ body:not(:has(#comprobar)) .glow-check { display: none; }
 /* La elegida se adelanta y queda con su luz prendida */
 .glow-finish:has(:checked) i { transform: scale(1.24); border-color: #ffe39a; box-shadow: 0 0 0 1.5px #0a0a0e, 0 0 0 3px #f5c451, 0 0 18px 6px var(--near); }
 /* Y en la negra las otras dos esperan en la sombra, hasta que se las toca */
-.glow[data-finish="black"] .glow-finish:not(:has(:checked), :active) i { filter: brightness(0.55); }
+.glow[data-finish="black"] .glow-finish:not(:has(:checked), :active) i { filter: brightness(0.78); }
 .glow-finish:has(:focus-visible) input { outline: 3px solid var(--foco); outline-offset: -2px; }
 .glow-finish:active i { transform: scale(0.92); }
 @media (hover: hover) { .glow-finish:not(:has(:checked)):hover i { transform: scale(1.12) rotate(-5deg); } }

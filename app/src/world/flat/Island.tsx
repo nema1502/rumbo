@@ -26,6 +26,8 @@ export interface FlatMapProps {
   painted?: boolean;
   /** La inscripción ya abrió: la puerta se abre. */
   open?: boolean;
+  /** Sin la puerta, para cuando hay una persona grande parada en su lugar: las dos torres le asoman como otro par de piernas. */
+  hasGate?: boolean;
   /** El número de cada lugar, en una etiqueta. World.tsx pone los suyos, que se leen a cualquier tamaño. */
   counts?: Partial<Record<PlaceId, number>>;
   /** El lugar que sigue en el camino de quien mira, y en cuál está. */
@@ -56,13 +58,13 @@ interface Standing {
 }
 
 export function FlatMap(props: FlatMapProps) {
-  const { look, places, offered = [], inside = 0, waiting = 0, painted = true, open = true, counts = {}, next, viewer } = props;
+  const { look, places, offered = [], inside = 0, waiting = 0, painted = true, open = true, hasGate = true, counts = {}, next, viewer } = props;
   const { mini = false, cover = false, light = "auto", paperFlag = false, label, className = "" } = props;
   const c = paintFor(look, light);
   const isEclipse = light === "eclipse";
   const rim = isEclipse ? obsidian(c) : c;
   const scale = mini ? MINI_SCALE : 1;
-  const present: PlaceId[] = ["gate", ...places];
+  const present: PlaceId[] = hasGate ? ["gate", ...places] : [...places];
   const outside = waitingFigures(waiting);
   const traveller = TRAVELLER[look.theme];
   const hasRingLights = look.theme === "orbit" && !mini;
