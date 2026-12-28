@@ -37,7 +37,7 @@ export function SampleScan({ snapshot, clockOffsetMs, onLent, children }: Props)
     return (
       <div className="esc-muestra esc-muestra-sin">
         <p className="esc-frase">{t("muestra.escaner.ninguna")}</p>
-        <BotonEnlace variante="secundario" prefetch={false} replace href={pass ? passHref(pass) : `/e/${encodeURIComponent(event.slug)}`}>
+        <BotonEnlace variante={pass ? "primario" : "secundario"} prefetch={false} replace href={pass ? passHref(pass) : `/e/${encodeURIComponent(event.slug)}`}>
           {t(pass ? "muestra.escaner.volver" : "muestra.escaner.inscribirme")}
         </BotonEnlace>
       </div>

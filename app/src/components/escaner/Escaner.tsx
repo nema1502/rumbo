@@ -1024,7 +1024,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
                 etiqueta={t("escaner.codigoCredencial")}
                 value={textoCredencial}
                 onChange={(e) => setTextoCredencial(e.target.value)}
-                autoFocus
+                autoFocus={!sample || modoTexto}
                 autoCapitalize="characters"
                 autoComplete="off"
                 spellCheck={false}

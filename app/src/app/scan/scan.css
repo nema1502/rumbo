@@ -121,7 +121,8 @@
 }
 .esc-en-mano-qr { border-radius: 12px; overflow: hidden; aspect-ratio: 1; background: var(--fondo-qr); }
 .esc-frase { flex: 1; display: grid; align-content: center; font: 800 clamp(2.3rem, min(13vw, 6dvh), 4rem)/0.92 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
-.esc-muestra-sin { flex: none; gap: 16px; padding: 20px; border-radius: 28px; background: var(--tarjeta); }
+/* Va antes que escribir el código: volver a la credencial es lo que sigue */
+.esc-muestra-sin { order: -1; flex: none; gap: 16px; padding: 20px; border-radius: 28px; background: var(--tarjeta); }
 .esc-muestra-sin .esc-frase { font-size: 1.6rem; line-height: 1.05; letter-spacing: -0.03em; }
 
 /* ---------- El veredicto ---------- */
