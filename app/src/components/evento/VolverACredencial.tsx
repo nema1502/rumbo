@@ -4,18 +4,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
-import { backToPass, lastPass, type SamplePass } from "@/lib/credencial-prestada.ts";
+import { backToPass, knownPass, type SamplePass } from "@/lib/credencial-prestada.ts";
 
-/** La última credencial de ese evento en este navegador. Se sabe recién con la página ya abierta. */
+/** La credencial de quien mira, en ese evento. Se sabe recién con la página ya abierta. */
 export function useLastPass(eventId: string): SamplePass | null {
   const [pass, setPass] = useState<SamplePass | null>(null);
-  useEffect(() => {
-    try {
-      setPass(lastPass(localStorage, eventId));
-    } catch {
-      /* este navegador no deja leer lo guardado */
-    }
-  }, [eventId]);
+  useEffect(() => setPass(knownPass(eventId)), [eventId]);
   return pass;
 }
 

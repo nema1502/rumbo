@@ -1,6 +1,6 @@
 // La credencial. Se abre con el enlace personal (/p/<pase>?k=<clave>). Primero la escena, con el QR; y al deslizar, la votación y una
 // hoja con lo demás: el camino por la isla, lo que le toca, los stands, el equipo, guardarla, imprimirla y comprobarla. En el evento de
-// muestra no va el camino: ahí la guía es el aro, con una luz por paso.
+// muestra no van el camino ni WhatsApp: ahí la guía es el aro, con una luz por paso.
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -20,12 +20,13 @@ import { MyThings } from "@/components/pass/MyThings.tsx";
 import { PassSheet } from "@/components/pass/PassSheet.tsx";
 import { PassStub } from "@/components/pass/PassStub.tsx";
 import { Records } from "@/components/pass/Records.tsx";
+import { ToMyWhatsApp } from "@/components/pass/ToMyWhatsApp.tsx";
 import { ToolFace } from "@/components/pass/ToolFace.tsx";
 import { RutaCredencial } from "@/components/stands/RutaCredencial.tsx";
 import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
 import { PassPath } from "@/components/world/path/PassPath.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
-import { LIGHT_COOKIE, isNightCookie } from "@/lib/luz-credencial.ts";
+import { LIGHT_COOKIE, isNightCookie, litInCookie } from "@/lib/luz-credencial.ts";
 import { credentialHref } from "@/server/cuenta.ts";
 import { eventAllies } from "@/server/evento/aliados.ts";
 import { passPath } from "@/server/evento/camino.ts";
@@ -54,7 +55,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PassPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { passId } = await params;
-  const { k } = await searchParams;
+  const { k, luz } = await searchParams;
   const key = typeof k === "string" ? k : "";
   const view = await loadCredential(passId, key);
   if (!view) notFound();
@@ -84,10 +85,11 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const look = view.path?.look ?? defaultLook(null);
   const shown = shownPass(view);
   // Si la puerta la leyó con la página cerrada, se abre como quedó, de noche, y amanece ahí.
-  const deNoche = view.checkedIn && isNightCookie((await cookies()).get(LIGHT_COOKIE)?.value);
+  const light = (await cookies()).get(LIGHT_COOKIE)?.value ?? (typeof luz === "string" ? luz : undefined);
+  const deNoche = view.checkedIn && isNightCookie(light);
 
   return (
-    <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} {...(guide ? { guide } : {})}>
+    <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} litBefore={litInCookie(light)} {...(guide ? { guide } : {})}>
       <Contar page="/p/[passId]" slug={event.slug} />
       <VotacionesCredencial eventId={event.id} passId={pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})} />
       <PassSheet look={look}>
@@ -115,6 +117,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
               <ToolFace icon={<LogoRumbo />}>{t("pase.hoja.certificado")}</ToolFace>
             </a>
           )}
+          {!guide && <ToMyWhatsApp href={credentialHref(pass.id, key)} event={event.name} />}
           <CredencialGuardar clave={key} copia={{ lang, evento: event.name, detalle, live, view: shown }} />
           <a className="tool" href={download} download={`credencial-${pass.id}.svg`} title={t("evento.credencial.descargar")}>
             <ToolFace icon={<Icon name="paper" />}>{t("pase.hoja.imprimir")}</ToolFace>

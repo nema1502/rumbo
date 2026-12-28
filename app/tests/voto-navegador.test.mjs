@@ -297,9 +297,20 @@ test("una descarga colgada se corta y se puede probar de nuevo", async () => {
   assert.deepEqual(pedidos, [["/voto/voto.wasm", "omit", "no-referrer"], ["/voto/voto.zkey", "omit", "no-referrer"]], "bajarlos antes no dice quién es, y si falla no pasa nada");
 });
 
+test("el Web Worker que nace de un blob baja los archivos igual: los pide con el sitio adelante", async () => {
+  globalThis.location = new URL("blob:https://rumbo.test/1f0c");
+  try {
+    let pedido;
+    await downloadFile(PROOF_FILES[0], async (url) => ((pedido = url), new Response(publicado("voto.wasm"))));
+    assert.equal(pedido, "https://rumbo.test/voto/voto.wasm");
+  } finally {
+    delete globalThis.location;
+  }
+});
+
 test("se reconoce el navegador que traen otras aplicaciones", () => {
   const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
-  for (const ua of [`${iphone} Mobile/15E148`, `${iphone} Mobile/15E148 Instagram 350.0`, "Mozilla/5.0 (Linux; Android 14; SM-A15; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36"]) assert.equal(insideAnotherApp(ua), true, ua);
+  for (const ua of [`${iphone} Mobile/15E148`, `${iphone} Mobile/15E148 Instagram 350.0`, "Mozilla/5.0 (Linux; Android 14; SM-A15; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36", "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 Telegram-Android/11.3.3 (Google Pixel 5; Android 14; SDK 34; AVERAGE)"]) assert.equal(insideAnotherApp(ua), true, ua);
   assert.equal(insideAnotherApp(`${iphone} Mobile/15E148`, true), false, "la credencial en la pantalla de inicio no es otra aplicación");
   for (const ua of [`${iphone} Version/18.1 Mobile/15E148 Safari/604.1`, `${iphone} CriOS/131.0 Mobile/15E148 Safari/604.1`, "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"]) assert.equal(insideAnotherApp(ua), false, ua);
 });
