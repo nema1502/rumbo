@@ -25,6 +25,8 @@ export function EditCharacter({ seed, code, lang, passId, accessKey }: Props) {
   }, [passId]);
 
   async function save(next: string | null) {
+    // No volver a aplicar la cuenta sobre pases editados por separado.
+    if (!passId && next === (code ?? null)) return;
     const response = await fetch("/api/personaje", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
