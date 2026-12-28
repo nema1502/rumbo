@@ -25,7 +25,7 @@ export const auspicia = {
 
     // Por qué desde acá: lo que hay que saber antes de poner la plata
     "auspicia.llave.titulo": "Tu llave queda acá",
-    "auspicia.llave.que": "Nace en este navegador y no sale. Sin ella nadie suma gente: ni quien organiza, ni Rumbo.",
+    "auspicia.llave.que": "Nace en este navegador y no sale. Sin ella nadie autoriza un celular: ni quien organiza, ni Rumbo.",
     "auspicia.llave.cuidado": "Si borrás los datos de este navegador la perdés, y con ella lo que te iba a volver.",
     "auspicia.llave.volver": "Volvé siempre desde acá, con el mismo enlace.",
     "auspicia.llave.safari": "En un iPhone o en Safari, entrá al menos una vez por semana: si no, el navegador la borra solo.",
@@ -120,7 +120,7 @@ export const auspicia = {
     "auspicia.trato.evento": "See the event",
 
     "auspicia.llave.titulo": "Your key stays here",
-    "auspicia.llave.que": "It is made in this browser and never leaves it. Without it nobody can add people: not the organizer, and not Rumbo.",
+    "auspicia.llave.que": "It is made in this browser and never leaves it. Without it nobody can authorize a phone: not the organizer, and not Rumbo.",
     "auspicia.llave.cuidado": "If you clear this browser’s data you lose it, and with it whatever was going to come back.",
     "auspicia.llave.volver": "Always come back from here, with the same link.",
     "auspicia.llave.safari": "On an iPhone or in Safari, come in at least once a week: if not, the browser deletes it by itself.",

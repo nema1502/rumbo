@@ -16,7 +16,7 @@ For the judges of Stellar Hacks: Full Orbit, or for anyone who wants to see it i
 
 **Working product.** Eight commands run on testnet and fail if a number is off: `pnpm verify` is the whole journey, and `pnpm presence` and `pnpm vote` really send the attempts to cheat. GitHub runs them once a day [on a clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml).
 
-**Innovation.** Two things that we did not find on Stellar: [the gate is the voter list](../contracts/rumbo-vote/README.md), and [a sponsor pays for each person that two phones signed for](presence.md), with a key that only the sponsor has: neither the organizer nor we can add anyone. And [who did parts of it before](alternatives.md).
+**Innovation.** Two things that we did not find on Stellar: [the gate is the voter list](../contracts/rumbo-vote/README.md), and [a sponsor pays for each person that two phones signed for](presence.md), with a key that only the sponsor has: without a phone that they authorized, neither the organizer nor we can add anyone. And [who did parts of it before](alternatives.md).
 
 **Market fit.** It is for people who run free community events of 30 to 500 people with a sponsor. One of us runs them. We [replayed one of our own workshops](replay.md): 49 confirmed, 35 came, and the sponsor would have paid for 35. [Two programs already pay per person who came](why.md#who-already-pays-per-person-who-came), one on its own closed platform and the other on trust. **Nobody outside the team has used Rumbo yet**, and that a sponsor would pay this way is a guess that we want to test. [Who has this problem, with sources](why.md).
 
