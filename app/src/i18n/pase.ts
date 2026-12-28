@@ -39,6 +39,7 @@ export const pase = {
     "pase.hoja.guardar": "Abrila sin señal",
     "pase.hoja.senal": "Sin señal",
     "pase.hoja.imprimir": "Imprimir",
+    "pase.hoja.certificado": "Certificado",
     "pase.hoja.comprobar": "Comprobalo vos",
 
     // Lo que se escucha cuando pasa algo
@@ -79,6 +80,7 @@ export const pase = {
     "pase.hoja.guardar": "Open it offline",
     "pase.hoja.senal": "Offline",
     "pase.hoja.imprimir": "Print",
+    "pase.hoja.certificado": "Certificate",
     "pase.hoja.comprobar": "Check it yourself",
 
     "pase.pasos": "Your steps",

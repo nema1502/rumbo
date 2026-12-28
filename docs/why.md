@@ -23,13 +23,15 @@ None of them uses Rumbo:
 
 An empty door would hurt here too: nobody counts without being read. What Rumbo does is catch it early. A table refuses a pass that was not scanned at the door, so whoever slipped past it shows up at the first coffee, and not weeks later in a spreadsheet.
 
-## Where the headcount already matters for money
+## Who already pays per person who came
 
 None of these programs uses Rumbo either:
 
-- Stellar's ambassador program counts an event only with [at least twenty verified attendees](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting).
-- MLH pays Hacktoberfest Hack Days back [up to a rate for each person checked in](https://hacktoberfest-handbook.mlh.com/reimbursements), on its own platform.
-- A [Microsoft offer for user groups](https://plainsightevents.com/microsoft) covers food at 15 dollars per person who came, and asks for the number and a photo.
+- **MLH** pays its Hacktoberfest Hack Days back at [a rate multiplied by the verified check-ins](https://hacktoberfest-handbook.mlh.com/reimbursements), up to 50 people. "Registrations, online participation, and advance or remote check-ins do not count." In the United States, 30 verified check-ins are worth up to 210 dollars. The check-in has to be on MLH's own platform.
+- **Microsoft** has [an offer for user groups](https://plainsightevents.com/microsoft): food at 15 dollars per in-person attendee, up to 750 for each meeting. It asks for how many registered, how many came, and a photo.
+- **Stellar's ambassador program** does not pay per person, but it counts an event only with [at least twenty verified attendees](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting). The proof is photos and a spreadsheet with their emails.
+
+So the deal exists. What is missing is a count that both sides can believe: one built a closed platform for it, and the others trust the organizer. At 15 dollars per person, the 14 empty seats of that Saturday are 210 dollars.
 
 ## Who it is for
 
