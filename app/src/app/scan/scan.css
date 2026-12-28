@@ -128,6 +128,7 @@
 
 /* A pantalla entera, con color y palabra, y sin ninguna animación. Los colores son fijos en los dos temas. */
 .esc-veredicto {
+  -webkit-tap-highlight-color: transparent; /* toda la pantalla se toca, y el celular la pintaba de celeste */
   --gap: 20px;
   position: fixed; inset: 0; z-index: 50; overflow-y: auto; overflow-wrap: anywhere; container-type: inline-size; cursor: pointer;
   display: flex; flex-direction: column;
