@@ -2,11 +2,11 @@
 
 [En castellano, abajo](#cambios)
 
-What changed for the people who use Rumbo or build on it. Dates are in Bolivia time (UTC-4). Nothing is tagged yet, so each section says which commits it covers.
+What changed for the people who use Rumbo or build on it. Dates are in Bolivia time (UTC-4). Each section says which commits it covers.
 
-## Unreleased, since 14 December 2026
+## 0.2.0, from 14 to 28 December 2026
 
-Everything after commit `ac94e1d` (13 December): [see the full comparison](https://github.com/nema1502/rumbo/compare/ac94e1d...main). Pull requests #120 to #124 were merged on the night of 18 December, which is already 19 December in UTC.
+Made for Stellar Hacks: Full Orbit. Everything after commit `ac94e1d` (13 December): [see the full comparison](https://github.com/nema1502/rumbo/compare/ac94e1d...v0.2.0). Pull requests #120 to #124 were merged on the night of 18 December, which is already 19 December in UTC.
 
 ### Added
 
@@ -83,11 +83,11 @@ The starting point, up to commit `ac94e1d`.
 
 # Cambios
 
-Qué cambió para quien usa Rumbo o construye encima. Las fechas son de Bolivia (UTC-4). Todavía no hay versiones etiquetadas: cada sección dice qué commits abarca.
+Qué cambió para quien usa Rumbo o construye encima. Las fechas son de Bolivia (UTC-4). Cada sección dice qué commits abarca.
 
-## Sin publicar, desde el 14 de diciembre de 2026
+## 0.2.0, del 14 al 28 de diciembre de 2026
 
-Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparación completa](https://github.com/nema1502/rumbo/compare/ac94e1d...main). Los pull requests #120 a #124 se fusionaron la noche del 18 de diciembre, que en UTC ya era 19.
+Hecho para Stellar Hacks: Full Orbit. Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparación completa](https://github.com/nema1502/rumbo/compare/ac94e1d...v0.2.0). Los pull requests #120 a #124 se fusionaron la noche del 18 de diciembre, que en UTC ya era 19.
 
 ### Nuevo
 
