@@ -132,7 +132,7 @@ function sendCall({ contract, fn, args, entry, counted }: SignedCall, hooks: Sub
       const simulation = await despiteLag(async () => {
         const answer = await server.simulateTransaction(tx, undefined, "enforce");
         seen = answer.latestLedger;
-        if (!rpc.Api.isSimulationSuccess(answer)) throw refusal("error" in answer ? answer.error : "sin respuesta");
+        if (!rpc.Api.isSimulationSuccess(answer) || rpc.Api.isSimulationRestore(answer)) throw refusal("error" in answer ? answer.error : "hay algo archivado que restaurar antes");
         return answer;
       }, () => seen < validUntil);
       leaveRoom(simulation.transactionData, counted ?? null);
@@ -187,7 +187,7 @@ export const phoneChain = {
   /** Crea la cuenta que nació en el celular. Devuelve con qué número sale su primera transacción. */
   async createAccount(address: string): Promise<{ hash: string; sequence: bigint }> {
     const { hash, ledger } = await createAccounts([address]);
-    // Una cuenta nueva arranca en el número del ledger en que se creó: https://developers.stellar.org/docs/learn/fundamentals/transactions/list-of-operations#create-account
+    // El número de una cuenta nueva es el del ledger en que se creó, corrido 32 bits: así no hay que volver a preguntar.
     return { hash, sequence: (BigInt(ledger) << 32n) + 1n };
   },
   /** Le deja ese USDC a la cuenta que lo reparte. Lo compra con el XLM de la patrocinadora, y la crea si es la primera vez. */
