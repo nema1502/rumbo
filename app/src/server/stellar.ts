@@ -107,6 +107,7 @@ export { deployInfoPath, readDeployInfo, requireContractId, resolveContractId, t
 export {
   CONTRACT_ERRORS,
   ContractError,
+  ExpiredTransaction,
   OutdatedSimulation,
   PERMANENT_CONTRACT_ERRORS,
   StaleSequence,
