@@ -84,3 +84,32 @@ test("la clave solo cambia su pase; la sesión no reemplaza una clave incorrecta
   await post({ ...auth, code: null }, 404);
   assert.deepEqual(await eventCharacters(pass.eventId), new Map());
 });
+
+test("si deja de estar publicado entre la validación y la escritura no confirma un cambio inexistente", async t => {
+  const { getDb } = await import("../src/server/base/index.ts");
+  const evento = await eventoDePrueba(repo);
+  const { pass } = await paseDePrueba(repo, evento);
+  const auth = { passId: pass.id, key: await getOrCreateAccessKey(pass.id) };
+  await post({ ...auth, code }, 200);
+  const db = getDb();
+  const transaction = db.transaction.bind(db);
+  let interrupted = false;
+  // Simula la segunda instantánea de READ COMMITTED, incluso en los motores de una conexión.
+  t.mock.method(db, "transaction", fn => transaction(async tx => {
+    const run = tx.run.bind(tx);
+    const hook = t.mock.method(tx, "run", async (sql, params) => {
+      if (!interrupted && sql.includes("INSERT INTO pass_characters")) {
+        interrupted = true;
+        await run("UPDATE events SET published = FALSE WHERE id = ?", [pass.eventId]);
+      }
+      return run(sql, params);
+    });
+    try { return await fn(tx); } finally { hook.mock.restore(); }
+  }));
+  await post({ ...auth, code: "100000" }, 404);
+  assert.equal(interrupted, true);
+  assert.equal(await passCharacter(pass.id), code);
+  await repo.updateEvent(pass.eventId, { published: true });
+  await post({ ...auth, code: "100000" }, 200);
+  assert.equal(await passCharacter(pass.id), "100000");
+});

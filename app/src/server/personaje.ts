@@ -43,12 +43,13 @@ async function project(tx: Db, code: string | null, condition: string, params: S
 export async function savePassCharacter(passId: string, key: string, code: string | null): Promise<boolean> {
   if (!(await verifyAccessKey(passId, key))) return false;
   return getDb().transaction(async (tx) => {
-    const lock = tx.dialect === "postgres" ? " FOR UPDATE OF p, a" : "";
+    const lock = tx.dialect === "postgres" ? " FOR UPDATE OF p, a FOR SHARE OF e" : "";
     const valid = await tx.one(`SELECT p.id FROM passes p JOIN pass_access a ON a.pass_id = p.id JOIN events e ON e.id = p.event_id
       WHERE p.id = ? AND a.access_key = ? AND e.published = TRUE AND ${active}${lock}`, [passId, key]);
     if (!valid) return false;
-    await project(tx, code, "p.id = ?", [passId]);
-    return true;
+    const changed = await project(tx, code, "p.id = ?", [passId]);
+    // Quitar un personaje inexistente es idempotente. Guardarlo exige una fila.
+    return code === null || changed === 1;
   });
 }
 
