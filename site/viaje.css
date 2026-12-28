@@ -162,6 +162,10 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .isla-tipos button[aria-pressed="true"] { display: none; }
 .isla-tipos [data-lado="izquierda"] { left: 1%; }
 .isla-tipos [data-lado="derecha"] { right: 1%; }
+@media (min-width: 861px) {
+  .isla-tipos [data-lado="izquierda"] { left: 6%; bottom: -8%; } /* al lado de los botones parecería otro botón */
+  .isla-cuenta { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); } /* una estrella pegada a una letra parece un acento */
+}
 .isla-tipos svg { width: 100%; height: auto; overflow: visible; }
 /* Donde estaría la luna del dibujo va una de ellas */
 .isla-luna { display: none; }
