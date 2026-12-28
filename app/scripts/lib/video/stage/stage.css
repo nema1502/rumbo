@@ -3,7 +3,7 @@
 @font-face { font-family: "Bricolage"; src: url("../../../../informes/fuentes/BricolageGrotesque96pt-ExtraBold.ttf"); font-weight: 800; }
 @font-face { font-family: "Inter"; src: url("../../../../informes/fuentes/Inter-SemiBold.ttf"); font-weight: 600; }
 
-:root { --ink: #0f1c2e; --cream: #f4efe6; --night: #070f1f; --orange: #ff7a45; --gold: #f5c451; }
+:root { --ink: #0f1c2e; --cream: #f4efe6; --night: #070f1f; --orange: #ff7a45; --gold: #f5c451; --marca-punta: #e8541e; }
 * { box-sizing: border-box; margin: 0; }
 html, body { overflow: hidden; background: #000; }
 body { font: 600 40px/1.3 "Inter", sans-serif; color: var(--cream); }
@@ -40,6 +40,19 @@ body { font: 600 40px/1.3 "Inter", sans-serif; color: var(--cream); }
 .touch { position: absolute; width: 0; height: 0; }
 .touch::before { content: ""; position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; border-radius: 50%; background: rgba(255, 255, 255, 0.34); border: 5px solid rgba(255, 255, 255, 0.95); }
 .pointer { position: absolute; left: 0; top: 0; width: 60px; height: 60px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)); }
+
+/* ---------- La gente del principio ---------- */
+
+/* Cada persona se dibuja como en la app (components/aura/person), con los pies en su lugar */
+.folk { position: absolute; transform-origin: 50% 97%; }
+.folk svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.folk .person-ribbon { stroke: var(--marca-punta); }
+.folk .person-laugh { visibility: hidden; }
+.folk [data-waves] .person-laugh { visibility: visible; }
+.folk [data-waves] .person-smile { visibility: hidden; }
+.folk [data-waves] .person-arm-r { transform-origin: 157px 170px; transform: rotate(var(--wave)); }
+.coin { position: absolute; left: 0; top: 0; aspect-ratio: 1; }
+.coin svg { display: block; width: 100%; height: 100%; }
 
 /* ---------- La terminal ---------- */
 

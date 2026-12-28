@@ -1,6 +1,7 @@
-// El video de la portada (scripts/grabar-video.mjs), sin grabarlo: que escriba poco y lo mismo en los dos idiomas, que diga de verdad
-// cuánto se aceleró, y que reconozca lo que nunca puede mostrar.
+// El video de la portada (scripts/grabar-video.mjs), sin grabarlo: que escriba poco y lo mismo en los dos idiomas, que las cuentas del
+// principio sean las de aquel taller, que diga de verdad cuánto se aceleró, y que reconozca lo que nunca puede mostrar.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Take } from "../scripts/lib/video/stage/kit.js";
 import { privateIn } from "../scripts/lib/video/takes.mjs";
@@ -23,6 +24,14 @@ test("cada escena dice cinco palabras o menos, y lo mismo a lo ancho que en el p
 
 test("los dos idiomas tienen los mismos textos", () => {
   assert.deepEqual(Object.keys(WORDS.es), Object.keys(WORDS.en));
+});
+
+test("la gente que se anotó y la que fue son las que se contaron aquel sábado", () => {
+  const { confirmed, entered } = JSON.parse(readFileSync(new URL("../scripts/data/workshop-2026-08-22.json", import.meta.url), "utf8"));
+  for (const [lang, { signedUp, came }] of Object.entries(WORDS)) {
+    assert.match(read(signedUp.wide), new RegExp(`\\b${confirmed}\\b`), lang);
+    assert.match(read(came.wide), new RegExp(`\\b${entered}\\b`), lang);
+  }
 });
 
 test("el cartel de lo que se acelera cuenta lo que tardó de verdad, aunque el reloj de la página fuera más despacio", () => {

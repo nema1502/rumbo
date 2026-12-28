@@ -55,7 +55,7 @@ const SAMPLE = { en: "community-hackathon", es: "hackaton-de-la-comunidad" };
 
 /** De qué tomas sale cada escena, y en el video parado cuáles cambian. Con --escena se puede nombrar una escena o una toma. */
 const SCENES = {
-  intro: ["build"], build: ["build"], gate: ["gate"], again: ["gate"], sponsor: ["gate", "crowd"], vote: ["vote"], wall: ["wall"], race: ["race", "gate"], end: [],
+  problem: [], intro: ["build"], build: ["build"], gate: ["gate"], again: ["gate"], sponsor: ["gate", "crowd"], vote: ["vote"], wall: ["wall"], race: ["race", "gate"], end: [],
   phones: ["gate"],
 };
 const UPRIGHT = { build: "build-phone" };
@@ -67,11 +67,11 @@ const UPRIGHT = { build: "build-phone" };
  */
 const PIECES = {
   video: {
-    size: { width: 1920, height: 1080 }, scenes: ["intro", "build", "gate", "again", "sponsor", "vote", "wall", "race", "end"], megabytes: 6, name: "rumbo", cover: 2.4,
+    size: { width: 1920, height: 1080 }, scenes: ["problem", "intro", "build", "gate", "again", "sponsor", "vote", "wall", "race", "end"], megabytes: 6, name: "rumbo", cover: 6.9,
     light: { width: 1600, megabytes: 4 }, sheet: { columns: 6, width: 480 },
   },
   bucle: { size: { width: 1200, height: 790 }, scenes: ["phones"], megabytes: 3, name: "rumbo", cover: 5.4, sheet: { columns: 4, width: 600 } },
-  vertical: { size: { width: 1080, height: 1920 }, scenes: ["intro", "build", "gate", "again", "sponsor", "vote", "end"], megabytes: 12, name: "rumbo-vertical", cover: 2.4, sheet: { columns: 10, width: 270 } },
+  vertical: { size: { width: 1080, height: 1920 }, scenes: ["problem", "intro", "build", "gate", "again", "sponsor", "vote", "end"], megabytes: 12, name: "rumbo-vertical", cover: 6.9, sheet: { columns: 10, width: 270 } },
 };
 const takesOf = (piece, scene) => SCENES[scene].map((take) => (piece === "vertical" && UPRIGHT[take]) || take);
 
