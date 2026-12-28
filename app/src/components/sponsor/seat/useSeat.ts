@@ -1,0 +1,120 @@
+"use client";
+// El lugar de quien auspicia, del lado de la pantalla: qué se está haciendo, cómo va el evento y qué no se pudo. Las llaves, las firmas y
+// la red están en lib/sponsor/event.ts; en qué escena va, en seat-view.ts.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { wave } from "@/components/aura/camera.ts";
+import { createEventSponsor, SponsorFailed, type EventSponsor, type EventSponsorView } from "@/lib/sponsor/event.ts";
+import type { Deal, EventSponsorState } from "@/lib/sponsor/types.ts";
+import { troubleOf, type SeatTrouble } from "./seat-view.ts";
+
+const NOTHING_YET: EventSponsorView = { state: null, doing: null, changing: null, isUnsaved: false };
+/** Cada cuánto se mira cómo va: la gente cae en su moneda mientras se la está mirando. */
+const LOOK_MS = 4_000;
+
+export interface SeatOptions {
+  token: string;
+  eventId: string;
+  deal: Deal;
+  /** Lo que trajo la página: vale hasta que contesta el servidor. */
+  first: EventSponsorState;
+}
+
+export function useSeat({ token, eventId, deal, first }: SeatOptions) {
+  const sponsor = useRef<EventSponsor>(null);
+  const [view, setView] = useState(NOTHING_YET);
+  const [isKnown, setKnown] = useState(false);
+  /** Quien organiza cortó el enlace con la página abierta. */
+  const [isCut, setCut] = useState(false);
+  const [trouble, setTrouble] = useState<SeatTrouble | null>(null);
+  const [isClosing, setClosing] = useState(false);
+  /** La llave con la que este mismo celular lee en la puerta, si la atiende. */
+  const [ownPhone, setOwnPhone] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    let isIn = false;
+    const own = createEventSponsor({
+      token,
+      eventId,
+      deal,
+      onChange(next) {
+        if (sponsor.current !== own) return;
+        // Con la plata adentro amanece, desde la moneda. Lo que cambie mientras tanto no se pisa: se dibuja lo último.
+        const coin = !isIn && next.doing && next.state?.phase === "open" ? document.querySelector(".seat-coin") : null;
+        isIn = next.state?.phase === "open";
+        if (coin) void wave(() => setView(own.view), coin);
+        else setView(next);
+      },
+    });
+    sponsor.current = own;
+    const isHere = () => sponsor.current === own;
+    void own.resume().catch(() => false).then(() => isHere() && setKnown(true));
+    void own.warmUp();
+    void own.ownDoorPhone().then((key) => isHere() && setOwnPhone(key), () => undefined);
+    return () => {
+      sponsor.current = null;
+    };
+  }, [token, eventId, deal]);
+
+  const state = view.state ?? first;
+  const isBusy = view.doing !== null || view.changing !== null || isClosing;
+  const isWatching = state.isMine && state.phase === "open" && !isBusy;
+  useEffect(() => {
+    if (!isWatching) return;
+    let isLooking = false;
+    const timer = setInterval(async () => {
+      setNow(Date.now());
+      if (document.hidden || isLooking) return;
+      isLooking = true;
+      // Sin señal quedan los últimos números que se leyeron.
+      await sponsor.current?.refresh().catch(() => undefined);
+      isLooking = false;
+    }, LOOK_MS);
+    return () => clearInterval(timer);
+  }, [isWatching]);
+
+  /** Hace algo y, si no se pudo, dice qué. Repetirlo sigue desde donde quedó: nunca pone la plata dos veces. */
+  const attempt = useCallback(
+    async (what: (own: EventSponsor) => Promise<unknown>, closing = false): Promise<void> => {
+      const own = sponsor.current;
+      if (!own) return;
+      setTrouble(null);
+      try {
+        await what(own);
+        setKnown(true);
+      } catch (error) {
+        const reason = error instanceof SponsorFailed ? error.error : "network";
+        const isIn = own.view.state?.phase === "open";
+        // Cerró la puerta, o quien organiza cortó el enlace. Con la plata puesta ya no se puede cortar.
+        if (reason === "closed" && (isIn || deal.closesAt * 1000 <= Date.now())) setNow(Math.max(Date.now(), deal.closesAt * 1000));
+        else if (reason === "closed") setCut(true);
+        // Si lo tomó otro celular, el estado que contestó ya lo dice.
+        else if (reason === "taken") setKnown(true);
+        else setTrouble(troubleOf(reason, closing));
+      }
+    },
+    [deal],
+  );
+
+  return {
+    state,
+    doing: view.doing,
+    changing: view.changing,
+    isUnsaved: view.isUnsaved,
+    isKnown,
+    isCut,
+    isClosing,
+    isOver: deal.closesAt * 1000 <= now,
+    trouble,
+    ownPhone,
+    deposit: () => attempt((own) => own.deposit()),
+    setPhone: (key: string, counts: boolean) => attempt((own) => own.setPhone(key, counts)),
+    async close() {
+      setClosing(true);
+      await attempt((own) => own.close(), true);
+      setClosing(false);
+    },
+  };
+}
+
+export type Seat = ReturnType<typeof useSeat>;

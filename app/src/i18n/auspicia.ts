@@ -1,0 +1,173 @@
+// La página de quien auspicia un evento de verdad (/auspiciar/<enlace>): pone la plata desde su celular y decide qué celulares de la puerta
+// cuentan. Una cosa por pantalla, y no más de veinte palabras a la vista. Las claves llevan el prefijo "auspicia." y existen en los dos
+// idiomas en el mismo cambio.
+import type { AreaDictionary } from "./types.ts";
+
+export const auspicia = {
+  es: {
+    "auspicia.titulo": "Tu auspicio",
+
+    // El trato
+    "auspicia.trato.pagas": "Pagás",
+    "auspicia.trato.por": "USDC por persona",
+    "auspicia.trato.hasta": "Hasta {n} personas.",
+    "auspicia.trato.anticipo": "{n} USDC van por adelantado, y no vuelven.",
+    "auspicia.trato.boton": "Poner {n} USDC",
+    "auspicia.trato.seguir": "Seguir",
+    "auspicia.trato.buscando": "Un momento",
+    "auspicia.trato.nota": "Plata de prueba. Tu llave queda acá.",
+    "auspicia.trato.en": "En total",
+    "auspicia.trato.cierra": "Cuenta hasta el {fecha}. Después vuelve lo que sobra.",
+    "auspicia.trato.organiza": "Lo organiza {nombre}.",
+    "auspicia.trato.evento": "Ver el evento",
+
+    // Por qué desde acá: lo que hay que saber antes de poner la plata
+    "auspicia.llave.titulo": "Tu llave queda acá",
+    "auspicia.llave.que": "Nace en este navegador y no sale. Sin ella nadie suma gente: ni quien organiza, ni Rumbo.",
+    "auspicia.llave.cuidado": "Si borrás los datos de este navegador la perdés, y con ella lo que te iba a volver.",
+    "auspicia.llave.volver": "Volvé siempre desde acá, con el mismo enlace.",
+    "auspicia.volver.titulo": "Volvé desde acá",
+    "auspicia.volver.texto": "Tu llave está en este navegador. Si borrás sus datos, la perdés.",
+    "auspicia.volver.whatsapp": "A mi WhatsApp",
+    "auspicia.volver.mensaje": "Mi auspicio en {evento}. Se abre en el mismo navegador donde puse la plata.\n{enlace}",
+
+    // Mientras se guarda
+    "auspicia.poniendo.account": "Haciendo tu llave",
+    "auspicia.poniendo.station": "Abriendo tu puesto en la puerta",
+    "auspicia.poniendo.deposit": "Guardando tu plata",
+    "auspicia.poniendo.espera": "Unos segundos.",
+
+    // Su lugar
+    "auspicia.lugar.pagaste": "Pagaste",
+    "auspicia.lugar.pagando": "Pagando",
+    "auspicia.lugar.vuelve": "Te vuelven",
+    "auspicia.lugar.volvio": "Te volvieron",
+    "auspicia.lugar.nadie": "El celular de la puerta va a aparecer acá.",
+    "auspicia.lugar.prueba": "Plata de prueba.",
+    "auspicia.lugar.termino": "Terminó.",
+    "auspicia.lugar.recuperar": "Que vuelva lo que sobra",
+    "auspicia.lugar.volviendo": "Volviendo",
+    "auspicia.lugar.comprobar": "Comprobalo vos",
+
+    // Un celular de la puerta pide contar
+    "auspicia.puerta.pregunta": "¿El celular de la puerta dice esto?",
+    "auspicia.puerta.propio": "Este mismo celular atiende la puerta.",
+    "auspicia.puerta.contar": "Que cuente",
+    "auspicia.puerta.contando": "Autorizando",
+    "auspicia.puerta.no": "No es",
+    "auspicia.puerta.esperan": "Personas que ya entraron y esperan: {n}.",
+    "auspicia.puerta.titulo": "Los celulares de la puerta",
+    "auspicia.puerta.nadie": "Cuando abran la puerta, el celular que lee aparece acá con seis letras. Compará, y autorizalo.",
+    "auspicia.puerta.estado.waiting": "Pide contar",
+    "auspicia.puerta.estado.active": "Cuenta",
+    "auspicia.puerta.estado.retired": "Ya no cuenta",
+    "auspicia.puerta.retirar": "Retirar",
+    "auspicia.puerta.retirando": "Retirando",
+    "auspicia.puerta.retirarAria": "Que el celular {letras} deje de contar",
+    "auspicia.puerta.contarAria": "Que el celular {letras} cuente",
+
+    // Lo que todavía hay que creer
+    "auspicia.creer.titulo": "Lo que todavía hay que creer",
+    "auspicia.creer.celular": "A quien lleva un celular que autorizaste: ese celular cuenta a quien lea.",
+    "auspicia.creer.pagina": "A Rumbo, que sirve esta página: confiás en que hace lo que muestra. El código es abierto.",
+
+    // Cuando no es acá
+    "auspicia.otro.titulo": "Lo lleva otro celular",
+    "auspicia.otro.texto": "Este auspicio se maneja desde donde se puso la plata, en ese mismo navegador.",
+    "auspicia.otro.ver": "Ver el auspicio",
+    "auspicia.cortado.titulo": "Este enlace ya no vale",
+    "auspicia.cortado.texto": "Pedile otro a quien organiza.",
+    "auspicia.tarde.titulo": "Este evento ya cerró",
+    "auspicia.tarde.texto": "Nadie puso la plata a tiempo, y ya no cuenta gente.",
+    "auspicia.sinGuardar": "Este navegador no guarda tu llave. Abrí el enlace en otro.",
+
+    // Cuando algo no se pudo
+    "auspicia.falla.network": "Stellar está tardando. No se perdió nada: tocá otra vez.",
+    "auspicia.falla.offline": "Sin señal. No se perdió nada: tocá otra vez cuando vuelva.",
+    "auspicia.falla.busy": "Otra pestaña está en esto. Esperá un momento.",
+    "auspicia.falla.usdc": "Ahora no hay USDC de prueba. Probá en un rato.",
+    "auspicia.falla.organizer": "Quien organiza todavía no puede cobrar en USDC. Avisale.",
+    "auspicia.falla.many": "Fueron muchos intentos. Probá más tarde.",
+    "auspicia.falla.changed": "Lo que llegó no es lo que ves, y tu celular no firmó nada. Recargá la página.",
+    "auspicia.falla.early": "Todavía está contando lo último. Probá más tarde.",
+  },
+  en: {
+    "auspicia.titulo": "Your sponsorship",
+
+    "auspicia.trato.pagas": "You pay",
+    "auspicia.trato.por": "USDC per person",
+    "auspicia.trato.hasta": "Up to {n} people.",
+    "auspicia.trato.anticipo": "{n} USDC go in advance, and do not come back.",
+    "auspicia.trato.boton": "Put in {n} USDC",
+    "auspicia.trato.seguir": "Keep going",
+    "auspicia.trato.buscando": "One moment",
+    "auspicia.trato.nota": "Test money. Your key stays here.",
+    "auspicia.trato.en": "In total",
+    "auspicia.trato.cierra": "It counts until {fecha}. After that, what is left comes back.",
+    "auspicia.trato.organiza": "Organized by {nombre}.",
+    "auspicia.trato.evento": "See the event",
+
+    "auspicia.llave.titulo": "Your key stays here",
+    "auspicia.llave.que": "It is made in this browser and never leaves it. Without it nobody can add people: not the organizer, and not Rumbo.",
+    "auspicia.llave.cuidado": "If you clear this browser’s data you lose it, and with it whatever was going to come back.",
+    "auspicia.llave.volver": "Always come back from here, with the same link.",
+    "auspicia.volver.titulo": "Come back from here",
+    "auspicia.volver.texto": "Your key is in this browser. If you clear its data, you lose it.",
+    "auspicia.volver.whatsapp": "To my WhatsApp",
+    "auspicia.volver.mensaje": "My sponsorship of {evento}. It opens in the same browser where I put the money in.\n{enlace}",
+
+    "auspicia.poniendo.account": "Making your key",
+    "auspicia.poniendo.station": "Opening your place at the door",
+    "auspicia.poniendo.deposit": "Locking your money in",
+    "auspicia.poniendo.espera": "A few seconds.",
+
+    "auspicia.lugar.pagaste": "You paid",
+    "auspicia.lugar.pagando": "Paying",
+    "auspicia.lugar.vuelve": "Comes back",
+    "auspicia.lugar.volvio": "Came back",
+    "auspicia.lugar.nadie": "The door’s phone will show up here.",
+    "auspicia.lugar.prueba": "Test money.",
+    "auspicia.lugar.termino": "It is over.",
+    "auspicia.lugar.recuperar": "Get back what’s left",
+    "auspicia.lugar.volviendo": "On its way back",
+    "auspicia.lugar.comprobar": "Check it yourself",
+
+    "auspicia.puerta.pregunta": "Is this on the door’s phone?",
+    "auspicia.puerta.propio": "This same phone runs the door.",
+    "auspicia.puerta.contar": "Let it count",
+    "auspicia.puerta.contando": "Authorizing",
+    "auspicia.puerta.no": "Not it",
+    "auspicia.puerta.esperan": "Already in, and waiting: {n}.",
+    "auspicia.puerta.titulo": "The phones at the door",
+    "auspicia.puerta.nadie": "When the door opens, the phone that scans shows up here with six letters. Compare them, and authorize it.",
+    "auspicia.puerta.estado.waiting": "Asks to count",
+    "auspicia.puerta.estado.active": "Counts",
+    "auspicia.puerta.estado.retired": "No longer counts",
+    "auspicia.puerta.retirar": "Retire",
+    "auspicia.puerta.retirando": "Retiring",
+    "auspicia.puerta.retirarAria": "Stop phone {letras} from counting",
+    "auspicia.puerta.contarAria": "Let phone {letras} count",
+
+    "auspicia.creer.titulo": "What you still have to trust",
+    "auspicia.creer.celular": "Whoever holds a phone you authorized: that phone counts anyone it reads.",
+    "auspicia.creer.pagina": "Rumbo, which serves this page: you trust it to do what it shows. The code is open.",
+
+    "auspicia.otro.titulo": "Another phone runs this",
+    "auspicia.otro.texto": "This sponsorship is run from where the money was put in, in that same browser.",
+    "auspicia.otro.ver": "See the sponsorship",
+    "auspicia.cortado.titulo": "This link is no longer valid",
+    "auspicia.cortado.texto": "Ask the organizer for another one.",
+    "auspicia.tarde.titulo": "This event is closed",
+    "auspicia.tarde.texto": "Nobody put the money in on time, and it no longer counts people.",
+    "auspicia.sinGuardar": "This browser cannot keep your key. Open the link in another one.",
+
+    "auspicia.falla.network": "Stellar is taking a while. Nothing was lost: tap again.",
+    "auspicia.falla.offline": "No signal. Nothing was lost: tap again when it is back.",
+    "auspicia.falla.busy": "Another tab is doing this. Wait a moment.",
+    "auspicia.falla.usdc": "There is no test USDC right now. Try again in a while.",
+    "auspicia.falla.organizer": "The organizer cannot receive USDC yet. Let them know.",
+    "auspicia.falla.many": "Too many tries. Come back later.",
+    "auspicia.falla.changed": "What came is not what you see, and your phone signed nothing. Reload the page.",
+    "auspicia.falla.early": "It is still counting the last ones. Try again later.",
+  },
+} satisfies AreaDictionary;

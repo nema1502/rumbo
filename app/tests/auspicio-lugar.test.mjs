@@ -1,0 +1,125 @@
+// La página de quien auspicia un evento de verdad (/auspiciar/<enlace>): en qué escena está, qué hay para hacer y cuántas palabras quedan a
+// la vista. Lo que manda: sale de lo que contestó el servidor, así recargar vuelve al mismo lugar, y a quien abre el enlace desde otro
+// celular no se le ofrece nada que no pueda hacer.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
+import { createElement } from "react";
+import { entornoDePrueba } from "./lib/entorno.mjs";
+import { aLaVista, dibujar as dibujarSuelto, palabras as cuantas } from "./lib/dibujar.mjs";
+
+entornoDePrueba();
+const { gestureOf, lightsOf, sceneOf, troubleOf } = await import("../src/components/sponsor/seat/seat-view.ts");
+const { DealScene } = await import("../src/components/sponsor/seat/DealScene.tsx");
+const { PuttingScene } = await import("../src/components/sponsor/seat/PuttingScene.tsx");
+const { SeatScene } = await import("../src/components/sponsor/seat/SeatScene.tsx");
+const { DealMore, SeatMore } = await import("../src/components/sponsor/seat/SeatMore.tsx");
+const { defaultLook } = await import("../src/world/templates.ts");
+const { dictionaries } = await import("../src/i18n/index.ts");
+const { auspicia } = await import("../src/i18n/auspicia.ts");
+
+const DEAL = { network: "", gate: "CPUERTA", pool: "CPOZO", asset: { code: "USDC", issuer: "G" }, perPerson: "1", maxPeople: 20, advance: "0", closesAt: 4_000_000_000 };
+const NUMBERS = { people: 2, maxPeople: 20, released: 2, pending: 0, refund: 18, closed: false };
+const PHONE = { key: "una", letters: "K7QX2M", status: "waiting" };
+const STATE = { phase: "open", isMine: true, account: "G", station: 1, deposit: 20, path: "/pozo/CPOZO/7", numbers: NUMBERS, waiting: 0, phones: [], txs: {} };
+const NADA = { doing: null, isKnown: true, isOver: false };
+const escena = (phase, isMine, mas = {}) => sceneOf({ ...NADA, ...mas, state: { phase, isMine } });
+
+test("en qué escena está sale de lo que contestó el servidor", () => {
+  assert.equal(escena("invited", false), "deal");
+  assert.equal(escena("signing", true), "half", "este celular empezó y falta terminar");
+  assert.equal(escena("signing", false), "other", "lo tomó otro celular");
+  assert.equal(escena("open", true), "seat");
+  assert.equal(escena("closed", true), "seat");
+  assert.equal(escena("open", false), "other", "con la plata de otro celular, acá no se ofrece autorizar");
+  assert.equal(escena("invited", false, { isOver: true }), "late");
+  for (const doing of ["account", "station", "deposit"]) assert.equal(escena("signing", true, { doing }), "putting");
+  assert.equal(escena("open", true, { doing: "deposit" }), "seat", "con la plata adentro ya está en su lugar");
+});
+
+test("mientras no se sabe de quién es, a nadie se le dice que es de otro", () => {
+  assert.equal(escena("open", false, { isKnown: false }), "seat");
+  assert.equal(escena("signing", false, { isKnown: false }), "half");
+});
+
+test("una sola cosa para hacer: autorizar al que pide contar, pedir lo que sobra, o mirar la página pública", () => {
+  const [otro, retirado] = [{ ...PHONE, key: "otra", letters: "PLT4WA" }, { ...PHONE, key: "vieja", status: "retired" }];
+  const hace = (cambios, isOver = false, noEs = []) => gestureOf({ ...STATE, ...cambios }, isOver, new Set(noEs));
+  assert.deepEqual(hace({}), { kind: "check" });
+  assert.deepEqual(hace({ phones: [retirado, { ...PHONE, status: "active" }, otro] }), { kind: "phone", phone: otro });
+  assert.deepEqual(hace({ phones: [PHONE, otro] }, false, ["una"]), { kind: "phone", phone: otro }, "al que dijo que no era no se le vuelve a preguntar");
+  assert.deepEqual(hace({ phones: [PHONE] }, true), { kind: "close" }, "cerrada la puerta ya no se autoriza a nadie");
+  assert.deepEqual(hace({ phase: "closed", phones: [PHONE] }, true), { kind: "check" });
+  assert.deepEqual(hace({ isMine: false, phones: [PHONE] }), { kind: "check" });
+});
+
+test("las luces del aro son los pasos que se hicieron de verdad", () => {
+  assert.deepEqual([null, "account", "station", "deposit"].map(lightsOf), [["next", "off", "off"], ["next", "off", "off"], ["on", "next", "off"], ["on", "on", "next"]]);
+});
+
+test("cada cosa que puede fallar tiene su frase en los dos idiomas", () => {
+  const errores = ["closed", "taken", "too_many", "full_today", "busy", "signature", "not_read", "organizer", "usdc", "network", "bad_request", "offline", "wont_sign"];
+  for (const error of errores) for (const cerrando of [false, true]) for (const lang of ["es", "en"]) assert.ok(auspicia[lang][`auspicia.falla.${troubleOf(error, cerrando)}`], `${error} en ${lang}`);
+  assert.deepEqual([troubleOf("bad_request"), troubleOf("bad_request", true), troubleOf("wont_sign")], ["network", "early", "changed"]);
+});
+
+/** Con la dirección de la página, que la usa el menú de arriba. Lo que está cerrado hasta que se lo toca no queda a la vista. */
+const dibujar = (pantalla, props, lang) => dibujarSuelto(SearchParamsContext, { value: new URLSearchParams(), children: createElement(pantalla, props) }, lang);
+const aLaVistaSin = (html) => aLaVista(html.replaceAll('class="pop-body', 'hidden class="pop-body'));
+const palabras = (html) => cuantas(html.replaceAll('class="pop-body', 'hidden class="pop-body'));
+
+const look = defaultLook(null);
+const TRATO = { tone: "day", look, event: "Noche de demos", isle: null, deal: DEAL, isHalf: false, isLooking: false, isUnsaved: false, trouble: null, onDeposit() {} };
+const LUGAR = { look, event: "Noche de demos", deal: DEAL, state: STATE, gesture: { kind: "check" }, isKnown: true, isOver: false, isClosing: false, changing: null, ownPhone: null, trouble: null, onPhone() {}, onNotThat() {}, onClose() {} };
+
+for (const lang of ["es", "en"]) {
+  test(`ninguna escena tiene más de veinte palabras a la vista (${lang})`, () => {
+    const escenas = {
+      "el trato": dibujar(DealScene, TRATO, lang),
+      "a medias": dibujar(DealScene, { ...TRATO, isHalf: true }, lang),
+      "guardando": dibujar(PuttingScene, { look, event: "Noche de demos", total: "20", doing: "station" }, lang),
+      "sin nadie en la puerta": dibujar(SeatScene, LUGAR, lang),
+      "un celular pide contar": dibujar(SeatScene, { ...LUGAR, gesture: { kind: "phone", phone: PHONE } }, lang),
+      "terminó": dibujar(SeatScene, { ...LUGAR, isOver: true, gesture: { kind: "close" } }, lang),
+      "cerró": dibujar(SeatScene, { ...LUGAR, isOver: true, state: { ...STATE, phase: "closed" } }, lang),
+    };
+    for (const [nombre, html] of Object.entries(escenas)) assert.ok(palabras(html) <= 20, `${nombre}: ${palabras(html)}, ${aLaVistaSin(html).join(" | ")}`);
+  });
+
+  test(`ninguna clave del diccionario quedó escrita en la pantalla (${lang})`, () => {
+    const todo = [
+      dibujar(DealScene, { ...TRATO, deal: { ...DEAL, advance: "4" }, trouble: "usdc" }, lang),
+      dibujar(DealScene, { ...TRATO, isUnsaved: true }, lang),
+      dibujar(DealMore, { event: EVENTO, deal: { ...DEAL, advance: "4" } }, lang),
+      dibujar(SeatMore, { event: EVENTO, path: "/auspiciar/x", phones: [PHONE, { ...PHONE, key: "b", status: "active" }, { ...PHONE, key: "c", status: "retired" }], changing: "b", isOver: false, onPhone() {} }, lang),
+      dibujar(SeatMore, { event: EVENTO, path: "/auspiciar/x", phones: [], changing: null, isOver: false, onPhone() {} }, lang),
+    ].join("");
+    assert.deepEqual(todo.match(/\b(?:auspicia|pozo|panel)\.[\w.]+/g), null);
+  });
+}
+const EVENTO = { name: "Noche de demos", path: "/e/noche-de-demos", when: "Sábado, 2 de enero, 19:00", where: "Santa Cruz", organizer: "La comunidad", closes: "domingo, 3 de enero" };
+
+test("si el navegador no guarda la llave, no se ofrece poner la plata", () => {
+  const html = dibujar(DealScene, { ...TRATO, isUnsaved: true });
+  assert.ok(html.includes(dictionaries.es["auspicia.sinGuardar"]));
+  assert.ok(!html.includes("Poner 20 USDC"));
+});
+
+test("el anticipo, que no vuelve, se dice antes de poner la plata", () => {
+  assert.ok(dibujar(DealScene, { ...TRATO, deal: { ...DEAL, advance: "4" } }).includes("4 USDC van por adelantado, y no vuelven."));
+  assert.ok(!dibujar(DealScene, TRATO).includes("adelantado"));
+});
+
+test("el celular que pide contar muestra sus seis letras, de a una, y si es este mismo no hay nada que comparar", () => {
+  const pide = { ...LUGAR, gesture: { kind: "phone", phone: PHONE } };
+  const html = dibujar(SeatScene, pide);
+  assert.match(html, /aria-label="K 7 Q X 2 M"/);
+  assert.ok(html.includes("¿El celular de la puerta dice esto?") && html.includes(">No es<"));
+  const propio = dibujar(SeatScene, { ...pide, ownPhone: "una" });
+  assert.ok(propio.includes("Este mismo celular atiende la puerta.") && !propio.includes(">No es<"));
+});
+
+test("si Stellar todavía no contestó, no se inventa ningún número: la plata que puso está entera", () => {
+  const html = dibujar(SeatScene, { ...LUGAR, state: { ...STATE, numbers: null } });
+  assert.match(html, /20 <small>USDC<\/small>/);
+});
