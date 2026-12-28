@@ -1,5 +1,5 @@
 // Recursos del celular: una adquisición por período visible y limpieza también si llega tarde.
-import { normalizeStationCode, STATION_CODE_LENGTH } from "./station-code.ts";
+import { readStationLink } from "./station-code.ts";
 
 type Parar = () => void;
 type Visibilidad = Pick<Document, "visibilityState" | "addEventListener" | "removeEventListener">;
@@ -59,11 +59,14 @@ export function mantenerPantalla(
   }, doc, pagina);
 }
 
-/** Se consume antes de cargar recursos. No interpreta URLs pegadas: eso le corresponde al parser. */
+/**
+ * Lo que dice el enlace con el que se abrió el escáner. Se borra de la dirección antes de cargar recursos. No interpreta URLs
+ * pegadas: eso le corresponde al parser.
+ */
 export function consumirCodigoFragmento(
   lugar: Pick<Location, "hash" | "pathname" | "search">,
   historial: Pick<History, "state" | "replaceState">,
-): string | null {
+): ReturnType<typeof readStationLink> {
   if (!lugar.hash) return null;
   const fragmento = lugar.hash.slice(1);
   try {
@@ -71,8 +74,7 @@ export function consumirCodigoFragmento(
   } catch {
     return null; // Si no se puede retirar de la dirección, no se abre automáticamente.
   }
-  const codigo = normalizeStationCode(fragmento);
-  return codigo.length === STATION_CODE_LENGTH ? codigo : null;
+  return readStationLink(fragmento);
 }
 
 /** No manda fragmentos, APIs ni recursos de terceros ajenos al caché del escáner. */

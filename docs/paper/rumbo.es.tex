@@ -53,7 +53,7 @@ Lo que sumamos, nuevo en Stellar hasta donde pudimos encontrar, es la unión: qu
 \abstractpart{Qué no prueba}
 Que cada credencial sea una persona distinta, ni que alguien haya estado en la sala.
 En el puesto de quien auspicia, nadie suma a una persona sin el celular de quien auspicia. En su propia puerta, quien organiza puede inventar gente.
-En nuestra app, quien auspicia es todavía una cuenta de prueba que guarda nuestro servidor. Ningún evento real y ningún auspiciante lo usó, y nadie de afuera del equipo lo auditó.\par
+En nuestra app, la llave de quien auspicia queda en su navegador, en una página que servimos nosotros. Ningún evento real y ningún auspiciante lo usó, y nadie de afuera del equipo lo auditó.\par
 \vspace{4pt}\noindent\rule{\textwidth}{0.4pt}\par
 \endgroup
 
@@ -471,14 +471,14 @@ Lo que sumamos es la unión: quien entró puede votar, y el celular que cuenta p
 
 A los límites de las secciones anteriores hay que sumarles estos.
 \begin{itemize}
-  \item \textbf{En nuestra app, quien auspicia es una cuenta de prueba que guarda nuestro servidor}, y el celular de la puerta lo elige quien organiza. Ahí todavía tenés que confiar en nosotros y en quien organiza. La garantía de la sección~\ref{sec:presence} es la que muestra \code{pnpm presence}, con los celulares como llaves adentro de un script.
+  \item \textbf{En nuestra app, la llave de quien auspicia nace en su navegador, y no hay una copia.} Nuestro servidor no la ve nunca, y solo quien auspicia autoriza el celular de la puerta. Si borra los datos de ese navegador, la llave se pierde. Y quien lleva un celular autorizado puede contar, así que hay que confiar en esa persona.
   \item \textbf{Nadie lo usó.} Ni un evento real, ni un auspiciante, ni plata de verdad, ni una auditoría de afuera. Que alguien quiera auspiciar pagando así es una suposición.
   \item \textbf{La página que firma la servimos nosotros.} Una página cambiada podría firmar más de lo que debe, o leer los secretos de quien vota. El código es abierto: eso baja el riesgo, no lo elimina.
   \item \textbf{El voto es secreto para el público, no para un servidor nuestro que haga trampa.} Nuestro servidor le dice a tu celular cuál es el contrato de la votación, así que podría darte uno propio y saber qué elegiste. Ve desde qué dirección de internet te anotás y desde cuál votás: no las guardamos, y eso nos lo tenés que creer. Si no entraste con Google o con tu correo, guarda tu cuenta y podría anotarse en tu lugar. Podría retener tu voto, y tu celular lo notaría, y puede cerrar una votación en cualquier momento, con el conteo a la vista. \href{https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.es.md\#qu\%C3\%A9-no-garantiza}{La lista entera} es más larga.
   \item \textbf{Las cuentas son públicas}, con la hora de cada lectura. No hay nombres ni correos, pero quien conozca la cuenta de Ana puede ver cuándo llegó.
   \item \textbf{Un voto se puede vender}, porque $\nu$ y $\tau$ prueban qué votó Ana. MACI hace que esa prueba no valga nada, con un coordinador en quien hay que confiar para eso~\cite{maci}.
 \end{itemize}
-Lo que sigue, en este orden: que quien auspicia use su propia billetera, una votación que cierre su lista antes de abrirse, que la llave de la puerta la tenga quien organiza y no nosotros, una auditoría, y un evento real, que es lo que más nos va a enseñar.
+Lo que sigue, en este orden: que quien auspicia firme con una billetera que ya tiene, una votación que cierre su lista antes de abrirse, que la llave de la puerta la tenga quien organiza y no nosotros, una auditoría, y un evento real, que es lo que más nos va a enseñar.
 
 % ---------------------------------------------------------------- referencias, en su propia página
 \newpage

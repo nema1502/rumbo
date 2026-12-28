@@ -18,12 +18,15 @@ async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Con el sitio adelante: según cómo se compile la app, el Web Worker nace de un blob, y desde ahí una ruta sola no lleva a ningún lado. */
+const addressOf = (path: string) => (typeof location === "undefined" ? path : location.origin + path);
+
 export async function downloadFile(file: { path: string; sha256: string }, fetchImpl: typeof fetch = fetch, maxMs = DOWNLOAD_MAX_MS): Promise<Uint8Array> {
   try {
     // La segunda vez se saltea lo guardado en el navegador: podría ser el archivo de antes de cambiar la llave.
     for (const cache of ["default", "reload"] as const) {
       // El mismo límite corta también el cuerpo, no solo la primera respuesta.
-      const response = await fetchImpl(file.path, { credentials: "omit", referrerPolicy: "no-referrer", cache, signal: timeLimit(maxMs) });
+      const response = await fetchImpl(addressOf(file.path), { credentials: "omit", referrerPolicy: "no-referrer", cache, signal: timeLimit(maxMs) });
       if (!response.ok) break;
       const bytes = new Uint8Array(await response.arrayBuffer());
       if ((await sha256(bytes)) === file.sha256) return bytes;

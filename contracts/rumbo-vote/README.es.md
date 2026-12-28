@@ -144,6 +144,8 @@ stellar contract build --package rumbo-vote          # rumbo_vote.wasm, 31,2 KB
 node contracts/rumbo-vote/scripts/demo-testnet.mjs ID_DE_CORRIDA   # la corrida en la red de prueba
 ```
 
+Sin Rust y sin llaves está `pnpm vote`, en `app/`: hace el recorrido entero en la red de prueba, y cinco trampas que el contrato tiene que rechazar, cada una por su motivo. **Dos se mandan de verdad**, desde una cuenta que no es de quien vota ni del servidor: cambiar la opción en el camino y votar dos veces. Quedan en la red como transacciones fallidas, y el motivo se lee de ahí ([dos de ellas](../../docs/evidence.md), en inglés). Las otras tres solo se preguntan, y cada una lo dice: anotarse sin haber entrado, votar con una lista inventada y votar con la votación cerrada. Se rechazan en la simulación, antes de mandarse, y no dejan transacción.
+
 Las pruebas usan un `rumbo-pass` verdadero (`testdata/rumbo_pass.wasm`, compilado por nosotros desde el mismo código; la votación de ejemplo y `pnpm vote` usan el que firmó GitHub, que tiene otro hash) y pruebas de conocimiento cero verdaderas, hechas con la llave publicada (`src/fixtures.rs`, que se rehace con `pnpm fixtures` en `circuits/vote`).
 
 La corrida quedó en [`demo/transcripcion.txt`](demo/transcripcion.txt) con lo que respondió la red:

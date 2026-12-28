@@ -159,7 +159,8 @@ async function sendBatch(eventId: string, gate: string, batch: Presence[]): Prom
 
 // ---------- Autorizar y retirar celulares ----------
 
-export type ScannerResult = { ok: true } | { ok: false; error: "no_pool" | "not_found" | "closed" | "network" };
+/** sponsor: los celulares los autoriza quien auspicia, con la llave de su celular. Acá no hay con qué firmar. */
+export type ScannerResult = { ok: true } | { ok: false; error: "no_pool" | "not_found" | "closed" | "network" | "sponsor" };
 
 /** Saca de la lista a un celular que espera y que nadie reconoce. Lo que leyó no cuenta. */
 export async function discardScanner(eventId: string, key: string): Promise<ScannerResult> {
@@ -180,7 +181,10 @@ export async function retireScanner(eventId: string, key: string): Promise<Scann
   return changeTerm(eventId, key, (pool) => ({ from: seconds(pool.createdAt), until: now + RETIRE_MARGIN_SECONDS, saved: now }));
 }
 
-/** Un celular que quien organiza sacó de la Puerta deja también de contar: su ficha ya no vale, pero su firma seguiría valiendo en la red. */
+/**
+ * Un celular que quien organiza sacó de la Puerta deja también de contar: su ficha ya no vale, pero su firma seguiría valiendo en la red.
+ * Si la plata la puso quien auspicia con su celular, retirarlo también le toca a esa persona.
+ */
 export async function retirePhone(eventId: string, scannerId: string): Promise<void> {
   try {
     for (const { key, scannerId: owner, status } of await listScannerKeys(eventId)) if (owner === scannerId && status === "active") await retireScanner(eventId, key);
@@ -192,6 +196,7 @@ export async function retirePhone(eventId: string, scannerId: string): Promise<v
 async function changeTerm(eventId: string, key: string, term: (pool: { createdAt: string }, closesAt: number) => { from: number; until: number; saved: number }): Promise<ScannerResult> {
   const [gate, pool] = await Promise.all([getEventGate(eventId), getEventPool(eventId)]);
   if (!gate?.contractId || !gate.closesAt || !isOpen(pool)) return { ok: false, error: "no_pool" };
+  if (pool.heldBy === "phone") return { ok: false, error: "sponsor" };
   if (!(await getScannerKey(eventId, key))) return { ok: false, error: "not_found" };
   if (Date.parse(gate.closesAt) <= Date.now()) return { ok: false, error: "closed" };
   const { from, until, saved } = term(pool, seconds(gate.closesAt));

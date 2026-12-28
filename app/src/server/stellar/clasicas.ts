@@ -4,21 +4,19 @@ import { Operation, TransactionBuilder, type Keypair, type xdr } from "@stellar/
 import { keepSponsorFunded } from "./cuentas.ts";
 import { TX_TIMEOUT_SECONDS, sendAndWait, type TxResult } from "./envio.ts";
 import { StaleSequence } from "./errores.ts";
-import { NETWORK_PASSPHRASE, getHorizon, getRpc, getSponsor } from "./red.ts";
+import { INCLUSION_FEE, NETWORK_PASSPHRASE, getHorizon, getRpc, getSponsor } from "./red.ts";
 import { withSource, withSponsorLock } from "./turnos.ts";
-
-/** Lo que se ofrece por cada operación clásica, en stroops: diez veces el mínimo. La red cobra lo que haga falta, no más. */
-const CLASSIC_FEE = "1000";
 
 /**
  * Manda operaciones clásicas (líneas de confianza, pagos) con la patrocinadora como fuente, que paga
  * la comisión. Cada operación con otra `source` necesita la firma de esa cuenta: van en `signers`.
+ * Con la red llena también compiten por entrar, y ofrecen lo mismo que las llamadas a los contratos, por cada operación.
  */
 export function submitClassic(operations: xdr.Operation[], signers: Keypair[] = []): Promise<{ hash: string }> {
   return withSponsorLock(async () => {
     const sponsor = getSponsor();
     const account = await getRpc().getAccount(sponsor.publicKey());
-    const builder = new TransactionBuilder(account, { fee: CLASSIC_FEE, networkPassphrase: NETWORK_PASSPHRASE }).setTimeout(60);
+    const builder = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE }).setTimeout(TX_TIMEOUT_SECONDS);
     for (const op of operations) builder.addOperation(op);
     const tx = builder.build();
     const extra = signers.filter((k) => k.publicKey() !== sponsor.publicKey());
@@ -27,6 +25,8 @@ export function submitClassic(operations: xdr.Operation[], signers: Keypair[] = 
       const result = await getHorizon().submitTransaction(tx);
       return { hash: result.hash };
     } catch (error) {
+      // Horizon deja de esperar antes de que la transacción venza, y todavía puede entrar. El nodo sabe cómo termina.
+      if (hasTimedOut(error)) return { hash: (await sendAndWait(getRpc(), tx, {}, { alreadySent: true })).hash };
       const message = `La red rechazó la operación: ${describeHorizonError(error)}`;
       throw message.includes("tx_bad_seq") ? new StaleSequence(message, null) : new Error(message);
     }
@@ -52,7 +52,7 @@ export async function createAccounts(addresses: string[]): Promise<TxResult> {
   return withSource(async (source) => {
     const sponsor = getSponsor();
     const account = await getRpc().getAccount(source.publicKey());
-    const builder = new TransactionBuilder(account, { fee: CLASSIC_FEE, networkPassphrase: NETWORK_PASSPHRASE }).setTimeout(TX_TIMEOUT_SECONDS);
+    const builder = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE }).setTimeout(TX_TIMEOUT_SECONDS);
     for (const destination of addresses) builder.addOperation(Operation.createAccount({ destination, startingBalance: NEW_ACCOUNT_XLM, source: sponsor.publicKey() }));
     const tx = builder.build();
     tx.sign(source);
@@ -60,6 +60,8 @@ export async function createAccounts(addresses: string[]): Promise<TxResult> {
     return sendAndWait(getRpc(), tx);
   });
 }
+
+const hasTimedOut = (error: unknown): boolean => (error as { response?: { status?: number } } | null)?.response?.status === 504;
 
 function describeHorizonError(error: unknown): string {
   const data = (error as { response?: { data?: { extras?: { result_codes?: unknown }; detail?: string } } })?.response?.data;

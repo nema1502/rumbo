@@ -31,7 +31,8 @@ const tourWith = (...done) => {
   return { steps: STEP_IDS.map((id) => ({ id, href: "#", status: done.includes(id) ? "done" : id === next ? "now" : "later" })), isOver: next === undefined, seeReport() {} };
 };
 
-function openPass({ tour = null, ...state }) {
+/** `litBefore`: lo que este navegador ya vio prendido, si la credencial se vuelve a abrir. */
+function openPass({ tour = null, litBefore, ...state }) {
   const now = { benefits: [], ...state, tour };
   const scene = componente("components/pass/PassScene.tsx", {
     "@/components/aura/Big.tsx": { Big: "Big" },
@@ -55,7 +56,7 @@ function openPass({ tour = null, ...state }) {
     "./useActionFocus.ts": { useActionFocus() {} },
     "./useSampleTour.ts": { useSampleTour: () => now.tour, useLendPass() {}, useCloseFollow() {} },
   });
-  const props = { view: VIEW, event: { id: "e", name: "Muestra", timezone: "America/La_Paz" }, grant: {} };
+  const props = { view: VIEW, event: { id: "e", name: "Muestra", timezone: "America/La_Paz" }, grant: {}, litBefore };
   // Dos vueltas: la segunda ya tiene lo que anotó la primera.
   const draw = () => (scene.render("PassScene", props), scene.render("PassScene", props));
   const find = (type) => nodes(draw()).find((node) => node.type === type);
@@ -135,6 +136,22 @@ test("al volver con la puerta y la mesa hechas late una sola luz por vez, y la m
   assert.equal(pass.lights(), "***o.", "y al final late la del botón");
 });
 
+test("en una sola pestaña, volver es abrirla de nuevo: lo que pasó mientras tanto se prende a la vista, y recién ahí llega el final", async () => {
+  const pass = openPass({ checkedIn: true, litBefore: STEP_IDS.slice(0, 4), tour: tourWith(...STEP_IDS) });
+  assert.equal(pass.lights(), "****o");
+  assert.equal(pass.find("PassFinale"), undefined);
+  assert.ok(await pass.after(EACH));
+  assert.equal(pass.lights(), "*****");
+  assert.ok(await pass.after(CLOSES));
+  assert.ok(pass.find("PassFinale"));
+});
+
+test("la moneda que cayó con la credencial cerrada cae al volver a abrirla, y la que ya se vio queda en su lugar", () => {
+  const visit = { perPerson: 1, maxPeople: 100, path: "/pozo" };
+  const isNew = (litBefore) => openPass({ checkedIn: true, visit, litBefore, tour: tourWith("door", "table", "sponsor") }).find("SponsorCoin").props.isNew;
+  assert.deepEqual([isNew(["door", "table"]), isNew(["door", "table", "sponsor"]), isNew(undefined)], [true, false, false]);
+});
+
 const arriveAtRealEvent = async () => {
   const pass = openPass({ checkedIn: false });
   assert.ok(pass.isQrUp());
@@ -177,7 +194,7 @@ test("en el evento de muestra el QR se queda de puente: con el botón se sigue",
 test("apenas el voto cuenta, su paso queda hecho: el botón no sigue diciendo Votar hasta la próxima consulta", () => {
   const PASS = "ABCDEFGH";
   const stored = new Map();
-  globalThis.localStorage = { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) };
+  globalThis.localStorage = { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: (key) => stored.delete(key) };
   const table = { code: "M", benefitId: "shirt", name: "Polera" };
   const guide = { stations: [{ code: "P", benefitId: null, name: "" }, table], sponsor: { path: "/pozo", perPerson: 1, place: 9, closed: null }, ballot: "v1", report: "/informe" };
   /** La credencial no vuelve a preguntar: `consulta` es siempre la misma. */
@@ -187,7 +204,7 @@ test("apenas el voto cuenta, su paso queda hecho: el botón no sigue diciendo Vo
     "@/components/evento/CredencialAlDia.tsx": { useEstadoCredencial: () => state },
     "@/components/world/path/card-news.ts": { useCardNews: () => news },
   });
-  const look = () => (tour.render("useSampleTour", PASS), tour.render("useSampleTour", PASS));
+  const look = () => (tour.render("useSampleTour", { passId: PASS }), tour.render("useSampleTour", { passId: PASS }));
   const done = () => look().steps.filter(({ status }) => status === "done").map(({ id }) => id);
   assert.deepEqual(done(), ["door", "table", "sponsor"]);
 
