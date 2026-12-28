@@ -1,6 +1,9 @@
 // Las escenas del video. Cada una arma sus piezas una vez y después dibuja cualquier instante suyo, así se la puede montar sola.
 // `t` va en segundos desde que empieza. `pick(ancho, parado)` elige según el cuadro: el de la portada es ancho, y el de las redes va
 // parado, con las palabras arriba y un solo celular.
+//
+// Además de dibujarse, cada una dice sus `beats`: qué se ve caer, y en qué segundo. Con eso se compone la música (music.mjs). Y si en
+// algún rato el cuadro entero cambia de a poco, lo dice en `fades`: ahí el video necesita más datos, o se ve en cuadraditos.
 import { Phone, Reel, Screen, Speed, Wave, Words, add, clamp, cutting, easeBoth, easeIn, easeOut, fitted, mix, part, path, rings, settle } from "./kit.js";
 
 const [INK, NIGHT, GOLD, ORANGE] = ["#0f1c2e", "#0b1830", "#f5c451", "#ff7a45"];
@@ -10,8 +13,15 @@ const DUSK_STEPS = [22, 38, 58, 82, 110, 142];
 const picker = ({ isTall }) => (wide, tall) => (isTall ? tall : wide);
 const fill = (root, className = "", inside = "") => add(root, "div", `fill ${className}`, inside);
 const painted = (element, background) => Object.assign(element.style, { background }) && element;
+/** Un destello, del medio hacia afuera. */
+const FLASH = "radial-gradient(circle at 50% 50%, rgba(255, 244, 220, 0.9), rgba(255, 200, 120, 0) 55%)";
+/** Donde se juntan las monedas: de ahí sale la aguja. */
+const GLOW = "radial-gradient(circle at 50% 50%, #fff4dc 0, #ffd874 90px, rgba(245, 196, 81, 0.42) 190px, rgba(245, 196, 81, 0) 430px)";
 /** El cielo de la app, de lado a lado. */
 const sky = (root, art) => painted(fill(root, "", art.sky), NIGHT);
+
+/** Lo mismo varias veces seguidas, para los `beats`. */
+const each = (count, from, every, kind) => Array.from({ length: count }, (_, i) => [from + i * every, kind]);
 
 /** Un golpe: la cámara se acerca apenas y tiembla un instante. Lo que se acerca tapa el borde que dejaría a la vista el temblor. */
 function shake(t, at, size) {
@@ -21,8 +31,123 @@ function shake(t, at, size) {
   return `translate(${Math.sin(age * 95) * left * size}px, ${Math.cos(age * 80) * left * size}px) scale(${1 + 0.021 * left})`;
 }
 
+// ---------- Se anotaron 49, y fueron 35 ----------
+
+/** Una moneda de frente. */
+const COIN = `<svg viewBox="0 0 100 100"><circle cx="50" cy="53" r="46" fill="#d49a25"/><circle cx="50" cy="48" r="46" fill="${GOLD}"/><circle cx="50" cy="48" r="37" fill="none" stroke="#d49a25" stroke-width="4" opacity=".6"/><text x="50" y="69" text-anchor="middle" font-family="Bricolage" font-weight="800" font-size="60" fill="${INK}">$</text></svg>`;
+/** El centro de la cabeza de una persona y el tamaño de la moneda que la tapa, en anchos de su lugar. */
+const HEAD = { above: 1.475, coin: 0.84 };
+/** De una persona a la que sigue, cuando pasa algo de a una. */
+const TICK = 0.05;
+
+/** Cada quien en su lugar, de día. Quienes no fueron quedan de madera; se hace de noche, y lo que brilla es lo que se pagó por nadie. */
+export function problem(root, { art, takes, words }, frame) {
+  const pick = picker(frame);
+  const { width, height } = frame;
+  const { signedUp, came, people, wooden } = art.crowd;
+  const { rows, width: room } = art.crowd.seats[pick("wide", "tall")];
+  const missing = signedUp - came;
+  // La cuenta termina de bajar a los 2,2: el número queda quieto el tiempo de leerlo, y la frase de quién paga, el doble
+  const [EMPTIES, DARKENS, GATHERS, ENDS] = [1.5, 3, 5.1, 5.5];
+  /** Cuándo llega la primera moneda. */
+  const PAID = DARKENS + 0.25;
+  const floor = pick(1148, 1930);
+  painted(fill(root), rings(takes.gate.facts.rings, { x: width / 2, y: 104, steps: DAWN_STEPS }));
+  const night = new Wave(root, NIGHT);
+  const stars = fill(night.element, "", art.sky);
+  const photo = fill(root);
+  const money = fill(root);
+  const glow = painted(fill(root), GLOW);
+
+  // Los lugares vacíos van repartidos por toda la foto, y se vacían salteados
+  const share = (index) => Math.floor((index * missing) / signedUp);
+  const order = rows.flat().filter(({ index }) => share(index + 1) > share(index)).sort((a, b) => ((a.index * 17) % signedUp) - ((b.index * 17) % signedUp)).map(({ index }) => index);
+  const folk = rows.flatMap((row, at) => row.map((seat) => ({ ...seat, at, turn: order.indexOf(seat.index) }))).reverse().map(({ index, at, turn, x, y, size, paper }) => {
+    const element = add(photo, "div", "folk", people[index] + (turn < 0 ? "" : wooden));
+    Object.assign(element.style, { left: `${paper.x}px`, top: `${paper.y}px`, width: `${paper.width}px`, height: `${paper.height}px` });
+    const [painting, bare] = element.children;
+    painting.toggleAttribute("data-waves", index % 3 === 0);
+    const place = { x: width / 2 + x - room / 2, y: floor + y };
+    const coin = turn < 0 ? null : add(money, "div", "coin", COIN);
+    if (coin) coin.style.width = `${HEAD.coin * size}px`;
+    return { element, painting, bare, coin, turn, place, size, index, comes: -0.3 + 0.36 * Math.abs(x / room - 0.5) * 2 + at * 0.05 };
+  });
+
+  // La cuenta va adentro de la frase, adelante en inglés y atrás en castellano: cada frase le guarda su lugar, y va de una a otra
+  const shape = pick("wide", "tall");
+  const both = [words.signedUp[shape], words.came[shape]];
+  const size = fitted(both.flat(), pick(232, 250), pick(1720, 940));
+  const top = pick(92, 130);
+  const lines = both.map((text) => new Words(root, text, { x: width / 2, y: top, size, color: INK, align: "center" }));
+  const count = new Words(root, ["00."], { x: 0, y: 0, size, color: "#e8541e" });
+  const [digits] = count.words;
+  const from = digits.parentElement.getBoundingClientRect();
+  const [stands, moves] = lines.map(({ words: parts }) => {
+    const slot = parts.find((part) => /\d/.test(part.textContent));
+    slot.style.visibility = "hidden";
+    const { left, top: down } = slot.parentElement.getBoundingClientRect();
+    return { x: left - from.left, y: down - from.top, dot: slot.textContent.replace(/\d/g, "") };
+  });
+  const pays = new Words(root, words.empty[shape], { x: width / 2, y: pick(48, 110), size: pick(176, 150), width: pick(1760, 960), align: "center", accent: GOLD });
+
+  return {
+    seconds: ENDS,
+    beats: [[0, "crowd"], [0.5, "number"], [EMPTIES, "hit"], ...each(missing, EMPTIES, TICK, "wood"), [DARKENS, "dark"], ...each(missing, PAID, TICK, "coin"), [GATHERS, "gather"]],
+    fades: [[ENDS - 0.2, ENDS]],
+    draw(t) {
+      const dark = easeBoth(part(t, DARKENS, DARKENS + 0.4));
+      const leaves = easeIn(part(t, GATHERS, ENDS));
+      night.grow(easeOut(part(t, DARKENS, DARKENS + 0.5)), { x: width / 2, y: height * pick(0.76, 0.3) });
+      stars.style.transform = `scale(${mix(1, 1.16, leaves)})`;
+
+      for (const { element, painting, bare, coin, turn, place, size: wide, index, comes } of folk) {
+        const rise = (1 - settle((t - comes) / 0.6)) * wide * 2.5;
+        const turned = turn < 0 ? 0 : part(t, EMPTIES - 0.1 + turn * TICK, EMPTIES + 0.12 + turn * TICK);
+        const isBare = turned > 0.5;
+        if (bare) [painting, bare].forEach(({ style }, i) => (style.display = (i === 1) === isBare ? "" : "none"));
+        // Quien fue se mueve apenas todo el tiempo. Lo de madera, no.
+        const alive = isBare ? 0 : 1;
+        const hop = Math.sin(turned * Math.PI) * wide * 0.16 + alive * Math.abs(Math.sin(t * 5.2 + index * 1.7)) * wide * 0.022;
+        const falls = PAID + turn * TICK;
+        const pressed = turn >= 0 && t > falls ? Math.exp(-(t - falls) * 14) * wide * 0.12 : 0;
+        const down = leaves * (height * 0.7 + (floor - place.y));
+        element.style.transform = `translate(${place.x}px, ${place.y + rise - hop + pressed + down}px) scaleX(${Math.max(0.04, Math.abs(Math.cos(turned * Math.PI)))})`;
+        // De día la madera es apenas más opaca que la gente; de noche es lo único que brilla
+        element.style.filter = isBare ? `brightness(${mix(0.9, 1, dark)})` : dark > 0 ? `brightness(${mix(1, 0.3, dark)})` : "";
+        painting.style.setProperty("--wave", `${-122 - 12 * Math.sin(t * 13 + index)}deg`);
+        if (!coin) continue;
+        const drop = part(t, falls - 0.26, falls);
+        const goes = easeIn(part(t, GATHERS + turn * 0.008, ENDS - 0.06));
+        const [headX, headY] = [place.x, place.y - HEAD.above * wide + pressed];
+        const [x, y] = [mix(headX, width / 2, goes), mix(headY - (1 - easeIn(drop)) * (headY + wide), height / 2, goes)];
+        const spin = Math.cos((1 - drop) * Math.PI * 2.5);
+        coin.style.visibility = drop > 0 && goes < 1 ? "" : "hidden";
+        coin.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${mix(1, 0.4, goes) * Math.max(0.08, Math.abs(spin))}, ${mix(1, 0.4, goes)})`;
+      }
+
+      lines[0].draw(t, 0.06, EMPTIES - 0.12);
+      lines[1].draw(t, EMPTIES + 0.02, DARKENS - 0.12);
+      // La cuenta sube hasta quienes se anotaron, y baja de a una por cada lugar que queda vacío
+      const gone = clamp(Math.floor((t - EMPTIES) / TICK + 1e-6) + 1, 0, missing);
+      const said = gone > 0 ? signedUp - gone : Math.round(mix(1, signedUp, easeOut(part(t, -0.18, 0.5))));
+      const slides = easeBoth(part(t, EMPTIES - 0.1, EMPTIES + 0.25));
+      const beat = gone > 0 && gone < missing ? 1.05 : 1 + 0.12 * (1 - settle((t - EMPTIES - missing * TICK) / 0.4)) * (gone === missing ? 1 : 0);
+      digits.textContent = `${said}${(slides < 0.5 ? stands : moves).dot}`;
+      count.draw(t, -0.16, DARKENS - 0.12);
+      count.element.style.transform = `translate(${mix(stands.x, moves.x, slides)}px, ${mix(stands.y, moves.y, slides)}px) scale(${beat})`;
+      // Entra cuando la noche ya llegó a las palabras
+      pays.draw(t, DARKENS + 0.16, GATHERS - 0.02);
+      glow.style.opacity = String(part(t, ENDS - 0.2, ENDS));
+      glow.style.transform = `scale(${mix(0.3, 1, easeOut(part(t, ENDS - 0.2, ENDS)))})`;
+      root.style.transform = shake(t, DARKENS, 5);
+    },
+  };
+}
+
+// ---------- La aguja se planta, y adentro del aro cae una isla ----------
+
 /** En qué segundo se planta la aguja. Los últimos cuadros del baile casi no se mueven: a la vista, frena antes de terminar. */
-const LANDS = 0.95;
+const LANDS = 1;
 const SETTLED = 40 / 30;
 
 /** La marca, en su papel de 64. */
@@ -45,8 +170,6 @@ class Mark {
   }
 }
 
-// ---------- La aguja se planta, y adentro del aro cae una isla ----------
-
 export function intro(root, { art, words, takes }, frame) {
   const pick = picker(frame);
   const { width, height } = frame;
@@ -56,7 +179,8 @@ export function intro(root, { art, words, takes }, frame) {
   const [whole, card] = isle.children;
   const parts = [...whole.querySelectorAll("[data-part]")].map((element) => ({ element, name: element.dataset.part }));
   const standing = parts.filter(({ name }) => name.startsWith("stands"));
-  const flash = painted(fill(root), "radial-gradient(circle at 50% 50%, rgba(255, 244, 220, 0.9), rgba(255, 200, 120, 0) 55%)");
+  const flash = painted(fill(root), FLASH);
+  const glow = painted(fill(root), GLOW);
   const title = new Words(root, words.build[pick("wide", "tall")], pick({ x: 110, y: 250, size: 226, width: 600 }, { x: 80, y: 150, size: 206, width: 920 }));
   // Lo que sigue: la isla del principio termina siendo la primera de las seis para elegir
   const take = takes[pick("build", "build-phone")];
@@ -72,8 +196,9 @@ export function intro(root, { art, words, takes }, frame) {
 
   return {
     seconds: 3,
+    beats: [[0, "needle"], [LANDS, "hit"], [BORN, "island"], [BORN + 0.62, "thud"]],
+    fades: [[0, 0.5], [LANDS - 0.05, LANDS + 0.4]],
     draw(t) {
-      night.style.opacity = String(easeOut(part(t, 0, 0.8)));
       night.style.transform = `scale(${mix(1.16, 1, easeOut(part(t, 0, 3)))})`;
       // Se planta, golpea, y la cámara se mete en el aro hasta que es el de la isla
       const dive = easeBoth(part(t, LANDS + 0.12, LANDS + 0.72));
@@ -82,10 +207,13 @@ export function intro(root, { art, words, takes }, frame) {
       const goal = { ...next.onFrame({ x: box.x + box.width / 2, y: box.y + (box.height * 182) / 338 }), rx: (box.width * next.scale * 208) / 444, turn: 0 };
       const at = path(dive, [[0, start], [1, path(back, [[0, home], [1, goal, (k) => k]]), (k) => k]]);
       mark.spin(t);
-      mark.put({ ...at, rx: at.rx * mix(1.14, 1, easeOut(part(t, 0, 0.9))), turn: at.turn - 35 });
+      // Sale de donde se juntaron las monedas
+      mark.put({ ...at, rx: at.rx * mix(1.14, 1, easeOut(part(t, 0, 0.9))) * settle((t + 0.06) / 0.42), turn: at.turn - 35 });
       mark.element.style.opacity = String(1 - part(dive, 0.45, 0.75));
       const hit = part(t, LANDS - 0.05, LANDS + 0.4);
       flash.style.opacity = String(hit > 0 && hit < 1 ? 0.55 * (1 - hit) ** 2 : 0);
+      glow.style.opacity = String((1 - part(t, 0, 0.45)) ** 2);
+      glow.style.transform = `scale(${mix(1, 2.1, easeOut(part(t, 0, 0.45)))})`;
 
       isle.style.opacity = String(part(dive, 0.35, 0.65));
       place(whole, at);
@@ -107,13 +235,16 @@ export function intro(root, { art, words, takes }, frame) {
       title.draw(t, LANDS + 0.5, 2.46);
 
       next.reel.box.style.opacity = String(easeBoth(part(t, 2.62, 2.94)));
-      next.show(next.reel.taps[0].t - 900 - (3 - t) * 1000);
+      next.show(next.reel.taps[0].t - (CHOSEN + 3 - t) * 1000);
       root.style.transform = shake(t, LANDS, 9) || shake(t, BORN + 0.62, 6);
     },
   };
 }
 
 // ---------- Se toca Hackatón, caen los lugares, se tira el dado y se toca Publicar ----------
+
+/** Cuándo se toca Hackatón: la escena de antes termina en esa misma página, un rato antes. */
+const CHOSEN = 0.5;
 
 export function build(root, { takes, words }, frame) {
   const pick = picker(frame);
@@ -123,38 +254,45 @@ export function build(root, { takes, words }, frame) {
   // Una sombra para que se lea lo que va encima de la página: a lo ancho, en la esquina; en el parado, sobre los datos del evento
   const dark = painted(fill(root), pick("linear-gradient(68deg, rgba(5, 11, 24, 0.94), rgba(5, 11, 24, 0.72) 26%, rgba(5, 11, 24, 0) 52%)", "linear-gradient(rgb(5, 11, 24) 20%, rgba(5, 11, 24, 0) 34%)"));
   const title = new Words(root, words.game[pick("wide", "tall")], pick({ x: 96, y: 690, size: 176 }, { x: 80, y: 120, size: 176, width: 920 }));
+  const speed = new Speed(root, pick({ x: 1690, y: 60 }, { x: 80, y: 500 }));
   const flood = new Wave(root, ORANGE);
   const { taps } = screen.reel;
   const [card, publish] = [taps[0], taps.at(-1)];
   const { opened, world, placed } = take.marks;
   const { hole, rolls } = take.facts;
-  const [CHOSEN, FALLEN, PLAYS, ENDS] = pick([0.9, 5, 5.3, 8.9], [0.7, 3.5, 3.7, 5.8]);
-  /** Lo que se mira cada isla que sale del dado. */
-  const EACH = pick(0.74, 0.64);
+  const [FALLEN, PLAYS, PRESSED, ENDS] = pick([3.3, 3.5, 5.5, 6], [2.4, 2.5, 4, 4.5]);
+  /** Lo que se mira cada isla que sale del dado. Al tocarlo, la página queda un instante sin isla: ese rato se corta. */
+  const [EACH, TOUCH, EMPTY] = [0.5, 0.07, 230];
   const LEAVES = PLAYS + EACH * rolls.length;
   const before = rolls[0].t - (PLAYS - FALLEN) * 1000;
   // Del rato en que la isla espera, vacía, se ve apenas el principio
+  const [falling, down] = [Math.max(opened + 420, world + 250), Math.min(placed, before)];
   const time = cutting([
-    [0, card.t - CHOSEN * 1000], [CHOSEN, card.t], [CHOSEN + 0.45, opened + 420], [CHOSEN + 0.45, Math.max(opened + 420, world + 250)],
-    [FALLEN, Math.min(placed, before)], [FALLEN, before],
-    ...rolls.flatMap(({ t }, i) => [[PLAYS + i * EACH, t], [PLAYS + (i + 1) * EACH, Math.min(t + EACH * 1000, (rolls[i + 1]?.t ?? Infinity) - 10)]]),
-    [LEAVES, publish.t - (ENDS - 0.35 - LEAVES) * 1000], [ENDS, publish.t + 350],
+    [0, card.t - CHOSEN * 1000], [CHOSEN, card.t], [CHOSEN + 0.45, opened + 420], [CHOSEN + 0.45, falling],
+    [FALLEN, down], [FALLEN, before],
+    ...rolls.flatMap(({ t }, i) => {
+      const at = PLAYS + i * EACH;
+      return [[at, t], [at + TOUCH, t + TOUCH * 1000], [at + TOUCH, t + EMPTY], [at + EACH, Math.min(t + EMPTY + (EACH - TOUCH) * 1000, (rolls[i + 1]?.t ?? Infinity) - 10)]];
+    }),
+    [LEAVES, publish.t - (PRESSED - LEAVES) * 1000], [ENDS, publish.t + (ENDS - PRESSED) * 1000],
   ]);
   const { whole } = screen;
   const isle = { x: hole.x + hole.width / 2, y: hole.y + hole.height / 2 };
   const camera = [
     [0, whole], [CHOSEN, { x: mix(whole.x, card.x, 0.3), y: mix(whole.y, card.y, 0.3), zoom: 1.07 }], [CHOSEN + 0.7, { ...isle, zoom: pick(1.34, 1.03) }, easeOut],
     [FALLEN - 0.1, { ...isle, zoom: pick(1.16, 1) }, (k) => k], [PLAYS, { ...whole, zoom: pick(1.03, 1) }], [LEAVES, whole],
-    [ENDS - 0.35, { x: publish.x, y: publish.y, zoom: 1.7 }],
+    [PRESSED, { x: publish.x, y: publish.y, zoom: 1.7 }],
   ];
   return {
     seconds: ENDS,
+    beats: [[CHOSEN, "tap"], [CHOSEN + 0.45, "places"], ...each(rolls.length, PLAYS, EACH, "dice"), [PRESSED, "tap"]],
     draw(t) {
       screen.look(path(t, camera), frame);
       screen.show(time(t));
       dark.style.opacity = String(part(t, CHOSEN + 0.6, CHOSEN + 1.2) * (1 - part(t, FALLEN - 0.35, FALLEN + 0.1)));
       title.draw(t, CHOSEN + 0.75, FALLEN - 0.3);
-      flood.grow(easeIn(part(t, ENDS - 0.3, ENDS)), screen.onFrame(publish));
+      speed.draw(t, CHOSEN + 0.45, FALLEN, (down - falling) / 1000 / (FALLEN - CHOSEN - 0.45));
+      flood.grow(easeIn(part(t, PRESSED + 0.06, ENDS - 0.06)), screen.onFrame(publish));
     },
   };
 }
@@ -167,15 +305,15 @@ const DAWN = { seconds: 0.95, curve: (k) => (easeBoth(k) + easeOut(k)) / 2 };
 export function gate(root, { art, takes, words }, frame) {
   const pick = picker(frame);
   const take = takes.gate;
-  const { scan, green, dawn, coin, again: next } = take.marks;
+  const { scan, green, dawn, crossing, landed, coin, again: next } = take.marks;
   const { yes } = take.facts.colors;
-  const [READ, WAKES, ENDS] = pick([1.7, 3.1, 8], [1.2, 2.2, 5.8]);
+  const [READ, WAKES, ENDS] = pick([1.5, 3, 6.5], [1, 2, 5.5]);
   painted(fill(root), ORANGE);
   const night = new Wave(root, NIGHT);
   fill(night.element, "", art.sky);
   // Las palabras van una vez en cada luz: la que crece las trae de su color
   const lines = [words.scan.wide, words.inside.wide];
-  const size = fitted(lines.flat(), pick(158, 156), pick(664, 780));
+  const size = fitted(lines.flat(), pick(158, 156), pick(644, 780));
   const top = pick(540 - size * 0.98, 70);
   const say = (parent, color, accent = color) => lines.map((line, i) => new Words(parent, line, { x: pick(104, 80), y: top + i * size, size, color, ...(i > 0 ? { accent } : {}) }));
   const byNight = say(fill(root), "#f4efe6");
@@ -185,25 +323,28 @@ export function gate(root, { art, takes, words }, frame) {
   const byDay = say(day.element, INK, "#e8541e");
   const door = new Phone(root, take, "gate");
   const guest = new Phone(root, take, "guest");
-  const speed = new Speed(root, pick({ x: 1110, y: 60 }, { x: 850, y: 262 }));
+  const speed = new Speed(root, pick({ x: 110, y: top + size * 2 + 50 }, { x: 850, y: 262 }));
   const guestTime = cutting([[0, scan - 950], [0.95, scan], [READ, scan], [WAKES, dawn], [ENDS, dawn + (ENDS - WAKES) * 1000]]);
   const seen = door.reel.after(green);
-  const doorTime = cutting([[0, scan - 950], [0.95, scan - 5], [READ, scan - 5], [READ + 0.05, seen], [ENDS, Math.max(seen, next - 60)]]);
+  const doorTime = cutting([[0, scan - 950], [0.95, scan - 5], [READ - 0.04, scan - 5], [READ, seen], [ENDS, Math.max(seen, next - 60)]]);
   const wait = take.speed(green, dawn, WAKES - READ);
+  /** En qué segundo de la escena pasa algo que pasó en la credencial. El número sube apenas pisa del otro lado. */
+  const [CROSSES, STEPS] = [crossing, landed].map((time) => WAKES + (time - dawn) / 1000);
 
   return {
     seconds: ENDS,
+    beats: [[0, "night"], [READ, "green"], [WAKES, "dawn"], [CROSSES, "bridge"], [STEPS, "step"], [STEPS + 0.19, "number"]],
     draw(t) {
       night.grow(easeOut(part(t, 0, 0.42)), { x: frame.width / 2, y: frame.height / 2 });
       const rise = (from) => (1 - settle((t - from) / 0.75)) * frame.height * 0.85;
       const hero = easeBoth(part(t, WAKES + 0.15, WAKES + 1.15));
       const drift = part(t, WAKES + 1.15, ENDS);
       const guestAt = pick(
-        { x: mix(1030, 1290, hero), y: mix(560 + rise(0.1), 596, hero), height: mix(900, 1330 + 50 * drift, hero), lean: mix(-2.5, 0, hero), turn: mix(9, 0, hero) },
+        { x: mix(1050, 1310, hero), y: mix(556 + rise(0.1), 596, hero), height: mix(1010, 1350 + 40 * drift, hero), lean: mix(-2.5, 0, hero), turn: mix(9, 0, hero) },
         { x: mix(-520, 540, easeOut(part(t, WAKES - 0.5, WAKES))), y: mix(1180, 1270, hero), height: mix(1460, 1620 + 50 * drift, hero) },
       );
       const doorAt = pick(
-        { x: mix(1516, 2420, easeIn(part(t, WAKES + 0.1, WAKES + 0.7))), y: 560 + rise(0.22), height: 900, lean: 2.5, turn: -9 },
+        { x: mix(1576, 2480, easeIn(part(t, WAKES + 0.1, WAKES + 0.7))), y: 556 + rise(0.22), height: 1010, lean: 2.5, turn: -9 },
         { x: mix(540, 1640, easeIn(part(t, WAKES - 0.5, WAKES - 0.02))), y: 1180 + rise(0.1), height: 1460 },
       );
       guest.put(guestAt);
@@ -211,7 +352,7 @@ export function gate(root, { art, takes, words }, frame) {
       // La moneda es de otra escena: si ya cayó, acá se queda en el instante anterior
       guest.show(Math.min(guestTime(t), coin - 60));
       door.show(doorTime(t));
-      verdict.grow(easeOut(part(t, READ + 0.04, READ + 0.5)), doorAt);
+      verdict.grow(easeOut(part(t, READ - 0.02, READ + 0.44)), doorAt);
       day.element.style.background = rings(take.facts.rings, { x: guestAt.x, y: 104, steps: DAWN_STEPS });
       day.grow(DAWN.curve(part(t, WAKES + 0.16, WAKES + 0.16 + DAWN.seconds)), { x: guestAt.x, y: guestAt.y - 0.18 * guestAt.height });
       for (const [one, two] of [byNight, byVerdict, byDay]) {
@@ -230,23 +371,37 @@ export function again(root, { takes, words }, frame) {
   const take = takes.gate;
   const { again: tap, amber } = take.marks;
   const { yes, again: no } = take.facts.colors;
-  const [READ, ENDS] = pick([0.7, 2.8], [0.55, 2.2]);
+  // Primero lo que pasó, y después quién lo dice: el contrato. Su «no» cae como un sello
+  const [READ, SAYS, STAMPS, ENDS] = pick([0.5, 1.6, 2.5, 3.5], [0.5, 1.4, 2, 3]);
   painted(fill(root), yes.back);
   const verdict = new Wave(root, no.back);
-  const title = new Words(verdict.element, words.once[pick("wide", "tall")], { ...pick({ x: 104, y: 290, size: 290, width: 980 }, { x: 80, y: 150, size: 200, width: 920 }), color: no.ink });
+  const shape = pick("wide", "tall");
+  const title = new Words(verdict.element, words.once[shape], { ...pick({ x: 104, y: 270, size: 300, width: 1000 }, { x: 80, y: 130, size: 210, width: 920 }), color: no.ink });
+  const [stamp, ...above] = [...words.contract[shape]].reverse();
+  const who = above.reverse();
+  const size = fitted(who, pick(178, 150), pick(1010, 920));
+  const top = pick(196, 84);
+  const contract = new Words(verdict.element, who, { x: pick(104, 80), y: top, size, color: no.ink });
   const door = new Phone(root, take, "gate");
+  // En el parado no hay lugar al costado: el sello cae sobre el celular
+  const refusal = new Words(root, [stamp], { ...pick({ x: 104, y: top + size * 0.92 * who.length - 30, size: 430 }, { x: 330, y: 1250, size: 520 }), color: "#ac390b" });
   const seen = door.reel.after(amber);
-  const time = cutting([[0, tap - READ * 1000], [READ, tap - 5], [READ + 0.05, seen], [ENDS, seen + 2000]]);
+  const time = cutting([[0, tap - READ * 1000], [READ - 0.04, tap - 5], [READ, seen], [ENDS, seen + 2000]]);
   return {
     seconds: ENDS,
+    beats: [[READ, "amber"], [STAMPS, "no"]],
     draw(t) {
       const grows = easeOut(part(t, 0, ENDS));
-      const at = pick({ x: 1420, y: 552, height: mix(980, 1040, grows), lean: 3 * (1 - settle(t / 0.5)), turn: -5 }, { x: 540, y: 1180, height: mix(1480, 1560, grows), lean: 3 * (1 - settle(t / 0.5)) });
+      const at = pick({ x: 1500, y: 622, height: mix(1180, 1250, grows), lean: 3 * (1 - settle(t / 0.5)), turn: -5 }, { x: 540, y: 1220, height: mix(1480, 1560, grows), lean: 3 * (1 - settle(t / 0.5)) });
       door.put(at);
       door.show(time(t));
-      verdict.grow(easeOut(part(t, READ + 0.05, READ + 0.42)), at);
-      title.draw(t, READ + 0.12);
-      root.style.transform = shake(t, READ + 0.05, 10);
+      verdict.grow(easeOut(part(t, READ - 0.02, READ + 0.36)), at);
+      title.draw(t, READ + 0.1, SAYS - 0.12);
+      contract.draw(t, SAYS);
+      const lands = part(t, STAMPS - 0.14, STAMPS);
+      refusal.draw(lands > 0 ? 9 : -1, 0);
+      Object.assign(refusal.element.style, { transformOrigin: "30% 60%", transform: `scale(${mix(2.4, 1, easeIn(lands))}) rotate(${mix(-14, -4, lands)}deg)`, opacity: String(clamp(lands * 3)) });
+      root.style.transform = shake(t, READ, 10) || shake(t, STAMPS, 12);
     },
   };
 }
@@ -257,7 +412,7 @@ export function sponsor(root, { takes, words }, frame) {
   const pick = picker(frame);
   const { gate: take, crowd: workshop } = takes;
   const { coin } = take.marks;
-  const [OPENS, NIGHTFALL, ENDS] = pick([3.2, 6.2, 8.8], [2.2, 3.6, 5.1]);
+  const [OPENS, NIGHTFALL, ENDS] = pick([3, 6, 8.5], [2.5, 4, 5.5]);
   const across = pick(1400, 540);
   painted(fill(root), rings(take.facts.rings, { x: across, y: 104, steps: DAWN_STEPS }));
   const title = new Words(root, words.sponsor[pick("wide", "tall")], { ...pick({ x: 104, y: 345, size: 142, width: 780 }, { x: 80, y: 120, size: 150, width: 920 }), color: INK, accent: "#ac390b" });
@@ -282,16 +437,21 @@ export function sponsor(root, { takes, words }, frame) {
   // La página ya dice que la gente es inventada y la plata, de prueba: encima va lo mismo, en grande
   const note = add(root, "p", "fine");
   note.dataset.pill = "";
+  note.style.fontSize = "42px";
   note.textContent = words.replayed;
-  const time = cutting([[0, coin - 500], [ENDS, coin - 500 + ENDS * 1000]]);
-  // Primero las monedas de adelante, y después cuántas personas son
+  /** Cuándo cae la moneda. */
+  const PAYS = pick(2, 1.5);
+  const starts = coin - (PAYS - 1.3) * 1000;
+  const time = cutting([[0, starts], [ENDS, starts + ENDS * 1000]]);
+  // Primero, de cerca, cuánto pagó y cuánto le volvió; después, cuántas personas son. La hoja de la página, que asoma abajo, queda afuera
   const camera = pick(
-    [[OPENS + 0.3, { x: 1040, y: 560, zoom: 1.95 }], [OPENS + 2.1, { x: 720, y: 405, zoom: 1 }], [ENDS, { x: 720, y: 405, zoom: 1.035 }, (k) => k]],
-    [[OPENS + 0.3, { x: 195, y: 520, zoom: 1.6 }], [OPENS + 1.3, { x: 195, y: 400, zoom: 1 }], [ENDS, { x: 195, y: 400, zoom: 1.03 }, (k) => k]],
+    [[OPENS + 0.3, { x: 1040, y: 560, zoom: 1.95 }], [OPENS + 1.5, { x: 1040, y: 562, zoom: 1.88 }, (k) => k], [OPENS + 2.5, { x: 720, y: 394, zoom: 1.03 }], [ENDS, { x: 720, y: 389, zoom: 1.062 }, (k) => k]],
+    [[OPENS + 0.3, { x: 195, y: 440, zoom: 1.1 }], [OPENS + 1.3, { x: 195, y: 400, zoom: 1 }], [ENDS, { x: 195, y: 400, zoom: 1.03 }, (k) => k]],
   );
-  const told = pick(OPENS + 1.8, OPENS + 1.1);
+  const told = pick(OPENS + 2.2, OPENS + 1.1);
   return {
     seconds: ENDS,
+    beats: [[PAYS, "coin"], [OPENS, "gold"], [OPENS + 0.4, "crowd"], [OPENS + pick(2.5, 1.1), "number"], [NIGHTFALL, "night"], ...each(6, NIGHTFALL + 0.5, 0.11, "lights")],
     draw(t) {
       const near = easeBoth(part(t, 0, 1.6));
       // A lo ancho la cámara se acerca a la fuente y a la persona. En el parado el celular va entero, debajo de las palabras.
@@ -313,7 +473,12 @@ export function sponsor(root, { takes, words }, frame) {
       lights.show(lit + Math.max(0, t - NIGHTFALL - 0.25) * 1000);
 
       const where = workshop.facts.truth[pick("pool", "pool-phone")];
-      Object.assign(note.style, pick({ left: `${left + (where.x - 14) * scale}px`, top: `${top + (where.y + where.height) * scale - note.offsetHeight + 6}px` }, { left: "36px", top: "1766px", fontSize: "42px" }));
+      // En el parado tapa entero lo que dice la página, que de noche queda un poco más arriba
+      const lower = mix(where.y, workshop.facts.truth["report-phone"].y, easeBoth(part(t, NIGHTFALL, NIGHTFALL + 0.6)));
+      Object.assign(note.style, pick(
+        { left: `${left + (where.x - 14) * scale}px`, top: `${top + (where.y + where.height) * scale - note.offsetHeight + 6}px` },
+        { display: "grid", alignContent: "center", left: `${left + where.x * scale - 30}px`, top: `${top + lower * scale - 10}px`, minWidth: `${where.width * scale + 60}px`, minHeight: `${where.height * scale + 20}px` },
+      ));
       note.style.visibility = t < told ? "hidden" : "";
       note.style.transform = `scale(${settle((t - told) / 0.5)})`;
     },
@@ -326,8 +491,8 @@ export function vote(root, { art, takes, words }, frame) {
   const pick = picker(frame);
   const take = takes.vote;
   const { asked, flag, cast, up } = take.marks;
-  const [FLAG, CAST, BORN, UP, ENDS] = pick([1.0, 1.75, 3.6, 4.7, 8], [0.75, 1.3, 2.4, 2.9, 4.8]);
-  const at = pick({ x: 1370, y: 560 }, { x: 540, y: 1235 });
+  const [FLAG, CAST, BORN, UP, ENDS] = pick([1, 2, 3.85, 5, 8], [0.7, 1.25, 2.45, 3, 5]);
+  const at = pick({ x: 1430, y: 556 }, { x: 540, y: 1235 });
   sky(root, art);
   const dusk = painted(fill(root), rings(take.facts.rings, { x: at.x, y: 108, steps: DUSK_STEPS }));
   const title = new Words(root, words.vote.wide, { ...pick({ x: 104, y: 380, size: 184, width: 940 }, { x: 80, y: 80, size: 172, width: 740 }), accent: "#ffc766" });
@@ -336,14 +501,20 @@ export function vote(root, { art, takes, words }, frame) {
   /** Hasta acá se dobla y nace el farol, a su paso. Después el celular arma la prueba y la red la cuenta: esa espera se acelera. */
   const born = cast + (BORN - CAST) * 1000;
   const time = cutting([[0, Math.max(asked, flag - FLAG * 1000)], [FLAG, flag], [CAST - 0.45, cast - 450], [CAST, cast], [BORN, born], [UP, up], [ENDS, up + (ENDS - UP) * pick(1000, 1250)]]);
+  /** Lo que tarda en hacerse de noche. */
+  const FALLS = pick(2.6, 2.1);
   return {
     seconds: ENDS,
+    beats: [[0, "dusk"], [FLAG, "tap"], [CAST, "tap"], [BORN, "wait"], [UP, "lantern"]],
+    fades: [[UP, Math.min(ENDS, UP + FALLS)]],
     draw(t) {
       const rise = (1 - settle(t / 0.7)) * frame.height * 0.7;
       const follow = easeBoth(part(t, UP - 0.2, UP + 1.6));
-      phone.put({ x: at.x, y: at.y + rise + 40 * follow, height: pick(mix(1000, 1120, follow), mix(1520, 1640, follow)), turn: pick(-5, 0) });
+      // A lo ancho el celular se ve entero hasta que se toca Votar, y recién ahí se acerca
+      const near = easeBoth(part(t, CAST + 0.1, CAST + 1.3));
+      phone.put({ x: at.x, y: rise + pick(mix(556, 642, near), at.y + 40 * follow), height: pick(mix(1040, 1250, near), mix(1520, 1640, follow)), turn: pick(-5, 0) });
       phone.show(time(t));
-      dusk.style.opacity = String(1 - easeBoth(part(t, UP, UP + pick(2.6, 2.1))));
+      dusk.style.opacity = String(1 - easeBoth(part(t, UP, UP + FALLS)));
       title.draw(t, 0.4);
       speed.draw(t, BORN, UP, take.speed(born, up, UP - BORN));
     },
@@ -357,8 +528,8 @@ export function wall(root, { takes, words }, frame) {
   const { doors, over, columns = over, lined = over } = take.marks;
   // Entra la gente, el día se acelera hasta que cierra la votación, los votos se acomodan en columnas, y corta a la foto del final.
   // En un día sin votación se acelera hasta la foto.
-  const CLOSES = 6.7;
-  const [RUNS, COUNTS, LINED, ENDS] = [2.1, columns < over ? 4.1 : CLOSES, columns < over ? 6.2 : CLOSES, 9.3];
+  const CLOSES = 6;
+  const [RUNS, COUNTS, LINED, ENDS] = [2, columns < over ? 4 : CLOSES, columns < over ? 5.6 : CLOSES, 8.5];
   const screen = new Screen(root, take, "wall");
   const { width, height } = screen.reel.view;
   /**
@@ -383,6 +554,7 @@ export function wall(root, { takes, words }, frame) {
   const [rushed, counting] = [(columns - ran) / 1000 / (COUNTS - RUNS), (lined - columns) / 1000 / (LINED - COUNTS)];
   return {
     seconds: ENDS,
+    beats: [[0, "space"], [RUNS, "rush"], ...(COUNTS < CLOSES ? [[COUNTS, "columns"]] : []), [CLOSES, "hit"]],
     draw(t) {
       screen.look(path(t, camera), frame);
       screen.show(time(t));
@@ -420,22 +592,20 @@ export function race(root, { art, takes, words }) {
   });
   // Las dos respuestas de la puerta, una que pasó y otra que no, con los colores del veredicto en la app
   const { yes, again: no } = takes.gate.facts.colors;
-  const panels = lines
-    .map(({ line }) => answerIn(line))
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(({ table, answer, why, ledger }) => {
-      const panel = add(root, "div", "answer", `<p>${table}</p><b>${answer}</b><p>${[why, ledger].filter(Boolean).join("<br>")}</p>`);
-      const { back, ink } = answer === "ACCEPTED" ? yes : no;
-      Object.assign(panel.style, { background: back, color: ink });
-      return panel;
-    });
+  const answers = lines.map(({ line }) => answerIn(line)).filter(Boolean).slice(0, 2);
+  const panels = answers.map(({ table, answer, why, ledger }) => {
+    const panel = add(root, "div", "answer", `<p>${table}</p><b>${answer}</b><p>${[why, ledger].filter(Boolean).join("<br>")}</p>`);
+    const { back, ink } = answer === "ACCEPTED" ? yes : no;
+    Object.assign(panel.style, { background: back, color: ink });
+    return panel;
+  });
   const speed = new Speed(root, { x: 1640, y: 318 });
-  const [TYPED, DONE] = [0.7, 2.6];
+  const [TYPED, DONE, FIRST, EACH] = [0.5, 2.1, 2.5, 0.5];
   return {
-    seconds: 6,
+    seconds: 5.5,
+    beats: [[0.1, "keys"], ...answers.map(({ answer }, i) => [FIRST + i * EACH, answer === "ACCEPTED" ? "green" : "amber"])],
     draw(t) {
-      const typed = "pnpm race".slice(0, Math.round(part(t, 0.2, TYPED) * 9));
+      const typed = "pnpm race".slice(0, Math.round(part(t, 0.1, TYPED) * 9));
       asked.textContent = `$ ${typed}${t < TYPED && Math.floor(t * 4) % 2 === 0 ? "█" : ""}`;
       const now = part(t, TYPED, DONE) * took;
       let bottom = 0;
@@ -450,7 +620,7 @@ export function race(root, { art, takes, words }) {
       speed.draw(t, TYPED, DONE, took / 1000 / (DONE - TYPED));
       box.style.transform = `translateY(${(1 - settle(t / 0.6)) * 500}px)`;
       panels.forEach((panel, i) => {
-        const comes = settle((t - DONE - 0.35 - i * 0.16) / 0.6);
+        const comes = settle((t - FIRST + 0.1 - i * EACH) / 0.55);
         panel.style.visibility = comes > 0 ? "" : "hidden";
         panel.style.transform = `translate(${104 + i * 868}px, ${1130 - 660 * comes}px) rotate(${(1 - clamp(comes)) * (i ? 7 : -7)}deg)`;
       });
@@ -471,14 +641,15 @@ export function end(root, { art, words }, frame) {
   const name = add(root, "p", "name", "Rumbo");
   name.style.fontSize = `${size}px`;
   const promise = new Words(root, words.whole[pick("wide", "tall")], { x: width / 2, y: height * pick(0.565, 0.51), size: pick(104, 116), align: "center" });
-  const lines = [[words.address, 2, pick(54, 56), "#f4efe6"], [words.built, 2.2, pick(38, 40), "#acb8c9"]].map(([text, from, fontSize, color], i) => {
+  const lines = [[words.address, 2, pick(58, 56), "#f4efe6"], [words.built, 2.2, pick(50, 44), "#c9d3e0"]].map(([text, from, fontSize, color], i) => {
     const element = add(root, "p", "fine");
     element.textContent = text;
     Object.assign(element.style, { left: "0", width: `${width}px`, textAlign: "center", top: `${height * pick(0.755, 0.69) + i * 92}px`, fontSize: `${fontSize}px`, color });
     return { element, from };
   });
   return {
-    seconds: pick(4.6, 3.3),
+    seconds: pick(4.5, 3.5),
+    beats: [[0, "needle"], [LANDS, "hit"], [1.2, "logo"], [1.5, "text"], [2, "text"], [2.5, "rest"]],
     draw(t) {
       const goes = easeBoth(part(t, 1.0, 1.5));
       const [half, gap] = [size * 0.47, size * 0.47 * 2.24];

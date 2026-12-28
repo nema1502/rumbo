@@ -61,16 +61,16 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 |---|---|---|
 | Free sign-up, paid ticket with the split, check-in and redemption on `rumbo-pass` | Works on testnet, run end to end by `pnpm verify` | [`rumbo-pass.ts`](../app/src/server/stellar/rumbo-pass.ts), [transcript](../app/demo/e2e-testnet.txt) |
 | Secret vote for the people who checked in | Works on testnet, run end to end by `pnpm vote` | [`rumbo-vote`](../contracts/rumbo-vote/README.md), [`server/voto`](../app/src/server/voto), [`lib/voto`](../app/src/lib/voto) |
-| Presence signed by two phones, and the pool that pays per person | Works on testnet, run end to end by `pnpm presence`, and at the door of the app by `pnpm door`. In the app the sponsor is a test account that our server keeps, and it is off unless `RUMBO_PRESENCE=1` | [presence.md](presence.md), [`server/presencia`](../app/src/server/presencia), [`pozo.ts`](../app/src/server/pozo.ts) |
-| Scanner that decides offline and syncs later | Works, tested in Chromium with [a script](../app/scripts/prueba-escaner.mjs) that cuts the network halfway. Not yet tried at a real venue | [`app/src/lib/cola.ts`](../app/src/lib/cola.ts), [`escaner.ts`](../app/src/server/escaner.ts) |
-| Pass that opens offline with its last known state | Works, tested in Chromium. The test on real phones is open ([#45](https://github.com/nema1502/rumbo/issues/45)) | [`credencial-local.ts`](../app/src/lib/credencial-local.ts) |
+| Presence signed by two phones, and the pool that pays per person | Works on testnet, run end to end by `pnpm presence`, and at the door of the app by `pnpm door`. In the app the sponsor signs with a key that stays on their phone ([`lib/sponsor`](../app/src/lib/sponsor)), and it is off unless `RUMBO_PRESENCE=1` | [presence.md](presence.md), [`server/presencia`](../app/src/server/presencia), [`pozo.ts`](../app/src/server/pozo.ts) |
+| Scanner that decides offline and syncs later | Works, tested in Chromium with [a script](../app/scripts/prueba-escaner.mjs) that cuts the network halfway, and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165). Not yet tried at a real venue | [`app/src/lib/cola.ts`](../app/src/lib/cola.ts), [`escaner.ts`](../app/src/server/escaner.ts) |
+| Pass that opens offline with its last known state | Works, tested in Chromium and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165). Opening it from WhatsApp, Instagram and Gmail is still to be tried ([#45](https://github.com/nema1502/rumbo/issues/45)) | [`credencial-local.ts`](../app/src/lib/credencial-local.ts) |
 | Panel, sponsor report, CSV exports, guest list import from Luma or Bevy | Works | [`panel.ts`](../app/src/server/panel.ts), [`importar.ts`](../app/src/server/kit/importar.ts) |
 | Booth visits, contact consent, live screen, teams | Works, off the chain | [`stands.ts`](../app/src/server/stands.ts), [`vivo.ts`](../app/src/server/vivo.ts) |
 | An island per event: you make the event by touching it, and on the day it shows who comes in | Works, off the chain. [How](#every-event-is-an-island) | [`src/world`](../app/src/world), [`server/world`](../app/src/server/world) |
 | Raffle: freezes the list of who checked in, with its SHA-256, and records the winner | Works. Rumbo does not draw: the draw happens elsewhere | [`vivo/lista-sorteo.ts`](../app/src/server/vivo/lista-sorteo.ts), [`sorteo.ts`](../app/src/server/sorteo.ts) |
 | API and MCP server (a way for software assistants to work with an event) | Works | [`app/src/server/mcp/`](../app/src/server/mcp) |
 | Google or email sign-in, with an account whose key our server never sees | Implemented. Depends on [Pollar](https://pollar.xyz). `pnpm verify` runs the same path with a local key in place of the wallet | [`cuenta-propia.ts`](../app/src/server/cuenta-propia.ts) |
-| Email with the link to the pass | Missing: no email goes out yet. What it needs is in: a new address confirms itself first, and there are daily limits per address and per event. People copy their link from the pass, and the organizer can download all of them as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) | [`mailer.ts`](../app/src/server/mailer.ts) |
+| Email with the link to the pass | Missing: no email goes out yet. What it needs is in: a new address confirms itself first, and there are daily limits per address and per event. People copy their link from the pass or send it to their own WhatsApp, and the organizer sends each one on WhatsApp or downloads all of them as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) | [`mailer.ts`](../app/src/server/mailer.ts) |
 | Mainnet, real money, refunds, payment in local currency | Missing. The server refuses to run on any other network | `assertTestnet` in [`env.ts`](../app/src/server/env.ts) |
 
 ### Every event is an island
@@ -110,6 +110,7 @@ An organizer does not fill in a form. They tap "Hackathon" and an island drops i
 | **Attendee, test account** | Our server, encrypted in Postgres and in clear in the local SQLite. Testnet only | The same, signed by the server for the person | The same |
 | **Door** (`gate`) | Our server. One door key for all the events of that server | `check_in` and `redeem`, on every contract created with it | Issue a pass to someone else's account, move money, undo anything |
 | **Sponsor** | Our server | Create contracts and accounts, buy the test USDC, and pay for that | Nothing in `rumbo-pass`, unless the same key is also the door. In a vote, it is the account that closes it |
+| **Whoever sponsors an event**, per person | The sponsor. It is made in their browser, and our server never sees it | Deposit in `rumbo-pool`, and authorize the phones that count for them in `rumbo-gate` | Take the deposit back before the event closes, or undo a person who was counted |
 | **Channels** (eight) | Our server. Their keys are derived from the sponsor's, so there is nothing else to store | Be the source of the calls to the contracts, and pay their fees | Anything else: no contract knows them |
 | **Organizer** (receives the sales) | In this testnet setup, a key in the server's environment | Receive the ticket price minus the fee | Change the contract |
 | **Treasury** (Rumbo's fee) | In this testnet setup, a key in the server's environment | Receive the fee | Change the contract |
@@ -170,7 +171,7 @@ sequenceDiagram
 | Pass number, checked in or not, order of arrival | Which person each account belongs to | The snapshot of the station, with the names it needs |
 | Which benefit numbers were redeemed | What each benefit is called | A copy of the pass, encrypted, to reopen it offline |
 | Price, fee, capacity, organizer, treasury, door | Station codes, panel keys, QR keys | The picture and the video of your day, until you share them. They never carry your QR |
-| Every payment and its split | Booth visits, raffle lists, action log | |
+| Every payment and its split | Booth visits, raffle lists, action log | The key of whoever sponsors an event, and the ones that each phone signs with |
 
 No name, email or hash of them is ever sent to the network. An account is still a pseudonym: anyone who learns which account is yours can see which events it went to. Each test account belongs to one person across all the events of a server, and so does a wallet account.
 
@@ -292,4 +293,4 @@ A phone sends one request, waits for the answer and sends the next. The first on
 | Why a contract refuses what it refuses | The tests next to each one: 97 in all, run with `cargo test --workspace` |
 | The whole journey as a script | [`app/scripts/e2e-testnet.mjs`](../app/scripts/e2e-testnet.mjs), run by `pnpm verify` |
 
-Comments in the code are in Spanish, and identifiers are in English.
+File names and comments are in Spanish, and function names in English: [what the words mean](../app/README.md#a-few-words-of-spanish).

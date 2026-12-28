@@ -1,4 +1,4 @@
-// La forma de los códigos de puesto, compartida por el servidor, el panel y el escáner.
+// La forma de los códigos de puesto y de sus enlaces, compartida por el servidor, el panel y el escáner.
 // Un código son doce letras y números (base32, sesenta bits: no se adivina ni probando desde muchas IP),
 // que la interfaz muestra en tres grupos: "ABCD-EFGH-JKLM". Se acepta escrito en minúsculas, con o sin
 // guiones y con espacios.
@@ -25,6 +25,31 @@ export function parseStationCodeInput(input: string): string | null {
 export function formatStationCode(code: string): string {
   const clean = normalizeStationCode(code);
   return clean.length === STATION_CODE_LENGTH ? `${clean.slice(0, 4)}-${clean.slice(4, 8)}-${clean.slice(8)}` : clean;
+}
+
+/** Una credencial y la clave de su enlace: con las dos se la vuelve a abrir. */
+export interface PassLink {
+  passId: string;
+  accessKey: string;
+}
+
+/**
+ * El enlace que abre un puesto sin escribir su código. `from`: de qué credencial sale, solo en el evento de muestra, donde quien
+ * atiende es la misma persona. Lo dice la dirección, y no algo que se anote al tocar: así anda aunque la página todavía no haya
+ * despertado, y aunque el navegador no guarde nada. Lo que va después del # no viaja a ningún servidor.
+ */
+export function stationLink(code: string, from?: PassLink): string {
+  return `/scan#${code}${from ? `&${new URLSearchParams({ de: from.passId, k: from.accessKey })}` : ""}`;
+}
+
+/** Lo que dice ese enlace después del #. Null si no trae un código entero. */
+export function readStationLink(fragment: string): { code: string; from: PassLink | null } | null {
+  const [text = "", ...rest] = fragment.split("&");
+  const code = normalizeStationCode(text);
+  if (code.length !== STATION_CODE_LENGTH) return null;
+  const more = new URLSearchParams(rest.join("&"));
+  const [passId, accessKey] = [more.get("de"), more.get("k")];
+  return { code, from: passId && accessKey ? { passId, accessKey } : null };
 }
 
 /**

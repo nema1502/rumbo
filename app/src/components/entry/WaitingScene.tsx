@@ -2,7 +2,7 @@
 // Los segundos que tarda el servidor en anotar a alguien: de noche, la aguja busca y la persona camina adentro de su brújula, que se
 // puede hacer girar con el dedo. Queda en el mismo lugar que la credencial: cuando llega, lo único que cambia es que hay un QR.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { nameSize, WIDE_ROOM } from "@/components/aura/big-name.ts";
+import { fluid, NAME_ROOM, nameSize, WIDE, WIDE_ROOM } from "@/components/aura/big-name.ts";
 import { BigName } from "@/components/aura/BigName.tsx";
 import { isStill } from "@/components/aura/camera.ts";
 import { Dial } from "@/components/aura/Dial.tsx";
@@ -52,8 +52,8 @@ export function WaitingScene({ look, event, name, seed = name, isle, status, chi
           <Person className="me" seed={seed} pose="walk" />
         </Dial>
       </div>
-      <div className="waiting-who" style={{ "--wide-name": `${nameSize(name, WIDE_ROOM)}px` } as CSSProperties}>
-        <BigName as="p" height={104} most={66}>
+      <div className="waiting-who" style={{ "--wide-name": fluid(nameSize(name, WIDE_ROOM), WIDE) } as CSSProperties}>
+        <BigName as="p" {...NAME_ROOM}>
           {name}
         </BigName>
         <p className="waiting-status over-isle a-la-vista" role="status" tabIndex={-1} ref={line}>

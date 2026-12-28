@@ -9,7 +9,7 @@ const TROZO = "/_next/static/chunks/a1b2.js?dpl=x", LETRA = "/letras/inter-1.wof
 const quieto = () => new Promise((r) => setTimeout(r, 20));
 
 function celular(guardado) {
-  const eventos = {}, relojes = new Map(), c = { ahora: 0, red: async () => new Response("del servidor"), pedidos: [], guardado: new Map(guardado) };
+  const eventos = {}, relojes = new Map(), c = { ahora: 0, red: async () => new Response("del servidor"), pedidos: [], anotado: [], guardado: new Map(guardado) };
   let n = 0;
   const ruta = (x) => { const u = new URL(typeof x === "string" ? x : x.url, "https://rumbo.test"); return u.pathname + u.search; };
   const cache = {
@@ -17,7 +17,7 @@ function celular(guardado) {
       const busca = (r) => (ignoreSearch ? r.split("?")[0] : r), hay = [...c.guardado].find(([r]) => busca(r) === busca(ruta(x)));
       return hay && new Response(hay[1]);
     },
-    put: async (x, r) => void c.guardado.set(ruta(x), await r.text()),
+    put: async (x, r) => { c.anotado.push(typeof x === "string" ? x : x.url); c.guardado.set(ruta(x), await r.text()); },
   };
   runInNewContext(CODIGO, {
     self: { location: { origin: "https://rumbo.test" }, addEventListener: (tipo, fn) => { eventos[tipo] = fn; } },
@@ -70,6 +70,13 @@ test("si el servidor contesta, manda él, y la página de ahora queda guardada",
   await quieto();
   assert.equal(await pagina.res.text(), "del servidor");
   assert.equal(c.guardado.get("/scan"), "del servidor");
+});
+
+test("lo que va después del # no queda en el celular: es el código del puesto, y en el de muestra la clave de la credencial", async () => {
+  const c = celular([]), pagina = c.abrir("/scan?lang=en#ABCDEFGHJKLM&de=HEL4LT3Z&k=clave", "navigate");
+  await quieto();
+  assert.equal(await pagina.res.text(), "del servidor");
+  assert.deepEqual(c.anotado, ["https://rumbo.test/scan?lang=en"]);
 });
 
 test("lo de la API y lo de otros sitios no pasa por acá", () => {

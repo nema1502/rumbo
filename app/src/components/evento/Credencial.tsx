@@ -18,15 +18,17 @@ interface Props {
   guide?: GuideState;
   /** La puerta ya la leyó, pero este navegador la dejó de noche (lib/luz-credencial.ts). */
   deNoche?: boolean;
+  /** Los pasos de la guía que este navegador ya vio prendidos. */
+  litBefore?: readonly string[];
   children?: ReactNode;
 }
 
-export function Credencial({ view, evento, live, accessKey = "", guide, deNoche, children }: Props) {
+export function Credencial({ view, evento, live, accessKey = "", guide, deNoche, litBefore, children }: Props) {
   const { checkedIn, arrival, benefits, visit } = view;
   return (
     <CredencialAlDia key={view.pass.id} passId={view.pass.id} accessKey={accessKey} initial={{ checkedIn, arrival, benefits, visit, ...(guide ? { guide } : {}) }}>
       <QrRotante grant={live} accessKey={accessKey}>
-        <PassScene view={view} event={evento} grant={live} accessKey={accessKey} opensAtNight={deNoche} />
+        <PassScene view={view} event={evento} grant={live} accessKey={accessKey} opensAtNight={deNoche} litBefore={litBefore} />
         {children}
       </QrRotante>
     </CredencialAlDia>

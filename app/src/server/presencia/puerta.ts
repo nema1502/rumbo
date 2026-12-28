@@ -30,6 +30,7 @@ export async function scanGate(eventId: string, door: { scannerKey: unknown } | 
     // En el evento de muestra nadie espera: cuenta cualquiera que abra la puerta.
     key: door && gate.autoAuthorize && key?.status !== "retired" ? "active" : (key?.status ?? "none"),
     ...(open && (await presenceCounts(eventId)).counted >= pool.maxPeople ? { full: true } : {}),
+    ...(open && pool.heldBy === "phone" ? { sponsorDecides: true as const } : {}),
     ...(gate.autoAuthorize ? { sample: true as const } : {}),
   };
 }

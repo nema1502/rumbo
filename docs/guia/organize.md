@@ -68,7 +68,7 @@ You will rarely need this. In the three dots, **All the details** saves your eve
 
 ### If your people already signed up somewhere else
 
-From the panel, **Import list** brings your guests from Luma, from Bevy or from another platform, in a CSV file. You choose who gets in by their status and which pass each ticket type gets, and each person ends up with their pass and their personal link. If your Rumbo doesn't send emails yet, download the links with **Download links (CSV)** and send them yourself.
+From the panel, **Import list** brings your guests from Luma, from Bevy or from another platform, in a CSV file. You choose who gets in by their status and which pass each ticket type gets, and each person ends up with their pass and their personal link. If your Rumbo doesn't send emails yet, download the links with **Download links (CSV)** and send them yourself, or send each one from the panel with **Send on WhatsApp**.
 
 ## Add your team
 
@@ -137,11 +137,21 @@ If two phones with no signal record the same thing, the panel shows it under **D
 
 ## The panel on the day
 
-The panel updates itself every five seconds: how many passes there are, how many people checked in, how many redemptions each time slot had and how much of each thing is left. From there you can also find someone by name, copy their link, export the list and get the report for sponsors.
+The panel updates itself every five seconds: how many passes there are, how many people checked in, how many redemptions each time slot had and how much of each thing is left. From there you can also find someone by name, send them their pass on WhatsApp or copy their link, export the list and get the report for sponsors.
 
 **To send the report to a sponsor,** open it and press **Create the link**. The link needs no key and no account, shows only those numbers, always up to date, and **Stop sharing** turns it off.
 
 ![The sample event's panel](img/en-panel.png)
+
+### If a sponsor pays per person
+
+Add **The sponsor** to your island before you publish: it cannot be added later. Then, in the panel, under **A sponsorship paid per person**:
+
+1. Write how much they pay per person and for how many people, up to 100 test USDC in total.
+2. Tap **Let the sponsor put it in** and send them the link. It is for the first phone that uses it.
+3. They put the money in from their phone. On the day, they authorize each phone at the gate from there, by comparing six letters. You can't do it for them, and neither can we.
+
+Only people who show their pass open on their own phone count. With a printed pass, or by hand, they get in and don't count. It is all test money. [What it proves and what it does not](../presence.md#at-the-door-of-the-app).
 
 ## The live screen
 

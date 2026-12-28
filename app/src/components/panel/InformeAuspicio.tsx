@@ -32,7 +32,7 @@ export async function InformeAuspicio({ event, lang, t }: { event: EventRecord; 
       </div>
       <div className="check report-inside">
         <ReportSections t={t} lang={lang} report={report} />
-        <ReportCheck t={t} contracts={report.contracts} />
+        <ReportCheck t={t} contracts={report.contracts} isSponsorCounting={report.pool?.heldBy === "phone"} />
       </div>
       <p className="apagado chico solo-impresion">{t("informe.hecho")}</p>
     </>
