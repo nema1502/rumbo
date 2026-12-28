@@ -7,6 +7,7 @@
   <!-- Cada texto está escrito dos veces, uno al lado del otro, y la hoja de estilos muestra el del idioma de <html>. Esto lo elige
        antes de que se pinte nada, así nadie ve pasar el otro. En orden: ?lang, la cookie que se comparte con la app, lo guardado en
        este navegador y el idioma del navegador. Sin JavaScript, queda en castellano. -->
+  <link rel="manifest" href="/instalar/rumbo.es.webmanifest">
   <script>
     (function (html) {
       function leer(f) { try { return f(); } catch (e) { return null; } }
@@ -18,6 +19,7 @@
       html.lang = pedidos.find(function (lang) { return lang === "es" || lang === "en"; })
         || ((navigator.language || "es").toLowerCase().startsWith("es") ? "es" : "en");
       html.classList.add("js");
+      document.querySelector('link[rel="manifest"]').href = "/instalar/rumbo." + html.lang + ".webmanifest"; // para instalarla: uno solo
     })(document.documentElement);
   </script>
   <meta name="description" content="Un solo escaneo en la puerta habilita el almuerzo, la polera y un voto secreto, y quien auspicia paga por cada persona que fue. Armarlo y asistir es gratis. Corre en Stellar, hoy en la red de prueba.">
@@ -26,7 +28,6 @@
   <link rel="icon" href="/favicon.ico?v=aro" sizes="32x32">
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg?v=aro">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=aro">
-  <link rel="manifest" href="/instalar/rumbo.es.webmanifest">
   <meta property="og:type" content="website">
   <!-- Quien recibe el enlace por chat ve esto antes que la página, y ahí no hay cómo saber su idioma: va en inglés -->
   <meta property="og:title" content="Build your event like a game. Rumbo runs the day.">
@@ -54,6 +55,10 @@
     <svg viewBox="0 0 64 64" id="aro" aria-hidden="true"><path d="M48.19 21.91A29 19.14 35 1 1 37.17 14.19L30.96 19.7A20.4 11.64 35 1 0 45.13 29.63ZM25.24 27.59L39.68 37.7L39.37 38.46L32.37 44.41A18.3 9.54 35 0 1 21.44 36.75L24.63 28.14ZM17.04 48.59A31.1 21.24 35 0 0 22.74 52.58L12.27 61.48Z" fill="currentColor"/><path d="M24.63 28.14L53.68 2.34L39.37 38.46Z" fill="#E8541E"/></svg>
     Rumbo
   </a>
+  <button type="button" class="boton-icono isla-pausa" aria-pressed="false" aria-label="Pausar el movimiento" data-aria-en="Pause the motion" hidden>
+    <svg class="pausar" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+    <svg class="seguir" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+  </button>
   <button class="boton-icono" id="idioma" type="button" aria-label="Switch to English" data-aria-en="Cambiar a castellano"><span lang="es">EN</span><span lang="en">ES</span></button>
   <a class="boton-icono" href="/entrar" aria-label="Entrar" data-aria-en="Sign in" data-cuenta>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
@@ -79,9 +84,9 @@
           <span lang="en">Build your&nbsp;event like&nbsp;a&nbsp;game. <em>Rumbo runs the&nbsp;day.</em></span>
         </h1>
       </div>
-      <div class="isla" id="isla">
-        <p class="isla-cuenta"><b id="isla-adentro">34</b> <span><span lang="es">de <span class="isla-cupo">60</span> adentro</span><span lang="en">of <span class="isla-cupo">60</span> checked in</span></span></p>
+      <div class="isla-marco"><div class="isla" id="isla">
         <div class="isla-papel">
+          <p class="isla-cuenta"><b id="isla-adentro">34</b><i>/<span class="isla-cupo">60</span></i> <span lang="es">adentro, de juego</span><span lang="en">in, all pretend</span></p>
           <div class="isla-hoja" role="img" aria-label="Una hackatón de muestra, dibujada como una isla en el espacio. La gente espera alrededor, cruza un puente y entra por la puerta.">
             <!-- isla -->
 <div class="isla-dibujo" data-tipo="hackaton" data-world="orbit" data-accent="orange" data-cupo="60" data-adentro="34" data-libres="28 52.3,47.1 49.9,34.1 43.9,51.4 41.1,67.8 35,35.8 34,51.8 31.7,-27.5 31.4,-47.1 25.9,66.6 25.8,46.4 21.5,27 19.4,78.8 16.9,60.9 16.8,-44.2 15.1,-62.7 14.9,72.1 8.7,46.9 8.3,87.6 5.7,-57.1 4.9,60.6 1.9,-71.2 -0.2,79.4 -1.9,-42.1 -2.4,-80.4 -7.4,68 -7.7" data-aro="197.5" data-achata="0.66" data-puerta="76">
@@ -190,29 +195,30 @@
 <!-- /isla -->
           </div>
         </div>
-        <div class="isla-mandos">
-          <form class="isla-tipos" action="/armar" role="group" aria-label="¿Qué vas a armar?" data-aria-en="What are you building?">
-            <button name="tipo" value="hackaton" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 8 4 12l4.5 4M15.5 8 20 12l-4.5 4M13.5 5l-3 14"/></svg><span lang="es">Hackatón</span><span lang="en">Hackathon</span></button>
-            <button name="tipo" value="meetup" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h11v8H9l-3.5 3V13H4zM18 9h2v8h-1.5v3L15 17h-4"/></svg><span lang="es">Meetup</span><span lang="en">Meetup</span></button>
-            <button name="tipo" value="taller" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6a4 4 0 0 1 5-1L17 7.5 18.5 9 21 6.5a4 4 0 0 1-5.5 5L8 19a2 2 0 0 1-3-3l7.5-7.5a4 4 0 0 1 2-2.5z"/></svg><span lang="es">Taller</span><span lang="en">Workshop</span></button>
-          </form>
-          <button type="button" class="isla-pausa" aria-pressed="false" aria-label="Pausar el movimiento" data-aria-en="Pause the motion" hidden>
-            <svg class="pausar" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
-            <svg class="seguir" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-          </button>
-        </div>
-        <p class="isla-nota"><span lang="es">Un evento presencial, con gente inventada.</span><span lang="en">An in-person event, with made-up people.</span></p>
-      </div>
+        <!-- Las otras dos islas, a lo lejos: tocás una y viajás ahí -->
+        <form class="isla-tipos" action="/armar" role="group" aria-label="¿Qué vas a armar?" data-aria-en="What are you building?">
+          <button name="tipo" value="hackaton" aria-pressed="true" data-world="orbit" data-accent="orange"><svg viewBox="0 0 64 60" aria-hidden="true"><g id="isla-lejos"><ellipse cx="32" cy="44.5" rx="30" ry="14.5" fill="var(--w-ring-side)"/><ellipse cx="32" cy="41" rx="30" ry="14.5" fill="var(--w-ring)" stroke="var(--w-foam)" stroke-width="1.3"/><ellipse cx="32" cy="41" rx="25" ry="11.3" fill="var(--w-deep)"/><path d="M10 42C9 36 15 36 20 33.500S30 31 37 32 47 32 51 34s7 5 4 9-8 3-12 5-10 3-15 1.500S21 47 17 46.5 10.5 45 10 42Z" fill="var(--w-shallow)"/><path d="M12.5 41.600C12 37 17 37 21 35s9-2 15-1.2 9 .2 13 1.8 5.5 4 3.3 6.6-7 2.5-10.8 4.2-9 2.5-13.5 1.3-6-2-10-2.6-5.3-1.5-5.5-3.500Z" fill="var(--w-shore)"/><path d="M15 40.800c0-3.2 4-3.2 7.5-4.800s8.5-1.8 13.5-1 8 0 11.5 1.4 4 3 2 4.8-6 2-9.5 3.6-8 2.2-12 1-5.5-1.6-9-2.2-4-1.2-4-2.800Z" fill="var(--w-ground)"/><path d="M17.5 42v-3.5" stroke="var(--w-wood-dark)" stroke-width="1.3"/><circle cx="17.5" cy="37" r="2.9" fill="var(--w-leaf)"/><path d="M37.5 43.500v-4.600h7.600v4.600Z" fill="var(--w-cream)"/><path d="M36 39.400l1.7-3.600h7.200l1.7 3.600Z" fill="var(--w-accent)"/><path d="M29.5 43.300v-1.500M32.5 41.800v-1.500M34.3 44.600v-1.5" stroke="var(--w-gold)" stroke-width="1.9" stroke-linecap="round"/><path d="M25 41V4" stroke="var(--w-wood)" stroke-width="2.3" stroke-linecap="round"/><circle cx="25" cy="3.2" r="2.3" fill="var(--w-gold)"/><path d="M26 6c6.5-3.2 13 3.2 20 .6s9.5-1.6 14 .5v21c-5.5-2.6-10.5 1.6-17-.5s-11.5-2.6-17 0Z" fill="var(--w-accent)"/><path d="M49 5.900c-2.6 5.2 2.6 12.6-.5 21.9 4.2-1.3 7.3-1.8 11.5.3v-21c-4.2-2.1-7.4-2.1-11-1.200Z" fill="var(--w-accent-dark)" opacity=".45"/></g><path class="emblema" d="M8.5 8 4 12l4.5 4M15.5 8 20 12l-4.5 4M13.5 5l-3 14" transform="translate(42.5 16.8) scale(.76) translate(-12 -12)"/></svg><span class="oculto-visual" lang="es">Hackatón</span><span class="oculto-visual" lang="en">Hackathon</span></button>
+          <button name="tipo" value="meetup" aria-pressed="false" data-world="island" data-accent="pink" data-lado="izquierda"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="#isla-lejos"/><path class="emblema" d="M4 5h11v8H9l-3.5 3V13H4zM18 9h2v8h-1.5v3L15 17h-4" transform="translate(42.5 16.8) scale(.76) translate(-12 -12)"/></svg><span class="oculto-visual" lang="es">Meetup</span><span class="oculto-visual" lang="en">Meetup</span></button>
+          <button name="tipo" value="taller" aria-pressed="false" data-world="island" data-accent="yellow" data-lado="derecha"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="#isla-lejos"/><path class="emblema" d="M14.5 6a4 4 0 0 1 5-1L17 7.5 18.5 9 21 6.5a4 4 0 0 1-5.5 5L8 19a2 2 0 0 1-3-3l7.5-7.5a4 4 0 0 1 2-2.5z" transform="translate(42.5 16.8) scale(.76) translate(-12 -12)"/></svg><span class="oculto-visual" lang="es">Taller</span><span class="oculto-visual" lang="en">Workshop</span></button>
+        </form>
+      </div></div>
       <div class="portada-texto">
-        <div class="cta">
-          <a class="boton boton-primario con-sello" href="/armar" data-armar><span lang="es">Armá tu <span data-tipo>evento</span></span><span lang="en">Build your <span data-tipo>event</span></span> <span class="gratis"><span lang="es">Gratis</span><span lang="en">Free</span></span></a>
-          <a class="boton boton-secundario" href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><span lang="es">Entrá a la muestra</span><span lang="en">Try a sample event</span></a>
-        </div>
-        <p class="sello-stellar">
-          <span lang="es">Hecho con</span><span lang="en">Built on</span>
-          <img class="logo-claro" src="assets/stellar-logo-negro.svg" alt="Stellar" width="84" height="30">
-          <img class="logo-oscuro" src="assets/stellar-logo-blanco.svg" alt="Stellar" width="84" height="30">
+        <!-- Cada pedazo se enciende cuando la aguja señala dónde pasa (isla.js) -->
+        <p class="portada-linea">
+          <span lang="es"><span data-paso="gate">Un escaneo.</span> <span data-paso="food">Un almuerzo.</span> <span data-paso="fountain">El auspicio paga por quien vino.</span></span>
+          <span lang="en"><span data-paso="gate">One scan.</span> <span data-paso="food">One lunch.</span> <span data-paso="fountain">Sponsors pay for who came.</span></span>
         </p>
+        <button type="button" class="sello-stellar" popovertarget="stellar">
+          <span lang="es" data-paso="stellar">Contado y pagado en</span><span lang="en" data-paso="stellar">Counted &amp; paid on</span>
+          <img class="logo-claro" src="assets/stellar-logo-negro.svg" alt="Stellar" width="84" height="30" loading="lazy">
+          <img class="logo-oscuro" src="assets/stellar-logo-blanco.svg" alt="Stellar" width="84" height="30">
+          <span lang="es">de prueba</span><span lang="en">testnet</span>
+        </button>
+        <!-- Quien recién llega no sabe todavía qué armaría: primero se prueba -->
+        <div class="cta">
+          <a class="boton boton-primario jugar" href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13L19 12z"/></svg><span lang="es">Probalo <small>1 minuto</small></span><span lang="en">Play it <small>1 minute</small></span></a>
+          <a class="boton boton-secundario con-sello" href="/armar" data-armar><span lang="es">Armá tu <span data-tipo>evento</span></span><span lang="en">Build your <span data-tipo>event</span></span> <span class="gratis"><span lang="es">Gratis</span><span lang="en">Free</span></span></a>
+        </div>
       </div>
     </div>
   </section>
@@ -242,7 +248,7 @@
       </div>
     </div>
     <!-- Cuando haya un video nuevo, su botón va acá, al lado de este -->
-    <a class="mando probalo" href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><span lang="es">Probalo</span><span lang="en">Try it</span></a>
+    <a class="mando probalo" href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><span lang="es">Probalo</span><span lang="en">Play it</span></a>
     <button type="button" class="mando otra-vez" aria-label="Escanear otra vez" data-aria-en="Scan again" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.6M20 4v7h-7"/></svg></button>
   </section>
 
@@ -365,14 +371,14 @@
       <p><span lang="es">Rumbo&nbsp;es&nbsp;gratis. Sin&nbsp;cuenta hasta&nbsp;que&nbsp;publiques.</span><span lang="en">Rumbo&nbsp;is&nbsp;free. No&nbsp;account until&nbsp;you&nbsp;publish.</span></p>
       <div class="cta">
         <a class="boton boton-primario" href="/armar" data-armar><span lang="es">Armá tu <span data-tipo>evento</span></span><span lang="en">Build your <span data-tipo>event</span></span></a>
-        <a class="boton boton-secundario" href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><span lang="es">Entrá a la muestra</span><span lang="en">Try a sample event</span></a>
+        <a class="boton boton-secundario" href="/e/hackaton-de-la-comunidad?lang=es" data-href-en="/e/community-hackathon?lang=en"><span lang="es">Probalo en 1 minuto</span><span lang="en">Play it in 1 minute</span></a>
       </div>
     </div>
 
     <!-- La pared de un evento repite el día entero en un minuto. Este es de muestra: 142 personas inventadas, en la red de prueba -->
     <a class="final-pared" href="/vivo/whole-day?dia=1&amp;lang=es" data-href-en="/vivo/whole-day?dia=1&amp;lang=en">
       <img src="assets/pared.webp" alt="" width="640" height="360" loading="lazy" decoding="async">
-      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M19 15v18l15-9z" fill="#fff9ee"/></svg>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path d="M34.5 22a11 11 0 1 0-2.8 9.5M34.5 13v9h-9"/></svg>
       <span lang="es">Mirá un día entero en un minuto</span><span lang="en">Watch a whole day in a minute</span>
     </a>
     <a class="final-isla" href="/armar" data-armar tabindex="-1" aria-hidden="true"><img src="assets/viaje/isla-hackaton-por-armar.svg" alt="" width="444" height="338" loading="lazy" decoding="async"></a>
@@ -458,6 +464,9 @@
           <p lang="es">Los nombres y los correos, nunca. Y el premio de la ruta de stands, por ahora: ese canje lo guarda la base.</p>
           <p lang="en">Names and emails, never. And the booth-route prize, for now: that redemption lives in the database.</p>
         </details>
+        <!-- Lo pide la política de marca: stellar.org/brand-policy -->
+        <p class="aviso-de-marca" lang="es">Rumbo es software independiente: no está afiliado a la Stellar Development Foundation, que no lo patrocina ni lo respalda. “Stellar” es una marca suya.</p>
+        <p class="aviso-de-marca" lang="en">This is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation. “Stellar” is a trademark of the Stellar Development Foundation.</p>
       </section>
       <section class="hoja" id="hecho" popover aria-labelledby="hecho-titulo">
         <button type="button" class="cerrar" popovertarget="hecho" popovertargetaction="hide" aria-label="Cerrar" data-aria-en="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
@@ -618,6 +627,8 @@
           <li lang="en">Building the event by tapping, and uploading your guest list.</li>
           <li lang="es">La credencial, la puerta y los canjes, también sin señal.</li>
           <li lang="en">The pass, the door and the redemptions, also with no signal.</li>
+          <li lang="es">Sin señal, el escáner se probó en Chrome y en <a href="https://github.com/nema1502/rumbo/issues/165" rel="noopener">un Android</a>. Falta un iPhone.</li>
+          <li lang="en">With no signal, the scanner was tested in Chrome and on <a href="https://github.com/nema1502/rumbo/issues/165" rel="noopener">an Android phone</a>. An iPhone is still missing.</li>
           <li lang="es">El voto secreto, y el auspicio que paga por cada persona que fue.</li>
           <li lang="en">The secret vote, and the sponsor who pays for each person who came.</li>
           <li lang="es">El panel, el informe, y un servidor MCP para armarlo desde tu asistente.</li>

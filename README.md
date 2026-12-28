@@ -12,7 +12,7 @@ and the sponsor pays for each person who came.
 [![Built on Stellar](https://img.shields.io/badge/built%20on-Stellar-ffc629?style=flat-square)](https://stellar.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Play it in a minute](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en)** | [Watch it](https://rumbo-eventos.vercel.app/assets/mvp-en.mp4) | [How to run](#how-to-run) | [Evidence](docs/evidence.md) | [For judges](docs/for-judges.md) | [Español](README.es.md)
+**[Play it in one minute](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en)** | [Watch it](https://rumbo-eventos.vercel.app/assets/mvp-en.mp4) | [How to run](#how-to-run) | [Evidence](docs/evidence.md) | [For judges](docs/for-judges.md) | [Español](README.es.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/rumbo-en-still.webp">
@@ -21,7 +21,7 @@ and the sponsor pays for each person who came.
 
 </div>
 
-## Play it in a minute
+## Play it in one minute
 
 **[Open the sample event](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en).** No wallet, nothing to install, and all the money is test money.
 
