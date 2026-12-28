@@ -180,7 +180,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 - **Anda:** todo lo de la lista de arriba, y también la API, el servidor MCP, los stands, los equipos y la lista del sorteo.
 - **Anda, pero hay que saberlo:**
   - Nuestro servidor guarda la llave de la puerta. En el evento de muestra, y en uno donde no invitás a quien auspicia, guarda también su cuenta de prueba.
-  - Con la invitación, su llave vive en un solo navegador, sin copia, y no comprobamos quién abrió el enlace.
+  - Si invitás a quien auspicia, su llave vive en un solo navegador, sin copia, y no comprobamos quién abrió el enlace.
   - Para quien auspicia cuentan solo las personas que abren su credencial en su propio celular: con una lista importada pueden ser pocas.
   - Con pocos votantes, un voto secreto se puede adivinar: por eso la app pide diez como mínimo.
   - El escáner sin conexión se probó en Chrome y en [un Android de verdad](https://github.com/nema1502/rumbo/issues/165), todavía no en un iPhone ni en muchos celulares en un lugar de verdad.

@@ -180,7 +180,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 - **Works:** everything in the list above, and also the API, the MCP server, booths, teams and the raffle list.
 - **Works, but you have to know:**
   - Our server holds the door key. In the sample event, and in an event where you do not invite the sponsor, it also keeps the sponsor's test account.
-  - When you do, their key lives in one browser, without a copy, and we do not check who opened the link.
+  - When you invite the sponsor, their key lives in one browser, without a copy, and we do not check who opened the link.
   - Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few.
   - With few voters, a secret vote can be guessed, so the app asks for ten at least.
   - Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on an iPhone, or on many phones at a real venue.
