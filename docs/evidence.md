@@ -2,7 +2,7 @@
 
 Everything here can be opened in the explorer, or read from the network with the Stellar CLI. To make new evidence of your own, run the commands in the [README](../README.md#how-to-run): each one prints its transactions.
 
-All of it is from the early hours of 27 December 2026 in Bolivia. The first six are from that `pnpm verify` run (04:40 UTC), the vote is from the sample vote, and the pool is the one we published:
+The first two tables are from the early hours of 27 December 2026 in Bolivia. In this one, the first six are from one `pnpm verify` run (04:40 UTC), the vote is from the sample vote, and the pool is the one we published:
 
 | Step | Contract call | Transaction |
 |---|---|---|
@@ -23,7 +23,24 @@ All of it is from the early hours of 27 December 2026 in Bolivia. The first six 
 | `check_in` | [`8a1d5bdc…`](https://stellar.expert/explorer/testnet/tx/8a1d5bdcc52902e658f1d1b4c876d65b83040eb825a279a0980a599b12abb361) | [`bd7ace47…`](https://stellar.expert/explorer/testnet/tx/bd7ace47531a468b4994a546cce72fb3b30a31d6c977587f1ac6e6faeb14f078), `AlreadyCheckedIn` (#4) |
 | `redeem` | [`cb07497e…`](https://stellar.expert/explorer/testnet/tx/cb07497e8dea01d64e5a3a527dd239649af7926e6fd24c0679d1c9598887cd14) | [`7226141f…`](https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2), `AlreadyRedeemed` (#6) |
 
-**A whole day, on 27 December, from 16:04 to 19:04 in Bolivia.** `pnpm day` ran a sample hackathon on the published site, at the pace of a real one: made-up people, and each entry, meal, vote and payment sent when it happened: **1,115 transactions in three hours**. 167 passes, 142 people in, 415 things handed out, 9 attempts to take something twice that the contract refused, 70 secret votes, and 125 people that two phones signed for: the sponsor paid 62.50 test USDC for them, and 12.50 went back. At the end, the command compared the app, the contracts and the balances, line by line, and they said the same. [Watch it again in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en), or read it from the network:
+**The secret vote refuses cheats too.** `pnpm vote` makes five attempts to cheat, and sends two of them for real, from an account that is neither the voter's nor the server's. These are from one run, on the night of 27 December in Bolivia (02:05 UTC of the 28th), in three ledgers in a row. All three votes carry the same number, which tells the contract that it is the same person, and not who:
+
+| What was sent | What the contract did | Transaction |
+|---|---|---|
+| A vote, with the option changed on the way | Refused it: `InvalidProof` (#8) | [`23c6fabe…`](https://stellar.expert/explorer/testnet/tx/23c6fabec2bf6f91f34486da7da364e703293b48a1c7cc544ccee99f67524141) |
+| The same vote, as it was made | Counted it | [`dbfcaa0f…`](https://stellar.expert/explorer/testnet/tx/dbfcaa0f43f4d9869431a5f9a1825c712081f69baf20f434e893e30d7d7e2547) |
+| The same person again, with another proof and another option | Refused it: `AlreadyVoted` (#6) | [`0d4ef1a1…`](https://stellar.expert/explorer/testnet/tx/0d4ef1a19a915d7290000dd74f5e616e38ccf90d34daefb277dcc45132c59d62) |
+
+The other three attempts are only asked: joining the list without having checked in, voting from a made-up list, and voting after the close. The contract refuses them in simulation, before anything is sent, so they leave no transaction.
+
+To see why the two refused votes failed, open their links and touch the double arrow next to the call: `Execution error 8` is `InvalidProof`, and `Execution error 6` is `AlreadyVoted`. The two refusals of `pnpm race`, above, show theirs in the same place. The network itself keeps the reason for about a week, and the Stellar CLI reads it from there. For these two it says `{"error":{"contract":8}}` and `{"error":{"contract":6}}`:
+
+```bash
+stellar tx fetch events --network testnet --hash 23c6fabec2bf6f91f34486da7da364e703293b48a1c7cc544ccee99f67524141
+stellar tx fetch events --network testnet --hash 0d4ef1a19a915d7290000dd74f5e616e38ccf90d34daefb277dcc45132c59d62
+```
+
+**A whole day, on 27 December, from 16:04 to 19:04 in Bolivia.** `pnpm day` ran a sample hackathon on the published site, at the pace of a real one: made-up people, and each entry, meal, vote and payment sent when it happened: **1,115 transactions in three hours**. 167 passes, 142 people in, 415 things handed out, 70 secret votes, and 125 people that two phones signed for: the sponsor paid 62.50 test USDC for them, and 12.50 went back. Nine times, one of those people tried to take something twice. The contract refused all nine in simulation, before anything was sent, so they left no transaction. `pnpm race`, above, is where a repeat goes out for real. At the end, the command compared the app, the contracts and the balances, line by line, and they said the same. [Watch it again in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en), or read it from the network:
 
 | Contract of that day | Address | In Stellar's Lab |
 |---|---|---|
@@ -32,7 +49,7 @@ All of it is from the early hours of 27 December 2026 in Bolivia. The first six 
 | `rumbo-pool`, the sponsor's money: [its page](https://rumbo-eventos.vercel.app/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/4?lang=en) | [`CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3`](https://stellar.expert/explorer/testnet/contract/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3) | [Lab](https://lab.stellar.org/r/testnet/contract/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3) |
 | `rumbo-vote`, the vote for the audience award | [`CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT`](https://stellar.expert/explorer/testnet/contract/CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT) | [Lab](https://lab.stellar.org/r/testnet/contract/CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT) |
 
-The contracts of the first table, and the ones we use everywhere:
+The contracts of the first three tables, and the ones we use everywhere:
 
 | Contract | Address | In Stellar's Lab |
 |---|---|---|
@@ -40,6 +57,7 @@ The contracts of the first table, and the ones we use everywhere:
 | `rumbo-pass`, paid ticket of that run | [`CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2`](https://stellar.expert/explorer/testnet/contract/CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2) | [Lab](https://lab.stellar.org/r/testnet/contract/CCQTVMQBVOZDKAOLM3AOYQQVNLLXGPPP7FOW52LLLZSGIDRXGGXB77F2) |
 | `rumbo-pass`, the two tables at once | [`CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG`](https://stellar.expert/explorer/testnet/contract/CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG) | [Lab](https://lab.stellar.org/r/testnet/contract/CDFEACWFAV46UTACPXRLTGJI6S3HM4CCLAW5J3KMAP46FWHOUR5SXIPG) |
 | `rumbo-pass`, the sample deployment with the Stellar CLI only | [`CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S`](https://stellar.expert/explorer/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) | [Lab](https://lab.stellar.org/r/testnet/contract/CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S) |
+| `rumbo-vote`, the one that refused those two votes | [`CCQI42KJ5HG7UTLWAVTD6AVAA7VEHJ6NKMR6DXJ5YS4YCB4URCTZLGHS`](https://stellar.expert/explorer/testnet/contract/CCQI42KJ5HG7UTLWAVTD6AVAA7VEHJ6NKMR6DXJ5YS4YCB4URCTZLGHS) | [Lab](https://lab.stellar.org/r/testnet/contract/CCQI42KJ5HG7UTLWAVTD6AVAA7VEHJ6NKMR6DXJ5YS4YCB4URCTZLGHS) |
 | `rumbo-vote`, the sample vote, left open | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) | [Lab](https://lab.stellar.org/r/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
 | `rumbo-pool`, the one we published | [`CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B`](https://stellar.expert/explorer/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) | [Lab](https://lab.stellar.org/r/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) |
 | `rumbo-gate`, the door of its sample event | [`CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP`](https://stellar.expert/explorer/testnet/contract/CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP) | [Lab](https://lab.stellar.org/r/testnet/contract/CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP) |

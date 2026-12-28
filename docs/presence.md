@@ -79,7 +79,7 @@ Then it goes through the event. The readings are signed with the network cut off
 
 **The six attempts to cheat are really sent.** They are on the network as failed transactions. The command reads the reason that the network recorded for each one, and it ends with an error if the reason is not the expected one.
 
-The explorer only says "Failed" for those. To see the reasons there, the command sends the four that have a code again, in one call to `record_many`: that one goes through, counts nobody and answers `102, 102, 101, 111`. For a single failed one, and for about a week, the network still has its events: `stellar tx fetch events --hash <hash> --network testnet`.
+On stellar.expert, the double arrow next to the call says why each one failed: `Execution error 102`, for example, or `failed ED25519 verification` when the signature is false. The command also sends the four that have a code again, in one call to `record_many`: that one goes through, counts nobody and answers the four codes together, `102, 102, 101, 111`. The network itself keeps the reason of a failed one for about a week, and the Stellar CLI reads it from there: `stellar tx fetch events --hash <hash> --network testnet`.
 
 | Attempt | Why it fails |
 |---|---|
@@ -176,7 +176,7 @@ Whoever shows a printed pass, is marked by hand, or uses a browser that cannot k
 
 `pnpm door` publishes an event, opens a pool of 5 test USDC and registers three people. A phone at the door reads them without a connection: two with both signatures and one with the printed pass. All three get in. Two count, and only after the organizer authorizes that phone. Four times it compares the app, the contract and the balances. It also makes eight attempts to cheat, each of which has to fail for its own reason. If `pnpm demo` is running it uses that app; if not, it starts one with new accounts. The phones are keys inside the script, running the code of the real ones. We also did the journey by clicking in Chrome, with both phones offline.
 
-In the sample event, any phone that opens the door counts without being authorized, so that one person can try it alone. The codes of its stations are public on purpose. Its pass lends itself to the scanner of the same browser: the scanner builds the QR of that moment with the key that the browser already had, and reads it like the camera would, with both signatures. The first people in it were added by the script, with real transactions. Only that script can make such an event, and its pages say so. In any other event the pass keeps nothing for the scanner, and only the organizer sees the station codes, in their panel.
+In the sample event, any phone that opens the door counts without being authorized, so that one person can try it alone. The codes of its stations are public on purpose. Its pass lends itself to the scanner of the same browser: the scanner builds the QR of that moment with the key that the browser already had, and reads it like the camera would, with both signatures. If the browser has a single tab, like the ones inside other apps, going to the scanner closes the pass, and the scanner opens it again with the key of its link. The first people in it were added by the script, with real transactions. Only that script can make such an event, and its pages say so. In any other event the pass keeps nothing for the scanner, and only the organizer sees the station codes, in their panel.
 
 ### What to know before using it
 

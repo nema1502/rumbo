@@ -19,7 +19,7 @@ export const CIRCLE_USDC = {
 /** Un USDC, en la unidad que usa el contrato: siete decimales. */
 export const UNIT = 10_000_000n;
 /** Lo más que se paga por entrar a un ledger, en stroops. Los recursos van aparte. */
-const INCLUSION_FEE = "100000";
+const INCLUSION_FEE = "1000000";
 /** Cuánto vale una transacción desde que se arma, en segundos. */
 const TX_LIFE = 45;
 const REQUEST_TIMEOUT_MS = 20_000;

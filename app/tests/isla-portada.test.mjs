@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import vm from "node:vm";
 import { gzipSync } from "node:zlib";
+import { servedText } from "../scripts/copiar-sitio.mjs";
 import { LANDING_ISLANDS, isOnLand, landingFiles } from "../scripts/isla-portada.mjs";
 import { coastline } from "../src/world/flat/coast.ts";
 import { APP_DIR, entornoDePrueba } from "./lib/entorno.mjs";
@@ -113,8 +114,8 @@ test("los colores que usa el dibujo están todos, y la isla no trae nada de afue
 });
 
 test("abrir la portada pesa poco, y las otras dos islas se bajan recién después", () => {
-  const weigh = (...names) => names.reduce((sum, name) => sum + gzipSync(read(name)).length, 0);
+  const weigh = (...names) => names.reduce((sum, name) => sum + gzipSync(servedText(SITE, name)).length, 0);
   assert.ok(weigh("isla.css", "islas.js", "isla.js") < 30_000, "la isla sola");
   assert.doesNotMatch(page, /islas\.js"/);
-  assert.ok(weigh("index.html", "styles.css", "isla.css", "viaje.css", "rumbo.js", "isla.js", "viaje.js") < 75_000, "la página entera, sin los dibujos de las escenas");
+  assert.ok(weigh("index.html", "rumbo.js", "isla.js", "viaje.js") < 70_000, "la página entera, con sus estilos adentro y sin los dibujos de las escenas");
 });
