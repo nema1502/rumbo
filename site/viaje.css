@@ -325,6 +325,10 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   /* La que todavía está lejos no se dibuja: así la isla se pinta antes */
   content-visibility: auto; contain-intrinsic-size: auto calc(var(--alto) - var(--curva));
 }
+/* Los dibujos de más abajo se piden recién cuando la persona empieza a bajar (viaje.js). Su lugar ya está guardado. */
+.js .escena:not(.cerca) img { display: none; }
+.js .escena:not(.cerca) .faroles i { background-image: none; }
+.js .escena:not(.lista) :is(.credencial, .voto-isla, .cielos img, .final-isla img) { opacity: 0; }
 .escena h2 { font: 800 calc(66 * var(--u))/0.9 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
 .escena h2 > [lang] { display: block; }
 .escena h2 em { display: inline-block; font-style: normal; }
@@ -508,7 +512,7 @@ html:not(.js) .banderas { display: none; }
 .final h2 [lang="es"] { font-size: 0.86em; }
 .final .cta { margin-top: calc(14 * var(--u)); }
 .final .cta .boton { min-width: calc(260 * var(--u)); }
-.final-isla { display: block; width: calc(440 * var(--u)); margin: calc(4 * var(--u)) auto calc(-150 * var(--u)); align-self: center; }
+.final-isla { display: block; aspect-ratio: 444 / 338; width: calc(440 * var(--u)); margin: calc(4 * var(--u)) auto calc(-150 * var(--u)); align-self: center; }
 .final-isla img { width: 100%; height: auto; }
 /* El QR para seguir en el celular: solo donde hay una pantalla ancha y un celular al lado */
 .final-qr { display: none; }
@@ -618,6 +622,7 @@ html:not(.js) .banderas { display: none; }
    ahí. Cada cosa espera en su primer cuadro, que ya es una imagen entera, hasta que viaje.js la echa a andar. */
 @media screen and (prefers-reduced-motion: no-preference) {
   .js .escena { --anda: paused; }
+  .js .escena :is(.credencial, .voto-isla, .cielos img, .final-isla img) { transition: opacity 0.3s; }
   /* La firma de la escena que asoma abajo espera a que le toque */
   .js .firma { animation: aparece 500ms both var(--anda); }
 

@@ -123,6 +123,20 @@ test("la primera pantalla dice de qué se trata, qué hace Stellar y que la gent
   assert.match(page.slice(page.indexOf("<header"), page.indexOf("</header>")), /class="boton-icono isla-pausa"/);
 });
 
+test("de entrada se baja solo lo de la primera pantalla: los dibujos de abajo se piden cuando la persona empieza a bajar", () => {
+  const first = page.slice(page.indexOf("<main>"), page.indexOf("</section>"));
+  const eager = [...first.matchAll(/<img [^>]*src="([^"]+)"[^>]*>/g)].filter(([image]) => !image.includes('loading="lazy"')).map(([, src]) => src);
+  assert.deepEqual(eager, ["assets/stellar-logo-blanco.svg"], "el logo de día se pide si se elige un mundo de día");
+  // Hasta que viaje.js les pone "cerca", las escenas no muestran sus dibujos, y lo que no se muestra no se pide. Sin JavaScript se ven todos
+  assert.match(read("viaje.css"), /^\.js \.escena:not\(\.cerca\) img \{ display: none; \}$/m);
+  assert.match(read("viaje.css"), /^\.js \.escena:not\(\.cerca\) \.faroles i \{ background-image: none; \}$/m);
+  const script = read("viaje.js");
+  assert.equal(script.split('classList.add("cerca")').length - 1, 1);
+  assert.ok(script.indexOf("empiezaABajar.then") < script.indexOf('classList.add("cerca")'));
+  // Y las otras dos islas, cuando alguien se acerca a la que se ve
+  assert.doesNotMatch(read("isla.js"), /setTimeout\(bajarLasOtras/);
+});
+
 test("los enlaces de la prueba, de la muestra y del taller son los que tienen que ser, en cada idioma", () => {
   for (const [es, en] of [
     ["/e/hackaton-de-la-comunidad?lang=es", "/e/community-hackathon?lang=en"],
