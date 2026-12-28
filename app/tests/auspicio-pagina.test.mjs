@@ -47,10 +47,13 @@ test("la página lleva el trato y el evento, y nada de quien organiza ni de sus 
   for (const secreto of [event.organizerAccount, event.organizerKey, process.env.STELLAR_SPONSOR_SECRET]) if (secreto) assert.ok(!todo.includes(secreto));
 });
 
-test("cada quien la lee en su idioma, y no se indexa", async () => {
-  const { token } = await invitado();
+test("cada quien la lee en su idioma, no se indexa, y en el chat donde la mandaron se ve de qué es", async () => {
+  const { event, token } = await invitado();
   assert.notEqual((await abrir(token, "en")).props.event.closes, (await abrir(token, "es")).props.event.closes);
-  assert.deepEqual((await navegador().pide(() => generateMetadata())).robots, { index: false, follow: false });
+  const vista = await navegador().pide(() => generateMetadata({ params: Promise.resolve({ token }) }));
+  assert.deepEqual([vista.robots, vista.title], [{ index: false, follow: false }, `Tu auspicio, ${event.name}`]);
+  assert.equal(vista.openGraph.description, "Pagás 1,5 USDC de prueba por cada persona que entre, hasta 20. Lo que sobra te vuelve.");
+  assert.deepEqual(await navegador().pide(() => generateMetadata({ params: Promise.resolve({ token: "A".repeat(22) }) })), { title: "Tu auspicio" }, "de uno que no vale no dice nada");
 });
 
 test("un enlace cortado, o inventado, contesta 404 y dice a quién pedirle otro", async () => {

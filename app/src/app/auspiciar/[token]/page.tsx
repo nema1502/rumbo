@@ -7,6 +7,7 @@ import { partOf } from "@/components/aura/hour.ts";
 import { closingTime } from "@/components/sponsor/PoolCheck.tsx";
 import { SponsorSeat } from "@/components/sponsor/seat/SponsorSeat.tsx";
 import { waitingOf } from "@/components/world/cover/event-island.ts";
+import { formatAmount } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { formatEventHeadline } from "@/server/evento/fecha.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
@@ -21,9 +22,14 @@ export const dynamic = "force-dynamic";
 
 type Params = Promise<{ token: string }>;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getT();
-  return { title: t("auspicia.titulo"), robots: { index: false, follow: false } };
+/** Lo que se ve del enlace en el chat donde lo mandaron: de qué evento es y cuánto se paga. */
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const [t, lang, invited] = await Promise.all([getT(), getLang(), invitation((await params).token)]);
+  if (!invited) return { title: t("auspicia.titulo") };
+  const { event, deal } = invited;
+  const title = `${t("auspicia.titulo")}, ${event.name}`;
+  const description = t("auspicia.vista", { monto: formatAmount(lang, Number(deal.perPerson)), maximo: formatAmount(lang, deal.maxPeople) });
+  return { title, description, openGraph: { title, description, type: "website" }, robots: { index: false, follow: false } };
 }
 
 export default async function SponsorPage({ params }: { params: Params }) {

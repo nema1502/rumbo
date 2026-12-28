@@ -70,7 +70,7 @@ const palabras = (html) => cuantas(html.replaceAll('class="pop-body', 'hidden cl
 
 const look = defaultLook(null);
 const TRATO = { tone: "day", look, event: "Noche de demos", isle: null, deal: DEAL, isHalf: false, isLooking: false, isUnsaved: false, trouble: null, onDeposit() {} };
-const LUGAR = { look, event: "Noche de demos", deal: DEAL, state: STATE, gesture: { kind: "check" }, isKnown: true, isOver: false, isClosing: false, changing: null, ownPhone: null, trouble: null, onPhone() {}, onNotThat() {}, onClose() {} };
+const LUGAR = { look, event: "Noche de demos", deal: DEAL, state: STATE, gesture: { kind: "check" }, isKnown: true, isOver: false, isClosing: false, isCounting: false, changing: null, ownPhone: null, trouble: null, onPhone() {}, onNotThat() {}, onClose() {} };
 
 for (const lang of ["es", "en"]) {
   test(`ninguna escena tiene más de veinte palabras a la vista (${lang})`, () => {
@@ -79,7 +79,8 @@ for (const lang of ["es", "en"]) {
       "a medias": dibujar(DealScene, { ...TRATO, isHalf: true }, lang),
       "guardando": dibujar(PuttingScene, { look, event: "Noche de demos", total: "20", doing: "station" }, lang),
       "sin nadie en la puerta": dibujar(SeatScene, LUGAR, lang),
-      "un celular pide contar": dibujar(SeatScene, { ...LUGAR, gesture: { kind: "phone", phone: PHONE } }, lang),
+      "un celular pide contar": dibujar(SeatScene, { ...LUGAR, state: { ...STATE, phones: [PHONE] }, gesture: { kind: "phone", phone: PHONE } }, lang),
+      "sumando a quienes ya entraron": dibujar(SeatScene, { ...LUGAR, isCounting: true, state: { ...STATE, phones: [{ ...PHONE, status: "active" }] } }, lang),
       "terminó": dibujar(SeatScene, { ...LUGAR, isOver: true, gesture: { kind: "close" } }, lang),
       "cerró": dibujar(SeatScene, { ...LUGAR, isOver: true, state: { ...STATE, phase: "closed" } }, lang),
     };
@@ -117,6 +118,16 @@ test("el celular que pide contar muestra sus seis letras, de a una, y si es este
   assert.ok(html.includes("¿El celular de la puerta dice esto?") && html.includes(">No es<"));
   const propio = dibujar(SeatScene, { ...pide, ownPhone: "una" });
   assert.ok(propio.includes("Este mismo celular atiende la puerta.") && !propio.includes(">No es<"));
+});
+
+test("cuando cierra, lo que manda es lo que volvió, y por cuánta gente se pagó", () => {
+  const cerrado = (numbers) => dibujar(SeatScene, { ...LUGAR, isOver: true, state: { ...STATE, phase: "closed", numbers: { ...NUMBERS, closed: true, ...numbers } } });
+  const html = cerrado({});
+  assert.ok(html.includes("Te volvieron") && html.includes("Pagaste 2 USDC por 2 personas."));
+  assert.match(html, /<b class="big-number" data-dato="true"><span class="oculto-visual">18</);
+  assert.ok(cerrado({ people: 1, released: 1, refund: 19 }).includes("Pagaste 1 USDC por una persona."));
+  assert.ok(cerrado({ people: 0, released: 4, refund: 16 }).includes("Pagaste 4 USDC de anticipo. Nadie contó."));
+  assert.ok(cerrado({ people: 0, released: 0, refund: 20 }).includes(">Nadie contó.<"));
 });
 
 test("si Stellar todavía no contestó, no se inventa ningún número: la plata que puso está entera", () => {

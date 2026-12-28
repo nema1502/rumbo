@@ -66,6 +66,7 @@ export function SponsorSeat({ path, event, look, tone, isle, ...options }: Spons
             isKnown={isKnown}
             isOver={isOver}
             isClosing={seat.isClosing}
+            isCounting={seat.isCounting}
             changing={seat.changing}
             ownPhone={seat.ownPhone}
             trouble={trouble}

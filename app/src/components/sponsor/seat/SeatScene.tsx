@@ -1,6 +1,7 @@
 "use client";
 // El lugar de quien auspicia, con la plata puesta: cuánta gente contó, cada una parada en una moneda suya, y cuánto le vuelve, en vivo. Y una
 // sola cosa para hacer: autorizar el celular de la puerta que pide contar, pedir lo que sobra cuando termina, o mirar la página pública.
+// Cerrado, lo que manda es lo que volvió.
 import { useEffect, useRef } from "react";
 import { Big } from "@/components/aura/Big.tsx";
 import { Scene } from "@/components/aura/Scene.tsx";
@@ -30,6 +31,8 @@ interface SeatSceneProps {
   isKnown: boolean;
   isOver: boolean;
   isClosing: boolean;
+  /** Se está sumando a quienes ya había leído un celular recién autorizado. */
+  isCounting: boolean;
   /** El celular de la puerta que se está autorizando o retirando. */
   changing: string | null;
   ownPhone: string | null;
@@ -39,9 +42,13 @@ interface SeatSceneProps {
   onClose: () => void;
 }
 
+/** Por qué salió lo que se pagó. Sin nadie, solo puede ser el anticipo. */
+const paidKey = ({ people, released }: { people: number; released: number }): string =>
+  people > 1 ? "auspicia.lugar.pagastePor" : people === 1 ? "auspicia.lugar.pagastePorUna" : released > 0 ? "auspicia.lugar.pagasteAnticipo" : "auspicia.lugar.nadieConto";
+
 const LABELS = { paid: "auspicia.lugar.pagaste", paying: "auspicia.lugar.pagando", back: "auspicia.lugar.vuelve", wentBack: "auspicia.lugar.volvio" };
 
-export function SeatScene({ look, event, deal, state, gesture, isKnown, isOver, isClosing, changing, ownPhone, trouble, onPhone, onNotThat, onClose }: SeatSceneProps) {
+export function SeatScene({ look, event, deal, state, gesture, isKnown, isOver, isClosing, isCounting, changing, ownPhone, trouble, onPhone, onNotThat, onClose }: SeatSceneProps) {
   const t = useT();
   const lang = useLang();
   const perPerson = Number(deal.perPerson);
@@ -54,7 +61,8 @@ export function SeatScene({ look, event, deal, state, gesture, isKnown, isOver, 
   useEffect(() => {
     if (document.activeElement === document.body) title.current?.focus({ preventScroll: true });
   }, [gesture.kind, asked?.key]);
-  const isWaiting = isKnown && !isClosed && !isOver && state.phones.every(({ status }) => status !== "active");
+  /** Lo que está pasando, si no se ve solo. */
+  const news = isClosed ? null : isOver ? "auspicia.lugar.termino" : isCounting ? "auspicia.lugar.sumando" : isKnown && state.phones.length === 0 ? "auspicia.lugar.nadie" : null;
   const action = (
     <>
       {trouble && <Aviso tono="alerta">{t(`auspicia.falla.${trouble}`)}</Aviso>}
@@ -90,15 +98,15 @@ export function SeatScene({ look, event, deal, state, gesture, isKnown, isOver, 
       </p>
       {/* Se actualiza solo: a quien no lo ve, le avisa que cambió la cuenta. */}
       <div className="pool-count" aria-live="polite" aria-atomic="true">
-        <Big value={numbers.people} label={t(numbers.people === 1 ? "pozo.contada" : "pozo.contadas")} />
+        {isClosed ? <Big value={numbers.refund} lead={t("auspicia.lugar.volvio")} label="USDC" /> : <Big value={numbers.people} label={t(numbers.people === 1 ? "pozo.contada" : "pozo.contadas")} />}
       </div>
       <div className="sponsor-floor">
         <Ground />
         <PaidCrowd crowd={drawnCrowd({ ...numbers, perPerson })} amount={formatAmount(lang, perPerson)} isClosed={isClosed} />
-        <Money t={t} lang={lang} pool={{ ...numbers, closed: isClosed }} labels={LABELS} />
+        {isClosed ? <p className="seat-paid">{t(paidKey(numbers), { monto: formatAmount(lang, numbers.released), n: formatAmount(lang, numbers.people) })}</p> : <Money t={t} lang={lang} pool={numbers} labels={LABELS} />}
       </div>
       <Truth>
-        {isOver && !isClosed ? `${t("auspicia.lugar.termino")} ` : gesture.kind === "check" && isWaiting ? `${t("auspicia.lugar.nadie")} ` : ""}
+        {news && `${t(news)} `}
         {t("auspicia.lugar.prueba")}
       </Truth>
     </Scene>

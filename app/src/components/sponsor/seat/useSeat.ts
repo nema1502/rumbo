@@ -8,8 +8,11 @@ import type { Deal, EventSponsorState } from "@/lib/sponsor/types.ts";
 import { troubleOf, type SeatTrouble } from "./seat-view.ts";
 
 const NOTHING_YET: EventSponsorView = { state: null, doing: null, changing: null, isUnsaved: false };
-/** Cada cuánto se mira cómo va: la gente cae en su moneda mientras se la está mirando. */
+/** Cada cuánto se mira cómo va: la gente cae en su moneda mientras se la está mirando. Mientras se la suma, más seguido. */
 const LOOK_MS = 4_000;
+const COUNTING_LOOK_MS = 1_500;
+/** Si en este rato no se sumó a nadie, se deja de decir que se está sumando: se reintenta solo, y va a aparecer igual. */
+const COUNTING_MS = 45_000;
 
 export interface SeatOptions {
   token: string;
@@ -30,6 +33,8 @@ export function useSeat({ token, eventId, deal, first }: SeatOptions) {
   /** La llave con la que este mismo celular lee en la puerta, si la atiende. */
   const [ownPhone, setOwnPhone] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  /** Con un celular recién autorizado se suma a quienes ya había leído: cuánta gente contaba antes. */
+  const [countingFrom, setCountingFrom] = useState<number | null>(null);
 
   useEffect(() => {
     let isIn = false;
@@ -59,6 +64,12 @@ export function useSeat({ token, eventId, deal, first }: SeatOptions) {
   const state = view.state ?? first;
   const isBusy = view.doing !== null || view.changing !== null || isClosing;
   const isWatching = state.isMine && state.phase === "open" && !isBusy;
+  const isCounting = countingFrom !== null && (state.numbers?.people ?? 0) <= countingFrom;
+  useEffect(() => {
+    if (countingFrom === null) return;
+    const timer = setTimeout(() => setCountingFrom(null), COUNTING_MS);
+    return () => clearTimeout(timer);
+  }, [countingFrom]);
   useEffect(() => {
     if (!isWatching) return;
     let isLooking = false;
@@ -69,9 +80,9 @@ export function useSeat({ token, eventId, deal, first }: SeatOptions) {
       // Sin señal quedan los últimos números que se leyeron.
       await sponsor.current?.refresh().catch(() => undefined);
       isLooking = false;
-    }, LOOK_MS);
+    }, isCounting ? COUNTING_LOOK_MS : LOOK_MS);
     return () => clearInterval(timer);
-  }, [isWatching]);
+  }, [isWatching, isCounting]);
 
   /** Hace algo y, si no se pudo, dice qué. Repetirlo sigue desde donde quedó: nunca pone la plata dos veces. */
   const attempt = useCallback(
@@ -104,11 +115,21 @@ export function useSeat({ token, eventId, deal, first }: SeatOptions) {
     isKnown,
     isCut,
     isClosing,
+    isCounting,
     isOver: deal.closesAt * 1000 <= now,
     trouble,
     ownPhone,
-    deposit: () => attempt((own) => own.deposit()),
-    setPhone: (key: string, counts: boolean) => attempt((own) => own.setPhone(key, counts)),
+    deposit() {
+      // Que no borre la llave cuando le falte lugar. Si dice que no, queda como estaba.
+      void navigator.storage?.persist?.().catch(() => undefined);
+      return attempt((own) => own.deposit());
+    },
+    setPhone: (key: string, counts: boolean) =>
+      attempt(async (own) => {
+        const { waiting, numbers } = state;
+        await own.setPhone(key, counts);
+        if (counts && waiting > 0) setCountingFrom(numbers?.people ?? 0);
+      }),
     async close() {
       setClosing(true);
       await attempt((own) => own.close(), true);

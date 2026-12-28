@@ -1,12 +1,13 @@
 "use client";
 // Lo primero que ve quien auspicia: cuánto paga por persona y hasta cuántas, sobre la isla del evento, con la fuente esperando su plata. Y
 // un botón. Lo que hay que saber antes de tocarlo, que la llave queda en este navegador, está al lado.
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Big } from "@/components/aura/Big.tsx";
 import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
 import { Why } from "@/components/aura/Why.tsx";
 import "@/components/entry/entry.css";
+import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount } from "@/i18n/index.ts";
@@ -31,14 +32,19 @@ interface DealSceneProps {
   onDeposit: (button: HTMLButtonElement) => void;
 }
 
+/** Safari, y todo navegador en un iPhone, borra lo que guardó una página a la que no se entra en siete días. */
+const forgets = (agent: string): boolean => /iPhone|iPad|iPod/.test(agent) || (/Safari/.test(agent) && !/Chrome|Chromium|Android/.test(agent));
+
 /** Lo que hay que saber de la llave antes de poner la plata. */
 export function KeyFacts() {
   const t = useT();
+  const [isForgetful, setForgetful] = useState(false);
+  useEffect(() => setForgetful(forgets(navigator.userAgent)), []);
   return (
     <>
       <p>{t("auspicia.llave.que")}</p>
       <p>{t("auspicia.llave.cuidado")}</p>
-      <p>{t("auspicia.llave.volver")}</p>
+      <p>{t(isForgetful ? "auspicia.llave.safari" : "auspicia.llave.volver")}</p>
     </>
   );
 }
@@ -50,7 +56,10 @@ export function DealScene({ tone, look, event, isle, deal, isHalf, isLooking, is
   const [perPerson, advance] = [Number(deal.perPerson), Number(deal.advance)];
   const total = n(perPerson * deal.maxPeople);
   const action = isUnsaved ? (
-    <Aviso tono="alerta">{t("auspicia.sinGuardar")}</Aviso>
+    <>
+      <Aviso tono="alerta">{t("auspicia.sinGuardar")}</Aviso>
+      <BotonCopiar chico={false} variante="primario" texto={() => window.location.href} etiqueta={t("panel.compartir.copiar")} listo={t("panel.puestos.copiado")} />
+    </>
   ) : (
     <>
       {trouble && <Aviso tono="alerta">{t(`auspicia.falla.${trouble}`)}</Aviso>}

@@ -38,7 +38,7 @@ export function DealMore({ event, deal }: { event: SeatEvent; deal: Deal }) {
       <section>
         <h2>{t("pozo.trato.titulo")}</h2>
         <dl className="check-deal">
-          <Term label={t("pozo.trato.porPersona")} value={n(perPerson)} />
+          <Term label={t("auspicia.trato.por")} value={n(perPerson)} />
           <Term label={t("pozo.trato.maximo")} value={n(deal.maxPeople)} />
           <Term label={t("auspicia.trato.en")} value={n(perPerson * deal.maxPeople)} />
           {advance > 0 && <Term label={t("pozo.trato.anticipo")} value={n(advance)} />}

@@ -5,6 +5,8 @@
 .seat-deal .big { --big: min(9.5rem, 21svh); }
 .seat-deal .big-label { max-width: 5em; }
 .seat-most { font: 700 1.2rem/1.3 var(--texto); }
+/* Abajo del botón hay una línea: si la isla se quedara atrás al deslizar, le pasaría por detrás. */
+.seat-deal .event-isle { animation: none; }
 
 /* ---------- La red guarda la plata ---------- */
 
@@ -19,6 +21,9 @@
 /* ---------- Su lugar ---------- */
 
 .seat .sponsor-floor { padding-top: 20px; }
+
+/* Cerrado: por cuánta gente se pagó, en una línea grande. */
+.seat-paid { margin-top: 14px; font: 800 1.7rem/1.05 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
 
 /* Un celular de la puerta pide contar: en un celular ocupa el lugar de los números de la plata, que siguen al autorizarlo. */
 .door-ask { display: grid; justify-items: center; gap: 10px; text-align: center; }
@@ -39,11 +44,11 @@
 
 .seat-phones { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .seat-phones li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 14px; }
-.seat-phones .door-letters { gap: 4px; }
-.seat-phones .door-letters b { width: 30px; height: 38px; border-radius: 9px; box-shadow: inset 0 -3px 0 #1c3252; font-size: 1.35rem; }
+.seat-phones .door-letters { gap: 3px; }
+.seat-phones .door-letters b { width: 28px; height: 38px; border-radius: 9px; box-shadow: inset 0 -3px 0 #1c3252; font-size: 1.35rem; }
 .seat-phones [data-status="retired"] .door-letters { opacity: 0.5; }
 .seat-phones li > span:not(.door-letters) { grid-column: 1; grid-row: 2; font-weight: 600; color: var(--tinta-2); }
-.seat-phones .boton { grid-column: 2; grid-row: 1 / span 2; }
+.seat-phones .boton { grid-column: 2; grid-row: 1 / span 2; padding-inline: 18px; white-space: nowrap; }
 .seat-ways { display: flex; flex-wrap: wrap; gap: 10px; }
 
 @media (min-width: 900px) {
@@ -55,6 +60,7 @@
   .door-ask { justify-items: start; text-align: left; }
   .door-letters b { width: 48px; height: 60px; font-size: 2.3rem; }
   .door-not { padding-left: 0; }
+  .seat-paid { font-size: 2.4rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
