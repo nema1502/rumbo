@@ -30,6 +30,26 @@ export const HOOP = 17.5;
 /** La aguja asoma por dos esquinas: para dónde apunta, en grados, y cuánto mide de punta a punta y de ancho. */
 export const NEEDLE = { turn: 25, length: 412, width: 132 } as const;
 
+/** El nombre del evento, arriba a la izquierda: el lugar que tiene al lado de la hora, y con cada tamaño, hasta cuántos renglones entran antes de lo que se lee sobre el número. */
+const EVENT_ROOM = 172;
+const EVENT_SIZES = [[22, 2], [18, 3], [15, 4]] as const;
+
+function wrapped(text: string, most: number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(" ")) {
+    const longer = lines.length > 0 ? `${lines.at(-1)} ${word}` : word;
+    if (lines.length > 0 && emWidth(longer) <= most) lines[lines.length - 1] = longer;
+    else lines.push(word);
+  }
+  return lines;
+}
+
+/** Un nombre largo va más chico, y entero. */
+export function eventOnCard(name: string): { lines: string[]; size: number } {
+  const fits = EVENT_SIZES.map(([size, most]) => ({ size, most, lines: wrapped(name, EVENT_ROOM / size) }));
+  return fits.find(({ lines, most }) => lines.length <= most) ?? fits.at(-1)!;
+}
+
 /** Con más letras que estas, un nombre va en dos renglones. */
 const ONE_LINE = 22;
 /** El lugar que tiene el nombre. */

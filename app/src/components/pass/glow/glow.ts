@@ -1,12 +1,13 @@
 // La credencial del final, encendida: toma la que ya está dibujada en la página (GlowCard.tsx) y le pone la luz de la placa de video.
-// Se prende una sola vez, con una ola que sale del centro, y después se queda quieta hasta que alguien la inclina. No sabe nada de
-// React ni del servidor.
+// Se prende con una ola que sale del centro, y después se queda quieta hasta que alguien la inclina o le cambia el acabado. No sabe
+// nada de React ni del servidor.
 import { ACCENTS } from "@/world/flat/palette.ts";
 import type { WorldLook } from "@/world/types.ts";
 import { isStill } from "@/components/aura/camera.ts";
 import type { Glow } from "../day.ts";
 import { ART } from "./art.glsl.ts";
 import { AURA } from "./aura.glsl.ts";
+import { FINISHES, type Dress } from "./finish.ts";
 import { CARD, ISLE, NEEDLE, NUMBER_Y, numberSize } from "./layout.ts";
 import { followLean, type Lean } from "./lean.ts";
 import { stillOf, type Moment } from "./moments.ts";
@@ -14,11 +15,12 @@ import { openPane, type Pane, type Uniform } from "./pane.ts";
 import { pictureOf } from "./picture.ts";
 import { RELIEF_RANGE, reliefOf, type Relief } from "./relief.ts";
 import { Spring, glide } from "./spring.ts";
+import { angleOf } from "./turn.ts";
 
 export interface GlowOptions {
   look: WorldLook;
-  /** El cielo de su hora (sky.ts). */
-  sky: readonly string[];
+  /** El acabado con el que abre (finish.ts). */
+  dress: Dress;
   /** Con cuántas personas adentro llegó. Null si no se sabe. */
   place: number | null;
   glow: Glow;
@@ -34,6 +36,12 @@ export interface GlowPaint {
 export interface GlowHandle extends GlowPaint {
   /** La misma luz en dos lienzos sueltos: el video (film.ts) pinta ahí, y la de la página sigue a la vista. */
   copy(): (Pick<GlowPaint, "at"> & { close(): void }) | null;
+  /** Trae lo que le falta para ese acabado: su isla, ya dibujada en la página. */
+  prepare(dress: Dress): Promise<void>;
+  /** La credencial empezó a dar la vuelta (turn.ts): la luz se junta en el medio y la acompaña. */
+  follow(spin: Animation): void;
+  /** Le cambia el acabado, y la prende de nuevo desde el centro. */
+  wear(dress: Dress): void;
   /** Si está quieta: lo que cuesta, se hace en ese momento. */
   isResting(): boolean;
   close(): void;
@@ -51,18 +59,15 @@ const STAMP_AT_MS = 420;
 /** En una pantalla grande la luz no necesita más puntos que estos: son formas grandes y planas. */
 const MOST_POINTS = 2_200_000;
 
-const GOLD = ["#ffe9ae", "#f5c451", "#c2831d"];
-/** Sobre una credencial amarilla el oro no se ve: ahí el número va estampado en tinta. */
-const INK = ["#7d93bb", "#1c3252", "#0b1626"];
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const rgbs = (hexes: readonly string[]): number[] => hexes.flatMap(rgb);
 
-function colorsOf({ look, sky }: GlowOptions): Record<string, Uniform> {
+function colorsOf(look: WorldLook, { finish, sky, metal, stamp }: Dress): Record<string, Uniform> {
   const { accent, accentDark, accentLight } = ACCENTS[look.accent];
   return {
-    uAccent: rgbs([accentDark[0], accent[0], accentLight[0]]), uGold: rgbs(GOLD), uStampInk: rgbs(look.accent === "yellow" ? INK : GOLD),
+    uAccent: rgbs([accentDark[0], accent[0], accentLight[0]]), uGold: rgbs(metal), uStampInk: rgbs(stamp),
     uRest: rgb(sky[0]!), uSky: rgbs(sky), uPoint: rgbs(["#f0642f", "#c0400f"]), uTail: rgbs(["#2a4468", "#12233b"]),
-    uDeep: rgb("#16264a"), uOrbit: Number(look.theme === "orbit"),
+    uDeep: rgb("#16264a"), uOrbit: Number(look.theme === "orbit"), uFinish: FINISHES.indexOf(finish),
   };
 }
 
@@ -86,21 +91,36 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
   const art = aura && openPane(artCanvas, ART);
   if (!aura || !art) return null;
 
-  const { glow, place } = options;
+  const { look, glow, place } = options;
+  let { dress } = options;
   let density = Math.min(2, devicePixelRatio);
-  const isle = await pictureOf(find<SVGSVGElement>(".glow-isle svg"), ISLE.width * (card.offsetWidth / CARD.width) * density);
-  const relief = place === null ? null : await engrave(find(".glow-number"), String(place), density);
-  const dress = (aura: Pane, art: Pane) => {
-    art.picture("uIsland", isle);
-    if (relief) art.picture("uNumber", relief.picture);
-    for (const pane of [aura, art]) pane.set(colorsOf(options));
+  /** La isla de día y la de noche, cada una dibujada la primera vez que hace falta. */
+  const isles = new Map<Dress["isle"], HTMLImageElement>();
+  const prepare = async ({ isle }: Dress) => {
+    if (isles.has(isle)) return;
+    isles.set(isle, await pictureOf(find<SVGSVGElement>(`.glow-isle[data-light="${isle}"] svg`), ISLE.width * (card.offsetWidth / CARD.width) * density));
   };
-  dress(aura, art);
+  await prepare(dress);
+  const relief = place === null ? null : await engrave(find(".glow-number"), String(place), density);
+  const paint = (aura: Pane, art: Pane) => {
+    art.picture("uIsland", isles.get(dress.isle)!);
+    for (const pane of [aura, art]) pane.set(colorsOf(look, dress));
+  };
+  const open = (aura: Pane, art: Pane) => {
+    if (relief) art.picture("uNumber", relief.picture);
+    paint(aura, art);
+  };
+  open(aura, art);
 
   const lights = glow.map((value) => Object.assign(new Spring(value > 0 ? 0.3 : 0, 70, 0.45), { target: value }));
   const lean = [new Spring(0, 150, 0.42), new Spring(0, 150, 0.42)] as const;
   const stamp = Object.assign(new Spring(2.1, 250, 0.3), { target: 1, velocity: -3 });
-  const startedAt = performance.now();
+  let startedAt = performance.now();
+  /** La vuelta que está dando, y si ya cambió. */
+  let spin: Animation | null = null;
+  let isLeaving = false;
+  /** Lo que hay afuera de la ola mientras pasa: el cielo de la que tenía. */
+  let before = dress.sky[0];
   if (isStill()) for (const spring of [...lights, stamp]) spring.value = spring.target;
 
   const fit = () => {
@@ -120,18 +140,22 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
   const draw = (now: number) => {
     const [x, y] = [lean[0].value, lean[1].value];
     card.style.transform = x === 0 && y === 0 ? "" : `rotateX(${(-y * MOST_LEAN).toFixed(2)}deg) rotateY(${(x * MOST_LEAN).toFixed(2)}deg)`;
+    const angle = angleOf(spin);
+    const turned = (angle * Math.PI) / 180;
+    // Al salir, la luz se junta en el medio, y llega cuando la credencial está de canto
+    const kept = isLeaving ? Math.max(0, 1 - angle / 90) ** 2 : 1;
     const passed = isStill() ? 1 : Math.min(1, (now - startedAt) / WAVE_MS);
     const moving = {
       ...placesOf(card.offsetWidth, relief, stamp.value),
-      uLight: [LAMP[0] + x * 1.15, LAMP[1] + y * 1.15], uTilt: [x, y], uGlow: lights.map(({ value }) => value),
-      uWave: glide(passed) * Math.hypot(root.clientWidth, root.clientHeight), uFront: (1 - passed) ** 2,
+      uLight: [LAMP[0] + x * 1.15 + Math.sin(turned) * 0.9, LAMP[1] + y * 1.15], uTilt: [x, y], uBack: Number(angle > 90 && angle < 270), uRest: rgb(passed < 1 ? before : dress.sky[0]), uFacing: Math.max(0.04, Math.abs(Math.cos(turned))), uGlow: lights.map(({ value }) => value),
+      uWave: glide(passed) * kept * Math.hypot(root.clientWidth, root.clientHeight), uFront: isLeaving ? 0.35 : (1 - passed) ** 2,
       uNeedle: ((NEEDLE.turn + x * 26 - y * 10) * Math.PI) / 180,
     };
     for (const pane of [aura, art]) {
       pane.set(moving);
       pane.draw();
     }
-    return passed < 1;
+    return passed < 1 || angle < 360;
   };
 
   // ---------- Cada cuadro ----------
@@ -176,6 +200,21 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
     draw(performance.now());
   };
   return {
+    prepare,
+    follow(started) {
+      [spin, isLeaving] = [started, true];
+      wake();
+    },
+    wear(next) {
+      [before, dress] = [dress.sky[0], next];
+      paint(aura, art);
+      if (!isStill()) {
+        [startedAt, isLeaving] = [performance.now(), false];
+        // El número vuelve a caer cuando la credencial ya está de frente
+        [stamp.value, stamp.velocity] = [2.25, -3];
+      }
+      wake();
+    },
     isResting: () => ticking === 0,
     restore,
     at: (size, at) => paintAt({ aura, art, auraCanvas, artCanvas, relief, glow }, size, at),
@@ -183,7 +222,7 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
       const [auraCanvas, artCanvas] = [document.createElement("canvas"), document.createElement("canvas")];
       const [aura, art] = [openPane(auraCanvas, AURA), openPane(artCanvas, ART)];
       if (!aura || !art) return null;
-      dress(aura, art);
+      open(aura, art);
       return { at: (size, at, moment) => paintAt({ aura, art, auraCanvas, artCanvas, relief, glow }, size, at, moment), close: () => [aura, art].forEach((pane) => pane.close(true)) };
     },
     close() {
@@ -218,7 +257,7 @@ function paintAt({ aura, art, auraCanvas, artCanvas, relief, glow }: Lent, { wid
   const bleed = BLEED * unit;
   const [w, h] = [card.width + 2 * bleed, CARD.height * unit + 2 * bleed];
   const { glow: lights, wave, front, needle, stamp, turn: [x, y] } = moment;
-  const now = { ...placesOf(card.width, relief, stamp), uLight: [-0.42 + x * 1.15, -0.5 + y * 1.15], uTilt: [0.1 + x, 0.1 + y], uGlow: lights, uWave: wave, uFront: front, uNeedle: (needle * Math.PI) / 180 };
+  const now = { ...placesOf(card.width, relief, stamp), uLight: [-0.42 + x * 1.15, -0.5 + y * 1.15], uTilt: [0.1 + x, 0.1 + y], uGlow: lights, uWave: wave, uFront: front, uBack: 0, uFacing: 1, uNeedle: (needle * Math.PI) / 180 };
   aura.size(width, height, density);
   aura.set({ ...now, uAt: [card.x, card.y], uRoom: [width / 2 - card.width / 2 - 25, 82] });
   aura.draw();

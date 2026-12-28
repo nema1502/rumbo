@@ -14,6 +14,8 @@ import { SPOT, TALL, UNIT, WIDE, personIn, personNow, placeArt, writeName, write
 const SIZE = { width: 720, height: 1280 } as const;
 const DENSITY = SIZE.width / WIDE;
 const BITRATE = 2_500_000;
+/** En la negra los resplandores se apagan de a poco: con lo de siempre, lo oscuro se parte en cuadraditos. */
+const DARK_BITRATE = 4_000_000;
 /** Del que mejor se ve al que sabe hacer cualquiera. */
 const CODECS = ["avc1.64001f", "avc1.4d001f", "avc1.42e01f"] as const;
 /** Los colores en que lo deja film.glsl.ts. */
@@ -65,16 +67,16 @@ function leaning({ turn: [x, y], size }: Moment): Record<"uAcross" | "uDown", nu
   };
 }
 
-async function configFor(): Promise<VideoEncoderConfig | null> {
+async function configFor(bitrate: number): Promise<VideoEncoderConfig | null> {
   if (typeof VideoEncoder === "undefined") return null;
   for (const codec of CODECS) {
-    const config = { codec, ...SIZE, framerate: FPS, bitrate: BITRATE };
+    const config = { codec, ...SIZE, framerate: FPS, bitrate };
     if ((await VideoEncoder.isConfigSupported(config).catch(() => null))?.supported) return config;
   }
   return null;
 }
 
-export interface FilmOptions extends Pick<StoryOptions, "look" | "sky" | "light" | "words"> {
+export interface FilmOptions extends Pick<StoryOptions, "dress" | "words"> {
   paint: GlowHandle;
   glow: Glow;
   /** Si la placa está libre. Mientras no, el video espera: lo que se ve va primero. */
@@ -83,8 +85,8 @@ export interface FilmOptions extends Pick<StoryOptions, "look" | "sky" | "light"
 }
 
 /** Se hace después de la imagen (story.ts), que ya trajo las letras. Null si este navegador no sabe, o si ya no hace falta. */
-export async function filmStory(root: HTMLElement, { look, sky, light, words, paint: shown, glow, isFree, signal }: FilmOptions): Promise<File | null> {
-  const config = await configFor();
+export async function filmStory(root: HTMLElement, { dress, words, paint: shown, glow, isFree, signal }: FilmOptions): Promise<File | null> {
+  const config = await configFor(dress.finish === "black" ? DARK_BITRATE : BITRATE);
   const paint = config && shown.copy();
   const film = paint && openPane(document.createElement("canvas"), FILM);
   if (!paint || !film) return null;
@@ -107,9 +109,9 @@ export async function filmStory(root: HTMLElement, { look, sky, light, words, pa
     // El pie no se inclina con la credencial: va atrás, con su luz
     const [back, card, text] = [sheetOf(), sheetOf(), sheetOf()];
     const foot = sheetOf();
-    writeSource(foot, sky, light);
-    writeWords(text, look, words);
-    writeName(text, words);
+    writeSource(foot, dress);
+    writeWords(text, dress, words);
+    writeName(text, dress, words);
     film.size(SIZE.width / 4, SIZE.height * 1.5, 1);
     film.set({ uCenter: [SPOT.x * DENSITY, SPOT.y * DENSITY] });
     const points = new Uint8Array(SIZE.width * SIZE.height * 1.5);
