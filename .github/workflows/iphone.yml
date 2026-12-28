@@ -1,0 +1,104 @@
+name: iPhone
+
+# Recorre la web publicada en el Safari de un iPhone, tocando como una persona, y guarda una foto de cada escena. El teléfono es el
+# simulador de Xcode, que trae el iOS de verdad: solo existe en macOS, por eso corre acá. Es a pedido, subiendo la rama prueba/iphone:
+# usa la red de prueba y tarda, así que no va en cada cambio. Qué se recorre está en app/scripts/iphone/recorrer.mjs.
+on:
+  push:
+    branches: [prueba/iphone]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  walk:
+    name: ${{ matrix.phone }}, ${{ matrix.driver }}, Xcode ${{ matrix.xcode }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-26, xcode: "26.6", phone: iPhone 17, driver: appium, walks: "portada,evento,auspiciar,vivo,armar" }
+          - { os: xcode-27, xcode: "27.2", phone: iPhone 17, driver: appium, walks: "evento,auspiciar,vivo,armar,portada" }
+          # El motor de Apple, sin instalar nada. En iOS 26.5 a veces se cuelga después de un toque (bugs.webkit.org, 322937).
+          - { os: macos-26, xcode: "26.6", phone: iPhone 17, driver: safaridriver, walks: "evento,auspiciar" }
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+      PHONE: ${{ matrix.phone }}
+      MOTOR: ${{ matrix.driver }}
+      RECORRIDOS: ${{ matrix.walks }}
+      SALIDA: ${{ github.workspace }}/fotos-iphone
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+
+      # El que ya viene con ese nombre y el iOS más nuevo. Si no viene, se lo crea. Prende mientras se instala lo demás.
+      - name: Turn the phone on
+        run: |
+          mkdir -p "$SALIDA"
+          if [ ! -d "$DEVELOPER_DIR" ]; then
+            ls -d /Applications/Xcode*
+            unset DEVELOPER_DIR
+            echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+          fi
+          {
+            sw_vers
+            xcodebuild -version
+            xcrun simctl list runtimes
+            xcrun simctl list devices available
+          } | tee "$SALIDA/maquina.txt"
+          newest='def v: split(".") | map(tonumber); [.runtimes[] | select(.isAvailable and .platform == "iOS")] | sort_by(.version | v) | last | .identifier'
+          runtime=$(xcrun simctl list runtimes --json | jq -r "$newest")
+          udid=$(xcrun simctl list devices available --json | jq -r --arg runtime "$runtime" --arg phone "$PHONE" '[.devices[$runtime][]? | select(.name == $phone)] | first | .udid // empty')
+          if [ -z "$udid" ]; then
+            type=$(xcrun simctl list devicetypes --json | jq -r --arg phone "$PHONE" '.devicetypes[] | select(.name == $phone) | .identifier')
+            udid=$(xcrun simctl create "$PHONE" "$type" "$runtime")
+          fi
+          echo "$PHONE on $runtime: $udid" | tee -a "$SALIDA/maquina.txt"
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+
+      - name: Appium, with its touch agent already built
+        if: matrix.driver == 'appium'
+        run: |
+          npm install --global --no-fund --no-audit appium@4.1.0
+          appium driver install --source=npm appium-xcuitest-driver@13.16.0
+          mkdir -p "$RUNNER_TEMP/wda"
+          appium driver run xcuitest download-wda -- --outdir="$RUNNER_TEMP/wda" --kind=sim --platform=ios || true
+          app=$(find "$RUNNER_TEMP/wda" -maxdepth 3 -name "WebDriverAgentRunner-Runner.app" | head -1)
+          echo "touch agent: ${app:-not found, Xcode will build it}"
+          echo "WDA=$app" >> "$GITHUB_ENV"
+      - name: Let safaridriver in
+        if: matrix.driver == 'safaridriver'
+        run: sudo safaridriver --enable && safaridriver --version
+
+      - name: Wait for the phone
+        run: time xcrun simctl bootstatus "$UDID" -b || true
+        timeout-minutes: 8
+      - name: Walk
+        run: node app/scripts/iphone/recorrer.mjs
+        timeout-minutes: 18
+
+      - name: Summary
+        if: always()
+        run: |
+          mkdir -p "$SALIDA/safaridriver"
+          cp -R ~/Library/Logs/com.apple.WebDriver/. "$SALIDA/safaridriver/" 2>/dev/null || true
+          { echo "### $PHONE, $MOTOR"; echo '```'; cat "$SALIDA/resumen.txt" 2>/dev/null || echo "no summary"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.driver }}-${{ matrix.xcode }}
+          path: fotos-iphone
