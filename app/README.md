@@ -62,6 +62,30 @@ Function names and types are in English. File names and comments are in Spanish,
 
 More in English: [the architecture](../docs/architecture.md), [the threat model](../docs/threat-model.md), [the guide for organizers](../docs/guia/organize.md) and [how to contribute](../CONTRIBUTING.md).
 
+## Attendee data after an event
+
+**Deletion is irreversible and off by default.** From `app/`, preview what would be erased with `node scripts/retencion.mjs --dry-run`. It works while deletion is off, sends no mail and writes nothing.
+
+Count from the event's end, or from `stationCodesExpireAt` if no end is set. Before any deletion, Rumbo gives the organizer time to download the spreadsheet: it waits at least 24 hours after confirmation that the notice was sent. No confirmed notice, no deletion.
+
+| When | What Rumbo erases for that event |
+|---|---|
+| After 7 days | Dietary information |
+| After 90 days | Name, email and contact details shared with booths |
+| On an earlier request | The attendee's data, only after the event ends and subject to the same notice period |
+
+If the attendee agreed to community emails, the community keeps their name and email until they ask to leave. This does not extend the deadlines for dietary information or booth contacts. The certificate stays valid without a name unless the attendee separately chooses to keep the name visible. Deletion leaves panel and report totals, other events, the public record and previously downloaded files unchanged.
+
+**Attendee requests.** Anyone can ask the organizer at any time. A trusted operator must verify the requester's identity and choice before running the matching command locally from `app/`. The public pass ID identifies a record, not the person making the request.
+
+```bash
+node scripts/retencion.mjs --request SLUG PASS_ID    # request early deletion
+node scripts/retencion.mjs --keep-name SLUG PASS_ID  # keep the certificate name
+node scripts/retencion.mjs --hide-name SLUG PASS_ID  # hide the certificate name
+```
+
+**Activation.** Only Nico sets `RUMBO_RETENTION=enabled`, after Resend confirms real notices (#60) and, where metrics are installed, historical totals are protected (#148). Once enabled, a persistent Node server runs the job hourly. On ephemeral hosts, an external scheduler must run `node scripts/retencion.mjs --run` hourly from `app/`.
+
 ## After a testnet reset
 
 The testnet is reset from time to time. The accounts, the contracts and the test USDC disappear, and the database stays: keep it. The accounts come back on their own. Whoever signs up again gets the same one, created again, and the ones that wait ready are replaced. The contracts need these steps:

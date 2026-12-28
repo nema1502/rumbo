@@ -13,7 +13,7 @@ interface PrivacyText {
   viewers: Record<Viewer, ViewerText>;
   parts: Record<Part, readonly [title: string, ...lines: string[]]>;
   /** El dato que se ve sin abrirla. */
-  noLimit: string;
+  deadlines: string;
   task: string;
   write: string;
   updated: string;
@@ -56,9 +56,17 @@ export const privacidad: Record<Lang, PrivacyText> = {
         "No contamos visitas ni mostramos publicidad.",
       ],
       phone: ["Qué queda en tu celular", "Tu idioma, tu sesión y una copia cifrada de tu credencial, para abrirla sin señal."],
-      time: ["Por cuánto tiempo", "Todavía no hay un plazo: tus datos no se borran solos, tampoco al dar de baja tu credencial. Falta decidirlo, y también cómo pedir que los borremos."],
+      time: [
+        "Por cuánto tiempo",
+        "El borrado automático está apagado por defecto. Cuando está activo, contamos desde el fin del evento. A los 7 días borramos lo que no comés. A los 90 días borramos tu nombre, tu correo y el contacto que compartiste con los stands.",
+        "Si aceptaste que la comunidad te escriba, guardamos tu nombre y tu correo hasta que pidas salir. Eso no cambia los plazos para la comida ni para los stands.",
+        "En cualquier momento podés pedirle a quien organiza que borremos tus datos antes. Atendemos el pedido cuando termine el evento.",
+        "Antes de borrar, esperamos al menos 24 horas desde que se confirma el envío del aviso a quien organiza para que pueda bajar su planilla.",
+        "Tu certificado sigue siendo válido sin tu nombre. Solo lo mostramos si elegís conservarlo. Podés pedirle a quien organiza que lo deje o lo quite, aunque no quieras que la comunidad te escriba.",
+        "El borrado no cambia los números del evento, tus datos de otros eventos, el registro público ni los archivos que alguien ya bajó.",
+      ],
     },
-    noLimit: "Sin plazo",
+    deadlines: "7 y 90 días",
     task: "Seguir esa tarea en GitHub",
     write: "¿Una pregunta? Escribinos",
     updated: "Al día el {fecha}.",
@@ -99,9 +107,17 @@ export const privacidad: Record<Lang, PrivacyText> = {
         "We don't count visits or show ads.",
       ],
       phone: ["What stays on your phone", "Your language, your session and an encrypted copy of your pass, to open it without a signal."],
-      time: ["For how long", "There is no limit yet: your data does not erase itself, not even when your pass is revoked. We still have to decide that, and also how to ask us to erase it."],
+      time: [
+        "For how long",
+        "Automatic deletion is off by default. When it's on, we count from the end of the event. After 7 days we erase what you don't eat. After 90 days we erase your name, your email and the contact details you shared with booths.",
+        "If you let the community email you, we keep your name and email until you ask to leave. That doesn't extend the time we keep food or booth details.",
+        "You can ask for early deletion at any time through the organizer. We handle your request after the event ends.",
+        "Before erasing anything, we wait at least 24 hours after we confirm we sent the notice to the organizer so they can download their spreadsheet.",
+        "Your certificate stays valid without your name. We only show your name if you choose to keep it. Ask the organizer to keep or hide it, whether or not you want community emails.",
+        "Deletion doesn't change event totals, your data from other events, the public record or files anyone already downloaded.",
+      ],
     },
-    noLimit: "No limit yet",
+    deadlines: "7 and 90 days",
     task: "Follow that task on GitHub",
     write: "A question? Message us",
     updated: "Up to date on {fecha}.",

@@ -126,12 +126,33 @@ for (const lang of ["es", "en"]) {
     }
   });
 
-  test(`la página abre, nombra a quienes trabajan con Rumbo y habla como el resto (${lang})`, async () => {
+  async function paginaVisible() {
     const { default: pagina } = await import("../src/app/privacidad/page.tsx");
     const pedido = { type: "request", phase: "render", headers: new Headers({ [LANG_HEADER]: lang }) };
     const arbol = await workAsyncStorage.run({ route: "/privacidad" }, () => workUnitAsyncStorage.run(pedido, pagina));
     const html = dibujar(() => createElement(SearchParamsContext.Provider, { value: new URLSearchParams() }, arbol), {}, lang);
-    const dice = html.replaceAll("&#x27;", "'");
+    return html.replaceAll("&#x27;", "'");
+  }
+
+  test(`explica los plazos, el aviso y las decisiones de cada persona (${lang})`, async () => {
+    const dice = (await paginaVisible()).replace(/<[^>]+>/g, " ");
+    assert.doesNotMatch(dice, /Sin plazo|No limit yet|Todavía no hay un plazo|There is no limit yet/);
+    const reglas = lang === "es" ? [
+      /apagado por defecto/, /7 días.*lo que no comés/, /90 días.*nombre.*correo.*stands/,
+      /24 horas.*aviso a quien organiza/, /comunidad.*hasta que pidas salir/,
+      /En cualquier momento.*quien organiza.*cuando termine el evento/,
+      /certificado sigue siendo válido sin tu nombre.*elegís conservarlo/, /registro público.*archivos.*bajó/,
+    ] : [
+      /off by default/, /7 days.*what you don't eat/, /90 days.*name.*email.*booths/,
+      /24 hours.*notice to the organizer/, /community.*until you ask to leave/,
+      /at any time.*organizer.*after the event ends/,
+      /certificate stays valid without your name.*choose to keep it/, /public record.*files.*downloaded/,
+    ];
+    for (const regla of reglas) assert.match(dice, regla);
+  });
+
+  test(`la página abre, nombra a quienes trabajan con Rumbo y habla como el resto (${lang})`, async () => {
+    const dice = await paginaVisible();
     for (const texto of ["Vercel", "Supabase", "Pollar", "Stellar", ...Object.values(parts).flat()]) assert.ok(dice.includes(texto), texto);
     // Las palabras que no van en ningún texto (textos.test.mjs).
     assert.doesNotMatch(JSON.stringify(privacidad[lang]), /·|\b(hash|cadena|chain|blockchain|redes?|network|direcci[oó]n|address|wallet|billetera|token|nft|contrato|contract|xlm)\b/i);
