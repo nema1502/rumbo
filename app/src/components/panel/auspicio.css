@@ -13,7 +13,11 @@
 .auspicio-celulares .chip { margin: 0; }
 .auspicio-celulares .chip + .boton { margin-left: auto; }
 .auspicio-form { display: grid; gap: 14px; }
-.auspicio-form > .boton { justify-self: start; }
+/* Quién pone la plata: dos caminos, y abajo de cada uno qué cambia. */
+.auspicio-quien { display: grid; gap: 6px; justify-items: start; }
+.auspicio-invitacion { display: grid; gap: 12px; }
+.tarjeta :is(.auspicio-quien, .auspicio-invitacion) > * { margin: 0; }
+.auspicio-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
 .auspicio-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
 @media (max-width: 720px) {
   .auspicio-campos, .auspicio-numeros { grid-template-columns: 1fr; }

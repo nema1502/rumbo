@@ -13,7 +13,7 @@ import { readPool, type PoolView } from "../pozo.ts";
 import { getEventPublicKey } from "../qr-keys.ts";
 import type { EventRecord } from "../repo.ts";
 import { ContractError, TX_TIMEOUT_SECONDS, UsdcUnavailable, fromStroops, keypairSigner, readDeployInfo, toStroops, walletChain } from "../stellar.ts";
-import { invitePath, invitedTo } from "./celular/tablas.ts";
+import { invitePath, invitedTo, phoneTablesReady } from "./celular/tablas.ts";
 import { ensurePoolContract, gateClosesAt, presenceChain, type PoolTerms } from "./contrato.ts";
 import {
   changePoolTerms,
@@ -171,6 +171,8 @@ export interface SponsorshipState {
   authorizedBy: "panel" | "sponsor";
   /** El enlace para que la plata la ponga quien auspicia, si se lo invitó. `taken`: ya lo tomó un celular, y los montos quedaron fijos. */
   invite: { path: string; taken: boolean } | null;
+  /** Si se le puede pasar a quien auspicia. En el evento de muestra no, y antes de la migración 044 tampoco. */
+  canInvite: boolean;
   /** Hasta cuándo cuenta la puerta. */
   closesAt: string;
   /** El evento de muestra: cualquier celular que abra la puerta cuenta, sin que nadie lo autorice. */
@@ -210,7 +212,15 @@ export async function eventPoolNumbers(eventId: string): Promise<EventPoolNumber
 export async function sponsorshipState(eventId: string, { chain = true } = {}): Promise<SponsorshipState | null> {
   const gate = await getEventGate(eventId);
   if (!gate?.contractId || !gate.closesAt) return null;
-  const [pool, scanners, { waiting }, ready, read, invited] = await Promise.all([getEventPool(eventId), listScannerKeys(eventId), presenceCounts(eventId), listReadyPresences(eventId), chain ? eventPoolNumbers(eventId) : null, invitedTo(eventId)]);
+  const [pool, scanners, { waiting }, ready, read, invited, hasPhoneTables] = await Promise.all([
+    getEventPool(eventId),
+    listScannerKeys(eventId),
+    presenceCounts(eventId),
+    listReadyPresences(eventId),
+    chain ? eventPoolNumbers(eventId) : null,
+    invitedTo(eventId),
+    phoneTablesReady(),
+  ]);
   const open = isOpen(pool);
   // En el evento de muestra nadie tiene que autorizar nada: todo lo que falta se está contando.
   const counting = gate.autoAuthorize ? waiting : Math.min(waiting, new Set(ready.map((p) => p.passId)).size);
@@ -220,6 +230,7 @@ export async function sponsorshipState(eventId: string, { chain = true } = {}): 
     status: open ? "open" : pool ? "opening" : "none",
     authorizedBy: invited || pool?.heldBy === "phone" ? "sponsor" : "panel",
     invite: invited?.token ? { path: invitePath(invited.token), taken: invited.account !== null } : null,
+    canInvite: hasPhoneTables && !gate.autoAuthorize,
     closesAt: gate.closesAt,
     autoAuthorize: gate.autoAuthorize,
     terms: terms && { perPerson: fromStroops(terms.perPerson), maxPeople: terms.maxPeople, advance: fromStroops(terms.advance) },
