@@ -38,6 +38,8 @@
 .fair-choose [data-long] span { font-size: 0.92rem; letter-spacing: 0; }
 .fair:has(.fair-choose) .fair-who { left: 20px; top: calc(var(--booth) * 0.99 + 10px); transform: none; }
 .fair:has(.fair-choose) { --high: max(370px, 100svh - 150px - var(--less, 0px)); --tall: min(236px, var(--high) * 0.4); --booth: min(var(--room-wide) * 0.74, var(--high) * 0.43); }
+/* Acostada, la aguja del botón que espera tocaba la palabra */
+.pay .boton[aria-busy="true"]::before { margin-right: 6px; }
 /* La hoja que asoma al pie le saca 26 px */
 .pay:has(+ .scene-more) { --less: 26px; }
 
