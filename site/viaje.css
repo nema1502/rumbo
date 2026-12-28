@@ -329,7 +329,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   /* La que todavía está lejos no se dibuja: así la isla se pinta antes */
   content-visibility: auto; contain-intrinsic-size: auto calc(var(--alto) - var(--curva));
 }
-/* Los dibujos de más abajo se piden recién cuando la persona empieza a bajar (viaje.js). Su lugar ya está guardado. */
+/* Los dibujos de una escena se piden recién cuando está por verse (viaje.js). Su lugar ya está guardado. */
 .js .escena:not(.cerca) img { display: none; }
 .js .escena:not(.cerca) .faroles i { background-image: none; }
 .js .escena:not(.lista) :is(.credencial, .voto-isla, .cielos img, .final-isla img) { opacity: 0; }

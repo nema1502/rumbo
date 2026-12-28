@@ -167,10 +167,13 @@ const escenas = [...document.querySelectorAll(".escena")];
 const alPasar = { lectura: leer, auspicio: contarGente };
 let termina = 0; // cuándo termina lo que se está viendo, en ms desde que abrió la página
 
-/** Con la red lenta, la escena espera en su primer cuadro a que lleguen sus dibujos: así nunca se ve un hueco. Pero no para siempre. */
+/** Pide sus dibujos. Con la red lenta, la escena los espera en su primer cuadro: así nunca se ve un hueco. Pero no para siempre. */
 const LA_RED_NO_LLEGA = 2500; // en ms
 async function conSusDibujos(escena) {
-  await Promise.race([Promise.allSettled(dibujosDe(escena).map((dibujo) => dibujo.decode())), espera(LA_RED_NO_LLEGA)]);
+  escena.classList.add("cerca"); // hasta acá, viaje.css no los mostraba, y lo que no se muestra no se pide
+  const dibujos = dibujosDe(escena);
+  for (const dibujo of dibujos) dibujo.loading = "eager";
+  await Promise.race([Promise.allSettled(dibujos.map((dibujo) => dibujo.decode())), espera(LA_RED_NO_LLEGA)]);
   escena.classList.add("lista"); // aparece lo que en el primer cuadro sería un hueco (viaje.css)
 }
 
@@ -206,8 +209,7 @@ for (const seccion of document.querySelectorAll("main > section")) {
 // ---------- Que al bajar ya estén ----------
 
 // Para que la isla se pinte antes, las demás escenas esperan sin dibujarse (content-visibility, en viaje.css). Cuando ya cayó se arman
-// de a una, en los ratos libres: así nada se traba al deslizar, y quien escucha la página las tiene todas. Sus dibujos se piden recién
-// cuando la persona empieza a bajar, todos juntos y en orden: quien no baja, no los baja.
+// de a una, en los ratos libres: así nada se traba al deslizar, y quien escucha la página las tiene todas.
 const LA_ISLA_YA_CAYO = 2800; // en ms
 const ratoLibre = (aLoSumo = 1500) => new Promise((listo) => (window.requestIdleCallback ? requestIdleCallback(listo, { timeout: aLoSumo }) : setTimeout(listo, Math.min(aLoSumo, 150))));
 
@@ -217,24 +219,28 @@ async function sinInterrumpir() {
   await ratoLibre();
 }
 
-addEventListener("load", async () => {
-  if (!quieto.matches) await espera(LA_ISLA_YA_CAYO);
+const yaCayo = new Promise((listo) => addEventListener("load", () => setTimeout(listo, quieto.matches ? 0 : LA_ISLA_YA_CAYO)));
+yaCayo.then(async () => {
   for (const escena of escenas) {
     await sinInterrumpir();
     escena.style.contentVisibility = "visible";
   }
 });
 
+// Los dibujos de cada escena se piden cuando asoma la anterior: quien no baja, no los baja, y a quien baja se le prepara una por vez, sin
+// trabar el dedo. Los de la segunda esperan a que caiga la isla, así el primer deslizamiento ya la encuentra lista.
+const seAcerca = new IntersectionObserver((cambios) => {
+  for (const { target, isIntersecting } of cambios) {
+    if (!isIntersecting) continue;
+    seAcerca.unobserve(target);
+    ratoLibre(300).then(() => conSusDibujos(target));
+  }
+}, { rootMargin: "80% 0px" });
 const empiezaABajar = new Promise((listo) => {
   if (scrollY || location.hash) listo(); // volvió a donde estaba, o vino a algo de más abajo
   for (const senia of ["scroll", "wheel", "touchmove", "keydown"]) addEventListener(senia, listo, { once: true, passive: true });
 });
-empiezaABajar.then(async () => {
-  for (const escena of escenas) {
-    escena.classList.add("cerca"); // hasta acá, viaje.css no los mostraba
-    for (const dibujo of dibujosDe(escena)) dibujo.loading = "eager";
-    conSusDibujos(escena);
-    await ratoLibre(60);
-  }
+Promise.race([yaCayo, empiezaABajar]).then(() => {
+  for (const escena of escenas) seAcerca.observe(escena);
 });
 })();
