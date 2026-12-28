@@ -48,6 +48,18 @@ stellar tx fetch events --network testnet --hash 0d4ef1a19a915d7290000dd74f5e616
 | Our server says that somebody else came too, signed by a phone of its own | Answered 102, `UnknownKey`, and counted nobody. The transaction itself went through, so the explorer says that it was successful: the answer is what counts | [`62eeed48…`](https://stellar.expert/explorer/testnet/tx/62eeed484c0e2142898f180b556019c54e3bd77741805ae3219cf3356239b40d) |
 | The organizer ends the event | Sent back the 3 USDC that nobody earned | [`5086f0e2…`](https://stellar.expert/explorer/testnet/tx/5086f0e2caf7dc4918bb3c38d73f44f6d19288aaeef37aa856631aae601b1881) |
 
+**A badge that asks the door.** From one run of `pnpm badge`, on 28 December (10:12 UTC). Ana and Caro were read at the door. Beto has a ticket and stayed at home:
+
+| What was sent | What the contract did | Transaction |
+|---|---|---|
+| A stranger asks for Ana's badge | Gave it to Ana, with the number of her ticket | [`79a1303b…`](https://stellar.expert/explorer/testnet/tx/79a1303bb1ab9f8b2ee6aee3ed1aa463422dd7af024655b72375cfc178978083) |
+| Ana takes it to her own wallet | Moved it, for the only time | [`65e91134…`](https://stellar.expert/explorer/testnet/tx/65e911340acb6d1341c06497d4376651e101c20c5874ca45c50e416062440345) |
+| Beto asks for his | Refused it: `NotCheckedIn` (#301) | [`4ff00cdd…`](https://stellar.expert/explorer/testnet/tx/4ff00cdd1321ace54434f4b5bad7a34482cf55e3405513501d4d806dbcafe279) |
+| The server asks for one for someone who never signed up | Refused it: `NotCheckedIn` (#301) | [`7555a8f3…`](https://stellar.expert/explorer/testnet/tx/7555a8f36ceadf8b5a2f22dfdbe66ea3e77545bd82579e5221442c2a75301bc6) |
+| Ana asks for a second one | Refused it: `AlreadyGiven` (#302) | [`06bc4165…`](https://stellar.expert/explorer/testnet/tx/06bc416587ca79af64a0d35df47074d421cd502af22e3f058c4e7698f25db9c4) |
+| Ana's wallet sells it | Refused it: `AlreadyMoved` (#305) | [`e9b43526…`](https://stellar.expert/explorer/testnet/tx/e9b435269262e4f577f1538370cfcb632d675323639e3c598c037a9e1ba60863) |
+| Caro lets a market move hers | Refused it: `NotForSale` (#306) | [`a19c47a1…`](https://stellar.expert/explorer/testnet/tx/a19c47a16d71cf86fef828882b8d91fbeb2f795c781d98575e15a0f8674bc6d4) |
+
 **A whole day, on 27 December, from 16:04 to 19:04 in Bolivia.** `pnpm day` ran a sample hackathon on the published site, at the pace of a real one: made-up people, and each entry, meal, vote and payment sent when it happened: **1,115 transactions in three hours**. 167 passes, 142 people in, 415 things handed out, 70 secret votes, and 125 people that two phones signed for: the sponsor paid 62.50 test USDC for them, and 12.50 went back. Nine times, one of those people tried to take something twice. The contract refused all nine in simulation, before anything was sent, so they left no transaction. `pnpm race`, above, is where a repeat goes out for real. At the end, the command compared the app, the contracts and the balances, line by line, and they said the same. [Watch it again in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en), or read it from the network:
 
 | Contract of that day | Address | In Stellar's Lab |
@@ -69,16 +81,17 @@ The contracts of the first three tables, and the ones we use everywhere:
 | `rumbo-vote`, the sample vote, left open | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://stellar.expert/explorer/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) | [Lab](https://lab.stellar.org/r/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
 | `rumbo-pool`, the one we published | [`CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B`](https://stellar.expert/explorer/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) | [Lab](https://lab.stellar.org/r/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) |
 | `rumbo-gate`, the door of its sample event | [`CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP`](https://stellar.expert/explorer/testnet/contract/CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP) | [Lab](https://lab.stellar.org/r/testnet/contract/CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP) |
+| `rumbo-badge`, the badges of that run | [`CB3LYXRRPW3HY7RMWUJLCCUOUGETT22J3QGCNPLKZYTKWLCVYQWXIS4M`](https://stellar.expert/explorer/testnet/contract/CB3LYXRRPW3HY7RMWUJLCCUOUGETT22J3QGCNPLKZYTKWLCVYQWXIS4M) | [Lab](https://lab.stellar.org/r/testnet/contract/CB3LYXRRPW3HY7RMWUJLCCUOUGETT22J3QGCNPLKZYTKWLCVYQWXIS4M) |
 | USDC, the one Circle issues on testnet | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | |
 
-**The code on the network is the code in this repository, and you do not have to believe us.** GitHub compiled it from `main`, in [this public run](https://github.com/nema1502/rumbo/actions/runs/52035919111), and signed the result. We deployed those exact bytes. Stellar's own Lab looks for that record on GitHub: open any contract of ours there, with the links above, and it says **Verified Build**, with a link to this repository. The orange **Unverified Source Code** next to it [appears on every contract that names its repository](https://github.com/stellar/laboratory/blob/main/src/app/%28sidebar%29/smart-contracts/contract-explorer/components/ContractInfo.tsx#L403). The Lab [does not check the signature](https://developers.stellar.org/docs/build/guides/conventions/verify-deployed-contract#read-the-attestation-in-lab). These two commands do:
+**The code on the network is the code in this repository, and you do not have to believe us.** GitHub compiled it from `main`, in public runs, and signed the result: [this one](https://github.com/nema1502/rumbo/actions/runs/52035919111) for the first four contracts, and [the last one that touched them](https://github.com/nema1502/rumbo/actions/workflows/contracts.yml?query=branch%3Amain) for the badge. We deployed those exact bytes. Stellar's own Lab looks for that record on GitHub: open any contract of ours there, with the links above, and it says **Verified Build**, with a link to this repository. The orange **Unverified Source Code** next to it [appears on every contract that names its repository](https://github.com/stellar/laboratory/blob/main/src/app/%28sidebar%29/smart-contracts/contract-explorer/components/ContractInfo.tsx#L403). The Lab [does not check the signature](https://developers.stellar.org/docs/build/guides/conventions/verify-deployed-contract#read-the-attestation-in-lab). These two commands do:
 
 ```bash
 stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --out-file rumbo_pass.wasm
 gh attestation verify rumbo_pass.wasm -R nema1502/rumbo
 ```
 
-It works the same for every Rumbo contract in the table above, the vote, the pool and the gate included: change the address.
+It works the same for every Rumbo contract in the table above, the vote, the pool, the gate and the badge included: change the address.
 
 **Count the lunches without us.** With only the [Stellar CLI](https://developers.stellar.org/docs/tools/cli), ask the paid contract of that run who came in and what each one redeemed. It reads the network, not our server, and signs nothing. The long address is the door account of that event, because the CLI asks for one:
 

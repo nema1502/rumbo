@@ -145,6 +145,7 @@ const { buildLivePayload } = await import("../src/lib/qr-live.ts");
 const { WINDOW_SECONDS } = await import("../src/lib/qr-codec.ts");
 const { CIRCLE_TEST_USDC, rumboPass, getBalance, getHorizon, getTestAsset, initialTestUsdc, readDeployInfo, fromStroops, accountExists, submitClassic } = await import("../src/server/stellar.ts");
 const { sep53Digest } = await import("../src/server/cuenta-propia.ts");
+const { rumboBadge } = await import("../src/server/insignia/contrato.ts");
 const { Keypair, Networks, Operation, authorizeEntry, inspectAuthEntry, xdr } = await import("@stellar/stellar-sdk");
 
 // ---------- La transcripción ----------
@@ -482,6 +483,8 @@ try {
   check(svg.status === 200 && svg.res.headers.get("content-type")?.startsWith("image/svg+xml") && svg.cuerpo.includes(gratis.nombre) && svg.cuerpo.includes("CREDENCIAL IMPRESA"), `the SVG to print downloads with the name and marked as printed (${Buffer.byteLength(svg.cuerpo)} bytes)`);
   check((await pedir(`/api/pase/${paseGratis.id}?k=${"A".repeat(22)}`)).status === 404, "with another key the pass is a 404");
   check((await pedir(`/p/${paseGratis.id}`)).status === 404, "without a key the page is a 404 (it does not tell whether the pass exists)");
+  const desdeCasa = await json(`/api/pase/${paseGratis.id}/insignia`, { k: claveGratis });
+  check(desdeCasa.status === 409 && desdeCasa.cuerpo.error === "outside", `${gratis.nombre} asks for the badge of the event from home: not yet, the door has not read them (${desdeCasa.status})`);
 
   // 4. El panel: la clave de organizador y los códigos de puesto
   paso("The organizer's panel: the key, the station codes and the counters before the event");
@@ -589,6 +592,28 @@ try {
   check(a1.includes(paseGratis.account) && a2.includes(pasePago.account), `attendees() of each contract includes who came in (${a1.length} and ${a2.length} accounts in all, counting other runs)`);
   const infoGratis = await rumboPass.info(contratoGratis);
   log(`  info(): the free contract has issued ${infoGratis.issued} passes and has ${infoGratis.checked_in} check-ins; the paid one has issued ${infoPago.issued} (this run included)`);
+
+  // 7b. La insignia de haber estado
+  paso(`The badge of having been there: the contract asks the door, and gives it to ${gratis.nombre}`);
+  inicio = Date.now();
+  const insignia = await hasta(() => json(`/api/pase/${paseGratis.id}/insignia`, { k: claveGratis }), ({ cuerpo }) => cuerpo.state === "ready");
+  const suya = insignia.cuerpo.badge;
+  check(insignia.status === 200 && suya?.number === paseGratis.chainNumber && suya.canMove, `badge ${suya?.number}, the number of the pass, in ${((Date.now() - inicio) / 1000).toFixed(0)} s (contract ${suya?.contract})`);
+  if (/\/tx\/[0-9a-f]{64}$/.test(suya?.checkUrl ?? "")) tx(`badge of ${gratis.nombre} (claim, signed by nobody)`, suya.checkUrl.split("/").at(-1));
+  const enLaRed = await hasta(() => rumboBadge.badge(suya.contract, suya.number), (b) => b !== null);
+  check(enLaRed?.attendee === paseGratis.account && enLaRed.owner === paseGratis.account, "the network says that it belongs to the account that came in");
+  const otraMas = await json(`/api/pase/${paseGratis.id}/insignia`, { k: claveGratis });
+  check(JSON.stringify(otraMas.cuerpo.badge) === JSON.stringify(suya), "asking again gives the same one, without another transaction");
+  const ficha = await pedir(`/api/insignia/${suya.contract}/${suya.number}`);
+  check(ficha.status === 200 && ficha.cuerpo.image && !JSON.stringify(ficha.cuerpo).includes(gratis.nombre), `the card that a wallet reads is there, and it does not say the name: "${ficha.cuerpo.name}"`);
+  const dibujo = await fetch(`${BASE}/api/insignia/${suya.contract}/${suya.number}/imagen`, { signal: AbortSignal.timeout(60_000) });
+  check(dibujo.status === 200 && dibujo.headers.get("content-type") === "image/png", "and so is its picture");
+  const billetera = Keypair.random().publicKey();
+  const llevada = await json(`/api/pase/${paseGratis.id}/insignia/billetera`, { k: claveGratis, wallet: billetera });
+  check(llevada.status === 200 && llevada.cuerpo.badge?.wallet === billetera, `they take it to a wallet of their own (${billetera.slice(0, 4)}...${billetera.slice(-4)})`);
+  check((await hasta(() => rumboBadge.badge(suya.contract, suya.number), (b) => b?.owner === billetera))?.owner === billetera, "and the network says so");
+  const otraBilletera = await json(`/api/pase/${paseGratis.id}/insignia/billetera`, { k: claveGratis, wallet: Keypair.random().publicKey() });
+  check(otraBilletera.status === 409 && otraBilletera.cuerpo.error === "moved", `it moves only once (${otraBilletera.status} ${otraBilletera.cuerpo.error})`);
 
   // 8. El panel después del evento
   paso("The panel afterwards: the counters, the doubles and the comparison with the chain");

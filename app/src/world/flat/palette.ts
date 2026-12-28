@@ -114,8 +114,9 @@ export const ACCENTS: Record<AccentId, Record<AccentShade, Shade>> = {
 
 export type FlatColor = keyof typeof SHARED | keyof typeof ISLAND | AccentShade;
 
-/** Con qué luz se dibuja: la del tema de la página, o siempre de día o de noche. */
-export type FlatLight = "auto" | "day" | "night";
+/** Con qué luz se dibuja: la del tema de la página, o siempre de día o de noche. Con "eclipse", la de la credencial negra, es de noche
+    y además se ven las luces de cada lugar. */
+export type FlatLight = "auto" | "day" | "night" | "eclipse";
 
 /** Da el color de cada cosa del dibujo. */
 export type Paint = (color: FlatColor) => string;
@@ -127,6 +128,10 @@ export const cssName = (color: string): string => `--w-${color.replace(/[A-Z]/g,
 export function shadesOf({ theme, accent }: Pick<WorldLook, "theme" | "accent">): Record<FlatColor, Shade> {
   return { ...SHARED, ...WORLDS[theme], ...ACCENTS[accent] };
 }
+
+/** El aro de la credencial negra: un bisel de obsidiana, con sus marcas de oro. */
+const OBSIDIAN: Partial<Record<FlatColor, string>> = { ring: "#0d0c11", ringSide: "#050507", tick: "#f5c451", waterLight: "#c2831d" };
+export const obsidian = (c: Paint): Paint => (color) => OBSIDIAN[color] ?? c(color);
 
 export function paintFor(look: Pick<WorldLook, "theme" | "accent">, light: FlatLight): Paint {
   if (light === "auto") return (color) => `var(${cssName(color)})`;
