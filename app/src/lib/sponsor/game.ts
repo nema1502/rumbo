@@ -56,7 +56,7 @@ export function createGame({ onChange, url = "/api/auspiciar", ...options }: Des
   });
   const act = (action: "look" | "cheat" | "finish") => async (): Promise<void> => void (await desk.ask({ action }));
 
-  /** El toque: 5 USDC de prueba, de su cuenta al contrato. Termina con la plata puesta, unos catorce segundos después; nueve con prepare(). */
+  /** El toque: 5 USDC de prueba, de su cuenta al contrato. Termina con la plata puesta: de 13 a 20 segundos, o unos diez con prepare(). */
   async function deposit(): Promise<void> {
     const { keys } = await desk.identity();
     if (!keys.saved) show({ isUnsaved: true });

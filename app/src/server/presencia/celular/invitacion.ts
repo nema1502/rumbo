@@ -7,6 +7,7 @@
 import type { Deal, EventSponsorAction, EventSponsorState, SignRequest, SponsorAnswer, SponsorCaller } from "../../../lib/sponsor/types.ts";
 import { BUSY, tryExclusive } from "../../compartido.ts";
 import { isAccessKeyShaped, newAccessKey } from "../../evento/acceso.ts";
+import { sponsorInvites } from "../../limites.ts";
 import { getRepo, type EventRecord } from "../../repo.ts";
 import { ContractError, fromStroops, walletChain } from "../../stellar.ts";
 import { sponsorshipState, organizerOf, parseTerms, MAX_POOL_USDC } from "../pozo-evento.ts";
@@ -97,6 +98,13 @@ const RETIRE_MARGIN_SECONDS = 90;
 const TOO_EARLY = 205;
 const ALREADY_CLOSED = 206;
 
+/** El enlace es del primer celular que empieza: si no, quien organiza, que también lo tiene, podría ponerse en su lugar después. */
+async function take({ event, sponsor }: Invitation, account: string, action: EventSponsorAction["action"]): Promise<void> {
+  if (sponsor.account !== null || action !== "start") throw new Refused("taken");
+  if ((await sponsorInvites().take(event.id)) > 0) throw new Refused("too_many");
+  if (!(await takeInvite(sponsor.id, account))) throw new Refused("taken");
+}
+
 /** Un pedido del celular de quien auspicia, con el enlace que le mandaron. */
 export function sponsorEvent(token: unknown, caller: Partial<SponsorCaller>, body: EventSponsorAction): Promise<SponsorAnswer<EventSponsorState>> {
   return answering<EventSponsorState, object>(`el enlace de quien auspicia, ${body.action}`, {}, async (answer) => {
@@ -107,8 +115,7 @@ export function sponsorEvent(token: unknown, caller: Partial<SponsorCaller>, bod
     const account = await callerOf(caller, deal, body.action === "look");
     try {
       if (body.action !== "look") {
-        // Es del primer celular que lo toma: si no, quien organiza, que también tiene el enlace, podría ponerse en su lugar después.
-        if (sponsor.account !== account && (body.action !== "start" || !(await takeInvite(sponsor.id, account)))) throw new Refused("taken");
+        if (sponsor.account !== account) await take(invited, account, body.action);
         answer.sign = await act({ ...invited, sponsor: { ...sponsor, account } }, body);
       }
     } finally {

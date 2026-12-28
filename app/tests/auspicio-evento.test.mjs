@@ -28,6 +28,7 @@ const { verifyQrSignature } = await import("../src/lib/qr-verify.ts");
 const { SponsorFailed, createEventSponsor } = await import("../src/lib/sponsor/event.ts");
 const { accountOf } = await import("../src/lib/sponsor/phone-keys.ts");
 const { ownershipMessage } = await import("../src/lib/sponsor/ownership.ts");
+const { signRequest } = await import("../src/lib/sponsor/signing.ts");
 const panel = await import("../src/app/api/admin/[slug]/auspicio/route.ts");
 const enlace = await import("../src/app/api/auspiciar/[token]/route.ts");
 
@@ -91,8 +92,13 @@ async function abrir(token, keys = celular()) {
     const res = await enlace.POST(await pedido(`http://localhost/api/auspiciar/${token}`, { body: { account: keys.account, proof, reader: keys.reader.clave, ...body } }), params);
     return { status: res.status, ...(await res.json()) };
   };
+  /** Firma esos pasos de los que le dieron a firmar, y los manda. */
+  const firmar = async ({ sign, deal }, pasos) => {
+    const mostrado = { deal, account: keys.account, station: null };
+    return pedir({ action: "sign", signed: await Promise.all(sign.filter((r) => pasos.includes(r.step)).map((r) => signRequest(r, mostrado, keys.sign))) });
+  };
   const fetchImpl = async (url, init) => enlace.POST(await pedido(`http://localhost${url}`, { body: JSON.parse(init.body) }), params);
-  return { keys, primera, pedir, desde: createEventSponsor({ token, eventId: primera.event?.id, deal: primera.deal, keys, fetchImpl, wait: async () => undefined }) };
+  return { keys, primera, pedir, firmar, desde: createEventSponsor({ token, eventId: primera.event?.id, deal: primera.deal, keys, fetchImpl, wait: async () => undefined }) };
 }
 /** Invita, y quien auspicia pone la plata. */
 async function auspiciado(montos = MONTOS) {
@@ -237,24 +243,37 @@ test("los montos se cambian hasta que alguien toma el enlace, y se puede volver 
   assert.equal((await (await evento({ auto: true })).enPanel({ action: "invite", ...MONTOS })).error, "no_gate", "el de muestra no cambia");
 });
 
-test("invitar, recibir el USDC y volver a invitar tiene un tope: así nadie vacía la cuenta que lo reparte", async () => {
+test("invitar, tomar el enlace y volver a invitar tiene un tope: así nadie vacía lo que reparte el servidor", async () => {
   const d = await evento();
-  const { signRequest } = await import("../src/lib/sponsor/signing.ts");
-  /** Un celular que pide la plata y no la deposita. */
+  /** Un celular que toma el enlace, pide la plata y no la deposita. */
   const seLaLleva = async () => {
     const { state } = await d.enPanel({ action: "invite", ...MONTOS });
     const quien = await abrir(state.invite.path.split("/").pop());
-    const { sign, deal } = await quien.pedir({ action: "start" });
-    const money = await signRequest(sign.find((r) => r.step === "money"), { deal, account: quien.keys.account, station: null }, quien.keys.sign);
-    const { error } = await quien.pedir({ action: "sign", signed: [money] });
+    const falta = await quien.pedir({ action: "start" });
+    if (!falta.error) assert.equal((await quien.firmar(falta, ["money"])).error, undefined);
     await d.enPanel({ action: "uninvite" });
-    return error;
+    return falta.error;
   };
   const dijo = [];
   for (let i = 0; i < 8; i++) dijo.push(await seLaLleva());
-  assert.deepEqual([dijo.filter((e) => e === undefined).length, dijo.at(-1), cuantos("money")], [6, "too_many", 6]);
+  assert.deepEqual(dijo, [...Array(6).fill(undefined), "too_many", "too_many"]);
+  assert.deepEqual([cuantos("createAccount"), cuantos("money")], [6, 6], "ni una cuenta ni un USDC de más");
   const otro = await auspiciado();
   assert.equal(otro.desde.view.state.phase, "open", "el tope es de cada evento");
+});
+
+test("con la red cayéndose, quien ya tomó el enlace puede insistir las veces que haga falta", async () => {
+  const d = await evento();
+  const { state } = await d.enPanel({ action: "invite", ...MONTOS });
+  const quien = await abrir(state.invite.path.split("/").pop());
+  await capturarConsola(async () => {
+    for (let i = 0; i < 9; i++) {
+      red.falla.money = new Error("fetch failed");
+      assert.equal((await quien.firmar(await quien.pedir({ action: "start" }), ["money"])).error, "network");
+    }
+    await quien.desde.deposit();
+  });
+  assert.deepEqual([quien.desde.view.state.phase, red.pozos.length], ["open", 1]);
 });
 
 test("con la plata puesta el enlace no se corta, y si se corta la red al depositar no se pone dos veces", async () => {

@@ -16,7 +16,6 @@ import { parseDeviceSignature } from "../../../lib/presencia-lectura.ts";
 import { askForCall, askForMoney, askForPhone, moneyOnceOf, onceOf, payloadOf, totalOf, withSignature, type MoneyOnce, type Once } from "../../../lib/sponsor/signing.ts";
 import type { Deal, KeyTerm, SignRequest, Signed } from "../../../lib/sponsor/types.ts";
 import { BUSY, tryExclusive } from "../../compartido.ts";
-import { sponsorMoney } from "../../limites.ts";
 import { NETWORK_PASSPHRASE, SubmissionRejected, TX_TIMEOUT_SECONDS, fromStroops, getTestAsset, type SubmitHooks } from "../../stellar.ts";
 import { getEventGate, savePhonePool, setScannerTerm } from "../tablas.ts";
 import { ensureStock, payerAddress } from "./fondo.ts";
@@ -207,7 +206,6 @@ async function sendOne(sponsor: TakenSponsor, deal: Deal, steps: Map<string, Spo
   if (!request || steps.get(name)?.doneAt) return;
   const signature = parseDeviceSignature(text);
   if (!signature || !(await ed25519Verify(addressBytes(sponsor.account), payloadOf(request), signature))) throw new Refused("signature");
-  if (step === "money" && sponsor.kind === "event" && (await sponsorMoney().take(sponsor.eventId)) > 0) throw new Refused("too_many");
   let hash = "";
   const hooks: SubmitHooks = {
     onSubmitted: (sent) => markSent(sponsor.id, name, (hash = sent)),
