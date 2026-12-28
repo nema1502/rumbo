@@ -16,7 +16,7 @@ import path from "node:path";
 import { dataDir, getEnv } from "../env.ts";
 import { aesSecrets, loadDataKey, plainSecrets } from "./cifrado.ts";
 import type { Db, Engine } from "./comun.ts";
-import { assertRehearsalTarget } from "./ensayo.ts";
+import { assertCurrentTarget, assertRehearsalTarget } from "./ensayo.ts";
 import { openPglite } from "./pglite.ts";
 import { openPostgres } from "./postgres.ts";
 import { openSqlite } from "./sqlite.ts";
@@ -77,10 +77,7 @@ declare global {
 
 export function getDb(): Db {
   if (globalThis.__rumboDb) {
-    assertRehearsalTarget(process.env.DATABASE_URL);
-    if (globalThis.__rumboDbTarget !== process.env.RUMBO_ENSAYO_DESTINO) {
-      throw new DataConfigError("Cambió el destino de ensayo: cerrá la base antes de cambiar de entorno.");
-    }
+    assertCurrentTarget(globalThis.__rumboDbTarget);
     return globalThis.__rumboDb;
   }
   const engine = assertDataConfig();

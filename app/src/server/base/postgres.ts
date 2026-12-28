@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import type { Sql, TransactionSql } from "postgres";
 import { getEnv } from "../env.ts";
-import { assertRehearsalTarget } from "./ensayo.ts";
+import { assertCurrentTarget, assertRehearsalTarget } from "./ensayo.ts";
 import type { SecretCodec } from "./cifrado.ts";
 import { normalizePgRow, toDollarParams, withoutNul, type Db, type Row, type SqlValue } from "./comun.ts";
 
@@ -27,6 +27,7 @@ class PgRunner implements Db {
   readonly secrets: SecretCodec;
   private readonly runner: () => Promise<Runner>;
   private readonly inTransaction: boolean;
+  private readonly target = process.env.RUMBO_ENSAYO_DESTINO;
 
   constructor(runner: () => Promise<Runner>, secrets: SecretCodec, inTransaction: boolean) {
     this.runner = runner;
@@ -34,8 +35,16 @@ class PgRunner implements Db {
     this.inTransaction = inTransaction;
   }
 
+  // Esperar el driver puede ceder el turno. Comprobar también al despachar, antes de usar el pool o la transacción.
+  private async dispatch<T>(send: (runner: Runner) => PromiseLike<T>): Promise<T> {
+    assertCurrentTarget(this.target);
+    const runner = await this.runner();
+    assertCurrentTarget(this.target);
+    return send(runner);
+  }
+
   async all(sql: string, params: readonly SqlValue[] = []): Promise<Row[]> {
-    const rows = await (await this.runner()).unsafe(toDollarParams(sql), toPg(params) as never[], ALONE).catch(rethrowWithTlsHint);
+    const rows = await this.dispatch((r) => r.unsafe(toDollarParams(sql), toPg(params) as never[], ALONE).catch(rethrowWithTlsHint));
     return Array.from(rows as unknown as Row[], normalizePgRow);
   }
 
@@ -44,19 +53,24 @@ class PgRunner implements Db {
   }
 
   async run(sql: string, params: readonly SqlValue[] = []): Promise<number> {
-    const result = await (await this.runner()).unsafe(toDollarParams(sql), toPg(params) as never[], ALONE).catch(rethrowWithTlsHint);
+    const result = await this.dispatch((r) => r.unsafe(toDollarParams(sql), toPg(params) as never[], ALONE).catch(rethrowWithTlsHint));
     return result.count ?? 0;
   }
 
   async exec(script: string): Promise<void> {
     // El protocolo simple acepta varias sentencias juntas (y ningún parámetro).
-    await (await this.runner()).unsafe(script, [], ALONE).simple();
+    await this.dispatch((r) => r.unsafe(script, [], ALONE).simple());
   }
 
   async transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
-    if (this.inTransaction) return fn(this);
-    const sql = (await this.runner()) as Sql;
-    return (await sql.begin(async (tx) => fn(new PgRunner(async () => tx, this.secrets, true)))) as T;
+    const work = async (tx: Db) => {
+      assertCurrentTarget(this.target);
+      const result = await fn(tx);
+      assertCurrentTarget(this.target); // Si cambió durante la operación, rollback en vez de commit.
+      return result;
+    };
+    if (this.inTransaction) return work(this);
+    return this.dispatch((sql) => (sql as Sql).begin(async (tx) => work(new PgRunner(async () => tx, this.secrets, true)))) as Promise<T>;
   }
 
   async close(): Promise<void> {

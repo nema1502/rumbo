@@ -4,6 +4,14 @@ export function rehearsalConfigured(): boolean {
   return process.env.RUMBO_ENSAYO !== undefined || process.env.RUMBO_ENSAYO_DESTINO !== undefined;
 }
 
+/** Una conexión ya entregada tampoco puede pasar de un entorno a otro. Los motores locales no tienen destino de ensayo. */
+export function assertCurrentTarget(expected?: string): void {
+  assertRehearsalTarget(process.env.DATABASE_URL);
+  if (expected !== process.env.RUMBO_ENSAYO_DESTINO) {
+    throw new Error("Cambió el destino de ensayo: cerrá la base antes de cambiar de entorno.");
+  }
+}
+
 export function assertRehearsalTarget(raw: string | undefined): void {
   if (!rehearsalConfigured()) return;
   const { RUMBO_ENSAYO, RUMBO_ENSAYO_DESTINO, RUMBO_REPO } = process.env;

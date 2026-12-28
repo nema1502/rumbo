@@ -8,6 +8,8 @@ import { startLocalPostgres } from "../scripts/lib/postgres-local.mjs";
 import { restore, snapshot } from "../scripts/lib/copia.mjs";
 import { assertDataConfig, closeDb, getDb } from "../src/server/base/index.ts";
 import { migratePostgres } from "../src/server/base/migrar.ts";
+import { openSqlite } from "../src/server/base/sqlite.ts";
+import { openPglite } from "../src/server/base/pglite.ts";
 import { openPostgres } from "../src/server/base/postgres.ts";
 import { plainSecrets } from "../src/server/base/cifrado.ts";
 import { getRepo } from "../src/server/repo.ts";
@@ -69,6 +71,42 @@ test("ensayo: ni la app ni migrar, copiar o restaurar abren un socket equivocado
   assert.doesNotMatch(result.stderr + result.stdout, /ficticia|Migrando/);
 });
 
+test("los repos y bases retenidos no conectan tras cambiar de entorno o destino", async (t) => {
+  const socket = t.mock.method(Socket.prototype, "connect", () => { throw new Error("conexión inesperada"); });
+  const otro = { ...normal, DATABASE_URL: "postgres://rol:ficticia@127.0.0.1:5401/base" };
+  const local = (port) => ({ ...ensayo, DATABASE_URL: `postgres://rol:ficticia@127.0.0.1:${port}/base`, RUMBO_ENSAYO_DESTINO: `rol@127.0.0.1:${port}/base` });
+  for (const [from, to] of [[otro, local(5402)], [local(5402), otro], [local(5402), local(5403)]]) {
+    configurar(from);
+    const db = getDb();
+    const repo = getRepo();
+    configurar(to);
+    try {
+      assert.throws(getRepo, /ensayo/i);
+      await assert.rejects(repo.getEventBySlug("anterior"), /ensayo/i);
+      await assert.rejects(db.one("select 1"), /ensayo/i);
+      await assert.rejects(db.run("delete from events"), /ensayo/i);
+      await assert.rejects(db.exec("select 1"), /ensayo/i);
+      await assert.rejects(db.transaction(async () => assert.fail()), /ensayo/i);
+    } finally {
+      await closeDb();
+    }
+    assert.equal(socket.mock.callCount(), 0);
+  }
+});
+
+test("las bases locales retenidas tampoco se usan en ensayo", async (t) => {
+  configurar(normal);
+  const sqlite = openSqlite(":memory:", plainSecrets);
+  const pg = openPglite(null, plainSecrets);
+  t.after(() => sqlite.close());
+  t.after(() => pg.close());
+  configurar(ensayo);
+  for (const db of [sqlite, pg]) {
+    await assert.rejects(db.exec("create table indebida (id int)"), /ensayo/i);
+    await assert.rejects(db.transaction(async () => assert.fail()), /ensayo/i);
+  }
+});
+
 test("dos Postgres locales: cada evento se ve solo en su base", async (t) => {
   const a = await startLocalPostgres();
   t.after(() => a.stop());
@@ -81,7 +119,15 @@ test("dos Postgres locales: cada evento se ve solo en su base", async (t) => {
     configurar(env);
     await migratePostgres(getDb(), join(APP_DIR, "src/server/migrations-pg"));
     await eventoDePrueba(getRepo(), { slug });
-    configurar(env === otro ? local : otro);
+    const db = getDb();
+    const repo = getRepo();
+    await assert.rejects(db.transaction(async (tx) => {
+      await tx.run("update events set slug = ? where slug = ?", ["sin-confirmar", slug]);
+      configurar(env === otro ? local : otro);
+      await assert.rejects(tx.all("select 1"), /ensayo/i);
+      await assert.rejects(tx.transaction(async () => assert.fail()), /ensayo/i);
+    }), /ensayo/i, "no confirmar la escritura anterior al cambio");
+    await assert.rejects(repo.getEventBySlug(slug), /ensayo/i);
     assert.throws(getDb, /ensayo/i, "no reutilizar la conexión anterior");
     await closeDb();
   }
