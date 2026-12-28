@@ -5,12 +5,14 @@
 // no se puede armar una credencial, y sin el código no se puede recorrer los ids de pase para sacar nombres
 // (un id solo tiene cuarenta bits).
 import { createHmac } from "node:crypto";
+import type { CredentialKind } from "../lib/credential-kinds.ts";
 import { earliestIso } from "../lib/fecha-iso.ts";
 import { base32Encode, constantTimeEqual, isValidPassId } from "../lib/qr-codec.ts";
+import { archivedReceipt, type ArchivedReceipt } from "./evidencia.ts";
 import { baseUrl } from "./env.ts";
 import { getEventQrKeys } from "./qr-keys.ts";
 import { explorerUrl, reportNetwork, type ReportNetwork } from "./explorador.ts";
-import { getRepo, type EventRecord, type Repo } from "./repo.ts";
+import { getRepo, type EventRecord, type Pass, type Repo } from "./repo.ts";
 
 /** Lo que separa la firma del certificado de la firma del QR de la credencial. */
 const CERTIFICATE_DOMAIN = "rumbo:certificado:";
@@ -29,6 +31,13 @@ export function verificationUrl(passId: string, code: string, base: string = bas
   return `${base.replace(/\/+$/, "")}/v/${encodeURIComponent(passId)}?c=${encodeURIComponent(code)}`;
 }
 
+/** Solo para la credencial ya autenticada. La verificación exige que la base confirme la entrada. */
+export async function certificateHref(pass: Pass): Promise<string | null> {
+  if (pass.status !== "checked_in" || pass.revokedAt) return null;
+  const code = certificateCode(pass.id, (await getEventQrKeys(pass.eventId)).credentialRoot);
+  return `${verificationUrl(pass.id, code, "")}&certificado=1`;
+}
+
 export type AttendanceVerification =
   | { found: false }
   | {
@@ -36,10 +45,12 @@ export type AttendanceVerification =
       event: Pick<EventRecord, "name" | "startsAt" | "endsAt" | "timezone" | "place" | "venue" | "organizerName">;
       /** El nombre que va en el certificado. */
       name: string;
+      role: CredentialKind;
       checkedIn: boolean;
       checkedInAt: string | null;
       /** El enlace a la transacción de entrada en stellar.expert, si ya llegó al contrato. */
       txUrl: string | null;
+      archivedReceipt: ArchivedReceipt | null;
       network: ReportNetwork;
     };
 
@@ -69,21 +80,24 @@ export async function verifyAttendance(passId: string, code: string | null | und
   const given = (code ?? "").trim().toUpperCase();
   if (!isValidPassId(id) || !CODE_RE.test(given)) return { found: false };
   const view = await repo.getPassView(id);
-  if (!view) return { found: false };
+  if (!view || view.pass.revokedAt) return { found: false };
   const expected = certificateCode(id, (await getEventQrKeys(view.event.id)).credentialRoot);
   if (!constantTimeEqual(expected, given)) return { found: false };
 
   const network = reportNetwork();
   const checkedIn = view.pass.status === "checked_in";
   const entry = checkedIn ? await firstEntry(id, view.pass.checkedInAt, repo) : { at: null, txHash: null };
+  const archived = entry.txHash ? await archivedReceipt(view.event.id, entry.txHash) : null;
   const { name, startsAt, endsAt, timezone, place, venue, organizerName } = view.event;
   return {
     found: true,
     event: { name, startsAt, endsAt, timezone, place, venue, organizerName },
     name: view.person.name,
+    role: view.ticketType.credentialKind,
     checkedIn,
     checkedInAt: entry.at,
-    txUrl: entry.txHash ? explorerUrl(network, "tx", entry.txHash) : null,
+    archivedReceipt: archived,
+    txUrl: entry.txHash && !archived ? explorerUrl(network, "tx", entry.txHash) : null,
     network,
   };
 }
@@ -94,20 +108,22 @@ export interface CertificateAttendee {
   code: string;
   name: string;
   checkedInAt: string | null;
-  /** El tipo de participación, si el dato existe. Hoy la inscripción no lo pide: queda null. */
-  role: "attendee" | "speaker" | "mentor" | "volunteer" | null;
+  /** Solo para el índice privado de entrega. */
+  email: string;
+  role: CredentialKind;
 }
 
 /** Quienes entraron al evento, con el código de verificación de cada certificado. */
 export async function listCertificateAttendees(event: EventRecord, repo: Repo = getRepo()): Promise<CertificateAttendee[]> {
   const key = (await getEventQrKeys(event.id)).credentialRoot;
-  const passes = (await repo.listPasses(event.id)).filter((p) => p.status === "checked_in");
+  const passes = (await repo.listPasses(event.id)).filter((p) => p.status === "checked_in" && !p.revokedAt);
+  const roles = new Map((await repo.listTicketTypes(event.id)).map((ticket) => [ticket.id, ticket.credentialKind]));
   const out: CertificateAttendee[] = [];
   for (const pass of passes) {
     const person = await repo.getPersonById(pass.personId);
     if (!person) continue;
     const entry = await firstEntry(pass.id, pass.checkedInAt, repo);
-    out.push({ passId: pass.id, code: certificateCode(pass.id, key), name: person.name, checkedInAt: entry.at, role: null });
+    out.push({ passId: pass.id, code: certificateCode(pass.id, key), name: person.name, email: person.email, checkedInAt: entry.at, role: roles.get(pass.ticketTypeId) ?? "attendee" });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name, "es"));
 }

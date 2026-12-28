@@ -1,6 +1,6 @@
 // La credencial. Se abre con el enlace personal (/p/<pase>?k=<clave>). Primero la escena, con el QR; y al deslizar, la votación y una
 // hoja con lo demás: el camino por la isla, lo que le toca, los stands, el equipo, guardarla, imprimirla y comprobarla. En el evento de
-// muestra no va el camino: ahí la guía es el aro, con una luz por paso.
+// muestra no van el camino ni WhatsApp: ahí la guía es el aro, con una luz por paso.
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -12,12 +12,14 @@ import { Credencial } from "@/components/evento/Credencial.tsx";
 import { CredencialGuardar } from "@/components/evento/CredencialGuardar.tsx";
 import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
 import { InsigniaLinkedIn } from "@/components/evento/InsigniaLinkedIn.tsx";
+import { LogoRumbo } from "@/components/marca/LogoRumbo.tsx";
 import { CopyCode } from "@/components/pass/CopyCode.tsx";
 import { Fold } from "@/components/pass/Fold.tsx";
 import { MyThings } from "@/components/pass/MyThings.tsx";
 import { PassSheet } from "@/components/pass/PassSheet.tsx";
 import { PassStub } from "@/components/pass/PassStub.tsx";
 import { Records } from "@/components/pass/Records.tsx";
+import { ToMyWhatsApp } from "@/components/pass/ToMyWhatsApp.tsx";
 import { ToolFace } from "@/components/pass/ToolFace.tsx";
 import { RutaCredencial } from "@/components/stands/RutaCredencial.tsx";
 import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
@@ -35,6 +37,7 @@ import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { sampleGuide } from "@/server/presencia/muestra.ts";
 import { getRepo } from "@/server/repo.ts";
 import { getPassRoute } from "@/server/stands.ts";
+import { certificateHref } from "@/server/verificacion.ts";
 import { Icon } from "@/world/icons.tsx";
 import { defaultLook } from "@/world/templates.ts";
 
@@ -63,6 +66,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const when = formatEventWhen(lang, event);
   const where = formatEventWhere(event);
   const detalle = `${when.date}, ${when.time}. ${where}.`;
+  const certificate = await certificateHref(pass);
   const download = `/api/pase/${encodeURIComponent(pass.id)}/svg?k=${encodeURIComponent(key)}&lang=${lang}`;
   // La ruta de stands, si el evento tiene stands: la credencial recibe ahí la pregunta de permiso de cada uno.
   const route = await getPassRoute(pass.id);
@@ -105,6 +109,12 @@ export default async function PassPage({ params, searchParams }: { params: Param
           />
         )}
         <div className="tools">
+          {certificate && (
+            <a className="tool" href={certificate}>
+              <ToolFace icon={<LogoRumbo />}>{t("pase.hoja.certificado")}</ToolFace>
+            </a>
+          )}
+          {!guide && <ToMyWhatsApp href={credentialHref(pass.id, key)} event={event.name} />}
           <CredencialGuardar clave={key} copia={{ lang, evento: event.name, detalle, live, view: shown }} />
           <a className="tool" href={download} download={`credencial-${pass.id}.svg`} title={t("evento.credencial.descargar")}>
             <ToolFace icon={<Icon name="paper" />}>{t("pase.hoja.imprimir")}</ToolFace>
