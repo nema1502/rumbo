@@ -24,7 +24,7 @@ To see it in [Freighter, now called Varial](https://docs.varialwallet.com/whats-
 
 Attendance badges are loved. The Stellar Development Foundation gave them at Meridian 2025, one per talk, and calls them [one of the most loved parts of Meridian](https://stellar.org/blog/ecosystem/art-smart-contracts-nfts-at-meridian-2025). A QR popped up for a few seconds at the end of each session, and people waited with their phones out.
 
-A QR on a screen, or a link in a chat, gives the badge to whoever has it. That is fine for a souvenir. It is not enough if you want the badge to say who came, and an organizer who counts badges is counting phones that saw a code.
+They were also useful. The foundation had never been able to track attendance, and the number of badges claimed at each session was, in its words, "a good proxy". It was a proxy because a QR on a screen, or a link in a chat, gives the badge to whoever has it. That is fine for a souvenir. It is not enough if you want the badge to say who came.
 
 At an event with Rumbo the door already read you, and that is on Stellar. So the badge does not need a second ceremony: it reads the first one.
 
