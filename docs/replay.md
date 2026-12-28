@@ -66,7 +66,7 @@ pnpm install
 pnpm replay
 ```
 
-It needs Node 24, and no keys. It takes about five minutes, and each minute of that day lasts one second. If `pnpm demo` is running, it uses that app, and the event stays there to look at. If not, it starts an app of its own.
+It needs Node 24, and no keys. It takes about four minutes, and each minute of that day lasts one second. If `pnpm demo` is running, it uses that app, and the event stays there to look at. If not, it starts an app of its own.
 
 | Option | What it does |
 |---|---|

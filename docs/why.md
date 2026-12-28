@@ -48,4 +48,4 @@ Free events stay free, for whoever organizes and for whoever comes. Rumbo would 
 
 ## What is still a guess
 
-That a sponsor would pay per person with this, and how much Rumbo can charge. No sponsor has done it yet, and nobody outside the team has run an event on Rumbo. Those are the next two things that we want to test.
+That a sponsor would pay per person with this, and how much Rumbo can charge. No sponsor has done it yet, and no live event has run on Rumbo. Those are the next two things that we want to test.
