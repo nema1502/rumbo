@@ -46,6 +46,7 @@ export class Errands {
   private enter(fact: Fact): void {
     const { crowd, rim } = this.stage;
     const person = rim.next();
+    this.cast.arriving(person);
     if (!person) return this.onDone(fact);
     const from = person.seat?.angle ?? 0;
     person.role = "arriving";

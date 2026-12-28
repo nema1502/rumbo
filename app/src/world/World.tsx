@@ -166,6 +166,7 @@ export function World(props: WorldProps) {
               places={places}
               offered={offered}
               inside={building ? 0 : (state?.entered ?? 0)}
+              characters={building ? undefined : state?.characters}
               waiting={building || !state ? capacity : Math.max(0, state.registered - state.entered)}
               painted={open}
               open={open}
