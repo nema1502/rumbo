@@ -1,0 +1,29 @@
+.character-picker {
+  width: min(460px, 96vw); max-width: 96vw; max-height: 96dvh; overflow: auto; overscroll-behavior: contain;
+  padding: clamp(12px, 4vw, 22px); border: 1px solid var(--linea); border-radius: 26px;
+  background: var(--papel); color: var(--tinta); text-align: center; font: 600 0.95rem/1.2 var(--texto); overflow-wrap: anywhere;
+}
+.character-picker::backdrop { background: #051023bd; }
+.character-picker fieldset { display: grid; gap: 12px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.character-picker h2 { font: 800 1.5rem/1.05 var(--display); text-align: left; }
+.character-row, .character-options { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.character-options { align-items: stretch; flex-wrap: wrap; gap: 8px; }
+.character-options button { flex: 1 1 4.5rem; }
+.character-picker button:not(.boton) {
+  min-width: 44px; min-height: 44px; padding: 5px 8px; border-radius: 22px; cursor: pointer; touch-action: manipulation;
+  background: var(--tarjeta); border: 1px solid var(--control); box-shadow: 0 3px var(--linea); font-weight: 700; overflow-wrap: anywhere;
+}
+.character-picker button:not(.boton):active { transform: translateY(2px); box-shadow: none; }
+.character-picker button[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
+.character-picker button[aria-pressed="true"]::before { content: "✓ "; }
+.character-row button, .character-roll span { font-size: 1.55rem; line-height: 1; }
+.character-picker .character-roll { justify-self: center; padding-inline: 20px; }
+.character-roll span { vertical-align: middle; }
+.character-stage { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) max(46%, 152px); gap: 6px; }
+.character-stage .person {
+  width: 100%; min-width: 0; max-height: clamp(220px, 34dvh, 320px); justify-self: center;
+  background: radial-gradient(ellipse closest-side, var(--amarillo-suave) 60%, transparent);
+}
+.character-parts { display: grid; gap: 12px; }
+.character-parts output { font-variant-numeric: tabular-nums; font-size: 0.87rem; }
+.character-picker [role="alert"] { color: var(--alerta); }
