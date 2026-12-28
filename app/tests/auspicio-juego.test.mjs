@@ -386,6 +386,9 @@ test("armar la práctica dos veces no crea nada de nuevo, y sin ella el juego no
   await getDb().run("UPDATE event_gates SET closes_at = ? WHERE event_id = ?", [new Date(Date.now() + 90 * 86_400_000).toISOString(), despues.event.id]);
   await ensurePractice(undefined, { isFresh: true });
   assert.ok(![antes.event.id, despues.event.id].includes((await practiceEvent()).event.id));
+  const { getMetrics } = await import("../src/server/metricas.ts");
+  const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  assert.equal((await getMetrics(day(-1), day(1))).totals.events, 0, "ninguna práctica cuenta como evento");
 
   await getDb().run("UPDATE event_gates SET closes_at = ?", [new Date(Date.now() - 1000).toISOString()]);
   assert.deepEqual(await (await ruta.GET()).json(), { deal: null });

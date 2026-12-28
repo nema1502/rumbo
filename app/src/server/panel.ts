@@ -11,7 +11,7 @@ import { eventEditForm } from "./editar-evento.ts";
 import { teamCode } from "./evento/equipo.ts";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { translate, type Lang } from "../i18n/index.ts";
-import type { CredentialKind } from "../lib/credential-kinds.ts";
+import { isPublicKind, type CredentialKind } from "../lib/credential-kinds.ts";
 import type { ScanVia } from "../lib/escaner-api.ts";
 import { localLogoOrNull } from "../lib/logo.ts";
 import { base32Encode, bytesToBase64url } from "../lib/qr-codec.ts";
@@ -350,6 +350,8 @@ export interface Tally {
 export interface PanelCounters {
   /** Credenciales emitidas: pases activos o que ya entraron. */
   issued: number;
+  /** Lugares tomados según eventFull: entradas públicas emitidas (incluso bajas) o en envío. */
+  occupied: number;
   /** Pases que todavía no se activaron: la suma de los dos de abajo. */
   pending: number;
   /** De esos, los de entradas pagas: el pago no terminó. */
@@ -651,6 +653,10 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     edit: eventEditForm(event),
     counters: {
       issued: issuedPasses.length,
+      occupied: passes.filter((p) => {
+        const ticket = ticketTypeById.get(p.ticketTypeId);
+        return ticket && isPublicKind(ticket.credentialKind) && (p.status !== "pending" || p.issuing);
+      }).length,
       pending: countedPasses.length - issuedPasses.length,
       pendingPayment: ticketTypeRows.filter((t) => t.priceUsdc > 0).reduce((n, t) => n + t.pending, 0),
       pendingSetup: ticketTypeRows.filter((t) => t.priceUsdc <= 0).reduce((n, t) => n + t.pending, 0),
@@ -698,6 +704,7 @@ export interface SponsorReport {
   generatedAt: string;
   event: PanelEvent;
   issued: number;
+  occupied: number;
   /** El cupo que se muestra: el de la base, o el del contrato si es menor. Null si no hay cupo fijado. */
   capacity: number | null;
   checkedIn: number;
@@ -721,6 +728,7 @@ export async function getSponsorReport(event: EventRecord, repo: Repo = getRepo(
     generatedAt: state.generatedAt,
     event: state.event,
     issued: state.counters.issued,
+    occupied: state.counters.occupied,
     capacity: state.counters.capacity,
     checkedIn: state.counters.checkedIn,
     ticketTypes: state.ticketTypes,

@@ -46,6 +46,7 @@ async function currentOrNew(note: (what: string) => void, isFresh: boolean): Pro
       organizerName: "Rumbo",
       capacity: 20,
       published: false,
+      countsInMetrics: false,
     });
     note("Created the practice event");
     return repo.updateEvent(event.id, { organizerAccount: organizerKey(event.id).publicKey() });
