@@ -891,7 +891,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       setTimeout(() => void sincronizar(), 250);
       vibrar("ok");
       setAuspicio(sponsorNote(snapshot.gate, undefined, entrada));
-      setVeredicto({ kind: "ok", action: "checkin", passId: match.passId, name, via: "manual", ...who });
+      const characterCode = match.characterCode ?? pass?.characterCode;
+      setVeredicto({ kind: "ok", action: "checkin", passId: match.passId, name, via: "manual", ...who, characterCode });
     },
     [avisarEntrada, refrescarLocal, sincronizar],
   );
