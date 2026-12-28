@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import type { Sql, TransactionSql } from "postgres";
 import { getEnv } from "../env.ts";
+import { assertRehearsalTarget } from "./ensayo.ts";
 import type { SecretCodec } from "./cifrado.ts";
 import { normalizePgRow, toDollarParams, withoutNul, type Db, type Row, type SqlValue } from "./comun.ts";
 
@@ -104,6 +105,7 @@ function rethrowWithTlsHint(error: unknown): never {
  * instancias y el pooler de Supabase reparte las suyas entre todas. Las que quedan quietas se cierran solas.
  */
 export function openPostgres(url: string, secrets: SecretCodec): Db {
+  assertRehearsalTarget(url);
   let pool: Promise<Sql> | null = null;
   const connect = (): Promise<Sql> =>
     (pool ??= import("postgres").then(({ default: postgres }) =>
