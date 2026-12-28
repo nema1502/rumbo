@@ -56,7 +56,7 @@ With the list of confirmed guests, someone who pays per person would have paid f
 
 That day's list also says 35. But the organizer writes that list, and in a deal like this one the organizer would also receive the money. Here, the contract asks for the signatures of two phones for each person. In this replay one script holds all the keys, so it shows that the counting and the payments work. It does not prove that anybody came.
 
-This does not show that sponsors want to pay this way: [we have not tested that yet](presence.md#the-problem). In the app, the organizer still chooses the phone at the door, the sponsor is a test account that our server keeps, and [these are the limits](presence.md#at-the-door-of-the-app).
+This does not show that sponsors want to pay this way: [we have not tested that yet](presence.md#the-problem). In the app, a sponsor puts the money in from their own phone and authorizes the one at the door. In this replay it is a test account that our server keeps, and [these are the limits](presence.md#at-the-door-of-the-app).
 
 ## Run it yourself
 
