@@ -380,3 +380,16 @@ test("la inscripción mixta conserva el nombre si el correo no está confirmado"
   assert.deepEqual(await repo.listPasses(event.id), []);
   assert.equal(await repo.getDevAccount(person.id), null);
 });
+
+test("un evento mixto con pases Solana se verifica sin puerta de Stellar", async t => {
+  const event = await eventoPublicado();
+  process.env.RUMBO_CHAIN = "stellar";
+  t.after(() => { process.env.RUMBO_CHAIN = "solana"; });
+  const result = await refreshFromChain(event, repo);
+  assert.deepEqual(result.errors, []);
+  assert.ok(result.contracts.length > 0);
+  for (const contract of result.contracts) {
+    assert.equal(contract.error, null);
+    assert.deepEqual(contract.benefits, []);
+  }
+});
