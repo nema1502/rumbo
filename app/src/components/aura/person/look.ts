@@ -1,10 +1,23 @@
-// Cómo es cada persona. La misma semilla da siempre la misma, en todas las pantallas: la que se ve al inscribirse es la que cruza la
-// puerta y la que queda en la credencial. En Rumbo la semilla es el nombre con el que se inscribió.
+// Si no eligió un personaje, la misma semilla da siempre la misma persona en todas las pantallas.
+// En Rumbo la semilla es el nombre con el que se inscribió.
 //
 // Cada letra del nombre decide una sola pieza, por turno: así, mientras se escribe, el personaje se va armando de a poco y no
 // cambia entero con cada tecla. No sale de ningún otro dato, y no se parece a nadie a propósito.
 
 export type HairStyle = "short" | "bun" | "long" | "braids" | "hat" | "curls" | "headscarf" | "chullo";
+
+export type Character = {
+  skin: number;
+  head: number;
+  outfit: number;
+  glasses: boolean;
+  wheelchair: boolean;
+  /** 0 negro, 1 color, 2 cromo. */
+  finish: number;
+};
+
+// El código guarda índices: no reordenar las paletas.
+export const characterCounts = { skin: 7, head: 18, outfit: 13, finish: 3 } as const;
 
 export interface PersonLook {
   skin: string;
@@ -33,6 +46,8 @@ const HEADS: readonly (readonly [HairStyle, string])[] = [
 const OUTFITS: readonly (readonly [top: string, bottom: string, skirt: boolean])[] = [
   ["#F5C451", "#2B3A52", false], ["#F7F2E8", "#4A5F7D", true], ["#0E8A72", "#22303F", false], ["#C9543A", "#5B6B50", true], ["#3E7CA6", "#7A5B43", false],
   ["#F4A48C", "#2B3A52", false], ["#22303F", "#C9543A", true], ["#8FD3C4", "#4A5F7D", false], ["#7750D0", "#22303F", false], ["#D9A441", "#5B6B50", true],
+  // Solo a elección. El sombrero amarillo completa la tricolor.
+  ["#151515", "#080808", false], ["#FF287F", "#4934FF", true], ["#D52B1E", "#007934", false],
 ];
 
 /** Lo que además lleva. Repetido sale más seguido: la mayoría, nada. */
@@ -52,15 +67,55 @@ function draw(letters: string, piece: number): number {
   return (hash ^ (hash >>> 13)) >>> 0;
 }
 
-export function lookOf(seed: string): PersonLook {
+export function characterOf(seed: string, finish = 0): Character {
   const letters = lettersOf(seed);
-  const pick = <Option>(options: readonly Option[], piece: (typeof PIECES)[number]): Option => options[draw(letters, PIECES.indexOf(piece)) % options.length]!;
-  const [hair, hairColor] = pick(HEADS, "head");
-  const [top, bottom, skirt] = pick(OUTFITS, "outfit");
-  const extra = pick(EXTRAS, "extra");
-  const wheelchair = extra === "wheelchair";
+  const pick = (piece: (typeof PIECES)[number], count: number) => draw(letters, PIECES.indexOf(piece)) % count;
+  const extra = EXTRAS[pick("extra", EXTRAS.length)];
+  return {
+    skin: pick("skin", SKINS.length),
+    head: pick("head", HEADS.length),
+    outfit: pick("outfit", 10), // El nombre siempre usa las diez prendas originales.
+    glasses: extra === "glasses",
+    wheelchair: extra === "wheelchair",
+    finish,
+  };
+}
+
+const validIndex = (index: number, count: number) => Number.isInteger(index) && index >= 0 && index < count;
+
+function validCharacter(c: Character): boolean {
+  return validIndex(c.skin, characterCounts.skin) && validIndex(c.head, characterCounts.head)
+    && validIndex(c.outfit, characterCounts.outfit) && validIndex(c.finish, characterCounts.finish)
+    && typeof c.glasses === "boolean" && typeof c.wheelchair === "boolean";
+}
+
+/** 1shoxf: versión 1, piel, cabeza, ropa, extras (1 anteojos, 2 silla) y acabado en base 36. */
+export function encodeCharacter(c: Character): string {
+  if (!validCharacter(c)) throw new RangeError("Personaje inválido");
+  const extras = (c.glasses ? 1 : 0) | (c.wheelchair ? 2 : 0);
+  return `1${c.skin.toString(36)}${c.head.toString(36)}${c.outfit.toString(36)}${extras}${c.finish}`;
+}
+
+export function decodeCharacter(code: unknown): Character | null {
+  if (typeof code !== "string" || !/^1[0-9a-z]{3}[0-3][0-9a-z]$/.test(code)) return null;
+  const extras = Number(code[4]);
+  const character = {
+    skin: parseInt(code[1]!, 36),
+    head: parseInt(code[2]!, 36),
+    outfit: parseInt(code[3]!, 36),
+    glasses: !!(extras & 1),
+    wheelchair: !!(extras & 2),
+    finish: parseInt(code[5]!, 36),
+  };
+  return validCharacter(character) ? character : null;
+}
+
+export function lookOf(seed: string, code?: string | null): PersonLook {
+  const { skin, head, outfit, glasses, wheelchair } = decodeCharacter(code) ?? characterOf(seed);
+  const [hair, hairColor] = HEADS[head]!;
+  const [top, bottom, skirt] = OUTFITS[outfit]!;
   // En silla de ruedas, la pollera atraviesa el asiento.
-  return { skin: pick(SKINS, "skin"), hair, hairColor, top, bottom, skirt: skirt && !wheelchair, glasses: extra === "glasses", wheelchair };
+  return { skin: SKINS[skin]!, hair, hairColor, top, bottom, skirt: skirt && !wheelchair, glasses, wheelchair };
 }
 
 /** El mismo color, en sombra (menos de 1) o más claro. */
