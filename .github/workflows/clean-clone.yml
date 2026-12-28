@@ -16,6 +16,8 @@ on:
       - app/scripts/setup-dev.mjs
       - app/scripts/seed.mjs
       - app/scripts/e2e-testnet.mjs
+      - app/scripts/dos-mesas.mjs
+      - app/scripts/votacion-testnet.mjs
       - app/scripts/presence.mjs
       - app/scripts/puerta-testnet.mjs
       - app/scripts/multitud.mjs
@@ -26,7 +28,9 @@ on:
       - app/scripts/lib/browser.mjs
       - app/scripts/lib/day-*.mjs
       - app/scripts/lib/door-phones.mjs
+      - app/scripts/lib/patience.mjs
       - app/scripts/lib/presence-network.mjs
+      - app/scripts/lib/refused-vote.mjs
       - app/scripts/lib/requirements.mjs
       - app/src/components/escaner/Escaner.tsx
 
