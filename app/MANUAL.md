@@ -690,7 +690,7 @@ Sin cupo definido sigue valiendo el límite de cada contrato. Las pruebas aislad
 
 **El correo real queda para Resend.** Mientras no esté, en producción ningún correo sale y nada se anuncia como enviado: cada persona copia su enlace desde la credencial, y la importación cuenta "con credencial y enlace, pero sin correo" y ofrece "Descargar enlaces (CSV)" para mandarlos a mano. `RUMBO_MAILER=dev` en producción no escribe archivos ni deja el enlace en el registro.
 
-**Un límite conocido:** la clave del panel de cada evento (`organizer_keys.key`), los códigos de puesto (`station_codes.code`) y la clave de acceso de cada credencial (`pass_access.access_key`) se guardan en claro en la base (las sesiones de organizador, no: solo su huella). Quien lea la base (una copia de seguridad, la consola de Supabase) tiene con qué abrir cualquier panel, puesto o credencial. Guardarlas como huella (y comparar la huella) es un rediseño de esas tres tablas y de cómo se muestran las claves a quien organiza; queda anotado, no hecho.
+**Un límite conocido:** los códigos de puesto (`station_codes.code`) y la clave de acceso de cada credencial (`pass_access.access_key`) se guardan en claro en la base. La clave del panel va cifrada con `RUMBO_DATA_KEY`, y de las sesiones de organizador queda solo la huella. Quien lea la base (una copia de seguridad, la consola de Supabase) tiene con qué abrir un puesto o una credencial, y no un panel. Guardarlos como huella cambia esas dos tablas y cómo se muestran los códigos a quien organiza; queda anotado, no hecho.
 
 Para probar el motor de producción en esta máquina, sin Supabase: `pnpm db:local` levanta un Postgres local (PGlite servido por la red) y dice su `DATABASE_URL`; después, `pnpm db:migrate` y `pnpm dev` con `RUMBO_REPO=postgres`, esa `DATABASE_URL` y una `RUMBO_DATA_KEY`.
 
@@ -721,7 +721,7 @@ La carpeta es una solo de tu usuario, fuera del repositorio y de lo que se sincr
 
 - **Un informe por auspiciante.** Hoy el enlace que se comparte (`/informe/<enlace>`) es uno por evento y muestra todos los beneficios. Falta uno por auspiciante, que muestre solo lo suyo.
 - **La cuenta de organizador no pasa un evento a otra cuenta.** Un evento es de la cuenta que lo creó; la dueña suma a quien coorganiza (Tu equipo) y, para quien no tiene cuenta, está "Compartir el panel", con la clave del evento. Tampoco se comprueba del lado del servidor que la cuenta sea de Pollar (la API de Pollar con `POLLAR_SECRET_KEY` lo permitiría): hoy cualquier llave que firme el desafío entra, y por eso los topes por IP. Y los eventos de antes (los de muestra, los del MCP) no tienen dueño: se abren con su clave. Pasar un evento a una cuenta queda para después.
-- **Pollar 0.12 antes del 30-nov-2026.** La API v1 que usa `@pollar/core` 0.11 se retira ese día; en 0.12 cada firma pide confirmación a la persona salvo que la política de la app diga otra cosa, así que la inscripción tiene que mostrar ese pedido (`onConfirmationRequest`). Y para mainnet, donde Pollar no custodia cuentas, la inscripción con Google pasa a billeteras cofirmadas o a passkeys.
+- **El ingreso en la red principal.** Ahí Pollar no custodia cuentas, así que entrar con Google o con el correo pasa a billeteras cofirmadas o a passkeys (#194).
 
 ## Cómo aportar
 
