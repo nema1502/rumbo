@@ -25,7 +25,7 @@ y quien auspicia paga por cada persona que fue.
 
 **[Abrí el evento de muestra](https://rumbo-eventos.vercel.app/e/hackaton-de-la-comunidad?lang=es).** Sin billetera, sin instalar nada, y toda la plata es de prueba.
 
-1. **Entrá.** Te toca un nombre inventado y una credencial. Es de noche: todavía no estás adentro.
+1. **Sacá tu credencial.** Viene con un nombre inventado. Es de noche: todavía no estás adentro.
 2. **Abrí la puerta.** Ahora atendés vos. Leé tu propia credencial y dice que sí. Leela otra vez y dice que no. Con la polera pasa lo mismo.
 3. **Volvé a tu credencial.** Amanece, cruzás el puente, y quien auspicia acaba de pagar 1 USDC de prueba por tu visita.
 4. **Votá en secreto** y abrí el informe que recibe quien auspicia: números, y ningún nombre.

@@ -25,7 +25,7 @@ and the sponsor pays for each person who came.
 
 **[Open the sample event](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en).** No wallet, nothing to install, and all the money is test money.
 
-1. **Walk in.** You get an invented name and a pass. It is night: you are not inside yet.
+1. **Get your pass.** It comes with an invented name. It is night: you are not inside yet.
 2. **Open the gate.** Now you are the volunteer. Read your own pass and it says yes. Read it again and it says no. The T-shirt works the same way.
 3. **Go back to your pass.** The sun comes up, you cross the bridge, and the sponsor has just paid 1 test USDC for your visit.
 4. **Vote in secret**, and open the report that the sponsor gets: numbers, and no names.
