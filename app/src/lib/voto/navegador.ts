@@ -7,7 +7,7 @@
  */
 export function insideAnotherApp(userAgent: string, standalone = false): boolean {
   if (standalone) return false;
-  if (/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|musical_ly|LinkedInApp|Snapchat|GSA\//i.test(userAgent)) return true;
+  if (/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Telegram-Android|Line\/|TikTok|musical_ly|LinkedInApp|Snapchat|GSA\//i.test(userAgent)) return true;
   // Android marca con "wv" lo que una app abre adentro; en iPhone, a esas ventanas les falta el "Safari/".
   if (/Android.*; wv\)/.test(userAgent)) return true;
   return /iPhone|iPad|iPod/.test(userAgent) && /AppleWebKit/.test(userAgent) && !/Safari\//.test(userAgent);

@@ -25,12 +25,12 @@ y quien auspicia paga por cada persona que fue.
 
 **[Abrí el evento de muestra](https://rumbo-eventos.vercel.app/e/hackaton-de-la-comunidad?lang=es).** Sin billetera, sin instalar nada, y toda la plata es de prueba.
 
-1. **Entrá.** Te toca un nombre inventado y una credencial. Es de noche: todavía no estás adentro.
+1. **Sacá tu credencial.** Viene con un nombre inventado. Es de noche: todavía no estás adentro.
 2. **Abrí la puerta.** Ahora atendés vos. Leé tu propia credencial y dice que sí. Leela otra vez y dice que no. Con la polera pasa lo mismo.
 3. **Volvé a tu credencial.** Amanece, cruzás el puente, y quien auspicia acaba de pagar 1 USDC de prueba por tu visita.
 4. **Votá en secreto** y abrí el informe que recibe quien auspicia: números, y ningún nombre.
 
-<img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular de la misma persona: el evento como una isla, la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles donde nadie sabe cuál es el tuyo" width="100%">
+<img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular de la misma persona: el evento como una isla, la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles que dice que Stellar no dice cuál es el tuyo" width="100%">
 
 **[Mirá un día entero en un minuto](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=es).** 142 personas inventadas llegan, comen, votan y se van. Fueron tres horas, el 27 de diciembre, y [1.115 transacciones de verdad en la red de prueba](docs/evidence.md), en inglés. Al final, la app, los contratos y los saldos dijeron lo mismo.
 
@@ -139,21 +139,19 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 
 | Qué | Cuándo | Dónde |
 |---|---|---|
+| Dos contratos que cuentan a una persona solo si firmaron dos celulares, y le pagan por cada una a quien organiza. Y la puerta de la app, que los usa | 27 dic | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
+| Una votación secreta para quienes entraron: el circuito, el contrato y las pantallas | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 | Tu evento es una isla: se arma tocando, se mira en vivo y el día se repite | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213) |
-| El día en escenas: la credencial de noche, el amanecer cuando entrás, la puerta, el voto y el informe. Y un logo nuevo | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213), [#207](https://github.com/nema1502/rumbo/pull/207) |
-| Una portada que se recorre en vez de leerse | 27 dic | [#242](https://github.com/nema1502/rumbo/pull/242) |
-| Un día entero de una hackatón de muestra: 142 personas inventadas y 1.115 transacciones | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213) |
-| El documento técnico y sus animaciones | 27 dic | [#208](https://github.com/nema1502/rumbo/pull/208) |
-| La votación secreta: el circuito, el contrato y las pantallas | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
-| La presencia firmada por dos celulares y el pozo que paga por ella: dos contratos, y la puerta de la app | 27 dic | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
+| Cada pantalla es una escena: la credencial de noche, el amanecer cuando entrás, la puerta, el voto y el informe. Una portada que se recorre en vez de leerse, y un logo nuevo | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213), [#242](https://github.com/nema1502/rumbo/pull/242), [#207](https://github.com/nema1502/rumbo/pull/207) |
 | Una sola web, un solo ingreso, y un evento de muestra que se juega | 26 y 27 dic | [#173](https://github.com/nema1502/rumbo/pull/173), [#200](https://github.com/nema1502/rumbo/pull/200) |
-| Un taller de verdad del 22 de agosto, repetido minuto a minuto | 27 dic | [#197](https://github.com/nema1502/rumbo/pull/197), [#199](https://github.com/nema1502/rumbo/pull/199) |
-| Un enlace para que quien auspicia abra el informe, y una sesión del panel que ya no lleva la clave | 27 dic | [#179](https://github.com/nema1502/rumbo/pull/179), [#180](https://github.com/nema1502/rumbo/pull/180) |
+| Un taller de verdad del 22 de agosto, repetido minuto a minuto, y un día entero de una hackatón de muestra: 142 personas inventadas y 1.115 transacciones | 27 dic | [#197](https://github.com/nema1502/rumbo/pull/197), [#199](https://github.com/nema1502/rumbo/pull/199), [#213](https://github.com/nema1502/rumbo/pull/213) |
+| El documento técnico y sus animaciones | 27 dic | [#208](https://github.com/nema1502/rumbo/pull/208) |
 | El USDC de Circle en la red de prueba, comprado en el propio mercado de Stellar, y contratos que GitHub compila y firma | 18 al 27 dic | [#120](https://github.com/nema1502/rumbo/pull/120), [#174](https://github.com/nema1502/rumbo/pull/174), [#204](https://github.com/nema1502/rumbo/pull/204) |
-| Una credencial gratis en unos 4 segundos y no en 10, y mucha gente a la vez sin hacer una sola fila | 27 dic | [#186](https://github.com/nema1502/rumbo/pull/186), [#189](https://github.com/nema1502/rumbo/pull/189), [#216](https://github.com/nema1502/rumbo/pull/216) |
-| Editar un evento publicado, dar de baja una credencial, y un solo cupo para todo el evento | 18 al 27 dic | [#121](https://github.com/nema1502/rumbo/pull/121), [#202](https://github.com/nema1502/rumbo/pull/202), [#205](https://github.com/nema1502/rumbo/pull/205) |
-| La credencial abre sin señal, y Rumbo se instala en el celular | 18 y 27 dic | [#124](https://github.com/nema1502/rumbo/pull/124), [#195](https://github.com/nema1502/rumbo/pull/195) |
-| Más seguro sin tocar nada: un correo se confirma una vez y tiene topes por día, solo el escáner puede pedir la cámara, y al publicar se comprueba quién tiene la llave de la puerta | 27 dic | [#214](https://github.com/nema1502/rumbo/pull/214), [#218](https://github.com/nema1502/rumbo/pull/218), [#219](https://github.com/nema1502/rumbo/pull/219), [#221](https://github.com/nema1502/rumbo/pull/221), [#223](https://github.com/nema1502/rumbo/pull/223) |
+| Una credencial gratis en unos 4 segundos y no en 10, mucha gente a la vez sin hacer una sola fila, y credenciales que salen igual cuando la red de prueba está llena | 27 dic | [#186](https://github.com/nema1502/rumbo/pull/186), [#189](https://github.com/nema1502/rumbo/pull/189), [#216](https://github.com/nema1502/rumbo/pull/216), [#259](https://github.com/nema1502/rumbo/pull/259) |
+| La credencial abre sin señal, se manda a tu propio WhatsApp y enlaza a tu certificado. Y Rumbo se instala en el celular | 18 y 27 dic | [#124](https://github.com/nema1502/rumbo/pull/124), [#195](https://github.com/nema1502/rumbo/pull/195), [#241](https://github.com/nema1502/rumbo/pull/241), [#257](https://github.com/nema1502/rumbo/pull/257) |
+| Un enlace para que quien auspicia abra el informe, y una sesión del panel que ya no lleva la clave | 27 dic | [#179](https://github.com/nema1502/rumbo/pull/179), [#180](https://github.com/nema1502/rumbo/pull/180) |
+| Editar un evento publicado, dar de baja una credencial, un solo cupo para todo el evento, y la inscripción solo para la gente de tu lista | 18 al 27 dic | [#121](https://github.com/nema1502/rumbo/pull/121), [#202](https://github.com/nema1502/rumbo/pull/202), [#205](https://github.com/nema1502/rumbo/pull/205), [#251](https://github.com/nema1502/rumbo/pull/251) |
+| Más seguro sin tocar nada: un correo se confirma una vez y tiene topes por día, una página muestra quién ve qué de vos, solo el escáner puede pedir la cámara, y al publicar se comprueba quién tiene la llave de la puerta | 27 dic | [#214](https://github.com/nema1502/rumbo/pull/214), [#218](https://github.com/nema1502/rumbo/pull/218), [#219](https://github.com/nema1502/rumbo/pull/219), [#221](https://github.com/nema1502/rumbo/pull/221), [#223](https://github.com/nema1502/rumbo/pull/223), [#230](https://github.com/nema1502/rumbo/pull/230) |
 | Un comando para correrlo, otros para comprobarlo, y GitHub que hace las dos cosas en tres sistemas | 26 y 27 dic | [#158](https://github.com/nema1502/rumbo/pull/158), [#171](https://github.com/nema1502/rumbo/pull/171), [#183](https://github.com/nema1502/rumbo/pull/183) |
 
 **Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces, solo sus comentarios; la inscripción, la credencial con su QR que cambia, el escáner sin conexión, el panel, el informe para quien auspicia, la importación de Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana. Siete mejoras que Guido escribió entre el 3 y el 6 de diciembre se fusionaron el 26 ([#161](https://github.com/nema1502/rumbo/pull/161)): también son de antes.

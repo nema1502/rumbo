@@ -2,11 +2,11 @@
 
 [En castellano, abajo](#cambios)
 
-What changed for the people who use Rumbo or build on it. Dates are in Bolivia time (UTC-4). Nothing is tagged yet, so each section says which commits it covers.
+What changed for the people who use Rumbo or build on it. Dates are in Bolivia time (UTC-4). Each section says which commits it covers.
 
-## Unreleased, since 14 December 2026
+## 0.2.0, from 14 to 28 December 2026
 
-Everything after commit `ac94e1d` (13 December): [see the full comparison](https://github.com/nema1502/rumbo/compare/ac94e1d...main). Pull requests #120 to #124 were merged on the night of 18 December, which is already 19 December in UTC.
+Made for Stellar Hacks: Full Orbit. Everything after commit `ac94e1d` (13 December): [see the full comparison](https://github.com/nema1502/rumbo/compare/ac94e1d...v0.2.0). Pull requests #120 to #124 were merged on the night of 18 December, which is already 19 December in UTC.
 
 ### Added
 
@@ -37,12 +37,17 @@ Everything after commit `ac94e1d` (13 December): [see the full comparison](https
 - A script that reports which contracts and passes are about to expire on Stellar testnet. It sends transactions only with `--execute` ([#124](https://github.com/nema1502/rumbo/pull/124)). Tested against a simulated RPC, not yet with real transactions.
 - CI also checks the format, the lint and the WASM build of the contract on every pull request that touches it, with a fixed Rust version. Contribution guide, security policy, code of conduct, templates and this file.
 - **Each pass goes out on WhatsApp.** In the panel, each person has a button that sends it with the message already written: their name, the event and their link. And from their own pass, people send the link to their own chat, so that they do not lose it. Rumbo never asks for a phone number (27 December).
+- **Whoever came in has a certificate.** Their pass links to it, ready to print, with their name, their role and a QR that checks it. A revoked pass stops checking ([#241](https://github.com/nema1502/rumbo/pull/241), 27 December).
+- **Sign-up only for the people on your list** is one switch in the panel, saved with each event. Before, it was a setting of the whole server. It needs migration 043 ([#251](https://github.com/nema1502/rumbo/pull/251), 27 December).
+- **What happened at an event survives a reset of testnet.** Its contracts, states and receipts can be exported, and the report keeps them if the network starts over. It needs migration 040 ([#234](https://github.com/nema1502/rumbo/pull/234), [#248](https://github.com/nema1502/rumbo/pull/248), 27 December).
+- For whoever runs the server: `pnpm diagnostico --en` says if it is ready for an event, and `pnpm db:copia` writes an encrypted backup ([#243](https://github.com/nema1502/rumbo/pull/243), [#226](https://github.com/nema1502/rumbo/pull/226), 27 December).
 - What email needs before it is switched on ([#60](https://github.com/nema1502/rumbo/issues/60)). No email goes out yet, and nothing changes for anybody. When it does, a new address first gets one message that asks to confirm it, without the link or the name of the event, and nobody gets more than three a day. In development those messages are files in `app/data/correos`. It needs migration 037 ([#214](https://github.com/nema1502/rumbo/pull/214), 27 December).
 
 ### Changed
 
 - **The fonts come from Rumbo, not from Google.** On a Wi-Fi that connects but does not answer, the usual one at an event, every page waited for them and stayed blank. Now it shows right away, and no other server learns who opens their pass (27 December).
 - **The scanner reads what it could not:** a phone held diagonally, at arm's length, in the sun, at night or with its screen dimmed. Green is now the brightest of the three answers, because it is the one people look for from the back of the line. The page is also 29 KB lighter (27 December).
+- **The sample event also works in a browser with a single tab,** like the ones inside other apps. There, opening the gate closed your pass, and the scanner found nothing to read. Now the scanner opens your pass again, and when you go back the day breaks in front of you (27 December).
 - **If two people walk in seconds apart, the sponsor counts both.** The second one waited for a third person to come in. And if the network drops right then, the person's own open pass picks it up again (27 December).
 - **A new vote asks for at least ten people on the list, and the panel suggests twenty.** It accepted five, and with five votes in an even race the result tells how everyone voted one time in sixteen: [the calculation](docs/paper/README.md#the-two-calculations). Votes that were already open keep their minimum, and the sample events still open with three (27 December).
 - **Once the raffle has a winner, its list stays as it was.** Nobody can open or replace it, and the winner keeps its SHA-256, which the PDF report shows next to the proof. It needs migration 042: until then everything works, without that line in the report ([#229](https://github.com/nema1502/rumbo/pull/229), 27 December).
@@ -80,11 +85,11 @@ The starting point, up to commit `ac94e1d`.
 
 # Cambios
 
-Qué cambió para quien usa Rumbo o construye encima. Las fechas son de Bolivia (UTC-4). Todavía no hay versiones etiquetadas: cada sección dice qué commits abarca.
+Qué cambió para quien usa Rumbo o construye encima. Las fechas son de Bolivia (UTC-4). Cada sección dice qué commits abarca.
 
-## Sin publicar, desde el 14 de diciembre de 2026
+## 0.2.0, del 14 al 28 de diciembre de 2026
 
-Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparación completa](https://github.com/nema1502/rumbo/compare/ac94e1d...main). Los pull requests #120 a #124 se fusionaron la noche del 18 de diciembre, que en UTC ya era 19.
+Hecho para Stellar Hacks: Full Orbit. Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparación completa](https://github.com/nema1502/rumbo/compare/ac94e1d...v0.2.0). Los pull requests #120 a #124 se fusionaron la noche del 18 de diciembre, que en UTC ya era 19.
 
 ### Nuevo
 
@@ -115,12 +120,17 @@ Todo lo que vino después del commit `ac94e1d` (13 de diciembre): [la comparaci�
 - Un script que informa qué contratos y pases están por vencer en la testnet de Stellar. Solo manda transacciones con `--execute` ([#124](https://github.com/nema1502/rumbo/pull/124)). Probado con un RPC simulado, todavía no con transacciones reales.
 - El CI comprueba también el formato, el lint y la compilación a WASM del contrato en cada pull request que lo toca, con la versión de Rust fijada. Guía para aportar, política de seguridad, código de conducta, plantillas y este archivo.
 - **Cada credencial sale por WhatsApp.** En el panel, cada persona tiene un botón que la manda con el mensaje ya escrito: su nombre, el evento y su enlace. Y desde su credencial, cada quien se manda el enlace a su propio chat, para no perderlo. Rumbo nunca pide un teléfono (27 de diciembre).
+- **Quien entró tiene su certificado.** Su credencial lo enlaza, listo para imprimir, con su nombre, su rol y un QR que lo comprueba. El de una credencial dada de baja deja de valer ([#241](https://github.com/nema1502/rumbo/pull/241), 27 de diciembre).
+- **La inscripción solo para la gente de tu lista** es una casilla del panel, y se guarda con cada evento. Antes era una opción de todo el servidor. Necesita la migración 043 ([#251](https://github.com/nema1502/rumbo/pull/251), 27 de diciembre).
+- **Lo que pasó en un evento sobrevive a un reinicio de la red de prueba.** Sus contratos, sus estados y sus recibos se exportan, y el informe los conserva si la red empieza de cero. Necesita la migración 040 ([#234](https://github.com/nema1502/rumbo/pull/234), [#248](https://github.com/nema1502/rumbo/pull/248), 27 de diciembre).
+- Para quien lleva el servidor: `pnpm diagnostico` dice si está listo para un evento, y `pnpm db:copia` guarda una copia cifrada ([#243](https://github.com/nema1502/rumbo/pull/243), [#226](https://github.com/nema1502/rumbo/pull/226), 27 de diciembre).
 - Lo que el correo necesita antes de prenderse ([#60](https://github.com/nema1502/rumbo/issues/60)). Todavía no sale ninguno, y no cambia nada para nadie. Cuando salgan, una dirección nueva recibe primero un solo mensaje que pide confirmarla, sin el enlace ni el nombre del evento, y nadie recibe más de tres por día. En desarrollo esos mensajes son archivos en `app/data/correos`. Necesita la migración 037 ([#214](https://github.com/nema1502/rumbo/pull/214), 27 de diciembre).
 
 ### Cambiado
 
 - **Las letras las sirve Rumbo, y no Google.** Con un wifi que conecta y no contesta, el típico de un evento, todas las páginas las esperaban y quedaban en blanco. Ahora se ven enseguida, y ningún otro servidor se entera de quién abre su credencial (27 de diciembre).
 - **El escáner lee lo que antes no podía:** un celular en diagonal, con el brazo estirado, al sol, de noche o con la pantalla sin brillo. El verde es ahora la más clara de las tres respuestas, porque es la que se busca desde el fondo de la fila. La página además pesa 29 KB menos (27 de diciembre).
+- **El evento de muestra anda también en un navegador de una sola pestaña,** como los que vienen adentro de otras apps. Ahí, abrir la puerta cerraba tu credencial, y el escáner no encontraba nada que leer. Ahora el escáner la vuelve a abrir, y cuando volvés amanece adelante tuyo (27 de diciembre).
 - **Si dos personas entran con segundos de diferencia, el auspicio cuenta a las dos.** La segunda esperaba a que entrara una tercera. Y si la red se corta justo ahí, lo retoma su propia credencial abierta (27 de diciembre).
 - **Una votación nueva pide al menos diez personas en la lista, y el panel sugiere veinte.** Antes aceptaba cinco, y con cinco votos en una votación pareja, una de cada dieciséis veces el resultado dice qué votó cada persona: [la cuenta](docs/paper/README.md#the-two-calculations). Las que ya estaban abiertas siguen con su mínimo, y los eventos de muestra abren con tres (27 de diciembre).
 - **Cuando el sorteo ya tiene ganador, su lista queda como estaba.** Nadie la puede abrir ni cambiar, y el ganador guarda su SHA-256, que el informe en PDF muestra al lado del comprobante. Necesita la migración 042: hasta entonces todo anda, sin ese renglón en el informe ([#229](https://github.com/nema1502/rumbo/pull/229), 27 de diciembre).
