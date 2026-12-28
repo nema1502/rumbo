@@ -79,6 +79,7 @@ export const panel = {
     "panel.contador.sinTerminarDePreparar": "Sin terminar de preparar: {n}",
     "panel.contador.ninguno": "Todavía ninguno",
 
+    "panel.cadena.reinicio": "El registro público se reinició y ya no muestra este evento. Rumbo guardó una copia de esta operación:",
     "panel.cadena.boton": "Verificar el registro del evento",
     "panel.cadena.trabajando": "Verificando el registro del evento",
     "panel.cadena.nunca": "Todavía no se verificó el registro del evento.",
@@ -432,6 +433,7 @@ export const panel = {
     "panel.contador.sinTerminarDePreparar": "Still being set up: {n}",
     "panel.contador.ninguno": "None yet",
 
+    "panel.cadena.reinicio": "The public record was reset and no longer shows this event. Rumbo saved a copy of this operation:",
     "panel.cadena.boton": "Verify the event record",
     "panel.cadena.trabajando": "Verifying the event record",
     "panel.cadena.nunca": "The event record has not been verified yet.",

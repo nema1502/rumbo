@@ -6,6 +6,7 @@
 // que salen del espejo en la base y el contraste con la cadena (status, attendees e info del contrato).
 // No importa nada de Next, así los scripts también lo pueden usar; lo que depende del pedido HTTP
 // (la cookie, las respuestas) está en panel-sesion.ts. Las tablas propias están en migrations/003-panel.sql.
+import { archivedReceipt, type ArchivedReceipt } from "./evidencia.ts";
 import { eventEditForm } from "./editar-evento.ts";
 import { teamCode } from "./evento/equipo.ts";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
@@ -400,6 +401,8 @@ export interface PanelState {
   /** Los códigos de puesto para los voluntarios: la puerta y una mesa por beneficio. */
   stations: PanelStation[];
   lastChainSync: ChainSyncSummary | null;
+  /** Un recibo guardado de este evento, si la red de prueba se reinició: ya no hay contra qué verificar. */
+  archivedReceipt: ArchivedReceipt | null;
   /** Estado efectivo, a diferencia de edit.listOnly (la casilla guardada). */
   listOnly: boolean;
   listOnlyByEnv: boolean;
@@ -598,7 +601,8 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   });
 
   // "de 200 lugares": el cupo de la base, o el del contrato si es menor (se recuerda un minuto, no se lee en cada pedido).
-  const capacity = smallestCapacity(event.capacity, ...(await Promise.all(ticketTypes.map((t) => readContractCapacity(t.contractId ?? event.contractId)))));
+  const archived = await archivedReceipt(event.id);
+  const capacity = archived ? event.capacity : smallestCapacity(event.capacity, ...(await Promise.all(ticketTypes.map((t) => readContractCapacity(t.contractId ?? event.contractId)))));
 
   // Las dinámicas son los canjes que sumó quien organiza (no vienen de la plantilla y no son el premio del sorteo).
   const dynamics: PanelDynamic[] = benefits.filter((b) => b.templateKey === null && b.kind !== "prize").map((b) => ({ id: b.id, name: b.name }));
@@ -663,7 +667,8 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     passes: panelPasses,
     duplicates,
     stations,
-    lastChainSync: await getLastChainSync(event.id),
+    archivedReceipt: archived,
+    lastChainSync: archived ? null : await getLastChainSync(event.id),
     listOnly: isListOnly(event),
     listOnlyByEnv: listOnlyByEnv(event),
     dynamics,
