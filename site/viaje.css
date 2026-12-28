@@ -452,6 +452,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 /* ---------- 5. El voto secreto ---------- */
 .voto { background: var(--noche); }
 .voto h2 { font-size: calc(55 * var(--u)); }
+.voto h2 [lang="en"] { font-size: min(1em, 11.8vw); } /* "Your name doesn't." va entero: sin el final diría lo contrario */
 .voto .lamina { height: calc(330 * var(--l)); }
 /* De cerca, para que se vea de dónde salen los faroles: del observatorio con su urna */
 .voto-isla { left: calc(-262 * var(--l)); top: calc(-64 * var(--l)); width: calc(980 * var(--l)); height: auto; }
