@@ -20,6 +20,7 @@ export interface FlatMapProps {
   offered?: readonly OptionalPlaceId[];
   /** Cuántas personas entraron: están adentro, una figura por cada una. */
   inside?: number;
+  characters?: readonly (string | null)[];
   /** Cuántas faltan: esperan en el aro. */
   waiting?: number;
   /** Si quienes esperan ya se inscribieron. Sin pintar, son lugares libres. */
@@ -81,7 +82,7 @@ export function FlatMap(props: FlatMapProps) {
     );
     return [{ key: id, y: at.y, draw: building }, ...(mini ? [] : gardenOf(id, at, c))];
   });
-  for (const figure of insideFigures(inside)) standing.push({ key: figure.key, y: figure.y, draw: <Person c={c} figure={figure} painted /> });
+  for (const figure of insideFigures(inside)) standing.push({ key: figure.key, y: figure.y, draw: <Person c={c} figure={figure} painted code={props.characters?.[figure.index]} /> });
 
   return (
     <svg

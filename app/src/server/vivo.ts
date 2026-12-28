@@ -11,7 +11,7 @@ import { getDb } from "./base/index.ts";
 import { isRafflePrize } from "./evento/incluye.ts";
 import type { BenefitKind, EventRecord } from "./repo.ts";
 import { effectiveTarget, getRouteGoal, listStands, routeRanking, LIVE_RANKING_SIZE, type RankingRow } from "./stands.ts";
-import { worldState } from "./vivo/isla.ts";
+import { recentCharacters, worldState } from "./vivo/isla.ts";
 import { countRaffleParticipants, getFrozenRaffle, type FrozenRaffle } from "./vivo/lista-sorteo.ts";
 
 export * from "./vivo/lista-sorteo.ts";
@@ -61,6 +61,8 @@ export interface LiveState {
   };
   /** Los totales que mueven la isla del evento. */
   world: WorldState;
+  /** Solo para el vivo: el día grabado conserva world sin personajes. */
+  characters?: WorldState["characters"];
 }
 
 const n = (value: unknown): number => Number(value ?? 0);
@@ -151,6 +153,10 @@ export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKIN
   ]);
   const raffle = hasRaffle || frozen ? { eligible: frozen?.total ?? eligible, frozen: frozen !== null } : null;
   const { slug, name, startsAt, endsAt, timezone, place, venue } = event;
+  const [world, characters] = await Promise.all([
+    worldState(event, { ...passes, served: benefits, raffle }),
+    event.published && passes.entered ? recentCharacters(event.id) : null,
+  ]);
   return {
     generatedAt: new Date().toISOString(),
     event: { slug, name, startsAt, endsAt, timezone, place, venue },
@@ -161,6 +167,7 @@ export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKIN
     benefits,
     route,
     raffle: { eligible, frozen },
-    world: await worldState(event, { ...passes, served: benefits, raffle }),
+    world,
+    ...(characters && { characters }),
   };
 }

@@ -1,4 +1,5 @@
-// Cómo es cada persona de la isla. Se sortea al nacer y no sale de ningún dato: no se parece a nadie que esté en el evento.
+// En vivo se usa el personaje elegido. Para el resto se sortea como siempre.
+import { lookOf } from "../../../components/aura/person/look.ts";
 import { GREEN } from "../kit/palette.ts";
 import { between, pick, type Random } from "../kit/random.ts";
 
@@ -21,6 +22,7 @@ const HATS = ["#E8541E", "#086958", "#C9543A", "#35455A", "#F5C451", "#E9DCC0"] 
 const BACKPACKS = ["#8F5B3A", "#35455A", "#C9543A", "#0E8A72"] as const;
 
 export interface Look {
+  character?: string;
   skin: string;
   hair: HairStyle;
   hairColor: string;
@@ -33,6 +35,10 @@ export interface Look {
   /** Cuánto mide y cuánto ocupa, comparado con el promedio. */
   height: number;
   girth: number;
+}
+
+export function chosenLook(look: Look, code: string): Look {
+  return { ...look, ...lookOf("", code), character: code, backpack: null };
 }
 
 const chance = (probability: number, random: Random): boolean => random() < probability;

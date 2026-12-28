@@ -31,6 +31,8 @@ export interface RimSeat {
 export interface Person extends Point3 {
   role: Role;
   look: Look;
+  /** Posición de la entrada, no el número de la credencial. */
+  entry?: number;
   /** Sin pintar es un lugar libre; pintada es alguien que se inscribió. */
   painted: boolean;
   /** Lleva la credencial colgada: ya entró. */
