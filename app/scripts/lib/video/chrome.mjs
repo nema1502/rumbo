@@ -15,7 +15,8 @@ const clockAt = (start) => `(() => {
   let rate = ${start}, from = 0, shown = 0;
   const at = (time) => shown + (time - from) * rate;
   performance.now = () => at(real());
-  window.requestAnimationFrame = (step) => frame((time) => step(at(time)));
+  // Atrasadas las animaciones, la hora que Chrome le da a cada cuadro ya viene atrasada: se le pasa la nuestra, y así es una sola.
+  window.requestAnimationFrame = (step) => frame(() => step(performance.now()));
   window.setTimeout = (run, ms = 0, ...args) => later(run, ms / rate, ...args);
   window.setInterval = (run, ms = 0, ...args) => every(run, ms / rate, ...args);
   window.__setRate = (next) => { const now = real(); shown = at(now); from = now; rate = next; };

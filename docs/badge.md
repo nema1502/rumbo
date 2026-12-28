@@ -44,13 +44,13 @@ The page of a badge says which event it was, the day, the hour and in what place
 
 ## What the wallet reads
 
-A wallet asks the contract who has the badge, what the collection is called and where its card is. The names of those functions are the ones of [SEP-50](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0050.md), so it does not need to know Rumbo. This is the same question that Freighter sends to its own server, about a badge from a run of `pnpm badge`. Those have no card or picture, because our site only shows the ones that it created:
+A wallet asks the contract who has the badge, what the collection is called and where its card is. The names of those functions are the ones of [SEP-50](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0050.md), so it does not need to know Rumbo. This is the same question that Freighter sends to its own server, about a badge from the sample event:
 
 ```bash
-curl -s "https://freighter-backend-v2.stellar.org/api/v1/collectibles?network=TESTNET" -H "content-type: application/json" -d '{"owner":"GA73NJUDS2B5LZ3Z2A5QHX5JCYDRL34VIWIBDFZOVUHQLH7CRHKPOJLJ","contracts":[{"id":"CB3LYXRRPW3HY7RMWUJLCCUOUGETT22J3QGCNPLKZYTKWLCVYQWXIS4M","token_ids":["3"]}]}'
+curl -s "https://freighter-backend-v2.stellar.org/api/v1/collectibles?network=TESTNET" -H "content-type: application/json" -d '{"owner":"GDOOAUTM4ULYWS5CIVQJMCA7IN4DFUVNISBPGQD37XEVNQJEYRNBLFVR","contracts":[{"id":"CA2FYIYCTHNNE62IQUIJJXCJ3W5LJVJS34WBCVASDGILQIYCP3GBJCMH","token_ids":["45"]}]}'
 ```
 
-It answers with the name of the event, the wallet that has it and its number. That server belongs to the wallet, not to us.
+It answers with the name of the event, the account that has it, its number and the address of its card. That server belongs to the wallet, not to us. [This is the page of that same badge](https://rumbo-eventos.vercel.app/insignia/CA2FYIYCTHNNE62IQUIJJXCJ3W5LJVJS34WBCVASDGILQIYCP3GBJCMH/45?lang=en). The ones from `pnpm badge` have no card or picture, because our site only shows those that it created.
 
 ## What it proves, and what it does not
 

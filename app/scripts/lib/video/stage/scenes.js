@@ -561,8 +561,9 @@ export function badge(root, { art, takes, words }, frame) {
   const { lit, falls, hit } = take.marks;
   const { medal, deep, drawing } = take.facts;
   const [far = NIGHT, middle = far, near = middle, hot = near] = take.facts.sky;
-  // La puerta la leyó, y con eso se enciende. Silencio. La medalla pega más grande que el celular y no se mueve más: lo que se va es lo otro
-  const [LIT, HIT, OPENS, ENDS] = pick([0.75, 2, 3.5, 5], [0.5, 1.5, 3, 4]);
+  // La puerta la leyó, y con eso se enciende: la ola de luz, las lámparas y el número. Silencio. La medalla pega más grande que el celular
+  // y no se mueve más: lo que se va es lo otro
+  const [LIT, HIT, OPENS, ENDS] = pick([0.7, 2.7, 4.2, 5.7], [0.5, 2.1, 3.6, 4.6]);
   const FALLS = HIT - (hit - falls) / 1000;
   const at = pick({ x: 1376, y: 540 }, { x: 540, y: 1240 });
   /** Con el golpe tiembla todo menos la medalla: es oro, y lo que cede es lo demás. Como en la app. */
@@ -593,7 +594,6 @@ export function badge(root, { art, takes, words }, frame) {
   Object.assign(door.style, { width: `${VERDICT.width}px`, height: `${VERDICT.height}px` });
   const verdict = new Reel(door, before, "gate");
   Object.assign(verdict.box.style, { width: "390px", height: "844px" });
-  verdict.show(before.marks.green + 250);
   // El dedo ya se fue
   verdict.touch(0, false);
 
@@ -630,6 +630,8 @@ export function badge(root, { art, takes, words }, frame) {
     draw(t) {
       // Lo que dijo la puerta se mete en la credencial, y ahí se enciende
       const enters = easeIn(part(t, LIT - 0.25, LIT + 0.02));
+      // Siempre el mismo cuadro. Se lo pide recién acá: al armar la escena las fotos todavía están guardadas
+      verdict.show(before.marks.green + 250);
       const doorAt = pick({ x: 510, y: 540, scale: 1.86 }, { x: 540, y: 640, scale: 2.1 });
       const [x, y] = [mix(doorAt.x, at.x, enters), mix(doorAt.y, at.y, enters)];
       door.style.visibility = enters < 1 ? "" : "hidden";
