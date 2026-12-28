@@ -92,7 +92,6 @@ export function TeamSignUp({ siteKey, action, slug, tone, look, event, isle, asl
       setAt(unready);
       return setWrong(t(mateProblem(mates[unready]!)!));
     }
-    if (check.pending) return;
     const data = new FormData();
     const token = check.take();
     if (token) data.set("turnstileToken", token);

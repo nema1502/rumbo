@@ -26,7 +26,7 @@ interface AccountSignUpProps extends SignUpProps {
 export function AccountSignUp({ pollarKey, session, allowsGuest, ...signUp }: AccountSignUpProps) {
   const { slug, tone, look, event, isle, asleep, ticket, hasFood, community } = signUp;
   const t = useT();
-  const account = useWalletSignUp({ pollarKey, session, slug, ticketId: ticket.id, amount: ticket.amount });
+  const account = useWalletSignUp({ siteKey: signUp.siteKey, pollarKey, session, slug, ticketId: ticket.id, amount: ticket.amount });
   const [answers, setAnswers] = useState<Answers>({ ...NOTHING_YET, name: session?.name ?? "", email: session?.email ?? "" });
   const [isGone, setGone] = useState(false);
   const { result, step } = account;

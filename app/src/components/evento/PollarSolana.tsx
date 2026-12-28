@@ -111,6 +111,7 @@ const ERRORES: Record<string, string> = {
   not_pollar_account: "evento.pollarSolana.error.cuenta",
   invalid_address: "evento.pollarSolana.error.cuenta",
   turnstile: "turnstile.error",
+  turnstile_limit: "turnstile.limit",
   list_only: "evento.pollarSolana.error.porLista",
   sold_out: "evento.pollarSolana.error.lleno",
   too_many: "evento.pollarSolana.error.muchos",
@@ -141,7 +142,7 @@ function IngresoSolana({ siteKey, pollarKey, slug, ticketId }: { siteKey: string
   }, [estado.profile?.name, nombre]);
 
   async function inscribir() {
-    if (!estado.address || enviando || check.pending) return;
+    if (!estado.address || enviando) return;
     setEnviando(true);
     setResultado(null);
     try {
@@ -191,7 +192,7 @@ function IngresoSolana({ siteKey, pollarKey, slug, ticketId }: { siteKey: string
           </div>
           {check.widget}
           <div className="fila">
-            <Boton type="submit" grande disabled={check.pending || !estado.address || enviando || !nombre.trim()} aria-busy={enviando || undefined}>
+            <Boton type="submit" grande disabled={!estado.address || enviando || !nombre.trim()} aria-busy={enviando || undefined}>
               {t("evento.pollarSolana.confirmar")}
             </Boton>
             <a className="enlace" href="/privacidad" target="_blank" rel="noopener">{t("nav.privacidad")}</a>

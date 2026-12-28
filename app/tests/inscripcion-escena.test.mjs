@@ -14,8 +14,9 @@ function open(file, name, props) {
   const scene = componente(`components/entry/${file}`, {
     ...SCENE_PARTS,
     "react-dom": { flushSync: (change) => change() },
+    "next/script": { default: "Script" },
     "next/link": { default: "a" },
-    "@/i18n/client.tsx": { useT: () => t },
+    "@/i18n/client.tsx": { useT: () => t, useLang: () => "es" },
     "@/components/aura/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
     "@/components/aura/Person.tsx": { Person: "Person" },
     "@/components/aura/camera.ts": { jump: (change) => change(), tick() {} },
@@ -38,9 +39,9 @@ function open(file, name, props) {
   };
 }
 
-const openSample = (action) =>
+const openSample = (action, siteKey = null) =>
   open("SampleScene.tsx", "SampleScene", {
-    eventId: "ev_1", slug: "muestra", headline: { name: "Muestra", when: "Ahora", where: "Santa Cruz" },
+    siteKey, eventId: "ev_1", slug: "muestra", headline: { name: "Muestra", when: "Ahora", where: "Santa Cruz" },
     tickets: [{ id: "general", name: "General", price: "Gratis", isFree: true }], start: 0, action,
   });
 
@@ -90,4 +91,28 @@ test("el nombre del equipo, igual", () => {
   assert.ok(team.shows("kit.equipo.errorNombre"));
   team.send({ equipo: "Los Cóndores" });
   assert.ok(team.shows("aura.pregunta.name") && team.shows("Los Cóndores"));
+});
+
+test("si el cuadro no carga se puede enviar la muestra, la inscripción individual y la del equipo", () => {
+  const sent = [];
+  const action = (_, data) => sent.push(data.get("turnstileToken"));
+  const sample = openSample(action, "publica");
+  sample.send({});
+  assert.deepEqual(sent, [null]);
+
+  const person = open("SignUpScene.tsx", "SignUpScene", {
+    siteKey: "publica", event: "Feria", ticket: null, amount: null, questions: ["name"],
+    answers: { name: "", email: "", avoids: [], avoidsToo: "", contact: false },
+    problem: null, note: () => null, onGo: (_, form, token) => sent.push(token),
+  });
+  person.send({ nombre: "Ana Quispe" });
+  assert.deepEqual(sent, [null, undefined]);
+
+  const team = open("TeamSignUp.tsx", "TeamSignUp", { siteKey: "publica", slug: "feria", event: "Feria", size: 3, action });
+  team.send({ equipo: "Los Cóndores" });
+  for (const [id, value] of [["nombre", "Ana Quispe"], ["correo", "ana@example.com"]]) {
+    nodes(team.render()).find(({ props }) => props.id === id && props.onValue).props.onValue(value);
+  }
+  team.send({});
+  assert.deepEqual(sent, [null, undefined, null]);
 });

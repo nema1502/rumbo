@@ -129,9 +129,21 @@ for (const lang of ["es", "en"]) {
   test(`la página abre, nombra a quienes trabajan con Rumbo y habla como el resto (${lang})`, async () => {
     const { default: pagina } = await import("../src/app/privacidad/page.tsx");
     const pedido = { type: "request", phase: "render", headers: new Headers({ [LANG_HEADER]: lang }) };
-    const arbol = await workAsyncStorage.run({ route: "/privacidad" }, () => workUnitAsyncStorage.run(pedido, pagina));
-    const html = dibujar(() => createElement(SearchParamsContext.Provider, { value: new URLSearchParams() }, arbol), {}, lang);
-    const dice = html.replaceAll("&#x27;", "'");
+    async function abrir() {
+      const arbol = await workAsyncStorage.run({ route: "/privacidad" }, () => workUnitAsyncStorage.run(pedido, pagina));
+      const html = dibujar(() => createElement(SearchParamsContext.Provider, { value: new URLSearchParams() }, arbol), {}, lang);
+      return html.replaceAll("&#x27;", "'");
+    }
+    process.env.TURNSTILE_SITE_KEY = "publica";
+    delete process.env.TURNSTILE_SECRET_KEY;
+    const dice = await abrir();
+    assert.doesNotMatch(dice, /Cloudflare/);
+    process.env.TURNSTILE_SECRET_KEY = "privada";
+    const activo = await abrir();
+    delete process.env.TURNSTILE_SECRET_KEY;
+    delete process.env.TURNSTILE_SITE_KEY;
+    assert.match(activo, /Cloudflare/);
+    assert.ok(activo.includes(privacidad[lang].cloudflare));
     for (const texto of ["Vercel", "Supabase", "Pollar", "Stellar", ...Object.values(parts).flat()]) assert.ok(dice.includes(texto), texto);
     // Las palabras que no van en ningún texto (textos.test.mjs).
     assert.doesNotMatch(JSON.stringify(privacidad[lang]), /·|\b(hash|cadena|chain|blockchain|redes?|network|direcci[oó]n|address|wallet|billetera|token|nft|contrato|contract|xlm)\b/i);

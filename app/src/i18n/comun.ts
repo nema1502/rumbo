@@ -5,6 +5,7 @@ import type { AreaDictionary } from "./types.ts";
 export const comun = {
   es: {
     "turnstile.pending": "Verificando que sos una persona…",
+    "turnstile.limit": "Demasiadas inscripciones sin verificar desde esta conexión. Probá de nuevo en unos minutos.",
     "turnstile.error": "No pudimos verificar que sos una persona. Volvé a intentar.",
     "marca.nombre": "Rumbo",
     "marca.lema": "Tu evento entero en un QR",
@@ -75,6 +76,7 @@ export const comun = {
   },
   en: {
     "turnstile.pending": "Checking that you’re human…",
+    "turnstile.limit": "Too many unverified registrations from this connection. Try again in a few minutes.",
     "turnstile.error": "We couldn’t verify that you’re human. Please try again.",
     "marca.nombre": "Rumbo",
     "marca.lema": "Your whole event in one QR code",

@@ -28,6 +28,7 @@ export interface OpenSession {
 }
 
 interface WalletSignUpOptions {
+  siteKey: string | null;
   pollarKey: string;
   session: OpenSession | null;
   slug: string;
@@ -59,7 +60,7 @@ const ACCOUNT_WAIT_MS = 90_000;
 const USDC_TRIES = 8;
 const USDC_EVERY_MS = 3000;
 
-export function useWalletSignUp({ pollarKey, session, slug, ticketId, amount }: WalletSignUpOptions): WalletSignUp {
+export function useWalletSignUp({ siteKey, pollarKey, session, slug, ticketId, amount }: WalletSignUpOptions): WalletSignUp {
   const t = useT();
   const router = useRouter();
   // Sin sesión no hace falta cargar Pollar: se entra en /entrar.
@@ -71,6 +72,13 @@ export function useWalletSignUp({ pollarKey, session, slug, ticketId, amount }: 
   const [retryCheck, setRetryCheck] = useState<WalletSignUp["retryCheck"]>(null);
   const [result, setResult] = useState<WalletFormState>({});
   const [isLate, setLate] = useState(false);
+
+  // Sin botón en esta pantalla: si el cuadro no carga seguimos por el límite estricto.
+  useEffect(() => {
+    if (!retryCheck) return;
+    const timer = setTimeout(() => retryCheck(null), 8000);
+    return () => clearTimeout(timer);
+  }, [retryCheck]);
 
   // Si Pollar tarda demasiado en crear la cuenta, se sigue igual: el servidor la crea.
   useEffect(() => {
@@ -130,10 +138,10 @@ export function useWalletSignUp({ pollarKey, session, slug, ticketId, amount }: 
       }
       // Siteverify ya consumió la respuesta anterior. La espera muestra un cuadro nuevo por vuelta.
       let turnstileToken;
-      if (answers.turnstileToken) {
-        turnstileToken = await new Promise<string | null>((resolve) => setRetryCheck(() => resolve));
+      if (siteKey) {
+        const fresh = await new Promise<string | null>((resolve) => setRetryCheck(() => resolve));
         setRetryCheck(null);
-        if (!turnstileToken) return { error: t("turnstile.error") };
+        turnstileToken = fresh ?? undefined;
       }
       answer = await proveAndRegister(from, address, { ...answers, turnstileToken });
     }

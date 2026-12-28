@@ -89,7 +89,6 @@ export function SignUpScene({ siteKey, tone, look, event, ticket, amount, isle, 
    * lo escrito, y lo repite apenas puede. Como en una acción los cambios esperan su turno, los que se tienen que ver ya van con flushSync.
    */
   const go = (written: FormData) => {
-    if (isLast && check.pending) return;
     const given = question === "diet" ? answers : { ...answers, [question]: String(written.get(PERSON_FIELDS[question].id) ?? "") };
     const trouble = problemWith(question, given);
     flushSync(() => {
@@ -123,7 +122,7 @@ export function SignUpScene({ siteKey, tone, look, event, ticket, amount, isle, 
             {isLast && check.widget}
             <div className="signup-go">
               {isLast && <PriceSticker t={t} amount={amount} />}
-              <Boton type="submit" disabled={(Boolean(busy) || check.pending) && isLast}>
+              <Boton type="submit" disabled={Boolean(busy) && isLast}>
                 {t(isLast ? (amount === null ? "aura.voy" : "aura.pagar") : "aura.seguir")}
               </Boton>
             </div>

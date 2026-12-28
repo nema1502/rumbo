@@ -73,7 +73,7 @@ export function SampleScene({ siteKey, eventId, slug, tone, look, headline, isle
    * apenas puede. Si tocó varias veces, vale una.
    */
   const enter = (character: FormData) => {
-    if (isSent.current || check.pending) return;
+    if (isSent.current) return;
     const token = check.take();
     if (token) character.set("turnstileToken", token);
     isSent.current = true;
@@ -103,7 +103,7 @@ export function SampleScene({ siteKey, eventId, slug, tone, look, headline, isle
           <>
             {state.error && <Aviso tono="alerta">{state.error}</Aviso>}
             {check.widget}
-            <Boton type="submit" grande disabled={check.pending}>
+            <Boton type="submit" grande>
               {t("aura.muestra.entrar")}
             </Boton>
             <div className="scene-note">
