@@ -207,7 +207,7 @@ test("cada llamada a un contrato ofrece más que el mínimo: con la red llena, e
   t.after(() => { globalThis.__rumboRpc = antes; });
   globalThis.__rumboRpc = { getAccount: async (cuenta) => new Account(cuenta, "100") };
   const contrato = StrKey.encodeContract(Buffer.alloc(32, 7));
-  assert.equal(Number((await stellar.buildInvoke(contrato, "attendees", [])).fee), 100_000);
+  assert.equal(Number((await stellar.buildInvoke(contrato, "attendees", [])).fee), 1_000_000);
 });
 
 test("quien manda por un canal o por la patrocinadora no se entera de que el primer número era viejo", async () => {
