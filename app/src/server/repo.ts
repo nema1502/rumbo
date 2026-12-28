@@ -48,6 +48,8 @@ export interface EventRecord {
   published: boolean;
   /** Si se inscribe por equipos (la hackatón). */
   teamSignup: boolean;
+  /** Casilla del panel. Para decidir si se puede inscribir, usar isListOnly. */
+  listOnly: boolean;
   /** La cuenta de organizador que lo creó (organizers.id), o null: los de muestra y los del servidor MCP no tienen dueño. */
   organizerId: string | null;
   createdAt: string;
@@ -69,6 +71,7 @@ export interface NewEvent {
   template?: string | null;
   published?: boolean;
   teamSignup?: boolean;
+  listOnly?: boolean;
   organizerId?: string | null;
   /** Solo para crear las muestras internas. */
   countsInMetrics?: boolean;
@@ -518,6 +521,7 @@ export interface Repo {
   /** Lo mismo, pero si ese slug ya lo tiene otro evento devuelve null en vez de fallar (crear desde una plantilla prueba otro). */
   createEventIfSlugFree(input: NewEvent): Promise<EventRecord | null>;
   resumeSample(id: string, proof: SampleProof): Promise<boolean>;
+  supportsListOnly(): Promise<boolean>;
   updateEvent(id: string, patch: EventPatch): Promise<EventRecord>;
 
   // Tipos de entrada
@@ -737,6 +741,7 @@ function rowToEvent(row: Row): EventRecord {
     template: strOrNull(row.template),
     published: bool(row.published),
     teamSignup: bool(row.team_signup),
+    listOnly: bool(row.list_only),
     organizerId: strOrNull(row.organizer_id),
     createdAt: str(row.created_at),
   };
@@ -955,10 +960,12 @@ export class SqlRepo implements Repo {
     const id = randomUUID();
     // Sin la 038 todavía se pueden crear eventos comunes; con ella cuentan por defecto.
     const excluded = input.countsInMetrics === false;
+    // Antes de la 043 se puede crear normalmente. No degradar una lista explícita a inscripción abierta.
+    const restricted = input.listOnly === true;
     const inserted = await this.db.run(
       `INSERT INTO events (id, slug, name, description, starts_at, ends_at, timezone, place, venue, organizer_name,
-         organizer_account, contract_id, capacity, created_at, template, published, team_signup, organizer_id${excluded ? ", counts_in_metrics" : ""})
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${excluded ? ", ?" : ""})${ifSlugFree ? " ON CONFLICT (slug) DO NOTHING" : ""}`,
+         organizer_account, contract_id, capacity, created_at, template, published, team_signup, organizer_id${excluded ? ", counts_in_metrics" : ""}${restricted ? ", list_only" : ""})
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${excluded ? ", ?" : ""}${restricted ? ", ?" : ""})${ifSlugFree ? " ON CONFLICT (slug) DO NOTHING" : ""}`,
       [
         id,
         input.slug,
@@ -979,6 +986,7 @@ export class SqlRepo implements Repo {
         input.teamSignup === true,
         input.organizerId ?? null,
         ...(excluded ? [false] : []),
+        ...(restricted ? [true] : []),
       ],
     );
     if (ifSlugFree && inserted === 0) return null;
@@ -1019,6 +1027,14 @@ export class SqlRepo implements Repo {
     return (await this.db.run(`UPDATE events SET counts_in_metrics = FALSE WHERE id = ? AND organizer_id IS NULL AND (${condition})`, params)) === 1;
   }
 
+  // En Postgres la 043 puede llegar después del despliegue. No cachear su ausencia.
+  async supportsListOnly(): Promise<boolean> {
+    if (this.db.dialect !== "postgres") return true;
+    return Boolean(await this.db.one(
+      "SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid = 'events'::regclass AND attname = 'list_only' AND NOT attisdropped",
+    ));
+  }
+
   async updateEvent(id: string, patch: EventPatch): Promise<EventRecord> {
     const columns: Record<string, SqlValue> = {};
     if (patch.name !== undefined) columns.name = patch.name;
@@ -1035,6 +1051,7 @@ export class SqlRepo implements Repo {
     if (patch.template !== undefined) columns.template = patch.template;
     if (patch.published !== undefined) columns.published = patch.published;
     if (patch.teamSignup !== undefined) columns.team_signup = patch.teamSignup;
+    if (patch.listOnly !== undefined) columns.list_only = patch.listOnly;
     if (patch.organizerId !== undefined) columns.organizer_id = patch.organizerId;
     await this.update("events", id, columns);
     const event = await this.getEventById(id);

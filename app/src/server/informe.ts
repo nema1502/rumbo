@@ -3,6 +3,7 @@
 // Números y identificadores públicos, nunca personas: nada de nombres ni de correos. Lo usan
 // scripts/informe.mjs, scripts/paquete-embajadores.mjs y, sumado entre eventos, scripts/pagina-publica.mjs;
 // el JSON que devuelve es el mismo que acepta `--datos`.
+import { getDb } from "./base/index.ts";
 import { reportNetwork, type ReportNetwork } from "./explorador.ts";
 import { getLastChainSync, getPanelState } from "./panel.ts";
 import { getRepo, type BenefitKind, type EventRecord, type Repo } from "./repo.ts";
@@ -74,7 +75,7 @@ export interface EventReportData {
    */
   sponsor: { name: string; benefit: string | null; contactsShared: number | null; visits?: number | null } | null;
   /** El sorteo comprobable: el enlace a su comprobante, el que quien organiza anotó con el ganador en el panel. */
-  raffle: { proofUrl: string | null } | null;
+  raffle: { proofUrl: string | null; sha256?: string } | null;
   /** Los stands de quienes auspician (src/server/stands.ts: getEventStandsReport), solo números. Vacío si el evento no tiene. */
   stands?: ReportStand[];
   /** La ruta de stands: la meta, cuántas personas participaron y cuántas la completaron. Null sin stands. */
@@ -177,8 +178,15 @@ export async function buildEventReportData(event: EventRecord, repo: Repo = getR
       : null;
 
   // El comprobante del sorteo: el que anotó quien organiza con el último ganador (src/server/sorteo.ts).
-  const proofUrl = state.raffle?.winners.at(-1)?.proofUrl ?? null;
-  const raffle = proofUrl || state.benefits.some((b) => b.kind === "prize" && b.granted > 0) ? { proofUrl } : null;
+  const winner = state.raffle?.winners.at(-1);
+  const proofUrl = winner?.proofUrl ?? null;
+  const raffle: EventReportData["raffle"] = proofUrl || state.benefits.some((b) => b.kind === "prize" && b.granted > 0) ? { proofUrl } : null;
+  if (raffle && state.raffle && winner) {
+    // La misma fila que eligió el panel, aun si dos ganadores comparten hora o comprobante. Va entera porque, hasta que se aplique la
+    // migración 042, la columna de la huella no está: el informe sale igual, sin ella.
+    const row = await getDb().one("SELECT * FROM raffle_winners WHERE benefit_id = ? AND pass_id = ?", [state.raffle.prize.id, winner.passId]);
+    if (row?.list_sha256) raffle.sha256 = String(row.list_sha256);
+  }
 
   const e = state.event;
   return {
