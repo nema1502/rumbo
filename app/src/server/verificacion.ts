@@ -1,6 +1,6 @@
 // La verificación pública de la asistencia: lo que muestra /v/<pase>?c=<código> y lo que lleva el QR
 // del certificado (scripts/certificados.mjs). Dice si esa persona entró al evento, cuándo, y con qué
-// transacción quedó en Stellar. El código es un HMAC del pase con la raíz secreta del evento (la misma de
+// transacción quedó en la red del evento. El código es un HMAC del pase con la raíz secreta del evento (la misma de
 // src/server/qr-keys.ts, con otro dominio que la semilla de cada credencial): con el enlace del certificado
 // no se puede armar una credencial, y sin el código no se puede recorrer los ids de pase para sacar nombres
 // (un id solo tiene cuarenta bits).
@@ -11,7 +11,7 @@ import { base32Encode, constantTimeEqual, isValidPassId } from "../lib/qr-codec.
 import { archivedReceipt, type ArchivedReceipt } from "./evidencia.ts";
 import { baseUrl } from "./env.ts";
 import { getEventQrKeys } from "./qr-keys.ts";
-import { explorerUrl, reportNetwork, type ReportNetwork } from "./explorador.ts";
+import { eventReportNetwork, explorerUrl, type ReportNetwork } from "./explorador.ts";
 import { getRepo, type EventRecord, type Pass, type Repo } from "./repo.ts";
 
 /** Lo que separa la firma del certificado de la firma del QR de la credencial. */
@@ -48,7 +48,7 @@ export type AttendanceVerification =
       role: CredentialKind;
       checkedIn: boolean;
       checkedInAt: string | null;
-      /** El enlace a la transacción de entrada en stellar.expert, si ya llegó al contrato. */
+      /** El enlace a la transacción de entrada en el explorador, si ya llegó al contrato. */
       txUrl: string | null;
       archivedReceipt: ArchivedReceipt | null;
       network: ReportNetwork;
@@ -84,7 +84,7 @@ export async function verifyAttendance(passId: string, code: string | null | und
   const expected = certificateCode(id, (await getEventQrKeys(view.event.id)).credentialRoot);
   if (!constantTimeEqual(expected, given)) return { found: false };
 
-  const network = reportNetwork();
+  const network = eventReportNetwork([view.ticketType.contractId, view.event.contractId]);
   const checkedIn = view.pass.status === "checked_in";
   const entry = checkedIn ? await firstEntry(id, view.pass.checkedInAt, repo) : { at: null, txHash: null };
   const archived = entry.txHash ? await archivedReceipt(view.event.id, entry.txHash) : null;

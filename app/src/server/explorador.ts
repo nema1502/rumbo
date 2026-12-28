@@ -1,15 +1,25 @@
 // Los enlaces al explorador público donde cualquiera puede abrir un contrato o una transacción: stellar.expert en
-// Stellar, el explorador de Solana con RUMBO_CHAIN=solana. Los usan el informe del evento, la página de verificación
+// Stellar, el explorador de Solana en Solana. Los usan el informe del evento, la página de verificación
 // de los certificados y el servidor MCP.
 import { getEnv } from "./env.ts";
+import { contractChain } from "./red-evento.ts";
 import { isSolanaAddress, isSolanaSignature, solanaEnabled, solanaExplorerUrl } from "./solana/index.ts";
 
-/** La red del servidor: la de Stellar como la nombra stellar.expert ("testnet" o "public"), o "solana". */
+/** La red del informe: la de Stellar como la nombra stellar.expert ("testnet" o "public"), o "solana". */
 export type ReportNetwork = "testnet" | "public" | "solana";
 
 /** La red del servidor como la nombra el explorador. */
 export function reportNetwork(): ReportNetwork {
   return solanaEnabled() ? "solana" : stellarNetwork();
+}
+
+/** Los contratos del evento fijan la red. Sin dirección reconocible se conserva la del servidor. */
+export function eventReportNetwork(contractIds: readonly (string | null)[]): ReportNetwork {
+  for (const id of contractIds) {
+    const chain = contractChain(id);
+    if (chain) return chain === "solana" ? "solana" : stellarNetwork();
+  }
+  return reportNetwork();
 }
 
 function stellarNetwork(): "testnet" | "public" {
