@@ -30,13 +30,13 @@ interface Air {
   light: "day" | "night";
   sky: string;
   ink: string;
-  /** De qué color van los datos cortos. */
+  /** El fondo de los datos cortos: casi opaco, porque un lugar de nombre largo llega hasta la isla y se tiene que leer igual. */
   chip: string;
 }
 
 /** Una isla con playa se ve de día; una en órbita, de noche, con sus luces prendidas. Sin isla, el bloque oscuro de la marca. */
 function airOf(cover: EventCoverData | undefined): Air {
-  const night = { light: "night", ink: OG_COLORS.texto, chip: "rgba(247, 242, 232, 0.16)" } as const;
+  const night = { light: "night", ink: OG_COLORS.texto, chip: "rgba(48, 56, 69, 0.92)" } as const;
   if (!cover) return { ...night, sky: OG_COLORS.fondo };
   if (cover.look.theme === "orbit") return { ...night, sky: paintFor(cover.look, "night")("deep") };
   return { light: "day", ink: OG_COLORS.fondo, chip: "rgba(255, 255, 255, 0.82)", sky: paintFor(cover.look, "day")("tint") };

@@ -1,0 +1,51 @@
+# Why Rumbo
+
+Who has this problem, what we have seen ourselves, and what is still a guess.
+
+## What happens today
+
+Inviting people is easy: there are good tools for that. The rest of the day still runs on paper and a spreadsheet. A week later, the sponsor gets a number that someone remembers.
+
+## What we have seen ourselves
+
+One of us has hosted, alone or with others, [18 community events](https://luma.com/user/usr-SGB2SamT5N12kpW) in Santa Cruz, La Paz and El Alto since October 2025. The counter on that page says more, because it adds some that did not take place. At the workshop of 22 August, 49 guests were confirmed and 35 were checked in.
+
+[We replayed that Saturday on Rumbo](replay.md), with its real minutes and invented names. A sponsor who pays per person pays for 35, and the money of the other 14 goes back.
+
+That day's list also says 35. But the organizer writes that list, and in a deal like this one the organizer is also who gets paid. Here, two phones sign for each person.
+
+## What others have said in public
+
+None of them uses Rumbo:
+
+- "The single most important thing is to keep an accurate count for lunch, and as part of check in we struggled with that." [Andy Warren](https://www.sqlservercentral.com/blogs/notes-on-went-well-what-we-could-have-done-better-from-sqlsaturday-8), organizer of SQLSaturday in Orlando, 2008.
+- "The official number was short." [Sebastián Acuña](https://builder.aws.com/content/3GxyEFDs4y78GsXjcCiNTLtXnrd/todo-el-evento-en-un-solo-lugar-como-construi-la-plataforma-del-aws-student-community-day-colombia-2026), AWS Student Community Day Colombia, 2026. The volunteers could not be at the door all the time, so the list said 405. He went back over the badges, the meals, the rooms and the stamps of that day, and it became 475 (our translation). He built [his own open source platform](https://github.com/heysebitas/aws-community-day-kit) for that event.
+
+An empty door would hurt here too: nobody counts without being read. What Rumbo does is catch it early. A table refuses a pass that was not scanned at the door, so whoever slipped past it shows up at the first coffee, and not weeks later in a spreadsheet.
+
+## Who already pays per person who came
+
+None of these programs uses Rumbo either:
+
+- **MLH** pays its Hacktoberfest Hack Days back at [a rate multiplied by the verified check-ins](https://hacktoberfest-handbook.mlh.com/reimbursements), up to 50 people. "Registrations, online participation, and advance or remote check-ins do not count." In the United States, 30 verified check-ins are worth up to 210 dollars. The check-in has to be on MLH's own platform.
+- **Microsoft** has [an offer for user groups](https://plainsightevents.com/microsoft): food at 15 dollars per in-person attendee, up to 750 for each meeting. It asks for how many registered, how many came, and a photo.
+- **Stellar's ambassador program** does not pay per person, but it counts an event only with [at least twenty verified attendees](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting). The proof is photos and a spreadsheet with their emails.
+
+So the deal exists. What is missing is a count that both sides can believe: one built a closed platform for it, and the others trust the organizer. At 15 dollars per person, the 14 empty seats of that Saturday are 210 dollars.
+
+## Who it is for
+
+People who run free community events of about 30 to 500 people with a sponsor: meetups, hackathons, university clubs, Stellar chapters.
+
+They are many, and they repeat. Google Developer Groups has [over 1,000 chapters in more than 140 countries](https://developers.google.com/community/devfest/faq), AWS has [more than 590 user groups](https://builder.aws.com/community/user-groups), and Major League Hacking planned [over 200 student hackathons](https://blog.mlh.com/welcome-to-the-2026-hackathon-season-07-08-2025) for its 2026 season. None of them uses Rumbo: they say how common the problem is, not how big we are.
+
+## How it would pay for itself
+
+Free events stay free, for whoever organizes and for whoever comes. Rumbo would earn only when money moves:
+
+- **On what people buy** (a paid ticket, a T-shirt, a workshop), a small fee. The ticket contract already splits it in the same operation: 2.5 percent on testnet.
+- **From sponsors**, per event, for the count and the report.
+
+## What is still a guess
+
+That a sponsor would pay per person with this, and how much Rumbo can charge. No sponsor has done it yet, and nobody outside the team has run an event on Rumbo. Those are the next two things that we want to test.

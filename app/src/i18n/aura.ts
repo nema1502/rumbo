@@ -33,6 +33,7 @@ export const aura = {
     "aura.equipo.nombre.ejemplo": "Los Cóndores",
     "aura.equipo.otra": "¿Quién más?",
     "aura.equipo.sumar": "Sumar a alguien",
+    "aura.equipo.correos": "El correo de cada quien es solo para su credencial.",
     "aura.equipo.vamos": "Vamos",
     "aura.equipo.espera": "Preparando sus lugares",
     "aura.equipo.listo": "Ya tienen su lugar. Pasale a cada quien su enlace.",
@@ -48,7 +49,7 @@ export const aura = {
     "aura.evento.enEquipo": "En equipo",
     "aura.evento.sumarnos": "Sumarnos",
 
-    "aura.muestra.entrar": "Entrar",
+    "aura.muestra.entrar": "Sacar mi credencial",
     "aura.muestra.otro": "Darme otro personaje",
     "aura.muestra.verdad": "Gratis. Nombre inventado, plata de prueba.",
     "aura.muestra.inventate": "Inventate un nombre. Plata de prueba.",
@@ -84,6 +85,7 @@ export const aura = {
     "aura.equipo.nombre.ejemplo": "The Condors",
     "aura.equipo.otra": "Who else?",
     "aura.equipo.sumar": "Add someone",
+    "aura.equipo.correos": "Each person's email is only for their pass.",
     "aura.equipo.vamos": "Let's go",
     "aura.equipo.espera": "Saving your spots",
     "aura.equipo.listo": "You have your spots. Give everyone their link.",
@@ -99,7 +101,7 @@ export const aura = {
     "aura.evento.enEquipo": "As a team",
     "aura.evento.sumarnos": "Join",
 
-    "aura.muestra.entrar": "Walk in",
+    "aura.muestra.entrar": "Get my pass",
     "aura.muestra.otro": "Give me another character",
     "aura.muestra.verdad": "Free. Made-up name, test money.",
     "aura.muestra.inventate": "Make up a name. Test money.",

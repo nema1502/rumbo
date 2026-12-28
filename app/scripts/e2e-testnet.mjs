@@ -412,10 +412,22 @@ try {
   check(paseGratis?.status === "active" && Boolean(paseGratis.account), `pass ${paseGratis?.id} is active, with its account ${paseGratis?.account}`);
   if (paseGratis?.txHash) tx(`free registration of ${gratis.nombre} (register, pass number ${paseGratis.chainNumber})`, paseGratis.txHash);
   const claveGratis = await getAccessKey(paseGratis.id);
-  const correos = readdirSync(join(APP_DIR, DATOS, "correos")).filter((f) => f.includes(gratis.correo));
-  const correo = correos.length ? readFileSync(join(APP_DIR, DATOS, "correos", correos.at(-1)), "utf8") : "";
-  check(correo.includes(`/p/${paseGratis.id}?k=${encodeURIComponent(claveGratis)}`), `the email with the personal link was written to app/${DATOS.replace(/^\.\//, "")}/correos (in test mode no email goes out)`);
-  check(!/\bS[A-Z2-7]{55}\b/.test(correo), "the email carries no secret key");
+  // A una dirección nueva se le pide primero que la confirme. Recién ahí va el enlace.
+  const suCorreo = () => readdirSync(join(APP_DIR, DATOS, "correos")).filter((f) => f.includes(gratis.correo)).sort().map((f) => readFileSync(join(APP_DIR, DATOS, "correos", f), "utf8"));
+  const [pedido = ""] = suCorreo();
+  const token = /\/confirmar\?lang=en#([\w-]{43})/.exec(pedido)?.[1];
+  check(Boolean(token) && !pedido.includes("/p/"), `the first email to a new address only asks to confirm it, without the link. It was written to app/${DATOS.replace(/^\.\//, "")}/correos (in test mode no email goes out)`);
+  // La primera visita compila la página, y mientras tanto next dev puede contestar otra cosa: se insiste, como quien recarga.
+  let abierta = await pedir("/confirmar?lang=en");
+  for (let i = 0; i < 5 && abierta.status !== 200; i++) {
+    await sleep(2000);
+    abierta = await pedir("/confirmar?lang=en");
+  }
+  check(abierta.status === 200 && suCorreo().length === 1, `opening that page confirms nothing by itself: mail filters open links on their own (${abierta.status}, ${suCorreo().length} email)`);
+  const confirmado = await json("/api/confirmar", { token });
+  check(confirmado.status === 200 && suCorreo().at(-1)?.includes(`/p/${paseGratis.id}?k=${encodeURIComponent(claveGratis)}`), "once confirmed, the email with the personal link is written");
+  check((await json("/api/confirmar", { token })).status === 400, "that confirmation works only once");
+  check(!/\bS[A-Z2-7]{55}\b/.test(suCorreo().join("\n")), "the emails carry no secret key");
 
   paso(`${almuerzo.nombre} buys the ticket with lunch: buy, with ${entradaPaga.priceUsdc} test USDC from their account`);
   inicio = Date.now();

@@ -38,8 +38,13 @@ export const pase = {
     // La hoja que asoma debajo de la escena
     "pase.hoja.guardar": "Abrila sin señal",
     "pase.hoja.senal": "Sin señal",
+    "pase.hoja.whatsapp": "A mi WhatsApp",
     "pase.hoja.imprimir": "Imprimir",
+    "pase.hoja.certificado": "Certificado",
     "pase.hoja.comprobar": "Comprobalo vos",
+
+    // Lo que la persona se manda a su propio chat, para no perder la credencial
+    "pase.whatsapp": "Mi credencial para {evento}. Es personal: quien tiene este enlace la abre.\n{enlace}",
 
     // Lo que se escucha cuando pasa algo
     "pase.pasos": "Tus pasos",
@@ -78,8 +83,12 @@ export const pase = {
 
     "pase.hoja.guardar": "Open it offline",
     "pase.hoja.senal": "Offline",
+    "pase.hoja.whatsapp": "To my WhatsApp",
     "pase.hoja.imprimir": "Print",
+    "pase.hoja.certificado": "Certificate",
     "pase.hoja.comprobar": "Check it yourself",
+
+    "pase.whatsapp": "My pass for {evento}. It is personal: whoever has this link can open it.\n{enlace}",
 
     "pase.pasos": "Your steps",
     "pase.aviso.entraste": "You are in. With you, we are {n}.",

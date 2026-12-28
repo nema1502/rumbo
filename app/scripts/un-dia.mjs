@@ -59,7 +59,7 @@ if (!process.env.STELLAR_SPONSOR_SECRET) loadEnv();
 // Los correos de esta gente no son de nadie: no sale ninguno, tampoco con el entorno de una app publicada.
 process.env.RUMBO_MAILER = "dev";
 if (process.env.NODE_ENV === "production") delete process.env.NODE_ENV;
-globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "none" }) };
+globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
 
 /** La misma semilla para el mismo evento, corrida tras corrida, sin guardarla en ningún lado. */
 const serverKey = Keypair.fromSecret(process.env.STELLAR_GATE_SECRET || process.env.STELLAR_SPONSOR_SECRET).rawSecretKey();

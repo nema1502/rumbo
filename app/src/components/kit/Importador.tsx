@@ -323,6 +323,7 @@ export function Importador({ slug, volverA }: { slug: string; volverA: string })
 
   const { summary, faltan, runId } = estado;
   const sinCorreo = summary.linkOnly ?? 0;
+  const enEspera = summary.emailsHeld ?? 0;
   const fallas = faltan > 0 ? (summary.failures ?? []) : [];
   const enlacesCsv = `/api/admin/${slug}/importar?importacion=${encodeURIComponent(runId)}&formato=csv`;
   return (
@@ -339,6 +340,7 @@ export function Importador({ slug, volverA }: { slug: string; volverA: string })
         {(summary.resumed ?? 0) > 0 && <Aviso>{t("kit.importar.retomadas", { n: summary.resumed })}</Aviso>}
         {summary.emailsSent > 0 && <Aviso tono="listo">{t("kit.importar.correos", { n: summary.emailsSent })}</Aviso>}
         {sinCorreo > 0 && <Aviso tono="alerta">{t("kit.importar.sinCorreo", { n: sinCorreo })}</Aviso>}
+        {enEspera > 0 && <Aviso>{t("kit.importar.enEspera", { n: enEspera })}</Aviso>}
         {summary.emailsFailed > 0 && <Aviso>{t("kit.importar.correosFallaron", { n: summary.emailsFailed })}</Aviso>}
         {faltan > 0 && <Aviso tono="alerta">{t("kit.importar.faltan", { n: faltan })}</Aviso>}
         {fallas.length > 0 && (

@@ -4,6 +4,7 @@
 // contrato y trae lo que falte.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Recibo } from "@/components/verificacion/Recibo.tsx";
 import { Comprobar } from "@/components/Comprobar.tsx";
 import { Aviso, Boton, BotonEnlace, Campo, Chip, Tarjeta } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
@@ -25,6 +26,9 @@ import { CompartirPanel } from "./CompartirPanel.tsx";
 import { EditarEvento } from "./EditarEvento.tsx";
 import { EnlaceDelEvento } from "./EnlaceDelEvento.tsx";
 import { Contador } from "./Contador.tsx";
+import { CasillaImpresion, ImprimirElegidas } from "./ImprimirPases.tsx";
+import { requestPersonLink } from "./person-link.ts";
+import { SendOnWhatsApp } from "./SendOnWhatsApp.tsx";
 import { TuEquipo } from "./TuEquipo.tsx";
 import { VotacionPanel } from "@/components/voto/VotacionPanel.tsx";
 
@@ -87,6 +91,7 @@ export function PanelCliente({
   const [conexion, setConexion] = useState<Conexion>("ok");
   const [cadena, setCadena] = useState<EstadoCadena>({ busy: false, result: initial.lastChainSync, error: null });
   const [query, setQuery] = useState("");
+  const [elegidas, setElegidas] = useState(() => new Set<string>());
   const [origin, setOrigin] = useState("");
   /** El código de puesto que se está cambiando, y si el último cambio falló. */
   const [cambiando, setCambiando] = useState<string | null>(null);
@@ -211,6 +216,15 @@ export function PanelCliente({
     }
   }
 
+  function elegirPase(id: string, marcada: boolean) {
+    setElegidas((antes) => {
+      const nuevas = new Set(antes);
+      if (marcada) nuevas.add(id);
+      else nuevas.delete(id);
+      return nuevas;
+    });
+  }
+
   const q = normalizeSearch(query);
   const visibles = useMemo(
     () => (q ? state.passes.filter((p) => normalizeSearch(p.name).includes(q) || p.id.toLowerCase().includes(q)) : state.passes),
@@ -249,6 +263,7 @@ export function PanelCliente({
           </span>
           {state.pendingSync > 0 && <Chip estado="pendiente">{t("panel.porSincronizar", { n: state.pendingSync })}</Chip>}
         </p>
+        {state.syncDelayed && <p className="chico">{t("panel.demoraServidor")}</p>}
         <h1>{event.name}</h1>
         <p className="bajada">
           {when.date}, {when.time}, {lugar}. {t("panel.bajada")}
@@ -495,10 +510,11 @@ export function PanelCliente({
         ) : (
           <ul className="tabla-pases">
             {visibles.map((pass) => (
-              <FilaPase key={pass.id} pass={pass} slug={slug} onVencida={() => setConexion("vencida")} />
+              <FilaPase key={pass.id} pass={pass} slug={slug} evento={event.name} elegida={elegidas.has(pass.id)} onElegir={elegirPase} onVencida={() => setConexion("vencida")} />
             ))}
           </ul>
         )}
+        <ImprimirElegidas slug={slug} passes={state.passes} elegidas={elegidas} onDesmarcar={() => setElegidas(new Set())} />
       </section>
 
       {/* Con la clave se sale de este panel; con la cuenta se cierra la sesión en este navegador (Mis eventos queda arriba). */}
@@ -513,17 +529,26 @@ export function PanelCliente({
       )}
 
       {/* Lo que contestó la verificación, pegado a su botón: arriba, junto a los contadores, no se veía que había contestado. */}
-      <div role="status">
-        <DetalleCadena cadena={cadena} nombreDe={nombreDe} timezone={state.event.timezone} />
-      </div>
-      <div className="panel-accion">
-        <p className="panel-accion-estado" suppressHydrationWarning>
-          {cadena.result ? t("panel.cadena.ultima", { fecha: fechaHora(lang, state.event.timezone, cadena.result.syncedAt) }) : t("panel.cadena.nunca")}
-        </p>
-        <Boton onClick={actualizarDesdeCadena} disabled={cadena.busy} aria-busy={cadena.busy}>
-          {cadena.busy ? t("panel.cadena.trabajando") : t("panel.cadena.boton")}
-        </Boton>
-      </div>
+      {state.archivedReceipt ? (
+        <Tarjeta className="cadena-detalle">
+          <p>{t("panel.cadena.reinicio")}</p>
+          <Recibo receipt={state.archivedReceipt} lang={lang} timezone={state.event.timezone} />
+        </Tarjeta>
+      ) : (
+        <>
+          <div role="status">
+            <DetalleCadena cadena={cadena} nombreDe={nombreDe} timezone={state.event.timezone} />
+          </div>
+          <div className="panel-accion">
+            <p className="panel-accion-estado" suppressHydrationWarning>
+              {cadena.result ? t("panel.cadena.ultima", { fecha: fechaHora(lang, state.event.timezone, cadena.result.syncedAt) }) : t("panel.cadena.nunca")}
+            </p>
+            <Boton onClick={actualizarDesdeCadena} disabled={cadena.busy} aria-busy={cadena.busy}>
+              {cadena.busy ? t("panel.cadena.trabajando") : t("panel.cadena.boton")}
+            </Boton>
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -727,9 +752,17 @@ function SumarCanje({ slug, tipos, onGuardado, onVencida }: { slug: string; tipo
   );
 }
 
-function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; onVencida: () => void }) {
+function FilaPase({ pass, slug, evento, elegida, onElegir, onVencida }: {
+  pass: PanelPass;
+  slug: string;
+  evento: string;
+  elegida: boolean;
+  onElegir: (id: string, marcada: boolean) => void;
+  onVencida: () => void;
+}) {
   const t = useT();
   const [baja, setBaja] = useState<"lista" | "enviando" | "hecha" | "error">("lista");
+  const pedirEnlace = () => requestPersonLink(slug, pass.id, onVencida);
 
   async function darDeBaja() {
     if (!window.confirm(t("panel.pase.confirmarBaja", { nombre: pass.name, codigo: pass.id }))) return;
@@ -741,6 +774,7 @@ function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; on
         body: JSON.stringify({ passId: pass.id }),
       });
       if (res.status === 401) onVencida();
+      if (res.ok) onElegir(pass.id, false);
       setBaja(res.ok ? "hecha" : "error");
     } catch {
       setBaja("error");
@@ -749,7 +783,10 @@ function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; on
 
   return (
     <li className="pase-fila">
-      <span className="pase-nombre">{pass.name} <small className="apagado">{pass.id}</small></span>
+      <label className="pase-nombre">
+        {baja !== "hecha" && <CasillaImpresion pass={pass} elegida={elegida} onElegir={onElegir} />}
+        <span>{pass.name} <small className="apagado">{pass.id}</small></span>
+      </label>
       <span className="pase-entrada">
         {pass.kind === "attendee" ? pass.ticketTypeName : t(kindLabelKey(pass.kind))}
         {pass.team && <span className="apagado chico"> {t("kit.panel.equipo", { nombre: pass.team })}</span>}
@@ -780,7 +817,8 @@ function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; on
             <Chip estado="pendiente">{t("panel.pase.baja")}</Chip>
           ) : (
             <>
-              <CopiarEnlace passId={pass.id} nombre={pass.name} slug={slug} onVencida={onVencida} />
+              <SendOnWhatsApp name={pass.name} event={evento} requestLink={pedirEnlace} />
+              <CopiarEnlace nombre={pass.name} pedirEnlace={pedirEnlace} />
               {pass.revokedAt === null && (
                 <Boton variante="secundario" className="boton-chico" disabled={baja === "enviando"} onClick={() => void darDeBaja()}>
                   {t("panel.pase.darBaja")}
@@ -795,19 +833,9 @@ function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; on
   );
 }
 
-function CopiarEnlace({ passId, nombre, slug, onVencida }: { passId: string; nombre: string; slug: string; onVencida: () => void }) {
+function CopiarEnlace({ nombre, pedirEnlace }: { nombre: string; pedirEnlace: () => Promise<string> }) {
   const t = useT();
   const [estado, setEstado] = useState<"listo" | "copiando" | "copiado" | "error">("listo");
-
-  async function pedirEnlace(): Promise<string> {
-    const res = await fetch(`/api/admin/${slug}/enlace`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passId }), cache: "no-store" });
-    if (res.status === 401) {
-      onVencida();
-      throw new Error("401");
-    }
-    if (!res.ok) throw new Error(String(res.status));
-    return ((await res.json()) as { url: string }).url;
-  }
 
   async function copiar() {
     setEstado("copiando");
@@ -841,9 +869,11 @@ function DetalleCadena({ cadena, nombreDe, timezone }: { cadena: EstadoCadena; n
   if (!result) return null;
   // "Coincide" solo si se pudo leer todo y no quedó nada afuera: con una consulta fallida o con entradas del
   // contrato que no son de este panel, decirlo sería mentir.
-  const parcial = result.errors.length > 0 || result.contracts.some((c) => c.error !== null);
+  const puertas = result.contracts.filter((c) => c.error === "gate_mismatch").length;
+  const parcial = result.errors.length > puertas || result.contracts.some((c) => c.error !== null && c.error !== "gate_mismatch");
   const coincide =
     !parcial &&
+    puertas === 0 &&
     result.unknownOnChain === 0 &&
     result.checkInsAdded === 0 &&
     result.redemptionsAdded === 0 &&
@@ -864,12 +894,15 @@ function DetalleCadena({ cadena, nombreDe, timezone }: { cadena: EstadoCadena; n
               entradas: result.checkInsAdded,
               canjes: result.redemptionsAdded,
               pendientes: result.pendingSync,
-              diferencias: result.mismatches.length,
+              diferencias: result.mismatches.length + puertas,
             })}
       </p>
       <ul>
         {result.contracts.map((c) => (
-          <li key={c.contractId}>{c.error ? `${c.label}: ${t("panel.cadena.error")}` : t("panel.cadena.contrato", { nombre: c.label, emitidos: c.issued, entraron: c.checkedIn })}</li>
+          <li key={c.contractId}>
+            {c.error && c.error !== "gate_mismatch" ? `${c.label}: ${t("panel.cadena.error")}` : t("panel.cadena.contrato", { nombre: c.label, emitidos: c.issued, entraron: c.checkedIn })}
+            {c.error === "gate_mismatch" && <strong> {t("panel.cadena.puerta")}</strong>}
+          </li>
         ))}
         <li>{t("panel.cadena.consultados", { n: result.passesChecked })}</li>
         {result.unknownOnChain > 0 && <li>{t("panel.cadena.desconocidos", { n: result.unknownOnChain })}</li>}

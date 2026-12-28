@@ -144,7 +144,15 @@ test("el panel del evento propio entra con la cookie de sesión y sin clave; el 
   assert.equal(await enVivo("", {}), 401);
   assert.equal(await enVivo(`?k=${clave}`, {}), 200);
   assert.equal(await enVivo(`?pantalla=${await getOrCreateScreenKey(creado.event.id)}`, {}), 200);
-  assert.equal((await vivoJson(await pedido("http://localhost/api/vivo/no-existe", { method: "GET", headers: conCookie(sesionDueña) }), enRuta("no-existe"))).status, 404);
+  assert.equal(creado.event.published, false);
+  const conSesionAjena = async (direccion) => {
+    const req = await pedido(`http://localhost/api/vivo/${direccion}`, { method: "GET", headers: conCookie(sesionAjena) });
+    const res = await vivoJson(req, enRuta(direccion));
+    return { status: res.status, body: await res.json() };
+  };
+  const falta = await conSesionAjena("no-existe");
+  assert.deepEqual(falta, { status: 401, body: { error: "unauthorized" } });
+  assert.deepEqual(await conSesionAjena(slug), falta);
 });
 
 test("una sesión vencida no entra, y la viva anota que se usó como mucho una vez por hora", async () => {
