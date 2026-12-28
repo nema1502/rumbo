@@ -11,14 +11,32 @@ const { PanelCliente } = await import("../src/components/panel/PanelCliente.tsx"
 const { getPanelState, getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
 const { POST } = await import("../src/app/api/admin/[slug]/recordatorio/route.ts");
 
+test("sin servicio real de correo no se ofrece reenviar, tampoco con configuración incompleta", async () => {
+  const repo = getRepo();
+  const datos = await eventoDePrueba(repo);
+  await paseDePrueba(repo, datos);
+  const props = { slug: datos.event.slug, initial: await getPanelState(datos.event, repo) };
+  const correo = await import("../src/server/mailer.ts");
+  for (const lang of ["es", "en"]) {
+    const boton = /Reenviar enlaces|Resend links/;
+    assert.doesNotMatch(dibujar(PanelCliente, props, lang), boton);
+    for (const mailer of [new correo.DevMailer(), new correo.ResendMailer("", "rumbo@mail.test"), new correo.ResendMailer("re_test", "")]) {
+      const canSendMail = correo.canSendMail(mailer);
+      assert.equal(canSendMail, false);
+      assert.doesNotMatch(dibujar(PanelCliente, { ...props, canSendMail }, lang), boton);
+    }
+    assert.equal(correo.canSendMail(new correo.ResendMailer("re_test", "rumbo@mail.test")), true);
+  }
+});
+
 test("solo el panel del evento y desde el propio sitio; la muestra no corta la tanda ni gasta cupo", async () => {
   const repo = getRepo();
   const datos = await eventoDePrueba(repo);
   const { slug, id } = datos.event;
   for (const email of ["uno@example.com", "dos@example.org", "tres@example.com"]) await paseDePrueba(repo, datos, { email });
   const initial = await getPanelState(datos.event, repo);
-  assert.match(dibujar(PanelCliente, { slug, initial }, "es"), /Reenviar enlaces a quienes no entraron/);
-  assert.match(dibujar(PanelCliente, { slug, initial }, "en"), /Resend links to people who haven’t checked in/);
+  assert.match(dibujar(PanelCliente, { slug, initial, canSendMail: true }, "es"), /Reenviar enlaces a quienes no entraron/);
+  assert.match(dibujar(PanelCliente, { slug, initial, canSendMail: true }, "en"), /Resend links to people who haven’t checked in/);
   const clave = await getOrCreateOrganizerKey(id);
   const otra = await getOrCreateOrganizerKey((await eventoDePrueba(repo)).event.id);
   const enviados = [];
@@ -46,13 +64,14 @@ test("solo el panel del evento y desde el propio sitio; la muestra no corta la t
   assert.deepEqual(await pedir(clave, 200), esperado);
   assert.deepEqual(await pedir(clave, 200), esperado);
   assert.deepEqual(enviados.map(m => m.to), ["dos@example.org"]);
-  assert.match(enviados[0].text, /Evento de prueba/);
+  assert.doesNotMatch(JSON.stringify(enviados[0]), /Evento de prueba/);
   assert.match(enviados[0].text, /confirmar\?lang=en#/);
   assert.equal((await getDb().one("SELECT attempts FROM mail_daily WHERE bucket = ?", [`event:${id}`])).attempts, 1);
   assert.ok(await confirmRecipient(enviados[0].text.split("#").at(-1)));
   assert.deepEqual(await pedir(clave, 200), { ...esperado, held: 2, sent: 1 });
   assert.deepEqual(await pedir(clave, 200), { ...esperado, held: 2, skipped: 1 });
   assert.equal(enviados.length, 2);
+  assert.match(enviados[1].text, /Evento de prueba/);
   assert.match(enviados[1].text, /\/p\//);
   assert.ok(!("eventName" in enviados[1]));
 });

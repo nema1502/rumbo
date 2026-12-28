@@ -35,7 +35,7 @@ function abrir({ lang = "es", hash = "#ficha", contesta = 200 } = {}) {
     fetch: async (url, { method, body }) => {
       pedidos.push([method, url, JSON.parse(body)]);
       if (servidor.contesta === "corte") throw new TypeError("sin conexión");
-      return new Response(null, { status: servidor.contesta });
+      return servidor.eventName ? Response.json({ eventName: servidor.eventName }, { status: servidor.contesta }) : new Response(null, { status: servidor.contesta });
     },
   });
   const t = makeT(lang);
@@ -44,6 +44,7 @@ function abrir({ lang = "es", hash = "#ficha", contesta = 200 } = {}) {
   arbol();
   const de = (type) => nodes(arbol()).filter((nodo) => nodo.type === type);
   return {
+    visible: () => aLaVista(arbol()),
     pedidos,
     servidor,
     barra,
@@ -90,6 +91,21 @@ test("sin ficha no hay nada que confirmar, y al recargar después de confirmar s
 });
 
 for (const lang of ["es", "en"]) {
+  test(`solo el POST exitoso muestra el nombre como texto, sin guardarlo (${lang})`, async () => {
+    const pagina = abrir({ lang, contesta: 500 });
+    const evento = "<b>Feria</b>";
+    pagina.servidor.eventName = evento;
+    const visible = () => pagina.visible().includes(makeT(lang)("evento.confirmar.evento", { evento }));
+    assert.equal(visible(), false);
+    await pagina.confirmar();
+    assert.equal(visible(), false);
+    pagina.servidor.contesta = 200;
+    await pagina.confirmar();
+    assert.equal(visible(), true);
+    assert.equal(pagina.barra.hash, "#listo");
+    assert.doesNotMatch(abrir({ lang, hash: "#listo" }).visible().join(" "), /Feria/);
+  });
+
   test(`menos de veinte palabras a la vista en cada momento (${lang})`, async () => {
     const pregunta = abrir({ lang });
     const cuentas = { pregunta: pregunta.palabras() };

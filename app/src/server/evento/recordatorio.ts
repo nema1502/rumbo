@@ -9,7 +9,7 @@ import type { Lang } from "../../i18n/types.ts";
 import { buildImportedEmail } from "../kit/correo.ts";
 import { linkResendAttempts } from "../limites.ts";
 import { describeForLog } from "../log.ts";
-import { getMailer, sendGuarded, type Mailer } from "../mailer.ts";
+import { deliveredToday, getMailer, sendGuarded, type Mailer } from "../mailer.ts";
 import { getRepo, type EventRecord, type PassView, type Repo } from "../repo.ts";
 import { getOrCreateAccessKey } from "./acceso.ts";
 import { buildPassEmail } from "./correo.ts";
@@ -52,7 +52,12 @@ export async function resendCredentialLinks(event: EventRecord, size: number = R
   // Sin servicio de correo nada sale: al primer "not_configured" el resto cuenta como no mandado, sin más vueltas.
   let sinServicio = false;
   let confirmations = 0;
-  for (const pass of await repo.listPasses(event.id)) {
+  const passes = await repo.listPasses(event.id);
+  const delivered = await deliveredToday(event.id, deps.mailer);
+  const first: typeof passes = [];
+  const last: typeof passes = [];
+  for (const pass of passes) (delivered(pass.id) ? last : first).push(pass);
+  for (const pass of [...first, ...last]) {
     if (pass.status !== "active" || pass.revokedAt) continue;
     result.eligible++;
     const key = `${event.id}:${pass.personId}`;

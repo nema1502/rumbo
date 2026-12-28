@@ -100,12 +100,14 @@ for (const status of [429, 500, "timeout"]) test(`${status}: error sin datos ni 
   assert.deepEqual(lineas, []);
 });
 
-for (const [lang, build] of [["es", buildPassEmail], ["en", buildImportedEmail]]) test(`${lang}: la confirmación nombra el evento sin controles ni enlace personal`, async () => {
+for (const [lang, build] of [["es", buildPassEmail], ["en", buildImportedEmail]]) test(`${lang}: solo el enlace personal nombra el evento, sin controles; la confirmación no lo nombra`, async () => {
   const event = { name: "Expo\r\nSur\u202e", startsAt: new Date().toISOString(), timezone: "UTC", place: "Sala" };
   const mensaje = build({ event, person: { name: "Ana", email: `${lang}@sub.example.com` }, ticketType: { priceUsdc: 0, credentialKind: "attendee" }, lang, url: "/p/privado" });
   assert.equal(await sendGuarded(mensaje, lang, "p", lang, resend), "confirmation");
   const body = JSON.parse(llamadas.at(-1).init.body);
-  assert.match(body.text, /ExpoSur/);
+  assert.match(mensaje.subject, /ExpoSur/);
+  assert.doesNotMatch(mensaje.subject, /\r|\n|\u202e/);
+  assert.doesNotMatch(`${body.subject} ${body.text.split("#")[0]}`, /Expo|Sur|Sala/);
   assert.doesNotMatch(body.text, /pantalla de inicio|home screen/i);
   assert.doesNotMatch(body.text, /\r|\u202e|privado/);
   assert.deepEqual(Object.keys(body).sort(), ["from", "subject", "text", "to"]);

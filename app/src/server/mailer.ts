@@ -19,8 +19,6 @@ export interface Mail {
   /** El texto plano siempre va: es lo que se lee cuando el HTML no carga. */
   text: string;
   html?: string;
-  /** Solo para armar el pedido de confirmación; no es un campo de la API. */
-  eventName?: string;
 }
 
 /** Qué pasó con el correo: salió, o este servidor no tiene con qué mandarlo (nadie lo recibió). */
@@ -89,6 +87,23 @@ type Transport = Pick<Mailer, "send"> & { readonly kind?: Mailer["kind"] };
 const sendsNothing = (transport: Transport): boolean =>
   transport.kind === "none" || (transport instanceof ResendMailer && !transport.configured) || (transport instanceof DevMailer && process.env.NODE_ENV === "production");
 
+/** El panel solo ofrece envíos reales, no los archivos locales de desarrollo. */
+export function canSendMail(transport: Mailer = getMailer()): boolean {
+  return transport.kind === "resend" && !sendsNothing(transport);
+}
+
+// Un pase por persona y evento. La presencia de esta fila indica entrega aceptada, no un intento.
+// Se guarda aparte de los dos cupos para que ni los fallos ni las confirmaciones alteren la fila.
+const deliveredPrefix = (eventId: string) => `delivered:${digest(eventId)}:`;
+
+export async function deliveredToday(eventId: string, transport: Transport) {
+  if (sendsNothing(transport)) return () => false;
+  const prefix = deliveredPrefix(eventId);
+  const rows = await getDb().all("SELECT bucket FROM mail_daily WHERE day_utc = ? AND bucket LIKE ?", [new Date().toISOString().slice(0, 10), prefix + "%"]);
+  const delivered = new Set(rows.map(row => row.bucket));
+  return (passId: string) => delivered.has(prefix + digest(passId));
+}
+
 /** Única salida de las credenciales, también para transportes inyectados. Se reserva antes de tocar el
  * transporte: un error de entrega ambiguo consume el intento, pero nunca se espera al proveedor con la
  * transacción abierta. Una dirección pendiente no recibe ni recordatorios ni otra confirmación, hasta que
@@ -115,11 +130,10 @@ export async function sendGuarded(
   }
 
   const t = makeT(lang);
-  const eventLine = mail.eventName ? t("evento.confirmar.evento", { evento: mail.eventName }) + "\n\n" : "";
   const confirmation = {
     to: mail.to,
     subject: t("evento.confirmar.titulo"),
-    text: `${eventLine}${t("evento.confirmar.texto")}\n\n${baseUrl()}/confirmar?lang=${lang}#${token}`,
+    text: `${t("evento.confirmar.texto")}\n\n${baseUrl()}/confirmar?lang=${lang}#${token}`,
   };
   let previous: Reservation | undefined;
   for (;;) {
@@ -172,6 +186,17 @@ export async function sendGuarded(
       // se quedaba una semana esperando una que quizá no existe.
       if (reservation.first) await db.run("DELETE FROM mail_recipients WHERE token_hash = ?", [tokenHash]);
       throw error;
+    }
+    if (!reservation.first && result?.outcome === "sent") {
+      try {
+        await db.run(
+          "INSERT INTO mail_daily (bucket, day_utc, attempts) VALUES (?, ?, 0) ON CONFLICT (bucket, day_utc) DO NOTHING",
+          [deliveredPrefix(eventId) + digest(passId), utcDay()],
+        );
+      } catch {
+        // Ya salió: no invitar a repetirlo ni saltarse el freno de diez minutos por un fallo al ordenar la cola.
+        console.warn("[correo] No se pudo registrar el envío para ordenar los recordatorios.");
+      }
     }
     if (result?.outcome !== "not_configured") return reservation.first ? "confirmation" : "sent";
     await db.transaction(tx => release(tx, reservation));

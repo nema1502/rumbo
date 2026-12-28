@@ -73,5 +73,5 @@ export function buildPassEmail({ event, person, ticketType, url, lang }: PassEma
   </div>
 </body></html>`;
 
-  return { to: person.email, eventName: mailField(event.name), subject: t("evento.correo.asunto", { evento: mailField(event.name) }), text, html };
+  return { to: person.email, subject: t("evento.correo.asunto", { evento: mailField(event.name) }), text, html };
 }

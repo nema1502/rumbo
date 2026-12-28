@@ -8,6 +8,7 @@ import { PanelCliente } from "@/components/panel/PanelCliente.tsx";
 import { admin } from "@/i18n/admin.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { pollarEnabled, pollarPublishableKey } from "@/server/accounts.ts";
+import { canSendMail } from "@/server/mailer.ts";
 import { listTeam } from "@/server/coorganizar.ts";
 import { ensureStationCodes, getPanelState } from "@/server/panel.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -44,6 +45,7 @@ export default async function AdminPage({ params, searchParams }: { params: Para
     <>
       <PanelCliente
         slug={slug}
+        canSendMail={canSendMail()}
         initial={await getPanelState(event, repo)}
         publicado={query.publicado === "1"}
         porPreparar={pending}

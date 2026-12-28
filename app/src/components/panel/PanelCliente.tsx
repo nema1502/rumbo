@@ -60,6 +60,7 @@ function fechaHora(lang: Lang, timeZone: string, iso: string): string {
 export function PanelCliente({
   slug,
   initial,
+  canSendMail = false,
   publicado = false,
   porPreparar = [],
   recienSumado = false,
@@ -71,6 +72,7 @@ export function PanelCliente({
 }: {
   slug: string;
   initial: PanelState;
+  canSendMail?: boolean;
   publicado?: boolean;
   /** Los nombres de los tipos de credencial del equipo que quedan por preparar (se cerró la pestaña de publicar antes de terminar). */
   porPreparar?: string[];
@@ -504,7 +506,7 @@ export function PanelCliente({
             </BotonEnlace>
           </div>
         </div>
-        {state.passes.length > 0 && <Recordatorio slug={slug} />}
+        {canSendMail && state.passes.length > 0 && <Recordatorio slug={slug} />}
         {state.passes.length === 0 ? (
           <Aviso>{t("panel.pases.vacio")}</Aviso>
         ) : visibles.length === 0 ? (
