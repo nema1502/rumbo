@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 import { pase } from "@/i18n/pase.ts";
-import { Person } from "../aura/Person.tsx";
-import { characterCounts, characterOf, decodeCharacter, encodeCharacter, type Character } from "../aura/person/look.ts";
+import { Person } from "../scene/Person.tsx";
+import { characterCounts, characterOf, decodeCharacter, encodeCharacter, type Character } from "../scene/person/look.ts";
 import { FINISHES } from "./glow/finish.ts";
 import "./character-picker.css";
 

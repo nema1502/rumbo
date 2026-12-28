@@ -3,7 +3,7 @@
 // indexa ni manda referente (next.config.ts).
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { partOf } from "@/components/aura/hour.ts";
+import { partOf } from "@/components/scene/hour.ts";
 import { closingTime } from "@/components/sponsor/PoolCheck.tsx";
 import { SponsorSeat } from "@/components/sponsor/seat/SponsorSeat.tsx";
 import { waitingOf } from "@/components/world/cover/event-island.ts";

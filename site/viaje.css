@@ -30,7 +30,7 @@
   --alba-6: #ffe6c8;
   --dia: #fff3e0;
 
-  /* Cómo se mueve todo, igual que en la app (components/aura/motion.css): sale rápido, se pasa apenas y se queda quieto */
+  /* Cómo se mueve todo, igual que en la app (components/scene/motion.css): sale rápido, se pasa apenas y se queda quieto */
   --sale: cubic-bezier(0.32, 0.72, 0, 1);
   --asiento: cubic-bezier(0.2, 0.7, 0.1, 1.02);
   --aguja: cubic-bezier(0.5, 1.7, 0.1, 1);
@@ -400,7 +400,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .persona svg { width: 100%; height: auto; overflow: visible; }
 .golpe { left: calc(5 * var(--l)); top: calc(376 * var(--l)); width: calc(380 * var(--l)); height: calc(250 * var(--l)); border: calc(18 * var(--l)) solid #ff9265; border-radius: 50%; opacity: 0; }
 
-/* Lía (app/src/components/aura/person): su aura, de la piel hacia afuera, y la mano que saluda */
+/* Lía (app/src/components/scene/person): su resplandor, de la piel hacia afuera, y la mano que saluda */
 .lia { --glow-1: #fffaf0; --glow-2: #ffd874; --glow-3: #f0a030; --glow-4: #e8541e; --marca-punta: #e8541e; }
 .lia .person-shadow { fill: #0f1c2e; opacity: 0.24; }
 .lia .person-ribbon { stroke: #e8541e; }

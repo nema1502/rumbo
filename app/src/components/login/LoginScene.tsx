@@ -3,7 +3,7 @@
 // /entrar, /admin y las invitaciones a un equipo, por EntrarOrganizador.
 import { useEffect, useRef } from "react";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
 import { LoginIsland } from "./LoginIsland.tsx";
 import { LOGIN_STEPS, type LoginStepProps } from "./LoginSteps.tsx";
 import type { LoginStep } from "./step.ts";

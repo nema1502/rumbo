@@ -3,10 +3,10 @@
 // credencial. No se escribe nada.
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
-import { tick } from "@/components/aura/camera.ts";
-import { Person } from "@/components/aura/Person.tsx";
-import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { tick } from "@/components/scene/camera.ts";
+import { Person } from "@/components/scene/Person.tsx";
+import { Scene, type SceneTone } from "@/components/scene/Scene.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { useLastPass } from "@/components/evento/VolverACredencial.tsx";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
@@ -98,11 +98,11 @@ export function SampleScene({ eventId, slug, tone, look, headline, isle, asleep,
           <>
             {state.error && <Aviso tono="alerta">{state.error}</Aviso>}
             <Boton type="submit" grande>
-              {t("aura.muestra.entrar")}
+              {t("escena.muestra.entrar")}
             </Boton>
             <div className="scene-note">
-              <span>{t("aura.muestra.verdad")}</span>
-              <Why title={t("aura.muestra.porque")}>
+              <span>{t("escena.muestra.verdad")}</span>
+              <Why title={t("escena.muestra.porque")}>
                 <p>{t("muestra.evento.nombre")}</p>
                 <p>{t("muestra.evento.plata")}</p>
               </Why>
@@ -120,7 +120,7 @@ export function SampleScene({ eventId, slug, tone, look, headline, isle, asleep,
           <strong className="my-name" aria-live="polite" data-dato>
             <span key={turn} className={turn > 0 ? "voltea-numero" : undefined}>{name}</span>
           </strong>
-          <Dice turn={turn} label={t("aura.muestra.otro")} onRoll={roll} />
+          <Dice turn={turn} label={t("escena.muestra.otro")} onRoll={roll} />
         </div>
         {extra && (
           <button type="button" className="extra toca" role="switch" aria-checked={hasExtra} onClick={() => setExtra(!hasExtra)}>
@@ -131,7 +131,7 @@ export function SampleScene({ eventId, slug, tone, look, headline, isle, asleep,
         )}
         {before?.name && before.name !== name && (
           <a className="enlace sample-back" href={passHref(before)}>
-            {t("aura.muestra.volver", { nombre: before.name })}
+            {t("escena.muestra.volver", { nombre: before.name })}
           </a>
         )}
       </Scene>

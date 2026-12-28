@@ -1,7 +1,7 @@
 // El cielo de atrás de la medalla: la hora en que esa persona entró, en sus tonos más hondos y de afuera hacia adentro. Es siempre hondo
 // porque el oro, sobre un cielo claro, se lava: así brilla a cualquier hora. El claro, el de esa misma hora, es el que se ve por el hueco
 // de la medalla, como una ventana prendida (pass/glow/sky.ts). Con estos se escribe siempre en crema.
-import { partOf } from "../aura/hour.ts";
+import { partOf } from "../scene/hour.ts";
 import { skyAt } from "../pass/glow/sky.ts";
 
 export type DeepSky = readonly [far: string, middle: string, near: string];

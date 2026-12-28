@@ -11,7 +11,7 @@ const rules = (text) => [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sele
 const CATCHES_FIXED = /(?:^|[;\s])(?:transform|scale|rotate|translate|filter|backdrop-filter|perspective|will-change|contain)\s*:(?!\s*none)/;
 
 test("abierto, el botón del «?» y el del menú no se hunden al apretar", () => {
-  const sinking = rules(css("aura/scene.css")).filter(({ selector, body }) => /\.pop[^\s>]* > summary:active/.test(selector) && CATCHES_FIXED.test(body));
+  const sinking = rules(css("scene/scene.css")).filter(({ selector, body }) => /\.pop[^\s>]* > summary:active/.test(selector) && CATCHES_FIXED.test(body));
   assert.ok(sinking.length > 0, "cerrado sí se hunde");
   for (const { selector } of sinking) assert.match(selector, /\.pop:not\(\[open\]\) > summary:active/);
 });

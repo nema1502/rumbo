@@ -1,8 +1,8 @@
 // Dónde pasa todo lo de un evento: su isla con la gente de ahora, la misma dormida, para esperar de noche, y la luz de la hora en su
 // ciudad. Lo piden su página, la inscripción y la de equipos, y por eso las tres se ven como el mismo lugar.
 import type { ReactNode } from "react";
-import { partOf } from "@/components/aura/hour.ts";
-import type { SceneTone } from "@/components/aura/Scene.tsx";
+import { partOf } from "@/components/scene/hour.ts";
+import type { SceneTone } from "@/components/scene/Scene.tsx";
 import { describeIsland } from "@/components/world/cover/describe.ts";
 import { waitingOf } from "@/components/world/cover/event-island.ts";
 import { getLang, getT } from "@/i18n/server.ts";

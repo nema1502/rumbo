@@ -2,7 +2,7 @@
 // Quien llega, por el puente y con su celular en la mano, adentro de la mira. Leerla es un toque: verde entero, y su lugar queda para
 // quien sigue. Es la misma persona y el mismo QR que en la puerta de cualquier evento.
 import { useMemo } from "react";
-import { Person } from "@/components/aura/Person.tsx";
+import { Person } from "@/components/scene/Person.tsx";
 import { Aim } from "@/components/escaner/Aim.tsx";
 import { renderQrSvg } from "@/lib/qr-svg.ts";
 
