@@ -10,7 +10,7 @@ void game.warmUp();         // baja la librería y prepara las llaves. No le pid
 void game.prepare();        // con el primer gesto: crea su cuenta en la red, y el toque espera cinco segundos menos
 await game.deposit();       // pone 5 USDC. Mientras tanto `view.doing` dice qué está pasando
 const who = await game.next();   // quien llega: { person, name, code }. `code` es su QR de este momento
-await game.read(who);       // termina cuando la red la contó. Se puede leer a la que sigue sin esperar
+await game.read(who);       // se la ve adentro desde el toque, y termina cuando la red la contó. A la que sigue se la puede leer sin esperar
 await game.cheat();         // alguien quiere sumar a una persona sin este celular: `state.cheat.code` es 102
 await game.finish();        // lo que sobra vuelve: `state.returned`
 

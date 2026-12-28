@@ -58,6 +58,7 @@ export function createDesk<State extends { station: number | null }, Action exte
   let shownAt = 0;
   /** Lo último que se empezó, y cuándo. */
   let begun: { answer: SponsorAnswer<State>; at: number } | null = null;
+  let starting: Promise<SponsorAnswer<State>> | null = null;
   const identity = () =>
     (mine ??= (async () => {
       const keys = given ?? (await sponsorKeys(deal.gate));
@@ -108,11 +109,13 @@ export function createDesk<State extends { station: number | null }, Action exte
     }
   }
 
-  const start = async () => {
-    const answer = await ask({ action: "start" } as unknown as Action);
-    begun = { answer, at: Date.now() };
-    return answer;
-  };
+  /** Si ya se está empezando, espera eso: quien toca el botón mientras se prepara su cuenta no pide dos veces. */
+  const start = () =>
+    (starting ??= (async () => {
+      const answer = await ask({ action: "start" } as unknown as Action);
+      begun = { answer, at: Date.now() };
+      return answer;
+    })().finally(() => (starting = null)));
 
   return {
     ask,

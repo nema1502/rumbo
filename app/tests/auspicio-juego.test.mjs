@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeEach, test } from "node:test";
+import { beforeEach, mock, test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
 import { APP_DIR, MOTOR, capturarConsola, entornoDePrueba, pedido } from "./lib/entorno.mjs";
 import { contratoNuevo, redDeAuspicio } from "./lib/red-de-auspicio.mjs";
@@ -140,6 +140,59 @@ test("con la cuenta preparada antes, el toque firma sin volver a preguntar", asy
   await game.deposit();
   assert.deepEqual(salio.slice(antes).map((body) => JSON.parse(body).action), ["sign", "sign"]);
   assert.equal(game.view.state.phase, "open");
+});
+
+test("si se toca mientras la cuenta se está preparando, se espera lo que falta y no se pide dos veces", async () => {
+  const { game, salio } = await abrir();
+  await Promise.all([game.prepare(), game.deposit()]);
+  assert.deepEqual([game.view.state.phase, salio.filter((body) => JSON.parse(body).action === "start").length, cuantos("createAccount")], ["open", 1, 1]);
+});
+
+test("quien llega se ve adentro desde el toque, y se lee con lo que muestra su celular en ese momento", async () => {
+  const { game, vistas } = await jugado();
+  const quien = await game.next();
+  vistas.length = 0;
+  const leida = game.read(quien);
+  const [primera] = vistas;
+  assert.deepEqual(primera.state.people, [{ person: quien.person, name: quien.name, status: "waiting", txHash: null }], "antes de que conteste nadie");
+  assert.ok(!primera.state.arriving.some(({ person }) => person === quien.person));
+  await leida;
+  assert.equal(game.view.state.people[0].status, "counted");
+
+  // Se quedó mirando a la que sigue: el código que tenía ya venció, y los que bajó también.
+  const otra = await game.next();
+  mock.timers.enable({ apis: ["Date"], now: Date.now() + 5 * 60_000 });
+  try {
+    assert.notEqual((await game.next()).code, otra.code);
+    await game.read(otra);
+  } finally {
+    mock.timers.reset();
+  }
+  assert.deepEqual(game.view.state.people.map(({ person, status }) => [person, status]), [[quien.person, "counted"], [otra.person, "counted"]]);
+});
+
+test("si la red no contesta al leer, se insiste con la misma lectura y cuenta una vez; recargar también la sigue", async () => {
+  const { game, deal, keys } = await jugado();
+  const { gate } = globalThis.__rumboPresenceChain;
+  const { recordMany } = gate;
+  const quien = await game.next();
+  gate.recordMany = async () => { throw new Error("fetch failed"); };
+  await callado(() => falla(game.read(quien), "network"));
+  assert.equal(game.view.state.people[0].status, "waiting", "llegó, y falta la red");
+  gate.recordMany = recordMany;
+  await game.read(quien);
+  assert.deepEqual([game.view.state.people.map((p) => p.status), red.puertas.get(deal.gate).puestos[1].count], [["counted"], 1]);
+
+  // La que quedó sin respuesta cuando se cerró la página: al volver se sigue mirando hasta que cuenta y se paga.
+  const otra = await game.next();
+  gate.recordMany = async () => { throw new Error("fetch failed"); };
+  await callado(() => falla(game.read(otra), "network"));
+  gate.recordMany = recordMany;
+  await getDb().run("UPDATE phone_sponsor_visits SET created_at = ? WHERE status = 'waiting'", [new Date(Date.now() - 80_000).toISOString()]);
+  const vuelve = await abrir(keys);
+  assert.equal(await vuelve.game.resume(), true);
+  await esperar(() => vuelve.game.view.state.paid === 2);
+  assert.deepEqual([vuelve.game.view.state.people.map((p) => p.status), vuelve.game.view.state.paid], [["counted", "counted"], 2]);
 });
 
 test("se corte donde se corte, se sigue desde ahí: un solo depósito, y el puesto es el mismo", async () => {
