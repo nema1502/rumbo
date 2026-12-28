@@ -111,13 +111,14 @@ async function prepareEvent(sample) {
   if (!event) {
     const startsAt = new Date();
     const endsAt = new Date(startsAt.getTime() + days * 86_400_000);
-    event = await repo.createEvent({ slug: args.slug, name: sample.name, description: sample.description, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), place: "Santa Cruz de la Sierra", organizerName: sample.organizer, capacity: CAPACITY, published: false });
+    event = await repo.createEvent({ slug: args.slug, name: sample.name, description: sample.description, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), place: "Santa Cruz de la Sierra", organizerName: sample.organizer, capacity: CAPACITY, published: false, countsInMetrics: false });
     console.log(`Created   The event: ${event.name} (/e/${event.slug})`);
   } else {
     // Un evento de verdad con ese nombre no se toca, y uno sin publicar que no hizo este guion tampoco.
     const gate = await getEventGate(event.id);
     if ((gate && !gate.autoAuthorize) || (!gate && (event.published || (await repo.listTicketTypes(event.id)).length > 0))) throw new Error(`/e/${event.slug} is another event. Choose a different name with --slug`);
     if (stationCodesExpired(event)) throw new Error(`/e/${event.slug} is already over. Create another one with --slug`);
+    if (!(await repo.resumeSample(event.id, { guided: true }))) throw new Error(`/e/${event.slug} is another event. Choose a different name with --slug`);
     console.log(`Exists    The event: ${event.name} (/e/${event.slug})`);
   }
   await chooseGate(event.id, { autoAuthorize: true });

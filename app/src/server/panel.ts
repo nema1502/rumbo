@@ -527,8 +527,9 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   });
   panelPasses.sort((a, b) => a.name.localeCompare(b.name, "es") || a.createdAt.localeCompare(b.createdAt));
 
-  // Las bajas quedan en la lista para gestionar el evento, pero no suman en sus cifras.
-  const countedPasses = panelPasses.filter((p) => !p.revokedAt);
+  // La baja impide usos futuros, pero no borra la asistencia ni los canjes de quien entró.
+  const counts = (p: PanelPass) => !p.revokedAt || p.status === "checked_in";
+  const countedPasses = panelPasses.filter(counts);
   const issuedPasses = countedPasses.filter((p) => p.status !== "pending");
   const benefitRows: PanelBenefitRow[] = benefits.map((b) => {
     // Una baja no devuelve a la mesa lo que ya se entregó: el stock conserva todas las entregas.
@@ -539,7 +540,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
       kind: b.kind,
       station: b.station,
       granted: issuedPasses.filter((p) => p.benefits.some((pb) => pb.benefitId === b.id)).length,
-      redeemed: deliveries.filter((p) => !p.revokedAt).length,
+      redeemed: deliveries.filter(counts).length,
       duplicates: redemptions.filter((r) => r.duplicate && r.benefitId === b.id).length,
       stock: b.stock,
       remaining: b.stock === null ? null : Math.max(0, b.stock - deliveries.length),

@@ -69,9 +69,32 @@ export interface NewEvent {
   published?: boolean;
   teamSignup?: boolean;
   organizerId?: string | null;
+  /** Solo para crear las muestras internas. */
+  countsInMetrics?: boolean;
 }
 
-export type EventPatch = Partial<Omit<NewEvent, "slug">>;
+export type EventPatch = Partial<Omit<NewEvent, "slug" | "countsInMetrics">>;
+
+type SampleProof = { organizerAccount: string } | { guided: true } | { seedContract: string | null };
+
+/** La identidad que usa seed tanto al crear la muestra como al reconocer una instalación anterior. */
+export const SEED_SLUG = "hackaton-comunidad";
+export const SEED_SAMPLE = {
+  es: {
+    name: "Hackatón de la comunidad",
+    description: "Un día entero para construir en equipo. Inscribite gratis, o sumá el almuerzo.",
+    organizer: "La comunidad",
+    free: "Inscripción",
+    paid: "Con almuerzo",
+  },
+  en: {
+    name: "Community hackathon",
+    description: "A whole day to build as a team. Register for free, or add lunch.",
+    organizer: "The community",
+    free: "Registration",
+    paid: "Full day",
+  },
+} as const;
 
 export interface TicketType {
   id: string;
@@ -479,6 +502,7 @@ export interface Repo {
   createEvent(input: NewEvent): Promise<EventRecord>;
   /** Lo mismo, pero si ese slug ya lo tiene otro evento devuelve null en vez de fallar (crear desde una plantilla prueba otro). */
   createEventIfSlugFree(input: NewEvent): Promise<EventRecord | null>;
+  resumeSample(id: string, proof: SampleProof): Promise<boolean>;
   updateEvent(id: string, patch: EventPatch): Promise<EventRecord>;
 
   // Tipos de entrada
@@ -914,10 +938,12 @@ export class SqlRepo implements Repo {
    */
   private async insertEvent(input: NewEvent, ifSlugFree: boolean): Promise<EventRecord | null> {
     const id = randomUUID();
+    // Sin la 038 todavía se pueden crear eventos comunes; con ella cuentan por defecto.
+    const excluded = input.countsInMetrics === false;
     const inserted = await this.db.run(
       `INSERT INTO events (id, slug, name, description, starts_at, ends_at, timezone, place, venue, organizer_name,
-         organizer_account, contract_id, capacity, created_at, template, published, team_signup, organizer_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)${ifSlugFree ? " ON CONFLICT (slug) DO NOTHING" : ""}`,
+         organizer_account, contract_id, capacity, created_at, template, published, team_signup, organizer_id${excluded ? ", counts_in_metrics" : ""})
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${excluded ? ", ?" : ""})${ifSlugFree ? " ON CONFLICT (slug) DO NOTHING" : ""}`,
       [
         id,
         input.slug,
@@ -937,10 +963,41 @@ export class SqlRepo implements Repo {
         input.published !== false,
         input.teamSignup === true,
         input.organizerId ?? null,
+        ...(excluded ? [false] : []),
       ],
     );
     if (ifSlugFree && inserted === 0) return null;
     return (await this.getEventById(id))!;
+  }
+
+  /** Solo al retomar una muestra anterior: la dirección no prueba que sea del guion. */
+  async resumeSample(id: string, proof: SampleProof): Promise<boolean> {
+    const params: SqlValue[] = [id];
+    let condition: string;
+    if ("organizerAccount" in proof) {
+      condition = "organizer_account = ?";
+      params.push(proof.organizerAccount);
+    } else if ("guided" in proof) {
+      // Si se cortó antes de crear la puerta, solo se retoma si ya nació excluida.
+      condition = "NOT counts_in_metrics OR EXISTS (SELECT 1 FROM event_gates WHERE event_id = events.id AND auto_authorize)";
+    } else {
+      // El contrato puede haber cambiado (--refresh), ser propio o faltar. En ese caso
+      // exigimos las dos entradas originales además de los textos, en el mismo idioma.
+      const event = await this.getEventById(id);
+      const original = Object.values(SEED_SAMPLE).find((s) => event?.name === s.name && event.description === s.description && event.organizerName === s.organizer);
+      condition = "slug = ? AND NOT counts_in_metrics";
+      params.push(SEED_SLUG);
+      if (original) {
+        condition = `slug = ? AND (NOT counts_in_metrics OR (
+          name = ? AND description = ? AND organizer_name = ? AND (contract_id = ? OR (
+            (SELECT COUNT(*) FROM ticket_types WHERE event_id = events.id) = 2
+            AND EXISTS (SELECT 1 FROM ticket_types WHERE event_id = events.id AND name = ? AND price_usdc = 0 AND sort_order = 0)
+            AND EXISTS (SELECT 1 FROM ticket_types WHERE event_id = events.id AND name = ? AND price_usdc = 10 AND sort_order = 1)
+          ))))`;
+        params.push(original.name, original.description, original.organizer, proof.seedContract, original.free, original.paid);
+      }
+    }
+    return (await this.db.run(`UPDATE events SET counts_in_metrics = FALSE WHERE id = ? AND organizer_id IS NULL AND (${condition})`, params)) === 1;
   }
 
   async updateEvent(id: string, patch: EventPatch): Promise<EventRecord> {
