@@ -58,7 +58,12 @@ export function DealScene({ tone, look, event, isle, deal, isHalf, isLooking, is
   const [perPerson, advance] = [Number(deal.perPerson), Number(deal.advance)];
   const total = n(perPerson * deal.maxPeople);
   const form = useRef<HTMLFormElement>(null);
-  const action = isUnsaved ? (
+  const action = trouble === "changed" ? (
+    <>
+      <Aviso tono="alerta">{t("auspicia.falla.changed")}</Aviso>
+      <Reload />
+    </>
+  ) : isUnsaved ? (
     <>
       <Aviso tono="alerta">{t("auspicia.sinGuardar")}</Aviso>
       <BotonCopiar chico={false} variante="primario" texto={() => window.location.href} etiqueta={t("panel.compartir.copiar")} listo={t("panel.puestos.copiado")} />
@@ -66,16 +71,12 @@ export function DealScene({ tone, look, event, isle, deal, isHalf, isLooking, is
   ) : (
     <>
       {trouble && <Aviso tono="alerta">{t(`auspicia.falla.${trouble}`)}</Aviso>}
-      {trouble === "changed" ? (
-        <Reload />
-      ) : (
-        // Un formulario, y no onClick: lo que se toca antes de que la página despierte no se pierde.
-        <form ref={form} action={() => form.current ? onDeposit(form.current) : undefined}>
-          <Boton type="submit" disabled={isLooking} aria-busy={isLooking || undefined}>
-            {isLooking ? t("auspicia.trato.buscando") : isHalf ? t("auspicia.trato.seguir") : t("auspicia.trato.boton", { n: total })}
-          </Boton>
-        </form>
-      )}
+      {/* Un formulario, y no onClick: lo que se toca antes de que la página despierte no se pierde. */}
+      <form ref={form} action={() => form.current ? onDeposit(form.current) : undefined}>
+        <Boton type="submit" disabled={isLooking} aria-busy={isLooking || undefined}>
+          {isLooking ? t("auspicia.trato.buscando") : isHalf ? t("auspicia.trato.seguir") : t("auspicia.trato.boton", { n: total })}
+        </Boton>
+      </form>
       <div className="scene-note">
         <span>{t("auspicia.trato.nota")}</span>
         <Why title={t("auspicia.llave.titulo")}>
