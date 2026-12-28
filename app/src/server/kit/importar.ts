@@ -236,8 +236,9 @@ export function suggestType(label: string | null | undefined, types: TicketType[
 
 // ---------- Quién ya está ----------
 
-/** Lo que la base sabe de las personas de la lista, en dos consultas: su persona (si existe) y su pase en este evento (si tiene). */
+/** Lo que la base sabe de las personas de la lista y sus credenciales en este evento. */
 interface Known {
+  duplicates: Set<string>;
   personOf: Map<string, Person>;
   passOf: Map<string, Pass>;
   /** Los correos (emailKey) de quienes ya tienen credencial en el evento, por su nombre (nameKey). */
@@ -246,7 +247,8 @@ interface Known {
 
 async function lookupKnown(repo: Repo, event: EventRecord, parsed: ParsedGuests): Promise<Known> {
   const personOf = new Map<string, Person>();
-  for (const person of await repo.listPersonsByEmails(parsed.rows.map((r) => r.email).filter((e) => e.length <= EMAIL_MAX))) {
+  const emails = parsed.rows.map((r) => r.email).filter((e) => e.length <= EMAIL_MAX);
+  for (const person of await repo.listPersonsByEmails(emails)) {
     personOf.set(emailKey(person.email), person);
   }
   const passOf = new Map<string, Pass>();
@@ -262,7 +264,8 @@ async function lookupKnown(repo: Repo, event: EventRecord, parsed: ParsedGuests)
     if (!holders.includes(holderEmailKey)) holders.push(holderEmailKey);
     emailsOfName.set(name, holders);
   }
-  return { personOf, passOf, emailsOfName };
+  const duplicates = await repo.listImportDuplicates(event.id, emails);
+  return { personOf, passOf, emailsOfName, duplicates };
 }
 
 /** Un pase pendiente que dejó una importación que se cortó: nadie lo va a activar salvo que otra importación lo retome. Con un envío en curso todavía no. */
@@ -328,7 +331,7 @@ export async function previewGuests(repo: Repo, event: EventRecord, parsed: Pars
     seen.add(key);
     const person = known.personOf.get(key);
     const pass = person ? known.passOf.get(person.id) : undefined;
-    if (pass && !isResumable(pass)) {
+    if (known.duplicates.has(key) || (pass && !isResumable(pass))) {
       bucket.alreadyHere++;
       continue;
     }
@@ -459,6 +462,12 @@ export interface Prepared {
  */
 export async function prepareImport(repo: Repo, event: EventRecord, parsed: ParsedGuests, options: ImportOptions): Promise<Prepared> {
   if (!event.published) throw new ImportOptionsError("draft");
+  const prepared = await repo.withImportLock(event.id, tx => prepareLocked(tx, event, parsed, options));
+  await recordPanelAction(event, options.actor ?? { via: "key", organizer: null }, "import", repo);
+  return prepared;
+}
+
+async function prepareLocked(repo: Repo, event: EventRecord, parsed: ParsedGuests, options: ImportOptions): Promise<Prepared> {
   const types = await repo.listTicketTypes(event.id);
   const typeById = new Map(types.map((t) => [t.id, t] as const));
   const resolve = (id: string | undefined): TicketType => {
@@ -500,7 +509,7 @@ export async function prepareImport(repo: Repo, event: EventRecord, parsed: Pars
     // Quien ya está en el evento queda como estaba. Quien ya existe como persona (de otro evento) conserva su nombre.
     const knownPerson = known.personOf.get(key);
     const existing = knownPerson ? known.passOf.get(knownPerson.id) : undefined;
-    if (existing && !isResumable(existing)) {
+    if (known.duplicates.has(key) || (existing && !isResumable(existing))) {
       summary.alreadyHere++;
       continue;
     }
@@ -531,7 +540,6 @@ export async function prepareImport(repo: Repo, event: EventRecord, parsed: Pars
   }
   summary.duplicates = summary.duplicatesInFile + summary.alreadyHere;
   const saved = await repo.updateImportRun(run.id, { ...summary });
-  await recordPanelAction(event, options.actor ?? { via: "key", organizer: null }, "import", repo);
   return { run: saved, summary };
 }
 

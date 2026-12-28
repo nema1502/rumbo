@@ -8,6 +8,7 @@ import { plainSecrets } from "../base/cifrado.ts";
 import { jsonParam, type Db, type Row, type SqlValue } from "../base/index.ts";
 import { openSqlite } from "../base/sqlite.ts";
 import { newPassId } from "../qr.ts";
+import { repetidosEnLista } from "../retencion/listas.ts";
 import { retentionInstalled } from "../retencion/schema.ts";
 import { emailKey, normalizeEmail } from "./correos.ts";
 import { ClientIdTaken, InvalidScannedAt, RevokedPass } from "./errores.ts";
@@ -1187,6 +1188,19 @@ export class SqlRepo implements Repo {
   }
 
   // Importaciones de lista
+
+  async withImportLock<T>(eventId: string, prepare: (repo: Repo) => Promise<T>): Promise<T> {
+    return this.db.transaction(async tx => {
+      // Mismo orden que procesarEvento: primero el evento, antes de leer personas o marcas.
+      // En SQLite BEGIN IMMEDIATE ya excluye a los demás escritores.
+      if (tx.dialect === "postgres") await tx.one("SELECT id FROM events WHERE id = ? FOR UPDATE", [eventId]);
+      return prepare(new SqlRepo(tx));
+    });
+  }
+
+  listImportDuplicates(eventId: string, emails: readonly string[]): Promise<Set<string>> {
+    return repetidosEnLista(this.db, eventId, emails);
+  }
 
   async createImportRun(input: { eventId: string; source: string; summary: Record<string, unknown> }): Promise<ImportRun> {
     const id = randomUUID();

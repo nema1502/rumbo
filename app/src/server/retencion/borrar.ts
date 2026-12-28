@@ -1,3 +1,4 @@
+import { recordarEnLista } from "./listas.ts";
 import { prepararSeparacion } from "../metricas-foto.ts";
 import { randomUUID } from "node:crypto";
 import type { Db } from "../base/index.ts";
@@ -5,7 +6,7 @@ import type { Db } from "../base/index.ts";
 /** El llamador ya comprobó el aviso y el plazo, y tomó la foto en esta misma transacción. */
 export async function borrarPase(tx: Db, passId: string, etapa: "dieta" | "datos" | "solicitud", ahora: string): Promise<void> {
   const lock = tx.dialect === "postgres" ? " FOR UPDATE" : ""; // SQLite: BEGIN IMMEDIATE
-  const pase = await tx.one(`SELECT person_id, contact_consent FROM passes WHERE id = ?${lock}`, [passId]);
+  const pase = await tx.one(`SELECT event_id, person_id, contact_consent FROM passes WHERE id = ?${lock}`, [passId]);
   if (!pase) throw new Error("No existe el pase a borrar");
 
   await tx.run("UPDATE passes SET diet = NULL WHERE id = ? AND diet IS NOT NULL", [passId]);
@@ -31,6 +32,7 @@ export async function borrarPase(tx: Db, passId: string, etapa: "dieta" | "datos
     [String(persona.name), passId],
   );
   if (primera) {
+    await recordarEnLista(tx, String(pase.event_id), String(persona.email));
     // El permiso histórico sigue sumando en el informe; erased_at corta el acceso.
     await tx.run("UPDATE stand_visits SET note = NULL, rating = NULL WHERE pass_id = ?", [passId]);
     await tx.run(

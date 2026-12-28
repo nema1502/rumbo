@@ -213,6 +213,8 @@ export interface Repo {
   renameTeam(teamId: string, name: string): Promise<Team | null>;
 
   // Importaciones de lista
+  withImportLock<T>(eventId: string, prepare: (repo: Repo) => Promise<T>): Promise<T>;
+  listImportDuplicates(eventId: string, emails: readonly string[]): Promise<Set<string>>;
   createImportRun(input: { eventId: string; source: string; summary: Record<string, unknown> }): Promise<ImportRun>;
   getImportRun(id: string): Promise<ImportRun | null>;
   updateImportRun(id: string, summary: Record<string, unknown>): Promise<ImportRun>;

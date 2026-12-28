@@ -88,6 +88,8 @@ node scripts/retencion.mjs --hide-name SLUG PASS_ID  # hide the certificate name
 
 A missing organizer, unconfirmed address or failed notice blocks that deletion. `--run` counts the affected event once in `errores` and exits with status 1. Check the organizer's verified address and delivery before retrying. Dry runs do not check delivery.
 
+**Repeat guest lists.** A keyed marker scoped to one event prevents a repeated CSV from recreating an erased attendee. Treat it as pseudonymous, not anonymous: someone with the event key and a candidate address can check a match. Keep it only for list suppression, never export it or use it for cross-event matching. Before enabling retention, confirm the lifetime of the event and its import capability. Removing the marker while imports are still possible can recreate a pass.
+
 **Activation.** Only Nico sets `RUMBO_RETENTION=enabled`, after Resend confirms real notices (#60) and, where metrics are installed, historical totals are protected (#148). Once enabled, a persistent Node server runs the job hourly. On Vercel the automatic job never starts. On Vercel and other ephemeral hosts, an external scheduler must run `node scripts/retencion.mjs --run` hourly from `app/`.
 
 ## After a testnet reset

@@ -138,12 +138,12 @@ for (const lang of ["es", "en"]) {
     const dice = (await paginaVisible()).replace(/<[^>]+>/g, " ");
     assert.doesNotMatch(dice, /Sin plazo|No limit yet|Todavía no hay un plazo|There is no limit yet/);
     const reglas = lang === "es" ? [
-      /apagado por defecto/, /7 días.*lo que no comés/, /90 días.*nombre.*correo.*stands/,
+      /misma lista.*marca.*evento.*correo/, /apagado por defecto/, /7 días.*lo que no comés/, /90 días.*nombre.*correo.*stands/,
       /24 horas.*aviso a quien organiza/, /comunidad.*hasta que pidas salir/,
       /En cualquier momento.*quien organiza.*incluso antes de que termine el evento/,
       /certificado sigue siendo válido sin tu nombre.*elegís conservarlo/, /registro público.*archivos.*bajó/,
     ] : [
-      /off by default/, /7 days.*what you don't eat/, /90 days.*name.*email.*booths/,
+      /same list.*marker.*event.*email/, /off by default/, /7 days.*what you don't eat/, /90 days.*name.*email.*booths/,
       /24 hours.*notice to the organizer/, /community.*until you ask to leave/,
       /at any time.*organizer.*even before the event ends/,
       /certificate stays valid without your name.*choose to keep it/, /public record.*files.*downloaded/,

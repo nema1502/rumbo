@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
+
+entornoDePrueba();
+const { getDb } = await import("../src/server/base/index.ts");
+const { getRepo } = await import("../src/server/repo.ts");
+const { findEventQrKeys, getEventPublicKey, getEventQrKeys } = await import("../src/server/qr-keys.ts");
+const { borrarPase } = await import("../src/server/retencion/borrar.ts");
+const { parseGuests, previewGuests, prepareImport } = await import("../src/server/kit/importar.ts");
+const db = getDb();
+const repo = getRepo();
+const borrar = (id, etapa = "solicitud") => db.transaction(tx => borrarPase(tx, id, etapa, "2027-01-01T00:00:00Z"));
+const lista = (email) => parseGuests(`nombre,correo\nEjemplo,${email}`);
+const importar = ({ event, ticket }, parsed) => prepareImport(repo, event, parsed, {
+  statuses: ["approved"], mapping: {}, defaultTypeId: ticket.id,
+});
+
+test("la misma lista después de borrar no repone la persona, el pase ni su almuerzo", async () => {
+  const a = await eventoDePrueba(repo);
+  const { person, pass } = await paseDePrueba(repo, a, { email: "lista.prueba+evento@googlemail.com" });
+  const csv = lista("LISTAPRUEBA@gmail.com");
+  const beneficios = await repo.listPassBenefits(pass.id);
+  assert.equal(beneficios.length, 1);
+  await borrar(pass.id);
+  await borrar(pass.id);
+  const vista = await previewGuests(repo, a.event, csv);
+  assert.deepEqual(vista.buckets.approved, { valid: 0, invalidEmail: 0, duplicatesInFile: 0, alreadyHere: 1, resumable: 0, sameNameOtherEmail: 0 });
+  assert.deepEqual(vista.tickets, []);
+  for (let i = 0; i < 2; i++) {
+    const { run, summary } = await importar(a, csv);
+    assert.equal(summary.created, 0);
+    assert.equal(summary.resumed, 0);
+    assert.equal(summary.duplicates, 1);
+    assert.equal(summary.alreadyHere, 1);
+    assert.deepEqual(await repo.listPassesByImportRun(run.id), []);
+    assert.equal(await repo.getPersonByEmail(person.email), null);
+    assert.deepEqual(await repo.listPasses(a.event.id), [pass]);
+    assert.deepEqual(await repo.listPassBenefits(pass.id), beneficios);
+  }
+  const b = await eventoDePrueba(repo);
+  assert.equal((await importar(b, csv)).summary.created, 1);
+  const otro = await repo.listPasses(b.event.id);
+  const mezcla = parseGuests("nombre,correo\nEjemplo,listaprueba@gmail.com\nOtra,otra@example.com");
+  const { summary } = await importar(a, mezcla);
+  assert.equal(summary.created, 1);
+  assert.equal(summary.alreadyHere, 1);
+  assert.deepEqual(await repo.listPasses(b.event.id), otro);
+});
+
+test("una vista previa vieja no permite retomar un pase borrado de una persona compartida", async () => {
+  const a = await eventoDePrueba(repo);
+  const b = await eventoDePrueba(repo);
+  const { pass } = await paseDePrueba(repo, b, { email: "compartida@example.com" });
+  const antes = await repo.getPassView(pass.id);
+  const csv = lista("compartida@example.com");
+  const { run } = await importar(a, csv);
+  const [pendiente] = await repo.listPassesByImportRun(run.id);
+  assert.equal((await previewGuests(repo, a.event, csv)).buckets.approved.resumable, 1);
+  await borrar(pendiente.id, "datos");
+  const { summary } = await importar(a, csv);
+  assert.equal(summary.created, 0);
+  assert.equal(summary.alreadyHere, 1);
+  assert.equal((await repo.getPass(pendiente.id)).importRunId, run.id);
+  assert.equal((await repo.listPasses(a.event.id)).length, 1);
+  assert.deepEqual(await repo.getPassView(pass.id), antes);
+});
+
+test("si revierte el borrado se puede retomar el pase; borrar solo dieta tampoco lo bloquea", async () => {
+  const a = await eventoDePrueba(repo);
+  const csv = lista("pendiente@example.com");
+  const { run } = await importar(a, csv);
+  const [pass] = await repo.listPassesByImportRun(run.id);
+  await assert.rejects(db.transaction(async tx => {
+    await borrarPase(tx, pass.id, "solicitud", "2027-01-01T00:00:00Z");
+    throw new Error("interrupción");
+  }), /interrupción/);
+  await borrar(pass.id, "dieta");
+  assert.equal((await previewGuests(repo, a.event, csv)).buckets.approved.resumable, 1);
+  assert.equal((await importar(a, csv)).summary.resumed, 1);
+});
+
+test("las llaves se crean en la transacción y siguen siendo las mismas para el lector habitual", async () => {
+  const { event } = await eventoDePrueba(repo);
+  assert.ok(!(await findEventQrKeys(event.id)));
+  await assert.rejects(db.transaction(async tx => {
+    const fresh = await getEventQrKeys(event.id, tx);
+    assert.deepEqual((await findEventQrKeys(event.id, tx)).publicKey, fresh.publicKey);
+    throw new Error("interrupción");
+  }), /interrupción/);
+  assert.ok(!(await findEventQrKeys(event.id)));
+  const publica = await getEventPublicKey(event.id);
+  assert.deepEqual((await getEventQrKeys(event.id)).publicKey, publica);
+  assert.deepEqual((await findEventQrKeys(event.id)).publicKey, publica);
+});
