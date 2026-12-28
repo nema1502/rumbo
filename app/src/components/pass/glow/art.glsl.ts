@@ -78,12 +78,13 @@ void main() {
   if (BLACK) cut = max(cut, .55 * cover((abs(inBand - .6) - .4) * unit)) * step(0., disc);
   c = mix(c, etched, .65 * cut);
 
-  // Del otro lado, la rosa de la marca
+  // Del otro lado, la rosa de la marca: ocho puntas de lados rectos, como en un mapa. Los cuatro rumbos grandes van adelante
   if (uBack > .5) {
-    float s = turns * 8. + .5, i = floor(s), k = fract(s) * 2. - 1., a = i / 8. * TAU;
-    float f = 1. - abs(k) - (r - 30.) / (mod(i, 2.) < .5 ? 90. : 42.), lamplit = dot(vec2(cos(a), sin(a)) * sign(k), sun);
+    float s = turns * 8. + .5, i = floor(s), k = fract(s) * 2. - 1., a = i / 8. * TAU, off = k * TAU / 16.;
+    vec2 point = mod(i, 2.) < .5 ? vec2(124., 27.) : vec2(78., 21.);
+    float f = point.y * (1. - r * cos(off) / point.x) - r * abs(sin(off)), lamplit = dot(vec2(cos(a), sin(a)) * sign(k), sun);
     vec3 star = BLACK ? goldAt(lamplit, gleam) : CHROME ? silverAt(lamplit, gleam, q) : facet(uGold[2], uGold[1], uGold[0], lamplit);
-    c = mix(c, star, clamp(f / fwidth(f) + .5, 0., 1.));
+    c = mix(c, star, cover(-f * unit));
   }
 
   // El canto: un filo que agarra la luz y, si hizo los dos lados, un bisel de oro

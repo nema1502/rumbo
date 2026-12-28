@@ -60,8 +60,9 @@ body:not(:has(#comprobar)) .glow-check { display: none; }
 .glow[data-lit] :is(.glow-aura, .glow-art) { opacity: 1; }
 .glow[data-lit] :is(.glow-frame, .glow-ground, .glow-number) { visibility: hidden; }
 .glow[data-lit] .glow-isle { opacity: 0; }
-/* Dando la vuelta, del otro lado no hay nada escrito */
+/* Dando la vuelta, del otro lado no hay nada escrito. A la persona también se la apaga: su boca se muestra sola, aunque ella esté escondida */
 .glow-card[data-back] > :not(.glow-art, .glow-ground) { visibility: hidden; }
+.glow-card[data-back] > .glow-person { opacity: 0; }
 
 /* ---------- Los acabados (finish.ts) ---------- */
 
