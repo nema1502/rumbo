@@ -68,7 +68,7 @@ const UPRIGHT = { build: "build-phone" };
 const PIECES = {
   video: {
     size: { width: 1920, height: 1080 }, scenes: ["problem", "intro", "build", "gate", "again", "sponsor", "vote", "wall", "race", "end"], megabytes: 6, name: "rumbo", cover: 6.9,
-    light: { width: 1600, megabytes: 4 }, sheet: { columns: 6, width: 480 },
+    light: { width: 1600, megabytes: 4, sound: 96 }, sheet: { columns: 6, width: 480 },
   },
   bucle: { size: { width: 1200, height: 790 }, scenes: ["phones"], megabytes: 3, name: "rumbo", cover: 5.4, sheet: { columns: 4, width: 600 } },
   vertical: { size: { width: 1080, height: 1920 }, scenes: ["problem", "intro", "build", "gate", "again", "sponsor", "vote", "end"], megabytes: 12, name: "rumbo-vertical", cover: 6.9, sheet: { columns: 10, width: 270 } },

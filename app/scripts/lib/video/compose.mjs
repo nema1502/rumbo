@@ -75,15 +75,15 @@ export async function renderScene(stage, scene, file, takes) {
   return frames;
 }
 
-/** Lo que ocupa la música, en kilobits por segundo. */
-const SOUND = 128;
-
-/** Junta las escenas y lo deja del peso y del ancho que se pide: primero mira dónde hacen falta más datos, y después los reparte. */
-export async function assemble(files, target, { seconds, megabytes, width, music }) {
+/**
+ * Junta las escenas y lo deja del peso y del ancho que se pide: primero mira dónde hacen falta más datos, y después los reparte.
+ * `sound`: lo que ocupa la música, en kilobits por segundo.
+ */
+export async function assemble(files, target, { seconds, megabytes, width, music, sound = 128 }) {
   // Lo de paso queda con las escenas, y no al lado del video
   const [list, notes] = ["escenas.txt", "reparto"].map((name) => join(dirname(files[0]), name));
   writeFileSync(list, files.map((file) => `file '${file.replaceAll("\\", "/")}'`).join("\n"));
-  const rate = `${Math.floor((megabytes * 8000 * 0.95) / seconds - (music ? SOUND : 0))}k`;
+  const rate = `${Math.floor((megabytes * 8000 * 0.95) / seconds - (music ? sound : 0))}k`;
   const input = ["-f", "concat", "-safe", "0", "-i", list];
   // Tarda más que lo de siempre, y se nota donde más se mueve, que es la pared acelerada, y en las noches (aq-mode). El nivel es el
   // que abre cualquier celular: sin pedirlo, sale uno que en los más viejos no se ve.
@@ -91,9 +91,9 @@ export async function assemble(files, target, { seconds, megabytes, width, music
   const video = [...(width ? ["-vf", `scale=${width}:-2:flags=lanczos`] : []), "-c:v", "libx264", ...quality, "-b:v", rate, "-pix_fmt", "yuv420p", ...COLOR, "-passlogfile", notes];
   // La música es opcional. La que se hizo para el video termina con él, y no se le toca el final; una más larga se corta y se va apagando.
   const fades = music && (await lengthOf(music)) > seconds + 0.5 ? ["-af", `afade=t=out:st=${seconds - 2}:d=2`] : [];
-  const sound = music ? ["-map", "0:v", "-map", "1:a", ...fades, "-c:a", "aac", "-b:a", `${SOUND}k`, "-t", String(seconds)] : ["-an"];
+  const heard = music ? ["-map", "0:v", "-map", "1:a", ...fades, "-c:a", "aac", "-b:a", `${sound}k`, "-t", String(seconds)] : ["-an"];
   await ffmpeg([...input, ...video, "-pass", "1", "-an", "-f", "null", process.platform === "win32" ? "NUL" : "/dev/null"]);
-  await ffmpeg([...input, ...(music ? ["-i", music] : []), ...video, "-pass", "2", ...sound, "-movflags", "+faststart", "-map_metadata", "-1", target]);
+  await ffmpeg([...input, ...(music ? ["-i", music] : []), ...video, "-pass", "2", ...heard, "-movflags", "+faststart", "-map_metadata", "-1", target]);
   return statSync(target).size / 1e6;
 }
 
