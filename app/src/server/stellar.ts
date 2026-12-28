@@ -33,6 +33,7 @@ export {
   readContract,
   submitSponsored,
   type AuthSigner,
+  type BadgeFn,
   type ContractFn,
   type GateFn,
   type PoolFn,

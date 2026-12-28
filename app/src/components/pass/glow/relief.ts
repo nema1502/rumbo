@@ -4,6 +4,9 @@
 /** Hasta qué distancia del borde se guarda, en px de CSS, contando los dos lados. */
 export const RELIEF_RANGE = 16;
 
+/** Lo que sobra alrededor de las cifras, de cada lado. */
+export const RELIEF_MARGIN = RELIEF_RANGE / 2 + 1;
+
 const FAR = 1e9;
 
 /** La distancia al punto más cercano, en una fila o una columna: la envolvente de las parábolas (Felzenszwalb y Huttenlocher). */
@@ -49,7 +52,6 @@ export interface Relief {
 export function reliefOf(text: string, weight: number, family: string, px: number, density: number, spacing = -0.045): Relief {
   const canvas = document.createElement("canvas");
   const pen = canvas.getContext("2d", { willReadFrequently: true })!;
-  const margin = RELIEF_RANGE / 2 + 1;
   const dress = () => {
     pen.font = `${weight} ${px * density}px ${family}`;
     if ("letterSpacing" in pen) pen.letterSpacing = `${spacing * px * density}px`;
@@ -58,11 +60,11 @@ export function reliefOf(text: string, weight: number, family: string, px: numbe
   const box = pen.measureText(text);
   const [left, right] = [box.actualBoundingBoxLeft, box.actualBoundingBoxRight];
   const [up, down] = [box.actualBoundingBoxAscent, box.actualBoundingBoxDescent];
-  const [w, h] = [Math.ceil(left + right + 2 * margin * density), Math.ceil(up + down + 2 * margin * density)];
+  const [w, h] = [Math.ceil(left + right + 2 * RELIEF_MARGIN * density), Math.ceil(up + down + 2 * RELIEF_MARGIN * density)];
   canvas.width = w;
   canvas.height = h;
   dress();
-  pen.fillText(text, margin * density + left, margin * density + up);
+  pen.fillText(text, RELIEF_MARGIN * density + left, RELIEF_MARGIN * density + up);
 
   const picture = pen.getImageData(0, 0, w, h);
   const outside = new Float64Array(w * h);

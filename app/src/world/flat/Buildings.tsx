@@ -253,6 +253,20 @@ function Fountain({ c }: BuildingProps) {
   );
 }
 
+// ---------- Las luces ----------
+
+/** Dónde alumbra cada lugar, contado desde donde apoya, y de qué color: las pantallas de los equipos, y lo demás como la guirnalda. */
+const LAMPS: Partial<Record<PlaceId, readonly [y: number, color: string]>> = {
+  teams: [-15, "#73d9ff"], raffle: [-26, "#ffb84d"], coffee: [-25, "#ffb84d"], food: [-18, "#ffb84d"], booths: [-13, "#ffb84d"], shirts: [-20, "#ffb84d"],
+};
+/** De afuera hacia adentro: un resplandor sin escalones a la vista, y sin filtros. */
+const HALOS = [[31, 0.07], [23, 0.11], [16, 0.16], [10, 0.24], [6, 0.36]] as const;
+
+export function Lit({ id }: { id: PlaceId }) {
+  const lamp = LAMPS[id];
+  return lamp && <g fill={lamp[1]}>{HALOS.map(([r, opacity]) => <circle key={r} cy={lamp[0]} r={r} opacity={opacity} />)}<circle cy={lamp[0]} r="3.2" fill="#fff6dc" /></g>;
+}
+
 export const BUILDINGS: Record<PlaceId, (props: BuildingProps) => ReactNode> = {
   gate: Gate,
   food: Food,

@@ -1,0 +1,160 @@
+/* La insignia de haber estado: el sello de la credencial encendida (Seal.tsx), la medalla en la mano (Coin.tsx), su ventana
+   (BadgeDialog.tsx) y su página (BadgeScene.tsx). El dibujo es Medal.tsx, el mismo en todas. */
+.medal { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ---------- El cielo de su hora, hondo (sky.ts), en aros y rayos. Encima se escribe en crema ---------- */
+/* En su página va atrás de la medalla: así la luz sale siempre de ella, esté donde esté */
+.badge-sky {
+  position: absolute; z-index: -1; left: 50%; top: 50%; width: 260vmax; height: 260vmax; margin: -130vmax 0 0 -130vmax; pointer-events: none;
+  background:
+    repeating-conic-gradient(from -4.5deg at var(--sun, 50% 50%), rgba(255, 255, 255, 0.07) 0 8.9deg, transparent 9.1deg 17.9deg, rgba(255, 255, 255, 0.07) 18deg),
+    radial-gradient(circle at var(--sun, 50% 50%), var(--sky-2) 0 52vmin, var(--sky-1) 52.2vmin 80vmin, var(--sky-0) 80.2vmin);
+}
+/* La ventana se puede deslizar, y ahí un cielo más grande que ella le pondría barras: mide lo que ella, y el sol va donde queda la medalla */
+.badge-window .badge-sky { position: fixed; inset: 0; width: auto; height: auto; margin: 0; --sun: 50% calc(50% - 38px); }
+.badge-window[data-step="wallet"] .badge-sky { --sun: 50% calc(50% - 74px); }
+
+/* ---------- El sello, en la credencial encendida. Mide en --u (glow.css), y dónde va lo dice SEAL (glow/layout.ts) ---------- */
+.seal {
+  --seal: max(calc(138 * var(--u)), 84px);
+  /* A caballo del borde y, si la credencial ocupa todo el ancho, sin salirse de la pantalla */
+  left: max(calc(4 * var(--u) - var(--seal) / 2), calc(150 * var(--u) - 50vw + 6px)); bottom: calc((var(--plate) + 2) * var(--u)); width: var(--seal); height: var(--seal);
+}
+.seal > :not(.oculto-visual) { position: absolute; inset: 0; }
+/* Su lugar, vacío: como el de una figurita que falta */
+.seal-print { transform: rotate(-9deg); opacity: 0; transition: opacity 500ms linear; }
+.seal-print[data-on] { opacity: 1; }
+.seal-print i { position: absolute; left: 40.5%; top: 21%; width: 19%; height: 58%; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: linear-gradient(90deg, transparent 50%, rgba(8, 15, 27, 0.2) 50%), linear-gradient(#ff7a45 50%, #fff7ec 50%); transform: rotate(35deg); }
+.seal-medal { padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; touch-action: manipulation; }
+.seal-medal:not([data-down]) { opacity: 0; }
+.seal-medal > span { position: relative; display: block; width: 100%; height: 100%; transform: rotate(-9deg); }
+.seal-medal:focus-visible { outline: 3px solid #0f1c2e; outline-offset: 2px; box-shadow: 0 0 0 7px #fff7ec; }
+/* La sombra es una mancha y no un filtro: un filtro se vuelve a calcular en cada cuadro */
+.seal-medal::before { content: ""; position: absolute; inset: 14% 10% 4%; border-radius: 50%; background: rgba(8, 15, 27, 0.42); }
+/* Cada tanto le cruza un brillo: se puede tocar. Con menos movimiento, eso lo dice una etiqueta */
+.seal-glint, .seal-shine { position: absolute; inset: 11%; border-radius: 50%; overflow: hidden; pointer-events: none; }
+.seal-glint::before, .seal-sheen { content: ""; position: absolute; inset: -20% 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.55) 44% 52%, transparent 53% 56%, rgba(255, 255, 255, 0.4) 57% 60%, transparent 61%); transform: translateX(-75%); }
+.seal-medal small { display: none; position: absolute; left: 50%; top: 0; translate: -50% -62%; padding: 4px 10px 5px; border-radius: 12px; background: #0f1c2e; color: #fff7ec; font: 700 0.85rem/1.1 var(--texto); white-space: nowrap; }
+
+/* La caída, por encima de todo (drop.ts). Un toque la saltea, y no llega a lo que tapa */
+.seal-show { position: fixed; inset: 0; z-index: 60; overflow: hidden; touch-action: none; }
+.seal-veil { position: absolute; inset: 0; background: #0b1626; opacity: 0; }
+.seal-big { position: absolute; }
+.seal-big > * { position: absolute; inset: 0; will-change: transform; }
+.seal-flash { opacity: 0; }
+
+/* ---------- La medalla en la mano ---------- */
+.coin { --thick: calc(var(--medal) / 190); width: var(--medal); height: var(--medal); }
+.coin-hold { width: 100%; height: 100%; perspective: calc(var(--medal) * 3); }
+.coin-body { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.coin-body > div { position: absolute; inset: 0; }
+.coin-edge { border-radius: 50%; }
+.coin-front, .coin-back { transform-style: preserve-3d; }
+/* Cada cara tiene un solo lado: del otro se ve el canto */
+.coin-front > *, .coin-back > * { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.coin-front > .medal:nth-of-type(1) { transform: translateZ(calc(4 * var(--thick))); }
+.coin-sheen { transform: translateZ(calc(4.4 * var(--thick))); margin: 10.5%; border-radius: 50%; overflow: hidden; pointer-events: none; }
+.coin-sheen::before { content: ""; position: absolute; inset: -20% 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.5) 44% 52%, transparent 53% 56%, rgba(255, 255, 255, 0.35) 57% 60%, transparent 61%); transform: translateX(calc(-46% + var(--lean, 0) * 95%)); }
+.coin-front > .medal:nth-of-type(2) { transform: translateZ(calc(14 * var(--thick))); }
+.coin-front > .medal:nth-of-type(3) { transform: translateZ(calc(24 * var(--thick))); }
+.coin-back { transform: rotateY(180deg) translateZ(calc(4 * var(--thick))); }
+
+/* ---------- Su ventana ---------- */
+.badge-window { position: fixed; inset: 0; isolation: isolate; background: var(--sky-0); width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; color: #fff7ec; overflow: hidden auto; --medal: min(94vw, 100svh - 322px, 620px); }
+.badge-window[open] { display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) max(14px, env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+.badge-window::backdrop { background: rgba(8, 15, 27, 0.6); }
+.badge-head { padding: 22px 20px 0; }
+.badge-head h2 { padding-right: 58px; font: 800 min(2.6rem, 11vw)/1 var(--display); letter-spacing: -0.045em; }
+.badge-head p { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 10px; font: 700 1rem/1.25 var(--texto); }
+.badge-close, .badge-round { flex: none; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: #fff7ec; color: #0f1c2e; cursor: pointer; }
+.badge-close { position: absolute; right: calc(14px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); }
+.badge-round { width: 68px; height: 68px; }
+.badge-round svg { width: 30px; height: 30px; }
+.badge-stage { position: relative; flex: 1; display: grid; place-items: center; min-height: 0; padding: 8px 0; }
+.badge-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: min(100%, 480px); margin-inline: auto; padding: 0 20px; }
+.badge-actions .boton { flex: 1; min-height: 68px; border-radius: 28px; font: 800 1.5rem/1.05 var(--display); letter-spacing: -0.02em; }
+.badge-window .boton-primario, .badge-window .boton[aria-busy="true"] { background: #fff7ec; color: #0f1c2e; }
+/* La aguja que busca gira, y acostada es más larga que ancha: le hace falta aire para no tocar la palabra */
+.badge-window .boton[aria-busy="true"]::before { margin-inline: 0.45em; }
+.badge-earned { flex: 1 0 100%; text-align: center; font: 800 1.35rem/1.1 var(--display); letter-spacing: -0.02em; }
+.badge-check, .badge-line { flex: 1 0 100%; min-height: 44px; display: grid; place-items: center; text-align: center; color: inherit; font: 700 1.05rem/1.2 var(--texto); }
+.badge-check a { display: grid; place-items: center; min-height: 44px; padding: 0 10px; color: inherit; text-underline-offset: 4px; }
+.badge-small { flex: 1 0 100%; display: flex; justify-content: center; gap: 18px; margin-top: -14px; font: 600 0.9rem/1.2 var(--texto); }
+.badge-line { text-wrap: balance; }
+.badge-line + .badge-check { margin-top: -14px; }
+.badge-check[data-gone] { visibility: hidden; }
+.badge-line[data-wrong] { justify-self: center; flex: 0 1 auto; padding: 0 20px; border-radius: 22px; background: #fff7ec; color: #a51d17; }
+.badge-window :is(button, a):focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+/* El revés: un solo lugar */
+.badge-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--medal) * 0.028); color: #0f1c2e; }
+.badge-slot label { font: 800 max(1.2rem, calc(var(--medal) * 0.066))/1 var(--display); letter-spacing: -0.03em; }
+.badge-slot input {
+  width: 50%; height: max(56px, calc(var(--medal) * 0.17)); padding: 0 12px; border: 0; border-radius: 20px; background: #ead9b8; box-shadow: inset 0 4px 0 #cdb583; color: #0f1c2e;
+  text-align: center; font: 800 max(1.25rem, calc(var(--medal) * 0.07))/1 var(--display);
+}
+.badge-slot input::placeholder { color: #6b5733; opacity: 1; }
+.badge-slot input:focus-visible { outline: 3px solid #0f1c2e; outline-offset: 3px; }
+.badge-ends { display: grid; justify-items: center; padding: 6px 14px; border: 0; border-radius: 26px; background: none; color: #0f1c2e; cursor: pointer; }
+.badge-ends b { font: 800 calc(var(--medal) * 0.175)/0.98 var(--display); letter-spacing: -0.03em; }
+.badge-ends b + b::before { content: ""; display: block; width: calc(var(--medal) * 0.16); height: calc(var(--medal) * 0.034); margin: calc(var(--medal) * 0.02) auto calc(var(--medal) * 0.008); background: radial-gradient(circle closest-side, currentColor 88%, transparent) 0 0 / calc(var(--medal) * 0.053) 100%; opacity: 0.45; }
+
+/* Adentro de su billetera */
+.wallet { --wide: min(66vw, 100svh - 470px, 340px); position: relative; width: var(--wide); height: calc(var(--wide) * 0.71); margin-top: calc(var(--wide) * 0.42); }
+.wallet-side { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wallet-medal { position: absolute; left: 15%; bottom: 28%; width: 70%; aspect-ratio: 1; }
+.wallet-owner { position: absolute; left: 0; right: 0; bottom: 17%; text-align: center; color: #fff7ec; font: 800 calc(var(--wide) * 0.105)/1 var(--display); letter-spacing: 0; }
+.wallet-how { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; width: min(100%, 480px); margin-inline: auto; padding: 0 20px; }
+.wallet-go { margin-bottom: 4px; }
+.wallet-how:focus { outline: none; }
+.wallet-how > p { grid-column: 1 / -1; text-align: center; font: 800 1.25rem/1.2 var(--display); letter-spacing: -0.01em; }
+.wallet-how ol { counter-reset: step; grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font: 700 1rem/1.25 var(--texto); }
+.wallet-how li { counter-increment: step; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.wallet-how li::before { content: counter(step); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff7ec; color: #0f1c2e; font: 800 0.95rem/1 var(--display); }
+.wallet-how small { font: 600 0.9rem/1 var(--texto); }
+.wallet-how .wallet-fact { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; min-height: 68px; padding: 8px 14px 8px 16px; border-radius: 22px; border-color: transparent; background: #fff7ec; color: #0f1c2e; text-align: left; font: 600 0.92rem/1.2 var(--texto); }
+.wallet-fact b { grid-row: 2; font: 800 1.2rem/1.1 var(--display); white-space: nowrap; }
+.wallet-how .wallet-fact svg { grid-area: 1 / 2 / span 2; align-self: center; width: 24px; height: 24px; }
+
+/* ---------- Su página ---------- */
+.badge-page { --medal: min(92vw, 100svh - 414px); }
+/* El cielo sale de atrás de la medalla: lo que se lee va adelante */
+.badge-page .scene-stage > :not(.badge-hang) { position: relative; z-index: 1; }
+.badge-page .scene-stage { justify-content: space-between; gap: 8px; }
+.badge-page h1 { font: 800 min(2.5rem, 10.4vw)/1 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
+.badge-page h1 small { display: block; margin-bottom: 2px; font: 700 1.15rem/1.2 var(--texto); letter-spacing: 0; }
+.badge-page h1[data-long] { font-size: min(1.75rem, 7.6vw); }
+.badge-facts { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 6px; font: 700 1.05rem/1.3 var(--texto); }
+.badge-hang { position: relative; align-self: center; }
+.badge-proof { text-align: center; font: 800 min(1.35rem, 5.6vw)/1.12 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+.badge-page .boton-primario { background: #fff7ec; color: #0f1c2e; }
+/* El revés, grabado: se ve cuando gira */
+.badge-engraving { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--medal) * 0.02); color: #0f1c2e; font: 800 calc(var(--medal) * 0.043)/1.1 var(--display); letter-spacing: -0.02em; }
+.badge-engraving svg { width: 30%; height: auto; }
+.badge-foot { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: 44px; margin-bottom: -10px; font: 600 0.95rem/1.2 var(--texto); }
+.badge-foot a { display: grid; place-items: center; min-height: 44px; color: inherit; font-weight: 700; font-size: 1.05rem; text-underline-offset: 4px; }
+
+@media (min-width: 900px) {
+  .badge-page { --medal: min(48vw, 100svh - 120px); }
+  .badge-page .scene-stage { position: static; width: min(1240px, 88vw); justify-content: center; gap: 26px; padding-inline: 0; }
+  .badge-page .scene-stage > :not(.badge-hang) { width: 40%; }
+  .badge-page .scene-action { width: min(1240px, 88vw); padding: 14px 0 9vh; }
+  .badge-page .scene-action > * { width: min(100%, 400px); }
+  .badge-hang { position: absolute; left: 71%; top: 52%; translate: -50% -50%; }
+  .badge-page h1 { font-size: min(5.4vw, 6rem); }
+  .badge-page h1[data-long] { font-size: min(3.7vw, 4rem); }
+  .badge-page h1 small { font-size: 1.7rem; }
+  .badge-facts { font-size: 1.35rem; margin-top: 14px; }
+  .badge-proof { text-align: left; font-size: 1.9rem; }
+  .badge-foot { justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .seal-medal[data-down] .seal-glint::before { animation: seal-glint 4.6s 1.2s ease-in-out infinite; }
+  .badge-window { animation: badge-opens 260ms linear backwards; }
+  .badge-head, .badge-actions, .wallet-how { animation: llega var(--t-llega) 120ms var(--c-asiento) backwards; }
+  .badge-window[data-step="wallet"] :is(.badge-actions, .wallet-how) { animation-delay: 260ms; }
+}
+@media (prefers-reduced-motion: reduce) { .seal-medal small { display: block; } }
+@keyframes seal-glint { 0%, 80% { transform: translateX(-75%); } 100% { transform: translateX(75%); } }
+@keyframes badge-opens { from { opacity: 0; } }

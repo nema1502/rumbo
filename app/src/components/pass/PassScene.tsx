@@ -13,6 +13,7 @@ import { Dial } from "@/components/aura/Dial.tsx";
 import { Person } from "@/components/aura/Person.tsx";
 import { Scene } from "@/components/aura/Scene.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { useBadge } from "@/components/badge/useBadge.ts";
 import { useEstadoCredencial } from "@/components/evento/CredencialAlDia.tsx";
 import { useQr } from "@/components/evento/QrRotante.tsx";
 import { pathOf, type PassPathData } from "@/components/world/path/stops.ts";
@@ -102,6 +103,9 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   const { lights, isCatchingUp } = useLights(tour ? guideLights(tour.steps) : view.path ? pathLights(path) : doorLight(checkedIn), hasLanded, seen);
   const finale = useFinale(Boolean(tour?.isOver) && phase === "inside" && !isCatchingUp);
   const isGlowing = finale.isOpen && !isUp;
+  // La insignia tarda unos segundos. En el evento de muestra el final llega solo, así que se pide apenas entró; en uno de verdad, cuando
+  // abre la credencial encendida.
+  const badge = useBadge({ passId, accessKey, isWanted: checkedIn && (tour !== null || isGlowing), isShown: isGlowing });
 
   // Se llega desde el botón de la inscripción, que está al pie de otra pantalla: sin esto, la página se abría ya deslizada.
   useEffect(() => {
@@ -181,7 +185,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
         <h1 className="pass-tag" data-dato style={{ "--letters": name.length } as CSSProperties}>
           {name}
         </h1>
-        {isGlowing && <PassFinale view={view} event={event} day={day} look={look} places={places} others={others} role={role} isComplete={Boolean(tour?.isOver)} />}
+        {isGlowing && <PassFinale view={view} event={event} day={day} look={look} places={places} others={others} role={role} isComplete={Boolean(tour?.isOver)} accessKey={accessKey} badge={badge} />}
         {(phase === "crossing" || phase === "inside") && <FlipButton isUp={isUp} isReady={phase === "inside"} onFlip={() => (finale.close(), flip())} />}
         {tour && <StepsList tour={tour} lights={lights} />}
         <PassNews hasArrived={isNews} place={place} isPaid={hasLanded && !openedWithVisit.current} />
