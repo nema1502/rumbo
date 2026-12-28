@@ -2,7 +2,7 @@
 // manda, y salir solo cuando alguien toca. Si el servidor no da el enlace, no sale nada.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test } from "node:test";
 import { StrKey } from "@stellar/stellar-sdk";
 import { navegador } from "./lib/navegador-falso.mjs";
 import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
@@ -39,6 +39,14 @@ let expired = 0;
 beforeEach(() => {
   log.length = 0;
   expired = 0;
+});
+/** Cada prueba se lleva su navegador de mentira: PGlite, si ve uno, busca sus archivos en la página. */
+const own = ["window", "matchMedia", "navigator", "fetch"].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
+afterEach(() => {
+  for (const [name, was] of own) {
+    if (was) Object.defineProperty(globalThis, name, was);
+    else delete globalThis[name];
+  }
 });
 
 /** Un navegador de mentira. `popups: false` no deja abrir pestañas; `share` es la hoja del sistema, que solo está en un celular. */
