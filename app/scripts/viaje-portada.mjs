@@ -22,8 +22,8 @@ import qrcode from "qrcode-generator";
 import { createElement } from "react";
 import { LANDING_ISLANDS, SITE, between, draw, withWarmLight } from "./isla-portada.mjs";
 
-const { Person } = await import("../src/components/aura/Person.tsx");
-const { eventColors } = await import("../src/components/aura/event-colors.ts");
+const { Person } = await import("../src/components/scene/Person.tsx");
+const { eventColors } = await import("../src/components/scene/event-colors.ts");
 const { PaidCrowd } = await import("../src/components/sponsor/PaidCrowd.tsx");
 const { Lantern } = await import("../src/components/voto/Lantern.tsx");
 const { lanternSky } = await import("../src/components/voto/lantern-sky.ts");

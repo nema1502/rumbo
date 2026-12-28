@@ -2,12 +2,12 @@
 // entero: la persona no lo pisa. Las medidas salen de las hojas de estilo de verdad, así que si alguien mueve algo, se nota acá.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fluid, LINE, NAME_ROOM, nameLines, nameSize } from "../src/components/aura/big-name.ts";
+import { fluid, LINE, NAME_ROOM, nameLines, nameSize } from "../src/components/scene/big-name.ts";
 import { besideName, LOW_REACH, linesPast, REACH } from "../src/components/pass/beside.ts";
 import { componente, nodes } from "./lib/componente.mjs";
 import { styleSheet } from "./lib/hoja-de-estilos.mjs";
 
-const { styleOf, pixels } = styleSheet("components/aura/scene.css", "components/aura/big.css", "components/pass/pass.css", "components/pass/pass-wide.css");
+const { styleOf, pixels } = styleSheet("components/scene/scene.css", "components/scene/big.css", "components/pass/pass.css", "components/pass/pass-wide.css");
 
 /** Celulares con y sin las barras del navegador, parados y acostados, una tableta y cuatro computadoras. */
 const SCREENS = [
@@ -69,7 +69,7 @@ test("la tarjeta del QR entra entera en el ancho de la pantalla, y adentro de su
 });
 
 test("las luces del aro se ven todas: ni atrás de una esquina del QR, ni pisando la punta, ni afuera de la pantalla", () => {
-  const { aroundQr } = componente("components/aura/Dial.tsx").exports;
+  const { aroundQr } = componente("components/scene/Dial.tsx").exports;
   /** El aro mide 390 en su papel, y sus luces van en el medio del borde. */
   const [PAPER, RADIUS, BULB] = [390, 186.5, 7.5];
   for (const screen of SCREENS.filter(({ width }) => width >= 360)) {
@@ -92,7 +92,7 @@ test("las luces del aro se ven todas: ni atrás de una esquina del QR, ni pisand
 });
 
 test("sin el QR adentro las luces van parejas y desde arriba: las doce del código de un puesto", () => {
-  const dial = componente("components/aura/Dial.tsx").render("Dial", { lights: Array(12).fill("off") });
+  const dial = componente("components/scene/Dial.tsx").render("Dial", { lights: Array(12).fill("off") });
   const spots = nodes(dial).flatMap(({ type, props }) => (type === "g" && props.transform ? [props.transform.match(/-?[\d.]+/g).map(Number)] : []));
   const bearings = spots.map(([x, y]) => Math.round((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360);
   assert.deepEqual(bearings, Array.from({ length: 12 }, (_, i) => i * 30));
@@ -109,7 +109,7 @@ const NAMES = [
 /** Cuánto más ancha sale la letra que en la tabla (lib/em-width.ts), según su tamaño: la fuente la ensancha cuando es chica. Medido en Chrome. */
 const wider = (letter) => (letter < 30 ? 1.07 : letter < 40 ? 1.05 : letter < 60 ? 1.03 : 1);
 
-/** Con el QR arriba: cada renglón del nombre, la línea que le sigue, y la persona en lo más que puede ocupar, con su silla y el aura entera. */
+/** Con el QR arriba: cada renglón del nombre, la línea que le sigue, y la persona en lo más que puede ocupar, con su silla y el resplandor entero. */
 function besideOn(name, screen, hasButton) {
   const { "data-long": long, style } = besideName(name);
   const when = (selector) => (long ? [`[data-long="${long}"] ${selector}`] : []);
@@ -118,7 +118,7 @@ function besideOn(name, screen, hasButton) {
     ...style, "--gap": "20px", "--name-size": fluid(nameSize(name, NAME_ROOM)),
   };
   const px = (value) => pixels(value, vars, screen, screen.width);
-  // La persona se dibuja en un papel de 240 por 352 que se achica desde los pies. Hasta arriba del aura hay 390, y 138 para cada lado.
+  // La persona se dibuja en un papel de 240 por 352 que se achica desde los pies. Hasta arriba del resplandor hay 390, y 138 para cada lado.
   const me = styleOf([".pass-me"], screen);
   const [scale, middle] = [(px(me.width) / 240) * px("var(--shore-size)"), screen.width / 2 + px("var(--shore-x)")];
   const feet = px("var(--h)") + px("var(--foot)") - px(me.bottom) - 0.03 * 352 * (px(me.width) / 240) + px("var(--shore-y)");

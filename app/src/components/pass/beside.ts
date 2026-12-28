@@ -2,11 +2,11 @@
 // hasta ahí, baja hasta quedar debajo del último renglón que la alcanza; y donde ya no hay lugar, el nombre le deja su costado.
 // Acá se mide el nombre. Dónde queda cada uno en cada pantalla lo dicen pass.css y pass-wide.css.
 import type { CSSProperties } from "react";
-import { fluid, LINE, NAME_ROOM, nameLines, nameSize, WIDE, WIDE_ROOM, type Room } from "../aura/big-name.ts";
+import { fluid, LINE, NAME_ROOM, nameLines, nameSize, WIDE, WIDE_ROOM, type Room } from "../scene/big-name.ts";
 
 /** El lugar del nombre al costado de la persona: dos renglones, para que la línea de abajo no llegue al botón. */
 const BESIDE_ROOM: Room = { width: 280, height: 90, most: 66 };
-/** Un renglón más largo que esto llega hasta ella, contando la silla y el aura entera. En una pantalla baja es más chica y deja más lugar. */
+/** Un renglón más largo que esto llega hasta ella, contando la silla y el resplandor entero. En una pantalla baja es más chica y deja más lugar. */
 export const REACH = 213;
 export const LOW_REACH = 268;
 /** Un nombre que entra justo se corta distinto en un celular de 360 y en uno de 430: vale el que más baja. */

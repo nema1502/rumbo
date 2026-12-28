@@ -152,7 +152,7 @@ export async function filmStory(root: HTMLElement, { dress, words, paint: shown,
       }
       card.drawImage(text.canvas, 0, 0, WIDE, TALL);
       stick?.(card, moment);
-      for (const layer of [lit.aura, foot.canvas]) back.drawImage(layer, 0, 0, WIDE, TALL);
+      for (const layer of [lit.halo, foot.canvas]) back.drawImage(layer, 0, 0, WIDE, TALL);
       film.picture("uBack", back.canvas);
       film.picture("uCard", card.canvas);
       film.set(leaning(moment, spot));

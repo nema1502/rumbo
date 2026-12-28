@@ -1,9 +1,9 @@
 // La tapa del álbum: un evento a pantalla entera, con su isla de borde a borde y el nombre gigante. Es lo primero que se ve en
 // /eventos (el que sigue) y en /cuenta (el tuyo). Los demás asoman abajo, en la hoja (<SceneMore>).
 import type { ReactNode } from "react";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import type { EventIsland } from "@/components/world/cover/event-island.ts";
 import { isDarkSky, skyAt } from "./hour.ts";
 import { ASLEEP_AT, BARE_ISLAND, IslandView } from "./IslandView.tsx";

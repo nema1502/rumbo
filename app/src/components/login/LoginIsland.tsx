@@ -1,7 +1,7 @@
 // La isla de Rumbo de noche, con la puerta cerrada: es lo que hay del otro lado del ingreso. La cámara se acerca un poco con cada
 // paso (login.css), la aguja de la plaza busca mientras se espera, y al entrar la puerta se abre y tiende el puente.
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { Person } from "@/components/aura/Person.tsx";
+import { Person } from "@/components/scene/Person.tsx";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import { paintFor } from "@/world/flat/palette.ts";
 import { TILT, VIEW, lying } from "@/world/flat/view.ts";

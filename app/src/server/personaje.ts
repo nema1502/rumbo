@@ -1,4 +1,4 @@
-import { decodeCharacter } from "../components/aura/person/look.ts";
+import { decodeCharacter } from "../components/scene/person/look.ts";
 import { getDb, type Db, type SqlValue } from "./base/index.ts";
 import { verifyAccessKey } from "./evento/acceso.ts";
 import { pollarPerson } from "./pollar-persona.ts";

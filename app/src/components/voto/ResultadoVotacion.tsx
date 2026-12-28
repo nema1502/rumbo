@@ -2,9 +2,9 @@
 // Una votación a la vista de cualquiera. Abierta muestra cuántos entraron, se anotaron y votaron, y un farol por cada voto: si se
 // viera cuántos lleva cada opción, quien está al lado tuyo sabría qué votaste al ver cuál sube, y la gente votaría a la que va
 // ganando. Cerrada, quién ganó. Se pone al día sola, para dejarla en la pantalla del evento.
-import { Dial } from "@/components/aura/Dial.tsx";
-import { Scene, SceneMore } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { Dial } from "@/components/scene/Dial.tsx";
+import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { Aviso } from "@/components/ui.tsx";
 import { waitingOf, type EventCoverData } from "@/components/world/cover/event-island.ts";
 import { useT } from "@/i18n/client.tsx";

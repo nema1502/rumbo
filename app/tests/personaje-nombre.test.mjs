@@ -1,12 +1,12 @@
-// Qué se lee en un nombre (components/aura/person/reading.ts) y qué cambia en el personaje (look.ts): el pelo y la ropa acompañan a un
+// Qué se lee en un nombre (components/scene/person/reading.ts) y qué cambia en el personaje (look.ts): el pelo y la ropa acompañan a un
 // nombre que se lee claro, y si no se sabe, la persona lleva lo que le queda a cualquiera. Los nombres son inventados o de los más comunes.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
-const { readName } = await import("../src/components/aura/person/reading.ts");
-const { GIVEN, KIND, WHOSE } = await import("../src/components/aura/person/name-endings.ts");
-const { lookOf } = await import("../src/components/aura/person/look.ts");
+const { readName } = await import("../src/components/scene/person/reading.ts");
+const { GIVEN, KIND, WHOSE } = await import("../src/components/scene/person/name-endings.ts");
+const { lookOf } = await import("../src/components/scene/person/look.ts");
 const { CHARACTERS } = await import("../src/lib/nombres-muestra.ts");
 
 /** Todos los de la lista se leen así. Si falla, dice cuáles no. */

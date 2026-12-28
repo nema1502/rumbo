@@ -1,8 +1,8 @@
 "use client";
 // Los pasos del ingreso, uno por pantalla: un título, a lo sumo un dato, y qué se puede hacer. Cuál toca lo dice step.ts.
 import { useEffect, useRef, type ReactNode } from "react";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { AskHead } from "@/components/entry/AskHead.tsx";
 import { BigField, Wrong } from "@/components/entry/BigField.tsx";
 import type { Ingreso } from "@/components/evento/IngresoPollar.tsx";

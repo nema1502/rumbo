@@ -156,7 +156,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 | What | When | Where |
 |---|---|---|
 | **The sponsor pays from their own phone, with a key that our server never sees.** And a game where the sponsor is you | Dec 27 and 28 | [#260](https://github.com/nema1502/rumbo/pull/260) |
-| **A badge, like a POAP, that comes from the door and not from a link.** And the lit pass in black, with other finishes | Dec 28 | [#284](https://github.com/nema1502/rumbo/pull/284) |
+| **A badge, like a POAP, that comes from the door and not from a link.** And the lit pass in black, with other finishes and a person on it who goes with your name | Dec 28 | [#284](https://github.com/nema1502/rumbo/pull/284), [#302](https://github.com/nema1502/rumbo/pull/302) |
 | Two contracts that count a person only if two phones signed, and pay the organizer for each one. And the door of the app, that uses them | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | A secret vote for the people who came in: circuit, contract and screens | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 

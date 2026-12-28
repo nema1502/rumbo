@@ -19,7 +19,7 @@ export function DietChips({ avoids, avoidsToo, onChange }: DietChipsProps) {
     <div className="ask-chips" role="group" aria-labelledby="pregunta">
       {DIET_IDS.map((id) => (
         <button key={id} type="button" className="chip-big toca" aria-pressed={avoids.includes(id)} onClick={() => tap(id)}>
-          {t(`aura.dieta.${id}`)}
+          {t(`escena.dieta.${id}`)}
         </button>
       ))}
       {isWriting ? (
@@ -30,14 +30,14 @@ export function DietChips({ avoids, avoidsToo, onChange }: DietChipsProps) {
           autoFocus
           autoComplete="off"
           maxLength={DIET_MAX}
-          aria-label={t("aura.dieta.otra")}
-          placeholder={t("aura.dieta.cual")}
+          aria-label={t("escena.dieta.otra")}
+          placeholder={t("escena.dieta.cual")}
           value={avoidsToo}
           onChange={(event) => onChange({ avoidsToo: event.target.value })}
         />
       ) : (
         <button type="button" className="chip-big toca" onClick={() => setWriting(true)}>
-          {t("aura.dieta.otra")}
+          {t("escena.dieta.otra")}
         </button>
       )}
     </div>
