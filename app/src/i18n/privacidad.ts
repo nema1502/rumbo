@@ -47,7 +47,7 @@ export const privacidad: Record<Lang, PrivacyText> = {
       record: [
         "Qué queda a la vista",
         "Stellar es un registro público: cualquiera lo puede leer, y ni vos ni Rumbo lo pueden borrar. Quedan tu cuenta, tu entrada, lo que retiraste, tu insignia y en qué votaciones te anotaste. Nunca tu nombre ni tu correo.",
-        "Tu voto se cuenta sin decir de quién es. Pero quien sepa cuál es tu cuenta puede ver a qué eventos fuiste. Si te llevás la insignia a tu billetera, esa billetera queda unida a ese evento.",
+        "Tu voto se cuenta sin decir de quién es. Pero quien sepa cuál es tu cuenta puede ver a qué eventos fuiste. Si te llevás la insignia a otra cuenta tuya, esa también queda a la vista.",
       ],
       partners: [
         "Con quién trabajamos",
@@ -91,7 +91,7 @@ export const privacidad: Record<Lang, PrivacyText> = {
       record: [
         "What stays in sight",
         "Stellar is a public record: anyone can read it, and neither you nor Rumbo can erase it. It has your account, your check-in, what you picked up, your badge and which votes you joined. Never your name or your email.",
-        "Your vote counts without saying whose it is. But whoever knows which account is yours can see which events you went to. If you take the badge to your wallet, that wallet stays tied to that event.",
+        "Your vote counts without saying whose it is. But whoever knows which account is yours can see which events you went to. If you take the badge to another account of yours, that one is in sight too.",
       ],
       partners: [
         "Who we work with",
