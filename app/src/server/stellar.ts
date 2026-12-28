@@ -25,6 +25,7 @@ export { chargesOtherAsset, rumboPass, type EventInfoOnChain, type PassStatusOnC
 export {
   CONTRACT_FN,
   EXTERNAL_AUTH_VALID_LEDGERS,
+  INCLUSION_FEE,
   buildInvoke,
   invoke,
   invokePresigned,
