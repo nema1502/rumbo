@@ -253,7 +253,8 @@ function seguir(espera = CADA) {
   const anda = hayMovimiento();
   for (const caminata of caminatas) anda ? caminata.play() : caminata.pause();
   if (anda && esperan.length) reloj = setTimeout(() => { entrar(); seguir(); }, espera);
-  if (anda) presentarEn(espera === CAIDA ? CAIDA : 600); // si se había cortado, sigue donde estaba
+  if (espera === CAIDA) asentada = performance.now() + CAIDA;
+  if (anda) presentarEn(600); // si se había cortado, sigue donde estaba
   else if (!quieto.matches) guardarAguja();
 }
 
@@ -372,13 +373,14 @@ function senalar(lugar) {
 // Mientras nadie toque la isla, la aguja de la brújula va adonde pasa cada cosa y enciende lo que la frase dice de ella. Termina
 // adentro del botón de probar. Empieza apenas la isla terminó de caer, y sigue donde estaba si se baja la página y se vuelve.
 const PASOS = ["gate", "food", "fountain", "stellar", "jugar"];
-const CADA_PASO = 2300;
+const CADA_PASO = 1500;
 const VUELO = 640; // lo que tarda en llegar, en ms
 const probar = portada.querySelector(".jugar");
 const sello = portada.querySelector(".sello-stellar");
 let paso = 0;
 let relojPaso = 0;
 let relojInicio = 0;
+let asentada = 0; // cuándo termina de caer la isla, en ms desde que abrió la página
 let clavada = null; // dónde quedó la aguja: de ahí sale al próximo
 
 /** Donde no hay fuente, lo que paga quien auspicia es el café. */
@@ -389,26 +391,27 @@ function blanco(cual) {
   const base = portada.getBoundingClientRect();
   const { left, right, top, width, height } = ({ stellar: sello, jugar: probar.firstElementChild }[cual] ?? papel).getBoundingClientRect();
   const enElMedio = top + height / 2 - base.top;
-  if (cual === "jugar") return { x: left + width * 0.66 - base.left, y: enElMedio, giro: -90 };
+  if (cual === "jugar") return { x: left + width * 0.66 - base.left, y: enElMedio, giro: -90, tamanio: 0.35 }; // queda adentro del botón
   if (cual === "stellar") {
-    const entraAntes = left > aguja.firstChild.clientHeight + 24;
-    return { x: (entraAntes ? left - 10 : right + 10) - base.left, y: enElMedio, giro: entraAntes ? -90 : 90 };
+    const largo = aguja.firstChild.clientHeight + 24;
+    if (left < largo && pagina.clientWidth - right > largo) return { x: right + 10 - base.left, y: enElMedio, giro: 90 };
+    return { x: left - 8 - base.left, y: enElMedio, giro: -90, tamanio: acotar(0.5, left / largo, 1) }; // en un celular se achica hasta entrar
   }
   const [x, y, ancho, alto] = cajaDe(lugarDelPaso(cual));
   const enElPapel = (px, py, giro) => ({ x: left + (px / 100) * width - base.left, y: top + (py / 100) * height - base.top, giro });
   // A la puerta la señala desde el costado: arriba está la fuente, y por el medio pasa la gente
   return cual === "gate" ? enElPapel(x - 1, y + alto * 0.55, -90) : enElPapel(x + ancho / 2, y - 1, 0);
 }
-const enElAire = ({ x, y, giro }, tamanio = 1) => `translate(${x}px, ${y}px) rotate(${giro}deg) scale(${tamanio})`;
+const enElAire = ({ x, y, giro, tamanio = 1 }) => `translate(${x}px, ${y}px) rotate(${giro}deg) scale(${tamanio})`;
 
-/** Va volando hasta ahí. La primera vez aparece; en el botón se achica y queda adentro. */
+/** Va volando hasta ahí. La primera vez aparece. */
 function volar(cual) {
   const va = blanco(cual);
   const sale = clavada ?? (va.giro ? { ...va, x: va.x - 90 } : { ...va, y: va.y - 90 });
   aguja.hidden = false;
   aguja.animate([
     { transform: enElAire(sale), opacity: clavada ? 1 : 0, easing: "cubic-bezier(0.3, 0, 0.2, 1)" },
-    { transform: enElAire(va, cual === "jugar" ? 0.35 : 1), opacity: 1 },
+    { transform: enElAire(va), opacity: 1 },
   ], { duration: VUELO, fill: "forwards" });
   clavada = va;
 }
@@ -435,6 +438,8 @@ function clavarEnLaPuerta() {
 }
 function presentar() {
   if (relojPaso || paso >= PASOS.length || contando || !hayMovimiento()) return;
+  const falta = asentada - performance.now();
+  if (falta > 0) return presentarEn(falta);
   const cual = PASOS[paso];
   volar(cual);
   // Lo que señala contesta cuando ella llega
@@ -596,9 +601,13 @@ new MutationObserver(nombrar).observe(pagina, { attributes: true, attributeFilte
 document.addEventListener("visibilitychange", () => seguir());
 document.addEventListener("rumbo:pausa", (e) => { pausado = e.detail; seguir(); });
 quieto.addEventListener("change", () => seguir());
-// Con otra medida, todo cambió de lugar
+// Con otra medida, todo cambió de lugar. La barra del navegador, que se esconde al bajar, también avisa, y ahí no se movió nada.
+const medidas = () => `${innerWidth} ${portada.clientHeight}`;
+let mide = medidas();
 let reacomodo = 0;
 addEventListener("resize", () => {
+  if (mide === medidas()) return;
+  mide = medidas();
   callar();
   guardarAguja();
   clearTimeout(reacomodo);
