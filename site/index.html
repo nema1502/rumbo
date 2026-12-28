@@ -7,6 +7,7 @@
   <!-- Cada texto está escrito dos veces, uno al lado del otro, y la hoja de estilos muestra el del idioma de <html>. Esto lo elige
        antes de que se pinte nada, así nadie ve pasar el otro. En orden: ?lang, la cookie que se comparte con la app, lo guardado en
        este navegador y el idioma del navegador. Sin JavaScript, queda en castellano. -->
+  <link rel="manifest" href="/instalar/rumbo.es.webmanifest">
   <script>
     (function (html) {
       function leer(f) { try { return f(); } catch (e) { return null; } }
@@ -18,6 +19,7 @@
       html.lang = pedidos.find(function (lang) { return lang === "es" || lang === "en"; })
         || ((navigator.language || "es").toLowerCase().startsWith("es") ? "es" : "en");
       html.classList.add("js");
+      document.querySelector('link[rel="manifest"]').href = "/instalar/rumbo." + html.lang + ".webmanifest"; // para instalarla: uno solo
     })(document.documentElement);
   </script>
   <meta name="description" content="Un solo escaneo en la puerta habilita el almuerzo, la polera y un voto secreto, y quien auspicia paga por cada persona que fue. Armarlo y asistir es gratis. Corre en Stellar, hoy en la red de prueba.">
@@ -26,7 +28,6 @@
   <link rel="icon" href="/favicon.ico?v=aro" sizes="32x32">
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg?v=aro">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=aro">
-  <link rel="manifest" href="/instalar/rumbo.es.webmanifest">
   <meta property="og:type" content="website">
   <!-- Quien recibe el enlace por chat ve esto antes que la página, y ahí no hay cómo saber su idioma: va en inglés -->
   <meta property="og:title" content="Build your event like a game. Rumbo runs the day.">

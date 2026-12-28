@@ -6,7 +6,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { SITE_ENTRIES, copySite } from "../scripts/copiar-sitio.mjs";
+import vm from "node:vm";
+import { SITE_ENTRIES, copySite, servedText } from "../scripts/copiar-sitio.mjs";
 import { APP_DIR } from "./lib/entorno.mjs";
 
 const { default: config } = await import("../next.config.ts");
@@ -51,6 +52,39 @@ test("la copia trae la landing entera, saca lo viejo de esos nombres y no toca l
   assert.equal(readFileSync(join(to, "sw.js"), "utf8"), "escáner");
   assert.equal(readFileSync(join(to, "scan", "icono.svg"), "utf8"), "icono");
   assert.equal(existsSync(join(to, "vercel.json")), false);
+});
+
+test("lo que baja un celular va sin comentarios y con los estilos adentro de la página, y es la misma página", () => {
+  const written = (name) => readFileSync(join(SITE, name), "utf8");
+  for (const page of ["index.html", "numeros.html"]) {
+    const sheets = [...written(page).matchAll(/<link rel="stylesheet" href="([\w-]+\.css)">/g)].map(([, name]) => name);
+    assert.ok(sheets.length > 1, page);
+    const served = servedText(SITE, page);
+    assert.doesNotMatch(served, /<!--|rel="stylesheet"/, page);
+    assert.equal(served.split("<style>").length - 1, sheets.length, page);
+    for (const sheet of sheets) assert.ok(served.includes(servedText(SITE, sheet)), `${page}: ${sheet}`);
+    // Lo que se lee es lo mismo, palabra por palabra
+    const words = (html) => html.slice(html.indexOf("<body")).replace(/<!--[\s\S]*?-->|<[^>]*>/g, " ").split(/\s+/).join(" ");
+    assert.equal(words(served), words(written(page)), page);
+  }
+  // En un guion solo se va el renglón que es entero un comentario: lo demás queda como está, y se puede correr
+  for (const name of SITE_ENTRIES.filter((entry) => entry.endsWith(".js"))) {
+    const [before, after] = [written(name), servedText(SITE, name)].map((text) => text.split(/\r?\n/));
+    let isComment = false;
+    const code = before.filter((line) => {
+      const starts = /^\s*(?:\/\/|\/\*\*)/.test(line);
+      const skip = isComment || starts;
+      if (starts && /^\s*\/\*\*/.test(line)) isComment = true;
+      if (/\*\/\s*$/.test(line)) isComment = false;
+      return !skip;
+    });
+    assert.deepEqual(after, code, name);
+    assert.doesNotThrow(() => new vm.Script(after.join("\n")), name);
+  }
+  // Y una dirección no es un comentario
+  const from = carpeta({ "a.js": 'const b = "https://rum.bo"; // queda\n// se va\n/** se va\n * entero */\nconst c = 1;\n', "a.css": "/* se va */\na { color: red; } /* se va */\nb { color: blue; }\n" });
+  assert.equal(servedText(from, "a.js"), 'const b = "https://rum.bo"; // queda\nconst c = 1;\n');
+  assert.equal(servedText(from, "a.css"), "a { color: red; }b { color: blue; }\n");
 });
 
 test("sin site/ (el build que se sube a Vercel) usa la copia que viajó, y si no está entera falla y dice qué falta", () => {
