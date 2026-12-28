@@ -7,7 +7,7 @@ entornoDePrueba();
 const { NextRequest } = await import("next/server");
 const { getRepo } = await import("../src/server/repo.ts");
 const { getOrCreateOrganizerKey, getPanelState } = await import("../src/server/panel.ts");
-const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
+const { createEventFromTemplate, TemplateInputError } = await import("../src/server/kit/plantillas.ts");
 const { PATCH } = await import("../src/app/api/admin/[slug]/route.ts");
 const repo = getRepo();
 
@@ -16,9 +16,9 @@ function storedTime(iso) {
   return MOTOR === "sqlite" ? iso : new Date(iso).toISOString();
 }
 
-async function setup(name, endsAt = null) {
+async function setup(name, endsAt = null, saved = {}) {
   const draft = await createEventFromTemplate(repo, { name, template: "meetup", lang: "es", startsAtLocal: "2027-02-01T09:00", place: "Sucre", organizerName: "GDG" });
-  const event = await repo.updateEvent(draft.id, { published: true, endsAt });
+  const event = await repo.updateEvent(draft.id, { published: true, endsAt, ...saved });
   const key = await getOrCreateOrganizerKey(event.id);
   const { edit } = await getPanelState(event);
   async function save(changes, k = key) {
@@ -37,6 +37,37 @@ test("pide acceso al panel y rechaza todo el cambio si falla un dato", async () 
     { startsAtLocal: "2027-02-30T12:00" }, { endsAtLocal: "2027-02-01T09:00" }, { endsAtLocal: "2027-02-08T09:01" },
   ]) assert.equal((await save({ name: "Otro", ...bad })).status, 422);
   assert.deepEqual(await repo.getEventById(event.id), event);
+});
+
+test("la descripción admite 2000 caracteres y rechaza el cambio completo con uno más", async () => {
+  const { event, save } = await setup("Descripción panel");
+  const description = "x".repeat(2000);
+  assert.deepEqual(await save({ name: "Otro", description: description + "x" }), { status: 400, body: { error: "description" } });
+  assert.deepEqual(await repo.getEventById(event.id), event);
+  assert.equal((await save({ description })).status, 200);
+  assert.deepEqual(await repo.getEventById(event.id), { ...event, description });
+});
+
+test("una descripción y un lugar guardados antes del tope no traban la edición: quedan enteros o se acortan, y no crecen", async () => {
+  const description = "d".repeat(2500);
+  const venue = "v".repeat(100);
+  const { event, save } = await setup("Textos de antes", null, { description, venue });
+  assert.deepEqual(await save({ description: description + "d" }), { status: 400, body: { error: "description" } });
+  assert.deepEqual(await save({ venue: venue + "v" }), { status: 422, body: { error: "venue" } });
+  assert.deepEqual(await repo.getEventById(event.id), event);
+  assert.equal((await save({ name: "Con otro nombre", venue: venue.slice(1) })).status, 200);
+  assert.deepEqual(await repo.getEventById(event.id), { ...event, name: "Con otro nombre", venue: venue.slice(1) });
+});
+
+test("la plantilla admite un lugar de 80 caracteres y no crea el evento con uno más", async () => {
+  const input = { name: "Lugar plantilla", template: "meetup", lang: "es", startsAtLocal: "2027-02-01T09:00", place: "Sucre", organizerName: "GDG" };
+  const venue = "x".repeat(80);
+  const before = await repo.listEvents();
+  await assert.rejects(createEventFromTemplate(repo, { ...input, venue: venue + "x" }),
+    (error) => error instanceof TemplateInputError && error.field === "venue");
+  assert.deepEqual(await repo.listEvents(), before);
+  const draft = await createEventFromTemplate(repo, { ...input, venue: ` ${venue} ` });
+  assert.equal((await repo.getEventById(draft.id)).venue, venue);
 });
 
 test("avisa antes de mover el vencimiento y solo acepta el que se mostró", async () => {
