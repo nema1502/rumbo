@@ -10,6 +10,7 @@ export interface ProfileInput {
 
 export interface ProfileEditor extends ProfileInput {
   enabled: boolean;
+  activation: string;
   href: string | null;
   passes: { id: string; name: string }[];
   events: { id: string; name: string }[];

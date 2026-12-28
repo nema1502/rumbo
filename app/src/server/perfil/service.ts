@@ -30,13 +30,14 @@ const selected = (ids: string[], options: { id: string }[]) => {
 
 export async function readEditor(repo: Repo, organizer: Organizer): Promise<ProfileEditor | null> {
   try {
-    const row = await getDb().one("SELECT public_id, content FROM profiles WHERE organizer_id = ?", [organizer.id]);
-    const input = row ? parse(JSON.parse(String(row.content))) : null;
-    if (row && !input) return null;
+    const row = await getDb().one("SELECT generation, public_id, content FROM profiles WHERE organizer_id = ?", [organizer.id]);
+    const input = row?.public_id ? parse(JSON.parse(String(row.content))) : null;
+    if (row?.public_id && !input) return null;
     const { passes, events } = await eligible(repo, organizer);
     return {
-      enabled: !!row,
-      href: row ? href(String(row.public_id)) : null,
+      enabled: !!input,
+      activation: String(row?.generation ?? "new"),
+      href: input && row ? href(String(row.public_id)) : null,
       name: input?.name ?? "",
       bio: input?.bio ?? "",
       community: input?.community ?? "",
@@ -54,9 +55,11 @@ export async function saveProfile(repo: Repo, organizer: Organizer, value: unkno
   const input = parse(value);
   if (!input) return null;
   const db = getDb();
-  const current = await db.one("SELECT public_id FROM profiles WHERE organizer_id = ?", [organizer.id]);
+  const current = await db.one("SELECT public_id, generation FROM profiles WHERE organizer_id = ?", [organizer.id]);
   // Una edición desde una pestaña anterior a la baja no es un nuevo consentimiento.
-  if (expected !== undefined && expected !== (current ? href(String(current.public_id)) : "new")) return null;
+  const generation = String(current?.generation ?? "new");
+  const version = current?.public_id ? href(String(current.public_id)) : generation;
+  if (expected !== undefined && expected !== version) return null;
   const { passes, events } = await eligible(repo, organizer, input.passIds.length > 0);
   if (selected(input.passIds, passes).length !== input.passIds.length) return null;
   if (selected(input.eventIds, events).length !== input.eventIds.length) return null;
@@ -64,17 +67,23 @@ export async function saveProfile(repo: Repo, organizer: Organizer, value: unkno
   // Si se apagó mientras comprobábamos los permisos, una edición pendiente no
   // puede revivirlo. Dos altas simultáneas comparten un único enlace.
   const content = JSON.stringify(input);
-  const saved = current
+  const saved = current?.public_id
     ? await db.one("UPDATE profiles SET content = ? WHERE organizer_id = ? AND public_id = ? RETURNING public_id",
       [content, organizer.id, String(current.public_id)])
-    : await db.one(`INSERT INTO profiles (organizer_id, public_id, content) VALUES (?, ?, ?)
-        ON CONFLICT (organizer_id) DO UPDATE SET content = excluded.content RETURNING public_id`,
-      [organizer.id, randomUUID(), content]);
+    : await db.one(`INSERT INTO profiles (organizer_id, generation, public_id, content) VALUES (?, ?, ?, ?)
+        ON CONFLICT (organizer_id) DO UPDATE SET content = excluded.content,
+          public_id = COALESCE(profiles.public_id, excluded.public_id)
+        WHERE profiles.generation = excluded.generation RETURNING public_id`,
+      [organizer.id, generation, randomUUID(), content]);
   return saved ? href(String(saved.public_id)) : null;
 }
 
-export async function disableProfile(_repo: Repo, organizer: Organizer): Promise<void> {
-  await getDb().run("DELETE FROM profiles WHERE organizer_id = ?", [organizer.id]);
+export async function disableProfile(_repo: Repo, organizer: Organizer): Promise<string> {
+  const activation = randomUUID();
+  await getDb().run(`INSERT INTO profiles (organizer_id, generation) VALUES (?, ?)
+    ON CONFLICT (organizer_id) DO UPDATE SET generation = excluded.generation, public_id = NULL, content = NULL`,
+    [organizer.id, activation]);
+  return activation;
 }
 
 export async function readPublic(repo: Repo, id: string): Promise<PublicProfile | null> {

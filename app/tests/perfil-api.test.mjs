@@ -49,11 +49,20 @@ test("publicar y apagar solo con la misma cuenta y desde el propio sitio", async
   await call("PUT", a, 400, { ...profile, name: "x".repeat(100000) });
   await call("PUT", { ...a, "content-type": "text/plain" }, 400, profile);
   assert.deepEqual(await view(), published);
-  assert.deepEqual(await call("DELETE", a, 200), { ok: true, href: null });
+  const withdrawal = await DELETE(await pedido(url, { method: "DELETE", headers: a }));
+  assert.equal(withdrawal.status, 200);
+  assert.equal(withdrawal.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await withdrawal.json(), { ok: true, href: null });
+  const generation = withdrawal.headers.get("x-rumbo-profile");
+  assert.ok(generation && generation !== "new");
   assert.equal(await view(), null);
   // Otra pestaña seguía editando la versión anterior. Guardar no equivale a volver a publicar.
   await call("PUT", { ...a, "x-rumbo-profile": saved.href }, 400, profile);
   const { readEditor } = await import("../src/server/perfil/service.ts");
   const owner = await repo.getOrganizerById(a["x-rumbo-account"]);
+  await call("PUT", a, 400, profile);
   assert.equal((await readEditor(repo, owner)).enabled, false);
+  const result = await call("PUT", { ...a, "x-rumbo-profile": generation }, 200, profile);
+  assert.notEqual(result.href, saved.href);
+  assert.equal(await view(), null);
 });

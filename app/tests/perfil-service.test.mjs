@@ -22,7 +22,7 @@ test("sin publicar por defecto, sin datos de la cuenta y con el mismo enlace ent
   const persona = await cuenta();
   const propio = await evento(persona.id);
   const editor = await readEditor(repo, persona);
-  assert.deepEqual(editor, { enabled: false, href: null, name: "", bio: "", community: "", passIds: [], eventIds: [],
+  assert.deepEqual(editor, { enabled: false, activation: "new", href: null, name: "", bio: "", community: "", passIds: [], eventIds: [],
     passes: [], events: [{ id: propio.id, name: propio.name }] });
   const versiones = [perfil, { ...perfil, name: "Sol", community: "Otra" }];
   const [a, b] = await Promise.all(versiones.map((v) => saveProfile(repo, persona, v)));
@@ -88,6 +88,24 @@ test("apagar durante la comprobación invalida una edición pendiente, incluso s
   assert.equal(await saveProfile(lento, persona, { ...perfil, name: "Viejo" }), null);
   assert.equal(await readPublic(repo, id(antes)), null);
   assert.equal((await readEditor(repo, persona)).name, "Nuevo");
+});
+
+test("dos altas abiertas antes de una baja no pueden volver a publicar, ni antes ni después de validar", async () => {
+  const persona = await cuenta();
+  const lento = Object.create(repo);
+  lento.listEvents = async () => {
+    const href = await saveProfile(repo, persona, perfil, "new");
+    assert.ok(href);
+    await disableProfile(repo, persona);
+    assert.equal(await readPublic(repo, id(href)), null);
+    return repo.listEvents();
+  };
+  assert.equal(await saveProfile(lento, persona, perfil, "new"), null);
+  assert.equal(await saveProfile(repo, persona, perfil, "new"), null);
+  const editor = await readEditor(repo, persona);
+  assert.equal(editor.enabled, false);
+  assert.ok(editor.activation && editor.activation !== "new");
+  assert.ok(await saveProfile(repo, persona, perfil, editor.activation));
 });
 
 test("sin la 053 no se muestra el perfil ni se confirma una escritura", async () => {

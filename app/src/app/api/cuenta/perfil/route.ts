@@ -38,8 +38,10 @@ async function change(request: NextRequest, disable: boolean) {
     // La cuenta la decide la sesión. La pestaña pudo quedar abierta antes de cambiar de cuenta.
     if (request.headers.get("x-rumbo-account") !== owner.id) return reply(403);
     if (disable) {
-      await disableProfile(repo, owner);
-      return reply(200);
+      const generation = await disableProfile(repo, owner);
+      const response = reply(200);
+      response.headers.set("x-rumbo-profile", generation);
+      return response;
     }
     const input = await readInput(request).catch(() => null);
     if (!input) return reply(400);

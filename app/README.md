@@ -45,8 +45,8 @@ can be correlated with other transactions. Disabling the page invalidates its li
 The editor sends JSON to `PUT /api/cuenta/perfil` (see `ProfileInput` in `src/lib/perfil.ts`).
 `DELETE /api/cuenta/perfil` disables publication without needing to load the album.
 Both require same-site origin, the session cookie and the editor's `x-rumbo-account` header
-to catch stale tabs. PUT also sends `x-rumbo-profile` with the current profile path or `new`
-for explicit activation, so a stale edit cannot undo withdrawal. Only the session determines ownership. The public page at `/perfil/[id]`
+to catch stale tabs. PUT also sends `x-rumbo-profile` with the current profile path or the editor’s activation generation
+(`new` until the first withdrawal, then a random value returned by DELETE in the same header), so a stale edit cannot undo withdrawal. Only the session determines ownership. The public page at `/perfil/[id]`
 uses an unrelated identifier and checks eligibility again, excluding list-only events.
 
 ## The folders

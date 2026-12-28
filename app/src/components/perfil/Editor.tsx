@@ -19,6 +19,7 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
     return { name, bio, community, passIds, eventIds };
   });
   const [href, setHref] = useState(initial?.enabled ? initial.href : null);
+  const [activation, setActivation] = useState(initial?.activation ?? "new");
   const [consent, setConsent] = useState(false);
   const [disabling, setDisabling] = useState(false);
   const [status, setStatus] = useState<Status>(null);
@@ -39,7 +40,7 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
       const headers = new Headers({ "x-rumbo-account": account });
       if (publish) {
         headers.set("Content-Type", "application/json");
-        headers.set("x-rumbo-profile", href ?? "new");
+        headers.set("x-rumbo-profile", href ?? activation);
       }
       const response = await fetch("/api/cuenta/perfil", {
         method, headers, body: publish ? JSON.stringify(input) : undefined,
@@ -55,7 +56,10 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
       }
       setHref(result.href);
       setConsent(false);
-      if (!publish) setInput(empty);
+      if (!publish) {
+        setInput(empty);
+        setActivation(response.headers.get("x-rumbo-profile") ?? "");
+      }
       setStatus(publish ? "guardado" : "apagado");
     } catch {
       setStatus("error");
