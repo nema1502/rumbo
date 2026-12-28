@@ -110,7 +110,7 @@ export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gest
 
   return (
     <div ref={root} tabIndex={-1} className="game">
-      <Scene tone={TONES[step]} look={look} className={`game-scene step-${step}`} action={button[step] ?? <Waiting step={step} doing={doing} state={state} />}>
+      <Scene tone={TONES[step]} look={look} className={`game-scene step-${step}`} action={button[step] ?? <GameWaits step={step} doing={doing} state={state} />}>
         <SceneBar aside={t("auspiciar.prueba")} />
         {/* Lo que cambia arriba lo oye también quien no lo ve */}
         <div className="game-says" aria-live="polite">
@@ -285,7 +285,7 @@ function Named({ text, name }: { text: string; name: string }) {
 }
 
 /** En lugar del botón, mientras contesta la red: qué está pasando de verdad. */
-function Waiting({ step, doing, state }: { step: Step; doing: GameView["doing"]; state: GameState | null }) {
+function GameWaits({ step, doing, state }: { step: Step; doing: GameView["doing"]; state: GameState | null }) {
   const t = useT();
   if (step === "putting") {
     const done = puttingDone(doing, state !== null && state.phase !== "signing");

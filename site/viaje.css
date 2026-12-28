@@ -460,7 +460,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .auspicio-puerta { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); text-decoration: none; }
 .auspicio-puerta span { text-decoration: underline 2px #ff7a45; text-underline-offset: 6px; }
 .auspicio-puerta[hidden] { display: none; }
-.auspicio-puerta i { display: grid; place-items: center; width: calc(27 * var(--u)); height: calc(27 * var(--u)); border-radius: 50%; background: #f5c451; box-shadow: inset 0 0 0 calc(2.4 * var(--u)) #d49a25; color: #7a4f06; font: 800 calc(15 * var(--u))/1 var(--display); }
+.auspicio-puerta i { display: grid; place-items: center; width: calc(27 * var(--u)); height: calc(27 * var(--u)); border-radius: 50%; background: #f5c451; box-shadow: inset 0 0 0 calc(2.4 * var(--u)) #d49a25; color: #704705; font: 800 calc(15 * var(--u))/1 var(--display); }
 .enlace {
   appearance: none; min-height: 48px; padding: 0 8px; border: 0; background: none; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   font: 600 max(1rem, 17 * var(--u))/1.2 var(--texto); text-decoration: underline 2px #ff7a45; text-underline-offset: 6px;
