@@ -111,3 +111,35 @@ test("dos ejecuciones comparten aviso, una fecha nueva requiere otro y un fallo 
   assert.equal((await correr(92)).borrados, 1);
   assert.equal(enviar.mock.callCount(), 2);
 });
+
+test("la dieta ya avisada vence aunque falle el aviso de datos", async t => {
+  const { correr, enviar, leer, person } = await caso(t);
+  process.env.RUMBO_RETENTION = "enabled";
+  assert.equal((await correr(88)).avisos, 1);
+  enviar.mock.mockImplementation(async () => false);
+  assert.equal((await correr(89)).borrados, 1);
+  assert.equal((await leer()).diet, null);
+  assert.equal((await correr(90)).borrados, 0);
+  assert.equal((await repo.getPersonById(person.id)).email, person.email);
+});
+
+test("una acción desconocida no borra el único nombre conservado", async t => {
+  const { event, pass, person, correr } = await caso(t);
+  process.env.RUMBO_RETENTION = "enabled";
+  await registrarPedido(event.id, pass.id, "conservar");
+  await correr(89);
+  await correr(90);
+  await assert.rejects(registrarPedido(event.id, pass.id, "incorrecta"), /Acción no válida/);
+  const fila = await db.one("SELECT certificate_name FROM retention_pass WHERE pass_id = ?", [pass.id]);
+  assert.equal(fila.certificate_name, person.name);
+});
+
+test("si vencen las dos etapas juntas se cuenta un solo pase", async t => {
+  const { correr, leer } = await caso(t);
+  process.env.RUMBO_RETENTION = "enabled";
+  await correr(88.5);
+  await correr(89);
+  assert.equal((await correr(90)).borrados, 1);
+  assert.equal((await leer()).diet, null);
+  assert.equal((await correr(91)).borrados, 0);
+});

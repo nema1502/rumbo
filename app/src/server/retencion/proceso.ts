@@ -15,6 +15,7 @@ const bloqueo = (db: Db) => db.dialect === "postgres" ? " FOR UPDATE" : "";
 // Operación local del responsable, después de comprobar el pedido. Un id público no autentica a nadie.
 export async function registrarPedido(eventId: string, passId: string, accion: "solicitud" | "conservar" | "ocultar", ahora = Date.now()) {
   if (!habilitado()) throw new Error("Retención apagada");
+  if (!["solicitud", "conservar", "ocultar"].includes(accion)) throw new Error("Acción no válida");
   await getDb().transaction(async tx => {
     const pase = await tx.one("SELECT id FROM passes WHERE event_id = ? AND id = ?" + bloqueo(tx), [eventId, passId]);
     if (!pase) throw new Error("El pase no corresponde al evento");
@@ -42,6 +43,17 @@ async function plan(db: Db, id: string, ahora: number, lock = false) {
   const fin = evento.ends_at ? Date.parse(String(evento.ends_at)) :
     stationCodesExpireAt({ startsAt: String(evento.starts_at), endsAt: null });
   const grupos = new Map<string, { etapa: Etapa; plazo: number; pases: string[] }>();
+  const dieta = fin + 7 * dia, datos = fin + 90 * dia;
+  const titular = String(evento.organizer_id ?? "");
+  const avisada = Number.isFinite(dieta) && ahora >= dieta && await db.one(
+    "SELECT 1 FROM retention_notices WHERE event_id = ? AND phase = 'dieta' AND due_at = ? AND owner_id = ? AND sent_at IS NOT NULL",
+    [id, iso(dieta), titular],
+  );
+  function agregar(etapa: Etapa, plazo: number, pase: string) {
+    const clave = etapa + iso(plazo);
+    if (!grupos.has(clave)) grupos.set(clave, { etapa, plazo, pases: [] });
+    grupos.get(clave)!.pases.push(pase);
+  }
   {
     const filas = await db.all(`SELECT p.id, p.contact_consent, p.diet, r.requested_at, r.erased_at, r.diet_at
       FROM passes p LEFT JOIN retention_pass r ON r.pass_id = p.id WHERE p.event_id = ? ORDER BY p.id` +
@@ -49,16 +61,16 @@ async function plan(db: Db, id: string, ahora: number, lock = false) {
     for (const p of filas) {
       const pedido = p.requested_at && (!p.erased_at || p.contact_consent);
       if (!pedido && (!Number.isFinite(fin) || fin > ahora)) continue;
-      const etapa = pedido ? "solicitud" : !p.erased_at && ahora >= fin + 89 * dia ? "datos" :
-        !p.diet_at && p.diet !== null && ahora >= fin + 6 * dia ? "dieta" : null;
-      if (!etapa) continue;
-      const plazo = etapa === "solicitud" ? Date.parse(String(p.requested_at)) + dia : fin + (etapa === "datos" ? 90 : 7) * dia;
-      const clave = etapa + iso(plazo);
-      if (!grupos.has(clave)) grupos.set(clave, { etapa, plazo, pases: [] });
-      grupos.get(clave)!.pases.push(String(p.id));
+      const completo = !p.erased_at && ahora >= datos - dia;
+      // Un nuevo aviso de datos o solicitud no invalida el aviso previo de dieta.
+      if (!p.diet_at && p.diet !== null && ahora >= dieta - dia && (avisada || (!pedido && !completo))) {
+        agregar("dieta", dieta, String(p.id));
+      }
+      if (pedido) agregar("solicitud", Date.parse(String(p.requested_at)) + dia, String(p.id));
+      else if (completo) agregar("datos", datos, String(p.id));
     }
   }
-  return { titular: String(evento.organizer_id ?? ""), grupos };
+  return { titular, grupos };
 }
 
 export async function procesarEvento(id: string, opciones: Opciones = {}) {
@@ -91,18 +103,22 @@ export async function procesarEvento(id: string, opciones: Opciones = {}) {
   await db.transaction(async tx => {
     const actual = await plan(tx, id, ahora, true);
     if (actual.titular !== titular || !habilitado()) return;
+    const autorizados = new Map<string, Etapa>();
     for (const [clave, { etapa, plazo, pases }] of actual.grupos) {
       if (!grupos.has(clave) || plazo > ahora) continue;
       const aviso = await tx.one(`SELECT sent_at FROM retention_notices WHERE event_id = ? AND phase = ?
         AND due_at = ? AND owner_id = ?`, [id, etapa, iso(plazo), titular]);
       if (!aviso?.sent_at || !(Date.parse(String(aviso.sent_at)) + dia <= ahora)) continue;
-      // La primera escritura de borrado requiere la foto. Sin 038/045 falla toda la transacción.
-      if (!resultado.borrados) await guardarDias(tx, ahora);
+      // Datos y solicitud ya incluyen dieta. No borrar ni contar dos veces el mismo pase.
       for (const pase of pases) {
-        await borrarPase(tx, pase, etapa, iso(ahora));
-        resultado.borrados++;
+        if (etapa !== "dieta" || !autorizados.has(pase)) autorizados.set(pase, etapa);
       }
     }
+    // La primera escritura de borrado requiere la foto. Sin 038/045 falla toda la transacción.
+    if (!autorizados.size) return;
+    await guardarDias(tx, ahora);
+    for (const [pase, etapa] of autorizados) await borrarPase(tx, pase, etapa, iso(ahora));
+    resultado.borrados = autorizados.size;
   });
   return resultado;
 }
