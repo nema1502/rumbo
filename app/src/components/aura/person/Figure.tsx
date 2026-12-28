@@ -105,7 +105,7 @@ function Face({ look }: { look: PersonLook }) {
       <g className="person-eyes">
         <g fill="#141014"><ellipse cx="99" cy="95" rx="6.6" ry="8.2" /><ellipse cx="141" cy="95" rx="6.6" ry="8.2" /></g>
         <g fill="#fff"><circle cx="96.5" cy="91.5" r="2.5" /><circle cx="138.5" cy="91.5" r="2.5" /></g>
-        {look.lashes && <path d="M96 88Q91 87 87 82M93 92Q88 92 83 89M144 88Q149 87 153 82M147 92Q152 92 157 89" fill="none" stroke="#141014" strokeWidth="2.8" strokeLinecap="round" />}
+        {look.lashes && <path d="M93 91Q88.5 90 85.5 85M92.4 96Q87.5 96.5 83 93.5M147 91Q151.5 90 154.5 85M147.6 96Q152.5 96.5 157 93.5" fill="none" stroke="#141014" strokeWidth="2.8" strokeLinecap="round" />}
       </g>
       <path className="person-smile" d="M104 119Q120 133 136 119" fill="none" stroke={look.lashes ? "#A8323F" : "#5B2018"} strokeWidth={look.lashes ? 6 : 5} strokeLinecap="round" />
       <path className="person-laugh" d="M100 117H140C139 133 131 141 120 141S101 133 100 117Z" fill="#5B2018" />
