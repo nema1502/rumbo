@@ -107,6 +107,19 @@ test("solicitud anticipada: solo el certificado conserva el nombre elegido; otro
   assert.deepEqual(await repo.getPassView(otro.pass.id), antes);
 });
 
+test("la elección de nombre posterior al plazo se respeta al salir de la comunidad", async () => {
+  const { id, person } = await ejemplo(true);
+  await borrar(id, "datos");
+  assert.equal((await estado(id)).certificate_name, null);
+  await db.run("UPDATE retention_pass SET keep_name = TRUE, requested_at = ? WHERE pass_id = ?", [luego, id]);
+  await borrar(id, "solicitud", luego);
+  anonima(await identidad(id));
+  assert.equal((await estado(id)).certificate_name, person.name);
+  await borrar(id, "solicitud", luego);
+  assert.equal((await estado(id)).certificate_name, person.name);
+  assert.equal((await estado(id)).erased_at, hoy);
+});
+
 test("si falla la transacción del llamador no queda ningún borrado", async () => {
   const { id } = await ejemplo();
   const antes = await repo.getPassView(id);

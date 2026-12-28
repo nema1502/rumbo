@@ -21,9 +21,13 @@ export async function borrarPase(tx: Db, passId: string, etapa: "dieta" | "datos
   const persona = await tx.one(`SELECT name, email FROM persons WHERE id = ?${lock}`, [personaId]);
   if (!persona) throw new Error("No existe la persona del pase");
   const primera = await tx.run(
-    `UPDATE retention_pass SET erased_at = ?, certificate_name = CASE WHEN keep_name THEN ? END
-     WHERE pass_id = ? AND erased_at IS NULL`,
-    [ahora, String(persona.name), passId],
+    "UPDATE retention_pass SET erased_at = ? WHERE pass_id = ? AND erased_at IS NULL",
+    [ahora, passId],
+  );
+  // Puede haber elegido conservarlo después del plazo, mientras seguía en la comunidad.
+  if (persona.name) await tx.run(
+    "UPDATE retention_pass SET certificate_name = ? WHERE pass_id = ? AND keep_name AND certificate_name IS NULL",
+    [String(persona.name), passId],
   );
   if (primera) {
     // El permiso histórico sigue sumando en el informe; erased_at corta el acceso.
