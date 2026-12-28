@@ -229,7 +229,9 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .isla-tipos svg { animation: flotar 3.4s ease-in-out infinite alternate; }
   .isla-tipos button:last-child svg { animation-delay: -1.9s; }
   .aguja svg { animation: picar 0.62s ease-in-out infinite alternate; }
-  html:not(.cambia-de-mundo) [data-paso], html:not(.cambia-de-mundo) [data-paso]::after { transition: color 0.25s, transform 0.4s var(--sale); } /* con otro cielo, cambian con él */
+  /* Se enciende de a poco y se apaga de golpe: así no queda una rayita. Con otro cielo, cambian con él */
+  html:not(.cambia-de-mundo) [data-paso], html:not(.cambia-de-mundo) [data-paso]::after { transition: color 0.25s, transform 0.2s cubic-bezier(0.5, 0, 0.9, 0.4); }
+  html:not(.cambia-de-mundo) .suena::after { transition: color 0.25s, transform 0.4s var(--sale); }
   .jugar.late { animation: te-toca 1.5s 2; }
   .isla-lugar, .isla-planta, .isla-bandera { transform-box: fill-box; transform-origin: 50% 100%; }
   .isla-lugar { animation: caer 0.72s both; animation-delay: calc(var(--n) * 90ms + 200ms); }
