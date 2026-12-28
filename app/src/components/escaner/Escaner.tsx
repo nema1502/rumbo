@@ -79,8 +79,19 @@ import { ScanTop } from "./ScanTop.tsx";
 import { Tally } from "./Tally.tsx";
 import { Veredicto } from "./Veredicto.tsx";
 
-/** Lo del evento de muestra: en los demás ni se baja. Sin señal y sin tenerlo guardado, el puesto anda igual, con la cámara. */
-const loadSample = () => import("./SampleScan.tsx").catch(() => null);
+/**
+ * Lo del evento de muestra: en los demás ni se baja. Llega con la credencial de quien atiende ya abierta, si vino en esta misma
+ * pestaña. Sin señal y sin tenerlo guardado, el puesto anda igual, con la cámara.
+ */
+async function loadSample(eventId: string) {
+  try {
+    const sample = await import("./SampleScan.tsx");
+    await sample.reopenPass(eventId);
+    return sample;
+  } catch {
+    return null;
+  }
+}
 
 const SCANNER_ID_KEY = "rumbo.escaner";
 /** Cada cuánto se intenta vaciar la cola cuando hay red. */
@@ -263,7 +274,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       await prepararRespaldoEd25519(RESPALDO_ESPERA_MS);
       registrarServiceWorker();
       // La pantalla de la muestra se baja antes de mostrarla: la mira aparece entera, sin un vacío en el medio.
-      const [llave, muestra] = await Promise.all([scannerKeyFor(nueva.snapshot), nueva.snapshot.sampleStations ? loadSample() : null]);
+      const [llave, muestra] = await Promise.all([scannerKeyFor(nueva.snapshot), nueva.snapshot.sampleStations ? loadSample(nueva.snapshot.event.id) : null]);
       setSample(muestra);
       llaveRef.current = llave;
       claveRef.current = clave;

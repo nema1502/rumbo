@@ -54,7 +54,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PassPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { passId } = await params;
-  const { k } = await searchParams;
+  const { k, luz } = await searchParams;
   const key = typeof k === "string" ? k : "";
   const view = await loadCredential(passId, key);
   if (!view) notFound();
@@ -84,7 +84,8 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const look = view.path?.look ?? defaultLook(null);
   const shown = shownPass(view);
   // Si la puerta la leyó con la página cerrada, se abre como quedó, de noche, y amanece ahí.
-  const deNoche = view.checkedIn && isNightCookie((await cookies()).get(LIGHT_COOKIE)?.value);
+  const light = (await cookies()).get(LIGHT_COOKIE)?.value ?? (typeof luz === "string" ? luz : undefined);
+  const deNoche = view.checkedIn && isNightCookie(light);
 
   return (
     <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} {...(guide ? { guide } : {})}>

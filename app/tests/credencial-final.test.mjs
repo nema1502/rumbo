@@ -177,7 +177,7 @@ test("en el evento de muestra el QR se queda de puente: con el botón se sigue",
 test("apenas el voto cuenta, su paso queda hecho: el botón no sigue diciendo Votar hasta la próxima consulta", () => {
   const PASS = "ABCDEFGH";
   const stored = new Map();
-  globalThis.localStorage = { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) };
+  globalThis.localStorage = { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: (key) => stored.delete(key) };
   const table = { code: "M", benefitId: "shirt", name: "Polera" };
   const guide = { stations: [{ code: "P", benefitId: null, name: "" }, table], sponsor: { path: "/pozo", perPerson: 1, place: 9, closed: null }, ballot: "v1", report: "/informe" };
   /** La credencial no vuelve a preguntar: `consulta` es siempre la misma. */

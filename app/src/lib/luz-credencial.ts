@@ -7,6 +7,8 @@ const DAY = "dia";
 const A_YEAR = 60 * 60 * 24 * 365;
 
 export const isNightCookie = (value: string | undefined): boolean => value === NIGHT;
+/** Lo mismo en la dirección, para volver a la credencial en un navegador que no guarda cookies. */
+export const NIGHT_QUERY = `luz=${NIGHT}`;
 
 export function lightCookie(passId: string, isDay: boolean): string {
   return `${LIGHT_COOKIE}=${isDay ? DAY : NIGHT}; path=/p/${encodeURIComponent(passId)}; max-age=${A_YEAR}; samesite=lax`;
