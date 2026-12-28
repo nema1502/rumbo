@@ -7,7 +7,7 @@ import { decodeAttestationObject, decodeClientDataJSON } from "@simplewebauthn/s
 import type { Db, Row } from "../base/comun.ts";
 import { getDb } from "../base/index.ts";
 import { claimAccountGrants } from "../coorganizar.ts";
-import { cleanOrganizerName, openOrganizerSession, sessionIdOf } from "../organizador.ts";
+import { cleanOrganizerName, openOrganizerSession, resolveOrganizerSession, sessionIdOf } from "../organizador.ts";
 import { getRepo, SqlRepo } from "../repo.ts";
 
 export const TTL = 180_000;
@@ -49,11 +49,16 @@ export async function begin(origin: string, token: string, { action, recovery }:
     owner = await (await import("../recovery/service.ts")).recoveryOwner(recovery);
     check(owner);
     binding = sessionIdOf(recovery);
+  } else if (action === "cancel" && token) {
+    // El selector puede ofrecer llaves de varias cuentas del mismo dispositivo.
+    const active = await resolveOrganizerSession(getRepo(), token);
+    owner = active?.organizer.id ?? null;
+    binding = sessionIdOf(token);
   } else if (action === "signup") {
     owner = randomUUID();
   }
   // Una cuenta nueva no comparte identificador con una billetera. El selector no revela correo ni clave pública.
-  const options = owner
+  const options = owner && action !== "cancel"
     ? await generateRegistrationOptions({
         rpID, rpName: "Rumbo", userName: `Rumbo · ${owner.slice(0, 8)}`, timeout: TTL, attestationType: "none",
         authenticatorSelection: { residentKey: "required", userVerification: "required" }, extensions: { credProps: true },
@@ -123,6 +128,10 @@ export async function finish(origin: string, token: string, browser: string, bod
     const key = await db.one("SELECT * FROM passkey_credentials WHERE id = ?", [response.id]);
     check(key && "userHandle" in response.response && response.response.userHandle === key.user_handle);
     owner = String(key.organizer_id);
+    if (body.action === "cancel") {
+      check(row.binding === (token ? sessionIdOf(token) : null));
+      check(row.organizer_id === null || row.organizer_id === owner);
+    }
     const result = await verifyAuthenticationResponse({
       ...expected, response: response as AuthenticationResponseJSON,
       credential: { id: response.id, publicKey: Buffer.from(String(key.public_key), "base64url"), counter: Number(key.sign_count) },
@@ -136,7 +145,7 @@ export async function finish(origin: string, token: string, browser: string, bod
         [result.authenticationInfo.newCounter, response.id, owner, String(key.user_handle), Number(key.sign_count)],
       ));
       if (body.action === "cancel") {
-        await (await import("../recovery/service.ts")).cancelRecovery(tx, owner);
+        check(await (await import("../recovery/service.ts")).cancelRecovery(tx, owner));
         return null;
       }
       return issue(tx, owner, token);

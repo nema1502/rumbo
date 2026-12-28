@@ -128,8 +128,8 @@ export async function consumeRecovery(db: Db, token: string, organizerId: string
   return !!await db.run(`${clear} AND recovery_hash = ? AND ready_at <= ? AND expires_at > ?`, [organizerId, digest(token), now, now]);
 }
 
-export async function cancelRecovery(db: Db, organizerId: string): Promise<void> {
-  await db.run(clear, [organizerId]);
+export async function cancelRecovery(db: Db, organizerId: string): Promise<boolean> {
+  return !!await db.run(`${clear} AND expires_at > ? AND (link_hash IS NOT NULL OR recovery_hash IS NOT NULL)`, [organizerId, Date.now()]);
 }
 
 export async function notifyReplacement(organizerId: string): Promise<void> {
