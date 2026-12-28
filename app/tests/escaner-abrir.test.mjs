@@ -13,8 +13,11 @@ const sampleStations = [{ code: GATE, benefitId: null, name: "" }, { code: TABLE
 const photo = (id, more = {}) => ({ event: event(id), station: GATE_STATION, passes: [], publicKey: "test", generatedAt: new Date().toISOString(), stock: null, ...more });
 const sample = (id) => photo(id, { sampleStations });
 
-/** El escáner con el código del enlace, y lo que ya estaba abierto en ese celular. El servidor contesta recién con `answer`. */
-async function openScanner({ link = GATE, saved = null } = {}) {
+/**
+ * El escáner con el código del enlace, y lo que ya estaba abierto en ese celular. El servidor contesta recién con `answer`. `reopenPass`:
+ * volver a abrir la credencial de quien vino en esta misma pestaña.
+ */
+async function openScanner({ link = GATE, saved = null, reopenPass = async () => {} } = {}) {
   const queue = await colaLib.abrirCola();
   if (saved) await queue.saveSession({ code: OTHER, token: "ficha", scannerId: "phone", snapshot: saved, savedAt: saved.generatedAt, clockOffsetMs: 0 });
   const before = Object.fromEntries(["navigator", "window", "location", "history"].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
@@ -43,7 +46,7 @@ async function openScanner({ link = GATE, saved = null } = {}) {
       },
     },
     "./Camara.tsx": { Camara: "Camara" }, "./Manual.tsx": { Manual: "Manual" }, "./Veredicto.tsx": { Veredicto: "Veredicto" },
-    "./SampleScan.tsx": { SampleScan: "SampleScan", SampleMove: "SampleMove" },
+    "./SampleScan.tsx": { SampleScan: "SampleScan", SampleMove: "SampleMove", reopenPass },
   });
   const drawn = () => nodes(view.render("Escaner"));
   const settle = async () => {
@@ -74,6 +77,20 @@ test("con el código en el enlace se pasa de la aguja a la mira: ni el formulari
   } finally { s.close(); }
 });
 
+test("en una sola pestaña, la mira aparece con la credencial ya abierta: mientras tanto la aguja busca, y la cámara no se prende", async () => {
+  let isReopened;
+  const asked = [];
+  const s = await openScanner({ reopenPass: (eventId) => (asked.push(eventId), new Promise((resolve) => (isReopened = resolve))) });
+  try {
+    await s.settle();
+    const waiting = await s.answer(200, { ...sample("muestra"), session: { token: "nueva" } });
+    assert.deepEqual([asked, isSearching(waiting), has(waiting, "SampleScan"), has(waiting, "Camara")], [["muestra"], true, false, false]);
+    isReopened();
+    const open = await s.settle();
+    assert.deepEqual([isSearching(open), has(open, "SampleScan"), has(open, "Camara")], [false, true, false]);
+  } finally { s.close(); }
+});
+
 test("si el código del enlace no abre, recién ahí aparece para corregirlo, con el motivo", async () => {
   const s = await openScanner();
   try {
@@ -101,6 +118,21 @@ test("en un evento de verdad, un enlace no reemplaza el puesto que ya estaba abi
     const drawn = await s.settle();
     assert.deepEqual([s.asked, has(drawn, "Camara")], [[], true]);
     assert.equal((await s.queue.getSession()).snapshot.event.id, "feria");
+  } finally { s.close(); }
+});
+
+test("en el de muestra, si la cámara no abre se vuelve a la credencial que ya estaba en la mira, y quien insiste para escribir un código también puede volver", async () => {
+  const s = await openScanner({ link: null, saved: sample("muestra") });
+  const tap = async (key) => ((await s.settle()).find((n) => n.type === "Boton" && n.props.children === (escaner.es[key] ?? key)).props.onClick(), s.settle());
+  try {
+    const camera = (await tap("escaner.usarCamara")).find((n) => n.type === "Camara");
+    camera.props.onError("sinCamara");
+    const failed = await s.settle();
+    assert.deepEqual([has(failed, "SampleScan"), has(failed, "Camara"), has(failed, "Campo")], [true, false, false]);
+    assert.ok(failed.some((n) => n.type === "Aviso" && n.props.children === escaner.es["escaner.sinCamara"]), "y lo dice");
+
+    assert.ok(has(await tap("escaner.usarCamara"), "Campo"));
+    assert.ok(has(await tap("muestra.escaner.leer"), "SampleScan"));
   } finally { s.close(); }
 });
 
