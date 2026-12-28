@@ -4,6 +4,7 @@
 // contrato y trae lo que falte.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Recibo } from "@/components/verificacion/Recibo.tsx";
 import { Comprobar } from "@/components/Comprobar.tsx";
 import { Aviso, Boton, BotonEnlace, Campo, Chip, Tarjeta } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
@@ -17,6 +18,7 @@ import type { ChainSyncSummary, PanelAction, PanelBenefitRow, PanelDuplicate, Pa
 import type { EventTeam } from "@/server/coorganizar.ts";
 import type { PanelVia } from "@/server/panel-sesion.ts";
 import type { SponsorshipState } from "@/server/presencia/pozo-evento.ts";
+import type { PanelProposal } from "@/server/world/after-publish.ts";
 import { AuspicioPanel } from "./AuspicioPanel.tsx";
 import { BotonCopiar } from "./BotonCopiar.tsx";
 import { CerrarSesion } from "./CerrarSesion.tsx";
@@ -24,6 +26,7 @@ import { CompartirPanel } from "./CompartirPanel.tsx";
 import { EditarEvento } from "./EditarEvento.tsx";
 import { EnlaceDelEvento } from "./EnlaceDelEvento.tsx";
 import { Contador } from "./Contador.tsx";
+import { CasillaImpresion, ImprimirElegidas } from "./ImprimirPases.tsx";
 import { TuEquipo } from "./TuEquipo.tsx";
 import { VotacionPanel } from "@/components/voto/VotacionPanel.tsx";
 
@@ -61,6 +64,7 @@ export function PanelCliente({
   pollarKey = null,
   equipo = null,
   auspicio = null,
+  propuesta = null,
 }: {
   slug: string;
   initial: PanelState;
@@ -76,6 +80,8 @@ export function PanelCliente({
   equipo?: EventTeam | null;
   /** El auspicio que paga por persona, si el evento nació con esa opción. */
   auspicio?: SponsorshipState | null;
+  /** Lo que se dejó elegido al armar la isla: la votación y los montos del auspicio. */
+  propuesta?: PanelProposal | null;
 }) {
   const t = useT();
   const lang = useLang();
@@ -83,6 +89,7 @@ export function PanelCliente({
   const [conexion, setConexion] = useState<Conexion>("ok");
   const [cadena, setCadena] = useState<EstadoCadena>({ busy: false, result: initial.lastChainSync, error: null });
   const [query, setQuery] = useState("");
+  const [elegidas, setElegidas] = useState(() => new Set<string>());
   const [origin, setOrigin] = useState("");
   /** El código de puesto que se está cambiando, y si el último cambio falló. */
   const [cambiando, setCambiando] = useState<string | null>(null);
@@ -207,6 +214,15 @@ export function PanelCliente({
     }
   }
 
+  function elegirPase(id: string, marcada: boolean) {
+    setElegidas((antes) => {
+      const nuevas = new Set(antes);
+      if (marcada) nuevas.add(id);
+      else nuevas.delete(id);
+      return nuevas;
+    });
+  }
+
   const q = normalizeSearch(query);
   const visibles = useMemo(
     () => (q ? state.passes.filter((p) => normalizeSearch(p.name).includes(q) || p.id.toLowerCase().includes(q)) : state.passes),
@@ -245,6 +261,7 @@ export function PanelCliente({
           </span>
           {state.pendingSync > 0 && <Chip estado="pendiente">{t("panel.porSincronizar", { n: state.pendingSync })}</Chip>}
         </p>
+        {state.syncDelayed && <p className="chico">{t("panel.demoraServidor")}</p>}
         <h1>{event.name}</h1>
         <p className="bajada">
           {when.date}, {when.time}, {lugar}. {t("panel.bajada")}
@@ -344,9 +361,9 @@ export function PanelCliente({
 
       {(state.teams?.length ?? 0) > 0 && <EquiposPanel state={state} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
 
-      {auspicio && <AuspicioPanel slug={slug} initial={auspicio} timezone={event.timezone} capacity={counters.capacity} entered={counters.checkedIn} onVencida={() => setConexion("vencida")} />}
+      {auspicio && <AuspicioPanel slug={slug} initial={auspicio} timezone={event.timezone} capacity={counters.capacity} proposal={propuesta?.sponsor ?? null} entered={counters.checkedIn} onVencida={() => setConexion("vencida")} />}
 
-      <VotacionPanel slug={slug} equipos={(state.teams ?? []).map((e) => e.name)} onVencida={() => setConexion("vencida")} />
+      <VotacionPanel slug={slug} equipos={(state.teams ?? []).map((e) => e.name)} tema={propuesta?.topic ?? null} onVencida={() => setConexion("vencida")} />
 
       {state.raffle && <SorteoPanel raffle={state.raffle} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
 
@@ -491,10 +508,11 @@ export function PanelCliente({
         ) : (
           <ul className="tabla-pases">
             {visibles.map((pass) => (
-              <FilaPase key={pass.id} pass={pass} slug={slug} onVencida={() => setConexion("vencida")} />
+              <FilaPase key={pass.id} pass={pass} slug={slug} elegida={elegidas.has(pass.id)} onElegir={elegirPase} onVencida={() => setConexion("vencida")} />
             ))}
           </ul>
         )}
+        <ImprimirElegidas slug={slug} passes={state.passes} elegidas={elegidas} onDesmarcar={() => setElegidas(new Set())} />
       </section>
 
       {/* Con la clave se sale de este panel; con la cuenta se cierra la sesión en este navegador (Mis eventos queda arriba). */}
@@ -509,17 +527,26 @@ export function PanelCliente({
       )}
 
       {/* Lo que contestó la verificación, pegado a su botón: arriba, junto a los contadores, no se veía que había contestado. */}
-      <div role="status">
-        <DetalleCadena cadena={cadena} nombreDe={nombreDe} timezone={state.event.timezone} />
-      </div>
-      <div className="panel-accion">
-        <p className="panel-accion-estado" suppressHydrationWarning>
-          {cadena.result ? t("panel.cadena.ultima", { fecha: fechaHora(lang, state.event.timezone, cadena.result.syncedAt) }) : t("panel.cadena.nunca")}
-        </p>
-        <Boton onClick={actualizarDesdeCadena} disabled={cadena.busy} aria-busy={cadena.busy}>
-          {cadena.busy ? t("panel.cadena.trabajando") : t("panel.cadena.boton")}
-        </Boton>
-      </div>
+      {state.archivedReceipt ? (
+        <Tarjeta className="cadena-detalle">
+          <p>{t("panel.cadena.reinicio")}</p>
+          <Recibo receipt={state.archivedReceipt} lang={lang} timezone={state.event.timezone} />
+        </Tarjeta>
+      ) : (
+        <>
+          <div role="status">
+            <DetalleCadena cadena={cadena} nombreDe={nombreDe} timezone={state.event.timezone} />
+          </div>
+          <div className="panel-accion">
+            <p className="panel-accion-estado" suppressHydrationWarning>
+              {cadena.result ? t("panel.cadena.ultima", { fecha: fechaHora(lang, state.event.timezone, cadena.result.syncedAt) }) : t("panel.cadena.nunca")}
+            </p>
+            <Boton onClick={actualizarDesdeCadena} disabled={cadena.busy} aria-busy={cadena.busy}>
+              {cadena.busy ? t("panel.cadena.trabajando") : t("panel.cadena.boton")}
+            </Boton>
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -723,7 +750,13 @@ function SumarCanje({ slug, tipos, onGuardado, onVencida }: { slug: string; tipo
   );
 }
 
-function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; onVencida: () => void }) {
+function FilaPase({ pass, slug, elegida, onElegir, onVencida }: {
+  pass: PanelPass;
+  slug: string;
+  elegida: boolean;
+  onElegir: (id: string, marcada: boolean) => void;
+  onVencida: () => void;
+}) {
   const t = useT();
   const [baja, setBaja] = useState<"lista" | "enviando" | "hecha" | "error">("lista");
 
@@ -737,6 +770,7 @@ function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; on
         body: JSON.stringify({ passId: pass.id }),
       });
       if (res.status === 401) onVencida();
+      if (res.ok) onElegir(pass.id, false);
       setBaja(res.ok ? "hecha" : "error");
     } catch {
       setBaja("error");
@@ -745,7 +779,10 @@ function FilaPase({ pass, slug, onVencida }: { pass: PanelPass; slug: string; on
 
   return (
     <li className="pase-fila">
-      <span className="pase-nombre">{pass.name} <small className="apagado">{pass.id}</small></span>
+      <label className="pase-nombre">
+        {baja !== "hecha" && <CasillaImpresion pass={pass} elegida={elegida} onElegir={onElegir} />}
+        <span>{pass.name} <small className="apagado">{pass.id}</small></span>
+      </label>
       <span className="pase-entrada">
         {pass.kind === "attendee" ? pass.ticketTypeName : t(kindLabelKey(pass.kind))}
         {pass.team && <span className="apagado chico"> {t("kit.panel.equipo", { nombre: pass.team })}</span>}
@@ -837,9 +874,11 @@ function DetalleCadena({ cadena, nombreDe, timezone }: { cadena: EstadoCadena; n
   if (!result) return null;
   // "Coincide" solo si se pudo leer todo y no quedó nada afuera: con una consulta fallida o con entradas del
   // contrato que no son de este panel, decirlo sería mentir.
-  const parcial = result.errors.length > 0 || result.contracts.some((c) => c.error !== null);
+  const puertas = result.contracts.filter((c) => c.error === "gate_mismatch").length;
+  const parcial = result.errors.length > puertas || result.contracts.some((c) => c.error !== null && c.error !== "gate_mismatch");
   const coincide =
     !parcial &&
+    puertas === 0 &&
     result.unknownOnChain === 0 &&
     result.checkInsAdded === 0 &&
     result.redemptionsAdded === 0 &&
@@ -860,12 +899,15 @@ function DetalleCadena({ cadena, nombreDe, timezone }: { cadena: EstadoCadena; n
               entradas: result.checkInsAdded,
               canjes: result.redemptionsAdded,
               pendientes: result.pendingSync,
-              diferencias: result.mismatches.length,
+              diferencias: result.mismatches.length + puertas,
             })}
       </p>
       <ul>
         {result.contracts.map((c) => (
-          <li key={c.contractId}>{c.error ? `${c.label}: ${t("panel.cadena.error")}` : t("panel.cadena.contrato", { nombre: c.label, emitidos: c.issued, entraron: c.checkedIn })}</li>
+          <li key={c.contractId}>
+            {c.error && c.error !== "gate_mismatch" ? `${c.label}: ${t("panel.cadena.error")}` : t("panel.cadena.contrato", { nombre: c.label, emitidos: c.issued, entraron: c.checkedIn })}
+            {c.error === "gate_mismatch" && <strong> {t("panel.cadena.puerta")}</strong>}
+          </li>
         ))}
         <li>{t("panel.cadena.consultados", { n: result.passesChecked })}</li>
         {result.unknownOnChain > 0 && <li>{t("panel.cadena.desconocidos", { n: result.unknownOnChain })}</li>}

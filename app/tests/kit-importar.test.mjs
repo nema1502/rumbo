@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { APP_DIR, entornoDePrueba } from "./lib/entorno.mjs";
+import { confirmarLista } from "./lib/correos.mjs";
 
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
@@ -268,6 +269,7 @@ test("el correo sale en tandas: cada persona recibe su enlace, y los canjes de s
   const evento = await eventoPublicado("En tandas");
   const { run } = await imp.prepareImport(repo, evento.event, LUMA(), opciones(evento, { mapping: mapaDeLuma(evento) }));
   const { deps, registros, correos } = dependencias();
+  await confirmarLista(repo, run.id);
   const lista = await tandas(evento, run.id, deps, 4);
   assert.deepEqual(lista.map((t) => t.processed), [4, 4, 1], "tres tandas de hasta cuatro");
   assert.deepEqual(lista.map((t) => t.remaining), [5, 1, 0]);
@@ -416,6 +418,7 @@ test("si la cuenta o el contrato fallan, la credencial queda pendiente y se reto
   assert.equal(falsa.correos.length, 0);
 
   // La red vuelve: se retoma lo pendiente. El correo de la primera persona no sale, pero su credencial ya está.
+  await confirmarLista(repo, run.id);
   const sana = dependencias({ correoFalla: (to) => to === "uno@example.com" });
   const segunda = await imp.activateBatch(repo, evento.event, run.id, 5, sana.deps);
   assert.deepEqual([segunda.activated, segunda.emailsSent, segunda.emailsFailed, segunda.failed, segunda.remaining], [3, 2, 1, 0, 0]);
@@ -433,6 +436,34 @@ test("dos pedidos de la misma tanda a la vez no mandan dos veces: el segundo esp
   const [a, b] = await Promise.all([imp.activateBatch(repo, evento.event, run.id, 5, deps), imp.activateBatch(repo, evento.event, run.id, 5, deps)]);
   assert.deepEqual([a.busy, b.busy].sort(), [false, true]);
   assert.equal(correos.length, 2, "cada persona recibe un solo correo");
+});
+
+test("las credenciales de una tanda van juntas a la red, una por canal", async () => {
+  const CANALES = 4;
+  const evento = await eventoPublicado("Juntas");
+  const lista = imp.parseGuests("name,email\nAna Uno,j1@example.com\nBeto Dos,j2@example.com\nCaro Tres,j3@example.com\nDani Cuatro,j4@example.com\nEva Cinco,j5@example.com");
+  const { run } = await imp.prepareImport(repo, evento.event, lista, opciones(evento));
+  await confirmarLista(repo, run.id);
+  const { deps } = dependencias();
+  let enCamino = 0;
+  let maximo = 0;
+  // La red no contesta hasta tener una por canal. De a una eso no pasa nunca: el tope hace que la prueba falle en vez de colgarse.
+  const llegaron = Promise.withResolvers();
+  const tope = setTimeout(llegaron.resolve, 3_000);
+  const chain = {
+    ...deps.chain,
+    register: async (...datos) => {
+      maximo = Math.max(maximo, ++enCamino);
+      if (enCamino === CANALES) llegaron.resolve();
+      await llegaron.promise;
+      enCamino--;
+      return deps.chain.register(...datos);
+    },
+  };
+  const tanda = await imp.activateBatch(repo, evento.event, run.id, 5, { ...deps, chain, lanes: CANALES });
+  clearTimeout(tope);
+  assert.equal(maximo, CANALES);
+  assert.deepEqual([tanda.activated, tanda.emailsSent, tanda.failed, tanda.remaining], [5, 5, 0, 0]);
 });
 
 test("lo que no se puede importar: un borrador, un tipo de pago o un tipo que no es del evento", async () => {
@@ -502,4 +533,19 @@ test("cada motivo de falla tiene su texto en castellano y en inglés", async () 
   }
   assert.match(kit.es["kit.importar.falla.own_account"], /otro correo/);
   assert.match(kit.en["kit.importar.falla.own_account"], /another email/);
+});
+
+
+test("importación sin confirmar: solo la primera lista envía confirmación y ambas conservan el enlace", async () => {
+  const lista = imp.parseGuests("name,email\nAna,pendiente-unica@example.org");
+  const { deps, correos } = dependencias();
+  for (const nombre of ["Primera lista", "Otra lista"]) {
+    const evento = await eventoPublicado(nombre);
+    const { run } = await imp.prepareImport(repo, evento.event, lista, opciones(evento));
+    const batch = await imp.activateBatch(repo, evento.event, run.id, 1, deps);
+    assert.deepEqual([batch.activated, batch.emailsSent, batch.emailsHeld, batch.linkOnly], [1, 0, 1, 0]);
+    assert.equal(correos.length, 1);
+    assert.match(correos[0].text, /\/confirmar/);
+    assert.doesNotMatch(correos[0].text, /\/p\//);
+  }
 });

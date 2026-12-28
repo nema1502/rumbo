@@ -26,14 +26,14 @@ const cuenta = puerta.publicKey();
 const { wasmHash, asset } = JSON.parse(readFileSync("../contracts/rumbo-pass/deploy/testnet.json", "utf8"));
 writeFileSync(join(datos, "despliegue.json"), JSON.stringify({ wasmHash, asset, accounts: { organizer: cuenta, treasury: cuenta, gate: cuenta, sponsor: cuenta }, events: {} }));
 for (const name of Object.keys(process.env)) if (/^(RUMBO|STELLAR|SOLANA|POLLAR|NEXT_PUBLIC|DATABASE)_/.test(name)) delete process.env[name];
-Object.assign(process.env, { RUMBO_REPO: "sqlite", RUMBO_DATA_DIR: datos, RUMBO_DEPLOY_JSON: join(datos, "despliegue.json"), STELLAR_NETWORK: "testnet", STELLAR_SPONSOR_SECRET: puerta.secret() });
+Object.assign(process.env, { RUMBO_REPO: "sqlite", RUMBO_DATA_DIR: datos, RUMBO_DEPLOY_JSON: join(datos, "despliegue.json"), STELLAR_NETWORK: "testnet", STELLAR_SPONSOR_SECRET: puerta.secret(), STELLAR_SPARE_ACCOUNTS: "0" });
 
 const { ContractError, fundWithFriendbot, getRpc, NETWORK_PASSPHRASE, sendAndWait } = await import("../src/server/stellar.ts");
 const { getRepo } = await import("../src/server/repo.ts");
 const { closeDb } = await import("../src/server/base/index.ts");
 const { explorerUrl } = await import("../src/server/explorador.ts");
 const { registerForEvent } = await import("../src/server/evento/inscripcion.ts");
-globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "sin-correo" }) };
+globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
 
 const red = getRpc();
 const segundos = () => `${String(Math.round((Date.now() - T0) / 1000)).padStart(3)} s`;

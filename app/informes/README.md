@@ -60,7 +60,11 @@ Del mismo código que usa el panel y el informe web: [src/server/informe.ts](../
 pnpm certificados -- --evento hackaton-comunidad --lang es --base https://rum.bo
 ```
 
-Uno por persona que entró, con su nombre, el evento, la fecha, el lugar, la duración (si el evento termina el mismo día), la hora en que entró y el tipo de participación si el dato existe (asistente, charla, mentoría, voluntariado; hoy la inscripción no lo pide, así que dice "asistió a"). Sin `--salida`, quedan en `data/certificados/<evento>/` con un `indice-<idioma>.csv` (pase, nombre, archivo) para mandarlos. `--solo <pase>` hace uno solo.
+Cuando la base confirma la entrada, al abrir la credencial aparece **Certificado**, con las demás herramientas. Abre la misma hoja y con los mismos textos que el PDF ([src/app/v/Certificado.tsx](../src/app/v/Certificado.tsx)), para guardarla o imprimirla desde el navegador. No hace falta generar el lote ni mandar correos.
+
+El comando genera un PDF por persona que entró y cuya credencial sigue vigente. Dar de baja la credencial también invalida el enlace de verificación de los certificados ya emitidos. Incluye también la duración (si el evento termina el mismo día) y la hora de entrada. El rol sale del tipo de credencial: asistencia, charla, mentoría, jurado, voluntariado, organización o auspicio.
+
+Sin `--salida`, los archivos quedan en `data/certificados/<evento>/` junto con `indice-<idioma>.csv` (pase, nombre, correo, archivo). Usá una carpeta privada (permisos `0700` en Linux), también con `--salida`: el índice se escribe con permisos `0600`, pero el comando no cambia los permisos de carpetas existentes y los PDF contienen nombres. **No publiques el índice ni compartas la carpeta**: para cada persona usá solo su PDF. `--solo <pase>` genera uno solo; usá otra carpeta para no sobrescribir el índice del lote.
 
 El QR lleva a `/v/<pase>?c=<código>`, una página pública de solo lectura ([src/app/v/](../src/app/v/), con [src/server/verificacion.ts](../src/server/verificacion.ts)) que dice "Esta persona entró a <evento> el <fecha>", muestra el nombre que figura en el certificado para compararlo y enlaza la transacción de entrada en stellar.expert. El código es una firma del pase con la llave del evento, separada de la firma del QR de la credencial: con el enlace del certificado no se puede armar una credencial, y sin el código la página dice lo mismo que si el pase no existiera, así nadie puede recorrer los ids de pase (de cuarenta bits) para sacar nombres. Si la persona no entró, la página dice que no hay registro. La página no se indexa.
 
@@ -123,7 +127,7 @@ Sin llaves, `pnpm seed` y `node scripts/panel-pases-prueba.mjs` llenan el espejo
 
 ## Qué hace falta para compilar
 
-XeLaTeX (TeX Live o TinyTeX) con `fontspec`, `babel` en castellano e inglés, `tikz`, `tcolorbox`, `tabularx`, `booktabs`, `needspace`, `hyperref`, `lastpage`, `microtype` y `fix-cm`. Si `xelatex` no está en el `PATH`, la variable `XELATEX` dice dónde está. Las fuentes vienen en `fuentes/` (Bricolage Grotesque e Inter, con sus licencias OFL al lado) y la marca en `marca/logo-tinta.pdf`: la brújula de `site/assets/logo.svg`, la que va junto al nombre, con `currentColor` en tinta, impresa a PDF con Chrome sin interfaz (una página de 64 por 64 px con `@page { margin: 0 }`). La brújula grande de la portada y del certificado está dibujada con TikZ en la clase, con las mismas medidas. Un informe tarda unos cinco segundos; los certificados se hacen de a cuatro a la vez.
+XeLaTeX (TeX Live o TinyTeX) con `fontspec`, `babel` en castellano e inglés, `tikz`, `tcolorbox`, `tabularx`, `booktabs`, `needspace`, `hyperref`, `lastpage`, `microtype` y `fix-cm`. Si `xelatex` no está en el `PATH`, la variable `XELATEX` dice dónde está. Las fuentes vienen en `fuentes/` (Bricolage Grotesque e Inter, con sus licencias OFL al lado) y la marca en `marca/aro.tex`: los trazos del logo, que escribe [scripts/iconos.mjs](../scripts/iconos.mjs) desde el mismo dibujo que usa la app. TikZ los entiende tal cual, con su biblioteca `svg.path`, así que el logo chico y el grande son el mismo. Un informe tarda unos cinco segundos; los certificados se hacen de a cuatro a la vez.
 
 **En producción, TeX Live no corre en Vercel:** el informe y los certificados se generan en un proceso aparte (un trabajo en una máquina con TeX Live, o un contenedor), o más adelante se pasa la plantilla a Typst, que es un solo binario chico. Por ahora es una nota: no está hecho.
 
@@ -131,12 +135,12 @@ XeLaTeX (TeX Live o TinyTeX) con `fontspec`, `babel` en castellano e inglés, `t
 
 | Archivo | Qué es |
 |---|---|
-| `rumbo-informe.cls` | La clase: los colores, las fuentes, la cabecera y el pie, las tarjetas, las cifras, las tablas, los gráficos y la brújula dibujada |
+| `rumbo-informe.cls` | La clase: los colores, las fuentes, la cabecera y el pie, las tarjetas, las cifras, las tablas, los gráficos y el logo |
 | `informe.tex` | La plantilla del informe: la portada y las secciones en orden |
 | `certificado.tex` | La plantilla del certificado |
 | `textos.json` | Los textos en castellano (con voseo) y en inglés |
 | `ejemplo.json`, `ejemplo-certificados.json` | Los datos ficticios de los ejemplos |
 | `ejemplo-es.pdf`, `ejemplo-en.pdf`, `ejemplo-certificado-es.pdf`, `ejemplo-certificado-en.pdf` | Los ejemplos ya generados |
-| `fuentes/`, `marca/` | Las fuentes con sus licencias y el logo en PDF |
+| `fuentes/`, `marca/` | Las fuentes con sus licencias y los trazos del logo |
 
 El generador escribe `datos.tex` con `\rumboset{clave}{valor}` (todo texto pasa por el escape de [scripts/lib/latex.mjs](../scripts/lib/latex.mjs), que aguanta `& % $ # _ { } ~ ^ \`) y `\rumbourl{clave}|enlace|` para los enlaces; la plantilla los lee con `\V{clave}` y `\U{clave}`, y si falta un dato no compila. XeLaTeX corre con `-no-shell-escape`: lo que va en `datos.tex` lo escribió la gente, y aunque el escape lo deja como texto, ningún comando se ejecuta.

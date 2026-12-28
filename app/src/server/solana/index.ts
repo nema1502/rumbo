@@ -10,6 +10,7 @@
 // la usa solo a través de lo que se exporta acá.
 import type { EventInfoOnChain, PassStatusOnChain, SubmitHooks, TxResult } from "../stellar.ts";
 import { createSolanaPass } from "./pase.ts";
+import { assertSolanaTestnet, solanaCluster } from "./red.ts";
 
 export { toSolanaAddress, toSolanaPublicKey } from "./pase.ts";
 export { setSolanaConnection } from "./red.ts";
@@ -31,9 +32,9 @@ export interface SolanaPass {
   /** Crea el registro del tipo de credencial y devuelve su dirección en base58. */
   deploy(spec: SolanaTypeSpec): Promise<string>;
   /** Inscripción gratis. La firma el servidor: la persona no necesita saldo ni firmar. Devuelve el número de credencial. */
-  register(typeAddress: string, attendee: string): Promise<TxResult & { number: number }>;
+  register(typeAddress: string, attendee: string, hooks?: SubmitHooks): Promise<TxResult & { number: number }>;
   /** Entrada paga: cobra en USDC de prueba y reparte en la misma transacción. Firma quien compra (su semilla de 32 bytes). */
-  buy(typeAddress: string, buyer: string, buyerSeed: Uint8Array): Promise<TxResult & { number: number }>;
+  buy(typeAddress: string, buyer: string, buyerSeed: Uint8Array, hooks?: SubmitHooks): Promise<TxResult & { number: number }>;
   /** La entrada, una sola vez. Devuelve en qué lugar entró (el primero es 1). */
   checkIn(typeAddress: string, attendee: string, hooks?: SubmitHooks): Promise<TxResult & { arrival: number }>;
   /** Un canje, una sola vez por credencial y beneficio. Hay que haber entrado antes. */
@@ -69,18 +70,17 @@ export function isSolanaSignature(hash: string | null | undefined): boolean {
   return typeof hash === "string" && hash.length >= 86 && hash.length <= 88 && BASE58_RE.test(hash);
 }
 
-/** El enlace al explorador de Solana (devnet salvo que SOLANA_CLUSTER diga otra cosa). */
+/** Para identificadores históricos sin conexión de Solana se conserva el enlace a devnet. */
 export function solanaExplorerUrl(kind: "address" | "tx", id: string): string {
-  const cluster = (process.env.SOLANA_CLUSTER ?? "devnet").trim() || "devnet";
-  const suffix = cluster === "mainnet-beta" ? "" : `?cluster=${encodeURIComponent(cluster)}`;
-  return `https://explorer.solana.com/${kind}/${encodeURIComponent(id)}${suffix}`;
+  return `https://explorer.solana.com/${kind}/${encodeURIComponent(id)}?cluster=${solanaCluster() ?? "devnet"}`;
 }
 
 let realPass: SolanaPass | null = null;
 
 /** La capa de Solana: la de las pruebas si hay una puesta, o la de verdad. */
-export function getSolanaPass(): SolanaPass {
+export async function getSolanaPass(): Promise<SolanaPass> {
   if (globalThis.__rumboSolanaPass) return globalThis.__rumboSolanaPass;
+  await assertSolanaTestnet();
   realPass ??= createSolanaPass();
   return realPass;
 }

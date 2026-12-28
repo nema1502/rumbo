@@ -26,6 +26,13 @@ On Stellar we found the pieces, not the whole. [Another project called ShowUp](h
 
 ## The idea
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="img/sponsor-dollar-en-still.webp">
+  <img src="img/sponsor-dollar-en.webp" width="100%" alt="A sponsor puts in 49 dollars, one for each seat. Someone arrives, their phone and the phone of the door sign, and only then the organizer gets one dollar. The same person tries again and does not count. 35 people are counted, each with the two signatures, and the organizer has 35 dollars. When it ends, 14 dollars go back to the sponsor.">
+</picture>
+
+The numbers are from [a real workshop, repeated](replay.md) with invented people and test money. Nobody paid per person for that workshop. [What each drawing is in the code, and what it leaves out](animations/README.md#where-each-sponsor-dollar-goes).
+
 The **gate** is the event's door contract. A **station** is a place in it that counts people.
 
 1. The sponsor deposits, for example, 5 USDC per person for up to 10 people. The organizer can get a part in advance.
@@ -156,7 +163,7 @@ The app does this at its own door, for an event that chose it before publishing.
 ```bash
 pnpm door           # the whole way through the app, by itself: two and a half minutes
 pnpm demo           # or by hand: it also makes a sample event with its pool open, and the pass guides you
-pnpm demo:sponsor   # the same event with twelve sample people, or to finish it if it was cut short
+pnpm demo:sponsor   # the same event with fourteen sample people, or to finish it if it was cut short
 ```
 
 1. When the event is published, the pool contract creates its gate, and the attendees' tickets are born obeying it. The passes of the team work as always.

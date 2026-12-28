@@ -1,11 +1,12 @@
 "use client";
 // Entrar con Pollar, en el navegador: "Entrar con Google" o "Entrar con mi correo" (el correo, y después el código
-// de un solo uso). Lo comparten la inscripción con cuenta propia (FormularioConCuenta.tsx) y la cuenta de
+// de un solo uso). Lo comparten la inscripción con cuenta propia (AccountSignUp.tsx) y la cuenta de
 // organizador (panel/EntrarOrganizador.tsx): el mismo estado, los mismos formularios y los mismos botones, así
 // entrar se ve y se dice igual en los dos lugares. Qué pasa después de entrar lo decide cada pantalla.
 import { useEffect, useState } from "react";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
+import "./ingreso-pollar.css";
 import type { PollarState } from "./usePollar.ts";
 
 export interface Ingreso {

@@ -1,11 +1,11 @@
 "use server";
-// Las acciones del formulario de inscripción: valida, inscribe (o cobra) y manda a la confirmación.
+// Las acciones de la inscripción: valida, inscribe (o cobra) y lleva derecho a la credencial.
 // Los textos vuelven ya traducidos al idioma del pedido.
 //
-// registerAction es el formulario de siempre (modo de prueba: la cuenta la guarda el servidor). Con Pollar, el
-// formulario llama a las otras tres desde el navegador, en orden: walletChallengeAction da el desafío que la
+// registerAction es la de quien se inscribe sin cuenta (la de prueba la guarda el servidor). Con Pollar, la
+// pantalla llama a las otras tres desde el navegador, en orden: walletChallengeAction da el desafío que la
 // cuenta firma (SEP-53), walletRegisterAction inscribe con esa prueba y devuelve lo que hay que autorizar, y
-// walletSignAction manda la autorización firmada y lleva a la confirmación.
+// walletSignAction manda la autorización firmada y lleva a la credencial.
 //
 // Las tres que inscriben pasan por las puertas públicas (publicRegistration y publicCompletion): en un evento que
 // entra solo por lista contestan que la inscripción la lleva quien organiza, y no inscriben a nadie.
@@ -85,7 +85,7 @@ async function requestOrigin(): Promise<string | null> {
   return `${proto}://${host}`;
 }
 
-/** Lo que vuelve al formulario de un resultado que no es "created" (ese lleva a la confirmación). */
+/** Lo que vuelve a la pantalla de un resultado que no es "created" (ese lleva a la credencial). */
 function stateFor(t: T, result: RegistrationResult, values: FormState["values"]): WalletFormState | null {
   switch (result.kind) {
     case "failed":
@@ -105,20 +105,12 @@ function stateFor(t: T, result: RegistrationResult, values: FormState["values"])
 
 type Created = Extract<RegistrationResult, { kind: "created" }>;
 
-function toConfirmation(slug: string, result: Created): never {
-  redirect(`/e/${encodeURIComponent(slug)}/listo?pase=${encodeURIComponent(result.pass.id)}&k=${encodeURIComponent(result.accessKey)}`);
+/** Inscripta: la credencial ocupa el lugar de la espera. */
+function toPass({ pass, accessKey }: Created): never {
+  redirect(credentialHref(pass.id, accessKey));
 }
 
 export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  return register(formData, toConfirmation);
-}
-
-/** La del evento de muestra: va derecho a la credencial, que es donde empieza la guía. */
-export async function sampleRegisterAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  return register(formData, (_slug, { pass, accessKey }) => redirect(credentialHref(pass.id, accessKey)));
-}
-
-async function register(formData: FormData, done: (slug: string, result: Created) => never): Promise<FormState> {
   const lang = await getLang();
   const t = makeT(lang);
   const field = (key: string) => String(formData.get(key) ?? "").trim();
@@ -156,7 +148,7 @@ async function register(formData: FormData, done: (slug: string, result: Created
     return { error: t("evento.error.red"), values };
   }
 
-  if (result.kind === "created") done(slug, result);
+  if (result.kind === "created") toPass(result);
   return stateFor(t, result, values) ?? {};
 }
 
@@ -212,11 +204,11 @@ export async function walletRegisterAction(input: WalletRegistrationInput): Prom
     console.error("[inscripcion]", error);
     return { error: t("evento.error.red"), values };
   }
-  if (result.kind === "created") toConfirmation(input.slug, result);
+  if (result.kind === "created") toPass(result);
   return stateFor(t, result, values) ?? {};
 }
 
-/** Paso 2: la autorización firmada por la cuenta. Si sale, lleva a la confirmación. */
+/** Paso 2: la autorización firmada por la cuenta. Si sale, lleva a la credencial. */
 export async function walletSignAction(input: { slug: string; requestId: string; signedAuthEntry: string }): Promise<WalletFormState> {
   const lang = await getLang();
   const t = makeT(lang);
@@ -227,6 +219,6 @@ export async function walletSignAction(input: { slug: string; requestId: string;
     console.error("[inscripcion] firma", error);
     return { error: t("evento.error.red") };
   }
-  if (result.kind === "created") toConfirmation(input.slug, result);
+  if (result.kind === "created") toPass(result);
   return stateFor(t, result, undefined) ?? {};
 }

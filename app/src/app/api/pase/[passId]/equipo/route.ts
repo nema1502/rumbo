@@ -6,6 +6,8 @@ import { verifyAccessKey } from "@/server/evento/acceso.ts";
 import { createTeamFor, joinTeamFor, leaveTeamFor, passTeamState, renameTeamFor, type TeamError } from "@/server/evento/equipo.ts";
 import { getRepo } from "@/server/repo.ts";
 
+import { revoked } from "../revoked.ts";
+
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ passId: string }>;
@@ -27,6 +29,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
   const { passId } = await params;
   const found = await load(request, passId);
   if (!found) return notFound();
+  if (found.pass.revokedAt) return revoked();
   return NextResponse.json({ state: await passTeamState(found.repo, found.event, found.pass) }, { headers: NO_STORE });
 }
 
@@ -34,6 +37,7 @@ export async function POST(request: NextRequest, { params }: { params: Params })
   const { passId } = await params;
   const found = await load(request, passId);
   if (!found) return notFound();
+  if (found.pass.revokedAt) return revoked();
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;

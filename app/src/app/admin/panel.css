@@ -91,11 +91,23 @@
   grid-template-areas: "nombre entrada estado canjes accion";
 }
 .pase-fila:first-child { border-top: 0; }
-.pase-nombre { grid-area: nombre; font-weight: 600; overflow-wrap: anywhere; }
+/* Tocar el nombre también la elige para imprimir: el blanco de toque crece sin agrandar la fila */
+.pase-nombre { grid-area: nombre; display: flex; gap: 10px; align-items: center; margin-block: -10px; padding-block: 10px; font-weight: 600; overflow-wrap: anywhere; }
+.pase-nombre input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--acento); }
+.pase-nombre:has(input:enabled) { cursor: pointer; }
+.pase-nombre > span { min-width: 0; }
 .pase-entrada { grid-area: entrada; color: var(--tinta-2); font-size: 0.95rem; }
 .pase-estado { grid-area: estado; }
 .pase-canjes { grid-area: canjes; display: flex; flex-wrap: wrap; gap: 6px; }
 .pase-accion { grid-area: accion; display: grid; gap: 6px; max-width: 180px; }
+/* Las elegidas para imprimir: a la vista mientras se recorre la lista, sin tapar lo que tiene el foco del teclado */
+.tabla-pases :is(input, button) { scroll-margin-bottom: 100px; }
+.pases-elegidas {
+  position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 1; margin-top: 12px;
+  display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: flex-end;
+  padding: 10px 12px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--tarjeta); box-shadow: var(--sombra-alzada);
+}
+.pases-elegidas p { flex: 1 1 220px; color: var(--tinta-2); font-size: 0.95rem; }
 
 /* La acción principal abajo, fija, con un degradado corto que no tapa el contenido (el informe: Imprimir) */
 .panel-accion {
@@ -118,39 +130,13 @@
   flex: 1 1 260px; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: var(--radio-chico);
   border: 1px solid var(--linea); background: var(--papel); color: var(--tinta); font-family: ui-monospace, monospace; font-size: 0.9rem;
 }
-.panel-salir button.enlace, .mis-eventos button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
-/* Mis eventos: "Crear evento" al pie, con "Salir" al lado. Con fondo pleno, lo que pasa por detrás no se ve cortado */
-.mis-eventos .pantalla-accion { background: var(--papel); border-top: 1px solid var(--linea); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.mis-eventos .pantalla-accion .boton { flex: 1 1 260px; }
+:is(.panel-salir, .pases-elegidas) button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 
-/* Entrar con la clave */
-.acceso-form { display: grid; gap: 16px; }
-.acceso-form .boton { justify-self: start; }
-/* Con cuentas de organizador, la clave es el camino secundario: plegada debajo de la bajada */
-.acceso-con-clave { display: grid; gap: 12px; }
-.acceso-con-clave summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--acento-texto); }
-.acceso-con-clave[open] summary { margin-bottom: 4px; }
 
-/* El informe para quien auspicia. Ninguna tarjeta puede ensanchar la página: una tabla más ancha que
-   el celular se desplaza dentro de su tarjeta. */
-.informe { width: min(760px, 100%); margin-inline: auto; display: grid; gap: 20px; }
+/* La página del informe para quien auspicia. Lo que se ve adentro, y cómo se imprime, está en components/report. */
+.informe { width: min(760px, 100%); margin-inline: auto; display: grid; gap: 28px; }
 .informe > * { min-width: 0; }
-.informe .tarjeta { overflow-x: auto; }
 .informe .pantalla-cabecera h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
-.informe-titular {
-  background: var(--tarjeta); border: 1px solid var(--linea); border-radius: var(--radio);
-  padding: 26px 28px; display: grid; gap: 12px;
-}
-.informe-titular strong {
-  font-family: var(--display); font-size: clamp(1.5rem, 3.4vw, 2.2rem); font-weight: 800;
-  letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance;
-}
-.informe-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.tabla { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-.tabla th, .tabla td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--linea); }
-.tabla thead th { border-top: 0; padding-top: 0; color: var(--apagado); font-weight: 600; font-size: 0.85rem; }
-.tabla .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.solo-impresion { display: none; }
 
 @media (max-width: 900px) {
   .contadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -172,31 +158,19 @@
   .puesto { grid-template-columns: minmax(0, 1fr) auto; }
   .codigo { font-size: 1rem; letter-spacing: 0.04em; padding: 4px 8px; }
   .puesto .boton { grid-column: 1 / -1; width: 100%; }
-  .informe-cifras { grid-template-columns: 1fr; }
-  .informe-titular { padding: 20px; }
-  /* Las tablas del informe entran en 390 px sin desplazarse: letra apenas menor y celdas más juntas */
-  .tabla { font-size: 0.85rem; }
-  .tabla th, .tabla td { padding: 8px; }
-  .tabla th:first-child, .tabla td:first-child { padding-left: 0; }
-  .tabla th:last-child, .tabla td:last-child { padding-right: 0; }
 }
 
-/* Impreso: en blanco y negro, sin la cabecera ni los botones, con el pie de Rumbo */
+/* Impreso: en blanco y negro, sin la cabecera ni los botones. El informe tiene su propia hoja (components/report/report-print.css). */
 @media print {
   .barra > span { background: var(--tinta-2); }
   body { font-size: 12pt; }
   body::before, .cabecera, .pie, .no-imprimir { display: none !important; }
   .principal { padding: 0; }
-  .informe { width: 100%; }
-  .tarjeta, .contador, .informe-titular { box-shadow: none; break-inside: avoid; }
-  .solo-impresion { display: block; }
+  .informe { display: block; width: 100%; }
+  .tarjeta, .contador { box-shadow: none; break-inside: avoid; }
   @page { margin: 18mm; }
 }
 
-/* Lo que viene, en Mis eventos: una tarjeta más callada que las de los eventos, con su etiqueta */
-.mis-eventos .proximamente { margin-top: 16px; border-style: dashed; background: transparent; display: grid; gap: 6px; justify-items: start; }
-.mis-eventos .proximamente h2 { font-size: 1.1rem; }
-.mis-eventos .proximamente p { margin: 0; color: var(--tinta-2); max-width: 60ch; }
 /* Lo que quedó por preparar al publicar, con "Terminar de preparar" al lado */
 .panel-por-preparar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .panel-por-preparar > span { flex: 1 1 280px; }
@@ -210,9 +184,6 @@
 .tu-equipo-lista li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 44px; border-top: 1px solid var(--linea); padding: 6px 0; overflow-wrap: anywhere; }
 .tu-equipo-lista li:first-child { border-top: 0; }
 .tu-equipo-lista button.enlace, .tu-equipo-bloque button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
-/* Mis eventos: la cuenta de quien entró, para pasársela a quien la tiene que sumar */
-.mi-cuenta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.mi-cuenta code { font-family: ui-monospace, monospace; font-size: 0.95rem; }
 
 /* Los equipos de la hackatón */
 .panel-equipos-lista { margin: 0.5rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.9rem; }

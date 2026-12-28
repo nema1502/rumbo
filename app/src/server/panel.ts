@@ -6,6 +6,7 @@
 // que salen del espejo en la base y el contraste con la cadena (status, attendees e info del contrato).
 // No importa nada de Next, así los scripts también lo pueden usar; lo que depende del pedido HTTP
 // (la cookie, las respuestas) está en panel-sesion.ts. Las tablas propias están en migrations/003-panel.sql.
+import { archivedReceipt, type ArchivedReceipt } from "./evidencia.ts";
 import { eventEditForm } from "./editar-evento.ts";
 import { teamCode } from "./evento/equipo.ts";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
@@ -37,9 +38,11 @@ import {
   type TicketType,
 } from "./repo.ts";
 import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
-import { isListOnly } from "./evento/por-lista.ts";
+import { settleInterrupted } from "./evento/emitir.ts";
+import { isListOnly, listOnlyByEnv } from "./evento/por-lista.ts";
 import { pollarRejected } from "./kit/publicar.ts";
-import { isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
+import { getEventGate, listGatePasses } from "./presencia/tablas.ts";
+import { getGate, isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
 import { forgetScanners, scannerSessionsByEvent } from "./sesion-escaner.ts";
 
 // ---------- La base ----------
@@ -438,6 +441,7 @@ export interface PanelState {
   counters: PanelCounters;
   /** Entradas y canjes que un escáner registró y todavía no llegaron al contrato. */
   pendingSync: number;
+  syncDelayed: boolean;
   ticketTypes: PanelTicketTypeRow[];
   benefits: PanelBenefitRow[];
   passes: PanelPass[];
@@ -445,8 +449,11 @@ export interface PanelState {
   /** Los códigos de puesto para los voluntarios: la puerta y una mesa por beneficio. */
   stations: PanelStation[];
   lastChainSync: ChainSyncSummary | null;
-  /** El evento entra solo por lista (RUMBO_LIST_ONLY_EVENTS): nadie se inscribe por su cuenta, y el panel lo dice. */
+  /** Un recibo guardado de este evento, si la red de prueba se reinició: ya no hay contra qué verificar. */
+  archivedReceipt: ArchivedReceipt | null;
+  /** Estado efectivo, a diferencia de edit.listOnly (la casilla guardada). */
   listOnly: boolean;
+  listOnlyByEnv: boolean;
   /** Los canjes que cuentan como dinámicas: los que sumó quien organiza, los que no vienen de la plantilla. */
   dynamics: PanelDynamic[];
   /** Los equipos de la hackatón, de más dinámicas canjeadas a menos. */
@@ -641,7 +648,8 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   });
 
   // "de 200 lugares": el cupo de la base, o el del contrato si es menor (se recuerda un minuto, no se lee en cada pedido).
-  const capacity = smallestCapacity(event.capacity, ...(await Promise.all(ticketTypes.map((t) => readContractCapacity(t.contractId ?? event.contractId)))));
+  const archived = await archivedReceipt(event.id);
+  const capacity = archived ? event.capacity : smallestCapacity(event.capacity, ...(await Promise.all(ticketTypes.map((t) => readContractCapacity(t.contractId ?? event.contractId)))));
 
   // Las dinámicas son los canjes que sumó quien organiza (no vienen de la plantilla y no son el premio del sorteo).
   const dynamics: PanelDynamic[] = benefits.filter((b) => b.templateKey === null && b.kind !== "prize").map((b) => ({ id: b.id, name: b.name }));
@@ -683,6 +691,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     raffle = { prize: { id: rafflePrize.id, name: rafflePrize.name, stock: rafflePrize.stock }, frozen, winners };
   }
 
+  const pending = [...checkIns.filter(isPendingSync), ...redemptions.filter(isPendingSync)];
   const state: PanelState = {
     generatedAt: now(),
     event: toPanelEvent(event),
@@ -698,14 +707,17 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
       prizes: tally("prize"),
     },
     // Lo que la cola del escáner todavía va a mandar. Lo que el contrato rechazó para siempre no está pendiente.
-    pendingSync: checkIns.filter(isPendingSync).length + redemptions.filter(isPendingSync).length,
+    pendingSync: pending.length,
+    syncDelayed: pending.some((row) => Boolean(row.error)),
     ticketTypes: ticketTypeRows,
     benefits: benefitRows,
     passes: panelPasses,
     duplicates,
     stations,
-    lastChainSync: await getLastChainSync(event.id),
+    archivedReceipt: archived,
+    lastChainSync: archived ? null : await getLastChainSync(event.id),
     listOnly: isListOnly(event),
+    listOnlyByEnv: listOnlyByEnv(event),
     dynamics,
     teams,
     raffle,
@@ -962,6 +974,17 @@ export function refreshFromChainInTurn(event: EventRecord, repo: Repo = getRepo(
   return tryExclusive(`chain:${event.id}`, () => refreshFromChain(event, repo));
 }
 
+export function eventContracts(event: EventRecord, ticketTypes: TicketType[]): string[] {
+  return [...new Set([...ticketTypes.map((t) => t.contractId), event.contractId].filter((c): c is string => Boolean(c)))];
+}
+
+/** Solo los contratos sumados a la puerta de dos firmas la usan; los demás los firma el servidor. */
+export async function gateVerifier(eventId: string) {
+  const gate = (await getEventGate(eventId))?.contractId;
+  const passes = new Set(gate ? await listGatePasses(eventId) : []);
+  return (contractId: string, actual: string) => actual === (passes.has(contractId) ? gate : getGate().publicKey());
+}
+
 /**
  * Lee la cadena y la compara con el espejo. La cadena es la que garantiza "una sola vez", así que lo
  * que ella dice que pasó y acá falta se agrega (entradas, canjes, el número de pase); lo que acá figura
@@ -969,9 +992,11 @@ export function refreshFromChainInTurn(event: EventRecord, repo: Repo = getRepo(
  */
 export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo()): Promise<ChainSyncSummary> {
   const started = Date.now();
+  // Antes de leer los pases: el que dejó pendiente un corte no tiene cuenta, y más abajo no se lo podría buscar en la red.
+  const recovered = await settleInterrupted(repo, event.id);
   const [ticketTypes, passes] = await Promise.all([repo.listTicketTypes(event.id), repo.listPasses(event.id)]);
   const contractOf = (pass: Pass): string | null => ticketTypes.find((t) => t.id === pass.ticketTypeId)?.contractId ?? event.contractId;
-  const contractIds = [...new Set([...ticketTypes.map((t) => t.contractId), event.contractId].filter((c): c is string => Boolean(c)))];
+  const contractIds = eventContracts(event, ticketTypes);
   const accounts = new Set(passes.map((p) => p.account).filter(Boolean));
   const summary: ChainSyncSummary = {
     syncedAt: "",
@@ -980,22 +1005,38 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
     passesChecked: 0,
     checkInsAdded: 0,
     redemptionsAdded: 0,
-    passesFixed: 0,
+    passesFixed: recovered,
     pendingSync: 0,
     unknownOnChain: 0,
     mismatches: [],
     errors: [],
   };
 
+  const network = reportNetwork();
+  let matchesGate: Awaited<ReturnType<typeof gateVerifier>> | null = null;
+  if (network !== "solana") {
+    try {
+      matchesGate = await gateVerifier(event.id);
+    } catch (error) {
+      // Sin esos datos no sabemos qué puerta corresponde, pero sí podemos leer las cifras.
+      logChainError("puerta del evento", error);
+      summary.errors.push(`gate: ${CHAIN_UNAVAILABLE}`);
+    }
+  }
   for (const contractId of contractIds) {
     const own = ticketTypes.filter((t) => (t.contractId ?? event.contractId) === contractId);
     const label = own.map((t) => t.name).join(", ") || event.name;
-    const url = explorerUrl(reportNetwork(), "contract", contractId);
+    const url = explorerUrl(network, "contract", contractId);
     try {
       const [info, attendees] = await Promise.all([rumboPass.info(contractId), rumboPass.attendees(contractId)]);
       const known = attendees.filter((a) => accounts.has(a)).length;
       const benefits = await contractBenefits(own, repo);
-      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error: null, url, benefits });
+      let error = null;
+      if (matchesGate && info.gate && !matchesGate(contractId, info.gate)) {
+        error = "gate_mismatch";
+        summary.errors.push(`${label}: ${error}`);
+      }
+      summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error, url, benefits });
       summary.unknownOnChain += attendees.length - known;
     } catch (error) {
       logChainError(`contrato ${contractId}`, error);

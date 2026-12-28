@@ -239,7 +239,7 @@ ${contracts.map(([name, id]) => `      ${name}\n      https://stellar.expert/exp
 
 To try that one by hand:
   1. On the event page, register for free with any name and email, or buy the ticket with lunch: a test account
-     is created and paid for you. It takes 15 to 40 seconds, because it is a real testnet transaction.
+     signs and pays for you. It takes 5 to 15 seconds, because it is a real testnet transaction.
   2. On the pass, press "Copy the code". Open the scanner in another tab with the Gate code, choose "Type the code"
      if it opened the camera, paste it and press "Check". Do it again: it says they are already in.
   3. Turn on "Simulate offline" and check a pass again: the scanner still decides, and it syncs when you turn it off.
@@ -263,7 +263,6 @@ The app's log is in app/${logFile}. Ctrl+C stops everything.`);
   const next = [
     `/e/${SLUG}/inscripcion?entrada=${tickets[0].id}&lang=en`,
     `/api/evento/${SLUG}/inscripcion`,
-    `/e/${SLUG}/listo?lang=en`,
     "/p/none?lang=en",
     "/api/pase/none",
     "/api/scan/open",

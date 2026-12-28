@@ -1,50 +1,5 @@
-/* La votación: la tarjeta de la credencial, la del panel y la página pública. Los tokens vienen de globals.css. */
-
-/* La barra: la del avance y la de cada opción */
-.voto-barra { height: 8px; border-radius: 999px; background: var(--linea); overflow: hidden; }
-.voto-barra > span { display: block; height: 100%; border-radius: 999px; background: var(--acento-texto); transition: width 0.4s var(--suave); }
-
-/* La credencial. El aviso va arriba de todo, porque la tarjeta queda abajo del QR */
-.voto-aviso { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--acento-texto); border-radius: var(--radio-chico); background: var(--acento-suave); color: var(--acento-texto); font-weight: 700; text-align: center; }
-.voto-tarjeta { scroll-margin-top: 5.5rem; }
-.voto-tarjeta { margin-top: 1rem; display: grid; gap: 14px; }
-.voto-tarjeta > * { margin: 0; }
-.voto-tarjeta .voto-ante { color: var(--acento-texto); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.02em; }
-.voto-pregunta { font-size: 1.35rem; margin: 0; overflow-wrap: anywhere; }
-.tarjeta .voto-pregunta { margin: 0; }
-/* Los dos pasos: cuál es el de ahora se dice con palabra, con peso y con el número lleno */
-.voto-pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.voto-pasos li { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 4px solid var(--linea); color: var(--apagado); font-weight: 600; font-size: 0.95rem; }
-.voto-pasos li[data-estado="ahora"] { border-top-color: var(--acento-texto); color: var(--tinta); }
-.voto-pasos li[data-estado="listo"] { border-top-color: var(--verde); color: var(--verde-chip); }
-.voto-pasos svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.voto-opciones { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
-.voto-opciones legend { padding: 0; margin-bottom: 10px; }
-.voto-opcion {
-  display: flex; align-items: center; gap: 12px; min-height: var(--alto-control); padding: 12px 16px; cursor: pointer;
-  border: 1px solid var(--control); border-radius: var(--radio-chico); background: var(--tarjeta); color: var(--tinta);
-  font-weight: 600; overflow-wrap: anywhere;
-}
-.voto-opcion > span { min-width: 0; }
-.voto-opcion input { appearance: none; width: 22px; height: 22px; flex: none; margin: 0; border: 2px solid var(--control); border-radius: 50%; background: var(--tarjeta); }
-.voto-opcion input:checked { border: 7px solid var(--acento-texto); }
-.voto-opcion:has(input:checked) { border-color: var(--acento-texto); box-shadow: inset 0 0 0 1px var(--acento-texto); background: var(--acento-suave); }
-.voto-opcion:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
-.voto-opcion input:focus-visible { outline: none; }
-.voto-opcion:has(input:disabled) { cursor: default; }
-.voto-tarjeta > .boton, .voto-accion .boton { width: 100%; }
-.voto-accion { display: grid; gap: 10px; }
-.voto-accion > p { text-align: center; }
-.voto-tarjeta button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; justify-self: center; }
-.voto-avance { display: grid; gap: 8px; padding: 4px 0; }
-.voto-avance strong { color: var(--tinta); }
-.voto-tarjeta .voto-listo { display: flex; align-items: center; gap: 10px; color: var(--verde-chip); font-size: 1.2rem; font-weight: 700; }
-.voto-listo svg { width: 28px; height: 28px; flex: none; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-
-/* El identificador para comparar con otro celular: plegado, porque casi nadie lo va a necesitar */
-.voto-misma summary { padding: 12px 0; color: var(--tinta-2); font-size: var(--auxiliar); font-weight: 600; cursor: pointer; }
-.voto-misma p { margin: 0 0 8px; font-size: var(--auxiliar); }
-.voto-misma code { display: block; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.9rem; overflow-wrap: anywhere; padding: 10px 12px; border-radius: 10px; background: var(--papel); color: var(--tinta); }
+/* La votación en el panel de quien organiza, y "Comprobalo vos" en la página pública. La escena de la credencial está en vote.css, y la
+   de la página pública, en result.css. Los tokens vienen de globals.css. */
 
 /* El panel */
 .voto-panel { display: grid; gap: 14px; }
@@ -55,38 +10,28 @@
 .voto-panel-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .voto-panel-cabeza h3 { margin: 0; overflow-wrap: anywhere; }
 .voto-panel-cabeza .chip { margin: 0; }
+/* Las opciones de la votación propuesta, a la vista sin parecer botones */
+.voto-propuesta { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.voto-propuesta li { padding: 6px 12px; border-radius: var(--radio-chico); background: var(--papel); color: var(--tinta-2); font-weight: 600; overflow-wrap: anywhere; }
 .voto-form { display: grid; gap: 14px; padding-top: 14px; border-top: 1px solid var(--linea); }
 .voto-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
 .voto-form legend { padding: 0; margin-bottom: 8px; font-weight: 600; font-size: 0.95rem; }
 .voto-form-opcion { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .voto-form-minimo input { max-width: 140px; }
 
-/* Los tres números: los mismos en el panel y en la página pública */
+/* Los tres números: cuántos entraron, se anotaron y votaron */
 .voto-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
 .voto-numeros > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: var(--radio-chico); background: var(--tarjeta); }
 .voto-numeros dt { color: var(--tinta-2); font-size: var(--auxiliar); font-weight: 600; }
 .voto-numeros dd { margin: 0; font-family: var(--display); font-weight: 800; font-size: 1.9rem; line-height: 1.05; font-variant-numeric: tabular-nums; }
 
-/* Las barras: un solo color, porque el nombre está al lado; la más votada se dice con palabras */
-.voto-barras { list-style: none; margin: 0; display: grid; gap: 20px; }
-.voto-barra-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
-.voto-barra-nombre { font-weight: 700; overflow-wrap: anywhere; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.voto-barra-nombre .chip { margin: 0; }
-.voto-barra-cifra { color: var(--tinta-2); font-variant-numeric: tabular-nums; margin-left: auto; }
-/* Mientras está abierta, las opciones sin ningún número */
-.voto-lista { list-style: none; margin: 0; display: grid; gap: 12px; font-weight: 700; overflow-wrap: anywhere; }
-.voto-barras .voto-barra { height: 14px; margin-top: 6px; }
-
-/* La página pública */
-.voto-publica .pantalla-cabecera h1 { font-size: clamp(1.7rem, 6vw, 2.6rem); }
-.voto-publica-sobre { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--acento-texto); font-weight: 700; }
-.voto-como { border: 1px solid var(--linea); border-radius: var(--radio); background: var(--tarjeta); padding: 0 20px; }
-.voto-como summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; cursor: pointer; font-weight: 700; list-style: none; }
+/* "Comprobalo vos", al pie de la página pública */
+.voto-como summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; cursor: pointer; font: 800 1.7rem/1 var(--display); letter-spacing: -0.03em; list-style: none; }
 .voto-como summary::-webkit-details-marker { display: none; }
 .voto-como summary::after { content: ""; flex: none; width: 9px; height: 9px; border: solid var(--acento-texto); border-width: 0 2.5px 2.5px 0; transform: translateY(-2px) rotate(45deg); }
 .voto-como[open] summary::after { transform: translateY(2px) rotate(-135deg); }
-.voto-como-cuerpo { display: grid; gap: 18px; padding: 4px 0 20px; }
-.voto-como h2 { font-size: 1.05rem; margin-bottom: 4px; }
+.voto-como-cuerpo { display: grid; gap: 22px; padding: 14px 0 20px; }
+.voto-como h2 { font-size: 1.25rem; margin-bottom: 6px; }
 .voto-como p, .voto-como ol, .voto-como ul { color: var(--tinta-2); }
 .voto-como ol, .voto-como ul { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
 .voto-como ol ol { margin-top: 6px; }

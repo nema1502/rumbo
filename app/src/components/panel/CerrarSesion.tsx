@@ -2,6 +2,7 @@
 // Cerrar sesión: la cuenta de Pollar y la de Rumbo en este navegador (lib/cerrar-sesion.ts), y de vuelta a /admin o a
 // donde diga la página. Si la sesión no se pudo cerrar se dice acá, sin irse: en una computadora compartida importa.
 import { useState } from "react";
+import { Why } from "@/components/aura/Why.tsx";
 import { Aviso } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { cerrarSesion, type Salida } from "@/lib/cerrar-sesion.ts";
@@ -25,11 +26,12 @@ export function CerrarSesion({ pollarKey, destino = "/admin" }: { pollarKey: str
   }
 
   return (
-    <div className="panel-salir">
-      <button type="button" className="enlace" onClick={cerrar} disabled={cerrando} aria-busy={cerrando}>
+    <div className="sign-out">
+      <button type="button" onClick={cerrar} disabled={cerrando} aria-busy={cerrando}>
         {cerrando ? t("panel.cuenta.cerrando") : t("panel.cuenta.salir")}
       </button>
-      {fallo ? <Aviso tono="alerta">{t(fallo === "abierta" ? "cuenta.salir.error" : "cuenta.salir.pollarAbierta")}</Aviso> : <span className="apagado chico">{t("panel.cuenta.salirAyuda")}</span>}
+      <Why title={t("panel.cuenta.salir")}>{t("panel.cuenta.salirAyuda")}</Why>
+      {fallo && <Aviso tono="alerta">{t(fallo === "abierta" ? "cuenta.salir.error" : "cuenta.salir.pollarAbierta")}</Aviso>}
     </div>
   );
 }

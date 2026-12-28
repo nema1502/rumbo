@@ -10,18 +10,15 @@
 }
 
 /* La ruta en la credencial */
-.ruta { display: grid; gap: 14px; }
-.ruta-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.ruta-cabecera h2 { margin: 0; font-size: 1.4rem; }
-.tarjeta .ruta-bajada { color: var(--tinta-2); }
+.ruta-bajada { color: var(--tinta-2); }
 .ruta-avance { display: grid; gap: 6px; }
 .ruta-avance strong { font-family: var(--display); font-size: 1.2rem; letter-spacing: -0.01em; }
 .ruta-stands, .ruta-contactos ul { list-style: none; margin: 0; padding: 0; display: grid; }
 .ruta-stands li, .ruta-contactos li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--linea); }
 .ruta-stands li:first-child, .ruta-contactos li:first-child { border-top: 0; }
 .ruta-stand-nombre { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.tarjeta .ruta-premio { padding: 12px 14px; border-radius: var(--radio-chico); background: var(--acento-suave); color: var(--tinta); font-weight: 600; }
-.tarjeta .ruta-premio-ganado { background: var(--amarillo-suave); }
+.ruta-premio { padding: 12px 14px; border-radius: var(--radio-chico); background: var(--acento-suave); color: var(--tinta); font-weight: 600; }
+.ruta-premio-ganado { background: var(--amarillo-suave); }
 .ruta-contactos h3 { font-size: 1.05rem; margin-bottom: 4px; }
 .ruta-contactos li { flex-wrap: wrap; }
 /* El nombre nunca se angosta: si no entra junto al estado y el botón, estos bajan a la línea de abajo */

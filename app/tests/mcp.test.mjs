@@ -149,9 +149,11 @@ test("sin la clave de la casa no se crea nada; con la clave queda el borrador, s
 
   // Como un servidor que recibió la clave de la casa en la cabecera, sin pasarla en cada llamada.
   const conCasa = await cliente({ createKey: CLAVE_CASA });
-  const otro = await conCasa.llamar("create_event_draft", { ...BASICOS, name: "Segundo borrador" });
+  const otro = await conCasa.llamar("create_event_draft", { ...BASICOS, name: "Segundo borrador", template: "meetup" });
   assert.equal(otro.error, false);
   assert.equal(otro.datos.event.slug, "segundo-borrador");
+  // El meetup podría dar desayuno, almuerzo y cena, pero no los propone: el agente no los tiene que contar como puestos.
+  assert.deepEqual(otro.datos.draft.benefits.map((b) => b.key), ["snack", "merch", "staffMerch", "sponsorCoffee", "prize"]);
   await conCasa.cerrar();
   await cerrar();
 });
@@ -163,6 +165,23 @@ async function borrador(name) {
   await cerrar();
   return { slug: datos.event.slug, key: datos.organizer_key };
 }
+
+test("MCP: sin acceso un borrador y su dirección anterior no se distinguen de un evento inexistente", async () => {
+  const { changeEventSlug } = await import("../src/server/kit/direccion.ts");
+  const { slug, key } = await borrador("Borrador privado");
+  const actual = "direccion-reservada";
+  assert.ok((await changeEventSlug(await repo.getEventBySlug(slug), actual)).ok);
+  const { llamar, cerrar } = await cliente();
+  for (const herramienta of ["get_event", "publish_event"]) {
+    for (const credencial of [{}, { organizer_key: "CLAVEQUENOES" }]) {
+      const falta = await llamar(herramienta, { event: "no-existe", ...credencial });
+      assert.equal(falta.error, true);
+      for (const event of [slug, actual]) assert.deepEqual(await llamar(herramienta, { event, ...credencial }), falta);
+    }
+  }
+  assert.equal((await llamar("get_event", { event: slug, organizer_key: key })).datos.event.slug, actual);
+  await cerrar();
+});
 
 test("get_event: un borrador solo se ve con su clave; publicar pide la clave y crea un contrato por credencial", async () => {
   const { slug, key } = await borrador("Publicar de prueba");
@@ -178,6 +197,8 @@ test("get_event: un borrador solo se ve con su clave; publicar pide la clave y c
   assert.equal(visto.datos.event.published, false);
   assert.equal(visto.datos.tickets.length, 6, "con la clave se ven también las credenciales por invitación");
   assert.ok(visto.datos.links.review.includes(`?k=${key}`));
+  // Los puestos son los de lo que se entrega en este evento, tal como quedó guardado: la puerta y uno por canje.
+  assert.deepEqual(visto.datos.stations.map((s) => s.name), ["Puerta", ...visto.datos.benefits.map((b) => b.name)]);
 
   // Publicar: sin clave no, con otra clave no, con la clave sí.
   const sinClave = await anonimo.llamar("publish_event", { event: slug });
@@ -275,7 +296,18 @@ test("resend_links reenvía a quien no entró y respeta el freno de diez minutos
   const { slug, key } = await borrador("Recordatorio de prueba");
   const { llamar, cerrar } = await cliente({ organizerKey: key });
   await llamar("publish_event", { event: slug });
-  await llamar("import_guest_list", { event: slug, csv: csvLuma, confirm: true, batch_size: 20 });
+  const inicio = correos.length;
+  const lista = await llamar("import_guest_list", { event: slug, csv: csvLuma.replaceAll("@", "+aviso@"), confirm: true, batch_size: 20 });
+  assert.deepEqual([lista.datos.batch.emailsSent, lista.datos.batch.emailsHeld], [0, 9]);
+  assert.match(lista.datos.next, /have to confirm their address first/);
+  const { confirmRecipient } = await import("../src/server/mailer.ts");
+  assert.equal(correos.length - inicio, 9);
+  // Sin confirmar no se le insiste a nadie, y se dice por qué.
+  const antesDeConfirmar = await llamar("resend_links", { event: slug });
+  assert.deepEqual([antesDeConfirmar.datos.sent, antesDeConfirmar.datos.held, antesDeConfirmar.datos.skipped], [0, 9, 0]);
+  assert.match(antesDeConfirmar.datos.next, /9 people were not emailed: they have to confirm/);
+  assert.equal(correos.length - inicio, 9);
+  for (const mail of correos.slice(inicio)) assert.ok((await confirmRecipient(mail.text.split("#")[1])).matches(mail.to));
   const event = await repo.getEventBySlug(slug);
   const pases = await repo.listPasses(event.id);
   assert.equal(pases.length, 9);
@@ -303,7 +335,11 @@ test("resend_links en un servidor sin servicio de correo no cuenta nada como env
   const sinCorreo = { send: async () => (intentos++, { id: null, outcome: "not_configured" }) };
   const { llamar, cerrar } = await cliente({ organizerKey: key, mailer: sinCorreo });
   await llamar("publish_event", { event: slug });
-  await llamar("import_guest_list", { event: slug, csv: csvLuma, confirm: true, batch_size: 20 });
+  const inicio = correos.length;
+  await llamar("import_guest_list", { event: slug, csv: csvLuma.replaceAll("@", "+sin@"), confirm: true, batch_size: 20 });
+  const { confirmRecipient } = await import("../src/server/mailer.ts");
+  assert.equal(correos.length - inicio, 9);
+  for (const mail of correos.slice(inicio)) assert.ok((await confirmRecipient(mail.text.split("#")[1])).matches(mail.to));
 
   const primera = await llamar("resend_links", { event: slug, batch_size: 4 });
   assert.equal(primera.error, false, primera.texto);

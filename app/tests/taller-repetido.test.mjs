@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { REPLAY_TEXT } from "../scripts/lib/replay-text.mjs";
+import { replayedEvent } from "../src/lib/replayed-event.ts";
 import { NAME_MAX } from "../src/server/kit/borrador.ts";
 
 const text = readFileSync(new URL("../scripts/data/workshop-2026-08-22.json", import.meta.url), "utf8");
@@ -48,6 +49,19 @@ test("el nombre y el lugar del evento ya dicen que es una repetición: son lo ú
     assert.doesNotMatch(place, /Santa Cruz/);
     assert.match(description, /nobody sponsored that workshop|nadie auspició aquel taller/);
   }
+});
+
+test("en el informe y en el auspicio, arriba va el taller y abajo, siempre a la vista, que es una repetición", async () => {
+  assert.equal(replayedEvent(REPLAY_TEXT.en.name), "A Saturday workshop");
+  assert.equal(replayedEvent(REPLAY_TEXT.es.name), "Un taller de sábado");
+  assert.equal(replayedEvent("Hackatón del Oriente"), null, "un evento cualquiera no es una repetición");
+  const { pozo } = await import("../src/i18n/pozo.ts");
+  assert.match(pozo.en["pozo.verdad.replay"], /replayed with invented names.*test money/i);
+  assert.match(pozo.es["pozo.verdad.replay"], /repetido con nombres inventados.*plata de prueba/i);
+  // Su página también: el nombre va corto, así que la línea que lo dice no puede faltar.
+  const page = readFileSync(new URL("../src/app/e/[slug]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /name: replayed \?\? event\.name/);
+  assert.match(page, /replayed !== null && <p className="scene-note">\{t\("pozo\.verdad\.replay"\)\}/);
 });
 
 test("docs/replay.md dice en el primer párrafo que Rumbo no operó ese evento, y sus cuentas son las de los datos", () => {

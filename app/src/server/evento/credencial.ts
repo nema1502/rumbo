@@ -2,15 +2,21 @@
 // El estado sale del espejo de la base y, cuando la base dice que algo todavía no pasó, se confirma
 // con status() en la cadena (con un tope de tiempo: si la red no contesta, vale el espejo). La credencial abierta
 // se pone al día sola cada minuto con { chain: false }: esa consulta repetida lee solo la base, nunca la red.
+import type { PassPathData } from "../../components/world/path/stops.ts";
+import type { DatosCredencial } from "../../lib/credencial-local.ts";
 import type { CredentialKind } from "../../lib/credential-kinds.ts";
+import type { PlaceId } from "../../world/types.ts";
 import { buildLiveGrant, buildPrintedPayload, type LiveGrant } from "../qr.ts";
+import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { getEventQrKeys } from "../qr-keys.ts";
 import { countedVisit, liveGate, type CountedVisit } from "../presencia/puerta.ts";
-import { getRepo, type BenefitKind, type EventRecord, type Pass, type PassBenefit, type Person, type Repo, type TicketType } from "../repo.ts";
+import { getRepo, type BenefitKind, type CheckIn, type EventRecord, type Pass, type PassBenefit, type Person, type TicketType } from "../repo.ts";
 import { rumboPass, type PassStatusOnChain } from "../stellar.ts";
 import { getRouteGoal } from "../stands.ts";
 import { verifyAccessKey } from "./acceso.ts";
-import { readContractCapacity, smallestCapacity } from "./cupo.ts";
+import { benefitPlace } from "./camino.ts";
+import { readContractCapacity, smallestCapacity, type ContractCapacity } from "./cupo.ts";
+import { arrivalOf, withReadings, type Arrival } from "./llegada.ts";
 
 /** Cómo se muestra cada beneficio en la credencial. */
 export type BenefitState = "pendiente" | "canjeado" | "pagada" | "paraRetirar" | "sorteo" | "ganado" | "entregado";
@@ -22,8 +28,12 @@ export interface CredentialBenefit {
   station: string | null;
   state: BenefitState;
   redeemed: boolean;
+  /** Dónde se ve el canje en el registro público. Falta hasta que la red lo confirma. */
+  txUrl?: string;
   /** Está en el catálogo del evento pero no en este pase: un premio que todavía se sortea. */
   inDraw: boolean;
+  /** En qué lugar de la isla se busca, o null si no es de ninguno. Falta en las copias que un celular guardó antes. */
+  place?: PlaceId | null;
 }
 
 export interface CredentialView {
@@ -43,6 +53,8 @@ export interface CredentialView {
   total: number;
   paid: boolean;
   checkedIn: boolean;
+  /** "Ya hay 8" y, cuando la puerta la lee, "Con vos somos 9". Falta en las copias que un celular guardó antes. */
+  arrival?: Arrival & { txUrl?: string };
   benefits: CredentialBenefit[];
   /** Lo que va dentro del QR de la credencial impresa: "<pase>.<firma>", fijo. */
   qrPayload: string;
@@ -50,8 +62,20 @@ export interface CredentialView {
   live: LiveGrant;
   /** Solo si el evento tiene un auspicio que paga por persona y esta ya contó. */
   visit?: CountedVisit;
+  /** Para el camino que va debajo del QR. Lo suma la página: la consulta de cada minuto no lo necesita. */
+  path?: PassPathData;
   /** Si la cadena contestó. Si no, lo que se ve es solo el espejo. */
   chainChecked: boolean;
+}
+
+/** Lo que viaja a la pantalla, y a la copia que guarda el celular: una lista explícita, sin el correo de nadie ni el QR impreso. */
+export function shownPass({ pass, person, ticketType, kind, number, total, paid, checkedIn, arrival, benefits, visit, path }: CredentialView): DatosCredencial {
+  return { pass: { id: pass.id }, person: { name: person.name }, ticketType: { name: ticketType.name }, kind, number, total, paid, checkedIn, arrival, benefits, visit, path };
+}
+
+// Una lectura puede tener hash antes de confirmarse, o ser un intento repetido.
+function confirmed(reading: CheckIn) {
+  return reading.synced && !reading.duplicate && !!reading.txHash;
 }
 
 const CHAIN_TIMEOUT_MS = 4000;
@@ -82,8 +106,7 @@ export function benefitState(benefit: Pick<PassBenefit, "kind" | "source">, rede
  * es el de la base, o el del contrato de la entrada si es menor (se recuerda un minuto); sin cupo fijado, las
  * credenciales emitidas (o el número, si es mayor).
  */
-async function passNumber(repo: Repo, pass: Pass, event: EventRecord, contractId: string | null): Promise<{ number: number | null; total: number }> {
-  const [all, cupo] = await Promise.all([repo.listPasses(pass.eventId), readContractCapacity(contractId)]);
+function passNumber(all: readonly Pass[], pass: Pass, event: EventRecord, cupo: ContractCapacity | null): { number: number | null; total: number } {
   const issued = all.filter((p) => p.status !== "pending").length;
   const number = pass.chainNumber !== null && pass.chainNumber > 0 ? pass.chainNumber : null;
   return { number, total: smallestCapacity(event.capacity, cupo) ?? Math.max(issued, number ?? 0, 1) };
@@ -97,23 +120,27 @@ export interface LoadCredentialOptions {
   chain?: boolean;
 }
 
+type CredentialResult = CredentialView | { revoked: true; slug: string } | null;
+
 /** La credencial, si la clave de acceso es la del pase. Si no, null: no se dice si el pase existe. */
-export async function loadCredential(passId: string, key: unknown, options: LoadCredentialOptions = {}): Promise<CredentialView | null> {
+export async function loadCredential(passId: string, key: unknown, options: LoadCredentialOptions = {}): Promise<CredentialResult> {
   if (!(await verifyAccessKey(passId, key))) return null;
   return loadCredentialUnchecked(passId, options);
 }
 
 /** La credencial sin comprobar la clave: para el servidor, después de inscribir. */
-export async function loadCredentialUnchecked(passId: string, { chain: askChain = true }: LoadCredentialOptions = {}): Promise<CredentialView | null> {
+export async function loadCredentialUnchecked(passId: string, { chain: askChain = true }: LoadCredentialOptions = {}): Promise<CredentialResult> {
   const repo = getRepo();
   const view = await repo.getPassView(passId);
   if (!view || view.pass.status === "pending") return null;
+  if (view.pass.revokedAt) return { revoked: true, slug: view.event.slug };
 
-  const [checkIns, redemptions, catalog, numbering, team, gate] = await Promise.all([
+  const [checkIns, redemptions, catalog, passes, cupo, team, gate] = await Promise.all([
     repo.listCheckInsForPass(passId),
     repo.listRedemptionsForPass(passId),
     repo.listBenefits(view.event.id),
-    passNumber(repo, view.pass, view.event, askChain ? view.contractId : null),
+    repo.listPasses(view.event.id),
+    readContractCapacity(askChain ? view.contractId : null),
     repo.getPassTeam(passId),
     liveGate(view),
   ]);
@@ -135,17 +162,30 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
     }
   }
 
+  const isUnconfirmed = view.pass.status !== "checked_in" && checkIns.length > 0;
+  const entries = isUnconfirmed ? withReadings(passes, await repo.listCheckIns(view.event.id)) : passes;
+
+  const network = reportNetwork();
+  const entryHash = checkIns.find(confirmed)?.txHash;
+  const arrival: CredentialView["arrival"] = arrivalOf(entries, passId);
+  if (entryHash) arrival.txUrl = explorerUrl(network, "tx", entryHash);
+  const redemptionUrls = new Map<string, string>();
+  for (const r of redemptions) {
+    if (confirmed(r) && r.txHash) redemptionUrls.set(r.benefitId, explorerUrl(network, "tx", r.txHash));
+  }
+
+  const routePrize = (await getRouteGoal(view.event.id))?.prizeBenefitId ?? null;
   const benefits: CredentialBenefit[] = view.benefits.map((b) => {
     const redeemed = redeemedIds.has(b.id);
-    return { id: b.id, name: b.name, kind: b.kind, station: b.station, state: benefitState(b, redeemed, paid), redeemed, inDraw: false };
+    const place = benefitPlace(b, view.event, routePrize);
+    return { id: b.id, name: b.name, kind: b.kind, station: b.station, state: benefitState(b, redeemed, paid), redeemed, inDraw: false, place, txUrl: redemptionUrls.get(b.id) };
   });
   // Los premios del catálogo que este pase no tiene todavía: están en el sorteo. El de la ruta de stands no:
   // ese se gana visitando stands y la credencial lo cuenta aparte, en su ruta.
   const granted = new Set(view.benefits.map((b) => b.id));
-  const routePrize = (await getRouteGoal(view.event.id))?.prizeBenefitId;
   for (const b of catalog) {
     // Solo el premio que vino con la plantilla (el del sorteo): un premio sumado para los equipos aparece cuando se gana.
-    if (b.kind === "prize" && b.templateKey !== null && b.id !== routePrize && !granted.has(b.id)) benefits.push({ id: b.id, name: b.name, kind: b.kind, station: b.station, state: "sorteo", redeemed: false, inDraw: true });
+    if (b.kind === "prize" && b.templateKey !== null && b.id !== routePrize && !granted.has(b.id)) benefits.push({ id: b.id, name: b.name, kind: b.kind, station: b.station, state: "sorteo", redeemed: false, inDraw: true, place: "raffle" });
   }
 
   return {
@@ -155,10 +195,10 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
     ticketType: view.ticketType,
     kind: view.ticketType.credentialKind,
     team: team?.name ?? null,
-    number: numbering.number,
-    total: numbering.total,
+    ...passNumber(passes, view.pass, view.event, cupo),
     paid,
     checkedIn,
+    arrival,
     benefits,
     qrPayload: buildPrintedPayload(passId, qrKeys),
     live: { ...buildLiveGrant(passId, qrKeys), ...(gate ? { gate } : {}) },

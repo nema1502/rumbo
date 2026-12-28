@@ -59,18 +59,29 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 
 | Piece | State | Where |
 |---|---|---|
-| Free sign-up, paid ticket with the split, check-in and redemption on `rumbo-pass` | Works on testnet, run end to end by `pnpm verify` | [`stellar.ts`](../app/src/server/stellar.ts), [transcript](../app/demo/e2e-testnet.txt) |
+| Free sign-up, paid ticket with the split, check-in and redemption on `rumbo-pass` | Works on testnet, run end to end by `pnpm verify` | [`rumbo-pass.ts`](../app/src/server/stellar/rumbo-pass.ts), [transcript](../app/demo/e2e-testnet.txt) |
 | Secret vote for the people who checked in | Works on testnet, run end to end by `pnpm vote` | [`rumbo-vote`](../contracts/rumbo-vote/README.md), [`server/voto`](../app/src/server/voto), [`lib/voto`](../app/src/lib/voto) |
 | Presence signed by two phones, and the pool that pays per person | Works on testnet, run end to end by `pnpm presence`, and at the door of the app by `pnpm door`. In the app the sponsor is a test account that our server keeps, and it is off unless `RUMBO_PRESENCE=1` | [presence.md](presence.md), [`server/presencia`](../app/src/server/presencia), [`pozo.ts`](../app/src/server/pozo.ts) |
 | Scanner that decides offline and syncs later | Works, tested in Chromium with [a script](../app/scripts/prueba-escaner.mjs) that cuts the network halfway. Not yet tried at a real venue | [`app/src/lib/cola.ts`](../app/src/lib/cola.ts), [`escaner.ts`](../app/src/server/escaner.ts) |
 | Pass that opens offline with its last known state | Works, tested in Chromium. The test on real phones is open ([#45](https://github.com/nema1502/rumbo/issues/45)) | [`credencial-local.ts`](../app/src/lib/credencial-local.ts) |
 | Panel, sponsor report, CSV exports, guest list import from Luma or Bevy | Works | [`panel.ts`](../app/src/server/panel.ts), [`importar.ts`](../app/src/server/kit/importar.ts) |
 | Booth visits, contact consent, live screen, teams | Works, off the chain | [`stands.ts`](../app/src/server/stands.ts), [`vivo.ts`](../app/src/server/vivo.ts) |
-| Raffle: freezes the list of who checked in, with its SHA-256, and records the winner | Works. Rumbo does not draw: the draw happens elsewhere | [`vivo.ts`](../app/src/server/vivo.ts), [`sorteo.ts`](../app/src/server/sorteo.ts) |
+| An island per event: you make the event by touching it, and on the day it shows who comes in | Works, off the chain. [How](#every-event-is-an-island) | [`src/world`](../app/src/world), [`server/world`](../app/src/server/world) |
+| Raffle: freezes the list of who checked in, with its SHA-256, and records the winner | Works. Rumbo does not draw: the draw happens elsewhere | [`vivo/lista-sorteo.ts`](../app/src/server/vivo/lista-sorteo.ts), [`sorteo.ts`](../app/src/server/sorteo.ts) |
 | API and MCP server (a way for software assistants to work with an event) | Works | [`app/src/server/mcp/`](../app/src/server/mcp) |
 | Google or email sign-in, with an account whose key our server never sees | Implemented. Depends on [Pollar](https://pollar.xyz). `pnpm verify` runs the same path with a local key in place of the wallet | [`cuenta-propia.ts`](../app/src/server/cuenta-propia.ts) |
-| Email with the link to the pass | Missing. The link is shown on screen, and the organizer can download all of them as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) | [`mailer.ts`](../app/src/server/mailer.ts) |
+| Email with the link to the pass | Missing: no email goes out yet. What it needs is in: a new address confirms itself first, and there are daily limits per address and per event. People copy their link from the pass, and the organizer can download all of them as CSV ([#60](https://github.com/nema1502/rumbo/issues/60)) | [`mailer.ts`](../app/src/server/mailer.ts) |
 | Mainnet, real money, refunds, payment in local currency | Missing. The server refuses to run on any other network | `assertTestnet` in [`env.ts`](../app/src/server/env.ts) |
+
+### Every event is an island
+
+An organizer does not fill in a form. They tap "Hackathon" and an island drops into place; each building is a part of the event, and touching it is how you change it. The same island goes on the wall on the day.
+
+- **It is not a second copy of the event.** A building is there because the event has that credential, that redemption or that pool. `event_worlds` keeps only what a draft does not know: the look, how many booths, what is voted, how much the sponsor pays per person.
+- **The wall gets totals, never people.** Every three seconds it asks for one set of numbers ([`WorldState`](../app/src/world/types.ts)): how many came in, how much each table handed out, how much the sponsor paid. The island splits the difference into facts and finds a figure to act out each one, so nobody is handed anything before they have crossed the bridge. There is a figure per person, up to three hundred, and none of them is anyone in particular.
+- **"Replay the day" is a list of times.** When each thing happened, without saying who. [`replay.ts`](../app/src/world/replay.ts) fits them in a minute, cuts the empty stretches and gives back the totals of any second, so live and replay are the same screen.
+- **Drawn twice.** An SVG of a few kilobytes arrives with the page and is all you see without a graphics card. The 3D engine ([`world/engine`](../app/src/world/engine), on [three.js](https://threejs.org)) downloads apart, and only on the screens that use it: making, publishing and the wall.
+- **What it says is counted.** [A test](../app/tests/mundo-textos.test.mjs) draws each screen in both languages and fails if it goes over twenty words.
 
 ## 3. The Stellar pieces, and why each one
 
@@ -85,7 +96,7 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 | **Contract authorization** (`require_auth`) | The attendee authorizes only `register` or `buy`. The door account authorizes only `check_in` and `redeem`. The server is the source of the transaction and pays | Nobody at the event needs XLM, and paying the fee gives the server no power to sign for the attendee |
 | **SEP-53 signed messages** | A person who brings their own account proves it by signing a single-use challenge | Sign-up without a password, and without trusting an address typed in a browser |
 | **Trustlines** | An account accepts USDC before it can receive or pay with it | It is how classic Stellar assets work. The app adds it as part of the purchase |
-| **Path payments** | A new test account turns some of its XLM into USDC in one operation, with the exact amount it receives and a cap on what it pays | Nobody here issues the USDC, and there is no faucet to ask. On testnet the price comes from Stellar's own exchange |
+| **Path payments** | The test USDC for a ticket is bought with XLM in one operation, with the exact amount that arrives and a cap on what it costs | Nobody here issues the USDC, and there is no faucet to ask. On testnet the price comes from Stellar's own exchange |
 | **Persistent storage with a time to live** | Passes and the attendance list live 120 days from their last write | An event that opens sign-up months ahead has to renew them. `extend_ttl` does it, without any signature |
 | **RPC simulation** | Reads (`status`, `attendees`, `info`) are free, and a call the contract would refuse is caught before it is sent | The scanner learns "already redeemed" without paying for a failed transaction |
 
@@ -103,10 +114,11 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 | **Organizer** (receives the sales) | In this testnet setup, a key in the server's environment | Receive the ticket price minus the fee | Change the contract |
 | **Treasury** (Rumbo's fee) | In this testnet setup, a key in the server's environment | Receive the fee | Change the contract |
 
-Details that matter, all in [`stellar.ts`](../app/src/server/stellar.ts):
+Details that matter. The code starts at [`stellar.ts`](../app/src/server/stellar.ts), which says what is in each file of [`stellar/`](../app/src/server/stellar):
 
 - **`rumbo-pass` has no owner function.** The constructor fixes the organizer, treasury, door, asset, price, fee and capacity, and nothing in [`lib.rs`](../contracts/rumbo-pass/src/lib.rs) changes them or upgrades the code. That protects whoever already has a pass. It also means that a leaked door key cannot be replaced on a published event.
 - **A channel only carries the call.** An account can be the source of [one transaction per ledger](https://developers.stellar.org/docs/build/guides/transactions/channel-accounts), so calls go out through several accounts that take turns ([`canales.ts`](../app/src/server/canales.ts)). When the account that has to authorize a call is also its source, the signature on the transaction is enough. With a channel as the source it is not, so the door, and whoever runs a vote, sign their own authorization, like a person does.
+- **Test accounts are created before anybody needs them.** The server keeps up to forty already on the network ([`cuentas-listas.ts`](../app/src/server/cuentas-listas.ts)), so whoever signs up waits only for the contract. Taking one and storing it for that person is a single database transaction, and two servers never take the same: each one skips the row that the other is taking. When fewer than fifteen are left, the server creates the missing ones after it answers, all in one transaction. The sponsor puts in the XLM, and a channel sends it.
 - **What a person signs is narrow.** With their own account, the server simulates the call and hands over one authorization entry: this contract, this function, this account, a nonce, and an expiry about five minutes ahead. The server accepts back only that same entry, signed by that account (`checkSignedAuthEntry`).
 - **Someone who arrives from an imported list, at the door or in a team gets a test account**, also when Google sign-in is on, because they did not bring one. On mainnet that has to change ([#61](https://github.com/nema1502/rumbo/issues/61)).
 
@@ -118,7 +130,7 @@ Ana organizes a meetup for 80 people. Entry is free, and whoever wants the T-shi
 
 **1. Publish.** Ana picks a template and edits it. Publishing creates one `rumbo-pass` contract per ticket type with `createCustomContract`: price 0 for the free one, 10 USDC for the other, 2.5 percent fee, capacity 80 each, and room for 64 benefits so that she can add one later. As soon as the public ticket types have their contract, the page opens ([`publicar.ts`](../app/src/server/kit/publicar.ts)). If she already collects sign-ups on Luma, she imports the approved guests as a CSV and skips step 2.
 
-**2. Sign up.** Bruno writes his name and email. The server prepares his account, calls `register` and pays the fee. Carla wants the T-shirt: `buy` moves 9.75 USDC to the organizer and 0.25 to Rumbo in the same transaction. If either transfer fails, neither happens and there is no pass.
+**2. Sign up.** Bruno writes his name and email. The server gives him one of the test accounts that it keeps ready, calls `register` and pays the fee. Carla wants the T-shirt: `buy` moves 9.75 USDC to the organizer and 0.25 to Rumbo in the same transaction. If either transfer fails, neither happens and there is no pass.
 
 ```mermaid
 sequenceDiagram
@@ -157,7 +169,7 @@ sequenceDiagram
 | Who joined a vote, and each vote with its option, but not whose it is | The question of the vote and the names of its options | The secrets of each voter, until their vote is seen on the chain |
 | Pass number, checked in or not, order of arrival | Which person each account belongs to | The snapshot of the station, with the names it needs |
 | Which benefit numbers were redeemed | What each benefit is called | A copy of the pass, encrypted, to reopen it offline |
-| Price, fee, capacity, organizer, treasury, door | Station codes, panel keys, QR keys | |
+| Price, fee, capacity, organizer, treasury, door | Station codes, panel keys, QR keys | The picture and the video of your day, until you share them. They never carry your QR |
 | Every payment and its split | Booth visits, raffle lists, action log | |
 
 No name, email or hash of them is ever sent to the network. An account is still a pseudonym: anyone who learns which account is yours can see which events it went to. Each test account belongs to one person across all the events of a server, and so does a wallet account.
@@ -169,13 +181,14 @@ No name, email or hash of them is ever sent to the network. An account is still 
 | The venue has no signal | The scanner verifies the QR and decides with its own list and its own queue. The queue survives closing the page | [`cola.ts`](../app/src/lib/cola.ts), [`sw.js`](../app/public/sw.js) |
 | Two tables without signal serve the same person | Both show green, because neither can know. On sync the contract refuses the second (`AlreadyRedeemed`) and the panel lists it under "Duplicates, review". It is detected, not prevented | `syncRedeem` in [`escaner.ts`](../app/src/server/escaner.ts) |
 | The transaction is sent and the answer never arrives | The hash is stored before sending. The next attempt asks the network how that hash ended before sending another, so a cut never turns into a false duplicate | `previousAttempt` in [`escaner.ts`](../app/src/server/escaner.ts) |
-| The RPC node is busy (`TRY_AGAIN_LATER`) | The same signed transaction is sent again, with growing waits of up to 23 seconds in all. After that it stays pending | `sendAndWait` in [`stellar.ts`](../app/src/server/stellar.ts) |
+| The RPC node is busy (`TRY_AGAIN_LATER`) | The same signed transaction is sent again, with growing waits of up to 23 seconds in all. After that it stays pending | `sendAndWait` in [`envio.ts`](../app/src/server/stellar/envio.ts) |
 | A redemption arrives before that person's entry | The contract answers `NotCheckedIn`. It is kept and retried after the entry | `syncRedeem` |
 | One check-in of a batch does not go in | The others do. That one stays in the phone's queue and is tried again | `processScanItems` |
 | The payment cannot be made | `NotPaid`, the whole call is undone, and there is no pass | `pay` in [`lib.rs`](../contracts/rumbo-pass/src/lib.rs) |
 | Two server instances want to send at once | Each sending account has its own turn: a row in the database with a lease, renewed while the work goes on. An instance that finds one taken tries another. If an instance dies, the lease expires: after 75 seconds for a channel, longer than its transaction can still go in, and after 30 for the sponsor | [`canales.ts`](../app/src/server/canales.ts), [`compartido.ts`](../app/src/server/compartido.ts) |
 | The connection to the node is cut, and nobody knows whether a call to a contract went in | The same signed transaction is sent again, which cannot repeat it, and the server keeps asking for its hash. Its account sends nothing else until there is an answer or the transaction expires, a minute after it was built. The other accounts go on | `sendAndWait` |
-| The contract changed between the simulation and the ledger, because others got in first | Each call declares more than the simulation used: 25% more instructions and 2 KB more to write. If it still fails without a reason from the contract, it is simulated and sent once more | `leaveRoom` and `invoke` in [`stellar.ts`](../app/src/server/stellar.ts) |
+| The contract changed between the simulation and the ledger, because others got in first | Each call declares more than the simulation used: 25% more instructions and 2 KB more to write. If it still fails without a reason from the contract, it is simulated and sent once more | `leaveRoom` and `invoke` in [`llamadas.ts`](../app/src/server/stellar/llamadas.ts) |
+| No test account is ready, or the testnet was reset and they are gone | Friendbot creates the account, and that person waits for one more ledger. A sign-up never stops because of this. The accounts that the network no longer knows are dropped and replaced | [`cuentas-listas.ts`](../app/src/server/cuentas-listas.ts) |
 | A channel does not exist yet, or runs out of XLM | Friendbot funds it in the background. Meanwhile the others are used, or the sponsor if there is none. Whoever is waiting for the sponsor moves to a channel as soon as one is ready | [`canales.ts`](../app/src/server/canales.ts) |
 | Publishing stops halfway | Each contract is saved as it is created, and the next attempt continues from there | `publishStep` in [`publicar.ts`](../app/src/server/kit/publicar.ts) |
 | The database falls behind the chain | "Verify" in the panel brings back the check-ins and redemptions it is missing. Names cannot be rebuilt from the chain | `refreshFromChain` |
@@ -200,12 +213,22 @@ Since 27 December each call declares some room to spare, and part of that is cha
 - **Per person:** someone who signs up, checks in and redeems two benefits costs about **0.050 XLM** in fees. For 100 people that is about 5 XLM.
 - **Why signing up is the expensive step:** it writes a new pass and pays its storage for 120 days in advance. The first one also renews the contract and its code.
 - **Check-in grows slowly**, by about 0.000002 XLM for each person already inside, because the list is stored as one entry.
-- **Accounts are apart.** On testnet, friendbot funds the test accounts. When someone's own account does not exist yet, the sponsor creates it with 2 XLM, which stay in that account.
+- **Accounts are apart.** On testnet, the sponsor puts 2 XLM in each test account that waits ready, and in someone's own account when it does not exist yet. They stay in that account. Friendbot funds the other test accounts.
 - **Time:** between 4 and 5.5 seconds per transaction, from building it to seeing it confirmed. The door does not wait for it: the verdict comes from the phone.
 
 Mainnet costs have not been measured, and network settings can differ.
 
-**Many people at the same moment.** Measured on testnet on 27 December 2026 with `pnpm crowd`, one run of each. Everybody starts at once, on a new contract, the ticket is free, and the time includes creating each person's account with friendbot:
+**One sign-up, from the request to the pass.** Until 27 December the server created the account of each person while they waited, which takes a ledger, and then the contract wrote them down, which takes another. Now the account is already there. Measured that day on testnet, from our computer, five sign-ups of each kind, one after another:
+
+| Sign-up | Creating the account | With an account ready |
+|---|---|---|
+| Free | 9.9 s on average, from 7.2 to 11.5 | 3.5 s, from 1.8 to 6.5 |
+| Paid, 10 USDC | 13.7 s, from 12.4 to 16.6 | 11.2 s, from 9.0 to 12.8 |
+| The guided sample event of `pnpm demo`, from pressing the button until the pass has arrived | 8.8 s, from 7.2 to 10.4 | 5.1 s, from 3.0 to 5.7 |
+
+A free sign-up now waits for a single ledger, so its time depends on how much was left until the next one closed. The last row also counts drawing the pass. A paid one still waits for two ledgers: the test USDC first, and then the purchase. We have not measured this on the hosted copy yet.
+
+**Many people at the same moment.** Measured on testnet on 27 December 2026 with `pnpm crowd`, one run of each. Everybody starts at once, on a new contract, the ticket is free, and the time includes getting each person their account. Friendbot created them, except in the last row, where forty were ready:
 
 | People | Sending accounts | First one done | Last one done | Ledgers |
 |---|---|---|---|---|
@@ -213,12 +236,15 @@ Mainnet costs have not been measured, and network settings can differ.
 | 8 | 8 | 9.0 s | 10.0 s | [1](https://stellar.expert/explorer/testnet/contract/CAA26NPQWMJQO6IR7TDDUJTAG3VU5PK64FFQ3HRKAK4BDKBD4I4AOOS7) |
 | 20 | 1, as it was before | 9.6 s | 105.1 s | 20 |
 | 20 | 8 | 9.7 s | 20.2 s | [3](https://stellar.expert/explorer/testnet/contract/CA6DN2Y5YBT3HAQJE5DLARKHP2U6IYOJ2Y5RDSPJHWZL5LQBZIJPTGSK) |
+| 20 | 8, with accounts ready | 3.5 s | 14.3 s | [3](https://stellar.expert/explorer/testnet/contract/CAUU4QR3P75PVKEYQ7MV5PLJKFGJHZM735JXPL3BHVZCC4J5DS5NOUGV) |
 
-**Paid tickets still go one by one.** The purchase itself goes out through a channel, but before it each account needs its test USDC, and that goes through the sponsor. Eight purchases at the same moment, with the eight channels ready, finished between 14.4 and 49.3 s.
+A minute before that last row, the same command without accounts ready took [9.4 and 20.0 s](https://stellar.expert/explorer/testnet/contract/CDR2LSZNRSOPV4CJ7YNDQ75LORDQIYQZQ75VKURG3U4BK3P7LO3HSLNM). What is left of the wait is the line for the eight sending accounts.
+
+**Paid tickets still go one by one.** The purchase itself goes out through a channel, but before it each account needs its test USDC, and that goes through the sponsor. Eight purchases at the same moment, with the eight channels ready, finished between 14.7 and 49.2 s, and with accounts ready too, between 9.2 and 44.1 s.
 
 **On a server that has just started**, when its channels do not exist yet, eight free sign-ups at once finished between 9.3 and 19.5 s.
 
-**On the hosted copy**, on 27 December, six free sign-ups at once finished between 13.0 and 13.8 s, each one through a different account.
+**On the hosted copy**, on 27 December and before it kept any account ready, six free sign-ups at once finished between 13.0 and 13.8 s, each one through a different sending account.
 
 The same day, [34 people](https://stellar.expert/explorer/testnet/contract/CBBVROLXGEUPHB7ET7PLJ2TLOJZFTAVTOMSNW4LHKCK24YZDL6NT6FM7) whose accounts already existed took 24.4 s to register, 25.5 s to check in, 24.3 s to redeem and 24.3 s to join a vote, all sent at once: five ledgers for each step, and none failed. In two more runs with 35 people, three of the 32 who joined a vote together failed the first time, because the list of the vote had moved on to a new page. The second attempt went in, on its own.
 
@@ -243,10 +269,11 @@ A phone sends one request, waits for the answer and sends the next. The first on
 
 - **The chain proves "once", not "was there".** The door key lives on our server, so whoever runs the server could record an entry that never happened. [threat-model.md](threat-model.md) says what that allows and what would shrink it.
 - **Anyone can take seats in a free event** by calling `register` on its contract with accounts of their own. It costs them the fee of each seat. After "verify", the panel shows how many passes each contract issued, so the gap is visible, but the seats are gone.
-- **Capacity is counted per ticket type**, not per event: a free and a paid ticket in an event for 80 allow up to 80 of each ([#135](https://github.com/nema1502/rumbo/issues/135)).
+- **The event limit is enforced by Rumbo, not by the chain.** For an event of 80, free and paid public tickets share 80 places. Each contract still enforces its own limit independently; direct calls outside Rumbo bypass the shared limit. Invited roles (including speakers and staff) do not consume public places. Active and checked-in passes count even after revocation. Unsent imports and unsigned requests do not hold places. Before submission Rumbo reserves the place atomically on the pass row (migration 035). A definitive rejection releases it at once, and so does a transaction that expired without going in, when the node is up to date and can tell. The transaction hash is saved on the pass right before it is sent, so an interrupted sign-up can be settled later. No hash means nothing went out, and a retry sends it at once. With a hash, the retry asks the chain: it activates the pass if it is there, and sends again under the same reservation once the node has seen a ledger close after that transaction expired. Until then the reservation survives restarts and pins the ticket type, account and contract, so nobody is charged for two tickets. If the person never comes back, the place is not lost: before turning somebody away from a full event, Rumbo asks the chain about every interrupted sign-up, activates the ones that went in and frees the rest. The panel does the same when it compares with the chain.
 - **One door account per contract**, and it cannot be changed after publishing.
 - **1,000 people per ticket type**, because the attendance list is a single storage entry. A test fills it and measures the last check-in at about 44 KB, against a limit of 64 KB.
 - **Eight transactions at a time, for everything.** One phone at the door gets there by itself: 90 check-ins per minute with 50 people, measured above. The steady pace is eight every five seconds, so 200 people behind one phone would be on the chain in a little over two minutes, and 300 in a little over three: that is a calculation, not a measurement. A second phone makes the line of people shorter, but not this queue, because all the phones, the sign-ups and the votes share the same eight accounts. `STELLAR_CHANNELS` goes up to 16, which we have not measured. Creating contracts and getting the test USDC for a paid ticket still go one at a time, through the sponsor.
+- **Forty people in the same second.** That is how many test accounts wait ready. In a bigger burst, friendbot creates the rest: those people wait for one more ledger, and friendbot limits how many it takes at once. `pnpm spares --to 200` before the event, or `STELLAR_SPARE_ACCOUNTS`, raises it.
 - **With a single account, about 12 check-ins per minute.** That is `STELLAR_CHANNELS=1`, or a server whose channels do not exist yet: the phone sends two per request, and the server writes one after the other. For 200 people that is about 17 minutes, also calculated. The scanner cuts a request after 120 seconds, so it does not send more than two until the server says that it can take them. If one is cut, it goes back to two, and stays there until a whole request goes in.
 - **No refunds and no cancellation on the chain.** The organizer already has the money when the pass is issued. Revoking a pass from the panel stops it at the door, but does not touch the contract.
 - **The organizer cannot choose the receiving account from the interface yet.** Sales go to the organizer account of the deployment.
@@ -257,7 +284,7 @@ A phone sends one request, waits for the answer and sends the next. The first on
 | To understand | Read |
 |---|---|
 | The rules of an event | [`contracts/rumbo-pass/src/lib.rs`](../contracts/rumbo-pass/src/lib.rs), and its 43 tests in [`test.rs`](../contracts/rumbo-pass/src/test.rs) |
-| How a transaction is built, paid, sent and confirmed | [`app/src/server/stellar.ts`](../app/src/server/stellar.ts), and [`canales.ts`](../app/src/server/canales.ts) for the accounts that take turns |
+| How a transaction is built, paid, sent and confirmed | [`app/src/server/stellar.ts`](../app/src/server/stellar.ts) is the way in. [`llamadas.ts`](../app/src/server/stellar/llamadas.ts) builds and signs a call, [`turnos.ts`](../app/src/server/stellar/turnos.ts) picks the account that pays, and [`envio.ts`](../app/src/server/stellar/envio.ts) sends it and waits. [`canales.ts`](../app/src/server/canales.ts) has the accounts that take turns, and [`cuentas-listas.ts`](../app/src/server/cuentas-listas.ts) the ones that wait ready |
 | The secret vote | [`rumbo-vote`](../contracts/rumbo-vote/README.md), its circuit in [`circuits/vote`](../circuits/vote/README.md), and [`app/src/lib/voto`](../app/src/lib/voto), which makes the proof on the phone |
 | The gate and the pool | [presence.md](presence.md), then [the gate](../contracts/rumbo-gate/src/lib.rs) and [the pool](../contracts/rumbo-pool/src/lib.rs) |
 | A sign-up, with a test account or your own | [`app/src/server/evento/inscripcion.ts`](../app/src/server/evento/inscripcion.ts) |

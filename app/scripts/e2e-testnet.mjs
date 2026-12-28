@@ -1,7 +1,7 @@
 // El flujo entero de Rumbo contra la red de prueba, con la app levantada, de punta a punta y por la API:
-//   1. el evento de muestra (pnpm seed, sobre una base nueva),
-//   2. una persona se inscribe gratis y otra compra la entrada con almuerzo (10 USDC de prueba, el de Circle, que su cuenta
-//      compró en la red con XLM: la plata sale de su cuenta y llega a quien organiza y a Rumbo en la misma transacción),
+//   1. el evento de muestra (pnpm seed, sobre una base nueva) y las cuentas de prueba que esperan a quien se inscriba,
+//   2. una persona se inscribe gratis y otra compra la entrada con almuerzo (10 USDC de prueba, el de Circle, comprado
+//      en la red con XLM: la plata sale de su cuenta y llega a quien organiza y a Rumbo en la misma transacción),
 //   3. cada una abre su credencial (la página, los datos y el SVG), y el enlace sin clave no abre,
 //   4. el escáner, por su API: la puerta registra a las dos (y la segunda lectura dice "ya entró"), la mesa
 //      del almuerzo canjea el de quien lo pagó, el segundo canje no pasa (ni en el escáner ni en el contrato)
@@ -38,7 +38,9 @@ import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { APP_DIR, loadEnv, readEnvFile } from "./lib/env.mjs";
+import { pageText } from "./lib/page-text.mjs";
 import { RequirementError, nextFreePort, portInUse, requireDependencies, requireNode, requireTestnet } from "./lib/requirements.mjs";
 
 process.chdir(APP_DIR);
@@ -138,6 +140,7 @@ const { formatStationCode } = await import("../src/lib/station-code.ts");
 const { decideVerdict } = await import("../src/lib/escaner-api.ts");
 const { verifyQrPayload, base64urlToBytes, bytesToBase64url, buildPrintedPayload } = await import("../src/server/qr.ts");
 const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
+const { countSpares, fillSpares, refillBelow, spareTarget } = await import("../src/server/cuentas-listas.ts");
 const { buildLivePayload } = await import("../src/lib/qr-live.ts");
 const { WINDOW_SECONDS } = await import("../src/lib/qr-codec.ts");
 const { CIRCLE_TEST_USDC, rumboPass, getBalance, getHorizon, getTestAsset, initialTestUsdc, readDeployInfo, fromStroops, accountExists, submitClassic } = await import("../src/server/stellar.ts");
@@ -297,7 +300,7 @@ try {
     log(`Test USDC: ${deploy.asset?.code}:${deploy.asset?.issuer} (contract ${deploy.asset?.contract}).`);
     log(
       deploy.asset?.issuer === CIRCLE_TEST_USDC.issuer
-        ? "It is the USDC that Circle issues on the testnet. Each account buys it on the network with the XLM that friendbot gives."
+        ? "It is the USDC that Circle issues on the testnet. It is bought on the network with test XLM."
         : "It is a test USDC of this clone, because Circle's could not be bought when pnpm setup:dev ran.",
     );
   }
@@ -339,6 +342,13 @@ try {
     if (event.contractId === muestra.gratis?.contract) event = await repo.updateEvent(event.id, { contractId: nuevos.gratis });
     check(true, `free contract ${nuevos.gratis} and paid ${nuevos.pago}; the tickets of the event point to them`);
   }
+  // El servidor las junta al publicar un evento, y este nace publicado.
+  const listas = spareTarget();
+  if (listas > 0) {
+    paso("The test accounts that wait ready for whoever signs up, as when an event is published");
+    await fillSpares(refillBelow(listas), listas);
+    check((await countSpares()) > 0, `${await countSpares()} accounts are already on the testnet: nobody waits while theirs is created`);
+  }
   const evento = await pedir(`/api/evento/${SLUG}`);
   check(evento.status === 200 && Array.isArray(evento.cuerpo.tickets), `GET /api/evento/${SLUG} returns the event "${evento.cuerpo.event?.name}"`);
   const entradaGratis = evento.cuerpo.tickets.find((t) => t.free);
@@ -354,6 +364,17 @@ try {
   // 2. Las inscripciones
   const activo = getTestAsset();
   const saldo = async (cuenta) => Number((await getBalance(cuenta, activo.asset)) ?? 0);
+  /** El saldo después de un pago. Horizon se entera unos segundos más tarde que la red: si en veinte no llegó, va el que haya. */
+  const saldoCuando = async (cuenta, llego) => {
+    for (const tope = Date.now() + 20_000; ; await sleep(1000)) {
+      const ahora = await saldo(cuenta);
+      if (llego(ahora) || Date.now() > tope) return ahora;
+    }
+  };
+  const igualA = (esperado) => (ahora) => Math.abs(ahora - esperado) < 1e-6;
+  // Quien organiza y Rumbo pueden cobrar otra entrada a la vez: pnpm demo todavía está armando su evento de muestra. Que esta compra
+  // reparta justo lo que dice se comprueba aparte, en la transacción (reparto).
+  const alMenos = (esperado) => (ahora) => ahora >= esperado - 1e-6;
   const elUsdc = activo.issuer === CIRCLE_TEST_USDC.issuer ? "Circle's test USDC" : "the test USDC of this clone";
   /** De dónde salió el USDC de una cuenta: el cambio por XLM en la red (o el envío de quien lo emite), leído de Horizon. */
   const deDonde = async (cuenta, quien) => {
@@ -383,7 +404,7 @@ try {
   const tesoreria = deploy?.accounts.treasury ?? null;
   const antes = { organizador: organizador ? await saldo(organizador) : null, tesoreria: tesoreria ? await saldo(tesoreria) : null };
 
-  paso(`${gratis.nombre} registers for free with POST /api/evento/${SLUG}/inscripcion (it creates a test account and registers it in the contract)`);
+  paso(`${gratis.nombre} registers for free with POST /api/evento/${SLUG}/inscripcion (it takes a test account and registers it in the contract)`);
   let inicio = Date.now();
   const r1 = await json(`/api/evento/${SLUG}/inscripcion`, { ticketTypeId: entradaGratis.id, name: gratis.nombre, email: gratis.correo, lang: "en" });
   check(r1.status === 201 && r1.cuerpo.status === "created", `the pass was created (${r1.status} ${JSON.stringify({ ...r1.cuerpo, url: sinClave(r1.cuerpo.url) })}) in ${((Date.now() - inicio) / 1000).toFixed(0)} s`);
@@ -391,10 +412,16 @@ try {
   check(paseGratis?.status === "active" && Boolean(paseGratis.account), `pass ${paseGratis?.id} is active, with its account ${paseGratis?.account}`);
   if (paseGratis?.txHash) tx(`free registration of ${gratis.nombre} (register, pass number ${paseGratis.chainNumber})`, paseGratis.txHash);
   const claveGratis = await getAccessKey(paseGratis.id);
-  const correos = readdirSync(join(APP_DIR, DATOS, "correos")).filter((f) => f.includes(gratis.correo));
-  const correo = correos.length ? readFileSync(join(APP_DIR, DATOS, "correos", correos.at(-1)), "utf8") : "";
-  check(correo.includes(`/p/${paseGratis.id}?k=${encodeURIComponent(claveGratis)}`), `the email with the personal link was written to app/${DATOS.replace(/^\.\//, "")}/correos (in test mode no email goes out)`);
-  check(!/\bS[A-Z2-7]{55}\b/.test(correo), "the email carries no secret key");
+  // A una dirección nueva se le pide primero que la confirme. Recién ahí va el enlace.
+  const suCorreo = () => readdirSync(join(APP_DIR, DATOS, "correos")).filter((f) => f.includes(gratis.correo)).sort().map((f) => readFileSync(join(APP_DIR, DATOS, "correos", f), "utf8"));
+  const [pedido = ""] = suCorreo();
+  const token = /\/confirmar\?lang=en#([\w-]{43})/.exec(pedido)?.[1];
+  check(Boolean(token) && !pedido.includes("/p/"), `the first email to a new address only asks to confirm it, without the link. It was written to app/${DATOS.replace(/^\.\//, "")}/correos (in test mode no email goes out)`);
+  check((await pedir("/confirmar?lang=en")).status === 200 && suCorreo().length === 1, "opening that page confirms nothing by itself: mail filters open links on their own");
+  const confirmado = await json("/api/confirmar", { token });
+  check(confirmado.status === 200 && suCorreo().at(-1)?.includes(`/p/${paseGratis.id}?k=${encodeURIComponent(claveGratis)}`), "once confirmed, the email with the personal link is written");
+  check((await json("/api/confirmar", { token })).status === 400, "that confirmation works only once");
+  check(!/\bS[A-Z2-7]{55}\b/.test(suCorreo().join("\n")), "the emails carry no secret key");
 
   paso(`${almuerzo.nombre} buys the ticket with lunch: buy, with ${entradaPaga.priceUsdc} test USDC from their account`);
   inicio = Date.now();
@@ -404,16 +431,20 @@ try {
   check(pasePago?.status === "active" && Boolean(pasePago.account), `pass ${pasePago?.id} is active, with its account ${pasePago?.account}`);
   if (pasePago?.txHash) tx(`paid ticket of ${almuerzo.nombre} (buy, pass number ${pasePago.chainNumber})`, pasePago.txHash);
   const clavePago = await getAccessKey(pasePago.id);
-  const despues = { organizador: organizador ? await saldo(organizador) : null, tesoreria: tesoreria ? await saldo(tesoreria) : null, comprador: await saldo(pasePago.account) };
+  const inicial = Math.max(initialTestUsdc(), precio);
+  const despues = {
+    organizador: organizador ? await saldoCuando(organizador, alMenos(antes.organizador + precio - comision)) : null,
+    tesoreria: tesoreria ? await saldoCuando(tesoreria, alMenos(antes.tesoreria + comision)) : null,
+    comprador: await saldoCuando(pasePago.account, igualA(inicial - precio)),
+  };
   if (antes.organizador !== null) {
-    check(Math.abs(despues.organizador - antes.organizador - (precio - comision)) < 1e-6, `the organizer received ${precio - comision} test USDC in the same transaction (from ${antes.organizador} to ${despues.organizador})`);
+    check(alMenos(antes.organizador + precio - comision)(despues.organizador), `the organizer received ${precio - comision} test USDC in the same transaction (from ${antes.organizador} to ${despues.organizador})`);
   }
   if (antes.tesoreria !== null) {
-    check(Math.abs(despues.tesoreria - antes.tesoreria - comision) < 1e-6, `Rumbo received its fee of ${comision} test USDC (${feeBps / 100}%) in the same transaction (from ${antes.tesoreria} to ${despues.tesoreria})`);
+    check(alMenos(antes.tesoreria + comision)(despues.tesoreria), `Rumbo received its fee of ${comision} test USDC (${feeBps / 100}%) in the same transaction (from ${antes.tesoreria} to ${despues.tesoreria})`);
   }
   if (pasePago?.txHash && organizador && tesoreria) await reparto(pasePago.txHash);
   await deDonde(pasePago.account, almuerzo.nombre);
-  const inicial = Math.max(initialTestUsdc(), precio);
   check(Math.abs(despues.comprador - (inicial - precio)) < 1e-6, `the buyer has ${despues.comprador} test USDC left (they had ${inicial})`);
   const infoPago = await rumboPass.info(contratoPago);
   check(fromStroops(infoPago.price) === precio && infoPago.fee_bps === feeBps, `the paid contract charges ${fromStroops(infoPago.price)} test USDC with a ${infoPago.fee_bps / 100}% fee, and anyone can read that`);
@@ -437,8 +468,8 @@ try {
   check(c1.cuerpo.live?.passId === paseGratis.id && !("privateKey" in c1.cuerpo.live), "the pass hands over the key of that pass and nothing else");
   const pagina = await pedir(`/p/${paseGratis.id}?k=${encodeURIComponent(claveGratis)}`);
   check(pagina.status === 200 && pagina.cuerpo.includes(gratis.nombre) && pagina.cuerpo.includes("Descargar en SVG"), `the page /p/${paseGratis.id} shows the name and the download of the printed pass`);
-  const listo = await pedir(`/e/${SLUG}/listo?pase=${pasePago.id}&k=${encodeURIComponent(clavePago)}`);
-  check(listo.status === 200 && listo.cuerpo.includes("Entrada paga") && listo.cuerpo.includes("Ver mi credencial"), `the confirmation page /e/${SLUG}/listo says the ticket is paid and leads to the pass`);
+  const listo = await pedir(`/e/${SLUG}/listo?pase=${pasePago.id}&k=${encodeURIComponent(clavePago)}`, { redirect: "manual" });
+  check(listo.status === 307 && listo.res.headers.get("location")?.startsWith(`/p/${pasePago.id}?k=`), `an old confirmation link, /e/${SLUG}/listo, leads straight to the pass`);
   const svg = await pedir(`/api/pase/${paseGratis.id}/svg?k=${encodeURIComponent(claveGratis)}`);
   check(svg.status === 200 && svg.res.headers.get("content-type")?.startsWith("image/svg+xml") && svg.cuerpo.includes(gratis.nombre) && svg.cuerpo.includes("CREDENCIAL IMPRESA"), `the SVG to print downloads with the name and marked as printed (${Buffer.byteLength(svg.cuerpo)} bytes)`);
   check((await pedir(`/api/pase/${paseGratis.id}?k=${"A".repeat(22)}`)).status === 404, "with another key the pass is a 404");
@@ -586,9 +617,11 @@ try {
   const cookie = entrar.headers.get("set-cookie")?.split(";")[0] ?? "";
   check(entrar.status === 303 && cookie.startsWith(`rumbo.panel.${SLUG}=`), "entering with the key leaves the cookie of the panel and goes on to the report");
   const informe = await pedir(`/admin/${SLUG}/informe?lang=en`, { headers: { cookie } });
-  const titular = `${lunch.name}: ${c.lunch.redeemed} of ${c.lunch.granted} redeemed`;
-  check(informe.status === 200 && informe.cuerpo.includes(titular), `the report says "${titular}"`);
-  check(!informe.cuerpo.includes(gratis.nombre) && !informe.cuerpo.includes(almuerzo.nombre) && !informe.cuerpo.includes("@example.com"), "the report has no names and no emails");
+  const renglon = `${lunch.name} ${c.lunch.redeemed} of ${c.lunch.granted}`;
+  check(informe.status === 200 && pageText(informe.cuerpo).includes(renglon), `the report says "${renglon}"`);
+  // Los textos de la app viajan en cada página, con su correo de ejemplo: se buscan los datos de estas personas, no cualquier correo.
+  const datos = [gratis, almuerzo].flatMap((persona) => [persona.nombre, persona.correo]);
+  check(datos.every((dato) => !informe.cuerpo.includes(dato)), "the report has no names and no emails");
   const csv = await pedir(`/api/admin/${SLUG}/csv`, { headers: { cookie: `${cookie}; rumbo.lang=en` } });
   check(csv.status === 200 && csv.cuerpo.includes(gratis.correo) && csv.cuerpo.includes(almuerzo.correo) && csv.cuerpo.includes("Checked in"), `the CSV for the organizer does have the ${csv.cuerpo.trim().split(/\r?\n/).length - 1} people, with their email and status`);
 
@@ -650,7 +683,7 @@ try {
   const w3 = await inscribirPropia(propiaPaga, entradaPaga, (await probarCuenta(propiaPaga.llave)).wallet);
   check(w3.status === 202 && w3.cuerpo.status === "needs_signature" && w3.cuerpo.fn === "buy", `with the trustline, the authorization of buy to sign (${w3.cuerpo.status}, in ${((Date.now() - inicio) / 1000).toFixed(0)} s)`);
   // El de Circle lo compra la patrocinadora, que le manda lo justo; uno propio lo manda su emisor, como a cualquiera.
-  const recibido = await saldo(propiaPaga.llave.publicKey());
+  const recibido = await saldoCuando(propiaPaga.llave.publicKey(), (ahora) => ahora >= precio);
   check(recibido >= precio, `the account received ${recibido} test USDC to pay with`);
   await deDonde(propiaPaga.llave.publicKey(), propiaPaga.nombre);
   inicio = Date.now();
@@ -659,9 +692,13 @@ try {
   const pasePropioPago = f2.cuerpo.passId ? await repo.getPass(f2.cuerpo.passId) : null;
   check(pasePropioPago?.status === "active" && pasePropioPago.account === propiaPaga.llave.publicKey(), `pass ${pasePropioPago?.id} is active in their own account`);
   if (pasePropioPago?.txHash) tx(`paid ticket of ${propiaPaga.nombre} with their own account (buy, authorized by their key, pass number ${pasePropioPago.chainNumber})`, pasePropioPago.txHash);
-  const despuesPropia = { organizador: organizador ? await saldo(organizador) : null, tesoreria: tesoreria ? await saldo(tesoreria) : null, comprador: await saldo(propiaPaga.llave.publicKey()) };
-  if (antesPropia.organizador !== null) check(Math.abs(despuesPropia.organizador - antesPropia.organizador - (precio - comision)) < 1e-6, `the organizer received ${precio - comision} test USDC in the same transaction`);
-  if (antesPropia.tesoreria !== null) check(Math.abs(despuesPropia.tesoreria - antesPropia.tesoreria - comision) < 1e-6, `Rumbo received its fee of ${comision} test USDC`);
+  const despuesPropia = {
+    organizador: organizador ? await saldoCuando(organizador, alMenos(antesPropia.organizador + precio - comision)) : null,
+    tesoreria: tesoreria ? await saldoCuando(tesoreria, alMenos(antesPropia.tesoreria + comision)) : null,
+    comprador: await saldoCuando(propiaPaga.llave.publicKey(), igualA(recibido - precio)),
+  };
+  if (antesPropia.organizador !== null) check(alMenos(antesPropia.organizador + precio - comision)(despuesPropia.organizador), `the organizer received ${precio - comision} test USDC in the same transaction`);
+  if (antesPropia.tesoreria !== null) check(alMenos(antesPropia.tesoreria + comision)(despuesPropia.tesoreria), `Rumbo received its fee of ${comision} test USDC`);
   if (pasePropioPago?.txHash && organizador && tesoreria) await reparto(pasePropioPago.txHash);
   check(Math.abs(despuesPropia.comprador - (recibido - precio)) < 1e-6, `${propiaPaga.nombre} has ${despuesPropia.comprador} test USDC left`);
 

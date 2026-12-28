@@ -323,7 +323,7 @@ export interface DoorAddRequest extends OpenRequest {
   email: string;
 }
 
-export type DoorAddError = "revoked" | "invalid_name" | "invalid_email" | "no_free_ticket" | "sold_out" | "too_many" | "wallet_required" | "failed";
+export type DoorAddError = "revoked" | "invalid_name" | "invalid_email" | "no_free_ticket" | "sold_out" | "too_many" | "wallet_required" | "ticket_mismatch" | "failed";
 
 export type DoorAddResponse = { kind: "added" | "existing"; match: DoorMatch } | { kind: "error"; error: DoorAddError };
 
@@ -363,7 +363,7 @@ export interface VerdictWho {
   diet: string | null;
 }
 
-/** Los tres veredictos: verde (entró, canjeado), amarillo (ya entró, ya canjeado) y neutro (no corresponde). */
+/** Los tres veredictos: verde (entró, canjeado), amarillo (ya entró, ya canjeado) y rojo (no corresponde). */
 export type Verdict =
   | ({ kind: "ok"; action: ScanAction; passId: string; name: string | null; left?: number | null; via?: ReadVia } & VerdictWho)
   | ({ kind: "already"; action: ScanAction; passId: string; name: string | null; at: string; via?: ReadVia } & VerdictWho)

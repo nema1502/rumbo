@@ -18,6 +18,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APP_DIR } from "./lib/env.mjs";
 import { launch, sleep } from "./lib/browser.mjs";
+import { POLLAR_FALSO } from "./lib/pollar-capturas-mock.mjs";
+
+/** Un valor escrito adentro del código que corre en la página, sin que nada de lo que trae se lea como código. */
+const js = (value) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (sign) => `\\u${sign.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 process.chdir(APP_DIR);
 
@@ -62,7 +66,7 @@ for (const name of ["STELLAR_SPONSOR_SECRET", "STELLAR_GATE_SECRET", "STELLAR_IS
 const { Keypair } = await import("@stellar/stellar-sdk");
 const { sep53Digest } = await import("../src/server/cuenta-propia.ts");
 const { getRepo } = await import("../src/server/repo.ts");
-const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
+const { createEventFromTemplate, suggestedStart } = await import("../src/server/kit/plantillas.ts");
 const repo = getRepo();
 
 // ---------- La app, adentro de este proceso ----------
@@ -100,47 +104,13 @@ cdp.ws.addEventListener("message", (ev) => {
     pedido.tipo === "sep53"
       ? { status: "signed", signature: Buffer.from(llave.sign(sep53Digest(pedido.message))).toString("base64"), signerAddress: llave.publicKey(), scheme: "sep53" }
       : { status: "error", code: "UNSUPPORTED" };
-  void cdp.eval(`window.__pollarRespuesta(${pedido.id}, ${JSON.stringify(valor)})`).catch(() => undefined);
+  void cdp.eval(`window.__pollarRespuesta(${pedido.id}, ${js(valor)})`).catch(() => undefined);
 });
 await cdp.send("Runtime.addBinding", { name: "rumboFirmar" });
 
-// El cliente de Pollar de mentira: los mismos métodos que usa la app, con el estado que pone la corrida.
-const FALSO = `(() => {
-  const subs = { auth: new Set(), wallet: new Set() };
-  const s = { auth: { step: "idle" }, wallet: null, provisioning: null, profile: null };
-  const pendientes = new Map();
-  let n = 0;
-  const pedir = (tipo, datos) => new Promise((resolve) => {
-    const id = ++n;
-    pendientes.set(id, resolve);
-    window.rumboFirmar(JSON.stringify({ id, tipo, ...datos }));
-  });
-  window.__pollarRespuesta = (id, valor) => { const r = pendientes.get(id); pendientes.delete(id); if (r) r(valor); };
-  window.__rumboPollarFalso = {
-    ready: async () => undefined,
-    getAuthState: () => s.auth,
-    onAuthStateChange: (cb) => { subs.auth.add(cb); cb(s.auth); return () => subs.auth.delete(cb); },
-    onWalletStateChange: (cb) => { subs.wallet.add(cb); if (s.provisioning) cb(s.provisioning); return () => subs.wallet.delete(cb); },
-    getWallet: () => s.wallet,
-    getUserProfile: () => s.profile,
-    login: () => undefined,
-    verifyEmailCode: () => undefined,
-    cancelLogin: () => undefined,
-    logout: async () => window.__pollarFalso.set({ auth: { step: "idle" }, wallet: null, profile: null }),
-    setTrustline: async () => ({ status: "error" }),
-    signAuthEntry: async () => ({ status: "error" }),
-    stellar: { sep53: { signMessage: (message) => pedir("sep53", { message }) }, sep10: { sign: async () => ({ status: "error" }) } },
-  };
-  window.__pollarFalso = {
-    set(patch) {
-      Object.assign(s, patch);
-      if ("provisioning" in patch) for (const cb of subs.wallet) cb(s.provisioning);
-      for (const cb of subs.auth) cb(s.auth);
-    },
-  };
-})()`;
-await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: FALSO });
-const poner = (estado) => cdp.eval(`window.__pollarFalso.set(${JSON.stringify(estado)})`);
+// El cliente de Pollar de mentira, el mismo de capturas-pollar.mjs, con el estado que pone la corrida.
+await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: POLLAR_FALSO });
+const poner = (estado) => cdp.eval(`window.__pollarFalso.set(${js(estado)})`);
 
 let actual = { w: 1440, h: 900 };
 async function tamano(w, h) {
@@ -157,18 +127,19 @@ async function ir(url) {
   await cdp.eval(`document.fonts ? document.fonts.ready.then(() => true) : true`);
   await sleep(500);
 }
-const clickTexto = (texto) =>
+/** Toca el botón que dice eso. `donde` lo busca adentro de una parte: el "Entrar" de la cabecera no es el de la escena. */
+const clickTexto = (texto, donde = "") =>
   cdp.eval(`(() => {
-  const el = [...document.querySelectorAll("button, a")].find((e) => e.textContent.trim() === ${JSON.stringify(texto)});
+  const el = [...document.querySelectorAll(${js(`${donde} :is(button, a)`)})].find((e) => e.textContent.trim() === ${js(texto)});
   if (!el) return false;
   el.click();
   return true;
 })()`);
-const textoVisible = (texto) => cdp.waitFor(`document.body.innerText.includes(${JSON.stringify(texto)})`, 30_000);
+const textoVisible = (texto) => cdp.waitFor(`document.body.innerText.includes(${js(texto)})`, 30_000);
 
 async function medir(nombre, selectorAccion) {
   const m = await cdp.eval(`(() => {
-    const el = ${JSON.stringify(selectorAccion)} ? document.querySelector(${JSON.stringify(selectorAccion)}) : null;
+    const el = ${js(selectorAccion)} ? document.querySelector(${js(selectorAccion)}) : null;
     const r = el ? el.getBoundingClientRect() : null;
     const ancho = ${actual.w}, alto = ${actual.h};
     return {
@@ -182,7 +153,7 @@ async function medir(nombre, selectorAccion) {
   medidas.push(linea);
   if (!sinScroll || (selectorAccion && (!m.accion || !m.accion.visible))) problemas.push(linea);
 }
-async function capturar(nombre, accion = ".pantalla-accion .boton-primario") {
+async function capturar(nombre, accion = ":is(.scene-action, .pantalla-accion) .boton-primario") {
   await cdp.screenshot(join(SALIDA, `${nombre}.png`));
   await medir(nombre, accion);
 }
@@ -216,8 +187,8 @@ globalThis.__rumboProvisioner = {
 };
 
 const TEXTOS = {
-  es: { entrar: "Entrar al panel", verComo: "Ver cómo va a quedar", publicado: "Tu evento ya está publicado", equipoListo: "también están listas", tuEquipo: "Tu equipo", crearEnlace: "Crear un enlace de invitación", sumarme: "Sumarme al equipo de este evento", noSirve: "ya no sirve", coorganizas: "Coorganizás", tuCuenta: "Tu cuenta", vista: "Vista previa", entrarPrimero: "te sumás en un paso", publicar: "Publicar el evento", confirmar: "¿Publicamos tu evento?" },
-  en: { entrar: "Open my panel", verComo: "See how it will look", publicado: "Your event is published", equipoListo: "ready too", tuEquipo: "Your team", crearEnlace: "Create an invitation link", sumarme: "Join this event's team", noSirve: "no longer works", coorganizas: "Co-organizer", tuCuenta: "Your account", vista: "Preview", entrarPrimero: "join in one step", publicar: "Publish the event", confirmar: "Shall we publish your event?" },
+  es: { hola: "Hola", pasar: "Entrar", esMia: "Sí, es mía", verComo: "Ver cómo va a quedar", publicado: "Ya se pueden inscribir", equipoListo: "también están listas", tuEquipo: "Tu equipo", crearEnlace: "Crear un enlace de invitación", sumarme: "Sumarme", noSirve: "a quien organiza", coorganizas: "Coorganizás", tuCuenta: "Copiar tu cuenta", vista: "Vista previa", confirmar: "¿Publicamos?" },
+  en: { hola: "Hi", pasar: "Go in", esMia: "Yes, it's mine", verComo: "See how it will look", publicado: "Sign-ups are open", equipoListo: "ready too", tuEquipo: "Your team", crearEnlace: "Create an invitation link", sumarme: "Join", noSirve: "Ask the organizer", coorganizas: "Co-organizer", tuCuenta: "Copy your account", vista: "Preview", confirmar: "Shall we publish?" },
 };
 const OTRAS = { camila: { first: "Camila", last: "Rojas", mail: "camila.rojas" }, beto: { first: "Beto", last: "Prueba", mail: "beto.prueba" } };
 
@@ -225,13 +196,14 @@ const plantillaDe = (lang, nombre, organizerId) => ({
   template: "meetup",
   lang,
   name: nombre,
-  startsAtLocal: "2026-12-05T19:00",
+  // Una fecha que todavía no pasó: con una vieja, publicar pide otra. A las siete de la tarde, como casi todo meetup.
+  startsAtLocal: suggestedStart().replace(/T.*/, "T19:00"),
   place: "Santa Cruz de la Sierra",
   venue: lang === "es" ? "Casa de la comunidad" : "Community house",
   organizerName: lang === "es" ? "La comunidad" : "The community",
   organizerId,
 });
-const bajarA = (selector) => cdp.eval(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.scrollIntoView({ block: "start" }); window.scrollBy(0, -16); return true; })()`);
+const bajarA = (selector) => cdp.eval(`(() => { const el = document.querySelector(${js(selector)}); if (!el) return false; el.scrollIntoView({ block: "start" }); window.scrollBy(0, -16); return true; })()`);
 /** El idioma va antes del fragmento: /admin/invitacion?lang=es#<ficha>. */
 const conIdioma = (path, lang) => path.replace("#", `?lang=${lang}#`);
 const salirDeLaCuenta = () => cdp.eval(`fetch("/api/organizador/salir", { method: "POST", redirect: "manual" }).then((r) => r.status)`);
@@ -240,12 +212,13 @@ const salirDeLaCuenta = () => cdp.eval(`fetch("/api/organizador/salir", { method
 async function entrarCon(t, perfil) {
   llave = Keypair.random();
   await poner(conectada(perfil));
-  await textoVisible(t.entrar);
+  await textoVisible(t.hola);
   await sleep(200);
   // Si el primer clic llega antes de que la página termine de cargar, se vuelve a tocar.
   for (let intento = 0; intento < 3; intento++) {
-    await clickTexto(t.entrar);
-    await cdp.waitFor(`!document.body.innerText.includes(${JSON.stringify(t.entrar)})`, 15_000);
+    await clickTexto(t.pasar, ".scene-action");
+    if (!(await cdp.waitFor(`document.body.innerText.includes(${js(t.esMia)})`, 15_000)).ok) continue;
+    await clickTexto(t.esMia);
     for (let i = 0; i < 20; i++) {
       const organizador = await repo.getOrganizerByAccount(llave.publicKey());
       if (organizador) {
@@ -272,18 +245,18 @@ try {
     const evento = await createEventFromTemplate(repo, plantillaDe(lang, nombre, dueña.id));
 
     paso(`${sufijo}: el borrador con el enlace y la vista previa`);
-    await ir(`${BASE}/admin/${evento.slug}/armar?lang=${lang}`);
+    await ir(`${BASE}/admin/${evento.slug}/armar?detalle=1&lang=${lang}`);
     await textoVisible(t.verComo);
     await capturar(`20-borrador-enlace-${sufijo}`, ".armar-vista .boton");
-    await ir(`${BASE}/admin/${evento.slug}/armar?lang=${lang}&error=direccion-ocupada`);
+    await ir(`${BASE}/admin/${evento.slug}/armar?detalle=1&lang=${lang}&error=direccion-ocupada`);
     await bajarA("#armar-direccion");
     await sleep(200);
     await capturar(`21-borrador-enlace-ocupado-${sufijo}`, ".armar-vista .boton");
     await ir(`${BASE}/e/${evento.slug}?vista=1&lang=${lang}`);
     const vista = await textoVisible(t.vista);
     if (!vista.ok) problemas.push(`${sufijo}: la vista previa no muestra su aviso`);
-    if (await cdp.eval(`!!document.querySelector('.evento a[href*="/inscripcion"]')`)) problemas.push(`${sufijo}: la vista previa deja inscribirse`);
-    await capturar(`22-vista-previa-${sufijo}`, ".vista-previa a");
+    if (await cdp.eval(`!!document.querySelector('.event-scene a[href*="/inscripcion"], .tickets a[href]')`)) problemas.push(`${sufijo}: la vista previa deja inscribirse`);
+    await capturar(`22-vista-previa-${sufijo}`, ".event-preview a");
     const ajeno = await fetch(`${BASE}/e/${evento.slug}?vista=1`);
     if (ajeno.status !== 404) problemas.push(`${sufijo}: la vista previa sin acceso contestó ${ajeno.status}, no 404`);
     const sinVista = await fetch(`${BASE}/e/${evento.slug}`);
@@ -298,23 +271,24 @@ try {
     if (!confirmar.ok) problemas.push(`${sufijo}: /publicando sin venir del borrador no pidió confirmar`);
     await sleep(1500);
     if (contratos !== antes || (await repo.getEventById(evento.id)).published) problemas.push(`${sufijo}: /publicando arrancó sola sin venir del borrador`);
-    await capturar(`23a-publicando-confirmar-${sufijo}`, ".pantalla-accion .boton-primario");
-    await clickTexto(t.publicar);
-    const medio = await cdp.waitFor(`document.querySelector(".publicando-cifra")`, 20_000);
+    await capturar(`23a-publicando-confirmar-${sufijo}`, ".publish-go");
+    await cdp.eval(`document.querySelector(".publish-go").click()`);
+    const medio = await cdp.waitFor(`document.querySelector(".publish-lights")`, 20_000);
     if (!medio.ok) problemas.push(`${sufijo}: la pantalla de publicar no mostró el avance`);
     await sleep(600);
-    await capturar(`23-publicando-medio-${sufijo}`, ".pantalla-accion .boton");
+    // Mientras se prepara no hay nada que tocar: se mira la isla y las luces.
+    await capturar(`23-publicando-medio-${sufijo}`, ".publish-lights");
     const abierto = await textoVisible(t.publicado);
     if (!abierto.ok) problemas.push(`${sufijo}: la pantalla no dijo que el evento quedó publicado`);
-    await cdp.waitFor(`document.querySelector(".publicando-equipo .barra")`, 10_000);
+    await cdp.waitFor(`document.querySelector(".publish[data-open] .publish-go")`, 10_000);
     await sleep(300);
-    await capturar(`24-publicado-equipo-en-curso-${sufijo}`, ".enlace-evento .boton-primario");
+    await capturar(`24-publicado-equipo-en-curso-${sufijo}`, ".publish-go");
     // El enlace entero a la vista: termina con la dirección elegida, sin cortarse.
-    const entero = await cdp.eval(`(() => { const el = document.querySelector(".enlace-evento-url"); return !!el && el.scrollWidth <= el.clientWidth + 1 && el.textContent.endsWith(${JSON.stringify(`/e/${evento.slug}`)}); })()`);
+    const entero = await cdp.eval(`(() => { const el = document.querySelector(".publish-url"); return !!el && el.scrollWidth <= el.clientWidth + 1 && el.textContent.endsWith(${js(`/e/${evento.slug}`)}); })()`);
     if (!entero) problemas.push(`${sufijo}: el enlace publicado no se ve entero`);
-    const listo = await cdp.waitFor(`document.body.innerText.includes(${JSON.stringify(t.equipoListo)})`, 60_000);
+    const listo = await cdp.waitFor(`document.body.innerText.includes(${js(t.equipoListo)})`, 60_000);
     if (!listo.ok) problemas.push(`${sufijo}: las credenciales del equipo no terminaron`);
-    await capturar(`25-publicado-final-${sufijo}`, ".enlace-evento .boton-primario");
+    await capturar(`25-publicado-final-${sufijo}`, ".publish-go");
 
     paso(`${sufijo}: el panel con Tu equipo`);
     const ana = await repo.upsertOrganizer({ publicKey: Keypair.random().publicKey(), provider: "pollar", name: lang === "es" ? "Ana Quiroga" : "Ann Quiroga" });
@@ -322,7 +296,7 @@ try {
     await co.createInvite(evento, dueña);
     await co.authorizeAccount(evento, dueña, Keypair.random().publicKey());
     await ir(`${BASE}/admin/${evento.slug}?lang=${lang}`);
-    if (!(await cdp.eval(`!!document.querySelector(".panel-enlace-evento .enlace-evento-url")?.textContent.endsWith(${JSON.stringify(`/e/${evento.slug}`)})`))) {
+    if (!(await cdp.eval(`!!document.querySelector(".panel-enlace-evento .enlace-evento-url")?.textContent.endsWith(${js(`/e/${evento.slug}`)})`))) {
       problemas.push(`${sufijo}: el panel no muestra el enlace del evento`);
     }
     await capturar(`25b-panel-con-enlace-${sufijo}`, ".panel-enlace-evento .boton");
@@ -341,17 +315,17 @@ try {
     const invitacion = await co.createInvite(evento, dueña);
     await salirDeLaCuenta();
     await ir(`${BASE}${conIdioma(co.invitePath(invitacion.token), lang)}`);
-    const puerta = await textoVisible(t.entrarPrimero);
-    if (!puerta.ok) problemas.push(`${sufijo}: la invitación sin sesión no ofrece entrar`);
-    await capturar(`28-invitacion-sin-sesion-${sufijo}`, ".cuenta-organizador .boton-primario");
+    const puerta = await cdp.waitFor(`document.querySelector(".login .scene-action") && document.body.innerText.includes(${js(evento.name)})`, 30_000);
+    if (!puerta.ok) problemas.push(`${sufijo}: la invitación sin sesión no ofrece entrar, o no dice a qué evento`);
+    await capturar(`28-invitacion-sin-sesion-${sufijo}`);
     const camila = await entrarCon(t, { ...OTRAS.camila, mail: `${OTRAS.camila.mail}.${w}@example.com` });
     if (!camila) problemas.push(`${sufijo}: la segunda cuenta no quedó en la base`);
     const sumarme = await textoVisible(t.sumarme);
     if (!sumarme.ok) problemas.push(`${sufijo}: después de entrar no volvió a la invitación con "Sumarme"`);
     await sleep(300);
-    await capturar(`29-invitacion-con-sesion-${sufijo}`, ".pantalla-accion .boton-primario");
+    await capturar(`29-invitacion-con-sesion-${sufijo}`, ".scene-action .boton-primario");
     await clickTexto(t.sumarme);
-    const alPanel = await cdp.waitFor(`location.pathname === ${JSON.stringify(`/admin/${evento.slug}`)}`, 30_000);
+    const alPanel = await cdp.waitFor(`location.pathname === ${js(`/admin/${evento.slug}`)}`, 30_000);
     if (!alPanel.ok) problemas.push(`${sufijo}: aceptar no llevó al panel del evento`);
     await sleep(800);
     if (await cdp.eval(`!!document.querySelector(".tu-equipo")`)) problemas.push(`${sufijo}: quien coorganiza ve Tu equipo`);
@@ -365,7 +339,7 @@ try {
     await ir(`${BASE}${conIdioma(co.invitePath(vieja.token), lang)}`);
     const vencida = await textoVisible(t.noSirve);
     if (!vencida.ok) problemas.push(`${sufijo}: la invitación vencida no lo dice`);
-    await capturar(`30-invitacion-vencida-${sufijo}`, ".pantalla-accion .boton-primario");
+    await capturar(`30-invitacion-vencida-${sufijo}`, ".scene-action .boton-primario");
 
     paso(`${sufijo}: Mis eventos con uno propio y uno coorganizado`);
     await createEventFromTemplate(repo, plantillaDe(lang, lang === "es" ? `Taller de Beto ${w}` : `Beto workshop ${w}`, beto.id));
@@ -373,10 +347,10 @@ try {
     await ir(`${BASE}/admin?lang=${lang}`);
     const etiqueta = await textoVisible(t.coorganizas);
     if (!etiqueta.ok) problemas.push(`${sufijo}: Mis eventos no marca el evento coorganizado`);
-    if (!(await cdp.eval(`document.body.innerText.includes(${JSON.stringify(t.tuCuenta)})`))) problemas.push(`${sufijo}: Mis eventos no muestra tu cuenta`);
+    if (!(await cdp.eval(`document.body.innerText.includes(${js(t.tuCuenta)})`))) problemas.push(`${sufijo}: Mis eventos no muestra tu cuenta`);
     await sleep(300);
-    if (!(await cdp.eval(`document.querySelectorAll(".mis-eventos .tarjeta-pie .boton").length > 1`))) problemas.push(`${sufijo}: Mis eventos no ofrece copiar el enlace`);
-    await capturar(`31-mis-eventos-coorganizo-${sufijo}`, ".pantalla-accion .boton-primario");
+    if (!(await cdp.eval(`!!document.querySelector(".share-event, .island-cover .boton-secundario")`))) problemas.push(`${sufijo}: Mis eventos no ofrece copiar el enlace`);
+    await capturar(`31-mis-eventos-coorganizo-${sufijo}`);
     await salirDeLaCuenta();
   }
 } catch (error) {

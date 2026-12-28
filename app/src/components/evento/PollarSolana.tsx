@@ -6,6 +6,7 @@
 // Sin clave (la cadena no es Solana o falta Pollar) no dibuja nada.
 import { useEffect, useState } from "react";
 import type { AuthState, PollarClient } from "@pollar/core-next";
+import { Waiting } from "@/components/marca/Waiting.tsx";
 import { Aviso, Boton, BotonEnlace, Campo, Tarjeta } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { AccionesIngreso, FormulariosCorreo, useIngresoPollar } from "./IngresoPollar.tsx";
@@ -182,13 +183,14 @@ function IngresoSolana({ pollarKey, slug, ticketId }: { pollarKey: string; slug:
           <Campo id="pollar-solana-nombre" etiqueta={t("evento.pollarSolana.nombre")} autoComplete="name" value={nombre} onChange={(e) => setNombre(e.target.value)} disabled={enviando} />
           <div aria-live="polite">
             {!estado.address && <Aviso>{t("evento.pollarSolana.buscandoCuenta")}</Aviso>}
-            {enviando && <Aviso>{t("evento.pollarSolana.enviando")}</Aviso>}
+            {enviando && <Waiting why={t("evento.pollarSolana.enviando")} />}
             {resultado?.kind === "error" && <Aviso tono="alerta">{t(resultado.key)}</Aviso>}
           </div>
           <div className="fila">
             <Boton type="submit" grande disabled={!estado.address || enviando || !nombre.trim()} aria-busy={enviando || undefined}>
               {t("evento.pollarSolana.confirmar")}
             </Boton>
+            <a className="enlace" href="/privacidad" target="_blank" rel="noopener">{t("nav.privacidad")}</a>
             <button
               type="button"
               className="enlace"

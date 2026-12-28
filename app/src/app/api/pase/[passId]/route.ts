@@ -4,9 +4,14 @@
 // evento de muestra, trae además por dónde va en la guía.
 import { NextResponse, type NextRequest } from "next/server";
 import { loadCredential } from "@/server/evento/credencial.ts";
+import { countAfterReply } from "@/server/presencia/despues.ts";
 import { sampleGuide } from "@/server/presencia/muestra.ts";
 
+import { revoked } from "./revoked.ts";
+
 export const dynamic = "force-dynamic";
+// Contestar tarda poco. Lo que puede quedar después es contar esta visita, que habla con la red de prueba.
+export const maxDuration = 300;
 
 type Params = Promise<{ passId: string }>;
 
@@ -15,8 +20,11 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
   const { searchParams } = request.nextUrl;
   const view = await loadCredential(passId, searchParams.get("k"), { chain: searchParams.get("fuente") !== "base" });
   if (!view) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if ("revoked" in view) return revoked();
 
   const guide = searchParams.get("guia") === "1" && view.live.gate ? await sampleGuide(view) : null;
+  // Si contar su visita se cortó en el camino, la retoma la misma persona, que la está esperando con la credencial abierta.
+  if (view.checkedIn && guide?.sponsor?.place === null && !guide.sponsor.closed) countAfterReply(view.event.id);
   return NextResponse.json(
     {
       passId: view.pass.id,
@@ -27,7 +35,8 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
       total: view.total,
       paid: view.paid,
       checkedIn: view.checkedIn,
-      benefits: view.benefits.map((b) => ({ id: b.id, name: b.name, station: b.station, kind: b.kind, state: b.state, redeemed: b.redeemed, inDraw: b.inDraw })),
+      arrival: view.arrival,
+      benefits: view.benefits.map((b) => ({ id: b.id, name: b.name, station: b.station, kind: b.kind, state: b.state, redeemed: b.redeemed, inDraw: b.inDraw, place: b.place, txUrl: b.txUrl })),
       // El QR fijo de la credencial impresa, y lo que el celular necesita para armar el que rota cada 20 segundos.
       qr: view.qrPayload,
       live: view.live,

@@ -2,41 +2,60 @@
 
 [Castellano](organizar.md)
 
-Everything you need to run your event with Rumbo: set it up from a template, publish it, add your team, and run the gate and the tables on the day, even with no signal.
+Everything you need to run your event with Rumbo: set it up, publish it, add your team, run the gate and the tables on the day, even with no signal, and show it on the wall.
 
 The screenshots come from a sample event.
 
-- [Set up your event from a template](#set-up-your-event-from-a-template)
-- [Review and publish](#review-and-publish)
+- [Set up your event](#set-up-your-event)
+- [Publish](#publish)
+- [Change the details](#change-the-details)
 - [Add your team](#add-your-team)
 - [The gate with the scanner](#the-gate-with-the-scanner)
 - [A table with the scanner](#a-table-with-the-scanner)
 - [With no signal](#with-no-signal)
 - [The panel on the day](#the-panel-on-the-day)
+- [The live screen](#the-live-screen)
 - [Stands](#stands)
 
 ## Before you start
 
-Sign in as an organizer, with Google or with your email. Your events stay in **My events**, under your account, and each event's panel opens without a key.
+You don't need to sign in to set up an event: the account is only asked for when you publish it or save it. You sign in as an organizer, with Google or with your email. Your events stay right there, under your account: each one is its own island, and tapping it opens its panel, with no key.
 
-If your Rumbo doesn't offer sign-in with an account, the event form asks for the **House key**: whoever installed Rumbo has it.
+If your Rumbo doesn't offer sign-in with an account, publishing asks for the **House key**: whoever installed Rumbo has it.
 
-## Set up your event from a template
+## Set up your event
 
-1. Tap **Create your event** on the Rumbo page, or **Create event** in My events.
-2. Pick a template: DevFest, Build with AI, Women's Day (IWD), Hackathon, Meetup or Workshop. Each one brings the usual passes, redemptions and stations for that kind of event. Tap **Continue**.
-3. Tell us about your event: the name, when it starts, the city, the venue (if you want), who organizes it (your community's name) and how many spots there are, between 1 and 1000.
-4. Tap **Create the draft**.
+1. Tap **Create your event** on the Rumbo page, or **Build yours**, the empty spot at the end of your events.
+2. Tap what you're making: a hackathon, a meetup, a workshop, a DevFest, a Build with AI or a Women's Day (IWD). Each kind is an island.
+3. The island drops in ready, with the name, the day, the people and the usual places for that kind of event. If you like it already, publish it as it is.
 
-![Pick the template](img/en-plantillas.png)
+![Pick what to make](img/en-plantillas.png)
 
-![Tell us about your event](img/en-datos.png)
+To change something, tap it:
 
-Until you publish it, the event is a draft: nobody else can see it.
+- **The name** is written right there, at the top. The dice suggest another name, another color and another flag.
+- **The people, the day and the city** are under the name. Between 1 and 1000 people fit.
+- **The places** are in the tray: the gate, the food, the coffee, the T-shirts, the booths, the raffle, the stage, the vote, the teams and the sponsor. Tap one that's missing to add it. Tap one that's there to open its card, where you choose what it brings or take it out. The question mark says how it works.
+- **Your island** has your logo, which goes on the flag, the color, and whether the island is at sea or in orbit.
+- **The pass**, the little paper with the QR code, shows you what attendees will see.
 
-## Review and publish
+![The food of a hackathon: what is served, and who dinner is for](img/en-datos.png)
 
-**Review and publish** shows everything the template brings, and all of it can be changed:
+What you make stays in that tab even if you reload the page. To continue another day, or on another device, tap the three dots and **Save for later**: nobody else sees it until you publish it.
+
+## Publish
+
+Tap **Publish**. If the host or the city is missing, it asks you right there. After you sign in, the gate of your island opens: Rumbo prepares the passes one by one, and people can sign up as soon as the first one is ready. It usually takes less than a minute.
+
+At the end there is one big button to share the link, and two more: **See the page** and **Go to the panel**. Whoever gets the link sees your island in the picture.
+
+![Just published](img/en-publicado.png)
+
+If something stops while publishing, what's already done is kept: tap **Try again** and it picks up from there.
+
+## Change the details
+
+You will rarely need this. In the three dots, **All the details** saves your event without publishing it and opens it as a list, to change what isn't on the island:
 
 - **Passes.** Each pass type (attendee, speaker, mentor, judge, volunteer and the rest) brings its own redemptions. Turn on the ones you'll use and change their name and what they include. Only attendees sign up from the page; the others are handed out by importing the list from the panel.
 - **Redemptions and stations.** What is handed out, where it's redeemed and how many there are. Leave how many empty for no limit; with a number, the panel tells you when it runs out.
@@ -45,11 +64,7 @@ Until you publish it, the event is a draft: nobody else can see it.
 
 ![The draft, ready to review](img/en-borrador.png)
 
-**Save and keep editing** saves without publishing. **See how it will look** shows the event page as people will see it; **Back to the draft** takes you back.
-
-When it's ready, tap **Publish the event** and confirm. Rumbo prepares the passes one by one and the page opens in a few seconds. At the end you get the link to share with your community, **See the page** and **Go to the panel**.
-
-If something stops while publishing, what's already done is kept: tap **Try again** and it picks up from there.
+**Save and keep editing** saves without publishing. **See how it will look** shows the event page as people will see it; **Back to the draft** takes you back. **Back to the island** leaves you on the island, with the last thing you saved, and **Publish the event** opens sign-up.
 
 ### If your people already signed up somewhere else
 
@@ -63,8 +78,8 @@ There are two teams: the people who organize with you, and the people who run th
 
 In the panel, **Your team** adds the people who organize with you. They sign in with their own account and can do everything in the panel and the draft, except adding or removing other people. Whoever created the event with their account sees this part.
 
-- **Invite with a link.** Tap **Create an invitation link**, copy it and send it by email, WhatsApp or however you like. The link is shown only once, works once and expires after seven days. Whoever opens it signs in with their account and taps **Join this event's team**.
-- **Authorize an account.** Ask that person to tap **Copy your account** at the top of their My events and send it to you. Paste it in **Authorize an account** and tap **Authorize**: when they sign in with that account, they'll see your event in My events.
+- **Invite with a link.** Tap **Create an invitation link**, copy it and send it by email, WhatsApp or however you like. The link is shown only once, works once and expires after seven days. Whoever opens it signs in with their account and taps **Join**.
+- **Authorize an account.** Ask that person to tap **Copy your account**, at the bottom of their events, and send it to you. Paste it in **Authorize an account** and tap **Authorize**: when they sign in with that account, they'll see your event among theirs.
 
 From there you can also **Remove** someone from the team or **Revoke** an invitation nobody used yet.
 
@@ -81,20 +96,20 @@ Codes stop working one day after the event ends.
 ## The gate with the scanner
 
 1. On the phone, open the page from the message, type the station code and tap **Open the station**. The first time it needs a connection.
-2. Point the camera at the QR code on the pass. If the camera doesn't open, tap **Type the code** and paste the code the person copies from their pass.
+2. Point the camera at the QR code on the pass. At the bottom is how many people are inside. If the camera doesn't open, paste right there the code the person copies from their pass; it's also in the round button at the top, under **Type the code**.
 3. The whole screen tells you what to do:
    - **Checked in**, in green: go ahead.
-   - **Already checked in**, with the time: that pass already went through the gate. It's almost always the same person scanned twice.
-   - **Not valid here**, with the reason: for example, the pass is from another event or the QR code expired. The QR code changes on its own, so an old screenshot won't work: ask them to open their pass again.
+   - **Already in**, in yellow and with the time: that pass already went through the gate. It's almost always the same person scanned twice.
+   - **Not valid here**, in red and with the reason: for example, the pass is from another event or the QR code expired. The QR code changes on its own, so an old screenshot won't work: ask them to open their pass again.
 4. Tap **Next** and move on to the next person.
 
 A printed pass works too: the scanner reads it the same way and notes it.
 
 ### If someone doesn't have their pass at hand
 
-At the gate, **Find or add someone** opens the list:
+At the gate, **Search** opens the list:
 
-- **Search the list**: type at least three letters of the name, or the full email, and tap **Check in**.
+- **To find someone**: type at least three letters of the name, or the full email, and tap **Check in**.
 - **Add at the gate**: for someone who wasn't signed up, with their name and email, if the event has a free ticket and spots are left. Tap **Add and check in**.
 
 ## A table with the scanner
@@ -113,10 +128,10 @@ With signal, the table checks before saying **Redeemed**, so two phones don't ha
 
 Once the station is open, the scanner keeps working even with no connection: it decides on the spot, with the list it downloaded when it opened.
 
-- The top shows **Offline** and how many records are **waiting to sync**.
-- When the signal is back, they go out on their own. **All synced** means they all arrived.
+- At the top, in the round button, you see that there's no signal and how many records are still to be sent. Tap it to read it in words.
+- When the signal is back, they go out on their own. With no number there, they all arrived.
 - With no connection, the gate searches by name only, in the list saved on that phone. Adding someone new needs a connection.
-- Before you **Close the station**, wait until it says **All synced**. If you close anyway, what's missing stays saved on that phone and goes out the next time a station is opened there.
+- Before you **Close the station**, which is in that same button, wait until it says **All synced** there. If you close anyway, what's missing stays saved on that phone and goes out the next time a station is opened there.
 
 If two phones with no signal record the same thing, the panel shows it under **Duplicates, review** once they're back online.
 
@@ -127,6 +142,20 @@ The panel updates itself every five seconds: how many passes there are, how many
 **To send the report to a sponsor,** open it and press **Create the link**. The link needs no key and no account, shows only those numbers, always up to date, and **Stop sharing** turns it off.
 
 ![The sample event's panel](img/en-panel.png)
+
+## The live screen
+
+In the panel, **Live screen** opens the island so you can project it in the room: how many people are inside, in huge numbers, and each person who comes in crosses the bridge. It also shows what each table handed out, how much the sponsor paid and how many votes there are.
+
+![The wall of a sample hackathon](img/en-pared.png)
+
+The buttons at the bottom hide on their own when nobody moves the mouse, and only organizers see these:
+
+- **Projector** gives you a link to open the screen on another computer, without your account. If it reached the wrong person, tap **Change it**: the old one stops working right away.
+- **The raffle** shows how many people take part: the ones who came in. **Lock the list** makes it final and **Download the list** gives it to you for the draw. When somebody comes up, record their code in the panel: the screen shows their number, and that person sees the prize on their pass.
+- **The numbers** opens every redemption and the booth route.
+
+When the event ends there is one last picture: how many people came, how much the sponsor paid and who won. **Replay the day** plays it all again in a minute, at its real times.
 
 ## Stands
 

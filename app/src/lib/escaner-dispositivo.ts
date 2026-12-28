@@ -82,7 +82,7 @@ export function urlsRecursosSeguros(recursos: Iterable<string>, origen: string):
     try {
       const url = new URL(recurso, origen);
       if (url.hash || url.username || url.password || !["https:", "http:"].includes(url.protocol)) continue;
-      if (url.origin !== origen && !["fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) continue;
+      if (url.origin !== origen) continue;
       if (url.pathname.startsWith("/api/")) continue;
       urls.add(url.href);
     } catch { /* un recurso inválido no impide guardar los otros */ }

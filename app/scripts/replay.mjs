@@ -19,6 +19,8 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { appClient, appLog, http, ownApp, runningDemo, stopApp, until } from "./lib/app-for-run.mjs";
 import { APP_DIR, loadEnv } from "./lib/env.mjs";
+import { pageText } from "./lib/page-text.mjs";
+import { each, patiently as insist } from "./lib/patience.mjs";
 import { REPLAY_TEXT } from "./lib/replay-text.mjs";
 import { nodeProblem, requireDependencies, requireTestnet } from "./lib/requirements.mjs";
 
@@ -87,30 +89,8 @@ const guests = Array.from({ length: day.confirmed }, (_, i) => {
 /** Quién entra en qué minuto: los primeros 35, en orden. Los otros 14 tienen su pase y no van. */
 const arrivals = day.entries.flatMap(({ minute, people: count }) => Array(count).fill(minute)).map((minute, i) => ({ ...guests[i], minute }));
 
-/** Hace `work` con cada uno, de a `lanes`. */
-async function each(list, lanes, work) {
-  const left = [...list];
-  await Promise.all(Array.from({ length: lanes }, async () => {
-    for (let one; (one = left.shift()); ) await work(one);
-  }));
-}
-
 /** Una app publicada puede frenar los pedidos unos diez minutos: a esa se le insiste más. */
-const TRIES = args.base ? 16 : 8;
-
-/** Prueba con calma, varias veces. Lo que dice que no de verdad (`final`) no se repite. */
-async function patiently(what, work) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await work();
-    } catch (error) {
-      if (error.final || attempt === TRIES) throw error;
-      const seconds = Math.max(error.wait ?? 0, Math.min(60, 2 ** attempt));
-      note(`${what}: ${String(error.message).split("\n")[0]}. Trying again in ${seconds} s`);
-      await sleep(seconds * 1000);
-    }
-  }
-}
+const patiently = (what, work) => insist(what, work, { tries: args.base ? 16 : 8, note });
 
 /** Una app publicada le pone un control de seguridad a quien manda ráfagas: afuera, un pedido cada tres segundos. */
 const pause = args.base && !/^https?:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(args.base) ? 3000 : 0;
@@ -151,7 +131,7 @@ The counts and the minutes are real. The people are invented, and so is the spon
   // Ningún correo, tampoco si el entorno es el de una app publicada.
   process.env.RUMBO_MAILER = "dev";
   if (process.env.NODE_ENV === "production") delete process.env.NODE_ENV;
-  globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "none" }) };
+  globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
   say(demo ? `Using the one pnpm demo is running, at ${base}` : `It answers at ${base}`);
 
   const { getDb, closeDb } = await import("../src/server/base/index.ts");
@@ -426,7 +406,7 @@ The counts and the minutes are real. The people are invented, and so is the spon
 
   const { path: reportPath } = await request("sharing the report", `${panel}/informe?${key}`, { action: "share" });
   const page = await request("the page of the pool", `${poolPath}?lang=en`);
-  if (!page.includes(`${day.entered} of ${day.confirmed}`)) throw new Error(`the public page of the pool does not say ${day.entered} of ${day.confirmed}`);
+  if (!pageText(page).includes(`${day.entered} people counted`)) throw new Error(`the public page of the pool does not say ${day.entered} people counted`);
   await request("the report", `${reportPath}?lang=en`);
   const moves = await poolMoves(pool);
   const payments = moves.filter((move) => move.name === "released");

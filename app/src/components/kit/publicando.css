@@ -1,0 +1,107 @@
+/* Publicar (Publicando.tsx): el mundo de borde a borde, lo que está pasando arriba y un solo botón abajo. Es la misma escena que
+   al armar, con la misma cámara: por eso parece que la puerta se abre ahí mismo. Prefijo publish-. */
+
+.publish {
+  --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+  position: fixed; inset: 0; z-index: 5; overflow: hidden auto; display: grid; grid-template-rows: auto minmax(180px, 1fr) auto;
+  justify-items: center; padding: calc(var(--alto-cabecera) + 4px) 18px max(22px, env(safe-area-inset-bottom)); background: var(--papel);
+  color: var(--tinta); text-align: center;
+}
+.publish > .world { position: absolute; inset: 0; z-index: 0; height: auto; }
+.publish > :is(header, footer) { position: relative; z-index: 1; display: grid; justify-items: center; }
+.publish-hole { width: 100%; pointer-events: none; }
+body:has(.publish) .pie { display: none; }
+body:has(.publish) .cabecera { background: none; border: 0; }
+
+/* Una bruma del color del aire: el título se lee sobre cualquier cielo. */
+.publish header::before {
+  content: ""; position: absolute; z-index: -1; inset: -60% -30% -45%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--papel) 82%, transparent) 40%, transparent);
+}
+.publish header p { font-weight: 650; font-size: 1.1rem; }
+.publish header .marca-viva { margin-bottom: 16px; }
+.publish header p + h1 { margin-top: 6px; }
+.publish h1 { font-size: clamp(2.7rem, 7.2vw, 6.4rem); line-height: 0.98; letter-spacing: -0.045em; text-wrap: balance; }
+.publish h1:focus { outline: none; }
+.publish h1 + p { margin-top: 12px; }
+
+.publish footer { gap: 14px; width: min(420px, 100%); }
+.publish-go {
+  display: grid; place-items: center; width: 100%; min-height: 60px; padding: 0 30px; border: 0; border-radius: 999px; background: var(--acento);
+  color: var(--sobre-color); font: 700 1.2rem/1 var(--texto); text-decoration: none; cursor: pointer;
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--acento) 64%, var(--sobre-color)); transition: transform 0.12s, box-shadow 0.12s, background 0.2s;
+}
+.publish-go:hover { background: var(--acento-hover); color: var(--sobre-color); }
+.publish-go:active { transform: translateY(4px); box-shadow: 0 1px 0 color-mix(in srgb, var(--acento) 64%, var(--sobre-color)); }
+.publish-url {
+  max-width: 100%; padding: 5px 14px; border-radius: 16px; background: color-mix(in srgb, var(--tarjeta) 86%, transparent);
+  font-weight: 600; font-size: 0.95rem; line-height: 1.35;
+}
+.publish-url span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.publish nav { display: flex; justify-content: center; gap: 10px; }
+.publish footer a:not(.publish-go), .publish-quiet {
+  display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--tarjeta);
+  color: var(--tinta); box-shadow: 0 0 0 1px var(--linea); font: 650 1rem/1 var(--texto); text-decoration: none; white-space: nowrap;
+  cursor: pointer;
+}
+.publish-problem { display: grid; justify-items: center; gap: 14px; width: 100%; padding: 18px 20px 24px; border-radius: 26px; background: var(--tarjeta); box-shadow: var(--sombra); }
+.publish-problem p { font-weight: 600; font-size: 1.08rem; line-height: 1.35; text-wrap: balance; }
+
+/* Las luces: una por credencial */
+.publish-lights { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.publish-lights li {
+  display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; background: var(--tarjeta); color: var(--apagado);
+  box-shadow: 0 0 0 1px var(--linea);
+}
+.publish-lights svg { width: 25px; height: 25px; }
+.publish-lights [data-state="ahora"] { color: var(--acento-chip); background: var(--acento-suave); }
+.publish-lights [data-state="lista"] { color: var(--sobre-color); background: var(--amarillo); box-shadow: 0 0 26px 2px var(--amarillo); }
+/* Ya abierta, las del equipo son un detalle. */
+.publish[data-open] .publish-lights { gap: 6px; }
+.publish[data-open] .publish-lights li { width: 30px; height: 30px; border-radius: 10px; box-shadow: none; }
+.publish[data-open] .publish-lights svg { width: 17px; height: 17px; }
+
+@media (max-width: 699px), (max-height: 480px) {
+  body:has(.publish) .cabecera { display: none; }
+  .publish { padding-top: max(26px, env(safe-area-inset-top)); }
+}
+
+/* En una pantalla ancha, lo que pasa va a un costado y el mundo se queda con todo el alto: en una computadora portátil, uno arriba
+   del otro no entran. */
+@media (min-aspect-ratio: 5/4) {
+  body:has(.publish) { --publish-edge: max(clamp(22px, 4.6vw, 88px), env(safe-area-inset-left)); }
+  body:has(.publish) .cabecera .contenedor { width: calc(100% - 2 * var(--publish-edge)); }
+  .publish {
+    grid-template: minmax(0, 1fr) auto auto minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 7fr); justify-items: start; gap: 20px 24px;
+    padding: 12px var(--publish-edge); text-align: left;
+  }
+  .publish > header { grid-area: 2 / 1; justify-items: start; }
+  .publish > footer { grid-area: 3 / 1; justify-items: start; width: min(400px, 100%); }
+  .publish-hole { grid-area: 1 / 2 / 5 / 3; }
+  .publish h1 { font-size: clamp(2.3rem, min(5.4vw, 11.5vh), 6.4rem); }
+  .publish header::before {
+    position: fixed; inset: 0 38% 0 0; background: linear-gradient(90deg, color-mix(in srgb, var(--papel) 88%, transparent) 36%, transparent);
+  }
+  .publish-lights { justify-content: start; }
+  .publish-problem { justify-items: start; }
+}
+/* Un celular acostado: entra todo, sin deslizar. */
+@media (min-aspect-ratio: 5/4) and (max-height: 480px) {
+  .publish { row-gap: 12px; padding-block: 10px; }
+  .publish header .marca-viva { width: 42px; height: 42px; margin-bottom: 8px; }
+  .publish[data-open] header .marca-viva { display: none; }
+  .publish h1 + p { margin-top: 6px; }
+  .publish footer { gap: 8px; }
+  .publish-go { min-height: 50px; }
+  .publish-lights li { width: 36px; height: 36px; border-radius: 12px; }
+  .publish-problem { gap: 10px; padding: 12px 16px 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .publish h1 { animation: publish-land 0.7s var(--spring); }
+  .publish[data-open] .publish-lights [data-state="ahora"] svg { animation: publish-beat 0.8s ease-in-out infinite alternate; }
+  .publish-lights [data-state="lista"] { animation: publish-lit 0.5s var(--spring); }
+  .publish[data-open] .publish-go { animation: publish-land 0.6s 0.5s var(--spring) backwards; }
+}
+@keyframes publish-land { from { opacity: 0; transform: translateY(18px) scale(0.8); } }
+@keyframes publish-beat { to { opacity: 0.35; transform: scale(0.84); } }
+@keyframes publish-lit { 40% { transform: scale(1.25) rotate(-6deg); } }

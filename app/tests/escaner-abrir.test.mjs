@@ -1,0 +1,114 @@
+// Abrir un puesto desde un enlace: mientras el servidor contesta se ve la aguja buscando, y nunca el código ni el formulario. Y qué
+// puesto queda cuando en ese celular ya había otro. El escáner de verdad, sin cámara ni red.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { SCENE_PARTS, componente, nodes } from "./lib/componente.mjs";
+import * as colaLib from "../src/lib/cola.ts";
+import { GATE_STATION } from "../src/lib/escaner-api.ts";
+import { escaner } from "../src/i18n/escaner.ts";
+
+const [GATE, TABLE, OTHER] = ["PUERTAPUERTA", "MESAMESAMESA", "OTRAOTRAOTRA"];
+const event = (id) => ({ id, slug: id, name: id, startsAt: new Date().toISOString(), endsAt: null, timezone: "UTC", place: null });
+const sampleStations = [{ code: GATE, benefitId: null, name: "" }, { code: TABLE, benefitId: "polera", name: "Polera" }];
+const photo = (id, more = {}) => ({ event: event(id), station: GATE_STATION, passes: [], publicKey: "test", generatedAt: new Date().toISOString(), stock: null, ...more });
+const sample = (id) => photo(id, { sampleStations });
+
+/** El escáner con el código del enlace, y lo que ya estaba abierto en ese celular. El servidor contesta recién con `answer`. */
+async function openScanner({ link = GATE, saved = null } = {}) {
+  const queue = await colaLib.abrirCola();
+  if (saved) await queue.saveSession({ code: OTHER, token: "ficha", scannerId: "phone", snapshot: saved, savedAt: saved.generatedAt, clockOffsetMs: 0 });
+  const before = Object.fromEntries(["navigator", "window", "location", "history"].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
+  const set = (name, value) => Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+  set("navigator", { onLine: true });
+  set("window", { addEventListener() {}, removeEventListener() {} });
+  set("location", { hash: "", pathname: "/scan", search: "" });
+  set("history", { state: null, replaceState() {} });
+  let answer;
+  const answered = new Promise((resolve) => (answer = resolve));
+  const asked = [];
+  const view = componente("components/escaner/Escaner.tsx", {
+    ...SCENE_PARTS,
+    "@/components/ui.tsx": { Aviso: "Aviso", Boton: "Boton", Campo: "Campo", Chip: "Chip" },
+    "@/i18n/client.tsx": { useT: () => (key) => escaner.es[key] ?? key, useLang: () => "es" },
+    "@/lib/cola.ts": { ...colaLib, abrirCola: async () => queue },
+    "@/lib/escaner-dispositivo.ts": { consumirCodigoFragmento: () => link, mantenerPantalla: () => () => {}, mientrasVisible: () => () => {}, urlsRecursosSeguros: (urls) => [...urls] },
+    "@/lib/ed25519.ts": { prepararRespaldoEd25519: async () => true },
+    "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
+    "@/lib/qr-verify.ts": { importEventKey: () => new Uint8Array() },
+    "@/lib/http.ts": {
+      postJson: async (url, body) => {
+        if (!url.endsWith("open")) return { status: 200, data: { results: [], snapshot: null } };
+        asked.push(body.code);
+        return answered;
+      },
+    },
+    "./Camara.tsx": { Camara: "Camara" }, "./Manual.tsx": { Manual: "Manual" }, "./Veredicto.tsx": { Veredicto: "Veredicto" },
+    "./SampleScan.tsx": { SampleScan: "SampleScan", SampleMove: "SampleMove" },
+  });
+  const drawn = () => nodes(view.render("Escaner"));
+  const settle = async () => {
+    for (let i = 0; i < 12; i++) { drawn(); await new Promise((resolve) => setTimeout(resolve, 2)); }
+    return drawn();
+  };
+  return {
+    queue, asked, settle,
+    answer: async (status, data) => { answer({ status, data }); return settle(); },
+    close() {
+      view.dispose();
+      for (const [name, descriptor] of Object.entries(before)) if (descriptor) Object.defineProperty(globalThis, name, descriptor); else delete globalThis[name];
+    },
+  };
+}
+const has = (drawn, type) => drawn.some((n) => n.type === type);
+const isSearching = (drawn) => drawn.some((n) => n.type === "Dial" && n.props.needle === "search");
+
+test("con el código en el enlace se pasa de la aguja a la mira: ni el formulario ni el código aparecen en el medio", async () => {
+  const s = await openScanner();
+  try {
+    const waiting = await s.settle();
+    assert.deepEqual(s.asked, [GATE], "se pide una sola vez");
+    assert.ok(isSearching(waiting));
+    assert.equal(has(waiting, "Campo") || has(waiting, "form") || JSON.stringify(waiting).includes(GATE), false);
+    const open = await s.answer(200, { ...sample("muestra"), session: { token: "nueva" } });
+    assert.deepEqual([isSearching(open), has(open, "Campo"), has(open, "SampleScan")], [false, false, true]);
+  } finally { s.close(); }
+});
+
+test("si el código del enlace no abre, recién ahí aparece para corregirlo, con el motivo", async () => {
+  const s = await openScanner();
+  try {
+    await s.settle();
+    const drawn = await s.answer(401, { error: "wrong_code" });
+    const field = drawn.find((n) => n.type === "Campo");
+    assert.deepEqual([field.props.value, field.props.error], [GATE, escaner.es["escaner.codigoMal"]]);
+    assert.equal(isSearching(drawn), false);
+  } finally { s.close(); }
+});
+
+test("el enlace manda sobre un puesto de muestra que quedó abierto, aunque sea de otro evento", async () => {
+  const s = await openScanner({ saved: sample("la-otra-muestra") });
+  try {
+    await s.settle();
+    await s.answer(200, { ...sample("muestra"), session: { token: "nueva" } });
+    assert.deepEqual(s.asked, [GATE]);
+    assert.equal((await s.queue.getSession()).snapshot.event.id, "muestra");
+  } finally { s.close(); }
+});
+
+test("en un evento de verdad, un enlace no reemplaza el puesto que ya estaba abierto", async () => {
+  const s = await openScanner({ saved: photo("feria") });
+  try {
+    const drawn = await s.settle();
+    assert.deepEqual([s.asked, has(drawn, "Camara")], [[], true]);
+    assert.equal((await s.queue.getSession()).snapshot.event.id, "feria");
+  } finally { s.close(); }
+});
+
+test("al volver a la credencial, el celular suelta el puesto de muestra: el próximo que se abra puede ser el propio", async () => {
+  const s = await openScanner({ link: null, saved: sample("muestra") });
+  try {
+    const move = (await s.settle()).find((n) => n.type === "SampleMove");
+    await move.props.onLeave();
+    assert.equal(await s.queue.getSession(), null);
+  } finally { s.close(); }
+});

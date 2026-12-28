@@ -2,8 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import "./letras.css";
 import "./globals.css";
 import "@/components/cuenta/cuenta.css";
+import { Arrival } from "@/components/album/Arrival.tsx";
+import { SceneMenuItems } from "@/components/aura/SceneMenu.tsx";
 import { Marca } from "@/components/Marca.tsx";
 import { BotonCuenta } from "@/components/cuenta/BotonCuenta.tsx";
 import { FueraDelEscaner } from "@/components/escaner/FueraDelEscaner.tsx";
@@ -22,6 +25,8 @@ const papelNoche = "#0b1626";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Las escenas llegan hasta los bordes del celular, y dejan libre lo que tapa la cámara (scene.css).
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: papelDia },
     { media: "(prefers-color-scheme: dark)", color: papelNoche },
@@ -48,15 +53,22 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const lang = await getLang();
   const t = makeT(lang);
   const conSesion = (await cookies()).get(ACCOUNT_COOKIE)?.value === "1";
+  // Lo mismo va en la cabecera y, en las escenas, que no la llevan, en su menú.
+  const acciones = (
+    <>
+      <Suspense fallback={null}>
+        <SelectorIdioma />
+      </Suspense>
+      <BotonTema />
+      {/* Sin Pollar no hay cuenta a la que entrar: el botón no sale (tampoco en Solana). */}
+      {pollarEnabled() && <BotonCuenta conSesion={conSesion} />}
+    </>
+  );
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
+        <link rel="preload" href="/letras/bricolage-1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/letras/inter-1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
@@ -65,18 +77,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <div className="contenedor">
               <Marca etiqueta={t("nav.inicio")} />
               <FueraDelEscaner>
-                <div className="acciones">
-                  <Suspense fallback={null}>
-                    <SelectorIdioma />
-                  </Suspense>
-                  <BotonTema />
-                  {/* Sin Pollar no hay cuenta a la que entrar: el botón no sale (tampoco en Solana). */}
-                  {pollarEnabled() && <BotonCuenta conSesion={conSesion} />}
-                </div>
+                <div className="acciones">{acciones}</div>
               </FueraDelEscaner>
             </div>
           </header>
-          <main className="contenedor principal">{children}</main>
+          <main className="contenedor principal">
+            <SceneMenuItems items={acciones}>{children}</SceneMenuItems>
+          </main>
+          <Arrival />
           {/* En el escáner no va el pie ni lo de la cabecera que saca de la página (FueraDelEscaner.tsx). */}
           <FueraDelEscaner>
             <footer className="pie">
@@ -84,6 +92,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 <span>{t("pie.hecho")}</span>
                 <Link className="enlace" href="/eventos">
                   {t("nav.eventos")}
+                </Link>
+                <Link className="enlace" href="/privacidad">
+                  {t("nav.privacidad")}
                 </Link>
                 <a className="enlace" href="https://github.com/nema1502/rumbo" rel="noopener">
                   {t("pie.codigo")}

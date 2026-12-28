@@ -11,6 +11,7 @@
   "packageManager": "pnpm@12.11.2",
   "scripts": {
     "demo": "node scripts/demo.mjs",
+    "diagnostico": "node scripts/diagnostico.mjs",
     "verify": "node scripts/e2e-testnet.mjs --auto",
     "dev": "node scripts/copiar-sitio.mjs && next dev",
     "build": "node scripts/copiar-despliegue.mjs && node scripts/copiar-sitio.mjs && next build",
@@ -19,7 +20,10 @@
     "test": "node --test --test-concurrency=4 tests/*.test.mjs",
     "test:pg": "node scripts/test-pg.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
+    "db:copia": "node scripts/copia.mjs",
+    "db:restaurar": "node scripts/restaurar.mjs",
     "db:local": "node scripts/postgres-local.mjs",
+    "spares": "node scripts/cuentas-listas.mjs",
     "setup:dev": "node scripts/setup-dev.mjs",
     "seed": "node scripts/seed.mjs",
     "e2e": "node scripts/e2e-testnet.mjs",
@@ -29,6 +33,7 @@
     "demo:sponsor": "node scripts/evento-auspicio.mjs",
     "race": "node scripts/dos-mesas.mjs",
     "replay": "node scripts/replay.mjs",
+    "day": "node scripts/un-dia.mjs",
     "crowd": "node scripts/multitud.mjs",
     "e2e:mcp": "node scripts/prueba-mcp.mjs",
     "mcp": "node scripts/mcp.mjs",
@@ -46,13 +51,14 @@
     "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.99.0",
     "@stellar/stellar-sdk": "17.4.0",
-    "jsqr": "1.4.0",
     "next": "15.5.29",
     "postgres": "3.4.9",
+    "qr": "0.7.2",
     "qrcode-generator": "2.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "snarkjs": "0.8.1",
+    "three": "0.188.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -61,6 +67,8 @@
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.188.0",
+    "jsqr": "1.4.0",
     "typescript": "5.9.3"
   }
 }

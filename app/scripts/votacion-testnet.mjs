@@ -28,7 +28,7 @@ const cuenta = servidor.publicKey();
 const { wasmHash, asset } = JSON.parse(read("../contracts/rumbo-pass/deploy/testnet.json"));
 writeFileSync(join(datos, "despliegue.json"), JSON.stringify({ wasmHash, asset, accounts: { organizer: cuenta, treasury: cuenta, gate: cuenta, sponsor: cuenta }, events: {} }));
 for (const name of Object.keys(process.env)) if (/^(RUMBO|STELLAR|SOLANA|POLLAR|NEXT_PUBLIC|DATABASE)_/.test(name)) delete process.env[name];
-Object.assign(process.env, { RUMBO_REPO: "sqlite", RUMBO_DATA_DIR: datos, RUMBO_DEPLOY_JSON: join(datos, "despliegue.json"), STELLAR_NETWORK: "testnet", STELLAR_SPONSOR_SECRET: servidor.secret() });
+Object.assign(process.env, { RUMBO_REPO: "sqlite", RUMBO_DATA_DIR: datos, RUMBO_DEPLOY_JSON: join(datos, "despliegue.json"), STELLAR_NETWORK: "testnet", STELLAR_SPONSOR_SECRET: servidor.secret(), STELLAR_SPARE_ACCOUNTS: "0" });
 
 const { getRpc, fundWithFriendbot, rumboPass } = await import("../src/server/stellar.ts");
 const { getRepo } = await import("../src/server/repo.ts");
@@ -47,7 +47,7 @@ const { commitmentOf } = await import("../src/lib/voto/secretos.ts");
 const { groth16 } = await import("snarkjs");
 
 // Los correos de la inscripción no interesan acá.
-globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "sin-correo" }) };
+globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
 
 // Todo lo que se manda a la red pasa por acá: así cada paso muestra sus transacciones, y no solo las que devuelve.
 const enviadas = [];

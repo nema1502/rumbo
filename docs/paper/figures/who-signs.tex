@@ -1,0 +1,52 @@
+\begin{tikzpicture}[font=\figfont]
+  \useasboundingbox (0,-0.04) rectangle (14.73,6.76);
+  % ---- the two places
+  \fill[paper, rounded corners=5pt] (7.95,-0.03) rectangle (14.73,6.76);
+  \node[anchor=west, inner sep=0, font=\figfont\bfseries] at (0,6.5) {\say{signs.event}};
+  \node[anchor=west, inner sep=0, font=\figfont\bfseries] at (8.2,6.5) {\say{signs.later}};
+
+  % ---- who signs
+  \begin{scope}[shift={(0.7,4.95)}]
+    \draw[steel, line width=1.1pt] (-0.3,0) circle (0.2);
+    \draw[steel, line width=1.1pt] (-0.1,0) -- (0.5,0) (0.32,0) -- (0.32,-0.17) (0.48,0) -- (0.48,-0.2);
+  \end{scope}
+  \node[under key] at (0.8,4.4) {\say{signs.key}};
+  \node[note, under key] at (0.8,4.08) {\say{signs.key place}};
+  \pic at (3.32,4.95) {phone=ember};
+  \qrdrawing{3.32,4.95}{ember}
+  \node at (3.32,3.55) {\say{signs.hers}};
+  \pic at (6.24,4.95) {phone=leaf};
+  \begin{scope}[shift={(6.24,4.95)}, leaf, line width=1pt]
+    \foreach \a in {0,90,180,270} \draw[rotate=\a] (0.38,0.2) -- (0.38,0.38) -- (0.2,0.38);
+    \draw[line width=1.4pt] (-0.17,0.01) -- (-0.04,-0.13) -- (0.19,0.15);
+  \end{scope}
+  \node[under reader] at (6.06,3.55) {\say{signs.reader}};
+  \node[note, under reader] at (6.06,3.24) {\say{signs.reader owner}};
+  \draw[go, steel, dash pattern=on 2.4pt off 2pt] (1.42,4.95) -- node[above, note] {\say{signs.certifies}} node[below, note] {\say{signs.before}} (2.6,4.95);
+  \draw[go, ember] (4.04,4.95) -- node[above, note] {\say{signs.qr}} node[below, note] {\say{signs.20 s}} (5.52,4.95);
+
+  % ---- one reading
+  \draw[line width=0.6pt, fill=white, rounded corners=3pt] (0.01,-0.02) rectangle (7.2,2.8);
+  \node[anchor=west, font=\figfont\bfseries] at (0.25,2.48) {\say{signs.reading}};
+  \draw[line, line width=0.5pt] (0.25,2.16) -- (7,2.16);
+  \foreach \y/\c/\t/\w in {
+      1.78/steel/{\say{signs.1}}/{\say{signs.1 by}},
+      1.1/ember/{\say{signs.2}}/{\say{signs.2 by}},
+      0.42/leaf/{\say{signs.3}}/{\say{signs.3 by}}} {
+    \fill[\c] (0.42,\y) circle (0.095);
+    \node[anchor=west] at (0.62,\y) {\t};
+    \node[anchor=east, note, signer] at (7.05,\y) {\w};
+  }
+
+  % ---- who reads the record
+  \node[box, text width=2.3cm, anchor=north west, minimum height=1.6cm] (gate) at (8.2,6.2) {\textbf{rumbo-gate}\\ \say{signs.gate}};
+  \node[box, text width=2.3cm, anchor=north west, minimum height=1.6cm] (pass) at (8.2,3.62) {\textbf{rumbo-pass}\\ \say{signs.pass}};
+  \node[box, text width=2.05cm, anchor=north west, minimum height=1.6cm, draw=leaf] (pool) at (12.08,6.2) {\textbf{rumbo-pool}\\ \say{signs.pool}};
+  \node[box, text width=2.05cm, anchor=north west, minimum height=1.6cm, draw=ember] (vote) at (12.08,3.62) {\textbf{rumbo-vote}\\ \say{signs.vote}};
+  \node[box, text width=2.05cm, anchor=north west, draw=sun!75!ink] (tables) at (12.08,1.3) {\textbf{\say{signs.tables}}\\ \say{signs.lunch}};
+  \draw[go] (7.2,2.3) .. controls (7.75,2.3) and (7.55,5.4) .. (gate.west);
+  \draw[go] (gate) -- node[right, note, align=left] {\say{signs.enters}} (pass);
+  \draw[go] (pool) -- node[above, note] {\say{signs.how}} node[below, note] {\say{signs.many}} (gate);
+  \draw[go] (vote) -- node[above, note] {\say{signs.did}} node[below, note] {\say{signs.enter}} (pass);
+  \draw[go] (tables.west) -| node[pos=0.25, below, note] {\say{signs.one}} (pass.south);
+\end{tikzpicture}

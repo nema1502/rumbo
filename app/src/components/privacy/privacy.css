@@ -1,0 +1,3 @@
+/* Quién ve qué (WhoSees.tsx). Lo demás es de la inscripción (entry.css). */
+/* Siempre dos renglones: al tocar a otra persona, la isla no se mueve */
+.seen { min-height: 2.7em; align-content: start; }

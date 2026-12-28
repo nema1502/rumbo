@@ -1,0 +1,330 @@
+/* La pantalla de armar (BuildStage.tsx): la isla atrás de todo y los paneles alrededor. La grilla dice dónde va cada uno, y
+   .build-hole es lo que queda libre: ahí se acomoda la isla. Primero el celular; a partir de 900 px, la computadora; y al final, el
+   celular acostado. Los colores van con la luz del mundo (data-light, en globals.css). */
+
+.build {
+  --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+  --panel-shadow: 0 0 0 1px var(--linea), var(--sombra-alzada);
+  position: fixed; inset: 0; z-index: 5; overflow: hidden auto; background: var(--papel); color: var(--tinta);
+  display: grid; grid-template: auto minmax(190px, 1fr) auto / minmax(0, 1fr); padding-top: calc(var(--alto-cabecera) - 6px);
+}
+.build > .world { position: absolute; inset: 0; z-index: 0; height: auto; }
+.build-head, .build-compass, .build-look, .build-badge, .build-notice, .build-bottom, .build-side { position: relative; z-index: 1; }
+/* Cómo queda: la credencial y "Tu isla". En el celular, la credencial va al lado de Publicar. */
+.build-side { display: contents; }
+.build-side > .build-badge { display: none; }
+.build-hole { grid-area: 2 / 1; pointer-events: none; }
+
+/* La cabecera de la app flota sobre el cielo, y el pie no va: acá no se desliza. */
+body:has(.build) .pie { display: none; }
+body:has(.build) .cabecera { background: none; border: 0; pointer-events: none; }
+body:has(.build) .cabecera .contenedor { width: calc(100% - 24px); }
+body:has(.build) :is(.marca, .acciones) { pointer-events: auto; }
+body:has(.build) .marca {
+  min-height: 46px; padding: 0 16px 0 8px; border-radius: 999px; background: var(--tarjeta); box-shadow: 0 0 0 1px var(--linea);
+}
+/* En el celular no va: son cincuenta píxeles más de mundo, y está un paso atrás, donde se elige el evento. */
+@media (max-width: 699px) {
+  body:has(.build) .cabecera { display: none; }
+  .build { padding-top: max(12px, env(safe-area-inset-top)); }
+}
+
+/* ---------- Lo que se repite ---------- */
+
+.build :is(button, summary) { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.build-round {
+  flex: none; display: inline-grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--tarjeta); color: var(--tinta); box-shadow: var(--panel-shadow); transition: transform 0.2s var(--spring);
+}
+.build-round:active { transform: scale(0.9); }
+.build-round svg { width: 23px; height: 23px; }
+
+/* La bandera del evento, chica: con el logo va sobre una tela clara, porque no se sabe de qué color es. */
+.build-flag {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; overflow: hidden;
+  background: var(--w-accent); color: var(--w-on-accent);
+}
+.build-flag svg { width: 23px; height: 23px; }
+.build-flag[data-logo] { background: var(--fondo-logo); box-shadow: inset 0 0 0 1px var(--linea); }
+.build-flag img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+.build-qr { display: block; background: var(--fondo-qr); fill: var(--sobre-color); }
+
+/* ---------- El nombre, la gente, el día y la ciudad ---------- */
+
+.build-head { grid-area: 1 / 1; display: grid; gap: 8px; padding: 0 12px; }
+.build-title { display: flex; align-items: flex-start; gap: 8px; }
+.build-name {
+  flex: 1; min-width: 0; display: grid; border-radius: 22px; background: var(--tarjeta); box-shadow: var(--panel-shadow);
+  font: 800 1.3rem/1.15 var(--display); letter-spacing: -0.025em;
+}
+.build-name[data-long] { font-size: clamp(1.16rem, 1.6vw, 1.5rem); line-height: 1.18; }
+/* El texto va dos veces en la misma celda: la copia no se ve y le da el alto al campo. */
+.build-name::after { content: attr(data-text) " "; visibility: hidden; white-space: pre-wrap; }
+.build-name textarea {
+  resize: none; overflow: hidden; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit;
+}
+.build-name textarea, .build-name::after {
+  grid-area: 1 / 1; min-width: 0; padding: 12px 16px 11px; border-radius: inherit; overflow-wrap: anywhere;
+}
+
+/* El dado, que es un dado: apoyado de costado, y listo para rodar. */
+.build-dice { flex: none; display: grid; place-items: center; width: 50px; height: 50px; padding: 0; border: 0; background: none; }
+.build-dice svg {
+  width: 44px; height: 44px; rotate: -12deg; overflow: visible; filter: drop-shadow(0 5px 7px var(--camara-velo));
+  transition: rotate 0.35s var(--spring), scale 0.2s var(--spring);
+}
+.build-dice rect { fill: var(--acento); stroke: color-mix(in srgb, var(--acento) 60%, var(--sobre-color)); stroke-width: 1.4; }
+.build-dice circle { fill: var(--sobre-color); }
+.build-dice:active svg { scale: 0.86; }
+
+.build-basics { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px; }
+.build-basic {
+  display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 46px; padding: 4px 12px 4px 10px; border: 0; border-radius: 17px;
+  background: var(--tarjeta); color: var(--tinta); box-shadow: var(--panel-shadow); text-align: left; line-height: 1.15;
+  transition: transform 0.2s var(--spring);
+}
+.build-basic:active { transform: scale(0.95); }
+.build-basic svg { flex: none; width: 20px; height: 20px; color: var(--acento-texto); }
+.build-basic span { min-width: 0; }
+.build-basic :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.build-basic b { font-weight: 650; font-size: 0.93rem; }
+.build-basic small { color: var(--apagado); font-size: 0.8rem; }
+.build-basic[aria-expanded="true"], .build-look[aria-expanded="true"] { box-shadow: 0 0 0 2.5px var(--acento), var(--sombra-alzada); }
+
+/* ---------- La brújula, "Tu isla", la credencial y los avisos ---------- */
+
+.build-compass, .build-look {
+  grid-area: 2 / 1; align-self: end; margin: 0 12px 12px; padding: 0; border: 0; background: none; color: var(--tinta);
+}
+.build-compass {
+  justify-self: start; display: flex; align-items: center; gap: 6px; text-align: left; font-weight: 500;
+  font-size: 0.9rem; line-height: 1.22;
+}
+.build-compass > svg {
+  flex: none; width: 60px; height: 60px; padding: 4px; border-radius: 50%; background: var(--tarjeta); box-shadow: var(--panel-shadow);
+  transition: transform 0.25s var(--spring);
+}
+.build-compass > span { padding: 8px 12px; border-radius: 15px; background: var(--tarjeta); box-shadow: var(--panel-shadow); }
+.build-compass b { display: block; font-weight: 700; font-size: 1.04em; }
+.build-compass:active > svg { transform: scale(0.92); }
+.build-compass circle { fill: none; stroke: currentColor; stroke-width: 4; opacity: 0.85; }
+.build-compass g { transform-origin: 32px 32px; transition: transform 0.7s var(--spring); }
+.build-compass-ticks { stroke: var(--control); stroke-width: 2.4; stroke-linecap: round; }
+.build-compass-point { fill: var(--marca-punta); }
+.build-compass-tail { fill: currentColor; }
+.build-compass .build-compass-hub { fill: var(--tarjeta); stroke-width: 2.6; opacity: 1; }
+
+.build-look {
+  justify-self: end; display: flex; align-items: center; gap: 9px; padding: 6px 14px 6px 6px; border-radius: 19px;
+  background: var(--tarjeta); box-shadow: var(--panel-shadow); font-weight: 650; font-size: 0.95rem;
+  transition: transform 0.2s var(--spring);
+}
+.build-look:active { transform: scale(0.95); }
+/* En los celulares más chicos la isla es más importante que las palabras: quedan la brújula y la bandera, solas. */
+@media (max-width: 380px), (max-height: 700px) and (max-width: 899px) {
+  .build-compass > span, .build-look > span:not(.build-flag) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .build-look { padding: 6px; }
+  .build-basic:not(#build-open-people) svg { display: none; }
+  .build-basic { padding-left: 13px; }
+}
+
+/* La credencial, chiquita: un papel con el QR y el color del evento arriba. */
+.build-badge { flex: none; display: grid; place-items: center; width: 48px; height: 54px; padding: 0; border: 0; background: none; }
+.build-badge-paper {
+  display: grid; padding: 9px 4px 4px; border-radius: 9px; background: linear-gradient(var(--w-accent) 6px, var(--fondo-qr) 6px);
+  box-shadow: 0 5px 12px var(--camara-velo); rotate: 5deg; transition: rotate 0.3s var(--spring), scale 0.3s var(--spring);
+}
+.build-badge-paper .build-qr { width: 32px; height: 32px; }
+.build-badge:active .build-badge-paper { scale: 0.92; }
+
+.build-notice {
+  grid-area: 2 / 1; z-index: 3; align-self: end; justify-self: center; display: flex; align-items: center; gap: 14px; width: max-content;
+  max-width: calc(100% - 24px); margin-bottom: 86px; padding: 10px 18px;
+  border-radius: 20px; background: var(--tinta); color: var(--papel); font-weight: 600; font-size: 0.95rem; line-height: 1.3;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--papel) 40%, transparent), var(--sombra-alzada);
+  opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity 0.25s, transform 0.35s var(--spring), visibility 0.25s;
+}
+.build[data-card] .build-notice { margin-bottom: 12px; }
+.build-notice[data-shown] { opacity: 1; visibility: visible; transform: none; }
+.build-notice button {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0; border: 0; background: none; color: inherit;
+  font-weight: 700; white-space: nowrap;
+}
+.build-notice button svg { width: 20px; height: 20px; }
+
+/* ---------- La bandeja y los botones ---------- */
+
+.build-bottom {
+  grid-area: 3 / 1; display: grid; border-radius: 28px 28px 0 0; background: var(--tarjeta);
+  box-shadow: 0 0 0 1px var(--linea), var(--sombra-ruta);
+}
+.build-tray {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 0; margin: 0; padding: 13px 6px 4px; list-style: none;
+}
+/* Donde el servidor no ofrece votación ni auspicio quedan ocho: dos filas parejas. */
+.build-tray:not(:has(> :nth-child(9))) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.build-piece {
+  display: grid; justify-items: center; gap: 3px; width: 100%; padding: 0; border: 0; background: none; color: var(--tinta-2);
+  font-weight: 600; font-size: 0.78rem; line-height: 1.25;
+}
+.build-piece-face {
+  position: relative; display: grid; place-items: center; width: 48px; height: 48px; border: 2px dashed var(--control); border-radius: 17px;
+  color: var(--apagado); transition: transform 0.3s var(--spring), background 0.2s, border-color 0.2s;
+}
+.build-piece-face > svg { width: 26px; height: 26px; }
+.build-piece-mark {
+  position: absolute; top: -7px; right: -8px; display: grid; place-items: center; width: 21px; height: 21px;
+  border: 1.5px solid var(--control); border-radius: 50%; background: var(--tarjeta); color: var(--tinta);
+}
+.build-piece-mark svg { width: 13px; height: 13px; stroke-width: 3; }
+.build-piece[data-placed] { color: var(--tinta); }
+.build-piece[data-placed] .build-piece-face { border: 2px solid transparent; background: var(--acento-suave); color: var(--acento-chip); }
+.build-piece[aria-expanded="true"] .build-piece-face { border-color: var(--acento); }
+.build-piece:active .build-piece-face { transform: scale(0.88); }
+
+.build-actions { display: flex; align-items: center; gap: 10px; padding: 8px 14px max(16px, env(safe-area-inset-bottom)); }
+.build-actions .build-round { box-shadow: inset 0 0 0 1.5px var(--control); }
+/* El botón grande se hunde al tocarlo, como los de un juego. */
+.build-go {
+  flex: 1; min-height: 54px; padding: 0 30px; border: 0; border-radius: 999px; background: var(--acento); color: var(--sobre-color);
+  font: 700 1.12rem/1 var(--texto); white-space: nowrap; box-shadow: 0 5px 0 color-mix(in srgb, var(--acento) 64%, var(--sobre-color));
+  transition: transform 0.12s, box-shadow 0.12s, background 0.2s;
+}
+.build-go:active, .build-go[aria-disabled="true"] {
+  transform: translateY(4px); box-shadow: 0 1px 0 color-mix(in srgb, var(--acento) 64%, var(--sobre-color));
+}
+.build-go[aria-disabled="true"] { background: var(--linea); color: var(--tinta-2); cursor: progress; }
+
+/* Con una ficha abierta, en el celular la ficha ocupa el lugar de la bandeja. */
+/* Se esconden sin irse: si se fueran, volverían a entrar en escena cada vez. */
+.build[data-card] { grid-template-rows: auto minmax(110px, 1fr) auto; }
+.build[data-card] :is(.build-compass, .build-look, .build-bottom) { visibility: hidden; }
+/* Mientras se viste la isla se mira la bandera, y arriba de ella no va nada. */
+@media (max-width: 899px) {
+  .build[data-card="look"] .build-basics { display: none; }
+}
+
+/* En una tableta parada, la bandeja y las fichas no se estiran: quedan del ancho de una mano. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .build-bottom, .build-card { justify-self: center; width: 560px; }
+}
+/* Con poca altura, mientras hay una ficha abierta se guarda lo que ella misma ya dice. */
+@media (max-width: 899px) and (max-height: 720px) {
+  .build[data-card] .build-basics { display: none; }
+}
+
+/* ---------- La computadora ---------- */
+
+@media (min-width: 900px) and (min-height: 501px) {
+  body:has(.build) .cabecera .contenedor { width: calc(100% - 48px); }
+  .build {
+    grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto; column-gap: 20px;
+    padding: calc(var(--alto-cabecera) + 2px) 24px 20px;
+  }
+  .build-hole { grid-area: 1 / 1 / 3 / 4; }
+  .build-head { grid-area: 1 / 1 / 2 / 3; justify-self: start; width: min(500px, 100%); padding: 0 0 12px; gap: 10px; }
+  .build-name { font-size: clamp(1.6rem, 2.3vw, 2.15rem); }
+  .build-name textarea, .build-name::after { padding: 10px 18px; }
+  .build-title > .build-round { margin-top: 4px; }
+  .build-dice { width: 56px; height: 56px; }
+  .build-dice svg { width: 50px; height: 50px; }
+  .build-basics { grid-template-columns: auto auto minmax(0, auto); justify-content: start; gap: 8px; }
+  .build-basic { padding: 4px 18px 4px 13px; border-radius: 999px; }
+
+  .build-compass { grid-area: 2 / 1 / 3 / 3; margin: 0 0 18px; font-size: 0.96rem; gap: 10px; }
+  .build-compass > svg { width: 76px; height: 76px; }
+
+  .build-side { display: flex; align-items: center; justify-content: flex-end; gap: 12px; grid-area: 1 / 3 / 2 / 4; align-self: start; }
+  .build-side > .build-look { margin: 0; }
+  .build-side > .build-badge { display: grid; }
+  .build-actions > .build-badge { display: none; }
+
+  .build-bottom {
+    grid-area: 3 / 1 / 4 / 4; justify-self: center; display: flex; align-items: center; gap: 18px; max-width: 100%; border-radius: 0;
+    background: none; box-shadow: none;
+  }
+  /* Los avisos salen de la bandeja, que es donde está la mano. */
+  .build-notice, .build[data-card] .build-notice { grid-area: 2 / 1 / 3 / 4; margin-bottom: 14px; }
+  .build-tray, .build-tray:not(:has(> :nth-child(9))) {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: clamp(61px, 5.9vw, 78px); padding: 12px 12px 9px;
+    border-radius: 30px; background: var(--tarjeta); box-shadow: var(--panel-shadow);
+  }
+  /* "Escenario" y "Votación" van juntos: en una pantalla angosta no se tienen que tocar. */
+  .build-piece { font-size: clamp(0.75rem, 1.08vw, 0.8rem); }
+  .build-piece-face { width: 50px; height: 50px; }
+  .build-actions { padding: 0 0 6px; gap: 12px; }
+  .build-actions .build-round { width: 56px; height: 56px; box-shadow: var(--panel-shadow); }
+  .build-go { min-height: 58px; }
+
+  .build[data-card] .build-hole { grid-column: 2 / 4; }
+  .build[data-card] :is(.build-look, .build-bottom) { visibility: visible; }
+}
+
+/* ---------- Un celular acostado ---------- */
+
+/* Sobra ancho y falta alto: arriba va todo en una fila, abajo la bandeja en otra, y la ficha a un costado, de punta a punta. */
+@media (min-width: 600px) and (max-height: 500px) {
+  body:has(.build) .cabecera { display: none; }
+  .build, .build[data-card] { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .build {
+    --card: min(400px, 48vw);
+    overflow: hidden; padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .build-head { display: flex; align-items: flex-start; padding: 0; }
+  .build-title { flex: 1; }
+  .build-basics { flex: none; }
+  .build-compass { margin: 0 0 8px; }
+  .build-side { grid-area: 2 / 1; align-self: end; justify-self: end; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .build-side > .build-look { margin: 0; }
+  .build-side > .build-badge { display: grid; }
+  .build-actions > .build-badge { display: none; }
+  .build-notice { margin-bottom: 8px; }
+
+  .build-bottom { justify-self: stretch; display: flex; align-items: center; width: auto; border-radius: 26px; box-shadow: var(--panel-shadow); }
+  .build-tray, .build-tray:not(:has(> :nth-child(9))) {
+    flex: 1; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 7px 0 5px 6px;
+  }
+  .build-piece { font-size: 0.7rem; }
+  .build-piece-face { width: 44px; height: 44px; }
+  .build-actions { gap: 8px; padding: 0 8px; }
+  .build-go { min-height: 50px; padding: 0 22px; }
+
+  .build[data-card] :is(.build-head, .build-side) { visibility: hidden; }
+  .build[data-card] .build-hole { grid-area: 1 / 1 / 4 / 2; margin-left: calc(var(--card) + 10px); }
+}
+/* En los más angostos los nombres se tocarían: quedan los dibujos. */
+@media (min-width: 600px) and (max-width: 759px) and (max-height: 500px) {
+  .build-piece > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .build-piece-face { width: 40px; height: 40px; }
+}
+
+@media (hover: hover) {
+  .build-round:hover, .build-basic:hover, .build-look:hover { transform: translateY(-2px); }
+  .build-dice:hover svg { rotate: 14deg; scale: 1.08; }
+  .build-badge:hover .build-badge-paper { rotate: -4deg; scale: 1.1; }
+  .build-piece:hover .build-piece-face { transform: translateY(-4px) rotate(-4deg); }
+  .build-compass:is(button):hover > svg { transform: scale(1.06); }
+  .build-go:hover { background: var(--acento-hover); }
+  .build-go[aria-disabled="true"]:hover { background: var(--linea); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .build-head { animation: build-drop 0.5s var(--spring) backwards; }
+  .build-bottom { animation: build-rise 0.55s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
+  .build-side > *, .build-compass { animation: build-pop 0.45s 0.9s var(--spring) backwards; }
+  .build-piece-mark { animation: build-pop 0.35s var(--spring) backwards; }
+  .build-dice svg[data-rolled] { animation: build-roll 0.62s cubic-bezier(0.25, 0.9, 0.35, 1.15); }
+  /* En el dibujo, cada lugar cae sobre la isla y se apoya. Con el motor, de eso se ocupa el motor. */
+  .build > .world .flat-standing {
+    transform-box: fill-box; transform-origin: 50% 100%; animation: build-land 0.5s var(--spring) backwards;
+  }
+}
+@keyframes build-drop { from { opacity: 0; transform: translateY(-40px); } }
+@keyframes build-rise { from { transform: translateY(100%); } }
+@keyframes build-pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes build-land { from { opacity: 0; transform: translateY(-46px) scale(0.6); } }
+/* Rueda dos vueltas, salta y se apoya. */
+@keyframes build-roll {
+  from { transform: rotate(-720deg); }
+  45% { transform: translateY(-18px) rotate(-240deg) scale(1.12); }
+}

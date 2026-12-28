@@ -1,0 +1,8 @@
+/* Los colores de la isla. Lo escribe app/scripts/isla-portada.mjs a partir de la isla de la app: no se edita a mano. */
+.mundo{--w-ink:#1c3252;--w-cream:#fbf6ec;--w-cream-shade:#e2d5bd;--w-wood:#c98e5c;--w-wood-dark:#8f5b3a;--w-metal:#c9d0d6;--w-metal-dark:#94a2b0;--w-gold:#f5c451;--w-gold-dark:#d49a25;--w-coffee:#6b3f2a;--w-water:#5ec3cc;--w-water-light:#d9f5f2;--w-window:#35455a;--w-leaf:#1f8b70;--w-leaf-light:#3baa86;--w-bloom:#f4a4ac;--w-bloom-light:#fbccca;--w-teal:#0f7d6a;--w-sky:#3e7ca6;--w-skin:#f0c39c;--w-bulb:#fff3d2;--w-cloud:#ffffff;--w-tick:#fbf6ec;--w-point:#e8541e;--w-plaza:#f6ecd6;--w-plaza-line:#1c3252;--w-shadow:#0f1c2e;--w-glow:0;}
+[data-world="orbit"]{--w-ring:#3c5c99;--w-ring-side:#22396b;--w-deep:#16264a;--w-deep-light:#22386a;--w-shallow:#4b76c4;--w-shallow-light:#8fb8f0;--w-foam:#ffffff;--w-shore:#c9c0dc;--w-shore-dark:#8d83ad;--w-ground:#5fb6a0;--w-ground-dark:#3d8f80;--w-path:#e9e2ee;}
+[data-world="island"]{--w-ring:#1c3252;--w-ring-side:#0f1c2e;--w-deep:#25788f;--w-deep-light:#3492a8;--w-shallow:#7ed0cb;--w-shallow-light:#a9e2da;--w-foam:#ffffff;--w-shore:#efdcb0;--w-shore-dark:#cfae78;--w-ground:#74bd8b;--w-ground-dark:#4f9c72;--w-path:#f0dfb8;}
+[data-accent="orange"]{--w-accent:#e8541e;--w-accent-dark:#b93e12;--w-accent-light:#ff9265;--w-on-accent:#fff7ec;--w-tint:#ffe5d7;}
+[data-accent="pink"]{--w-accent:#d9467f;--w-accent-dark:#a82d5d;--w-accent-light:#f7a0c1;--w-on-accent:#fff7ec;--w-tint:#fce0ea;}
+[data-accent="yellow"]{--w-accent:#f5c451;--w-accent-dark:#cf951c;--w-accent-light:#ffe3a0;--w-on-accent:#0f1c2e;--w-tint:#ffedbd;}
+[data-world="orbit"]{--w-glow:1;}

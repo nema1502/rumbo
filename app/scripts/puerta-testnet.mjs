@@ -13,6 +13,7 @@
 // inglés, como la de pnpm verify.
 import { appClient, appLog, ownApp, runningDemo, stopApp, until } from "./lib/app-for-run.mjs";
 import { APP_DIR, loadEnv } from "./lib/env.mjs";
+import { pageText } from "./lib/page-text.mjs";
 import { nodeProblem, requireDependencies, requireTestnet } from "./lib/requirements.mjs";
 
 const problem = nodeProblem();
@@ -193,8 +194,8 @@ async function main() {
   say("The two readings that were waiting count, and the pool pays. The advance was 1 USDC, so now it pays 1 more");
   await compare(2, 2);
   const page = await good("the public page", `${open.path}?lang=en`);
-  if (!page.includes("2 of 5")) throw new Error("the public page of the pool does not say 2 of 5");
-  say("The public page of the pool says 2 of 5 too");
+  if (!pageText(page).includes("2 people counted")) throw new Error("the public page of the pool does not say 2 people counted");
+  say("The public page of the pool says 2 people counted too");
   atTheDoor.snapshot = (await scan()).snapshot;
   expect("the phone at the door", atTheDoor.snapshot.gate.key, "active");
 
