@@ -817,7 +817,7 @@ export type TxOutcome = "success" | "failed" | "missing";
 
 export async function transactionOutcome(hash: string): Promise<TxOutcome> {
   // Una firma de Solana se pregunta siempre allá, aunque este servidor ya haya vuelto a la otra red.
-  if (isSolanaSignature(hash)) return getSolanaPass().outcome(hash);
+  if (isSolanaSignature(hash)) return (await getSolanaPass()).outcome(hash);
   const tx = await getRpc().getTransaction(hash);
   if (tx.status === rpc.Api.GetTransactionStatus.SUCCESS) return "success";
   if (tx.status === rpc.Api.GetTransactionStatus.FAILED) return "failed";
@@ -1276,7 +1276,7 @@ export const rumboPass = {
   async register(contractId: string, attendee: string, signer: AuthSigner, hooks?: SubmitHooks): Promise<TxResult & { number: number }> {
     // En Solana la inscripción gratis la firma solo el servidor: la persona no firma nada.
     // El número y el cupo se leen antes de mandar: entre instancias, un turno por tipo en la base.
-    if (solanaEnabled()) return serialized(`solana-type:${contractId}`, () => getSolanaPass().register(contractId, attendee, hooks), SPONSOR_TURN);
+    if (solanaEnabled()) return serialized(`solana-type:${contractId}`, async () => (await getSolanaPass()).register(contractId, attendee, hooks), SPONSOR_TURN);
     const result = await trackIssuance((tracked) => invoke(contractId, CONTRACT_FN.register, [addressArg(attendee)], [signer], tracked), hooks);
     return { ...result, number: Number(result.returnValue) };
   },
@@ -1285,7 +1285,7 @@ export const rumboPass = {
     if (solanaEnabled()) {
       const seed = signer.secretSeed;
       if (!seed) throw new SubmissionRejected(`En Solana la compra la firma quien compra: falta la semilla de la cuenta ${buyer}`, null);
-      return serialized(`solana-type:${contractId}`, () => getSolanaPass().buy(contractId, buyer, seed, hooks), SPONSOR_TURN);
+      return serialized(`solana-type:${contractId}`, async () => (await getSolanaPass()).buy(contractId, buyer, seed, hooks), SPONSOR_TURN);
     }
     const result = await trackIssuance((tracked) => invoke(contractId, CONTRACT_FN.buy, [addressArg(buyer)], [signer], tracked), hooks);
     return { ...result, number: Number(result.returnValue) };
@@ -1312,20 +1312,20 @@ export const rumboPass = {
    */
   async neverLanded(hash: string, sentAt: string): Promise<boolean> {
     const sent = Date.parse(sentAt);
-    if (isSolanaSignature(hash)) return (await getSolanaPass().outcome(hash)) !== "success" && Date.now() - sent > SOLANA_SETTLE_MS;
+    if (isSolanaSignature(hash)) return (await (await getSolanaPass()).outcome(hash)) !== "success" && Date.now() - sent > SOLANA_SETTLE_MS;
     const tx = await getRpc().getTransaction(hash);
     if (tx.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return tx.status === rpc.Api.GetTransactionStatus.FAILED;
     return Number(tx.latestLedgerCloseTime) * 1000 > sent + TX_TIMEOUT_SECONDS * 1000;
   },
   /** La entrada, una sola vez. La marca la puerta. Devuelve en qué lugar entró (el primero es 1). */
   async checkIn(contractId: string, attendee: string, hooks: SubmitHooks = {}): Promise<TxResult & { arrival: number }> {
-    if (solanaEnabled()) return getSolanaPass().checkIn(contractId, attendee, hooks);
+    if (solanaEnabled()) return (await getSolanaPass()).checkIn(contractId, attendee, hooks);
     const result = await invoke(contractId, CONTRACT_FN.checkIn, [addressArg(attendee), addressArg(getGate().publicKey())], gateSigners(), hooks);
     return { ...result, arrival: Number(result.returnValue) };
   },
   /** Un canje, una sola vez por pase y beneficio. Firma la puerta. Hay que haber entrado antes. */
   redeem(contractId: string, attendee: string, benefit: number, hooks: SubmitHooks = {}): Promise<TxResult> {
-    if (solanaEnabled()) return getSolanaPass().redeem(contractId, attendee, benefit, hooks);
+    if (solanaEnabled()) return getSolanaPass().then((pass) => pass.redeem(contractId, attendee, benefit, hooks));
     return invoke(contractId, CONTRACT_FN.redeem, [addressArg(attendee), u32Arg(benefit)], gateSigners(), hooks);
   },
   /**
@@ -1340,7 +1340,7 @@ export const rumboPass = {
     return { ...result, extended: Number(result.returnValue) };
   },
   async status(contractId: string, who: string): Promise<PassStatusOnChain> {
-    if (solanaEnabled()) return getSolanaPass().status(contractId, who);
+    if (solanaEnabled()) return (await getSolanaPass()).status(contractId, who);
     const value = (await readContract(contractId, CONTRACT_FN.status, [addressArg(who)])) as Partial<PassStatusOnChain> | undefined;
     return {
       has_pass: Boolean(value?.has_pass),
@@ -1351,11 +1351,11 @@ export const rumboPass = {
   },
   /** Quienes entraron, en orden de llegada: la lista que se sortea. */
   async attendees(contractId: string): Promise<string[]> {
-    if (solanaEnabled()) return getSolanaPass().attendees(contractId);
+    if (solanaEnabled()) return (await getSolanaPass()).attendees(contractId);
     return ((await readContract(contractId, CONTRACT_FN.attendees)) ?? []) as string[];
   },
   async info(contractId: string): Promise<EventInfoOnChain> {
-    if (solanaEnabled()) return getSolanaPass().info(contractId);
+    if (solanaEnabled()) return (await getSolanaPass()).info(contractId);
     const value = (await readContract(contractId, CONTRACT_FN.info)) as Record<string, unknown>;
     return {
       organizer: String(value.organizer),
