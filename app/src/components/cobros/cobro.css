@@ -60,9 +60,9 @@
 @keyframes bill-goes { to { stroke-dashoffset: 0.08; } }
 @keyframes coin-falls { from { opacity: 1; transform: translateY(-78dvh) scale(1.9) rotateY(0); } 92% { opacity: 1; } to { opacity: 0; transform: translateY(6cqw) scale(0.8) rotateY(1080deg); } }
 
-/* ---------- En una computadora ---------- */
+/* ---------- En una computadora, o al girar el celular para mostrar el QR ---------- */
 
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 560px) and (max-height: 500px) {
   .bill { --edge: max(48px, 50vw - 560px); --plate: min(460px, 58dvh); }
   .bill .scene { display: grid; grid-template: 1fr auto auto auto auto auto 1fr / minmax(0, 1fr) auto; column-gap: 60px; padding-inline: var(--edge) calc(var(--edge) + 20px); }
   .bill .scene-bar { padding-inline: var(--edge); }
@@ -82,4 +82,15 @@
   .paid-price { --room: min(56vw, 760px); --most: 52dvh; margin: 0; }
   .paid .booth { --booth: 100%; grid-area: 1 / 2 / -1; align-self: end; margin: 0; }
   .paid .scene-action { grid-area: 3 / 1; width: min(380px, 100%); margin: 0; padding-bottom: 44px; }
+}
+@media (min-width: 560px) and (max-height: 500px) {
+  .bill { --plate: 60dvh; --edge: max(28px, env(safe-area-inset-left)); }
+  .bill-status { margin-top: 14px; font-size: 1.6rem; }
+  .bill .scene-action { padding-top: 14px; }
+  .bill:has(.scene-action) .bill-price { --most: 23dvh; }
+  .paid.flat { padding: 16px 28px 0; }
+  .paid .paid-title { font-size: 2.4rem; }
+  .paid-price { --most: 38dvh; }
+  .paid .booth { --booth: min(100%, 86dvh); justify-self: center; }
+  .paid .scene-action { padding-bottom: 18px; }
 }
