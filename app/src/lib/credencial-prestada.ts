@@ -105,11 +105,11 @@ export function cameFrom(tab: Store, eventId: string, nowMs = Date.now()): Sampl
   return trail?.pass?.eventId === eventId && trail.until > nowMs ? trail.pass : null;
 }
 
-/** Ya está de vuelta en su credencial: con qué botón había salido, y se olvida. */
-export function arrivePass(tab: Store): GuideStepId | null {
-  const by = read<Trail>(tab, TRAIL)?.by ?? null;
-  if (by) tab.removeItem(TRAIL);
-  return by;
+/** Esa credencial está a la vista. Si la persona había salido de ella en esta pestaña, con qué botón. Lo anotado se olvida, sea de quien sea. */
+export function arrivePass(tab: Store, passId: string, nowMs = Date.now()): GuideStepId | null {
+  const trail = read<Trail>(tab, TRAIL);
+  tab.removeItem(TRAIL);
+  return trail?.pass?.passId === passId && trail.until > nowMs ? trail.by : null;
 }
 
 /** La que volvió a abrir el escáner. Vive lo que vive esa página, y no se guarda. */

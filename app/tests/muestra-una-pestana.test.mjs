@@ -44,12 +44,22 @@ function navegador({ guarda = true, userAgent = CHROME } = {}) {
           global("window", { value: ventana });
           global("navigator", { value: { cookieEnabled: true, userAgent } });
           let cookies = "";
-          global("document", { value: { get cookie() { return cookies; }, set cookie(text) { if (guarda) cookies = text; } } });
+          const alCambiar = new Set();
+          const documento = {
+            hidden: false,
+            addEventListener: (tipo, avisa) => void (tipo === "visibilitychange" && alCambiar.add(avisa)),
+            removeEventListener: (_tipo, avisa) => void alCambiar.delete(avisa),
+            get cookie() { return cookies; },
+            set cookie(texto) { if (guarda) cookies = texto; },
+          };
+          global("document", { value: documento });
           global("localStorage", guarda ? { value: deTodas } : prohibido);
           global("sessionStorage", guarda ? { value: propio } : prohibido);
           const lugar = { va: null, replace: (a) => void (lugar.va = a) };
           global("location", { value: lugar });
-          return { lugar, ...(await import(`../src/lib/credencial-prestada.ts?pagina=${++paginas}`)) };
+          /** La persona tapa esta pestaña, o vuelve a ella. */
+          const tapa = (hidden) => { documento.hidden = hidden; for (const avisa of [...alCambiar]) avisa(); };
+          return { lugar, tapa, ...(await import(`../src/lib/credencial-prestada.ts?pagina=${++paginas}`)) };
         },
       };
     },
@@ -113,7 +123,7 @@ test("solo la abre esa pestaña, para ese evento y por un rato", async () => {
   assert.deepEqual([CUARTO_DE_HORA - 1000, CUARTO_DE_HORA + 1000].map((ms) => misma.cameFrom(tabStore(), eventId, Date.now() + ms) !== null), [true, false]);
   assert.equal(pedidos.length, 0, "no se la pidió a nadie");
 
-  assert.equal(misma.arrivePass(tabStore()), "door");
+  assert.equal(misma.arrivePass(tabStore(), pase.passId), "door");
   await misma.reopenPass(eventId);
   assert.equal(misma.isLent(misma.knownPass(eventId)), false, "de vuelta en su credencial, la pestaña ya no viene de ningún lado");
 });
@@ -187,35 +197,62 @@ test("un navegador que no guarda nada también hace los dos lados, y al volver d
   await sigue.reopenPass(eventId);
   assert.ok(sigue.isLent(sigue.knownPass(eventId)));
   const devuelta = await pestana.abre();
-  assert.deepEqual([devuelta.arrivePass(tabStore()), pestana.ventana.name, devuelta.arrivePass(tabStore())], ["report", "", null]);
+  assert.deepEqual([devuelta.arrivePass(tabStore(), pase.passId), pestana.ventana.name, devuelta.arrivePass(tabStore(), pase.passId)], ["report", "", null]);
 });
 
 // ---------- La guía de la credencial ----------
 
 const GUIA = { stations: [{ code: "P", benefitId: null, name: "" }], sponsor: { path: "/pozo", perPerson: 1, place: 9, closed: null }, ballot: "v1", report: "/informe" };
 /** La guía de una credencial recién abierta en esa pestaña, ya con lo que recuerda el navegador. */
-function guia() {
-  const estado = { checkedIn: true, benefits: [], guide: GUIA, consulta: 1 };
+function guia({ passId = "ABCDEFGH", ...estado } = {}) {
+  const ahora = { checkedIn: true, benefits: [], guide: GUIA, consulta: 1, ...estado };
   const tour = componente("components/pass/useSampleTour.ts", {
-    "@/components/evento/CredencialAlDia.tsx": { useEstadoCredencial: () => estado },
+    "@/components/evento/CredencialAlDia.tsx": { useEstadoCredencial: () => ahora },
     "@/components/world/path/card-news.ts": { useCardNews: () => ({}) },
   });
-  const mira = () => (tour.render("useSampleTour", "ABCDEFGH"), tour.render("useSampleTour", "ABCDEFGH"));
+  const mira = () => (tour.render("useSampleTour", passId), tour.render("useSampleTour", passId));
   return { mira, pasos: () => mira().steps.map(({ id, status }) => `${id} ${status}`) };
 }
 
 test("el informe cuenta cuando la credencial se tapa: mientras carga en esta misma pestaña, el final todavía espera", async () => {
-  const alTaparse = [];
   const pestana = navegador().pestana();
-  await pestana.abre();
-  document.addEventListener = (type, listener) => type === "visibilitychange" && alTaparse.push(listener);
+  const pagina = await pestana.abre();
   const credencial = guia();
   credencial.mira().seeReport();
   assert.equal(credencial.pasos().at(-1), "report open");
-  for (const listener of alTaparse) listener();
+  pagina.tapa(true);
   assert.equal(credencial.pasos().at(-1), "report done");
   await pestana.abre();
   assert.equal(guia().pasos().at(-1), "report done", "y queda anotado");
+});
+
+test("quien se inscribe en la pestaña donde otra persona ya terminó empieza de cero", async () => {
+  const [ana, beto] = ["AAAAAAAA", "BBBBBBBB"].map((passId) => ({ eventId: "e", passId, accessKey: "clave" }));
+  const nueva = { passId: beto.passId, checkedIn: false, guide: { ...GUIA, sponsor: { ...GUIA.sponsor, place: null } } };
+  const DE_CERO = ["door now", "sponsor later", "vote later", "report later"];
+  const pestana = navegador().pestana();
+  // Ana fue al informe en otra pestaña, y la suya no se cerró nunca: nadie recogió lo que anotó al salir.
+  (await pestana.abre()).leavePass(tabStore(), ana, "report");
+  assert.match(pestana.guardado(), /AAAAAAAA/);
+  assert.deepEqual(guia(nueva).pasos(), DE_CERO);
+  assert.ok(!Object.keys(Object.fromEntries(localStorage.datos)).some((k) => k.includes("BBBBBBBB")), "ni queda anotado que lo vio");
+
+  // Si Ana vuelve a la suya, lo que anotó se borra ahí.
+  const pagina = await pestana.abre();
+  const deAna = guia({ passId: ana.passId });
+  deAna.mira();
+  pagina.leavePass(tabStore(), ana, "report");
+  pagina.tapa(true);
+  assert.match(pestana.guardado(), /AAAAAAAA/);
+  pagina.tapa(false);
+  assert.doesNotMatch(pestana.guardado(), /AAAAAAAA/);
+  assert.equal(deAna.pasos().at(-1), "report done");
+});
+
+test("lo que se anotó hace rato no cuenta, aunque sea de la misma credencial", async () => {
+  const pestana = navegador().pestana();
+  (await pestana.abre()).leavePass(tabStore(), { eventId: "e", passId: "ABCDEFGH", accessKey: "clave" }, "report", Date.now() - CUARTO_DE_HORA - 1000);
+  assert.equal(guia().pasos().at(-1), "report open");
 });
 
 test("donde no se guarda nada la guía sigue sin votar, y termina en el informe", async () => {
@@ -227,7 +264,7 @@ test("donde no se guarda nada la guía sigue sin votar, y termina en el informe"
   assert.deepEqual(guia().pasos(), ["door done", "sponsor done", "report now"]);
   await saleDeSuCredencial(pestana, pase, "report");
   await pestana.abre();
-  assert.deepEqual(guia().pasos(), ["door done", "sponsor done", "report done"]);
+  assert.deepEqual(guia({ passId: pase.passId }).pasos(), ["door done", "sponsor done", "report done"]);
 });
 
 test("lo que sale de la credencial se abre en otra pestaña, menos adentro de otra app o donde no se guarda nada", async () => {

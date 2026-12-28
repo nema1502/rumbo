@@ -68,9 +68,15 @@ export function useSampleTour(passId: string): SampleTour | null {
   useEffect(() => {
     if (!isSample) return;
     setForgetful(!keeps(browserStore()));
-    // Volvió en esta misma pestaña. Si venía del informe ya lo vio, aunque el navegador no haya podido anotarlo.
-    if (arrivePass(tabStore()) === "report") noteReport();
-  }, [isSample, noteReport]);
+    // Está a la vista: la abrió recién, volvió en esta misma pestaña, o se cerró la que tenía adelante. Si venía del informe ya lo vio,
+    // aunque el navegador no haya podido anotarlo. Lo que quedó de otra credencial no le toca a esta.
+    const arrive = () => {
+      if (!document.hidden && arrivePass(tabStore(), passId) === "report") noteReport();
+    };
+    arrive();
+    document.addEventListener("visibilitychange", arrive);
+    return () => document.removeEventListener("visibilitychange", arrive);
+  }, [isSample, passId, noteReport]);
 
   if (!guide) return null;
   // Donde no se guarda nada no se puede votar: la guía sigue sin ese paso.
