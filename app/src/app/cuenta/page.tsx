@@ -51,7 +51,7 @@ export default async function AccountPage() {
     <footer className="album-account">
       <span data-dato>{person.kind === "confirmed" ? person.email : organizer.name}</span>
       <AccountKey organizerId={organizer.id} />
-      <CerrarSesion pollarKey={pollarPublishableKey()} destino="/" />
+      <CerrarSesion pollarKey={pollarPublishableKey()} localOnly={local} destino="/" />
     </footer>
   );
   // Quien arma eventos y no fue a ninguno ve los suyos primero, como en /admin.

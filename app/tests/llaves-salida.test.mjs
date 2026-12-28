@@ -5,7 +5,7 @@ import "./lib/entorno.mjs";
 
 const session = await import("../src/lib/cerrar-sesion.ts");
 
-async function localLogoutKey() {
+async function localLogoutProps() {
   const page = componente("app/cuenta/page.tsx", {
     "next/navigation": {},
     "@/components/album/AccountAlbum.tsx": { AccountAlbum: ({ account }) => account },
@@ -23,7 +23,7 @@ async function localLogoutKey() {
     "@/server/presencia/muestra.ts": { samplePath: () => "/" },
     "@/server/repo.ts": { getRepo: () => ({}) },
   });
-  return nodes(await page.render("default")).find(n => n.type === "exit").props.pollarKey;
+  return nodes(await page.render("default")).find(n => n.type === "exit").props;
 }
 
 function browser(t, stored = true) {
@@ -38,7 +38,7 @@ function browser(t, stored = true) {
   globalThis.window = {
     get __rumboPollarFalso() { calls.push("load"); return sdk; },
     localStorage: { get length() { return Number(open); }, key: () => "pollar:test:session" },
-    location: { protocol: "https:", replace: () => calls.push("navigate") }, dispatchEvent: () => true,
+    location: { protocol: "https:", replace: () => calls.push("navigate"), assign: url => calls.push(url) }, dispatchEvent: () => true,
   };
   globalThis.document = { cookie: "" };
   t.after(() => { delete globalThis.window; delete globalThis.document; });
@@ -49,15 +49,36 @@ function browser(t, stored = true) {
 
 test("salir desde B local también cierra la sesión anterior de A; si falla, avisa y permite reintentar", async t => {
   const sdk = browser(t);
-  const key = await localLogoutKey();
+  const { pollarKey: key, localOnly } = await localLogoutProps();
+  assert.equal(localOnly, true);
   sdk.fail(true);
-  assert.equal(await session.cerrarSesion(key), "pollar_abierta");
+  assert.equal(await session.cerrarSesion(key, { localOnly }), "pollar_abierta");
   assert.deepEqual(sdk.calls, ["load", "ready", "logout", "/api/organizador/salir"]);
   sdk.fail("silent");
-  assert.equal(await session.cerrarSesion(key), "pollar_abierta", "logout resolvió pero no pudo borrar la sesión guardada");
+  assert.equal(await session.cerrarSesion(key, { localOnly }), "pollar_abierta", "logout resolvió pero no pudo borrar la sesión guardada");
   sdk.fail(false);
-  assert.equal(await session.cerrarSesion(key), "cerrada");
+  assert.equal(await session.cerrarSesion(key, { localOnly }), "cerrada");
   assert.equal(sdk.open(), false);
+});
+
+test("salir desde Mi cuenta sin billetera ni sesión guardada no carga Pollar aunque esté configurado", async t => {
+  const sdk = browser(t, false);
+  const props = await localLogoutProps();
+  assert.equal(props.pollarKey, "pk");
+  const button = componente("components/panel/CerrarSesion.tsx", {
+    "@/components/aura/Why.tsx": { Why: "why" },
+    "@/components/ui.tsx": {},
+    "@/i18n/client.tsx": { useT: () => k => k },
+    "@/lib/cerrar-sesion.ts": session,
+  });
+  await nodes(button.render("CerrarSesion", props)).find(n => n.type === "button").props.onClick();
+  assert.deepEqual(sdk.calls, ["/api/organizador/salir", "/"]);
+});
+
+test("la salida anterior sigue cerrando el SDK aunque no haya una sesión persistida", async t => {
+  const sdk = browser(t, false);
+  assert.equal(await session.cerrarSesion("pk"), "cerrada");
+  assert.deepEqual(sdk.calls, ["load", "ready", "logout", "/api/organizador/salir"]);
 });
 
 function login(calls, previous) {

@@ -96,7 +96,7 @@ export default async function OrganizerHomePage({ searchParams }: { searchParams
               </summary>
               <p>{t("panel.cuenta.cierreTexto")}</p>
             </details>
-            <CerrarSesion pollarKey={pollarPublishableKey()} />
+            <CerrarSesion pollarKey={pollarPublishableKey()} localOnly={organizer.publicKey.startsWith("passkey:")} />
           </footer>
         }
       />

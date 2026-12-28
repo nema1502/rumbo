@@ -55,9 +55,10 @@ export async function closePreviousPollar(pollarKey: string | null, previousPoll
   if (pollarKey && (previousPollar || mayHavePollarSession())) await closePollar(pollarKey);
 }
 
-export async function cerrarSesion(pollarKey: string | null): Promise<Salida> {
+export async function cerrarSesion(pollarKey: string | null, { localOnly = false }: { localOnly?: boolean } = {}): Promise<Salida> {
   let pollarClosed = true;
-  if (pollarKey) {
+  // Con billetera se cierra también la sesión en memoria. Sin ella, buscar una sesión previa.
+  if (pollarKey && (!localOnly || mayHavePollarSession())) {
     await closePollar(pollarKey).catch((error: unknown) => {
       pollarClosed = false;
       console.warn("[pollar] No se pudo cerrar la cuenta en este navegador", error);
