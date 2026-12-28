@@ -190,7 +190,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
   - When you invite the sponsor, their key lives in one browser, without a copy, and we do not check who opened the link.
   - Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few.
   - With few voters, a secret vote can be guessed, so the app asks for ten at least.
-  - Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on an iPhone, or on many phones at a real venue.
+  - Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on a real iPhone, or on many phones at a real venue. In Safari, on Apple's iPhone 17 simulator, the sample event and the sponsor's game ran from start to end; a simulator has no camera.
   - The sponsor's page and the badge were tried in Chrome, at the size of a phone, not yet on a real one.
   - Sign-in with Google depends on [Pollar](https://pollar.xyz).
 - **Missing:** the email with the pass (today it goes out on WhatsApp, or as a link), a sponsor who signs with a wallet they already have (today the page makes them a key), a door key that the organizer holds, refunds, payment in local currency, and mainnet.
