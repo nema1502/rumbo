@@ -17,7 +17,7 @@ import { isListOnly } from "@/server/evento/por-lista.ts";
 import { eventCover } from "@/server/evento/tapa.ts";
 import { describeForLog } from "@/server/log.ts";
 import { SCRIPTED_POOL_ID, readPool } from "@/server/pozo.ts";
-import { isPracticeGate, offersGame } from "@/server/presencia/celular/practica.ts";
+import { offersGame, practiceCrowd } from "@/server/presencia/celular/practica.ts";
 import { resumeCounting } from "@/server/presencia/despues.ts";
 import { isOwnPoolContract, ownPool, presenceCounts } from "@/server/presencia/tablas.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -56,7 +56,8 @@ export default async function PoolPage({ params }: { params: Params }) {
   }
 
   // Lo que se sabe por haberlo abierto acá: de qué contrato es, y de quién es de verdad la cuenta que auspicia.
-  const [known, own, isPractice] = await Promise.all([pool.published || isOwnPoolContract(contract), ownPool(pool.gate, pool.sponsor), isPracticeGate(pool.gate)]);
+  const [known, own, played] = await Promise.all([pool.published || isOwnPoolContract(contract), ownPool(pool.gate, pool.sponsor), practiceCrowd(pool.gate, id)]);
+  const isPractice = played !== null;
   if (own) resumeCounting(own.eventId, pool);
   const event = own && (await getRepo().getEventById(own.eventId));
   // De un evento que entra solo por lista no se dice nada: ni el nombre ni cómo es su isla.
@@ -77,13 +78,13 @@ export default async function PoolPage({ params }: { params: Params }) {
   const sample = crowd === "sample" ? event : null;
   const isMoving = sample !== null && (pool.pending > 0 || (await presenceCounts(sample.id)).waiting > 0);
   const back = sample ? <BackToSample t={t} event={sample} /> : undefined;
-  // En la página de un evento de verdad no se invita a jugar.
-  const door = crowd !== "event" && (await offersGame()) ? <GameDoor t={t} /> : undefined;
+  // En la página de un evento de verdad no se invita a jugar, y a quien viene de jugar tampoco.
+  const door = crowd !== "event" && !isPractice && (await offersGame()) ? <GameDoor t={t} /> : undefined;
 
   return (
     <>
       {(state === "open" || state === "full") && <Refrescar cadaMs={isMoving ? MOVING_MS : REFRESH_MS} />}
-      <PoolScene t={t} lang={lang} look={look} event={replayed ?? shown?.name} pool={pool} state={state} crowd={crowd} holder={holder} warnings={warnings} back={back} door={door} />
+      <PoolScene t={t} lang={lang} look={look} event={replayed ?? shown?.name} pool={pool} state={state} crowd={crowd} holder={holder} warnings={warnings} played={played} back={back} door={door} />
       <PoolCheck t={t} lang={lang} pool={pool} state={state} crowd={crowd} holder={holder} paidTx={own?.paidTx ?? null} eventPath={eventPath} />
     </>
   );

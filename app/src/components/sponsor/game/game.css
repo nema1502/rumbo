@@ -4,6 +4,8 @@
 
 .game { --v: max(2.4px, (100svh - 326px) / 100); --w: 1vw; outline: none; }
 .game-scene .scene-stage { padding-inline: 0; }
+/* El menú de arriba se abre encima del título */
+.game-scene .scene-bar { z-index: 7; }
 .game-words { position: relative; z-index: 6; display: grid; justify-items: center; gap: 8px; padding: 6px var(--gap) 0; text-align: center; }
 .game-words h1 { font-size: clamp(2.6rem, min(14.2vw, 8.2svh), 4.2rem); line-height: 0.9; letter-spacing: -0.05em; text-wrap: balance; }
 .game-line { max-width: 19em; font: 600 1.14rem/1.3 var(--texto); text-wrap: balance; }
@@ -22,6 +24,8 @@
 
 /* Leyendo, el botón descansa medio segundo: sigue del mismo color */
 .game-scene .boton[aria-disabled="true"] { background: var(--acento); color: var(--sobre-color); cursor: default; }
+/* Todavía no hay qué tocar: primero se ve lo que pasó (useSettled.ts) */
+.game-scene .boton[data-rests] { opacity: 0; }
 
 /* ---------- El frasco ---------- */
 
@@ -109,7 +113,7 @@
 
 /* ---------- La trampa ---------- */
 
-:is(.step-trap, .step-trying, .step-refused) .game-organizer { left: calc(var(--fake-x) + 19 * var(--v)); bottom: calc(13 * var(--v)); height: calc(47 * var(--v)); z-index: 2; }
+:is(.step-trap, .step-trying, .step-refused) .game-organizer { left: min(calc(var(--fake-x) + 19 * var(--v)), calc(100% - 17 * var(--w))); bottom: calc(13 * var(--v)); height: calc(47 * var(--v)); z-index: 2; }
 :is(.step-trap, .step-trying, .step-refused) .game-tag { left: auto; right: 34%; top: auto; bottom: calc(100% + calc(1 * var(--v))); transform: none; }
 :is(.step-trap, .step-trying, .step-refused) .game-pile { display: none; }
 /* Pegada al frasco, y quien organiza atrás, empujando */
@@ -129,7 +133,7 @@
 .step-refused .game-fake .person-shadow { opacity: 0; }
 .step-refused .game-organizer { opacity: 0; }
 .step-refused .ground { --ground-floor: #6f0f0b; --ground-ring: #4e0906; --ground-mark: #ffb9a8; }
-.step-refused .boton-primario { background: #f7f2e8; color: #7c120d; }
+.step-refused .boton.boton-primario { background: #f7f2e8; color: #7c120d; }
 
 /* ---------- Mientras contesta la red, y cuando no puede ---------- */
 
@@ -180,6 +184,7 @@
 /* ---------- Lo que se mueve ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
+  .game-scene .boton { transition: transform var(--t-suelta) var(--c-asiento), background-color var(--t-sale) linear, opacity 240ms ease-out; }
   .game-jar, .game-organizer { transition: left var(--t-viaja) var(--c-viaja), bottom var(--t-viaja) var(--c-viaja), height var(--t-viaja) var(--c-viaja); }
   .jar-lock-needle[data-turned] { animation: jar-turns 900ms var(--c-aguja); }
   .game-coin:not([data-firm]) b { animation: game-beats 700ms ease-in-out infinite alternate; }

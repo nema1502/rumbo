@@ -107,7 +107,7 @@ export function sponsorsFromTheirPhones({ base, ask, good, title, say, note, exp
     await until("the payment", async () => (await play.refresh(), play.view.state.paid), (paid) => paid === 2, 60);
     expect("what the organizer received", usdc((await balance(organizer)) - before), 2);
     say("The contract pays 1 USDC for each, by itself");
-    note(explorer("tx", play.view.state.txs.paid));
+    for (const { txHash } of play.view.state.payments) note(explorer("tx", txHash));
 
     await play.cheat();
     const { cheat } = play.view.state;

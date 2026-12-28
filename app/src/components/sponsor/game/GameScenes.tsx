@@ -15,6 +15,7 @@ import type { GameView, Visitor } from "@/lib/sponsor/game.ts";
 import type { Deal, GameState } from "@/lib/sponsor/types.ts";
 import type { WorldLook } from "@/world/types.ts";
 import { Ground } from "../Ground.tsx";
+import { useSettled } from "../useSettled.ts";
 import { Coin, type Flights } from "./Coins.tsx";
 import { Arriving, Entering, type Guest } from "./Door.tsx";
 import { Hand } from "./Hand.tsx";
@@ -30,6 +31,8 @@ const TONES: Record<Step, SceneTone> = { put: "night", putting: "night", arrive:
 const NEXT_IN_MS = 620;
 /** Cada cuánto empujan el frasco: lo mismo que dura fake-tries, en game.css. */
 const HITS_EVERY_MS = 980;
+/** Lo que se ve antes de que aparezca el botón que sigue: quien venía tocando rápido para leer a la gente no se saltea la trampa ni el no. */
+const RESTS_MS: Partial<Record<Step, number>> = { trap: 600, refused: 1500 };
 
 interface GameScenesProps {
   deal: Deal;
@@ -37,6 +40,8 @@ interface GameScenesProps {
   view: GameView;
   gesture: Gesture;
   visitor: Visitor | null;
+  /** Al abrir la página, la plata estaba a medio poner. */
+  isHalf: boolean;
   onPrepare(): void;
   onDeposit(): void;
   onRead(who: Visitor): void;
@@ -46,7 +51,7 @@ interface GameScenesProps {
   onEnd(): void;
 }
 
-export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gesture, visitor, onPrepare, onDeposit, onRead, onCheat, onFinish, onEnd }: GameScenesProps) {
+export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gesture, visitor, isHalf, onPrepare, onDeposit, onRead, onCheat, onFinish, onEnd }: GameScenesProps) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const jar = useRef<HTMLDivElement>(null);
@@ -61,9 +66,11 @@ export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gest
   const coins = coinsOf(state, deal.maxPeople, Number(deal.perPerson));
   const at = (place: CoinPlace) => coins.filter((coin) => coin.place === place);
   const [inHand, inJar, spent] = [at("hand"), at("jar"), at("organizer")];
-  // Con las tres leídas no llega nadie más: sigue la trampa.
-  const guest = comeIn(state?.people ?? []).length < PEOPLE_TO_READ ? visitor : null;
+  // Con las tres leídas no llega nadie más, y no hay qué tocar: sigue la trampa.
+  const isEveryoneIn = comeIn(state?.people ?? []).length >= PEOPLE_TO_READ;
+  const guest = isEveryoneIn ? null : visitor;
   const { last, isReading, read } = useReading(guest, onRead);
+  const isSettled = useSettled(step, RESTS_MS[step] ?? 0);
   // Un golpecito cuando la red confirma cada pago.
   const settled = spent.filter(({ isFirm }) => isFirm).length;
   useEffect(() => {
@@ -78,30 +85,32 @@ export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gest
   }, [step]);
 
   const go = (then: () => void) => () => {
+    if (!isSettled) return;
     tick(14);
     then();
   };
+  const rests = { "aria-disabled": !isSettled, "data-rests": !isSettled || undefined };
   const button: Partial<Record<Step, ReactNode>> = {
     // Un formulario, y no onClick: lo que se toca antes de que la página despierte no se pierde.
     put: (
       <form action={go(onDeposit)}>
         <Boton type="submit" grande>
-          {t("auspiciar.poner.boton", { n: deal.maxPeople * Number(deal.perPerson) })}
+          {isHalf ? t("auspiciar.falla.seguir") : t("auspiciar.poner.boton", { n: deal.maxPeople * Number(deal.perPerson) })}
         </Boton>
       </form>
     ),
     arrive: (
-      <Boton grande aria-disabled={!guest || isReading} onClick={read}>
+      <Boton grande aria-disabled={!guest || isReading} data-rests={isEveryoneIn || undefined} onClick={read}>
         {t("auspiciar.leer.boton")}
       </Boton>
     ),
     trap: (
-      <Boton grande onClick={go(onCheat)}>
+      <Boton grande {...rests} onClick={go(onCheat)}>
         {t("auspiciar.trampa.boton")}
       </Boton>
     ),
     refused: (
-      <Boton grande onClick={go(onFinish)}>
+      <Boton grande {...rests} onClick={go(onFinish)}>
         {t("auspiciar.trampa.seguir")}
       </Boton>
     ),
@@ -225,14 +234,14 @@ type Say = ReturnType<typeof useT>;
 function Words({ step, state, last, note }: { step: Step; state: GameState | null; last: Guest | null; note: string | null }) {
   const t = useT();
   if (step === "refused") {
-    const { txHash } = state?.cheat ?? {};
+    const { txHash, code = 0 } = state?.cheat ?? {};
     return (
       <header className="game-words">
         <h1 className="game-no">{t("auspiciar.trampa.no")}</h1>
         <p className="game-line">{t("auspiciar.trampa.porque")}</p>
         {txHash && (
           <a className="game-proof" href={`https://stellar.expert/explorer/testnet/tx/${txHash}`} target="_blank" rel="noopener noreferrer">
-            {t("auspiciar.trampa.ver")}
+            {t("auspiciar.trampa.ver", { n: code })}
           </a>
         )}
       </header>
@@ -310,10 +319,10 @@ function GameWaits({ step, doing, state }: { step: Step; doing: GameView["doing"
   );
 }
 
-/** Los tres pasos de poner la plata: su llave, su puesto en la puerta y su plata. */
+/** Los tres pasos de poner la plata: su llave, el lector de su celular y su plata. */
 const MEDALS: Record<(typeof PUTTING)[number], ReactNode> = {
   key: <path d="M20 28a8 8 0 1 1 7.4-11H42v7h-4v5h-6v-5h-4.6A8 8 0 0 1 20 28Zm0-10.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z" transform="translate(-3 5)" />,
-  post: <path d="M12 42V24a14 14 0 0 1 28 0V42H33V25a7 7 0 0 0-14 0V42Z" transform="translate(0 -1)" />,
+  scanner: <path d="M13 13h10v4.4h-5.6V23H13ZM39 13v10h-4.4v-5.6H29V13ZM39 39H29v-4.4h5.6V29H39ZM13 39V29h4.4v5.6H23V39ZM21.5 21.5h9v9h-9Z" />,
   money: <path d="M26 12a14 14 0 1 0 0 28 14 14 0 0 0 0-28Zm2.8 21h-4.6V22.6l-3.2 1.5v-4.2l4.3-2.4h3.5Z" />,
 };
 const Medal = ({ what }: { what: (typeof PUTTING)[number] }) => (

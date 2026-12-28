@@ -22,6 +22,7 @@ export function useGame(deal: Deal) {
   const [gesture, setGesture] = useState<Gesture>(null);
   const [stuck, setStuck] = useState<Stuck | null>(null);
   const [visitor, setVisitor] = useState<Visitor | null>(null);
+  const [isHalf, setHalf] = useState(false);
 
   /** Hace algo y, si no se pudo, deja cómo seguir. Repetirlo sigue desde donde quedó: nunca pone la plata dos veces. */
   const attempt = useCallback(async (what: (own: Game) => Promise<unknown>, as: Gesture = null): Promise<void> => {
@@ -40,7 +41,10 @@ export function useGame(deal: Deal) {
   useEffect(() => {
     const own = createGame({ deal, onChange: (now) => game.current === own && setView(now) });
     game.current = own;
-    void attempt(() => own.resume());
+    void attempt(async () => {
+      await own.resume();
+      if (game.current === own) setHalf(own.view.state?.phase === "signing");
+    });
     void own.warmUp();
     return () => {
       game.current = null;
@@ -70,6 +74,8 @@ export function useGame(deal: Deal) {
     view,
     gesture,
     stuck,
+    /** Al abrir la página, la plata estaba a medio poner: no se vuelve a pedir, se sigue. */
+    isHalf,
     /** Quien está en la puerta ahora. */
     visitor: visitor && visitor.person === coming ? visitor : null,
     /** Con el primer toque en el dibujo: su cuenta se crea mientras mira, y poner la plata tarda menos. Una vez por juego. */
@@ -82,6 +88,7 @@ export function useGame(deal: Deal) {
     cheat: () => attempt((own) => own.cheat(), "cheat"),
     finish: () => {
       isPrepared.current = false;
+      setHalf(false);
       return attempt((own) => own.finish(), "finish");
     },
   };

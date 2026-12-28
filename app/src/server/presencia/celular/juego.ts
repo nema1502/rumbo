@@ -20,7 +20,7 @@ import { dealOf, inTurn, nextToSign, phoneStep, sendSigned } from "./pasos.ts";
 import { ABSENT, arrivals, forgedReading, nameOf, peopleAccounts, personOf, practiceEvent, type Practice } from "./practica.ts";
 import { phoneNetwork } from "./red.ts";
 import { Refused, answering, callerOf } from "./respuesta.ts";
-import { createGame, gamesSince, getSponsorRow, lastGame, markSent, markSponsor, markVisit, openGame, saveVisit, stepsOf, visitsOf, type SponsorVisit, type TakenSponsor, type Terms } from "./tablas.ts";
+import { createGame, gamesSince, getSponsorRow, lastGame, markSent, markSponsor, markVisit, openGame, saveVisit, stepsOf, visitsOf, type SponsorStep, type SponsorVisit, type TakenSponsor, type Terms } from "./tablas.ts";
 
 /** Lo que se pone en cada juego. Es fijo: 1 USDC por persona, hasta cinco. */
 export const GAME: Terms = { perPerson: toStroops(1), maxPeople: 5, advance: 0n };
@@ -71,11 +71,19 @@ async function stateOf({ practice, deal, game }: Table): Promise<GameState> {
     people: read.map(({ person, status, txHash }) => ({ person, name: nameOf(person), status, txHash })),
     arriving: await arrivals(practice, deal, game.station ?? 0, left.slice(0, IN_SIGHT)),
     paid: fromStroops(game.paid),
+    payments: paymentsOf(steps),
     cheat: cheat?.txHash ? { name: nameOf(ABSENT), code: Number(cheat.code), txHash: cheat.txHash } : null,
     returned: game.refunded === null ? null : fromStroops(game.refunded),
     path: game.poolId === null ? null : `/pozo/${deal.pool}/${game.poolId}`,
-    txs: { account: tx("account"), money: tx("money"), station: tx("station"), phone: tx(phoneStep(game.readerKey ?? "")), deposit: tx("deposit"), paid: tx("paid"), back: tx("back") },
+    txs: { account: tx("account"), money: tx("money"), station: tx("station"), phone: tx(phoneStep(game.readerKey ?? "")), deposit: tx("deposit"), back: tx("back") },
   };
+}
+
+/** Un paso por cada pago, con lo que se llevaba pagado hasta ahí: cuánto fue cada uno sale de restar. */
+const PAID = "paid:";
+function paymentsOf(steps: ReadonlyMap<string, SponsorStep>): GameState["payments"] {
+  const sums = [...steps].flatMap(([step, { txHash }]) => (step.startsWith(PAID) && txHash ? [{ sum: BigInt(step.slice(PAID.length)), txHash }] : [])).sort((a, b) => Number(a.sum - b.sum));
+  return sums.map(({ sum, txHash }, i) => ({ amount: fromStroops(sum - (sums[i - 1]?.sum ?? 0n)), txHash }));
 }
 
 // ---------- Contar a la gente ----------
@@ -110,8 +118,9 @@ async function payUp({ deal, game }: Table): Promise<void> {
     for (let attempt = 1; attempt <= LAG_TRIES; attempt++) {
       const payment = await presenceChain().pool.settle(deal.pool, game.poolId as number);
       if (payment) {
-        await markSent(game.id, "paid", payment.hash);
-        await markSponsor(game.id, { paid: paid + payment.paid });
+        const sum = paid + payment.paid;
+        await markSent(game.id, `${PAID}${sum}`, payment.hash);
+        await markSponsor(game.id, { paid: sum });
         return true;
       }
       await sleep(LAG_MS);
@@ -242,7 +251,6 @@ async function act(table: Table, body: GameAction): Promise<SignRequest[]> {
     case "start":
       return signing();
     case "sign":
-      if (!Array.isArray(body.signed) || body.signed.length > 2) throw new Refused("bad_request");
       return inTurn(game.id, async () => {
         await sendSigned(game, deal, body.signed);
         return nextToSign(game, deal);

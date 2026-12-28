@@ -12,12 +12,12 @@ export const auspiciar = {
 
     // 1. Poner
     "auspiciar.poner.titulo": "Esta vez pagás vos.",
-    "auspiciar.poner.texto": "Una moneda por persona que venga.",
+    "auspiciar.poner.texto": "Auspiciás vos: una moneda por persona.",
     "auspiciar.poner.boton": "Poner {n} USDC",
     "auspiciar.poner.sinGuardar": "No cierres esta pestaña.",
     "auspiciar.guardando.titulo": "Solo tu celular lo abre.",
     "auspiciar.guardando.key": "Tu llave",
-    "auspiciar.guardando.post": "Tu puesto",
+    "auspiciar.guardando.scanner": "Tu lector",
     "auspiciar.guardando.money": "Tu plata",
     "auspiciar.guardando.lento": "Stellar tiene mucha gente ahora.",
 
@@ -34,7 +34,7 @@ export const auspiciar = {
     "auspiciar.trampa.probando": "Está probando",
     "auspiciar.trampa.no": "No",
     "auspiciar.trampa.porque": "Tu celular no la leyó.",
-    "auspiciar.trampa.ver": "Stellar no la contó",
+    "auspiciar.trampa.ver": "Stellar contestó {n}: no conoce ese celular",
     "auspiciar.trampa.seguir": "Terminar",
 
     // 4. Lo que vuelve
@@ -57,8 +57,8 @@ export const auspiciar = {
     "auspiciar.ver.deposito": "Tu plata entró al frasco",
     "auspiciar.ver.persona": "Vino {nombre}",
     "auspiciar.ver.rechazo": "Quisieron sumar a {nombre}",
-    "auspiciar.ver.rechazo.porque": "Y no: buscá el {n}, que quiere decir que la puerta no conoce el celular que la leyó.",
-    "auspiciar.ver.pago": "Se le pagó a quien organiza",
+    "auspiciar.ver.rechazo.porque": "Ahí vas a leer “Successful”, porque Stellar contestó. Lo que contestó es {n}: la puerta no conoce el celular que la leyó. Por quienes vinieron contestó 0.",
+    "auspiciar.ver.pago": "Quien organiza cobró {n} USDC",
     "auspiciar.ver.vuelta": "Te volvió lo que sobraba",
     "auspiciar.ver.pozo": "La página de tu auspicio",
     "auspiciar.ver.probado": "Lo que acabás de probar",
@@ -94,12 +94,12 @@ export const auspiciar = {
     "auspiciar.organiza": "Organizer",
 
     "auspiciar.poner.titulo": "This time, you pay.",
-    "auspiciar.poner.texto": "One coin per person who comes.",
+    "auspiciar.poner.texto": "You are the sponsor: one coin per person.",
     "auspiciar.poner.boton": "Put in {n} USDC",
     "auspiciar.poner.sinGuardar": "Keep this tab open.",
     "auspiciar.guardando.titulo": "Only your phone opens it.",
     "auspiciar.guardando.key": "Your key",
-    "auspiciar.guardando.post": "Your gate",
+    "auspiciar.guardando.scanner": "Your scanner",
     "auspiciar.guardando.money": "Your money",
     "auspiciar.guardando.lento": "Stellar is busy right now.",
 
@@ -114,7 +114,7 @@ export const auspiciar = {
     "auspiciar.trampa.probando": "They are trying",
     "auspiciar.trampa.no": "No",
     "auspiciar.trampa.porque": "Your phone never scanned them.",
-    "auspiciar.trampa.ver": "Stellar did not count them",
+    "auspiciar.trampa.ver": "Stellar answered {n}: unknown phone",
     "auspiciar.trampa.seguir": "Finish",
 
     "auspiciar.vuelve.titulo": "What’s left is yours.",
@@ -134,8 +134,8 @@ export const auspiciar = {
     "auspiciar.ver.deposito": "Your money went into the jar",
     "auspiciar.ver.persona": "{nombre} came",
     "auspiciar.ver.rechazo": "They tried to add {nombre}",
-    "auspiciar.ver.rechazo.porque": "And no: look for {n}, which means the gate does not know the phone that read them.",
-    "auspiciar.ver.pago": "The organizer got paid",
+    "auspiciar.ver.rechazo.porque": "That page says Successful, because Stellar did answer. The answer is {n}: the gate does not know the phone that read them. For the people who came, it is 0.",
+    "auspiciar.ver.pago": "The organizer got paid {n} USDC",
     "auspiciar.ver.vuelta": "What was left came back",
     "auspiciar.ver.pozo": "The page of your sponsorship",
     "auspiciar.ver.probado": "What you just proved",
