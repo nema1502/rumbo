@@ -68,7 +68,7 @@ Casi nunca hace falta. En los tres puntos, **Todos los detalles** guarda tu even
 
 ### Si tu gente ya se inscribió en otro lado
 
-Desde el panel, **Importar lista** trae a tus invitadas e invitados de Luma, de Bevy o de otra plataforma, en un archivo CSV. Elegís quiénes entran según su estado y qué credencial recibe cada tipo de entrada, y cada persona queda con su credencial y su enlace personal. Si tu Rumbo todavía no manda correos, bajá los enlaces con **Descargar enlaces (CSV)** y mandalos vos.
+Desde el panel, **Importar lista** trae a tus invitadas e invitados de Luma, de Bevy o de otra plataforma, en un archivo CSV. Elegís quiénes entran según su estado y qué credencial recibe cada tipo de entrada, y cada persona queda con su credencial y su enlace personal. Si tu Rumbo todavía no manda correos, bajá los enlaces con **Descargar enlaces (CSV)** y mandalos vos, o mandá cada uno desde el panel con **Mandar por WhatsApp**.
 
 ## Sumar a tu equipo
 
@@ -137,7 +137,7 @@ Si dos celulares sin señal registran lo mismo, el panel lo muestra en **Dobles,
 
 ## El panel el día del evento
 
-El panel se actualiza solo cada cinco segundos: cuántas credenciales hay, cuántas personas entraron, cuántos canjes hubo en cada franja y cuánto queda de cada cosa. Desde ahí también buscás a alguien por su nombre, copiás su enlace, exportás la lista y sacás el informe para quien auspicia.
+El panel se actualiza solo cada cinco segundos: cuántas credenciales hay, cuántas personas entraron, cuántos canjes hubo en cada franja y cuánto queda de cada cosa. Desde ahí también buscás a alguien por su nombre, le mandás su credencial por WhatsApp o copiás su enlace, exportás la lista y sacás el informe para quien auspicia.
 
 **Para mandarle el informe a quien auspicia,** abrilo y tocá **Hacer el enlace**. El enlace no pide clave ni cuenta, muestra solo esos números, siempre al día, y **Dejar de compartir** lo apaga.
 
