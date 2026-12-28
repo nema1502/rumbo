@@ -433,7 +433,7 @@ export class SqlRepo implements Repo {
     return row ? rowToPass(row) : null;
   }
 
-  async listPassesOf(owner: { personId: string | null; account: string }): Promise<Pass[]> {
+  async listPassesOf(owner: { personId: string | null; account: string | null }): Promise<Pass[]> {
     const rows =
       owner.personId === null
         ? await this.db.all("SELECT * FROM passes WHERE account = ? ORDER BY created_at DESC", [owner.account])

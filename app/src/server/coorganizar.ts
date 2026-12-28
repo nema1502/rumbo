@@ -41,6 +41,7 @@ export async function eventRole(organizer: Organizer, event: EventRecord): Promi
   if (event.organizerId !== null && event.organizerId === organizer.id) return "owner";
   const db = getDb();
   if (await db.one("SELECT 1 AS yes FROM event_coorganizers WHERE event_id = ? AND organizer_id = ?", [event.id, organizer.id])) return "coorganizer";
+  if (organizer.publicKey.startsWith("passkey:")) return null;
   const grant = await db.one("SELECT granted_by FROM event_account_grants WHERE event_id = ? AND public_key = ?", [event.id, organizer.publicKey]);
   if (!grant || event.organizerId === null) return null;
   await claimGrant(event.id, organizer, strOrNull(grant.granted_by));
@@ -55,6 +56,7 @@ async function claimGrant(eventId: string, organizer: Organizer, grantedBy: stri
 
 /** Las autorizaciones que esperaban a esa cuenta pasan a coorganizar: al entrar como organizador y al abrir Mis eventos. */
 export async function claimAccountGrants(organizer: Organizer): Promise<number> {
+  if (organizer.publicKey.startsWith("passkey:")) return 0;
   const rows = await getDb().all(
     "SELECT g.event_id, g.granted_by FROM event_account_grants g JOIN events e ON e.id = g.event_id WHERE g.public_key = ? AND (e.organizer_id IS NULL OR e.organizer_id <> ?)",
     [organizer.publicKey, organizer.id],
@@ -104,7 +106,7 @@ export async function listTeam(event: EventRecord, now: number = Date.now()): Pr
     db.all("SELECT public_key, created_at FROM event_account_grants WHERE event_id = ? ORDER BY created_at", [event.id]),
   ]);
   return {
-    members: members.map((r) => ({ organizerId: str(r.id), name: str(r.name ?? ""), publicKey: str(r.public_key), addedAt: str(r.created_at) })),
+    members: members.map((r) => ({ organizerId: str(r.id), name: str(r.name ?? ""), publicKey: str(r.public_key).startsWith("passkey:") ? "" : str(r.public_key), addedAt: str(r.created_at) })),
     invites: invites.map((r) => ({ id: str(r.id), createdAt: str(r.created_at), expiresAt: str(r.expires_at) })),
     grants: grants.map((r) => ({ publicKey: str(r.public_key), createdAt: str(r.created_at) })),
   };

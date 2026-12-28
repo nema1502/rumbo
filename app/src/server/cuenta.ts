@@ -32,9 +32,18 @@ const isUsable = (pass: Pass): boolean => pass.status !== "pending" && !pass.rev
 
 /** Las credenciales de esa cuenta: emitidas, sin dar de baja y de eventos publicados. Primero las de los eventos más nuevos. */
 export async function myCredentials(repo: Repo, organizer: Organizer): Promise<MyCredentials> {
-  const person = await pollarPerson(organizer.publicKey);
+  const local = organizer.publicKey.startsWith("passkey:");
+  // La dirección se prueba para esta cuenta. Ni la confirmación global de un
+  // destinatario ni escribir el correo durante un alta sirven como vínculo.
+  const email = process.env.RUMBO_PASSKEY_ORIGIN
+    ? await (await import("./recovery/service.ts")).verifiedAccountEmail(organizer.id)
+    : null;
+  const person: PollarPerson = email
+    ? { kind: "confirmed", email, name: organizer.name, solanaAddress: null }
+    : local ? { kind: "no_email" } : await pollarPerson(organizer.publicKey);
   const known = person.kind === "confirmed" ? await repo.getPersonByEmail(person.email) : null;
-  const passes = (await repo.listPassesOf({ personId: known?.id ?? null, account: organizer.publicKey })).filter(isUsable);
+  if (local && !known) return { person, credentials: [] };
+  const passes = (await repo.listPassesOf({ personId: known?.id ?? null, account: local ? null : organizer.publicKey })).filter(isUsable);
   const found = await Promise.all(
     passes.map(async (pass): Promise<MyCredential | null> => {
       const view = await repo.getPassView(pass.id);
