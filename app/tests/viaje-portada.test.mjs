@@ -111,7 +111,8 @@ test("la primera pantalla dice de qué se trata, qué hace Stellar y que todo es
   const [, line] = /<p class="portada-linea">([\s\S]*?)<\/p>/.exec(first);
   // Cada pedazo de la frase se enciende cuando la aguja señala dónde pasa: isla.js
   for (const step of ["gate", "food", "fountain"]) assert.equal(line.split(`data-paso="${step}"`).length - 1, 2, `${step}: una vez por idioma`);
-  const says = (lang) => new RegExp(`<span lang="${lang}">([\\s\\S]*?)</span>\\s*(?:<span lang|$)`).exec(line)[1].replace(/<[^>]*>/g, "");
+  const textOf = (html) => [...html.matchAll(/(?:^|>)([^<>]*)/g)].map(([, text]) => text).join("");
+  const says = (lang) => textOf(new RegExp(`<span lang="${lang}">([\\s\\S]*?)</span>\\s*(?:<span lang|$)`).exec(line)[1]);
   assert.match(says("es"), /escaneo.*almuerzo.*auspicio paga por quien vino/);
   assert.match(says("en"), /scan.*lunch.*[Ss]ponsors pay for who came/);
   // Stellar cuenta y también paga, y hoy es la red de prueba. El sello abre la hoja que lo explica
