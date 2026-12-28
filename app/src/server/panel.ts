@@ -191,6 +191,8 @@ export interface StationAccess {
   /** Los canjes que abre el código de una mesa entera (los que tienen la misma mesa); vacío en los demás códigos. */
   mesaBenefits: Benefit[];
   mesaKey: string | null;
+  /** La migración 050 permite guardar la foto autorizada por ficha. */
+  storesMesaSnapshots?: boolean;
   /** El catálogo entero del evento, para que el escáner sepa qué puede ver en una credencial. */
   benefits: Benefit[];
   /** La clave pública del evento en base64url: con ella el escáner verifica los QR sin red (la privada no sale del servidor). */
@@ -345,7 +347,7 @@ export async function lookupScanStation(input: string, repo: Repo, queuedIds?: u
     const valid = Array.isArray(ids) && ids.every((id) => typeof id === "string") && mesaHash(ids) === row.mesa_key;
     const members = valid ? benefits.filter((b) => ids.includes(b.id)) : [];
     const original: StationAccess | null = members.length ? {
-      event, kind: "mesa", benefit: null, stand: null, mesaBenefits: members, mesaKey: String(row.mesa_key), benefits: members, publicKey: "",
+      event, kind: "mesa", storesMesaSnapshots: row.mesa_ids !== undefined, benefit: null, stand: null, mesaBenefits: members, mesaKey: String(row.mesa_key), benefits: members, publicKey: "",
     } : null;
     return { kind: "regrouping", event, original };
   }
@@ -363,7 +365,7 @@ export async function lookupScanStation(input: string, repo: Repo, queuedIds?: u
   const mesaBenefits = station.kind === "mesa" ? benefits.filter((b) => b.station === station.mesa) : [];
   if (station.kind === "mesa" && mesaBenefits.length === 0) return null;
   if (station.kind === "mesa" && row.mesa_ids === null) await rememberMembers(db, code, mesaBenefits.map((b) => b.id));
-  return { event, kind: station.kind, benefit, stand, mesaBenefits, mesaKey: station.kind === "mesa" ? String(row.mesa_key) : null, benefits, publicKey: bytesToBase64url(await getEventPublicKey(event.id)) };
+  return { event, kind: station.kind, benefit, stand, mesaBenefits, ...(station.kind === "mesa" ? { storesMesaSnapshots: row.mesa_ids !== undefined } : {}), mesaKey: station.kind === "mesa" ? String(row.mesa_key) : null, benefits, publicKey: bytesToBase64url(await getEventPublicKey(event.id)) };
 }
 
 // ---------- El estado del panel ----------

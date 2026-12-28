@@ -6,7 +6,7 @@
 // (la clave pública del evento, su puesto y los pases con lo que traen y lo que ya usaron) y la
 // sincronización de la cola: cada entrada y cada canje al contrato, firmados por la cuenta de
 // puerta, con su espejo en la base. Lo usan las rutas de /api/scan.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { ScanProof } from "../lib/presencia-lectura.ts";
 import type { NoteResult, NoteStatus, ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
 import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, accountTag, manualScannerId, revocationTag } from "../lib/escaner-api.ts";
@@ -24,7 +24,8 @@ import { sampleStations } from "./presencia/muestra.ts";
 import { registerScanner, scanGate } from "./presencia/puerta.ts";
 import { gateOfPass } from "./presencia/tablas.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
-import { issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
+import { getDb } from "./base/index.ts";
+import { SCAN_SESSION_TTL_MS, issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
 import { normalizeStationCode, stationCodesExpired } from "../lib/station-code.ts";
 import { ClientIdTaken, RevokedPass, InvalidScannedAt, type CheckIn, type EventRecord, type PassView, type Repo, type SyncMark } from "./repo.ts";
 import { claimRoutePrize, isRoutePrize, recordVisit, StandsError, standScanVisits } from "./stands.ts";
@@ -303,7 +304,7 @@ async function previousAttempt(row: CheckIn, chain: ScanChain): Promise<"none" |
 export async function processScanItems(
   repo: Repo,
   event: EventRecord,
-  station: ScanStation,
+  station: SyncStation,
   items: ScanItem[],
   chain: ScanChain = networkChain,
   lanes = 1,
@@ -358,7 +359,7 @@ export function isScannedAtInRange(scannedAt: string, event: Pick<EventRecord, "
   return Number.isFinite(at) && at >= floor && at <= now + SCANNED_AT_FUTURE_MS;
 }
 
-async function processOne(repo: Repo, event: EventRecord, station: ScanStation, item: ScanItem, chain: ScanChain): Promise<ScanItemResult> {
+async function processOne(repo: Repo, event: EventRecord, station: SyncStation, item: ScanItem, chain: ScanChain): Promise<ScanItemResult> {
   const result = (status: ScanItemStatus, txHash: string | null = null, error: string | null = null): ScanItemResult => ({
     clientId: item.clientId,
     status,
@@ -380,7 +381,7 @@ async function processOne(repo: Repo, event: EventRecord, station: ScanStation, 
   }
 }
 
-async function syncItem(repo: Repo, event: EventRecord, station: ScanStation, item: ScanItem, chain: ScanChain): Promise<ScanItemResult> {
+async function syncItem(repo: Repo, event: EventRecord, station: SyncStation, item: ScanItem, chain: ScanChain): Promise<ScanItemResult> {
   const result = (status: ScanItemStatus, txHash: string | null = null, error: string | null = null): ScanItemResult => ({
     clientId: item.clientId,
     status,
@@ -398,6 +399,7 @@ async function syncItem(repo: Repo, event: EventRecord, station: ScanStation, it
     const view = await repo.getPassView(item.passId);
     // Un mismo mensaje para un pase que no existe, uno de otro evento y uno sin activar: la respuesta no distingue.
     if (!view || view.event.id !== event.id || view.pass.status === "pending") return result("rejected", null, UNKNOWN_PASS);
+    if (station.permitsQueued && !station.permitsQueued(item, view)) return result("rejected", null, UNKNOWN_PASS);
     // El premio de la ruta también vive en la base.
     if (item.action === "redeem" && item.benefitId && (await isRoutePrize(event.id, item.benefitId))) return await syncRoutePrize(repo, event, item, view, read);
     if (!view.pass.account) return result("rejected", null, UNKNOWN_PASS);
@@ -727,6 +729,55 @@ async function admitRedeem(repo: Repo, event: EventRecord, item: ScanItem, view:
 // ---------- Los pedidos de /api/scan ----------
 
 const MAX_ITEMS_PER_SYNC = 20;
+
+type SyncStation = ScanStation & { permitsQueued?: (item: ScanItem, view: PassView) => boolean };
+
+const snapshotKey = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** Solo una foto autorizada de open o sync amplía el conjunto. Cada ficha tiene su propia
+ * lista, aunque el mismo celular vuelva a abrir la mesa. Solo se guardan ids de pase y beneficio. */
+export async function rememberMesaSnapshot(access: StationAccess, snapshot: ScanSnapshot, token: string, expiresAt: number): Promise<void> {
+  if (!access.storesMesaSnapshots || snapshot.station.kind !== "mesa") return;
+  const grants = new Map<string, string[]>();
+  for (const pass of snapshot.passes) {
+    for (const id of pass.benefits) {
+      if (!grants.has(id)) grants.set(id, []);
+      grants.get(id)!.push(pass.id);
+    }
+  }
+  const db = getDb();
+  await db.run("DELETE FROM mesa_snapshots WHERE expires_at <= ?", [Date.now()]);
+  await db.run(`INSERT INTO mesa_snapshots (session_hash, event_id, expires_at, grants_by_benefit)
+    VALUES (?, ?, ?, ?) ON CONFLICT (session_hash) DO UPDATE SET grants_by_benefit = excluded.grants_by_benefit`,
+    [snapshotKey(token), access.event.id, expiresAt, JSON.stringify([...grants])]);
+}
+
+/** Una sesión de mesa desactualizada solo puede subir pases y canjes que ya conocía.
+ * La hora del cliente no acredita ni la existencia del pase ni el beneficio. */
+export async function stationForSync(auth: Extract<ScanAuth, { ok: true }>): Promise<SyncStation> {
+  const station = stationOf(auth.access);
+  if (!auth.tableChanged) return station;
+  const db = getDb();
+  const row = auth.access.storesMesaSnapshots && await db.one(
+    "SELECT grants_by_benefit FROM mesa_snapshots WHERE session_hash = ? AND event_id = ?",
+    [snapshotKey(String(auth.body.token)), auth.access.event.id],
+  );
+  if (row) {
+    const pairs: [string, string[]][] = JSON.parse(String(row.grants_by_benefit));
+    const grants = new Map(pairs.map(([id, passes]) => [id, new Set(passes)]));
+    return { ...station, permitsQueued: (item) => !!item.benefitId && !!grants.get(item.benefitId)?.has(item.passId) };
+  }
+  // Fichas anteriores a 050: solo hay evidencia hasta la emisión firmada. La activación
+  // y la entrega del beneficio deben ser anteriores según el servidor, nunca scannedAt.
+  const issued = (auth.session?.expiresAt ?? 0) - SCAN_SESSION_TTL_MS;
+  return {
+    ...station,
+    permitsQueued: (item, { pass, benefits }) => {
+      const grant = benefits.find((b) => b.id === item.benefitId);
+      return !!grant && !!pass.activatedAt && [pass.createdAt, pass.activatedAt, grant.grantedAt].every((at) => Date.parse(at) < issued);
+    },
+  };
+}
 
 export type ScanAuth =
   | {

@@ -594,7 +594,7 @@ test("una respuesta que no decide (rechazado, reintentar, otro estado HTTP) sigu
   const replies = [
     (body) => ({ status: 200, data: { clientId: body.item.clientId, status: "rejected", error: "x" } }),
     (body) => ({ status: 200, data: { clientId: body.item.clientId, status: "retry", error: "x" } }),
-    () => ({ status: 401, data: { error: "session_expired" } }),
+    () => ({ status: 503, data: { error: "unavailable" } }),
   ];
   const s = await scanner({ photo: mesa(varios), qrVerifier: porTexto, noteReply: async (url, body) => replies.shift()(body) });
   try {
@@ -843,5 +843,41 @@ for (const source of ["sync", "anotar"]) test(`mesa cambiada por ${source}: avis
     assert.deepEqual(saved.snapshot.passes, []);
     assert.equal(s.verdict(), undefined);
     assert.deepEqual(await s.queue.list("event"), []);
+  } finally { s.close(); }
+});
+
+for (const [source, error, notice] of [
+  ["anotar", "wrong_code", "escaner.puestoCerrado"],
+  ["anotar", "session_expired", "escaner.sesionVencida"],
+  ["anotar", "expired", "escaner.codigoVencido"],
+  ["sync", "wrong_code", "escaner.puestoCerrado"],
+  ["open", "wrong_code", "escaner.puestoCerrado"],
+]) test(`401 ${error} en ${source}: sin verde ni lectura nueva, conserva la cola y detiene la cámara`, async () => {
+  const photo = sharedPhoto();
+  if (source === "open") photo.passes[0].checkedInAt = null;
+  const denied = { status: 401, data: { error } };
+  let changed = false;
+  const s = await scanner({ photo, noteReply: async () => denied,
+    transport: async url => changed && url.endsWith(source) ? denied : { status: 200, data: { results: [], snapshot: null } },
+  });
+  try {
+    const before = colaLib.nuevaEntrada({ eventId: "event", stationId: photo.station.id, code: "MESAMESAMESA", token: "session", scannerId: "phone", passId: "BBBBBBBB", action: "redeem", benefitId: station.id, qr: "ANTERIOR" });
+    await s.queue.add(before);
+    changed = true;
+    const read = camera(s).onLectura;
+    if (source === "sync") await s.fire(s.intervals.find(timer => timer.active));
+    else read("QR");
+    await tick();
+    await tick();
+    assert.equal(s.verdict(), undefined);
+    assert.deepEqual(await s.queue.list("event"), [before]);
+    assert.ok(nodes(s.render()).some(n => n.type === "Aviso" && [n.props.children].flat().includes(escaner.es[notice])));
+    assert.ok(!camera(s)?.activa);
+    assert.equal(await s.queue.getSession(), null, "no vuelve a leer al recargar sin red");
+    const count = s.verified.length;
+    read("OTRO");
+    await tick();
+    assert.equal(s.verified.length, count);
+    assert.deepEqual(await s.queue.list("event"), [before]);
   } finally { s.close(); }
 });

@@ -313,7 +313,10 @@ for (const legacy of [false, true]) test(`al sumar un canje solo sube la cola or
   const item = canje(pass, d.desayuno.id, `pendiente-${legacy}`, { qr });
   await repo.updateBenefit(d.taza.id, { station: "Mesa 1" });
   await ensureStationCodes(d.event, repo);
-  if (legacy) await getDb().run("UPDATE station_codes SET mesa_ids = NULL WHERE code = ?", [code]);
+  if (legacy) {
+    await getDb().run("UPDATE station_codes SET mesa_ids = NULL WHERE code = ?", [code]);
+    await getDb().run("DELETE FROM mesa_snapshots WHERE event_id = ?", [d.event.id]);
+  }
   const auth = { token, ...(legacy ? { mesaIds: foto.station.options.map(o => o.id) } : {}) };
   for (const [ruta, body] of [["open", { code }], ["open", auth], ["anotar", { ...auth, item }], ["sync", { code, items: [item] }]]) {
     assert.deepEqual(await llamar(ruta, body), { status: 409, cuerpo: { error: "table_regrouping" } });
@@ -321,6 +324,9 @@ for (const legacy of [false, true]) test(`al sumar un canje solo sube la cola or
   const sync = (...items) => llamar("sync", { ...auth, items, snapshot: true });
   assert.equal((await sync({ ...item, scannerId: "otro" })).status, 400);
   if (legacy) assert.equal((await llamar("sync", { token, mesaIds: [...auth.mesaIds, d.taza.id], items: [item] })).status, 409);
+  const late = (await paseDePrueba(repo, d)).pass;
+  const forged = canje(late, d.desayuno.id, `late-${late.id}`, { qr: await qrDe(d, late), scannedAt: item.scannedAt });
+  assert.equal((await sync(forged)).cuerpo.results[0].status, "rejected");
   const denied = await sync({ ...item, benefitId: d.taza.id }, { ...item, action: "checkin", benefitId: null }, { ...item, action: "visit", benefitId: null });
   assert.deepEqual(denied.cuerpo.results.map(r => r.status), ["rejected", "rejected", "rejected"]);
   assert.equal(denied.cuerpo.snapshot, null);
@@ -334,4 +340,43 @@ for (const legacy of [false, true]) test(`al sumar un canje solo sube la cola or
   assert.equal((await sync(canje(pass, d.almuerzo.id, "baja", { qr }))).cuerpo.error, "session_revoked");
   assert.deepEqual((await repo.listRedemptions(d.event.id)).map(r => r.benefitId), [d.desayuno.id]);
   assert.equal(redeem.mock.callCount(), 1);
+});
+
+for (const refresh of [false, true]) test(`mesa cambiada: cola mixta limitada a la última foto de esta ficha (${refresh ? "sync" : "open"}), aunque falseen la hora`, async (t) => {
+  const { networkChain } = await import("../src/server/escaner.ts");
+  const redeem = t.mock.method(networkChain, "redeem", red.redeem);
+  rutas.sync = (await import("../src/app/api/scan/sync/route.ts")).POST;
+  const d = await mesaDePrueba();
+  const { code } = d.mesa;
+  const open = async () => (await llamar("open", { code, scannerId: "celu" })).cuerpo.session.token;
+  const prior = await open();
+  const issue = async () => {
+    const { pass } = await paseDePrueba(repo, d);
+    await repo.updatePass(pass.id, { checkedInAt: ahora() });
+    return canje(pass, d.desayuno.id, `mix-${pass.id}`, { qr: await qrDe(d, pass) });
+  };
+  const known = await issue();
+  const token = refresh ? prior : await open();
+  if (refresh) {
+    const { cuerpo } = await llamar("sync", { token, items: [], snapshot: true });
+    assert.ok(cuerpo.snapshot.passes.some(p => p.id === known.passId));
+  }
+  const unseen = await issue();
+  await repo.updateBenefit(d.desayuno.id, { station: "Otra mesa" });
+  await ensureStationCodes(d.event, repo);
+  assert.equal((await llamar("open", { token })).status, 409);
+  const fresh = await issue();
+  const forged = item => ({ ...item, scannedAt: known.scannedAt });
+  const { cuerpo, status } = await llamar("sync", { token, items: [forged(fresh), known, forged(unseen)], snapshot: true });
+  assert.equal(status, 200);
+  assert.equal(cuerpo.snapshot, null);
+  assert.equal(cuerpo.tableChanged, true);
+  assert.deepEqual(cuerpo.results.map(r => [r.clientId, r.status]), [[fresh.clientId, "rejected"], [known.clientId, "synced"], [unseen.clientId, "rejected"]]);
+  assert.deepEqual((await repo.listRedemptions(d.event.id)).map(r => r.passId), [known.passId]);
+  assert.equal(redeem.mock.callCount(), 1);
+  if (!refresh) {
+    const other = await llamar("sync", { token: prior, items: [{ ...known, clientId: `other-${known.passId}` }] });
+    assert.equal(other.cuerpo.results[0].status, "rejected", "otra ficha del mismo celular no hereda la foto");
+    assert.equal((await repo.listRedemptions(d.event.id)).length, 1);
+  }
 });
