@@ -118,7 +118,7 @@ async function esperarServidor(ms = 180_000) {
 function levantarServidor() {
   const next = join(APP_DIR, "node_modules", "next", "dist", "bin", "next");
   if (!existsSync(next)) throw new Error("no encontré Next en node_modules: corré pnpm install");
-  const proc = spawn(process.execPath, [next, "dev", "-p", String(PORT)], {
+  const proc = spawn(process.execPath, [next, "dev", "--turbopack", "-p", String(PORT)], {
     cwd: APP_DIR,
     env: { ...process.env, RUMBO_DATA_DIR: DATOS, NEXT_PUBLIC_BASE_URL: BASE, RUMBO_CREATE_KEY: CLAVE_CASA },
     stdio: ["ignore", "pipe", "pipe"],

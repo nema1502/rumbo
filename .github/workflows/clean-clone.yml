@@ -113,6 +113,10 @@ jobs:
           tail -n 60 data/demo.log | sed 's/k=[^& ]*/k=(hidden)/g'
           echo "::error::The scanner did not pass its test in Chrome"
           exit 1
+      # Cuánta memoria pide la demo después de todo lo de arriba: tiene que entrar en una laptop común.
+      - name: How much memory the demo takes
+        if: runner.os == 'Linux'
+        run: ps -eo rss,args --sort=-rss | grep "[n]ext" | awk '{ total += $1 } NR <= 4 { print int($1 / 1024) " MB", $2, $3, $4 } END { print int(total / 1024) " MB in total" }'
       # Armar y llevar un evento desde un asistente. Levanta su propio servidor, así que primero se apaga la demo.
       - name: The MCP server, from an assistant
         if: runner.os == 'Linux'

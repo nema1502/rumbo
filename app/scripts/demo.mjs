@@ -189,7 +189,7 @@ async function main() {
   const log = openSync(join(APP_DIR, logFile), "w");
   console.log(`\nStarting the app on port ${port} and compiling its pages (usually under a minute)...`);
   copySite(); // la landing, que la app sirve en /
-  server = spawn(process.execPath, [nextCli, "dev", "-p", String(port)], { cwd: APP_DIR, env: process.env, stdio: ["ignore", log, log], windowsHide: true });
+  server = spawn(process.execPath, [nextCli, "dev", "--turbopack", "-p", String(port)], { cwd: APP_DIR, env: process.env, stdio: ["ignore", log, log], windowsHide: true });
   closeSync(log);
   stateFile = join(APP_DIR, "data", "demo.json");
   writeFileSync(stateFile, `${JSON.stringify({ base, pid: process.pid })}\n`, "utf8");
