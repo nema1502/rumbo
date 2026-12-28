@@ -82,6 +82,9 @@ export class SubmissionRejected extends ContractError {}
  */
 export class StaleSequence extends SubmissionRejected {}
 
+/** Venció sin haber entrado: con la red llena quedó afuera. No hizo nada ni lo va a hacer, así que se puede armar otra. */
+export class ExpiredTransaction extends SubmissionRejected {}
+
 export function parseContractCode(text: string): number | null {
   const match = /Error\(Contract, #(\d+)\)/.exec(text);
   return match ? Number(match[1]) : null;

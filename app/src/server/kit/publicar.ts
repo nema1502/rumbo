@@ -15,7 +15,7 @@
 // emite antes de que su tipo tenga contrato (importar una lista, una credencial importada que se inscribe por la
 // página), el contrato se crea en ese momento (ensureTicketTypeContract). Si algo falla, lo que ya se creó queda
 // guardado y el siguiente intento sigue desde ahí.
-import { Address, Operation, TransactionBuilder, BASE_FEE, nativeToScVal } from "@stellar/stellar-sdk";
+import { Address, Operation, TransactionBuilder, nativeToScVal } from "@stellar/stellar-sdk";
 import { isPublicKind } from "../../lib/credential-kinds.ts";
 import { BUSY, tryExclusive } from "../compartido.ts";
 import { refillSpares } from "../cuentas-listas.ts";
@@ -26,7 +26,7 @@ import { addGatePass, getEventGate } from "../presencia/tablas.ts";
 import { MAX_DISCARDED, countEventContracts, noteEventContract } from "./contratos-del-evento.ts";
 import type { EventRecord, PollarNotice, Repo, TicketType } from "../repo.ts";
 import { getSolanaPass, solanaEnabled } from "../solana/index.ts";
-import { NETWORK_PASSPHRASE, TX_TIMEOUT_SECONDS, getGate, getRpc, getSponsor, getTestAsset, prepareChannels, readDeployInfo, submitSponsored, toStroops, withSponsorLock } from "../stellar.ts";
+import { INCLUSION_FEE, NETWORK_PASSPHRASE, TX_TIMEOUT_SECONDS, getGate, getRpc, getSponsor, getTestAsset, prepareChannels, readDeployInfo, submitSponsored, toStroops, withSponsorLock } from "../stellar.ts";
 
 /** Lo que fija el contrato de una entrada al crearse. */
 export interface ContractSpec {
@@ -367,7 +367,7 @@ export const networkProvisioner: ContractProvisioner = {
     return withSponsorLock(async () => {
       const sponsor = getSponsor();
       const account = await getRpc().getAccount(sponsor.publicKey());
-      const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+      const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
         .addOperation(
           Operation.createCustomContract({
             address: new Address(sponsor.publicKey()),
