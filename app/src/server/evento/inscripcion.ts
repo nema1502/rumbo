@@ -431,7 +431,7 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
 
   // La credencial lleva el nombre guardado de la persona: a quien escribió un correo ajeno le mostraría de quién es.
   // Si lo único que tiene es esta inscripción a medias, el nombre lo puso quien la empezó y se puede corregir.
-  if (input.selfService && pollarEnabled(chain) && !confirmed && known && known.name !== name) {
+  if (input.selfService && pollarEnabled() && !confirmed && known && known.name !== name) {
     const passes = await repo.listPassesOf({ personId: known.id, account: "" });
     if (!existingPass || existingPass.importRunId || passes.length > 1) return failed("email_unconfirmed", `la persona ${known.id} ya está con otro nombre`);
     await repo.setPersonName(known.id, name);

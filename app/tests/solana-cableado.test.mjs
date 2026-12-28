@@ -366,3 +366,17 @@ for (const entrada of ["inscripción", "lista"]) {
     assert.equal(globalThis.fetch.mock.callCount(), 0);
   });
 }
+
+test("la inscripción mixta conserva el nombre si el correo no está confirmado", async (t) => {
+  const event = await eventoPublicado();
+  const tipo = (await repo.listTicketTypes(event.id)).find((p) => p.priceUsdc === 0 && p.credentialKind === "attendee");
+  process.env.RUMBO_CHAIN = "stellar";
+  t.after(() => { process.env.RUMBO_CHAIN = "solana"; });
+  const email = "resguardo@example.com";
+  const person = await repo.upsertPerson({ email, name: "Original" });
+  const result = await registerForEvent({ slug: event.slug, ticketTypeId: tipo.id, name: "Otro", email, lang: "es", selfService: true });
+  assert.deepEqual(result, { kind: "failed", reason: "email_unconfirmed", detail: `la persona ${person.id} ya está con otro nombre` });
+  assert.deepEqual(await repo.getPersonById(person.id), person);
+  assert.deepEqual(await repo.listPasses(event.id), []);
+  assert.equal(await repo.getDevAccount(person.id), null);
+});
