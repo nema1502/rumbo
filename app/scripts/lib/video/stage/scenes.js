@@ -41,7 +41,10 @@ export function problem(root, { art, takes, words }, frame) {
   const { signedUp, came, people, wooden } = art.crowd;
   const { rows, width: room } = art.crowd.seats[pick("wide", "tall")];
   const missing = signedUp - came;
-  const [EMPTIES, DARKENS, GATHERS, ENDS] = [1.5, 2.5, 4.1, 4.5];
+  // La cuenta termina de bajar a los 2,2: el número queda quieto el tiempo de leerlo, y la frase de quién paga, el doble
+  const [EMPTIES, DARKENS, GATHERS, ENDS] = [1.5, 3, 5.1, 5.5];
+  /** Cuándo llega la primera moneda. */
+  const PAID = DARKENS + 0.25;
   const floor = pick(1148, 1930);
   painted(fill(root), rings(takes.gate.facts.rings, { x: width / 2, y: 104, steps: DAWN_STEPS }));
   const night = new Wave(root, NIGHT);
@@ -97,7 +100,7 @@ export function problem(root, { art, takes, words }, frame) {
         // Quien fue se mueve apenas todo el tiempo. Lo de madera, no.
         const alive = isBare ? 0 : 1;
         const hop = Math.sin(turned * Math.PI) * wide * 0.16 + alive * Math.abs(Math.sin(t * 5.2 + index * 1.7)) * wide * 0.022;
-        const falls = DARKENS + 0.25 + turn * TICK;
+        const falls = PAID + turn * TICK;
         const pressed = turn >= 0 && t > falls ? Math.exp(-(t - falls) * 14) * wide * 0.12 : 0;
         const down = leaves * (height * 0.7 + (floor - place.y));
         element.style.transform = `translate(${place.x}px, ${place.y + rise - hop + pressed + down}px) scaleX(${Math.max(0.04, Math.abs(Math.cos(turned * Math.PI)))})`;
@@ -293,7 +296,7 @@ export function gate(root, { art, takes, words }, frame) {
   const take = takes.gate;
   const { scan, green, dawn, coin, again: next } = take.marks;
   const { yes } = take.facts.colors;
-  const [READ, WAKES, ENDS] = pick([1.5, 3, 7.5], [1, 2, 6]);
+  const [READ, WAKES, ENDS] = pick([1.5, 3, 6.5], [1, 2, 5.5]);
   painted(fill(root), ORANGE);
   const night = new Wave(root, NIGHT);
   fill(night.element, "", art.sky);
@@ -419,16 +422,17 @@ export function sponsor(root, { takes, words }, frame) {
   // La página ya dice que la gente es inventada y la plata, de prueba: encima va lo mismo, en grande
   const note = add(root, "p", "fine");
   note.dataset.pill = "";
+  note.style.fontSize = "42px";
   note.textContent = words.replayed;
   // La moneda cae justo a los dos segundos, y en el parado, a uno y medio
   const starts = coin - pick(700, 200);
   const time = cutting([[0, starts], [ENDS, starts + ENDS * 1000]]);
-  // Primero las monedas de adelante, y después cuántas personas son. Abajo de todo asoma la hoja de la página: queda afuera
+  // Primero, de cerca, cuánto pagó y cuánto le volvió; después, cuántas personas son. La hoja de la página, que asoma abajo, queda afuera
   const camera = pick(
-    [[OPENS + 0.3, { x: 1040, y: 560, zoom: 1.95 }], [OPENS + 2.1, { x: 720, y: 394, zoom: 1.03 }], [ENDS, { x: 720, y: 389, zoom: 1.062 }, (k) => k]],
+    [[OPENS + 0.3, { x: 1040, y: 560, zoom: 1.95 }], [OPENS + 1.5, { x: 1040, y: 562, zoom: 1.88 }, (k) => k], [OPENS + 2.5, { x: 720, y: 394, zoom: 1.03 }], [ENDS, { x: 720, y: 389, zoom: 1.062 }, (k) => k]],
     [[OPENS + 0.3, { x: 195, y: 520, zoom: 1.6 }], [OPENS + 1.3, { x: 195, y: 400, zoom: 1 }], [ENDS, { x: 195, y: 400, zoom: 1.03 }, (k) => k]],
   );
-  const told = pick(OPENS + 1.8, OPENS + 1.1);
+  const told = pick(OPENS + 2.2, OPENS + 1.1);
   return {
     seconds: ENDS,
     draw(t) {
@@ -456,7 +460,7 @@ export function sponsor(root, { takes, words }, frame) {
       const lower = mix(where.y, workshop.facts.truth["report-phone"].y, easeBoth(part(t, NIGHTFALL, NIGHTFALL + 0.6)));
       Object.assign(note.style, pick(
         { left: `${left + (where.x - 14) * scale}px`, top: `${top + (where.y + where.height) * scale - note.offsetHeight + 6}px` },
-        { display: "grid", alignContent: "center", left: `${left + where.x * scale - 30}px`, top: `${top + lower * scale - 10}px`, minWidth: `${where.width * scale + 60}px`, minHeight: `${where.height * scale + 20}px`, fontSize: "42px" },
+        { display: "grid", alignContent: "center", left: `${left + where.x * scale - 30}px`, top: `${top + lower * scale - 10}px`, minWidth: `${where.width * scale + 60}px`, minHeight: `${where.height * scale + 20}px` },
       ));
       note.style.visibility = t < told ? "hidden" : "";
       note.style.transform = `scale(${settle((t - told) / 0.5)})`;
@@ -617,7 +621,7 @@ export function end(root, { art, words }, frame) {
   const name = add(root, "p", "name", "Rumbo");
   name.style.fontSize = `${size}px`;
   const promise = new Words(root, words.whole[pick("wide", "tall")], { x: width / 2, y: height * pick(0.565, 0.51), size: pick(104, 116), align: "center" });
-  const lines = [[words.address, 2, pick(54, 56), "#f4efe6"], [words.built, 2.2, pick(38, 40), "#acb8c9"]].map(([text, from, fontSize, color], i) => {
+  const lines = [[words.address, 2, pick(58, 56), "#f4efe6"], [words.built, 2.2, pick(50, 44), "#c9d3e0"]].map(([text, from, fontSize, color], i) => {
     const element = add(root, "p", "fine");
     element.textContent = text;
     Object.assign(element.style, { left: "0", width: `${width}px`, textAlign: "center", top: `${height * pick(0.755, 0.69) + i * 92}px`, fontSize: `${fontSize}px`, color });

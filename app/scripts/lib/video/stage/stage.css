@@ -62,7 +62,8 @@ body { font: 600 40px/1.3 "Inter", sans-serif; color: var(--cream); }
 .terminal > div { position: absolute; inset: 62px 0 0; overflow: hidden; }
 .terminal pre { position: absolute; left: 40px; top: 26px; font: inherit; white-space: pre; transform-origin: 0 0; }
 .terminal pre > span { display: block; }
-.terminal [data-kind="asked"] { color: var(--cream); }
+/* Lo que cualquiera puede escribir se lee también en un celular */
+.terminal [data-kind="asked"] { color: var(--cream); font-size: 1.75em; line-height: 1.5; }
 .terminal [data-kind="link"] { color: #6f86a8; }
 .terminal [data-kind="ACCEPTED"] { color: #48d4b9; font-weight: 700; }
 .terminal [data-kind="REFUSED"] { color: var(--gold); font-weight: 700; }
