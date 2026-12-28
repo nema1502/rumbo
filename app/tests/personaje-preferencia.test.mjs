@@ -24,6 +24,10 @@ test("la cuenta no usa el personaje del celular; una credencial solo lo propone 
   };
   const account = panel({seed:"Ana",lang:"es",code:null});
   assert.equal(account.code,null);
+  await account.onSave(null);
+  assert.deepEqual(sent, []);
+  await panel({seed:"Ana",lang:"es",code:"123412"}).onSave("123412");
+  assert.deepEqual(sent, []);
   await account.onSave("123412");
   assert.equal(values.get("rumbo.character"),"112322");
   const pass = {seed:"B",lang:"en",passId:"p",accessKey:"test",code:null};
