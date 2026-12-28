@@ -1,0 +1,109 @@
+// Los textos de /privacidad. No van en los diccionarios de la app, que viajan a todas las pantallas: estos se mandan solo ahí.
+// Cuentan lo que el código hace hoy. Si cambia qué se guarda, quién lo ve o con qué servicios se trabaja, cambian con él, y también
+// la fecha, que está en la página.
+import type { ViewerText } from "../components/privacy/WhoSees.tsx";
+import type { Viewer } from "../components/privacy/who-sees.ts";
+import type { Lang } from "./types.ts";
+
+/** Lo que se abre en la hoja: un título y sus frases. */
+type Part = "keeps" | "seen" | "record" | "partners" | "phone" | "time";
+
+interface PrivacyText {
+  question: string;
+  viewers: Record<Viewer, ViewerText>;
+  parts: Record<Part, readonly [title: string, ...lines: string[]]>;
+  /** El dato que se ve sin abrirla. */
+  noLimit: string;
+  task: string;
+  write: string;
+  updated: string;
+}
+
+export const privacidad: Record<Lang, PrivacyText> = {
+  es: {
+    question: "¿Quién ve qué?",
+    viewers: {
+      organizer: { who: "Quien organiza", sees: "Quien organiza ve", line: "Y a qué hora entraste." },
+      gate: { who: "Puerta", sees: "La puerta ve", line: "Y si ya entraste." },
+      food: { who: "Comida", sees: "La mesa de comida ve" },
+      booth: { who: "Stand", sees: "Un stand ve", instead: "Una visita", line: "Quién sos, solo si querés." },
+      record: { who: "Cualquiera", sees: "Cualquiera ve", line: "Tu cuenta, sin tu nombre. No la podemos borrar." },
+    },
+    parts: {
+      keeps: [
+        "Qué guarda Rumbo",
+        "Tu nombre, tu correo y tu entrada. Si nos lo contás, tu equipo, lo que no comés y si la comunidad te puede escribir. Y lo que hacés en el evento: a qué hora entrás, qué retirás y qué stands visitás.",
+        "Si no te anotaste vos, te sumó quien organiza, con su lista o en la puerta.",
+        "De quien organiza, su cuenta, su nombre y lo que carga de su evento.",
+      ],
+      seen: [
+        "Quién más lo ve",
+        "La puerta y las mesas ven también tu equipo y qué credencial tenés. Quien organiza puede abrir cualquier puesto.",
+        "El stand al que le digas que sí recibe tu nombre y tu correo. Si te arrepentís salen de su lista, pero no de lo que ya bajó.",
+        "Tu equipo ve tu nombre de pila. También puede salir en la pantalla del evento, y eso se cambia desde tu credencial.",
+        "Quien tenga tu certificado puede comprobar que fuiste.",
+        "Quienes hacemos Rumbo podemos ver todo lo que se guarda.",
+      ],
+      record: [
+        "Qué queda a la vista",
+        "Stellar es un registro público: cualquiera lo puede leer, y ni vos ni Rumbo lo pueden borrar. Quedan tu cuenta, tu entrada, lo que retiraste y en qué votaciones te anotaste. Nunca tu nombre ni tu correo.",
+        "Tu voto se cuenta sin decir de quién es. Pero quien sepa cuál es tu cuenta puede ver a qué eventos fuiste.",
+      ],
+      partners: [
+        "Con quién trabajamos",
+        "La app corre en Vercel, que ve tu conexión, y los datos están en Supabase. Pollar te deja entrar con Google o con tu correo, y guarda la llave de tu cuenta. Si te anotaste sin cuenta, la guarda Rumbo.",
+        "Rumbo anota tu conexión un rato, para frenar a quien abusa. Cuando votás, tu celular también le habla a Stellar, que la ve.",
+        "No contamos visitas ni mostramos publicidad.",
+      ],
+      phone: ["Qué queda en tu celular", "Tu idioma, tu sesión y una copia cifrada de tu credencial, para abrirla sin señal."],
+      time: ["Por cuánto tiempo", "Todavía no hay un plazo: tus datos no se borran solos, tampoco al dar de baja tu credencial. Falta decidirlo, y también cómo pedir que los borremos."],
+    },
+    noLimit: "Sin plazo",
+    task: "Seguir esa tarea en GitHub",
+    write: "¿Una pregunta? Escribinos",
+    updated: "Al día el {fecha}.",
+  },
+  en: {
+    question: "Who sees what?",
+    viewers: {
+      organizer: { who: "Organizer", sees: "The organizer sees", line: "And when you came in." },
+      gate: { who: "Gate", sees: "The gate sees", line: "And if you're already in." },
+      food: { who: "Food", sees: "The food table sees" },
+      booth: { who: "Booth", sees: "A booth sees", instead: "One visit", line: "Who you are, only if you want." },
+      record: { who: "Anyone", sees: "Anyone sees", line: "Your account, not your name. We can't erase it." },
+    },
+    parts: {
+      keeps: [
+        "What Rumbo keeps",
+        "Your name, your email and your ticket. If you tell us, your team, what you don't eat and whether the community can email you. And what you do at the event: when you come in, what you pick up and which booths you visit.",
+        "If you didn't register yourself, the organizer added you, from their own list or at the gate.",
+        "From organizers: their account, their name and what they add to their event.",
+      ],
+      seen: [
+        "Who else sees it",
+        "The gate and the tables also see your team and which pass you have. The organizer can open any station.",
+        "A booth you say yes to gets your name and your email. If you change your mind they leave its list, but not what it already downloaded.",
+        "Your team sees your first name. It can also show on the event's screen, and you change that from your pass.",
+        "Whoever has your certificate can check that you were there.",
+        "The people who make Rumbo can see everything it keeps.",
+      ],
+      record: [
+        "What stays in sight",
+        "Stellar is a public record: anyone can read it, and neither you nor Rumbo can erase it. It has your account, your check-in, what you picked up and which votes you joined. Never your name or your email.",
+        "Your vote counts without saying whose it is. But whoever knows which account is yours can see which events you went to.",
+      ],
+      partners: [
+        "Who we work with",
+        "The app runs on Vercel, which sees your connection, and the data is on Supabase. Pollar lets you sign in with Google or with your email, and keeps the key to your account. If you registered without an account, Rumbo keeps it.",
+        "Rumbo writes down your connection for a while, to stop abuse. When you vote, your phone also talks to Stellar, which sees it too.",
+        "We don't count visits or show ads.",
+      ],
+      phone: ["What stays on your phone", "Your language, your session and an encrypted copy of your pass, to open it without a signal."],
+      time: ["For how long", "There is no limit yet: your data does not erase itself, not even when your pass is revoked. We still have to decide that, and also how to ask us to erase it."],
+    },
+    noLimit: "No limit yet",
+    task: "Follow that task on GitHub",
+    write: "A question? Message us",
+    updated: "Up to date on {fecha}.",
+  },
+};
