@@ -517,3 +517,10 @@ test("los argumentos del voto van en el orden y la forma del contrato", () => {
   assert.equal(voteErrorOf(error(6)), "AlreadyVoted", "el número es del contrato de la votación, no del de las credenciales");
   assert.equal(voteErrorOf(new Error("otra cosa")), null);
 });
+
+test("un evento mixto con pases Solana no ofrece ni crea votaciones Stellar", async () => {
+  const e = await evento();
+  await getDb().run("UPDATE ticket_types SET contract_id = ? WHERE id = ?", ["2".repeat(44), e.ticket.id]);
+  assert.deepEqual(await e.panel(), { status: 200, cuerpo: { available: false, ballots: [] } });
+  assert.deepEqual(await e.panel(PREGUNTA), { status: 409, cuerpo: { error: "not_available" } });
+});

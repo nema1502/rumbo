@@ -143,6 +143,8 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
   if (!ticketType || ticketType.eventId !== event.id || !isPublicKind(ticketType.credentialKind)) throw new RegistrationNotFound("ticket");
   if (ticketType.priceUsdc > 0) return failed("paid_unsupported", "la entrada paga todavía no se cobra con Pollar en Solana");
 
+  if (!isSolanaAddress(ticketType.contractId ?? event.contractId)) return failed("disabled", "la entrada no es de Solana");
+
   const attempts = registrationAttempts();
   const requester = input.clientKey ?? "local";
   if ((await attempts.blockedFor(requester)) > 0) return failed("too_many", "demasiados pedidos seguidos");
@@ -193,7 +195,8 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
     if (pass.ticketTypeId !== ticketType.id) {
       // Una credencial importada conserva su entrada: si es paga, no se la inscribe gratis.
       const own = await repo.getTicketType(pass.ticketTypeId);
-      if (!own || own.priceUsdc > 0) return failed("ticket_mismatch", `la credencial ${pass.id} es de otra entrada`);
+      const contract = own?.contractId ?? event.contractId;
+      if (!own || own.priceUsdc > 0 || (contract && !isSolanaAddress(contract))) return failed("ticket_mismatch", `la credencial ${pass.id} es de otra entrada`);
       ticketType = own;
     }
   }
@@ -207,6 +210,8 @@ export async function registerWithPollarSolana(input: PollarSolanaInput): Promis
     return failed("network", describe(error));
   }
 
+  // Una entrada importada puede haber necesitado desplegar su contrato al inscribirse.
+  if (!isSolanaAddress(typeAddress)) return failed("disabled", "la entrada no es de Solana");
   const solana = await getSolanaPass();
   try {
     pass = await issuePass(repo, pass, {

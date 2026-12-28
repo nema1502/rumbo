@@ -143,6 +143,23 @@ test("la credencial queda a nombre de la cuenta de Pollar, con el correo que tie
   assert.equal(llamadas.filter((l) => l[2] === cuenta).length, 1);
 });
 
+test("la ruta de Solana rechaza contratos Stellar antes de contar intentos o consultar Pollar", async (t) => {
+  const owner = t.mock.method(globalThis, "__rumboPollarSolanaOwner", async () => null);
+  const note = t.mock.method(registrationAttempts(), "note");
+  const before = [llamadas.length, correos.length];
+  const stellar = "C".repeat(56);
+  for (const contractId of [stellar, null]) {
+    const event = await repo.createEvent({ slug: `red-${++n}`, name: "Prueba", startsAt: "2027-01-05T19:00:00Z", place: "Prueba", organizerName: "Prueba", contractId: contractId ? direccion() : stellar });
+    const ticket = await repo.createTicketType({ eventId: event.id, name: "Gratis", priceUsdc: 0, credentialKind: "attendee", contractId });
+    const res = await llamar(event.slug, { ticketTypeId: ticket.id, address: direccion() });
+    assert.deepEqual([res.status, await res.json()], [404, { error: "disabled" }]);
+    assert.deepEqual(await repo.listPasses(event.id), []);
+  }
+  assert.equal(note.mock.callCount(), 0);
+  assert.equal(owner.mock.callCount(), 0);
+  assert.deepEqual([llamadas.length, correos.length], before);
+});
+
 test("una cuenta que no es de nadie en Pollar no se inscribe, ni una dirección que no es de Solana", async () => {
   const { event, gratis } = await eventoPublicado();
   const antes = llamadas.length;

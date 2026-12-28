@@ -9,6 +9,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { authorizePanelRequest } from "@/server/panel-sesion.ts";
 import { fromOwnSite } from "@/server/pedido.ts";
+import { isSolanaAddress } from "@/server/solana/index.ts";
 import { getRepo } from "@/server/repo.ts";
 import { canCreateBallots } from "@/server/voto/despliegue.ts";
 import type { Ballot } from "@/server/voto/tabla.ts";
@@ -29,7 +30,9 @@ export async function GET(request: NextRequest, { params }: Context) {
   const { slug } = await params;
   const auth = await authorizePanelRequest(request, slug);
   if (auth.response) return auth.response;
-  return NextResponse.json({ available: canCreateBallots(), ballots: (await eventBallots(auth.event.id)).map(view) }, { headers: NO_STORE });
+  const available = canCreateBallots() && !(await getRepo().listTicketTypes(auth.event.id))
+    .some(type => isSolanaAddress(type.contractId ?? auth.event.contractId));
+  return NextResponse.json({ available, ballots: (await eventBallots(auth.event.id)).map(view) }, { headers: NO_STORE });
 }
 
 export async function POST(request: NextRequest, { params }: Context) {
