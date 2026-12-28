@@ -124,10 +124,13 @@ test("sin la clave de esa credencial no se sabe nada, y una dada de baja no la p
 test("se la lleva a su billetera una sola vez", async () => {
   const evento = await unEvento();
   const ana = await alguien(evento);
-  const mia = billetera();
+  // Dirección sintética válida terminada en A: el caso inválido debe modificarla igual.
+  const { StrKey } = await import("@stellar/stellar-sdk");
+  const mia = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 2));
+  assert.ok(mia.endsWith("A"));
   assert.deepEqual(await lleva(ana, mia), { status: 404, error: "not_found" }, "todavía no la tiene");
   await pide(ana);
-  for (const mala of ["", "hola", "0x8007221ab6bdb20496eb74d038cbc5d590d1bea9", `${mia.slice(0, -1)}A`, Keypair.random().secret(), ana.cuenta]) {
+  for (const mala of ["", "hola", "0x8007221ab6bdb20496eb74d038cbc5d590d1bea9", `${mia.slice(0, -1)}B`, Keypair.random().secret(), ana.cuenta]) {
     assert.deepEqual(await lleva(ana, mala), { status: 400, error: "wallet" }, mala);
   }
   const { status, badge } = await lleva(ana, ` ${mia} `);
