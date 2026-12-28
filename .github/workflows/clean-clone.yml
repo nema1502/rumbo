@@ -71,14 +71,27 @@ jobs:
           show() { sed 's/k=[^&]*/k=(hidden)/' "$RUNNER_TEMP/demo.log"; }
           for _ in $(seq 150); do
             if grep -q "Rumbo is running" "$RUNNER_TEMP/demo.log"; then
-              show
-              exit 0
+              running=1
+              break
             fi
             kill -0 "$demo" 2> /dev/null || break
             sleep 4
           done
           show
-          echo "::error::pnpm demo did not start"
+          if [ -z "${running:-}" ]; then
+            echo "::error::pnpm demo did not start"
+            exit 1
+          fi
+          # El evento guiado es lo primero que se abre: con su auspicio, su votación y su informe, o esto no sirve.
+          for _ in $(seq 60); do
+            if grep "The sponsorship of the guided event is open" "$RUNNER_TEMP/demo.log"; then
+              exit 0
+            fi
+            grep "is missing something" "$RUNNER_TEMP/demo.log" && break
+            sleep 5
+          done
+          tail -n 30 data/demo-guided.log | sed 's/k=[^& ]*/k=(hidden)/g'
+          echo "::error::The guided sample event did not get ready"
           exit 1
       - run: pnpm verify
       - run: pnpm race
