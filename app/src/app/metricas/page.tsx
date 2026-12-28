@@ -6,7 +6,7 @@ import { dashboard } from "@/server/metricas.ts";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page({ searchParams }: { searchParams?: Promise<{ dias?: string | string[] }> } = {}) {
+export default async function Page({ searchParams }: { searchParams?: Promise<{ dias?: string | string[] }> }) {
   if (!await teamAccess()) notFound();
   return <Metricas lang={await getLang()} data={await dashboard((await searchParams)?.dias)} />;
 }
