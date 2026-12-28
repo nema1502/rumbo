@@ -12,7 +12,7 @@ import { chainText } from "@/lib/cadena.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 
 /** El día en que los textos se compararon con el código por última vez. */
-const UPDATED = "2026-12-27";
+const UPDATED = "2026-12-28";
 
 const PARTS = [
   ["keeps", "list"],

@@ -30,6 +30,7 @@
     "vote": "node scripts/votacion-testnet.mjs",
     "presence": "node scripts/presence.mjs",
     "door": "node scripts/puerta-testnet.mjs",
+    "badge": "node scripts/insignia.mjs",
     "demo:sponsor": "node scripts/evento-auspicio.mjs",
     "practice": "node scripts/evento-practica.mjs",
     "race": "node scripts/dos-mesas.mjs",

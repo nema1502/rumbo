@@ -102,6 +102,7 @@ jobs:
       - run: pnpm vote
       - run: pnpm presence
       - run: pnpm door
+      - run: pnpm badge
       - run: pnpm crowd
       - run: pnpm replay
       # Un día de muestra corto. Si la red lo corta por la mitad, la segunda vez sigue desde donde quedó.

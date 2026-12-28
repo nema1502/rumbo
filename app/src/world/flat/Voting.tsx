@@ -18,7 +18,7 @@ function BallotBox({ c }: { c: Paint }) {
 export function Lighthouse({ c }: { c: Paint }) {
   return (
     <>
-      <g fill={c("gold")} opacity={c("glow")}>
+      <g className="flat-beam" fill={c("gold")} opacity={c("glow")}>
         {/* El haz se pierde con la distancia: son cuatro, uno adentro del otro */}
         {[0.42, 0.62, 0.82, 1].map((reach) => (
           <path key={reach} d="M0 0 84-17A86 44 0 0 1 84 21ZM0 0-78-11A80 34 0 0 0-78 17Z" transform={`translate(0 -51) scale(${reach})`} opacity=".1" />
@@ -49,7 +49,7 @@ export function Observatory({ c }: { c: Paint }) {
   return (
     <>
       {/* La luz que sale para arriba, por donde se van las estrellas */}
-      <g fill={c("bulb")}>
+      <g className="flat-beam" fill={c("bulb")}>
         {[0.55, 0.78, 1].map((reach) => (
           <path key={reach} d="M-2.6 0-17-46A24 10 0 0 1 17-46L2.6 0Z" transform={`translate(15.6 -52.5) rotate(38) scale(${reach})`} opacity=".1" />
         ))}
