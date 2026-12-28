@@ -7,6 +7,17 @@ const { getMailer, ResendMailer, sendGuarded } = await import("../src/server/mai
 const { getDb } = await import("../src/server/base/index.ts");
 const { buildPassEmail } = await import("../src/server/evento/correo.ts");
 const { buildImportedEmail } = await import("../src/server/kit/correo.ts");
+for (const [lang, advice] of [
+  ["es", "Antes de salir, guardá tu credencial en la pantalla de inicio."],
+  ["en", "Before you head out, add your pass to your home screen."],
+]) test(`${lang}: el correo de inscripción y el de lista aconsejan guardar la credencial antes de salir`, () => {
+  const event = { name: "Expo", startsAt: new Date().toISOString(), timezone: "UTC", place: "Sala" };
+  for (const build of [buildPassEmail, buildImportedEmail]) {
+    const mail = build({ event, person: { name: "Ana", email: "ana@example.org" }, ticketType: { priceUsdc: 0, credentialKind: "attendee" }, lang, url: "/p/privado" });
+    for (const body of [mail.text, mail.html]) assert.ok(body.includes(advice));
+  }
+});
+
 const from = "rumbo@mail.test";
 const key = "re_synthetic";
 const mail = { to: "ana@example.org", subject: "Entrada", text: "privado", html: "<p>privado</p>" };
@@ -95,6 +106,7 @@ for (const [lang, build] of [["es", buildPassEmail], ["en", buildImportedEmail]]
   assert.equal(await sendGuarded(mensaje, lang, "p", lang, resend), "confirmation");
   const body = JSON.parse(llamadas.at(-1).init.body);
   assert.match(body.text, /ExpoSur/);
+  assert.doesNotMatch(body.text, /pantalla de inicio|home screen/i);
   assert.doesNotMatch(body.text, /\r|\u202e|privado/);
   assert.deepEqual(Object.keys(body).sort(), ["from", "subject", "text", "to"]);
 });

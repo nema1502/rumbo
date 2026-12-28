@@ -203,7 +203,7 @@ export const evento = {
     "evento.correo.cuando": "{fecha}, en {lugar}.",
     "evento.correo.enlace": "Tu credencial:",
     "evento.correo.abrir": "Abrir mi credencial",
-    "evento.correo.mostra": "Mostrá el QR en la puerta y en cada canje. Este enlace es personal: guardá el correo.",
+    "evento.correo.mostra": "Mostrá el QR en la puerta y en cada canje. Este enlace es personal: guardá el correo. Antes de salir, guardá tu credencial en la pantalla de inicio.",
     "evento.correo.noFuiste": "Si no te inscribiste, ignorá este correo.",
     "evento.correo.firma": "Rumbo",
 
@@ -404,7 +404,7 @@ export const evento = {
     "evento.correo.cuando": "{fecha}, at {lugar}.",
     "evento.correo.enlace": "Your pass:",
     "evento.correo.abrir": "Open my pass",
-    "evento.correo.mostra": "Show the QR code at the door and at every redemption. This link is personal: keep this email.",
+    "evento.correo.mostra": "Show the QR code at the door and at every redemption. This link is personal: keep this email. Before you head out, add your pass to your home screen.",
     "evento.correo.noFuiste": "If you did not register, ignore this email.",
     "evento.correo.firma": "Rumbo",
 
