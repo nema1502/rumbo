@@ -35,6 +35,10 @@ body:has(.pass-sheet) > .pie { display: none; }
 /* ---------- Llevársela: cuatro redondeles ---------- */
 
 .tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+/* Con el certificado, que aparece al entrar, son cinco: tres y dos */
+.tools:has(> :nth-child(5)) { grid-template-columns: repeat(6, 1fr); row-gap: 24px; }
+.tools:has(> :nth-child(5)) > * { grid-column: span 2; }
+.tools:has(> :nth-child(5)) > :nth-child(4) { grid-column: 2 / span 2; }
 .tools :is(a.tool, button.tool, .tool > summary) {
   display: grid; align-content: start; justify-items: center; gap: 10px; width: 100%; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 24px; background: none; color: var(--tinta);
   font: 700 1rem/1.15 var(--texto); text-align: center; text-decoration: none; text-wrap: balance; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -61,6 +65,9 @@ body:has(.pass-sheet) > .pie { display: none; }
 .fold[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
 .fold-inside { display: grid; gap: 14px; justify-items: start; padding: 2px 0 24px; color: var(--tinta-2); }
 .fold-inside > :is(ul, form, div, details) { width: 100%; }
+/* Los enlaces al registro público (Records.tsx) */
+.records { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; padding: 0; list-style: none; }
+.records .enlace { padding: 0; color: var(--tinta); font-weight: 700; text-decoration: underline; text-underline-offset: 5px; overflow-wrap: anywhere; }
 
 /* Tu equipo */
 .equipo-nombre { font: 800 1.5rem/1.1 var(--display); color: var(--tinta); overflow-wrap: anywhere; }

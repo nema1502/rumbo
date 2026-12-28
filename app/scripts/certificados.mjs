@@ -12,13 +12,14 @@
 //                                      Windows; Noto Sans, DejaVu Sans, Liberation Sans o Arial con fontconfig.
 //   --fuente-respaldo-archivo <.ttf>   el archivo de esa fuente, para saber qué letras cubre antes de compilar
 // Sin --salida, quedan en data/certificados/<slug>/ (fuera del repositorio: llevan nombres), con un
-// indice.csv (pase, nombre, archivo) para mandarlos. --base es la dirección pública de la app: el QR
+// indice-<idioma>.csv privado (pase, nombre, correo, archivo) para mandarlos. --base es la dirección pública de la app: el QR
 // apunta ahí (por defecto NEXT_PUBLIC_BASE_URL).
 import { availableParallelism } from "node:os";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { APP_DIR } from "./lib/env.mjs";
+import { writeCertificateIndex } from "./lib/certificados-indice.mjs";
 import { renderCertificado } from "./lib/certificado-pdf.mjs";
 import { chooseNameFonts, findFallbackFont, readFontCoverage } from "./lib/fuentes.mjs";
 import { openEvent, reportFromFile } from "./lib/informe-datos.mjs";
@@ -36,12 +37,6 @@ const { values } = parseArgs({
     "fuente-respaldo-archivo": { type: "string" },
   },
 });
-
-/** Una celda de CSV sin fórmulas (lo mismo que hace el CSV del panel). */
-const cell = (value) => {
-  const text = /^[=+\-@\t\r]/.test(String(value)) ? `'${value}` : String(value);
-  return /[",;\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
 
 /** La fuente del nombre en el certificado (certificado.tex usa \rumboCifra: Bricolage Grotesque 96pt Bold). */
 const NAME_FONT_FILE = join(INFORMES_DIR, "fuentes", "BricolageGrotesque96pt-Bold.ttf");
@@ -88,7 +83,7 @@ try {
   if (needsFallback && fallback) console.log(`Algunos nombres llevan letras que Bricolage Grotesque no tiene: van en ${fallback.name}${fallback.file ? ` (${fallback.file})` : ""}.`);
 
   const dir = salidaArg ?? join(APP_DIR, "data", "certificados", event.slug || "evento");
-  mkdirSync(dir, { recursive: true });
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
   const started = Date.now();
   const limit = Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2)));
   const warnings = [];
@@ -98,9 +93,7 @@ try {
     for (const p of problems) warnings.push(`${a.passId} (${a.name}): ${p}`);
     return file;
   });
-  const header = lang === "en" ? ["pass", "name", "file"] : ["pase", "nombre", "archivo"];
-  const rows = attendees.map((a, i) => [a.passId, a.name, files[i]]);
-  writeFileSync(join(dir, `indice-${lang}.csv`), `﻿${[header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n")}\r\n`);
+  writeCertificateIndex(dir, attendees, files, lang);
   console.log(`${files.length} certificados en ${dir} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
   if (unwritable.length > 0) {
     console.warn(

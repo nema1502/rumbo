@@ -14,7 +14,10 @@ and the sponsor pays for each person who came.
 
 **[Play it in a minute](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en)** | [Watch it](https://rumbo-eventos.vercel.app/assets/mvp-en.mp4) | [How to run](#how-to-run) | [Evidence](docs/evidence.md) | [For judges](docs/for-judges.md) | [Español](README.es.md)
 
-<img src="docs/img/event-day-en.webp" alt="Six phone screens of the same person: the event as an island, the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Nobody knows which one is yours" width="100%">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/rumbo-en-still.webp">
+  <img src="docs/img/rumbo-en.webp" alt="Three phones at the same moment. The attendee shows a QR code at night. The gate reads it and turns green: Checked in. The sun comes up, the attendee crosses a bridge to the island, and the count says: With you, we're 20. The gate reads the same pass again and turns yellow: Already in. A coin lands, and on the third phone the sponsor goes from 19 to 20 people counted, each one standing on a coin." width="100%">
+</picture>
 
 </div>
 
@@ -27,6 +30,8 @@ and the sponsor pays for each person who came.
 3. **Go back to your pass.** The sun comes up, you cross the bridge, and the sponsor has just paid 1 test USDC for your visit.
 4. **Vote in secret**, and open the report that the sponsor gets: numbers, and no names.
 
+<img src="docs/img/event-day-en.webp" alt="Six phone screens of the same person: the event as an island, the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Nobody knows which one is yours" width="100%">
+
 **[Watch a whole day in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en).** 142 made-up people arrive, eat, vote and leave. It took three hours on 27 December, and [1,115 real transactions on testnet](docs/evidence.md). At the end, the app, the contracts and the balances said the same.
 
 In this event any phone can open the gate, and our server keeps the sponsor's test account. So it shows how it works, not the full guarantee. That one is [`pnpm presence`](docs/presence.md), where each side keeps its own keys.
@@ -36,6 +41,10 @@ In this event any phone can open the gate, and our server keeps the sponsor's te
 Inviting people is easy. The rest of the day still runs on paper and a spreadsheet, and a week later the sponsor gets a number that someone remembers.
 
 One of us has hosted [18 community events](https://luma.com/user/usr-SGB2SamT5N12kpW) since October 2025. At the workshop of 22 August, **49 guests were confirmed and 35 were checked in**. [We replayed that Saturday on Rumbo](docs/replay.md), with invented names: a sponsor who pays per person pays for 35, and the money of the other 14 goes back.
+
+That day's guest list also says 35. But the organizer writes that list, and in a deal like this one the organizer is also who gets paid. **Here, two phones sign for each person.**
+
+Paying per person who came is not our idea. MLH pays the organizers of its Hacktoberfest events back [for each verified check-in](https://hacktoberfest-handbook.mlh.com/reimbursements), only on its own platform. A [Microsoft offer for user groups](https://plainsightevents.com/microsoft) covers food at 15 dollars per person, and asks for the number and a photo. At that price, the 14 empty seats of that Saturday are 210 dollars.
 
 Rumbo is for people who run free community events of 30 to 500 people with a sponsor: meetups, hackathons, university clubs, Stellar chapters. [Who else has this problem, and what is still a guess](docs/why.md).
 
@@ -154,7 +163,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 **Rumbo has not run a live event yet, and has no customers.** It runs on testnet only, with test money and no external audit.
 
 - **Works:** everything in the list above, and also the API, the MCP server, booths, teams and the raffle list.
-- **Works, but you have to know:** our server holds the door key and, in the app, the sponsor's test account. With few voters, a secret vote can be guessed, so the app asks for ten at least. Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on an iPhone, or on many phones at a real venue. Sign-in with Google depends on [Pollar](https://pollar.xyz).
+- **Works, but you have to know:** our server holds the door key and, in the app, the sponsor's test account. Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few. With few voters, a secret vote can be guessed, so the app asks for ten at least. Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on an iPhone, or on many phones at a real venue. Sign-in with Google depends on [Pollar](https://pollar.xyz).
 - **Missing:** the email with the pass, a sponsor who signs with their own wallet, a door key that the organizer holds, refunds, payment in local currency, and mainnet.
 
 [The full list](docs/status.md), piece by piece, and the [threat model](docs/threat-model.md).

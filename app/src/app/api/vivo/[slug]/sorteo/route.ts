@@ -8,7 +8,7 @@
 // lista congelada, el GET devuelve esa: es la que se proyectó y la que se sortea. Este módulo no sortea.
 import { NextResponse, type NextRequest } from "next/server";
 import { authorizePanelRequest } from "@/server/panel-sesion.ts";
-import { freezeRaffleList, getRaffleList, raffleListCsv, thawRaffleList, type RaffleList } from "@/server/vivo.ts";
+import { freezeRaffleList, getRaffleList, raffleListCsv, RaffleWinnerRecorded, thawRaffleList, type RaffleList } from "@/server/vivo.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -46,13 +46,18 @@ export async function POST(request: NextRequest, { params }: Context) {
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
-  if (body.action === "freeze") {
-    const list = await freezeRaffleList(auth.event, body.all === true ? "all" : "attendees");
-    return NextResponse.json(list, { headers: NO_STORE });
-  }
-  if (body.action === "thaw") {
-    await thawRaffleList(auth.event);
-    return NextResponse.json({ frozenAt: null }, { headers: NO_STORE });
+  try {
+    if (body.action === "freeze") {
+      const list = await freezeRaffleList(auth.event, body.all === true ? "all" : "attendees");
+      return NextResponse.json(list, { headers: NO_STORE });
+    }
+    if (body.action === "thaw") {
+      await thawRaffleList(auth.event);
+      return NextResponse.json({ frozenAt: null }, { headers: NO_STORE });
+    }
+  } catch (error) {
+    if (error instanceof RaffleWinnerRecorded) return NextResponse.json({ error: "winner_recorded" }, { status: 409, headers: NO_STORE });
+    throw error;
   }
   return NextResponse.json({ error: "bad_request" }, { status: 400 });
 }

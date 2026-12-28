@@ -14,7 +14,10 @@ y quien auspicia paga por cada persona que fue.
 
 **[Jugalo en un minuto](https://rumbo-eventos.vercel.app/e/hackaton-de-la-comunidad?lang=es)** | [Miralo](https://rumbo-eventos.vercel.app/assets/mvp-es.mp4) | [Correlo](#correlo) | [Evidencia](docs/evidence.md) | [English](README.md)
 
-<img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular de la misma persona: el evento como una isla, la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles donde nadie sabe cuál es el tuyo" width="100%">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/rumbo-es-still.webp">
+  <img src="docs/img/rumbo-es.webp" alt="Tres celulares en el mismo momento. Quien llega muestra un QR, de noche. La puerta lo lee y se pone verde: Entró. Amanece, la persona cruza un puente hacia la isla y la cuenta dice: Con vos somos 16. La puerta lee otra vez la misma credencial y se pone amarilla: Ya entró. Cae una moneda, y en el tercer celular quien auspicia pasa de 15 a 16 personas contadas, cada una parada en su moneda." width="100%">
+</picture>
 
 </div>
 
@@ -27,6 +30,8 @@ y quien auspicia paga por cada persona que fue.
 3. **Volvé a tu credencial.** Amanece, cruzás el puente, y quien auspicia acaba de pagar 1 USDC de prueba por tu visita.
 4. **Votá en secreto** y abrí el informe que recibe quien auspicia: números, y ningún nombre.
 
+<img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular de la misma persona: el evento como una isla, la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles donde nadie sabe cuál es el tuyo" width="100%">
+
 **[Mirá un día entero en un minuto](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=es).** 142 personas inventadas llegan, comen, votan y se van. Fueron tres horas, el 27 de diciembre, y [1.115 transacciones de verdad en la red de prueba](docs/evidence.md), en inglés. Al final, la app, los contratos y los saldos dijeron lo mismo.
 
 En este evento cualquier celular puede abrir la puerta, y la cuenta de prueba de quien auspicia la guarda nuestro servidor. O sea que muestra cómo funciona, no la garantía completa. Esa es [`pnpm presence`](docs/presence.md), donde cada parte guarda sus propias llaves.
@@ -36,6 +41,10 @@ En este evento cualquier celular puede abrir la puerta, y la cuenta de prueba de
 Invitar es fácil. El resto del día sigue en papel y en una planilla, y una semana después quien auspicia recibe un número que alguien recuerda.
 
 En el equipo hay quien organizó [18 eventos de comunidad](https://luma.com/user/usr-SGB2SamT5N12kpW) desde octubre de 2025. Al taller del 22 de agosto **confirmaron 49 personas y entraron 35**. [Repetimos ese sábado en Rumbo](docs/replay.md), con nombres inventados: quien auspicia y paga por persona paga por 35, y la plata de las otras 14 vuelve.
+
+La lista de ese día también dice 35. Pero esa lista la escribe quien organiza, y en un trato así es también quien cobra. **Acá firman dos celulares por cada persona.**
+
+Pagar por quien fue no lo inventamos nosotros. MLH les devuelve la plata a quienes organizan sus eventos de Hacktoberfest [por cada entrada verificada](https://hacktoberfest-handbook.mlh.com/reimbursements), solo en su propia plataforma. Una [oferta de Microsoft para comunidades](https://plainsightevents.com/microsoft) cubre la comida a 15 dólares por persona, y pide el número y una foto. A ese precio, los 14 lugares vacíos de aquel sábado son 210 dólares.
 
 Rumbo es para quienes organizan eventos gratis de comunidad, de 30 a 500 personas, con alguien que auspicia: meetups, hackatones, clubes universitarios, capítulos de Stellar. [Quién más tiene este problema, y qué sigue siendo una hipótesis](docs/why.md), en inglés.
 
@@ -154,7 +163,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 **Rumbo todavía no operó ningún evento real, y no tiene clientes.** Corre solo en la red de prueba, con plata de prueba y sin auditoría externa.
 
 - **Anda:** todo lo de la lista de arriba, y también la API, el servidor MCP, los stands, los equipos y la lista del sorteo.
-- **Anda, pero hay que saberlo:** nuestro servidor guarda la llave de la puerta y, en la app, la cuenta de prueba de quien auspicia. Con pocos votantes, un voto secreto se puede adivinar: por eso la app pide diez como mínimo. El escáner sin conexión se probó en Chrome y en [un Android de verdad](https://github.com/nema1502/rumbo/issues/165), todavía no en un iPhone ni en muchos celulares en un lugar de verdad. El ingreso con Google depende de [Pollar](https://pollar.xyz).
+- **Anda, pero hay que saberlo:** nuestro servidor guarda la llave de la puerta y, en la app, la cuenta de prueba de quien auspicia. Para quien auspicia cuentan solo las personas que abren su credencial en su propio celular: con una lista importada pueden ser pocas. Con pocos votantes, un voto secreto se puede adivinar: por eso la app pide diez como mínimo. El escáner sin conexión se probó en Chrome y en [un Android de verdad](https://github.com/nema1502/rumbo/issues/165), todavía no en un iPhone ni en muchos celulares en un lugar de verdad. El ingreso con Google depende de [Pollar](https://pollar.xyz).
 - **Falta:** el correo con la credencial, que quien auspicia firme con su propia billetera, una llave de la puerta que guarde quien organiza, devoluciones, pagos en moneda local y la red principal.
 
 [La lista completa](docs/status.md), pieza por pieza, y el [modelo de amenazas](docs/threat-model.md), los dos en inglés.
