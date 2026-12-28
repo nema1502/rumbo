@@ -4,26 +4,13 @@ import { boliviaDay, metricFacts } from "./metricas.ts";
 /** #40: dentro de la transacción y antes de separar identidades. Nunca se reescribe un día cerrado. */
 export async function guardarDias(tx: Db, nowMs: number): Promise<void> {
   const yesterday = boliviaDay(nowMs - 86400000);
-  // El índice se cierra con la foto. No volver a consultar la elegibilidad de premios históricos.
+  // Solo cambia el recuento de personas al separar identidades. El resto sigue en vivo.
   await tx.run(`${metricFacts(tx, true)}
-    INSERT INTO metric_raffle_days (day, event_id)
-    SELECT DISTINCT day, raffle_id FROM dated WHERE metric = 'prizes'
-      AND day > COALESCE((SELECT MAX(day) FROM metric_days), '') AND day <= ?
-    ON CONFLICT (day, event_id) DO NOTHING`, [yesterday]);
-  // El último día, aunque esté vacío, marca hasta dónde llega la foto. Los demás ceros
-  // son implícitos: no se genera una serie de días a partir de fechas de los eventos.
-  await tx.run(`${metricFacts(tx, true)},
-    pending_days AS (
-      SELECT * FROM dated WHERE day > COALESCE((SELECT MAX(day) FROM metric_days), '') AND day <= ?
-    ),
-    counts AS (
-      SELECT day, metric, COUNT(*) AS amount FROM pending_days GROUP BY day, metric
-      UNION ALL SELECT day, 'raffleEvents', COUNT(*) FROM metric_raffle_days
-        WHERE day > COALESCE((SELECT MAX(day) FROM metric_days), '') AND day <= ? GROUP BY day
-    )
     INSERT INTO metric_days (day, metric, amount)
-    SELECT day, metric, amount FROM counts WHERE TRUE
-    ON CONFLICT (day, metric) DO NOTHING`, [yesterday, yesterday]);
+    SELECT day, 'people', COUNT(*) FROM dated WHERE metric = 'people'
+      AND day > COALESCE((SELECT MAX(day) FROM metric_days WHERE metric = 'people'), '') AND day <= ?
+    GROUP BY day ON CONFLICT (day, metric) DO NOTHING`, [yesterday]);
+  // El último día, aunque esté vacío, marca hasta dónde llega la foto.
   await tx.run(`INSERT INTO metric_days (day, metric, amount) VALUES (?, 'people', 0)
     ON CONFLICT (day, metric) DO NOTHING`, [yesterday]);
 

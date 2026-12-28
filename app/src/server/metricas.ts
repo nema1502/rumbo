@@ -65,7 +65,7 @@ export function metricFacts(db: Db, migrated: boolean) {
     dated AS (SELECT ${localDay} AS day, metric, raffle_id FROM facts)`;
 }
 
-/** Días de Bolivia, ambos inclusive. Fuera de la foto se usa el estado actual. */
+/** Días de Bolivia, ambos inclusive. Solo se congela la cantidad de personas. */
 export async function getMetrics(first: string, last: string) {
   const start = midnight(first), end = midnight(last);
   if (end < start) throw new RangeError("Invalid period");
@@ -76,22 +76,18 @@ export async function getMetrics(first: string, last: string) {
   const migrated = Boolean(await db.one(db.dialect === "sqlite"
     ? "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'metric_days'"
     : "SELECT 1 WHERE to_regclass('metric_days') IS NOT NULL"));
-  // El índice cerrado permite deduplicar con los días vivos sin exponer claves en la respuesta.
-  const cutoff = migrated ? "COALESCE((SELECT MAX(day) FROM metric_days), '')" : "''";
-  const rows = await db.all(`${metricFacts(db, migrated)},
-    period AS (SELECT * FROM dated WHERE day BETWEEN ? AND ?)
-    SELECT day, metric, raffle_id, COUNT(*) AS n FROM period WHERE day > ${cutoff} GROUP BY day, metric, raffle_id
-    ${migrated ? `UNION ALL SELECT day, metric, NULL, amount FROM metric_days WHERE day BETWEEN ? AND ?
-      UNION ALL SELECT day, 'savedRaffle', event_id, 0 FROM metric_raffle_days WHERE day BETWEEN ? AND ?` : ""}`,
-    migrated ? [first, last, first, last, first, last] : [first, last]);
+  const cutoff = migrated ? "COALESCE((SELECT MAX(day) FROM metric_days WHERE metric = 'people'), '')" : "''";
+  const rows = await db.all(`${metricFacts(db, migrated)}
+    SELECT day, metric, raffle_id, COUNT(*) AS n FROM dated
+    WHERE day BETWEEN ? AND ? AND (metric <> 'people' OR day > ${cutoff})
+    GROUP BY day, metric, raffle_id
+    ${migrated ? `UNION ALL SELECT day, metric, NULL, amount FROM metric_days
+      WHERE metric = 'people' AND day BETWEEN ? AND ?` : ""}`,
+    migrated ? [first, last, first, last] : [first, last]);
 
   // Cada fila de premios representa un evento en un día. En el período puede repetirse.
   const raffles = new Set<string>();
   for (const row of rows) {
-    if (row.metric === "savedRaffle") {
-      raffles.add(String(row.raffle_id));
-      continue;
-    }
     const counts = days.get(String(row.day))!;
     const metric = row.metric as keyof Counts;
     counts[metric] += Number(row.n);
