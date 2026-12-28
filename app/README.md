@@ -40,7 +40,7 @@ You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation).
 | [`src/components`](src/components) | The interface: `escaner` is the scanner, `entry` the event and its sign-up, `pass` the pass and the arrival, `panel` the organizer's side, `voto` the vote, `world` the screens around the island. [`aura`](src/components/aura/README.md) is what every scene shares |
 | [`src/world`](src/world) | The island of each event: its places, what a set of totals means, and how it is drawn. `engine` is the 3D one and `flat` the drawing |
 | [`src/lib`](src/lib) | What runs in the browser and on the server: the QR format, the offline queue, the proof |
-| [`src/server`](src/server) | What runs only on the server. `repo.ts` reads and writes the data, on SQLite or Postgres. [`stellar.ts`](src/server/stellar.ts) talks to the network, and lists what is in each file of `stellar/` |
+| [`src/server`](src/server) | What runs only on the server. [`repo.ts`](src/server/repo.ts) reads and writes the data, on SQLite or Postgres. [`stellar.ts`](src/server/stellar.ts) talks to the network. Each one lists what is in the folder with its name |
 | [`src/i18n`](src/i18n) | Every text people see, in Spanish and English |
 | [`scripts`](scripts) | The commands above, the sample event and the screenshots |
 | [`tests`](tests) | More than 900 tests that need no network |
@@ -58,6 +58,7 @@ Function names and types are in English. File names and comments are in Spanish,
 | `voto`, `votacion` | vote, ballot | | `auspicia` | sponsors |
 | `cola` | queue | | `kit`, `plantilla` | event templates |
 | `cuentas`, `turnos` | accounts, turns | | `llamadas`, `envio` | calls, sending |
+| `filas`, `tipos` | rows, types | | `errores`, `correos` | errors, emails |
 
 More in English: [the architecture](../docs/architecture.md), [the threat model](../docs/threat-model.md), [the guide for organizers](../docs/guia/organize.md) and [how to contribute](../CONTRIBUTING.md).
 
