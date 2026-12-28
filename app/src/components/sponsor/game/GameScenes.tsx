@@ -64,6 +64,11 @@ export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gest
   // Con las tres leídas no llega nadie más: sigue la trampa.
   const guest = comeIn(state?.people ?? []).length < PEOPLE_TO_READ ? visitor : null;
   const { last, isReading, read } = useReading(guest, onRead);
+  // Un golpecito cuando la red confirma cada pago.
+  const settled = spent.filter(({ isFirm }) => isFirm).length;
+  useEffect(() => {
+    if (settled > 0) tick(6);
+  }, [settled]);
   // Cada golpe contra el frasco se siente en la mano, y el no, mucho más.
   useEffect(() => {
     if (step === "refused") tick([40, 50, 40, 50, 160]);

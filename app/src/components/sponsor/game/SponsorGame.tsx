@@ -9,7 +9,14 @@ import { GameTrouble } from "./GameTrouble.tsx";
 import { coinsOf } from "./steps.ts";
 import { useGame } from "./useGame.ts";
 
-export function SponsorGame({ deal, look }: { deal: Deal; look: WorldLook }) {
+interface SponsorGameProps {
+  deal: Deal;
+  look: WorldLook;
+  /** El evento de muestra, para quien no puede jugar ahora. */
+  sample: string | null;
+}
+
+export function SponsorGame({ deal, look, sample }: SponsorGameProps) {
   const { view, gesture, stuck, visitor, prepare, deposit, read, cheat, finish } = useGame(deal);
   const [hasSeenEnd, setSeenEnd] = useState(false);
   /** El juego que ya terminó y se dejó atrás para jugar otro: cada uno es un puesto distinto en la puerta. */
@@ -18,7 +25,7 @@ export function SponsorGame({ deal, look }: { deal: Deal; look: WorldLook }) {
 
   if (stuck) {
     const coins = coinsOf(view.state, deal.maxPeople, Number(deal.perPerson)).filter(({ place }) => place === "jar");
-    return <GameTrouble look={look} kind={stuck.kind} coins={coins} onAgain={stuck.again} />;
+    return <GameTrouble look={look} kind={stuck.kind} coins={coins} sample={sample} onAgain={stuck.again} />;
   }
   const isLeft = view.state?.phase === "closed" && view.state.station === leftBehind;
   const state = isLeft ? null : view.state;

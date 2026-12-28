@@ -67,6 +67,7 @@ export const auspiciar = {
     "auspiciar.ver.creer": "Lo que todavía hay que creernos",
     "auspiciar.ver.creer.pagina": "Esta página la sirve Rumbo: confiás en que hace lo que muestra. El código es abierto.",
     "auspiciar.ver.creer.gente": "La gente es inventada y la plata es de prueba.",
+    "auspiciar.ver.detalle": "Cómo funciona, en inglés",
 
     // Cuando algo no se puede
     "auspiciar.falla.offline.titulo": "Te quedaste sin señal.",
@@ -76,7 +77,7 @@ export const auspiciar = {
     "auspiciar.falla.full.titulo": "Por hoy, hasta acá.",
     "auspiciar.falla.full.texto": "Se terminó la plata de prueba. Mañana hay más.",
     "auspiciar.falla.over.titulo": "Este juego ya cerró.",
-    "auspiciar.falla.over.texto": "Mientras tanto, entrá al evento de muestra.",
+    "auspiciar.falla.over.texto": "Mientras vuelve, entrá a un evento.",
     "auspiciar.falla.changed.titulo": "Tu celular no firmó.",
     "auspiciar.falla.changed.texto": "Lo que llegó no era lo que ves. Empezá de nuevo.",
     "auspiciar.falla.seguir": "Seguir",
@@ -143,6 +144,7 @@ export const auspiciar = {
     "auspiciar.ver.creer": "What you still have to trust",
     "auspiciar.ver.creer.pagina": "Rumbo serves this page: you trust it to do what it shows. The code is open.",
     "auspiciar.ver.creer.gente": "The people are made up, and it is test money.",
+    "auspiciar.ver.detalle": "How it works, in detail",
 
     "auspiciar.falla.offline.titulo": "You are offline.",
     "auspiciar.falla.offline.texto": "Your money is where you left it.",
@@ -151,7 +153,7 @@ export const auspiciar = {
     "auspiciar.falla.full.titulo": "That’s all for today.",
     "auspiciar.falla.full.texto": "The test money ran out. There is more tomorrow.",
     "auspiciar.falla.over.titulo": "This game is closed.",
-    "auspiciar.falla.over.texto": "Meanwhile, walk into the sample event.",
+    "auspiciar.falla.over.texto": "Until it is back, walk into an event.",
     "auspiciar.falla.changed.titulo": "Your phone did not sign.",
     "auspiciar.falla.changed.texto": "What came was not what you see. Start over.",
     "auspiciar.falla.seguir": "Keep going",

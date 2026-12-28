@@ -19,22 +19,24 @@ interface GameTroubleProps {
   kind: Trouble;
   /** Las monedas que están en el frasco. */
   coins?: readonly PlacedCoin[];
+  /** El evento de muestra de este servidor, para quien no puede jugar ahora. Null si no lo tiene. */
+  sample: string | null;
   /** Seguir desde donde quedó. Sin esto, el juego no se puede jugar ahora. */
   onAgain?: () => void;
 }
 
-/** Con estas no hay cómo seguir en este momento: se ofrece el evento de muestra. */
+/** Con estas no hay cómo seguir en este momento: se ofrece un evento para mirar. */
 const isDeadEnd = (kind: Trouble): boolean => kind === "full" || kind === "over";
 
-export function GameTrouble({ look, kind, coins = [], onAgain }: GameTroubleProps) {
+export function GameTrouble({ look, kind, coins = [], sample, onAgain }: GameTroubleProps) {
   const t = useT();
   const flights: Flights = useRef(new Map<number, DOMRect>());
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   const action =
     isDeadEnd(kind) || !onAgain ? (
-      <BotonEnlace href="/e/community-hackathon" prefetch={false}>
-        {t("auspiciar.falla.muestra")}
+      <BotonEnlace href={sample ?? "/eventos"} prefetch={false}>
+        {t(sample ? "auspiciar.falla.muestra" : "nav.eventos")}
       </BotonEnlace>
     ) : (
       <Boton onClick={kind === "changed" ? () => location.reload() : onAgain}>{t(kind === "changed" ? "auspiciar.falla.empezar" : "auspiciar.falla.seguir")}</Boton>

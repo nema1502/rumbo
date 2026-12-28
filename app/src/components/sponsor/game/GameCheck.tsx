@@ -9,6 +9,8 @@ import { OutLink, Proofs } from "../check-parts.tsx";
 import { comeIn } from "./steps.ts";
 import "./game.css";
 
+/** Qué prueba y qué no, y cómo está hecho. */
+const HOW_IT_WORKS = "https://github.com/nema1502/rumbo/blob/main/docs/presence.md";
 const seeTx = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 
 export function GameCheck({ state: { txs, people, cheat, path }, onAgain }: { state: GameState; onAgain(): void }) {
@@ -37,6 +39,7 @@ export function GameCheck({ state: { txs, people, cheat, path }, onAgain }: { st
       </section>
       <Proofs title={t("auspiciar.ver.probado")} items={[t("auspiciar.ver.probado.llave"), t("auspiciar.ver.probado.trampa")]} areTrue />
       <Proofs title={t("auspiciar.ver.creer")} items={[t("auspiciar.ver.creer.pagina"), t("auspiciar.ver.creer.gente")]} />
+      <OutLink href={HOW_IT_WORKS}>{t("auspiciar.ver.detalle")}</OutLink>
       <Boton variante="secundario" grande onClick={onAgain}>
         {t("auspiciar.fin.otra")}
       </Boton>
