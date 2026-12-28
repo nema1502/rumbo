@@ -82,6 +82,8 @@ export function hasPublicBaseUrl(): boolean {
   }
 }
 
+/** La dirección de donde salen los enlaces. En producción, si falta o es la de una computadora, la que le dio Vercel al proyecto. */
 export function baseUrl(): string {
-  return getEnv("NEXT_PUBLIC_BASE_URL", "http://localhost:3000");
+  const own = process.env.VERCEL_ENV === "production" && !hasPublicBaseUrl() ? getEnv("VERCEL_PROJECT_PRODUCTION_URL") : undefined;
+  return own ? `https://${own}` : getEnv("NEXT_PUBLIC_BASE_URL", "http://localhost:3000");
 }

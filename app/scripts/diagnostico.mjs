@@ -1,3 +1,5 @@
+// pnpm diagnostico: si este servidor está listo para un evento, con un sí o un no por cosa y qué revisar. Solo lee.
+// MANUAL.md, "En producción", paso 4.
 import { existsSync } from "node:fs";
 import { ENV_PATH } from "./lib/env.mjs";
 
@@ -9,7 +11,7 @@ const messages = {
     gate: ["Firma de la puerta", "Comprobá primero la red, después los contratos y la puerta de cada evento abierto."],
     links: ["Enlaces", "Configurá NEXT_PUBLIC_BASE_URL con el origen público de la app."],
     list: ["Solo por lista", "Corregí RUMBO_LIST_ONLY_EVENTS: usá las direcciones actuales de los eventos."],
-    failed: "NO — No se pudo completar el diagnóstico. Revisá la configuración y el acceso a Postgres.",
+    failed: "NO: no se pudo completar el diagnóstico. Revisá la configuración y el acceso a Postgres.",
   },
   en: {
     rpc: ["Test network", "Check the Stellar RPC and retry."],
@@ -18,7 +20,7 @@ const messages = {
     gate: ["Gate signature", "Check the network first, then the contracts and configured gate for each open event."],
     links: ["Links", "Set NEXT_PUBLIC_BASE_URL to the public origin of the app."],
     list: ["List only", "Correct RUMBO_LIST_ONLY_EVENTS using current event paths."],
-    failed: "NO — Could not complete the check. Review configuration and Postgres access.",
+    failed: "NO: could not complete the check. Review configuration and Postgres access.",
   },
 };
 
@@ -28,7 +30,7 @@ export async function run(repo, lang) {
   for (const [key, ok] of Object.entries(checks)) {
     const [label, action] = messages[lang][key];
     const yes = lang === "en" ? "YES" : "SÍ";
-    console.log(ok ? `${yes} — ${label}` : `NO — ${label}: ${action}`);
+    console.log(ok ? `${yes}: ${label}` : `NO: ${label}. ${action}`);
   }
   return Object.values(checks).every(Boolean) ? 0 : 1;
 }

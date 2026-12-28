@@ -6,23 +6,30 @@ import { capturarConsola, entornoDePrueba, eventoDePrueba } from "./lib/entorno.
 entornoDePrueba();
 const { register } = await import("../src/instrumentation.ts");
 
-test("solo el arranque de producción de Vercel exige enlaces públicos", async (t) => {
-  t.mock.property(process, "env", { NEXT_RUNTIME: "nodejs", NODE_ENV: "production", VERCEL_ENV: "production", RUMBO_REPO: "sqlite" });
-  await assert.rejects(register(), /NEXT_PUBLIC_BASE_URL/);
-  for (const url of ["http://localhost:3000", "https://LOCALHOST.", "http://127.1", "http://[::1]", "http://192.168.1.1", "no", "file:///algo"]) {
-    process.env.NEXT_PUBLIC_BASE_URL = url;
-    await assert.rejects(register(), /NEXT_PUBLIC_BASE_URL/);
+test("en producción, sin una dirección pública la app arranca igual: lo avisa, y los enlaces salen con el dominio del proyecto", async (t) => {
+  const { baseUrl } = await import("../src/server/env.ts");
+  t.mock.property(process, "env", { NEXT_RUNTIME: "nodejs", NODE_ENV: "production", VERCEL_ENV: "production", VERCEL_PROJECT_PRODUCTION_URL: "proyecto.example", RUMBO_REPO: "sqlite" });
+  const notices = t.mock.method(console, "error", () => undefined);
+  const bad = [undefined, "http://localhost:3000", "https://LOCALHOST.", "http://127.1", "http://[::1]", "http://192.168.1.1", "no", "file:///algo"];
+  for (const url of bad) {
+    if (url) process.env.NEXT_PUBLIC_BASE_URL = url;
+    await register();
+    assert.equal(baseUrl(), "https://proyecto.example", url);
   }
+  assert.equal(notices.mock.callCount(), bad.length);
+  assert.match(notices.mock.calls[0].arguments[0], /NEXT_PUBLIC_BASE_URL/);
+
   process.env.NEXT_PUBLIC_BASE_URL = "https://evento.example";
   await register();
+  assert.equal(baseUrl(), "https://evento.example");
+  // Afuera de producción no se avisa ni se cambia: las capturas levantan la app con una dirección local.
   process.env.NEXT_PUBLIC_BASE_URL = "http://localhost:3000";
-  process.env.NEXT_PHASE = "phase-production-build";
-  await register();
-  delete process.env.NEXT_PHASE;
-  process.env.VERCEL_ENV = "preview";
-  await register();
-  delete process.env.VERCEL_ENV;
-  await register();
+  for (const env of ["preview", undefined]) {
+    process.env.VERCEL_ENV = env;
+    await register();
+    assert.equal(baseUrl(), "http://localhost:3000");
+  }
+  assert.equal(notices.mock.callCount(), bad.length);
 });
 
 test("diagnóstico de solo lectura: dos puertas, cupo acumulado y fallas sin datos del proveedor", async (t) => {
