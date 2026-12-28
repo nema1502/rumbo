@@ -155,6 +155,8 @@ test("los celulares de la puerta los autoriza quien auspicia: ni el panel ni el 
   const d = await auspiciado();
   const escaner = llave();
   await registerScanner(d.event.id, escaner.clave, "cel-1", "1.1.1.1");
+  const { key, sponsorDecides } = await scanGate(d.event.id, { scannerKey: escaner.clave });
+  assert.deepEqual([key, sponsorDecides], ["waiting", true], "el escáner dice que las letras van a quien auspicia");
   const una = await leer(d, escaner, "Ana");
   await countPeople(d.event.id);
   assert.equal(await estado(una), "waiting");
@@ -238,6 +240,7 @@ test("los montos se cambian hasta que alguien toma el enlace, y se puede volver 
   assert.deepEqual([abierto.status, abierto.authorizedBy, abierto.invite], ["open", "panel", null]);
   const escaner = llave();
   await registerScanner(d.event.id, escaner.clave, "cel-1", "1.1.1.1");
+  assert.equal((await scanGate(d.event.id, { scannerKey: escaner.clave })).sponsorDecides, undefined);
   assert.equal((await d.enPanel({ action: "authorize", key: escaner.clave })).state.scanners[0].status, "active");
   assert.equal((await d.enPanel({ action: "invite", ...MONTOS })).error, "taken", "con la plata puesta ya no");
   assert.equal((await (await evento({ auto: true })).enPanel({ action: "invite", ...MONTOS })).error, "no_gate", "el de muestra no cambia");

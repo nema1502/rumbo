@@ -15,6 +15,7 @@ import { isListOnly } from "@/server/evento/por-lista.ts";
 import { eventCover } from "@/server/evento/tapa.ts";
 import { describeForLog } from "@/server/log.ts";
 import { SCRIPTED_POOL_ID, readPool } from "@/server/pozo.ts";
+import { isPracticeGate } from "@/server/presencia/celular/practica.ts";
 import { resumeCounting } from "@/server/presencia/despues.ts";
 import { isOwnPoolContract, ownPool, presenceCounts } from "@/server/presencia/tablas.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -53,7 +54,7 @@ export default async function PoolPage({ params }: { params: Params }) {
   }
 
   // Lo que se sabe por haberlo abierto acá: de qué contrato es, y de quién es de verdad la cuenta que auspicia.
-  const [known, own] = await Promise.all([pool.published || isOwnPoolContract(contract), ownPool(pool.gate, pool.sponsor)]);
+  const [known, own, isPractice] = await Promise.all([pool.published || isOwnPoolContract(contract), ownPool(pool.gate, pool.sponsor), isPracticeGate(pool.gate)]);
   if (own) resumeCounting(own.eventId, pool);
   const event = own && (await getRepo().getEventById(own.eventId));
   // De un evento que entra solo por lista no se dice nada: ni el nombre ni cómo es su isla.
@@ -63,7 +64,7 @@ export default async function PoolPage({ params }: { params: Params }) {
 
   const state = poolState(pool, Date.now());
   const replayed = shown && replayedEvent(shown.name);
-  const crowd: PoolCrowd = pool.published && id === SCRIPTED_POOL_ID ? "scripted" : replayed ? "replay" : own?.autoAuthorize ? "sample" : "event";
+  const crowd: PoolCrowd = isPractice || (pool.published && id === SCRIPTED_POOL_ID) ? "scripted" : replayed ? "replay" : own?.autoAuthorize ? "sample" : "event";
   const warnings = poolWarnings(pool, { known, event }).map((warning) => ({
     id: warning,
     text: t(`pozo.aviso.${warning}`),

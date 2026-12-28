@@ -16,7 +16,7 @@ const { getDb } = await import("../src/server/base/index.ts");
 const { ContractError, getTestAsset } = await import("../src/server/stellar.ts");
 const { GATE_WASM, POOL_WASM, readPool } = await import("../src/server/pozo.ts");
 const { ensurePractice } = await import("../src/server/presencia/celular/armar-practica.ts");
-const { practiceEvent } = await import("../src/server/presencia/celular/practica.ts");
+const { isPracticeGate, practiceEvent } = await import("../src/server/presencia/celular/practica.ts");
 const { payerAddress } = await import("../src/server/presencia/celular/fondo.ts");
 const { stepsOf } = await import("../src/server/presencia/celular/tablas.ts");
 const { SponsorFailed, createGame } = await import("../src/lib/sponsor/game.ts");
@@ -107,6 +107,7 @@ test("un juego entero: pone 5, lee a dos, nadie suma a quien no leyó, y vuelven
   assert.deepEqual([fin.phase, fin.paid, fin.returned, usdcDe(keys.account), usdcDe(event.organizerAccount)], ["closed", 2, 3, 3, 2]);
   const pozo = await readPool(...fin.path.split("/").slice(2));
   assert.deepEqual([pozo.closed, pozo.people, pozo.released, pozo.refund, pozo.countedBy], [true, 2, 2, 3, "sponsor"]);
+  assert.deepEqual([await isPracticeGate(pozo.gate), await isPracticeGate(contratoNuevo())], [true, false], "su página dice que esa gente es inventada");
 });
 
 test("ninguna llave sale del celular, y sin su firma el servidor no puede dar ningún paso", async () => {
