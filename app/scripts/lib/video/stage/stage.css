@@ -54,6 +54,22 @@ body { font: 600 40px/1.3 "Inter", sans-serif; color: var(--cream); }
 .coin { position: absolute; left: 0; top: 0; aspect-ratio: 1; }
 .coin svg { display: block; width: 100%; height: 100%; }
 
+/* ---------- La medalla ---------- */
+
+/* Los rayos del resplandor, que giran: miden más que el cuadro para no mostrar el borde */
+.beams { position: absolute; width: 260vmax; height: 260vmax; margin: -130vmax 0 0 -130vmax; background: repeating-conic-gradient(rgba(5, 3, 8, 0.34) 0 7.4deg, transparent 7.6deg 14.9deg, rgba(5, 3, 8, 0.34) 15deg); }
+/* El marco de lámparas de la credencial encendida, alrededor del cuadro */
+.lamp { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; }
+.lamp svg { display: block; width: 100%; height: 100%; }
+.phone .veil { position: absolute; inset: 0; border-radius: 52px; background: #0b1626; }
+/* Lo que dijo la puerta, recortado de su pantalla */
+.verdict { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 44px; box-shadow: 0 30px 70px -10px rgba(2, 6, 14, 0.75); transform-origin: 0 0; }
+/* La medalla suelta, y el brillo que la cruza: los de la app (components/badge/badge.css) */
+.struck { position: absolute; }
+.struck > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.struck-shine { position: absolute; inset: 11%; border-radius: 50%; overflow: hidden; }
+.struck-shine > i { position: absolute; inset: -20% 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.55) 44% 52%, transparent 53% 56%, rgba(255, 255, 255, 0.4) 57% 60%, transparent 61%); }
+
 /* ---------- La terminal ---------- */
 
 .terminal { position: absolute; overflow: hidden; border-radius: 34px; background: #0b1422; box-shadow: 0 0 0 2px #22344f, 0 50px 120px -20px rgba(0, 0, 0, 0.8); font: 400 32px/1.62 "Cascadia Mono", Consolas, ui-monospace, monospace; color: #b9c4d4; }
