@@ -117,8 +117,11 @@ test("la primera pantalla dice de qué se trata, qué hace Stellar y que la gent
   assert.match(first, /class="sello-stellar"[\s\S]*?Lo cuenta[\s\S]*?Counted on[\s\S]*?alt="Stellar"/);
   assert.match(first, /gente inventada[\s\S]*made-up guests/);
   const [play, build] = [...first.matchAll(/<a class="boton [\s\S]*?<\/a>/g)].map(([link]) => link);
-  assert.match(play, /boton-primario[\s\S]*en un minuto[\s\S]*in a minute/);
+  assert.match(play, /boton-primario[\s\S]*Probalo <small>1 minuto<[\s\S]*Play it <small>1 minute</);
   assert.match(build, /href="\/armar" data-armar[\s\S]*Gratis[\s\S]*Free/);
+  // Y al final se llama igual: es el mismo evento
+  const last = page.slice(page.indexOf('<section class="escena final"'));
+  assert.match(last, /href="\/e\/hackaton-de-la-comunidad\?lang=es"[^>]*><span lang="es">Probalo en 1 minuto<\/span><span lang="en">Play it in 1 minute</);
   // La pausa va en la cabecera: ahí ningún globo de la isla la tapa
   assert.match(page.slice(page.indexOf("<header"), page.indexOf("</header>")), /class="boton-icono isla-pausa"/);
 });
