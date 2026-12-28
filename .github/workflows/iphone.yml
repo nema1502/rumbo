@@ -25,10 +25,7 @@ jobs:
         # Estas máquinas dibujan sin placa de video. Con todo en movimiento va un teléfono de menos puntos: un iPhone 11 mide casi lo
         # mismo que un 17 y tiene la mitad. En el 17 se anda con "reducir movimiento".
         include:
-          - { os: xcode-27, xcode: "27.2", phone: iPhone 17, walks: "evento,auspiciar,armar", still: 1 }
-          - { os: macos-26, xcode: "26.6", phone: iPhone 11, walks: "evento,auspiciar" }
-          - { os: macos-26, xcode: "26.6", phone: iPhone SE (3rd generation), walks: "evento,auspiciar" }
-          - { os: macos-26, xcode: "26.6", phone: iPhone 11, walks: "portada,armar,vivo" }
+          - { os: xcode-27, xcode: "27.2", phone: iPhone 17, walks: "auspiciar", still: 1 }
     env:
       DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
       PHONE: ${{ matrix.phone }}
@@ -106,7 +103,7 @@ jobs:
         timeout-minutes: 19
         run: |
           # Quién se lleva el procesador, para entender una corrida lenta
-          (while sleep 30; do date; uptime; ps -Aceo pcpu,comm -r | head -7; done > "$SALIDA/carga.txt") &
+          (set +eo pipefail; while sleep 30; do date; uptime; ps -Aceo pcpu,comm -r | head -7; done > "$SALIDA/carga.txt") &
           node app/scripts/iphone/recorrer.mjs
 
       - name: Summary

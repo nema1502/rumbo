@@ -267,6 +267,8 @@ async function evento() {
   await s.toca("dialog.story .boton-primario");
   await dormir(5000);
   await soloFoto("hoja-del-iphone");
+  // Se cierra tocando afuera. Si queda abierta, tapa los botones de lo que sigue.
+  await s.gesto("tap", { x: 200, y: s.corre.y + 40 });
 }
 
 /** Sale de la credencial a una página en otra pestaña, le saca una foto y vuelve con su botón, que la cierra. */
