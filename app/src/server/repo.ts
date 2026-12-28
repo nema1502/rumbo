@@ -47,6 +47,8 @@ export interface EventRecord {
   published: boolean;
   /** Si se inscribe por equipos (la hackatón). */
   teamSignup: boolean;
+  /** Casilla del panel. Para decidir si se puede inscribir, usar isListOnly. */
+  listOnly: boolean;
   /** La cuenta de organizador que lo creó (organizers.id), o null: los de muestra y los del servidor MCP no tienen dueño. */
   organizerId: string | null;
   createdAt: string;
@@ -68,6 +70,7 @@ export interface NewEvent {
   template?: string | null;
   published?: boolean;
   teamSignup?: boolean;
+  listOnly?: boolean;
   organizerId?: string | null;
 }
 
@@ -479,6 +482,7 @@ export interface Repo {
   createEvent(input: NewEvent): Promise<EventRecord>;
   /** Lo mismo, pero si ese slug ya lo tiene otro evento devuelve null en vez de fallar (crear desde una plantilla prueba otro). */
   createEventIfSlugFree(input: NewEvent): Promise<EventRecord | null>;
+  supportsListOnly(): Promise<boolean>;
   updateEvent(id: string, patch: EventPatch): Promise<EventRecord>;
 
   // Tipos de entrada
@@ -698,6 +702,7 @@ function rowToEvent(row: Row): EventRecord {
     template: strOrNull(row.template),
     published: bool(row.published),
     teamSignup: bool(row.team_signup),
+    listOnly: bool(row.list_only),
     organizerId: strOrNull(row.organizer_id),
     createdAt: str(row.created_at),
   };
@@ -914,10 +919,12 @@ export class SqlRepo implements Repo {
    */
   private async insertEvent(input: NewEvent, ifSlugFree: boolean): Promise<EventRecord | null> {
     const id = randomUUID();
+    // Antes de la 043 se puede crear normalmente. No degradar una lista explícita a inscripción abierta.
+    const restricted = input.listOnly === true;
     const inserted = await this.db.run(
       `INSERT INTO events (id, slug, name, description, starts_at, ends_at, timezone, place, venue, organizer_name,
-         organizer_account, contract_id, capacity, created_at, template, published, team_signup, organizer_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)${ifSlugFree ? " ON CONFLICT (slug) DO NOTHING" : ""}`,
+         organizer_account, contract_id, capacity, created_at, template, published, team_signup, organizer_id${restricted ? ", list_only" : ""})
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${restricted ? ", ?" : ""})${ifSlugFree ? " ON CONFLICT (slug) DO NOTHING" : ""}`,
       [
         id,
         input.slug,
@@ -937,10 +944,19 @@ export class SqlRepo implements Repo {
         input.published !== false,
         input.teamSignup === true,
         input.organizerId ?? null,
+        ...(restricted ? [true] : []),
       ],
     );
     if (ifSlugFree && inserted === 0) return null;
     return (await this.getEventById(id))!;
+  }
+
+  // En Postgres la 043 puede llegar después del despliegue. No cachear su ausencia.
+  async supportsListOnly(): Promise<boolean> {
+    if (this.db.dialect !== "postgres") return true;
+    return Boolean(await this.db.one(
+      "SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid = 'events'::regclass AND attname = 'list_only' AND NOT attisdropped",
+    ));
   }
 
   async updateEvent(id: string, patch: EventPatch): Promise<EventRecord> {
@@ -959,6 +975,7 @@ export class SqlRepo implements Repo {
     if (patch.template !== undefined) columns.template = patch.template;
     if (patch.published !== undefined) columns.published = patch.published;
     if (patch.teamSignup !== undefined) columns.team_signup = patch.teamSignup;
+    if (patch.listOnly !== undefined) columns.list_only = patch.listOnly;
     if (patch.organizerId !== undefined) columns.organizer_id = patch.organizerId;
     await this.update("events", id, columns);
     const event = await this.getEventById(id);
