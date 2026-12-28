@@ -38,7 +38,7 @@ export interface KeyTerm {
 export type SignRequest =
   | { step: "money"; network: string; transaction: string }
   | { step: "station" | "deposit"; network: string; entry: string }
-  | { step: "phone"; network: string; entry: string; term: KeyTerm };
+  | { step: "phone"; network: string; entry: string; term: KeyTerm; counts: boolean };
 
 /** Lo que vuelve: la firma, en base64url. La llave no viaja nunca. `key` es el celular, en `phone`. */
 export interface Signed {
@@ -46,6 +46,42 @@ export interface Signed {
   signature: string;
   key?: string;
 }
+
+/** Lo que manda el celular con cada pedido: su cuenta, la prueba de que es suya (ownership.ts) y la llave con la que lee. */
+export interface SponsorCaller {
+  account: string;
+  proof: string;
+  reader: string;
+}
+
+/**
+ * Por qué no se pudo:
+ *   closed      el evento terminó, el enlace ya no vale o no hay evento de práctica
+ *   taken       otro celular ya tomó ese enlace
+ *   too_many    esta conexión, o esta cuenta, pidió demasiadas veces. full_today: se terminaron los juegos de hoy
+ *   busy        otra pestaña está en eso
+ *   signature   la firma no es de esa cuenta
+ *   not_read    esa lectura no tiene la firma de este celular
+ *   organizer   la cuenta de quien organiza no puede cobrar
+ *   usdc        no se consiguió el USDC de prueba
+ *   network     la red de prueba no contestó
+ */
+export type SponsorError = "closed" | "taken" | "too_many" | "full_today" | "busy" | "signature" | "not_read" | "organizer" | "usdc" | "network" | "bad_request";
+
+/** Lo que contesta el servidor a cada paso. */
+export interface SponsorAnswer<State> {
+  /** Cómo quedó, también si algo falló. Null: este celular todavía no empezó. */
+  state: State | null;
+  deal: Deal | null;
+  /** Lo que falta firmar. */
+  sign: SignRequest[];
+  /** La hora del servidor, en milisegundos. */
+  now: number;
+  error?: SponsorError;
+}
+
+/** Las transacciones de cada paso, para abrirlas en un explorador. */
+export type SponsorTxs = Partial<Record<"account" | "money" | "station" | "phone" | "deposit" | "paid" | "back", string>>;
 
 // ---------- El juego ----------
 
@@ -84,8 +120,7 @@ export interface GameState {
   returned: number | null;
   /** La página pública de este auspicio. */
   path: string | null;
-  /** Las transacciones, para abrirlas en un explorador. */
-  txs: { account?: string; money?: string; station?: string; phone?: string; deposit?: string; paid?: string; back?: string };
+  txs: SponsorTxs;
 }
 
 /** Lo que hace falta para leer a la gente sin preguntarle nada al servidor: lo mismo que baja un escáner al abrir su puesto. */
@@ -96,24 +131,9 @@ export interface GameGate {
   passes: string[];
 }
 
-/** Por qué no se pudo:
- *    closed      no hay evento de práctica, o ya terminó
- *    too_many    esta conexión jugó muchas veces; full_today: se terminaron los de hoy
- *    busy        otra pestaña está en eso
- *    signature   la firma no es de esa cuenta
- *    not_read    esa lectura no tiene la firma de este celular
- *    usdc        no se consiguió el USDC de prueba
- *    network     la red de prueba no contestó */
-export type GameError = "closed" | "too_many" | "full_today" | "busy" | "signature" | "not_read" | "usdc" | "network" | "bad_request";
-
-/** Lo que contesta /api/auspiciar. `sign`: lo que falta firmar. `now`: la hora del servidor, en milisegundos. */
-export interface GameAnswer {
-  state: GameState | null;
-  deal: Deal | null;
+/** Lo que contesta /api/auspiciar. */
+export interface GameAnswer extends SponsorAnswer<GameState> {
   gate: GameGate | null;
-  sign: SignRequest[];
-  now: number;
-  error?: GameError;
 }
 
 export type GameAction =
@@ -121,9 +141,40 @@ export type GameAction =
   | { action: "sign"; signed: Signed[] }
   | { action: "read"; reads: Array<{ code: string; scannedAt: string; proof: { key: string; signature: string } }> };
 
-/** Lo que manda el celular con cada pedido: su cuenta, la prueba de que es suya y la llave con la que lee. */
-export interface GameCaller {
-  account: string;
-  proof: string;
-  reader: string;
+
+// ---------- Quien auspicia un evento de verdad ----------
+
+/** Un celular de la puerta que pide contar para el auspicio. */
+export interface DoorPhone {
+  /** Su llave pública, en base64url. */
+  key: string;
+  /** Las seis letras que muestra ese celular, para comparar. */
+  letters: string;
+  /** waiting: espera que lo autoricen. active: cuenta. retired: ya no. */
+  status: "waiting" | "active" | "retired";
 }
+
+/** Cómo va el auspicio de un evento, para quien puso la plata. Los montos, en USDC. */
+export interface EventSponsorState {
+  /** invited: nadie tomó el enlace. signing: este celular empezó y falta terminar. open: la plata está puesta. closed: lo que sobró volvió. */
+  phase: "invited" | "signing" | "open" | "closed";
+  /** Si este celular es el que auspicia. False: el enlace lo tomó otro, y acá solo se mira. */
+  isMine: boolean;
+  account: string | null;
+  station: number | null;
+  deposit: number;
+  /** La página pública de este auspicio. */
+  path: string | null;
+  /** Lo que dice la red. Null si no se le preguntó o no contestó. */
+  numbers: { people: number; maxPeople: number; released: number; pending: number; refund: number; closed: boolean } | null;
+  /** Personas leídas que esperan que se autorice el celular que las leyó. */
+  waiting: number;
+  /** Los celulares de la puerta. Solo para quien auspicia. */
+  phones: DoorPhone[];
+  txs: SponsorTxs;
+}
+
+export type EventSponsorAction =
+  | { action: "look" | "start" | "close" }
+  | { action: "sign"; signed: Signed[] }
+  | { action: "phone"; key: string; counts: boolean };

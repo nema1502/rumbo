@@ -129,12 +129,13 @@ export const askForCall = (step: "station" | "deposit", own: Own, once: Once): E
   entry: entryOf(own.account, invocations[step](own), once).toXdr("base64"),
 });
 
-/** El pedido de firmar que un celular cuenta desde y hasta esa hora. */
-export const askForPhone = (own: Own, term: KeyTerm, once: Once): Extract<SignRequest, { step: "phone" }> => ({
+/** El pedido de firmar que un celular cuenta desde y hasta esa hora. `counts`: si es para que cuente, o para que deje de contar. */
+export const askForPhone = (own: Own, term: KeyTerm, counts: boolean, once: Once): Extract<SignRequest, { step: "phone" }> => ({
   step: "phone",
   network: own.deal.network,
   entry: entryOf(own.account, invocations.phone(own, term), once).toXdr("base64"),
   term,
+  counts,
 });
 
 /** Lo que tomó del servidor un pedido de USDC, y de qué cuenta es. */
@@ -189,9 +190,9 @@ function ownVersion(request: SignRequest, shown: Shown): SignRequest {
   const { key, from, until } = request.term;
   const { phone, deal } = shown;
   // Las horas las dice el servidor, y tienen que decir lo que se tocó: contar hasta que cierre la puerta, o dejar de contar ahora.
-  const isWhatWasTouched = phone?.key === key && (phone.counts ? until === deal.closesAt && from < until : until < Date.now() / 1000 + RETIRE_SECONDS);
+  const isWhatWasTouched = phone?.key === key && phone.counts === request.counts && (phone.counts ? until === deal.closesAt && from < until : until < Date.now() / 1000 + RETIRE_SECONDS);
   if (!isWhatWasTouched) throw new WontSign("changed");
-  return askForPhone(shown, { key, from, until }, once);
+  return askForPhone(shown, { key, from, until }, request.counts, once);
 }
 
 /**

@@ -48,6 +48,11 @@ export async function practiceEvent(): Promise<Practice | null> {
   return event ? { event, pass: String(row.contract_id) } : null;
 }
 
+/** Si esa puerta es la de un evento de práctica: ahí la gente es inventada, aunque la plata la haya puesto cualquiera. */
+export async function isPracticeGate(gate: string): Promise<boolean> {
+  return (await phoneTablesReady()) && (await getDb().one("SELECT 1 AS yes FROM event_gates WHERE contract_id = ? AND practice = ?", [gate, true])) !== null;
+}
+
 /** Deja el evento listo para que se juegue en él. */
 export async function markPractice(eventId: string): Promise<void> {
   await getDb().run("UPDATE event_gates SET practice = ? WHERE event_id = ?", [true, eventId]);
@@ -58,9 +63,8 @@ export async function markPractice(eventId: string): Promise<void> {
 const scopeOf = ({ network, gate }: Deal): GateScope => ({ networkPassphrase: network, gate });
 
 /** Lo que firma el celular de una persona en esa ventana: "estoy en este puesto". Con el certificado del evento sobre ese celular. */
-async function presenceOf({ event, pass }: Practice, deal: Deal, station: number, person: number, windows: number[]): Promise<SignedPresence[]> {
+function presenceOf({ event, pass }: Practice, privateKey: Uint8Array, deal: Deal, station: number, person: number, windows: number[]): SignedPresence[] {
   const { account, phone } = personKeys(event.id, person);
-  const { privateKey } = await getEventQrKeys(event.id);
   const own = { station, account: account.publicKey(), phone: new Uint8Array(phone.rawPublicKey()), pass };
   const certificateSignature = signWithSeed(privateKey, gateCertificateMessage(scopeOf(deal), own.account, pass, own.phone));
   return windows.map((window) => ({ ...own, certificateSignature, window, signature: new Uint8Array(phone.sign(Buffer.from(hereMessage(scopeOf(deal), own.account, station, window)))) }));
@@ -72,20 +76,24 @@ const CODES = 9;
 const PASS_NUMBER = "PRACTICA";
 
 /** Las personas que llegan ahora, cada una con lo que va a mostrar su celular. */
-export function arrivals(practice: Practice, deal: Deal, station: number, people: readonly number[]): Promise<Arrival[]> {
+export async function arrivals(practice: Practice, deal: Deal, station: number, people: readonly number[]): Promise<Arrival[]> {
+  if (people.length === 0) return [];
+  const { privateKey } = await getEventQrKeys(practice.event.id);
   const window = windowOf(Date.now());
-  return Promise.all(
-    people.map(async (person) => {
-      const shown = await presenceOf(practice, deal, station, person, Array.from({ length: CODES }, (_, i) => window + i));
-      return { person, name: nameOf(person), window, codes: shown.map((s) => joinSignedPayload(PASS_NUMBER, s, base32Encode(new Uint8Array([...s.phone, ...s.certificateSignature])))) };
-    }),
-  );
+  const windows = Array.from({ length: CODES }, (_, i) => window + i);
+  return people.map((person) => ({
+    person,
+    name: nameOf(person),
+    window,
+    codes: presenceOf(practice, privateKey, deal, station, person, windows).map((s) => joinSignedPayload(PASS_NUMBER, s, base32Encode(new Uint8Array([...s.phone, ...s.certificateSignature])))),
+  }));
 }
 
 /** La trampa: el servidor dice que leyó a quien no vino, con todo lo que puede firmar. Le falta un celular que autorice quien auspicia. */
 export async function forgedReading(practice: Practice, deal: Deal, station: number): Promise<SignedReading> {
   const at = Math.floor(Date.now() / 1000) - 2;
-  const [presence] = await presenceOf(practice, deal, station, ABSENT, [windowOf(at * 1000)]);
+  const { privateKey } = await getEventQrKeys(practice.event.id);
+  const [presence] = presenceOf(practice, privateKey, deal, station, ABSENT, [windowOf(at * 1000)]);
   const { account, phone, certificateSignature, window, signature, pass } = presence!;
   const intruder = intruderKey(practice.event.id);
   return {

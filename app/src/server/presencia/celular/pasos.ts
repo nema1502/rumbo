@@ -21,20 +21,8 @@ import { getEventGate, savePhonePool, setScannerTerm } from "../tablas.ts";
 import { ensureStock, payerAddress } from "./fondo.ts";
 import { payerKey } from "./llaves.ts";
 import { phoneNetwork } from "./red.ts";
+import { Refused } from "./respuesta.ts";
 import { getSponsorRow, markDone, markSent, markSponsor, saveRequest, stepsOf, type SponsorStep, type TakenSponsor, type Terms } from "./tablas.ts";
-
-/**
- * Por qué no se pudo. busy: otra pestaña está en eso. signature: la firma no es de esa cuenta, o es de otra cosa. closed: el evento
- * terminó. Lo demás (la red, el USDC) llega con su propio error.
- */
-export class SponsorProblem extends Error {
-  readonly why: "busy" | "signature" | "closed";
-  constructor(why: SponsorProblem["why"]) {
-    super(`No se pudo seguir con el auspicio (${why})`);
-    this.name = "SponsorProblem";
-    this.why = why;
-  }
-}
 
 /** Cuánto vale lo que se da a firmar: unos cinco minutos. Lo firma el celular en el momento. */
 const VALID_LEDGERS = 60;
@@ -55,7 +43,7 @@ export const phoneStep = (key: string): string => `phone:${key}`;
 /** De a un pedido por vez para esa persona: el segundo se entera de que hay otro y vuelve a preguntar. */
 export async function inTurn<T>(sponsorId: string, work: () => Promise<T>): Promise<T> {
   const result = await tryExclusive(`sponsor:${sponsorId}`, work);
-  if (result === BUSY) throw new SponsorProblem("busy");
+  if (result === BUSY) throw new Refused("busy");
   return result;
 }
 
@@ -91,7 +79,8 @@ async function finish(sponsor: TakenSponsor, name: string, { request, hash, valu
   }
   if (request.step === "phone" && isReal) {
     const { key, from, until } = request.term;
-    await setScannerTerm(sponsor.eventId, key, { from: isoOf(from), until: isoOf(until), txHash: hash });
+    // En la red deja de contar un momento después: no acepta una hora que ya pasó. Acá, desde ahora.
+    await setScannerTerm(sponsor.eventId, key, { from: isoOf(from), until: request.counts ? isoOf(until) : new Date().toISOString(), txHash: hash });
   }
   await markDone(sponsor.id, name);
 }
@@ -107,9 +96,15 @@ async function settle(sponsor: TakenSponsor, name: string, request: SignRequest,
 
 /** Cómo está de verdad: antes de pedir o mandar nada se averigua lo que quedó sin respuesta. */
 async function catchUp(sponsor: TakenSponsor): Promise<{ sponsor: TakenSponsor; steps: Map<string, SponsorStep> }> {
-  const pending = [...(await stepsOf(sponsor.id))].flatMap(([name, { request, txHash, sentAt, doneAt }]) => (request && txHash && sentAt && !doneAt ? [settle(sponsor, name, request, txHash, sentAt)] : []));
-  await Promise.all(pending);
-  return { sponsor: ((await getSponsorRow(sponsor.id)) ?? sponsor) as TakenSponsor, steps: await stepsOf(sponsor.id) };
+  const now = async () => {
+    const [row, steps] = await Promise.all([getSponsorRow(sponsor.id), stepsOf(sponsor.id)]);
+    return { sponsor: (row ?? sponsor) as TakenSponsor, steps };
+  };
+  const found = await now();
+  const unanswered = [...found.steps].flatMap(([name, { request, txHash, sentAt, doneAt }]) => (request && txHash && sentAt && !doneAt ? [settle(found.sponsor, name, request, txHash, sentAt)] : []));
+  if (unanswered.length === 0) return found;
+  await Promise.all(unanswered);
+  return now();
 }
 
 // ---------- Lo que falta firmar ----------
@@ -161,7 +156,7 @@ export async function nextToSign(from: TakenSponsor, deal: Deal): Promise<SignRe
   const { sponsor, steps } = await catchUp(from);
   const isDone = (name: string) => Boolean(steps.get(name)?.doneAt);
   const own = { deal, account: sponsor.account, station: sponsor.station };
-  if (sponsor.poolId === null && deal.closesAt * 1000 <= Date.now()) throw new SponsorProblem("closed");
+  if (sponsor.poolId === null && deal.closesAt * 1000 <= Date.now()) throw new Refused("closed");
   let known: Promise<number> | null = null;
   const latest = () => (known ??= phoneNetwork().latestLedger());
 
@@ -174,23 +169,23 @@ export async function nextToSign(from: TakenSponsor, deal: Deal): Promise<SignRe
 
   const requests: SignRequest[] = [];
   const reader = sponsor.readerKey;
-  if (reader && !isDone(phoneStep(reader))) requests.push(await askPhone(sponsor, deal, steps, { key: reader, from: Math.floor(Date.now() / 1000) - 60, until: deal.closesAt }, await latest()));
+  if (reader && !isDone(phoneStep(reader))) requests.push(await askPhone(sponsor, deal, steps, { key: reader, from: Math.floor(Date.now() / 1000) - 60, until: deal.closesAt }, true, await latest()));
   if (sponsor.poolId === null) requests.push(await ask(sponsor.id, "deposit", steps.get("deposit")?.request, await latest(), (once) => askForCall("deposit", own, once)));
   return requests;
 }
 
 /** El pedido de que un celular cuente, o deje de contar. Con uno a medias para lo mismo, se sigue con esas horas. */
-async function askPhone(sponsor: TakenSponsor, deal: Deal, steps: Map<string, SponsorStep>, term: KeyTerm, latest: number): Promise<SignRequest> {
+async function askPhone(sponsor: TakenSponsor, deal: Deal, steps: Map<string, SponsorStep>, term: KeyTerm, counts: boolean, latest: number): Promise<SignRequest> {
   const name = phoneStep(term.key);
   const step = steps.get(name);
   const before = step?.request?.step === "phone" && !step.doneAt && step.request.term.until === term.until ? step.request : null;
-  return ask(sponsor.id, name, before, latest, (once) => askForPhone({ deal, account: sponsor.account, station: sponsor.station }, before?.term ?? term, once));
+  return ask(sponsor.id, name, before, latest, (once) => askForPhone({ deal, account: sponsor.account, station: sponsor.station }, before?.term ?? term, counts, once));
 }
 
 /** Para quien auspicia un evento de verdad: que ese celular de la puerta cuente, o deje de contar. */
-export async function askAboutPhone(from: TakenSponsor, deal: Deal, term: KeyTerm): Promise<SignRequest> {
+export async function askAboutPhone(from: TakenSponsor, deal: Deal, term: KeyTerm, counts: boolean): Promise<SignRequest> {
   const { sponsor, steps } = await catchUp(from);
-  return askPhone(sponsor, deal, steps, term, await phoneNetwork().latestLedger());
+  return askPhone(sponsor, deal, steps, term, counts, await phoneNetwork().latestLedger());
 }
 
 // ---------- Mandar lo firmado ----------
@@ -210,7 +205,7 @@ async function sendOne(sponsor: TakenSponsor, deal: Deal, steps: Map<string, Spo
   const request = steps.get(name)?.request;
   if (!request || steps.get(name)?.doneAt) return;
   const signature = parseDeviceSignature(text);
-  if (!signature || !(await ed25519Verify(addressBytes(sponsor.account), payloadOf(request), signature))) throw new SponsorProblem("signature");
+  if (!signature || !(await ed25519Verify(addressBytes(sponsor.account), payloadOf(request), signature))) throw new Refused("signature");
   let hash = "";
   const hooks: SubmitHooks = {
     onSubmitted: (sent) => markSent(sponsor.id, name, (hash = sent)),

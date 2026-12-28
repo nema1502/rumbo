@@ -9,23 +9,23 @@
 //           finish    termina, y lo que sobra vuelve a su cuenta
 //         Contesta siempre GameAnswer (lib/sponsor/types.ts). Si algo falló, `error` dice qué, y `state` cómo quedó.
 import { NextResponse, type NextRequest } from "next/server";
-import type { GameAction, GameCaller, GameError } from "@/lib/sponsor/types.ts";
+import type { GameAction, SponsorCaller } from "@/lib/sponsor/types.ts";
 import { clientKey } from "@/server/limites.ts";
 import { gameDeal, play } from "@/server/presencia/celular/juego.ts";
+import { STATUS } from "@/server/presencia/celular/respuesta.ts";
 
 export const dynamic = "force-dynamic";
 // Mandar una transacción y esperar que la red la confirme tarda unos segundos, y varias, más.
 export const maxDuration = 300;
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const STATUS: Record<GameError, number> = { bad_request: 400, signature: 403, not_read: 409, busy: 409, closed: 404, too_many: 429, full_today: 429, usdc: 502, network: 502 };
 
 export async function GET() {
   return NextResponse.json({ deal: await gameDeal() }, { headers: NO_STORE });
 }
 
 export async function POST(request: NextRequest) {
-  const body = (await request.json().catch(() => null)) as (GameAction & Partial<GameCaller>) | null;
+  const body = (await request.json().catch(() => null)) as (GameAction & Partial<SponsorCaller>) | null;
   if (!body || typeof body !== "object" || typeof body.action !== "string") return NextResponse.json({ error: "bad_request" }, { status: 400, headers: NO_STORE });
   const answer = await play(body, body, clientKey(request.headers));
   return NextResponse.json(answer, { status: answer.error ? STATUS[answer.error] : 200, headers: NO_STORE });

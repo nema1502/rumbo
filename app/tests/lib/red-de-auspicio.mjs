@@ -10,12 +10,13 @@ export const contratoNuevo = () => StrKey.encodeContract(randomBytes(32));
 const segundos = () => Math.floor(Date.now() / 1000);
 
 /**
- * `ContractError` y los hashes de los WASM vienen del servidor de esta prueba. `tarda`: cuánto demora cada transacción en entrar.
- * Para probar cortes: `falla[paso] = error` lanza antes de que entre, una vez; `corta.add(paso)` la deja entrar y pierde la respuesta.
+ * `ContractError` y los hashes de los WASM vienen del servidor de esta prueba. Con `red.tarda`, cada transacción demora eso en entrar, en
+ * milisegundos. Para probar cortes: `red.falla[paso] = error` lanza antes de que entre, una vez; `red.corta.add(paso)` la deja entrar y
+ * pierde la respuesta.
  */
-export function redDeAuspicio({ ContractError, POOL_WASM, GATE_WASM, asset, tarda = 0 }) {
+export function redDeAuspicio({ ContractError, POOL_WASM, GATE_WASM, asset }) {
   const usdc = new Asset(asset.code, asset.issuer).contractId(NETWORK);
-  const red = { ledger: 5000, pedidos: [], falla: {}, corta: new Set(), cuentas: new Map(), puertas: new Map(), pozos: [], usados: new Set(), txs: new Map(), entradas: new Set(), atrasado: 0 };
+  const red = { ledger: 5000, tarda: 0, pedidos: [], falla: {}, corta: new Set(), cuentas: new Map(), puertas: new Map(), pozos: [], usados: new Set(), txs: new Map(), entradas: new Set(), atrasado: 0 };
   const cuenta = (address) => red.cuentas.get(address);
   const puerta = (gate) => {
     if (!red.puertas.has(gate)) red.puertas.set(gate, { cierra: Infinity, organiza: null, puestos: [{ admin: null, count: 0 }], claves: new Map(), vistas: new Set() });
@@ -35,7 +36,7 @@ export function redDeAuspicio({ ContractError, POOL_WASM, GATE_WASM, asset, tard
     const value = hacer();
     await hooks?.onSubmitted?.(hash);
     red.txs.set(hash, { status: "success", value: value.returnValue });
-    if (tarda) await new Promise((r) => setTimeout(r, tarda * (0.7 + Math.random() * 0.6)));
+    if (red.tarda) await new Promise((r) => setTimeout(r, red.tarda * (0.7 + Math.random() * 0.6)));
     red.ledger++;
     if (red.corta.delete(paso)) throw new Error("fetch failed");
     return { hash, ledger: red.ledger, ...value };

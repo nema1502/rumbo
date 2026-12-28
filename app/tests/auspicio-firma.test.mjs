@@ -20,7 +20,7 @@ const pantalla = { deal, account: yo.publicKey(), station: 7, phone: { key: celu
 const vale = { nonce: -9_007_199_254_740_993n, validUntil: 6_500_000 };
 const plata = { sequence: "27822950000000001", maxTime: "1900000000", payer: cuenta() };
 const hora = { key: celular, from: 1_700_000_000, until: deal.closesAt };
-const pedidos = () => ({ money: askForMoney(pantalla, plata), station: askForCall("station", pantalla, vale), deposit: askForCall("deposit", pantalla, vale), phone: askForPhone(pantalla, hora, vale) });
+const pedidos = () => ({ money: askForMoney(pantalla, plata), station: askForCall("station", pantalla, vale), deposit: askForCall("deposit", pantalla, vale), phone: askForPhone(pantalla, hora, true, vale) });
 
 /** Lo firma, contando cuántas veces se usó la llave. */
 async function firma(pedido, shown = pantalla) {
@@ -92,7 +92,7 @@ test("si el pedido trae otro monto, otro contrato, otro puesto u otra puerta, no
     if (!/puesto|moneda|puerta/.test(porque) && porque !== "a otro contrato" && porque !== "con otro anticipo") assert.equal(await seNiega(askForMoney(trampa, plata), porque), "changed");
   }
   assert.equal(await seNiega(askForCall("station", otra({ gate: contrato() }), vale), "un puesto en otra puerta"), "changed");
-  assert.equal(await seNiega(askForPhone(otra({ gate: contrato() }), hora, vale), "un celular en otra puerta"), "changed");
+  assert.equal(await seNiega(askForPhone(otra({ gate: contrato() }), hora, true, vale), "un celular en otra puerta"), "changed");
 });
 
 /** El depósito, con algo cambiado adentro de lo que se autoriza. */
@@ -159,14 +159,15 @@ test("si es para otra red o para otra cuenta, no firma", async () => {
 });
 
 test("un celular cuenta solo si es el que se tocó: hasta que cierra la puerta, y retirarlo es ahora", async () => {
-  const pedir = (term, once = vale) => askForPhone(pantalla, term, once);
+  const pedir = (term, cuenta = true) => askForPhone(pantalla, term, cuenta, vale);
+  const ya = Math.floor(Date.now() / 1000);
   assert.equal(await seNiega(pedir({ ...hora, key: randomBytes(32).toString("base64url") }), "otro celular"), "changed");
   assert.equal(await seNiega(pedir({ ...hora, until: deal.closesAt + 86_400 }), "hasta después del cierre"), "changed");
-  const retirar = { ...pantalla, phone: { key: celular, counts: false } };
-  const ya = Math.floor(Date.now() / 1000);
-  assert.equal((await firma(pedir({ ...hora, until: ya + 90 }), retirar)).error, undefined);
-  assert.equal(await seNiega(pedir(hora), "pidió retirarlo y sigue contando", retirar), "changed");
   assert.equal(await seNiega(pedir({ ...hora, until: ya + 90 }), "pidió que cuente y lo retira"), "changed");
+  const retirar = { ...pantalla, phone: { key: celular, counts: false } };
+  assert.equal((await firma(pedir({ ...hora, until: ya + 90 }, false), retirar)).error, undefined);
+  assert.equal(await seNiega(pedir(hora, false), "pidió retirarlo y sigue contando", retirar), "changed");
+  assert.equal(await seNiega(pedir({ ...hora, until: ya + 90 }), "pidió retirarlo y le dan otra cosa", retirar), "changed");
   // Lo que dice el pedido y lo que trae para firmar tienen que ser lo mismo.
   assert.equal(await seNiega({ ...pedir(hora), entry: pedir({ ...hora, from: 1 }).entry }, "otras horas adentro"), "changed");
 });

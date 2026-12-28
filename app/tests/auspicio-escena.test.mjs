@@ -98,8 +98,9 @@ test("se avisa si no es de los que publicó Rumbo, si la moneda es otra y si el 
 test("quién leyó a la gente: en los que abre este servidor hay que creerle también a Rumbo", () => {
   assert.equal(whoCounted("sponsor", null), "sponsor");
   assert.equal(whoCounted("organizer", null), "organizer");
-  assert.equal(whoCounted("sponsor", { autoAuthorize: false }), "test");
-  assert.equal(whoCounted("sponsor", { autoAuthorize: true }), "sample");
+  assert.equal(whoCounted("sponsor", { autoAuthorize: false, heldBy: "server" }), "test");
+  assert.equal(whoCounted("sponsor", { autoAuthorize: true, heldBy: "server" }), "sample");
+  assert.equal(whoCounted("sponsor", { autoAuthorize: false, heldBy: "phone" }), "sponsor", "la llave está en el celular de quien auspicia: contó esa persona");
 });
 
 test("la moneda de quien vino se queda, la que se está pagando late, y las que sobran se van solo si alguien estaba mirando cuando cerró", () => {

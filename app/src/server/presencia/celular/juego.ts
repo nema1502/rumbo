@@ -6,21 +6,20 @@
 import { checkProof, parseDeviceKey } from "../../../lib/presencia-lectura.ts";
 import { bytesToBase64url } from "../../../lib/qr-codec.ts";
 import { verifyQrSignature } from "../../../lib/qr-verify.ts";
-import { isOwner } from "../../../lib/sponsor/ownership.ts";
-import type { Deal, GameAction, GameAnswer, GameCaller, GameError, GameState, SignRequest } from "../../../lib/sponsor/types.ts";
+import type { Deal, GameAction, GameAnswer, GameState, SignRequest, SponsorCaller } from "../../../lib/sponsor/types.ts";
 import { tryExclusive } from "../../compartido.ts";
 import { getEnv } from "../../env.ts";
-import { sponsorActions, sponsorGames } from "../../limites.ts";
-import { describeForLog } from "../../log.ts";
+import { sponsorGames } from "../../limites.ts";
 import { readPool } from "../../pozo.ts";
 import { getEventPublicKey } from "../../qr-keys.ts";
-import { ContractError, UsdcUnavailable, fromStroops, toStroops } from "../../stellar.ts";
+import { ContractError, fromStroops, toStroops } from "../../stellar.ts";
 import { ALREADY_SEEN, COUNTED, presenceChain } from "../contrato.ts";
 import { keepAlive } from "./despues.ts";
 import { organizerKey } from "./llaves.ts";
-import { SponsorProblem, dealOf, inTurn, nextToSign, phoneStep, sendSigned } from "./pasos.ts";
+import { dealOf, inTurn, nextToSign, phoneStep, sendSigned } from "./pasos.ts";
 import { ABSENT, arrivals, forgedReading, nameOf, peopleAccounts, personOf, practiceEvent, type Practice } from "./practica.ts";
 import { phoneNetwork } from "./red.ts";
+import { Refused, answering, callerOf } from "./respuesta.ts";
 import { createGame, gamesSince, getSponsorRow, lastGame, markSent, markSponsor, markVisit, openGame, saveVisit, stepsOf, visitsOf, type SponsorVisit, type TakenSponsor, type Terms } from "./tablas.ts";
 
 /** Lo que se pone en cada juego. Es fijo: 1 USDC por persona, hasta cinco. */
@@ -45,15 +44,6 @@ const LAG_TRIES = 6;
 const STUCK_MS = 75_000;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-/** Un pedido que no puede seguir, con lo que se le dice a la pantalla. */
-class Refused extends Error {
-  readonly error: GameError;
-  constructor(error: GameError) {
-    super(error);
-    this.error = error;
-  }
-}
 
 /** Un juego con todo lo que hace falta para seguirlo. */
 interface Table {
@@ -214,36 +204,27 @@ async function start(practice: Practice, account: string, reader: string, from: 
   return createGame({ ...GAME, eventId: practice.event.id, account, readerKey: reader });
 }
 
-/** Un pedido del celular de quien juega. `from`: su conexión, para el freno. Nunca lanza: lo que falla va en `error`, con cómo quedó. */
-export async function play(caller: Partial<GameCaller>, body: GameAction, from: string): Promise<GameAnswer> {
-  const answer: GameAnswer = { state: null, deal: null, gate: null, sign: [], now: Date.now() };
-  try {
+/** Un pedido del celular de quien juega. `from`: su conexión, para el freno. */
+export function play(caller: Partial<SponsorCaller>, body: GameAction, from: string): Promise<GameAnswer> {
+  return answering<GameState, Pick<GameAnswer, "gate">>(`el juego, ${body.action}`, { gate: null }, async (answer) => {
     const practice = await practiceEvent();
     if (!practice) throw new Refused("closed");
     const eventId = practice.event.id;
-    const { account, reader } = caller;
     const deal = (await dealOf(eventId, GAME)) as Deal;
     answer.deal = deal;
+    const reader = String(caller.reader);
     if (!parseDeviceKey(reader)) throw new Refused("bad_request");
-    if (!(await isOwner(account, caller.proof, deal.gate))) throw new Refused("signature");
-    if (body.action !== "look" && (await sponsorActions().take(account as string)) > 0) throw new Refused("too_many");
+    const account = await callerOf(caller, deal, body.action === "look");
     answer.gate = { eventKey: bytesToBase64url(await getEventPublicKey(eventId)), passes: [practice.pass] };
 
-    let game = body.action === "start" ? await start(practice, account as string, reader as string, from) : await openGame(eventId, account as string);
-    const again = async () => (game = (await getSponsorRow(game!.id)) as TakenSponsor);
+    const game = body.action === "start" ? await start(practice, account, reader, from) : await openGame(eventId, account);
     try {
       if (game) answer.sign = await act({ practice, deal, game }, body);
     } finally {
-      if (game) await again();
-      const shown = game ?? (await lastGame(eventId, account as string));
+      const shown = game ? ((await getSponsorRow(game.id)) as TakenSponsor) : await lastGame(eventId, account);
       answer.state = shown && (await stateOf({ practice, deal, game: shown }));
     }
-  } catch (error) {
-    answer.error = explain(error);
-    if (answer.error === "network" || answer.error === "usdc") console.warn(`[auspicio] ${body.action}: ${describeForLog(error)}`);
-  }
-  answer.now = Date.now();
-  return answer;
+  });
 }
 
 /** Lo que quedó sin contar o sin cobrar porque algo se cortó lo retoma quien mira. */
@@ -281,10 +262,4 @@ async function act(table: Table, body: GameAction): Promise<SignRequest[]> {
     default:
       throw new Refused("bad_request");
   }
-}
-
-function explain(error: unknown): GameError {
-  if (error instanceof Refused) return error.error;
-  if (error instanceof SponsorProblem) return error.why;
-  return error instanceof UsdcUnavailable ? "usdc" : "network";
 }

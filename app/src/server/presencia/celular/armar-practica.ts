@@ -23,12 +23,12 @@ const ENOUGH_MS = 14 * DAY_MS;
 const isOurs = (event: EventRecord): boolean => event.organizerAccount === organizerKey(event.id).publicKey();
 
 /** El que se está usando, o uno nuevo. No se publica: no es un evento al que se pueda ir. */
-async function currentOrNew(note: (what: string) => void): Promise<EventRecord> {
+async function currentOrNew(note: (what: string) => void, isFresh: boolean): Promise<EventRecord> {
   const repo = getRepo();
   for (let n = 1; ; n++) {
     const slug = n === 1 ? SLUG : `${SLUG}-${n}`;
     const found = await repo.getEventBySlug(slug);
-    if (found && isOurs(found)) {
+    if (found && isOurs(found) && !isFresh) {
       const gate = await getEventGate(found.id);
       if (!gate?.closesAt || Date.parse(gate.closesAt) > Date.now() + ENOUGH_MS) {
         note("The practice event was already there");
@@ -55,11 +55,14 @@ async function currentOrNew(note: (what: string) => void): Promise<EventRecord> 
 /** A Pollar no se le avisa de este contrato: nadie se inscribe con su cuenta. */
 const quietly = (provisioner: ContractProvisioner): ContractProvisioner => ({ deploy: (spec) => provisioner.deploy(spec), allow: async () => ({ ok: false, reason: "not_configured", detail: null }) });
 
-/** Deja el evento de práctica listo para jugar. `note` cuenta cada paso. Lanza si algo no se pudo: volver a correrlo sigue desde ahí. */
-export async function ensurePractice(note: (what: string) => void = () => undefined): Promise<EventRecord> {
+/**
+ * Deja el evento de práctica listo para jugar. `note` cuenta cada paso. Con `isFresh` arma otro aunque haya uno: hace falta cuando la red
+ * de prueba se reinicia, porque el anterior ya no está. Lanza si algo no se pudo, y volver a correrlo sigue desde ahí.
+ */
+export async function ensurePractice(note: (what: string) => void = () => undefined, { isFresh = false } = {}): Promise<EventRecord> {
   if (!(await phoneTablesReady())) throw new Error("Falta aplicar la migración 044 (pnpm db:migrate)");
   const repo = getRepo();
-  const event = await currentOrNew(note);
+  const event = await currentOrNew(note, isFresh);
   await chooseGate(event.id);
   await ensureEventGate(event);
   note("Its gate is on the network");

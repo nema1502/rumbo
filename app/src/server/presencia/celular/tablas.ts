@@ -123,6 +123,9 @@ export async function gamesSince(iso: string): Promise<number> {
 
 // ---------- Quien auspicia un evento de verdad ----------
 
+/** La página de quien auspicia: el enlace que le manda quien organiza. */
+export const invitePath = (token: string): string => `/auspiciar/${token}`;
+
 export const invitedTo = (eventId: string) => oneSponsor("kind = 'event' AND event_id = ?", [eventId]);
 export const invitedWith = (token: string) => oneSponsor("kind = 'event' AND token = ?", [token]);
 

@@ -19,7 +19,7 @@ const { ensurePractice } = await import("../src/server/presencia/celular/armar-p
 const { practiceEvent } = await import("../src/server/presencia/celular/practica.ts");
 const { payerAddress } = await import("../src/server/presencia/celular/fondo.ts");
 const { stepsOf } = await import("../src/server/presencia/celular/tablas.ts");
-const { GameFailed, createGame } = await import("../src/lib/sponsor/game.ts");
+const { SponsorFailed, createGame } = await import("../src/lib/sponsor/game.ts");
 const { accountOf, hasSponsorKeys, sponsorKeys } = await import("../src/lib/sponsor/phone-keys.ts");
 const { ownershipMessage } = await import("../src/lib/sponsor/ownership.ts");
 const { proveReading } = await import("../src/lib/presencia-lectura.ts");
@@ -74,7 +74,7 @@ const jugado = async (deQuien) => {
   await j.game.deposit();
   return j;
 };
-const falla = async (promesa, error) => assert.rejects(promesa, (e) => e instanceof GameFailed && (assert.equal(e.error, error), true));
+const falla = async (promesa, error) => assert.rejects(promesa, (e) => e instanceof SponsorFailed && (assert.equal(e.error, error), true));
 const UNO = 1;
 
 test("un juego entero: pone 5, lee a dos, nadie suma a quien no leyó, y vuelven 3", async () => {
@@ -124,7 +124,7 @@ test("las llaves nacen en el navegador y son las mismas al volver; si no deja gu
   assert.equal(una.account, Keypair.fromPublicKey(una.account).publicKey(), "es una cuenta de Stellar bien escrita");
   const { game } = await abrir(una);
   await game.deposit();
-  assert.deepEqual([game.view.unsaved, game.view.state.phase], [true, "open"]);
+  assert.deepEqual([game.view.isUnsaved, game.view.state.phase], [true, "open"]);
 });
 
 test("se corte donde se corte, se sigue desde ahí: un solo depósito, y el puesto es el mismo", async () => {
@@ -296,6 +296,10 @@ test("armar la práctica dos veces no crea nada de nuevo, y sin ella el juego no
   await ensurePractice();
   const despues = await practiceEvent();
   assert.notEqual(despues.event.id, antes.event.id);
+  // Si la red de prueba se reinicia, el que hay ya no está ahí: se pide otro a propósito.
+  await getDb().run("UPDATE event_gates SET closes_at = ? WHERE event_id = ?", [new Date(Date.now() + 90 * 86_400_000).toISOString(), despues.event.id]);
+  await ensurePractice(undefined, { isFresh: true });
+  assert.ok(![antes.event.id, despues.event.id].includes((await practiceEvent()).event.id));
 
   await getDb().run("UPDATE event_gates SET closes_at = ?", [new Date(Date.now() - 1000).toISOString()]);
   assert.deepEqual(await (await ruta.GET()).json(), { deal: null });

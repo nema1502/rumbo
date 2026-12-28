@@ -38,13 +38,13 @@ export type PoolCrowd = "scripted" | "replay" | "sample" | "event";
 export const isMadeUp = (crowd: PoolCrowd): boolean => crowd === "scripted" || crowd === "replay";
 
 /**
- * Quién leyó a la gente, porque de eso depende cuánto se le puede creer. A los que abre este servidor los paga una cuenta de
- * prueba que guarda Rumbo: ahí los celulares los autoriza quien organiza, o nadie en el evento de muestra.
+ * Quién leyó a la gente, porque de eso depende cuánto se le puede creer. Con quien auspicia y la llave en su celular, lo que dice el
+ * contrato. Con una cuenta de prueba que guarda Rumbo, los celulares los autoriza quien organiza, o nadie en el evento de muestra.
  */
 export type WhoCounted = "sponsor" | "organizer" | "test" | "sample";
 
-export function whoCounted(countedBy: PoolView["countedBy"], own: { autoAuthorize: boolean } | null): WhoCounted {
-  if (!own) return countedBy;
+export function whoCounted(countedBy: PoolView["countedBy"], own: { autoAuthorize: boolean; heldBy: "server" | "phone" } | null): WhoCounted {
+  if (!own || own.heldBy === "phone") return countedBy;
   return own.autoAuthorize ? "sample" : "test";
 }
 
