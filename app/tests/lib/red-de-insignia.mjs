@@ -10,6 +10,7 @@ const contratoNuevo = () => StrKey.encodeContract(randomBytes(32));
  * lanza antes de que entre, una vez; `red.corta.add(paso)` la deja entrar y pierde la respuesta.
  */
 export function redDeInsignia({ ContractError }) {
+  // `pedidos` son las transacciones que se pagaron y las lecturas; volver a pedir un contrato que ya está no es una transacción
   const red = { tarda: 0, pedidos: [], falla: {}, corta: new Set(), colecciones: new Map(), entradas: new Map() };
   const no = (code) => new ContractError(`La red no acepta la operación: HostError: Error(Contract, #${code})`, code);
   const coleccion = (contract) => {
@@ -41,12 +42,17 @@ export function redDeInsignia({ ContractError }) {
     /** La puerta dejó entrar a esa cuenta, con ese número de credencial. */
     entra: (pass, account, number) => red.entradas.set(`${pass}:${account}`, number),
     chain: {
-      deploy: ({ pass, name, base }) =>
-        manda("deploy", () => {
+      entered: async (pass, attendee) => red.entradas.has(`${pass}:${attendee}`),
+      // La dirección es siempre la misma para un contrato de credenciales: si ya está, no se crea otro
+      deploy: async ({ pass, name, base }) => {
+        const nuevo = () => {
           const contract = contratoNuevo();
           red.colecciones.set(contract, { pass, name, base, insignias: new Map() });
           return contract;
-        }),
+        };
+        const ya = [...red.colecciones].find(([, c]) => c.pass === pass);
+        return ya ? ya[0] : manda("deploy", nuevo);
+      },
       claim: (contract, attendee) =>
         manda("claim", () => {
           const { pass, insignias } = coleccion(contract);

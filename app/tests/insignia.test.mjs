@@ -15,7 +15,7 @@ const { getDb } = await import("../src/server/base/index.ts");
 const { getRepo } = await import("../src/server/repo.ts");
 const { ContractError } = await import("../src/server/stellar.ts");
 const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
-const { BADGE_WASM, badgeArgs } = await import("../src/server/insignia/contrato.ts");
+const { BADGE_WASM, badgeArgs, collectionAddress } = await import("../src/server/insignia/contrato.ts");
 const { ensureCollection, giveBadge, publicBadge } = await import("../src/server/insignia/insignia.ts");
 const { POST: pedir } = await import("../src/app/api/pase/[passId]/insignia/route.ts");
 const { POST: llevar } = await import("../src/app/api/pase/[passId]/insignia/billetera/route.ts");
@@ -57,11 +57,13 @@ const veces = (paso) => red.pedidos.filter((p) => p === paso).length;
 test("la recibe quien entró, una sola vez, y con el número de su credencial", async () => {
   const evento = await unEvento();
   const ana = await alguien(evento, { numero: 7 });
-  const { status, state, badge } = await pide(ana);
-  assert.deepEqual([status, state, badge.number, badge.wallet, badge.canMove], [200, "ready", 7, null, true]);
+  const { status, state, badge, isNew: nueva } = await pide(ana);
+  assert.deepEqual([status, state, nueva, badge.number, badge.wallet, badge.canMove], [200, "ready", true, 7, null, true]);
   assert.equal(badge.path, `/insignia/${badge.contract}/7`);
   assert.match(badge.checkUrl, /\/tx\/[0-9a-f]{64}$/);
-  assert.deepEqual((await pide(ana)).badge, badge);
+  // El sello cae una vez: la segunda ya la tenía
+  const { isNew, ...otra } = await pide(ana);
+  assert.deepEqual([otra.badge, isNew], [badge, false]);
   assert.deepEqual([veces("deploy"), veces("claim")], [1, 1]);
 });
 
@@ -104,7 +106,7 @@ test("si la red la dio y se perdió la respuesta, la próxima vez aparece sin da
 test("la puede pedir cualquiera por su cuenta: igual es de quien entró", async () => {
   const evento = await unEvento();
   const ana = await alguien(evento, { numero: 5 });
-  const { contract: contrato } = await ensureCollection(evento.event, evento.contrato);
+  const { contract: contrato } = await ensureCollection(evento.event.id, evento.contrato);
   await globalThis.__rumboBadgeChain.claim(contrato, ana.cuenta);
   assert.equal((await pide(ana)).badge.number, 5);
 });
@@ -137,6 +139,40 @@ test("se la lleva a su billetera una sola vez", async () => {
   assert.equal(red.colecciones.get(badge.contract).insignias.get(1).owner, mia);
 });
 
+test("si se corta justo después de crear el contrato del evento, la próxima vez aparece y no se paga otro", async () => {
+  const evento = await unEvento();
+  const gente = [];
+  for (const numero of [1, 2, 3]) gente.push(await alguien(evento, { numero }));
+  red.corta.add("deploy");
+  await capturarConsola(() => pide(gente[0]));
+  for (const persona of gente) assert.equal((await pide(persona)).state, "ready");
+  assert.deepEqual([veces("deploy"), red.colecciones.size], [1, 1]);
+});
+
+test("la dirección del contrato sale del evento y de quien lo crea, y no cambia", () => {
+  const [pass, creador] = [contratoNuevo(), Keypair.random().publicKey()];
+  assert.equal(collectionAddress(pass, creador), collectionAddress(pass, creador));
+  assert.notEqual(collectionAddress(pass, creador), collectionAddress(contratoNuevo(), creador));
+  assert.notEqual(collectionAddress(pass, creador), collectionAddress(pass, Keypair.random().publicKey()));
+});
+
+test("sin la entrada en la red no se paga ni el contrato del evento, y una lectura rechazada no es una entrada", async () => {
+  const evento = await unEvento();
+  const ana = await alguien(evento, { enLaRed: false });
+  assert.deepEqual([(await pide(ana)).state, veces("deploy")], ["waiting", 0]);
+  const beto = await alguien(evento, { entro: false, numero: 2 });
+  const lectura = await repo.recordCheckIn({ eventId: evento.event.id, passId: beto.id });
+  await repo.markCheckIn(lectura.id, { synced: false, error: "NoPass" });
+  assert.equal((await pide(beto)).error, "outside");
+});
+
+test("dos eventos con el mismo contrato no se mezclan: el segundo no da insignias con el nombre del primero", async () => {
+  const [uno, otro] = [await unEvento(), await unEvento()];
+  await getDb().run("UPDATE ticket_types SET contract_id = ? WHERE event_id = ?", [uno.contrato, otro.event.id]);
+  assert.equal((await pide(await alguien(uno, { numero: 1 }))).state, "ready");
+  assert.equal((await pide(await alguien({ ...otro, contrato: uno.contrato }, { numero: 2 }))).status, 404);
+});
+
 test("también a una billetera con passkey, que es un contrato", async () => {
   const evento = await unEvento();
   const ana = await alguien(evento);
@@ -156,6 +192,21 @@ test("si se mudó y se perdió la respuesta, manda lo que dice la red", async ()
   // Prueba con otra: ya no se puede, y la pantalla muestra a dónde fue de verdad
   assert.deepEqual(await lleva(ana, billetera()), { status: 409, error: "moved" });
   assert.equal((await pide(ana)).badge.wallet, mia);
+});
+
+test("un nodo atrasado no la deja anotada en la cuenta de donde nunca salió", async () => {
+  const evento = await unEvento();
+  const ana = await alguien(evento);
+  const { badge } = await pide(ana);
+  const mia = billetera();
+  red.corta.add("transfer");
+  await capturarConsola(() => lleva(ana, mia));
+  const { badge: lee } = globalThis.__rumboBadgeChain;
+  globalThis.__rumboBadgeChain.badge = async (...args) => ({ ...(await lee(...args)), owner: ana.cuenta });
+  assert.equal((await capturarConsola(() => lleva(ana, mia))).resultado.status, 503);
+  globalThis.__rumboBadgeChain.badge = lee;
+  assert.equal((await lleva(ana, mia)).badge.wallet, mia);
+  assert.equal((await pide(ana)).badge.number, badge.number);
 });
 
 test("repetir el mismo traslado después de un corte sale bien", async () => {
@@ -187,6 +238,22 @@ test("si la llave la tiene la persona, la insignia ya está en su cuenta y no se
   }
 });
 
+test("quien ligó su cuenta después de inscribirse sigue pudiendo llevársela: esa llave la guarda el servidor", async () => {
+  const evento = await unEvento();
+  const ana = await alguien(evento);
+  await repo.linkWallet({ personId: ana.person.id, provider: "pollar", publicKey: billetera() });
+  const antes = globalThis.__rumboAccounts;
+  const { PollarAccountProvider } = await import("../src/server/accounts.ts");
+  globalThis.__rumboAccounts = new PollarAccountProvider(repo);
+  try {
+    assert.equal((await pide(ana)).badge.canMove, true);
+    const mia = billetera();
+    assert.equal((await lleva(ana, mia)).badge.wallet, mia);
+  } finally {
+    globalThis.__rumboAccounts = antes;
+  }
+});
+
 test("la ficha que lee una billetera no dice quién es", async () => {
   const evento = await unEvento();
   const ana = await alguien(evento, { name: "Ana Quiroga", email: "ana.quiroga@example.com", numero: 12 });
@@ -195,7 +262,7 @@ test("la ficha que lee una billetera no dice quién es", async () => {
   assert.deepEqual([respuesta.status, respuesta.headers.get("access-control-allow-origin")], [200, "*"]);
   const datos = await respuesta.json();
   assert.deepEqual(datos, {
-    name: "Evento de prueba #12",
+    name: "Evento de prueba",
     description: "Estuvo en Evento de prueba el 28 de diciembre de 2026. La puerta la leyó, y por eso el contrato se la dio.",
     image: `https://rumbo.example/api/insignia/${badge.contract}/12/imagen`,
     external_url: `https://rumbo.example${badge.path}`,
@@ -217,9 +284,11 @@ test("de un evento que entra solo por lista no se dice nada, ni en la red", asyn
   try {
     const { badge } = await pide(await alguien(evento));
     assert.equal(red.colecciones.get(badge.contract).name, "Rumbo");
-    assert.equal((await publicBadge(badge.contract, "1")).event, null);
-    const datos = await (await ficha(badge)).text();
-    assert.ok(!datos.includes("Evento de prueba") && !datos.includes("Santa Cruz"));
+    const publica = await publicBadge(badge.contract, "1");
+    assert.deepEqual([publica.event, publica.arrival], [null, null]);
+    const datos = await (await ficha(badge)).json();
+    assert.deepEqual([datos.name, datos.attributes], ["Rumbo", []]);
+    assert.ok(!/Evento de prueba|Santa Cruz|2026/.test(JSON.stringify(datos)));
   } finally {
     delete process.env.RUMBO_LIST_ONLY_EVENTS;
   }

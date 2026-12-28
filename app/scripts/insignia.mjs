@@ -8,7 +8,7 @@ import { nodeProblem } from "./lib/requirements.mjs";
 
 const HELP = `pnpm badge
 
-A badge that only the people the door let in can have, on the Stellar testnet.
+A badge for the people the door let in, and for nobody else, on the Stellar testnet.
 It creates its own accounts and asks for no keys. It takes about a minute.`;
 
 const options = process.argv.slice(2).filter((option) => option !== "--");
@@ -64,7 +64,7 @@ function signedBySender(contractCode, id, method, named) {
 }
 
 async function main() {
-  console.log("Rumbo: a badge that only the people the door let in can have. Stellar testnet, test accounts.");
+  console.log("Rumbo: a badge for the people the door let in, and for nobody else. Stellar testnet, test accounts.");
   console.log("Everything is new: the accounts, the event and the badges. Each step prints its transaction.");
 
   title("1. An event, and three people sign up");
@@ -113,7 +113,7 @@ async function main() {
   const any = call(code.badge, badge.id, "name");
   const attempts = [
     { text: "Beto has a ticket, stayed at home and asks for his badge", row: "A ticket, and nobody at the door", from: who.beto, does: asks(address.beto), twin: [any, knows(address.beto)], reason: "NotCheckedIn (301)" },
-    { text: "Rumbo's server gives one to someone who never signed up", row: "The server gives one away", from: who.server, does: asks(address.stranger), twin: [any, knows(address.stranger)], reason: "NotCheckedIn (301)" },
+    { text: "Rumbo's server asks for one for someone who never signed up", row: "Someone who never signed up", from: who.server, does: asks(address.stranger), twin: [any, knows(address.stranger)], reason: "NotCheckedIn (301)" },
     { text: "Ana asks for a second one, now that the first is in her wallet", row: "A second one", from: who.ana, does: asks(address.ana), twin: [hers, knows(address.ana)], reason: "AlreadyGiven (302)" },
     {
       text: "Ana's wallet passes it on to a stranger who pays for it",
@@ -124,7 +124,7 @@ async function main() {
       reason: "AlreadyMoved (305)",
     },
     {
-      text: "A market asks for permission to move all of Caro's",
+      text: "Caro lets a market move all of hers",
       row: "Put them up for sale",
       from: who.caro,
       does: call(code.badge, badge.id, "approve_for_all", { owner: address.caro, operator: address.stranger, live_until_ledger: 0 }),
@@ -144,8 +144,9 @@ async function main() {
   }
 
   title("5. What the contract does not stop");
-  say("The organizer runs the door. If they read someone who did not come, that person can have a badge, and the check-in stays in public.");
-  say("And Ana could have taken hers to a friend's wallet. It moves once, so the friend cannot pass it on.");
+  say("The badge is worth as much as the door. Whoever holds its key, and in the app that is Rumbo's server, can check in someone who did not come.");
+  say("That person could have a badge. The check-in stays in public, where anyone can ask about it.");
+  say("And Ana could have taken hers to a friend's wallet. It moves once, so the contract does not move it again.");
 
   const width = Math.max(...table.map(([what]) => what.length));
   const answerWidth = Math.max(...table.map(([, answer]) => answer.length));

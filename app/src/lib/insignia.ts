@@ -16,7 +16,10 @@ export interface BadgeView {
   canMove: boolean;
 }
 
-/** Lo que contesta /api/pase/<pase>/insignia. "waiting": la red todavía no tiene anotada su entrada, y se vuelve a pedir en unos segundos. */
-export type BadgeAnswer = { state: "ready"; badge: BadgeView } | { state: "waiting" };
+/**
+ * Lo que contesta /api/pase/<pase>/insignia. `isNew`: se la dieron con este pedido. "waiting": la red todavía no tiene anotada su entrada, y se
+ * vuelve a pedir en unos segundos.
+ */
+export type BadgeAnswer = { state: "ready"; badge: BadgeView; isNew: boolean } | { state: "waiting" };
 
 export const badgePath = (contract: string, number: number): string => `/insignia/${contract}/${number}`;

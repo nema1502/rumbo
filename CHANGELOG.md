@@ -10,7 +10,7 @@ Also made for Stellar Hacks: Full Orbit. Everything after [v0.2.0](https://githu
 
 ### Added
 
-- **Whoever came to the event takes a badge home, like a POAP.** There is no link to claim it. At the end your pass lights up and a medal lands on it, with the island of the event and your number: it is already on Stellar. A new contract, `rumbo-badge`, asks the event's own if the door read you, and gives one per pass. It has no owner, so not even our server can give one away. Tap the medal to check it on Stellar, to send its page, which never says your name, or to take it to your own wallet, once. `pnpm badge` runs it whole on testnet with five attempts to cheat, sent for real and refused ([how it works](docs/badge.md)). It needs migration 049; without it there are no badges and everything else works.
+- **Whoever came to the event takes a badge home, like a POAP.** There is no link to claim it. When you light up your pass, which the sample event does by itself at the end, a medal lands on it with the island of the event and your number: it is already on Stellar. A new contract, `rumbo-badge`, asks the event's own if the door read you, and gives one per pass. Nobody has a special permission on it. Tap the medal to check it on Stellar, to send its page, which never says your name, or to take it to your own wallet, once. `pnpm badge` runs it whole on testnet with five attempts to cheat, sent for real and refused ([how it works](docs/badge.md)). It needs migration 049; without it there are no badges and everything else works.
 
 ### Fixed
 
@@ -109,7 +109,7 @@ También para Stellar Hacks: Full Orbit. Todo lo que vino después de la [v0.2.0
 
 ### Nuevo
 
-- **Quien fue al evento se lleva su insignia, como un POAP.** No hay enlace para pedirla. Al final tu credencial se enciende y le cae una medalla, con la isla del evento y tu número: ya está en Stellar. Un contrato nuevo, `rumbo-badge`, le pregunta al del evento si la puerta te leyó, y da una por credencial. No tiene dueño, así que ni nuestro servidor puede regalar una. Tocás la medalla para comprobarla en Stellar, para mandar su página, que nunca dice tu nombre, o para llevártela a tu billetera, una sola vez. `pnpm badge` lo corre entero en la red de prueba, con cinco intentos de trampa mandados de verdad y rechazados ([cómo funciona](docs/badge.md), en inglés). Necesita la migración 049; sin ella no hay insignias, y lo demás anda igual.
+- **Quien fue al evento se lleva su insignia, como un POAP.** No hay enlace para pedirla. Cuando encendés tu credencial, y en el evento de muestra se enciende sola al final, le cae una medalla con la isla del evento y tu número: ya está en Stellar. Un contrato nuevo, `rumbo-badge`, le pregunta al del evento si la puerta te leyó, y da una por credencial. Nadie tiene un permiso especial en él. Tocás la medalla para comprobarla en Stellar, para mandar su página, que nunca dice tu nombre, o para llevártela a tu billetera, una sola vez. `pnpm badge` lo corre entero en la red de prueba, con cinco intentos de trampa mandados de verdad y rechazados ([cómo funciona](docs/badge.md), en inglés). Necesita la migración 049; sin ella no hay insignias, y lo demás anda igual.
 
 ### Arreglado
 

@@ -50,7 +50,7 @@ That day's guest list also says 35. But the organizer writes that list, and in a
 
 Paying per person who came is not our idea. MLH pays the organizers of its Hacktoberfest events back [for each verified check-in](https://hacktoberfest-handbook.mlh.com/reimbursements), only on its own platform. A [Microsoft offer for user groups](https://plainsightevents.com/microsoft) covers food at 15 dollars per person, and asks for the number and a photo. At that price, the 14 empty seats of that Saturday are 210 dollars.
 
-**Stellar has this problem too.** Its ambassador program allows [up to 25 dollars of food and drink per person](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/budget-setting-and-review), and counts an event only with [at least twenty verified attendees](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting). What a chapter uploads today is photos, and spreadsheets with the emails of the people who came. And at Meridian 2025, its own conference, the foundation had [never been able to track attendance](https://stellar.org/blog/ecosystem/art-smart-contracts-nfts-at-meridian-2025): how many badges people claimed at each talk was "a good proxy". No chapter uses Rumbo yet.
+**Stellar has this problem too.** Its ambassador program allows [up to 25 dollars of food and drink per person](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/budget-setting-and-review), and counts an event only with [at least twenty verified attendees](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting). What a chapter uploads today is photos, and spreadsheets with the emails of the people who came. At Meridian 2025, its own conference, attendance badges gave the foundation [data it never had before](https://stellar.org/blog/ecosystem/art-smart-contracts-nfts-at-meridian-2025): how many people claimed at each session was "a good proxy" for which ones were most popular. No chapter uses Rumbo yet.
 
 Rumbo is for people who run free community events of 30 to 500 people with a sponsor: meetups, hackathons, university clubs, Stellar chapters. [Who else has this problem, and what is still a guess](docs/why.md).
 
@@ -62,7 +62,7 @@ Rumbo is for people who run free community events of 30 to 500 people with a spo
 - **Hand out each thing once.** A contract refuses the second lunch, whoever sends it.
 - **Let the people who came vote in secret**, with a proof made on their own phone.
 - **Let the sponsor pay per person who came.** You send them a link. From their own phone they put the USDC in a contract, and choose which phones can count. What is left goes back.
-- **Take your badge home, like a POAP.** There is no link to claim it: the contract asks the door if it read you, and [nobody else can have one](docs/badge.md).
+- **Take your badge home, like a POAP.** There is no link to claim it: the contract asks the door if it read you, and [without that it gives none](docs/badge.md).
 - **Watch the day, and play it again.** On the wall, each person who checks in crosses the bridge to the island. Later, the whole day plays again in a minute.
 
 <p align="center">
@@ -100,7 +100,7 @@ Then check what we say. Each command runs against Stellar testnet and exits with
 | `pnpm vote` | The secret vote, with five attempts to cheat: two are sent for real and refused, and the other three are only asked | 1 min 40 s |
 | `pnpm presence` | The sponsor pays per person, and each side keeps its own keys. Six attempts to cheat, sent for real and refused | 3 min |
 | `pnpm door` | The same, at the door of the app, also with a sponsor whose key only their phone has. Fourteen attempts to cheat: three go out to the network and count nobody, and the rest are stopped before | 5 min |
-| `pnpm badge` | A badge that only the people the door let in can have. Five attempts to cheat, sent for real and refused | 1 min |
+| `pnpm badge` | A badge for the people the door let in, and for nobody else. Five attempts to cheat, sent for real and refused | 1 min |
 | `pnpm crowd` | Twenty people sign up at the same moment, and one phone reads them all | 1 min |
 | `pnpm replay` | A real workshop, again: 49 confirmed, 35 checked in, 35 USDC paid. Invented names | 4 min |
 | `pnpm day --people 24 --minutes 6` | A whole hackathon with made-up people, to watch on the wall. With no options, 150 people in three hours | 8 min |

@@ -6,8 +6,9 @@
 //
 //   nadie                    claim. El contrato le pregunta al del evento si esa cuenta entró, y eso es todo.
 //   la cuenta que entró      transfer, para llevársela a su billetera.
-import { randomBytes } from "node:crypto";
-import { Address, Operation, TransactionBuilder, nativeToScVal } from "@stellar/stellar-sdk";
+import { createHash } from "node:crypto";
+import { Address, Operation, StrKey, TransactionBuilder, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { poolNetwork } from "../pozo.ts";
 import {
   ContractError,
   INCLUSION_FEE,
@@ -17,6 +18,7 @@ import {
   getSponsor,
   invoke,
   readContract,
+  rumboPass,
   submitSponsored,
   withSponsorLock,
   type AuthSigner,
@@ -73,11 +75,31 @@ export const badgeArgs = {
   badge: (number: number) => [u32(number)],
 };
 
+/** Siempre la misma para un contrato de credenciales y este código. */
+const saltOf = (pass: string): Buffer => createHash("sha256").update(`rumbo-badge:${BADGE_WASM}:${pass}`).digest();
+
+/**
+ * En qué dirección queda el contrato de las insignias de ese contrato de credenciales. Se sabe antes de crearlo: si se corta después de
+ * mandar, la próxima vez se lo encuentra ahí en lugar de pagar otro.
+ */
+export function collectionAddress(pass: string, creator: string = getSponsor().publicKey()): string {
+  const from = new xdr.ContractIdPreimageFromAddress({ address: new Address(creator).toScAddress(), salt: saltOf(pass) });
+  const preimage = new xdr.HashIdPreimageContractId({ networkId: hash(Buffer.from(NETWORK_PASSPHRASE)), contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(from) });
+  return StrKey.encodeContract(hash(xdr.HashIdPreimage.envelopeTypeContractId(preimage).toXdr()));
+}
+
 /** Las funciones del contrato. Es un objeto para que las pruebas sin red lo reemplacen, como rumboPass. */
 export const rumboBadge = {
-  /** Crea el contrato de las insignias de un evento desde el código que ya está subido. */
+  /** Si la red ya tiene anotada la entrada de esa cuenta. Preguntarlo no cuesta nada. */
+  async entered(pass: string, attendee: string): Promise<boolean> {
+    return (await rumboPass.status(pass, attendee)).checked_in;
+  },
+  /** Crea el contrato de las insignias de un evento desde el código que ya está subido, o encuentra el que ya creó. */
   async deploy(collection: Collection): Promise<string> {
+    const contract = collectionAddress(collection.pass);
+    const isThere = async () => (await poolNetwork.wasmHash(contract)) === BADGE_WASM;
     return withSponsorLock(async () => {
+      if (await isThere()) return contract;
       const creator = getSponsor().publicKey();
       const tx = new TransactionBuilder(await getRpc().getAccount(creator), { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
         .addOperation(
@@ -85,14 +107,19 @@ export const rumboBadge = {
             address: new Address(creator),
             wasmHash: Buffer.from(BADGE_WASM, "hex"),
             constructorArgs: badgeArgs.constructor(collection),
-            salt: randomBytes(32),
+            salt: saltOf(collection.pass),
           }),
         )
         .setTimeout(TX_TIMEOUT_SECONDS)
         .build();
-      const { returnValue } = await submitSponsored(tx);
-      if (typeof returnValue !== "string") throw new Error("La red no devolvió el id del contrato de las insignias.");
-      return returnValue;
+      try {
+        await submitSponsored(tx);
+      } catch (error) {
+        // Entró y se perdió la respuesta, u otra instancia lo creó recién
+        if (await isThere().catch(() => false)) return contract;
+        throw error;
+      }
+      return contract;
     });
   },
   /** Le da la suya a quien entró. Devuelve su número, que es el de la credencial. */

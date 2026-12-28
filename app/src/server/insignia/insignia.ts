@@ -4,14 +4,14 @@
 // Se da cuando la persona abre su credencial encendida, y no en la puerta: así la fila no espera a la red por esto.
 import { StrKey } from "@stellar/stellar-sdk";
 import { badgePath, type BadgeAnswer, type BadgeView } from "../../lib/insignia.ts";
-import { SignsOnDevice, getAccountProvider } from "../accounts.ts";
+import { DevAccountProvider, SignsOnDevice, getAccountProvider } from "../accounts.ts";
 import { serialized } from "../compartido.ts";
 import { baseUrl } from "../env.ts";
 import { arrivalOf, type Arrival } from "../evento/llegada.ts";
 import { isListOnly } from "../evento/por-lista.ts";
 import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { getRepo, type EventRecord, type PassView } from "../repo.ts";
-import type { AuthSigner } from "../stellar.ts";
+import { isPermanentContractError, type AuthSigner } from "../stellar.ts";
 import { BADGE_WASM, badgeChain, badgeErrorOf, type BadgeOnChain } from "./contrato.ts";
 import { badgesReady, collectionAt, findBadge, findCollection, saveBadge, saveCollection, saveWallet, type BadgeCollection, type SavedBadge } from "./tabla.ts";
 
@@ -20,19 +20,22 @@ const MAX_NAME = 80;
 /** El nombre de la colección de un evento del que no se dice nada en público. */
 const UNNAMED = "Rumbo";
 
-/** La puerta la leyó, según la base. Que la red también lo tenga anotado lo pregunta el contrato. */
-const hasEntered = async ({ pass }: PassView): Promise<boolean> => pass.status === "checked_in" || (await getRepo().listCheckInsForPass(pass.id)).length > 0;
+/** La puerta la leyó, según la base. Una lectura que la red rechazó para siempre no es una entrada. */
+const hasEntered = async ({ pass }: PassView): Promise<boolean> =>
+  pass.status === "checked_in" || (await getRepo().listCheckInsForPass(pass.id)).some(({ error }) => !isPermanentContractError(error));
 
 /** El contrato de las insignias de un evento. Lo crea la primera vez que hace falta. */
-export async function ensureCollection(event: EventRecord, pass: string): Promise<BadgeCollection> {
+export async function ensureCollection(eventId: string, pass: string): Promise<BadgeCollection> {
   const known = await findCollection(pass, BADGE_WASM);
   if (known) return known;
   return serialized(`badge-contract:${pass}`, async () => {
     const found = await findCollection(pass, BADGE_WASM);
     if (found) return found;
-    const name = isListOnly(event) ? UNNAMED : [...event.name].slice(0, MAX_NAME).join("");
+    // El nombre queda en la red para siempre: se lee ahora, y no antes de esperar el turno, por si recién lo hicieron privado
+    const event = await getRepo().getEventById(eventId);
+    const name = !event || isListOnly(event) ? UNNAMED : [...event.name].slice(0, MAX_NAME).join("");
     const contract = await badgeChain().deploy({ pass, name, base: `${baseUrl()}/api/insignia/` });
-    const collection = { contract, eventId: event.id, pass };
+    const collection = { contract, eventId, pass };
     await saveCollection(collection, BADGE_WASM);
     return (await findCollection(pass, BADGE_WASM)) ?? collection;
   });
@@ -40,8 +43,14 @@ export async function ensureCollection(event: EventRecord, pass: string): Promis
 
 /** Quien firma por la cuenta que entró, o null si la llave la tiene la persona y no este servidor. */
 async function signerFor({ person, pass }: PassView): Promise<AuthSigner | null> {
+  const repo = getRepo();
+  const link = await repo.getWalletLink(person.id);
+  if (link?.publicKey === pass.account) return null;
+  // Quien ligó su cuenta después de esta inscripción conserva acá la de prueba, y la llave de esa la guarda el servidor
+  const accounts = link ? new DevAccountProvider(repo) : getAccountProvider(repo);
+  if (!(await accounts.getForPerson(person.id))) return null;
   try {
-    const signer = await getAccountProvider().authSigner(person.id);
+    const signer = await accounts.authSigner(person.id);
     return signer.address === pass.account ? signer : null;
   } catch (error) {
     if (error instanceof SignsOnDevice) return null;
@@ -76,21 +85,26 @@ export type GiveResult = BadgeAnswer | { state: "off" | "outside" };
 
 /**
  * La insignia de esta credencial. Si no la tiene, se la pide a la red. Repetirlo no da otra.
- * - off: acá no hay insignias.
+ * - off: acá no hay insignias, o las de ese contrato son de otro evento.
  * - outside: la puerta no la leyó.
  */
 export async function giveBadge(view: PassView): Promise<GiveResult> {
   if (!(await badgesReady())) return { state: "off" };
   const saved = await findBadge(view.pass.id);
-  if (saved) return { state: "ready", badge: await shown(view, saved) };
+  if (saved) return { state: "ready", badge: await shown(view, saved), isNew: false };
   const { contractId } = view;
   const { account } = view.pass;
   if (!contractId || !account) return { state: "off" };
   if (!(await hasEntered(view))) return { state: "outside" };
 
-  const { contract } = await ensureCollection(view.event, contractId);
+  const known = await findCollection(contractId, BADGE_WASM);
+  // Crear el contrato del evento se paga una vez: antes, que la red ya tenga anotada esta entrada
+  if (!known && !(await badgeChain().entered(contractId, account))) return { state: "waiting" };
+  const { contract, eventId } = known ?? (await ensureCollection(view.event.id, contractId));
+  if (eventId !== view.event.id) return { state: "off" };
   return serialized(`badge:${view.pass.id}`, async () => {
     let badge = await findBadge(view.pass.id);
+    const isNew = badge === null;
     if (!badge) {
       try {
         const { number, hash } = await badgeChain().claim(contract, account);
@@ -104,7 +118,7 @@ export async function giveBadge(view: PassView): Promise<GiveResult> {
       }
       await saveBadge(badge);
     }
-    return { state: "ready", badge: await shown(view, badge) };
+    return { state: "ready", badge: await shown(view, badge), isNew };
   });
 }
 
@@ -136,8 +150,10 @@ export async function moveBadge(view: PassView, wallet: unknown): Promise<MoveRe
     } catch (error) {
       const reason = badgeErrorOf(error);
       if (reason !== "NotYours" && reason !== "AlreadyMoved") throw error;
-      // Una vez anterior entró y se cortó antes de guardarla: la red sabe a dónde fue
-      owner = (await badgeChain().badge(saved.contract, saved.number))?.owner ?? wallet;
+      // Una vez anterior entró y se cortó antes de guardarla: la red sabe a dónde fue. Un nodo atrasado todavía la ve en su lugar
+      const now = (await badgeChain().badge(saved.contract, saved.number))?.owner;
+      if (!now || now === view.pass.account) throw error;
+      owner = now;
     }
     await saveWallet(view.pass.id, owner, txHash);
     if (owner !== wallet) return { ok: false, error: "moved" };
@@ -151,7 +167,7 @@ export interface PublicBadge {
   number: number;
   /** Null si es de un evento del que no se dice nada en público. */
   event: EventRecord | null;
-  /** A qué hora la leyó la puerta y en qué lugar entró. Null si esa credencial ya no está. */
+  /** A qué hora la leyó la puerta y en qué lugar entró. Null si esa credencial ya no está, o si del evento no se dice nada. */
   arrival: Arrival | null;
   /** Cuándo se dio, en ISO, según la red. */
   givenAt: string;
@@ -176,11 +192,12 @@ export async function publicBadge(contract: string, idText: string): Promise<Pub
   const repo = getRepo();
   const [given, event]: [BadgeOnChain | null, EventRecord | null] = await Promise.all([badgeChain().badge(contract, number), repo.getEventById(collection.eventId)]);
   if (!given?.owner || !event) return null;
-  const pass = await repo.findPassByAccount(event.id, given.attendee);
+  const isPrivate = isListOnly(event);
+  const pass = isPrivate ? null : await repo.findPassByAccount(event.id, given.attendee);
   return {
     contract,
     number,
-    event: isListOnly(event) ? null : event,
+    event: isPrivate ? null : event,
     arrival: pass && arrivalOf(await repo.listPasses(event.id), pass.id),
     givenAt: given.givenAt,
     isInWallet: given.owner !== given.attendee,

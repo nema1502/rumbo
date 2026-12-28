@@ -27,9 +27,8 @@ export async function GET(request: NextRequest, { params }: Context) {
   if (!badge) return NextResponse.json({ error: "not_found" }, { status: 404, headers: { ...OPEN, "Cache-Control": "no-store" } });
 
   const { event, number, arrival } = badge;
-  const name = event?.name ?? "Rumbo";
-  const at = arrival?.at ?? badge.givenAt;
-  const day = formatDate(lang, at, event?.timezone, { day: "numeric", month: "long", year: "numeric" });
+  // De un evento que entra solo por lista no se dice nada: ni cuál, ni qué día, ni en qué lugar llegó
+  const day = event && formatDate(lang, arrival?.at ?? badge.givenAt, event.timezone, { day: "numeric", month: "long", year: "numeric" });
   const traits: [string, string | number | null | undefined][] = [
     [t("insignia.ficha.evento"), event?.name],
     [t("insignia.ficha.lugar"), event?.place],
@@ -38,8 +37,9 @@ export async function GET(request: NextRequest, { params }: Context) {
   ];
   return NextResponse.json(
     {
-      name: `${name} #${number}`,
-      description: t("insignia.ficha.descripcion", { evento: name, dia: day }),
+      // Sin número: la medalla lleva el de llegada, y el de la insignia ya lo muestra la billetera
+      name: event?.name ?? "Rumbo",
+      description: event && day ? t("insignia.ficha.descripcion", { evento: event.name, dia: day }) : t("insignia.ficha.sinEvento"),
       image: `${baseUrl()}/api/insignia/${contract}/${number}/imagen`,
       external_url: `${baseUrl()}${badgePath(contract, number)}`,
       attributes: traits.filter(([, value]) => value !== null && value !== undefined && value !== "").map(([trait_type, value]) => ({ trait_type, value })),

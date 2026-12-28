@@ -50,7 +50,7 @@ La lista de ese día también dice 35. Pero esa lista la escribe quien organiza,
 
 Pagar por quien fue no lo inventamos nosotros. MLH les devuelve la plata a quienes organizan sus eventos de Hacktoberfest [por cada entrada verificada](https://hacktoberfest-handbook.mlh.com/reimbursements), solo en su propia plataforma. Una [oferta de Microsoft para comunidades](https://plainsightevents.com/microsoft) cubre la comida a 15 dólares por persona, y pide el número y una foto. A ese precio, los 14 lugares vacíos de aquel sábado son 210 dólares.
 
-**A Stellar le pasa lo mismo.** Su programa de embajadores admite [hasta 25 dólares de comida y bebida por persona](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/budget-setting-and-review), y cuenta un evento solo si tuvo [al menos veinte asistentes verificados](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting). Lo que hoy sube cada capítulo son fotos, y planillas con los correos de la gente que fue. Y en Meridian 2025, su propia conferencia, la fundación [nunca había podido medir la asistencia](https://stellar.org/blog/ecosystem/art-smart-contracts-nfts-at-meridian-2025) (en inglés): cuántas insignias pidió la gente en cada charla fue «una buena aproximación». Ningún capítulo usa Rumbo todavía.
+**A Stellar le pasa lo mismo.** Su programa de embajadores admite [hasta 25 dólares de comida y bebida por persona](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/budget-setting-and-review), y cuenta un evento solo si tuvo [al menos veinte asistentes verificados](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting). Lo que hoy sube cada capítulo son fotos, y planillas con los correos de la gente que fue. En Meridian 2025, su propia conferencia, las insignias de asistencia le dieron a la fundación [un dato que nunca había tenido](https://stellar.org/blog/ecosystem/art-smart-contracts-nfts-at-meridian-2025) (en inglés): cuántas pidió la gente en cada sesión fue «una buena aproximación» de cuáles gustaron más. Ningún capítulo usa Rumbo todavía.
 
 Rumbo es para quienes organizan eventos gratis de comunidad, de 30 a 500 personas, con alguien que auspicia: meetups, hackatones, clubes universitarios, capítulos de Stellar. [Quién más tiene este problema, y qué sigue siendo una hipótesis](docs/why.md), en inglés.
 
@@ -62,7 +62,7 @@ Rumbo es para quienes organizan eventos gratis de comunidad, de 30 a 500 persona
 - **Entrega cada cosa una sola vez.** Un contrato rechaza el segundo almuerzo, lo mande quien lo mande.
 - **Deja votar en secreto a quienes fueron**, con una prueba hecha en su propio celular.
 - **Quien auspicia paga por cada persona que fue.** Le mandás un enlace. Desde su propio celular pone el USDC en un contrato y elige qué celulares pueden contar. Lo que sobra vuelve.
-- **Te llevás tu insignia, como un POAP.** No hay enlace para pedirla: el contrato le pregunta a la puerta si te leyó, y [nadie más la puede tener](docs/badge.md) (en inglés).
+- **Te llevás tu insignia, como un POAP.** No hay enlace para pedirla: el contrato le pregunta a la puerta si te leyó, y [sin eso no la da](docs/badge.md) (en inglés).
 - **Muestra el día, y lo repite.** En la pared, cada persona que entra cruza el puente hacia la isla. Después, el día entero se vuelve a ver en un minuto.
 
 <p align="center">
@@ -100,7 +100,7 @@ Después comprobá lo que decimos. Cada comando corre contra la red de prueba de
 | `pnpm vote` | La votación secreta, con cinco intentos de trampa: dos se mandan de verdad y quedan rechazados, y los otros tres solo se preguntan | 1 min 40 s |
 | `pnpm presence` | Quien auspicia paga por persona, y cada parte guarda sus llaves. Seis intentos de trampa, mandados de verdad y rechazados | 3 min |
 | `pnpm door` | Lo mismo, en la puerta de la app, también con alguien que auspicia y tiene su llave solo en su celular. Catorce intentos de trampa: tres salen a la red y no cuentan a nadie, y los demás se frenan antes | 5 min |
-| `pnpm badge` | Una insignia que solo puede tener quien pasó por la puerta. Cinco intentos de trampa, mandados de verdad y rechazados | 1 min |
+| `pnpm badge` | Una insignia para quien pasó por la puerta, y para nadie más. Cinco intentos de trampa, mandados de verdad y rechazados | 1 min |
 | `pnpm crowd` | Veinte personas se inscriben en el mismo momento, y un solo celular las lee a todas | 1 min |
 | `pnpm replay` | Un taller de verdad, otra vez: confirmaron 49, entraron 35, se pagan 35 USDC. Con nombres inventados | 4 min |
 | `pnpm day --people 24 --minutes 6` | Una hackatón entera con gente inventada, para mirar en la pared. Sin opciones, 150 personas en tres horas | 8 min |

@@ -1,5 +1,5 @@
 // POST /api/pase/<pase>/insignia/billetera { k, wallet }: se lleva la insignia a la billetera de la persona. `wallet` es una cuenta de Stellar
-// (G...) o el contrato de una billetera con passkey (C...). Es una sola vez: lo cuida el contrato. Contesta { state: "ready", badge }.
+// (G...) o el contrato de una billetera con passkey (C...). Es una sola vez: lo cuida el contrato. Contesta { badge }.
 // Errores:
 //   400 wallet      esa no es una billetera
 //   404 not_found   la clave no es la de esa credencial, o todavía no tiene insignia
@@ -15,7 +15,8 @@ import { getRepo } from "@/server/repo.ts";
 import { revoked } from "../../revoked.ts";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+/** Una transacción, que con la red llena puede vencer y mandarse de nuevo. */
+export const maxDuration = 300;
 
 type Context = { params: Promise<{ passId: string }> };
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest, { params }: Context) {
   try {
     const result = await moveBadge(view, typeof body?.wallet === "string" ? body.wallet.trim() : null);
     if (!result.ok) return answer({ error: result.error === "none" ? "not_found" : result.error }, STATUS[result.error]);
-    return answer({ state: "ready", badge: result.badge });
+    return answer({ badge: result.badge });
   } catch (error) {
     console.warn(`[insignia] No se pudo llevar la de ${passId} a su billetera: ${describeForLog(error)}`);
     return answer({ error: "network" }, 503);

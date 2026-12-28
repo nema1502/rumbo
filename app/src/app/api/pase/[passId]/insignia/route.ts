@@ -1,5 +1,5 @@
 // POST /api/pase/<pase>/insignia { k }: la insignia de haber estado, de esta credencial. La primera vez se la pide a la red, y tarda lo que
-// tarda una transacción, o dos si es la primera del evento. Repetirlo devuelve la misma. Contesta { state: "ready", badge } o
+// tarda una transacción, o dos si es la primera del evento. Repetirlo devuelve la misma. Contesta { state: "ready", badge, isNew } o
 // { state: "waiting" }, si la red todavía no tiene anotada la entrada. Errores:
 //   404 not_found   la clave no es la de esa credencial, o acá no hay insignias
 //   403 revoked     la credencial está dada de baja
@@ -14,8 +14,8 @@ import { getRepo } from "@/server/repo.ts";
 import { revoked } from "../revoked.ts";
 
 export const dynamic = "force-dynamic";
-/** Dos transacciones, con la red llena. */
-export const maxDuration = 120;
+/** Dos transacciones, y con la red llena cada una puede vencer y mandarse de nuevo. */
+export const maxDuration = 300;
 
 type Context = { params: Promise<{ passId: string }> };
 const NO_STORE = { "Cache-Control": "no-store" };
