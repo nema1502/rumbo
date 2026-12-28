@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { useT } from "@/i18n/client.tsx";
+import { hasShareSheet } from "@/lib/share-sheet.ts";
 
 export function CompartirEvento({ slug, name }: { slug: string; name: string }) {
   const t = useT();
@@ -12,7 +13,7 @@ export function CompartirEvento({ slug, name }: { slug: string; name: string }) 
   const [isPhone, setPhone] = useState(false);
   useEffect(() => {
     setOrigin(location.origin);
-    setPhone("share" in navigator && matchMedia("(pointer: coarse)").matches);
+    setPhone(hasShareSheet());
   }, []);
   const url = `${origin}${path}`;
   return (

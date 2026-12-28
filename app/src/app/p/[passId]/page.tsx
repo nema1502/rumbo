@@ -1,6 +1,6 @@
 // La credencial. Se abre con el enlace personal (/p/<pase>?k=<clave>). Primero la escena, con el QR; y al deslizar, la votación y una
 // hoja con lo demás: el camino por la isla, lo que le toca, los stands, el equipo, guardarla, imprimirla y comprobarla. En el evento de
-// muestra no va el camino: ahí la guía es el aro, con una luz por paso.
+// muestra no van el camino ni WhatsApp: ahí la guía es el aro, con una luz por paso.
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -20,6 +20,7 @@ import { MyThings } from "@/components/pass/MyThings.tsx";
 import { PassSheet } from "@/components/pass/PassSheet.tsx";
 import { PassStub } from "@/components/pass/PassStub.tsx";
 import { Records } from "@/components/pass/Records.tsx";
+import { ToMyWhatsApp } from "@/components/pass/ToMyWhatsApp.tsx";
 import { ToolFace } from "@/components/pass/ToolFace.tsx";
 import { RutaCredencial } from "@/components/stands/RutaCredencial.tsx";
 import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
@@ -116,6 +117,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
               <ToolFace icon={<LogoRumbo />}>{t("pase.hoja.certificado")}</ToolFace>
             </a>
           )}
+          {!guide && <ToMyWhatsApp href={credentialHref(pass.id, key)} event={event.name} />}
           <CredencialGuardar clave={key} copia={copia} />
           <a className="tool" href={download} download={`credencial-${pass.id}.svg`} title={t("evento.credencial.descargar")}>
             <ToolFace icon={<Icon name="paper" />}>{t("pase.hoja.imprimir")}</ToolFace>

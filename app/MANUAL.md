@@ -388,6 +388,18 @@ Solo lee: la base (SQLite o Postgres, la del entorno o la de `.env.local`) y la 
 
 No lleva nombres, correos ni códigos, pero las cuentas y las transacciones se pueden relacionar entre sí: guardala en una carpeta privada, fuera del repositorio. Si la red contesta mal un momento, insiste. Si Horizon ya no tiene una transacción, lo dice y no guarda nada, en vez de dejar un hueco.
 
+### Guardar los recibos, para después del reinicio
+
+La verificación de un certificado y el panel llevan a la red, y después de un reinicio ahí ya no hay nada. Con el archivo de arriba, los recibos quedan en la base:
+
+```sh
+node scripts/evidencia-guardar.mjs --evento <slug> --archivo ~/evidencia-rumbo/<slug>/evidencia.json
+```
+
+**Escribe en la base**, la de las variables del entorno: no lee `.env.local`. En Postgres hace falta la migración `040-evidencia.sql`; sin ella, la verificación y el panel andan como siempre. Comprueba que el archivo sea de ese evento y esté completo, pero no quién lo hizo: usá solo el tuyo.
+
+Guardarlos no cambia nada a la vista. Cuando Stellar confirme el reinicio, se corre de nuevo con `--reinicio-confirmado AAAA-MM-DDTHH:MM:SSZ`, la hora UTC en que fue. Desde ahí, y sin vuelta atrás, los certificados de ese evento muestran lo guardado en lugar del enlace, y el panel deja de ofrecer la verificación. Que la red tarde, o que una transacción no aparezca, no es un reinicio.
+
 ## Probarlo
 
 **Batería completa desde la raíz del repo:** `bash scripts/check.sh`. Hace falta
@@ -592,13 +604,19 @@ Abrí el enlace personal con conexión en el navegador del celular y esperá la 
 
 `public/credencial-sw.js` solo controla `/p/`. Guarda la página genérica `/p/guardada` y sus JS, CSS y letras, nunca la página personal, la API ni el enlace. Si falla la red, busca la copia por una huella del pase y la clave; el acceso de inicio usa un identificador local al azar. Ninguno abre la credencial en otro navegador. `src/lib/credencial-local.ts` cifra en localStorage los datos de pantalla y la autorización para rotar el QR con una clave no exportable de IndexedDB. No protege de quien ya tenga acceso al navegador o ejecute código en ese origen. Mientras la credencial está abierta, cada consulta exitosa (al volver y cada minuto visible) actualiza la copia cifrada con la entrada, los canjes y las mesas que muestra la pantalla. Sin señal queda la última actualización guardada; no confirma la vigencia: manda el escáner y su lista de pases.
 
+### La credencial por WhatsApp: `src/lib/whatsapp.ts`
+
+En la lista del panel, "Mandar por WhatsApp" abre WhatsApp con el mensaje escrito, y ahí se elige a quién. En la credencial, "A mi WhatsApp" es para el chat propio. El enlace lleva la clave que abre la credencial entera: el panel lo pide recién al tocar, no sale nada si el pedido falla, y Rumbo no pide ni guarda ningún teléfono.
+
+Como el panel tiene que esperar ese enlace, en una computadora la pestaña se abre con el toque y se llena después: abierta más tarde, el navegador la bloquea. En un celular va por la hoja de compartir del sistema, porque una pestaña que se llena sola no pasa a la app. Si el toque ya venció (unos cinco segundos), el botón queda como un enlace a WhatsApp.
+
 ### El respaldo manual de la puerta: `src/server/puerta.ts`
 
 Solo con la sesión (o el código) del puesto Puerta (los demás reciben 403). `searchDoor` busca entre las personas inscriptas por nombre (sin mayúsculas ni tildes, con tres letras como mínimo) o por el correo entero, nunca por un pedazo del correo (con el dominio a la vista se reconstruía letra por letra), y da hasta ocho resultados con el correo tapado, también el dominio (`a***@e***.com`). El freno de la búsqueda (ciento veinte en diez minutos) cuenta por evento, puesto (su código, que la ficha de sesión lleva adentro) e IP, nunca por ficha (abrir el puesto da una ficha nueva sin contar nada, y con eso el cupo se renovaba en segundos), y cuenta y decide de un solo golpe (`Limiter.take`): una ráfaga no pasa entera, y quien agota su cupo no deja sin buscador a la Puerta de al lado. `addAtDoor` inscribe gratis con nombre y correo, con la misma inscripción de siempre y la primera entrada sin precio del evento, y le manda la credencial al correo. La entrada marcada a mano va por la misma cola que una lectura, marcada como manual y con el id de escáner `manual:puerta:<celular>` que pone el servidor, así queda en el espejo como manual, con su puesto y su hora. Sin red, el escáner busca por nombre en la lista que ya bajó. `addAtDoor` inscribe gratis con nombre y correo, con la misma inscripción de siempre y la primera entrada sin precio del evento, y le prepara la credencial (el correo con el enlace, cuando el servicio exista). La entrada marcada a mano va por la misma cola que una lectura, con el id de escáner `manual:puerta:<celular>`, así queda en el espejo como manual, con su puesto y su hora. Sin red, el escáner busca por nombre en la lista que ya bajó.
 
 ### Los correos: `src/server/mailer.ts`
 
-El envío real sigue apagado ([#60](https://github.com/nema1502/rumbo/issues/60)), y por eso hoy nadie espera nada: cada persona ve su credencial en el momento, y quien organiza copia el enlace de cualquiera desde el panel o baja todos en CSV. En desarrollo los correos quedan en `data/correos/`. El primero a una dirección nueva pide confirmarla: abrí su enlace, tocá "Confirmar", y recién ahí se escribe el segundo, con el enlace personal.
+El envío real sigue apagado ([#60](https://github.com/nema1502/rumbo/issues/60)), y por eso hoy nadie espera nada: cada persona ve su credencial en el momento, y quien organiza manda el enlace de cualquiera por WhatsApp desde el panel, lo copia o baja todos en CSV. En desarrollo los correos quedan en `data/correos/`. El primero a una dirección nueva pide confirmarla: abrí su enlace, tocá "Confirmar", y recién ahí se escribe el segundo, con el enlace personal.
 
 - **Todo sale por `sendGuarded`**: inscripciones, importaciones, reenvíos y recordatorios. Donde no hay con qué mandar (en producción hoy, y en los guiones que inventan gente, con `kind: "none"`) contesta `not_configured` antes de mirar la base.
 - **Los topes**, por día UTC: **3 intentos por dirección entre todos los eventos** (la misma `emailKey` de las inscripciones) y **100 por evento**. La confirmación también cuenta, así que cada persona nueva gasta dos del evento. Los dos cupos se reservan juntos antes de mandar, y valen igual con varios servidores a la vez. Un envío que falló sin saberse si llegó gasta el intento. Para los reenvíos sigue además el freno de diez minutos por persona y evento.
