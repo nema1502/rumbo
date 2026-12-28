@@ -59,7 +59,7 @@ export async function ownApp(next, name, starting) {
   starting();
   log = join(folder, "app.log");
   const out = openSync(log, "w");
-  server = spawn(process.execPath, [next, "dev", "-p", String(port)], { stdio: ["ignore", out, out], windowsHide: true });
+  server = spawn(process.execPath, [next, "dev", "--turbopack", "-p", String(port)], { stdio: ["ignore", out, out], windowsHide: true });
   closeSync(out);
   await until("the app", () => server.exitCode ?? http(`${base}/eventos`, { signal: AbortSignal.timeout(60_000) }).then((r) => r.ok, () => false), (answer) => {
     if (typeof answer === "number") throw new Error(`the app stopped while starting (code ${answer})`);

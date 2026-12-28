@@ -6,7 +6,7 @@ One Next.js 15 project in TypeScript: the event page, the sign-up, the pass, the
 pnpm install && pnpm demo     # your own copy on testnet, with accounts and contracts made for you
 pnpm verify                   # the whole journey against testnet, about two and a half minutes
 pnpm race                     # two tables, the same person, the same instant
-pnpm vote                     # the secret vote, with five attempts to cheat
+pnpm vote                     # the secret vote, with five attempts to cheat, two of them sent for real
 pnpm presence                 # a sponsor pays per person who came, with six attempts to cheat
 pnpm door                     # the same through the app: from publishing the event to the payment
 pnpm demo:sponsor             # the guided sample event of pnpm demo, with fourteen sample people. Safe to repeat

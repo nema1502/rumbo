@@ -6,6 +6,14 @@ import { assertTestnet, getEnv, horizonUrl, requireEnv, rpcUrl } from "../env.ts
 
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
 
+/**
+ * Lo más que se ofrece por entrar a un ledger, en stroops: 0,1 XLM. Con la red llena entran primero las que más ofrecen, y las demás
+ * vencen afuera. El 27-dic-2026 cada ledger de la red de prueba llegaba a su tope de bytes escritos, la mitad de lo que entraba
+ * ofrecía de 100.000 para arriba, y con 10.000 quedaban afuera siete de veinte. No es lo que se paga: todas las de ese ledger pagan lo
+ * que ofreció la más baja que entró. https://developers.stellar.org/docs/learn/fundamentals/fees-resource-limits-metering#inclusion-fee
+ */
+export const INCLUSION_FEE = "1000000";
+
 declare global {
   var __rumboRpc: rpc.Server | undefined;
   var __rumboHorizon: Horizon.Server | undefined;

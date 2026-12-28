@@ -49,7 +49,7 @@ export const aura = {
     "aura.evento.enEquipo": "En equipo",
     "aura.evento.sumarnos": "Sumarnos",
 
-    "aura.muestra.entrar": "Entrar",
+    "aura.muestra.entrar": "Sacar mi credencial",
     "aura.muestra.otro": "Darme otro personaje",
     "aura.muestra.verdad": "Gratis. Nombre inventado, plata de prueba.",
     "aura.muestra.inventate": "Inventate un nombre. Plata de prueba.",
@@ -101,7 +101,7 @@ export const aura = {
     "aura.evento.enEquipo": "As a team",
     "aura.evento.sumarnos": "Join",
 
-    "aura.muestra.entrar": "Walk in",
+    "aura.muestra.entrar": "Get my pass",
     "aura.muestra.otro": "Give me another character",
     "aura.muestra.verdad": "Free. Made-up name, test money.",
     "aura.muestra.inventate": "Make up a name. Test money.",
