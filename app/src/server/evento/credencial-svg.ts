@@ -15,6 +15,8 @@ const H = 600;
 const MARGIN = 12;
 const BAND_H = 112;
 const QR_SIZE = 200;
+/** Las letras de doce puntos que entran de borde a borde, con las anchas de una impresora que no tiene la nuestra. */
+const LINE_CHARS = 50;
 
 const FONT_DISPLAY = "'Bricolage Grotesque', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
 const FONT_TEXT = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
@@ -125,6 +127,15 @@ export function renderCredentialSvg(view: CredentialView, lang: Lang): string {
     .map((line, i) => text(left, eventY + i * 22, line, `font-family="${FONT_DISPLAY}" font-weight="800" font-size="18" letter-spacing="-0.4" fill="${COLOR.papel}"`))
     .join("\n  ");
 
+  // Un evento de varios días dice también cuándo termina, y eso no entra en un renglón: va en dos, y el lugar baja uno.
+  const whenLines = wrapText(`${when.date}, ${when.time}`, LINE_CHARS, 2);
+  const whenY = MARGIN + BAND_H + (whenLines.length === 1 ? 26 : 20);
+  const whenStep = whenLines.length === 1 ? 18 : 15;
+  const whenText = [
+    ...whenLines.map((line, i) => text(left, whenY + i * whenStep, line, `font-family="${FONT_TEXT}" font-weight="600" font-size="12" fill="${COLOR.tinta2}"`)),
+    text(left, whenY + whenLines.length * whenStep, wrapText(where, LINE_CHARS, 1)[0] ?? "", `font-family="${FONT_TEXT}" font-weight="500" font-size="12" fill="${COLOR.tinta2}"`),
+  ].join("\n  ");
+
   const qrX = center - QR_SIZE / 2;
   const qrY = MARGIN + BAND_H + 56;
 
@@ -190,8 +201,7 @@ export function renderCredentialSvg(view: CredentialView, lang: Lang): string {
   ${logo(left - 0.2, MARGIN + 18, 27, COLOR.papel, staff)}
   ${text(right, MARGIN + 37, view.number !== null ? t("evento.credencial.numero", { n: view.number, total: view.total }) : t("evento.credencial.sinNumero"), `font-family="${FONT_TEXT}" font-weight="600" font-size="11.5" text-anchor="end" fill="${COLOR.papel}" opacity="0.9"`)}
   ${eventText}
-  ${text(left, MARGIN + BAND_H + 26, `${when.date}, ${when.time}`, `font-family="${FONT_TEXT}" font-weight="600" font-size="12" fill="${COLOR.tinta2}"`)}
-  ${text(left, MARGIN + BAND_H + 44, where, `font-family="${FONT_TEXT}" font-weight="500" font-size="12" fill="${COLOR.tinta2}"`)}
+  ${whenText}
   <rect x="${qrX - 1}" y="${qrY - 1}" width="${QR_SIZE + 2}" height="${QR_SIZE + 2}" rx="12" fill="${COLOR.blanco}" stroke="${COLOR.linea}"/>
   <path d="${qrPath(view.qrPayload, qrX, qrY, QR_SIZE)}" fill="${COLOR.tinta}"/>
   <text transform="translate(${qrX - 12} ${qrY + QR_SIZE / 2}) rotate(-90)" font-family="${FONT_TEXT}" font-weight="700" font-size="9.5" letter-spacing="1" text-anchor="middle" fill="${COLOR.apagado}">${escapeXml(t("evento.credencial.impresa").toUpperCase())}</text>
@@ -244,8 +254,10 @@ export function* credentialSheetParts(views: CredentialView[], lang: Lang): Gene
     body { padding: 0; }
     .barra { display: none; }
     .credencial { box-shadow: none; }
-    .pareja { gap: 5mm; margin: 0; break-after: page; }
-    .pareja:last-of-type { break-after: auto; }
+    .pareja { gap: 5mm; margin: 0; }
+    /* El salto va antes de cada fila menos la primera. Si fuera después, algo que el navegador agregue al final de la página, como una
+       extensión, dejaba una hoja en blanco. */
+    .pareja + .pareja { break-before: page; }
   }
 </style>
 </head>

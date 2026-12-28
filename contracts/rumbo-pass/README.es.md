@@ -79,7 +79,7 @@ Desde la raíz del repositorio, con Rust estable y el objetivo `wasm32v1-none`:
 
 ```bash
 cargo test -p rumbo-pass   # 43 pruebas
-cargo test --workspace     # las de los cuatro contratos, 97 en total
+cargo test --workspace     # las de los cinco contratos, 110 en total
 stellar contract build     # target/wasm32v1-none/release/rumbo_pass.wasm, 11,2 KB
 ```
 

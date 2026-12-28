@@ -36,6 +36,15 @@ test("cada cosa prende lo suyo, de a una, y el número cae cuando ya está todo"
   assert.ok(moments.findIndex(({ stamp }, i) => i > dark && stamp < 2.2) > lit[4]);
 });
 
+test("las luces del marco suben de a una y ninguna se vuelve a apagar", () => {
+  for (const toured of [1, 0.4]) {
+    const climbs = [...momentsOf([1, 1, toured, 1, 1], true)].map(({ glow }) => glow[2]);
+    const lit = climbs.slice(climbs.indexOf(0));
+    assert.deepEqual(lit, [...lit].sort((a, b) => a - b));
+    assert.ok(Math.max(...lit) <= toured);
+  }
+});
+
 test("sin número de llegada no hay golpe", () => {
   assert.ok([...momentsOf(FULL, false)].every(({ size }) => size === 1));
 });

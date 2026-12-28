@@ -409,6 +409,11 @@ export function phoneCertificateAttempts(): Limiter {
   return limiter("phone-certificate", { windowMs: 10 * MINUTE, perKey: 30, global: Number.MAX_SAFE_INTEGER, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
 }
 
+/** Pedir la insignia de una credencial o llevarla a una billetera: treinta en diez minutos. Mientras la red no contesta, la pantalla vuelve a pedirla sola. */
+export function badgeAttempts(): Limiter {
+  return limiter("badge", { windowMs: 10 * MINUTE, perKey: 30, global: Number.MAX_SAFE_INTEGER, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
+}
+
 /** Los celulares nuevos que se anotan en la puerta de un evento: cien por evento en una hora. Anotarse pide solo el código de la puerta. */
 export function newScannerKeys(): Limiter {
   return limiter("scanner-key", { windowMs: HOUR, perKey: 100, global: 1000, lockMs: HOUR, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
