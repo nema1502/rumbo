@@ -153,6 +153,7 @@
 
 .game-record { display: grid; justify-items: start; margin: 0; padding: 0; list-style: none; }
 .game-record .check-out { text-align: left; }
+.game-record p { margin-bottom: 10px; }
 
 /* ---------- En una computadora: las palabras y el botón a la izquierda, lo que pasa a la derecha ---------- */
 
