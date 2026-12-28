@@ -38,7 +38,6 @@ import {
   sendAndWait,
   submitClassic,
   withSource,
-  type PoolFn,
   type SubmitHooks,
   type TxResult,
   type TxSender,
@@ -159,9 +158,6 @@ function refusal(error: string): ContractError {
 /** La red todavía no conoce la cuenta que se acaba de crear. */
 const isTooNew = (error: unknown): boolean => error instanceof SubmissionRejected && /txNoAccount/.test(error.message);
 
-/** El contrato de pozos tiene cancel y close; PoolFn, en server/stellar.ts, todavía no los nombra. */
-const FINISH = { cancel: "cancel" as string as PoolFn, close: "close" as string as PoolFn };
-
 const u32 = (value: number) => xdr.ScVal.scvU32(value);
 
 /** Es un objeto para que las pruebas y las capturas lo reemplacen, como el resto de presenceChain. */
@@ -245,12 +241,12 @@ export const phoneChain = {
   },
   /** Termina el auspicio antes de la fecha: solo puede quien organiza. Devuelve lo que volvió a quien auspicia. */
   async cancel(pool: string, id: number, organizer: Keypair, hooks: SubmitHooks = {}): Promise<{ hash: string; refunded: bigint }> {
-    const { hash, returnValue } = await invoke(pool, FINISH.cancel, [u32(id)], [keypairSigner(organizer)], hooks);
+    const { hash, returnValue } = await invoke(pool, "cancel", [u32(id)], [keypairSigner(organizer)], hooks);
     return { hash, refunded: BigInt(returnValue as bigint) };
   },
   /** Lo mismo cuando la puerta ya dejó de contar: lo puede pedir cualquiera. */
   async close(pool: string, id: number, hooks: SubmitHooks = {}): Promise<{ hash: string; refunded: bigint }> {
-    const { hash, returnValue } = await invoke(pool, FINISH.close, [u32(id)], [], hooks);
+    const { hash, returnValue } = await invoke(pool, "close", [u32(id)], [], hooks);
     return { hash, refunded: BigInt(returnValue as bigint) };
   },
   async outcome(hash: string): Promise<Outcome> {

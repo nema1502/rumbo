@@ -432,6 +432,14 @@ export function sponsorGames(): Limiter {
   return limiter("sponsor-game", { windowMs: HOUR, perKey: 60, global: Number.MAX_SAFE_INTEGER, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
 }
 
+/**
+ * Las veces que se le da el USDC de prueba a quien auspicia un evento: seis por evento en un día. Alcanza para cambiar de idea, y no
+ * para invitar, recibir y volver a invitar hasta vaciar la cuenta que lo reparte.
+ */
+export function sponsorMoney(): Limiter {
+  return limiter("sponsor-money", { windowMs: 24 * HOUR, perKey: 6, global: Number.MAX_SAFE_INTEGER, lockMs: 24 * HOUR, maxLockMs: 24 * HOUR, forgetMs: 24 * HOUR });
+}
+
 /** Lo que firma o pide un celular que auspicia: ochenta pedidos por cuenta en diez minutos. Cada uno puede costar una transacción. */
 export function sponsorActions(): Limiter {
   return limiter("sponsor-action", { windowMs: 10 * MINUTE, perKey: 80, global: Number.MAX_SAFE_INTEGER, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });

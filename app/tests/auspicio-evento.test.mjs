@@ -237,6 +237,26 @@ test("los montos se cambian hasta que alguien toma el enlace, y se puede volver 
   assert.equal((await (await evento({ auto: true })).enPanel({ action: "invite", ...MONTOS })).error, "no_gate", "el de muestra no cambia");
 });
 
+test("invitar, recibir el USDC y volver a invitar tiene un tope: así nadie vacía la cuenta que lo reparte", async () => {
+  const d = await evento();
+  const { signRequest } = await import("../src/lib/sponsor/signing.ts");
+  /** Un celular que pide la plata y no la deposita. */
+  const seLaLleva = async () => {
+    const { state } = await d.enPanel({ action: "invite", ...MONTOS });
+    const quien = await abrir(state.invite.path.split("/").pop());
+    const { sign, deal } = await quien.pedir({ action: "start" });
+    const money = await signRequest(sign.find((r) => r.step === "money"), { deal, account: quien.keys.account, station: null }, quien.keys.sign);
+    const { error } = await quien.pedir({ action: "sign", signed: [money] });
+    await d.enPanel({ action: "uninvite" });
+    return error;
+  };
+  const dijo = [];
+  for (let i = 0; i < 8; i++) dijo.push(await seLaLleva());
+  assert.deepEqual([dijo.filter((e) => e === undefined).length, dijo.at(-1), cuantos("money")], [6, "too_many", 6]);
+  const otro = await auspiciado();
+  assert.equal(otro.desde.view.state.phase, "open", "el tope es de cada evento");
+});
+
 test("con la plata puesta el enlace no se corta, y si se corta la red al depositar no se pone dos veces", async () => {
   const d = await evento();
   const { state } = await d.enPanel({ action: "invite", ...MONTOS });
