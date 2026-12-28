@@ -37,17 +37,6 @@ export type PoolCrowd = "scripted" | "replay" | "sample" | "event";
 /** A esta gente la hizo un programa, y hay que decirlo. */
 export const isMadeUp = (crowd: PoolCrowd): boolean => crowd === "scripted" || crowd === "replay";
 
-/**
- * Quién leyó a la gente, porque de eso depende cuánto se le puede creer. Con quien auspicia y la llave en su celular, lo que dice el
- * contrato. Con una cuenta de prueba que guarda Rumbo, los celulares los autoriza quien organiza, o nadie en el evento de muestra.
- */
-export type WhoCounted = "sponsor" | "organizer" | "test" | "sample";
-
-export function whoCounted(countedBy: PoolView["countedBy"], own: { autoAuthorize: boolean; heldBy: "server" | "phone" } | null): WhoCounted {
-  if (!own || own.heldBy === "phone") return countedBy;
-  return own.autoAuthorize ? "sample" : "test";
-}
-
 // ---------- La gente y sus monedas ----------
 
 export interface DrawnCrowd extends Figures {

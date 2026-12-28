@@ -195,6 +195,8 @@ export interface EventPoolNumbers {
   view: PoolView | null;
   /** Si es el del evento de muestra. */
   sample: boolean;
+  /** Quién tiene la llave de quien auspicia: una cuenta de prueba de este servidor, o esa persona en su celular. */
+  heldBy: EventPool["heldBy"];
 }
 
 /** El pozo abierto de un evento, leído de la red. Null si no tiene. */
@@ -205,7 +207,7 @@ export async function eventPoolNumbers(eventId: string): Promise<EventPoolNumber
     console.warn(`[pozo] No se pudo leer el pozo del evento ${eventId}: ${describeForLog(error)}`);
     return null;
   });
-  return { path: `/pozo/${gate.poolContract}/${pool.poolId}`, view, sample: gate.autoAuthorize };
+  return { path: `/pozo/${gate.poolContract}/${pool.poolId}`, view, sample: gate.autoAuthorize, heldBy: pool.heldBy };
 }
 
 /** Lo que muestra la tarjeta del panel, o null si el evento no tiene la puerta. Con `chain: false` no le pregunta nada a la red. */

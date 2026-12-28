@@ -46,7 +46,7 @@ export default async function InformeCompartidoPage({ params }: { params: Params
       <SceneMore className="check">
         {about}
         <ReportSections t={t} lang={lang} report={report} />
-        <ReportCheck t={t} contracts={report.contracts} isMadeUp={replayedEvent(event.name) !== null} />
+        <ReportCheck t={t} contracts={report.contracts} isMadeUp={replayedEvent(event.name) !== null} isSponsorCounting={report.pool?.heldBy === "phone"} />
         <BotonImprimir variante="secundario" grande className="no-imprimir">
           {t("informe.imprimir")}
         </BotonImprimir>

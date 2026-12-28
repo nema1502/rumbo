@@ -5,10 +5,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Refrescar } from "@/components/Refrescar.tsx";
 import { BackToSample } from "@/components/sponsor/BackToSample.tsx";
+import { keyHolder } from "@/components/sponsor/key-holder.ts";
 import { PoolCheck, closingTime } from "@/components/sponsor/PoolCheck.tsx";
 import { PoolOffline } from "@/components/sponsor/PoolOffline.tsx";
 import { PoolScene } from "@/components/sponsor/PoolScene.tsx";
-import { poolState, poolWarnings, whoCounted, type PoolCrowd } from "@/components/sponsor/pool-view.ts";
+import { poolState, poolWarnings, type PoolCrowd } from "@/components/sponsor/pool-view.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { replayedEvent } from "@/lib/replayed-event.ts";
 import { isListOnly } from "@/server/evento/por-lista.ts";
@@ -64,7 +65,9 @@ export default async function PoolPage({ params }: { params: Params }) {
 
   const state = poolState(pool, Date.now());
   const replayed = shown && replayedEvent(shown.name);
-  const crowd: PoolCrowd = isPractice || (pool.published && id === SCRIPTED_POOL_ID) ? "scripted" : replayed ? "replay" : own?.autoAuthorize ? "sample" : "event";
+  const isScripted = pool.published && id === SCRIPTED_POOL_ID;
+  const holder = keyHolder(pool.countedBy, { own, isPractice, isScripted });
+  const crowd: PoolCrowd = isPractice || isScripted ? "scripted" : replayed ? "replay" : own?.autoAuthorize ? "sample" : "event";
   const warnings = poolWarnings(pool, { known, event }).map((warning) => ({
     id: warning,
     text: t(`pozo.aviso.${warning}`),
@@ -77,8 +80,8 @@ export default async function PoolPage({ params }: { params: Params }) {
   return (
     <>
       {(state === "open" || state === "full") && <Refrescar cadaMs={isMoving ? MOVING_MS : REFRESH_MS} />}
-      <PoolScene t={t} lang={lang} look={look} event={replayed ?? shown?.name} pool={pool} state={state} crowd={crowd} warnings={warnings} back={back} />
-      <PoolCheck t={t} lang={lang} pool={pool} state={state} crowd={crowd} counted={whoCounted(pool.countedBy, own)} paidTx={own?.paidTx ?? null} eventPath={eventPath} />
+      <PoolScene t={t} lang={lang} look={look} event={replayed ?? shown?.name} pool={pool} state={state} crowd={crowd} holder={holder} warnings={warnings} back={back} />
+      <PoolCheck t={t} lang={lang} pool={pool} state={state} crowd={crowd} holder={holder} paidTx={own?.paidTx ?? null} eventPath={eventPath} />
     </>
   );
 }
