@@ -28,6 +28,10 @@ export interface Visitor {
   code: string;
 }
 
+/** Cada cuánto se mira si ya se pagó lo contado, y cuántas veces: el pago llega un cierre de la red después. */
+const FOLLOW_MS = 1_500;
+const FOLLOW_TRIES = 25;
+
 export type Game = ReturnType<typeof createGame>;
 
 export function createGame({ onChange, url = "/api/auspiciar", ...options }: DeskOptions & { onChange?(view: GameView): void }) {
@@ -70,9 +74,27 @@ export function createGame({ onChange, url = "/api/auspiciar", ...options }: Des
     }
   }
 
+  const isOwed = ({ phase, people, paid }: GameState): boolean => phase === "open" && paid < people.filter(({ status }) => status === "counted").length * Number(deal.perPerson);
+  let isFollowing = false;
+  /** Mira cómo va hasta que todo lo contado esté pagado: así `state.paid` llega solo a la pantalla. */
+  async function follow(): Promise<void> {
+    if (isFollowing) return;
+    isFollowing = true;
+    try {
+      for (let i = 0; i < FOLLOW_TRIES && view.state && isOwed(view.state); i++) {
+        await desk.wait(FOLLOW_MS);
+        await desk.ask({ action: "look" });
+      }
+    } catch {
+      /* sin conexión: lo muestra lo próximo que se pida */
+    } finally {
+      isFollowing = false;
+    }
+  }
+
   /**
    * Lee a esa persona: comprueba su código como cualquier escáner, firma "la leí" y lo manda. Termina cuando la red la contó; la
-   * firma sale en el momento, así que la pantalla puede seguir con quien viene sin esperar.
+   * firma sale en el momento, así que la pantalla puede seguir con quien viene sin esperar. El pago llega solo, unos segundos después.
    */
   async function read(who: Visitor): Promise<void> {
     reading.add(who.person);
@@ -87,6 +109,7 @@ export function createGame({ onChange, url = "/api/auspiciar", ...options }: Des
     } finally {
       reading.delete(who.person);
     }
+    void follow();
   }
 
   return {
@@ -105,7 +128,7 @@ export function createGame({ onChange, url = "/api/auspiciar", ...options }: Des
     deposit,
     next,
     read,
-    /** Lo que cambió sin que nadie toque nada, como un pago que llegó después. */
+    /** Lo que cambió sin que nadie toque nada. */
     refresh: act("look"),
     /** Alguien quiere sumar a una persona que este celular no leyó. La red dice que no: queda en `state.cheat`. */
     cheat: act("cheat"),

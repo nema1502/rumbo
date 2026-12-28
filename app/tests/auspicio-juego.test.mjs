@@ -49,6 +49,9 @@ beforeEach(async () => {
   red.cuentas.set(payerAddress(), { sequence: 1n, usdc: 5_000n * 10_000_000n });
 });
 const cuantos = (paso) => red.pedidos.filter((p) => p === paso).length;
+const esperar = async (listo) => {
+  for (let i = 0; i < 300 && !listo(); i++) await new Promise((r) => setTimeout(r, 10));
+};
 const callado = async (fn) => (await capturarConsola(fn)).resultado;
 
 /** Las llaves de un celular, con las semillas a mano para poder buscarlas en lo que sale. */
@@ -90,7 +93,8 @@ test("un juego entero: pone 5, lee a dos, nadie suma a quien no leyó, y vuelven
   const [una, otra] = [await game.next(), null];
   await game.read(una);
   await game.read((await game.next()) ?? otra);
-  await game.refresh();
+  // El pago sale después de contar, y llega a la pantalla sin pedir nada.
+  await esperar(() => game.view.state.paid === 2);
   assert.deepEqual([game.view.state.people.map((p) => p.status), game.view.state.paid], [["counted", "counted"], 2]);
 
   await game.cheat();

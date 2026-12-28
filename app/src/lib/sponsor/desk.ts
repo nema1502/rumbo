@@ -54,6 +54,8 @@ export function createDesk<State extends { station: number | null }, Action exte
   /** Cuánto se le suma al reloj de este celular para tener la hora del servidor. */
   let clock = 0;
   let mine: Promise<{ keys: SponsorKeys; caller: SponsorCaller }> | null = null;
+  /** De cuándo es lo último que se mostró: con dos pedidos a la vez, el más viejo puede llegar después. */
+  let shownAt = 0;
   /** Lo último que se empezó, y cuándo. */
   let begun: { answer: SponsorAnswer<State>; at: number } | null = null;
   const identity = () =>
@@ -70,7 +72,10 @@ export function createDesk<State extends { station: number | null }, Action exte
       const reply = await postJson<SponsorAnswer<State>>(url, { ...caller, ...body }, TIMEOUT_MS, fetchImpl).catch(() => null);
       const answer = reply?.data ?? null;
       if (answer?.now) clock = clockOffset(answer.now + (Date.now() - sent) / 2, Date.now());
-      if (answer?.state) onAnswer(answer);
+      if (answer?.state && answer.now >= shownAt) {
+        shownAt = answer.now;
+        onAnswer(answer);
+      }
       const error = answer ? answer.error : "offline";
       if (!error) return answer as SponsorAnswer<State>;
       const isOver = error === "busy" ? ++busy >= BUSY_TRIES : (error !== "network" && error !== "offline") || ++failed >= tries;
@@ -113,6 +118,7 @@ export function createDesk<State extends { station: number | null }, Action exte
     ask,
     signAll,
     identity,
+    wait,
     /** Empieza, o sigue lo que estaba a medias: crea la cuenta en la red si hace falta. */
     start,
     /** La hora del servidor, según este celular. */
