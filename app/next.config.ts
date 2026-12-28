@@ -36,6 +36,10 @@ const nextConfig: NextConfig = {
     "/**": ["./deploy/testnet.json", "./deploy/rumbo-vote.json", "./certs/*.crt"],
     "/**/opengraph-image*": ["./informes/fuentes/BricolageGrotesque96pt-ExtraBold.ttf", "./informes/fuentes/Inter-SemiBold.ttf"],
   },
+  // Quien escribe la dirección a mano prueba con /en o con /es: es la portada, en ese idioma.
+  async redirects() {
+    return ["es", "en"].map((lang) => ({ source: `/${lang}`, destination: `/?lang=${lang}`, permanent: false }));
+  },
   // La portada y los números son la landing: archivos de public/ que copia scripts/copiar-sitio.mjs desde site/. La
   // edición de Solana (RUMBO_CHAIN=solana) no la lleva: ahí el inicio es la lista de eventos.
   async rewrites() {
