@@ -54,5 +54,5 @@ export function buildImportedEmail({ event, person, ticketType, url, lang }: Imp
   </div>
 </body></html>`;
 
-  return { to: person.email, subject: t("kit.correo.asunto", { evento: mailField(event.name) }), text, html };
+  return { to: person.email, eventName: mailField(event.name), subject: t("kit.correo.asunto", { evento: mailField(event.name) }), text, html };
 }

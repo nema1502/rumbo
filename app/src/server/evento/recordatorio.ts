@@ -4,7 +4,7 @@
 // persona y evento (src/server/limites.ts, linkResendAttempts). Va de a tandas, para no apurar al servicio de
 // correo ni pasarse del tiempo de un pedido; lo que no entró en la tanda queda para la siguiente llamada. Si el
 // servidor no tiene servicio de correo, no cuenta nada como enviado: lo dice (notConfigured) y no frena a nadie.
-// Lo usa el servidor MCP (resend_links); un botón del panel podría usarlo igual.
+// Lo usan el servidor MCP (resend_links) y el panel.
 import type { Lang } from "../../i18n/types.ts";
 import { buildImportedEmail } from "../kit/correo.ts";
 import { linkResendAttempts } from "../limites.ts";
@@ -28,7 +28,7 @@ export interface ResendResult {
   sent: number;
   /** Recibieron el enlace hace menos de diez minutos: no se les manda otro. */
   skipped: number;
-  /** El enlace esperó: falta que la persona confirme su dirección, o se llegó al tope del día. */
+  /** El enlace esperó: confirmación pendiente, tope diario o dirección excluida. */
   held: number;
   /** El servicio de correo falló; se vuelve a intentar en otra tanda. */
   failed: number;
@@ -69,7 +69,10 @@ export async function resendCredentialLinks(event: EventRecord, size: number = R
       continue;
     }
     const [person, ticketType] = await Promise.all([repo.getPersonById(pass.personId), repo.getTicketType(pass.ticketTypeId)]);
-    if (!person || !ticketType) continue;
+    if (!person || !ticketType) {
+      result.failed++;
+      continue;
+    }
     try {
       const sent = await deliverPass({ event, pass, person, ticketType }, deps);
       if (sent === "blocked" || sent === "confirmation") {

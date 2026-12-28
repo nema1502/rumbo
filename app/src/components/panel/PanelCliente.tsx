@@ -21,6 +21,7 @@ import type { SponsorshipState } from "@/server/presencia/pozo-evento.ts";
 import type { PanelProposal } from "@/server/world/after-publish.ts";
 import { AuspicioPanel } from "./AuspicioPanel.tsx";
 import { BotonCopiar } from "./BotonCopiar.tsx";
+import { Recordatorio } from "./Recordatorio.tsx";
 import { CerrarSesion } from "./CerrarSesion.tsx";
 import { CompartirPanel } from "./CompartirPanel.tsx";
 import { EditarEvento } from "./EditarEvento.tsx";
@@ -501,6 +502,7 @@ export function PanelCliente({
             </BotonEnlace>
           </div>
         </div>
+        {state.passes.length > 0 && <Recordatorio slug={slug} />}
         {state.passes.length === 0 ? (
           <Aviso>{t("panel.pases.vacio")}</Aviso>
         ) : visibles.length === 0 ? (

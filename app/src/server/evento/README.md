@@ -6,7 +6,7 @@ Lo que pasa entre la página pública del evento y la credencial con QR. Las pan
 
 1. `/e/<evento>` es la isla del evento de borde a borde, con la gente que ya se inscribió y la luz de la hora, y un solo botón: el de la entrada gratis, si hay. Al deslizar: hasta cuándo es, lo que incluye, en dibujos, y las otras entradas, cada una con lo que trae solo ella.
 2. `/e/<evento>/inscripcion?entrada=<id>` hace una pregunta por pantalla (`components/entry/questions.ts` dice cuáles): quién va, su correo y, si el evento da de comer, qué no come. Mientras la red confirma, la aguja busca y dice "Preparando tu lugar".
-3. La acción del formulario (`inscripcion/actions.ts`) llama a `publicRegistration` (`inscripcion.ts`), la puerta pública: mira si el evento entra solo por lista (abajo) y, si no, sigue con `registerForEvent`, que crea o busca a la persona, le pide su cuenta al `AccountProvider`, llama a `register` (gratis) o a `buy` (paga: la plata sale de la cuenta de la persona y el servidor paga la comisión de red), guarda el pase, le da los beneficios de su entrada, crea la clave de acceso y prepara el correo con el enlace personal. El envío real sigue desactivado. Si la dirección es nueva, el primer correo solo pide confirmarla; no lleva datos del evento ni de la credencial.
+3. La acción del formulario (`inscripcion/actions.ts`) llama a `publicRegistration` (`inscripcion.ts`), la puerta pública: mira si el evento entra solo por lista (abajo) y, si no, sigue con `registerForEvent`, que crea o busca a la persona, le pide su cuenta al `AccountProvider`, llama a `register` (gratis) o a `buy` (paga: la plata sale de la cuenta de la persona y el servidor paga la comisión de red), guarda el pase, le da los beneficios de su entrada, crea la clave de acceso y prepara el correo con el enlace personal. El envío real está apagado por defecto. Si la dirección es nueva, el primer correo nombra el evento y pide confirmarla, sin el enlace de la credencial.
 4. De ahí se va derecho a la credencial. Con la clave correcta y sin baja, la hoja de la credencial permite "Copiar el enlace". `/e/<evento>/listo`, que antes era una pantalla en el medio, queda para quien guardó ese enlace.
 5. `/p/<id>?k=<clave>` es la credencial: de noche, el QR adentro de la brújula y el nombre. El QR se renueva solo cada 20 segundos (lo arma el celular, sin red, con lo que la credencial recibe al abrirse: `QrRotante.tsx`). Cuando la puerta lo lee, amanece ([abajo](#la-llegada)). Al deslizar está lo demás, también de noche: su camino por los lugares del evento, lo que le toca, en dibujos y con su sello cuando lo retiró, los stands, el equipo, la insignia, guardarla en el celular y comprobarla. "Imprimir" baja un SVG (100 por 150 milímetros) con un QR fijo marcado como "Credencial impresa".
 
@@ -53,6 +53,16 @@ Hay eventos cuya inscripción corre por fuera (otra plataforma, un formulario pr
 - `GET /api/evento/<slug>` lo dice con `event.registration: "list_only"`.
 
 Quien está en la lista y ya tiene su cuenta propia con ese correo no recibe la credencial por la importación (el servidor no firma por ella) y en estos eventos tampoco puede inscribirse sola: hay que importarla con otro correo.
+
+## Correo y recordatorios
+
+**Sin Resend, usá «Copiar el enlace» o descargá los enlaces del panel.** En desarrollo, `DevMailer` guarda archivos locales; en producción no manda nada.
+
+Para activar el envío, Nicolás primero verifica el dominio propio en Resend (SPF y DKIM). En el servidor, configurá `RESEND_FROM` con una dirección simple de ese dominio, sin nombre de presentación, y `RESEND_API_KEY` con una clave de envío de Resend (`re_…`). Recién entonces elegí `RUMBO_MAILER=resend`. Sin los tres valores válidos no se intenta enviar. La validación local es de formato: no comprueba permisos ni dominio. En el ensayo, comprobá la confirmación y el enlace con tres direcciones nuevas de dos proveedores distintos.
+
+En **Credenciales → Reenviar enlaces a quienes no entraron**, cada clic intenta hasta diez envíos. El panel separa los enlaces enviados de los que quedan en espera (confirmación, tope o dirección excluida). Resend saltea `@example.com` sin gastar cupo ni detener la tanda. La aceptación del proveedor no garantiza que el correo llegue. Si hay error o pasan cinco segundos, se cuenta como fallo, sin reintento automático.
+
+Los límites por día UTC son **3 intentos por dirección y 100 por evento**, incluidas las confirmaciones y los intentos fallidos. Una dirección nueva requiere dos envíos (confirmación y enlace): alcanzan para unas **50 personas nuevas por día** si no hay otros envíos. Los cupos se renuevan a las 00:00 UTC.
 
 ## Los frenos
 
