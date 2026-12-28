@@ -33,7 +33,7 @@ The first two tables are from the early hours of 27 December 2026 in Bolivia. In
 
 The other three attempts are only asked: joining the list without having checked in, voting from a made-up list, and voting after the close. The contract refuses them in simulation, before anything is sent, so they leave no transaction.
 
-For a refused transaction, the explorer says that it failed, and not why. The reason is in its events, which the network keeps for about a week. In these two it is `{"error":{"contract":8}}` and `{"error":{"contract":6}}`:
+To see why the two refused votes failed, open their links and touch the double arrow next to the call: `Execution error 8` is `InvalidProof`, and `Execution error 6` is `AlreadyVoted`. The two refusals of `pnpm race`, above, show theirs in the same place. The network itself keeps the reason for about a week, and the Stellar CLI reads it from there. For these two it says `{"error":{"contract":8}}` and `{"error":{"contract":6}}`:
 
 ```bash
 stellar tx fetch events --network testnet --hash 23c6fabec2bf6f91f34486da7da364e703293b48a1c7cc544ccee99f67524141
@@ -49,7 +49,7 @@ stellar tx fetch events --network testnet --hash 0d4ef1a19a915d7290000dd74f5e616
 | `rumbo-pool`, the sponsor's money: [its page](https://rumbo-eventos.vercel.app/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/4?lang=en) | [`CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3`](https://stellar.expert/explorer/testnet/contract/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3) | [Lab](https://lab.stellar.org/r/testnet/contract/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3) |
 | `rumbo-vote`, the vote for the audience award | [`CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT`](https://stellar.expert/explorer/testnet/contract/CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT) | [Lab](https://lab.stellar.org/r/testnet/contract/CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT) |
 
-The contracts of the first table, and the ones we use everywhere:
+The contracts of the first three tables, and the ones we use everywhere:
 
 | Contract | Address | In Stellar's Lab |
 |---|---|---|

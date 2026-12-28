@@ -79,7 +79,7 @@ Then it goes through the event. The readings are signed with the network cut off
 
 **The six attempts to cheat are really sent.** They are on the network as failed transactions. The command reads the reason that the network recorded for each one, and it ends with an error if the reason is not the expected one.
 
-The explorer only says "Failed" for those. To see the reasons there, the command sends the four that have a code again, in one call to `record_many`: that one goes through, counts nobody and answers `102, 102, 101, 111`. For a single failed one, and for about a week, the network still has its events: `stellar tx fetch events --hash <hash> --network testnet`.
+On stellar.expert, the double arrow next to the call says why each one failed: `Execution error 102`, for example, or `failed ED25519 verification` when the signature is false. The command also sends the four that have a code again, in one call to `record_many`: that one goes through, counts nobody and answers the four codes together, `102, 102, 101, 111`. The network itself keeps the reason of a failed one for about a week, and the Stellar CLI reads it from there: `stellar tx fetch events --hash <hash> --network testnet`.
 
 | Attempt | Why it fails |
 |---|---|
