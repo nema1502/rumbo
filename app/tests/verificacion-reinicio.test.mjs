@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
+import { dibujar, palabras } from "./lib/dibujar.mjs";
+import { entornoDePrueba, eventoDePrueba, MOTOR, paseDePrueba } from "./lib/entorno.mjs";
+import { navegador } from "./lib/navegador-falso.mjs";
 
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
@@ -29,7 +32,7 @@ async function fixture() {
   await repo.markCheckIn(scan.id, { synced: true, txHash: hash });
   await repo.updatePass(pass.id, { status: "checked_in", txHash: "cd".repeat(32) });
   const code = certificateCode(pass.id, (await getEventQrKeys(event.id)).credentialRoot);
-  return { event, verify: (key = code) => verifyAttendance(pass.id, key) };
+  return { data, event, pass, code, verify: (key = code) => verifyAttendance(pass.id, key) };
 }
 
 test("la entrada pendiente conserva el aviso y la explicación desplegable sin enlace", async () => {
@@ -91,4 +94,46 @@ test("rechaza archivos ajenos, incompletos, fechas inválidas y contradicciones 
   assert.equal((await verify()).txUrl, `https://stellar.expert/explorer/testnet/tx/${hash}`);
   await saveEvidence(event.slug, evidence({ result: "failed" }), reset);
   assert.deepEqual((await verify()).archivedReceipt, { ...receipt, result: "failed" });
+});
+
+test("a la vista quedan veinte palabras como mucho, y lo que Rumbo guardó se lee en Cómo se comprueba", async () => {
+  const { default: Page } = await import("../src/app/v/[passId]/page.tsx");
+  const { saveEvidence } = await import("../src/server/evidencia.ts");
+  const repo = getRepo();
+  const { data, event, pass, code } = await fixture();
+  // Una comunidad sin letras: se cuentan las palabras de Rumbo, no las de su nombre.
+  await repo.updateEvent(event.id, { organizerName: "42" });
+  const { pass: waiting } = await paseDePrueba(repo, data);
+  await repo.updatePass(waiting.id, { status: "checked_in", checkedInAt: createdAt });
+  const waitingCode = certificateCode(waiting.id, (await getEventQrKeys(event.id)).credentialRoot);
+  const fold = /(<details[^>]*><summary>.*?<\/summary>)(.*?)<\/details>/s;
+  const open = async (passId, c, lang) => {
+    const page = await navegador({ lang }).pide(() => Page({ params: Promise.resolve({ passId }), searchParams: Promise.resolve({ c }) }));
+    const html = dibujar(() => page, {}, lang);
+    const seen = palabras(html.replace(fold, "$1</details>"));
+    assert.ok(seen <= 20, `${lang}, ${seen}: ${html}`);
+    return html;
+  };
+  for (const lang of ["es", "en"]) {
+    assert.match(await open(pass.id, code, lang), /stellar\.expert\/explorer\/testnet\/tx\//);
+    await open(waiting.id, waitingCode, lang);
+  }
+  await saveEvidence(event.slug, evidence(), reset);
+  await open(pass.id, code, "en");
+  const html = await open(pass.id, code, "es");
+  assert.match(fold.exec(html)[2], /Registro n\.º 42, .*aceptada/);
+  assert.doesNotMatch(html, /<a\b/);
+});
+
+test("sin la 040 en Postgres, la verificación y el panel andan como siempre, y al aplicarla no hay que reiniciar", { skip: MOTOR === "sqlite" }, async (t) => {
+  t.mock.method(rumboPass, "info", async () => { throw new Error("unavailable"); });
+  const { getDb } = await import("../src/server/base/index.ts");
+  const { saveEvidence } = await import("../src/server/evidencia.ts");
+  const { event, verify } = await fixture();
+  await getDb().exec("DROP TABLE stellar_receipts");
+  assert.deepEqual([(await verify()).txUrl, (await verify()).archivedReceipt], [`https://stellar.expert/explorer/testnet/tx/${hash}`, null]);
+  assert.equal((await getPanelState(event)).archivedReceipt, null);
+  await getDb().exec(readFileSync("src/server/migrations-pg/040-evidencia.sql", "utf8"));
+  await saveEvidence(event.slug, evidence(), reset);
+  assert.deepEqual((await verify()).archivedReceipt, receipt);
 });

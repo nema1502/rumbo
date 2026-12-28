@@ -401,6 +401,7 @@ export interface PanelState {
   /** Los códigos de puesto para los voluntarios: la puerta y una mesa por beneficio. */
   stations: PanelStation[];
   lastChainSync: ChainSyncSummary | null;
+  /** Un recibo guardado de este evento, si la red de prueba se reinició: ya no hay contra qué verificar. */
   archivedReceipt: ArchivedReceipt | null;
   /** Estado efectivo, a diferencia de edit.listOnly (la casilla guardada). */
   listOnly: boolean;

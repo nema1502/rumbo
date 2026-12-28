@@ -528,7 +528,7 @@ export function PanelCliente({
 
       {/* Lo que contestó la verificación, pegado a su botón: arriba, junto a los contadores, no se veía que había contestado. */}
       {state.archivedReceipt ? (
-        <Tarjeta>
+        <Tarjeta className="cadena-detalle">
           <p>{t("panel.cadena.reinicio")}</p>
           <Recibo receipt={state.archivedReceipt} lang={lang} timezone={state.event.timezone} />
         </Tarjeta>

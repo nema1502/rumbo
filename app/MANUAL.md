@@ -388,15 +388,17 @@ Solo lee: la base (SQLite o Postgres, la del entorno o la de `.env.local`) y la 
 
 No lleva nombres, correos ni códigos, pero las cuentas y las transacciones se pueden relacionar entre sí: guardala en una carpeta privada, fuera del repositorio. Si la red contesta mal un momento, insiste. Si Horizon ya no tiene una transacción, lo dice y no guarda nada, en vez de dejar un hueco.
 
-### Save receipts / Guardar recibos
+### Guardar los recibos, para después del reinicio
 
-```bash
-node scripts/evidencia-guardar.mjs --evento muestra --archivo ~/evidencia-rumbo/muestra/evidencia.json
+La verificación de un certificado y el panel llevan a la red, y después de un reinicio ahí ya no hay nada. Con el archivo de arriba, los recibos quedan en la base:
+
+```sh
+node scripts/evidencia-guardar.mjs --evento <slug> --archivo ~/evidencia-rumbo/<slug>/evidencia.json
 ```
 
-This separate step **writes to the database**. From `app/`, set the database environment explicitly (no automatic file loading; apply migration 040 first on Postgres). Use only your own trusted, complete export after final sync. The import checks event hashes, operation types and receipt fields, not file authenticity. After Stellar confirms a testnet reset, repeat the command adding `--reinicio-confirmado YYYY-MM-DDTHH:mm:ssZ` with the actual UTC reset time. All receipts must predate it. This permanently replaces certificate links and panel verification with saved records for that event. A timeout, missing transaction or expired history is **not** confirmation.
+**Escribe en la base**, la de las variables del entorno: no lee `.env.local`. En Postgres hace falta la migración `040-evidencia.sql`; sin ella, la verificación y el panel andan como siempre. Comprueba que el archivo sea de ese evento y esté completo, pero no quién lo hizo: usá solo el tuyo.
 
-Este paso separado **escribe en la base**. Desde `app/`, configurá las variables de la base explícitamente (no carga archivos de configuración; en Postgres aplicá antes la migración 040). Usá solo tu propia copia completa y confiable tras la última sincronización. Se comprueban las huellas del evento, los tipos de operación y los datos de los recibos, no la autenticidad del archivo. Cuando Stellar confirme el reinicio de la red de prueba, repetí el comando agregando `--reinicio-confirmado YYYY-MM-DDTHH:mm:ssZ` con la hora UTC real del reinicio. Todos los recibos deben ser anteriores. Para ese evento, los datos guardados reemplazan de forma permanente los enlaces de los certificados y la verificación del panel. Una demora, una operación que no aparece o un historial vencido **no** confirman un reinicio.
+Guardarlos no cambia nada a la vista. Cuando Stellar confirme el reinicio, se corre de nuevo con `--reinicio-confirmado AAAA-MM-DDTHH:MM:SSZ`, la hora UTC en que fue. Desde ahí, y sin vuelta atrás, los certificados de ese evento muestran lo guardado en lugar del enlace, y el panel deja de ofrecer la verificación. Que la red tarde, o que una transacción no aparezca, no es un reinicio.
 
 ## Probarlo
 
