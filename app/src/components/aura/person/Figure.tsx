@@ -1,6 +1,6 @@
 // La figura: una persona de la isla, en grande. Es un muñeco de madera pintado: el cuerpo, la cabeza y la credencial colgada. Va en
 // partes con nombre (person-arm-l, person-leg-r) para que la hoja de estilos las pueda mover (person.css).
-import { Hair, HairBehind, HAIR_OUTLINE } from "./Hair.tsx";
+import { Hair, HairBehind, hairOutline } from "./Hair.tsx";
 import { shade, type PersonLook } from "./look.ts";
 
 /** El papel: arriba sobra lugar para un rodete, y los pies van en y = 326. */
@@ -105,8 +105,9 @@ function Face({ look }: { look: PersonLook }) {
       <g className="person-eyes">
         <g fill="#141014"><ellipse cx="99" cy="95" rx="6.6" ry="8.2" /><ellipse cx="141" cy="95" rx="6.6" ry="8.2" /></g>
         <g fill="#fff"><circle cx="96.5" cy="91.5" r="2.5" /><circle cx="138.5" cy="91.5" r="2.5" /></g>
+        {look.lashes && <path d="M93 91Q88.5 90 85.5 85M92.4 96Q87.5 96.5 83 93.5M147 91Q151.5 90 154.5 85M147.6 96Q152.5 96.5 157 93.5" fill="none" stroke="#141014" strokeWidth="2.8" strokeLinecap="round" />}
       </g>
-      <path className="person-smile" d="M104 119Q120 133 136 119" fill="none" stroke="#5B2018" strokeWidth="5" strokeLinecap="round" />
+      <path className="person-smile" d="M104 119Q120 133 136 119" fill="none" stroke={look.lashes ? "#A8323F" : "#5B2018"} strokeWidth={look.lashes ? 6 : 5} strokeLinecap="round" />
       <path className="person-laugh" d="M100 117H140C139 133 131 141 120 141S101 133 100 117Z" fill="#5B2018" />
     </>
   );
@@ -159,7 +160,7 @@ export function Outline({ look, reach }: { look: PersonLook; reach: number }) {
       {SIDES.map(({ side, arm, out }) => <path key={side} className={`person-arm-${side}`} d={armPath(arm, out)} strokeWidth={width + 29} />)}
       <path d={BODY} />
       {look.skirt && <path d={SKIRT} />}
-      <g className="person-head"><path d={HEAD} /><path d={HAIR_OUTLINE[look.hair]} /></g>
+      <g className="person-head"><path d={HEAD} /><path d={hairOutline(look)} /></g>
     </g>
   );
 }
