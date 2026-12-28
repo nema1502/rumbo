@@ -2,14 +2,14 @@
 // evento es público y con él se ven los nombres.
 
 /**
- * Los personajes que da el dado. El dibujo de cada uno sale de las letras de su nombre (components/aura/person/look.ts), así que están
- * elegidos mirándolo: hay de todo, dos que van seguidos no se parecen, y cada nombre entra en un renglón al lado del dado.
+ * Los personajes que da el dado. El dibujo de cada uno sale de su nombre (components/aura/person/look.ts), así que están elegidos mirándolo:
+ * hay de todo, dos que van seguidos no se parecen, y cada nombre entra en un renglón al lado del dado.
  */
 export const CHARACTERS = [
   "Lía Salar", "Tomás Tajibo", "Olga Cóndor", "Hugo Jaguar", "Abril Lapacho", "Rosa Totora", "Zaira Salar",
-  "Mateo Jaguar", "Pilar Totora", "Inti Tucán", "Zoe Toborochi", "Yara Cóndor", "Mara Salar", "Nico Quinua",
+  "Mateo Jaguar", "Pilar Totora", "Inti Tucán", "Zoe Cóndor", "Yara Cóndor", "Mara Colibrí", "Nico Tucán",
   "Iker Tucán", "Elsa Tajibo", "Dante Jaguar", "Kira Quinua", "Elio Tucán", "Ciro Salar", "Noa Totora",
-  "Ariel Salar", "Sol Lapacho", "Omar Colibrí", "Ada Tajibo", "Alex Lapacho", "Sami Tajibo", "Cris Colibrí",
+  "Ariel Quinua", "Sol Lapacho", "Omar Colibrí", "Ada Quinua", "Alex Lapacho", "Sami Tajibo", "Cris Colibrí",
 ] as const;
 
 const FIRST = ["Lía", "Teo", "Mara", "Inti", "Vera", "Nico", "Sami", "Alma", "Bruno", "Kira"];

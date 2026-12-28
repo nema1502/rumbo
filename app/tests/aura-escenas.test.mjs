@@ -7,6 +7,7 @@ import { entornoDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 const { lookOf } = await import("../src/components/aura/person/look.ts");
+const { readName } = await import("../src/components/aura/person/reading.ts");
 const { nameSize } = await import("../src/components/aura/big-name.ts");
 const { partOf } = await import("../src/components/aura/hour.ts");
 const { eventColors, skyColors, RING_SKIES } = await import("../src/components/aura/event-colors.ts");
@@ -25,14 +26,15 @@ test("el mismo nombre es siempre la misma persona, se escriba como se escriba", 
   assert.notDeepEqual(lookOf("Lía Colibrí"), lookOf("Teo Jaguar"));
 });
 
-test("cada letra que se escribe cambia una sola pieza: el personaje se arma, no salta", () => {
+test("cada letra que se escribe cambia una sola pieza: el personaje se arma, no salta. Si el nombre pasa a leerse de otra manera, cambia también la cabeza", () => {
   const pieces = { head: ["hair", "hairColor"], outfit: ["top", "bottom", "skirt"], skin: ["skin"], extra: ["glasses", "wheelchair"] };
   const name = "Maximiliano Wechsler";
   for (let i = 1; i < name.length; i++) {
     const [before, after] = [lookOf(name.slice(0, i)), lookOf(name.slice(0, i + 1))];
     // La silla de ruedas se lleva también a la pollera: atravesaría el asiento.
     const changed = Object.entries(pieces).filter(([, keys]) => keys.some((key) => key !== "skirt" && before[key] !== after[key]));
-    assert.ok(changed.length <= 1, `${name.slice(0, i + 1)}: cambiaron ${changed.map(([id]) => id)}`);
+    const readsElse = readName(name.slice(0, i)) !== readName(name.slice(0, i + 1));
+    assert.ok(changed.filter(([piece]) => !(readsElse && piece === "head")).length <= 1, `${name.slice(0, i + 1)}: cambiaron ${changed.map(([id]) => id)}`);
   }
 });
 
@@ -46,8 +48,9 @@ test("en silla de ruedas no hay pollera, y sin nombre también hay alguien", () 
 test("el dado da gente de todo tipo: ningún personaje se repite, y dos seguidos no se parecen", () => {
   const looks = CHARACTERS.map(lookOf);
   const kinds = (key) => new Set(looks.map((look) => look[key])).size;
-  assert.equal(new Set(looks.map((look) => JSON.stringify(look))).size, CHARACTERS.length);
-  assert.deepEqual([kinds("hair"), kinds("skin"), kinds("top")], [8, 7, 10], "están todos los peinados, todas las pieles y toda la ropa");
+  // La figura y la cara son solo de la credencial encendida: sin ellas también son todas distintas
+  assert.equal(new Set(looks.map((look) => JSON.stringify({ ...look, figure: 0, face: 0 }))).size, CHARACTERS.length);
+  assert.deepEqual([kinds("hair"), kinds("skin"), kinds("top")], [6, 7, 10], "están todos los peinados, todas las pieles y toda la ropa");
   assert.ok(looks.some(({ wheelchair }) => wheelchair) && looks.some(({ glasses }) => glasses));
   looks.forEach(({ skin, hair, hairColor }, i) => {
     const next = looks[(i + 1) % looks.length];
