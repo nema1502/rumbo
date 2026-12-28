@@ -18,7 +18,7 @@ If one of these is all you need, use it. This is what each one does, and what Ru
 
 ## What Rumbo adds
 
-**The join.** One scan at the door lets you take the lunch, lets you vote, counts you for the sponsor, and leaves you a badge. And anyone can count it on Stellar.
+**The join.** One scan at the door lets you take the lunch, lets you vote, counts you for the sponsor, and lets you take a badge home. And anyone can count it on Stellar.
 
 Two things that we did not find on Stellar:
 

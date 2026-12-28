@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 license = "MIT"
-description = "La insignia de haber estado en un evento de Rumbo: la da la puerta, y nadie más."
+description = "La insignia de haber estado en un evento de Rumbo: sale de la entrada que anotó la puerta."
 
 [lib]
 crate-type = ["lib", "cdylib"]

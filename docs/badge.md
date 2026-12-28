@@ -16,9 +16,9 @@ It needs Node 24, and no keys. It takes about a minute.
 
 1. Open the [sample event](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en) and go through it: the gate, the T-shirt, the vote. It takes a minute or two. In the sample event you open the gate yourself, so this shows how it works, and not that you were anywhere.
 2. At the end your pass lights up, and a medal lands on it. By then it is already on Stellar. You did not press anything.
-3. Tap the medal. You can check it on Stellar, send its page to a friend, or take it to your own wallet.
+3. Tap the medal. You can check it on Stellar, show it to a friend, or take it to your own wallet. The picture and the video of your pass carry it too.
 
-To see it in [Freighter, now called Varial](https://docs.varialwallet.com/whats-new), with the wallet on testnet: take the badge to your address first. Then open **Collectibles**, choose **Add manually**, and paste the two things that the app gives you, the contract and the number.
+To see it in [Freighter, now called Varial](https://docs.varialwallet.com/whats-new), with the wallet on testnet: take the badge to your address first. Then open **Collectibles**, add one by hand, and paste the two things that the app gives you, the contract and the number.
 
 ## Why not a link
 

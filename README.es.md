@@ -29,6 +29,7 @@ Quien auspicia paga por cada persona que fue, en USDC de prueba sobre Stellar, y
 2. **Abrí la puerta.** Ahora atendés vos. Leé tu propia credencial y dice que sí. Leela otra vez y dice que no. Con la polera pasa lo mismo.
 3. **Volvé a tu credencial.** Amanece, cruzás el puente, y quien auspicia acaba de pagar 1 USDC de prueba por tu visita.
 4. **Votá en secreto** y abrí el informe que recibe quien auspicia: números, y ningún nombre.
+5. **Llevate tu insignia.** Tu credencial se enciende y le cae una medalla. Ya está en Stellar, y no hay enlace para pedirla: salió de la puerta.
 
 <img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular: el evento como una isla, y después el día de una persona: la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles que dice que Stellar no dice cuál es el tuyo" width="100%">
 
@@ -77,7 +78,7 @@ Dos cosas que no encontramos en Stellar, las dos hechas en esta hackatón:
 - **La puerta es el padrón.** Nadie lo escribe. Nuestro contrato [`rumbo-vote`](contracts/rumbo-vote/README.es.md) le pregunta a [`rumbo-pass`](contracts/rumbo-pass/README.es.md) si entraste, y si no entraste te rechaza. El voto no dice de quién es.
 - **Quien auspicia paga por la gente que fue, y autoriza los celulares que la cuentan,** desde el suyo, con una llave que nuestro servidor nunca ve. Una persona cuenta solo si [firmaron dos celulares](docs/presence.md), el suyo y el que la leyó. Los dos lo pueden hacer sin conexión.
 
-Las partes no son nuevas. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll y otros hicieron algunas antes, y [acá está quién hizo qué](docs/alternatives.md), en inglés. **Lo que Rumbo suma es la unión:** una sola lectura en la puerta te deja retirar el almuerzo, te deja votar, te cuenta para quien auspicia y te deja una insignia. Y cualquiera lo puede contar en Stellar.
+Las partes no son nuevas. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll y otros hicieron algunas antes, y [acá está quién hizo qué](docs/alternatives.md), en inglés. **Lo que Rumbo suma es la unión:** una sola lectura en la puerta te deja retirar el almuerzo, te deja votar, te cuenta para quien auspicia y te deja llevarte una insignia. Y cualquiera lo puede contar en Stellar.
 
 ## Correlo
 
@@ -153,6 +154,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 | Qué | Cuándo | Dónde |
 |---|---|---|
 | **Quien auspicia paga desde su propio celular, con una llave que nuestro servidor nunca ve.** Y un juego donde quien auspicia sos vos | 27 y 28 dic | [#260](https://github.com/nema1502/rumbo/pull/260) |
+| **Una insignia, como un POAP, que sale de la puerta y no de un enlace.** Y la credencial encendida en negro, con otros acabados | 28 dic | [#284](https://github.com/nema1502/rumbo/pull/284) |
 | Dos contratos que cuentan a una persona solo si firmaron dos celulares, y le pagan por cada una a quien organiza. Y la puerta de la app, que los usa | 27 dic | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | Una votación secreta para quienes entraron: el circuito, el contrato y las pantallas | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 

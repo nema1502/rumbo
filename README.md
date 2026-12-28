@@ -29,6 +29,7 @@ The sponsor pays for each person who came, in test USDC on Stellar, counted only
 2. **Open the gate.** Now you are the volunteer. Read your own pass and it says yes. Read it again and it says no. The T-shirt works the same way.
 3. **Go back to your pass.** The sun comes up, you cross the bridge, and the sponsor has just paid 1 test USDC for your visit.
 4. **Vote in secret**, and open the report that the sponsor gets: numbers, and no names.
+5. **Take your badge home.** Your pass lights up and a medal lands on it. It is already on Stellar, and there is no link to claim it: it came from the gate.
 
 <img src="docs/img/event-day-en.webp" alt="Six phone screens: the event as an island, and then the day of one person: the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Stellar doesn't say which one is yours" width="100%">
 
@@ -77,7 +78,7 @@ Two things that we did not find on Stellar, both built in this hackathon:
 - **The door is the voter list.** Nobody writes it. Our contract [`rumbo-vote`](contracts/rumbo-vote/README.md) asks [`rumbo-pass`](contracts/rumbo-pass/README.md) if you checked in, and refuses you if you did not. The vote does not say whose it is.
 - **The sponsor pays for the people who came, and authorizes the phones that count them,** from their own phone, with a key that our server never sees. A person counts only when [two phones signed](docs/presence.md), theirs and the one that read them. Both can do it without a connection.
 
-The parts are not new. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll and others did some of them before, and [this is who did what](docs/alternatives.md). **What Rumbo adds is the join:** one scan at the door lets you take the lunch, lets you vote, counts you for the sponsor, and leaves you a badge. And anyone can count it on Stellar.
+The parts are not new. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll and others did some of them before, and [this is who did what](docs/alternatives.md). **What Rumbo adds is the join:** one scan at the door lets you take the lunch, lets you vote, counts you for the sponsor, and lets you take a badge home. And anyone can count it on Stellar.
 
 ## How to run
 
@@ -153,6 +154,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 | What | When | Where |
 |---|---|---|
 | **The sponsor pays from their own phone, with a key that our server never sees.** And a game where the sponsor is you | Dec 27 and 28 | [#260](https://github.com/nema1502/rumbo/pull/260) |
+| **A badge, like a POAP, that comes from the door and not from a link.** And the lit pass in black, with other finishes | Dec 28 | [#284](https://github.com/nema1502/rumbo/pull/284) |
 | Two contracts that count a person only if two phones signed, and pay the organizer for each one. And the door of the app, that uses them | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | A secret vote for the people who came in: circuit, contract and screens | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 

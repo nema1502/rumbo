@@ -16,7 +16,7 @@ There is one for each ticket contract, which is one per ticket type, and it carr
 | `claim(attendee) -> u32` | nobody | Gives the badge to an account that checked in. Returns its number, which is the number of the pass | 301, 302 |
 | `transfer(from, to, token_id)` | `from` | Takes it to a wallet. Only from the account that came, so only once | 303, 304, 305 |
 | `burn(from, token_id)` | `from` | Deletes it. The event still says that they came, and the badge is not given again | 303, 304 |
-| `extend_ttl(token_ids) -> u32` | nobody | Pays to keep the contract and those badges stored. Returns how many it found, the deleted ones too | |
+| `extend_ttl(token_ids) -> u32` | nobody | Pays to keep the contract and those badges stored, not the balance of each account. Returns how many it found, the deleted ones too | |
 | `badge(token_id)`, `pass()` | nobody, they are reads | Who came, who has it and since when. The event's contract | 303 |
 | `owner_of`, `balance`, `name`, `symbol`, `token_uri` | nobody, they are reads | What a wallet asks | 303 |
 | `approve`, `approve_for_all`, `transfer_from` | | They always refuse | 306 |

@@ -1,9 +1,9 @@
 #![no_std]
-//! The attendance badge, like a POAP: one token for each person who came to an event. It follows SEP-50, so a wallet can show
-//! it. Each event has its own contract, with no owner, no admin and no way to upgrade it. Nobody decides who gets a badge: the
-//! contract asks the event's own contract, and only whoever the door let in has one. There is no claim link, so there is
-//! nothing to pass around. The number of a badge is the number of the pass, so two people never compete for the same one and
-//! a full room can receive them at once.
+//! The attendance badge, like a POAP: one token for each person who came to an event. It has the functions of SEP-50, so a
+//! wallet can show it. Each ticket contract has its own badge contract, with no owner, no admin and no way to upgrade it. It
+//! asks the ticket contract who came in, and only whoever the door let in has one. There is no claim link, so there is nothing
+//! to pass around. The number of a badge is the number of the pass, so two people never compete for the same one and a full
+//! room can receive them at once.
 //! The `///` comments are in Spanish on purpose: they travel inside the deployed WASM, and changing them would change its hash. README.md says the same in English.
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
