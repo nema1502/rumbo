@@ -26,6 +26,9 @@ red.SOLANA_RETRY_DELAYS_MS.fill(0);
 
 const MEMO = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
 const FEE = 5000;
+const DEVNET = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
+const TESTNET = "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY";
+const MAINNET = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 const rentFor = (space) => (128 + space) * 6960;
 
 /** Una red de Solana en memoria. */
@@ -158,6 +161,7 @@ function redDeMentira() {
       a.lamports += lamports;
       accounts.set(key, a);
     },
+    async getGenesisHash() { return DEVNET; },
     async getMinimumBalanceForRentExemption(space) {
       return rentFor(space);
     },
@@ -228,7 +232,7 @@ function deriveSync(base, seed, owner) {
   return new PublicKey(createHash("sha256").update(Buffer.concat([base.toBuffer(), Buffer.from(seed), owner.toBuffer()])).digest()).toBase58();
 }
 
-function nuevaRed() {
+async function nuevaRed() {
   const server = Keypair.generate();
   process.env.SOLANA_SECRET_KEY = JSON.stringify(Array.from(server.secretKey));
   delete process.env.SOLANA_TREASURY;
@@ -236,7 +240,7 @@ function nuevaRed() {
   conn.fondear(server.publicKey, 10_000_000_000);
   red.setSolanaConnection(conn);
   delete globalThis.__rumboSolanaPass;
-  return { conn, server, pass: solana.getSolanaPass() };
+  return { conn, server, pass: await solana.getSolanaPass() };
 }
 
 const gratis = { price: 0, capacity: 3, benefits: 64, feeBps: 250, organizer: null };
@@ -260,17 +264,103 @@ test("la cuenta G... de Stellar es la misma llave ed25519 en base58", async () =
   assert.throws(() => solana.toSolanaAddress("GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB"), ContractError);
 });
 
-test("getSolanaPass: la de mentira si hay una puesta, la de verdad si no", () => {
+test("getSolanaPass: rechaza el génesis de mainnet y de redes desconocidas antes de operar", async () => {
+  for (const hash of [MAINNET, "otra red"]) {
+    const conn = redDeMentira();
+    conn.getGenesisHash = async () => hash;
+    red.setSolanaConnection(conn);
+    await assert.rejects(async () => solana.getSolanaPass(), /Solana.*devnet.*testnet/);
+    assert.throws(() => red.getSolanaConnection(), /Solana/);
+    assert.deepEqual(conn.enviadas, []);
+  }
+});
+
+test("getSolanaPass: la red y los enlaces salen del génesis de cada conexión", async () => {
+  for (const [hash, cluster] of [[TESTNET, "testnet"], [DEVNET, "devnet"]]) {
+    let consultas = 0;
+    red.setSolanaConnection({ async getGenesisHash() { consultas++; return hash; } });
+    const [a, b] = await Promise.all([solana.getSolanaPass(), solana.getSolanaPass()]);
+    assert.equal(a, b);
+    assert.equal(consultas, 1);
+    assert.equal(solana.solanaExplorerUrl("tx", "abc"), `https://explorer.solana.com/tx/abc?cluster=${cluster}`);
+    assert.equal(red.isTestCluster(), true);
+  }
+});
+
+test("getSolanaPass: comparte cada intento de verificar el génesis y conserva solo el éxito", async () => {
+  let consultas = 0;
+  const conn = {
+    async getGenesisHash() {
+      if (++consultas === 1) throw new Error("sin conexión");
+      return DEVNET;
+    },
+  };
+  red.setSolanaConnection(conn);
+  await Promise.all([
+    assert.rejects(solana.getSolanaPass(), /Solana.*génesis/),
+    assert.rejects(solana.getSolanaPass(), /Solana.*génesis/),
+  ]);
+  assert.equal(consultas, 1);
+  assert.throws(() => red.getSolanaConnection(), /Solana/);
+  const reintento = Promise.all([solana.getSolanaPass(), solana.getSolanaPass()]);
+  assert.throws(() => red.getSolanaConnection(), /Solana/);
+  const [a, b] = await reintento;
+  assert.equal(a, b);
+  assert.equal(red.getSolanaConnection(), conn);
+  assert.equal(await solana.getSolanaPass(), a);
+  assert.equal(consultas, 2);
+});
+
+test("el servidor de Solana no arranca en otra red, y en Stellar no se le pregunta nada", async (t) => {
+  const register = await arranque(t);
+  red.setSolanaConnection({ async getGenesisHash() { return MAINNET; } });
+  await assert.rejects(register(), /Solana.*devnet.*testnet/);
+  process.env.RUMBO_CHAIN = "stellar";
+  await register();
+});
+
+test("con el nodo caído o colgado el servidor arranca igual, y no opera hasta comprobar la red", async (t) => {
+  const register = await arranque(t);
+  const avisos = t.mock.method(console, "warn", () => undefined);
+  let contesta = false;
+  red.setSolanaConnection({ async getGenesisHash() { if (contesta) return DEVNET; throw new Error("sin conexión"); } });
+  await register();
+  assert.match(avisos.mock.calls[0].arguments[0], /Solana.*génesis/);
+  await assert.rejects(solana.getSolanaPass(), /Solana.*génesis/);
+  assert.throws(() => red.getSolanaConnection(), /Solana/);
+  contesta = true;
+  await solana.getSolanaPass();
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const pregunta = Promise.withResolvers();
+  red.setSolanaConnection({ getGenesisHash: () => (pregunta.resolve(), new Promise(() => {})) });
+  const listo = register();
+  await pregunta.promise;
+  t.mock.timers.tick(5000);
+  await listo;
+  assert.throws(() => red.getSolanaConnection(), /Solana/);
+});
+
+/** Lo que corre Next al levantar el servidor, con la cadena en Solana. */
+async function arranque(t) {
+  const anterior = process.env;
+  t.after(() => { process.env = anterior; });
+  process.env = { ...anterior, NEXT_RUNTIME: "nodejs", NEXT_PHASE: "phase-production-server", RUMBO_CHAIN: "solana" };
+  return (await import("../src/instrumentation.ts")).register;
+}
+
+test("getSolanaPass: la de mentira si hay una puesta, la de verdad si no", async () => {
   const falsa = { deploy: async () => "x" };
   globalThis.__rumboSolanaPass = falsa;
-  assert.equal(solana.getSolanaPass(), falsa);
+  assert.equal(await solana.getSolanaPass(), falsa);
   delete globalThis.__rumboSolanaPass;
-  assert.equal(typeof solana.getSolanaPass().deploy, "function");
-  assert.notEqual(solana.getSolanaPass(), falsa);
+  red.setSolanaConnection(redDeMentira());
+  assert.equal(typeof (await solana.getSolanaPass()).deploy, "function");
+  assert.notEqual(await solana.getSolanaPass(), falsa);
 });
 
 test("deploy crea el registro y su contador con el memo de la config, e info la lee de la historia", async () => {
-  const { conn, server, pass } = nuevaRed();
+  const { conn, server, pass } = await nuevaRed();
   const organizer = persona();
   const tipo = await pass.deploy({ ...gratis, organizer });
   assert.ok(solana.isSolanaAddress(tipo));
@@ -305,7 +395,7 @@ test("deploy crea el registro y su contador con el memo de la config, e info la 
 });
 
 test("info lee la config de la historia aunque el proceso no la tenga en memoria", async () => {
-  const { conn, server } = nuevaRed();
+  const { conn, server } = await nuevaRed();
   // El registro lo crea "otro proceso": se arma a mano la misma transacción que manda deploy.
   const seed = red.randomSeed();
   const registry = red.deriveWithSeed(server.publicKey, seed, SystemProgram.programId);
@@ -318,7 +408,7 @@ test("info lee la config de la historia aunque el proceso no la tenga en memoria
     new TransactionInstruction({ programId: new PublicKey(MEMO), keys: [], data: Buffer.from(`rumbo|type|${JSON.stringify(config)}`) }),
   ];
   await red.sendInstructions(ixs, [server]);
-  const info = await solana.getSolanaPass().info(tipo);
+  const info = await (await solana.getSolanaPass()).info(tipo);
   assert.equal(info.price, 25_000_000n, "2,5 USDC en siete decimales");
   assert.equal(info.organizer, server.publicKey.toBase58(), "sin organizer cobra la tesorería");
   assert.equal(info.benefits, 4);
@@ -326,7 +416,7 @@ test("info lee la config de la historia aunque el proceso no la tenga en memoria
 });
 
 test("register: numera, rechaza la repetida, el cupo lleno y el tipo pago", async () => {
-  const { conn, pass } = nuevaRed();
+  const { conn, pass } = await nuevaRed();
   const tipo = await pass.deploy(gratis);
   const [a, b, c, d] = [persona(), persona(), persona(), persona()];
   const r1 = await pass.register(tipo, a);
@@ -349,14 +439,14 @@ test("register: numera, rechaza la repetida, el cupo lleno y el tipo pago", asyn
 });
 
 test("register en paralelo del mismo tipo: números distintos, sin repetir", async () => {
-  const { pass } = nuevaRed();
+  const { pass } = await nuevaRed();
   const tipo = await pass.deploy({ ...gratis, capacity: 10 });
   const numeros = (await Promise.all(Array.from({ length: 6 }, () => pass.register(tipo, persona())))).map((r) => r.number);
   assert.deepEqual([...numeros].sort((x, y) => x - y), [1, 2, 3, 4, 5, 6]);
 });
 
 test("cada transacción toca el registro del tipo: su historia es la historia del tipo", async () => {
-  const { conn, pass } = nuevaRed();
+  const { conn, pass } = await nuevaRed();
   const tipo = await pass.deploy(gratis);
   const a = persona();
   await pass.register(tipo, a);
@@ -368,7 +458,7 @@ test("cada transacción toca el registro del tipo: su historia es la historia de
 });
 
 test("checkIn: sin credencial, repetida y el orden de llegada; con onSubmitted antes de mandar", async () => {
-  const { conn, pass } = nuevaRed();
+  const { conn, pass } = await nuevaRed();
   const tipo = await pass.deploy(gratis);
   const [a, b, c] = [persona(), persona(), persona()];
   await pass.register(tipo, a);
@@ -388,7 +478,7 @@ test("checkIn: sin credencial, repetida y el orden de llegada; con onSubmitted a
 });
 
 test("redeem: sin entrar, repetido, fuera de rango y sin credencial", async () => {
-  const { conn, pass } = nuevaRed();
+  const { conn, pass } = await nuevaRed();
   const tipo = await pass.deploy(gratis);
   const [a, b] = [persona(), persona()];
   await pass.register(tipo, a);
@@ -404,7 +494,7 @@ test("redeem: sin entrar, repetido, fuera de rango y sin credencial", async () =
 });
 
 test("status: credencial, número, entrada y canjes", async () => {
-  const { pass } = nuevaRed();
+  const { pass } = await nuevaRed();
   const tipo = await pass.deploy(gratis);
   const [a, b, nadie] = [persona(), persona(), persona()];
   await pass.register(tipo, a);
@@ -421,7 +511,7 @@ test("status: credencial, número, entrada y canjes", async () => {
 });
 
 test("attendees: en orden de llegada y con la cuenta tal como la pasó la app", async () => {
-  const { pass } = nuevaRed();
+  const { pass } = await nuevaRed();
   const tipo = await pass.deploy({ ...gratis, capacity: 5 });
   const otro = await pass.deploy({ ...gratis, capacity: 5 });
   const [a, b, c] = [persona(), persona(), persona()];
@@ -438,7 +528,7 @@ test("attendees: en orden de llegada y con la cuenta tal como la pasó la app", 
 });
 
 test("attendees pagina la historia de a mil", async () => {
-  const { conn, pass } = nuevaRed();
+  const { conn, pass } = await nuevaRed();
   const tipo = await pass.deploy({ ...gratis, capacity: 1100 });
   const primera = persona();
   await pass.register(tipo, primera);
@@ -463,7 +553,7 @@ test("attendees pagina la historia de a mil", async () => {
 });
 
 test("buy: cobra en USDC de prueba y reparte 97,5 y 2,5 en la misma transacción que emite la credencial", async () => {
-  const { conn, server, pass } = nuevaRed();
+  const { conn, server, pass } = await nuevaRed();
   const organizerKp = StellarKeypair.random();
   const tesoreria = Keypair.generate();
   process.env.SOLANA_TREASURY = tesoreria.publicKey.toBase58();
@@ -509,7 +599,7 @@ test("buy: cobra en USDC de prueba y reparte 97,5 y 2,5 en la misma transacción
 });
 
 test("reintentos: una inscripción que entró pero cuya respuesta se cortó no se repite ni se informa como repetida", async () => {
-  const { conn, pass } = nuevaRed();
+  const { conn, pass } = await nuevaRed();
   const tipo = await pass.deploy(gratis);
   const a = persona();
   conn.fallas.push("despues");
@@ -535,7 +625,7 @@ test("reintentos: una inscripción que entró pero cuya respuesta se cortó no s
 });
 
 test("lamports de afuera: no traban el cupo, la inscripción, la entrada ni el canje", async () => {
-  const { conn, pass } = nuevaRed();
+  const { conn, pass } = await nuevaRed();
   const tipo = await pass.deploy(gratis);
   const [a, b] = [persona(), persona()];
   // Alguien llena el registro y la puerta con lamports, y fondea las marcas de otras personas.
@@ -559,7 +649,7 @@ test("lamports de afuera: no traban el cupo, la inscripción, la entrada ni el c
 });
 
 test("un tipo de antes de los contadores los crea desde sus lamports y sigue numerando", async () => {
-  const { conn, server } = nuevaRed();
+  const { conn, server } = await nuevaRed();
   const seed = red.randomSeed();
   const registry = red.deriveWithSeed(server.publicKey, seed, SystemProgram.programId);
   const tipo = registry.toBase58();
@@ -570,7 +660,7 @@ test("un tipo de antes de los contadores los crea desde sus lamports y sigue num
     SystemProgram.createAccountWithSeed({ fromPubkey: server.publicKey, newAccountPubkey: pase.doorAddress(tipo), basePubkey: server.publicKey, seed: pase.doorSeed(tipo), lamports: rentFor(0), space: 0, programId: SystemProgram.programId }),
     new TransactionInstruction({ programId: new PublicKey(MEMO), keys: [], data: Buffer.from(`rumbo|type|${JSON.stringify(config)}`) }),
   ], [server]);
-  const pass = solana.getSolanaPass();
+  const pass = await solana.getSolanaPass();
   assert.equal((await pass.info(tipo)).issued, 2, "sin contador se lee de los lamports, sin mandar nada");
   assert.equal(conn.enviadas.length, 1);
   assert.equal((await pass.register(tipo, persona())).number, 3);
@@ -578,13 +668,13 @@ test("un tipo de antes de los contadores los crea desde sus lamports y sigue num
 });
 
 test("sin SOL en el servidor: un ContractError que lo dice", async () => {
-  const { conn, server, pass } = nuevaRed();
+  const { conn, server, pass } = await nuevaRed();
   conn.cuenta(server.publicKey).lamports = 0;
   await assert.rejects(pass.deploy(gratis), (e) => e instanceof ContractError && /no tiene SOL/.test(e.message));
 });
 
 test("deploy valida la config con los códigos del contrato", async () => {
-  const { pass } = nuevaRed();
+  const { pass } = await nuevaRed();
   await rechaza(pass.deploy({ ...gratis, price: -1 }), 11);
   await rechaza(pass.deploy({ ...gratis, feeBps: 10_001 }), 12);
   await rechaza(pass.deploy({ ...gratis, capacity: 0 }), 13);

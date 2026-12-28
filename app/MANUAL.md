@@ -42,7 +42,7 @@ Para entregar un cambio, abajo: "Cómo aportar". Después de levantarla:
 
 `pnpm seed -- --contratos-propios` despliega en la red de prueba dos contratos solo para el evento de muestra (con el WASM del despliegue, por el mismo camino que usa el kit al publicar) y apunta las entradas a ellos, en vez de a los compartidos de `deploy/testnet.json`. Conviene en toda base que no sea la de desarrollo (la de quien evalúa, la de producción): así el "Verificar el registro del evento" del panel no trae credenciales emitidas desde otras bases contra el mismo contrato. Se despliegan una sola vez; con `--refresh --contratos-propios` se renuevan. Sin la opción, el seed sigue usando los compartidos. Estos contratos, como los de muestra de `pnpm setup:dev` y los de `pnpm e2e -- --contratos nuevos`, nacen con la cuenta justa de canjes y no con lugar de sobra: el lugar para sumar canjes después lo tienen solo los eventos que se publican desde el panel o con el asistente (abajo, "Publicar por pasos"). Un evento real o de ensayo se publica por ahí, no se siembra.
 
-Si los contratos del despliegue no existen (la red de prueba se reinicia cada tanto, y las fechas de 2027 todavía no están anunciadas), hay que volver a desplegarlos como dice [contracts/rumbo-pass/README.md](../contracts/rumbo-pass/README.md) y correr `pnpm seed -- --refresh` para que las entradas apunten a los nuevos. Con despliegue propio, cuando el código del contrato ya está subido de nuevo, `pnpm setup:dev` despliega los contratos de muestra que falten, y después va el mismo `pnpm seed -- --refresh`.
+Si los contratos del despliegue no existen (la red de prueba se reinicia cada tanto, y las fechas de 2027 todavía no están anunciadas), hay que volver a desplegarlos y correr `pnpm seed -- --refresh` para que las entradas apunten a los nuevos: los pasos, con los de la votación y el auspicio, están en [README.md](README.md#after-a-testnet-reset). Las cuentas de prueba vuelven solas: quien se inscribe de nuevo recibe la misma, creada otra vez. Con despliegue propio, cuando el código del contrato ya está subido de nuevo, `pnpm setup:dev` despliega los contratos de muestra que falten, y después va el mismo `pnpm seed -- --refresh`.
 
 En desarrollo conviene un solo servidor por carpeta: dos `next dev` sobre la misma `app/` se pisan la salida en `.next` y aparecen errores al azar.
 
@@ -374,6 +374,18 @@ Ejemplo semanal de cron **no instalado**, solo para un entorno con las variables
 ```cron
 15 4 * * 1 cd /ruta/rumbo/app && node scripts/extender-ttl.mjs --execute
 ```
+
+## Guardar la evidencia de un evento (Stellar Testnet)
+
+La red de prueba se reinicia cada tanto y se lleva los contratos, las cuentas y las transacciones. Antes de eso, desde `app/`:
+
+```sh
+node scripts/evidencia.mjs --evento <slug> --salida ~/evidencia-rumbo/<slug>
+```
+
+Solo lee: la base (SQLite o Postgres, la del entorno o la de `.env.local`) y la red. Deja `evidencia.json`, que no se pisa: por cada contrato del evento, también los que ya no usa ninguna entrada, sus datos, quiénes entraron y en qué orden, el estado de cada credencial, y cada inscripción, entrada y canje con su transacción, su ledger, su hora y su resultado. Antes hay que sincronizar lo que esté pendiente. Los `totals` tienen que coincidir con el panel; un contrato compartido puede traer además gente de otros eventos.
+
+No lleva nombres, correos ni códigos, pero las cuentas y las transacciones se pueden relacionar entre sí: guardala en una carpeta privada, fuera del repositorio. Si la red contesta mal un momento, insiste. Si Horizon ya no tiene una transacción, lo dice y no guarda nada, en vez de dejar un hueco.
 
 ## Probarlo
 
