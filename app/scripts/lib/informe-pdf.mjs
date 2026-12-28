@@ -81,7 +81,7 @@ export function applyOrganizerInput(data, { foodSpendUsd, stellarMinutes, sponso
   } else if (out.sponsor && (sponsorBenefit || sponsorContacts !== undefined)) {
     out.sponsor = { ...out.sponsor, benefit: sponsorBenefit ?? out.sponsor.benefit, contactsShared: sponsorContacts ?? out.sponsor.contactsShared };
   }
-  if (raffleProof) out.raffle = { proofUrl: raffleProof };
+  if (raffleProof) out.raffle = { ...out.raffle, proofUrl: raffleProof };
   return out;
 }
 
@@ -370,8 +370,9 @@ export function buildInformeTex(data, lang, { now = new Date().toISOString() } =
         d.raw("sorteo.comprobante", `\\begin{rumboTarjeta}\\leavevmode{\\fontsize{9.4}{14}\\selectfont\\color{apagado}${tex(t("sorteo.ejemplo"))}\\par}\\end{rumboTarjeta}`);
       } else {
         d.url("sorteo.url", proof);
+        const fingerprint = data.raffle.sha256 ? `\\par\\rumboCodigo{SHA-256: ${tex(data.raffle.sha256)}}` : "";
         const shown = proof.length > 90 ? `${proof.slice(0, 87)}\u2026` : proof;
-        d.raw("sorteo.comprobante", `\\begin{rumboTarjeta}\\leavevmode{\\fontsize{9.4}{12}\\selectfont\\rumboEnlaceVisible{sorteo.url}{${tex(t("sorteo.ver"))}}\\par}\\vspace{1.4mm}\\rumboCodigo{${tex(shown)}}\\end{rumboTarjeta}`);
+        d.raw("sorteo.comprobante", `\\begin{rumboTarjeta}\\leavevmode{\\fontsize{9.4}{12}\\selectfont\\rumboEnlaceVisible{sorteo.url}{${tex(t("sorteo.ver"))}}\\par}\\vspace{1.4mm}\\rumboCodigo{${tex(shown)}}${fingerprint}\\end{rumboTarjeta}`);
       }
     }
   }

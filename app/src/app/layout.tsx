@@ -93,6 +93,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 <Link className="enlace" href="/eventos">
                   {t("nav.eventos")}
                 </Link>
+                <Link className="enlace" href="/privacidad">
+                  {t("nav.privacidad")}
+                </Link>
                 <a className="enlace" href="https://github.com/nema1502/rumbo" rel="noopener">
                   {t("pie.codigo")}
                 </a>

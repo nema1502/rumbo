@@ -87,14 +87,24 @@ export function withRaffleTransaction<T>(event: EventRecord, fn: (tx: Db) => Pro
   });
 }
 
+export class RaffleWinnerRecorded extends Error {}
+
+/** Dentro del candado del evento, incluso para ganadores anteriores a la migración 042. */
+async function checkListChange(tx: Db, eventId: string): Promise<void> {
+  if (await tx.one("SELECT 1 AS yes FROM raffle_winners WHERE event_id = ? LIMIT 1", [eventId])) {
+    throw new RaffleWinnerRecorded("winner_recorded");
+  }
+}
+
 /**
  * Congela la lista: la de este momento queda guardada con su hora y su huella, y desde ahora es la que se
- * proyecta y la que se exporta, aunque alguien entre después. Congelar de nuevo la reemplaza (la anterior queda
+ * proyecta y la que se exporta, aunque alguien entre después. Antes de anotar un ganador, congelar de nuevo la reemplaza (la anterior queda
  * guardada, pero ya no se muestra).
  */
 export async function freezeRaffleList(event: EventRecord, scope: RaffleScope = "attendees"): Promise<RaffleList> {
   const list = await buildRaffleList(event, scope);
   return withRaffleTransaction(event, async (tx) => {
+    await checkListChange(tx, event.id);
     // La última congelada debe ganar incluso si las dos llegaron en el mismo milisegundo.
     const previous = await tx.one("SELECT frozen_at FROM raffle_lists WHERE event_id = ? ORDER BY frozen_at DESC LIMIT 1", [event.id]);
     const frozenAt = new Date(Math.max(Date.now(), previous ? Date.parse(String(previous.frozen_at)) + 1 : 0)).toISOString();
@@ -113,7 +123,10 @@ export async function freezeRaffleList(event: EventRecord, scope: RaffleScope = 
 
 /** Vuelve a la lista viva: se borran las congeladas del evento. Para cuando se congeló antes de tiempo. */
 export async function thawRaffleList(event: EventRecord): Promise<void> {
-  await withRaffleTransaction(event, (tx) => tx.run("DELETE FROM raffle_lists WHERE event_id = ?", [event.id]));
+  await withRaffleTransaction(event, async (tx) => {
+    await checkListChange(tx, event.id);
+    await tx.run("DELETE FROM raffle_lists WHERE event_id = ?", [event.id]);
+  });
 }
 
 /** La lista congelada, como la ve la pantalla: cuándo, cuántos y la huella. Sin los códigos. */

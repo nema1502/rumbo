@@ -91,11 +91,23 @@
   grid-template-areas: "nombre entrada estado canjes accion";
 }
 .pase-fila:first-child { border-top: 0; }
-.pase-nombre { grid-area: nombre; font-weight: 600; overflow-wrap: anywhere; }
+/* Tocar el nombre también la elige para imprimir: el blanco de toque crece sin agrandar la fila */
+.pase-nombre { grid-area: nombre; display: flex; gap: 10px; align-items: center; margin-block: -10px; padding-block: 10px; font-weight: 600; overflow-wrap: anywhere; }
+.pase-nombre input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--acento); }
+.pase-nombre:has(input:enabled) { cursor: pointer; }
+.pase-nombre > span { min-width: 0; }
 .pase-entrada { grid-area: entrada; color: var(--tinta-2); font-size: 0.95rem; }
 .pase-estado { grid-area: estado; }
 .pase-canjes { grid-area: canjes; display: flex; flex-wrap: wrap; gap: 6px; }
 .pase-accion { grid-area: accion; display: grid; gap: 6px; max-width: 180px; }
+/* Las elegidas para imprimir: a la vista mientras se recorre la lista, sin tapar lo que tiene el foco del teclado */
+.tabla-pases :is(input, button) { scroll-margin-bottom: 100px; }
+.pases-elegidas {
+  position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 1; margin-top: 12px;
+  display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: flex-end;
+  padding: 10px 12px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--tarjeta); box-shadow: var(--sombra-alzada);
+}
+.pases-elegidas p { flex: 1 1 220px; color: var(--tinta-2); font-size: 0.95rem; }
 
 /* La acción principal abajo, fija, con un degradado corto que no tapa el contenido (el informe: Imprimir) */
 .panel-accion {
@@ -118,7 +130,7 @@
   flex: 1 1 260px; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: var(--radio-chico);
   border: 1px solid var(--linea); background: var(--papel); color: var(--tinta); font-family: ui-monospace, monospace; font-size: 0.9rem;
 }
-.panel-salir button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+:is(.panel-salir, .pases-elegidas) button.enlace { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 
 
 /* La página del informe para quien auspicia. Lo que se ve adentro, y cómo se imprime, está en components/report. */

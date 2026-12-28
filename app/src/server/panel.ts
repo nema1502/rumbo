@@ -39,7 +39,7 @@ import {
 } from "./repo.ts";
 import { readContractCapacity, smallestCapacity } from "./evento/cupo.ts";
 import { settleInterrupted } from "./evento/emitir.ts";
-import { isListOnly } from "./evento/por-lista.ts";
+import { isListOnly, listOnlyByEnv } from "./evento/por-lista.ts";
 import { pollarRejected } from "./kit/publicar.ts";
 import { getEventGate, listGatePasses } from "./presencia/tablas.ts";
 import { getGate, isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
@@ -393,6 +393,7 @@ export interface PanelState {
   counters: PanelCounters;
   /** Entradas y canjes que un escáner registró y todavía no llegaron al contrato. */
   pendingSync: number;
+  syncDelayed: boolean;
   ticketTypes: PanelTicketTypeRow[];
   benefits: PanelBenefitRow[];
   passes: PanelPass[];
@@ -401,8 +402,9 @@ export interface PanelState {
   stations: PanelStation[];
   lastChainSync: ChainSyncSummary | null;
   archivedReceipt: ArchivedReceipt | null;
-  /** El evento entra solo por lista (RUMBO_LIST_ONLY_EVENTS): nadie se inscribe por su cuenta, y el panel lo dice. */
+  /** Estado efectivo, a diferencia de edit.listOnly (la casilla guardada). */
   listOnly: boolean;
+  listOnlyByEnv: boolean;
   /** Los canjes que cuentan como dinámicas: los que sumó quien organiza, los que no vienen de la plantilla. */
   dynamics: PanelDynamic[];
   /** Los equipos de la hackatón, de más dinámicas canjeadas a menos. */
@@ -638,6 +640,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     raffle = { prize: { id: rafflePrize.id, name: rafflePrize.name, stock: rafflePrize.stock }, frozen, winners };
   }
 
+  const pending = [...checkIns.filter(isPendingSync), ...redemptions.filter(isPendingSync)];
   const state: PanelState = {
     generatedAt: now(),
     event: toPanelEvent(event),
@@ -653,7 +656,8 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
       prizes: tally("prize"),
     },
     // Lo que la cola del escáner todavía va a mandar. Lo que el contrato rechazó para siempre no está pendiente.
-    pendingSync: checkIns.filter(isPendingSync).length + redemptions.filter(isPendingSync).length,
+    pendingSync: pending.length,
+    syncDelayed: pending.some((row) => Boolean(row.error)),
     ticketTypes: ticketTypeRows,
     benefits: benefitRows,
     passes: panelPasses,
@@ -662,6 +666,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     archivedReceipt: archived,
     lastChainSync: archived ? null : await getLastChainSync(event.id),
     listOnly: isListOnly(event),
+    listOnlyByEnv: listOnlyByEnv(event),
     dynamics,
     teams,
     raffle,
@@ -918,6 +923,17 @@ export function refreshFromChainInTurn(event: EventRecord, repo: Repo = getRepo(
   return tryExclusive(`chain:${event.id}`, () => refreshFromChain(event, repo));
 }
 
+export function eventContracts(event: EventRecord, ticketTypes: TicketType[]): string[] {
+  return [...new Set([...ticketTypes.map((t) => t.contractId), event.contractId].filter((c): c is string => Boolean(c)))];
+}
+
+/** Solo los contratos sumados a la puerta de dos firmas la usan; los demás los firma el servidor. */
+export async function gateVerifier(eventId: string) {
+  const gate = (await getEventGate(eventId))?.contractId;
+  const passes = new Set(gate ? await listGatePasses(eventId) : []);
+  return (contractId: string, actual: string) => actual === (passes.has(contractId) ? gate : getGate().publicKey());
+}
+
 /**
  * Lee la cadena y la compara con el espejo. La cadena es la que garantiza "una sola vez", así que lo
  * que ella dice que pasó y acá falta se agrega (entradas, canjes, el número de pase); lo que acá figura
@@ -929,7 +945,7 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
   const recovered = await settleInterrupted(repo, event.id);
   const [ticketTypes, passes] = await Promise.all([repo.listTicketTypes(event.id), repo.listPasses(event.id)]);
   const contractOf = (pass: Pass): string | null => ticketTypes.find((t) => t.id === pass.ticketTypeId)?.contractId ?? event.contractId;
-  const contractIds = [...new Set([...ticketTypes.map((t) => t.contractId), event.contractId].filter((c): c is string => Boolean(c)))];
+  const contractIds = eventContracts(event, ticketTypes);
   const accounts = new Set(passes.map((p) => p.account).filter(Boolean));
   const summary: ChainSyncSummary = {
     syncedAt: "",
@@ -946,11 +962,10 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
   };
 
   const network = reportNetwork();
-  let gateByContract: Map<string, string> | null = null;
+  let matchesGate: Awaited<ReturnType<typeof gateVerifier>> | null = null;
   if (network !== "solana") {
     try {
-      const gate = (await getEventGate(event.id))?.contractId;
-      gateByContract = gate ? new Map((await listGatePasses(event.id)).map((id) => [id, gate])) : new Map();
+      matchesGate = await gateVerifier(event.id);
     } catch (error) {
       // Sin esos datos no sabemos qué puerta corresponde, pero sí podemos leer las cifras.
       logChainError("puerta del evento", error);
@@ -965,14 +980,10 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
       const [info, attendees] = await Promise.all([rumboPass.info(contractId), rumboPass.attendees(contractId)]);
       const known = attendees.filter((a) => accounts.has(a)).length;
       const benefits = await contractBenefits(own, repo);
-      // Solo los contratos sumados a la puerta de dos firmas la usan; los demás los firma el servidor.
       let error = null;
-      if (gateByContract && info.gate) {
-        const expected = gateByContract.get(contractId) ?? getGate().publicKey();
-        if (info.gate !== expected) {
-          error = "gate_mismatch";
-          summary.errors.push(`${label}: ${error}`);
-        }
+      if (matchesGate && info.gate && !matchesGate(contractId, info.gate)) {
+        error = "gate_mismatch";
+        summary.errors.push(`${label}: ${error}`);
       }
       summary.contracts.push({ contractId, label, issued: info.issued, checkedIn: info.checked_in, attendees: attendees.length, knownAttendees: known, error, url, benefits });
       summary.unknownOnChain += attendees.length - known;
