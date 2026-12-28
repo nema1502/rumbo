@@ -133,6 +133,8 @@ export async function lockPassForScan(tx: Db, passId: string, eventId?: string):
   return !Object.hasOwn(pass, "revoked_at") || pass.revoked_at === null ? "allowed" : "revoked";
 }
 
+const erased = "substr(email, 1, 7) = 'erased:' AND email NOT LIKE '%@%'";
+
 /** El contexto con el que se cifra la llave de una cuenta de prueba: solo se descifra en la fila de esa persona. */
 const devSecretContext = (personId: string) => `dev_accounts.secret_key:${personId}`;
 
@@ -457,7 +459,7 @@ export class SqlRepo implements Repo {
   }
 
   async setPersonName(id: string, name: string): Promise<void> {
-    if (name.trim()) await this.db.run("UPDATE persons SET name = ? WHERE id = ? AND NOT (substr(email, 1, 7) = 'erased:' AND email NOT LIKE '%@%')", [name.trim(), id]);
+    if (name.trim()) await this.db.run(`UPDATE persons SET name = ? WHERE id = ? AND NOT (${erased})`, [name.trim(), id]);
   }
 
   // Pases
@@ -470,7 +472,6 @@ export class SqlRepo implements Repo {
     // (event_id, person_id) sigue siendo el error de siempre, que quien llama sabe tratar.
     // FOR SHARE espera al borrado antes de leer el correo. Si no existe la persona, decide la FK como siempre.
     const lock = this.db.dialect === "postgres" ? " FOR SHARE" : "";
-    const erased = "substr(email, 1, 7) = 'erased:' AND email NOT LIKE '%@%'";
     for (;;) {
       const inserted = await this.db.one(
         `INSERT INTO passes (id, event_id, person_id, ticket_type_id, account, status, created_at, activated_at, diet, import_run_id)
@@ -907,6 +908,11 @@ export class SqlRepo implements Repo {
 
   // Cuentas de desarrollo
 
+  async devAccountOwner(publicKey: string): Promise<string | null> {
+    const row = await this.db.one("SELECT person_id FROM dev_accounts WHERE public_key = ?", [publicKey]);
+    return row ? str(row.person_id) : null;
+  }
+
   async getDevAccount(personId: string): Promise<DevAccount | null> {
     const row = await this.db.one("SELECT * FROM dev_accounts WHERE person_id = ?", [personId]);
     if (!row) return null;
@@ -946,6 +952,31 @@ export class SqlRepo implements Repo {
   async getWalletLinkByAccount(publicKey: string): Promise<WalletLink | null> {
     const row = await this.db.one("SELECT * FROM wallet_links WHERE public_key = ?", [publicKey]);
     return row ? rowToWalletLink(row) : null;
+  }
+
+  async isErasedPerson(personId: string): Promise<boolean> {
+    return !!(await this.db.one(`SELECT 1 FROM persons WHERE id = ? AND ${erased} AND email_key IS NULL AND name = ''`, [personId]));
+  }
+
+  async reclaimErasedWallet(link: WalletLink, personId: string): Promise<boolean> {
+    // Mover solo el vínculo observado, nunca los pases ni una cuenta del destino.
+    // Si la nueva liga choca, deshacer también la separación de la anterior.
+    const conflict = new Error("Otra inscripción ligó la cuenta");
+    try {
+      return await this.db.transaction(async (tx) => {
+        const repo = new SqlRepo(tx);
+        if (!(await repo.isErasedPerson(link.personId))) return false;
+        const lock = tx.dialect === "postgres" ? " FOR SHARE" : "";
+        if (!(await tx.one(`SELECT 1 FROM persons WHERE id = ? AND NOT (${erased})${lock}`, [personId]))) return false;
+        const removed = await tx.run("DELETE FROM wallet_links WHERE person_id = ? AND public_key = ?", [link.personId, link.publicKey]);
+        if (!removed) return false;
+        if (!(await repo.linkWallet({ personId, publicKey: link.publicKey, provider: link.provider }))) throw conflict;
+        return true;
+      });
+    } catch (error) {
+      if (error === conflict) return false;
+      throw error;
+    }
   }
 
   async linkWallet(input: { personId: string; provider: WalletProvider; publicKey: string }): Promise<boolean> {
