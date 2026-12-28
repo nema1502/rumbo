@@ -13,6 +13,7 @@ import { Credencial } from "@/components/evento/Credencial.tsx";
 import { CredencialGuardar } from "@/components/evento/CredencialGuardar.tsx";
 import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
 import { InsigniaLinkedIn } from "@/components/evento/InsigniaLinkedIn.tsx";
+import { LogoRumbo } from "@/components/marca/LogoRumbo.tsx";
 import { CopyCode } from "@/components/pass/CopyCode.tsx";
 import { Fold } from "@/components/pass/Fold.tsx";
 import { MyThings } from "@/components/pass/MyThings.tsx";
@@ -36,6 +37,7 @@ import { explorerUrl, reportNetwork } from "@/server/explorador.ts";
 import { sampleGuide } from "@/server/presencia/muestra.ts";
 import { getRepo } from "@/server/repo.ts";
 import { getPassRoute } from "@/server/stands.ts";
+import { certificateHref } from "@/server/verificacion.ts";
 import { Icon } from "@/world/icons.tsx";
 import { defaultLook } from "@/world/templates.ts";
 
@@ -64,6 +66,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const when = formatEventWhen(lang, event);
   const where = formatEventWhere(event);
   const detalle = `${when.date}, ${when.time}. ${where}.`;
+  const certificate = await certificateHref(pass);
   const download = `/api/pase/${encodeURIComponent(pass.id)}/svg?k=${encodeURIComponent(key)}&lang=${lang}`;
   // La ruta de stands, si el evento tiene stands: la credencial recibe ahí la pregunta de permiso de cada uno.
   const route = await getPassRoute(pass.id);
@@ -107,6 +110,11 @@ export default async function PassPage({ params, searchParams }: { params: Param
           />
         )}
         <div className="tools">
+          {certificate && (
+            <a className="tool" href={certificate}>
+              <ToolFace icon={<LogoRumbo />}>{t("pase.hoja.certificado")}</ToolFace>
+            </a>
+          )}
           <CredencialGuardar clave={key} copia={{ lang, evento: event.name, detalle, live, view: shown }} />
           <a className="tool" href={download} download={`credencial-${pass.id}.svg`} title={t("evento.credencial.descargar")}>
             <ToolFace icon={<Icon name="paper" />}>{t("pase.hoja.imprimir")}</ToolFace>
