@@ -17,7 +17,7 @@ globalThis.__rumboPollarPerson = async () => ({ kind: "no_email" });
 async function account(token) {
   const owner = await repo.upsertOrganizer({ publicKey: Keypair.random().publicKey(), provider: "pollar", name: "Privado" });
   await repo.createOrganizerSession({ organizerId: owner.id, id: sessionIdOf(token), expiresAt: new Date(Date.now() + 60000).toISOString() });
-  return { origin, cookie: ORGANIZER_COOKIE + "=" + token, "x-rumbo-account": owner.id };
+  return { origin, "x-rumbo-profile": "new", cookie: ORGANIZER_COOKIE + "=" + token, "x-rumbo-account": owner.id };
 }
 
 async function call(method, headers, status, body) {
@@ -51,4 +51,9 @@ test("publicar y apagar solo con la misma cuenta y desde el propio sitio", async
   assert.deepEqual(await view(), published);
   assert.deepEqual(await call("DELETE", a, 200), { ok: true, href: null });
   assert.equal(await view(), null);
+  // Otra pestaña seguía editando la versión anterior. Guardar no equivale a volver a publicar.
+  await call("PUT", { ...a, "x-rumbo-profile": saved.href }, 400, profile);
+  const { readEditor } = await import("../src/server/perfil/service.ts");
+  const owner = await repo.getOrganizerById(a["x-rumbo-account"]);
+  assert.equal((await readEditor(repo, owner)).enabled, false);
 });

@@ -50,11 +50,13 @@ export async function readEditor(repo: Repo, organizer: Organizer): Promise<Prof
   }
 }
 
-export async function saveProfile(repo: Repo, organizer: Organizer, value: unknown): Promise<string | null> {
+export async function saveProfile(repo: Repo, organizer: Organizer, value: unknown, expected?: string | null): Promise<string | null> {
   const input = parse(value);
   if (!input) return null;
   const db = getDb();
   const current = await db.one("SELECT public_id FROM profiles WHERE organizer_id = ?", [organizer.id]);
+  // Una edición desde una pestaña anterior a la baja no es un nuevo consentimiento.
+  if (expected !== undefined && expected !== (current ? href(String(current.public_id)) : "new")) return null;
   const { passes, events } = await eligible(repo, organizer, input.passIds.length > 0);
   if (selected(input.passIds, passes).length !== input.passIds.length) return null;
   if (selected(input.eventIds, events).length !== input.eventIds.length) return null;

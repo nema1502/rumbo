@@ -43,7 +43,7 @@ async function change(request: NextRequest, disable: boolean) {
     }
     const input = await readInput(request).catch(() => null);
     if (!input) return reply(400);
-    const href = await saveProfile(repo, owner, input);
+    const href = await saveProfile(repo, owner, input, request.headers.get("x-rumbo-profile"));
     return href ? reply(200, href) : reply(400);
   } catch {
     return reply(503);

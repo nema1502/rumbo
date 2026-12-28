@@ -37,7 +37,10 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
     const publish = method === "PUT";
     try {
       const headers = new Headers({ "x-rumbo-account": account });
-      if (publish) headers.set("Content-Type", "application/json");
+      if (publish) {
+        headers.set("Content-Type", "application/json");
+        headers.set("x-rumbo-profile", href ?? "new");
+      }
       const response = await fetch("/api/cuenta/perfil", {
         method, headers, body: publish ? JSON.stringify(input) : undefined,
       });
