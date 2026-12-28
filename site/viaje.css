@@ -801,6 +801,7 @@ html:not(.js) .banderas { display: none; }
 .hoja summary::after { content: ""; flex: none; width: 18px; height: 18px; background: linear-gradient(currentColor, currentColor) center / 100% 3px no-repeat, linear-gradient(currentColor, currentColor) center / 3px 100% no-repeat; }
 .hoja details[open] > summary::after { background-size: 100% 3px, 0 0; }
 .hoja summary:hover { color: var(--acento-texto); }
+.hoja .aviso-de-marca { margin-top: 20px; font-size: 0.88rem; }
 /* Las pruebas del taller, cada una en su renglón */
 .hoja .pruebas { list-style: none; padding: 0; gap: 0; }
 .pruebas li { padding: 12px 0; border-top: 1px solid var(--linea); }
