@@ -1,29 +1,45 @@
 import type { Db } from "./base/index.ts";
 import { boliviaDay, metricFacts } from "./metricas.ts";
 
+/**
+ * Recuperación excepcional si se necesita volver al lector experimental d95f4a3b
+ * (045 anterior, nunca publicada en main). No arrancarlo sobre una foto parcial:
+ * toma MAX(day) como corte de TODAS las cifras. No mezclar versiones.
+ *
+ * 1. Detener web, tareas y escrituras. Respaldar la base y ensayar en una copia.
+ *    Registrar getMetrics por períodos hasta el último día cerrado D:
+ *    SELECT MAX(day) FROM metric_days WHERE metric = 'people'.
+ * 2. En una sola transacción, con el código anterior y sin servir tráfico:
+ *    CREATE TEMP TABLE saved_people AS SELECT day, metric, amount
+ *      FROM metric_days WHERE metric = 'people';
+ *    Si hay índice de sorteos anterior, vaciarlo y vaciar metric_days.
+ *    Si la 045 es la nueva, reemplazar la tabla vaciada por las dos tablas
+ *    de la 045 de d95f4a3b para el motor correspondiente, incluidos índices,
+ *    permisos y RLS. No repetir ALTER de passes ni cambiar metric_returning.
+ * 3. Con las tablas vacías, si D no es nulo, ejecutar la versión ANTERIOR de
+ *    guardarDias(tx, Date.parse(D + "T04:00:00Z") + 86400000). El corte vacío
+ *    reconstruye todos los agregados y el índice desde los hechos hasta D.
+ *    Descartar SOLO las personas recalculadas (ya se separaron identidades):
+ *    DELETE FROM metric_days WHERE metric = 'people';
+ *    INSERT INTO metric_days (day, metric, amount)
+ *      SELECT day, metric, amount FROM saved_people;
+ *    DROP TABLE saved_people;
+ * 4. Comparar por día y período con el registro del paso 1, incluidos sorteos
+ *    distintos y días sin personas. Ante diferencias o fallos, revertir y
+ *    mantener el lector nuevo. Solo confirmar y habilitar el anterior tras
+ *    verificar la paridad. Nunca recuperar personas desde datos borrados.
+ */
+
 /** #40: dentro de la transacción y antes de separar identidades. Nunca se reescribe un día cerrado. */
 export async function guardarDias(tx: Db, nowMs: number): Promise<void> {
   const yesterday = boliviaDay(nowMs - 86400000);
-  // El índice se cierra con la foto. No volver a consultar la elegibilidad de premios históricos.
+  // Solo cambia el recuento de personas al separar identidades. El resto sigue en vivo.
   await tx.run(`${metricFacts(tx, true)}
-    INSERT INTO metric_raffle_days (day, event_id)
-    SELECT DISTINCT day, raffle_id FROM dated WHERE metric = 'prizes'
-      AND day > COALESCE((SELECT MAX(day) FROM metric_days), '') AND day <= ?
-    ON CONFLICT (day, event_id) DO NOTHING`, [yesterday]);
-  // El último día, aunque esté vacío, marca hasta dónde llega la foto. Los demás ceros
-  // son implícitos: no se genera una serie de días a partir de fechas de los eventos.
-  await tx.run(`${metricFacts(tx, true)},
-    pending_days AS (
-      SELECT * FROM dated WHERE day > COALESCE((SELECT MAX(day) FROM metric_days), '') AND day <= ?
-    ),
-    counts AS (
-      SELECT day, metric, COUNT(*) AS amount FROM pending_days GROUP BY day, metric
-      UNION ALL SELECT day, 'raffleEvents', COUNT(*) FROM metric_raffle_days
-        WHERE day > COALESCE((SELECT MAX(day) FROM metric_days), '') AND day <= ? GROUP BY day
-    )
     INSERT INTO metric_days (day, metric, amount)
-    SELECT day, metric, amount FROM counts WHERE TRUE
-    ON CONFLICT (day, metric) DO NOTHING`, [yesterday, yesterday]);
+    SELECT day, 'people', COUNT(*) FROM dated WHERE metric = 'people'
+      AND day > COALESCE((SELECT MAX(day) FROM metric_days WHERE metric = 'people'), '') AND day <= ?
+    GROUP BY day ON CONFLICT (day, metric) DO NOTHING`, [yesterday]);
+  // El último día, aunque esté vacío, marca hasta dónde llega la foto.
   await tx.run(`INSERT INTO metric_days (day, metric, amount) VALUES (?, 'people', 0)
     ON CONFLICT (day, metric) DO NOTHING`, [yesterday]);
 

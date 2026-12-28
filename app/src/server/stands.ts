@@ -777,9 +777,13 @@ export interface StandsReport {
 
 async function benefitCounts(benefitId: string): Promise<{ granted: number; redeemed: number }> {
   const granted = (
-    await one("SELECT COUNT(*) AS n FROM pass_benefits pb JOIN passes p ON p.id = pb.pass_id WHERE pb.benefit_id = ? AND p.status != 'pending'", benefitId)
+    await one(`SELECT COUNT(*) AS n FROM pass_benefits pb JOIN passes p ON p.id = pb.pass_id
+      WHERE pb.benefit_id = ? AND p.status != 'pending' AND (p.revoked_at IS NULL OR p.status = 'checked_in')`, benefitId)
   )?.n;
-  const redeemed = (await one("SELECT COUNT(DISTINCT pass_id) AS n FROM redemptions WHERE benefit_id = ? AND duplicate = FALSE", benefitId))?.n;
+  const redeemed = (
+    await one(`SELECT COUNT(DISTINCT r.pass_id) AS n FROM redemptions r JOIN passes p ON p.id = r.pass_id
+      WHERE r.benefit_id = ? AND r.duplicate = FALSE AND (p.revoked_at IS NULL OR p.status = 'checked_in')`, benefitId)
+  )?.n;
   return { granted: num(granted ?? 0), redeemed: num(redeemed ?? 0) };
 }
 
