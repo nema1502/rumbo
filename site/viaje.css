@@ -286,8 +286,9 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .portada { min-height: min(100svh + var(--curva) * 0.5, 240vw); padding: clamp(54px, 8.6svh, 68px) 0 calc(var(--curva) + 8px); align-items: stretch; }
   .portada .contenedor { grid-template: auto minmax(max(13.5rem, min(56vw, 20rem)), 1fr) auto / minmax(0, 1fr); text-align: center; }
   .portada h1 { margin-bottom: 0; font-size: min(12vw, 9svh); line-height: 0.92; }
-  .isla-marco { display: flex; align-items: center; container-type: size; }
-  .isla { --ancho: min(120vw, 46rem, 100cqh * 1.3137); flex: none; margin-inline: calc(50% - var(--ancho) / 2); }
+  .isla-marco { display: block; position: relative; container-type: size; }
+  /* Suelta en el medio de su marco: así, cada vez que entra alguien, el navegador no vuelve a medir la isla entera */
+  .isla { --ancho: min(120vw, 46rem, 100cqh * 1.3137); position: absolute; left: calc(50% - var(--ancho) / 2); top: calc(50% - var(--ancho) * 338 / 888); }
   /* Las otras dos, al borde de la pantalla, que puede ser más angosta que el dibujo */
   .isla-tipos button { bottom: min(0px, (100vw - 131.4%) * 0.24 - 10px); width: clamp(3.4rem, 17.6vw, 6rem); }
   .isla-tipos [data-lado="izquierda"] { left: calc(50% - 50vw + 8px); }
