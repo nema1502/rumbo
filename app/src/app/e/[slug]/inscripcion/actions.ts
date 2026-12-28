@@ -75,6 +75,7 @@ const FAILURE_KEYS: Record<FailureReason, string> = {
   ticket_mismatch: "evento.error.entradaPropia",
   list_only: "evento.porLista",
   turnstile: "turnstile.error",
+  turnstile_limit: "turnstile.limit",
 };
 
 /** De dónde llegó el pedido, para que el enlace del correo abra en el mismo servidor en desarrollo. */
@@ -141,7 +142,7 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
       clientKey: clientKey(await headers()),
       contactConsent: contact,
       diet: field("dieta"),
-      turnstileToken: formData.get("turnstileToken"),
+      turnstileToken: formData.get("turnstileToken") ?? undefined,
       selfService: true,
     });
   } catch (error) {

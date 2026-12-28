@@ -40,7 +40,7 @@ import { getOrCreateAccessKey } from "./acceso.ts";
 import { EventFull, IssueChanged, findStartedPass, issuePass, noSeatsLeft } from "./emitir.ts";
 import { buildPassEmail } from "./correo.ts";
 import { listOnlyEventAt } from "./por-lista.ts";
-import { verifyTurnstile } from "../turnstile.ts";
+import { checkTurnstile, type TurnstileFailure } from "../turnstile.ts";
 
 export interface RegistrationFields {
   name: string;
@@ -127,8 +127,8 @@ export type FailureReason =
   | "signature_expired"
   /** La credencial que ya le reservó una importación es de una entrada paga, y eligió la gratis: tiene que elegir la suya. */
   | "ticket_mismatch"
+  | TurnstileFailure
   /** El evento entra solo por lista (por-lista.ts): la inscripción la lleva quien organiza y acá nadie se inscribe por su cuenta. */
-  | "turnstile"
   | "list_only";
 
 /** Lo que el navegador tiene que firmar con la cuenta propia (client.signAuthEntry), y con qué id devolverlo. */
@@ -617,7 +617,8 @@ const listOnly = (slug: string): Extract<RegistrationResult, { kind: "failed" }>
 export async function publicRegistration(input: RegistrationInput & { turnstileToken?: unknown }): Promise<RegistrationResult> {
   const closed = await listOnlyEventAt(getRepo(), input.slug);
   if (closed) return listOnly(closed.slug);
-  if (!(await verifyTurnstile(input.turnstileToken))) return failed("turnstile", "verificación fallida");
+  const rejection = await checkTurnstile(input);
+  if (rejection) return failed(rejection.reason, rejection.detail);
   return registerForEvent(input);
 }
 

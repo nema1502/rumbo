@@ -22,6 +22,7 @@ export const FAILURE_STATUS: Record<FailureReason, number> = {
   ticket_mismatch: 409,
   list_only: 403,
   turnstile: 403,
+  turnstile_limit: 429,
 };
 
 export function registrationResponse(result: RegistrationResult): NextResponse {

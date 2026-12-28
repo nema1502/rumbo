@@ -18,6 +18,7 @@ const FAILURE_STATUS: Record<PollarSolanaFailure, number> = {
   disabled: 404,
   list_only: 403,
   turnstile: 403,
+  turnstile_limit: 429,
   paid_unsupported: 409,
   too_many: 429,
   invalid_address: 400,

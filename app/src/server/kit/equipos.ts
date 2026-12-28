@@ -12,7 +12,7 @@ import type { Lang } from "../../i18n/index.ts";
 import { isPublicKind } from "../../lib/credential-kinds.ts";
 import { registerForEvent, validateFields, type FailureReason } from "../evento/inscripcion.ts";
 import { listOnlyEventAt } from "../evento/por-lista.ts";
-import { verifyTurnstile } from "../turnstile.ts";
+import { checkTurnstile, type TurnstileFailure } from "../turnstile.ts";
 import { emailKey, getRepo, normalizeEmail, type Repo, type Team } from "../repo.ts";
 
 export interface TeamMemberInput {
@@ -49,8 +49,8 @@ export type TeamFailure =
   | "members_missing"
   | "other_team"
   | "no_ticket"
+  | TurnstileFailure
   /** El evento entra solo por lista: la inscripción la lleva quien organiza. */
-  | "turnstile"
   | "list_only";
 
 /** Quien quedó con su credencial en esta inscripción del equipo. */
@@ -97,7 +97,8 @@ export async function registerTeam(input: TeamInput, repo: Repo = getRepo()): Pr
     seen.add(member.key);
   }
 
-  if (!(await verifyTurnstile(input.turnstileToken))) return { ok: false, reason: "turnstile" };
+  const rejection = await checkTurnstile(input, rows.length);
+  if (rejection) return { ok: false, reason: rejection.reason };
 
   // Todos se inscriben a la entrada gratis del asistente (en la hackatón, "Participante").
   const types = await repo.listTicketTypes(event.id);
