@@ -91,6 +91,8 @@ button.stage-who { width: 100%; cursor: pointer; }
 }
 .scene-note { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .scene-note .why > summary { width: 30px; height: 30px; font-size: 1rem; }
+/* Un correo larguísimo se parte: si no, estira la pantalla y el botón se sale por el costado */
+.scene-note > [data-dato] { min-width: 0; overflow-wrap: anywhere; }
 
 /* ---------- La inscripción: una pregunta por pantalla ---------- */
 
@@ -142,6 +144,7 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
 /* Con un aviso arriba, la etiqueta baja: no le tapa la letra */
 .aviso + .signup-go .price-sticker { top: -16px; }
 .scene-note .enlace { min-height: 32px; padding: 0 6px; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+.scene-note .why-text .enlace { justify-self: start; min-height: 44px; margin-bottom: -10px; padding: 0; }
 
 /* ---------- La espera ---------- */
 

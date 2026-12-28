@@ -20,12 +20,12 @@ export function TarjetaSorteo({ slug, raffle, timezone, onChange, onExpired }: T
   const lang = useLang();
   const [includeAll, setIncludeAll] = useState(false);
   const [changing, setChanging] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<"vivo.sorteo.error" | "vivo.sorteo.ganador" | null>(null);
 
   /** Congela la lista de este momento, o vuelve a la viva. */
   async function change(action: "freeze" | "thaw") {
     setChanging(true);
-    setFailed(false);
+    setError(null);
     try {
       const response = await fetch(`/api/vivo/${slug}/sorteo`, {
         method: "POST",
@@ -33,10 +33,11 @@ export function TarjetaSorteo({ slug, raffle, timezone, onChange, onExpired }: T
         body: JSON.stringify(action === "freeze" ? { action, all: includeAll } : { action }),
       });
       if (response.status === 401) return onExpired();
+      if (response.status === 409) return setError("vivo.sorteo.ganador");
       if (!response.ok) throw new Error(String(response.status));
       await onChange();
     } catch {
-      setFailed(true);
+      setError("vivo.sorteo.error");
     } finally {
       setChanging(false);
     }
@@ -78,7 +79,7 @@ export function TarjetaSorteo({ slug, raffle, timezone, onChange, onExpired }: T
           </button>
         )}
       </div>
-      {failed && <p role="alert">{t("vivo.sorteo.error")}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       <details>
         <summary>{t("vivo.sorteo.como")}</summary>
         <p>{t("vivo.sorteo.nota")}</p>

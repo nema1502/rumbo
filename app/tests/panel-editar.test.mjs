@@ -29,6 +29,29 @@ async function setup(name, endsAt = null, saved = {}) {
   return { event, save, edit };
 }
 
+test("la casilla guarda solo la opción del evento y protege contra ediciones viejas", async (t) => {
+  const { event, save, edit } = await setup("Acceso por lista");
+  const state = async () => getPanelState(await repo.getEventById(event.id));
+  t.after(() => { delete process.env.RUMBO_LIST_ONLY_EVENTS; });
+  process.env.RUMBO_LIST_ONLY_EVENTS = event.slug;
+  assert.equal((await state()).listOnly, true);
+  assert.equal((await state()).edit.listOnly, false);
+  assert.equal((await state()).listOnlyByEnv, true);
+  assert.equal((await save({ listOnly: "false" })).status, 422);
+  assert.equal((await save({ listOnly: true }, "")).status, 401);
+  assert.equal((await save({ listOnly: true })).status, 200);
+  const closed = await state();
+  assert.equal(closed.edit.listOnly, true);
+  assert.notEqual(closed.edit.version, edit.version);
+  assert.deepEqual(await save({ listOnly: false }), { status: 409, body: { error: "changed" } });
+  assert.equal((await save({ ...closed.edit, listOnly: false })).status, 200);
+  assert.equal((await state()).edit.listOnly, false);
+  assert.equal((await state()).listOnly, true);
+  process.env.RUMBO_LIST_ONLY_EVENTS = "";
+  assert.equal((await state()).listOnly, false);
+  assert.equal((await state()).listOnlyByEnv, false);
+});
+
 test("pide acceso al panel y rechaza todo el cambio si falla un dato", async () => {
   const { event, save } = await setup("Acceso panel");
   for (const key of ["", "incorrecta"]) assert.equal((await save({ name: "Otro" }, key)).status, 401);
