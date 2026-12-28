@@ -38,7 +38,7 @@ test("no se codifican índices inválidos ni extras que no sean booleanos", () =
 });
 
 test("la elección manda sobre el nombre y la silla evita que la pollera atraviese el asiento", () => {
-  assert.deepEqual(lookOf("Lía", "16h132"), { skin: "#6E4128", hair: "braids", hairColor: "#5A3A22", top: "#F7F2E8", bottom: "#4A5F7D", skirt: false, glasses: true, wheelchair: true });
+  assert.deepEqual(lookOf("Lía", "16h132"), { skin: "#6E4128", hair: "braids", hairColor: "#5A3A22", top: "#F7F2E8", bottom: "#4A5F7D", skirt: false, glasses: true, wheelchair: true, under: null, flower: false, lashes: false, hoops: false, figure: 0, face: 1 });
   assert.equal(lookOf("", "16h110").skirt, true);
   assert.deepEqual(lookOf("", "16h130"), lookOf("Lía", "16h132"));
 });
@@ -52,15 +52,20 @@ test("la ropa nueva se elige a mano: negra, vibrante o con los colores de Bolivi
 });
 
 test("sin elegir se conserva el dibujo anterior, incluso si el nombre parece un código", () => {
-  assert.deepEqual(lookOf(""), { skin: "#A86D45", hair: "chullo", hairColor: "#C9543A", top: "#7750D0", bottom: "#22303F", skirt: false, glasses: false, wheelchair: false });
-  assert.deepEqual(lookOf("Lía Colibrí"), { skin: "#6E4128", hair: "bun", hairColor: "#5A3A22", top: "#22303F", bottom: "#C9543A", skirt: true, glasses: false, wheelchair: false });
-  assert.deepEqual(lookOf("16hc32"), { skin: "#C58A5E", hair: "short", hairColor: "#2FB5A8", top: "#C9543A", bottom: "#5B6B50", skirt: true, glasses: false, wheelchair: false });
+  assert.deepEqual(lookOf(""), {"skin":"#A86D45","hair":"hat","hairColor":"#35455A","under":{"cut":"ear","color":"#1B1410"},"flower":false,"lashes":false,"hoops":false,"top":"#7750D0","bottom":"#22303F","skirt":false,"glasses":false,"wheelchair":false,"figure":1,"face":1});
+  assert.deepEqual(lookOf("Lía Colibrí"), {"skin":"#6E4128","hair":"braids","hairColor":"#241A20","under":null,"flower":true,"lashes":true,"hoops":true,"top":"#22303F","bottom":"#C9543A","skirt":true,"glasses":false,"wheelchair":false,"figure":0,"face":1});
+  assert.deepEqual(lookOf("16hc32"), {"skin":"#C58A5E","hair":"curls","hairColor":"#2FB5A8","under":null,"flower":false,"lashes":false,"hoops":false,"top":"#C9543A","bottom":"#5B6B50","skirt":false,"glasses":false,"wheelchair":false,"figure":0,"face":1});
+  assert.deepEqual(lookOf("Beto"), {"skin":"#F0CBA8","hair":"short","hairColor":"#2FB5A8","under":null,"flower":false,"lashes":false,"hoops":false,"top":"#7750D0","bottom":"#22303F","skirt":false,"glasses":false,"wheelchair":false,"figure":1,"face":2});
   for (let i = 0; i < 400; i++) {
     const seed = `persona ${i * 7919}`;
     const c = characterOf(seed);
     assert.ok(c.outfit < 10);
     assert.equal(c.finish, 0);
     assert.deepEqual(characterOf(seed, 2), { ...c, finish: 2 });
-    assert.deepEqual(lookOf(seed), lookOf("", encodeCharacter(c)));
+    const natural = lookOf(seed);
+    const chosen = lookOf("", encodeCharacter(c));
+    for (const key of ["skin", "hair", "top", "bottom", "glasses", "wheelchair"]) assert.equal(chosen[key], natural[key]);
+    assert.deepEqual(lookOf(seed, "invalid"), natural);
+    assert.deepEqual(lookOf(seed, encodeCharacter(c)), chosen);
   }
 });

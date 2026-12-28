@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { BrowserTint } from "@/components/aura/BrowserTint.tsx";
-import { Person } from "@/components/aura/Person.tsx";
 import { isStill, tick } from "@/components/aura/camera.ts";
 import { eventColors } from "@/components/aura/event-colors.ts";
 import { useT } from "@/i18n/client.tsx";
@@ -18,7 +17,8 @@ import { FinishPicker } from "./FinishPicker.tsx";
 import "./glow.css";
 import { mountGlow, type GlowHandle } from "./glow.ts";
 import { GlowFrame, GlowGround } from "./GlowFrame.tsx";
-import { eventOnCard, nameOnPlate, numberSize, plateTop } from "./layout.ts";
+import { GlowPerson } from "./GlowPerson.tsx";
+import { eventOnCard, nameOnPlate, numberSize, plateTop, standing } from "./layout.ts";
 import { paintStory, sealIn, storyFile, type StoryWords } from "./story.ts";
 import { StoryDialog } from "./StoryDialog.tsx";
 import { turnOver } from "./turn.ts";
@@ -218,6 +218,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
   );
 
   const plate = nameOnPlate(words.name);
+  const stand = standing(plate.lines.length, Boolean(words.role));
   // La página tiene un solo título principal: el del final, o el nombre
   const Name = title ? "p" : "h1";
   const { sky, light, ink, edge, tag, stamp, mirror, middle } = dress;
@@ -225,7 +226,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
     ...eventColors(look), "--sky": sky[0], "--ink": ink, "--edge": edge, "--stamp": stamp[1], "--tag": tag.paper, "--on-tag": tag.ink, "--tag-line": tag.line,
     ...Object.fromEntries(sky.map((shade, i) => [`--sky-${i}`, shade])),
     "--mirror": mirror ? `linear-gradient(${mirror.map(([at, color]) => `${color} ${at * 100}%`).join(", ")})` : "none",
-    "--lead-top": middle.lead.top, "--lead": middle.lead.size, "--digits": numberSize(words.number.length, middle), "--name": plate.size, "--heading": heading.size, "--plate": plateTop(plate.lines.length, Boolean(words.role)),
+    "--lead-top": middle.lead.top, "--lead": middle.lead.size, "--digits": numberSize(words.number.length, middle), "--name": plate.size, "--heading": heading.size, "--plate": plateTop(plate.lines.length, Boolean(words.role)), "--stand": stand.width, "--feet": stand.feet,
   } as CSSProperties;
   return (
     <div ref={root} className="glow" style={style} data-light={light} data-finish={worn} data-foot={foot ? "" : undefined}>
@@ -256,7 +257,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
             </p>
           )}
           <div className="glow-person">
-            <Person seed={words.name} pose="wave" glow={4} soft={worn === "black"} />
+            <GlowPerson seed={words.name} finish={worn} />
           </div>
           <Name className="glow-name" data-dato>
             {plate.lines.map((line) => (
