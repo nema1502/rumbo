@@ -66,7 +66,7 @@ export function DealScene({ tone, look, event, isle, deal, isHalf, isLooking, is
     <>
       {trouble && <Aviso tono="alerta">{t(`auspicia.falla.${trouble}`)}</Aviso>}
       {/* Un formulario, y no onClick: lo que se toca antes de que la página despierte no se pierde. */}
-      <form ref={form} action={() => form.current && onDeposit(form.current)}>
+      <form ref={form} action={() => form.current ? onDeposit(form.current) : undefined}>
         <Boton type="submit" disabled={isLooking} aria-busy={isLooking || undefined}>
           {isLooking ? t("auspicia.trato.buscando") : isHalf ? t("auspicia.trato.seguir") : t("auspicia.trato.boton", { n: total })}
         </Boton>

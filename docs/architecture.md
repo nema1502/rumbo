@@ -110,6 +110,7 @@ An organizer does not fill in a form. They tap "Hackathon" and an island drops i
 | **Attendee, test account** | Our server, encrypted in Postgres and in clear in the local SQLite. Testnet only | The same, signed by the server for the person | The same |
 | **Door** (`gate`) | Our server. One door key for all the events of that server | `check_in` and `redeem`, on every contract created with it | Issue a pass to someone else's account, move money, undo anything |
 | **Sponsor** | Our server | Create contracts and accounts, buy the test USDC, and pay for that | Nothing in `rumbo-pass`, unless the same key is also the door. In a vote, it is the account that closes it |
+| **Whoever sponsors an event**, per person | The sponsor. It is made in their browser, and our server never sees it | Deposit in `rumbo-pool`, and authorize the phones that count for them in `rumbo-gate` | Take the deposit back before the event closes, or undo a person who was counted |
 | **Channels** (eight) | Our server. Their keys are derived from the sponsor's, so there is nothing else to store | Be the source of the calls to the contracts, and pay their fees | Anything else: no contract knows them |
 | **Organizer** (receives the sales) | In this testnet setup, a key in the server's environment | Receive the ticket price minus the fee | Change the contract |
 | **Treasury** (Rumbo's fee) | In this testnet setup, a key in the server's environment | Receive the fee | Change the contract |

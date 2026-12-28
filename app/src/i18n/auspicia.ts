@@ -39,7 +39,7 @@ export const auspicia = {
     "auspicia.poniendo.station": "Abriendo tu puesto en la puerta",
     "auspicia.poniendo.deposit": "Guardando tu plata",
     "auspicia.poniendo.listo": "Ya está adentro",
-    "auspicia.poniendo.espera": "Unos segundos.",
+    "auspicia.poniendo.espera": "Unos veinte segundos.",
 
     // Su lugar
     "auspicia.lugar.pagaste": "Pagaste",
@@ -133,7 +133,7 @@ export const auspicia = {
     "auspicia.poniendo.station": "Opening your place at the door",
     "auspicia.poniendo.deposit": "Locking your money in",
     "auspicia.poniendo.listo": "It is in",
-    "auspicia.poniendo.espera": "A few seconds.",
+    "auspicia.poniendo.espera": "About twenty seconds.",
 
     "auspicia.lugar.pagaste": "You paid",
     "auspicia.lugar.pagando": "Paying",
