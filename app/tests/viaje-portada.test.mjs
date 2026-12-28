@@ -43,6 +43,8 @@ test("lo que se dice del taller es toda la verdad, y no hay que ir a buscarla: f
   assert.match(scene, /from before Rumbo, replayed with a test sponsor and test money/);
   assert.match(page, /49 signed up, 35 came/);
   assert.match(page, /Rumbo todavía no operó ningún evento en vivo[\s\S]*Rumbo has not run a live event yet/);
+  // Y dónde se probó el escáner sin señal: lo mismo que docs/status.md
+  assert.match(page, /Sin señal, el escáner se probó en Chrome y en <a [^>]*>un Android<\/a>\. Falta un iPhone\.[\s\S]*tested in Chrome and on <a [^>]*>an Android phone<\/a>\. An iPhone is still missing\./);
 });
 
 test("los cuatro mundos que se eligen son islas de la app, y cada uno abre la suya", async () => {
