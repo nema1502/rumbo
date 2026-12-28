@@ -59,7 +59,7 @@ export function coinsOf(state: Pick<GameState, "phase" | "people" | "paid" | "re
 }
 
 /** Los tres pasos de verdad que hay detrás de poner la plata, y cuántos ya pasaron. */
-export const PUTTING = ["key", "post", "money"] as const;
+export const PUTTING = ["key", "scanner", "money"] as const;
 export function puttingDone(doing: Doing, isIn: boolean): number {
   if (isIn) return PUTTING.length;
   return { account: 0, station: 1, deposit: 2 }[doing ?? "account"];

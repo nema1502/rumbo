@@ -58,6 +58,7 @@ export interface SponsorCaller {
  * Por qué no se pudo:
  *   closed      el evento terminó, el enlace ya no vale o no hay evento de práctica
  *   taken       otro celular ya tomó ese enlace
+ *   changed     quien organiza cambió los montos con la página abierta: hay que volver a verlos
  *   too_many    esta conexión, o esta cuenta, pidió demasiadas veces. full_today: se terminaron los juegos de hoy
  *   busy        otra pestaña está en eso
  *   signature   la firma no es de esa cuenta
@@ -66,7 +67,7 @@ export interface SponsorCaller {
  *   usdc        no se consiguió el USDC de prueba
  *   network     la red de prueba no contestó
  */
-export type SponsorError = "closed" | "taken" | "too_many" | "full_today" | "busy" | "signature" | "not_read" | "organizer" | "usdc" | "network" | "bad_request";
+export type SponsorError = "closed" | "taken" | "changed" | "too_many" | "full_today" | "busy" | "signature" | "not_read" | "organizer" | "usdc" | "network" | "bad_request";
 
 /** Lo que contesta el servidor a cada paso. */
 export interface SponsorAnswer<State> {
@@ -81,7 +82,7 @@ export interface SponsorAnswer<State> {
 }
 
 /** Las transacciones de cada paso, para abrirlas en un explorador. */
-export type SponsorTxs = Partial<Record<"account" | "money" | "station" | "phone" | "deposit" | "paid" | "back", string>>;
+export type SponsorTxs = Partial<Record<"account" | "money" | "station" | "phone" | "deposit" | "back", string>>;
 
 // ---------- El juego ----------
 
@@ -114,6 +115,8 @@ export interface GameState {
   arriving: Arrival[];
   /** Lo que ya cobró quien organiza. */
   paid: number;
+  /** Cada vez que cobró: leyendo despacio, el contrato paga de a una persona. */
+  payments: Array<{ amount: number; txHash: string }>;
   /** Cuando alguien quiso sumar a una persona sin este celular: lo que contestó la red, 102. */
   cheat: { name: string; code: number; txHash: string } | null;
   /** Lo que volvió a esta cuenta. Null hasta que termina. */
@@ -148,7 +151,7 @@ export type GameAction =
 export interface DoorPhone {
   /** Su llave pública, en base64url. */
   key: string;
-  /** Las seis letras que muestra ese celular, para comparar. */
+  /** Las seis letras que muestra ese celular, para comparar. Quien auspicia no usa las que dice el servidor: las saca de la llave (event.ts). */
   letters: string;
   /** waiting: espera que lo autoricen. active: cuenta. retired: ya no. */
   status: "waiting" | "active" | "retired";
@@ -175,6 +178,7 @@ export interface EventSponsorState {
 }
 
 export type EventSponsorAction =
-  | { action: "look" | "start" | "close" }
+  | { action: "look" | "close" }
+  | { action: "start"; shown: Pick<Deal, "perPerson" | "maxPeople" | "advance"> }
   | { action: "sign"; signed: Signed[] }
   | { action: "phone"; key: string; counts: boolean };

@@ -16,7 +16,7 @@ import { signWithSeed } from "../../qr.ts";
 import { getRepo, type EventRecord } from "../../repo.ts";
 import { getGate } from "../../stellar.ts";
 import { intruderKey, personKeys } from "./llaves.ts";
-import { phoneTablesReady } from "./tablas.ts";
+import { gameAt, phoneTablesReady, visitsOf } from "./tablas.ts";
 
 /** La gente del evento, con nombres que se ve que son inventados. */
 const PEOPLE = CHARACTERS.slice(0, 8);
@@ -51,9 +51,14 @@ export async function practiceEvent(): Promise<Practice | null> {
 /** Si acá se puede jugar: es lo que hace que otras páginas lo ofrezcan. Si no se sabe, no se ofrece. */
 export const offersGame = (): Promise<boolean> => practiceEvent().then(Boolean, () => false);
 
-/** Si esa puerta es la de un evento de práctica: ahí la gente es inventada, aunque la plata la haya puesto cualquiera. */
-export async function isPracticeGate(gate: string): Promise<boolean> {
-  return (await phoneTablesReady()) && (await getDb().one("SELECT 1 AS yes FROM event_gates WHERE contract_id = ? AND practice = ?", [gate, true])) !== null;
+/**
+ * A quiénes leyó quien jugó ese auspicio, en orden: su página muestra a esa misma gente. Null si esa puerta no es la de un evento de
+ * práctica. Ahí la gente es inventada, aunque la plata la haya puesto cualquiera.
+ */
+export async function practiceCrowd(gate: string, poolId: string): Promise<string[] | null> {
+  if (!(await phoneTablesReady()) || !(await getDb().one("SELECT 1 AS yes FROM event_gates WHERE contract_id = ? AND practice = ?", [gate, true]))) return null;
+  const game = await gameAt(gate, Number(poolId));
+  return game ? (await visitsOf(game.id)).filter(({ status }) => status === "counted").map(({ person }) => nameOf(person)) : [];
 }
 
 /** Deja el evento listo para que se juegue en él. */

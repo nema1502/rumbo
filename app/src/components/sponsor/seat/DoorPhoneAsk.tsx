@@ -3,7 +3,11 @@
 // Si quien auspicia atiende la puerta con este mismo celular, no hay nada que comparar.
 import { Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
+import { useSettled } from "../useSettled.ts";
 import "./seat.css";
+
+/** Si quien organiza descarta justo el celular que se está comparando, acá aparece otro: el toque que iba para el primero no autoriza al segundo. */
+const RESTS_MS = 1000;
 
 /** Las letras, de a una: así se comparan. */
 export const Letters = ({ children: letters }: { children: string }) => (
@@ -26,11 +30,12 @@ interface DoorPhoneAskProps {
 
 export function DoorPhoneAsk({ letters, isOwn, isChanging, onCount, onNotThat }: DoorPhoneAskProps) {
   const t = useT();
+  const isSettled = useSettled(letters, RESTS_MS);
   return (
     <section className="door-ask">
       <p>{t(isOwn ? "auspicia.puerta.propio" : "auspicia.puerta.pregunta")}</p>
       <Letters>{letters}</Letters>
-      <Boton onClick={onCount} aria-busy={isChanging || undefined}>
+      <Boton onClick={() => isSettled && onCount()} aria-busy={isChanging || undefined} aria-disabled={!isSettled} data-rests={!isSettled || undefined}>
         {t(isChanging ? "auspicia.puerta.contando" : "auspicia.puerta.contar")}
       </Boton>
       {!isOwn && (

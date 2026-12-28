@@ -16,7 +16,7 @@ const { getDb } = await import("../src/server/base/index.ts");
 const { ContractError, getTestAsset } = await import("../src/server/stellar.ts");
 const { GATE_WASM, POOL_WASM, readPool } = await import("../src/server/pozo.ts");
 const { ensurePractice } = await import("../src/server/presencia/celular/armar-practica.ts");
-const { isPracticeGate, practiceEvent } = await import("../src/server/presencia/celular/practica.ts");
+const { practiceCrowd, practiceEvent } = await import("../src/server/presencia/celular/practica.ts");
 const { payerAddress } = await import("../src/server/presencia/celular/fondo.ts");
 const { stepsOf } = await import("../src/server/presencia/celular/tablas.ts");
 const { SponsorFailed, createGame } = await import("../src/lib/sponsor/game.ts");
@@ -107,7 +107,23 @@ test("un juego entero: pone 5, lee a dos, nadie suma a quien no leyó, y vuelven
   assert.deepEqual([fin.phase, fin.paid, fin.returned, usdcDe(keys.account), usdcDe(event.organizerAccount)], ["closed", 2, 3, 3, 2]);
   const pozo = await readPool(...fin.path.split("/").slice(2));
   assert.deepEqual([pozo.closed, pozo.people, pozo.released, pozo.refund, pozo.countedBy], [true, 2, 2, 3, "sponsor"]);
-  assert.deepEqual([await isPracticeGate(pozo.gate), await isPracticeGate(contratoNuevo())], [true, false], "su página dice que esa gente es inventada");
+  const id = fin.path.split("/").pop();
+  assert.deepEqual(await practiceCrowd(pozo.gate, id), fin.people.map(({ name }) => name), "su página muestra a la gente que se leyó, y no a quien no vino");
+  assert.deepEqual([await practiceCrowd(pozo.gate, "999"), await practiceCrowd(contratoNuevo(), id)], [[], null], "y dice que es inventada");
+});
+
+test("cada vez que se le pagó a quien organiza tiene su enlace, con lo que fue", async () => {
+  const { game } = await jugado();
+  for (const van of [1, 2]) {
+    await game.read(await game.next());
+    await esperar(() => game.view.state.paid === van);
+  }
+  const { payments } = game.view.state;
+  assert.deepEqual([payments.map(({ amount }) => amount), new Set(payments.map(({ txHash }) => txHash)).size], [[1, 1], 2]);
+  // Dos leídas a la vez se pagan juntas, o de a una: siempre suman lo que cobró.
+  await Promise.all([game.read(await game.next()), game.next().then(game.read)]);
+  await esperar(() => game.view.state.paid === 4);
+  assert.equal(game.view.state.payments.reduce((sum, { amount }) => sum + amount, 0), 4);
 });
 
 test("ninguna llave sale del celular, y sin su firma el servidor no puede dar ningún paso", async () => {
@@ -287,7 +303,7 @@ test("la firma de otra cuenta, o de otra cosa, no se manda", async () => {
     const { status, error, state } = await pedir({ action: "sign", signed: [{ step: "station", signature }] });
     assert.deepEqual([status, error, state.phase], [403, "signature", "signing"]);
   }
-  for (const signed of [null, "x", [1, 2, 3]]) assert.equal((await pedir({ action: "sign", signed })).error, "bad_request");
+  for (const signed of [null, "x", [1, 2, 3], [null], ["x"]]) assert.equal((await pedir({ action: "sign", signed })).error, "bad_request");
   assert.deepEqual([cuantos("station"), cuantos("money")], [0, 0]);
   assert.equal((await pedir({ action: "borrar" })).error, "bad_request");
 });

@@ -47,6 +47,7 @@ export async function inviteSponsor(event: EventRecord, input: Record<string, un
 
 /** Corta el enlace: vale mientras la plata no esté puesta ni en camino. El que se invite después es otro. */
 export async function cancelInvite(eventId: string): Promise<InviteResult> {
+  if (!(await phoneTablesReady())) return { ok: false, error: "no_gate" };
   return (await dropInvite(eventId)) ? { ok: true } : { ok: false, error: "taken" };
 }
 
@@ -98,11 +99,15 @@ const RETIRE_MARGIN_SECONDS = 90;
 const TOO_EARLY = 205;
 const ALREADY_CLOSED = 206;
 
-/** El enlace es del primer celular que empieza: si no, quien organiza, que también lo tiene, podría ponerse en su lugar después. */
-async function take({ event, sponsor }: Invitation, account: string, action: EventSponsorAction["action"]): Promise<void> {
-  if (sponsor.account !== null || action !== "start") throw new Refused("taken");
+/**
+ * El enlace es del primer celular que empieza: si no, quien organiza, que también lo tiene, podría ponerse en su lugar después. Y se toma
+ * con los montos que ese celular está mostrando: si recién cambiaron, los tiene que ver antes.
+ */
+async function take({ event, sponsor, deal }: Invitation, account: string, body: EventSponsorAction): Promise<void> {
+  if (sponsor.account !== null || body.action !== "start") throw new Refused("taken");
+  if ((["perPerson", "maxPeople", "advance"] as const).some((amount) => body.shown?.[amount] !== deal[amount])) throw new Refused("changed");
   if ((await sponsorInvites().take(event.id)) > 0) throw new Refused("too_many");
-  if (!(await takeInvite(sponsor.id, account))) throw new Refused("taken");
+  if (!(await takeInvite(sponsor, account))) throw new Refused("taken");
 }
 
 /** Un pedido del celular de quien auspicia, con el enlace que le mandaron. */
@@ -115,7 +120,7 @@ export function sponsorEvent(token: unknown, caller: Partial<SponsorCaller>, bod
     const account = await callerOf(caller, deal, body.action === "look");
     try {
       if (body.action !== "look") {
-        if (sponsor.account !== account) await take(invited, account, body.action);
+        if (sponsor.account !== account) await take(invited, account, body);
         answer.sign = await act({ ...invited, sponsor: { ...sponsor, account } }, body);
       }
     } finally {
@@ -132,7 +137,6 @@ async function act({ event, sponsor, deal }: Taken, body: EventSponsorAction): P
     case "start":
       return inTurn(sponsor.id, () => nextToSign(sponsor, deal));
     case "sign":
-      if (!Array.isArray(body.signed) || body.signed.length > 2) throw new Refused("bad_request");
       return inTurn(sponsor.id, async () => {
         await sendSigned(sponsor, deal, body.signed);
         return nextToSign(sponsor, deal);

@@ -17,6 +17,7 @@ import { PaidCrowd } from "../PaidCrowd.tsx";
 import { drawnCrowd } from "../pool-view.ts";
 import { Truth } from "../Truth.tsx";
 import { DoorPhoneAsk } from "./DoorPhoneAsk.tsx";
+import { Reload } from "./Reload.tsx";
 import type { SeatGesture, SeatTrouble } from "./seat-view.ts";
 import "../pool.css";
 import "../sponsor-scene.css";
@@ -73,7 +74,9 @@ export function SeatScene({ look, event, deal, state, gesture, isKnown, isOver, 
   const action = (
     <>
       {trouble && <Aviso tono="alerta">{t(`auspicia.falla.${trouble}`)}</Aviso>}
-      {asked ? (
+      {trouble === "changed" ? (
+        <Reload />
+      ) : asked ? (
         <DoorPhoneAsk
           key={asked.key}
           letters={asked.letters}

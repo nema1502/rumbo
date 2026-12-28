@@ -37,13 +37,15 @@ interface PoolSceneProps {
   /** Quién tiene la llave. Si es quien auspicia, y nadie más, se dice de entrada. */
   holder: KeyHolder;
   warnings: readonly Warning[];
+  /** En un auspicio del juego de /auspiciar, a quiénes se leyó: se ve a esa misma gente. */
+  played?: readonly string[] | null;
   /** El botón para volver, si se llegó desde la credencial. Sin él, el botón es el de comprobarlo. */
   back?: ReactNode;
   /** La puerta al juego de /auspiciar, si este servidor lo ofrece. */
   door?: ReactNode;
 }
 
-export function PoolScene({ t, lang, look, event, pool, state, crowd, holder, warnings, back, door }: PoolSceneProps) {
+export function PoolScene({ t, lang, look, event, pool, state, crowd, holder, warnings, played, back, door }: PoolSceneProps) {
   const drawn = drawnCrowd(pool);
   const check = (
     <a className="boton boton-primario" href="#comprobar">
@@ -60,7 +62,7 @@ export function PoolScene({ t, lang, look, event, pool, state, crowd, holder, wa
       </div>
       <div className="sponsor-floor">
         <Ground />
-        <PaidCrowd crowd={drawn} amount={formatAmount(lang, pool.perPerson)} isClosed={pool.closed} />
+        <PaidCrowd crowd={drawn} amount={formatAmount(lang, pool.perPerson)} isClosed={pool.closed} {...(played && played.length >= drawn.people && { seeds: played })} />
         <Money t={t} lang={lang} pool={pool} />
       </div>
       {warnings.map(({ id, text, why }) => (

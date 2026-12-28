@@ -17,7 +17,7 @@ interface SponsorGameProps {
 }
 
 export function SponsorGame({ deal, look, sample }: SponsorGameProps) {
-  const { view, gesture, stuck, visitor, prepare, deposit, read, cheat, finish } = useGame(deal);
+  const { view, gesture, stuck, visitor, isHalf, prepare, deposit, read, cheat, finish } = useGame(deal);
   const [hasSeenEnd, setSeenEnd] = useState(false);
   /** El juego que ya terminó y se dejó atrás para jugar otro: cada uno es un puesto distinto en la puerta. */
   const [leftBehind, setLeftBehind] = useState<number | null>(null);
@@ -44,6 +44,7 @@ export function SponsorGame({ deal, look, sample }: SponsorGameProps) {
       view={{ ...view, state }}
       gesture={gesture}
       visitor={visitor}
+      isHalf={isHalf}
       onPrepare={prepare}
       onDeposit={() => void deposit()}
       onRead={(who) => void read(who)}

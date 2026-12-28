@@ -28,7 +28,8 @@ const { verifyQrSignature } = await import("../src/lib/qr-verify.ts");
 const { SponsorFailed, createEventSponsor } = await import("../src/lib/sponsor/event.ts");
 const { accountOf } = await import("../src/lib/sponsor/phone-keys.ts");
 const { ownershipMessage } = await import("../src/lib/sponsor/ownership.ts");
-const { signRequest } = await import("../src/lib/sponsor/signing.ts");
+const { askForCall, signRequest } = await import("../src/lib/sponsor/signing.ts");
+const { gestureOf } = await import("../src/components/sponsor/seat/seat-view.ts");
 const panel = await import("../src/app/api/admin/[slug]/auspicio/route.ts");
 const enlace = await import("../src/app/api/auspiciar/[token]/route.ts");
 
@@ -83,13 +84,13 @@ async function evento({ auto = false } = {}) {
 }
 const MONTOS = { perPerson: "2", maxPeople: 10, advance: "4" };
 
-/** Un celular que abre ese enlace, hablando con la ruta de verdad. */
-async function abrir(token, keys = celular()) {
+/** Un celular que abre ese enlace, hablando con la ruta de verdad. `miente` le cambia al servidor lo que contesta. */
+async function abrir(token, keys = celular(), miente = (respuesta) => respuesta) {
   const params = { params: Promise.resolve({ token }) };
   const primera = await (await enlace.GET(await pedido(`http://localhost/api/auspiciar/${token}`, { method: "GET" }), params)).json();
   const pedir = async (body) => {
     const proof = b64(await keys.sign(ownershipMessage(primera.deal.gate)));
-    const res = await enlace.POST(await pedido(`http://localhost/api/auspiciar/${token}`, { body: { account: keys.account, proof, reader: keys.reader.clave, ...body } }), params);
+    const res = await enlace.POST(await pedido(`http://localhost/api/auspiciar/${token}`, { body: { account: keys.account, proof, reader: keys.reader.clave, shown: primera.deal, ...body } }), params);
     return { status: res.status, ...(await res.json()) };
   };
   /** Firma esos pasos de los que le dieron a firmar, y los manda. */
@@ -97,7 +98,11 @@ async function abrir(token, keys = celular()) {
     const mostrado = { deal, account: keys.account, station: null };
     return pedir({ action: "sign", signed: await Promise.all(sign.filter((r) => pasos.includes(r.step)).map((r) => signRequest(r, mostrado, keys.sign))) });
   };
-  const fetchImpl = async (url, init) => enlace.POST(await pedido(`http://localhost${url}`, { body: JSON.parse(init.body) }), params);
+  const fetchImpl = async (url, init) => {
+    const body = JSON.parse(init.body);
+    const res = await enlace.POST(await pedido(`http://localhost${url}`, { body }), params);
+    return Response.json(miente(await res.json(), body), { status: res.status });
+  };
   return { keys, primera, pedir, firmar, desde: createEventSponsor({ token, eventId: primera.event?.id, deal: primera.deal, keys, fetchImpl, wait: async () => undefined }) };
 }
 /** Invita, y quien auspicia pone la plata. */
@@ -217,6 +222,65 @@ test("el enlace es del primer celular que lo toma: quien organiza también lo ti
   assert.equal((await d.pedir({ action: "phone", key: llave().clave, counts: true })).error, "bad_request", "un celular que nadie vio");
   const nada = await enlace.POST(await pedido("http://localhost/x", { body: { action: "look" } }), { params: Promise.resolve({ token: "A".repeat(22) }) });
   assert.deepEqual([nada.status, (await nada.json()).error], [404, "closed"]);
+});
+
+test("las seis letras las saca el celular de la llave que va a firmar: un servidor que miente no hace autorizar otro", async () => {
+  const d = await evento();
+  const { state } = await d.enPanel({ action: "invite", ...MONTOS });
+  const [bueno, intruso] = [llave(), llave()];
+  let miente = false;
+  // Muestra solo la llave del intruso, con las letras del celular que está de verdad en la puerta.
+  const quien = await abrir(state.invite.path.split("/").pop(), celular(), (r) => {
+    if (miente) r.state.phones = [{ key: intruso.clave, status: "waiting", letters: deviceLetters(bueno.clave) }];
+    return r;
+  });
+  await quien.desde.deposit();
+  for (const [k, n] of [[bueno, 1], [intruso, 2]]) await registerScanner(d.event.id, k.clave, `cel-${n}`, `1.1.1.${n}`);
+  miente = true;
+  await quien.desde.refresh();
+  const { phone } = gestureOf(quien.desde.view.state, false, new Set());
+  assert.deepEqual([phone.key, phone.letters], [intruso.clave, deviceLetters(intruso.clave)], "se comparan las letras de lo que se firma");
+  assert.notEqual(phone.letters, deviceLetters(bueno.clave));
+});
+
+test("con cada toque se firma solo lo de ese toque: si el servidor agrega otro paso, no se firma ninguno", async () => {
+  const d = await evento();
+  const { state } = await d.enPanel({ action: "invite", ...MONTOS });
+  let agrega = null;
+  const mandado = [];
+  const quien = await abrir(state.invite.path.split("/").pop(), celular(), (r, body) => {
+    if (body.action === "sign") mandado.push(...body.signed.map(({ step }) => step));
+    if (agrega && r.sign.length > 0) r.sign.push(...agrega(r));
+    return r;
+  });
+  const propio = (r) => [{ deal: r.deal, account: quien.keys.account, station: r.state.station }, { nonce: 77n, validUntil: red.ledger + 50 }];
+  await quien.desde.deposit();
+  assert.deepEqual(mandado.splice(0).sort(), ["deposit", "money", "station"]);
+  const escaner = llave();
+  await registerScanner(d.event.id, escaner.clave, "cel-1", "1.1.1.1");
+  for (const paso of ["deposit", "station"]) {
+    agrega = (r) => [askForCall(paso, ...propio(r))];
+    await falla(quien.desde.setPhone(escaner.clave, true), "wont_sign");
+  }
+  assert.deepEqual([mandado, cuantos("setKey")], [[], 0]);
+  agrega = null;
+  await quien.desde.setPhone(escaner.clave, true);
+  assert.deepEqual([mandado, quien.desde.view.state.phones[0].status], [["phone"], "active"]);
+});
+
+test("si quien organiza cambia los montos con la página abierta, no se firma ni se toma el enlace: al volver a mirar, entra", async () => {
+  const d = await evento();
+  const { state } = await d.enPanel({ action: "invite", ...MONTOS });
+  const token = state.invite.path.split("/").pop();
+  const quien = await abrir(token);
+  await d.enPanel({ action: "invite", perPerson: "1", maxPeople: 5, advance: "0" });
+  await falla(quien.desde.deposit(), "changed");
+  assert.deepEqual([(await quien.pedir({ action: "start", shown: undefined })).error, cuantos("createAccount")], ["changed", 0]);
+  const otra = await d.enPanel({ action: "invite", perPerson: "1", maxPeople: 4, advance: "0" });
+  assert.deepEqual([otra.status, otra.state.invite.taken], [200, false], "y quien organiza los puede volver a corregir");
+  const vuelve = await abrir(token, quien.keys);
+  await vuelve.desde.deposit();
+  assert.deepEqual([vuelve.desde.view.state.phase, vuelve.desde.view.state.deposit, usdcDe(quien.keys.account)], ["open", 4, 0]);
 });
 
 test("los montos se cambian hasta que alguien toma el enlace, y se puede volver a la cuenta de prueba", async () => {

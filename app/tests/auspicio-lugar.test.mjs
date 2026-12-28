@@ -59,9 +59,9 @@ test("las luces del aro son los pasos que se hicieron de verdad", () => {
 });
 
 test("cada cosa que puede fallar tiene su frase en los dos idiomas", () => {
-  const errores = ["closed", "taken", "too_many", "full_today", "busy", "signature", "not_read", "organizer", "usdc", "network", "bad_request", "offline", "wont_sign"];
+  const errores = ["closed", "taken", "changed", "too_many", "full_today", "busy", "signature", "not_read", "organizer", "usdc", "network", "bad_request", "offline", "wont_sign"];
   for (const error of errores) for (const cerrando of [false, true]) for (const lang of ["es", "en"]) assert.ok(auspicia[lang][`auspicia.falla.${troubleOf(error, cerrando)}`], `${error} en ${lang}`);
-  assert.deepEqual([troubleOf("bad_request"), troubleOf("bad_request", true), troubleOf("wont_sign")], ["network", "early", "changed"]);
+  assert.deepEqual([troubleOf("bad_request"), troubleOf("bad_request", true), troubleOf("wont_sign"), troubleOf("changed")], ["network", "early", "changed", "changed"]);
 });
 
 /** Con la dirección de la página, que la usa el menú de arriba. Lo que está cerrado hasta que se lo toca no queda a la vista. */
@@ -105,6 +105,19 @@ test("si el navegador no guarda la llave, no se ofrece poner la plata", () => {
   const html = dibujar(DealScene, { ...TRATO, isUnsaved: true });
   assert.ok(html.includes(dictionaries.es["auspicia.sinGuardar"]));
   assert.ok(!html.includes("Poner 20 USDC"));
+});
+
+test("si lo que llegó cambió, el botón vuelve a mirar: tocar el mismo fallaría siempre", () => {
+  const pide = { gesture: { kind: "phone", phone: PHONE } };
+  for (const html of [dibujar(DealScene, { ...TRATO, trouble: "changed" }), dibujar(SeatScene, { ...LUGAR, ...pide, trouble: "changed" })]) {
+    assert.ok(html.includes(">Volver a mirar</button>"));
+    assert.ok(!html.includes("Poner 20 USDC") && !html.includes("Que cuente"));
+  }
+});
+
+test("el botón que autoriza un celular aparece un momento después que sus letras", () => {
+  const html = dibujar(SeatScene, { ...LUGAR, gesture: { kind: "phone", phone: PHONE } });
+  assert.match(html, /<button[^>]*aria-disabled="true"[^>]*data-rests="true"[^>]*>Que cuente</);
 });
 
 test("el anticipo, que no vuelve, se dice antes de poner la plata", () => {

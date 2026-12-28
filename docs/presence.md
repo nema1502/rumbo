@@ -150,7 +150,7 @@ In a copy of the app, `/pozo/CD3AJMXAD57GJQ527ZK473FQJ5CIET3DTZIDIRW46KVMB7FEGQA
 10. A QR shown over a video call works for about 40 seconds.
 11. The rest does not go back by itself: someone has to ask the contract to close, and it can be anyone.
 12. Until the gate closes, only the organizer can end a pool. The event chooses that date, up to 366 days away: the sponsor has to look at it before depositing.
-13. If the organizer gets hold of a phone the sponsor authorized, they can invent people at that station too, with the links of the guest list. The sponsor has to retire that phone.
+13. If the organizer gets hold of a phone the sponsor authorized, they can invent people at that station too, with the links of the guest list. The sponsor has to retire that phone, and until the grace of its key runs out it can still say that it read someone before.
 14. Equal code does not prove an honest pool contract. The one to use is [the one we published](../contracts/rumbo-pool/README.md#the-run-on-testnet), or one you saw being created.
 15. No audit, and testnet only.
 
@@ -162,7 +162,7 @@ The app does this at its own door, for an event that chose it before publishing.
 
 | Who opened the pool | Puts the money in | Authorizes the phones that count | You still have to trust |
 |---|---|---|---|
-| **The sponsor, with the link** | The key on their phone | The same key. Nobody else can | Whoever holds those phones, and [the page that we serve](#the-limits) |
+| **Whoever opened the link to sponsor** | The key on their phone | The same key. Nobody else can | That it was the sponsor and not the organizer, who has the link too: we do not check. Whoever holds those phones, and [the page that we serve](#the-limits) |
 | Someone who plays at `/auspiciar` | The key on their phone | The same key. Nobody else can | The page that we serve. The people are invented |
 | The organizer, to try it | A test account that our server keeps | The organizer, from the panel | The organizer, who is the one getting paid, and us |
 | The sample event | A test account that our server keeps | Nobody: any phone that runs the door counts | It is there to be tried. It does not say who came |
@@ -176,9 +176,9 @@ pnpm demo:sponsor   # the same event with fourteen sample people, or to finish i
 ```
 
 1. When the event is published, the pool contract creates its gate, and the attendees' tickets are born obeying it. The passes of the team work as always.
-2. The organizer sets how much per person, for how many people, and the advance, and sends the link to the sponsor. The first phone that uses it is the sponsor's. It builds again each request that the server sends it, compares it with what its screen shows, and signs only its own: it opens their station and deposits.
+2. The organizer sets how much per person, for how many people, and the advance, and sends the link to the sponsor. The first phone that uses it is the sponsor's. It builds again each request that the server sends it, compares it with what its screen shows, and signs only its own, and only the steps of what was tapped: it opens their station and deposits. If the organizer changes the amounts while that page is open, it signs nothing and asks to look again.
 3. The attendee's phone makes a key, and the event certifies it once. From then on its QR carries the signature "I am at this station", also without a connection. The scanner signs each reading with a key of its own.
-4. The person gets in with the server's signature, as always, and at once. Counting them comes after and never delays anyone: the readings wait until the sponsor authorizes that phone on theirs, comparing six letters. Then the server sends them in batches of ten, and the pool pays.
+4. The person gets in with the server's signature, as always, and at once. Counting them comes after and never delays anyone: the readings wait until the sponsor authorizes that phone on theirs, comparing six letters. The sponsor's phone works those letters out from the key that it is about to authorize, so our server cannot show the letters of one phone and have another one signed. Then the server sends them in batches of ten, and the pool pays.
 5. The pass tells the person that their visit counted. The page of the pool names the event, updates by itself and links to the last payment.
 
 Whoever shows a printed pass, is marked by hand, or uses a browser that cannot keep a key gets in anyway and does not count.
@@ -192,9 +192,11 @@ In the sample event, any phone that opens the door counts without being authoriz
 - **The signed QR carries the whole account of the person.** The contract needs it. The pass shows that same QR at tables and booths, so whoever reads it there can look up what that account did on the network, even if the person did not agree to share their contact. The scanner of the door and of the tables also keeps the last 12 letters of each account.
 - The QR does not sign the number of the pass, because the contract does not ask for it. The scanner compares the account with the list it downloaded, and remembers the ones it read. With an old list, two phones at the door without a connection can let the same new person in twice, as with the usual QR. A booth learns it only when the server refuses the visit.
 - A pass can be opened on five phones or browsers. The sixth shows the usual QR: that person gets in and does not count.
+- **The link is for the first phone that puts the money in, and the organizer has it too.** If they use it themselves, they sponsor their own event, and can count invented people. A sponsor who was sent that link notices, because it no longer works for them. Anyone else has to ask them: the page of the pool says that we do not check it.
 - **The sponsor's key lives in one browser, and there is no copy.** Whoever clears its data can no longer authorize phones, nor use what comes back, and Safari clears it by itself after seven days without a visit. The page says so before they put the money in, and does not take it in a browser that cannot keep a key.
 - An authorized phone counts anyone it reads. The six letters are 30 bits: enough to compare by eye, and the sponsor has to trust whoever holds that phone.
 - When the sponsor holds the key, removing a phone from the door does not retire it: they have to do it. With the test account, the panel does both. Changing the code of the door retires nobody.
+- A retired phone stops counting whoever it reads from then on. For ten minutes more it can still send what it read before, and nobody can tell if that is true. If it was offline for longer, those people do not count. In an event published before 28 December 2026 it is a day instead of ten minutes.
 - The money of a pool cannot be changed once it is open. After the event the sponsor asks for the rest from their page. A pool opened with the test account has no button for that: anyone can ask the contract to close it.
 
 ## What is missing

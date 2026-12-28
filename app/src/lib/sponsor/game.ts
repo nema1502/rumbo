@@ -60,6 +60,7 @@ export function createGame({ onChange, url = "/api/auspiciar", ...options }: Des
   const desk = createDesk<GameState, GameAction>({
     ...options,
     url,
+    begin: { action: "start" },
     onAnswer(answer) {
       latest = answer as GameAnswer;
       show({ state: current() });

@@ -13,12 +13,12 @@ import "./game.css";
 const HOW_IT_WORKS = "https://github.com/nema1502/rumbo/blob/main/docs/presence.md";
 const seeTx = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 
-export function GameCheck({ state: { txs, people, cheat, path }, onAgain }: { state: GameState; onAgain(): void }) {
+export function GameCheck({ state: { txs, people, payments, cheat, path }, onAgain }: { state: GameState; onAgain(): void }) {
   const t = useT();
   const happened: Array<[what: string, hash: string | null | undefined, why?: string]> = [
     [t("auspiciar.ver.deposito"), txs.deposit],
     ...comeIn(people).map(({ name, txHash }): [string, string | null] => [t("auspiciar.ver.persona", { nombre: name }), txHash]),
-    [t("auspiciar.ver.pago"), txs.paid],
+    ...payments.map(({ amount, txHash }): [string, string] => [t("auspiciar.ver.pago", { n: amount }), txHash]),
     ...(cheat ? [[t("auspiciar.ver.rechazo", { nombre: cheat.name }), cheat.txHash, t("auspiciar.ver.rechazo.porque", { n: cheat.code })] as [string, string, string]] : []),
     [t("auspiciar.ver.vuelta"), txs.back],
   ];
@@ -30,7 +30,7 @@ export function GameCheck({ state: { txs, people, cheat, path }, onAgain }: { st
         <ol className="game-record">
           {happened.map(([what, hash, why]) =>
             hash ? (
-              <li key={what}>
+              <li key={hash}>
                 <OutLink href={seeTx(hash)}>{what}</OutLink>
                 {why && <p>{why}</p>}
               </li>

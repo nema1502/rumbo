@@ -13,6 +13,7 @@ import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import type { Deal } from "@/lib/sponsor/types.ts";
 import type { WorldLook } from "@/world/types.ts";
+import { Reload } from "./Reload.tsx";
 import type { SeatTrouble } from "./seat-view.ts";
 import "./seat.css";
 
@@ -57,7 +58,12 @@ export function DealScene({ tone, look, event, isle, deal, isHalf, isLooking, is
   const [perPerson, advance] = [Number(deal.perPerson), Number(deal.advance)];
   const total = n(perPerson * deal.maxPeople);
   const form = useRef<HTMLFormElement>(null);
-  const action = isUnsaved ? (
+  const action = trouble === "changed" ? (
+    <>
+      <Aviso tono="alerta">{t("auspicia.falla.changed")}</Aviso>
+      <Reload />
+    </>
+  ) : isUnsaved ? (
     <>
       <Aviso tono="alerta">{t("auspicia.sinGuardar")}</Aviso>
       <BotonCopiar chico={false} variante="primario" texto={() => window.location.href} etiqueta={t("panel.compartir.copiar")} listo={t("panel.puestos.copiado")} />

@@ -99,7 +99,8 @@ export const auspicia = {
     "auspicia.falla.usdc": "Ahora no hay USDC de prueba. Probá en un rato.",
     "auspicia.falla.organizer": "Quien organiza todavía no puede cobrar en USDC. Avisale.",
     "auspicia.falla.many": "Fueron muchos intentos. Probá más tarde.",
-    "auspicia.falla.changed": "Lo que llegó no es lo que ves, y tu celular no firmó nada. Recargá la página.",
+    "auspicia.falla.changed": "Cambió mientras lo mirabas, y tu celular no firmó nada.",
+    "auspicia.falla.recargar": "Volver a mirar",
     "auspicia.falla.early": "Todavía está contando lo último. Probá más tarde.",
   },
   en: {
@@ -187,7 +188,8 @@ export const auspicia = {
     "auspicia.falla.usdc": "There is no test USDC right now. Try again in a while.",
     "auspicia.falla.organizer": "The organizer cannot receive USDC yet. Let them know.",
     "auspicia.falla.many": "Too many tries. Come back later.",
-    "auspicia.falla.changed": "What came is not what you see, and your phone signed nothing. Reload the page.",
+    "auspicia.falla.changed": "It changed while you were looking, and your phone signed nothing.",
+    "auspicia.falla.recargar": "Look again",
     "auspicia.falla.early": "It is still counting the last ones. Try again later.",
   },
 } satisfies AreaDictionary;
