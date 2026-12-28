@@ -98,7 +98,7 @@
 /* ---------- Con el QR arriba ---------- */
 
 /* En la orilla, a un costado: el lugar del medio es del puente. Si su nombre llega hasta ahí (beside.ts), baja hasta quedar debajo. De los
-   pies a la punta del aura mide 211 px a tamaño natural; y 641 es la altura donde pisa en una escena de 818, menos el aire de arriba y de
+   pies a la punta del resplandor mide 211 px a tamaño natural; y 641 es la altura donde pisa en una escena de 818, menos el aire de arriba y de
    abajo del nombre. */
 .pass {
   --shore-x: calc(50vw - 74px);

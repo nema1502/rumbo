@@ -4,7 +4,7 @@
 // ninguna animación: quien atiende lo ve de reojo y ya mira a la persona que sigue. Se cierra solo a los pocos segundos, o al tocar;
 // con Entregar igual espera una decisión, y en el evento de muestra, que toquen el botón del paso que sigue.
 import { useEffect, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { Why } from "@/components/aura/Why.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate, sameDay } from "@/i18n/index.ts";
 import { emWidth, firstName, widestWord } from "@/lib/em-width.ts";

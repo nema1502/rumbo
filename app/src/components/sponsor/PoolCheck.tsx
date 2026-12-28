@@ -1,7 +1,7 @@
 // "Comprobalo vos": quién tiene cada llave, qué prueba y qué no, cómo contar a la gente sin pasar por Rumbo, y cada pieza en el registro
 // público. Es lo que sigue al deslizar la página de un auspicio. Sin hooks.
 import Link from "next/link";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { formatAmount, formatDate, type Lang, type T } from "@/i18n/index.ts";
 import type { PoolView } from "@/server/pozo.ts";
 import { Coded, Command, OutLink, Proofs } from "./check-parts.tsx";

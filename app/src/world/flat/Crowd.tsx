@@ -1,5 +1,5 @@
 // La gente de la isla dibujada: una figura por persona, ni una más. Adentro, quienes entraron; en el aro, quienes faltan.
-import { decodeCharacter, lookOf } from "../../components/aura/person/look.ts";
+import { decodeCharacter, lookOf } from "../../components/scene/person/look.ts";
 import type { FlatColor, Paint } from "./palette.ts";
 import type { RingSide } from "./Compass.tsx";
 import type { ThemeId } from "../types.ts";

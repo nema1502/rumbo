@@ -2,7 +2,7 @@
 // Mientras se espera, la brújula es un juguete: gira despacio, se la puede empujar con el dedo, y la persona que camina adentro corre
 // a esa velocidad. No apura nada ni hace de cuenta que sí: cuando el servidor contesta, se sigue.
 import { useEffect, type RefObject } from "react";
-import { isStill } from "@/components/aura/camera.ts";
+import { isStill } from "@/components/scene/camera.ts";
 
 /** Una vuelta entera, a paso tranquilo. */
 const TURN_MS = 24_000;

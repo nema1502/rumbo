@@ -1,7 +1,7 @@
 // La pantalla de /admin para quien ya entró: el evento que sigue de los que arma, con la puerta de su panel, y los demás abajo. Donde
 // no hay cuentas, los de todo el servidor.
 import type { ReactNode } from "react";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { CopiarEnlaceDelEvento } from "@/components/panel/EnlaceDelEvento.tsx";
 import { BotonEnlace } from "@/components/ui.tsx";
 import type { EventIsland } from "@/components/world/cover/event-island.ts";

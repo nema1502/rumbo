@@ -2,11 +2,11 @@
 // Quién ve qué: se toca a quién mira, y se ve lo que le llega de una persona. Donde no llega su nombre, queda de madera, sin pintar.
 import { Fragment, useState, type ReactNode } from "react";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { tick } from "@/components/aura/camera.ts";
-import { Person } from "@/components/aura/Person.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { tick } from "@/components/scene/camera.ts";
+import { Person } from "@/components/scene/Person.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { Stage } from "@/components/entry/Stage.tsx";
 import { SOMEONE, VIEWERS, WHO_SEES, type Known, type Viewer } from "./who-sees.ts";
 import "./privacy.css";

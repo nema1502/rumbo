@@ -27,4 +27,4 @@ Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de bor
 | `camera.ts` | Pasar de una pantalla a otra: `travel` se acerca o se aleja, `wave` cambia la luz y con `jump`, además, la persona salta a su lugar nuevo. Lo que pasa una sola vez espera con `whenWatched` a que la pantalla esté a la vista |
 | `hour.ts` | A qué parte del día corresponde cada hora. Es la única tabla: la usan las escenas, el cielo de cada isla y la credencial del final |
 
-Lo que decide está separado de lo que dibuja, y se prueba sin navegador en `tests/aura-escenas.test.mjs`.
+Lo que decide está separado de lo que dibuja, y se prueba sin navegador en `tests/escenas.test.mjs`.

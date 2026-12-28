@@ -150,7 +150,7 @@ export function Figure({ look, bare = false }: { look: PersonLook; bare?: boolea
   );
 }
 
-/** La silueta de la persona, engordada: una banda de su aura. Es el mismo dibujo que la espuma alrededor de la isla. */
+/** La silueta de la persona, engordada: una banda de su resplandor. Es el mismo dibujo que la espuma alrededor de la isla. */
 export function Outline({ look, reach }: { look: PersonLook; reach: number }) {
   const width = reach * 2;
   return (

@@ -2,9 +2,9 @@
 // Los segundos en que la red guarda la plata: de noche, la aguja busca alrededor de la moneda, y cada paso que se termina de verdad prende
 // una luz del aro. Con las tres, se cierra.
 import { useEffect, useRef } from "react";
-import { Dial } from "@/components/aura/Dial.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { Dial } from "@/components/scene/Dial.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { Doing } from "@/lib/sponsor/desk.ts";
 import type { WorldLook } from "@/world/types.ts";
