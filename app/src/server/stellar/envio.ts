@@ -83,12 +83,13 @@ export const sleepMs = (ms: number) => new Promise<void>((resolve) => setTimeout
  * No termina hasta saber cómo le fue o hasta que venza, aunque el nodo no conteste: quien llama suelta la cuenta al
  * volver, y la siguiente transacción saldría con el mismo número de secuencia mientras esta todavía puede entrar.
  * Si venció, lanza ExpiredTransaction cuando el nodo asegura que no entró, y un error sin código cuando no se sabe.
+ * Con `alreadySent`, otro ya la mandó y no supo cómo terminó: no la manda de nuevo, solo lo averigua.
  */
 export async function sendAndWait(
   server: TxSender,
   built: Transaction,
   hooks: SubmitHooks = {},
-  options: { delaysMs?: readonly number[]; sleep?: (ms: number) => Promise<void> } = {},
+  options: { delaysMs?: readonly number[]; sleep?: (ms: number) => Promise<void>; alreadySent?: boolean } = {},
 ): Promise<TxResult> {
   const delays = options.delaysMs ?? SEND_RETRY_DELAYS_MS;
   const sleep = options.sleep ?? sleepMs;
@@ -104,8 +105,8 @@ export async function sendAndWait(
       return null;
     }
   };
-  let sent = await send();
-  for (const delay of delays) {
+  let sent = options.alreadySent ? null : await send();
+  for (const delay of options.alreadySent ? [] : delays) {
     if (sent && sent.status !== "TRY_AGAIN_LATER") break;
     if (cut !== null && expiresMs > 0 && Date.now() >= expiresMs) break;
     await sleep(delay);

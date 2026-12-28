@@ -55,11 +55,13 @@ function exactBytes(text: unknown, length: number): Uint8Array | null {
 
 /** La llave pública que manda un celular, o null si no tiene la forma. */
 export const parseDeviceKey = (text: unknown): Uint8Array | null => exactBytes(text, ED25519_KEY_BYTES);
+/** Lo mismo con una firma. */
+export const parseDeviceSignature = (text: unknown): Uint8Array | null => exactBytes(text, ED25519_SIGNATURE_BYTES);
 
 /** La lectura entera si la firma del escáner es de esa lectura; null si no. */
 export async function checkProof(scope: GateScope, visit: SignedPresence, scannedAt: string, proof: ScanProof): Promise<SignedReading | null> {
   const key = parseDeviceKey(proof.key);
-  const signature = exactBytes(proof.signature, ED25519_SIGNATURE_BYTES);
+  const signature = parseDeviceSignature(proof.signature);
   if (!key || !signature || !(await ed25519Verify(key, message(scope, visit, scannedAt), signature))) return null;
   return {
     pass: visit.pass,

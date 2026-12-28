@@ -13,6 +13,7 @@ import { readPool, type PoolView } from "../pozo.ts";
 import { getEventPublicKey } from "../qr-keys.ts";
 import type { EventRecord } from "../repo.ts";
 import { ContractError, TX_TIMEOUT_SECONDS, UsdcUnavailable, fromStroops, keypairSigner, readDeployInfo, toStroops, walletChain } from "../stellar.ts";
+import { invitePath, invitedTo, phoneTablesReady } from "./celular/tablas.ts";
 import { ensurePoolContract, gateClosesAt, presenceChain, type PoolTerms } from "./contrato.ts";
 import {
   changePoolTerms,
@@ -31,7 +32,7 @@ import {
 } from "./tablas.ts";
 
 /** Quien cobra el pozo es quien cobra las entradas: esa cuenta ya acepta USDC. */
-const organizerOf = (event: EventRecord): string | null => event.organizerAccount ?? readDeployInfo()?.accounts.organizer ?? null;
+export const organizerOf = (event: EventRecord): string | null => event.organizerAccount ?? readDeployInfo()?.accounts.organizer ?? null;
 
 // ---------- La puerta, al publicar ----------
 
@@ -65,7 +66,8 @@ const MAX_PEOPLE = 1000;
 /** Pasado esto, un depósito que la red no conoce no va a entrar nunca, y se puede mandar otro. */
 const DEPOSIT_SETTLE_MS = (TX_TIMEOUT_SECONDS + 30) * 1000;
 
-export type OpenPoolResult = { ok: true } | { ok: false; error: "no_gate" | "closed" | "amounts" | "busy" | "usdc" | "organizer" | "network" };
+/** invited: la plata la va a poner quien auspicia, con el enlace que se le mandó (celular/invitacion.ts). */
+export type OpenPoolResult = { ok: true } | { ok: false; error: "no_gate" | "closed" | "amounts" | "busy" | "usdc" | "organizer" | "network" | "invited" };
 
 /** Un monto escrito a mano ("1.5" o "1,5"), en la unidad mínima. Null si no es un número con hasta dos decimales. */
 function parseAmount(raw: unknown): bigint | null {
@@ -73,7 +75,7 @@ function parseAmount(raw: unknown): bigint | null {
   return /^\d{1,5}(\.\d{1,2})?$/.test(text) ? toStroops(text) : null;
 }
 
-function parseTerms(input: Record<string, unknown>, mostUsdc: number): Pick<PoolTerms, "perPerson" | "maxPeople" | "advance"> | null {
+export function parseTerms(input: Record<string, unknown>, mostUsdc: number): Pick<PoolTerms, "perPerson" | "maxPeople" | "advance"> | null {
   const perPerson = parseAmount(input.perPerson);
   const advance = parseAmount(input.advance);
   const maxPeople = input.maxPeople;
@@ -115,6 +117,7 @@ async function openLocked(event: EventRecord, input: Record<string, unknown>, se
   if (!gate?.contractId || !gate.poolContract || !gate.closesAt) return { ok: false, error: "no_gate" };
   let pool = await getEventPool(event.id);
   if (isOpen(pool)) return { ok: true };
+  if (await invitedTo(event.id)) return { ok: false, error: "invited" };
   if (!pool?.openTx) {
     if (Date.parse(gate.closesAt) <= Date.now()) return { ok: false, error: "closed" };
     const terms = parseTerms(input, mostUsdc);
@@ -161,6 +164,15 @@ async function openLocked(event: EventRecord, input: Record<string, unknown>, se
 export interface SponsorshipState {
   /** none: todavía no se abrió. opening: se empezó y falta terminar. */
   status: "none" | "opening" | "open";
+  /**
+   * Quién autoriza los celulares de la puerta. panel: quien organiza, porque la plata es de una cuenta de prueba. sponsor: solo quien
+   * auspicia, con la llave de su celular: el panel ya no puede.
+   */
+  authorizedBy: "panel" | "sponsor";
+  /** El enlace para que la plata la ponga quien auspicia, si se lo invitó. `taken`: ya lo tomó un celular, y los montos quedaron fijos. */
+  invite: { path: string; taken: boolean } | null;
+  /** Si se le puede pasar a quien auspicia. En el evento de muestra no, y antes de la migración 044 tampoco. */
+  canInvite: boolean;
   /** Hasta cuándo cuenta la puerta. */
   closesAt: string;
   /** El evento de muestra: cualquier celular que abra la puerta cuenta, sin que nadie lo autorice. */
@@ -183,6 +195,8 @@ export interface EventPoolNumbers {
   view: PoolView | null;
   /** Si es el del evento de muestra. */
   sample: boolean;
+  /** Quién tiene la llave de quien auspicia: una cuenta de prueba de este servidor, o esa persona en su celular. */
+  heldBy: EventPool["heldBy"];
 }
 
 /** El pozo abierto de un evento, leído de la red. Null si no tiene. */
@@ -193,23 +207,35 @@ export async function eventPoolNumbers(eventId: string): Promise<EventPoolNumber
     console.warn(`[pozo] No se pudo leer el pozo del evento ${eventId}: ${describeForLog(error)}`);
     return null;
   });
-  return { path: `/pozo/${gate.poolContract}/${pool.poolId}`, view, sample: gate.autoAuthorize };
+  return { path: `/pozo/${gate.poolContract}/${pool.poolId}`, view, sample: gate.autoAuthorize, heldBy: pool.heldBy };
 }
 
 /** Lo que muestra la tarjeta del panel, o null si el evento no tiene la puerta. Con `chain: false` no le pregunta nada a la red. */
 export async function sponsorshipState(eventId: string, { chain = true } = {}): Promise<SponsorshipState | null> {
   const gate = await getEventGate(eventId);
   if (!gate?.contractId || !gate.closesAt) return null;
-  const [pool, scanners, { waiting }, ready, read] = await Promise.all([getEventPool(eventId), listScannerKeys(eventId), presenceCounts(eventId), listReadyPresences(eventId), chain ? eventPoolNumbers(eventId) : null]);
+  const [pool, scanners, { waiting }, ready, read, invited, hasPhoneTables] = await Promise.all([
+    getEventPool(eventId),
+    listScannerKeys(eventId),
+    presenceCounts(eventId),
+    listReadyPresences(eventId),
+    chain ? eventPoolNumbers(eventId) : null,
+    invitedTo(eventId),
+    phoneTablesReady(),
+  ]);
   const open = isOpen(pool);
   // En el evento de muestra nadie tiene que autorizar nada: todo lo que falta se está contando.
   const counting = gate.autoAuthorize ? waiting : Math.min(waiting, new Set(ready.map((p) => p.passId)).size);
   const view = read?.view;
+  const terms = pool ?? invited;
   return {
     status: open ? "open" : pool ? "opening" : "none",
+    authorizedBy: invited || pool?.heldBy === "phone" ? "sponsor" : "panel",
+    invite: invited?.token ? { path: invitePath(invited.token), taken: invited.account !== null } : null,
+    canInvite: hasPhoneTables && !gate.autoAuthorize,
     closesAt: gate.closesAt,
     autoAuthorize: gate.autoAuthorize,
-    terms: pool && { perPerson: fromStroops(pool.perPerson), maxPeople: pool.maxPeople, advance: fromStroops(pool.advance) },
+    terms: terms && { perPerson: fromStroops(terms.perPerson), maxPeople: terms.maxPeople, advance: fromStroops(terms.advance) },
     path: open ? `/pozo/${gate.poolContract}/${pool.poolId}` : null,
     numbers: view ? { people: view.people, maxPeople: view.maxPeople, released: view.released, pending: view.pending, refund: view.refund, closed: view.closed } : null,
     waiting: waiting - counting,

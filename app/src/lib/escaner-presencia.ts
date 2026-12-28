@@ -61,7 +61,7 @@ export async function withProof(entry: QueueEntry, gate: ScanGate | undefined, s
  */
 const awaitsApproval = (gate: ScanGate): boolean => gate.key === "waiting" || gate.key === "none";
 
-/** Las seis letras de este celular, si espera que quien organiza lo autorice y ya hay un pozo para el que contar. */
+/** Las seis letras de este celular, si espera que lo autoricen y ya hay un pozo para el que contar. */
 export function waitingLetters(gate: ScanGate | undefined, device: DeviceKey | null): string | null {
   return device && gate && gate.station !== null && awaitsApproval(gate) ? deviceLetters(bytesToBase64url(device.publicKey)) : null;
 }

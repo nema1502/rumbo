@@ -10,7 +10,7 @@ If one of these is all you need, use it. This is what each one does, and what Ru
 | [Stellar Event Manager](https://github.com/nickthelegend/events-stellar) and [Kaizen](https://github.com/somewherelostt/KaizenX) | Event pages on Stellar with a token for whoever attended. The first one also scans a QR at the door, and Kaizen sells tickets | They leave a souvenir of having been there. Here, having been there opens the lunch, the vote and the payment |
 | [HorneroHub](https://github.com/mariaelisaaraya/hornerohub) | Runs a hackathon on Stellar: teams, a public vote of the judges, and prizes that the contract pays | Rumbo does not pay prizes. Its vote is for everyone who came in, and it is secret |
 | [Fewticket](https://communityfund.stellar.org/submissions/recV2lnVEljSRjLjo) | Sells tickets and has its own door scanner. The Stellar Community Fund backed it to charge in USDC | If you sell tickets at volume, it is far ahead of us |
-| [ShowUp](https://github.com/Don-Vicks/showup) | Paid a host per guest out of a sponsor's deposit, in November 2026, on NEAR testnet. Its receipt says why each guest counted or not | There, the host registers the key of the door. In our contract, the sponsor can |
+| [ShowUp](https://github.com/Don-Vicks/showup) | Paid a host per guest out of a sponsor's deposit, in November 2026, on NEAR testnet. Its receipt says why each guest counted or not | There, the host registers the key of the door. Here, the sponsor authorizes the phones that count, from their own |
 | [Inowo](https://github.com/inowo-labs/inowo-Contract) | Holds sponsorships in a contract on Stellar testnet, and shows what the money was spent on | Rumbo does not show that |
 | [POAP Vote](https://github.com/poapxyz/poap-vote), [OneOfUs](https://weijiek.medium.com/private-voting-and-whistleblowing-in-ethereum-using-semaphore-449b376808e) and [Zupoll](https://github.com/efdevcon/DIPs/blob/master/DIPs/DIP-31.md) | Anonymous or secret votes for the people who were at an event, on Ethereum. POAP Vote and OneOfUs asked for the attendance token | They came years before us |
 | [Booth](https://github.com/stetang98/booth) and [ShadowKit](https://github.com/Batuhan4/shadowKit) | Secret votes on Stellar. Booth freezes the voter list before voting opens, and ShadowKit hides the count until it closes | Rumbo does neither yet |
@@ -22,6 +22,6 @@ If one of these is all you need, use it. This is what each one does, and what Ru
 Two things that we did not find on Stellar:
 
 - **The door is the voter list.** Nobody writes it. [`rumbo-vote`](../contracts/rumbo-vote/README.md) asks [`rumbo-pass`](../contracts/rumbo-pass/README.md) if you checked in, and refuses you if you did not.
-- **The sponsor pays for the people who came, and can authorize the phone that counts them.** A person counts only when [two phones signed](presence.md), theirs and the one that read them.
+- **The sponsor pays for the people who came, and authorizes the phones that count them, from their own phone.** A person counts only when [two phones signed](presence.md), theirs and the one that read them.
 
 If you know of something that we missed, [tell us](https://github.com/nema1502/rumbo/issues/new) and we will add it.
