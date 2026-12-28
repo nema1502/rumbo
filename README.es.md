@@ -42,6 +42,8 @@ Invitar es fácil. El resto del día sigue en papel y en una planilla, y una sem
 
 En el equipo hay quien organizó [18 eventos de comunidad](https://luma.com/user/usr-SGB2SamT5N12kpW) desde octubre de 2025. Al taller del 22 de agosto **confirmaron 49 personas y entraron 35**. [Repetimos ese sábado en Rumbo](docs/replay.md), con nombres inventados: quien auspicia y paga por persona paga por 35, y la plata de las otras 14 vuelve.
 
+La lista de ese día también dice 35. Pero esa lista la escribe quien organiza, y en un trato así es también quien cobra. **Acá firman dos celulares por cada persona.**
+
 Rumbo es para quienes organizan eventos gratis de comunidad, de 30 a 500 personas, con alguien que auspicia: meetups, hackatones, clubes universitarios, capítulos de Stellar. [Quién más tiene este problema, y qué sigue siendo una hipótesis](docs/why.md), en inglés.
 
 ## Qué hace
@@ -159,7 +161,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 **Rumbo todavía no operó ningún evento real, y no tiene clientes.** Corre solo en la red de prueba, con plata de prueba y sin auditoría externa.
 
 - **Anda:** todo lo de la lista de arriba, y también la API, el servidor MCP, los stands, los equipos y la lista del sorteo.
-- **Anda, pero hay que saberlo:** nuestro servidor guarda la llave de la puerta y, en la app, la cuenta de prueba de quien auspicia. Con pocos votantes, un voto secreto se puede adivinar: por eso la app pide diez como mínimo. El escáner sin conexión se probó en Chrome y en [un Android de verdad](https://github.com/nema1502/rumbo/issues/165), todavía no en un iPhone ni en muchos celulares en un lugar de verdad. El ingreso con Google depende de [Pollar](https://pollar.xyz).
+- **Anda, pero hay que saberlo:** nuestro servidor guarda la llave de la puerta y, en la app, la cuenta de prueba de quien auspicia. Para quien auspicia cuentan solo las personas que abren su credencial en su propio celular: con una lista importada pueden ser pocas. Con pocos votantes, un voto secreto se puede adivinar: por eso la app pide diez como mínimo. El escáner sin conexión se probó en Chrome y en [un Android de verdad](https://github.com/nema1502/rumbo/issues/165), todavía no en un iPhone ni en muchos celulares en un lugar de verdad. El ingreso con Google depende de [Pollar](https://pollar.xyz).
 - **Falta:** el correo con la credencial, que quien auspicia firme con su propia billetera, una llave de la puerta que guarde quien organiza, devoluciones, pagos en moneda local y la red principal.
 
 [La lista completa](docs/status.md), pieza por pieza, y el [modelo de amenazas](docs/threat-model.md), los dos en inglés.
