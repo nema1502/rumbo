@@ -13,7 +13,8 @@ import { renderQrSvg } from "@/lib/qr-svg.ts";
 import { Aim } from "./Aim.tsx";
 import { useLentPass } from "./useLentPass.ts";
 
-/** Las dos piezas del evento de muestra se bajan juntas. */
+/** Lo del evento de muestra se baja junto. */
+export { reopenPass } from "@/lib/credencial-prestada.ts";
 export { SampleMove } from "./SampleMove.tsx";
 
 interface Props {
@@ -36,7 +37,7 @@ export function SampleScan({ snapshot, clockOffsetMs, onLent, children }: Props)
     return (
       <div className="esc-muestra esc-muestra-sin">
         <p className="esc-frase">{t("muestra.escaner.ninguna")}</p>
-        <BotonEnlace variante="secundario" prefetch={false} href={pass ? passHref(pass) : `/e/${encodeURIComponent(event.slug)}`}>
+        <BotonEnlace variante={pass ? "primario" : "secundario"} prefetch={false} replace href={pass ? passHref(pass) : `/e/${encodeURIComponent(event.slug)}`}>
           {t(pass ? "muestra.escaner.volver" : "muestra.escaner.inscribirme")}
         </BotonEnlace>
       </div>
@@ -58,7 +59,7 @@ export function SampleScan({ snapshot, clockOffsetMs, onLent, children }: Props)
   );
 }
 
-/** Su credencial como se ve ahora en la otra pestaña: el mismo QR, que cambia a la vez. */
+/** Su credencial como se ve en su pantalla en este momento: el mismo QR, que cambia a la vez. */
 function PassInHand({ pass, station, clockOffsetMs }: { pass: LentPass; station: number | null; clockOffsetMs: number }) {
   const [qr, setQr] = useState("");
   useEffect(() => {

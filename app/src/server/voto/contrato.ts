@@ -5,9 +5,10 @@
 //   vote     no lo firma nadie: lleva una prueba de que quien vota está en la lista, sin decir quién es. Como la
 //            manda y la paga un canal del servidor, elegido al azar, la cuenta de la que sale no dice nada de quien vota.
 //   close    lo firma la administradora, que es la patrocinadora.
-import { Address, BASE_FEE, Operation, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Address, Operation, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import {
   ContractError,
+  INCLUSION_FEE,
   NETWORK_PASSPHRASE,
   TX_TIMEOUT_SECONDS,
   getRpc,
@@ -123,7 +124,7 @@ export const rumboVote = {
     return withSponsorLock(async () => {
       const payer = getSponsor().publicKey();
       const account = await getRpc().getAccount(payer);
-      const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+      const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
         .addOperation(
           Operation.createCustomContract({
             address: new Address(payer),

@@ -68,7 +68,7 @@ You will rarely need this. In the three dots, **All the details** saves your eve
 
 ### If your people already signed up somewhere else
 
-From the panel, **Import list** brings your guests from Luma, from Bevy or from another platform, in a CSV file. You choose who gets in by their status and which pass each ticket type gets, and each person ends up with their pass and their personal link. If your Rumbo doesn't send emails yet, download the links with **Download links (CSV)** and send them yourself.
+From the panel, **Import list** brings your guests from Luma, from Bevy or from another platform, in a CSV file. You choose who gets in by their status and which pass each ticket type gets, and each person ends up with their pass and their personal link. If your Rumbo doesn't send emails yet, download the links with **Download links (CSV)** and send them yourself, or send each one from the panel with **Send on WhatsApp**.
 
 ## Add your team
 
@@ -137,7 +137,7 @@ If two phones with no signal record the same thing, the panel shows it under **D
 
 ## The panel on the day
 
-The panel updates itself every five seconds: how many passes there are, how many people checked in, how many redemptions each time slot had and how much of each thing is left. From there you can also find someone by name, copy their link, export the list and get the report for sponsors.
+The panel updates itself every five seconds: how many passes there are, how many people checked in, how many redemptions each time slot had and how much of each thing is left. From there you can also find someone by name, send them their pass on WhatsApp or copy their link, export the list and get the report for sponsors.
 
 **To send the report to a sponsor,** open it and press **Create the link**. The link needs no key and no account, shows only those numbers, always up to date, and **Stop sharing** turns it off.
 

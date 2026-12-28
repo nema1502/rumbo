@@ -417,7 +417,13 @@ try {
   const [pedido = ""] = suCorreo();
   const token = /\/confirmar\?lang=en#([\w-]{43})/.exec(pedido)?.[1];
   check(Boolean(token) && !pedido.includes("/p/"), `the first email to a new address only asks to confirm it, without the link. It was written to app/${DATOS.replace(/^\.\//, "")}/correos (in test mode no email goes out)`);
-  check((await pedir("/confirmar?lang=en")).status === 200 && suCorreo().length === 1, "opening that page confirms nothing by itself: mail filters open links on their own");
+  // La primera visita compila la página, y mientras tanto next dev puede contestar otra cosa: se insiste, como quien recarga.
+  let abierta = await pedir("/confirmar?lang=en");
+  for (let i = 0; i < 5 && abierta.status !== 200; i++) {
+    await sleep(2000);
+    abierta = await pedir("/confirmar?lang=en");
+  }
+  check(abierta.status === 200 && suCorreo().length === 1, `opening that page confirms nothing by itself: mail filters open links on their own (${abierta.status}, ${suCorreo().length} email)`);
   const confirmado = await json("/api/confirmar", { token });
   check(confirmado.status === 200 && suCorreo().at(-1)?.includes(`/p/${paseGratis.id}?k=${encodeURIComponent(claveGratis)}`), "once confirmed, the email with the personal link is written");
   check((await json("/api/confirmar", { token })).status === 400, "that confirmation works only once");

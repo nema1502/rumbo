@@ -25,12 +25,12 @@ and the sponsor pays for each person who came.
 
 **[Open the sample event](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en).** No wallet, nothing to install, and all the money is test money.
 
-1. **Walk in.** You get an invented name and a pass. It is night: you are not inside yet.
+1. **Get your pass.** It comes with an invented name. It is night: you are not inside yet.
 2. **Open the gate.** Now you are the volunteer. Read your own pass and it says yes. Read it again and it says no. The T-shirt works the same way.
 3. **Go back to your pass.** The sun comes up, you cross the bridge, and the sponsor has just paid 1 test USDC for your visit.
 4. **Vote in secret**, and open the report that the sponsor gets: numbers, and no names.
 
-<img src="docs/img/event-day-en.webp" alt="Six phone screens of the same person: the event as an island, the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Nobody knows which one is yours" width="100%">
+<img src="docs/img/event-day-en.webp" alt="Six phone screens of the same person: the event as an island, the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Stellar doesn't say which one is yours" width="100%">
 
 **[Watch a whole day in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en).** 142 made-up people arrive, eat, vote and leave. It took three hours on 27 December, and [1,115 real transactions on testnet](docs/evidence.md). At the end, the app, the contracts and the balances said the same.
 
@@ -90,7 +90,7 @@ Then check what we say. Each command runs against Stellar testnet, prints its tr
 |---|---|---|
 | `pnpm verify` | The whole journey, and every repeat refused. At the end, the panel and the contracts have to say the same | 2 min 30 s |
 | `pnpm race` | Two tables, the same person, the same instant: the contract accepts one | 30 s |
-| `pnpm vote` | The secret vote, with five attempts to cheat | 1 min 30 s |
+| `pnpm vote` | The secret vote, with five attempts to cheat: two are sent for real and refused, and the other three are only asked | 1 min 40 s |
 | `pnpm presence` | The sponsor pays per person, and each side keeps its own keys. Six attempts to cheat, sent for real and refused | 3 min |
 | `pnpm door` | The same, at the door of the app. Eight attempts to cheat | 2 min 30 s |
 | `pnpm crowd` | Twenty people sign up at the same moment, and one phone reads them all | 1 min |
@@ -139,24 +139,22 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 
 | What | When | Where |
 |---|---|---|
+| Two contracts that count a person only if two phones signed, and pay the organizer for each one. And the door of the app, that uses them | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
+| A secret vote for the people who came in: circuit, contract and screens | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 | Your event is an island: build it by tapping, watch it live, and play the day again | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213) |
-| The day as scenes: the pass at night, the sunrise when you walk in, the gate, the vote and the report. And a new logo | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213), [#207](https://github.com/nema1502/rumbo/pull/207) |
-| A front page that you travel instead of reading | Dec 27 | [#242](https://github.com/nema1502/rumbo/pull/242) |
-| A whole day of a sample hackathon: 142 made-up people and 1,115 transactions | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213) |
-| The technical paper and its animations | Dec 27 | [#208](https://github.com/nema1502/rumbo/pull/208) |
-| The secret vote: circuit, contract and screens | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
-| Presence signed by two phones and the pool that pays for it: two contracts, and the door of the app | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
+| Every screen as a scene: the pass at night, the sunrise when you walk in, the gate, the vote and the report. A front page that you travel instead of reading, and a new logo | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213), [#242](https://github.com/nema1502/rumbo/pull/242), [#207](https://github.com/nema1502/rumbo/pull/207) |
 | One website, one sign-in, and a sample event that you can play | Dec 26 and 27 | [#173](https://github.com/nema1502/rumbo/pull/173), [#200](https://github.com/nema1502/rumbo/pull/200) |
-| A real workshop of 22 August, replayed minute by minute | Dec 27 | [#197](https://github.com/nema1502/rumbo/pull/197), [#199](https://github.com/nema1502/rumbo/pull/199) |
-| A link for the sponsor to open the report, and a panel session that no longer carries the key | Dec 27 | [#179](https://github.com/nema1502/rumbo/pull/179), [#180](https://github.com/nema1502/rumbo/pull/180) |
+| A real workshop of 22 August, replayed minute by minute, and a whole day of a sample hackathon: 142 made-up people and 1,115 transactions | Dec 27 | [#197](https://github.com/nema1502/rumbo/pull/197), [#199](https://github.com/nema1502/rumbo/pull/199), [#213](https://github.com/nema1502/rumbo/pull/213) |
+| The technical paper and its animations | Dec 27 | [#208](https://github.com/nema1502/rumbo/pull/208) |
 | Circle's testnet USDC, bought on Stellar's own exchange, and contracts that GitHub builds and signs | Dec 18 to 27 | [#120](https://github.com/nema1502/rumbo/pull/120), [#174](https://github.com/nema1502/rumbo/pull/174), [#204](https://github.com/nema1502/rumbo/pull/204) |
-| A free pass in about 4 seconds instead of 10, and a crowd that does not wait in one line | Dec 27 | [#186](https://github.com/nema1502/rumbo/pull/186), [#189](https://github.com/nema1502/rumbo/pull/189), [#216](https://github.com/nema1502/rumbo/pull/216) |
-| Edit a published event, revoke a pass, and one capacity for the whole event | Dec 18 to 27 | [#121](https://github.com/nema1502/rumbo/pull/121), [#202](https://github.com/nema1502/rumbo/pull/202), [#205](https://github.com/nema1502/rumbo/pull/205) |
-| The pass opens without signal, and Rumbo installs on the phone | Dec 18 and 27 | [#124](https://github.com/nema1502/rumbo/pull/124), [#195](https://github.com/nema1502/rumbo/pull/195) |
-| Safer by default: an email is confirmed once and has daily limits, only the scanner can ask for the camera, and publishing checks who holds the door key | Dec 27 | [#214](https://github.com/nema1502/rumbo/pull/214), [#218](https://github.com/nema1502/rumbo/pull/218), [#219](https://github.com/nema1502/rumbo/pull/219), [#221](https://github.com/nema1502/rumbo/pull/221), [#223](https://github.com/nema1502/rumbo/pull/223) |
+| A free pass in about 4 seconds instead of 10, a crowd that does not wait in one line, and passes that still get through when testnet is full | Dec 27 | [#186](https://github.com/nema1502/rumbo/pull/186), [#189](https://github.com/nema1502/rumbo/pull/189), [#216](https://github.com/nema1502/rumbo/pull/216), [#259](https://github.com/nema1502/rumbo/pull/259) |
+| The pass opens without signal, goes to your own WhatsApp, and links to your certificate. And Rumbo installs on the phone | Dec 18 and 27 | [#124](https://github.com/nema1502/rumbo/pull/124), [#195](https://github.com/nema1502/rumbo/pull/195), [#241](https://github.com/nema1502/rumbo/pull/241), [#257](https://github.com/nema1502/rumbo/pull/257) |
+| A link for the sponsor to open the report, and a panel session that no longer carries the key | Dec 27 | [#179](https://github.com/nema1502/rumbo/pull/179), [#180](https://github.com/nema1502/rumbo/pull/180) |
+| Edit a published event, revoke a pass, one capacity for the whole event, and sign-up only for the people on your list | Dec 18 to 27 | [#121](https://github.com/nema1502/rumbo/pull/121), [#202](https://github.com/nema1502/rumbo/pull/202), [#205](https://github.com/nema1502/rumbo/pull/205), [#251](https://github.com/nema1502/rumbo/pull/251) |
+| Safer by default: an email is confirmed once and has daily limits, a page shows who sees what of you, only the scanner can ask for the camera, and publishing checks who holds the door key | Dec 27 | [#214](https://github.com/nema1502/rumbo/pull/214), [#218](https://github.com/nema1502/rumbo/pull/218), [#219](https://github.com/nema1502/rumbo/pull/219), [#221](https://github.com/nema1502/rumbo/pull/221), [#223](https://github.com/nema1502/rumbo/pull/223), [#230](https://github.com/nema1502/rumbo/pull/230) |
 | One command to run it, others to check it, and GitHub doing both on three systems | Dec 26 and 27 | [#158](https://github.com/nema1502/rumbo/pull/158), [#171](https://github.com/nema1502/rumbo/pull/171), [#183](https://github.com/nema1502/rumbo/pull/183) |
 
-**What existed before 14 December:** the `rumbo-pass` contract, whose source has not changed since; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote between 3 and 6 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too.
+**What existed before 14 December:** the `rumbo-pass` contract, whose code has not changed since, only its comments; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote between 3 and 6 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too.
 
 ## What works and what does not
 
@@ -164,7 +162,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 
 - **Works:** everything in the list above, and also the API, the MCP server, booths, teams and the raffle list.
 - **Works, but you have to know:** our server holds the door key and, in the app, the sponsor's test account. Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few. With few voters, a secret vote can be guessed, so the app asks for ten at least. Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on an iPhone, or on many phones at a real venue. Sign-in with Google depends on [Pollar](https://pollar.xyz).
-- **Missing:** the email with the pass, a sponsor who signs with their own wallet, a door key that the organizer holds, refunds, payment in local currency, and mainnet.
+- **Missing:** the email with the pass (today it goes out on WhatsApp, or as a link), a sponsor who signs with their own wallet, a door key that the organizer holds, refunds, payment in local currency, and mainnet.
 
 [The full list](docs/status.md), piece by piece, and the [threat model](docs/threat-model.md).
 

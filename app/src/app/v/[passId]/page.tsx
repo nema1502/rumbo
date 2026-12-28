@@ -1,11 +1,14 @@
 // La verificación pública de un certificado de asistencia: /v/<pase>?c=<código>, el enlace que lleva el
 // QR del certificado (scripts/certificados.mjs). Solo lectura. Dice si esa persona entró al evento y
 // cuándo, muestra el nombre que figura en el certificado para compararlo, y enlaza la entrada en el
-// registro público. Sin el código correcto dice lo mismo que si el pase no existiera.
+// registro público, o muestra el recibo que guardó Rumbo si la red de prueba se reinició.
+// Sin el código correcto dice lo mismo que si el pase no existiera.
 import type { Metadata } from "next";
 import { Certificado } from "../Certificado.tsx";
 import "../verificacion.css";
-import { BotonEnlace, Chip, Pantalla, Tarjeta } from "@/components/ui.tsx";
+import { BotonEnlace, Pantalla, Tarjeta } from "@/components/ui.tsx";
+import { Recibo } from "@/components/verificacion/Recibo.tsx";
+import { Icon } from "@/world/icons.tsx";
 import { formatDate } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { formatEventWhere } from "@/server/evento/fecha.ts";
@@ -40,7 +43,7 @@ export default async function VerificationPage({ params, searchParams }: { param
     );
   }
 
-  const { event } = result;
+  const { event, archivedReceipt: receipt } = result;
   const dia = formatDate(lang, result.checkedInAt ?? event.startsAt, event.timezone, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   if (certificado === "1") return <Certificado entry={result} day={dia} url={verificationUrl(passId.trim().toUpperCase(), code)} t={t} />;
 
@@ -49,7 +52,6 @@ export default async function VerificationPage({ params, searchParams }: { param
   return (
     <Pantalla
       titulo={t("verificacion.titulo")}
-      bajada={t("verificacion.entro", { evento: event.name, fecha: dia })}
       accion={
         result.txUrl ? (
           <a className="boton boton-primario boton-grande" href={result.txUrl} target="_blank" rel="noopener noreferrer">
@@ -59,30 +61,24 @@ export default async function VerificationPage({ params, searchParams }: { param
       }
     >
       <Tarjeta className="verificacion-tarjeta">
-        <Chip estado="listo">{t("verificacion.chip")}</Chip>
+        <Icon name="check" className="verificacion-sello" />
         <p className="secundario chico">{t("verificacion.nombre")}</p>
-        <h2>{result.name}</h2>
-        <p className="apagado chico">{t("verificacion.nombreAyuda")}</p>
-        <p className="secundario chico">{t("verificacion.evento")}</p>
-        <p>
+        <h2 data-dato>{result.name}</h2>
+        <p data-dato>
           <strong>{event.name}</strong>
           <br />
-          {formatEventWhere(event)}
+          {hora ? `${dia}, ${hora}` : dia}
           <br />
-          {t("verificacion.organiza", { comunidad: event.organizerName })}
+          {formatEventWhere(event)}
         </p>
-        {hora && (
-          <p>
-            <span className="secundario chico">{t("verificacion.hora")}</span>
-            <br />
-            {hora}
-          </p>
-        )}
+        <p>{t("verificacion.organiza", { comunidad: event.organizerName })}</p>
       </Tarjeta>
-      {!result.txUrl && <p className="apagado chico">{t("verificacion.confirmando")}</p>}
+      {!result.txUrl && <p>{t(receipt ? "verificacion.reinicio" : "verificacion.confirmando")}</p>}
       <details className="verificacion-como">
         <summary>{t("verificacion.como")}</summary>
-        <p className="apagado chico">{t("verificacion.comoTexto")}</p>
+        <p className="apagado chico">{t("verificacion.nombreAyuda")}</p>
+        <p className="apagado chico">{t(receipt ? "verificacion.reinicioTexto" : "verificacion.comoTexto")}</p>
+        {receipt && <Recibo receipt={receipt} lang={lang} timezone={event.timezone} />}
       </details>
     </Pantalla>
   );
