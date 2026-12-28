@@ -497,7 +497,7 @@ test("los argumentos son los que piden los contratos guardados en el repositorio
   );
   assert.deepEqual(xdr(presenceArgs.admit(pass, attendee)), xdr(puerta.funcArgsToScVals("admit", { entries: [{ pass, attendee }] })));
   assert.deepEqual(xdr(presenceArgs.setKey(1, b64(scanner), 5, 9)), xdr(puerta.funcArgsToScVals("set_key", { station: 1, key: scanner, from: 5n, until: 9n })));
-  assert.deepEqual(xdr(presenceArgs.createGate(salt, { organizer, issuer, closesAt: 99 })), xdr(pozo.funcArgsToScVals("create_gate", { salt, organizer, issuer, closes_at: 99n, grace: 86_400n })));
+  assert.deepEqual(xdr(presenceArgs.createGate(salt, { organizer, issuer, closesAt: 99 })), xdr(pozo.funcArgsToScVals("create_gate", { salt, organizer, issuer, closes_at: 99n, grace: 600n })));
   assert.deepEqual(
     xdr(presenceArgs.open(attendee, { gate, station: 1, perPerson: 5n, maxPeople: 2, advance: 3n })),
     xdr(pozo.funcArgsToScVals("open", { sponsor: attendee, gate, station: 1, per_person: 5n, max_people: 2, advance: 3n })),

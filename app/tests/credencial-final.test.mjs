@@ -204,7 +204,7 @@ test("apenas el voto cuenta, su paso queda hecho: el botón no sigue diciendo Vo
     "@/components/evento/CredencialAlDia.tsx": { useEstadoCredencial: () => state },
     "@/components/world/path/card-news.ts": { useCardNews: () => news },
   });
-  const look = () => (tour.render("useSampleTour", PASS), tour.render("useSampleTour", PASS));
+  const look = () => (tour.render("useSampleTour", { passId: PASS }), tour.render("useSampleTour", { passId: PASS }));
   const done = () => look().steps.filter(({ status }) => status === "done").map(({ id }) => id);
   assert.deepEqual(done(), ["door", "table", "sponsor"]);
 

@@ -4,7 +4,7 @@ A sponsor deposits USDC for an event, and the contract pays the organizer **for 
 
 Nobody sends this contract a list of people. It reads the counter of a station in the event's [`rumbo-gate`](../rumbo-gate/README.md), where a person counts only if two phones signed: theirs and the one that read them. The sponsor can open that station and use their own phone, and then neither the event's server nor the organizer can add a visit without that phone.
 
-Rust on Soroban, with `soroban-sdk` 30. One contract holds every pool. It has no owner, no fee and no upgrade function. It runs on testnet and has not been audited. **In the Rumbo app the organizer can open one with a test account as the sponsor**, if the event chose it before publishing ([how](../../docs/presence.md#at-the-door-of-the-app)), and `/pozo/<contract>/<number>` shows any pool. No event has been paid this way: that sponsors want it is a hypothesis. To see it work, six attempts to cheat included, run [`pnpm presence`](../../docs/presence.md).
+Rust on Soroban, with `soroban-sdk` 30. One contract holds every pool. It has no owner, no fee and no upgrade function. It runs on testnet and has not been audited. **In the Rumbo app a sponsor opens one from their phone**, with a key that never leaves it, if the event chose it before publishing ([who holds each key](../../docs/presence.md#at-the-door-of-the-app)), and `/pozo/<contract>/<number>` shows any pool. No event has been paid this way: that sponsors want it is a hypothesis. To see it work, six attempts to cheat included, run [`pnpm presence`](../../docs/presence.md).
 
 ## An example
 

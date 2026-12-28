@@ -66,7 +66,7 @@ import { clockOffset } from "@/lib/qr-live.ts";
 import { measureClockOffset } from "@/lib/reloj.ts";
 import { isLumaCode } from "@/lib/qr-luma.ts";
 import { importEventKey, verifyQrPayloadInBrowser } from "@/lib/qr-verify.ts";
-import { normalizeStationCode, stationCodesExpired } from "@/lib/station-code.ts";
+import { normalizeStationCode, stationCodesExpired, type PassLink } from "@/lib/station-code.ts";
 import { consumirCodigoFragmento, mantenerPantalla, mientrasVisible, urlsRecursosSeguros } from "@/lib/escaner-dispositivo.ts";
 import { prepararRespaldoEd25519 } from "@/lib/ed25519.ts";
 import { Camara, type CameraProblem } from "./Camara.tsx";
@@ -80,13 +80,13 @@ import { Tally } from "./Tally.tsx";
 import { Veredicto } from "./Veredicto.tsx";
 
 /**
- * Lo del evento de muestra: en los demás ni se baja. Llega con la credencial de quien atiende ya abierta, si vino en esta misma
- * pestaña. Sin señal y sin tenerlo guardado, el puesto anda igual, con la cámara.
+ * Lo del evento de muestra: en los demás ni se baja. Llega con la credencial de quien atiende ya abierta; `from` es de cuál salió el
+ * enlace. Sin señal y sin tenerlo guardado, el puesto anda igual, con la cámara.
  */
-async function loadSample(eventId: string) {
+async function loadSample({ event, station }: ScanSnapshot, from: PassLink | null) {
   try {
     const sample = await import("./SampleScan.tsx");
-    await sample.reopenPass(eventId);
+    await sample.reopenPass(event.id, from && { ...from, by: station.kind === "gate" ? "door" : "table" });
     return sample;
   } catch {
     return null;
@@ -224,6 +224,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const camaraRef = useRef(camara);
   camaraRef.current = camara;
   const codigoEnlaceRef = useRef<string | null | undefined>(undefined);
+  /** De qué credencial salió el enlace. La toma el primer puesto de muestra que se abra, aunque haya que intentarlo dos veces. */
+  const vieneDeRef = useRef<PassLink | null>(null);
   const abriendoRef = useRef(false);
   const colaRef = useRef<ColaLocal | null>(null);
   const sesionRef = useRef<ScanSession | null>(null);
@@ -274,7 +276,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       await prepararRespaldoEd25519(RESPALDO_ESPERA_MS);
       registrarServiceWorker();
       // La pantalla de la muestra se baja antes de mostrarla: la mira aparece entera, sin un vacío en el medio.
-      const [llave, muestra] = await Promise.all([scannerKeyFor(nueva.snapshot), nueva.snapshot.sampleStations ? loadSample(nueva.snapshot.event.id) : null]);
+      const [llave, muestra] = await Promise.all([scannerKeyFor(nueva.snapshot), nueva.snapshot.sampleStations ? loadSample(nueva.snapshot, vieneDeRef.current) : null]);
+      if (muestra) vieneDeRef.current = null;
       setSample(muestra);
       llaveRef.current = llave;
       claveRef.current = clave;
@@ -500,7 +503,11 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   // Al cargar: la cola, y la sesión guardada si la hay (así abre sin red).
   useEffect(() => {
     let activo = true;
-    if (codigoEnlaceRef.current === undefined) codigoEnlaceRef.current = consumirCodigoFragmento(location, history);
+    if (codigoEnlaceRef.current === undefined) {
+      const enlace = consumirCodigoFragmento(location, history);
+      codigoEnlaceRef.current = enlace?.code ?? null;
+      vieneDeRef.current = enlace?.from ?? null;
+    }
     registrarServiceWorker();
     void (async () => {
       const c = await abrirCola();
@@ -974,6 +981,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           isOffline={desconectado}
           isSyncing={sincronizando}
           letters={letras}
+          isSponsorDeciding={snapshot.gate?.sponsorDecides}
         >
           {soloAbierta && (
             <Boton variante="secundario" onClick={() => { setErrorAbrir(null); setConCamara(true); }}>

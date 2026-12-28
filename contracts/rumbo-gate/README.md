@@ -4,7 +4,7 @@ The door of an event, on Stellar. A person counts as present only when **two pho
 
 It exists so that somebody who pays for an event does not have to believe the event's server. [`rumbo-pool`](../rumbo-pool/README.md) reads the counters of this contract and pays in USDC for each person.
 
-Rust on Soroban, with `soroban-sdk` 30. It runs on testnet and has not been audited. [`pnpm presence`](../../docs/presence.md) runs all of it on testnet. **The Rumbo app uses it only in the events that chose a sponsor who pays per person**, with a [test account as the sponsor](../../docs/presence.md#at-the-door-of-the-app). In the others it checks people in with one signature, the server's.
+Rust on Soroban, with `soroban-sdk` 30. It runs on testnet and has not been audited. [`pnpm presence`](../../docs/presence.md) runs all of it on testnet. **The Rumbo app uses it only in the events that chose a sponsor who pays per person**, who [authorizes the phones at the door from their own](../../docs/presence.md#at-the-door-of-the-app). In the others it checks people in with one signature, the server's.
 
 ## The words
 

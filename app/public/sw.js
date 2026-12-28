@@ -78,7 +78,8 @@ async function networkFirst(request) {
   try {
     const response = await conLimite(red, navigating ? NAVIGATE_TIMEOUT_MS : ASSET_TIMEOUT_MS);
     if (response && (response.ok || response.type === "opaque")) {
-      cache.put(request, response.clone()).catch(() => {});
+      // Sin lo que va después del #: en el enlace de un puesto es su código y, en el evento de muestra, la clave de la credencial.
+      cache.put(request.url.split("#")[0], response.clone()).catch(() => {});
     }
     return response;
   } catch {

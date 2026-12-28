@@ -23,7 +23,11 @@ const sceneOf = (name) => {
   return built.get(name);
 };
 
-window.secondsOf = (name) => sceneOf(name).seconds;
+/** Lo que dura esa escena, qué suena en ella y en qué ratos cambia de a poco el cuadro entero. */
+window.about = (name) => {
+  const { seconds, beats = [], fades = [] } = sceneOf(name);
+  return { seconds, beats, fades };
+};
 
 /** Deja en pantalla ese instante de esa escena, con todo ya abierto. */
 window.show = async (name, t) => {

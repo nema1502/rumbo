@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { MOST_DRAWN, TALL, figuresFor, placesInSight, rowSizes, seatPeople } = await import("../src/components/sponsor/crowd-seats.ts");
-const { coinState, drawnCrowd, isMadeUp, poolState, poolWarnings, whoCounted } = await import("../src/components/sponsor/pool-view.ts");
+const { keyHolder } = await import("../src/components/sponsor/key-holder.ts");
+const { coinState, drawnCrowd, isMadeUp, poolState, poolWarnings } = await import("../src/components/sponsor/pool-view.ts");
+const { informe } = await import("../src/i18n/informe.ts");
+const { pozo: textos } = await import("../src/i18n/pozo.ts");
 
 const LUGAR = { width: 350, height: 296, most: 78 };
 const suma = (filas) => filas.reduce((total, n) => total + n, 0);
@@ -95,11 +98,24 @@ test("se avisa si no es de los que publicó Rumbo, si la moneda es otra y si el 
   assert.deepEqual(poolWarnings(pozo(), { known: true, event: { startsAt: "2026-12-20T09:00:00Z", endsAt: null } }), [], "si se adelantó, cuentan igual");
 });
 
-test("quién leyó a la gente: en los que abre este servidor hay que creerle también a Rumbo", () => {
-  assert.equal(whoCounted("sponsor", null), "sponsor");
-  assert.equal(whoCounted("organizer", null), "organizer");
-  assert.equal(whoCounted("sponsor", { autoAuthorize: false }), "test");
-  assert.equal(whoCounted("sponsor", { autoAuthorize: true }), "sample");
+const deQuien = (countedBy, own, mas = {}) => keyHolder(countedBy, { own, isPractice: false, isScripted: false, ...mas });
+
+test("quién tiene la llave: quien auspicia en su celular, una cuenta que guarda Rumbo, quien jugó, un programa, o no se sabe", () => {
+  assert.equal(deQuien("sponsor", { autoAuthorize: false, heldBy: "phone" }), "phone");
+  assert.equal(deQuien("sponsor", { autoAuthorize: false, heldBy: "server" }), "test", "los celulares los autoriza el panel");
+  assert.equal(deQuien("sponsor", { autoAuthorize: true, heldBy: "server" }), "sample");
+  assert.equal(deQuien("sponsor", null, { isPractice: true }), "player");
+  assert.equal(deQuien("sponsor", null, { isScripted: true }), "script", "un guion con todas las llaves no es quien auspicia");
+  assert.deepEqual([deQuien("sponsor", null), deQuien("organizer", null)], ["sponsor", "organizer"], "lo abrió otra persona: vale lo que dice el contrato");
+});
+
+test("de cada caso se dice quién puso la plata, quién autoriza y en qué hay que creer; y que nadie más puede, solo donde es cierto", () => {
+  for (const texto of [textos.es, textos.en]) {
+    for (const holder of ["phone", "player", "test", "sample", "script", "sponsor", "organizer"]) for (const parte of ["plata", "autoriza", "creer"]) assert.ok(texto[`pozo.llave.${holder}.${parte}`], `${holder}.${parte}`);
+  }
+  const niRumbo = Object.entries(textos.es).filter(([, texto]) => /ni Rumbo pueden/.test(texto)).map(([clave]) => clave);
+  assert.deepEqual(niRumbo, ["pozo.llave.phone.autoriza", "pozo.llave.player.autoriza"]);
+  for (const holder of ["phone", "test", "sample"]) assert.ok(informe.es[`informe.auspicio.quien.${holder}`] && informe.en[`informe.auspicio.quien.${holder}`], holder);
 });
 
 test("la moneda de quien vino se queda, la que se está pagando late, y las que sobran se van solo si alguien estaba mirando cuando cerró", () => {

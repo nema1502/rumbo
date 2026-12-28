@@ -4,11 +4,15 @@
 // acento. `tall` es el mismo texto partido para el video parado.
 export const WORDS = {
   en: {
+    signedUp: { wide: ["49 signed up."], tall: ["49", "signed up."] },
+    came: { wide: ["35 came."], tall: ["35", "came."] },
+    empty: { wide: ["Sponsors pay", "for *empty* *seats.*"], tall: ["Sponsors pay", "for *empty* *seats.*"] },
     build: { wide: ["Build", "your", "*event*"], tall: ["Build", "your *event*"] },
     game: { wide: ["Like", "a *game*"], tall: ["Like a *game*"] },
     scan: { wide: ["One scan."], tall: ["One scan."] },
     inside: { wide: ["*You’re* *in.*"], tall: ["*You’re* *in.*"] },
     once: { wide: ["Only", "once."], tall: ["Only once."] },
+    contract: { wide: ["The contract", "on Stellar:", "no."], tall: ["The contract", "on Stellar:", "no."] },
     sponsor: { wide: ["The sponsor", "pays *per*", "*person*"], tall: ["The sponsor", "pays *per* *person*"] },
     replayed: "Replayed, invented names",
     vote: { wide: ["Vote", "in *secret*"], tall: ["Vote in *secret*"] },
@@ -18,11 +22,15 @@ export const WORDS = {
     built: "Built on Stellar. Test money.",
   },
   es: {
+    signedUp: { wide: ["Se anotaron 49."], tall: ["Se anotaron", "49."] },
+    came: { wide: ["Fueron 35."], tall: ["Fueron", "35."] },
+    empty: { wide: ["El auspicio paga", "*lugares* *vacíos.*"], tall: ["El auspicio paga", "*lugares* *vacíos.*"] },
     build: { wide: ["Armá", "tu", "*evento*"], tall: ["Armá", "tu *evento*"] },
     game: { wide: ["Como", "un *juego*"], tall: ["Como un *juego*"] },
     scan: { wide: ["Un escaneo"], tall: ["Un escaneo"] },
     inside: { wide: ["*y* *adentro.*"], tall: ["*y* *adentro.*"] },
     once: { wide: ["Una sola", "vez."], tall: ["Una sola vez."] },
+    contract: { wide: ["El contrato", "en Stellar:", "no."], tall: ["El contrato", "en Stellar:", "no."] },
     sponsor: { wide: ["El auspicio", "paga *por*", "*persona*"], tall: ["El auspicio", "paga *por* *persona*"] },
     replayed: "Repetido, con nombres inventados",
     vote: { wide: ["Votá", "en *secreto*"], tall: ["Votá en *secreto*"] },

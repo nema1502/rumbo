@@ -5,11 +5,13 @@
 // Publica un evento con la opción, abre el pozo, se inscriben tres personas y el celular de la puerta las lee sin red: a
 // dos con las dos firmas y a una con la credencial impresa. Vuelve la señal y entran las tres, pero cuentan dos, y recién
 // cuando quien organiza autoriza ese celular. Después prueba lo que no tiene que pasar, y compara tres veces la misma
-// cuenta: lo que muestra la app, lo que dice el contrato y los saldos. Lo que muestra la app se pide por HTTP y lo demás
-// se le pregunta a la red sin pasar por ella. Los celulares son llaves de este guion, con el mismo código de los de verdad.
+// cuenta: lo que muestra la app, lo que dice el contrato y los saldos. Al final, lo mismo con quien auspicia teniendo su llave en su
+// celular (lib/door-sponsor.mjs): el juego de /auspiciar, y otro evento donde los celulares de la puerta los autoriza esa persona y nadie
+// más. Lo que muestra la app se pide por HTTP y lo demás se le pregunta a la red sin pasar por ella. Los celulares son llaves de este
+// guion, con el mismo código de los de verdad.
 //
 // Con pnpm demo corriendo usa esa app. Si no, levanta una con cuentas nuevas y una base temporal, y la baja al terminar:
-// no lee .env.local ni toca data/. Tarda unos tres minutos. Sale con error si algo no dio lo esperado. La salida va en
+// no lee .env.local ni toca data/. Tarda unos cuatro minutos y medio. Sale con error si algo no dio lo esperado. La salida va en
 // inglés, como la de pnpm verify.
 import { appClient, appLog, ownApp, runningDemo, stopApp, until } from "./lib/app-for-run.mjs";
 import { APP_DIR, loadEnv } from "./lib/env.mjs";
@@ -26,6 +28,7 @@ const next = requireDependencies();
 const { Keypair, scValToNative } = await import("@stellar/stellar-sdk");
 const net = await import("./lib/presence-network.mjs");
 const { doorPhone, phoneKey: newPhone, shows } = await import("./lib/door-phones.mjs");
+const { sponsorsFromTheirPhones } = await import("./lib/door-sponsor.mjs");
 const { UNIT, usdc, explorer } = net;
 
 const POOL = { perPerson: "1", maxPeople: 5, advance: "1" };
@@ -71,16 +74,20 @@ async function main() {
   const repo = getRepo();
   const { accounts, asset } = readDeployInfo();
   const { sequence: since } = await net.server.getLatestLedger();
-  const event = await createEventFromTemplate(repo, { template: "meetup", lang: "en", name: "A meetup with a sponsor", startsAtLocal: suggestedStart(), place: "Santa Cruz de la Sierra", organizerName: "The community", organizerAccount: accounts.organizer });
-  // Solo la credencial de quien asiste: cada tipo es otro contrato.
-  await saveDraft(repo, event, { ...defaultDraft(getTemplate("meetup"), "en"), slots: {}, sponsorPays: true }, "en");
-  const panel = `/api/admin/${event.slug}`;
-  const key = `k=${await getOrCreateOrganizerKey(event.id)}`;
-  await until("publishing", () => good("publishing", `${panel}/publicar?${key}`, {}), (step) => step.published && step.done === step.total);
-  const [ticket] = await repo.listTicketTypes(event.id);
-  const door = (await ensureStationCodes(event, repo)).find((s) => s.kind === "gate").code;
-  const opened = await good("opening the door", "/api/scan/open", { code: door, scannerId: "door-phone" });
-  const gate = opened.gate.contract;
+  /** Un evento con la puerta de dos firmas, publicado por la app, con su panel y su puerta abierta en un celular. */
+  async function publish(name, scannerId) {
+    const event = await createEventFromTemplate(repo, { template: "meetup", lang: "en", name, startsAtLocal: suggestedStart(), place: "Santa Cruz de la Sierra", organizerName: "The community", organizerAccount: accounts.organizer });
+    // Solo la credencial de quien asiste: cada tipo es otro contrato.
+    await saveDraft(repo, event, { ...defaultDraft(getTemplate("meetup"), "en"), slots: {}, sponsorPays: true }, "en");
+    const panel = `/api/admin/${event.slug}`;
+    const key = `k=${await getOrCreateOrganizerKey(event.id)}`;
+    await until("publishing", () => good("publishing", `${panel}/publicar?${key}`, {}), (step) => step.published && step.done === step.total);
+    const [ticket] = await repo.listTicketTypes(event.id);
+    const door = (await ensureStationCodes(event, repo)).find((s) => s.kind === "gate").code;
+    const opened = await good("opening the door", "/api/scan/open", { code: door, scannerId });
+    return { event, panel, key, ticket, door, opened, gate: opened.gate.contract };
+  }
+  const { event, panel, key, ticket, door, opened, gate } = await publish("A meetup with a sponsor", "door-phone");
   say("The event has its own gate, and its passes were born obeying it");
   note(explorer("contract", gate));
   note(explorer("contract", ticket.contractId));
@@ -122,21 +129,28 @@ async function main() {
   // ---------- 4. La gente ----------
 
   title("4. Three people register, and the phones get ready while there is a connection");
-  const people = {};
-  for (const name of ["Ana", "Beto", "Caro"]) {
+  /** Se inscribe por la app, y abre su credencial. */
+  async function register({ event, ticket }, name) {
     const { url, passId } = await good(`${name} registers`, `/api/evento/${event.slug}/inscripcion`, { ticketTypeId: ticket.id, name, email: `${name.toLowerCase()}@example.com`, lang: "en" });
     const k = new URL(url).searchParams.get("k");
-    people[name] = { name, passId, k, ...(await good(`${name}'s pass`, `/api/pase/${passId}?k=${encodeURIComponent(k)}&fuente=base`)) };
+    return { name, passId, k, ...(await good(`${name}'s pass`, `/api/pase/${passId}?k=${encodeURIComponent(k)}&fuente=base`)) };
+  }
+  const people = {};
+  for (const name of ["Ana", "Beto", "Caro"]) {
+    people[name] = await register({ event, ticket }, name);
     say(`${name} registers`);
   }
   const { Ana: ana, Beto: beto, Caro: caro } = people;
   const certify = (person, phone) => ask(`/api/pase/${person.passId}/llave`, { k: person.k, publicKey: bytesToBase64url(phone.publicKey) });
-  for (const person of [ana, beto]) {
+  /** Su celular hace una llave, y el evento la certifica. */
+  async function bringPhone(person) {
     const phone = newPhone();
     const { status, data } = await certify(person, phone);
     expect(`certifying ${person.name}'s phone`, status, 200);
     person.phone = { key: phone, certificate: data.certificate };
+    return person;
   }
+  for (const person of [ana, beto]) await bringPhone(person);
   say("Ana and Beto open their passes. Each phone makes its own key, and the event certifies it once. Caro has hers printed");
 
   const reader = newPhone();
@@ -268,21 +282,52 @@ async function main() {
   }
   await compare(2, 2);
 
+  // ---------- Quien auspicia, con la llave en su celular ----------
+
+  const sponsors = sponsorsFromTheirPhones({ base, ask, good, title, say, note, expect, net, code });
+  await sponsors.game();
+  title("10. Another event, for a sponsor of its own");
+  const own = await publish("An event with its own sponsor", "own-door");
+  say("Published, with its own gate");
+  await sponsors.realEvent({
+    panel: own.panel,
+    key: own.key,
+    gate: own.gate,
+    organizer: accounts.organizer,
+    register: async (name) => bringPhone(await register(own, name)),
+    /** El celular de su puerta: lee con las dos firmas y manda lo leído. */
+    async openDoor() {
+      const device = newPhone();
+      const sync = (items = []) => good("syncing that door", "/api/scan/sync", { token: own.opened.session.token, items, ...scannerKeyField(device) });
+      const phone = doorPhone(own.opened, { eventId: own.event.id, code: own.door, device });
+      phone.snapshot = (await sync()).snapshot;
+      return {
+        async reads(person) {
+          const { verdict, item, note: tells } = await phone.read(await shows(person));
+          expect(`the screen for ${person.name}`, `${verdict.kind} ${tells}`, "ok cuentaAlAutorizar");
+          expect(`the entry of ${person.name}`, (await sync([item])).results[0].status, "synced");
+        },
+      };
+    },
+  });
+
   // ---------- Lo que quedó en la red ----------
 
-  title("What the network recorded");
+  title("What the network recorded about the first event");
   const { events } = await net.server.getEvents({ startLedger: since, filters: [{ type: "contract", contractIds: [gate, poolContract] }], limit: 100 });
   const names = { pool_opened: "The deposit, and the advance", key_set: "The phone is authorized", presence: "Two people counted, one transaction", released: "The pool pays" };
   const seen = new Set();
-  for (const { topic, txHash } of events) {
+  for (const { contractId, topic, txHash } of events) {
     const name = names[scValToNative(topic[0])];
-    if (!name || seen.has(txHash)) continue;
+    // En el contrato de pozos están también los de los otros dos: acá, el del primero.
+    const isOther = String(contractId) === poolContract && Number(scValToNative(topic[1])) !== Number(poolId);
+    if (!name || isOther || seen.has(txHash)) continue;
     seen.add(txHash);
     say(name);
     note(explorer("tx", txHash));
   }
   note(`The pool: ${explorer("contract", poolContract)}  (pool ${poolId})`);
-  return attempts.length + 2;
+  return attempts.length + 2 + sponsors.attempts();
 }
 
 let close = async () => undefined;
@@ -294,7 +339,7 @@ process.on("SIGINT", () => {
 let failed = false;
 try {
   const refused = await main();
-  console.log(`\nALL AS EXPECTED in ${Math.round((Date.now() - startedAt) / 1000)} s: three people in, two counted, 2 USDC paid, and ${refused} attempts refused.`);
+  console.log(`\nALL AS EXPECTED in ${Math.round((Date.now() - startedAt) / 1000)} s: every deposit, payment and refund matches the contracts, no key left a sponsor's phone, and ${refused} attempts were refused.`);
 } catch (error) {
   failed = true;
   const cause = net.connectionProblem()?.message;
