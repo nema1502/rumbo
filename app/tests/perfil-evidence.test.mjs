@@ -76,6 +76,21 @@ test("cada lectura respeta la lista del panel y del entorno; sin columna o con c
   }
 });
 
+test("un cambio a solo por lista durante la consulta oculta insignias y eventos en esa misma lectura", async () => {
+  for (const method of ["listPassesOf", "listCheckInsForPass", "listPasses"]) {
+    const { repo, input } = escenario();
+    const list = repo.listEvents;
+    let hidden = false;
+    repo.listEvents = async () => (await list()).map(event => ({ ...event, listOnly: hidden }));
+    const original = repo[method];
+    repo[method] = async (...args) => {
+      hidden = true;
+      return original(...args);
+    };
+    assert.deepEqual(await project(repo, organizer, input), { ...text, badges: [], events: [] }, method);
+  }
+});
+
 test("solo transacción sincronizada y no duplicada; una insignia de la colección correcta tiene prioridad", async () => {
   const repo = getRepo();
   const sample = await eventoDePrueba(repo);

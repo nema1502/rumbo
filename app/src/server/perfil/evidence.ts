@@ -31,11 +31,16 @@ interface Attendance {
 }
 
 /** La configuración puede nombrar incluso un borrador ajeno. Validarla antes de reducir la lista. */
-export async function eligible(repo: Repo, organizer: Organizer, includePasses = true): Promise<{ passes: Attendance[]; events: EventRecord[] }> {
-  if (!(await repo.supportsListOnly())) return { passes: [], events: [] };
+async function visibleEvents(repo: Repo): Promise<EventRecord[]> {
+  if (!(await repo.supportsListOnly())) return [];
   const all = await repo.listEvents();
-  if (!listOnlyConfigValid(all)) return { passes: [], events: [] };
-  const visible = all.filter(event => event.published && !isListOnly(event) && !event.name.includes("@"));
+  if (!listOnlyConfigValid(all)) return [];
+  return all.filter(event => event.published && !isListOnly(event) && !event.name.includes("@"));
+}
+
+export async function eligible(repo: Repo, organizer: Organizer, includePasses = true): Promise<{ passes: Attendance[]; events: EventRecord[] }> {
+  const visible = await visibleEvents(repo);
+  if (!visible.length) return { passes: [], events: [] };
   const events = visible.filter(event => event.organizerId === organizer.id);
   if (!includePasses) return { passes: [], events };
 
@@ -79,7 +84,7 @@ export async function project(repo: Repo, organizer: Organizer, input: ProfileIn
     const island = islands.get(event.id);
     return island ? { island: { look: island.look, places: island.places } } : {};
   };
-  return {
+  const profile: PublicProfile = {
     name, bio, community,
     badges: await Promise.all(passes.map(async pass => ({
       name: pass.event.name,
@@ -97,4 +102,13 @@ export async function project(repo: Repo, organizer: Organizer, input: ProfileIn
       ...islandOf(event),
     }))),
   };
+
+  // La identidad, las islas y los comprobantes pueden tardar. No entregar una foto
+  // anterior a un cambio de visibilidad, aunque la selección siga publicada.
+  if (!passes.length && !events.length) return profile;
+  const latest = await visibleEvents(repo);
+  const byId = new Map(latest.map(event => [event.id, event]));
+  profile.badges = profile.badges.filter((_, i) => byId.has(passes[i].event.id));
+  profile.events = profile.events.filter((_, i) => byId.get(events[i].id)?.organizerId === organizer.id);
+  return profile;
 }
