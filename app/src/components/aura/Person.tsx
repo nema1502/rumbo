@@ -7,6 +7,7 @@ import "./person/person.css";
 
 interface PersonProps {
   seed: string;
+  code?: string | null;
   /** Parada, caminando en su lugar, o saludando. */
   pose?: "stand" | "walk" | "wave";
   /** Cuántas bandas de su aura están prendidas, de 0 a 4. Salen de lo que hizo: nunca de adorno. */
@@ -26,8 +27,8 @@ const REACH = [8, 20, 34, 50] as const;
 /** Lo mismo como un resplandor: cuánto sale cada paso y qué tan lleno va. El primero es el filo. */
 const SOFT = [[5, 1], [14, 0.34], [22, 0.2], [30, 0.12], [38, 0.07], [46, 0.04]] as const;
 
-export function Person({ seed, pose = "stand", glow = 0, soft = false, bare = false, label, className = "" }: PersonProps) {
-  const look = lookOf(seed);
+export function Person({ seed, code, pose = "stand", glow = 0, soft = false, bare = false, label, className = "" }: PersonProps) {
+  const look = lookOf(seed, code);
   const bands = soft ? SOFT.map(([reach, full], i) => ({ reach, full, band: Math.min(i + 1, 2) })) : REACH.slice(0, glow).map((reach, i) => ({ reach, full: undefined, band: i + 1 }));
   return (
     <svg
