@@ -53,7 +53,7 @@ export function formatEventHeadline(lang: Lang, event: EventTimes & { place: str
   if (endsAt !== null && Date.parse(startsAt) <= now && now < Date.parse(endsAt)) {
     const t = makeT(lang);
     const hasta = (options: Intl.DateTimeFormatOptions) => ({ hasta: formatDate(lang, endsAt, timezone, options) });
-    return { where, when: sameDay(endsAt, now, timezone) ? t("aura.evento.hastaHora", hasta(hourOptions(lang))) : t("aura.evento.hastaDia", hasta({ day: "numeric", month: "long" })) };
+    return { where, when: sameDay(endsAt, now, timezone) ? t("escena.evento.hastaHora", hasta(hourOptions(lang))) : t("escena.evento.hastaDia", hasta({ day: "numeric", month: "long" })) };
   }
   return { where, when: `${formatEventWhen(lang, event).date}, ${formatDate(lang, startsAt, timezone, hourOptions(lang))}` };
 }

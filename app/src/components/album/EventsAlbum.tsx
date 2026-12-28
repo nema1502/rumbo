@@ -1,6 +1,6 @@
 // La pantalla de /eventos: el que sigue de tapa, y al deslizar los demás, el lugar para el tuyo y las puertas de quien trabaja.
 import Link from "next/link";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { BotonEnlace } from "@/components/ui.tsx";
 import { waitingOf, type EventCoverData, type EventIsland } from "@/components/world/cover/event-island.ts";
 import type { Lang, T } from "@/i18n/index.ts";

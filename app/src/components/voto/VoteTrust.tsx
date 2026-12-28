@@ -1,7 +1,7 @@
 "use client";
 // El "?" de la votación, en tres frases: que se cuenta sin tu nombre, cómo, y cuándo se podría adivinar. Lo demás está en la página
 // pública. Lo único que tiene que estar acá es con qué comparar que todos los celulares votan en la misma.
-import { Why } from "@/components/aura/Why.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { useT } from "@/i18n/client.tsx";
 
 interface VoteTrustProps {

@@ -5,7 +5,7 @@
 // Un evento que entra solo por lista no tiene inscripción: vuelve a su página, que dice quién la lleva.
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { SignUp } from "@/components/entry/SignUp.tsx";
 import type { OpenSession } from "@/components/entry/useWalletSignUp.ts";
 import { PollarSolana } from "@/components/evento/PollarSolana.tsx";

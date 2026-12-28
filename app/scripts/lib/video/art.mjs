@@ -79,7 +79,7 @@ const ROOMS = { wide: { width: 1990, height: 800, most: 240 }, tall: { width: 11
 /** La gente que se anotó, cada quien con su cara, y la figura de madera que queda en un lugar libre. Se paran como en la app. */
 async function crowd() {
   const [{ Figure, PAPER }, { lookOf }, { paperOn }, { seatPeople }] = await Promise.all(
-    ["aura/person/Figure.tsx", "aura/person/look.ts", "sponsor/Cast.tsx", "sponsor/crowd-seats.ts"].map(component),
+    ["scene/person/Figure.tsx", "scene/person/look.ts", "sponsor/Cast.tsx", "sponsor/crowd-seats.ts"].map(component),
   );
   const figure = (props) => renderToStaticMarkup(h("svg", { viewBox: `0 ${-PAPER.above} ${PAPER.width} ${PAPER.height}` }, h(Figure, props)));
   const seats = Object.entries(ROOMS).map(([shape, room]) => [shape, { width: room.width, rows: seatPeople(SIGNED_UP, SIGNED_UP, room).rows.map((row) => row.map((seat) => ({ ...seat, paper: paperOn(seat.size) }))) }]);

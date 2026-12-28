@@ -1,7 +1,7 @@
 // El cielo de cada isla del álbum: de qué color es a cada hora, y por dónde anda el sol.
 import { hourIn } from "../../world/clock.ts";
 import type { AccentId, WorldLook } from "../../world/types.ts";
-import { partOf, SUNRISE, SUNSET, type DayPart } from "../aura/hour.ts";
+import { partOf, SUNRISE, SUNSET, type DayPart } from "../scene/hour.ts";
 import { isOn, type EventClock } from "./shelf.ts";
 
 /** La hora que alumbra a un evento, en su lugar: la de ahora si está pasando, y si no, la de su comienzo. */

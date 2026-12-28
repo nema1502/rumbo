@@ -67,8 +67,8 @@ export function nodes(tree) {
 
 /** Las piezas de las escenas, sin su movimiento: lo que llevan adentro es lo que importa. */
 export const SCENE_PARTS = {
-  "@/components/aura/Dial.tsx": { Dial: "Dial" },
-  "@/components/aura/Pop.tsx": { Pop: "Pop" },
-  "@/components/aura/Why.tsx": { Why: "Why" },
-  "@/components/aura/SceneBar.tsx": { SceneBar: ({ event, aside }) => ({ type: "SceneBar", props: { children: [event, aside] } }) },
+  "@/components/scene/Dial.tsx": { Dial: "Dial" },
+  "@/components/scene/Pop.tsx": { Pop: "Pop" },
+  "@/components/scene/Why.tsx": { Why: "Why" },
+  "@/components/scene/SceneBar.tsx": { SceneBar: ({ event, aside }) => ({ type: "SceneBar", props: { children: [event, aside] } }) },
 };

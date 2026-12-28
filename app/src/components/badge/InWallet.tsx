@@ -2,7 +2,7 @@
 // Ya está en su billetera: la medalla asoma del bolsillo. Varial (antes, Freighter) no la muestra sola: hay que sumarla, y para eso pide el
 // contrato y el número. Un botón copia el contrato, que es lo primero que se pega, y recién ahí se ven los pasos.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { isStill } from "@/components/aura/camera.ts";
+import { isStill } from "@/components/scene/camera.ts";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { BadgeView } from "@/lib/insignia.ts";

@@ -4,7 +4,7 @@
 // borde limpio, como la isla, en la del color del evento; obsidiana y oro a contraluz en la negra; nácar y plata en la de cromo.
 import { LIGHT } from "./light.glsl.ts";
 
-export const AURA = `${LIGHT}
+export const HALO = `${LIGHT}
 uniform vec3 uRest, uPoint[2], uTail[2];
 uniform vec2 uRoom;
 // En la imagen y en el video, a cuánto del borde el resplandor ya es negro. En la pantalla no hace falta

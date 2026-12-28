@@ -109,9 +109,9 @@ for (const lang of ["es", "en"]) {
     const escena = componente("components/privacy/WhoSees.tsx", {
       ...SCENE_PARTS,
       "@/components/album/EmptySea.tsx": { RUMBO_LOOK: {} },
-      "@/components/aura/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
-      "@/components/aura/Person.tsx": { Person: "Person" },
-      "@/components/aura/camera.ts": { tick() {} },
+      "@/components/scene/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
+      "@/components/scene/Person.tsx": { Person: "Person" },
+      "@/components/scene/camera.ts": { tick() {} },
     });
     const arbol = () => escena.render("WhoSees", { title: "Privacidad", question, viewers, diet: "Sin maní", isle: null });
     for (const viewer of VIEWERS) {

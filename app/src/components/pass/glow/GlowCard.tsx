@@ -4,9 +4,9 @@
 // carga lo que hace falta para eso. Viene en tres acabados (finish.ts): al tocar otro da una vuelta entera y vuelve cambiada.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { BrowserTint } from "@/components/aura/BrowserTint.tsx";
-import { isStill, tick } from "@/components/aura/camera.ts";
-import { eventColors } from "@/components/aura/event-colors.ts";
+import { BrowserTint } from "@/components/scene/BrowserTint.tsx";
+import { isStill, tick } from "@/components/scene/camera.ts";
+import { eventColors } from "@/components/scene/event-colors.ts";
 import { useT } from "@/i18n/client.tsx";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import type { OptionalPlaceId, WorldLook } from "@/world/types.ts";
@@ -231,7 +231,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
   return (
     <div ref={root} className="glow" style={style} data-light={light} data-finish={worn} data-foot={foot ? "" : undefined}>
       <BrowserTint day={sky[0]} night={sky[0]} />
-      <canvas className="glow-aura" aria-hidden="true" />
+      <canvas className="glow-halo" aria-hidden="true" />
       {title && (
         <h1 className="glow-title" tabIndex={-1}>
           {title}

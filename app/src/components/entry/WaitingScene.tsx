@@ -2,13 +2,13 @@
 // Los segundos que tarda el servidor en anotar a alguien: de noche, la aguja busca y la persona camina adentro de su brújula, que se
 // puede hacer girar con el dedo. Queda en el mismo lugar que la credencial: cuando llega, lo único que cambia es que hay un QR.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { fluid, NAME_ROOM, nameSize, WIDE, WIDE_ROOM } from "@/components/aura/big-name.ts";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { isStill } from "@/components/aura/camera.ts";
-import { Dial } from "@/components/aura/Dial.tsx";
-import { Person } from "@/components/aura/Person.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { fluid, NAME_ROOM, nameSize, WIDE, WIDE_ROOM } from "@/components/scene/big-name.ts";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { isStill } from "@/components/scene/camera.ts";
+import { Dial } from "@/components/scene/Dial.tsx";
+import { Person } from "@/components/scene/Person.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { WorldLook } from "@/world/types.ts";
 import { useWheel } from "./useWheel.ts";
@@ -58,7 +58,7 @@ export function WaitingScene({ look, event, name, seed = name, isle, status, chi
         </BigName>
         <p className="waiting-status over-isle a-la-vista" role="status" tabIndex={-1} ref={line}>
           {/* Si hay algo que contestar, lo dice la pregunta */}
-          {children ? null : (status ?? t("aura.espera"))}
+          {children ? null : (status ?? t("escena.espera"))}
         </p>
       </div>
       <div className="waiting-isle">{hasIsle && isle}</div>

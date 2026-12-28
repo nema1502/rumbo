@@ -1,7 +1,7 @@
 // Cuánto ocupa un texto con la letra de los títulos, sin medir la pantalla. Con esto un nombre sale tan grande como entre y ya está
 // bien en el primer cuadro, que en la puerta es el único que importa: medir obligaría a dibujarlo dos veces. Quien lo dibuja
 // divide el ancho que tiene por este número: font-size: calc(ancho / var(--wide)). Es la única medida de las letras: el tamaño de los
-// nombres y los títulos (aura/big-name.ts) sale de acá.
+// nombres y los títulos (scene/big-name.ts) sale de acá.
 
 /** Lo que ocupa cada letra de Bricolage Grotesque 800, en partes de su cuerpo. Medidas en Chrome, a 100 px. */
 const WIDTHS: readonly (readonly [width: number, letters: string])[] = [

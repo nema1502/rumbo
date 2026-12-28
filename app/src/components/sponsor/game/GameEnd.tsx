@@ -1,9 +1,9 @@
 "use client";
 // Cómo terminó el juego: por cuánta gente pagó, cada quien parada en su moneda, y lo que le volvió. Es la misma imagen que la página
 // pública de un auspicio (PoolScene.tsx), con la gente que se leyó recién. Abajo, cada cosa en el registro público (GameCheck.tsx).
-import { Big } from "@/components/aura/Big.tsx";
-import { Scene, SceneMore } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { Big } from "@/components/scene/Big.tsx";
+import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import type { Deal, GameState } from "@/lib/sponsor/types.ts";
