@@ -33,6 +33,8 @@ Quien auspicia paga por cada persona que fue, en USDC de prueba sobre Stellar, y
 
 <img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular: el evento como una isla, y después el día de una persona: la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles que dice que Stellar no dice cuál es el tuyo" width="100%">
 
+<img src="docs/img/badge-es.webp" alt="Seis pantallas de celular. Una credencial encendida en negro, con un número de oro delante de un eclipse y un lugar vacío para una medalla. Una medalla de oro cae y llena la pantalla. La medalla queda pegada en la esquina de la credencial. Al tocarla dice Estuviste, Ganada en la puerta. Después está adentro de una billetera. La última es su página pública: Estuvo en Hackatón de muestra, Sin pasar por la puerta no hay insignia" width="100%">
+
 **[Ahora auspiciá vos](https://rumbo-eventos.vercel.app/auspiciar?lang=es).** Poné 5 USDC de prueba desde tu celular, con una llave que nace ahí y nunca llega a nuestro servidor. Cada persona que leés te cuesta uno. Después quien organiza quiere sumar a alguien que no vino, y Stellar contesta que no conoce ese celular.
 
 <img src="docs/img/sponsor-game-es.webp" alt="Seis pantallas de celular del juego. Una mano tiene cinco monedas debajo de un frasco vacío: Esta vez pagás vos. Las monedas vuelan al frasco: Solo tu celular lo abre. Llega alguien con su QR: Llegó Lía. Quien organiza empuja una figura de madera contra el frasco: Alguien que no vino. Una pantalla roja: No. Tu celular no la leyó. Stellar contestó 102: no conoce ese celular. El final: Pagaste por 3 personas, 3 USDC pagados y 2 que volvieron" width="100%">

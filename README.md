@@ -33,6 +33,8 @@ The sponsor pays for each person who came, in test USDC on Stellar, counted only
 
 <img src="docs/img/event-day-en.webp" alt="Six phone screens: the event as an island, and then the day of one person: the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Stellar doesn't say which one is yours" width="100%">
 
+<img src="docs/img/badge-en.webp" alt="Six phone screens. A pass lit up in black, with a gold number in front of an eclipse and an empty place for a medal. A gold medal falls and fills the screen. The medal is stuck on the corner of the pass. Tapped, it says You were there, Earned at the door. Then it is inside a wallet. The last one is its public page: They were at Sample hackathon, No badge without walking through the door" width="100%">
+
 **[Now be the sponsor](https://rumbo-eventos.vercel.app/auspiciar?lang=en).** Put in 5 test USDC from your phone, with a key that is made there and never reaches our server. Each person you scan costs you one. Then the organizer tries to add somebody who never came, and Stellar answers that it does not know that phone.
 
 <img src="docs/img/sponsor-game-en.webp" alt="Six phone screens of the game. A hand holds five coins under an empty jar: This time, you pay. The coins fly into the jar: Only your phone opens it. Somebody arrives with a QR code: Lía is here. The organizer pushes a wooden figure at the jar: This one never came. A red screen: No. Your phone never scanned them. Stellar answered 102: unknown phone. The end: You paid for 3 people, 3 USDC paid and 2 that came back" width="100%">
