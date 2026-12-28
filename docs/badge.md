@@ -40,6 +40,16 @@ The badge has the number of your pass. The collection has the name of the event,
 
 The page of a badge says which event it was, the day, the hour and in what place you arrived. **It never says your name.** Who it is, you say when you show it.
 
+## What the wallet reads
+
+A wallet asks the contract who has the badge, what the collection is called and where its card is. The names of those functions are the ones of [SEP-50](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0050.md), so it does not need to know Rumbo. This is the same question that Freighter sends to its own server, about a badge from a run of `pnpm badge`:
+
+```bash
+curl -s "https://freighter-backend-v2.stellar.org/api/v1/collectibles?network=TESTNET" -H "content-type: application/json" -d '{"owner":"GA73NJUDS2B5LZ3Z2A5QHX5JCYDRL34VIWIBDFZOVUHQLH7CRHKPOJLJ","contracts":[{"id":"CB3LYXRRPW3HY7RMWUJLCCUOUGETT22J3QGCNPLKZYTKWLCVYQWXIS4M","token_ids":["3"]}]}'
+```
+
+It answers with the name of the event, the wallet that has it and its number. That server belongs to the wallet, not to us.
+
 ## What it proves, and what it does not
 
 It proves that the event's contract has a check-in for that account, and that the badge was given for that.
@@ -52,5 +62,5 @@ It moves once, from the account that came to a wallet. That wallet can be a frie
 
 - The app gives the contract and the number to type in the wallet. A wallet does not find it alone.
 - Whoever signs in with their own account already has it there, and cannot move it from the app.
-- It has not been tried with a wallet on a real phone.
+- The wallet's server reads it, as shown above. We have not seen it yet inside a wallet on a real phone.
 - It is only on testnet, and has not been audited.
