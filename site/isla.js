@@ -245,7 +245,6 @@ function sumar() {
     callarSolo();
   }
   if (adentro === cupo) setTimeout(festejar, 250);
-  else presentar(); // si se había cortado, sigue donde estaba
 }
 
 /** La gente sale de a una mientras la isla se ve, y se queda donde está si no. */
@@ -254,7 +253,8 @@ function seguir(espera = CADA) {
   const anda = hayMovimiento();
   for (const caminata of caminatas) anda ? caminata.play() : caminata.pause();
   if (anda && esperan.length) reloj = setTimeout(() => { entrar(); seguir(); }, espera);
-  if (!anda && !quieto.matches) guardarAguja(); // y sigue donde estaba cuando se vuelva
+  if (anda) presentarEn(espera === CAIDA ? CAIDA : 600); // si se había cortado, sigue donde estaba
+  else if (!quieto.matches) guardarAguja();
 }
 
 // ---------- Cuando entraron todos ----------
@@ -423,14 +423,15 @@ function guardarAguja() {
   encender();
 }
 
-/** La isla está cayendo: cuando termine, empieza. Sin movimiento, la aguja queda clavada en la puerta: es la que invita a tocar. */
-function presentarAlCaer() {
+function presentarEn(ms) {
   clearTimeout(relojInicio);
-  if (!quieto.matches) relojInicio = setTimeout(presentar, CAIDA);
-  else if (!paso) {
-    aguja.hidden = false;
-    aguja.style.transform = enElAire(blanco("gate"));
-  }
+  relojInicio = setTimeout(presentar, ms);
+}
+/** Sin movimiento, la aguja queda clavada en la puerta: es la que invita a tocar. */
+function clavarEnLaPuerta() {
+  if (!quieto.matches || paso) return;
+  aguja.hidden = false;
+  aguja.style.transform = enElAire(blanco("gate"));
 }
 function presentar() {
   if (relojPaso || paso >= PASOS.length || contando || !hayMovimiento()) return;
@@ -522,7 +523,7 @@ function poner(tipo) {
   ponerLugares();
   nombrar();
   seguir(CAIDA);
-  presentarAlCaer();
+  clavarEnLaPuerta();
 }
 
 /** El cielo nuevo se abre en un círculo desde la isla que se tocó, a lo lejos. */
@@ -601,7 +602,7 @@ addEventListener("resize", () => {
   callar();
   guardarAguja();
   clearTimeout(reacomodo);
-  reacomodo = setTimeout(() => (quieto.matches ? presentarAlCaer() : presentar()), 300);
+  reacomodo = setTimeout(() => (quieto.matches ? clavarEnLaPuerta() : presentar()), 300);
 });
 
 const cuadro = () => new Promise(requestAnimationFrame);
@@ -626,7 +627,7 @@ async function caer() {
   if (!quieto.matches) await prepararLosCielos();
   contarTandas();
   dibujo.classList.add("cae");
-  presentarAlCaer();
+  clavarEnLaPuerta();
   new IntersectionObserver((cambios) => {
     aLaVista = cambios.at(-1).isIntersecting; // si llegan varios juntos, vale el último
     isla.classList.toggle("dormida", !aLaVista);
