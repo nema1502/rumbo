@@ -249,6 +249,7 @@ export function PanelCliente({
           </span>
           {state.pendingSync > 0 && <Chip estado="pendiente">{t("panel.porSincronizar", { n: state.pendingSync })}</Chip>}
         </p>
+        {state.syncDelayed && <p className="chico">{t("panel.demoraServidor")}</p>}
         <h1>{event.name}</h1>
         <p className="bajada">
           {when.date}, {when.time}, {lugar}. {t("panel.bajada")}
@@ -841,9 +842,11 @@ function DetalleCadena({ cadena, nombreDe, timezone }: { cadena: EstadoCadena; n
   if (!result) return null;
   // "Coincide" solo si se pudo leer todo y no quedó nada afuera: con una consulta fallida o con entradas del
   // contrato que no son de este panel, decirlo sería mentir.
-  const parcial = result.errors.length > 0 || result.contracts.some((c) => c.error !== null);
+  const puertas = result.contracts.filter((c) => c.error === "gate_mismatch").length;
+  const parcial = result.errors.length > puertas || result.contracts.some((c) => c.error !== null && c.error !== "gate_mismatch");
   const coincide =
     !parcial &&
+    puertas === 0 &&
     result.unknownOnChain === 0 &&
     result.checkInsAdded === 0 &&
     result.redemptionsAdded === 0 &&
@@ -864,12 +867,15 @@ function DetalleCadena({ cadena, nombreDe, timezone }: { cadena: EstadoCadena; n
               entradas: result.checkInsAdded,
               canjes: result.redemptionsAdded,
               pendientes: result.pendingSync,
-              diferencias: result.mismatches.length,
+              diferencias: result.mismatches.length + puertas,
             })}
       </p>
       <ul>
         {result.contracts.map((c) => (
-          <li key={c.contractId}>{c.error ? `${c.label}: ${t("panel.cadena.error")}` : t("panel.cadena.contrato", { nombre: c.label, emitidos: c.issued, entraron: c.checkedIn })}</li>
+          <li key={c.contractId}>
+            {c.error && c.error !== "gate_mismatch" ? `${c.label}: ${t("panel.cadena.error")}` : t("panel.cadena.contrato", { nombre: c.label, emitidos: c.issued, entraron: c.checkedIn })}
+            {c.error === "gate_mismatch" && <strong> {t("panel.cadena.puerta")}</strong>}
+          </li>
         ))}
         <li>{t("panel.cadena.consultados", { n: result.passesChecked })}</li>
         {result.unknownOnChain > 0 && <li>{t("panel.cadena.desconocidos", { n: result.unknownOnChain })}</li>}

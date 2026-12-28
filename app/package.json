@@ -11,6 +11,7 @@
   "packageManager": "pnpm@12.11.2",
   "scripts": {
     "demo": "node scripts/demo.mjs",
+    "diagnostico": "node scripts/diagnostico.mjs",
     "verify": "node scripts/e2e-testnet.mjs --auto",
     "dev": "node scripts/copiar-sitio.mjs && next dev",
     "build": "node scripts/copiar-despliegue.mjs && node scripts/copiar-sitio.mjs && next build",
@@ -19,6 +20,8 @@
     "test": "node --test --test-concurrency=4 tests/*.test.mjs",
     "test:pg": "node scripts/test-pg.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
+    "db:copia": "node scripts/copia.mjs",
+    "db:restaurar": "node scripts/restaurar.mjs",
     "db:local": "node scripts/postgres-local.mjs",
     "spares": "node scripts/cuentas-listas.mjs",
     "setup:dev": "node scripts/setup-dev.mjs",

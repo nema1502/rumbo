@@ -270,7 +270,10 @@ test("POST /api/admin/<evento>/publicar: con la clave da un paso y contesta el a
   const ajeno = await publicarRuta(await pedido(url, { headers: { ...keyCookie(event.slug, key), origin: "https://otro-sitio.example.com" } }), enRuta(event.slug));
   assert.equal(ajeno.status, 403);
   const noExiste = await publicarRuta(await pedido("http://localhost/api/admin/no-existe/publicar", { headers: keyCookie("no-existe", key) }), enRuta("no-existe"));
-  assert.equal(noExiste.status, 404);
+  assert.equal(noExiste.status, 401);
+  for (const respuesta of [sin, otraClave, noExiste]) {
+    assert.deepEqual(await respuesta.json(), { error: "unauthorized" });
+  }
   assert.equal(delProceso.creados.length, 0, "nada de eso desplegó");
 
   const res = await publicarRuta(await pedido(url, { headers: keyCookie(event.slug, key) }), enRuta(event.slug));

@@ -50,11 +50,11 @@ test("con el enlace del proyector se lee la pantalla en vivo y nada más: ni el 
   assert.equal(estado.entered, 1);
   assert.ok(!JSON.stringify(estado).includes(clave) && !JSON.stringify(estado).includes(k), "la pantalla no devuelve ninguna clave");
   assert.ok(!/Quiroga|@example\.com/.test(JSON.stringify(estado)));
-  // con la del panel sigue andando; sin nada o con una inventada, 401; en un evento que no existe, 404
+  // con la del panel sigue andando; sin nada o con una inventada, 401; si el evento no existe, también 401
   assert.equal((await get(vivo.GET, `?k=${k}`)).status, 200);
   assert.equal((await get(vivo.GET, "")).status, 401);
   assert.equal((await get(vivo.GET, `?${SCREEN_KEY_QUERY}=AAAAAAAAAAAAAAAAAAAAAAAA`)).status, 401);
-  assert.equal((await vivo.GET(await pedido(`http://localhost/x?${SCREEN_KEY_QUERY}=${clave}`, { method: "GET" }), ctx("no-existe"))).status, 404);
+  assert.equal((await vivo.GET(await pedido(`http://localhost/x?${SCREEN_KEY_QUERY}=${clave}`, { method: "GET" }), ctx("no-existe"))).status, 401);
 
   // el enlace del proyector no abre el sorteo, su CSV ni las rutas del panel
   assert.equal((await get(sorteo.GET, `?${SCREEN_KEY_QUERY}=${clave}`)).status, 401);

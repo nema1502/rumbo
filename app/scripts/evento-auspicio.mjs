@@ -35,7 +35,7 @@ if (ownPayer) {
   process.env.STELLAR_SPONSOR_SECRET = Keypair.random().secret();
 }
 // Los correos de esta gente no son de nadie.
-globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "sin-correo" }) };
+globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
 
 const { closeDb, dataEngine } = await import("../src/server/base/index.ts");
 const { getRepo } = await import("../src/server/repo.ts");
