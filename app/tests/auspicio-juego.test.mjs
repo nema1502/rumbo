@@ -338,14 +338,16 @@ test("los topes: por conexión y por día, sin frenar a quien ya estaba jugando"
     const dentro = await abrir(celular(), { ip: "200.1.1.1" });
     await dentro.game.deposit();
     for (let i = 0; i < 59; i++) await (await abrir(celular(), { ip: "200.1.1.1" })).game.prepare();
-    await falla((await abrir(celular(), { ip: "200.1.1.1" })).game.prepare(), "too_many");
+    await falla((await abrir(celular(), { ip: "200.1.1.1" })).game.deposit(), "too_many");
     await (await abrir(celular(), { ip: "200.2.2.2" })).game.prepare();
     await dentro.game.read(await dentro.game.next());
 
     const hoy = Number((await getDb().one("SELECT COUNT(*) AS n FROM phone_sponsors")).n);
     process.env.RUMBO_SPONSOR_GAMES_PER_DAY = String(hoy + 1);
     await (await abrir(celular(), { ip: "200.3.3.3" })).game.prepare();
-    await falla((await abrir(celular(), { ip: "200.4.4.4" })).game.prepare(), "full_today");
+    const { game } = await abrir(celular(), { ip: "200.4.4.4" });
+    await game.prepare();
+    await falla(game.deposit(), "full_today");
     await dentro.game.finish();
     assert.equal(dentro.game.view.state.phase, "closed");
   } finally {

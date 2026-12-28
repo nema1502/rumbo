@@ -161,7 +161,7 @@ export function createGame({ onChange, url = "/api/auspiciar", ...options }: Des
       return view.state !== null;
     },
     /** Crea su cuenta en la red antes de que toque el botón: ahorra unos cinco segundos de espera. Cuenta como un juego empezado. */
-    prepare: async (): Promise<void> => void (await desk.start()),
+    prepare: desk.prepare,
     deposit,
     /** Quien llega ahora. Null: ya no llega nadie más. */
     next: () => next(),

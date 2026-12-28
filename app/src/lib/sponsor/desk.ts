@@ -50,6 +50,15 @@ const ASK_AGAIN = new Set<string>(["network", "offline", "signature"]);
 /** Lo que el servidor ya había dicho que falta firmar sirve durante este rato, sin preguntarlo otra vez. */
 const STILL_GOOD_MS = 30_000;
 
+/** La librería de Stellar. Sin conexión no baja, y la próxima vez se intenta de nuevo. */
+const loadSigning = () =>
+  import("./signing.ts").catch((): never => {
+    throw new SponsorFailed("offline");
+  });
+
+/** Adelantar trabajo nunca falla: si algo no se puede, lo dice el toque. */
+const quietly = (work: Promise<unknown>): Promise<void> => work.then(() => undefined, () => undefined);
+
 export function createDesk<State extends { station: number | null }, Action extends { action: string }>({ deal, url, fetchImpl, keys: given, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), onAnswer, onDoing }: Desk<State>) {
   /** Cuánto se le suma al reloj de este celular para tener la hora del servidor. */
   let clock = 0;
@@ -87,7 +96,7 @@ export function createDesk<State extends { station: number | null }, Action exte
 
   /** Firma lo que pide esa respuesta, y lo que pidan las que siguen, hasta que no falte nada. `phone`: el celular que se tocó. */
   async function signAll(first: SponsorAnswer<State>, again: () => Promise<SponsorAnswer<State>>, phone?: { key: string; counts: boolean }): Promise<void> {
-    const { signRequest, WontSign } = await import("./signing.ts");
+    const { signRequest, WontSign } = await loadSigning();
     const { keys } = await identity();
     const sign = async (requests: SignRequest[], station: number | null): Promise<Signed[]> => {
       try {
@@ -109,7 +118,7 @@ export function createDesk<State extends { station: number | null }, Action exte
     }
   }
 
-  /** Si ya se está empezando, espera eso: quien toca el botón mientras se prepara su cuenta no pide dos veces. */
+  /** Empieza, o sigue lo que estaba a medias. Quien toca el botón mientras se prepara su cuenta espera eso, y no pide dos veces. */
   const start = () =>
     (starting ??= (async () => {
       const answer = await ask({ action: "start" } as unknown as Action);
@@ -122,12 +131,12 @@ export function createDesk<State extends { station: number | null }, Action exte
     signAll,
     identity,
     wait,
-    /** Empieza, o sigue lo que estaba a medias: crea la cuenta en la red si hace falta. */
-    start,
     /** La hora del servidor, según este celular. */
     now: () => Date.now() + clock,
     /** Baja lo que hace falta para firmar y prepara las llaves. No le pide nada al servidor. */
-    warmUp: async (): Promise<void> => void (await Promise.all([import("./signing.ts"), identity()])),
+    warmUp: () => quietly(Promise.all([loadSigning(), identity()])),
+    /** Crea su cuenta en la red antes de que toque el botón. */
+    prepare: () => quietly(start()),
     /** Pone la plata: firma cada paso que falta. Los dos usos empiezan igual. */
     async deposit(phone?: { key: string; counts: boolean }): Promise<void> {
       onDoing("account");

@@ -20,7 +20,7 @@ await sponsor.deposit();
 await sponsor.setPhone(key, true);   // ese celular de la puerta cuenta. Con false, deja de contar
 ```
 
-Si algo no se pudo, lanzan `SponsorFailed` con el motivo en `error` (`SponsorError` en [`types.ts`](types.ts), más `offline` y `wont_sign`). Llamar otra vez a la misma función sigue desde donde quedó: nunca deposita dos veces.
+Si algo no se pudo, lanzan `SponsorFailed` con el motivo en `error` (`SponsorError` en [`types.ts`](types.ts), más `offline` y `wont_sign`). Llamar otra vez a la misma función sigue desde donde quedó: nunca deposita dos veces. Lo que adelanta trabajo, `warmUp` y `prepare`, no lanza nunca: si algo no se puede, lo dice el toque.
 
 | Archivo | Qué es |
 |---|---|
