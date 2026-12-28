@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS account_characters (
+  organizer_id TEXT PRIMARY KEY NOT NULL REFERENCES organizers(id) ON DELETE CASCADE,
+  code TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pass_characters (
+  pass_id TEXT PRIMARY KEY NOT NULL REFERENCES passes(id) ON DELETE CASCADE,
+  code TEXT NOT NULL
+);
