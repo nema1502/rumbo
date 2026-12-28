@@ -15,7 +15,8 @@ const clockAt = (start) => `(() => {
   let rate = ${start}, from = 0, shown = 0;
   const at = (time) => shown + (time - from) * rate;
   performance.now = () => at(real());
-  window.requestAnimationFrame = (step) => frame((time) => step(at(time)));
+  // Atrasadas las animaciones, la hora que Chrome le da a cada cuadro ya viene atrasada: se le pasa la nuestra, y así es una sola.
+  window.requestAnimationFrame = (step) => frame(() => step(performance.now()));
   window.setTimeout = (run, ms = 0, ...args) => later(run, ms / rate, ...args);
   window.setInterval = (run, ms = 0, ...args) => every(run, ms / rate, ...args);
   window.__setRate = (next) => { const now = real(); shown = at(now); from = now; rate = next; };
@@ -296,6 +297,29 @@ class Page {
     await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
     await sleep(60);
     if (release) await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
+  }
+
+  /**
+   * Toca algo que se abre en otra pestaña, y se queda del otro lado. Sin interfaz Chrome no le avisa a esta página que la taparon, y hay
+   * cosas que pasan justo al volver: se lo dice esto. Devuelve qué se abrió, y cómo cerrarlo y volver.
+   */
+  async leaveBy(selector, what) {
+    await this.tap(selector);
+    const tell = (expression) => this.eval(`(${expression}, void document.dispatchEvent(new Event("visibilitychange")))`);
+    for (let tries = 0; tries < 100; tries++) {
+      const { targetInfos } = await this.chrome.send("Target.getTargets");
+      const other = targetInfos.find(({ openerId, type, url }) => openerId === this.target && type === "page" && url && url !== "about:blank");
+      if (other) {
+        await tell('Object.defineProperty(document, "hidden", { configurable: true, get: () => true })');
+        const back = async () => {
+          await this.chrome.send("Target.closeTarget", { targetId: other.targetId });
+          await tell("delete document.hidden");
+        };
+        return { url: other.url, back };
+      }
+      await sleep(200);
+    }
+    throw new Error(`${this.name}: no se abrió ${what} en otra pestaña`);
   }
 
   /** Lleva el ratón hasta un punto, frenando al llegar. */
