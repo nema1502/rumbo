@@ -124,7 +124,8 @@ export function problem(root, { art, takes, words }, frame) {
       digits.textContent = `${said}${(slides < 0.5 ? stands : moves).dot}`;
       count.draw(t, -0.16, DARKENS - 0.12);
       count.element.style.transform = `translate(${mix(stands.x, moves.x, slides)}px, ${mix(stands.y, moves.y, slides)}px) scale(${beat})`;
-      pays.draw(t, DARKENS + 0.06, GATHERS - 0.02);
+      // Entra cuando la noche ya llegó a las palabras
+      pays.draw(t, DARKENS + 0.16, GATHERS - 0.02);
       glow.style.opacity = String(part(t, ENDS - 0.2, ENDS));
       glow.style.transform = `scale(${mix(0.3, 1, easeOut(part(t, ENDS - 0.2, ENDS)))})`;
       root.style.transform = shake(t, DARKENS, 5);
@@ -240,7 +241,7 @@ export function build(root, { takes, words }, frame) {
   // Una sombra para que se lea lo que va encima de la página: a lo ancho, en la esquina; en el parado, sobre los datos del evento
   const dark = painted(fill(root), pick("linear-gradient(68deg, rgba(5, 11, 24, 0.94), rgba(5, 11, 24, 0.72) 26%, rgba(5, 11, 24, 0) 52%)", "linear-gradient(rgb(5, 11, 24) 20%, rgba(5, 11, 24, 0) 34%)"));
   const title = new Words(root, words.game[pick("wide", "tall")], pick({ x: 96, y: 690, size: 176 }, { x: 80, y: 120, size: 176, width: 920 }));
-  const speed = new Speed(root, pick({ x: 1690, y: 60 }, { x: 80, y: 330 }));
+  const speed = new Speed(root, pick({ x: 1690, y: 60 }, { x: 80, y: 500 }));
   const flood = new Wave(root, ORANGE);
   const { taps } = screen.reel;
   const [card, publish] = [taps[0], taps.at(-1)];
@@ -451,7 +452,12 @@ export function sponsor(root, { takes, words }, frame) {
       lights.show(lit + Math.max(0, t - NIGHTFALL - 0.25) * 1000);
 
       const where = workshop.facts.truth[pick("pool", "pool-phone")];
-      Object.assign(note.style, pick({ left: `${left + (where.x - 14) * scale}px`, top: `${top + (where.y + where.height) * scale - note.offsetHeight + 6}px` }, { left: "36px", top: "1766px", fontSize: "42px" }));
+      // En el parado tapa entero lo que dice la página, que de noche queda un poco más arriba
+      const lower = mix(where.y, workshop.facts.truth["report-phone"].y, easeBoth(part(t, NIGHTFALL, NIGHTFALL + 0.6)));
+      Object.assign(note.style, pick(
+        { left: `${left + (where.x - 14) * scale}px`, top: `${top + (where.y + where.height) * scale - note.offsetHeight + 6}px` },
+        { display: "grid", alignContent: "center", left: `${left + where.x * scale - 30}px`, top: `${top + lower * scale - 10}px`, minWidth: `${where.width * scale + 60}px`, minHeight: `${where.height * scale + 20}px`, fontSize: "42px" },
+      ));
       note.style.visibility = t < told ? "hidden" : "";
       note.style.transform = `scale(${settle((t - told) / 0.5)})`;
     },
