@@ -14,7 +14,10 @@ and the sponsor pays for each person who came.
 
 **[Play it in a minute](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en)** | [Watch it](https://rumbo-eventos.vercel.app/assets/mvp-en.mp4) | [How to run](#how-to-run) | [Evidence](docs/evidence.md) | [For judges](docs/for-judges.md) | [Español](README.es.md)
 
-<img src="docs/img/event-day-en.webp" alt="Six phone screens of the same person: the event as an island, the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Nobody knows which one is yours" width="100%">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/rumbo-en-still.webp">
+  <img src="docs/img/rumbo-en.webp" alt="Three phones at the same moment. The attendee shows a QR code at night. The gate reads it and turns green: Checked in. The sun comes up, the attendee crosses a bridge to the island, and the count says: With you, we're 20. The gate reads the same pass again and turns yellow: Already in. A coin lands, and on the third phone the sponsor goes from 19 to 20 people counted, each one standing on a coin." width="100%">
+</picture>
 
 </div>
 
@@ -26,6 +29,8 @@ and the sponsor pays for each person who came.
 2. **Open the gate.** Now you are the volunteer. Read your own pass and it says yes. Read it again and it says no. The T-shirt works the same way.
 3. **Go back to your pass.** The sun comes up, you cross the bridge, and the sponsor has just paid 1 test USDC for your visit.
 4. **Vote in secret**, and open the report that the sponsor gets: numbers, and no names.
+
+<img src="docs/img/event-day-en.webp" alt="Six phone screens of the same person: the event as an island, the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Nobody knows which one is yours" width="100%">
 
 **[Watch a whole day in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en).** 142 made-up people arrive, eat, vote and leave. It took three hours on 27 December, and [1,115 real transactions on testnet](docs/evidence.md). At the end, the app, the contracts and the balances said the same.
 
