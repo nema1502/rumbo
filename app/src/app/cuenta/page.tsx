@@ -49,8 +49,8 @@ export default async function AccountPage() {
   );
   const account = (
     <footer className="album-account">
-      <EditCharacter seed={organizer.name} code={character} lang={lang} />
       <span data-dato>{person.kind === "confirmed" ? person.email : organizer.name}</span>
+      <EditCharacter seed={organizer.name} code={character} lang={lang} />
       <CerrarSesion pollarKey={pollarPublishableKey()} destino="/" />
     </footer>
   );

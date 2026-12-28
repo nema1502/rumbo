@@ -4,7 +4,7 @@ import { verifyAccessKey } from "./evento/acceso.ts";
 import { pollarPerson } from "./pollar-persona.ts";
 import { SqlRepo, type Organizer } from "./repo.ts";
 
-// Mientras falta la 053 se sigue dibujando por nombre. Los demás errores no se ocultan.
+// Mientras falta la 054 se sigue dibujando por nombre. Los demás errores no se ocultan.
 async function characters(sql: string, id: string): Promise<Map<string, string>> {
   const result = new Map<string, string>();
   try {
