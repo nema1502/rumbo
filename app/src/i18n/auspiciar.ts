@@ -19,7 +19,7 @@ export const auspiciar = {
     "auspiciar.guardando.key": "Tu llave",
     "auspiciar.guardando.post": "Tu puesto",
     "auspiciar.guardando.money": "Tu plata",
-    "auspiciar.guardando.listo": "Ya está adentro.",
+    "auspiciar.guardando.lento": "Stellar tiene mucha gente ahora.",
 
     // 2. Leer
     "auspiciar.leer.titulo": "Llegó {nombre}.",
@@ -56,8 +56,8 @@ export const auspiciar = {
     "auspiciar.ver.texto": "Es un registro público. Cada cosa que hiciste quedó ahí.",
     "auspiciar.ver.deposito": "Tu plata entró al frasco",
     "auspiciar.ver.persona": "Vino {nombre}",
-    "auspiciar.ver.rechazo": "Quisieron sumar a {nombre}, y no",
-    "auspiciar.ver.rechazo.porque": "Ahí la respuesta es {n}: la puerta no conoce el celular que la leyó.",
+    "auspiciar.ver.rechazo": "Quisieron sumar a {nombre}",
+    "auspiciar.ver.rechazo.porque": "Y no: buscá el {n}, que quiere decir que la puerta no conoce el celular que la leyó.",
     "auspiciar.ver.pago": "Se le pagó a quien organiza",
     "auspiciar.ver.vuelta": "Te volvió lo que sobraba",
     "auspiciar.ver.pozo": "La página de tu auspicio",
@@ -67,6 +67,7 @@ export const auspiciar = {
     "auspiciar.ver.creer": "Lo que todavía hay que creernos",
     "auspiciar.ver.creer.pagina": "Esta página la sirve Rumbo: confiás en que hace lo que muestra. El código es abierto.",
     "auspiciar.ver.creer.gente": "La gente es inventada y la plata es de prueba.",
+    "auspiciar.ver.detalle": "Cómo funciona, en inglés",
 
     // Cuando algo no se puede
     "auspiciar.falla.offline.titulo": "Te quedaste sin señal.",
@@ -76,7 +77,7 @@ export const auspiciar = {
     "auspiciar.falla.full.titulo": "Por hoy, hasta acá.",
     "auspiciar.falla.full.texto": "Se terminó la plata de prueba. Mañana hay más.",
     "auspiciar.falla.over.titulo": "Este juego ya cerró.",
-    "auspiciar.falla.over.texto": "Mientras tanto, entrá al evento de muestra.",
+    "auspiciar.falla.over.texto": "Mientras vuelve, entrá a un evento.",
     "auspiciar.falla.changed.titulo": "Tu celular no firmó.",
     "auspiciar.falla.changed.texto": "Lo que llegó no era lo que ves. Empezá de nuevo.",
     "auspiciar.falla.seguir": "Seguir",
@@ -100,7 +101,7 @@ export const auspiciar = {
     "auspiciar.guardando.key": "Your key",
     "auspiciar.guardando.post": "Your gate",
     "auspiciar.guardando.money": "Your money",
-    "auspiciar.guardando.listo": "It is in.",
+    "auspiciar.guardando.lento": "Stellar is busy right now.",
 
     "auspiciar.leer.titulo": "{nombre} is here.",
     "auspiciar.leer.texto": "Scan their QR and one coin goes.",
@@ -132,8 +133,8 @@ export const auspiciar = {
     "auspiciar.ver.texto": "It is a public record. Everything you did is there.",
     "auspiciar.ver.deposito": "Your money went into the jar",
     "auspiciar.ver.persona": "{nombre} came",
-    "auspiciar.ver.rechazo": "They tried to add {nombre}, and could not",
-    "auspiciar.ver.rechazo.porque": "The answer there is {n}: the gate does not know the phone that read them.",
+    "auspiciar.ver.rechazo": "They tried to add {nombre}",
+    "auspiciar.ver.rechazo.porque": "And no: look for {n}, which means the gate does not know the phone that read them.",
     "auspiciar.ver.pago": "The organizer got paid",
     "auspiciar.ver.vuelta": "What was left came back",
     "auspiciar.ver.pozo": "The page of your sponsorship",
@@ -143,6 +144,7 @@ export const auspiciar = {
     "auspiciar.ver.creer": "What you still have to trust",
     "auspiciar.ver.creer.pagina": "Rumbo serves this page: you trust it to do what it shows. The code is open.",
     "auspiciar.ver.creer.gente": "The people are made up, and it is test money.",
+    "auspiciar.ver.detalle": "How it works, in detail",
 
     "auspiciar.falla.offline.titulo": "You are offline.",
     "auspiciar.falla.offline.texto": "Your money is where you left it.",
@@ -151,7 +153,7 @@ export const auspiciar = {
     "auspiciar.falla.full.titulo": "That’s all for today.",
     "auspiciar.falla.full.texto": "The test money ran out. There is more tomorrow.",
     "auspiciar.falla.over.titulo": "This game is closed.",
-    "auspiciar.falla.over.texto": "Meanwhile, walk into the sample event.",
+    "auspiciar.falla.over.texto": "Until it is back, walk into an event.",
     "auspiciar.falla.changed.titulo": "Your phone did not sign.",
     "auspiciar.falla.changed.texto": "What came was not what you see. Start over.",
     "auspiciar.falla.seguir": "Keep going",

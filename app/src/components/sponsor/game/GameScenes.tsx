@@ -51,6 +51,7 @@ export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gest
   const root = useRef<HTMLDivElement>(null);
   const jar = useRef<HTMLDivElement>(null);
   const step = useStep(stepOf(state, gesture), jar);
+  const isSlow = useSlow(gesture);
   // Antes de pintar: así el final entra con la misma ola que las demás escenas.
   useLayoutEffect(() => {
     if (step === "end") onEnd();
@@ -63,6 +64,11 @@ export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gest
   // Con las tres leídas no llega nadie más: sigue la trampa.
   const guest = comeIn(state?.people ?? []).length < PEOPLE_TO_READ ? visitor : null;
   const { last, isReading, read } = useReading(guest, onRead);
+  // Un golpecito cuando la red confirma cada pago.
+  const settled = spent.filter(({ isFirm }) => isFirm).length;
+  useEffect(() => {
+    if (settled > 0) tick(6);
+  }, [settled]);
   // Cada golpe contra el frasco se siente en la mano, y el no, mucho más.
   useEffect(() => {
     if (step === "refused") tick([40, 50, 40, 50, 160]);
@@ -76,10 +82,13 @@ export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gest
     then();
   };
   const button: Partial<Record<Step, ReactNode>> = {
+    // Un formulario, y no onClick: lo que se toca antes de que la página despierte no se pierde.
     put: (
-      <Boton grande onClick={go(onDeposit)}>
-        {t("auspiciar.poner.boton", { n: deal.maxPeople * Number(deal.perPerson) })}
-      </Boton>
+      <form action={go(onDeposit)}>
+        <Boton type="submit" grande>
+          {t("auspiciar.poner.boton", { n: deal.maxPeople * Number(deal.perPerson) })}
+        </Boton>
+      </form>
     ),
     arrive: (
       <Boton grande aria-disabled={!guest || isReading} onClick={read}>
@@ -101,11 +110,11 @@ export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gest
 
   return (
     <div ref={root} tabIndex={-1} className="game">
-      <Scene tone={TONES[step]} look={look} className={`game-scene step-${step}`} action={button[step] ?? <Waiting t={t} step={step} doing={doing} state={state} isUnsaved={isUnsaved} />}>
+      <Scene tone={TONES[step]} look={look} className={`game-scene step-${step}`} action={button[step] ?? <Waiting step={step} doing={doing} state={state} />}>
         <SceneBar aside={t("auspiciar.prueba")} />
         {/* Lo que cambia arriba lo oye también quien no lo ve */}
         <div className="game-says" aria-live="polite">
-          <Words step={step} state={state} last={last} />
+          <Words step={step} state={state} last={last} note={isUnsaved && step === "putting" ? "auspiciar.poner.sinGuardar" : isSlow ? "auspiciar.guardando.lento" : null} />
         </div>
         <div className="game-stage" onPointerDown={step === "put" ? onPrepare : undefined}>
           <Ground />
@@ -177,6 +186,18 @@ function useStep(target: Step, jar: RefObject<HTMLElement | null>): Step {
   return step;
 }
 
+/** Casi siempre la red contesta antes que esto. Si no, se dice que es ella. */
+const SLOW_MS = 18_000;
+function useSlow(gesture: Gesture): boolean {
+  const [slow, setSlow] = useState<Gesture>(null);
+  useEffect(() => {
+    if (!gesture) return;
+    const timer = setTimeout(() => setSlow(gesture), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [gesture]);
+  return gesture !== null && slow === gesture;
+}
+
 /** Leer es del dedo: la persona entra con el toque, y la red la cuenta después. */
 function useReading(visitor: Visitor | null, onRead: (who: Visitor) => void) {
   const [last, setLast] = useState<Guest | null>(null);
@@ -200,7 +221,8 @@ function useReading(visitor: Visitor | null, onRead: (who: Visitor) => void) {
 
 type Say = ReturnType<typeof useT>;
 
-function Words({ step, state, last }: { step: Step; state: GameState | null; last: Guest | null }) {
+/** `note`: una línea más mientras se espera, si la escena no tiene la suya. */
+function Words({ step, state, last, note }: { step: Step; state: GameState | null; last: Guest | null; note: string | null }) {
   const t = useT();
   if (step === "refused") {
     const { txHash } = state?.cheat ?? {};
@@ -216,7 +238,7 @@ function Words({ step, state, last }: { step: Step; state: GameState | null; las
       </header>
     );
   }
-  const [title, line] = wordsOf(t, step, state, last);
+  const [title, line = note && t(note)] = wordsOf(t, step, state, last);
   return (
     <header className="game-words llegan" key={step === "arrive" ? `arrive ${last?.person}` : step}>
       <h1>{title}</h1>
@@ -263,10 +285,10 @@ function Named({ text, name }: { text: string; name: string }) {
 }
 
 /** En lugar del botón, mientras contesta la red: qué está pasando de verdad. */
-function Waiting({ t, step, doing, state, isUnsaved }: { t: Say; step: Step; doing: GameView["doing"]; state: GameState | null; isUnsaved: boolean }) {
+function Waiting({ step, doing, state }: { step: Step; doing: GameView["doing"]; state: GameState | null }) {
+  const t = useT();
   if (step === "putting") {
-    const isIn = state !== null && state.phase !== "signing";
-    const done = puttingDone(doing, isIn);
+    const done = puttingDone(doing, state !== null && state.phase !== "signing");
     return (
       <div className="game-waits" role="status">
         <ol className="game-steps">
@@ -277,7 +299,6 @@ function Waiting({ t, step, doing, state, isUnsaved }: { t: Say; step: Step; doi
             </li>
           ))}
         </ol>
-        {isUnsaved && <p className="scene-note">{t("auspiciar.poner.sinGuardar")}</p>}
       </div>
     );
   }

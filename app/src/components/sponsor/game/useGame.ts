@@ -17,6 +17,7 @@ const NOT_YET: GameView = { state: null, doing: null, isUnsaved: false };
 
 export function useGame(deal: Deal) {
   const game = useRef<Game>(null);
+  const isPrepared = useRef(false);
   const [view, setView] = useState(NOT_YET);
   const [gesture, setGesture] = useState<Gesture>(null);
   const [stuck, setStuck] = useState<Stuck | null>(null);
@@ -71,11 +72,17 @@ export function useGame(deal: Deal) {
     stuck,
     /** Quien está en la puerta ahora. */
     visitor: visitor && visitor.person === coming ? visitor : null,
-    /** Con el primer toque, donde sea: su cuenta se crea mientras mira, y poner la plata tarda menos. */
-    prepare: () => void game.current?.prepare(),
+    /** Con el primer toque en el dibujo: su cuenta se crea mientras mira, y poner la plata tarda menos. Una vez por juego. */
+    prepare: () => {
+      if (!isPrepared.current) void game.current?.prepare();
+      isPrepared.current = true;
+    },
     deposit: () => attempt((own) => own.deposit(), "deposit"),
     read: (who: Visitor) => attempt((own) => own.read(who)),
     cheat: () => attempt((own) => own.cheat(), "cheat"),
-    finish: () => attempt((own) => own.finish(), "finish"),
+    finish: () => {
+      isPrepared.current = false;
+      return attempt((own) => own.finish(), "finish");
+    },
   };
 }

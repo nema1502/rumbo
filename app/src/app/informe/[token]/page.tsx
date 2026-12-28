@@ -16,7 +16,7 @@ import { getLang } from "@/i18n/server.ts";
 import { replayedEvent } from "@/lib/replayed-event.ts";
 import { readSponsorReport } from "@/server/informe/auspicio.ts";
 import { eventOfReport } from "@/server/informe/compartido.ts";
-import { practiceEvent } from "@/server/presencia/celular/practica.ts";
+import { offersGame } from "@/server/presencia/celular/practica.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +37,7 @@ export default async function InformeCompartidoPage({ params }: { params: Params
   const report = await readSponsorReport(event);
   const about = <ReportAbout t={t} lang={lang} report={report} />;
   const isSample = report.pool?.sample === true;
-  const door = isSample && (await practiceEvent()) ? <GameDoor t={t} /> : undefined;
+  const door = isSample && (await offersGame()) ? <GameDoor t={t} /> : undefined;
   return (
     <div className="report-sheet">
       {/* En papel, lo primero es de qué evento son los números. */}

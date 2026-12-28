@@ -17,7 +17,7 @@ import { isListOnly } from "@/server/evento/por-lista.ts";
 import { eventCover } from "@/server/evento/tapa.ts";
 import { describeForLog } from "@/server/log.ts";
 import { SCRIPTED_POOL_ID, readPool } from "@/server/pozo.ts";
-import { isPracticeGate, practiceEvent } from "@/server/presencia/celular/practica.ts";
+import { isPracticeGate, offersGame } from "@/server/presencia/celular/practica.ts";
 import { resumeCounting } from "@/server/presencia/despues.ts";
 import { isOwnPoolContract, ownPool, presenceCounts } from "@/server/presencia/tablas.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -78,7 +78,7 @@ export default async function PoolPage({ params }: { params: Params }) {
   const isMoving = sample !== null && (pool.pending > 0 || (await presenceCounts(sample.id)).waiting > 0);
   const back = sample ? <BackToSample t={t} event={sample} /> : undefined;
   // En la página de un evento de verdad no se invita a jugar.
-  const door = crowd !== "event" && (await practiceEvent()) ? <GameDoor t={t} /> : undefined;
+  const door = crowd !== "event" && (await offersGame()) ? <GameDoor t={t} /> : undefined;
 
   return (
     <>

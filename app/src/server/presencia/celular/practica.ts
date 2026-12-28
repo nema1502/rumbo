@@ -48,6 +48,9 @@ export async function practiceEvent(): Promise<Practice | null> {
   return event ? { event, pass: String(row.contract_id) } : null;
 }
 
+/** Si acá se puede jugar: es lo que hace que otras páginas lo ofrezcan. Si no se sabe, no se ofrece. */
+export const offersGame = (): Promise<boolean> => practiceEvent().then(Boolean, () => false);
+
 /** Si esa puerta es la de un evento de práctica: ahí la gente es inventada, aunque la plata la haya puesto cualquiera. */
 export async function isPracticeGate(gate: string): Promise<boolean> {
   return (await phoneTablesReady()) && (await getDb().one("SELECT 1 AS yes FROM event_gates WHERE contract_id = ? AND practice = ?", [gate, true])) !== null;

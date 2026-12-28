@@ -1,6 +1,7 @@
 // El juego de /auspiciar, por dentro: en qué escena va y dónde está cada moneda, con lo que contestó la red. Es lo que hace que recargar
 // en cualquier momento vuelva al mismo lugar. Sin red y sin dibujar nada.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const { PEOPLE_TO_READ, coinsOf, comeIn, puttingDone, stepOf, troubleOf } = await import("../src/components/sponsor/game/steps.ts");
@@ -70,4 +71,12 @@ test("cada motivo tiene su escena, y lo que no se conoce se trata como la red qu
   assert.equal(troubleOf("closed"), "over");
   assert.equal(troubleOf("wont_sign"), "changed");
   for (const error of ["network", "busy", "usdc", "organizer", "not_read", "otra cosa"]) assert.equal(troubleOf(error), "slow");
+});
+
+test("en la portada, la puerta al juego está escondida hasta que la app dice que lo ofrece", () => {
+  const site = (name) => readFileSync(new URL(`../../site/${name}`, import.meta.url), "utf8");
+  const [door] = site("index.html").match(/<a class="enlace auspicio-puerta"[^>]*>/) ?? [];
+  assert.match(door ?? "", / hidden>$/);
+  assert.match(door, /href="\/auspiciar\?lang=es" data-href-en="\/auspiciar\?lang=en"/);
+  assert.match(site("viaje.js"), /fetch\("\/api\/auspiciar"\)[\s\S]*puerta\.hidden = !deal;/);
 });
