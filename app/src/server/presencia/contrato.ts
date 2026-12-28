@@ -42,8 +42,11 @@ export const COUNTED = 0;
 export const ALREADY_SEEN = 101;
 /** El pozo ya pagó todo lo ganado hasta ahora. */
 const NOTHING_TO_RELEASE = 204;
-/** Cuánto después de retirar un celular se aceptan las lecturas que hizo antes, en segundos. */
-const GRACE_SECONDS = 86_400;
+/**
+ * Cuánto después de retirar un celular se aceptan las lecturas que hizo antes, en segundos. Corto a propósito: mientras dura, quien lo tiene
+ * puede decir que leyó a alguien antes de que lo retiraran, y el contrato no lo puede saber.
+ */
+const GRACE_SECONDS = 600;
 /** El tope del contrato (MAX_OPEN_SECONDS): más lejos que esto, la puerta no se crea. */
 const MAX_OPEN_SECONDS = 366 * 86_400;
 /** Las lecturas que entran juntas en una transacción: lo mide una prueba del contrato. */
