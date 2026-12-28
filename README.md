@@ -90,7 +90,7 @@ Then check what we say. Each command runs against Stellar testnet, prints its tr
 |---|---|---|
 | `pnpm verify` | The whole journey, and every repeat refused. At the end, the panel and the contracts have to say the same | 2 min 30 s |
 | `pnpm race` | Two tables, the same person, the same instant: the contract accepts one | 30 s |
-| `pnpm vote` | The secret vote, with five attempts to cheat | 1 min 30 s |
+| `pnpm vote` | The secret vote, with five attempts to cheat: two are sent for real and refused, and the other three are only asked | 1 min 40 s |
 | `pnpm presence` | The sponsor pays per person, and each side keeps its own keys. Six attempts to cheat, sent for real and refused | 3 min |
 | `pnpm door` | The same, at the door of the app. Eight attempts to cheat | 2 min 30 s |
 | `pnpm crowd` | Twenty people sign up at the same moment, and one phone reads them all | 1 min |
@@ -154,7 +154,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 | Safer by default: an email is confirmed once and has daily limits, a page shows who sees what of you, only the scanner can ask for the camera, and publishing checks who holds the door key | Dec 27 | [#214](https://github.com/nema1502/rumbo/pull/214), [#218](https://github.com/nema1502/rumbo/pull/218), [#219](https://github.com/nema1502/rumbo/pull/219), [#221](https://github.com/nema1502/rumbo/pull/221), [#223](https://github.com/nema1502/rumbo/pull/223), [#230](https://github.com/nema1502/rumbo/pull/230) |
 | One command to run it, others to check it, and GitHub doing both on three systems | Dec 26 and 27 | [#158](https://github.com/nema1502/rumbo/pull/158), [#171](https://github.com/nema1502/rumbo/pull/171), [#183](https://github.com/nema1502/rumbo/pull/183) |
 
-**What existed before 14 December:** the `rumbo-pass` contract, whose source has not changed since; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote between 3 and 6 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too.
+**What existed before 14 December:** the `rumbo-pass` contract, whose code has not changed since, only its comments; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote between 3 and 6 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too.
 
 ## What works and what does not
 

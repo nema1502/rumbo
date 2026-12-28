@@ -92,7 +92,8 @@ How it was measured, and the first-call numbers, are in [the architecture docume
 From the root of the repository, with stable Rust and the `wasm32v1-none` target:
 
 ```bash
-cargo test --workspace     # 43 tests, no network
+cargo test -p rumbo-pass   # 43 tests, no network
+cargo test --workspace     # those of the four contracts, 97 in all
 stellar contract build     # target/wasm32v1-none/release/rumbo_pass.wasm, 11,230 bytes, 9 functions
 ```
 
