@@ -7,7 +7,7 @@ import { cookies } from "next/headers";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
 import { Publicando } from "@/components/kit/Publicando.tsx";
 import { getT } from "@/i18n/server.ts";
-import { pollarEnabled } from "@/server/accounts.ts";
+import { accountsEnabled } from "@/server/cuentas-habilitadas.ts";
 import { deployOrder, publishProgress } from "@/server/kit/publicar.ts";
 import { PUBLISH_INTENT_COOKIE, shouldAutoStart } from "@/server/kit/publicar-pedido.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -31,7 +31,7 @@ export default async function PublishingPage({ params, searchParams }: { params:
   const { event, access, eventName } = await panelEventBySlug(slug, "/publicando", query);
 
   const t = await getT();
-  if (!access) return <AccesoPanel slug={slug} eventName={eventName} t={t} conCuenta={pollarEnabled()} />;
+  if (!access) return <AccesoPanel slug={slug} eventName={eventName} t={t} conCuenta={accountsEnabled()} />;
   // Solo arranca sola si viene de "Publicar el evento" en el borrador, o si ya está publicado (publicar-pedido.ts).
   const autoStart = shouldAutoStart(event, (await cookies()).get(PUBLISH_INTENT_COOKIE)?.value);
   const [initial, world, types] = await Promise.all([publishProgress(repo, event), eventWorld(event), repo.listTicketTypes(event.id)]);

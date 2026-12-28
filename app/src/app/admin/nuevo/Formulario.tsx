@@ -2,15 +2,15 @@
 // "Seguir") y contar lo básico del evento (otra sola acción: "Crear el borrador"). Lo demás se edita en /admin/<evento>/armar.
 // Anda sin JavaScript: ahí cae quien no puede armar su isla (NewEvent.tsx).
 // Con la sesión de organizador (/admin) no hace falta la clave de la casa, y con el tope de la cuenta (o de la IP)
-// alcanzado no hay formulario: se dice cuándo se libera. Sin sesión y con Pollar prendido, lo primero que se ofrece
-// es entrar como organizador; la clave de la casa queda como camino secundario. Con Pollar apagado, como siempre.
+// alcanzado no hay formulario: se dice cuándo se libera. Sin sesión y con cuentas, lo primero que se ofrece
+// es entrar como organizador; la clave de la casa queda como camino secundario. Sin cuentas, como siempre.
 import { headers } from "next/headers";
 import { Aviso, Boton, BotonEnlace, Campo, Chip, Pantalla, Tarjeta } from "@/components/ui.tsx";
 import { DETAILS_QUERY, newFormHref, newIslandHref, signInHref } from "@/components/world/build/address.ts";
 import { quotaText } from "@/components/world/build/saving.ts";
 import type { T } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
-import { pollarEnabled } from "@/server/accounts.ts";
+import { accountsEnabled } from "@/server/cuentas-habilitadas.ts";
 import { createGate } from "@/server/kit/acceso.ts";
 import { TEMPLATES, TEMPLATE_IDS, isTemplateId, suggestedStart, templateStations } from "@/server/kit/plantillas.ts";
 import { clientKey } from "@/server/limites.ts";
@@ -42,7 +42,7 @@ export async function Formulario({ query }: { query: Record<string, string | str
   const lang = await getLang();
   const gate = createGate();
   const organizer = await organizerFromCookies();
-  const conCuenta = pollarEnabled();
+  const conCuenta = accountsEnabled();
 
   // Con el tope alcanzado no hay formulario que llenar: el aviso, cuándo se libera y la vuelta a Mis eventos.
   if (organizer) {
@@ -56,8 +56,8 @@ export async function Formulario({ query }: { query: Record<string, string | str
     }
   }
 
-  // Cerrado (producción sin RUMBO_CREATE_KEY) y sin cuenta de organizador. Con Pollar, la salida es entrar con la
-  // cuenta; sin Pollar, se dice quién tiene la clave y la salida es volver al inicio.
+  // Cerrado (producción sin RUMBO_CREATE_KEY) y sin cuenta de organizador. Con cuentas, la salida es entrar con la
+  // cuenta; sin cuentas, se dice quién tiene la clave y la salida es volver al inicio.
   if (!gate.open && !organizer && conCuenta) {
     return (
       <Pantalla titulo={t("kit.nuevo.titulo")} bajada={t("panel.cuenta.nuevoEntrar")} accion={<BotonEnlace href={ENTRAR_Y_VOLVER}>{t("panel.cuenta.titulo")}</BotonEnlace>} />
@@ -187,7 +187,7 @@ function VolverALaIsla({ href, t }: { href: string; t: T }) {
   );
 }
 
-/** Sin sesión y con Pollar: entrar como organizador va primero, y la clave de la casa queda para quien la tiene. */
+/** Sin sesión y con cuentas: entrar como organizador va primero, y la clave de la casa queda para quien la tiene. */
 function EntrarPrimero({ t }: { t: T }) {
   return (
     <div className="kit-entrar-primero">

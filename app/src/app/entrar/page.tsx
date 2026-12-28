@@ -1,7 +1,6 @@
-// Entrar a Rumbo: un solo ingreso, con Google o con el correo por Pollar, para quien asiste y para quien organiza.
+// Una sola puerta para quien asiste y quien organiza. Con llaves, Google o correo sólo para migrar.
 // Con ?volver= vuelve a donde estaba (solo una ruta de la app, sin claves: safeAppPath); si no, va a Mi cuenta. No
 // redirige sola aunque ya haya sesión: puede faltar la cuenta de Pollar, y las dos páginas se mandarían una a la otra.
-// Con Pollar apagado (en desarrollo, por ejemplo) no hay cuenta a la que entrar: la puerta está abierta y se dice cómo se usa.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
@@ -15,6 +14,7 @@ import { BotonEnlace } from "@/components/ui.tsx";
 import { getT } from "@/i18n/server.ts";
 import { ACCOUNT_PATH, safeAppPath } from "@/lib/cuenta.ts";
 import { pollarPublishableKey } from "@/server/accounts.ts";
+import { passkeyOrigin } from "@/server/passkeys/config.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 
 export const dynamic = "force-dynamic";
@@ -23,20 +23,22 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  const title = t(pollarPublishableKey() ? "cuenta.entrar.titulo" : "cuenta.sin.titulo").replaceAll("\n", " ");
+  const title = t(passkeyOrigin() || pollarPublishableKey() ? "cuenta.entrar.titulo" : "cuenta.sin.titulo").replaceAll("\n", " ");
   return { title, robots: { index: false, follow: false } };
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Search }) {
   const pollarKey = pollarPublishableKey();
-  if (!pollarKey) return <NoAccounts />;
-  const volver = safeAppPath((await searchParams).volver) ?? ACCOUNT_PATH;
+  const passkeys = !!passkeyOrigin();
+  if (!passkeys && !pollarKey) return <NoAccounts />;
+  const query = await searchParams;
+  const volver = safeAppPath(query.volver) ?? ACCOUNT_PATH;
   const conSesion = (await organizerFromCookies()) !== null;
   return (
     <>
       <AvisarSesion abierta={conSesion} />
       {/* Quien vino a entrar para volver a otra página puede necesitar otra cuenta: ahí van los dos botones, con sesión o sin ella. */}
-      <EntrarOrganizador general pollarKey={pollarKey} volver={volver} adentro={conSesion && volver === ACCOUNT_PATH} />
+      <EntrarOrganizador general passkeys={passkeys} pollarKey={pollarKey} volver={volver} adentro={conSesion && volver === ACCOUNT_PATH && !(passkeys && query.migrar === "1")} />
     </>
   );
 }

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { AccountAlbum } from "@/components/album/AccountAlbum.tsx";
 import { OrganizerAlbum } from "@/components/album/OrganizerAlbum.tsx";
 import { Why } from "@/components/aura/Why.tsx";
+import { AccountKey } from "@/components/cuenta/AccountKey.tsx";
 import { AvisarSesion } from "@/components/cuenta/AvisarSesion.tsx";
 import { CerrarSesion } from "@/components/panel/CerrarSesion.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
@@ -12,6 +13,7 @@ import { ACCOUNT_PATH, loginHref } from "@/lib/cuenta.ts";
 import { pollarPublishableKey } from "@/server/accounts.ts";
 import { myCredentials, myEvents } from "@/server/cuenta.ts";
 import { eventIslands } from "@/server/evento/tapa.ts";
+import { passkeyOrigin } from "@/server/passkeys/config.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 import { samplePath } from "@/server/presencia/muestra.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -36,7 +38,8 @@ export default async function AccountPage() {
     eventIslands([...credentials, ...events].map(({ event }) => event)),
     credentials.length === 0 && events.length === 0 ? samplePath(t) : "/eventos",
   ]);
-  const missing = MISSING[person.kind];
+  const local = organizer.publicKey.startsWith("passkey:");
+  const missing = local && passkeyOrigin() ? null : MISSING[person.kind];
   const album = { t, lang, now: Date.now(), events, islands };
   const notice = missing && (
     <div className="album-notice">
@@ -47,7 +50,8 @@ export default async function AccountPage() {
   const account = (
     <footer className="album-account">
       <span data-dato>{person.kind === "confirmed" ? person.email : organizer.name}</span>
-      <CerrarSesion pollarKey={pollarPublishableKey()} destino="/" />
+      <AccountKey organizerId={organizer.id} />
+      <CerrarSesion pollarKey={local ? null : pollarPublishableKey()} destino="/" />
     </footer>
   );
   // Quien arma eventos y no fue a ninguno ve los suyos primero, como en /admin.

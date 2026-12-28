@@ -4,12 +4,12 @@ import { LostScene } from "@/components/lost/LostScene.tsx";
 import { BotonEnlace } from "@/components/ui.tsx";
 import { getT } from "@/i18n/server.ts";
 import { ACCOUNT_PATH } from "@/lib/cuenta.ts";
-import { pollarEnabled } from "@/server/accounts.ts";
+import { accountsEnabled } from "@/server/cuentas-habilitadas.ts";
 
 export default async function PassNotFound() {
   const t = await getT();
   // Con cuentas, la credencial de quien se inscribió con la suya está ahí.
-  const hasAccounts = pollarEnabled();
+  const hasAccounts = accountsEnabled();
   return (
     <LostScene
       title={t("perdido.credencial")}

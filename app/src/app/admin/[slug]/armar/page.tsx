@@ -11,7 +11,7 @@ import { isSaveError } from "@/components/world/build/saving.ts";
 import type { Notice } from "@/components/world/build/state.ts";
 import type { T } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
-import { pollarEnabled } from "@/server/accounts.ts";
+import { accountsEnabled } from "@/server/cuentas-habilitadas.ts";
 import { panelEventBySlug } from "@/server/evento-del-panel.ts";
 import { readDraft } from "@/server/kit/borrador.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -45,7 +45,7 @@ export default async function DraftPage({ params, searchParams }: { params: Para
 
   const t = await getT();
   if (!access) {
-    return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} next="armar" conCuenta={pollarEnabled()} />;
+    return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} next="armar" conCuenta={accountsEnabled()} />;
   }
   // Ya publicado, o armado a mano: no hay borrador que editar.
   const panel = `/admin/${encodeURIComponent(slug)}`;
@@ -77,7 +77,7 @@ export default async function DraftPage({ params, searchParams }: { params: Para
         without: missing,
         fixed,
         lastsMs: event.endsAt ? Date.parse(event.endsAt) - Date.parse(event.startsAt) : null,
-        signInHref: pollarEnabled() ? signInHref(draftIslandHref(slug)) : null,
+        signInHref: accountsEnabled() ? signInHref(draftIslandHref(slug)) : null,
         takesKey: false,
       }}
       formHref={draftFormHref(slug)}

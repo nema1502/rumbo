@@ -7,7 +7,8 @@ import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
 import { PanelCliente } from "@/components/panel/PanelCliente.tsx";
 import { admin } from "@/i18n/admin.ts";
 import { getLang, getT } from "@/i18n/server.ts";
-import { pollarEnabled, pollarPublishableKey } from "@/server/accounts.ts";
+import { pollarPublishableKey } from "@/server/accounts.ts";
+import { accountsEnabled } from "@/server/cuentas-habilitadas.ts";
 import { listTeam } from "@/server/coorganizar.ts";
 import { ensureStationCodes, getPanelState } from "@/server/panel.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -31,7 +32,7 @@ export default async function AdminPage({ params, searchParams }: { params: Para
   const { event, access, eventName } = await panelEventBySlug(slug, "", query);
 
   const t = await getT();
-  if (!access) return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} conCuenta={pollarEnabled()} />;
+  if (!access) return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} conCuenta={accountsEnabled()} />;
 
   // Un borrador todavía no tiene panel: se arma primero (kit/borrador.ts).
   if (!event.published) redirect(`/admin/${encodeURIComponent(slug)}/armar`);
@@ -49,7 +50,7 @@ export default async function AdminPage({ params, searchParams }: { params: Para
         porPreparar={pending}
         recienSumado={query.equipo === "1"}
         via={access.via}
-        pollarKey={access.via === "organizer" ? pollarPublishableKey() : null}
+        pollarKey={access.via === "organizer" && !access.organizer?.publicKey.startsWith("passkey:") ? pollarPublishableKey() : null}
         equipo={access.role === "owner" ? await listTeam(event) : null}
         auspicio={await sponsorshipState(event.id, { chain: false })}
         propuesta={await panelProposal(event)}
