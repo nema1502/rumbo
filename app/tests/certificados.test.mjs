@@ -2,11 +2,19 @@ import assert from "node:assert/strict";
 import { chmodSync, lstatSync, mkdirSync, readFileSync, readdirSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import jsQR from "jsqr";
 import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
+import { navegador } from "./lib/navegador-falso.mjs";
+import { dibujar } from "./lib/dibujar.mjs";
 import { buildCertificadoTex } from "../scripts/lib/certificado-pdf.mjs";
 import { CREDENTIAL_KINDS } from "../src/lib/credential-kinds.ts";
 
 const temp = entornoDePrueba();
+process.env.NEXT_PUBLIC_BASE_URL = "https://evento.example";
+const UNIX = process.platform !== "win32";
+const { Certificado } = await import("../src/app/v/Certificado.tsx");
+const { default: VerificationPage } = await import("../src/app/v/[passId]/page.tsx");
+const { dictionaries, makeT } = await import("../src/i18n/index.ts");
 const { getRepo } = await import("../src/server/repo.ts");
 const { certificateHref, listCertificateAttendees, verifyAttendance } = await import("../src/server/verificacion.ts");
 
@@ -27,6 +35,41 @@ test("la credencial enlaza solo el certificado de quien entró, con el mismo nom
   const verified = await verifyAttendance(pass.id, a.code, repo);
   assert.deepEqual([verified.checkedIn, verified.name, verified.role], [true, a.name, a.role]);
   assert.ok(!JSON.stringify(verified).includes(a.email));
+});
+
+/** Lo que lee la cámara de quien apunta al QR del certificado, a cuatro píxeles por cuadradito. */
+function readQr(html) {
+  const [, size, path] = /viewBox="0 0 (\d+) \1" shape-rendering[^>]*><path d="([^"]+)"/.exec(html);
+  const dark = new Set([...path.matchAll(/M(\d+ \d+)h/g)].map(([, square]) => square));
+  const side = size * 4;
+  const pixels = new Uint8ClampedArray(side * side * 4).fill(255);
+  for (let i = 0; i < side * side; i++) if (dark.has(`${Math.floor((i % side) / 4)} ${Math.floor(i / side / 4)}`)) pixels.fill(0, i * 4, i * 4 + 3);
+  return jsQR(pixels, side, side)?.data;
+}
+
+test("el certificado que se abre desde la credencial dice lo mismo que el PDF, y su QR lleva a la verificación", async () => {
+  const pdf = JSON.parse(readFileSync("informes/textos.json", "utf8"));
+  for (const lang of ["es", "en"]) {
+    const texts = Object.entries(dictionaries[lang]).filter(([key]) => key.startsWith("verificacion.certificado."));
+    assert.equal(texts.length, 5 + CREDENTIAL_KINDS.length);
+    for (const [key, text] of texts) assert.equal(text, pdf[lang][key.replace("verificacion.certificado.", "cert.")], `${key} (${lang})`);
+  }
+
+  const datos = await eventoDePrueba(getRepo());
+  const { pass, person } = await paseDePrueba(getRepo(), datos, { name: "Valentina Prueba" });
+  const href = await certificateHref(await getRepo().updatePass(pass.id, { status: "checked_in" }));
+  const query = Object.fromEntries(new URL(href, "https://evento.example").searchParams);
+  const open = (searchParams) => navegador().pide(() => VerificationPage({ params: Promise.resolve({ passId: pass.id }), searchParams: Promise.resolve(searchParams) }));
+  const page = await open(query);
+  assert.equal(page.type, Certificado);
+  const html = dibujar(Certificado, { ...page.props, t: makeT("es") });
+  for (const text of [person.name, datos.event.name, "asistió a", "Verificá este certificado"]) assert.ok(html.includes(text), text);
+  assert.ok(!html.includes(person.email) && !html.includes("·"));
+  assert.equal(readQr(html), `https://evento.example/v/${pass.id}?c=${query.c}`);
+  // Con otro código, o sin haber entrado, no hay certificado.
+  assert.notEqual((await open({ ...query, c: "AAAAAAAAAAAAAAAA" })).type, Certificado);
+  await getRepo().updatePass(pass.id, { status: "active" });
+  assert.notEqual((await open(query)).type, Certificado);
 });
 
 test("el PDF distingue los siete tipos en ambos idiomas y no imprime el correo", () => {
@@ -72,15 +115,15 @@ test("regenerar el índice reemplaza archivos legibles y enlaces sin cambiar los
   writeFileSync(other, "intacto");
   writeFileSync(file, "anterior");
   chmodSync(file, 0o644);
-  for (const link of [false, true]) {
+  // Windows no tiene permisos de Unix, y para un enlace pide ser administrador.
+  for (const link of UNIX ? [false, true] : [false]) {
     if (link) {
       unlinkSync(file);
       symlinkSync(other, file);
     }
     writeCertificateIndex(dir, [{ passId: "A", name: "Ana", email: "ana@example.com" }], ["a.pdf"], "es");
     assert.ok(lstatSync(file).isFile());
-    assert.equal(lstatSync(file).mode & 0o777, 0o600);
-    assert.equal(lstatSync(dir).mode & 0o777, 0o755);
+    if (UNIX) assert.deepEqual([file, dir].map((path) => lstatSync(path).mode & 0o777), [0o600, 0o755]);
     assert.match(readFileSync(file, "utf8"), /ana@example.com/);
     assert.equal(readFileSync(other, "utf8"), "intacto");
     assert.deepEqual(readdirSync(dir).sort(), ["indice-es.csv", "otro.csv"]);

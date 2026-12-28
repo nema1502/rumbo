@@ -12,6 +12,7 @@ import { Credencial } from "@/components/evento/Credencial.tsx";
 import { CredencialGuardar } from "@/components/evento/CredencialGuardar.tsx";
 import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
 import { InsigniaLinkedIn } from "@/components/evento/InsigniaLinkedIn.tsx";
+import { LogoRumbo } from "@/components/marca/LogoRumbo.tsx";
 import { CopyCode } from "@/components/pass/CopyCode.tsx";
 import { Fold } from "@/components/pass/Fold.tsx";
 import { MyThings } from "@/components/pass/MyThings.tsx";
@@ -90,7 +91,6 @@ export default async function PassPage({ params, searchParams }: { params: Param
         {view.path && !guide && <PassPath {...view.path} />}
         <MyThings look={look} />
         <PassStub when={detalle} ticket={ticketType.name} number={view.number} total={view.total} team={view.team} diet={pass.diet} />
-        {certificate && <a className="boton boton-primario" href={certificate}>{t("pase.hoja.certificado")}</a>}
         {route && <RutaCredencial passId={pass.id} accessKey={key} initial={route} />}
         {team?.allowed && <EquipoCredencial passId={pass.id} accessKey={key} initial={team} />}
         {allies && (
@@ -107,6 +107,11 @@ export default async function PassPage({ params, searchParams }: { params: Param
           />
         )}
         <div className="tools">
+          {certificate && (
+            <a className="tool" href={certificate}>
+              <ToolFace icon={<LogoRumbo />}>{t("pase.hoja.certificado")}</ToolFace>
+            </a>
+          )}
           <CredencialGuardar clave={key} copia={{ lang, evento: event.name, detalle, live, view: shown }} />
           <a className="tool" href={download} download={`credencial-${pass.id}.svg`} title={t("evento.credencial.descargar")}>
             <ToolFace icon={<Icon name="paper" />}>{t("pase.hoja.imprimir")}</ToolFace>

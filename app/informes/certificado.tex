@@ -24,8 +24,9 @@
   \node[anchor=north west, inner sep=0, text width=180mm, align=left] at (26,-50) {%
     {\fontsize{12}{15}\selectfont\bfseries\color{naranjaTexto}\V{cert.sobre}\par}\vspace{7mm}%
     {\fontsize{13}{17}\selectfont\color{tinta2}\V{cert.certifica}\par}\vspace{3mm}%
-    % La fuente del nombre: Bricolage, o la de respaldo del sistema si el nombre lleva letras que Bricolage no tiene.
-    {\V{cert.fuenteNombre}\fontsize{\V{cert.tamNombre}}{\V{cert.interNombre}}\selectfont\spaceskip=.33em plus .1em minus .05em\relax\color{tinta}\V{cert.nombre}\par}\vspace{5mm}%
+    % La fuente del nombre: Bricolage, o la de respaldo del sistema si el nombre lleva letras que Bricolage no tiene. Las palabras
+    % se separan con el espacio de esa fuente (TikZ pone el de la letra de afuera, y quedaban pegadas), y un apellido no se corta.
+    {\V{cert.fuenteNombre}\fontsize{\V{cert.tamNombre}}{\V{cert.interNombre}}\selectfont\raggedright\spaceskip=0pt\xspaceskip=0pt\hyphenpenalty=10000\relax\color{tinta}\V{cert.nombre}\par}\vspace{5mm}%
     {\fontsize{13}{17}\selectfont\color{tinta2}\V{cert.rol}\par}\vspace{1.6mm}%
     {\rumboTitulo\fontsize{\V{cert.tamEvento}}{\V{cert.interEvento}}\selectfont\color{tinta}\V{cert.evento}\par}\vspace{2.6mm}%
     {\fontsize{11.5}{16}\selectfont\color{tinta2}\V{cert.cuando}\par}%

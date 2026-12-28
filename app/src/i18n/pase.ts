@@ -39,11 +39,7 @@ export const pase = {
     "pase.hoja.guardar": "Abrila sin señal",
     "pase.hoja.senal": "Sin señal",
     "pase.hoja.imprimir": "Imprimir",
-    "pase.hoja.certificado": "Tu certificado",
-    "pase.certificado.titulo": "Certificado de participación",
-    "pase.certificado.texto": "{comunidad} certifica la participación de",
-    "pase.certificado.imprimir": "En el menú del navegador, elegí Imprimir para imprimir el certificado o guardarlo como PDF.",
-    "pase.certificado.verificar": "Verificar asistencia",
+    "pase.hoja.certificado": "Certificado",
     "pase.hoja.comprobar": "Comprobalo vos",
 
     // Lo que se escucha cuando pasa algo
@@ -84,11 +80,7 @@ export const pase = {
     "pase.hoja.guardar": "Open it offline",
     "pase.hoja.senal": "Offline",
     "pase.hoja.imprimir": "Print",
-    "pase.hoja.certificado": "Your certificate",
-    "pase.certificado.titulo": "Certificate of participation",
-    "pase.certificado.texto": "{comunidad} certifies the participation of",
-    "pase.certificado.imprimir": "Choose Print in your browser menu to print your certificate or save it as a PDF.",
-    "pase.certificado.verificar": "Verify attendance",
+    "pase.hoja.certificado": "Certificate",
     "pase.hoja.comprobar": "Check it yourself",
 
     "pase.pasos": "Your steps",

@@ -142,7 +142,7 @@ Si algo falla, la consola del navegador dice `[pollar] ...` con lo que contestó
 | `/admin/<evento>/stands` | Stands y ruta: un stand por auspiciante con su código, la meta de la ruta y los números de cada uno |
 | `/stand/<código>` | El panel de quien atiende un stand: sus visitas y los contactos de quienes aceptaron compartirlos, con calificación, nota y CSV |
 | `/vivo/<evento>` | La pantalla en vivo para proyectar: cuánta gente entró, en enorme, sobre la isla del evento, con lo que entregó cada mesa, el auspicio y la votación. Con `?vista=cifras` abre además el panel con cada canje y el ranking de la ruta. Con `?dia=1`, "El día otra vez": las horas de verdad de ese evento, en un minuto. Quien organiza la abre con su clave y copia el enlace para el proyector (`?pantalla=`), que muestra la pantalla y nada más |
-| `/v/<pase>?c=<código>` | La verificación pública de un certificado de asistencia: si esa persona entró, cuándo, y el enlace a su entrada en el registro público |
+| `/v/<pase>?c=<código>` | La verificación pública de un certificado de asistencia: si esa persona entró, cuándo, y el enlace a su entrada en el registro público. Con `&certificado=1`, que es como se abre desde la credencial, el certificado entero para guardarlo o imprimirlo |
 
 Al terminar el evento, `pnpm informe`, `pnpm certificados` y `pnpm paquete-embajadores` arman en PDF el informe del evento (para quien organiza, quien auspicia y el programa de embajadores de Stellar), un certificado verificable por persona que entró y el paquete para el capítulo. Todo eso, con sus plantillas de XeLaTeX y sus ejemplos, está en [informes/](informes/README.md).
 

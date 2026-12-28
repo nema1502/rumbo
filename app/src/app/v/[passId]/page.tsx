@@ -3,12 +3,11 @@
 // cuándo, muestra el nombre que figura en el certificado para compararlo, y enlaza la entrada en el
 // registro público. Sin el código correcto dice lo mismo que si el pase no existiera.
 import type { Metadata } from "next";
+import { Certificado } from "../Certificado.tsx";
 import "../verificacion.css";
 import { BotonEnlace, Chip, Pantalla, Tarjeta } from "@/components/ui.tsx";
 import { formatDate } from "@/i18n/index.ts";
 import { getLang, getT } from "@/i18n/server.ts";
-import { kindLabelKey } from "@/lib/credential-kinds.ts";
-import { drawQr } from "@/lib/qr-svg.ts";
 import { formatEventWhere } from "@/server/evento/fecha.ts";
 import { verificationUrl, verifyAttendance } from "@/server/verificacion.ts";
 
@@ -17,10 +16,10 @@ export const dynamic = "force-dynamic";
 type Params = Promise<{ passId: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getT();
-  // La página lleva un nombre: que ningún buscador la guarde.
-  return { title: t("verificacion.titulo"), robots: { index: false, follow: false } };
+export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  const [{ certificado }, t] = await Promise.all([searchParams, getT()]);
+  // La página lleva un nombre: que ningún buscador la guarde. El título es también el nombre del PDF que se guarda.
+  return { title: t(certificado === "1" ? "verificacion.certificado.sobre" : "verificacion.titulo"), robots: { index: false, follow: false } };
 }
 
 export default async function VerificationPage({ params, searchParams }: { params: Params; searchParams: Search }) {
@@ -43,31 +42,7 @@ export default async function VerificationPage({ params, searchParams }: { param
 
   const { event } = result;
   const dia = formatDate(lang, result.checkedInAt ?? event.startsAt, event.timezone, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  if (certificado === "1") {
-    const url = verificationUrl(passId.trim().toUpperCase(), code);
-    const qr = drawQr(url, "Byte");
-    return (
-      <main style={{ maxWidth: 800, margin: "auto", padding: "4vw", textAlign: "center", overflowWrap: "anywhere" }}>
-        <style>{`@media print { .certificado-ayuda { display: none } }`}</style>
-        <p className="certificado-ayuda">{t("pase.certificado.imprimir")}</p>
-        <article style={{ background: "white", color: "#152b32", border: "4px double currentColor", padding: "5%", breakInside: "avoid" }}>
-          <h1>{t("pase.certificado.titulo")}</h1>
-          <p>{t("pase.certificado.texto", { comunidad: event.organizerName })}</p>
-          <h2>{result.name}</h2>
-          <p>{t(kindLabelKey(result.role))}</p>
-          <h2>{event.name}</h2>
-          <p>{formatEventWhere(event)} · {dia}</p>
-          <a href={url} style={{ color: "inherit" }}>
-            <svg aria-hidden="true" width="144" height="144" viewBox={`-2 -2 ${qr.size + 4} ${qr.size + 4}`} shapeRendering="crispEdges">
-              <path d={qr.path} fill="black" />
-            </svg>
-            <br />
-            {t("pase.certificado.verificar")}
-          </a>
-        </article>
-      </main>
-    );
-  }
+  if (certificado === "1") return <Certificado entry={result} day={dia} url={verificationUrl(passId.trim().toUpperCase(), code)} t={t} />;
 
   const hora = result.checkedInAt ? formatDate(lang, result.checkedInAt, event.timezone, { hour: lang === "es" ? "2-digit" : "numeric", minute: "2-digit" }) : null;
 

@@ -60,7 +60,7 @@ Del mismo código que usa el panel y el informe web: [src/server/informe.ts](../
 pnpm certificados -- --evento hackaton-comunidad --lang es --base https://rum.bo
 ```
 
-Cuando la base confirma la entrada, al abrir la credencial aparece **Tu certificado**. Abre una versión imprimible con nombre, rol, evento, lugar, fecha y QR. Desde el navegador se puede imprimir o guardar como PDF. No requiere generar el lote ni enviar correos.
+Cuando la base confirma la entrada, al abrir la credencial aparece **Certificado**, con las demás herramientas. Abre la misma hoja y con los mismos textos que el PDF ([src/app/v/Certificado.tsx](../src/app/v/Certificado.tsx)), para guardarla o imprimirla desde el navegador. No hace falta generar el lote ni mandar correos.
 
 El comando genera un PDF por persona que entró y cuya credencial sigue vigente. Dar de baja la credencial también invalida el enlace de verificación de los certificados ya emitidos. Incluye también la duración (si el evento termina el mismo día) y la hora de entrada. El rol sale del tipo de credencial: asistencia, charla, mentoría, jurado, voluntariado, organización o auspicio.
 
