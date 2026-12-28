@@ -44,7 +44,8 @@
 .glow[data-finish="black"] { --mirror-edge: #ffe9ae; }
 .glow[data-finish="chrome"] { --mirror-edge: #ffffff; }
 .glow[data-finish="chrome"] .glow-number { --line: calc(0.8 * var(--u)); filter: drop-shadow(var(--line) 0 0 #0b1430) drop-shadow(calc(-1 * var(--line)) 0 0 #0b1430) drop-shadow(0 var(--line) 0 #0b1430) drop-shadow(0 calc(-1 * var(--line)) 0 #0b1430); }
-.glow-person { left: 50%; bottom: calc(54 * var(--u)); width: calc(108 * var(--u)); margin-left: calc(-54 * var(--u)); --person: calc(108 * var(--u)); }
+/* Cuánto mide y dónde pisa salen de layout.ts (standing). Debajo de los pies, al papel del dibujo le sobra un veinteavo de su ancho */
+.glow-person { --person: calc(var(--stand) * var(--u)); left: 50%; bottom: calc((254 - var(--feet) - var(--stand) / 20) * var(--u)); width: var(--person); margin-left: calc(var(--person) / -2); pointer-events: none; }
 .glow .glow-name {
   left: 50%; bottom: calc(-24 * var(--u)); transform: translateX(-50%); width: max-content; max-width: calc(330 * var(--u)); padding: calc(10 * var(--u)) calc(18 * var(--u)) calc(11 * var(--u)); border-radius: calc(18 * var(--u));
   background: var(--tag); box-shadow: 0 0 0 calc(1.6 * var(--u)) var(--tag-line); color: var(--on-tag); text-align: center; white-space: nowrap; font: 800 calc(var(--name) * var(--u))/1.02 var(--display); letter-spacing: -0.025em;
@@ -74,9 +75,8 @@ body:not(:has(#comprobar)) .glow-check { display: none; }
 .glow[data-lit] :is(.glow-aura, .glow-art) { opacity: 1; }
 .glow[data-lit] :is(.glow-frame, .glow-ground, .glow-number) { visibility: hidden; }
 .glow[data-lit] .glow-isle { opacity: 0; }
-/* Dando la vuelta, del otro lado no hay nada escrito. A la persona también se la apaga: su boca se muestra sola, aunque ella esté escondida */
+/* Dando la vuelta, del otro lado no hay nada escrito */
 .glow-card[data-back] > :not(.glow-art, .glow-ground) { visibility: hidden; }
-.glow-card[data-back] > .glow-person { opacity: 0; }
 
 /* Mientras da la vuelta queda una sola cosa a la vista, con sus fichas: lo demás se apaga, y vuelve con la tinta nueva */
 .glow :is(.glow-title, .glow-actions), .pass:has(.glow) :is(.scene-bar, .pass-flip) { transition: opacity 200ms linear; }
@@ -84,9 +84,13 @@ body:not(:has(#comprobar)) .glow-check { display: none; }
 
 /* ---------- Los acabados (finish.ts) ---------- */
 
-/* El aura de la persona: en la negra es un resplandor del color de su hora; en la de cromo, nácar */
-.glow[data-finish="black"] .person { --glow-1: #fffaf0; --glow-2: var(--sky-3); }
-.glow[data-finish="chrome"] .person { --glow-1: #ffffff; --glow-2: #ffe3ec; --glow-3: #d9e6ff; --glow-4: #b9c4e8; }
+/* El resplandor de la persona: en la negra es del color de su hora; en la de cromo, blanco */
+.glow[data-finish="black"] .hero { --glow-1: var(--sky-4); --glow-2: var(--sky-3); }
+.glow[data-finish="color"] .hero { --glow-1: #fff7ec; --glow-2: var(--event-light); }
+.glow[data-finish="chrome"] .hero { --glow-1: #ffffff; --glow-2: #ffffff; }
+/* Sobre lo claro, lo oscuro de atrás tiene que ser apenas una sombra */
+.glow[data-finish="color"] .hero-dusk { fill: #3a0d10; stroke: #3a0d10; fill-opacity: 0.6; stroke-opacity: 0.6; }
+.glow[data-finish="chrome"] .hero-dusk { fill: #2b3560; stroke: #2b3560; fill-opacity: 0.34; stroke-opacity: 0.34; }
 /* En la negra el oro es de la persona: los botones van en crema, y se apagan la brújula de la esquina y la hoja que asoma al pie */
 .pass:has(.glow[data-finish="black"]) .dial { --dial-face: #0a0a0e; --dial-ring: #17161c; }
 .pass:has(.glow[data-finish="black"]) .pass-flip { color: #ffe9ae; }
