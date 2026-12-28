@@ -16,9 +16,9 @@ function storedTime(iso) {
   return MOTOR === "sqlite" ? iso : new Date(iso).toISOString();
 }
 
-async function setup(name, endsAt = null) {
+async function setup(name, endsAt = null, saved = {}) {
   const draft = await createEventFromTemplate(repo, { name, template: "meetup", lang: "es", startsAtLocal: "2027-02-01T09:00", place: "Sucre", organizerName: "GDG" });
-  const event = await repo.updateEvent(draft.id, { published: true, endsAt });
+  const event = await repo.updateEvent(draft.id, { published: true, endsAt, ...saved });
   const key = await getOrCreateOrganizerKey(event.id);
   const { edit } = await getPanelState(event);
   async function save(changes, k = key) {
@@ -69,6 +69,17 @@ test("la descripción admite 2000 caracteres y rechaza el cambio completo con un
   assert.deepEqual(await repo.getEventById(event.id), event);
   assert.equal((await save({ description })).status, 200);
   assert.deepEqual(await repo.getEventById(event.id), { ...event, description });
+});
+
+test("una descripción y un lugar guardados antes del tope no traban la edición: quedan enteros o se acortan, y no crecen", async () => {
+  const description = "d".repeat(2500);
+  const venue = "v".repeat(100);
+  const { event, save } = await setup("Textos de antes", null, { description, venue });
+  assert.deepEqual(await save({ description: description + "d" }), { status: 400, body: { error: "description" } });
+  assert.deepEqual(await save({ venue: venue + "v" }), { status: 422, body: { error: "venue" } });
+  assert.deepEqual(await repo.getEventById(event.id), event);
+  assert.equal((await save({ name: "Con otro nombre", venue: venue.slice(1) })).status, 200);
+  assert.deepEqual(await repo.getEventById(event.id), { ...event, name: "Con otro nombre", venue: venue.slice(1) });
 });
 
 test("la plantilla admite un lugar de 80 caracteres y no crea el evento con uno más", async () => {
