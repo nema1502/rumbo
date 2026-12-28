@@ -22,3 +22,17 @@ test("el personaje viaja con la copia de su credencial y no en las de otras pers
   assert.equal(await savePassCharacter(a.pass.id, key, null), true);
   assert.deepEqual(await read(a), { name: a.person.name });
 });
+
+test("la figura encendida usa la elección y vuelve al nombre cuando se borra", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  await import("../scripts/lib/componentes.mjs");
+  const { GlowPerson } = await import("../src/components/pass/glow/GlowPerson.tsx");
+  for (const finish of ["black", "color", "chrome"]) {
+    const draw = (seed, code) => renderToStaticMarkup(createElement(GlowPerson, { seed, code, finish }));
+    const chosen = draw("Beto", "16h132");
+    assert.ok(chosen !== draw("Beto", null));
+    assert.ok(chosen === draw("Lía", "16h132"));
+    assert.ok(draw("Beto", null) === draw("Beto", "invalid"));
+  }
+});
