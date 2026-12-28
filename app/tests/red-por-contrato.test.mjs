@@ -64,8 +64,9 @@ for (const red of ["stellar", "solana"]) {
     const pase = { id: solana, persona: quien };
     assert.deepEqual(await rumboPass.register(solana, quien, signer), { ...pase, number: 1 });
     assert.deepEqual(await rumboPass.buy(solana, quien, signer), { ...pase, seed: signer.secretSeed, number: 2 });
-    await assert.rejects(rumboPass.prepare(solana, "buy", quien), /En Solana no hay cuenta propia/);
-    await assert.rejects(rumboPass.submitSigned(solana, "register", quien, null), /En Solana no hay cuenta propia/);
+    const message = "En Solana no hay cuenta propia que firme en su dispositivo: la inscripción la firma el servidor" + (red === "solana" ? " (RUMBO_CHAIN=solana)." : ".");
+    await assert.rejects(rumboPass.prepare(solana, "buy", quien), { message });
+    await assert.rejects(rumboPass.submitSigned(solana, "register", quien, null), { message });
     assert.deepEqual(await rumboPass.checkIn(solana, quien), { ...pase, arrival: 1 });
     assert.deepEqual(await rumboPass.redeem(solana, quien, 3), { ...pase, beneficio: 3 });
     assert.deepEqual(await rumboPass.extendTtl(solana, [quien]), { hash: "", ledger: 0, returnValue: 0, extended: 0 });

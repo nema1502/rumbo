@@ -2,7 +2,7 @@
 // La dirección del tipo de credencial decide qué red atiende cada operación.
 import { Address, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { serialized } from "../compartido.ts";
-import { getSolanaPass, isSolanaAddress, isSolanaSignature } from "../solana/index.ts";
+import { getSolanaPass, isSolanaAddress, isSolanaSignature, solanaEnabled } from "../solana/index.ts";
 import { SOLANA_SETTLE_MS, TX_TIMEOUT_SECONDS, trackIssuance, type SubmitHooks, type TxResult } from "./envio.ts";
 import { SubmissionRejected } from "./errores.ts";
 import { CONTRACT_FN, invoke, invokePresigned, keypairSigner, prepareExternalAuth, readContract, type AuthSigner, type PreparedAuth } from "./llamadas.ts";
@@ -34,7 +34,7 @@ export interface EventInfoOnChain {
 }
 
 /** En Solana no hay cuenta propia que firme en su dispositivo: inscribe y cobra el servidor con la cuenta de prueba. */
-const SOLANA_NO_OWN_ACCOUNT = "En Solana no hay cuenta propia que firme en su dispositivo: la inscripción la firma el servidor.";
+const noOwnAccount = () => "En Solana no hay cuenta propia que firme en su dispositivo: la inscripción la firma el servidor" + (solanaEnabled() ? " (RUMBO_CHAIN=solana)." : ".");
 
 const addressArg = (address: string): xdr.ScVal => new Address(address).toScVal();
 const u32Arg = (value: number): xdr.ScVal => nativeToScVal(value, { type: "u32" });
@@ -70,12 +70,12 @@ export const rumboPass = {
    * firmar. Si el contrato no lo va a aceptar (sin lugares, ya tiene pase, sin saldo), falla acá, como register.
    */
   prepare(contractId: string, fn: "register" | "buy", account: string): Promise<PreparedAuth> {
-    if (isSolanaAddress(contractId)) return Promise.reject(new Error(SOLANA_NO_OWN_ACCOUNT));
+    if (isSolanaAddress(contractId)) return Promise.reject(new Error(noOwnAccount()));
     return prepareExternalAuth(contractId, CONTRACT_FN[fn], [addressArg(account)], account);
   },
   /** Paso 2: con la autorización ya firmada por la persona, el servidor arma, paga y manda. Devuelve el número de pase. */
   async submitSigned(contractId: string, fn: "register" | "buy", account: string, entry: xdr.SorobanAuthorizationEntry, hooks?: SubmitHooks): Promise<TxResult & { number: number }> {
-    if (isSolanaAddress(contractId)) throw new Error(SOLANA_NO_OWN_ACCOUNT);
+    if (isSolanaAddress(contractId)) throw new Error(noOwnAccount());
     const result = await trackIssuance((tracked) => invokePresigned(contractId, CONTRACT_FN[fn], [addressArg(account)], [entry], tracked), hooks);
     return { ...result, number: Number(result.returnValue) };
   },
