@@ -1,6 +1,7 @@
 "use client";
 // Las luces del aro se prenden de a una y a la vista, para que se vea cada una: quien vuelve con la puerta y la mesa hechas ve
-// prenderse primero la puerta y después la mesa. Las que ya estaban prendidas al abrir la credencial no se festejan.
+// prenderse primero la puerta y después la mesa. Las que este navegador ya vio prendidas no se festejan: son todas las que estaban al
+// abrir la credencial, menos en el evento de muestra, donde se recuerda cuáles eran (lib/luz-credencial.ts).
 import { useEffect, useState } from "react";
 import { whenWatched } from "@/components/aura/camera.ts";
 import type { Light } from "./day.ts";
@@ -19,10 +20,10 @@ interface ShownLights {
   isCatchingUp: boolean;
 }
 
-/** `canLight`: mientras la persona cruza el puente, las luces esperan. */
-export function useLights(now: readonly Light[], canLight: boolean): ShownLights {
+/** `canLight`: mientras la persona cruza el puente, las luces esperan. `litBefore`: las que ya vio, si se recuerda cuáles. */
+export function useLights(now: readonly Light[], canLight: boolean, litBefore?: readonly number[]): ShownLights {
   /** Las que ya se mostraron. Con "all", todas: la credencial se acaba de abrir. */
-  const [seen, setSeen] = useState<readonly number[] | "all">(canLight ? "all" : []);
+  const [seen, setSeen] = useState<readonly number[] | "all">(canLight ? (litBefore ?? "all") : []);
   const [isSettled, setSettled] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSettled(true), SETTLING_MS);

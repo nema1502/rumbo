@@ -42,7 +42,7 @@ if ((process.env.STELLAR_NETWORK || "testnet") !== "testnet") {
 const repoInEnv = process.env.RUMBO_REPO;
 process.env.RUMBO_REPO = "sqlite";
 
-const { Asset, BASE_FEE, Keypair, Networks, Operation, StrKey, TransactionBuilder, rpc, xdr } = await import("@stellar/stellar-sdk");
+const { Asset, Keypair, Networks, Operation, StrKey, TransactionBuilder, rpc, xdr } = await import("@stellar/stellar-sdk");
 const stellar = await import("../src/server/stellar.ts");
 
 const KEYS = [
@@ -183,7 +183,7 @@ async function deploySacWithSdk(asset) {
   const server = stellar.getRpc();
   const sponsor = stellar.getSponsor();
   const account = await server.getAccount(sponsor.publicKey());
-  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+  const tx = new TransactionBuilder(account, { fee: stellar.INCLUSION_FEE, networkPassphrase: Networks.TESTNET })
     .addOperation(Operation.createStellarAssetContract({ asset }))
     .setTimeout(60)
     .build();

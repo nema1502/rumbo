@@ -1,17 +1,9 @@
 "use client";
-// Solo en el evento de muestra: la última credencial de este navegador, y si sigue abierta en la otra pestaña. Se pone al día sola:
-// la persona va y viene entre las dos. Lo que la usa se dibuja solo en el navegador (loadSample, en Escaner.tsx), así que se mira
-// ya en el primer dibujo.
+// Solo en el evento de muestra: la credencial de quien atiende, y si se la puede leer: porque sigue abierta en la otra pestaña, o
+// porque el escáner la volvió a abrir en esta. Se pone al día sola: la persona va y viene entre las dos. Lo que la usa se dibuja
+// solo en el navegador (loadSample, en Escaner.tsx), así que se mira ya en el primer dibujo.
 import { useCallback, useEffect, useState } from "react";
-import { isLent, lastPass, type LentPass, type SamplePass } from "@/lib/credencial-prestada.ts";
-
-function read(eventId: string): SamplePass | null {
-  try {
-    return lastPass(localStorage, eventId);
-  } catch {
-    return null;
-  }
-}
+import { isLent, knownPass, type LentPass, type SamplePass } from "@/lib/credencial-prestada.ts";
 
 export interface LentState {
   /** La última, abierta o no. */
@@ -23,9 +15,9 @@ export interface LentState {
 }
 
 export function useLentPass(eventId: string): LentState {
-  const [pass, setPass] = useState(() => read(eventId));
+  const [pass, setPass] = useState(() => knownPass(eventId));
   const look = useCallback(() => {
-    const last = read(eventId);
+    const last = knownPass(eventId);
     // Lo mismo que ya se sabía no vuelve a dibujar nada.
     setPass((before) => (JSON.stringify(before) === JSON.stringify(last) ? before : last));
     return isLent(last) ? last : null;

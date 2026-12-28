@@ -37,6 +37,15 @@ So the deal exists. What is missing is a count that both sides can believe: one 
 
 People who run free community events of about 30 to 500 people with a sponsor: meetups, hackathons, university clubs, Stellar chapters.
 
+They are many, and they repeat. Google Developer Groups has [over 1,000 chapters in more than 140 countries](https://developers.google.com/community/devfest/faq), AWS has [more than 590 user groups](https://builder.aws.com/community/user-groups), and Major League Hacking planned [over 200 student hackathons](https://blog.mlh.com/welcome-to-the-2026-hackathon-season-07-08-2025) for its 2026 season. None of them uses Rumbo: they say how common the problem is, not how big we are.
+
+## How it would pay for itself
+
+Free events stay free, for whoever organizes and for whoever comes. Rumbo would earn only when money moves:
+
+- **On what people buy** (a paid ticket, a T-shirt, a workshop), a small fee. The ticket contract already splits it in the same operation: 2.5 percent on testnet.
+- **From sponsors**, per event, for the count and the report.
+
 ## What is still a guess
 
-That a sponsor would pay per person with this. No sponsor has done it yet, and nobody outside the team has run an event on Rumbo. Those are the next two things that we want to test.
+That a sponsor would pay per person with this, and how much Rumbo can charge. No sponsor has done it yet, and nobody outside the team has run an event on Rumbo. Those are the next two things that we want to test.

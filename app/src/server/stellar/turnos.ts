@@ -7,7 +7,7 @@ import { serialized } from "../compartido.ts";
 import { solanaEnabled } from "../solana/index.ts";
 import { askFriendbot, xlmBalances } from "./cuentas.ts";
 import { sleepMs } from "./envio.ts";
-import { StaleSequence } from "./errores.ts";
+import { ExpiredTransaction, StaleSequence } from "./errores.ts";
 import { getSponsor } from "./red.ts";
 
 declare global {
@@ -30,17 +30,21 @@ export const CHANNEL_TURN = { ttlMs: 75_000, renewMs: 10_000, waitMs: 120_000 };
 /** Lo que se espera antes de volver a leer la cuenta: un ledger cierra cada cinco segundos, y los nodos se ponen al día enseguida. */
 const SEQUENCE_DELAYS_MS: readonly number[] = [1000, 3000, 5000];
 
-/** Corre `send` de nuevo mientras el número de secuencia sea viejo. Cada vez lee la cuenta, arma la transacción y la manda. */
+/**
+ * Corre `send` de nuevo mientras el número de secuencia sea viejo, y una vez más si la transacción venció sin entrar. Cada vez lee la
+ * cuenta, arma otra y la manda. Lo que venció ya esperó un minuto entero: insistir más dejaría a la persona mirando la pantalla.
+ */
 export async function withFreshSequence<T>(send: () => Promise<T>, sleep: (ms: number) => Promise<void> = sleepMs): Promise<T> {
-  for (const delay of SEQUENCE_DELAYS_MS) {
+  let hasExpired = false;
+  for (let stale = 0; ; ) {
     try {
       return await send();
     } catch (error) {
-      if (!(error instanceof StaleSequence)) throw error;
+      if (error instanceof ExpiredTransaction && !hasExpired) hasExpired = true;
+      else if (error instanceof StaleSequence && stale < SEQUENCE_DELAYS_MS.length) await sleep(SEQUENCE_DELAYS_MS[stale++]!);
+      else throw error;
     }
-    await sleep(delay);
   }
-  return send();
 }
 
 /**
