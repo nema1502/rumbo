@@ -4,6 +4,8 @@
 
 .live {
   --edge: clamp(14px, 1.9vw, 42px);
+  /* A los costados, además, lo que tapa la cámara de un celular acostado. */
+  --side: max(var(--edge), env(safe-area-inset-left), env(safe-area-inset-right));
   --number: clamp(6rem, 14vw, 20rem);
   --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
   position: fixed; inset: 0; z-index: 100; overflow: hidden; background: var(--papel); color: var(--tinta);
@@ -24,7 +26,7 @@ body:has(.live) > :is(.cabecera, .pie) { display: none; }
 /* ---------- El número ---------- */
 
 /* Va directo sobre el cielo, sin caja: lo que lo hace legible es una bruma del color del aire. */
-.live-main { position: absolute; z-index: 1; left: var(--edge); top: var(--edge); max-width: 36vw; pointer-events: none; }
+.live-main { position: absolute; z-index: 1; left: var(--side); top: var(--edge); max-width: 36vw; pointer-events: none; }
 .live-main::before {
   content: ""; position: absolute; z-index: -1; inset: -45% -18% -26% -45%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--papel) 82%, transparent) 35%, transparent);
@@ -50,8 +52,8 @@ body:has(.live) > :is(.cabecera, .pie) { display: none; }
 /* ---------- Las esquinas ---------- */
 
 .live-side, .live-corner { position: absolute; z-index: 1; bottom: var(--edge); display: grid; gap: 0.8em; transition: opacity 0.5s, transform 0.5s var(--suave); }
-.live-side { right: var(--edge); width: clamp(17em, 21vw, 24em); }
-.live-corner { left: var(--edge); justify-items: start; }
+.live-side { right: var(--side); width: clamp(17em, 21vw, 24em); }
+.live-corner { left: var(--side); justify-items: start; }
 .live-card { position: relative; padding: 1em 1.25em 1.1em; border-radius: 1.7em; }
 .live-card h2 { font-size: 1.35em; line-height: 1.12; }
 .live-card :is(ul, ol) { margin: 0; padding: 0; list-style: none; }
@@ -98,7 +100,7 @@ body:has(.live) > :is(.cabecera, .pie) { display: none; }
 /* ---------- Abajo: la cinta y los botones ---------- */
 
 .live-foot {
-  position: absolute; z-index: 3; inset: auto var(--edge) var(--edge); display: grid; justify-items: center; gap: 0.9em; pointer-events: none;
+  position: absolute; z-index: 3; inset: auto var(--side) var(--edge); display: grid; justify-items: center; gap: 0.9em; pointer-events: none;
 }
 .live-controls { pointer-events: auto; }
 .live-tape { text-align: center; font: 800 clamp(1.25rem, 2.2vw, 3.2rem)/1.2 var(--display); letter-spacing: -0.015em; }
@@ -227,7 +229,7 @@ body:has(.live) > :is(.cabecera, .pie) { display: none; }
   .live-ending ul { gap: 0.3em; margin-top: 0.7em; }
   .live[data-over][data-kind="live"] .live-foot { justify-items: end; }
 }
-/* En la mano: el número arriba, la isla en el medio y los botones donde llega el pulgar */
+/* En la mano: la isla arriba, el número abajo y los botones donde llega el pulgar */
 @media (max-width: 600px), (max-width: 860px) and (orientation: portrait) {
   .live { --number: 8.4rem; font-size: 1rem; }
   .live-stage { display: flex; flex-direction: column; gap: 10px; padding: max(16px, env(safe-area-inset-top)) var(--edge) max(14px, env(safe-area-inset-bottom)); }

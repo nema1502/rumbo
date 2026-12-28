@@ -97,16 +97,20 @@ export class McpToolError extends Error {
   }
 }
 
-const KEY_HINT = "pass organizer_key, or open the session with it (Authorization: Bearer <key> on /api/mcp, or RUMBO_ORGANIZER_KEY for the stdio bridge)";
+function keyRequired(lang: Lang) {
+  const hint = lang === "es"
+    ? "Pasá la clave del evento en organizer_key o al abrir la sesión"
+    : "Pass the event key in organizer_key or open the session with it";
+  return new McpToolError("unauthorized", `${hint} (HTTP: Authorization: Bearer <key>; stdio: RUMBO_ORGANIZER_KEY).`);
+}
 
 /** El evento del slug, si la clave (la del argumento, o la de la sesión) abre su panel. */
 async function resolveEvent(ctx: McpContext, slug: string, key: string | undefined): Promise<{ event: EventRecord; key: string }> {
+  const given = key ?? ctx.organizerKey;
+  if (!given) throw keyRequired(ctx.lang);
   // También por una dirección que el borrador tuvo antes de cambiarla.
   const event = (await findEventBySlug(ctx.repo, slug.trim()))?.event;
-  if (!event) throw new McpToolError("not_found", `There is no event with slug "${slug}".`);
-  const given = key ?? ctx.organizerKey;
-  if (!given) throw new McpToolError("unauthorized", `This tool needs the organizer key of "${event.slug}": ${KEY_HINT}.`);
-  if (!(await verifyOrganizerKey(event.id, given))) throw new McpToolError("unauthorized", `That organizer key does not open the event "${event.slug}".`);
+  if (!event || !(await verifyOrganizerKey(event.id, given))) throw keyRequired(ctx.lang);
   return { event, key: given.trim().toUpperCase() };
 }
 
@@ -219,6 +223,7 @@ export interface CreateDraftArgs {
 const FIELD_MESSAGES: Record<TemplateError, string> = {
   name: "name must have between 3 and 80 characters.",
   place: "city is required, up to 80 characters.",
+  venue: "venue must have at most 80 characters.",
   organizer: "organizer is required, up to 80 characters.",
   date: "starts_at must look like 2026-11-28T09:00 (the event's local time).",
   capacity: `capacity must be a whole number between 1 and ${MAX_CAPACITY}.`,
@@ -331,11 +336,12 @@ export async function publishDraft(ctx: McpContext, args: EventArgs) {
 export async function getEvent(ctx: McpContext, args: EventArgs & { lang?: Lang }) {
   const lang = args.lang ?? ctx.lang;
   const event = (await findEventBySlug(ctx.repo, args.event.trim()))?.event;
-  if (!event) throw new McpToolError("not_found", `There is no event with slug "${args.event}".`);
   const given = args.organizer_key ?? ctx.organizerKey;
-  const organizer = given ? await verifyOrganizerKey(event.id, given) : false;
-  if (args.organizer_key && !organizer) throw new McpToolError("unauthorized", `That organizer key does not open the event "${event.slug}".`);
-  if (!event.published && !organizer) throw new McpToolError("not_found", `There is no published event with slug "${event.slug}" (a draft is only visible with its organizer key).`);
+  const organizer = event && given ? await verifyOrganizerKey(event.id, given) : false;
+  if (args.organizer_key && !organizer) throw keyRequired(lang);
+  if (!event || (!event.published && !organizer)) {
+    throw new McpToolError("not_found", lang === "es" ? "Evento no encontrado." : "Event not found.");
+  }
 
   const [types, benefits] = await Promise.all([ctx.repo.listTicketTypes(event.id), ctx.repo.listBenefits(event.id)]);
   const tickets = await Promise.all(
@@ -423,13 +429,18 @@ function describeSummary(summary: ImportSummary, preview: GuestPreview) {
   };
 }
 
+const LINKS_CSV = "Download the links as CSV from the import screen, or GET /api/admin/<event>/importar?importacion=<run_id>&formato=csv with the organizer key, and send them yourself.";
+
 function nextAfterBatch(batch: BatchResult, runId: string): string {
   if (batch.busy) return `Another batch of this import is running right now: call continue_import with run_id "${runId}" again in a moment.`;
   if (batch.remaining > 0) return `${batch.remaining} credentials are still pending: call continue_import with run_id "${runId}" until remaining is 0. Each call prepares one batch (account, contract, email).`;
   if (batch.failed > 0) return "No credentials left to send; some failed and were retried in this batch, see failed.";
   // Sin un servicio de correo configurado nadie recibe nada: decirlo, y decir de dónde se bajan los enlaces.
   if (batch.linkOnly > 0) {
-    return "All credentials of this import were prepared, but this server has no email service configured, so nobody was emailed (see link_only). Download the links as CSV from the import screen, or GET /api/admin/<event>/importar?importacion=<run_id>&formato=csv with the organizer key, and send them yourself.";
+    return `All credentials of this import were prepared, but this server has no email service configured, so nobody was emailed (see link_only). ${LINKS_CSV}`;
+  }
+  if (batch.emailsHeld > 0) {
+    return `All credentials of this import were prepared. Some links were not emailed: those people have to confirm their address first, or a daily limit was reached (see emailsHeld). ${LINKS_CSV}`;
   }
   return "All credentials of this import were prepared and emailed.";
 }
@@ -499,7 +510,7 @@ export async function continueImport(ctx: McpContext, args: EventArgs & { run_id
   return {
     run_id: run.id,
     batch,
-    totals: totals ? { created: totals.created, activated: totals.activated, emailsSent: totals.emailsSent, emailsFailed: totals.emailsFailed, linkOnly: totals.linkOnly ?? 0, pending: status.remaining } : null,
+    totals: totals ? { created: totals.created, activated: totals.activated, emailsSent: totals.emailsSent, emailsFailed: totals.emailsFailed, linkOnly: totals.linkOnly ?? 0, emailsHeld: totals.emailsHeld ?? 0, pending: status.remaining } : null,
     next: nextAfterBatch(batch, run.id),
   };
 }
@@ -517,9 +528,11 @@ export async function resendLinks(ctx: McpContext, args: EventArgs & { batch_siz
         ? `This server has no email service yet: ${result.notConfigured} people have their credential and link, but no email went out. Each person can get their link again from the event page with their email, and an imported list has its links CSV in the organizer panel.`
         : result.remaining > 0
           ? `${result.remaining} people are left for the next batch: call resend_links again.`
-          : result.skipped > 0
-            ? `${result.skipped} people got their link less than ten minutes ago and were not emailed again.`
-            : "Everyone who has not checked in yet got their link again.",
+          : result.held > 0
+            ? `${result.held} people were not emailed: they have to confirm their address first, or a daily limit was reached. Their links can be copied from the organizer panel.`
+            : result.skipped > 0
+              ? `${result.skipped} people got their link less than ten minutes ago and were not emailed again.`
+              : "Everyone who has not checked in yet got their link again.",
   };
 }
 

@@ -59,6 +59,7 @@ async function rechazada(texto, fn, codigo) {
   }
 }
 
+const pass = await solana.getSolanaPass();
 const conn = red.getSolanaConnection();
 const server = red.serverKeypair().publicKey;
 log(`Rumbo en Solana (${red.solanaCluster()}), con programas nativos: System, Memo y SPL Token. ${new Date().toISOString()}`);
@@ -79,7 +80,6 @@ if (saldo === 0 || saldo < NECESITA) {
   process.exit(0);
 }
 
-const pass = solana.getSolanaPass();
 const a = StellarKeypair.random().publicKey();
 const b = StellarKeypair.random().publicKey();
 
