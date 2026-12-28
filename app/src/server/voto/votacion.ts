@@ -4,7 +4,7 @@ import { MINIMO_ANOTADOS } from "../../lib/voto/minimo.ts";
 import { BUSY, tryExclusive } from "../compartido.ts";
 import { BALLOT_CONTRACT_FUNCTIONS, allowEventContractInPollar } from "../pollar-politica.ts";
 import type { EventRecord, Repo } from "../repo.ts";
-import { solanaEnabled } from "../solana/index.ts";
+import { isSolanaAddress, solanaEnabled } from "../solana/index.ts";
 import { explain, voteChain, voteErrorOf } from "./contrato.ts";
 import { canCreateBallots } from "./despliegue.ts";
 import { forgetCopy } from "./lectura.ts";
@@ -79,6 +79,7 @@ export async function createBallot(repo: Repo, event: EventRecord, input: Ballot
   const outcome = await tryExclusive(turnOf(event.id), async (): Promise<CreateBallotResult> => {
     const types = await repo.listTicketTypes(event.id);
     const passes = types.map((t) => t.contractId ?? event.contractId);
+    if (passes.some(isSolanaAddress)) return { ok: false, error: "not_available" };
     // La lista de contratos queda fija al nacer: quien entre con una credencial que no está ahí no podría votar.
     if (!event.published || passes.length === 0 || passes.some((p) => !p)) return { ok: false, error: "not_published" };
     if ((await listBallots(event.id)).length >= BALLOTS_PER_EVENT) return { ok: false, error: "too_many" };

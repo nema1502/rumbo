@@ -9,6 +9,7 @@ import { serialized } from "../compartido.ts";
 import { baseUrl } from "../env.ts";
 import { arrivalOf, type Arrival } from "../evento/llegada.ts";
 import { isListOnly } from "../evento/por-lista.ts";
+import { isSolanaAddress } from "../solana/index.ts";
 import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { getRepo, type EventRecord, type PassView } from "../repo.ts";
 import { isPermanentContractError, type AuthSigner } from "../stellar.ts";
@@ -89,7 +90,7 @@ export type GiveResult = BadgeAnswer | { state: "off" | "outside" };
  * - outside: la puerta no la leyó.
  */
 export async function giveBadge(view: PassView): Promise<GiveResult> {
-  if (!(await badgesReady())) return { state: "off" };
+  if (isSolanaAddress(view.contractId) || !(await badgesReady())) return { state: "off" };
   const saved = await findBadge(view.pass.id);
   if (saved) return { state: "ready", badge: await shown(view, saved), isNew: false };
   const { contractId } = view;
@@ -136,7 +137,7 @@ export type MoveResult = { ok: true; badge: BadgeView } | { ok: false; error: "n
 /** Se la lleva a su billetera. Es una sola vez, y lo cuida el contrato. */
 export async function moveBadge(view: PassView, wallet: unknown): Promise<MoveResult> {
   if (!isWallet(wallet) || wallet === view.pass.account) return { ok: false, error: "wallet" };
-  if (!(await badgesReady())) return { ok: false, error: "none" };
+  if (isSolanaAddress(view.contractId) || !(await badgesReady())) return { ok: false, error: "none" };
   return serialized(`badge:${view.pass.id}`, async () => {
     const saved = await findBadge(view.pass.id);
     if (!saved) return { ok: false, error: "none" };
