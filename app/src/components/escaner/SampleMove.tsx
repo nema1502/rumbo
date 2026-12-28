@@ -32,7 +32,7 @@ export function SampleMove({ snapshot, last, isOpening, isSaving, clockOffsetMs,
   const move = stationMove(last, atGate && following !== null);
 
   async function read() {
-    const lent = look();
+    const lent = await look();
     if (lent) onRead(await lentPayload(lent, gate?.station ?? null, Date.now() + clockOffsetMs));
   }
 

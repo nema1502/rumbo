@@ -5,14 +5,22 @@ import type { T } from "@/i18n/index.ts";
 import { chainIsSolana } from "@/lib/cadena.ts";
 import type { ReportContract } from "@/server/informe/auspicio.ts";
 
-/** `isMadeUp`: a la gente de este evento la hizo un programa. */
-export function ReportCheck({ t, contracts, isMadeUp = false }: { t: T; contracts: readonly ReportContract[]; isMadeUp?: boolean }) {
+interface ReportCheckProps {
+  t: T;
+  contracts: readonly ReportContract[];
+  /** A la gente de este evento la hizo un programa. */
+  isMadeUp?: boolean;
+  /** La plata la puso quien auspicia desde su celular: a su gente la contaron los que autorizó esa persona, y no quien organiza. */
+  isSponsorCounting?: boolean;
+}
+
+export function ReportCheck({ t, contracts, isMadeUp = false, isSponsorCounting = false }: ReportCheckProps) {
   const isSolana = chainIsSolana();
   const isNumbered = contracts.some(({ benefits }) => benefits.length > 0);
   return (
     <div className="report-check">
       <h2 id="comprobar">{t("pozo.comprobalo")}</h2>
-      <Proofs title={t("pozo.prueba.titulo")} items={[t("informe.prueba.unaVez"), t("pozo.prueba.nombres")]} areTrue />
+      <Proofs title={t("pozo.prueba.titulo")} items={[t("informe.prueba.unaVez"), ...(isSponsorCounting ? [t("informe.prueba.auspicio")] : []), t("pozo.prueba.nombres")]} areTrue />
       <Proofs title={t("pozo.noPrueba.titulo")} items={[...(isMadeUp ? [t("pozo.cuenta.scripted")] : []), t("informe.noPrueba.puerta"), t("pozo.noPrueba.celulares")]} />
       <section className="report-wide">
         <h3>{t("pozo.contar.titulo")}</h3>

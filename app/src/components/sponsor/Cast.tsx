@@ -15,10 +15,13 @@ const SHOULDERS = 158;
 /** Con estilo y no con un atributo: así, cuando se llena una fila, lo de atrás se corre en vez de saltar. */
 export const standAt = ({ x, y }: Seat) => ({ transform: `translate(${round(x)}px, ${round(y)}px)` });
 
-/** Cada persona del elenco, una sola vez: las de la foto son copias, y así cien pesan casi lo mismo que veinte. */
-export const Cast = ({ people, className = "" }: { people: number; className?: string }) => (
+/**
+ * Cada persona del elenco, una sola vez: las de la foto son copias, y así cien pesan casi lo mismo que veinte. `seeds`: otro elenco, si se
+ * sabe quiénes son.
+ */
+export const Cast = ({ people, className = "", seeds = CAST }: { people: number; className?: string; seeds?: readonly string[] }) => (
   <defs>
-    {CAST.slice(0, people).map((seed, i) => (
+    {seeds.slice(0, people).map((seed, i) => (
       <symbol key={seed} id={`cast-${i}`} className={`cast ${className}`} viewBox={`0 ${-PAPER.above} ${PAPER.width} ${PAPER.height}`}>
         <Figure look={lookOf(seed)} />
       </symbol>

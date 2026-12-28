@@ -11,6 +11,12 @@ function medida(elemento) {
   return { x: x + width / 2, y: y + height / 2, ancho: width };
 }
 
+/** Los dibujos de una escena que van en esta pantalla y en este idioma: los otros no se bajan. */
+function dibujosDe(escena) {
+  const deOtraPantalla = ancha.matches ? ".gente-de-celular" : ".final-pared, .final-qr";
+  return [...escena.querySelectorAll("img")].filter((dibujo) => !dibujo.closest(deOtraPantalla) && (!dibujo.lang || dibujo.lang === document.documentElement.lang));
+}
+
 // ---------- Echar a andar una escena ----------
 
 /** Sus animaciones, que esperan en pausa en el primer cuadro. Se guardan para poder verla otra vez. */
@@ -72,6 +78,17 @@ async function contarGente() {
     await espera(ENTRE_FILAS);
   }
 }
+
+// Quien mira también puede auspiciar, con plata de prueba. Se le pregunta a la app cuando la escena está por asomar: si no lo ofrece, o
+// esta copia de la portada no la tiene al lado, no sale nada.
+const puerta = document.querySelector(".auspicio-puerta");
+const porAuspiciar = new IntersectionObserver(async ([{ isIntersecting }]) => {
+  if (!isIntersecting) return;
+  porAuspiciar.disconnect();
+  const { deal } = await fetch("/api/auspiciar").then((r) => r.json()).catch(() => ({}));
+  puerta.hidden = !deal;
+}, { rootMargin: "0px 0px 100% 0px" });
+porAuspiciar.observe(document.querySelector(".auspicio"));
 
 // ---------- 5. El voto secreto ----------
 
@@ -161,17 +178,29 @@ const escenas = [...document.querySelectorAll(".escena")];
 const alPasar = { lectura: leer, auspicio: contarGente };
 let termina = 0; // cuándo termina lo que se está viendo, en ms desde que abrió la página
 
+/** Pide sus dibujos. Con la red lenta, la escena los espera en su primer cuadro: así nunca se ve un hueco. Pero no para siempre. */
+const LA_RED_NO_LLEGA = 2500; // en ms
+async function conSusDibujos(escena) {
+  escena.classList.add("cerca"); // hasta acá, viaje.css no los mostraba, y lo que no se muestra no se pide
+  const dibujos = dibujosDe(escena);
+  for (const dibujo of dibujos) dibujo.loading = "eager";
+  await Promise.race([Promise.allSettled(dibujos.map((dibujo) => dibujo.decode())), espera(LA_RED_NO_LLEGA)]);
+  escena.classList.add("lista"); // aparece lo que en el primer cuadro sería un hueco (viaje.css)
+}
+
 const vigia = new IntersectionObserver((cambios) => {
   for (const { target, isIntersecting } of cambios) {
     if (!isIntersecting) continue;
     vigia.unobserve(target);
-    const escena = target.closest(".escena");
-    termina = performance.now() + (escena === lectura ? DURA_LA_LECTURA : 900);
-    if (quieto.matches) continue;
-    andar(escena);
-    for (const [nombre, hacer] of Object.entries(alPasar)) if (escena.classList.contains(nombre)) hacer();
+    if (!quieto.matches) pasar(target.closest(".escena"));
   }
 }, { threshold: 0.5 });
+async function pasar(escena) {
+  await conSusDibujos(escena);
+  termina = performance.now() + (escena === lectura ? DURA_LA_LECTURA : 900);
+  andar(escena);
+  for (const [nombre, hacer] of Object.entries(alPasar)) if (escena.classList.contains(nombre)) hacer();
+}
 for (const dibujo of document.querySelectorAll(".lamina, .cielos, .final-isla")) vigia.observe(dibujo);
 
 // La barra del celular toma el color de la escena que toca el borde de arriba: el cielo sigue hasta donde termina la pantalla.
@@ -193,7 +222,7 @@ for (const seccion of document.querySelectorAll("main > section")) {
 // Para que la isla se pinte antes, las demás escenas esperan sin dibujarse (content-visibility, en viaje.css). Cuando ya cayó se arman
 // de a una, en los ratos libres: así nada se traba al deslizar, y quien escucha la página las tiene todas.
 const LA_ISLA_YA_CAYO = 2800; // en ms
-const ratoLibre = () => new Promise((listo) => (window.requestIdleCallback ? requestIdleCallback(listo, { timeout: 1500 }) : setTimeout(listo, 150)));
+const ratoLibre = (aLoSumo = 1500) => new Promise((listo) => (window.requestIdleCallback ? requestIdleCallback(listo, { timeout: aLoSumo }) : setTimeout(listo, Math.min(aLoSumo, 150))));
 
 /** Un rato libre que no corte lo que se está viendo: el amanecer se pinta cuadro por cuadro, y ahí no hay ninguno. */
 async function sinInterrumpir() {
@@ -201,15 +230,34 @@ async function sinInterrumpir() {
   await ratoLibre();
 }
 
-addEventListener("load", async () => {
-  if (!quieto.matches) await espera(LA_ISLA_YA_CAYO);
+const yaCayo = new Promise((listo) => addEventListener("load", () => setTimeout(listo, quieto.matches ? 0 : LA_ISLA_YA_CAYO)));
+yaCayo.then(async () => {
   for (const escena of escenas) {
     await sinInterrumpir();
     escena.style.contentVisibility = "visible";
-    for (const dibujo of escena.querySelectorAll('img[loading="lazy"]')) {
-      await sinInterrumpir();
-      if (dibujo.offsetParent) dibujo.loading = "eager"; // los que esta pantalla no muestra, no se bajan
-    }
   }
+});
+
+// Sus dibujos, de a poco. Los de las dos que siguen, apenas cayó la isla: son tres, y el primer deslizamiento no tiene nada que preparar.
+// Los de las demás, cuando asoma la anterior: quien no baja, no los baja.
+yaCayo.then(async () => {
+  for (const escena of escenas.slice(0, 2)) {
+    await ratoLibre();
+    conSusDibujos(escena);
+  }
+});
+const seAcerca = new IntersectionObserver((cambios) => {
+  for (const { target, isIntersecting } of cambios) {
+    if (!isIntersecting) continue;
+    seAcerca.unobserve(target);
+    ratoLibre(300).then(() => conSusDibujos(target));
+  }
+}, { rootMargin: "80% 0px" });
+const empiezaABajar = new Promise((listo) => {
+  if (scrollY || location.hash) listo(); // volvió a donde estaba, o vino a algo de más abajo
+  for (const senia of ["scroll", "wheel", "touchmove", "keydown"]) addEventListener(senia, listo, { once: true, passive: true });
+});
+empiezaABajar.then(() => {
+  for (const escena of escenas) if (!escena.matches(".cerca")) seAcerca.observe(escena);
 });
 })();

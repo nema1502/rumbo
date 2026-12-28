@@ -143,6 +143,16 @@ The panel updates itself every five seconds: how many passes there are, how many
 
 ![The sample event's panel](img/en-panel.png)
 
+### If a sponsor pays per person
+
+Add **The sponsor** to your island before you publish: it cannot be added later. Then, in the panel, under **A sponsorship paid per person**:
+
+1. Write how much they pay per person and for how many people, up to 100 test USDC in total.
+2. Tap **Let the sponsor put it in** and send them the link. It is for the first phone that uses it.
+3. They put the money in from their phone. On the day, they authorize each phone at the gate from there, by comparing six letters. You can't do it for them, and neither can we.
+
+Only people who show their pass open on their own phone count. With a printed pass, or by hand, they get in and don't count. It is all test money. [What it proves and what it does not](../presence.md#at-the-door-of-the-app).
+
 ## The live screen
 
 In the panel, **Live screen** opens the island so you can project it in the room: how many people are inside, in huge numbers, and each person who comes in crosses the bridge. It also shows what each table handed out, how much the sponsor paid and how many votes there are.

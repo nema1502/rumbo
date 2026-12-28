@@ -8,7 +8,7 @@ import { APP_DIR } from "./lib/entorno.mjs";
 
 const { default: config } = await import("../next.config.ts");
 
-const PRIVADAS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
+const PRIVADAS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/auspiciar/:token", "/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
 // Las que tienen formularios que se pueden mandar antes de que cargue la página
 const CON_FORMULARIO = ["/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/inscripcion"];
 
@@ -20,6 +20,9 @@ for (const [ruta, referente, camara = "camera=()"] of [
   ["/e/feria?vista=1", "no-referrer"],
   ["/scan", "no-referrer", "camera=(self)"],
   ["/scan/puerta", "no-referrer", "camera=(self)"],
+  // El juego lo abre cualquiera; el enlace de quien auspicia un evento lleva su secreto en la dirección.
+  ["/auspiciar", "strict-origin-when-cross-origin"],
+  ["/auspiciar/secreto", "no-referrer"],
 ]) {
   test(`protección efectiva de ${ruta}`, async () => {
     const { headers } = await nextTesting.unstable_getResponseFromNextConfig({ url: `https://example.com${ruta}`, nextConfig: config });
@@ -95,6 +98,8 @@ test("robots.txt no deja indexar las credenciales, la verificación, los stands,
   const robots = readFileSync(`${APP_DIR}/public/robots.txt`, "utf8");
   assert.match(robots, /^User-agent: \*$/m);
   for (const ruta of ["/p", "/v", "/stand", "/vivo", "/admin", "/entrar", "/confirmar", "/cuenta", "/api", "/scan"]) assert.match(robots, new RegExp(`^Disallow: ${ruta}$`, "m"), ruta);
+  // El enlace de quien auspicia no. El juego, que vive en /auspiciar, sí.
+  assert.match(robots, /^Disallow: \/auspiciar\/$/m);
   assert.ok(!/^Disallow: \/$/m.test(robots), "la landing y la página del evento sí se indexan");
   assert.match(robots, /^Sitemap: https:\/\/rumbo-eventos\.vercel\.app\/sitemap\.xml$/m);
 });

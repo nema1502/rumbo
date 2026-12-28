@@ -41,8 +41,10 @@ test("lo que se dice del taller es toda la verdad, y no hay que ir a buscarla: f
   const scene = /<section class="escena auspicio"[\s\S]*?<\/section>/.exec(page)[0];
   assert.match(scene, /de antes de Rumbo, repetido con auspicio y plata de prueba/);
   assert.match(scene, /from before Rumbo, replayed with a test sponsor and test money/);
-  assert.match(page, /49 signed up, 35 came/);
+  assert.match(page, /49 confirmed, 35 came/);
   assert.match(page, /Rumbo todavía no operó ningún evento en vivo[\s\S]*Rumbo has not run a live event yet/);
+  // Y dónde se probó el escáner sin señal: lo mismo que docs/status.md
+  assert.match(page, /Sin señal, el escáner se probó en Chrome y en <a [^>]*>un Android<\/a>\. Falta un iPhone\.[\s\S]*tested in Chrome and on <a [^>]*>an Android phone<\/a>\. An iPhone is still missing\./);
 });
 
 test("los cuatro mundos que se eligen son islas de la app, y cada uno abre la suya", async () => {
@@ -87,7 +89,7 @@ function visibleWords(html, lang) {
   for (const [token, close, name, rest] of html.matchAll(/<!--[\s\S]*?-->|<(\/?)([\w-]+)([^>]*)>|[^<]+/g)) {
     if (token.startsWith("<!--")) continue;
     if (!name) {
-      if (!open.some(({ hides }) => hides)) words.push(...token.replaceAll("&nbsp;", " ").split(/\s+/).filter((word) => /\p{L}/u.test(word)));
+      if (!open.some(({ hides }) => hides)) words.push(...token.replaceAll("&nbsp;", " ").replaceAll("&amp;", "&").split(/\s+/).filter((word) => /\p{L}/u.test(word)));
     } else if (close) open.splice(open.findLastIndex((tag) => tag.name === name));
     else if (!rest.endsWith("/") && !/^(?:img|br|meta|link)$/.test(name)) open.push({ name, hides: isHidden(token) });
   }
@@ -104,6 +106,47 @@ test("se lee de un vistazo: hasta 35 palabras en la primera pantalla y hasta 250
   assert.ok(visibleWords(first, "en").includes("game."), "la cuenta no está leyendo la página");
 });
 
+test("la primera pantalla dice de qué se trata, qué hace Stellar y que todo es de prueba, y lo primero que ofrece es probarlo", () => {
+  const first = page.slice(page.indexOf("<main>"), page.indexOf("</section>"));
+  const [, line] = /<p class="portada-linea">([\s\S]*?)<\/p>/.exec(first);
+  // Cada pedazo de la frase se enciende cuando la aguja señala dónde pasa: isla.js
+  for (const step of ["gate", "food", "fountain"]) assert.equal(line.split(`data-paso="${step}"`).length - 1, 2, `${step}: una vez por idioma`);
+  const textOf = (html) => [...html.matchAll(/(?:^|>)([^<>]*)/g)].map(([, text]) => text).join("");
+  const says = (lang) => textOf(new RegExp(`<span lang="${lang}">([\\s\\S]*?)</span>\\s*(?:<span lang|$)`).exec(line)[1]);
+  assert.match(says("es"), /escaneo.*almuerzo.*auspicio paga por quien vino/);
+  assert.match(says("en"), /scan.*lunch.*[Ss]ponsors pay for who came/);
+  // Stellar cuenta y también paga, y hoy es la red de prueba. El sello abre la hoja que lo explica
+  assert.match(first, /class="sello-stellar" popovertarget="stellar"[\s\S]*?Contado y pagado en[\s\S]*?Counted &amp; paid on[\s\S]*?alt="Stellar"[\s\S]*?de prueba[\s\S]*?testnet/);
+  // La gente de la isla es inventada, y se lee al lado de la cuenta
+  assert.match(first, /class="isla-cuenta"[\s\S]*?adentro, de juego[\s\S]*?in, all pretend/);
+  const [play, build] = [...first.matchAll(/<a class="boton [\s\S]*?<\/a>/g)].map(([link]) => link);
+  assert.match(play, /boton-primario[\s\S]*Probalo <small>1 minuto<[\s\S]*Play it <small>1 minute</);
+  assert.match(build, /href="\/armar" data-armar[\s\S]*Gratis[\s\S]*Free/);
+  // Y al final se llama igual: es el mismo evento
+  const last = page.slice(page.indexOf('<section class="escena final"'));
+  assert.match(last, /href="\/e\/hackaton-de-la-comunidad\?lang=es"[^>]*><span lang="es">Probalo en 1 minuto<\/span><span lang="en">Play it in 1 minute</);
+  // La pausa va en la cabecera: ahí ningún globo de la isla la tapa
+  assert.match(page.slice(page.indexOf("<header"), page.indexOf("</header>")), /class="boton-icono isla-pausa"/);
+});
+
+test("de entrada se baja solo lo de la primera pantalla: los dibujos de cada escena se piden cuando está por verse", () => {
+  const first = page.slice(page.indexOf("<main>"), page.indexOf("</section>"));
+  const eager = [...first.matchAll(/<img [^>]*src="([^"]+)"[^>]*>/g)].filter(([image]) => !image.includes('loading="lazy"')).map(([, src]) => src);
+  assert.deepEqual(eager, ["assets/stellar-logo-blanco.svg"], "el logo de día se pide si se elige un mundo de día");
+  // Hasta que viaje.js les pone "cerca", las escenas no muestran sus dibujos, y lo que no se muestra no se pide. Sin JavaScript se ven todos
+  assert.match(read("viaje.css"), /^\.js \.escena:not\(\.cerca\) img \{ display: none; \}$/m);
+  assert.match(read("viaje.css"), /^\.js \.escena:not\(\.cerca\) \.faroles i \{ background-image: none; \}$/m);
+  // Y se los pone de a una: cuando se la está viendo, cuando asoma la anterior y, a las dos que siguen, cuando ya cayó la isla
+  const script = read("viaje.js");
+  assert.equal(script.split('classList.add("cerca")').length - 1, 1);
+  assert.match(script, /async function conSusDibujos\(escena\) \{\s*escena\.classList\.add\("cerca"\)/);
+  assert.deepEqual([...script.matchAll(/^.*\bconSusDibujos\((?!escena\) \{).*$/gm)].map(([line]) => line.trim()), ["await conSusDibujos(escena);", "conSusDibujos(escena);", "ratoLibre(300).then(() => conSusDibujos(target));"]);
+  assert.match(script, /yaCayo\.then\(async \(\) => \{\s*for \(const escena of escenas\.slice\(0, 2\)\) \{\s*await ratoLibre\(\);\s*conSusDibujos\(escena\);/);
+  assert.match(script, /empiezaABajar\.then\(\(\) => \{\s*for \(const escena of escenas\) if \(!escena\.matches\("\.cerca"\)\) seAcerca\.observe\(escena\);/);
+  // Y las otras dos islas, cuando alguien se acerca a la que se ve
+  assert.doesNotMatch(read("isla.js"), /setTimeout\(bajarLasOtras/);
+});
+
 test("los enlaces de la prueba, de la muestra y del taller son los que tienen que ser, en cada idioma", () => {
   for (const [es, en] of [
     ["/e/hackaton-de-la-comunidad?lang=es", "/e/community-hackathon?lang=en"],
@@ -117,8 +160,8 @@ test("los enlaces de la prueba, de la muestra y del taller son los que tienen qu
   assert.doesNotMatch(page, /\/e\/hackaton-comunidad\b/, "ese evento es el viejo");
   // Cada botón abre una hoja que existe, ninguna queda sin el suyo, y todas se cierran también con un botón
   const [cards, sheets, closers] = [/popovertarget="(\w+)">/g, /<section class="hoja" id="(\w+)"/g, /popovertarget="(\w+)" popovertargetaction="hide"/g].map((pattern) => [...page.matchAll(pattern)].map(([, id]) => id).sort());
-  assert.equal(cards.length, 8, "las siete del final y la del taller");
-  assert.deepEqual(cards, sheets);
+  assert.equal(cards.length, 9, "las siete del final, la del taller y, otra vez, la de Stellar en la primera pantalla");
+  assert.deepEqual([...new Set(cards)], sheets);
   assert.deepEqual(closers, sheets);
 });
 
