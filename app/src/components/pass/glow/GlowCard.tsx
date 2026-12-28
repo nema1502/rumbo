@@ -13,7 +13,8 @@ import { FlatMap } from "@/world/FlatMap.tsx";
 import type { OptionalPlaceId, WorldLook } from "@/world/types.ts";
 import type { Glow } from "../day.ts";
 import { filmStory } from "./film.ts";
-import { dressOf, keepFinish, keptFinish, type FinishId } from "./finish.ts";
+import { decodeCharacter } from "../../aura/person/look.ts";
+import { FINISHES, dressOf, keepFinish, keptFinish, type FinishId } from "./finish.ts";
 import { FinishPicker } from "./FinishPicker.tsx";
 import "./glow.css";
 import { mountGlow, type GlowHandle } from "./glow.ts";
@@ -53,6 +54,7 @@ interface Story {
 }
 
 interface GlowCardProps {
+  character?: string;
   look: WorldLook;
   places: readonly OptionalPlaceId[];
   /** Quiénes estaban cuando entró. */
@@ -75,7 +77,7 @@ interface GlowCardProps {
   seal?: (stage: SealStage) => ReactNode;
 }
 
-export function GlowCard({ look, places, others, place, hour, glow, words, lead, title, action, foot, seal }: GlowCardProps) {
+export function GlowCard({ character, look, places, others, place, hour, glow, words, lead, title, action, foot, seal }: GlowCardProps) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const paint = useRef<GlowHandle | null>(null);
@@ -86,7 +88,10 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
   /** Con la historia abierta la credencial queda tapada, y el video ya no espera a que esté quieta. */
   const isCovered = useRef(false);
   /** El que tocó, y el que tiene puesto: cambia recién cuando la credencial está de canto. */
-  const [picked, setPicked] = useState<FinishId>(keptFinish);
+  const [picked, setPicked] = useState<FinishId>(() => {
+    const chosen = decodeCharacter(character);
+    return chosen ? FINISHES[chosen.finish]! : keptFinish();
+  });
   const [worn, setWorn] = useState(picked);
   const [isTurning, setTurning] = useState(false);
   const turning = useRef<Promise<void> | null>(null);
@@ -256,7 +261,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
             </p>
           )}
           <div className="glow-person">
-            <Person seed={words.name} pose="wave" glow={4} soft={worn === "black"} />
+            <Person seed={words.name} code={character} pose="wave" glow={4} soft={worn === "black"} />
           </div>
           <Name className="glow-name" data-dato>
             {plate.lines.map((line) => (
