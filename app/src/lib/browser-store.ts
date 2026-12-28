@@ -39,15 +39,25 @@ export function keepsCookies(): boolean {
   return isKept;
 }
 
-/** El nombre de la ventana: pasa de una página a la que sigue en la misma pestaña, y ninguna otra lo ve. */
+/** Lo de esta pestaña, que se va con ella. Null si no deja guardar nada. */
+export function tabStore(): Store | null {
+  const own = open("sessionStorage");
+  return keeps(own) ? own : null;
+}
+
+/**
+ * El nombre de la ventana pasa a la página que sigue en la misma pestaña, y también a la de otro sitio, si desde acá se va a uno. Por eso
+ * se vacía al leerlo: entra una sola cosa, y la recibe una sola página.
+ */
 const windowName: Store = {
-  getItem: () => window.name || null,
+  getItem() {
+    const text = window.name;
+    window.name = "";
+    return text || null;
+  },
   setItem: (_key, text) => void (window.name = text),
   removeItem: () => void (window.name = ""),
 };
 
-/** Lo de esta pestaña, que se va con ella. Donde no dejan guardar nada queda su nombre, y entra una sola cosa. */
-export function tabStore(): Store {
-  const own = open("sessionStorage");
-  return keeps(own) ? own : windowName;
-}
+/** Para decirle algo a la página que sigue en esta pestaña, aunque el navegador no guarde nada. */
+export const nextPage = (): Store => tabStore() ?? windowName;

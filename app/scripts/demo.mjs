@@ -6,7 +6,8 @@
 //   2. runs setup:dev, which only does what is missing: the accounts, the test USDC and two contracts of this clone,
 //   3. runs the seed, which only creates what is missing: the sample event with its tickets and benefits,
 //   4. starts the app, opens every page once so that they are compiled, and prints the links to open. Meanwhile, apart, it
-//      makes the guided sample event (evento-auspicio.mjs) and opens its sponsorship. If that fails, the rest works the same.
+//      makes the guided sample event (evento-auspicio.mjs), opens its sponsorship, and then makes the practice event where anyone
+//      can be the sponsor (evento-practica.mjs). If that fails, the rest works the same.
 //
 // It keeps running until Ctrl+C. Where the app runs is written to data/demo.json, and pnpm verify reads it from there.
 import { spawn, spawnSync } from "node:child_process";
@@ -34,9 +35,11 @@ const startedAt = Date.now();
 const seconds = () => `${Math.round((Date.now() - startedAt) / 1000)} s`;
 let server = null;
 let guided = null;
+let practice = null;
 let stateFile = null;
 
 function stop(code) {
+  stopTree(practice);
   stopTree(guided);
   stopTree(server);
   if (stateFile) rmSync(stateFile, { force: true });
@@ -93,6 +96,23 @@ function prepareGuided(logFile) {
     void finished.then(() => ready(false));
   });
   return { published, finished };
+}
+
+/**
+ * Makes the practice event, where anyone sponsors with a key of their own. It goes after the guided one: two processes sending at the
+ * same time only wait for each other. Never fails: it ends with null, or with why not.
+ */
+function preparePractice(logFile) {
+  let output = "";
+  practice = spawn(process.execPath, [join(APP_DIR, "scripts", "evento-practica.mjs"), "--app-running"], { cwd: APP_DIR, env: process.env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+  for (const stream of [practice.stdout, practice.stderr]) stream.setEncoding("utf8").on("data", (chunk) => (output += chunk));
+  return new Promise((done) => {
+    practice.on("error", (error) => done(error.message));
+    practice.on("close", (code) => {
+      writeFileSync(join(APP_DIR, logFile), output, "utf8");
+      done(code === 0 ? null : (/It did not finish: (.+)/.exec(output)?.[1] ?? `it stopped with code ${code}`));
+    });
+  });
 }
 
 /** The two contracts that this clone's deployment points to, or null if there is no deployment yet. */
@@ -164,6 +184,7 @@ async function main() {
 
   mkdirSync(join(APP_DIR, "data"), { recursive: true });
   const guidedLog = "data/demo-guided.log";
+  const practiceLog = "data/demo-practice.log";
   const { published, finished } = prepareGuided(guidedLog);
 
   // The organizer's key and the station codes live in this clone's database. The server is not running yet.
@@ -254,12 +275,16 @@ To try that one by hand:
 To run the whole journey by itself and see every transaction: pnpm verify, in another terminal.
 To see the secret vote for the people who checked in, and what its contract refuses: pnpm vote (a minute and a half).
 To see a sponsor pay per person, and six attempts to cheat refused: pnpm presence (about three minutes).
-To see the same through the app, from publishing the event to the payment: pnpm door (about two and a half minutes).
+To see the same through the app, also with a sponsor whose key only they have: pnpm door (about four and a half minutes).
 The app's log is in app/${logFile}. Ctrl+C stops everything.`);
 
   void finished.then((problem) => {
     if (problem) console.log(`\nThe guided sample event is missing something: ${problem}\nThe rest of the demo works the same. Run pnpm demo:sponsor to continue it. Its log is in app/${guidedLog}.`);
     else console.log(`\nThe sponsorship of the guided event is open, and its vote and its report are ready: ${guidedUrl}`);
+    return preparePractice(practiceLog);
+  }).then((problem) => {
+    if (problem) console.log(`\nThe practice event for sponsors is not ready: ${problem}\nRun pnpm practice to continue it. Its log is in app/${practiceLog}.`);
+    else console.log(`\nYou can be the sponsor too, with a key that stays in your browser: ${base}/auspiciar?lang=en`);
   });
 
   // While you read that: the pages and routes of the next steps, so that the first click does not wait for them to
@@ -279,6 +304,7 @@ The app's log is in app/${logFile}. Ctrl+C stops everything.`);
     "/pozo/none/1",
     "/informe/none",
     "/votacion/none",
+    "/api/auspiciar",
   ];
   for (const path of next) await fetch(`${base}${path}`, { signal: AbortSignal.timeout(120_000) }).catch(() => {});
 }
