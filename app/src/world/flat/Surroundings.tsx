@@ -83,7 +83,7 @@ function Planets({ c }: { c: Paint }) {
         <path d="M6-20A21 21 0 0 1 6 20 26 26 0 0 0 6-20Z" fill={c("accentDark")} />
         <path d="M-18-10C-34-2-38 6-33 10-24 17 24 3 33-9 37-15 30-18 17-13" fill="none" stroke={c("creamShade")} strokeWidth="3.4" strokeLinecap="round" />
       </g>
-      <g transform="translate(193 119) scale(1.3)">
+      <g className="flat-moon" transform="translate(193 119) scale(1.3)">
         <circle r="13" fill={c("shoreDark")} />
         <path d="M-9-9A13 13 0 0 1 9 9 16 16 0 0 0-9-9Z" fill={c("shore")} opacity=".5" />
         <path d="M-4 3h.1M4 6h.1M-1-5h.1" stroke={c("shore")} strokeWidth="4" strokeLinecap="round" opacity=".6" />

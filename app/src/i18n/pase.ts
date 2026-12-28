@@ -30,6 +30,11 @@ export const pase = {
     "pase.imagen": "Tu historia para compartir. No lleva tu QR.",
     "pase.guardar": "Guardar",
     "pase.cerrar": "Cerrar",
+    // Las fichas para cambiarle el acabado: a la vista no dicen nada, esto lo lee el lector de pantalla
+    "pase.acabado": "Acabado de tu credencial",
+    "pase.acabado.black": "Negra",
+    "pase.acabado.color": "Del color del evento",
+    "pase.acabado.chrome": "De cromo",
 
     // El QR, siempre a un toque
     "pase.verQr": "Mostrar mi QR",
@@ -77,6 +82,10 @@ export const pase = {
     "pase.imagen": "Your story to share. Your QR code is not in it.",
     "pase.guardar": "Save",
     "pase.cerrar": "Close",
+    "pase.acabado": "Finish of your pass",
+    "pase.acabado.black": "Black",
+    "pase.acabado.color": "In the event color",
+    "pase.acabado.chrome": "Chrome",
 
     "pase.verQr": "Show my QR code",
     "pase.verIsla": "Cross to the island",

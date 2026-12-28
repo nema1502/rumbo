@@ -216,6 +216,8 @@ for (const seccion of document.querySelectorAll("main > section")) {
   bordeDeArriba.observe(seccion);
   porAsomar.observe(seccion);
 }
+// El pie es de noche: en un iPhone, lo que se ve debajo de la página es ese fondo.
+porAsomar.observe(document.querySelector(".creditos"));
 
 // ---------- Que al bajar ya estén ----------
 
