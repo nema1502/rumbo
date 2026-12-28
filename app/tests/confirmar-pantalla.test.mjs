@@ -9,9 +9,9 @@ const pieza = (type) => (props) => ({ type, props: { ...props, children: [props.
 const PIEZAS = {
   "next/link": { default: "a" },
   "@/components/album/EmptySea.tsx": { RUMBO_LOOK: {} },
-  "@/components/aura/Scene.tsx": { Scene: pieza("Scene") },
-  "@/components/aura/Why.tsx": { Why: "Why" },
-  "@/components/aura/camera.ts": { tick() {} },
+  "@/components/scene/Scene.tsx": { Scene: pieza("Scene") },
+  "@/components/scene/Why.tsx": { Why: "Why" },
+  "@/components/scene/camera.ts": { tick() {} },
   "@/components/lost/LostScene.tsx": { LostScene: pieza("LostScene") },
   "./LoginIsland.tsx": { LoginIsland: "LoginIsland" },
 };

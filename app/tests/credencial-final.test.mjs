@@ -35,12 +35,12 @@ const tourWith = (...done) => {
 function openPass({ tour = null, litBefore, ...state }) {
   const now = { benefits: [], ...state, tour };
   const scene = componente("components/pass/PassScene.tsx", {
-    "@/components/aura/Big.tsx": { Big: "Big" },
-    "@/components/aura/BigName.tsx": { BigName: "BigName" },
-    "@/components/aura/Dial.tsx": { Dial: "Dial" },
-    "@/components/aura/Person.tsx": { Person: "Person" },
-    "@/components/aura/Scene.tsx": { Scene: ({ action, children }) => ({ type: "Scene", props: { children: [children, action] } }) },
-    "@/components/aura/SceneBar.tsx": { SceneBar: "SceneBar" },
+    "@/components/scene/Big.tsx": { Big: "Big" },
+    "@/components/scene/BigName.tsx": { BigName: "BigName" },
+    "@/components/scene/Dial.tsx": { Dial: "Dial" },
+    "@/components/scene/Person.tsx": { Person: "Person" },
+    "@/components/scene/Scene.tsx": { Scene: ({ action, children }) => ({ type: "Scene", props: { children: [children, action] } }) },
+    "@/components/scene/SceneBar.tsx": { SceneBar: "SceneBar" },
     "@/components/evento/CredencialAlDia.tsx": { useEstadoCredencial: () => now },
     "@/components/evento/QrRotante.tsx": { useQr: () => ({ restaban: 12 }) },
     "@/components/world/path/usePassDay.ts": { usePassDay: (path) => ({ ...path, checkedIn: now.checkedIn, benefits: [], isCounted: false, cards: [] }) },

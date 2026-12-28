@@ -3,7 +3,7 @@
 // explicación, y otra vez cada vez que cambia algo.
 import { useEffect, useRef, useState } from "react";
 import { useCardNews } from "@/components/world/path/card-news.ts";
-import { Pop } from "@/components/aura/Pop.tsx";
+import { Pop } from "@/components/scene/Pop.tsx";
 import { ToolFace } from "@/components/pass/ToolFace.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { copiaActual, guardar, type Copia } from "@/lib/credencial-local.ts";

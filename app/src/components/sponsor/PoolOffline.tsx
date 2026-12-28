@@ -1,7 +1,7 @@
 // Stellar no contestó. No se inventa ningún número: la aguja busca, porque la página vuelve a preguntar sola, y quien no quiere
 // esperar toca. El auspicio sigue como estaba.
-import { Dial } from "@/components/aura/Dial.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
+import { Dial } from "@/components/scene/Dial.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
 import { BotonEnlace } from "@/components/ui.tsx";
 import type { T } from "@/i18n/index.ts";
 import { defaultLook } from "@/world/templates.ts";

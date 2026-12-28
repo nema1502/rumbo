@@ -2,7 +2,7 @@
 // evento es público y con él se ven los nombres.
 
 /**
- * Los personajes que da el dado. El dibujo de cada uno sale de su nombre (components/aura/person/look.ts), así que están elegidos mirándolo:
+ * Los personajes que da el dado. El dibujo de cada uno sale de su nombre (components/scene/person/look.ts), así que están elegidos mirándolo:
  * hay de todo, dos que van seguidos no se parecen, y cada nombre entra en un renglón al lado del dado.
  */
 export const CHARACTERS = [

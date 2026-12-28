@@ -1,6 +1,6 @@
 // La tapa del álbum cuando no hay ningún evento: el mar de noche, y la costa punteada de la isla que falta.
 import type { ReactNode } from "react";
-import { Scene } from "@/components/aura/Scene.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
 import { EmptySea, RUMBO_LOOK } from "./EmptySea.tsx";
 import "./album.css";
 

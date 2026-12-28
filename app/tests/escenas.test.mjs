@@ -6,11 +6,11 @@ import { test } from "node:test";
 import { entornoDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
-const { lookOf } = await import("../src/components/aura/person/look.ts");
-const { readName } = await import("../src/components/aura/person/reading.ts");
-const { nameSize } = await import("../src/components/aura/big-name.ts");
-const { partOf } = await import("../src/components/aura/hour.ts");
-const { eventColors, skyColors, RING_SKIES } = await import("../src/components/aura/event-colors.ts");
+const { lookOf } = await import("../src/components/scene/person/look.ts");
+const { readName } = await import("../src/components/scene/person/reading.ts");
+const { nameSize } = await import("../src/components/scene/big-name.ts");
+const { partOf } = await import("../src/components/scene/hour.ts");
+const { eventColors, skyColors, RING_SKIES } = await import("../src/components/scene/event-colors.ts");
 const { drawIncluded, isInItsRow, placeFor } = await import("../src/components/entry/included.ts");
 const { formatEventHeadline } = await import("../src/server/evento/fecha.ts");
 const { makeT } = await import("../src/i18n/index.ts");
@@ -88,7 +88,7 @@ test("cada hora cae en su parte del día, y la noche da la vuelta a la medianoch
 });
 
 test("la tabla de las horas es una sola: la página del evento, la lista y el cielo de cada isla toman la misma", () => {
-  for (const file of ["server/evento/lugar.tsx", "components/album/hour.ts", "components/album/HourSky.tsx"]) assert.match(read(file), /import \{[^}]*\bpartOf\b[^}]*\} from "[^"]*aura\/hour\.ts"/, file);
+  for (const file of ["server/evento/lugar.tsx", "components/album/hour.ts", "components/album/HourSky.tsx"]) assert.match(read(file), /import \{[^}]*\bpartOf\b[^}]*\} from "[^"]*scene\/hour\.ts"/, file);
 });
 
 // ---------- La tinta ----------
@@ -110,7 +110,7 @@ test("sobre el color de cada evento se lee lo que se escribe", () => {
 });
 
 /** Los aros de un cielo, de adentro hacia afuera, como están en la hoja de estilos. */
-const ringsOf = (tone) => [...read("components/aura/scene.css").match(new RegExp(`\\[data-tone="${tone}"\\] \\{([^}]*--ring-1[^}]*)\\}`))[1].matchAll(/--ring-\d: (#[0-9a-f]{6})/g)].map(([, color]) => color);
+const ringsOf = (tone) => [...read("components/scene/scene.css").match(new RegExp(`\\[data-tone="${tone}"\\] \\{([^}]*--ring-1[^}]*)\\}`))[1].matchAll(/--ring-\d: (#[0-9a-f]{6})/g)].map(([, color]) => color);
 
 test("al amanecer se escribe con tinta y al atardecer con crema, y se lee en todos los aros donde hay letras", () => {
   const [INK, CREAM] = ["#0f1c2e", "#f4efe6"];

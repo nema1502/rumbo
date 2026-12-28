@@ -1,10 +1,10 @@
 // La página de un auspicio que paga por persona, en una imagen: cuánta gente se contó, cada una parada en su moneda, y la plata
 // partida en dos, lo que se pagó y lo que vuelve. Lo que cuesta creer se comprueba más abajo (PoolCheck.tsx). Sin hooks.
 import type { ReactNode } from "react";
-import { Big } from "@/components/aura/Big.tsx";
-import { PAPER } from "@/components/aura/person/Figure.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { Big } from "@/components/scene/Big.tsx";
+import { PAPER } from "@/components/scene/person/Figure.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { formatAmount, type Lang, type T } from "@/i18n/index.ts";
 import type { PoolView } from "@/server/pozo.ts";
 import type { WorldLook } from "@/world/types.ts";

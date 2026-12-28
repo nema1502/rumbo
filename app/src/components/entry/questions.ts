@@ -35,7 +35,7 @@ export function problemWith(question: QuestionId, { name, email }: Answers): str
 
 /** Lo que no come, como lo lee quien sirve la comida: "Sin carne ni gluten. Alergia al maní". Vacío si come de todo. */
 export function dietText(t: T, { avoids, avoidsToo }: Answers): string {
-  const things = DIET_IDS.filter((id) => avoids.includes(id)).map((id) => t(`aura.dieta.${id}`).toLowerCase());
-  const chosen = things.length > 0 ? t("aura.dieta.sin", { cosas: things.join(", ") }) : "";
+  const things = DIET_IDS.filter((id) => avoids.includes(id)).map((id) => t(`escena.dieta.${id}`).toLowerCase());
+  const chosen = things.length > 0 ? t("escena.dieta.sin", { cosas: things.join(", ") }) : "";
   return [chosen, avoidsToo.trim()].filter(Boolean).join(". ").slice(0, DIET_MAX);
 }

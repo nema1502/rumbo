@@ -2,7 +2,7 @@
 // Ninguno vale más que otro: llegar de noche es tan lindo como abrir el día. Y con qué se escribe encima.
 import { ACCENTS } from "../../../world/flat/palette.ts";
 import type { AccentId } from "../../../world/types.ts";
-import { partOf } from "../../aura/hour.ts";
+import { partOf } from "../../scene/hour.ts";
 import type { FinishId } from "./finish.ts";
 
 export type Sky = readonly [string, string, string, string, string];

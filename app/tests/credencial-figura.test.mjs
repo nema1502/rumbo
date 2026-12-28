@@ -1,4 +1,4 @@
-// La figura de la credencial encendida (components/aura/person/Hero.tsx): son tres, a cada persona le toca una según su nombre, y en
+// La figura de la credencial encendida (components/scene/person/Hero.tsx): son tres, a cada persona le toca una según su nombre, y en
 // cualquiera sigue siendo ella, con lo que lleva en la cabeza, su piel, su falda, sus lentes y su silla de ruedas.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -6,9 +6,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import "../scripts/lib/componentes.mjs";
 
-const { Hero, heroShape } = await import("../src/components/aura/person/Hero.tsx");
-const { faceShape } = await import("../src/components/aura/person/hero/kit.tsx");
-const { lookOf } = await import("../src/components/aura/person/look.ts");
+const { Hero, heroShape } = await import("../src/components/scene/person/Hero.tsx");
+const { faceShape } = await import("../src/components/scene/person/hero/kit.tsx");
+const { lookOf } = await import("../src/components/scene/person/look.ts");
 const { DIAL, ECLIPSE, LOW_ECLIPSE, CARD, nameOnPlate, numberSize, standing } = await import("../src/components/pass/glow/layout.ts");
 
 const HEADS = ["short", "bun", "long", "braids", "hat", "curls", "headscarf", "chullo"];

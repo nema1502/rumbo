@@ -1,6 +1,6 @@
 # La inscripción y la credencial
 
-Lo que pasa entre la página pública del evento y la credencial con QR. Las pantallas viven en `src/app/e/[slug]` (el evento y la inscripción) y `src/app/p/[passId]` (la credencial); los componentes en `src/components/entry` (el evento, la inscripción y la espera), `src/components/pass` (la credencial, la llegada y el final) y `src/components/evento`; los textos en `src/i18n/aura.ts`, `src/i18n/pase.ts` y `src/i18n/evento.ts`.
+Lo que pasa entre la página pública del evento y la credencial con QR. Las pantallas viven en `src/app/e/[slug]` (el evento y la inscripción) y `src/app/p/[passId]` (la credencial); los componentes en `src/components/entry` (el evento, la inscripción y la espera), `src/components/pass` (la credencial, la llegada y el final) y `src/components/evento`; los textos en `src/i18n/escena.ts`, `src/i18n/pase.ts` y `src/i18n/evento.ts`.
 
 ## El recorrido
 

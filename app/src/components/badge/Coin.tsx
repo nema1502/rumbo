@@ -2,7 +2,7 @@
 // La medalla en la mano: tiene canto, se inclina con el dedo o con el celular, y se da vuelta. Con un envión del dedo gira entera, como
 // cualquier moneda. Se mueve con los mismos resortes que la credencial (pass/glow). Quieta no gasta nada.
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
-import { isStill } from "@/components/aura/camera.ts";
+import { isStill } from "@/components/scene/camera.ts";
 import { followLean } from "../pass/glow/lean.ts";
 import { Spring } from "../pass/glow/spring.ts";
 import "./badge.css";

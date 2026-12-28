@@ -3,10 +3,10 @@
 // nada de React ni del servidor.
 import { ACCENTS } from "@/world/flat/palette.ts";
 import type { WorldLook } from "@/world/types.ts";
-import { isStill } from "@/components/aura/camera.ts";
+import { isStill } from "@/components/scene/camera.ts";
 import type { Glow } from "../day.ts";
 import { ART } from "./art.glsl.ts";
-import { AURA } from "./aura.glsl.ts";
+import { HALO } from "./halo.glsl.ts";
 import { FINISHES, type Dress } from "./finish.ts";
 import { CARD, DIAL, ISLE, NEEDLE, numberSize } from "./layout.ts";
 import { followLean } from "./lean.ts";
@@ -28,7 +28,7 @@ export interface GlowOptions {
 
 export interface GlowPaint {
   /** Pinta las dos luces a cualquier tamaño, sin tocar lo que se ve: lo usa la imagen para compartir. `moment`: si no van quietas. */
-  at(size: { width: number; height: number; density: number }, card: { x: number; y: number; width: number }, moment?: Moment): { aura: HTMLCanvasElement; art: HTMLCanvasElement; bleed: number };
+  at(size: { width: number; height: number; density: number }, card: { x: number; y: number; width: number }, moment?: Moment): { halo: HTMLCanvasElement; art: HTMLCanvasElement; bleed: number };
   /** Deja los lienzos como estaban. */
   restore(): void;
 }
@@ -95,10 +95,10 @@ function placesOf(width: number, relief: Engraved | null, stamp: number, { middl
 export async function mountGlow(root: HTMLElement, options: GlowOptions): Promise<GlowHandle | null> {
   const find = <E extends Element>(name: string) => root.querySelector<E>(name)!;
   const card = find<HTMLElement>(".glow-card");
-  const [auraCanvas, artCanvas] = [find<HTMLCanvasElement>(".glow-aura"), find<HTMLCanvasElement>(".glow-art")];
-  const aura = openPane(auraCanvas, AURA);
-  const art = aura && openPane(artCanvas, ART);
-  if (!aura || !art) return null;
+  const [haloCanvas, artCanvas] = [find<HTMLCanvasElement>(".glow-halo"), find<HTMLCanvasElement>(".glow-art")];
+  const halo = openPane(haloCanvas, HALO);
+  const art = halo && openPane(artCanvas, ART);
+  if (!halo || !art) return null;
 
   const { look, glow, place } = options;
   let { dress } = options;
@@ -111,15 +111,15 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
   };
   await prepare(dress);
   const relief = place === null ? null : await engrave(find(".glow-number"), String(place), density);
-  const paint = (aura: Pane, art: Pane) => {
+  const paint = (halo: Pane, art: Pane) => {
     art.picture("uIsland", isles.get(dress.isle)!);
-    for (const pane of [aura, art]) pane.set(colorsOf(look, dress));
+    for (const pane of [halo, art]) pane.set(colorsOf(look, dress));
   };
-  const open = (aura: Pane, art: Pane) => {
+  const open = (halo: Pane, art: Pane) => {
     if (relief) art.picture("uNumber", relief.picture);
-    paint(aura, art);
+    paint(halo, art);
   };
-  open(aura, art);
+  open(halo, art);
 
   const lights = glow.map((value) => Object.assign(new Spring(value > 0 ? 0.3 : 0, 70, 0.45), { target: value }));
   const lamps = climbing();
@@ -136,14 +136,14 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
   const fit = () => {
     const [wide, tall] = [root.clientWidth, root.clientHeight];
     const unit = card.offsetWidth / CARD.width;
-    aura.size(wide, tall, Math.min(density, Math.sqrt(MOST_POINTS / (wide * tall))));
+    halo.size(wide, tall, Math.min(density, Math.sqrt(MOST_POINTS / (wide * tall))));
     art.size(artCanvas.offsetWidth, artCanvas.offsetHeight, density);
     const { left, top, width, height } = card.parentElement!.getBoundingClientRect();
     const from = root.getBoundingClientRect();
     const [x, y] = [left - from.left + width / 2, top - from.top + height / 2];
     // Hasta dónde llegan las puntas de la rosa: el lugar que hay entre el aro y el borde de la pantalla.
     const room = [Math.min(x, wide - x) - card.offsetWidth / 2, Math.min(y, tall - y) - card.offsetHeight / 2];
-    aura.set({ uAt: [x, y], uRoom: room.map((free) => Math.max(14, Math.min(free / unit - 25, 120)) * unit) });
+    halo.set({ uAt: [x, y], uRoom: room.map((free) => Math.max(14, Math.min(free / unit - 25, 120)) * unit) });
     art.set({ uAt: [artCanvas.offsetWidth / 2, artCanvas.offsetHeight / 2] });
   };
 
@@ -161,7 +161,7 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
       uWave: glide(passed) * kept * Math.hypot(root.clientWidth, root.clientHeight), uFront: isLeaving ? 0.35 : (1 - passed) ** 2,
       uNeedle: ((NEEDLE.turn + x * 26 - y * 10) * Math.PI) / 180,
     };
-    for (const pane of [aura, art]) {
+    for (const pane of [halo, art]) {
       pane.set(moving);
       pane.draw();
     }
@@ -199,7 +199,7 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
   const resized = new ResizeObserver(() => (fit(), draw(performance.now())));
   resized.observe(root);
   // Si la placa suelta los lienzos, queda el marco quieto de siempre.
-  for (const canvas of [auraCanvas, artCanvas]) canvas.addEventListener("webglcontextlost", () => delete root.dataset.lit, { signal: stop.signal });
+  for (const canvas of [haloCanvas, artCanvas]) canvas.addEventListener("webglcontextlost", () => delete root.dataset.lit, { signal: stop.signal });
 
   fit();
   root.dataset.lit = "";
@@ -217,7 +217,7 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
     },
     wear(next) {
       [before, dress] = [dress.sky[0], next];
-      paint(aura, art);
+      paint(halo, art);
       if (!isStill()) {
         [startedAt, isLeaving] = [performance.now(), false];
         // El número vuelve a caer cuando la credencial ya está de frente
@@ -232,20 +232,20 @@ export async function mountGlow(root: HTMLElement, options: GlowOptions): Promis
       wake();
     },
     restore,
-    at: (size, at) => paintAt({ aura, art, auraCanvas, artCanvas, relief, glow, dress }, size, at),
+    at: (size, at) => paintAt({ halo, art, haloCanvas, artCanvas, relief, glow, dress }, size, at),
     copy() {
-      const [auraCanvas, artCanvas] = [document.createElement("canvas"), document.createElement("canvas")];
-      const [aura, art] = [openPane(auraCanvas, AURA), openPane(artCanvas, ART)];
-      if (!aura || !art) return null;
-      open(aura, art);
+      const [haloCanvas, artCanvas] = [document.createElement("canvas"), document.createElement("canvas")];
+      const [halo, art] = [openPane(haloCanvas, HALO), openPane(artCanvas, ART)];
+      if (!halo || !art) return null;
+      open(halo, art);
       const worn = dress;
-      return { at: (size, at, moment) => paintAt({ aura, art, auraCanvas, artCanvas, relief, glow, dress: worn }, size, at, moment), close: () => [aura, art].forEach((pane) => pane.close(true)) };
+      return { at: (size, at, moment) => paintAt({ halo, art, haloCanvas, artCanvas, relief, glow, dress: worn }, size, at, moment), close: () => [halo, art].forEach((pane) => pane.close(true)) };
     },
     close() {
       stop.abort();
       cancelAnimationFrame(ticking);
       resized.disconnect();
-      aura.close();
+      halo.close();
       art.close();
     },
   };
@@ -263,9 +263,9 @@ async function engrave(number: Element, text: string, density: number): Promise<
 }
 
 interface Lent {
-  aura: Pane;
+  halo: Pane;
   art: Pane;
-  auraCanvas: HTMLCanvasElement;
+  haloCanvas: HTMLCanvasElement;
   artCanvas: HTMLCanvasElement;
   relief: Engraved | null;
   glow: Glow;
@@ -278,7 +278,7 @@ const TIPS = 82;
 const AIR = 6;
 const VEIL = 64;
 
-function paintAt({ aura, art, auraCanvas, artCanvas, relief, glow, dress }: Lent, { width, height, density }: Parameters<GlowPaint["at"]>[0], card: Parameters<GlowPaint["at"]>[1], moment = stillOf(glow)): ReturnType<GlowPaint["at"]> {
+function paintAt({ halo, art, haloCanvas, artCanvas, relief, glow, dress }: Lent, { width, height, density }: Parameters<GlowPaint["at"]>[0], card: Parameters<GlowPaint["at"]>[1], moment = stillOf(glow)): ReturnType<GlowPaint["at"]> {
   const unit = card.width / CARD.width;
   const bleed = BLEED * unit;
   const [w, h] = [card.width + 2 * bleed, CARD.height * unit + 2 * bleed];
@@ -287,11 +287,11 @@ function paintAt({ aura, art, auraCanvas, artCanvas, relief, glow, dress }: Lent
   const from = isBlack ? dress.lamp : [-0.42, -0.5];
   const beside = width / 2 - card.width / 2 - 25;
   const now = { ...placesOf(card.width, relief, stamp, dress), uLight: [from[0] + x * 1.15, from[1] + y * 1.15], uTilt: [0.1 + x, 0.1 + y], uGlow: lights, uWave: wave, uFront: front, uBack: 0, uFacing: 1, uNeedle: (needle * Math.PI) / 180 };
-  aura.size(width, height, density);
-  aura.set({ ...now, uAt: [card.x, card.y], uRoom: [isBlack ? beside / 1.12 - AIR : beside, TIPS], uVeil: isBlack ? VEIL : 0 });
-  aura.draw();
+  halo.size(width, height, density);
+  halo.set({ ...now, uAt: [card.x, card.y], uRoom: [isBlack ? beside / 1.12 - AIR : beside, TIPS], uVeil: isBlack ? VEIL : 0 });
+  halo.draw();
   art.size(w, h, density);
   art.set({ ...now, uAt: [w / 2, h / 2] });
   art.draw();
-  return { aura: auraCanvas, art: artCanvas, bleed };
+  return { halo: haloCanvas, art: artCanvas, bleed };
 }

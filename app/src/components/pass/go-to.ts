@@ -1,6 +1,6 @@
 // De una escena a otra de esta misma página: de la credencial a votar, y de vuelta. La luz de la que viene sale del botón que se
 // tocó. Sin cambiar la dirección: con un #ancla de por medio, Atrás no volvía a la credencial.
-import { wave } from "@/components/aura/camera.ts";
+import { wave } from "@/components/scene/camera.ts";
 
 const LANDING = "[tabindex='-1']";
 

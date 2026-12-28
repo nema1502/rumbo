@@ -4,7 +4,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { isStill, whenWatched } from "@/components/aura/camera.ts";
+import { isStill, whenWatched } from "@/components/scene/camera.ts";
 import { useT } from "@/i18n/client.tsx";
 import "./badge.css";
 import type { SealStage } from "../pass/glow/GlowCard.tsx";

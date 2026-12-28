@@ -73,7 +73,7 @@ const puerta = (props) => {
   const t = (key) => key;
   const door = componente("components/panel/AccesoPanel.tsx", {
     ...SCENE_PARTS,
-    "@/components/aura/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
+    "@/components/scene/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
     "@/components/login/LoginIsland.tsx": { LoginIsland: "LoginIsland" },
     "@/i18n/client.tsx": { useT: () => t },
     "next/link": { default: "a" },

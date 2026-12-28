@@ -2,7 +2,7 @@
 // Lo que paga el auspicio porque esta persona vino: una moneda que sale de la fuente de la isla y cae sobre su cabeza, con el monto de
 // verdad. Se anima solo cuando acaba de pasar. Después queda ahí, y lleva a la página del auspicio.
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import { isStill } from "@/components/aura/camera.ts";
+import { isStill } from "@/components/scene/camera.ts";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import type { CountedVisit } from "@/server/presencia/puerta.ts";
