@@ -112,7 +112,8 @@ export function sponsorsFromTheirPhones({ base, ask, good, title, say, note, exp
     await play.cheat();
     const { cheat } = play.view.state;
     expect("the answer to the invented visit", cheat.code, UNKNOWN_KEY);
-    const sent = await net.server.getTransaction(cheat.txHash);
+    // El nodo que contesta puede venir un cierre atrás del que recibió la transacción.
+    const sent = await until("the network's record of the invented visit", () => net.server.getTransaction(cheat.txHash), ({ status }) => status !== "NOT_FOUND", 40);
     expect("what the network recorded", `${sent.status} ${scValToNative(sent.returnValue).join()}`, `SUCCESS ${UNKNOWN_KEY}`);
     tried(`Rumbo's server says that ${cheat.name} came too, signed by a phone of its own`, `the contract answers UnknownKey (${UNKNOWN_KEY}) and counts nobody: ${explorer("tx", cheat.txHash)}`);
     const visitor = await play.next();
