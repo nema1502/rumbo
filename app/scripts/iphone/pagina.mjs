@@ -161,6 +161,9 @@ export function desbordes(piso) {
   return [...new Set(mal)].slice(0, 16);
 }
 
+/** Lo que hay que saber de una escena, en un solo pedido: mientras la pantalla se mueve, cada uno puede tardar segundos. */
+export const DE_LA_ESCENA = (piso) => `(()=>{const v=window.__vigia;return {medidas:(${medidas})(),palabras:(${palabras})(),mal:(${desbordes})(${JSON.stringify(piso)}),errores:v?v.errores.splice(0):[],toque:v?.toques.at(-1)??null,ahora:Date.now()}})()`;
+
 /** Lo que sabe hacer este navegador de lo que usa la app. Tarda: queda en window.__sabe. */
 export function averigua() {
   window.__sabe = null;

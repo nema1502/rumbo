@@ -16,23 +16,27 @@ concurrency:
 
 jobs:
   walk:
-    name: ${{ matrix.phone }}, ${{ matrix.driver }}, Xcode ${{ matrix.xcode }}
+    name: ${{ matrix.phone }}, Xcode ${{ matrix.xcode }}, ${{ matrix.walks }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
+        # Estas máquinas dibujan sin placa de video. Con todo en movimiento va un teléfono de menos puntos: un iPhone 11 mide casi lo
+        # mismo que un 17 y tiene la mitad. En el 17 se anda con "reducir movimiento".
         include:
-          - { os: macos-26, xcode: "26.6", phone: iPhone 17, driver: appium, walks: "portada,evento,auspiciar,vivo,armar" }
-          - { os: xcode-27, xcode: "27.2", phone: iPhone 17, driver: appium, walks: "evento,auspiciar,vivo,armar,portada" }
-          # El motor de Apple, sin instalar nada. En iOS 26.5 a veces se cuelga después de un toque (bugs.webkit.org, 322937).
-          - { os: macos-26, xcode: "26.6", phone: iPhone 17, driver: safaridriver, walks: "evento,auspiciar" }
+          - { os: xcode-27, xcode: "27.2", phone: iPhone 17, walks: "evento,auspiciar,armar", still: 1 }
+          - { os: macos-26, xcode: "26.6", phone: iPhone 11, walks: "evento,auspiciar" }
+          - { os: macos-26, xcode: "26.6", phone: iPhone SE (3rd generation), walks: "evento,auspiciar" }
+          - { os: macos-26, xcode: "26.6", phone: iPhone 11, walks: "portada,armar,vivo" }
     env:
       DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
       PHONE: ${{ matrix.phone }}
-      MOTOR: ${{ matrix.driver }}
       RECORRIDOS: ${{ matrix.walks }}
+      QUIETO: ${{ matrix.still }}
       SALIDA: ${{ github.workspace }}/fotos-iphone
+      APPIUM: 4.1.0
+      XCUITEST: 13.16.0
     defaults:
       run:
         shell: bash
@@ -44,10 +48,37 @@ jobs:
         with:
           node-version: 24
 
-      # El que ya viene con ese nombre y el iOS más nuevo. Si no viene, se lo crea. Prende mientras se instala lo demás.
-      - name: Turn the phone on
+      # Appium es el dedo: maneja el Safari de siempre, sin modo automático. Bajarlo tarda cuatro minutos, y se guarda para la próxima.
+      - id: saved
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/touch
+          key: touch-${{ env.APPIUM }}-${{ env.XCUITEST }}-${{ runner.arch }}
+      - name: Appium, with its touch agent already built
         run: |
-          mkdir -p "$SALIDA"
+          mkdir -p "$SALIDA" ~/touch
+          echo "APPIUM_HOME=$HOME/touch/home" >> "$GITHUB_ENV"
+          echo "$HOME/touch/node_modules/.bin" >> "$GITHUB_PATH"
+          export APPIUM_HOME="$HOME/touch/home" PATH="$HOME/touch/node_modules/.bin:$PATH"
+          if [ ! -d ~/touch/agent ]; then
+            npm install --prefix ~/touch --no-fund --no-audit "appium@$APPIUM"
+            appium driver install --source=npm "appium-xcuitest-driver@$XCUITEST"
+            appium driver run xcuitest download-wda -- --outdir="$HOME/touch/agent" --kind=sim --platform=ios
+          fi
+          agent=$(find ~/touch/agent -maxdepth 3 -name "WebDriverAgentRunner-Runner.app" | head -1)
+          echo "touch agent: ${agent:-not found, Xcode will build it}"
+          echo "WDA=$agent" >> "$GITHUB_ENV"
+      - if: steps.saved.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/touch
+          key: touch-${{ env.APPIUM }}-${{ env.XCUITEST }}-${{ runner.arch }}
+
+      # El que ya viene con ese nombre, en el iOS más nuevo que sirva para ese modelo: hay sistemas que son de uno solo. Si no viene, se lo crea.
+      - name: Turn the phone on
+        timeout-minutes: 8
+        run: |
           if [ ! -d "$DEVELOPER_DIR" ]; then
             ls -d /Applications/Xcode*
             unset DEVELOPER_DIR
@@ -58,8 +89,8 @@ jobs:
             xcodebuild -version
             xcrun simctl list runtimes
             xcrun simctl list devices available
-          } | tee "$SALIDA/maquina.txt"
-          newest='def v: split(".") | map(tonumber); [.runtimes[] | select(.isAvailable and .platform == "iOS")] | sort_by(.version | v) | last | .identifier'
+          } > "$SALIDA/maquina.txt"
+          newest="[.runtimes[] | select(.isAvailable and .platform == \"iOS\" and any(.supportedDeviceTypes[]; .name == \"$PHONE\"))] | sort_by(.version | split(\".\") | map(tonumber)) | last | .identifier"
           runtime=$(xcrun simctl list runtimes --json | jq -r "$newest")
           udid=$(xcrun simctl list devices available --json | jq -r --arg runtime "$runtime" --arg phone "$PHONE" '[.devices[$runtime][]? | select(.name == $phone)] | first | .udid // empty')
           if [ -z "$udid" ]; then
@@ -69,36 +100,21 @@ jobs:
           echo "$PHONE on $runtime: $udid" | tee -a "$SALIDA/maquina.txt"
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
+          time xcrun simctl bootstatus "$udid" -b || true
 
-      - name: Appium, with its touch agent already built
-        if: matrix.driver == 'appium'
-        run: |
-          npm install --global --no-fund --no-audit appium@4.1.0
-          appium driver install --source=npm appium-xcuitest-driver@13.16.0
-          mkdir -p "$RUNNER_TEMP/wda"
-          appium driver run xcuitest download-wda -- --outdir="$RUNNER_TEMP/wda" --kind=sim --platform=ios || true
-          app=$(find "$RUNNER_TEMP/wda" -maxdepth 3 -name "WebDriverAgentRunner-Runner.app" | head -1)
-          echo "touch agent: ${app:-not found, Xcode will build it}"
-          echo "WDA=$app" >> "$GITHUB_ENV"
-      - name: Let safaridriver in
-        if: matrix.driver == 'safaridriver'
-        run: sudo safaridriver --enable && safaridriver --version
-
-      - name: Wait for the phone
-        run: time xcrun simctl bootstatus "$UDID" -b || true
-        timeout-minutes: 8
       - name: Walk
-        run: node app/scripts/iphone/recorrer.mjs
-        timeout-minutes: 18
+        timeout-minutes: 19
+        run: |
+          # Quién se lleva el procesador, para entender una corrida lenta
+          (while sleep 30; do date; uptime; ps -Aceo pcpu,comm -r | head -7; done > "$SALIDA/carga.txt") &
+          node app/scripts/iphone/recorrer.mjs
 
       - name: Summary
         if: always()
         run: |
-          mkdir -p "$SALIDA/safaridriver"
-          cp -R ~/Library/Logs/com.apple.WebDriver/. "$SALIDA/safaridriver/" 2>/dev/null || true
-          { echo "### $PHONE, $MOTOR"; echo '```'; cat "$SALIDA/resumen.txt" 2>/dev/null || echo "no summary"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### $PHONE, Xcode ${{ matrix.xcode }}"; echo '```'; cat "$SALIDA/resumen.txt" 2>/dev/null || echo "no summary"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ${{ matrix.driver }}-${{ matrix.xcode }}
+          name: iphone-${{ strategy.job-index }}
           path: fotos-iphone
