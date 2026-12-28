@@ -268,6 +268,7 @@ The app's log is in app/${logFile}. Ctrl+C stops everything.`);
     `/e/${SLUG}/inscripcion?entrada=${tickets[0].id}&lang=en`,
     `/api/evento/${SLUG}/inscripcion`,
     "/p/none?lang=en",
+    "/confirmar?lang=en",
     "/api/pase/none",
     "/api/scan/open",
     "/api/scan/anotar",
