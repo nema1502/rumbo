@@ -15,7 +15,7 @@ const { buildPrintedPayload, credentialSeed } = await import("../src/server/qr.t
 const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
 const { base32Encode } = await import("../src/lib/qr-codec.ts");
 const { tex, safeUrl, TexData } = await import("../scripts/lib/latex.mjs");
-const { buildInformeTex } = await import("../scripts/lib/informe-pdf.mjs");
+const { applyOrganizerInput, buildInformeTex } = await import("../scripts/lib/informe-pdf.mjs");
 const { qrTikzPath } = await import("../scripts/lib/certificado-pdf.mjs");
 
 /** Un pase que entró por la puerta, con su transacción ya en el contrato. */
@@ -45,6 +45,21 @@ test("los enlaces van solo http o https y con lo que LaTeX no aguanta ya codific
   const d = new TexData().url("sorteo.url", "https://example.com/s?id=a_b&x=100%25#f~1");
   assert.match(String(d), /\\rumbourl\{sorteo\.url\}\|https:\/\/example\.com\/s\?id=a_b&x=100%25#f~1\|/);
   assert.throws(() => new TexData().raw("clave con espacios", "x"));
+});
+
+test("la tarjeta del sorteo conserva la huella junto al enlace, incluso al cambiar el comprobante", async () => {
+  const repo = getRepo();
+  const { event } = await eventoDePrueba(repo);
+  const sha256 = "ab".repeat(32);
+  const data = { ...await buildEventReportData(event, repo), raffle: { proofUrl: "https://example.com/original", sha256 } };
+  for (const lang of ["es", "en"]) {
+    for (const raffleProof of [undefined, "https://example.com/nuevo"]) {
+      const texData = String(buildInformeTex(applyOrganizerInput(data, { raffleProof }), lang));
+      assert.ok(texData.includes(`\\rumbourl{sorteo.url}|${raffleProof ?? data.raffle.proofUrl}|`));
+      const tarjeta = texData.split("\\rumboset{sorteo.comprobante}")[1].split("\\end{rumboTarjeta}")[0];
+      assert.ok(tarjeta.includes(sha256));
+    }
+  }
 });
 
 test("los datos del informe salen del panel y no traen nombres ni correos", async () => {
