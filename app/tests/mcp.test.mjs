@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { APP_DIR, entornoDePrueba } from "./lib/entorno.mjs";
+import { APP_DIR, entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 // Este servidor pide la clave de la casa para crear eventos, como uno en producción.
@@ -292,6 +292,37 @@ test("importar: la vista previa no crea nada; confirmar manda de a cinco y dice 
   await cerrar();
 });
 
+for (const lang of ["es", "en"]) test(`resend_links ${lang}: 429 y resultados mixtos no anuncian éxito total`, async t => {
+  const { ResendMailer, confirmRecipient, sendGuarded } = await import("../src/server/mailer.ts");
+  const { getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
+  const datos = await eventoDePrueba(repo);
+  const { id, slug } = datos.event;
+  const mailer = new ResendMailer("re_synthetic", "rumbo@mail.test");
+  const { llamar, cerrar } = await cliente({ organizerKey: await getOrCreateOrganizerKey(id), mailer });
+  t.after(cerrar);
+  const fallido = `fallo-${lang}@mail.test`;
+  t.mock.method(globalThis, "fetch", async (_, { body }) => JSON.parse(body).to === fallido
+    ? Response.json({ message: "privado" }, { status: 429 }) : Response.json({ id: "ok" }));
+  const pedir = async () => (await llamar("resend_links", { event: slug, lang })).datos;
+  await paseDePrueba(repo, datos, { email: fallido });
+  const fallo = await pedir();
+  assert.equal(fallo.failed, 1);
+  const error = lang === "es" ? /Fallos: 1/ : /Failed: 1/;
+  assert.match(fallo.next, error);
+  assert.doesNotMatch(fallo.next, /Everyone|privado|@/);
+  await paseDePrueba(repo, datos, { email: `${lang}@example.com` });
+  const email = `valido-${lang}@mail.test`;
+  const { pass } = await paseDePrueba(repo, datos, { email });
+  await sendGuarded({ to: email, subject: "", text: "" }, id, pass.id, lang, globalThis.__rumboMailer);
+  assert.ok(await confirmRecipient(correos.at(-1).text.split("#")[1]));
+  const mixto = await pedir();
+  assert.deepEqual([mixto.sent, mixto.failed, mixto.held], [1, 1, 1]);
+  assert.match(mixto.next, error);
+  assert.match(mixto.next, lang === "es" ? /Enlaces enviados: 1/ : /Links sent: 1/);
+  assert.match(mixto.next, lang === "es" ? /dirección excluida\): 1/ : /excluded address\): 1/);
+  sinPersonas(mixto.next, "resultado mixto");
+});
+
 test("resend_links reenvía a quien no entró y respeta el freno de diez minutos", async () => {
   const { slug, key } = await borrador("Recordatorio de prueba");
   const { llamar, cerrar } = await cliente({ organizerKey: key });
@@ -305,7 +336,8 @@ test("resend_links reenvía a quien no entró y respeta el freno de diez minutos
   // Sin confirmar no se le insiste a nadie, y se dice por qué.
   const antesDeConfirmar = await llamar("resend_links", { event: slug });
   assert.deepEqual([antesDeConfirmar.datos.sent, antesDeConfirmar.datos.held, antesDeConfirmar.datos.skipped], [0, 9, 0]);
-  assert.match(antesDeConfirmar.datos.next, /9 people were not emailed: they have to confirm/);
+  assert.match(antesDeConfirmar.datos.next, /En espera \(confirmación, límite o dirección excluida\): 9/);
+  assert.match(antesDeConfirmar.datos.next, /copiar los enlaces desde el panel/);
   assert.equal(correos.length - inicio, 9);
   for (const mail of correos.slice(inicio)) assert.ok((await confirmRecipient(mail.text.split("#")[1])).matches(mail.to));
   const event = await repo.getEventBySlug(slug);
@@ -318,6 +350,7 @@ test("resend_links reenvía a quien no entró y respeta el freno de diez minutos
   const primera = await llamar("resend_links", { event: slug, batch_size: 4 });
   assert.equal(primera.error, false, primera.texto);
   assert.deepEqual([primera.datos.eligible, primera.datos.sent, primera.datos.skipped, primera.datos.remaining], [7, 4, 0, 3]);
+  assert.match(primera.datos.next, /Enlaces enviados: 4.*Fuera de esta tanda: 3.*resend_links/);
   assert.equal(correos.length - antes, 4);
   assert.ok(correos.slice(-4).every((m) => m.text.includes("/p/") && m.text.includes("?k=")), "cada correo lleva el enlace personal");
   const segunda = await llamar("resend_links", { event: slug });

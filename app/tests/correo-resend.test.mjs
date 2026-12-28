@@ -33,6 +33,31 @@ test("sin selección explícita o con configuración incompleta no toca proveedo
   for (const table of ["mail_daily", "mail_recipients"]) assert.ok(!await getDb().one(`SELECT 1 FROM ${table}`));
 });
 
+const rechazados = ["a@example.com(comment)", "a@x..test", "a@-x.test", "a@x-.test", "a@example.com.", "x..z@x.test", "a@example.com,b@x.test", "a@x.test\r\nBcc: b@y.test", "a@EXAMPLE.com", "Ana <a@x.test>"];
+
+test("sin destinatario único y válido no hay ficha, cupos ni llamadas", async () => {
+  const antes = llamadas.length;
+  const resultados = [];
+  for (const to of rechazados) resultados.push(await sendGuarded({ ...mail, to }, "malformado", "p", "es", resend));
+  assert.equal(llamadas.length, antes);
+  for (const table of ["mail_daily", "mail_recipients"]) assert.ok(!await getDb().one(`SELECT 1 FROM ${table}`));
+  assert.deepEqual(resultados, rechazados.map(() => "blocked"));
+});
+
+test("Resend directo también rechaza listas, controles, comentarios y dominios inválidos", async () => {
+  const antes = llamadas.length;
+  const resultados = [];
+  for (const to of rechazados) resultados.push((await resend.send({ ...mail, to })).outcome);
+  assert.equal(llamadas.length, antes);
+  assert.deepEqual(resultados, rechazados.map(() => "not_configured"));
+});
+
+test("Resend acepta apóstrofo, puntos, etiqueta y subdominio válido", async () => {
+  const to = "a.o'neil+registro@sub-1.example.com";
+  assert.equal(await sendGuarded({ ...mail, to }, "alias", "p", "es", resend), "confirmation");
+  assert.equal(JSON.parse(llamadas.at(-1).init.body).to, to);
+});
+
 test("200: solo campos públicos y una dirección; no sigue redirecciones", async () => {
   process.env.RESEND_API_KEY = key;
   process.env.RESEND_FROM = from;

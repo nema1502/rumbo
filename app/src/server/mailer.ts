@@ -99,8 +99,7 @@ export async function sendGuarded(
   budgetClock: () => Date = () => new Date(),
 ): Promise<MailOutcome | "blocked" | "confirmation"> {
   if (sendsNothing(transport)) return "not_configured";
-  if (transport instanceof ResendMailer && isSample(mail.to)) return "blocked";
-  if (!isEmailShaped(mail.to) || /[\p{Cc}\p{Cf},;<>]/u.test(mail.to)) return "blocked";
+  if (!validMailbox(mail.to) || (transport instanceof ResendMailer && isSample(mail.to))) return "blocked";
   const db = getDb();
   const recipient = recipientKey(mail.to);
   const token = randomBytes(32).toString("base64url");
@@ -198,10 +197,10 @@ export async function confirmRecipient(token: string) {
 }
 
 // Una sola dirección simple, sin nombre de presentación ni listas.
-function validSender(from: string): boolean {
-  if (!isEmailShaped(from)) return false;
-  const [local, domain] = from.split("@");
-  return local.length <= 64 && /^[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*$/i.test(local)
+function validMailbox(address: string): boolean {
+  if (typeof address !== "string" || !isEmailShaped(address)) return false;
+  const [local, domain] = address.split("@");
+  return local.length <= 64 && local.split(".").every(part => /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+$/i.test(part))
     && domain.split(".").every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
 }
 
@@ -214,11 +213,11 @@ export class ResendMailer implements Mailer {
   constructor(apiKey: string, from: string) {
     this.apiKey = apiKey;
     this.from = from;
-    this.configured = /^re_[a-zA-Z0-9_-]+$/.test(apiKey) && validSender(from);
+    this.configured = /^re_[a-zA-Z0-9_-]+$/.test(apiKey) && validMailbox(from);
   }
 
   async send({ to, subject, text, html }: Mail): Promise<MailResult> {
-    if (!this.configured || isSample(to)) return NOT_CONFIGURED;
+    if (!this.configured || !validMailbox(to) || isSample(to)) return NOT_CONFIGURED;
     try {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
