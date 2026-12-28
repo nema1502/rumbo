@@ -135,7 +135,7 @@ export function SampleScene({ siteKey, eventId, slug, tone, look, headline, isle
             <b>{extra.price}</b>
           </button>
         )}
-        {before && before.name !== name && (
+        {before?.name && before.name !== name && (
           <a className="enlace sample-back" href={passHref(before)}>
             {t("aura.muestra.volver", { nombre: before.name })}
           </a>

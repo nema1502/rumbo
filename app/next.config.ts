@@ -1,10 +1,10 @@
 import type { NextConfig } from "next";
 
 // Las páginas y las rutas que llevan algo de alguien (una credencial, el panel de un stand, la pantalla en vivo,
-// el informe compartido, el panel, el ingreso, la cuenta, la inscripción y su confirmación, la verificación de un certificado, la API, el escáner) no se indexan, no mandan
+// el informe compartido, el enlace de quien auspicia, el panel, el ingreso, la cuenta, la inscripción y su confirmación, la verificación de un certificado, la API, el escáner) no se indexan, no mandan
 // referente (el código o la clave viajan en la dirección) y no se dejan meter en un marco de otro sitio.
 // public/robots.txt dice lo mismo.
-const PRIVATE_PATHS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/informe/:path*", "/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
+const PRIVATE_PATHS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/informe/:path*", "/auspiciar/:token", "/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
 // De esas, las que tienen formularios: mandan el referente a la propia app (el porqué está más abajo, en headers).
 const SAME_ORIGIN_PATHS = ["/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/inscripcion"];
 const PRIVATE_HEADERS = [
@@ -35,6 +35,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": ["./deploy/testnet.json", "./deploy/rumbo-vote.json", "./certs/*.crt"],
     "/**/opengraph-image*": ["./informes/fuentes/BricolageGrotesque96pt-ExtraBold.ttf", "./informes/fuentes/Inter-SemiBold.ttf"],
+  },
+  // Quien escribe la dirección a mano prueba con /en o con /es: es la portada, en ese idioma.
+  async redirects() {
+    return ["es", "en"].map((lang) => ({ source: `/${lang}`, destination: `/?lang=${lang}`, permanent: false }));
   },
   // La portada y los números son la landing: archivos de public/ que copia scripts/copiar-sitio.mjs desde site/. La
   // edición de Solana (RUMBO_CHAIN=solana) no la lleva: ahí el inicio es la lista de eventos.

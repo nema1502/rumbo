@@ -433,6 +433,27 @@ export function sponsorshipActions(): Limiter {
 }
 
 /**
+ * Los juegos nuevos de /auspiciar: sesenta por conexión en una hora, porque un evento entero juega detrás del mismo wifi. Cuántos
+ * entran por día entre todos lo cuida la base (presencia/celular/juego.ts).
+ */
+export function sponsorGames(): Limiter {
+  return limiter("sponsor-game", { windowMs: HOUR, perKey: 60, global: Number.MAX_SAFE_INTEGER, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
+}
+
+/**
+ * Los celulares que toman el enlace para auspiciar un evento: seis por evento en un día. A cada uno el servidor le crea su cuenta y le da
+ * su USDC de prueba. Alcanza para cambiar de idea, y no para invitar y arrepentirse hasta vaciar lo que se reparte.
+ */
+export function sponsorInvites(): Limiter {
+  return limiter("sponsor-invite", { windowMs: 24 * HOUR, perKey: 6, global: Number.MAX_SAFE_INTEGER, lockMs: 24 * HOUR, maxLockMs: 24 * HOUR, forgetMs: 24 * HOUR });
+}
+
+/** Lo que firma o pide un celular que auspicia: ochenta pedidos por cuenta en diez minutos. Cada uno puede costar una transacción. */
+export function sponsorActions(): Limiter {
+  return limiter("sponsor-action", { windowMs: 10 * MINUTE, perKey: 80, global: Number.MAX_SAFE_INTEGER, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
+}
+
+/**
  * Las pruebas falsas que llegaron a la red (cada una le cuesta una consulta), contadas por votación y nunca por quién
  * las manda: ni la IP ni nada que ate un voto a una persona. Un voto bueno no cuenta, y lo que se rechaza sin
  * preguntarle a la red (votar.ts) tampoco. Pasadas seiscientas en un minuto, alguien está mandando basura y esa

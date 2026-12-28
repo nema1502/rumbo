@@ -20,8 +20,10 @@ interface Props {
   counts: QueueCounts;
   isOffline: boolean;
   isSyncing: boolean;
-  /** Las letras de este celular, si espera que quien organiza lo autorice a contar gente para el auspicio. */
+  /** Las letras de este celular, si espera que lo autoricen a contar gente para el auspicio. */
   letters: string | null;
+  /** Lo autoriza quien auspicia, y no quien organiza. */
+  isSponsorDeciding?: boolean;
   /** Lo que va adentro del botón redondo. */
   children: ReactNode;
 }
@@ -34,7 +36,7 @@ function closeAfterTap({ target, currentTarget }: MouseEvent<HTMLElement>): void
   menu?.querySelector("summary")?.focus();
 }
 
-export function ScanTop({ event, station, isStationSaid = false, place, counts, isOffline, isSyncing, letters, children }: Props) {
+export function ScanTop({ event, station, isStationSaid = false, place, counts, isOffline, isSyncing, letters, isSponsorDeciding = false, children }: Props) {
   const t = useT();
   const status = statusOf({ counts, isOffline, isSyncing });
   const said = status.map(({ key, n }) => ({ key, text: t(key, { n }) }));
@@ -79,7 +81,7 @@ export function ScanTop({ event, station, isStationSaid = false, place, counts, 
       {letters && (
         <div className="esc-letras">
           <span>{t("escaner.autorizar")}</span> <b data-dato>{letters}</b>
-          <Why title={t("escaner.autorizar")}>{t("escaner.esperaAutorizacion", { letras: letters })}</Why>
+          <Why title={t("escaner.autorizar")}>{t(isSponsorDeciding ? "escaner.esperaAQuienAuspicia" : "escaner.esperaAutorizacion", { letras: letters })}</Why>
         </div>
       )}
       {/* Con el menú cerrado, el lector de pantalla se entera igual de lo que cambia. */}

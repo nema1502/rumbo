@@ -546,7 +546,7 @@ test("abrir el pozo: la cuenta con su plata, su puesto y el depósito, una sola 
   assert.equal((await scanGate(d.event.id, {})).station, 1);
   assert.deepEqual(await openEventPool(d.event, MONTOS), { ok: true });
   assert.equal(red.pedidos.length, 3, "volver a pedirlo no hace nada");
-  assert.deepEqual(await T.ownPool(d.puerta, sponsor), { eventId: d.event.id, autoAuthorize: false, paidTx: null });
+  assert.deepEqual(await T.ownPool(d.puerta, sponsor), { eventId: d.event.id, autoAuthorize: false, paidTx: null, heldBy: "server" });
   assert.equal(await T.ownPool(d.puerta, cuenta()), null, "un pozo que abrió otra persona en la misma puerta");
 });
 

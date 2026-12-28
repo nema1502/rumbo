@@ -38,7 +38,7 @@ export const CONTRACT_FN = {
 export type VoteFn = "enroll" | "vote" | "close" | "info" | "enrollment" | "leaves";
 /** Las de la puerta de dos firmas y las del pozo (contracts/rumbo-gate y rumbo-pool). Las usa src/server/presencia/contrato.ts. */
 export type GateFn = "add_pass" | "open_station" | "set_key" | "record_many" | "admit" | "redeem" | "station" | "presence";
-export type PoolFn = "create_gate" | "open" | "settle";
+export type PoolFn = "create_gate" | "open" | "settle" | "cancel" | "close";
 export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN] | VoteFn | GateFn | PoolFn;
 
 /** Quien firma, por una cuenta, las autorizaciones que pide el contrato. */

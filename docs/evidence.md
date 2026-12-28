@@ -1,6 +1,6 @@
 # Evidence on testnet
 
-Everything here can be opened in the explorer, or read from the network with the Stellar CLI. To make new evidence of your own, run the commands in the [README](../README.md#how-to-run): each one prints its transactions.
+Everything here can be opened in the explorer, or read from the network with the Stellar CLI. To make new evidence of your own, run the commands in the [README](../README.md#how-to-run): the first five link to their transactions.
 
 The first two tables are from the early hours of 27 December 2026 in Bolivia. In this one, the first six are from one `pnpm verify` run (04:40 UTC), the vote is from the sample vote, and the pool is the one we published:
 
@@ -33,12 +33,20 @@ The first two tables are from the early hours of 27 December 2026 in Bolivia. In
 
 The other three attempts are only asked: joining the list without having checked in, voting from a made-up list, and voting after the close. The contract refuses them in simulation, before anything is sent, so they leave no transaction.
 
-For a refused transaction, the explorer says that it failed, and not why. The reason is in its events, which the network keeps for about a week. In these two it is `{"error":{"contract":8}}` and `{"error":{"contract":6}}`:
+To see why the two refused votes failed, open their links and touch the double arrow next to the call: `Execution error 8` is `InvalidProof`, and `Execution error 6` is `AlreadyVoted`. The two refusals of `pnpm race`, above, show theirs in the same place. The network itself keeps the reason for about a week, and the Stellar CLI reads it from there. For these two it says `{"error":{"contract":8}}` and `{"error":{"contract":6}}`:
 
 ```bash
 stellar tx fetch events --network testnet --hash 23c6fabec2bf6f91f34486da7da364e703293b48a1c7cc544ccee99f67524141
 stellar tx fetch events --network testnet --hash 0d4ef1a19a915d7290000dd74f5e616e38ccf90d34daefb277dcc45132c59d62
 ```
+
+**A sponsor with a key of their own.** These are from one run of `pnpm door` on a clean GitHub machine, on 28 December (04:53 UTC). The key was made for that run, and never sent to our server:
+
+| What was sent | What the contract did | Transaction |
+|---|---|---|
+| The sponsor puts in 5 USDC | Moved them to the pool | [`643abb53…`](https://stellar.expert/explorer/testnet/tx/643abb53d52e5c5edce739f985b056e25095cc5f05f9c02eabd31e80dc02456e) |
+| Our server says that somebody else came too, signed by a phone of its own | Answered 102, `UnknownKey`, and counted nobody. The transaction itself went through, so the explorer says that it was successful: the answer is what counts | [`62eeed48…`](https://stellar.expert/explorer/testnet/tx/62eeed484c0e2142898f180b556019c54e3bd77741805ae3219cf3356239b40d) |
+| The organizer ends the event | Sent back the 3 USDC that nobody earned | [`5086f0e2…`](https://stellar.expert/explorer/testnet/tx/5086f0e2caf7dc4918bb3c38d73f44f6d19288aaeef37aa856631aae601b1881) |
 
 **A whole day, on 27 December, from 16:04 to 19:04 in Bolivia.** `pnpm day` ran a sample hackathon on the published site, at the pace of a real one: made-up people, and each entry, meal, vote and payment sent when it happened: **1,115 transactions in three hours**. 167 passes, 142 people in, 415 things handed out, 70 secret votes, and 125 people that two phones signed for: the sponsor paid 62.50 test USDC for them, and 12.50 went back. Nine times, one of those people tried to take something twice. The contract refused all nine in simulation, before anything was sent, so they left no transaction. `pnpm race`, above, is where a repeat goes out for real. At the end, the command compared the app, the contracts and the balances, line by line, and they said the same. [Watch it again in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en), or read it from the network:
 
@@ -49,7 +57,7 @@ stellar tx fetch events --network testnet --hash 0d4ef1a19a915d7290000dd74f5e616
 | `rumbo-pool`, the sponsor's money: [its page](https://rumbo-eventos.vercel.app/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/4?lang=en) | [`CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3`](https://stellar.expert/explorer/testnet/contract/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3) | [Lab](https://lab.stellar.org/r/testnet/contract/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3) |
 | `rumbo-vote`, the vote for the audience award | [`CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT`](https://stellar.expert/explorer/testnet/contract/CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT) | [Lab](https://lab.stellar.org/r/testnet/contract/CCWJTBP6DPRYCVN5NMI7CTE5MVFZW3ILCIMBBE2GRTLCOMMEB6NDITWT) |
 
-The contracts of the first table, and the ones we use everywhere:
+The contracts of the first three tables, and the ones we use everywhere:
 
 | Contract | Address | In Stellar's Lab |
 |---|---|---|
@@ -63,7 +71,7 @@ The contracts of the first table, and the ones we use everywhere:
 | `rumbo-gate`, the door of its sample event | [`CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP`](https://stellar.expert/explorer/testnet/contract/CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP) | [Lab](https://lab.stellar.org/r/testnet/contract/CCMJA2NOR45W7IR6ZZ6TLEB6KD64RMC6K2HJ2KFXXCSV5CT6CBDD6HIP) |
 | USDC, the one Circle issues on testnet | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) | |
 
-**The code on the network is the code in this repository, and you do not have to believe us.** GitHub compiled it from `main`, in [this public run](https://github.com/nema1502/rumbo/actions/runs/52035919111), and signed the result. We deployed those exact bytes. Stellar's own Lab checks that signature: open any contract of ours there, with the links above, and it says **Verified Build**, with a link to this repository. To check it yourself:
+**The code on the network is the code in this repository, and you do not have to believe us.** GitHub compiled it from `main`, in [this public run](https://github.com/nema1502/rumbo/actions/runs/52035919111), and signed the result. We deployed those exact bytes. Stellar's own Lab looks for that record on GitHub: open any contract of ours there, with the links above, and it says **Verified Build**, with a link to this repository. The orange **Unverified Source Code** next to it [appears on every contract that names its repository](https://github.com/stellar/laboratory/blob/main/src/app/%28sidebar%29/smart-contracts/contract-explorer/components/ContractInfo.tsx#L403). The Lab [does not check the signature](https://developers.stellar.org/docs/build/guides/conventions/verify-deployed-contract#read-the-attestation-in-lab). These two commands do:
 
 ```bash
 stellar contract fetch --network testnet --id CBLDQF45KMWZQG4GW74EKZ4IY62D2REFRIHHCIIBGXDH5EDBND5C7B7S --out-file rumbo_pass.wasm

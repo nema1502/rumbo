@@ -163,9 +163,12 @@ async function record(event, station, items) {
 async function bringPeople({ event, free, paid, shirt, lunch }, people) {
   await inTurns(people, AT_ONCE, async (person) => {
     const email = `${person.name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(" ", ".")}@example.com`;
-    const result = await registerForEvent({ slug: event.slug, ticketTypeId: (person.paid ? paid : free).id, name: person.name, email, lang: args.lang });
-    if (!result.pass) throw new Error(`${person.name} could not register (${result.reason ?? result.kind})`);
-    person.passId = result.pass.id;
+    person.passId = await insist(`${person.name} registers`, async () => {
+      const { pass, reason, kind } = await registerForEvent({ slug: event.slug, ticketTypeId: (person.paid ? paid : free).id, name: person.name, email, lang: args.lang });
+      if (pass) return pass.id;
+      // not_paid: el nodo que contesta todavía no vio llegar el USDC con que compra su entrada.
+      throw Object.assign(new Error(`${person.name} could not register (${reason ?? kind})`), { final: !["network", "not_paid", "no_usdc"].includes(reason) });
+    });
   });
 
   const stations = await scanStations(repo, event.id);

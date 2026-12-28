@@ -1,7 +1,7 @@
 "use client";
-// El auspicio que paga por persona, en el panel: abrirlo, cuánta gente contó y cuánto se pagó, y los celulares de la
-// puerta con sus seis letras, para autorizarlos comparándolas con las que muestra cada uno. Los números salen del
-// registro público. Donde el evento no nació con esa opción, no aparece.
+// El auspicio que paga por persona, en el panel: que la plata la ponga quien auspicia desde su celular, o probarlo con una cuenta de
+// prueba; cuánta gente contó y cuánto se pagó, y los celulares de la puerta con sus seis letras. Esos los autoriza quien puso la plata:
+// desde acá, solo si es la cuenta de prueba. Los números salen del registro público. Donde el evento no nació con esa opción, no aparece.
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Aviso, Boton, Campo, Chip, Tarjeta } from "@/components/ui.tsx";
@@ -9,15 +9,25 @@ import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount, formatDate } from "@/i18n/index.ts";
 import type { SponsorshipState } from "@/server/presencia/pozo-evento.ts";
 import type { PanelProposal } from "@/server/world/after-publish.ts";
+import { SponsorInvite, SponsorLink } from "./SponsorInvite.tsx";
 import "./auspicio.css";
 
 const REFRESCO_MS = 15_000;
-const ERRORES = new Set(["amounts", "closed", "organizer", "usdc", "busy", "blocked"]);
+const ERRORES = new Set(["amounts", "closed", "organizer", "usdc", "busy", "blocked", "invited", "taken", "sponsor"]);
 
-type Pedido = { action: "open"; perPerson: string; maxPeople: number; advance: string } | { action: "authorize" | "retire" | "discard"; key: string };
+interface Montos {
+  perPerson: string;
+  maxPeople: number;
+  advance: string;
+}
+/** open: la pone una cuenta de prueba. invite: la va a poner quien auspicia, con un enlace. */
+type Abrir = "open" | "invite";
+type Pedido = ({ action: Abrir } & Montos) | { action: "uninvite" } | { action: "authorize" | "retire" | "discard"; key: string };
 
 interface Props {
   slug: string;
+  /** El nombre del evento, para el mensaje que se manda con el enlace. */
+  evento: string;
   initial: SponsorshipState;
   timezone: string;
   /** El cupo del evento, para proponer hasta cuánta gente paga. */
@@ -29,11 +39,11 @@ interface Props {
   onVencida: () => void;
 }
 
-export function AuspicioPanel({ slug, initial, timezone, capacity, proposal, entered, onVencida }: Props) {
+export function AuspicioPanel({ slug, evento, initial, timezone, capacity, proposal, entered, onVencida }: Props) {
   const t = useT();
   const lang = useLang();
   const [state, setState] = useState(initial);
-  /** Lo que se está pidiendo: "open", o la llave del celular. */
+  /** Lo que se está pidiendo: la acción, o la llave del celular. */
   const [enCurso, setEnCurso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const url = `/api/admin/${slug}/auspicio`;
@@ -57,7 +67,7 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, proposal, ent
   }, [traer]);
 
   async function pedir(pedido: Pedido) {
-    setEnCurso(pedido.action === "open" ? "open" : pedido.key);
+    setEnCurso("key" in pedido ? pedido.key : pedido.action);
     setError(null);
     try {
       const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(pedido) });
@@ -74,7 +84,10 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, proposal, ent
     }
   }
 
-  const { numbers, scanners } = state;
+  const { numbers, scanners, invite } = state;
+  const isOpen = state.status === "open";
+  // Con la plata de quien auspicia, el panel no puede autorizar a nadie: esa llave está en el celular de esa persona.
+  const isSponsors = state.authorizedBy === "sponsor";
   const monto = (valor: number) => t("panel.auspicio.monto", { n: formatAmount(lang, valor) });
   const cierra = formatDate(lang, state.closesAt, timezone, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const vencido = Date.parse(state.closesAt) <= Date.now();
@@ -84,12 +97,14 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, proposal, ent
     <Tarjeta className="auspicio">
       <div className="auspicio-cabeza">
         <h2>{t("panel.auspicio.titulo")}</h2>
-        {state.status === "open" && <Chip estado={estado === "abierto" ? "listo" : "neutro"}>{t(`panel.auspicio.${estado}`)}</Chip>}
+        {isOpen && <Chip estado={estado === "abierto" ? "listo" : "neutro"}>{t(`panel.auspicio.${estado}`)}</Chip>}
+        {!isOpen && invite && <Chip estado="pendiente">{t("panel.auspicio.falta")}</Chip>}
       </div>
-      <p className="chico">{t("panel.auspicio.bajada")}</p>
-      <p className="chico">{t("panel.auspicio.prueba")}</p>
-      {state.status !== "open" ? (
-        <FormularioAuspicio key={state.status} state={state} capacity={capacity} proposal={proposal} abriendo={enCurso === "open"} onAbrir={(terms) => void pedir({ action: "open", ...terms })} />
+      {isOpen ? <p className="chico">{t(isSponsors ? "panel.auspicio.puso" : "panel.auspicio.prueba")}</p> : !invite && <p className="chico">{t("panel.auspicio.bajada")}</p>}
+      {!isOpen && invite && state.terms ? (
+        <SponsorInvite invite={invite} terms={state.terms} event={evento} isCancelling={enCurso === "uninvite"} onCancel={() => void pedir({ action: "uninvite" })} />
+      ) : !isOpen ? (
+        <FormularioAuspicio key={state.status} state={state} capacity={capacity} proposal={proposal} pidiendo={enCurso} onAbrir={(action, montos) => void pedir({ action, ...montos })} />
       ) : (
         <>
           {numbers ? (
@@ -112,9 +127,11 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, proposal, ent
           )}
           {numbers && entered > numbers.people && <p className="chico">{t("panel.auspicio.entraron", { n: entered })}</p>}
           {state.counting > 0 && <p className="chico">{t("panel.auspicio.contando", { n: state.counting })}</p>}
-          {state.waiting > 0 && <Aviso>{t(state.waiting === 1 ? "panel.auspicio.esperaUna" : "panel.auspicio.esperan", { n: state.waiting })}</Aviso>}
+          {state.waiting > 0 && (
+            <Aviso>{t(isSponsors ? "panel.auspicio.esperanAQuien" : state.waiting === 1 ? "panel.auspicio.esperaUna" : "panel.auspicio.esperan", { n: state.waiting })}</Aviso>
+          )}
           <h3>{t("panel.auspicio.celulares")}</h3>
-          <p className="chico">{t(state.autoAuthorize ? "panel.auspicio.solos" : "panel.auspicio.celularesAyuda")}</p>
+          <p className="chico">{t(state.autoAuthorize ? "panel.auspicio.solos" : isSponsors ? "panel.auspicio.celularesDeQuien" : "panel.auspicio.celularesAyuda")}</p>
           {scanners.length === 0 ? (
             <p className="apagado chico">{t("panel.auspicio.sinCelulares")}</p>
           ) : (
@@ -123,7 +140,7 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, proposal, ent
                 <li key={key}>
                   <strong className="codigo">{letters}</strong>
                   <Chip estado={status === "active" ? "listo" : status === "waiting" ? "pendiente" : "neutro"}>{t(`panel.auspicio.celular.${status}`)}</Chip>
-                  {!vencido && (
+                  {!vencido && !isSponsors && (
                     <Boton
                       variante={status === "waiting" ? "primario" : "secundario"}
                       className="boton-chico"
@@ -153,9 +170,12 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, proposal, ent
               ))}
             </ul>
           )}
-          <Link className="boton boton-secundario boton-chico" href={state.path!} prefetch={false}>
-            {t("panel.auspicio.ver")}
-          </Link>
+          <div className="auspicio-acciones">
+            <Link className="boton boton-secundario boton-chico" href={state.path!} prefetch={false}>
+              {t("panel.auspicio.ver")}
+            </Link>
+            {invite && <SponsorLink path={invite.path} label={t("panel.auspicio.enlace.deQuien")} />}
+          </div>
         </>
       )}
       {error && <Aviso tono="alerta">{error}</Aviso>}
@@ -166,14 +186,16 @@ export function AuspicioPanel({ slug, initial, timezone, capacity, proposal, ent
 
 interface FormularioProps extends Pick<Props, "capacity" | "proposal"> {
   state: SponsorshipState;
-  abriendo: boolean;
-  onAbrir: (terms: { perPerson: string; maxPeople: number; advance: string }) => void;
+  /** Lo que se está pidiendo. */
+  pidiendo: string | null;
+  onAbrir: (como: Abrir, montos: Montos) => void;
 }
 
-function FormularioAuspicio({ state, capacity, proposal, abriendo, onAbrir }: FormularioProps) {
+function FormularioAuspicio({ state, capacity, proposal, pidiendo, onAbrir }: FormularioProps) {
   const t = useT();
   const lang = useLang();
   const empezado = state.status === "opening";
+  const abriendo = pidiendo === "open";
   // Primero lo que ya se mandó, después lo que se eligió en la isla y, si no hay nada, un monto para empezar.
   const terms = state.terms ?? proposal ?? { perPerson: 1, maxPeople: Math.min(capacity ?? 50, 50) };
   const [porPersona, setPorPersona] = useState(String(terms.perPerson));
@@ -183,22 +205,38 @@ function FormularioAuspicio({ state, capacity, proposal, abriendo, onAbrir }: Fo
 
   function abrir(e: FormEvent) {
     e.preventDefault();
-    onAbrir({ perPerson: porPersona, maxPeople: Number(maximo), advance: anticipo });
+    // Con Enter vale el primer botón, que es el de quien auspicia.
+    const como = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "invite" ? "invite" : "open";
+    onAbrir(como, { perPerson: porPersona, maxPeople: Number(maximo), advance: anticipo.trim() || "0" });
   }
 
   return (
     <form className="auspicio-form" onSubmit={abrir}>
       {empezado && !abriendo && <Aviso>{t("panel.auspicio.aMedias")}</Aviso>}
       <div className="auspicio-campos">
-        <Campo id="auspicio-monto" etiqueta={t("panel.auspicio.porPersona")} inputMode="decimal" required value={porPersona} onChange={(e) => setPorPersona(e.target.value)} disabled={abriendo} />
-        <Campo id="auspicio-maximo" etiqueta={t("panel.auspicio.maximo")} type="number" inputMode="numeric" min={1} max={1000} required value={maximo} onChange={(e) => setMaximo(e.target.value)} disabled={abriendo} />
-        <Campo id="auspicio-anticipo" etiqueta={t("panel.auspicio.anticipo")} ayuda={t("panel.auspicio.anticipoAyuda")} inputMode="decimal" required value={anticipo} onChange={(e) => setAnticipo(e.target.value)} disabled={abriendo} />
+        <Campo id="auspicio-monto" etiqueta={t("panel.auspicio.porPersona")} inputMode="decimal" required value={porPersona} onChange={(e) => setPorPersona(e.target.value)} disabled={pidiendo !== null} />
+        <Campo id="auspicio-maximo" etiqueta={t("panel.auspicio.maximo")} type="number" inputMode="numeric" min={1} max={1000} required value={maximo} onChange={(e) => setMaximo(e.target.value)} disabled={pidiendo !== null} />
       </div>
+      {/* Casi nadie lo usa: queda a un toque. Si ya hay uno, a la vista. */}
+      <details className="auspicio-anticipo" open={Number(state.terms?.advance ?? 0) > 0}>
+        <summary>{t("panel.auspicio.conAnticipo")}</summary>
+        <Campo id="auspicio-anticipo" etiqueta={t("panel.auspicio.anticipo")} ayuda={t("panel.auspicio.anticipoAyuda")} inputMode="decimal" value={anticipo} onChange={(e) => setAnticipo(e.target.value)} disabled={pidiendo !== null} />
+      </details>
       {Number.isFinite(total) && <p className="chico">{t("panel.auspicio.total", { n: formatAmount(lang, total) })}</p>}
-      <Boton type="submit" disabled={abriendo} aria-busy={abriendo}>
-        {t(abriendo ? "panel.auspicio.abriendo" : empezado ? "panel.auspicio.seguir" : "panel.auspicio.abrir")}
-      </Boton>
-      {abriendo && <p className="chico apagado">{t("panel.auspicio.tarda")}</p>}
+      {state.canInvite && (
+        <div className="auspicio-quien">
+          <Boton type="submit" value="invite" disabled={pidiendo !== null} aria-busy={pidiendo === "invite"}>
+            {t("panel.auspicio.invitar")}
+          </Boton>
+          <p className="chico">{t("panel.auspicio.invitarAyuda")}</p>
+        </div>
+      )}
+      <div className="auspicio-quien">
+        <Boton type="submit" value="open" variante={state.canInvite ? "secundario" : "primario"} disabled={pidiendo !== null} aria-busy={abriendo}>
+          {t(abriendo ? "panel.auspicio.abriendo" : empezado ? "panel.auspicio.seguir" : "panel.auspicio.abrir")}
+        </Boton>
+        <p className="chico">{t(abriendo ? "panel.auspicio.tarda" : "panel.auspicio.abrirAyuda")}</p>
+      </div>
     </form>
   );
 }
