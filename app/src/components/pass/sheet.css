@@ -35,6 +35,10 @@ body:has(.pass-sheet) > .pie { display: none; }
 /* ---------- Llevársela: cuatro redondeles ---------- */
 
 .tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+/* Con el certificado, que aparece al entrar, son cinco: tres y dos */
+.tools:has(> :nth-child(5)) { grid-template-columns: repeat(6, 1fr); row-gap: 24px; }
+.tools:has(> :nth-child(5)) > * { grid-column: span 2; }
+.tools:has(> :nth-child(5)) > :nth-child(4) { grid-column: 2 / span 2; }
 .tools :is(a.tool, button.tool, .tool > summary) {
   display: grid; align-content: start; justify-items: center; gap: 10px; width: 100%; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 24px; background: none; color: var(--tinta);
   font: 700 1rem/1.15 var(--texto); text-align: center; text-decoration: none; text-wrap: balance; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
