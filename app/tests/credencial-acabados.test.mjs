@@ -7,7 +7,8 @@ import { componente, nodes } from "./lib/componente.mjs";
 import { styleSheet } from "./lib/hoja-de-estilos.mjs";
 
 const { FINISHES, dressOf, keepFinish, keptFinish } = await import("../src/components/pass/glow/finish.ts");
-const { eventOnCard } = await import("../src/components/pass/glow/layout.ts");
+const { CARD, ECLIPSE, LOW_ECLIPSE, eventOnCard } = await import("../src/components/pass/glow/layout.ts");
+const { emWidth } = await import("../src/lib/em-width.ts");
 const { ACCENTS } = await import("../src/world/flat/palette.ts");
 const { pase } = await import("../src/i18n/pase.ts");
 
@@ -37,9 +38,10 @@ test("en los tres acabados, a cualquier hora y con cualquier color, se lee todo"
   }
 });
 
-test("los botones de la negra se leen", () => {
+test("en la negra el oro es de la persona: el botón que manda va en crema, y se lee", () => {
   const { styleOf } = styleSheet("components/pass/glow/glow.css");
-  const { background, color } = styleOf(['.glow[data-finish="black"] .boton-primario'], { width: 390, height: 844 });
+  const { background, color } = styleOf(['.glow:not([data-light="day"]) .boton-primario', '.glow[data-finish="black"] .boton-primario'], { width: 390, height: 844 });
+  assert.equal(background, "#fff7ec");
   assert.ok(contrast(background, color) >= 7);
 });
 
@@ -100,6 +102,40 @@ test("un nombre de evento largo va más chico, y no llega a lo que se lee sobre 
     const { lines, size } = eventOnCard(name);
     assert.equal(lines.join(" "), name);
     assert.ok(19 + lines.length * size * 1.06 < 86, `${name}: ${lines.length} renglones de ${size}`);
+  }
+});
+
+test("en la negra la frase entra en el eclipse: se lee sobre lo negro, y sin contorno", () => {
+  for (const { y, disc, lead } of [ECLIPSE, LOW_ECLIPSE]) for (const lang of ["es", "en"]) {
+    // Lo más angosto es arriba de las letras
+    const [half, up] = [(emWidth(pase[lang]["pase.somos"]) * lead.size) / 2, y + CARD.height / 2 - lead.top];
+    assert.ok(Math.hypot(half, up) < disc, `${pase[lang]["pase.somos"]}: ${Math.hypot(half, up).toFixed(0)} de ${disc}`);
+  }
+});
+
+test("con el nombre del evento en tres renglones el eclipse baja, y su borde no pasa por atrás de las letras", () => {
+  const { lines, size } = eventOnCard("Taller de contratos inteligentes para principiantes");
+  assert.equal(lines.length, 3);
+  const { y, disc } = dressOf("black", 15, "yellow", lines.length).middle;
+  assert.ok(19 + size * 1.06 * lines.length <= y - disc + CARD.height / 2 + 1);
+  assert.equal(dressOf("black", 15, "yellow", 2).middle, ECLIPSE);
+});
+
+test("con las barras del navegador puestas la credencial va grande, y arriba el título entra al lado de la brújula", () => {
+  const { styleOf, pixels } = styleSheet("components/aura/scene.css", "components/pass/pass.css", "components/pass/glow/glow.css");
+  for (const [width, height] of [[360, 640], [375, 667], [390, 664], [393, 714], [412, 720]]) {
+    const screen = { width, height };
+    const vars = styleOf([".pass", ".glow", ".glow[data-foot]"], screen);
+    const px = (value) => pixels(value, vars, screen, width);
+    const card = px("var(--u)") * CARD.width;
+    assert.ok(card / width >= 0.55, `${width}x${height}: ocupa ${Math.round((100 * card) / width)} %`);
+    const flip = styleOf([".pass-flip", ".pass[data-glowing] .pass-flip"], screen);
+    const [side, right] = [px(flip.width), px(flip.right)];
+    assert.ok(side >= 44 && right >= 14 + 44, "el dedo la alcanza, y no pisa el menú");
+    const title = styleOf([".glow-title"], screen);
+    const wide = px(title["font-size"]) * Math.max(...["es", "en"].map((lang) => emWidth(pase[lang]["pase.fin"].replace("\n", " "))));
+    assert.ok(px(title.left) + wide < width - right - side, `${width}x${height}: el título termina en ${Math.round(px(title.left) + wide)}`);
+    assert.ok(px(styleOf([".glow-actions .boton"], screen)["min-height"]) >= 44);
   }
 });
 

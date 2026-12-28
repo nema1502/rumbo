@@ -11,7 +11,7 @@ type Hours = Record<"dawn" | "morning" | "afternoon" | "dusk" | "night", Sky>;
 const SKIES: Record<FinishId, Hours> = {
   // En la negra afuera no hay cielo: la hora es el resplandor que sale de atrás, y se apaga antes de llegar al borde de la pantalla
   black: {
-    dawn: ["#080506", "#35181a", "#b05a40", "#ffa974", "#ffe8cd"],
+    dawn: ["#080509", "#2c1440", "#c04a72", "#ffa470", "#fff0dc"],
     morning: ["#040809", "#052a2f", "#087378", "#1fd1c6", "#ccfff4"],
     afternoon: ["#080604", "#2f1c05", "#8f5710", "#ffb52b", "#fff1bd"],
     dusk: ["#080408", "#390c37", "#a91f5f", "#ff5c26", "#ffc795"],

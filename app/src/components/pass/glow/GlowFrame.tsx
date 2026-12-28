@@ -5,7 +5,7 @@ import { ACCENTS } from "@/world/flat/palette.ts";
 import type { AccentId } from "@/world/types.ts";
 import type { Glow } from "../day.ts";
 import type { Dress } from "./finish.ts";
-import { CARD, HOOP, NEEDLE, NUMBER_Y } from "./layout.ts";
+import { CARD, HOOP, NEEDLE } from "./layout.ts";
 
 /** A cuánto del borde de la credencial llega cada aro del cielo, de afuera hacia adentro. */
 const REACH = [150, 92, 52, 18] as const;
@@ -97,7 +97,7 @@ function Hoop({ accent, dress: { finish } }: { accent: AccentId; dress: Dress })
 const HALOS = {
   black: [[44, 0.05], [34, 0.07], [26, 0.1], [19, 0.2], [14, 0.6]],
   color: [[23, 0.34], [14, 0.85]],
-  chrome: [[23, 0.34], [14, 0.85]],
+  chrome: [[11.4, 1]],
 } as const;
 
 export function GlowFrame({ accent, dress, glow }: { accent: AccentId; dress: Dress; glow: Glow }) {
@@ -108,7 +108,7 @@ export function GlowFrame({ accent, dress, glow }: { accent: AccentId; dress: Dr
   const around = 2 * (hoop.width + hoop.height - 4 * hoop.rx) + 2 * Math.PI * hoop.rx;
   const every = around / Math.round(around / BULB_EVERY);
   /** Lejos de la luz, en la negra, el dorado sobre negro se pondría verdoso: ahí es ámbar. */
-  const haloOf = (i: number) => (finish === "chrome" && i > 0 ? shades.accent[0] : finish === "black" && i < 4 ? "#ff9a3c" : metal[finish === "color" && i === 0 ? 0 : 1]);
+  const haloOf = (i: number) => (finish === "chrome" ? DEEP.chrome : finish === "black" && i < 4 ? "#ff9a3c" : metal[finish === "color" && i === 0 ? 0 : 1]);
   const bulbs = { ...hoop, fill: "none", strokeLinecap: "round" as const, strokeDasharray: `0 ${every.toFixed(2)}` };
   return (
     <svg className="glow-frame" viewBox={PAPER} aria-hidden="true">
@@ -139,20 +139,21 @@ export function GlowFrame({ accent, dress, glow }: { accent: AccentId; dress: Dr
 
 // ---------- El fondo ----------
 
-/** El eclipse de atrás del número, y las casillas del dial que en ese momento miran a la lámpara: en la laca, solo esas tienen color. */
-const DISC = 93;
+/** Las casillas del dial que en ese momento miran a la lámpara: en la laca, solo esas tienen color. */
 const [CELL, RING] = [Math.PI / 36, 38];
 const RAINBOW = ["#ff7a45", "#facc5c", "#4dd9ba", "#5cadf5", "#a687f5", "#fa8cbf"] as const;
-/** Desde dónde le llega la luz, en radianes: de arriba a la izquierda. */
-const LAMP = -0.62;
+/** Donde se escribe, arriba de todo, el cromo se calla: hasta qué altura, contada desde el centro de la credencial, y cuánto queda. */
+const [WORDS_END, QUIET] = [-184, 0.2];
 
-function Holo({ both }: { both: number }) {
+function Holo({ both, dress: { lamp, middle } }: { both: number; dress: Dress }) {
+  /** Desde dónde le llega la luz, en radianes. */
+  const from = Math.atan2(lamp[0], -lamp[1]);
   return Array.from({ length: 4 * 17 }, (_, i) => {
-    const [ring, turn] = [Math.floor(i / 17), LAMP + ((i % 17) - 8) * CELL];
+    const [ring, turn] = [Math.floor(i / 17), from + ((i % 17) - 8) * CELL];
     // El mismo desorden siempre, como el de la placa
     const grain = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
-    const [near, far] = [118 + (ring - 1) * RING + 1, 118 + ring * RING];
-    const strength = Math.cos((((i % 17) - 8) / 9) * (Math.PI / 2)) * (0.25 + 0.75 * grain) * (0.5 + 0.12 * ring);
+    const [near, far] = [middle.rings + (ring - 1) * RING + 1, middle.rings + ring * RING];
+    const strength = Math.cos((((i % 17) - 8) / 9) * (Math.PI / 2)) * (0.25 + 0.75 * grain) * (0.5 + 0.12 * ring) * (middle.y - Math.cos(turn) * (near + RING / 2) < WORDS_END ? QUIET : 1);
     return (
       <path
         key={i} fill={RAINBOW[Math.floor(grain * 3 + ring + (i % 17) / 6) % 6]} opacity={(strength * (0.6 + 0.4 * both)).toFixed(2)}
@@ -163,12 +164,12 @@ function Holo({ both }: { both: number }) {
 }
 
 export function GlowGround({ dress, glow }: { dress: Dress; glow: Glow }) {
-  const { finish, ground, metal, sky } = dress;
+  const { finish, ground, metal, sky, middle } = dress;
   const [arrived, , , , both] = glow;
   const lip = both > 0 ? 4.4 : 1.6;
   return (
     <svg className="glow-ground" viewBox={PAPER} aria-hidden="true">
-      <radialGradient id="glow-lacquer" gradientUnits="userSpaceOnUse" cx="0" cy={NUMBER_Y} r="300">
+      <radialGradient id="glow-lacquer" gradientUnits="userSpaceOnUse" cx="0" cy={middle.number} r="300">
         <stop offset="0" stopColor={ground[0]} />
         <stop offset="1" stopColor={ground[1]} />
       </radialGradient>
@@ -178,18 +179,18 @@ export function GlowGround({ dress, glow }: { dress: Dress; glow: Glow }) {
       <rect {...outline(0)} fill="url(#glow-lacquer)" />
       {finish === "black" && (
         <g clipPath="url(#glow-card-edge)">
-          <g transform={`translate(0 ${NUMBER_Y + 11})`}>
-            {arrived > 0 && <Holo both={both} />}
-            {[0, 1, 2, 3].map((i) => <circle key={i} r={118 + i * RING} fill="none" stroke={metal[2]} strokeWidth=".8" opacity=".5" />)}
+          <g transform={`translate(0 ${middle.y})`}>
+            {arrived > 0 && <Holo both={both} dress={dress} />}
+            {[0, 1, 2, 3].map((i) => <circle key={i} r={middle.rings + i * RING} fill="none" stroke={metal[2]} strokeWidth=".8" opacity=".5" />)}
             {arrived > 0 && (
               <>
                 <radialGradient id="glow-corona">
                   {[[0.74, 0.95], [0.78, 0.5], [0.86, 0.16], [1, 0]].map(([offset, opacity]) => <stop key={offset} offset={offset} stopColor={sky[3]} stopOpacity={opacity} />)}
                 </radialGradient>
-                <circle r={DISC / 0.74} fill="url(#glow-corona)" />
+                <circle r={middle.disc / 0.74} fill="url(#glow-corona)" />
               </>
             )}
-            <circle r={DISC} fill="#020203" stroke={arrived > 0 ? sky[4] : metal[2]} strokeWidth="1.8" />
+            <circle r={middle.disc} fill="#020203" stroke={arrived > 0 ? sky[4] : metal[2]} strokeWidth="1.8" />
           </g>
         </g>
       )}

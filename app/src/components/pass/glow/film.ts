@@ -8,7 +8,7 @@ import { MOST_LEAN, type GlowHandle } from "./glow.ts";
 import { FPS, momentsOf, type Moment } from "./moments.ts";
 import { isSound, mp4, type Frame, type Made } from "./mp4.ts";
 import { openPane } from "./pane.ts";
-import { SPOT, TALL, UNIT, WIDE, personIn, personNow, placeArt, sealNow, writeName, writeSource, writeWords, type Pen, type StoryOptions } from "./story.ts";
+import { TALL, WIDE, personIn, personNow, placeArt, sealNow, spotOf, writeName, writeSource, writeWords, type Pen, type Spot, type StoryOptions } from "./story.ts";
 
 /** Los dos lados son múltiplos de 16. Hay celulares que recortan lo que sobra, y 1080 no lo es. */
 const SIZE = { width: 720, height: 1280 } as const;
@@ -33,7 +33,7 @@ function sheetOf(): Pen {
 const [SWING, SHOTS] = [0.52, 7];
 
 /** La persona saludando. Son los movimientos que ya tiene en la página, parados en cada instante, y dice cuál toca. */
-async function greeting(person: SVGSVGElement): Promise<(seconds: number) => (pen: Pen) => void> {
+async function greeting(person: SVGSVGElement, spot: Spot): Promise<(seconds: number) => (pen: Pen) => void> {
   // Se hace con una copia que no se ve: la de la página no salta.
   const twin = person.cloneNode(true) as SVGSVGElement;
   const aside = document.createElement("div");
@@ -46,7 +46,7 @@ async function greeting(person: SVGSVGElement): Promise<(seconds: number) => (pe
   for (const move of moves) move.cancel();
   for (let i = 0; i < SHOTS; i++) {
     if (wave) (wave.pause(), (wave.currentTime = (i / (SHOTS - 1)) * SWING * 1000));
-    shots.push(await personNow(twin, DENSITY));
+    shots.push(await personNow(twin, DENSITY, spot));
   }
   aside.remove();
   // Descansa con la mano a mitad de camino, y de ahí va y vuelve
@@ -56,11 +56,16 @@ async function greeting(person: SVGSVGElement): Promise<(seconds: number) => (pe
   };
 }
 
+/** En la negra la persona espera a oscuras y se prende cuando le llega la ola: a cuánto del centro de la credencial está, en px, y en cuánto
+    termina de verse. */
+const [NEAR, SPREAD] = [60, 110];
+const NIGHT = "5, 5, 8";
+
 /** Hacia dónde quedan el ancho y el alto de la credencial al inclinarse: lo mismo que hace la página con rotateX y rotateY. */
-function leaning({ turn: [x, y], size }: Moment): Record<"uAcross" | "uDown", number[]> {
+function leaning({ turn: [x, y], size }: Moment, { unit }: Spot): Record<"uAcross" | "uDown", number[]> {
   const [a, b] = [(-y * MOST_LEAN * Math.PI) / 180, (x * MOST_LEAN * Math.PI) / 180];
   // A cuánto está quien mira (perspective, en glow.css)
-  const eye = 1150 * UNIT * DENSITY;
+  const eye = 1150 * unit * DENSITY;
   return {
     uAcross: [size * Math.cos(b), size * Math.sin(a) * Math.sin(b), (-size * Math.cos(a) * Math.sin(b)) / eye],
     uDown: [0, size * Math.cos(a), (size * Math.sin(a)) / eye],
@@ -107,32 +112,45 @@ export async function filmStory(root: HTMLElement, { dress, words, paint: shown,
   });
   try {
     encoder.configure(config);
-    const personAt = await greeting(personIn(root));
-    const stick = medal && (await sealNow(medal, words, DENSITY));
+    const spot = spotOf(dress);
+    const personAt = await greeting(personIn(root), spot);
+    const stick = medal && (await sealNow(medal, words, DENSITY, spot));
     // El pie no se inclina con la credencial: va atrás, con su luz
     const [back, card, text] = [sheetOf(), sheetOf(), sheetOf()];
-    const foot = sheetOf();
+    const [foot, shade] = [sheetOf(), sheetOf()];
     writeSource(foot, dress);
-    writeWords(text, dress, words);
-    writeName(text, dress, words);
+    writeWords(text, dress, words, spot);
+    writeName(text, dress, words, spot);
     film.size(SIZE.width / 4, SIZE.height * 1.5, 1);
-    film.set({ uCenter: [SPOT.x * DENSITY, SPOT.y * DENSITY] });
+    film.set({ uCenter: [spot.x * DENSITY, spot.y * DENSITY] });
     const points = new Uint8Array(SIZE.width * SIZE.height * 1.5);
     let i = 0;
     for (const moment of momentsOf(glow, words.number !== "", medal !== null)) {
       do await wait(isFree() ? 0 : 150);
       while (!signal.aborted && !hasFailed && (encoder.encodeQueueSize > 2 || !isFree()));
       if (signal.aborted || hasFailed) return null;
-      const lit = paint.at({ width: WIDE, height: TALL, density: DENSITY }, SPOT, moment);
+      const lit = paint.at({ width: WIDE, height: TALL, density: DENSITY }, spot, moment);
       card.clearRect(0, 0, WIDE, TALL);
-      placeArt(card, lit);
-      personAt(moment.greets)(card);
+      placeArt(card, lit, spot);
+      const dark = dress.finish === "black" ? 1 - Math.max(0, Math.min(1, (moment.wave - NEAR) / SPREAD)) : 0;
+      if (dark === 0) personAt(moment.greets)(card);
+      else {
+        shade.globalCompositeOperation = "copy";
+        shade.fillStyle = "transparent";
+        shade.fillRect(0, 0, WIDE, TALL);
+        shade.globalCompositeOperation = "source-over";
+        personAt(moment.greets)(shade);
+        shade.globalCompositeOperation = "source-atop";
+        shade.fillStyle = `rgba(${NIGHT}, ${0.94 * dark})`;
+        shade.fillRect(0, 0, WIDE, TALL);
+        card.drawImage(shade.canvas, 0, 0, WIDE, TALL);
+      }
       card.drawImage(text.canvas, 0, 0, WIDE, TALL);
       stick?.(card, moment);
       for (const layer of [lit.aura, foot.canvas]) back.drawImage(layer, 0, 0, WIDE, TALL);
       film.picture("uBack", back.canvas);
       film.picture("uCard", card.canvas);
-      film.set(leaning(moment));
+      film.set(leaning(moment, spot));
       film.draw();
       if (!film.read(points)) return null;
       const frame = new VideoFrame(points, { format: "I420", codedWidth: SIZE.width, codedHeight: SIZE.height, timestamp: (i * 1e6) / FPS, duration: 1e6 / FPS, colorSpace: COLORS });

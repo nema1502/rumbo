@@ -6,7 +6,7 @@ precision highp float;
 uniform vec2 uSize, uAt, uHalf, uLight;
 uniform float uDensity, uRound;
 uniform float uGlow[5];
-uniform float uWave, uFinish;
+uniform float uWave, uFront, uFinish;
 uniform vec3 uSky[5], uAccent[3], uGold[3];
 out vec4 color;
 const float TAU = 6.2831853;
@@ -36,7 +36,8 @@ vec2 lampAt(vec2 p) {
   float quarter = straight.x + straight.y + turn * TAU * .25;
   float walk = z.x < 0. ? b.x : z.y < 0. ? quarter - b.y : straight.x + atan(z.x, z.y) * turn;
   float gap = quarter / floor(quarter / 29.), bulb = (fract(walk / gap) - .5) * gap;
-  float climbed = (p.y > 0. ? walk : 2. * quarter - walk) / (2. * quarter);
+  // Cada una se prende entera: lo que cuenta es dónde está su centro, y no este punto
+  float spot = (floor(walk / gap) + .5) * gap, climbed = (p.y > 0. ? spot : 2. * quarter - spot) / (2. * quarter);
   return vec2(length(vec2(bulb, d - 17.5)), step(climbed, lit[2]) * step(.001, lit[2]));
 }
 
@@ -55,6 +56,12 @@ vec3 aglow(float t) {
   t = clamp(t, 0., 1.) * 4.;
   int i = int(min(t, 3.));
   return mix(uSky[i], uSky[i + 1], smoothstep(0., 1., t - float(i)));
+}
+// El frente de la ola que las prende, con su estela hacia adentro. Es luz: se suma a lo que hay, y nunca lo tapa. En la de
+// cromo, que ya es clara, la estela es apenas un velo
+vec3 waveAt(vec2 p) {
+  float past = (uWave - length(p)) * 150. / uHalf.x;
+  return uFront * (aglow(.9) * 2.2 * exp(-abs(past) / 9.) + aglow(.6) * (CHROME ? .22 : 1.) * step(0., past) * exp(-past / 70.));
 }
 float chance(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // En lo oscuro una pantalla tiene pocos tonos y los resplandores salen en escalones: un grano que no se ve los borra

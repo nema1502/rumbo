@@ -7,8 +7,10 @@ import { LIGHT } from "./light.glsl.ts";
 export const AURA = `${LIGHT}
 uniform vec3 uRest, uPoint[2], uTail[2];
 uniform vec2 uRoom;
+// En la imagen y en el video, a cuánto del borde el resplandor ya es negro. En la pantalla no hace falta
+uniform float uVeil;
 // Cuánto se le ve de frente: dando la vuelta, su sombra se angosta con ella
-uniform float uNeedle, uFront, uFacing;
+uniform float uNeedle, uFacing;
 
 void main() {
   vec2 p = here();
@@ -24,10 +26,13 @@ void main() {
   vec3 c = mix(uRest, uSky[0], on);
   float lean = edge(p - uLight * 14. * unit) / unit, far = max(lean - 14., 0.);
   float halo = lit[0] * (.8 * exp(-far / 36.) + .28 * exp(-far / 115.));
+  vec2 free = min(p + uAt, uSize - p - uAt);
+  float veil = uVeil > 0. ? smoothstep(0., uVeil, free.x) * smoothstep(0., uVeil, free.y) : 1.;
+  halo *= veil;
   if (BLACK) c = mix(uRest, aglow(halo), on);
   else {
-    float reach[4] = float[](150., 92., 52., 18.);
-    for (int i = 0; i < 4; i++) c = mix(c, uSky[i + 1], on * cover((lean - reach[i] * lit[0]) * unit));
+    float rings[4] = float[](150., 92., 52., 18.);
+    for (int i = 0; i < 4; i++) c = mix(c, uSky[i + 1], on * cover((lean - rings[i] * lit[0]) * unit));
     if (CHROME) c = mix(c, c * .74 + pearlAt(p / unit * .8) * .28, .42 * on);
   }
 
@@ -35,14 +40,20 @@ void main() {
   float n = 32., s = atan(p.x, -p.y) / TAU * n + .5, i = floor(s), k = fract(s) * 2. - 1.;
   float a = i / n * TAU, face = dot(vec2(cos(a), sin(a)) * sign(k), sun);
   float beam = clamp((.5 - abs(k)) * r * TAU / n * uDensity * .5 + .5, 0., 1.);
-  vec3 ray = BLACK ? aglow(halo * 1.5 + .03) : mix(uGold[0], vec3(1.), .35);
+  vec3 ray = BLACK ? aglow(halo * 1.5 + .03 * veil) : mix(uGold[0], vec3(1.), .35);
   c = mix(c, ray, (BLACK ? .6 : .3) * clamp(lit[4], 0., 1.) * beam * smoothstep(640., 180., r / unit));
   // Hasta dónde llega el aro en esta dirección: el costado recto o, en la esquina, su curva
   vec2 base = uHalf + 25. * unit, toward = abs(u) + 1e-4, knee = uHalf - uRound;
   float rim = min(base.x / toward.x, base.y / toward.y), turned = dot(toward, knee), bend = uRound + 25. * unit;
   if (toward.x * rim > knee.x && toward.y * rim > knee.y) rim = turned + sqrt(max(turned * turned - dot(knee, knee) + bend * bend, 0.));
   float m = mod(i, 8.), tall = m < .5 ? 1.12 : abs(m - 4.) < .5 ? .92 : mod(m, 2.) < .5 ? .66 : .4;
-  float f = 1. - abs(k) - (r - rim) / max(tall * dot(abs(u), uRoom) * lit[4], 1e-3), crisp = fwidth(f);
+  float reach = tall * dot(abs(u), uRoom);
+  if (uVeil > 0.) {
+    // En la imagen entran enteras, también las que van en diagonal
+    vec2 room = (min(uAt, uSize - uAt) - 6.) / toward;
+    reach = min(reach, min(room.x, room.y) - rim);
+  }
+  float f = 1. - abs(k) - (r - rim) / max(reach * lit[4], 1e-3), crisp = fwidth(f);
   vec3 blade = facet(uGold[2], uGold[1], uGold[0], face);
   if (BLACK) {
     // Los ocho rumbos son de oro. Los demás, de obsidiana: a contraluz se les ve el filo, del color de la hora
@@ -66,7 +77,7 @@ void main() {
   // Retiró lo suyo: el aro, del color del evento, con su canto de afuera y el de adentro
   float hoop = 17.5 * mix(.4, 1., lit[1]), thick = 8., ring = step(.001, lit[1]);
   float shine = dot(u, sun), outward = sign(d - hoop), tube = clamp((d - hoop) / thick, -1., 1.);
-  c = mix(c, vec3(.03, .06, .12), (BLACK ? .7 : .16) * ring * cover((abs(edge(p + uLight * 9. * unit) / unit - hoop) - thick) * unit));
+  c = mix(c, BLACK ? vec3(.008) : vec3(.03, .06, .12), (BLACK ? .7 : .16) * ring * cover((abs(edge(p + uLight * 9. * unit) / unit - hoop) - thick) * unit));
   vec3 band = facet(uAccent[0], uAccent[1], uAccent[2], shine * outward);
   if (BLACK) {
     // Laca: se ve el color del evento solo alrededor de cada lámpara, y un hilo de luz a lo largo
@@ -88,14 +99,18 @@ void main() {
     // Entre el aro y la credencial queda un hueco oscuro, y por ahí se cuela el resplandor
     c = mix(c, vec3(.012) + aglow(.72) * (.16 + .5 * exp(-abs(d - 1.) / 2.4)) * lit[0] + uGold[1] * pool * .3, cover((d - mix(0., 9.5, ring)) * unit));
     c += lamp.y * uGold[1] * (.62 * exp(-lamp.x / 4.4) + .13 * exp(-lamp.x / 14.));
+  } else if (CHROME) {
+    // Perlas, cada una engarzada en un aro fino: sobre lo claro, un halo parece una luz apagada
+    c = mix(c, vec3(.23, .27, .41), lamp.y * cover((lamp.x - 5.7) * unit));
   } else {
-    c = mix(c, uGold[0], lamp.y * (CHROME ? .4 : .32) * cover((lamp.x - 12.5 * near) * unit));
-    c = mix(c, CHROME ? uAccent[2] : uGold[1], lamp.y * .8 * cover((lamp.x - 7.4 * near) * unit));
+    c = mix(c, uGold[0], lamp.y * .32 * cover((lamp.x - 12.5 * near) * unit));
+    c = mix(c, uGold[1], lamp.y * .8 * cover((lamp.x - 7.4 * near) * unit));
   }
   c = mix(c, vec3(1., .98, .9), lamp.y * cover((lamp.x - 4.3) * unit));
 
   // La sombra de la credencial, cortada, del lado contrario a la luz; y el frente de la ola que la prende
   c = mix(c, vec3(.03, .06, .12), BLACK ? 0. : .22 * cover(edge(vec2(p.x / uFacing, p.y) + uLight * 15. * unit) * uFacing));
-  c = mix(c, vec3(1., .97, .9), uFront * cover(abs(length(p) - uWave) - (3. + 9. * uFront) * unit));
+  if (BLACK || CHROME) c += waveAt(p);
+  else c = mix(c, vec3(1., .97, .9), uFront * cover(abs(length(p) - uWave) - (3. + 9. * uFront) * unit));
   color = vec4(BLACK ? smoothed(c) : c, 1.);
 }`;

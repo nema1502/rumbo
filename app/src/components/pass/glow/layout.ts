@@ -18,9 +18,27 @@ const ISLE_HEIGHT = (ISLE_WIDTH * VIEW.height) / VIEW.width;
 /** La isla es más ancha que la credencial, y se le sale un poco por abajo. */
 export const ISLE: Box = { x: -ISLE_WIDTH / 2, y: CARD.height / 2 + 15 - ISLE_HEIGHT, width: ISLE_WIDTH, height: ISLE_HEIGHT };
 
-/** El centro del número, y de qué tamaño va: lo más grande que entra. */
-export const NUMBER_Y = -58;
-export const numberSize = (digits: number): number => (digits > 3 ? 112 : digits > 2 ? 146 : 200);
+/** El medio de la credencial, donde va el número de llegada. */
+export interface Middle {
+  /** El centro de lo que tiene atrás, su radio, y desde dónde empiezan los aros del dial. */
+  y: number;
+  disc: number;
+  rings: number;
+  /** El centro del número. */
+  number: number;
+  /** Lo que se lee arriba de él: dónde empieza, contado desde el borde, y de qué tamaño va. */
+  lead: { top: number; size: number };
+  /** Con tres cifras, de qué tamaño va. */
+  three: number;
+}
+export const DIAL: Middle = { y: -47, disc: 93, rings: 118, number: -58, lead: { top: 86, size: 24 }, three: 146 };
+/** En la negra es un eclipse, y tan grande que entra todo: la frase se lee sobre lo negro, y el número no lo tapa. */
+export const ECLIPSE: Middle = { y: -52, disc: 128, rings: 150, number: -46, lead: { top: 98, size: 22 }, three: 165 };
+/** Con el nombre del evento en tres renglones baja un poco: su borde encendido no pasa por atrás de las letras. */
+export const LOW_ECLIPSE: Middle = { ...ECLIPSE, y: -43, number: -39, lead: { top: 105, size: 22 } };
+
+/** De qué tamaño va el número: lo más grande que entra. */
+export const numberSize = (digits: number, { three }: Middle): number => (digits > 3 ? 112 : digits > 2 ? three : 200);
 
 /** La persona, parada adelante de la isla: cuánto mide de ancho y dónde pisa. */
 export const PERSON = { width: 108, feet: 192 } as const;

@@ -32,6 +32,15 @@ export interface Moment {
 /** Entera y quieta, como en la imagen. El video empieza y termina así: es su tapa, y al repetirse no salta. */
 export const stillOf = (glow: Glow): Moment => ({ glow, wave: 9999, front: 0, needle: NEEDLE.turn, stamp: 1, turn: [0, 0], size: 1, seal: 1, flash: 0, greets: 0 });
 
+/** Cuál de las cinco son las luces del marco. */
+const LAMPS = 2;
+
+/** Lo encendido, a partir de los resortes. Las luces del marco suben de a una y ninguna se vuelve a apagar: el resorte se pasa y vuelve. */
+export function climbing(): (lights: readonly Spring[]) => number[] {
+  let top = 0;
+  return (lights) => lights.map(({ value, target }, i) => (i === LAMPS ? (top = Math.max(top, Math.min(value, target))) : value));
+}
+
 /** En segundos: quieta, la luz que se junta, la ola con la que vuelve a salir y lo que tarda cada cosa en prenderse. */
 const [HOLD, GATHER, WAVE, EACH] = [0.4, 0.34, 1.1, 0.3];
 /** Con el número ya estampado, cuánto juega con la luz, y cuánto se queda quieta al final. */
@@ -58,6 +67,7 @@ export function* momentsOf(glow: Glow, hasNumber: boolean, hasSeal = false): Gen
   const falls = last + 0.15;
   const plays = falls + 0.12;
   const lights = glow.map(() => new Spring(0, 70, 0.45));
+  const lamps = climbing();
   const needle = Object.assign(new Spring(still.needle - 80, 60, 0.62), { target: still.needle });
   const stamp = Object.assign(new Spring(ABOVE, 250, 0.3), { target: 1, velocity: -9 });
   const size = new Spring(1, 320, 0.62);
@@ -83,7 +93,7 @@ export function* momentsOf(glow: Glow, hasNumber: boolean, hasSeal = false): Gen
     const waved = Math.min(1, t / WAVE);
     const round = smooth((t - plays) / PLAY) * 2 * Math.PI;
     yield {
-      glow: lights.map(({ value }) => value),
+      glow: lamps(lights),
       wave: waved < 1 ? glide(waved) * FAR : still.wave,
       front: (1 - waved) ** 2,
       needle: needle.value,

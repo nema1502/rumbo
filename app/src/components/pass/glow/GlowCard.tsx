@@ -26,6 +26,9 @@ import { turnOver } from "./turn.ts";
 /** La imagen, y después el video, se arman un rato después de que todo quedó quieto: así ya están cuando los piden. */
 const PREPARE_MS = 1800;
 
+/** En la vuelta se apaga lo que la rodea, y vuelve un rato después del cambio, ya con la tinta nueva: la ola tiene que haber pasado. */
+const DARK_MS = 180;
+
 /** Cada cuánto se fija de nuevo si ya puede. */
 const RETRY_MS = 500;
 
@@ -92,8 +95,9 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
   /** Null mientras no se sabe: la imagen y el video lo esperan, para no hacerse dos veces. */
   const [hasSeal, setHasSeal] = useState<boolean | null>(seal ? null : false);
   const isSealMoving = useRef(false);
-  const dress = useMemo(() => dressOf(worn, hour, look.accent), [worn, hour, look.accent]);
-  const isleOf = (finish: FinishId) => dressOf(finish, hour, look.accent).isle;
+  const heading = useMemo(() => eventOnCard(words.event), [words.event]);
+  const dressed = useCallback((finish: FinishId) => dressOf(finish, hour, look.accent, heading.lines.length), [hour, look.accent, heading]);
+  const dress = useMemo(() => dressed(worn), [dressed, worn]);
   // Lo que se pinta no cambia mientras está a la vista: se toma lo que había al abrirla. Lo único que cambia es el acabado.
   const drawn = useRef({ look, place, glow, words });
   const wears = useRef(dress);
@@ -127,7 +131,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
 
   useEffect(() => {
     if (picked === worn || isTurning || !isReady) return;
-    const next = dressOf(picked, hour, look.accent);
+    const next = dressed(picked);
     const change = () => {
       flushSync(() => setWorn(picked));
       paint.current?.wear(next);
@@ -139,7 +143,9 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
       const card = root.current?.querySelector<HTMLElement>(".glow-card");
       if (!card) return;
       if (isStill()) return change();
-      const spin = turnOver(card, () => (tick(), change()));
+      const stage = root.current!;
+      stage.dataset.turning = "";
+      const spin = turnOver(card, () => (tick(), change(), setTimeout(() => delete stage.dataset.turning, DARK_MS)));
       paint.current?.follow(spin);
       await spin.finished;
     };
@@ -150,7 +156,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
     turning.current = turn()
       .catch(() => undefined)
       .then(() => setTurning(false));
-  }, [picked, worn, isTurning, isReady, hour, look.accent, keep]);
+  }, [picked, worn, isTurning, isReady, dressed, keep]);
 
   // La imagen y el video se arman cuando todo quedó quieto y ya se sabe si llevan la medalla
   useEffect(() => {
@@ -199,27 +205,27 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
     isCovered.current = true;
     setOpen(true);
   };
-  // La isla son cientos de piezas: no se arma de nuevo cuando la imagen y el video quedan listos. La otra, la de noche o la de día, se
+  // La isla son cientos de piezas: no se arma de nuevo cuando la imagen y el video quedan listos. La otra, la del eclipse o la de día, se
   // dibuja recién cuando la persona toca un acabado que la lleva.
-  const [wornIsle, nextIsle] = [dress.isle, isleOf(picked)];
+  const [wornIsle, nextIsle] = [dress.isle, dressed(picked).isle];
   const isles = useMemo(
     () => [...new Set([wornIsle, nextIsle])].sort().map((light) => (
       <div key={light} className="glow-isle" data-light={light} data-worn={light === wornIsle ? "" : undefined}>
-        <FlatMap look={look} places={places} inside={others} light={light} paperFlag />
+        <FlatMap look={look} places={places} inside={others} light={light} paperFlag={light === "day"} />
       </div>
     )),
     [look, places, others, wornIsle, nextIsle],
   );
 
   const plate = nameOnPlate(words.name);
-  const heading = eventOnCard(words.event);
   // La página tiene un solo título principal: el del final, o el nombre
   const Name = title ? "p" : "h1";
-  const { sky, light, ink, edge, tag, stamp } = dress;
+  const { sky, light, ink, edge, tag, stamp, mirror, middle } = dress;
   const style = {
     ...eventColors(look), "--sky": sky[0], "--ink": ink, "--edge": edge, "--stamp": stamp[1], "--tag": tag.paper, "--on-tag": tag.ink, "--tag-line": tag.line,
     ...Object.fromEntries(sky.map((shade, i) => [`--sky-${i}`, shade])),
-    "--digits": numberSize(words.number.length), "--name": plate.size, "--heading": heading.size, "--plate": plateTop(plate.lines.length, Boolean(words.role)),
+    "--mirror": mirror ? `linear-gradient(${mirror.map(([at, color]) => `${color} ${at * 100}%`).join(", ")})` : "none",
+    "--lead-top": middle.lead.top, "--lead": middle.lead.size, "--digits": numberSize(words.number.length, middle), "--name": plate.size, "--heading": heading.size, "--plate": plateTop(plate.lines.length, Boolean(words.role)),
   } as CSSProperties;
   return (
     <div ref={root} className="glow" style={style} data-light={light} data-finish={worn} data-foot={foot ? "" : undefined}>
@@ -250,7 +256,7 @@ export function GlowCard({ look, places, others, place, hour, glow, words, lead,
             </p>
           )}
           <div className="glow-person">
-            <Person seed={words.name} pose="wave" glow={4} />
+            <Person seed={words.name} pose="wave" glow={4} soft={worn === "black"} />
           </div>
           <Name className="glow-name" data-dato>
             {plate.lines.map((line) => (
