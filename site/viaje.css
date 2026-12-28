@@ -58,6 +58,10 @@ body { background: var(--noche); overflow-x: hidden; overflow-x: clip; }
 .cabecera .boton-icono { background: #34436a; border-color: transparent; color: inherit; font-size: 0.95rem; }
 .cabecera .boton-icono:hover { background: #4b5b84; }
 .cabecera .boton-icono svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+/* La pausa detiene todo lo que se mueve en la página: va acá, donde ningún globo de la isla la puede tapar */
+.isla-pausa .seguir { fill: currentColor; stroke-linejoin: round; }
+.isla-pausa[hidden], .isla-pausa .seguir, .isla-pausa[aria-pressed="true"] .pausar { display: none; }
+.isla-pausa[aria-pressed="true"] .seguir { display: block; }
 /* Con el mundo de día (meetup y taller), la tinta es la del día */
 body:has(.portada[data-world="island"]) .cabecera { --foco: #a23609; color: #0f1c2e; }
 body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb(15 28 46 / 0.1); }
@@ -79,7 +83,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .boton-primario:hover { background: var(--acento-hover); }
 .boton-secundario { border-color: currentColor; color: inherit; }
 .boton-secundario:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
-.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
 
 /* El sello, como el de la app: pegado en la esquina del botón, que le hace lugar */
 .portada .cta .con-sello { position: relative; padding-right: 3.7rem; margin-right: 1rem; }
@@ -87,6 +91,11 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   position: absolute; right: -1.3rem; top: -1.05rem; display: grid; place-items: center; width: 3.9rem; height: 3.9rem; border: 3px solid #fff7ec; border-radius: 50%; background: #f5c451; color: #0f1c2e;
   font: 800 1rem/1 var(--display); transform: rotate(10deg);
 }
+/* El de probar es el botón de empezar de un juego: el triángulo, qué hacer y cuánto dura */
+.jugar { gap: 0.7em; min-height: clamp(64px, 5vw, 96px); padding: 0 1.8em 0 0.55em; font-size: clamp(1.3rem, 1.6vw, 1.9rem); text-align: left; }
+.jugar svg { flex: none; width: 2.2em; height: 2.2em; padding: 0.44em; border-radius: 50%; background: #0f1c2e; fill: #ffd874; }
+.jugar > [lang] { font-size: 1.36em; line-height: 0.98; }
+.jugar small { display: block; margin-top: 0.1em; font-size: 0.66em; line-height: 1; }
 
 /* En un celular taparía el título de cada escena, y las dos últimas ya son botones de armar */
 .a-mano { display: none; position: fixed; z-index: 9; top: 12px; right: max(16px, 2vw); min-height: 48px; padding: 0 20px; font-size: 1.05rem; visibility: hidden; transform: translateY(-80px); }
@@ -102,21 +111,26 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 
 /* ---------- 1. La isla ---------- */
 .portada { position: relative; isolation: isolate; overflow: hidden; overflow: clip; min-height: min(100svh, 75vw); padding: 64px 0 calc(var(--curva) + 10px); display: grid; align-items: center; background: var(--w-tint); color: var(--tinta); }
-.portada[data-world="orbit"] { background: var(--w-deep); }
+.portada[data-world="orbit"] { --suena: #ffd874; background: var(--w-deep); }
 .portada .contenedor { display: grid; grid-template-columns: min(41vw, 52rem) minmax(0, 1fr); width: min(1720px, 100% - 2 * max(16px, 4vw)); }
 .portada-titulo { align-self: end; }
 .portada h1 { position: relative; z-index: 3; margin-bottom: calc(30 * var(--u)); font: 800 min(8vw, 15.4svh, 10.5rem)/0.88 var(--display); letter-spacing: -0.05em; }
 .portada h1 em { display: block; margin-top: 0.42em; font-size: max(0.4em, 1.15rem); line-height: 1; letter-spacing: -0.035em; font-style: normal; color: var(--acento-texto); }
-.portada-texto { align-self: start; display: grid; justify-items: start; gap: 22px; }
-.portada .cta { justify-content: flex-start; }
+.portada-texto { align-self: start; display: grid; justify-items: start; }
+/* Qué resuelve y, pegado, qué hace Stellar. El pedazo que la aguja está señalando se enciende. */
+.portada-linea { position: relative; z-index: 2; font: 600 max(1.15rem, 28 * var(--u))/1.3 var(--texto); letter-spacing: -0.015em; }
+.portada-linea [data-paso] { white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.portada .sello-stellar { appearance: none; position: relative; z-index: 2; margin-top: calc(14 * var(--u)); padding: 0; border: 0; border-radius: 8px; background: none; gap: 6px; font: 600 max(1.05rem, 21 * var(--u))/1.2 var(--texto); white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.portada .sello-stellar::before { content: ""; position: absolute; inset: -4px -12px -8px; } /* así se lo toca con el pulgar */
+.portada .sello-stellar img { height: max(26px, 31 * var(--u)); }
+.portada .cta { justify-content: flex-start; margin-top: calc(28 * var(--u)); }
 .portada[data-world="orbit"] .logo-claro { display: none; }
 .portada[data-world="orbit"] .logo-oscuro { display: block; }
 
 /* Se ve el cielo del mundo que toca. Las estrellas se borran donde hay letras: una al lado de una palabra parece un punto. */
 .estrellas { -webkit-mask: var(--sin-letras); mask: var(--sin-letras); }
 .portada > .estrellas { --sin-letras: linear-gradient(90deg, transparent 47%, #000 53%); }
-.portada :is(.isla-cuenta, .isla-nota) { text-shadow: 0 0 9px var(--w-deep), 0 0 5px var(--w-deep), 0 0 3px var(--w-deep); }
-.portada[data-world="island"] :is(.isla-cuenta, .isla-nota) { text-shadow: none; }
+.portada[data-world="orbit"] .isla-cuenta { text-shadow: 0 0 9px var(--w-deep), 0 0 5px var(--w-deep), 0 0 3px var(--w-deep); }
 .cielo { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; max-width: none; }
 .portada > .cielo { opacity: 0; }
 .portada[data-world="orbit"] > .cielo[data-world="orbit"], .portada[data-world="island"] > .cielo[data-world="island"] { opacity: 1; }
@@ -130,6 +144,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .muestras i:last-child { background: linear-gradient(#16264a, #17274b, #16264a, #17274b, #16264a, transparent); }
 
 /* La isla es lo más grande que se pueda, con el aro entero: sale de su columna hasta casi el borde de la pantalla */
+.isla-marco { display: contents; }
 .isla { --ancho: max(26rem, min((50% + 4vw - 16px) * 2.134, (100svh - 176px - var(--curva)) * 1.31)); grid-area: 1 / 2 / span 2; place-self: center; position: relative; width: var(--ancho); container-type: inline-size; }
 .isla-papel { position: relative; aspect-ratio: 444 / 338; container-type: inline-size; }
 .isla-hoja, .isla-dibujo, .isla-dibujo > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
@@ -138,44 +153,53 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   white-space: nowrap; font: 600 clamp(0.8rem, 2.15cqw, 1.3rem)/1 var(--texto); color: var(--tinta-2);
 }
 .isla-cuenta b { min-width: 1.2em; text-align: right; font: 800 2.4em/1 var(--display); letter-spacing: -0.04em; color: var(--tinta); transform-origin: 100% 60%; }
+.isla-cuenta i { margin-left: -0.16em; font: 800 1.35em/1 var(--display); letter-spacing: -0.02em; }
 
-.isla-mandos { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: -14px; }
-.isla-tipos { display: flex; gap: 8px; }
+/* Las otras dos islas, a lo lejos, en los rincones que el aro deja libres. Se toca una y se viaja ahí. */
 .isla-tipos button {
-  appearance: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px 0 14px; border-radius: 999px; border: 2px solid var(--control);
-  background: none; color: var(--tinta); font: 600 1rem var(--texto); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  appearance: none; position: absolute; z-index: 3; bottom: 0; width: 13cqw; padding: 0; border: 0; border-radius: 16px; background: none; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.isla-tipos button:hover { border-color: var(--tinta); }
-/* El elegido va lleno, en la tinta del cielo que toque, para no competir con el botón principal */
-.isla-tipos button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
-.isla-tipos svg, .isla-pausa svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.isla-nota { max-width: calc(100vw - 36px); margin: 10px auto 0; text-align: center; font-size: 0.92rem; color: var(--tinta-2); text-wrap: balance; }
-.isla-pausa { appearance: none; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--control); border-radius: 50%; background: none; color: var(--tinta-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.isla-pausa svg { width: 16px; height: 16px; stroke-width: 3; }
-.isla-pausa .seguir { fill: currentColor; }
-.isla-pausa[hidden], .isla-pausa .seguir, .isla-pausa[aria-pressed="true"] .pausar { display: none; }
-.isla-pausa[aria-pressed="true"] .seguir { display: block; }
+.isla-tipos button[aria-pressed="true"] { display: none; }
+.isla-tipos [data-lado="izquierda"] { left: 1%; }
+.isla-tipos [data-lado="derecha"] { right: 1%; }
+@media (min-width: 861px) {
+  .isla-tipos [data-lado="izquierda"] { left: 6%; bottom: -8%; } /* al lado de los botones parecería otro botón */
+  .isla-cuenta { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); } /* una estrella pegada a una letra parece un acento */
+}
+.isla-tipos svg { width: 100%; height: auto; overflow: visible; }
+/* Donde estaría la luna del dibujo va una de ellas */
+.isla-luna { display: none; }
+.emblema { fill: none; stroke: var(--w-on-accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+/* Su nombre aparece al señalarla con el mouse o con el teclado */
+.isla-tipos button > span { left: 50%; bottom: calc(100% + 6px); margin: 0; padding: 5px 12px 6px; overflow: visible; border-radius: 99px; background: var(--tinta); color: var(--papel); font: 800 1rem/1.1 var(--display); transform: translateX(-50%); }
+.isla-tipos button:focus-visible > span { width: auto; height: auto; clip-path: none; }
+@media (hover: hover) { .isla-tipos button:hover > span { width: auto; height: auto; clip-path: none; } }
 
 /* Cada lugar se toca o se elige con las flechas, y su globo cuenta qué pasa ahí. Las medidas salen del dibujo (isla.js) */
 .isla-lugares button { position: absolute; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 /* Dos tonos: se ve sobre cualquier parte del dibujo */
 .isla-lugares button:focus-visible { outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 0 7px #0f1c2e; }
+/* El globo se acomoda solo: entra entero en la pantalla y no tapa ningún botón (isla.js) */
 .isla-globo {
-  --borde: 17cqw;
   position: absolute; z-index: 4; width: max-content; max-width: 15rem; padding: 10px 14px 11px; border-radius: 16px; background: var(--tinta); color: var(--papel);
   box-shadow: 0 16px 34px -18px rgb(5 12 24 / 0.8); font-size: 0.95rem; line-height: 1.35; text-align: left; text-wrap: pretty; pointer-events: none;
 }
 .isla-globo[hidden] { display: none; }
 .isla-globo b { display: block; font: 800 1.1rem/1.2 var(--display); }
-.isla-globo::after { content: ""; position: absolute; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
-.isla-globo:not([data-lado="costado"]) { --centro: clamp(var(--borde), var(--x), 100cqw - var(--borde)); left: var(--centro); transform: translate(-50%, 0); }
-.isla-globo:not([data-lado="costado"])::after { left: calc(50% + var(--x) - var(--centro) - 6px); }
-.isla-globo[data-lado="arriba"] { bottom: calc(100% - var(--y) + 10px); }
-.isla-globo[data-lado="arriba"]::after { bottom: -5px; }
-.isla-globo[data-lado="abajo"] { top: calc(var(--y) + 6px); }
-.isla-globo[data-lado="abajo"]::after { top: -5px; }
-.isla-globo[data-lado="costado"] { right: calc(100% - var(--x) + 10px); top: var(--y); transform: translate(0, -50%); max-width: 11rem; }
-.isla-globo[data-lado="costado"]::after { right: -5px; top: calc(50% - 6px); }
+.isla-globo::after { content: ""; position: absolute; width: 12px; height: 12px; margin: -6px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+.isla-globo[data-lado="arriba"]::after { left: var(--punta); top: 100%; }
+.isla-globo[data-lado="abajo"]::after { left: var(--punta); top: 0; }
+.isla-globo[data-lado="costado"]::after { left: 100%; top: var(--punta); }
+
+/* La aguja de la brújula: señala dónde pasa lo que la frase cuenta, y termina adentro del botón de probar */
+.aguja { position: absolute; z-index: 5; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.aguja[hidden] { display: none; }
+.aguja svg { position: absolute; left: calc(-0.5 * var(--ancha)); bottom: 0; --ancha: clamp(25px, 2.4vw, 36px); width: var(--ancha); height: calc(var(--ancha) * 49 / 24); max-width: none; overflow: visible; stroke: #0f1c2e; stroke-width: 2.6; stroke-linejoin: round; }
+:is(.portada-linea, .sello-stellar) span { position: relative; }
+:is(.portada-linea, .sello-stellar) .suena { color: var(--suena, var(--acento-texto)); }
+[data-paso]::after { content: ""; position: absolute; inset: auto 0 -0.14em; height: 0.13em; border-radius: 9px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; }
+.suena::after { transform: none; }
+@media (hover: hover) { :is(.portada-linea [data-paso]:hover, .sello-stellar:hover [data-paso]) { color: var(--suena, var(--acento-texto)); } } /* se tocan */
 
 /* Una ficha por cada persona que entra: vuela de la puerta a la cuenta */
 .isla-mas {
@@ -196,9 +220,19 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 
 /* La isla se arma sola, solo con CSS: --n es el turno de cada lugar. Con JavaScript espera a que la página esté lista (la clase cae). */
 @media screen and (prefers-reduced-motion: no-preference) {
-  /* Recién cuando cae la isla: antes, el navegador muestra por un instante el gris que les pone él */
-  .isla:has(.cae) .isla-tipos button { transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s var(--suave); }
-  .isla-tipos button:active { transform: scale(0.95); }
+  /* Las islas a lo lejos flotan, y al tocarlas contestan aunque la otra todavía se esté bajando */
+  .isla-tipos button { transition: scale 0.24s var(--asiento); }
+  .isla-tipos button:hover { scale: 1.08; }
+  .isla-tipos button:hover > span { animation: asomar 0.22s var(--suave); }
+  .isla-tipos button:active { scale: 0.94; transition-duration: 0.07s; }
+  .isla-tipos .viaja { scale: 1.2; }
+  .isla-tipos svg { animation: flotar 3.4s ease-in-out infinite alternate; }
+  .isla-tipos button:last-child svg { animation-delay: -1.9s; }
+  .aguja svg { animation: picar 0.62s ease-in-out infinite alternate; }
+  /* Se enciende de a poco y se apaga de golpe: así no queda una rayita. Con otro cielo, cambian con él */
+  html:not(.cambia-de-mundo) [data-paso], html:not(.cambia-de-mundo) [data-paso]::after { transition: color 0.25s, transform 0.2s cubic-bezier(0.5, 0, 0.9, 0.4); }
+  html:not(.cambia-de-mundo) .suena::after { transition: color 0.25s, transform 0.4s var(--sale); }
+  .jugar.late { animation: te-toca 1.5s 2; }
   .isla-lugar, .isla-planta, .isla-bandera { transform-box: fill-box; transform-origin: 50% 100%; }
   .isla-lugar { animation: caer 0.72s both; animation-delay: calc(var(--n) * 90ms + 200ms); }
   .isla-planta { animation: brotar 0.45s var(--suave) both; animation-delay: calc(var(--n) * 90ms + 670ms); }
@@ -216,7 +250,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .entro .isla-casco { transform: scale(2.2); opacity: 0; }
   .anda > g { animation: paso 0.3s ease-in-out infinite alternate; }
   .isla-viajero { animation: derivar 7s ease-in-out infinite alternate; }
-  :is(.pausado, .isla.dormida) :is(.isla-viajero, .anda > g) { animation-play-state: paused; }
+  :is(.pausado, .isla.dormida) :is(.isla-viajero, .anda > g, .isla-tipos svg) { animation-play-state: paused; }
   .isla-cuenta b.sube { animation: latido 0.5s var(--suave); }
   .isla-globo { animation: asomar 0.22s var(--suave); }
 }
@@ -234,6 +268,9 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 @keyframes llegar { from { visibility: hidden; } to { visibility: visible; } }
 @keyframes paso { to { transform: translateY(-2.6px); } }
 @keyframes derivar { from { transform: translate(-1.2%, 0.5%); } to { transform: translate(1.4%, -0.7%); } }
+@keyframes flotar { from { transform: translateY(2px); } to { transform: translateY(-4px); } }
+@keyframes picar { from { transform: translateY(-7px); } }
+@keyframes te-toca { from { box-shadow: 0 0 0 0 #ff7a45; } 60%, to { box-shadow: 0 0 0 18px transparent; } }
 @keyframes latido { 35% { transform: scale(1.22); } }
 @keyframes asomar { from { opacity: 0; scale: 0.94; } }
 
@@ -243,47 +280,50 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .cambia-de-mundo::view-transition-new(root) { mix-blend-mode: normal; animation: abrirse 0.62s cubic-bezier(0.32, 0.72, 0, 1) both; }
 @keyframes abrirse { from { clip-path: circle(var(--ola-nace)); } to { clip-path: circle(var(--ola)); } }
 
-/* En una columna se lee como la pantalla de inicio de un juego: el título, la isla, qué armar y el botón */
+/* En una columna se lee como la pantalla de inicio de un juego: el título, la isla, de qué se trata y los dos botones, todo sin bajar.
+   La isla ocupa el alto que dejan los demás, sea cual sea el celular. El aro de la escena que sigue asoma al pie. */
 @media (max-width: 860px) {
-  .portada { min-height: min(100svh, 240vw); }
-  .portada .contenedor { grid-template-columns: minmax(0, 1fr); text-align: center; }
+  .portada { min-height: min(100svh + var(--curva) * 0.5, 240vw); padding: clamp(54px, 8.6svh, 68px) 0 calc(var(--curva) + 8px); align-items: stretch; }
+  .portada .contenedor { grid-template: auto minmax(max(13.5rem, min(56vw, 20rem)), 1fr) auto / minmax(0, 1fr); text-align: center; }
   .portada h1 { margin-bottom: 0; font-size: min(12vw, 9svh); line-height: 0.92; }
-  .isla { --ancho: min(120vw, 46rem, max(17rem, 100svh - 344px) * 1.3137); grid-area: auto; place-self: auto; margin-inline: calc(50% - var(--ancho) / 2); }
-  /* El título, y desde los tipos de evento para abajo */
-  .portada > .estrellas { --abajo: calc(170px + min(82vw, 82svh - 270px)); --sin-letras: linear-gradient(transparent 186px, #000 214px var(--abajo), transparent calc(var(--abajo) + 20px) calc(var(--abajo) + 300px), #000 calc(var(--abajo) + 330px)); }
-  .portada-texto { justify-items: center; margin-top: 28px; }
-  .portada .cta { justify-content: center; }
+  .isla-marco { display: block; position: relative; container-type: size; }
+  /* Suelta en el medio de su marco: así, cada vez que entra alguien, el navegador no vuelve a medir la isla entera */
+  .isla { --ancho: min(120vw, 46rem, 100cqh * 1.3137); position: absolute; left: calc(50% - var(--ancho) / 2); top: calc(50% - var(--ancho) * 338 / 888); }
+  /* Las otras dos, al borde de la pantalla, que puede ser más angosta que el dibujo */
+  .isla-tipos button { bottom: min(0px, (100vw - 131.4%) * 0.24 - 10px); width: clamp(3.4rem, 17.6vw, 6rem); }
+  .isla-tipos [data-lado="izquierda"] { left: calc(50% - 50vw + 8px); }
+  .isla-tipos [data-lado="derecha"] { right: calc(50% - 50vw + 8px); }
+  /* Las estrellas, solo alrededor de la isla */
+  .portada > .estrellas { --sin-letras: linear-gradient(transparent 190px, #000 216px calc(81svh - 84px), transparent calc(81svh - 58px)); }
+  .portada-texto { justify-items: center; }
+  .portada-linea { max-width: 22em; font-size: clamp(1rem, 2.4svh, 1.25rem); line-height: 1.28; } /* siempre en dos renglones: a los costados están las otras islas */
+  .portada .sello-stellar { margin-top: clamp(5px, 1svh, 12px); gap: 3px; font-size: 0.95rem; }
+  .portada .sello-stellar img { height: 24px; }
+  .portada .cta { justify-content: center; margin-top: clamp(12px, 2.2svh, 22px); }
 }
 @media (max-width: 560px) {
-  .portada { padding-top: 62px; align-items: start; }
   .portada h1 { font-size: 13.2vw; }
   .portada h1 em { margin-top: 0.3em; font-size: 0.5em; }
-  .isla { margin-top: 0; }
-  .isla-cuenta { left: 52.5%; font-size: 0.95rem; top: 2.5%; }
-  .isla-tipos { gap: 6px; }
-  .isla-tipos button { min-height: 46px; padding: 0 12px 0 9px; gap: 5px; font-size: 0.95rem; }
-  .isla-tipos svg { width: 18px; height: 18px; }
-  .isla-nota { margin-top: 6px; font-size: 0.85rem; }
-  .isla-globo { --borde: 33cqw; max-width: 12.5rem; padding: 8px 12px 9px; font-size: 0.88rem; line-height: 1.3; }
-  /* La isla es más ancha que la pantalla: el globo llega hasta el borde, y no más */
-  .isla-globo[data-lado="costado"] { max-width: min(9.2rem, var(--x) - (var(--ancho) - 100vw) / 2 - 18px); }
-  .isla-luna { display: none; }
-  /* Al lado de los botones no entra: va arriba de ellos, en el rincón que el aro deja libre */
-  .isla-pausa { position: absolute; left: calc(50% - 50vw + 8px); bottom: calc(100% + 4px); }
-  .portada-texto { margin-top: 10px; gap: 11px; justify-items: stretch; text-align: center; }
-  .portada .cta { display: grid; gap: 10px; }
-  .portada .cta .boton { min-width: min(76vw, 21rem); min-height: 62px; margin: 0; padding-inline: 22px; font-size: 1.35rem; }
-  .portada .sello-stellar { justify-self: center; }
+  .isla-cuenta { left: auto; right: 26%; top: 2.5%; font-size: clamp(0.7rem, 3.6vw, 0.88rem); transform: none; } /* hasta el mástil de la bandera */
+  .isla-globo { max-width: 13rem; padding: 8px 12px 9px; font-size: 0.88rem; line-height: 1.3; }
+  /* Los dos botones, uno al lado del otro, como en un juego: así entran enteros y la isla no se achica */
+  .portada .cta { display: grid; grid-template-columns: 1.34fr 1fr; align-items: stretch; gap: 10px; width: min(100%, 26rem); }
+  .portada .cta .boton { min-height: clamp(58px, 9.2svh, 76px); margin: 0; padding: 0 12px; font-size: 1.14rem; line-height: 1.04; white-space: normal; }
+  .portada .cta .jugar { justify-content: center; gap: 11px; padding: 0 14px 0 10px; font-size: 1.02rem; }
+  .jugar svg { width: 2.5rem; height: 2.5rem; padding: 0.5rem; }
+  .jugar > [lang] { font-size: 1.5em; white-space: nowrap; }
+  .con-sello [data-tipo] { display: block; }
+  .gratis { top: -1.05rem; right: 0.3rem; width: auto; height: auto; padding: 0.3rem 0.62rem 0.36rem; border-width: 2.5px; border-radius: 99px; font-size: 0.86rem; transform: rotate(7deg); }
 }
 @media (max-width: 380px) {
-  .isla-cuenta { left: 50%; font-size: 0.82rem; }
-  .isla-tipos svg { display: none; }
-  .isla-tipos button { padding-inline: 13px; font-size: 0.92rem; }
-  .portada .cta .boton { font-size: 1.22rem; }
-  .portada .cta .con-sello { padding-right: 2.9rem; }
+  .portada-linea { font-size: 0.95rem; }
+  .portada .sello-stellar { font-size: 0.88rem; }
+  .portada .sello-stellar img { height: 22px; }
+  .portada .cta { gap: 8px; }
+  .portada .cta .boton { font-size: 1.06rem; }
+  .portada .cta .jugar { font-size: 0.96rem; }
+  .jugar svg { width: 2.25rem; height: 2.25rem; padding: 0.45rem; }
 }
-/* Con el celular acostado, la isla entra entera en el alto que hay */
-@media (max-width: 860px) and (max-height: 500px) { .isla { --ancho: min(70vw, 27rem); } }
 
 /* ---------- Lo que comparten las escenas ---------- */
 .escena {
@@ -297,6 +337,10 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   /* La que todavía está lejos no se dibuja: así la isla se pinta antes */
   content-visibility: auto; contain-intrinsic-size: auto calc(var(--alto) - var(--curva));
 }
+/* Los dibujos de una escena se piden recién cuando está por verse (viaje.js). Su lugar ya está guardado. */
+.js .escena:not(.cerca) img { display: none; }
+.js .escena:not(.cerca) .faroles i { background-image: none; }
+.js .escena:not(.lista) :is(.credencial, .voto-isla, .cielos img, .final-isla img) { opacity: 0; }
 .escena h2 { font: 800 calc(66 * var(--u))/0.9 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
 .escena h2 > [lang] { display: block; }
 .escena h2 em { display: inline-block; font-style: normal; }
@@ -419,6 +463,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 /* ---------- 5. El voto secreto ---------- */
 .voto { background: var(--noche); }
 .voto h2 { font-size: calc(55 * var(--u)); }
+.voto h2 [lang="en"] { font-size: min(1em, 11.8vw); } /* "Your name doesn't." va entero: sin el final diría lo contrario */
 .voto .lamina { height: calc(330 * var(--l)); }
 /* De cerca, para que se vea de dónde salen los faroles: del observatorio con su urna */
 .voto-isla { left: calc(-262 * var(--l)); top: calc(-64 * var(--l)); width: calc(980 * var(--l)); height: auto; }
@@ -480,14 +525,16 @@ html:not(.js) .banderas { display: none; }
 .final h2 [lang="es"] { font-size: 0.86em; }
 .final .cta { margin-top: calc(14 * var(--u)); }
 .final .cta .boton { min-width: calc(260 * var(--u)); }
-.final-isla { display: block; width: calc(440 * var(--u)); margin: calc(4 * var(--u)) auto calc(-150 * var(--u)); align-self: center; }
+.final-isla { display: block; aspect-ratio: 444 / 338; width: calc(440 * var(--u)); margin: calc(4 * var(--u)) auto calc(-150 * var(--u)); align-self: center; }
 .final-isla img { width: 100%; height: auto; }
 /* El QR para seguir en el celular: solo donde hay una pantalla ancha y un celular al lado */
 .final-qr { display: none; }
 /* Un día entero en un minuto: en el celular es un renglón, y en una pantalla ancha, la foto de la pared */
 .final-pared { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; margin-top: 2px; color: inherit; font: 600 max(1rem, 17 * var(--u))/1.2 var(--texto); text-decoration: underline 2px #e8541e; text-underline-offset: 6px; text-wrap: balance; }
 .final-pared img { display: none; }
-.final-pared svg { width: 30px; height: 30px; flex: none; fill: #0f1c2e; stroke: #fff9ee; stroke-width: 2.4; stroke-linejoin: round; }
+/* Es una repetición: el triángulo queda para lo que se juega */
+.final-pared svg { width: 30px; height: 30px; flex: none; fill: #0f1c2e; stroke: #fff9ee; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.final-pared path { fill: none; stroke-width: 4; }
 /* Los créditos, parados en el aro de la brújula */
 .creditos { --foco: #ffab83; position: relative; z-index: 1; isolation: isolate; padding: calc(52 * var(--u)) var(--margen) max(26px, env(safe-area-inset-bottom)); color: #f4efe6; }
 .creditos::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 240vw; height: max(240vw, 100% + 40px); border: calc(12 * var(--u)) solid #2c4778; border-radius: 50%; background: var(--noche); transform: translateX(-50%); }
@@ -590,6 +637,7 @@ html:not(.js) .banderas { display: none; }
    ahí. Cada cosa espera en su primer cuadro, que ya es una imagen entera, hasta que viaje.js la echa a andar. */
 @media screen and (prefers-reduced-motion: no-preference) {
   .js .escena { --anda: paused; }
+  .js .escena :is(.credencial, .voto-isla, .cielos img, .final-isla img) { transition: opacity 0.3s; }
   /* La firma de la escena que asoma abajo espera a que le toque */
   .js .firma { animation: aparece 500ms both var(--anda); }
 
@@ -761,6 +809,7 @@ html:not(.js) .banderas { display: none; }
 .hoja summary::after { content: ""; flex: none; width: 18px; height: 18px; background: linear-gradient(currentColor, currentColor) center / 100% 3px no-repeat, linear-gradient(currentColor, currentColor) center / 3px 100% no-repeat; }
 .hoja details[open] > summary::after { background-size: 100% 3px, 0 0; }
 .hoja summary:hover { color: var(--acento-texto); }
+.hoja .aviso-de-marca { margin-top: 20px; font-size: 0.88rem; }
 /* Las pruebas del taller, cada una en su renglón */
 .hoja .pruebas { list-style: none; padding: 0; gap: 0; }
 .pruebas li { padding: 12px 0; border-top: 1px solid var(--linea); }
