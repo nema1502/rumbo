@@ -175,3 +175,11 @@ test("con doscientas credenciales la hoja sale por partes y no hace consultas po
     Object.assign(db, originales);
   }
 });
+
+test("el salto de página va antes de cada fila: algo agregado al final no deja una hoja en blanco", async () => {
+  const d = await eventoDePrueba(repo);
+  await paseDePrueba(repo, d, { name: "Ana Salto" });
+  const { cuerpo } = await llamar(d.event.slug, `k=${await getOrCreateOrganizerKey(d.event.id)}`);
+  assert.match(cuerpo, /\.pareja \+ \.pareja \{ break-before: page; \}/);
+  assert.doesNotMatch(cuerpo, /break-after|last-of-type/);
+});
