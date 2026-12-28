@@ -101,6 +101,8 @@ test("una restauración sin llaves no permite borrar ni importar con marcas ante
   const next = await paseDePrueba(repo, a);
   await borrar(old.pass.id);
   await db.run("DELETE FROM event_qr_keys WHERE event_id = ?", [a.event.id]);
+  await assert.rejects(getEventPublicKey(a.event.id), { message: "Faltan las llaves del evento" });
+  await assert.rejects(previewGuests(repo, a.event, lista(old.person.email)), /Faltan las llaves/);
   await assert.rejects(borrar(next.pass.id), /Faltan las llaves/);
   assert.equal(await findEventQrKeys(a.event.id), null);
   assert.equal((await repo.getPersonById(next.person.id)).email, next.person.email);

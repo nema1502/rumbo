@@ -29,6 +29,16 @@ export async function findEventQrKeys(eventId: string, db: Db = getDb()): Promis
 export async function getEventQrKeys(eventId: string, db: Db = getDb()): Promise<EventQrKeys> {
   const found = await readKeys(eventId, db);
   if (found) return found;
+  // Una restauración parcial no debe cambiar la raíz de las marcas de listas.
+  const table = await db.one(db.dialect === "postgres"
+    ? "SELECT 1 WHERE to_regclass('retention_list_tags') IS NOT NULL"
+    : "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'retention_list_tags'");
+  if (table && await db.one("SELECT 1 FROM retention_list_tags WHERE event_id = ? LIMIT 1", [eventId])) {
+    // Otra transacción pudo crear las llaves y la primera marca entre las lecturas.
+    const current = await readKeys(eventId, db);
+    if (current) return current;
+    throw new Error("Faltan las llaves del evento");
+  }
   // Si dos pedidos llegan a la vez, gana el primero y el otro lee las llaves que quedaron.
   const fresh = newEventQrKeys();
   await db.run("INSERT INTO event_qr_keys (event_id, public_key, private_key, credential_root, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", [
