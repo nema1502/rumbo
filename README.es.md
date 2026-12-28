@@ -30,7 +30,7 @@ y quien auspicia paga por cada persona que fue.
 3. **Volvé a tu credencial.** Amanece, cruzás el puente, y quien auspicia acaba de pagar 1 USDC de prueba por tu visita.
 4. **Votá en secreto** y abrí el informe que recibe quien auspicia: números, y ningún nombre.
 
-<img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular de la misma persona: el evento como una isla, la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles donde nadie sabe cuál es el tuyo" width="100%">
+<img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular de la misma persona: el evento como una isla, la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles que dice que Stellar no dice cuál es el tuyo" width="100%">
 
 **[Mirá un día entero en un minuto](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=es).** 142 personas inventadas llegan, comen, votan y se van. Fueron tres horas, el 27 de diciembre, y [1.115 transacciones de verdad en la red de prueba](docs/evidence.md), en inglés. Al final, la app, los contratos y los saldos dijeron lo mismo.
 

@@ -30,7 +30,7 @@ and the sponsor pays for each person who came.
 3. **Go back to your pass.** The sun comes up, you cross the bridge, and the sponsor has just paid 1 test USDC for your visit.
 4. **Vote in secret**, and open the report that the sponsor gets: numbers, and no names.
 
-<img src="docs/img/event-day-en.webp" alt="Six phone screens of the same person: the event as an island, the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Nobody knows which one is yours" width="100%">
+<img src="docs/img/event-day-en.webp" alt="Six phone screens of the same person: the event as an island, the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Stellar doesn't say which one is yours" width="100%">
 
 **[Watch a whole day in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en).** 142 made-up people arrive, eat, vote and leave. It took three hours on 27 December, and [1,115 real transactions on testnet](docs/evidence.md). At the end, the app, the contracts and the balances said the same.
 
