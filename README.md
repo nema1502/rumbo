@@ -90,7 +90,7 @@ Then check what we say. Each command runs against Stellar testnet, prints its tr
 |---|---|---|
 | `pnpm verify` | The whole journey, and every repeat refused. At the end, the panel and the contracts have to say the same | 2 min 30 s |
 | `pnpm race` | Two tables, the same person, the same instant: the contract accepts one | 30 s |
-| `pnpm vote` | The secret vote, with five attempts to cheat | 1 min 30 s |
+| `pnpm vote` | The secret vote, with five attempts to cheat: two are sent for real and refused, and the other three are only asked | 1 min 40 s |
 | `pnpm presence` | The sponsor pays per person, and each side keeps its own keys. Six attempts to cheat, sent for real and refused | 3 min |
 | `pnpm door` | The same, at the door of the app. Eight attempts to cheat | 2 min 30 s |
 | `pnpm crowd` | Twenty people sign up at the same moment, and one phone reads them all | 1 min |

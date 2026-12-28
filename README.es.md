@@ -90,7 +90,7 @@ Después comprobá lo que decimos. Cada comando corre contra la red de prueba de
 |---|---|---|
 | `pnpm verify` | El recorrido entero, y todo lo repetido rechazado. Al final, el panel y los contratos tienen que decir lo mismo | 2 min 30 s |
 | `pnpm race` | Dos mesas, la misma persona, el mismo instante: el contrato acepta una | 30 s |
-| `pnpm vote` | La votación secreta, con cinco intentos de trampa | 1 min 30 s |
+| `pnpm vote` | La votación secreta, con cinco intentos de trampa: dos se mandan de verdad y quedan rechazados, y los otros tres solo se preguntan | 1 min 40 s |
 | `pnpm presence` | Quien auspicia paga por persona, y cada parte guarda sus llaves. Seis intentos de trampa, mandados de verdad y rechazados | 3 min |
 | `pnpm door` | Lo mismo, en la puerta de la app. Ocho intentos de trampa | 2 min 30 s |
 | `pnpm crowd` | Veinte personas se inscriben en el mismo momento, y un solo celular las lee a todas | 1 min |
