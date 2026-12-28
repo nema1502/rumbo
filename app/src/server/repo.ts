@@ -482,6 +482,7 @@ export interface Repo {
   createEvent(input: NewEvent): Promise<EventRecord>;
   /** Lo mismo, pero si ese slug ya lo tiene otro evento devuelve null en vez de fallar (crear desde una plantilla prueba otro). */
   createEventIfSlugFree(input: NewEvent): Promise<EventRecord | null>;
+  supportsListOnly(): Promise<boolean>;
   updateEvent(id: string, patch: EventPatch): Promise<EventRecord>;
 
   // Tipos de entrada
