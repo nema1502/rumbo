@@ -121,6 +121,21 @@ test("en un evento de verdad, un enlace no reemplaza el puesto que ya estaba abi
   } finally { s.close(); }
 });
 
+test("en el de muestra, si la cámara no abre se vuelve a la credencial que ya estaba en la mira, y quien insiste para escribir un código también puede volver", async () => {
+  const s = await openScanner({ link: null, saved: sample("muestra") });
+  const tap = async (key) => ((await s.settle()).find((n) => n.type === "Boton" && n.props.children === (escaner.es[key] ?? key)).props.onClick(), s.settle());
+  try {
+    const camera = (await tap("escaner.usarCamara")).find((n) => n.type === "Camara");
+    camera.props.onError("sinCamara");
+    const failed = await s.settle();
+    assert.deepEqual([has(failed, "SampleScan"), has(failed, "Camara"), has(failed, "Campo")], [true, false, false]);
+    assert.ok(failed.some((n) => n.type === "Aviso" && n.props.children === escaner.es["escaner.sinCamara"]), "y lo dice");
+
+    assert.ok(has(await tap("escaner.usarCamara"), "Campo"));
+    assert.ok(has(await tap("muestra.escaner.leer"), "SampleScan"));
+  } finally { s.close(); }
+});
+
 test("al volver a la credencial, el celular suelta el puesto de muestra: el próximo que se abra puede ser el propio", async () => {
   const s = await openScanner({ link: null, saved: sample("muestra") });
   try {

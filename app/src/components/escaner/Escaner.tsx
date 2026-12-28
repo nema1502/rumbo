@@ -889,6 +889,20 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     [avisarEntrada, refrescarLocal, sincronizar],
   );
 
+  /** Solo en el evento de muestra: de la cámara, o de escribir un código, a la credencial que estaba en la mira. */
+  function volverALaMira() {
+    setConCamara(false);
+    setModoTexto(false);
+  }
+
+  function fallaCamara(problema: CameraProblem) {
+    setCamara(problema);
+    if (!sample || !hayAbierta) return;
+    // Con una credencial abierta en este mismo navegador la cámara no hace falta: se dice, y se vuelve a ella.
+    setErrorAbrir(t("escaner.sinCamara"));
+    volverALaMira();
+  }
+
   function enviarTexto(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const texto = textoCredencial;
@@ -948,7 +962,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       {/* Mientras el veredicto espera una decisión, lo de atrás no se toca ni se lee. */}
       <section className="esc-pantalla" data-light="night" data-puesto={puesto.kind} inert={Boolean(veredicto && (paso || onEntregar))}>
         {!escribiendo && !buscando && !soloAbierta && (
-          <Camara activa={!veredicto} etiqueta={t("escaner.apunta")} onLectura={(texto) => void procesarLectura(texto, true)} onError={setCamara} />
+          <Camara activa={!veredicto} etiqueta={t("escaner.apunta")} onLectura={(texto) => void procesarLectura(texto, true)} onError={fallaCamara} />
         )}
         <ScanTop
           event={snapshot.event.name}
@@ -961,8 +975,13 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           letters={letras}
         >
           {soloAbierta && (
-            <Boton variante="secundario" onClick={() => setConCamara(true)}>
+            <Boton variante="secundario" onClick={() => { setErrorAbrir(null); setConCamara(true); }}>
               {t("escaner.usarCamara")}
+            </Boton>
+          )}
+          {sample && conCamara && (
+            <Boton variante="secundario" onClick={volverALaMira}>
+              {t("muestra.escaner.leer")}
             </Boton>
           )}
           {!sinCamara && !soloAbierta && !buscando && (
@@ -996,7 +1015,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
             </Aviso>
           )}
           {sobreTope && <Aviso tono="alerta">{t("kit.escaner.topePasado", { beneficio: puesto.name })}</Aviso>}
-          {cola && !cola.persistent && <Aviso>{t("escaner.sinPersistencia")}</Aviso>}
+          {/* El de muestra espera a que todo llegue antes de volver: ahí no hay nada que se pueda perder */}
+          {cola && !cola.persistent && !soloAbierta && <Aviso>{t("escaner.sinPersistencia")}</Aviso>}
           {errorAbrir && <Aviso tono="alerta">{errorAbrir}</Aviso>}
 
           {buscando && (

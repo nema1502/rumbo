@@ -203,10 +203,13 @@
 
 /* ---------- En un celular chico, o con las barras del navegador puestas ---------- */
 
-/* La mira se achica para que el botón entre sin deslizar */
+/* La mira se achica para que el botón entre sin deslizar, también con un aviso arriba */
 @media (max-height: 640px) {
   .esc-lente { --lente: min(86vw, 34dvh); }
   .esc-pantalla .esc-cuenta b { font-size: 4rem; }
+}
+@media (max-width: 899px) {
+  .esc-cuerpo:has(> .aviso) .esc-lente { --lente: min(86vw, 36dvh); }
 }
 
 /* ---------- En una laptop o una tablet ---------- */
