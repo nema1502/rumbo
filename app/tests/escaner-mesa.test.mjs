@@ -278,3 +278,60 @@ test("el panel muestra el código de la mesa con los canjes que abre, y cambiarl
   assert.deepEqual((await resolveStationCode(nuevo.code, repo)).mesaBenefits.map((b) => b.id).sort(), [d.desayuno.id, d.almuerzo.id, d.souvenir.id].sort(), "el nuevo abre los mismos canjes");
   assert.equal(await resolveStationCode(d.mesa.code, repo), null, "el viejo deja de abrir");
 });
+
+test("Postgres antes de 048: panel con puerta, canjes y stand; mesa solo desde 048", async () => {
+  const db = openPglite(null, plainSecrets);
+  const previous = getDb();
+  try {
+    await migratePostgres(db, MIGRACIONES_PG);
+    await db.exec("ALTER TABLE station_codes DROP COLUMN mesa_ids, DROP COLUMN mesa_key CASCADE");
+    globalThis.__rumboDb = db;
+    const { SqlRepo } = await import("../src/server/repo/sql.ts");
+    const pg = new SqlRepo(db);
+    const d = await eventoDePrueba(pg, { beneficio: false });
+    for (const name of ["A", "B"]) await pg.createBenefit({ eventId: d.event.id, name, kind: "lunch", station: "Mesa" });
+    await db.run("INSERT INTO stands (id, event_id, name, created_at) VALUES ('s', ?, 'Stand', ?)", [d.event.id, ahora()]);
+    assert.deepEqual((await ensureStationCodes(d.event, pg)).map(c => c.kind).sort(), ["benefit", "benefit", "gate", "stand"]);
+    await db.exec("ALTER TABLE station_codes ADD COLUMN mesa_key TEXT");
+    assert.equal((await ensureStationCodes(d.event, pg)).length, 5);
+  } finally { globalThis.__rumboDb = previous; await db.close(); }
+});
+
+for (const legacy of [false, true]) test(`al sumar un canje solo sube la cola original, sin foto ni permisos nuevos (${legacy ? "código de 048" : "050"})`, async (t) => {
+  const { networkChain } = await import("../src/server/escaner.ts");
+  const { revokeScanner } = await import("../src/server/sesion-escaner.ts");
+  const redeem = t.mock.method(networkChain, "redeem", red.redeem);
+  rutas.sync = (await import("../src/app/api/scan/sync/route.ts")).POST;
+  rutas.anotar = (await import("../src/app/api/scan/anotar/route.ts")).POST;
+  const d = await mesaDePrueba();
+  const { pass } = await paseDePrueba(repo, d);
+  await repo.updatePass(pass.id, { checkedInAt: ahora() });
+  const { code } = d.mesa;
+  const { cuerpo: foto } = await llamar("open", { code, scannerId: "celu" });
+  const token = foto.session.token;
+  const qr = await qrDe(d, pass);
+  const item = canje(pass, d.desayuno.id, `pendiente-${legacy}`, { qr });
+  await repo.updateBenefit(d.taza.id, { station: "Mesa 1" });
+  await ensureStationCodes(d.event, repo);
+  if (legacy) await getDb().run("UPDATE station_codes SET mesa_ids = NULL WHERE code = ?", [code]);
+  const auth = { token, ...(legacy ? { mesaIds: foto.station.options.map(o => o.id) } : {}) };
+  for (const [ruta, body] of [["open", { code }], ["open", auth], ["anotar", { ...auth, item }], ["sync", { code, items: [item] }]]) {
+    assert.deepEqual(await llamar(ruta, body), { status: 409, cuerpo: { error: "table_regrouping" } });
+  }
+  const sync = (...items) => llamar("sync", { ...auth, items, snapshot: true });
+  assert.equal((await sync({ ...item, scannerId: "otro" })).status, 400);
+  if (legacy) assert.equal((await llamar("sync", { token, mesaIds: [...auth.mesaIds, d.taza.id], items: [item] })).status, 409);
+  const denied = await sync({ ...item, benefitId: d.taza.id }, { ...item, action: "checkin", benefitId: null }, { ...item, action: "visit", benefitId: null });
+  assert.deepEqual(denied.cuerpo.results.map(r => r.status), ["rejected", "rejected", "rejected"]);
+  assert.equal(denied.cuerpo.snapshot, null);
+  assert.deepEqual(await repo.listRedemptions(d.event.id), []);
+  assert.equal(redeem.mock.callCount(), 0);
+  const ok = await sync(item);
+  assert.equal(ok.cuerpo.results[0].status, "synced");
+  assert.equal(ok.cuerpo.tableChanged, true);
+  assert.equal(ok.cuerpo.snapshot, null);
+  assert.equal(await revokeScanner(d.event.id, code, "celu"), true);
+  assert.equal((await sync(canje(pass, d.almuerzo.id, "baja", { qr }))).cuerpo.error, "session_revoked");
+  assert.deepEqual((await repo.listRedemptions(d.event.id)).map(r => r.benefitId), [d.desayuno.id]);
+  assert.equal(redeem.mock.callCount(), 1);
+});

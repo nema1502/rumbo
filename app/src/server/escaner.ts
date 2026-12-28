@@ -732,6 +732,7 @@ export type ScanAuth =
   | {
       ok: true;
       access: StationAccess;
+      tableChanged?: true;
       body: Record<string, unknown>;
       /** La sesión con que vino el pedido, o null si vino con el código. */
       session: ScanSessionClaims | null;
@@ -754,7 +755,7 @@ const unauthorized = (error: string): ScanAuth => ({ ok: false, response: Respon
  * y la cola de una versión anterior) los equivocados se cuentan por la IP que pone la plataforma (no la que
  * dice x-forwarded-for) y en total, con una espera que crece: ver scannerStationCodeAttempts en limites.ts.
  */
-export async function authorizeScanRequest(repo: Repo, request: Request): Promise<ScanAuth> {
+export async function authorizeScanRequest(repo: Repo, request: Request, mode?: "sync"): Promise<ScanAuth> {
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -775,7 +776,7 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
       const termino = puesto !== null && puesto.event.id === vieja?.eventId && stationCodesExpired(puesto.event);
       return unauthorized(termino ? "expired" : "session_expired");
     }
-    const access = await lookupScanStation(session.code, repo);
+    const access = await lookupScanStation(session.code, repo, mode === "sync" ? body.mesaIds : undefined);
     // El código se cambió desde el panel: la sesión que lo llevaba se cierra con él.
     if (!access || access.event.id !== session.eventId) return unauthorized("wrong_code");
     if (stationCodesExpired(access.event)) return unauthorized("expired");
@@ -783,7 +784,11 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
     // distinto de una ficha vencida y de un código cambiado, así el celular sabe que le sacaron sin cambiar el código
     // a los demás. Con cada trabajo con la ficha queda anotada la última vista; la de un sacado no se toca.
     if (session.scannerId && !(await markScannerSeen(session.eventId, session.code, session.scannerId))) return unauthorized("session_revoked");
-    if (access.kind === "regrouping") return regrouping();
+    if (access.kind === "regrouping") {
+      // Solo la cola de una sesión ya abierta, nunca el código solo ni otra foto.
+      if (mode !== "sync" || !session.scannerId || !access.original) return regrouping();
+      return { ok: true, access: access.original, tableChanged: true, body, session, principal: sessionFingerprint(session.code) };
+    }
     return { ok: true, access, body, session, principal: sessionFingerprint(session.code) };
   }
 

@@ -199,6 +199,10 @@ export interface StationAccess {
 
 // El nombre agrupa, pero no identifica: renombrar o reordenar no cambia los permisos.
 // Si cambian los integrantes, el código anterior no autoriza el grupo nuevo.
+function mesaHash(ids: readonly string[]): string {
+  return createHash("sha256").update(JSON.stringify([...ids].sort())).digest("base64url");
+}
+
 function sharedTables(benefits: Benefit[]): Map<string, string> {
   const groups = new Map<string, string[]>();
   for (const b of benefits) {
@@ -210,7 +214,7 @@ function sharedTables(benefits: Benefit[]): Map<string, string> {
   const tables = new Map<string, string>();
   for (const [name, ids] of groups) {
     if (ids.length < 2) continue;
-    const key = createHash("sha256").update(JSON.stringify(ids.sort())).digest("base64url");
+    const key = mesaHash(ids);
     tables.set(key, name);
   }
   return tables;
@@ -247,14 +251,13 @@ export async function ensureStationCodes(event: EventRecord, repo: Repo = getRep
   const tables = sharedTables(benefits);
   const existing = await listStationCodes(event.id, tables);
   // ON CONFLICT: si dos pedidos abren el panel a la vez, el segundo no choca con el código que ya creó el primero.
-  const insert = async (kind: Exclude<StationKind, "mesa">, benefitId: string | null, standId: string | null, mesaKey: string | null = null) =>
-    db.run("INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, mesa_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", [
+  const insert = async (kind: Exclude<StationKind, "mesa">, benefitId: string | null, standId: string | null) =>
+    db.run("INSERT INTO station_codes (code, event_id, kind, benefit_id, stand_id, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING", [
       await newStationCode(db),
       event.id,
       kind,
       benefitId,
       standId,
-      mesaKey,
       now(),
     ]);
   if (!existing.some((c) => c.kind === "gate")) await insert("gate", null, null);
@@ -268,8 +271,24 @@ export async function ensureStationCodes(event: EventRecord, repo: Repo = getRep
   }
   // Una mesa que comparten dos o más canjes abre con un solo código, y el escáner elige qué se entrega. Los
   // códigos por canje quedan: los que ya repartieron las fichas con el de antes siguen valiendo.
-  for (const [key, name] of tables) {
-    if (!existing.some((c) => c.kind === "mesa" && c.mesa === name)) await insert("benefit", null, null, key);
+  if (!tables.size) return listStationCodes(event.id, tables);
+  // Un despliegue puede adelantarse a las migraciones. No probar con un INSERT fallido:
+  // en Postgres abortaría la transacción, y tampoco hay que ocultar otros errores de escritura.
+  const columns = await db.all(db.dialect === "sqlite" ? "PRAGMA table_info(station_codes)" :
+    "SELECT column_name AS name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'station_codes'");
+  if (columns.some((c) => c.name === "mesa_key")) {
+    const withIds = columns.some((c) => c.name === "mesa_ids");
+    for (const [key, name] of tables) {
+      const ids = benefits.filter((b) => b.station === name).map((b) => b.id).sort();
+      const old = existing.find((c) => c.kind === "mesa" && c.mesa === name);
+      if (old) {
+        if (withIds) await rememberMembers(db, old.code, ids);
+        continue;
+      }
+      const params = [await newStationCode(db), event.id, now(), key];
+      if (withIds) await db.run("INSERT INTO station_codes (code, event_id, kind, created_at, mesa_key, mesa_ids) VALUES (?, ?, 'benefit', ?, ?, ?) ON CONFLICT DO NOTHING", [...params, JSON.stringify(ids)]);
+      else await db.run("INSERT INTO station_codes (code, event_id, kind, created_at, mesa_key) VALUES (?, ?, 'benefit', ?, ?) ON CONFLICT DO NOTHING", params);
+    }
   }
   return listStationCodes(event.id, tables);
 }
@@ -302,9 +321,14 @@ export async function resolveStationCode(input: string, repo: Repo = getRepo()):
   return station?.kind === "regrouping" ? null : station;
 }
 
+// Completa códigos de 048 solo mientras el grupo coincide con la huella original.
+async function rememberMembers(db: Db, code: string, ids: string[]) {
+  await db.run("UPDATE station_codes SET mesa_ids = ? WHERE code = ? AND mesa_key = ? AND mesa_ids IS NULL", [JSON.stringify(ids.sort()), code, mesaHash(ids)]);
+}
+
 // Los canjes se editan de a uno. Mientras no coincida el grupo exacto, la mesa no da
 // acceso, pero su código sigue existiendo: no hay que descartar lo que quedó en cola.
-export async function lookupScanStation(input: string, repo: Repo): Promise<StationAccess | { kind: "regrouping"; event: EventRecord } | null> {
+export async function lookupScanStation(input: string, repo: Repo, queuedIds?: unknown): Promise<StationAccess | { kind: "regrouping"; event: EventRecord; original: StationAccess | null } | null> {
   const code = normalizeStationCode(input);
   if (!isValidStationCode(code)) return null;
   const db = getDb();
@@ -314,7 +338,17 @@ export async function lookupScanStation(input: string, repo: Repo): Promise<Stat
   if (!event) return null;
   const benefits = await repo.listBenefits(event.id);
   const station = rowToStation(row, sharedTables(benefits));
-  if (station.kind === "mesa" && !station.mesa) return { kind: "regrouping", event };
+  if (station.kind === "mesa" && !station.mesa) {
+    // Para una cola de antes de 050 vale la lista de la foto SOLO si da la huella guardada
+    // al crear el código. Nunca se amplía por el nombre ni se confía en los ids del cliente.
+    const ids: unknown = row.mesa_ids ? JSON.parse(String(row.mesa_ids)) : queuedIds;
+    const valid = Array.isArray(ids) && ids.every((id) => typeof id === "string") && mesaHash(ids) === row.mesa_key;
+    const members = valid ? benefits.filter((b) => ids.includes(b.id)) : [];
+    const original: StationAccess | null = members.length ? {
+      event, kind: "mesa", benefit: null, stand: null, mesaBenefits: members, mesaKey: String(row.mesa_key), benefits: members, publicKey: "",
+    } : null;
+    return { kind: "regrouping", event, original };
+  }
   if (!["gate", "benefit", "stand", "mesa"].includes(station.kind)) return null;
   const benefit = station.benefitId ? (benefits.find((b) => b.id === station.benefitId) ?? null) : null;
   // Un código de mesa sin su beneficio (o de la mesa de un beneficio de otro evento) no abre nada: nunca cae a la puerta.
@@ -328,6 +362,7 @@ export async function lookupScanStation(input: string, repo: Repo): Promise<Stat
   // Una mesa entera abre sus canjes juntos: si ya no queda ninguno con esa mesa, el código se cierra.
   const mesaBenefits = station.kind === "mesa" ? benefits.filter((b) => b.station === station.mesa) : [];
   if (station.kind === "mesa" && mesaBenefits.length === 0) return null;
+  if (station.kind === "mesa" && row.mesa_ids === null) await rememberMembers(db, code, mesaBenefits.map((b) => b.id));
   return { event, kind: station.kind, benefit, stand, mesaBenefits, mesaKey: station.kind === "mesa" ? String(row.mesa_key) : null, benefits, publicKey: bytesToBase64url(await getEventPublicKey(event.id)) };
 }
 

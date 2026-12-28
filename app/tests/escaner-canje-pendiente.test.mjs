@@ -709,7 +709,7 @@ test("lo pendiente de un puesto del que lo sacaron espera, aunque este celular t
 });
 
 
-test("entre las dos ediciones de la mesa, dos celulares en otro puesto esperan y luego suben cada comida una sola vez", async (t) => {
+test("entre las dos ediciones de la mesa, dos celulares en otro puesto suben cada comida una sola vez", async (t) => {
   const { getRepo } = await import("../src/server/repo.ts");
   const { ensureStationCodes, regenerateStationCode } = await import("../src/server/panel.ts");
   const { networkChain } = await import("../src/server/escaner.ts");
@@ -754,10 +754,10 @@ test("entre las dos ediciones de la mesa, dos celulares en otro puesto esperan y
     }
     await repo.updateBenefit(meals[0].id, { station: "Jardín" });
     for (const s of phones) await fire(s);
-    for (const s of phones) assert.equal((await s.queue.listPendingAll()).length, 1);
-    assert.deepEqual(replies, Array(2).fill({ status: 409, data: { error: "table_regrouping" } }));
-    assert.equal(redeem.mock.callCount(), 0);
-    assert.deepEqual(await repo.listRedemptions(d.event.id), []);
+    for (const s of phones) assert.equal((await s.queue.listPendingAll()).length, 0);
+    assert.deepEqual(replies.map(({ status, data }) => [status, data.tableChanged, data.snapshot]), Array(2).fill([200, true, null]));
+    assert.equal(redeem.mock.callCount(), 2);
+    assert.equal((await repo.listRedemptions(d.event.id)).length, 2);
     await repo.updateBenefit(meals[1].id, { station: "Jardín" });
     for (const s of phones) {
       await fire(s);
@@ -776,4 +776,72 @@ test("entre las dos ediciones de la mesa, dos celulares en otro puesto esperan y
   } finally {
     for (const s of phones.reverse()) s.close();
   }
+});
+
+const sharedPhoto = () => snapshot({
+  event: { id: "event", timezone: "America/La_Paz" },
+  station: { id: "mesa:food", kind: "mesa", name: "Patio", options: [station, { id: "day2", name: "Desayuno" }] },
+  passes: [{ ...pass, checkedInAt: entro, benefits: [station.id, "day2"] }],
+});
+const selectMeal = (s) => nodes(s.render()).find((n) => n.type === "select").props;
+const camera = (s) => nodes(s.render()).find((n) => n.type === "Camara")?.props;
+
+test("día local: recuerda al reabrir, al cambiar de día frena cámara y texto hasta elegir", async (t) => {
+  const saved = new Map();
+  const old = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: k => saved.get(k), setItem: (k,v) => saved.set(k,v) } });
+  t.after(() => old ? Object.defineProperty(globalThis, "localStorage", old) : delete globalThis.localStorage);
+  let now = Date.parse("2026-12-10T23:30:00Z");
+  t.mock.method(Date, "now", () => now);
+  const open = () => scanner({ photo: sharedPhoto(), online: false });
+  let s = await open();
+  try {
+    selectMeal(s).onChange({ target: { value: "day2" } });
+    s.close();
+    now += 3600000;
+    s = await open();
+    assert.equal(selectMeal(s).value, "day2", "medianoche UTC no es medianoche en La Paz");
+    const read = camera(s).onLectura;
+    now += 4 * 3600000;
+    read("QR");
+    await tick();
+    assert.deepEqual(s.verified, []);
+    assert.equal(selectMeal(s).value, "");
+    s.close();
+    s = await open();
+    assert.equal(selectMeal(s).value, "");
+    assert.ok(!camera(s)?.activa);
+    nodes(s.render()).find(n => n.type === "Boton" && n.props.children === escaner.es["escaner.escribir"]).props.onClick();
+    nodes(s.render()).find(n => n.props.id === "esc-credencial").props.onChange({ target: { value: "QR" } });
+    nodes(s.render()).find(n => n.type === "form").props.onSubmit({ preventDefault() {}, currentTarget: { querySelector: () => null } });
+    await tick();
+    assert.deepEqual(s.verified, []);
+    assert.deepEqual(await s.queue.list("event"), []);
+    selectMeal(s).onChange({ target: { value: "day2" } });
+    assert.equal(selectMeal(s).value, "day2");
+    s.close();
+    s = await open();
+    assert.equal((await s.scan()).veredicto.kind, "ok");
+    const [entry] = await s.queue.list("event");
+    assert.equal(entry.benefitId, "day2");
+    assert.deepEqual(entry.mesaIds, [station.id, "day2"]);
+  } finally { s.close(); }
+});
+
+for (const source of ["sync", "anotar"]) test(`mesa cambiada por ${source}: avisa y no da verde`, async () => {
+  const s = await scanner({ photo: sharedPhoto(),
+    transport: async () => ({ status: 200, data: { results: [], snapshot: null, tableChanged: source === "sync" } }),
+    noteReply: async () => ({ status: 409, data: { error: "table_regrouping" } }),
+  });
+  try {
+    camera(s)?.onLectura("QR");
+    await tick();
+    assert.ok(nodes(s.render()).some(n => n.props.children === "La mesa cambió, pedí el código nuevo"));
+    assert.ok(!camera(s)?.activa);
+    const saved = await s.queue.getSession();
+    assert.equal(saved.snapshot.station.tableChanged, true);
+    assert.deepEqual(saved.snapshot.passes, []);
+    assert.equal(s.verdict(), undefined);
+    assert.deepEqual(await s.queue.list("event"), []);
+  } finally { s.close(); }
 });

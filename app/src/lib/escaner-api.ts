@@ -33,6 +33,8 @@ export interface ScanMesaOption {
 
 /** Un puesto: la puerta (check-in), la mesa de un beneficio (canje), el stand de quien auspicia (visita) o una mesa entera (un código para los canjes que comparten mesa). */
 export interface ScanStation {
+  /** Solo local: esta mesa dejó de admitir lecturas. */
+  tableChanged?: true;
   /** Solo en la foto del puesto: huellas de bajas, nunca los ids o datos personales. */
   revoked?: string[];
   /** La opción usa las huellas calculadas con el id de la mesa, no el del canje. */
@@ -166,6 +168,8 @@ export type ScanVia = "live" | "printed" | "manual";
 
 /** Lo que el escáner registró y manda a sincronizar. */
 export interface ScanItem {
+  /** En la cola local, la composición comprobable de una mesa anterior a 050. */
+  mesaIds?: string[];
   /** El id que le puso el escáner: con el mismo id el servidor no registra dos veces. */
   clientId: string;
   action: ScanAction;
@@ -235,6 +239,7 @@ export interface SyncRequest extends OpenRequest {
 }
 
 export interface SyncResponse {
+  tableChanged?: true;
   results: ScanItemResult[];
   /**
    * Cuántos registros puede mandar el escáner la próxima vez: los que este servidor lleva a la red a la vez. No viene
