@@ -17,11 +17,15 @@ export function eventEditForm(event: EventRecord) {
 
 type Edit = ReturnType<typeof eventEditForm> & { confirmExpiry?: number };
 
+/** Un texto guardado antes del tope no traba la edición: se deja o se acorta, pero no crece. */
+const isTooLong = (text: string, saved: string, max: number) => text.length > Math.max(max, saved.length);
+
 /** Con el turno del evento tomado: se valida todo antes del único UPDATE. */
 export async function editEvent(repo: Repo, event: EventRecord, input: Edit) {
   const shown = eventEditForm(event);
   if (input.version !== shown.version) return { error: "changed" };
-  if (input.venue.trim().length > 80) return { error: "venue" };
+  if (isTooLong(input.venue.trim(), shown.venue, 80)) return { error: "venue" };
+  if (isTooLong(input.description, shown.description, 2000)) return { error: "description" };
   try {
     const basics = checkEventBasics(input.name, input.place);
     // El campo muestra minutos: no redondear instantes ya guardados al editar solo el texto.

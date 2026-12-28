@@ -70,7 +70,7 @@ async function countPasses(eventId: string): Promise<Pick<LiveState, "issued" | 
   const row = await getDb().one(
     `SELECT SUM(CASE WHEN status != 'pending' THEN 1 ELSE 0 END) AS issued,
             SUM(CASE WHEN status = 'checked_in' THEN 1 ELSE 0 END) AS entered
-     FROM passes WHERE event_id = ?`,
+     FROM passes WHERE event_id = ? AND (revoked_at IS NULL OR status = 'checked_in')`,
     [eventId],
   );
   return { issued: n(row?.issued), entered: n(row?.entered) };
@@ -90,7 +90,7 @@ async function tallies(eventId: string): Promise<Tallies> {
     db.all(
       `SELECT b.id AS id, COUNT(*) AS n FROM pass_benefits pb
        JOIN benefits b ON b.id = pb.benefit_id JOIN passes p ON p.id = pb.pass_id
-       WHERE b.event_id = ? AND p.status != 'pending' GROUP BY b.id`,
+       WHERE b.event_id = ? AND p.status != 'pending' AND (p.revoked_at IS NULL OR p.status = 'checked_in') GROUP BY b.id`,
       [eventId],
     ),
     db.all(

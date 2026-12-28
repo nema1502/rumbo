@@ -4,7 +4,7 @@
 import { makeT } from "../../i18n/index.ts";
 import type { Lang } from "../../i18n/types.ts";
 import { kindLabelKey } from "../../lib/credential-kinds.ts";
-import { firstName } from "../evento/correo.ts";
+import { firstName, mailField } from "../evento/correo.ts";
 import { formatEventWhen, formatEventWhere } from "../evento/fecha.ts";
 import type { Mail } from "../mailer.ts";
 import type { EventRecord, Person, TicketType } from "../repo.ts";
@@ -27,9 +27,9 @@ export function buildImportedEmail({ event, person, ticketType, url, lang }: Imp
   const when = formatEventWhen(lang, event);
   const intro =
     ticketType.credentialKind === "attendee"
-      ? t("kit.correo.intro", { evento: event.name })
-      : t("kit.correo.introTipo", { evento: event.name, tipo: t(kindLabelKey(ticketType.credentialKind)).toLowerCase() });
-  const where = t("evento.correo.cuando", { fecha: `${when.date}, ${when.time}`, lugar: formatEventWhere(event) });
+      ? t("kit.correo.intro", { evento: mailField(event.name) })
+      : t("kit.correo.introTipo", { evento: mailField(event.name), tipo: t(kindLabelKey(ticketType.credentialKind)).toLowerCase() });
+  const where = t("evento.correo.cuando", { fecha: `${when.date}, ${when.time}`, lugar: mailField(formatEventWhere(event)) });
   const hello = t("evento.correo.hola", { nombre: firstName(person.name) });
 
   const text = [hello, "", intro, where, "", t("evento.correo.enlace"), url, "", t("evento.correo.mostra"), "", t("evento.correo.noFuiste"), "", t("evento.correo.firma")].join("\n");
@@ -54,5 +54,5 @@ export function buildImportedEmail({ event, person, ticketType, url, lang }: Imp
   </div>
 </body></html>`;
 
-  return { to: person.email, subject: t("kit.correo.asunto", { evento: event.name }), text, html };
+  return { to: person.email, subject: t("kit.correo.asunto", { evento: mailField(event.name) }), text, html };
 }

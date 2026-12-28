@@ -8,7 +8,7 @@ import { winners } from "@/lib/voto/resultado.ts";
 import { Icon, type IconName } from "@/world/icons.tsx";
 import { formatDollars } from "@/world/money.ts";
 import type { WorldState } from "@/world/types.ts";
-import { EventName } from "./EnteredCount.tsx";
+import { EventName, OutOf } from "./EnteredCount.tsx";
 
 export function Ending({ name, world }: { name: string; world: WorldState }) {
   const t = useT();
@@ -23,7 +23,7 @@ export function Ending({ name, world }: { name: string; world: WorldState }) {
       <p className="live-total">
         <strong>{count(entered)}</strong>{" "}
         <span>
-          {t(ended ? came : "mundo.vivo.adentro")} <small>{t("mundo.vivo.de", { n: count(registered) })}</small>
+          {t(ended ? came : "mundo.vivo.adentro")} <OutOf registered={registered} />
         </span>
       </p>
       <p className="oculto-visual" role="status">

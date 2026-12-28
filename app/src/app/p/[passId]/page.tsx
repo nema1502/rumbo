@@ -8,6 +8,7 @@ import "@/components/stands/stands.css";
 import { Contar } from "@/components/Contar.tsx";
 import { AlreadyIn } from "@/components/entry/AlreadyIn.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
+import { BotonCopiarEnlace } from "@/components/evento/BotonCopiarEnlace.tsx";
 import { Credencial } from "@/components/evento/Credencial.tsx";
 import { CredencialGuardar } from "@/components/evento/CredencialGuardar.tsx";
 import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
@@ -17,12 +18,14 @@ import { Fold } from "@/components/pass/Fold.tsx";
 import { MyThings } from "@/components/pass/MyThings.tsx";
 import { PassSheet } from "@/components/pass/PassSheet.tsx";
 import { PassStub } from "@/components/pass/PassStub.tsx";
+import { Records } from "@/components/pass/Records.tsx";
 import { ToolFace } from "@/components/pass/ToolFace.tsx";
 import { RutaCredencial } from "@/components/stands/RutaCredencial.tsx";
 import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
 import { PassPath } from "@/components/world/path/PassPath.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
 import { LIGHT_COOKIE, isNightCookie } from "@/lib/luz-credencial.ts";
+import { credentialHref } from "@/server/cuenta.ts";
 import { eventAllies } from "@/server/evento/aliados.ts";
 import { passPath } from "@/server/evento/camino.ts";
 import { loadCredential, shownPass } from "@/server/evento/credencial.ts";
@@ -109,13 +112,18 @@ export default async function PassPage({ params, searchParams }: { params: Param
             <ToolFace icon={<Icon name="paper" />}>{t("pase.hoja.imprimir")}</ToolFace>
           </a>
           <CopyCode />
+          <BotonCopiarEnlace
+            className="tool"
+            href={credentialHref(pass.id, key)}
+            etiqueta={<ToolFace icon={<Icon name="link" />}>{t("evento.listo.copiar")}</ToolFace>}
+            listo={<ToolFace icon={<Icon name="check" />}>{t("evento.listo.copiado")}</ToolFace>}
+            title={t("evento.listo.texto")}
+          />
         </div>
         {pass.txHash && (
           <Fold icon="check" title={t("pase.hoja.comprobar")} titleId="comprobar">
             <p>{t("comprobar.credencial")}</p>
-            <a className="enlace" href={explorerUrl(reportNetwork(), "tx", pass.txHash)} target="_blank" rel="noopener noreferrer">
-              {t("comprobar.abrirInscripcion")}
-            </a>
+            <Records registration={explorerUrl(reportNetwork(), "tx", pass.txHash)} />
           </Fold>
         )}
         {allies && <AliadosEvento grupos={allies} etiqueta={t("evento.aliados.titulo")} />}

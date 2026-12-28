@@ -1,6 +1,6 @@
 // Inscribe a una persona de prueba en el evento de muestra, contra la red de prueba, con el mismo código que
 // usa la página: crea a la persona, le pide su cuenta, llama a register (o a buy con --pago) en el contrato,
-// guarda el pase, crea el enlace personal y escribe el correo en data/correos/. Después comprueba el pase:
+// guarda el pase, crea el enlace personal y escribe en data/correos/ el pedido de confirmar la dirección. Después comprueba el pase:
 // status() en la cadena, la firma del QR, la clave de acceso, la credencial armada y el SVG (queda en data/).
 //
 //   node scripts/inscribir-prueba.mjs                      inscripción gratis

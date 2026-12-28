@@ -15,13 +15,12 @@ export async function isSampleScreen(eventId: string): Promise<boolean> {
   return (await getEventGate(eventId))?.autoAuthorize === true;
 }
 
-/** Para las rutas de la API: el evento si puede verla, o la respuesta que corresponde (404 o 401). */
+/** Para las rutas de la API: el evento si puede verla, o el mismo 401 aunque no exista. */
 export async function authorizeScreenRequest(request: NextRequest, slug: string): Promise<Authorized> {
   const auth = await authorizePanelRequest(request, slug);
   if (auth.event) return { event: auth.event, viewer: "panel" };
-  if (auth.response.status !== 401) return { response: auth.response };
   const event = await getRepo().getEventBySlug(slug);
   if (!event) return { response: auth.response };
   if (await verifyScreenKey(event.id, request.nextUrl.searchParams.get(SCREEN_KEY_QUERY))) return { event, viewer: "screen" };
-  return (await isSampleScreen(event.id)) ? { event, viewer: "sample" } : { response: auth.response };
+  return event.published && (await isSampleScreen(event.id)) ? { event, viewer: "sample" } : { response: auth.response };
 }

@@ -30,7 +30,7 @@ import { AUTH_REQUEST_TTL_MS, checkSignedAuthEntry, newOpaqueId, verifyWalletPro
 import { baseUrl } from "../env.ts";
 import { linkResendAttempts, registrationAttempts } from "../limites.ts";
 import { describeForLog } from "../log.ts";
-import { getMailer } from "../mailer.ts";
+import { sendGuarded } from "../mailer.ts";
 import { pollarPerson } from "../pollar-persona.ts";
 import { emailKey, getRepo, normalizeEmail, type EventRecord, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
 import { ensureTicketTypeContract } from "../kit/publicar.ts";
@@ -210,7 +210,7 @@ async function findOrCreatePass(repo: Repo, event: EventRecord, person: Person, 
 async function sendPassEmail(args: { event: EventRecord; person: Person; pass: Pass; ticketType: TicketType; lang: Lang; origin?: string | null }): Promise<string> {
   const url = passUrl(args.pass.id, await getOrCreateAccessKey(args.pass.id), args.lang, args.origin);
   try {
-    await getMailer().send(buildPassEmail({ event: args.event, person: args.person, ticketType: args.ticketType, url, lang: args.lang }));
+    await sendGuarded(buildPassEmail({ event: args.event, person: args.person, ticketType: args.ticketType, url, lang: args.lang }), args.event.id, args.pass.id, args.lang);
   } catch (error) {
     // Sin correo la inscripción vale igual: el enlace se muestra en pantalla. En el registro del servidor
     // va el id de la persona, nunca su correo (ni el que pueda traer el error del proveedor).

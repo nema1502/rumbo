@@ -131,7 +131,7 @@ The counts and the minutes are real. The people are invented, and so is the spon
   // Ningún correo, tampoco si el entorno es el de una app publicada.
   process.env.RUMBO_MAILER = "dev";
   if (process.env.NODE_ENV === "production") delete process.env.NODE_ENV;
-  globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "none" }) };
+  globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
   say(demo ? `Using the one pnpm demo is running, at ${base}` : `It answers at ${base}`);
 
   const { getDb, closeDb } = await import("../src/server/base/index.ts");
@@ -182,11 +182,13 @@ The counts and the minutes are real. The people are invented, and so is the spon
   const found = await findEvent();
   const { organizer, slug } = found;
   let { event } = found;
-  if (event) say(`/e/${slug} already exists: it continues from where it was`);
-  else {
+  if (event) {
+    if (!(await repo.resumeSample(event.id, { organizerAccount: organizer.publicKey() }))) throw new Error(`/e/${slug} is another event. Choose a different name with --slug`);
+    say(`/e/${slug} already exists: it continues from where it was`);
+  } else {
     const now = Date.now();
     const length = (minuteOf(day.event.ends) - minuteOf(day.event.starts)) * 60_000;
-    event = await repo.createEvent({ slug, name: TEXT.name, description: TEXT.description, startsAt: new Date(now).toISOString(), endsAt: new Date(now + length).toISOString(), place: TEXT.place, organizerName: "Rumbo", organizerAccount: organizer.publicKey(), capacity: day.confirmed, published: false });
+    event = await repo.createEvent({ slug, name: TEXT.name, description: TEXT.description, startsAt: new Date(now).toISOString(), endsAt: new Date(now + length).toISOString(), place: TEXT.place, organizerName: "Rumbo", organizerAccount: organizer.publicKey(), capacity: day.confirmed, published: false, countsInMetrics: false });
   }
   if (!event.published) {
     await chooseGate(event.id);
