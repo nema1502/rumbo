@@ -8,6 +8,7 @@ import "@/components/stands/stands.css";
 import { AlreadyIn } from "@/components/entry/AlreadyIn.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
 import { BotonCopiarEnlace } from "@/components/evento/BotonCopiarEnlace.tsx";
+import { EditCharacter } from "@/components/pass/EditCharacter.tsx";
 import { Credencial } from "@/components/evento/Credencial.tsx";
 import { CredencialGuardar } from "@/components/evento/CredencialGuardar.tsx";
 import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
@@ -93,6 +94,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
       <PassSheet look={look}>
         {view.path && !guide && <PassPath {...view.path} />}
         <MyThings look={look} />
+        {!guide && <EditCharacter seed={person.name} code={view.character} passId={pass.id} accessKey={key} lang={lang} />}
         <PassStub when={detalle} ticket={ticketType.name} number={view.number} total={view.total} team={view.team} diet={pass.diet} />
         {route && <RutaCredencial passId={pass.id} accessKey={key} initial={route} />}
         {team?.allowed && <EquipoCredencial passId={pass.id} accessKey={key} initial={team} />}
