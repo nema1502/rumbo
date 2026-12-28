@@ -38,9 +38,11 @@ export async function editEvent(repo: Repo, event: EventRecord, input: Edit) {
     }
     const expiresAt = stationCodesExpireAt({ startsAt, endsAt });
     if (expiresAt !== stationCodesExpireAt(event) && input.confirmExpiry !== expiresAt) return { error: "expiry", expiresAt };
+    const listOnly = input.listOnly === event.listOnly ? undefined : input.listOnly;
+    if (listOnly !== undefined && !await repo.supportsListOnly()) return { error: "unavailable" };
     await repo.updateEvent(event.id, {
       name: basics.name,
-      listOnly: input.listOnly,
+      listOnly,
       description: input.description,
       startsAt,
       endsAt,

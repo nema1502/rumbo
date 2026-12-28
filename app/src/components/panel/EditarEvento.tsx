@@ -13,6 +13,7 @@ const errors: Record<string, string> = {
   ends: "kit.armar.errorTermina",
   endsTooLate: "kit.armar.errorTerminaLejos",
   changed: "panel.editar.cambiado",
+  unavailable: "panel.editar.listaNoDisponible",
 };
 
 export function EditarEvento({ state, refetch }: { state: PanelState; refetch: () => Promise<void> }) {

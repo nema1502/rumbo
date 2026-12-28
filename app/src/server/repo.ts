@@ -918,10 +918,12 @@ export class SqlRepo implements Repo {
    */
   private async insertEvent(input: NewEvent, ifSlugFree: boolean): Promise<EventRecord | null> {
     const id = randomUUID();
+    // Antes de la 043 se puede crear normalmente. No degradar una lista explícita a inscripción abierta.
+    const restricted = input.listOnly === true;
     const inserted = await this.db.run(
       `INSERT INTO events (id, slug, name, description, starts_at, ends_at, timezone, place, venue, organizer_name,
-         organizer_account, contract_id, capacity, created_at, template, published, team_signup, list_only, organizer_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)${ifSlugFree ? " ON CONFLICT (slug) DO NOTHING" : ""}`,
+         organizer_account, contract_id, capacity, created_at, template, published, team_signup, organizer_id${restricted ? ", list_only" : ""})
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${restricted ? ", ?" : ""})${ifSlugFree ? " ON CONFLICT (slug) DO NOTHING" : ""}`,
       [
         id,
         input.slug,
@@ -940,12 +942,20 @@ export class SqlRepo implements Repo {
         input.template ?? null,
         input.published !== false,
         input.teamSignup === true,
-        input.listOnly === true,
         input.organizerId ?? null,
+        ...(restricted ? [true] : []),
       ],
     );
     if (ifSlugFree && inserted === 0) return null;
     return (await this.getEventById(id))!;
+  }
+
+  // En Postgres la 043 puede llegar después del despliegue. No cachear su ausencia.
+  async supportsListOnly(): Promise<boolean> {
+    if (this.db.dialect !== "postgres") return true;
+    return Boolean(await this.db.one(
+      "SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid = 'events'::regclass AND attname = 'list_only' AND NOT attisdropped",
+    ));
   }
 
   async updateEvent(id: string, patch: EventPatch): Promise<EventRecord> {
