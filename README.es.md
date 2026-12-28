@@ -4,15 +4,15 @@
 
 ### Armá tu evento jugando. Rumbo maneja el día.
 
-Una sola lectura en la puerta abre el almuerzo, la polera y un voto secreto,<br>
-y quien auspicia paga por cada persona que fue.
+Una sola lectura en la puerta abre el almuerzo, la polera y un voto secreto.<br>
+Quien auspicia paga por cada persona que fue, y solo la cuentan los celulares que eligió.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
 [![Clon limpio en Linux, macOS y Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml)
 [![Hecho sobre Stellar](https://img.shields.io/badge/hecho%20sobre-Stellar-ffc629?style=flat-square)](https://stellar.org)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-14b8a6?style=flat-square)](LICENSE)
 
-**[Jugalo en un minuto](https://rumbo-eventos.vercel.app/e/hackaton-de-la-comunidad?lang=es)** | [Miralo](https://rumbo-eventos.vercel.app/assets/mvp-es.mp4) | [Correlo](#correlo) | [Evidencia](docs/evidence.md) | [English](README.md)
+**[Jugalo en un minuto](https://rumbo-eventos.vercel.app/e/hackaton-de-la-comunidad?lang=es)** | **[Auspiciá vos](https://rumbo-eventos.vercel.app/auspiciar?lang=es)** | [Miralo](https://rumbo-eventos.vercel.app/assets/mvp-es.mp4) | [Correlo](#correlo) | [Evidencia](docs/evidence.md) | [English](README.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/rumbo-es-still.webp">
@@ -32,9 +32,13 @@ y quien auspicia paga por cada persona que fue.
 
 <img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular de la misma persona: el evento como una isla, la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles que dice que Stellar no dice cuál es el tuyo" width="100%">
 
+**[Ahora auspiciá vos](https://rumbo-eventos.vercel.app/auspiciar?lang=es).** Poné 5 USDC de prueba desde tu celular, con una llave que nace ahí y nunca llega a nuestro servidor. Cada persona que leés te cuesta uno. Después quien organiza quiere sumar a alguien que no vino, y Stellar contesta que no conoce ese celular.
+
+<img src="docs/img/sponsor-game-es.webp" alt="Seis pantallas de celular del juego. Una mano tiene cinco monedas debajo de un frasco vacío: Esta vez pagás vos. Las monedas vuelan al frasco: Solo tu celular lo abre. Llega alguien con su QR: Llegó Lía. Quien organiza empuja una figura de madera contra el frasco: Alguien que no vino. Una pantalla roja: No. Tu celular no la leyó. Stellar contestó 102: no conoce ese celular. El final: Pagaste por 3 personas, 3 USDC pagados y 2 que volvieron" width="100%">
+
 **[Mirá un día entero en un minuto](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=es).** 142 personas inventadas llegan, comen, votan y se van. Fueron tres horas, el 27 de diciembre, y [1.115 transacciones de verdad en la red de prueba](docs/evidence.md), en inglés. Al final, la app, los contratos y los saldos dijeron lo mismo.
 
-En este evento cualquier celular puede abrir la puerta, y la cuenta de prueba de quien auspicia la guarda nuestro servidor. O sea que muestra cómo funciona, no la garantía completa. Esa es [`pnpm presence`](docs/presence.md), donde cada parte guarda sus propias llaves.
+En el evento de muestra cualquier celular puede abrir la puerta, y la cuenta de prueba de quien auspicia la guarda nuestro servidor: muestra cómo es el día. Donde auspiciás vos, o cuando invitás a alguien a auspiciar tu evento, la llave está en su celular. Sin un celular que esa llave autorizó, ni quien organiza ni nuestro servidor pueden sumar a una persona. [Qué hay que creernos todavía](docs/presence.md#at-the-door-of-the-app), en inglés.
 
 ## Por qué
 
@@ -55,7 +59,7 @@ Rumbo es para quienes organizan eventos gratis de comunidad, de 30 a 500 persona
 - **Maneja la puerta y cada mesa desde el celular de quienes ayudan**, con un QR que cambia cada 20 segundos. Si se cae el wifi, sigue andando y sincroniza después.
 - **Entrega cada cosa una sola vez.** Un contrato rechaza el segundo almuerzo, lo mande quien lo mande.
 - **Deja votar en secreto a quienes fueron**, con una prueba hecha en su propio celular.
-- **Hace que quien auspicia pague por cada persona que fue.** Su USDC espera en un contrato, y lo que sobra vuelve.
+- **Hace que quien auspicia pague por cada persona que fue.** Le mandás un enlace. Desde su propio celular pone el USDC en un contrato y elige qué celulares pueden contar. Lo que sobra vuelve.
 - **Muestra el día, y lo repite.** En la pared, cada persona que entra cruza el puente hacia la isla. Después, el día entero se vuelve a ver en un minuto.
 
 <p align="center">
@@ -68,7 +72,7 @@ Rumbo es para quienes organizan eventos gratis de comunidad, de 30 a 500 persona
 Dos cosas que no encontramos en Stellar, las dos hechas en esta hackatón:
 
 - **La puerta es el padrón.** Nadie lo escribe. Nuestro contrato [`rumbo-vote`](contracts/rumbo-vote/README.es.md) le pregunta a [`rumbo-pass`](contracts/rumbo-pass/README.es.md) si entraste, y si no entraste te rechaza. El voto no dice de quién es.
-- **Quien auspicia paga por la gente que fue, y puede autorizar el celular que la cuenta.** Una persona cuenta solo si [firmaron dos celulares](docs/presence.md), el suyo y el que la leyó. Los dos lo pueden hacer sin conexión.
+- **Quien auspicia paga por la gente que fue, y autoriza los celulares que la cuentan,** desde el suyo, con una llave que nuestro servidor nunca ve. Una persona cuenta solo si [firmaron dos celulares](docs/presence.md), el suyo y el que la leyó. Los dos lo pueden hacer sin conexión.
 
 Las partes no son nuevas. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll y otros hicieron algunas antes, y [acá está quién hizo qué](docs/alternatives.md), en inglés. **Lo que Rumbo suma es la unión:** una sola lectura en la puerta te deja retirar el almuerzo, te deja votar y te cuenta para quien auspicia. Y cualquiera lo puede contar en Stellar.
 
@@ -92,7 +96,7 @@ Después comprobá lo que decimos. Cada comando corre contra la red de prueba de
 | `pnpm race` | Dos mesas, la misma persona, el mismo instante: el contrato acepta una | 30 s |
 | `pnpm vote` | La votación secreta, con cinco intentos de trampa: dos se mandan de verdad y quedan rechazados, y los otros tres solo se preguntan | 1 min 40 s |
 | `pnpm presence` | Quien auspicia paga por persona, y cada parte guarda sus llaves. Seis intentos de trampa, mandados de verdad y rechazados | 3 min |
-| `pnpm door` | Lo mismo, en la puerta de la app. Ocho intentos de trampa | 2 min 30 s |
+| `pnpm door` | Lo mismo, en la puerta de la app, también con alguien que auspicia y tiene su llave solo en su celular. Catorce intentos de trampa | 5 min |
 | `pnpm crowd` | Veinte personas se inscriben en el mismo momento, y un solo celular las lee a todas | 1 min |
 | `pnpm replay` | Un taller de verdad, otra vez: confirmaron 49, entraron 35, se pagan 35 USDC. Con nombres inventados | 5 min |
 | `pnpm day --people 24 --minutes 6` | Una hackatón entera con gente inventada, para mirar en la pared. Sin opciones, 150 personas en tres horas | 8 min |
@@ -139,6 +143,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 
 | Qué | Cuándo | Dónde |
 |---|---|---|
+| **Quien auspicia paga desde su propio celular, con una llave que nuestro servidor nunca ve.** Y un juego donde quien auspicia sos vos | 27 y 28 dic | [#260](https://github.com/nema1502/rumbo/pull/260) |
 | Dos contratos que cuentan a una persona solo si firmaron dos celulares, y le pagan por cada una a quien organiza. Y la puerta de la app, que los usa | 27 dic | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | Una votación secreta para quienes entraron: el circuito, el contrato y las pantallas | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 | Tu evento es una isla: se arma tocando, se mira en vivo y el día se repite | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213) |
@@ -161,8 +166,8 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 **Rumbo todavía no operó ningún evento real, y no tiene clientes.** Corre solo en la red de prueba, con plata de prueba y sin auditoría externa.
 
 - **Anda:** todo lo de la lista de arriba, y también la API, el servidor MCP, los stands, los equipos y la lista del sorteo.
-- **Anda, pero hay que saberlo:** nuestro servidor guarda la llave de la puerta y, en la app, la cuenta de prueba de quien auspicia. Para quien auspicia cuentan solo las personas que abren su credencial en su propio celular: con una lista importada pueden ser pocas. Con pocos votantes, un voto secreto se puede adivinar: por eso la app pide diez como mínimo. El escáner sin conexión se probó en Chrome y en [un Android de verdad](https://github.com/nema1502/rumbo/issues/165), todavía no en un iPhone ni en muchos celulares en un lugar de verdad. El ingreso con Google depende de [Pollar](https://pollar.xyz).
-- **Falta:** el correo con la credencial (hoy sale por WhatsApp, o como un enlace), que quien auspicia firme con su propia billetera, una llave de la puerta que guarde quien organiza, devoluciones, pagos en moneda local y la red principal.
+- **Anda, pero hay que saberlo:** nuestro servidor guarda la llave de la puerta. En el evento de muestra, y en uno donde no invitás a quien auspicia, guarda también su cuenta de prueba. Con la invitación, su llave vive en un solo navegador, sin copia, y no comprobamos quién abrió el enlace. Para quien auspicia cuentan solo las personas que abren su credencial en su propio celular: con una lista importada pueden ser pocas. Con pocos votantes, un voto secreto se puede adivinar: por eso la app pide diez como mínimo. El escáner sin conexión se probó en Chrome y en [un Android de verdad](https://github.com/nema1502/rumbo/issues/165), todavía no en un iPhone ni en muchos celulares en un lugar de verdad. El ingreso con Google depende de [Pollar](https://pollar.xyz).
+- **Falta:** el correo con la credencial (hoy sale por WhatsApp, o como un enlace), que quien auspicia firme con una billetera que ya tiene (hoy la página le crea una llave), una llave de la puerta que guarde quien organiza, devoluciones, pagos en moneda local y la red principal.
 
 [La lista completa](docs/status.md), pieza por pieza, y el [modelo de amenazas](docs/threat-model.md), los dos en inglés.
 

@@ -980,6 +980,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           isOffline={desconectado}
           isSyncing={sincronizando}
           letters={letras}
+          isSponsorDeciding={snapshot.gate?.sponsorDecides}
         >
           {soloAbierta && (
             <Boton variante="secundario" onClick={() => { setErrorAbrir(null); setConCamara(true); }}>

@@ -140,8 +140,10 @@ export async function gateOfPass(contractId: string): Promise<string | null> {
 
 export interface EventPool {
   eventId: string;
-  /** La cuenta de quien auspicia: es de prueba, y su llave la guarda el servidor. */
+  /** La cuenta de quien auspicia. */
   sponsor: string;
+  /** Quién tiene la llave de esa cuenta. server: es de prueba y la guarda este servidor. phone: quien auspicia, en su celular. */
+  heldBy: "server" | "phone";
   /** Los montos, en la unidad mínima del activo. */
   perPerson: bigint;
   maxPeople: number;
@@ -167,6 +169,7 @@ function rowToPool(row: Row): EventPool {
   return {
     eventId: String(row.event_id),
     sponsor: String(row.sponsor_account),
+    heldBy: row.sponsor_secret === null ? "phone" : "server",
     perPerson: BigInt(String(row.per_person)),
     maxPeople: Number(row.max_people),
     advance: BigInt(String(row.advance)),
@@ -184,11 +187,12 @@ export async function getEventPool(eventId: string): Promise<EventPool | null> {
   return row ? rowToPool(row) : null;
 }
 
-/** La llave de la cuenta de quien auspicia, solo para firmar. */
+/** La llave de la cuenta de prueba que auspicia, solo para firmar. La de quien auspicia con su celular no está acá ni en ningún lado del servidor. */
 export async function sponsorSecret(eventId: string): Promise<string> {
   const db = getDb();
   const row = await db.one("SELECT sponsor_secret FROM event_pools WHERE event_id = ?", [eventId]);
   if (!row) throw new Error(`El evento ${eventId} no tiene pozo`);
+  if (row.sponsor_secret === null) throw new Error(`La llave de quien auspicia el evento ${eventId} está en su celular`);
   return db.secrets.openText(row.sponsor_secret, secretContext(eventId));
 }
 
@@ -207,19 +211,40 @@ export async function saveEventPool(input: Pick<EventPool, "eventId" | "sponsor"
   return (await getEventPool(input.eventId)) as EventPool;
 }
 
+/** El que abrió quien auspicia con su celular. Se anota con la plata ya adentro, y sin ninguna llave. */
+export async function savePhonePool(pool: Pick<EventPool, "eventId" | "sponsor" | "perPerson" | "maxPeople" | "advance" | "createdAt"> & { station: number; openTx: string; poolId: number }): Promise<void> {
+  await getDb().run(
+    "INSERT INTO event_pools (event_id, sponsor_account, sponsor_secret, per_person, max_people, advance, station, open_tx, pool_id, created_at) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+    [pool.eventId, pool.sponsor, Number(pool.perPerson), pool.maxPeople, Number(pool.advance), pool.station, pool.openTx, pool.poolId, pool.createdAt],
+  );
+}
+
+/** Suelta el que se empezó con la cuenta de prueba y no llegó a depositar: para que la plata la ponga quien auspicia. */
+export async function dropUnpaidPool(eventId: string): Promise<void> {
+  await getDb().run("DELETE FROM event_pools WHERE event_id = ? AND open_tx IS NULL AND pool_id IS NULL", [eventId]);
+}
+
 /** Cambia los montos, mientras el depósito no se haya mandado: si no se consiguió la plata, se puede probar con menos. */
 export async function changePoolTerms(eventId: string, terms: Pick<EventPool, "perPerson" | "maxPeople" | "advance">): Promise<void> {
   await getDb().run("UPDATE event_pools SET per_person = ?, max_people = ?, advance = ? WHERE event_id = ? AND open_tx IS NULL AND pool_id IS NULL", [Number(terms.perPerson), terms.maxPeople, Number(terms.advance), eventId]);
 }
 
-/**
- * Si a ese pozo lo abrió este servidor, con una cuenta de prueba suya: entonces los celulares los autoriza el panel, o
- * nadie en el evento de muestra. Null si lo abrió otra persona por su cuenta.
- */
-export async function ownPool(gate: string, sponsor: string): Promise<{ eventId: string; autoAuthorize: boolean; paidTx: string | null } | null> {
+export interface KnownPool {
+  eventId: string;
+  autoAuthorize: boolean;
+  paidTx: string | null;
+  /** server: los celulares los autoriza el panel, o nadie en el evento de muestra. phone: quien auspicia, con la llave de su celular. */
+  heldBy: EventPool["heldBy"];
+}
+
+/** Si ese pozo es de un evento de este servidor. Null si lo abrió otra persona por su cuenta, o en el evento de práctica. */
+export async function ownPool(gate: string, sponsor: string): Promise<KnownPool | null> {
   if (!(await tablesReady())) return null;
-  const row = await getDb().one("SELECT p.event_id, p.paid_tx, g.auto_authorize FROM event_pools p JOIN event_gates g ON g.event_id = p.event_id WHERE p.sponsor_account = ? AND g.contract_id = ?", [sponsor, gate]);
-  return row ? { eventId: String(row.event_id), autoAuthorize: Boolean(row.auto_authorize), paidTx: text(row.paid_tx) } : null;
+  const row = await getDb().one(
+    "SELECT p.event_id, p.paid_tx, p.sponsor_secret IS NULL AS on_phone, g.auto_authorize FROM event_pools p JOIN event_gates g ON g.event_id = p.event_id WHERE p.sponsor_account = ? AND g.contract_id = ?",
+    [sponsor, gate],
+  );
+  return row ? { eventId: String(row.event_id), autoAuthorize: Boolean(row.auto_authorize), paidTx: text(row.paid_tx), heldBy: row.on_phone ? "phone" : "server" } : null;
 }
 
 /** Lo que la red fue contestando al abrirlo y al pagar. */

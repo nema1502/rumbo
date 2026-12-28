@@ -6,12 +6,15 @@ interface TruthProps {
   children: ReactNode;
   /** Lo que dice el enlace de comprobar. Solo si el botón de abajo es otro. */
   check?: string | undefined;
+  /** La puerta al juego de /auspiciar, si este servidor lo ofrece. */
+  door?: ReactNode;
 }
 
-export function Truth({ children, check }: TruthProps) {
+export function Truth({ children, check, door }: TruthProps) {
   return (
-    <div className="truth">
+    <div className="truth" data-door={door ? "" : undefined}>
       <p className="scene-note">{children}</p>
+      {door}
       {check && (
         <a className="truth-check" href="#comprobar">
           {check}

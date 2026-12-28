@@ -12,7 +12,7 @@ pnpm presence
 
 It needs Node 24. It does not need a `.env` file, a database, Rust or any key, and it takes about three minutes.
 
-The door of the app does it too, with a test account as the sponsor: `pnpm door` runs it, and [this section](#at-the-door-of-the-app) says how far it goes.
+The door of the app does it too, with the sponsor's key on the sponsor's phone: `pnpm door` runs it, and [this section](#at-the-door-of-the-app) says who holds each key.
 
 ## The problem
 
@@ -20,7 +20,7 @@ Someone who sponsors a community event usually pays before it, and afterwards ge
 
 ## What exists
 
-**On NEAR, [ShowUp](https://github.com/Don-Vicks/showup) built the same model** in November 2026, on testnet: a sponsor pledges per guest, each guest signs at the door, the contract pays the host for the people who came, and what is left goes back. Its signed check-in already works in its web app, and its receipt says why each guest counted or not. There, the host registers the key of the door. Here, the contract lets the sponsor authorize the phone that reads. In our app, for now, the sponsor is a test account that our server keeps.
+**On NEAR, [ShowUp](https://github.com/Don-Vicks/showup) built the same model** in November 2026, on testnet: a sponsor pledges per guest, each guest signs at the door, the contract pays the host for the people who came, and what is left goes back. Its signed check-in already works in its web app, and its receipt says why each guest counted or not. There, the host registers the key of the door. Here, the sponsor authorizes the phone that reads, from their own.
 
 On Stellar we found the pieces, not the whole. [Another project called ShowUp](https://github.com/bilalabic/showup) returns an attendee's own bond when the organizer signs their check-in. [Inowo](https://github.com/inowo-labs/inowo-Contract) holds sponsorships in a contract and pays them out against a published budget. [Trustless Work](https://www.trustlesswork.com) releases escrow by milestone. [Stellar Passport](https://communityfund.stellar.org/submissions/recNtjEdsDndBoRBD) gives stamps for check-ins, booths and workshops.
 
@@ -150,7 +150,7 @@ In a copy of the app, `/pozo/CD3AJMXAD57GJQ527ZK473FQJ5CIET3DTZIDIRW46KVMB7FEGQA
 10. A QR shown over a video call works for about 40 seconds.
 11. The rest does not go back by itself: someone has to ask the contract to close, and it can be anyone.
 12. Until the gate closes, only the organizer can end a pool. The event chooses that date, up to 366 days away: the sponsor has to look at it before depositing.
-13. If the organizer gets hold of a phone the sponsor authorized, they can invent people at that station too, with the links of the guest list. The sponsor has to retire that phone.
+13. If the organizer gets hold of a phone the sponsor authorized, they can invent people at that station too, with the links of the guest list. The sponsor has to retire that phone, and until the grace of its key runs out it can still say that it read someone before.
 14. Equal code does not prove an honest pool contract. The one to use is [the one we published](../contracts/rumbo-pool/README.md#the-run-on-testnet), or one you saw being created.
 15. No audit, and testnet only.
 
@@ -158,23 +158,32 @@ In a copy of the app, `/pozo/CD3AJMXAD57GJQ527ZK473FQJ5CIET3DTZIDIRW46KVMB7FEGQA
 
 The app does this at its own door, for an event that chose it before publishing. Nothing changes for the other events. It is off unless the server has `RUMBO_PRESENCE=1`; `pnpm demo` turns it on.
 
-**The sponsor there is a test account that our server keeps.** So the app shows how it works, and you still have to trust the server and the organizer. The full guarantee, a sponsor's key that nobody else has, is what `pnpm presence` shows.
+**The sponsor's key is made on the sponsor's phone, and never leaves it.** The organizer sends them a link from the panel. They put the money in, and from then on only they authorize the phones at the door: the panel answers no, and our server has nothing to sign with. What each side holds:
+
+| Who opened the pool | Puts the money in | Authorizes the phones that count | You still have to trust |
+|---|---|---|---|
+| **Whoever opened the link to sponsor** | The key on their phone | The same key. Nobody else can | That it was the sponsor and not the organizer, who has the link too: we do not check. Whoever holds those phones, and [the page that we serve](#the-limits) |
+| Someone who plays at `/auspiciar` | The key on their phone | The same key. Nobody else can | The page that we serve. The people are invented |
+| The organizer, to try it | A test account that our server keeps | The organizer, from the panel | The organizer, who is the one getting paid, and us |
+| The sample event | A test account that our server keeps | Nobody: any phone that runs the door counts | It is there to be tried. It does not say who came |
+
+The page of each pool and the sponsor's report say which of these it is. The test USDC is a gift from our server in all of them: what the sponsor holds is the key that moves it.
 
 ```bash
-pnpm door           # the whole way through the app, by itself: two and a half minutes
+pnpm door           # the whole way through the app, by itself, with both kinds of sponsor: four to six minutes
 pnpm demo           # or by hand: it also makes a sample event with its pool open, and the pass guides you
 pnpm demo:sponsor   # the same event with fourteen sample people, or to finish it if it was cut short
 ```
 
 1. When the event is published, the pool contract creates its gate, and the attendees' tickets are born obeying it. The passes of the team work as always.
-2. The organizer opens one pool from the panel: how much per person, for how many people, and the advance. The sponsor's account opens its own station and deposits.
+2. The organizer sets how much per person, for how many people, and the advance, and sends the link to the sponsor. The first phone that uses it is the sponsor's. It builds again each request that the server sends it, compares it with what its screen shows, and signs only its own, and only the steps of what was tapped: it opens their station and deposits. If the organizer changes the amounts while that page is open, it signs nothing and asks to look again.
 3. The attendee's phone makes a key, and the event certifies it once. From then on its QR carries the signature "I am at this station", also without a connection. The scanner signs each reading with a key of its own.
-4. The person gets in with the server's signature, as always, and at once. Counting them comes after and never delays anyone: the readings wait until the organizer authorizes that phone in the panel, comparing six letters. Then the server sends them in batches of ten, and the pool pays.
+4. The person gets in with the server's signature, as always, and at once. Counting them comes after and never delays anyone: the readings wait until the sponsor authorizes that phone on theirs, comparing six letters. The sponsor's phone works those letters out from the key that it is about to authorize, so our server cannot show the letters of one phone and have another one signed. Then the server sends them in batches of ten, and the pool pays.
 5. The pass tells the person that their visit counted. The page of the pool names the event, updates by itself and links to the last payment.
 
 Whoever shows a printed pass, is marked by hand, or uses a browser that cannot keep a key gets in anyway and does not count.
 
-`pnpm door` publishes an event, opens a pool of 5 test USDC and registers three people. A phone at the door reads them without a connection: two with both signatures and one with the printed pass. All three get in. Two count, and only after the organizer authorizes that phone. Four times it compares the app, the contract and the balances. It also makes eight attempts to cheat, each of which has to fail for its own reason. If `pnpm demo` is running it uses that app; if not, it starts one with new accounts. The phones are keys inside the script, running the code of the real ones. We also did the journey by clicking in Chrome, with both phones offline.
+`pnpm door` publishes an event, opens a pool of 5 test USDC with the test account and registers three people. A phone at the door reads them without a connection: two with both signatures and one with the printed pass. All three get in. Two count, and only after that phone is authorized. Then it plays the game and sponsors another event with a key of its own, and checks that the key is in no request. It compares the app, the contract and the balances along the way, and makes fourteen attempts to cheat, each of which has to fail for its own reason. If `pnpm demo` is running it uses that app; if not, it starts one with new accounts. The phones are keys inside the script, running the code of the real ones. We also did the journey by clicking in Chrome, with both phones offline.
 
 In the sample event, any phone that opens the door counts without being authorized, so that one person can try it alone. The codes of its stations are public on purpose. Its pass lends itself to the scanner of the same browser: the scanner builds the QR of that moment with the key that the browser already had, and reads it like the camera would, with both signatures. If the browser has a single tab, like the ones inside other apps, going to the scanner closes the pass, and the scanner opens it again with the key of its link. The first people in it were added by the script, with real transactions. Only that script can make such an event, and its pages say so. In any other event the pass keeps nothing for the scanner, and only the organizer sees the station codes, in their panel.
 
@@ -183,17 +192,20 @@ In the sample event, any phone that opens the door counts without being authoriz
 - **The signed QR carries the whole account of the person.** The contract needs it. The pass shows that same QR at tables and booths, so whoever reads it there can look up what that account did on the network, even if the person did not agree to share their contact. The scanner of the door and of the tables also keeps the last 12 letters of each account.
 - The QR does not sign the number of the pass, because the contract does not ask for it. The scanner compares the account with the list it downloaded, and remembers the ones it read. With an old list, two phones at the door without a connection can let the same new person in twice, as with the usual QR. A booth learns it only when the server refuses the visit.
 - A pass can be opened on five phones or browsers. The sixth shows the usual QR: that person gets in and does not count.
-- Removing a phone from the door also retires it from the sponsorship. Changing the code of the door does not: the phones that were authorized have to be retired one by one.
-- The money of a pool cannot be changed once it is open, and the app has no button to close it. After the event, anyone can ask the contract to close it.
-- The app buys at least 20 test USDC for the sponsor's account, even if the deposit is smaller. The rest stays in that account.
+- **The link is for the first phone that uses it, and the organizer has it too.** If they use it themselves, they sponsor their own event, and can count invented people. A sponsor who was sent that link notices, because it no longer works for them. Anyone else has to ask them: the page of the pool says that we do not check it.
+- **The sponsor's key lives in one browser, and there is no copy.** Whoever clears its data can no longer authorize phones, nor use what comes back, and Safari clears it by itself after seven days without a visit. The page says so before they put the money in, and does not take it in a browser that cannot keep a key.
+- An authorized phone counts anyone it reads. The six letters are 30 bits: enough to compare by eye, and the sponsor has to trust whoever holds that phone.
+- When the sponsor holds the key, removing a phone from the door does not retire it: they have to do it. With the test account, the panel does both. Changing the code of the door retires nobody.
+- A retired phone stops counting whoever it reads from then on. For ten minutes more it can still send what it read before, and nobody can tell if that is true. If it was offline for longer, those people do not count. In an event published before 28 December 2026 it is a day instead of ten minutes.
+- The money of a pool cannot be changed once it is open. After the event the sponsor asks for the rest from their page. A pool opened with the test account has no button for that: anyone can ask the contract to close it.
 
 ## What is missing
 
 Tracked in [#184](https://github.com/nema1502/rumbo/issues/184):
 
-- That the sponsor opens the pool and authorizes the phones with their own wallet. We have not tested whether wallets can sign those calls.
+- That the sponsor signs with a wallet they already have, instead of a key made in their browser, so that losing the browser does not lose the key. We have not tested whether wallets can sign those calls.
 - More than one pool per event, and counting at the booths and not only at the door.
-- Closing a pool from the app.
+- Closing from the app a pool that was opened with the test account.
 - Reading again someone who came in with a printed pass, so that they count.
 - A test of the new QR with real phones: low brightness, reflections and broken glass. It has 333 letters instead of 274, and we have only read it from a clean picture, in Chrome.
 

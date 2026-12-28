@@ -31,6 +31,7 @@
     "presence": "node scripts/presence.mjs",
     "door": "node scripts/puerta-testnet.mjs",
     "demo:sponsor": "node scripts/evento-auspicio.mjs",
+    "practice": "node scripts/evento-practica.mjs",
     "race": "node scripts/dos-mesas.mjs",
     "replay": "node scripts/replay.mjs",
     "day": "node scripts/un-dia.mjs",

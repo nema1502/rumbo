@@ -8,7 +8,8 @@ pnpm verify                   # the whole journey against testnet, about two and
 pnpm race                     # two tables, the same person, the same instant
 pnpm vote                     # the secret vote, with five attempts to cheat, two of them sent for real
 pnpm presence                 # a sponsor pays per person who came, with six attempts to cheat
-pnpm door                     # the same through the app: from publishing the event to the payment
+pnpm door                     # the same through the app, also with a sponsor whose key only they have
+pnpm practice                 # the practice event of /auspiciar, where anyone can be the sponsor. Safe to repeat
 pnpm demo:sponsor             # the guided sample event of pnpm demo, with fourteen sample people. Safe to repeat
 pnpm replay                   # a replay, with invented people, of a real workshop that did not use Rumbo
 pnpm day                      # a whole day of a sample hackathon: 150 invented people in three hours
