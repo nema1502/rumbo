@@ -3,7 +3,7 @@
 // prenderse primero la puerta y después la mesa. Las que este navegador ya vio prendidas no se festejan: son todas las que estaban al
 // abrir la credencial, menos en el evento de muestra, donde se recuerda cuáles eran (lib/luz-credencial.ts).
 import { useEffect, useState } from "react";
-import { whenWatched } from "@/components/aura/camera.ts";
+import { whenWatched } from "@/components/scene/camera.ts";
 import type { Light } from "./day.ts";
 
 /** La primera se prende apenas pisa el puente, y las demás de a una. */

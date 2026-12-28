@@ -1,7 +1,7 @@
 // Lo que sigue al deslizar en la página de un evento: hasta cuándo es, lo que incluye, en dibujos, las otras entradas, inscribir un equipo
 // y quién lo organiza. Los códigos de los puestos, al fondo, y solo en el evento de muestra.
 import type { ReactNode } from "react";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { BotonEnlace } from "@/components/ui.tsx";
 import type { T } from "@/i18n/index.ts";
 import { formatStationCode } from "@/lib/station-code.ts";
@@ -42,7 +42,7 @@ interface EventMoreProps {
 }
 
 function Ticket({ t, look, ticket }: { t: T; look: WorldLook; ticket: OtherTicket }) {
-  const action = t(ticket.isSoldOut ? "evento.entrada.agotada" : ticket.isFree ? "aura.evento.sumarme" : "evento.entrada.comprar");
+  const action = t(ticket.isSoldOut ? "evento.entrada.agotada" : ticket.isFree ? "escena.evento.sumarme" : "evento.entrada.comprar");
   return (
     <li className="ticket">
       {ticket.extras.length > 0 && (
@@ -85,14 +85,14 @@ export function EventMore({ t, look, when, where, included, tickets, team, descr
           ))}
           {team && (
             <li className="ticket">
-              <strong>{t("aura.evento.enEquipo")}</strong>
+              <strong>{t("escena.evento.enEquipo")}</strong>
               {team.href ? (
                 <BotonEnlace href={team.href} variante="secundario">
-                  {t("aura.evento.sumarnos")}
+                  {t("escena.evento.sumarnos")}
                 </BotonEnlace>
               ) : (
                 <button type="button" className="boton boton-secundario" disabled>
-                  {t("aura.evento.sumarnos")}
+                  {t("escena.evento.sumarnos")}
                 </button>
               )}
             </li>

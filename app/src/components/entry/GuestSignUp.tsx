@@ -58,7 +58,7 @@ export function GuestSignUp({ action, slug, tone, look, event, isle, asleep, tic
       note={(question, given) =>
         question === "name" && signIn ? (
           <Link className="enlace" href={signIn.href}>
-            {t("aura.conMiCuenta")}
+            {t("escena.conMiCuenta")}
           </Link>
         ) : (
           <SmallPrint question={question} answers={given} why={why} />

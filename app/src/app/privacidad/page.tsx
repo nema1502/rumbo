@@ -2,7 +2,7 @@
 // la inscripción. Lo primero se toca (WhoSees), y lo demás se abre en la hoja.
 import type { Metadata } from "next";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { Fold } from "@/components/pass/Fold.tsx";
 import { WhoSees } from "@/components/privacy/WhoSees.tsx";
 import { fill, formatDate } from "@/i18n/index.ts";
@@ -38,7 +38,7 @@ export default async function PrivacyPage() {
         title={t("nav.privacidad")}
         question={question}
         viewers={viewers}
-        diet={t("aura.dieta.sin", { cosas: t("aura.dieta.peanut").toLowerCase() })}
+        diet={t("escena.dieta.sin", { cosas: t("escena.dieta.peanut").toLowerCase() })}
         isle={<FlatMap look={RUMBO_LOOK} places={["food", "booths", "coffee", "stage"]} />}
       />
       <SceneMore>

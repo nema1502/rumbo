@@ -1,7 +1,7 @@
 // La página pública de una insignia (/insignia/<contrato>/<número>), para mandársela a cualquiera: quien la abre no conoce Rumbo. Dice a
 // qué evento fue, qué día y en qué lugar llegó, y que esto lo da la puerta. Nunca quién es: eso lo cuenta quien la manda.
 import type { CSSProperties } from "react";
-import { Scene } from "@/components/aura/Scene.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
 import type { T } from "@/i18n/index.ts";
 import "./badge.css";
 import { ARO, BOX, TIP_COLOR, draw } from "../marca/aro.ts";

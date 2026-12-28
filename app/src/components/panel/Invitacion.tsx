@@ -7,9 +7,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { inviteStep, type InviteAnswer } from "@/components/login/invite.ts";
 import { LoginIsland } from "@/components/login/LoginIsland.tsx";
 import "@/components/login/login.css";

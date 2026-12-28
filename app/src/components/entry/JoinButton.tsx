@@ -17,7 +17,7 @@ interface JoinButtonProps {
 
 export function JoinButton({ t, lang, ticket: { priceUsdc }, isSoldOut, href }: JoinButtonProps) {
   if (isSoldOut) return <Boton disabled>{t("evento.entrada.agotada")}</Boton>;
-  const label = t(priceUsdc === 0 ? "aura.evento.sumarme" : "evento.entrada.comprar");
+  const label = t(priceUsdc === 0 ? "escena.evento.sumarme" : "evento.entrada.comprar");
   return (
     <>
       <PriceSticker t={t} amount={priceUsdc === 0 ? null : formatAmount(lang, priceUsdc)} />
