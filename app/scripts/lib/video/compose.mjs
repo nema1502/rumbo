@@ -4,7 +4,7 @@ import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Chrome } from "./chrome.mjs";
-import { ffmpeg, putAway, unpack } from "./ffmpeg.mjs";
+import { ffmpeg, lengthOf, putAway, unpack } from "./ffmpeg.mjs";
 import { ADDRESS, WORDS } from "./words.mjs";
 
 export const FPS = 30;
@@ -89,8 +89,9 @@ export async function assemble(files, target, { seconds, megabytes, width, music
   // que abre cualquier celular: sin pedirlo, sale uno que en los más viejos no se ve.
   const quality = ["-preset", "slower", "-tune", "animation", "-aq-mode", "3", "-level:v", "4.1", "-refs", "4"];
   const video = [...(width ? ["-vf", `scale=${width}:-2:flags=lanczos`] : []), "-c:v", "libx264", ...quality, "-b:v", rate, "-pix_fmt", "yuv420p", ...COLOR, "-passlogfile", notes];
-  // La música es opcional: si se da un archivo, se corta a lo que dura el video y se va apagando al final.
-  const sound = music ? ["-map", "0:v", "-map", "1:a", "-af", `afade=t=out:st=${seconds - 2}:d=2`, "-c:a", "aac", "-b:a", `${SOUND}k`, "-t", String(seconds)] : ["-an"];
+  // La música es opcional. La que se hizo para el video termina con él, y no se le toca el final; una más larga se corta y se va apagando.
+  const fades = music && (await lengthOf(music)) > seconds + 0.5 ? ["-af", `afade=t=out:st=${seconds - 2}:d=2`] : [];
+  const sound = music ? ["-map", "0:v", "-map", "1:a", ...fades, "-c:a", "aac", "-b:a", `${SOUND}k`, "-t", String(seconds)] : ["-an"];
   await ffmpeg([...input, ...video, "-pass", "1", "-an", "-f", "null", process.platform === "win32" ? "NUL" : "/dev/null"]);
   await ffmpeg([...input, ...(music ? ["-i", music] : []), ...video, "-pass", "2", ...sound, "-movflags", "+faststart", "-map_metadata", "-1", target]);
   return statSync(target).size / 1e6;
