@@ -18,6 +18,7 @@ Also made for Stellar Hacks: Full Orbit. Everything after [v0.2.0](https://githu
 
 - A printed credential says the whole date of an event of several days, and the sheet no longer leaves a blank page at the end. Guido found both by printing them for real ([#168](https://github.com/nema1502/rumbo/issues/168)).
 - On an iPhone the sky of each screen now reaches Safari's bars, which since iOS 26 take the color of the page. And the button no longer covers a person with a long name. Both came up when we played the whole sample event on Apple's simulator ([#165](https://github.com/nema1502/rumbo/issues/165)).
+- A check-in right after a sign-up is no longer lost. The public Stellar node is several machines, and the one that answers can be a few seconds behind: it said that the person had no pass, and their check-in stayed as rejected. Now the server asks again. So do the commands of this repository: `pnpm race` could stop for this on a clean machine.
 
 ## 0.2.0, from 14 to 28 December 2026
 
@@ -120,6 +121,7 @@ También para Stellar Hacks: Full Orbit. Todo lo que vino después de la [v0.2.0
 
 - La credencial impresa dice entera la fecha de un evento de varios días, y la hoja ya no deja una página en blanco al final. Las dos cosas las encontró Guido imprimiéndolas de verdad ([#168](https://github.com/nema1502/rumbo/issues/168)).
 - En un iPhone, el cielo de cada pantalla llega hasta las barras de Safari, que desde iOS 26 toman el color de la página. Y el botón ya no tapa a una persona con el nombre largo. Las dos cosas aparecieron al recorrer el evento de muestra entero en el simulador de Apple ([#165](https://github.com/nema1502/rumbo/issues/165)).
+- Una entrada marcada apenas alguien se inscribe ya no se pierde. El nodo público de Stellar son varias máquinas, y la que contesta puede venir unos segundos atrasada: decía que esa persona no tenía credencial, y su entrada quedaba rechazada. Ahora el servidor vuelve a preguntar. Los comandos de este repositorio también: por esto `pnpm race` se podía cortar en una máquina limpia.
 
 ## 0.2.0, del 14 al 28 de diciembre de 2026
 

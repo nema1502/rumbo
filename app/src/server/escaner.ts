@@ -205,6 +205,15 @@ async function buildStandSnapshot(repo: Repo, access: StationAccess): Promise<Sc
 /** Los errores del contrato con los que no tiene sentido volver a intentar (el panel los cuenta como rechazados, no como pendientes). */
 const PERMANENT_ERRORS: ReadonlySet<string> = PERMANENT_CONTRACT_ERRORS;
 
+/**
+ * Cuánto después de inscribirse alguien, la red puede contestar que no tiene credencial porque se le preguntó a un nodo atrasado. El
+ * registro no se rechaza: se vuelve a intentar.
+ */
+const JUST_REGISTERED_MS = 2 * 60_000;
+const NOT_SEEN_YET = "la red todavía no ve esta credencial, se reintenta";
+const isTooSoon = (error: unknown, { txHash, activatedAt }: PassView["pass"]): boolean =>
+  isContractError(error, "NoPass") && txHash !== null && activatedAt !== null && Date.now() - Date.parse(activatedAt) < JUST_REGISTERED_MS;
+
 const URL_RE = /\bhttps?:\/\/\S+/gi;
 
 /**
@@ -564,6 +573,10 @@ async function syncCheckIn(repo: Repo, event: EventRecord, item: ScanItem, view:
       if (view.pass.status !== "checked_in") await repo.updatePass(view.pass.id, { status: "checked_in" });
       return { clientId: item.clientId, status: "duplicate", txHash: null, error: error.errorName };
     }
+    if (isTooSoon(error, view.pass)) {
+      await repo.markCheckIn(row.id, { error: NOT_SEEN_YET });
+      return { clientId: item.clientId, status: "retry", txHash: null, error: NOT_SEEN_YET };
+    }
     if (isContractError(error) && error.errorName && PERMANENT_ERRORS.has(error.errorName)) {
       await repo.markCheckIn(row.id, { error: error.errorName });
       return { clientId: item.clientId, status: "rejected", txHash: null, error: error.errorName };
@@ -618,6 +631,10 @@ async function syncRedeem(repo: Repo, event: EventRecord, item: ScanItem, view: 
       // La entrada la registró otro puesto que todavía no sincronizó: se vuelve a intentar después.
       await repo.markRedemption(row.id, { error: error.errorName });
       return { clientId: item.clientId, status: "retry", txHash: null, error: error.errorName };
+    }
+    if (isTooSoon(error, view.pass)) {
+      await repo.markRedemption(row.id, { error: NOT_SEEN_YET });
+      return { clientId: item.clientId, status: "retry", txHash: null, error: NOT_SEEN_YET };
     }
     if (isContractError(error) && error.errorName && PERMANENT_ERRORS.has(error.errorName)) {
       await repo.markRedemption(row.id, { error: error.errorName });
