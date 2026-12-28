@@ -224,7 +224,7 @@ async function main() {
     expect(text, done.reason, reason);
     table.push([row, `refused: ${done.reason}`, done.hash]);
   }
-  // En el explorador una transacción fallida solo dice que falló. En una tanda, los códigos son la respuesta.
+  // Lo que tiene código no corta una tanda: el contrato contesta uno por lectura, y los cuatro se ven juntos.
   const coded = attempts.filter(({ reason }) => /\(\d+\)$/.test(reason));
   const codes = coded.map(({ reason }) => Number(reason.match(/\d+/)[0]));
   const together = await step(
